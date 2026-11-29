@@ -528,6 +528,11 @@ public final class PhantomText
 		EN.put("), лидер — ", "), leader ");
 		EN.put(" с. .rift join — вступить, .rift go — телепорт к ним.", " s. .rift join: join, .rift go: teleport to them.");
 		EN.put("Телепорт к Rift — только из мирной зоны.", "Teleport to the Rift works only from a peace zone.");
+		EN.put("Приглашение в альянс отклонено.", "The alliance invitation was declined.");
+		EN.put("Ты уже не в клане.", "You are no longer in a clan.");
+		EN.put("Мы уже в союзе ", "We are already in alliance ");
+		EN.put("Между нашими кланами война — какой уж тут союз.", "Our clans are at war, no alliance for us.");
+		EN.put("С тобой в союз не пойду.", "I will not ally with you.");
 	}
 
 	private PhantomText()

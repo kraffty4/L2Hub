@@ -4355,9 +4355,10 @@ public class PhantomHunterManager
 		final boolean clanSave = "CLANSAVE".equalsIgnoreCase(PhantomHuntersConfig.HUNTERS_SELF_TEST);
 		final boolean chatBank = "CHATBANK".equalsIgnoreCase(PhantomHuntersConfig.HUNTERS_SELF_TEST);
 		final boolean clanInvite = "CLANINVITE".equalsIgnoreCase(PhantomHuntersConfig.HUNTERS_SELF_TEST);
+		final boolean allyInvite = "ALLYINVITE".equalsIgnoreCase(PhantomHuntersConfig.HUNTERS_SELF_TEST);
 		final boolean noblesse = "NOBLESSE".equalsIgnoreCase(PhantomHuntersConfig.HUNTERS_SELF_TEST);
 		final boolean cures = "CURES".equalsIgnoreCase(PhantomHuntersConfig.HUNTERS_SELF_TEST);
-		if ((subUnits || clanStock || clanHall || clanSave || chatBank || clanInvite || noblesse || cures) && (inWorld().size() < Math.min(80, worldSize())))
+		if ((subUnits || clanStock || clanHall || clanSave || chatBank || clanInvite || allyInvite || noblesse || cures) && (inWorld().size() < Math.min(80, worldSize())))
 		{
 			return;
 		}
@@ -4414,6 +4415,11 @@ public class PhantomHunterManager
 		if (clanInvite)
 		{
 			PhantomClanInvite.selfTest(inWorld());
+			return;
+		}
+		if (allyInvite)
+		{
+			PhantomAlly.selfTest(inWorld());
 			return;
 		}
 		if (noblesse)

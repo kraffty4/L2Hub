@@ -2805,6 +2805,8 @@ window.L2_EN = {
 "Оффлайн-фарм .offlineplay": "Offline farming .offlineplay",
 "Бесплатный страйдер": "Free strider",
 "Бесплатная виверна": "Free wyvern",
+"Сколько напарников и помощников пачки один игрок может позвать одновременно: окно пачки предлагает до 8 мест, но призвать дадут не больше этого числа. 0 — без лимита. По умолчанию 2: напарников на весь мир немного, их делят с друзьями. После перезапуска игрового сервера.": "How many companions and party helpers one player can call at the same time: the party window offers up to 8 slots, but you can summon no more than this number. 0 — no limit. Default is 2: there are few companions in the whole world, and friends share them. Takes effect after the game server restarts.",
+"Напарников в одни руки": "Companions per player",
 "Ивенты": "Events",
 "Все события и их настройки в одном разделе. Доступны при любых рейтах; пресет x10 включает готовый набор. Изменения применяются после перезапуска сервера.": "All events and settings in one section. Available at any rates; the x10 preset enables a prepared set. Changes apply after a server restart.",
 "Новые ежедневные и недельные поручения включаются независимо от боёв. Прежние поручения дня используются, когда новая система выключена.": "New daily and weekly contracts are enabled independently of combat events. Legacy daily tasks are used when the new system is off.",

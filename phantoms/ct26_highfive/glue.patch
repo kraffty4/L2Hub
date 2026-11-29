@@ -936,6 +936,31 @@ index de28ca27e1b46191abfa639d917856d80b3e3b41..b38cedd49a1413dfb457420306a2c397
 +		}
  	}
  }
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestJoinAlly.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestJoinAlly.java
+index d7af0327de4ddb2db30a17228a0cf784c9894186..5f7ddddc63b77e2433c31dc5913b9bcdf48a71ac 100644
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestJoinAlly.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestJoinAlly.java
+@@ -23,6 +23,8 @@ package org.l2jmobius.gameserver.network.clientpackets;
+ import org.l2jmobius.gameserver.entity.World;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.clan.Clan;
++import org.l2jmobius.gameserver.managers.phantom.PhantomAlly;
++import org.l2jmobius.gameserver.managers.phantom.PhantomManager;
+ import org.l2jmobius.gameserver.network.SystemMessageId;
+ import org.l2jmobius.gameserver.network.serverpackets.AskJoinAlly;
+ import org.l2jmobius.gameserver.network.serverpackets.SystemMessage;
+@@ -79,5 +81,11 @@ public class RequestJoinAlly extends ClientPacket
+ 		sm.addString(player.getName());
+ 		target.sendPacket(sm);
+ 		target.sendPacket(new AskJoinAlly(player.getObjectId(), player.getClan().getAllyName()));
++		
++		// L2Hub: у фантома нет клиента и окна «вступить в альянс?» — отвечает сервер (docs/PHANTOMS.md, 4.156).
++		if (PhantomManager.getInstance().isPhantom(target))
++		{
++			PhantomAlly.getInstance().onInvited(player, target);
++		}
+ 	}
+ }
 diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestJoinParty.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestJoinParty.java
 index cda9a3cdcc2995a3de3786b51df407a7b3dca746..e7187c23947a2c4d663fa35e3fc775f81b336a74 100644
 --- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestJoinParty.java

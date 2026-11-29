@@ -180,6 +180,7 @@ public class PhantomHuntersConfig
 	public static boolean HUNTER_CLAN_TITLES;
 	public static boolean HUNTER_CLAN_RANKS;
 	public static boolean HUNTER_CLAN_ALLIANCES;
+	public static boolean HUNTER_CLAN_ALLY_ACCEPT;
 	public static boolean HUNTER_CLAN_TOP;
 	public static boolean HUNTER_CLAN_DRAMA;
 	public static int HUNTER_CLAN_DRAMA_HOURS;
@@ -483,6 +484,7 @@ public class PhantomHuntersConfig
 		HUNTER_CLAN_TITLES = config.getBoolean("HunterClanTitles", true);
 		HUNTER_CLAN_RANKS = config.getBoolean("HunterClanRanks", true);
 		HUNTER_CLAN_ALLIANCES = config.getBoolean("HunterClanAlliances", true);
+		HUNTER_CLAN_ALLY_ACCEPT = config.getBoolean("HunterClanAllyAccept", false);
 		HUNTER_CLAN_TOP = config.getBoolean("HunterClanTop", true);
 		HUNTER_CLAN_DRAMA = config.getBoolean("HunterClanDrama", true);
 		HUNTER_CLAN_DRAMA_HOURS = Math.max(0, config.getInt("HunterClanDramaHours", 24));
