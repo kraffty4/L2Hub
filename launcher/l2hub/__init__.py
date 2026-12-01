@@ -4,7 +4,7 @@
 («Решения», 2026-10-18), история — CHANGELOG.md. Это единственное место версии: окно берёт её через Api.version().
 """
 
-__version__ = "1.0.12"
+__version__ = "1.0.13"
 
 
 def _system_certs() -> None:
@@ -21,4 +21,21 @@ def _system_certs() -> None:
     truststore.inject_into_ssl()
 
 
+def _utf8_stdio() -> None:
+    """Вывод в stdout и stderr — UTF-8, непечатаемое заменяется: строка прогресса не должна ронять работу.
+
+    Прогресс установки (out=print в runtimes.install, builder.fetch_sources) и трассы ошибок пишутся по-русски.
+    Поток в файл или канал Python кодирует кодировкой системы, и на Windows без кириллицы в ней (CP1250 и другие)
+    первая же русская строка падала с UnicodeEncodeError — вся установка вставала (отчёт пользователя на 1.0.12:
+    High Five не ставился ни на скачивании Java, ни на скачивании исходников). Консоль Windows и так в UTF-8."""
+    import sys  # noqa: PLC0415
+
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError, OSError):
+            pass  # потока нет (оконный exe) или он не перенастраивается — оставляем как есть
+
+
 _system_certs()
+_utf8_stdio()
