@@ -88,6 +88,7 @@ npm run geodata
 2. сохранение мира с меткой «перед обновлением» (`before-update`);
 3. `git pull --ff-only`;
 4. `npm install --ignore-scripts` — только если поменялись `package.json` или `package-lock.json` (или нет `node_modules`).
+   С 1.0.14 и установка, и обновление зовут npm с `--before=<дата коммита>` (`l2solo._npm_install`): `package-lock.json` у L2Solo в `.gitignore`, зависимости — диапазонами «^», и без даты npm брал пакеты новее коммита. 2026-12-05 так сломалось дерево: `@opentelemetry/exporter-trace-otlp-http` 0.302.0 → `ERESOLVE`. Руками — то же: `npm install --ignore-scripts --before=<дата коммита HEAD>`.
 
 Журнал — `data/l2solo/c4.update.log`: время, коммит «было → стало», сколько коммитов, ставился ли npm, id сохранения. В окне — пульт C4, карточка «Код L2Solo» (0.4.23). Руками — то же самое:
 

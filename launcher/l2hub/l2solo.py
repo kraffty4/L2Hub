@@ -1239,6 +1239,15 @@ def _npm(p: dict) -> Path:
     raise RuntimeError("Нет npm: он ставится вместе с Node.js")
 
 
+def _npm_install(p: dict, before: str) -> list:
+    """Команда npm install для кода L2Solo на коммите от даты before (ISO). package-lock.json у L2Solo в .gitignore,
+    а зависимости в package.json — диапазонами «^»: без --before npm берёт самые свежие версии, и вышедший позже коммита
+    пакет ломает дерево (отчёт пользователя на 1.0.13: C4 не ставился — ERESOLVE, @opentelemetry/exporter-trace-otlp-http
+    0.302.0 хочет @opentelemetry/api ^1.10, а @opentelemetry/core держит его ниже 1.10). С --before версии такие, какие были
+    на день коммита — с ними его и проверяли. Уведомление «вышел новый npm» выключено: оно забивало текст ошибки в окне."""
+    return [_npm(p), "install", "--ignore-scripts", "--no-audit", "--no-fund", "--update-notifier=false", f"--before={before}"]
+
+
 def update_check(p: dict, fetch: bool = True) -> dict:
     """Есть ли новый код у авторов: git fetch и коммиты, которых у нас нет. dirty — правки в их файлах (обновление
     их не трогает и откажет), ahead — наши коммиты поверх их ветки, detached — код откачен на старый коммит."""
@@ -1300,7 +1309,8 @@ def update_steps(p: dict, save) -> list:
 
     def npm():
         if state.get("npm") or pending.is_file() or not (server_dir(p) / "node_modules").is_dir():
-            _run(p, _npm(p), "install", "--ignore-scripts", "--no-audit", "--no-fund", timeout=1800)
+            # Версии зависимостей — на время коммита HEAD (_npm_install).
+            _run(p, *_npm_install(p, _run(p, "git", "log", "-1", "--format=%cI", "HEAD").strip()), timeout=1800)
             state["npm"] = True
             pending.unlink(missing_ok=True)
         line = (f"{datetime.now():%Y-%m-%d %H:%M:%S} | {state['old'][:8]} → {state.get('new', state['old'])[:8]} | "
@@ -1449,7 +1459,7 @@ def install_steps(template: dict, out=print) -> list:
 
     def deps():
         if not (server_dir(p) / "node_modules").is_dir():
-            _exec([_npm(p), "install", "--ignore-scripts", "--no-audit", "--no-fund"], server_dir(p), timeout=1800, env=_node_env(p))
+            _exec(_npm_install(p, f"{pin()['date']}T23:59:59Z"), server_dir(p), timeout=1800, env=_node_env(p))
 
     def geodata():
         if geodata_count(p) < geodata_needed(p):
