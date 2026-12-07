@@ -1463,7 +1463,7 @@ def install_steps(template: dict, out=print) -> list:
 
     def geodata():
         if geodata_count(p) < geodata_needed(p):
-            _exec([node_exe(p), "scripts/ensure-geodata.js"], server_dir(p), timeout=3600, env=_node_env(p))
+            ensure_geodata(p, out)
             _cache.pop(("geo", str(server_dir(p) / "data" / "Geodata")), None)
             if geodata_count(p) < geodata_needed(p):
                 raise RuntimeError(f"Геодата не встала: регионов {geodata_count(p)} из {geodata_needed(p)}")
@@ -1475,6 +1475,119 @@ def install_steps(template: dict, out=print) -> list:
 
     return [("Ставлю Node.js…", node), ("Скачиваю код L2Solo…", lambda: _fetch_code(p, out)), ("Ставлю зависимости npm…", deps),
             ("Скачиваю геодату C4…", geodata), ("Сохраняю профиль хроники…", profile)]
+
+
+GEODATA_URL_RE = re.compile(r"""const DEFAULT_URL\s*=\s*['"]([^'"]+)['"]""")
+GEODATA_SHA_RE = re.compile(r"""const DEFAULT_SHA256\s*=\s*['"]([a-fA-F0-9]{64})['"]""")
+GEODATA_TRIES = 3
+
+
+def geodata_source(p: dict) -> tuple[str, str] | None:
+    """Откуда этот код L2Solo качает геодату: (адрес, SHA-256). С пакета 2026-10-27 — scripts/geodata-release.json, раньше —
+    константы DEFAULT_URL и DEFAULT_SHA256 в scripts/geodata-bootstrap.js (закреплённый коммит). Не нашли — None."""
+    scripts = server_dir(p) / "scripts"
+    try:
+        release = json.loads((scripts / "geodata-release.json").read_text(encoding="utf-8"))
+        if release.get("url") and re.fullmatch(r"[a-fA-F0-9]{64}", str(release.get("sha256", ""))):
+            return release["url"], release["sha256"].lower()
+    except (OSError, ValueError, AttributeError):
+        pass
+    try:
+        text = (scripts / "geodata-bootstrap.js").read_text(encoding="utf-8")
+    except OSError:
+        return None
+    url, sha = GEODATA_URL_RE.search(text), GEODATA_SHA_RE.search(text)
+    return (url.group(1), sha.group(1).lower()) if url and sha else None
+
+
+def _download_geodata(url: str, sha: str, archive: Path, out=print) -> None:
+    """Скачать архив геодаты в archive: до GEODATA_TRIES попыток с докачкой (.part и Range), сверка SHA-256.
+    urllib берёт прокси системы Windows и сертификаты Windows (truststore), чего у Node в скрипте L2Solo нет."""
+    import urllib.request  # noqa: PLC0415
+
+    part = archive.with_name(archive.name + ".part")
+    archive.parent.mkdir(parents=True, exist_ok=True)
+    last = None
+    for attempt in range(1, GEODATA_TRIES + 1):
+        have = part.stat().st_size if part.is_file() else 0
+        headers = {"User-Agent": "L2Hub"} | ({"Range": f"bytes={have}-"} if have else {})
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as resp:  # noqa: S310 — адрес из кода L2Solo
+                if have and resp.status != 206:
+                    have = 0  # сервер не умеет докачку — с начала
+                total = have + int(resp.headers.get("Content-Length") or 0)
+                done, shown = have, -1
+                with part.open("ab" if have else "wb") as f:
+                    while chunk := resp.read(1 << 20):
+                        f.write(chunk)
+                        done += len(chunk)
+                        if total and (pct := done * 100 // total) // 10 > shown:
+                            shown = pct // 10
+                            out(f"Геодата C4: {done / 2**20:.0f} из {total / 2**20:.0f} МБ")
+            if total and done < total:  # read(n) на оборванном соединении молча отдаёт конец потока
+                raise ConnectionError(f"соединение оборвалось на {done} из {total} байт")
+            break
+        except OSError as e:
+            last = e
+            out(f"Геодата C4: попытка {attempt} из {GEODATA_TRIES} не удалась — {e}")
+            if attempt < GEODATA_TRIES:
+                time.sleep(5 * attempt)
+    else:
+        raise RuntimeError(
+            f"Не скачалась геодата C4 с {url.split('/')[2]}: {last}. Скачай архив браузером: {url} — и положи его в папку "
+            f"{archive.parent} под именем {archive.name}, затем нажми «Установить» ещё раз") from None
+    if _sha256(part) != sha:
+        part.unlink(missing_ok=True)
+        raise RuntimeError("Геодата C4: контрольная сумма архива не сошлась — архив битый или подменён, нажми «Установить» ещё раз")
+    part.replace(archive)
+
+
+def ensure_geodata(p: dict, out=print) -> None:
+    """Геодата C4 для установки из окна. Архив качает и сверяет сам лаунчер (в downloads/ папки данных; если пользователь
+    положил его туда руками — берётся он), а распаковку, проверку манифеста и перенос в data/Geodata делает их скрипт
+    scripts/ensure-geodata.js: ему отдаём архив с 127.0.0.1 через их же L2NODE_GEODATA_URL. Отчёт пользователя на 1.0.14
+    (2026-12-07): Node в их скрипте не дождался соединения с l2solo.com за 30 с и установка упала, повтора у них нет.
+    Если адрес в коде L2Solo не нашёлся — их скрипт как раньше, со своим скачиванием."""
+    import http.server  # noqa: PLC0415
+    import threading  # noqa: PLC0415
+
+    src = geodata_source(p)
+    if not src:
+        _exec([node_exe(p), "scripts/ensure-geodata.js"], server_dir(p), timeout=3600, env=_node_env(p))
+        return
+    url, sha = src
+    archive = paths.HOME / "downloads" / url.rsplit("/", 1)[1]
+    if not (archive.is_file() and _sha256(archive) == sha):
+        if archive.is_file():
+            out(f"Геодата C4: {archive.name} в downloads не совпал по сумме — качаю заново")
+            archive.replace(archive.with_name(archive.name + ".bad"))
+        _download_geodata(url, sha, archive, out)
+
+    class OneFile(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802 — имя из http.server
+            if self.path != "/" + archive.name:
+                self.send_error(404)
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "application/zip")
+            self.send_header("Content-Length", str(archive.stat().st_size))
+            self.end_headers()
+            with archive.open("rb") as f:
+                shutil.copyfileobj(f, self.wfile, 1 << 20)
+
+        def log_message(self, *_a):
+            pass
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), OneFile)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        out("Геодата C4: распаковываю и проверяю…")
+        env = _node_env(p) | {"L2NODE_GEODATA_URL": f"http://127.0.0.1:{srv.server_address[1]}/{archive.name}",
+                              "L2NODE_GEODATA_SHA256": sha}
+        _exec([node_exe(p), "scripts/ensure-geodata.js"], server_dir(p), timeout=3600, env=env)
+    finally:
+        srv.shutdown()
+        srv.server_close()
 
 
 def _sha256(path: Path) -> str:
