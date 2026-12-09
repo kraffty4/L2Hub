@@ -4,7 +4,7 @@
 («Решения», 2026-10-18), история — CHANGELOG.md. Это единственное место версии: окно берёт её через Api.version().
 """
 
-__version__ = "1.0.15"
+__version__ = "1.0.16"
 
 
 def _system_certs() -> None:
@@ -27,14 +27,24 @@ def _utf8_stdio() -> None:
     Прогресс установки (out=print в runtimes.install, builder.fetch_sources) и трассы ошибок пишутся по-русски.
     Поток в файл или канал Python кодирует кодировкой системы, и на Windows без кириллицы в ней (CP1250 и другие)
     первая же русская строка падала с UnicodeEncodeError — вся установка вставала (отчёт пользователя на 1.0.12:
-    High Five не ставился ни на скачивании Java, ни на скачивании исходников). Консоль Windows и так в UTF-8."""
+    High Five не ставился ни на скачивании Java, ни на скачивании исходников). Консоль Windows и так в UTF-8.
+
+    У оконного exe потоков нет вовсе (None), и pywebview при импорте (webview/http.py) ставит на их место
+    open(os.devnull, "w") — в кодировке системы и со строгими ошибками: ровно то же падение, и 1.0.13 его в окне
+    не чинила (отчёт пользователя на 1.0.15, CP1252: Interlude не ставился на скачивании Java). Поэтому пустой
+    поток ставим сами и раньше — этот пакет импортируется до webview."""
+    import os  # noqa: PLC0415
     import sys  # noqa: PLC0415
 
-    for stream in (sys.stdout, sys.stderr):
+    for name in ("stdout", "stderr"):
+        stream = getattr(sys, name)
         try:
-            stream.reconfigure(encoding="utf-8", errors="replace")
+            if stream is None:
+                setattr(sys, name, open(os.devnull, "w", encoding="utf-8", errors="replace"))  # noqa: SIM115 — живёт весь процесс
+            else:
+                stream.reconfigure(encoding="utf-8", errors="replace")
         except (AttributeError, ValueError, OSError):
-            pass  # потока нет (оконный exe) или он не перенастраивается — оставляем как есть
+            pass  # поток не перенастраивается — оставляем как есть
 
 
 _system_certs()
