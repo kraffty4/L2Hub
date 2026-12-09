@@ -1,66 +1,66 @@
 # L2Hub
 
-**Русский** · [English](README.en.md)
+**English** · [Русский](README.ru.md)
 
-**L2Hub — свой сервер Lineage II у тебя на компьютере, одной кнопкой.** Выбрал хронику, нажал «Установить», потом «Играть»: L2Hub сам скачает сервер, соберёт его, поднимет базу и запустит твой клиент. Играть можно одному в живом мире или с друзьями.
+**L2Hub is your own Lineage II server on your PC, one button away.** Pick a chronicle, click “Install”, then “Play”: L2Hub downloads the server, builds it, sets up the database and launches your game client. Play alone in a living world or with friends.
 
-![L2Hub: хроника High Five](docs/screenshots/chronicle_ru.jpg)
+![L2Hub: the High Five chronicle](docs/screenshots/chronicle_en.jpg)
 
-> **Дисклеймер.** L2Hub — фанатский инструмент для локальной игры. Он не связан с NCSoft, не содержит и не раздаёт клиенты игры и файлы NCSoft, не поднимает публичных серверов и ничего не продаёт. Lineage II и названия хроник — товарные знаки NCSoft Corporation.
+> **Disclaimer.** L2Hub is a fan-made tool for local play. It is not affiliated with NCSoft, contains and distributes no game clients or NCSoft files, runs no public servers and sells nothing. Lineage II and the chronicle names are trademarks of NCSoft Corporation.
 
-## Что внутри
+## What's inside
 
-- **Хроники одной кнопкой.** Interlude, Gracia Epilogue, High Five, Classic (Tales Untold), Essence (Samurai Crow) — сервер [L2J Mobius](https://gitlab.com/MobiusDevelopment/L2J_Mobius) с нашими модами; C4 — [L2Solo](https://github.com/pmbstyle/L2Solo) с 1700 ботами. Ещё три десятка хроник Mobius ставятся «как есть», без модов. Свою сборку (L2J на Java или комбайн со своей базой) можно подключить.
-- **Живой мир для одного.** Охотники-фантомы растут вместе с тобой: качаются на спотах, собирают пати, торгуют в Гиране, ходят в рейды на боссов, на PvP-ивенты, на олимпиаду и за Семь печатей, вызывают на дуэль. Напарники идут с тобой в пати (`.buddy`). Говорить с ботами можно по-настоящему — «мозги» на LLM, если подключишь свой ключ (DeepSeek или любой OpenAI-совместимый API) или свою модель (LM Studio, Ollama).
-- **Моды для соло.** Баффер и GM-шоп у гейткиперов, чемпионы и редкие суперчемпионы, поручения дня (`.daily`), сезонные события по календарю круглый год, «Мир сейчас» (`.world`) и доска Alt+B. Олимпиада, Семь печатей и эпики — «малого мира»: им хватает одного игрока и охотников. Каждый мод выключается.
-- **Режимы сервера.** «Хардкор» (x1, как на официале, без удобств), «x10» (опыт x15 → x1 по уровню, дорогой топ в GM-шопе), «PvP-крафт», «PvP» или «Настроить самому» — все конфиги сервера с описаниями.
+- **Chronicles in one click.** Interlude, Gracia Epilogue, High Five, Classic (Tales Untold), Essence (Samurai Crow) run on [L2J Mobius](https://gitlab.com/MobiusDevelopment/L2J_Mobius) with our mods; C4 runs on [L2Solo](https://github.com/pmbstyle/L2Solo) with its 1,700 bots. About thirty more Mobius chronicles install as is, without mods. You can also connect your own server build (L2J on Java, or a bundle with its own database).
+- **A living world for one.** Phantom hunters grow along with you: they level on spots, form parties, trade in Giran, raid bosses, join PvP events, the Olympiad and the Seven Signs, and challenge you to duels. Companions join your party (`.buddy`). You can actually talk to the bots: their “brains” run on an LLM if you plug in your own key (DeepSeek or any OpenAI-compatible API) or your own model (LM Studio, Ollama).
+- **Solo-friendly mods.** A buffer and a GM shop next to gatekeepers, champions and rare super champions, daily tasks (`.daily`), seasonal events all year round, “World now” (`.world`) and the Alt+B board. The Olympiad, the Seven Signs and the epic bosses are tuned for a small world: one player plus the hunters is enough. Every mod can be switched off.
+- **Server modes.** “Hardcore” (x1, like retail, no conveniences), “x10” (experience x15 → x1 by level, expensive top gear in the GM shop), “PvP-craft”, “PvP”, or “Customize” with every server config and its description.
 
-  ![Настройки сервера](docs/screenshots/server_settings_ru.jpg)
+  ![Server settings](docs/screenshots/server_settings_en.jpg)
 
-- **«Мой мир».** Кто из охотников где и чем занят, рейд-боссы и эпики, олимпиада, суперчемпионы, ближайшие события, летопись мира — без входа в игру.
+- **“My World”.** Where every hunter is and what they're doing, raid and epic bosses, the Olympiad, super champions, upcoming events and the world annals — without logging into the game.
 
-  ![Мой мир](docs/screenshots/my_world_ru.jpg)
+  ![My World](docs/screenshots/my_world_en.jpg)
 
-- **С друзьями.** Radmin VPN, Tailscale, ZeroTier или локальная сеть: L2Hub пропишет адреса и соберёт другу клиент или `L2.ini`.
-- **Бэкапы базы** перед каждым запуском и откат в два клика. **«Проверить всё»** — что сломалось и как починить.
-- **Интерфейс на русском и английском** («L2Hub» → «Язык интерфейса»). Язык окна получают и тексты наших модов в игре: объявления, окна `.world`, `.buddy`, `.hunters`, `.daily`, `.raid` и доска Alt+B. Речь ботов пока только по-русски.
+- **With friends.** Radmin VPN, Tailscale, ZeroTier or a LAN: L2Hub sets the addresses and packs a client or an `L2.ini` for your friend.
+- **Database backups** before every start and a two-click rollback. **“Check everything”** tells you what broke and how to fix it.
+- **Russian and English interface** (“L2Hub” → “Interface language”). On Interlude, Classic and Essence the in-game texts of our mods follow it too: announcements and the `.world` window. Hunter windows, the Alt+B board, bot speech and the mods on High Five and Epilogue are still Russian for now.
 
-## Что нужно
+## Requirements
 
-- Windows 10 или 11 (64-бит), от 16 ГБ памяти, 5–10 ГБ на диске на каждую хронику.
-- **Клиент игры — свой.** L2Hub клиентов не раздаёт и ссылок на них не даёт. Нужен клиент той же хроники и сборки, что и сервер (протокол — в карточке хроники). Для Classic и Essence подходит официальный клиент 4game нужной сборки: L2Hub запускает его с отдельным ini на твой компьютер, ничего в клиенте не меняя. Для Interlude, Epilogue и High Five нужна система клиента под приватные серверы. Для C4 — клиент L2Solo (ссылка на их раздачу — в окне установки).
-- Java, MariaDB, исходники сервера и геодату L2Hub скачивает сам, из официальных источников и со сверкой контрольных сумм. Окну нужен Microsoft Edge WebView2 Runtime: в Windows 11 он есть всегда, в Windows 10 установщик подскажет.
+- Windows 10 or 11 (64-bit), 16 GB of RAM or more, 5–10 GB of disk per chronicle.
+- **Bring your own game client.** L2Hub neither distributes clients nor links to them. You need a client of the same chronicle and build as the server (the protocol is shown on the chronicle card). For Classic and Essence the official 4game client of the right build works: L2Hub starts it with a separate ini pointing to your PC and changes nothing in the client. Interlude, Epilogue and High Five need a client system for private servers. C4 needs the L2Solo client (a link to their download is in the install window).
+- Java, MariaDB, server sources and geodata are downloaded by L2Hub itself, from official sources, with checksum verification. The window needs the Microsoft Edge WebView2 Runtime: Windows 11 always has it, on Windows 10 the installer will tell you.
 
-## Установка
+## Installation
 
-1. Скачай `L2Hub-<версия>-setup.exe` со [страницы релизов](https://github.com/kraffty4/L2Hub/releases). Программа не подписана: Windows может показать «Windows защитила ваш компьютер» — «Подробнее» → «Выполнить в любом случае». Суммы файлов — в `SHA256SUMS.txt` релиза.
-2. Установщик ставит L2Hub для текущего пользователя, без прав администратора, и спрашивает папку данных: только латиница, без пробелов, например `C:\L2Hub`. Там будут серверы, базы и бэкапы — от 5 ГБ. Есть и портативный zip: данные — рядом с программой.
-3. Открой L2Hub, выбери хронику и нажми «Установить». Сервер собирается несколько минут.
-4. Укажи папку клиента — ссылка «указать» в шапке хроники: L2Hub сам поищет клиенты на дисках.
-5. «Играть». Логин и пароль — любые новые: аккаунт создастся при первом входе.
+1. Download `L2Hub-<version>-setup.exe` from the [releases page](https://github.com/kraffty4/L2Hub/releases). The program is not signed, so Windows may show “Windows protected your PC”: click “More info” → “Run anyway”. File checksums are in the release's `SHA256SUMS.txt`.
+2. The installer sets L2Hub up for the current user, without admin rights, and asks for a data folder: Latin letters only, no spaces, e.g. `C:\L2Hub`. Servers, databases and backups go there, 5 GB and more. There is also a portable zip that keeps its data next to the program.
+3. Open L2Hub, pick a chronicle and click “Install”. The server takes a few minutes to build.
+4. Point L2Hub to your client folder with the link in the chronicle header: it searches your drives for clients.
+5. “Play”. Use any new username and password: the account is created on first login.
 
-Обновления L2Hub проверяет сам и ставит по кнопке. Портативный zip обновляется вручную: останови сервер, закрой L2Hub и распакуй новый архив туда же, где лежит папка L2Hub, с заменой файлов — серверы, база и настройки в её подпапке `home` останутся. Баги и идеи — в [Issues](https://github.com/kraffty4/L2Hub/issues) или кнопкой «Отзыв» в окне. Не хватает хроники — нажми «Хочу эту хронику» в её карточке: первой доведём до ума ту, за которую больше голосов.
+L2Hub checks for updates by itself and installs them with one click. The portable zip is updated by hand: stop the server, close L2Hub and extract the new archive where the L2Hub folder is, replacing files — servers, the database and settings in its `home` subfolder stay. Bugs and ideas go to [Issues](https://github.com/kraffty4/L2Hub/issues) or to the “Feedback” button in the window. Missing a chronicle? Click “I want this chronicle” on its card: the one with the most votes gets finished first.
 
-## Чего L2Hub не делает
+## What L2Hub doesn't do
 
-- Не раздаёт клиенты, системы приватных серверов и прочие файлы NCSoft.
-- Не поднимает публичных серверов и ничего не продаёт.
-- Не трогает твой клиент без спроса: настройки и русский язык для клиентов 4game — в отдельных копиях файлов.
+- It doesn't distribute clients, private-server client systems or any other NCSoft files.
+- It doesn't run public servers and doesn't sell anything.
+- It doesn't touch your client without asking: settings and the Russian language for 4game clients live in separate copies of the files.
 
-## Из исходников
+## From source
 
-Python 3.12 и [uv](https://docs.astral.sh/uv/): `cd launcher`, `uv sync`, `uv run python -m l2hub`. Устройство проекта и правила — [AGENTS.md](AGENTS.md), план — [docs/PLAN.md](docs/PLAN.md), сборка exe и установщика — [docs/RELEASE.md](docs/RELEASE.md).
+Python 3.12 and [uv](https://docs.astral.sh/uv/): `cd launcher`, `uv sync`, `uv run python -m l2hub`. Project layout and rules (in Russian): [AGENTS.md](AGENTS.md); the plan: [docs/PLAN.md](docs/PLAN.md); building the exe and the installer: [docs/RELEASE.md](docs/RELEASE.md).
 
-## Авторы
+## Authors
 
-L2Hub делаем вместе и на равных:
+L2Hub is made together, as equals:
 
 - [Kraffty](https://github.com/kraffty4)
 - [selaquik](https://github.com/selaquik)
 - [Лев Кейвилл](https://github.com/levkeyvill)
 
-## Лицензии и спасибо
+## Licenses and thanks
 
-L2Hub — под двумя лицензиями ([LICENSE](LICENSE)). Патчи к L2J Mobius и модуль фантомов (`patches/`, `phantoms/`) — [GPL-3.0](LICENSES/GPL-3.0.txt): часть Mobius под GPL, поэтому и они. Всё остальное — лаунчер, инструменты, доки — [PolyForm Noncommercial 1.0.0](LICENSES/PolyForm-Noncommercial-1.0.0.md): брать, менять и делиться можно для любой некоммерческой цели, со ссылкой на этот проект; коммерция, в том числе сервер для других людей с донатом или платными услугами, — нельзя. Версии до 0.5.238 включительно вышли целиком под GPL-3.0. Имя L2Hub и логотип не для рекламы чужих серверов. Чужие компоненты и их лицензии — в [THIRD_PARTY.md](THIRD_PARTY.md). Спасибо [L2J Mobius](https://gitlab.com/MobiusDevelopment/L2J_Mobius), [L2Solo](https://github.com/pmbstyle/L2Solo), L2J Geodata, [l2mapconv](https://github.com/m49n/l2mapconv-public) и [l2-world-map](https://github.com/npetrovski/l2-world-map).
+L2Hub uses two licenses ([LICENSE](LICENSE)). The patches to L2J Mobius and the phantoms module (`patches/`, `phantoms/`) are [GPL-3.0](LICENSES/GPL-3.0.txt): part of Mobius is GPL, so they are too. Everything else — the launcher, tools and docs — is under [PolyForm Noncommercial 1.0.0](LICENSES/PolyForm-Noncommercial-1.0.0.md): you may use, change and share it for any noncommercial purpose, keeping the link to this project; commercial use, including a server for other people with donations or paid services, is not allowed. Versions up to 0.5.238 were released entirely under GPL-3.0. The L2Hub name and logo are not for promoting other servers. Third-party components and their licenses are listed in [THIRD_PARTY.md](THIRD_PARTY.md). Thanks to [L2J Mobius](https://gitlab.com/MobiusDevelopment/L2J_Mobius), [L2Solo](https://github.com/pmbstyle/L2Solo), L2J Geodata, [l2mapconv](https://github.com/m49n/l2mapconv-public) and [l2-world-map](https://github.com/npetrovski/l2-world-map).
 
-Если L2Hub пригодился и хочется сказать спасибо — [Buy Me a Coffee](https://buymeacoffee.com/kraffty). Это добровольно и только за сам лаунчер: в игре донат ничего не даёт.
+If L2Hub is useful to you and you'd like to say thanks: [Buy Me a Coffee](https://buymeacoffee.com/kraffty). It's voluntary and only for the launcher itself: a donation gives nothing in the game.
