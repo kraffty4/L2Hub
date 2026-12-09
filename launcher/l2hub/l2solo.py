@@ -1479,7 +1479,8 @@ def install_steps(template: dict, out=print) -> list:
 
 GEODATA_URL_RE = re.compile(r"""const DEFAULT_URL\s*=\s*['"]([^'"]+)['"]""")
 GEODATA_SHA_RE = re.compile(r"""const DEFAULT_SHA256\s*=\s*['"]([a-fA-F0-9]{64})['"]""")
-GEODATA_TRIES = 3
+GEODATA_TRIES = 3        # попыток подряд без единого нового байта — после них сдаёмся
+GEODATA_MAX_TRIES = 200  # всего попыток, пока файл растёт: предохранитель от вечного цикла
 
 
 def geodata_source(p: dict) -> tuple[str, str] | None:
@@ -1501,24 +1502,29 @@ def geodata_source(p: dict) -> tuple[str, str] | None:
 
 
 def _download_geodata(url: str, sha: str, archive: Path, out=print) -> None:
-    """Скачать архив геодаты в archive: до GEODATA_TRIES попыток с докачкой (.part и Range), сверка SHA-256.
-    urllib берёт прокси системы Windows и сертификаты Windows (truststore), чего у Node в скрипте L2Solo нет."""
+    """Скачать архив геодаты в archive с докачкой (.part и Range) и сверкой SHA-256. Обрыв — не повод сдаваться, пока файл
+    растёт: считаем только попытки подряд без единого нового байта (GEODATA_TRIES). На медленной связи соединение с
+    l2solo.com рвётся по многу раз за 210 МБ, и три попытки на весь файл кончались раньше файла (отчёт пользователя на
+    1.0.15: «The read operation timed out»). urllib берёт прокси и сертификаты Windows, чего у Node в скрипте L2Solo нет."""
+    import urllib.error  # noqa: PLC0415
     import urllib.request  # noqa: PLC0415
 
     part = archive.with_name(archive.name + ".part")
     archive.parent.mkdir(parents=True, exist_ok=True)
-    last = None
-    for attempt in range(1, GEODATA_TRIES + 1):
-        have = part.stat().st_size if part.is_file() else 0
+    stalls = attempt = 0
+    shown = -1
+    while True:
+        attempt += 1
+        start = have = part.stat().st_size if part.is_file() else 0
         headers = {"User-Agent": "L2Hub"} | ({"Range": f"bytes={have}-"} if have else {})
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as resp:  # noqa: S310 — адрес из кода L2Solo
                 if have and resp.status != 206:
                     have = 0  # сервер не умеет докачку — с начала
                 total = have + int(resp.headers.get("Content-Length") or 0)
-                done, shown = have, -1
+                done = have
                 with part.open("ab" if have else "wb") as f:
-                    while chunk := resp.read(1 << 20):
+                    while chunk := resp.read(1 << 16):  # мелкими кусками: при обрыве на диске остаётся почти всё принятое
                         f.write(chunk)
                         done += len(chunk)
                         if total and (pct := done * 100 // total) // 10 > shown:
@@ -1527,15 +1533,21 @@ def _download_geodata(url: str, sha: str, archive: Path, out=print) -> None:
             if total and done < total:  # read(n) на оборванном соединении молча отдаёт конец потока
                 raise ConnectionError(f"соединение оборвалось на {done} из {total} байт")
             break
+        except urllib.error.HTTPError as e:
+            if e.code == 416 and have:
+                break  # докачивать нечего: файл уже целый, дальше его проверит сумма
+            error = e
         except OSError as e:
-            last = e
-            out(f"Геодата C4: попытка {attempt} из {GEODATA_TRIES} не удалась — {e}")
-            if attempt < GEODATA_TRIES:
-                time.sleep(5 * attempt)
-    else:
-        raise RuntimeError(
-            f"Не скачалась геодата C4 с {url.split('/')[2]}: {last}. Скачай архив браузером: {url} — и положи его в папку "
-            f"{archive.parent} под именем {archive.name}, затем нажми «Установить» ещё раз") from None
+            error = e
+        got = part.stat().st_size if part.is_file() else 0
+        stalls = 0 if got > start else stalls + 1
+        if stalls >= GEODATA_TRIES or attempt >= GEODATA_MAX_TRIES:
+            raise RuntimeError(
+                f"Не скачалась геодата C4 с {url.split('/')[2]}: {error}. Скачанное ({got / 2**20:.0f} МБ) сохранено: нажми "
+                f"«Установить» ещё раз — продолжит с этого места. Или скачай архив браузером: {url} — и положи его в папку "
+                f"{archive.parent} под именем {archive.name}") from None
+        out(f"Геодата C4: обрыв на {got / 2**20:.0f} МБ ({error}) — докачиваю")
+        time.sleep(min(5 * (stalls + 1), 15))
     if _sha256(part) != sha:
         part.unlink(missing_ok=True)
         raise RuntimeError("Геодата C4: контрольная сумма архива не сошлась — архив битый или подменён, нажми «Установить» ещё раз")

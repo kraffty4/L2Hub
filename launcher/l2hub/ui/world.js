@@ -993,7 +993,7 @@
     if (fresh) {
       let verdict;
       if (r.fails) verdict = `<span class="bad-text">сбоев ${r.fails} из ${r.requests}: модель не успевает или недоступна</span>`;
-      else if (r.empty) verdict = '<span class="bad-text">пустые ответы: выключи у модели размышление (thinking)</span>';
+      else if (r.empty * 2 >= r.requests) verdict = '<span class="bad-text">пустые ответы: выключи у модели размышление (thinking)</span>';
       else if (!need) verdict = 'стратег выключен — модели хватит болтовни';
       else if (r.perHour >= need * 1.5) verdict = `<span class="ok-text">потянет: нужно ≈ ${need} в час</span>`;
       else if (r.perHour >= need) verdict = `<span class="hint">впритык: нужно ≈ ${need} в час, в пики пешки будут ждать</span>`;

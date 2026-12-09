@@ -73,6 +73,19 @@ EXT_PRICE = (0.30, 1.20)  # $ за 1 млн токенов, вход и выхо
 # MiniMax-M3.1-Flash думает всегда (отключение — HTTP 400), по умолчанию на максимуме, и размышление идёт в тот же лимит токенов, что и ответ:
 # без запаса сверх длины ответа content приходит пустым. Глубину задаёт reasoning_effort.
 MINIMAX_THINK_TOKENS = 1000
+# Своя модель с размышлением (Ollama: deepseek-r1, qwen3 и другие). Размышление идёт в тот же лимит токенов, что и ответ, и
+# content приходит пустым («пустой ответ» у кнопки «Проверить», «пустые ответы» у замера — отчёт пользователя на 1.0.15).
+# 1. Просим не думать: reasoning_effort = "none" в запросе /v1/chat/completions (поле Ollama). Серверу, который поля не
+#    знает и отвечает HTTP 400 или 422, тот же запрос уходит без него, пара «адрес, модель» запоминается (LOCAL_PLAIN).
+# 2. Модель думает всё равно (deepseek-r1 в Ollama не выключается ничем, проверено на 0.40.21: ни этим полем, ни родным
+#    think: false): ответ пуст, а мысли есть — запрос повторяется с запасом LOCAL_THINK_TOKENS сверх длины ответа, и дальше
+#    эта модель сразу получает запас (LOCAL_THINKS). Так же устроен MiniMax выше.
+# Мысли внутри content в <think>…</think> (старые серверы, LM Studio) вырезаем: в чат игры они попасть не должны.
+LOCAL_EFFORT = "none"
+LOCAL_THINK_TOKENS = 1000
+LOCAL_PLAIN: set[tuple[str, str]] = set()
+LOCAL_THINKS: set[tuple[str, str]] = set()
+THINK_TAG_RE = re.compile(r"<think>.*?(?:</think>|\Z)", re.S | re.I)
 MINIMAX_EFFORT = "low"
 MINIMAX_EFFORT_EXT = "high"
 # Живая речь (цель автора 2026-10-30, docs/LIVE_SERVER.md, п. 4): фейки, напарники и охотники пишут, как люди в чате старого сервера. live — манера письма
@@ -1675,23 +1688,44 @@ class Brain:
         elif "minimax" in self.cfg["baseUrl"]:
             body["reasoning_effort"] = MINIMAX_EFFORT_EXT if think else MINIMAX_EFFORT
             body["max_completion_tokens"] = body.pop("max_tokens") + MINIMAX_THINK_TOKENS
+        plain = (self.cfg["baseUrl"], model)
+        answer_tokens = body.get("max_tokens", 0)
+        if local and plain not in LOCAL_PLAIN:
+            body["reasoning_effort"] = LOCAL_EFFORT
+        if local and plain in LOCAL_THINKS:
+            body["max_tokens"] = answer_tokens + LOCAL_THINK_TOKENS
         headers = {"Content-Type": "application/json"}
         if key:
             headers["Authorization"] = f"Bearer {key}"
-        req = urllib.request.Request(self.cfg["baseUrl"].rstrip("/") + "/chat/completions", data=json.dumps(body).encode("utf-8"), headers=headers)
         timeout = LOCAL_TIMEOUT if local else EXT_TIMEOUT if think else LLM_TIMEOUT
-        try:
-            with urllib.request.urlopen(req, timeout=timeout) as r:
-                data = json.loads(r.read().decode("utf-8"))
-        except TimeoutError as e:
-            raise ModelDown(f"модель не ответила за {timeout} с ({self.cfg['baseUrl']})") from e
-        except urllib.error.HTTPError as e:
-            detail = e.read().decode("utf-8", "replace")[:300]
-            raise RuntimeError(f"модель ответила HTTP {e.code}: {detail}") from e
-        except urllib.error.URLError as e:
-            raise RuntimeError(f"модель недоступна ({self.cfg['baseUrl']}): {e.reason}") from e
-        record_usage(self.cfg["mode"], model + (EXT_SUFFIX if think or ext else ""), data.get("usage") or {})
-        return data["choices"][0]["message"]["content"] or ""
+        while True:
+            req = urllib.request.Request(self.cfg["baseUrl"].rstrip("/") + "/chat/completions", data=json.dumps(body).encode("utf-8"), headers=headers)
+            try:
+                with urllib.request.urlopen(req, timeout=timeout) as r:
+                    data = json.loads(r.read().decode("utf-8"))
+            except TimeoutError as e:
+                raise ModelDown(f"модель не ответила за {timeout} с ({self.cfg['baseUrl']})") from e
+            except urllib.error.HTTPError as e:
+                detail = e.read().decode("utf-8", "replace")[:300]
+                if local and e.code in (400, 422) and "reasoning_effort" in body:
+                    LOCAL_PLAIN.add(plain)  # сервер не знает поля — этой модели по этому адресу больше его не шлём
+                    del body["reasoning_effort"]
+                    continue
+                raise RuntimeError(f"модель ответила HTTP {e.code}: {detail}") from e
+            except urllib.error.URLError as e:
+                raise RuntimeError(f"модель недоступна ({self.cfg['baseUrl']}): {e.reason}") from e
+            record_usage(self.cfg["mode"], model + (EXT_SUFFIX if think or ext else ""), data.get("usage") or {})
+            msg = data["choices"][0]["message"]
+            text = msg.get("content") or ""
+            if not local:
+                return text
+            answer = THINK_TAG_RE.sub("", text).strip()
+            thought = answer != text.strip() or any(msg.get(k) for k in ("reasoning", "reasoning_content", "thinking"))
+            if not answer and thought and plain not in LOCAL_THINKS:
+                LOCAL_THINKS.add(plain)  # думает, хоть и просили не думать: тот же запрос с запасом под мысли
+                body["max_tokens"] = answer_tokens + LOCAL_THINK_TOKENS
+                continue
+            return answer
 
     def _think(self, req: dict) -> bool:
         """Расширенное обдумывание: охотник рядом с игроком (focus от сервера), тумблер в «Разуме» включён, облако DeepSeek или MiniMax
