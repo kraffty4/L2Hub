@@ -23,6 +23,10 @@
 
 - **With friends.** Radmin VPN, Tailscale, ZeroTier or a LAN: L2Hub sets the addresses and packs a client or an `L2.ini` for your friend.
 - **Database backups** before every start and a two-click rollback. **“Check everything”** tells you what broke and how to fix it.
+- **Twelve window themes** (“L2Hub” → “Appearance”): from the default gold to retro ones in the spirit of old Windows.
+
+  ![Window themes](docs/screenshots/themes.jpg)
+
 - **Russian and English interface** (“L2Hub” → “Interface language”). On Interlude, Classic and Essence the in-game texts of our mods follow it too: announcements and the `.world` window. Hunter windows, the Alt+B board, bot speech and the mods on High Five and Epilogue are still Russian for now.
 
 ## Requirements
