@@ -66,7 +66,7 @@ diff --git a/dist/game/data/stats/items/105300-105399.xml b/dist/game/data/stats
 diff --git a/dist/game/data/stats/skills/50400-50499.xml b/dist/game/data/stats/skills/50400-50499.xml
 --- a/dist/game/data/stats/skills/50400-50499.xml
 +++ b/dist/game/data/stats/skills/50400-50499.xml
-@@ -4636,6 +4636,278 @@
+@@ -4636,6 +4636,488 @@
  					<value level="11">7</value>
  				</skillLevel>
  				<targetType>SELF</targetType>
@@ -322,34 +322,6 @@ diff --git a/dist/game/data/stats/skills/50400-50499.xml b/dist/game/data/stats/
 +					<value level="17">30</value>
 +				</amount>
 +			</effect>
-+			<effect name="TriggerAccessoryOnHit">
-+				<targetType>SELF</targetType>
-+				<amount>
-+					<value level="12">5</value>
-+					<value level="13">6</value>
-+					<value level="14">7</value>
-+					<value level="15">8</value>
-+					<value level="16">9</value>
-+					<value level="17">10</value>
-+				</amount>
-+				<skillId>51510</skillId>
-+				<skillLevel>
-+					<value level="12">1</value>
-+					<value level="13">2</value>
-+					<value level="14">3</value>
-+					<value level="15">4</value>
-+					<value level="16">5</value>
-+					<value level="17">6</value>
-+				</skillLevel>
-+				<directDamageOnly>true</directDamageOnly>
- 			</effect>
- 		</effects>
- 	</skill>
-@@ -5517,6 +5789,251 @@
- 					<value level="9">5</value>
- 					<value level="10">6</value>
- 				</skillLevel>
-+			</effect>
 +		</effects>
 +	</skill>
 +	<skill id="50466" name="Transcendent Talisman of Hellbound" fromLevel="11" toLevel="16">
@@ -569,20 +541,6 @@ diff --git a/dist/game/data/stats/skills/50400-50499.xml b/dist/game/data/stats/
 +					<value level="16">20</value>
 +				</KNOCKDOWN>
 +			</effect>
-+			<effect name="TriggerAccessoryOnAttack" fromLevel="11" toLevel="16">
-+				<targetType>ENEMY</targetType>
-+				<chance>2</chance>
-+				<excludedSkillId>50467</excludedSkillId>
-+				<skillId>50467</skillId>
-+				<skillLevel>
-+					<value level="11">7</value>
-+					<value level="12">8</value>
-+					<value level="13">9</value>
-+					<value level="14">10</value>
-+					<value level="15">11</value>
-+					<value level="16">12</value>
-+				</skillLevel>
-+			</effect>
 +
 +			<effect name="DefenceIgnoreRemoval">
 +				<amount>
@@ -600,7 +558,7 @@ diff --git a/dist/game/data/stats/skills/50400-50499.xml b/dist/game/data/stats/
 diff --git a/dist/game/data/stats/skills/50600-50699.xml b/dist/game/data/stats/skills/50600-50699.xml
 --- a/dist/game/data/stats/skills/50600-50699.xml
 +++ b/dist/game/data/stats/skills/50600-50699.xml
-@@ -6328,6 +6328,211 @@
+@@ -6328,6 +6328,201 @@
  			</effect>
  		</effects>
  	</skill>
@@ -796,16 +754,6 @@ diff --git a/dist/game/data/stats/skills/50600-50699.xml b/dist/game/data/stats/
 +			<effect name="ReduceDamage" fromLevel="22" toLevel="22">
 +				<amount>2</amount>
 +				<mode>PER</mode>
-+			</effect>
-+			<effect name="TriggerAccessoryOnHit" fromLevel="21" toLevel="22">
-+				<targetType>ENEMY</targetType>
-+				<amount>
-+					<value level="21">1.5</value>
-+					<value level="22">3</value>
-+				</amount>
-+				<skillId>50690</skillId>
-+				<skillLevel>1</skillLevel>
-+				<directDamageOnly>true</directDamageOnly>
 +			</effect>
 +		</effects>
 +	</skill>

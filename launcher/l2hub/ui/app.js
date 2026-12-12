@@ -365,7 +365,8 @@ async function poll() {
       else if (job.action === 'l2solo_update') toast(`${byId(job.chronicle)?.name}: L2Solo обновлён. Новый код заработает со следующего запуска сервера, базу L2Solo перенесёт сам.`);
       else if (job.action === 'update') { toast('Установщик запущен — L2Hub закрывается, откроется уже новым.'); if (!DEV) setTimeout(() => api.close(), 1500); }
       else if (job.action === 'maps') { toast('Подложка карты готова.'); window.worldMapReload?.(); }
-      else if (job.action === 'client') toast(`${byId(job.chronicle)?.name}: язык клиента переключён — со следующего запуска клиента.`);
+      else if (job.action === 'client' && !job.clientImport) toast(`${byId(job.chronicle)?.name}: язык клиента переключён — со следующего запуска клиента.`);
+      if (job.clientImport) showClientImport(job.clientImport);
       if (job.action === 'client' && !job.error) api.profile(job.chronicle).then((pr) => { profiles[job.chronicle] = pr; if (job.chronicle === selected) { renderMain(); renderNet(); } });
       if (job.action === 'install' && !job.error) afterInstall(job.chronicle);
       if (job.action === 'install' && job.error && job.chronicle === selected && ctab === 'over') renderOverviewCards(); // ошибка — карточкой с логом
@@ -887,14 +888,14 @@ $('railFeedback').onclick = feedbackFlow;
 $('fbOpen').onclick = feedbackFlow;
 
 // Свой диалог вместо confirm() — как в «Мой мир».
-function askModal({ title, body, ok }) {
+function askModal({ title, body, ok, cancel = true }) {
   return new Promise((resolve) => {
     const box = $('uiModalBox');
     box.className = 'modal';
-    box.innerHTML = `<h2>${title}</h2>${body}<div class="row2"><button class="sbtn" data-a="no">Отмена</button><button class="sbtn primary" data-a="yes">${ok}</button></div>`;
+    box.innerHTML = `<h2>${title}</h2>${body}<div class="row2">${cancel ? '<button class="sbtn" data-a="no">Отмена</button>' : ''}<button class="sbtn primary" data-a="yes">${ok}</button></div>`;
     $('uiModal').classList.add('on');
     const done = (v) => { $('uiModal').classList.remove('on'); resolve(v); };
-    box.querySelector('[data-a="no"]').onclick = () => done(false);
+    if (cancel) box.querySelector('[data-a="no"]').onclick = () => done(false);
     box.querySelector('[data-a="yes"]').onclick = () => done(true);
   });
 }
@@ -1611,7 +1612,8 @@ async function chooseRussianClient(id, canImport, importOnly = false) {
   const intro = importOnly ? '' : '<p>Лаунчер создаст отдельную папку system_ru для ввода кириллицей. Переключить язык можно в разделе «Клиент и сеть».</p>';
   const files = canImport ? `${importOnly ? '' : '<p>Если пропустить этот шаг, тексты меню останутся английскими.</p>'}
     <label for="ruFolder">Папка с русскими DAT от Essence 542</label>
-    <div class="row2"><input id="ruFolder" class="field" style="flex:1"><button class="sbtn" id="ruPick">Выбрать…</button></div>`
+    <div class="row2"><input id="ruFolder" class="field" style="flex:1"><button class="sbtn" id="ruPick">Выбрать…</button></div>
+    <p>Если в system_ru уже есть перевод, несовместимые таблицы будут заменены штатными и могут вернуться к английскому. Лаунчер сохранит заменённые файлы в резервной копии.</p>`
     : '<p>Тексты меню останутся английскими.</p>';
   const asked = askModal({ title: importOnly ? 'Подключить русские тексты' : 'Русский в клиенте?', ok: importOnly ? 'Подключить' : 'Сделать русский', body: intro + files });
   const folder = canImport ? $('ruFolder') : null;
@@ -1626,6 +1628,13 @@ async function chooseRussianClient(id, canImport, importOnly = false) {
   const r = await api.set_client_language(id, 'ru', source || null);
   if (!r.ok) return toast(r.error, true);
   await poll();
+}
+
+function showClientImport(result) {
+  const skipped = result.skipped.map(([name, reason]) => `<li><b>${esc(name)}</b> · <span>${esc(reason)}</span></li>`).join('');
+  const details = skipped ? `<details class="dat-import-details"><summary>Пропущенные таблицы</summary><ul>${skipped}</ul></details>` : '';
+  askModal({ title: 'Импорт русских DAT', ok: 'Закрыть', cancel: false,
+    body: `<p>Подключено таблиц: ${result.imported}</p>${details}` });
 }
 
 // Язык клиента 4game (Classic, Essence; Api.client_language, l2hub/clientsys.py): штатная system — английский (EU),

@@ -1094,67 +1094,67 @@ new file mode 100644
 +		<production id="93142" count="1" enchantmentLevel="10" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1781000" />
 +		<production id="94848" count="1" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1781000" />
 +		<production id="94848" count="1" enchantmentLevel="10" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1781000" />
 +		<production id="94850" count="1" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1781000" />
 +		<production id="94850" count="1" enchantmentLevel="10" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1113000" />
 +		<production id="94849" count="1" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1113000" />
 +		<production id="94849" count="1" enchantmentLevel="10" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1113000" />
 +		<production id="94851" count="1" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1113000" />
 +		<production id="94851" count="1" enchantmentLevel="10" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1781000" />
 +		<production id="94844" count="1" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1781000" />
 +		<production id="94844" count="1" enchantmentLevel="10" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1781000" />
 +		<production id="94846" count="1" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1781000" />
 +		<production id="94846" count="1" enchantmentLevel="10" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1113000" />
 +		<production id="94845" count="1" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1113000" />
 +		<production id="94845" count="1" enchantmentLevel="10" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1113000" />
 +		<production id="94847" count="1" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1113000" />
 +		<production id="94847" count="1" enchantmentLevel="10" />
 +	</item>
 +	<item>
@@ -1166,11 +1166,11 @@ new file mode 100644
 +		<production id="94840" count="1" enchantmentLevel="10" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1781000" />
 +		<production id="94842" count="1" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1781000" />
 +		<production id="94842" count="1" enchantmentLevel="10" />
 +	</item>
 +	<item>
@@ -1182,11 +1182,11 @@ new file mode 100644
 +		<production id="94841" count="1" enchantmentLevel="10" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1113000" />
 +		<production id="94843" count="1" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1113000" />
 +		<production id="94843" count="1" enchantmentLevel="10" />
 +	</item>
 +	<item>
@@ -1198,11 +1198,11 @@ new file mode 100644
 +		<production id="95932" count="1" enchantmentLevel="10" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1016000" />
 +		<production id="95935" count="1" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1016000" />
 +		<production id="95935" count="1" enchantmentLevel="10" />
 +	</item>
 +	<item>
@@ -1901,51 +1901,51 @@ new file mode 100644
 +		<npc>50010</npc>
 +	</npcs>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1781000" />
 +		<production id="9416" count="1" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1781000" />
 +		<production id="9416" count="1" enchantmentLevel="10" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1113000" />
 +		<production id="9421" count="1" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1113000" />
 +		<production id="9421" count="1" enchantmentLevel="10" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1781000" />
 +		<production id="100789" count="1" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1781000" />
 +		<production id="100789" count="1" enchantmentLevel="10" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1113000" />
 +		<production id="100790" count="1" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1113000" />
 +		<production id="100790" count="1" enchantmentLevel="10" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1113000" />
 +		<production id="98883" count="1" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1113000" />
 +		<production id="98883" count="1" enchantmentLevel="10" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1335500" />
 +		<production id="9425" count="1" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1335500" />
 +		<production id="9425" count="1" enchantmentLevel="10" />
 +	</item>
 +	<item>
@@ -1957,11 +1957,11 @@ new file mode 100644
 +		<production id="9428" count="1" enchantmentLevel="10" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1335500" />
 +		<production id="100791" count="1" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1335500" />
 +		<production id="100791" count="1" enchantmentLevel="10" />
 +	</item>
 +	<item>
@@ -1973,11 +1973,11 @@ new file mode 100644
 +		<production id="100792" count="1" enchantmentLevel="10" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1335500" />
 +		<production id="9432" count="1" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1335500" />
 +		<production id="9432" count="1" enchantmentLevel="10" />
 +	</item>
 +	<item>
@@ -1989,11 +1989,11 @@ new file mode 100644
 +		<production id="9437" count="1" enchantmentLevel="10" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1335500" />
 +		<production id="100793" count="1" />
 +	</item>
 +	<item>
-+		<ingredient id="57" count="1000000" />
++		<ingredient id="57" count="1335500" />
 +		<production id="100793" count="1" enchantmentLevel="10" />
 +	</item>
 +	<item>

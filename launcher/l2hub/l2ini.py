@@ -76,6 +76,8 @@ def dat_key(path: Path) -> str:
         if stream.read(len(HEADER)) != HEADER:
             raise ValueError("нет заголовка Lineage2Ver413")
         block = stream.read(128)
+        if len(block) != 128:
+            raise ValueError("файл DAT обрезан")
     for name, (n, e) in KEYS.items():
         try:
             chunk = _read_block(block, n, e)

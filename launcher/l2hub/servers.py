@@ -399,6 +399,12 @@ def start_part(p: dict, part: str) -> int:
             gmshop.apply(p)  # правки цен GM-шопа поверх сборки: мультиселлы читаются при старте гейма
         except (OSError, ValueError, RuntimeError) as e:
             print(f"GM-шоп: правки цен не применились: {e}")
+        if p.get("chronicle", p["id"]) == "ess_crow":
+            client = p.get("client", {}).get("path")
+            try:
+                clientsys.sync_essence_npc_names(Path(client) if client else None, d)
+            except OSError as e:
+                print(f"Не получилось обновить имена NPC для объявлений: {e}")
     proc = _hidden_console(_part_command(p, part, d), d)
     pids = read_pids(p["id"])
     pids[part] = proc.pid

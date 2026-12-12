@@ -30,11 +30,13 @@ import re
 import shutil
 import subprocess
 import zlib
+from contextlib import contextmanager
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from uuid import uuid4
 
 from . import paths
-from .essence_skill_names import SKILL_NAME_FILES, translate_skill_names
+from .essence_names import encode_name_pool, npc_names, read_name_pool, translate_item_names, translate_npc_names
+from .essence_skill_names import SKILL_NAME_FILES, equivalent_skill_names, translate_skill_names
 from .l2ini import dat_key, decode, encode
 
 INI = "L2Hub.ini"
@@ -202,23 +204,31 @@ def _essence_text_table(baseline: Path) -> bool:
     name = baseline.name.lower()
     label = name.removesuffix("-eu.dat").split("_classic", 1)[0]
     return name in SKILL_NAME_FILES or label in {
-        "actionname", "commandname", "credit", "eula", "gametip", "obscene", "servername", "sysstring", "systemmsg",
+        "actionname", "commandname", "credit", "eula", "gametip", "itemname", "npcname", "obscene", "servername",
+        "sysstring", "systemmsg",
     }
+
+
+def _named_table(path: Path, label: str) -> bool:
+    return path.name.lower().partition("-")[0] in (label, f"{label}_classic", f"{label}_classicaden")
 
 
 def _essence_dat(source: Path, baseline: Path) -> Path | bytes:
     """Клиент 542 открывает DAT с тем же ключом, что у соответствующего файла EU."""
     expected = dat_key(baseline)
     actual, plain = decode(source.read_bytes())
-    if baseline.name.lower() in SKILL_NAME_FILES:
+    skill_names = baseline.name.lower() in SKILL_NAME_FILES
+    if skill_names or _named_table(baseline, "npcname"):
         native = decode(baseline.read_bytes())[1]
-        translated = translate_skill_names(native, plain)
+        merge = translate_skill_names if skill_names else translate_npc_names
+        translated = merge(native, plain)
         if translated == native:
             return baseline
-        if actual == expected and translated == plain:
+        if actual == expected and (translated == plain or (skill_names and expected == "ncsoft"
+                                                           and equivalent_skill_names(translated, plain))):
             return source
         if expected != "community":
-            raise ValueError("этот клиент ожидает DAT на ключе NCSoft")
+            raise ValueError("для этого клиента нужен совместимый DAT на ключе NCSoft")
         return encode(translated)
     if expected == actual:
         return source
@@ -229,10 +239,20 @@ def _essence_dat(source: Path, baseline: Path) -> Path | bytes:
     return encode(plain)
 
 
+@contextmanager
+def _localization_stage(parent: Path):
+    # При перемещении Windows сохраняет ACL. Создаём обычную папку, чтобы она унаследовала права клиента.
+    stage = parent / f"l2hub-ru-{uuid4().hex}"
+    stage.mkdir()
+    try:
+        yield stage
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
+
+
 def _update_localization(dst: Path, files: dict[Path, Path | bytes], loc: Path, data: bytes, backup: Path) -> None:
     """Готовим все файлы до записи, сохраняем прежние и восстанавливаем их при сбое выкладки."""
-    with TemporaryDirectory(prefix="l2hub-ru-", dir=dst) as temp:
-        stage = Path(temp)
+    with _localization_stage(dst) as stage:
         staged = {}
         for target, source in files.items():
             if target.is_file():
@@ -273,8 +293,65 @@ def _update_localization(dst: Path, files: dict[Path, Path | bytes], loc: Path, 
             raise
 
 
+_NAME_POOL = "L2GameDataName.dat"
+
+
+class _ItemNames:
+    """В ru добавляем строки в конец штатного пула, сохраняя все его существующие индексы."""
+
+    def __init__(self, base: Path, dst: Path):
+        self.base = base
+        self.dst = dst
+        self.key = None
+        self.pool = []
+        self.original_size = 0
+        self.donor_pools = {}
+
+    def merge(self, donor: Path, baseline: Path) -> Path | bytes:
+        if self.key is None:
+            if not self.base.is_file():
+                raise ValueError("нет штатного файла L2GameDataName.dat")
+            key, raw = decode(self.base.read_bytes())
+            self.pool = read_name_pool(raw)
+            if self.dst.is_file():
+                try:
+                    old_key, old_raw = decode(self.dst.read_bytes())
+                    old_pool = read_name_pool(old_raw)
+                    if key == old_key and old_pool[:len(self.pool)] == self.pool:
+                        self.pool = old_pool
+                except ValueError:
+                    pass
+            self.key = key
+            self.original_size = len(self.pool)
+
+        pool = next((p for p in (donor.parent / _NAME_POOL, donor.parent.parent / _NAME_POOL) if p.is_file()), None)
+        if pool is None:
+            raise ValueError("рядом с переводом нет L2GameDataName.dat")
+        if pool not in self.donor_pools:
+            self.donor_pools[pool] = read_name_pool(decode(pool.read_bytes())[1])
+        key, raw = decode(baseline.read_bytes())
+        donor_key, donor_raw = decode(donor.read_bytes())
+        if key == donor_key and raw == donor_raw and self.pool == self.donor_pools[pool]:
+            return baseline
+        work_pool = self.pool.copy()
+        merged = translate_item_names(raw, donor_raw, work_pool, self.donor_pools[pool])
+        if merged == raw:
+            return baseline
+        if key == donor_key and merged == donor_raw and work_pool == self.pool:
+            return donor
+        if key != "community" or (len(work_pool) != len(self.pool) and self.key != "community"):
+            raise ValueError("для этого клиента нужен совместимый DAT на ключе NCSoft")
+        encoded = encode(merged)
+        self.pool = work_pool
+        return encoded
+
+    def stage(self, files: dict[Path, Path | bytes]) -> None:
+        if len(self.pool) > self.original_size:
+            files[self.dst] = encode(encode_name_pool(self.pool))
+
+
 def make_system_ru(client: Path, src: str = "system", dst: str = "system_ru", ru_files: Path | None = None,
-                   base: str = "English", out=print, *, backup: Path | None = None) -> Path:
+                   base: str = "English", out=print, *, backup: Path | None = None, report=None) -> Path:
     """Копия системы с языком Russia. Повторный запуск обновляет localization.ini (собирается из src каждый раз)."""
     src_dir, dst_dir = client / src, client / dst
     if src_dir.resolve() == dst_dir.resolve():
@@ -291,8 +368,9 @@ def make_system_ru(client: Path, src: str = "system", dst: str = "system_ru", ru
     target = dst_dir / "ru" if lang_src != src_dir else dst_dir
     base_texts = {f.name[:-len(f"-{code}.dat")].lower() + "-ru.dat": f for f in lang_src.glob(f"*-{code}.dat")}
     real = {f.name.lower(): f for f in sorted(ru_files.glob("*-ru.dat")) if f.is_file()} if ru_files else {}
+    summary = {"imported": 0, "skipped": []}
     if backup is not None and not any(name in real and _essence_text_table(f) for name, f in base_texts.items()):
-        raise ValueError("В папке нет поддерживаемых файлов интерфейса или названий умений Essence 542.")
+        raise ValueError("В папке нет поддерживаемых русских DAT Essence 542.")
 
     files: dict[Path, Path | bytes] = {}
     if ru_files:
@@ -305,8 +383,13 @@ def make_system_ru(client: Path, src: str = "system", dst: str = "system_ru", ru
         if backup is None:
             for f in real.values():
                 files[target / f.name] = f
-        imported = 0
         preserved = 0
+        pool = lang_src / _NAME_POOL
+        if not pool.is_file():
+            pool = src_dir / _NAME_POOL
+        item_names = _ItemNames(pool, target / _NAME_POOL)
+        for name in sorted(real.keys() - base_texts.keys()):
+            summary["skipped"].append([name, "Нет соответствующей таблицы установленного клиента."])
         for f in sorted(base_texts.values()):
             name = f.name[:-len(f"-{code}.dat")] + "-ru.dat"
             to = target / name
@@ -320,35 +403,42 @@ def make_system_ru(client: Path, src: str = "system", dst: str = "system_ru", ru
             if not _essence_text_table(f):
                 files[to] = f
                 preserved += int(user_file is not None)
+                if user_file:
+                    summary["skipped"].append([user_file.name, "Используется штатная таблица игрового режима."])
                 continue
+            merge = item_names.merge if _named_table(f, "itemname") else _essence_dat
             if user_file:
                 try:
                     out(f"Проверяю {name}")
-                    files[to] = _essence_dat(user_file, f)
-                    imported += 1
+                    files[to] = merge(user_file, f)
+                    summary["imported"] += 1
                     continue
-                except ValueError as exc:
+                except (OSError, ValueError) as exc:
                     out(f"Пропущен {name}: {exc}")
+                    summary["skipped"].append([user_file.name, str(exc)])
             if to.is_file():
                 try:
-                    files[to] = _essence_dat(to, f)
+                    files[to] = merge(to, f)
                     continue
-                except ValueError as exc:
+                except (OSError, ValueError) as exc:
                     out(f"Файл {name} в system_ru не подходит: {exc}")
             files[to] = f
             out(f"нет русского {name} — положен {f.name}")
-        if backup is not None and not imported:
+        if backup is not None and not summary["imported"]:
+            if report:
+                report(summary)
             raise ValueError("В папке нет читаемых русских DAT, подходящих установленному клиенту Essence 542.")
+        item_names.stage(files)
         if preserved:
             out(f"Штатные таблицы игрового режима сохранены: {preserved}")
-        out(f"русских текстов: {imported if backup is not None else len(real)} -> {target}")
+        out(f"русских текстов: {summary['imported'] if backup is not None else len(real)} -> {target}")
 
     patched = russian_localization(text, bool(real), base).encode("latin-1")
     localized = dst_dir / loc_src.name
     data = ver111_encode(patched, footer)
     if not dst_dir.exists() and backup is not None:
-        with TemporaryDirectory(prefix="l2hub-system-", dir=client) as temp:
-            stage = Path(temp) / "system"
+        with _localization_stage(client) as temp:
+            stage = temp / "system"
             shutil.copytree(src_dir, stage)
             prepared = {stage / to.relative_to(dst_dir): source for to, source in files.items()}
             for to, source in prepared.items():
@@ -368,7 +458,40 @@ def make_system_ru(client: Path, src: str = "system", dst: str = "system_ru", ru
             shutil.copy2(source, to)
         localized.write_bytes(data)
     out(f"{dst_dir / loc_src.name}: Language=8 (Russia), тексты {'ru' if real else code}, шрифты и текстуры — {base}")
+    if report:
+        report(summary)
     return dst_dir
+
+
+def sync_essence_npc_names(client: Path | None, game: Path) -> None:
+    """Русские имена для текстовых объявлений сервера. DAT и выписка остаются на машине пользователя."""
+    target = game / "data" / "lang" / "ru" / "ClientNpcNames.properties"
+    names = {}
+    if client:
+        for system in ("system_ru", "system"):
+            root = client / system
+            for folder, suffix in ((root / "ru", "ru"), (root, "ru"), (root / "eu", "eu"), (root, "eu")):
+                for mode in ("_ClassicAden", "_Classic", ""):
+                    source = folder / f"NpcName{mode}-{suffix}.dat"
+                    if source.is_file():
+                        try:
+                            for npc_id, name in npc_names(decode(source.read_bytes())[1]).items():
+                                names.setdefault(npc_id, name)
+                        except ValueError as exc:
+                            print(f"Пропущен {source.name}: {exc}")
+    if names or target.is_file():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        lines = []
+        for npc_id, name in sorted(names.items()):
+            name = name.strip().replace("\\", "\\\\")
+            if "\n" not in name and "\r" not in name:
+                lines.append(f"npc.{npc_id}={name}\n")
+        content = "".join(lines)
+        if not target.is_file() or target.read_text(encoding="utf-8") != content:
+            with _localization_stage(target.parent) as stage:
+                ready = stage / target.name
+                ready.write_text(content, encoding="utf-8", newline="\n")
+                ready.replace(target)
 
 
 def describe(system: str) -> str:

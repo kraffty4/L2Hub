@@ -2,6 +2,7 @@
 
 import re
 from dataclasses import dataclass
+from itertools import zip_longest
 from struct import Struct
 
 
@@ -121,3 +122,15 @@ def translate_skill_names(baseline: bytes, russian: bytes) -> bytes:
     if rows == base.rows:
         return baseline
     return b"".join((_string_count(len(base.strings)), base.string_bytes, new_strings, rows, _FOOTER))
+
+
+def equivalent_skill_names(expected: bytes, donor: bytes) -> bool:
+    """Может ли подписанный DAT заменить результат слияния без изменений для клиента."""
+    def rows(data: bytes):
+        table = _parse(data)
+        for row in _ROW.iter_unpack(table.rows[_UINT.size:]):
+            if any(not -1 <= ref < len(table.strings) for ref in row[2:]):
+                raise ValueError("повреждена таблица умений SkillName")
+            yield (row[:2], tuple(table.strings[ref][0] if ref >= 0 else None for ref in row[2:]))
+
+    return all(left == right for left, right in zip_longest(rows(expected), rows(donor)))

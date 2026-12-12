@@ -218,6 +218,7 @@ class Job:
         self.cancelled = False      # Api.cancel_job: долгий шаг сам смотрит job_cancelled()
         self.error = None
         self.warning = ""           # job_warn: задача прошла, но что-то по дороге не вышло — окно покажет в итоге
+        self.client_import = None
         self.done = False
 
     def run(self):
@@ -245,6 +246,7 @@ class Job:
             "step": f"{self.step} {self.detail}" if self.detail and not self.done else self.step,
             "progress": (self.index + (1 if self.done else self.frac)) / max(1, len(self.steps)),
             "error": self.error, "done": self.done, "cancelled": self.cancelled, "warning": self.warning,
+            "clientImport": self.client_import,
         }
 
 
@@ -1080,8 +1082,14 @@ class Api:
         steps = []
         if ru_folder:
             backup = servers.CLIENT_BACKUPS / chronicle_id / datetime.now().strftime("ru-%Y-%m-%d_%H-%M-%S-%f") / system
+
+            def report(result):
+                if job := getattr(_tls, "job", None):
+                    job.client_import = result
+
             steps.append(("Подключаю русские тексты клиента…",
-                          lambda: clientsys.make_system_ru(root, ru_files=Path(ru_folder), base="Europe", out=job_note, backup=backup)))
+                          lambda: clientsys.make_system_ru(root, ru_files=Path(ru_folder), base="Europe", out=job_note,
+                                                           backup=backup, report=report)))
         elif lang == "ru" and not (root / system / "L2.exe").is_file():
             # Копия штатной system с языком Russia: ввод кириллицей, тексты — Europe (своих русских у EU-клиента нет).
             steps.append(("Делаю system_ru — копию системы с русским языком…", lambda: clientsys.make_system_ru(root, base="Europe", out=job_note)))
