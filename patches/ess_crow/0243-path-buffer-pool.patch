@@ -1,0 +1,171 @@
+diff --git a/java/org/l2jmobius/gameserver/geoengine/pathfinding/PathFinding.java b/java/org/l2jmobius/gameserver/geoengine/pathfinding/PathFinding.java
+--- a/java/org/l2jmobius/gameserver/geoengine/pathfinding/PathFinding.java
++++ b/java/org/l2jmobius/gameserver/geoengine/pathfinding/PathFinding.java
+@@ -20,8 +20,11 @@
+  */
+ package org.l2jmobius.gameserver.geoengine.pathfinding;
+ 
++import java.util.ArrayDeque;
+ import java.util.ArrayList;
+ import java.util.Arrays;
++import java.util.Comparator;
++import java.util.Deque;
+ import java.util.List;
+ import java.util.logging.Level;
+ import java.util.logging.Logger;
+@@ -32,38 +35,35 @@
+ import org.l2jmobius.gameserver.geoengine.GeoEngine;
+ 
+ /**
+- * Entry point for pathfinding.<br>
+- * Buffers are owned per-thread via {@link ThreadLocal} - no shared pool, no locks.<br>
+- * Each thread lazily allocates one {@link NodeBuffer} per configured size class on first use; subsequent calls of compatible size reuse the same instance via {@link NodeBuffer#free()}.
++ * Поиск пути с ограниченным пулом свободных буферов.
+  * @author Mobius
+  */
+ public class PathFinding
+ {
+ 	private static final Logger LOGGER = Logger.getLogger(PathFinding.class.getName());
+ 	
+-	private final int[] _sizeClasses;
+-	private final ThreadLocal<NodeBuffer[]> _tlBuffers;
++	private final BufferPool[] _bufferPools;
+ 	
+ 	protected PathFinding()
+ 	{
+ 		try
+ 		{
+ 			final String[] array = GeoEngineConfig.PATHFIND_BUFFERS.split(";");
+-			final int[] parsed = new int[array.length];
++			final BufferPool[] pools = new BufferPool[array.length];
+ 			for (int i = 0; i < array.length; i++)
+ 			{
+-				final String[] args = array[i].split("x");
+-				if (args.length < 1)
++				final String[] args = array[i].split("x", -1);
++				final int size = Integer.parseInt(args[0].trim());
++				final int count = args.length == 1 ? 1 : Integer.parseInt(args[1].trim());
++				if ((args.length > 2) || (size <= 0) || (count < 0))
+ 				{
+-					throw new Exception("Invalid buffer definition: " + array[i]);
++					throw new IllegalArgumentException("Invalid buffer definition: " + array[i]);
+ 				}
+-				
+-				parsed[i] = Integer.parseInt(args[0]);
+-			}
+-			
+-			Arrays.sort(parsed);
+-			_sizeClasses = parsed;
+-			_tlBuffers = ThreadLocal.withInitial(() -> new NodeBuffer[_sizeClasses.length]);
++				pools[i] = new BufferPool(size, count);
++			}
++			
++			Arrays.sort(pools, Comparator.comparingInt(pool -> pool._size));
++			_bufferPools = pools;
+ 		}
+ 		catch (Exception e)
+ 		{
+@@ -172,14 +172,15 @@
+ 		final int gy = GeoEngine.getGeoY(y);
+ 		final int gtx = GeoEngine.getGeoX(tx);
+ 		final int gty = GeoEngine.getGeoY(ty);
+-		final NodeBuffer buffer = alloc(64 + (2 * Math.max(Math.abs(gx - gtx), Math.abs(gy - gty))));
+-		if (buffer == null)
++		final BufferPool pool = findPool(64 + (2 * Math.max(Math.abs(gx - gtx), Math.abs(gy - gty))));
++		if (pool == null)
+ 		{
+ 			return null;
+ 		}
+ 		
+ 		final int gz = geoEngine.getHeight(x, y, z);
+ 		final int gtz = geoEngine.getHeight(tx, ty, tz);
++		final NodeBuffer buffer = pool.borrow();
+ 		List<GeoLocation> path;
+ 		try
+ 		{
+@@ -192,7 +193,7 @@
+ 		}
+ 		finally
+ 		{
+-			buffer.free();
++			pool.release(buffer);
+ 		}
+ 		
+ 		if (path == null)
+@@ -268,30 +269,54 @@
+ 		return path;
+ 	}
+ 	
+-	/**
+-	 * Returns a per-thread buffer whose map size is at least {@code size}. Lazily allocates one buffer per size class per thread; never blocks.
+-	 * @param size the minimum map size required
+-	 * @return a usable buffer, or {@code null} when {@code size} exceeds the largest configured class
+-	 */
+-	private NodeBuffer alloc(int size)
+-	{
+-		final NodeBuffer[] perThread = _tlBuffers.get();
+-		for (int i = 0; i < _sizeClasses.length; i++)
+-		{
+-			if (_sizeClasses[i] >= size)
+-			{
+-				NodeBuffer buffer = perThread[i];
+-				if (buffer == null)
++	private BufferPool findPool(int size)
++	{
++		for (BufferPool pool : _bufferPools)
++		{
++			if (pool._size >= size)
++			{
++				return pool;
++			}
++		}
++		
++		return null;
++	}
++	
++	private static final class BufferPool
++	{
++		private final int _size;
++		private final int _capacity;
++		private final Deque<NodeBuffer> _idle = new ArrayDeque<>();
++		
++		private BufferPool(int size, int capacity)
++		{
++			_size = size;
++			_capacity = capacity;
++		}
++		
++		private NodeBuffer borrow()
++		{
++			final NodeBuffer buffer;
++			synchronized (_idle)
++			{
++				buffer = _idle.pollFirst();
++			}
++			
++			// Если пул занят, поиск получает временный буфер.
++			return buffer != null ? buffer : new NodeBuffer(_size);
++		}
++		
++		private void release(NodeBuffer buffer)
++		{
++			buffer.free();
++			synchronized (_idle)
++			{
++				if (_idle.size() < _capacity)
+ 				{
+-					buffer = new NodeBuffer(_sizeClasses[i]);
+-					perThread[i] = buffer;
++					_idle.addFirst(buffer);
+ 				}
+-				
+-				return buffer;
+-			}
+-		}
+-		
+-		return null;
++			}
++		}
+ 	}
+ 	
+ 	public static PathFinding getInstance()

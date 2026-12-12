@@ -1,0 +1,105 @@
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneEnter.java b/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneEnter.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneEnter.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneEnter.java
+@@ -23,6 +23,7 @@
+ import org.l2jmobius.gameserver.data.holders.TimedHuntingZoneHolder;
+ import org.l2jmobius.gameserver.data.xml.TimedHuntingZoneData;
+ import org.l2jmobius.gameserver.entity.actor.Player;
++import org.l2jmobius.gameserver.entity.instancezone.Instance;
+ import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
+ import org.l2jmobius.gameserver.entity.itemcontainer.Inventory;
+ import org.l2jmobius.gameserver.entity.zone.ZoneId;
+@@ -164,7 +165,10 @@
+ 				final long adena = player.getAdena();
+ 				if ((adena > holder.getEntryFee()) || (dailyInstance && (adena == holder.getEntryFee())))
+ 				{
+-					player.reduceAdena(ItemProcessType.FEE, holder.getEntryFee(), player, true);
++					if (!player.reduceAdena(ItemProcessType.FEE, holder.getEntryFee(), player, !dailyInstance))
++					{
++						return;
++					}
+ 				}
+ 				else
+ 				{
+@@ -178,13 +182,12 @@
+ 				return;
+ 			}
+ 			
+-			if (dailyInstance)
+-			{
+-				player.getVariables().set(PlayerVariables.HUNTING_ZONE_ENTRY + _zoneId, currentTime);
+-			}
+-			
+-			player.getVariables().set(PlayerVariables.LAST_HUNTING_ZONE_ID, _zoneId);
+-			player.getVariables().set(PlayerVariables.HUNTING_ZONE_TIME + _zoneId, endTime - currentTime);
++			final PlayerVariables variables = player.getVariables();
++			final String timeKey = PlayerVariables.HUNTING_ZONE_TIME + _zoneId;
++			final int previousZone = variables.getInt(PlayerVariables.LAST_HUNTING_ZONE_ID, 0);
++			final long previousTime = variables.getLong(timeKey, 0);
++			variables.set(PlayerVariables.LAST_HUNTING_ZONE_ID, _zoneId);
++			variables.set(timeKey, endTime - currentTime);
+ 			
+ 			if (instanceId == 0)
+ 			{
+@@ -196,6 +199,21 @@
+ 			else // Instanced zones.
+ 			{
+ 				ScriptManager.getInstance().getScript("TimedHunting").notifyEvent("ENTER " + _zoneId, null, player);
++				if (dailyInstance)
++				{
++					final Instance world = player.getInstanceWorld();
++					if ((world == null) || (world.getTemplateId() != instanceId))
++					{
++						variables.set(PlayerVariables.LAST_HUNTING_ZONE_ID, previousZone);
++						variables.set(timeKey, previousTime);
++						if (holder.getEntryFee() > 0)
++						{
++							player.addItem(ItemProcessType.REFUND, holder.getEntryItemId(), holder.getEntryFee(), player, false);
++						}
++						return;
++					}
++					variables.set(PlayerVariables.HUNTING_ZONE_ENTRY + _zoneId, currentTime);
++				}
+ 				player.sendPacket(new TimedHuntingZoneEnter(player, _zoneId));
+ 			}
+ 		}
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneLeave.java b/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneLeave.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneLeave.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneLeave.java
+@@ -62,6 +62,7 @@
+ 			return;
+ 		}
+ 		
++		final Instance world = player.getInstanceWorld();
+ 		final Location exitLocation = huntingZone.getExitLocation();
+ 		if (exitLocation != null)
+ 		{
+@@ -69,7 +70,6 @@
+ 		}
+ 		else
+ 		{
+-			final Instance world = player.getInstanceWorld();
+ 			if (world != null)
+ 			{
+ 				world.ejectPlayer(player);
+@@ -80,6 +80,19 @@
+ 			}
+ 		}
+ 		
+-		ThreadPool.schedule(() -> player.sendPacket(new TimedHuntingZoneExit(huntingZone.getZoneId())), 3000);
++		// После явного выхода одиночный тренировочный инстанс не удерживает игрока ещё три минуты.
++		if ((world != null) && (world.getTemplateId() == 228) && (huntingZone.getInstanceId() == 228) && (world.getPlayersCount() == 0))
++		{
++			world.destroy();
++		}
++		
++		if ((huntingZone.getInstanceId() == 228) || (huntingZone.getInstanceId() == 229))
++		{
++			player.sendPacket(new TimedHuntingZoneExit(huntingZone.getZoneId()));
++		}
++		else
++		{
++			ThreadPool.schedule(() -> player.sendPacket(new TimedHuntingZoneExit(huntingZone.getZoneId())), 3000);
++		}
+ 	}
+ }

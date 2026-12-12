@@ -1,0 +1,435 @@
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/areas/Hellbound/CitadelTeleport/34245.htm b/dist/game/data/lang/ru/data/scripts/ai/areas/Hellbound/CitadelTeleport/34245.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/areas/Hellbound/CitadelTeleport/34245.htm
+@@ -0,0 +1,4 @@
++<html><body>Устройство Захвата:<br>
++Устройство может перенести Вас на другой этаж.<br>
++<Button ALIGN=LEFT ICON="TELEPORT" action="bypass -h Script CitadelTeleport teleport">Переместиться на другой этаж</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/areas/Hellbound/HellboundMessenger/34196-01.htm b/dist/game/data/lang/ru/data/scripts/ai/areas/Hellbound/HellboundMessenger/34196-01.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/areas/Hellbound/HellboundMessenger/34196-01.htm
+@@ -0,0 +1,8 @@
++<html><body>Посланник Земель Ада:<br>
++Я ищу тех, кто готов отправиться в <font color="LEVEL">Земли Ада</font> и бросить вызов Белету.<br>
++Там Белет скрывается и копит магическую силу.<br>
++О доступных переходах расскажут маги Башни Слоновой Кости.<br>
++Если Вы достигли <font color="LEVEL">85-го уровня</font>, я могу перенести Вас к <font color="LEVEL">Башне Слоновой Кости</font>.<br>
++Отправляемся?<br>
++<Button ALIGN=LEFT ICON="TELEPORT" action="bypass -h Script HellboundMessenger teleport">Переместиться к Башне Слоновой Кости</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/areas/Hellbound/HellboundMessenger/34196-02.htm b/dist/game/data/lang/ru/data/scripts/ai/areas/Hellbound/HellboundMessenger/34196-02.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/areas/Hellbound/HellboundMessenger/34196-02.htm
+@@ -0,0 +1,6 @@
++<html><body>Посланник Земель Ада:<br>
++Земли Ада опасны.<br>
++Этот переход доступен с 85-го уровня.<br>
++Белет слишком силён для неопытного воина.<br>
++Возвращайтесь, когда станете сильнее.
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanStrongholdDevice/34156-01.htm b/dist/game/data/lang/ru/data/scripts/ai/others/ClanStrongholdDevice/34156-01.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanStrongholdDevice/34156-01.htm
+@@ -0,0 +1,3 @@
++<html><body>Устройство Захвата Крепости:<br>
++Эффект захвата действует в бою с местными монстрами.
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanStrongholdDevice/34156-02.htm b/dist/game/data/lang/ru/data/scripts/ai/others/ClanStrongholdDevice/34156-02.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanStrongholdDevice/34156-02.htm
+@@ -0,0 +1,4 @@
++<html><body>Устройство Захвата Крепости:<br>
++Устройство уже захвачено.<br>
++Устройство можно уничтожить <font color="LEVEL">принудительной атакой</font>.
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanStrongholdDevice/34156-03.htm b/dist/game/data/lang/ru/data/scripts/ai/others/ClanStrongholdDevice/34156-03.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanStrongholdDevice/34156-03.htm
+@@ -0,0 +1,4 @@
++<html><body>Устройство Захвата Крепости:<br>
++Чтобы воспользоваться устройством, нужно <font color="LEVEL">вступить в клан</font>.<br>
++<Button ALIGN=LEFT ICON="RETURN" action="bypass -h Script ClanStrongholdDevice back">Назад</button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanStrongholdDevice/34156.htm b/dist/game/data/lang/ru/data/scripts/ai/others/ClanStrongholdDevice/34156.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanStrongholdDevice/34156.htm
+@@ -0,0 +1,4 @@
++<html><body>Устройство Захвата Крепости:<br>
++Сейчас устройство <font color="LEVEL">можно захватить</font>. После захвата эффект крепости действует в бою с местными монстрами.<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass Script ClanStrongholdDevice capture">Захватить крепость</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-circletHave.html b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-circletHave.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-circletHave.html
+@@ -0,0 +1,11 @@
++<html><body scroll="no">
++<table border=0 cellpadding=0 cellspacing=0 width=292 height=358 background="L2UI_CH3.refinewnd_back_Pattern">
++	<tr><td height=34></td></tr>
++	<tr><td align=center>Вы уже получили Диадему Крыльев Судьбы.</td></tr>
++	<tr><td height=10></td></tr>
++	<tr><td align=center>Её нельзя получить повторно.</td></tr>
++	<tr><td height=34></td></tr>
++	<tr><td align=center><button action="bypass -h Script MonumentOfHeroes index" value="Назад" width=200 height=31 back="L2UI_CT1.OlympiadWnd_DF_Back_Down" fore="L2UI_CT1.OlympiadWnd_DF_Back"></td></tr>
++	<tr><td height=200></td></tr>
++</table>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-circletNo.html b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-circletNo.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-circletNo.html
+@@ -0,0 +1,11 @@
++<html><body scroll="no">
++<table border=0 cellpadding=0 cellspacing=0 width=292 height=358 background="L2UI_CH3.refinewnd_back_Pattern">
++	<tr><td height=34></td></tr>
++	<tr><td align=center>Диадема доступна только Героям.</td></tr>
++	<tr><td height=10></td></tr>
++	<tr><td align=center>Возвращайтесь, когда получите звание Героя.</td></tr>
++	<tr><td height=34></td></tr>
++	<tr><td align=center><button action="bypass -h Script MonumentOfHeroes index" value="Назад" width=200 height=31 back="L2UI_CT1.OlympiadWnd_DF_Back_Down" fore="L2UI_CT1.OlympiadWnd_DF_Back"></td></tr>
++	<tr><td height=200></td></tr>
++</table>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-cloakHave.html b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-cloakHave.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-cloakHave.html
+@@ -0,0 +1,11 @@
++<html><body scroll="no">
++<table border=0 cellpadding=0 cellspacing=0 width=292 height=358 background="L2UI_CH3.refinewnd_back_Pattern">
++	<tr><td height=34></td></tr>
++	<tr><td align=center>Вы уже получили плащ.</td></tr>
++	<tr><td height=10></td></tr>
++	<tr><td align=center>Его нельзя получить повторно.</td></tr>
++	<tr><td height=34></td></tr>
++	<tr><td align=center><button action="bypass -h Script MonumentOfHeroes index" value="Назад" width=200 height=31 back="L2UI_CT1.OlympiadWnd_DF_Back_Down" fore="L2UI_CT1.OlympiadWnd_DF_Back"></td></tr>
++	<tr><td height=200></td></tr>
++</table>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-cloakNo.html b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-cloakNo.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-cloakNo.html
+@@ -0,0 +1,11 @@
++<html><body scroll="no">
++<table border=0 cellpadding=0 cellspacing=0 width=292 height=358 background="L2UI_CH3.refinewnd_back_Pattern">
++	<tr><td height=34></td></tr>
++	<tr><td align=center>Плащ доступен только участнику, занявшему первое место.</td></tr>
++	<tr><td height=10></td></tr>
++	<tr><td align=center>Попробуйте занять первое место в следующий раз.</td></tr>
++	<tr><td height=34></td></tr>
++	<tr><td align=center><button action="bypass -h Script MonumentOfHeroes index" value="Назад" width=200 height=31 back="L2UI_CT1.OlympiadWnd_DF_Back_Down" fore="L2UI_CT1.OlympiadWnd_DF_Back"></td></tr>
++	<tr><td height=200></td></tr>
++</table>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-heroCertification.html b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-heroCertification.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-heroCertification.html
+@@ -0,0 +1,12 @@
++<html><body scroll="no">
++<table border=0 cellpadding=0 cellspacing=0 width=292 height=358 background="L2UI_CH3.refinewnd_back_Pattern">
++	<tr><td height=34></td></tr>
++	<tr><td align=center>Вы получили право стать Героем.</td></tr>
++	<tr><td height=10></td></tr>
++	<tr><td align=center></td></tr>
++	<tr><td height=34></td></tr>
++	<tr><td align=center><button action="bypass -h Script MonumentOfHeroes heroConfirm" msg="1483" value="Принять звание" width=200 height=31 back="L2UI_CT1.OlympiadWnd_DF_Back_Down" fore="L2UI_CT1.OlympiadWnd_DF_Back"></td></tr>
++	<tr><td align=center><button action="bypass -h Script MonumentOfHeroes heroList" value="Список Героев" width=200 height=31 back="L2UI_CT1.OlympiadWnd_DF_Back_Down" fore="L2UI_CT1.OlympiadWnd_DF_Back"></td></tr>
++	<tr><td height=200></td></tr>
++</table>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-heroCertificationAlready.html b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-heroCertificationAlready.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-heroCertificationAlready.html
+@@ -0,0 +1,11 @@
++<html><body scroll="no">
++<table border=0 cellpadding=0 cellspacing=0 width=292 height=358 background="L2UI_CH3.refinewnd_back_Pattern">
++	<tr><td height=34></td></tr>
++	<tr><td align=center>У Вас уже есть звание Героя.</td></tr>
++	<tr><td height=10></td></tr>
++	<tr><td align=center></td></tr>
++	<tr><td height=34></td></tr>
++	<tr><td align=center><button action="bypass -h Script MonumentOfHeroes index" value="Назад" width=200 height=31 back="L2UI_CT1.OlympiadWnd_DF_Back_Down" fore="L2UI_CT1.OlympiadWnd_DF_Back"></td></tr>
++	<tr><td height=200></td></tr>
++</table>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-heroCertificationLevel.html b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-heroCertificationLevel.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-heroCertificationLevel.html
+@@ -0,0 +1,13 @@
++<html><body scroll="no">
++<table border=0 cellpadding=0 cellspacing=0 width=292 height=358 background="L2UI_CH3.refinewnd_back_Pattern">
++	<tr><td height=34></td></tr>
++	<tr><td align=center>Чтобы принять звание Героя,</td></tr>
++	<tr><td height=10></td></tr>
++	<tr><td align=center>переключитесь на основной класс</td></tr>
++	<tr><td height=10></td></tr>
++	<tr><td align=center>и достигните 55-го уровня.</td></tr>
++	<tr><td height=34></td></tr>
++	<tr><td align=center><button action="bypass -h Script MonumentOfHeroes index" value="Назад" width=200 height=31 back="L2UI_CT1.OlympiadWnd_DF_Back_Down" fore="L2UI_CT1.OlympiadWnd_DF_Back"></td></tr>
++	<tr><td height=200></td></tr>
++</table>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-heroCertificationNo.html b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-heroCertificationNo.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-heroCertificationNo.html
+@@ -0,0 +1,11 @@
++<html><body scroll="no">
++<table border=0 cellpadding=0 cellspacing=0 width=292 height=358 background="L2UI_CH3.refinewnd_back_Pattern">
++	<tr><td height=34></td></tr>
++	<tr><td align=center>Пока Вы не можете получить звание Героя.</td></tr>
++	<tr><td height=10></td></tr>
++	<tr><td align=center></td></tr>
++	<tr><td height=34></td></tr>
++	<tr><td align=center><button action="bypass -h Script MonumentOfHeroes index" value="Назад" width=200 height=31 back="L2UI_CT1.OlympiadWnd_DF_Back_Down" fore="L2UI_CT1.OlympiadWnd_DF_Back"></td></tr>
++	<tr><td height=200></td></tr>
++</table>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-heroCertificationSub.html b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-heroCertificationSub.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-heroCertificationSub.html
+@@ -0,0 +1,11 @@
++<html><body scroll="no">
++<table border=0 cellpadding=0 cellspacing=0 width=292 height=358 background="L2UI_CH3.refinewnd_back_Pattern">
++	<tr><td height=34></td></tr>
++	<tr><td align=center>Чтобы стать Героем,</td></tr>
++	<tr><td height=10></td></tr>
++	<tr><td align=center>переключитесь на основной класс.</td></tr>
++	<tr><td height=34></td></tr>
++	<tr><td align=center><button action="bypass -h Script MonumentOfHeroes index" value="Назад" width=200 height=31 back="L2UI_CT1.OlympiadWnd_DF_Back_Down" fore="L2UI_CT1.OlympiadWnd_DF_Back"></td></tr>
++	<tr><td height=200></td></tr>
++</table>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-heroCertificationsDone.html b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-heroCertificationsDone.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-heroCertificationsDone.html
+@@ -0,0 +1,11 @@
++<html><body scroll="no">
++<table border=0 cellpadding=0 cellspacing=0 width=292 height=358 background="L2UI_CH3.refinewnd_back_Pattern">
++	<tr><td height=34></td></tr>
++	<tr><td align=center>Поздравляем! Вы стали Героем.</td></tr>
++	<tr><td height=10></td></tr>
++	<tr><td align=center></td></tr>
++	<tr><td height=34></td></tr>
++	<tr><td align=center><button action="bypass -h Script MonumentOfHeroes index" value="Назад" width=200 height=31 back="L2UI_CT1.OlympiadWnd_DF_Back_Down" fore="L2UI_CT1.OlympiadWnd_DF_Back"></td></tr>
++	<tr><td height=200></td></tr>
++</table>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-noNoblesse.html b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-noNoblesse.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-noNoblesse.html
+@@ -0,0 +1,19 @@
++<html><body scroll="no">
++<table border=0 cellpadding=0 cellspacing=0 width=292 height=358 background="L2UI_CH3.refinewnd_back_Pattern">
++<tr><td valign="top" align="center"><!-- Olympiad Emblem -->
++	<table border=0 cellpadding=0 cellspacing=0>
++		<tr><td width=256 height=185 background="L2UI_CT1.OlympiadWnd_DF_GrandTexture"></td></tr>
++	</table>
++	<!-- // Olympiad Emblem -->
++	<table border=0 cellpadding=0 cellspacing=0>
++		<tr><td align=center>Для участия в Олимпиаде достигните 55-го уровня </td></tr>
++		<tr><td align=center> и получите вторую профессию.</td></tr>
++		<tr><td height=10></td></tr>
++		<tr><td align=center>Здесь можно посмотреть список Героев.</td></tr>
++		<tr><td height=34></td></tr>
++		<tr><td align=center><button action="bypass -h Script MonumentOfHeroes heroList" value="Список Героев" width=200 height=31 back="L2UI_CT1.OlympiadWnd_DF_HeroConfirm_Down" fore="L2UI_CT1.OlympiadWnd_DF_HeroConfirm"></td></tr>
++		<tr><td height=60></td></tr>
++		<tr><td></td></tr>
++</table>
++</td></tr></table>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-noblesse.html b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-noblesse.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-noblesse.html
+@@ -0,0 +1,18 @@
++<html><body scroll="no">
++<table border=0 cellpadding=0 cellspacing=0 width=292 height=358 background="L2UI_CH3.refinewnd_back_Pattern">
++<tr><td valign="top" align="center"><!-- Olympiad Emblem -->
++	<table border=0 cellpadding=0 cellspacing=0>
++		<tr><td width=256 height=185 background="L2UI_CT1.OlympiadWnd_DF_GrandTexture"></td></tr>
++	</table>
++	<!-- // Olympiad Emblem -->
++	<table border=0 cellpadding=0 cellspacing=0>
++		<tr><td align=center>На Монументе высечены изображения Героев.</td></tr>
++		<tr><td height=10></td></tr>
++		<tr><td align=center>Здесь можно принять звание Героя и получить награды.</td></tr>
++		<tr><td height=34></td></tr>
++		<tr><td align=center><button action="bypass -h Script MonumentOfHeroes heroCertification" value="Звание Героя" width=200 height=31 back="L2UI_CT1.OlympiadWnd_DF_HeroConfirm_Down" fore="L2UI_CT1.OlympiadWnd_DF_HeroConfirm"></td></tr>
++		<tr><td align=center><button action="bypass -h Script MonumentOfHeroes MonumentOfHeroes-reward.html" value="Получить награду" width=200 height=31 back="L2UI_CT1.OlympiadWnd_DF_Reward_Down" fore="L2UI_CT1.OlympiadWnd_DF_Reward"></td></tr>
++		<tr><td align=center><button action="bypass -h Script MonumentOfHeroes heroList" value="Список Героев" width=200 height=31 back="L2UI_CT1.OlympiadWnd_DF_HeroConfirm_Down" fore="L2UI_CT1.OlympiadWnd_DF_HeroConfirm"></td></tr>
++	</table>
++</td></tr></table>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34120-finished.html b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34120-finished.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34120-finished.html
+@@ -0,0 +1,5 @@
++<html><body>Кейт:<br>
++Испытание завершено.<br>
++Возвращайтесь, когда зона снова станет доступна.<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script TimedHunting FINISH">Покинуть Невероятную временную зону</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34120.html b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34120.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34120.html
+@@ -0,0 +1,6 @@
++<html><body>Кейт:<br>
++Я помогу Вам испытать новую силу.<br>
++Попробуйте умения Вашего класса <font color="LEVEL">%playerClass%</font>. В этой зоне Вам доступны особые умения.<br>
++Откройте окно умений. Особые умения отмечены <font color="LEVEL">золотой рамкой</font>.<br>
++<font color="LEVEL">%replacedSkill%</font>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34121-finished.html b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34121-finished.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34121-finished.html
+@@ -0,0 +1,5 @@
++<html><body>Дикин:<br>
++Испытание завершено.<br>
++Возвращайтесь, когда зона снова станет доступна.<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script TimedHunting FINISH">Покинуть Невероятную временную зону</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34121.html b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34121.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34121.html
+@@ -0,0 +1,6 @@
++<html><body>Дикин:<br>
++Я помогу Вам испытать новую силу.<br>
++Попробуйте умения Вашего класса <font color="LEVEL">%playerClass%</font>. В этой зоне Вам доступны особые умения.<br>
++Откройте окно умений. Особые умения отмечены <font color="LEVEL">золотой рамкой</font>.<br>
++<font color="LEVEL">%replacedSkill%</font>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34122-finished.html b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34122-finished.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34122-finished.html
+@@ -0,0 +1,5 @@
++<html><body>Банч:<br>
++Испытание завершено.<br>
++Возвращайтесь, когда зона снова станет доступна.<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script TimedHunting FINISH">Покинуть Невероятную временную зону</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34122.html b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34122.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34122.html
+@@ -0,0 +1,6 @@
++<html><body>Банч:<br>
++Я помогу Вам испытать новую силу.<br>
++Попробуйте умения Вашего класса <font color="LEVEL">%playerClass%</font>. В этой зоне Вам доступны особые умения.<br>
++Откройте окно умений. Особые умения отмечены <font color="LEVEL">золотой рамкой</font>.<br>
++<font color="LEVEL">%replacedSkill%</font>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34123-finished.html b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34123-finished.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34123-finished.html
+@@ -0,0 +1,5 @@
++<html><body>Аян:<br>
++Испытание завершено.<br>
++Возвращайтесь, когда зона снова станет доступна.<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script TimedHunting FINISH">Покинуть Невероятную временную зону</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34123.html b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34123.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34123.html
+@@ -0,0 +1,6 @@
++<html><body>Аян:<br>
++Я помогу Вам испытать новую силу.<br>
++Попробуйте умения Вашего класса <font color="LEVEL">%playerClass%</font>. В этой зоне Вам доступны особые умения.<br>
++Откройте окно умений. Особые умения отмечены <font color="LEVEL">золотой рамкой</font>.<br>
++<font color="LEVEL">%replacedSkill%</font>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34124-finished.html b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34124-finished.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34124-finished.html
+@@ -0,0 +1,5 @@
++<html><body>Джун:<br>
++Испытание завершено.<br>
++Возвращайтесь, когда зона снова станет доступна.<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script TimedHunting FINISH">Покинуть Невероятную временную зону</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34124.html b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34124.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34124.html
+@@ -0,0 +1,6 @@
++<html><body>Джун:<br>
++Я помогу Вам испытать новую силу.<br>
++Попробуйте умения Вашего класса <font color="LEVEL">%playerClass%</font>. В этой зоне Вам доступны особые умения.<br>
++Откройте окно умений. Особые умения отмечены <font color="LEVEL">золотой рамкой</font>.<br>
++<font color="LEVEL">%replacedSkill%</font>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34125-finished.html b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34125-finished.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34125-finished.html
+@@ -0,0 +1,5 @@
++<html><body>Панджи:<br>
++Испытание завершено.<br>
++Возвращайтесь, когда зона снова станет доступна.<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script TimedHunting FINISH">Покинуть Невероятную временную зону</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34125.html b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34125.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34125.html
+@@ -0,0 +1,6 @@
++<html><body>Панджи:<br>
++Я помогу Вам испытать новую силу.<br>
++Попробуйте умения Вашего класса <font color="LEVEL">%playerClass%</font>. В этой зоне Вам доступны особые умения.<br>
++Откройте окно умений. Особые умения отмечены <font color="LEVEL">золотой рамкой</font>.<br>
++<font color="LEVEL">%replacedSkill%</font>
++</body></html>
+\ No newline at end of file

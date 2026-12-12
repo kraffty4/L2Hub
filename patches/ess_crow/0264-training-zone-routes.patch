@@ -1,0 +1,389 @@
+diff --git a/dist/game/data/scripts/instances/TrainingZone/TrainingZone.java b/dist/game/data/scripts/instances/TrainingZone/TrainingZone.java
+--- a/dist/game/data/scripts/instances/TrainingZone/TrainingZone.java
++++ b/dist/game/data/scripts/instances/TrainingZone/TrainingZone.java
+@@ -21,7 +21,9 @@
+ package instances.TrainingZone;
+ 
+ import java.util.Arrays;
+-
++import java.util.concurrent.ScheduledFuture;
++
++import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.gameserver.data.holders.TimedHuntingZoneHolder;
+ import org.l2jmobius.gameserver.data.xml.TimedHuntingZoneData;
+ import org.l2jmobius.gameserver.entity.Location;
+@@ -61,6 +63,7 @@
+ 	private static final int HUNTING_ZONE_ID = 108;
+ 	private static final long BOSS_SPAWN_DELAY = 5 * 600_000; // 50 mins
+ 	private static final String SELECTED_ZONE_VAR = "EndTime";
++	private static final String BOSS_SPAWN_TASK = "TrainingBossSpawnTask";
+ 	
+ 	protected static final int[] NO_DELETE_BUFFS =
+ 	{
+@@ -120,8 +123,8 @@
+ 		NpcStringId.INSOLENCE_S_GUARDIAN_CHEL_APPEARS, // 14
+ 		NpcStringId.INSOLENCE_S_GUARDIAN_CHEL_APPEARS, // 15
+ 		NpcStringId.INSOLENCE_S_GUARDIAN_CHEL_APPEARS, // 16
+-		NpcStringId.CRUMA_GUARDIAN_SUSCEPTOR_PRIME_HAS_APPEARED, // 17
+-		NpcStringId.CRUMA_MANAGER_SUSCEPTOR_PRIMO_HAS_APPEARED, // 18
++		NpcStringId.CRUMA_MANAGER_SUSCEPTOR_PRIMO_HAS_APPEARED, // 17
++		NpcStringId.CRUMA_GUARDIAN_SUSCEPTOR_PRIME_HAS_APPEARED, // 18
+ 		NpcStringId.MUTATED_WATCHMAN_LAKARTA_HAS_APPEARED, // 19
+ 		NpcStringId.EVOLUTION_MANAGER_BYKANT_HAS_APPEARED, // 20
+ 		NpcStringId.ANCIENT_GIANT_QUEEN_HACEPSUTE_HAS_APPEARED, // 21
+@@ -130,7 +133,6 @@
+ 	public TrainingZone()
+ 	{
+ 		super(TEMPLATE_ID);
+-		addInstanceLeaveId(TEMPLATE_ID);
+ 		addFirstTalkId(TOKA, ERI, GROWN, TIND, ARBANA);
+ 		addTalkId(TOKA, ERI, GROWN, TIND, ARBANA);
+ 		addCreatureSeeId(GROWN);
+@@ -142,152 +144,163 @@
+ 		
+ 	}
+ 	
++	private static Instance getTrainingInstance(Npc npc)
++	{
++		final Instance instance = (npc == null) ? null : npc.getInstanceWorld();
++		return ((instance != null) && (instance.getTemplateId() == TEMPLATE_ID)) ? instance : null;
++	}
++
++	private static int readIndex(String event, String prefix)
++	{
++		final String suffix = event.substring(prefix.length());
++		if (!suffix.matches("[0-9]{1,2}"))
++		{
++			return -1;
++		}
++		return Integer.parseInt(suffix);
++	}
++
++	private static Location getFarmLocation(int index)
++	{
++		if ((index < 1) || (index > 21))
++		{
++			return null;
++		}
++		return (index >= 17) ? FARM_CRUMA_LOCATION : ((index >= 5) ? FARM_TOI_LOCATION : FARM_COMMON_LOCATION);
++	}
++
+ 	@Override
+ 	public String onEvent(String event, Npc npc, Player player)
+ 	{
+-		if (event.startsWith("ENTER"))
+-		{
+-			final int zoneId = Integer.parseInt(event.split(" ")[1]);
+-			final TimedHuntingZoneHolder huntingZone = TimedHuntingZoneData.getInstance().getHuntingZone(zoneId);
+-			if (huntingZone == null)
+-			{
+-				return null;
++		if (event.equals("ENTER " + HUNTING_ZONE_ID))
++		{
++			final TimedHuntingZoneHolder zone = TimedHuntingZoneData.getInstance().getHuntingZone(HUNTING_ZONE_ID);
++			if ((npc == null) && (player != null) && (zone != null) && (zone.getInstanceId() == TEMPLATE_ID))
++			{
++				enterInstance(player, null, TEMPLATE_ID);
++			}
++			return null;
++		}
++
++		final Instance instance = getTrainingInstance(npc);
++		if (event.equals("npc_talk"))
++		{
++			if ((instance != null) && (npc.getId() == GROWN))
++			{
++				npc.broadcastSay(ChatType.NPC_SHOUT, NpcStringId.I_CAN_SUMMON_MONSTERS_FOR_THE_TRAINING);
++				startQuestTimer(event, 11000, npc, null);
++			}
++			return null;
++		}
++
++		if ((instance != null) && (player != null) && (player.getInstanceWorld() == instance) && instance.isAllowed(player))
++		{
++			if (npc.getId() == TOKA)
++			{
++				if (event.equals("34305-1.html"))
++				{
++					return event;
++				}
++				else if (event.startsWith("get_buff "))
++				{
++					final int index = readIndex(event, "get_buff ");
++					if ((index < 1) || (index > 12))
++					{
++						return null;
++					}
++					
++					BUFFS[index].getSkill().applyEffects(npc, player);
++				}
++			}
++			else if (npc.getId() == ERI)
++			{
++				if (event.equals("34306-1.html"))
++				{
++					return event;
++				}
++				else if (event.startsWith("get_buff "))
++				{
++					final int index = readIndex(event, "get_buff ");
++					if ((index < 13) || (index > 21))
++					{
++						return null;
++					}
++					
++					BUFFS[index].getSkill().applyEffects(npc, player);
++				}
++			}
++			else if (npc.getId() == GROWN)
++			{
++				if (event.equals("34307-tower_of_insolence.html") || event.equals("34307-giant_cave.html"))
++				{
++					return event;
++				}
++				else if (event.startsWith("choose_zone "))
++				{
++					final int index = readIndex(event, "choose_zone ");
++					if ((index < 1) || (index > 21))
++					{
++						return null;
++					}
++					
++					instance.getParameters().set(SELECTED_ZONE_VAR, index);
++					for (int i = 1; i <= 21; i++)
++					{
++						instance.despawnGroup("Mobs_" + i);
++					}
++					
++					instance.spawnGroup("Mobs_" + index);
++					
++					return "34307-1.html";
++				}
++			}
++			else if (npc.getId() == TIND)
++			{
++				if (event.equals("teleport_to_farm_zone"))
++				{
++					final Location target = getFarmLocation(instance.getParameters().getInt(SELECTED_ZONE_VAR, -1));
++					if (target != null)
++					{
++						player.teleToLocation(target, instance);
++					}
++				}
++				else if (event.equals("teleport_to_start_zone"))
++				{
++					player.teleToLocation(START_LOCATION, instance);
++				}
++			}
++		}
++		return null;
++	}
++	
++	@Override
++	public void onInstanceCreated(Instance instance, Player player)
++	{
++		instance.setParameter(BOSS_SPAWN_TASK, ThreadPool.schedule(() -> spawnBoss(instance, player), BOSS_SPAWN_DELAY));
++	}
++	
++	private void spawnBoss(Instance instance, Player player)
++	{
++		synchronized (instance)
++		{
++			if (instance.getParameters().getObject(BOSS_SPAWN_TASK, ScheduledFuture.class) == null)
++			{
++				return;
++			}
++			instance.getParameters().remove(BOSS_SPAWN_TASK);
++			if ((player == null) || !player.isOnline() || (player.getInstanceWorld() != instance))
++			{
++				return;
++			}
++			final int index = instance.getParameters().getInt(SELECTED_ZONE_VAR, -1);
++			if ((index < 1) || (index > 21))
++			{
++				return;
+ 			}
+ 			
+-			enterInstance(player, npc, huntingZone.getInstanceId());
+-			
+-		}
+-		
+-		if (event.startsWith("npc_talk"))
+-		{
+-			final Instance world = npc.getInstanceWorld();
+-			if (world != null)
+-			{
+-				npc.broadcastSay(ChatType.NPC_SHOUT, "I can summon mobs for the training!");
+-				startQuestTimer(event, 11000, npc, player);
+-			}
+-			
+-		}
+-		
+-		if (npc != null)
+-		{
+-			final Instance instance = npc.getInstanceWorld();
+-			if (npc.getId() == TOKA)
+-			{
+-				if (event.equals("34305-1.html"))
+-				{
+-					return event;
+-				}
+-				else if (event.startsWith("get_buff"))
+-				{
+-					final int index = Integer.parseInt(event.split(" ")[1]);
+-					if ((index < 1) || (index > 12))
+-					{
+-						return null;
+-					}
+-					
+-					BUFFS[index].getSkill().applyEffects(npc, player);
+-				}
+-			}
+-			else if (npc.getId() == ERI)
+-			{
+-				if (event.equals("34306-1.html"))
+-				{
+-					return event;
+-				}
+-				else if (event.startsWith("get_buff"))
+-				{
+-					final int index = Integer.parseInt(event.split(" ")[1]);
+-					if ((index < 13) || (index > 21))
+-					{
+-						return null;
+-					}
+-					
+-					BUFFS[index].getSkill().applyEffects(npc, player);
+-				}
+-			}
+-			else if (npc.getId() == GROWN)
+-			{
+-				if (event.equals("34307-tower_of_insolence.html") || event.equals("34307-giant_cave.html"))
+-				{
+-					return event;
+-				}
+-				else if (event.startsWith("choose_zone"))
+-				{
+-					final int index = Integer.parseInt(event.split(" ")[1]);
+-					if ((index < 1) || (index > 21))
+-					{
+-						return null;
+-					}
+-					
+-					instance.getParameters().set(SELECTED_ZONE_VAR, index);
+-					for (int i = 1; i < 21; i++)
+-					{
+-						instance.despawnGroup("Mobs_" + i);
+-					}
+-					
+-					instance.spawnGroup("Mobs_" + index);
+-					
+-					return "34307-1.html";
+-				}
+-			}
+-			else if (npc.getId() == TIND)
+-			{
+-				if (event.equals("teleport_to_farm_zone"))
+-				{
+-					final int index = instance.getParameters().getInt(SELECTED_ZONE_VAR);
+-					if (index < 0)
+-					{
+-						return null;
+-					}
+-					
+-					if ((index >= 5) && (index <= 16))
+-					{
+-						player.teleToLocation(FARM_TOI_LOCATION);
+-					}
+-					else if ((index > 16) && (index <= 21))
+-					{
+-						player.teleToLocation(FARM_CRUMA_LOCATION);
+-					}
+-					else
+-					{
+-						player.teleToLocation(FARM_COMMON_LOCATION);
+-					}
+-				}
+-				else if (event.equals("teleport_to_start_zone"))
+-				{
+-					player.teleToLocation(START_LOCATION);
+-				}
+-			}
+-		}
+-		else
+-		{
+-			if (event.equals("SPAWN_BOSS"))
+-			{
+-				if ((player == null) || (player.getInstanceWorld() == null) || !player.isOnline())
+-				{
+-					return null;
+-				}
+-				
+-				final Instance instance = player.getInstanceWorld();
+-				final int index = instance.getParameters().getInt(SELECTED_ZONE_VAR);
+-				if ((index < 1) || (index > 21))
+-				{
+-					return null;
+-				}
+-				
+-				instance.spawnGroup("Raid_" + index).forEach(m -> m.getSpawn().stopRespawn());
+-				instance.broadcastPacket(new ExShowScreenMessage(BOSS_SPAWN_ANNOUNCEMENT[index], 2, 10000, true));
+-			}
+-		}
+-		
+-		return null;
+-	}
+-	
+-	@Override
+-	public void onInstanceCreated(Instance instance, Player player)
+-	{
+-		startQuestTimer("SPAWN_BOSS", BOSS_SPAWN_DELAY, null, player, false);
++			instance.spawnGroup("Raid_" + index).forEach(npc -> npc.getSpawn().stopRespawn());
++			instance.broadcastPacket(new ExShowScreenMessage(BOSS_SPAWN_ANNOUNCEMENT[index], 2, 10000, true));
++		}
+ 	}
+ 	
+ 	@Override
+@@ -300,7 +313,12 @@
+ 	@Override
+ 	public void onInstanceDestroy(Instance instance)
+ 	{
+-		cancelQuestTimer("SPAWN_BOSS", null, null);
++		final ScheduledFuture<?> task = instance.getParameters().getObject(BOSS_SPAWN_TASK, ScheduledFuture.class);
++		instance.getParameters().remove(BOSS_SPAWN_TASK);
++		if (task != null)
++		{
++			task.cancel(false);
++		}
+ 	}
+ 	
+ 	@Override
+@@ -315,18 +333,22 @@
+ 	@Override
+ 	public void onCreatureSee(Npc npc, Creature creature)
+ 	{
+-		if (creature.isPlayer())
+-		{
+-			final Instance world = creature.getInstanceWorld();
+-			final Npc grown = world.getNpc(GROWN);
+-			startQuestTimer("npc_talk", 2000, grown, null);
++		final Instance instance = getTrainingInstance(npc);
++		if ((instance != null) && (npc.getId() == GROWN) && creature.isPlayer() &&
++			(creature.getInstanceWorld() == instance) && instance.isAllowed(creature.asPlayer()))
++		{
++			startQuestTimer("npc_talk", 2000, npc, null);
+ 		}
+ 	}
+ 	
+ 	@Override
+ 	public String onFirstTalk(Npc npc, Player player)
+ 	{
+-		final Instance instance = npc.getInstanceWorld();
++		final Instance instance = getTrainingInstance(npc);
++		if ((instance == null) || (player == null) || (player.getInstanceWorld() != instance) || !instance.isAllowed(player))
++		{
++			return null;
++		}
+ 		switch (npc.getId())
+ 		{
+ 			case TIND:

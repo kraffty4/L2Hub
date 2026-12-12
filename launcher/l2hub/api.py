@@ -17,6 +17,8 @@ import threading
 import time
 import traceback
 import xml.etree.ElementTree as ET
+from datetime import datetime
+from itertools import count
 from pathlib import Path
 
 import psutil
@@ -201,7 +203,10 @@ def job_cancelled() -> bool:
 
 
 class Job:
+    _ids = count(1)
+
     def __init__(self, chronicle_id: str, action: str, steps: list, on_error=None):
+        self.id = next(self._ids)
         self.chronicle_id = chronicle_id
         self.action = action
         self.steps = steps          # [(текст этапа, функция)]
@@ -213,6 +218,7 @@ class Job:
         self.cancelled = False      # Api.cancel_job: долгий шаг сам смотрит job_cancelled()
         self.error = None
         self.warning = ""           # job_warn: задача прошла, но что-то по дороге не вышло — окно покажет в итоге
+        self.client_import = None
         self.done = False
 
     def run(self):
@@ -236,10 +242,11 @@ class Job:
 
     def as_dict(self) -> dict:
         return {
-            "chronicle": self.chronicle_id, "action": self.action,
+            "id": self.id, "chronicle": self.chronicle_id, "action": self.action,
             "step": f"{self.step} {self.detail}" if self.detail and not self.done else self.step,
             "progress": (self.index + (1 if self.done else self.frac)) / max(1, len(self.steps)),
             "error": self.error, "done": self.done, "cancelled": self.cancelled, "warning": self.warning,
+            "clientImport": self.client_import,
         }
 
 
@@ -1056,19 +1063,34 @@ class Api:
             return {"ok": True, "supported": False}
         c = p["client"]
         root = Path(c.get("path") or "")
-        return {"ok": True, "supported": True, "client": bool(c.get("path")), "current": clientsys.language(Path(c["exe"]).parent.name),
+        return {"ok": True, "supported": True, "ruTextsSupported": p.get("chronicle", chronicle_id) == "ess_crow",
+                "client": bool(c.get("path")), "current": clientsys.language(Path(c["exe"]).parent.name),
                 "ruReady": bool(c.get("path")) and (root / "system_ru" / "L2.exe").is_file()}
 
-    def set_client_language(self, chronicle_id: str, lang: str) -> dict:
+    def set_client_language(self, chronicle_id: str, lang: str, ru_folder: str | None = None) -> dict:
         p = catalog.profile(chronicle_id)
         if lang not in ("ru", "en") or not clientsys.is_4game(p):
             return {"ok": False, "error": "Язык выбирается только у клиентов 4game (Classic, Essence): ru или en"}
         if not p["client"].get("path"):
             return {"ok": False, "error": "Сначала укажи папку клиента"}
+        if ru_folder and (lang != "ru" or p.get("chronicle", chronicle_id) != "ess_crow"):
+            return {"ok": False, "error": "Импорт русских DAT доступен для клиента Essence 542."}
+        if ru_folder and servers.part_process(p, "client"):
+            return {"ok": False, "error": "Закрой клиент перед подключением русских текстов."}
         root = Path(p["client"]["path"])
         system = "system_ru" if lang == "ru" else "system"
         steps = []
-        if lang == "ru" and not (root / system / "L2.exe").is_file():
+        if ru_folder:
+            backup = servers.CLIENT_BACKUPS / chronicle_id / datetime.now().strftime("ru-%Y-%m-%d_%H-%M-%S-%f") / system
+
+            def report(result):
+                if job := getattr(_tls, "job", None):
+                    job.client_import = result
+
+            steps.append(("Подключаю русские тексты клиента…",
+                          lambda: clientsys.make_system_ru(root, ru_files=Path(ru_folder), base="Europe", out=job_note,
+                                                           backup=backup, report=report)))
+        elif lang == "ru" and not (root / system / "L2.exe").is_file():
             # Копия штатной system с языком Russia: ввод кириллицей, тексты — Europe (своих русских у EU-клиента нет).
             steps.append(("Делаю system_ru — копию системы с русским языком…", lambda: clientsys.make_system_ru(root, base="Europe", out=job_note)))
         steps += [(f"Готовлю {clientsys.INI}…", lambda: clientsys.ensure_ini(root / system)),

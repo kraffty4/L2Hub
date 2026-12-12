@@ -1,0 +1,309 @@
+diff --git a/dist/game/data/stats/items/105900-105999.xml b/dist/game/data/stats/items/105900-105999.xml
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/stats/items/105900-105999.xml
+@@ -0,0 +1,135 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/items.xsd">
++	<item id="105987" name="Blessed Heavenly Talisman" additionalName="Sealed" type="Armor">
++		<set name="icon" val="icon.talisman_of_heaven_i00" />
++		<set name="default_action" val="EQUIP" />
++		<set name="bodypart" val="talisman" />
++		<set name="material" val="GOLD" />
++		<set name="immediate_effect" val="true" />
++		<set name="is_tradable" val="false" />
++		<set name="is_dropable" val="false" />
++		<set name="is_sellable" val="false" />
++		<set name="is_freightable" val="true" />
++		<set name="enchant_enabled" val="true" />
++		<set name="enchant_limit" val="10" />
++		<set name="gearScoreGroup" val="100547" />
++		<skills>
++			<skill id="50689" level="12" />
++			<skill id="50689" level="13" type="ON_ENCHANT" type_value="1" />
++			<skill id="50689" level="14" type="ON_ENCHANT" type_value="2" />
++			<skill id="50689" level="15" type="ON_ENCHANT" type_value="3" />
++			<skill id="50689" level="16" type="ON_ENCHANT" type_value="4" />
++			<skill id="50689" level="17" type="ON_ENCHANT" type_value="5" />
++			<skill id="50689" level="18" type="ON_ENCHANT" type_value="6" />
++			<skill id="50689" level="19" type="ON_ENCHANT" type_value="7" />
++			<skill id="50689" level="20" type="ON_ENCHANT" type_value="8" />
++			<skill id="50689" level="21" type="ON_ENCHANT" type_value="9" />
++			<skill id="50689" level="22" type="ON_ENCHANT" type_value="10" />
++		</skills>
++	</item>
++	<item id="105988" name="Package: Blessed Heavenly Talisman +4" additionalName="Sealed" type="EtcItem">
++		<set name="is_freightable" val="true" />
++		<set name="icon" val="icon.talisman_of_heaven_i00" />
++		<set name="default_action" val="PEEL" />
++		<set name="immediate_effect" val="true" />
++		<set name="material" val="FISH" />
++		<set name="is_tradable" val="false" />
++		<set name="is_dropable" val="false" />
++		<set name="is_sellable" val="false" />
++		<set name="is_stackable" val="true" />
++		<set name="handler" val="ExtractableItems" />
++		<capsuled_items>
++			<item id="105987" min="1" max="1" minEnchant="4" maxEnchant="4" chance="100" />
++		</capsuled_items>
++	</item>
++	<item id="105989" name="Package: Blessed Heavenly Talisman +5" additionalName="Sealed" type="EtcItem">
++		<set name="is_freightable" val="true" />
++		<set name="icon" val="icon.talisman_of_heaven_i00" />
++		<set name="default_action" val="PEEL" />
++		<set name="immediate_effect" val="true" />
++		<set name="material" val="FISH" />
++		<set name="is_tradable" val="false" />
++		<set name="is_dropable" val="false" />
++		<set name="is_sellable" val="false" />
++		<set name="is_stackable" val="true" />
++		<set name="handler" val="ExtractableItems" />
++		<capsuled_items>
++			<item id="105987" min="1" max="1" minEnchant="5" maxEnchant="5" chance="100" />
++		</capsuled_items>
++	</item>
++	<item id="105990" name="Package: Blessed Heavenly Talisman +6" additionalName="Sealed" type="EtcItem">
++		<set name="is_freightable" val="true" />
++		<set name="icon" val="icon.talisman_of_heaven_i00" />
++		<set name="default_action" val="PEEL" />
++		<set name="immediate_effect" val="true" />
++		<set name="material" val="FISH" />
++		<set name="is_tradable" val="false" />
++		<set name="is_dropable" val="false" />
++		<set name="is_sellable" val="false" />
++		<set name="is_stackable" val="true" />
++		<set name="handler" val="ExtractableItems" />
++		<capsuled_items>
++			<item id="105987" min="1" max="1" minEnchant="6" maxEnchant="6" chance="100" />
++		</capsuled_items>
++	</item>
++	<item id="105991" name="Package: Blessed Heavenly Talisman +7" additionalName="Sealed" type="EtcItem">
++		<set name="is_freightable" val="true" />
++		<set name="icon" val="icon.talisman_of_heaven_i00" />
++		<set name="default_action" val="PEEL" />
++		<set name="immediate_effect" val="true" />
++		<set name="material" val="FISH" />
++		<set name="is_tradable" val="false" />
++		<set name="is_dropable" val="false" />
++		<set name="is_sellable" val="false" />
++		<set name="is_stackable" val="true" />
++		<set name="handler" val="ExtractableItems" />
++		<capsuled_items>
++			<item id="105987" min="1" max="1" minEnchant="7" maxEnchant="7" chance="100" />
++		</capsuled_items>
++	</item>
++	<item id="105992" name="Package: Blessed Heavenly Talisman +8" additionalName="Sealed" type="EtcItem">
++		<set name="is_freightable" val="true" />
++		<set name="icon" val="icon.talisman_of_heaven_i00" />
++		<set name="default_action" val="PEEL" />
++		<set name="immediate_effect" val="true" />
++		<set name="material" val="FISH" />
++		<set name="is_tradable" val="false" />
++		<set name="is_dropable" val="false" />
++		<set name="is_sellable" val="false" />
++		<set name="is_stackable" val="true" />
++		<set name="handler" val="ExtractableItems" />
++		<capsuled_items>
++			<item id="105987" min="1" max="1" minEnchant="8" maxEnchant="8" chance="100" />
++		</capsuled_items>
++	</item>
++	<item id="105993" name="Package: Blessed Heavenly Talisman +9" additionalName="Sealed" type="EtcItem">
++		<set name="is_freightable" val="true" />
++		<set name="icon" val="icon.talisman_of_heaven_i00" />
++		<set name="default_action" val="PEEL" />
++		<set name="immediate_effect" val="true" />
++		<set name="material" val="FISH" />
++		<set name="is_tradable" val="false" />
++		<set name="is_dropable" val="false" />
++		<set name="is_sellable" val="false" />
++		<set name="is_stackable" val="true" />
++		<set name="handler" val="ExtractableItems" />
++		<capsuled_items>
++			<item id="105987" min="1" max="1" minEnchant="9" maxEnchant="9" chance="100" />
++		</capsuled_items>
++	</item>
++	<item id="105994" name="Package: Blessed Heavenly Talisman +10" additionalName="Sealed" type="EtcItem">
++		<set name="icon" val="icon.talisman_of_heaven_i00" />
++		<set name="default_action" val="PEEL" />
++		<set name="immediate_effect" val="true" />
++		<set name="material" val="FISH" />
++		<set name="is_tradable" val="false" />
++		<set name="is_dropable" val="false" />
++		<set name="is_sellable" val="false" />
++		<set name="is_freightable" val="true" />
++		<set name="is_stackable" val="true" />
++		<set name="handler" val="ExtractableItems" />
++		<capsuled_items>
++			<item id="105987" min="1" max="1" minEnchant="10" maxEnchant="10" chance="100" />
++		</capsuled_items>
++	</item>
++</list>
+diff --git a/dist/game/data/stats/items/106300-106399.xml b/dist/game/data/stats/items/106300-106399.xml
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/stats/items/106300-106399.xml
+@@ -0,0 +1,40 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/items.xsd">
++	<item id="106320" name="Transcendent Talisman of Hellbound" additionalName="Sealed" type="Armor">
++		<set name="gearScoreGroup" val="94706" />
++		<set name="icon" val="icon.talisman_of_heaven_i00" />
++		<set name="default_action" val="EQUIP" />
++		<set name="bodypart" val="talisman" />
++		<set name="material" val="GOLD" />
++		<set name="immediate_effect" val="true" />
++		<set name="is_tradable" val="false" />
++		<set name="is_dropable" val="false" />
++		<set name="is_sellable" val="false" />
++		<set name="is_freightable" val="true" />
++		<set name="enchant_enabled" val="true" />
++		<set name="enchant_limit" val="5" />
++		<skills>
++			<skill id="50466" level="11" />
++			<skill id="50466" level="12" type="ON_ENCHANT" type_value="1" />
++			<skill id="50466" level="13" type="ON_ENCHANT" type_value="2" />
++			<skill id="50466" level="14" type="ON_ENCHANT" type_value="3" />
++			<skill id="50466" level="15" type="ON_ENCHANT" type_value="4" />
++			<skill id="50466" level="16" type="ON_ENCHANT" type_value="5" />
++		</skills>
++	</item>
++	<item id="106322" name="Package: Transcendent Talisman of Hellbound" additionalName="Sealed" type="EtcItem">
++		<set name="is_freightable" val="true" />
++		<set name="icon" val="icon.talisman_of_heaven_i00" />
++		<set name="default_action" val="PEEL" />
++		<set name="immediate_effect" val="true" />
++		<set name="material" val="FISH" />
++		<set name="is_tradable" val="false" />
++		<set name="is_dropable" val="false" />
++		<set name="is_sellable" val="false" />
++		<set name="is_stackable" val="true" />
++		<set name="handler" val="ExtractableItems" />
++		<capsuled_items>
++			<item id="106320" min="1" max="1" chance="100" />
++		</capsuled_items>
++	</item>
++</list>
+diff --git a/dist/game/data/stats/items/107000-107099.xml b/dist/game/data/stats/items/107000-107099.xml
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/stats/items/107000-107099.xml
+@@ -0,0 +1,49 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/items.xsd">
++	<item id="107068" name="Fafurion's Belt" additionalName="Sealed" type="Armor">
++		<set name="icon" val="icon.r2_belt_i01" />
++		<set name="default_action" val="EQUIP" />
++		<set name="bodypart" val="waist" />
++		<set name="material" val="CLOTH" />
++		<set name="immediate_effect" val="true" />
++		<set name="is_tradable" val="false" />
++		<set name="is_dropable" val="false" />
++		<set name="is_sellable" val="false" />
++		<set name="is_freightable" val="true" />
++		<set name="enchant_enabled" val="true" />
++		<set name="enchant_limit" val="5" />
++		<set name="gearScoreByEnchant" val="100,200,300,400,500,600" />
++		<stats>
++			<stat type="pDef">40</stat>
++		</stats>
++		<skills>
++			<skill id="50459" level="12" />
++			<skill id="50459" level="13" type="ON_ENCHANT" type_value="1" />
++			<skill id="50459" level="14" type="ON_ENCHANT" type_value="2" />
++			<skill id="50459" level="15" type="ON_ENCHANT" type_value="3" />
++			<skill id="50459" level="16" type="ON_ENCHANT" type_value="4" />
++			<skill id="50459" level="17" type="ON_ENCHANT" type_value="5" />
++			<skill id="51511" level="1" />
++			<skill id="51511" level="2" type="ON_ENCHANT" type_value="1" />
++			<skill id="51511" level="3" type="ON_ENCHANT" type_value="2" />
++			<skill id="51511" level="4" type="ON_ENCHANT" type_value="3" />
++			<skill id="51511" level="5" type="ON_ENCHANT" type_value="4" />
++			<skill id="51511" level="6" type="ON_ENCHANT" type_value="5" />
++		</skills>
++	</item>
++	<item id="107070" name="Package: Fafurion's Belt" additionalName="Sealed" type="EtcItem">
++		<set name="is_freightable" val="true" />
++		<set name="icon" val="icon.r2_belt_i01" />
++		<set name="default_action" val="PEEL" />
++		<set name="immediate_effect" val="true" />
++		<set name="material" val="FISH" />
++		<set name="is_tradable" val="false" />
++		<set name="is_dropable" val="false" />
++		<set name="is_sellable" val="false" />
++		<set name="is_stackable" val="true" />
++		<set name="handler" val="ExtractableItems" />
++		<capsuled_items>
++			<item id="107068" min="1" max="1" chance="100" />
++		</capsuled_items>
++	</item>
++</list>
+diff --git a/dist/game/data/stats/items/110000-110099.xml b/dist/game/data/stats/items/110000-110099.xml
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/stats/items/110000-110099.xml
+@@ -0,0 +1,33 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/items.xsd">
++	<item id="110004" name="Package: Transcendent Talisman of Hellbound +5" additionalName="Sealed" type="EtcItem">
++		<set name="icon" val="icon.talisman_of_heaven_i00" />
++		<set name="default_action" val="PEEL" />
++		<set name="immediate_effect" val="true" />
++		<set name="material" val="FISH" />
++		<set name="is_tradable" val="false" />
++		<set name="is_dropable" val="false" />
++		<set name="is_sellable" val="false" />
++		<set name="is_freightable" val="true" />
++		<set name="is_stackable" val="true" />
++		<set name="handler" val="ExtractableItems" />
++		<capsuled_items>
++			<item id="106320" min="1" max="1" minEnchant="5" maxEnchant="5" chance="100" />
++		</capsuled_items>
++	</item>
++	<item id="110013" name="Package: Fafurion's Belt +5" additionalName="Sealed" type="EtcItem">
++		<set name="icon" val="icon.r2_belt_i01" />
++		<set name="default_action" val="PEEL" />
++		<set name="immediate_effect" val="true" />
++		<set name="material" val="FISH" />
++		<set name="is_tradable" val="false" />
++		<set name="is_dropable" val="false" />
++		<set name="is_sellable" val="false" />
++		<set name="is_freightable" val="true" />
++		<set name="is_stackable" val="true" />
++		<set name="handler" val="ExtractableItems" />
++		<capsuled_items>
++			<item id="107068" min="1" max="1" minEnchant="5" maxEnchant="5" chance="100" />
++		</capsuled_items>
++	</item>
++</list>
+diff --git a/dist/game/data/stats/skills/51500-51599.xml b/dist/game/data/stats/skills/51500-51599.xml
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/stats/skills/51500-51599.xml
+@@ -0,0 +1,27 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/skills.xsd">
++	<skill id="51511" name="Fafurion's Authority" fromLevel="1" toLevel="6">
++		<icon>icon.skill32706</icon>
++		<operateType>A2</operateType>
++		<targetType>SELF</targetType>
++		<abnormalTime>10</abnormalTime>
++		<affectScope>SINGLE</affectScope>
++		<hitTime>1000</hitTime>
++		<reuseDelay>60000</reuseDelay>
++		<staticReuse>true</staticReuse>
++		<shareReuseAcrossLevels>true</shareReuseAcrossLevels>
++		<effects>
++			<effect name="ResistAbnormalByCategory">
++				<amount>
++					<value level="1">-5</value>
++					<value level="2">-7</value>
++					<value level="3">-10</value>
++					<value level="4">-13</value>
++					<value level="5">-16</value>
++					<value level="6">-20</value>
++				</amount>
++				<slot>DEBUFF</slot>
++			</effect>
++		</effects>
++	</skill>
++</list>

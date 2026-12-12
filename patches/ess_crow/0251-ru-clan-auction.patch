@@ -1,0 +1,319 @@
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer-bid1.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer-bid1.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer-bid1.html
+@@ -0,0 +1,22 @@
++<html><body>
++<font color="LEVEL">Клан может участвовать только в одном аукционе.</font> Сумма ставки списывается с кланового склада. При самостоятельной отмене ставки адены не возвращаются.<br>
++Укажите сумму не ниже минимальной. Обитель достанется клану с наибольшей ставкой.<br>
++На клановом складе <font color="aaccff">%clanAdena%</font> аден. Минимальная ставка — <font color="aaccff">%minBid%</font> аден.<br>
++Укажите сумму ставки.
++<table width=270 border=0>
++<tr>
++<td width=220 align=right><edit var=bidprice width=230 align=right type=number></td>
++<td width=40 align=right>аден</td>
++</tr>
++</table>
++<img src="L2UI.SquareBlank" width=270 height=10>
++<img src="L2UI.SquareWhite" width=270 height=1>
++<img src="L2UI.SquareBlank" width=270 height=5>
++<table width=270 border=0>
++<tr>
++<td width=110></td>
++<td width=80 align=center><button action="bypass -h Script ClanHallAuctioneer auctionList id=%id%" value="Назад" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td>
++<td width=80 align=center><button action="bypass -h Script ClanHallAuctioneer bid id=%id% bid=' $bidprice '	" value="Подтвердить" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td>
++</tr>
++</table>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer-bid2.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer-bid2.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer-bid2.html
+@@ -0,0 +1,15 @@
++<html>
++<body>
++<table width=270 border=0>
++<tr><td width=90>Минимальная ставка:</td> <td width=180><font color="aaccff">%minBid%</font> аден</td></tr> <tr><td>Ставка:</td> <td><font color="aaccff">%myBid%</font> аден</td></tr> <tr><td>Окончание:</td> <td>%auctionEnd%</td></tr>
++</table>
++<br>
++При самостоятельной отмене ставки адены не возвращаются.<br>
++Свою ставку можно посмотреть в разделе «Моя ставка».<br>
++Подтвердить ставку?<br>
++<img src="L2UI.SquareBlank" width=270 height=10><img src="L2UI.SquareWhite" width=270 height=1><img src="L2UI.SquareBlank" width=270 height=5>
++<table width=270 border=0>
++<tr><td width=100></td> <td width=80 align=center><button action="bypass -h Script ClanHallAuctioneer my_auction" value="Назад" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td> <td width=80 align=center><button action="bypass -h Script ClanHallAuctioneer bid id=%id%" value="Подтвердить" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td></tr>
++</table>
++&nbsp;<br>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer-bidInfo.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer-bidInfo.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer-bidInfo.html
+@@ -0,0 +1,33 @@
++<html>
++<body>
++<center>Моя ставка</center> <img src="L2UI.SquareWhite" width=270 height=1> <img src="L2UI.SquareBlank" width=1 height=3>
++<table width=270 border=0>
++
++<tr><td width=90><font color="a2a0a2">Обитель:</font></td><td width=180><font color="b09979">&%%id%;</font></td></tr>
++
++<tr><td><font color="a2a0a2">Владелец:</font></td><td><font color="b09979">%owner%</font></td></tr>
++
++<tr><td><font color="a2a0a2">Глава клана:</font></td><td><font color="b09979">%clanLeader%</font></td></tr>
++
++<tr><td><font color="a2a0a2">Ранг обители: </font></td><td><font color="b09979">%grade%</font></td></tr>
++
++<tr><td><font color="a2a0a2">Арендная плата: </font></td><td><font color="b09979">%rent%</font> аден<font color="LEVEL"> в неделю</font></td></tr>
++
++<tr><td><font color="a2a0a2">Расположение:</font></td><td>&*%id%;</td></tr>
++</table>
++<img src="L2UI.SquareGray" width=270 height=1><img src="L2UI.SquareBlank" width=1 height=3>
++
++<table width=270 border=0>
++
++<tr><td width=90><font color="a2a0a2">Аукцион завершится: </font></td><td width=180><font color="b09979">%auctionEnd%</font></td></tr> <tr><td><font color="a2a0a2">Осталось: </font></td><td><font color="b09979">%hours% ч %minutes% мин</font></td></tr> <tr><td><font color="a2a0a2">Минимальная ставка: </font></td><td><font color="b09979">%minBid%</font> аден</td></tr> <tr><td><font color="ccc0cc">Ваша ставка: </font></td><td><font color="aaccff">%myBid%</font> аден</td></tr>
++
++</table>
++
++<table width=270 border=0 bgcolor=333333>
++<tr><td width=270></td></tr>
++</table>
++<img src="L2UI.SquareBlank" width=270 height=10><img src="L2UI.SquareWhite" width=270 height=1><img src="L2UI.SquareBlank" width=270 height=5>
++<table width=270 border=0>
++<tr><td width=100></td> <td width=80 align=center><button action="bypass -h Script ClanHallAuctioneer cancelBid" value="Отменить" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td> <td width=80 align=center><button action="bypass -h Script ClanHallAuctioneer listBidder id=%id%" value="Участники" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td></tr><tr><td width=100></td> <td width=80 align=center><button action="bypass -h Script ClanHallAuctioneer ClanHallAuctioneer.html" value="Назад" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td> <td width=80 align=center><button action="bypass -h Script ClanHallAuctioneer rebid" value="Повысить ставку" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td></tr>
++</table>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer-bidderList.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer-bidderList.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer-bidderList.html
+@@ -0,0 +1,21 @@
++<html>
++<body>
++
++<center>Кланы, сделавшие ставки</center> <img src="L2UI.SquareWhite" width=270 height=1>
++
++<table width=270 border=0 bgcolor="000000">
++<tr><td width=100 align=center>Клан</td> <td width=100 align=center>Ставка</td> <td width=70 align=center>Время ставки</td></tr>
++</table>
++
++<table width=270 border=0>
++<%bidderList%>
++</table>
++<table border=0>
++<tr>%pages%</tr>
++</table>&nbsp;
++<img src="L2UI.SquareWhite" width=270 height=1><img src="L2UI.SquareBlank" width=270 height=5>
++<table width=270 border=0>
++<tr><td width=210></td> <td width=70 align=center><button action="bypass -h Script ClanHallAuctioneer auctionList id=%id%" value="Назад" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td></tr>
++</table>
++</body>
++</html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer-cancelBid.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer-cancelBid.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer-cancelBid.html
+@@ -0,0 +1,12 @@
++<html>
++<body>
++<font color="LEVEL">При отмене ставки адены не возвращаются.</font><br>
++Текущая ставка — <font color="aaccff">%myBid%</font> аден.<!-- %myBidRemain% --><br>
++
++
++<img src="L2UI.SquareBlank" width=270 height=10><img src="L2UI.SquareWhite" width=270 height=1><img src="L2UI.SquareBlank" width=270 height=5>
++<table width=270 border=0>
++<tr><td width=100></td> <td width=80 align=center><button action="bypass -h Script ClanHallAuctioneer my_auction" value="Назад" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td> <td width=80 align=center><button action="bypass -h Script ClanHallAuctioneer cancel" value="Отменить ставку" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td></tr>
++</table>
++&nbsp;<br>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer-info.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer-info.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer-info.html
+@@ -0,0 +1,37 @@
++<html><body>
++<center>Об обители клана</center> <img src="L2UI.SquareWhite" width=270 height=1> <img src="L2UI.SquareBlank" width=1 height=3>
++<table width=270 border=0>
++<tr><td width=90><font color="a2a0a2">Обитель:</font></td><td width=180><font color="b09979">&%%id%;</font></td></tr>
++<tr><td><font color="a2a0a2">Владелец:</font></td><td><font color="b09979">%owner%</font></td></tr>
++<tr><td><font color="a2a0a2">Глава клана:</font></td><td><font color="b09979">%clanLeader%</font></td></tr>
++<tr><td><font color="a2a0a2">Ранг обители: </font></td><td><font color="b09979">%grade%</font></td></tr>
++<tr><td><font color="a2a0a2">Арендная плата: </font></td><td><font color="b09979">%rent%</font> аден<font color="LEVEL"> в неделю</font></td></tr>
++<tr><td><font color="a2a0a2">Расположение:</font></td><td>&*%id%;</td></tr>
++</table>
++<img src="L2UI.SquareGray" width=270 height=1><img src="L2UI.SquareBlank" width=1 height=3>
++<table width=270 border=0>
++<tr>
++	<td width=90><font color="a2a0a2">Аукцион завершится: </font></td>
++	<td width=180><font color="b09979">%auctionEnd%</font></td>
++</tr>
++<tr>
++	<td><font color="a2a0a2">Осталось: </font></td>
++	<td><font color="b09979">%hours% ч %minutes% мин</font></td>
++</tr>
++<tr>
++	<td><font color="a2a0a2">Минимальная ставка: </font></td>
++	<td><font color="b09979">%minBid%</font> аден</td>
++</tr>
++<tr>
++	<td><font color="a2a0a2">Число ставок: </font></td>
++	<td><font color="b09979">%bidNumber%</font></td>
++</tr>
++</table>
++<table width=270 border=0 bgcolor=333333>
++	<tr><td width=270></td></tr>
++</table>
++<img src="L2UI.SquareBlank" width=270 height=10><img src="L2UI.SquareWhite" width=270 height=1><img src="L2UI.SquareBlank" width=270 height=5>
++<table width=270 border=0>
++<tr><td width=30></td> <td width=80 align=center><button action="bypass -h Script ClanHallAuctioneer auctionList" value="Назад" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td> <td width=80 align=center><button action="bypass -h Script ClanHallAuctioneer listBidder id=%id%" value="Участники" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td> <td width=80 align=center><button action="bypass -h Script ClanHallAuctioneer bid id=%id%" value="Ставка" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td></tr>
++</table>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer-list.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer-list.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer-list.html
+@@ -0,0 +1,19 @@
++<html>
++<body>
++<font color="0066FF">Обители на аукционе</font> <img src="L2UI.SquareWhite" width=270 height=1>
++<table width=270 border=0 bgcolor="000000">
++<tr><td width=50 align=center>&$1270;</td> <td width=100 align=center>&$1271;</td> <td width=50 align=center>&$552;</td> <td width=70 align=center>&$555;</td></tr>
++</table>
++<img src="L2UI.SquareGray" width=270 height=1> 
++<table width=270 border=0>
++%agitList%
++</table>
++<table border=0>
++<tr>%pages%</tr>
++</table>&nbsp;
++<img src="L2UI.SquareWhite" width=270 height=1><img src="L2UI.SquareBlank" width=270 height=5>
++<table width=270 border=0>
++<tr><td width=210></td> <td width=70 align=center><button action="bypass -h Script ClanHallAuctioneer ClanHallAuctioneer.html" value="Назад" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td></tr>
++</table>
++</body>
++</html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer-map.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer-map.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer-map.html
+@@ -0,0 +1,7 @@
++<html><body>
++<center>
++<font color="LEVEL">[%TOWN_NAME%]</font><br>
++<img src="L2font-eu.MAP_AGIT_%MAP%" width=270 height=270><br><br>
++</center>
++<Button ALIGN=LEFT ICON="RETURN" action="bypass Script ClanHallAuctioneer ClanHallAuctioneer.html">Назад</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer.html
+@@ -0,0 +1,13 @@
++<html><body>
++<br>Подбираете обитель для клана?<br>
++Посмотрите доступные варианты.<br>
++Здесь можно посмотреть <font color="FFFB99">аукционы обителей</font> и открыть раздел <font color="FFFB99">временных обителей</font>.<br>
++Выберите нужный раздел.<br>
++<font color="LEVEL">Ставка списывается с кланового склада. Перед подтверждением проверьте сумму.</font><br><br>
++<center>
++<button action="bypass -h Script ClanHallAuctioneer auctionList" value="Аукционы обителей" width=140 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++<button action="bypass -h Script ClanHallAuctioneer my_auction" value="Моя ставка" width=140 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++<button action="bypass -h Script ClanHallAuctioneer map" value="Карта обителей" width=140 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++<button action="bypass -h menu_select?ask=300&reply=1" value="Временная обитель" width=140 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</center>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer.java b/dist/game/data/scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer.java
+--- a/dist/game/data/scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer.java
++++ b/dist/game/data/scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer.java
+@@ -31,6 +31,7 @@
+ import java.util.regex.Matcher;
+ import java.util.regex.Pattern;
+ 
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.data.xml.ClanHallData;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+@@ -87,7 +88,7 @@
+ 				final String fnAgitMap = npc.getParameters().getString("fnAgitMap", "gludio");
+ 				htmltext = getHtm(player, "ClanHallAuctioneer-map.html");
+ 				htmltext = htmltext.replace("%MAP%", fnAgitMap);
+-				htmltext = htmltext.replace("%TOWN_NAME%", getTownName(fnAgitMap));
++				htmltext = htmltext.replace("%TOWN_NAME%", getTownName(fnAgitMap, MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())));
+ 				break;
+ 			}
+ 			case "cancelBid":
+@@ -478,56 +479,56 @@
+ 		return defaultValue;
+ 	}
+ 	
+-	private String getTownName(String fnAgitMap)
++	private String getTownName(String fnAgitMap, boolean russian)
+ 	{
+ 		String name = "";
+ 		switch (fnAgitMap)
+ 		{
+ 			case "aden":
+ 			{
+-				name = "Aden";
++				name = russian ? "Аден" : "Aden";
+ 				break;
+ 			}
+ 			case "floran":
+ 			{
+-				name = "Floran";
++				name = russian ? "Флоран" : "Floran";
+ 				break;
+ 			}
+ 			case "dion":
+ 			case "dion01":
+ 			{
+-				name = "Dion";
++				name = russian ? "Дион" : "Dion";
+ 				break;
+ 			}
+ 			case "giran":
+ 			{
+-				name = "Giran";
++				name = russian ? "Гиран" : "Giran";
+ 				break;
+ 			}
+ 			case "gludin":
+ 			{
+-				name = "Gludin";
++				name = russian ? "Глудин" : "Gludin";
+ 				break;
+ 			}
+ 			case "gludio":
+ 			case "gludio01":
+ 			{
+-				name = "Gludio";
++				name = russian ? "Глудио" : "Gludio";
+ 				break;
+ 			}
+ 			case "godard":
+ 			{
+-				name = "Goddard";
++				name = russian ? "Годдард" : "Goddard";
+ 				break;
+ 			}
+ 			case "rune":
+ 			{
+-				name = "Rune";
++				name = russian ? "Руна" : "Rune";
+ 				break;
+ 			}
+ 			case "schuttgart":
+ 			{
+-				name = "Schuttgart";
++				name = russian ? "Шутгарт" : "Schuttgart";
+ 				break;
+ 			}
+ 		}

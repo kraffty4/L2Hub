@@ -1,0 +1,32 @@
+diff --git a/dist/game/data/stats/skills/40400-40499.xml b/dist/game/data/stats/skills/40400-40499.xml
+--- a/dist/game/data/stats/skills/40400-40499.xml
++++ b/dist/game/data/stats/skills/40400-40499.xml
+@@ -243,21 +243,13 @@
+ 		<operateType>A1</operateType>
+ 		<targetType>SELF</targetType>
+ 		<affectScope>SINGLE</affectScope>
+-		<isMagic>2</isMagic> <!-- Static Skill -->
+-		<itemConsumeCount>1</itemConsumeCount>
+-		<itemConsumeId>97425</itemConsumeId> <!-- Extra Pass: Transcendent Instance Zone (Time-limited) -->
+-		<reuseDelay>86400</reuseDelay>
+-		<staticReuse>true</staticReuse>
+-		<conditions>
+-			<condition name="OpNotInstantzone" />
+-			<condition name="CanAddMaxEntranceInzone">
+-				<instanceId>208;209;210;211;212;213;215</instanceId>
+-				<amount>1</amount>
+-			</condition>
+-		</conditions>
+-		<effects>
+-			<effect name="ResetInstanceEntry">
+-				<instanceId>208;209;210;211;212;213;215;215</instanceId>
++		<isMagic>2</isMagic>
++		<itemConsumeCount>1</itemConsumeCount>
++		<itemConsumeId>97415</itemConsumeId>
++		<effects>
++			<effect name="GiveExpAndSp">
++				<xp>1000000</xp>
++				<sp>2700</sp>
+ 			</effect>
+ 		</effects>
+ 	</skill>

@@ -1,0 +1,349 @@
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34120.html b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34120.html
+--- a/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34120.html
++++ b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34120.html
+@@ -1,6 +1,6 @@
+ <html><body>Кейт:<br>
+ Я помогу Вам испытать новую силу.<br>
+-Попробуйте умения Вашего класса <font color="LEVEL">%playerClass%</font>. В этой зоне Вам доступны особые умения.<br>
++Попробуйте умения класса <font color="LEVEL">%playerClass%</font>. В этой зоне Вам доступны особые умения.<br>
+ Откройте окно умений. Особые умения отмечены <font color="LEVEL">золотой рамкой</font>.<br>
+ <font color="LEVEL">%replacedSkill%</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34121.html b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34121.html
+--- a/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34121.html
++++ b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34121.html
+@@ -1,6 +1,6 @@
+ <html><body>Дикин:<br>
+ Я помогу Вам испытать новую силу.<br>
+-Попробуйте умения Вашего класса <font color="LEVEL">%playerClass%</font>. В этой зоне Вам доступны особые умения.<br>
++Попробуйте умения класса <font color="LEVEL">%playerClass%</font>. В этой зоне Вам доступны особые умения.<br>
+ Откройте окно умений. Особые умения отмечены <font color="LEVEL">золотой рамкой</font>.<br>
+ <font color="LEVEL">%replacedSkill%</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34122.html b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34122.html
+--- a/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34122.html
++++ b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34122.html
+@@ -1,6 +1,6 @@
+ <html><body>Банч:<br>
+ Я помогу Вам испытать новую силу.<br>
+-Попробуйте умения Вашего класса <font color="LEVEL">%playerClass%</font>. В этой зоне Вам доступны особые умения.<br>
++Попробуйте умения класса <font color="LEVEL">%playerClass%</font>. В этой зоне Вам доступны особые умения.<br>
+ Откройте окно умений. Особые умения отмечены <font color="LEVEL">золотой рамкой</font>.<br>
+ <font color="LEVEL">%replacedSkill%</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34123.html b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34123.html
+--- a/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34123.html
++++ b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34123.html
+@@ -1,6 +1,6 @@
+ <html><body>Аян:<br>
+ Я помогу Вам испытать новую силу.<br>
+-Попробуйте умения Вашего класса <font color="LEVEL">%playerClass%</font>. В этой зоне Вам доступны особые умения.<br>
++Попробуйте умения класса <font color="LEVEL">%playerClass%</font>. В этой зоне Вам доступны особые умения.<br>
+ Откройте окно умений. Особые умения отмечены <font color="LEVEL">золотой рамкой</font>.<br>
+ <font color="LEVEL">%replacedSkill%</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34124.html b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34124.html
+--- a/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34124.html
++++ b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34124.html
+@@ -1,6 +1,6 @@
+ <html><body>Джун:<br>
+ Я помогу Вам испытать новую силу.<br>
+-Попробуйте умения Вашего класса <font color="LEVEL">%playerClass%</font>. В этой зоне Вам доступны особые умения.<br>
++Попробуйте умения класса <font color="LEVEL">%playerClass%</font>. В этой зоне Вам доступны особые умения.<br>
+ Откройте окно умений. Особые умения отмечены <font color="LEVEL">золотой рамкой</font>.<br>
+ <font color="LEVEL">%replacedSkill%</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34125.html b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34125.html
+--- a/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34125.html
++++ b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34125.html
+@@ -1,6 +1,6 @@
+ <html><body>Панджи:<br>
+ Я помогу Вам испытать новую силу.<br>
+-Попробуйте умения Вашего класса <font color="LEVEL">%playerClass%</font>. В этой зоне Вам доступны особые умения.<br>
++Попробуйте умения класса <font color="LEVEL">%playerClass%</font>. В этой зоне Вам доступны особые умения.<br>
+ Откройте окно умений. Особые умения отмечены <font color="LEVEL">золотой рамкой</font>.<br>
+ <font color="LEVEL">%replacedSkill%</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes.java b/dist/game/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes.java
+--- a/dist/game/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes.java
++++ b/dist/game/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes.java
+@@ -22,6 +22,7 @@
+ 
+ import java.util.List;
+ 
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.config.OlympiadConfig;
+ import org.l2jmobius.gameserver.data.enums.CategoryType;
+ import org.l2jmobius.gameserver.data.xml.ClassListData;
+@@ -190,7 +191,9 @@
+ 						if (player.getLevel() >= 55)
+ 						{
+ 							Hero.getInstance().claimHero(player);
+-							showOnScreenMsg(player, "Congratulations, " + player.getName() + "! You have become the Hero of " + ClassListData.getInstance().getClass(player.getPlayerClass()).getClassName(), 10000);
++							final boolean russian = MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang());
++							final String className = russian ? "" : ClassListData.getInstance().getClass(player.getPlayerClass()).getClassName();
++							showOnScreenMsg(player, heroAnnouncement(player.getName(), className, russian), 10000);
+ 							player.broadcastPacket(new PlaySound(1, "ns01_f", 0, 0, 0, 0, 0));
+ 							htmltext = "MonumentOfHeroes-heroCertificationsDone.html";
+ 						}
+@@ -241,6 +244,12 @@
+ 		return "MonumentOfHeroes-noblesse.html";
+ 	}
+ 	
++	private static String heroAnnouncement(String name, String className, boolean russian)
++	{
++		return russian ? "Поздравляем, " + name + "! Теперь Вы — Герой." :
++			"Congratulations, " + name + "! You have become the Hero of " + className;
++	}
++	
+ 	private int getOlympiadRank(Player player)
+ 	{
+ 		final List<String> names = Olympiad.getInstance().getClassLeaderBoard(player.getPlayerClass().getId());
+diff --git a/dist/game/data/scripts/instances/TimedHunting/TimedHunting.java b/dist/game/data/scripts/instances/TimedHunting/TimedHunting.java
+--- a/dist/game/data/scripts/instances/TimedHunting/TimedHunting.java
++++ b/dist/game/data/scripts/instances/TimedHunting/TimedHunting.java
+@@ -28,6 +28,7 @@
+ import java.util.concurrent.ScheduledFuture;
+ 
+ import org.l2jmobius.commons.threads.ThreadPool;
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.ai.AttackableAI;
+ import org.l2jmobius.gameserver.cache.HtmCache;
+ import org.l2jmobius.gameserver.data.holders.TimedHuntingZoneHolder;
+@@ -300,8 +301,11 @@
+ 		}
+ 		
+ 		String content = HtmCache.getInstance().getHtm(player, "data/scripts/instances/TimedHunting/" + npc.getId() + ".html");
+-		content = content.replace("%playerClass%", ClassListData.getInstance().getClass(player.getPlayerClass()).getClassName());
+-		content = content.replace("%replacedSkill%", getReplacedSkillNames(player));
++		final boolean russian = MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang());
++		final String className = russian ? RUSSIAN_CLASS_NAMES.getOrDefault(player.getPlayerClass().getId(), "Вашего персонажа") :
++			ClassListData.getInstance().getClass(player.getPlayerClass()).getClassName();
++		content = content.replace("%playerClass%", className);
++		content = content.replace("%replacedSkill%", getReplacedSkillNames(player, russian));
+ 		final NpcHtmlMessage msg = new NpcHtmlMessage(npc.getObjectId());
+ 		msg.setHtml(content);
+ 		player.sendPacket(msg);
+@@ -439,7 +443,206 @@
+ 		}
+ 	}
+ 	
+-	private String getReplacedSkillNames(Player player)
++	private static final Map<Integer, String> RUSSIAN_CLASS_NAMES = Map.ofEntries(
++		Map.entry(2, "Гладиатор"),
++		Map.entry(3, "Копейщик"),
++		Map.entry(5, "Паладин"),
++		Map.entry(6, "Мститель"),
++		Map.entry(7, "Разбойник"),
++		Map.entry(8, "Искатель Сокровищ"),
++		Map.entry(9, "Стрелок"),
++		Map.entry(12, "Властитель Огня"),
++		Map.entry(13, "Некромант"),
++		Map.entry(14, "Колдун"),
++		Map.entry(15, "Клерик"),
++		Map.entry(16, "Епископ"),
++		Map.entry(17, "Проповедник"),
++		Map.entry(18, "Светлый Воин"),
++		Map.entry(19, "Светлый Рыцарь"),
++		Map.entry(20, "Рыцарь Евы"),
++		Map.entry(21, "Менестрель"),
++		Map.entry(22, "Разведчик"),
++		Map.entry(23, "Следопыт"),
++		Map.entry(24, "Серебряный Рейнджер"),
++		Map.entry(25, "Светлый Мистик"),
++		Map.entry(26, "Светлый Маг"),
++		Map.entry(27, "Певец Заклинаний"),
++		Map.entry(28, "Последователь Стихий"),
++		Map.entry(29, "Оракул Евы"),
++		Map.entry(30, "Мудрец Евы"),
++		Map.entry(31, "Темный Воин"),
++		Map.entry(33, "Рыцарь Шилен"),
++		Map.entry(34, "Танцор Смерти"),
++		Map.entry(35, "Ассасин"),
++		Map.entry(36, "Странник Бездны"),
++		Map.entry(37, "Призрачный Рейнджер"),
++		Map.entry(38, "Темный Мистик"),
++		Map.entry(39, "Темный Маг"),
++		Map.entry(40, "Заклинатель Ветра"),
++		Map.entry(41, "Последователь Тьмы"),
++		Map.entry(42, "Оракул Шилен"),
++		Map.entry(43, "Мудрец Шилен"),
++		Map.entry(44, "Боец"),
++		Map.entry(45, "Налетчик"),
++		Map.entry(46, "Разрушитель"),
++		Map.entry(48, "Отшельник"),
++		Map.entry(49, "Адепт"),
++		Map.entry(50, "Шаман"),
++		Map.entry(51, "Верховный Шаман"),
++		Map.entry(52, "Вестник Войны"),
++		Map.entry(54, "Собиратель"),
++		Map.entry(55, "Охотник за Наградой"),
++		Map.entry(56, "Ремесленник"),
++		Map.entry(57, "Кузнец"),
++		Map.entry(88, "Дуэлист"),
++		Map.entry(89, "Полководец"),
++		Map.entry(90, "Рыцарь Феникса"),
++		Map.entry(91, "Рыцарь Ада"),
++		Map.entry(92, "Снайпер"),
++		Map.entry(93, "Авантюрист"),
++		Map.entry(94, "Архимаг"),
++		Map.entry(95, "Пожиратель Душ"),
++		Map.entry(96, "Чернокнижник"),
++		Map.entry(97, "Кардинал"),
++		Map.entry(98, "Апостол"),
++		Map.entry(99, "Храмовник Евы"),
++		Map.entry(100, "Виртуоз"),
++		Map.entry(101, "Странник Ветра"),
++		Map.entry(102, "Страж Лунного Света"),
++		Map.entry(103, "Магистр Магии"),
++		Map.entry(104, "Мастер Стихий"),
++		Map.entry(105, "Жрец Евы"),
++		Map.entry(106, "Храмовник Шилен"),
++		Map.entry(107, "Призрачный Танцор"),
++		Map.entry(108, "Призрачный Охотник"),
++		Map.entry(109, "Страж Теней"),
++		Map.entry(110, "Повелитель Бури"),
++		Map.entry(111, "Владыка Теней"),
++		Map.entry(112, "Жрец Шилен"),
++		Map.entry(113, "Титан"),
++		Map.entry(114, "Аватар"),
++		Map.entry(115, "Деспот"),
++		Map.entry(116, "Глас Судьбы"),
++		Map.entry(117, "Кладоискатель"),
++		Map.entry(118, "Мастер"),
++		Map.entry(125, "Солдат"),
++		Map.entry(130, "Крылатый Рейнджер"),
++		Map.entry(131, "Каратель"),
++		Map.entry(134, "Диверсант"),
++		Map.entry(193, "Искатель Душ"),
++		Map.entry(194, "Палач"),
++		Map.entry(195, "Инквизитор"),
++		Map.entry(196, "Странник Смерти"),
++		Map.entry(197, "Клинок Смерти"),
++		Map.entry(198, "Вестник Смерти"),
++		Map.entry(199, "Рыцарь Смерти"),
++		Map.entry(200, "Странник Смерти"),
++		Map.entry(201, "Клинок Смерти"),
++		Map.entry(202, "Вестник Смерти"),
++		Map.entry(203, "Рыцарь Смерти"),
++		Map.entry(204, "Странник Смерти"),
++		Map.entry(205, "Клинок Смерти"),
++		Map.entry(206, "Вестник Смерти"),
++		Map.entry(207, "Рыцарь Смерти"),
++		Map.entry(208, "Сильфид"),
++		Map.entry(209, "Вольный Стрелок"),
++		Map.entry(210, "Свободный Охотник"),
++		Map.entry(211, "Мастер Стрельбы"),
++		Map.entry(217, "Копьеносец Орков"),
++		Map.entry(218, "Наездник"),
++		Map.entry(219, "Кавалерист"),
++		Map.entry(220, "Всадник Авангарда"),
++		Map.entry(221, "Ассасин"),
++		Map.entry(222, "Ассасин"),
++		Map.entry(223, "Ассасин"),
++		Map.entry(224, "Ассасин"),
++		Map.entry(225, "Ассасин"),
++		Map.entry(226, "Ассасин"),
++		Map.entry(227, "Ассасин"),
++		Map.entry(228, "Ассасин"),
++		Map.entry(236, "Повелитель Стихий"),
++		Map.entry(237, "Повелитель Стихий"),
++		Map.entry(238, "Повелитель Стихий"),
++		Map.entry(239, "Повелитель Стихий"),
++		Map.entry(240, "Божественный Храмовник"),
++		Map.entry(241, "Божественный Храмовник"),
++		Map.entry(242, "Божественный Храмовник"),
++		Map.entry(243, "Божественный Храмовник"),
++		Map.entry(247, "Варг"),
++		Map.entry(248, "Варг"),
++		Map.entry(249, "Варг"),
++		Map.entry(250, "Варг"),
++		Map.entry(251, "Кровавая Роза"),
++		Map.entry(252, "Кровавая Роза"),
++		Map.entry(253, "Кровавая Роза"),
++		Map.entry(254, "Кровавая Роза"),
++		Map.entry(260, "Асигару"),
++		Map.entry(261, "Хатамото"),
++		Map.entry(262, "Ронин"),
++		Map.entry(263, "Самурай"));
++	
++	private static final Map<Integer, String> RUSSIAN_SKILL_NAMES = Map.ofEntries(
++		Map.entry(45199, "Невероятный Мощный Удар"),
++		Map.entry(45200, "Невероятный Смертельный Удар"),
++		Map.entry(45201, "Невероятный Мощный Выстрел"),
++		Map.entry(45202, "Невероятный Железный Удар"),
++		Map.entry(45204, "Невероятный Режущий Клинок"),
++		Map.entry(45205, "Невероятный Двойной Выстрел"),
++		Map.entry(45206, "Невероятный Фатальный Удар"),
++		Map.entry(45207, "Невероятный Смертельный Импульс"),
++		Map.entry(45208, "Невероятный Горящий Кулак"),
++		Map.entry(45209, "Невероятное Ураганное Нападение"),
++		Map.entry(45210, "Невероятный Смертельный Выстрел"),
++		Map.entry(45211, "Невероятный Смертоносный Удар"),
++		Map.entry(45212, "Невероятный Водный Удар"),
++		Map.entry(45213, "Невероятный Удар Бездны"),
++		Map.entry(45215, "Невероятная Атака Щитом"),
++		Map.entry(45216, "Невероятный Смертельный Ритм"),
++		Map.entry(45217, "Невероятное Сокрушение Защиты"),
++		Map.entry(45218, "Невероятный Протуберанец"),
++		Map.entry(45219, "Невероятная Волна Воды"),
++		Map.entry(45220, "Невероятный Ураган"),
++		Map.entry(45221, "Невероятная Вспышка"),
++		Map.entry(45222, "Невероятный Водоворот"),
++		Map.entry(45223, "Невероятный Смерч"),
++		Map.entry(45224, "Невероятная Сила Небес"),
++		Map.entry(45225, "Невероятная Кража Сущности"),
++		Map.entry(45227, "Невероятный Импульс Души"),
++		Map.entry(45228, "Невероятное Пробивание Души"),
++		Map.entry(45229, "Невероятная Вспышка Души"),
++		Map.entry(45230, "Невероятный Сдвоенный Выстрел"),
++		Map.entry(45231, "Невероятный Шип Смерти"),
++		Map.entry(45261, "Невероятный Божественный Удар"),
++		Map.entry(45262, "Невероятный Святой Луч"),
++		Map.entry(45265, "Невероятная Кража Жизни"),
++		Map.entry(45266, "Невероятный Удар Низвержения"),
++		Map.entry(45267, "Невероятное Сокрушение Земли"),
++		Map.entry(45268, "Невероятная Сокрушительная Оценка"),
++		Map.entry(45360, "Невероятный Пламенный Разгром"),
++		Map.entry(45386, "Невероятный Вихрь"),
++		Map.entry(45397, "Невероятный Экстремальный Темп"),
++		Map.entry(47015, "Невероятная Замораживающая Рана"),
++		Map.entry(47095, "Невероятный Тройной Импульс"),
++		Map.entry(47434, "Невероятный Натиск Рыцаря"),
++		Map.entry(47435, "Невероятный Эфирный Удар"),
++		Map.entry(47436, "Невероятный Взрыв Пламени"),
++		Map.entry(47437, "Невероятный Мистический Взрыв"),
++		Map.entry(47438, "Невероятный Взрыв Бури"),
++		Map.entry(47439, "Невероятный Взрыв Бездны"),
++		Map.entry(47470, "Невероятная Великая Кара"),
++		Map.entry(47891, "Невероятное Пронзание"),
++		Map.entry(47892, "Невероятное Поразительное Пронзание"),
++		Map.entry(47893, "Невероятная Призрачная Царапина"),
++		Map.entry(47998, "Невероятный Укол Острием"),
++		Map.entry(87018, "Невероятное Фатальное Сокрушение"),
++		Map.entry(87316, "Невероятный Выпад"),
++		Map.entry(87776, "Невероятный Шар Огня"),
++		Map.entry(87777, "Невероятный Ледяной Шар"),
++		Map.entry(87778, "Невероятный Яркий Танец"),
++		Map.entry(87831, "Невероятный Сакральный Удар"),
++		Map.entry(87834, "Невероятное Очищение"));
++	
++	private String getReplacedSkillNames(Player player, boolean russian)
+ 	{
+ 		int count = 0;
+ 		final StringBuilder sb = new StringBuilder();
+@@ -458,7 +661,7 @@
+ 			
+ 			count++;
+ 			
+-			sb.append(knownSkill.getName());
++			sb.append(russian ? RUSSIAN_SKILL_NAMES.getOrDefault(transcendentSkillId, "Особое умение") : knownSkill.getName());
+ 		}
+ 		
+ 		if (count > 1)

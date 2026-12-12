@@ -1,0 +1,111 @@
+diff --git a/java/org/l2jmobius/gameserver/data/xml/CollectionData.java b/java/org/l2jmobius/gameserver/data/xml/CollectionData.java
+--- a/java/org/l2jmobius/gameserver/data/xml/CollectionData.java
++++ b/java/org/l2jmobius/gameserver/data/xml/CollectionData.java
+@@ -46,8 +46,11 @@
+ {
+ 	private static final Logger LOGGER = Logger.getLogger(CollectionData.class.getName());
+ 	
+-	private final Map<Integer, CollectionDataHolder> _collections = new HashMap<>();
+-	private final Map<Integer, List<CollectionDataHolder>> _collectionsByTabId = new HashMap<>();
++	private record Catalog(Map<Integer, CollectionDataHolder> collections, Map<Integer, List<CollectionDataHolder>> byTab)
++	{
++	}
++
++	private volatile Catalog _catalog = new Catalog(Map.of(), Map.of());
+ 	
+ 	protected CollectionData()
+ 	{
+@@ -55,14 +58,13 @@
+ 	}
+ 	
+ 	@Override
+-	public void load()
++	public synchronized void load()
+ 	{
+-		_collections.clear();
+ 		parseDatapackFile("data/CollectionData.xml");
+ 		
+-		if (!_collections.isEmpty())
++		if (!_catalog.collections().isEmpty())
+ 		{
+-			LOGGER.info(getClass().getSimpleName() + ": Loaded " + _collections.size() + " collections.");
++			LOGGER.info(getClass().getSimpleName() + ": Loaded " + _catalog.collections().size() + " collections.");
+ 		}
+ 		else
+ 		{
+@@ -71,8 +73,10 @@
+ 	}
+ 	
+ 	@Override
+-	public void parseDocument(Document document, File file)
++	public synchronized void parseDocument(Document document, File file)
+ 	{
++		final Map<Integer, CollectionDataHolder> collections = new HashMap<>();
++		final Map<Integer, List<CollectionDataHolder>> byTab = new HashMap<>();
+ 		for (Node n = document.getFirstChild(); n != null; n = n.getNextSibling())
+ 		{
+ 			if ("list".equalsIgnoreCase(n.getNodeName()))
+@@ -116,27 +120,30 @@
+ 						}
+ 						
+ 						final CollectionDataHolder template = new CollectionDataHolder(id, name, optionId, category, completeCount, items);
+-						_collections.put(id, template);
+-						_collectionsByTabId.computeIfAbsent(template.getCategory(), _ -> new ArrayList<>()).add(template);
++						collections.put(id, template);
++						byTab.computeIfAbsent(template.getCategory(), _ -> new ArrayList<>()).add(template);
+ 					}
+ 				}
+ 			}
+ 		}
++		// Публикуем оба представления после разбора всего документа.
++		byTab.replaceAll((id, tab) -> List.copyOf(tab));
++		_catalog = new Catalog(Collections.unmodifiableMap(collections), Collections.unmodifiableMap(byTab));
+ 	}
+ 	
+ 	public CollectionDataHolder getCollection(int id)
+ 	{
+-		return _collections.get(id);
++		return _catalog.collections().get(id);
+ 	}
+ 	
+ 	public List<CollectionDataHolder> getCollectionsByTabId(int tabId)
+ 	{
+-		return _collectionsByTabId.getOrDefault(tabId, Collections.emptyList());
++		return _catalog.byTab().getOrDefault(tabId, Collections.emptyList());
+ 	}
+ 	
+ 	public Collection<CollectionDataHolder> getCollections()
+ 	{
+-		return _collections.values();
++		return _catalog.collections().values();
+ 	}
+ 	
+ 	public static CollectionData getInstance()
+diff --git a/java/org/l2jmobius/gameserver/network/serverpackets/collection/ExCollectionInfo.java b/java/org/l2jmobius/gameserver/network/serverpackets/collection/ExCollectionInfo.java
+--- a/java/org/l2jmobius/gameserver/network/serverpackets/collection/ExCollectionInfo.java
++++ b/java/org/l2jmobius/gameserver/network/serverpackets/collection/ExCollectionInfo.java
+@@ -40,6 +40,7 @@
+ {
+ 	final Player _player;
+ 	final int _category;
++	private final int _totalCollectionCount;
+ 	final Set<Integer> _collectionIds = new HashSet<>();
+ 	final List<Integer> _favoriteIds;
+ 	final List<CollectionHolder> _collectionHolders = new ArrayList<>();
+@@ -48,6 +49,7 @@
+ 	{
+ 		_player = player;
+ 		_category = category;
++		_totalCollectionCount = CollectionData.getInstance().getCollectionsByTabId(category).size();
+ 		for (PlayerCollectionData collection : player.getCollections())
+ 		{
+ 			if (CollectionData.getInstance().getCollection(collection.getCollectionId()).getCategory() == category)
+@@ -109,7 +111,7 @@
+ 		buffer.writeInt(0);
+ 		
+ 		buffer.writeByte(_category);
+-		buffer.writeShort(0);
++		buffer.writeShort(_totalCollectionCount); // 542: nTotalCollectionCount
+ 	}
+ 	
+ 	private class CollectionHolder

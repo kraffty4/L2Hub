@@ -1,0 +1,165 @@
+diff --git a/dist/game/data/lang/ru/SuperChampionNames.properties b/dist/game/data/lang/ru/SuperChampionNames.properties
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/SuperChampionNames.properties
+@@ -0,0 +1,82 @@
++town.Aden\ Castle\ Town=Аден
++near.Aden\ Castle\ Town=Адена
++town.Aerial\ Cleft=Воздушный Разлом
++near.Aerial\ Cleft=Воздушного Разлома
++town.Assassin\ Hideout=Убежище Ассасина
++near.Assassin\ Hideout=Убежища Ассасина
++town.Border\ of\ Nightmare=Граница Кошмаров
++near.Border\ of\ Nightmare=Границы Кошмаров
++town.Coliseum=Колизей
++near.Coliseum=Колизея
++town.Crow\ Village=Деревня Ворона
++near.Crow\ Village=Деревни Ворона
++town.Darkelven\ Town=Деревня Темных Эльфов
++near.Darkelven\ Town=Деревни Темных Эльфов
++town.Death\ Knight\ Base=База Рыцарей Смерти
++near.Death\ Knight\ Base=Базы Рыцарей Смерти
++town.Dimensional\ Rift=Пространственный Разлом
++near.Dimensional\ Rift=Пространственного Разлома
++town.Dion\ Castle\ Town=Дион
++near.Dion\ Castle\ Town=Диона
++town.Dwarven\ Town=Деревня Гномов
++near.Dwarven\ Town=Деревни Гномов
++town.Elven\ Town=Эльфийская Деревня
++near.Elven\ Town=Эльфийской Деревни
++town.Fantasy\ Island=Остров Грез
++near.Fantasy\ Island=Острова Грез
++town.Floran\ Town=Деревня Флоран
++near.Floran\ Town=Деревни Флоран
++town.GM\ Consultation\ Service=Комната GM
++near.GM\ Consultation\ Service=Комнаты GM
++town.Giran\ Castle\ Town=Гиран
++near.Giran\ Castle\ Town=Гирана
++town.Giran\ Habor=Гавань Гирана
++near.Giran\ Habor=Гавани Гирана
++town.Gludin\ Castle\ Town=Деревня Глудин
++near.Gludin\ Castle\ Town=Деревни Глудин
++town.Gludio\ Castle\ Town=Глудио
++near.Gludio\ Castle\ Town=Глудио
++town.Goddard\ Town=Годдард
++near.Goddard\ Town=Годдарда
++town.Hunters\ Village=Деревня Охотников
++near.Hunters\ Village=Деревни Охотников
++town.Ironcastle\ Inner\ Oasis=Внутренний Оазис Железной Крепости
++near.Ironcastle\ Inner\ Oasis=Внутреннего Оазиса Железной Крепости
++town.Jin\ Kamael\ Village=Деревня Камаэль
++near.Jin\ Kamael\ Village=Деревни Камаэль
++town.Kamaloka=Камалока
++near.Kamaloka=Камалоки
++town.Mother\ Tree\ Village=Деревня Древа Жизни
++near.Mother\ Tree\ Village=Деревни Древа Жизни
++town.Neutral\ Zone=Нейтральная Зона
++near.Neutral\ Zone=Нейтральной Зоны
++town.Nia\ Kamaloka=Камалока Ниа
++near.Nia\ Kamaloka=Камалоки Ниа
++town.Orc\ Town=Деревня Орков
++near.Orc\ Town=Деревни Орков
++town.Oren\ Castle\ Town=Орен
++near.Oren\ Castle\ Town=Орена
++town.Primeval\ Island=Первобытный Остров
++near.Primeval\ Island=Первобытного Острова
++town.Rim\ Kamaroka=Окрестности Камалоки
++near.Rim\ Kamaroka=Окрестностей Камалоки
++town.Rune\ Town=Руна
++near.Rune\ Town=Руны
++town.Seed\ of\ Annihilation=Семя Уничтожения
++near.Seed\ of\ Annihilation=Семени Уничтожения
++town.Seed\ of\ Destruction=Семя Разрушения
++near.Seed\ of\ Destruction=Семени Разрушения
++town.Seed\ of\ Infinity=Семя Бессмертия
++near.Seed\ of\ Infinity=Семени Бессмертия
++town.Southern\ Wasteland=Южная Пустошь
++near.Southern\ Wasteland=Южной Пустоши
++town.Talking\ Island\ Town=Деревня Говорящего Острова
++near.Talking\ Island\ Town=Деревни Говорящего Острова
++town.The\ Royal\ Family's\ Catacomb=Катакомбы Королевской Семьи
++near.The\ Royal\ Family's\ Catacomb=Катакомб Королевской Семьи
++town.Town\ of\ Schuttgart=Шутгарт
++near.Town\ of\ Schuttgart=Шутгарта
++town.Union\ Base\ Of\ Kserth=База Союза Ксерта
++near.Union\ Base\ Of\ Kserth=Базы Союза Ксерта
++town.Wind\ Village=Обитель Ветров
++near.Wind\ Village=Обители Ветров
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/SuperChampion.java b/java/org/l2jmobius/gameserver/entity/actor/SuperChampion.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/SuperChampion.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/SuperChampion.java
+@@ -16,9 +16,14 @@
+  */
+ package org.l2jmobius.gameserver.entity.actor;
+ 
++import java.io.IOException;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
++import java.nio.file.Path;
+ import java.util.ArrayList;
+ import java.util.List;
+ import java.util.Map;
++import java.util.Properties;
+ import java.util.Set;
+ import java.util.concurrent.ConcurrentHashMap;
+ import java.util.logging.Logger;
+@@ -66,6 +71,7 @@
+ 	}
+ 	
+ 	private static final Logger LOGGER = Logger.getLogger(SuperChampion.class.getName());
++	private static final Properties RUSSIAN_NOTICE_NAMES = L2HUB_ENGLISH ? new Properties() : loadRussianNoticeNames();
+ 
+ 	/** Суперчемпионы с наложенными эффектами (objectId → моб и его эффекты): снять при следующем spawn, найти для охотников. */
+ 	private static final Map<Integer, Attackable> SUPER = new ConcurrentHashMap<>();
+@@ -146,7 +152,7 @@
+ 	public static void announce(Attackable npc)
+ 	{
+ 		final String town = MapRegionData.getInstance().getClosestTownName(npc);
+-		final String text = (L2HUB_ENGLISH && ChampionMonstersConfig.SUPER_CHAMPION_ANNOUNCE_TEXT.matches("(?s).*[\\u0400-\\u04FF].*") ? "Legendary Champion %name% (%level%) has appeared near %town%!" : ChampionMonstersConfig.SUPER_CHAMPION_ANNOUNCE_TEXT).replace("%name%", npc.getName()).replace("%level%", String.valueOf(npc.getLevel())).replace("%town%", town);
++		final String text = announcementText(npc, town);
+ 		LOGGER.info("SuperChampion: " + npc.getName() + " (" + npc.getLevel() + ") at " + npc.getX() + ", " + npc.getY() + ", " + npc.getZ() + " — " + text);
+ 		final String scope = ChampionMonstersConfig.SUPER_CHAMPION_ANNOUNCE;
+ 		final boolean world = "World".equalsIgnoreCase(scope);
+@@ -170,6 +176,42 @@
+ 		}
+ 	}
+ 
++	private static Properties loadRussianNoticeNames()
++	{
++		final Properties names = new Properties();
++		try (var reader = Files.newBufferedReader(Path.of("data/lang/ru/SuperChampionNames.properties"), StandardCharsets.UTF_8))
++		{
++			names.load(reader);
++		}
++		catch (IOException | IllegalArgumentException e)
++		{
++			LOGGER.warning("Cannot load the Russian SuperChampion announcement names: " + e.getMessage());
++			return new Properties();
++		}
++		return names;
++	}
++
++	private static String announcementText(Attackable npc, String town)
++	{
++		String template = ChampionMonstersConfig.SUPER_CHAMPION_ANNOUNCE_TEXT;
++		String name = npc.getName();
++		String displayTown = town;
++		if (template.matches("(?s).*[\\u0400-\\u04FF].*"))
++		{
++			if (L2HUB_ENGLISH)
++			{
++				template = "Legendary Champion %name% (%level%) has appeared near %town%!";
++			}
++			else
++			{
++				name = RUSSIAN_NOTICE_NAMES.getProperty("npc." + npc.getId(), name);
++				displayTown = RUSSIAN_NOTICE_NAMES.getProperty("town." + town, town);
++				template = template.replace("у %town%", "у " + RUSSIAN_NOTICE_NAMES.getProperty("near." + town, displayTown));
++			}
++		}
++		return template.replace("%name%", name).replace("%level%", String.valueOf(npc.getLevel())).replace("%town%", displayTown);
++	}
++
+ 	/**
+ 	 * @return живые суперчемпионы в мире — для охотников-фантомов (собраться на мини-РБ)
+ 	 */

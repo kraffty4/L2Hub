@@ -1,0 +1,542 @@
+diff --git a/dist/game/data/scripts/instances/ClanDungeon/ClanDungeon.java b/dist/game/data/scripts/instances/ClanDungeon/ClanDungeon.java
+--- a/dist/game/data/scripts/instances/ClanDungeon/ClanDungeon.java
++++ b/dist/game/data/scripts/instances/ClanDungeon/ClanDungeon.java
+@@ -108,7 +108,7 @@
+ 		return (player != null) && (npc != null) && (npc.getId() == ANDISH) && (world != null) &&
+ 			(world.getTemplateId() == TEMPLATE_ID) && (npc.getInstanceWorld() == world) &&
+ 			world.isAllowed(player) && (world.getParameters().getInt("clan_dungeon_stage", 0) == 4) &&
+-			(player.isGM() || (player.isClanLeader() && SmallWorldDungeonGroups.leadsGroup(player)));
++			(!SmallWorldDungeonGroups.allowsParty() || player.isGM() || (player.isClanLeader() && SmallWorldDungeonGroups.leadsGroup(player)));
+ 	}
+ 
+ 	@Override
+diff --git a/dist/game/data/scripts/instances/TimedHunting/TimedHunting.java b/dist/game/data/scripts/instances/TimedHunting/TimedHunting.java
+--- a/dist/game/data/scripts/instances/TimedHunting/TimedHunting.java
++++ b/dist/game/data/scripts/instances/TimedHunting/TimedHunting.java
+@@ -217,6 +217,23 @@
+ 			startDebbie(player, npc);
+ 			return null;
+ 		}
++		if (event.equals("REENTER_TRAINING"))
++		{
++			final InstanceManager manager = InstanceManager.getInstance();
++			final Instance training = manager.getReenterableTrainingInstance(player);
++			if (training != null)
++			{
++				synchronized (training)
++				{
++					if (!player.isInInstance() && (manager.getInstance(training.getId()) == training) && (training.getRemainingTime() > 0))
++					{
++						onEnter(player, training, false);
++					}
++				}
++			}
++			return null;
++		}
++		
+ 		if (event.startsWith("ENTER"))
+ 		{
+ 			final int zoneId = Integer.parseInt(event.split(" ")[1]);
+@@ -228,7 +245,13 @@
+ 			
+ 			if (huntingZone.isSoloInstance())
+ 			{
+-				enterInstance(player, npc, huntingZone.getInstanceId());
++				final int template = huntingZone.getInstanceId();
++				final Instance existing = ((template == 228) || (template == TRANSCENDENT_INSTANCE)) ? getPlayerInstance(player) : null;
++				// 229 входит один раз. В 228 повторный вход идёт по отдельной ветке, со своим остатком времени.
++				if ((existing == null) || (existing.getTemplateId() != template))
++				{
++					enterInstance(player, npc, template);
++				}
+ 			}
+ 			else
+ 			{
+@@ -596,6 +619,11 @@
+ 	@Override
+ 	public void onInstanceLeave(Player player, Instance instance)
+ 	{
++		if ((instance.getTemplateId() == 228) && (player.getInstanceWorld() == instance))
++		{
++			return;
++		}
++		
+ 		if (instance.getParameters().getBoolean("TimedHuntingTaskFinished", false))
+ 		{
+ 			instance.setParameter("TimedHuntingTaskFinished", false);
+diff --git a/dist/game/data/scripts/instances/TimedHunting/TranscendentCombat.java b/dist/game/data/scripts/instances/TimedHunting/TranscendentCombat.java
+--- a/dist/game/data/scripts/instances/TimedHunting/TranscendentCombat.java
++++ b/dist/game/data/scripts/instances/TimedHunting/TranscendentCombat.java
+@@ -200,19 +200,24 @@
+ 				{
+ 					world.setParameter("TimedHuntingTaskFinished", true);
+ 					stop(world);
+-					world.finishInstance(0);
+ 				}
+ 			};
+ 			final Encounter encounter = new Encounter(picked, run, arena, max -> Rnd.get(max));
+ 			final long started = System.nanoTime();
+ 			final ScheduledFuture<?> timer = ThreadPool.scheduleAtFixedRate(() ->
+ 			{
++				final boolean finished;
+ 				synchronized (world)
+ 				{
+ 					if (!arena.active()) { stop(world); return; }
+ 					final long elapsed = elapsed(started);
+ 					// Use the wall-clock expiry as a second bound, but never cancel a playable phase early.
+ 					encounter.pulse(world.getRemainingTime() <= 0 ? TranscendentSchedule.DURATION_MS : elapsed);
++					finished = world.getParameters().getBoolean("TimedHuntingTaskFinished", false);
++				}
++				if (finished)
++				{
++					world.finishInstance(0);
+ 				}
+ 			}, 0, 1_000);
+ 			world.setParameter(STATE, new State(encounter, started, timer));
+diff --git a/java/org/l2jmobius/gameserver/ai/SummonAI.java b/java/org/l2jmobius/gameserver/ai/SummonAI.java
+--- a/java/org/l2jmobius/gameserver/ai/SummonAI.java
++++ b/java/org/l2jmobius/gameserver/ai/SummonAI.java
+@@ -185,7 +185,7 @@
+ 		_startFollow = val;
+ 		_actor.doCast(_skill, _item, _skill.hasNegativeEffect(), _dontMove);
+ 		// При отказе и мгновенном касте уведомление ИИ об окончании может отсутствовать.
+-		if (summon.isPet() && _startFollow && !summon.getFollowStatus() && (getIntention() == Intention.ACTIVE)
++		if (summon.isPet() && (_lastAttack != null || (_startFollow && !summon.getFollowStatus())) && (getIntention() == Intention.ACTIVE)
+ 			&& !summon.isCastingNow(SkillCaster::isAnyNormalType))
+ 		{
+ 			notifyActionFinishCasting();
+@@ -234,9 +234,10 @@
+ 		}
+ 		
+ 		_thinking = true;
++		final Intention intention = getIntention();
+ 		try
+ 		{
+-			switch (getIntention())
++			switch (intention)
+ 			{
+ 				case ATTACK:
+ 				{
+@@ -264,6 +265,11 @@
+ 		{
+ 			_thinking = false;
+ 		}
++		
++		if ((intention == Intention.CAST) && (getIntention() == Intention.ATTACK) && _actor.asSummon().isPet())
++		{
++			notifyActionThink();
++		}
+ 	}
+ 	
+ 	@Override
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/ClientNpcNames.java b/java/org/l2jmobius/gameserver/entity/actor/ClientNpcNames.java
+--- /dev/null
++++ b/java/org/l2jmobius/gameserver/entity/actor/ClientNpcNames.java
+@@ -0,0 +1,68 @@
++/*
++ * Copyright (c) 2013 L2jMobius
++ * 
++ * Permission is hereby granted, free of charge, to any person obtaining a copy
++ * of this software and associated documentation files (the "Software"), to deal
++ * in the Software without restriction, including without limitation the rights
++ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++ * copies of the Software, and to permit persons to whom the Software is
++ * furnished to do so, subject to the following conditions:
++ * 
++ * The above copyright notice and this permission notice shall be
++ * included in all copies or substantial portions of the Software.
++ * 
++ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
++ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
++ * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
++ */
++package org.l2jmobius.gameserver.entity.actor;
++
++import java.io.IOException;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
++import java.nio.file.NoSuchFileException;
++import java.nio.file.Path;
++import java.util.Properties;
++import java.util.logging.Logger;
++
++/** Русские имена из установленного клиента. Лаунчер готовит файл при запуске сервера. */
++public final class ClientNpcNames
++{
++	private static final Logger LOGGER = Logger.getLogger(ClientNpcNames.class.getName());
++	private static final Properties NAMES = load();
++
++	static String get(int id, String fallback)
++	{
++		return NAMES.getProperty("npc." + id, fallback);
++	}
++
++	public static boolean contains(int id)
++	{
++		return NAMES.containsKey("npc." + id);
++	}
++
++	private static Properties load()
++	{
++		final Properties names = new Properties();
++		try (var reader = Files.newBufferedReader(Path.of("data/lang/ru/ClientNpcNames.properties"), StandardCharsets.UTF_8))
++		{
++			names.load(reader);
++		}
++		catch (NoSuchFileException e)
++		{
++			// Клиент может быть ещё не указан.
++		}
++		catch (IOException | IllegalArgumentException e)
++		{
++			LOGGER.warning("Cannot load the installed client NPC names: " + e.getMessage());
++		}
++		return names;
++	}
++
++	private ClientNpcNames()
++	{
++	}
++}
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Creature.java b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Creature.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
+@@ -23,6 +23,7 @@
+ import java.io.IOException;
+ import java.nio.charset.StandardCharsets;
+ import java.nio.file.Files;
++import java.nio.file.NoSuchFileException;
+ import java.nio.file.Path;
+ import java.util.ArrayList;
+ import java.util.Collection;
+@@ -680,9 +681,9 @@
+ 		}
+ 
+ 		final String english = name + (spawn ? " has spawned!" : " has been defeated!");
+-		final String russianName = RUSSIAN_BOSS_NOTICE_NAMES.getProperty("npc." + id);
++		final String russianName = ClientNpcNames.get(id, null);
+ 		final String russian = russianName == null ? null : (spawn
+-			? RUSSIAN_BOSS_NOTICE_NAMES.getProperty("spawn." + id, "Появился рейдовый босс " + russianName + "!")
++			? RUSSIAN_BOSS_NOTICE_NAMES.getProperty("spawn." + id, "Появился рейдовый босс %name%!").replace("%name%", russianName)
+ 			: "Повержен рейдовый босс " + russianName + "!");
+ 		broadcastBossNotice(english, russian);
+ 	}
+@@ -693,6 +694,10 @@
+ 		try (var reader = Files.newBufferedReader(Path.of("data/lang/ru/BossNoticeNames.properties"), StandardCharsets.UTF_8))
+ 		{
+ 			names.load(reader);
++			return names;
++		}
++		catch (NoSuchFileException e)
++		{
+ 			return names;
+ 		}
+ 		catch (IOException | IllegalArgumentException e)
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -17340,7 +17340,9 @@
+ 	
+ 	public boolean isInTimedHuntingZone()
+ 	{
+-		return getVariables().getInt(PlayerVariables.LAST_HUNTING_ZONE_ID, 0) > 0;
++		final int zoneId = getVariables().getInt(PlayerVariables.LAST_HUNTING_ZONE_ID, 0);
++		// Карточки двух инстансов используют эту переменную для выхода. Для смерти и HuntPass действуют правила инстанса.
++		return (zoneId > 0) && (zoneId != 108) && (zoneId != 110);
+ 	}
+ 	
+ 	public boolean isInTimedHuntingZone(int zoneId)
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/SuperChampion.java b/java/org/l2jmobius/gameserver/entity/actor/SuperChampion.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/SuperChampion.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/SuperChampion.java
+@@ -19,6 +19,7 @@
+ import java.io.IOException;
+ import java.nio.charset.StandardCharsets;
+ import java.nio.file.Files;
++import java.nio.file.NoSuchFileException;
+ import java.nio.file.Path;
+ import java.util.ArrayList;
+ import java.util.List;
+@@ -183,6 +184,10 @@
+ 		{
+ 			names.load(reader);
+ 		}
++		catch (NoSuchFileException e)
++		{
++			return names;
++		}
+ 		catch (IOException | IllegalArgumentException e)
+ 		{
+ 			LOGGER.warning("Cannot load the Russian SuperChampion announcement names: " + e.getMessage());
+@@ -204,7 +209,7 @@
+ 			}
+ 			else
+ 			{
+-				name = RUSSIAN_NOTICE_NAMES.getProperty("npc." + npc.getId(), name);
++				name = ClientNpcNames.get(npc.getId(), name);
+ 				displayTown = RUSSIAN_NOTICE_NAMES.getProperty("town." + town, town);
+ 				template = template.replace("у %town%", "у " + RUSSIAN_NOTICE_NAMES.getProperty("near." + town, displayTown));
+ 			}
+diff --git a/java/org/l2jmobius/gameserver/entity/instancezone/Instance.java b/java/org/l2jmobius/gameserver/entity/instancezone/Instance.java
+--- a/java/org/l2jmobius/gameserver/entity/instancezone/Instance.java
++++ b/java/org/l2jmobius/gameserver/entity/instancezone/Instance.java
+@@ -303,11 +303,19 @@
+ 			final long emptyTime = _template.getEmptyDestroyTime();
+ 			if ((_template.getDuration() == 0) || (emptyTime == 0))
+ 			{
+-				destroy();
++				if (getTemplateId() == 229)
++				{
++					// Выход держит монитор игрока. Завершение мира берёт его при выселении.
++					ThreadPool.execute(this::destroy);
++				}
++				else
++				{
++					destroy();
++				}
+ 			}
+ 			else if ((emptyTime >= 0) && (_emptyDestroyTask == null))
+ 			{
+-				_emptyDestroyTask = ThreadPool.schedule(this::destroy, emptyTime);
++				_emptyDestroyTask = ThreadPool.schedule(getTemplateId() == 228 ? this::destroyEmptyTraining : this::destroy, emptyTime);
+ 			}
+ 		}
+ 	}
+@@ -873,12 +881,25 @@
+ 		}
+ 	}
+ 	
++	private synchronized void destroyEmptyTraining()
++	{
++		if (_players.isEmpty())
++		{
++			destroy();
++		}
++	}
++	
+ 	/**
+ 	 * Destroy current instance world.<br>
+ 	 * <b><font color=red>Use this method to destroy instance world properly.</font></b>
+ 	 */
+ 	public synchronized void destroy()
+ 	{
++		if ((getTemplateId() == 229) && (InstanceManager.getInstance().getInstance(getId()) != this))
++		{
++			return;
++		}
++		
+ 		if (_cleanUpTask != null)
+ 		{
+ 			_cleanUpTask.cancel(false);
+@@ -1195,7 +1216,7 @@
+ 	public void onPlayerLogout(Player player)
+ 	{
+ 		removePlayer(player);
+-		if (GeneralConfig.RESTORE_PLAYER_INSTANCE)
++		if (GeneralConfig.RESTORE_PLAYER_INSTANCE && (getTemplateId() != 229))
+ 		{
+ 			player.getVariables().set(PlayerVariables.INSTANCE_RESTORE, _id);
+ 		}
+diff --git a/java/org/l2jmobius/gameserver/managers/InstanceManager.java b/java/org/l2jmobius/gameserver/managers/InstanceManager.java
+--- a/java/org/l2jmobius/gameserver/managers/InstanceManager.java
++++ b/java/org/l2jmobius/gameserver/managers/InstanceManager.java
+@@ -505,6 +505,13 @@
+ 		return _instanceWorlds.values();
+ 	}
+ 	
++	/** Возврат в ещё открытое Тренировочное подземелье владельца. */
++	public Instance getReenterableTrainingInstance(Player player)
++	{
++		final Instance world = getPlayerInstance(player, false);
++		return ((world != null) && (world.getTemplateId() == 228) && (world.getRemainingTime() > 0)) ? world : null;
++	}
++	
+ 	/**
+ 	 * Get instance world for player.
+ 	 * @param player player who wants to get instance world
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java b/java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java
+@@ -228,7 +228,7 @@
+ 		if (GeneralConfig.RESTORE_PLAYER_INSTANCE)
+ 		{
+ 			final Instance instance = InstanceManager.getInstance().getPlayerInstance(player, false);
+-			if ((instance != null) && (instance.getId() == vars.getInt(PlayerVariables.INSTANCE_RESTORE, 0)))
++			if ((instance != null) && (instance.getTemplateId() != 229) && (instance.getId() == vars.getInt(PlayerVariables.INSTANCE_RESTORE, 0)))
+ 			{
+ 				player.setInstance(instance);
+ 			}
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/Logout.java b/java/org/l2jmobius/gameserver/network/clientpackets/Logout.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/Logout.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/Logout.java
+@@ -76,7 +76,7 @@
+ 		final Instance world = player.getInstanceWorld();
+ 		if (world != null)
+ 		{
+-			if (GeneralConfig.RESTORE_PLAYER_INSTANCE)
++			if (GeneralConfig.RESTORE_PLAYER_INSTANCE && (world.getTemplateId() != 229))
+ 			{
+ 				player.getVariables().set(PlayerVariables.INSTANCE_RESTORE, world.getId());
+ 			}
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestRestart.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestRestart.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestRestart.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestRestart.java
+@@ -77,7 +77,7 @@
+ 		final Instance world = player.getInstanceWorld();
+ 		if (world != null)
+ 		{
+-			if (GeneralConfig.RESTORE_PLAYER_INSTANCE)
++			if (GeneralConfig.RESTORE_PLAYER_INSTANCE && (world.getTemplateId() != 229))
+ 			{
+ 				player.getVariables().set(PlayerVariables.INSTANCE_RESTORE, world.getId());
+ 			}
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneEnter.java b/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneEnter.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneEnter.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneEnter.java
+@@ -126,6 +126,28 @@
+ 		final long currentTime = System.currentTimeMillis();
+ 		final int instanceId = holder.getInstanceId();
+ 		final boolean dailyInstance = holder.isSoloInstance() && ((instanceId == 228) || (instanceId == 229));
++		if (dailyInstance && (instanceId == 228))
++		{
++			final Instance training = InstanceManager.getInstance().getReenterableTrainingInstance(player);
++			if (training != null)
++			{
++				final PlayerVariables variables = player.getVariables();
++				final int previousZone = variables.getInt(PlayerVariables.LAST_HUNTING_ZONE_ID, 0);
++				variables.set(PlayerVariables.LAST_HUNTING_ZONE_ID, _zoneId);
++				ScriptManager.getInstance().getScript("TimedHunting").notifyEvent("REENTER_TRAINING", null, player);
++				if (player.getInstanceWorld() == training)
++				{
++					variables.set(PlayerVariables.HUNTING_ZONE_TIME + _zoneId, Math.max(0, training.getRemainingTime()));
++					player.sendPacket(new TimedHuntingZoneEnter(player, _zoneId));
++				}
++				else
++				{
++					variables.set(PlayerVariables.LAST_HUNTING_ZONE_ID, previousZone);
++				}
++				return;
++			}
++		}
++		
+ 		if (dailyInstance)
+ 		{
+ 			if (InstanceManager.getInstance().getInstanceTime(player, instanceId) > currentTime)
+diff --git a/java/org/l2jmobius/gameserver/network/serverpackets/NpcInfo.java b/java/org/l2jmobius/gameserver/network/serverpackets/NpcInfo.java
+--- a/java/org/l2jmobius/gameserver/network/serverpackets/NpcInfo.java
++++ b/java/org/l2jmobius/gameserver/network/serverpackets/NpcInfo.java
+@@ -29,6 +29,7 @@
+ import org.l2jmobius.gameserver.data.sql.ClanTable;
+ import org.l2jmobius.gameserver.data.xml.NpcData;
+ import org.l2jmobius.gameserver.data.xml.NpcNameLocalisationData;
++import org.l2jmobius.gameserver.entity.actor.ClientNpcNames;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.actor.enums.creature.Team;
+@@ -143,7 +144,7 @@
+ 			addComponentType(NpcInfoType.CURRENT_MP);
+ 		}
+ 		
+-		if (npc.getTemplate().isUsingServerSideName())
++		if (npc.getTemplate().isUsingServerSideName() && !ClientNpcNames.contains(npc.getId()))
+ 		{
+ 			addComponentType(NpcInfoType.NAME);
+ 		}
+@@ -303,13 +304,16 @@
+ 					localisation = NpcNameLocalisationData.getInstance().getLocalisation(lang, _npc.getId());
+ 					if (localisation != null)
+ 					{
+-						if (!containsMask(NpcInfoType.NAME))
++						if (!ClientNpcNames.contains(_npc.getId()))
+ 						{
+-							addComponentType(NpcInfoType.NAME);
++							if (!containsMask(NpcInfoType.NAME))
++							{
++								addComponentType(NpcInfoType.NAME);
++							}
++							
++							_blockSize -= _npc.getName().length() * 2;
++							_blockSize += localisation[0].length() * 2;
+ 						}
+-						
+-						_blockSize -= _npc.getName().length() * 2;
+-						_blockSize += localisation[0].length() * 2;
+ 						if (!localisation[1].isEmpty())
+ 						{
+ 							if (!containsMask(NpcInfoType.TITLE))
+diff --git a/java/org/l2jmobius/gameserver/network/serverpackets/SystemMessage.java b/java/org/l2jmobius/gameserver/network/serverpackets/SystemMessage.java
+--- a/java/org/l2jmobius/gameserver/network/serverpackets/SystemMessage.java
++++ b/java/org/l2jmobius/gameserver/network/serverpackets/SystemMessage.java
+@@ -25,6 +25,7 @@
+ import org.l2jmobius.commons.network.buffer.WriteBuffer;
+ import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.data.xml.ItemData;
++import org.l2jmobius.gameserver.entity.actor.ClientNpcNames;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.actor.Summon;
+@@ -248,7 +249,7 @@
+ 	
+ 	public SystemMessage addNpcName(NpcTemplate template)
+ 	{
+-		if (template.isUsingServerSideName())
++		if (template.isUsingServerSideName() && !ClientNpcNames.contains(template.getId()))
+ 		{
+ 			return addString(template.getName());
+ 		}
+diff --git a/java/org/l2jmobius/gameserver/network/serverpackets/huntingzones/TimedHuntingZoneList.java b/java/org/l2jmobius/gameserver/network/serverpackets/huntingzones/TimedHuntingZoneList.java
+--- a/java/org/l2jmobius/gameserver/network/serverpackets/huntingzones/TimedHuntingZoneList.java
++++ b/java/org/l2jmobius/gameserver/network/serverpackets/huntingzones/TimedHuntingZoneList.java
+@@ -65,16 +65,20 @@
+ 		ServerPackets.EX_TIME_RESTRICT_FIELD_LIST.writeId(this, buffer);
+ 		buffer.writeInt(_timedHuntingZoneList.size()); // zone count
+ 		final InstanceManager instances = InstanceManager.getInstance();
+-		final boolean trainingLocked = instances.getInstanceTime(_player, TRAINING_INSTANCE) > currentTime;
++		final Instance training = instances.getReenterableTrainingInstance(_player);
++		final long trainingTime = (training == null) ? 0 : Math.max(0, training.getRemainingTime());
++		final boolean trainingLocked = ((trainingTime == 0) || _isInTimedHuntingZone) && (instances.getInstanceTime(_player, TRAINING_INSTANCE) > currentTime);
+ 		final boolean transcendentLocked = instances.getInstanceTime(_player, TRANSCENDENT_INSTANCE) > currentTime;
+ 		final List<TimedHuntingZoneHolder> rows = (trainingLocked || transcendentLocked) ? _timedHuntingZoneList.stream()
+ 			.sorted(Comparator.comparing(holder -> ((holder.getInstanceId() == TRAINING_INSTANCE) && trainingLocked)
+ 				|| ((holder.getInstanceId() == TRANSCENDENT_INSTANCE) && transcendentLocked))).toList() : _timedHuntingZoneList;
+ 		for (TimedHuntingZoneHolder holder : rows)
+ 		{
+-			buffer.writeInt(holder.getEntryFee() != 0); // required item count
++			final boolean canReenter = (holder.getInstanceId() == TRAINING_INSTANCE) && (trainingTime > 0) && !_isInTimedHuntingZone;
++			final int fee = canReenter ? 0 : holder.getEntryFee();
++			buffer.writeInt(fee != 0); // required item count
+ 			buffer.writeInt(holder.getEntryItemId());
+-			buffer.writeLong(holder.getEntryFee());
++			buffer.writeLong(fee);
+ 			buffer.writeInt(!holder.isWeekly()); // reset cycle
+ 			buffer.writeInt(holder.getZoneId());
+ 			buffer.writeInt(holder.getMinLevel());
+@@ -84,6 +88,10 @@
+ 			final boolean dailyInstance = (instanceId == TRAINING_INSTANCE) || (instanceId == TRANSCENDENT_INSTANCE);
+ 			final boolean entryLocked = ((instanceId == TRAINING_INSTANCE) && trainingLocked) || ((instanceId == TRANSCENDENT_INSTANCE) && transcendentLocked);
+ 			int remainingTime = dailyInstance ? holder.getInitialTime() : _player.getTimedHuntingZoneRemainingTime(holder.getZoneId());
++			if ((instanceId == TRAINING_INSTANCE) && (trainingTime > 0))
++			{
++				remainingTime = (int) Math.max(1000, trainingTime);
++			}
+ 			if (!dailyInstance && (remainingTime == 0) && ((_player.getTimedHuntingZoneInitialEntry(holder.getZoneId()) + holder.getResetDelay()) < currentTime))
+ 			{
+ 				remainingTime = holder.getInitialTime();
+@@ -101,12 +109,12 @@
+ 			
+ 			buffer.writeByte(isFieldActivated);
+ 			buffer.writeByte(entryLocked); // bUserBound: клиент 542 берёт отсюда доступность входа
+-			buffer.writeByte(0); // bCanReEnter
++			buffer.writeByte(canReenter); // bCanReEnter
+ 			buffer.writeByte(holder.zonePremiumUserOnly()); // bIsInZonePCCafeUserOnly
+ 			buffer.writeByte(_player.hasPremiumStatus()); // bIsPCCafeUser
+ 			buffer.writeByte(holder.useWorldPrefix()); // bWorldInZone
+ 			buffer.writeByte(0); // bCanUseEntranceTicket
+-			buffer.writeInt((dailyInstance && !entryLocked) ? 1 : 0); // nEntranceCount
++			buffer.writeInt((dailyInstance && !entryLocked && !canReenter) ? 1 : 0); // nEntranceCount
+ 		}
+ 	}
+ }

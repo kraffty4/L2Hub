@@ -1,0 +1,225 @@
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -534,6 +534,7 @@
+ 	private static final String RESTORE_CHAR_HENNAS = "SELECT slot,symbol_id FROM character_hennas WHERE charId=? AND class_index=?";
+ 	private static final String ADD_CHAR_HENNA = "INSERT INTO character_hennas (charId,symbol_id,slot,class_index) VALUES (?,?,?,?)";
+ 	private static final String DELETE_CHAR_HENNA = "DELETE FROM character_hennas WHERE charId=? AND slot=? AND class_index=?";
++	private static final String DELETE_SUBCLASS_HENNAS = "DELETE FROM character_hennas WHERE charId=? AND class_index=?";
+ 	private static final String ADD_CHAR_HENNA_POTENS = "REPLACE INTO character_potens (charId,slot_position,poten_id,enchant_level,enchant_exp,unlock_slot) VALUES (?,?,?,?,?,?)";
+ 	private static final String RESTORE_CHAR_HENNA_POTENS = "SELECT slot_position,poten_id,enchant_level,enchant_exp,unlock_slot FROM character_potens WHERE charId=? ORDER BY slot_position ASC";
+ 	
+@@ -11354,6 +11355,16 @@
+ 	 */
+ 	public boolean addSubClass(int classId, int classIndex, boolean isDualClass)
+ 	{
++		return saveSubClass(classId, classIndex, isDualClass, false);
++	}
++	
++	public boolean modifySubClass(int classIndex, int newClassId, boolean isDualClass)
++	{
++		return saveSubClass(newClassId, classIndex, isDualClass, true);
++	}
++	
++	private synchronized boolean saveSubClass(int classId, int classIndex, boolean isDualClass, boolean replace)
++	{
+ 		if (_subclassLock)
+ 		{
+ 			return false;
+@@ -11363,12 +11374,8 @@
+ 		
+ 		try
+ 		{
+-			if ((getTotalSubClasses() == PlayerConfig.MAX_SUBCLASS) || (classIndex == 0))
+-			{
+-				return false;
+-			}
+-			
+-			if (getSubClasses().containsKey(classIndex))
++			final SubClassHolder previous = getSubClasses().get(classIndex);
++			if ((classIndex == 0) || (replace != (previous != null)) || (!replace && (getTotalSubClasses() == PlayerConfig.MAX_SUBCLASS)))
+ 			{
+ 				return false;
+ 			}
+@@ -11386,19 +11393,43 @@
+ 				newClass.setLevel(PlayerConfig.BASE_DUALCLASS_LEVEL);
+ 			}
+ 			
+-			try (Connection con = DatabaseFactory.getConnection();
+-				PreparedStatement statement = con.prepareStatement(ADD_CHAR_SUBCLASS))
+-			{
+-				// Store the basic info about this new sub-class.
+-				statement.setInt(1, getObjectId());
+-				statement.setInt(2, newClass.getId());
+-				statement.setLong(3, newClass.getExp());
+-				statement.setLong(4, newClass.getSp());
+-				statement.setInt(5, newClass.getLevel());
+-				statement.setInt(6, newClass.getVitalityPoints());
+-				statement.setInt(7, newClass.getClassIndex());
+-				statement.setBoolean(8, newClass.isDualClass());
+-				statement.execute();
++			try (Connection con = DatabaseFactory.getConnection())
++			{
++				con.setAutoCommit(false);
++				try
++				{
++					if (replace)
++					{
++						for (String sql : List.of(DELETE_SUBCLASS_HENNAS, DELETE_CHAR_SHORTCUTS, DELETE_SKILL_SAVE, DELETE_CHAR_SKILLS, DELETE_CHAR_SUBCLASS))
++						{
++							try (PreparedStatement statement = con.prepareStatement(sql))
++							{
++								statement.setInt(1, getObjectId());
++								statement.setInt(2, classIndex);
++								statement.executeUpdate();
++							}
++						}
++					}
++					
++					try (PreparedStatement statement = con.prepareStatement(ADD_CHAR_SUBCLASS))
++					{
++						statement.setInt(1, getObjectId());
++						statement.setInt(2, newClass.getId());
++						statement.setLong(3, newClass.getExp());
++						statement.setLong(4, newClass.getSp());
++						statement.setInt(5, newClass.getLevel());
++						statement.setInt(6, newClass.getVitalityPoints());
++						statement.setInt(7, newClass.getClassIndex());
++						statement.setBoolean(8, newClass.isDualClass());
++						statement.execute();
++					}
++					con.commit();
++				}
++				catch (SQLException e)
++				{
++					con.rollback();
++					throw e;
++				}
+ 			}
+ 			catch (Exception e)
+ 			{
+@@ -11406,7 +11437,33 @@
+ 				return false;
+ 			}
+ 			
+-			// Commit after database INSERT incase exception is thrown.
++			if (previous != null)
++			{
++				// Сообщаем скриптам о замене подкласса после записи в базу.
++				if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_PROFESSION_CANCEL, this))
++				{
++					EventDispatcher.getInstance().notifyEventAsync(new OnPlayerProfessionCancel(this, previous.getId()), this);
++				}
++		
++				if (previous.isDualClass())
++				{
++					getVariables().remove(PlayerVariables.ABILITY_POINTS_DUAL_CLASS);
++					getVariables().remove(PlayerVariables.ABILITY_POINTS_USED_DUAL_CLASS);
++					int revelationSkill = getVariables().getInt(PlayerVariables.REVELATION_SKILL_1_DUAL_CLASS, 0);
++					if (revelationSkill != 0)
++					{
++						removeSkill(revelationSkill);
++					}
++			
++					revelationSkill = getVariables().getInt(PlayerVariables.REVELATION_SKILL_2_DUAL_CLASS, 0);
++					if (revelationSkill != 0)
++					{
++						removeSkill(revelationSkill);
++					}
++				}
++		
++			}
++			
+ 			getSubClasses().put(newClass.getClassIndex(), newClass);
+ 			
+ 			final PlayerClass subTemplate = PlayerClass.getPlayerClass(classId);
+@@ -11444,89 +11501,6 @@
+ 		}
+ 	}
+ 	
+-	/**
+-	 * 1. Completely erase all existance of the subClass linked to the classIndex.<br>
+-	 * 2. Send over the newClassId to addSubClass() to create a new instance on this classIndex.<br>
+-	 * 3. Upon Exception, revert the player to their BaseClass to avoid further problems.
+-	 * @param classIndex the class index to delete
+-	 * @param newClassId the new class Id
+-	 * @param isDualClass is subclass dualclass
+-	 * @return {@code true} if the sub-class was modified, {@code false} otherwise
+-	 */
+-	public boolean modifySubClass(int classIndex, int newClassId, boolean isDualClass)
+-	{
+-		final SubClassHolder subClass = getSubClasses().get(classIndex);
+-		if (subClass == null)
+-		{
+-			return false;
+-		}
+-		
+-		// Notify to scripts before class is removed.
+-		if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_PROFESSION_CANCEL, this))
+-		{
+-			EventDispatcher.getInstance().notifyEventAsync(new OnPlayerProfessionCancel(this, subClass.getId()), this);
+-		}
+-		
+-		if (subClass.isDualClass())
+-		{
+-			getVariables().remove(PlayerVariables.ABILITY_POINTS_DUAL_CLASS);
+-			getVariables().remove(PlayerVariables.ABILITY_POINTS_USED_DUAL_CLASS);
+-			int revelationSkill = getVariables().getInt(PlayerVariables.REVELATION_SKILL_1_DUAL_CLASS, 0);
+-			if (revelationSkill != 0)
+-			{
+-				removeSkill(revelationSkill);
+-			}
+-			
+-			revelationSkill = getVariables().getInt(PlayerVariables.REVELATION_SKILL_2_DUAL_CLASS, 0);
+-			if (revelationSkill != 0)
+-			{
+-				removeSkill(revelationSkill);
+-			}
+-		}
+-		
+-		// Remove after stats are recalculated.
+-		getSubClasses().remove(classIndex);
+-		
+-		try (Connection con = DatabaseFactory.getConnection();
+-			PreparedStatement deleteHennas = con.prepareStatement(DELETE_CHAR_HENNA);
+-			PreparedStatement deleteShortcuts = con.prepareStatement(DELETE_CHAR_SHORTCUTS);
+-			PreparedStatement deleteSkillReuse = con.prepareStatement(DELETE_SKILL_SAVE);
+-			PreparedStatement deleteSkills = con.prepareStatement(DELETE_CHAR_SKILLS);
+-			PreparedStatement deleteSubclass = con.prepareStatement(DELETE_CHAR_SUBCLASS))
+-		{
+-			// Remove all henna info stored for this sub-class.
+-			deleteHennas.setInt(1, getObjectId());
+-			deleteHennas.setInt(2, classIndex);
+-			deleteHennas.execute();
+-			
+-			// Remove all shortcuts info stored for this sub-class.
+-			deleteShortcuts.setInt(1, getObjectId());
+-			deleteShortcuts.setInt(2, classIndex);
+-			deleteShortcuts.execute();
+-			
+-			// Remove all effects info stored for this sub-class.
+-			deleteSkillReuse.setInt(1, getObjectId());
+-			deleteSkillReuse.setInt(2, classIndex);
+-			deleteSkillReuse.execute();
+-			
+-			// Remove all skill info stored for this sub-class.
+-			deleteSkills.setInt(1, getObjectId());
+-			deleteSkills.setInt(2, classIndex);
+-			deleteSkills.execute();
+-			
+-			// Remove all basic info stored about this sub-class.
+-			deleteSubclass.setInt(1, getObjectId());
+-			deleteSubclass.setInt(2, classIndex);
+-			deleteSubclass.execute();
+-		}
+-		catch (Exception e)
+-		{
+-			LOGGER.log(Level.WARNING, "Could not modify sub class for " + _name + " to class index " + classIndex + ": " + e.getMessage(), e);
+-			return false;
+-		}
+-		
+-		return addSubClass(newClassId, classIndex, isDualClass);
+-	}
+ 	
+ 	public boolean isSubClassActive()
+ 	{

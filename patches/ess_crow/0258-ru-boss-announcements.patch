@@ -1,0 +1,186 @@
+diff --git a/dist/game/data/lang/ru/BossNoticeNames.properties b/dist/game/data/lang/ru/BossNoticeNames.properties
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/BossNoticeNames.properties
+@@ -0,0 +1,4 @@
++spawn.17015=Появился %name%!
++spawn.29210=Появился %name%!
++spawn.29207=Появилась %name%!
++spawn.25328=Появился %name%!
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Creature.java b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Creature.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
+@@ -20,12 +20,17 @@
+  */
+ package org.l2jmobius.gameserver.entity.actor;
+ 
++import java.io.IOException;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
++import java.nio.file.Path;
+ import java.util.ArrayList;
+ import java.util.Collection;
+ import java.util.Collections;
+ import java.util.EnumSet;
+ import java.util.List;
+ import java.util.Map;
++import java.util.Properties;
+ import java.util.Set;
+ import java.util.concurrent.ConcurrentHashMap;
+ import java.util.concurrent.ConcurrentSkipListMap;
+@@ -152,6 +157,9 @@
+ import org.l2jmobius.gameserver.network.Disconnection;
+ import org.l2jmobius.gameserver.network.GameClient;
+ import org.l2jmobius.gameserver.network.SystemMessageId;
++import org.l2jmobius.gameserver.network.serverpackets.ExShowScreenMessage;
++import org.l2jmobius.gameserver.network.serverpackets.CreatureSay;
++import org.l2jmobius.gameserver.network.enums.ChatType;
+ import org.l2jmobius.gameserver.network.enums.StatusUpdateType;
+ import org.l2jmobius.gameserver.network.enums.UserInfoType;
+ import org.l2jmobius.gameserver.network.serverpackets.ActionFailed;
+@@ -204,6 +212,7 @@
+ public abstract class Creature extends WorldObject
+ {
+ 	public static final Logger LOGGER = Logger.getLogger(Creature.class.getName());
++	private static final Properties RUSSIAN_BOSS_NOTICE_NAMES = loadRussianBossNoticeNames();
+ 	
+ 	private final Set<Creature> _attackByList = ConcurrentHashMap.newKeySet(1);
+ 	
+@@ -644,30 +653,83 @@
+ 		
+ 		revalidateZone(true);
+ 		
+-		// Custom boss announcements configuration.
+-		if (this instanceof GrandBoss)
+-		{
+-			if (BossAnnouncementsConfig.GRANDBOSS_SPAWN_ANNOUNCEMENTS && (!isInInstance() || BossAnnouncementsConfig.GRANDBOSS_INSTANCE_ANNOUNCEMENTS) && !isMinion() && !isRaidMinion())
+-			{
+-				final String name = NpcData.getInstance().getTemplate(getId()).getName();
+-				if ((name != null) && !BossAnnouncementsConfig.RAIDBOSSES_EXCLUDED_FROM_SPAWN_ANNOUNCEMENTS.contains(getId()))
+-				{
+-					World.broadcastToAllOnlinePlayers(name + " has spawned!");
+-					World.broadcastToAllOnlinePlayersOnScreen(name + " has spawned!");
+-				}
+-			}
+-		}
+-		else if (isRaid() && BossAnnouncementsConfig.RAIDBOSS_SPAWN_ANNOUNCEMENTS && (!isInInstance() || BossAnnouncementsConfig.RAIDBOSS_INSTANCE_ANNOUNCEMENTS) && !isMinion() && !isRaidMinion())
+-		{
+-			final String name = NpcData.getInstance().getTemplate(getId()).getName();
+-			if ((name != null) && !BossAnnouncementsConfig.RAIDBOSSES_EXCLUDED_FROM_SPAWN_ANNOUNCEMENTS.contains(getId()))
+-			{
+-				World.broadcastToAllOnlinePlayers(name + " has spawned!");
+-				World.broadcastToAllOnlinePlayersOnScreen(name + " has spawned!");
+-			}
+-		}
+-	}
+-	
++		announceBossEvent(true);
++	}
++
++	private void announceBossEvent(boolean spawn)
++	{
++		final boolean grandBoss = this instanceof GrandBoss;
++		final boolean enabled = grandBoss
++			? (spawn ? BossAnnouncementsConfig.GRANDBOSS_SPAWN_ANNOUNCEMENTS : BossAnnouncementsConfig.GRANDBOSS_DEFEAT_ANNOUNCEMENTS)
++			: isRaid() && (spawn ? BossAnnouncementsConfig.RAIDBOSS_SPAWN_ANNOUNCEMENTS : BossAnnouncementsConfig.RAIDBOSS_DEFEAT_ANNOUNCEMENTS);
++		if (!enabled || (isInInstance() && !(grandBoss ? BossAnnouncementsConfig.GRANDBOSS_INSTANCE_ANNOUNCEMENTS : BossAnnouncementsConfig.RAIDBOSS_INSTANCE_ANNOUNCEMENTS)) || isMinion() || isRaidMinion())
++		{
++			return;
++		}
++		final int id = getId();
++		final Set<Integer> excluded = spawn ? BossAnnouncementsConfig.RAIDBOSSES_EXCLUDED_FROM_SPAWN_ANNOUNCEMENTS : BossAnnouncementsConfig.RAIDBOSSES_EXCLUDED_FROM_DEFEAT_ANNOUNCEMENTS;
++		if (excluded.contains(id))
++		{
++			return;
++		}
++		final NpcTemplate template = NpcData.getInstance().getTemplate(id);
++		final String name = template == null ? null : template.getName();
++		if ((name == null) || name.isBlank())
++		{
++			return;
++		}
++
++		final String english = name + (spawn ? " has spawned!" : " has been defeated!");
++		final String russianName = RUSSIAN_BOSS_NOTICE_NAMES.getProperty("npc." + id);
++		final String russian = russianName == null ? null : (spawn
++			? RUSSIAN_BOSS_NOTICE_NAMES.getProperty("spawn." + id, "Появился рейдовый босс " + russianName + "!")
++			: "Повержен рейдовый босс " + russianName + "!");
++		broadcastBossNotice(english, russian);
++	}
++
++	private static Properties loadRussianBossNoticeNames()
++	{
++		final Properties names = new Properties();
++		try (var reader = Files.newBufferedReader(Path.of("data/lang/ru/BossNoticeNames.properties"), StandardCharsets.UTF_8))
++		{
++			names.load(reader);
++			return names;
++		}
++		catch (IOException | IllegalArgumentException e)
++		{
++			LOGGER.warning("Cannot load the Russian boss announcement names: " + e.getMessage());
++			return new Properties();
++		}
++	}
++
++	private static void broadcastBossNotice(String english, String russian)
++	{
++		if (russian == null)
++		{
++			World.broadcastToAllOnlinePlayers(english);
++			World.broadcastToAllOnlinePlayersOnScreen(english);
++			return;
++		}
++		final CreatureSay russianChat = new CreatureSay(null, ChatType.ANNOUNCEMENT, "", russian);
++		final CreatureSay englishChat = new CreatureSay(null, ChatType.ANNOUNCEMENT, "", english);
++		final ExShowScreenMessage russianScreen = new ExShowScreenMessage(russian, 10000);
++		final ExShowScreenMessage englishScreen = new ExShowScreenMessage(english, 10000);
++		russianChat.sendInBroadcast();
++		englishChat.sendInBroadcast();
++		russianScreen.sendInBroadcast();
++		englishScreen.sendInBroadcast();
++		for (Player player : World.getPlayers())
++		{
++			if (player.isOnline())
++			{
++				final boolean useRussian = "ru".equalsIgnoreCase(player.getLang());
++				player.sendPacket(useRussian ? russianChat : englishChat);
++				player.sendPacket(useRussian ? russianScreen : englishScreen);
++			}
++		}
++	}
++
++
+ 	public synchronized void onTeleported()
+ 	{
+ 		if (!_isTeleporting)
+@@ -2028,28 +2090,7 @@
+ 			getSkillChannelized().abortChannelization();
+ 		}
+ 		
+-		// Custom boss announcements configuration.
+-		if (this instanceof GrandBoss)
+-		{
+-			if (BossAnnouncementsConfig.GRANDBOSS_DEFEAT_ANNOUNCEMENTS && (!isInInstance() || BossAnnouncementsConfig.GRANDBOSS_INSTANCE_ANNOUNCEMENTS) && !isMinion() && !isRaidMinion())
+-			{
+-				final String name = NpcData.getInstance().getTemplate(getId()).getName();
+-				if ((name != null) && !BossAnnouncementsConfig.RAIDBOSSES_EXCLUDED_FROM_DEFEAT_ANNOUNCEMENTS.contains(getId()))
+-				{
+-					World.broadcastToAllOnlinePlayers(name + " has been defeated!");
+-					World.broadcastToAllOnlinePlayersOnScreen(name + " has been defeated!");
+-				}
+-			}
+-		}
+-		else if (isRaid() && BossAnnouncementsConfig.RAIDBOSS_DEFEAT_ANNOUNCEMENTS && (!isInInstance() || BossAnnouncementsConfig.RAIDBOSS_INSTANCE_ANNOUNCEMENTS) && !isMinion() && !isRaidMinion())
+-		{
+-			final String name = NpcData.getInstance().getTemplate(getId()).getName();
+-			if ((name != null) && !BossAnnouncementsConfig.RAIDBOSSES_EXCLUDED_FROM_DEFEAT_ANNOUNCEMENTS.contains(getId()))
+-			{
+-				World.broadcastToAllOnlinePlayers(name + " has been defeated!");
+-				World.broadcastToAllOnlinePlayersOnScreen(name + " has been defeated!");
+-			}
+-		}
++		announceBossEvent(false);
+ 		
+ 		return true;
+ 	}

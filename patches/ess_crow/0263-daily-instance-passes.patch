@@ -1,0 +1,205 @@
+diff --git a/dist/game/data/instances/TrainingZone.xml b/dist/game/data/instances/TrainingZone.xml
+--- a/dist/game/data/instances/TrainingZone.xml
++++ b/dist/game/data/instances/TrainingZone.xml
+@@ -15,7 +15,7 @@
+ 		</condition>
+ 		<condition type="Reenter" />
+ 	</conditions>
+-	<reenter apply="ON_FINISH">
++	<reenter apply="ON_ENTER">
+ 		<reset day="MONDAY" hour="6" minute="30" />
+ 		<reset day="TUESDAY" hour="6" minute="30" />
+ 		<reset day="WEDNESDAY" hour="6" minute="30" />
+diff --git a/dist/game/data/scripts/handlers/items/DailyInstancePass.java b/dist/game/data/scripts/handlers/items/DailyInstancePass.java
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/scripts/handlers/items/DailyInstancePass.java
+@@ -0,0 +1,172 @@
++package handlers.items;
++
++import java.sql.Connection;
++import java.sql.SQLException;
++import java.util.Map;
++import java.util.function.BooleanSupplier;
++import java.util.logging.Level;
++import java.util.logging.Logger;
++
++import org.l2jmobius.commons.database.DatabaseFactory;
++import org.l2jmobius.gameserver.entity.actor.Player;
++import org.l2jmobius.gameserver.entity.instancezone.Instance;
++import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
++import org.l2jmobius.gameserver.entity.item.instance.Item;
++import org.l2jmobius.gameserver.managers.InstanceManager;
++
++final class DailyInstancePass
++{
++	private static final Logger LOGGER = Logger.getLogger(DailyInstancePass.class.getName());
++
++	private DailyInstancePass()
++	{
++	}
++
++	static int templateFor(int id)
++	{
++		return switch (id)
++		{
++			case 96941, 98250 -> 228;
++			case 93145, 93146, 93948, 93949, 97425 -> 229;
++			default -> 0;
++		};
++	}
++
++	static boolean use(Player player, Item item, int template)
++	{
++		synchronized (player)
++		{
++			if (player.getInstanceWorld() != null)
++			{
++				player.sendMessage("Билет можно использовать только за пределами временной зоны.");
++				return false;
++			}
++			final InstanceManager manager = InstanceManager.getInstance();
++			final Map<Integer, Long> cooldowns = manager.getAllInstanceTimes(player);
++			final long until = cooldowns.getOrDefault(template, 0L);
++			if (until <= System.currentTimeMillis())
++			{
++				player.sendMessage("Билет можно использовать после первого посещения этой зоны.");
++				return false;
++			}
++			final Instance previous = manager.getPlayerInstance(player, false);
++			if ((previous != null) && (previous.getTemplateId() == template) && !previous.getPlayers().isEmpty())
++			{
++				player.sendMessage("Дождитесь завершения предыдущего захода.");
++				return false;
++			}
++			final Result result;
++			try (Connection con = DatabaseFactory.getConnection())
++			{
++				result = redeem(con, player.getObjectId(), template, until,
++					() -> player.destroyItem(ItemProcessType.NONE, item.getObjectId(), 1, null, true));
++			}
++			catch (SQLException e)
++			{
++				LOGGER.log(Level.WARNING, "Failed to redeem instance pass for template " + template, e);
++				player.sendMessage("Не удалось открыть дополнительный вход. Попробуйте позже.");
++				return false;
++			}
++			if (result == Result.ALREADY_USED)
++			{
++				player.sendMessage("Дополнительный вход в эту зону на сегодня уже открыт билетом.");
++				return false;
++			}
++			if (result == Result.NO_COOLDOWN)
++			{
++				player.sendMessage("Не удалось подтвердить время повторного входа. Билет не израсходован.");
++				return false;
++			}
++			if (result != Result.ACCEPTED)
++			{
++				return false;
++			}
++			if ((previous != null) && (previous.getTemplateId() == template) && previous.getPlayers().isEmpty())
++			{
++				previous.destroy();
++			}
++			// The transaction deleted precisely this cooldown. Do not remove any newer one.
++			cooldowns.remove(template, until);
++			player.sendMessage("Дополнительный вход в зону открыт.");
++			return true;
++		}
++	}
++
++	enum Result { ACCEPTED, NO_COOLDOWN, ALREADY_USED, NO_ITEM }
++
++	// This key is private to the handler. Stock character-variable saves only update their modified keys.
++	static Result redeem(Connection con, int character, int template, long until, BooleanSupplier consume) throws SQLException
++	{
++		final String marker = "L2HubDailyInstancePass" + template;
++		con.setAutoCommit(false);
++		try
++		{
++			// The native cooldown row serializes uses of all ticket variants for this character and template.
++			final long storedUntil;
++			try (var check = con.prepareStatement("SELECT time FROM character_instance_time WHERE charId=? AND instanceId=? FOR UPDATE"))
++			{
++				check.setInt(1, character);
++				check.setInt(2, template);
++				try (var rows = check.executeQuery())
++				{
++					if (!rows.next() || ((storedUntil = rows.getLong(1)) <= System.currentTimeMillis())
++						|| (until <= System.currentTimeMillis()) || ((storedUntil / 1000) != (until / 1000)))
++					{
++						con.rollback();
++						return Result.NO_COOLDOWN;
++					}
++				}
++			}
++			try (var check = con.prepareStatement("SELECT val FROM character_variables WHERE charId=? AND var=? FOR UPDATE"))
++			{
++				check.setInt(1, character);
++				check.setString(2, marker);
++				try (var rows = check.executeQuery())
++				{
++					if (rows.next() && (rows.getLong(1) > System.currentTimeMillis()))
++					{
++						con.rollback();
++						return Result.ALREADY_USED;
++					}
++				}
++			}
++			try (var stamp = con.prepareStatement("INSERT INTO character_variables (charId,var,val) VALUES (?,?,?) ON DUPLICATE KEY UPDATE val=VALUES(val)"))
++			{
++				stamp.setInt(1, character);
++				stamp.setString(2, marker);
++				stamp.setLong(3, storedUntil);
++				stamp.executeUpdate();
++			}
++			try (var unlock = con.prepareStatement("DELETE FROM character_instance_time WHERE charId=? AND instanceId=? AND time=?"))
++			{
++				unlock.setInt(1, character);
++				unlock.setInt(2, template);
++				unlock.setLong(3, storedUntil);
++				if ((unlock.executeUpdate() != 1) || (storedUntil <= System.currentTimeMillis()))
++				{
++					con.rollback();
++					return Result.NO_COOLDOWN;
++				}
++			}
++			if (!consume.getAsBoolean())
++			{
++				con.rollback();
++				return Result.NO_ITEM;
++			}
++			con.commit();
++			return Result.ACCEPTED;
++		}
++		catch (SQLException | RuntimeException e)
++		{
++			try
++			{
++				con.rollback();
++			}
++			catch (SQLException rollbackError)
++			{
++				e.addSuppressed(rollbackError);
++			}
++			throw e;
++		}
++	}
++}
+diff --git a/dist/game/data/scripts/handlers/items/ItemSkills.java b/dist/game/data/scripts/handlers/items/ItemSkills.java
+--- a/dist/game/data/scripts/handlers/items/ItemSkills.java
++++ b/dist/game/data/scripts/handlers/items/ItemSkills.java
+@@ -40,6 +40,12 @@
+ 			return false;
+ 		}
+ 		
++		final int passTemplate = DailyInstancePass.templateFor(item.getId());
++		if (passTemplate != 0)
++		{
++			return playable.isPlayer() && DailyInstancePass.use(player, item, passTemplate);
++		}
++
+ 		return super.onItemUse(playable, item, forceUse);
+ 	}
+ }

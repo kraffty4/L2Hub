@@ -1,0 +1,1558 @@
+diff --git a/dist/game/data/DailyMission.xml b/dist/game/data/DailyMission.xml
+--- a/dist/game/data/DailyMission.xml
++++ b/dist/game/data/DailyMission.xml
+@@ -362,9 +362,10 @@
+ 	<reward id="1500" reward_id="15001" name="Hunt in Transcendent Instance Zones" requiredCompletion="300" dailyReset="true" duration="DAY" isOneTime="false">
+ 		<!-- Daily mission (once per account). A reward is given for killing 300 monsters in transcendent instance zones. To learn more, check the General section in the sidebar of the Special Zones UI. -->
+ 		<handler name="monster">
+-			<param name="minLevel">70</param>
+-			<param name="maxLevel">99</param>
+-			<param name="ids">22107,22108,22109,22122,22331,22111,22110,22112,22123,22116,22117,22118,22124,22113,22114,22115,22147,22148,22149,22275,22276,22277,22278</param>
++			<param name="minLevel">0</param>
++			<param name="maxLevel">99</param>
++			<param name="ids">22334,22954,22955,22956,22957,22958,22959,22960,22961,22962,22963,22964,22965,22966,22967,22968,22969,22970,22971,22972,22973,22974,22975,22976,22977,22978,22979,22980,22981,22982,22983,23193,23194,23195,23196,23197,23198,23199,23200,23201,23202,23203,23204,23205,23206,23207,23208,23209,23210,23211,23212,23213</param>
++			<param name="instanceTemplateId">229</param>
+ 		</handler>
+ 		<items>
+ 			<item id="94269" count="10" /> <!-- Scroll: Boost Attack - Sealed -->
+@@ -981,4 +982,22 @@
+ 		</items>
+ 	</reward>
+ 	-->
++	<reward id="1166" reward_id="1166" name="Transcendent Dungeon Hell Training 1" requiredCompletion="1" dailyReset="false" isOneTime="true" isMainClassOnly="false" isDisplayedWhenNotAvailable="true">
++		<handler name="hellTrial" />
++		<items>
++			<item id="105149" count="1" />
++		</items>
++	</reward>
++	<reward id="1167" reward_id="1167" name="Transcendent Dungeon Hell Training 2" requiredCompletion="1" dailyReset="false" isOneTime="true" isMainClassOnly="false" isDisplayedWhenNotAvailable="true">
++		<handler name="hellTrial" />
++		<items>
++			<item id="99926" count="1" />
++		</items>
++	</reward>
++	<reward id="1168" reward_id="1168" name="Transcendent Dungeon Hell Training 3" requiredCompletion="1" dailyReset="false" isOneTime="true" isMainClassOnly="false" isDisplayedWhenNotAvailable="true">
++		<handler name="hellTrial" />
++		<items>
++			<item id="98816" count="1" />
++		</items>
++	</reward>
+ </list>
+\ No newline at end of file
+diff --git a/dist/game/data/TimedHuntingZoneData.xml b/dist/game/data/TimedHuntingZoneData.xml
+--- a/dist/game/data/TimedHuntingZoneData.xml
++++ b/dist/game/data/TimedHuntingZoneData.xml
+@@ -180,12 +180,12 @@
+ 		<instanceId>228</instanceId>
+ 	</zone>
+ 	<zone id="110" name="Transcendent Instance Zone">
+-		<enterLocation>-8617,-113990,-10614</enterLocation>
+-		<initialTime>3600</initialTime> <!-- 1 hour -->
++		<enterLocation>-86177,-113990,-10614</enterLocation>
++		<initialTime>780</initialTime> <!-- 13 minutes -->
+ 		<resetDelay>86400</resetDelay> <!-- 1 day -->
+ 		<maxAddedTime>0</maxAddedTime>
+ 		<entryFee>100000</entryFee>
+-		<minLevel>40</minLevel>
++		<minLevel>75</minLevel>
+ 		<maxLevel>999</maxLevel>
+ 		<instanceId>229</instanceId>
+ 	</zone>
+diff --git a/dist/game/data/instances/TimedHunting/TranscendentInstance.xml b/dist/game/data/instances/TimedHunting/TranscendentInstance.xml
+--- a/dist/game/data/instances/TimedHunting/TranscendentInstance.xml
++++ b/dist/game/data/instances/TimedHunting/TranscendentInstance.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="UTF-8"?>
+ <instance id="229" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/instance.xsd">
+-	<time duration="15" empty="300000" />
++	<time duration="15" empty="0" />
+ 	<locations>
+ 		<enter type="FIXED">
+ 			<location x="-86177" y="-113990" z="-10614" />
+@@ -9,12 +9,12 @@
+ 	</locations>
+ 	<conditions>
+ 		<condition type="Level">
+-			<param name="min" value="40" />
++			<param name="min" value="75" />
+ 			<param name="max" value="99" />
+ 		</condition>
+ 		<condition type="Reenter" />
+ 	</conditions>
+-	<reenter apply="ON_FINISH">
++	<reenter apply="ON_ENTER">
+ 		<reset day="MONDAY" hour="6" minute="30" />
+ 		<reset day="TUESDAY" hour="6" minute="30" />
+ 		<reset day="WEDNESDAY" hour="6" minute="30" />
+diff --git a/dist/game/data/scripts/handlers/DailyMissionMasterHandler.java b/dist/game/data/scripts/handlers/DailyMissionMasterHandler.java
+--- a/dist/game/data/scripts/handlers/DailyMissionMasterHandler.java
++++ b/dist/game/data/scripts/handlers/DailyMissionMasterHandler.java
+@@ -27,6 +27,7 @@
+ import handlers.dailymissions.BossDailyMissionHandler;
+ import handlers.dailymissions.EnchantHennaDailyMissionHandler;
+ import handlers.dailymissions.FishingDailyMissionHandler;
++import handlers.dailymissions.HellTrialDailyMissionHandler;
+ import handlers.dailymissions.JoinClanDailyMissionHandler;
+ import handlers.dailymissions.LevelDailyMissionHandler;
+ import handlers.dailymissions.LoginMonthDailyMissionHandler;
+@@ -56,6 +57,7 @@
+ 		DailyMissionHandler.getInstance().registerHandler("siege", SiegeDailyMissionHandler::new);
+ 		DailyMissionHandler.getInstance().registerHandler("boss", BossDailyMissionHandler::new);
+ 		DailyMissionHandler.getInstance().registerHandler("monster", MonsterDailyMissionHandler::new);
++		DailyMissionHandler.getInstance().registerHandler("hellTrial", HellTrialDailyMissionHandler::new);
+ 		DailyMissionHandler.getInstance().registerHandler("fishing", FishingDailyMissionHandler::new);
+ 		DailyMissionHandler.getInstance().registerHandler("spirit", SpiritDailyMissionHandler::new);
+ 		DailyMissionHandler.getInstance().registerHandler("joinclan", JoinClanDailyMissionHandler::new);
+diff --git a/dist/game/data/scripts/handlers/dailymissions/HellTrialDailyMissionHandler.java b/dist/game/data/scripts/handlers/dailymissions/HellTrialDailyMissionHandler.java
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/scripts/handlers/dailymissions/HellTrialDailyMissionHandler.java
+@@ -0,0 +1,200 @@
++package handlers.dailymissions;
++
++import java.sql.SQLException;
++import java.util.Arrays;
++import java.util.Locale;
++import java.util.Map;
++import java.util.concurrent.ConcurrentHashMap;
++import java.util.logging.Level;
++
++import org.l2jmobius.commons.database.DatabaseFactory;
++import org.l2jmobius.gameserver.data.xml.DailyMissionData;
++import org.l2jmobius.gameserver.entity.actor.Player;
++import org.l2jmobius.gameserver.entity.actor.enums.player.DailyMissionStatus;
++import org.l2jmobius.gameserver.entity.actor.holders.player.DailyMissionDataHolder;
++import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
++import org.l2jmobius.gameserver.handler.AbstractDailyMissionHandler;
++import org.l2jmobius.gameserver.network.SystemMessageId;
++
++/** One-time account missions. Kill credit comes only from the zone's verified final Judge event. */
++public class HellTrialDailyMissionHandler extends AbstractDailyMissionHandler
++{
++	private static final int FIRST = 1166;
++	private static final int LAST = 1168;
++	private static final String PREFIX = "L2HubHellTrial542_";
++	private static final long NONE = 0;
++	private static final long READY = 1;
++	private static final long UNKNOWN = -1;
++	private static final long RECENT = 86_400_000;
++	private static final int[] RANKS = {5, 8, 10};
++	private static final int[] ITEMS = {105149, 99926, 98816};
++	private static final Object[] LOCKS = new Object[64];
++	private static final Map<Integer, HellTrialDailyMissionHandler> HANDLERS = new ConcurrentHashMap<>();
++	static { Arrays.setAll(LOCKS, ignored -> new Object()); }
++
++	public HellTrialDailyMissionHandler(DailyMissionDataHolder holder)
++	{
++		super(holder);
++		final int index = holder.getId() - FIRST;
++		if (index < 0 || index >= ITEMS.length || holder.getRequiredCompletions() != 1 || !holder.isOneTime() || holder.dailyReset()
++			|| holder.getRewards().size() != 1 || holder.getRewards().getFirst().getId() != ITEMS[index] || holder.getRewards().getFirst().getCount() != 1)
++		{
++			throw new IllegalArgumentException("Invalid Hell Trial mission definition: " + holder.getId());
++		}
++		HANDLERS.put(holder.getId(), this);
++	}
++
++	@Override public void init() { /* No generic kill listener. */ }
++
++	public static void finalJudge(Player player, int rank)
++	{
++		if (player == null || rank < RANKS[0] || rank > RANKS[RANKS.length - 1]) return;
++		final String account = account(player);
++		if (account == null) return;
++		DailyMissionData.getInstance(); // The definitions must be loaded even if the player has not opened the mission window.
++		synchronized (lock(account))
++		{
++			for (int id = FIRST; id <= LAST; id++)
++			{
++				final HellTrialDailyMissionHandler handler = HANDLERS.get(id);
++				if (handler == null) return;
++				final long state = handler.read(account, id);
++				if (state > READY) continue;
++				if (state == NONE && player.getLevel() >= 75 && rank >= RANKS[id - FIRST])
++				{
++					handler.change(account, id, NONE, READY);
++				}
++				return; // One mission per victory, and the next opens after the preceding reward is claimed.
++			}
++		}
++	}
++
++	@Override
++	public boolean isAvailable(Player player)
++	{
++		final String account = account(player);
++		if (account == null || player.getLevel() < 75) return false;
++		final int id = getHolder().getId();
++		synchronized (lock(account))
++		{
++			return read(account, id) == READY && (id == FIRST || read(account, id - 1) > READY);
++		}
++	}
++
++	@Override
++	public int getStatus(Player player)
++	{
++		final String account = account(player);
++		if (account == null) return DailyMissionStatus.NOT_AVAILABLE.getClientId();
++		final long state = read(account, getHolder().getId());
++		if (state > READY) return DailyMissionStatus.COMPLETED.getClientId();
++		return isAvailable(player) ? DailyMissionStatus.AVAILABLE.getClientId() : DailyMissionStatus.NOT_AVAILABLE.getClientId();
++	}
++
++	@Override
++	public int getProgress(Player player)
++	{
++		final String account = account(player);
++		return (account != null && read(account, getHolder().getId()) >= READY) ? 1 : 0;
++	}
++
++	@Override
++	public boolean isRecentlyCompleted(Player player)
++	{
++		final String account = account(player);
++		final long ts = account == null ? UNKNOWN : read(account, getHolder().getId());
++		return ts > READY && ts > System.currentTimeMillis() - RECENT;
++	}
++
++	@Override
++	public boolean requestReward(Player player)
++	{
++		final String account = account(player);
++		if (account == null) return false;
++		synchronized (lock(account))
++		{
++			if (!isAvailable(player)) return false;
++			final int id = getHolder().getId();
++			final int item = ITEMS[id - FIRST];
++			if (!canReceive(player, item)) return false;
++			// Store the account claim before issuing the item. Unknown delivery must not issue it twice.
++			final long claimed = System.currentTimeMillis();
++			if (!change(account, id, READY, claimed)) return false;
++			try
++			{
++				if (award(player, item)) return true;
++				if (!change(account, id, claimed, READY)) LOGGER.warning("Hell Trial " + id + " could not restore a refused claim");
++				return false;
++			}
++			catch (RuntimeException e)
++			{
++				LOGGER.log(Level.WARNING, "Hell Trial " + id + " reward delivery outcome is uncertain; claim retained", e);
++				return false;
++			}
++		}
++	}
++
++	protected boolean canReceive(Player player, int item)
++	{
++		if (!player.getInventory().validateCapacityByItemId(item, 1))
++		{
++			player.sendPacket(SystemMessageId.YOUR_INVENTORY_IS_FULL);
++			return false;
++		}
++		if (!player.getInventory().validateWeightByItemId(item, 1))
++		{
++			player.sendPacket(SystemMessageId.WEIGHT_LIMIT_IS_EXCEEDED);
++			return false;
++		}
++		return true;
++	}
++
++	protected boolean award(Player player, int id)
++	{
++		return player.addItem(ItemProcessType.REWARD, id, 1, player, true) != null;
++	}
++
++	protected long read(String account, int id)
++	{
++		try (var c = DatabaseFactory.getConnection(); var query = c.prepareStatement("SELECT value FROM account_gsdata WHERE account_name=? AND var=?"))
++		{
++			query.setString(1, account);
++			query.setString(2, PREFIX + id);
++			try (var rows = query.executeQuery()) { return rows.next() ? Long.parseLong(rows.getString(1)) : NONE; }
++		}
++		catch (SQLException | NumberFormatException e)
++		{
++			LOGGER.log(Level.WARNING, "Unable to read Hell Trial " + id, e);
++			return UNKNOWN;
++		}
++	}
++
++	protected boolean change(String account, int id, long before, long after)
++	{
++		try (var c = DatabaseFactory.getConnection(); var query = c.prepareStatement(before == NONE
++			? "INSERT IGNORE INTO account_gsdata (value,account_name,var) VALUES (?,?,?)"
++			: "UPDATE account_gsdata SET value=? WHERE account_name=? AND var=? AND value=?"))
++		{
++			query.setString(1, Long.toString(after));
++			query.setString(2, account);
++			query.setString(3, PREFIX + id);
++			if (before != NONE) query.setString(4, Long.toString(before));
++			return query.executeUpdate() == 1;
++		}
++		catch (SQLException e)
++		{
++			LOGGER.log(Level.WARNING, "Unable to update Hell Trial " + id, e);
++			return false;
++		}
++	}
++
++	private static String account(Player player)
++	{
++		return player == null || player.getAccountName() == null || player.getAccountName().isBlank() ? null : player.getAccountName();
++	}
++
++	private static Object lock(String account)
++	{
++		return LOCKS[Math.floorMod(account.toLowerCase(Locale.ROOT).hashCode(), LOCKS.length)];
++	}
++}
+diff --git a/dist/game/data/scripts/handlers/skill/effects/ReplaceSkillBySkill.java b/dist/game/data/scripts/handlers/skill/effects/ReplaceSkillBySkill.java
+--- a/dist/game/data/scripts/handlers/skill/effects/ReplaceSkillBySkill.java
++++ b/dist/game/data/scripts/handlers/skill/effects/ReplaceSkillBySkill.java
+@@ -67,6 +67,12 @@
+ 		return (skill != null) && skill.isPassive() && effected.isPlayable() && ((transform == null) || (transform.getType() == TransformType.MODE_CHANGE) || effected.hasAbnormalType(AbnormalType.KAMAEL_TRANSFORM));
+ 	}
+ 	
++	private static boolean isMentorBlessing(Skill skill)
++	{
++		final int id = (skill == null) ? 0 : skill.getId();
++		return (id == 45197) || (id == 45198) || (id == 52050);
++	}
++
+ 	@Override
+ 	public void onStart(Creature effector, Creature effected, Skill skill, Item item)
+ 	{
+@@ -88,7 +94,19 @@
+ 			return;
+ 		}
+ 		
++		final int replacementId = _replacementSkill.getSkillId();
++		if (playable.isPlayer() && isMentorBlessing(skill)
++			&& ((playable.getOriginalSkill(replacementId) != replacementId) || (playable.getKnownSkill(replacementId) != null)
++				|| (playable.getReplacementSkill(_existingSkill.getSkillId()) != _existingSkill.getSkillId())))
++		{
++			return;
++		}
++
+ 		final Skill addedSkill = SkillData.getInstance().getSkill(_replacementSkill.getSkillId(), _replacementSkill.getSkillLevel() < 1 ? knownSkill.getLevel() : _replacementSkill.getSkillLevel(), knownSkill.getSubLevel());
++		if ((addedSkill == null) && playable.isPlayer() && isMentorBlessing(skill))
++		{
++			return;
++		}
+ 		if (playable.isPlayer())
+ 		{
+ 			final Player player = effected.asPlayer();
+@@ -118,7 +136,14 @@
+ 			return;
+ 		}
+ 		
+-		final Skill knownSkill = playable.getKnownSkill(_replacementSkill.getSkillId());
++		final int replacementId = _replacementSkill.getSkillId();
++		if (playable.isPlayer() && isMentorBlessing(skill)
++			&& ((playable.getReplacementSkill(existingSkillId) != replacementId) || (playable.getOriginalSkill(replacementId) != existingSkillId)))
++		{
++			return;
++		}
++
++		final Skill knownSkill = playable.getKnownSkill(replacementId);
+ 		if (knownSkill == null)
+ 		{
+ 			return;
+diff --git a/dist/game/data/scripts/instances/TimedHunting/TimedHunting.java b/dist/game/data/scripts/instances/TimedHunting/TimedHunting.java
+--- a/dist/game/data/scripts/instances/TimedHunting/TimedHunting.java
++++ b/dist/game/data/scripts/instances/TimedHunting/TimedHunting.java
+@@ -69,6 +69,8 @@
+ 	private static final int JOON = 34124; // Sea of Spores 40-49
+ 	private static final int PANJI = 34125; // Plains of Glory 60-69
+ 	private static final int DEBBIE = 34126; // War-Torn Plains 70-79
++	private static final int TRANSCENDENT_INSTANCE = 229;
++	private static final String DEBBIE_STARTED = "DebbieCombatStarted";
+ 	private static final int[] GUARDIANS =
+ 	{
+ 		22292,
+@@ -202,12 +204,19 @@
+ 		super(TEMPLATES);
+ 		addFirstTalkId(KATE, DEEKHIN, BUNCH, AYAN, JOON, PANJI, DEBBIE);
+ 		addKillId(GUARDIANS);
++		addKillId(TranscendentCombat.killIds());
+ 		addInstanceLeaveId(TEMPLATES);
++		addInstanceDestroyId(TRANSCENDENT_INSTANCE);
+ 	}
+ 	
+ 	@Override
+ 	public String onEvent(String event, Npc npc, Player player)
+ 	{
++		if ("START_DEBBIE".equals(event))
++		{
++			startDebbie(player, npc);
++			return null;
++		}
+ 		if (event.startsWith("ENTER"))
+ 		{
+ 			final int zoneId = Integer.parseInt(event.split(" ")[1]);
+@@ -246,7 +255,11 @@
+ 			final Instance world = player.getInstanceWorld();
+ 			if ((world != null) && ArrayUtil.contains(TEMPLATES, world.getTemplateId()))
+ 			{
+-				world.setReenterTime();
++				// Both daily templates assign the cooldown on entry. Do not recalculate it on exit.
++				if ((world.getTemplateId() != TRANSCENDENT_INSTANCE) && (world.getTemplateId() != 228))
++				{
++					world.setReenterTime();
++				}
+ 				world.destroy();
+ 			}
+ 		}
+@@ -254,6 +267,74 @@
+ 		return null;
+ 	}
+ 	
++	private void startDebbie(Player player, Npc npc)
++	{
++		final Instance world = player.getInstanceWorld();
++		if ((world == null) || (world.getTemplateId() != TRANSCENDENT_INSTANCE) || !world.isAllowed(player)
++			|| (npc == null) || (npc.getId() != DEBBIE) || (npc.getInstanceWorld() != world)
++			|| !npc.isSpawned() || player.isAlikeDead() || !player.isInsideRadius3D(npc, Npc.INTERACTION_DISTANCE))
++		{
++			return;
++		}
++
++		synchronized (world)
++		{
++			if (world.getParameters().getBoolean(DEBBIE_STARTED, false) || world.getParameters().getBoolean("PlayerEnter", false)
++				|| world.getParameters().getBoolean("PlayerIsOut", false) || (world.getRemainingTime() <= 0))
++			{
++				return;
++			}
++			world.setParameter(DEBBIE_STARTED, true);
++			world.setParameter("PlayerEnter", true);
++			world.setDuration(13);
++		}
++
++		player.sendPacket(getRandomEntry(ZONE_EFFECTS));
++		replaceNormalSkills(player);
++
++		applyMentorBuff(player, npc);
++
++		npc.decayMe();
++		showSkillMessage(player);
++		TranscendentCombat.start(player, world);
++	}
++
++	private void applyMentorBuff(Player player, Npc npc)
++	{
++		final Instance world = player.getInstanceWorld();
++		if ((world == null) || (npc.getInstanceWorld() != world))
++		{
++			return;
++		}
++
++		synchronized (world)
++		{
++			if (world.getParameters().getBoolean("PlayerIsOut", false))
++			{
++				return;
++			}
++
++			final Skill buff;
++			if (player.getRace() == Race.KAMAEL)
++			{
++				buff = new SkillHolder(BUFF_FOR_KAMAEL, 1).getSkill();
++			}
++			else if (player.isWarg())
++			{
++				final int buffLevel = player.getEffectList().isAffectedBySkill(WARG_ANCIENT_POWER) ? 2 : 1;
++				buff = new SkillHolder(BUFF_FOR_WARG, buffLevel).getSkill();
++			}
++			else
++			{
++				buff = new SkillHolder(BUFF, 1).getSkill();
++			}
++			if ((buff != null) && !player.getEffectList().isAffectedBySkill(buff.getId()))
++			{
++				buff.applyEffects(npc, player);
++			}
++	}
++	}
++
+ 	@Override
+ 	public String onFirstTalk(Npc npc, Player player)
+ 	{
+@@ -263,18 +344,43 @@
+ 			return npc.getId() + "-finished.html";
+ 		}
+ 		
+-		if (!world.getParameters().getBoolean("PlayerEnter", false))
+-		{
+-			world.setParameter("PlayerEnter", true);
+-			world.setDuration(10);
++		final boolean transcendent = world.getTemplateId() == TRANSCENDENT_INSTANCE;
++		if (transcendent && (!world.isAllowed(player) || !npc.isSpawned() || player.isAlikeDead() || (world.getRemainingTime() <= 0)
++			|| world.getParameters().getBoolean("PlayerIsOut", false)))
++		{
++			return null;
++		}
++		final boolean firstTalk;
++		synchronized (world)
++		{
++			firstTalk = !world.getParameters().getBoolean("PlayerEnter", false);
++			if (firstTalk)
++			{
++				world.setParameter("PlayerEnter", true);
++				world.setDuration(transcendent ? 13 : 10);
++			}
++		}
++		if (transcendent && !firstTalk)
++		{
++			return null;
++		}
++		if (firstTalk)
++		{
+ 			
+ 			player.sendPacket(getRandomEntry(ZONE_EFFECTS));
+ 			replaceNormalSkills(player);
+-			startEvent(player);
++			if (!transcendent)
++			{
++				startEvent(player);
++			}
+ 		}
+ 		
+ 		npc.setTarget(player);
+-		if (player.getRace() == Race.KAMAEL)
++		if (transcendent)
++		{
++			applyMentorBuff(player, npc);
++		}
++		else if (player.getRace() == Race.KAMAEL)
+ 		{
+ 			if (!player.getEffectList().isAffectedBySkill(BUFF_FOR_KAMAEL))
+ 			{
+@@ -309,6 +415,12 @@
+ 		final NpcHtmlMessage msg = new NpcHtmlMessage(npc.getObjectId());
+ 		msg.setHtml(content);
+ 		player.sendPacket(msg);
++		if (transcendent)
++		{
++			npc.decayMe();
++			showSkillMessage(player);
++			TranscendentCombat.start(player, world);
++		}
+ 		return null;
+ 	}
+ 	
+@@ -316,6 +428,11 @@
+ 	public void onKill(Npc npc, Player killer, boolean isSummon)
+ 	{
+ 		final Instance instance = npc.getInstanceWorld();
++		if ((instance != null) && (instance.getTemplateId() == TRANSCENDENT_INSTANCE))
++		{
++			TranscendentCombat.onKill(npc, killer, instance);
++			return;
++		}
+ 		if ((instance == null) || !instance.getParameters().contains("KeeperType"))
+ 		{
+ 			return;
+@@ -388,29 +505,85 @@
+ 		}
+ 	}
+ 	
++	private static final String SKILL_SWAPS = "TranscendentSkillSwaps542";
++	private record SkillSwap(Skill original, Skill temporary) {}
++	private record SkillSwaps(int ownerId, List<SkillSwap> skills) {}
++
+ 	private void replaceNormalSkills(Player player)
+ 	{
+-		if (player.getInstanceWorld().getTemplateId() == 228) // Training Zone.
++		final Instance world = player.getInstanceWorld();
++		if ((world == null) || (world.getTemplateId() != TRANSCENDENT_INSTANCE))
+ 		{
+ 			return;
+ 		}
+-		
+-		// Replace normal skills.
+-		for (Entry<Integer, Integer> entry : SKILL_REPLACEMENTS.entrySet())
+-		{
+-			final Integer normalSkillId = entry.getKey();
+-			final Skill knownSkill = player.getKnownSkill(normalSkillId);
+-			if (knownSkill == null)
+-			{
+-				continue;
+-			}
+-			
+-			final Integer transcendentSkillId = entry.getValue();
+-			player.addSkill(SkillData.getInstance().getSkill(transcendentSkillId, knownSkill.getLevel(), knownSkill.getSubLevel()), false);
+-			player.addReplacedSkill(normalSkillId, transcendentSkillId);
+-		}
+-	}
+-	
++
++		synchronized (world)
++		{
++			if (world.getParameters().contains(SKILL_SWAPS) || world.getParameters().getBoolean("PlayerIsOut", false))
++			{
++				return;
++			}
++
++			final List<SkillSwap> swaps = new java.util.ArrayList<>();
++			world.setParameter(SKILL_SWAPS, new SkillSwaps(player.getObjectId(), swaps));
++			for (Entry<Integer, Integer> entry : SKILL_REPLACEMENTS.entrySet())
++			{
++				final int normalId = entry.getKey();
++				final int tempId = entry.getValue();
++				final Skill known = player.getKnownSkill(normalId);
++				// Two class variants can share a temporary skill. Never replace its current owner.
++				if ((known == null) || (player.getReplacementSkill(normalId) != normalId)
++					|| (player.getOriginalSkill(tempId) != tempId) || (player.getKnownSkill(tempId) != null))
++				{
++					continue;
++				}
++
++				final Skill temporary = SkillData.getInstance().getSkill(tempId, known.getLevel(), known.getSubLevel());
++				if (temporary != null)
++				{
++					player.addSkill(temporary, false);
++					swaps.add(new SkillSwap(known, temporary));
++					player.addReplacedSkill(normalId, tempId);
++				}
++			}
++		}
++	}
++
++	private void restoreNormalSkills(Player player, Instance world)
++	{
++		synchronized (world)
++		{
++			final var swaps = world.getParameters().getObject(SKILL_SWAPS, SkillSwaps.class, null);
++			if ((swaps == null) || (swaps.ownerId() != player.getObjectId()))
++			{
++				return;
++			}
++
++			world.getParameters().remove(SKILL_SWAPS);
++			for (SkillSwap swap : swaps.skills())
++			{
++				final int normalId = swap.original().getId();
++				final int tempId = swap.temporary().getId();
++				if ((player.getReplacementSkill(normalId) != tempId) || (player.getOriginalSkill(tempId) != normalId))
++				{
++					continue;
++				}
++
++				if (player.getKnownSkill(normalId) == null)
++				{
++					player.addSkill(swap.original(), false);
++				}
++				player.removeReplacedSkill(normalId);
++			}
++		}
++	}
++
++	@Override
++	public void onInstanceDestroy(Instance instance)
++	{
++		if (instance.getTemplateId() == TRANSCENDENT_INSTANCE) TranscendentCombat.stop(instance);
++	}
++
+ 	@Override
+ 	public void onInstanceLeave(Player player, Instance instance)
+ 	{
+@@ -422,27 +595,23 @@
+ 		player.sendPacket(new ExSendUIEvent(player, true, false, 600, 0, NpcStringId.TIME_LEFT));
+ 		player.sendPacket(new TimedHuntingZoneExit(player.getVariables().getInt(PlayerVariables.LAST_HUNTING_ZONE_ID, 0)));
+ 		
++		synchronized (instance)
++		{
++			instance.setParameter("PlayerIsOut", true);
++			if (instance.getTemplateId() == TRANSCENDENT_INSTANCE)
++			{
++				restoreNormalSkills(player, instance);
++			}
++		}
+ 		player.getEffectList().stopSkillEffects(SkillFinishType.REMOVED, BUFF);
+ 		player.getEffectList().stopSkillEffects(SkillFinishType.REMOVED, BUFF_FOR_KAMAEL);
+ 		player.getEffectList().stopSkillEffects(SkillFinishType.REMOVED, BUFF_FOR_WARG);
+-		instance.setParameter("PlayerIsOut", true);
+-		
+-		// Restore normal skills.
+-		for (Entry<Integer, Integer> entry : SKILL_REPLACEMENTS.entrySet())
+-		{
+-			final Integer transcendentSkillId = entry.getValue();
+-			final Skill knownSkill = player.getKnownSkill(transcendentSkillId);
+-			if (knownSkill == null)
+-			{
+-				continue;
+-			}
+-			
+-			final Integer normalSkillId = entry.getKey();
+-			player.addSkill(SkillData.getInstance().getSkill(normalSkillId, knownSkill.getLevel(), knownSkill.getSubLevel()), false);
+-			player.removeReplacedSkill(normalSkillId);
+-		}
+-	}
+-	
++		if (instance.getTemplateId() == TRANSCENDENT_INSTANCE)
++		{
++			TranscendentCombat.stop(instance);
++		}
++	}
++
+ 	private static final Map<Integer, String> RUSSIAN_CLASS_NAMES = Map.ofEntries(
+ 		Map.entry(2, "Гладиатор"),
+ 		Map.entry(3, "Копейщик"),
+@@ -686,7 +855,7 @@
+ 				
+ 				final ScheduledFuture<?> spawnTask = ThreadPool.scheduleAtFixedRate(() ->
+ 				{
+-					if (!instance.getParameters().getBoolean("PlayerIsOut", false) && (instance.getAliveNpcCount() == 1))
++					if ((player.getInstanceWorld() == instance) && !instance.getParameters().getBoolean("PlayerIsOut", false) && (instance.getAliveNpcCount() == 1))
+ 					{
+ 						if (getRandom(5) == 0)
+ 						{
+@@ -707,8 +876,7 @@
+ 							spawnMonsters(player);
+ 						}
+ 					}
+-				}, 10000, 5000); // Initial delay 10 seconds. Repeat every 0 to 5 seconds.
+-				
++				}, 10000, 5000); // Initial delay 10 seconds. Repeat every 5 seconds.
+ 				ThreadPool.schedule(() ->
+ 				{
+ 					instance.getNpcs().stream().filter(WorldObject::isAttackable).forEach(Npc::deleteMe);
+diff --git a/dist/game/data/scripts/instances/TimedHunting/TranscendentCombat.java b/dist/game/data/scripts/instances/TimedHunting/TranscendentCombat.java
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/scripts/instances/TimedHunting/TranscendentCombat.java
+@@ -0,0 +1,271 @@
++package instances.TimedHunting;
++
++import java.util.ArrayList;
++import java.util.List;
++import java.util.concurrent.ScheduledFuture;
++import java.util.concurrent.TimeUnit;
++import java.util.logging.Logger;
++import handlers.dailymissions.HellTrialDailyMissionHandler;
++import instances.TimedHunting.TranscendentSchedule.Phase;
++import instances.TimedHunting.TranscendentSchedule.Run;
++import org.l2jmobius.commons.threads.ThreadPool;
++import org.l2jmobius.commons.util.Rnd;
++import org.l2jmobius.gameserver.ai.AttackableAI;
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
++import org.l2jmobius.gameserver.entity.actor.Npc;
++import org.l2jmobius.gameserver.entity.actor.Player;
++import org.l2jmobius.gameserver.entity.instancezone.Instance;
++import org.l2jmobius.gameserver.mechanics.script.Quest;
++import org.l2jmobius.gameserver.network.NpcStringId;
++import org.l2jmobius.gameserver.network.serverpackets.ExSendUIEvent;
++import quests.TranscendentTrials.TranscendentTrials;
++
++final class TranscendentCombat
++{
++	static final int MIN_LEVEL = 75;
++	static final int MAX_TIER = 21;
++	private static final Logger LOGGER = Logger.getLogger(TranscendentCombat.class.getName());
++	private static final String STATE = "TranscendentSamurai542";
++	private static final int[][] POSITIONS = {
++		{-86703, -114271, -10613, 4890}, {-86355, -114593, -10613, 13481},
++		{-85886, -114530, -10613, 20894}, {-85578, -114166, -10613, 29025},
++		{-85622, -113696, -10613, 37355}, {-86002, -113395, -10613, 44119},
++		{-86471, -113439, -10613, 54141}, {-86774, -113813, -10613, 61677}
++	};
++
++	record Plan(int ordinary, int chest, int boss, int hellSupport) {}
++
++	/** Local calibration, not an official threshold table. Use the existing player combat-power total. */
++	static int recommendation(int power)
++	{
++		return Math.min(MAX_TIER, 1 + (Math.max(0, power) / 125));
++	}
++
++	static Plan plan(int stage, Phase phase)
++	{
++		if (stage < 1 || stage > MAX_TIER || phase == Phase.FINISHED) throw new IllegalArgumentException("Invalid combat plan");
++		final int base = Math.min(MAX_TIER - 3, stage - 1);
++		return switch (phase)
++		{
++			case FIRST -> new Plan(22954 + base, 22984 + base, base == 0 ? 22334 : 23193 + base - 1, 0);
++			case SECOND -> new Plan(22955 + base, 22985 + base, base == 0 ? 23194 : 23193 + base, 0);
++			case HELL -> new Plan(22956 + base, 0, 23192 + stage, stage >= 13 ? 22975 + stage - 13 : 0);
++			default -> throw new IllegalStateException("No spawn after finish");
++		};
++	}
++
++	static int[] killIds()
++	{
++		return java.util.stream.IntStream.rangeClosed(23193, 23213).toArray();
++	}
++
++	interface Arena
++	{
++		boolean active();
++		Npc spawn(int template, int position);
++		void retire(Npc npc);
++		boolean living(Npc npc);
++		boolean bindJudge(Npc npc);
++		void phase(Phase phase);
++		void finish();
++	}
++
++	/** Common controller used by the real instance and the accelerated timing stand. */
++	static final class Encounter
++	{
++		private final int _stage;
++		private final Run _run;
++		private final Arena _arena;
++		private final java.util.function.IntUnaryOperator _random;
++		private final List<Npc> _wave = new ArrayList<>();
++		private Npc _boss;
++		private boolean _bossPending;
++		private long _nextWave = 10_000;
++		private boolean _closed;
++
++		Encounter(int stage, Run run, Arena arena, java.util.function.IntUnaryOperator random)
++		{
++			_stage = stage;
++			_run = run;
++			_arena = arena;
++			_random = random;
++		}
++
++		void pulse(long elapsed)
++		{
++			if (_closed || !_arena.active()) return;
++			final Run.Tick tick = _run.tick(elapsed);
++			if (tick.phase() == Phase.FINISHED)
++			{
++				close();
++				_arena.finish();
++				return;
++			}
++			if (tick.phaseChanged())
++			{
++				clear();
++				_bossPending = false;
++				_nextWave = Math.max(_nextWave, tick.phase().startMillis());
++				_arena.phase(tick.phase());
++			}
++			final Plan plan = plan(_stage, tick.phase());
++			_bossPending |= tick.spawnBoss();
++			if (_bossPending)
++			{
++				final Npc boss = _arena.spawn(plan.boss(), 7);
++				if (boss != null)
++				{
++					_bossPending = false;
++					if (tick.phase() != Phase.HELL || _arena.bindJudge(boss)) _boss = boss;
++					else _arena.retire(boss);
++				}
++			}
++			if ((elapsed < _nextWave) || _wave.stream().anyMatch(_arena::living)) return;
++			_wave.clear();
++			_nextWave = elapsed + 5_000;
++			final boolean treasureOnly = (plan.chest() != 0) && (_random.applyAsInt(5) == 0);
++			if ((plan.chest() != 0) && (treasureOnly || (_random.applyAsInt(3) == 0)))
++			{
++				for (int i = 1; i < POSITIONS.length; i += 2) add(plan.chest(), i);
++			}
++			if (!treasureOnly)
++			{
++				for (int i = 0; i < POSITIONS.length; i++)
++				{
++					add((plan.hellSupport() != 0) && ((i & 1) == 1) ? plan.hellSupport() : plan.ordinary(), i);
++				}
++			}
++		}
++
++		private void add(int npc, int position)
++		{
++			final Npc spawned = _arena.spawn(npc, position);
++			if (spawned != null) _wave.add(spawned);
++		}
++
++		private void clear()
++		{
++			_wave.stream().filter(_arena::living).forEach(_arena::retire);
++			_wave.clear();
++			if (_boss != null && _arena.living(_boss)) _arena.retire(_boss);
++			_boss = null;
++		}
++
++		void close()
++		{
++			if (_closed) return;
++			_closed = true;
++			_run.close();
++			clear();
++		}
++	}
++
++	private record State(Encounter encounter, long started, ScheduledFuture<?> timer) {}
++
++	static void start(Player player, Instance world)
++	{
++		synchronized (world)
++		{
++			if (state(world) != null || player.getInstanceWorld() != world || !world.isAllowed(player)
++				|| world.getParameters().getBoolean("PlayerIsOut", false)) return;
++			final int picked = TranscendentDifficulty.startingDifficulty(player.getVariables(),
++				recommendation(player.getCombatPower().getTotalCombatPower()), MAX_TIER);
++			final Run run = new Run(picked, MAX_TIER);
++			if (!TranscendentTrials.begin(world, player, run)) return;
++			final Arena arena = new Arena()
++			{
++				@Override public boolean active() { return player.getInstanceWorld() == world && !world.getParameters().getBoolean("PlayerIsOut", false); }
++				@Override public Npc spawn(int template, int slot)
++				{
++					final int[] p = POSITIONS[slot];
++					final Npc npc = Quest.addSpawn(template, p[0], p[1], p[2], p[3], false, 0, false, world.getId());
++					if (npc != null && npc.isAttackable())
++					{
++						((AttackableAI) npc.getAI()).setGlobalAggro(0);
++						npc.asAttackable().addDamageHate(player, 0, 9999);
++						npc.getAI().setIntentionAttack(player);
++					}
++					return npc;
++				}
++				@Override public void retire(Npc npc) { npc.deleteMe(); }
++				@Override public boolean living(Npc npc) { return npc.isSpawned() && !npc.isDead(); }
++				@Override public boolean bindJudge(Npc npc) { return TranscendentTrials.bindJudge(world, run, Phase.HELL, npc); }
++				@Override public void phase(Phase phase) { announcePhase(player, phase, picked); }
++				@Override public void finish()
++				{
++					world.setParameter("TimedHuntingTaskFinished", true);
++					stop(world);
++					world.finishInstance(0);
++				}
++			};
++			final Encounter encounter = new Encounter(picked, run, arena, max -> Rnd.get(max));
++			final long started = System.nanoTime();
++			final ScheduledFuture<?> timer = ThreadPool.scheduleAtFixedRate(() ->
++			{
++				synchronized (world)
++				{
++					if (!arena.active()) { stop(world); return; }
++					final long elapsed = elapsed(started);
++					// Use the wall-clock expiry as a second bound, but never cancel a playable phase early.
++					encounter.pulse(world.getRemainingTime() <= 0 ? TranscendentSchedule.DURATION_MS : elapsed);
++				}
++			}, 0, 1_000);
++			world.setParameter(STATE, new State(encounter, started, timer));
++			player.sendPacket(new ExSendUIEvent(player, false, false, (int) (TranscendentSchedule.DURATION_MS / 1000), 0, NpcStringId.TIME_LEFT));
++		}
++	}
++
++	static void onKill(Npc npc, Player owner, Instance world)
++	{
++		if (owner == null || npc == null) return;
++		final long elapsed;
++		synchronized (world)
++		{
++			final State state = state(world);
++			if (state == null || world.getRemainingTime() <= 0) return;
++			elapsed = elapsed(state.started());
++		}
++		final Run.Victory victory = TranscendentTrials.onFinalJudgeKilled(npc, owner, elapsed);
++		if (victory != null)
++		{
++			final boolean advanced = TranscendentDifficulty.rememberVictory(owner.getVariables(), victory);
++			HellTrialDailyMissionHandler.finalJudge(owner, victory.judgeRank());
++			LOGGER.info("Transcendent 229 final judge defeated: charId=" + owner.getObjectId() + ", template=" + npc.getId()
++				+ ", trialRank=" + victory.judgeRank() + ", nextTier=" + victory.nextRunDifficulty());
++			if (advanced) owner.sendMessage(russian(owner) ? "Невероятная зона: в следующем заходе будет доступна ступень " + victory.nextRunDifficulty() + "."
++				: "Transcendent Dungeon: next run difficulty is " + victory.nextRunDifficulty() + ".");
++		}
++	}
++
++	static void stop(Instance world)
++	{
++		synchronized (world)
++		{
++			final State state = state(world);
++			if (state != null)
++			{
++				world.setParameter(STATE, null);
++				if (state.timer() != null) state.timer().cancel(false);
++				state.encounter().close();
++				TranscendentTrials.close(world);
++			}
++		}
++	}
++
++	private static State state(Instance world) { return world.getParameters().getObject(STATE, State.class, null); }
++	private static long elapsed(long started) { return TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started); }
++	private static boolean russian(Player owner) { return MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(owner.getLang()); }
++
++	private static void announcePhase(Player p, Phase phase, int difficulty)
++	{
++		p.sendMessage(switch (phase)
++		{
++			case FIRST -> russian(p) ? "Невероятная зона: ступень " + difficulty + ", первая фаза." : "Transcendent Dungeon: difficulty " + difficulty + ", first phase.";
++			case SECOND -> russian(p) ? "Невероятная зона: вторая фаза, монстры стали сильнее." : "Transcendent Dungeon: stronger monsters in phase two.";
++			case HELL -> russian(p) ? "Началась Адская тренировка. Победите финального Судью." : "Hell Training has started. Defeat the final Judge.";
++			default -> throw new IllegalArgumentException("Unexpected phase");
++		});
++	}
++
++	private TranscendentCombat() {}
++}
+diff --git a/dist/game/data/scripts/instances/TimedHunting/TranscendentDifficulty.java b/dist/game/data/scripts/instances/TimedHunting/TranscendentDifficulty.java
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/scripts/instances/TimedHunting/TranscendentDifficulty.java
+@@ -0,0 +1,44 @@
++package instances.TimedHunting;
++
++import instances.TimedHunting.TranscendentSchedule.Run.Victory;
++import org.l2jmobius.gameserver.mechanics.variables.PlayerVariables;
++
++/** Persists completed unlocks without choosing an unverified initial power threshold. */
++public final class TranscendentDifficulty
++{
++	static final String KEY = "TranscendentDifficulty542";
++
++	public static int startingDifficulty(PlayerVariables vars, int recommended, int max)
++	{
++		if ((recommended < 1) || (recommended > max))
++		{
++			throw new IllegalArgumentException("Recommendation is outside the configured range");
++		}
++		synchronized (vars)
++		{
++			final int saved = vars.getInt(KEY, recommended);
++			return ((saved >= 1) && (saved <= max)) ? saved : recommended;
++		}
++	}
++
++	public static boolean rememberVictory(PlayerVariables vars, Victory victory)
++	{
++		if ((victory == null) || (victory.nextRunDifficulty() < 1))
++		{
++			return false;
++		}
++		synchronized (vars)
++		{
++			if (victory.nextRunDifficulty() <= vars.getInt(KEY, 0))
++			{
++				return false;
++			}
++			vars.set(KEY, victory.nextRunDifficulty());
++			// Use the profile's standard save path. A dirty variable remains available for the next save.
++			vars.storeMe();
++			return true;
++		}
++	}
++
++	private TranscendentDifficulty() {}
++}
+diff --git a/dist/game/data/scripts/instances/TimedHunting/TranscendentSchedule.java b/dist/game/data/scripts/instances/TimedHunting/TranscendentSchedule.java
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/scripts/instances/TimedHunting/TranscendentSchedule.java
+@@ -0,0 +1,117 @@
++package instances.TimedHunting;
++
++/** Time and credit rules confirmed for the Samurai Crow mode. No NPC or power table. */
++public final class TranscendentSchedule
++{
++	public static final long DURATION_MS = 780_000;
++	public static final int MAX_TRIAL = 10;
++
++	public enum Phase
++	{
++		FIRST(0, 180_000), SECOND(300_000, 480_000), HELL(600_000, 660_000), FINISHED(DURATION_MS, -1);
++
++		private final long _start;
++		private final long _bossAt;
++
++		Phase(long start, long bossAt)
++		{
++			_start = start;
++			_bossAt = bossAt;
++		}
++
++		public long startMillis() { return _start; }
++		public long bossMillis() { return _bossAt; }
++		public boolean allowsTreasure() { return this == FIRST || this == SECOND; }
++	}
++
++	public static Phase phaseAt(long elapsed)
++	{
++		if (elapsed < 0)
++		{
++			throw new IllegalArgumentException("Negative run time");
++		}
++		if (elapsed >= Phase.FINISHED.startMillis()) { return Phase.FINISHED; }
++		if (elapsed >= Phase.HELL.startMillis()) { return Phase.HELL; }
++		if (elapsed >= Phase.SECOND.startMillis()) { return Phase.SECOND; }
++		return Phase.FIRST;
++	}
++
++	public static boolean trialAccepts(int trial, int judgeRank)
++	{
++		return (trial >= 1) && (judgeRank <= MAX_TRIAL) && (judgeRank >= trial);
++	}
++
++	/** One controller per started instance. Rank assignment and persistence belong to its caller. */
++	public static final class Run
++	{
++		private final int _difficulty;
++		private final int _maximumDifficulty;
++		private long _elapsed = -1;
++		private Phase _phase;
++		private boolean _bossRequested;
++		private int _judge;
++		private boolean _judgeDefeated;
++		private boolean _closed;
++
++		public Run(int difficulty, int maximumDifficulty)
++		{
++			if ((difficulty < 1) || (maximumDifficulty < difficulty))
++			{
++				throw new IllegalArgumentException("Invalid difficulty range");
++			}
++			_difficulty = difficulty;
++			_maximumDifficulty = maximumDifficulty;
++		}
++
++		public record Tick(Phase phase, boolean phaseChanged, boolean spawnBoss) {}
++		public record Victory(int nextRunDifficulty, int judgeRank) {}
++
++		public synchronized Tick tick(long elapsed)
++		{
++			if (_closed || (elapsed < _elapsed))
++			{
++				return new Tick(_closed ? Phase.FINISHED : _phase, false, false);
++			}
++			final Phase phase = phaseAt(elapsed);
++			final boolean changed = phase != _phase;
++			if (changed)
++			{
++				_bossRequested = false;
++				_phase = phase;
++			}
++			_elapsed = elapsed;
++			final boolean spawn = (phase != Phase.FINISHED) && !_bossRequested && (elapsed >= phase.bossMillis());
++			_bossRequested |= spawn;
++			return new Tick(phase, changed, spawn);
++		}
++
++		public synchronized boolean registerJudge(Phase spawningPhase, int objectId)
++		{
++			if (_closed || (spawningPhase != Phase.HELL) || (_phase != Phase.HELL) || !_bossRequested || (_judge != 0) || (objectId <= 0))
++			{
++				return false;
++			}
++			_judge = objectId;
++			return true;
++		}
++
++		public synchronized Victory defeatedJudge(long elapsed, int objectId, int judgeRank)
++		{
++			// Validate time directly, without consuming the phase's pending timer event.
++			if (_closed || (_phase != Phase.HELL) || (elapsed < _elapsed) || (phaseAt(elapsed) != Phase.HELL)
++				|| _judgeDefeated || (_judge == 0) || (objectId != _judge) || (judgeRank < 0) || (judgeRank > MAX_TRIAL))
++			{
++				return null;
++			}
++			_judgeDefeated = true;
++			return new Victory(_difficulty + (_difficulty < _maximumDifficulty ? 1 : 0), judgeRank);
++		}
++
++		public synchronized void close()
++		{
++			_closed = true;
++		}
++	}
++
++	private TranscendentSchedule() {}
++}
+diff --git a/dist/game/data/scripts/quests/Q20011_AcquiringTranscendentPower/Q20011_AcquiringTranscendentPower.java b/dist/game/data/scripts/quests/Q20011_AcquiringTranscendentPower/Q20011_AcquiringTranscendentPower.java
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/scripts/quests/Q20011_AcquiringTranscendentPower/Q20011_AcquiringTranscendentPower.java
+@@ -0,0 +1,107 @@
++package quests.Q20011_AcquiringTranscendentPower;
++
++import java.util.Arrays;
++
++import org.l2jmobius.gameserver.entity.actor.Npc;
++import org.l2jmobius.gameserver.entity.actor.Player;
++import org.l2jmobius.gameserver.entity.instancezone.Instance;
++import org.l2jmobius.gameserver.mechanics.script.Quest;
++import org.l2jmobius.gameserver.mechanics.script.QuestState;
++import org.l2jmobius.gameserver.mechanics.script.newquestdata.QuestCondType;
++import org.l2jmobius.gameserver.network.serverpackets.quest.ExQuestNotification;
++import org.l2jmobius.gameserver.network.serverpackets.quest.ExQuestUI;
++
++public class Q20011_AcquiringTranscendentPower extends Quest
++{
++	private static final int INSTANCE = 229;
++	// Combat spawns and guardians in the seven installed groups, excluding treasure chests.
++	private static final int[] MONSTERS =
++	{
++		22107, 22108, 22109, 22110, 22111, 22112, 22113, 22114, 22115, 22116, 22117, 22118,
++		22147, 22148, 22149, 22275, 22276, 22277, 22292, 22331, 22332, 22333, 22334, 22335,
++		22411, 22412, 22424
++	};
++
++	private static boolean isTrialMonster(int id)
++	{
++		return (Arrays.binarySearch(MONSTERS, id) >= 0) || ((id >= 22954) && (id <= 22983)) || ((id >= 23193) && (id <= 23213));
++	}
++
++	public Q20011_AcquiringTranscendentPower()
++	{
++		super(20011);
++		addKillId(MONSTERS);
++		addKillId(java.util.stream.IntStream.rangeClosed(22954, 22983).toArray());
++		addKillId(java.util.stream.IntStream.rangeClosed(23193, 23213).toArray());
++	}
++
++	public static void main(String[] args)
++	{
++		new Q20011_AcquiringTranscendentPower();
++	}
++
++	@Override
++	public String onEvent(String event, Npc npc, Player player)
++	{
++		if (player == null)
++		{
++			return null;
++		}
++		synchronized (player)
++		{
++			if ("ACCEPT".equals(event) && canStartQuest(player))
++			{
++				final QuestState state = getQuestState(player, true);
++				if (state.isCreated())
++				{
++					state.startQuest();
++					player.sendPacket(new ExQuestUI(player));
++				}
++			}
++			else if ("COMPLETE".equals(event))
++			{
++				final QuestState state = getQuestState(player, false);
++				if ((state != null) && state.isStarted() && state.isCond(QuestCondType.DONE)
++					&& (state.getCount() >= getQuestData().getGoal().getCount()))
++				{
++					state.exitQuest(false, true);
++					rewardPlayer(player);
++				}
++			}
++		}
++		return null;
++	}
++
++	@Override
++	public void onKill(Npc npc, Player killer, boolean isSummon)
++	{
++		if ((npc == null) || (killer == null) || !isTrialMonster(npc.getId()))
++		{
++			return;
++		}
++		final Instance instance = npc.getInstanceWorld();
++		if ((instance == null) || (instance.getTemplateId() != INSTANCE) || (instance != killer.getInstanceWorld()))
++		{
++			return;
++		}
++		synchronized (killer)
++		{
++			final QuestState state = getQuestState(killer, false);
++			if ((state == null) || !state.isStarted() || !state.isCond(QuestCondType.STARTED))
++			{
++				return;
++			}
++			final int goal = getQuestData().getGoal().getCount();
++			final int count = state.getCount();
++			if (count < goal)
++			{
++				state.setCount(count + 1);
++			}
++			if (state.getCount() >= goal)
++			{
++				state.setCond(QuestCondType.DONE);
++				killer.sendPacket(new ExQuestNotification(state));
++			}
++		}
++	}
++}
+diff --git a/dist/game/data/scripts/quests/TranscendentTrials/TranscendentTrials.java b/dist/game/data/scripts/quests/TranscendentTrials/TranscendentTrials.java
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/scripts/quests/TranscendentTrials/TranscendentTrials.java
+@@ -0,0 +1,239 @@
++package quests.TranscendentTrials;
++
++import instances.TimedHunting.TranscendentSchedule;
++import instances.TimedHunting.TranscendentSchedule.Phase;
++import instances.TimedHunting.TranscendentSchedule.Run;
++import instances.TimedHunting.TranscendentSchedule.Run.Victory;
++import org.l2jmobius.gameserver.entity.actor.Npc;
++import org.l2jmobius.gameserver.entity.actor.Player;
++import org.l2jmobius.gameserver.entity.instancezone.Instance;
++import org.l2jmobius.gameserver.managers.ScriptManager;
++import org.l2jmobius.gameserver.mechanics.script.Quest;
++import org.l2jmobius.gameserver.mechanics.script.QuestState;
++import org.l2jmobius.gameserver.mechanics.script.newquestdata.QuestCondType;
++import org.l2jmobius.gameserver.network.serverpackets.quest.ExQuestNotification;
++import org.l2jmobius.gameserver.network.serverpackets.quest.ExQuestUI;
++
++/** Quest bridge for the new mode. Do not register in the legacy 10-minute instance. */
++public final class TranscendentTrials
++{
++	static final int FIRST = 20031;
++	static final int LAST = 20040;
++	static final int INSTANCE = 229;
++	private static final String RUN = "TranscendentTrialsRun";
++	private static final String JUDGE = "TranscendentTrialsJudge";
++	private static final int[] FIRST_TARGET = { 23196, 23198, 23200, 23202, 23204, 23206, 23208, 23210, 23212, 23213 };
++
++	private record Witness(Player owner, Run run) {}
++	private record Judge(Npc npc, int rank) {}
++
++	public static void main(String[] args)
++	{
++		for (int id = FIRST; id <= LAST; id++)
++		{
++			new Trial(id);
++		}
++	}
++
++	public static boolean begin(Instance world, Player owner, Run run)
++	{
++		if ((world == null) || (owner == null) || (run == null) || (world.getTemplateId() != INSTANCE)
++			|| (owner.getInstanceWorld() != world) || !world.isAllowed(owner))
++		{
++			return false;
++		}
++		synchronized (world)
++		{
++			if (witness(world) != null)
++			{
++				return false;
++			}
++			world.setParameter(RUN, new Witness(owner, run));
++			return true;
++		}
++	}
++
++	public static int rankOf(int npcId)
++	{
++		if ((npcId < 23193) || (npcId > 23213))
++		{
++			return -1;
++		}
++		for (int rank = FIRST_TARGET.length; rank > 0; rank--)
++		{
++			if (npcId >= FIRST_TARGET[rank - 1])
++			{
++				return rank;
++			}
++		}
++		// Earlier specimens may win a run, but never satisfy any of the ten quests.
++		return 0;
++	}
++
++	public static boolean bindJudge(Instance world, Run run, Phase spawnPhase, Npc npc)
++	{
++		if ((world == null) || (npc == null) || (npc.getInstanceWorld() != world))
++		{
++			return false;
++		}
++		final int rank = rankOf(npc.getId());
++		if (rank < 0)
++		{
++			return false;
++		}
++		synchronized (world)
++		{
++			final Witness witness = witness(world);
++			if ((witness == null) || (run != witness.run()) || !run.registerJudge(spawnPhase, npc.getObjectId()))
++			{
++				return false;
++			}
++			world.setParameter(JUDGE, new Judge(npc, rank));
++			return true;
++		}
++	}
++
++	public static Victory onFinalJudgeKilled(Npc npc, Player killer, long elapsedMillis)
++	{
++		if ((npc == null) || (killer == null))
++		{
++			return null;
++		}
++		final Instance world = npc.getInstanceWorld();
++		if ((world == null) || (world.getTemplateId() != INSTANCE) || (killer.getInstanceWorld() != world))
++		{
++			return null;
++		}
++		final Victory victory;
++		synchronized (world)
++		{
++			final Witness witness = witness(world);
++			final Judge judge = world.getParameters().getObject(JUDGE, Judge.class, null);
++			if ((witness == null) || (judge == null) || (judge.npc() != npc) || (witness.owner() != killer) || !world.isAllowed(killer))
++			{
++				return null;
++			}
++			victory = witness.run().defeatedJudge(elapsedMillis, npc.getObjectId(), judge.rank());
++		}
++		if (victory != null)
++		{
++			synchronized (killer)
++			{
++				for (int id = FIRST; id <= LAST; id++)
++				{
++					final Quest quest = ScriptManager.getInstance().getQuest(id);
++					if ((quest instanceof Trial trial) && trial.credit(killer, victory.judgeRank()))
++					{
++						break;
++					}
++				}
++			}
++		}
++		return victory;
++	}
++
++	public static void close(Instance world)
++	{
++		if (world != null)
++		{
++			synchronized (world)
++			{
++				final Witness witness = witness(world);
++				if (witness != null)
++				{
++					witness.run().close();
++					world.setParameter(JUDGE, null);
++				}
++			}
++		}
++	}
++
++	private static Witness witness(Instance world)
++	{
++		return world.getParameters().getObject(RUN, Witness.class, null);
++	}
++
++	public static class Trial extends Quest
++	{
++		protected Trial(int id)
++		{
++			super(id);
++		}
++
++		@Override
++		public String getName()
++		{
++			return "Q" + getId() + "_TranscendentTrial";
++		}
++
++		@Override
++		public boolean canStartQuest(Player player)
++		{
++			if ((player == null) || (getQuestData() == null) || (player.getLevel() < getQuestData().getConditions().getMinLevel()))
++			{
++				return false;
++			}
++			final var prerequisites = getQuestData().getConditions().getPreviousQuestIds();
++			final int predecessor = (getId() == FIRST) ? 20011 : getId() - 1;
++			if ((prerequisites == null) || (prerequisites.size() != 1) || (prerequisites.getFirst() != predecessor))
++			{
++				return false;
++			}
++			// Check again at runtime. XML prerequisites are not bound if their script was not loaded yet.
++			final Quest previous = ScriptManager.getInstance().getQuest(predecessor);
++			final QuestState state = (previous == null) ? null : previous.getQuestState(player, false);
++			return (state != null) && state.isCompleted() && super.canStartQuest(player);
++		}
++
++		@Override
++		public String onEvent(String event, Npc npc, Player player)
++		{
++			if ((player == null) || (getQuestData() == null))
++			{
++				return null;
++			}
++			synchronized (player)
++			{
++				if ("ACCEPT".equals(event) && canStartQuest(player))
++				{
++					final QuestState state = getQuestState(player, true);
++					if (state.isCreated())
++					{
++						state.startQuest();
++						player.sendPacket(new ExQuestUI(player));
++					}
++				}
++				else if ("COMPLETE".equals(event) && canStartQuest(player))
++				{
++					final QuestState state = getQuestState(player, false);
++					if ((state != null) && state.isStarted() && state.isCond(QuestCondType.DONE) && (state.getCount() == 1))
++					{
++						state.exitQuest(false, true);
++						rewardPlayer(player);
++					}
++				}
++			}
++			return null;
++		}
++
++		private boolean credit(Player player, int rank)
++		{
++			if (!TranscendentSchedule.trialAccepts(getId() - FIRST + 1, rank) || !canStartQuest(player)
++				|| (getQuestData().getGoal().getCount() != 1))
++			{
++				return false;
++			}
++			final QuestState state = getQuestState(player, false);
++			if ((state == null) || !state.isStarted() || !state.isCond(QuestCondType.STARTED) || (state.getCount() != 0))
++			{
++				return false;
++			}
++			state.setCount(1);
++			state.setCond(QuestCondType.DONE);
++			player.sendPacket(new ExQuestNotification(state));
++			return true;
++		}
++	}
++
++	private TranscendentTrials() {}
++}
+diff --git a/dist/game/data/stats/skills/45100-45199.xml b/dist/game/data/stats/skills/45100-45199.xml
+--- a/dist/game/data/stats/skills/45100-45199.xml
++++ b/dist/game/data/stats/skills/45100-45199.xml
+@@ -5463,7 +5463,7 @@
+ 		<operateType>A2</operateType>
+ 		<targetType>TARGET</targetType>
+ 		<abnormalLevel>1</abnormalLevel>
+-		<abnormalTime>600</abnormalTime>
++		<abnormalTime>780</abnormalTime>
+ 		<abnormalType>BR_EVENT_BUF1</abnormalType>
+ 		<abnormalVisualEffect>U_ER_WI_WINDHIDE_AVE</abnormalVisualEffect>
+ 		<affectScope>SINGLE</affectScope>
+@@ -5778,7 +5778,7 @@
+ 		<operateType>A2</operateType>
+ 		<targetType>TARGET</targetType>
+ 		<abnormalLevel>1</abnormalLevel>
+-		<abnormalTime>600</abnormalTime>
++		<abnormalTime>780</abnormalTime>
+ 		<abnormalType>KAMAEL_TRANSFORM</abnormalType>
+ 		<abnormalVisualEffect>KAMAEL_BLACK_TRANSFORM;LONG_RAPIER_BLACK_AVE;BLACK_STANCE_AVE</abnormalVisualEffect>
+ 		<affectScope>SINGLE</affectScope>
+diff --git a/dist/game/data/stats/skills/52000-52099.xml b/dist/game/data/stats/skills/52000-52099.xml
+--- a/dist/game/data/stats/skills/52000-52099.xml
++++ b/dist/game/data/stats/skills/52000-52099.xml
+@@ -905,7 +905,7 @@
+ 			<value level="1">2</value>
+ 			<value level="2">3</value>
+ 		</abnormalLevel>
+-		<abnormalTime>600</abnormalTime>
++		<abnormalTime>780</abnormalTime>
+ 		<abnormalType>WOLF_TRANSFORM</abnormalType>
+ 		<abnormalVisualEffect>
+ 			<value level="1">TRANSFORM_HTO_W_2</value>

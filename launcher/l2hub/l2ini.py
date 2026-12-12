@@ -49,17 +49,50 @@ COMMUNITY_D = int(
 )
 CHUNK = 124
 
+# Сомножители уже известного ключа комьюнити ускоряют перекодировку больших DAT.
+_P = int(
+    "4ea6381bf6b04f88685885e7ec27e05fe1df5a0d5ec2b88138722503950bd65c2a"
+    "5702374ab1e123f64e93b0c76940cef21d2ee480838e8b5590ac50f1db005f",
+    16,
+)
+_Q = KEYS["community"][0] // _P
+_DP = COMMUNITY_D % (_P - 1)
+_DQ = COMMUNITY_D % (_Q - 1)
+_Q_INVERSE = pow(_Q, -1, _P)
+
+
+def _read_block(raw: bytes, n: int, e: int) -> bytes:
+    block = pow(int.from_bytes(raw, "big"), e, n).to_bytes(128, "big")
+    size = int.from_bytes(block[0:4], "big")
+    if size > CHUNK:
+        raise ValueError("ключ не подходит")
+    pad = (-size) & 3
+    return block[128 - size - pad:128 - pad]
+
+
+def dat_key(path: Path) -> str:
+    """Проверяет ключ DAT по первому RSA-блоку без распаковки всего файла."""
+    with path.open("rb") as stream:
+        if stream.read(len(HEADER)) != HEADER:
+            raise ValueError("нет заголовка Lineage2Ver413")
+        block = stream.read(128)
+        if len(block) != 128:
+            raise ValueError("файл DAT обрезан")
+    for name, (n, e) in KEYS.items():
+        try:
+            chunk = _read_block(block, n, e)
+        except ValueError:
+            continue
+        if len(chunk) >= 6 and (chunk[4] & 15) == 8 and int.from_bytes(chunk[4:6], "big") % 31 == 0:
+            return name
+    raise ValueError("ни один известный ключ не подошёл")
+
 
 def _decode_with(body: bytes, n: int, e: int) -> bytes:
     out = bytearray()
     # Хвост короче 128 байт — контрольная сумма, не RSA-блок.
     for i in range(0, len(body) - len(body) % 128, 128):
-        block = pow(int.from_bytes(body[i:i + 128], "big"), e, n).to_bytes(128, "big")
-        size = int.from_bytes(block[0:4], "big")
-        if size > 124:
-            raise ValueError("ключ не подходит")
-        pad = (-size) & 3
-        out += block[128 - size - pad:128 - pad]
+        out += _read_block(body[i:i + 128], n, e)
     data = zlib.decompress(bytes(out[4:]))
     if len(data) != int.from_bytes(out[0:4], "little"):
         raise ValueError("размер после распаковки не совпал")
@@ -81,14 +114,17 @@ def decode(raw: bytes) -> tuple[str, bytes]:
 
 def encode(data: bytes) -> bytes:
     """Зашифровать ключом комьюнити — так, как это делает l2encdec -e 413."""
-    n = KEYS["community"][0]
     stream = len(data).to_bytes(4, "little") + zlib.compress(data, 6)
     out = bytearray(HEADER)
     for i in range(0, len(stream), CHUNK):
         chunk = stream[i:i + CHUNK]
         pad = (-len(chunk)) & 3
         block = len(chunk).to_bytes(4, "big") + bytes(128 - 4 - len(chunk) - pad) + chunk + bytes(pad)
-        out += pow(int.from_bytes(block, "big"), COMMUNITY_D, n).to_bytes(128, "big")
+        number = int.from_bytes(block, "big")
+        first = pow(number, _DP, _P)
+        second = pow(number, _DQ, _Q)
+        encrypted = second + _Q * ((first - second) * _Q_INVERSE % _P)
+        out += encrypted.to_bytes(128, "big")
     out += bytes(12) + (binascii.crc32(out) & 0xFFFFFFFF).to_bytes(4, "little") + bytes(4)
     return bytes(out)
 

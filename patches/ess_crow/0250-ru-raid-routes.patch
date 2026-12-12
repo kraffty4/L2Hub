@@ -1,0 +1,135 @@
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/areas/OrcBarracks/Tarba/34134-01.htm b/dist/game/data/lang/ru/data/scripts/ai/areas/OrcBarracks/Tarba/34134-01.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/areas/OrcBarracks/Tarba/34134-01.htm
+@@ -0,0 +1,5 @@
++<html><body>Тарба:<br>
++Я могу перенести Вас во внутреннюю часть Лагеря Орков. Бесплатный переход доступен раз в 24 часа. Для повторного перехода можно купить свиток.<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script Tarba teleport">Войти в Лагерь Орков</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_multisell 3413401">Купить свиток</Button>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/areas/OrcBarracks/Tarba/34134-02.htm b/dist/game/data/lang/ru/data/scripts/ai/areas/OrcBarracks/Tarba/34134-02.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/areas/OrcBarracks/Tarba/34134-02.htm
+@@ -0,0 +1,4 @@
++<html><body>Тарба:<br>
++Бесплатный переход пока недоступен. Чтобы вернуться сейчас, купите специальный свиток телепорта в Лагерь Орков.<br>
++<Button ALIGN=LEFT ICON="RETURN" action="bypass npc_%objectId%_Chat 0">Назад</Button>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/bosses/Antharas/34241-NO_ANTHARAS.html b/dist/game/data/lang/ru/data/scripts/ai/bosses/Antharas/34241-NO_ANTHARAS.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/bosses/Antharas/34241-NO_ANTHARAS.html
+@@ -0,0 +1,4 @@
++<html><body>Следопыт Антараса:<br>
++Сейчас проход через Пространственный Вихрь недоступен. Попробуйте позже.<br>
++<Button ALIGN="LEFT" ICON="NORMAL" action="bypass -h Script Antharas TELEPORT_GIRAN">Вернуться в Гиран</button>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/bosses/Antharas/34241-TELEPORTS.html b/dist/game/data/lang/ru/data/scripts/ai/bosses/Antharas/34241-TELEPORTS.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/bosses/Antharas/34241-TELEPORTS.html
+@@ -0,0 +1,9 @@
++<html><body>Следопыт Антараса:<br>
++Выберите точку внутри Логова Антараса. Будьте осторожны: дракон наказывает за ошибки.<br>
++<Button ALIGN="LEFT" ICON="TELEPORT" action="bypass -h Script Antharas TELEPORT_12">Переместиться на 12 часов</button>
++<Button ALIGN="LEFT" ICON="TELEPORT" action="bypass -h Script Antharas TELEPORT_2">Переместиться на 2 часов</button>
++<Button ALIGN="LEFT" ICON="TELEPORT" action="bypass -h Script Antharas TELEPORT_5">Переместиться на 5 часов</button>
++<Button ALIGN="LEFT" ICON="TELEPORT" action="bypass -h Script Antharas TELEPORT_7">Переместиться на 7 часов</button>
++<Button ALIGN="LEFT" ICON="TELEPORT" action="bypass -h Script Antharas TELEPORT_10">Переместиться на 10 часов</button>
++<Button ALIGN="LEFT" ICON="NORMAL" action="bypass Script Antharas 34241.html">Назад</button>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/bosses/Antharas/34241-WEAK.html b/dist/game/data/lang/ru/data/scripts/ai/bosses/Antharas/34241-WEAK.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/bosses/Antharas/34241-WEAK.html
+@@ -0,0 +1,4 @@
++<html><body>Следопыт Антараса:<br>
++Вы пока не готовы сразиться с Антарасом. Возвращайтесь, когда станете сильнее.<br>
++<Button ALIGN="LEFT" ICON="NORMAL" action="bypass -h Script Antharas TELEPORT_GIRAN">Вернуться в Гиран</button>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/bosses/Antharas/34241.html b/dist/game/data/lang/ru/data/scripts/ai/bosses/Antharas/34241.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/bosses/Antharas/34241.html
+@@ -0,0 +1,5 @@
++<html><body>Следопыт Антараса:<br>
++Логово Антараса совсем рядом. Здесь чувствуется Пространственный Вихрь. Я могу показать, как попасть внутрь.<br>
++<Button ALIGN="LEFT" ICON="TELEPORT" action="bypass -h Script Antharas TELEPORT_INSIDE_LIST">Войти в Пространственный Вихрь</button>
++<Button ALIGN="LEFT" ICON="NORMAL" action="bypass -h Script Antharas TELEPORT_GIRAN">Вернуться в Гиран</button>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/bosses/Frintezza/31843.htm b/dist/game/data/lang/ru/data/scripts/ai/bosses/Frintezza/31843.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/bosses/Frintezza/31843.htm
+@@ -0,0 +1,5 @@
++<html><body>Куб Телепортации:<br>
++Куда Вы хотите переместиться?<br>
++<Button ALIGN=LEFT ICON="TELEPORT" action="bypass -h Script LastImperialTomb TELEPORT_IN">Переместиться в зал Фринтезы</Button>
++<Button ALIGN=LEFT ICON="TELEPORT" action="bypass -h Script LastImperialTomb TELEPORT_OUT">Выйти</Button>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/bosses/Kuka/34173-1.html b/dist/game/data/lang/ru/data/scripts/ai/bosses/Kuka/34173-1.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/bosses/Kuka/34173-1.html
+@@ -0,0 +1,4 @@
++<html><body>Тайный агент Хамин:<br>
++Проход открыт недолго. Сначала победите капитана Куку. После его гибели появится Джисра, а тех, кто не получил Знак Храбрости, вынесет из лагеря.<br>
++<Button ALIGN=LEFT ICON="RETURN" action="bypass Script Kuka 34173.html">Назад</Button>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/bosses/Kuka/34173-2.html b/dist/game/data/lang/ru/data/scripts/ai/bosses/Kuka/34173-2.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/bosses/Kuka/34173-2.html
+@@ -0,0 +1,4 @@
++<html><body>Тайный агент Хамин:<br>
++Сейчас тайный проход закрыт. Возвращайтесь позже.<br>
++<Button ALIGN=LEFT ICON="RETURN" action="bypass Script Kuka 34173.html">Назад</Button>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/bosses/Kuka/34173.html b/dist/game/data/lang/ru/data/scripts/ai/bosses/Kuka/34173.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/bosses/Kuka/34173.html
+@@ -0,0 +1,5 @@
++<html><body>Тайный агент Хамин:<br>
++Сел Махумы заняли Заброшенный Лагерь. У них два предводителя: капитан Кука и воин Джисра. В лагерь ведёт тайный проход.<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass Script Kuka 34173-1.html">Расспросить о Джисре</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script Kuka teleport">Войти в тайный проход</Button>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/bosses/Vulcan/34445-01.htm b/dist/game/data/lang/ru/data/scripts/ai/bosses/Vulcan/34445-01.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/bosses/Vulcan/34445-01.htm
+@@ -0,0 +1,5 @@
++<html><body>Дух Огня:<br>
++Слуги Вулкана захватили Кузницу Богов. Сам Вулкан ещё не появился. Я могу перенести Вас ко входу или в глубину Кузницы.<br>
++<Button ALIGN=LEFT ICON="TELEPORT" action="bypass -h Script FireSpirit ENTER_FURNACE">Ко входу — 50 000 аден</Button>
++<Button ALIGN=LEFT ICON="TELEPORT" action="bypass -h Script FireSpirit ENTER_FURNACE_DEPTHS">В глубину Кузницы — 100 000 аден</Button>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/bosses/Vulcan/34445-02.htm b/dist/game/data/lang/ru/data/scripts/ai/bosses/Vulcan/34445-02.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/bosses/Vulcan/34445-02.htm
+@@ -0,0 +1,4 @@
++<html><body>Дух Огня:<br>
++Вулкан появился, и воздух пылает от его ярости. Готовы встретиться с ним?<br>
++<Button ALIGN=LEFT ICON="TELEPORT" action="bypass -h Script FireSpirit FIGHT_VULCAN">Вступить в бой с Вулканом</Button>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/bosses/Vulcan/34445-03.htm b/dist/game/data/lang/ru/data/scripts/ai/bosses/Vulcan/34445-03.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/bosses/Vulcan/34445-03.htm
+@@ -0,0 +1,4 @@
++<html><body>Дух Огня:<br>
++Вулкан повержен. Пока в Кузнице спокойно, я могу помочь Вам выйти.<br>
++<Button ALIGN=LEFT ICON="TELEPORT" action="bypass -h Script FireSpirit EXIT_VULCAN">Выйти из Кузницы</Button>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/TeleportWithCharm/30540-01.htm b/dist/game/data/lang/ru/data/scripts/ai/others/TeleportWithCharm/30540-01.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/TeleportWithCharm/30540-01.htm
+@@ -0,0 +1,3 @@
++<html><body>Хранитель Портала Вирфи:<br>
++У Вас нет Знака Хранителя Портала. Без него я не смогу Вас перенести.<br>
++</body></html>
