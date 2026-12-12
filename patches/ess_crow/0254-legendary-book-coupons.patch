@@ -1,0 +1,99 @@
+diff --git a/dist/game/data/LimitShopCraft.xml b/dist/game/data/LimitShopCraft.xml
+--- a/dist/game/data/LimitShopCraft.xml
++++ b/dist/game/data/LimitShopCraft.xml
+@@ -6348,4 +6348,14 @@
+ 		<ingredient id="57" count="100" /> <!-- Adena -->
+ 		<production id="105688" count="1" chance="100" accountMonthlyLimit="1" /> <!-- Samurai's Gift II (Time-limited) -->
+ 	</product>
++	<product id="50039960" category="11">
++		<ingredient id="98040" count="5" /> <!-- Transcendent Upgrade Stone - Sealed -->
++		<ingredient id="57" count="1000000000" /> <!-- Adena -->
++		<production id="102976" count="1" chance="100" /> <!-- Legendary Spellbook Coupon -->
++	</product>
++	<product id="50039961" category="11">
++		<ingredient id="98040" count="5" /> <!-- Transcendent Upgrade Stone - Sealed -->
++		<ingredient id="57" count="1000000000" /> <!-- Adena -->
++		<production id="103519" count="1" chance="100" /> <!-- Legendary Spellbook Coupon -->
++	</product>
+ </list>
+\ No newline at end of file
+diff --git a/dist/game/data/buylists/custom/0009905001.xml b/dist/game/data/buylists/custom/0009905001.xml
+--- a/dist/game/data/buylists/custom/0009905001.xml
++++ b/dist/game/data/buylists/custom/0009905001.xml
+@@ -1,5 +1,7 @@
+ <?xml version="1.0" encoding="UTF-8"?>
+ <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/buylist.xsd">
++	<item id="102976" price="0" /> <!-- Legendary Spellbook Coupon for regular books -->
++	<item id="103519" price="0" /> <!-- Legendary Spellbook Coupon for sealed books -->
+ 	<item id="90038" price="0" /> <!-- Spellbook: Mount Golden Lion -->
+ 	<item id="90039" price="0" /> <!-- Spellbook: Mount Pegasus -->
+ 	<item id="90040" price="0" /> <!-- Spellbook: Mount Saber Tooth Cougar -->
+diff --git a/dist/game/data/html/merchant/50010-11.htm b/dist/game/data/html/merchant/50010-11.htm
+--- a/dist/game/data/html/merchant/50010-11.htm
++++ b/dist/game/data/html/merchant/50010-11.htm
+@@ -28,4 +28,6 @@
+ <br1>
+ <button action="bypass -h npc_%objectId%_multisell 59935001" value="Spellbooks" width=150 height=21 back="L2UI_ct1.button_df" fore="L2UI_ct1.button_df">
+ <br1>
++<button action="bypass -h npc_%objectId%_multisell 50039906" value="Legendary Spellbook Coupons" width=218 height=21 back="L2UI_ct1.button_df" fore="L2UI_ct1.button_df">
++<br1>
+ </center></body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/50010-11.htm b/dist/game/data/lang/ru/data/html/merchant/50010-11.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/50010-11.htm
+@@ -0,0 +1,33 @@
++<html><title>Магазин</title><body>
++<tr>
++<td valign="center" align="center">
++<table border=0 cellpadding=0 cellspacing=0>		
++<tr>
++<td height="13"></td></tr>		
++</table>
++<center>
++<img src="Icon.etc_spell_books_efighter_i00" width=100 height=100 align=center>
++</center>
++<br>
++<center>
++<table width=254>
++<tr>
++
++<td width=180>
++<center><font name="hs11" color="LEVEL">Книги и Книги Заклинаний</font></center>
++</td>
++<td width=40>
++<button value="Назад" action="bypass -h npc_%objectId%_Chat 0" width=45 height=21 back="L2UI_ct1.button_df" fore="L2UI_ct1.button_df">
++</td>
++</tr>
++</table>
++</center>
++<br><br>
++<center>
++<button action="bypass -h npc_%objectId%_multisell 50039905" value="Расширение бафов" width=150 height=21 back="L2UI_ct1.button_df" fore="L2UI_ct1.button_df">
++<br1>
++<button action="bypass -h npc_%objectId%_multisell 59935001" value="Книги Заклинаний" width=150 height=21 back="L2UI_ct1.button_df" fore="L2UI_ct1.button_df">
++<br1>
++<button action="bypass -h npc_%objectId%_multisell 50039906" value="Купоны на легендарные книги" width=218 height=21 back="L2UI_ct1.button_df" fore="L2UI_ct1.button_df">
++<br1>
++</center></body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/multisell/custom/50039906.xml b/dist/game/data/multisell/custom/50039906.xml
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/multisell/custom/50039906.xml
+@@ -0,0 +1,14 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/multisell.xsd">
++	<npcs>
++		<npc>50010</npc>
++	</npcs>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="102976" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103519" count="1" />
++	</item>
++</list>

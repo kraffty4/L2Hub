@@ -1,0 +1,19 @@
+diff --git a/java/org/l2jmobius/gameserver/mechanics/script/Quest.java b/java/org/l2jmobius/gameserver/mechanics/script/Quest.java
+--- a/java/org/l2jmobius/gameserver/mechanics/script/Quest.java
++++ b/java/org/l2jmobius/gameserver/mechanics/script/Quest.java
+@@ -6419,7 +6419,14 @@
+ 			final long targetExp = ExperienceData.getInstance().getExpForLevel(reward.getLevel());
+ 			if (playerExp < targetExp)
+ 			{
+-				player.addExpAndSp(targetExp - playerExp, 0);
++				// Награда уровнем предназначена персонажу, включая недостающий до порога опыт.
++				final long missingExp = targetExp - playerExp;
++				if (player.getStat().addExp(missingExp))
++				{
++					final SystemMessage message = new SystemMessage(SystemMessageId.YOU_HAVE_ACQUIRED_S1_XP);
++					message.addLong(missingExp);
++					player.sendPacket(message);
++				}
+ 				player.setCurrentHpMp(player.getMaxHp(), player.getMaxMp());
+ 				player.setCurrentCp(player.getMaxCp());
+ 				player.broadcastUserInfo();

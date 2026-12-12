@@ -1,0 +1,84 @@
+diff --git a/java/org/l2jmobius/gameserver/network/serverpackets/huntingzones/TimedHuntingZoneList.java b/java/org/l2jmobius/gameserver/network/serverpackets/huntingzones/TimedHuntingZoneList.java
+--- a/java/org/l2jmobius/gameserver/network/serverpackets/huntingzones/TimedHuntingZoneList.java
++++ b/java/org/l2jmobius/gameserver/network/serverpackets/huntingzones/TimedHuntingZoneList.java
+@@ -20,6 +20,7 @@
+  */
+ package org.l2jmobius.gameserver.network.serverpackets.huntingzones;
+ 
++import java.util.Comparator;
+ import java.util.List;
+ 
+ import org.l2jmobius.commons.network.buffer.WriteBuffer;
+@@ -28,6 +29,7 @@
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.zone.ZoneId;
+ import org.l2jmobius.gameserver.managers.GlobalVariablesManager;
++import org.l2jmobius.gameserver.managers.InstanceManager;
+ import org.l2jmobius.gameserver.mechanics.variables.PlayerVariables;
+ import org.l2jmobius.gameserver.network.GameClient;
+ import org.l2jmobius.gameserver.network.ServerPackets;
+@@ -38,6 +40,9 @@
+  */
+ public class TimedHuntingZoneList extends ServerPacket
+ {
++	private static final int TRAINING_INSTANCE = 228;
++	private static final int TRANSCENDENT_INSTANCE = 229;
++	
+ 	private final Player _player;
+ 	private final boolean _isInTimedHuntingZone;
+ 	final List<TimedHuntingZoneHolder> _timedHuntingZoneList;
+@@ -56,7 +61,13 @@
+ 		
+ 		ServerPackets.EX_TIME_RESTRICT_FIELD_LIST.writeId(this, buffer);
+ 		buffer.writeInt(_timedHuntingZoneList.size()); // zone count
+-		for (TimedHuntingZoneHolder holder : _timedHuntingZoneList)
++		final InstanceManager instances = InstanceManager.getInstance();
++		final boolean trainingLocked = instances.getInstanceTime(_player, TRAINING_INSTANCE) > currentTime;
++		final boolean transcendentLocked = instances.getInstanceTime(_player, TRANSCENDENT_INSTANCE) > currentTime;
++		final List<TimedHuntingZoneHolder> rows = (trainingLocked || transcendentLocked) ? _timedHuntingZoneList.stream()
++			.sorted(Comparator.comparing(holder -> ((holder.getInstanceId() == TRAINING_INSTANCE) && trainingLocked)
++				|| ((holder.getInstanceId() == TRANSCENDENT_INSTANCE) && transcendentLocked))).toList() : _timedHuntingZoneList;
++		for (TimedHuntingZoneHolder holder : rows)
+ 		{
+ 			buffer.writeInt(holder.getEntryFee() != 0); // required item count
+ 			buffer.writeInt(holder.getEntryItemId());
+@@ -66,30 +77,33 @@
+ 			buffer.writeInt(holder.getMinLevel());
+ 			buffer.writeInt(holder.getMaxLevel());
+ 			buffer.writeInt(holder.getInitialTime() / 1000); // remain time base
+-			int remainingTime = _player.getTimedHuntingZoneRemainingTime(holder.getZoneId());
+-			if ((remainingTime == 0) && ((_player.getTimedHuntingZoneInitialEntry(holder.getZoneId()) + holder.getResetDelay()) < currentTime))
++			final int instanceId = holder.getInstanceId();
++			final boolean dailyInstance = (instanceId == TRAINING_INSTANCE) || (instanceId == TRANSCENDENT_INSTANCE);
++			final boolean entryLocked = ((instanceId == TRAINING_INSTANCE) && trainingLocked) || ((instanceId == TRANSCENDENT_INSTANCE) && transcendentLocked);
++			int remainingTime = dailyInstance ? holder.getInitialTime() : _player.getTimedHuntingZoneRemainingTime(holder.getZoneId());
++			if (!dailyInstance && (remainingTime == 0) && ((_player.getTimedHuntingZoneInitialEntry(holder.getZoneId()) + holder.getResetDelay()) < currentTime))
+ 			{
+ 				remainingTime = holder.getInitialTime();
+ 			}
+ 			
+-			buffer.writeInt(remainingTime / 1000); // remain time
++			buffer.writeInt(entryLocked ? 0 : (remainingTime / 1000)); // remain time
+ 			buffer.writeInt(holder.getMaximumAddedTime() / 1000);
+ 			buffer.writeInt(_player.getVariables().getInt(PlayerVariables.HUNTING_ZONE_REMAIN_REFILL + holder.getZoneId(), holder.getRemainRefillTime()));
+ 			buffer.writeInt(holder.getRefillTimeMax());
+-			boolean isFieldActivated = !_isInTimedHuntingZone;
++			boolean isFieldActivated = !entryLocked && !_isInTimedHuntingZone;
+ 			if ((holder.getZoneId() == 18) && !GlobalVariablesManager.getInstance().getBoolean("AvailableFrostLord", false))
+ 			{
+ 				isFieldActivated = false;
+ 			}
+ 			
+ 			buffer.writeByte(isFieldActivated);
+-			buffer.writeByte(0); // bUserBound
++			buffer.writeByte(entryLocked); // bUserBound: клиент 542 берёт отсюда доступность входа
+ 			buffer.writeByte(0); // bCanReEnter
+ 			buffer.writeByte(holder.zonePremiumUserOnly()); // bIsInZonePCCafeUserOnly
+ 			buffer.writeByte(_player.hasPremiumStatus()); // bIsPCCafeUser
+ 			buffer.writeByte(holder.useWorldPrefix()); // bWorldInZone
+ 			buffer.writeByte(0); // bCanUseEntranceTicket
+-			buffer.writeInt(0); // nEntranceCount
++			buffer.writeInt((dailyInstance && !entryLocked) ? 1 : 0); // nEntranceCount
+ 		}
+ 	}
+ }

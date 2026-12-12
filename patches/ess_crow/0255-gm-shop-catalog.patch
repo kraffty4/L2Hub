@@ -1,0 +1,2457 @@
+diff --git a/dist/game/data/buylists/custom/0011061.xml b/dist/game/data/buylists/custom/0011061.xml
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/buylists/custom/0011061.xml
+@@ -0,0 +1,120 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/buylist.xsd">
++	<item id="103833" price="1000000" />
++	<item id="103834" price="1000000" />
++	<item id="103836" price="1000000" />
++	<item id="103838" price="1000000" />
++	<item id="103844" price="1000000" />
++	<item id="103847" price="1000000" />
++	<item id="103848" price="1000000" />
++	<item id="103850" price="1000000" />
++	<item id="103852" price="1000000" />
++	<item id="103858" price="1000000" />
++	<item id="103861" price="1000000" />
++	<item id="103862" price="1000000" />
++	<item id="103864" price="1000000" />
++	<item id="103866" price="1000000" />
++	<item id="103872" price="1000000" />
++	<item id="103875" price="1000000" />
++	<item id="103876" price="1000000" />
++	<item id="103878" price="1000000" />
++	<item id="103880" price="1000000" />
++	<item id="103886" price="1000000" />
++	<item id="105326" price="0" />
++	<item id="105327" price="0" />
++	<item id="105329" price="0" />
++	<item id="105331" price="0" />
++	<item id="105334" price="0" />
++	<item id="105337" price="0" />
++	<item id="105339" price="0" />
++	<item id="105340" price="0" />
++	<item id="105342" price="0" />
++	<item id="105344" price="0" />
++	<item id="105347" price="0" />
++	<item id="105350" price="0" />
++	<item id="105352" price="0" />
++	<item id="105353" price="0" />
++	<item id="105355" price="0" />
++	<item id="105357" price="0" />
++	<item id="105360" price="0" />
++	<item id="105363" price="0" />
++	<item id="105365" price="0" />
++	<item id="105366" price="0" />
++	<item id="105368" price="0" />
++	<item id="105370" price="0" />
++	<item id="105373" price="0" />
++	<item id="105376" price="0" />
++	<item id="105313" price="0" />
++	<item id="105314" price="0" />
++	<item id="105315" price="0" />
++	<item id="105316" price="0" />
++	<item id="105317" price="0" />
++	<item id="105318" price="0" />
++	<item id="105319" price="0" />
++	<item id="105320" price="0" />
++	<item id="105321" price="0" />
++	<item id="105322" price="0" />
++	<item id="105323" price="0" />
++	<item id="105324" price="0" />
++	<item id="105325" price="0" />
++	<item id="103840" price="1000000" />
++	<item id="105333" price="1000000" />
++	<item id="103854" price="1000000" />
++	<item id="105346" price="1000000" />
++	<item id="103868" price="1000000" />
++	<item id="105359" price="1000000" />
++	<item id="103882" price="1000000" />
++	<item id="105372" price="1000000" />
++	<item id="103835" price="1000000" />
++	<item id="105328" price="0" />
++	<item id="103837" price="1000000" />
++	<item id="105330" price="0" />
++	<item id="103839" price="1000000" />
++	<item id="105332" price="0" />
++	<item id="103841" price="1000000" />
++	<item id="103842" price="1000000" />
++	<item id="105335" price="0" />
++	<item id="103843" price="1000000" />
++	<item id="105336" price="0" />
++	<item id="103845" price="1000000" />
++	<item id="105338" price="0" />
++	<item id="103849" price="1000000" />
++	<item id="105341" price="0" />
++	<item id="103851" price="1000000" />
++	<item id="105343" price="0" />
++	<item id="103853" price="1000000" />
++	<item id="105345" price="0" />
++	<item id="103855" price="1000000" />
++	<item id="103856" price="1000000" />
++	<item id="105348" price="0" />
++	<item id="103857" price="1000000" />
++	<item id="105349" price="0" />
++	<item id="103859" price="1000000" />
++	<item id="105351" price="0" />
++	<item id="103863" price="1000000" />
++	<item id="105354" price="0" />
++	<item id="103865" price="1000000" />
++	<item id="105356" price="0" />
++	<item id="103867" price="1000000" />
++	<item id="105358" price="0" />
++	<item id="103869" price="1000000" />
++	<item id="103870" price="1000000" />
++	<item id="105361" price="0" />
++	<item id="103871" price="1000000" />
++	<item id="105362" price="0" />
++	<item id="103873" price="1000000" />
++	<item id="105364" price="0" />
++	<item id="103877" price="1000000" />
++	<item id="105367" price="0" />
++	<item id="103879" price="1000000" />
++	<item id="105369" price="0" />
++	<item id="103881" price="1000000" />
++	<item id="105371" price="0" />
++	<item id="103883" price="1000000" />
++	<item id="103884" price="1000000" />
++	<item id="105374" price="0" />
++	<item id="103885" price="1000000" />
++	<item id="105375" price="0" />
++	<item id="103887" price="1000000" />
++	<item id="105377" price="0" />
++</list>
+diff --git a/dist/game/data/buylists/custom/0011062.xml b/dist/game/data/buylists/custom/0011062.xml
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/buylists/custom/0011062.xml
+@@ -0,0 +1,16 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/buylist.xsd">
++	<item id="105313" price="0" />
++	<item id="105314" price="0" />
++	<item id="105315" price="0" />
++	<item id="105316" price="0" />
++	<item id="105317" price="0" />
++	<item id="105318" price="0" />
++	<item id="105319" price="0" />
++	<item id="105320" price="0" />
++	<item id="105321" price="0" />
++	<item id="105322" price="0" />
++	<item id="105323" price="0" />
++	<item id="105324" price="0" />
++	<item id="105325" price="0" />
++</list>
+diff --git a/dist/game/data/multisell/custom/50039880.xml b/dist/game/data/multisell/custom/50039880.xml
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/multisell/custom/50039880.xml
+@@ -0,0 +1,838 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/multisell.xsd">
++	<npcs>
++		<npc>50010</npc>
++	</npcs>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103833" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103833" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105326" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105326" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103834" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103834" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105327" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105327" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103835" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103835" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105328" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105328" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103836" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103836" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105329" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105329" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103837" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103837" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105330" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105330" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103838" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103838" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105331" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105331" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103839" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103839" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105332" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105332" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103840" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103840" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="105333" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="105333" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103841" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103841" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105334" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105334" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103842" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103842" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105335" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105335" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103843" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103843" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105336" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105336" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103844" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103844" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105337" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105337" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103845" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103845" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105338" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105338" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103847" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103847" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105339" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105339" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103848" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103848" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105340" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105340" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103849" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103849" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105341" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105341" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103850" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103850" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105342" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105342" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103851" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103851" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105343" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105343" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103852" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103852" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105344" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105344" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103853" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103853" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105345" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105345" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103854" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103854" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="105346" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="105346" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103855" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103855" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105347" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105347" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103856" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103856" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105348" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105348" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103857" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103857" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105349" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105349" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103858" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103858" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105350" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105350" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103859" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103859" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105351" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105351" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103861" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103861" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105352" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105352" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103862" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103862" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105353" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105353" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103863" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103863" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105354" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105354" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103864" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103864" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105355" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105355" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103865" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103865" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105356" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105356" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103866" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103866" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105357" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105357" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103867" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103867" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105358" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105358" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103868" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103868" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="105359" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="105359" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103869" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103869" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105360" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105360" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103870" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103870" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105361" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105361" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103871" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103871" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105362" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105362" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103872" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103872" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105363" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105363" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103873" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103873" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105364" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105364" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103875" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103875" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105365" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105365" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103876" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103876" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105366" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105366" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103877" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103877" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105367" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105367" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103878" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103878" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105368" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105368" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103879" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103879" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105369" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105369" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103880" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103880" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105370" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105370" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103881" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103881" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105371" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105371" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103882" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103882" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="105372" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="105372" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103883" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103883" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105373" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105373" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103884" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103884" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105374" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105374" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103885" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103885" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105375" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105375" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103886" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="103886" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105376" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105376" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103887" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103887" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105377" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105377" count="1" enchantmentLevel="10" />
++	</item>
++</list>
+diff --git a/dist/game/data/multisell/custom/50039881.xml b/dist/game/data/multisell/custom/50039881.xml
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/multisell/custom/50039881.xml
+@@ -0,0 +1,402 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/multisell.xsd">
++	<npcs>
++		<npc>50010</npc>
++	</npcs>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93733" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93733" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93735" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93735" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93734" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93734" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93736" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93736" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93315" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93315" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93317" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93317" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93316" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93316" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93318" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93318" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93139" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93139" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93141" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93141" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93140" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93140" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93142" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93142" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="94848" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="94848" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="94850" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="94850" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="94849" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="94849" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="94851" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="94851" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="94844" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="94844" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="94846" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="94846" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="94845" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="94845" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="94847" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="94847" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="94840" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="94840" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="94842" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="94842" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="94841" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="94841" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="94843" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="94843" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="95932" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="95932" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="95935" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="95935" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="95933" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="95933" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="95936" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="95936" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="95934" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="95934" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="95937" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="95937" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="94083" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="94083" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="94084" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="94084" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="94085" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="94085" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="94086" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="94086" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="95665" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="95665" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="95666" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="95666" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="3355000" />
++		<production id="94301" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="3355000" />
++		<production id="94301" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="3355000" />
++		<production id="94302" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="3355000" />
++		<production id="94302" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1355000" />
++		<production id="94263" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1355000" />
++		<production id="94263" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1355000" />
++		<production id="94264" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1355000" />
++		<production id="94264" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93075" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93075" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93076" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93076" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="95663" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="95663" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="95664" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="95664" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="94299" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="94299" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="94300" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="94300" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="107068" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="97452" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="99504" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="96936" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="98984" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="96937" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="98985" count="1" />
++	</item>
++</list>
+diff --git a/dist/game/data/multisell/custom/50039882.xml b/dist/game/data/multisell/custom/50039882.xml
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/multisell/custom/50039882.xml
+@@ -0,0 +1,46 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/multisell.xsd">
++	<npcs>
++		<npc>50010</npc>
++	</npcs>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105313" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="14098000" />
++		<production id="80" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="20741000" />
++		<production id="2500" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="26968400" />
++		<production id="8678" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92404" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92930" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92945" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92955" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93291" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93864" count="1" />
++	</item>
++</list>
+\ No newline at end of file
+diff --git a/dist/game/data/multisell/custom/50039883.xml b/dist/game/data/multisell/custom/50039883.xml
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/multisell/custom/50039883.xml
+@@ -0,0 +1,42 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/multisell.xsd">
++	<npcs>
++		<npc>50010</npc>
++	</npcs>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105323" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="20741000" />
++		<production id="81" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="14098000" />
++		<production id="7884" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="26968400" />
++		<production id="8679" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92407" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92931" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92950" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92956" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93293" count="1" />
++	</item>
++</list>
+\ No newline at end of file
+diff --git a/dist/game/data/multisell/custom/50039884.xml b/dist/game/data/multisell/custom/50039884.xml
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/multisell/custom/50039884.xml
+@@ -0,0 +1,42 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/multisell.xsd">
++	<npcs>
++		<npc>50010</npc>
++	</npcs>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105314" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="14098000" />
++		<production id="5233" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="18567400" />
++		<production id="5705" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="20741000" />
++		<production id="5706" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="26968400" />
++		<production id="8938" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92947" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92948" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92949" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92966" count="1" />
++	</item>
++</list>
+\ No newline at end of file
+diff --git a/dist/game/data/multisell/custom/50039885.xml b/dist/game/data/multisell/custom/50039885.xml
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/multisell/custom/50039885.xml
+@@ -0,0 +1,42 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/multisell.xsd">
++	<npcs>
++		<npc>50010</npc>
++	</npcs>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105322" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="14098000" />
++		<production id="235" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="20741000" />
++		<production id="236" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="26968400" />
++		<production id="8682" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92408" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92938" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92939" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92959" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93294" count="1" />
++	</item>
++</list>
+\ No newline at end of file
+diff --git a/dist/game/data/multisell/custom/50039886.xml b/dist/game/data/multisell/custom/50039886.xml
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/multisell/custom/50039886.xml
+@@ -0,0 +1,42 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/multisell.xsd">
++	<npcs>
++		<npc>50010</npc>
++	</npcs>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105325" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="14098000" />
++		<production id="288" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="20741000" />
++		<production id="289" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="26968400" />
++		<production id="8684" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92405" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92942" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92943" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92961" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93292" count="1" />
++	</item>
++</list>
+\ No newline at end of file
+diff --git a/dist/game/data/multisell/custom/50039887.xml b/dist/game/data/multisell/custom/50039887.xml
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/multisell/custom/50039887.xml
+@@ -0,0 +1,34 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/multisell.xsd">
++	<npcs>
++		<npc>50010</npc>
++	</npcs>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105318" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="14098000" />
++		<production id="269" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="20741000" />
++		<production id="270" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="26968400" />
++		<production id="8685" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92940" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92941" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92962" count="1" />
++	</item>
++</list>
+\ No newline at end of file
+diff --git a/dist/game/data/multisell/custom/50039888.xml b/dist/game/data/multisell/custom/50039888.xml
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/multisell/custom/50039888.xml
+@@ -0,0 +1,34 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/multisell.xsd">
++	<npcs>
++		<npc>50010</npc>
++	</npcs>
++	<item>
++		<ingredient id="57" count="26968400" />
++		<production id="105324" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="14098000" />
++		<production id="98" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="20741000" />
++		<production id="305" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="26968400" />
++		<production id="8683" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="14098000" />
++		<production id="98" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="20741000" />
++		<production id="305" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="26968400" />
++		<production id="8683" count="1" />
++	</item>
++</list>
+\ No newline at end of file
+diff --git a/dist/game/data/multisell/custom/50039889.xml b/dist/game/data/multisell/custom/50039889.xml
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/multisell/custom/50039889.xml
+@@ -0,0 +1,42 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/multisell.xsd">
++	<npcs>
++		<npc>50010</npc>
++	</npcs>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105315" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="20741000" />
++		<production id="164" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="14098000" />
++		<production id="2504" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="26968400" />
++		<production id="8680" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92421" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92935" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92946" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92957" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="93295" count="1" />
++	</item>
++</list>
+\ No newline at end of file
+diff --git a/dist/game/data/multisell/custom/50039890.xml b/dist/game/data/multisell/custom/50039890.xml
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/multisell/custom/50039890.xml
+@@ -0,0 +1,34 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/multisell.xsd">
++	<npcs>
++		<npc>50010</npc>
++	</npcs>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105316" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="26968400" />
++		<production id="91887" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="20741000" />
++		<production id="91888" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="14098000" />
++		<production id="91889" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92967" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92968" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92969" count="1" />
++	</item>
++</list>
+\ No newline at end of file
+diff --git a/dist/game/data/multisell/custom/50039891.xml b/dist/game/data/multisell/custom/50039891.xml
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/multisell/custom/50039891.xml
+@@ -0,0 +1,34 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/multisell.xsd">
++	<npcs>
++		<npc>50010</npc>
++	</npcs>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105320" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="26968400" />
++		<production id="91902" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="20741000" />
++		<production id="91903" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="14098000" />
++		<production id="91904" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92970" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92971" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="92972" count="1" />
++	</item>
++</list>
+\ No newline at end of file
+diff --git a/dist/game/data/multisell/custom/50039892.xml b/dist/game/data/multisell/custom/50039892.xml
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/multisell/custom/50039892.xml
+@@ -0,0 +1,38 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/multisell.xsd">
++	<npcs>
++		<npc>50010</npc>
++	</npcs>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="105319" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="20741000" />
++		<production id="94885" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="26968400" />
++		<production id="94886" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="94888" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="95419" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="95420" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="95422" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="94895" count="1" />
++	</item>
++</list>
+\ No newline at end of file
+diff --git a/dist/game/data/multisell/custom/50039893.xml b/dist/game/data/multisell/custom/50039893.xml
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/multisell/custom/50039893.xml
+@@ -0,0 +1,110 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/multisell.xsd">
++	<npcs>
++		<npc>50010</npc>
++	</npcs>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="9416" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="9416" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="9421" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="9421" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="100789" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="100789" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="100790" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="100790" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="98883" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="98883" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="9425" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="9425" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="9428" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="9428" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="100791" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="100791" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="100792" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="100792" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="9432" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="9432" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="9437" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="9437" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="100793" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="100793" count="1" enchantmentLevel="10" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="100794" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="1000000" />
++		<production id="100794" count="1" enchantmentLevel="10" />
++	</item>
++</list>
+diff --git a/dist/game/data/multisell/custom/50039932.xml b/dist/game/data/multisell/custom/50039932.xml
+--- a/dist/game/data/multisell/custom/50039932.xml
++++ b/dist/game/data/multisell/custom/50039932.xml
+@@ -27,4 +27,24 @@
+ 		<ingredient id="57" count="56000000" />
+ 		<production id="94117" count="1" />
+ 	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="104492" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="102296" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="102014" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="102015" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103942" count="1" />
++	</item>
+ </list>
+\ No newline at end of file
+diff --git a/dist/game/data/multisell/custom/59948001.xml b/dist/game/data/multisell/custom/59948001.xml
+--- a/dist/game/data/multisell/custom/59948001.xml
++++ b/dist/game/data/multisell/custom/59948001.xml
+@@ -27,4 +27,20 @@
+ 		<ingredient id="57" count="56000000" />
+ 		<production id="93965" count="1" />
+ 	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="98829" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="101935" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="101936" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
++		<production id="103576" count="1" />
++	</item>
+ </list>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
+@@ -9,6 +9,7 @@
+ import org.l2jmobius.gameserver.config.custom.CommunityBoardConfig;
+ import org.l2jmobius.gameserver.config.custom.PhantomsConfig;
+ import org.l2jmobius.gameserver.data.SchemeBufferTable;
++import org.l2jmobius.gameserver.data.xml.AdminData;
+ import org.l2jmobius.gameserver.data.xml.MultisellData;
+ import org.l2jmobius.gameserver.data.xml.SkillData;
+ import org.l2jmobius.gameserver.entity.actor.Creature;
+@@ -18,6 +19,7 @@
+ import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
+ import org.l2jmobius.gameserver.entity.zone.ZoneId;
+ import org.l2jmobius.gameserver.handler.CommunityBoardHandler;
++import org.l2jmobius.gameserver.handler.AdminCommandHandler;
+ import org.l2jmobius.gameserver.handler.IParseBoardHandler;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomClanBoard;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomEventBoard;
+@@ -480,8 +482,50 @@
+ 
+ 	// ---------- GM-шоп ----------
+ 
+-	/**
+-	 * _bbshubshop [страница] | ms &lt;мультиселл&gt; &lt;страница&gt; | sell
++	private static final int RARE_SHOP_NPC = 50010;
++	private static final String ADMIN_BUY = "admin_buy";
++
++	private static int gmRareList(int pageId)
++	{
++		return switch (pageId)
++		{
++			case 1 -> 50039880; // Native +0/+10 multisell.
++			case 2 -> 50039881; // Native +0/+10 multisell.
++			default -> 0;
++		};
++	}
++
++	private static int gmRankList(int id)
++	{
++		return switch (id)
++		{
++			case 50039036 -> 50039882;
++			case 50039037 -> 50039883;
++			case 50039038 -> 50039884;
++			case 50039039 -> 50039885;
++			case 50039040 -> 50039886;
++			case 50039041 -> 50039887;
++			case 50039042 -> 50039888;
++			case 50039043 -> 50039889;
++			case 50039068 -> 50039890;
++			case 50039069 -> 50039891;
++			case 50039070 -> 50039892;
++			default -> id;
++		};
++	}
++
++	private static boolean hasPaidRareShop()
++	{
++		return CommunityBoardConfig.COMMUNITY_SHOP_NPC == RARE_SHOP_NPC;
++	}
++
++	private static boolean canOpenGmRareShop(Player player)
++	{
++		return hasPaidRareShop() && player.isGM() && AdminData.getInstance().hasAccess(ADMIN_BUY, player.getAccessLevel());
++	}
++
++	/**
++	 * _bbshubshop [страница] | ms &lt;мультиселл&gt; &lt;страница&gt; | rare &lt;категория&gt; | sell
+ 	 */
+ 	private static String shop(Player player, String[] args)
+ 	{
+@@ -508,7 +552,41 @@
+ 			pageId = parseInt(args[3]);
+ 			if (canUse(player))
+ 			{
+-				MultisellData.getInstance().separateAndSendFromBoard(parseInt(args[2]), player);
++				final int requested = parseInt(args[2]);
++				if ((requested != 50039880) && (requested != 50039881) && (requested != 50039893))
++				{
++					final int list = hasPaidRareShop() ? switch (requested)
++				{
++					case 59989002, 59985003 -> gmRareList(2);
++					default -> gmRankList(requested);
++				} : requested;
++					MultisellData.getInstance().separateAndSendFromBoard(list, player);
++				}
++			}
++		}
++		else if ((args.length == 2) && args[1].equalsIgnoreCase("hunter"))
++		{
++			pageId = 21;
++			if (hasPaidRareShop() && canUse(player))
++			{
++				MultisellData.getInstance().separateAndSendFromBoard(50039893, player);
++			}
++		}
++		else if ((args.length == 3) && args[1].equalsIgnoreCase("rare"))
++		{
++			pageId = parseInt(args[2]);
++			final int listId = gmRareList(pageId);
++			if ((listId != 0) && hasPaidRareShop() && canUse(player))
++			{
++				MultisellData.getInstance().separateAndSendFromBoard(listId, player);
++			}
++		}
++		else if ((args.length == 3) && args[1].equalsIgnoreCase("rarelegacy"))
++		{
++			pageId = parseInt(args[2]);
++			if ((gmRareList(pageId) != 0) && canOpenGmRareShop(player) && canUse(player))
++			{
++				AdminCommandHandler.getInstance().onCommand(player, ADMIN_BUY + " " + ((pageId == 1) ? 11062 : 9959002), true);
+ 			}
+ 		}
+ 		else if (args.length > 1)
+@@ -532,6 +610,47 @@
+ 		String content = TITLE.matcher(body.find() ? body.group(1) : htm).replaceAll("");
+ 		content = NPC_CHAT.matcher(content).replaceAll("bypass " + SHOP + " $1");
+ 		content = NPC_MULTISELL.matcher(content).replaceAll("bypass " + SHOP + " ms $1 " + pageId);
++		if (((pageId == 1) || (pageId == 16)) && hasPaidRareShop())
++		{
++			final String rareWeapon = "ru".equalsIgnoreCase(player.getLang()) ? "Редкие" : "Rare";
++			final String control = button(rareWeapon, SHOP + " rare 1", 120);
++			final int endOfTable = content.lastIndexOf("</table>");
++			if (endOfTable >= 0)
++			{
++				final String row = "<tr><td colspan=3 align=center>" + control + "</td></tr>";
++				content = content.substring(0, endOfTable) + row + content.substring(endOfTable);
++			}
++			else
++			{
++				content += "<br>" + control;
++			}
++		}
++		if ((pageId == 2) && hasPaidRareShop())
++		{
++			// В Alt+B кнопка «Редкие» открывает платный список.
++			content = content.replace("bypass " + SHOP + " ms 59989002 2", "bypass " + SHOP + " rare 2");
++		}
++		if ((pageId == 21) && hasPaidRareShop())
++		{
++			final boolean russian = "ru".equalsIgnoreCase(player.getLang());
++			final String hunter = button(russian ? "Доспехи Охотника" : "Hunter's Armour", SHOP + " hunter", 180);
++			final String rare = button(russian ? "Редкие" : "Rare", SHOP + " rare 2", 150);
++			final String previous = "<button action=\"bypass _bbshubshop ms 59985003 21\"[^>]*>";
++			content = content.replaceFirst(previous, Matcher.quoteReplacement(rare + "<br1>" + hunter));
++		}
++		if ((gmRareList(pageId) != 0) && canOpenGmRareShop(player))
++		{
++			if (pageId == 2)
++			{
++				final String packs = "ru".equalsIgnoreCase(player.getLang()) ? "Особые упаковки и комплекты (GM)" : "Special packs and sets (GM)";
++				content = button(packs, SHOP + " rarelegacy " + pageId, 240) + "<br>" + content;
++			}
++			else
++			{
++				final String immortal = "ru".equalsIgnoreCase(player.getLang()) ? "Бессмертие (GM)" : "Immortality (GM)";
++				content = button(immortal, SHOP + " rarelegacy " + pageId, 145) + "<br>" + content;
++			}
++		}
+ 		if (pageId > 0)
+ 		{
+ 			content = button(tr("В начало GM-шопа"), SHOP, 150) + "<br>" + content;
+diff --git a/dist/game/data/stats/items/93000-93099.xml b/dist/game/data/stats/items/93000-93099.xml
+--- a/dist/game/data/stats/items/93000-93099.xml
++++ b/dist/game/data/stats/items/93000-93099.xml
+@@ -1558,6 +1558,7 @@
+ 	</item>
+ 	<item id="93075" name="Gloves of Silence" type="Armor">
+ 		<!-- Gloves imbued with the energy of silence. -->
++		<set name="is_freightable" val="true" />
+ 		<set name="icon" val="icon.armor_t94_g_i01" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="bodypart" val="gloves" />
+diff --git a/dist/game/data/stats/items/93100-93199.xml b/dist/game/data/stats/items/93100-93199.xml
+--- a/dist/game/data/stats/items/93100-93199.xml
++++ b/dist/game/data/stats/items/93100-93199.xml
+@@ -643,6 +643,7 @@
+ 	</item>
+ 	<item id="93139" name="Ice Crystal Breastplate" type="Armor">
+ 		<!-- A breastplate imbued with the freezing energy. -->
++		<set name="is_freightable" val="true" />
+ 		<set name="icon" val="icon.armor_t94_u_i01" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="armor_type" val="HEAVY" />
+@@ -678,6 +679,7 @@
+ 	</item>
+ 	<item id="93140" name="Ice Crystal Gaiters" type="Armor">
+ 		<!-- Gaiters imbued with the freezing energy. -->
++		<set name="is_freightable" val="true" />
+ 		<set name="icon" val="icon.armor_t94_l_i01" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="armor_type" val="HEAVY" />
+diff --git a/dist/game/data/stats/items/93300-93399.xml b/dist/game/data/stats/items/93300-93399.xml
+--- a/dist/game/data/stats/items/93300-93399.xml
++++ b/dist/game/data/stats/items/93300-93399.xml
+@@ -286,6 +286,7 @@
+ 	</item>
+ 	<item id="93315" name="Leather Armor of Lightning" type="Armor">
+ 		<!-- Leather armor imbued with the energy of lightning. -->
++		<set name="is_freightable" val="true" />
+ 		<set name="icon" val="icon.armor_t101_u_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="armor_type" val="LIGHT" />
+@@ -320,6 +321,7 @@
+ 	</item>
+ 	<item id="93316" name="Leather Leggings of Lightning" type="Armor">
+ 		<!-- Leather leggings imbued with the energy of lightning. -->
++		<set name="is_freightable" val="true" />
+ 		<set name="icon" val="icon.armor_t102_l_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="armor_type" val="LIGHT" />
+diff --git a/dist/game/data/stats/items/93700-93799.xml b/dist/game/data/stats/items/93700-93799.xml
+--- a/dist/game/data/stats/items/93700-93799.xml
++++ b/dist/game/data/stats/items/93700-93799.xml
+@@ -708,6 +708,7 @@
+ 	</item>
+ 	<item id="93733" name="Flaming Tunic" type="Armor">
+ 		<!-- A tunic imbued with the flaming energy. -->
++		<set name="is_freightable" val="true" />
+ 		<set name="icon" val="icon.armor_t96_u_i03" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="armor_type" val="MAGIC" />
+@@ -743,6 +744,7 @@
+ 	</item>
+ 	<item id="93734" name="Flaming Stockings" type="Armor">
+ 		<!-- Stockings imbued with the flaming energy. -->
++		<set name="is_freightable" val="true" />
+ 		<set name="icon" val="icon.armor_t96_l_i03" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="armor_type" val="MAGIC" />
+diff --git a/dist/game/data/stats/items/94000-94099.xml b/dist/game/data/stats/items/94000-94099.xml
+--- a/dist/game/data/stats/items/94000-94099.xml
++++ b/dist/game/data/stats/items/94000-94099.xml
+@@ -1280,6 +1280,7 @@
+ 	</item>
+ 	<item id="94083" name="Helmet of Mana" type="Armor">
+ 		<!-- A helmet imbued with the power of mana. -->
++		<set name="is_freightable" val="true" />
+ 		<set name="icon" val="icon.armor_leather_helmet_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="bodypart" val="head" />
+@@ -1347,6 +1348,7 @@
+ 	</item>
+ 	<item id="94085" name="Boots of Evasion" type="Armor">
+ 		<!-- Boots imbued with the power of speed. -->
++		<set name="is_freightable" val="true" />
+ 		<set name="icon" val="icon.armor_t100_b_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="bodypart" val="feet" />
+diff --git a/dist/game/data/stats/items/94200-94299.xml b/dist/game/data/stats/items/94200-94299.xml
+--- a/dist/game/data/stats/items/94200-94299.xml
++++ b/dist/game/data/stats/items/94200-94299.xml
+@@ -974,6 +974,7 @@
+ 	</item>
+ 	<item id="94263" name="Stun Gauntlets" type="Armor">
+ 		<!-- Gauntlets imbued with the stun power. -->
++		<set name="is_freightable" val="true" />
+ 		<set name="icon" val="icon.armor_t96_g_i03" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="bodypart" val="gloves" />
+@@ -1521,6 +1522,7 @@
+ 	</item>
+ 	<item id="94299" name="Sigil of Inevitability" type="Armor">
+ 		<!-- A sigil imbued with the energy of destruction. <font color=ff6666><Unavailable to Divine Templars></font> -->
++		<set name="is_freightable" val="true" />
+ 		<set name="icon" val="icon.elos_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="armor_type" val="SIGIL" />
+diff --git a/dist/game/data/stats/items/94300-94399.xml b/dist/game/data/stats/items/94300-94399.xml
+--- a/dist/game/data/stats/items/94300-94399.xml
++++ b/dist/game/data/stats/items/94300-94399.xml
+@@ -37,6 +37,7 @@
+ 	</item>
+ 	<item id="94301" name="Shield of Vengeance" type="Armor">
+ 		<!-- A shield imbued with the power of vengeance. <font color=ff6666><Unavailable to Death Knights/ Sylphs/ Vanguard Riders/ Assassins/ Blood Roses/ Element Weavers/ Wargs/ Samurais></font> -->
++		<set name="is_freightable" val="true" />
+ 		<set name="icon" val="icon.shield_of_revenge" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="bodypart" val="lhand" />
+diff --git a/dist/game/data/stats/items/94800-94899.xml b/dist/game/data/stats/items/94800-94899.xml
+--- a/dist/game/data/stats/items/94800-94899.xml
++++ b/dist/game/data/stats/items/94800-94899.xml
+@@ -897,6 +897,7 @@
+ 	</item>
+ 	<item id="94840" name="Breastplate of Protection" type="Armor">
+ 		<!-- A breastplate imbued with the energy of protection. -->
++		<set name="is_freightable" val="true" />
+ 		<set name="icon" val="icon.armor_t901_u_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="armor_type" val="HEAVY" />
+@@ -933,6 +934,7 @@
+ 	</item>
+ 	<item id="94841" name="Gaiters of Protection" type="Armor">
+ 		<!-- Gaiters imbued with the energy of protection. -->
++		<set name="is_freightable" val="true" />
+ 		<set name="icon" val="icon.armor_t901_l_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="armor_type" val="HEAVY" />
+@@ -1047,6 +1049,7 @@
+ 	</item>
+ 	<item id="94844" name="Leather Armor of Protection" type="Armor">
+ 		<!-- Leather armor imbued with the energy of protection. -->
++		<set name="is_freightable" val="true" />
+ 		<set name="icon" val="icon.armor_t902_u_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="armor_type" val="LIGHT" />
+@@ -1083,6 +1086,7 @@
+ 	</item>
+ 	<item id="94845" name="Leather Leggings of Protection" type="Armor">
+ 		<!-- Leather leggings imbued with the energy of protection. -->
++		<set name="is_freightable" val="true" />
+ 		<set name="icon" val="icon.armor_t902_l_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="armor_type" val="LIGHT" />
+@@ -1197,6 +1201,7 @@
+ 	</item>
+ 	<item id="94848" name="Tunic of Protection" type="Armor">
+ 		<!-- A tunic imbued with the energy of protection. -->
++		<set name="is_freightable" val="true" />
+ 		<set name="icon" val="icon.armor_t903_u_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="armor_type" val="MAGIC" />
+@@ -1234,6 +1239,7 @@
+ 	</item>
+ 	<item id="94849" name="Stockings of Protection" type="Armor">
+ 		<!-- Stockings imbued with the energy of protection. -->
++		<set name="is_freightable" val="true" />
+ 		<set name="icon" val="icon.armor_t903_l_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="armor_type" val="MAGIC" />
+diff --git a/dist/game/data/stats/items/95600-95699.xml b/dist/game/data/stats/items/95600-95699.xml
+--- a/dist/game/data/stats/items/95600-95699.xml
++++ b/dist/game/data/stats/items/95600-95699.xml
+@@ -1225,6 +1225,7 @@
+ 	</item>
+ 	<item id="95663" name="Sigil of Protection" type="Armor">
+ 		<!-- A sigil imbued with the energy of protection. <font color=ff6666><Unavailable to Divine Templars></font> -->
++		<set name="is_freightable" val="true" />
+ 		<set name="icon" val="icon.sigil_of_protection" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="armor_type" val="SIGIL" />
+@@ -1289,6 +1290,7 @@
+ 	</item>
+ 	<item id="95665" name="Shield of Protection" type="Armor">
+ 		<!-- A shield imbued with the power of protection. <font color=ff6666><Unavailable to Death Knights/ Sylphs/ Vanguard Riders/ Assassins/ Blood Roses/ Element Weavers/ Wargs/ Samurais></font> -->
++		<set name="is_freightable" val="true" />
+ 		<set name="icon" val="icon.shield_of_protection" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="FIST" />
+diff --git a/dist/game/data/stats/items/95900-95999.xml b/dist/game/data/stats/items/95900-95999.xml
+--- a/dist/game/data/stats/items/95900-95999.xml
++++ b/dist/game/data/stats/items/95900-95999.xml
+@@ -657,6 +657,7 @@
+ 	</item>
+ 	<item id="95932" name="Helmet of Protection" type="Armor">
+ 		<!-- A helmet imbued with the energy of protection. -->
++		<set name="is_freightable" val="true" />
+ 		<set name="icon" val="icon.armor_leather_helmet_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="bodypart" val="head" />
+@@ -692,6 +693,7 @@
+ 	</item>
+ 	<item id="95933" name="Gauntlets of Protection" type="Armor">
+ 		<!-- Gauntlets imbued with the energy of protection. -->
++		<set name="is_freightable" val="true" />
+ 		<set name="icon" val="icon.armor_t901_g_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="bodypart" val="gloves" />
+@@ -726,6 +728,7 @@
+ 	</item>
+ 	<item id="95934" name="Boots of Protection" type="Armor">
+ 		<!-- Boots imbued with the energy of protection. -->
++		<set name="is_freightable" val="true" />
+ 		<set name="icon" val="icon.armor_t901_b_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="bodypart" val="feet" />
+diff --git a/dist/game/data/stats/items/96900-96999.xml b/dist/game/data/stats/items/96900-96999.xml
+--- a/dist/game/data/stats/items/96900-96999.xml
++++ b/dist/game/data/stats/items/96900-96999.xml
+@@ -749,6 +749,7 @@
+ 	</item>
+ 	<item id="96936" name="Demon King's Shield" additionalName="In development" type="Armor">
+ 		<!-- A shield imbued with the power of berserker. <font color=ff6666><Unavailable to Death Knights/ Sylphs/ Vanguard Riders/ Assassins/ Blood Roses/ Element Weavers/ Wargs/ Samurais></font> -->
++		<set name="is_freightable" val="true" />
+ 		<set name="icon" val="icon.shield_of_immortal" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="FIST" />
+@@ -780,6 +781,7 @@
+ 	</item>
+ 	<item id="96937" name="Berserker's Sigil" type="Armor">
+ 		<!-- A sigil imbued with the berserker power. <font color=ff6666><Unavailable to Divine Templars></font> -->
++		<set name="is_freightable" val="true" />
+ 		<set name="icon" val="icon.sigil_of_immortal" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="armor_type" val="SIGIL" />

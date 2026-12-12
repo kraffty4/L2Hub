@@ -190,9 +190,11 @@ def _is_on(s: dict, v: str) -> bool:
 
 def switches(p: dict) -> list[dict]:
     out = []
+    chronicle = p.get("chronicle") or p["id"]
     for s in table()["switches"]:
         vals = _present(p, s)
-        out.append({**s, "keys": s.get("keys") or [s["key"]], "part": s.get("part", "game"), "available": bool(vals),
+        note = s.get("chronicleNotes", {}).get(chronicle, s.get("note", ""))
+        out.append({**s, "note": note, "keys": s.get("keys") or [s["key"]], "part": s.get("part", "game"), "available": bool(vals),
                     "value": bool(vals) and all(_is_on(s, v) for v in vals.values())})
     return out
 

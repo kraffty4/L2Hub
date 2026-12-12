@@ -1,0 +1,410 @@
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/ClanDungeon/bonus-unavailable.htm b/dist/game/data/lang/ru/data/scripts/instances/ClanDungeon/bonus-unavailable.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/ClanDungeon/bonus-unavailable.htm
+@@ -0,0 +1 @@
++<html><body>Дополнительный рейд доступен у Андиша после основного этапа. Выбрать режим может глава клана, возглавляющий командный канал.</body></html>
+diff --git a/dist/game/data/scripts/instances/ClanDungeon/ClanDungeon.java b/dist/game/data/scripts/instances/ClanDungeon/ClanDungeon.java
+--- a/dist/game/data/scripts/instances/ClanDungeon/ClanDungeon.java
++++ b/dist/game/data/scripts/instances/ClanDungeon/ClanDungeon.java
+@@ -26,11 +26,13 @@
+ 
+ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.commons.util.Rnd;
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.entity.actor.Attackable;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.actor.enums.player.TeleportWhereType;
+ import org.l2jmobius.gameserver.entity.instancezone.Instance;
++import org.l2jmobius.gameserver.entity.instancezone.SmallWorldDungeonGroups;
+ import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
+ import org.l2jmobius.gameserver.managers.ZoneManager;
+ import org.l2jmobius.gameserver.managers.events.ClanDungeonRankingManager;
+@@ -101,6 +103,14 @@
+ 		addInstanceDestroyId(TEMPLATE_ID);
+ 	}
+ 	
++	private static boolean canChooseBonus(Player player, Npc npc, Instance world)
++	{
++		return (player != null) && (npc != null) && (npc.getId() == ANDISH) && (world != null) &&
++			(world.getTemplateId() == TEMPLATE_ID) && (npc.getInstanceWorld() == world) &&
++			world.isAllowed(player) && (world.getParameters().getInt("clan_dungeon_stage", 0) == 4) &&
++			(player.isGM() || (player.isClanLeader() && SmallWorldDungeonGroups.leadsGroup(player)));
++	}
++
+ 	@Override
+ 	public String onEvent(String event, Npc npc, Player player)
+ 	{
+@@ -108,12 +118,13 @@
+ 		{
+ 			case "ENTER":
+ 			{
+-				if ((player.getClan() != null) && (player.getClan().getLeader().getObjectId() == player.getObjectId()) && (player.getCommandChannel() != null))
+-				{
+-					for (Player member : player.getCommandChannel().getMembers())
++				final var raidGroup = SmallWorldDungeonGroups.groupFor(player);
++				if ((player.getClan() != null) && (player.getClan().getLeader().getObjectId() == player.getObjectId()) && (raidGroup != null))
++				{
++					for (Player member : raidGroup.getMembers())
+ 					{
+ 						final Instance world = member.getInstanceWorld();
+-						if ((world != null) && (world.getTemplateId() == TEMPLATE_ID) && (world.getPlayersCount() < 40) && (player.getClanId() == member.getClanId()))
++						if ((world != null) && (world.getTemplateId() == TEMPLATE_ID) && (world.getPlayersCount() < 40) && (player.getClanId() == member.getClanId()) && (player.isInCommandChannel() || world.isAllowed(player)))
+ 						{
+ 							if ((world.getStatus() > 0))
+ 							{
+@@ -126,30 +137,30 @@
+ 				}
+ 				
+ 				// Clan checks.
+-				if (!player.isGM())
+-				{
+-					if ((player.getClan() == null) || (player.getClan().getLeaderId() != player.getObjectId()) || (player.getCommandChannel() == null))
++				if (!player.isGM() || (raidGroup != null && !player.isInCommandChannel()))
++				{
++					if ((player.getClan() == null) || (player.getClan().getLeaderId() != player.getObjectId()) || (raidGroup == null))
+ 					{
+ 						return "no-cc.htm";
+ 					}
+ 					
+ 					if (player.getClan().getLevel() < 3)
+ 					{
+-						player.sendMessage("Your clan must be at least level 3.");
++						player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Требуется клан 3-го уровня или выше." : "Your clan must be at least level 3.");
+ 						return "no-cc.htm";
+ 					}
+ 					
+ 					if (player.getClan().getLeader().getObjectId() != player.getObjectId())
+ 					{
+-						player.sendMessage("You must be the clan leader to enter this instance.");
++						player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Вход в эту зону открывает только лидер клана." : "You must be the clan leader to enter this instance.");
+ 						return "no-leader.htm";
+ 					}
+ 					
+-					for (Player member : player.getCommandChannel().getMembers())
++					for (Player member : raidGroup.getMembers())
+ 					{
+ 						if ((member.getClan() == null) || (member.getClanId() != player.getClanId()))
+ 						{
+-							player.sendMessage("Your command channel must be consisted only by clan members.");
++							player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "В командном канале должны быть только члены Вашего клана." : "Your command channel must be consisted only by clan members.");
+ 							return "no-cc.htm";
+ 						}
+ 					}
+@@ -220,13 +231,21 @@
+ 			}
+ 			case "BONUS":
+ 			{
+-				return "34423-2.htm";
++				return canChooseBonus(player, npc, player.getInstanceWorld()) ? "34423-2.htm" : "bonus-unavailable.htm";
+ 			}
+ 			case "BONUS_FINALBOSS_REGULAR":
+ 			{
+ 				final Instance world = player.getInstanceWorld();
+-				if (world != null)
+-				{
++				if (!canChooseBonus(player, npc, world))
++				{
++					return "bonus-unavailable.htm";
++				}
++				synchronized (world)
++				{
++					if (!canChooseBonus(player, npc, world))
++					{
++						return "bonus-unavailable.htm";
++					}
+ 					final boolean bossSpawned = world.getParameters().getBoolean("bonus_boss_spawned", false);
+ 					if (!bossSpawned)
+ 					{
+@@ -273,24 +292,31 @@
+ 							}
+ 							else
+ 							{
+-								player.sendMessage("Insufficient Items");
++								player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "У Вас недостаточно предметов." : "Insufficient Items");
+ 							}
+ 						}
+ 					}
+ 					else
+ 					{
+-						player.sendMessage("Boss has already been spawned.");
++						player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Босс уже призван." : "Boss has already been spawned.");
+ 					}
+ 					
+ 					return "normal.htm";
+ 				}
+-				break;
+ 			}
+ 			case "BONUS_FINALBOSS_SPECIAL":
+ 			{
+ 				final Instance world = player.getInstanceWorld();
+-				if (world != null)
+-				{
++				if (!canChooseBonus(player, npc, world))
++				{
++					return "bonus-unavailable.htm";
++				}
++				synchronized (world)
++				{
++					if (!canChooseBonus(player, npc, world))
++					{
++						return "bonus-unavailable.htm";
++					}
+ 					final boolean bossSpawned = world.getParameters().getBoolean("bonus_boss_spawned", false);
+ 					if (!bossSpawned)
+ 					{
+@@ -337,18 +363,17 @@
+ 							}
+ 							else
+ 							{
+-								player.sendMessage("Insufficient Items");
++								player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "У Вас недостаточно предметов." : "Insufficient Items");
+ 							}
+ 						}
+ 					}
+ 					else
+ 					{
+-						player.sendMessage("Special boss has already been spawned.");
++						player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Особый босс уже призван." : "Special boss has already been spawned.");
+ 					}
+ 					
+ 					return "hard.htm";
+ 				}
+-				break;
+ 			}
+ 			case "TELEPORT":
+ 			{
+diff --git a/dist/game/data/scripts/instances/ClanDungeon/bonus-unavailable.htm b/dist/game/data/scripts/instances/ClanDungeon/bonus-unavailable.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/scripts/instances/ClanDungeon/bonus-unavailable.htm
+@@ -0,0 +1 @@
++<html><body>The bonus raid is available only through Andish after clearing the main stage, to the clan and command channel leader.</body></html>
+diff --git a/dist/game/data/scripts/instances/MonsterArena/MonsterArena.java b/dist/game/data/scripts/instances/MonsterArena/MonsterArena.java
+--- a/dist/game/data/scripts/instances/MonsterArena/MonsterArena.java
++++ b/dist/game/data/scripts/instances/MonsterArena/MonsterArena.java
+@@ -30,6 +30,7 @@
+ import org.l2jmobius.gameserver.entity.clan.Clan;
+ import org.l2jmobius.gameserver.entity.clan.ClanMember;
+ import org.l2jmobius.gameserver.entity.instancezone.Instance;
++import org.l2jmobius.gameserver.entity.instancezone.SmallWorldDungeonGroups;
+ import org.l2jmobius.gameserver.managers.GlobalVariablesManager;
+ import org.l2jmobius.gameserver.mechanics.events.EventType;
+ import org.l2jmobius.gameserver.mechanics.events.ListenerRegisterType;
+@@ -131,12 +132,13 @@
+ 			{
+ 				// If you died, you may return to the arena.
+ 				final Clan clan = player.getClan();
+-				if ((clan != null) && (player.getCommandChannel() != null))
+-				{
+-					for (Player member : player.getCommandChannel().getMembers())
++				final var raidGroup = SmallWorldDungeonGroups.groupFor(player);
++				if ((clan != null) && (raidGroup != null))
++				{
++					for (Player member : raidGroup.getMembers())
+ 					{
+ 						final Instance world = member.getInstanceWorld();
+-						if ((world != null) && (world.getTemplateId() == TEMPLATE_ID) && (world.getPlayersCount() < 40) && (player.getClanId() == member.getClanId()))
++						if ((world != null) && (world.getTemplateId() == TEMPLATE_ID) && (world.getPlayersCount() < 40) && (player.getClanId() == member.getClanId()) && (player.isInCommandChannel() || world.isAllowed(player)))
+ 						{
+ 							player.teleToLocation(world.getNpc(MACHINE), true, world);
+ 							if ((world.getStatus() > 0) && (world.getStatus() < 5)) // Show remaining countdown.
+@@ -150,7 +152,7 @@
+ 				}
+ 				
+ 				// Clan checks.
+-				if ((clan == null) || (clan.getLeaderId() != player.getObjectId()) || (player.getCommandChannel() == null))
++				if ((clan == null) || (clan.getLeaderId() != player.getObjectId()) || (raidGroup == null))
+ 				{
+ 					return "30202-03.htm";
+ 				}
+@@ -161,7 +163,7 @@
+ 					return null;
+ 				}
+ 				
+-				for (Player member : player.getCommandChannel().getMembers())
++				for (Player member : raidGroup.getMembers())
+ 				{
+ 					if ((member.getClan() == null) || (member.getClanId() != player.getClanId()))
+ 					{
+diff --git a/dist/game/data/scripts/instances/ValakasTemple/Teleporter/ValakasTempleTeleport.java b/dist/game/data/scripts/instances/ValakasTemple/Teleporter/ValakasTempleTeleport.java
+--- a/dist/game/data/scripts/instances/ValakasTemple/Teleporter/ValakasTempleTeleport.java
++++ b/dist/game/data/scripts/instances/ValakasTemple/Teleporter/ValakasTempleTeleport.java
+@@ -27,7 +27,7 @@
+ 
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+-import org.l2jmobius.gameserver.entity.groups.CommandChannel;
++import org.l2jmobius.gameserver.entity.instancezone.SmallWorldDungeonGroups;
+ import org.l2jmobius.gameserver.managers.InstanceManager;
+ import org.l2jmobius.gameserver.mechanics.script.InstanceScript;
+ import org.l2jmobius.gameserver.network.SystemMessageId;
+@@ -68,6 +68,17 @@
+ 			}
+ 			case "VALAKAS_TEMPLE_ENTER_TO_INSTANCE":
+ 			{
++				if (SmallWorldDungeonGroups.allowsParty() && (player.getCommandChannel() == null) && (player.getParty() != null))
++				{
++					if (!player.getParty().isLeader(player))
++					{
++						player.sendPacket(SystemMessageId.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
++						return null;
++					}
++					enterInstance(player, npc, ValakasTemple.VALAKAS_TEMPLE_INSTANCE_ID);
++					return null;
++				}
++
+ 				if (checkRequirementsForEnter(player))
+ 				{
+ 					return PARME_NPC_ID + "-no_cc.htm";
+@@ -96,7 +107,7 @@
+ 				return true;
+ 			}
+ 			
+-			final CommandChannel currentChannel = requestor.getCommandChannel();
++			final var currentChannel = requestor.getCommandChannel();
+ 			if ((currentChannel.getMemberCount() < 15) || (currentChannel.getMemberCount() > 100))
+ 			{
+ 				currentChannel.getMembers().forEach(p -> p.sendPacket(SystemMessageId.YOU_CANNOT_ENTER_DUE_TO_THE_PARTY_HAVING_EXCEEDED_THE_LIMIT));
+diff --git a/java/org/l2jmobius/gameserver/entity/instancezone/InstanceTemplate.java b/java/org/l2jmobius/gameserver/entity/instancezone/InstanceTemplate.java
+--- a/java/org/l2jmobius/gameserver/entity/instancezone/InstanceTemplate.java
++++ b/java/org/l2jmobius/gameserver/entity/instancezone/InstanceTemplate.java
+@@ -89,6 +89,7 @@
+ 	// Conditions
+ 	private List<Condition> _conditions = Collections.emptyList();
+ 	private int _groupMask = GroupType.NONE.getMask();
++	private boolean _requiresCommandChannel;
+ 	
+ 	/**
+ 	 * @param set
+@@ -279,6 +280,7 @@
+ 			}
+ 		}
+ 		
++		_requiresCommandChannel = onlyCC;
+ 		// Reset group mask before setting new group.
+ 		_groupMask = 0;
+ 		
+@@ -300,6 +302,11 @@
+ 		}
+ 		
+ 		// Command channel
++		if (onlyCC && SmallWorldDungeonGroups.allowsParty() && (min <= PlayerConfig.ALT_PARTY_MAX_MEMBERS))
++		{
++			_groupMask |= GroupType.PARTY.getMask();
++		}
++
+ 		if (onlyCC || (max > 7))
+ 		{
+ 			_groupMask |= GroupType.COMMAND_CHANNEL.getMask();
+@@ -632,6 +639,13 @@
+ 			return null;
+ 		}
+ 		
++		// Телепортер Храма Валакаса отдельно проверяет обычную группу.
++		if ((_requiresCommandChannel || (_templateId == 230)) && SmallWorldDungeonGroups.allowsParty()
++			&& groupMaskContains(GroupType.PARTY) && (player.getParty() != null) && (player.getCommandChannel() == null))
++		{
++			return GroupType.PARTY;
++		}
++
+ 		// If player can override instance conditions then he can enter alone.
+ 		if (player.isGM())
+ 		{
+diff --git a/java/org/l2jmobius/gameserver/entity/instancezone/SmallWorldDungeonGroups.java b/java/org/l2jmobius/gameserver/entity/instancezone/SmallWorldDungeonGroups.java
+new file mode 100644
+--- /dev/null
++++ b/java/org/l2jmobius/gameserver/entity/instancezone/SmallWorldDungeonGroups.java
+@@ -0,0 +1,30 @@
++package org.l2jmobius.gameserver.entity.instancezone;
++
++import org.l2jmobius.gameserver.config.GrandBossConfig;
++import org.l2jmobius.gameserver.entity.actor.Player;
++import org.l2jmobius.gameserver.entity.groups.AbstractPlayerGroup;
++
++/** Командный канал в приоритете. Обычная группа учитывается при проверке входа в инстанс. */
++public final class SmallWorldDungeonGroups
++{
++	private SmallWorldDungeonGroups()
++	{
++	}
++
++	public static boolean allowsParty()
++	{
++		return GrandBossConfig.SMALL_WORLD_EPICS;
++	}
++
++	public static AbstractPlayerGroup groupFor(Player player)
++	{
++		final var channel = player.getCommandChannel();
++		return (channel != null) ? channel : (allowsParty() ? player.getParty() : null);
++	}
++
++	public static boolean leadsGroup(Player player)
++	{
++		final var group = groupFor(player);
++		return (group != null) && group.isLeader(player);
++	}
++}
+diff --git a/java/org/l2jmobius/gameserver/entity/instancezone/conditions/ConditionCommandChannel.java b/java/org/l2jmobius/gameserver/entity/instancezone/conditions/ConditionCommandChannel.java
+--- a/java/org/l2jmobius/gameserver/entity/instancezone/conditions/ConditionCommandChannel.java
++++ b/java/org/l2jmobius/gameserver/entity/instancezone/conditions/ConditionCommandChannel.java
+@@ -19,6 +19,7 @@
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.instancezone.InstanceTemplate;
++import org.l2jmobius.gameserver.entity.instancezone.SmallWorldDungeonGroups;
+ import org.l2jmobius.gameserver.network.SystemMessageId;
+ import org.l2jmobius.gameserver.util.StatSet;
+ 
+@@ -37,6 +38,6 @@
+ 	@Override
+ 	public boolean test(Player player, Npc npc)
+ 	{
+-		return player.isInCommandChannel();
++		return SmallWorldDungeonGroups.groupFor(player) != null;
+ 	}
+ }
+diff --git a/java/org/l2jmobius/gameserver/entity/instancezone/conditions/ConditionCommandChannelLeader.java b/java/org/l2jmobius/gameserver/entity/instancezone/conditions/ConditionCommandChannelLeader.java
+--- a/java/org/l2jmobius/gameserver/entity/instancezone/conditions/ConditionCommandChannelLeader.java
++++ b/java/org/l2jmobius/gameserver/entity/instancezone/conditions/ConditionCommandChannelLeader.java
+@@ -18,8 +18,8 @@
+ 
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+-import org.l2jmobius.gameserver.entity.groups.AbstractPlayerGroup;
+ import org.l2jmobius.gameserver.entity.instancezone.InstanceTemplate;
++import org.l2jmobius.gameserver.entity.instancezone.SmallWorldDungeonGroups;
+ import org.l2jmobius.gameserver.network.SystemMessageId;
+ import org.l2jmobius.gameserver.util.StatSet;
+ 
+@@ -38,7 +38,6 @@
+ 	@Override
+ 	public boolean test(Player player, Npc npc)
+ 	{
+-		final AbstractPlayerGroup group = player.getCommandChannel();
+-		return (group != null) && group.isLeader(player);
++		return SmallWorldDungeonGroups.leadsGroup(player);
+ 	}
+ }
+diff --git a/java/org/l2jmobius/gameserver/mechanics/script/InstanceScript.java b/java/org/l2jmobius/gameserver/mechanics/script/InstanceScript.java
+--- a/java/org/l2jmobius/gameserver/mechanics/script/InstanceScript.java
++++ b/java/org/l2jmobius/gameserver/mechanics/script/InstanceScript.java
+@@ -25,6 +25,7 @@
+ import java.util.Set;
+ 
+ import org.l2jmobius.gameserver.entity.Location;
++import org.l2jmobius.gameserver.config.GrandBossConfig;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.instancezone.Instance;
+@@ -170,7 +171,7 @@
+ 			}
+ 			
+ 			// Validate conditions for group.
+-			if (!player.isGM() && (!instanceTemplate.validateConditions(group, npc, this::showHtmlFile) || !validateConditions(group, npc, instanceTemplate)))
++			if ((!player.isGM() || (GrandBossConfig.SMALL_WORLD_EPICS && !player.isInCommandChannel() && (group.size() > 1))) && (!instanceTemplate.validateConditions(group, npc, this::showHtmlFile) || !validateConditions(group, npc, instanceTemplate)))
+ 			{
+ 				return;
+ 			}

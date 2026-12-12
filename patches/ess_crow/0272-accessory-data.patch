@@ -1,0 +1,814 @@
+diff --git a/dist/game/data/stats/items/104500-104599.xml b/dist/game/data/stats/items/104500-104599.xml
+--- a/dist/game/data/stats/items/104500-104599.xml
++++ b/dist/game/data/stats/items/104500-104599.xml
+@@ -1440,14 +1440,19 @@
+ 	</item>
+ 	<item id="104582" name="Immortal Ring" type="Armor">
+ 		<!-- A ring imbued with the power of immortality. Can be enchanted with Scroll: Enchant Rare Accessories. Max enchant value: +5. <font color=ff6666>Note!</font>. Cannot be enchanted with blessed/ stable scrolls. Effects of two identical rings do not stack. -->
++		<set name="bodypart" val="rfinger;lfinger" />
++		<set name="enchant_limit" val="5" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="enchant_enabled" val="true" />
+-		<set name="is_tradable" val="false" />
++		<set name="is_tradable" val="true" />
+ 		<set name="is_dropable" val="false" />
+ 		<set name="is_sellable" val="false" />
+ 		<set name="is_freightable" val="true" />
+-		<set name="is_stackable" val="true" />
++		<set name="icon" val="icon.level_reward_immortal_ring_i01" />
++		<set name="material" val="GOLD" />
++		<set name="weight" val="150" />
++		<set name="is_stackable" val="false" />
+ 		<stats>
+ 			<stat type="mDef">61</stat>
+ 		</stats>
+diff --git a/dist/game/data/stats/items/105300-105399.xml b/dist/game/data/stats/items/105300-105399.xml
+--- a/dist/game/data/stats/items/105300-105399.xml
++++ b/dist/game/data/stats/items/105300-105399.xml
+@@ -2566,17 +2566,29 @@
+ 		</stats>
+ 	</item>
+ 	<item id="105397" name="Fafurion's Ring" type="Armor">
++		<set name="icon" val="icon.ring_of_fafurion_i00" />
+ 		<!-- A ring imbued with Fafurion's power. Can be enchanted with Scroll: Enchant Rare Accessories. Max enchant value: +6. <font color=ff6666>Note!</font>. Effects of two or more items with the same name do not stack -->
+-		<set name="default_action" val="EQUIP" />
+-		<set name="immediate_effect" val="true" />
+-		<set name="enchant_enabled" val="true" />
+-		<set name="is_dropable" val="false" />
+-		<set name="is_sellable" val="false" />
+-		<set name="is_freightable" val="true" />
+-		<set name="is_stackable" val="true" />
++		<set name="bodypart" val="rfinger;lfinger" />
++		<set name="enchant_limit" val="6" />
++		<set name="default_action" val="EQUIP" />
++		<set name="immediate_effect" val="true" />
++		<set name="enchant_enabled" val="true" />
++		<set name="is_dropable" val="false" />
++		<set name="is_sellable" val="false" />
++		<set name="is_freightable" val="true" />
++		<set name="is_stackable" val="false" />
+ 		<stats>
+ 			<stat type="mDef">80</stat>
+ 		</stats>
++		<skills>
++			<skill id="50972" level="1" />
++			<skill id="50972" level="2" type="ON_ENCHANT" type_value="1" />
++			<skill id="50972" level="3" type="ON_ENCHANT" type_value="2" />
++			<skill id="50972" level="4" type="ON_ENCHANT" type_value="3" />
++			<skill id="50972" level="5" type="ON_ENCHANT" type_value="4" />
++			<skill id="50972" level="6" type="ON_ENCHANT" type_value="5" />
++			<skill id="50972" level="7" type="ON_ENCHANT" type_value="6" />
++		</skills>
+ 	</item>
+ 	<item id="105398" name="Fafurion's Ring" additionalName="Sealed" type="Armor">
+ 		<!-- A ring imbued with Fafurion's power. Can be enchanted with Scroll: Enchant Rare Accessories. Max enchant value: +6. <font color=ff6666>Note!</font>. Effects of two or more items with the same name do not stack -->
+diff --git a/dist/game/data/stats/skills/50400-50499.xml b/dist/game/data/stats/skills/50400-50499.xml
+--- a/dist/game/data/stats/skills/50400-50499.xml
++++ b/dist/game/data/stats/skills/50400-50499.xml
+@@ -4636,6 +4636,278 @@
+ 					<value level="11">7</value>
+ 				</skillLevel>
+ 				<targetType>SELF</targetType>
++			</effect>
++		</effects>
++	</skill>
++	<skill id="50459" name="Fafurion's Belt" fromLevel="12" toLevel="17">
++		<icon>icon.dragon_belt_2</icon>
++		<operateType>P</operateType>
++		<effects>
++			<effect name="StatUp">
++				<amount>
++					<value level="12">7</value>
++					<value level="13">7</value>
++					<value level="14">8</value>
++					<value level="15">8</value>
++					<value level="16">9</value>
++					<value level="17">10</value>
++				</amount>
++				<stat>STR</stat>
++			</effect>
++			<effect name="StatUp">
++				<amount>
++					<value level="12">7</value>
++					<value level="13">7</value>
++					<value level="14">8</value>
++					<value level="15">8</value>
++					<value level="16">9</value>
++					<value level="17">10</value>
++				</amount>
++				<stat>INT</stat>
++			</effect>
++			<effect name="StatUp">
++				<amount>
++					<value level="12">7</value>
++					<value level="13">8</value>
++					<value level="14">8</value>
++					<value level="15">9</value>
++					<value level="16">9</value>
++					<value level="17">10</value>
++				</amount>
++				<stat>DEX</stat>
++			</effect>
++			<effect name="StatUp">
++				<amount>
++					<value level="12">7</value>
++					<value level="13">8</value>
++					<value level="14">8</value>
++					<value level="15">9</value>
++					<value level="16">9</value>
++					<value level="17">10</value>
++				</amount>
++				<stat>WIT</stat>
++			</effect>
++			<effect name="StatUp">
++				<amount>
++					<value level="12">7</value>
++					<value level="13">8</value>
++					<value level="14">8</value>
++					<value level="15">9</value>
++					<value level="16">9</value>
++					<value level="17">10</value>
++				</amount>
++				<stat>CON</stat>
++			</effect>
++			<effect name="StatUp">
++				<amount>
++					<value level="12">7</value>
++					<value level="13">8</value>
++					<value level="14">8</value>
++					<value level="15">9</value>
++					<value level="16">9</value>
++					<value level="17">10</value>
++				</amount>
++				<stat>MEN</stat>
++			</effect>
++			<effect name="WeightLimit">
++				<amount>
++					<value level="12">13000</value>
++					<value level="13">14000</value>
++					<value level="14">15000</value>
++					<value level="15">16000</value>
++					<value level="16">18000</value>
++					<value level="17">20000</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MaxHp">
++				<amount>
++					<value level="12">2500</value>
++					<value level="13">3000</value>
++					<value level="14">3500</value>
++					<value level="15">4000</value>
++					<value level="16">4500</value>
++					<value level="17">5000</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MaxMp">
++				<amount>
++					<value level="12">1000</value>
++					<value level="13">1200</value>
++					<value level="14">1400</value>
++					<value level="15">1600</value>
++					<value level="16">2000</value>
++					<value level="17">2500</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MaxCp">
++				<amount>
++					<value level="12">2500</value>
++					<value level="13">3000</value>
++					<value level="14">3500</value>
++					<value level="15">4000</value>
++					<value level="16">4500</value>
++					<value level="17">5000</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="AdditionalPotionHp">
++				<amount>
++					<value level="12">400</value>
++					<value level="13">420</value>
++					<value level="14">440</value>
++					<value level="15">460</value>
++					<value level="16">480</value>
++					<value level="17">500</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="AdditionalPotionMp">
++				<amount>120</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="HealEffect">
++				<amount>
++					<value level="12">21</value>
++					<value level="13">22</value>
++					<value level="14">24</value>
++					<value level="15">26</value>
++					<value level="16">28</value>
++					<value level="17">30</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="ReduceDamage">
++				<amount>
++					<value level="12">14</value>
++					<value level="13">16</value>
++					<value level="14">20</value>
++					<value level="15">21</value>
++					<value level="16">23</value>
++					<value level="17">25</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PhysicalAttack">
++				<amount>
++					<value level="12">500</value>
++					<value level="13">1000</value>
++					<value level="14">2000</value>
++					<value level="15">3000</value>
++					<value level="16">4000</value>
++					<value level="17">5000</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MagicalAttack">
++				<amount>
++					<value level="12">500</value>
++					<value level="13">1000</value>
++					<value level="14">2000</value>
++					<value level="15">3000</value>
++					<value level="16">4000</value>
++					<value level="17">5000</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="PhysicalDefence">
++				<amount>
++					<value level="12">500</value>
++					<value level="13">1000</value>
++					<value level="14">2000</value>
++					<value level="15">3000</value>
++					<value level="16">4000</value>
++					<value level="17">5000</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MagicalDefence">
++				<amount>
++					<value level="12">500</value>
++					<value level="13">1000</value>
++					<value level="14">2000</value>
++					<value level="15">3000</value>
++					<value level="16">4000</value>
++					<value level="17">5000</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="PhysicalAttackSpeed">
++				<amount>
++					<value level="12">250</value>
++					<value level="13">300</value>
++					<value level="14">400</value>
++					<value level="15">600</value>
++					<value level="16">800</value>
++					<value level="17">1000</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MagicalAttackSpeed">
++				<amount>
++					<value level="12">250</value>
++					<value level="13">300</value>
++					<value level="14">400</value>
++					<value level="15">600</value>
++					<value level="16">800</value>
++					<value level="17">1000</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="CriticalRate">
++				<amount>100</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MagicCriticalRate">
++				<amount>100</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="PhysicalSkillCriticalRate">
++				<amount>100</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="ExpModify">
++				<amount>
++					<value level="12">5</value>
++					<value level="13">10</value>
++					<value level="14">15</value>
++					<value level="15">20</value>
++					<value level="16">25</value>
++					<value level="17">30</value>
++				</amount>
++			</effect>
++			<effect name="SpModify">
++				<amount>
++					<value level="12">5</value>
++					<value level="13">10</value>
++					<value level="14">15</value>
++					<value level="15">20</value>
++					<value level="16">25</value>
++					<value level="17">30</value>
++				</amount>
++			</effect>
++			<effect name="TriggerAccessoryOnHit">
++				<targetType>SELF</targetType>
++				<amount>
++					<value level="12">5</value>
++					<value level="13">6</value>
++					<value level="14">7</value>
++					<value level="15">8</value>
++					<value level="16">9</value>
++					<value level="17">10</value>
++				</amount>
++				<skillId>51510</skillId>
++				<skillLevel>
++					<value level="12">1</value>
++					<value level="13">2</value>
++					<value level="14">3</value>
++					<value level="15">4</value>
++					<value level="16">5</value>
++					<value level="17">6</value>
++				</skillLevel>
++				<directDamageOnly>true</directDamageOnly>
+ 			</effect>
+ 		</effects>
+ 	</skill>
+@@ -5517,6 +5789,251 @@
+ 					<value level="9">5</value>
+ 					<value level="10">6</value>
+ 				</skillLevel>
++			</effect>
++		</effects>
++	</skill>
++	<skill id="50466" name="Transcendent Talisman of Hellbound" fromLevel="11" toLevel="16">
++		<icon>icon.talisman_of_heaven_i00</icon>
++		<operateType>P</operateType>
++		<effects>
++			<effect name="MaxHp">
++				<amount>
++					<value level="11">7000</value>
++					<value level="12">9000</value>
++					<value level="13">11000</value>
++					<value level="14">14000</value>
++					<value level="15">17000</value>
++					<value level="16">20000</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="PhysicalAttack">
++				<amount>
++					<value level="11">1000</value>
++					<value level="12">1750</value>
++					<value level="13">2500</value>
++					<value level="14">3250</value>
++					<value level="15">4000</value>
++					<value level="16">5000</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MagicalAttack">
++				<amount>
++					<value level="11">1000</value>
++					<value level="12">1750</value>
++					<value level="13">2500</value>
++					<value level="14">3250</value>
++					<value level="15">4000</value>
++					<value level="16">5000</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="PhysicalDefence">
++				<amount>
++					<value level="11">2000</value>
++					<value level="12">3000</value>
++					<value level="13">4000</value>
++					<value level="14">6000</value>
++					<value level="15">8000</value>
++					<value level="16">10000</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MagicalDefence">
++				<amount>
++					<value level="11">2000</value>
++					<value level="12">3000</value>
++					<value level="13">4000</value>
++					<value level="14">6000</value>
++					<value level="15">8000</value>
++					<value level="16">10000</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="PhysicalAttackSpeed">
++				<amount>200</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MagicalAttackSpeed">
++				<amount>200</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="Speed">
++				<amount>10</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="Accuracy">
++				<amount>10</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MagicAccuracy">
++				<amount>10</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="PvpPhysicalAttackDefenceBonus">
++				<amount>20</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PvpPhysicalSkillDefenceBonus">
++				<amount>20</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PvpMagicalSkillDefenceBonus">
++				<amount>20</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PvePhysicalAttackDamageBonus">
++				<amount>
++					<value level="11">4</value>
++					<value level="12">5</value>
++					<value level="13">6</value>
++					<value level="14">7</value>
++					<value level="15">8</value>
++					<value level="16">10</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PvePhysicalSkillDamageBonus">
++				<amount>
++					<value level="11">4</value>
++					<value level="12">5</value>
++					<value level="13">6</value>
++					<value level="14">7</value>
++					<value level="15">8</value>
++					<value level="16">10</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PveMagicalSkillDamageBonus">
++				<amount>
++					<value level="11">4</value>
++					<value level="12">5</value>
++					<value level="13">6</value>
++					<value level="14">7</value>
++					<value level="15">8</value>
++					<value level="16">10</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="ExpModify">
++				<amount>
++					<value level="11">25</value>
++					<value level="12">30</value>
++					<value level="13">35</value>
++					<value level="14">40</value>
++					<value level="15">45</value>
++					<value level="16">50</value>
++				</amount>
++			</effect>
++			<effect name="SpModify">
++				<amount>
++					<value level="11">25</value>
++					<value level="12">30</value>
++					<value level="13">35</value>
++					<value level="14">40</value>
++					<value level="15">45</value>
++					<value level="16">50</value>
++				</amount>
++			</effect>
++			<effect name="DefenceCriticalDamage">
++				<amount>
++					<value level="11">12</value>
++					<value level="12">14</value>
++					<value level="13">16</value>
++					<value level="14">18</value>
++					<value level="15">20</value>
++					<value level="16">22</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="DefenceMagicCriticalDamage">
++				<amount>
++					<value level="11">12</value>
++					<value level="12">14</value>
++					<value level="13">16</value>
++					<value level="14">18</value>
++					<value level="15">20</value>
++					<value level="16">22</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="DefencePhysicalSkillCriticalDamage">
++				<amount>
++					<value level="11">12</value>
++					<value level="12">14</value>
++					<value level="13">16</value>
++					<value level="14">18</value>
++					<value level="15">20</value>
++					<value level="16">22</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="ResistAbnormalByCategory">
++				<amount>-10</amount>
++				<slot>DEBUFF</slot>
++			</effect>
++			<effect name="AttackTrait">
++				<KNOCKBACK>
++					<value level="11">5</value>
++					<value level="12">7</value>
++					<value level="13">10</value>
++					<value level="14">12</value>
++					<value level="15">15</value>
++					<value level="16">20</value>
++				</KNOCKBACK>
++				<KNOCKDOWN>
++					<value level="11">5</value>
++					<value level="12">7</value>
++					<value level="13">10</value>
++					<value level="14">12</value>
++					<value level="15">15</value>
++					<value level="16">20</value>
++				</KNOCKDOWN>
++			</effect>
++			<effect name="DefenceTrait">
++				<KNOCKBACK>
++					<value level="11">5</value>
++					<value level="12">7</value>
++					<value level="13">10</value>
++					<value level="14">12</value>
++					<value level="15">15</value>
++					<value level="16">20</value>
++				</KNOCKBACK>
++				<KNOCKDOWN>
++					<value level="11">5</value>
++					<value level="12">7</value>
++					<value level="13">10</value>
++					<value level="14">12</value>
++					<value level="15">15</value>
++					<value level="16">20</value>
++				</KNOCKDOWN>
++			</effect>
++			<effect name="TriggerAccessoryOnAttack" fromLevel="11" toLevel="16">
++				<targetType>ENEMY</targetType>
++				<chance>2</chance>
++				<excludedSkillId>50467</excludedSkillId>
++				<skillId>50467</skillId>
++				<skillLevel>
++					<value level="11">7</value>
++					<value level="12">8</value>
++					<value level="13">9</value>
++					<value level="14">10</value>
++					<value level="15">11</value>
++					<value level="16">12</value>
++				</skillLevel>
++			</effect>
++
++			<effect name="DefenceIgnoreRemoval">
++				<amount>
++					<value level="11">5</value>
++					<value level="12">10</value>
++					<value level="13">15</value>
++					<value level="14">20</value>
++					<value level="15">25</value>
++					<value level="16">30</value>
++				</amount>
++				<mode>PER</mode>
+ 			</effect>
+ 		</effects>
+ 	</skill>
+diff --git a/dist/game/data/stats/skills/50600-50699.xml b/dist/game/data/stats/skills/50600-50699.xml
+--- a/dist/game/data/stats/skills/50600-50699.xml
++++ b/dist/game/data/stats/skills/50600-50699.xml
+@@ -6328,6 +6328,211 @@
+ 			</effect>
+ 		</effects>
+ 	</skill>
++	<skill id="50689" name="Blessed Heavenly Talisman" fromLevel="12" toLevel="22">
++		<icon>icon.talisman_of_heaven_i00</icon>
++		<operateType>P</operateType>
++		<effects>
++			<effect name="PhysicalDefence">
++				<amount>
++					<value level="12">300</value>
++					<value level="13">500</value>
++					<value level="14">700</value>
++					<value level="15">900</value>
++					<value level="16">1100</value>
++					<value level="17">1300</value>
++					<value level="18">1500</value>
++					<value level="19">1700</value>
++					<value level="20">1900</value>
++					<value level="21">2200</value>
++					<value level="22">3000</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MagicalDefence">
++				<amount>
++					<value level="12">300</value>
++					<value level="13">500</value>
++					<value level="14">700</value>
++					<value level="15">900</value>
++					<value level="16">1100</value>
++					<value level="17">1300</value>
++					<value level="18">1500</value>
++					<value level="19">1700</value>
++					<value level="20">1900</value>
++					<value level="21">2200</value>
++					<value level="22">3000</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MaxHp">
++				<amount>
++					<value level="12">300</value>
++					<value level="13">500</value>
++					<value level="14">700</value>
++					<value level="15">900</value>
++					<value level="16">1100</value>
++					<value level="17">1300</value>
++					<value level="18">1500</value>
++					<value level="19">1700</value>
++					<value level="20">1900</value>
++					<value level="21">2200</value>
++					<value level="22">3000</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="DefenceCriticalDamage">
++				<amount>
++					<value level="12">1.5</value>
++					<value level="13">2.5</value>
++					<value level="14">3.5</value>
++					<value level="15">4.5</value>
++					<value level="16">5.5</value>
++					<value level="17">6.5</value>
++					<value level="18">8</value>
++					<value level="19">10</value>
++					<value level="20">12</value>
++					<value level="21">14</value>
++					<value level="22">17</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="DefenceMagicCriticalDamage">
++				<amount>
++					<value level="12">1.5</value>
++					<value level="13">2.5</value>
++					<value level="14">3.5</value>
++					<value level="15">4.5</value>
++					<value level="16">5.5</value>
++					<value level="17">6.5</value>
++					<value level="18">8</value>
++					<value level="19">10</value>
++					<value level="20">12</value>
++					<value level="21">14</value>
++					<value level="22">17</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="DefencePhysicalSkillCriticalDamage">
++				<amount>
++					<value level="12">1.5</value>
++					<value level="13">2.5</value>
++					<value level="14">3.5</value>
++					<value level="15">4.5</value>
++					<value level="16">5.5</value>
++					<value level="17">6.5</value>
++					<value level="18">8</value>
++					<value level="19">10</value>
++					<value level="20">12</value>
++					<value level="21">14</value>
++					<value level="22">17</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="CriticalDamage">
++				<amount>
++					<value level="12">0</value>
++					<value level="13">0</value>
++					<value level="14">0</value>
++					<value level="15">0</value>
++					<value level="16">0</value>
++					<value level="17">0</value>
++					<value level="18">0</value>
++					<value level="19">0</value>
++					<value level="20">4</value>
++					<value level="21">7</value>
++					<value level="22">15</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="MagicCriticalDamage">
++				<amount>
++					<value level="12">0</value>
++					<value level="13">0</value>
++					<value level="14">0</value>
++					<value level="15">0</value>
++					<value level="16">0</value>
++					<value level="17">0</value>
++					<value level="18">0</value>
++					<value level="19">0</value>
++					<value level="20">4</value>
++					<value level="21">7</value>
++					<value level="22">15</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PhysicalSkillCriticalDamage">
++				<amount>
++					<value level="12">0</value>
++					<value level="13">0</value>
++					<value level="14">0</value>
++					<value level="15">0</value>
++					<value level="16">0</value>
++					<value level="17">0</value>
++					<value level="18">0</value>
++					<value level="19">0</value>
++					<value level="20">4</value>
++					<value level="21">7</value>
++					<value level="22">15</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="DefenceTrait">
++				<BOW>
++					<value level="12">0</value>
++					<value level="13">0</value>
++					<value level="14">0</value>
++					<value level="15">0</value>
++					<value level="16">0</value>
++					<value level="17">0</value>
++					<value level="18">3</value>
++					<value level="19">5</value>
++					<value level="20">7</value>
++					<value level="21">9</value>
++					<value level="22">12</value>
++				</BOW>
++				<SLEEP>
++					<value level="12">0</value>
++					<value level="13">0</value>
++					<value level="14">0</value>
++					<value level="15">0</value>
++					<value level="16">0</value>
++					<value level="17">0</value>
++					<value level="18">0</value>
++					<value level="19">4</value>
++					<value level="20">7</value>
++					<value level="21">10</value>
++					<value level="22">15</value>
++				</SLEEP>
++				<HOLD>
++					<value level="12">0</value>
++					<value level="13">0</value>
++					<value level="14">0</value>
++					<value level="15">0</value>
++					<value level="16">0</value>
++					<value level="17">0</value>
++					<value level="18">0</value>
++					<value level="19">4</value>
++					<value level="20">7</value>
++					<value level="21">10</value>
++					<value level="22">15</value>
++				</HOLD>
++			</effect>
++			<effect name="ReduceDamage" fromLevel="22" toLevel="22">
++				<amount>2</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="TriggerAccessoryOnHit" fromLevel="21" toLevel="22">
++				<targetType>ENEMY</targetType>
++				<amount>
++					<value level="21">1.5</value>
++					<value level="22">3</value>
++				</amount>
++				<skillId>50690</skillId>
++				<skillLevel>1</skillLevel>
++				<directDamageOnly>true</directDamageOnly>
++			</effect>
++		</effects>
++	</skill>
+ 	<skill id="50690" toLevel="1" name="Limit Set">
+ 		<!-- Fixed number of attacks: 1. -->
+ 		<icon>icon.talisman_of_heaven_i00</icon>

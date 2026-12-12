@@ -343,7 +343,7 @@ async function poll() {
   }
   const job = last.job;
   if (job && job.done) {
-    const key = `${job.chronicle}|${job.action}|${job.step}|${job.error}`;
+    const key = job.id ?? `${job.chronicle}|${job.action}|${job.step}|${job.error}`;
     if (key !== lastJobKey) {
       lastJobKey = key;
       if (job.error) toast(job.cancelled ? job.error : `Не получилось: ${job.error}`, !job.cancelled);
@@ -473,13 +473,7 @@ async function pickClient(id) {
     renderMain();
     // Клиент 4game на штатной system — сразу предложить русский (решение автора 2026-10-21: язык выбирает пользователь).
     const lang = await api.client_language(id).catch(() => null);
-    if (lang?.supported && lang.current === 'en' && !lang.ruReady && await askModal({ title: 'Русский в клиенте?', ok: 'Сделать русский',
-      body: '<p>Клиент 4game запускается на английском (EU). Лаунчер может сделать рядом system_ru — копию системы с языком Russia: чат и ввод кириллицей, меню остаются английскими. Штатная system не меняется; переключить потом — «Настройки сервера» → «Клиент и сеть».</p>' })) {
-      const res = await api.set_client_language(id, 'ru');
-      if (!res.ok) return toast(res.error, true);
-      toast('Делаю system_ru — прогресс в строке состояния.');
-      await poll();
-    }
+    if (lang?.supported && lang.current === 'en' && !lang.ruReady) await chooseRussianClient(id, lang.ruTextsSupported);
   };
   const draw = async (refresh) => {
     box.innerHTML = `<h2>Клиент ${esc(byId(id)?.name || id)}</h2><p class="note">Ищу клиенты на дисках — до 25 секунд…</p>`;
@@ -1613,6 +1607,27 @@ async function renderFresh(id) {
   card.querySelector('.row2')?.before(line);
 }
 
+async function chooseRussianClient(id, canImport, importOnly = false) {
+  const intro = importOnly ? '' : '<p>Лаунчер создаст отдельную папку system_ru для ввода кириллицей. Переключить язык можно в разделе «Клиент и сеть».</p>';
+  const files = canImport ? `${importOnly ? '' : '<p>Если пропустить этот шаг, тексты меню останутся английскими.</p>'}
+    <label for="ruFolder">Папка с русскими DAT от Essence 542</label>
+    <div class="row2"><input id="ruFolder" class="field" style="flex:1"><button class="sbtn" id="ruPick">Выбрать…</button></div>`
+    : '<p>Тексты меню останутся английскими.</p>';
+  const asked = askModal({ title: importOnly ? 'Подключить русские тексты' : 'Русский в клиенте?', ok: importOnly ? 'Подключить' : 'Сделать русский', body: intro + files });
+  const folder = canImport ? $('ruFolder') : null;
+  if (folder) $('ruPick').onclick = async () => {
+    const r = await api.pick_folder();
+    if (r.ok) folder.value = r.path;
+    else if (!r.cancelled) toast(r.error, true);
+  };
+  if (!await asked) return;
+  const source = folder?.value.trim();
+  if (importOnly && !source) return toast('Укажи папку с русскими DAT от Essence 542.', true);
+  const r = await api.set_client_language(id, 'ru', source || null);
+  if (!r.ok) return toast(r.error, true);
+  await poll();
+}
+
 // Язык клиента 4game (Classic, Essence; Api.client_language, l2hub/clientsys.py): штатная system — английский (EU),
 // system_ru — копия с языком Russia: ввод кириллицей; тексты русские, только если в неё положены тексты той же сборки.
 async function renderLang(id) {
@@ -1624,10 +1639,13 @@ async function renderLang(id) {
   box.innerHTML = `<h3>Язык клиента<span class="src">${lang === 'ru' ? 'system_ru' : 'system'}</span></h3>
     <div class="seg modes" id="langSeg"><button data-lang="ru" class="${lang === 'ru' ? 'on' : ''}">Русский</button><button data-lang="en" class="${lang === 'en' ? 'on' : ''}">English</button></div>
     <div class="note">${!r.client ? 'Сначала укажи папку клиента.' : lang === 'ru'
-      ? 'Клиент запускается из system_ru — копии штатной системы с языком Russia: чат и ввод — кириллицей. Тексты меню — те, что лежат в system_ru: у EU-клиента своих русских нет, остаются английские.'
-      : `Клиент запускается из штатной system (EU, английский). ${r.ruReady ? 'Русская system_ru уже есть — переключение мгновенное.' : 'Русский — лаунчер сделает system_ru, копию системы с языком Russia (штатная не меняется), это займёт минуту.'}`}</div>`;
+      ? 'Клиент запускается из system_ru. Язык меню зависит от текстов в этой папке.'
+      : `Клиент запускается из штатной system (EU, английский). ${r.ruReady ? 'Русская system_ru уже есть — переключение мгновенное.' : 'Русский — лаунчер сделает system_ru, копию системы с языком Russia (штатная не меняется), это займёт минуту.'}`}</div>
+    ${r.ruTextsSupported && r.client ? '<button class="sbtn" id="ruTexts">Подключить русские тексты…</button>' : ''}`;
+  if ($('ruTexts')) $('ruTexts').onclick = () => chooseRussianClient(id, true, true);
   box.querySelectorAll('[data-lang]').forEach((b) => (b.onclick = async () => {
     if (b.dataset.lang === lang) return;
+    if (b.dataset.lang === 'ru' && !r.ruReady) return chooseRussianClient(id, r.ruTextsSupported);
     const res = await api.set_client_language(id, b.dataset.lang);
     if (!res.ok) return toast(res.error, true);
     toast(b.dataset.lang === 'ru' && !r.ruReady ? 'Делаю system_ru — прогресс в строке состояния.' : 'Переключаю язык клиента…');

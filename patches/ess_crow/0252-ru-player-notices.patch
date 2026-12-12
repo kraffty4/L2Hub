@@ -1,0 +1,1142 @@
+diff --git a/dist/game/data/scripts/ai/areas/FairyInvadedLands/FairyInvadedLands.java b/dist/game/data/scripts/ai/areas/FairyInvadedLands/FairyInvadedLands.java
+--- a/dist/game/data/scripts/ai/areas/FairyInvadedLands/FairyInvadedLands.java
++++ b/dist/game/data/scripts/ai/areas/FairyInvadedLands/FairyInvadedLands.java
+@@ -24,6 +24,7 @@
+ import java.util.concurrent.atomic.AtomicInteger;
+ import java.util.logging.Logger;
+ 
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.data.xml.SpawnData;
+ import org.l2jmobius.gameserver.entity.World;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+@@ -149,7 +150,7 @@
+ 	public void onKill(Npc npc, Player killer, boolean isSummon)
+ 	{
+ 		final int count = KILL_COUNTER.incrementAndGet();
+-		killer.sendMessage("Killer count: " + count + " /500");
++		killer.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(killer.getLang())) ? "Побеждено монстров: " + count + " /500" : "Killer count: " + count + " /500");
+ 		if (count >= 500)
+ 		{
+ 			startQuestTimer("spawn", 1000, null, null);
+diff --git a/dist/game/data/scripts/ai/bosses/Kuka/Kuka.java b/dist/game/data/scripts/ai/bosses/Kuka/Kuka.java
+--- a/dist/game/data/scripts/ai/bosses/Kuka/Kuka.java
++++ b/dist/game/data/scripts/ai/bosses/Kuka/Kuka.java
+@@ -22,6 +22,7 @@
+ 
+ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.commons.time.SchedulingPattern;
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.data.SpawnTable;
+ import org.l2jmobius.gameserver.data.xml.NpcData;
+ import org.l2jmobius.gameserver.data.xml.SkillData;
+@@ -150,7 +151,7 @@
+ 		if (creature.isPlayer() && !canMoveToZone((Player) creature))
+ 		{
+ 			creature.teleToLocation(TELEPORT_OUT_LOC);
+-			creature.sendMessage("Nobody can go through the secret pathway now.");
++			creature.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && (creature.asPlayer() != null) && "ru".equalsIgnoreCase(creature.asPlayer().getLang())) ? "Сейчас тайный проход закрыт." : "Nobody can go through the secret pathway now.");
+ 		}
+ 	}
+ 	
+diff --git a/dist/game/data/scripts/ai/bosses/SevenSignsRBs/SevenSignsRBs.java b/dist/game/data/scripts/ai/bosses/SevenSignsRBs/SevenSignsRBs.java
+--- a/dist/game/data/scripts/ai/bosses/SevenSignsRBs/SevenSignsRBs.java
++++ b/dist/game/data/scripts/ai/bosses/SevenSignsRBs/SevenSignsRBs.java
+@@ -22,6 +22,7 @@
+ 
+ import java.util.List;
+ 
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.entity.Location;
+ import org.l2jmobius.gameserver.entity.actor.Creature;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+@@ -89,7 +90,7 @@
+ 			{
+ 				if (DatabaseSpawnManager.getInstance().getStatus(ANAKIM) != RaidBossStatus.ALIVE)
+ 				{
+-					player.sendMessage("Anakim is not present at the moment");
++					player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Сейчас Анаким нет в святилище." : "Anakim is not present at the moment");
+ 					break;
+ 				}
+ 				
+@@ -100,7 +101,7 @@
+ 					final List<Player> members = (isInCC) ? party.getCommandChannel().getMembers() : party.getMembers();
+ 					if (members.size() > (MAX_PLAYERS_IN_ZONE - ANAKIM_ZONE.getPlayersInside().size()))
+ 					{
+-						player.sendMessage("Anakims Sanctum reached " + MAX_PLAYERS_IN_ZONE + " players. You cannot enter now.");
++						player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Святилище Анаким переполнено. Предел участников: " + MAX_PLAYERS_IN_ZONE + "." : "Anakims Sanctum reached " + MAX_PLAYERS_IN_ZONE + " players. You cannot enter now.");
+ 					}
+ 					else
+ 					{
+@@ -125,7 +126,7 @@
+ 				{
+ 					if (!player.isInsideRadius3D(npc, 1000))
+ 					{
+-						player.sendMessage("You must go closer to Gatekeeper Spirit.");
++						player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Подойдите ближе к Духу Хранителя Портала." : "You must go closer to Gatekeeper Spirit.");
+ 						break;
+ 					}
+ 					
+@@ -137,7 +138,7 @@
+ 			{
+ 				if (DatabaseSpawnManager.getInstance().getStatus(LILITH) != RaidBossStatus.ALIVE)
+ 				{
+-					player.sendMessage("Lilith is not present at the moment");
++					player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Сейчас Лилит нет в святилище." : "Lilith is not present at the moment");
+ 					break;
+ 				}
+ 				
+@@ -148,7 +149,7 @@
+ 					final List<Player> members = (isInCC) ? party.getCommandChannel().getMembers() : party.getMembers();
+ 					if (members.size() > (MAX_PLAYERS_IN_ZONE - LILITH_ZONE.getPlayersInside().size()))
+ 					{
+-						player.sendMessage("Lilith Sanctum reached " + MAX_PLAYERS_IN_ZONE + " players. You cannot enter now.");
++						player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Святилище Лилит переполнено. Предел участников: " + MAX_PLAYERS_IN_ZONE + "." : "Lilith Sanctum reached " + MAX_PLAYERS_IN_ZONE + " players. You cannot enter now.");
+ 					}
+ 					else
+ 					{
+@@ -173,7 +174,7 @@
+ 				{
+ 					if (!player.isInsideRadius3D(npc, 1000))
+ 					{
+-						player.sendMessage("You must go closer to Gatekeeper Spirit.");
++						player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Подойдите ближе к Духу Хранителя Портала." : "You must go closer to Gatekeeper Spirit.");
+ 						break;
+ 					}
+ 					
+diff --git a/dist/game/data/scripts/ai/others/AdditionalServicesAdvisor/AdditionalServicesAdvisor.java b/dist/game/data/scripts/ai/others/AdditionalServicesAdvisor/AdditionalServicesAdvisor.java
+--- a/dist/game/data/scripts/ai/others/AdditionalServicesAdvisor/AdditionalServicesAdvisor.java
++++ b/dist/game/data/scripts/ai/others/AdditionalServicesAdvisor/AdditionalServicesAdvisor.java
+@@ -23,6 +23,7 @@
+ import java.util.ArrayList;
+ import java.util.List;
+ 
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.data.enums.CategoryType;
+ import org.l2jmobius.gameserver.data.xml.ClassListData;
+ import org.l2jmobius.gameserver.entity.Location;
+@@ -161,13 +162,13 @@
+ 					boolean female = split[2].equals("female");
+ 					if (female && isMaleOnlyClass(selectedClass))
+ 					{
+-						player.sendMessage("You can't choose female for these classes. Changed to male.");
++						player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Для выбранного класса женский пол недоступен. Выбран мужской пол." : "You can't choose female for these classes. Changed to male.");
+ 						female = false;
+ 					}
+ 					
+ 					if (!female && isFemaleOnlyClass(selectedClass))
+ 					{
+-						player.sendMessage("You can't choose male for these classes. Changed to female.");
++						player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Для выбранного класса мужской пол недоступен. Выбран женский пол." : "You can't choose male for these classes. Changed to female.");
+ 						female = true;
+ 					}
+ 					
+@@ -184,13 +185,13 @@
+ 					final boolean female = split[2].equals("female");
+ 					if (female && isMaleOnlyClass(selectedClass))
+ 					{
+-						player.sendMessage("You can't choose female for these classes.");
++						player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Для выбранного класса женский пол недоступен." : "You can't choose female for these classes.");
+ 						return null;
+ 					}
+ 					
+ 					if (!female && isFemaleOnlyClass(selectedClass))
+ 					{
+-						player.sendMessage("You can't choose male for these classes.");
++						player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Для выбранного класса мужской пол недоступен." : "You can't choose male for these classes.");
+ 						return null;
+ 					}
+ 					
+@@ -211,7 +212,7 @@
+ 					final int classId = Integer.parseInt(split[1]);
+ 					if (player.getPlayerClass().getId() == classId)
+ 					{
+-						player.sendMessage("You're in the same class now.");
++						player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "У Вас уже выбран этот класс." : "You're in the same class now.");
+ 						break;
+ 					}
+ 					
+diff --git a/dist/game/data/scripts/ai/others/CastleChamberlain/CastleChamberlain.java b/dist/game/data/scripts/ai/others/CastleChamberlain/CastleChamberlain.java
+--- a/dist/game/data/scripts/ai/others/CastleChamberlain/CastleChamberlain.java
++++ b/dist/game/data/scripts/ai/others/CastleChamberlain/CastleChamberlain.java
+@@ -24,6 +24,7 @@
+ import java.util.StringTokenizer;
+ 
+ import org.l2jmobius.commons.util.StringUtil;
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.config.FeatureConfig;
+ import org.l2jmobius.gameserver.config.GeneralConfig;
+ import org.l2jmobius.gameserver.data.sql.ClanTable;
+@@ -1145,7 +1146,7 @@
+ 				}
+ 				else
+ 				{
+-					player.sendMessage("Manor system is deactivated.");
++					player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Система манора отключена." : "Manor system is deactivated.");
+ 				}
+ 				break;
+ 			}
+diff --git a/dist/game/data/scripts/ai/others/ClassMaster/ClassMaster.java b/dist/game/data/scripts/ai/others/ClassMaster/ClassMaster.java
+--- a/dist/game/data/scripts/ai/others/ClassMaster/ClassMaster.java
++++ b/dist/game/data/scripts/ai/others/ClassMaster/ClassMaster.java
+@@ -33,6 +33,7 @@
+ import org.w3c.dom.Node;
+ 
+ import org.l2jmobius.commons.util.IXmlReader;
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.config.PlayerConfig;
+ import org.l2jmobius.gameserver.data.enums.CategoryType;
+ import org.l2jmobius.gameserver.data.xml.CategoryData;
+@@ -337,7 +338,7 @@
+ 							{
+ 								if (player.getInventory().getInventoryItemCount(ri.getId(), -1) < ri.getCount())
+ 								{
+-									player.sendMessage("You do not have enough items.");
++									player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "У Вас недостаточно предметов." : "You do not have enough items.");
+ 									return null; // No class change if payment failed.
+ 								}
+ 							}
+@@ -863,7 +864,7 @@
+ 					{
+ 						if (player.getInventory().getInventoryItemCount(ri.getId(), -1) < ri.getCount())
+ 						{
+-							player.sendMessage("You do not have enough items.");
++							player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "У Вас недостаточно предметов." : "You do not have enough items.");
+ 							return false; // No class change if payment failed.
+ 						}
+ 					}
+diff --git a/dist/game/data/scripts/ai/others/OlyManager/OlyManager.java b/dist/game/data/scripts/ai/others/OlyManager/OlyManager.java
+--- a/dist/game/data/scripts/ai/others/OlyManager/OlyManager.java
++++ b/dist/game/data/scripts/ai/others/OlyManager/OlyManager.java
+@@ -20,6 +20,7 @@
+ import java.util.logging.Level;
+ import java.util.logging.Logger;
+ 
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.config.OlympiadConfig;
+ import org.l2jmobius.gameserver.data.enums.CategoryType;
+ import org.l2jmobius.gameserver.data.xml.MultisellData;
+@@ -325,7 +326,7 @@
+ 			}
+ 			else if (player.isOnEvent())
+ 			{
+-				player.sendMessage("You can not observe games while registered on an event");
++				player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Во время регистрации на событие нельзя наблюдать за боями." : "You can not observe games while registered on an event");
+ 				return false;
+ 			}
+ 			else
+diff --git a/dist/game/data/scripts/ai/others/ProvisionalHalls/ProvisionalHalls.java b/dist/game/data/scripts/ai/others/ProvisionalHalls/ProvisionalHalls.java
+--- a/dist/game/data/scripts/ai/others/ProvisionalHalls/ProvisionalHalls.java
++++ b/dist/game/data/scripts/ai/others/ProvisionalHalls/ProvisionalHalls.java
+@@ -26,6 +26,7 @@
+ import java.util.Map.Entry;
+ import java.util.concurrent.ConcurrentHashMap;
+ 
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.data.xml.ClanHallData;
+ import org.l2jmobius.gameserver.data.xml.ItemData;
+ import org.l2jmobius.gameserver.entity.Location;
+@@ -106,11 +107,11 @@
+ 			final Clan clan = player.getClan();
+ 			if ((clan == null) || (clan.getLeaderId() != player.getObjectId()))
+ 			{
+-				player.sendMessage("You need to be a clan leader in order to proceed.");
++				player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Это действие доступно только лидеру клана." : "You need to be a clan leader in order to proceed.");
+ 			}
+ 			else if ((clan.getHideoutId() > 0))
+ 			{
+-				player.sendMessage("You already own a hideout.");
++				player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "У Вашего клана уже есть обитель." : "You already own a hideout.");
+ 			}
+ 			else if ((dayOfWeek != Calendar.SATURDAY) && (dayOfWeek != Calendar.SUNDAY))
+ 			{
+@@ -118,7 +119,7 @@
+ 			}
+ 			else if (getQuestItemsCount(player, CURRENCY) < HALL_PRICE)
+ 			{
+-				player.sendMessage("You need " + HALL_PRICE + " " + ItemData.getInstance().getTemplate(CURRENCY).getName() + " in order to proceed.");
++				player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Для продолжения нужно аден: " + HALL_PRICE + "." : "You need " + HALL_PRICE + " " + ItemData.getInstance().getTemplate(CURRENCY).getName() + " in order to proceed.");
+ 			}
+ 			else
+ 			{
+@@ -148,14 +149,14 @@
+ 								clanHall.setOwner(clan);
+ 							}
+ 							
+-							player.sendMessage("Congratulations! You now own a provisional clan hall!");
++							player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Поздравляем! Ваш клан получил временную обитель." : "Congratulations! You now own a provisional clan hall!");
+ 							startQuestTimer(HALL_RESET_VAR + id, TWO_WEEKS - (System.currentTimeMillis() - calendar.getTimeInMillis()), null, null);
+ 							return null;
+ 						}
+ 					}
+ 				}
+ 				
+-				player.sendMessage("I am sorry, all halls have been taken.");
++				player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Все клановые обители уже заняты." : "I am sorry, all halls have been taken.");
+ 			}
+ 		}
+ 		else if (event.equals("enter"))
+diff --git a/dist/game/data/scripts/ai/others/WyvernManager/WyvernManager.java b/dist/game/data/scripts/ai/others/WyvernManager/WyvernManager.java
+--- a/dist/game/data/scripts/ai/others/WyvernManager/WyvernManager.java
++++ b/dist/game/data/scripts/ai/others/WyvernManager/WyvernManager.java
+@@ -19,6 +19,7 @@
+ import java.util.HashMap;
+ import java.util.Map;
+ 
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.config.FeatureConfig;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+@@ -252,7 +253,7 @@
+ 						final boolean isCastleLord = (castle != null) && (player.getClanId() == castle.getOwnerId());
+ 						if (!isCastleLord)
+ 						{
+-							player.sendMessage("You cannot summon a wyvern during a siege.");
++							player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Во время осады нельзя призвать виверну." : "You cannot summon a wyvern during a siege.");
+ 							return null;
+ 						}
+ 					}
+diff --git a/dist/game/data/scripts/handlers/actions/user/BotReport.java b/dist/game/data/scripts/handlers/actions/user/BotReport.java
+--- a/dist/game/data/scripts/handlers/actions/user/BotReport.java
++++ b/dist/game/data/scripts/handlers/actions/user/BotReport.java
+@@ -16,6 +16,7 @@
+  */
+ package handlers.actions.user;
+ 
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.config.GeneralConfig;
+ import org.l2jmobius.gameserver.data.BotReportTable;
+ import org.l2jmobius.gameserver.data.holders.ActionDataHolder;
+@@ -37,7 +38,7 @@
+ 		}
+ 		else
+ 		{
+-			player.sendMessage("This feature is disabled.");
++			player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Эта функция отключена." : "This feature is disabled.");
+ 		}
+ 	}
+ }
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/DropSearchBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/DropSearchBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/DropSearchBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/DropSearchBoard.java
+@@ -31,6 +31,7 @@
+ 
+ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.commons.util.Rnd;
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.cache.HtmCache;
+ import org.l2jmobius.gameserver.config.RatesConfig;
+ import org.l2jmobius.gameserver.config.custom.PremiumSystemConfig;
+@@ -338,7 +339,7 @@
+ 				final List<NpcSpawnTemplate> spawnList = SpawnData.getInstance().getNpcSpawns(npc -> npc.getId() == npcId);
+ 				if (spawnList.isEmpty())
+ 				{
+-					player.sendMessage("Cannot find any spawn. Maybe dropped by a boss or instance monster.");
++					player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Не удалось найти место появления. Возможно, награда выпадает с босса или монстра во временной зоне." : "Cannot find any spawn. Maybe dropped by a boss or instance monster.");
+ 				}
+ 				else
+ 				{
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java
+@@ -35,6 +35,7 @@
+ 
+ import org.l2jmobius.commons.database.DatabaseFactory;
+ import org.l2jmobius.commons.threads.ThreadPool;
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.cache.HtmCache;
+ import org.l2jmobius.gameserver.config.custom.CommunityBoardConfig;
+ import org.l2jmobius.gameserver.config.custom.PremiumSystemConfig;
+@@ -120,19 +121,19 @@
+ 		// Old custom conditions check move to here.
+ 		if (CommunityBoardConfig.COMMUNITYBOARD_COMBAT_DISABLED && COMBAT_CHECK.test(command, player))
+ 		{
+-			player.sendMessage("You can't use the Community Board right now.");
++			player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Сейчас доска сообщества недоступна." : "You can't use the Community Board right now.");
+ 			return false;
+ 		}
+ 		
+ 		if (KARMA_CHECK.test(player))
+ 		{
+-			player.sendMessage("Players with Karma cannot use the Community Board.");
++			player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "С кармой нельзя пользоваться доской сообщества." : "Players with Karma cannot use the Community Board.");
+ 			return false;
+ 		}
+ 		
+ 		if (CommunityBoardConfig.COMMUNITYBOARD_PEACE_ONLY && !player.isInsideZone(ZoneId.PEACE))
+ 		{
+-			player.sendMessage("Community Board cannot be used out of peace zone.");
++			player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Доска сообщества доступна только в мирной зоне." : "Community Board cannot be used out of peace zone.");
+ 			return false;
+ 		}
+ 		
+@@ -198,7 +199,7 @@
+ 			final String teleBuypass = command.replace("_bbsteleport;", "");
+ 			if (player.getInventory().getInventoryItemCount(CommunityBoardConfig.COMMUNITYBOARD_CURRENCY, -1) < CommunityBoardConfig.COMMUNITYBOARD_TELEPORT_PRICE)
+ 			{
+-				player.sendMessage("Not enough currency!");
++				player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "У Вас недостаточно валюты." : "Not enough currency!");
+ 			}
+ 			else if (CommunityBoardConfig.COMMUNITY_AVAILABLE_TELEPORTS.get(teleBuypass) != null)
+ 			{
+@@ -218,7 +219,7 @@
+ 			final String page = buypassOptions[buffCount];
+ 			if (player.getInventory().getInventoryItemCount(CommunityBoardConfig.COMMUNITYBOARD_CURRENCY, -1) < (CommunityBoardConfig.COMMUNITYBOARD_BUFF_PRICE * buffCount))
+ 			{
+-				player.sendMessage("Not enough currency!");
++				player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "У Вас недостаточно валюты." : "Not enough currency!");
+ 			}
+ 			else
+ 			{
+@@ -265,7 +266,7 @@
+ 			final String page = command.replace("_bbsheal;", "");
+ 			if (player.getInventory().getInventoryItemCount(CommunityBoardConfig.COMMUNITYBOARD_CURRENCY, -1) < (CommunityBoardConfig.COMMUNITYBOARD_HEAL_PRICE))
+ 			{
+-				player.sendMessage("Not enough currency!");
++				player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "У Вас недостаточно валюты." : "Not enough currency!");
+ 			}
+ 			else
+ 			{
+@@ -287,7 +288,7 @@
+ 					summon.setCurrentCp(summon.getMaxCp());
+ 				}
+ 				
+-				player.sendMessage("You used heal!");
++				player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Вы восстановили здоровье." : "You used heal!");
+ 			}
+ 			
+ 			returnHtml = HtmCache.getInstance().getHtm(player, "data/html/CommunityBoard/Custom/" + page + ".html");
+@@ -296,11 +297,11 @@
+ 		{
+ 			if (player.getInventory().getInventoryItemCount(CommunityBoardConfig.COMMUNITYBOARD_CURRENCY, -1) < CommunityBoardConfig.COMMUNITYBOARD_DELEVEL_PRICE)
+ 			{
+-				player.sendMessage("Not enough currency!");
++				player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "У Вас недостаточно валюты." : "Not enough currency!");
+ 			}
+ 			else if (player.getLevel() == 1)
+ 			{
+-				player.sendMessage("You are at minimum level!");
++				player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Ваш уровень уже минимальный." : "You are at minimum level!");
+ 			}
+ 			else
+ 			{
+@@ -322,14 +323,14 @@
+ 			final int premiumDays = Integer.parseInt(buypassOptions[0]);
+ 			if ((premiumDays < 1) || (premiumDays > 30) || (player.getInventory().getInventoryItemCount(CommunityBoardConfig.COMMUNITY_PREMIUM_COIN_ID, -1) < (CommunityBoardConfig.COMMUNITY_PREMIUM_PRICE_PER_DAY * premiumDays)))
+ 			{
+-				player.sendMessage("Not enough currency!");
++				player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "У Вас недостаточно валюты." : "Not enough currency!");
+ 			}
+ 			else
+ 			{
+ 				final String premiumKey = PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM ? player.getAccountName() : player.getName();
+ 				player.destroyItemByItemId(ItemProcessType.FEE, CommunityBoardConfig.COMMUNITY_PREMIUM_COIN_ID, CommunityBoardConfig.COMMUNITY_PREMIUM_PRICE_PER_DAY * premiumDays, player, true);
+ 				PremiumManager.getInstance().addPremiumTime(premiumKey, premiumDays, TimeUnit.DAYS);
+-				player.sendMessage("You will now have premium status until " + PREMIUM_FORMAT.format(Instant.ofEpochMilli(PremiumManager.getInstance().getPremiumExpiration(premiumKey)).atZone(java.time.ZoneId.systemDefault())) + ".");
++				player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Премиум-статус действует до " + PREMIUM_FORMAT.format(Instant.ofEpochMilli(PremiumManager.getInstance().getPremiumExpiration(premiumKey)).atZone(java.time.ZoneId.systemDefault())) + "." : "You will now have premium status until " + PREMIUM_FORMAT.format(Instant.ofEpochMilli(PremiumManager.getInstance().getPremiumExpiration(premiumKey)).atZone(java.time.ZoneId.systemDefault())) + ".");
+ 				if (PremiumSystemConfig.PC_CAFE_RETAIL_LIKE)
+ 				{
+ 					PcCafePointsManager.getInstance().run(player);
+diff --git a/dist/game/data/scripts/handlers/bypass/npc/ItemAuctionLink.java b/dist/game/data/scripts/handlers/bypass/npc/ItemAuctionLink.java
+--- a/dist/game/data/scripts/handlers/bypass/npc/ItemAuctionLink.java
++++ b/dist/game/data/scripts/handlers/bypass/npc/ItemAuctionLink.java
+@@ -26,6 +26,7 @@
+ import java.util.StringTokenizer;
+ import java.util.logging.Level;
+ 
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.config.GeneralConfig;
+ import org.l2jmobius.gameserver.entity.actor.Creature;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+@@ -95,7 +96,7 @@
+ 					
+ 					if (nextAuction != null)
+ 					{
+-						player.sendMessage("The next auction will begin on the " + SDF.format(Instant.ofEpochMilli(nextAuction.getStartingTime()).atZone(ZoneId.systemDefault())) + ".");
++						player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Начало следующего аукциона: " + SDF.format(Instant.ofEpochMilli(nextAuction.getStartingTime()).atZone(ZoneId.systemDefault())) + "." : "The next auction will begin on the " + SDF.format(Instant.ofEpochMilli(nextAuction.getStartingTime()).atZone(ZoneId.systemDefault())) + ".");
+ 					}
+ 					
+ 					return true;
+diff --git a/dist/game/data/scripts/handlers/bypass/npc/Observation.java b/dist/game/data/scripts/handlers/bypass/npc/Observation.java
+--- a/dist/game/data/scripts/handlers/bypass/npc/Observation.java
++++ b/dist/game/data/scripts/handlers/bypass/npc/Observation.java
+@@ -22,6 +22,7 @@
+ 
+ import java.util.logging.Level;
+ 
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.entity.Location;
+ import org.l2jmobius.gameserver.entity.actor.Creature;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+@@ -107,7 +108,7 @@
+ 		
+ 		if (player.isOnEvent())
+ 		{
+-			player.sendMessage("Cannot use while current Event");
++			player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Нельзя наблюдать, пока Вы участвуете в событии." : "Cannot use while current Event");
+ 			return false;
+ 		}
+ 		
+diff --git a/dist/game/data/scripts/handlers/bypass/npc/Rebirth.java b/dist/game/data/scripts/handlers/bypass/npc/Rebirth.java
+--- a/dist/game/data/scripts/handlers/bypass/npc/Rebirth.java
++++ b/dist/game/data/scripts/handlers/bypass/npc/Rebirth.java
+@@ -20,6 +20,7 @@
+  */
+ package handlers.bypass.npc;
+ 
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.entity.actor.Creature;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.handler.IBypassHandler;
+@@ -85,7 +86,7 @@
+ 			final Integer skillId = parseSkillId(command);
+ 			if (skillId == null)
+ 			{
+-				player.sendMessage("Invalid skill.");
++				player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Это умение недоступно." : "Invalid skill.");
+ 				return true;
+ 			}
+ 			
+@@ -97,7 +98,7 @@
+ 			final Integer skillId = parseSkillId(command);
+ 			if (skillId == null)
+ 			{
+-				player.sendMessage("Invalid skill.");
++				player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Это умение недоступно." : "Invalid skill.");
+ 				return true;
+ 			}
+ 			
+@@ -109,7 +110,7 @@
+ 			final Integer skillId = parseSkillId(command);
+ 			if (skillId == null)
+ 			{
+-				player.sendMessage("Invalid skill.");
++				player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Это умение недоступно." : "Invalid skill.");
+ 				return true;
+ 			}
+ 			
+diff --git a/dist/game/data/scripts/handlers/bypass/npc/SupportMagic.java b/dist/game/data/scripts/handlers/bypass/npc/SupportMagic.java
+--- a/dist/game/data/scripts/handlers/bypass/npc/SupportMagic.java
++++ b/dist/game/data/scripts/handlers/bypass/npc/SupportMagic.java
+@@ -20,6 +20,7 @@
+  */
+ package handlers.bypass.npc;
+ 
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.config.PlayerConfig;
+ import org.l2jmobius.gameserver.data.enums.CategoryType;
+ import org.l2jmobius.gameserver.entity.actor.Creature;
+@@ -122,7 +123,7 @@
+ 		}
+ 		else if (player.getPlayerClass().level() == 3)
+ 		{
+-			player.sendMessage("Only adventurers who have not completed their 3rd class transfer may receive these buffs."); // Custom message
++			player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Это усиление доступно только до получения третьей профессии." : "Only adventurers who have not completed their 3rd class transfer may receive these buffs."); // Custom message
+ 			return;
+ 		}
+ 		
+diff --git a/dist/game/data/scripts/handlers/chat/channels/ChatHeroVoice.java b/dist/game/data/scripts/handlers/chat/channels/ChatHeroVoice.java
+--- a/dist/game/data/scripts/handlers/chat/channels/ChatHeroVoice.java
++++ b/dist/game/data/scripts/handlers/chat/channels/ChatHeroVoice.java
+@@ -16,6 +16,7 @@
+  */
+ package handlers.chat.channels;
+ 
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.config.GeneralConfig;
+ import org.l2jmobius.gameserver.config.custom.FactionSystemConfig;
+ import org.l2jmobius.gameserver.entity.World;
+@@ -60,7 +61,7 @@
+ 		
+ 		if (!activeChar.getClient().getFloodProtectors().canUseHeroVoice())
+ 		{
+-			activeChar.sendMessage("Action failed. Heroes are only able to speak in the global channel once every 10 seconds.");
++			activeChar.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(activeChar.getLang())) ? "Герои могут писать в общий канал раз в 10 секунд." : "Action failed. Heroes are only able to speak in the global channel once every 10 seconds.");
+ 			return;
+ 		}
+ 		
+diff --git a/dist/game/data/scripts/handlers/chat/channels/ChatShout.java b/dist/game/data/scripts/handlers/chat/channels/ChatShout.java
+--- a/dist/game/data/scripts/handlers/chat/channels/ChatShout.java
++++ b/dist/game/data/scripts/handlers/chat/channels/ChatShout.java
+@@ -16,6 +16,7 @@
+  */
+ package handlers.chat.channels;
+ 
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.config.GeneralConfig;
+ import org.l2jmobius.gameserver.config.custom.FactionSystemConfig;
+ import org.l2jmobius.gameserver.data.xml.MapRegionData;
+@@ -114,7 +115,7 @@
+ 		{
+ 			if (!activeChar.isGM() && !activeChar.getClient().getFloodProtectors().canUseGlobalChat())
+ 			{
+-				activeChar.sendMessage("Do not spam shout channel.");
++				activeChar.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(activeChar.getLang())) ? "Не отправляйте сообщения в общий чат слишком часто." : "Do not spam shout channel.");
+ 				return;
+ 			}
+ 			
+diff --git a/dist/game/data/scripts/handlers/chat/channels/ChatTrade.java b/dist/game/data/scripts/handlers/chat/channels/ChatTrade.java
+--- a/dist/game/data/scripts/handlers/chat/channels/ChatTrade.java
++++ b/dist/game/data/scripts/handlers/chat/channels/ChatTrade.java
+@@ -16,6 +16,7 @@
+  */
+ package handlers.chat.channels;
+ 
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.config.GeneralConfig;
+ import org.l2jmobius.gameserver.config.custom.FactionSystemConfig;
+ import org.l2jmobius.gameserver.data.xml.MapRegionData;
+@@ -114,7 +115,7 @@
+ 		{
+ 			if (!activeChar.isGM() && !activeChar.getClient().getFloodProtectors().canUseGlobalChat())
+ 			{
+-				activeChar.sendMessage("Do not spam trade channel.");
++				activeChar.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(activeChar.getLang())) ? "Не отправляйте сообщения в торговый чат слишком часто." : "Do not spam trade channel.");
+ 				return;
+ 			}
+ 			
+diff --git a/dist/game/data/scripts/handlers/chat/channels/ChatWhisper.java b/dist/game/data/scripts/handlers/chat/channels/ChatWhisper.java
+--- a/dist/game/data/scripts/handlers/chat/channels/ChatWhisper.java
++++ b/dist/game/data/scripts/handlers/chat/channels/ChatWhisper.java
+@@ -16,6 +16,7 @@
+  */
+ package handlers.chat.channels;
+ 
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.config.GeneralConfig;
+ import org.l2jmobius.gameserver.config.PlayerConfig;
+ import org.l2jmobius.gameserver.config.custom.FactionSystemConfig;
+@@ -90,7 +91,7 @@
+ 		{
+ 			if (GeneralConfig.JAIL_DISABLE_CHAT && receiver.isJailed() && !activeChar.isGM())
+ 			{
+-				activeChar.sendMessage("Player is in jail.");
++				activeChar.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(activeChar.getLang())) ? "Игрок находится в тюрьме." : "Player is in jail.");
+ 				return;
+ 			}
+ 			
+@@ -102,13 +103,13 @@
+ 			
+ 			if ((receiver.getClient() == null) || receiver.getClient().isDetached())
+ 			{
+-				activeChar.sendMessage("Player is in offline mode.");
++				activeChar.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(activeChar.getLang())) ? "Игрок находится в офлайн-режиме." : "Player is in offline mode.");
+ 				return;
+ 			}
+ 			
+ 			if (FactionSystemConfig.FACTION_SYSTEM_ENABLED && FactionSystemConfig.FACTION_SPECIFIC_CHAT && ((activeChar.isGood() && receiver.isEvil()) || (activeChar.isEvil() && receiver.isGood())))
+ 			{
+-				activeChar.sendMessage("Player belongs to the opposing faction.");
++				activeChar.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(activeChar.getLang())) ? "Игрок состоит в противоборствующей фракции." : "Player belongs to the opposing faction.");
+ 				return;
+ 			}
+ 			
+diff --git a/dist/game/data/scripts/handlers/chat/commands/user/Time.java b/dist/game/data/scripts/handlers/chat/commands/user/Time.java
+--- a/dist/game/data/scripts/handlers/chat/commands/user/Time.java
++++ b/dist/game/data/scripts/handlers/chat/commands/user/Time.java
+@@ -23,6 +23,7 @@
+ import java.time.LocalDateTime;
+ import java.time.format.DateTimeFormatter;
+ 
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.config.custom.ServerTimeConfig;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.handler.IUserCommandHandler;
+@@ -79,7 +80,7 @@
+ 		player.sendPacket(sm);
+ 		if (ServerTimeConfig.DISPLAY_SERVER_TIME)
+ 		{
+-			player.sendMessage("Server time is " + SDF.format(LocalDateTime.now()));
++			player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Время сервера: " + SDF.format(LocalDateTime.now()) : "Server time is " + SDF.format(LocalDateTime.now()));
+ 		}
+ 		
+ 		return true;
+diff --git a/dist/game/data/scripts/handlers/chat/commands/user/Unstuck.java b/dist/game/data/scripts/handlers/chat/commands/user/Unstuck.java
+--- a/dist/game/data/scripts/handlers/chat/commands/user/Unstuck.java
++++ b/dist/game/data/scripts/handlers/chat/commands/user/Unstuck.java
+@@ -20,6 +20,7 @@
+  */
+ package handlers.chat.commands.user;
+ 
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.config.PlayerConfig;
+ import org.l2jmobius.gameserver.config.custom.FactionSystemConfig;
+ import org.l2jmobius.gameserver.data.xml.SkillData;
+@@ -46,13 +47,13 @@
+ 	{
+ 		if (player.isJailed())
+ 		{
+-			player.sendMessage("You cannot use this function while you are jailed.");
++			player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "В тюрьме нельзя использовать эту команду." : "You cannot use this function while you are jailed.");
+ 			return false;
+ 		}
+ 		
+ 		if (FactionSystemConfig.FACTION_SYSTEM_ENABLED && !player.isGood() && !player.isEvil())
+ 		{
+-			player.sendMessage("You cannot use this function while you are neutral.");
++			player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Нельзя использовать эту команду в нейтральном статусе." : "You cannot use this function while you are neutral.");
+ 			return false;
+ 		}
+ 		
+@@ -77,7 +78,7 @@
+ 				return true;
+ 			}
+ 			
+-			player.sendMessage("You use Escape: 1 second.");
++			player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "До возвращения осталась 1 сек." : "You use Escape: 1 second.");
+ 		}
+ 		else if ((PlayerConfig.UNSTUCK_INTERVAL == 300) && (escape != null))
+ 		{
+@@ -101,11 +102,11 @@
+ 			
+ 			if (PlayerConfig.UNSTUCK_INTERVAL > 100)
+ 			{
+-				player.sendMessage("You use Escape: " + (unstuckTimer / 60000) + " minutes.");
++				player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "До возвращения осталось " + (unstuckTimer / 60000) + " мин." : "You use Escape: " + (unstuckTimer / 60000) + " minutes.");
+ 			}
+ 			else
+ 			{
+-				player.sendMessage("You use Escape: " + (unstuckTimer / 1000) + " seconds.");
++				player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "До возвращения осталось " + (unstuckTimer / 1000) + " сек." : "You use Escape: " + (unstuckTimer / 1000) + " seconds.");
+ 			}
+ 		}
+ 		
+diff --git a/dist/game/data/scripts/handlers/chat/commands/voiced/AutoPotion.java b/dist/game/data/scripts/handlers/chat/commands/voiced/AutoPotion.java
+--- a/dist/game/data/scripts/handlers/chat/commands/voiced/AutoPotion.java
++++ b/dist/game/data/scripts/handlers/chat/commands/voiced/AutoPotion.java
+@@ -20,6 +20,7 @@
+  */
+ package handlers.chat.commands.voiced;
+ 
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.config.custom.AutoPotionsConfig;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.handler.IVoicedCommandHandler;
+@@ -48,7 +49,7 @@
+ 		
+ 		if (activeChar.getLevel() < AutoPotionsConfig.AUTO_POTION_MIN_LEVEL)
+ 		{
+-			activeChar.sendMessage("You need to be at least " + AutoPotionsConfig.AUTO_POTION_MIN_LEVEL + " to use auto potions.");
++			activeChar.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(activeChar.getLang())) ? "Автоматическое использование зелий доступно с уровня " + AutoPotionsConfig.AUTO_POTION_MIN_LEVEL + "." : "You need to be at least " + AutoPotionsConfig.AUTO_POTION_MIN_LEVEL + " to use auto potions.");
+ 			return false;
+ 		}
+ 		
+@@ -58,14 +59,14 @@
+ 			case "potionon":
+ 			{
+ 				AutoPotionTaskManager.getInstance().add(activeChar);
+-				activeChar.sendMessage("Auto potions is enabled.");
++				activeChar.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(activeChar.getLang())) ? "Автоматическое использование зелий включено." : "Auto potions is enabled.");
+ 				break;
+ 			}
+ 			case "apoff":
+ 			case "potionoff":
+ 			{
+ 				AutoPotionTaskManager.getInstance().remove(activeChar);
+-				activeChar.sendMessage("Auto potions is disabled.");
++				activeChar.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(activeChar.getLang())) ? "Автоматическое использование зелий отключено." : "Auto potions is disabled.");
+ 				break;
+ 			}
+ 		}
+diff --git a/dist/game/data/scripts/handlers/chat/commands/voiced/ExperienceGain.java b/dist/game/data/scripts/handlers/chat/commands/voiced/ExperienceGain.java
+--- a/dist/game/data/scripts/handlers/chat/commands/voiced/ExperienceGain.java
++++ b/dist/game/data/scripts/handlers/chat/commands/voiced/ExperienceGain.java
+@@ -20,6 +20,7 @@
+  */
+ package handlers.chat.commands.voiced;
+ 
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.handler.IVoicedCommandHandler;
+ 
+@@ -43,7 +44,7 @@
+ 			{
+ 				player.disableExpGain();
+ 				player.getVariables().set("EXPOFF", true);
+-				player.sendMessage("Experience gain is disabled.");
++				player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Получение опыта отключено." : "Experience gain is disabled.");
+ 			}
+ 		}
+ 		else if (command.equals("expon"))
+@@ -52,7 +53,7 @@
+ 			{
+ 				player.enableExpGain();
+ 				player.getVariables().set("EXPOFF", false);
+-				player.sendMessage("Experience gain is enabled.");
++				player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Получение опыта включено." : "Experience gain is enabled.");
+ 			}
+ 		}
+ 		
+diff --git a/dist/game/data/scripts/handlers/chat/commands/voiced/Offline.java b/dist/game/data/scripts/handlers/chat/commands/voiced/Offline.java
+--- a/dist/game/data/scripts/handlers/chat/commands/voiced/Offline.java
++++ b/dist/game/data/scripts/handlers/chat/commands/voiced/Offline.java
+@@ -20,6 +20,7 @@
+  */
+ package handlers.chat.commands.voiced;
+ 
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.config.custom.OfflineTradeConfig;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.actor.enums.player.PlayerAction;
+@@ -47,7 +48,7 @@
+ 		{
+ 			if (player.isPrisoner())
+ 			{
+-				player.sendMessage("You can't use .offline as a prisoner.");
++				player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "В тюрьме нельзя использовать команду .offline." : "You can't use .offline as a prisoner.");
+ 				return false;
+ 			}
+ 			
+diff --git a/dist/game/data/scripts/handlers/items/Appearance.java b/dist/game/data/scripts/handlers/items/Appearance.java
+--- a/dist/game/data/scripts/handlers/items/Appearance.java
++++ b/dist/game/data/scripts/handlers/items/Appearance.java
+@@ -16,6 +16,7 @@
+  */
+ package handlers.items;
+ 
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.data.xml.AppearanceItemData;
+ import org.l2jmobius.gameserver.entity.actor.Playable;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+@@ -50,7 +51,7 @@
+ 		final AppearanceStone stone = AppearanceItemData.getInstance().getStone(item.getId());
+ 		if (stone == null)
+ 		{
+-			player.sendMessage("This item is either not an appearance stone or is currently not handled!");
++			player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Этот предмет нельзя использовать для изменения внешнего вида." : "This item is either not an appearance stone or is currently not handled!");
+ 			return false;
+ 		}
+ 		
+diff --git a/dist/game/data/scripts/handlers/items/ChallengePointsCoupon.java b/dist/game/data/scripts/handlers/items/ChallengePointsCoupon.java
+--- a/dist/game/data/scripts/handlers/items/ChallengePointsCoupon.java
++++ b/dist/game/data/scripts/handlers/items/ChallengePointsCoupon.java
+@@ -20,6 +20,7 @@
+  */
+ package handlers.items;
+ 
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.data.xml.EnchantChallengePointData;
+ import org.l2jmobius.gameserver.entity.actor.Playable;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+@@ -98,7 +99,7 @@
+ 		}
+ 		else
+ 		{
+-			player.sendMessage("The points of this coupon exceed the limit.");
++			player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "При использовании купона будет превышен лимит очков." : "The points of this coupon exceed the limit.");
+ 		}
+ 		
+ 		return true;
+diff --git a/dist/game/data/scripts/handlers/items/ExtractableItems.java b/dist/game/data/scripts/handlers/items/ExtractableItems.java
+--- a/dist/game/data/scripts/handlers/items/ExtractableItems.java
++++ b/dist/game/data/scripts/handlers/items/ExtractableItems.java
+@@ -27,6 +27,7 @@
+ import java.util.Map.Entry;
+ 
+ import org.l2jmobius.commons.util.Rnd;
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.config.RatesConfig;
+ import org.l2jmobius.gameserver.data.xml.ItemData;
+ import org.l2jmobius.gameserver.entity.actor.Playable;
+@@ -127,7 +128,7 @@
+ 						if (expi.getId() == -1) // Prime points
+ 						{
+ 							player.setPrimePoints(player.getPrimePoints() + (int) createItemAmount);
+-							player.sendMessage("You have obtained " + (createItemAmount / 100) + " Euro!");
++							player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Получено евро: " + (createItemAmount / 100) + "." : "You have obtained " + (createItemAmount / 100) + " Euro!");
+ 							specialReward = true;
+ 							continue;
+ 						}
+@@ -145,7 +146,7 @@
+ 						else if (expi.getId() == SpecialItemType.HONOR_COINS.getClientId())
+ 						{
+ 							player.setHonorCoins(player.getHonorCoins() + (int) createItemAmount);
+-							player.sendMessage("You have obtained " + (createItemAmount) + " Honor Coin.");
++							player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Получено Монет Чести: " + (createItemAmount) + "." : "You have obtained " + (createItemAmount) + " Honor Coin.");
+ 							specialReward = true;
+ 							continue;
+ 						}
+@@ -209,7 +210,7 @@
+ 					if (expi.getId() == -1) // Prime points
+ 					{
+ 						player.setPrimePoints(player.getPrimePoints() + (int) createItemAmount);
+-						player.sendMessage("You have obtained " + (createItemAmount / 100) + " Euro!");
++						player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Получено евро: " + (createItemAmount / 100) + "." : "You have obtained " + (createItemAmount / 100) + " Euro!");
+ 						specialReward = true;
+ 						continue;
+ 					}
+@@ -227,7 +228,7 @@
+ 					else if (expi.getId() == SpecialItemType.HONOR_COINS.getClientId())
+ 					{
+ 						player.setHonorCoins(player.getHonorCoins() + (int) createItemAmount);
+-						player.sendMessage("You have obtained " + (createItemAmount) + " Honor Coin.");
++						player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Получено Монет Чести: " + (createItemAmount) + "." : "You have obtained " + (createItemAmount) + " Honor Coin.");
+ 						specialReward = true;
+ 						continue;
+ 					}
+diff --git a/dist/game/data/scripts/handlers/items/FatedSupportBox.java b/dist/game/data/scripts/handlers/items/FatedSupportBox.java
+--- a/dist/game/data/scripts/handlers/items/FatedSupportBox.java
++++ b/dist/game/data/scripts/handlers/items/FatedSupportBox.java
+@@ -20,6 +20,7 @@
+  */
+ package handlers.items;
+ 
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.data.enums.CategoryType;
+ import org.l2jmobius.gameserver.data.xml.CategoryData;
+ import org.l2jmobius.gameserver.entity.actor.Playable;
+@@ -79,7 +80,7 @@
+ 		// It will stay in your inventory after use until you reach level 84.
+ 		if (player.getLevel() > 84)
+ 		{
+-			player.sendMessage("Fated Support Box was removed because your level has exceeded the maximum requirement."); // custom message
++			player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Сундук поддержки удалён, так как Вы превысили максимальный уровень для его использования." : "Fated Support Box was removed because your level has exceeded the maximum requirement."); // custom message
+ 			return true;
+ 		}
+ 		
+diff --git a/dist/game/data/scripts/handlers/items/LimitedSayha.java b/dist/game/data/scripts/handlers/items/LimitedSayha.java
+--- a/dist/game/data/scripts/handlers/items/LimitedSayha.java
++++ b/dist/game/data/scripts/handlers/items/LimitedSayha.java
+@@ -20,6 +20,7 @@
+  */
+ package handlers.items;
+ 
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.entity.actor.Playable;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
+@@ -73,7 +74,7 @@
+ 		}
+ 		else
+ 		{
+-			player.sendMessage("Your Limited Sayha's Grace remaining time is greater than item's.");
++			player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Действующее Покровительство Сайхи продлится дольше, чем эффект этого предмета." : "Your Limited Sayha's Grace remaining time is greater than item's.");
+ 			return false;
+ 		}
+ 		
+diff --git a/dist/game/data/scripts/handlers/items/Recipes.java b/dist/game/data/scripts/handlers/items/Recipes.java
+--- a/dist/game/data/scripts/handlers/items/Recipes.java
++++ b/dist/game/data/scripts/handlers/items/Recipes.java
+@@ -16,6 +16,7 @@
+  */
+ package handlers.items;
+ 
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.config.PlayerConfig;
+ import org.l2jmobius.gameserver.data.xml.RecipeData;
+ import org.l2jmobius.gameserver.entity.actor.Playable;
+@@ -43,7 +44,7 @@
+ 		
+ 		if (!PlayerConfig.IS_CRAFTING_ENABLED)
+ 		{
+-			playable.sendMessage("Crafting is disabled, you cannot register this recipe.");
++			playable.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && (playable.asPlayer() != null) && "ru".equalsIgnoreCase(playable.asPlayer().getLang())) ? "Обычное создание отключено. Зарегистрировать этот рецепт нельзя." : "Crafting is disabled, you cannot register this recipe.");
+ 			return false;
+ 		}
+ 		
+diff --git a/dist/game/data/scripts/handlers/items/RelicSummonCoupon.java b/dist/game/data/scripts/handlers/items/RelicSummonCoupon.java
+--- a/dist/game/data/scripts/handlers/items/RelicSummonCoupon.java
++++ b/dist/game/data/scripts/handlers/items/RelicSummonCoupon.java
+@@ -22,6 +22,7 @@
+ 
+ import java.util.List;
+ 
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.config.RelicSystemConfig;
+ import org.l2jmobius.gameserver.data.holders.RelicCouponHolder;
+ import org.l2jmobius.gameserver.data.xml.RelicCouponData;
+@@ -90,7 +91,7 @@
+ 			player.handleRelicAcquisition(relicId);
+ 			if (RelicSystemConfig.RELIC_SYSTEM_DEBUG_ENABLED)
+ 			{
+-				player.sendMessage("Summoned relic ID: " + relicId);
++				player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Код призванной реликвии: " + relicId : "Summoned relic ID: " + relicId);
+ 			}
+ 		}
+ 		
+diff --git a/dist/game/data/scripts/handlers/punishments/ChatBanHandler.java b/dist/game/data/scripts/handlers/punishments/ChatBanHandler.java
+--- a/dist/game/data/scripts/handlers/punishments/ChatBanHandler.java
++++ b/dist/game/data/scripts/handlers/punishments/ChatBanHandler.java
+@@ -16,6 +16,7 @@
+  */
+ package handlers.punishments;
+ 
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.LoginServerThread;
+ import org.l2jmobius.gameserver.entity.World;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+@@ -178,7 +179,7 @@
+ 		}
+ 		else
+ 		{
+-			player.sendMessage("You've been chat banned forever.");
++			player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Вам бессрочно запрещено писать в чат." : "You've been chat banned forever.");
+ 		}
+ 		
+ 		player.sendPacket(new EtcStatusUpdate(player));
+diff --git a/dist/game/data/scripts/handlers/punishments/JailHandler.java b/dist/game/data/scripts/handlers/punishments/JailHandler.java
+--- a/dist/game/data/scripts/handlers/punishments/JailHandler.java
++++ b/dist/game/data/scripts/handlers/punishments/JailHandler.java
+@@ -22,6 +22,7 @@
+ 
+ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.commons.time.TimeUtil;
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.LoginServerThread;
+ import org.l2jmobius.gameserver.cache.HtmCache;
+ import org.l2jmobius.gameserver.entity.World;
+@@ -79,7 +80,7 @@
+ 				}
+ 				else
+ 				{
+-					player.sendMessage("You are jailed forever.");
++					player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Вы бессрочно заключены в тюрьму." : "You are jailed forever.");
+ 				}
+ 			}
+ 		}
+@@ -249,7 +250,7 @@
+ 			}
+ 			else
+ 			{
+-				player.sendMessage("You've been jailed forever.");
++				player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Вы бессрочно заключены в тюрьму." : "You've been jailed forever.");
+ 			}
+ 		}
+ 	}
+diff --git a/dist/game/data/scripts/handlers/skill/effects/ClassChange.java b/dist/game/data/scripts/handlers/skill/effects/ClassChange.java
+--- a/dist/game/data/scripts/handlers/skill/effects/ClassChange.java
++++ b/dist/game/data/scripts/handlers/skill/effects/ClassChange.java
+@@ -21,6 +21,7 @@
+ package handlers.skill.effects;
+ 
+ import org.l2jmobius.commons.threads.ThreadPool;
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.data.xml.SkillData;
+ import org.l2jmobius.gameserver.entity.actor.Creature;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+@@ -78,7 +79,7 @@
+ 			final Player player = effected.asPlayer();
+ 			if (player.isTransformed() || player.isSubclassLocked() || player.isAffectedBySkill(IDENTITY_CRISIS_SKILL_ID))
+ 			{
+-				player.sendMessage("You cannot switch your class right now!");
++				player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Сейчас нельзя сменить класс." : "You cannot switch your class right now!");
+ 				return;
+ 			}
+ 			
+diff --git a/dist/game/data/scripts/instances/ContinuedRaidBattle/ContinuedRaidBattle.java b/dist/game/data/scripts/instances/ContinuedRaidBattle/ContinuedRaidBattle.java
+--- a/dist/game/data/scripts/instances/ContinuedRaidBattle/ContinuedRaidBattle.java
++++ b/dist/game/data/scripts/instances/ContinuedRaidBattle/ContinuedRaidBattle.java
+@@ -24,6 +24,7 @@
+ 
+ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.commons.util.Rnd;
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.entity.Location;
+ import org.l2jmobius.gameserver.entity.actor.Creature;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+@@ -136,7 +137,7 @@
+ 				{
+ 					if (!player.isInsideRadius3D(npc, 1000))
+ 					{
+-						player.sendMessage("You must go closer to Parme.");
++						player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Подойдите ближе к Парме." : "You must go closer to Parme.");
+ 					}
+ 					
+ 					enterInstance(player, npc, TEMPLATE_ID);
+@@ -220,7 +221,7 @@
+ 				}
+ 				else
+ 				{
+-					player.sendMessage("You claimed the item.");
++					player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Вы получили предмет." : "You claimed the item.");
+ 					return null;
+ 				}
+ 				break;
+diff --git a/dist/game/data/scripts/instances/DreamDungeon/DreamPriestess/DreamPriestess.java b/dist/game/data/scripts/instances/DreamDungeon/DreamPriestess/DreamPriestess.java
+--- a/dist/game/data/scripts/instances/DreamDungeon/DreamPriestess/DreamPriestess.java
++++ b/dist/game/data/scripts/instances/DreamDungeon/DreamPriestess/DreamPriestess.java
+@@ -29,6 +29,7 @@
+ 
+ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.commons.util.Rnd;
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.groups.AbstractPlayerGroup;
+@@ -108,7 +109,7 @@
+ 				if (!INSTANCE_IDS.contains(dungeonId))
+ 				{
+ 					PLAYER_LIST_TO_ENTER.remove(player.getObjectId());
+-					player.sendMessage("Wrong instance ID");
++					player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Эта временная зона недоступна." : "Wrong instance ID");
+ 					return DREAM_PRIESTESS + "-gm.htm";
+ 				}
+ 			}
+diff --git a/dist/game/data/scripts/instances/LeonasDungeon/LeonasDungeon.java b/dist/game/data/scripts/instances/LeonasDungeon/LeonasDungeon.java
+--- a/dist/game/data/scripts/instances/LeonasDungeon/LeonasDungeon.java
++++ b/dist/game/data/scripts/instances/LeonasDungeon/LeonasDungeon.java
+@@ -26,6 +26,7 @@
+ 
+ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.commons.util.Rnd;
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.data.xml.SkillData;
+ import org.l2jmobius.gameserver.entity.actor.Creature;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+@@ -187,7 +188,7 @@
+ 					}
+ 					else
+ 					{
+-						player.sendMessage("You have not enough adena.");
++						player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "У Вас недостаточно аден." : "You have not enough adena.");
+ 					}
+ 				}
+ 				break;
+diff --git a/dist/game/data/scripts/instances/MonsterArena/MonsterArena.java b/dist/game/data/scripts/instances/MonsterArena/MonsterArena.java
+--- a/dist/game/data/scripts/instances/MonsterArena/MonsterArena.java
++++ b/dist/game/data/scripts/instances/MonsterArena/MonsterArena.java
+@@ -24,6 +24,7 @@
+ import java.util.concurrent.ConcurrentHashMap;
+ 
+ import org.l2jmobius.commons.threads.ThreadPool;
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.data.xml.SkillData;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+@@ -159,7 +160,7 @@
+ 				
+ 				if (clan.getLevel() < 3)
+ 				{
+-					player.sendMessage("Your clan must be at least level 3.");
++					player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Требуется клан 3-го уровня или выше." : "Your clan must be at least level 3.");
+ 					return null;
+ 				}
+ 				
+@@ -167,7 +168,7 @@
+ 				{
+ 					if ((member.getClan() == null) || (member.getClanId() != player.getClanId()))
+ 					{
+-						player.sendMessage("Your command channel must be consisted only by clan members.");
++						player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "В командном канале должны быть только члены Вашего клана." : "Your command channel must be consisted only by clan members.");
+ 						return null;
+ 					}
+ 				}
+diff --git a/dist/game/data/scripts/instances/QueenAntLair/QueenAntLair.java b/dist/game/data/scripts/instances/QueenAntLair/QueenAntLair.java
+--- a/dist/game/data/scripts/instances/QueenAntLair/QueenAntLair.java
++++ b/dist/game/data/scripts/instances/QueenAntLair/QueenAntLair.java
+@@ -22,6 +22,7 @@
+ 
+ import java.util.List;
+ 
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.groups.Party;
+@@ -92,7 +93,7 @@
+ 				{
+ 					if (!player.isInsideRadius3D(npc, 1000))
+ 					{
+-						player.sendMessage("You must go closer to Jio.");
++						player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Подойдите ближе к Джио." : "You must go closer to Jio.");
+ 						break;
+ 					}
+ 					

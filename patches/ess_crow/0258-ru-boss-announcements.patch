@@ -1,0 +1,1014 @@
+diff --git a/dist/game/data/lang/ru/BossNoticeNames.properties b/dist/game/data/lang/ru/BossNoticeNames.properties
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/BossNoticeNames.properties
+@@ -0,0 +1,832 @@
++# UTF-8. 542 ClassicAden names keyed by NPC template ID.
++npc.17012=Анаис
++npc.17013=Галаксия
++npc.17014=Юриэль
++npc.17015=Фириэль
++npc.18020=Королева Муравьев
++npc.18025=Накондас
++npc.18027=Раб Накондаса
++npc.18028=Сумасшедший Механический Голем
++npc.18029=Орфен
++npc.18034=Пророк Белефа Сефия
++npc.18037=Провидец Тимак Рагот
++npc.18040=Лорд Ишка
++npc.18043=Понтифик Тайк Арак
++npc.18046=Ревущий Лорд Кастор
++npc.18049=Посланец Шилен Кабрио
++npc.18052=Жрец Ядра Декар
++npc.18053=Баюм
++npc.18056=Танцующий Бард
++npc.18057=Золотая Летучая Мышь Данди
++npc.18058=Могучий Мяу
++npc.18059=Снеговик
++npc.18371=Огромный Тыквенный Король
++npc.18372=Огромный Тыквенный Король
++npc.18389=Громадный Орк
++npc.18395=Золотая Свинья
++npc.18407=Тыквенный Король
++npc.18496=Закен
++npc.18497=Королева Муравьев
++npc.18502=Орфен
++npc.18507=Ядро
++npc.18512=Каменолюд
++npc.18515=Баюм
++npc.18516=Архангел
++npc.18520=Трикс
++npc.18530=Блейз
++npc.18537=Кебер
++npc.18538=Кшан
++npc.18542=Нома
++npc.18546=Спэлл
++npc.18552=Кебер
++npc.18553=Кебер
++npc.18557=Золотая Свинья
++npc.18558=Нурка
++npc.18559=Нурка
++npc.18569=Фрея
++npc.18570=Ледяная Фрея
++npc.18571=Фрея
++npc.18572=Ледяная Фрея
++npc.18615=Афрос
++npc.18656=Леди Эльморадена
++npc.18678=Густав
++npc.18679=Лакей Густава
++npc.18680=Габриэль
++npc.18681=Прислужник Габриэля
++npc.18682=Вентус
++npc.18683=Рекарио
++npc.18684=Тиада
++npc.18685=Баинт
++npc.18686=Король Кошек
++npc.18687=Королева Кошек
++npc.18693=Кратет
++npc.18701=Снежная Тыква
++npc.18702=Королевский Арбуз
++npc.18708=Снежная Тыква
++npc.18709=Снежная Тыква
++npc.18710=Королевский Арбуз
++npc.18711=Королевский Арбуз
++npc.18712=Королевский Арбуз
++npc.18713=Королевский Арбуз
++npc.18714=Королевский Арбуз
++npc.18715=Королевский Арбуз
++npc.18716=Королевский Арбуз
++npc.18717=Королевский Арбуз
++npc.18718=Королевский Арбуз
++npc.18762=Бэйл
++npc.18768=Рим
++npc.18792=Бэйл
++npc.18798=Рим
++npc.18810=Черный Тигр
++npc.18813=Афрос
++npc.18818=Гигантский Орк Дерака
++npc.18826=Чудовище
++npc.18827=Клакиес
++npc.18833=Карим
++npc.18834=Тирон
++npc.18835=Реджисис
++npc.18836=Слайсиг
++npc.18837=Совершенное Чудовище
++npc.18838=Клакиес
++npc.18839=Бессмертный Баюм
++npc.18840=Баюм
++npc.18853=Командир Авангарда
++npc.18854=Командир Призывателей
++npc.18855=Командир Магов
++npc.18856=Командир Штурмовиков
++npc.18857=Командир Стрелков
++npc.18858=Командир Воинов
++npc.18859=Командир Целителей
++npc.18860=Командир Авангарда
++npc.18861=Командир Призывателей
++npc.18862=Командир Магов
++npc.18863=Командир Штурмовиков
++npc.18864=Командир Стрелков
++npc.18865=Командир Воинов
++npc.18866=Командир Целителей
++npc.18872=Крон
++npc.18903=Лакар
++npc.18909=Закен
++npc.18910=Королева Муравьев
++npc.18911=Орфен
++npc.18912=Ядро
++npc.18913=Баюм
++npc.18914=Бессмертный Баюм
++npc.18915=Архангел
++npc.18916=Чудовище
++npc.18917=Совершенное Чудовище
++npc.18918=Карим
++npc.18920=Клакиес
++npc.18921=Клакиес
++npc.18922=Реджисис
++npc.18923=Совершенная Фрея
++npc.18924=Фрея
++npc.18925=Ледяная Фрея
++npc.18929=Совершенная Фрея
++npc.18930=Фрея
++npc.18931=Ледяная Фрея
++npc.18932=Совершенная Фрея
++npc.18933=Фрея
++npc.18934=Ледяная Фрея
++npc.18935=Совершенная Фрея
++npc.18962=Кратет
++npc.18980=Афрос
++npc.18984=Афрос
++npc.18985=Афрос
++npc.18986=Афрос
++npc.18991=Рыцарь Смерти
++npc.18992=Рыцарь Смерти
++npc.18993=Рыцарь Смерти
++npc.19004=Ударная Машина
++npc.19005=Слуга Вилана
++npc.19006=Слуга Вилана
++npc.19007=Слуга Вилана
++npc.19008=Золотая Свинья
++npc.19009=Золотой Данди
++npc.19015=Тыквенный Король
++npc.19016=Инеевая Тыква
++npc.19017=Золотая Тыква
++npc.19058=Ферион
++npc.19084=Тике
++npc.19089=Удрак
++npc.19090=Удрак
++npc.19106=Абер
++npc.19107=Элль
++npc.19115=Абер
++npc.19116=Элль
++npc.19123=Удивительный Снеговик
++npc.19127=Инеевая Тыква
++npc.19128=Удивительный Снеговик
++npc.19150=Армерия
++npc.19151=Армерия
++npc.19152=Армерия
++npc.19153=Армерия
++npc.19154=Армерия
++npc.19155=Армерия
++npc.19156=Армерия
++npc.19157=Армерия
++npc.19158=Армерия
++npc.19159=Армерия
++npc.19160=Армерия
++npc.19161=Армерия
++npc.19162=Армерия
++npc.19163=Армерия
++npc.19164=Армерия
++npc.19222=Гигантский Орк Амад
++npc.19223=Ворон
++npc.19224=Беоро
++npc.19230=Ворон
++npc.19231=Беоро
++npc.19256=Джекпот
++npc.19257=Большая Спелая Тыква
++npc.19258=Большая Королевская Тыква
++npc.19262=Джекпот
++npc.19263=Большая Спелая Тыква
++npc.19264=Большая Королевская Тыква
++npc.19266=Королевский Арбуз
++npc.19267=Большой Королевский Арбуз
++npc.19268=Гигантский Королевский Арбуз
++npc.19287=Большой Розопух
++npc.19288=Большой Синепух
++npc.19289=Большой Чернопух
++npc.19293=Большой Желтопух
++npc.19306=Дайрус
++npc.19307=Дайрус
++npc.19308=Дайрус
++npc.19309=Дайрус
++npc.19310=Дайрус
++npc.19311=Дайрус
++npc.19312=Дайрус
++npc.19313=Дайрус
++npc.19314=Дайрус
++npc.19327=Черный Змей
++npc.19330=Черный Змей
++npc.19336=Инеевая Тыква
++npc.19337=Удивительный Снеговик
++npc.19339=Коллин
++npc.19340=Коллин
++npc.19341=Коллин
++npc.19342=Коллин
++npc.19347=Коллин
++npc.19348=Коллин
++npc.19349=Коллин
++npc.19350=Коллин
++npc.19354=Коллин
++npc.19355=Коллин
++npc.19356=Коллин
++npc.19357=Коллин
++npc.19369=Черный Змей
++npc.19392=Грандос
++npc.19393=Реус
++npc.19406=Грандос
++npc.19407=Реус
++npc.19426=Румия
++npc.19450=Румия
++npc.19454=Помбиэль
++npc.19455=Помбиэль
++npc.19477=Ацтакан
++npc.19491=Моник
++npc.19493=Марик
++npc.19495=Эмили
++npc.19496=Лоренчи
++npc.19497=Лучиано
++npc.19560=Тыквенный Король
++npc.19561=Инеевая Тыква
++npc.19562=Золотая Тыква
++npc.19564=Лучиано
++npc.22100=Лорд Ишка
++npc.25001=Кутус Серый Коготь
++npc.25004=Главарь Наемников Турек
++npc.25007=Паук Клету
++npc.25010=Яростный Тилес
++npc.25013=Ребер
++npc.25016=Третий Подводный Стражник
++npc.25019=Пан Дриад
++npc.25020=Колдун Пасту
++npc.25023=Королева Стакато Зирна
++npc.25026=Атуи
++npc.25029=Атрайбан
++npc.25032=Хранитель Евы Миллену
++npc.25035=Посланец Шилен Кабрио
++npc.25038=Тирак
++npc.25041=Реммель
++npc.25044=Барион
++npc.25047=Карте
++npc.25050=Верфа
++npc.25051=Рахха
++npc.25054=Кернон
++npc.25057=Птицезмей
++npc.25060=Отверженная Каэль
++npc.25063=Чертуба Великий Дух
++npc.25064=Чародей Бури Терук
++npc.25067=Капитан Красного Флага Шака
++npc.25070=Защитник Волшебного Леса Руэль
++npc.25073=Кровавый Жрец Рудельто
++npc.25076=Принцесса Молранг
++npc.25079=Бандит Кошачий Глаз
++npc.25082=Предводитель Кошачьей Банды
++npc.25085=Тимак Великий Дух
++npc.25088=Сумасшедший Механический Голем
++npc.25089=Бездушный Дикий Кабан
++npc.25092=Корим
++npc.25095=Реноа
++npc.25098=Слуга Седжара
++npc.25099=Репиро
++npc.25102=Шакрам
++npc.25103=Шаман Исирр
++npc.25106=Призрак Родника Лидия
++npc.25109=Жрица Антараса Кло
++npc.25112=Агент Белефа Мина
++npc.25115=Тварь Икара I
++npc.25118=Смотритель Земли Казненных Гильотин
++npc.25119=Посланник Королевы Фей Берун
++npc.25122=Отчаявшийся Беженец Лео
++npc.25125=Король Тигров Ката
++npc.25126=Длиннорогий Голконда
++npc.25127=Матриарх Рашкос
++npc.25128=Великий Провидец Гармаш
++npc.25131=Кровавый Монарх Гато
++npc.25134=Споровый Талкин
++npc.25137=Пророк Белефа Сефия
++npc.25140=Хекатон Пресс
++npc.25143=Шуриэль Пламя Гнева
++npc.25146=Проклятый Бифронс
++npc.25149=Пленный Лорд Зомби Кроул
++npc.25152=Проклятый Шадир
++npc.25155=Селу
++npc.25158=Король Тарлк
++npc.25159=Единорог Паниэль
++npc.25162=Гигант Марпанак
++npc.25163=Ревущий Налетчик
++npc.25166=Икунтай
++npc.25169=Раграмэн
++npc.25170=Глава Ящеров Хеллион
++npc.25173=Король Тигров Кару
++npc.25176=Черная Лилия
++npc.25179=Хранитель Статуи Гиганта Карум
++npc.25182=Демон Курикупс
++npc.25185=Хелена Вождь Тасаба
++npc.25188=Апепи
++npc.25189=Служитель Кроноса Маму
++npc.25192=Панатен Хранитель Земли
++npc.25198=Посланник Фафуриона Локнес
++npc.25199=Провидец Фафуриона Шешарк
++npc.25202=Падишах Кроков Собекк
++npc.25205=Океан Пламени Ашакиэль
++npc.25208=Водный Змей Атека
++npc.25211=Себек
++npc.25214=Паж Фафуриона Сика
++npc.25217=Проклятый Кэл
++npc.25220=Лорд Смерти Халлет
++npc.25223=Собиратель Душ Ашерон
++npc.25226=Ревущий Лорд Кастор
++npc.25229=Нага Буреносец
++npc.25230=Провидец Рагот
++npc.25233=Дух Предателя Андраса
++npc.25234=Древний Астральный Дрейк
++npc.25235=Глава Ванор Кандра
++npc.25238=Крыло Бездны
++npc.25241=Герой Тамаш
++npc.25244=Последний Младший Гигант Олкут
++npc.25245=Последний Младший Гигант Глаки
++npc.25248=Клинок Судьбы Танатос
++npc.25249=Палатанос Ужасающей Мощи
++npc.25252=Королева Фалибати Темис
++npc.25255=Тифон
++npc.25256=Понтифик Арак
++npc.25259=Мясник Закена Кранц
++npc.25260=Железный Гигантский Тотем
++npc.25263=Ведьма Келона
++npc.25266=Кровавая Императрица Декарбия
++npc.25269=Лорд Зверей Бехемот
++npc.25272=Главарь Партизан Талакин
++npc.25273=Карнамакос
++npc.25276=Лорд Смерти Ипос
++npc.25277=Ведьма Лилит Марилион
++npc.25280=Языческий Смотритель Церберон
++npc.25281=Закарон Возмездие Анаким
++npc.25282=Лорд Смерти Шакс
++npc.25283=Лилит
++npc.25286=Анаким
++npc.25290=Белоглазый Дэймон
++npc.25293=Божественный Хранитель Горячих Источников Гестия
++npc.25296=Ледяной Император Бамбаламп
++npc.25299=Герой Кетра Хекатон
++npc.25302=Военачальник Кетра Тайр
++npc.25305=Вождь Кетра Бракки
++npc.25306=Дух Огня Настрон
++npc.25309=Герой Варка Шадит
++npc.25312=Военачальник Варка Мос
++npc.25315=Вождь Варка Хорус
++npc.25316=Дух Воды Ашутар
++npc.25319=Эмбер
++npc.25322=Агент Демона Фальстон
++npc.25325=Баракиэль
++npc.25328=Айнхалдер фон Хельман
++npc.25333=Анаказель
++npc.25334=Анаказель
++npc.25335=Анаказель
++npc.25336=Анаказель
++npc.25337=Анаказель
++npc.25338=Анаказель
++npc.25352=Гигантский Василиск Пустоши
++npc.25354=Лорд Горгулий Сирокко
++npc.25357=Вождь Трусливых Крысолюдов
++npc.25360=Тигровый Шершень
++npc.25362=Главарь Охотников Шарук
++npc.25365=Патриарх Куроборос
++npc.25366=Верховный Жрец Куробороса
++npc.25369=Проклятый Падальщик
++npc.25372=Отверженный Стражник
++npc.25373=Посланник Дагониэля Малекс
++npc.25375=Лорд Зомби Фаракелсус
++npc.25378=Зверь Безумия
++npc.25380=Посланница Икара Кайша
++npc.25383=Призрак Сэра Калибуса
++npc.25385=Беспокойный Злой Дух
++npc.25388=Красноглазый Главарь Тракиа
++npc.25391=Агент Нурки
++npc.25392=Капитан Королевской Стражи
++npc.25394=Премо Прайм
++npc.25395=Сусцептор Архонт
++npc.25398=Взгляд Бездны
++npc.25401=Скайла
++npc.25404=Капитан Корсаров Килон
++npc.25407=Лорд Ишка
++npc.25410=Предводитель Придорожных Падальщиков
++npc.25412=Кроди
++npc.25415=Накондас
++npc.25418=Крейвен
++npc.25420=Служанка Орфен
++npc.25423=Королева Фей Тиминиэль
++npc.25426=Предатель Уруту Фреки
++npc.25429=Коллекционер Маммона Талос
++npc.25431=Раскаленный Голем
++npc.25434=Барда Предводитель Банды
++npc.25437=Злой Орк Госмос
++npc.25438=Вор Келбар
++npc.25441=Сирион
++npc.25444=Враждебный Призрак Рамдал
++npc.25447=Бессмертная Спасительница Мардил
++npc.25450=Херувим Галаксия
++npc.25453=Минас Анор
++npc.25456=Зеркало Забвения
++npc.25460=Эрив
++npc.25463=Хранитель Гаранки
++npc.25467=Горголос
++npc.25470=Последний Гигант Утенус
++npc.25473=Ким Великий Дух
++npc.25475=Кабед
++npc.25478=Жрица Шилен Хисилром
++npc.25481=Волшебник Кениши
++npc.25484=Тилион Первый Помощник Закена
++npc.25487=Дух Воды Лиан
++npc.25490=Гвиндорр
++npc.25493=Дух Евы Ниниэль
++npc.25496=Вестник Фафуриона Пинголпин
++npc.25498=Оруженосец Фафуриона Истари
++npc.25735=Огромная Золотая Свинья
++npc.25736=Огромная Золотая Свинья
++npc.25737=Огромная Золотая Свинья
++npc.25738=Трутень-Жрец Королевы Муравьев
++npc.25739=Ангел-Жрец Баюма
++npc.25742=Жрец Ядра Декар
++npc.25743=Жрец Орфен Лорд Ипос
++npc.25744=Лорд Зомби Дорхон
++npc.25745=Злой Орк Дарфен
++npc.25746=Магикус
++npc.25747=Раэль Махум Радиум
++npc.25748=Раэль Махум Суфирзеум
++npc.25749=Король Тай Ферон
++npc.25750=Шаман Тай Марга
++npc.25751=Чемпион Тай Септон
++npc.25754=Гигант из Горящего Камня
++npc.25755=Огненная Саламандра
++npc.25756=Огненный Дре Ванул
++npc.25757=Гросс
++npc.25758=Демон Габлио
++npc.25759=Демон Черкия
++npc.25760=Демон Хартемун
++npc.25761=Демон Сарбос
++npc.25762=Демон Ведюкель
++npc.25763=Кровавая Ведьма Людмила
++npc.25766=Монстр Минорта
++npc.25767=Монстр Буллерос
++npc.25768=Доркаус
++npc.25769=Керпаус
++npc.25770=Миллиноус
++npc.25772=Злой Орк Зетал
++npc.25773=Злой Орк Табрис
++npc.25774=Злой Орк Раволас
++npc.25775=Злой Орк Дефрекор
++npc.25776=Злой Орк Турахот
++npc.25777=Злой Орк Турактион
++npc.25779=Гариос
++npc.25780=Варбасион
++npc.25781=Вармони
++npc.25782=Верховный Шаман Мускель
++npc.25783=Батус Эльбоген
++npc.25784=Кшана Даумен
++npc.25787=Рыцарь Смерти
++npc.25788=Рыцарь Смерти
++npc.25789=Рыцарь Смерти
++npc.25790=Рыцарь Смерти
++npc.25791=Рыцарь Смерти
++npc.25792=Рыцарь Смерти
++npc.25793=Огромная Золотая Свинья
++npc.25844=Минотаврус
++npc.25845=Айго
++npc.25846=Лидия
++npc.25847=Бурка
++npc.25848=Абага
++npc.25849=Гримани
++npc.25850=Гримвальд
++npc.25851=Дуарин
++npc.25852=Крум
++npc.25853=Гаджан
++npc.25901=Лилит
++npc.25904=Анаким
++npc.25908=Трутень-Жрец Королевы Муравьев
++npc.25925=Джисра
++npc.25927=Кадин
++npc.25928=Главный Инструктор Легиона Стражей
++npc.25929=Крокен
++npc.25930=Осбор
++npc.25931=Тигренок
++npc.25932=Катуба
++npc.25933=Дэйман
++npc.25934=Сатина
++npc.25935=Совершенное Чудовище
++npc.25936=Руминир
++npc.25937=Айзен Келсур
++npc.25938=Танас
++npc.25941=Атинго
++npc.25942=Реджисис
++npc.25943=Слайсиг
++npc.25944=Королевский Вампир
++npc.25945=Рыцарь Башни
++npc.25946=Темный Рыцарь
++npc.25947=Темная Баньши
++npc.25948=Беоро
++npc.25949=Отшельник Беоро
++npc.25950=Ройда
++npc.25952=Бучуду
++npc.25953=Петрон
++npc.25954=Керион
++npc.25955=Яростный Тухак
++npc.25956=Кесма
++npc.25957=Прейс
++npc.25958=Вира
++npc.25959=Хидер
++npc.25960=Хирак
++npc.25961=Рилва
++npc.25962=Рюн
++npc.25963=Джель
++npc.25964=Иф
++npc.25965=Ифрин
++npc.25966=Ифрит
++npc.25967=Пылающий Дракон
++npc.25968=Киедж
++npc.25970=Ранку
++npc.25973=Темная Королева
++npc.25976=Рафаэль
++npc.25979=Кровавая Жрица Мэлиша
++npc.25982=Ифа
++npc.25983=Изначальный Ифа
++npc.25984=Радин
++npc.25993=Главный Инструктор Легиона Стражей
++npc.25994=Главный Инструктор Легиона Стражей
++npc.25995=Главный Инструктор Легиона Стражей
++npc.25996=Главный Инструктор Легиона Стражей
++npc.25997=Турек
++npc.25998=Резвая Кукабарра
++npc.25999=Советник Дариона Эль Ваисс
++npc.26001=Посланник Радин Анас
++npc.26003=Арес
++npc.26004=Трутень-Жрец Королевы Муравьев
++npc.26005=Ангел-Жрец Баюма
++npc.26006=Жрец Ядра Декар
++npc.26007=Жрец Орфен Лорд Ипос
++npc.26010=Враждебный Призрак Рамдал
++npc.26013=Лорд Смерти Халлет
++npc.26016=Киедж
++npc.26018=Бессмертная Спасительница Мардил
++npc.26021=Ранку
++npc.26024=Корим
++npc.26027=Темная Королева
++npc.26030=Кернон
++npc.26033=Рафаэль
++npc.26036=Длиннорогий Голконда
++npc.26037=Кровавая Жрица Мэлиша
++npc.26040=Шуриэль Пламя Гнева
++npc.26043=Херувим Галаксия
++npc.26046=Турин
++npc.26047=Китус
++npc.26048=Кастор
++npc.26049=Гаку
++npc.26050=Кука
++npc.26051=Джику
++npc.26052=Штурмовой Командир
++npc.26053=Глава Рейнджеров
++npc.26054=Главный Командир
++npc.26055=Главный Рыцарь
++npc.26056=Глава Специального Отряда
++npc.26057=Тетрарх
++npc.26058=Командир
++npc.26059=Главарь Банды
++npc.26060=Легат
++npc.26061=Верховный Волшебник
++npc.26062=Инспектор
++npc.26063=Глава Рейнджеров
++npc.26083=Небесная Тень
++npc.26084=Тетис
++npc.26085=Веспера
++npc.26086=Черная Мамба
++npc.26087=Конорикс
++npc.26088=Теневая Скорбь
++npc.26089=Начальник Охраны
++npc.26090=Епископ
++npc.26091=Архиепископ
++npc.26092=Советник
++npc.26093=Ментор
++npc.26094=Солдат
++npc.26095=Командир
++npc.26096=Легат
++npc.26097=Командующий
++npc.26114=Скайла
++npc.26115=Исирр
++npc.26116=Ипос
++npc.26117=Абага
++npc.26118=Тамаш
++npc.26119=Гаджан
++npc.26120=Начальник Стражи
++npc.26121=Епископ
++npc.26122=Архиепископ
++npc.26123=Советник
++npc.26124=Ментор
++npc.26125=Солдат
++npc.26126=Штурмовой Командир
++npc.26127=Глава Рейнджеров
++npc.26128=Глава Специального Отряда
++npc.26129=Командир
++npc.26130=Легат
++npc.26131=Командующий
++npc.26146=Наблюдатель Душ
++npc.26147=Ведьма Тьмы
++npc.26148=Смотритель Тьмы
++npc.26149=Исполнитель Смертного Приговора
++npc.26150=Глава Авангарда
++npc.26151=Лорд Смерти
++npc.26152=Ментор
++npc.26153=Кровавый Жрец
++npc.26154=Королева Тьмы
++npc.26155=Барион
++npc.26156=Кло
++npc.26157=Гильотин
++npc.26158=Халлет
++npc.26159=Рудельто
++npc.26160=Абиссилис
++npc.26183=Жрец
++npc.26184=Епископ
++npc.26185=Архиепископ
++npc.26186=Советник
++npc.26187=Ментор
++npc.26188=Солдат
++npc.26189=Командир
++npc.26190=Легат
++npc.26191=Командующий
++npc.26192=Робер
++npc.26193=Лукас
++npc.26194=Лачано
++npc.26195=Джерар
++npc.26196=Круэль
++npc.26197=Джек
++npc.26215=Разрушитель
++npc.26216=Смотритель
++npc.26217=Командующий
++npc.26218=Могучий Воин
++npc.26219=Разъяренный Могучий Воин
++npc.26220=Архонт
++npc.26221=Верховный Владыка
++npc.26222=Разъяренный Верховный Владыка
++npc.26226=Разрушитель
++npc.26227=Смотритель
++npc.26228=Командующий
++npc.26229=Могучий Воин
++npc.26230=Разъяренный Могучий Воин
++npc.26231=Архонт
++npc.26232=Верховный Владыка
++npc.26233=Разъяренный Верховный Владыка
++npc.26234=Гильотин
++npc.26235=Халлет
++npc.26236=Конорикс
++npc.26237=Барион
++npc.26238=Теневая Скорбь
++npc.26239=Веспера
++npc.26240=Тетис
++npc.26241=Рудельто
++npc.26242=Черная Мамба
++npc.26243=Разрушитель
++npc.26244=Смотритель
++npc.26245=Командующий
++npc.26246=Могучий Воин
++npc.26247=Разъяренный Верховный Владыка
++npc.26255=Танас
++npc.26256=Арахнус
++npc.26257=Кентавро
++npc.26258=Торумба
++npc.26259=Абер
++npc.26260=Ариен
++npc.26261=Мегалодон
++npc.26262=Гимантолоф
++npc.26263=Пустынный Ужас
++npc.26264=Пустынный Костолом
++npc.26265=Копейщик Кентаврус
++npc.26266=Пещерный Дракон Пустыни
++npc.26267=Дух Воды
++npc.26268=Леди Озера
++npc.26269=Большая Акула
++npc.26270=Большой Удильщик
++npc.26282=Небесный Дракон
++npc.26283=Абис
++npc.26284=Дробящий Голем
++npc.26285=Голем Парного Оружия
++npc.26286=Бурильный Голем
++npc.26287=Кастетный Голем
++npc.26288=Пистолетный Голем
++npc.26289=Голем-Босс
++npc.26290=Канц
++npc.26291=Лисандра
++npc.26292=Эди
++npc.26293=Вельзевул
++npc.26294=Левиафан
++npc.26295=Левиафин
++npc.26296=Бельфер
++npc.26297=Шатин
++npc.26298=Флоки
++npc.26299=Виолин
++npc.26300=Айвар
++npc.26301=Чахир
++npc.26302=Раст
++npc.26303=Крусо
++npc.29001=Королева Муравьев
++npc.29006=Ядро
++npc.29014=Орфен
++npc.29019=Антарас
++npc.29020=Баюм
++npc.29022=Закен
++npc.29045=Фринтеза
++npc.29047=Скарлет ван Халиша
++npc.29066=Антарас
++npc.29067=Антарас
++npc.29068=Антарас
++npc.29099=Баюм
++npc.29101=Баюм
++npc.29102=Антарас
++npc.29105=Король Игнис
++npc.29106=Королева Небула
++npc.29107=Король Прочелла
++npc.29108=Король Петрам
++npc.29119=Закен
++npc.29120=Игнис
++npc.29121=Небула
++npc.29122=Прочелла
++npc.29123=Петрам
++npc.29135=Тирон
++npc.29136=Клакиес
++npc.29137=Клакиес
++npc.29138=Клакиес
++npc.29139=Клакиес
++npc.29144=Белеф
++npc.29146=Дарион
++npc.29151=Антарас
++npc.29152=Антарас
++npc.29153=Антарас
++npc.29154=Антарас
++npc.29155=Антарас
++npc.29156=Сундук с Сокровищами Белефа
++npc.29157=Валлок
++npc.29158=Валлок
++npc.29159=Валлок
++npc.29160=Валлок
++npc.29161=Валлок
++npc.29162=Валлок
++npc.29163=Валлок
++npc.29164=Валлок
++npc.29165=Валлок
++npc.29166=Валлок
++npc.29167=Валлок
++npc.29168=Валлок
++npc.29169=Лорд Валлок
++npc.29170=Хаотическое Ядро
++npc.29171=Хаотическая Орфен
++npc.29172=Хаотическая Королева Муравьев
++npc.29173=Хаотический Закен
++npc.29175=Баюм
++npc.29176=Бессмертный Баюм
++npc.29177=Горд
++npc.29178=Бессмертный Горд
++npc.29191=Валакас
++npc.29205=Разъяренный Кельбим
++npc.29206=Кельбим
++npc.29207=Анаис
++npc.29208=Галаксия
++npc.29209=Юриэль
++npc.29210=Фириэль
++npc.29211=Андреас ван Холтер
++npc.29212=Андреас ван Холтер
++npc.29215=Преторианец Андреас
++npc.29216=Преторианец Андреас
++npc.29225=Касин
++npc.29227=Ацтакан
++npc.29228=Ацтакан
++npc.29229=Закен
++npc.29230=Королева Муравьев
++npc.29231=Орфен
++npc.29232=Ядро
++npc.29233=Хаотический Закен
++npc.29234=Хаотическая Королева Муравьев
++npc.29235=Хаотическая Орфен
++npc.29236=Хаотическое Ядро
++npc.29237=Торос
++npc.29240=Ферион
++npc.29243=Торос
++npc.29246=Валатион
++npc.29247=Вулкан
++npc.29248=Баюм
++npc.29249=Баюм
++npc.29250=Баюм
++npc.29251=Бессмертный Баюм
++npc.29252=Вулкан
++npc.29253=Вулкан
++npc.29254=Экимус
++npc.29255=Хафф
++npc.29256=Крук
++npc.29257=Байлор
++npc.29258=Тиада
++npc.29259=Истхина
++npc.29260=Погребальный Жук
++npc.29261=Погребальный Жук
++npc.29262=Фафурион
++npc.29266=Сайракс
++npc.29290=Георгиус
++npc.29291=Эвангелос
++npc.29295=Октавис
++npc.29299=Валакас
++npc.29300=Вулкан
++npc.29301=Глассия
++npc.29302=Королева Муравьев
++npc.29303=Ядро
++npc.29304=Закен
++npc.29305=Орфен
++npc.29306=Вулкан
++npc.29307=Кельбим
++npc.29308=Антарас
++npc.29310=Камиль
++npc.29311=Баюм
++npc.29312=Бессмертный Баюм
++npc.29318=Совершенная Камиль
++spawn.17015=Появился Фириэль!
++spawn.29210=Появился Фириэль!
++spawn.29207=Появилась Анаис!
++spawn.25328=Появился Айнхалдер фон Хельман!
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Creature.java b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Creature.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
+@@ -20,12 +20,17 @@
+  */
+ package org.l2jmobius.gameserver.entity.actor;
+ 
++import java.io.IOException;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
++import java.nio.file.Path;
+ import java.util.ArrayList;
+ import java.util.Collection;
+ import java.util.Collections;
+ import java.util.EnumSet;
+ import java.util.List;
+ import java.util.Map;
++import java.util.Properties;
+ import java.util.Set;
+ import java.util.concurrent.ConcurrentHashMap;
+ import java.util.concurrent.ConcurrentSkipListMap;
+@@ -152,6 +157,9 @@
+ import org.l2jmobius.gameserver.network.Disconnection;
+ import org.l2jmobius.gameserver.network.GameClient;
+ import org.l2jmobius.gameserver.network.SystemMessageId;
++import org.l2jmobius.gameserver.network.serverpackets.ExShowScreenMessage;
++import org.l2jmobius.gameserver.network.serverpackets.CreatureSay;
++import org.l2jmobius.gameserver.network.enums.ChatType;
+ import org.l2jmobius.gameserver.network.enums.StatusUpdateType;
+ import org.l2jmobius.gameserver.network.enums.UserInfoType;
+ import org.l2jmobius.gameserver.network.serverpackets.ActionFailed;
+@@ -204,6 +212,7 @@
+ public abstract class Creature extends WorldObject
+ {
+ 	public static final Logger LOGGER = Logger.getLogger(Creature.class.getName());
++	private static final Properties RUSSIAN_BOSS_NOTICE_NAMES = loadRussianBossNoticeNames();
+ 	
+ 	private final Set<Creature> _attackByList = ConcurrentHashMap.newKeySet(1);
+ 	
+@@ -644,30 +653,83 @@
+ 		
+ 		revalidateZone(true);
+ 		
+-		// Custom boss announcements configuration.
+-		if (this instanceof GrandBoss)
+-		{
+-			if (BossAnnouncementsConfig.GRANDBOSS_SPAWN_ANNOUNCEMENTS && (!isInInstance() || BossAnnouncementsConfig.GRANDBOSS_INSTANCE_ANNOUNCEMENTS) && !isMinion() && !isRaidMinion())
+-			{
+-				final String name = NpcData.getInstance().getTemplate(getId()).getName();
+-				if ((name != null) && !BossAnnouncementsConfig.RAIDBOSSES_EXCLUDED_FROM_SPAWN_ANNOUNCEMENTS.contains(getId()))
+-				{
+-					World.broadcastToAllOnlinePlayers(name + " has spawned!");
+-					World.broadcastToAllOnlinePlayersOnScreen(name + " has spawned!");
+-				}
+-			}
+-		}
+-		else if (isRaid() && BossAnnouncementsConfig.RAIDBOSS_SPAWN_ANNOUNCEMENTS && (!isInInstance() || BossAnnouncementsConfig.RAIDBOSS_INSTANCE_ANNOUNCEMENTS) && !isMinion() && !isRaidMinion())
+-		{
+-			final String name = NpcData.getInstance().getTemplate(getId()).getName();
+-			if ((name != null) && !BossAnnouncementsConfig.RAIDBOSSES_EXCLUDED_FROM_SPAWN_ANNOUNCEMENTS.contains(getId()))
+-			{
+-				World.broadcastToAllOnlinePlayers(name + " has spawned!");
+-				World.broadcastToAllOnlinePlayersOnScreen(name + " has spawned!");
+-			}
+-		}
+-	}
+-	
++		announceBossEvent(true);
++	}
++
++	private void announceBossEvent(boolean spawn)
++	{
++		final boolean grandBoss = this instanceof GrandBoss;
++		final boolean enabled = grandBoss
++			? (spawn ? BossAnnouncementsConfig.GRANDBOSS_SPAWN_ANNOUNCEMENTS : BossAnnouncementsConfig.GRANDBOSS_DEFEAT_ANNOUNCEMENTS)
++			: isRaid() && (spawn ? BossAnnouncementsConfig.RAIDBOSS_SPAWN_ANNOUNCEMENTS : BossAnnouncementsConfig.RAIDBOSS_DEFEAT_ANNOUNCEMENTS);
++		if (!enabled || (isInInstance() && !(grandBoss ? BossAnnouncementsConfig.GRANDBOSS_INSTANCE_ANNOUNCEMENTS : BossAnnouncementsConfig.RAIDBOSS_INSTANCE_ANNOUNCEMENTS)) || isMinion() || isRaidMinion())
++		{
++			return;
++		}
++		final int id = getId();
++		final Set<Integer> excluded = spawn ? BossAnnouncementsConfig.RAIDBOSSES_EXCLUDED_FROM_SPAWN_ANNOUNCEMENTS : BossAnnouncementsConfig.RAIDBOSSES_EXCLUDED_FROM_DEFEAT_ANNOUNCEMENTS;
++		if (excluded.contains(id))
++		{
++			return;
++		}
++		final NpcTemplate template = NpcData.getInstance().getTemplate(id);
++		final String name = template == null ? null : template.getName();
++		if ((name == null) || name.isBlank())
++		{
++			return;
++		}
++
++		final String english = name + (spawn ? " has spawned!" : " has been defeated!");
++		final String russianName = RUSSIAN_BOSS_NOTICE_NAMES.getProperty("npc." + id);
++		final String russian = russianName == null ? null : (spawn
++			? RUSSIAN_BOSS_NOTICE_NAMES.getProperty("spawn." + id, "Появился рейдовый босс " + russianName + "!")
++			: "Повержен рейдовый босс " + russianName + "!");
++		broadcastBossNotice(english, russian);
++	}
++
++	private static Properties loadRussianBossNoticeNames()
++	{
++		final Properties names = new Properties();
++		try (var reader = Files.newBufferedReader(Path.of("data/lang/ru/BossNoticeNames.properties"), StandardCharsets.UTF_8))
++		{
++			names.load(reader);
++			return names;
++		}
++		catch (IOException | IllegalArgumentException e)
++		{
++			LOGGER.warning("Cannot load the Russian boss announcement names: " + e.getMessage());
++			return new Properties();
++		}
++	}
++
++	private static void broadcastBossNotice(String english, String russian)
++	{
++		if (russian == null)
++		{
++			World.broadcastToAllOnlinePlayers(english);
++			World.broadcastToAllOnlinePlayersOnScreen(english);
++			return;
++		}
++		final CreatureSay russianChat = new CreatureSay(null, ChatType.ANNOUNCEMENT, "", russian);
++		final CreatureSay englishChat = new CreatureSay(null, ChatType.ANNOUNCEMENT, "", english);
++		final ExShowScreenMessage russianScreen = new ExShowScreenMessage(russian, 10000);
++		final ExShowScreenMessage englishScreen = new ExShowScreenMessage(english, 10000);
++		russianChat.sendInBroadcast();
++		englishChat.sendInBroadcast();
++		russianScreen.sendInBroadcast();
++		englishScreen.sendInBroadcast();
++		for (Player player : World.getPlayers())
++		{
++			if (player.isOnline())
++			{
++				final boolean useRussian = "ru".equalsIgnoreCase(player.getLang());
++				player.sendPacket(useRussian ? russianChat : englishChat);
++				player.sendPacket(useRussian ? russianScreen : englishScreen);
++			}
++		}
++	}
++
++
+ 	public synchronized void onTeleported()
+ 	{
+ 		if (!_isTeleporting)
+@@ -2028,28 +2090,7 @@
+ 			getSkillChannelized().abortChannelization();
+ 		}
+ 		
+-		// Custom boss announcements configuration.
+-		if (this instanceof GrandBoss)
+-		{
+-			if (BossAnnouncementsConfig.GRANDBOSS_DEFEAT_ANNOUNCEMENTS && (!isInInstance() || BossAnnouncementsConfig.GRANDBOSS_INSTANCE_ANNOUNCEMENTS) && !isMinion() && !isRaidMinion())
+-			{
+-				final String name = NpcData.getInstance().getTemplate(getId()).getName();
+-				if ((name != null) && !BossAnnouncementsConfig.RAIDBOSSES_EXCLUDED_FROM_DEFEAT_ANNOUNCEMENTS.contains(getId()))
+-				{
+-					World.broadcastToAllOnlinePlayers(name + " has been defeated!");
+-					World.broadcastToAllOnlinePlayersOnScreen(name + " has been defeated!");
+-				}
+-			}
+-		}
+-		else if (isRaid() && BossAnnouncementsConfig.RAIDBOSS_DEFEAT_ANNOUNCEMENTS && (!isInInstance() || BossAnnouncementsConfig.RAIDBOSS_INSTANCE_ANNOUNCEMENTS) && !isMinion() && !isRaidMinion())
+-		{
+-			final String name = NpcData.getInstance().getTemplate(getId()).getName();
+-			if ((name != null) && !BossAnnouncementsConfig.RAIDBOSSES_EXCLUDED_FROM_DEFEAT_ANNOUNCEMENTS.contains(getId()))
+-			{
+-				World.broadcastToAllOnlinePlayers(name + " has been defeated!");
+-				World.broadcastToAllOnlinePlayersOnScreen(name + " has been defeated!");
+-			}
+-		}
++		announceBossEvent(false);
+ 		
+ 		return true;
+ 	}

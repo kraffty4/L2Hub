@@ -31,9 +31,11 @@ import shutil
 import subprocess
 import zlib
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from . import paths
-from .l2ini import decode
+from .essence_skill_names import SKILL_NAME_FILES, translate_skill_names
+from .l2ini import dat_key, decode, encode
 
 INI = "L2Hub.ini"
 CHAT_PASTE = "ChatPaste.ps1"  # имя скрипта вставки в пакете друзей, в корне клиента рядом с Play.bat
@@ -188,10 +190,95 @@ def russian_localization(text: str, real_texts: bool, base: str = "English") -> 
     return text[:s] + "".join(lines) + text[e:]
 
 
+def _copy_localization_file(source: Path | bytes, target: Path) -> None:
+    if isinstance(source, bytes):
+        target.write_bytes(source)
+    else:
+        shutil.copy2(source, target)
+
+
+def _essence_text_table(baseline: Path) -> bool:
+    # Таблицы игрового режима могут различаться между клиентами одного протокола.
+    name = baseline.name.lower()
+    label = name.removesuffix("-eu.dat").split("_classic", 1)[0]
+    return name in SKILL_NAME_FILES or label in {
+        "actionname", "commandname", "credit", "eula", "gametip", "obscene", "servername", "sysstring", "systemmsg",
+    }
+
+
+def _essence_dat(source: Path, baseline: Path) -> Path | bytes:
+    """Клиент 542 открывает DAT с тем же ключом, что у соответствующего файла EU."""
+    expected = dat_key(baseline)
+    actual, plain = decode(source.read_bytes())
+    if baseline.name.lower() in SKILL_NAME_FILES:
+        native = decode(baseline.read_bytes())[1]
+        translated = translate_skill_names(native, plain)
+        if translated == native:
+            return baseline
+        if actual == expected and translated == plain:
+            return source
+        if expected != "community":
+            raise ValueError("этот клиент ожидает DAT на ключе NCSoft")
+        return encode(translated)
+    if expected == actual:
+        return source
+    if expected != "community":
+        raise ValueError("этот клиент ожидает DAT на ключе NCSoft")
+    if decode(baseline.read_bytes())[1] == plain:
+        return baseline
+    return encode(plain)
+
+
+def _update_localization(dst: Path, files: dict[Path, Path | bytes], loc: Path, data: bytes, backup: Path) -> None:
+    """Готовим все файлы до записи, сохраняем прежние и восстанавливаем их при сбое выкладки."""
+    with TemporaryDirectory(prefix="l2hub-ru-", dir=dst) as temp:
+        stage = Path(temp)
+        staged = {}
+        for target, source in files.items():
+            if target.is_file():
+                content = source if isinstance(source, bytes) else source.read_bytes()
+                if content == target.read_bytes():
+                    continue
+            ready = stage / target.relative_to(dst)
+            ready.parent.mkdir(parents=True, exist_ok=True)
+            _copy_localization_file(source, ready)
+            staged[target] = ready
+        if not loc.is_file() or loc.read_bytes() != data:
+            ready = stage / loc.name
+            ready.write_bytes(data)
+            staged[loc] = ready
+
+        saved = {}
+        for target in staged:
+            if target.is_file():
+                original = backup / target.relative_to(dst)
+                original.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(target, original)
+                saved[target] = original
+
+        written = []
+        try:
+            for target, ready in staged.items():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                ready.replace(target)
+                written.append(target)
+        except OSError:
+            for target in reversed(written):
+                ready = staged[target]
+                if target in saved:
+                    shutil.copy2(saved[target], ready)
+                    ready.replace(target)
+                else:
+                    target.replace(ready)
+            raise
+
+
 def make_system_ru(client: Path, src: str = "system", dst: str = "system_ru", ru_files: Path | None = None,
-                   base: str = "English", out=print) -> Path:
+                   base: str = "English", out=print, *, backup: Path | None = None) -> Path:
     """Копия системы с языком Russia. Повторный запуск обновляет localization.ini (собирается из src каждый раз)."""
     src_dir, dst_dir = client / src, client / dst
+    if src_dir.resolve() == dst_dir.resolve():
+        raise ValueError("Укажи отдельную папку для русской системы клиента.")
     loc_src = src_dir / "localization.ini"
     raw = loc_src.read_bytes()
     plain, footer = ver111_decode(raw)
@@ -200,32 +287,86 @@ def make_system_ru(client: Path, src: str = "system", dst: str = "system_ru", ru
 
     text = plain.decode("latin-1")  # байты как есть: в файле корейские комментарии в ANSI
     code = base_code(text, base)
+    lang_src = src_dir / code if (src_dir / code).is_dir() else src_dir  # Essence 542: system\eu
+    target = dst_dir / "ru" if lang_src != src_dir else dst_dir
+    base_texts = {f.name[:-len(f"-{code}.dat")].lower() + "-ru.dat": f for f in lang_src.glob(f"*-{code}.dat")}
+    real = {f.name.lower(): f for f in sorted(ru_files.glob("*-ru.dat")) if f.is_file()} if ru_files else {}
+    if backup is not None and not any(name in real and _essence_text_table(f) for name, f in base_texts.items()):
+        raise ValueError("В папке нет поддерживаемых файлов интерфейса или названий умений Essence 542.")
 
-    if not dst_dir.exists():
-        shutil.copytree(src_dir, dst_dir)
-        out(f"скопировано: {src_dir} -> {dst_dir}")
-
-    real = []
+    files: dict[Path, Path | bytes] = {}
     if ru_files:
-        lang_src = src_dir / code if (src_dir / code).is_dir() else src_dir  # Essence 542: system\eu
-        target = dst_dir / "ru" if lang_src != src_dir else dst_dir
         if lang_src != src_dir:
-            target.mkdir(exist_ok=True)
             for f in lang_src.iterdir():
                 if f.is_file() and not f.name.lower().endswith(f"-{code}.dat"):
-                    shutil.copy2(f, target / f.name)
-        for f in sorted(ru_files.glob("*-ru.dat")):
-            shutil.copy2(f, target / f.name)
-            real.append(f.name.lower())
-        for f in sorted(lang_src.glob(f"*-{code}.dat")):
+                    to = target / f.name
+                    if backup is None or not to.exists():
+                        files[to] = f
+        if backup is None:
+            for f in real.values():
+                files[target / f.name] = f
+        imported = 0
+        preserved = 0
+        for f in sorted(base_texts.values()):
             name = f.name[:-len(f"-{code}.dat")] + "-ru.dat"
-            if name.lower() not in real:
-                shutil.copy2(f, target / name)
-                out(f"нет русского {name} — положен {f.name}")
-        out(f"русских текстов: {len(real)} -> {target}")
+            to = target / name
+            if backup is None:
+                if name.lower() not in real:
+                    files[to] = f
+                    out(f"нет русского {name} — положен {f.name}")
+                continue
+
+            user_file = real.get(name.lower())
+            if not _essence_text_table(f):
+                files[to] = f
+                preserved += int(user_file is not None)
+                continue
+            if user_file:
+                try:
+                    out(f"Проверяю {name}")
+                    files[to] = _essence_dat(user_file, f)
+                    imported += 1
+                    continue
+                except ValueError as exc:
+                    out(f"Пропущен {name}: {exc}")
+            if to.is_file():
+                try:
+                    files[to] = _essence_dat(to, f)
+                    continue
+                except ValueError as exc:
+                    out(f"Файл {name} в system_ru не подходит: {exc}")
+            files[to] = f
+            out(f"нет русского {name} — положен {f.name}")
+        if backup is not None and not imported:
+            raise ValueError("В папке нет читаемых русских DAT, подходящих установленному клиенту Essence 542.")
+        if preserved:
+            out(f"Штатные таблицы игрового режима сохранены: {preserved}")
+        out(f"русских текстов: {imported if backup is not None else len(real)} -> {target}")
 
     patched = russian_localization(text, bool(real), base).encode("latin-1")
-    (dst_dir / loc_src.name).write_bytes(ver111_encode(patched, footer))
+    localized = dst_dir / loc_src.name
+    data = ver111_encode(patched, footer)
+    if not dst_dir.exists() and backup is not None:
+        with TemporaryDirectory(prefix="l2hub-system-", dir=client) as temp:
+            stage = Path(temp) / "system"
+            shutil.copytree(src_dir, stage)
+            prepared = {stage / to.relative_to(dst_dir): source for to, source in files.items()}
+            for to, source in prepared.items():
+                to.parent.mkdir(exist_ok=True)
+                _copy_localization_file(source, to)
+            (stage / loc_src.name).write_bytes(data)
+            stage.rename(dst_dir)
+        out(f"скопировано: {src_dir} -> {dst_dir}")
+    elif backup is not None:
+        _update_localization(dst_dir, files, localized, data, backup)
+    else:
+        if not dst_dir.exists():
+            shutil.copytree(src_dir, dst_dir)
+            out(f"скопировано: {src_dir} -> {dst_dir}")
+        for to, source in files.items():
+            to.parent.mkdir(exist_ok=True)
+            shutil.copy2(source, to)
+        localized.write_bytes(data)
     out(f"{dst_dir / loc_src.name}: Language=8 (Russia), тексты {'ru' if real else code}, шрифты и текстуры — {base}")
     return dst_dir
 

@@ -13,10 +13,12 @@
 """
 import argparse
 import sys
+from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "launcher"))
 from l2hub.clientsys import make_system_ru  # noqa: E402
+from l2hub.paths import BACKUPS  # noqa: E402
 
 
 def main() -> int:
@@ -26,9 +28,16 @@ def main() -> int:
     ap.add_argument("--dst", default="system_ru")
     ap.add_argument("--ru-files", type=Path, help="папка с настоящими *-ru.dat")
     ap.add_argument("--base", default="English", help="чьи тексты, шрифты и текстуры отдать [Russia]: English, у клиентов 4game EU — Europe")
+    ap.add_argument("--essence-542", action="store_true", help="использовать формат локальных DAT Essence 542 и сохранить заменяемые файлы")
     args = ap.parse_args()
+    backup = None
+    base = args.base
+    if args.essence_542:
+        base = "Europe"
+        if args.ru_files:
+            backup = BACKUPS / "client" / "ess_crow" / datetime.now().strftime("ru-%Y-%m-%d_%H-%M-%S-%f") / args.dst
     try:
-        make_system_ru(args.client, args.src, args.dst, args.ru_files, args.base)
+        make_system_ru(args.client, args.src, args.dst, args.ru_files, base, backup=backup)
     except ValueError as e:
         sys.exit(str(e))
     return 0

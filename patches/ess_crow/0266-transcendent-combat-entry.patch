@@ -1,0 +1,133 @@
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34126.html b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34126.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/TimedHunting/34126.html
+@@ -0,0 +1,4 @@
++<html><body>Великий Мастер Дебби:<br>
++Невероятная временная зона<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script TimedHunting START_DEBBIE">Начать</Button>
++</body></html>
+diff --git a/dist/game/data/scripts/instances/TimedHunting/34126.html b/dist/game/data/scripts/instances/TimedHunting/34126.html
+--- a/dist/game/data/scripts/instances/TimedHunting/34126.html
++++ b/dist/game/data/scripts/instances/TimedHunting/34126.html
+@@ -1,6 +1,4 @@
+ <html><body>Debbie:<br>
+ I will help you gain incredible strength.<br>
+-Test class skills <font color="LEVEL">%playerClass%</font>. Now incredible abilities are available to you.<br>
+-You can use them yourself. Open the skill window, and you will see what is there in addition to the usual <font color="LEVEL">special skills, bordered by a gold border</font>.<br>
+-<font color="LEVEL">%replacedSkill%</font>
+-</body></html>
+\ No newline at end of file
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script TimedHunting START_DEBBIE">Start</Button>
++</body></html>
+diff --git a/dist/game/data/scripts/instances/TimedHunting/TimedHunting.java b/dist/game/data/scripts/instances/TimedHunting/TimedHunting.java
+--- a/dist/game/data/scripts/instances/TimedHunting/TimedHunting.java
++++ b/dist/game/data/scripts/instances/TimedHunting/TimedHunting.java
+@@ -339,9 +339,18 @@
+ 	public String onFirstTalk(Npc npc, Player player)
+ 	{
+ 		final Instance world = player.getInstanceWorld();
++		if (world == null)
++		{
++			return null;
++		}
+ 		if (world.getParameters().getBoolean("TimedHuntingTaskFinished", false))
+ 		{
+ 			return npc.getId() + "-finished.html";
++		}
++		
++		if ((npc.getId() == DEBBIE) && (world.getTemplateId() == TRANSCENDENT_INSTANCE))
++		{
++			return world.getParameters().getBoolean(DEBBIE_STARTED, false) ? null : "34126.html";
+ 		}
+ 		
+ 		final boolean transcendent = world.getTemplateId() == TRANSCENDENT_INSTANCE;
+diff --git a/dist/game/data/scripts/instances/TimedHunting/TranscendentCombat.java b/dist/game/data/scripts/instances/TimedHunting/TranscendentCombat.java
+--- a/dist/game/data/scripts/instances/TimedHunting/TranscendentCombat.java
++++ b/dist/game/data/scripts/instances/TimedHunting/TranscendentCombat.java
+@@ -18,6 +18,7 @@
+ import org.l2jmobius.gameserver.mechanics.script.Quest;
+ import org.l2jmobius.gameserver.network.NpcStringId;
+ import org.l2jmobius.gameserver.network.serverpackets.ExSendUIEvent;
++import org.l2jmobius.gameserver.network.serverpackets.ExShowScreenMessage;
+ import quests.TranscendentTrials.TranscendentTrials;
+ 
+ final class TranscendentCombat
+@@ -62,7 +63,7 @@
+ 	interface Arena
+ 	{
+ 		boolean active();
+-		Npc spawn(int template, int position);
++		Npc spawn(int template, int position, boolean combat);
+ 		void retire(Npc npc);
+ 		boolean living(Npc npc);
+ 		boolean bindJudge(Npc npc);
+@@ -112,7 +113,7 @@
+ 			_bossPending |= tick.spawnBoss();
+ 			if (_bossPending)
+ 			{
+-				final Npc boss = _arena.spawn(plan.boss(), 7);
++				final Npc boss = _arena.spawn(plan.boss(), 7, true);
+ 				if (boss != null)
+ 				{
+ 					_bossPending = false;
+@@ -126,20 +127,20 @@
+ 			final boolean treasureOnly = (plan.chest() != 0) && (_random.applyAsInt(5) == 0);
+ 			if ((plan.chest() != 0) && (treasureOnly || (_random.applyAsInt(3) == 0)))
+ 			{
+-				for (int i = 1; i < POSITIONS.length; i += 2) add(plan.chest(), i);
++				for (int i = 1; i < POSITIONS.length; i += 2) add(plan.chest(), i, false);
+ 			}
+ 			if (!treasureOnly)
+ 			{
+ 				for (int i = 0; i < POSITIONS.length; i++)
+ 				{
+-					add((plan.hellSupport() != 0) && ((i & 1) == 1) ? plan.hellSupport() : plan.ordinary(), i);
+-				}
+-			}
+-		}
+-
+-		private void add(int npc, int position)
+-		{
+-			final Npc spawned = _arena.spawn(npc, position);
++					add((plan.hellSupport() != 0) && ((i & 1) == 1) ? plan.hellSupport() : plan.ordinary(), i, true);
++				}
++			}
++		}
++
++		private void add(int npc, int position, boolean combat)
++		{
++			final Npc spawned = _arena.spawn(npc, position, combat);
+ 			if (spawned != null) _wave.add(spawned);
+ 		}
+ 
+@@ -175,12 +176,16 @@
+ 			final Arena arena = new Arena()
+ 			{
+ 				@Override public boolean active() { return player.getInstanceWorld() == world && !world.getParameters().getBoolean("PlayerIsOut", false); }
+-				@Override public Npc spawn(int template, int slot)
++				@Override public Npc spawn(int template, int slot, boolean combat)
+ 				{
+ 					final int[] p = POSITIONS[slot];
+ 					final Npc npc = Quest.addSpawn(template, p[0], p[1], p[2], p[3], false, 0, false, world.getId());
+ 					if (npc != null && npc.isAttackable())
+ 					{
++						if (combat)
++						{
++							npc.setRunning();
++						}
+ 						((AttackableAI) npc.getAI()).setGlobalAggro(0);
+ 						npc.asAttackable().addDamageHate(player, 0, 9999);
+ 						npc.getAI().setIntentionAttack(player);
+@@ -258,6 +263,11 @@
+ 
+ 	private static void announcePhase(Player p, Phase phase, int difficulty)
+ 	{
++		if (phase == Phase.HELL)
++		{
++			p.sendPacket(new ExShowScreenMessage(NpcStringId.THE_HELLISH_TRAINING_IS_ABOUT_TO_BEGIN_LET_THE_STRONGEST_SURVIVE,
++				ExShowScreenMessage.TOP_CENTER, 5000));
++		}
+ 		p.sendMessage(switch (phase)
+ 		{
+ 			case FIRST -> russian(p) ? "Невероятная зона: ступень " + difficulty + ", первая фаза." : "Transcendent Dungeon: difficulty " + difficulty + ", first phase.";

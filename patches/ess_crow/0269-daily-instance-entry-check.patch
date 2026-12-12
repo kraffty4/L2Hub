@@ -1,0 +1,80 @@
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneEnter.java b/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneEnter.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneEnter.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneEnter.java
+@@ -122,35 +122,32 @@
+ 			return;
+ 		}
+ 		
+-		// TODO: Move shared instance cooldown to XML.
+ 		final long currentTime = System.currentTimeMillis();
+ 		final int instanceId = holder.getInstanceId();
+-		if ((instanceId > 0) && holder.isSoloInstance())
+-		{
+-			if (instanceId == 228) // Cooldown for Training Zone instance.
+-			{
+-				if (InstanceManager.getInstance().getInstanceTime(player, instanceId) > currentTime)
++		final boolean dailyInstance = holder.isSoloInstance() && ((instanceId == 228) || (instanceId == 229));
++		if (dailyInstance)
++		{
++			if (InstanceManager.getInstance().getInstanceTime(player, instanceId) > currentTime)
++			{
++				player.sendMessage(instanceId == 228 ? "The training zone has not reset yet." : "The transcendent instance has not reset yet.");
++				return;
++			}
++		}
++		else if ((instanceId > 0) && holder.isSoloInstance())
++		{
++			for (int instId = 208; instId <= 213; instId++)
++			{
++				if (InstanceManager.getInstance().getInstanceTime(player, instId) > currentTime)
+ 				{
+-					player.sendMessage("The training zone has not reset yet.");
++					player.sendMessage("The transcendent instance has not reset yet.");
+ 					return;
+ 				}
+ 			}
+-			else // Shared cooldown for all Transcendent instances.
+-			{
+-				for (int instId = 208; instId <= 213; instId++)
+-				{
+-					if (InstanceManager.getInstance().getInstanceTime(player, instId) > currentTime)
+-					{
+-						player.sendMessage("The transcendent instance has not reset yet.");
+-						return;
+-					}
+-				}
+-			}
+-		}
+-		
+-		long endTime = currentTime + player.getTimedHuntingZoneRemainingTime(_zoneId);
++		}
++		
++		long endTime = currentTime + (dailyInstance ? holder.getInitialTime() : player.getTimedHuntingZoneRemainingTime(_zoneId));
+ 		final long lastEntryTime = player.getVariables().getLong(PlayerVariables.HUNTING_ZONE_ENTRY + _zoneId, 0);
+-		if ((lastEntryTime + holder.getResetDelay()) < currentTime)
++		if (!dailyInstance && ((lastEntryTime + holder.getResetDelay()) < currentTime))
+ 		{
+ 			if (endTime == currentTime)
+ 			{
+@@ -164,7 +161,8 @@
+ 		{
+ 			if (holder.getEntryItemId() == Inventory.ADENA_ID)
+ 			{
+-				if (player.getAdena() > holder.getEntryFee())
++				final long adena = player.getAdena();
++				if ((adena > holder.getEntryFee()) || (dailyInstance && (adena == holder.getEntryFee())))
+ 				{
+ 					player.reduceAdena(ItemProcessType.FEE, holder.getEntryFee(), player, true);
+ 				}
+@@ -180,6 +178,11 @@
+ 				return;
+ 			}
+ 			
++			if (dailyInstance)
++			{
++				player.getVariables().set(PlayerVariables.HUNTING_ZONE_ENTRY + _zoneId, currentTime);
++			}
++			
+ 			player.getVariables().set(PlayerVariables.LAST_HUNTING_ZONE_ID, _zoneId);
+ 			player.getVariables().set(PlayerVariables.HUNTING_ZONE_TIME + _zoneId, endTime - currentTime);
+ 			

@@ -1,0 +1,550 @@
+diff --git a/dist/game/data/stats/skills/49000-49099.xml b/dist/game/data/stats/skills/49000-49099.xml
+--- a/dist/game/data/stats/skills/49000-49099.xml
++++ b/dist/game/data/stats/skills/49000-49099.xml
+@@ -3931,7 +3931,7 @@
+ 			</effect>
+ 		</effects>
+ 	</skill>
+-	<skill id="49069" toLevel="2" name="Pet's Protection - Master Blessing">
++	<skill id="49069" toLevel="3" name="Pet's Protection - Master Blessing">
+ 		<!-- Level 1: <Pet's Protection>. Increases the owner's stats. <font color="FFFF00">Buff</font>. Damage +0.5%. Note!. Does not stack with other Pet's Protection effects. While one Pet's Protection is active, you cannot get another. -->
+ 		<!-- Level 2: <Pet's Protection>. Increases the owner's stats. <font color="FFFF00">Buff</font>. Damage +1%. Note!. Does not stack with other Pet's Protection effects. While one Pet's Protection is active, you cannot get another. -->
+ 		<!-- Level 3: <Pet's Protection>. Increases the owner's stats. <font color="FFFF00">Buff</font>. Damage +1.5%. Note!. Does not stack with other Pet's Protection effects. While one Pet's Protection is active, you cannot get another. -->
+@@ -3941,10 +3941,12 @@
+ 		<abnormalLevel>
+ 			<value level="1">1</value>
+ 			<value level="2">2</value>
++			<value level="3">3</value>
+ 		</abnormalLevel>
+ 		<abnormalTime>
+ 			<value level="1">120</value>
+ 			<value level="2">180</value>
++			<value level="3">240</value>
+ 		</abnormalTime>
+ 		<abnormalType>PET_PROTECTION</abnormalType>
+ 		<affectScope>SINGLE</affectScope>
+@@ -3958,6 +3960,7 @@
+ 				<amount>
+ 					<value level="1">0.5</value>
+ 					<value level="2">1</value>
++					<value level="3">1.5</value>
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+@@ -3965,6 +3968,7 @@
+ 				<amount>
+ 					<value level="1">0.5</value>
+ 					<value level="2">1</value>
++					<value level="3">1.5</value>
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+@@ -3972,6 +3976,7 @@
+ 				<amount>
+ 					<value level="1">0.5</value>
+ 					<value level="2">1</value>
++					<value level="3">1.5</value>
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+@@ -3979,6 +3984,7 @@
+ 				<amount>
+ 					<value level="1">0.5</value>
+ 					<value level="2">1</value>
++					<value level="3">1.5</value>
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+@@ -3986,6 +3992,7 @@
+ 				<amount>
+ 					<value level="1">0.5</value>
+ 					<value level="2">1</value>
++					<value level="3">1.5</value>
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+@@ -3993,6 +4000,7 @@
+ 				<amount>
+ 					<value level="1">0.5</value>
+ 					<value level="2">1</value>
++					<value level="3">1.5</value>
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+diff --git a/dist/game/data/stats/skills/49400-49499.xml b/dist/game/data/stats/skills/49400-49499.xml
+--- a/dist/game/data/stats/skills/49400-49499.xml
++++ b/dist/game/data/stats/skills/49400-49499.xml
+@@ -39,7 +39,7 @@
+ 			</effect>
+ 		</effects>
+ 	</skill>
+-	<skill id="49402" toLevel="2" name="Pet's Protection - Master Evasion">
++	<skill id="49402" toLevel="3" name="Pet's Protection - Master Evasion">
+ 		<!-- Level 1: <Pet's Protection>. Increases the owner's stats. <font color="FFFF00">Buff</font>. Received Skill Critical Rate -1%. Received Skill Critical Damage -30. Note!. Does not stack with other Pet's Protection effects. While one Pet's Protection is active, you cannot get another. -->
+ 		<!-- Level 2: <Pet's Protection>. Increases the owner's stats. <font color="FFFF00">Buff</font>. Received Skill Critical Rate -3%. Received Skill Critical Damage -60. Note!. Does not stack with other Pet's Protection effects. While one Pet's Protection is active, you cannot get another. -->
+ 		<!-- Level 3: <Pet's Protection>. Increases the owner's stats. <font color="FFFF00">Buff</font>. Received Skill Critical Rate -5%. Received Skill Critical Damage -100. Note!. Does not stack with other Pet's Protection effects. While one Pet's Protection is active, you cannot get another. -->
+@@ -49,50 +49,58 @@
+ 		<abnormalLevel>
+ 			<value level="1">1</value>
+ 			<value level="2">2</value>
+-		</abnormalLevel>
+-		<abnormalTime>
+-			<value level="1">120</value>
+-			<value level="2">180</value>
+-		</abnormalTime>
+-		<abnormalType>PET_PROTECTION</abnormalType>
+-		<affectScope>SINGLE</affectScope>
+-		<coolTime>500</coolTime>
+-		<hitTime>1000</hitTime>
+-		<isMagic>5</isMagic>
+-		<mpConsume>100</mpConsume>
+-		<reuseDelay>300000</reuseDelay>
+-		<effects>
+-			<effect name="SkillEvasion">
+-				<magicType>0</magicType>
+-				<amount>
+-					<value level="1">3</value>
+-					<value level="2">5</value>
+-				</amount>
+-			</effect>
+-			<effect name="SkillEvasion">
+-				<magicType>1</magicType>
+-				<amount>
+-					<value level="1">3</value>
+-					<value level="2">5</value>
+-				</amount>
+-			</effect>
+-			<effect name="PhysicalEvasion">
+-				<amount>
+-					<value level="1">5</value>
+-					<value level="2">10</value>
+-				</amount>
+-				<mode>DIFF</mode>
+-			</effect>
+-			<effect name="MagicalEvasion">
+-				<amount>
+-					<value level="1">5</value>
+-					<value level="2">10</value>
+-				</amount>
+-				<mode>DIFF</mode>
+-			</effect>
+-		</effects>
+-	</skill>
+-	<skill id="49403" toLevel="2" name="Pet's Protection - Master Power">
++			<value level="3">3</value>
++		</abnormalLevel>
++		<abnormalTime>
++			<value level="1">120</value>
++			<value level="2">180</value>
++			<value level="3">240</value>
++		</abnormalTime>
++		<abnormalType>PET_PROTECTION</abnormalType>
++		<affectScope>SINGLE</affectScope>
++		<coolTime>500</coolTime>
++		<hitTime>1000</hitTime>
++		<isMagic>5</isMagic>
++		<mpConsume>100</mpConsume>
++		<reuseDelay>300000</reuseDelay>
++		<effects>
++			<effect name="DefencePhysicalSkillCriticalRate">
++				<amount>
++					<value level="1">1</value>
++					<value level="2">3</value>
++					<value level="3">5</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="DefenceMagicCriticalRate">
++				<amount>
++					<value level="1">1</value>
++					<value level="2">3</value>
++					<value level="3">5</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="DefencePhysicalSkillCriticalDamage">
++				<augmentFlatReduction>true</augmentFlatReduction>
++				<amount>
++					<value level="1">30</value>
++					<value level="2">60</value>
++					<value level="3">100</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="DefenceMagicCriticalDamage">
++				<augmentFlatReduction>true</augmentFlatReduction>
++				<amount>
++					<value level="1">30</value>
++					<value level="2">60</value>
++					<value level="3">100</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++		</effects>
++	</skill>
++	<skill id="49403" toLevel="3" name="Pet's Protection - Master Power">
+ 		<!-- Level 1: <Pet's Protection>. Increases the owner's stats. <font color="FFFF00">Buff</font>. Skill Power +1%. Note!. Does not stack with other Pet's Protection effects. While one Pet's Protection is active, you cannot get another. -->
+ 		<!-- Level 2: <Pet's Protection>. Increases the owner's stats. <font color="FFFF00">Buff</font>. Skill Power +2%. Note!. Does not stack with other Pet's Protection effects. While one Pet's Protection is active, you cannot get another. -->
+ 		<!-- Level 3: <Pet's Protection>. Increases the owner's stats. <font color="FFFF00">Buff</font>. Skill Power +2.5%. Note!. Does not stack with other Pet's Protection effects. While one Pet's Protection is active, you cannot get another. -->
+@@ -102,10 +110,12 @@
+ 		<abnormalLevel>
+ 			<value level="1">1</value>
+ 			<value level="2">2</value>
+-		</abnormalLevel>
+-		<abnormalTime>
+-			<value level="1">120</value>
+-			<value level="2">180</value>
++			<value level="3">3</value>
++		</abnormalLevel>
++		<abnormalTime>
++			<value level="1">120</value>
++			<value level="2">180</value>
++			<value level="3">240</value>
+ 		</abnormalTime>
+ 		<abnormalType>PET_PROTECTION</abnormalType>
+ 		<affectScope>SINGLE</affectScope>
+@@ -119,6 +129,7 @@
+ 				<amount>
+ 					<value level="1">1</value>
+ 					<value level="2">2</value>
++					<value level="3">2.5</value>
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+@@ -126,6 +137,7 @@
+ 				<amount>
+ 					<value level="1">1</value>
+ 					<value level="2">2</value>
++					<value level="3">2.5</value>
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+@@ -163,7 +175,7 @@
+ 			</effect>
+ 		</effects>
+ 	</skill>
+-	<skill id="49405" toLevel="2" name="Pet's Protection - Master Speed">
++	<skill id="49405" toLevel="3" name="Pet's Protection - Master Speed">
+ 		<!-- Level 1: <Pet's Protection>. Increases the owner's stats. <font color="FFFF00">Buff</font>. Speed +2. Note!. Does not stack with other Pet's Protection effects. While one Pet's Protection is active, you cannot get another. -->
+ 		<!-- Level 2: <Pet's Protection>. Increases the owner's stats. <font color="FFFF00">Buff</font>. Speed +5. P./ M. Skill Cooldown -1%. Note!. Does not stack with other Pet's Protection effects. While one Pet's Protection is active, you cannot get another. -->
+ 		<!-- Level 3: <Pet's Protection>. Increases the owner's stats. <font color="FFFF00">Buff</font>. Speed +6. P./ M. Skill Cooldown -2%. Note!. Does not stack with other Pet's Protection effects. While one Pet's Protection is active, you cannot get another. -->
+@@ -173,10 +185,12 @@
+ 		<abnormalLevel>
+ 			<value level="1">1</value>
+ 			<value level="2">2</value>
+-		</abnormalLevel>
+-		<abnormalTime>
+-			<value level="1">120</value>
+-			<value level="2">180</value>
++			<value level="3">3</value>
++		</abnormalLevel>
++		<abnormalTime>
++			<value level="1">120</value>
++			<value level="2">180</value>
++			<value level="3">240</value>
+ 		</abnormalTime>
+ 		<abnormalType>PET_PROTECTION</abnormalType>
+ 		<affectScope>SINGLE</affectScope>
+@@ -190,8 +204,25 @@
+ 				<amount>
+ 					<value level="1">2</value>
+ 					<value level="2">5</value>
+-				</amount>
+-				<mode>DIFF</mode>
++					<value level="3">6</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="Reuse">
++				<magicType>0</magicType>
++				<amount>
++					<value level="1">0</value>
++					<value level="2">-1</value>
++					<value level="3">-2</value>
++				</amount>
++			</effect>
++			<effect name="Reuse">
++				<magicType>1</magicType>
++				<amount>
++					<value level="1">0</value>
++					<value level="2">-1</value>
++					<value level="3">-2</value>
++				</amount>
+ 			</effect>
+ 		</effects>
+ 	</skill>
+diff --git a/dist/game/data/stats/skills/49500-49599.xml b/dist/game/data/stats/skills/49500-49599.xml
+--- a/dist/game/data/stats/skills/49500-49599.xml
++++ b/dist/game/data/stats/skills/49500-49599.xml
+@@ -157,7 +157,7 @@
+ 			</effect>
+ 		</effects>
+ 	</skill>
+-	<skill id="49510" toLevel="2" name="Guardian's Gratitude - Magic Lamp">
++	<skill id="49510" toLevel="3" name="Guardian's Gratitude - Magic Lamp">
+ 		<!-- Level 1: When using a guardian's skills, the owner's Magic Lamp XP +3% with a certain chance. Duration: 20 sec. -->
+ 		<!-- Level 2: When using a guardian's skills, the owner's Magic Lamp XP +5% with a certain chance. Duration: 20 sec. -->
+ 		<!-- Level 3: When using a guardian's skills, the owner's Magic Lamp XP +7% with a certain chance. Duration: 20 sec. -->
+@@ -170,13 +170,14 @@
+ 				<skillLevel>
+ 					<value level="1">1</value>
+ 					<value level="2">2</value>
++					<value level="3">3</value>
+ 				</skillLevel>
+ 				<chance>10</chance>
+ 				<targetType>OWNER_PET</targetType>
+ 			</effect>
+ 		</effects>
+ 	</skill>
+-	<skill id="49511" toLevel="2" name="Guardian's Gratitude - Magic Lamp">
++	<skill id="49511" toLevel="3" name="Guardian's Gratitude - Magic Lamp">
+ 		<!-- Level 1: When using a guardian's skills, the owner's Magic Lamp XP +3% with a certain chance. Duration: 20 sec. -->
+ 		<!-- Level 2: When using a guardian's skills, the owner's Magic Lamp XP +5% with a certain chance. Duration: 20 sec. -->
+ 		<!-- Level 3: When using a guardian's skills, the owner's Magic Lamp XP +7% with a certain chance. Duration: 20 sec. -->
+@@ -186,6 +187,7 @@
+ 		<abnormalLevel>
+ 			<value level="1">1</value>
+ 			<value level="2">2</value>
++			<value level="3">3</value>
+ 		</abnormalLevel>
+ 		<abnormalTime>20</abnormalTime>
+ 		<affectScope>SINGLE</affectScope>
+@@ -195,11 +197,12 @@
+ 				<amount>
+ 					<value level="1">3</value>
+ 					<value level="2">5</value>
+-				</amount>
+-			</effect>
+-		</effects>
+-	</skill>
+-	<skill id="49512" toLevel="2" name="Guardian's Gratitude - Magic Lamp">
++					<value level="3">7</value>
++				</amount>
++			</effect>
++		</effects>
++	</skill>
++	<skill id="49512" toLevel="3" name="Guardian's Gratitude - Magic Lamp">
+ 		<!-- Level 1: When using a guardian's skills, the owner's Magic Lamp XP +3% with a certain chance. Duration: 20 sec. -->
+ 		<!-- Level 2: When using a guardian's skills, the owner's Magic Lamp XP +7% with a certain chance. Duration: 20 sec. -->
+ 		<!-- Level 3: When using a guardian's skills, the owner's Magic Lamp XP +10% with a certain chance. Duration: 20 sec. -->
+@@ -212,13 +215,14 @@
+ 				<skillLevel>
+ 					<value level="1">1</value>
+ 					<value level="2">2</value>
++					<value level="3">3</value>
+ 				</skillLevel>
+ 				<chance>10</chance>
+ 				<targetType>OWNER_PET</targetType>
+ 			</effect>
+ 		</effects>
+ 	</skill>
+-	<skill id="49513" toLevel="2" name="Guardian's Gratitude - Magic Lamp">
++	<skill id="49513" toLevel="3" name="Guardian's Gratitude - Magic Lamp">
+ 		<!-- Level 1: When using a guardian's skills, the owner's Magic Lamp XP +3% with a certain chance. Duration: 20 sec. -->
+ 		<!-- Level 2: When using a guardian's skills, the owner's Magic Lamp XP +7% with a certain chance. Duration: 20 sec. -->
+ 		<!-- Level 3: When using a guardian's skills, the owner's Magic Lamp XP +10% with a certain chance. Duration: 20 sec. -->
+@@ -228,6 +232,7 @@
+ 		<abnormalLevel>
+ 			<value level="1">1</value>
+ 			<value level="2">2</value>
++			<value level="3">3</value>
+ 		</abnormalLevel>
+ 		<abnormalTime>20</abnormalTime>
+ 		<affectScope>SINGLE</affectScope>
+@@ -236,7 +241,8 @@
+ 			<effect name="MagicLampExpRate">
+ 				<amount>
+ 					<value level="1">3</value>
+-					<value level="2">5</value>
++					<value level="2">7</value>
++					<value level="3">10</value>
+ 				</amount>
+ 			</effect>
+ 		</effects>
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java b/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java
+@@ -168,6 +168,16 @@
+ 		getOwner().setPetEvolve(controlItemObjId, new PetEvolveHolder(index, evolveLevel, getName(), getLevel(), getExpForThisLevel()));
+ 	}
+ 	
++	/**
++	 * Возвращает действующую версию умения по выученному ID.
++	 * @param skillId ID выученного или временного умения
++	 * @return действующее умение этого стража
++	 */
++	public Skill getSkillForUse(int skillId)
++	{
++		return getKnownSkill(getReplacementSkill(skillId));
++	}
++	
+ 	public void storePetSkills(int skillId, int skillLevel)
+ 	{
+ 		try (Connection con = DatabaseFactory.getConnection();
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestMagicSkillUse.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestMagicSkillUse.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestMagicSkillUse.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestMagicSkillUse.java
+@@ -24,6 +24,7 @@
+ import org.l2jmobius.gameserver.entity.actor.Playable;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.actor.Summon;
++import org.l2jmobius.gameserver.entity.actor.instance.Pet;
+ import org.l2jmobius.gameserver.entity.actor.transform.Transform;
+ import org.l2jmobius.gameserver.mechanics.skill.CommonSkill;
+ import org.l2jmobius.gameserver.mechanics.skill.Skill;
+@@ -86,8 +87,9 @@
+ 				
+ 				if ((skill == null) && player.hasPet())
+ 				{
+-					pet = player.getPet();
+-					skill = pet.getKnownSkill(_magicId);
++					final Pet guardian = player.getPet();
++					pet = guardian;
++					skill = guardian.getSkillForUse(_magicId);
+ 				}
+ 				
+ 				if ((skill != null) && (pet != null))
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/autoplay/ExRequestActivateAutoShortcut.java b/java/org/l2jmobius/gameserver/network/clientpackets/autoplay/ExRequestActivateAutoShortcut.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/autoplay/ExRequestActivateAutoShortcut.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/autoplay/ExRequestActivateAutoShortcut.java
+@@ -23,6 +23,7 @@
+ import org.l2jmobius.gameserver.config.GeneralConfig;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.actor.Summon;
++import org.l2jmobius.gameserver.entity.actor.instance.Pet;
+ import org.l2jmobius.gameserver.entity.actor.enums.player.ShortcutType;
+ import org.l2jmobius.gameserver.entity.actor.holders.player.Shortcut;
+ import org.l2jmobius.gameserver.entity.actor.holders.player.Shortcuts;
+@@ -134,6 +135,7 @@
+ 			return;
+ 		}
+ 		
++		int guardianSkillId = 0;
+ 		if (shortcut.getType() == ShortcutType.SKILL)
+ 		{
+ 			final int skillId = player.getReplacementSkill(shortcut.getId());
+@@ -154,7 +156,12 @@
+ 				
+ 				if ((skill == null) && player.hasPet())
+ 				{
+-					skill = player.getPet().getKnownSkill(skillId);
++					final Pet guardian = player.getPet();
++					skill = guardian.getSkillForUse(skillId);
++					if (skill != null)
++					{
++						guardianSkillId = guardian.getOriginalSkill(skill.getId());
++					}
+ 				}
+ 			}
+ 		}
+@@ -185,11 +192,11 @@
+ 			{
+ 				if (skill.hasNegativeEffect())
+ 				{
+-					AutoUseTaskManager.getInstance().removeAutoSkill(player, skill.getId());
++					AutoUseTaskManager.getInstance().removeAutoSkill(player, guardianSkillId != 0 ? guardianSkillId : skill.getId());
+ 				}
+ 				else
+ 				{
+-					AutoUseTaskManager.getInstance().removeAutoBuff(player, skill.getId());
++					AutoUseTaskManager.getInstance().removeAutoBuff(player, guardianSkillId != 0 ? guardianSkillId : skill.getId());
+ 				}
+ 			}
+ 			else // action
+@@ -236,11 +243,11 @@
+ 			{
+ 				if (skill.hasNegativeEffect())
+ 				{
+-					AutoUseTaskManager.getInstance().addAutoSkill(player, skill.getId());
++					AutoUseTaskManager.getInstance().addAutoSkill(player, guardianSkillId != 0 ? guardianSkillId : skill.getId());
+ 				}
+ 				else
+ 				{
+-					AutoUseTaskManager.getInstance().addAutoBuff(player, skill.getId());
++					AutoUseTaskManager.getInstance().addAutoBuff(player, guardianSkillId != 0 ? guardianSkillId : skill.getId());
+ 				}
+ 				return;
+ 			}
+diff --git a/java/org/l2jmobius/gameserver/network/serverpackets/pet/ExPetSkillList.java b/java/org/l2jmobius/gameserver/network/serverpackets/pet/ExPetSkillList.java
+--- a/java/org/l2jmobius/gameserver/network/serverpackets/pet/ExPetSkillList.java
++++ b/java/org/l2jmobius/gameserver/network/serverpackets/pet/ExPetSkillList.java
+@@ -20,11 +20,10 @@
+  */
+ package org.l2jmobius.gameserver.network.serverpackets.pet;
+ 
+-import java.util.Collection;
++import java.util.List;
+ 
+ import org.l2jmobius.commons.network.buffer.WriteBuffer;
+ import org.l2jmobius.gameserver.entity.actor.instance.Pet;
+-import org.l2jmobius.gameserver.mechanics.skill.Skill;
+ import org.l2jmobius.gameserver.network.GameClient;
+ import org.l2jmobius.gameserver.network.ServerPackets;
+ import org.l2jmobius.gameserver.network.serverpackets.ServerPacket;
+@@ -35,14 +34,18 @@
+ public class ExPetSkillList extends ServerPacket
+ {
+ 	private final boolean _onEnter;
+-	private final Pet _pet;
+-	private final Collection<Skill> _skills;
++	private final List<SkillEntry> _skills;
+ 	
+ 	public ExPetSkillList(boolean onEnter, Pet pet)
+ 	{
+ 		_onEnter = onEnter;
+-		_pet = pet;
+-		_skills = pet.getAllSkills();
++		// Клиент ищет запись в дереве обучения по ID выученного умения.
++		_skills = pet.getAllSkills().stream().map(skill ->
++		{
++			final int originalId = pet.getOriginalSkill(skill.getId());
++			final int displayId = originalId == skill.getId() ? skill.getDisplayId() : originalId;
++			return new SkillEntry(displayId, skill.getDisplayLevel(), skill.getReuseDelayGroup());
++		}).toList();
+ 	}
+ 	
+ 	@Override
+@@ -51,14 +54,17 @@
+ 		ServerPackets.EX_PET_SKILL_LIST.writeId(this, buffer);
+ 		buffer.writeByte(_onEnter);
+ 		buffer.writeInt(_skills.size());
+-		for (Skill sk : _skills)
++		for (SkillEntry skill : _skills)
+ 		{
+-			final int skillId = _pet.getReplacementSkill(sk.getDisplayId());
+-			buffer.writeInt(skillId);
+-			buffer.writeInt(sk.getDisplayLevel());
+-			buffer.writeInt(sk.getReuseDelayGroup());
++			buffer.writeInt(skill.id());
++			buffer.writeInt(skill.level());
++			buffer.writeInt(skill.reuseGroup());
+ 			buffer.writeByte(0);
+ 			buffer.writeByte(0);
+ 		}
+ 	}
++	
++	private record SkillEntry(int id, int level, int reuseGroup)
++	{
++	}
+ }
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/AutoUseTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/AutoUseTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/AutoUseTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/AutoUseTaskManager.java
+@@ -300,7 +300,7 @@
+ 							if ((skill == null) && player.hasPet())
+ 							{
+ 								pet = player.getPet();
+-								skill = pet.getKnownSkill(skillId.intValue());
++								skill = ((Pet) pet).getSkillForUse(skillId.intValue());
+ 							}
+ 							
+ 							if (skill == null)
+@@ -405,7 +405,7 @@
+ 							if ((skill == null) && player.hasPet())
+ 							{
+ 								pet = player.getPet();
+-								skill = pet.getKnownSkill(skillId);
++								skill = ((Pet) pet).getSkillForUse(skillId);
+ 								if (skill == null)
+ 								{
+ 									skill = PetSkillData.getInstance().getKnownSkill(pet.asSummon(), skillId);

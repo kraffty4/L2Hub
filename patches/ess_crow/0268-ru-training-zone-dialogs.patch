@@ -1,0 +1,209 @@
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34305-1.html b/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34305-1.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34305-1.html
+@@ -0,0 +1,21 @@
++<html><title>Усиливающая магия атаки</title><head><body scroll="no">
++<table border=0 cellpadding=0 cellspacing=0 width=292 height=358 >
++	<tr><td valign="top" align="center">	
++		<table border=0 cellpadding=0 cellspacing=0>
++			<tr><td height="15"></td></tr>	
++			<tr><td align=center><button action="bypass -h Script TrainingZone get_buff 1" value="Физ. Атк. +1000" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>
++			<tr><td align=center><button action="bypass -h Script TrainingZone get_buff 2" value="Маг. Атк. +1000" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>		
++			<tr><td align=center><button action="bypass -h Script TrainingZone get_buff 3" value="Скор. Атк. +24%" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>
++			<tr><td align=center><button action="bypass -h Script TrainingZone get_buff 4" value="Скор. Маг. +24%" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>		
++			<tr><td align=center><button action="bypass -h Script TrainingZone get_buff 5" value="Шанс крит. атаки физ. умений +11%" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>
++			<tr><td align=center><button action="bypass -h Script TrainingZone get_buff 6" value="Шанс крит. атаки маг. умений +21%" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>		
++			<tr><td align=center><button action="bypass -h Script TrainingZone get_buff 7" value="Урон всех крит. атак +500" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>
++			<tr><td align=center><button action="bypass -h Script TrainingZone get_buff 8" value="Урон Зарядов Души/Духа +10%" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>							
++			<tr><td align=center><button action="bypass -h Script TrainingZone get_buff 9" value="Мощность всех умений +10%" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>			
++			<tr><td align=center><button action="bypass -h Script TrainingZone get_buff 10" value="Урон всех крит. атак +15%" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>
++			<tr><td align=center><button action="bypass -h Script TrainingZone get_buff 11" value="Восстанавливает MP в размере 3% нанесённого урона" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>							
++			<tr><td align=center><button action="bypass -h Script TrainingZone get_buff 12" value="Восстанавливает HP в размере 8% нанесённого урона" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>
++		</table>
++	</td></tr>
++</table>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34305.html b/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34305.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34305.html
+@@ -0,0 +1,9 @@
++<html><body>Боевой Маг Тока:<br>
++Здравствуйте! Я Тока, ученица Арбаны!<br>
++Сейчас я изучаю усиливающую магию, которая действует в пределах целой области. Я пришла сюда вместе с Арбаной: она руководит Тренировочным подземельем.<br>
++Моя магия <font color="LEVEL">усиливает атаку</font>. Она действует на всех путешественников <font color="LEVEL">во всей области</font>.<br>
++<font color="LEVEL">Выберите нужную усиливающую магию</font>, и я наложу ее на всю область тренировки. <font color="LEVEL">Понадобится время</font> на заклинание, действующее на всю область.<br>
++Какое усиление атаки Вам нужно?<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass Script TrainingZone 34305-1.html">Выбрать усиление атаки</Button>
++<Button ALIGN=LEFT ICON="QUEST" action="bypass Script">Задание</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34306-1.html b/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34306-1.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34306-1.html
+@@ -0,0 +1,18 @@
++<html><title>Усиливающая магия защиты</title><head><body scroll="no">
++<table border=0 cellpadding=0 cellspacing=0 width=292 height=358 >
++	<tr><td valign="top" align="center">	
++		<table border=0 cellpadding=0 cellspacing=0>
++			<tr><td height="15"></td></tr>	
++			<tr><td align=center><button action="bypass -h Script TrainingZone get_buff 13" value="Физ. Защ. +1000" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>
++			<tr><td align=center><button action="bypass -h Script TrainingZone get_buff 14" value="Маг. Защ. +1000" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>		
++			<tr><td align=center><button action="bypass -h Script TrainingZone get_buff 15" value="Макс. HP/MP +33%" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>
++			<tr><td align=center><button action="bypass -h Script TrainingZone get_buff 16" value="Скорость +12" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>		
++			<tr><td align=center><button action="bypass -h Script TrainingZone get_buff 17" value="Получаемый урон от физ. крит. атак -15%" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>
++			<tr><td align=center><button action="bypass -h Script TrainingZone get_buff 18" value="Получаемый урон от физ. крит. атак -300" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>		
++			<tr><td align=center><button action="bypass -h Script TrainingZone get_buff 19" value="Шанс получить физ. крит. атаку -15%" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>
++			<tr><td align=center><button action="bypass -h Script TrainingZone get_buff 20" value="Получаемый урон в PvE -10%" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>							
++			<tr><td align=center><button action="bypass -h Script TrainingZone get_buff 21" value="Эффективность зелий восстановления HP +100" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>								
++		</table>
++	</td></tr>
++</table>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34306.html b/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34306.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34306.html
+@@ -0,0 +1,9 @@
++<html><body>Маг Защиты Эри:<br>
++Здравствуйте! Я Эри, ученица Арбаны!<br>
++Сейчас я изучаю усиливающую магию, которая действует в пределах целой области. Я пришла сюда вместе с Арбаной: она руководит Тренировочным подземельем.<br>
++Моя магия <font color="LEVEL">усиливает защиту</font>. Она действует на всех путешественников <font color="LEVEL">во всей области</font>.<br>
++<font color="LEVEL">Выберите нужную усиливающую магию</font>, и я наложу ее на всю область тренировки. <font color="LEVEL">Понадобится время</font> на заклинание, действующее на всю область.<br>
++Какое усиление защиты Вам нужно?<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass Script TrainingZone 34306-1.html">Выбрать усиление защиты</Button>
++<Button ALIGN=LEFT ICON="QUEST" action="bypass Script">Задание</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34307-1.html b/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34307-1.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34307-1.html
+@@ -0,0 +1,5 @@
++<html><body>Наставник по Тренировке Гроун:<br>
++Устройство призыва монстров из выбранной области запущено.<br>
++Переместитесь в область тренировки с помощью <font color="LEVEL">наставника по телепортации Тинда</font> и начните тренировку.<br>
++Удачи.
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34307-giant_cave.html b/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34307-giant_cave.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34307-giant_cave.html
+@@ -0,0 +1,12 @@
++<html><title>Башня Дерзости</title><head><body scroll="no">
++<table border=0 cellpadding=0 cellspacing=0 width=292 height=358 >
++	<tr><td valign="top" align="center">	
++		<table border=0 cellpadding=0 cellspacing=0>
++			<tr><td height="15"></td></tr>	
++			<tr><td align=center><button action="bypass -h Script TrainingZone choose_zone 19" value="Вход — ур. 85" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>
++			<tr><td align=center><button action="bypass -h Script TrainingZone choose_zone 20" value="Центральная часть — ур. 88" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>		
++			<tr><td align=center><button action="bypass -h Script TrainingZone choose_zone 21" value="Глубины пещеры — ур. 90" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>			
++		</table>
++	</td></tr>
++</table>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34307-tower_of_insolence.html b/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34307-tower_of_insolence.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34307-tower_of_insolence.html
+@@ -0,0 +1,21 @@
++<html><title>Башня Дерзости</title><head><body scroll="no">
++<table border=0 cellpadding=0 cellspacing=0 width=292 height=358 >
++	<tr><td valign="top" align="center">	
++		<table border=0 cellpadding=0 cellspacing=0>
++			<tr><td height="15"></td></tr>	
++			<tr><td align=center><button action="bypass -h Script TrainingZone choose_zone 5" value="Башня Дерзости, этаж 1" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>
++			<tr><td align=center><button action="bypass -h Script TrainingZone choose_zone 6" value="Башня Дерзости, этаж 2" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>		
++			<tr><td align=center><button action="bypass -h Script TrainingZone choose_zone 7" value="Башня Дерзости, этаж 3" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>
++			<tr><td align=center><button action="bypass -h Script TrainingZone choose_zone 8" value="Башня Дерзости, этаж 4" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>		
++			<tr><td align=center><button action="bypass -h Script TrainingZone choose_zone 9" value="Башня Дерзости, этаж 5" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>
++			<tr><td align=center><button action="bypass -h Script TrainingZone choose_zone 10" value="Башня Дерзости, этаж 6" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>		
++			<tr><td align=center><button action="bypass -h Script TrainingZone choose_zone 11" value="Башня Дерзости, этаж 7" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>
++			<tr><td align=center><button action="bypass -h Script TrainingZone choose_zone 12" value="Башня Дерзости, этаж 8" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>							
++			<tr><td align=center><button action="bypass -h Script TrainingZone choose_zone 13" value="Башня Дерзости, этаж 9" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>			
++			<tr><td align=center><button action="bypass -h Script TrainingZone choose_zone 14" value="Башня Дерзости, этаж 10" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>
++			<tr><td align=center><button action="bypass -h Script TrainingZone choose_zone 15" value="Башня Дерзости, этаж 11" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>							
++			<tr><td align=center><button action="bypass -h Script TrainingZone choose_zone 16" value="Башня Дерзости, этаж 12" width=250 height=29 back="L2UI_NewTex.Button.Button29_Down" fore="L2UI_NewTex.Button.Button29_DF"></td></tr>
++		</table>
++	</td></tr>
++</table>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34307.html b/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34307.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34307.html
+@@ -0,0 +1,15 @@
++<html><body>Наставник по Тренировке Гроун:<br>
++Здравствуйте, меня зовут Гроун.<br>
++Хотите стать сильнее? Я могу помочь.<br>
++Особое устройство в Тренировочном подземелье позволяет призывать монстров из разных областей Адена и тренироваться на них.<br>
++Из какой области Вы хотите призвать монстров?<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script TrainingZone choose_zone 1">Долина Ящеров</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script TrainingZone choose_zone 2">Лагерь Ракшасов</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script TrainingZone choose_zone 3">Лагерь Орков (лагерь Керров)</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script TrainingZone choose_zone 4">Лагерь Орков (лагерь Туреков)</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script TrainingZone choose_zone 17">Башня Крумы, ур. 77</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script TrainingZone choose_zone 18">Башня Крумы, ур. 85</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass Script TrainingZone 34307-giant_cave.html">Пещера Гигантов</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass Script TrainingZone 34307-tower_of_insolence.html">Башня Дерзости</Button>
++<Button ALIGN=LEFT ICON="QUEST" action="bypass Script">Задание</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34308-inside.html b/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34308-inside.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34308-inside.html
+@@ -0,0 +1,6 @@
++<html><body>Наставник по Телепортации Тинд:<br>
++Хотите передохнуть?<br>
++У каждого есть предел. Если Вы устали, лучше сделать перерыв.<br>
++После начала тренировки монстры будут появляться постоянно. Для отдыха лучше перейти в зону ожидания.<br>
++<Button ALIGN=LEFT ICON="TELEPORT" action="bypass -h Script TrainingZone teleport_to_start_zone">Перейти в зону ожидания</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34308-no_zone.html b/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34308-no_zone.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34308-no_zone.html
+@@ -0,0 +1,5 @@
++<html><body>Наставник по Телепортации Тинд:<br>
++Вы еще не выбрали место для тренировки?<br>
++Сначала найдите наставника по тренировке <font color="LEVEL">Гроуна</font> и выберите вид тренировки.<br>
++Монстры появятся только после выбора тренировки. Определитесь с ней и возвращайтесь.
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34308-outside.html b/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34308-outside.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34308-outside.html
+@@ -0,0 +1,9 @@
++<html><body>Наставник по Телепортации Тинд:<br>
++Вы готовы к тренировке?<br>
++Тогда я перемещу Вас в область тренировки.<br>
++Если захотите отдохнуть, сможете вернуться сюда в любой момент.<br>
++Я буду присматривать за Вами во время тренировки.<br>
++Переместить Вас в область тренировки?<br>
++<Button ALIGN=LEFT ICON="TELEPORT" action="bypass -h Script TrainingZone teleport_to_farm_zone">Переместиться в область тренировки</Button>
++<Button ALIGN=LEFT ICON="QUEST" action="bypass Script">Задание</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34309.html b/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34309.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/TrainingZone/34309.html
+@@ -0,0 +1,7 @@
++<html><body>Маг Башни Слоновой Кости Арбана:<br>
++Здравствуйте. Меня зовут Арбана, я из Башни Слоновой Кости.<br>
++В последнее время на континенте происходит много странных и страшных событий.<br>
++Маги Башни Слоновой Кости предложили помощь правителям Адена и Эльмора и вождям народов континента. Мы договорились, что Башня поможет путешественникам быстрее стать сильнее.<br>
++Чтобы молодые герои быстрее набирались опыта, мы разработали программу тренировок. Устройство в Башне Слоновой Кости перенесет Вас к месту тренировки.<br>
++В наставники мы назначили молодых героев разных специальностей и опытных наемников.<br>
++</body></html>
+\ No newline at end of file

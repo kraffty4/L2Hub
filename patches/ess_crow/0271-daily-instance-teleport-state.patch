@@ -1,0 +1,38 @@
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -12363,7 +12363,11 @@
+ 		
+ 		// Close time limited zone window.
+ 		final TimedHuntingZoneHolder holder = getTimedHuntingZone();
+-		if ((holder != null) && !isInsideZone(ZoneId.TIMED_HUNTING))
++		final Instance huntingWorld = getInstanceWorld();
++		final int huntingTemplate = huntingWorld == null ? 0 : huntingWorld.getTemplateId();
++		// У временных инстансов 228 и 229 нет общего флага зоны в точке входа.
++		if ((holder != null) && !isInsideZone(ZoneId.TIMED_HUNTING)
++			&& (((huntingTemplate != 228) && (huntingTemplate != 229)) || (holder.getInstanceId() != huntingTemplate)))
+ 		{
+ 			sendPacket(new TimedHuntingZoneExit(holder.getZoneId()));
+ 			stopTimedHuntingZoneTask();
+diff --git a/java/org/l2jmobius/gameserver/network/serverpackets/huntingzones/TimedHuntingZoneList.java b/java/org/l2jmobius/gameserver/network/serverpackets/huntingzones/TimedHuntingZoneList.java
+--- a/java/org/l2jmobius/gameserver/network/serverpackets/huntingzones/TimedHuntingZoneList.java
++++ b/java/org/l2jmobius/gameserver/network/serverpackets/huntingzones/TimedHuntingZoneList.java
+@@ -27,6 +27,7 @@
+ import org.l2jmobius.gameserver.data.holders.TimedHuntingZoneHolder;
+ import org.l2jmobius.gameserver.data.xml.TimedHuntingZoneData;
+ import org.l2jmobius.gameserver.entity.actor.Player;
++import org.l2jmobius.gameserver.entity.instancezone.Instance;
+ import org.l2jmobius.gameserver.entity.zone.ZoneId;
+ import org.l2jmobius.gameserver.managers.GlobalVariablesManager;
+ import org.l2jmobius.gameserver.managers.InstanceManager;
+@@ -50,7 +51,9 @@
+ 	public TimedHuntingZoneList(Player player)
+ 	{
+ 		_player = player;
+-		_isInTimedHuntingZone = player.isInsideZone(ZoneId.TIMED_HUNTING);
++		final Instance world = player.getInstanceWorld();
++		_isInTimedHuntingZone = player.isInsideZone(ZoneId.TIMED_HUNTING)
++			|| ((world != null) && ((world.getTemplateId() == TRAINING_INSTANCE) || (world.getTemplateId() == TRANSCENDENT_INSTANCE)));
+ 		_timedHuntingZoneList = TimedHuntingZoneData.getInstance().getAllHuntingZones().stream().parallel().filter(t -> (t.isEvenWeek() == GlobalVariablesManager.getInstance().getBoolean(GlobalVariablesManager.IS_EVEN_WEEK, true)) || !t.isSwapWeek()).toList();
+ 	}
+ 	

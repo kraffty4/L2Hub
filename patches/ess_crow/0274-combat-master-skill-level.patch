@@ -1,0 +1,28 @@
+diff --git a/dist/game/data/stats/skills/00400-00499.xml b/dist/game/data/stats/skills/00400-00499.xml
+--- a/dist/game/data/stats/skills/00400-00499.xml
++++ b/dist/game/data/stats/skills/00400-00499.xml
+@@ -2272,10 +2272,6 @@
+ 					<value level="3">10</value>
+ 				</amount>
+ 				<mode>PER</mode>
+-			</effect>
+-			<effect name="ReplaceSkillBySkill" fromLevel="3" toLevel="3">
+-				<existingSkillId>430</existingSkillId> <!-- Master of Combat -->
+-				<replacementSkillId>88638</replacementSkillId> <!-- Master of Combat: Orc -->
+ 			</effect>
+ 		</effects>
+ 	</skill>
+diff --git a/dist/game/data/multisell/custom/59935001.xml b/dist/game/data/multisell/custom/59935001.xml
+--- a/dist/game/data/multisell/custom/59935001.xml
++++ b/dist/game/data/multisell/custom/59935001.xml
+@@ -5,6 +5,10 @@
+ 	</npcs>
+ 	<item>
+ 		<ingredient id="57" count="56000000" />
++		<production id="96300" count="1" />
++	</item>
++	<item>
++		<ingredient id="57" count="56000000" />
+ 		<production id="90038" count="1" />
+ 	</item>
+ 	<item>

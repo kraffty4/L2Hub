@@ -1,0 +1,62 @@
+diff --git a/java/org/l2jmobius/gameserver/ai/SummonAI.java b/java/org/l2jmobius/gameserver/ai/SummonAI.java
+--- a/java/org/l2jmobius/gameserver/ai/SummonAI.java
++++ b/java/org/l2jmobius/gameserver/ai/SummonAI.java
+@@ -184,6 +184,12 @@
+ 		setIntentionIdle();
+ 		_startFollow = val;
+ 		_actor.doCast(_skill, _item, _skill.hasNegativeEffect(), _dontMove);
++		// При отказе и мгновенном касте уведомление ИИ об окончании может отсутствовать.
++		if (summon.isPet() && _startFollow && !summon.getFollowStatus() && (getIntention() == Intention.ACTIVE)
++			&& !summon.isCastingNow(SkillCaster::isAnyNormalType))
++		{
++			notifyActionFinishCasting();
++		}
+ 	}
+ 	
+ 	private void thinkPickUp()
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Summon.java b/java/org/l2jmobius/gameserver/entity/actor/Summon.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Summon.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Summon.java
+@@ -1006,7 +1006,8 @@
+ 		// Check if the Player is the owner of the Pet.
+ 		if (player == _owner)
+ 		{
+-			player.sendPacket(new PetSummonInfo(this, isDead() ? 0 : 1));
++			// При возвращении стража в видимость клиенту нужны начальные данные модели.
++			player.sendPacket(new PetSummonInfo(this, (isPet() || isDead()) ? 0 : 1));
+ 			if (isPet())
+ 			{
+ 				player.sendPacket(new PetItemList(getInventory().getItems()));
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java b/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java
+@@ -87,6 +87,7 @@
+ import org.l2jmobius.gameserver.network.serverpackets.SystemMessage;
+ import org.l2jmobius.gameserver.network.serverpackets.pet.PetInventoryUpdate;
+ import org.l2jmobius.gameserver.network.serverpackets.pet.PetItemList;
++import org.l2jmobius.gameserver.network.serverpackets.pet.PetSummonInfo;
+ import org.l2jmobius.gameserver.taskmanagers.DecayTaskManager;
+ 
+ public class Pet extends Summon
+@@ -443,6 +444,21 @@
+ 	public int getSummonType()
+ 	{
+ 		return 2;
++	}
++	
++	@Override
++	public void sendInfo(Player player)
++	{
++		if (player == getOwner())
++		{
++			// При появлении стража клиент создаёт модель заново.
++			player.sendPacket(new PetSummonInfo(this, 0));
++			player.sendPacket(new PetItemList(getInventory().getItems()));
++		}
++		else
++		{
++			super.sendInfo(player);
++		}
+ 	}
+ 	
+ 	@Override
