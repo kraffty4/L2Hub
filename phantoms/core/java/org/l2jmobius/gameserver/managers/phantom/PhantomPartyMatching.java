@@ -238,7 +238,7 @@ final class PhantomPartyMatching
 				{
 					continue;
 				}
-				if (leader.getParty().getMemberCount() >= 9)
+				if (leader.getParty().getMemberCount() >= PhantomCompat.partyMax())
 				{
 					break; // пати полная
 				}

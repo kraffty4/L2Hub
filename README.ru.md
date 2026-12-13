@@ -62,6 +62,7 @@ L2Hub делаем вместе и на равных:
 - [Kraffty](https://github.com/kraffty4)
 - [selaquik](https://github.com/selaquik)
 - [Лев Кейвилл](https://github.com/levkeyvill)
+- [apophuy](https://github.com/Apophuy)
 
 ## Лицензии и спасибо
 

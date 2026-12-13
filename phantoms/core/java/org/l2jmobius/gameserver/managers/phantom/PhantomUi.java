@@ -5,7 +5,6 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-import org.l2jmobius.gameserver.config.custom.PhantomPartyConfig;
 import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.actor.enums.player.PlayerClass;
 import org.l2jmobius.gameserver.managers.phantom.PhantomOrders.Order;
@@ -185,7 +184,7 @@ public final class PhantomUi
 			}
 		}
 
-		final int limit = PhantomPartyConfig.PHANTOM_COMPANIONS_PER_PLAYER;
+		final int limit = PhantomCompanionManager.companionLimit();
 		if (limit > 0)
 		{
 			sb.append("<table width=280><tr><td width=280>").append(tr("Напарников с тобой: ")).append(mine.size()).append(tr(" из ")).append(limit).append("</td></tr></table><br>");

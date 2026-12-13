@@ -1439,7 +1439,7 @@ function control(k, onChange) {
 // окно каждого события полосой на год и строкой «дд ММ-дд ММ»; PvpEvents — выключателем выше, здесь его нет.
 const DAYS_IN = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 const dayOfYear = (d, m) => DAYS_IN.slice(0, m - 1).reduce((s, x) => s + x, 0) + d - 1;
-const WINDOW_RE = /^(\d{2}) (\d{2})(?: \d{4})?-(\d{2}) (\d{2})(?: \d{4})?$/;
+const WINDOW_RE = /^(\d{2}) (\d{2})(?: \d{4})?(?: (?:[01]\d|2[0-3]):[0-5]\d)?-(\d{2}) (\d{2})(?: \d{4})?(?: (?:[01]\d|2[0-3]):[0-5]\d)?$/;
 const calendarDrafts = {};
 const windowOk = (v) => { const m = WINDOW_RE.exec(v); return v === '' || /^off$/i.test(v) || (!!m && +m[1] >= 1 && +m[1] <= 31 && +m[2] >= 1 && +m[2] <= 12 && +m[3] >= 1 && +m[3] <= 31 && +m[4] >= 1 && +m[4] <= 12); };
 function calBar(v) {
@@ -1447,7 +1447,10 @@ function calBar(v) {
   if (!m) return `<div class="cal-bar ${/^off$/i.test(v || '') ? 'off' : 'def'}" title="${/^off$/i.test(v || '') ? 'выключено' : 'как в config.xml события'}"></div>`;
   const a = dayOfYear(+m[1], +m[2]), b = dayOfYear(+m[3], +m[4]);
   const seg = (x, y) => `<i style="left:${(x / 365 * 100).toFixed(2)}%;width:${Math.max(0.8, (y - x) / 365 * 100).toFixed(2)}%"></i>`;
-  return `<div class="cal-bar">${b > a ? seg(a, b) : seg(a, 365) + (b > 0 ? seg(0, b) : '')}</div>`;
+  const [start, end] = v.split('-');
+  const datePart = (stamp) => stamp.replace(/ \d{2}:\d{2}$/, '');
+  const sameDayWithTime = a === b && datePart(start) === datePart(end) && end > start;
+  return `<div class="cal-bar">${b > a || sameDayWithTime ? seg(a, b) : seg(a, 365) + (b > 0 ? seg(0, b) : '')}</div>`;
 }
 async function renderCalendar(host, id, section = 'all') {
   const r = await api.event_calendar(id).catch(() => null);

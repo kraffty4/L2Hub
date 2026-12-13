@@ -1,0 +1,419 @@
+diff --git a/dist/game/data/stats/items/92100-92199.xml b/dist/game/data/stats/items/92100-92199.xml
+--- a/dist/game/data/stats/items/92100-92199.xml
++++ b/dist/game/data/stats/items/92100-92199.xml
+@@ -1354,6 +1354,7 @@
+ 		<set name="material" val="FISH" />
+ 		<set name="is_dropable" val="false" />
+ 		<set name="is_sellable" val="false" />
++		<set name="is_freightable" val="true" />
+ 		<set name="is_stackable" val="true" />
+ 		<set name="handler" val="ExtractableItems" />
+ 		<capsuled_items>
+@@ -1495,6 +1496,7 @@
+ 		<set name="material" val="FISH" />
+ 		<set name="is_dropable" val="false" />
+ 		<set name="is_sellable" val="false" />
++		<set name="is_freightable" val="true" />
+ 		<set name="is_stackable" val="true" />
+ 		<set name="handler" val="ExtractableItems" />
+ 		<capsuled_items>
+diff --git a/dist/game/data/stats/items/92300-92399.xml b/dist/game/data/stats/items/92300-92399.xml
+--- a/dist/game/data/stats/items/92300-92399.xml
++++ b/dist/game/data/stats/items/92300-92399.xml
+@@ -423,7 +423,8 @@
+ 		<set name="etcitem_type" val="SCROLL" />
+ 		<set name="material" val="PAPER" />
+ 		<set name="is_dropable" val="false" />
+-		<set name="is_sellable" val="false" />
++		<set name="is_sellable" val="true" />
++		<set name="price" val="594000" />
+ 		<set name="is_stackable" val="true" />
+ 		<set name="is_tradable" val="false" />
+ 		<set name="is_freightable" val="true" />
+diff --git a/dist/game/data/stats/items/97300-97399.xml b/dist/game/data/stats/items/97300-97399.xml
+--- a/dist/game/data/stats/items/97300-97399.xml
++++ b/dist/game/data/stats/items/97300-97399.xml
+@@ -1537,6 +1537,7 @@
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="material" val="FISH" />
+ 		<set name="is_sellable" val="false" />
++		<set name="is_freightable" val="true" />
+ 		<set name="is_stackable" val="true" />
+ 		<set name="handler" val="ExtractableItems" />
+ 		<capsuled_items>
+diff --git a/dist/game/data/stats/items/97500-97599.xml b/dist/game/data/stats/items/97500-97599.xml
+--- a/dist/game/data/stats/items/97500-97599.xml
++++ b/dist/game/data/stats/items/97500-97599.xml
+@@ -1150,6 +1150,7 @@
+ 		<set name="is_tradable" val="false" />
+ 		<set name="is_dropable" val="false" />
+ 		<set name="is_sellable" val="false" />
++		<set name="is_freightable" val="true" />
+ 		<set name="is_stackable" val="true" />
+ 		<set name="handler" val="ExtractableItems" />
+ 		<capsuled_items>
+diff --git a/dist/game/data/stats/items/98700-98799.xml b/dist/game/data/stats/items/98700-98799.xml
+--- a/dist/game/data/stats/items/98700-98799.xml
++++ b/dist/game/data/stats/items/98700-98799.xml
+@@ -261,6 +261,7 @@
+ 		<set name="is_tradable" val="false" />
+ 		<set name="is_dropable" val="false" />
+ 		<set name="is_sellable" val="false" />
++		<set name="is_freightable" val="true" />
+ 		<set name="is_stackable" val="true" />
+ 		<set name="handler" val="ExtractableItems" />
+ 		<capsuled_items>
+diff --git a/dist/game/data/stats/items/102000-102099.xml b/dist/game/data/stats/items/102000-102099.xml
+--- a/dist/game/data/stats/items/102000-102099.xml
++++ b/dist/game/data/stats/items/102000-102099.xml
+@@ -495,7 +495,7 @@
+ 		<set name="is_stackable" val="true" />
+ 		<set name="handler" val="ExtractableItems" />
+ 		<capsuled_items>
+-			<item id="100545" min="1" max="1" chance="100" /> <!-- Phantom Mask - Sealed -->
++			<item id="100545" min="1" max="1" minEnchant="4" maxEnchant="4" chance="100" /> <!-- Phantom Mask - Sealed -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102032" name="Selection Coupon: Accessory" additionalName="Sealed" type="EtcItem">
+@@ -1687,7 +1687,7 @@
+ 		<set name="is_stackable" val="true" />
+ 		<set name="handler" val="ExtractableItems" />
+ 		<capsuled_items>
+-			<item id="100545" min="1" max="1" chance="100" /> <!-- Phantom Mask - Sealed -->
++			<item id="100545" min="1" max="1" minEnchant="7" maxEnchant="7" chance="100" /> <!-- Phantom Mask - Sealed -->
+ 		</capsuled_items>
+ 	</item>
+ </list>
+\ No newline at end of file
+diff --git a/dist/game/data/stats/items/102100-102199.xml b/dist/game/data/stats/items/102100-102199.xml
+--- a/dist/game/data/stats/items/102100-102199.xml
++++ b/dist/game/data/stats/items/102100-102199.xml
+@@ -13,7 +13,7 @@
+ 		<set name="is_stackable" val="true" />
+ 		<set name="handler" val="ExtractableItems" />
+ 		<capsuled_items>
+-			<item id="100545" min="1" max="1" chance="100" /> <!-- Phantom Mask - Sealed -->
++			<item id="100545" min="1" max="1" minEnchant="8" maxEnchant="8" chance="100" /> <!-- Phantom Mask - Sealed -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102101" name="Large Lucky Box: Enchanted Equipment (Time-limited)" additionalName="Sealed" type="EtcItem">
+diff --git a/dist/game/data/stats/items/102200-102299.xml b/dist/game/data/stats/items/102200-102299.xml
+--- a/dist/game/data/stats/items/102200-102299.xml
++++ b/dist/game/data/stats/items/102200-102299.xml
+@@ -1784,7 +1784,7 @@
+ 		<set name="is_stackable" val="true" />
+ 		<set name="handler" val="ExtractableItems" />
+ 		<capsuled_items>
+-			<item id="100545" min="1" max="1" chance="100" /> <!-- Phantom Mask - Sealed -->
++			<item id="100545" min="1" max="1" minEnchant="5" maxEnchant="5" chance="100" /> <!-- Phantom Mask - Sealed -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102299" name="Wasteland's Chosen Ticket (Time-limited)" additionalName="Sealed" type="EtcItem">
+diff --git a/dist/game/data/stats/items/102400-102499.xml b/dist/game/data/stats/items/102400-102499.xml
+--- a/dist/game/data/stats/items/102400-102499.xml
++++ b/dist/game/data/stats/items/102400-102499.xml
+@@ -982,7 +982,7 @@
+ 		<set name="is_stackable" val="true" />
+ 		<set name="handler" val="ExtractableItems" />
+ 		<capsuled_items>
+-			<item id="100545" min="1" max="1" chance="100" /> <!-- Phantom Mask - Sealed -->
++			<item id="100545" min="1" max="1" minEnchant="3" maxEnchant="3" chance="100" /> <!-- Phantom Mask - Sealed -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102452" name="+5 ~ +7 Talisman of Eva Pack (Time-limited)" type="EtcItem">
+diff --git a/dist/game/data/stats/items/102600-102699.xml b/dist/game/data/stats/items/102600-102699.xml
+--- a/dist/game/data/stats/items/102600-102699.xml
++++ b/dist/game/data/stats/items/102600-102699.xml
+@@ -698,7 +698,7 @@
+ 		<set name="is_stackable" val="true" />
+ 		<set name="handler" val="ExtractableItems" />
+ 		<capsuled_items>
+-			<item id="100545" min="1" max="1" chance="100" /> <!-- Phantom Mask - Sealed -->
++			<item id="100545" min="1" max="1" minEnchant="9" maxEnchant="9" chance="100" /> <!-- Phantom Mask - Sealed -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102651" name="Special Pack: +7 ~ +9 Enchanted Equipment (Time-limited)" additionalName="Sealed" type="EtcItem">
+@@ -1202,7 +1202,7 @@
+ 		<set name="is_stackable" val="true" />
+ 		<set name="handler" val="ExtractableItems" />
+ 		<capsuled_items>
+-			<item id="102672" min="1" max="1" chance="100" /> <!-- Blessed Piercing Mask - Sealed -->
++			<item id="102672" min="1" max="1" minEnchant="4" maxEnchant="4" chance="100" /> <!-- Blessed Piercing Mask - Sealed -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102675" name="Package: +5 Blessed Piercing Mask" additionalName="Sealed" type="EtcItem">
+@@ -1218,7 +1218,7 @@
+ 		<set name="is_stackable" val="true" />
+ 		<set name="handler" val="ExtractableItems" />
+ 		<capsuled_items>
+-			<item id="102672" min="1" max="1" chance="100" /> <!-- Blessed Piercing Mask - Sealed -->
++			<item id="102672" min="1" max="1" minEnchant="5" maxEnchant="5" chance="100" /> <!-- Blessed Piercing Mask - Sealed -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102676" name="Package: +6 Blessed Piercing Mask" additionalName="Sealed" type="EtcItem">
+@@ -1234,7 +1234,7 @@
+ 		<set name="is_stackable" val="true" />
+ 		<set name="handler" val="ExtractableItems" />
+ 		<capsuled_items>
+-			<item id="102672" min="1" max="1" chance="100" /> <!-- Blessed Piercing Mask - Sealed -->
++			<item id="102672" min="1" max="1" minEnchant="6" maxEnchant="6" chance="100" /> <!-- Blessed Piercing Mask - Sealed -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102677" name="Package: +7 Blessed Piercing Mask" additionalName="Sealed" type="EtcItem">
+@@ -1250,7 +1250,7 @@
+ 		<set name="is_stackable" val="true" />
+ 		<set name="handler" val="ExtractableItems" />
+ 		<capsuled_items>
+-			<item id="102672" min="1" max="1" chance="100" /> <!-- Blessed Piercing Mask - Sealed -->
++			<item id="102672" min="1" max="1" minEnchant="7" maxEnchant="7" chance="100" /> <!-- Blessed Piercing Mask - Sealed -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102678" name="Package: +8 Blessed Piercing Mask" additionalName="Sealed" type="EtcItem">
+@@ -1266,7 +1266,7 @@
+ 		<set name="is_stackable" val="true" />
+ 		<set name="handler" val="ExtractableItems" />
+ 		<capsuled_items>
+-			<item id="102672" min="1" max="1" chance="100" /> <!-- Blessed Piercing Mask - Sealed -->
++			<item id="102672" min="1" max="1" minEnchant="8" maxEnchant="8" chance="100" /> <!-- Blessed Piercing Mask - Sealed -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102679" name="Package: +9 Blessed Piercing Mask" additionalName="Sealed" type="EtcItem">
+@@ -1282,7 +1282,7 @@
+ 		<set name="is_stackable" val="true" />
+ 		<set name="handler" val="ExtractableItems" />
+ 		<capsuled_items>
+-			<item id="102672" min="1" max="1" chance="100" /> <!-- Blessed Piercing Mask - Sealed -->
++			<item id="102672" min="1" max="1" minEnchant="9" maxEnchant="9" chance="100" /> <!-- Blessed Piercing Mask - Sealed -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102680" name="Package: +10 Blessed Piercing Mask" additionalName="Sealed" type="EtcItem">
+@@ -1298,7 +1298,7 @@
+ 		<set name="is_stackable" val="true" />
+ 		<set name="handler" val="ExtractableItems" />
+ 		<capsuled_items>
+-			<item id="102672" min="1" max="1" chance="100" /> <!-- Blessed Piercing Mask - Sealed -->
++			<item id="102672" min="1" max="1" minEnchant="10" maxEnchant="10" chance="100" /> <!-- Blessed Piercing Mask - Sealed -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102681" name="Package: +4 Blessed Phantom Mask" additionalName="Sealed" type="EtcItem">
+@@ -1314,7 +1314,7 @@
+ 		<set name="is_stackable" val="true" />
+ 		<set name="handler" val="ExtractableItems" />
+ 		<capsuled_items>
+-			<item id="102673" min="1" max="1" chance="100" /> <!-- Blessed Phantom Mask - Sealed -->
++			<item id="102673" min="1" max="1" minEnchant="4" maxEnchant="4" chance="100" /> <!-- Blessed Phantom Mask - Sealed -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102682" name="Package: +5 Blessed Phantom Mask" additionalName="Sealed" type="EtcItem">
+@@ -1330,7 +1330,7 @@
+ 		<set name="is_stackable" val="true" />
+ 		<set name="handler" val="ExtractableItems" />
+ 		<capsuled_items>
+-			<item id="102673" min="1" max="1" chance="100" /> <!-- Blessed Phantom Mask - Sealed -->
++			<item id="102673" min="1" max="1" minEnchant="5" maxEnchant="5" chance="100" /> <!-- Blessed Phantom Mask - Sealed -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102683" name="Package: +6 Blessed Phantom Mask" additionalName="Sealed" type="EtcItem">
+@@ -1346,7 +1346,7 @@
+ 		<set name="is_stackable" val="true" />
+ 		<set name="handler" val="ExtractableItems" />
+ 		<capsuled_items>
+-			<item id="102673" min="1" max="1" chance="100" /> <!-- Blessed Phantom Mask - Sealed -->
++			<item id="102673" min="1" max="1" minEnchant="6" maxEnchant="6" chance="100" /> <!-- Blessed Phantom Mask - Sealed -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102684" name="Package: +7 Blessed Phantom Mask" additionalName="Sealed" type="EtcItem">
+@@ -1362,7 +1362,7 @@
+ 		<set name="is_stackable" val="true" />
+ 		<set name="handler" val="ExtractableItems" />
+ 		<capsuled_items>
+-			<item id="102673" min="1" max="1" chance="100" /> <!-- Blessed Phantom Mask - Sealed -->
++			<item id="102673" min="1" max="1" minEnchant="7" maxEnchant="7" chance="100" /> <!-- Blessed Phantom Mask - Sealed -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102685" name="Package: +8 Blessed Phantom Mask" additionalName="Sealed" type="EtcItem">
+@@ -1378,7 +1378,7 @@
+ 		<set name="is_stackable" val="true" />
+ 		<set name="handler" val="ExtractableItems" />
+ 		<capsuled_items>
+-			<item id="102673" min="1" max="1" chance="100" /> <!-- Blessed Phantom Mask - Sealed -->
++			<item id="102673" min="1" max="1" minEnchant="8" maxEnchant="8" chance="100" /> <!-- Blessed Phantom Mask - Sealed -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102686" name="Package: +9 Blessed Phantom Mask" additionalName="Sealed" type="EtcItem">
+@@ -1394,7 +1394,7 @@
+ 		<set name="is_stackable" val="true" />
+ 		<set name="handler" val="ExtractableItems" />
+ 		<capsuled_items>
+-			<item id="102673" min="1" max="1" chance="100" /> <!-- Blessed Phantom Mask - Sealed -->
++			<item id="102673" min="1" max="1" minEnchant="9" maxEnchant="9" chance="100" /> <!-- Blessed Phantom Mask - Sealed -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102687" name="Package: +10 Blessed Phantom Mask" additionalName="Sealed" type="EtcItem">
+@@ -1410,7 +1410,7 @@
+ 		<set name="is_stackable" val="true" />
+ 		<set name="handler" val="ExtractableItems" />
+ 		<capsuled_items>
+-			<item id="102673" min="1" max="1" chance="100" /> <!-- Blessed Phantom Mask - Sealed -->
++			<item id="102673" min="1" max="1" minEnchant="10" maxEnchant="10" chance="100" /> <!-- Blessed Phantom Mask - Sealed -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102688" name="Lucky Package: Enhanced - Superior Baium Doll Summon Coupon (Time-limited)" type="EtcItem">
+diff --git a/dist/game/data/stats/items/102800-102899.xml b/dist/game/data/stats/items/102800-102899.xml
+--- a/dist/game/data/stats/items/102800-102899.xml
++++ b/dist/game/data/stats/items/102800-102899.xml
+@@ -735,7 +735,7 @@
+ 		<set name="is_freightable" val="true" />
+ 		<set name="is_stackable" val="true" />
+ 	</item>
+-	<item id="102846" name="Ruby Jewelry Box Lv. 10" additionalName="Not available" type="EtcItem">
++	<item id="102846" name="Ruby Jewelry Box Lv. 10" additionalName="Sealed" type="EtcItem">
+ 		<!-- Double-click to obtain various items. -->
+ 		<set name="icon" val="icon.etc_bm_jewelbox_ruby_i00" />
+ 		<set name="default_action" val="PEEL" />
+@@ -746,6 +746,10 @@
+ 		<set name="is_sellable" val="false" />
+ 		<set name="is_freightable" val="true" />
+ 		<set name="is_stackable" val="true" />
++		<set name="handler" val="ExtractableItems" />
++		<capsuled_items>
++			<item id="102806" min="1" max="1" chance="100" />
++		</capsuled_items>
+ 	</item>
+ 	<item id="102847" name="Emerald Jewelry Box Lv. 1" additionalName="Sealed" type="EtcItem">
+ 		<!-- <font color=bbaa88><Compounding></font>. Materials: Identical Jewels and Jewelry Boxes. In case of failure, the current level remains the same, but materials disappear. Double-click to obtain various items. -->
+@@ -887,7 +891,7 @@
+ 		<set name="is_freightable" val="true" />
+ 		<set name="is_stackable" val="true" />
+ 	</item>
+-	<item id="102856" name="Emerald Jewelry Box Lv. 10" additionalName="Not available" type="EtcItem">
++	<item id="102856" name="Emerald Jewelry Box Lv. 10" additionalName="Sealed" type="EtcItem">
+ 		<!-- Double-click to obtain various items. -->
+ 		<set name="icon" val="icon.etc_bm_jewelbox_emerald_i00" />
+ 		<set name="default_action" val="PEEL" />
+@@ -898,6 +902,10 @@
+ 		<set name="is_sellable" val="false" />
+ 		<set name="is_freightable" val="true" />
+ 		<set name="is_stackable" val="true" />
++		<set name="handler" val="ExtractableItems" />
++		<capsuled_items>
++			<item id="102816" min="1" max="1" chance="100" />
++		</capsuled_items>
+ 	</item>
+ 	<item id="102857" name="Sapphire Jewelry Box Lv. 1" additionalName="Sealed" type="EtcItem">
+ 		<!-- <font color=bbaa88><Compounding></font>. Materials: Identical Jewels and Jewelry Boxes. In case of failure, the current level remains the same, but materials disappear. Double-click to obtain various items. -->
+@@ -1039,7 +1047,7 @@
+ 		<set name="is_freightable" val="true" />
+ 		<set name="is_stackable" val="true" />
+ 	</item>
+-	<item id="102866" name="Sapphire Jewelry Box Lv. 10" additionalName="Not available" type="EtcItem">
++	<item id="102866" name="Sapphire Jewelry Box Lv. 10" additionalName="Sealed" type="EtcItem">
+ 		<!-- Double-click to obtain various items. -->
+ 		<set name="icon" val="icon.etc_bm_jewelbox_sapphire_i00" />
+ 		<set name="default_action" val="PEEL" />
+@@ -1050,6 +1058,10 @@
+ 		<set name="is_sellable" val="false" />
+ 		<set name="is_freightable" val="true" />
+ 		<set name="is_stackable" val="true" />
++		<set name="handler" val="ExtractableItems" />
++		<capsuled_items>
++			<item id="102826" min="1" max="1" chance="100" />
++		</capsuled_items>
+ 	</item>
+ 	<item id="102867" name="Aquamarine Jewelry Box Lv. 1" additionalName="Sealed" type="EtcItem">
+ 		<!-- <font color=bbaa88><Compounding></font>. Materials: Identical Jewels and Jewelry Boxes. In case of failure, the current level remains the same, but materials disappear. Double-click to obtain various items. -->
+@@ -1191,7 +1203,7 @@
+ 		<set name="is_freightable" val="true" />
+ 		<set name="is_stackable" val="true" />
+ 	</item>
+-	<item id="102876" name="Aquamarine Jewelry Box Lv. 10" additionalName="Not available" type="EtcItem">
++	<item id="102876" name="Aquamarine Jewelry Box Lv. 10" additionalName="Sealed" type="EtcItem">
+ 		<!-- Double-click to obtain various items. -->
+ 		<set name="icon" val="icon.etc_bm_jewelbox_aquamarine_i00" />
+ 		<set name="default_action" val="PEEL" />
+@@ -1202,6 +1214,10 @@
+ 		<set name="is_sellable" val="false" />
+ 		<set name="is_freightable" val="true" />
+ 		<set name="is_stackable" val="true" />
++		<set name="handler" val="ExtractableItems" />
++		<capsuled_items>
++			<item id="102836" min="1" max="1" chance="100" />
++		</capsuled_items>
+ 	</item>
+ 	<item id="102877" name="Rough Jewel" type="EtcItem">
+ 		<!-- Use in the special craft to obtain Selected Jewel Coupon and various Jewels. -->
+diff --git a/dist/game/data/multisell/custom/50039900.xml b/dist/game/data/multisell/custom/50039900.xml
+--- a/dist/game/data/multisell/custom/50039900.xml
++++ b/dist/game/data/multisell/custom/50039900.xml
+@@ -13,7 +13,7 @@
+ 	</item>
+ 	<item>
+ 		<ingredient id="57" count="50" />
+-		<production id="91929" count="1" />
++		<production id="91930" count="1" />
+ 	</item>
+ 	<item>
+ 		<ingredient id="57" count="20" />
+diff --git a/dist/game/data/buylists/custom/0009900.xml b/dist/game/data/buylists/custom/0009900.xml
+--- a/dist/game/data/buylists/custom/0009900.xml
++++ b/dist/game/data/buylists/custom/0009900.xml
+@@ -2,7 +2,7 @@
+ <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/buylist.xsd">
+ 	<item id="91927" price="0" /> <!-- Soulshot -->
+ 	<item id="91928" price="0" /> <!-- Spiritshot -->
+-	<item id="91929" price="0" /> <!-- Blessed Spiritshot -->
++	<item id="91930" price="0" /> <!-- Blessed Spiritshot -->
+ 	<item id="6645" price="0" /> <!-- Beast Soulshot -->
+ 	<item id="6646" price="0" /> <!-- Beast Spiritshot -->
+ 	<item id="6647" price="0" /> <!-- Blessed Beast Spiritshot -->
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/GameAssistant/transferitem.html b/dist/game/data/lang/ru/data/scripts/ai/others/GameAssistant/transferitem.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/GameAssistant/transferitem.html
+@@ -0,0 +1,46 @@
++<html>
++<head>
++<body scroll="no">
++	<table border=0 cellpadding=0 cellspacing=0 width=292 height=493
++		background="L2UI_CH3.refinewnd_back_Pattern">
++		<tr>
++			<td height=20></td>
++		</tr>
++		<tr>
++			<td valign="top" align="center">
++				<table border=0 cellpadding=0 cellspacing=0 width="250">
++					<tr>
++						<td align="center" height="10"><br1>
++						<font color="af9878">Вы можете передать предметы</font></td>
++					</tr>
++					<tr>
++						<td align="center" height="10"><br1>
++						<font color="af9878">другому персонажу на том же аккаунте.</font></td>
++					</tr>
++					<tr>
++						<td align="center" height="10"><br>
++						Посмотрите описание предмета,</td>
++					</tr>
++					<tr>
++						<td align="center" height="10">
++						чтобы узнать, можно ли его передать.</td>
++					</tr>
++				</table>
++				<table border=0 cellpadding=0 cellspacing=0 width="270">
++					<tr>
++						<td height="30"></td>
++					</tr>
++					<tr>
++						<td align="center">
++							<button action="bypass -h Script GameAssistant package_deposit" value="Передать предметы" width="130" height="31" back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></Button>
++						</td>
++						<td align="center">
++							<button action="bypass -h Script GameAssistant package_withdraw" value="Забрать предметы" width="130" height="31" back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></Button>
++						</td>
++					</tr>
++				</table>
++			</td>
++		</tr>
++	</table>
++</body>
++</html>

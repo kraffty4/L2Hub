@@ -6,6 +6,7 @@ import json
 import os
 import re
 import xml.etree.ElementTree as ET
+from datetime import datetime
 from pathlib import Path
 
 from . import catalog, configs, gmshop, l2solo, machine, paths, servers
@@ -413,6 +414,7 @@ PVP_KEYS = {"PvpEvents": "bool", "PvpOnlyWithPlayers": "bool", "PvpMinLevel": "i
             "PvpLevelGap": "int", "PvpRewardMobs": "int", "PvpRewardWinnerFactor": "int", "PvpRewardScrolls": "bool", "PvpRewardMedals": "int", "PvpRewardMedalItem": "int",
             "Elpies": "bool", "ElpiesSchedule": "cron", "ElpiesMinutes": "int", "ElpiesOnlyWithPlayers": "bool"}
 WINDOW = re.compile(r"^(?:(\d{2}) (\d{2})(?: \d{4})?-(\d{2}) (\d{2})(?: \d{4})?|Off)?$", re.IGNORECASE)
+TIMED_WINDOW = re.compile(r"(\d{2} \d{2})(?: (\d{4}))?(?: (\d{2}:\d{2}))?-(\d{2} \d{2})(?: (\d{4}))?(?: (\d{2}:\d{2}))?")
 CRON = re.compile(r"^(?:\S+(?:\s+\S+){4})?$")
 
 
@@ -448,6 +450,20 @@ def _window_ok(v: str) -> bool:
     return not m[1] or all(1 <= int(d) <= 31 and 1 <= int(mo) <= 12 for d, mo in ((m[1], m[2]), (m[3], m[4])))
 
 
+def _timed_window_ok(value: str) -> bool:
+    if value.lower() in ("", "off"):
+        return True
+    match = TIMED_WINDOW.fullmatch(value)
+    if not match or bool(match[2]) != bool(match[5]):
+        return False
+    try:
+        dates = [datetime.strptime(f"{day} {year or '2000'} {time or '00:00'}", "%d %m %Y %H:%M")
+                 for day, year, time in (match.groups()[:3], match.groups()[3:])]
+    except ValueError:
+        return False
+    return not match[2] or dates[1] > dates[0]
+
+
 def set_calendar(p: dict, values: dict) -> dict:
     """Записать окна событий и расписание PvP: {ключ: значение}; формат проверяется до записи, бэкап — как у всех правок."""
     cal = calendar(p)
@@ -455,10 +471,13 @@ def set_calendar(p: dict, values: dict) -> dict:
         raise ValueError(cal["error"])
     known = {e["key"] for e in cal["events"]}
     edits = []
+    samurai_crow = (p.get("chronicle") or p["id"]) == "ess_crow"
     for key, value in values.items():
         v = str(value).strip()
         if key in known:
-            if not _window_ok(v):
+            if samurai_crow and not _timed_window_ok(v):
+                raise ValueError(f"{key} — укажите действительные даты и время начала и окончания.")
+            if not samurai_crow and not _window_ok(v):
                 raise ValueError(f"{key}: «{v}» — нужно «дд ММ-дд ММ», «дд ММ гггг-дд ММ гггг», Off или пусто")
             v = "Off" if v.lower() == "off" else v
         elif key in cal["pvp"]:

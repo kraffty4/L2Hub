@@ -1,0 +1,57 @@
+diff --git a/java/org/l2jmobius/gameserver/entity/groups/Party.java b/java/org/l2jmobius/gameserver/entity/groups/Party.java
+--- a/java/org/l2jmobius/gameserver/entity/groups/Party.java
++++ b/java/org/l2jmobius/gameserver/entity/groups/Party.java
+@@ -298,21 +298,33 @@
+ 	 */
+ 	public void addPartyMember(Player player)
+ 	{
+-		if (_members.contains(player))
+-		{
++		final boolean full;
++		synchronized (_members)
++		{
++			if (_members.contains(player))
++			{
++				return;
++			}
++			full = _members.size() >= PlayerConfig.ALT_PARTY_MAX_MEMBERS;
++			if (!full)
++			{
++				// Пакеты и обновление эффектов уже должны видеть пати у нового участника.
++				player.setParty(this);
++				_members.add(player);
++			}
++		}
++		if (full)
++		{
++			player.sendPacket(SystemMessageId.THE_PARTY_IS_FULL);
+ 			return;
+ 		}
+-		
++
+ 		if (_changeRequestDistributionType != null)
+ 		{
+ 			finishLootRequest(false); // cancel on invite
+ 		}
+ 		
+-		// add player to party
+-		_members.add(player);
+-		
+ 		// sends new member party window for all members
+-		// we do all actions before adding member to a list, this speeds things up a little
+ 		player.sendPacket(new PartySmallWindowAll(player, this));
+ 		
+ 		// sends pets/summons of party members
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -7491,9 +7491,6 @@
+ 	{
+ 		if (party != null)
+ 		{
+-			// First set the party otherwise this wouldn't be considered.
+-			// as in a party into the Creature.updateEffectIcons() call.
+-			_party = party;
+ 			party.addPartyMember(this);
+ 		}
+ 	}

@@ -1,0 +1,186 @@
+diff --git a/dist/game/config/Player.ini b/dist/game/config/Player.ini
+--- a/dist/game/config/Player.ini
++++ b/dist/game/config/Player.ini
+@@ -491,18 +491,8 @@
+ # Default: True
+ DisableOverEnchanting = True
+ 
+-# Over-enchant protection.
+-# If player is found with an over-enchanted item, he will be punished and the item will disappear.
+-# Default: True
++# Лимиты заточки для команд администратора.
+ OverEnchantProtection = True
+-
+-# The punishment for over-enchanting.
+-# NONE - Disabled (items will still be deleted)
+-# BROADCAST - broadcast warning to GMs only
+-# KICK - kick player
+-# KICKBAN - kick and ban player
+-# JAIL - jail player
+-OverEnchantPunishment = JAIL
+ 
+ # Minimum armor enchant announce.
+ # Default: 6
+@@ -718,7 +708,7 @@
+ # Maximum count of players in one party.
+ # WARNING: More than 9 can cause client UI problems.
+ # Default: 9
+-AltPartyMaxMembers = 9
++AltPartyMaxMembers = 5
+ 
+ # When you made damage to a mob and are inside this range, you will be considered as player to reward.
+ # Checks for party range to mob to calculate rewards(exp, items).
+diff --git a/java/org/l2jmobius/gameserver/config/PlayerConfig.java b/java/org/l2jmobius/gameserver/config/PlayerConfig.java
+--- a/java/org/l2jmobius/gameserver/config/PlayerConfig.java
++++ b/java/org/l2jmobius/gameserver/config/PlayerConfig.java
+@@ -32,7 +32,6 @@
+ import org.l2jmobius.commons.util.ConfigReader;
+ import org.l2jmobius.commons.util.StringUtil;
+ import org.l2jmobius.gameserver.data.holders.ResurrectByPaymentHolder;
+-import org.l2jmobius.gameserver.entity.actor.enums.player.IllegalActionPunishmentType;
+ import org.l2jmobius.gameserver.entity.groups.PartyExpType;
+ 
+ /**
+@@ -153,7 +152,6 @@
+ 	public static int[] ENCHANT_BLACKLIST;
+ 	public static boolean DISABLE_OVER_ENCHANTING;
+ 	public static boolean OVER_ENCHANT_PROTECTION;
+-	public static IllegalActionPunishmentType OVER_ENCHANT_PUNISHMENT;
+ 	public static int MIN_ARMOR_ENCHANT_ANNOUNCE;
+ 	public static int MIN_WEAPON_ENCHANT_ANNOUNCE;
+ 	public static int MAX_ARMOR_ENCHANT_ANNOUNCE;
+@@ -493,7 +491,6 @@
+ 		Arrays.sort(ENCHANT_BLACKLIST);
+ 		DISABLE_OVER_ENCHANTING = config.getBoolean("DisableOverEnchanting", true);
+ 		OVER_ENCHANT_PROTECTION = config.getBoolean("OverEnchantProtection", true);
+-		OVER_ENCHANT_PUNISHMENT = IllegalActionPunishmentType.findByName(config.getString("OverEnchantPunishment", "JAIL"));
+ 		MIN_ARMOR_ENCHANT_ANNOUNCE = config.getInt("MinimumArmorEnchantAnnounce", 6);
+ 		MIN_WEAPON_ENCHANT_ANNOUNCE = config.getInt("MinimumWeaponEnchantAnnounce", 7);
+ 		MAX_ARMOR_ENCHANT_ANNOUNCE = config.getInt("MaximumArmorEnchantAnnounce", 30);
+@@ -553,7 +550,7 @@
+ 		ALT_MEMBERS_CAN_WITHDRAW_FROM_CLANWH = config.getBoolean("AltMembersCanWithdrawFromClanWH", false);
+ 		ALT_CLAN_MEMBERS_TIME_FOR_BONUS = config.getDuration("AltClanMembersTimeForBonus", "30mins").toMillis();
+ 		REMOVE_CASTLE_CIRCLETS = config.getBoolean("RemoveCastleCirclets", true);
+-		ALT_PARTY_MAX_MEMBERS = config.getInt("AltPartyMaxMembers", 7);
++		ALT_PARTY_MAX_MEMBERS = Math.clamp(config.getInt("AltPartyMaxMembers", 5), 2, 5);
+ 		ALT_PARTY_RANGE = config.getInt("AltPartyRange", 1500);
+ 		ALT_LEAVE_PARTY_LEADER = config.getBoolean("AltLeavePartyLeader", false);
+ 		ALT_COMMAND_CHANNEL_FRIENDS = config.getBoolean("AltCommandChannelFriends", false);
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java b/java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java
+@@ -48,21 +48,18 @@
+ import org.l2jmobius.gameserver.data.xml.AdminData;
+ import org.l2jmobius.gameserver.data.xml.BeautyShopData;
+ import org.l2jmobius.gameserver.data.xml.ClanHallData;
+-import org.l2jmobius.gameserver.data.xml.EnchantItemGroupsData;
+ import org.l2jmobius.gameserver.data.xml.MableGameData;
+ import org.l2jmobius.gameserver.data.xml.SkillTreeData;
+ import org.l2jmobius.gameserver.entity.World;
+ import org.l2jmobius.gameserver.entity.WorldObject;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.actor.appearance.PlayerAppearance;
+-import org.l2jmobius.gameserver.entity.actor.enums.player.IllegalActionPunishmentType;
+ import org.l2jmobius.gameserver.entity.actor.enums.player.SubclassInfoType;
+ import org.l2jmobius.gameserver.entity.actor.enums.player.TeleportWhereType;
+ import org.l2jmobius.gameserver.entity.actor.holders.player.AttendanceInfoHolder;
+ import org.l2jmobius.gameserver.entity.actor.holders.player.Couple;
+ import org.l2jmobius.gameserver.entity.clan.Clan;
+ import org.l2jmobius.gameserver.entity.instancezone.Instance;
+-import org.l2jmobius.gameserver.entity.item.ItemTemplate;
+ import org.l2jmobius.gameserver.entity.item.enums.BodyPart;
+ import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
+ import org.l2jmobius.gameserver.entity.item.instance.Item;
+@@ -642,32 +639,6 @@
+ 			player.teleToLocation(TeleportWhereType.TOWN);
+ 		}
+ 		
+-		// Over-enchant protection.
+-		if (PlayerConfig.OVER_ENCHANT_PROTECTION && !player.isGM())
+-		{
+-			boolean punish = false;
+-			for (Item item : player.getInventory().getItems())
+-			{
+-				if (item.isEquipable() //
+-					&& ((item.isWeapon() && (item.getEnchantLevel() > EnchantItemGroupsData.getInstance().getMaxWeaponEnchant())) //
+-						|| ((item.getTemplate().getType2() == ItemTemplate.TYPE2_ACCESSORY) && (item.getEnchantLevel() > EnchantItemGroupsData.getInstance().getMaxAccessoryEnchant())) //
+-						|| (item.isArmor() && (item.getTemplate().getType2() != ItemTemplate.TYPE2_ACCESSORY) && (item.getEnchantLevel() > EnchantItemGroupsData.getInstance().getMaxArmorEnchant()))))
+-				{
+-					PacketLogger.info("Over-enchanted (+" + item.getEnchantLevel() + ") " + item + " has been removed from " + player);
+-					player.getInventory().destroyItem(ItemProcessType.DESTROY, item, player, null);
+-					punish = true;
+-				}
+-			}
+-			
+-			if (punish && (PlayerConfig.OVER_ENCHANT_PUNISHMENT != IllegalActionPunishmentType.NONE))
+-			{
+-				player.sendMessage("[Server]: You have over-enchanted items!");
+-				player.sendMessage("[Server]: Respect our server rules.");
+-				player.sendPacket(new ExShowScreenMessage("You have over-enchanted items!", 6000));
+-				PunishmentManager.handleIllegalPlayerAction(player, player.getName() + " has over-enchanted items.", PlayerConfig.OVER_ENCHANT_PUNISHMENT);
+-			}
+-		}
+-		
+ 		// Remove demonic weapon if character is not cursed weapon equipped.
+ 		if ((player.getInventory().getItemByItemId(8190) != null) && !player.isCursedWeaponEquipped())
+ 		{
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/UseItem.java b/java/org/l2jmobius/gameserver/network/clientpackets/UseItem.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/UseItem.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/UseItem.java
+@@ -29,15 +29,11 @@
+ import org.l2jmobius.gameserver.ai.Intention;
+ import org.l2jmobius.gameserver.ai.NextAction;
+ import org.l2jmobius.gameserver.config.PlayerConfig;
+-import org.l2jmobius.gameserver.data.xml.EnchantItemGroupsData;
+ import org.l2jmobius.gameserver.entity.World;
+ import org.l2jmobius.gameserver.entity.WorldObject;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+-import org.l2jmobius.gameserver.entity.actor.enums.player.IllegalActionPunishmentType;
+ import org.l2jmobius.gameserver.entity.actor.request.AutoPeelRequest;
+ import org.l2jmobius.gameserver.entity.item.EtcItem;
+-import org.l2jmobius.gameserver.entity.item.ItemTemplate;
+-import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
+ import org.l2jmobius.gameserver.entity.item.enums.ItemSkillType;
+ import org.l2jmobius.gameserver.entity.item.holders.ItemSkillHolder;
+ import org.l2jmobius.gameserver.entity.item.instance.Item;
+@@ -48,7 +44,6 @@
+ import org.l2jmobius.gameserver.handler.ItemHandler;
+ import org.l2jmobius.gameserver.managers.FortManager;
+ import org.l2jmobius.gameserver.managers.FortSiegeManager;
+-import org.l2jmobius.gameserver.managers.PunishmentManager;
+ import org.l2jmobius.gameserver.mechanics.effects.EffectType;
+ import org.l2jmobius.gameserver.mechanics.events.EventDispatcher;
+ import org.l2jmobius.gameserver.mechanics.events.EventType;
+@@ -57,7 +52,6 @@
+ import org.l2jmobius.gameserver.network.SystemMessageId;
+ import org.l2jmobius.gameserver.network.serverpackets.ActionFailed;
+ import org.l2jmobius.gameserver.network.serverpackets.ExPutIntensiveResultForVariationMake;
+-import org.l2jmobius.gameserver.network.serverpackets.ExShowScreenMessage;
+ import org.l2jmobius.gameserver.network.serverpackets.ExUseSharedGroupItem;
+ import org.l2jmobius.gameserver.network.serverpackets.SystemMessage;
+ import org.l2jmobius.gameserver.network.serverpackets.ensoul.ExShowEnsoulWindow;
+@@ -301,24 +295,6 @@
+ 				}
+ 			}
+ 			
+-			// Over-enchant protection.
+-			if (PlayerConfig.OVER_ENCHANT_PROTECTION && !player.isGM() //
+-				&& ((item.isWeapon() && (item.getEnchantLevel() > EnchantItemGroupsData.getInstance().getMaxWeaponEnchant())) //
+-					|| ((item.getTemplate().getType2() == ItemTemplate.TYPE2_ACCESSORY) && (item.getEnchantLevel() > EnchantItemGroupsData.getInstance().getMaxAccessoryEnchant())) //
+-					|| (item.isArmor() && (item.getTemplate().getType2() != ItemTemplate.TYPE2_ACCESSORY) && (item.getEnchantLevel() > EnchantItemGroupsData.getInstance().getMaxArmorEnchant()))))
+-			{
+-				PacketLogger.info("Over-enchanted (+" + item.getEnchantLevel() + ") " + item + " has been removed from " + player);
+-				player.getInventory().destroyItem(ItemProcessType.DESTROY, item, player, null);
+-				if (PlayerConfig.OVER_ENCHANT_PUNISHMENT != IllegalActionPunishmentType.NONE)
+-				{
+-					player.sendMessage("[Server]: You have over-enchanted items!");
+-					player.sendMessage("[Server]: Respect our server rules.");
+-					player.sendPacket(new ExShowScreenMessage("You have over-enchanted items!", 6000));
+-					PunishmentManager.handleIllegalPlayerAction(player, player.getName() + " has over-enchanted items.", PlayerConfig.OVER_ENCHANT_PUNISHMENT);
+-				}
+-				return;
+-			}
+-			
+ 			if (player.isCastingNow())
+ 			{
+ 				// Create and bind the next action to the AI.

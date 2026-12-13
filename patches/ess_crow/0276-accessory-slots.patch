@@ -1,0 +1,88 @@
+diff --git a/dist/game/data/stats/items/102600-102699.xml b/dist/game/data/stats/items/102600-102699.xml
+--- a/dist/game/data/stats/items/102600-102699.xml
++++ b/dist/game/data/stats/items/102600-102699.xml
+@@ -1149,7 +1149,7 @@
+ 		<!-- A mask imbued with the piercing energy. <Enchant scroll>. Scroll: Enchant Ornaments can be used on any enchant level. Greater Upgrade Stone can be used for safe enchanting from +5 to +7. Transcendent Upgrade Stone can be used for safe enchanting on +8 and higher. Max enchant value: +10. <font color=eeaa22>Equipped in the right head accessory slot.</font> -->
+ 		<set name="icon" val="icon.bless_accessory_black_half_face_i00" />
+ 		<set name="default_action" val="EQUIP" />
+-		<set name="bodypart" val="hairall" />
++		<set name="bodypart" val="hair2" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="material" val="WOOD" />
+ 		<set name="weight" val="10" />
+@@ -1158,7 +1158,6 @@
+ 		<set name="is_dropable" val="false" />
+ 		<set name="is_sellable" val="false" />
+ 		<set name="is_freightable" val="true" />
+-		<set name="is_stackable" val="true" />
+ 	</item>
+ 	<item id="102673" name="Blessed Phantom Mask" additionalName="Sealed" type="Armor">
+ 		<!-- A mask imbued with the energy of the phantom. <Enchant scroll>. Scroll: Enchant Ornaments can be used on any enchant level. Enchant Scroll can be used for safe enchanting starting from +5. Greater Upgrade Stone can be used for safe enchanting from +5 to +7. Transcendent Upgrade Stone can be used for safe enchanting on +8 and higher. Max enchant value: +10. <font color=eeaa22>Equipped in the right head accessory slot.</font> -->
+diff --git a/dist/game/data/stats/items/70300-70399.xml b/dist/game/data/stats/items/70300-70399.xml
+--- a/dist/game/data/stats/items/70300-70399.xml
++++ b/dist/game/data/stats/items/70300-70399.xml
+@@ -1058,7 +1058,7 @@
+ 	<item id="70391" name="Phantom Mask" type="Armor">
+ 		<!-- Scary hair accessory. Uses 2 hair accessory slots. Cannot be exchanged, dropped, or sold. Can be stored in private warehouse -->
+ 		<set name="icon" val="icon.accessary_mask_of_chaotic_i00" />
+-		<set name="bodypart" val="hairall" />
++		<set name="bodypart" val="hair2" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="material" val="WOOD" />
+ 		<set name="weight" val="10" />
+@@ -1069,7 +1069,7 @@
+ 	<item id="70392" name="Black Phantom Mask" type="Armor">
+ 		<!-- A Phantom Mask hair accessory accented with black and gold metals. Uses 2 hair accessory slots. Cannot be exchanged, dropped, or sold. Can be stored in private warehouse -->
+ 		<set name="icon" val="icon.accessory_high_phantom_mask_i00" />
+-		<set name="bodypart" val="hairall" />
++		<set name="bodypart" val="hair2" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="material" val="WOOD" />
+ 		<set name="weight" val="10" />
+diff --git a/dist/game/data/stats/items/105300-105399.xml b/dist/game/data/stats/items/105300-105399.xml
+--- a/dist/game/data/stats/items/105300-105399.xml
++++ b/dist/game/data/stats/items/105300-105399.xml
+@@ -2606,13 +2606,14 @@
+ 	</item>
+ 	<item id="105399" name="Valakas' Ring" type="Armor">
+ 		<!-- A ring imbued with Valakas' power. Can be enchanted with Scroll: Enchant Rare Accessories. Max enchant value: +6. <font color=ff6666>Note!</font>. Effects of two or more items with the same name do not stack -->
+-		<set name="default_action" val="EQUIP" />
+-		<set name="immediate_effect" val="true" />
+-		<set name="enchant_enabled" val="true" />
+-		<set name="is_dropable" val="false" />
+-		<set name="is_sellable" val="false" />
+-		<set name="is_freightable" val="true" />
+-		<set name="is_stackable" val="true" />
++		<set name="bodypart" val="rfinger;lfinger" />
++		<set name="enchant_limit" val="6" />
++		<set name="default_action" val="EQUIP" />
++		<set name="immediate_effect" val="true" />
++		<set name="enchant_enabled" val="true" />
++		<set name="is_dropable" val="false" />
++		<set name="is_sellable" val="false" />
++		<set name="is_freightable" val="true" />
+ 		<stats>
+ 			<stat type="mDef">80</stat>
+ 		</stats>
+diff --git a/java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java b/java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java
+--- a/java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java
++++ b/java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java
+@@ -1379,7 +1379,17 @@
+ 		super.addItem(item);
+ 		if (item.isEquipped())
+ 		{
+-			equipItem(item);
++			final int slot = item.getLocationSlot();
++			// При загрузке экипировки стража сохраняем выбранный слот кольца, если он свободен.
++			if ((getEquipLocation() == ItemLocation.PET_EQUIP) && (item.getTemplate().getBodyPart() == BodyPart.LR_FINGER)
++				&& ((slot == PAPERDOLL_RFINGER) || (slot == PAPERDOLL_LFINGER)) && (getPaperdollItem(slot) == null))
++			{
++				setPaperdollItem(slot, item);
++			}
++			else
++			{
++				equipItem(item);
++			}
+ 		}
+ 	}
+ 	

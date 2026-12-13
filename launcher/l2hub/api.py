@@ -24,6 +24,7 @@ from pathlib import Path
 import psutil
 
 from . import __version__, appsettings, backups, brain, builder, catalog, clients, clientsys, configs, feedback, forum, friendpack, geodata, gmshop, health, i18n, l2ini, l2solo, machine, modes, monitor, network, paths, report, runtimes, servers, society, space, updates, wipe, worldtiles
+from . import event_schedule
 
 CHAR_NAME_RE = re.compile(r"^[A-Za-z0-9_\-А-Яа-яЁё]{1,35}$")  # кириллица — для имён на La2offline
 ACCESS_LEVELS = {0: "Игрок", 70: "Admin", 100: "Master"}  # Mobius; у другой сборки — "accessLevels" в профиле
@@ -50,7 +51,8 @@ BRAIN_URL_RE = re.compile(r"^https?://[^\s/]+(/[^\s]*)?$")
 # Авторы L2Hub — на равных, без «кто что делал» (решение автора 2026-11-04); то же в README и docs/README_PUBLIC*.md.
 AUTHORS = ({"name": "Kraffty", "url": "https://github.com/kraffty4"},
            {"name": "selaquik", "url": "https://github.com/selaquik"},
-           {"name": "Лев Кейвилл", "url": "https://github.com/levkeyvill"})
+           {"name": "Лев Кейвилл", "url": "https://github.com/levkeyvill"},
+           {"name": "apophuy", "url": "https://github.com/Apophuy"})
 L2SOLO_NO_FRIENDS = "Режим друзей для L2Solo пока не подключён: сервер слушает только этот ПК (127.0.0.1)."
 
 
@@ -2015,6 +2017,19 @@ class Api:
         except (ValueError, KeyError, FileNotFoundError) as e:
             return {"ok": False, "error": str(e)}
         return {"ok": True, **r, "restart": self.running() == chronicle_id}
+
+    def server_event_schedule(self, chronicle_id: str) -> dict:
+        try:
+            return {"ok": True, "rows": event_schedule.state(catalog.profile(chronicle_id))}
+        except (ValueError, KeyError, OSError) as e:
+            return {"ok": False, "error": str(e)}
+
+    def save_server_event_schedule(self, chronicle_id: str, values: dict) -> dict:
+        try:
+            result = event_schedule.save(catalog.profile(chronicle_id), values)
+            return {"ok": True, **result, "restart": self.running() == chronicle_id}
+        except (ValueError, KeyError, OSError) as e:
+            return {"ok": False, "error": str(e)}
 
     # ---------- Цены GM-шопа (gmshop.py) ----------
 

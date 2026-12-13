@@ -1,0 +1,498 @@
+diff --git a/java/org/l2jmobius/gameserver/managers/UpcomingEventNotice.java b/java/org/l2jmobius/gameserver/managers/UpcomingEventNotice.java
+new file mode 100644
+--- /dev/null
++++ b/java/org/l2jmobius/gameserver/managers/UpcomingEventNotice.java
+@@ -0,0 +1,74 @@
++package org.l2jmobius.gameserver.managers;
++
++import java.util.concurrent.ConcurrentHashMap;
++import java.util.concurrent.ConcurrentMap;
++import java.util.concurrent.TimeUnit;
++import java.util.Set;
++
++import org.l2jmobius.commons.threads.ThreadPool;
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
++import org.l2jmobius.gameserver.entity.World;
++import org.l2jmobius.gameserver.entity.actor.Player;
++import org.l2jmobius.gameserver.network.GameClient;
++
++/** Оповещения о событиях, у которых сервер уже назначил время старта. */
++public final class UpcomingEventNotice
++{
++	public static final long LEAD_TIME = TimeUnit.MINUTES.toMillis(30);
++	private static final ConcurrentMap<String, Notice> NOTICES = new ConcurrentHashMap<>();
++
++	private record Notice(String ru, String en, long startsAt, Set<GameClient> notified)
++	{
++		void send(Player player, long now)
++		{
++			final long remaining = startsAt - now;
++			final GameClient client = player.getClient();
++			if ((remaining <= 0) || (remaining > LEAD_TIME) || (client == null) || client.isDetached() || player.isInOfflineMode() || !notified.add(client))
++			{
++				return;
++			}
++
++			final long minutes = (remaining + 59999) / 60000;
++			final boolean russian = MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang());
++			player.sendMessage(russian ? ru + " — начало через " + minutes + " мин." : en + " starts in " + minutes + " min.");
++		}
++	}
++
++	private UpcomingEventNotice()
++	{
++	}
++
++	public static void schedule(String key, String ru, String en, long startsAt)
++	{
++		final long now = System.currentTimeMillis();
++		if (startsAt <= now)
++		{
++			NOTICES.remove(key);
++			return;
++		}
++
++		final Notice notice = new Notice(ru, en, startsAt, ConcurrentHashMap.newKeySet());
++		NOTICES.put(key, notice);
++		ThreadPool.schedule(() ->
++		{
++			if (NOTICES.get(key) == notice)
++			{
++				final long time = System.currentTimeMillis();
++				for (Player player : World.getPlayers())
++				{
++					notice.send(player, time);
++				}
++			}
++		}, Math.max(0, startsAt - LEAD_TIME - now));
++		ThreadPool.schedule(() -> NOTICES.remove(key, notice), startsAt - now);
++	}
++
++	public static void sendOnEnter(Player player)
++	{
++		final long now = System.currentTimeMillis();
++		for (Notice notice : NOTICES.values())
++		{
++			notice.send(player, now);
++		}
++	}
++}
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java b/java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java
+@@ -67,6 +67,7 @@
+ import org.l2jmobius.gameserver.entity.itemcontainer.Inventory;
+ import org.l2jmobius.gameserver.entity.residences.ClanHall;
+ import org.l2jmobius.gameserver.entity.zone.ZoneId;
++import org.l2jmobius.gameserver.managers.UpcomingEventNotice;
+ import org.l2jmobius.gameserver.managers.AdenLaboratoryManager;
+ import org.l2jmobius.gameserver.managers.AntiFeedManager;
+ import org.l2jmobius.gameserver.managers.CastleManager;
+@@ -811,6 +812,7 @@
+ 		player.applyKarmaPenalty();
+ 		
+ 		SiegeManager.getInstance().sendSiegeInfo(player);
++		UpcomingEventNotice.sendOnEnter(player);
+ 		
+ 		// Activate first agathion when available.
+ 		final Item agathion = player.getInventory().unEquipItemInBodySlot(BodyPart.AGATHION);
+diff --git a/java/org/l2jmobius/gameserver/mechanics/olympiad/Olympiad.java b/java/org/l2jmobius/gameserver/mechanics/olympiad/Olympiad.java
+--- a/java/org/l2jmobius/gameserver/mechanics/olympiad/Olympiad.java
++++ b/java/org/l2jmobius/gameserver/mechanics/olympiad/Olympiad.java
+@@ -42,6 +42,7 @@
+ import org.l2jmobius.gameserver.entity.World;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.actor.enums.player.PlayerClass;
++import org.l2jmobius.gameserver.managers.UpcomingEventNotice;
+ import org.l2jmobius.gameserver.managers.AntiFeedManager;
+ import org.l2jmobius.gameserver.managers.ZoneManager;
+ import org.l2jmobius.gameserver.mechanics.events.ListenersContainer;
+@@ -432,6 +433,8 @@
+ 		
+ 		_compStart.set(Calendar.HOUR_OF_DAY, COMP_START);
+ 		_compStart.set(Calendar.MINUTE, COMP_MIN);
++		_compStart.set(Calendar.SECOND, 0);
++		_compStart.set(Calendar.MILLISECOND, 0);
+ 		_compEnd = _compStart.getTimeInMillis() + COMP_PERIOD;
+ 		
+ 		if (_scheduledOlympiadEnd != null)
+@@ -540,6 +543,12 @@
+ 		LOGGER.info("Olympiad System: Competition Period Starts in " + numDays + " days, " + numHours + " hours and " + numMins + " mins.");
+ 		LOGGER.info("Olympiad System: Event starts/started: " + _compStart.getTime());
+ 		
++		final long startsAt = _compStart.getTimeInMillis();
++		if (OlympiadConfig.OLYMPIAD_ENABLED && (startsAt < _olympiadEnd))
++		{
++			UpcomingEventNotice.schedule("olympiad", "Олимпиада", "Olympiad", startsAt);
++		}
++
+ 		_scheduledCompStart = ThreadPool.schedule(() ->
+ 		{
+ 			if (isOlympiadEnd() || !OlympiadConfig.OLYMPIAD_ENABLED)
+@@ -616,7 +625,7 @@
+ 				
+ 				init();
+ 			}, getMillisToCompEnd());
+-		}, getMillisToCompBegin());
++		}, milliToStart);
+ 	}
+ 	
+ 	public long getMillisToOlympiadEnd()
+@@ -742,55 +751,18 @@
+ 	{
+ 		_compStart = Calendar.getInstance();
+ 		
+-		int currentDay = _compStart.get(Calendar.DAY_OF_WEEK);
+ 		_compStart.set(Calendar.HOUR_OF_DAY, COMP_START);
+ 		_compStart.set(Calendar.MINUTE, COMP_MIN);
+-		
+-		// Today's competitions ended, start checking from next day.
+-		if (currentDay == _compStart.get(Calendar.DAY_OF_WEEK))
+-		{
+-			if (currentDay == Calendar.SATURDAY)
+-			{
+-				currentDay = Calendar.SUNDAY;
+-			}
+-			else
+-			{
+-				currentDay++;
+-			}
+-		}
+-		
+-		boolean dayFound = false;
+-		int dayCounter = 0;
+-		for (int i = currentDay; i < 8; i++)
+-		{
+-			if (OlympiadConfig.OLYMPIAD_COMPETITION_DAYS.contains(i))
+-			{
+-				dayFound = true;
+-				break;
+-			}
+-			
+-			dayCounter++;
+-		}
+-		
+-		if (!dayFound)
+-		{
+-			for (int i = 1; i < 8; i++)
+-			{
+-				if (OlympiadConfig.OLYMPIAD_COMPETITION_DAYS.contains(i))
+-				{
+-					break;
+-				}
+-				
+-				dayCounter++;
+-			}
+-		}
+-		
+-		if (dayCounter > 0)
+-		{
+-			_compStart.add(Calendar.DAY_OF_MONTH, dayCounter);
+-		}
+-		
+-		_compStart.add(Calendar.HOUR_OF_DAY, 24);
++		_compStart.set(Calendar.SECOND, 0);
++		_compStart.set(Calendar.MILLISECOND, 0);
++		if (_compStart.getTimeInMillis() <= System.currentTimeMillis())
++		{
++			_compStart.add(Calendar.DAY_OF_MONTH, 1);
++		}
++		for (int day = 0; (day < 7) && !OlympiadConfig.OLYMPIAD_COMPETITION_DAYS.contains(_compStart.get(Calendar.DAY_OF_WEEK)); day++)
++		{
++			_compStart.add(Calendar.DAY_OF_MONTH, 1);
++		}
+ 		_compEnd = _compStart.getTimeInMillis() + COMP_PERIOD;
+ 		
+ 		LOGGER.info("Olympiad System: New Schedule @ " + _compStart.getTime());
+diff --git a/java/org/l2jmobius/gameserver/mechanics/script/LongTimeEvent.java b/java/org/l2jmobius/gameserver/mechanics/script/LongTimeEvent.java
+--- a/java/org/l2jmobius/gameserver/mechanics/script/LongTimeEvent.java
++++ b/java/org/l2jmobius/gameserver/mechanics/script/LongTimeEvent.java
+@@ -29,6 +29,8 @@
+ import java.sql.SQLException;
+ import java.time.Duration;
+ import java.time.LocalDate;
++import java.time.LocalDateTime;
++import java.time.LocalTime;
+ import java.time.ZoneId;
+ import java.time.format.DateTimeFormatter;
+ import java.util.ArrayList;
+@@ -58,6 +60,7 @@
+ import org.l2jmobius.gameserver.entity.actor.holders.npc.EventDropHolder;
+ import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
+ import org.l2jmobius.gameserver.entity.spawns.Spawn;
++import org.l2jmobius.gameserver.managers.UpcomingEventNotice;
+ import org.l2jmobius.gameserver.managers.events.EventDropManager;
+ import org.l2jmobius.gameserver.managers.events.EventShrineManager;
+ import org.l2jmobius.gameserver.managers.events.ItemDeletionInfoManager;
+@@ -152,6 +155,7 @@
+ 			else if (_startDate.after(now))
+ 			{
+ 				final long delay = _startDate.getTime() - System.currentTimeMillis();
++				UpcomingEventNotice.schedule("season:" + getName(), _eventName, _eventName, _startDate.getTime());
+ 				ThreadPool.schedule(new ScheduleStart(), delay);
+ 				LOGGER.info("Event " + _eventName + " will be started at " + _startDate);
+ 			}
+@@ -196,6 +200,22 @@
+ 	 * @param format the date format to use
+ 	 * @return
+ 	 */
++	private static final String DATED_RANGE = "\\d{2} \\d{2} \\d{4}(?: \\d{2}:\\d{2})?-\\d{2} \\d{2} \\d{4}(?: \\d{2}:\\d{2})?";
++	private static final DateTimeFormatter CLOCK_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
++
++	private static LocalDateTime eventDate(String value, DateTimeFormatter dateFormat)
++	{
++		final int clock = value.indexOf(':') - 2;
++		return clock < 0 ? LocalDate.parse(value, dateFormat).atStartOfDay()
++			: LocalDateTime.of(LocalDate.parse(value.substring(0, clock).trim(), dateFormat), LocalTime.parse(value.substring(clock), CLOCK_FORMAT));
++	}
++
++	private static LocalDateTime annualDate(String value, int year)
++	{
++		final int space = value.indexOf(' ', 3);
++		return eventDate(space < 0 ? value + " " + year : value.substring(0, space) + " " + year + value.substring(space), DATE_FORMAT);
++	}
++
+ 	private Date[] parseDateRange(String dateRange, DateTimeFormatter format)
+ 	{
+ 		final String[] dates = dateRange.split("-");
+@@ -203,8 +223,8 @@
+ 		{
+ 			try
+ 			{
+-				final Date start = Date.from(LocalDate.parse(dates[0].trim(), format).atStartOfDay(ZoneId.systemDefault()).toInstant());
+-				final Date end = Date.from(LocalDate.parse(dates[1].trim(), format).atStartOfDay(ZoneId.systemDefault()).toInstant());
++				final Date start = Date.from(eventDate(dates[0].trim(), format).atZone(ZoneId.systemDefault()).toInstant());
++				final Date end = Date.from(eventDate(dates[1].trim(), format).atZone(ZoneId.systemDefault()).toInstant());
+ 				return new Date[]
+ 				{
+ 					start,
+@@ -252,12 +272,12 @@
+ 		}
+ 		
+ 		final String value = properties.getProperty(name, "").trim();
+-		if (value.equalsIgnoreCase("off") || (value.length() == 21))
++		if (value.equalsIgnoreCase("off") || (value.matches(DATED_RANGE)))
+ 		{
+ 			return value;
+ 		}
+ 		
+-		if (value.length() == 11)
++		if (value.matches("\\d{2} \\d{2}(?: \\d{2}:\\d{2})?-\\d{2} \\d{2}(?: \\d{2}:\\d{2})?"))
+ 		{
+ 			return l2hubAnnual(name, value);
+ 		}
+@@ -281,13 +301,12 @@
+ 		try
+ 		{
+ 			final String[] parts = value.split("-");
+-			final LocalDate today = LocalDate.now();
+-			LocalDate start = LocalDate.parse(parts[0].trim() + " " + today.getYear(), DATE_FORMAT);
+-			LocalDate end = LocalDate.parse(parts[1].trim() + " " + today.getYear(), DATE_FORMAT);
++			final LocalDateTime now = LocalDateTime.now();
++			LocalDateTime start = annualDate(parts[0].trim(), now.getYear());
++			LocalDateTime end = annualDate(parts[1].trim(), now.getYear());
+ 			if (!end.isAfter(start))
+ 			{
+-				// Через Новый год: сегодня ещё до конца — окно началось в прошлом году, иначе кончится в следующем.
+-				if (today.isBefore(end))
++				if (now.isBefore(end))
+ 				{
+ 					start = start.minusYears(1);
+ 				}
+@@ -296,7 +315,13 @@
+ 					end = end.plusYears(1);
+ 				}
+ 			}
+-			return start.format(DATE_FORMAT) + "-" + end.format(DATE_FORMAT);
++			else if (!now.isBefore(end))
++			{
++				start = start.plusYears(1);
++				end = end.plusYears(1);
++			}
++			final DateTimeFormatter format = DateTimeFormatter.ofPattern("dd MM yyyy HH:mm", Locale.US);
++			return start.format(format) + "-" + end.format(format);
+ 		}
+ 		catch (Exception e)
+ 		{
+@@ -350,7 +375,7 @@
+ 				}
+ 				
+ 				// Handle active period
+-				if (period.length() == 21)
++				if (period.matches(DATED_RANGE))
+ 				{
+ 					final Date[] range = parseDateRange(period, DATE_FORMAT);
+ 					if (range != null)
+@@ -373,7 +398,7 @@
+ 				}
+ 				
+ 				// Handle drop period (may be different from event period).
+-				if (dropPeriod.length() == 21)
++				if (dropPeriod.matches(DATED_RANGE))
+ 				{
+ 					final Date[] dropRange = parseDateRange(dropPeriod, DATE_FORMAT);
+ 					if (dropRange != null)
+diff --git a/dist/game/data/scripts/custom/L2HubPvpEvents/L2HubPvpEvents.java b/dist/game/data/scripts/custom/L2HubPvpEvents/L2HubPvpEvents.java
+--- a/dist/game/data/scripts/custom/L2HubPvpEvents/L2HubPvpEvents.java
++++ b/dist/game/data/scripts/custom/L2HubPvpEvents/L2HubPvpEvents.java
+@@ -32,6 +32,7 @@
+ import org.l2jmobius.gameserver.entity.WorldObject;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+ import org.l2jmobius.gameserver.entity.actor.Player;
++import org.l2jmobius.gameserver.managers.UpcomingEventNotice;
+ import org.l2jmobius.gameserver.managers.ScriptManager;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomManager;
+ import org.l2jmobius.gameserver.mechanics.script.Event;
+@@ -89,6 +90,7 @@
+ 	private void schedule(String name, SchedulingPattern pattern)
+ 	{
+ 		final long delay = pattern.getDelayToNextFromNow();
++		UpcomingEventNotice.schedule("pvp:" + name, "PvP-ивент «" + name + "»", "PvP event " + name, System.currentTimeMillis() + delay + 5000);
+ 		ThreadPool.schedule(() ->
+ 		{
+ 			fire(name);
+diff --git a/dist/game/data/scripts/custom/events/Elpies/Elpies.java b/dist/game/data/scripts/custom/events/Elpies/Elpies.java
+--- a/dist/game/data/scripts/custom/events/Elpies/Elpies.java
++++ b/dist/game/data/scripts/custom/events/Elpies/Elpies.java
+@@ -39,6 +39,7 @@
+ import org.l2jmobius.commons.time.SchedulingPattern;
+ import org.l2jmobius.commons.time.TimeUtil;
+ import org.l2jmobius.commons.util.IXmlReader;
++import org.l2jmobius.gameserver.managers.UpcomingEventNotice;
+ import org.l2jmobius.gameserver.config.GeneralConfig;
+ import org.l2jmobius.gameserver.data.SpawnTable;
+ import org.l2jmobius.gameserver.entity.World;
+@@ -164,6 +165,7 @@
+ 								params.set("Name", name);
+ 								params.set("SchedulingPattern", pattern);
+ 								final long delay = schedulingPattern.getDelayToNextFromNow();
++			UpcomingEventNotice.schedule("elpies", "Нашествие эльпи", "Elpies", System.currentTimeMillis() + delay + 5000);
+ 								getTimers().addTimer("Schedule" + count.incrementAndGet(), params, delay + 5000, null, null); // Added 5 seconds to prevent overlapping.
+ 								LOGGER.info("Event " + name + " scheduled at " + TimeUtil.getDateTimeString(System.currentTimeMillis() + delay));
+ 								break;
+@@ -183,6 +185,7 @@
+ 			eventStart(null);
+ 			final SchedulingPattern schedulingPattern = new SchedulingPattern(params.getString("SchedulingPattern"));
+ 			final long delay = schedulingPattern.getDelayToNextFromNow();
++			UpcomingEventNotice.schedule("elpies", "Нашествие эльпи", "Elpies", System.currentTimeMillis() + delay + 5000);
+ 			getTimers().addTimer(event, params, delay + 5000, null, null); // Added 5 seconds to prevent overlapping.
+ 			LOGGER.info("Event " + params.getString("Name") + " scheduled at " + TimeUtil.getDateTimeString(System.currentTimeMillis() + delay));
+ 		}
+@@ -378,6 +381,7 @@
+ 			params.set("Name", getName());
+ 			params.set("SchedulingPattern", pattern);
+ 			final long delay = schedulingPattern.getDelayToNextFromNow();
++			UpcomingEventNotice.schedule("elpies", "Нашествие эльпи", "Elpies", System.currentTimeMillis() + delay + 5000);
+ 			getTimers().addTimer("ScheduleL2Hub", params, delay + 5000, null, null);
+ 			LOGGER.info("Event " + getName() + " scheduled at " + TimeUtil.getDateTimeString(System.currentTimeMillis() + delay));
+ 		}
+diff --git a/java/org/l2jmobius/gameserver/mechanics/siege/SiegeScheduleDate.java b/java/org/l2jmobius/gameserver/mechanics/siege/SiegeScheduleDate.java
+--- a/java/org/l2jmobius/gameserver/mechanics/siege/SiegeScheduleDate.java
++++ b/java/org/l2jmobius/gameserver/mechanics/siege/SiegeScheduleDate.java
+@@ -27,6 +27,7 @@
+ {
+ 	private final int _day;
+ 	private final int _hour;
++	private final int _minute;
+ 	private final int _maxConcurrent;
+ 	private final boolean _siegeEnabled;
+ 	
+@@ -34,6 +35,7 @@
+ 	{
+ 		_day = set.getInt("day", Calendar.SUNDAY);
+ 		_hour = set.getInt("hour", 16);
++		_minute = set.getInt("minute", -1);
+ 		_maxConcurrent = set.getInt("maxConcurrent", 5);
+ 		_siegeEnabled = set.getBoolean("siegeEnabled", false);
+ 	}
+@@ -48,6 +50,12 @@
+ 		return _hour;
+ 	}
+ 	
++	/** -1 означает штатное расписание с началом в нулевую минуту. */
++	public int getMinute()
++	{
++		return _minute;
++	}
++
+ 	public int getMaxConcurrent()
+ 	{
+ 		return _maxConcurrent;
+diff --git a/dist/game/data/xsd/SiegeSchedule.xsd b/dist/game/data/xsd/SiegeSchedule.xsd
+--- a/dist/game/data/xsd/SiegeSchedule.xsd
++++ b/dist/game/data/xsd/SiegeSchedule.xsd
+@@ -10,6 +10,14 @@
+ 						<xs:attribute type="xs:boolean" name="siegeEnabled" use="optional" />
+ 						<xs:attribute type="xs:string" name="day" use="optional" />
+ 						<xs:attribute type="xs:byte" name="hour" use="optional" />
++						<xs:attribute name="minute" use="optional">
++							<xs:simpleType>
++								<xs:restriction base="xs:byte">
++									<xs:minInclusive value="0" />
++									<xs:maxInclusive value="59" />
++								</xs:restriction>
++							</xs:simpleType>
++						</xs:attribute>
+ 						<xs:attribute type="xs:byte" name="maxConcurrent" use="optional" />
+ 					</xs:complexType>
+ 				</xs:element>
+diff --git a/java/org/l2jmobius/gameserver/mechanics/siege/Siege.java b/java/org/l2jmobius/gameserver/mechanics/siege/Siege.java
+--- a/java/org/l2jmobius/gameserver/mechanics/siege/Siege.java
++++ b/java/org/l2jmobius/gameserver/mechanics/siege/Siege.java
+@@ -1103,6 +1103,7 @@
+ 	public void startAutoTask()
+ 	{
+ 		correctSiegeDateTime();
++		applyConfiguredStart();
+ 		
+ 		LOGGER.info("Siege of " + _castle.getName() + ": " + _castle.getSiegeDate().getTime());
+ 		loadSiegeClan();
+@@ -1117,10 +1118,37 @@
+ 		startInfoTask();
+ 	}
+ 	
++	private void applyConfiguredStart()
++	{
++		final SiegeScheduleDate holder = SiegeScheduleData.getInstance().getScheduleDateForCastleId(_castle.getResidenceId());
++		if ((holder == null) || !holder.siegeEnabled() || (holder.getMinute() < 0))
++		{
++			return;
++		}
++
++		final Calendar calendar = getSiegeDate();
++		if ((calendar.get(Calendar.DAY_OF_WEEK) == holder.getDay()) && (calendar.get(Calendar.HOUR_OF_DAY) == holder.getHour()) && (calendar.get(Calendar.MINUTE) == holder.getMinute()))
++		{
++			return;
++		}
++
++		calendar.set(Calendar.DAY_OF_WEEK, holder.getDay());
++		calendar.set(Calendar.HOUR_OF_DAY, holder.getHour());
++		calendar.set(Calendar.MINUTE, holder.getMinute());
++		calendar.set(Calendar.SECOND, 0);
++		calendar.set(Calendar.MILLISECOND, 0);
++		if (calendar.getTimeInMillis() <= System.currentTimeMillis())
++		{
++			calendar.add(Calendar.WEEK_OF_YEAR, SiegeManager.getInstance().getSiegeCycle());
++		}
++		CastleManager.getInstance().registerSiegeDate(_castle.getResidenceId(), calendar.getTimeInMillis());
++		saveSiegeDate();
++	}
++
+ 	/** Начало подготовки к местной осаде для панели уведомлений. */
+ 	public long getHudPreparationStart()
+ 	{
+ 		return getSiegeDate().getTimeInMillis() - java.util.concurrent.TimeUnit.MINUTES.toMillis(30);
+ 	}
+ 	
+ 	private void startInfoTask()
+@@ -1580,8 +1608,9 @@
+ 		
+ 		calendar.set(Calendar.DAY_OF_WEEK, holder.getDay());
+ 		calendar.set(Calendar.HOUR_OF_DAY, holder.getHour());
+-		calendar.set(Calendar.MINUTE, 0);
++		calendar.set(Calendar.MINUTE, Math.max(0, holder.getMinute()));
+ 		calendar.set(Calendar.SECOND, 0);
++		calendar.set(Calendar.MILLISECOND, 0);
+ 		
+ 		if (calendar.before(Calendar.getInstance()))
+ 		{
