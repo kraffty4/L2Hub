@@ -319,17 +319,20 @@ public class PhantomHunterManager
 	private static final long SHY_TIME = 1800000;
 
 	/** Заготовки названий лавок (до 29 знаков). */
-	static final String[] STORE_TITLES =
+	static String randomStoreTitle()
 	{
-		"Дроп с охоты, недорого",
-		"Продам с кача",
-		"Шмот и ресы, налетай",
-		"Распродажа лута",
-		"Дёшево, торг уместен",
-		"Всё с фарма, по чесноку",
-		"Продаю лишнее",
-		"Лут по сходной цене"
-	};
+		return switch (Rnd.get(8))
+		{
+			case 0 -> PhantomText.tr("Дроп с охоты, недорого");
+			case 1 -> PhantomText.tr("Продам с кача");
+			case 2 -> PhantomText.tr("Шмот и ресы, налетай");
+			case 3 -> PhantomText.tr("Распродажа лута");
+			case 4 -> PhantomText.tr("Дёшево, торг уместен");
+			case 5 -> PhantomText.tr("Всё с фарма, по чесноку");
+			case 6 -> PhantomText.tr("Продаю лишнее");
+			default -> PhantomText.tr("Лут по сходной цене");
+		};
+	}
 
 	/** Родная зона расы: до {@link #HOME_LEVEL} уровня охотник качается там, если есть подходящий спот. */
 	private static final Map<Race, String> HOME_REGIONS = new EnumMap<>(Race.class);
@@ -3598,7 +3601,7 @@ public class PhantomHunterManager
 			return false;
 		}
 
-		list.setTitle(STORE_TITLES[Rnd.get(STORE_TITLES.length)]);
+		list.setTitle(randomStoreTitle());
 		PhantomPets.leaveSaddle(player); // HunterPets: лавка не верхом на страйдере
 		player.sitDown();
 		player.setPrivateStoreType(PrivateStoreType.SELL);
@@ -3631,7 +3634,7 @@ public class PhantomHunterManager
 			return false;
 		}
 
-		final String title = "Куплю " + order.name();
+		final String title = PhantomText.tr("Куплю ") + order.name();
 		list.setTitle(title.length() > 29 ? title.substring(0, 29) : title);
 		PhantomPets.leaveSaddle(player); // HunterPets: лавка не верхом на страйдере
 		player.sitDown();
