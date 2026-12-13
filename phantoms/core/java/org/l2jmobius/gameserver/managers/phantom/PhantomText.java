@@ -610,6 +610,10 @@ public final class PhantomText
 		EN.put("Это не твой призванный помощник в пати.", "This is not your summoned companion in the party.");
 		EN.put("Подготовиться можно вне боя, каста и телепорта.", "Preparation is only available outside combat, casting and teleportation.");
 		EN.put("Это личный помощник другого игрока.", "This is another player's personal companion.");
+		EN.put("Бафы себе", "Self-buff");
+		EN.put("В клан", "Join clan");
+		EN.put("В твоём клане", "In your clan");
+		EN.put("В другом клане", "In another clan");
 	}
 
 	private PhantomText()
