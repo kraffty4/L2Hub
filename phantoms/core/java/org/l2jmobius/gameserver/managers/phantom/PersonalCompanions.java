@@ -81,8 +81,8 @@ public final class PersonalCompanions {
   PhantomCompat.personalMana(p);
  }
  public static String prepareNow(Player owner,PhantomTemplate t){
-  var companions=PhantomCompanionManager.getInstance();if(!personal(t)||!companions.isOwner(owner,t)||!companions.isPartiedWith(owner,t))return "Это не твой призванный помощник в пати.";
-  Player p=PhantomManager.getInstance().getPhantom(t);if(p==null||p.isDead()||p.isInCombat()||p.isCastingNow()||p.isTeleporting()||p.isInOlympiadMode()||p.isOnEvent()||p.isInDuel())return "Подготовиться можно вне боя, каста и телепорта.";
+  var companions=PhantomCompanionManager.getInstance();if(!personal(t)||!companions.isOwner(owner,t)||!companions.isPartiedWith(owner,t))return PhantomText.tr("Это не твой призванный помощник в пати.");
+  Player p=PhantomManager.getInstance().getPhantom(t);if(p==null||p.isDead()||p.isInCombat()||p.isCastingNow()||p.isTeleporting()||p.isInOlympiadMode()||p.isOnEvent()||p.isInDuel())return PhantomText.tr("Подготовиться можно вне боя, каста и телепорта.");
   PhantomCompat.personalRequest(p);PhantomCompat.personalPrepare(p,System.currentTimeMillis());PhantomCompat.personalClear(p);return null;
  }
 }

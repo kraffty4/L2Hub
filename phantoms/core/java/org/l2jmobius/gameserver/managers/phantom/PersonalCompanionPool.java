@@ -16,7 +16,7 @@ public final class PersonalCompanionPool {
  static int ownerId(PhantomTemplate template){var p=PersonalCompanionNames.named(template.getName());Instance i=p==null?null:STORE.get(p.key());return i==null?0:i.owner();}
  static boolean dynamic(PhantomTemplate template){return ownerId(template)>0;}
  static String permission(Player player,PhantomTemplate template,org.l2jmobius.gameserver.entity.clan.Clan bound){
-  String reserved=PersonalSavedParty.reservation(player,template);if(reserved!=null)return reserved;int owner=ownerId(template);return owner>0&&owner!=player.getObjectId()&&(bound==null||bound.getId()!=player.getClanId())?"Это личный помощник другого игрока.":null;
+  String reserved=PersonalSavedParty.reservation(player,template);if(reserved!=null)return reserved;int owner=ownerId(template);return owner>0&&owner!=player.getObjectId()&&(bound==null||bound.getId()!=player.getClanId())?PhantomText.tr("Это личный помощник другого игрока."):null;
  }
  static boolean eligible(Player owner,PhantomTemplate template){
   var companions=PhantomCompanionManager.getInstance();
