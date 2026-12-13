@@ -280,11 +280,12 @@ select { height: 30px; border-radius: 6px; border: 1px solid var(--line); backgr
 
 .modal-wrap { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; z-index: 8; background: rgba(8,6,4,.6); }
 .modal-wrap.on { display: flex; }
-.modal { width: 460px; background: var(--panel); border: 1px solid var(--gold); border-radius: 10px; padding: 18px 20px; }
+.modal { width: 460px; max-height: calc(100% - 32px); overflow-y: auto; background: var(--panel); border: 1px solid var(--gold); border-radius: 10px; padding: 18px 20px; }
 .modal h2 { font-family: var(--serif); font-size: 20px; color: var(--gold-hi); margin: 0 0 8px; }
 .modal p { margin: 0 0 16px; color: var(--text-2); font-size: 14px; line-height: 1.5; }
 .dat-import-details { margin-bottom: 12px; }
 .dat-import-details ul { max-height: 36vh; overflow-y: auto; overflow-wrap: anywhere; padding-left: 20px; font-size: 13px; }
+.client-list { max-height: 42vh; overflow-y: auto; margin-right: -8px; padding-right: 8px; }
 .client-row { border-top: 1px solid var(--line); padding: 8px 0; }
 .client-row .row2 { margin: 6px 0 0; }
 .client-path { font: 13px var(--mono); color: var(--text); word-break: break-all; }

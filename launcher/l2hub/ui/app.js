@@ -110,7 +110,7 @@ function renderList() {
       const thumb = c.cover ? `<span class="thumb" style="background-image:url(assets/cover_${c.cover}.jpg)"></span>` : `<span class="thumb">${esc(c.short)}</span>`;
       const runningHere = last.running === c.id;
       const metaText = c.installed ? (runningHere ? 'работает' : 'готова') : c.server === 'own' ? 'своя сборка' : c.server === 'mobius' ? 'есть сервер Mobius' : c.server === 'l2solo' ? 'есть сервер L2Solo' : 'сервера пока нет';
-      b.innerHTML = `${thumb}<span class="t"><span class="n">${esc(listName(c))}</span><span class="m">${metaText}</span></span><i class="sdot ${runningHere ? 'run' : stOf(c)}"></i>`;
+      b.innerHTML = `${thumb}<span class="t"><span class="n" title="${esc(listName(c))}">${esc(listName(c))}</span><span class="m">${metaText}</span></span><i class="sdot ${runningHere ? 'run' : stOf(c)}"></i>`;
       b.onclick = () => select(c.id);
       box.appendChild(b);
     }
@@ -487,7 +487,7 @@ async function pickClient(id) {
       ${l2s ? `<p class="note">L2Solo пускает только свой клиент C4 (протокол 656) — с их client mod. Другой клиент C4 или Interlude не войдёт. Нет его — скачай с их Google Drive:</p>${L2SOLO_CLIENT_BTNS}<p class="note">${L2SOLO_MOD_HOWTO}</p>` : ''}
       ${l2s ? `<p class="note">Найдено на дисках за ${String(r.seconds).replace('.', ',')} с${r.timeout ? ' (не всё — вышло время)' : ''}. Выбери систему клиента — папку с L2.exe, у клиента L2Solo это <b>system</b>.</p>`
         : `<p class="note">Найдено на дисках за ${String(r.seconds).replace('.', ',')} с${r.timeout ? ' (не всё — вышло время)' : ''}. Выбери систему клиента — папку с L2.exe: обычно <b>system</b>, для русского ввода — <b>system_ru</b>.</p>`}
-      ${rows || '<p class="note">Клиентов не нашлось — укажи папку сам.</p>'}
+      ${rows ? `<div class="client-list">${rows}</div>` : '<p class="note">Клиентов не нашлось — укажи папку сам.</p>'}
       <div class="row2" style="margin-top:12px"><button class="sbtn" data-a="other">Другая папка…</button><button class="sbtn" data-a="again">Искать заново</button><span class="spacer" style="flex:1"></span><button class="sbtn" data-a="no">Отмена</button></div>`;
     l2soloClientButtons(box);
     box.querySelectorAll('[data-dir]').forEach((b) => (b.onclick = async () => done(await api.set_client_path(id, b.dataset.dir))));

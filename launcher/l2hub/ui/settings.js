@@ -89,7 +89,7 @@
     const open = opened.has(s.id);
     const tags = (s.restart ? `<i title="${s.restart === 'login' ? 'Применится после перезапуска логина' : 'Применится после перезапуска сервера'}">перезапуск</i>` : '')
       + (s.brain ? '<i title="Работает только с мозгами">мозги</i>' : '');
-    return `<div class="prow${open ? ' open' : ''}" data-id="${s.id}"><button class="prow-m" aria-expanded="${open}"><span class="prow-t">${esc(s.title)}</span><span class="prow-n">${esc(s.note)}</span>${s.technical === false ? '' : `<span class="prow-k">${esc(s.file)} · ${esc(s.keys.join(', '))}</span>`}</button>
+    return `<div class="prow${open ? ' open' : ''}" data-id="${s.id}"><button class="prow-m" aria-expanded="${open}"><span class="prow-t">${esc(s.title)}</span><span class="prow-n" title="${esc(s.note)}">${esc(s.note)}</span>${s.technical === false ? '' : `<span class="prow-k">${esc(s.file)} · ${esc(s.keys.join(', '))}</span>`}</button>
       <span class="prow-tags">${window.L2Load?.chip(s.id) ?? ''}${tags}</span><button class="switch" role="switch" aria-checked="${s.value}" aria-label="${esc(s.title)}" data-sw="${s.id}"></button></div>`;
   }
 
@@ -181,7 +181,7 @@
     return `<div class="phunters${opened.has('hunters-note') ? ' open' : ''}"><div class="phunters-h"><span class="prow-t">${esc(hm.title)}</span><input class="field knum" id="huntersMax" value="${selectedCount}" inputmode="numeric" aria-label="${esc(hm.title)}"><small>из ${hm.top} в таблице${hm.roster ? ` · всего персонажей ${hm.roster.templates}` : ''}</small></div>
       <input type="range" id="huntersRange" min="1" max="${hm.top}" value="${hm.count}" aria-label="${esc(hm.title)}">
       ${hm.tableMismatch ? `<div class="note bad-text">Сохранён лимит ${selectedCount}, но в XML доступно ${hm.top} пешек. Настройка сохранена; нужно обновить таблицу персонажей.</div>` : ''}
-      <button class="prow-m" id="huntersNote"><span class="prow-n"><span>${esc(hm.note)}</span> <span>${esc(room)}</span></span></button>
+      <button class="prow-m" id="huntersNote"><span class="prow-n" title="${esc(hm.note)}"><span>${esc(hm.note)}</span> <span>${esc(room)}</span></span></button>
       ${(m?.warnings || []).map((w) => `<div class="note bad-text">${esc(w)}</div>`).join('')}${m && !m.fits ? `<button class="sbtn mini" id="huntersFit">Поставить ${m.recommended}</button>` : ''}</div>`;
   }
 
