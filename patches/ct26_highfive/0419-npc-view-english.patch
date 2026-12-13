@@ -1,0 +1,53 @@
+diff --git a/dist/game/data/scripts/handlers/bypass/npc/NpcViewMod.java b/dist/game/data/scripts/handlers/bypass/npc/NpcViewMod.java
+--- a/dist/game/data/scripts/handlers/bypass/npc/NpcViewMod.java
++++ b/dist/game/data/scripts/handlers/bypass/npc/NpcViewMod.java
+@@ -352,18 +352,18 @@ public class NpcViewMod implements IBypassHandler
+ 		if ((dropListGroups != null) || (dropListDeath != null) || (dropListSpoil != null))
+ 		{
+ 			sb.append("<table width=270 border=0 bgcolor=\"444444\"><tr>");
+-			sb.append("<td align=center><button value=\"Инфо\" width=62 height=21 action=\"bypass NpcViewMod view " + npc.getObjectId() + "\" back=\"L2UI_CT1.Button_DF_Calculator_Down\" fore=\"L2UI_CT1.Button_DF_Calculator\"></td>");
++			sb.append("<td align=center><button value=\"" + ("en".equals(org.l2jmobius.gameserver.config.custom.L2HubWorldConfig.LANGUAGE) ? "Info" : "Инфо") + "\" width=62 height=21 action=\"bypass NpcViewMod view " + npc.getObjectId() + "\" back=\"L2UI_CT1.Button_DF_Calculator_Down\" fore=\"L2UI_CT1.Button_DF_Calculator\"></td>");
+ 			if ((dropListGroups != null) || (dropListDeath != null))
+ 			{
+-				sb.append("<td align=center><button value=\"Дроп\" width=62 height=21 action=\"bypass NpcViewMod dropList DROP " + npc.getObjectId() + "\" back=\"L2UI_CT1.Button_DF_Calculator_Down\" fore=\"L2UI_CT1.Button_DF_Calculator\"></td>");
++				sb.append("<td align=center><button value=\"" + ("en".equals(org.l2jmobius.gameserver.config.custom.L2HubWorldConfig.LANGUAGE) ? "Drop" : "Дроп") + "\" width=62 height=21 action=\"bypass NpcViewMod dropList DROP " + npc.getObjectId() + "\" back=\"L2UI_CT1.Button_DF_Calculator_Down\" fore=\"L2UI_CT1.Button_DF_Calculator\"></td>");
+ 			}
+ 			
+ 			if (dropListSpoil != null)
+ 			{
+-				sb.append("<td align=center><button value=\"Спойл\" width=62 height=21 action=\"bypass NpcViewMod dropList SPOIL " + npc.getObjectId() + "\" back=\"L2UI_CT1.Button_DF_Calculator_Down\" fore=\"L2UI_CT1.Button_DF_Calculator\"></td>");
++				sb.append("<td align=center><button value=\"" + ("en".equals(org.l2jmobius.gameserver.config.custom.L2HubWorldConfig.LANGUAGE) ? "Spoil" : "Спойл") + "\" width=62 height=21 action=\"bypass NpcViewMod dropList SPOIL " + npc.getObjectId() + "\" back=\"L2UI_CT1.Button_DF_Calculator_Down\" fore=\"L2UI_CT1.Button_DF_Calculator\"></td>");
+ 			}
+ 			
+-			sb.append("<td align=center><button value=\"Агро\" width=62 height=21 action=\"bypass NpcViewMod aggrolist " + npc.getObjectId() + "\" back=\"L2UI_CT1.Button_DF_Calculator_Down\" fore=\"L2UI_CT1.Button_DF_Calculator\"></td>");
++			sb.append("<td align=center><button value=\"" + ("en".equals(org.l2jmobius.gameserver.config.custom.L2HubWorldConfig.LANGUAGE) ? "Aggro" : "Агро") + "\" width=62 height=21 action=\"bypass NpcViewMod aggrolist " + npc.getObjectId() + "\" back=\"L2UI_CT1.Button_DF_Calculator_Down\" fore=\"L2UI_CT1.Button_DF_Calculator\"></td>");
+ 			sb.append("</tr></table><br>");
+ 		}
+ 		
+@@ -575,7 +575,7 @@ public class NpcViewMod implements IBypassHandler
+ 			sb.append("</td><td fixwidth=300 align=center><font name=\"hs9\" color=\"CD9000\">");
+ 			sb.append("&#" + item.getId() + ";");
+ 			sb.append("</font></td></tr><tr><td width=32></td><td width=300><table width=295 cellpadding=0 cellspacing=0>");
+-			sb.append("<tr><td width=48 align=right valign=top><font color=\"LEVEL\">Кол-во:</font></td>");
++			sb.append("<tr><td width=48 align=right valign=top><font color=\"LEVEL\">" + ("en".equals(org.l2jmobius.gameserver.config.custom.L2HubWorldConfig.LANGUAGE) ? "Amount:" : "Кол-во:") + "</font></td>");
+ 			sb.append("<td width=247 align=center>");
+ 			
+ 			final long min = (long) (dropItem.getMin() * rateAmount);
+@@ -591,7 +591,7 @@ public class NpcViewMod implements IBypassHandler
+ 				sb.append(amountFormat.format(max));
+ 			}
+ 			
+-			sb.append("</td></tr><tr><td width=48 align=right valign=top><font color=\"LEVEL\">Шанс:</font></td>");
++			sb.append("</td></tr><tr><td width=48 align=right valign=top><font color=\"LEVEL\">" + ("en".equals(org.l2jmobius.gameserver.config.custom.L2HubWorldConfig.LANGUAGE) ? "Chance:" : "Шанс:") + "</font></td>");
+ 			sb.append("<td width=247 align=center>");
+ 			sb.append(chanceFormat.format(Math.min(dropItem.getChance() * rateChance, 100)));
+ 			sb.append("%</td></tr></table></td></tr><tr><td width=32></td><td width=300>&nbsp;</td></tr></table>");
+@@ -601,7 +601,7 @@ public class NpcViewMod implements IBypassHandler
+ 			}
+ 			else
+ 			{
+-				limitReachedMsg = "<br><center>Слишком много дропа — показано не всё.</center>";
++				limitReachedMsg = "<br><center>" + ("en".equals(org.l2jmobius.gameserver.config.custom.L2HubWorldConfig.LANGUAGE) ? "Too many drops! Could not display them all!" : "Слишком много дропа — показано не всё.") + "</center>";
+ 			}
+ 		}
+ 		
