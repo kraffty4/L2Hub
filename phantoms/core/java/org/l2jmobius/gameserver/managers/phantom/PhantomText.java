@@ -533,6 +533,16 @@ public final class PhantomText
 		EN.put("Мы уже в союзе ", "We are already in alliance ");
 		EN.put("Между нашими кланами война — какой уж тут союз.", "Our clans are at war, no alliance for us.");
 		EN.put("С тобой в союз не пойду.", "I will not ally with you.");
+		// Private store titles
+		EN.put("Дроп с охоты, недорого", "Cheap hunting drops");
+		EN.put("Продам с кача", "WTS grind loot");
+		EN.put("Шмот и ресы, налетай", "Gear & mats, come browse");
+		EN.put("Распродажа лута", "Loot clearance");
+		EN.put("Дёшево, торг уместен", "Cheap, offers welcome");
+		EN.put("Всё с фарма, по чесноку", "Fresh farm loot");
+		EN.put("Продаю лишнее", "Selling spare items");
+		EN.put("Лут по сходной цене", "Affordable loot");
+		EN.put("Куплю ", "WTB ");
 	}
 
 	private PhantomText()
