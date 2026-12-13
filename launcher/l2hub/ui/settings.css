@@ -17,6 +17,7 @@
 .pnav button { flex: none; display: flex; align-items: center; gap: 6px; width: 100%; padding: 5px 7px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--text-2); font-size: 13px; text-align: left; }
 .pnav button[hidden] { display: none; }
 .pnav button > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pnav button[data-p="event-schedule"] > span:first-child { white-space: normal; }
 .pnav button:hover { background: var(--panel); color: var(--text); }
 .pnav button.on { background: var(--panel-2); border-color: var(--gold); color: var(--gold-hi); }
 .pnav .c, .pnav .tab .badge { margin-left: auto; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; }
@@ -42,6 +43,30 @@
 .prow-m { display: block; min-width: 0; width: 100%; padding: 0; border: 0; background: transparent; text-align: left; color: inherit; }
 button.prow-m { cursor: pointer; }
 .prow-t { display: block; font-size: 13.5px; color: var(--text); }
+.prow.schedule-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 10px; }
+.schedule-row .prow-t { flex: 1 0 135px; font-size: 12.5px; }
+.schedule-controls, .schedule-days { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.schedule-controls { flex: 1 1 auto; justify-content: flex-end; }
+.schedule-controls .field { font-size: 12px; }
+.schedule-controls .field[type="time"], .schedule-controls select.field { width: 7em; max-width: 100%; color-scheme: dark; }
+.schedule-controls .field:not([type="time"]):not([data-schedule-day]) { width: min(100%, 340px); }
+.schedule-days label { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; font-size: 12px; }
+.schedule-days input { accent-color: var(--gold); }
+.schedule-recurring-row .schedule-controls { flex-basis: 210px; }
+.schedule-recurring { flex: 1; min-width: 0; }
+.schedule-recurring summary { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; cursor: pointer; color: var(--text-2); font-size: 12px; }
+.schedule-edit { color: var(--gold-hi); white-space: nowrap; }
+.schedule-editor { display: grid; gap: 8px; margin-block: 8px 0; }
+.schedule-editor label:not(.schedule-days label) { display: grid; gap: 4px; color: var(--text-2); font-size: 12px; }
+.schedule-editor select.field { width: auto; }
+.schedule-start { display: flex; align-items: end; flex-wrap: wrap; gap: 8px; }
+.schedule-start .field[type="number"] { width: 6em; }
+.schedule-editor [hidden] { display: none !important; }
+.schedule-boundary { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; min-width: 0; margin: 0; border: 1px solid var(--line); border-radius: 6px; }
+.schedule-boundary legend { color: var(--text-2); font-size: 12px; }
+.schedule-boundary .field[type="number"] { width: 5em; }
+.schedule-boundary .field[type="date"] { width: 10em; color-scheme: dark; }
+.event-schedule-form .cal-foot { position: sticky; bottom: 0; padding-block: 8px; background: var(--panel); }
 .prow-n { display: block; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.4; }
 .prow-k { display: none; font: 10.5px var(--mono); color: var(--bronze); margin-top: 2px; overflow-wrap: anywhere; }
 .prow-c { display: block; font: 10.5px var(--mono); color: var(--muted); overflow-wrap: anywhere; }

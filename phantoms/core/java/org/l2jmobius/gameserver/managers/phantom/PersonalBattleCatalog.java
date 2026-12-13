@@ -2,7 +2,7 @@ package org.l2jmobius.gameserver.managers.phantom;
 import java.util.*;import java.util.concurrent.ConcurrentHashMap;
 import org.l2jmobius.gameserver.entity.actor.Player;
 
-/** Selectable personal profiles; multiple classes can form a normal nine-member party. */
+/** Selectable personal profiles; multiple classes can form a party. */
 public final class PersonalBattleCatalog {
  public record Profile(String key,String family,String label,int classId){public String name(){return PersonalCompanionNames.name(key);}}
  static final List<Profile> PROFILES=List.of(new Profile("gladiator","warrior","Гладиатор",88),new Profile("destroyer","warrior","Дестро",113),new Profile("tyrant","warrior","Тирант",114),new Profile("warlord","warrior","Варлорд",89),new Profile("spellhowler","mage","СХ",110),new Profile("spellsinger","mage","СС",103),new Profile("sorcerer","mage","Сорсерер",94),new Profile("necromancer","mage","Некромант",95),new Profile("healer","mage","Биш",97));
@@ -23,7 +23,7 @@ public final class PersonalBattleCatalog {
   PhantomData.getInstance();
   StringBuilder h=new StringBuilder("<font color=LEVEL>Выбери класс "+(family.equals("mage")?"мага":"воина")+"</font><br><br>");
   for(Profile x:PROFILES)if(x.family().equals(family))h.append(button(x.label(),bypass,"add",x.key(),180)).append("<br>");
-  return h.append("<font color=808080>Уровень и экипировка — под твой уровень.<br>Каждое нажатие добавляет ещё одного помощника.<br>Можно 8 одного класса; всего в пати 9 мест.<br>Расходники входят в комплект. Quick HP нет.</font><br><br>").append(button("Назад",bypass,"back","menu",110)).toString();
+  return h.append("<font color=808080>Уровень и экипировка — под твой уровень.<br>Каждое нажатие добавляет ещё одного помощника.<br>Всего мест в пати, включая игроков: ").append(PhantomCompat.partyMax()).append(".<br>Расходники входят в комплект. Quick HP нет.</font><br><br>").append(button("Назад",bypass,"back","menu",110)).toString();
  }
  static String menu(String bypass){return "<font color=LEVEL>Боевые помощники</font><br>"+button("Выбрать воина",bypass,"classes","warrior",180)+"<br>"+button("Выбрать мага",bypass,"classes","mage",180)+"<br><br>";}
  static String setPage(Player p,String key){
@@ -45,7 +45,7 @@ public final class PersonalBattleCatalog {
   synchronized(companions){
    if(owner.isInParty()){
     if(!owner.getParty().isLeader(owner))return "Призвать помощника в пати может её лидер.";
-    if(owner.getParty().getMemberCount()>=9)return "В пати нет места для помощника.";
+    if(owner.getParty().getMemberCount()>=PhantomCompat.partyMax())return "В пати нет места для помощника.";
    }
    if(PROFILES.stream().noneMatch(p->p.key().equals(key)))return "Нет такого класса помощника.";
    if(!org.l2jmobius.gameserver.config.custom.PhantomsConfig.PHANTOMS_ENABLED)return "Напарники выключены.";
@@ -59,7 +59,7 @@ public final class PersonalBattleCatalog {
   var companions=PhantomCompanionManager.getInstance();
   if(PersonalCompanions.personal(t)&&owner.isInParty()&&!companions.isPartiedWith(owner,t)){
    if(!owner.getParty().isLeader(owner))return "Призвать помощника в пати может её лидер.";
-   if(owner.getParty().getMemberCount()>=9)return "В пати нет места для помощника.";
+   if(owner.getParty().getMemberCount()>=PhantomCompat.partyMax())return "В пати нет места для помощника.";
   }
   error=companions.summon(owner,t);if(error!=null)return error;
   if(!companions.isPartiedWith(owner,t)){error=companions.invite(owner,t);if(error!=null)return error;}

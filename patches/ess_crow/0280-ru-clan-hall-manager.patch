@@ -1,0 +1,950 @@
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-01.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-01.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-01.html
+@@ -0,0 +1,10 @@
++<html><body>Приветствую, мой господин.<br1>
++Я к вашим услугам.<br>
++<center>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script ClanHallManager manageDoors">Открыть или закрыть дверь</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script ClanHallManager expel">Выгнать посторонних</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script ClanHallManager useFunctions">Функции Обители Клана</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script ClanHallManager warehouse">Склад Клана</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script ClanHallManager manageFunctions">Управление Обителью Клана</Button>
++</center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-01b.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-01b.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-01b.html
+@@ -0,0 +1,10 @@
++<html><body>Приветствую, мой господин.<br1>
++Я к вашим услугам.<br>
++<center>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script ClanHallManager expel">Выгнать посторонних</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script ClanHallManager useFunctions">Функции Обители Клана</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script ClanHallManager warehouse">Склад Клана</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script ClanHallManager manageFunctions">Управление Обителью Клана</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script ProvisionalHalls leave">До встречи</Button>
++</center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-02.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-02.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-02.html
+@@ -0,0 +1,7 @@
++<html><body>
++<font color="LEVEL">[Просроченная аренда Обители Клана]</font><br>
++Арендная плата за Обитель Клана просрочена. Проверьте запас аден на складе клана.<br>
++Пополните склад клана. Осталось дней: <font color="FF9999">%costFailDayLeft%</font> . После этого клан потеряет обитель.<br>
++Все платежи обрабатываются в течение 24 часов.<br>
++<button action="bypass -h Script ClanHallManager index" value="Confirm" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-03.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-03.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-03.html
+@@ -0,0 +1,3 @@
++<html><body>
++Не желаете ли чашку чая? 
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-04.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-04.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-04.html
+@@ -0,0 +1,10 @@
++<html><body>
++Эта функция открывает и закрывает дверь Обители Клана.<br>
++Пока дверь открыта, войти может любой. Для безопасности держите дверь закрытой.<br>
++Чтобы выгнать посторонних, выберите &nbsp;<a action="bypass -h Script ClanHallManager expel">Выгнать посторонних</a>&nbsp;.<br>
++<center>
++<br><button action="bypass -h Script ClanHallManager manageDoors 1" value="Open" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++<br><button action="bypass -h Script ClanHallManager manageDoors 2" value="Close" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++<br><button action="bypass -h Script ClanHallManager index" value="Back" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-05.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-05.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-05.html
+@@ -0,0 +1,8 @@
++<html><body>
++Сейчас дверь обители <font color="FF9955">открыта</font>.<br>
++Пока дверь открыта, войти может любой. Для безопасности закройте дверь как можно скорее.<br>
++<center>
++<br><button action="bypass -h Script ClanHallManager manageDoors 2" value="Close" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++<br><button action="bypass -h Script ClanHallManager index" value="Start Screen" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-06.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-06.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-06.html
+@@ -0,0 +1,8 @@
++<html><body>
++Сейчас дверь обители <font color="FF9955">закрыта</font>.<br>
++Чтобы выгнать всех посторонних, выберите «Выгнать».<br>
++<center>
++<br><button action="bypass -h Script ClanHallManager expel 1" value="Expel" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++<br><button action="bypass -h Script ClanHallManager index" value="Start Screen" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-07.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-07.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-07.html
+@@ -0,0 +1,8 @@
++<html><body>
++Я могу выгнать из обители незваных гостей.<br>
++Сделать это сейчас?<br>
++<center>
++<br><button action="bypass -h Script ClanHallManager expel 1" value="Expel" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++<br><button action="bypass -h Script ClanHallManager index" value="Cancel" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-08.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-08.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-08.html
+@@ -0,0 +1,6 @@
++<html><body>
++Все незваные гости покинули обитель.<br><br>
++<center>
++<button action="bypass -h Script ClanHallManager index" value="Start Screen" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-09.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-09.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-09.html
+@@ -0,0 +1,12 @@
++<html><body>
++В обители доступны особые функции.<br>
++Чтобы использовать перечисленные функции, включите их в разделе &nbsp;<a action="bypass -h Script ClanHallManager manageFunctions">Управление Обителью Клана</a>&nbsp;.<br><br>
++<center>
++<font color="LEVEL">Восстановление HP</font> : <font color="00FFFF">%hpFunction%</font> действует <br><font color="LEVEL">Восстановление MP</font> : <font color="00FFFF">%mpFunction%</font> действует<br>
++<font color="LEVEL">Возврат опыта при воскрешении</font> : <font color="00FFFF">%resFunction%</font> действует<br>
++<button action="bypass -h Script ClanHallManager useFunctions teleport" value="Teleport" width=120 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br>
++<button action="bypass -h Script ClanHallManager useFunctions buffs" value="Supplemental Magic" width=120 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br>
++<button action="bypass -h Script ClanHallManager useFunctions items" value="Item Creation" width=120 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br>
++<button action="bypass -h Script ClanHallManager index" value="Main Screen" width=120 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br>
++</center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-10.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-10.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-10.html
+@@ -0,0 +1,10 @@
++<html><body>
++Складом могут пользоваться только члены клана.<br>
++Следите за запасом аден. Арендная плата и плата за функции обители списываются со склада клана автоматически.<br>
++Текущая арендная плата за Обитель Клана: <font color="LEVEL">%lease% аден</font>. Следующее списание арендной платы: <font color="LEVEL">%payDate%</font>.<br><br>
++<center>
++<button action="bypass -h npc_%objectId%_depositc" value="Deposit" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br>
++<button action="bypass -h npc_%objectId%_withdrawc" value="Withdraw" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br>
++<button action="bypass -h Script ClanHallManager index" value="Back" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br>
++</center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-11.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-11.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-11.html
+@@ -0,0 +1,10 @@
++<html><body><br>
++<font color="LEVEL">[Управление Обителью Клана]</font><br>
++<center>
++<br><button action="bypass -h Script ClanHallManager manageFunctions recovery" value="Recovery" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++<br><button action="bypass -h Script ClanHallManager manageFunctions other" value="Other" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++<br><button action="bypass -h Script ClanHallManager manageFunctions decor" value="Decor" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++<br>
++<br><button action="bypass -h Script ClanHallManager index" value="Main Screen" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-11b.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-11b.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-11b.html
+@@ -0,0 +1,9 @@
++<html><body><br>
++<font color="LEVEL">[Управление Обителью Клана]</font><br>
++<center>
++<br><button action="bypass -h Script ClanHallManager manageFunctions recovery" value="Recovery" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++<br><button action="bypass -h Script ClanHallManager manageFunctions other" value="Other" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++<br>
++<br><button action="bypass -h Script ClanHallManager index" value="Main Screen" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcBuffs_1.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcBuffs_1.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcBuffs_1.html
+@@ -0,0 +1,20 @@
++<html><body>
++Выберите поддерживающую магию.<br1>
++Число применений ограничено запасом MP управляющего.<br>
++<font color="00FFFF">%manaLeft%</font> MP.<br>
++<center>
++<br>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4342_2">Лёгкая Походка Ур. 2</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4343_3">Лёгкость Ур. 3</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4344_3">Щит Ур. 3</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4346_4">Ментальный Щит Ур. 4</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4345_3">Могущество Ур. 3</a><br1>
++<br>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4347_2">Благословение Тела Ур. 2</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4349_1">Магический Барьер Ур. 1</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4350_1">Сопротивление Оглушению Ур. 1</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4348_2">Благословение Души Ур. 2</a><br1>
++<br>
++<button action="bypass -h Script ClanHallManager useFunctions" value="List" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcBuffs_2.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcBuffs_2.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcBuffs_2.html
+@@ -0,0 +1,26 @@
++<html><body>
++Выберите поддерживающую магию.<br1>
++Число применений ограничено запасом MP управляющего.<br>
++<font color="00FFFF">%manaLeft%</font> MP.<br>
++<center>
++<br>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4342_2">Лёгкая Походка Ур. 2</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4343_3">Лёгкость Ур. 3</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4344_3">Щит Ур. 3</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4346_4">Ментальный Щит Ур. 4</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4345_3">Могущество Ур. 3</a><br1>
++<br>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4347_2">Благословение Тела Ур. 2</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4349_1">Магический Барьер Ур. 1</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4350_1">Сопротивление Оглушению Ур. 1</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4348_2">Благословение Души Ур. 2</a><br1>
++<br>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4351_2">Концентрация Ур. 2</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4352_1">Дух Берсерка Ур. 1</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4353_2">Благословение Щита Ур. 2</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4358_1">Наведение Ур. 1</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4354_1">Ярость Вампира Ур. 1</a><br1>
++<br>
++<button action="bypass -h Script ClanHallManager useFunctions" value="List" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcBuffs_3.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcBuffs_3.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcBuffs_3.html
+@@ -0,0 +1,14 @@
++<html><body>
++Выберите поддерживающую магию.<br1>
++Число применений ограничено запасом MP управляющего.<br>
++<font color="00FFFF">%manaLeft%</font> MP.<br><br>
++<center>
++<button action="bypass -h Script ClanHallManager useFunctions buffs 4342_2">Лёгкая Походка Ур. 2</button><br1>
++<button action="bypass -h Script ClanHallManager useFunctions buffs 4343_3">Лёгкость Ур. 3</button><br1>
++<button action="bypass -h Script ClanHallManager useFunctions buffs 4345_3">Могущество Ур. 3</button><br1>
++<button action="bypass -h Script ClanHallManager useFunctions buffs 4344_3">Щит Ур. 3</button><br1>
++<button action="bypass -h Script ClanHallManager useFunctions buffs 4346_4">Ментальный Щит Ур. 4</button><br1>
++<br>
++<button action="bypass -h Script ClanHallManager useFunctions" value="List" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcBuffs_4.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcBuffs_4.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcBuffs_4.html
+@@ -0,0 +1,31 @@
++<html><body>
++Выберите поддерживающую магию.<br1>
++Число применений ограничено запасом MP управляющего.<br>
++<font color="00FFFF">%manaLeft%</font> MP.<br><br>
++<center>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4342_2">Лёгкая Походка Ур. 2</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4343_3">Лёгкость Ур. 3</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4344_3">Щит Ур. 3</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4346_4">Ментальный Щит Ур. 4</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4345_3">Могущество Ур. 3</a><br1>
++<br>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4347_6">Благословение Тела Ур. 6</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4349_2">Магический Барьер Ур. 2</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4350_4">Сопротивление Оглушению Ур. 4</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4348_6">Благословение Души Ур. 6</a><br1>
++<br>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4351_6">Концентрация Ур. 6</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4352_2">Дух Берсерка Ур. 2</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4353_6">Благословение Щита Ур. 6</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4358_3">Наведение Ур. 3</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4354_4">Ярость Вампира Ур. 4</a><br1>
++<br>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4355_1">Проницательность Ур. 1</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4356_1">Воодушевление Ур. 1</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4357_1">Ускорение Ур. 1</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4359_1">Фокусировка Ур. 1</a><br1>
++<a action="bypass -h Script ClanHallManager useFunctions buffs 4360_1">Шёпот Смерти Ур. 1</a><br1>
++<br>
++<button action="bypass -h Script ClanHallManager useFunctions" value="List" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcBuffsDone.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcBuffsDone.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcBuffsDone.html
+@@ -0,0 +1,5 @@
++<html><body>
++Поддерживающая магия применена.<br>
++Осталось <font color="00FFFF">%manaLeft%</font> MP.<br><br>
++<center><button action="bypass -h Script ClanHallManager useFunctions buffs" value="List" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcBuffsNoMp.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcBuffsNoMp.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcBuffsNoMp.html
+@@ -0,0 +1,6 @@
++<html><body>
++<font color="LEVEL">Не удалось применить поддерживающую магию.</font><br><br>
++Для выбранного заклинания не хватает MP. <br1>Попробуйте ещё раз позже.<br>
++(Осталось <font color="00FFFF">%manaLeft%</font> MP.)<br><br>
++<center><button action="bypass -h Script ClanHallManager useFunctions buffs" value="List" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcBuffsNoReuse.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcBuffsNoReuse.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcBuffsNoReuse.html
+@@ -0,0 +1,6 @@
++<html><body>
++<font color="LEVEL">Не удалось применить поддерживающую магию.</font><br><br>
++Дождитесь восстановления магической силы.<br1>Повторите попытку через несколько секунд.<br>
++Осталось <font color="00FFFF">%manaLeft%</font> MP.<br><br>
++<center><button action="bypass -h Script ClanHallManager useFunctions buffs" value="List" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcConfirm1.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcConfirm1.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcConfirm1.html
+@@ -0,0 +1,29 @@
++<html><body><br>
++<font color="LEVEL">[Управление Обителью Клана]</font><br>
++<table width=275 cellspacing=3 cellpadding=0>
++<tr>
++<td FIXWIDTH=65><font color="999999">Название</font></td>
++<td FIXWIDTH=230>Камин (восстановление HP)</td>
++</tr>
++<tr>
++<td><font color="999999">Стоимость</font></td>
++<td>%funcCost%</td>
++</tr>
++<tr>
++<td valign=top><font color="999999">Использовать</font></td>
++<td>Ускоряет восстановление HP членов клана в обители.</td>
++</tr>
++</table>
++<br>
++За эту функцию взимается предоплата.<br>
++Первый платёж будет списан из <font color="LEVEL">инвентаря лидера клана</font>, а последующие платежи спишутся с  <font color="LEVEL">кланового склада</font>.<br>
++Если на складе клана не хватит аден,<font color="LEVEL"> функция будет сброшена</font>.<br>
++<center>
++<table width=200>
++<tr><td align=center>
++<button action="bypass -h Script ClanHallManager manageFunctions setFunction %funcId% %funcLv%" value="OK" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</td> <td align=center>
++<button action="bypass -h Script ClanHallManager manageFunctions" value="Cancel" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td></tr>
++</table>
++</center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcConfirm2.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcConfirm2.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcConfirm2.html
+@@ -0,0 +1,29 @@
++<html><body><br>
++<font color="LEVEL">[Управление Обителью Клана]</font><br>
++<table width=275 cellspacing=3 cellpadding=0>
++<tr>
++<td FIXWIDTH=65><font color="999999">Название</font></td>
++<td FIXWIDTH=230>Ковёр (восстановление MP)</td>
++</tr>
++<tr>
++<td><font color="999999">Стоимость</font></td>
++<td><font color="00FFFF">%funcCost%</font></td>
++</tr>
++<tr>
++<td valign=top><font color="999999">Использовать</font></td>
++<td>Ускоряет восстановление MP членов клана в обители.</td>
++</tr>
++</table>
++<br>
++За эту функцию взимается предоплата.<br>
++Первый платёж будет списан из <font color="LEVEL">инвентаря лидера клана</font>, а последующие платежи спишутся с  <font color="LEVEL">кланового склада</font>.<br>
++<center>
++<table width=200>
++<tr><td align=center>
++<button action="bypass -h Script ClanHallManager manageFunctions setFunction %funcId% %funcLv%" value="OK" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</td> <td align=center>
++<button action="bypass -h Script ClanHallManager manageFunctions" value="Cancel" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</td></tr>
++</table>
++</center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcConfirm3.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcConfirm3.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcConfirm3.html
+@@ -0,0 +1,29 @@
++<html><body><br><font color="LEVEL">[Управление Обителью Клана]</font><br>
++<table width=275 cellspacing=3 cellpadding=0>
++<tr>
++<td FIXWIDTH=65><font color="999999">Название</font></td>
++<td FIXWIDTH=230>Люстра (восстановление опыта)</td>
++</tr>
++<tr>
++<td><font color="999999">Стоимость</font></td>
++<td><font color="00FFFF">%funcCost%</font></td>
++</tr>
++<tr>
++<td valign=top><font color="999999">Использовать</font></td>
++<td>Возвращает часть опыта при воскрешении члена клана в обители.</td>
++</tr>
++</table>
++<br>
++За эту функцию взимается предоплата.<br>
++Первый платёж будет списан из <font color="LEVEL">инвентаря лидера клана</font>, а последующие платежи спишутся с  <font color="LEVEL">кланового склада</font>.<br>
++Если на складе клана не хватит аден,<font color="LEVEL"> функция будет сброшена</font>.<br>
++<center>
++<table width=200>
++<tr><td align=center>
++<button action="bypass -h Script ClanHallManager manageFunctions setFunction %funcId% %funcLv%" value="OK" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</td> <td align=center>
++<button action="bypass -h Script ClanHallManager manageFunctions" value="Cancel" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</td></tr>
++</table>
++</center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcConfirm4.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcConfirm4.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcConfirm4.html
+@@ -0,0 +1,30 @@
++<html><body><br>
++<font color="LEVEL">[Управление Обителью Клана]</font><br>
++<table width=275 cellspacing=3 cellpadding=0>
++<tr>
++<td FIXWIDTH=65><font color="999999">Название</font></td>
++<td FIXWIDTH=230>Зеркало (телепортация)</td>
++</tr>
++<tr>
++<td><font color="999999">Стоимость</font></td>
++<td><font color="00FFFF">%funcCost%</font></td>
++</tr>
++<tr>
++<td valign=top><font color="999999">Использовать</font></td>
++<td>Переносит членов клана из обители в выбранную область.</td>.
++</tr>
++</table>
++<br>
++За эту функцию взимается предоплата.<br>
++Первый платёж будет списан из <font color="LEVEL">инвентаря лидера клана</font>, а последующие платежи спишутся с  <font color="LEVEL">кланового склада</font>.<br>
++Если на складе клана не хватит аден,<font color="LEVEL"> функция будет сброшена</font>.<br>
++<center>
++<table width=200>
++<tr><td align=center>
++<button action="bypass -h Script ClanHallManager manageFunctions setFunction %funcId% %funcLv%" value="OK" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</td> <td align=center>
++<button action="bypass -h Script ClanHallManager manageFunctions" value="Cancel" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</td></tr>
++</table>
++</center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcConfirm5.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcConfirm5.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcConfirm5.html
+@@ -0,0 +1,30 @@
++<html><body><br>
++<font color="LEVEL">[Управление Обителью Клана]</font><br>
++<table width=275 cellspacing=3 cellpadding=0>
++<tr>
++<td FIXWIDTH=65><font color="999999">Название</font></td>
++<td FIXWIDTH=230>Знак (поддерживающая магия)</td>
++</tr>
++<tr>
++<td><font color="999999">Стоимость</font></td>
++<td>%funcCost%</td>
++</tr>
++<tr>
++<td valign=top><font color="999999">Использовать</font></td>
++<td>Позволяет использовать поддерживающую магию.</td>
++</tr>
++</table>
++<br>
++За эту функцию взимается предоплата.<br>
++Первый платёж будет списан из <font color="LEVEL">инвентаря лидера клана</font>, а последующие платежи спишутся с  <font color="LEVEL">кланового склада</font>.<br>
++Если на складе клана не хватит аден,<font color="LEVEL"> функция будет сброшена</font>.<br>
++<center>
++<table width=200>
++<tr><td align=center>
++<button action="bypass -h Script ClanHallManager manageFunctions setFunction %funcId% %funcLv%" value="OK" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</td> <td align=center>
++<button action="bypass -h Script ClanHallManager manageFunctions" value="Cancel" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</td></tr>
++</table>
++</center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcConfirm6.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcConfirm6.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcConfirm6.html
+@@ -0,0 +1,30 @@
++<html><body><br>
++<font color="LEVEL">[Управление Обителью Клана]</font><br>
++<table width=275 cellspacing=3 cellpadding=0>
++<tr>
++<td FIXWIDTH=65><font color="999999">Название</font></td>
++<td FIXWIDTH=230>Магический занавес (создание предметов)</td>
++</tr>
++<tr>
++<td><font color="999999">Стоимость</font></td>
++<td>%funcCost%</td>
++</tr>
++<tr>
++<td valign=top><font color="999999">Использовать</font></td>
++<td>Позволяет покупать особые предметы. Каждый предмет приобретается отдельно в течение указанного срока.</td>
++</tr>
++</table>
++<br>
++За эту функцию взимается предоплата.<br>
++Первый платёж будет списан из <font color="LEVEL">инвентаря лидера клана</font>, а последующие платежи спишутся с  <font color="LEVEL">кланового склада</font>.<br>
++Если на складе клана не хватит аден,<font color="LEVEL"> функция будет сброшена</font>.<br>
++<center>
++<table width=200>
++<tr><td align=center>
++<button action="bypass -h Script ClanHallManager manageFunctions setFunction %funcId% %funcLv%" value="OK" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</td><td align=center>
++<button action="bypass -h Script ClanHallManager manageFunctions" value="Cancel" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</td></tr>
++</table>
++</center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcConfirm7.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcConfirm7.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcConfirm7.html
+@@ -0,0 +1,29 @@
++<html><body><br>
++<font color="LEVEL">[Управление Обителью Клана]</font><br>
++<table width=275 cellspacing=3 cellpadding=0>
++<tr>
++<td FIXWIDTH=65><font color="999999">Название</font></td>
++<td FIXWIDTH=230>Занавес (украшение)</td>
++</tr>
++<tr>
++<td><font color="999999">Стоимость</font></td><td>%funcCost%</td>
++</tr>
++<tr>
++<td valign=top><font color="999999">Функция</font></td>
++<td>Украшение для Обители Клана.</td>
++</tr>
++</table>
++<br>
++За эту функцию взимается предоплата.<br>
++Первый платёж будет <font color="LEVEL">списан из инвентаря</font> лидера клана. Следующая плата спишется автоматически с <font color="LEVEL">кланового склада</font>.<br>
++Если на складе клана не хватит аден, <font color="LEVEL">функция будет сброшена</font>.<br>
++<center>
++<table width=200>
++<tr><td align=center>
++<button action="bypass -h Script ClanHallManager manageFunctions setFunction %funcId% %funcLv%" value="OK" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</td> <td align=center>
++<button action="bypass -h Script ClanHallManager manageFunctions" value="Cancel" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</td></tr>
++</table>
++</center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcConfirm8.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcConfirm8.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-funcConfirm8.html
+@@ -0,0 +1,30 @@
++<html><body><br>
++<font color="LEVEL">[Управление Обителью Клана]</font><br>
++<table width=275 cellspacing=3 cellpadding=0>
++<tr>
++<td FIXWIDTH=65><font color="999999">Название</font></td>
++<td FIXWIDTH=230>Подиум (украшение)</td>
++</tr>
++<tr>
++<td><font color="999999">Стоимость</font></td>
++<td>%funcCost%</td>
++</tr>
++<tr>
++<td valign=top><font color="999999">Использовать</font></td>
++<td>Украшение для Обители Клана.</td>
++</tr>
++</table>
++<br>
++За эту функцию взимается предоплата.<br>
++Первый платёж будет списан из <font color="LEVEL">инвентаря лидера клана</font>, а последующие платежи спишутся с  <font color="LEVEL">кланового склада</font>.<br>
++Если на складе клана не хватит аден,<font color="LEVEL"> функция будет сброшена</font>.<br>
++<center>
++<table width=200>
++<tr><td align=center>
++<button action="bypass -h Script ClanHallManager manageFunctions setFunction %funcId% %funcLv%" value="OK" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</td> <td align=center>
++<button action="bypass -h Script ClanHallManager manageFunctions" value="Cancel" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</td></tr>
++</table>
++</center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-manageFuncAlreadySet.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-manageFuncAlreadySet.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-manageFuncAlreadySet.html
+@@ -0,0 +1,7 @@
++<html><body>
++Текущий уровень функции: <font color="00FFFF">%funcEffect%</font>.<br>
++Настройка функции осталась прежней.<br>
++<center>
++<br><button action="bypass -h Script ClanHallManager manageFunctions" value="Management" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-manageFuncDecor.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-manageFuncDecor.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-manageFuncDecor.html
+@@ -0,0 +1,32 @@
++<html><body><br>
++<font color="LEVEL">[Управление функциями Обители Клана]</font><br>
++<table width=100% cellspacing=2 cellpadding=0>
++<tr>
++<td width=60><font color="999999">Функция</font></td>
++<td width=220><font color="LEVEL">Занавес</font> %CURTAINprice%</td>
++</tr>
++<tr>
++<td><font color="999999">Срок</font></td>
++<td>%CURTAINexpire%</td>
++</tr>
++<tr>
++<td><font color="999999">Изменить</font><br></td>
++<td>%CURTAINdeactive%[<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 7 1">Уровень 1</a>][<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 7 2">Уровень 2</a>]<br></td>
++</tr>
++
++<tr>
++<td><font color="999999">Функция</font></td>
++<td><font color="LEVEL">Подиум</font> %PODIUMprice%</td>
++</tr>
++<tr>
++<td><font color="999999">Срок</font></td>
++<td>%PODIUMexpire%</td>
++</tr>
++<tr>
++<td><font color="999999">Изменить</font><br></td>
++<td>%PODIUMdeactive%[<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 8 1">Уровень 1</a>][<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 8 2">Уровень 2</a>]<br></td>
++</tr>
++</table>
++
++<br><button action="bypass -h Script ClanHallManager manageFunctions" value="Back" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-manageFuncDone.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-manageFuncDone.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-manageFuncDone.html
+@@ -0,0 +1,8 @@
++<html><body>
++Функции Обители Клана включены.<br>
++Плата за каждую функцию списывается со склада клана по окончании оплаченного срока. Если средств не хватит, функция отключится.<br>
++Оставшееся время работы функций указано в разделе управления обителью.<br><br>
++<center>
++<button action="bypass -h Script ClanHallManager manageFunctions" value="Management" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-manageFuncOther.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-manageFuncOther.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-manageFuncOther.html
+@@ -0,0 +1,44 @@
++<html><body><br>
++<font color="LEVEL">[Управление функциями Обители Клана]</font><br>
++<table width=100% cellspacing=2 cellpadding=0>
++<tr>
++<td fixwidth=60><font color="999999">Функция</font></td>
++<td fixwidth=220><font color="LEVEL">Телепортация</font> %TPprice%</td>
++</tr>
++<tr>
++<td><font color="999999">Срок</font></td>
++<td>%TPexpire%</td>
++</tr>
++<tr>
++<td><font color="999999">Изменить</font><br></td>
++<td>%TPdeactive%[<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 4 1">Уровень 1</a>][<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 4 2">Уровень 2</a>]<br></td>
++</tr>
++
++<tr>
++<td><font color="999999">Функция</font></td>
++<td><font color="LEVEL">Поддерживающая магия</font> %BUFFprice%</td>
++</tr>
++<tr>
++<td><font color="999999">Срок</font></td>
++<td>%BUFFexpire%</td>
++</tr>
++<tr>
++<td><font color="999999">Изменить</font><br></td>
++<td>%BUFFdeactive%[<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 5 3">Уровень 3</a>]<br></td>
++</tr>
++
++<tr>
++<td><font color="999999">Функция</font></td>
++<td><font color="LEVEL">Создание предметов</font> %ITEMprice%</td>
++</tr>
++<tr>
++<td><font color="999999">Срок</font></td>
++<td>%ITEMexpire%</td>
++</tr>
++<tr>
++<td><font color="999999">Изменить</font><br></td>
++<td>%ITEMdeactive%[<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 6 1">Уровень 1</a>][<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 6 2">Уровень 2</a>][<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 6 3">Уровень 3</a>]<br></td>
++</tr>
++</table>
++<br><button action="bypass -h Script ClanHallManager manageFunctions" value="Back" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-manageFuncRecoveryBGrade.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-manageFuncRecoveryBGrade.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-manageFuncRecoveryBGrade.html
+@@ -0,0 +1,44 @@
++<html><body><br>
++<font color="LEVEL">[Управление функциями Обители Клана]</font><br>
++<table width=100% cellspacing=2 cellpadding=0>
++<tr>
++<td width=60><font color="999999">Функция</font></td>
++<td width=220><font color="LEVEL">Восстановление HP</font> <font color="00FFFF">%HPrecovery%</font> %HPprice%</td>
++</tr>
++<tr>
++<td><font color="999999">Срок</font></td>
++<td>%HPexpire%</td>
++</tr>
++<tr>
++<td><font color="999999">Изменить</font><br></td>
++<td>%HPdeactive%[<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 1 1">80%</a>][<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 1 2">140%</a>][<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 1 3">200%</a>][<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 1 4">260%</a>]<br></td>
++</tr>
++
++<tr>
++<td><font color="999999">Функция</font></td>
++<td><font color="LEVEL">Восстановление MP</font> <font color="00FFFF">%MPrecovery%</font> %MPprice%</td>
++</tr>
++<tr>
++<td><font color="999999">Срок</font></td>
++<td>%MPexpire%</td>
++</tr>
++<tr>
++<td><font color="999999">Изменить</font><br></td>
++<td>%MPdeactive%[<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 2 1">5%</a>][<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 2 2">15%</a>][<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 2 3">40%</a>]</a><br></td>
++</tr>
++
++<tr>
++<td><font color="999999">Функция</font></td>
++<td><font color="LEVEL">Восстановление опыта</font> <font color="00FFFF">%XPrecovery%</font> %XPprice%</td>
++</tr>
++<tr>
++<td><font color="999999">Срок</font></td>
++<td>%XPexpire%</td>
++</tr>
++<tr>
++<td><font color="999999">Изменить</font><br></td>
++<td>%XPdeactive%[<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 3 1">5%</a>][<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 3 2">15%</a>][<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 3 3">25%</a>][<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 3 4">50%</a>]<br></td>
++</tr>
++</table>
++<br><button action="bypass -h Script ClanHallManager manageFunctions" value="Back" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-manageFuncRecoverySGrade.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-manageFuncRecoverySGrade.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-manageFuncRecoverySGrade.html
+@@ -0,0 +1,44 @@
++<html><body><br>
++<font color="LEVEL">[Управление функциями Обители Клана]</font><br>
++<table width=100% cellspacing=2 cellpadding=0>
++<tr>
++<td width=60><font color="999999">Функция</font></td>
++<td width=220><font color="LEVEL">Восстановление HP</font> <font color="00FFFF">%HPrecovery%</font> %HPprice%</td>
++</tr>
++<tr>
++<td><font color="999999">Срок</font></td>
++<td>%HPexpire%</td>
++</tr>
++<tr>
++<td><font color="999999">Изменить</font><br></td>
++<td>%HPdeactive%[<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 1 5">80%</a>][<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 1 6">120%</a>][<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 1 7">180%</a>][<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 1 8">240%</a>][<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 1 9">360%</a>]<br></td>
++</tr>
++
++<tr>
++<td><font color="999999">Функция</font></td>
++<td><font color="LEVEL">Восстановление MP</font> <font color="00FFFF">%MPrecovery%</font> %MPprice%</td>
++</tr>
++<tr>
++<td><font color="999999">Срок</font></td>
++<td>%MPexpire%</td>
++</tr>
++<tr>
++<td><font color="999999">Изменить</font><br></td>
++<td>%MPdeactive%[<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 2 4">5%</a>][<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 2 5">15%</a>][<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 2 6">30%</a>][<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 2 7">50%]</a><br></td>
++</tr>
++
++<tr>
++<td><font color="999999">Функция</font></td>
++<td><font color="LEVEL">Восстановление опыта</font> <font color="00FFFF">%XPrecovery%</font> %XPprice%</td>
++</tr>
++<tr>
++<td><font color="999999">Срок</font></td>
++<td>%XPexpire%</td>
++</tr>
++<tr>
++<td><font color="999999">Изменить</font><br></td>
++<td>%XPdeactive%[<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 3 5">15%</a>][<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 3 6">25%</a>][<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 3 7">35%</a>][<a action="bypass -h Script ClanHallManager manageFunctions selectFunction 3 8">50%</a>]<br></td>
++</tr>
++</table>
++<br><button action="bypass -h Script ClanHallManager manageFunctions" value="Back" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-noAdena.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-noAdena.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-noAdena.html
+@@ -0,0 +1,6 @@
++<html><body>
++У вас недостаточно аден.<br>
++<center>
++<Button ALIGN=LEFT ICON="RETURN" action="bypass -h Script ClanHallManager index">Назад</Button>
++</center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-noAuthority.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-noAuthority.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-noAuthority.html
+@@ -0,0 +1,6 @@
++<html><body>
++<br><br>
++<center>
++<font color="LEVEL">У вас нет прав на это действие.</font>
++</center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-noFunction.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-noFunction.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-noFunction.html
+@@ -0,0 +1,7 @@
++<html><body>
++Эта функция ещё не включена.<br>
++<a action="bypass -h Script ClanHallManager manageFunctions"></a>Функции включаются в разделе «Управление Обителью Клана».<br>
++<center>
++<button action="bypass -h Script ClanHallManager useFunctions" value="Back" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-removeFunctionConfirm.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-removeFunctionConfirm.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-removeFunctionConfirm.html
+@@ -0,0 +1,18 @@
++<html><body>
++<font color="LEVEL">[Управление Обителью Клана]</font><br>
++Настройка функции будет сброшена.<br>
++Автоматическое списание со склада клана прекращено.<br>
++Продолжить?<br>
++<center>
++<table width=200>
++<tr>
++<td align=center>
++	<button action="bypass -h Script ClanHallManager manageFunctions removeFunction remove %FUNC_TYPE%" value="OK" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</td>
++<td align=center>
++	<button action="bypass -h Script ClanHallManager manageFunctions" value="Cancel" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</td>
++</tr>
++</table>
++</center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-removeFunctionDone.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-removeFunctionDone.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-removeFunctionDone.html
+@@ -0,0 +1,8 @@
++<html><body>
++Настройки функций Обители Клана сброшены.<br>
++Плата за эту функцию больше не списывается со склада клана.<br>
++Функции настраиваются в разделе «Управление Обителью Клана».<br>
++<center>
++<br><button action="bypass -h Script ClanHallManager manageFunctions" value="Management" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</center>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-removeFunctionFail.html b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-removeFunctionFail.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/ClanHallManager/ClanHallManager-removeFunctionFail.html
+@@ -0,0 +1,7 @@
++<html><body>
++Не удалось сбросить настройки функций Обители Клана.<br>
++Знаете почему?<br>
++<center>
++<br><button action="bypass -h Script ClanHallManager index" value="Back" width=80 height=27 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF">
++</center>
++</body></html>
+diff --git a/dist/game/data/scripts/ai/others/ClanHallManager/ClanHallManager.java b/dist/game/data/scripts/ai/others/ClanHallManager/ClanHallManager.java
+--- a/dist/game/data/scripts/ai/others/ClanHallManager/ClanHallManager.java
++++ b/dist/game/data/scripts/ai/others/ClanHallManager/ClanHallManager.java
+@@ -26,6 +26,7 @@
+ import org.l2jmobius.gameserver.data.xml.TeleporterData;
+ import org.l2jmobius.gameserver.entity.World;
+ import org.l2jmobius.gameserver.entity.actor.Creature;
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.actor.instance.Merchant;
+@@ -323,24 +324,24 @@
+ 								case "recovery":
+ 								{
+ 									htmltext = getHtm(player, clanHall.getGrade() == ClanHallGrade.GRADE_S ? "ClanHallManager-manageFuncRecoverySGrade.html" : "ClanHallManager-manageFuncRecoveryBGrade.html");
+-									htmltext = getFunctionInfo(clanHall.getFunction(ResidenceFunctionType.HP_REGEN), htmltext, "HP");
+-									htmltext = getFunctionInfo(clanHall.getFunction(ResidenceFunctionType.MP_REGEN), htmltext, "MP");
+-									htmltext = getFunctionInfo(clanHall.getFunction(ResidenceFunctionType.EXP_RESTORE), htmltext, "XP");
++									htmltext = getFunctionInfo(player, clanHall.getFunction(ResidenceFunctionType.HP_REGEN), htmltext, "HP");
++									htmltext = getFunctionInfo(player, clanHall.getFunction(ResidenceFunctionType.MP_REGEN), htmltext, "MP");
++									htmltext = getFunctionInfo(player, clanHall.getFunction(ResidenceFunctionType.EXP_RESTORE), htmltext, "XP");
+ 									break;
+ 								}
+ 								case "other":
+ 								{
+ 									htmltext = getHtm(player, "ClanHallManager-manageFuncOther.html");
+-									htmltext = getFunctionInfo(clanHall.getFunction(ResidenceFunctionType.TELEPORT), htmltext, "TP");
+-									htmltext = getFunctionInfo(clanHall.getFunction(ResidenceFunctionType.BUFF), htmltext, "BUFF");
+-									htmltext = getFunctionInfo(clanHall.getFunction(ResidenceFunctionType.ITEM), htmltext, "ITEM");
++									htmltext = getFunctionInfo(player, clanHall.getFunction(ResidenceFunctionType.TELEPORT), htmltext, "TP");
++									htmltext = getFunctionInfo(player, clanHall.getFunction(ResidenceFunctionType.BUFF), htmltext, "BUFF");
++									htmltext = getFunctionInfo(player, clanHall.getFunction(ResidenceFunctionType.ITEM), htmltext, "ITEM");
+ 									break;
+ 								}
+ 								case "decor":
+ 								{
+ 									htmltext = getHtm(player, "ClanHallManager-manageFuncDecor.html");
+-									htmltext = getFunctionInfo(clanHall.getFunction(ResidenceFunctionType.CURTAIN), htmltext, "CURTAIN");
+-									htmltext = getFunctionInfo(clanHall.getFunction(ResidenceFunctionType.PLATFORM), htmltext, "PODIUM");
++									htmltext = getFunctionInfo(player, clanHall.getFunction(ResidenceFunctionType.CURTAIN), htmltext, "CURTAIN");
++									htmltext = getFunctionInfo(player, clanHall.getFunction(ResidenceFunctionType.PLATFORM), htmltext, "PODIUM");
+ 									break;
+ 								}
+ 								case "selectFunction":
+@@ -501,15 +502,16 @@
+ 		World.forEachVisibleObject(npc, Player.class, player -> player.sendPacket(new AgitDecoInfo(clanHall)));
+ 	}
+ 	
+-	private String getFunctionInfo(ResidenceFunction func, String htmltextValue, String name)
++	private String getFunctionInfo(Player player, ResidenceFunction func, String htmltextValue, String name)
+ 	{
+ 		String htmltext = htmltextValue;
+ 		if (func != null)
+ 		{
+ 			htmltext = htmltext.replaceAll("%" + name + "recovery%", String.valueOf((int) func.getTemplate().getValue()) + "%");
+ 			htmltext = htmltext.replaceAll("%" + name + "price%", "<fstring p1=\"" + func.getTemplate().getCost().getCount() + "\" p2=\"" + func.getTemplate().getDurationAsDays() + "\">" + NpcStringId.FONT_COLOR_FFAABB_S1_FONT_ADENA_S2_D.getId() + "</fstring>");
+-			htmltext = htmltext.replace("%" + name + "expire%", "Withdraw the fee for the next time at " + DATE_FORMAT.format(Instant.ofEpochMilli(func.getExpiration()).atZone(ZoneId.systemDefault())));
+-			htmltext = htmltext.replaceAll("%" + name + "deactive%", "[<a action=\"bypass -h Script ClanHallManager manageFunctions removeFunction confirm " + func.getType().toString() + "\">Deactivate</a>]");
++			final boolean russian = MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang());
++			htmltext = htmltext.replace("%" + name + "expire%", (russian ? "Следующее списание платы: " : "Withdraw the fee for the next time at ") + DATE_FORMAT.format(Instant.ofEpochMilli(func.getExpiration()).atZone(ZoneId.systemDefault())));
++			htmltext = htmltext.replaceAll("%" + name + "deactive%", "[<a action=\"bypass -h Script ClanHallManager manageFunctions removeFunction confirm " + func.getType().toString() + "\">" + (russian ? "Отключить" : "Deactivate") + "</a>]");
+ 		}
+ 		else
+ 		{

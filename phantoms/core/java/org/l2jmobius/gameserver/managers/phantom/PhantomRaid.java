@@ -1871,7 +1871,7 @@ public final class PhantomRaid
 		{
 			PhantomCompat.newParty(leader, PartyDistributionType.RANDOM);
 		}
-		if (leader.getParty().getMemberCount() >= 9)
+		if (leader.getParty().getMemberCount() >= PhantomCompat.partyMax())
 		{
 			return tr("Пати рейда полная.");
 		}

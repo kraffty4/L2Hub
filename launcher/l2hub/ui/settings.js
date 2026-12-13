@@ -44,7 +44,7 @@
     });
     const rest = Object.values(sw).filter((s) => !placed.has(s.id));
     if (rest.length) all.push({ ...OTHER, subs: [{ title: '', rows: rest, keys: [] }], absent: [], rates: [], fine: [] });
-    pages = all.filter((p) => p.subs.length || p.rates.length || p.fine.length || (p.kind === 'eventHub' && all.some((c) => c.parent === p.id && c.subs.length)) || (p.kind === 'mode' && r.modes?.length) || (p.kind === 'people' && r.huntersMax));
+    pages = all.filter((p) => p.subs.length || p.rates.length || p.fine.length || (p.kind === 'eventSchedule' && r.ok) || (p.kind === 'eventHub' && all.some((c) => c.parent === p.id && c.subs.length)) || (p.kind === 'mode' && r.modes?.length) || (p.kind === 'people' && r.huntersMax));
     const saved = String(load('setPage') || '').replace(/^x10-(general|farm|defence|hunt|rewards)$/, (_, name) => `event-${name === 'general' ? 'rules' : name}`);
     if (!pages.some((p) => p.id === page)) page = pages.some((p) => p.id === saved) ? saved : pages.find((p) => !p.parent)?.id;
     const current = pages.find((p) => p.id === page);
@@ -225,6 +225,12 @@
     const p = pages.find((x) => x.id === page);
     if (!p) { box.innerHTML = `<div class="note">${esc(state.error || 'У этой сборки настроек на страницах нет: всё — в «Все ключи».')}</div>`; return; }
     if (p.kind === 'eventHub' || p.parent === 'events') { drawEvents(box, p); return; }
+    if (p.kind === 'eventSchedule') {
+      slots.length = 0;
+      box.innerHTML = '<div id="serverEventSchedule"></div>';
+      drawSchedule(el('serverEventSchedule'), selected);
+      return;
+    }
     const rows = rowsOf(p);
     const onN = rows.filter((s) => s.value).length;
     const canOn = rows.some((s) => !s.value && s.bulk !== false);
@@ -244,6 +250,235 @@
     }
     if (p.fine.length) el('fold-fine').append(rateGrid(p.fine, ''));
     if (p.kind === 'events' && opened.has('cal')) renderCalendar(el('fold-cal'), selected);
+  }
+
+  const week = [
+    ['MONDAY', 'Пн'], ['TUESDAY', 'Вт'], ['WEDNESDAY', 'Ср'], ['THURSDAY', 'Чт'],
+    ['FRIDAY', 'Пт'], ['SATURDAY', 'Сб'], ['SUNDAY', 'Вс'],
+  ];
+  const cronWeek = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+  const scheduleDrafts = new Map();
+  const cronModes = [['off', 'Отключено'], ['once', 'Один раз в день'], ['repeat', 'Повторять в течение дня'], ['advanced', 'Расширенное расписание']];
+  const seasonModes = [['stock', 'По календарю Mobius'], ['off', 'Отключено'], ['annual', 'Каждый год'], ['once', 'Один раз']];
+  const padTimePart = (number) => String(number).padStart(2, '0');
+
+  function recurringParts(value) {
+    const defaultDays = week.map(([day]) => day);
+    const initial = { mode: value ? 'advanced' : 'off', time: '00:00', step: 3, days: defaultDays, value };
+    const match = /^(\d{1,2})\s+(\d{1,2}|\*\/\d{1,2}|\d{1,2}-23\/\d{1,2})\s+\*\s+\*\s+(\*|[a-z0-6,]+)$/i.exec(value);
+    if (!match) return initial;
+    const [, minute, hours, weekdays] = match;
+    const [range, step] = hours.split('/');
+    const hour = Number(range === '*' ? 0 : range.split('-')[0]);
+    const cronDays = weekdays.toLowerCase().split(',').map((day) => /^\d$/.test(day) ? cronWeek[Number(day)] : day);
+    if (hour > 23 || +minute > 59 || (step && (+step < 1 || +step > 24)) ||
+        (weekdays !== '*' && !cronDays.every((day) => cronWeek.includes(day)))) return initial;
+    return { mode: step ? 'repeat' : 'once', time: `${String(hour).padStart(2, '0')}:${minute.padStart(2, '0')}`,
+      step: step ? Number(step) : 3, days: weekdays === '*' ? defaultDays : defaultDays.filter((day) => cronDays.includes(day.slice(0, 3).toLowerCase())), value };
+  }
+
+  function recurringValue({ mode, time, step, days, value }) {
+    if (mode === 'off') return '';
+    if (mode === 'advanced') return value;
+    const [hour, minute] = time.split(':').map(Number);
+    const hours = mode === 'once' ? hour : `${hour === 0 ? '*' : `${hour}-23`}/${step}`;
+    const weekdays = days.length === week.length ? '*' : days.map((day) => day.slice(0, 3).toLowerCase()).join(',');
+    return `${minute} ${hours} * * ${weekdays}`;
+  }
+
+  function recurringSummary({ mode, time, step, days }) {
+    if (mode === 'off' || mode === 'advanced' || !time || !days.length) return cronModes.find(([key]) => key === mode)[1];
+    const period = days.length === week.length ? 'Каждый день' : week.filter(([day]) => days.includes(day)).map(([, title]) => window.L2I18N?.tr(title) || title).join(', ');
+    const start = mode === 'repeat' ? `каждые ${step} ч. с ${time}` : `в ${time}`;
+    const translated = window.L2I18N?.tr(period) || period;
+    return `${translated} · ${window.L2I18N?.tr(start) || start}`;
+  }
+
+  function seasonParts(value) {
+    const empty = { day: '01', month: '01', date: '', time: '00:00' };
+    const pattern = /^(\d{2}) (\d{2})(?: (\d{4}))?(?: (\d{2}:\d{2}))?-(\d{2}) (\d{2})(?: (\d{4}))?(?: (\d{2}:\d{2}))?$/;
+    const match = pattern.exec(value);
+    if (!match) return { mode: /^off$/i.test(value) ? 'off' : 'stock', start: empty, end: empty };
+    const part = (day, month, year, time) => ({ day, month, date: year ? `${year}-${month}-${day}` : '', time: time || '00:00' });
+    return { mode: match[3] ? 'once' : 'annual', start: part(...match.slice(1, 5)), end: part(...match.slice(5, 9)) };
+  }
+
+  function seasonValue(mode, start, end) {
+    if (mode === 'stock') return '';
+    if (mode === 'off') return 'Off';
+    const stamp = ({ date, day, month, time }) => {
+      const base = mode === 'annual' ? `${padTimePart(day)} ${month}` : date.split('-').reverse().join(' ');
+      return !time || time === '00:00' ? base : `${base} ${time}`;
+    };
+    return `${stamp(start)}-${stamp(end)}`;
+  }
+
+  function seasonSummary(mode, start, end) {
+    const translation = (s) => window.L2I18N?.tr(s) || s;
+    if (mode !== 'annual' && mode !== 'once') return translation(seasonModes.find(([key]) => key === mode)[1]);
+    if (mode === 'annual' && `${start.month}${padTimePart(start.day)}${start.time}` === `${end.month}${padTimePart(end.day)}${end.time}`) return translation('Весь год');
+    const formatter = new Intl.DateTimeFormat(window.L2I18N?.locale || 'ru-RU', { day: 'numeric', month: 'long', year: mode === 'once' ? 'numeric' : undefined, timeZone: 'UTC' });
+    const format = ({ date, day, month, time }) => {
+      const value = new Date(`${mode === 'once' ? date : `2000-${month}-${padTimePart(day)}`}T00:00:00Z`);
+      return Number.isNaN(value.valueOf()) ? '' : `${formatter.format(value)}, ${time || '00:00'}`;
+    };
+    return `${format(start)} — ${format(end)}`;
+  }
+
+  async function drawSchedule(host, id) {
+    host.innerHTML = '<div class="ppage-h"><h2>Время начала событий сервера</h2></div><p class="phint">Загрузка расписания…</p>';
+    let response;
+    try { response = await api.server_event_schedule(id); }
+    catch (error) { response = { ok: false, error: String(error) }; }
+    if (!host.isConnected || id !== selected) return;
+    const body = host.querySelector('.phint');
+    if (!response.ok) { body.textContent = response.error; return; }
+    body.textContent = 'Время сервера. Изменения вступят в силу после перезапуска игрового сервера. Предупреждение появляется за 30 минут.';
+    const rows = response.rows;
+    if (!rows.length) { host.insertAdjacentHTML('beforeend', '<p class="note">Настраиваемые события не найдены.</p>'); return; }
+    const pending = scheduleDrafts.get(id) || {};
+    scheduleDrafts.set(id, pending);
+    const dayChecks = (days) => `<div class="schedule-days">${week.map(([key, title]) => `<label><input type="checkbox" data-schedule-day value="${key}"${days.includes(key) ? ' checked' : ''}>${title}</label>`).join('')}</div>`;
+    const daysOf = (row, value) => row.kind === 'siege'
+      ? `<select class="field" data-schedule-day aria-label="День осады">${week.map(([key, title]) => `<option value="${key}"${value.days.includes(key) ? ' selected' : ''}>${title}</option>`).join('')}</select>`
+      : dayChecks(value.days);
+    const recurringControls = (value) => {
+      const { mode, time, step, days } = recurringParts(value);
+      return `<details class="schedule-recurring"><summary><span data-cron-summary></span><span class="schedule-edit">Изменить</span></summary>
+        <div class="schedule-editor"><label>Повторение<select class="field" data-cron-mode>${cronModes.map(([key, title]) => `<option value="${key}"${mode === key ? ' selected' : ''}>${title}</option>`).join('')}</select></label>
+          <div class="schedule-start" data-cron-simple><label>Первое начало<input class="field" type="time" data-cron-time value="${time}"></label>
+            <label data-cron-repeat>Интервал, ч<input class="field" type="number" min="1" max="24" data-cron-step value="${step}"></label>
+            ${dayChecks(days)}</div>
+          <label data-cron-advanced>Выражение cron<input class="field" data-cron-value value="${esc(value)}" spellcheck="false"></label>
+        </div></details>`;
+    };
+    const monthFormat = new Intl.DateTimeFormat(window.L2I18N?.locale || 'ru-RU', { month: 'long', timeZone: 'UTC' });
+    const seasonControls = (value) => {
+      const { mode, start, end } = seasonParts(value);
+      const boundary = (key, title, part) => `<fieldset class="schedule-boundary" data-season-boundary="${key}"><legend>${title}</legend>
+        <label data-season-annual>День<input class="field" type="number" min="1" max="31" data-season-day value="${esc(part.day)}"></label>
+        <label data-season-annual>Месяц<select class="field" data-season-month>${Array.from({ length: 12 }, (_, i) => {
+          const month = padTimePart(i + 1);
+          return `<option value="${month}"${month === part.month ? ' selected' : ''}>${esc(monthFormat.format(new Date(Date.UTC(2000, i, 1))))}</option>`;
+        }).join('')}</select></label>
+        <label data-season-once>Дата<input class="field" type="date" data-season-date value="${esc(part.date)}"></label>
+        <label>Время<input class="field" type="time" data-season-time value="${esc(part.time)}"></label></fieldset>`;
+      return `<details class="schedule-recurring"><summary><span data-season-summary></span><span class="schedule-edit">Изменить</span></summary>
+        <div class="schedule-editor"><label>Повторение<select class="field" data-season-mode>${seasonModes.map(([key, title]) => `<option value="${key}"${mode === key ? ' selected' : ''}>${title}</option>`).join('')}</select></label>
+        ${boundary('start', 'Начало', start)}${boundary('end', 'Окончание', end)}</div></details>`;
+    };
+    const rowHtml = (row, index) => {
+      const value = pending[row.id] ?? row;
+      const editable = row.kind === 'cron' || row.kind === 'season';
+      const controls = editable ? (row.kind === 'cron' ? recurringControls : seasonControls)(pending[row.id] ?? row.value)
+        : daysOf(row, value) + `<input class="field" type="time" required data-schedule-value value="${esc(value.time)}" aria-label="${esc(row.title)}">`;
+      return `<div class="prow schedule-row${editable ? ' schedule-recurring-row' : ''}" data-schedule-row="${index}"><span class="prow-t">${esc(row.title)}</span><div class="schedule-controls">${controls}</div></div>`;
+    };
+    const sections = [
+      ['Осады и Олимпиада', '', ['siege', 'olympiad']],
+      ['События по расписанию', '', ['cron']],
+      ['Сезонные события', '', ['season']],
+    ];
+    host.insertAdjacentHTML('beforeend', `<form class="event-schedule-form">${sections.map(([title, help, kinds]) => {
+      const lines = rows.map((row, i) => kinds.includes(row.kind) ? rowHtml(row, i) : '').join('');
+      return lines ? `<h3 class="psub">${esc(title)}</h3>${help ? `<p class="phint">${esc(help)}</p>` : ''}<div class="pgroup">${lines}</div>` : '';
+    }).join('')}<div class="cal-foot"><span class="cal-state" role="status"></span><button type="submit" class="sbtn primary" disabled>Сохранить расписание</button></div></form>`);
+    const form = host.querySelector('form');
+    const save = form.querySelector('button');
+    const status = form.querySelector('[role=status]');
+    const fields = [...form.querySelectorAll('[data-schedule-row]')];
+    let saving = false;
+    const selectedDays = (field) => [...field.querySelectorAll('input[data-schedule-day]:checked, select[data-schedule-day]')].map((e) => e.value);
+    const selectDay = () => window.L2I18N?.tr('Выберите день проведения.') || 'Выберите день проведения.';
+    const sync = () => {
+      for (const field of fields) {
+        const row = rows[Number(field.dataset.scheduleRow)];
+        const days = selectedDays(field);
+        if (row.kind === 'cron') {
+          const mode = field.querySelector('[data-cron-mode]').value;
+          const time = field.querySelector('[data-cron-time]');
+          const step = field.querySelector('[data-cron-step]');
+          const raw = field.querySelector('[data-cron-value]');
+          const simple = mode === 'once' || mode === 'repeat';
+          field.querySelector('[data-cron-simple]').hidden = !simple;
+          field.querySelector('[data-cron-repeat]').hidden = mode !== 'repeat';
+          field.querySelector('[data-cron-advanced]').hidden = mode !== 'advanced';
+          time.disabled = !simple;
+          time.required = simple;
+          time.setCustomValidity(simple && !days.length ? selectDay() : '');
+          step.disabled = mode !== 'repeat';
+          step.required = !step.disabled;
+          const parts = { mode, time: time.value, step: step.value, days, value: raw.value.trim() };
+          field.querySelector('[data-cron-summary]').textContent = recurringSummary(parts);
+          const value = recurringValue(parts);
+          if (value === recurringValue(recurringParts(row.value))) delete pending[row.id];
+          else pending[row.id] = value;
+          continue;
+        }
+        if (row.kind === 'season') {
+          const mode = field.querySelector('[data-season-mode]').value;
+          const annual = mode === 'annual';
+          const once = mode === 'once';
+          const readBoundary = (key) => {
+            const boundary = field.querySelector(`[data-season-boundary="${key}"]`);
+            boundary.hidden = !(annual || once);
+            const day = boundary.querySelector('[data-season-day]');
+            const month = boundary.querySelector('[data-season-month]');
+            const date = boundary.querySelector('[data-season-date]');
+            const time = boundary.querySelector('[data-season-time]');
+            for (const control of [day, month, date]) {
+              const visible = control === date ? once : annual;
+              control.closest('label').hidden = !visible;
+              control.disabled = !visible;
+              control.required = visible;
+            }
+            day.max = new Date(Date.UTC(2000, Number(month.value), 0)).getUTCDate();
+            return { day: day.value, month: month.value, date: date.value, time: time.value };
+          };
+          const start = readBoundary('start');
+          const end = readBoundary('end');
+          field.querySelector('[data-season-summary]').textContent = seasonSummary(mode, start, end);
+          const value = seasonValue(mode, start, end);
+          const original = seasonParts(row.value);
+          if (value === seasonValue(original.mode, original.start, original.end)) delete pending[row.id];
+          else pending[row.id] = value;
+          continue;
+        }
+        const input = field.querySelector('[data-schedule-value]');
+        const value = input.value.trim();
+        const original = row.time === undefined ? row.value : { time: row.time, days: row.days };
+        const current = row.time === undefined ? value : { time: value, days };
+        const equal = typeof current === 'string' ? current === original : current.time === original.time &&
+          days.length === row.days.length && days.every((day) => row.days.includes(day));
+        if (equal) delete pending[row.id];
+        else pending[row.id] = current;
+        input.setCustomValidity(row.time !== undefined && !days.length ? selectDay() : '');
+      }
+      save.disabled = saving || !Object.keys(pending).length;
+    };
+    form.oninput = sync;
+    form.onchange = sync;
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      if (saving || !form.reportValidity()) return;
+      saving = true;
+      form.inert = true;
+      save.disabled = true;
+      let result;
+      try { result = await api.save_server_event_schedule(id, { ...pending }); }
+      catch (error) { result = { ok: false, error: String(error) }; }
+      saving = false;
+      form.inert = false;
+      if (result.ok) {
+        scheduleDrafts.delete(id);
+        if (host.isConnected) drawSchedule(host, id);
+        toast(result.restart ? 'Расписание сохранено. Перезапустите игровой сервер.' : 'Расписание сохранено.');
+      } else {
+        status.textContent = result.error;
+        sync();
+      }
+    };
+    sync();
   }
 
   function drawSearch(box) {

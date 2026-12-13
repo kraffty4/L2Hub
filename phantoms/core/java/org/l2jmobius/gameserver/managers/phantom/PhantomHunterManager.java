@@ -3777,7 +3777,7 @@ public class PhantomHunterManager
 			return List.of(); // «нужен совет» — не про пати
 		}
 
-		if (shouter.isInParty() && (!shouter.getParty().isLeader(shouter) || (shouter.getParty().getMemberCount() >= 9)))
+		if (shouter.isInParty() && (!shouter.getParty().isLeader(shouter) || (shouter.getParty().getMemberCount() >= PhantomCompat.partyMax())))
 		{
 			return List.of();
 		}
@@ -4801,7 +4801,7 @@ public class PhantomHunterManager
 	private void recruit(Hunter hunter, Player player, long now)
 	{
 		final Player recruiter = World.getPlayer(hunter.recruiterId);
-		if ((recruiter == null) || !recruiter.isOnline() || (now >= hunter.phaseUntil) || (recruiter.isInParty() && (recruiter.getParty().getMemberCount() >= 9)))
+		if ((recruiter == null) || !recruiter.isOnline() || (now >= hunter.phaseUntil) || (recruiter.isInParty() && (recruiter.getParty().getMemberCount() >= PhantomCompat.partyMax())))
 		{
 			LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " got no invite, back to hunting.");
 			backToHuntNearby(hunter, player);

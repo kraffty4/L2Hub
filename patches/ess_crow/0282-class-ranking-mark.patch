@@ -1,0 +1,137 @@
+diff --git a/java/org/l2jmobius/gameserver/managers/RankManager.java b/java/org/l2jmobius/gameserver/managers/RankManager.java
+--- a/java/org/l2jmobius/gameserver/managers/RankManager.java
++++ b/java/org/l2jmobius/gameserver/managers/RankManager.java
+@@ -25,9 +25,11 @@
+ import java.sql.ResultSet;
+ import java.util.ArrayList;
+ import java.util.Collection;
++import java.util.HashSet;
+ import java.util.List;
+ import java.util.Map;
+ import java.util.Map.Entry;
++import java.util.Set;
+ import java.util.concurrent.ConcurrentHashMap;
+ import java.util.logging.Level;
+ import java.util.logging.Logger;
+@@ -38,9 +40,11 @@
+ import org.l2jmobius.gameserver.data.holders.PetData;
+ import org.l2jmobius.gameserver.data.sql.ClanTable;
+ import org.l2jmobius.gameserver.data.xml.PetDataTable;
++import org.l2jmobius.gameserver.entity.World;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.clan.Clan;
+ import org.l2jmobius.gameserver.mechanics.olympiad.Hero;
++import org.l2jmobius.gameserver.network.enums.UserInfoType;
+ import org.l2jmobius.gameserver.util.StatSet;
+ 
+ /**
+@@ -62,8 +66,11 @@
+ 	
+ 	private static final String GET_CURRENT_CYCLE_DATA = "SELECT characters.char_name, characters.level, characters.base_class, characters.clanid, olympiad_nobles.charId, olympiad_nobles.olympiad_points, olympiad_nobles.competitions_won, olympiad_nobles.competitions_lost, olympiad_nobles.competitions_drawn FROM characters, olympiad_nobles WHERE characters.charId = olympiad_nobles.charId ORDER BY olympiad_nobles.olympiad_points DESC LIMIT " + PLAYER_LIMIT;
+ 	private static final String GET_HEROES = "SELECT characters.charId, characters.char_name, characters.race, characters.sex, characters.base_class, characters.level, characters.clanid, olympiad_nobles_eom.competitions_won, olympiad_nobles_eom.competitions_lost, olympiad_nobles_eom.competitions_drawn, olympiad_nobles_eom.olympiad_points, heroes.legend_count, heroes.count FROM heroes, characters, olympiad_nobles_eom WHERE characters.charId = heroes.charId AND characters.charId = olympiad_nobles_eom.charId AND heroes.played = 1 AND characters.accesslevel = 0 ORDER BY olympiad_nobles_eom.olympiad_points DESC, characters.base_class ASC LIMIT " + RankManager.PLAYER_LIMIT;
+-	private static final String GET_CHARACTERS_BY_CLASS = "SELECT charId FROM characters WHERE (" + CURRENT_TIME + " - cast(lastAccess as signed) < " + TIME_LIMIT + ") AND accesslevel = 0 AND level > 39 AND characters.base_class = ? ORDER BY exp DESC, onlinetime DESC LIMIT " + PLAYER_LIMIT;
+-	
++	private static final String GET_CHARACTERS_BY_CLASS = "SELECT charId FROM characters WHERE (" + CURRENT_TIME + " - cast(lastAccess as signed) < " + TIME_LIMIT + ") AND accesslevel = 0 AND level > 39 AND characters.base_class = ? ORDER BY exp DESC, onlinetime DESC, charId LIMIT " + PLAYER_LIMIT;
++	
++	private static final String SELECT_CLASS_LEADERS = "SELECT charId FROM (SELECT charId, ROW_NUMBER() OVER (PARTITION BY base_class ORDER BY exp DESC, onlinetime DESC, charId) AS classPosition FROM characters WHERE lastAccess > ? AND accesslevel = 0 AND level > 39) AS ranks WHERE classPosition = 1";
++	private volatile Set<Integer> _classLeaders = Set.of();
++
+ 	private final Map<Integer, StatSet> _mainList = new ConcurrentHashMap<>();
+ 	private Map<Integer, StatSet> _snapshotList = new ConcurrentHashMap<>();
+ 	private final Map<Integer, StatSet> _mainOlyList = new ConcurrentHashMap<>();
+@@ -381,6 +388,7 @@
+ 		{
+ 			LOGGER.log(Level.WARNING, "Could not load clan total rank data: " + this + " - " + e.getMessage(), e);
+ 		}
++		refreshClassLeaders();
+ 	}
+ 	
+ 	private void loadClassRank(int charId, int classId, StatSet stats)
+@@ -500,6 +508,63 @@
+ 		return _snapshotClanList;
+ 	}
+ 	
++	private void refreshClassLeaders()
++	{
++		final Set<Integer> leaders = new HashSet<>();
++		try (Connection con = DatabaseFactory.getConnection();
++			PreparedStatement statement = con.prepareStatement(SELECT_CLASS_LEADERS))
++		{
++			statement.setLong(1, CURRENT_TIME - TIME_LIMIT);
++			try (ResultSet result = statement.executeQuery())
++			{
++				while (result.next())
++				{
++					leaders.add(result.getInt("charId"));
++				}
++			}
++		}
++		catch (Exception e)
++		{
++			LOGGER.log(Level.WARNING, "Could not load class leaders.", e);
++			return;
++		}
++
++		final Set<Integer> previous = _classLeaders;
++		_classLeaders = Set.copyOf(leaders);
++		final Set<Integer> changed = new HashSet<>(previous);
++		changed.addAll(leaders);
++		changed.removeIf(id -> previous.contains(id) && leaders.contains(id));
++		if (!changed.isEmpty())
++		{
++			// Пакеты используют RankManager.getInstance(); дождаться завершения первого запуска.
++			ThreadPool.execute(() ->
++			{
++				for (int id : changed)
++				{
++					final Player player = World.getPlayer(id);
++					if ((player != null) && player.isOnline())
++					{
++						player.broadcastUserInfo(UserInfoType.RANKING);
++					}
++				}
++			});
++		}
++	}
++
++	public int getPlayerRankingMark(Player player)
++	{
++		// Клиент 542 проверяет биты в этом порядке: сервер, раса, профессия.
++		if (getPlayerGlobalRank(player) == 1)
++		{
++			return 1;
++		}
++		if (getPlayerRaceRank(player) == 1)
++		{
++			return 2;
++		}
++		return _classLeaders.contains(player.getObjectId()) ? 4 : 0;
++	}
++
+ 	public int getPlayerGlobalRank(Player player)
+ 	{
+ 		final int cachedRank = _globalConsultingRankCache.getOrDefault(player.getObjectId(), 0);
+diff --git a/java/org/l2jmobius/gameserver/network/serverpackets/UserInfo.java b/java/org/l2jmobius/gameserver/network/serverpackets/UserInfo.java
+--- a/java/org/l2jmobius/gameserver/network/serverpackets/UserInfo.java
++++ b/java/org/l2jmobius/gameserver/network/serverpackets/UserInfo.java
+@@ -95,7 +95,7 @@
+ 			_armorEnchant = _inventory.getArmorSetEnchant();
+ 			_variables = player.getVariables();
+ 			_afkAnimation = ((player.getClan() != null) && (CastleManager.getInstance().getCastleByOwner(player.getClan()) != null)) ? (player.isClanLeader() ? 100 : 101) : 0;
+-			_rank = RankManager.getInstance().getPlayerGlobalRank(player) == 1 ? 1 : RankManager.getInstance().getPlayerRaceRank(player) == 1 ? 2 : 0;
++			_rank = RankManager.getInstance().getPlayerRankingMark(player);
+ 			_title = player.getTitle();
+ 			
+ 			if (player.isGM() && player.isInvisible())
+diff --git a/java/org/l2jmobius/gameserver/network/serverpackets/ExCharInfo.java b/java/org/l2jmobius/gameserver/network/serverpackets/ExCharInfo.java
+--- a/java/org/l2jmobius/gameserver/network/serverpackets/ExCharInfo.java
++++ b/java/org/l2jmobius/gameserver/network/serverpackets/ExCharInfo.java
+@@ -180,7 +180,7 @@
+ 		}
+ 		
+ 		_afkAnimation = ((_clan != null) && (CastleManager.getInstance().getCastleByOwner(_clan) != null)) ? (player.isClanLeader() ? 100 : 101) : 0;
+-		_rank = OlympiadConfig.OLYMPIAD_HIDE_NAMES && player.isInOlympiadMode() ? 0 : RankManager.getInstance().getPlayerGlobalRank(player) == 1 ? 1 : RankManager.getInstance().getPlayerRaceRank(player) == 1 ? 2 : 0;
++		_rank = OlympiadConfig.OLYMPIAD_HIDE_NAMES && player.isInOlympiadMode() ? 0 : RankManager.getInstance().getPlayerRankingMark(player);
+ 	}
+ 	
+ 	public ExCharInfo(Decoy decoy, boolean gmSeeInvis)

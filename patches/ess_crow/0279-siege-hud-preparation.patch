@@ -1,0 +1,43 @@
+diff --git a/java/org/l2jmobius/gameserver/managers/SiegeManager.java b/java/org/l2jmobius/gameserver/managers/SiegeManager.java
+--- a/java/org/l2jmobius/gameserver/managers/SiegeManager.java
++++ b/java/org/l2jmobius/gameserver/managers/SiegeManager.java
+@@ -343,10 +343,10 @@
+ 	
+ 	public void sendSiegeInfo(Player player)
+ 	{
+-		for (Castle castle : CastleManager.getInstance().getCastles())
+-		{
+-			final int diff = (int) (castle.getSiegeDate().getTimeInMillis() - System.currentTimeMillis());
+-			if (((diff > 0) && (diff < 86400000)) || castle.getSiege().isInProgress())
++		final long now = System.currentTimeMillis();
++		for (Castle castle : CastleManager.getInstance().getCastles())
++		{
++			if (castle.getSiege().isInProgress() || ((castle.getSiegeDate().getTimeInMillis() > now) && (castle.getSiege().getHudPreparationStart() <= now)))
+ 			{
+ 				player.sendPacket(new MercenaryCastleWarCastleSiegeHudInfo(castle.getResidenceId()));
+ 			}
+diff --git a/java/org/l2jmobius/gameserver/mechanics/siege/Siege.java b/java/org/l2jmobius/gameserver/mechanics/siege/Siege.java
+--- a/java/org/l2jmobius/gameserver/mechanics/siege/Siege.java
++++ b/java/org/l2jmobius/gameserver/mechanics/siege/Siege.java
+@@ -1117,6 +1117,12 @@
+ 		startInfoTask();
+ 	}
+ 	
++	/** Начало подготовки к местной осаде для панели уведомлений. */
++	public long getHudPreparationStart()
++	{
++		return getSiegeDate().getTimeInMillis() - java.util.concurrent.TimeUnit.MINUTES.toMillis(30);
++	}
++	
+ 	private void startInfoTask()
+ 	{
+ 		if (_scheduledSiegeInfoTask != null)
+@@ -1130,7 +1136,7 @@
+ 			{
+ 				SiegeManager.getInstance().sendSiegeInfo(player, _castle.getResidenceId());
+ 			}
+-		}, Math.max(0, getSiegeDate().getTimeInMillis() - System.currentTimeMillis() - 3600000));
++		}, Math.max(0, getHudPreparationStart() - System.currentTimeMillis()));
+ 	}
+ 	
+ 	/**

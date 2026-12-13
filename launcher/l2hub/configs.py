@@ -5,12 +5,14 @@
 «# ----- / # Название / # -----» дают разделы. Тип выводится из значения.
 """
 
+import json
 import re
 import shutil
-import json
-from decimal import Decimal, InvalidOperation
 from datetime import datetime
+from decimal import Decimal, InvalidOperation
+from html import escape
 from pathlib import Path
+from xml.etree import ElementTree
 
 DEFAULT_RE = re.compile(r"^\s*(?:Default|По умолчанию):\s*(.*)$", re.IGNORECASE)  # второе — у La2offline
 DASHES_RE = re.compile(r"^#\s*(?:-{5,}|={5,})\s*$")  # рамка заголовка раздела: «-----» у Mobius, «=====» у L2J 2.0.6
@@ -42,6 +44,24 @@ def _set_xml_attr(text: str, key: str, value: str) -> str:
         raise KeyError(key)
     m = found[0]
     return text[:m.start(1)] + value.replace('"', "&quot;") + text[m.end(1):]
+
+
+def _set_xml_node_attrs(text: str, tag: str, selector: dict, attributes: dict) -> str:
+    """Правит только выбранную самозакрывающуюся запись, сохраняя комментарии и соседние строки."""
+    for match in _outside_comments(text, re.finditer(rf"<{re.escape(tag)}\b[^<>]*/>", text)):
+        node = ElementTree.fromstring(match[0])
+        if any(node.get(key) != value for key, value in selector.items()):
+            continue
+        updated = match[0]
+        for key, value in attributes.items():
+            attribute = re.compile(rf"""(?<!\S)({re.escape(key)}\s*=\s*)(["'])(.*?)\2""")
+            quoted = escape(str(value), quote=True)
+            if attribute.search(updated):
+                updated = attribute.sub(lambda m: f'{m[1]}"{quoted}"', updated, count=1)
+            else:
+                updated = re.sub(r"\s*/>$", f' {key}="{quoted}" />', updated)
+        return text[:match.start()] + updated + text[match.end():]
+    raise KeyError(tag)
 
 
 def _set_xml_block(text: str, parent: str, block: str, value: str) -> str:
@@ -327,7 +347,12 @@ def save_edits(server: Path, backup_root: Path, edits: list[dict]) -> dict:
             for e in items:
                 value = str(e["value"])
                 try:
-                    text = _set_xml_block(text, e["parent"], e["block"], value) if e.get("block") else _set_xml_attr(text, e["key"], value.strip())
+                    if e.get("node"):
+                        text = _set_xml_node_attrs(text, e["node"], e["selector"], e["attributes"])
+                    elif e.get("block"):
+                        text = _set_xml_block(text, e["parent"], e["block"], value)
+                    else:
+                        text = _set_xml_attr(text, e["key"], value.strip())
                 except KeyError as err:
                     raise KeyError(f"В {part}/{file} нет {err.args[0]}") from err
             planned.append((path, part, text, bom))

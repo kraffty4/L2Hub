@@ -1,0 +1,126 @@
+diff --git a/dist/game/data/stats/skills/49400-49499.xml b/dist/game/data/stats/skills/49400-49499.xml
+--- a/dist/game/data/stats/skills/49400-49499.xml
++++ b/dist/game/data/stats/skills/49400-49499.xml
+@@ -143,7 +143,7 @@
+ 			</effect>
+ 		</effects>
+ 	</skill>
+-	<skill id="49404" toLevel="2" name="Pet's Protection - Master Health">
++	<skill id="49404" toLevel="3" name="Pet's Protection - Master Health">
+ 		<!-- Level 1: <Pet's Protection>. Increases the owner's stats. <font color="FFFF00">Buff</font>. Max HP +1000. Note!. Does not stack with other Pet's Protection effects. While one Pet's Protection is active, you cannot get another. -->
+ 		<!-- Level 2: <Pet's Protection>. Increases the owner's stats. <font color="FFFF00">Buff</font>. Max HP +2000. Note!. Does not stack with other Pet's Protection effects. While one Pet's Protection is active, you cannot get another. -->
+ 		<!-- Level 3: <Pet's Protection>. Increases the owner's stats. <font color="FFFF00">Buff</font>. Max HP +3000. Note!. Does not stack with other Pet's Protection effects. While one Pet's Protection is active, you cannot get another. -->
+@@ -226,7 +226,7 @@
+ 			</effect>
+ 		</effects>
+ 	</skill>
+-	<skill id="49406" toLevel="2" name="Pet's Protection - Master Chance">
++	<skill id="49406" toLevel="3" name="Pet's Protection - Master Chance">
+ 		<!-- Level 1: <Pet's Protection>. Increases the owner's stats. <font color="FFFF00">Buff</font>. All Critical Rate +1%. Note!. Does not stack with other Pet's Protection effects. While one Pet's Protection is active, you cannot get another. -->
+ 		<!-- Level 2: <Pet's Protection>. Increases the owner's stats. <font color="FFFF00">Buff</font>. All Critical Rate +3%. Note!. Does not stack with other Pet's Protection effects. While one Pet's Protection is active, you cannot get another. -->
+ 		<!-- Level 3: <Pet's Protection>. Increases the owner's stats. <font color="FFFF00">Buff</font>. All Critical Rate +5%. Note!. Does not stack with other Pet's Protection effects. While one Pet's Protection is active, you cannot get another. -->
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java b/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java
+@@ -97,9 +97,8 @@
+ 	private static final String ADD_SKILL_SAVE = "INSERT INTO character_pet_skills_save (petObjItemId,skill_id,skill_level,skill_sub_level,remaining_time,buff_index) VALUES (?,?,?,?,?,?)";
+ 	private static final String RESTORE_SKILL_SAVE = "SELECT petObjItemId,skill_id,skill_level,skill_sub_level,remaining_time,buff_index FROM character_pet_skills_save WHERE petObjItemId=? ORDER BY buff_index ASC";
+ 	private static final String DELETE_SKILL_SAVE = "DELETE FROM character_pet_skills_save WHERE petObjItemId=?";
+-	private static final String SELECT_PET_SKILLS = "SELECT * FROM pet_skills WHERE petObjItemId=?";
++	private static final String SELECT_PET_SKILLS = "SELECT skillId, skillLevel FROM pet_skills WHERE petObjItemId=? ORDER BY skillLevel";
+ 	private static final String INSERT_PET_SKILLS = "INSERT INTO pet_skills (petObjItemId, skillId, skillLevel) VALUES (?,?,?) ON DUPLICATE KEY UPDATE skillId=VALUES(skillId), skillLevel=VALUES(skillLevel), petObjItemId=VALUES(petObjItemId)";
+-	private static final String DELETE_PET_SKILLS = "DELETE FROM pet_skills WHERE petObjItemId=?";
+ 	private static final String SELECT_EVOLVED_PETS = "SELECT * FROM pet_evolves WHERE itemObjId=?";
+ 	private static final String UPDATE_EVOLVED_PETS = "REPLACE INTO pet_evolves (`itemObjId`, `index`, `level`) VALUES (?, ?, ?)";
+ 	
+@@ -198,8 +197,7 @@
+ 	public void restoreSkills()
+ 	{
+ 		try (Connection con = DatabaseFactory.getConnection();
+-			PreparedStatement ps1 = con.prepareStatement(SELECT_PET_SKILLS);
+-			PreparedStatement ps2 = con.prepareStatement(DELETE_PET_SKILLS))
++			PreparedStatement ps1 = con.prepareStatement(SELECT_PET_SKILLS))
+ 		{
+ 			ps1.setInt(1, _controlObjectId);
+ 			try (ResultSet rset = ps1.executeQuery())
+@@ -207,7 +205,7 @@
+ 				while (rset.next())
+ 				{
+ 					final Skill skill = SkillData.getInstance().getSkill(rset.getInt("skillId"), rset.getInt("skillLevel"));
+-					if (skill == null)
++					if ((skill == null) || (skill.getLevel() != rset.getInt("skillLevel")))
+ 					{
+ 						continue;
+ 					}
+@@ -215,9 +213,6 @@
+ 					addSkill(skill);
+ 				}
+ 			}
+-			
+-			ps2.setInt(1, _controlObjectId);
+-			ps2.executeUpdate();
+ 		}
+ 		catch (Exception e)
+ 		{
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/pet/RequestExAcquirePetSkill.java b/java/org/l2jmobius/gameserver/network/clientpackets/pet/RequestExAcquirePetSkill.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/pet/RequestExAcquirePetSkill.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/pet/RequestExAcquirePetSkill.java
+@@ -65,36 +65,39 @@
+ 			return;
+ 		}
+ 		
+-		final Skill skill = SkillData.getInstance().getSkill(skillId, skillLevel);
+-		if (skill == null)
++		synchronized (pet)
+ 		{
+-			return;
+-		}
+-		
+-		final Optional<PetSkillAcquireHolder> reqSkill = PetAcquireList.getInstance().getSkills(pet.getPetData().getType()).stream().filter(it -> (it.getSkillId() == skillId) && (it.getSkillLevel() == skillLevel)).findFirst();
+-		if (reqSkill.isPresent())
+-		{
+-			// If no items are needed, learning is allowed directly.
+-			final List<ItemHolder> requiredItems = reqSkill.get().getItems();
+-			if (requiredItems.isEmpty())
++			final Skill skill = SkillData.getInstance().getSkill(skillId, skillLevel);
++			if ((skill == null) || (skill.getLevel() != skillLevel) || (pet.getSkillLevel(skillId) >= skillLevel))
+ 			{
+-				pet.addSkill(skill);
+-				pet.storePetSkills(skillId, skillLevel);
+-				player.sendPacket(new ExPetSkillList(false, pet));
+-				player.sendPacket(new ExAcquirePetSkillResult(skillId, skillLevel, true));
+ 				return;
+ 			}
+ 			
+-			// If items are needed, check and deduct all necessary items.
+-			for (ItemHolder item : requiredItems)
++			final Optional<PetSkillAcquireHolder> reqSkill = PetAcquireList.getInstance().getSkills(pet.getPetData().getType()).stream().filter(it -> (it.getSkillId() == skillId) && (it.getSkillLevel() == skillLevel)).findFirst();
++			if (reqSkill.isPresent())
+ 			{
+-				if (player.destroyItemByItemId(ItemProcessType.FEE, item.getId(), item.getCount(), null, true))
++				// If no items are needed, learning is allowed directly.
++				final List<ItemHolder> requiredItems = reqSkill.get().getItems();
++				if (requiredItems.isEmpty())
+ 				{
+ 					pet.addSkill(skill);
+ 					pet.storePetSkills(skillId, skillLevel);
+ 					player.sendPacket(new ExPetSkillList(false, pet));
+ 					player.sendPacket(new ExAcquirePetSkillResult(skillId, skillLevel, true));
+-					break;
++					return;
++				}
++			
++				// If items are needed, check and deduct all necessary items.
++				for (ItemHolder item : requiredItems)
++				{
++					if (player.destroyItemByItemId(ItemProcessType.FEE, item.getId(), item.getCount(), null, true))
++					{
++						pet.addSkill(skill);
++						pet.storePetSkills(skillId, skillLevel);
++						player.sendPacket(new ExPetSkillList(false, pet));
++						player.sendPacket(new ExAcquirePetSkillResult(skillId, skillLevel, true));
++						break;
++					}
+ 				}
+ 			}
+ 		}

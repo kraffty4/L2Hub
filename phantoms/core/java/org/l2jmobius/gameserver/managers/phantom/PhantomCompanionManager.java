@@ -221,10 +221,10 @@ public class PhantomCompanionManager
 			{
 				return tr("Призвать помощника в пати может её лидер.");
 			}
-			if (owner.getParty().getMemberCount() >= 9)
-			{
-				return tr("В пати нет места для помощника.");
-			}
+		}
+		if (owner.isInParty() && !isPartiedWith(owner, template) && (owner.getParty().getMemberCount() >= PhantomCompat.partyMax()))
+		{
+			return tr("В пати нет места для помощника.");
 		}
 		if (!PhantomsConfig.PHANTOMS_ENABLED)
 		{
@@ -289,7 +289,7 @@ public class PhantomCompanionManager
 		{
 			partySay(phantom, "тут, иду за тобой");
 		}
-		else if (!owner.isInParty() || (owner.getParty().isLeader(owner) && (owner.getParty().getMemberCount() < 9)))
+		else if (!owner.isInParty() || (owner.getParty().isLeader(owner) && (owner.getParty().getMemberCount() < PhantomCompat.partyMax())))
 		{
 			// Одним кликом: позвал — сразу в пати.
 			onInvited(owner, phantom, null);
@@ -302,6 +302,13 @@ public class PhantomCompanionManager
 		return null;
 	}
 
+	static int companionLimit()
+	{
+		final int configured = PhantomPartyConfig.PHANTOM_COMPANIONS_PER_PLAYER;
+		final int seats = PhantomCompat.partyMax() - 1;
+		return configured > 0 ? Math.min(configured, seats) : seats;
+	}
+
 	/**
 	 * Лимит напарников в одни руки ({@link PhantomPartyConfig#PHANTOM_COMPANIONS_PER_PLAYER}): их на весь мир шесть. Охотники в пати по крику не считаются, позвать заново своего можно всегда.
 	 * @param owner кто зовёт
@@ -310,11 +317,7 @@ public class PhantomCompanionManager
 	 */
 	private String overLimit(Player owner, PhantomTemplate template)
 	{
-		final int limit = PhantomPartyConfig.PHANTOM_COMPANIONS_PER_PLAYER;
-		if (limit <= 0)
-		{
-			return null;
-		}
+		final int limit = companionLimit();
 
 		final List<String> names = ownedBy(owner);
 		names.remove(template.getName());
@@ -603,7 +606,7 @@ public class PhantomCompanionManager
 				return;
 			}
 
-			if (requestor.getParty().getMemberCount() >= 9)
+			if (requestor.getParty().getMemberCount() >= PhantomCompat.partyMax())
 			{
 				requestor.sendPacket(SystemMessageId.THE_PARTY_IS_FULL);
 				return;
@@ -630,6 +633,11 @@ public class PhantomCompanionManager
 
 		PhantomCompat.acceptPartyJoin(requestor, type != null ? type : PartyDistributionType.FINDERS_KEEPERS);
 		member.joinParty(requestor.getParty());
+		if (!isPartiedWith(requestor, member))
+		{
+			requestor.sendPacket(SystemMessageId.THE_PARTY_IS_FULL);
+			return;
+		}
 		register(requestor, member, template, existing, "тебя только что приняли в пати к " + requestor.getName() + ": поздоровайся и коротко скажи, что будешь делать");
 	}
 
