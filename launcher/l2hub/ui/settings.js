@@ -334,6 +334,7 @@
     const body = host.querySelector('.phint');
     if (!response.ok) { body.textContent = response.error; return; }
     body.textContent = 'Время сервера. Изменения вступят в силу после перезапуска игрового сервера. Предупреждение появляется за 30 минут.';
+    if (response.ready === false) host.insertAdjacentHTML('beforeend', '<div class="note">Сервер собран до появления этой страницы. Минуты осады, время в окнах событий и предупреждения за 30 минут заработают после «Пересобрать».</div>');
     const rows = response.rows;
     if (!rows.length) { host.insertAdjacentHTML('beforeend', '<p class="note">Настраиваемые события не найдены.</p>'); return; }
     const pending = scheduleDrafts.get(id) || {};
@@ -379,7 +380,7 @@
       ['События по расписанию', '', ['cron']],
       ['Сезонные события', '', ['season']],
     ];
-    host.insertAdjacentHTML('beforeend', `<form class="event-schedule-form">${sections.map(([title, help, kinds]) => {
+    host.insertAdjacentHTML('beforeend', `<form class="event-schedule-form" novalidate>${sections.map(([title, help, kinds]) => {
       const lines = rows.map((row, i) => kinds.includes(row.kind) ? rowHtml(row, i) : '').join('');
       return lines ? `<h3 class="psub">${esc(title)}</h3>${help ? `<p class="phint">${esc(help)}</p>` : ''}<div class="pgroup">${lines}</div>` : '';
     }).join('')}<div class="cal-foot"><span class="cal-state" role="status"></span><button type="submit" class="sbtn primary" disabled>Сохранить расписание</button></div></form>`);
@@ -438,9 +439,12 @@
           const start = readBoundary('start');
           const end = readBoundary('end');
           field.querySelector('[data-season-summary]').textContent = seasonSummary(mode, start, end);
+          // Неполное окно («Один раз» без даты, «Каждый год» без дня) в черновик не идёт: при перерисовке обрывок
+          // читался как «По календарю Mobius» и уходил в сохранение пустой строкой.
+          const complete = (mode !== 'annual' && mode !== 'once') || [start, end].every((part) => (mode === 'once' ? part.date : part.day && part.month));
           const value = seasonValue(mode, start, end);
           const original = seasonParts(row.value);
-          if (value === seasonValue(original.mode, original.start, original.end)) delete pending[row.id];
+          if (!complete || value === seasonValue(original.mode, original.start, original.end)) delete pending[row.id];
           else pending[row.id] = value;
           continue;
         }
@@ -460,7 +464,10 @@
     form.onchange = sync;
     form.onsubmit = async (e) => {
       e.preventDefault();
-      if (saving || !form.reportValidity()) return;
+      if (saving) return;
+      // novalidate у формы: иначе при невалидном поле в свёрнутой строке браузер молча отменяет отправку.
+      form.querySelector(':invalid')?.closest('details')?.setAttribute('open', '');
+      if (!form.reportValidity()) return;
       saving = true;
       form.inert = true;
       save.disabled = true;
@@ -471,7 +478,7 @@
       form.inert = false;
       if (result.ok) {
         scheduleDrafts.delete(id);
-        if (host.isConnected) drawSchedule(host, id);
+        loadSchema(); // «Все ключи» держат прежние значения этих же файлов; заодно перерисует страницу
         toast(result.restart ? 'Расписание сохранено. Перезапустите игровой сервер.' : 'Расписание сохранено.');
       } else {
         status.textContent = result.error;

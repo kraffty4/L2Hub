@@ -584,6 +584,7 @@ window.L2_EN = {
 "Время начала событий сервера": "Server event start times",
 "Загрузка расписания…": "Loading schedule…",
 "Время сервера. Изменения вступят в силу после перезапуска игрового сервера. Предупреждение появляется за 30 минут.": "Times use the server clock. Changes apply after the game server restarts. Players are notified 30 minutes ahead.",
+"Сервер собран до появления этой страницы. Минуты осады, время в окнах событий и предупреждения за 30 минут заработают после «Пересобрать».": "The server was built before this page existed. Siege minutes, times in event windows and the 30-minute warnings will work after “Rebuild”.",
 "Настраиваемые события не найдены.": "No configurable events found.",
 "День осады": "Siege day",
 "Изменить": "Edit",

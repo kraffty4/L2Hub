@@ -47,21 +47,24 @@ def _set_xml_attr(text: str, key: str, value: str) -> str:
 
 
 def _set_xml_node_attrs(text: str, tag: str, selector: dict, attributes: dict) -> str:
-    """Правит только выбранную самозакрывающуюся запись, сохраняя комментарии и соседние строки."""
-    for match in _outside_comments(text, re.finditer(rf"<{re.escape(tag)}\b[^<>]*/>", text)):
-        node = ElementTree.fromstring(match[0])
-        if any(node.get(key) != value for key, value in selector.items()):
-            continue
-        updated = match[0]
-        for key, value in attributes.items():
-            attribute = re.compile(rf"""(?<!\S)({re.escape(key)}\s*=\s*)(["'])(.*?)\2""")
-            quoted = escape(str(value), quote=True)
-            if attribute.search(updated):
-                updated = attribute.sub(lambda m: f'{m[1]}"{quoted}"', updated, count=1)
-            else:
-                updated = re.sub(r"\s*/>$", f' {key}="{quoted}" />', updated)
-        return text[:match.start()] + updated + text[match.end():]
-    raise KeyError(tag)
+    """Правит только выбранную самозакрывающуюся запись, сохраняя комментарии и соседние строки.
+    Подходящих записей несколько — правится последняя: у Mobius действует она."""
+    match = None
+    for found in _outside_comments(text, re.finditer(rf"<{re.escape(tag)}\b[^<>]*/>", text)):
+        node = ElementTree.fromstring(found[0])
+        if all(node.get(key) == value for key, value in selector.items()):
+            match = found
+    if match is None:
+        raise KeyError(tag)
+    updated = match[0]
+    for key, value in attributes.items():
+        attribute = re.compile(rf"""(?<!\S)({re.escape(key)}\s*=\s*)(["'])(.*?)\2""")
+        quoted = escape(str(value), quote=True)
+        if attribute.search(updated):
+            updated = attribute.sub(lambda m: f'{m[1]}"{quoted}"', updated, count=1)
+        else:
+            updated = re.sub(r"\s*/>$", f' {key}="{quoted}" />', updated)
+    return text[:match.start()] + updated + text[match.end():]
 
 
 def _set_xml_block(text: str, parent: str, block: str, value: str) -> str:

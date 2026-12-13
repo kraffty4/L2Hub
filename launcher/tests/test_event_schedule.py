@@ -69,6 +69,32 @@ class EventScheduleCheck(unittest.TestCase):
         with self.assertRaises(ValueError):
             modes.set_calendar({"id": "ct26_highfive"}, {"HolidayOutOfSchedule": value})
 
+    def test_last_castle_record_wins_and_numeric_day(self):
+        self.siege.write_bytes(
+            b'<list>\n<schedule castleId="3" siegeEnabled="false" day="SUNDAY" hour="16" />\n'
+            b'<schedule castleId="3" siegeEnabled="true" day="01" hour="20" />\n</list>\n'
+        )
+        rows = {row["id"]: row for row in event_schedule.state(self.profile)}
+        self.assertEqual((rows["siege:3"]["days"], rows["siege:3"]["time"]), (["SUNDAY"], "20:00"))
+        event_schedule.save(self.profile, {"siege:3": {"time": "17:28", "days": ["SATURDAY"]}})
+        self.assertEqual(self.siege.read_bytes(),
+                         b'<list>\n<schedule castleId="3" siegeEnabled="false" day="SUNDAY" hour="16" />\n'
+                         b'<schedule castleId="3" siegeEnabled="true" day="SATURDAY" hour="17" minute="28" />\n</list>\n')
+
+    def test_wrapping_cron_range_and_duplicate_olympiad_days(self):
+        event_schedule.save(self.profile, {"TvT": "0 20 * * fri-mon"})
+        self.assertIn(b"TvT = 0 20 * * fri-mon", self.calendar.read_bytes())
+        self.olympiad.write_bytes(b'OlympiadStartTime = 20\nOlympiadMin = 00\nOlympiadCompetitionDays = 1,1,7\n')
+        rows = {row["id"]: row for row in event_schedule.state(self.profile)}
+        self.assertEqual(rows["olympiad"]["days"], ["SUNDAY", "SATURDAY"])
+
+    def test_ready_needs_minute_in_server_schema(self):
+        self.assertFalse(event_schedule.ready(self.profile))
+        xsd = self.root / "game/data/xsd"
+        xsd.mkdir(parents=True)
+        (xsd / "SiegeSchedule.xsd").write_bytes(b'<xs:attribute name="minute" use="optional">')
+        self.assertTrue(event_schedule.ready(self.profile))
+
     def test_tab_and_api_are_scoped_to_samurai_crow(self):
         for chronicle in ("ess_crow", "interlude", "classic_tales", "ct26_highfive"):
             with self.subTest(chronicle=chronicle):

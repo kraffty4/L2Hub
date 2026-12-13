@@ -138,6 +138,10 @@ class EssenceLocalizationTests(unittest.TestCase):
         notices = self.root / "game" / "data" / "lang" / "ru" / "ClientNpcNames.properties"
         self.assertEqual(notices.read_text(encoding="utf-8"), "npc.1=Страж\n")
         self.assertEqual(npc_names(merged), {1: "Страж"})
+        # Диск с клиентом отключён или клиент не указан: прежняя выписка остаётся.
+        clientsys.sync_essence_npc_names(self.root / "missing", self.root / "game")
+        clientsys.sync_essence_npc_names(None, self.root / "game")
+        self.assertEqual(notices.read_text(encoding="utf-8"), "npc.1=Страж\n")
 
     def test_item_names_keep_description_stats_and_pool_indices(self):
         def table(index, label, description, fields):

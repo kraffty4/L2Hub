@@ -19,16 +19,26 @@ def _check_profile(profile: dict) -> None:
         raise ValueError("Расписание доступно только для Samurai Crow.")
 
 
+def ready(profile: dict) -> bool:
+    """Сервер собран с патчем расписания (ess_crow 0284): в схеме осад есть атрибут minute. Без него минуты осады,
+    время в окнах событий и предупреждения сервер не понимает, хотя файлы сохраняются."""
+    try:
+        return b'name="minute"' in (catalog.server_dir(profile) / "game" / "data" / "xsd" / "SiegeSchedule.xsd").read_bytes()
+    except OSError:
+        return False
+
+
 def state(profile: dict) -> list[dict]:
     _check_profile(profile)
     rows = []
     try:
         file = configs._locate(catalog.server_dir(profile), "game", SIEGE_FILE)
-        for node in ET.parse(file).getroot().findall("schedule"):
-            castle = node.get("castleId")
+        # У Mobius действует последняя запись замка (SiegeScheduleData кладёт их в карту по castleId) — её и показываем.
+        last = {node.get("castleId"): node for node in ET.parse(file).getroot().findall("schedule")}
+        for castle, node in last.items():
             day = node.get("day", "SUNDAY")
             if castle in CASTLES and node.get("siegeEnabled", "false").lower() in ("true", "1"):
-                if len(day) == 1 and day in "1234567":
+                if day.isdigit() and 1 <= int(day) <= 7:  # Mobius принимает и «1», и «01»
                     day = DAYS[int(day) - 1]
                 rows.append(dict(id=f"siege:{castle}", title=CASTLES[castle], kind="siege", days=[day],
                                  time=f"{int(node.get('hour', 16)):02}:{int(node.get('minute', 0)):02}"))
@@ -42,7 +52,7 @@ def state(profile: dict) -> list[dict]:
     if olympiad_hour is not None and olympiad_minute is not None and olympiad_days is not None:
         rows.append(dict(id="olympiad", title="Олимпиада", kind="olympiad",
                          time=f"{int(olympiad_hour):02}:{int(olympiad_minute):02}",
-                         days=[DAYS[int(day) - 1] for day in olympiad_days.split(",")]))
+                         days=list(dict.fromkeys(DAYS[int(day) - 1] for day in olympiad_days.split(",") if day.strip()))))
     calendar = modes.calendar(profile)
     for key, title in RECURRING.items():
         if key in calendar.get("pvp", {}):
@@ -81,11 +91,7 @@ def _cron_ok(value: str) -> bool:
                     return False
                 if match[2] and match[1] == "*":
                     return False
-                if match[2]:
-                    bounds = [int(token) if token.isdecimal() else names.index(token) + low for token in match.groups()[:2]]
-                    if bounds[0] > bounds[1]:
-                        return False
-    return True
+    return True  # диапазон через край («fri-mon», «22-2») разборщик Mobius понимает — не запрещаем
 
 
 def save(profile: dict, values: dict) -> dict:

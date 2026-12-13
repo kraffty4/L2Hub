@@ -466,6 +466,8 @@ def make_system_ru(client: Path, src: str = "system", dst: str = "system_ru", ru
 def sync_essence_npc_names(client: Path | None, game: Path) -> None:
     """Русские имена для текстовых объявлений сервера. DAT и выписка остаются на машине пользователя."""
     target = game / "data" / "lang" / "ru" / "ClientNpcNames.properties"
+    if not client or not client.is_dir():
+        return  # клиент не указан или диск с ним отключён: прежняя выписка остаётся, имена не обнуляем
     names = {}
     if client:
         for system in ("system_ru", "system"):

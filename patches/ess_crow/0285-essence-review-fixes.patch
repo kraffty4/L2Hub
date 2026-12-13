@@ -1,0 +1,176 @@
+diff --git a/java/org/l2jmobius/gameserver/entity/groups/Party.java b/java/org/l2jmobius/gameserver/entity/groups/Party.java
+--- a/java/org/l2jmobius/gameserver/entity/groups/Party.java
++++ b/java/org/l2jmobius/gameserver/entity/groups/Party.java
+@@ -300,6 +300,11 @@ public class Party extends AbstractPlayerGroup
+ 		{
+ 			if (_members.contains(player))
+ 			{
++				// Лидер в составе с конструктора: пати ему ставит этот вызов (TvT, CtF), иначе getParty() у него null.
++				if (player.getParty() != this)
++				{
++					player.setParty(this);
++				}
+ 				return;
+ 			}
+ 			full = _members.size() >= PlayerConfig.ALT_PARTY_MAX_MEMBERS;
+diff --git a/dist/game/data/scripts/custom/events/TeamVsTeam/TvT.java b/dist/game/data/scripts/custom/events/TeamVsTeam/TvT.java
+--- a/dist/game/data/scripts/custom/events/TeamVsTeam/TvT.java
++++ b/dist/game/data/scripts/custom/events/TeamVsTeam/TvT.java
+@@ -37,6 +37,7 @@ import org.w3c.dom.Node;
+ import org.l2jmobius.commons.time.SchedulingPattern;
+ import org.l2jmobius.commons.time.TimeUtil;
+ import org.l2jmobius.commons.util.IXmlReader;
++import org.l2jmobius.gameserver.config.PlayerConfig;
+ import org.l2jmobius.gameserver.config.custom.DualboxCheckConfig;
+ import org.l2jmobius.gameserver.entity.Location;
+ import org.l2jmobius.gameserver.entity.World;
+@@ -147,7 +148,8 @@ public class TvT extends Event
+ 	private static final int MINIMUM_PARTICIPANT_COUNT = custom.L2HubPvpEvents.L2HubPvpEvents.tvt("TvTMinParticipants", 4, 2, 200); // L2Hub
+ 	private static final int MAXIMUM_PARTICIPANT_COUNT = custom.L2HubPvpEvents.L2HubPvpEvents.tvt("TvTMaxParticipants", 24, 2, 200); // L2Hub: счёт показывает первых 25
+ 	private static final int RESERVED_SLOTS = custom.L2HubPvpEvents.L2HubPvpEvents.tvt("TvTReservedSlots", 0, 0, 200); // L2Hub: места живым игрокам
+-	private static final int PARTY_MEMBER_COUNT = 7;
++	// Не больше мест, чем в группе: лишних участников группа не принимает.
++	private static final int PARTY_MEMBER_COUNT = Math.min(7, PlayerConfig.ALT_PARTY_MAX_MEMBERS);
+ 	private static final ItemHolder REWARD = new ItemHolder(57, 100000); // Adena
+ 	
+ 	// Misc
+diff --git a/dist/game/data/scripts/custom/events/CaptureTheFlag/CtF.java b/dist/game/data/scripts/custom/events/CaptureTheFlag/CtF.java
+--- a/dist/game/data/scripts/custom/events/CaptureTheFlag/CtF.java
++++ b/dist/game/data/scripts/custom/events/CaptureTheFlag/CtF.java
+@@ -40,6 +40,7 @@ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.commons.time.SchedulingPattern;
+ import org.l2jmobius.commons.time.TimeUtil;
+ import org.l2jmobius.commons.util.IXmlReader;
++import org.l2jmobius.gameserver.config.PlayerConfig;
+ import org.l2jmobius.gameserver.config.custom.DualboxCheckConfig;
+ import org.l2jmobius.gameserver.entity.Location;
+ import org.l2jmobius.gameserver.entity.World;
+@@ -185,7 +186,8 @@ public class CtF extends Event
+ 	private static final int MAXIMUM_PARTICIPANT_LEVEL = 200;
+ 	private static final int MINIMUM_PARTICIPANT_COUNT = 4;
+ 	private static final int MAXIMUM_PARTICIPANT_COUNT = 24; // Scoreboard has 25 slots
+-	private static final int PARTY_MEMBER_COUNT = 7;
++	// Не больше мест, чем в группе: лишних участников группа не принимает.
++	private static final int PARTY_MEMBER_COUNT = Math.min(7, PlayerConfig.ALT_PARTY_MAX_MEMBERS);
+ 	private static final ItemHolder REWARD = new ItemHolder(57, 100000); // Adena
+ 	
+ 	// Misc
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java b/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java
+@@ -194,6 +194,51 @@ public class Pet extends Summon
+ 		}
+ 	}
+ 	
++	/**
++	 * Полная запись умений при отзыве и смерти. Прежние строки стираются: restoreSkills их больше не удаляет,
++	 * и без этого умения снятых вещей и штраф веса оставались бы у стража навсегда.
++	 */
++	public void storeAllPetSkills()
++	{
++		if (getAllSkills().isEmpty())
++		{
++			return;
++		}
++
++		try (Connection con = DatabaseFactory.getConnection())
++		{
++			con.setAutoCommit(false);
++			try (PreparedStatement delete = con.prepareStatement("DELETE FROM pet_skills WHERE petObjItemId=?");
++				PreparedStatement insert = con.prepareStatement(INSERT_PET_SKILLS))
++			{
++				delete.setInt(1, _controlObjectId);
++				delete.execute();
++				for (Skill skill : getAllSkills())
++				{
++					insert.setInt(1, _controlObjectId);
++					insert.setInt(2, skill.getId());
++					insert.setInt(3, skill.getLevel());
++					insert.addBatch();
++				}
++				insert.executeBatch();
++				con.commit();
++			}
++			catch (Exception e)
++			{
++				con.rollback();
++				throw e;
++			}
++			finally
++			{
++				con.setAutoCommit(true);
++			}
++		}
++		catch (Exception e)
++		{
++			LOGGER.log(Level.WARNING, "Could not store pet skill data: ", e);
++		}
++	}
++	
+ 	public void restoreSkills()
+ 	{
+ 		try (Connection con = DatabaseFactory.getConnection();
+@@ -837,10 +882,7 @@ public class Pet extends Summon
+ 		// sendPacket(SystemMessageId.THE_PET_HAS_BEEN_KILLED_IF_YOU_DON_T_RESURRECT_IT_WITHIN_24_H_THE_PET_S_BODY_WILL_DISAPPEAR_ALONG_WITH_ALL_THE_PET_S_ITEMS);
+ 		// Pet related - Added the following.
+ 		storeMe();
+-		for (Skill skill : getAllSkills())
+-		{
+-			storePetSkills(skill.getId(), skill.getLevel());
+-		}
++		storeAllPetSkills();
+ 		
+ 		DecayTaskManager.getInstance().add(this);
+ 		if (owner != null)
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Summon.java b/java/org/l2jmobius/gameserver/entity/actor/Summon.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Summon.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Summon.java
+@@ -512,7 +512,7 @@ public abstract class Summon extends Playable
+ 			{
+ 				if (isPet())
+ 				{
+-					getSkills().forEach((id, skill) -> asPet().storePetSkills(id, skill.getLevel()));
++					asPet().storeAllPetSkills();
+ 					owner.setPet(null);
+ 				}
+ 				else
+diff --git a/java/org/l2jmobius/gameserver/mechanics/script/LongTimeEvent.java b/java/org/l2jmobius/gameserver/mechanics/script/LongTimeEvent.java
+--- a/java/org/l2jmobius/gameserver/mechanics/script/LongTimeEvent.java
++++ b/java/org/l2jmobius/gameserver/mechanics/script/LongTimeEvent.java
+@@ -155,6 +155,8 @@ public class LongTimeEvent extends Script
+ 			else if (_startDate.after(now))
+ 			{
+ 				final long delay = _startDate.getTime() - System.currentTimeMillis();
++				// Окно уже прошло в этом году и перенесено на следующий: предметы события убираем, как раньше в ветке «прошло».
++				destroyItemsOnEnd();
+ 				UpcomingEventNotice.schedule("season:" + getName(), _eventName, _eventName, _startDate.getTime());
+ 				ThreadPool.schedule(new ScheduleStart(), delay);
+ 				LOGGER.info("Event " + _eventName + " will be started at " + _startDate);
+diff --git a/java/org/l2jmobius/gameserver/managers/UpcomingEventNotice.java b/java/org/l2jmobius/gameserver/managers/UpcomingEventNotice.java
+--- a/java/org/l2jmobius/gameserver/managers/UpcomingEventNotice.java
++++ b/java/org/l2jmobius/gameserver/managers/UpcomingEventNotice.java
+@@ -59,7 +59,7 @@ public final class UpcomingEventNotice
+ 					notice.send(player, time);
+ 				}
+ 			}
+-		}, Math.max(0, startsAt - LEAD_TIME - now));
++		}, Math.max(0, (startsAt - LEAD_TIME - now) + 1000)); // секунда запаса: таймер, сработавший чуть раньше, не должен промолчать
+ 		ThreadPool.schedule(() -> NOTICES.remove(key, notice), startsAt - now);
+ 	}
+ 
+diff --git a/java/org/l2jmobius/gameserver/mechanics/siege/Siege.java b/java/org/l2jmobius/gameserver/mechanics/siege/Siege.java
+--- a/java/org/l2jmobius/gameserver/mechanics/siege/Siege.java
++++ b/java/org/l2jmobius/gameserver/mechanics/siege/Siege.java
+@@ -1137,9 +1137,10 @@ public class Siege implements Siegable
+ 		calendar.set(Calendar.MINUTE, holder.getMinute());
+ 		calendar.set(Calendar.SECOND, 0);
+ 		calendar.set(Calendar.MILLISECOND, 0);
+-		if (calendar.getTimeInMillis() <= System.currentTimeMillis())
++		// Ближайший будущий день из расписания: шаг — неделя, а не весь цикл осад.
++		while (calendar.getTimeInMillis() <= System.currentTimeMillis())
+ 		{
+-			calendar.add(Calendar.WEEK_OF_YEAR, SiegeManager.getInstance().getSiegeCycle());
++			calendar.add(Calendar.WEEK_OF_YEAR, 1);
+ 		}
+ 		CastleManager.getInstance().registerSiegeDate(_castle.getResidenceId(), calendar.getTimeInMillis());
+ 		saveSiegeDate();

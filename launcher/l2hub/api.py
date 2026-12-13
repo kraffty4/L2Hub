@@ -2020,7 +2020,8 @@ class Api:
 
     def server_event_schedule(self, chronicle_id: str) -> dict:
         try:
-            return {"ok": True, "rows": event_schedule.state(catalog.profile(chronicle_id))}
+            profile = catalog.profile(chronicle_id)
+            return {"ok": True, "rows": event_schedule.state(profile), "ready": event_schedule.ready(profile)}
         except (ValueError, KeyError, OSError) as e:
             return {"ok": False, "error": str(e)}
 
