@@ -319,6 +319,7 @@ public class PhantomHunterManager
 	private static final long SHY_TIME = 1800000;
 
 	/** Заготовки названий лавок (до 29 знаков). */
+	// Keep literal tr() calls so tools/phantoms_lang.py can discover and validate each translation key.
 	static String randomStoreTitle()
 	{
 		return switch (Rnd.get(8))
