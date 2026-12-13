@@ -238,7 +238,7 @@ public final class PhantomTwinks
 			return;
 		}
 
-		list.setTitle(PhantomHunterManager.STORE_TITLES[Rnd.get(PhantomHunterManager.STORE_TITLES.length)]);
+		list.setTitle(PhantomHunterManager.randomStoreTitle());
 		if (!twink.isSitting())
 		{
 			twink.sitDown();
