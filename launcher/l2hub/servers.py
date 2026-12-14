@@ -327,6 +327,20 @@ def db_query(p: dict | str, sql: str) -> list[list[str]]:
     return [row for row in rows if len(row) == width]  # строка не той ширины — битая, мимо: распаковка у вызывающих не падает
 
 
+def db_script(p: dict, sql: str, ragged: bool = False) -> list[list[str]]:
+    """Как db_query, но запрос идёт клиенту через stdin: длинный пакет (сотни UPDATE в одной транзакции) не помещается в командную
+    строку Windows. Клиент останавливается на первой ошибке; незакрытая транзакция при этом откатывается. ragged — строки разной
+    ширины не отбрасывать (пустое последнее поле клиент отдаёт как есть)."""
+    r = subprocess.run([str(a) for a in [*_db_client(p), p["database"], "-N", "-B"]], input=sql.encode("utf-8"), capture_output=True,
+                       timeout=120, creationflags=subprocess.CREATE_NO_WINDOW)
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr.decode("utf-8", "replace").strip() or "ошибка запроса к базе")
+    lines = [line[:-1] if line.endswith("\r") else line for line in r.stdout.decode("utf-8", "replace").split("\n")]
+    rows = [line.split("\t") for line in lines if line]
+    width = max((len(row) for row in rows), default=0)
+    return rows if ragged else [row for row in rows if len(row) == width]
+
+
 # Аккаунт фантомов — персонажей без клиента (патч 0007, ключ PhantomAccount в Phantoms.ini). Это не люди:
 # в онлайне и в списке персонажей их не показываем. Другое имя — в профиле: "phantoms": {"account": "..."}.
 PHANTOM_ACCOUNT = "l2hub_phantom"

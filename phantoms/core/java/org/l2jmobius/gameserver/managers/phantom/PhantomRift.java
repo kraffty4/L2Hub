@@ -234,7 +234,7 @@ public class PhantomRift
 			run.entered = false;
 			run.startedAt = now; // страховка по времени считает и сбор; при входе enter() начнёт отсчёт заново
 			_run = run;
-			PhantomChat.getInstance().hunterShout(leader, String.format(GATHER_SHOUTS[Rnd.get(GATHER_SHOUTS.length)], TYPE_NAMES[type], run.members.size() + 1));
+			PhantomChat.getInstance().hunterShout(leader, String.format(PhantomSpeech.line(GATHER_SHOUTS[Rnd.get(GATHER_SHOUTS.length)]), PhantomSpeech.line(TYPE_NAMES[type]), run.members.size() + 1));
 			callPlayers(run, live);
 			LOGGER.info(PhantomRift.class.getSimpleName() + ": " + leader.getName() + " gathers for a rift (tier " + type + ", " + (run.members.size() + 1) + " hunters) and calls live players.");
 			return;
@@ -257,7 +257,7 @@ public class PhantomRift
 	 */
 	private boolean enter(Run run, Player leader, long now)
 	{
-		PhantomChat.getInstance().hunterShout(leader, String.format(GO_SHOUTS[Rnd.get(GO_SHOUTS.length)], TYPE_NAMES[run.type]));
+		PhantomChat.getInstance().hunterShout(leader, String.format(PhantomSpeech.line(GO_SHOUTS[Rnd.get(GO_SHOUTS.length)]), PhantomSpeech.line(TYPE_NAMES[run.type])));
 		// Кто не в зале ожидания: охотника — туда; живого (не дошёл) — из пати, иначе Mobius не пустит никого.
 		if (leader.isInParty())
 		{
@@ -413,7 +413,7 @@ public class PhantomRift
 	{
 		for (Player player : live)
 		{
-			player.sendMessage(tr("Пешки идут в Dimensional Rift (") + TYPE_NAMES[run.type] + tr(") — .rift join: вступить, .rift go: телепорт к ним"));
+			player.sendMessage(tr("Пешки идут в Dimensional Rift (") + PhantomSpeech.line(TYPE_NAMES[run.type]) + tr(") — .rift join: вступить, .rift go: телепорт к ним"));
 		}
 	}
 
@@ -442,7 +442,7 @@ public class PhantomRift
 				if (!PhantomManager.getInstance().isPhantom(player) && (riftType(player.getLevel()) == run.type) && !player.isInParty() && !run.whispered.contains(Integer.valueOf(id)) && !run.players.contains(Integer.valueOf(id)))
 				{
 					run.whispered.add(Integer.valueOf(id));
-					PhantomCompanionManager.whisper(hunter, player, String.format(WHISPER_LINES[Rnd.get(WHISPER_LINES.length)], TYPE_NAMES[run.type]));
+					PhantomCompanionManager.whisper(hunter, player, String.format(PhantomSpeech.line(WHISPER_LINES[Rnd.get(WHISPER_LINES.length)]), PhantomSpeech.line(TYPE_NAMES[run.type])));
 					return;
 				}
 			}
@@ -503,7 +503,7 @@ public class PhantomRift
 		run.players.add(Integer.valueOf(player.getObjectId()));
 		if (player.isInParty())
 		{
-			PhantomCompanionManager.partySay(leader, Rnd.nextBoolean() ? player.getName() + ", велкам в рифт" : "о, " + player.getName() + " с нами, норм");
+			PhantomCompanionManager.partySay(leader, PhantomSpeech.format(Rnd.nextBoolean() ? "%s, велкам в рифт" : "о, %s с нами, норм", player.getName()));
 		}
 		LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " (" + player.getLevel() + ") joins the rift party (tier " + run.type + ").");
 		return null;
@@ -542,7 +542,7 @@ public class PhantomRift
 			player.sendMessage(tr("Сейчас пешки в Rift не собираются."));
 			return;
 		}
-		player.sendMessage(tr("Пешки собираются в Dimensional Rift (") + TYPE_NAMES[run.type] + tr("), лидер — ") + leader.getName() + tr(", в пати ") + (leader.isInParty() ? leader.getParty().getMemberCount() : 1) + tr("."));
+		player.sendMessage(tr("Пешки собираются в Dimensional Rift (") + PhantomSpeech.line(TYPE_NAMES[run.type]) + tr("), лидер — ") + leader.getName() + tr(", в пати ") + (leader.isInParty() ? leader.getParty().getMemberCount() : 1) + tr("."));
 		player.sendMessage(tr("До входа ~") + Math.max(0, (run.gatherUntil - System.currentTimeMillis()) / 1000) + tr(" с. .rift join — вступить, .rift go — телепорт к ним."));
 	}
 

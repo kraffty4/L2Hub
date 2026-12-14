@@ -172,6 +172,24 @@
     return `<div class="mcards">${state.modes.map((m) => `<button class="mcard${m.active ? ' on' : ''}" data-mode="${m.id}" title="${esc(m.note)}"><b>${esc(m.title)}</b><span>${esc(m.short)}</span></button>`).join('')}</div>${line ? `<p class="phint">${esc(line.trim())}</p>` : ''}`;
   }
 
+  // Набор населения (population.py): имена, прозвища и характеры пешек. Меняется с запуска гейма, пешки при этом те же.
+  function populationBlock() {
+    const pop = state.population;
+    if (!pop) return '';
+    const auto = pop.packs.find((x) => x.id === pop.auto && !x.error);
+    const options = [`<option value="auto"${pop.choice === 'auto' ? ' selected' : ''}>По языку игры</option>`,
+      `<option value="default"${pop.choice === 'default' ? ' selected' : ''}>Исходные имена</option>`,
+      ...pop.packs.filter((x) => !x.error).map((x) => `<option value="${esc(x.id)}"${pop.choice === x.id ? ' selected' : ''}>${esc(x.title)}</option>`)];
+    const broken = pop.packs.filter((x) => x.error);
+    const active = pop.packs.find((x) => x.id === pop.active);
+    return `<div class="phunters ppop"><div class="phunters-h"><span class="prow-t">Имена пешек</span><select class="field" id="popChoice" aria-label="Имена пешек">${options.join('')}</select>
+      ${active ? `<small><span>В наборе имён для этого мира:</span> <span>${active.covered}</span> <span>из</span> <span>${pop.hunters}</span></small>` : ''}</div>
+      ${pop.choice === 'auto' ? `<div class="note"><span>${auto ? 'Сейчас по языку игры:' : 'Сейчас по языку игры: исходные имена.'}</span>${auto ? ` <span>${esc(auto.title)}</span>` : ''}</div>` : ''}
+      <div class="note">Набор меняет имена, прозвища и характеры пешек. Уровни, вещи, кланы и отношения остаются при них. Имена сменятся с запуска гейма.</div>
+      <div class="note"><span>Свой набор — файл в папке</span> <code>${esc(pop.folder)}</code></div>
+      ${broken.map((x) => `<div class="note bad-text"><span>${esc(x.title)}</span>: <span>${esc(x.error)}</span></div>`).join('')}</div>`;
+  }
+
   function huntersBlock() {
     const hm = state.huntersMax;
     if (!hm) return '';
@@ -237,7 +255,7 @@
     slots.length = 0;
     box.innerHTML = `<div class="ppage-h"><h2>${esc(p.title)}</h2>${rows.length > 1 && p.bulk !== false ? `<span class="c">${onN} из ${rows.length}</span><span class="spacer"></span><button class="sbtn mini" data-all="1"${canOn ? '' : ' disabled'}>Включить все</button><button class="sbtn mini" data-all="0"${onN ? '' : ' disabled'}>Выключить все</button>` : ''}</div>
       ${p.about && (p.kind !== 'mode' || state.ok) ? `<p class="pabout">${esc(p.about)}</p>` : ''}
-      ${p.kind === 'mode' ? modeBlock() : ''}${p.kind === 'people' ? huntersBlock() : ''}
+      ${p.kind === 'mode' ? modeBlock() : ''}${p.kind === 'people' ? huntersBlock() + populationBlock() : ''}
       <div id="rateMain"></div>${subsHtml(p)}${p.fine.length ? fold('fine', 'Тонкие рейты: группа, шансы, рейды, хербы, квесты, манор') : ''}
       ${p.kind === 'events' ? fold('cal', 'Календарь и расписание PvP') : ''}
       ${p.absent.length ? `<p class="phint pabsent">В этой сборке пока нет: ${esc(p.absent.join(', '))}.</p>` : ''}`;
@@ -575,7 +593,19 @@
     return res;
   }
 
+  function bindPopulation() {
+    const choice = el('popChoice');
+    if (!choice) return;
+    choice.onchange = async () => {
+      const res = await api.set_population(selected, choice.value);
+      if (!res.ok) { toast(res.error, true); choice.value = state.population.choice; return; }
+      toast(res.restart ? 'Набор выбран. Имена сменятся после перезапуска гейма.' : 'Набор выбран. Имена сменятся с запуска гейма.');
+      await loadSchema();
+    };
+  }
+
   function bindHunters() {
+    bindPopulation();
     const num = el('huntersMax');
     if (!num) return;
     const hm = state.huntersMax;

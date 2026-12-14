@@ -1616,7 +1616,7 @@ public final class PhantomThanatos
 		{
 			_strikeAt = now + Rnd.get(FORESHADOW_MIN, FORESHADOW_MAX);
 			victim.getVariables().set(MARK_VARIABLE, now + PLAYER_GAP);
-			victim.sendMessage(OMENS[Rnd.get(OMENS.length)]);
+			victim.sendMessage(PhantomSpeech.line(OMENS[Rnd.get(OMENS.length)]));
 		}
 		LOGGER.info(getClass().getSimpleName() + ": " + me.getName() + " hunts " + victim.getName() + " (" + victim.getLevel() + (PhantomManager.getInstance().isPhantom(victim) ? "" : ", player") + (chosen ? "" : ", fights back") + ").");
 	}
@@ -1898,7 +1898,7 @@ public final class PhantomThanatos
 		if ((now - _lastShout) >= SHOUT_GAP)
 		{
 			_lastShout = now;
-			PhantomChat.getInstance().hunterAlarm(witness, String.format(ALARMS[Rnd.get(ALARMS.length)], _spot != null ? _spot.name : PhantomRaid.placeOf(me)));
+			PhantomChat.getInstance().hunterAlarm(witness, String.format(PhantomSpeech.line(ALARMS[Rnd.get(ALARMS.length)]), PhantomText.spotName(_spot != null ? _spot.name : PhantomRaid.placeOf(me))));
 			LOGGER.info(getClass().getSimpleName() + ": " + witness.getName() + " saw " + me.getName() + ".");
 		}
 		if (((now - _lastHunt) >= HUNT_GAP) && PhantomRaid.getInstance().hunt(me, now))
@@ -1935,7 +1935,7 @@ public final class PhantomThanatos
 	{
 		final boolean hunter = PhantomManager.getInstance().isPhantom(victim);
 		LOGGER.info(getClass().getSimpleName() + ": " + me.getName() + " killed " + victim.getName() + " (" + victim.getLevel() + (hunter ? "" : ", player") + "); casts " + CASTS + ".");
-		PhantomNews.post("thanatos", "Танатос забрал " + (hunter ? "пешку " : "игрока ") + victim.getName() + " (" + victim.getLevel() + ")", me.getName(), victim);
+		PhantomNews.post("thanatos", PhantomSpeech.format(hunter ? "Танатос забрал пешку %s (%s)" : "Танатос забрал игрока %s (%s)", victim.getName(), victim.getLevel()), me.getName(), victim);
 		// Голос: живому — шёпотом; об охотнике — вслух, если рядом слышит живой (иначе мозги не звать).
 		if (!hunter || _selfTest)
 		{
@@ -1983,9 +1983,9 @@ public final class PhantomThanatos
 		// Вернётся другим (решение автора 2026-10-24: «после убийства танатоса меняется его класс и шмотки»).
 		final PhantomTemplate template = PhantomData.getInstance().getReaper();
 		final String body = template == null ? "?" : nextBody(template);
-		final String by = killer == null ? "" : ": его убил " + (PhantomManager.getInstance().isPhantom(killer) ? "пешка " : "игрок ") + killer.getName() + " (" + killer.getLevel() + ")";
+		final String by = killer == null ? "" : PhantomSpeech.format(PhantomManager.getInstance().isPhantom(killer) ? ": его убил пешка %s (%s)" : ": его убил игрок %s (%s)", killer.getName(), killer.getLevel());
 		LOGGER.info(getClass().getSimpleName() + ": " + me.getName() + " died" + (killer != null ? " (" + killer.getName() + ")" : "") + "; back in 24 h as body " + body + "; casts " + CASTS + ".");
-		PhantomNews.post("thanatos", "Танатос пал" + by + ". Сутки его не будет", killer != null ? killer.getName() : me.getName(), me);
+		PhantomNews.post("thanatos", PhantomSpeech.format("Танатос пал%s. Сутки его не будет", by), killer != null ? killer.getName() : me.getName(), me);
 		// Голос: последнее слово вслух; party — сколько было в охоте, без охоты — сколько били его в последние полминуты.
 		if ((killer != null) && (liveNear(me) || _selfTest))
 		{

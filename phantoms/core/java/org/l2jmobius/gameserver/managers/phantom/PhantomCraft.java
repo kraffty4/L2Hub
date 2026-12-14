@@ -109,7 +109,7 @@ final class PhantomCraft
 			addWorkshopItem(player, recipe, fee);
 		}
 
-		String title = TITLES[Rnd.get(TITLES.length)];
+		String title = PhantomSpeech.line(TITLES[Rnd.get(TITLES.length)]);
 		if (title.length() > 29)
 		{
 			title = title.substring(0, 29);

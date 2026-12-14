@@ -807,7 +807,7 @@ public final class PhantomRaid
 	private Raid start(Player leader, List<Player> team, Creature boss, Location rally, long now, boolean thanatos)
 	{
 		final Raid raid = new Raid(leader, boss, rally, place(boss), now, thanatos);
-		final String what = raid.thanatos ? "" : raid.epic ? "эпика " : raid.superChampion ? "легендарного чемпиона " : "";
+		final String what = raid.thanatos ? "" : raid.epic ? tr("эпика ") : raid.superChampion ? tr("легендарного чемпиона ") : "";
 		formParty(leader, team, rally, raid.members);
 		final List<String> names = names(raid);
 		final long gather = (raid.stageUntil - now) / 60000;
@@ -815,13 +815,13 @@ public final class PhantomRaid
 
 		if (raid.thanatos)
 		{
-			shout(leader, Rnd.nextBoolean() ? "собираем охоту на Танатоса! он у " + raid.place + ", все 70+ — ко мне, .raid" : "Танатос у " + raid.place + " — идём его валить, кто 70+ — .raid, через минуту выходим");
-			PhantomNews.post("thanatos", "Пешки " + leader.getName() + " (" + (raid.members.size() + 1) + ") собирают охоту на Танатоса", leader.getName(), leader);
+			shout(leader, PhantomSpeech.format(Rnd.nextBoolean() ? "собираем охоту на Танатоса! он у %s, все 70+ — ко мне, .raid" : "Танатос у %s — идём его валить, кто 70+ — .raid, через минуту выходим", PhantomText.spotName(raid.place)));
+			PhantomNews.post("thanatos", PhantomSpeech.format("Пешки %s (%s) собирают охоту на Танатоса", leader.getName(), raid.members.size() + 1), leader.getName(), leader);
 		}
 		else
 		{
 			final String[] shouts = raid.epic ? EPIC_GATHER_SHOUTS : raid.superChampion ? SUPER_GATHER_SHOUTS : GATHER_SHOUTS;
-			shout(leader, String.format(shouts[Rnd.get(shouts.length)], raid.bossName, raid.bossLevel, raid.place, gather));
+			shout(leader, String.format(PhantomSpeech.line(shouts[Rnd.get(shouts.length)]), raid.bossName, raid.bossLevel, PhantomText.spotName(raid.place), gather));
 		}
 		// Самопроверка EPIC: живого играет охотник рейда (не хилер) — он и в пати, и в списке живых.
 		if (raid.epic && _selfTestEpic)
@@ -840,7 +840,7 @@ public final class PhantomRaid
 		}
 		if (raid.epic)
 		{
-			PhantomNews.post("epic_raid", "Пешки " + leader.getName() + " (" + (raid.members.size() + 1) + ") собирают рейд на эпика " + raid.bossName + " (" + raid.bossLevel + " ур.) у " + raid.place + " и ждут живых", leader.getName(), leader);
+			PhantomNews.post("epic_raid", PhantomSpeech.format("Пешки %s (%s) собирают рейд на эпика %s (%s ур.) у %s и ждут живых", leader.getName(), raid.members.size() + 1, raid.bossName, raid.bossLevel, PhantomText.spotName(raid.place)), leader.getName(), leader);
 		}
 		callPlayers(raid, what);
 		return raid;
@@ -1077,7 +1077,7 @@ public final class PhantomRaid
 						else if (!raid.playersArrived && ((now - raid.lastCall) >= EPIC_CALL_GAP) && (now < raid.stageUntil))
 						{
 							raid.lastCall = now;
-							shout(player, String.format(EPIC_CALL_SHOUTS[Rnd.get(EPIC_CALL_SHOUTS.length)], raid.bossName, raid.place));
+							shout(player, String.format(PhantomSpeech.line(EPIC_CALL_SHOUTS[Rnd.get(EPIC_CALL_SHOUTS.length)]), raid.bossName, PhantomText.spotName(raid.place)));
 							callPlayers(raid, tr("эпика "));
 						}
 					}
@@ -1089,7 +1089,7 @@ public final class PhantomRaid
 					// Эпик без живого игрока у сбора не бьют: охотники не забирают эпиков себе (решение автора 2026-10-23).
 					if (raid.epic && !playersAtRally(raid))
 					{
-						dismiss(raid, player, "no live player came", Rnd.nextBoolean() ? "никто не пришёл на " + raid.bossName + ", расходимся" : "без живых " + raid.bossName + " не потянем, в другой раз");
+						dismiss(raid, player, "no live player came", PhantomSpeech.format(Rnd.nextBoolean() ? "никто не пришёл на %s, расходимся" : "без живых %s не потянем, в другой раз", raid.bossName));
 						_nextEpic = Math.max(_nextEpic, now + EPIC_NO_SHOW);
 						return Drive.DONE;
 					}
@@ -1118,7 +1118,7 @@ public final class PhantomRaid
 					{
 						player.standUp();
 					}
-					PhantomCompanionManager.partySay(player, raid.thanatos ? (Rnd.nextBoolean() ? "за мной, валим жнеца!" : "все на Танатоса!") : Rnd.nextBoolean() ? "го, бьём " + raid.bossName + "!" : "погнали!");
+					PhantomCompanionManager.partySay(player, raid.thanatos ? (Rnd.nextBoolean() ? "за мной, валим жнеца!" : "все на Танатоса!") : Rnd.nextBoolean() ? PhantomSpeech.format("го, бьём %s!", raid.bossName) : "погнали!");
 					// Голос Танатоса (раздел 4.45): охота вступила в бой — раз на охоту.
 					if (raid.thanatos)
 					{
@@ -1153,7 +1153,7 @@ public final class PhantomRaid
 							PhantomGestures.getInstance().onRaidKilled(hunters);
 						}
 						final List<String> names = names(raid);
-						shout(player, String.format(WIN_SHOUTS[Rnd.get(WIN_SHOUTS.length)], raid.bossName, names.size() > 1 ? String.join(", ", names.subList(1, names.size())) : "всем"));
+						shout(player, String.format(PhantomSpeech.line(WIN_SHOUTS[Rnd.get(WIN_SHOUTS.length)]), raid.bossName, names.size() > 1 ? String.join(", ", names.subList(1, names.size())) : PhantomSpeech.line("всем")));
 						return Drive.LEADS;
 					}
 					if (now >= raid.stageUntil)
@@ -1297,7 +1297,7 @@ public final class PhantomRaid
 				player.sendMessage(raid.bossName + tr(" ушёл к ") + PhantomText.spotName(raid.place) + tr(" — рейд идёт следом: .raid go."));
 			}
 		}
-		PhantomCompanionManager.partySay(leader, raid.thanatos ? "он сбежал, за ним!" : raid.bossName + " ушёл, за ним!");
+		PhantomCompanionManager.partySay(leader, raid.thanatos ? "он сбежал, за ним!" : PhantomSpeech.format("%s ушёл, за ним!", raid.bossName));
 		return true;
 	}
 
@@ -1666,7 +1666,7 @@ public final class PhantomRaid
 		{
 			next.getParty().changePartyLeader(next.getName());
 		}
-		PhantomCompanionManager.partySay(next, Rnd.nextBoolean() ? oldLeader.getName() + " лёг, веду я! не расходимся" : "лидер упал — слушаем меня, бьём дальше");
+		PhantomCompanionManager.partySay(next, Rnd.nextBoolean() ? PhantomSpeech.format("%s лёг, веду я! не расходимся", oldLeader.getName()) : "лидер упал — слушаем меня, бьём дальше");
 		LOGGER.info(getClass().getSimpleName() + ": " + oldLeader.getName() + " is down, " + next.getName() + " leads the raid on " + raid.bossName + " (boss " + bossHp(raid) + "% HP, alive " + alive(raid) + ").");
 	}
 
@@ -1674,7 +1674,7 @@ public final class PhantomRaid
 	{
 		raid.result = "fail";
 		LOGGER.info(getClass().getSimpleName() + ": " + leader.getName() + "'s raid on " + raid.bossName + " failed (" + why + ") after " + ((System.currentTimeMillis() - raid.started) / 1000) + " s, the boss has " + bossHp(raid) + "% HP; " + participants(raid) + ".");
-		shout(leader, String.format(FAIL_SHOUTS[Rnd.get(FAIL_SHOUTS.length)], raid.bossName));
+		shout(leader, String.format(PhantomSpeech.line(FAIL_SHOUTS[Rnd.get(FAIL_SHOUTS.length)]), raid.bossName));
 		if (raid.epic)
 		{
 			// Измор: не регенит HUNTER_EPIC_EXHAUST минут — следующий заход скоро и с того же HP.
@@ -1684,11 +1684,11 @@ public final class PhantomRaid
 				PhantomEpics.getInstance().exhaust(raid.boss, PhantomHuntersConfig.HUNTER_EPIC_EXHAUST);
 				_nextEpic = System.currentTimeMillis() + EPIC_AFTER_FAIL;
 			}
-			PhantomNews.post("epic_raid", "Рейд пешек " + leader.getName() + " на эпика " + raid.bossName + " не удался: у босса " + bossHp(raid) + "% HP" + (fought && (PhantomHuntersConfig.HUNTER_EPIC_EXHAUST > 0) ? ", он измотан и " + PhantomHuntersConfig.HUNTER_EPIC_EXHAUST + " мин не восстановится" : ""), leader.getName(), leader);
+			PhantomNews.post("epic_raid", PhantomSpeech.format("Рейд пешек %s на эпика %s не удался: у босса %s%% HP", leader.getName(), raid.bossName, bossHp(raid)) + (fought && (PhantomHuntersConfig.HUNTER_EPIC_EXHAUST > 0) ? PhantomSpeech.format(", он измотан и %s мин не восстановится", PhantomHuntersConfig.HUNTER_EPIC_EXHAUST) : ""), leader.getName(), leader);
 		}
 		else if (raid.thanatos)
 		{
-			PhantomNews.post("thanatos", "Охота на Танатоса не удалась" + (raid.boss.isDead() ? "" : ": он ушёл живым"), leader.getName(), leader);
+			PhantomNews.post("thanatos", PhantomSpeech.line("Охота на Танатоса не удалась") + (raid.boss.isDead() ? "" : PhantomSpeech.line(": он ушёл живым")), leader.getName(), leader);
 		}
 	}
 
@@ -1877,7 +1877,7 @@ public final class PhantomRaid
 		}
 		player.joinParty(leader.getParty());
 		raid.players.add(player.getObjectId());
-		PhantomCompanionManager.partySay(leader, Rnd.nextBoolean() ? player.getName() + ", велкам, держись за хилом" : "о, " + player.getName() + " с нами, норм");
+		PhantomCompanionManager.partySay(leader, PhantomSpeech.format(Rnd.nextBoolean() ? "%s, велкам, держись за хилом" : "о, %s с нами, норм", player.getName()));
 		LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " (" + player.getLevel() + ") joins the raid on " + raid.bossName + ".");
 		return null;
 	}
@@ -2144,8 +2144,8 @@ public final class PhantomRaid
 				final Watch watch = new Watch(leader, spawn, rally, place(spawn.getX(), spawn.getY(), spawn.getTemplate().getName()), respawn.at());
 				formParty(leader, new ArrayList<>(members.subList(0, Math.min(members.size(), PhantomHuntersConfig.HUNTER_RAID_MAX - 1))), rally, watch.members);
 				LOGGER.info(getClass().getSimpleName() + ": " + leader.getName() + " (" + leader.getLevel() + ") watches the respawn of " + watch.bossName + " (" + watch.bossLevel + ") at " + watch.place + " with " + watch.members.size() + " hunters, " + ((respawn.at() - now) / 1000) + " s left.");
-				shout(leader, String.format(WATCH_SHOUTS[Rnd.get(WATCH_SHOUTS.length)], watch.bossName, watch.bossLevel, watch.place));
-				PhantomNews.post("raid_killed", "Пешки " + leader.getName() + " (" + (watch.members.size() + 1) + ") караулят респ РБ " + watch.bossName + " (" + watch.bossLevel + " ур.) у " + watch.place, leader.getName(), leader);
+				shout(leader, String.format(PhantomSpeech.line(WATCH_SHOUTS[Rnd.get(WATCH_SHOUTS.length)]), watch.bossName, watch.bossLevel, PhantomText.spotName(watch.place)));
+				PhantomNews.post("raid_killed", PhantomSpeech.format("Пешки %s (%s) караулят респ РБ %s (%s ур.) у %s", leader.getName(), watch.members.size() + 1, watch.bossName, watch.bossLevel, PhantomText.spotName(watch.place)), leader.getName(), leader);
 				return watch;
 			}
 		}
@@ -2179,7 +2179,7 @@ public final class PhantomRaid
 				// Порог проклятия теперь виден по миньонам; босс встал там, где рейды не ходят, — как у плана.
 				if ((boss.getInstanceId() != 0) || boss.isInsideZone(ZoneId.PEACE) || boss.isInsideZone(ZoneId.SIEGE) || (leader.getLevel() > curseLevel(boss)))
 				{
-					watch.endText = String.format(WATCH_GONE_SHOUTS[Rnd.get(WATCH_GONE_SHOUTS.length)], watch.bossName);
+					watch.endText = String.format(PhantomSpeech.line(WATCH_GONE_SHOUTS[Rnd.get(WATCH_GONE_SHOUTS.length)]), watch.bossName);
 				}
 				else
 				{
@@ -2191,7 +2191,7 @@ public final class PhantomRaid
 		}
 		if (now > (watch.respawnAt + WATCH_LATE))
 		{
-			watch.endText = String.format(WATCH_GONE_SHOUTS[Rnd.get(WATCH_GONE_SHOUTS.length)], watch.bossName);
+			watch.endText = String.format(PhantomSpeech.line(WATCH_GONE_SHOUTS[Rnd.get(WATCH_GONE_SHOUTS.length)]), watch.bossName);
 		}
 	}
 
@@ -2227,7 +2227,7 @@ public final class PhantomRaid
 		PhantomHunterManager.raidBuff(leader);
 		_nextRaid = Math.max(_nextRaid, now + interval());
 		LOGGER.info(getClass().getSimpleName() + ": " + boss.getName() + " is up, " + leader.getName() + "'s watch becomes a raid: " + String.join(", ", names(raid)) + "; fight in " + (WATCH_READY / 1000) + " s.");
-		shout(leader, String.format(WATCH_UP_SHOUTS[Rnd.get(WATCH_UP_SHOUTS.length)], raid.bossName));
+		shout(leader, String.format(PhantomSpeech.line(WATCH_UP_SHOUTS[Rnd.get(WATCH_UP_SHOUTS.length)]), raid.bossName));
 		callPlayers(raid, "");
 		return raid;
 	}
@@ -2295,14 +2295,14 @@ public final class PhantomRaid
 		}
 		_rival = rival;
 		LOGGER.info(getClass().getSimpleName() + ": " + plan.leader().getName() + " brings a second raid to " + first.bossName + (rival.desperate ? ", will not wait." : ", waits in the queue."));
-		PhantomNews.post("raid_killed", "Пешки " + plan.leader().getName() + " и " + nameOf(first.leaderId) + " не поделили РБ " + first.bossName + " (" + first.bossLevel + " ур.) у " + first.place, plan.leader().getName(), plan.leader());
-		shout(plan.leader(), String.format(RIVAL_CLAIM_SHOUTS[Rnd.get(RIVAL_CLAIM_SHOUTS.length)], first.bossName));
+		PhantomNews.post("raid_killed", PhantomSpeech.format("Пешки %s и %s не поделили РБ %s (%s ур.) у %s", plan.leader().getName(), nameOf(first.leaderId), first.bossName, first.bossLevel, PhantomText.spotName(first.place)), plan.leader().getName(), plan.leader());
+		shout(plan.leader(), String.format(PhantomSpeech.line(RIVAL_CLAIM_SHOUTS[Rnd.get(RIVAL_CLAIM_SHOUTS.length)]), first.bossName));
 		ThreadPool.schedule(() ->
 		{
 			final Player leader = World.getPlayer(first.leaderId);
 			if ((leader != null) && (_raid == first) && (first.result == null))
 			{
-				shout(leader, String.format(FIRST_CLAIM_SHOUTS[Rnd.get(FIRST_CLAIM_SHOUTS.length)], first.bossName));
+				shout(leader, String.format(PhantomSpeech.line(FIRST_CLAIM_SHOUTS[Rnd.get(FIRST_CLAIM_SHOUTS.length)]), first.bossName));
 			}
 		}, Rnd.get(8000, 15000));
 	}
@@ -2315,7 +2315,7 @@ public final class PhantomRaid
 	{
 		if (raid.boss.isAlikeDead() || !raid.boss.isSpawned())
 		{
-			dismiss(raid, leader, "the first raid took the boss", String.format(RIVAL_LOST_SHOUTS[Rnd.get(RIVAL_LOST_SHOUTS.length)], raid.bossName));
+			dismiss(raid, leader, "the first raid took the boss", String.format(PhantomSpeech.line(RIVAL_LOST_SHOUTS[Rnd.get(RIVAL_LOST_SHOUTS.length)]), raid.bossName));
 			return true;
 		}
 		final Raid first = _raid;
@@ -2328,14 +2328,14 @@ public final class PhantomRaid
 			else if (!raid.rivalSaid && (now >= raid.stageUntil))
 			{
 				raid.rivalSaid = true;
-				shout(leader, String.format(RIVAL_DESPERATE_SHOUTS[Rnd.get(RIVAL_DESPERATE_SHOUTS.length)], raid.bossName));
+				shout(leader, String.format(PhantomSpeech.line(RIVAL_DESPERATE_SHOUTS[Rnd.get(RIVAL_DESPERATE_SHOUTS.length)]), raid.bossName));
 			}
 			return false;
 		}
 		if (!raid.rivalSaid)
 		{
 			raid.rivalSaid = true;
-			shout(leader, String.format(RIVAL_TURN_SHOUTS[Rnd.get(RIVAL_TURN_SHOUTS.length)], raid.bossName));
+			shout(leader, String.format(PhantomSpeech.line(RIVAL_TURN_SHOUTS[Rnd.get(RIVAL_TURN_SHOUTS.length)]), raid.bossName));
 		}
 		if (!PhantomHuntersConfig.HUNTER_RAID_TAKE_BUSY && raid.boss.isInCombat())
 		{
@@ -2403,9 +2403,9 @@ public final class PhantomRaid
 		if (winner != null)
 		{
 			PhantomRelations.getInstance().record(leader, winner, PhantomRelations.Kind.CONTESTED);
-			PhantomNews.post("raid_killed", "Пешки " + winner.getName() + " отбили РБ " + raid.bossName + " (" + raid.bossLevel + " ур.) у пешек " + leader.getName(), winner.getName(), winner);
+			PhantomNews.post("raid_killed", PhantomSpeech.format("Пешки %s отбили РБ %s (%s ур.) у пешек %s", winner.getName(), raid.bossName, raid.bossLevel, leader.getName()), winner.getName(), winner);
 		}
-		dismiss(raid, leader, "lost the race for the boss: " + (int) raid.damageDone + " damage against " + (int) other.damageDone, String.format(RIVAL_LOST_SHOUTS[Rnd.get(RIVAL_LOST_SHOUTS.length)], raid.bossName));
+		dismiss(raid, leader, "lost the race for the boss: " + (int) raid.damageDone + " damage against " + (int) other.damageDone, String.format(PhantomSpeech.line(RIVAL_LOST_SHOUTS[Rnd.get(RIVAL_LOST_SHOUTS.length)]), raid.bossName));
 		return true;
 	}
 

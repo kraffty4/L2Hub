@@ -215,7 +215,7 @@ public final class PhantomLearning
 			final long until = now + (PhantomHuntersConfig.HUNTER_LEARNING_ANSWER_WAIT * 1000L);
 			_questions.put(pair(hunter, player), new Pending(spot, until));
 			_nextQuestion.put(hunter.getObjectId(), now + (PhantomHuntersConfig.HUNTER_LEARNING_QUESTION_COOLDOWN * 1000L));
-			final String question = "ты качался на споте «" + spot + "»? мне " + hunter.getLevel() + "-му, стоит тут качаться или лучше мобов послабее?";
+			final String question = PhantomSpeech.format("ты качался на споте «%s»? мне %s-му, стоит тут качаться или лучше мобов послабее?", spot, hunter.getLevel());
 			final String context = "Ты пробуешь спот «" + spot + "», но своих наблюдений пока мало. Задай " + player.getName() + " один короткий вопрос: стоит ли тебе здесь качаться или лучше поискать мобов послабее. Не обещай действий и не используй теги.";
 			PhantomChat.getInstance().hunterEvent(hunter, player, "LEARNING_ASK", context, question, 0, true);
 			LOGGER.info(getClass().getSimpleName() + ": " + hunter.getName() + " asks " + player.getName() + " about " + spot + ", answer window " + PhantomHuntersConfig.HUNTER_LEARNING_ANSWER_WAIT + " s.");

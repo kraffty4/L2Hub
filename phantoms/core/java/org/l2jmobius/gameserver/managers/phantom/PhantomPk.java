@@ -147,7 +147,7 @@ public final class PhantomPk
 			// Один против ПК — зовёт на помощь в торговый чат.
 			if ((crowd < 2) && (Rnd.get(100) < SHOUT_CHANCE))
 			{
-				PhantomChat.getInstance().hunterShout(voice, "ПК " + pk.getName() + " " + pk.getLevel() + " лвл тут, кто рядом — помогите");
+				PhantomChat.getInstance().hunterShout(voice, PhantomSpeech.format("ПК %s %s лвл тут, кто рядом — помогите", pk.getName(), pk.getLevel()));
 			}
 		}
 	}
@@ -305,7 +305,7 @@ public final class PhantomPk
 		LOGGER.info(PhantomPk.class.getSimpleName() + ": " + hunter.getName() + " (" + hunter.getLevel() + ") runs from " + pk.getName() + " (" + pk.getLevel() + ").");
 		if (shout && (Rnd.get(100) < SHOUT_CHANCE))
 		{
-			PhantomChat.getInstance().hunterShout(hunter, Rnd.nextBoolean() ? "осторожно, ПК " + pk.getName() + " " + pk.getLevel() + " лвл тут бегает" : "ПК " + pk.getName() + " режет народ, не ходите сюда");
+			PhantomChat.getInstance().hunterShout(hunter, Rnd.nextBoolean() ? PhantomSpeech.format("осторожно, ПК %s %s лвл тут бегает", pk.getName(), pk.getLevel()) : PhantomSpeech.format("ПК %s режет народ, не ходите сюда", pk.getName()));
 		}
 	}
 
@@ -318,7 +318,7 @@ public final class PhantomPk
 		LOGGER.info(getClass().getSimpleName() + ": " + hunter.getName() + " killed " + victim.getName() + " for revenge (karma " + karma + ").");
 		final String ending = hunter.getAppearance().isFemale() ? "а" : "";
 		// Обидчик отбивался (флаг) — по правилам это ПвП, кармы нет.
-		PhantomNews.post("pk", "Кровь за кровь: " + hunter.getName() + " (пешка, " + hunter.getLevel() + ") отомстил" + ending + " игроку " + victim.getName() + " (" + victim.getLevel() + ")" + (karma > 0 ? " — и стал" + ending + " ПК" : ""), hunter.getName(), hunter);
+		PhantomNews.post("pk", PhantomSpeech.format(karma > 0 ? "Кровь за кровь: %1$s (пешка, %2$s) отомстил%3$s игроку %4$s (%5$s) — и стал%3$s ПК" : "Кровь за кровь: %1$s (пешка, %2$s) отомстил%3$s игроку %4$s (%5$s)", hunter.getName(), hunter.getLevel(), ending, victim.getName(), victim.getLevel()), hunter.getName(), hunter);
 		if (PhantomBanter.audience(hunter))
 		{
 			PhantomChat.getInstance().hunterSay(hunter, Rnd.nextBoolean() ? "кровь за кровь" : "теперь квиты", "PK");
@@ -331,7 +331,7 @@ public final class PhantomPk
 	void onPkKilled(Player pk, Player killer)
 	{
 		LOGGER.info(getClass().getSimpleName() + ": PK " + pk.getName() + " was killed by " + killer.getName() + ".");
-		PhantomNews.post("pk", "ПК " + pk.getName() + " (" + pk.getLevel() + ") получил по заслугам: " + (PhantomManager.getInstance().isPhantom(killer) ? "пешка " : "игрок ") + killer.getName() + " (" + killer.getLevel() + ")", killer.getName(), pk);
+		PhantomNews.post("pk", PhantomSpeech.format(PhantomManager.getInstance().isPhantom(killer) ? "ПК %s (%s) получил по заслугам: пешка %s (%s)" : "ПК %s (%s) получил по заслугам: игрок %s (%s)", pk.getName(), pk.getLevel(), killer.getName(), killer.getLevel()), killer.getName(), pk);
 	}
 
 	public static PhantomPk getInstance()

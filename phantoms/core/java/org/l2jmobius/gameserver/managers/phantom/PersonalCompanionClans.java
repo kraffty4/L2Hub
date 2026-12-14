@@ -24,7 +24,7 @@ public final class PersonalCompanionClans {
  static String access(Player owner, PhantomTemplate template, Clan bound) {
   String personalError=PersonalCompanionPool.permission(owner,template,bound);if(personalError!=null)return personalError;
   if (!PersonalCompanions.personal(template) || bound == null || owner.getClanId() == bound.getId()) return null;
-  return template.getName() + " состоит в другом клане. Призвать его могут только его соклановцы.";
+  return template.getName() + PhantomText.tr(" состоит в другом клане. Призвать его могут только его соклановцы.");
  }
  static String access(Player owner, PhantomTemplate template) {
   return access(owner, template, binding(template));
@@ -33,29 +33,29 @@ public final class PersonalCompanionClans {
   return owner.getClan() != null && binding(template,java.util.List.of(owner.getClan())) != null;
  }
  static String join(Player owner, PhantomTemplate template) {
-  if (!PersonalCompanions.personal(template)) return "Эта кнопка предназначена для личных помощников.";
-  if (owner.getClan() == null) return "Сначала вступи в клан.";
+  if (!PersonalCompanions.personal(template)) return PhantomText.tr("Эта кнопка предназначена для личных помощников.");
+  if (owner.getClan() == null) return PhantomText.tr("Сначала вступи в клан.");
   var companions = PhantomCompanionManager.getInstance();
   synchronized (companions) {
    String error = access(owner, template);
    if (error != null) return error;
-   if (!companions.isOwner(owner, template)) return "Сначала призови этого помощника.";
+   if (!companions.isOwner(owner, template)) return PhantomText.tr("Сначала призови этого помощника.");
    Player helper = PhantomManager.getInstance().getPhantom(template);
-   if (helper == null) return "Сначала призови этого помощника.";
+   if (helper == null) return PhantomText.tr("Сначала призови этого помощника.");
    return enroll(owner, helper);
   }
  }
  static String enroll(Player owner, Player helper) {
   Clan clan = owner.getClan();
-  if (clan == null) return "Сначала вступи в клан.";
+  if (clan == null) return PhantomText.tr("Сначала вступи в клан.");
   synchronized (clan) {
-   if (owner.getClan() != clan) return "Клан изменился. Открой меню заново.";
-   if (helper.getClanId() == clan.getId()) return "Помощник уже в твоём клане.";
-   if (helper.getClanId() != 0) return "Помощник уже состоит в другом клане.";
-   if (!clan.checkClanJoinCondition(owner, helper, 0)) return "Приём в клан невозможен: проверь право приглашать, свободные места и штрафы клана.";
+   if (owner.getClan() != clan) return PhantomText.tr("Клан изменился. Открой меню заново.");
+   if (helper.getClanId() == clan.getId()) return PhantomText.tr("Помощник уже в твоём клане.");
+   if (helper.getClanId() != 0) return PhantomText.tr("Помощник уже состоит в другом клане.");
+   if (!clan.checkClanJoinCondition(owner, helper, 0)) return PhantomText.tr("Приём в клан невозможен: проверь право приглашать, свободные места и штрафы клана.");
    PhantomCompat.joinClan(owner, helper, 0);
    helper.storeMe();
-   owner.sendMessage(helper.getName() + " принят в клан. Членство сохраняется после отзыва.");
+   owner.sendMessage(helper.getName() + PhantomText.tr(" принят в клан. Членство сохраняется после отзыва."));
    return null;
   }
  }

@@ -100,7 +100,7 @@ public final class PhantomSevenSigns
 		GlobalVariablesManager.getInstance().storeMe();
 		if (period == PERIOD_COMPETITION)
 		{
-			PhantomNews.post("sevensigns", "Семь печатей, цикл " + cycle + ": неделя соревнования — жрецы Рассвета и Заката набирают сторонников, в городах сдают печатные камни", null, null);
+			PhantomNews.post("sevensigns", PhantomSpeech.format("Семь печатей, цикл %s: неделя соревнования — жрецы Рассвета и Заката набирают сторонников, в городах сдают печатные камни", cycle), null, null);
 		}
 		else if (period == PERIOD_SEAL_VALIDATION)
 		{
@@ -115,26 +115,26 @@ public final class PhantomSevenSigns
 	private static String result(int cycle)
 	{
 		final int winner = PhantomCompat.sevenSignsWinner();
-		final StringBuilder sb = new StringBuilder("Семь печатей, цикл ").append(cycle).append(": ");
+		final StringBuilder sb = new StringBuilder(PhantomSpeech.line("Семь печатей, цикл ")).append(cycle).append(": ");
 		if (winner == 0)
 		{
-			return sb.append("ничья — печатей никто не сдал, Маммон не придёт").toString();
+			return sb.append(PhantomSpeech.line("ничья — печатей никто не сдал, Маммон не придёт")).toString();
 		}
-		sb.append("победил ").append(cabalName(winner)).append("; Печать Алчности — ").append(owner(SEAL_AVARICE)).append(", Гнозиса — ").append(owner(SEAL_GNOSIS)).append(", Раздора — ").append(owner(SEAL_STRIFE));
+		sb.append(PhantomSpeech.line("победил ")).append(cabalName(winner)).append(PhantomSpeech.line("; Печать Алчности — ")).append(owner(SEAL_AVARICE)).append(PhantomSpeech.line(", Гнозиса — ")).append(owner(SEAL_GNOSIS)).append(PhantomSpeech.line(", Раздора — ")).append(owner(SEAL_STRIFE));
 		final boolean merchant = PhantomCompat.sevenSignsSealOwner(SEAL_AVARICE) == winner;
 		final boolean smith = PhantomCompat.sevenSignsSealOwner(SEAL_GNOSIS) == winner;
-		return sb.append(". Маммон: купец ").append(merchant ? "придёт" : "не придёт").append(", кузнец ").append(smith ? "придёт" : "не придёт").toString();
+		return sb.append(PhantomSpeech.line(". Маммон: купец ")).append(PhantomSpeech.line(merchant ? "придёт" : "не придёт")).append(PhantomSpeech.line(", кузнец ")).append(PhantomSpeech.line(smith ? "придёт" : "не придёт")).toString();
 	}
 
 	private static String owner(int seal)
 	{
 		final int cabal = PhantomCompat.sevenSignsSealOwner(seal);
-		return cabal == 0 ? "ничья" : cabalName(cabal);
+		return cabal == 0 ? PhantomSpeech.line("ничья") : cabalName(cabal);
 	}
 
 	private static String cabalName(int cabal)
 	{
-		return cabal == CABAL_DAWN ? "Рассвет" : "Закат";
+		return PhantomSpeech.line(cabal == CABAL_DAWN ? "Рассвет" : "Закат");
 	}
 
 	private static String sealName(int seal)

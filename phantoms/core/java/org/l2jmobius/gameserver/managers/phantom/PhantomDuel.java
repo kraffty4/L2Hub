@@ -176,7 +176,7 @@ public final class PhantomDuel
 			return;
 		}
 		final boolean ready = phantom.canDuel();
-		PhantomChat.getInstance().hunterEvent(phantom, challenger, "DUEL", answer.what + (ready ? "" : "; но ты в бою или не отдышался — сначала добьёшь моба и отдохнёшь, пусть подождёт"), ready ? answer.fallback : answer.fallback + " только моба добью, погоди", SAY_GAP);
+		PhantomChat.getInstance().hunterEvent(phantom, challenger, "DUEL", answer.what + (ready ? "" : "; но ты в бою или не отдышался — сначала добьёшь моба и отдохнёшь, пусть подождёт"), ready ? answer.fallback : PhantomSpeech.line(answer.fallback) + PhantomSpeech.line(" только моба добью, погоди"), SAY_GAP);
 		challenger.sendMessage(phantom.getName() + " принял" + ending + " вызов на дуэль" + (ready ? "." : " — дуэль начнётся, когда он" + (ending.isEmpty() ? "" : "а") + " будет готов" + ending + "."));
 		begin(challenger, phantom, false);
 	}
@@ -251,7 +251,7 @@ public final class PhantomDuel
 		LOGGER.info(getClass().getSimpleName() + ": " + a.getName() + " (" + a.getLevel() + ") challenges " + b.getName() + " (" + b.getLevel() + ") to a duel — " + (answer.accept ? "accepted" : "declined") + " (" + answer.why + ").");
 		if (PhantomBanter.audience(a) || PhantomBanter.audience(b))
 		{
-			PhantomChat.getInstance().hunterSay(a, b.getName() + ", на дуэль выйдешь?", "DUEL");
+			PhantomChat.getInstance().hunterSay(a, PhantomSpeech.format("%s, на дуэль выйдешь?", b.getName()), "DUEL");
 			PhantomChat.getInstance().hunterSay(b, answer.fallback, "DUEL");
 		}
 		if (answer.accept)
@@ -292,7 +292,7 @@ public final class PhantomDuel
 		}
 		if ((gap > LEVEL_GAP) && !enemy)
 		{
-			return new Answer(false, "older by " + gap, who + ", но он старше тебя на " + gap + " ур. — ты отказываешься, шансов нет", "ты меня на " + gap + " ур. старше, нашёл с кем драться)");
+			return new Answer(false, "older by " + gap, who + ", но он старше тебя на " + gap + " ур. — ты отказываешься, шансов нет", PhantomSpeech.format("ты меня на %s ур. старше, нашёл с кем драться)", gap));
 		}
 
 		final int chance = enemy ? ENEMY_CHANCE : friend ? FRIEND_CHANCE : (int) Math.min(90, NEUTRAL_CHANCE * template.getTemper());
@@ -548,7 +548,7 @@ public final class PhantomDuel
 		if (winner != null)
 		{
 			PhantomGestures.getInstance().onVictory(winner);
-			PhantomNews.post("pvp_result", "Дуэль: " + who(winner, false) + " победил" + (winner.getAppearance().isFemale() ? "а" : "") + " " + who(loser, true), winner.getName(), winner);
+			PhantomNews.post("pvp_result", PhantomSpeech.format("Дуэль: %s победил%s %s", who(winner, false), winner.getAppearance().isFemale() ? "а" : "", who(loser, true)), winner.getName(), winner);
 		}
 	}
 
@@ -592,7 +592,7 @@ public final class PhantomDuel
 	private static String who(Player player, boolean accusative)
 	{
 		final boolean hunter = PhantomManager.getInstance().isPhantom(player);
-		return (hunter ? "" : (accusative ? "игрока " : "игрок ")) + player.getName() + (hunter ? " (пешка, " : " (") + player.getLevel() + ")";
+		return (hunter ? "" : PhantomSpeech.line(accusative ? "игрока " : "игрок ")) + player.getName() + (hunter ? PhantomSpeech.line(" (пешка, ") : " (") + player.getLevel() + ")";
 	}
 
 	private static long pair(Player a, Player b)

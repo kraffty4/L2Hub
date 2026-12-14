@@ -34,7 +34,8 @@ public final class PersonalCompanionNames {
   return Collections.unmodifiableMap(result);
  }
  /** Validate the entire document before changing anything; normal hunters and all gear remain intact. */
- static synchronized void prepare(Document document){prepare(document,SETTINGS);}
+ /** Первым — набор населения (PhantomPopulation: имена пешек из data/L2HubPopulation.xml), затем профили личной пачки. */
+ static synchronized void prepare(Document document){PhantomPopulation.prepare(document);prepare(document,SETTINGS);}
  static synchronized void prepare(Document document,Map<String,String> settings){
   NodeList nodes=document.getElementsByTagName("phantom");Map<String,Profile> profiles=new LinkedHashMap<>();Map<String,String> allNames=new HashMap<>();Map<Element,Profile> edits=new LinkedHashMap<>();
   for(int i=0;i<nodes.getLength();i++){

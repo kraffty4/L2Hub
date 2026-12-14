@@ -465,11 +465,11 @@ public final class PhantomHunterClans
 		}
 		ThreadPool.execute(hunter::storeMe);
 		LOGGER.info(getClass().getSimpleName() + ": " + hunter.getName() + " (" + hunter.getLevel() + ") founded clan " + clanName + (clanName.equals(name) ? "" : " (name from syllables)") + ", appetite " + appetite(clan) + " — " + why + ".");
-		PhantomNews.post("clan", hunter.getName() + " (пешка, " + hunter.getLevel() + ") основал" + (female(hunter) ? "а" : "") + " клан «" + clanName + "»", hunter.getName(), hunter);
+		PhantomNews.post("clan", PhantomSpeech.format("%s (пешка, %s) основал%s клан «%s»", hunter.getName(), hunter.getLevel(), female(hunter) ? "а" : "", clanName), hunter.getName(), hunter);
 		if (PhantomHunterManager.getInstance().getRealPlayers() > 0)
 		{
 			_nextShout.put(clan.getId(), now + SHOUT_GAP + Rnd.get(SHOUT_SPREAD));
-			PhantomChat.getInstance().hunterShout(hunter, Rnd.nextBoolean() ? "основал клан " + clanName + ", набираю людей — пишите в пм" : "у нас новый клан — " + clanName + "! кто без клана, стучите в личку");
+			PhantomChat.getInstance().hunterShout(hunter, Rnd.nextBoolean() ? PhantomSpeech.format("основал клан %s, набираю людей — пишите в пм", clanName) : PhantomSpeech.format("у нас новый клан — %s! кто без клана, стучите в личку", clanName));
 		}
 		return clan;
 	}
@@ -680,7 +680,7 @@ public final class PhantomHunterClans
 			return;
 		}
 		_nextShout.put(clan.getId(), now + SHOUT_GAP + Rnd.get(SHOUT_SPREAD));
-		final String channel = PhantomChat.getInstance().hunterShout(leader, String.format(SHOUTS[Rnd.get(SHOUTS.length)], clan.getName(), clan.getLevel()));
+		final String channel = PhantomChat.getInstance().hunterShout(leader, String.format(PhantomSpeech.line(SHOUTS[Rnd.get(SHOUTS.length)]), clan.getName(), clan.getLevel()));
 		LOGGER.info(getClass().getSimpleName() + ": " + leader.getName() + " shouts recruitment of clan " + clan.getName() + " to " + channel + " chat.");
 	}
 
@@ -702,7 +702,7 @@ public final class PhantomHunterClans
 		if (!phantom.isClanLeader())
 		{
 			final String leader = clan.getLeaderName();
-			chat.hunterEvent(phantom, speaker, "CLAN_ASK", who + "; в клан принимает глава, " + leader + ", — скажи, чтобы написал ему", "в клан берёт " + leader + ", пиши ему", ASK_GAP, true);
+			chat.hunterEvent(phantom, speaker, "CLAN_ASK", who + "; в клан принимает глава, " + leader + ", — скажи, чтобы написал ему", PhantomSpeech.format("в клан берёт %s, пиши ему", leader), ASK_GAP, true);
 			return true;
 		}
 		final Answer answer = decideAsk(phantom, speaker, clan, true);
@@ -750,7 +750,7 @@ public final class PhantomHunterClans
 		{
 			if (relations.isEnemy(mate, player))
 			{
-				return new Answer(false, "enemy of " + mate.getName(), who + "; " + (mate == leader ? "он твой враг" : "он враг твоего соклановца " + mate.getName()) + " — резко откажи", mate == leader ? "тебя? в мой клан? не смеши" : "после того, что ты сделал " + mate.getName() + "? нет");
+				return new Answer(false, "enemy of " + mate.getName(), who + "; " + (mate == leader ? "он твой враг" : "он враг твоего соклановца " + mate.getName()) + " — резко откажи", mate == leader ? "тебя? в мой клан? не смеши" : PhantomSpeech.format("после того, что ты сделал %s? нет", mate.getName()));
 			}
 			friend |= relations.isFriend(mate, player);
 		}
@@ -875,7 +875,7 @@ public final class PhantomHunterClans
 		// Mobius пишет репутацию в базу только при остановке сервера.
 		ThreadPool.execute(clan::updateClanInDB);
 		LOGGER.info(getClass().getSimpleName() + ": clan " + clan.getName() + " is level " + level + " now (" + how + ").");
-		PhantomNews.post("clan", "Клан пешек «" + clan.getName() + "» — " + level + "-й уровень", clan.getLeaderName(), clan.getLeader() == null ? null : clan.getLeader().getPlayer());
+		PhantomNews.post("clan", PhantomSpeech.format("Клан пешек «%s» — %s-й уровень", clan.getName(), level), clan.getLeaderName(), clan.getLeader() == null ? null : clan.getLeader().getPlayer());
 	}
 
 	/**
@@ -1003,7 +1003,7 @@ public final class PhantomHunterClans
 		LOGGER.info(getClass().getSimpleName() + ": clan " + name + " of " + leader + " dissolved (" + why + ").");
 		if (text != null)
 		{
-			PhantomNews.post("clan", "Клан пешек «" + name + "» распался: " + text, leader, at);
+			PhantomNews.post("clan", PhantomSpeech.format("Клан пешек «%s» распался: %s", name, PhantomSpeech.line(text)), leader, at);
 		}
 	}
 

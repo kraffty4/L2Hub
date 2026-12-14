@@ -256,7 +256,7 @@ public final class PhantomChatBank
 		final Query query = eventQuery(event);
 		final PhantomTemplate template = enabled() && (query != null) ? PhantomData.getInstance().getTemplate(phantom.getName()) : null;
 		final String line = template == null ? null : pick(phantom, template, query, "party", false);
-		return line != null ? line : fallback;
+		return line != null ? line : PhantomSpeech.line(fallback);
 	}
 
 	private static Query eventQuery(PhantomChat.Event event)
@@ -302,11 +302,11 @@ public final class PhantomChatBank
 		final Query query = "KILLED".equals(kind) ? new Query("journey", "death") : "WON".equals(kind) ? new Query("pvp", "pvp_after") : null;
 		if (!enabled() || (query == null) || Rnd.nextBoolean())
 		{
-			return fallback;
+			return PhantomSpeech.line(fallback);
 		}
 		final PhantomTemplate template = PhantomData.getInstance().getTemplate(hunter.getName());
 		final String line = template == null ? null : pick(hunter, template, query, "general", false);
-		return line != null ? line : fallback;
+		return line != null ? line : PhantomSpeech.line(fallback);
 	}
 
 	/**

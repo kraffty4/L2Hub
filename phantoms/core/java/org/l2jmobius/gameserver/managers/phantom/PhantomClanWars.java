@@ -163,7 +163,7 @@ public final class PhantomClanWars
 		{
 			if (!PhantomHuntersConfig.HUNTER_CLANS || !enabled(war))
 			{
-				end(war, now, war.playerClan == 0 ? "войны кланов выключены" : "войны с кланами игроков выключены", "switched off");
+				end(war, now, PhantomSpeech.line(war.playerClan == 0 ? "войны кланов выключены" : "войны с кланами игроков выключены"), "switched off");
 			}
 		}
 		if (!PhantomHuntersConfig.HUNTER_CLANS || (!PhantomHuntersConfig.HUNTER_CLAN_WARS && !PhantomHuntersConfig.HUNTER_CLAN_WARS_PLAYER))
@@ -449,28 +449,28 @@ public final class PhantomClanWars
 		if (reply)
 		{
 			LOGGER.info(getClass().getSimpleName() + ": clan " + offended.getName() + " (" + leader.getName() + ") answers the war declared by the player clan " + other.getName() + ".");
-			PhantomNews.post("clan_war", "Клан «" + offended.getName() + "» принял войну клана игрока «" + other.getName() + "»", leader.getName(), leader);
-			PhantomChat.getInstance().hunterShout(leader, String.format(REPLY_SHOUTS[Rnd.get(REPLY_SHOUTS.length)], offended.getName(), other.getName()));
-			say(offended, leader, "ты глава клана «" + offended.getName() + "», клан «" + other.getName() + "» объявил вам войну, и ты её принял. Скажи своим в клан-чат", "война с " + other.getName() + ". сами полезли, видите их — бейте");
+			PhantomNews.post("clan_war", PhantomSpeech.format("Клан «%s» принял войну клана игрока «%s»", offended.getName(), other.getName()), leader.getName(), leader);
+			PhantomChat.getInstance().hunterShout(leader, String.format(PhantomSpeech.line(REPLY_SHOUTS[Rnd.get(REPLY_SHOUTS.length)]), offended.getName(), other.getName()));
+			say(offended, leader, "ты глава клана «" + offended.getName() + "», клан «" + other.getName() + "» объявил вам войну, и ты её принял. Скажи своим в клан-чат", PhantomSpeech.format("война с %s. сами полезли, видите их — бейте", other.getName()));
 			final Player answered = voice(other);
 			if (answered != null)
 			{
-				say(other, answered, "клан «" + offended.getName() + "» принял войну, которую объявил твой клан «" + other.getName() + "»; скажи своим в клан-чат", offended.getName() + " приняли войну. держимся вместе");
+				say(other, answered, "клан «" + offended.getName() + "» принял войну, которую объявил твой клан «" + other.getName() + "»; скажи своим в клан-чат", PhantomSpeech.format("%s приняли войну. держимся вместе", offended.getName()));
 			}
 			return war;
 		}
 		LOGGER.info(getClass().getSimpleName() + ": clan " + offended.getName() + " (" + leader.getName() + ") declares war on " + (player ? "the player clan " : "") + other.getName() + (player ? String.format(Locale.ROOT, " — grudges %.1f (needs %d).", candidate.grudge(), PhantomHuntersConfig.HUNTER_CLAN_WAR_GRUDGE) : String.format(Locale.ROOT, " — grudges %.1f, back %.1f (needs %d together).", candidate.grudge(), candidate.back(), PhantomHuntersConfig.HUNTER_CLAN_WAR_GRUDGE)));
-		PhantomNews.post("clan_war", "Клан «" + offended.getName() + "» объявил войну " + (player ? "клану игрока «" : "клану «") + other.getName() + "»", leader.getName(), leader);
+		PhantomNews.post("clan_war", PhantomSpeech.format(player ? "Клан «%s» объявил войну клану игрока «%s»" : "Клан «%s» объявил войну клану «%s»", offended.getName(), other.getName()), leader.getName(), leader);
 		if (PhantomHunterManager.getInstance().getRealPlayers() > 0)
 		{
 			final String[] shouts = player ? PLAYER_SHOUTS : SHOUTS;
-			PhantomChat.getInstance().hunterShout(leader, String.format(shouts[Rnd.get(shouts.length)], offended.getName(), other.getName()));
+			PhantomChat.getInstance().hunterShout(leader, String.format(PhantomSpeech.line(shouts[Rnd.get(shouts.length)]), offended.getName(), other.getName()));
 		}
-		say(offended, leader, "ты глава клана «" + offended.getName() + "» и объявил войну клану «" + other.getName() + "»: их люди достали твоих. Скажи своим в клан-чат", "война с " + other.getName() + ". видите их — бейте");
+		say(offended, leader, "ты глава клана «" + offended.getName() + "» и объявил войну клану «" + other.getName() + "»: их люди достали твоих. Скажи своим в клан-чат", PhantomSpeech.format("война с %s. видите их — бейте", other.getName()));
 		final Player voice = voice(other);
 		if (voice != null)
 		{
-			say(other, voice, "клан «" + offended.getName() + "» объявил войну твоему клану «" + other.getName() + "»" + (player ? "; скажи своим в клан-чат" : "; ты глава — скажи своим в клан-чат"), player ? offended.getName() + " объявили нам войну. держимся вместе" : offended.getName() + " объявили нам войну. не прощаем");
+			say(other, voice, "клан «" + offended.getName() + "» объявил войну твоему клану «" + other.getName() + "»" + (player ? "; скажи своим в клан-чат" : "; ты глава — скажи своим в клан-чат"), PhantomSpeech.format(player ? "%s объявили нам войну. держимся вместе" : "%s объявили нам войну. не прощаем", offended.getName()));
 		}
 		return war;
 	}
@@ -644,7 +644,7 @@ public final class PhantomClanWars
 				// «Прекратить войну» или «сдаться» в окне клана: у CT Mobius снимает войну только со стороны игрока — вторую снимет end.
 				if (war.playerClan != 0)
 				{
-					end(war, now, "клан «" + war.name(war.playerClan) + "» вышел из войны", "left by the player clan");
+					end(war, now, PhantomSpeech.format("клан «%s» вышел из войны", war.name(war.playerClan)), "left by the player clan");
 				}
 				else
 				{
@@ -687,10 +687,10 @@ public final class PhantomClanWars
 
 		final int killsLow = war.killsLow.get();
 		final int killsHigh = war.killsHigh.get();
-		final String result = killsLow == killsHigh ? "ничья, " + killsLow + ":" + killsHigh : "победил «" + (killsLow > killsHigh ? war.lowName : war.highName) + "», " + Math.max(killsLow, killsHigh) + ":" + Math.min(killsLow, killsHigh);
+		final String result = killsLow == killsHigh ? PhantomSpeech.format("ничья, %s:%s", killsLow, killsHigh) : PhantomSpeech.format("победил «%s», %s:%s", killsLow > killsHigh ? war.lowName : war.highName, Math.max(killsLow, killsHigh), Math.min(killsLow, killsHigh));
 		LOGGER.info(getClass().getSimpleName() + ": war of " + war.lowName + " and " + war.highName + " is over (" + why + "): " + killsLow + ":" + killsHigh + ".");
-		final String title = war.playerClan == 0 ? "Война кланов «" + war.lowName + "» и «" + war.highName + "»" : "Война клана «" + war.name(war.enemy(war.playerClan)) + "» с кланом игрока «" + war.name(war.playerClan) + "»";
-		PhantomNews.post("clan_war", title + " окончена: " + result + (reason != null ? " (" + reason + ")" : ""), null, null);
+		final String title = war.playerClan == 0 ? PhantomSpeech.format("Война кланов «%s» и «%s»", war.lowName, war.highName) : PhantomSpeech.format("Война клана «%s» с кланом игрока «%s»", war.name(war.enemy(war.playerClan)), war.name(war.playerClan));
+		PhantomNews.post("clan_war", PhantomSpeech.format("%s окончена: %s", title, result) + (reason != null ? " (" + reason + ")" : ""), null, null);
 		if ((low != null) && (high != null))
 		{
 			for (Clan clan : List.of(low, high))
@@ -703,7 +703,7 @@ public final class PhantomClanWars
 				final int own = war.kills(clan.getId());
 				final int theirs = war.kills(war.enemy(clan.getId()));
 				final String outcome = own > theirs ? "вы победили" : own < theirs ? "вы проиграли" : "ничья";
-				say(clan, voice, "война твоего клана «" + clan.getName() + "» с кланом «" + war.name(war.enemy(clan.getId())) + "» кончилась перемирием: " + outcome + ", " + own + ":" + theirs + ". Скажи своим в клан-чат", own >= theirs ? "мир с " + war.name(war.enemy(clan.getId())) + ". " + own + ":" + theirs + ", неплохо" : "перемирие. " + own + ":" + theirs + "... в следующий раз отыграемся");
+				say(clan, voice, "война твоего клана «" + clan.getName() + "» с кланом «" + war.name(war.enemy(clan.getId())) + "» кончилась перемирием: " + outcome + ", " + own + ":" + theirs + ". Скажи своим в клан-чат", own >= theirs ? PhantomSpeech.format("мир с %s. %s:%s, неплохо", war.name(war.enemy(clan.getId())), own, theirs) : PhantomSpeech.format("перемирие. %s:%s... в следующий раз отыграемся", own, theirs));
 			}
 		}
 	}
@@ -722,7 +722,7 @@ public final class PhantomClanWars
 		LOGGER.info(getClass().getSimpleName() + ": war of " + war.lowName + " and " + war.highName + " dropped (" + (low == null ? war.lowName + " is gone" : high == null ? war.highName + " is gone" : "not at war in Mobius any more") + "), " + war.killsLow + ":" + war.killsHigh + ".");
 		if ((low == null) != (high == null))
 		{
-			PhantomNews.post("clan_war", "Война кланов «" + war.lowName + "» и «" + war.highName + "» окончена: клана «" + (low == null ? war.lowName : war.highName) + "» больше нет", null, null);
+			PhantomNews.post("clan_war", PhantomSpeech.format("Война кланов «%s» и «%s» окончена: клана «%s» больше нет", war.lowName, war.highName, low == null ? war.lowName : war.highName), null, null);
 		}
 	}
 

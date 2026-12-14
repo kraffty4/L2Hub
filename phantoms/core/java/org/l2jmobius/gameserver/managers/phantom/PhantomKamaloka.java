@@ -223,7 +223,7 @@ final class PhantomKamaloka
 			run.entered = false;
 			run.startedAt = now; // страховка по времени считает и сбор; при входе enter() начнёт отсчёт заново
 			_run = run;
-			PhantomChat.getInstance().hunterShout(leader, String.format(GATHER_SHOUTS[Rnd.get(GATHER_SHOUTS.length)], HALL_LEVELS[hall], run.members.size() + 1));
+			PhantomChat.getInstance().hunterShout(leader, String.format(PhantomSpeech.line(GATHER_SHOUTS[Rnd.get(GATHER_SHOUTS.length)]), HALL_LEVELS[hall], run.members.size() + 1));
 			callPlayers(run, live);
 			LOGGER.info(PhantomKamaloka.class.getSimpleName() + ": " + leader.getName() + " gathers for a kamaloka (hall " + hall + ", " + (run.members.size() + 1) + " hunters) and calls live players.");
 			return;
@@ -299,7 +299,7 @@ final class PhantomKamaloka
 				}
 			}
 		}
-		PhantomChat.getInstance().hunterShout(leader, String.format(GO_SHOUTS[Rnd.get(GO_SHOUTS.length)], HALL_LEVELS[run.hall]));
+		PhantomChat.getInstance().hunterShout(leader, String.format(PhantomSpeech.line(GO_SHOUTS[Rnd.get(GO_SHOUTS.length)]), HALL_LEVELS[run.hall]));
 		if (!enterKamaloka(leader, run.hall))
 		{
 			// День не сгорает: кого не пустили, тот сегодня ещё пойдёт.
@@ -370,7 +370,7 @@ final class PhantomKamaloka
 			// Успех — лёг босс: скрипт Mobius ставит откат входа только на убийство босса. Нет такого API — по времени похода.
 			final boolean success = run.before.isEmpty() ? (((now - run.startedAt) > MIN_SUCCESS) && !leader.isDead()) : bossDown(run, now);
 			final String[] lines = success ? SUCCESS_SHOUTS : FAIL_SHOUTS;
-			PhantomChat.getInstance().hunterShout(leader, String.format(lines[Rnd.get(lines.length)], HALL_LEVELS[run.hall]));
+			PhantomChat.getInstance().hunterShout(leader, String.format(PhantomSpeech.line(lines[Rnd.get(lines.length)]), HALL_LEVELS[run.hall]));
 			if (success)
 			{
 				final List<Integer> others = new ArrayList<>(run.members);
@@ -493,7 +493,7 @@ final class PhantomKamaloka
 				if (isLive(player) && (Math.abs(player.getLevel() - HALL_LEVELS[run.hall]) <= 5) && !player.isInParty() && !run.whispered.contains(Integer.valueOf(id)) && !run.players.contains(Integer.valueOf(id)))
 				{
 					run.whispered.add(Integer.valueOf(id));
-					PhantomCompanionManager.whisper(hunter, player, String.format(WHISPER_LINES[Rnd.get(WHISPER_LINES.length)], HALL_LEVELS[run.hall]));
+					PhantomCompanionManager.whisper(hunter, player, String.format(PhantomSpeech.line(WHISPER_LINES[Rnd.get(WHISPER_LINES.length)]), HALL_LEVELS[run.hall]));
 					return;
 				}
 			}
@@ -535,7 +535,7 @@ final class PhantomKamaloka
 		}
 		player.joinParty(leader.getParty());
 		run.players.add(Integer.valueOf(player.getObjectId()));
-		PhantomCompanionManager.partySay(leader, Rnd.nextBoolean() ? player.getName() + ", велкам в каму" : "о, " + player.getName() + " с нами, норм");
+		PhantomCompanionManager.partySay(leader, PhantomSpeech.format(Rnd.nextBoolean() ? "%s, велкам в каму" : "о, %s с нами, норм", player.getName()));
 		LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " (" + player.getLevel() + ") joins the kamaloka party (hall " + run.hall + ").");
 		return null;
 	}

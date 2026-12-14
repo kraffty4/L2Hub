@@ -671,7 +671,7 @@ final class PhantomSeasonal
 		}
 		if ((prize != null) && (Rnd.get(100) < 20))
 		{
-			PhantomChat.getInstance().hunterShout(player, Rnd.nextBoolean() ? "выменял у " + npc.getName() + " " + prize + ")" : prize + " за ивент, норм)");
+			PhantomChat.getInstance().hunterShout(player, Rnd.nextBoolean() ? PhantomSpeech.format("выменял у %s %s)", npc.getName(), prize) : PhantomSpeech.format("%s за ивент, норм)", prize));
 		}
 		return String.join(", ", trades);
 	}

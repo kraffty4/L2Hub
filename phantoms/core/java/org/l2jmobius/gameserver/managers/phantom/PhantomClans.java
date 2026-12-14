@@ -149,11 +149,11 @@ public final class PhantomClans
 		final Answer answer;
 		if (phantom.isClanLeader())
 		{
-			answer = new Answer(false, "leader", who + ", и ты его глава — откажи: своих не бросишь, а кто хочет — пусть сам идёт к вам", "я глава " + own.getName() + ", своих не брошу) хочешь — давай к нам");
+			answer = new Answer(false, "leader", who + ", и ты его глава — откажи: своих не бросишь, а кто хочет — пусть сам идёт к вам", PhantomSpeech.format("я глава %s, своих не брошу) хочешь — давай к нам", own.getName()));
 		}
 		else if (!relations.isFriend(phantom, requestor) || (gratitude < need))
 		{
-			answer = new Answer(false, String.format(Locale.ROOT, "loyal: gratitude %.1f of %.1f", gratitude, need), who + " — откажи: ты своим верен" + (relations.isFriend(phantom, requestor) ? ", хоть он тебе и друг" : ""), "не, я в " + own.getName() + ", своих не бросаю");
+			answer = new Answer(false, String.format(Locale.ROOT, "loyal: gratitude %.1f of %.1f", gratitude, need), who + " — откажи: ты своим верен" + (relations.isFriend(phantom, requestor) ? ", хоть он тебе и друг" : ""), PhantomSpeech.format("не, я в %s, своих не бросаю", own.getName()));
 		}
 		else if (clan.getSubPledgeMembersCount(0) >= clan.getMaxNrOfMembers(0))
 		{
@@ -166,7 +166,7 @@ public final class PhantomClans
 			phantom.setClanJoinExpiryTime(0);
 			ThreadPool.execute(phantom::storeMe);
 			LOGGER.info(getClass().getSimpleName() + ": " + phantom.getName() + " leaves hunter clan " + own.getName() + " for " + requestor.getName() + "'s clan " + clan.getName() + String.format(Locale.ROOT, " (gratitude %.1f of %.1f).", gratitude, need));
-			PhantomNews.post("clan", phantom.getName() + (template.isFemale() ? " ушла" : " ушёл") + " из клана пешек «" + own.getName() + "» в клан «" + clan.getName() + "» к " + requestor.getName(), phantom.getName(), phantom);
+			PhantomNews.post("clan", PhantomSpeech.format(template.isFemale() ? "%s ушла из клана пешек «%s» в клан «%s» к %s" : "%s ушёл из клана пешек «%s» в клан «%s» к %s", phantom.getName(), own.getName(), clan.getName(), requestor.getName()), phantom.getName(), phantom);
 			return false;
 		}
 		LOGGER.info(getClass().getSimpleName() + ": " + requestor.getName() + " invites " + phantom.getName() + " of hunter clan " + own.getName() + " — stays (" + answer.why + ").");
@@ -238,7 +238,7 @@ public final class PhantomClans
 		ThreadPool.execute(hunter::storeMe);
 		LOGGER.info(getClass().getSimpleName() + ": " + hunter.getName() + " leaves clan " + clan.getName() + ": " + player.getName() + " is an enemy now.");
 		PhantomStories.leftClan(hunter, clan, player);
-		PhantomChat.getInstance().clanEvent(hunter, player, clan, "CLAN_LEAVE", PhantomHunterManager.describe(player) + " из твоего клана «" + clan.getName() + "» стал твоим врагом, и ты уходишь из клана — скажи соклановцам коротко, почему", "всё, я из клана. с " + player.getName() + " в одном клане не буду", SAY_GAP);
+		PhantomChat.getInstance().clanEvent(hunter, player, clan, "CLAN_LEAVE", PhantomHunterManager.describe(player) + " из твоего клана «" + clan.getName() + "» стал твоим врагом, и ты уходишь из клана — скажи соклановцам коротко, почему", PhantomSpeech.format("всё, я из клана. с %s в одном клане не буду", player.getName()), SAY_GAP);
 	}
 
 	// ---------- Репутация ----------

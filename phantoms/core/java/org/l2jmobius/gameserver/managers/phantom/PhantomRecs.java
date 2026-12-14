@@ -284,7 +284,7 @@ public final class PhantomRecs
 		}
 
 		final Result result = ask(hunter, speaker);
-		return result == Result.GIVEN ? null : result.fallback;
+		return result == Result.GIVEN ? null : PhantomSpeech.line(result.fallback);
 	}
 
 	/**
@@ -462,7 +462,7 @@ public final class PhantomRecs
 			{
 				failed.add("подсказка, нельзя: " + cannot);
 			}
-			expect(failed, "тег на отказ", onTag(giver, first, template, "кинь реку"), Result.ALREADY.fallback);
+			expect(failed, "тег на отказ", onTag(giver, first, template, "кинь реку"), PhantomSpeech.line(Result.ALREADY.fallback));
 			PhantomFavors.bring(stranger, giver);
 			final StringBuilder chat = new StringBuilder();
 			json(chat, giver, stranger, template, "как дела");

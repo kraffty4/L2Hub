@@ -1469,7 +1469,13 @@ final class PhantomSupport
 		return (creature.getCurrentMp() * 100) / Math.max(1, creature.getMaxMp());
 	}
 
-	private static void partySay(Player phantom, String text)
+	private static void partySay(Player phantom, String line)
+	{
+		partySayAsIs(phantom, PhantomSpeech.line(line));
+	}
+
+	/** Реплика в чат пати как есть; заготовку на язык мира переводит {@link #partySay}. */
+	private static void partySayAsIs(Player phantom, String text)
 	{
 		if (phantom.isInParty())
 		{

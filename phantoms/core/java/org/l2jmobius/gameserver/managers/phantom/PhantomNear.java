@@ -917,8 +917,8 @@ final class PhantomNear
 		}
 		_inviteNext.put(other.getObjectId(), now + INVITE_GAP);
 		_invites.put(hunter.getObjectId(), new Invite(choice, other.getObjectId(), spot, now + INVITE_WAIT));
-		final String where = spot.name + ", мобы " + spot.min + "-" + spot.max;
-		PhantomCompanionManager.whisper(hunter, other, choice.thought.isEmpty() ? "иди к нам: " + where : choice.thought + " (" + where + ")");
+		final String where = PhantomSpeech.format("%s, мобы %s-%s", PhantomText.spotName(spot.name), spot.min, spot.max);
+		PhantomCompanionManager.whisper(hunter, other, choice.thought.isEmpty() ? PhantomSpeech.format("иди к нам: %s", where) : choice.thought + " (" + where + ")");
 		LOGGER.info(getClass().getSimpleName() + ": " + hunter.getName() + " calls " + other.getName() + " to " + spot.name + ", waits " + (INVITE_WAIT / 60000) + " min.");
 		return null;
 	}
@@ -1117,7 +1117,7 @@ final class PhantomNear
 			return "тут нельзя открыть лавку";
 		}
 		_trades.put(hunter.getObjectId(), task);
-		PhantomCompanionManager.whisper(hunter, other, choice.thought.isEmpty() ? "продам " + item.getName() + " за " + PhantomHunterManager.money(price) + ", лавка тут" : choice.thought);
+		PhantomCompanionManager.whisper(hunter, other, choice.thought.isEmpty() ? PhantomSpeech.format("продам %s за %s, лавка тут", item.getName(), PhantomHunterManager.money(price)) : choice.thought);
 		LOGGER.info(getClass().getSimpleName() + ": " + hunter.getName() + " offers " + other.getName() + " " + item.getName() + (task.count > 1 ? " x" + task.count : "") + " for " + price + (price != asked ? " (asked " + asked + ")" : "") + ", shop price " + task.refPrice + ".");
 		return null;
 	}
@@ -1193,7 +1193,7 @@ final class PhantomNear
 		{
 			return false;
 		}
-		final String title = "Для " + other.getName();
+		final String title = PhantomText.tr("Для ") + other.getName();
 		list.setTitle(title.length() > 29 ? title.substring(0, 29) : title);
 		hunter.sitDown();
 		hunter.setPrivateStoreType(PrivateStoreType.SELL);
@@ -1246,7 +1246,7 @@ final class PhantomNear
 		{
 			return -1;
 		}
-		list.setTitle("Для " + buyer.getName());
+		list.setTitle(PhantomText.tr("Для ") + buyer.getName());
 		task.price = price;
 		hunter.broadcastUserInfo();
 		hunter.broadcastPacket(new PrivateStoreMsgSell(hunter));

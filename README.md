@@ -27,7 +27,7 @@
 
   ![Window themes](docs/screenshots/themes.jpg)
 
-- **Russian and English interface** (“L2Hub” → “Interface language”). On Interlude, Classic and Essence the in-game texts of our mods follow it too: announcements and the `.world` window. Hunter windows, the Alt+B board, bot speech and the mods on High Five and Epilogue are still Russian for now.
+- **Russian and English interface** (“L2Hub” → “Interface language”). The in-game texts of our mods follow it too: announcements, the `.world`, `.buddy`, `.hunters`, `.daily` and `.raid` windows and the Alt+B board. In an English world the pawns speak English and carry English names: “Server settings” → “Population” → “Pawn names”; your own pack of names and personalities is a single file (`docs/POPULATION.md`, in Russian).
 
 ## Requirements
 

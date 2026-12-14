@@ -11,6 +11,7 @@ import java.util.logging.Logger;
 
 import org.l2jmobius.commons.threads.ThreadPool;
 import org.l2jmobius.gameserver.config.custom.FakePlayersConfig;
+import org.l2jmobius.gameserver.config.custom.L2HubWorldConfig;
 import org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig;
 import org.l2jmobius.gameserver.data.xml.MapRegionData;
 import org.l2jmobius.gameserver.entity.WorldObject;
@@ -84,7 +85,7 @@ public class FakePlayerBrain
 		final HttpRequest request;
 		try
 		{
-			final String body = PhantomHuntersConfig.HUNTER_SLANG ? PhantomRussianSpeech.enrichRequest(json) : json;
+			final String body = withLanguage(PhantomHuntersConfig.HUNTER_SLANG ? PhantomRussianSpeech.enrichRequest(json) : json);
 			request = HttpRequest.newBuilder(URI.create(FakePlayersConfig.FAKE_PLAYER_BRAIN_URL + "/chat")).timeout(Duration.ofSeconds(timeoutSeconds)).header("Content-Type", "application/json; charset=utf-8").POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8)).build();
 		}
 		catch (Exception e)
@@ -178,6 +179,20 @@ public class FakePlayerBrain
 		sb.append("\"night\":").append(GameTimeTaskManager.getInstance().isNight());
 		sb.append('}');
 		return sb.toString();
+	}
+
+	/**
+	 * Английский мир ({@code L2HubLanguage = en}): поле {@code "lang":"en"} — в каждый запрос к мозгам, где его ещё нет. Реплики, которые бот
+	 * начинает сам (события, инициатива, перепалки, мысли вслух), иначе выходили бы по-русски: собеседника, под язык которого
+	 * можно подстроиться, у них нет. В русском мире запрос не меняется.
+	 */
+	static String withLanguage(String json)
+	{
+		if (!"en".equals(L2HubWorldConfig.LANGUAGE) || (json == null) || (json.length() < 3) || (json.charAt(0) != '{') || json.contains("\"lang\":"))
+		{
+			return json;
+		}
+		return "{\"lang\":\"en\"," + json.substring(1);
 	}
 
 	/**

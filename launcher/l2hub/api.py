@@ -24,7 +24,7 @@ from pathlib import Path
 import psutil
 
 from . import __version__, appsettings, backups, brain, builder, catalog, clients, clientsys, configs, feedback, forum, friendpack, geodata, gmshop, health, i18n, l2ini, l2solo, machine, modes, monitor, network, paths, report, runtimes, servers, society, space, updates, wipe, worldtiles
-from . import event_schedule
+from . import event_schedule, population
 
 CHAR_NAME_RE = re.compile(r"^[A-Za-z0-9_\-А-Яа-яЁё]{1,35}$")  # кириллица — для имён на La2offline
 ACCESS_LEVELS = {0: "Игрок", 70: "Admin", 100: "Master"}  # Mobius; у другой сборки — "accessLevels" в профиле
@@ -112,6 +112,23 @@ def _strategy_info(p: dict, game, hunters: int) -> dict | None:
 def _class_names(game) -> dict[int, str]:
     """classId → имя класса из данных сервера (stats/players/classList.xml)."""
     return {int(c.get("classId")): c.get("name") for c in ET.parse(game / "data" / "stats" / "players" / "classList.xml").getroot().iter("class")}
+
+
+def _sync_world_texts(p: dict) -> None:
+    """Перед стартом гейма: язык модов, «Расширенное обдумывание» и набор населения (population.py). Сбой набора запуск не
+    срывает — мир стартует с прежними именами, причина ложится в data/population.log."""
+    modes.sync_language(p, i18n.lang())
+    modes.sync_mind(p)
+    try:
+        result = population.sync(p, i18n.lang())
+    except Exception as e:  # noqa: BLE001 — запуск важнее имён: любая ошибка только в журнал
+        result = {"error": f"{type(e).__name__}: {e}"}
+    if result.get("error") or result.get("problems") or result.get("renamed"):
+        try:
+            with (paths.DATA / "population.log").open("a", encoding="utf-8") as log:
+                log.write(f"{datetime.now():%Y-%m-%d %H:%M:%S} {p['id']}: {json.dumps(result, ensure_ascii=False)}\n")
+        except OSError:
+            pass
 
 
 def _secret_phantoms(p: dict) -> set[str]:
@@ -434,7 +451,7 @@ class Api:
             steps.append(("Будим мозги фейков…", lambda: servers.start_brain(p)))
         if not only_db and p.get("type") == "mobius":
             # До старта гейма: L2HubLanguage и «Расширенное обдумывание» (HunterMindExtended) — в конфиги модов.
-            steps.append(("Язык модов в игре…", lambda: (modes.sync_language(p, i18n.lang()), modes.sync_mind(p))))
+            steps.append(("Язык модов в игре…", lambda: _sync_world_texts(p)))
         if not only_db and network.state(p).get("kind") == "internet":
             # Роутер мог забыть проброс после перезагрузки. Нет UPnP — порты проброшены вручную, молча дальше; UPnP есть,
             # а проброс не встал — запуск идёт, но итог в окне об этом скажет (аудит 2026-11-09).
@@ -483,7 +500,7 @@ class Api:
             return self._start_job(chronicle_id, "restart", l2solo.restart_steps(p))
         return self._start_job(chronicle_id, "restart", [
             ("Сохраняю мир и останавливаю гейм…", lambda: servers.stop_part(p, "game")),
-            ("Язык модов в игре…", lambda: (modes.sync_language(p, i18n.lang()), modes.sync_mind(p))),
+            ("Язык модов в игре…", lambda: _sync_world_texts(p)),
             ("Гейм-сервер грузит мир…", lambda: servers.start_part(p, "game")),
         ])
 
@@ -1138,7 +1155,9 @@ class Api:
         if not ini.is_file() or not data.is_file():
             return {"ok": False, "error": "В этой сборке нет пешек-фантомов."}
         phantoms = list(ET.parse(data).getroot().iter("phantom"))
-        names = [el.get("name") for el in phantoms if el.get("kind") == "hunter"]
+        # Набор населения: в таблице — ключи пешек, в базе и в мире — имена набора.
+        world_names = population.names(game)
+        names = [world_names.get(el.get("name"), el.get("name")) for el in phantoms if el.get("kind") == "hunter"]
         # Секретные (kind="reaper" — Танатос, решение автора 2026-10-23): в окне только строка-глюк последней в «Населении» (world.js,
         # secretRows) — без имени и данных, с еле видным уровнем. Есть, пока охотники не выключены: без них его нет и в мире.
         secret = [el for el in phantoms if el.get("kind") not in (None, "hunter", "companion")]
@@ -1952,7 +1971,25 @@ class Api:
 
     def server_modes(self, chronicle_id: str) -> dict:
         """Режимы сервера, выключатели модов и страницы настроек (modes.py, server_modes.json) для вкладки настроек."""
-        return modes.state(catalog.profile(chronicle_id))
+        p = catalog.profile(chronicle_id)
+        state = modes.state(p)
+        if state.get("ok"):
+            try:
+                pop = population.state(p, i18n.lang())
+                for x in pop["packs"]:
+                    x["title"] = x["title"].get(i18n.lang()) or x["title"].get("en") or x["id"]
+                state["population"] = pop if pop["available"] else None
+            except (OSError, ValueError, KeyError, ET.ParseError):
+                state["population"] = None
+        return state
+
+    def set_population(self, chronicle_id: str, value: str) -> dict:
+        """Набор населения у мира (population.py, docs/POPULATION.md): ключ L2HubPopulation; имена сменятся с запуска гейма."""
+        try:
+            population.set_choice(catalog.profile(chronicle_id), str(value))
+        except (ValueError, KeyError, OSError) as e:
+            return {"ok": False, "error": str(e)}
+        return {"ok": True, "restart": self.running() == chronicle_id}
 
     def set_mod_switch(self, chronicle_id: str, switch_id: str, value: bool) -> dict:
         try:

@@ -1,0 +1,158 @@
+package org.l2jmobius.gameserver.managers.phantom;
+
+import java.io.File;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+import javax.xml.parsers.DocumentBuilderFactory;
+
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
+
+/**
+ * L2Hub: набор населения — другие имена и прозвища пешек поверх таблицы {@code data/L2HubPhantoms.xml}.
+ * <p>
+ * Таблицу пишет {@code tools/fake_players.py}, и имя в ней — постоянный ключ пешки. Набор (docs/POPULATION.md) даёт ключу другое имя:
+ * лаунчер перед стартом гейма кладёт {@code data/L2HubPopulation.xml} и в базе переименовывает уже существующих персонажей пешек
+ * (launcher/l2hub/population.py), поэтому уровни, вещи, кланы и отношения остаются при пешке. Сервер только читает файл:
+ * нет файла — таблица как есть. Переименовываются охотники ({@code kind="hunter"}); напарники и личная пачка — по-прежнему
+ * {@link PersonalCompanionNames}.
+ * <p>
+ * Строка набора, которая сломала бы таблицу (кривое имя, занятое имя, повтор), пропускается с предупреждением: пешка остаётся
+ * под своим ключом, остальной набор действует.
+ */
+public final class PhantomPopulation
+{
+	private static final Logger LOGGER = Logger.getLogger(PhantomPopulation.class.getName());
+	static final String FILE = "data/L2HubPopulation.xml";
+	private static volatile String _pack = "";
+	private static volatile int _renamed;
+
+	private PhantomPopulation()
+	{
+	}
+
+	/** Имя и прозвища пешки из набора. */
+	record Entry(String name, String aliases)
+	{
+	}
+
+	/**
+	 * @return имя действующего набора или пустая строка
+	 */
+	public static String pack()
+	{
+		return _pack;
+	}
+
+	/**
+	 * @return сколько пешек получили имя из набора
+	 */
+	public static int renamed()
+	{
+		return _renamed;
+	}
+
+	static boolean validName(String name)
+	{
+		return (name != null) && name.matches("[A-Za-z][A-Za-z0-9]{2,15}");
+	}
+
+	/**
+	 * Имена набора — в документ таблицы, до разбора шаблонов.
+	 * @param document разобранный {@code L2HubPhantoms.xml}
+	 */
+	static synchronized void prepare(Document document)
+	{
+		_pack = "";
+		_renamed = 0;
+		final File file = new File(FILE);
+		if (!file.isFile())
+		{
+			return;
+		}
+
+		final Map<String, Entry> entries = new HashMap<>();
+		final String pack;
+		try
+		{
+			final Document overlay = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file);
+			pack = overlay.getDocumentElement().getAttribute("pack");
+			final NodeList rows = overlay.getDocumentElement().getElementsByTagName("pawn");
+			for (int i = 0; i < rows.getLength(); i++)
+			{
+				final Element row = (Element) rows.item(i);
+				entries.putIfAbsent(row.getAttribute("key"), new Entry(row.getAttribute("name").strip(), row.getAttribute("aliases").strip()));
+			}
+		}
+		catch (Exception e)
+		{
+			LOGGER.log(Level.WARNING, "PhantomPopulation: " + FILE + " is unreadable, the roster keeps its own names.", e);
+			return;
+		}
+
+		_renamed = apply(document, entries);
+		_pack = pack;
+		LOGGER.info("PhantomPopulation: pack " + (pack.isEmpty() ? "?" : pack) + ", renamed " + _renamed + " of " + entries.size() + " pawns.");
+	}
+
+	/**
+	 * @param document таблица пешек
+	 * @param entries ключ пешки → имя и прозвища
+	 * @return сколько узлов переименовано
+	 */
+	static int apply(Document document, Map<String, Entry> entries)
+	{
+		// Занятые имена: все ключи таблицы (чужой ключ занят, даже если ту пешку набор переименует) и имена, уже выданные набором.
+		final NodeList nodes = document.getElementsByTagName("phantom");
+		final Set<String> taken = new HashSet<>();
+		for (int i = 0; i < nodes.getLength(); i++)
+		{
+			taken.add(((Element) nodes.item(i)).getAttribute("name").toLowerCase(Locale.ROOT));
+		}
+
+		int renamed = 0;
+		for (int i = 0; i < nodes.getLength(); i++)
+		{
+			final Element node = (Element) nodes.item(i);
+			final String key = node.getAttribute("name");
+			final Entry entry = entries.get(key);
+			if ((entry == null) || !"hunter".equals(node.getAttribute("kind")) || !node.getAttribute("profile").isEmpty())
+			{
+				continue;
+			}
+
+			final String name = entry.name();
+			if (name.equals(key))
+			{
+				// Имя прежнее, прозвища — из набора.
+				if (!entry.aliases().isEmpty())
+				{
+					node.setAttribute("aliases", entry.aliases());
+				}
+				continue;
+			}
+			if (!validName(name))
+			{
+				LOGGER.warning("PhantomPopulation: " + key + ": name \"" + name + "\" is not 3-16 Latin letters and digits, skipped.");
+				continue;
+			}
+			if (!name.equalsIgnoreCase(key) && !taken.add(name.toLowerCase(Locale.ROOT)))
+			{
+				LOGGER.warning("PhantomPopulation: " + key + ": name " + name + " is already taken in the roster, skipped.");
+				continue;
+			}
+
+			node.setAttribute("name", name);
+			node.setAttribute("aliases", entry.aliases());
+			renamed++;
+		}
+		return renamed;
+	}
+}

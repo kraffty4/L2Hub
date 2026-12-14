@@ -216,7 +216,7 @@ final class PhantomSubUnits
 			if (!academyMaterial(hunter) && PhantomHunterClans.getInstance().join(clan, leader, hunter, true))
 			{
 				LOGGER.info(PhantomSubUnits.class.getSimpleName() + ": " + hunter.getName() + " (" + hunter.getLevel() + ") graduated from the academy of clan " + clan.getName() + " and came back, unit " + hunter.getPledgeType() + ", reputation " + clan.getReputationScore() + ".");
-				PhantomNews.post("clan", hunter.getName() + " окончил академию клана «" + clan.getName() + "» и остался в клане", hunter.getName(), hunter);
+				PhantomNews.post("clan", PhantomSpeech.format("%s окончил академию клана «%s» и остался в клане", hunter.getName(), clan.getName()), hunter.getName(), hunter);
 			}
 		}
 	}
@@ -302,7 +302,7 @@ final class PhantomSubUnits
 		ThreadPool.execute(clan::updateClanInDB);
 		LOGGER.info(PhantomSubUnits.class.getSimpleName() + ": clan " + clan.getName() + " (level " + clan.getLevel() + ") opened unit " + type + " «" + name + "», captain " + captainId + ", reputation left " + clan.getReputationScore() + ".");
 		final String what = type == Clan.SUBUNIT_ACADEMY ? "академию" : type < Clan.SUBUNIT_KNIGHT1 ? "гвардию" : "рыцарский орден";
-		PhantomNews.post("clan", "Клан пешек «" + clan.getName() + "» открыл " + what + " «" + name + "»", clan.getLeaderName(), leader);
+		PhantomNews.post("clan", PhantomSpeech.format("Клан пешек «%s» открыл %s «%s»", clan.getName(), PhantomSpeech.line(what), name), clan.getLeaderName(), leader);
 	}
 
 	/**

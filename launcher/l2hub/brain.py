@@ -54,7 +54,7 @@ from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import catalog, knowledge, paths, worldtalk
+from . import catalog, knowledge, paths, population, worldtalk
 
 BRAIN_DIR = paths.DATA / "brain"
 KEY_FILE = BRAIN_DIR / "deepseek.key"
@@ -98,6 +98,17 @@ VOICE_TYPING = ("маленькими буквами, без точек и за�
 VOICE_TRANSLIT = "транслитом: русские слова латинскими буквами (privet, kak dela, go v pati), раскладку не переключаешь"
 VOICE_TRANSLIT_SHARE = 10  # % ников пишут транслитом, как на старых серверах
 VOICE_SWEAR = ("не материшься", "материшься редко, когда прижмёт (бля, пиздец)", "материшься часто и без злобы, как дышишь (бля, нахуй, пиздец, ёпта — прямо так, без звёздочек)")
+# Английский мир (lang = en в запросе ядра, ключ L2HubLanguage): те же манеры с английскими примерами, без транслита, и общее
+# правило языка — оно дописывается в конец системного промпта любого запроса (call_llm), промпты остаются русскими.
+VOICE_TYPING_EN = ("маленькими буквами, без точек и запятых", "маленькими буквами, часто обрываешь фразу, лишь бы быстрее",
+                   "торопишься и не перечитываешь: опечатки, пропущенные буквы", "почти грамотно, но без точки в конце",
+                   "совсем коротко, два-три слова, сокращаешь всё, что можно (rn, np, ty, idk)")
+VOICE_SWEAR_EN = ("не материшься", "материшься редко, когда прижмёт (damn, wtf)", "материшься часто и без злобы, как дышишь (fuck, shit, wtf, ffs — прямо так, без звёздочек)")
+LANG_EN = ("Язык этого мира — английский. Всё, что говоришь сам — заговариваешь первым, откликаешься на события, думаешь вслух, зовёшь в пати, "
+           "торгуешься, придумываешь названия, — пиши по-английски, как игрок западного сервера Lineage II: игровой сленг английский "
+           "(lol, brb, gz, ty, omw, afk, lfp), смех — lol, haha, xD; ни русских слов, ни кириллицы, ни транслита. Исключение одно: игрок сам "
+           "написал тебе не по-английски — тогда этот ответ пиши на языке его сообщения (на русское — по-русски, кириллицей). "
+           "Теги в двойных квадратных скобках и имена из списков не переводи.")
 VOICE_CHAT = ("Ты человек за компом, а не роль: характер проскакивает, а не играется в каждой фразе, без театра и красивостей. "
               "Это игровой чат, а не письмо: чаще всего пара слов или обрывок, смех — ахах, лол, ))). Ты не помощник: незнакомым отвечаешь коротко и без "
               "вежливых оборотов, помощь сам не предлагаешь и не заканчиваешь каждую реплику вопросом. Если манера речи выше спорит с этим — главнее она. "
@@ -766,6 +777,7 @@ class Brain:
         data = catalog.server_dir(p) / "game" / "data"
         # Третий — городские фейки (патч 0031 c4-interlude, скрипт custom/L2HubTownFakes): без него шёпот им — с пустым характером.
         self.personas_files = [data / "L2HubFakePersonas.json", data / "L2HubPhantomPersonas.json", data / "L2HubTownFakePersonas.json"]
+        self.personas_stamp = self._personas_stamp()
         self.personas = self._load_personas()
         self.config_dir = catalog.server_dir(p) / "game" / "config" / "Custom"
         self.hunters_ini = catalog.server_dir(p) / "game" / "config" / "Custom" / "PhantomHunters.ini"
@@ -779,6 +791,7 @@ class Brain:
         self._init_db()
         self.locks: dict[tuple[str, str], threading.Lock] = {}
         self.locks_guard = threading.Lock()
+        self.tl = threading.local()  # язык мира текущего запроса (lang): запросы идут в потоках
         self.summarizing: set[tuple[str, str]] = set()
         self.summary_retry: dict[tuple[str, str], float] = {}
         self.calls = deque()
@@ -799,7 +812,26 @@ class Brain:
                 # Файл городских фейков (tools/l2hub_town_fakes.py) — сразу {ник: характер}, без обёртки "personas".
                 loaded = json.loads(f.read_text(encoding="utf-8"))
                 personas.update(loaded["personas"] if "personas" in loaded else loaded)
-        return personas
+        # Набор населения (population.py): пешка живёт в мире под именем набора и с его характером.
+        return population.apply_personas(personas, self.personas_files[0].parent.parent)
+
+    def _personas_stamp(self) -> tuple:
+        watched = [*self.personas_files, self.personas_files[0].parent / population.PERSONAS]
+        return tuple(f.stat().st_mtime if f.exists() else 0 for f in watched)
+
+    def refresh_personas(self) -> None:
+        """Набор населения меняется перезапуском гейма, а мозги при этом работают дальше: характеры перечитываются, когда файлы сменились."""
+        stamp = self._personas_stamp()
+        if stamp != self.personas_stamp:
+            try:
+                self.personas = self._load_personas()
+            except (OSError, ValueError, KeyError):
+                return
+            self.personas_stamp = stamp
+
+    def english(self) -> bool:
+        """Запрос из английского мира (поле lang, его ставит ядро: FakePlayerBrain.withLanguage)."""
+        return getattr(self.tl, "lang", "") == "en"
 
     def _db(self) -> sqlite3.Connection:
         return sqlite3.connect(self.db_path, timeout=10)
@@ -1057,7 +1089,8 @@ class Brain:
 
     def translit_nick(self, fpc: str) -> bool:
         """Этот ник пишет транслитом. Живая речь выключена — нет; при alphabet = translit латиницей пишут все, отдельной манеры не нужно."""
-        return self.settings["voice"]["live"] and self.cfg["alphabet"] != "translit" and self.voice_mask(fpc)[3] * 100 // 256 < VOICE_TRANSLIT_SHARE
+        return (self.settings["voice"]["live"] and self.cfg["alphabet"] != "translit" and not self.english()
+                and self.voice_mask(fpc)[3] * 100 // 256 < VOICE_TRANSLIT_SHARE)
 
     def voice(self, fpc: str) -> str:
         """Как этот ник пишет в чат (VOICE_*); живая речь выключена — пусто."""
@@ -1065,8 +1098,9 @@ class Brain:
         if not v["live"]:
             return ""
         mask = self.voice_mask(fpc)
-        swear = VOICE_SWEAR[mask[1] % len(VOICE_SWEAR)] if v["swear"] else VOICE_SWEAR[0]
-        typing = VOICE_TYPING[mask[0] % len(VOICE_TYPING)]
+        swears, typings = (VOICE_SWEAR_EN, VOICE_TYPING_EN) if self.english() else (VOICE_SWEAR, VOICE_TYPING)
+        swear = swears[mask[1] % len(swears)] if v["swear"] else swears[0]
+        typing = typings[mask[0] % len(typings)]
         if self.translit_nick(fpc):
             typing = f"{VOICE_TRANSLIT}; {typing}"
         return f"Как ты пишешь в чат: {typing}; {swear}. {VOICE_CHAT}"
@@ -1656,6 +1690,8 @@ class Brain:
         в дневной лимит расширенного режима. Любой сбой запроса — ModelDown, он же lastError и llmOk = False до следующего удачного."""
         if self.echo:
             return "эхо: " + msgs[-1]["content"]
+        if self.english() and msgs and msgs[0].get("role") == "system" and LANG_EN not in msgs[0]["content"]:
+            msgs = [dict(msgs[0], content=msgs[0]["content"] + "\n\n" + LANG_EN), *msgs[1:]]
         try:
             text = self._request_llm(msgs, max_tokens, temperature, think, ext)
         except Exception as e:
@@ -1807,7 +1843,7 @@ class Brain:
             asked = {x.group(1) for x in STRATEGY_RE.finditer(" ".join(raw.split()))} & set(named)
             offered = "; ".join(f"{t} на выбор: {', '.join(named[t])}" for t in sorted(asked))
             raise RuntimeError(f"стратег {fpc}: {e}{f' [{test}]' if test else ''}{f'; {offered}' if offered else ''}") from e
-        if self.cfg["alphabet"] == "translit":
+        if self.cfg["alphabet"] == "translit" and not self.english():
             thought, goal = translit(thought), translit(goal)
         # Имя спота, вещи или человека — как в списке, без транслита: по нему ядро их ищет.
         reply = f"[[{tag}{f' {arg}' if arg else ''}]]{f' [[GOAL {goal}]]' if goal else ''} {thought}".strip()
@@ -1985,6 +2021,8 @@ class Brain:
         return reply
 
     def chat(self, req: dict) -> str:
+        self.tl.lang = req.get("lang") or ""
+        self.refresh_personas()
         if req.get("kind") == "strategy":
             return self.decide(req)
         if req.get("kind") == "town":
@@ -2020,7 +2058,7 @@ class Brain:
                 price = max(lo, min(hi, price))
             raw = PRICE_RE.sub(" ", raw)
             reply = self.clean(TAG_RE.sub(" ", raw), fpc)
-            if self.cfg["alphabet"] == "translit":
+            if self.cfg["alphabet"] == "translit" and not self.english():
                 reply = translit(reply)
             event = req.get("channel") in ("event", "initiative", "banter")
             probe = self._probe(req)

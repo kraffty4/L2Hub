@@ -296,7 +296,7 @@ public class PhantomCompanionManager
 		}
 		else
 		{
-			whisper(phantom, owner, "я тут, кидай пати: /invite " + phantom.getName());
+			whisper(phantom, owner, PhantomSpeech.format("я тут, кидай пати: /invite %s", phantom.getName()));
 		}
 		LOGGER.info(getClass().getSimpleName() + ": " + owner.getName() + " summoned " + template.getName() + ".");
 		return null;
@@ -1415,7 +1415,7 @@ public class PhantomCompanionManager
 		if ((companion.ownerLevel > 0) && (owner.getLevel() > companion.ownerLevel))
 		{
 			companion.relevelTo = owner.getLevel();
-			chat.event(phantom, owner, Event.OWNER_LEVEL_UP, owner.getName() + " только что получил " + owner.getLevel() + " уровень", "грац с " + owner.getLevel() + "!");
+			chat.event(phantom, owner, Event.OWNER_LEVEL_UP, owner.getName() + " только что получил " + owner.getLevel() + " уровень", PhantomSpeech.format("грац с %s!", owner.getLevel()));
 		}
 		companion.ownerLevel = owner.getLevel();
 
@@ -2258,7 +2258,7 @@ public class PhantomCompanionManager
 
 	static void whisper(Player phantom, Player owner, String text)
 	{
-		owner.sendPacket(new CreatureSay(phantom, ChatType.WHISPER, phantom.getName(), text));
+		owner.sendPacket(new CreatureSay(phantom, ChatType.WHISPER, phantom.getName(), PhantomSpeech.line(text)));
 	}
 
 	/**
@@ -2280,7 +2280,13 @@ public class PhantomCompanionManager
 		return pickUp(phantom);
 	}
 
-	static void partySay(Player phantom, String text)
+	static void partySay(Player phantom, String line)
+	{
+		partySayAsIs(phantom, PhantomSpeech.line(line));
+	}
+
+	/** Реплика в чат пати как есть; заготовку на язык мира переводит {@link #partySay}. */
+	private static void partySayAsIs(Player phantom, String text)
 	{
 		if (phantom.isInParty())
 		{

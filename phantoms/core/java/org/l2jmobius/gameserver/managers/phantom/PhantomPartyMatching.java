@@ -245,7 +245,7 @@ final class PhantomPartyMatching
 				if (!member.isInParty())
 				{
 					joinParty(member, leader.getParty());
-					PhantomCompanionManager.partySay(leader, String.format(WELCOME[Rnd.get(WELCOME.length)], member.getName()));
+					PhantomCompanionManager.partySay(leader, String.format(PhantomSpeech.line(WELCOME[Rnd.get(WELCOME.length)]), member.getName()));
 					LOGGER.info(getClass().getSimpleName() + ": " + member.getName() + " joins hunter party of " + leader.getName() + ".");
 				}
 				// В чужой пати — ничего не делаем.
@@ -394,7 +394,7 @@ final class PhantomPartyMatching
 	 */
 	private String roomTitle(int level)
 	{
-		String title = String.format(ROOM_TITLES[Rnd.get(ROOM_TITLES.length)], level - 3, level + 3);
+		String title = String.format(PhantomSpeech.line(ROOM_TITLES[Rnd.get(ROOM_TITLES.length)]), level - 3, level + 3);
 		if (title.length() > 29)
 		{
 			title = title.substring(0, 29);

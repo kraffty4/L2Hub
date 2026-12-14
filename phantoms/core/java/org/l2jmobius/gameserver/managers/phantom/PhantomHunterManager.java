@@ -319,17 +319,21 @@ public class PhantomHunterManager
 	private static final long SHY_TIME = 1800000;
 
 	/** Заготовки названий лавок (до 29 знаков). */
-	static final String[] STORE_TITLES =
+	// Keep literal tr() calls so tools/phantoms_lang.py can discover and validate each translation key.
+	static String randomStoreTitle()
 	{
-		"Дроп с охоты, недорого",
-		"Продам с кача",
-		"Шмот и ресы, налетай",
-		"Распродажа лута",
-		"Дёшево, торг уместен",
-		"Всё с фарма, по чесноку",
-		"Продаю лишнее",
-		"Лут по сходной цене"
-	};
+		return switch (Rnd.get(8))
+		{
+			case 0 -> PhantomText.tr("Дроп с охоты, недорого");
+			case 1 -> PhantomText.tr("Продам с кача");
+			case 2 -> PhantomText.tr("Шмот и ресы, налетай");
+			case 3 -> PhantomText.tr("Распродажа лута");
+			case 4 -> PhantomText.tr("Дёшево, торг уместен");
+			case 5 -> PhantomText.tr("Всё с фарма, по чесноку");
+			case 6 -> PhantomText.tr("Продаю лишнее");
+			default -> PhantomText.tr("Лут по сходной цене");
+		};
+	}
 
 	/** Родная зона расы: до {@link #HOME_LEVEL} уровня охотник качается там, если есть подходящий спот. */
 	private static final Map<Race, String> HOME_REGIONS = new EnumMap<>(Race.class);
@@ -722,9 +726,9 @@ public class PhantomHunterManager
 	{
 		if (adena >= 1000000)
 		{
-			return String.format(Locale.ROOT, "%.1fкк", adena / 1000000.0);
+			return String.format(Locale.ROOT, PhantomSpeech.line("%.1fкк"), adena / 1000000.0);
 		}
-		return adena >= 1000 ? (adena / 1000) + "к" : String.valueOf(adena);
+		return adena >= 1000 ? (adena / 1000) + PhantomSpeech.line("к") : String.valueOf(adena);
 	}
 
 	// ---------- Тик ----------
@@ -3598,7 +3602,7 @@ public class PhantomHunterManager
 			return false;
 		}
 
-		list.setTitle(STORE_TITLES[Rnd.get(STORE_TITLES.length)]);
+		list.setTitle(randomStoreTitle());
 		PhantomPets.leaveSaddle(player); // HunterPets: лавка не верхом на страйдере
 		player.sitDown();
 		player.setPrivateStoreType(PrivateStoreType.SELL);
@@ -3631,7 +3635,7 @@ public class PhantomHunterManager
 			return false;
 		}
 
-		final String title = "Куплю " + order.name();
+		final String title = PhantomText.tr("Куплю ") + order.name();
 		list.setTitle(title.length() > 29 ? title.substring(0, 29) : title);
 		PhantomPets.leaveSaddle(player); // HunterPets: лавка не верхом на страйдере
 		player.sitDown();
@@ -3845,11 +3849,11 @@ public class PhantomHunterManager
 			final String who = player.getPlayerClass().name().replace('_', ' ').toLowerCase() + " " + player.getLevel();
 			if (raid)
 			{
-				PhantomChat.getInstance().hunterEvent(player, shouter, "LFM", shouter.getName() + " (" + shouter.getLevel() + " ур.) собирает пати на РБ: «" + text + "». Ты свободен и подходишь — напиши ему в личку коротко, что летишь к нему на РБ (ты " + who + ")", "иду на рб, я " + who, 60000, true);
+				PhantomChat.getInstance().hunterEvent(player, shouter, "LFM", shouter.getName() + " (" + shouter.getLevel() + " ур.) собирает пати на РБ: «" + text + "». Ты свободен и подходишь — напиши ему в личку коротко, что летишь к нему на РБ (ты " + who + ")", PhantomSpeech.format("иду на рб, я %s", who), 60000, true);
 			}
 			else
 			{
-				PhantomChat.getInstance().hunterEvent(player, shouter, "LFM", shouter.getName() + " (" + shouter.getLevel() + " ур.) пишет в чат: «" + text + "». Ты свободен и подходишь — напиши ему в личку коротко, что идёшь к нему в пати (ты " + who + ")", "го, я " + who + ", кинь пати", 60000, true);
+				PhantomChat.getInstance().hunterEvent(player, shouter, "LFM", shouter.getName() + " (" + shouter.getLevel() + " ур.) пишет в чат: «" + text + "». Ты свободен и подходишь — напиши ему в личку коротко, что идёшь к нему в пати (ты " + who + ")", PhantomSpeech.format("го, я %s, кинь пати", who), 60000, true);
 			}
 			LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " answers the " + (raid ? "raid party call" : "LFM") + " of " + shouter.getName() + ".");
 		}
@@ -5597,7 +5601,7 @@ public class PhantomHunterManager
 					return false;
 				}
 
-				final String text = String.format(LFP_SHOUTS[Rnd.get(LFP_SHOUTS.length)], roleWord(hunter.template, player), player.getLevel());
+				final String text = String.format(PhantomSpeech.line(LFP_SHOUTS[Rnd.get(LFP_SHOUTS.length)]), PhantomSpeech.line(roleWord(hunter.template, player)), player.getLevel());
 				final String channel = PhantomChat.getInstance().hunterShout(player, text);
 				hunter.lastLfp = now;
 				hunter.lfpUntil = now + LFP_WINDOW;
@@ -5872,7 +5876,7 @@ public class PhantomHunterManager
 		if (other.isInParty())
 		{
 			// Живой ведёт пати: самому позвать нельзя — попроситься в личку; инвайт от него охотник примет как обычно ({@link #acceptsInvite}).
-			PhantomCompanionManager.whisper(player, other, "возьмёшь в пати? " + roleWord(hunter.template, player) + " " + player.getLevel());
+			PhantomCompanionManager.whisper(player, other, PhantomSpeech.format("возьмёшь в пати? %s %s", PhantomSpeech.line(roleWord(hunter.template, player)), player.getLevel()));
 			until = now + PARTY_ASK_WAIT;
 			hunter.partyAskInvited = false;
 			hunter.lfpUntil = Math.max(hunter.lfpUntil, until);
@@ -6880,7 +6884,7 @@ public class PhantomHunterManager
 	 */
 	void startWarFight(Player player, Player enemy, String enemyClan)
 	{
-		engage(player, enemy, "WAR_FIGHT", "твой клан воюет с кланом «" + enemyClan + "», а рядом " + describe(enemy) + " из этого клана. Ты нападаешь — скажи ему что-нибудь", Rnd.nextBoolean() ? "за клан!" : "о, " + enemyClan + ". ну держись", "clan war with " + enemyClan);
+		engage(player, enemy, "WAR_FIGHT", "твой клан воюет с кланом «" + enemyClan + "», а рядом " + describe(enemy) + " из этого клана. Ты нападаешь — скажи ему что-нибудь", Rnd.nextBoolean() ? "за клан!" : PhantomSpeech.format("о, %s. ну держись", enemyClan), "clan war with " + enemyClan);
 	}
 
 	/**
@@ -7150,7 +7154,7 @@ public class PhantomHunterManager
 				hunter.cursedItem = null;
 				hunter.cursedHeld = true;
 				LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " (" + player.getLevel() + ") picked up the cursed weapon.");
-				PhantomNews.post("pk", player.getName() + " подобрал проклятое оружие", player.getName(), player);
+				PhantomNews.post("pk", PhantomSpeech.format("%s подобрал проклятое оружие", player.getName()), player.getName(), player);
 			}
 			return;
 		}

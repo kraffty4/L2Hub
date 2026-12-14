@@ -1,0 +1,215 @@
+diff --git a/dist/game/data/scripts/handlers/bypass/npc/NpcViewMod.java b/dist/game/data/scripts/handlers/bypass/npc/NpcViewMod.java
+--- a/dist/game/data/scripts/handlers/bypass/npc/NpcViewMod.java
++++ b/dist/game/data/scripts/handlers/bypass/npc/NpcViewMod.java
+@@ -272,7 +272,7 @@
+ 		html.replace("%attributeearth%", npc.getStat().getDefenseElementValue(Elementals.EARTH));
+ 		html.replace("%attributedark%", npc.getStat().getDefenseElementValue(Elementals.DARK));
+ 		html.replace("%attributeholy%", npc.getStat().getDefenseElementValue(Elementals.HOLY));
+-		html.replace("%menuButtons%", getMenuButtons(npc));
++		html.replace("%menuButtons%", getMenuButtons(player, npc));
+ 		player.sendPacket(html);
+ 	}
+ 	
+@@ -336,38 +336,34 @@
+ 		}
+ 		
+ 		html.replace("%aggrolist%", sb.toString());
+-		html.replace("%menuButtons%", getMenuButtons(npc));
++		html.replace("%menuButtons%", getMenuButtons(player, npc));
+ 		html.replace("%npc_name%", npc.getName());
+ 		html.replace("%npcId%", npc.getId());
+ 		html.replace("%objid%", npc.getObjectId());
+ 		player.sendPacket(html);
+ 	}
+ 	
+-	private static String getMenuButtons(Npc npc)
+-	{
+-		final StringBuilder sb = new StringBuilder();
++	private static String getMenuButtons(Player player, Npc npc)
++	{
+ 		final List<DropGroupHolder> dropListGroups = npc.getTemplate().getDropGroups();
+ 		final List<DropHolder> dropListDeath = npc.getTemplate().getDropList();
+ 		final List<DropHolder> dropListSpoil = npc.getTemplate().getSpoilList();
+-		if ((dropListGroups != null) || (dropListDeath != null) || (dropListSpoil != null))
+-		{
+-			sb.append("<table width=270 border=0 bgcolor=\"444444\"><tr>");
+-			sb.append("<td align=center><button value=\"Инфо\" width=62 height=21 action=\"bypass NpcViewMod view " + npc.getObjectId() + "\" back=\"L2UI_CT1.Button_DF_Calculator_Down\" fore=\"L2UI_CT1.Button_DF_Calculator\"></td>");
+-			if ((dropListGroups != null) || (dropListDeath != null))
+-			{
+-				sb.append("<td align=center><button value=\"Дроп\" width=62 height=21 action=\"bypass NpcViewMod dropList DROP " + npc.getObjectId() + "\" back=\"L2UI_CT1.Button_DF_Calculator_Down\" fore=\"L2UI_CT1.Button_DF_Calculator\"></td>");
+-			}
+-			
+-			if (dropListSpoil != null)
+-			{
+-				sb.append("<td align=center><button value=\"Спойл\" width=62 height=21 action=\"bypass NpcViewMod dropList SPOIL " + npc.getObjectId() + "\" back=\"L2UI_CT1.Button_DF_Calculator_Down\" fore=\"L2UI_CT1.Button_DF_Calculator\"></td>");
+-			}
+-			
+-			sb.append("<td align=center><button value=\"Агро\" width=62 height=21 action=\"bypass NpcViewMod aggrolist " + npc.getObjectId() + "\" back=\"L2UI_CT1.Button_DF_Calculator_Down\" fore=\"L2UI_CT1.Button_DF_Calculator\"></td>");
+-			sb.append("</tr></table><br>");
+-		}
+-		
+-		return sb.toString();
++		if ((dropListGroups == null) && (dropListDeath == null) && (dropListSpoil == null))
++		{
++			return "";
++		}
++		
++		final HtmCache cache = HtmCache.getInstance();
++		final String menu = cache.getHtm(player, "data/html/mods/NpcView/MenuButtons.htm");
++		if (menu == null)
++		{
++			LOGGER.warning(NpcViewMod.class.getSimpleName() + ": The html file data/html/mods/NpcView/MenuButtons.htm could not be found.");
++			return "";
++		}
++		
++		final String dropButton = ((dropListGroups != null) || (dropListDeath != null)) ? cache.getHtm(player, "data/html/mods/NpcView/DropButton.htm") : "";
++		final String spoilButton = (dropListSpoil != null) ? cache.getHtm(player, "data/html/mods/NpcView/SpoilButton.htm") : "";
++		return menu.replace("%dropButton%", dropButton != null ? dropButton : "").replace("%spoilButton%", spoilButton != null ? spoilButton : "").replace("%objid%", String.valueOf(npc.getObjectId()));
+ 	}
+ 	
+ 	private void sendNpcDropList(Player player, Npc npc, DropType dropType, int pageValue)
+@@ -448,11 +444,18 @@
+ 		final double dropAmountEffectBonus = stat.getBonusDropAmountMultiplier();
+ 		final double dropRateEffectBonus = stat.getBonusDropRateMultiplier();
+ 		final double spoilRateEffectBonus = stat.getBonusSpoilRateMultiplier();
++		final String dropItemTemplate = HtmCache.getInstance().getHtm(player, "data/html/mods/NpcView/DropItem.htm");
++		final String overflowTemplate = HtmCache.getInstance().getHtm(player, "data/html/mods/NpcView/DropOverflow.htm");
++		if ((dropItemTemplate == null) || (overflowTemplate == null))
++		{
++			LOGGER.warning(NpcViewMod.class.getSimpleName() + ": The NPC drop list html fragments could not be found.");
++			return;
++		}
++		
+ 		final StringBuilder totalSb = new StringBuilder();
+ 		String limitReachedMsg = "";
+ 		for (int i = start; i < end; i++)
+ 		{
+-			final StringBuilder sb = new StringBuilder();
+ 			final DropHolder dropItem = dropList.get(i);
+ 			final ItemTemplate item = ItemData.getInstance().getTemplate(dropItem.getItemId());
+ 			
+@@ -569,39 +572,17 @@
+ 				continue;
+ 			}
+ 			
+-			sb.append("<table width=332 cellpadding=2 cellspacing=0 background=\"L2UI_CT1.Windows.Windows_DF_TooltipBG\">");
+-			sb.append("<tr><td width=32 valign=top>");
+-			sb.append("<img src=\"" + (item.getIcon() == null ? "icon.etc_question_mark_i00" : item.getIcon()) + "\" width=32 height=32>");
+-			sb.append("</td><td fixwidth=300 align=center><font name=\"hs9\" color=\"CD9000\">");
+-			sb.append("&#" + item.getId() + ";");
+-			sb.append("</font></td></tr><tr><td width=32></td><td width=300><table width=295 cellpadding=0 cellspacing=0>");
+-			sb.append("<tr><td width=48 align=right valign=top><font color=\"LEVEL\">Кол-во:</font></td>");
+-			sb.append("<td width=247 align=center>");
+-			
+ 			final long min = (long) (dropItem.getMin() * rateAmount);
+ 			final long max = (long) (dropItem.getMax() * rateAmount);
+-			if (min == max)
+-			{
+-				sb.append(amountFormat.format(min));
++			final String amount = (min == max) ? amountFormat.format(min) : amountFormat.format(min) + " - " + amountFormat.format(max);
++			final String itemHtml = dropItemTemplate.replace("%icon%", item.getIcon() == null ? "icon.etc_question_mark_i00" : item.getIcon()).replace("%itemId%", String.valueOf(item.getId())).replace("%amount%", amount).replace("%chance%", chanceFormat.format(Math.min(dropItem.getChance() * rateChance, 100)));
++			if ((itemHtml.length() + totalSb.length()) < 16000) // The client truncates the page above 17200.
++			{
++				totalSb.append(itemHtml);
+ 			}
+ 			else
+ 			{
+-				sb.append(amountFormat.format(min));
+-				sb.append(" - ");
+-				sb.append(amountFormat.format(max));
+-			}
+-			
+-			sb.append("</td></tr><tr><td width=48 align=right valign=top><font color=\"LEVEL\">Шанс:</font></td>");
+-			sb.append("<td width=247 align=center>");
+-			sb.append(chanceFormat.format(Math.min(dropItem.getChance() * rateChance, 100)));
+-			sb.append("%</td></tr></table></td></tr><tr><td width=32></td><td width=300>&nbsp;</td></tr></table>");
+-			if ((sb.length() + totalSb.length()) < 16000) // The client truncates the page above 17200.
+-			{
+-				totalSb.append(sb);
+-			}
+-			else
+-			{
+-				limitReachedMsg = "<br><center>Слишком много дропа — показано не всё.</center>";
++				limitReachedMsg = overflowTemplate;
+ 			}
+ 		}
+ 		
+@@ -620,7 +601,7 @@
+ 		}
+ 		
+ 		html = html.replace("%name%", npc.getName());
+-		html = html.replace("%menuButtons%", getMenuButtons(npc));
++		html = html.replace("%menuButtons%", getMenuButtons(player, npc));
+ 		html = html.replace("%pages%", pagesSb.toString());
+ 		html = html.replace("%items%", bodySb.toString() + limitReachedMsg);
+ 		HtmlUtil.sendHtml(player, html);
+diff --git a/dist/game/data/html/mods/NpcView/MenuButtons.htm b/dist/game/data/html/mods/NpcView/MenuButtons.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/html/mods/NpcView/MenuButtons.htm
+@@ -0,0 +1 @@
++<table width=270 border=0 bgcolor="444444"><tr><td align=center><button value="Info" width=62 height=21 action="bypass NpcViewMod view %objid%" back="L2UI_CT1.Button_DF_Calculator_Down" fore="L2UI_CT1.Button_DF_Calculator"></td>%dropButton%%spoilButton%<td align=center><button value="Aggro" width=62 height=21 action="bypass NpcViewMod aggrolist %objid%" back="L2UI_CT1.Button_DF_Calculator_Down" fore="L2UI_CT1.Button_DF_Calculator"></td></tr></table><br>
+\ No newline at end of file
+diff --git a/dist/game/data/html/mods/NpcView/DropButton.htm b/dist/game/data/html/mods/NpcView/DropButton.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/html/mods/NpcView/DropButton.htm
+@@ -0,0 +1 @@
++<td align=center><button value="Drop" width=62 height=21 action="bypass NpcViewMod dropList DROP %objid%" back="L2UI_CT1.Button_DF_Calculator_Down" fore="L2UI_CT1.Button_DF_Calculator"></td>
+\ No newline at end of file
+diff --git a/dist/game/data/html/mods/NpcView/SpoilButton.htm b/dist/game/data/html/mods/NpcView/SpoilButton.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/html/mods/NpcView/SpoilButton.htm
+@@ -0,0 +1 @@
++<td align=center><button value="Spoil" width=62 height=21 action="bypass NpcViewMod dropList SPOIL %objid%" back="L2UI_CT1.Button_DF_Calculator_Down" fore="L2UI_CT1.Button_DF_Calculator"></td>
+\ No newline at end of file
+diff --git a/dist/game/data/html/mods/NpcView/DropItem.htm b/dist/game/data/html/mods/NpcView/DropItem.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/html/mods/NpcView/DropItem.htm
+@@ -0,0 +1 @@
++<table width=332 cellpadding=2 cellspacing=0 background="L2UI_CT1.Windows.Windows_DF_TooltipBG"><tr><td width=32 valign=top><img src="%icon%" width=32 height=32></td><td fixwidth=300 align=center><font name="hs9" color="CD9000">&#%itemId%;</font></td></tr><tr><td width=32></td><td width=300><table width=295 cellpadding=0 cellspacing=0><tr><td width=48 align=right valign=top><font color="LEVEL">Amount:</font></td><td width=247 align=center>%amount%</td></tr><tr><td width=48 align=right valign=top><font color="LEVEL">Chance:</font></td><td width=247 align=center>%chance%%</td></tr></table></td></tr><tr><td width=32></td><td width=300>&nbsp;</td></tr></table>
+\ No newline at end of file
+diff --git a/dist/game/data/html/mods/NpcView/DropOverflow.htm b/dist/game/data/html/mods/NpcView/DropOverflow.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/html/mods/NpcView/DropOverflow.htm
+@@ -0,0 +1 @@
++<br><center>Too many drops! Could not display them all!</center>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/mods/NpcView/MenuButtons.htm b/dist/game/data/lang/ru/data/html/mods/NpcView/MenuButtons.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/mods/NpcView/MenuButtons.htm
+@@ -0,0 +1 @@
++<table width=270 border=0 bgcolor="444444"><tr><td align=center><button value="Инфо" width=62 height=21 action="bypass NpcViewMod view %objid%" back="L2UI_CT1.Button_DF_Calculator_Down" fore="L2UI_CT1.Button_DF_Calculator"></td>%dropButton%%spoilButton%<td align=center><button value="Агро" width=62 height=21 action="bypass NpcViewMod aggrolist %objid%" back="L2UI_CT1.Button_DF_Calculator_Down" fore="L2UI_CT1.Button_DF_Calculator"></td></tr></table><br>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/mods/NpcView/DropButton.htm b/dist/game/data/lang/ru/data/html/mods/NpcView/DropButton.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/mods/NpcView/DropButton.htm
+@@ -0,0 +1 @@
++<td align=center><button value="Дроп" width=62 height=21 action="bypass NpcViewMod dropList DROP %objid%" back="L2UI_CT1.Button_DF_Calculator_Down" fore="L2UI_CT1.Button_DF_Calculator"></td>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/mods/NpcView/SpoilButton.htm b/dist/game/data/lang/ru/data/html/mods/NpcView/SpoilButton.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/mods/NpcView/SpoilButton.htm
+@@ -0,0 +1 @@
++<td align=center><button value="Спойл" width=62 height=21 action="bypass NpcViewMod dropList SPOIL %objid%" back="L2UI_CT1.Button_DF_Calculator_Down" fore="L2UI_CT1.Button_DF_Calculator"></td>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/mods/NpcView/DropItem.htm b/dist/game/data/lang/ru/data/html/mods/NpcView/DropItem.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/mods/NpcView/DropItem.htm
+@@ -0,0 +1 @@
++<table width=332 cellpadding=2 cellspacing=0 background="L2UI_CT1.Windows.Windows_DF_TooltipBG"><tr><td width=32 valign=top><img src="%icon%" width=32 height=32></td><td fixwidth=300 align=center><font name="hs9" color="CD9000">&#%itemId%;</font></td></tr><tr><td width=32></td><td width=300><table width=295 cellpadding=0 cellspacing=0><tr><td width=48 align=right valign=top><font color="LEVEL">Кол-во:</font></td><td width=247 align=center>%amount%</td></tr><tr><td width=48 align=right valign=top><font color="LEVEL">Шанс:</font></td><td width=247 align=center>%chance%%</td></tr></table></td></tr><tr><td width=32></td><td width=300>&nbsp;</td></tr></table>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/mods/NpcView/DropOverflow.htm b/dist/game/data/lang/ru/data/html/mods/NpcView/DropOverflow.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/mods/NpcView/DropOverflow.htm
+@@ -0,0 +1 @@
++<br><center>Слишком много дропа — показано не всё.</center>
+\ No newline at end of file

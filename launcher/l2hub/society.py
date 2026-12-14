@@ -12,7 +12,7 @@ import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from . import catalog, paths, servers
+from . import catalog, paths, population, servers
 
 TIES_MAX = 15        # строк в списках вражды и дружбы
 STATUS_FRESH = 60    # с: старше — сервер L2HubHunters.json не пишет, из него не видно, кто в сети
@@ -41,7 +41,9 @@ def _phantom_kinds(game: Path) -> dict[str, str]:
     data = game / "data" / "L2HubPhantoms.xml"
     if not data.is_file():
         return {}
-    return {el.get("name"): el.get("kind", "companion") for el in ET.parse(data).getroot().iter("phantom")}
+    # Набор населения: в мире пешка под именем набора, а не под ключом таблицы.
+    world_names = population.names(game)
+    return {world_names.get(el.get("name"), el.get("name")): el.get("kind", "companion") for el in ET.parse(data).getroot().iter("phantom")}
 
 
 def _status(game: Path) -> dict:

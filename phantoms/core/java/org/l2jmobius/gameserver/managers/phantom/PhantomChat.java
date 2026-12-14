@@ -617,7 +617,7 @@ public class PhantomChat
 	 */
 	void hunterSay(Player hunter, String text, String topic)
 	{
-		sayNear(hunter, text, topic);
+		sayNear(hunter, PhantomSpeech.line(text), topic);
 	}
 
 	/**
@@ -800,18 +800,20 @@ public class PhantomChat
 		final ChatBroadcastType trade = GeneralConfig.DEFAULT_TRADE_CHAT;
 		if ((hunter.getLevel() < 20) || ((trade != ChatBroadcastType.ON) && (trade != ChatBroadcastType.GLOBAL)))
 		{
-			sayNear(hunter, text, "lfp");
+			sayNear(hunter, PhantomSpeech.line(text), "lfp");
 			return "general";
 		}
 
 		final CreatureSay say = new CreatureSay(hunter, ChatType.TRADE, hunter.getName(), text);
 		final int region = MapRegionData.getInstance().getMapRegionLocId(hunter);
 		_lastShout.put(trade == ChatBroadcastType.GLOBAL ? -1 : region, System.currentTimeMillis());
+		// Готовая заготовка в английском мире уходит своим пакетом: строки выше — под патчем хроники, их не тронуть.
+		final CreatureSay said = PhantomSpeech.en() ? new CreatureSay(hunter, ChatType.TRADE, hunter.getName(), PhantomSpeech.line(text)) : say;
 		for (Player player : World.getPlayers())
 		{
 			if ((player != hunter) && !BlockList.isBlocked(player, hunter) && ((trade == ChatBroadcastType.GLOBAL) || ((region == MapRegionData.getInstance().getMapRegionLocId(player)) && (player.getInstanceId() == hunter.getInstanceId()))))
 			{
-				player.sendPacket(say);
+				player.sendPacket(said);
 			}
 		}
 		return "trade";
@@ -1080,9 +1082,14 @@ public class PhantomChat
 		{
 			say(phantom, speaker, channel, line);
 		}
+		else if (orders.isEmpty() && PhantomSpeech.en() && "whisper".equals(channel))
+		{
+			// Английский мир: банка реплик нет, а шёпот без ответа не остаётся.
+			say(phantom, speaker, channel, PhantomSpeech.line(CHAT_FALLBACK[Rnd.get(CHAT_FALLBACK.length)]));
+		}
 		else if (!orders.isEmpty())
 		{
-			say(phantom, speaker, channel, ORDER_FALLBACK.get(orders.get(0)));
+			say(phantom, speaker, channel, PhantomSpeech.line(ORDER_FALLBACK.get(orders.get(0))));
 		}
 		else
 		{
