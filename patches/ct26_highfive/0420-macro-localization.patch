@@ -50,7 +50,7 @@
  			player.registerShortcut(shortcut); player.sendPacket(new ShortcutRegister(shortcut));
  		}
 @@ -126,6 +128,17 @@
- 		player.sendPacket(new org.l2jmobius.gameserver.network.serverpackets.ShortcutInit(player));
+ 		org.l2jmobius.gameserver.managers.ShortcutStateSync.send(player);
  	}
  
 +	private static Macro localizedMacro(Macro macro)
