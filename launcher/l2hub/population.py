@@ -190,14 +190,18 @@ def plan_names(nodes: list[dict], pawns: dict) -> tuple[dict, list[str]]:
 
 # ---------- персонажи в базе ----------
 
-def plan_renames(hunters: list[str], wanted: dict, chars: dict, foreign: set, ids: dict, legacy: dict) -> tuple[dict, dict, dict]:
+def plan_renames(hunters: list[str], wanted: dict, chars: dict, foreign: set, ids: dict, legacy: list,
+                 current: dict | None = None) -> tuple[dict, dict, dict]:
     """Кого переименовать. hunters — ключи охотников по таблице; wanted — ключ → желаемое имя (нет — сам ключ); chars — персонажи
     аккаунта фантомов {charId: имя}; foreign — имена чужих персонажей (строчными); ids — таблица l2hub_population {ключ: charId};
-    legacy — ключ → имена этой пешки в известных наборах. Возвращает (renames {charId: новое имя}, final {ключ: имя, под которым
-    пешка будет в мире}, found {ключ: charId}).
+    legacy — известные наборы, у каждого свой словарь ключ → имя; current — ключ → имя, под которым пешка шла в мир в прошлый
+    запуск (data/L2HubPopulation.xml). Возвращает (renames {charId: новое имя}, final {ключ: имя, под которым пешка будет в
+    мире}, found {ключ: charId}).
 
-    Персонаж пешки — по сохранённому id, иначе по имени: сам ключ, имена из наборов, желаемое. Желаемое имя занято тем, кто
-    никуда не переезжает (игрок, напарник, твинк, пешка, оставшаяся при своём), — пешка остаётся под нынешним именем."""
+    Персонаж пешки — по сохранённому id, иначе по имени, и каждое правило проходит по всем пешкам раньше следующего: имя прошлого
+    запуска, сам ключ, затем наборы целиком — первым тот, под именами которого в мире больше всего ещё не опознанных пешек.
+    Так одно и то же имя у разных пешек в разных наборах не отдаёт персонажа чужой пешке. Желаемое имя занято тем, кто никуда
+    не переезжает (игрок, напарник, твинк, пешка, оставшаяся при своём), — пешка остаётся под нынешним именем."""
     by_name = {name.lower(): cid for cid, name in chars.items()}
     found, claimed = {}, set()
     for key in hunters:
@@ -205,15 +209,28 @@ def plan_renames(hunters: list[str], wanted: dict, chars: dict, foreign: set, id
         if cid in chars and cid not in claimed:
             found[key] = cid
             claimed.add(cid)
-    for key in hunters:
-        if key in found:
-            continue
-        for candidate in (key, *sorted(legacy.get(key, ())), wanted.get(key, key)):
-            cid = by_name.get(candidate.lower())
+
+    def claim(mapping: dict) -> None:
+        for key in hunters:
+            name = mapping.get(key)
+            cid = by_name.get(name.lower()) if key not in found and isinstance(name, str) else None
             if cid is not None and cid not in claimed:
                 found[key] = cid
                 claimed.add(cid)
-                break
+
+    def hits(mapping: dict) -> int:
+        cids = (by_name.get(mapping[key].lower()) for key in hunters if key not in found and isinstance(mapping.get(key), str))
+        return sum(1 for cid in cids if cid is not None and cid not in claimed)
+
+    claim(current or {})
+    claim({key: key for key in hunters})
+    rest = [dict(wanted), *(dict(x) for x in legacy)]
+    while rest:
+        best = max(rest, key=hits)  # при равенстве — первый: желаемый набор
+        if not hits(best):
+            break
+        claim(best)
+        rest.remove(best)
     target = {key: wanted.get(key, key) for key in hunters}
     movers = {key for key, cid in found.items() if chars[cid] != target[key]}
     while True:
@@ -284,7 +301,7 @@ def plan_variables(variables: dict, moved: dict, taken: set) -> tuple[dict, dict
     return result, twins
 
 
-def _migrate_db(p: dict, hunters: list[str], wanted: dict, legacy: dict) -> tuple[dict, dict]:
+def _migrate_db(p: dict, hunters: list[str], wanted: dict, legacy: list, current: dict) -> tuple[dict, dict]:
     """Переименования в базе мира одним пакетом. Возвращает (final {ключ: имя}, moved {старое имя: новое})."""
     from . import servers  # noqa: PLC0415
     account = servers.phantom_account(p)
@@ -300,7 +317,7 @@ def _migrate_db(p: dict, hunters: list[str], wanted: dict, legacy: dict) -> tupl
         listed = ",".join(_sql_text(n) for n in names)
         foreign = {row[0].lower() for row in servers.db_script(
             p, f"SELECT char_name FROM characters WHERE account_name<>'{account}' AND LOWER(char_name) IN ({listed});")}
-    renames, final, found = plan_renames(hunters, wanted, chars, foreign, ids, legacy)
+    renames, final, found = plan_renames(hunters, wanted, chars, foreign, ids, legacy, current)
     # Имена из базы идут в SQL: только те, что сервер и создал бы, — латиница и цифры.
     renames = {cid: new for cid, new in renames.items() if NAME_RE.fullmatch(new) and re.fullmatch(r"[A-Za-z0-9]{1,16}", chars[cid])}
     moved = {chars[cid]: new for cid, new in renames.items()}
@@ -448,12 +465,8 @@ def sync(p: dict, lang: str) -> dict:
     planned, problems = plan_names(nodes, chosen["pawns"]) if chosen else ({}, [])
     hunters = [n["name"] for n in nodes if n["kind"] == "hunter" and not n["profile"]]
     wanted = {key: name for key, (name, _aliases_) in planned.items()}
-    legacy = {}
-    for x in packs():
-        for key, row in x["pawns"].items():
-            if NAME_RE.fullmatch(row["name"]):
-                legacy.setdefault(key, set()).add(row["name"])
-    final, moved = _migrate_db(p, hunters, wanted, legacy)
+    legacy = [{key: row["name"] for key, row in x["pawns"].items() if NAME_RE.fullmatch(row["name"])} for x in packs()]
+    final, moved = _migrate_db(p, hunters, wanted, legacy, names(game))
     try:
         _migrate_brain(p, moved)
     except sqlite3.Error as e:

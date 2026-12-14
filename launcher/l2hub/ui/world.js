@@ -70,8 +70,12 @@
   // Занятие поверх фазы — activity в L2HubHunters.json (docs/PHANTOMS.md, «Занятие…» после 4.34): pvp > raid > seasonal.
   const ACT_STAGE = { REGISTERED: 'записан', ARENA: 'на арене', GATHER: 'сбор', FIGHT: 'бой', LOOT: 'лут', GOING: 'идёт к NPC', AT_NPC: 'у NPC' };
   const actText = (a) => !a ? '' : a.kind === 'pvp' ? `${a.title}: ${ACT_STAGE[a.stage] || a.stage}${a.stage === 'ARENA' ? `, убийств ${a.kills ?? 0}, смертей ${a.deaths ?? 0}` : ''}`
-    : a.kind === 'raid' ? `рейд на ${a.superChampion ? 'легендарного чемпиона ' : ''}${a.title}${a.bossLevel ? ` (${a.bossLevel} ур.)` : ''}: ${ACT_STAGE[a.stage] || a.stage}`
+    : a.kind === 'raid' ? raidText(a, ACT_STAGE[a.stage] || a.stage)
       : `${a.title}: ${ACT_STAGE[a.stage] || a.stage}${a.npc ? `, ${a.npc}` : ''}`;
+  // Каждый вариант — целой строкой: шаблон с подстановками вплотную («рейд на {0}{1}{2}») английский переводчик разбирает неверно.
+  const raidText = (a, stage) => (a.superChampion
+    ? (a.bossLevel ? `рейд на легендарного чемпиона ${a.title} (${a.bossLevel} ур.): ${stage}` : `рейд на легендарного чемпиона ${a.title}: ${stage}`)
+    : (a.bossLevel ? `рейд на ${a.title} (${a.bossLevel} ур.): ${stage}` : `рейд на ${a.title}: ${stage}`));
   // Настроение охотника (патч 0026): сервер считает его из состояния.
   const MOOD = { tired: 'устал', guarded: 'настороже', focused: 'занят делом', restless: 'скучает', sociable: 'хочет поболтать', calm: 'спокоен' };
   // Отношения охотника к живым игрокам (патч 0032): враг, друг или так, и последние поступки.
@@ -114,7 +118,8 @@
   const partyText = (x) => {
     if (!x.party) return '';
     const others = (x.partyMembers || []).filter((n) => n !== x.name && n !== x.party);
-    return x.party === x.name ? `ведёт пати${others.length ? `: ${others.join(', ')}` : ''}` : `пати у ${x.party}${others.length ? ` (ещё ${others.join(', ')})` : ''}`;
+    if (x.party === x.name) return `ведёт пати${others.length ? `: ${others.join(', ')}` : ''}`;
+    return others.length ? `пати у ${x.party} (ещё ${others.join(', ')})` : `пати у ${x.party}`;
   };
   const running = () => last.running === W.chron;
   const supported = () => !(W.h && W.h.ok === false);

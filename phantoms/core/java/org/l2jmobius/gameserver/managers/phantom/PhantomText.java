@@ -16,6 +16,69 @@ public final class PhantomText
 	private static final Map<String, String> EN = new HashMap<>();
 	static
 	{
+		// L2Hub: названия и описания стартовых макросов.
+		EN.put("Напарник", "Buddy");
+		EN.put("Окно напарников и приказы (.buddy)", "Buddy orders (.buddy)");
+		EN.put("Застрял", "Unstuck");
+		EN.put("Вернуться в город (/unstuck)", "Return to town (/unstuck)");
+		EN.put("Кто где качается (.hunters)", "Where players hunt (.hunters)");
+		EN.put("Поручения", "Daily Tasks");
+		EN.put("Поручения дня, награды (.daily)", "Daily tasks and rewards (.daily)");
+		EN.put("Рейд", "Raid");
+		EN.put("Рейд пешек на РБ (.raid)", "Join a pawn raid (.raid)");
+		EN.put("Мир", "World");
+		EN.put("Чемпионы, события, ивенты (.world)", "Champions and events (.world)");
+		EN.put("Автобой", "AutoPlay");
+		EN.put("Окно автобоя (.play)", "AutoPlay settings (.play)");
+		EN.put("Автобой пуск", "AutoPlay Go");
+		EN.put("Запустить автобой (.play start)", "Start AutoPlay (.play start)");
+		EN.put("Автобой стоп", "AutoPlay Off");
+		EN.put("Остановить автобой (.play stop)", "Stop AutoPlay (.play stop)");
+		EN.put("Скиллы боя", "Combat Skills");
+		EN.put("Скиллы автобоя (.playskills)", "AutoPlay skills (.playskills)");
+		EN.put("Вещи боя", "Combat Items");
+		EN.put("Предметы автобоя (.playitems)", "AutoPlay items (.playitems)");
+		EN.put("Банка HP", "HP Potion");
+		EN.put("Банка HP автобоя (.playpotion)", "AutoPlay HP (.playpotion)");
+		EN.put("Банка MP", "MP Potion");
+		EN.put("Банка MP автобоя (.playmana)", "AutoPlay MP (.playmana)");
+		EN.put("Автопоты", "AutoPotions");
+		EN.put("Настройки автопотов (.autopots)", "AutoPotion setup (.autopots)");
+		EN.put("Автопоты выкл", "AutoPot Off");
+		EN.put("Выключить автопоты (.apoff)", "Stop AutoPotions (.apoff)");
+		EN.put("Кланы", "Clans");
+		EN.put("Кланы пешек (.clans)", "Pawn clans (.clans)");
+		EN.put("Опыт выкл", "XP Off");
+		EN.put("Не получать опыт (.expoff)", "Disable XP gain (.expoff)");
+		EN.put("Опыт вкл", "XP On");
+		EN.put("Снова получать опыт (.expon)", "Enable XP gain (.expon)");
+		EN.put("Кто сейчас в игре (.online)", "Players online (.online)");
+		EN.put("Лавка офлайн", "Offline Shop");
+		EN.put("Лавка в офлайне (.offline)", "Offline shop (.offline)");
+		EN.put("Игра офлайн", "Offline Play");
+		EN.put("Игра офлайн (.offlineplay)", "Offline play (.offlineplay)");
+		EN.put("Язык", "Language");
+		EN.put("Язык сервера (.lang)", "Server language (.lang)");
+		EN.put("Хеллбаунд", "Hellbound");
+		EN.put("Уровень Хеллбаунда (.hellbound)", "Hellbound level (.hellbound)");
+		EN.put("Продажа бафов", "Sell Buffs");
+		EN.put("Продавать свои бафы (.sellbuff)", "Sell your buffs (.sellbuff)");
+		EN.put("Банк", "Bank");
+		EN.put("Справка банка (.bank)", "Bank help (.bank)");
+		EN.put("Адену в слитки", "Deposit");
+		EN.put("Адену в слитки (.deposit)", "Adena to bars (.deposit)");
+		EN.put("Слитки в адену", "Withdraw");
+		EN.put("Слитки в адену (.withdraw)", "Bars to adena (.withdraw)");
+		EN.put("Премиум", "Premium");
+		EN.put("Премиум-статус (.premium)", "Premium status (.premium)");
+		EN.put("Помолвка", "Engage");
+		EN.put("Предложить брак (.engage)", "Propose marriage (.engage)");
+		EN.put("Развод", "Divorce");
+		EN.put("Развестись (.divorce)", "Divorce (.divorce)");
+		EN.put("К супругу", "To Spouse");
+		EN.put("Телепорт к супругу (.gotolove)", "Teleport to spouse (.gotolove)");
+		EN.put("Пароль", "Password");
+		EN.put("Сменить пароль (.changepassword)", "Password (.changepassword)");
 		EN.put("Ивенты", "Events");
 		EN.put("Недельные поручения недоступны или выключены.", "Weekly contracts are unavailable or disabled.");
 		EN.put("TvT, команда на команду", "TvT, team vs team");
@@ -643,6 +706,15 @@ public final class PhantomText
 	public static String tr(String text)
 	{
 		return "en".equals(L2HubWorldConfig.LANGUAGE) ? EN.getOrDefault(text, text) : text;
+	}
+
+	/**
+	 * @param text строка по-русски
+	 * @return её английский перевод независимо от языка сервера; перевода нет — сама строка
+	 */
+	public static String en(String text)
+	{
+		return EN.getOrDefault(text, text);
 	}
 
 	/**

@@ -87,7 +87,7 @@ class RenamesCheck(unittest.TestCase):
 
     def test_existing_characters_are_renamed_in_place(self):
         chars = {1: "Kuzya", 2: "Vovan", 3: "Vesna"}
-        renames, final, found = population.plan_renames(self.HUNTERS, {"Kuzya": "Tinkerbolt", "Vovan": "Grumbler"}, chars, set(), {}, {})
+        renames, final, found = population.plan_renames(self.HUNTERS, {"Kuzya": "Tinkerbolt", "Vovan": "Grumbler"}, chars, set(), {}, [])
         self.assertEqual(renames, {1: "Tinkerbolt", 2: "Grumbler"})
         self.assertEqual(final, {"Kuzya": "Tinkerbolt", "Vovan": "Grumbler", "Freya": "Freya"})
         self.assertEqual(found, {"Kuzya": 1, "Vovan": 2})
@@ -95,35 +95,63 @@ class RenamesCheck(unittest.TestCase):
     def test_stored_id_survives_any_number_of_pack_switches(self):
         # Пешка сейчас под именем набора, которого уже нет: её находит таблица ключ → charId.
         chars = {1: "OldPackName", 2: "Vovan"}
-        renames, final, _found = population.plan_renames(self.HUNTERS, {"Kuzya": "Tinkerbolt"}, chars, set(), {"Kuzya": 1}, {})
+        renames, final, _found = population.plan_renames(self.HUNTERS, {"Kuzya": "Tinkerbolt"}, chars, set(), {"Kuzya": 1}, [])
         self.assertEqual(renames, {1: "Tinkerbolt"})
-        back, final, _found = population.plan_renames(self.HUNTERS, {}, {1: "Tinkerbolt", 2: "Vovan"}, set(), {"Kuzya": 1}, {})
+        back, final, _found = population.plan_renames(self.HUNTERS, {}, {1: "Tinkerbolt", 2: "Vovan"}, set(), {"Kuzya": 1}, [])
         self.assertEqual(back, {1: "Kuzya"})
         self.assertEqual(final["Kuzya"], "Kuzya")
 
     def test_without_stored_id_the_pawn_is_found_by_names_of_known_packs(self):
-        renames, _final, found = population.plan_renames(self.HUNTERS, {}, {7: "Tinkerbolt"}, set(), {}, {"Kuzya": {"Tinkerbolt"}})
+        renames, _final, found = population.plan_renames(self.HUNTERS, {}, {7: "Tinkerbolt"}, set(), {}, [{"Kuzya": "Tinkerbolt"}])
         self.assertEqual((renames, found), ({7: "Kuzya"}, {"Kuzya": 7}))
+
+    def test_same_name_in_two_packs_does_not_hand_a_character_to_another_pawn(self):
+        # Два набора: имя «Nocturne» в первом у Vovan, во втором у Kuzya. Мир создан под первым набором, id ещё не записаны.
+        first, second = {"Kuzya": "Barnaby", "Vovan": "Nocturne", "Freya": "Freya"}, {"Kuzya": "Nocturne", "Vovan": "Walter", "Freya": "Una"}
+        chars = {1: "Barnaby", 2: "Nocturne", 3: "Freya"}
+        # Прошлый запуск записал, кто под каким именем шёл в мир: по нему и опознаём.
+        renames, final, found = population.plan_renames(self.HUNTERS, first, chars, set(), {}, [first, second], current=first)
+        self.assertEqual((renames, found), ({}, {"Kuzya": 1, "Vovan": 2, "Freya": 3}))
+        # Файла прошлого запуска нет: мир опознаётся по набору, под именами которого стоит больше персонажей.
+        renames, final, found = population.plan_renames(self.HUNTERS, second, chars, set(), {}, [first, second])
+        self.assertEqual(found, {"Kuzya": 1, "Vovan": 2, "Freya": 3})
+        self.assertEqual(renames, {1: "Nocturne", 2: "Walter", 3: "Una"})
+        self.assertEqual(final, second)
+
+    def test_builtin_packs_switch_into_each_other_without_mixing_pawns(self):
+        packs = {x["id"]: {key: row["name"] for key, row in x["pawns"].items()} for x in population.packs() if x["builtin"] and not x.get("error")}
+        self.assertGreaterEqual(len(packs), 2)
+        hunters = sorted(set.intersection(*(set(m) for m in packs.values())))
+        every = list(packs.values())
+        for source_id, source in packs.items():
+            chars = {i: source[key] for i, key in enumerate(hunters, 1)}
+            owner = {i: key for i, key in enumerate(hunters, 1)}
+            for target_id, target in packs.items():
+                # Худший случай: ни таблицы id, ни файла прошлого запуска.
+                renames, final, found = population.plan_renames(hunters, target, chars, set(), {}, every)
+                self.assertEqual({cid: key for key, cid in found.items()}, owner, f"{source_id} -> {target_id}")
+                self.assertEqual(final, {key: target[key] for key in hunters}, f"{source_id} -> {target_id}")
+                self.assertEqual({cid: target[owner[cid]] for cid in renames}, renames)
 
     def test_name_taken_by_a_player_keeps_the_pawn_as_is(self):
         chars = {1: "Kuzya", 2: "Vovan"}
         renames, final, _found = population.plan_renames(self.HUNTERS, {"Kuzya": "Tinkerbolt", "Vovan": "Grumbler", "Freya": "Hero"},
-                                                        chars, {"tinkerbolt", "hero"}, {}, {})
+                                                        chars, {"tinkerbolt", "hero"}, {}, [])
         self.assertEqual(renames, {2: "Grumbler"})
         # Пешки без персонажа: желаемое имя занято игроком — сервер создаст её под ключом.
         self.assertEqual(final, {"Kuzya": "Kuzya", "Vovan": "Grumbler", "Freya": "Freya"})
 
     def test_swap_and_chain_are_planned_and_a_blocked_link_stops_the_chain(self):
         chars = {1: "Kuzya", 2: "Vovan", 3: "Freya"}
-        renames, _final, _found = population.plan_renames(self.HUNTERS, {"Kuzya": "Vovan", "Vovan": "Kuzya"}, chars, set(), {}, {})
+        renames, _final, _found = population.plan_renames(self.HUNTERS, {"Kuzya": "Vovan", "Vovan": "Kuzya"}, chars, set(), {}, [])
         self.assertEqual(renames, {1: "Vovan", 2: "Kuzya"})
         # Vovan не может уйти (его имя занято игроком) — значит, и Kuzya не может занять «Vovan».
-        renames, final, _found = population.plan_renames(self.HUNTERS, {"Kuzya": "Vovan", "Vovan": "Taken"}, chars, {"taken"}, {}, {})
+        renames, final, _found = population.plan_renames(self.HUNTERS, {"Kuzya": "Vovan", "Vovan": "Taken"}, chars, {"taken"}, {}, [])
         self.assertEqual(renames, {})
         self.assertEqual(final, {"Kuzya": "Kuzya", "Vovan": "Vovan", "Freya": "Freya"})
 
     def test_one_character_is_never_claimed_by_two_pawns(self):
-        _renames, _final, found = population.plan_renames(self.HUNTERS, {}, {5: "Shared"}, set(), {}, {"Kuzya": {"Shared"}, "Vovan": {"Shared"}})
+        _renames, _final, found = population.plan_renames(self.HUNTERS, {}, {5: "Shared"}, set(), {}, [{"Kuzya": "Shared"}, {"Vovan": "Shared"}])
         self.assertEqual(len(found), 1)
 
 
