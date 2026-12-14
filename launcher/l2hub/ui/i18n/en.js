@@ -2616,6 +2616,7 @@ window.L2_EN = {
 "неверное имя аккаунта фантомов в профиле: {0}": "invalid phantom account name in the profile: {0}",
 "{0}: процесс завершился или не открыл порт {1}, смотри {2}": "{0}: process exited or did not open port {1}, see {2}",
 "Нет клиента: {0}": "No client: {0}",
+"Файл запуска {0} занят другим процессом, не обновлён: {1}": "Run file {0} is in use by another process and was not updated: {1}",
 "В {0} нет строки запуска (шаблон batLine в bundles.json)": "{0} has no launch command (batLine template in bundles.json)",
 "В {0} адрес сервера не этот ПК, а исправить его лаунчер не может ({1}). Нужна система клиента под локальный сервер с адресом 127.0.0.1.": "The server address in {0} is not this PC, and the launcher cannot fix it ({1}). You need a client system for a local server with address 127.0.0.1.",
 "Клиент не запустился: {0}": "Client failed to start: {0}",

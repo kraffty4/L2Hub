@@ -162,10 +162,23 @@ def _write_pids(chronicle_id: str, pids: dict) -> None:
     paths.RUN_DIR.mkdir(parents=True, exist_ok=True)
     pids = {k: v for k, v in pids.items() if v}
     f = _run_file(chronicle_id)
-    if pids:
-        f.write_text(json.dumps(pids, indent=2), encoding="utf-8")
-    elif f.exists():
-        f.unlink()
+    text = json.dumps(pids, indent=2) if pids else ""
+    # Файл в этот же миг может читать другой процесс лаунчера (окно, cli, мозги): Windows тогда не даёт ни удалить его, ни
+    # переписать (WinError 32). Ждём недолго; пустой список процессов, который так и не удалось убрать, пишем как «{}» — читается
+    # так же, как отсутствие файла. Остановка сервера из-за этого файла падать не должна.
+    for attempt in range(8):
+        try:
+            if text:
+                f.write_text(text, encoding="utf-8")
+            else:
+                f.unlink(missing_ok=True)
+            return
+        except PermissionError:
+            time.sleep(0.05 * (attempt + 1))
+    try:
+        f.write_text(text or "{}", encoding="utf-8")
+    except OSError as e:
+        print(f"Файл запуска {f.name} занят другим процессом, не обновлён: {e}")
 
 
 def process(pid, expected_exe: Path | None = None) -> psutil.Process | None:
