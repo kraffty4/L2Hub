@@ -257,7 +257,7 @@
  	/**
  	 * L2Hub: есть ли на сервере команды макроса. Команда без обработчика ушла бы текстом в общий чат, а автобой, банк и другие включаются в настройках.
  	 * @param macro макрос
-@@ -365,12 +356,12 @@
+@@ -365,12 +356,13 @@
  	 */
  	public void giveMissingMacros(Player player)
  	{
@@ -267,14 +267,15 @@
 -		for (Shortcut shortcut : _initialGlobalShortcutList)
 -		{
 -			final Integer id = shortcut.getId();
--			final Macro macro = shortcut.getType() == ShortcutType.MACRO ? _macroPresets.get(id) : null;
-+		for (Macro macro : getGlobalMacros())
+-			final Macro macro = shortcut.getType() == ShortcutType.MACRO ? localizedMacro(_macroPresets.get(id)) : null;
++		for (Macro preset : getGlobalMacros())
 +		{
++			final Macro macro = localizedMacro(preset);
 +			final Integer id = macro.getId();
  			if ((macro == null) || given.contains(id) || !isAvailable(macro))
  			{
  				continue;
-@@ -395,6 +386,39 @@
+@@ -395,6 +387,39 @@
  		}
  	}
  	
@@ -288,10 +289,10 @@
 +			final Macro preset = _macroPresets.get(macro.getId());
 +			if (preset == null || macro.getId() < 10100 || macro.getId() > 10131 || macro.getCommands().size() != 1) { continue; }
 +			final String command = macro.getCommands().getFirst().getCmd();
-+			if ((macro.getName().equals(preset.getName()) && command.equals(preset.getCommands().getFirst().getCmd()))
++			if (((macro.getName().equals(preset.getName()) || macro.getName().equals(localizedMacro(preset).getName())) && command.equals(preset.getCommands().getFirst().getCmd()))
 +				|| macro.getId() == 10113 && macro.getName().equals("Автопоты вкл") && command.equals(".apon")
 +				|| macro.getId() == 10106 && macro.getName().equals("Автобой") && command.equals(".play"))
-+			{ owned.add(macro.getId()); player.registerMacro(preset); }
++			{ owned.add(macro.getId()); player.registerMacro(localizedMacro(preset)); }
 +		}
 +		for (Shortcut shortcut : new ArrayList<>(player.getAllShortcuts()))
 +		{
@@ -303,7 +304,7 @@
 +			final Macro macro = _macroPresets.get(ids[slot]);
 +			if (player.getShortcut(slot, 1) != null || !isAvailable(macro)) { continue; }
 +			if (!owned.contains(ids[slot]) && player.getMacros().getAllMacroses().containsKey(ids[slot])) { continue; }
-+			if (!player.getMacros().getAllMacroses().containsKey(ids[slot])) { player.registerMacro(macro); }
++			if (!player.getMacros().getAllMacroses().containsKey(ids[slot])) { player.registerMacro(localizedMacro(macro)); }
 +			final Shortcut shortcut = new Shortcut(slot, 1, ShortcutType.MACRO, ids[slot], -1, 1);
 +			player.registerShortcut(shortcut); player.sendPacket(new ShortcutRegister(shortcut));
 +		}
