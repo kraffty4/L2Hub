@@ -44,8 +44,8 @@
  			final Macro macro = _macroPresets.get(ids[slot]);
  			if (player.getShortcut(slot, 1) != null || !isAvailable(macro)) { continue; }
  			if (!owned.contains(ids[slot]) && player.getMacros().getAllMacroses().containsKey(ids[slot])) { continue; }
--			if (!player.getMacros().getAllMacroses().containsKey(ids[slot])) { player.registerMacro(macro); }
-+			if (!player.getMacros().getAllMacroses().containsKey(ids[slot])) { player.registerMacro(localizedMacro(macro)); }
+-			if (!player.getMacros().getAllMacroses().containsKey(ids[slot])) { if (player.getMacros().getAllMacroses().size() >= MAX_MACROS) { continue; } player.registerMacro(macro); }
++			if (!player.getMacros().getAllMacroses().containsKey(ids[slot])) { if (player.getMacros().getAllMacroses().size() >= MAX_MACROS) { continue; } player.registerMacro(localizedMacro(macro)); }
  			final Shortcut shortcut = new Shortcut(slot, 1, ShortcutType.MACRO, ids[slot], -1, 1);
  			player.registerShortcut(shortcut); player.sendPacket(new ShortcutRegister(shortcut));
  		}
