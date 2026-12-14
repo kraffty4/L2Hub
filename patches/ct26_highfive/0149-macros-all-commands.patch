@@ -271,18 +271,18 @@ index be5f204..d92c125 100644
  	 * L2Hub: банка маны по эффекту скилла: у Mana Potion нет типа абнормала, как HP_RECOVER у лечебных.
  	 * @param skill скилл предмета
 diff --git a/java/org/l2jmobius/gameserver/data/xml/InitialShortcutData.java b/java/org/l2jmobius/gameserver/data/xml/InitialShortcutData.java
+index 7561083..1bb7ff9 100644
 --- a/java/org/l2jmobius/gameserver/data/xml/InitialShortcutData.java
 +++ b/java/org/l2jmobius/gameserver/data/xml/InitialShortcutData.java
-@@ -41,6 +41,8 @@ import org.l2jmobius.gameserver.entity.actor.holders.player.Macro;
+@@ -41,6 +41,7 @@ import org.l2jmobius.gameserver.entity.actor.holders.player.Macro;
  import org.l2jmobius.gameserver.entity.actor.holders.player.MacroCmd;
  import org.l2jmobius.gameserver.entity.actor.holders.player.Shortcut;
  import org.l2jmobius.gameserver.entity.item.instance.Item;
 +import org.l2jmobius.gameserver.handler.VoicedCommandHandler;
-+import org.l2jmobius.gameserver.managers.phantom.PhantomText;
  import org.l2jmobius.gameserver.network.serverpackets.ShortcutRegister;
  
  /**
-@@ -58,6 +60,10 @@ public class InitialShortcutData implements IXmlReader
+@@ -58,6 +59,10 @@ public class InitialShortcutData implements IXmlReader
  {
  	private static final Logger LOGGER = Logger.getLogger(InitialShortcutData.class.getName());
  	
@@ -293,34 +293,19 @@ diff --git a/java/org/l2jmobius/gameserver/data/xml/InitialShortcutData.java b/j
  	// Shortcut Data Storage.
  	private final Map<PlayerClass, List<Shortcut>> _initialShortcutData = new EnumMap<>(PlayerClass.class);
  	private final List<Shortcut> _initialGlobalShortcutList = new ArrayList<>();
-@@ -252,7 +258,7 @@ public class InitialShortcutData implements IXmlReader
+@@ -252,7 +257,7 @@ public class InitialShortcutData implements IXmlReader
  				case MACRO:
  				{
--					final Macro macro = _macroPresets.get(shortcutId);
-+					final Macro macro = localizedMacro(_macroPresets.get(shortcutId));
+ 					final Macro macro = _macroPresets.get(shortcutId);
 -					if (macro == null)
 +					if ((macro == null) || !isAvailable(macro))
  					{
  						continue;
  					}
-@@ -316,6 +322,100 @@ public class InitialShortcutData implements IXmlReader
+@@ -316,6 +321,86 @@ public class InitialShortcutData implements IXmlReader
  		}
  	}
  	
-+	/**
-+	 * L2Hub: локализация только наших стартовых макросов при выдаче; команды и ярлыки не меняются.
-+	 */
-+	private static Macro localizedMacro(Macro macro)
-+	{
-+		if ((macro == null) || (macro.getId() < 10100) || (macro.getId() > 10131))
-+		{
-+			return macro;
-+		}
-+		final String name = PhantomText.tr(macro.getName());
-+		final String descr = PhantomText.tr(macro.getDescr());
-+		return name.equals(macro.getName()) && descr.equals(macro.getDescr()) ? macro : new Macro(macro.getId(), macro.getIcon(), name, descr, macro.getAcronym(), macro.getCommands());
-+	}
-+	
 +	/**
 +	 * L2Hub: макросы общего списка.
 +	 * @return макросы, у которых есть ярлык на панелях
@@ -370,7 +355,7 @@ diff --git a/java/org/l2jmobius/gameserver/data/xml/InitialShortcutData.java b/j
 +		for (Shortcut shortcut : _initialGlobalShortcutList)
 +		{
 +			final Integer id = shortcut.getId();
-+			final Macro macro = shortcut.getType() == ShortcutType.MACRO ? localizedMacro(_macroPresets.get(id)) : null;
++			final Macro macro = shortcut.getType() == ShortcutType.MACRO ? _macroPresets.get(id) : null;
 +			if ((macro == null) || given.contains(id) || !isAvailable(macro))
 +			{
 +				continue;
