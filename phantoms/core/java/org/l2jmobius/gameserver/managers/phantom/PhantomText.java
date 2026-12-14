@@ -543,6 +543,10 @@ public final class PhantomText
 		EN.put("Сорсерер", "Sorcerer");
 		EN.put("Некромант", "Necromancer");
 		EN.put("Биш", "Bishop");
+		EN.put("Эльфийский старейшина", "Elven Elder");
+		EN.put("Старейшина Шилен", "Shillien Elder");
+		EN.put("Баффер (Савельич)", "Buffer (Savelich)");
+		EN.put("Баффер (Агафья)", "Buffer (Agafya)");
 		EN.put("хилер — ", "healer — ");
 		EN.put("маг — ", "mage — ");
 		EN.put("воин — ", "warrior — ");

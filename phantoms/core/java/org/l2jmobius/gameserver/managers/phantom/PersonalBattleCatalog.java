@@ -5,7 +5,7 @@ import org.l2jmobius.gameserver.entity.actor.Player;
 /** Selectable personal profiles; multiple classes can form a party. */
 public final class PersonalBattleCatalog {
  public record Profile(String key,String family,String label,int classId){public String name(){return PersonalCompanionNames.name(key);}}
- static final List<Profile> PROFILES=List.of(new Profile("gladiator","warrior",PhantomText.tr("Гладиатор"),88),new Profile("destroyer","warrior",PhantomText.tr("Дестро"),113),new Profile("tyrant","warrior",PhantomText.tr("Тирант"),114),new Profile("warlord","warrior",PhantomText.tr("Варлорд"),89),new Profile("spellhowler","mage",PhantomText.tr("СХ"),110),new Profile("spellsinger","mage",PhantomText.tr("СС"),103),new Profile("sorcerer","mage",PhantomText.tr("Сорсерер"),94),new Profile("necromancer","mage",PhantomText.tr("Некромант"),95),new Profile("healer","mage",PhantomText.tr("Биш"),97));
+ static final List<Profile> PROFILES=List.of(new Profile("gladiator","warrior",PhantomText.tr("Гладиатор"),88),new Profile("destroyer","warrior",PhantomText.tr("Дестро"),113),new Profile("tyrant","warrior",PhantomText.tr("Тирант"),114),new Profile("warlord","warrior",PhantomText.tr("Варлорд"),89),new Profile("spellhowler","mage",PhantomText.tr("СХ"),110),new Profile("spellsinger","mage",PhantomText.tr("СС"),103),new Profile("sorcerer","mage",PhantomText.tr("Сорсерер"),94),new Profile("necromancer","mage",PhantomText.tr("Некромант"),95),new Profile("healer","mage",PhantomText.tr("Биш"),97),new Profile("elven_elder","mage",PhantomText.tr("Эльфийский старейшина"),105),new Profile("shillien_elder","mage",PhantomText.tr("Старейшина Шилен"),112),new Profile("buffer_savelich","mage",PhantomText.tr("Баффер (Савельич)"),98),new Profile("buffer_agafya","mage",PhantomText.tr("Баффер (Агафья)"),98));
  private static final Map<Integer,String> VIEWS=new ConcurrentHashMap<>();
  private static final Map<Integer,Integer> PAGES=new ConcurrentHashMap<>();
  static final int PAGE_SIZE=2;
@@ -14,7 +14,7 @@ public final class PersonalBattleCatalog {
  static boolean available(){return PROFILES.stream().anyMatch(x->PersonalCompanionNames.named(x.name())!=null);}
  static Profile profile(PhantomTemplate t){return t==null?null:PROFILES.stream().filter(x->x.key().equals(PersonalCompanionPool.baseKey(t))).findFirst().orElse(null);}
  static boolean visible(Player viewer,PhantomTemplate t){return (!PersonalCompanionPool.dynamic(t)&&(profile(t)==null||t.getRole()==PhantomTemplate.Role.HEALER||t.getRole()==PhantomTemplate.Role.BUFFER))||PersonalCompanionPool.ownerId(t)==viewer.getObjectId()||PhantomCompanionManager.getInstance().isOwner(viewer,t)||PersonalCompanionClans.sameClan(viewer,t);}
- static String caption(PhantomTemplate t){Profile p=profile(t);return p==null?null:(t.getRole()==PhantomTemplate.Role.HEALER?PhantomText.tr("хилер — "):p.family().equals("mage")?PhantomText.tr("маг — "):PhantomText.tr("воин — "))+p.label();}
+ static String caption(PhantomTemplate t){Profile p=profile(t);return p==null?null:(t.getRole()==PhantomTemplate.Role.BUFFER?PhantomText.tr("Баффер")+" — ":t.getRole()==PhantomTemplate.Role.HEALER?PhantomText.tr("хилер — "):p.family().equals("mage")?PhantomText.tr("маг — "):PhantomText.tr("воин — "))+p.label();}
  static String view(Player p){return VIEWS.get(p.getObjectId());}
  static String open(Player p,String family){if(!Set.of("warrior","mage").contains(family))return PhantomText.tr("Нет такой группы классов.");VIEWS.put(p.getObjectId(),family);return null;}
  static void back(Player p){VIEWS.remove(p.getObjectId());}
