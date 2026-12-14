@@ -141,7 +141,7 @@ public final class LocalCityDialogues {
   final Gateway g;final Settings settings;final Bank bank;final Random random;final Map<Long,Session> active=new HashMap<>();final Map<Integer,Session> busy=new HashMap<>();final Map<Integer,Long> nextLook=new HashMap<>(),speakerNext=new HashMap<>();final Map<Long,Long> areaNext=new HashMap<>();final Map<SceneKey,Long> sceneNext=new HashMap<>();final Map<Long,Deque<Long>> budget=new HashMap<>();final Map<Long,Deque<String>> recentTopics=new HashMap<>();final Map<Long,Deque<Boolean>> recentYesterday=new HashMap<>(),recentAcquaintances=new HashMap<>();final Deque<HumanSpeech> recentHumanSpeech=new ArrayDeque<>();final Deque<ShoutSpeech> recentShouts=new ArrayDeque<>();final Deque<TradeSpeech> recentTrades=new ArrayDeque<>();final Map<Integer,Long> lastHumanMessage=new HashMap<>();
   Controller(Gateway g,Settings s,Bank b,Random r){this.g=g;settings=s;bank=b;random=r;}
   synchronized boolean tick(Player first,long now){
-   if(!settings.enabled())return false;if(busy.containsKey(first.getObjectId()))return true;if(now<nextLook.getOrDefault(first.getObjectId(),0L))return false;nextLook.put(first.getObjectId(),now+10000);
+   if(!settings.enabled()||!LocalChatBanks.maySpeak())return false;if(busy.containsKey(first.getObjectId()))return true;if(now<nextLook.getOrDefault(first.getObjectId(),0L))return false;nextLook.put(first.getObjectId(),now+10000);
    recentHumanSpeech.removeIf(speech->speech.expiresAt()<=now);
    recentShouts.removeIf(speech->speech.expiresAt()<=now);
    long shoutResume=recentShouts.stream().filter(speech->g.shoutAudienceOverlap(List.of(first),speech.speaker(),speech.global(),speech.origin())).mapToLong(ShoutSpeech::expiresAt).min().orElse(Long.MAX_VALUE);
@@ -304,9 +304,9 @@ public final class LocalCityDialogues {
    return t!=null&&t.isHunter()&&PhantomManager.getInstance().isPhantom(other)&&!PhantomCompanionManager.getInstance().isCompanion(t)&&gateway.region(other)==region&&gateway.safe(other);
   })&&p.getParty()==party;
  }
- public static boolean tick(Player p,PhantomTemplate t,long now){if(t==null||(!t.isHunter()&&!PhantomCompanionManager.getInstance().isCompanion(t)))return false;if(Holder.C.tick(p,now))return true;return LocalReplyBank.tryAmbient(p,t,now);}
+ public static boolean tick(Player p,PhantomTemplate t,long now){if(!LocalChatBanks.maySpeak()||t==null||(!t.isHunter()&&!PhantomCompanionManager.getInstance().isCompanion(t)))return false;if(Holder.C.tick(p,now))return true;return LocalReplyBank.tryAmbient(p,t,now);}
  public static void humanSpoke(Player p){Holder.C.humanSpoke(p);}
- public static SceneContinuation humanSpoke(Player p,String text){return Holder.C.humanSpoke(p,text);}
+ public static SceneContinuation humanSpoke(Player p,String text){SceneContinuation next=Holder.C.humanSpoke(p,text);return LocalChatBanks.maySpeak()?next:null;}
  public static void npcSpoke(Player p,String topic){Holder.C.npcSpoke(p,topic);}
  public static void tradeSpoke(Player p,boolean global){Holder.C.tradeSpoke(p,global);LocalPartyDialogues.tradeSpoke(p,global);LocalClanDialogues.tradeSpoke(p,global);PhantomChatFlow.getInstance().noteTrade(p,global);}
  public static boolean hasActiveTradeScene(int region){return Holder.C.hasActiveTradeScene(region);}

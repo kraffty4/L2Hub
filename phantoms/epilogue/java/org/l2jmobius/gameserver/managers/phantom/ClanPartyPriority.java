@@ -16,34 +16,34 @@ public final class ClanPartyPriority {
  public static boolean pending(Player bot){return bot!=null&&PENDING.containsKey(bot.getName().toLowerCase(Locale.ROOT));}
  static Invite take(String name){return PENDING.remove(name);}
  static String senderBlock(Player owner){
-  if(owner==null||!owner.isOnline())return "Приглашающий вышел из игры.";
-  if(owner.isInOlympiadMode()||owner.isOnEvent()||owner.isInDuel())return "Во время матча приглашение недоступно.";
-  if(owner.isInParty()&&!owner.getParty().isLeader(owner))return "Приглашать может только лидер пати.";
-  if(owner.isInParty()&&owner.getParty().getMemberCount()>=9)return "В пати уже девять участников.";return null;
+  if(owner==null||!owner.isOnline())return PhantomText.tr("Приглашающий вышел из игры.");
+  if(owner.isInOlympiadMode()||owner.isOnEvent()||owner.isInDuel())return PhantomText.tr("Во время матча приглашение недоступно.");
+  if(owner.isInParty()&&!owner.getParty().isLeader(owner))return PhantomText.tr("Приглашать может только лидер пати.");
+  if(owner.isInParty()&&owner.getParty().getMemberCount()>=9)return PhantomText.tr("В пати уже девять участников.");return null;
  }
  public static boolean defer(Player owner,Player bot,PhantomTemplate template,PartyDistributionType type){
   String name=key(template);if(!template.isHunter()||!priority(owner,bot)||name.equals(DISPATCH.get()))return false;
   String block=senderBlock(owner);ClanPartyInvitePolicy.Reason reason=PhantomHunterManager.getInstance().inviteDecision(template,owner);
   if(block==null&&reason!=ClanPartyInvitePolicy.Reason.ACCEPT)block=reason.message();
   if(block!=null){owner.sendMessage(bot.getName()+": "+block);log(bot,owner,reason,"declined before queue");return true;}
-  if(!offer(name,owner.getObjectId(),System.currentTimeMillis(),type)){owner.sendMessage(bot.getName()+": уже отвечаю на приглашение соклановца.");return true;}
+  if(!offer(name,owner.getObjectId(),System.currentTimeMillis(),type)){owner.sendMessage(bot.getName()+": "+PhantomText.tr("уже отвечаю на приглашение соклановца."));return true;}
   log(bot,owner,reason,"queued priority clan invite");return true;
  }
  public static boolean process(PhantomTemplate template,Player bot,long now){
   String name=key(template);Invite invite=take(name);if(invite==null)return false;Player owner=World.getPlayer(invite.ownerId());
   String block=senderBlock(owner);
-  if(block==null&&(now>invite.until()||!priority(owner,bot)))block="Приглашение соклановца устарело.";
+  if(block==null&&(now>invite.until()||!priority(owner,bot)))block=PhantomText.tr("Приглашение соклановца устарело.");
   if(block==null&&!bot.isInOlympiadMode()&&PhantomCompat.olympiadRegistered(bot)){
    org.l2jmobius.gameserver.mechanics.olympiad.Olympiad.getInstance().unRegisterNoble(bot);
-   if(bot.isInOlympiadMode()||PhantomCompat.olympiadRegistered(bot))block="Не удалось отменить запись на Олимпиаду.";
+   if(bot.isInOlympiadMode()||PhantomCompat.olympiadRegistered(bot))block=PhantomText.tr("Не удалось отменить запись на Олимпиаду.");
   }
-  if(block==null&&bot.isRegisteredOnEvent()&&!bot.isOnEvent()&&!PhantomEvents.getInstance().cancelWaitingForClanInvite(bot))block="Не удалось отменить запись на ивент.";
+  if(block==null&&bot.isRegisteredOnEvent()&&!bot.isOnEvent()&&!PhantomEvents.getInstance().cancelWaitingForClanInvite(bot))block=PhantomText.tr("Не удалось отменить запись на ивент.");
   ClanPartyInvitePolicy.Reason reason=block==null?PhantomHunterManager.getInstance().inviteDecision(template,owner):ClanPartyInvitePolicy.Reason.MISSING;
   if(block==null&&reason!=ClanPartyInvitePolicy.Reason.ACCEPT)block=reason.message();
   if(block!=null){if(owner!=null&&owner.isOnline())owner.sendMessage(bot.getName()+": "+block);log(bot,owner,reason,"declined on hunter tick");return false;}
   // All checks happen before dropping a store or another bot group. Never dissolve a human party.
-  if(bot.isInParty()&&bot.getParty().getMembers().stream().anyMatch(p->!PhantomManager.getInstance().isPhantom(p))){owner.sendMessage(bot.getName()+": я уже в группе другого игрока.");return false;}
-  if(!PhantomRaid.getInstance().yieldToClanInvite(bot)){owner.sendMessage(bot.getName()+": в моём рейде есть другой игрок.");return false;}
+  if(bot.isInParty()&&bot.getParty().getMembers().stream().anyMatch(p->!PhantomManager.getInstance().isPhantom(p))){owner.sendMessage(bot.getName()+": "+PhantomText.tr("я уже в группе другого игрока."));return false;}
+  if(!PhantomRaid.getInstance().yieldToClanInvite(bot)){owner.sendMessage(bot.getName()+": "+PhantomText.tr("в моём рейде есть другой игрок."));return false;}
   PhantomHunterParty.getInstance().yieldToClanInvite(bot,now);
   PhantomCompanionManager.getInstance().release(template,true);
   PhantomHunterManager.getInstance().preparePriorityPartyJoin(template,bot);

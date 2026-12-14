@@ -63,7 +63,7 @@
     const quests = QUESTS.map((n) => `<button data-quest="${n}" class="${q === n ? 'on' : ''}">x${n}</button>`).join('');
     return `<div class="card"><h3>Злость мира и квесты</h3>
       <div class="opt"><div class="l">Злость мира<small>${esc(p.aggressionLevels[p.aggression] || `своё: pvpAggression = ${t['BotPopulation.pvpAggression'].value}`)}${local('BotPopulation.pvpAggression')}</small></div><span class="seg" id="l2sAgg">${agg}</span></div>
-      <div class="opt"><div class="l">Награды квестов<small>опыт, SP, адена и предметы; x${q} × пресет ${esc(p.progression)}${QUESTS.includes(q) ? '' : ' (своё)'}${local('General.questRewardRate')}</small></div><span class="seg" id="l2sQuest">${quests}</span></div>
+      <div class="opt"><div class="l">Награды квестов<small>${QUESTS.includes(q) ? `опыт, SP, адена и предметы; x${q} × пресет ${esc(p.progression)}` : `опыт, SP, адена и предметы; x${q} × пресет ${esc(p.progression)} (своё)`}${local('General.questRewardRate')}</small></div><span class="seg" id="l2sQuest">${quests}</span></div>
       <div class="w-muted" style="font-size:12.5px;margin-top:6px">Мирный — боты первыми не нападают, самооборона остаётся; злой — нападают и мстят чаще. Всё — ${restartNote(ctx)}.</div></div>`;
   }
 
@@ -91,7 +91,7 @@
     }).join('');
     const custom = POPULATION.some(([k]) => t[`BotPopulation.${k}`].source === 'hub');
     return `<div class="card"><h3>Новички и население</h3>
-      <div class="opt"><div class="l">Заряды новичку<small>6000 зарядов души или 3000 духа за квесты-награды деревень, раз на персонажа; ${esc(levels[t[NEWBIE].value] || t[NEWBIE].value)}${localNote(t, NEWBIE)}</small></div><span class="seg" id="l2sNewbie">${newbie}</span></div>
+      <div class="opt"><div class="l">Заряды новичку<small>6000 зарядов души или 3000 духа за квесты-награды деревень, раз на персонажа; <span>${esc(levels[t[NEWBIE].value] || t[NEWBIE].value)}</span>${localNote(t, NEWBIE)}</small></div><span class="seg" id="l2sNewbie">${newbie}</span></div>
       <div class="mode-group">Население ботов<span class="w-muted"> · ${custom ? 'своё' : 'как у L2Solo'}</span></div>
       <div class="rates" style="grid-template-columns:repeat(2,minmax(0,1fr))">${fields}</div>
       <div class="row2" style="margin-top:8px"><button class="sbtn primary" id="l2sPopSave" disabled>Сохранить</button><button class="sbtn" id="l2sPopReset" ${custom ? '' : 'disabled'}>Как у L2Solo</button>
@@ -252,11 +252,18 @@
     const enchChanges = numFields('ench', 'l2sEnchSave');
     const popChanges = numFields('pop', 'l2sPopSave');
     const mulChanges = numFields('mul', 'l2sMulSave');
+    // Тост «что — когда; их local.ini главнее»: каждый вариант — целой строкой (английский переводчик окна не разберёт
+    // куски вплотную). local: строка — в скобках, true — без скобок, пусто — без хвоста.
+    const applied = (what, restart, local) => (restart
+      ? (local === true ? `${what} — после перезапуска сервера; в их local.ini задано своё — оно главнее.`
+        : local ? `${what} — после перезапуска сервера; в их local.ini задано своё (${local}) — оно главнее.` : `${what} — после перезапуска сервера.`)
+      : (local === true ? `${what} — со следующего запуска; в их local.ini задано своё — оно главнее.`
+        : local ? `${what} — со следующего запуска; в их local.ini задано своё (${local}) — оно главнее.` : `${what} — со следующего запуска.`));
     const worldSet = async (changes, what) => {
       const r = await api.l2solo_set_world(ctx.chron, changes);
       if (!r.ok) return toast(r.error, true);
       delete DRAFT[ctx.chron];
-      toast(`${what} — ${r.restart ? 'после перезапуска сервера' : 'со следующего запуска'}${r.local.length ? `; в их local.ini задано своё (${r.local.join(', ')}) — оно главнее` : ''}.`);
+      toast(applied(what, r.restart, r.local.join(', ')));
       await load(ctx.chron); ctx.rerender();
     };
     if ($('l2sEnchSave')) $('l2sEnchSave').onclick = () => worldSet(enchChanges(), 'Заточка сохранена');
@@ -278,7 +285,7 @@
       if (b.dataset.agg === p.aggression) return;
       const r = await api.l2solo_set_aggression(ctx.chron, b.dataset.agg);
       if (!r.ok) return toast(r.error, true);
-      toast(`Злость мира: ${AGG_SHORT[r.aggression]} — ${r.restart ? 'после перезапуска сервера' : 'со следующего запуска'}${r.local.length ? '; в их local.ini задано своё — оно главнее' : ''}.`);
+      toast(applied(`Злость мира: ${AGG_SHORT[r.aggression]}`, r.restart, r.local.length > 0));
       await load(ctx.chron); ctx.rerender();
     }));
     main.querySelectorAll('[data-c4mode]').forEach((b) => (b.onclick = async () => {
@@ -289,7 +296,7 @@
       const r = await api.l2solo_set_mode(ctx.chron, m.id);
       if (!r.ok) return toast(r.error, true);
       delete DRAFT[ctx.chron];
-      toast(`Режим «${r.title}» — ${r.restart ? 'после перезапуска сервера' : 'со следующего запуска'}${r.local.length ? `; в их local.ini задано своё (${r.local.length}) — оно главнее` : ''}.`);
+      toast(applied(`Режим «${r.title}»`, r.restart, r.local.length ? String(r.local.length) : ''));
       await load(ctx.chron); ctx.rerender();
     }));
     main.querySelectorAll('[data-restart]').forEach((b) => (b.onclick = () => call(api.restart_game(ctx.chron))));
@@ -297,14 +304,14 @@
       if (b.dataset.chat === p.chatter) return;
       const r = await api.l2solo_set_chatter(ctx.chron, b.dataset.chat);
       if (!r.ok) return toast(r.error, true);
-      toast(`Болтовня ботов: ${p.chatterLevels[r.chatter]}${r.restart ? ' — после перезапуска сервера' : ' — со следующего запуска'}.`);
+      toast(applied(`Болтовня ботов: ${p.chatterLevels[r.chatter]}`, r.restart, ''));
       await load(ctx.chron); ctx.rerender();
     }));
     main.querySelectorAll('#l2sLang button').forEach((b) => (b.onclick = async () => {
       if (b.dataset.lang === p.botLanguage) return;
       const r = await api.l2solo_set_language(ctx.chron, b.dataset.lang);
       if (!r.ok) return toast(r.error, true);
-      toast(`Язык ботов — ${p.botLanguages[r.botLanguage]}${r.restart ? ', после перезапуска сервера' : ', со следующего запуска'}.`);
+      toast(r.restart ? `Язык ботов — ${p.botLanguages[r.botLanguage]}, после перезапуска сервера.` : `Язык ботов — ${p.botLanguages[r.botLanguage]}, со следующего запуска.`);
       await load(ctx.chron); ctx.rerender();
     }));
     $('l2sUpdCheck').onclick = async (e) => {
@@ -325,14 +332,15 @@
       if (b.dataset.rate === p.progression) return;
       const r = await api.l2solo_set_progression(ctx.chron, b.dataset.rate);
       if (!r.ok) return toast(r.error, true);
-      toast(`Рейты ${r.progression}${r.restart ? ' — после перезапуска сервера' : ' — со следующего запуска'}.`);
+      toast(applied(`Рейты ${r.progression}`, r.restart, ''));
       await load(ctx.chron); ctx.rerender();
     }));
     if ($('l2sRestart')) $('l2sRestart').onclick = () => call(api.restart_game(ctx.chron));
     if ($('l2sLlm')) $('l2sLlm').onclick = async () => {
       const r = await api.l2solo_set_llm(ctx.chron, !llm.enabled);
       if (!r.ok) return toast(r.error, true);
-      toast(`LLM ботов ${r.enabled ? 'включён' : 'выключен'}${r.restart ? ' — после перезапуска сервера' : ''}.`);
+      toast(r.enabled ? (r.restart ? 'LLM ботов включён — после перезапуска сервера.' : 'LLM ботов включён.')
+        : r.restart ? 'LLM ботов выключен — после перезапуска сервера.' : 'LLM ботов выключен.');
       await load(ctx.chron); ctx.rerender();
     };
     if ($('l2sLlmTest')) $('l2sLlmTest').onclick = async (e) => {

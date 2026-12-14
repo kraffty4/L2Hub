@@ -1,0 +1,68 @@
+L2Hub Gracia Epilogue: английский для страницы «Команды» доски Alt+B и .help/.commands (0616) — перенос
+patches/ct26_highfive/0421-help-commands-english.patch: заголовок, разделы, описания команд, вступление, подвал и кнопка
+«Выполнить» — записи в L2HUB_EN с тем же английским, что на High Five; команда в строках GM (.banchat <ник> [мин]) тоже через tr().
+
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
+index f85585bbbe2cbe772c53bd20599d722e103a5b33..5e52863091e2db00b7486f67022fd56af6fa8376 100644
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
+@@ -238,7 +238,45 @@ public class L2HubBoard implements IParseBoardHandler
+ 		java.util.Map.entry("Цвет ника и титула", "Name and title color"),
+ 		java.util.Map.entry("Сейчас объявление войны недоступно. Подробность — в системном чате.", "Declaring war is not available now. Details are in the system chat."),
+ 		java.util.Map.entry("Сейчас недоступно.", "Not available now."),
+-		java.util.Map.entry("Сейчас набор в клан недоступен. Подробность — в системном чате.", "Clan recruiting is not available now. Details are in the system chat."));
++		java.util.Map.entry("Сейчас набор в клан недоступен. Подробность — в системном чате.", "Clan recruiting is not available now. Details are in the system chat."),
++		java.util.Map.entry("Команды", "Commands"),
++		java.util.Map.entry("Команды пишутся в чат с точкой: .play, .help. Кнопка «Выполнить» делает то же без чата.", "Type commands in chat with a dot: .play, .help. The Run button does the same without chat."),
++		java.util.Map.entry("Выполнить", "Run"),
++		java.util.Map.entry("Бой", "Combat"),
++		java.util.Map.entry("окно автобоя: настройки, пуск и стоп. Ярлык «Автобой» на панели — то же одной кнопкой", "auto-play window: settings, start, stop. The AutoPlay shortcut on your bar does the same"),
++		java.util.Map.entry("автопоты: какие банки и с какого процента", "auto potions: which potions and at what percent"),
++		java.util.Map.entry("включить автопоты (.apoff — выключить)", "turn auto potions on (.apoff — off)"),
++		java.util.Map.entry("не получать опыт (.expon — снова получать)", "stop gaining XP (.expon — gain it again)"),
++		java.util.Map.entry("Ивенты и мир", "Events and world"),
++		java.util.Map.entry("ивенты, поручения, кошелёк и магазин коинов", "events, tasks, wallet and Coin shop"),
++		java.util.Map.entry("поручения дня (.weekly — недели)", "daily tasks (.weekly — weekly ones)"),
++		java.util.Map.entry("рейд охотников: кого бьют, где сбор (.raid join — в пати)", "hunters' raid: target, meeting point (.raid join — join party)"),
++		java.util.Map.entry("охотники идут в Камалоку (.kama join — в пати)", "hunters go to Kamaloka (.kama join — join party)"),
++		java.util.Map.entry("охотники идут в Rift (.rift join — в пати)", "hunters go to the Rift (.rift join — join party)"),
++		java.util.Map.entry("кто из охотников где, телепорт к ним", "where the hunters are, teleport to them"),
++		java.util.Map.entry("кланы охотников и кто набирает", "hunter clans and who is recruiting"),
++		java.util.Map.entry("сколько людей в игре", "players online"),
++		java.util.Map.entry("уровень Хеллбаунда", "Hellbound level"),
++		java.util.Map.entry("Персонаж", "Character"),
++		java.util.Map.entry("напарники: позвать, отпустить, настроить", "companions: call, dismiss, set up"),
++		java.util.Map.entry("оставить лавку или крафт в офлайне", "keep your store or workshop offline"),
++		java.util.Map.entry("оставить автобой в офлайне", "keep auto-play running offline"),
++		java.util.Map.entry("адена в слитки и обратно (.deposit, .withdraw)", "adena to Gold Bars and back (.deposit, .withdraw)"),
++		java.util.Map.entry("язык сервера", "server language"),
++		java.util.Map.entry("срок премиума", "premium time left"),
++		java.util.Map.entry("сменить пароль учётки", "change account password"),
++		java.util.Map.entry("свадьба: .engage, .gotolove, .divorce", "wedding: .engage, .gotolove, .divorce"),
++		java.util.Map.entry("Клиент", "Client"),
++		java.util.Map.entry("выбраться, если застрял в текстурах", "get free if you are stuck in terrain"),
++		java.util.Map.entry("поиск пати (Alt+P на этом клиенте не привязан)", "party matching (Alt+P is not bound on this client)"),
++		java.util.Map.entry("где ты: координаты", "your coordinates"),
++		java.util.Map.entry("игровое время", "game time"),
++		java.util.Map.entry("откаты инстансов", "instance cooldowns"),
++		java.util.Map.entry("панель GM", "GM panel"),
++		java.util.Map.entry(".banchat <ник> [мин]", ".banchat <name> [min]"),
++		java.util.Map.entry("запрет чата (.unbanchat — снять)", "chat ban (.unbanchat — lift it)"),
++		java.util.Map.entry("распустить все кланы охотников", "disband all hunter clans"),
++		java.util.Map.entry("Остальное — кнопками слева: баффер, GM-шоп, телепорт, ивенты.", "Everything else is on the left: buffer, GM Shop, teleport, events."));
+ 	
+ 	private static boolean l2hubEnglish()
+ 	{
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubHelp.java b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubHelp.java
+index f4f85bbbff101c914c74d19dcdcfeaf2884e6c09..032ea408b81e20dc960bb2eb0bd25f211f52cd76 100644
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubHelp.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubHelp.java
+@@ -102,7 +102,7 @@ public final class L2HubHelp
+ 		{
+ 			for (String[] row : ADMIN)
+ 			{
+-				section.append("<tr><td width=150><font color=\"CDB67F\">").append(row[0].replace("<", "&lt;").replace(">", "&gt;")).append("</font></td><td width=370>").append(L2HubBoard.tr(row[1])).append("</td></tr>");
++				section.append("<tr><td width=150><font color=\"CDB67F\">").append(L2HubBoard.tr(row[0]).replace("<", "&lt;").replace(">", "&gt;")).append("</font></td><td width=370>").append(L2HubBoard.tr(row[1])).append("</td></tr>");
+ 			}
+ 			flush(sb, L2HubBoard.tr("GM"), section);
+ 		}

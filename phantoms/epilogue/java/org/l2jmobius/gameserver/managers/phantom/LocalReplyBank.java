@@ -38,7 +38,9 @@ public final class LocalReplyBank {
  public static Object beginTownReply(int actor,int listener){return townTurns.begin(townKey(actor,listener));}
  public static boolean claimTownReply(int actor,int listener,Object token){return townTurns.claim(townKey(actor,listener),token);}
  static long conversationKey(Player actor,Player listener){return ((long)actor.getObjectId()<<32)|(listener.getObjectId()&0xffffffffL);}
- static synchronized Snapshot bank(){long now=System.currentTimeMillis();if(now<checkAfter)return current;checkAfter=now+10000;try{long m=Files.getLastModifiedTime(Settings.FILE).toMillis();if(m!=modified){Snapshot next=read(Settings.FILE);current=next;modified=m;LOG.info("LocalReplyBank: loaded ALL "+next.entries.size()+" records across "+next.contexts.size()+" contexts.");}}catch(Exception e){LOG.warning("LocalReplyBank: keeping previous pool: "+e.getMessage());}return current;}
+ // Английский мир: банк пуст (LocalChatBanks), реплик из него нет — ни событий, ни фона, ни записи на ивенты.
+ static final Snapshot SILENT=new Snapshot(List.of());
+ static synchronized Snapshot bank(){if(!LocalChatBanks.maySpeak())return SILENT;long now=System.currentTimeMillis();if(now<checkAfter)return current;checkAfter=now+10000;try{long m=Files.getLastModifiedTime(Settings.FILE).toMillis();if(m!=modified){Snapshot next=read(Settings.FILE);current=next;modified=m;LOG.info("LocalReplyBank: loaded ALL "+next.entries.size()+" records across "+next.contexts.size()+" contexts.");}}catch(Exception e){LOG.warning("LocalReplyBank: keeping previous pool: "+e.getMessage());}return current;}
  static String render(String text,Map<String,String> vars){Matcher m=SLOT.matcher(text);StringBuffer b=new StringBuffer();while(m.find()){String value=vars.get(m.group(1));if(value==null||value.isBlank())return null;m.appendReplacement(b,Matcher.quoteReplacement(value));}m.appendTail(b);return b.toString();}
  static String pick(Snapshot s,String context,String situation,String channel,Map<String,String> vars,String previous,Random random){List<Entry> pool=s.exact.getOrDefault(context+"/"+situation,List.of());List<Entry> matching=pool.stream().filter(x->(channel==null||x.channel().equals(channel))&&x.dialogue().isBlank()).toList();pool=matching;if(pool.isEmpty())return null;int offset=random.nextInt(pool.size());for(int i=0;i<pool.size();i++){Entry e=pool.get((offset+i)%pool.size());if(e.id().equals(previous))continue;String text=render(e.text(),vars);if(text!=null)return e.id()+"\n"+text;}return null;}
  static Map<String,String> facts(Player actor,Player other){Map<String,String> vars=new HashMap<>();vars.put("level",Integer.toString(actor.getLevel()));vars.put("class",actor.getPlayerClass().name());try{for(var item:actor.getSellList().getItems())if(item.getCount()>0&&item.getItem()!=null){vars.put("item",item.getItem().getName());vars.put("itemId",Integer.toString(item.getItem().getId()));break;}}catch(RuntimeException ignored){}return vars;}
@@ -169,7 +171,7 @@ public final class LocalReplyBank {
  static boolean welcomeAllowed(boolean listedFriend,boolean positiveRelation,boolean enemy){return !enemy&&listedFriend;}
  public static boolean loginWhispersEnabled(){return false;}
  static final List<String> FRIEND_WELCOME=List.of("о, привет)","здоров, как ты?","привет! как дела?","о, здарова)","привет, как оно?","о, привет, как жизнь?","здорово)","привет-привет)","о, привет, ты как?","ку, как дела?");
- static String welcomeLine(Random random){return FRIEND_WELCOME.get(random.nextInt(FRIEND_WELCOME.size()));}
+ static String welcomeLine(Random random){return LocalChatBanks.maySpeak()?FRIEND_WELCOME.get(random.nextInt(FRIEND_WELCOME.size())):null;}
  static boolean confirmedTvTRegistration(String event,boolean registered,boolean onEvent){return "TvT".equals(event)&&registered&&!onEvent;}
  static boolean confirmedOlympiadRegistration(boolean registered,boolean inMatch){return registered&&!inMatch;}
  static String registeredOlympiad(Player actor){
@@ -183,7 +185,7 @@ public final class LocalReplyBank {
   if(e==null)return null;last.put(actor.getObjectId(),e.id());return e.text();
  }
  public static String event(Player actor,Player other,String kind,String what,String channel){
-  if(actor==null||other==null||!Settings.ENABLED)return null;
+  if(actor==null||other==null||!Settings.ENABLED||!LocalChatBanks.maySpeak())return null;
   // A login greeting is supplied by PhantomWelcome, never by the unrelated city pool.
   if("WELCOME".equals(kind))return null;
   // Unsupported events use their own contextual fallback; do not inspect
@@ -264,8 +266,10 @@ public final class LocalReplyBank {
   String name=Pattern.quote(actorName);
   return Pattern.compile("(?iu)(?<![\\p{L}\\p{N}_])"+name+"(?![\\p{L}\\p{N}_])").matcher(message).replaceAll(" ").strip();
  }
- public static boolean localOnlyTownChat(){return true;}
+ // Английский мир: городские фейки отвечают как на High Five (мозги, иначе их заготовки), а не только на кириллицу.
+ public static boolean localOnlyTownChat(){return LocalChatBanks.maySpeak();}
  public static String localTownResponse(int actorId,String actorName,String message){
+  if(!LocalChatBanks.maySpeak())return null;
   String text=withoutName(actorName,message);if(text==null||text.isBlank())return null;
   String previous=lastFallback.get(actorId);String answer=HumanChatFallback.choose(text,previous,RANDOM);
   if(answer==null&&Pattern.compile("(?iu)[а-яё]").matcher(text).find())answer=HumanChatFallback.unknown(previous,RANDOM);
@@ -320,7 +324,7 @@ public final class LocalReplyBank {
   return individualSale(actor.getPrivateStoreType())?singleSalePrice(prices):null;
  }
  public static String response(Player actor,Player other,String channel,String message,boolean hasOrder){
-  if(hasOrder||message==null)return null;
+  if(hasOrder||message==null||!LocalChatBanks.maySpeak())return null;
   String lastSpoken=previousMessage(actor,other,System.currentTimeMillis(),channel);
   message=withoutAddress(actor,message);
   if(actor!=null&&"whisper".equals(channel)&&asksActorLevel(message))return "я "+actor.getLevel()+" лвл";
@@ -352,7 +356,7 @@ public final class LocalReplyBank {
   return false;
  }
  public static String contextualMessage(String message,String previous){
-  if(!looksLikeFollowup(previous,message))return message;
+  if(!LocalChatBanks.maySpeak()||!looksLikeFollowup(previous,message))return message;
   return "(Твоя предыдущая реплика: «"+previous+"». Мой ответ:) "+message;
  }
  public static String withPreviousMessage(String request,String previous){
@@ -362,7 +366,7 @@ public final class LocalReplyBank {
   return FakePlayerBrain.field(body,"previousNpcMessage",previous).append('}').toString();
  }
  public static String unknownFallback(String channel){
-  return channel!=null && Set.of("whisper","say","party","clan").contains(channel) ? "не понял, повтори?" : null;
+  return LocalChatBanks.maySpeak() && channel!=null && Set.of("whisper","say","party","clan").contains(channel) ? "не понял, повтори?" : null;
  }
  public static String unknownFallback(Player actor,String channel){
   if(unknownFallback(channel)==null)return null;
@@ -608,7 +612,7 @@ public final class LocalReplyBank {
  }
  public static void ambient(Player p,PhantomTemplate t,long now){tryAmbient(p,t,now);}
  static boolean tryAmbient(Player p,PhantomTemplate t,long now){
-  if(!Settings.ENABLED||p==null||t==null||p.isDead()||p.isTeleporting()||p.isCastingNow()||p.isOnEvent()||p.isInOlympiadMode()||now<nextAmbient.getOrDefault(p.getObjectId(),0L))return false;
+  if(!Settings.ENABLED||!LocalChatBanks.maySpeak()||p==null||t==null||p.isDead()||p.isTeleporting()||p.isCastingNow()||p.isOnEvent()||p.isInOlympiadMode()||now<nextAmbient.getOrDefault(p.getObjectId(),0L))return false;
   if(!PhantomBanter.audience(p))return false;
   String context,situation,channel,topic;Map<String,String> approved,vars=Map.of();
   Party party=p.getParty();boolean humanParty=party!=null&&party.getMembers().stream().anyMatch(x->x!=null&&x.getParty()==party&&x.isOnline()&&!x.isInOfflineMode()&&!PhantomManager.getInstance().isPhantom(x));

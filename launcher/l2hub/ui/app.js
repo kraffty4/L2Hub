@@ -429,14 +429,17 @@ async function installFlow(c, wantOwn = false) {
       <ul class="plan-steps">${plan.kinds.map((k) => `<li>${esc(k)}</li>`).join('')}</ul>
       <div class="row2"><input id="instFolder" class="field" style="flex:1" placeholder="папка сборки, например D:\\Games\\Server"><button class="sbtn" id="instPick">Выбрать…</button></div>
       <p class="note">Другие семейства L2J (свои jar на нашей Java и MariaDB) — следующими шагами. Дальше по шагам:</p>`
-    : `<p>Поставим сервер <b>${esc(plan.build)}</b> ${c.server === 'l2solo' ? 'с оверлеем L2Hub поверх их кода (русский у ботов, учёт расхода LLM)' : plan.mods ? 'с модами L2Hub' : '— как есть в L2J Mobius, без модов L2Hub (они пока только у хроник плана 1.0)'}. По шагам:</p>`;
+    // Каждый вариант — целой фразой: кусок с краевым тире или точкой после подстановки переводчик окна не сопоставит.
+    : c.server === 'l2solo' ? `<p>Поставим сервер <b>${esc(plan.build)}</b> с оверлеем L2Hub поверх их кода (русский у ботов, учёт расхода LLM). По шагам:</p>`
+      : plan.mods ? `<p>Поставим сервер <b>${esc(plan.build)}</b> с модами L2Hub. По шагам:</p>`
+        : `<p>Поставим сервер <b>${esc(plan.build)}</b> — как есть в L2J Mobius, без модов L2Hub (они пока только у хроник плана 1.0). По шагам:</p>`;
   // C4 (L2Solo): их клиент протокола 656 и client mod не раздаём — ссылки на их раздачу, качаешь сам.
   // Пункты — отдельными узлами: в названиях запятые, шаблон с ними переводчик окна (i18n.js) делит не там.
   const cl = plan.client ? `<p class="note">Клиент и мод — их, мы их не раздаём: качаешь сам с их Google Drive.</p>
       <ul class="plan-steps"><li>${esc(plan.client.client.title)} — ${esc(plan.client.client.file)}, ${gb(plan.client.client.size)}</li><li>${esc(plan.client.mod.title)} — ${esc(plan.client.mod.file)}, ${mb(plan.client.mod.size)}</li></ul>
       ${L2SOLO_CLIENT_BTNS}<p class="note">${L2SOLO_MOD_HOWTO} Скачать можно и пока ставится сервер.</p>` : '';
   const body = intro + `<ul class="plan-steps">${plan.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>${cl}
-    <p class="note">${plan.download ? `Скачать — около ${mb(plan.download)}; в` : 'В'}сё ляжет в ${esc(plan.home)} (свободно ${gb(plan.free)}). ${plan.client ? 'Папку клиента укажешь после установки.' : 'Клиент игры — твой: папку укажешь после установки.'}</p>`
+    <p class="note">${plan.download ? `Скачать — около ${mb(plan.download)}; всё ляжет в ${esc(plan.home)} (свободно ${gb(plan.free)}).` : `Всё ляжет в ${esc(plan.home)} (свободно ${gb(plan.free)}).`} <span>${plan.client ? 'Папку клиента укажешь после установки.' : 'Клиент игры — твой: папку укажешь после установки.'}</span></p>`
     + (plan.homeBad ? `<p class="note bad-text">${esc(plan.homeBad)}</p>` : '')
     // Проверки мастера (docs/RELEASE.md): память — серверу Mobius 4–6 ГБ и клиенту 2–4; место — сервер с базой 3–6 ГБ.
     // L2Solo (C4) — код, npm и геодата около 1,3 ГБ, их клиент распакованный — 4,8 ГБ; память ему Mobius-овая не нужна.
@@ -470,7 +473,7 @@ async function pickClient(id) {
     if (!r.ok) return toast(r.error, true);
     close();
     profiles[id] = await api.profile(id);
-    toast(`Клиент: ${r.path}${r.warn ? ` — ${r.warn}` : ''}`, Boolean(r.warn));  // warn — у C4: не их клиент или нет client mod
+    toast(r.warn ? `Клиент: ${r.path} — ${r.warn}` : `Клиент: ${r.path}`, Boolean(r.warn));  // warn — у C4: не их клиент или нет client mod
     renderMain();
     // Клиент 4game на штатной system — сразу предложить русский (решение автора 2026-10-21: язык выбирает пользователь).
     const lang = await api.client_language(id).catch(() => null);
@@ -485,8 +488,8 @@ async function pickClient(id) {
     const l2s = profiles[id]?.type === 'l2solo';
     box.innerHTML = `<h2>Клиент ${esc(byId(id)?.name || id)}</h2>
       ${l2s ? `<p class="note">L2Solo пускает только свой клиент C4 (протокол 656) — с их client mod. Другой клиент C4 или Interlude не войдёт. Нет его — скачай с их Google Drive:</p>${L2SOLO_CLIENT_BTNS}<p class="note">${L2SOLO_MOD_HOWTO}</p>` : ''}
-      ${l2s ? `<p class="note">Найдено на дисках за ${String(r.seconds).replace('.', ',')} с${r.timeout ? ' (не всё — вышло время)' : ''}. Выбери систему клиента — папку с L2.exe, у клиента L2Solo это <b>system</b>.</p>`
-        : `<p class="note">Найдено на дисках за ${String(r.seconds).replace('.', ',')} с${r.timeout ? ' (не всё — вышло время)' : ''}. Выбери систему клиента — папку с L2.exe: обычно <b>system</b>, для русского ввода — <b>system_ru</b>.</p>`}
+      <p class="note">${r.timeout ? `Найдено на дисках за ${String(r.seconds).replace('.', ',')} с (не всё — вышло время).` : `Найдено на дисках за ${String(r.seconds).replace('.', ',')} с.`}
+        ${l2s ? '<span>Выбери систему клиента — папку с L2.exe, у клиента L2Solo это <b>system</b>.</span>' : '<span>Выбери систему клиента — папку с L2.exe: обычно <b>system</b>, для русского ввода — <b>system_ru</b>.</span>'}</p>
       ${rows ? `<div class="client-list">${rows}</div>` : '<p class="note">Клиентов не нашлось — укажи папку сам.</p>'}
       <div class="row2" style="margin-top:12px"><button class="sbtn" data-a="other">Другая папка…</button><button class="sbtn" data-a="again">Искать заново</button><span class="spacer" style="flex:1"></span><button class="sbtn" data-a="no">Отмена</button></div>`;
     l2soloClientButtons(box);
@@ -662,7 +665,8 @@ async function renderOverviewCards() {
     const season = st.seasonal ? `<br>события: ${esc(st.seasonal)}` : '';
     if (!st.checks) cards.push(card('diag', 'Моды L2Hub', 'starting', 'Проверяю…', 'самопроверка через минуту после старта'));
     else {
-      const bad = st.bad.length ? `<span class="bad-text">${st.bad.map((c) => `${esc(c.name)} — ${esc(c.detail)}`).join('; ')}</span>`
+      // Имя и пояснение — своими узлами: в пояснениях свои тире, склейку «имя — пояснение; …» переводчик окна не разберёт.
+      const bad = st.bad.length ? `<span class="bad-text">${st.bad.map((c) => `<span>${esc(c.name)}</span> — <span>${esc(c.detail)}</span>`).join('; ')}</span>`
         : `в порядке · ${st.running ? 'сейчас' : 'прошлый запуск'}, ${esc((st.time || '').slice(11, 16))}`;
       cards.push(card('diag', 'Моды L2Hub', st.bad.length ? 'bad' : 'on', `<b>${st.okCount}</b>из ${st.checks.length}`, bad + season));
     }
@@ -696,7 +700,9 @@ function geoCard(id, g) {
     dot = 'bad';
     big = g.files ? `<b>${g.files}</b>из ${g.expected}` : 'Нет';
     if (src.kind === 'download') {
-      m = `Без неё мобы ходят сквозь стены. Источник — ${esc(src.title)}${g.size ? `, ${Math.round(g.size / 2 ** 20)} МБ` : ''}.`;
+      // Название источника — своим узлом: в нём тире и запятые (geodata.json), переводчик окна берёт его целиком.
+      m = g.size ? `Без неё мобы ходят сквозь стены. Источник — <span>${esc(src.title)}</span>, ${Math.round(g.size / 2 ** 20)} МБ.`
+        : `Без неё мобы ходят сквозь стены. Источник — <span>${esc(src.title)}</span>.`;
       btn = `<button class="sbtn primary" id="geoGet">${g.files ? 'Докачать' : 'Скачать'}</button>`;
     } else if (!g.client) {
       m = 'Без неё мобы ходят сквозь стены. Строится из карт твоего клиента — сначала укажи его папку.';
@@ -882,7 +888,9 @@ async function feedbackFlow() {
   if (!r.ok) return toast(`${r.error}. Текст сохранён — нажми «Отзыв» ещё раз.`, true);
   fbDraft = { kind: fbDraft.kind, text: '', contact: fbDraft.contact, shot: '' };
   if (r.screenshot === 'lost') return toast(`Отзыв ушёл, а скриншот не дошёл: ${r.screenshot_error}. Пришли его автору другим путём.`, true);
-  toast(`Отправлено, спасибо!${r.report ? ' Отчёт ушёл вместе с отзывом.' : ''}${r.screenshot === 'saved' ? ' Скриншот тоже.' : ''}`);
+  const shot = r.screenshot === 'saved';  // каждый вариант — целой строкой (английский переводчик окна)
+  toast(r.report ? (shot ? 'Отправлено, спасибо! Отчёт ушёл вместе с отзывом. Скриншот тоже.' : 'Отправлено, спасибо! Отчёт ушёл вместе с отзывом.')
+    : shot ? 'Отправлено, спасибо! Скриншот тоже.' : 'Отправлено, спасибо!');
 }
 $('railFeedback').onclick = feedbackFlow;
 $('fbOpen').onclick = feedbackFlow;
@@ -923,10 +931,10 @@ function renderUpdate(r) {
   if (r.error) { $('updText').textContent = r.error; b.textContent = 'Проверить'; return; }
   if (!r.newer) { $('updText').textContent = `у тебя последняя — ${r.current}`; b.textContent = 'Проверить'; return; }
   // Портативному: данные в подпапке home, её в zip нет — новый архив распаковывается поверх без потерь.
-  const how = r.canInstall ? '' : r.portable
-    ? ' — скачай portable.zip со страницы релиза, останови сервер, закрой L2Hub и распакуй архив туда же, где лежит папка L2Hub, с заменой файлов: серверы, база и настройки в её подпапке home останутся'
-    : ' — скачай со страницы релиза';
-  $('updText').textContent = `вышла ${r.latest}${r.size && r.canInstall ? ` · ${mb(r.size)}` : ''}${how}`; // размер — установщика
+  // Размер — установщика. Каждый вариант — целой строкой (английский переводчик окна).
+  $('updText').textContent = r.canInstall ? (r.size ? `вышла ${r.latest} · ${mb(r.size)}` : `вышла ${r.latest}`)
+    : r.portable ? `вышла ${r.latest} — скачай portable.zip со страницы релиза, останови сервер, закрой L2Hub и распакуй архив туда же, где лежит папка L2Hub, с заменой файлов: серверы, база и настройки в её подпапке home останутся`
+      : `вышла ${r.latest} — скачай со страницы релиза`;
   b.textContent = r.canInstall ? 'Обновить' : 'Страница релиза';
 }
 $('updBtn').onclick = async () => {
@@ -948,9 +956,20 @@ async function renderAppPage() {
   $('aboutVer').textContent = `L2Hub ${r.version}`;
   $('aboutAuthors').innerHTML = (r.authors || []).map((a) => `<button data-url="${esc(a.url)}" title="${esc(a.url)}">${esc(a.name)}</button>`).join('<i>·</i>');
   $('aboutAuthors').querySelectorAll('button').forEach((b) => { b.onclick = () => call(api.author_page(b.dataset.url)); });
-  $('aboutPlan').innerHTML = r.plan.map((x) => `<span class="${x.ready ? 'ready' : x.playable ? 'play' : ''}" title="${esc(x.status)}">${x.ready ? '✓ ' : ''}${esc(x.name)}</span>`).join('')
+  // Подсказка — статус из docs/CHRONICLES.md (русская проза); английскому окну — короткий статус, его переводчик знает.
+  const planTip = (x) => (L2I18N.lang !== 'en' ? x.status : x.ready ? 'готова' : x.playable ? 'играбельна' : 'в плане');
+  $('aboutPlan').innerHTML = r.plan.map((x) => `<span class="${x.ready ? 'ready' : x.playable ? 'play' : ''}" title="${esc(planTip(x))}">${x.ready ? '✓ ' : ''}${esc(x.name)}</span>`).join('')
     + `<span style="border:0">готово ${r.plan.filter((x) => x.ready).length} из ${r.plan.length}</span>`;
-  $('aboutNews').innerHTML = r.news.map((n) => `<li><b>${esc(n.version)}</b><span>${esc(n.text)}</span></li>`).join('');
+  // Список версий: по-русски — строки CHANGELOG.md, в английском окне — английские заметки релизов (api.release_news):
+  // CHANGELOG ведётся только по-русски, и переводчик окна такие тексты не берёт.
+  if (L2I18N.lang !== 'en') {
+    $('aboutNews').innerHTML = r.news.map((n) => `<li><b>${esc(n.version)}</b><span>${esc(n.text)}</span></li>`).join('');
+    return;
+  }
+  const n = await api.release_news(6, L2I18N.lang);
+  const items = (n && n.items) || [];
+  $('aboutNews').innerHTML = items.map((x) => `<li><b>${esc(x.version)}</b><span>${x.title ? `<em>${esc(x.title)}.</em> ` : ''}${esc(x.text)}</span></li>`).join('');
+  $('aboutNewsNote').hidden = items.length > 0;
 }
 function renderAppSettings() {
   document.querySelectorAll('[data-set]').forEach((b) => b.setAttribute('aria-checked', String(!!appSet[b.dataset.set])));
@@ -980,8 +999,10 @@ async function renderDiag() {
   $('diagList').innerHTML = '<h3>Проверяю…</h3>';
   const rows = await api.diagnostics(selected);
   const mark = { ok: '✓', warn: '!', bad: '✕', na: '–' };
+  // parts (health.py, «Моды L2Hub») — тот же detail кусками, каждый своим узлом для переводчика окна.
+  const detail = (r) => (r.parts ? r.parts.map((x) => `<span>${esc(x)}</span>`).join('') : esc(r.detail));
   $('diagList').innerHTML = '<h3>Результат</h3>' + rows.map((r) =>
-    `<div class="check"><span class="ic ${r.status}">${mark[r.status]}</span><div>${esc(r.title)}${r.detail ? `<small>${esc(r.detail)}</small>` : ''}${r.hint ? `<em>${esc(r.hint)}</em>` : ''}</div></div>`).join('');
+    `<div class="check"><span class="ic ${r.status}">${mark[r.status]}</span><div>${esc(r.title)}${r.detail ? `<small>${detail(r)}</small>` : ''}${r.hint ? `<em>${esc(r.hint)}</em>` : ''}</div></div>`).join('');
 }
 $('diagRefresh').onclick = renderDiag;
 
@@ -1009,7 +1030,7 @@ async function renderChars() {
   for (const ch of r.items) {
     const row = document.createElement('div');
     row.className = 'list-row';
-    row.innerHTML = `<span>${esc(ch.name)} <small>· ${esc(ch.account)} · ${ch.level} ур.${ch.online ? ' · в игре' : ''}</small></span>`;
+    row.innerHTML = `<span>${esc(ch.name)} <small>${ch.online ? `· ${esc(ch.account)} · ${ch.level} ур. · в игре` : `· ${esc(ch.account)} · ${ch.level} ур.`}</small></span>`;
     if (r.readonly) { box.appendChild(row); continue; } // L2Solo: права не меняются, .admin открыт всем
     const sel = document.createElement('select');
     sel.innerHTML = Object.entries(r.levels).map(([lvl, n]) => `<option value="${lvl}"${+lvl === ch.access ? ' selected' : ''}>${esc(n)} (${lvl})</option>`).join('');
@@ -1073,7 +1094,8 @@ function internetCard(w, r, common) {
   } else {
     // Без UPnP: порты — руками в роутере, адрес — свой или через ipify.org (только по кнопке).
     const now = active ? common.address : '';
-    status = `<span class="warnc">${esc(i.why || 'роутер не ответил')}.</span> Пробрось на роутере TCP ${Object.values(r.ports).join(' и ')} на адрес этого ПК: ${esc(lan)}.`
+    const [pa, pb] = Object.values(r.ports);  // логин и гейм (network.PORTS); «и» — в шаблоне, не в подстановке
+    status = `<span class="warnc">${esc(i.why || 'роутер не ответил')}.</span> Пробрось на роутере TCP ${pa} и ${pb} на адрес этого ПК: ${esc(lan)}.`
       + `<input id="inetAddr" class="field" style="margin-top:6px" placeholder="внешний адрес роутера" value="${esc(now)}" spellcheck="false">`;
     btns = (active ? '<span class="way-on">выбрано</span> ' : '') + `<button class="sbtn primary" data-inet="manual">${active ? 'Сменить адрес' : 'Включить везде'}</button>`
       + ' <button class="sbtn" data-inet="lookup" title="Сторонний сервис узнает твой адрес. Включённый VPN подменит его — выключи на время.">Узнать через ipify.org</button>'
@@ -1126,7 +1148,7 @@ async function renderFriends() {
       status = 'всегда доступно';
       btns = active ? '<span class="way-on">выбрано</span>' : '<button class="sbtn" data-way="local">Выбрать</button>';
     } else if (!found.length) {
-      status = `<span class="no">не найден${w.site ? ` — поставь с ${esc(w.site)} и подключись к сети` : ' — нет адаптера в частной сети'}</span>`;
+      status = `<span class="no">${w.site ? `не найден — поставь с ${esc(w.site)} и подключись к сети` : 'не найден — нет адаптера в частной сети'}</span>`;
       btns = '';
     } else {
       status = `адрес этого ПК: ${found.map((c) => `<span class="w-cmd" title="${esc(c.adapter)}">${esc(c.address)}</span>`).join(' ')}`;
@@ -1157,7 +1179,9 @@ async function renderFriends() {
   const stale = (address) => pc.mode === 'friends' && pc.address && address && address !== pc.address;
   $('friendIni').innerHTML = !pc ? '' : (pc.pack ? `<div class="note">Клиент целиком: ${esc(pc.pack.path)} · ${mb(pc.pack.size)} · ${esc(pc.pack.time)}.</div>` : '<div class="note">Клиент целиком ещё не собран.</div>')
     + (pc.pack && stale(pc.pack.address) ? `<div class="note bad-text">В этом архиве адрес ${esc(pc.pack.address)}, а друзья сейчас подключаются на ${esc(pc.address)}: другу он не подойдёт, собери заново.</div>` : '')
-    + (pc.friendIni ? `<div class="note">${esc(pc.friendIni.split('\\').pop())}: ${esc(pc.friendIni)} — друзьям в ${esc(pc.clientDir)}\\${esc(pc.friendIni.split('\\').pop())} их клиента${pc.friendIni.endsWith('L2Hub.ini') ? ' (клиент 4game: запуск — L2.exe -INI=.\\L2Hub.ini)' : ', с заменой'}.</div>` : '')
+    + (pc.friendIni ? `<div class="note">${pc.friendIni.endsWith('L2Hub.ini')
+      ? `${esc(pc.friendIni.split('\\').pop())}: ${esc(pc.friendIni)} — друзьям в ${esc(pc.clientDir)}\\${esc(pc.friendIni.split('\\').pop())} их клиента (клиент 4game: запуск — L2.exe -INI=.\\L2Hub.ini).`
+      : `${esc(pc.friendIni.split('\\').pop())}: ${esc(pc.friendIni)} — друзьям в ${esc(pc.clientDir)}\\${esc(pc.friendIni.split('\\').pop())} их клиента, с заменой.`}</div>` : '')
     + (pc.friendIni && stale(pc.friendIniAddress) ? `<div class="note bad-text">В этом файле адрес ${esc(pc.friendIniAddress)}, а друзья сейчас подключаются на ${esc(pc.address)}: другу он не подойдёт, собери заново.</div>` : '');
   // Как подключить — под выбранный способ.
   const kind = common?.mode === 'friends' ? common.kind : pc?.mode === 'friends' ? pc.kind : null;
@@ -1355,7 +1379,7 @@ async function askWipe() {
   const names = pre.people.slice(0, 8).map((x) => `${esc(x[0])} (${esc(x[1])})`).join(', ');
   const ok = await askModal({ title: `Вайпнуть мир ${esc(name)}?`, ok: 'Вайпнуть',
     body: `<p>Людей: <b>${pre.people.length}</b>${names ? ` — ${names}${pre.people.length > 8 ? '…' : ''}` : ''}.<br>Пешек и прочих фантомов: <b>${n('characters') - pre.people.length}</b>. Кланов: <b>${n('clan_data')}</b>. Предметов: <b>${n('items')}</b>.</p>
-      <p class="w-muted" style="font-size:13px">Останутся учётки, настройки сервера, журналы, ключи мозгов и бэкапы. Старый мир уйдёт в бэкап «перед вайпом», файлы мира — в папку вайпа; откат — кнопкой в «Бэкапах».${pre.schema.length ? ` Столбцы базы станут как в установщике: ${pre.schema.length}.` : ''}</p>
+      <p class="w-muted" style="font-size:13px">Останутся учётки, настройки сервера, журналы, ключи мозгов и бэкапы. Старый мир уйдёт в бэкап «перед вайпом», файлы мира — в папку вайпа; откат — кнопкой в «Бэкапах».${pre.schema.length ? ` <span>Столбцы базы станут как в установщике: ${pre.schema.length}.</span>` : ''}</p>
       <label style="display:block;margin:10px 0"><input type="checkbox" id="wipeSure"> Понимаю, что мир начнётся с нуля</label>` });
   if (!ok) return;
   if (!$('wipeSure').checked) return toast('Вайп отменён: галочка не поставлена.', true);
@@ -1415,7 +1439,8 @@ function setVal(k, v) {
 function updatePending() {
   const n = Object.keys(edits).length;
   const running = last.running === selected;
-  $('pendingInfo').textContent = n ? `Несохранённых правок: ${n}.${running ? ' Сервер работает — применятся после перезапуска гейма.' : ' Применятся при следующем запуске.'}` : 'Изменений нет.';
+  $('pendingInfo').textContent = !n ? 'Изменений нет.' : running ? `Несохранённых правок: ${n}. Сервер работает — применятся после перезапуска гейма.`
+    : `Несохранённых правок: ${n}. Применятся при следующем запуске.`;
   $('viewFoot').hidden = !n;
 }
 
@@ -1517,7 +1542,8 @@ async function renderCalendar(host, id, section = 'all') {
       if (id === selected && k) k.value = i.dataset.was;
     });
     sync();
-    toast(`Календарь: правок ${res.changed}${res.restart ? ' — после перезапуска гейма' : ''}. Прежний файл — в бэкапе конфигов.`);
+    toast(res.restart ? `Календарь: правок ${res.changed} — после перезапуска гейма. Прежний файл — в бэкапе конфигов.`
+      : `Календарь: правок ${res.changed}. Прежний файл — в бэкапе конфигов.`);
     // Те же ключи L2HubEvents.ini стоят выключателями на страницах (PvP-ивенты, эльпи): схема перечитывается, черновики правок — в calendarDrafts.
     if (id === selected) window.renderBasic?.();
   };
@@ -1560,7 +1586,8 @@ function renderKeys() {
     const mark = () => { row.className = 'kv' + (isNonDefault(k) ? ' changed' : '') + (k.id in edits ? ' edited' : ''); };
     mark();
     const left = document.createElement('div');
-    left.innerHTML = `<div class="k">${esc(k.key)}${q ? `<span class="f"> · ${esc(k.file)}</span>` : ''}</div>${k.description ? `<div class="d">${esc(k.description)}</div>` : ''}${k.default != null ? `<div class="dv">по умолчанию: ${esc(k.default)}</div>` : ''}`;
+    // «не сохранено» — элементом, а не content в CSS: так его видит английский переводчик окна (виден у .kv.edited).
+    left.innerHTML = `<div class="k">${esc(k.key)}${q ? `<span class="f"> · ${esc(k.file)}</span>` : ''}<span class="unsaved">не сохранено</span></div>${k.description ? `<div class="d">${esc(k.description)}</div>` : ''}${k.default != null ? `<div class="dv">по умолчанию: ${esc(k.default)}</div>` : ''}`;
     const ctl = document.createElement('div');
     ctl.appendChild(control(k, () => { mark(); renderFiles(); }));
     const rst = document.createElement('button');

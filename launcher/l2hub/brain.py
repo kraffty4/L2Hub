@@ -109,6 +109,21 @@ LANG_EN = ("Язык этого мира — английский. Всё, чт�
            "(lol, brb, gz, ty, omw, afk, lfp), смех — lol, haha, xD; ни русских слов, ни кириллицы, ни транслита. Исключение одно: игрок сам "
            "написал тебе не по-английски — тогда этот ответ пиши на языке его сообщения (на русское — по-русски, кириллицей). "
            "Теги в двойных квадратных скобках и имена из списков не переводи.")
+# Английский мир: вместо русского сленга и правила алфавита (ALPHABET_RULES — про русский и транслит) — английский сленг.
+CHAT_SLANG_EN = "Пиши на языке собеседника (в этом мире обычно английский) — разговорно, можно игровой сленг (lol, lfp, pt, farm, drop, ss, bss, rb, lvl, gz). "
+PARTY_SLANG_EN = ("Пиши на языке собеседника (в этом мире обычно английский) — разговорно, можно игровой сленг (lol, lfp, pt, farm, drop, ss, bss, rb, lvl, "
+                  "heal, buff, res), но твой характер и манера речи из описания выше — главнее: говори как этот персонаж. ")
+# Имена спотов с тёзками несут сторону света по-русски («Ketra Orc Outpost · северо-восток», COMPASS в tools/fake_players.py; в ядре —
+# PhantomText.spotName). Ядро и база знаний держат их по-русски: по ним ищутся споты ([[SPOT_TO]]), база и опыт. В английском мире
+# сторона переводится только в тексте для модели (call_llm), а имя из её ответа сверяется со списком в том же виде (decide).
+SIDES_EN = {"северо-восток": "northeast", "северо-запад": "northwest", "юго-восток": "southeast", "юго-запад": "southwest",
+            "север": "north", "юг": "south", "запад": "west", "восток": "east"}
+SIDE_RE = re.compile(" · (" + "|".join(SIDES_EN) + ")(?![А-Яа-яЁё-])")
+
+
+def spot_en(text: str) -> str:
+    """Стороны света в именах спотов — по-английски: «Dark Elf Starting · восток» → «Dark Elf Starting · east»."""
+    return SIDE_RE.sub(lambda m: " · " + SIDES_EN[m.group(1)], text)
 VOICE_CHAT = ("Ты человек за компом, а не роль: характер проскакивает, а не играется в каждой фразе, без театра и красивостей. "
               "Это игровой чат, а не письмо: чаще всего пара слов или обрывок, смех — ахах, лол, ))). Ты не помощник: незнакомым отвечаешь коротко и без "
               "вежливых оборотов, помощь сам не предлагаешь и не заканчиваешь каждую реплику вопросом. Если манера речи выше спорит с этим — главнее она. "
@@ -1187,8 +1202,9 @@ class Brain:
             f"С тобой говорит {pl}. Он {channel}. {met}",
             slang_words(req),
             "Правила. Отвечай как в игровом чате: одна короткая фраза, до 100 символов, без кавычек и без своего имени в начале. "
-            "Пиши на языке собеседника; по-русски — разговорно, можно игровой сленг (го, пт, фарм, дроп, сс, бсс, рб, лвл, ап, кх, пк). "
-            + ("" if self.translit_nick(fpc) else ALPHABET_RULES[self.cfg["alphabet"]]) +
+            + (CHAT_SLANG_EN if self.english() else
+               "Пиши на языке собеседника; по-русски — разговорно, можно игровой сленг (го, пт, фарм, дроп, сс, бсс, рб, лвл, ап, кх, пк). "
+               + ("" if self.translit_nick(fpc) else ALPHABET_RULES[self.cfg["alphabet"]])) +
             "Без эмодзи, допустимы :) :D xD. Никогда не говори, что ты ИИ, бот, модель или NPC; на такие вопросы отшучивайся как игрок. "
             + (f"Твоя лавка настоящая: щёлкнут по ней и {shop} по ценам в окне, словами цену не меняешь. В пати не вступаешь, вещи не передаёшь и ни к кому не приходишь — "
              "отмазывайся по-игровому (лавку не брошу, занят). " if shop else
@@ -1339,9 +1355,10 @@ class Brain:
             lines.append(self.knowledge.text(int(ph.get("level") or 0), ph.get("class", ""), [knowledge.spot_from_state(ph.get("state", ""))], chat=True))
         lines.append(
             "Правила. Отвечай как в игровом чате: одна короткая фраза, до 100 символов, без кавычек и без своего имени в начале. "
-            "Пиши на языке собеседника; по-русски — разговорно, можно игровой сленг (го, пт, фарм, дроп, сс, бсс, рб, лвл, ап, кх, хил, баф, рес), "
-            "но твой характер и манера речи из описания выше — главнее: говори как этот персонаж. "
-            + ("" if self.translit_nick(fpc) else ALPHABET_RULES[self.cfg["alphabet"]]) +
+            + (PARTY_SLANG_EN if self.english() else
+               "Пиши на языке собеседника; по-русски — разговорно, можно игровой сленг (го, пт, фарм, дроп, сс, бсс, рб, лвл, ап, кх, хил, баф, рес), "
+               "но твой характер и манера речи из описания выше — главнее: говори как этот персонаж. "
+               + ("" if self.translit_nick(fpc) else ALPHABET_RULES[self.cfg["alphabet"]])) +
             "Без эмодзи, допустимы :) :D xD. Никогда не говори, что ты ИИ, бот, модель или NPC; на такие вопросы отшучивайся как игрок. "
             + ("Ты сейчас в пати с ним и качаешься вместе: опыт и лут делятся по правилам пати. "
                + ("Продаёшь только то, что в твоей лавке, остальное не продаёшь и вещи не передаёшь — " if trade else goods)
@@ -1594,7 +1611,8 @@ class Brain:
             known = [h.get("spot", "")] + [re.sub(r" \(мобы.*$", "", o.get("note", "")) for o in req.get("options", []) if o.get("tag") in ("SPOT_UP", "SPOT_DOWN")]
             lines.append(self.knowledge.text(int(h.get("level") or 0), h.get("class", ""), known + list(spots), h.get("mage")))
         lines.append("Реши, что делаешь дальше. Можно только одно из этого:\n" + "\n".join(options))
-        alphabet = "по-русски латиницей (транслитом)" if self.cfg["alphabet"] == "translit" else "по-русски"
+        english = self.english()
+        alphabet = "по-английски" if english else "по-русски латиницей (транслитом)" if self.cfg["alphabet"] == "translit" else "по-русски"
         # Ядро говорит, платит ли охотник за телепорт сейчас (HunterTeleportFee, MaxFreeTeleportLevel); старое ядро — без ключа.
         free = h.get("teleportFree")
         teleport = "телепорт с 40 уровня платный" if free is None else "телепорт тебе пока даром" if free else "телепорт платный"
@@ -1614,8 +1632,11 @@ class Brain:
                 if not (req.get("goal") or "").strip() else
                 "Решение должно вести к твоей цели. Цель достигнута или стала глупой — поставь новую сразу после тега: "
                 "[[ТЕГ]] [[GOAL цель]] мысль (или сними её: [[GOAL -]]); цель в порядке — [[GOAL]] не пиши. ")
-               + f"Цель — внутри скобок тега, на ближайший час-день, конкретная, до {GOAL_LEN} символов {alphabet}: «до 40-го и сет C», "
-               "«коплю на профу», «найти пати с хилером». Например: [[HUNT]] [[GOAL до 36-го и сет C]] ещё покачаюсь тут. " if goals else "")
+               + f"Цель — внутри скобок тега, на ближайший час-день, конкретная, до {GOAL_LEN} символов {alphabet}: "
+               + ("«lvl 40 and a C set», «saving up for 2nd class», «find a party with a healer». "
+                  "Например: [[HUNT]] [[GOAL lvl 36 and a C set]] gonna grind here a bit more. " if english else
+                  "«до 40-го и сет C», «коплю на профу», «найти пати с хилером». Например: [[HUNT]] [[GOAL до 36-го и сет C]] ещё покачаюсь тут. ")
+               if goals else "")
             + "Никогда не говори, что ты ИИ, бот или модель.")
         return "\n".join(x for x in lines if x)
 
@@ -1690,8 +1711,10 @@ class Brain:
         в дневной лимит расширенного режима. Любой сбой запроса — ModelDown, он же lastError и llmOk = False до следующего удачного."""
         if self.echo:
             return "эхо: " + msgs[-1]["content"]
-        if self.english() and msgs and msgs[0].get("role") == "system" and LANG_EN not in msgs[0]["content"]:
-            msgs = [dict(msgs[0], content=msgs[0]["content"] + "\n\n" + LANG_EN), *msgs[1:]]
+        if self.english() and msgs:
+            msgs = [dict(m, content=spot_en(m["content"])) if isinstance(m.get("content"), str) else m for m in msgs]
+            if msgs[0].get("role") == "system" and LANG_EN not in msgs[0]["content"]:
+                msgs = [dict(msgs[0], content=msgs[0]["content"] + "\n\n" + LANG_EN), *msgs[1:]]
         try:
             text = self._request_llm(msgs, max_tokens, temperature, think, ext)
         except Exception as e:
@@ -1808,6 +1831,11 @@ class Brain:
         goals = v1_goals(req)
         afk = list((req.get("afk") or [5, 30])[:2])
         test = req.get("test", "")
+        # Английский мир: модель видит споты со стороной света по-английски (call_llm) — так и сверяем ответ, а ядру отдаём имя из списка.
+        shown, spot_names = named, {}
+        if self.english() and named.get("SPOT_TO"):
+            spot_names = {spot_en(n): n for n in named["SPOT_TO"]}
+            shown = dict(named, SPOT_TO=list(spot_names))
         # Шаг 4: итог прошлого решения — в журнал (не у самопроверок и проверок из консоли), выводы — в фоне, когда пора.
         if not test and not self.echo and self.journal_add(fpc, int(h.get("level") or 0), req.get("last") or {}):
             self.maybe_lessons(fpc, int(h.get("level") or 0))
@@ -1822,9 +1850,9 @@ class Brain:
             tag = random.choice([t for t in options if self.test_tags.get(t, 0) == least])
             self.test_tags[tag] = self.test_tags.get(tag, 0) + 1
             # PARTY со списком — то с именем, то крик без него; BUY — то одна вещь, то две списком.
-            arg = f" {afk[0]}" if tag == "AFK" else f" {random.choice(named[tag] + ([''] if tag == 'PARTY' else []))}" if tag in named else ""
-            if tag == "BUY" and len(named[tag]) > 1 and random.random() < 0.5:
-                arg = " " + "; ".join(random.sample(named[tag], 2))
+            arg = f" {afk[0]}" if tag == "AFK" else f" {random.choice(shown[tag] + ([''] if tag == 'PARTY' else []))}" if tag in shown else ""
+            if tag == "BUY" and len(shown[tag]) > 1 and random.random() < 0.5:
+                arg = " " + "; ".join(random.sample(shown[tag], 2))
             raw = f"[[{tag}{arg.rstrip()}]]" + (" [[GOAL проверка цели]]" if goals and self.test_tags[tag] == 1 else "") + f" проверка: {STRATEGY_HELP[tag]}"
         else:
             if not self._strategy_rate_ok():
@@ -1837,7 +1865,8 @@ class Brain:
                                  {"role": "user", "content": "Что делаешь дальше?"}],
                                 max_tokens=EXT_MAX_TOKENS if think else max(self.cfg["maxTokens"], 200) if goals or named else None, think=think)
         try:
-            tag, arg, goal, thought = parse_strategy(raw, fpc, options, afk, named, goals)
+            tag, arg, goal, thought = parse_strategy(raw, fpc, options, afk, shown, goals)
+            arg = spot_names.get(arg, arg) if tag == "SPOT_TO" else arg
         except ValueError as e:
             # Тег с именем не из списка: в лог и что предлагали, иначе причину отказа не подтвердить.
             asked = {x.group(1) for x in STRATEGY_RE.finditer(" ".join(raw.split()))} & set(named)
@@ -1925,7 +1954,8 @@ class Brain:
             "Ответь только названием.",
         ] if x)
         raw = self.call_llm([{"role": "system", "content": prompt}, {"role": "user", "content": "Как назовёшь клан?"}], max_tokens=20)
-        name = clan_name_text(raw or "")
+        # Английский мир: кириллицу не транслитерировать («NochnyeVolki») — пусто, сервер возьмёт имя из своих слогов.
+        name = "" if self.english() and re.search("[А-Яа-яЁё]", raw or "") else clan_name_text(raw or "")
         self.stats["replies" if name else "silent"] += 1
         self._log(f"[clanname] {fpc}: {raw!r} => {name!r} ({time.monotonic() - started:.1f} с)")
         return name

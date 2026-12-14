@@ -1,0 +1,170 @@
+"""Английское окно (аудит 2026-12-14, раздел «А»): выгрузка ключей для confirm() по строкам, узкие правила для wipe.py и
+brain.py, проверка --lint, «Моды L2Hub» кусками, имя сезонной проверки в английском мире, язык окна для GM-шопа."""
+
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from l2hub import api, gmshop, health
+
+ROOT = Path(__file__).resolve().parents[2]
+_spec = importlib.util.spec_from_file_location("i18n_extract", ROOT / "tools" / "i18n_extract.py")
+ie = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(ie)
+
+
+def js_keys(src: str) -> list[str]:
+    return ie.js_keys(src)
+
+
+class DialogKeys(unittest.TestCase):
+    def test_confirm_text_gives_a_key_per_line_like_the_translator(self):
+        src = "if (!confirm(`Бэкап от ${b.when} — в Корзину?\\n\\nОткатить базу будет нельзя.`)) return;"
+        self.assertEqual(js_keys(src), ["Бэкап от {0} — в Корзину?", "Откатить базу будет нельзя."])
+
+    def test_other_strings_with_line_breaks_stay_one_key(self):
+        src = "box.textContent = `Первая строка ${x}\\nвторая строка`;"
+        self.assertEqual(js_keys(src), ["Первая строка {0} вторая строка"])
+
+    def test_real_window_dialogs_have_per_line_keys(self):
+        keys = set(ie.collect())
+        self.assertIn("Бэкап от {0} ({1}, {2}) — в Корзину?", keys)
+        self.assertIn("Текущая база сначала сохранится бэкапом «перед откатом».", keys)
+        self.assertNotIn("Откатить базу {0} к бэкапу от {1} ({2})? Текущая база сначала сохранится бэкапом «перед откатом».", keys)
+
+
+class NarrowPython(unittest.TestCase):
+    SRC = '''
+def blocker(p):
+    """Документ."""
+    if p:
+        return f"Сначала останови сервер: работает {p}."
+    return None
+
+def helper():
+    x = "Промпт модели — не интерфейс"
+    raise RuntimeError(f"Ошибка {x}")
+
+def other():
+    return "Ещё промпт"
+'''
+
+    def test_only_raise_and_named_returns(self):
+        self.assertEqual(ie.py_strings(self.SRC, {"raise": {"helper"}, "return": {"blocker"}}),
+                         ["Сначала останови сервер: работает {0}.", "Ошибка {0}"])
+        self.assertEqual(ie.py_strings(self.SRC, {"raise": "*"}), ["Ошибка {0}"])
+
+    def test_wipe_and_brain_messages_reach_the_dictionary_without_prompts(self):
+        keys = set(ie.collect())
+        for k in ("Сначала останови сервер: работает {0}.", "Заняты порты {0}: работает какой-то сервер. Сначала останови его."):
+            self.assertIn(k, keys)
+        brain_src = (ie.PKG / "brain.py").read_text(encoding="utf-8")
+        narrow = [s for s in ie.py_strings(brain_src, ie.PY_NARROW["brain.py"]) if ie.CYR.search(s)]
+        self.assertTrue(narrow)
+        self.assertTrue(all(k in keys for s in narrow for k in ie.pieces(s)))
+        self.assertLess(len(narrow), 15, narrow)  # сообщения _request_llm и mind_forget, без сотен строк промптов
+        self.assertFalse(any(len(s) > 200 for s in narrow))
+
+    def test_profiles_client_systems_are_keys(self):
+        self.assertIn("чистый C4 от L2Solo (репак La2base.ru) и L2Solo client mod", set(ie.collect()))
+
+
+class Lint(unittest.TestCase):
+    def run_lint(self, src: str) -> list[str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            ui = Path(tmp)
+            (ui / "index.html").write_text("<html></html>", encoding="utf-8")
+            for name in ie.JS:
+                (ui / name).write_text(src if name == "app.js" else "", encoding="utf-8")
+            with patch.object(ie, "UI", ui), patch.object(ie, "PKG", ui):
+                return ie.lint({})
+
+    def test_reports_adjacent_short_fragment_and_multiline_dialog(self):
+        src = "\n".join([
+            "const money = (n) => `${n}к`;",
+            "const a = `Режим «${t}»: правок ${n}${skipped ? `, в сборке нет: ${s}` : ''}.`;",
+            "const b = `~${money(x)}/ч`;",
+            "const c = `сбор: ${place}, ${lead ? ', ведёт он' : ''} готово`;",
+            "confirm(`Первая ${x}?\\n\\nВторая.`);",
+            "const d = `${title}: ${on ? 'вкл' : 'выкл'}${tail}.`;",
+        ])
+        rep = self.run_lint(src)
+        kinds = sorted(r.split()[0] for r in rep)
+        self.assertEqual(kinds, ["вплотную", "вплотную", "диалог", "коротко", "кусок"], rep)
+
+    def test_i18n_safe_helper_is_not_short_template_problem(self):
+        src = "// i18n-safe: в английском окне без кириллицы\nconst money = (n) => `${n}к`;\nconst b = `~${money(x)}/ч`;"
+        self.assertEqual(self.run_lint(src), [])
+
+    def test_window_code_is_clean(self):
+        self.assertEqual(ie.lint(ie.load()), [])
+
+
+class ModsCheck(unittest.TestCase):
+    REPORT = {"running": True, "time": "2026-12-13 21:05:00", "path": "x.json", "okCount": 12,
+              "checks": [{}] * 14, "bad": [{"name": "Бафы на 3 часа", "detail": "EnableModifySkillDuration выключен в Player.ini — бафы стандартной длины"},
+                                           {"name": "Чемпионы", "detail": "нет NPC"}]}
+
+    def test_parts_join_into_the_same_detail_as_before(self):
+        status, title, detail, hint, parts = health.mods_check(self.REPORT)
+        self.assertEqual((status, title), ("warn", "Моды L2Hub"))
+        self.assertEqual(detail, "12 из 14 в порядке: Бафы на 3 часа — EnableModifySkillDuration выключен в Player.ini — бафы стандартной длины; Чемпионы — нет NPC")
+        self.assertEqual(parts[:4], ["12 из 14 в порядке:", " ", "Бафы на 3 часа", " — "])
+        self.assertEqual("".join(parts), detail)
+
+    def test_all_ok_and_previous_run(self):
+        r = {**self.REPORT, "bad": [], "okCount": 14, "running": False}
+        self.assertEqual(health.mods_check(r), ("ok", "Моды L2Hub", "14 из 14 в порядке (в прошлом запуске, 2026-12-13 21:05:00)", "", None))
+
+
+class SeasonalName(unittest.TestCase):
+    def test_english_world_check_name_is_found(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "game" / "log"
+            log.mkdir(parents=True)
+            checks = [{"name": "Seasonal events", "ok": True, "detail": "loaded 12, none running now"}, {"name": "Champions", "ok": True}]
+            (log / health.SELFTEST).write_text(json.dumps({"time": "t", "checks": checks}), encoding="utf-8")
+            with patch.object(health.catalog, "server_dir", return_value=Path(tmp)), patch.object(health.servers, "part_process", return_value=None):
+                self.assertEqual(health.selftest({"id": "x"})["seasonal"], "loaded 12, none running now")
+            checks[0]["name"] = "Сезонные события"
+            (log / health.SELFTEST).write_text(json.dumps({"time": "t", "checks": checks}), encoding="utf-8")
+            with patch.object(health.catalog, "server_dir", return_value=Path(tmp)), patch.object(health.servers, "part_process", return_value=None):
+                self.assertEqual(health.selftest({"id": "x"})["seasonal"], "loaded 12, none running now")
+
+
+class GmShopLanguage(unittest.TestCase):
+    def test_window_language_goes_to_the_shop(self):
+        a = api.Api.__new__(api.Api)
+        seen = []
+        with patch.object(api.catalog, "profile", return_value={"id": "ct26_highfive"}), patch.object(api.gmshop, "spec", return_value={"npc": 1}), \
+                patch.object(api.Api, "running", return_value=None), \
+                patch.object(api.gmshop, "state", side_effect=lambda p, lang=None: seen.append(("state", lang)) or {}), \
+                patch.object(api.gmshop, "rows", side_effect=lambda p, ids, q, only, lang=None: seen.append(("rows", lang)) or {}), \
+                patch.object(api.gmshop, "multiply", side_effect=lambda p, ids, f, pre, lang=None: seen.append(("multiply", lang)) or {}):
+            a.gm_shop("ct26_highfive", "en")
+            a.gm_shop("ct26_highfive")
+            a.gm_shop_rows("ct26_highfive", [1], "", "", "en")
+            a.gm_shop_multiply("ct26_highfive", [1], 2, True, "ru")
+            a.gm_shop_rows("ct26_highfive", [1], "", "", "<script>")
+        self.assertEqual(seen, [("state", "en"), ("state", None), ("rows", "en"), ("multiply", "ru"), ("rows", None)])
+
+    def test_rows_and_multiply_open_the_shop_in_that_language(self):
+        langs = []
+
+        class FakeShop:
+            def __init__(self, p, lang=None):
+                langs.append(lang)
+                raise RuntimeError("stop")
+
+        with patch.object(gmshop, "Shop", FakeShop):
+            for call in (lambda: gmshop.rows({"id": "x"}, lang="en"), lambda: gmshop.multiply({"id": "x"}, [1], 2, True, "en")):
+                with self.assertRaises(RuntimeError):
+                    call()
+        self.assertEqual(langs, ["en", "en"])
+
+
+if __name__ == "__main__":
+    unittest.main()

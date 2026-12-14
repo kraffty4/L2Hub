@@ -1,0 +1,47 @@
+L2Hub: английский мир Эпилога — чат пешек как на других хрониках. Локальные русские банки реплик и сцены Эпилога
+(LocalReplyBank, Local*Dialogues, HumanChatFallback) в английском мире молчат — проверка LocalChatBanks.maySpeak() в самих
+классах (phantoms/epilogue/java). Здесь — то, что лежит в файлах модуля под 0512: в английском мире ответы и реплики снова
+идут через мозги, если они включены (PhantomChat.chatBrainEnabled), а без мозгов неадресованную реплику в пати, клане и
+рядом берёт случайная пешка, как в ядре (mayChooseUnaddressed), и отвечает заготовкой PhantomSpeech. В русском мире всё
+как было: чат без мозгов, на банках. Плюс два сообщения «Позвать помощника» через tr(), как в ядре.
+Откат: удалить патч и пересобрать сервер.
+
+diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomChat.java b/java/org/l2jmobius/gameserver/managers/phantom/PhantomChat.java
+--- a/java/org/l2jmobius/gameserver/managers/phantom/PhantomChat.java
++++ b/java/org/l2jmobius/gameserver/managers/phantom/PhantomChat.java
+@@ -467,7 +467,8 @@
+ 
+ 	static boolean mayChooseUnaddressed(boolean othersHuman, boolean brainEnabled, String channel, String text)
+ 	{
+-		return !othersHuman && (brainEnabled || (LocalReplyBank.response(null, null, channel, text, false) != null));
++		// Английский мир: банки молчат — как в ядре, неадресованное берёт случайная пешка.
++		return !othersHuman && (brainEnabled || !LocalChatBanks.maySpeak() || (LocalReplyBank.response(null, null, channel, text, false) != null));
+ 	}
+ 
+ 	/**
+@@ -1283,9 +1284,10 @@
+ 	}
+ 
+ 	// Chat must work without cloud models, credentials, or paid requests.
++	// Английский мир: русских банков нет (LocalChatBanks) — чат, как на других хрониках, через мозги, если они включены.
+ 	static boolean chatBrainEnabled()
+ 	{
+-		return false;
++		return !LocalChatBanks.maySpeak() && brainEnabled();
+ 	}
+ 
+ 	/** The native background bank takes over only when the configured local schedulers are off. */
+diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionManager.java b/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionManager.java
+--- a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionManager.java
++++ b/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionManager.java
+@@ -202,8 +202,8 @@
+ 		final String accessError=PersonalCompanionClans.access(owner,template);
+ 		if(accessError!=null)return accessError;
+ 		if(PersonalCompanions.personal(template)&&owner.isInParty()&&!isPartiedWith(owner,template)){
+-			if(!owner.getParty().isLeader(owner))return "Призвать помощника в пати может её лидер.";
+-			if(owner.getParty().getMemberCount()>=9)return "В пати нет места для помощника.";
++			if(!owner.getParty().isLeader(owner))return tr("Призвать помощника в пати может её лидер.");
++			if(owner.getParty().getMemberCount()>=9)return tr("В пати нет места для помощника.");
+ 		}
+ 		if (!PhantomsConfig.PHANTOMS_ENABLED)
+ 		{

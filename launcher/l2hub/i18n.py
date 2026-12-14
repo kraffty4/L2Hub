@@ -56,6 +56,11 @@ def _find(s: str, depth: int = 0) -> str | None:
         return exact[s + "."][:-1]
     if depth > 5:
         return None
+    # Края «· …» и «… —» — до шаблонов, и неудача на краю не конец поиска (как в i18n.js).
+    if (m := re.fullmatch(r"([·—–]\s+)(.+)", s, re.S)) and (x := _wrap(m[1], _part(m[2], depth), "")) is not None:
+        return x
+    if (m := re.fullmatch(r"(.+?)(\s+[·—–])", s, re.S)) and (x := _wrap("", _part(m[1], depth), m[2])) is not None:
+        return x
     for weight, rx, order, en in pats:
         m = rx.match(s)
         if not m:
@@ -65,14 +70,15 @@ def _find(s: str, depth: int = 0) -> str | None:
         groups = [_part(g, depth) for g in m.groups()]
         if None not in groups:
             return re.sub(r"\{(\d+)\}", lambda g: groups[order.index(int(g.group(1)))], en)
-    if m := re.fullmatch(r"([·—–]\s+)(.+)", s, re.S):
-        return _wrap(m[1], _part(m[2], depth), "")
-    if m := re.fullmatch(r"(.+?)(\s+[·—–])", s, re.S):
-        return _wrap("", _part(m[1], depth), m[2])
+    if (m := re.fullmatch(r"«(.+)»", s, re.S)) and (x := _wrap("“", _part(m[1], depth), "”")) is not None:
+        return x
     if (m := re.fullmatch(r"(.+?)([.:!?…]+)", s, re.S)) and (x := _part(m[1], depth)) is not None:
         return x + m[2]
-    if m := re.fullmatch(r"(.+?)(\s*\([^А-Яа-яЁё()]*\))", s, re.S):
-        return _wrap("", _part(m[1], depth), m[2])
+    if (m := re.fullmatch(r"(.+?)(\s*\([^А-Яа-яЁё()]*\))", s, re.S)) and (x := _wrap("", _part(m[1], depth), m[2])) is not None:
+        return x
+    if (m := re.fullmatch(r"(.*?)(\s*\()([^()]+)(\))", s, re.S)) and (x := _part(m[1], depth)) is not None \
+            and (y := _part(m[3], depth)) is not None:
+        return x + m[2] + y + m[4]
     for sep in SEPS:
         if sep in s:
             xs = [_part(x, depth) for x in s.split(sep)]

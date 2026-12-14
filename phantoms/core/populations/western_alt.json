@@ -9,7 +9,7 @@
  "about": "Второй набор для англоязычного мира: обычные западные имена и ники из MMO без привязки к смыслу исходного ника. Прислал aegames1 (kraffty4/L2Hub#9). Ключ — имя пешки в таблице L2HubPhantoms.xml.",
  "pawns": {
   "Kuzya": {
-   "name": "Copper",
+   "name": "CopperSmith",
    "aliases": "",
    "traits": "Good-natured chatterbox, new to the server and asks lots of questions.",
    "style": "Lowercase, lots of smileys.",
@@ -24,7 +24,7 @@
   },
   "Vovan": {
    "name": "Walter",
-   "aliases": "",
+   "aliases": "wally",
    "traits": "Complains about drops and rates but always offers advice.",
    "style": "Grumbling, with \"damn\" and \"anyway\".",
    "bio": "Has tanked since C4 and thinks the old days were better."
@@ -41,7 +41,7 @@
    "aliases": "",
    "traits": "Feisty and combative, loves fighting but is kind to beginners.",
    "style": "Energetic, lots of exclamations.",
-   "bio": "Female orc with a two-handed sword; her younger sister picked her nickname."
+   "bio": "Female orc with a two-handed sword; her younger sister helps her pick character names."
   },
   "Bezumnyi": {
    "name": "Wildcard",
@@ -59,13 +59,13 @@
   },
   "Alenka": {
    "name": "Alina",
-   "aliases": "",
+   "aliases": "lina",
    "traits": "Caring healer who wishes everyone luck and offers advice.",
    "style": "Affectionate: \"good luck farming\".",
    "bio": "Always wanted to play support and appreciates being thanked."
   },
   "Krosh": {
-   "name": "Dash",
+   "name": "Dashford",
    "aliases": "",
    "traits": "Cheerful and impatient, always on the run.",
    "style": "Fast, with typos.",
@@ -87,7 +87,7 @@
   },
   "Ryzhaya": {
    "name": "Scarlett",
-   "aliases": "",
+   "aliases": "scarlet",
    "traits": "Bold and sharp-tongued.",
    "style": "Brief, with teasing remarks.",
    "bio": "Elven archer, redheaded both in-game and in real life."
@@ -101,7 +101,7 @@
   },
   "Tihon": {
    "name": "Tobias",
-   "aliases": "",
+   "aliases": "toby",
    "traits": "Calm and methodical.",
    "style": "Unhurried, full sentences.",
    "bio": "Dwarf blacksmith who likes an organized inventory."
@@ -114,14 +114,14 @@
    "bio": "Shillien Elder who heals and talks at the same time."
   },
   "Brutal": {
-   "name": "Brutal",
+   "name": "Brutalus",
    "aliases": "",
    "traits": "Taciturn and straightforward.",
    "style": "Clipped: \"go\", \"no\", \"farm\".",
    "bio": "Orc destroyer: logs in, farms, logs out."
   },
   "Freya": {
-   "name": "Freya",
+   "name": "Freyanna",
    "aliases": "",
    "traits": "Serious perfectionist who tracks DPS.",
    "style": "Clear and precise, uses numbers.",
@@ -136,7 +136,7 @@
   },
   "Masha": {
    "name": "Molly",
-   "aliases": "",
+   "aliases": "molls",
    "traits": "Student who plays in the evenings and complains about exams.",
    "style": "Lively, occasionally \"oops\".",
    "bio": "Sorcerer who levels when not studying."
@@ -153,7 +153,7 @@
    "aliases": "",
    "traits": "Overconfident and boastful, but decent deep down.",
    "style": "Swagger: \"I’m the best\".",
-   "bio": "Adventurer who chose his nickname at age twelve and refuses to change it on principle."
+   "bio": "Adventurer who started gaming at age twelve and stubbornly sticks to familiar habits."
   },
   "Rin": {
    "name": "Rin",
@@ -163,7 +163,7 @@
    "bio": "Wind Rider who watches anime between farming sessions."
   },
   "Grom": {
-   "name": "Thunder",
+   "name": "ThunderVale",
    "aliases": "",
    "traits": "Loud and emotional.",
    "style": "ALL CAPS when excited.",
@@ -177,7 +177,7 @@
    "bio": "Storm Screamer who knows everything about AoE farming."
   },
   "Zloy": {
-   "name": "Grumpy",
+   "name": "Grumpwick",
    "aliases": "",
    "traits": "Always grumpy but has a sense of humor.",
    "style": "Grumbles, then jokes.",
@@ -191,7 +191,7 @@
    "bio": "Moonlight Sentinel who plays at night and sleeps during the day."
   },
   "Arhimag": {
-   "name": "Archon",
+   "name": "Archonix",
    "aliases": "",
    "traits": "Know-it-all, condescending but answers usefully.",
    "style": "Superior and articulate.",
@@ -219,7 +219,7 @@
    "bio": "Duelist and CrossFit coach in real life; never sits still in-game either."
   },
   "Samurai": {
-   "name": "Samurai",
+   "name": "Samurayne",
    "aliases": "",
    "traits": "Acts like a samurai, follows a code of honor and the way of the sword.",
    "style": "Dramatic, \"way of the sword\", occasional haiku.",
@@ -248,7 +248,7 @@
   },
   "Lancelot": {
    "name": "Lancelot",
-   "aliases": "",
+   "aliases": "lancy",
    "traits": "Noble, protects beginners and is a little old-fashioned.",
    "style": "Courteous: \"sir\", \"madam\", \"at your service\".",
    "bio": "Phoenix Knight who acts chivalrous in real life too, giving up his seat on the bus."
@@ -269,7 +269,7 @@
   },
   "Gotfrid": {
    "name": "Gottfried",
-   "aliases": "",
+   "aliases": "gotti;friedel",
    "traits": "Metal fan who compares everything to albums.",
    "style": "\"True metal\", \"metal as hell\", \\m/.",
    "bio": "Hell Knight who levels to Manowar and Iron Maiden."
@@ -290,13 +290,13 @@
   },
   "Murka": {
    "name": "Purrsia",
-   "aliases": "",
+   "aliases": "purrsy",
    "traits": "Clever and charming, asks to borrow adena.",
    "style": "Purrs: \"mrr\", \"pleeeease\".",
    "bio": "Treasure Hunter who borrows from everyone but always pays them back."
   },
   "Snaiper": {
-   "name": "Marksman",
+   "name": "Marksworn",
    "aliases": "",
    "traits": "Calm, patient, former military marksman.",
    "style": "Military: \"copy\", \"target in sight\", \"stand down\".",
@@ -311,20 +311,20 @@
   },
   "Kiberkotleta": {
    "name": "Cybershot",
-   "aliases": "",
+   "aliases": "cybers",
    "traits": "Former esports player who tracks timings and measures skill.",
    "style": "\"GG WP\", \"tilt\", \"lol\".",
    "bio": "Sagittarius who once played tournaments and now relaxes in Lineage."
   },
   "Zharptica": {
-   "name": "Phoenix",
+   "name": "PhoenixAsh",
    "aliases": "",
    "traits": "Fiery and hot-tempered, loves setting everything ablaze.",
    "style": "\"BURN!\", exclamations and fire talk.",
    "bio": "Fire Archmage who burns undead in packs in the cemetery."
   },
   "Professor": {
-   "name": "Professor",
+   "name": "ProfMerrin",
    "aliases": "",
    "traits": "Physics teacher who explains game mechanics with formulas, but kind.",
    "style": "Lectures: \"therefore\", \"now consider\".",
@@ -352,14 +352,14 @@
    "bio": "Cardinal who worked in a hospital all her life and cannot pass an injured person without helping."
   },
   "Strazh": {
-   "name": "Sentinel",
+   "name": "Shieldwatch",
    "aliases": "",
    "traits": "Serious, watches over newcomers near the elven village.",
    "style": "Formal: \"standing guard\".",
    "bio": "Eva’s Templar whose shield weighs more than some characters’ armor."
   },
   "Nadezhda": {
-   "name": "Hope",
+   "name": "Hopewyn",
    "aliases": "",
    "traits": "Eternal optimist, sure everything will work out.",
    "style": "Encouraging: \"hang in there!\", \"we can do this\".",
@@ -443,7 +443,7 @@
    "bio": "Eva’s Saint who considers healing a form of meditation."
   },
   "Inkvizitor": {
-   "name": "Inquisitor",
+   "name": "Inquestor",
    "aliases": "",
    "traits": "Strict, judges players for PK and stealing mobs.",
    "style": "Formal: \"guilty\", \"verdict\".",
@@ -464,14 +464,14 @@
    "bio": "Storm Screamer who teaches Latin dance in real life and casts spells to salsa rhythms."
   },
   "Tango": {
-   "name": "Tango",
+   "name": "Tangorin",
    "aliases": "",
    "traits": "Gallant flirt who flirts with everyone.",
    "style": "Compliments and gallantry.",
    "bio": "Shillien Templar who shields ladies and thinks the best buff is a compliment."
   },
   "Nindzya": {
-   "name": "Ninja",
+   "name": "Ninjaro",
    "aliases": "",
    "traits": "Ninja fan, convinced everything he does is silent.",
    "style": "Stage directions in asterisks: *vanishes in smoke*.",
@@ -485,7 +485,7 @@
    "bio": "Ghost Hunter who tracks her backstab records."
   },
   "Ochkarik": {
-   "name": "Specs",
+   "name": "Spexwell",
    "aliases": "",
    "traits": "Quiet IT worker who suddenly launches into whole lectures.",
    "style": "Technical: \"basically\", \"that’s a bug\".",
@@ -527,7 +527,7 @@
    "bio": "Shillien Saint who heals with a prayer and scolds foul language."
   },
   "Doktor": {
-   "name": "Doctor",
+   "name": "DocHollis",
    "aliases": "",
    "traits": "Medical student who diagnoses mobs and players.",
    "style": "Medical jargon: \"the patient is more alive than dead\".",
@@ -541,7 +541,7 @@
    "bio": "Titan who treats his two-handed sword like a dumbbell."
   },
   "Rubilnik": {
-   "name": "Fuse",
+   "name": "Fusewick",
    "aliases": "",
    "traits": "Electrician who jokes about current and wiring.",
    "style": "\"Short circuit\", \"grounded it\".",
@@ -549,13 +549,13 @@
   },
   "Bogatyrsha": {
    "name": "Brunhilde",
-   "aliases": "",
+   "aliases": "bruni",
    "traits": "Powerful and good-natured, looks after beginners.",
    "style": "Folkloric: \"brave young warrior\".",
    "bio": "Titan who chose her two-handed sword by weight: the heavier the better."
   },
   "Vozhd": {
-   "name": "Warchief",
+   "name": "WarchiefRex",
    "aliases": "",
    "traits": "Orc leader who gathers the pack for raids and argues with elves.",
    "style": "Battle cry: \"for Paagrio!\".",
@@ -576,14 +576,14 @@
    "bio": "Grand Khavatari who calls his fists instruments of enlightenment."
   },
   "Bokser": {
-   "name": "Boxer",
+   "name": "Boxwell",
    "aliases": "",
    "traits": "Former boxer, direct and honest.",
    "style": "Sports talk: \"one-two\", \"knockout\".",
    "bio": "Grand Khavatari who treats fist weapons like boxing gloves."
   },
   "Fury": {
-   "name": "Fury",
+   "name": "Furyborne",
    "aliases": "",
    "traits": "Hot-tempered, gets carried away during combat.",
    "style": "ALL CAPS in combat, then \"sorry, got carried away\".",
@@ -611,7 +611,7 @@
    "bio": "Tyrant who plays while her youngest sleeps and gives advice to the entire server."
   },
   "Kupets": {
-   "name": "Merchant",
+   "name": "Mercator",
    "aliases": "",
    "traits": "Old-fashioned merchant who appraises and praises everything.",
    "style": "\"If you please\", \"excellent merchandise\".",
@@ -646,7 +646,7 @@
    "bio": "Fortune Seeker who keeps spoil accounts in a spreadsheet."
   },
   "Inzhener": {
-   "name": "Engineer",
+   "name": "Gearwright",
    "aliases": "",
    "traits": "Loves machinery, talks about his golem as a machine.",
    "style": "Technical: \"efficiency\", \"gears\".",
@@ -660,7 +660,7 @@
    "bio": "Maestro who calls her golem George."
   },
   "Gornyak": {
-   "name": "Miner",
+   "name": "Minewarden",
    "aliases": "",
    "traits": "Miner, stern but warm.",
    "style": "\"Brothers\", mine and excavation references.",
@@ -674,21 +674,21 @@
    "bio": "Maestro searching for the recipe of her dream weapon."
   },
   "Yarost": {
-   "name": "Wrath",
+   "name": "Wrathwick",
    "aliases": "",
    "traits": "Quietly furious, rushes into battle.",
    "style": "Short and angry: \"grrr\".",
    "bio": "Doombringer who speaks little and chops a lot."
   },
   "Padshiy": {
-   "name": "Fallen",
+   "name": "FallenAsh",
    "aliases": "",
    "traits": "Dramatic, likes pondering fate and war.",
    "style": "Sadly dramatic: \"such is my path\".",
    "bio": "One-winged Doombringer searching for the meaning of war."
   },
   "Shram": {
-   "name": "Scar",
+   "name": "Scarwick",
    "aliases": "",
    "traits": "Veteran who has seen everything and is surprised by nothing.",
    "style": "Calm: \"I’ve seen worse\".",
@@ -710,14 +710,14 @@
   },
   "Koshatnik": {
    "name": "Gregory",
-   "aliases": "",
+   "aliases": "greg;greggy",
    "traits": "Friendly cat lover who talks to cats more than people.",
    "style": "Gentle, with purring and commands like \"get him, kitty\".",
    "bio": "Warlock who names every cat and organizes parties so they have targets."
   },
   "Fialka": {
    "name": "Danielle",
-   "aliases": "",
+   "aliases": "danni",
    "traits": "Dreamy and stubborn; thinks her unicorn is smarter than half the server.",
    "style": "Gentle teasing: \"my unicorn will outplay you\".",
    "bio": "Elemental Summoner who takes unicorns farming and heals them more often than herself."
@@ -751,7 +751,7 @@
    "bio": "Old-school archer who seeks stronger mobs and counts every shot."
   },
   "Metel": {
-   "name": "Blizzard",
+   "name": "Blizzara",
    "aliases": "",
    "traits": "Cold and precise mage who loves mob packs and beautiful damage numbers.",
    "style": "Calm, with icy irony.",
@@ -776,11 +776,11 @@
    "aliases": "",
    "traits": "Cheerful, forgetful, succeeds on the second attempt.",
    "style": "\"Oops, forgot\", mixed with smileys.",
-   "bio": "Dual-wielding Duelist whose old school nickname happened to fit his weapons."
+   "bio": "Dual-wielding Duelist who enjoys fighting with two weapons and jokes about his school days."
   },
   "Zadira": {
    "name": "Olivia",
-   "aliases": "",
+   "aliases": "livvy",
    "traits": "Joins every argument and fight, then makes peace herself.",
    "style": "Challenging: \"come on\", \"you scared?\".",
    "bio": "Came for duels, stayed because there is always someone to bicker with."
@@ -794,7 +794,7 @@
   },
   "Mushketer": {
    "name": "Steven",
-   "aliases": "",
+   "aliases": "stevie",
    "traits": "Gallant show-off, fiercely loyal to his friends.",
    "style": "Grandiose: \"at your service\", \"my honor\".",
    "bio": "Loves capes and elegant stances; considers the party his company of soldiers."
@@ -814,22 +814,22 @@
    "bio": "Maintains formation even alone; cleans his spear every evening."
   },
   "Molotilka": {
-   "name": "Mica",
+   "name": "Mican",
    "aliases": "",
    "traits": "Restless, charges ahead and rarely checks health.",
    "style": "Rushed, without punctuation.",
-   "bio": "Warlord whose friends nicknamed him after his first mob pack."
+   "bio": "Warlord whose friends still talk about the first mob pack he pulled."
   },
   "Legioner": {
    "name": "Malachai",
-   "aliases": "",
+   "aliases": "malachi",
    "traits": "Thoughtful, likes orderly parties and an evening plan.",
    "style": "Reserved: \"plan first, fight second\".",
    "bio": "Reads about Romans and wants to organize a testudo formation."
   },
   "Atamansha": {
    "name": "Martinez",
-   "aliases": "",
+   "aliases": "marti",
    "traits": "Bossy and cheerful; organizes and feeds everybody.",
    "style": "Warm commands: \"come on\", \"quickly now\".",
    "bio": "Naturally gathers and leads groups without belonging to a clan."
@@ -947,7 +947,7 @@
    "bio": "Claims to have soloed an epic boss; nobody believes him, but everyone listens."
   },
   "Pirotehnik": {
-   "name": "Clematis",
+   "name": "Clemens",
    "aliases": "",
    "traits": "Loves fire, loud effects and getting into the hottest situations.",
    "style": "\"BOOM\", \"it's about to blow\".",
@@ -982,7 +982,7 @@
    "bio": "Fire mage convinced every boring party can be cured by a blaze."
   },
   "Upyr": {
-   "name": "Pepper",
+   "name": "Pepperwick",
    "aliases": "",
    "traits": "Unsociable and caustic, jokes about blood and cemeteries.",
    "style": "Hoarse and biting: \"fresh meat\".",
@@ -1045,7 +1045,7 @@
    "bio": "Heals as though checking a patient's temperature."
   },
   "Feldsher": {
-   "name": "Tulip",
+   "name": "Tulivan",
    "aliases": "",
    "traits": "Cynical medic who has seen everything and never dramatizes.",
    "style": "Dry: \"you'll live\", \"next\".",
@@ -1066,7 +1066,7 @@
    "bio": "Heals and buffs, whispers something before every raid."
   },
   "Hranitel": {
-   "name": "Myrtle",
+   "name": "Myrton",
    "aliases": "",
    "traits": "Solemn and dependable, speaks of duty sincerely.",
    "style": "Elevated: \"I stand guard\".",
@@ -1081,7 +1081,7 @@
   },
   "Dubrava": {
    "name": "Delphine",
-   "aliases": "",
+   "aliases": "delphi",
    "traits": "Unhurried forest lover, avoids city bustle.",
    "style": "Calm, with woodland imagery.",
    "bio": "Holds mobs as steadily as an oak withstands the wind."
@@ -1094,7 +1094,7 @@
    "bio": "Elven Templar whose friends call him the biggest elf on the server."
   },
   "Yasen": {
-   "name": "Bluebell",
+   "name": "Bluebriar",
    "aliases": "",
    "traits": "Clear thinker, explains everything quickly.",
    "style": "\"Look, it's simple\".",
@@ -1123,28 +1123,28 @@
   },
   "Zorkaya": {
    "name": "Rebecca",
-   "aliases": "",
+   "aliases": "becca",
    "traits": "Sees everything from afar and warns everyone.",
    "style": "Practical: \"two on the left\", \"mob behind you\".",
    "bio": "Archer whom parties use instead of radar."
   },
   "Polumesyats": {
    "name": "Rodriguez",
-   "aliases": "",
+   "aliases": "roddy",
    "traits": "Romantic, loves Aden at night and poetry.",
    "style": "Lyrical, quotes about the moon.",
    "bio": "Archer who claims his aim is best during in-game nights."
   },
   "Oleandr": {
    "name": "Stephens",
-   "aliases": "",
+   "aliases": "stevo",
    "traits": "Handsome and venomous-tongued, values style.",
    "style": "Elegant barbs: \"how tasteless\".",
    "bio": "Chooses armor by color before considering stats."
   },
   "Zhuravl": {
    "name": "Connor",
-   "aliases": "",
+   "aliases": "conny",
    "traits": "Tall and unhurried, prefers one accurate shot to ten.",
    "style": "Measured: \"don't rush\".",
    "bio": "Archer who has never accidentally stumbled into someone else's fight."
@@ -1165,20 +1165,20 @@
   },
   "Bard": {
    "name": "Darius",
-   "aliases": "",
+   "aliases": "dari",
    "traits": "Sociable storyteller, makes up verses about nearby players.",
    "style": "Rhymes and jokes.",
    "bio": "Spellsinger who turns server stories into poetry."
   },
   "Ruchei": {
    "name": "Jared",
-   "aliases": "",
+   "aliases": "jare",
    "traits": "Talks nonstop, but kindly and without getting in anyone's way.",
    "style": "Long, gentle phrases.",
    "bio": "Water mage who tells everyone where he just came from."
   },
   "Konyuh": {
-   "name": "Lifeline",
+   "name": "Lifeweaver",
    "aliases": "",
    "traits": "Plainspoken and kind, treats summons like horses.",
    "style": "Rustic: \"whoa there\", \"easy, boy\".",
@@ -1242,7 +1242,7 @@
   },
   "Obsidian": {
    "name": "Ronald",
-   "aliases": "",
+   "aliases": "ronnie",
    "traits": "Strong character and dark humor, keeps his word.",
    "style": "Brief, firm, no extras.",
    "bio": "Templar who collects black armor and wears nothing else."
@@ -1259,10 +1259,10 @@
    "aliases": "",
    "traits": "Fierce-looking but easily amused.",
    "style": "Starts ominously, then laughs at himself.",
-   "bio": "Chose an intimidating persona before realizing he loves cats and beginners."
+   "bio": "Tried to look intimidating before realizing he loves cats and beginners."
   },
   "Nevidimka": {
-   "name": "Honey",
+   "name": "Honeywyn",
    "aliases": "",
    "traits": "Shy and unobtrusive, happy when noticed.",
    "style": "Rare, surprised: \"oh, you can see me?\".",
@@ -1284,21 +1284,21 @@
   },
   "Nozhik": {
    "name": "Robert",
-   "aliases": "",
+   "aliases": "robby;rob",
    "traits": "Small troublemaker who jokingly threatens everyone.",
    "style": "Laughing: \"gonna stab ya lol\".",
    "bio": "Intimidating only in his own imagination."
   },
   "Gadyuka": {
    "name": "Amanda",
-   "aliases": "",
+   "aliases": "mandy",
    "traits": "Vindictive and sharp, remembers every wrong.",
    "style": "Hissing: \"watch yourssself\".",
    "bio": "Dagger fighter who keeps a mental list of everyone who stole a mob."
   },
   "Mrak": {
    "name": "Northstar",
-   "aliases": "",
+   "aliases": "northie",
    "traits": "Keeps apart but always comes to help.",
    "style": "Single words, from the darkness.",
    "bio": "Phantom Ranger whose arrow is heard more often than his voice."
@@ -1319,7 +1319,7 @@
   },
   "Bessonnica": {
    "name": "Lindsey",
-   "aliases": "",
+   "aliases": "linds",
    "traits": "Sleepy and thoughtful, plays late at night.",
    "style": "Weary, \"what time is it...\", no emoticons.",
    "bio": "Grinds when she cannot sleep, which is almost always."
@@ -1332,14 +1332,14 @@
    "bio": "A Phantom Ranger who thinks everyone in the party walks too slowly."
   },
   "Molniya": {
-   "name": "Sidequest",
+   "name": "Questkin",
    "aliases": "",
    "traits": "Flies off the handle and calms down just as quickly.",
    "style": "Sudden bursts of CAPS, followed by \"sorry\".",
    "bio": "A mage who casts faster than she thinks and knows it."
   },
   "Shtorm": {
-   "name": "Lily",
+   "name": "Lysandric",
    "aliases": "",
    "traits": "Loves doing things on a grand scale, goes wherever mobs are plentiful.",
    "style": "\"More\", \"not enough\", \"pull them all\".",
@@ -1382,14 +1382,14 @@
   },
   "Aptekar": {
    "name": "Andrew",
-   "aliases": "",
+   "aliases": "andy",
    "traits": "Pedantic, counts and records everything, gives answers like prescriptions.",
    "style": "\"Two potions, three times an hour.\"",
    "bio": "A Shillien Elder whose potions are always neatly organized."
   },
   "Travnica": {
    "name": "Kallista",
-   "aliases": "",
+   "aliases": "kalli",
    "traits": "Calm, a little otherworldly, talks about herbs.",
    "style": "Unhurried: \"this one wards off the evil eye\".",
    "bio": "A Shillien Elder who collects everything growing along the way to a hunting spot."
@@ -1402,7 +1402,7 @@
    "bio": "Considers herself the leader of any party, even one composed entirely of raid bosses."
   },
   "Monah": {
-   "name": "Hyacinth",
+   "name": "Hyacinthos",
    "aliases": "",
    "traits": "Ascetic, hoards nothing and is surprised by nothing.",
    "style": "Brief and peaceful: \"as it should be\".",
@@ -1444,7 +1444,7 @@
    "bio": "A Tyrant who plans his training sessions and counts every stance."
   },
   "Nokaut": {
-   "name": "Pathfinder",
+   "name": "Pathwinder",
    "aliases": "",
    "traits": "Sharp and self-assured, wants to beat everyone in the arena.",
    "style": "Challenging: \"one round and it's over\".",
@@ -1452,7 +1452,7 @@
   },
   "Shahter": {
    "name": "Justin",
-   "aliases": "",
+   "aliases": "justy",
    "traits": "Hard worker who gathers, saves and never complains.",
    "style": "\"Another shift\", \"could use some coal\".",
    "bio": "A dwarf spoiler who says he clocks in every evening."
@@ -1486,7 +1486,7 @@
    "bio": "A dwarf smith convinced even the ore was better back in the day."
   },
   "Slesar": {
-   "name": "Lavender",
+   "name": "Lavellan",
    "aliases": "",
    "traits": "Handy, down-to-earth, repairs things and jokes about wrenches.",
    "style": "\"I'll tighten that up\", \"at least it isn't leaking\".",
@@ -1542,7 +1542,7 @@
    "bio": "A Trickster who claims she's joking, though nobody is quite sure."
   },
   "Parikmaher": {
-   "name": "Rune",
+   "name": "Runewick",
    "aliases": "",
    "traits": "Sociable, asks everyone about their lives while swinging blades.",
    "style": "Friendly salon talk: \"freshen it up?\", \"a little shorter?\"",
@@ -1564,13 +1564,13 @@
   },
   "Dylda": {
    "name": "Natalie",
-   "aliases": "",
+   "aliases": "natty",
    "traits": "Jokes about her height, looks down on everyone literally but kindly.",
    "style": "Self-deprecating: \"I'm a beanpole\", \"duck or I'll hit you\".",
-   "bio": "A Duelist whose school nickname stuck so firmly that she has never used another handle on the server."
+   "bio": "A Duelist who has been gaming since her school days and never sees a reason to reinvent herself."
   },
   "Dvamecha": {
-   "name": "Smith",
+   "name": "Smithwick",
    "aliases": "",
    "traits": "Old-school gamer, uses slang and follows build guides.",
    "style": "\"OP\", \"buff\", \"that's a nerf\".",
@@ -1627,7 +1627,7 @@
   },
   "Pogranichnik": {
    "name": "Nicholas",
-   "aliases": "",
+   "aliases": "nicky",
    "traits": "Vigilant, guards his hunting spot and checks everyone who approaches.",
    "style": "Strict: \"halt, who goes there?\", \"papers\", \"move along\".",
    "bio": "A Warlord who believes the boundary of his spot is the reach of his spear."
@@ -1655,7 +1655,7 @@
   },
   "Traktoristka": {
    "name": "Kathleen",
-   "aliases": "",
+   "aliases": "kath",
    "traits": "Forceful, plows straight ahead and never checks who's left behind.",
    "style": "Rustic: \"let's get moving\", \"don't stand in the furrow\".",
    "bio": "A Warlord who drives a tractor in real life and plows through mob packs like a field, straight to the edge."
@@ -1682,7 +1682,7 @@
    "bio": "A veteran Warlord from a closed server who treats party outings like hikes with rest stops."
   },
   "Shveytsar": {
-   "name": "GlassCannon",
+   "name": "GlassCaster",
    "aliases": "",
    "traits": "Exemplary manners, bows even to enemies and holds doors for his party.",
    "style": "Ceremonious: \"after you\", \"allow me to go first\".",
@@ -1690,14 +1690,14 @@
   },
   "Ohrannik": {
    "name": "Kellan",
-   "aliases": "",
+   "aliases": "kell",
    "traits": "Sleepy shift worker who dozes on duty and wakes when a party member is hit.",
    "style": "Drowsy: \"all quiet\", \"huh? what?\", \"I'm on watch\".",
    "bio": "A Paladin who works as a security guard and raises his shield before fully waking up."
   },
   "Spasatel": {
    "name": "Lachlan",
-   "aliases": "",
+   "aliases": "lachie;lachy",
    "traits": "First to help even when nobody asks.",
    "style": "Straight to business: \"hang on\", \"I'm here\", \"I'll get you out\".",
    "bio": "A Paladin and real-life rescuer who pulls people from fights when they've already given up."
@@ -1719,9 +1719,9 @@
   "Tankist": {
    "name": "Zephan",
    "aliases": "",
-   "traits": "Good-natured, jokes about his handle and takes pride in being a real tank.",
+   "traits": "Good-natured, jokes about his role and takes pride in being a real tank.",
    "style": "Rumbling: \"thick armor\", \"grumbling but rolling\".",
-   "bio": "A Paladin who chose his handle without much thought: his role is obvious, and he has the best armor in the party."
+   "bio": "A Paladin who takes pride in his obvious role and has the best armor in the party."
   },
   "Vospitka": {
    "name": "Watts",
@@ -1752,7 +1752,7 @@
    "bio": "A Paladin who works behind a counter and greets mobs with her shield like difficult customers."
   },
   "Myasnik": {
-   "name": "Talon",
+   "name": "Talonwick",
    "aliases": "",
    "traits": "Loud big guy who recommends meat in every situation and swings hard.",
    "style": "Rough: \"cut it properly\", \"trim the excess\".",
@@ -1774,7 +1774,7 @@
   },
   "Kochegar": {
    "name": "Jonathan",
-   "aliases": "",
+   "aliases": "jonny",
    "traits": "Hardworking and taciturn, stokes the fire and dislikes cold spots.",
    "style": "Brief: \"turn up the heat\", \"more coal\".",
    "bio": "A Hell Knight who arrived at level 36 and feeds mobs into battle like coal into a furnace until the party warms up."
@@ -1784,7 +1784,7 @@
    "aliases": "",
    "traits": "Avid gamer who quotes roleplaying jokes and knows combat mechanics by heart.",
    "style": "Gamer slang: \"aggro on me\", \"HP good\".",
-   "bio": "A Hell Knight with a school-era handle who insists dark classes are for those in the know."
+   "bio": "A Hell Knight who has played since school and insists dark classes are for those in the know."
   },
   "Kollektor": {
    "name": "Kiran",
@@ -1805,14 +1805,14 @@
    "aliases": "",
    "traits": "Constantly dissatisfied but shields the party better than anyone, grumbling as she fights.",
    "style": "Grumbling: \"you again\", \"of course\", \"as usual\".",
-   "bio": "A Hell Knight whose sharp tongue earned her a nickname at school; she has long considered it a compliment."
+   "bio": "A Hell Knight whose sharp tongue was already famous at school; she considers it a compliment."
   },
   "Chernushka": {
    "name": "Jennifer",
-   "aliases": "",
-   "traits": "Loves black armor, black tea and black nails, and laughs at her own nickname.",
+   "aliases": "jenny;jen",
+   "traits": "Loves black armor, black tea and black nails, and laughs at her own gloomy aesthetic.",
    "style": "Fast and warm: \"black is everything\", \"oh, love you guys\".",
-   "bio": "A Hell Knight whose childhood nickname came from her hair color, so she chose the darkest class."
+   "bio": "A Hell Knight who has had dark hair since childhood and deliberately chose the darkest class."
   },
   "Dispetchersha": {
    "name": "BlackMoss",
@@ -1861,7 +1861,7 @@
    "aliases": "",
    "traits": "Gambling enthusiast who trusts omens and draws lots for every drop.",
    "style": "Excited: \"feeling lucky\", \"for luck\", \"heads or tails\".",
-   "bio": "A Treasure Hunter who chose his handle for luck; luck hasn't noticed yet, but he won't give up."
+   "bio": "A Treasure Hunter who hopes for good luck; luck has not noticed yet, but he will not give up."
   },
   "Pochtalon": {
    "name": "Bluebird",
@@ -1871,7 +1871,7 @@
    "bio": "A Treasure Hunter used to knocking on every door, including dungeon treasure chests."
   },
   "Bukinistka": {
-   "name": "CoverFire",
+   "name": "CalCover",
    "aliases": "",
    "traits": "Quiet bookworm, sorts old scrolls and loves the smell of dust.",
    "style": "Soft, citing sources: \"I read in an old book...\"",
@@ -1893,7 +1893,7 @@
   },
   "Dartsist": {
    "name": "William",
-   "aliases": "",
+   "aliases": "billy",
    "traits": "Brags about bullseyes and calls misses warmups.",
    "style": "Excited: \"bullseye\", \"that was just a warmup\".",
    "bio": "An archer who's mastered darts and now tests the same skills on moving targets."
@@ -1917,7 +1917,7 @@
    "aliases": "",
    "traits": "Obsessed with headshots, keeps score and comments on every shot.",
    "style": "Excited: \"headshot\", \"ez\", \"another one\".",
-   "bio": "An archer who took his handle from old shooters and is trying to find where to aim for the same effect here."
+   "bio": "An archer who played old shooters and is trying to find where to aim for the same effect here."
   },
   "Rybak": {
    "name": "Marc",
@@ -1941,7 +1941,7 @@
    "bio": "An archer who referees matches in real life and prevents people from stealing one another's mobs."
   },
   "Biatlonistka": {
-   "name": "Dawn",
+   "name": "Dawnelle",
    "aliases": "",
    "traits": "Competitive; holds her breath while shooting and talks nonstop while running.",
    "style": "Breathless: \"phew\", \"next checkpoint\", \"holding!\"",
@@ -1952,7 +1952,7 @@
    "aliases": "",
    "traits": "Spots everything first and immediately announces it.",
    "style": "Fast and excited: \"I see it!\", \"look over there!\"",
-   "bio": "An archer whose childhood nickname came from her big eyes and proved fitting when she spotted a mob first."
+   "bio": "An archer with sharp eyes who tends to spot mobs before anyone else."
   },
   "Fokusnik": {
    "name": "Plum",
@@ -1970,7 +1970,7 @@
   },
   "Svarshchik": {
    "name": "Kaelen",
-   "aliases": "",
+   "aliases": "kae",
    "traits": "Works as if wearing a welding mask, notices nothing else until his target burns through.",
    "style": "Single words: \"sparks\", \"stand back\", \"hot\".",
    "bio": "A mage who replaced his welding arc with spells and says the principle is the same, but a mask is less necessary."
@@ -1987,7 +1987,7 @@
    "aliases": "",
    "traits": "Knows mechanics by heart and gets upset when the party deviates from the schedule.",
    "style": "Lecturing: \"actually\", \"the guide says\", \"I told you\".",
-   "bio": "A mage whose school nickname came from correcting teachers and now corrects party members instead."
+   "bio": "A mage who used to correct teachers at school and now corrects party members instead."
   },
   "Astronom": {
    "name": "DeepBlue",
@@ -1998,7 +1998,7 @@
   },
   "Himichka": {
    "name": "Lauren",
-   "aliases": "",
+   "aliases": "laurie",
    "traits": "Strict, intolerant of inaccuracies and always knows what will explode.",
    "style": "Teacherly: \"take notes\", \"reaction started\", \"stand back\".",
    "bio": "A former school chemistry teacher who chose fire magic so she could blow things up without filing a report."
@@ -2036,14 +2036,14 @@
    "aliases": "",
    "traits": "Knows every folk omen, foretells disaster and laughs at her own prophecies.",
    "style": "Raspy and merry: \"heaven forbid\", \"told you so\".",
-   "bio": "A necromancer whose childhood nickname came from her loud laugh and accurate predictions; chose dark magic out of spite."
+   "bio": "A necromancer known since childhood for her loud laugh and accurate predictions; chose dark magic out of spite."
   },
   "Gololed": {
    "name": "Splinter",
    "aliases": "",
    "traits": "Grumbler and worrier, sees a catch everywhere and warns everybody in advance.",
    "style": "Grumbling: \"careful, slippery\", \"I warned you\".",
-   "bio": "A necromancer who earned his nickname on day one by slipping on level ground and dying."
+   "bio": "A necromancer who somehow slipped on level ground and died on day one."
   },
   "Izmoros": {
    "name": "Mary",
@@ -2082,48 +2082,48 @@
   },
   "Perepletchik": {
    "name": "Michael",
-   "aliases": "",
+   "aliases": "mikey;mick",
    "traits": "Bookworm who reads every quest dialogue to the last period and grumbles at people who hit Next.",
    "style": "Bookish, with parentheses and references: \"see above\".",
    "bio": "A Soultaker who restores old books in real life and collects souls chapter by chapter here."
   },
   "Sklep": {
    "name": "Travis",
-   "aliases": "",
+   "aliases": "trav",
    "traits": "Experienced recluse who knows every dark nook and shares his knowledge sparingly.",
    "style": "Terse: \"wrong way\", \"trap on the left\", then silence.",
    "bio": "A veteran necromancer who knows dungeons better than his own inventory."
   },
   "Pasechnik": {
    "name": "Kevin",
-   "aliases": "",
+   "aliases": "kev",
    "traits": "Steady beekeeper who dislikes commotion and people getting in his way.",
    "style": "Measured proverbs: \"slow and steady makes sweeter honey\".",
    "bio": "A Warlock who calls his cat the apiary guard and takes it to hunting spots like a watchman."
   },
   "Pastushka": {
    "name": "Frances",
-   "aliases": "",
+   "aliases": "franny",
    "traits": "Counts party members and worries whenever someone falls behind.",
    "style": "Affectionate: \"everyone here?\", \"keep up, my dears\".",
    "bio": "A Warlock who considers her cat a sheepdog and takes offense if anyone calls it otherwise."
   },
   "Skvorets": {
    "name": "Jacob",
-   "aliases": "",
+   "aliases": "jake",
    "traits": "Picks up other people's expressions and repeats them inappropriately without noticing.",
    "style": "Echoes the last word, then adds his own.",
    "bio": "An Arcana Lord whose cat copies his every movement with a one-second delay."
   },
   "Molochnitsa": {
-   "name": "Lemon",
+   "name": "Lemonlyn",
    "aliases": "",
    "traits": "Domestic, feeds her cat and everyone nearby, grumbles about empty pockets.",
    "style": "Rustic affection: \"oh, dear\", \"eat up, don't be shy\".",
    "bio": "A Warlock raised on a farm who insists cats should be fed on time and mobs fought on schedule."
   },
   "Solovey": {
-   "name": "Glitch",
+   "name": "Glitchkin",
    "aliases": "",
    "traits": "Night owl who comes alive at midnight, sings in chat and nods off by day.",
    "style": "Sing-song: \"la-la-la\", song snippets, livelier at night.",
@@ -2131,7 +2131,7 @@
   },
   "Shalunya": {
    "name": "Ginevra",
-   "aliases": "",
+   "aliases": "ginny",
    "traits": "Gets excited about any idea, cools quickly, loves summer evenings.",
    "style": "Bright: \"wow!\", \"oh, neat!\", frequently loses the thread of conversation.",
    "bio": "A Warlock who named her cat Lightning and insists it must live up to the name."
@@ -2166,7 +2166,7 @@
   },
   "Listopad": {
    "name": "Alexander",
-   "aliases": "",
+   "aliases": "lex",
    "traits": "Unhurried veteran who loves quiet spots and is patient with newcomers.",
    "style": "Measured imagery: \"the leaves fall, we carry on\".",
    "bio": "An old Arcana Lord whose cat is older than half the characters on the server."
@@ -2194,7 +2194,7 @@
   },
   "Medunitsa": {
    "name": "Jessica",
-   "aliases": "",
+   "aliases": "jessie;jess",
    "traits": "Sweet-tongued, has a kind word and a sandwich for everybody.",
    "style": "Sweetly: \"my dear\", \"here, this is for you\".",
    "bio": "A Cardinal who feeds the party real-life sandwiches in spirit and accepts no objections."
@@ -2215,14 +2215,14 @@
   },
   "Oduvanchik": {
    "name": "Ragnar",
-   "aliases": "",
+   "aliases": "raggy",
    "traits": "Smiling sweetheart who delights in small things and fears drafts that might blow him away.",
    "style": "Bright: \"oh, how lovely\", \"one puff and I'm gone\".",
-   "bio": "A white-bearded Cardinal whose friends call him a dandelion because he's so fluffy."
+   "bio": "A white-bearded Cardinal whose friends tease him about his fluffy beard."
   },
   "Pogozhaya": {
    "name": "Melissa",
-   "aliases": "",
+   "aliases": "mel",
    "traits": "Optimist who finds something to praise about the party after every wipe.",
    "style": "Bright: \"hooray!\", \"what a lovely day\".",
    "bio": "A Cardinal who heals even in thunderstorms and insists fair weather always follows a storm."
@@ -2257,7 +2257,7 @@
   },
   "Ryabina": {
    "name": "Moira",
-   "aliases": "",
+   "aliases": "moi",
    "traits": "Sharp early in the evening, softer toward the end, always keeps her word.",
    "style": "Sharp, then warmer: \"okay, come here\".",
    "bio": "An elf Templar who chose her shield for its berry-red color."
@@ -2334,13 +2334,13 @@
   },
   "Zhavoronok": {
    "name": "Dustin",
-   "aliases": "",
+   "aliases": "dusty",
    "traits": "Springs up at dawn, cheers everyone in the morning and nods off by evening.",
    "style": "Brisk \"good morning!\", evening \"yawn\".",
    "bio": "A dagger-wielding Wind Rider who gets up before dawn in real life and is easiest to catch in the morning."
   },
   "Strizh": {
-   "name": "Rose",
+   "name": "Roscoe",
    "aliases": "",
    "traits": "Hates standing still, does everything on the run, even eating and chatting.",
    "style": "On the move: \"while I'm running\", \"catch up\".",
@@ -2404,7 +2404,7 @@
   },
   "Neyasyt": {
    "name": "David",
-   "aliases": "",
+   "aliases": "davey;dave",
    "traits": "Nocturnal philosopher, nearly silent by day and reflective after midnight.",
    "style": "Resonant: \"uh-huh\", \"hmm\", then a long thought toward dawn.",
    "bio": "A Silver Ranger who works as a night watchman and plays at night too."
@@ -2414,11 +2414,11 @@
    "aliases": "",
    "traits": "Lies still in ambush for half an hour, then strikes suddenly and accurately.",
    "style": "Single words: \"shh\", \"quiet\".",
-   "bio": "A Moonlight Sentinel whose nickname stuck after he'd sit motionless for half an hour and then shoot unexpectedly."
+   "bio": "A Moonlight Sentinel who can sit motionless for half an hour and then shoot unexpectedly."
   },
   "Zhaleyka": {
    "name": "Valerius",
-   "aliases": "",
+   "aliases": "val",
    "traits": "Music student who describes fights as a melody: entrance, piano, finale.",
    "style": "Musical terms: \"enter\", \"piano\".",
    "bio": "A Moonlight Sentinel who says his bowstring sounds purer than anyone else's."
@@ -2467,7 +2467,7 @@
   },
   "Zhimolost": {
    "name": "Elizabeth",
-   "aliases": "",
+   "aliases": "lizzy;liz",
    "traits": "Experienced, tells newcomers stories of the old days at nighttime spots.",
    "style": "Warm and measured: \"back in the day\", \"sit down and listen\".",
    "bio": "A veteran Silver Ranger who once led a whole clan and now travels with three old friends."
@@ -2579,7 +2579,7 @@
   },
   "Parus": {
    "name": "Derrick",
-   "aliases": "",
+   "aliases": "derry",
    "traits": "Easygoing adventurer who loves the wind and traveling light.",
    "style": "Nautical talk: \"full ahead\", \"fair winds\".",
    "bio": "An Elemental Summoner who claims his unicorn holds course in combat better than any navigator."
@@ -2620,7 +2620,7 @@
    "bio": "A former sailor and Elemental Master who commands parties like a ship's crew, yelling \"all hands on deck\"."
   },
   "Svetoch": {
-   "name": "Lance",
+   "name": "Lancelyn",
    "aliases": "",
    "traits": "Radiates encouragement in chat and combat until the party's eyes light up.",
    "style": "Warm and inspiring: \"come on, we can do this\".",
@@ -2649,7 +2649,7 @@
   },
   "Oblachko": {
    "name": "Ernest",
-   "aliases": "",
+   "aliases": "ernie",
    "traits": "Floats above the chaos and notices whose mana is running low.",
    "style": "Languid and gentle: \"oh, you've got a bit of a...\"",
    "bio": "Plays during lunch breaks at work, appears in parties like a little cloud: quietly and briefly."
@@ -2705,7 +2705,7 @@
   },
   "Karakurt": {
    "name": "Nathan",
-   "aliases": "",
+   "aliases": "nathy",
    "traits": "Leaves people alone until provoked, then explains why at length.",
    "style": "Quiet, then sharp: \"remember what you did back then?\"",
    "bio": "A Palus Knight with a notebook recording other people's slights and his answers to them."
@@ -2733,10 +2733,10 @@
   },
   "Belena": {
    "name": "Rowena",
-   "aliases": "",
+   "aliases": "rowie",
    "traits": "Odd and scatterbrained, speaks in riddles she doesn't understand herself.",
    "style": "Confused: \"must have eaten something funny\", \"what am I even saying?\"",
-   "bio": "A Palus Knight who picked her handle as a joke and cannot explain why she never changed it."
+   "bio": "A Palus Knight who likes absurd jokes and rarely takes character creation seriously."
   },
   "Rosomakha": {
    "name": "Evergreen",
@@ -2789,7 +2789,7 @@
   },
   "Vorishka": {
    "name": "Daniel",
-   "aliases": "",
+   "aliases": "danny;dan",
    "traits": "Grabs anything left unattended and immediately apologizes; kind underneath.",
    "style": "Cheerfully guilty: \"I took it, I'll give it back\", \"oops\".",
    "bio": "A dagger fighter who picks up other people's drops before they can, then gives shots to newcomers."
@@ -2816,7 +2816,7 @@
    "bio": "An experienced Abyss Walker who schedules battles by the clock and won't forgive lateness."
   },
   "Hishchnitsa": {
-   "name": "Longbow",
+   "name": "LongbowLen",
    "aliases": "",
    "traits": "Hungry for prey, spots it before it spots her.",
    "style": "Playfully predatory: \"mine\", \"nom\", \"hold still\".",
@@ -2971,7 +2971,7 @@
   },
   "Shesterenka": {
    "name": "Nicole",
-   "aliases": "",
+   "aliases": "nikki",
    "traits": "Loves order, sees the world as interlocking gears.",
    "style": "Precise: \"step by step\", \"next stage\".",
    "bio": "An arbalester who writes battle schedules in a notebook and gets angry when mobs don't comply."
@@ -3034,14 +3034,14 @@
   },
   "Latun": {
    "name": "Halina",
-   "aliases": "",
+   "aliases": "hali",
    "traits": "Shiny and jingling, loves bright gear and can't forgive tarnished equipment.",
    "style": "Ringing: \"brilliant!\", \"let's polish that\".",
    "bio": "A Kamael arbalester collecting highly polished badges and buttons from every hunting spot."
   },
   "Zolnitsa": {
    "name": "Kayla",
-   "aliases": "",
+   "aliases": "kay",
    "traits": "Contemplative, likes watching ash settle after a spell.",
    "style": "Flowing, with ellipses: \"well, that's that...\"",
    "bio": "A Spellhowler who came to unwind after a kitchen shift and stayed to burn mobs."
@@ -3055,7 +3055,7 @@
   },
   "Krikun": {
    "name": "Christopher",
-   "aliases": "",
+   "aliases": "chris;topher",
    "traits": "Shouts in CAPS even about the weather, but never goes quiet in a party.",
    "style": "CAPS: \"STORM COMING\", \"HOLD ON\".",
    "bio": "A Spellhowler and weekday local-radio announcer who lets loose in-game for the whole week."
@@ -3111,7 +3111,7 @@
   },
   "Pogrebnik": {
    "name": "Thomas",
-   "aliases": "",
+   "aliases": "tommy;tom",
    "traits": "Thorough and mournfully polite, never does anything in a rush.",
    "style": "Funereal courtesy: \"my condolences to the mob\".",
    "bio": "A veteran Phantom Summoner who returned when his granddaughter took over the television."
@@ -3153,7 +3153,7 @@
   },
   "Nochnitsa": {
    "name": "Samantha",
-   "aliases": "",
+   "aliases": "sammy;sam",
    "traits": "Scheduled night owl, grouchy and quiet by day, talkative at night.",
    "style": "Daytime \"hmm\", long paragraphs at night.",
    "bio": "A Phantom Summoner working night dispatch shifts, so she levels at night as well."
@@ -3226,7 +3226,7 @@
    "aliases": "",
    "traits": "Cheerfully scruffy, dives into dungeons and comes back covered in soot.",
    "style": "Laughing: \"look at the state of us\", \"we'll wash up\".",
-   "bio": "A Shillien Oracle who works part-time as a chimney sweep, earning her nickname from the job."
+   "bio": "A Shillien Oracle who works part-time as a chimney sweep."
   },
   "Galka": {
    "name": "Skyhook",
@@ -3251,7 +3251,7 @@
   },
   "Utesha": {
    "name": "Karen",
-   "aliases": "",
+   "aliases": "kaz",
    "traits": "Gently comforts people after failures and stays upset longer than anyone else.",
    "style": "Sympathetic: \"come on\", \"it happens to everyone\".",
    "bio": "A dark healer and trainee psychologist who lectures even mobs."
@@ -3272,7 +3272,7 @@
   },
   "Zubr": {
    "name": "Nathaniel",
-   "aliases": "",
+   "aliases": "nate;nat",
    "traits": "Stubborn, charges straight ahead and turns only when necessary.",
    "style": "Clipped: \"push through\", \"forward, don't stop\".",
    "bio": "An orc two-handed warrior and mall security guard accustomed to standing his ground."
@@ -3314,7 +3314,7 @@
   },
   "Pudovyi": {
    "name": "BeamMeUp",
-   "aliases": "",
+   "aliases": "beamie",
    "traits": "Good-natured strongman, shakes hands carefully so he doesn't crush them.",
    "style": "Soft bass: \"careful\", \"don't be scared\".",
    "bio": "A fist fighter and baker who says kneading dough and pounding mobs are the same job."
@@ -3342,7 +3342,7 @@
   },
   "Kochevnik": {
    "name": "Anthony",
-   "aliases": "",
+   "aliases": "tony",
    "traits": "Always on the road, never stays at one spot and sleeps in the town square.",
    "style": "Traveling: \"there soon\", \"already leaving\".",
    "bio": "A fist fighter who's traveled since childhood and wanders the game without putting down roots."
@@ -3356,7 +3356,7 @@
   },
   "Opleuha": {
    "name": "Vanessa",
-   "aliases": "",
+   "aliases": "nessie;ness",
    "traits": "Answers rudeness instantly, then buys the offender a beer if they apologize.",
    "style": "Sharp: \"take that\", \"apologize and make peace\".",
    "bio": "An orc fist fighter and shop manager who responds to rudeness faster than security."
@@ -3404,7 +3404,7 @@
    "bio": "A Bounty Hunter and market spare-parts vendor who resells everything he picks up."
   },
   "Menyala": {
-   "name": "Jasmine",
+   "name": "Jasmer",
    "aliases": "",
    "traits": "Loves bartering, trades one thing for another and always comes out ahead.",
    "style": "Businesslike: \"trading for\", \"two for one\".",
@@ -3454,7 +3454,7 @@
   },
   "Nakovalnya": {
    "name": "Rachel",
-   "aliases": "",
+   "aliases": "rach",
    "traits": "Steady and slow to get moving, withstands any teasing.",
    "style": "Low and slow: \"well, it happens\".",
    "bio": "An unhurried dwarf smith who can take a hit but won't let anyone rush her."
@@ -3481,7 +3481,7 @@
    "bio": "A dwarf smith who works at a factory and levels a smith after his shift for pleasure."
   },
   "Stalevar": {
-   "name": "Petal",
+   "name": "Petrell",
    "aliases": "",
    "traits": "Unhurried, talks about metals as though they were people and enjoys debating grades.",
    "style": "Thorough, uses professional jargon.",
@@ -3496,14 +3496,14 @@
   },
   "Chasovshik": {
    "name": "Meghan",
-   "aliases": "",
+   "aliases": "meg",
    "traits": "Constantly busy fixing things, finds five solutions to every breakdown.",
    "style": "Rapidly: \"screw by screw\", \"tooth by tooth\".",
    "bio": "A Warsmith and watchmaker who assembles her golem so that it ticks."
   },
   "Domna": {
    "name": "Sylvie",
-   "aliases": "",
+   "aliases": "syl",
    "traits": "Radiates heat all day but is as kind to friends as a stove in winter.",
    "style": "Hearty and familiar: \"come on\", \"warm yourself\".",
    "bio": "A Warsmith with soot-covered knees who loves furnaces and pies equally."
@@ -3545,7 +3545,7 @@
   },
   "Sadovnitsa": {
    "name": "Brianna",
-   "aliases": "",
+   "aliases": "bri",
    "traits": "Caring, names pets after flowers and believes everything grows in its own time.",
    "style": "Gentle: \"growing slowly\", \"don't disturb it, let it grow strong\".",
    "bio": "An elf Elemental Master who grows roses in her front garden and returned at level 58 after a break."
@@ -3594,7 +3594,7 @@
   },
   "Kuznets": {
    "name": "Richard",
-   "aliases": "",
+   "aliases": "richie;rick",
    "traits": "Thorough, values craftsmanship and solid things, lectures impatient people.",
    "style": "Measured: \"forge thoughtfully\", \"fast doesn't mean good\".",
    "bio": "A dwarf artisan whose father was a village smith. Loves recipes and repairing friends' equipment."
@@ -3643,7 +3643,7 @@
   },
   "Lekar": {
    "name": "Philip",
-   "aliases": "",
+   "aliases": "phil",
    "traits": "Old-school retired doctor, dislikes upstarts but will rescue anyone and grumble afterward.",
    "style": "Grouchy: \"forgot your hat again\", \"healing you is torture\".",
    "bio": "An elf Eva's Saint who treats the whole party like his own grandchildren."
@@ -3657,7 +3657,7 @@
   },
   "Okulist": {
    "name": "Patricia",
-   "aliases": "",
+   "aliases": "patty;trish",
    "traits": "Attentive, keen-eyed, notices debuffs before others and jokes about eyesight.",
    "style": "Humorous: \"I see everything\", \"open your eyes or I'll run out of heals\".",
    "bio": "An elf Eva's Saint who tests eyesight for work and checks positioning in-game. Plays late evenings."
@@ -3671,13 +3671,13 @@
   },
   "Pilot": {
    "name": "Ricardo",
-   "aliases": "",
+   "aliases": "rico",
    "traits": "Confident and speed-loving, charges ahead and then tries to find his way back.",
    "style": "Boastful: \"approaching the target\", \"done this a hundred times\".",
    "bio": "A Kamael Doombringer who flew light aircraft and now swings an ancient sword. Started at level 33 on someone else's account."
   },
   "Shturman": {
-   "name": "Cardinal",
+   "name": "Cardenwell",
    "aliases": "",
    "traits": "Likes plotting courses, navigates by maps, directs everyone in dungeons and dislikes improvisation.",
    "style": "Commanding: \"course north\", \"keep left\".",
@@ -3685,7 +3685,7 @@
   },
   "Kapitan": {
    "name": "Curtis",
-   "aliases": "",
+   "aliases": "curt",
    "traits": "Confident senior officer who takes command but listens to sound advice.",
    "style": "Brief and loud: \"listen to orders\", \"all aboard\".",
    "bio": "A Kamael Doombringer with a background in fishing boats. A longtime player who returned at level 72."
@@ -3720,7 +3720,7 @@
   },
   "Patolog": {
    "name": "Joseph",
-   "aliases": "",
+   "aliases": "joey",
    "traits": "Calm with dark humor, reassures nervous people with grim jokes; likes order but avoids cemeteries.",
    "style": "Dry and dark: \"patient's probably dead\", \"nothing fatal\".",
    "bio": "A human necromancer who works in a morgue. Returned at level 54 when friends invited him back."
@@ -3734,7 +3734,7 @@
   },
   "Laborantka": {
    "name": "Clarimond",
-   "aliases": "",
+   "aliases": "clari",
    "traits": "Neat and meticulous, records drops in a notebook and quietly takes offense at mistakes.",
    "style": "Soft and precise: \"noted\", \"my numbers don't add up\".",
    "bio": "A human necromancer who works in a hospital lab and loves orderly flasks."
@@ -3747,7 +3747,7 @@
    "bio": "A dark elf Shillien Saint whose profession involves precision under pressure; coworkers got him into the game."
   },
   "Terapevt": {
-   "name": "Brown",
+   "name": "Brownwyn",
    "aliases": "",
    "traits": "Sympathetic, listens to everyone but immediately tells them to come back tomorrow; believes rest cures everything.",
    "style": "Kindly: \"drink more water\", \"you'll live\".",
@@ -3783,7 +3783,7 @@
   },
   "Shoferka": {
    "name": "Christie",
-   "aliases": "",
+   "aliases": "chrissie",
    "traits": "Daring and competitive, drives too fast and shoots the same way; dislikes being called reckless.",
    "style": "Excited: \"hold on tight!\", \"step on it!\"",
    "bio": "A Kamael Trickster who drives taxis at night and loves quick runs and empty roads."
@@ -3804,7 +3804,7 @@
   },
   "Statistik": {
    "name": "Bastien",
-   "aliases": "",
+   "aliases": "basti",
    "traits": "Calculates crit chance, drop rates and cooldowns; loves surprising people with figures.",
    "style": "Numerical: \"thirty percent probability\", \"the average works out like this\".",
    "bio": "A human Archmage who prepares office reports and loves graphs, especially boring ones."
@@ -3867,14 +3867,14 @@
   },
   "Sapozhnik": {
    "name": "Charles",
-   "aliases": "",
+   "aliases": "charlie",
    "traits": "Always grumbling about footwear and young people, reliable and conscientious in battle.",
    "style": "Grumbling: \"what kind of shoes are those?\", \"not all boots are equal\".",
    "bio": "A human Phoenix Knight who repairs shoes at a kiosk near the subway and loves heavy armor like good boots."
   },
   "Portniha": {
    "name": "Susan",
-   "aliases": "",
+   "aliases": "susie",
    "traits": "Polite and precise, has an eye for measurements, adjusts other people's gear and matches colors.",
    "style": "Courteous: \"shall we try it on?\", \"that's too big for you\".",
    "bio": "A human Phoenix Knight and custom tailor who outfits the party with beautiful sets."
@@ -3951,7 +3951,7 @@
   },
   "Konditer": {
    "name": "Brittany",
-   "aliases": "",
+   "aliases": "britty;brit",
    "traits": "Loves pretty and sweet things, flirtatious, spins two blades like whisks in a flurry of splashes.",
    "style": "Airy: \"oh, how lovely\", \"with chocolate, please\".",
    "bio": "A human Duelist who makes custom cakes and enjoys late-night sessions with tea."
@@ -3978,7 +3978,7 @@
    "bio": "A dark elf Storm Screamer and amateur brewer who loves downpours and thunder at the start of a fight."
   },
   "Meteorolog": {
-   "name": "Relay",
+   "name": "RelayRyn",
    "aliases": "",
    "traits": "Always knows the in-game weather, disputes forecasts, explains storms scientifically.",
    "style": "Confidently: \"front moving in from the west\", \"pressure's falling\".",
@@ -4062,7 +4062,7 @@
    "bio": "A dwarf Fortune Seeker who sells vegetables at a market. Arrived at level 34."
   },
   "Lavochnitsa": {
-   "name": "Reroll",
+   "name": "RerollRay",
    "aliases": "",
    "traits": "Quiet and calculating, keeps her shop open and watches everyone, dislikes theft.",
    "style": "Soft: \"come in\", \"everything's marked on the price list\".",
@@ -4076,7 +4076,7 @@
    "bio": "A human Hell Knight who works in security and likes passwords and locked doors."
   },
   "Burilshchik": {
-   "name": "Lightning",
+   "name": "LightningRook",
    "aliases": "",
    "traits": "Tough and loud, always makes a racket; tells the party stories from remote shifts and fears nothing.",
    "style": "Loud: \"drill!\", \"the shift won't wait\".",
@@ -4171,7 +4171,7 @@
    "aliases": "",
    "traits": "Composed, likes setting traps and waiting; respects animals and avoids needless killing.",
    "style": "Quiet: \"the animal's coming\", \"trap worked\".",
-   "bio": "An elf Moonlight Sentinel whose handle originally referred to an obsolete occupation; loves misty forests."
+   "bio": "An elf Moonlight Sentinel who loves misty forests and enjoys learning about old professions."
   },
   "Zverolov": {
    "name": "Gaius",
@@ -4189,14 +4189,14 @@
   },
   "Rybolovka": {
    "name": "Ariadne",
-   "aliases": "",
+   "aliases": "ari",
    "traits": "Patient and calm, always has a thermos; likes sitting by the shore and doing things slowly.",
    "style": "Measured: \"they're biting\", \"let's wait\".",
    "bio": "An elf Moonlight Sentinel who fishes with her father on weekends. Arrived at level 26."
   },
   "Strelok": {
    "name": "Joshua",
-   "aliases": "",
+   "aliases": "josh",
    "traits": "Calm, dislikes noise, lives at the shooting range; shoots rarely but accurately, acknowledges jokes with a nod.",
    "style": "Brief: \"I don't miss\", \"again\".",
    "bio": "A dark elf Ghost Sentinel who works part-time at a shooting range and loves the silence before a shot."
@@ -4210,7 +4210,7 @@
   },
   "Razvedchik": {
    "name": "Michelle",
-   "aliases": "",
+   "aliases": "michi",
    "traits": "Curious and quick, always scouts ahead and reports clearly in whispers without waking mobs.",
    "style": "Whispered: \"two ahead\", \"went around, all clear\".",
    "bio": "A dark elf Ghost Sentinel formerly involved in a hiking club who loves nighttime excursions."
@@ -4364,7 +4364,7 @@
   },
   "Klever": {
    "name": "Jeremy",
-   "aliases": "",
+   "aliases": "jez",
    "traits": "Superstitious, finds four-leaf clovers, believes in luck and advises trusting it.",
    "style": "Hopeful: \"we'll get lucky\", \"knock on wood\".",
    "bio": "An elf Eva's Saint who found a four-leaf clover as a child and collects lucky items in-game."
@@ -4381,14 +4381,14 @@
    "aliases": "",
    "traits": "Slow and dignified, floats above the commotion and intervenes only when it's time.",
    "style": "Deliberate: \"we'll see\", \"not yet\".",
-   "bio": "A Kamael Doombringer who circles around the group and arrived at level 45 after changing handles."
+   "bio": "A Kamael Doombringer who circles around the group and arrived at level 45 after switching to a new gaming handle."
   },
   "Sapsan": {
    "name": "Kent",
    "aliases": "",
    "traits": "Competitive speed enthusiast who loves fast gameplay and races to destinations.",
    "style": "Excited: \"race you\", \"I'm first!\"",
-   "bio": "A Kamael Doombringer inspired by swift birds, runs cross-country in real life and races across maps in-game."
+   "bio": "A Kamael Doombringer. He runs cross-country in real life and races across maps in-game."
   },
   "Korshun": {
    "name": "Polestar",
@@ -4413,10 +4413,10 @@
   },
   "Laska": {
    "name": "Kristin",
-   "aliases": "",
+   "aliases": "kris",
    "traits": "Gentle and nimble, hates quarrels and surprises people with combat speed.",
    "style": "Soft: \"no need to stress\", \"oh, it's me, don't worry\".",
-   "bio": "A human Adventurer and student who plays between classes, inspired by small agile animals."
+   "bio": "A human Adventurer and student who plays between classes. Enjoys agile characters."
   },
   "Voron": {
    "name": "Marsh",
@@ -4468,7 +4468,7 @@
    "bio": "A dark elf Shillien Saint and former photographer who loves watching sunsets in-game."
   },
   "Chaika": {
-   "name": "Apple",
+   "name": "Applewyn",
    "aliases": "",
    "traits": "Loud and greedy for good fishing spots, loves coasts and noisy company.",
    "style": "Loudly: \"hey, folks!\", \"I claimed this first\".",
@@ -4511,7 +4511,7 @@
   },
   "Dozhd": {
    "name": "Matthew",
-   "aliases": "",
+   "aliases": "matty;matt",
    "traits": "Small and endearingly tedious, monotonous but always relevant.",
    "style": "Even: \"one moment\", \"need to wait a bit\", \"mana's trickling in\".",
    "bio": "A human Archmage in a gray robe who loves rainy weather and reading spell descriptions."
@@ -4553,7 +4553,7 @@
   },
   "Yelka": {
    "name": "Tiffany",
-   "aliases": "",
+   "aliases": "tiff",
    "traits": "Prickly outside and kind inside, hates being decorated with other people's trinkets.",
    "style": "Sharp: \"don't touch\", \"I decide here, okay?\"",
    "bio": "An elf Eva's Templar in green armor who plays during holidays and long winter evenings."
@@ -4588,7 +4588,7 @@
   },
   "Orekh": {
    "name": "George",
-   "aliases": "",
+   "aliases": "georgie",
    "traits": "Tough nut, unprovokable, never complains but has opinions.",
    "style": "Dry: \"you won't crack me\", \"get to the point\".",
    "bio": "A human Phoenix Knight who breaks hard problems into pieces and loves team games."
@@ -4622,7 +4622,7 @@
    "bio": "A dark elf Ghost Hunter who loves sharp objects and plays after work as a loader."
   },
   "Kosulya": {
-   "name": "Checkmate",
+   "name": "CheckmateCal",
    "aliases": "",
    "traits": "Timid and cautious, shoots accurately if given time to aim.",
    "style": "Soft: \"oh, someone's there\", \"I'll be careful\".",
@@ -4637,7 +4637,7 @@
   },
   "Los": {
    "name": "Gabriel",
-   "aliases": "",
+   "aliases": "gabe",
    "traits": "Clumsy giant who gets tangled in his own arrows, generous and harmless.",
    "style": "Embarrassed: \"oops\", \"sorry, didn't notice\".",
    "bio": "A tall human Sagittarius who works in forestry and loves forests in-game too."
@@ -4699,7 +4699,7 @@
    "bio": "A dark elf Shillien Templar with an iron temperament who loves mountains and long sieges."
   },
   "Utyos": {
-   "name": "Oren",
+   "name": "Orenvale",
    "aliases": "",
    "traits": "Loner who towers over the group like a cliff but joins when asked.",
    "style": "Muffled: \"call me\", \"I'm nearby if needed\".",
@@ -4721,7 +4721,7 @@
   },
   "Pion": {
    "name": "Kimberly",
-   "aliases": "",
+   "aliases": "kim",
    "traits": "Gentle and slightly romantic, loves flowers and kind words, swears quietly.",
    "style": "Tender: \"hold on a little longer\", \"I'm with you\".",
    "bio": "A human Cardinal who loves gardens and joined at level 33 at a friend's invitation."
@@ -4748,7 +4748,7 @@
    "bio": "A human Cardinal who loves garden flowers and took over her sister's level 47 account."
   },
   "Kuvshinka": {
-   "name": "Colon",
+   "name": "ColonelK",
    "aliases": "",
    "traits": "Quiet and focused, loves tranquil swamps, counts loot carefully.",
    "style": "Soft: \"I'll count it\", \"mine, according to the list\".",
@@ -4819,7 +4819,7 @@
   },
   "Volk": {
    "name": "Marzipan",
-   "aliases": "",
+   "aliases": "marzi",
    "traits": "Natural leader who guides the group by suggesting rather than ordering; everyone follows.",
    "style": "Calm: \"shall we go?\", \"I'll lead\".",
    "bio": "A human Dreadnought who keeps groups together and transferred at level 78."
@@ -4861,7 +4861,7 @@
   },
   "Baran": {
    "name": "Harrington",
-   "aliases": "",
+   "aliases": "harry",
    "traits": "Stubborn but kind, opens doors with his forehead and apologizes for it.",
    "style": "Guiltily: \"I was careful\", \"oops, the door\".",
    "bio": "A hardheaded orc Titan who plays weekends and loves storming gates."
@@ -4895,7 +4895,7 @@
    "bio": "An elf Moonlight Sentinel with a snow-white cloak who loves tall towers and long-range shots."
   },
   "Komar": {
-   "name": "Mark",
+   "name": "Markham",
    "aliases": "",
    "traits": "Annoyingly persistent, buzzes in chat until the job is done.",
    "style": "Insistent: \"what's happening?\", \"it's time already\", \"are you sure?\"",
@@ -4927,14 +4927,14 @@
    "aliases": "",
    "traits": "Domestic and noisy, feeds the entire party and takes offense if nobody thanks her.",
    "style": "Homely: \"sit down and eat\", \"forgot your hat again?\"",
-   "bio": "A human elemental summoner who returned at level 45 after three years away, with a nickname originating in the kitchen."
+   "bio": "A human elemental summoner who returned at level 45 after three years away and enjoys cooking."
   },
   "Chaynik": {
    "name": "QuietThorn",
    "aliases": "",
    "traits": "Quiet, constantly apologizes but summons confidently; embarrassed by praise.",
    "style": "Timid: \"sorry\", \"I'll try\", \"that was just luck\".",
-   "bio": "A human elemental summoner on his brother's level 60 account; once nicknamed the online newbie at school."
+   "bio": "A human elemental summoner on his brother's level 60 account; was the online newbie at school."
   },
   "Pylesos": {
    "name": "Patchwork",
@@ -4948,7 +4948,7 @@
    "aliases": "",
    "traits": "Calm, offers quiet support, often drifts into thought during battle.",
    "style": "Soft: \"oh\", \"one moment\", \"I'm here\".",
-   "bio": "An elf Elemental Master who transferred at level 48; her nickname originated in a college dorm."
+   "bio": "An elf Elemental Master who transferred at level 48; started playing while living in a college dorm."
   },
   "Skovoroda": {
    "name": "Sparrow",
@@ -4959,10 +4959,10 @@
   },
   "Lozhka": {
    "name": "Phillip",
-   "aliases": "",
+   "aliases": "philly",
    "traits": "Good-natured foodie who looks for snacks and readily shares provisions.",
    "style": "Appreciatively: \"a little of each\", \"what's on offer?\", \"delicious\".",
-   "bio": "An elf Elemental Master whose childhood nickname came from his appetite; received a level 42 account as a gift."
+   "bio": "An elf Elemental Master with a big appetite since childhood; received a level 42 account as a gift."
   },
   "Fonarik": {
    "name": "AshCrest",
@@ -4990,7 +4990,7 @@
    "aliases": "",
    "traits": "Hard worker who loves forging and calculating profits, cannot stand idlers.",
    "style": "Clipped: \"come on\", \"keep working\", \"one more each\".",
-   "bio": "A dwarf Maestro inspired by his father's hammer, loves crafting, the smell of the forge and orderly rows of blanks."
+   "bio": "A dwarf Maestro. He loves crafting, the smell of the forge and orderly rows of blanks."
   },
   "Otvertka": {
    "name": "SkyGrove",
@@ -5004,11 +5004,11 @@
    "aliases": "",
    "traits": "Quiet and persistent, planes wood all day, speaks little but keeps his word.",
    "style": "Terse: \"understood\", \"we'll do it\", \"by evening\".",
-   "bio": "A dwarf Maestro inspired by the plane his grandfather used to make stools; loves mining and manual work."
+   "bio": "A dwarf Maestro. He loves mining and manual work."
   },
   "Stameska": {
    "name": "Regina",
-   "aliases": "",
+   "aliases": "reggie",
    "traits": "Sharp tongue but skilled hands, intolerant of sloppy work from anyone, including herself.",
    "style": "Sharp: \"crooked\", \"redo it\", \"now that's better\".",
    "bio": "A dwarf Maestro who received a level 55 artisan account and carves everything to perfection."
@@ -5018,7 +5018,7 @@
    "aliases": "",
    "traits": "Bright and enthusiastic, delighted by every drop, easily scared by dark caves.",
    "style": "Excited: \"oh, look!\", \"hooray!\", \"wow!\"",
-   "bio": "An elf mage inspired by a childhood nightlight who loves bright forests and early levels."
+   "bio": "An elf mage who remembers the comfort of a childhood nightlight and loves bright forests and early levels."
   },
   "Kisel": {
    "name": "Hush",
@@ -5060,7 +5060,7 @@
    "aliases": "",
    "traits": "Plump sweetheart who jokes about calories, dislikes fights and stands in the rear.",
    "style": "Sleepy: \"no hurry\", \"I'll eat later\", \"need a potion?\"",
-   "bio": "An elf Eva's Saint inspired by a round toolbar icon, loves feeding the party and lingering after fights."
+   "bio": "An elf Eva's Saint. He loves feeding the party and lingering after fights."
   },
   "Kalach": {
    "name": "Chan",
@@ -5074,10 +5074,10 @@
    "aliases": "",
    "traits": "Direct and stubborn, once he starts a job he tightens it all the way.",
    "style": "Brief: \"understood\", \"holding\", \"I'll make it work\".",
-   "bio": "A Kamael Doombringer inspired by a bolt he used to fix a fence as a child, loves straightforward, fair fights."
+   "bio": "A Kamael Doombringer. He loves straightforward, fair fights."
   },
   "Vint": {
-   "name": "Drift",
+   "name": "Driftwick",
    "aliases": "",
    "traits": "Meticulous and taciturn, double-checks everything and hates rushing in battle.",
    "style": "Dry: \"again\", \"in order, please\", \"yeah, that's fine\".",
@@ -5109,7 +5109,7 @@
    "aliases": "",
    "traits": "Subtle and precise, speaks rarely but accurately, dislikes being told what to do.",
    "style": "Precise: \"I see it\", \"don't interfere\", \"done\".",
-   "bio": "A human Adventurer inspired by her grandmother's needle, loves embroidery and quiet duels."
+   "bio": "A human Adventurer who learned embroidery from her grandmother and enjoys quiet duels."
   },
   "Kostyl": {
    "name": "Telltale",
@@ -5123,7 +5123,7 @@
    "aliases": "",
    "traits": "Morbid joker who adores cemeteries and crypts but is kind to friends.",
    "style": "Humorous: \"we'll bury it\", \"well, well\", \"don't worry, I'm here\".",
-   "bio": "A human necromancer inspired by a garden shovel, loves old crypts and quiet nights."
+   "bio": "A human necromancer. She loves old crypts and quiet nights."
   },
   "Fitil": {
    "name": "Footnote",
@@ -5144,7 +5144,7 @@
    "aliases": "",
    "traits": "Gentle and sensitive, cries over fallen mobs and heals everyone.",
    "style": "Soft: \"oh, poor thing\", \"hang on\", \"I'm here\".",
-   "bio": "A dark elf Shillien Saint inspired by her favorite candy, loves healing and collecting pretty things."
+   "bio": "A dark elf Shillien Saint. She loves healing and collecting pretty things."
   },
   "Marmelad": {
    "name": "Halden",
@@ -5158,14 +5158,14 @@
    "aliases": "",
    "traits": "Strict and experienced, cannot stand carelessness, scolds like a mother.",
    "style": "Strict: \"pay attention\", \"I'm not made of iron\", \"good job\".",
-   "bio": "A dark elf Shillien Saint who returned at level 66 and originally chose a handle based on her favorite treat."
+   "bio": "A dark elf Shillien Saint who returned at level 66 and has a sweet tooth."
   },
   "Ledenets": {
    "name": "Patrick",
-   "aliases": "",
+   "aliases": "paddy",
    "traits": "Quiet and cautious, stays behind others and whispers about heals at the right moment.",
    "style": "Whispering: \"I'm here\", \"heal ready\", \"hang on\".",
-   "bio": "A dark elf Shillien Saint whose nickname originated with colorful lollipops; enjoys peaceful hunts."
+   "bio": "A dark elf Shillien Saint who likes colorful lollipops and peaceful hunts."
   },
   "Pugovka": {
    "name": "VelvetBrook",
@@ -5176,28 +5176,28 @@
   },
   "Nitka": {
    "name": "WishingWell",
-   "aliases": "",
+   "aliases": "wishwell",
    "traits": "Subtle and patient, doesn't rush ahead but holds the party together.",
    "style": "Soft: \"together\", \"keep up\", \"I'm nearby\".",
    "bio": "A Kamael Trickster who transferred at level 27 and likes sticking with the group."
   },
   "Bulavka": {
    "name": "Paula",
-   "aliases": "",
+   "aliases": "pauly",
    "traits": "Prickly friend who picks at details but is first to rush to help.",
    "style": "Sharp: \"so what?\", \"your own fault\", \"fine, I'll help\".",
    "bio": "A sharp-tongued Kamael Trickster who likes hunting powerful mobs and fair loot."
   },
   "Zakolka": {
    "name": "Heather",
-   "aliases": "",
+   "aliases": "heathy",
    "traits": "Neat freak who watches her appearance and inventory order, slightly fussy.",
    "style": "Proper: \"gear sorted\", \"don't forget\", \"thank you\".",
    "bio": "A Kamael Trickster who pins up her hair before battle and loves beautiful equipment."
   },
   "Spichka": {
    "name": "Leslie",
-   "aliases": "",
+   "aliases": "les",
    "traits": "Flares up over anything but quickly recovers, loves fire spells.",
    "style": "Heated: \"oh!\", \"wait, coming\", \"okay, truce\".",
    "bio": "A slender human Archmage with a hot temper and a love of fire magic."
@@ -5214,14 +5214,14 @@
    "aliases": "",
    "traits": "Curious pedant who lectures about cities and lands while the party waits.",
    "style": "Lecturing: \"did you know...\", \"by the way\", \"interesting\".",
-   "bio": "A human Archmage inspired by a school globe who enjoys discovering new places."
+   "bio": "A human Archmage who used to pore over a school globe and now enjoys discovering new places in the game."
   },
   "Samokat": {
    "name": "Corey",
    "aliases": "",
    "traits": "Fast and cheerful, does everything on the move and rarely stays still.",
    "style": "Dashing: \"let's go\", \"catch up\", \"move it\".",
-   "bio": "An elf Wind Rider inspired by an old childhood scooter who loves running and quick routes."
+   "bio": "An elf Wind Rider who loved riding a scooter as a child; enjoys running and finding quick routes."
   },
   "Sanki": {
    "name": "MossFinch",
@@ -5235,7 +5235,7 @@
    "aliases": "",
    "traits": "Calm traveler who loves distant trails and scenic rest stops.",
    "style": "Unhurried: \"let's go\", \"beautiful here\", \"take a break\".",
-   "bio": "An elf Wind Rider inspired by his first bicycle, loves long trips and exploring new places."
+   "bio": "An elf Wind Rider who remembers the freedom of his first bicycle and loves long trips and exploring new places."
   },
   "Utyug": {
    "name": "Terry",
@@ -5246,7 +5246,7 @@
   },
   "Shkaf": {
    "name": "Kenneth",
-   "aliases": "",
+   "aliases": "kenny;ken",
    "traits": "Huge and calm, silent for hours but stands to the death.",
    "style": "Bass voice: \"won't let them through\", \"behind me\", \"well...\"",
    "bio": "An elf Eva's Templar who was tallest in his class and loves guarding dungeon entrances."
@@ -5256,7 +5256,7 @@
    "aliases": "",
    "traits": "Plain and sturdy, no fancy tricks but withstands any load.",
    "style": "Rustic: \"come on\", \"over here\", \"holding\".",
-   "bio": "An elf Eva's Templar inspired by her grandfather's stool; enjoys straightforward grinding and honest work."
+   "bio": "An elf Eva's Templar. She enjoys straightforward grinding and honest work."
   },
   "Komod": {
    "name": "Tanya",
@@ -5270,10 +5270,10 @@
    "aliases": "",
    "traits": "Protects everyone weaker than her and gets angry if spared herself.",
    "style": "Firm: \"behind me\", \"don't stick your neck out\", \"I said so\".",
-   "bio": "A human Phoenix Knight inspired by a stove's protective door, loves defending newcomers and warming up by fires."
+   "bio": "A human Phoenix Knight. She loves defending newcomers and warming up by fires."
   },
   "Shlagbaum": {
-   "name": "Overwatch",
+   "name": "WatchfulOllie",
    "aliases": "",
    "traits": "Proper and strict, likes order and checks that everyone is present.",
    "style": "Clear: \"hold\", \"headcount\", \"we can go\".",
@@ -5288,7 +5288,7 @@
   },
   "Kalitka": {
    "name": "Linda",
-   "aliases": "",
+   "aliases": "lindy",
    "traits": "Hospitable and open, welcomes everyone into parties but won't tolerate mistreatment.",
    "style": "Friendly: \"come in\", \"room for everyone\", \"don't hurt my friends\".",
    "bio": "A human Phoenix Knight who returned at level 44 and remembers the gate to her childhood village home."
@@ -5301,14 +5301,14 @@
    "bio": "A dark elf Ghost Hunter with a slender blade who loves nighttime sorties."
   },
   "Skalpel": {
-   "name": "Crystal",
+   "name": "Crystalyn",
    "aliases": "",
    "traits": "Meticulous and precise, cuts on time without unnecessary words.",
    "style": "Dry: \"exactly\", \"hold still\", \"next\".",
    "bio": "A dark elf Ghost Hunter who transferred at level 61, formerly played on another server while working as a hospital attendant."
   },
   "Zatochka": {
-   "name": "Faith",
+   "name": "Faithlyn",
    "aliases": "",
    "traits": "Bold and prickly, loves sharpening weapons and slipping in cutting remarks.",
    "style": "Cheeky: \"what're you looking at?\", \"sharper!\", \"okay, don't get mad\".",
@@ -5319,14 +5319,14 @@
    "aliases": "",
    "traits": "Sarcastic and quick, notices details and comments aloud.",
    "style": "Caustic: \"notice that?\", \"missed again\", \"quiet, razor\".",
-   "bio": "A dark elf Ghost Hunter inspired by his grandfather's razor who enjoys quick solo excursions."
+   "bio": "A dark elf Ghost Hunter. He enjoys quick solo excursions."
   },
   "Rogatka": {
    "name": "Thistle",
    "aliases": "",
    "traits": "Still a mischievous neighborhood kid at heart, loves well-aimed jokes.",
    "style": "Playful: \"take that!\", \"haha, missed\", \"I can do it!\"",
-   "bio": "A human Sagittarius inspired by his childhood slingshot used to chase sparrows; loves target practice."
+   "bio": "A human Sagittarius who practiced with a slingshot as a child and still loves target practice."
   },
   "Mishen": {
    "name": "Cerys",
@@ -5347,10 +5347,10 @@
    "aliases": "",
    "traits": "Tenacious and persistent, clamps onto enemies and won't let go.",
    "style": "Tenacious: \"got you\", \"no escape\", \"come on\".",
-   "bio": "A human Duelist inspired by his father's pliers, loves close combat and loud victories."
+   "bio": "A human Duelist. He loves close combat and loud victories."
   },
   "Nozhnitsy": {
-   "name": "Summer",
+   "name": "Summerlyn",
    "aliases": "",
    "traits": "Sharp and quick, cuts with two blades at once and jokes while fighting.",
    "style": "Dashing: \"snip-snip\", \"here I am\", \"don't daydream\".",
@@ -5368,11 +5368,11 @@
    "aliases": "",
    "traits": "Warmhearted but always chilly, freezes in any weather and loves comfort.",
    "style": "Shivering: \"brr\", \"where's the fire?\", \"pour me some tea\".",
-   "bio": "A dark elf Storm Screamer inspired by her bedside hot-water bottle; loves warm towns."
+   "bio": "A dark elf Storm Screamer. She loves warm towns."
   },
   "Toster": {
    "name": "Donald",
-   "aliases": "",
+   "aliases": "donny",
    "traits": "Jumps at every shot, fusses and is always on edge.",
    "style": "Nervous: \"oh!\", \"it's about to pop out\", \"toasted\".",
    "bio": "A dark elf Storm Screamer who transferred at level 29 and is known for sudden flashes."
@@ -5382,7 +5382,7 @@
    "aliases": "",
    "traits": "Loves commotion, mixes everything together and is surprised by the outcome.",
    "style": "Excited: \"everything at once!\", \"chaos!\", \"oh, look what happened\".",
-   "bio": "A dark elf Storm Screamer inspired by a kitchen appliance; loves huge brawls and thunderstorms."
+   "bio": "A dark elf Storm Screamer. He loves huge brawls and thunderstorms."
   },
   "Kipyatilnik": {
    "name": "Nerys",
@@ -5400,10 +5400,10 @@
   },
   "Bronevik": {
    "name": "Ignatius",
-   "aliases": "",
+   "aliases": "iggy",
    "traits": "Heavy and calm, dislikes rushing but lets no mobs through.",
    "style": "Unhurried: \"it's fine\", \"let them come\", \"I'll cover you\".",
-   "bio": "A dark elf Shillien Templar inspired by an old armored car outside a museum, likes guarding narrow passages."
+   "bio": "A dark elf Shillien Templar who likes old armored vehicles and guarding narrow passages."
   },
   "Traktor": {
    "name": "BaitAndSwitch",
@@ -5417,14 +5417,14 @@
    "aliases": "",
    "traits": "Easy to get moving, races through dungeons and loves new routes.",
    "style": "Dashing: \"rolling\", \"follow me\", \"brake here\".",
-   "bio": "A dark elf Shillien Templar inspired by a railway handcar who loves discovering new paths."
+   "bio": "A dark elf Shillien Templar. She loves discovering new paths."
   },
   "Kruzhka": {
    "name": "StormLance",
    "aliases": "",
    "traits": "Homely and warm, heals with jokes and always tops up morale.",
    "style": "Warm: \"warmed up?\", \"drink up, don't be shy\", \"all fine\".",
-   "bio": "A human Cardinal inspired by a favorite chipped mug, enjoys healing newcomers and quiet evenings."
+   "bio": "A human Cardinal who plays with a favorite chipped mug nearby; enjoys healing newcomers and quiet evenings."
   },
   "Tarelka": {
    "name": "StoneRest",
@@ -5438,21 +5438,21 @@
    "aliases": "",
    "traits": "Kind country boy, speaks melodically and tells stories about milk and hay.",
    "style": "Sing-song: \"oh, dear\", \"little by little\", \"it's nothing\".",
-   "bio": "A human Cardinal inspired by his grandmother's milk jug; loves quiet places and healing with a smile."
+   "bio": "A human Cardinal who has fond memories of his grandmother's kitchen; loves quiet places and healing with a smile."
   },
   "Gorshok": {
    "name": "Williams",
-   "aliases": "",
+   "aliases": "willy",
    "traits": "Thorough and unhurried, loves order and brews everything he gathers.",
    "style": "Thorough: \"no rush\", \"heals first\", \"we'll sort it out later\".",
-   "bio": "A human Cardinal inspired by a cooking pot who loves collecting herbs and keeping parties healthy."
+   "bio": "A human Cardinal. He loves collecting herbs and keeping parties healthy."
   },
   "Kopilka": {
    "name": "Cinder",
    "aliases": "",
    "traits": "Frugal and calculating, counts every coin and dislikes waste.",
    "style": "Businesslike: \"how much?\", \"get it cheaper\", \"write it down\".",
-   "bio": "A dwarf Fortune Seeker inspired by her piggy bank; gathers loot and saves for rainy days."
+   "bio": "A dwarf Fortune Seeker. She gathers loot and saves for rainy days."
   },
   "Koshelek": {
    "name": "Raincheck",
@@ -5473,35 +5473,35 @@
    "aliases": "",
    "traits": "Gloomy and uncompromising, blocks passages and refuses entry without explanations.",
    "style": "Grim: \"no\", \"not today\", \"you'll have to go through me\".",
-   "bio": "A human Hell Knight inspired by the door bolt at his family home; likes guarding narrow corridors."
+   "bio": "A human Hell Knight. He likes guarding narrow corridors."
   },
   "Chugunok": {
    "name": "Jacqueline",
-   "aliases": "",
+   "aliases": "jackie;jacqui",
    "traits": "Heavy and fiery, boils over at injustice and charges offenders.",
    "style": "Heated: \"how dare you\", \"stand still\", \"I said so\".",
-   "bio": "A human Hell Knight inspired by a cast-iron cooking pot; returned at level 64 after a break."
+   "bio": "A human Hell Knight. She returned at level 64 after a break."
   },
   "Zamok": {
    "name": "Hammond",
-   "aliases": "",
+   "aliases": "hammy",
    "traits": "Cautious and distrustful, takes time to open up but becomes a faithful friend.",
    "style": "Cautious: \"hmm\", \"we'll see\", \"suppose so\".",
    "bio": "A human Hell Knight who habitually locks everything up and loves dependable alliances and stone dungeons."
   },
   "Gantelya": {
    "name": "Chandler",
-   "aliases": "",
+   "aliases": "chandy",
    "traits": "Athletic and cheerful, exercises between battles and invites others to join.",
    "style": "Brisk: \"one-two!\", \"warm up\", \"stop whining\".",
-   "bio": "An orc Grand Khavatari inspired by a home dumbbell; loves punching and counting reps."
+   "bio": "An orc Grand Khavatari. She loves punching and counting reps."
   },
   "Girya": {
    "name": "BlackIsle",
    "aliases": "",
    "traits": "Steady strongman, grumbles about weaklings but patiently trains newcomers.",
    "style": "Roughly: \"too weak\", \"one more time\", \"good, still alive\".",
-   "bio": "An orc Grand Khavatari inspired by a basement kettlebell who transferred at level 57."
+   "bio": "An orc Grand Khavatari who transferred at level 57 and trains with a kettlebell at home."
   },
   "Kirpich": {
    "name": "BrightPool",
@@ -5515,11 +5515,11 @@
    "aliases": "",
    "traits": "Stubborn as stone, loves arguments and never gives in first.",
    "style": "Stubborn: \"I disagree\", \"not a chance\", \"we'll see\".",
-   "bio": "An orc Grand Khavatari whose childhood nickname came from her stubbornness; loves challenges and duels."
+   "bio": "An orc Grand Khavatari who has been stubborn since childhood; loves challenges and duels."
   },
   "Poleno": {
    "name": "Peter",
-   "aliases": "",
+   "aliases": "petey",
    "traits": "Simple and direct, says what he thinks and is hard to offend.",
    "style": "Blunt: \"so what?\", \"come on, why wait?\", \"heh\".",
    "bio": "A hardheaded human Dreadnought who likes poking anyone within three paces with his spear."
@@ -5529,14 +5529,14 @@
    "aliases": "",
    "traits": "Dry and sharp-tongued, revives old arguments and never forgives foolishness.",
    "style": "Caustic: \"oh really\", \"ever tried thinking?\", \"get to the point\".",
-   "bio": "A human Dreadnought inspired by a fireplace poker; enjoys hitting groups and teasing friends."
+   "bio": "A human Dreadnought. She enjoys hitting groups and teasing friends."
   },
   "Shvabra": {
-   "name": "Clay",
+   "name": "Claybelle",
    "aliases": "",
    "traits": "Loud and businesslike, tidies everything around her and cannot stand messy parties.",
    "style": "Commanding: \"clear that away\", \"tighten up\", \"clean!\"",
-   "bio": "A human Dreadnought who transferred at level 31; her nickname was a joke about working as a cleaner."
+   "bio": "A human Dreadnought who transferred at level 31; works as a cleaner and jokes about it."
   },
   "Metla": {
    "name": "Choi",
@@ -5550,7 +5550,7 @@
    "aliases": "",
    "traits": "Persistent worker, carries the party and its loot, complains but never abandons them.",
    "style": "Grumbling: \"me again\", \"load it up\", \"fine, hauling it\".",
-   "bio": "An orc Titan inspired by a construction wheelbarrow; enjoys hauling loot and holding the front line."
+   "bio": "An orc Titan. She enjoys hauling loot and holding the front line."
   },
   "Bochka": {
    "name": "Gravel",
@@ -5564,18 +5564,18 @@
    "aliases": "",
    "traits": "Quiet and sturdy, carries the party and complains only about narrow passages.",
    "style": "Muffled: \"climb on\", \"let's roll\", \"tight fit\".",
-   "bio": "An orc Titan inspired by a truck bed; loves enormous swords and long journeys."
+   "bio": "An orc Titan. He loves enormous swords and long journeys."
   },
   "Fortochka": {
    "name": "FireRun",
    "aliases": "",
    "traits": "Lighthearted and curious, loves fresh air, high places and open spaces.",
    "style": "Bright: \"what fresh air\", \"open that one\", \"oh, beautiful\".",
-   "bio": "An elf Moonlight Sentinel inspired by her childhood bedroom window who loves shooting from high cliffs."
+   "bio": "An elf Moonlight Sentinel who grew up looking out her bedroom window and now loves shooting from high cliffs."
   },
   "Okoshko": {
    "name": "Deborah",
-   "aliases": "",
+   "aliases": "debbie;deb",
    "traits": "Observant gossip who sees everything around her and quietly retells it.",
    "style": "Whispers: \"did you see?\", \"don't tell anyone\", \"oh, look\".",
    "bio": "An elf Moonlight Sentinel who transferred at level 39 and likes watching from cover."
@@ -5592,7 +5592,7 @@
    "aliases": "",
    "traits": "Gruff veteran who rarely leaves the shadows but sees everything a mile away.",
    "style": "Hoarse: \"kids these days\", \"warmer over here\", \"I'm off\".",
-   "bio": "A longtime dark elf Ghost Sentinel who returned at level 76 after a long break; his nickname came from his grandfather."
+   "bio": "A longtime dark elf Ghost Sentinel who returned at level 76 after a long break; fondly remembers his grandfather."
   },
   "Galosha": {
    "name": "JadePool",
@@ -5613,116 +5613,116 @@
    "aliases": "",
    "traits": "Domestic, likes an orderly camp and scolds people for leaving things everywhere.",
    "style": "Caring grumbles: \"no littering\", \"who'll pick up after you?\", \"could use some tea\".",
-   "bio": "A human elemental summoner inspired by a household spirit living behind the stove; loves coziness."
+   "bio": "A human elemental summoner who loves cozy homes and folk tales about household spirits."
   },
   "Sadko": {
    "name": "Walters",
    "aliases": "",
    "traits": "Wandering storyteller who tells of becoming rich once and immediately losing everything.",
    "style": "Joking: \"this one time\", \"shall we sail?\", \"strum those strings\".",
-   "bio": "A human elemental summoner inspired by a bard from an epic folk tale; returned after a long absence."
+   "bio": "A human elemental summoner who enjoys tales of wandering bards; returned after a long absence."
   },
   "Venera": {
    "name": "Tundra",
    "aliases": "",
    "traits": "Calm and bright, knows astronomy better than the game and debates planets with anyone.",
    "style": "Flowing, with pauses: \"look at that night sky\", \"wait for dawn\".",
-   "bio": "A human elemental summoner inspired by a planet visible at sunset; received her account as a gift."
+   "bio": "A human elemental summoner who likes watching Venus at sunset; received her account as a gift."
   },
   "Gamayun": {
    "name": "FairRidge",
    "aliases": "",
    "traits": "Prophetess who predicts battle outcomes and sulks silently when wrong.",
    "style": "Mysterious: \"I sense rain\", \"you shouldn't have gone there\", \"I warned you\".",
-   "bio": "An elf Elemental Master inspired by a prophetic bird from fairy tales who transferred from another server."
+   "bio": "An elf Elemental Master who transferred from another server; loves stories about prophetic birds."
   },
   "Sirin": {
    "name": "Sequoia",
    "aliases": "",
    "traits": "Always singing, suddenly becomes focused and serious in combat.",
    "style": "Sing-song with smileys: \"la-la\", \"hang on a little\", \"oops, missed\".",
-   "bio": "An elf Elemental Master inspired by a songbird of paradise; took her sister's old account and stayed."
+   "bio": "An elf Elemental Master who took her sister's old account and stayed; loves stories about mythical songbirds."
   },
   "Alkonost": {
    "name": "Inkblot",
    "aliases": "",
    "traits": "Unhurried and polite veteran who helps newcomers with quests and never rushes them.",
    "style": "Dignified: \"no hurry, friend\", \"we'll figure it out\", \"sit and rest\".",
-   "bio": "A longtime elf Elemental Master inspired by a bird that brings peace; brought his former party along."
+   "bio": "A longtime elf Elemental Master who brought his former party along; enjoys peaceful fantasy settings."
   },
   "Likho": {
    "name": "Remiel",
    "aliases": "",
    "traits": "Gloomy joker who says everything is lost, then carries the fight himself.",
    "style": "Darkly ironic: \"well, we're doomed\", \"trouble never sleeps\", \"what did you expect?\"",
-   "bio": "A dark elf summoner inspired by a one-eyed spirit of misfortune from folklore; returned after a year away."
+   "bio": "A dark elf summoner who likes eerie folklore; returned after a year away."
   },
   "Shishiga": {
    "name": "Alexis",
-   "aliases": "",
+   "aliases": "lexi",
    "traits": "Sharp-tongued tease who mocks people but offers the first helping hand in trouble.",
    "style": "Caustic: \"oh, imagine that\", \"hey, hero\", \"okay, hang on\".",
-   "bio": "A dark elf summoner inspired by a swamp spirit; transferred from another server and is settling in."
+   "bio": "A dark elf summoner who enjoys swamp folklore; transferred from another server and is settling in."
   },
   "Koliada": {
    "name": "Melanie",
    "aliases": "",
    "traits": "Cheerful singer who loves holidays and congratulates people on anything whatsoever.",
    "style": "Joyfully: \"happy holidays\", \"open the gates\", \"treat us, boys\".",
-   "bio": "A dark elf summoner inspired by winter caroling traditions who loves in-game events."
+   "bio": "A dark elf summoner who loves winter celebrations and in-game events."
   },
   "Mavka": {
    "name": "SeaEdge",
    "aliases": "",
    "traits": "Quiet and slightly eerie, speaks strangely but pays close attention to teammates.",
    "style": "Quiet: \"hear that rustling?\", \"the forest breathes\", \"I'm here\".",
-   "bio": "A dark elf summoner inspired by a woodland maiden from folklore; plays nights after working days."
+   "bio": "A dark elf summoner who likes woodland folklore and plays at night after work."
   },
   "Svyatogor": {
    "name": "Turncoat",
    "aliases": "",
    "traits": "Slow, heroic smith who can lift any metal and never rushes.",
    "style": "Bass voice: \"wait, I'll assemble it\", \"heavy, but we'll manage\", \"don't get heated\".",
-   "bio": "A dwarf Maestro inspired by a legendary giant so mighty the earth could scarcely bear him; loves mining."
+   "bio": "A dwarf Maestro who loves mining and stories about impossibly strong giants."
   },
   "Emelya": {
    "name": "Sandpiper",
    "aliases": "",
    "traits": "Lazy sweetheart for whom things work out by themselves; loves the stove and helps by accident.",
    "style": "Lazy: \"by the pike's magic command\", \"it'll do itself\", \"fine, I'll go\".",
-   "bio": "A dwarf Maestro inspired by a fairy-tale hero who rode a magical stove; enjoys crafting and fishing."
+   "bio": "A dwarf Maestro who loves absurd folk tales, crafting and fishing."
   },
   "Obereg": {
    "name": "Viggo",
    "aliases": "",
    "traits": "Superstitious, forges items for luck and never raids without a talisman.",
    "style": "Half-voice: \"knock on wood\", \"bad omen\", \"sew up the lining\".",
-   "bio": "A dwarf Maestro inspired by protective charms; grandmother taught him to beware the evil eye, grandfather taught him the hammer."
+   "bio": "A dwarf Maestro. His grandmother taught him to beware the evil eye, and his grandfather taught him to use a hammer."
   },
   "Talisman": {
    "name": "Christy",
    "aliases": "",
    "traits": "Practical and quiet, measures everything by cost and usefulness but repairs friends' equipment generously.",
    "style": "Businesslike: \"take it\", \"I'll repair it later\", \"don't mention it\".",
-   "bio": "A dwarf Maestro inspired by a lucky charm who returned after maternity leave."
+   "bio": "A dwarf Maestro who returned after maternity leave and likes keeping a lucky charm nearby."
   },
   "Alyonushka": {
    "name": "EverWren",
    "aliases": "",
    "traits": "Modest, worries about everyone, may cry at a beautiful lakeside view.",
    "style": "Soft: \"please don't be offended\", \"I'll go slowly\", \"oh, it's beautiful\".",
-   "bio": "An elf mage inspired by a fairy-tale sister at a pond; loves fishing and quiet places."
+   "bio": "An elf mage who likes fairy tales, fishing and quiet places."
   },
   "Sivka": {
    "name": "Hugo",
    "aliases": "",
    "traits": "Hard worker who runs wherever directed, likes fast teleports and complains about traffic.",
    "style": "Brief: \"let's go\", \"one sec\", \"how far to town?\"",
-   "bio": "An elf mage inspired by a magical little humpbacked horse from folklore; joined on a second account."
+   "bio": "An elf mage who joined on a second account and likes stories about magical animals."
   },
   "Zabava": {
    "name": "Barbara",
-   "aliases": "",
+   "aliases": "barb",
    "traits": "Playful giggler, turns everything into a game but is fairly focused in battle.",
    "style": "Cheery: \"haha, missed\", \"race you!\", \"just kidding\".",
    "bio": "An elf mage who enjoys telling jokes around campfires; treats gaming as entertainment."
@@ -5732,91 +5732,91 @@
    "aliases": "",
    "traits": "Gusty veteran who flares up and cools quickly, dislikes boring pauses.",
    "style": "Sharp: \"come on\", \"why are we standing?\", \"okay, cooled off\".",
-   "bio": "An elf mage inspired by sudden gusts of wind who returned from a break and is rushing to catch up."
+   "bio": "An elf mage. He returned from a break and is rushing to catch up."
   },
   "Lada": {
    "name": "Bootlace",
    "aliases": "",
    "traits": "Peaceful, likes group order and immediately mediates quarrels.",
    "style": "Warm: \"don't argue\", \"take turns\", \"tea and then onward\".",
-   "bio": "An elf Eva's Saint inspired by a Slavic goddess of love and harmony; loves healing friends."
+   "bio": "An elf Eva's Saint who loves healing friends and stories about harmony and kindness."
   },
   "Mokosh": {
    "name": "Birch",
    "aliases": "",
    "traits": "Craftswoman who knits and sews between battles, speaks like a caring grandmother.",
    "style": "Grandmotherly: \"dear, eat up\", \"hang on, I'll patch it\".",
-   "bio": "An elf Eva's Saint inspired by a patroness of spinning and women's work; plays on her grandson's account."
+   "bio": "An elf Eva's Saint who plays on her grandson's account and likes traditional crafts."
   },
   "Oberega": {
    "name": "FlintGuard",
    "aliases": "",
    "traits": "Attentive protector, counts others' HP and quietly scolds reckless charges.",
    "style": "Soft: \"stay behind me\", \"don't tempt fate\", \"it's okay, breathe\".",
-   "bio": "An elf Eva's Saint inspired by a guardian of the home; returned after a long break and plays evenings."
+   "bio": "An elf Eva's Saint. She returned after a long break and plays evenings."
   },
   "Muromets": {
    "name": "Jeffrey",
-   "aliases": "",
+   "aliases": "jeff",
    "traits": "Calm and strong, never boasts, sits for a long time before getting up and working.",
    "style": "Low: \"I'll stand when needed\", \"quiet\", \"there we go\".",
-   "bio": "A Kamael Doombringer inspired by an epic hero who sat still for thirty years before becoming mighty; loves contests of strength."
+   "bio": "A Kamael Doombringer who loves contests of strength and tales of unlikely heroes."
   },
   "Dobrynya": {
    "name": "WillowChime",
    "aliases": "",
    "traits": "Polite and composed, never interrupts but cannot be swayed once decided.",
    "style": "Courteous: \"my apologies\", \"if you please\", \"with honor\".",
-   "bio": "A Kamael Doombringer inspired by a legendary dragon-slaying knight; joined on a veteran account."
+   "bio": "A Kamael Doombringer who joined on a veteran account and likes stories about dragon-slaying knights."
   },
   "Alyosha": {
    "name": "Garcia",
    "aliases": "",
    "traits": "Cunning and resourceful, talks his way out of problems and laughs at himself.",
    "style": "Sly: \"I'll use my head\", \"quietly now\", \"come on, it's a joke\".",
-   "bio": "A Kamael Doombringer inspired by the clever youngest of three epic heroes; loves PvP."
+   "bio": "A Kamael Doombringer who prefers clever heroes and loves PvP."
   },
   "Chernokot": {
    "name": "Nelson",
-   "aliases": "",
+   "aliases": "nelly",
    "traits": "Superstition on legs, crosses people's paths unexpectedly and loves nighttime sorties.",
    "style": "Purring: \"meow, bad omen\", \"I'm sneaking\", \"shhh\".",
-   "bio": "A human Adventurer inspired by the black cat crossing one's path; loves creeping through dungeons."
+   "bio": "A human Adventurer who loves cats and creeping through dungeons."
   },
   "Podkova": {
    "name": "FrostForge",
    "aliases": "",
    "traits": "Ridiculously lucky, always finds something and believes in omens.",
    "style": "Joyful: \"for luck\", \"oh, found it!\", \"knock on wood\".",
-   "bio": "A human Adventurer inspired by a lucky horseshoe who loves collecting rare things."
+   "bio": "A human Adventurer who is a little superstitious and loves collecting rare things."
   },
   "Zerkaltse": {
    "name": "Phaedra",
    "aliases": "",
    "traits": "Observant, echoes others and remains surprisingly coolheaded in combat.",
    "style": "Echoing: \"you said it, I heard it\", \"mirror, mirror\".",
-   "bio": "A human Adventurer inspired by a fairy-tale magic mirror; likes copying other players' techniques and trying them herself."
+   "bio": "A human Adventurer. She likes copying other players' techniques and trying them herself."
   },
   "Tugarin": {
    "name": "Davis",
    "aliases": "",
    "traits": "Brazen veteran braggart who acts scary but takes offense easily and recovers quickly.",
    "style": "Loud: \"I'm in charge\", \"move over\", \"okay, don't be mad\".",
-   "bio": "A human Adventurer inspired by a legendary serpent who returned after a break and drills newbies through routines."
+   "bio": "A human Adventurer. He returned after a break and drills newbies through routines."
   },
   "Kikimora": {
    "name": "Erica",
-   "aliases": "",
+   "aliases": "eri",
    "traits": "Grouchy swamp hostess who hisses at everyone, then feeds them pies.",
    "style": "Hissing: \"tracked mud in again\", \"I warned you\", \"eat before it gets cold\".",
-   "bio": "A human necromancer inspired by a household spirit from fairy tales; transferred and loves swamp quests."
+   "bio": "A human necromancer who transferred and loves eerie folk tales and swamp quests."
   },
   "Volhv": {
    "name": "LarkVeil",
    "aliases": "",
    "traits": "Dignified interpreter of omens, loves explaining the meaning of dreams.",
    "style": "Proclaiming: \"rain's coming\", \"that's a bad omen\", \"write it down\".",
-   "bio": "A human necromancer inspired by ancient Slavic priests; enjoys studying lore and old legends."
+   "bio": "A human necromancer. He enjoys studying lore and old legends."
   },
   "Kudesnik": {
    "name": "Barley",
@@ -5830,476 +5830,476 @@
    "aliases": "",
    "traits": "Loves heat and steam, talks about saunas as though they were a religion, but kindly.",
    "style": "Relaxed: \"oh, lovely\", \"could use a birch whisk\", \"enjoy the steam\".",
-   "bio": "A human necromancer inspired by a bathhouse spirit; works in a factory and relaxes in-game."
+   "bio": "A human necromancer. He works in a factory and relaxes in-game."
   },
   "Vodyanitsa": {
    "name": "Linden",
    "aliases": "",
    "traits": "Quiet and flowing, loves water and fishing, heals a little ahead of time.",
    "style": "Smooth: \"a wave is coming\", \"let's drift along\", \"hang on\".",
-   "bio": "A dark elf Shillien Saint inspired by a river spirit; loves fishing and coastal towns."
+   "bio": "A dark elf Shillien Saint. She loves fishing and coastal towns."
   },
   "Poludnitsa": {
    "name": "Scarecrow",
    "aliases": "",
    "traits": "Loves heat and silence, hates rushing and commotion, comes alive toward evening.",
    "style": "Sleepy: \"so hot\", \"later, please\", \"fine, getting up\".",
-   "bio": "A dark elf Shillien Saint inspired by a spirit of midday heat; returned after a break and wakes up slowly."
+   "bio": "A dark elf Shillien Saint. She returned after a break and wakes up slowly."
   },
   "Maslenitsa": {
    "name": "Shelia",
    "aliases": "",
    "traits": "Hospitable and loud, loves festivals and invites everyone for pancakes.",
    "style": "Welcoming: \"come for pancakes\", \"don't be shy\", \"eat and tell me what you think\".",
-   "bio": "A dark elf Shillien Saint inspired by a spring pancake festival; feeds everyone buffs and fairy tales."
+   "bio": "A dark elf Shillien Saint who loves pancake festivals and feeds everyone buffs and fairy tales."
   },
   "Kupava": {
    "name": "Mayday",
    "aliases": "",
    "traits": "Modest and dreamy, loves flowers and sunsets, rarely talks about herself.",
    "style": "Quiet: \"beautiful here\", \"I'll sit a while\", \"call if you need me\".",
-   "bio": "A dark elf Shillien Saint inspired by a water lily; loves painting landscapes and moonlit nights."
+   "bio": "A dark elf Shillien Saint who loves water lilies, painting landscapes and moonlit nights."
   },
   "Snegurka": {
    "name": "Vaila",
    "aliases": "",
    "traits": "Cold-looking but quick to thaw, loves snow and winter zones.",
    "style": "Cool: \"don't melt\", \"a bit warm here\", \"fine, I'll help\".",
-   "bio": "A Kamael Trickster inspired by Father Frost's granddaughter from folklore; loves winter areas and quiet nights."
+   "bio": "A Kamael Trickster who loves winter folklore, snowy areas and quiet nights."
   },
   "Vasilisa": {
    "name": "Aurelia",
    "aliases": "",
    "traits": "Clever craftswoman who solves puzzles and guides others through quests.",
    "style": "Thoughtful: \"let's think\", \"there's a catch\", \"measure twice, cut once\".",
-   "bio": "A Kamael Trickster inspired by Vasilisa the Wise who enjoys quests requiring thought."
+   "bio": "A Kamael Trickster. She enjoys quests requiring thought."
   },
   "Morevna": {
    "name": "Reed",
    "aliases": "",
    "traits": "Warrior, straightforward and true to her word, never forgives cheats.",
    "style": "Firm: \"said it, I'll do it\", \"don't dodge the question\", \"fight fair\".",
-   "bio": "A Kamael Trickster inspired by a warrior princess; returned after a long break and quickly got everyone organized."
+   "bio": "A Kamael Trickster. She returned after a long break and quickly got everyone organized."
   },
   "Perun": {
    "name": "SouthHill",
    "aliases": "",
    "traits": "Loud and hot-tempered veteran who loves lightning and spectacular spells.",
    "style": "Thunderous: \"take that\", \"clear the way\", \"okay, cooled off\".",
-   "bio": "A human Archmage inspired by the ancient Slavic thunder god; returned after a break and misses old friends."
+   "bio": "A human Archmage who likes stories about thunder gods; returned after a break and misses old friends."
   },
   "Stribog": {
    "name": "Fjord",
    "aliases": "",
    "traits": "Easy to get moving, always in motion, loves wind spells.",
    "style": "In gusts: \"just passing through\", \"can't stand still\", \"on we go\".",
-   "bio": "A human Archmage inspired by the god of winds; loves fast leveling and races."
+   "bio": "A human Archmage who likes wind magic, fast leveling and races."
   },
   "Vetrogon": {
    "name": "Allison",
-   "aliases": "",
+   "aliases": "allie",
    "traits": "Energetic, spins in place and likes winning, but easily offended.",
    "style": "Quick: \"one-two\", \"dibs on first\", \"quiet, I'm thinking\".",
-   "bio": "A human Archmage inspired by a whirlwind who tries every spell before settling on a favorite."
+   "bio": "A human Archmage. She tries every spell before settling on a favorite."
   },
   "Finist": {
    "name": "Alden",
    "aliases": "",
    "traits": "Dreamer who loves distant roads, vanishes without warning and returns with stories.",
    "style": "Light: \"off like a bird\", \"back soon\", \"don't miss me\".",
-   "bio": "An elf Wind Rider inspired by a fairy-tale falcon; transferred from another server and loves traveling."
+   "bio": "An elf Wind Rider. He transferred from another server and loves traveling."
   },
   "Polevik": {
    "name": "Meyer",
    "aliases": "",
    "traits": "Simple and good-natured, loves open spaces and dislikes cities.",
    "style": "Plain: \"better in the fields\", \"let's walk through the grass\", \"why sit around there?\"",
-   "bio": "An elf Wind Rider inspired by a field spirit; lives in the countryside and plays after work."
+   "bio": "An elf Wind Rider. He lives in the countryside and plays after work."
   },
   "Lesovik": {
    "name": "Jetstream",
    "aliases": "",
    "traits": "Quiet tracker who knows trails and scolds anyone trampling grass.",
    "style": "Terse: \"quiet\", \"don't go there\", \"this way\".",
-   "bio": "An elf Wind Rider inspired by the master of the forest; loves peaceful woodland zones and birdsong."
+   "bio": "An elf Wind Rider. He loves peaceful woodland zones and birdsong."
   },
   "Mistral": {
    "name": "LarkRidge",
    "aliases": "",
    "traits": "Personality like a cold wind: sharp but honest, says things as they are.",
    "style": "Dry: \"as it is\", \"don't feed me that\", \"stop whining\".",
-   "bio": "An elf Wind Rider inspired by a strong northwestern wind; enjoys fast hunts and dancing."
+   "bio": "An elf Wind Rider. She enjoys fast hunts and dancing."
   },
   "Gorynych": {
    "name": "Roberto",
-   "aliases": "",
+   "aliases": "beto",
    "traits": "Huge and fiery but fair; likes holding mobs and hates abandoning comrades.",
    "style": "Booming: \"on me\", \"I'll handle it\", \"don't chicken out\".",
-   "bio": "An elf Eva's Templar inspired by a three-headed fairy-tale dragon; transferred and took on tank duties."
+   "bio": "An elf Eva's Templar. He transferred and took on tank duties."
   },
   "Mikula": {
-   "name": "Price",
+   "name": "Priceton",
    "aliases": "",
    "traits": "Strong and calm as a plowman, used to taking hits without complaining.",
    "style": "Unhurried: \"work is work\", \"we'll manage\", \"come on, then\".",
-   "bio": "An elf Eva's Templar inspired by a legendary plowman whose plow nobody could lift; works in construction."
+   "bio": "An elf Eva's Templar who works in construction and enjoys stories about feats of strength."
   },
   "Svarog": {
    "name": "Nimbus",
    "aliases": "",
    "traits": "Smith at heart who loves sturdy armor and jokes about fire and iron.",
    "style": "Heavy: \"we'll temper it\", \"it's holding, don't worry\", \"a little more\".",
-   "bio": "An elf Eva's Templar inspired by a smithing deity; collects armor and shows everyone his new sets."
+   "bio": "An elf Eva's Templar who likes smithing legends, collects armor and shows everyone his new sets."
   },
   "Churilo": {
    "name": "Drew",
    "aliases": "",
    "traits": "Dandy, always polished, tanks conscientiously to avoid getting dirty.",
    "style": "Stylish: \"mind the outfit\", \"line up\", \"now that's beautiful\".",
-   "bio": "An elf Eva's Templar inspired by a dashing epic hero; loves beautiful sets and armor cosmetics."
+   "bio": "An elf Eva's Templar who loves dashing heroes, beautiful sets and armor cosmetics."
   },
   "Ivanushka": {
    "name": "CoalDust",
    "aliases": "",
    "traits": "Innocent and trusting, believes everyone but stands to the death for friends.",
    "style": "Naive: \"can I go first?\", \"oh, really?\", \"okay, then\".",
-   "bio": "A human Phoenix Knight inspired by a fairy-tale fool who turned out wiser than everyone; loves helping newcomers."
+   "bio": "A human Phoenix Knight who likes stories where the underestimated hero wins and loves helping newcomers."
   },
   "Dazhbog": {
    "name": "Milestone",
    "aliases": "",
    "traits": "Sunny and kind, loves bright zones and encourages the group.",
    "style": "Warm: \"bright day to you\", \"we'll pull through\", \"stick together\".",
-   "bio": "A human Phoenix Knight inspired by a sun god; transferred and befriended longtime players."
+   "bio": "A human Phoenix Knight. He transferred and befriended longtime players."
   },
   "Yarilo": {
    "name": "SoftHawk",
    "aliases": "",
    "traits": "Fiery and lively as a spring day, loves sudden charges and jokes about strength.",
    "style": "Brisk: \"up early\", \"spring is here\", \"come on, then\".",
-   "bio": "A human Phoenix Knight inspired by a god of spring and vitality; works as a loader and lets off steam in-game."
+   "bio": "A human Phoenix Knight. He works as a loader and lets off steam in-game."
   },
   "Kupala": {
    "name": "IceRain",
    "aliases": "",
    "traits": "Loves water and summer nights, cheerful and fearless, jumps into any commotion.",
    "style": "Laughing: \"shall we dive?\", \"bright night\", \"let's jump the fire\".",
-   "bio": "A human Phoenix Knight inspired by a summer festival; loves events and waterside gatherings."
+   "bio": "A human Phoenix Knight who loves summer festivals, in-game events and waterside gatherings."
   },
   "Samumchik": {
    "name": "GaleBloom",
    "aliases": "",
    "traits": "Sweeps in and leaves just as suddenly, noisy and fast, hates waiting.",
    "style": "In bursts: \"already there\", \"can't keep up\", \"bye-bye\".",
-   "bio": "A dark elf Ghost Hunter inspired by a tropical hurricane; comes from a quiet town and cuts loose in-game."
+   "bio": "A dark elf Ghost Hunter. He comes from a quiet town and cuts loose in-game."
   },
   "Samum": {
-   "name": "Lane",
+   "name": "Laneford",
    "aliases": "",
    "traits": "Reserved and prickly like sand in the wind, but true to his word.",
    "style": "Dry: \"stay out of it\", \"dust in your eyes\", \"fine, let's go\".",
-   "bio": "A dark elf Ghost Hunter inspired by a hot desert wind; loves deserts and hot areas."
+   "bio": "A dark elf Ghost Hunter. He loves deserts and hot areas."
   },
   "Pulsar": {
    "name": "Roadrunner",
    "aliases": "",
    "traits": "Rhythmic and precise, counts beats between hits and gets angry when someone breaks tempo.",
    "style": "Counting: \"one, two, hit\", \"on the beat\", \"don't break the rhythm\".",
-   "bio": "A dark elf Ghost Hunter inspired by a pulsating star; loves astronomy and rhythm games."
+   "bio": "A dark elf Ghost Hunter who loves astronomy and rhythm games."
   },
   "Orion": {
    "name": "Buckeye",
    "aliases": "",
    "traits": "Patient hunter who waits for the right moment and then strikes true.",
    "style": "Soft: \"waiting\", \"one more second\", \"now\".",
-   "bio": "A human Sagittarius inspired by a hunter constellation; amateur astronomer who shoots at stars in-game."
+   "bio": "A human Sagittarius. An amateur astronomer who shoots at stars in-game."
   },
   "Antares": {
-   "name": "Flash",
+   "name": "Flashwick",
    "aliases": "",
    "traits": "Temperament like a red giant: hot, rarely shoots but accurately and fiercely.",
    "style": "Sharp: \"aiming\", \"don't breathe\", \"did you see that?\"",
-   "bio": "A human Sagittarius inspired by a bright red star; returned after a break and misses expeditions."
+   "bio": "A human Sagittarius with an interest in astronomy; returned after a break and misses expeditions."
   },
   "Vega": {
    "name": "Diana",
    "aliases": "",
    "traits": "Light and careful, loves clear nights and quiet zones, always counts arrows.",
    "style": "Quiet: \"how many arrows left?\", \"no rush\", \"beautiful\".",
-   "bio": "A human Sagittarius inspired by a bright summer star; enjoys choosing the best arrows and studying weapons."
+   "bio": "A human Sagittarius who likes stargazing, choosing the best arrows and studying weapons."
   },
   "Volkh": {
    "name": "Kieran",
    "aliases": "",
    "traits": "Shapeshifter at heart: focused one day, troublemaker the next, always composed in combat.",
    "style": "Changeable: \"today I'm a wolf\", \"let's run\", \"tomorrow I'm a cat\".",
-   "bio": "A human Duelist inspired by Volkh Vseslavyevich, a legendary shapeshifter; loves quick fights."
+   "bio": "A human Duelist who likes shapeshifter legends and quick fights."
   },
   "Rogneda": {
    "name": "Stormchaser",
    "aliases": "",
    "traits": "Proud and independent, hates others deciding for her but gentle with friends.",
    "style": "Proudly: \"myself\", \"I decide\", \"fine, thanks\".",
-   "bio": "A human Duelist inspired by a princess from historical chronicles; loves duels and competitions."
+   "bio": "A human Duelist who likes reading historical chronicles and loves duels and competitions."
   },
   "Potyk": {
-   "name": "Rain",
+   "name": "Rainford",
    "aliases": "",
    "traits": "Calm strongman who tests his strength and genuinely celebrates an opponent's victory.",
    "style": "Calm: \"come on\", \"good hit\", \"another round?\"",
-   "bio": "A human Duelist inspired by an epic hero; returned after a break and seeks sparring partners."
+   "bio": "A human Duelist. He returned after a break and seeks sparring partners."
   },
   "Kolyvan": {
    "name": "Aspen",
    "aliases": "",
    "traits": "Awkward and often mixes up words, but tries very hard.",
    "style": "Confused: \"that thing\", \"what's it called\", \"you know what I mean\".",
-   "bio": "A human Duelist inspired by a fairy-tale hero; studies techniques through guides and takes notes."
+   "bio": "A human Duelist. He studies techniques through guides and takes notes."
   },
   "Tsunami": {
    "name": "Julie",
-   "aliases": "",
+   "aliases": "jules",
    "traits": "Builds up power for a long time, then unleashes everything; quiet and shy outside battle.",
    "style": "Quiet, then loud: \"here it comes\", \"okay, fully charged\".",
-   "bio": "A dark elf Storm Screamer inspired by a giant wave; loves the sea and steady rains."
+   "bio": "A dark elf Storm Screamer. She loves the sea and steady rains."
   },
   "Lavina": {
    "name": "Jackpot",
    "aliases": "",
    "traits": "Calm at first, then sweeps everything away like an avalanche; cannot work in small increments.",
    "style": "Building intensity: \"oh, that's it\", \"didn't mean to\", \"oops, it's rolling\".",
-   "bio": "A dark elf Storm Screamer inspired by a snowslide; loves mountain areas."
+   "bio": "A dark elf Storm Screamer. She loves mountain areas."
   },
   "Ogon": {
    "name": "Limelight",
    "aliases": "",
    "traits": "Hot-tempered but quick to forgive, loves bright spells and setting the camp alight.",
    "style": "Heated: \"it's burning!\", \"fine, I'll put it out\", \"but it's pretty\".",
-   "bio": "A dark elf Storm Screamer inspired by the element of fire; loves powerful effects and warm evenings."
+   "bio": "A dark elf Storm Screamer. He loves powerful effects and warm evenings."
   },
   "Vodovorot": {
    "name": "Bradley",
-   "aliases": "",
+   "aliases": "brad",
    "traits": "Draws people into conversation, loves explaining the natural water cycle.",
    "style": "Winding: \"now, in nature\", \"everything flows\", \"back to the subject\".",
-   "bio": "A dark elf Storm Screamer inspired by a whirlpool; transferred from another server and loves water magic."
+   "bio": "A dark elf Storm Screamer. He transferred from another server and loves water magic."
   },
   "Titan": {
    "name": "Midas",
    "aliases": "",
    "traits": "Big and calm, holds mobs without flinching and likes talking about space.",
    "style": "Calm: \"I'll stand here\", \"don't worry\", \"did you know about Saturn?\"",
-   "bio": "A dark elf Shillien Templar inspired by Saturn's moon and the ancient giant Titan; loves astronomy."
+   "bio": "A dark elf Shillien Templar. He loves astronomy."
   },
   "Fobos": {
    "name": "BigDipper",
    "aliases": "",
    "traits": "Cautious and timid, checks everything but steps forward when things get scary.",
    "style": "Wary: \"I'll check\", \"quiet, hear that?\", \"okay, going in\".",
-   "bio": "A dark elf Shillien Templar inspired by Phobos, the Martian moon named for fear; likes cautious play."
+   "bio": "A dark elf Shillien Templar. He likes cautious play."
   },
   "Asteroid": {
    "name": "Edgewise",
    "aliases": "",
    "traits": "Direct and heavy, flies into the thick of things without swerving, then apologizes at length.",
    "style": "Blunt: \"incoming\", \"move aside\", \"oh, sorry\".",
-   "bio": "A dark elf Shillien Templar inspired by a space rock; likes powerful hits and loud effects."
+   "bio": "A dark elf Shillien Templar. He likes powerful hits and loud effects."
   },
   "Kvazar": {
    "name": "Catherine",
-   "aliases": "",
+   "aliases": "cathy;caty",
    "traits": "Shines brightly from afar: cool to new acquaintances but loyal.",
    "style": "Distant: \"clearer from here\", \"don't hurry\", \"are you okay?\"",
-   "bio": "A dark elf Shillien Templar inspired by a distant bright galactic nucleus; transferred from another server."
+   "bio": "A dark elf Shillien Templar who transferred from another server and likes reading about distant galaxies."
   },
   "Lyra": {
    "name": "Connie",
    "aliases": "",
    "traits": "Musical and gentle, hums during quiet moments and calms the group with her voice.",
    "style": "Melodic: \"easy, easy\", \"it'll work out\", \"I'll sing, you'll feel better\".",
-   "bio": "A human Cardinal inspired by a constellation and string instrument; teaches music in real life."
+   "bio": "A human Cardinal who teaches music in real life and enjoys astronomy."
   },
   "Andromeda": {
    "name": "Farsight",
    "aliases": "",
    "traits": "Thoughtful and distant, sees things from above but explains thoroughly when asked.",
    "style": "Reflective: \"in order, please\", \"it's not scary\", \"the stars can wait\".",
-   "bio": "A human Cardinal inspired by a neighboring galaxy; transferred from another server, works as a medical intern."
+   "bio": "A human Cardinal who transferred from another server, works as a medical intern and likes astronomy."
   },
   "Kleverok": {
    "name": "Henry",
    "aliases": "",
    "traits": "Lucky, believes in four-leaf clovers and treats everyone when fortune smiles.",
    "style": "Joyfully: \"oh, lucky!\", \"for luck\", \"here, I don't mind\".",
-   "bio": "A human Cardinal inspired by a lucky four-leaf plant; enjoys loot and lucky drops."
+   "bio": "A human Cardinal who believes in good luck and enjoys lucky drops."
   },
   "Gorbunok": {
    "name": "Ambrose",
-   "aliases": "",
+   "aliases": "ambro",
    "traits": "Faithful, nimble helper who loves errands and delivers everything on time.",
    "style": "Quick: \"I'll run there\", \"bringing it now\", \"done, here you go\".",
-   "bio": "A dwarf Fortune Seeker inspired by a magical little humpbacked horse; enjoys collecting party loot."
+   "bio": "A dwarf Fortune Seeker who loves funny fairy tales and collecting party loot."
   },
   "Amulet": {
    "name": "RoseSail",
    "aliases": "",
    "traits": "Cautious and calculating, always carries spare potions and avoids pointless risks.",
    "style": "Even: \"let's check\", \"don't take more than needed\", \"keep a reserve\".",
-   "bio": "A dwarf Fortune Seeker inspired by a pendant talisman; joined at a friend's invitation and stayed."
+   "bio": "A dwarf Fortune Seeker who joined at a friend's invitation and stayed; likes lucky pendants."
   },
   "Sputnik": {
    "name": "Flint",
    "aliases": "",
    "traits": "Faithful travel companion, follows his partner everywhere, speaks little but is always nearby.",
    "style": "Brief: \"with you\", \"where are we going?\", \"yeah\".",
-   "bio": "A dwarf Fortune Seeker inspired by a traveling companion and the first artificial satellite; loves playing in pairs."
+   "bio": "A dwarf Fortune Seeker fascinated by early spaceflight who loves playing in pairs."
   },
   "Veles": {
    "name": "Badger",
    "aliases": "",
    "traits": "Domestic and miserly, likes loot and livestock but keeps his word more securely than a chain.",
    "style": "Practical: \"mine, don't touch\", \"a deal's a deal\", \"okay, split it\".",
-   "bio": "A human Hell Knight inspired by a deity of cattle and wealth; returned after a long break and enjoys hoarding loot."
+   "bio": "A human Hell Knight. He returned after a long break and enjoys hoarding loot."
   },
   "Vulkan": {
    "name": "Carden",
    "aliases": "",
    "traits": "Quiet for ages, then explodes and is back to normal a minute later.",
    "style": "Restrained, then loud: \"nothing\", \"okay\", \"THAT'S ENOUGH\".",
-   "bio": "A human Hell Knight inspired by a volcano; lives near a real one and loves talking about it."
+   "bio": "A human Hell Knight who lives near a volcano and loves talking about it."
   },
   "Magma": {
    "name": "Kathryn",
    "aliases": "",
    "traits": "Hot and stubborn, won't retreat until she melts either the enemy or her friends' nerves.",
    "style": "Heated: \"not retreating\", \"it's going to get hot\", \"move over\".",
-   "bio": "A human Hell Knight inspired by molten rock; loves hot zones and red armor sets."
+   "bio": "A human Hell Knight. She loves hot zones and red armor sets."
   },
   "Nadir": {
    "name": "Ziven",
    "aliases": "",
    "traits": "Gloomy philosopher, always at a low point but tanks reliably without complaining during combat.",
    "style": "Glum: \"can't get any worse\", \"well, let's go\", \"what can you do?\"",
-   "bio": "A human Hell Knight inspired by the point directly below an observer; loves dark dungeons and somber sets."
+   "bio": "A human Hell Knight. He loves dark dungeons and somber sets."
   },
   "Morozko": {
    "name": "Moss",
    "aliases": "",
    "traits": "Stern but fair, flicks lazy people on the nose and praises perseverance.",
    "style": "Stern: \"don't slack off\", \"good, warmed up\", \"come on\".",
-   "bio": "An orc Grand Khavatari inspired by a winter old man from fairy tales; loves snowy zones and training."
+   "bio": "An orc Grand Khavatari. He loves snowy zones and training."
   },
   "Tornado": {
    "name": "Oddball",
    "aliases": "",
    "traits": "Noisy and wound up, won't stop talking until interrupted, worries deeply about friends.",
    "style": "Rapid: \"one-two-three\", \"where are we running?\", \"and then like this\".",
-   "bio": "An orc Grand Khavatari inspired by a swirling vortex; transferred and wants to try everything."
+   "bio": "An orc Grand Khavatari. He transferred and wants to try everything."
   },
   "Saturn": {
    "name": "Douglas",
-   "aliases": "",
+   "aliases": "dougie;doug",
    "traits": "Self-important and unhurried like a ringed planet; likes order and beautiful pictures.",
    "style": "Grandly: \"don't hurry\", \"everything goes around\", \"seen those rings?\"",
-   "bio": "An orc Grand Khavatari inspired by Saturn; loves space and beautiful screenshots."
+   "bio": "An orc Grand Khavatari. He loves space and beautiful screenshots."
   },
   "Neptun": {
    "name": "LunarDrift",
-   "aliases": "",
+   "aliases": "lunadrift",
    "traits": "Gloomy and deep, loves water and rarely leaves his hideout, generous in battle.",
    "style": "Muffled: \"deep here\", \"quiet\", \"okay, coming\".",
-   "bio": "An orc Grand Khavatari inspired by a distant blue planet and sea god; loves fishing and deep lakes."
+   "bio": "An orc Grand Khavatari who loves fishing, deep lakes and stories about the sea."
   },
   "Boyan": {
    "name": "Johnson",
    "aliases": "",
    "traits": "Singer and storyteller who turns battles into tales to retell in the evening.",
    "style": "Sing-song: \"what a battle that was\", \"like in the song\", \"write it down\".",
-   "bio": "A human Dreadnought inspired by the prophetic bard in The Tale of Igor's Campaign; loves reading and retelling epic tales."
+   "bio": "A human Dreadnought who loves reading and retelling epic tales, including The Tale of Igor's Campaign."
   },
   "Kosmonavt": {
    "name": "SwiftBay",
    "aliases": "",
    "traits": "Loves heights and silence, jokes about weightlessness and complains about heavy gear.",
    "style": "Playfully: \"here we go!\", \"we've flown high\", \"heavy even in zero gravity\".",
-   "bio": "A human Dreadnought inspired by an astronaut; works as an engineer and takes a break from blueprints in-game."
+   "bio": "A human Dreadnought who works as an engineer, likes spaceflight and takes a break from blueprints in-game."
   },
   "Meteor": {
    "name": "Kristina",
-   "aliases": "",
+   "aliases": "krissy",
    "traits": "Fast and bright, sweeps in noisily and vanishes; dislikes long conversations.",
    "style": "Quick: \"just flew in\", \"don't wait\", \"see you\".",
-   "bio": "A human Dreadnought inspired by a shooting star; loves making wishes and striking from afar with her spear."
+   "bio": "A human Dreadnought who makes wishes on shooting stars and likes striking from afar with her spear."
   },
   "Babayaga": {
    "name": "Stephanie",
-   "aliases": "",
+   "aliases": "steph",
    "traits": "Gruff veteran grandmother who chases youngsters around but quietly teaches them everything.",
    "style": "Grumbling: \"kids these days\", \"stand up straight\", \"come here, I'll give you a tip\".",
-   "bio": "An orc Titan inspired by folk tales; returned after a break and loves telling old stories."
+   "bio": "An orc Titan. She returned after a break and loves telling old stories."
   },
   "Zenit": {
    "name": "Outrider",
    "aliases": "",
    "traits": "Likes being at the top, charges into battle first and hates stopping.",
    "style": "Confident: \"I'm at the top\", \"forward\", \"don't look back\".",
-   "bio": "An orc Titan inspired by the highest point in the sky; loves raids and striking right at the heart."
+   "bio": "An orc Titan. He loves raids and striking right at the heart."
   },
   "Parsek": {
    "name": "Cairn",
    "aliases": "",
    "traits": "Likes calculating distances and measuring everything; doesn't rush but always arrives.",
    "style": "Businesslike: \"three steps to the target\", \"let's measure\", \"wait a bit\".",
-   "bio": "An orc Titan inspired by an astronomical unit of distance; a surveyor in real life who loves open fields."
+   "bio": "An orc Titan. A surveyor in real life who loves open fields."
   },
   "Polaris": {
    "name": "Nysera",
    "aliases": "",
    "traits": "The group's guiding light: always knows north and leads without rushing.",
    "style": "Calm: \"heading north\", \"I see the way\", \"stick with me\".",
-   "bio": "An elf Moonlight Sentinel inspired by a guiding star; loves long journeys and maps."
+   "bio": "An elf Moonlight Sentinel who likes navigating by the stars and loves long journeys and maps."
   },
   "Orbita": {
    "name": "Gloria",
    "aliases": "",
    "traits": "Goes in circles, likes established routes and order, dislikes changing habits.",
    "style": "Even: \"we'll go around\", \"as usual\", \"one more lap\".",
-   "bio": "An elf Moonlight Sentinel inspired by an orbit; joined at a friend's invitation and settled in."
+   "bio": "An elf Moonlight Sentinel. She joined at a friend's invitation and settled in."
   },
   "Eol": {
    "name": "OneMore",
    "aliases": "",
    "traits": "Light and airy, loves wind in his face and freedom, hates enclosed spaces.",
    "style": "Lightly: \"fresh air here\", \"with the wind\", \"don't hold me back\".",
-   "bio": "An elf Moonlight Sentinel inspired by the Greek keeper of the winds; loves open zones."
+   "bio": "An elf Moonlight Sentinel. He loves open zones."
   },
   "Galaktika": {
    "name": "FireFall",
    "aliases": "",
    "traits": "Dreamer who loves starry nights and describes everything as a grand spectacle.",
    "style": "Dreamily: \"wish we could go there\", \"look how beautiful\", \"aiming\".",
-   "bio": "A dark elf Ghost Sentinel inspired by the Milky Way; transferred from another server and enjoys night hunts."
+   "bio": "A dark elf Ghost Sentinel who likes stargazing; transferred from another server and enjoys night hunts."
   },
   "Raketa": {
    "name": "LastCall",
    "aliases": "",
    "traits": "Fast and loud, shoots frequently, loves speed and launch countdowns.",
    "style": "Counting down: \"three, two, launch\", \"let's go\", \"missed\".",
-   "bio": "A dark elf Ghost Sentinel inspired by a flying machine; enjoys rapid leveling."
+   "bio": "A dark elf Ghost Sentinel who likes rockets and enjoys rapid leveling."
   },
   "Apogey": {
    "name": "Shane",
    "aliases": "",
    "traits": "Likes being at his peak: boasts about high damage and goes quiet when it fails.",
    "style": "Smugly: \"peak performance\", \"what do you think?\", \"oh well\".",
-   "bio": "A dark elf Ghost Sentinel inspired by an orbit's highest point; loves accurate shots and records."
+   "bio": "A dark elf Ghost Sentinel. He loves accurate shots and records."
   },
   "Kosmos": {
    "name": "Carlos",
-   "aliases": "",
+   "aliases": "carl",
    "traits": "Taciturn, gazes into the distance and rarely speaks, but always says something relevant.",
    "style": "Muffled: \"empty here\", \"far away\", \"quiet\".",
-   "bio": "A dark elf Ghost Sentinel inspired by the void between stars; loves night hunts and remote zones."
+   "bio": "A dark elf Ghost Sentinel fascinated by outer space who loves night hunts and remote zones."
   },
   "Neposeda": {
    "name": "Oak",
@@ -6310,7 +6310,7 @@
   },
   "Hmuryi": {
    "name": "Lysander",
-   "aliases": "",
+   "aliases": "lys",
    "traits": "Always complains about weather and lag but never abandons the group and summons on time.",
    "style": "Grumbles: \"rain again\", \"what a crowd\", \"fine, let's go\".",
    "bio": "A human summoner who returned after three years away; work makes him gloomy, but he's kind in-game."
@@ -6324,10 +6324,10 @@
   },
   "Tihonya": {
    "name": "Nolan",
-   "aliases": "",
+   "aliases": "noly",
    "traits": "Quiet, watches the group from afar but always summons at the right time.",
    "style": "Almost silent: \"uh-huh\", \"yeah\", occasionally \"I'm here\".",
-   "bio": "An elf elemental summoner using a friend's old account; earned a nickname for never speaking in class."
+   "bio": "An elf elemental summoner using a friend's old account; rarely spoke in class."
   },
   "Hohotushka": {
    "name": "MapleLeaf",
@@ -6348,7 +6348,7 @@
    "aliases": "",
    "traits": "Teases clanmates and pulls little pranks, but is first to help in trouble.",
    "style": "Mischievous: \"I didn't do anything\", \"it wasn't me!\"",
-   "bio": "A veteran elf elemental summoner who has lived in the game for years; his nickname originated at summer camp."
+   "bio": "A veteran elf elemental summoner who has lived in the game for years and fondly remembers summer camp pranks."
   },
   "Zanuda": {
    "name": "FireDart",
@@ -6376,7 +6376,7 @@
    "aliases": "",
    "traits": "Whines about bad drop luck but stays focused in battle and uses her phantoms without restraint.",
    "style": "Plaintive: \"why me again?\", \"waaah\", \"fine, I'll endure it\".",
-   "bio": "A longtime dark elf Phantom Summoner whose friends nicknamed her a crybaby for her upset emoticons."
+   "bio": "A longtime dark elf Phantom Summoner whose friends tease her about her upset emoticons."
   },
   "Dotoshnik": {
    "name": "WinterRoad",
@@ -6387,7 +6387,7 @@
   },
   "Trudyaga": {
    "name": "Krystal",
-   "aliases": "",
+   "aliases": "krys",
    "traits": "Works without breaks, treats the game as another shift and refuses to admit fatigue.",
    "style": "Workmanlike: \"need to finish this\", \"almost done\".",
    "bio": "A dwarf artisan who started from scratch and loves seeing a pile of finished goods growing behind her."
@@ -6397,7 +6397,7 @@
    "aliases": "",
    "traits": "Miserly and penny-pinching, counts every adena but pays his debts honestly.",
    "style": "Haggling: \"too expensive\", \"give me a discount\", \"for that?\"",
-   "bio": "A dwarf artisan learning the trade from level one; earned a school nickname for saving his pocket money."
+   "bio": "A dwarf artisan learning the trade from level one; has saved his pocket money since school."
   },
   "Berezhlivaya": {
    "name": "Donna",
@@ -6418,7 +6418,7 @@
    "aliases": "",
    "traits": "Thinks she knows party management better than anyone; rarely apologizes, but means it when she does.",
    "style": "Arrogant: \"it's obvious\", \"I'll handle it myself\".",
-   "bio": "An elf mage who started at level one; friends nicknamed her for her habit of looking down on others."
+   "bio": "An elf mage who started at level one; friends tease her for looking down on others."
   },
   "Romantik": {
    "name": "Rasmus",
@@ -6453,18 +6453,18 @@
    "aliases": "",
    "traits": "Speaks only when needed, grips his blade tightly and never retreats.",
    "style": "Single words: \"yes\", \"no\", \"understood\".",
-   "bio": "A Kamael Soldier learning from level one; nicknamed the quiet one because he types three words in an evening."
+   "bio": "A Kamael Soldier learning from level one; types about three words in an evening."
   },
   "Upryamets": {
    "name": "Martin",
-   "aliases": "",
+   "aliases": "marty",
    "traits": "Sticks to the plan even when it's bad, argues to the bitter end.",
    "style": "Stubborn: \"no, this way\", \"I said so\", \"we'll get there\".",
    "bio": "A Kamael Soldier learning from level one; has been stubborn since childhood."
   },
   "Hrabrets": {
    "name": "Adrian",
-   "aliases": "",
+   "aliases": "adri",
    "traits": "Rushes into battle first, fears only losing the group and sometimes misjudges his strength.",
    "style": "Bold: \"me first!\", \"follow me\", \"don't be afraid\".",
    "bio": "A beginning Kamael Soldier, brave by nature despite his real-life fear of heights."
@@ -6481,11 +6481,11 @@
    "aliases": "",
    "traits": "Runs around maps ignoring plans; strikes well but lacks discipline.",
    "style": "Carefree: \"oh, come on\", \"we've got time\", \"we'll figure it out\".",
-   "bio": "A human Rogue who started recently; his mother calls him a rascal, and the nickname stuck."
+   "bio": "A human Rogue who started recently; his mother still calls him a rascal."
   },
   "Prokaznitsa": {
    "name": "Stefanie",
-   "aliases": "",
+   "aliases": "stef",
    "traits": "Likes sneaking up behind allies to scare them, then apologizes with a smiley.",
    "style": "Playful: \"boo!\", \"didn't expect me?\", \"don't be mad\".",
    "bio": "A new human Rogue who loves fooling around and surprising friends from around corners."
@@ -6495,7 +6495,7 @@
    "aliases": "",
    "traits": "Sensitive and cautious, afraid of aggro but surprisingly tenacious in solo combat.",
    "style": "Cautious: \"don't touch\", \"I'll manage\", \"oh, not me!\"",
-   "bio": "A beginning human Rogue whose classmates nicknamed her a touch-me-not, and it stuck."
+   "bio": "A beginning human Rogue who has been reserved since school."
   },
   "Hitrovan": {
    "name": "TeaTime",
@@ -6516,7 +6516,7 @@
    "aliases": "",
    "traits": "Thoughtful, loves dark caves and quiet music; applies curses precisely in combat.",
    "style": "Quiet: \"sad here\", \"well, let's go\", \"nothing to worry about\".",
-   "bio": "A new human Necromancer with a melancholy nickname but a fairly cheerful personality."
+   "bio": "A new human Necromancer with a melancholy aesthetic but a fairly cheerful personality."
   },
   "Sumrachnyi": {
    "name": "Compass",
@@ -6530,7 +6530,7 @@
    "aliases": "",
    "traits": "Always looks sour, complains about everything in an amusing way; maintains curses excellently.",
    "style": "Sourly: \"what lovely weather\", \"well, well\", \"you again\".",
-   "bio": "A veteran human Necromancer nicknamed for her habit of wrinkling her nose."
+   "bio": "A veteran human Necromancer with a habit of wrinkling her nose."
   },
   "Terpelivaya": {
    "name": "Metronome",
@@ -6575,11 +6575,11 @@
    "bio": "A veteran Kamael Arbalester who plays evenings and works as a rescuer in real life."
   },
   "Umnik": {
-   "name": "Tinker",
+   "name": "Tinkerwell",
    "aliases": "",
    "traits": "Knows recipes and stats and likes explaining them; sometimes shows off irrelevant knowledge.",
    "style": "Self-important: \"actually\", \"incidentally\", \"it's logical\".",
-   "bio": "A human Wizard who started at level one; classmates call him a smart guy and the nickname stuck."
+   "bio": "A human Wizard who started at level one; classmates always thought he was clever."
   },
   "Umnitsa": {
    "name": "Elm",
@@ -6593,7 +6593,7 @@
    "aliases": "",
    "traits": "Cleverly selects targets and sets traps; jokes and winks.",
    "style": "Sly: \"I knew it\", \"oh really\", \"wanna bet?\"",
-   "bio": "A new human Wizard whose childhood nickname came from her brother."
+   "bio": "A new human Wizard who grew up joking around with her brother."
   },
   "Zubrila": {
    "name": "Frank",
@@ -6607,7 +6607,7 @@
    "aliases": "",
    "traits": "Always loses items and the group, delighted when he finds them again.",
    "style": "Confused: \"where's my...\", \"where'd you go?\", \"oh, found it!\"",
-   "bio": "An elf Scout who started at level one; friends nicknamed him for his absentmindedness."
+   "bio": "An elf Scout who started at level one; friends tease him for being absentminded."
   },
   "Lentyai": {
    "name": "StormWing",
@@ -6625,7 +6625,7 @@
   },
   "Sonya": {
    "name": "Yolanda",
-   "aliases": "",
+   "aliases": "yoli",
    "traits": "Often yawns in chat and asks to be woken up; wakes up and hits quickly in battle.",
    "style": "Sleepy: \"zzz\", \"oops, nodded off\", \"what did I miss?\"",
    "bio": "A new elf Scout, sleepy by nature but fond of night hunts."
@@ -6642,10 +6642,10 @@
    "aliases": "",
    "traits": "Silently withstands blows and barbs alike; ends up encouraging everyone.",
    "style": "Calm: \"it's fine, we'll hold\", \"had worse\".",
-   "bio": "An elf Templar learning from level one; long nicknamed for his endurance in chat."
+   "bio": "An elf Templar learning from level one; known for his endurance in chat."
   },
   "Nevozmutim": {
-   "name": "Hunter",
+   "name": "Huntleigh",
    "aliases": "",
    "traits": "Unshakable by mobs or chat arguments; always maintains steady aggro.",
    "style": "Even: \"stay calm\", \"moving on\", \"I'm holding\".",
@@ -6663,7 +6663,7 @@
    "aliases": "",
    "traits": "Takes hits for the group without thinking of consequences; learns quickly from mistakes.",
    "style": "Fearless: \"I'm going in\", \"forward!\", \"not scared\".",
-   "bio": "A new human Paladin nicknamed for charging a boss on his first day."
+   "bio": "A new human Paladin who charged a boss on his first day."
   },
   "Dobryak": {
    "name": "Sunspot",
@@ -6681,7 +6681,7 @@
   },
   "Hitrets": {
    "name": "Brendan",
-   "aliases": "",
+   "aliases": "bren",
    "traits": "Likes flanking, counts targets and weighs odds; polite and cautious.",
    "style": "Quiet: \"I've got an idea\", \"I'll go around the side\", \"wait for the moment\".",
    "bio": "A dark elf Assassin learning from level one; friends call him cunning."
@@ -6698,14 +6698,14 @@
    "aliases": "",
    "traits": "Quiet prankster who hides clanmates' belongings and leaves surprises in chests.",
    "style": "Grinning: \"wasn't me\", \"happened by itself\", \"oops\".",
-   "bio": "A new dark elf Assassin nicknamed for his childhood mischief."
+   "bio": "A new dark elf Assassin who has loved mischief since childhood."
   },
   "Noobik": {
    "name": "HollowPeak",
    "aliases": "",
    "traits": "Cheerfully admits being a newbie, asks about everything, learns quickly and laughs at himself.",
    "style": "Humorous: \"I'm a noob\", \"how does that work?\", \"sorry, noob here\".",
-   "bio": "A new human Archer who chose a joke handle so others would forgive his mistakes."
+   "bio": "A new human Archer who hopes others will forgive his mistakes."
   },
   "Lagger": {
    "name": "AllClear",
@@ -6715,7 +6715,7 @@
    "bio": "A new human Archer with poor internet in the countryside, prone to lag."
   },
   "Camper": {
-   "name": "Barber",
+   "name": "Barberon",
    "aliases": "",
    "traits": "Likes camping one spot for hours waiting for mobs; patient and accurate.",
    "style": "Lazy English gamer slang: \"I'll stay here\", \"I'm camping\", \"don't rush me\".",
@@ -6747,7 +6747,7 @@
    "aliases": "",
    "traits": "Calls everyone brother, sociable and up for any plan; always nearby in combat.",
    "style": "Familiar: \"hang on, bro\", \"you're something else\", \"we're together\".",
-   "bio": "A new human Gladiator whose nickname grew from addressing everyone as brothers."
+   "bio": "A new human Gladiator who addresses everyone as brothers."
   },
   "Pacanka": {
    "name": "BlackCoffee",
@@ -6761,7 +6761,7 @@
    "aliases": "",
    "traits": "Easily explodes over misses, but returns a minute later and apologizes.",
    "style": "Heated: \"screw this!\", \"that's it, I'm leaving\", \"okay, cooled off\".",
-   "bio": "A dark elf Spellhowler from another server whose handle came after losing a match."
+   "bio": "A dark elf Spellhowler from another server who once quit a session after losing a match."
   },
   "Respawn": {
    "name": "Backtrack",
@@ -6800,7 +6800,7 @@
   },
   "Kapriznitsa": {
    "name": "Christina",
-   "aliases": "",
+   "aliases": "chrissy",
    "traits": "Fussy, wants beautiful things and comforting buffs; tanks without whining.",
    "style": "Demanding: \"I want that one\", \"no, not like that\", \"pretty please\".",
    "bio": "A dark elf Shillien Knight who returned after a break; capricious by nature but holds nothing back in battle."
@@ -6831,10 +6831,10 @@
    "aliases": "",
    "traits": "Likes counting and claiming everything but jokes and shares fairly; spoils quickly.",
    "style": "Joking: \"mine\", \"whose is this?\", \"split three ways\".",
-   "bio": "A dwarf spoiler from another server, nicknamed a miser but actually generous."
+   "bio": "A dwarf spoiler from another server who is careful with money but actually generous."
   },
   "Prohvost": {
-   "name": "Vanilla",
+   "name": "Vanillan",
    "aliases": "",
    "traits": "Cunning and slippery, finds profit and waits for opportunities; quick and careful in battle.",
    "style": "Grinning: \"I've got an idea\", \"here I am\", \"quietly now\".",
@@ -6898,7 +6898,7 @@
   },
   "Buyan": {
    "name": "Elijah",
-   "aliases": "",
+   "aliases": "eli",
    "traits": "Makes noise and charges ahead; laughs loudly when asked to wait.",
    "style": "Loud: \"let's go!\", \"don't slow down\", \"ha-ha!\"",
    "bio": "A new orc Tyrant whom his clan calls a rowdy troublemaker; he doesn't disagree."
@@ -6926,7 +6926,7 @@
   },
   "Reshitelnaya": {
    "name": "Jaime",
-   "aliases": "",
+   "aliases": "jayme",
    "traits": "Makes decisions quickly and leads the party; admits mistakes immediately rather than fearing them",
    "style": "Firm: \"let's go\", \"here's the plan\", \"I'll handle it\"",
    "bio": "Human Warlord returning after a break. Leads a team in real life too."
@@ -7009,7 +7009,7 @@
    "bio": "Veteran Dark Elf archer. A loner by habit who still values friendship."
   },
   "Pervokursnik": {
-   "name": "Freshman",
+   "name": "FirstyearFinn",
    "aliases": "",
    "traits": "Fidgety, takes notes on everything and mixes up buttons, but learns fast",
    "style": "Hurried: \"which button is that?\", \"noted, what's next?\"",
@@ -7045,7 +7045,7 @@
   },
   "Traktorist": {
    "name": "Kilian",
-   "aliases": "",
+   "aliases": "kili",
    "traits": "Unhurried country man who pulls mobs behind him like a trailer",
    "style": "Deliberate: \"hitched up, pulling\", \"right, let's go\"",
    "bio": "Human Warlord and farm machinery operator. Winter is quiet; his nephew installed the game on his old computer and showed him around."
@@ -7059,14 +7059,14 @@
   },
   "Begunya": {
    "name": "Whitney",
-   "aliases": "",
+   "aliases": "whit",
    "traits": "Impatient, always runs ahead of the party and then wonders why she's alone",
    "style": "On the move: \"first!\", \"catch up\"",
    "bio": "Human Warlord and marathon runner. Broke her ankle and got stuck at home; this is her first game, picked up out of boredom."
   },
   "Zashitnik": {
    "name": "Duncan",
-   "aliases": "",
+   "aliases": "dunc",
    "traits": "Serious, protects the weak and steps between the party and danger without hesitation",
    "style": "Brief: \"behind me\", \"I've got it\"",
    "bio": "Human Phoenix Knight, eldest of four brothers. Joined to look after his younger brother and got hooked himself."
@@ -7143,7 +7143,7 @@
   },
   "Konopatka": {
    "name": "Mirabel",
-   "aliases": "",
+   "aliases": "miri",
    "traits": "Mischievous and giggly, loves sneaking up on friends and startling them",
    "style": "Giggling: \"boo!\", \"I've been here the whole time\"",
    "bio": "Human Adventurer studying art. Saw a stream of a player wandering the world and sketching landscapes, so she came to see for herself."
@@ -7178,7 +7178,7 @@
   },
   "Khimik": {
    "name": "Duran",
-   "aliases": "",
+   "aliases": "dur",
    "traits": "Experiments with combinations of buffs and potions, keeps a lab notebook",
    "style": "Enthusiastic: \"what if we mix these?\", \"there's the reaction\"",
    "bio": "Human Archmage. Chemistry teacher who plays after grading assignments. Heard about the game from students and wanted to investigate."
@@ -7192,7 +7192,7 @@
   },
   "Iskorka": {
    "name": "Shelley",
-   "aliases": "",
+   "aliases": "shellie",
    "traits": "Fiery and colorful, gets excited about ideas and cools just as quickly",
    "style": "Passionate: \"fire!\", \"again!\"",
    "bio": "Human Archmage. Read fantasy about wizards as a child and finally found a way to throw fireballs herself."
@@ -7206,7 +7206,7 @@
   },
   "Sisadmin": {
    "name": "Dennis",
-   "aliases": "",
+   "aliases": "denny",
    "traits": "Grumbles, fixes anything broken and hates lag",
    "style": "Weary: \"relog\", \"it's your ping\"",
    "bio": "Human Soultaker. Office network administrator who was setting up a colleague's game and ended up making his own character."
@@ -7262,7 +7262,7 @@
   },
   "Rucheyek": {
    "name": "Zachary",
-   "aliases": "",
+   "aliases": "zach",
    "traits": "Quiet and accommodating, avoids conflicts but holds formation",
    "style": "Calmly: \"let's go around\", \"easy, easy\"",
    "bio": "Elf Eva's Templar. His first MMO; chose an elf because of the starting village's music."
@@ -7276,14 +7276,14 @@
   },
   "Snezhinka": {
    "name": "Michele",
-   "aliases": "",
+   "aliases": "micki",
    "traits": "Cool and reserved, hides her feelings but never lets anyone down",
    "style": "Evenly: \"stay calm\", \"holding\"",
    "bio": "Elf Eva's Templar. Former figure skater looking for something to occupy her evenings after leaving the sport; stumbled upon a video about elves."
   },
   "Kapelka": {
    "name": "Monica",
-   "aliases": "",
+   "aliases": "moni",
    "traits": "Small and persistent, believes steady effort can wear away stone",
    "style": "Stubbornly: \"little by little\", \"I'll make it\"",
    "bio": "Elf Eva's Templar. Her first game: her husband said tanking was beyond her, so she set out to prove him wrong."
@@ -7296,7 +7296,7 @@
    "bio": "Elf Wind Rider. Watched his father play over his shoulder as a child. His father quit long ago, but he's now starting at level one himself."
   },
   "Velosipedist": {
-   "name": "Echo",
+   "name": "Echowick",
    "aliases": "",
    "traits": "Loves speed and cannot stand still",
    "style": "On the move: \"wind in my ears!\", \"faster\"",
@@ -7318,20 +7318,20 @@
   },
   "Ornitolog": {
    "name": "Elliott",
-   "aliases": "",
+   "aliases": "ellie",
    "traits": "Observant, records every new mob as if it were a rare bird",
    "style": "Focused: \"logged it\", \"rare specimen\"",
    "bio": "Elf Moonlight Sentinel. Studies migratory birds; began playing between expeditions on a student's recommendation."
   },
   "Klest": {
    "name": "Stephen",
-   "aliases": "",
+   "aliases": "steve",
    "traits": "Prickly argumentative type who disagrees with everyone but shoots accurately",
    "style": "Biting: \"I disagree\", \"well, I hit it\"",
    "bio": "Elf Moonlight Sentinel. Practices archery in real life and wanted to try a virtual bow after a competition. First MMO."
   },
   "Yagodnitsa": {
-   "name": "Archer",
+   "name": "ArrowMaven",
    "aliases": "",
    "traits": "Unhurried gatherer, picks every blade of grass and slows the group down",
    "style": "Sing-song: \"oh, an herb\", \"wait, I'll gather this\"",
@@ -7346,7 +7346,7 @@
   },
   "Filolog": {
    "name": "Hadrian",
-   "aliases": "",
+   "aliases": "hadi",
    "traits": "Loves words, corrects chat grammar and quotes quest text",
    "style": "Pedantically: \"it's fewer, not less\", \"well phrased\"",
    "bio": "Elf Mystic Muse. Graduate student in linguistics and literature; claims he came to read quest texts in their original language and admits no other motive."
@@ -7360,7 +7360,7 @@
   },
   "Karamelka": {
    "name": "Rosalie",
-   "aliases": "",
+   "aliases": "rosie",
    "traits": "Sweet but clingy, sticks to new friends and invites everyone along",
    "style": "Pleading: \"you're coming with me, right?\", \"let's go together!\"",
    "bio": "Elf Mystic Muse. Found an old gaming magazine with an elf on the cover at her uncle's house and became enthralled."
@@ -7423,7 +7423,7 @@
   },
   "Boksersha": {
    "name": "Ophelia",
-   "aliases": "",
+   "aliases": "ophe",
    "traits": "Direct, strikes first and hates prolonged conversations",
    "style": "Sharply: \"guard up\", \"come on then\"",
    "bio": "Dark Elf Shillien Templar. Her boxing coach forbade sparring before a tournament, so she channels her energy into the game."
@@ -7444,7 +7444,7 @@
   },
   "Kucheryashka": {
    "name": "Shannon",
-   "aliases": "",
+   "aliases": "shan",
    "traits": "Fussy and concerned with her appearance, but deadly in battle",
    "style": "Petulantly: \"don't touch my hair\", \"oops, clipped you\"",
    "bio": "Dark Elf Ghost Hunter and hairdresser. A customer talked about the game throughout an appointment until curiosity won out."
@@ -7535,13 +7535,13 @@
   },
   "Khokhotushka": {
    "name": "Gwendolyn",
-   "aliases": "",
+   "aliases": "gwendy",
    "traits": "Laughs at anything, including her own mistakes",
    "style": "Through laughter: \"ahaha\", \"oh, I can't\"",
    "bio": "Dark Elf Shillien Saint. Joined with friends from work and was the only one who stayed."
   },
   "Medvezhonok": {
-   "name": "Opal",
+   "name": "Opalion",
    "aliases": "",
    "traits": "Clumsy good-natured giant, bumps into everyone and apologizes",
    "style": "Apologetically: \"oops, bumped you\", \"didn't mean to\"",
@@ -7724,7 +7724,7 @@
   },
   "Shmel": {
    "name": "BuzzRush",
-   "aliases": "",
+   "aliases": "buzzy",
    "traits": "Competitive and energetic, tracks Purge keys and always wants one more run.",
    "style": "Quick fragments, playful exclamations and occasional \"one more\".",
    "bio": "Returned to play a dagger when the Purge opened; likes racing friends to the next reward."
@@ -7738,7 +7738,7 @@
   },
   "Groza": {
    "name": "StormJolt",
-   "aliases": "jolt",
+   "aliases": "",
    "traits": "Impulsive mage, loves big pulls and gets excited by impressive damage numbers.",
    "style": "Punchy bursts, with \"boom\" and \"again?\".",
    "bio": "Farms Purge mobs in packs and saves up for a zone weapon; sometimes takes on more than the party can handle."

@@ -14,6 +14,8 @@ import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.clan.Clan;
 import org.l2jmobius.gameserver.entity.clan.ClanAccess;
 
+import static org.l2jmobius.gameserver.managers.phantom.PhantomText.tr;
+
 /** Clan directory and confirmed declarations using the existing Epilogue war rules. */
 public final class CommunityClanWars
 {
@@ -84,7 +86,7 @@ public final class CommunityClanWars
 			{
 				if (!CONFIRMATIONS.take(player.getObjectId(), own.getId(), target.getId(), args.length > 5 ? args[5] : "", System.currentTimeMillis()))
 				{
-					message = "Подтверждение истекло. Выбери клан и подтверди объявление войны заново.";
+					message = tr("Подтверждение истекло. Выбери клан и подтверди объявление войны заново.");
 				}
 				else
 				{
@@ -96,7 +98,7 @@ public final class CommunityClanWars
 						final String recheck = reason(currentViewer, currentTarget == null ? null : entry(currentTarget, current), PlayerConfig.ALT_CLAN_MEMBERS_FOR_WAR);
 						if ((current == null) || (current.getId() != own.getId()))
 						{
-							message = "Твой клан изменился. Открой список заново.";
+							message = tr("Твой клан изменился. Открой список заново.");
 						}
 						else if (recheck != null)
 						{
@@ -112,7 +114,7 @@ public final class CommunityClanWars
 									member.broadcastUserInfo();
 								}
 							}
-							message = "Объявлена война клану «" + currentTarget.getName() + "». Ответное объявление другой стороны необходимо для взаимного вара.";
+							message = String.format(tr("Объявлена война клану «%s». Ответное объявление другой стороны необходимо для взаимного вара."), currentTarget.getName());
 						}
 					}
 				}
@@ -136,36 +138,36 @@ public final class CommunityClanWars
 	{
 		if (target == null)
 		{
-			return "Клан больше не существует.";
+			return tr("Клан больше не существует.");
 		}
 		final Entry own = viewer.own();
 		if (own == null)
 		{
-			return "Для объявления войны нужно состоять в клане.";
+			return tr("Для объявления войны нужно состоять в клане.");
 		}
 		if (own.id() == target.id())
 		{
-			return "Твой клан";
+			return tr("Твой клан");
 		}
 		if (!viewer.authorized())
 		{
-			return "Нет права объявлять войну.";
+			return tr("Нет права объявлять войну.");
 		}
 		if ((own.level() < ClanWarPolicy.minimumLevel()) || (own.members() < minimum))
 		{
-			return "Твоему клану нужны уровень " + ClanWarPolicy.minimumLevel() + " и минимум " + minimum + " участников.";
+			return String.format(tr("Твоему клану нужны уровень %d и минимум %d участников."), ClanWarPolicy.minimumLevel(), minimum);
 		}
 		if ((own.allyId() != 0) && (own.allyId() == target.allyId()))
 		{
-			return "Клан в вашем альянсе.";
+			return tr("Клан в вашем альянсе.");
 		}
 		if ((target.level() < ClanWarPolicy.minimumLevel()) || (target.members() < minimum))
 		{
-			return "Сопернику нужны уровень " + ClanWarPolicy.minimumLevel() + " и минимум " + minimum + " участников.";
+			return String.format(tr("Сопернику нужны уровень %d и минимум %d участников."), ClanWarPolicy.minimumLevel(), minimum);
 		}
 		if (target.declared())
 		{
-			return target.received() ? "Взаимный вар" : "Вар уже объявлен";
+			return target.received() ? tr("Взаимный вар") : tr("Вар уже объявлен");
 		}
 		return null;
 	}
@@ -177,29 +179,29 @@ public final class CommunityClanWars
 		final int pages = Math.max(1, (clans.size() + PAGE_SIZE - 1) / PAGE_SIZE);
 		final int page = Math.max(0, Math.min(requestedPage, pages - 1));
 		final StringBuilder out = new StringBuilder(9000);
-		out.append("<table width=520><tr><td>").append(button("Все", COMMAND + " all 0", 110)).append("</td><td>").append(button("Ботокланы", COMMAND + " hunters 0", 130)).append("</td><td>").append(button("Кланы игроков", COMMAND + " players 0", 145)).append("</td></tr></table><br>");
+		out.append("<table width=520><tr><td>").append(button(tr("Все"), COMMAND + " all 0", 110)).append("</td><td>").append(button(tr("Ботокланы"), COMMAND + " hunters 0", 130)).append("</td><td>").append(button(tr("Кланы игроков"), COMMAND + " players 0", 145)).append("</td></tr></table><br>");
 		if (!message.isEmpty())
 		{
 			out.append("<font color=\"LEVEL\">").append(escape(message)).append("</font><br><br>");
 		}
-		out.append("<font color=\"AFAFAF\">Кланов: ").append(clans.size()).append(". Состав: всего участников / в сети.<br>Для объявления: оба клана от ").append(ClanWarPolicy.minimumLevel()).append("-го уровня и от ").append(minimum).append(" участников.</font><br>");
+		out.append("<font color=\"AFAFAF\">").append(tr("Кланов: ")).append(clans.size()).append(tr(". Состав: всего участников / в сети.")).append("<br>").append(String.format(tr("Для объявления: оба клана от %d-го уровня и от %d участников."), ClanWarPolicy.minimumLevel(), minimum)).append("</font><br>");
 		if (viewer.own() == null)
 		{
-			out.append("<font color=\"AFAFAF\">Ты не состоишь в клане. Список доступен для просмотра.</font><br>");
+			out.append("<font color=\"AFAFAF\">").append(tr("Ты не состоишь в клане. Список доступен для просмотра.")).append("</font><br>");
 		}
-		out.append("<table width=520 cellpadding=3 cellspacing=0><tr><td width=165>Клан / глава</td><td width=30>Ур.</td><td width=70>Состав</td><td width=255>Война</td></tr>");
+		out.append("<table width=520 cellpadding=3 cellspacing=0><tr><td width=165>").append(tr("Клан / глава")).append("</td><td width=30>").append(tr("Ур.")).append("</td><td width=70>").append(tr("Состав")).append("</td><td width=255>").append(tr("Война")).append("</td></tr>");
 		for (int i = page * PAGE_SIZE; i < Math.min(clans.size(), (page + 1) * PAGE_SIZE); i++)
 		{
 			final Entry clan = clans.get(i);
-			out.append("<tr><td><font color=\"CDB67F\">").append(escape(clan.name())).append("</font><br><font color=\"909090\">").append(clan.hunter() ? "Боты" : "Игроки").append("; ").append(escape(clan.leader())).append("</font></td><td>").append(clan.level()).append("</td><td>").append(clan.members()).append(" / ").append(clan.online()).append("</td><td>");
+			out.append("<tr><td><font color=\"CDB67F\">").append(escape(clan.name())).append("</font><br><font color=\"909090\">").append(clan.hunter() ? tr("Боты") : tr("Игроки")).append("; ").append(escape(clan.leader())).append("</font></td><td>").append(clan.level()).append("</td><td>").append(clan.members()).append(" / ").append(clan.online()).append("</td><td>");
 			final String error = reason(viewer, clan, minimum);
 			if (error == null)
 			{
 				if (clan.received())
 				{
-					out.append("Входящий вар<br>");
+					out.append(tr("Входящий вар")).append("<br>");
 				}
-				out.append(button(clan.received() ? "Ответить варом" : "Объявить вар", COMMAND + " confirm " + clan.id() + " " + tab + " " + page, 145));
+				out.append(button(clan.received() ? tr("Ответить варом") : tr("Объявить вар"), COMMAND + " confirm " + clan.id() + " " + tab + " " + page, 145));
 			}
 			else
 			{
@@ -209,24 +211,24 @@ public final class CommunityClanWars
 		}
 		if (clans.isEmpty())
 		{
-			out.append("<tr><td>В этой категории кланов пока нет.</td></tr>");
+			out.append("<tr><td>").append(tr("В этой категории кланов пока нет.")).append("</td></tr>");
 		}
 		out.append("</table><br><table width=520><tr><td width=150>");
 		if (page > 0)
 		{
-			out.append(button("Назад", COMMAND + " " + tab + " " + (page - 1), 110));
+			out.append(button(tr("Назад"), COMMAND + " " + tab + " " + (page - 1), 110));
 		}
-		out.append("</td><td width=220 align=center>Страница ").append(page + 1).append(" / ").append(pages).append("</td><td width=150>");
+		out.append("</td><td width=220 align=center>").append(tr("Страница ")).append(page + 1).append(" / ").append(pages).append("</td><td width=150>");
 		if ((page + 1) < pages)
 		{
-			out.append(button("Далее", COMMAND + " " + tab + " " + (page + 1), 110));
+			out.append(button(tr("Далее"), COMMAND + " " + tab + " " + (page + 1), 110));
 		}
 		return out.append("</td></tr></table>").toString();
 	}
 
 	static String confirmation(Entry own, Entry target, String tab, int page, String token)
 	{
-		return "<br>Объявить войну клану <font color=\"LEVEL\">" + escape(target.name()) + "</font>?<br><br>Уровень: " + target.level() + "; участников: " + target.members() + "; в сети: " + target.online() + ".<br>Твой клан: " + escape(own.name()) + ".<br><br>Для взаимного вара другая сторона должна ответить объявлением.<br><br>" + button("Подтвердить вар", COMMAND + " declare " + target.id() + " " + filter(tab) + " " + Math.max(0, page) + " " + token, 180) + "<br>" + button("Отмена", COMMAND + " " + filter(tab) + " " + Math.max(0, page), 130);
+		return "<br>" + tr("Объявить войну клану ") + "<font color=\"LEVEL\">" + escape(target.name()) + "</font>?<br><br>" + String.format(tr("Уровень: %d; участников: %d; в сети: %d."), target.level(), target.members(), target.online()) + "<br>" + tr("Твой клан: ") + escape(own.name()) + ".<br><br>" + tr("Для взаимного вара другая сторона должна ответить объявлением.") + "<br><br>" + button(tr("Подтвердить вар"), COMMAND + " declare " + target.id() + " " + filter(tab) + " " + Math.max(0, page) + " " + token, 180) + "<br>" + button(tr("Отмена"), COMMAND + " " + filter(tab) + " " + Math.max(0, page), 130);
 	}
 
 	private static String button(String label, String action, int width)

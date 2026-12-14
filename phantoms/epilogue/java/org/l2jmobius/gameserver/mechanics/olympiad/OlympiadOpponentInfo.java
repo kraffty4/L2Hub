@@ -10,6 +10,7 @@ import org.l2jmobius.commons.threads.ThreadPool;
 import org.l2jmobius.gameserver.data.xml.ClassListData;
 import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.actor.enums.player.PlayerClass;
+import org.l2jmobius.gameserver.managers.phantom.PhantomText;
 import org.l2jmobius.gameserver.network.serverpackets.SystemMessage;
 import org.l2jmobius.gameserver.network.serverpackets.ExShowScreenMessage;
 
@@ -28,12 +29,12 @@ public final class OlympiadOpponentInfo {
  private static final Map<OlympiadGame,Notice> SHOWN = new WeakHashMap<>();
  private OlympiadOpponentInfo() {}
  public static String className(PlayerClass playerClass) {
-  if (playerClass == null) return "Неизвестная профессия";
+  if (playerClass == null) return PhantomText.tr("Неизвестная профессия");
   var info = ClassListData.getInstance().getClass(playerClass);
   String name = info == null ? playerClass.name().replace('_', ' ') : info.getClassName();
   return switch (playerClass.getId()) {
-   case 40, 110 -> name + " (СХ)";
-   case 46, 113 -> name + " (Дестро)";
+   case 40, 110 -> String.format(PhantomText.tr("%s (СХ)"), name);
+   case 46, 113 -> String.format(PhantomText.tr("%s (Дестро)"), name);
    default -> name;
   };
  }
@@ -47,7 +48,7 @@ public final class OlympiadOpponentInfo {
    var viewers = SHOWN.computeIfAbsent(game, key -> new Notice()).chat;
    if (viewers.contains(player)) return;
    String profession = className(opponent.getPlayerClass());
-   player.sendPacket(new SystemMessage("Противник: " + opponent.getName() + " — " + profession));
+   player.sendPacket(new SystemMessage(String.format(PhantomText.tr("Противник: %s — %s"), opponent.getName(), profession)));
    viewers.add(player);
   }
  }
@@ -72,7 +73,7 @@ public final class OlympiadOpponentInfo {
   return value==null?"":value.replace('#',' ').replace('`',' ').replace('\n',' ').replace('\r',' ').replace('\t',' ').strip();
  }
  public static String screenText(String name,String profession) {
-  return "Соперник: "+line(name)+"#"+line(profession);
+  return String.format(PhantomText.tr("Соперник: %s#%s"),line(name),line(profession));
  }
  private static void screen(Player player,Player opponent) {
   if(!viewer(player)||player.isTeleporting())return;
@@ -112,11 +113,11 @@ public final class OlympiadOpponentInfo {
     ||subject.getOlympiadSide()<1||subject.getOlympiadSide()>2
     ||viewer.getOlympiadSide()==subject.getOlympiadSide())return name;
   String tag=switch(subject.getPlayerClass().getId()) {
-   case 40,110 -> "СХ";
-   case 46,113 -> "Титан";
-   case 16,97 -> "Биш";
-   case 27,103 -> "СС";
-   case 12,94 -> "Сорк";
+   case 40,110 -> PhantomText.tr("СХ");
+   case 46,113 -> PhantomText.tr("Титан");
+   case 16,97 -> PhantomText.tr("Биш");
+   case 27,103 -> PhantomText.tr("СС");
+   case 12,94 -> PhantomText.tr("Сорк");
    default -> {var info=ClassListData.getInstance().getClass(subject.getPlayerClass());yield info==null?subject.getPlayerClass().name().replace('_',' '):info.getClassName();}
   };
   int budget=Math.max(2,31-name.length()-3);

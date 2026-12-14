@@ -1,0 +1,168 @@
+L2Hub Gracia Epilogue: английский для окна .buddy и вкладки «Напарники» доски Alt+B — PhantomUi.java эпилога (переписан 0512)
+снова через PhantomText.tr, как общий PhantomUi модуля: кнопки, оба абзаца справки, «Приказы в чате пати», роли, ответы на
+кнопки. Ключи общего модуля те же; первый абзац справки у эпилога свой — его ключ в PhantomText. Русский текст не меняется.
+
+diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomUi.java b/java/org/l2jmobius/gameserver/managers/phantom/PhantomUi.java
+index 0ab17b765a3c47b376b80791b2f3e868901f4baf..3bb18ae9549d4edbe2c8154937ea5669ab7a357a 100644
+--- a/java/org/l2jmobius/gameserver/managers/phantom/PhantomUi.java
++++ b/java/org/l2jmobius/gameserver/managers/phantom/PhantomUi.java
+@@ -66,7 +66,7 @@ public final class PhantomUi
+ 		final PhantomTemplate template = key == null ? null : find(key);
+ 		if (template == null)
+ 		{
+-			return "Нет такого напарника. Список — .buddy";
++			return tr("Нет такого напарника. Список — .buddy");
+ 		}
+ 
+ 		String accessError=PersonalCompanionClans.access(player,template);
+@@ -99,12 +99,12 @@ public final class PhantomUi
+ 				final Order order = ORDERS.get(action.toLowerCase());
+ 				if (order == null)
+ 				{
+-					return "Не понял: " + action + ". Можно summon, invite, dismiss, assist, follow, stay, sit, stand, buff, heal, res.";
++					return tr("Не понял: ") + action + tr(". Можно summon, invite, dismiss, assist, follow, stay, sit, stand, buff, heal, res.");
+ 				}
+ 
+ 				if (!companions.isPartiedWith(player, template))
+ 				{
+-					return template.getName() + " не в пати с тобой — нажми «Позвать» или «В пати».";
++					return template.getName() + tr(" не в пати с тобой — нажми «Позвать» или «В пати».");
+ 				}
+ 
+ 				PhantomChat.getInstance().command(player, template, order, (PhantomSpeech.en() ? SAID_EN : SAID).get(order));
+@@ -157,11 +157,11 @@ public final class PhantomUi
+ 			sb.append("<tr><td width=280><font color=\"B09878\">").append(companions.describe(player, template)).append("</font></td></tr></table>");
+ 
+ 			sb.append("<table width=280><tr>");
+-			cell(sb, bypass, "Позвать", "summon", name);
+-			cell(sb, bypass, "Отпустить", "dismiss", name);
++			cell(sb, bypass, tr("Позвать"), "summon", name);
++			cell(sb, bypass, tr("Отпустить"), "dismiss", name);
+ 			if (mine && !partied)
+ 			{
+-				cell(sb, bypass, "В пати", "invite", name);
++				cell(sb, bypass, tr("В пати"), "invite", name);
+ 			}
+ 			else
+ 			{
+@@ -177,49 +177,49 @@ public final class PhantomUi
+ 				{
+ 					case HEALER:
+ 					{
+-						cell(sb, bypass, "За мной", "follow", name);
+-						cell(sb, bypass, "Стой", "stay", name);
+-						cell(sb, bypass, "Хильни", "heal", name);
++						cell(sb, bypass, tr("За мной"), "follow", name);
++						cell(sb, bypass, tr("Стой"), "stay", name);
++						cell(sb, bypass, tr("Хильни"), "heal", name);
+ 						sb.append("</tr><tr>");
+-						cell(sb, bypass, "Рес", "res", name);
+-						cell(sb, bypass, "Сядь", "sit", name);
+-						cell(sb, bypass, "Встань", "stand", name);
++						cell(sb, bypass, tr("Рес"), "res", name);
++						cell(sb, bypass, tr("Сядь"), "sit", name);
++						cell(sb, bypass, tr("Встань"), "stand", name);
+ 						break;
+ 					}
+ 					case BUFFER:
+ 					{
+-						cell(sb, bypass, "За мной", "follow", name);
+-						cell(sb, bypass, "Стой", "stay", name);
+-						cell(sb, bypass, "Бафни", "buff", name);
++						cell(sb, bypass, tr("За мной"), "follow", name);
++						cell(sb, bypass, tr("Стой"), "stay", name);
++						cell(sb, bypass, tr("Бафни"), "buff", name);
+ 						sb.append("</tr><tr>");
+-						cell(sb, bypass, "Рес", "res", name);
+-						cell(sb, bypass, "Сядь", "sit", name);
+-						cell(sb, bypass, "Встань", "stand", name);
++						cell(sb, bypass, tr("Рес"), "res", name);
++						cell(sb, bypass, tr("Сядь"), "sit", name);
++						cell(sb, bypass, tr("Встань"), "stand", name);
+ 						break;
+ 					}
+ 					default:
+ 					{
+-						cell(sb, bypass, "Бей мою цель", "assist", name);
+-						cell(sb, bypass, "За мной", "follow", name);
+-						cell(sb, bypass, "Стой", "stay", name);
++						cell(sb, bypass, tr("Бей мою цель"), "assist", name);
++						cell(sb, bypass, tr("За мной"), "follow", name);
++						cell(sb, bypass, tr("Стой"), "stay", name);
+ 						break;
+ 					}
+ 				}
+ 				sb.append("</tr><tr>");
+-				cell(sb,bypass,"Бафы себе","selfbuff",name);
++				cell(sb,bypass,tr("Бафы себе"),"selfbuff",name);
+ 				sb.append("<td></td><td></td>");
+ 				sb.append("</tr>");
+ 			}
+ 			if(mine && player.getClan()!=null){
+ 				sb.append("<tr>");
+-				if(phantom.getClanId()==0)cell(sb,bypass,"В клан","clan",name);
+-				else sb.append("<td colspan=3><font color=808080>").append(phantom.getClanId()==player.getClanId()?"В твоём клане":"В другом клане").append("</font></td>");
++				if(phantom.getClanId()==0)cell(sb,bypass,tr("В клан"),"clan",name);
++				else sb.append("<td colspan=3><font color=808080>").append(phantom.getClanId()==player.getClanId()?tr("В твоём клане"):tr("В другом клане")).append("</font></td>");
+ 				sb.append("</tr>");
+ 			}
+ 			sb.append("</table><br>");
+ 		}
+-		sb.append("<table width=280><tr><td width=280><font color=\"808080\">«Позвать» — напарник прибежит, подтянется до твоего уровня и сразу вступит в пати. Идёт следом, отставший телепортируется к тебе. Хилер лечит и поднимает, баффер поддерживает группу, воин и маг бьют твою цель. Баффы себе и расходники готовятся автоматически. «В клан» принимает призванного помощника в твой клан; отзыв членство сохраняет. Можно собрать несколько классов, до 9 участников пати. Опыт и лут — тебе.</font></td></tr>");
+-		sb.append("<tr><td width=280><font color=\"808080\">Кнопки — то же, что словами в чате пати или шёпотом: «за мной», «стой», «бафни», «хил», «рес», «сядь», «встань», «пока». По имени — только одному: «Митяй, бафни». Просто поговорить с ними тоже можно.</font></td></tr></table><br>");
++		sb.append(tr("<table width=280><tr><td width=280><font color=\"808080\">«Позвать» — напарник прибежит, подтянется до твоего уровня и сразу вступит в пати. Идёт следом, отставший телепортируется к тебе. Хилер лечит и поднимает, баффер поддерживает группу, воин и маг бьют твою цель. Баффы себе и расходники готовятся автоматически. «В клан» принимает призванного помощника в твой клан; отзыв членство сохраняет. Можно собрать несколько классов, до 9 участников пати. Опыт и лут — тебе.</font></td></tr>"));
++		sb.append(tr("<tr><td width=280><font color=\"808080\">Кнопки — то же, что словами в чате пати или шёпотом: «за мной», «стой», «бафни», «хил», «рес», «сядь», «встань», «пока». По имени — только одному: «Митяй, бафни». Просто поговорить с ними тоже можно.</font></td></tr></table><br>"));
+ 		commands(sb);
+ 		return sb.toString();
+ 	}
+@@ -229,16 +229,16 @@ public final class PhantomUi
+ 	 */
+ 	private static void commands(StringBuilder sb)
+ 	{
+-		sb.append("<table width=280><tr><td width=280><font color=\"LEVEL\">Приказы в чате пати</font> <font color=\"808080\">(# перед текстом — в пати)</font></td></tr>");
+-		order(sb, "за мной", "идут следом");
+-		order(sb, "стой", "ждут на месте");
+-		order(sb, "бей", "бьют твою цель");
+-		order(sb, "кач тут", "сами бьют всех мобов вокруг тебя");
+-		order(sb, "веди", "пешка качается, ты идёшь за ней");
+-		order(sb, "сядь / встань", "отдых на HP и MP");
+-		order(sb, "бафни / хил / рес", "работа баффера и хилера");
+-		order(sb, "пока", "уходит из пати");
+-		sb.append("<tr><td width=280><font color=\"808080\">Пешку в пати — подойди и напиши «лфм» в общий чат. Где они сейчас — .hunters.</font></td></tr></table>");
++		sb.append(tr("<table width=280><tr><td width=280><font color=\"LEVEL\">Приказы в чате пати</font> <font color=\"808080\">(# перед текстом — в пати)</font></td></tr>"));
++		order(sb, tr("за мной"), tr("идут следом"));
++		order(sb, tr("стой"), tr("ждут на месте"));
++		order(sb, tr("бей"), tr("бьют твою цель"));
++		order(sb, tr("кач тут"), tr("сами бьют всех мобов вокруг тебя"));
++		order(sb, tr("веди"), tr("пешка качается, ты идёшь за ней"));
++		order(sb, tr("сядь / встань"), tr("отдых на HP и MP"));
++		order(sb, tr("бафни / хил / рес"), tr("работа баффера и хилера"));
++		order(sb, tr("пока"), tr("уходит из пати"));
++		sb.append(tr("<tr><td width=280><font color=\"808080\">Пешку в пати — подойди и напиши «лфм» в общий чат. Где они сейчас — .hunters.</font></td></tr></table>"));
+ 	}
+ 
+ 	private static void order(StringBuilder sb, String phrase, String meaning)
+@@ -336,19 +336,19 @@ public final class PhantomUi
+ 		{
+ 			case HEALER:
+ 			{
+-				return "хилер";
++				return tr("хилер");
+ 			}
+ 			case BUFFER:
+ 			{
+-				return "баффер";
++				return tr("баффер");
+ 			}
+ 			case TANK:
+ 			{
+-				return "танк";
++				return tr("танк");
+ 			}
+ 			default:
+ 			{
+-				return "дамагер";
++				return tr("дамагер");
+ 			}
+ 		}
+ 	}

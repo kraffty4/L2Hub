@@ -693,8 +693,13 @@ def stop(p: dict) -> str:
     with log.open("ab") as out:
         out.write(f"{STOP_MARK}{verdict} ({datetime.now():%Y-%m-%d %H:%M:%S})\n".encode("utf-8"))
     if not saved:
-        detail = f": {'; '.join(failures[:3])}" if failures else ""
-        raise RuntimeError(f"L2Solo остановлен {verdict}{detail} — последние минуты игры могли не сохраниться. Лог — {log}")
+        # Варианты — целыми строками: «остановлен {0}{1}» вплотную английский переводчик окна не разберёт.
+        fails = "; ".join(failures[:3])
+        if how == "killed":
+            raise RuntimeError(f"L2Solo остановлен жёстко: сервер не вышел сам: {fails} — последние минуты игры могли не сохраниться. Лог — {log}" if fails
+                               else f"L2Solo остановлен жёстко: сервер не вышел сам — последние минуты игры могли не сохраниться. Лог — {log}")
+        raise RuntimeError(f"L2Solo остановлен с ошибками сохранения: {fails} — последние минуты игры могли не сохраниться. Лог — {log}" if fails
+                           else f"L2Solo остановлен с ошибками сохранения — последние минуты игры могли не сохраниться. Лог — {log}")
     return how
 
 
@@ -940,7 +945,8 @@ def diagnostics(p: dict, backups_info: dict) -> list[dict]:
     if live:
         # Сервер работает — верим сокетам, а не конфигу.
         local = set(live) <= health.LOOPBACK
-        add("ok" if local else "warn", "Сеть", f"{'только этот ПК: ' if local else ''}логин и гейм слушают {health.addr_text(live)}",
+        add("ok" if local else "warn", "Сеть", f"только этот ПК: логин и гейм слушают {health.addr_text(live)}" if local
+            else f"логин и гейм слушают {health.addr_text(live)}",
             "" if local else f"Адреса переопределены в {p['server']}\\config\\local.ini — там же их и вернуть")
     elif not layer_path(p).is_file():
         add("na", "Сеть", "слой настроек L2Hub появится при первом запуске: логин и гейм — только 127.0.0.1")
@@ -989,9 +995,11 @@ def diagnostics(p: dict, backups_info: dict) -> list[dict]:
         key = bool(_llm_key(p)) if p.get("llm") and llm_enabled(p) else bool(ai.get("apiKey") or cfg.get("OpenRouter", {}).get("apiKey"))
         spent = llm_usage(p)
         day, week = spent["today"], spent["week"]
-        money = f", ${week['cost']:.2f}" if spent["priced"] else ""
-        add("ok" if key else "warn", "LLM ботов", f"{model} · ключ {'есть' if key else 'не найден'} · запросов сегодня {day['requests']}, "
-            f"за 7 дней {week['requests']}{money}", "" if key else "Без ключа боты говорят заготовками")
+        # Части через « · » — каждая целой строкой: «ключ {0}» с русским словом и «{0}{1}» вплотную переводчик окна не берёт.
+        has = "ключ есть" if key else "ключ не найден"
+        used = (f"запросов сегодня {day['requests']}, за 7 дней {week['requests']}, ${week['cost']:.2f}" if spent["priced"]
+                else f"запросов сегодня {day['requests']}, за 7 дней {week['requests']}")
+        add("ok" if key else "warn", "LLM ботов", f"{model} · {has} · {used}", "" if key else "Без ключа боты говорят заготовками")
     else:
         add("na", "LLM ботов", "выключен: боты говорят заготовками, без запросов к модели")
 

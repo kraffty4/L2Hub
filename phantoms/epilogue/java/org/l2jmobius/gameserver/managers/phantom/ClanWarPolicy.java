@@ -63,7 +63,7 @@ public final class ClanWarPolicy
 
 	public static String requirements()
 	{
-		return "Для войны оба клана должны быть от " + minimumLevel() + "-го уровня и иметь не меньше " + minimumMembers() + " участников.";
+		return String.format(PhantomText.tr("Для войны оба клана должны быть от %d-го уровня и иметь не меньше %d участников."), minimumLevel(), minimumMembers());
 	}
 
 	enum AutoEnd

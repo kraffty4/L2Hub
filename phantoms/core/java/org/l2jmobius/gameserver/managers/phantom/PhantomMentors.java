@@ -571,8 +571,9 @@ public final class PhantomMentors
 	/** Имя спота для реплики: «Drakos · юг» — «Drakos (юг)»: после точки бывает одна сторона света, без первой части подсказка ни о чём. */
 	private static String place(HuntSpot spot)
 	{
-		final int dot = spot.name.lastIndexOf(" · ");
-		return dot < 0 ? spot.name : spot.name.substring(0, dot) + " (" + spot.name.substring(dot + 3) + ")";
+		final String name = PhantomText.spotName(spot.name);
+		final int dot = name.lastIndexOf(" · ");
+		return dot < 0 ? name : name.substring(0, dot) + " (" + name.substring(dot + 3) + ")";
 	}
 
 	private static int potionId(Player mentor)

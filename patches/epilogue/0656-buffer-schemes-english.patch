@@ -1,0 +1,54 @@
+L2Hub Gracia Epilogue: английский для «Мои наборы» баффера доски Alt+B — класс phantoms/epilogue/dist/…/L2HubBufferSchemes.java
+теперь пропускает текст окна и сообщения через L2HubBoard.tr; здесь — его ключи в L2HUB_EN.
+
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
+index 6bc45042430ff0f5527fa95cde9f2d1a52e5b840..b42539f743b6c94a84ba0c1f863143a6cd2e0e67 100644
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
+@@ -333,7 +333,45 @@ public class L2HubBoard implements IParseBoardHandler
+ 		java.util.Map.entry("кристалл души 14-й ступени", "soul crystal stage 14"),
+ 		java.util.Map.entry("камни жизни 76 и кристалл души 14", "life stones 76 + soul crystal 14"),
+ 		java.util.Map.entry("сундук брони S80", "S80 armor chest"),
+-		java.util.Map.entry("сундук оружия S80", "S80 weapon chest"));
++		java.util.Map.entry("сундук оружия S80", "S80 weapon chest"),
++		java.util.Map.entry("Название: от 1 до 14 букв или цифр; допустимы пробел, _ и -.", "Name: 1 to 14 letters or digits; space, _ and - are allowed."),
++		java.util.Map.entry("Такой набор уже есть. Открой его для изменения.", "A set with this name already exists. Open it to edit."),
++		java.util.Map.entry("Достигнут лимит сохранённых наборов: ", "Saved set limit reached: "),
++		java.util.Map.entry("Сейчас на тебе нет баффов, доступных у этого баффера.", "You have no buffs on you that this buffer offers."),
++		java.util.Map.entry("Набор сохранён: ", "Set saved: "),
++		java.util.Map.entry("Набор не найден у этого персонажа.", "This character has no such set."),
++		java.util.Map.entry("Этот бафф недоступен в выбранной категории.", "This buff is not available in the chosen category."),
++		java.util.Map.entry("Нет доступных баффов для сохранения. Старый набор сохранён.", "No available buffs to save. The old set is kept."),
++		java.util.Map.entry("Текущие баффы записаны в набор «%s».", "Your current buffs are saved to the set \"%s\"."),
++		java.util.Map.entry("Набор удалён: ", "Set deleted: "),
++		java.util.Map.entry("Не удалось удалить набор. Попробуй ещё раз.", "Could not delete the set. Try again."),
++		java.util.Map.entry("В наборе есть недоступный бафф. Открой набор для изменения.", "The set has an unavailable buff. Open the set to edit it."),
++		java.util.Map.entry("Набор «%s»: наложено баффов %d.", "Set \"%s\": %d buffs applied."),
++		java.util.Map.entry("Не удалось сохранить: достигнут лимит наборов или неверное название.", "Could not save: set limit reached or invalid name."),
++		java.util.Map.entry("Не удалось сохранить набор. Попробуй ещё раз.", "Could not save the set. Try again."),
++		java.util.Map.entry("Лимит набора: ", "Set limit: "),
++		java.util.Map.entry(" обычных баффов и ", " regular buffs and "),
++		java.util.Map.entry(" песен/танцев.", " songs/dances."),
++		java.util.Map.entry("К баффам", "Back to buffs"),
++		java.util.Map.entry("До ", "Up to "),
++		java.util.Map.entry(" наборов на персонажа. Доступны и у городского баффера.", " sets per character. Also available at the town buffer."),
++		java.util.Map.entry("Создать пустой", "Create empty"),
++		java.util.Map.entry("Из моих баффов", "From my buffs"),
++		java.util.Map.entry("Название: до 14 символов. Для готового набора сначала наложи нужные баффы и нажми «Из моих баффов».", "Name: up to 14 characters. For a ready set, first put on the buffs you want and press \"From my buffs\"."),
++		java.util.Map.entry("Сохранённых наборов пока нет.", "No saved sets yet."),
++		java.util.Map.entry(" баффов", " buffs"),
++		java.util.Map.entry("На себя", "Self"),
++		java.util.Map.entry("Изменить", "Edit"),
++		java.util.Map.entry("Удалить", "Delete"),
++		java.util.Map.entry("Наложить", "Apply"),
++		java.util.Map.entry("выбрано %d баффов.", "%d buffs chosen."),
++		java.util.Map.entry("Лимит: ", "Limit: "),
++		java.util.Map.entry("Нажми на бафф, чтобы добавить или убрать его. Изменения сохраняются сразу.<br1>CoV и пророчества заменяют друг друга; Greater Might и Greater Shield — тоже. Комбо заменяют свои отдельные баффы.", "Click a buff to add or remove it. Changes are saved at once.<br1>CoV and the prophecies replace each other; so do Greater Might and Greater Shield. Combos replace their separate buffs."),
++		java.util.Map.entry("Далее", "Next"),
++		java.util.Map.entry("Заменить моими баффами", "Replace with my buffs"),
++		java.util.Map.entry("Состав:", "Contents:"),
++		java.util.Map.entry("Убрать недоступный #", "Remove unavailable #"),
++		java.util.Map.entry("Баффы", "Buffs"));
+ 	
+ 	private static boolean l2hubEnglish()
+ 	{

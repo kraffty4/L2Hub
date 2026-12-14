@@ -89,7 +89,7 @@ public final class LocalHeroDialogues {
  static long initialDelay(Random random){return 120000L+random.nextInt(120001);}
  static long nextGap(LocalCityDialogues.Settings s,Random random){return (s.minGap()+random.nextInt(s.maxGap()-s.minGap()+1))*1000L;}
  public static void tick(long now){
-  if(!Holder.S.enabled())return;Map<Long,List<Player>> groups=new LinkedHashMap<>();
+  if(!Holder.S.enabled()||!LocalChatBanks.maySpeak())return;Map<Long,List<Player>> groups=new LinkedHashMap<>();
   for(Player p:World.getPlayers())if(Holder.G.safe(p)&&Holder.G.audience(p))groups.computeIfAbsent(Holder.G.region(p),k->new ArrayList<>()).add(p);
   NEXT.keySet().retainAll(groups.keySet());
   for(var entry:groups.entrySet()){

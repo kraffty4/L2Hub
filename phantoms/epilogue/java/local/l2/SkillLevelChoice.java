@@ -20,6 +20,8 @@ import org.l2jmobius.gameserver.mechanics.skill.Skill;
 import org.l2jmobius.gameserver.mechanics.skill.enums.SkillFinishType;
 import org.l2jmobius.gameserver.network.serverpackets.ShortcutInit;
 
+import static org.l2jmobius.gameserver.managers.phantom.PhantomText.tr;
+
 /** A persistent preference overlays ordinary class skills; native learned skill rows stay intact. */
 public final class SkillLevelChoice {
     static final String PREFIX = "L2Local.SkillLevels.";
@@ -258,15 +260,15 @@ public final class SkillLevelChoice {
 
     private static String message(Result result) {
         return switch (result) {
-            case CHANGED -> "Выбор сохранён.";
-            case UNCHANGED -> "Этот вариант уже выбран.";
-            case DISABLED -> "Выбор уровня навыков выключен.";
-            case BLOCKED -> "Менять уровень можно вне боя, каста, событий, трансформации и Олимпиады.";
-            case NO_SKILL -> "Такого изученного классового навыка нет.";
-            case INVALID_LEVEL -> "Этот уровень недоступен или ещё не был изучен.";
-            case UNSUPPORTED -> "Заточенные и временные версии навыков здесь не меняются.";
-            case COOLDOWN -> "Сначала дождись отката этого навыка. Смена уровня не сбрасывает откаты.";
-            case SAVE_FAILED -> "Не удалось сохранить выбор. Попробуй позже.";
+            case CHANGED -> tr("Выбор сохранён.");
+            case UNCHANGED -> tr("Этот вариант уже выбран.");
+            case DISABLED -> tr("Выбор уровня навыков выключен.");
+            case BLOCKED -> tr("Менять уровень можно вне боя, каста, событий, трансформации и Олимпиады.");
+            case NO_SKILL -> tr("Такого изученного классового навыка нет.");
+            case INVALID_LEVEL -> tr("Этот уровень недоступен или ещё не был изучен.");
+            case UNSUPPORTED -> tr("Заточенные и временные версии навыков здесь не меняются.");
+            case COOLDOWN -> tr("Сначала дождись отката этого навыка. Смена уровня не сбрасывает откаты.");
+            case SAVE_FAILED -> tr("Не удалось сохранить выбор. Попробуй позже.");
         };
     }
 
@@ -293,23 +295,23 @@ public final class SkillLevelChoice {
                         note = message(automatic(access, id));
                     }
                     selected = id;
-                } else note = "Неверная команда.";
+                } else note = tr("Неверная команда.");
             }
-        } catch (NumberFormatException error) { note = "Неверный номер навыка или уровня."; }
+        } catch (NumberFormatException error) { note = tr("Неверный номер навыка или уровня."); }
         Map<Integer, Choice> choices = decode(access.read());
-        StringBuilder html = new StringBuilder("<br><font color=LEVEL>Уровни навыков</font><br><br>");
+        StringBuilder html = new StringBuilder(tr("<br><font color=LEVEL>Уровни навыков</font><br><br>"));
         if (!note.isEmpty()) html.append("<font color=LEVEL>").append(PaidColors.esc(note)).append("</font><br><br>");
-        html.append("Выбор сохраняется после входа и автоизучения.<br>У основной профессии и каждого саба свой выбор.<br>");
-        html.append("Можно вернуть ранее изученный доступный уровень.<br>Откаты не сбрасываются. Заточенные навыки не меняются.<br><br>");
-        if (!active) html.append("<font color=LEVEL>Новый выбор выключен. Сохранённый можно отменить.</font><br><br>");
+        html.append(tr("Выбор сохраняется после входа и автоизучения.<br>У основной профессии и каждого саба свой выбор.<br>"));
+        html.append(tr("Можно вернуть ранее изученный доступный уровень.<br>Откаты не сбрасываются. Заточенные навыки не меняются.<br><br>"));
+        if (!active) html.append(tr("<font color=LEVEL>Новый выбор выключен. Сохранённый можно отменить.</font><br><br>"));
         if (selected != null) {
             View view = access.view(selected);
             Choice choice = choices.get(selected);
             if (view == null) {
-                html.append("Изученный навык не найден.<br>");
-                if (choice != null) html.append(PaidColors.button("Убрать сохранённый выбор", "_bbshubskilllevels auto " + selected, 260));
+                html.append(tr("Изученный навык не найден.<br>"));
+                if (choice != null) html.append(PaidColors.button(tr("Убрать сохранённый выбор"), "_bbshubskilllevels auto " + selected, 260));
             } else {
-                html.append("<font color=LEVEL>").append(PaidColors.esc(view.name())).append("</font><br>Сейчас: ").append(view.known()).append(".<br>");
+                html.append("<font color=LEVEL>").append(PaidColors.esc(view.name())).append(tr("</font><br>Сейчас: ")).append(view.known()).append(".<br>");
                 int earned = Math.max(view.known(), choice == null ? 0 : choice.earned());
                 if (view.regular() && active) {
                     List<String> levels = new ArrayList<>();
@@ -318,12 +320,12 @@ public final class SkillLevelChoice {
                         if (candidate != null && candidate.getId() == view.id() && candidate.getLevel() == level) levels.add(Integer.toString(level));
                     }
                     if (!levels.isEmpty()) html.append("<br><combobox var=\"chosenSkillLevel\" list=\"").append(String.join(";", levels)).append("\" width=90><br>")
-                        .append(PaidColors.button("Сохранить уровень", "_bbshubskilllevels set " + view.id() + " $chosenSkillLevel", 220));
-                } else if (!view.regular()) html.append("Заточенная или временная версия не меняется.<br>");
-                if (choice != null) html.append("<br>Сохранённый предел: ").append(choice.selected()).append(".<br>")
-                    .append(PaidColors.button("Вернуть автоуровень", "_bbshubskilllevels auto " + view.id(), 220));
+                        .append(PaidColors.button(tr("Сохранить уровень"), "_bbshubskilllevels set " + view.id() + " $chosenSkillLevel", 220));
+                } else if (!view.regular()) html.append(tr("Заточенная или временная версия не меняется.<br>"));
+                if (choice != null) html.append(tr("<br>Сохранённый предел: ")).append(choice.selected()).append(".<br>")
+                    .append(PaidColors.button(tr("Вернуть автоуровень"), "_bbshubskilllevels auto " + view.id(), 220));
             }
-            return html.append("<br>").append(PaidColors.button("К списку навыков", "_bbshubskilllevels", 220)).toString();
+            return html.append("<br>").append(PaidColors.button(tr("К списку навыков"), "_bbshubskilllevels", 220)).toString();
         }
         List<View> rows = new ArrayList<>();
         for (Skill skill : player.getSkills().values()) {
@@ -335,14 +337,14 @@ public final class SkillLevelChoice {
         page = Math.min(page, lastPage);
         for (View view : rows.subList(page * PAGE_SIZE, Math.min(rows.size(), (page + 1) * PAGE_SIZE))) {
             Choice choice = choices.get(view.id());
-            html.append("<font color=LEVEL>").append(PaidColors.esc(view.name())).append("</font> — ур. ").append(view.known());
-            if (choice != null) html.append(" (выбрано ").append(choice.selected()).append(')');
-            html.append("<br>").append(PaidColors.button("Выбрать уровень", "_bbshubskilllevels view " + view.id(), 200)).append("<br>");
+            html.append("<font color=LEVEL>").append(PaidColors.esc(view.name())).append(tr("</font> — ур. ")).append(view.known());
+            if (choice != null) html.append(tr(" (выбрано ")).append(choice.selected()).append(')');
+            html.append("<br>").append(PaidColors.button(tr("Выбрать уровень"), "_bbshubskilllevels view " + view.id(), 200)).append("<br>");
         }
-        if (rows.isEmpty()) html.append("Нет обычных классовых навыков для понижения.<br>");
-        html.append("Страница ").append(page + 1).append('/').append(lastPage + 1).append("<br>");
-        if (page > 0) html.append(PaidColors.button("Предыдущая", "_bbshubskilllevels page " + (page - 1), 130));
-        if (page < lastPage) html.append(PaidColors.button("Следующая", "_bbshubskilllevels page " + (page + 1), 130));
+        if (rows.isEmpty()) html.append(tr("Нет обычных классовых навыков для понижения.<br>"));
+        html.append(tr("Страница ")).append(page + 1).append('/').append(lastPage + 1).append("<br>");
+        if (page > 0) html.append(PaidColors.button(tr("Предыдущая"), "_bbshubskilllevels page " + (page - 1), 130));
+        if (page < lastPage) html.append(PaidColors.button(tr("Следующая"), "_bbshubskilllevels page " + (page + 1), 130));
         return html.toString();
     }
 }

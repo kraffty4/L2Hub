@@ -339,9 +339,10 @@ def state(p: dict, lang: str | None = None) -> dict:
     return {"tree": tree, "edited": sum(len(v) for v in shop.layer["prices"].values()), "warnings": len(warnings), "modeGrades": shop.layer["modeGrades"]}
 
 
-def rows(p: dict, list_ids: list[int] | None = None, query: str = "", only: str = "") -> dict:
-    """Строки разделов или поиск по всему шопу: часть названия или номер вещи. only: edited — только правки, warn — только с предупреждением."""
-    shop = Shop(p)
+def rows(p: dict, list_ids: list[int] | None = None, query: str = "", only: str = "", lang: str | None = None) -> dict:
+    """Строки разделов или поиск по всему шопу: часть названия или номер вещи. only: edited — только правки, warn — только с предупреждением.
+    lang — язык окна (разделы — с его страниц NPC); без него — язык интерфейса из настроек."""
+    shop = Shop(p, lang)
     warnings = shop.warnings()
     words = query.lower().split()
     wanted = set(list_ids) if list_ids else set(shop.titles)
@@ -411,7 +412,7 @@ def set_prices(p: dict, edits: list[dict]) -> dict:
 
 
 @_locked
-def multiply(p: dict, list_ids: list[int], factor, preview: bool = True) -> dict:
+def multiply(p: dict, list_ids: list[int], factor, preview: bool = True, lang: str | None = None) -> dict:
     """Множитель на разделы: новая цена округляется до трёх значащих цифр. preview — посчитать и показать, что станет, ничего не меняя."""
     try:
         factor = float(str(factor).replace(",", "."))
@@ -419,7 +420,7 @@ def multiply(p: dict, list_ids: list[int], factor, preview: bool = True) -> dict
         raise ValueError(i18n.t("Множитель — число, например 1,5.")) from None
     if not MIN_FACTOR <= factor <= MAX_FACTOR:
         raise ValueError(i18n.t("Множитель — от {0} до {1}.").format(MIN_FACTOR, MAX_FACTOR))
-    shop = Shop(p)
+    shop = Shop(p, lang)
     prices = {k: dict(v) for k, v in shop.layer["prices"].items()}
     changes = []
     for lid in list_ids:

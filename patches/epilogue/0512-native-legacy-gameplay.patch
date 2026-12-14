@@ -983,7 +983,7 @@
  	}
  
  	/**
-@@ -1086,15 +1205,23 @@
+@@ -1093,15 +1212,23 @@
  		}
  		else
  		{
@@ -996,7 +996,7 @@
  			}
 -			else if ("whisper".equals(channel))
 -			{
--				say(phantom, speaker, channel, CHAT_FALLBACK[Rnd.get(CHAT_FALLBACK.length)]);
+-				say(phantom, speaker, channel, PhantomSpeech.line(CHAT_FALLBACK[Rnd.get(CHAT_FALLBACK.length)]));
 +			else
 +			{
 +				final String clarification = LocalReplyBank.unknownFallback(phantom, channel);
@@ -1006,7 +1006,7 @@
 +				}
 +				else if ("whisper".equals(channel))
 +				{
-+					say(phantom, speaker, channel, CHAT_FALLBACK[Rnd.get(CHAT_FALLBACK.length)]);
++					say(phantom, speaker, channel, PhantomSpeech.line(CHAT_FALLBACK[Rnd.get(CHAT_FALLBACK.length)]));
 +				}
  			}
  		}
@@ -1277,18 +1277,18 @@
 -		// Напарники из .buddy и секретный персонаж в кланы не вступают.
 -		if (!template.isHunter() || PhantomManager.getInstance().isSecret(phantom))
 -		{
--			requestor.sendMessage(phantom.getName() + " в кланы не вступает.");
+-			requestor.sendMessage(String.format(PhantomText.tr("%s в кланы не вступает."), phantom.getName()));
 -			return;
 -		}
 -		if (!PhantomHuntersConfig.HUNTER_CLAN_JOIN)
 -		{
--			requestor.sendMessage(phantom.getName() + " в кланы не вступает: пешки в клане выключены (HunterClanJoin в PhantomHunters.ini).");
+-			requestor.sendMessage(String.format(PhantomText.tr("%s в кланы не вступает: пешки в клане выключены (HunterClanJoin в PhantomHunters.ini)."), phantom.getName()));
 -			return;
 -		}
 -		final int hunters = hunters(clan);
 -		if ((PhantomHuntersConfig.HUNTER_CLAN_JOIN_MAX > 0) && (hunters >= PhantomHuntersConfig.HUNTER_CLAN_JOIN_MAX))
 -		{
--			requestor.sendMessage("В клане уже пешек: " + hunters + " — больше не берут (HunterClanJoinMax в PhantomHunters.ini).");
+-			requestor.sendMessage(String.format(PhantomText.tr("В клане уже пешек: %s — больше не берут (HunterClanJoinMax в PhantomHunters.ini)."), hunters));
 -			return;
 -		}
 -
@@ -1297,7 +1297,7 @@
 -		if (!answer.accept)
 -		{
 -			PhantomChat.getInstance().hunterEvent(phantom, requestor, "CLAN", answer.what, answer.fallback, SAY_GAP, phantom.calculateDistance2D(requestor) > SAY_RANGE);
--			requestor.sendMessage(phantom.getName() + " отказал" + (template.isFemale() ? "а" : "") + " вступить в клан.");
+-			requestor.sendMessage(String.format(template.isFemale() ? PhantomText.tr("%s отказала вступить в клан.") : PhantomText.tr("%s отказал вступить в клан."), phantom.getName()));
 -			return;
 -		}
 -
@@ -1324,18 +1324,18 @@
 +			// Напарники из .buddy и секретный персонаж в кланы не вступают.
 +			if (!template.isHunter() || PhantomManager.getInstance().isSecret(phantom))
 +			{
-+				requestor.sendMessage(phantom.getName() + " в кланы не вступает.");
++				requestor.sendMessage(String.format(PhantomText.tr("%s в кланы не вступает."), phantom.getName()));
 +				return;
 +			}
 +			if (!PhantomHuntersConfig.HUNTER_CLAN_JOIN)
 +			{
-+				requestor.sendMessage(phantom.getName() + " в кланы не вступает: пешки в клане выключены (HunterClanJoin в PhantomHunters.ini).");
++				requestor.sendMessage(String.format(PhantomText.tr("%s в кланы не вступает: пешки в клане выключены (HunterClanJoin в PhantomHunters.ini)."), phantom.getName()));
 +				return;
 +			}
 +			final int hunters = hunters(clan);
 +			if ((PhantomHuntersConfig.HUNTER_CLAN_JOIN_MAX > 0) && (hunters >= PhantomHuntersConfig.HUNTER_CLAN_JOIN_MAX))
 +			{
-+				requestor.sendMessage("В клане уже пешек: " + hunters + " — больше не берут (HunterClanJoinMax в PhantomHunters.ini).");
++				requestor.sendMessage(String.format(PhantomText.tr("В клане уже пешек: %s — больше не берут (HunterClanJoinMax в PhantomHunters.ini)."), hunters));
 +				return;
 +			}
 +
@@ -1344,7 +1344,7 @@
 +			if (!answer.accept)
 +			{
 +				PhantomChat.getInstance().hunterEvent(phantom, requestor, "CLAN", answer.what, answer.fallback, SAY_GAP, phantom.calculateDistance2D(requestor) > SAY_RANGE);
-+				requestor.sendMessage(phantom.getName() + " отказал" + (template.isFemale() ? "а" : "") + " вступить в клан.");
++				requestor.sendMessage(String.format(template.isFemale() ? PhantomText.tr("%s отказала вступить в клан.") : PhantomText.tr("%s отказал вступить в клан."), phantom.getName()));
 +				return;
 +			}
 +
@@ -3627,7 +3627,7 @@
  			}
  			case "invite":
  			{
-@@ -112,12 +85,12 @@ public final class PhantomUi
+@@ -126,12 +99,12 @@ public final class PhantomUi
  				final Order order = ORDERS.get(action.toLowerCase());
  				if (order == null)
  				{
@@ -3641,7 +3641,7 @@
 +					return template.getName() + " не в пати с тобой — нажми «Позвать» или «В пати».";
  				}
  
- 				PhantomChat.getInstance().command(player, template, order, SAID.get(order));
+ 				PhantomChat.getInstance().command(player, template, order, (PhantomSpeech.en() ? SAID_EN : SAID).get(order));
 @@ -145,189 +118,96 @@ public final class PhantomUi
  	 */
  	public static String render(Player player, String bypass)

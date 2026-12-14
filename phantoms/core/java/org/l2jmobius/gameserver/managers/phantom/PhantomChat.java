@@ -1006,7 +1006,7 @@ public class PhantomChat
 		if (orders.isEmpty() && (note == null) && !"overheard".equals(channel) && PhantomRecs.getInstance().asks(speaker, phantom, template, text))
 		{
 			final PhantomRecs.Result result = PhantomRecs.getInstance().ask(phantom, speaker);
-			talk(speaker, phantom, template, channel, text, orders, result.note, owner, result.fallback);
+			talk(speaker, phantom, template, channel, text, orders, result.note, owner, PhantomSpeech.line(result.fallback));
 			return;
 		}
 		talk(speaker, phantom, template, channel, text, orders, note, owner, null);
@@ -1101,7 +1101,7 @@ public class PhantomChat
 			}
 			else if ("whisper".equals(channel))
 			{
-				say(phantom, speaker, channel, CHAT_FALLBACK[Rnd.get(CHAT_FALLBACK.length)]);
+				say(phantom, speaker, channel, PhantomSpeech.line(CHAT_FALLBACK[Rnd.get(CHAT_FALLBACK.length)]));
 			}
 		}
 	}

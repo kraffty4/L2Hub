@@ -1,0 +1,16 @@
+L2Hub High Five: самопроверка «Мастер дворянства» (0264) — ключ «, в мире » в L2HUB_EN (строка выключенного мастера в лаунчере).
+
+diff --git a/dist/game/data/scripts/custom/L2HubSelfTest/L2HubSelfTest.java b/dist/game/data/scripts/custom/L2HubSelfTest/L2HubSelfTest.java
+index 0a0cc0e5630df058bd76e054afb5cac310afc072..1ae25ddb5ce9f1271b514276fb50824f2a76d419 100644
+--- a/dist/game/data/scripts/custom/L2HubSelfTest/L2HubSelfTest.java
++++ b/dist/game/data/scripts/custom/L2HubSelfTest/L2HubSelfTest.java
+@@ -253,7 +253,8 @@ public class L2HubSelfTest
+ 		java.util.Map.entry("выключен (SmallWorldRift = False) — фрагменты платит каждый, как у Mobius; ", "disabled (SmallWorldRift = False) — everyone pays fragments, as in Mobius; "),
+ 		java.util.Map.entry("вкл: фрагменты платят только живые; ", "on: only living players pay fragments; "),
+ 		java.util.Map.entry("вкл", "on"),
+-		java.util.Map.entry("выкл", "off"));
++		java.util.Map.entry("выкл", "off"),
++		java.util.Map.entry(", в мире ", ", in the world "));
+ 	
+ 	private static boolean l2hubEnglish()
+ 	{

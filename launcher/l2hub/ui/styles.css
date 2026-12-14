@@ -215,7 +215,10 @@ textarea.field { height: 64px; padding: 6px 10px; resize: none; font-family: var
 .kv .d { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.45; }
 .kv .dv { font-size: 11px; color: var(--bronze); margin-top: 2px; font-family: var(--mono); }
 .kv.changed .k { color: var(--gold-hi); }
-.kv.edited .k::after { content: " • не сохранено"; color: var(--warn); font-family: var(--sans); font-size: 11px; }
+/* «не сохранено» — элементом (app.js, world.js), а не content: текст в CSS переводчик окна не видит */
+.kv .k .unsaved { display: none; color: var(--warn); font-family: var(--sans); font-size: 11px; }
+.kv.edited .k .unsaved { display: inline; }
+.kv .k .unsaved::before, .w-param .w-plb .unsaved::before { content: " • "; }
 .kv input.field { height: 30px; }
 .kv .reset { width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: var(--gold); display: grid; place-items: center; visibility: hidden; padding: 0; }
 .kv.changed .reset, .kv.edited .reset { visibility: visible; }
@@ -445,7 +448,8 @@ select { height: 30px; border-radius: 6px; border: 1px solid var(--line); backgr
 .w-param .meta .live { color: var(--ok); }
 .w-param .meta .rst { color: var(--warn); }
 .w-param .meta code { font-family: var(--mono); color: var(--bronze); }
-.w-param.edited .w-plb::after { content: " • не сохранено"; color: var(--warn); font-size: 11.5px; }
+.w-param .w-plb .unsaved { display: none; color: var(--warn); font-size: 11.5px; }
+.w-param.edited .w-plb .unsaved { display: inline; }
 .w-param .ctl { display: flex; justify-content: flex-end; gap: 6px; align-items: center; }
 .w-param .ctl .field, .w-param .ctl select { width: 100%; }
 .w-cr-foot { border-top: 1px solid var(--line); padding: 10px 16px; display: flex; gap: 10px; align-items: center; background: var(--tile); }
@@ -556,6 +560,7 @@ select { height: 30px; border-radius: 6px; border: 1px solid var(--line); backgr
 .news { margin: 4px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--text-2); }
 .news li { padding: 6px 0; border-top: 1px solid var(--line-2); display: flex; gap: 10px; line-height: 1.45; }
 .news b { font-family: var(--mono); color: var(--gold); font-weight: 400; flex: none; width: 52px; }
+.news em { font-style: normal; color: var(--text); }
 
 /* Обложка: название и кнопка поверх, как на экране входа; на вкладках кроме «Обзора» — узкая шапка. */
 .banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, color-mix(in srgb, var(--bg) 96%, transparent) 0%, color-mix(in srgb, var(--bg) 70%, transparent) 26%, transparent 58%); pointer-events: none; }

@@ -6,17 +6,27 @@
 hunterEvent, PhantomNews.post и другие). Аргумент разбирается как выражение Java: литералы, тернарники, наборы String[] и переменные этого же
 файла. Окна и системные сообщения — tools/phantoms_lang.py.
 
+Ещё два правила против русского мимо перевода: стоки к игроку, которые сами ничего не переводят (sendMessage, пакет чата CreatureSay,
+ExShowScreenMessage, sendString), — русское в них должно идти через tr() из PhantomText или PhantomSpeech; заготовка «.fallback» (ответ
+без мозгов у Answer, PhantomRecs.Result) уходит только через PhantomSpeech или переводящий сток (правило FALLBACK).
+
+Читаются phantoms/core/java и классы хроник phantoms/<хроника>/java. Классы Эпилога (phantoms/epilogue/java) — отдельным списком
+«Эпилог», в код возврата не идут: их перевод — отдельная работа.
+
 Новая реплика: строка в таблицу; с именем или числом — PhantomSpeech.format("… %s …", имя) у вызывающего; новый сток — запись в SINKS.
 
-    python -X utf8 tools/phantoms_speech.py   — речь без перевода, склейки и String.format мимо таблицы, другие подстановки или края
-                                                (код возврата 1); лишние ключи таблицы — справочно
+    python -X utf8 tools/phantoms_speech.py   — речь без перевода, склейки и String.format мимо таблицы, русское в стоке к игроку мимо
+                                                tr() и PhantomSpeech, другие подстановки или края (код возврата 1); лишние ключи — справочно
 """
 import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1] / "phantoms" / "core" / "java/org/l2jmobius/gameserver/managers/phantom"
+PHANTOMS = Path(__file__).resolve().parents[1] / "phantoms"
+ROOT = PHANTOMS / "core" / "java/org/l2jmobius/gameserver/managers/phantom"
 TABLE = ROOT / "PhantomSpeech.java"
+# Хроники, чьи классы ещё не переведены: показываются отдельно и код возврата не портят.
+LATER = {"epilogue"}
 LITERAL = r'"((?:[^"\\\n]|\\.)*)"'
 CYRILLIC = re.compile("[А-Яа-яЁё]")
 SPEC = re.compile(r"%(?:(\d+)\$)?[-#+ 0,(]*\d*(?:\.\d+)?([a-zA-Z%])")
@@ -44,7 +54,17 @@ SINKS = (
     ("hunterAlarm", 2, 1, False),
     ("PhantomNews.post", 4, 1, False),
     ("dissolve", 3, 2, True),  # PhantomHunterClans: причину переводит сам, перед летописью
+    # Стоки к игроку, которые ничего не переводят: русское — только через tr() (окна, системные сообщения) или PhantomSpeech.
+    ("sendMessage", 1, 0, False),
+    ("CreatureSay", 4, 3, False),  # new CreatureSay(кто, канал, имя, текст)
+    ("CreatureSay", 5, 4, False),  # new CreatureSay(кто, кому, имя, канал, текст)
+    ("ExShowScreenMessage", None, 0, False),
+    ("sendString", 1, 0, False),  # SystemMessage.sendString
 )
+# Тёзки стоков, которые не переводят: (файл, вызов). PhantomChat.say(фантом, кому, канал, текст) шлёт текст как есть.
+PLAIN = {("PhantomChat.java", "say")}
+# Правило FALLBACK: поле заготовки «.fallback» — по-русски; брать его можно только внутри этих вызовов (переводят сами или пишут в лог).
+FALLBACK_OK = {name for name, _arity, _index, translates in SINKS if translates} | {"LOGGER.info", "LOGGER.warning", "LOGGER.fine", "LOGGER.log", "expect"}
 # Речь, которую по вызову не найти: файл, образец строки, номер группы с литералом.
 EXTRA = (("PhantomRecs.java", r"^\s*[A-Z_]+\(" + LITERAL + ", " + LITERAL + r"\)[,;]\s*$", 2),)
 SKIP = {"PhantomSpeech.java", "PhantomText.java"}
@@ -209,46 +229,90 @@ def edges(text: str) -> tuple[int, int]:
     return len(text) - len(text.lstrip(" ")), len(text) - len(text.rstrip(" "))
 
 
+def sources() -> list[tuple[str, Path]]:
+    """(откуда, файл): ядро модуля и классы хроник."""
+    found = [("core", p) for p in sorted((PHANTOMS / "core" / "java").rglob("*.java"))]
+    for java in sorted(PHANTOMS.glob("*/java")):
+        if java.parent.name != "core":
+            found += [(java.parent.name, p) for p in sorted(java.rglob("*.java"))]
+    return found
+
+
+def masked(text: str) -> str:
+    """Текст без содержимого литералов (кавычки на месте, длина та же): скобки внутри строк не путают разбор вызовов."""
+    return re.sub(LITERAL, lambda m: '"' + " " * (len(m[0]) - 2) + '"', text)
+
+
+def enclosing_call(text: str, pos: int) -> str:
+    """Имя вызова, в скобках которого стоит pos («PhantomSpeech.line», «talk»); вне вызова — пусто."""
+    depth = 0
+    for i in range(pos - 1, -1, -1):
+        ch = text[i]
+        if ch == ")":
+            depth += 1
+        elif ch == "(":
+            if depth == 0:
+                m = re.search(r"([\w.]+)\s*$", text[:i])
+                return m[1] if m else ""
+            depth -= 1
+        elif ch in ";{}" and depth == 0:
+            return ""
+    return ""
+
+
 def main() -> None:
     table_text = TABLE.read_text(encoding="utf-8")
     table = dict(re.findall(r"EN\.put\(" + LITERAL + ", " + LITERAL + r"\);", table_text))
     built = dict(re.findall(r"\bbuilt\(" + LITERAL + ", " + LITERAL + r"\);", table_text))
     shapes = {ru: re.compile("(.+)".join(re.escape(part) for part in ru.split("%s")), re.S) for ru in built}
-    used, missing, glued, unwrapped = set(), [], [], []
+    used = set()
+    found = {"now": ([], [], []), "later": ([], [], [])}  # без перевода, склейки, мимо таблицы
 
-    def check(source: Source, sink: str, translates: bool, kind: str, text: str) -> None:
+    def check(origin: str, source: Source, sink: str, translates: bool, kind: str, text: str) -> None:
+        missing, glued, unwrapped = found["later" if origin in LATER else "now"]
+        name = source.name if origin == "core" else f"{origin}/{source.name}"
         shape = next((ru for ru, regex in shapes.items() if regex.fullmatch(text.replace(HOLE, "Имя"))), None)
         shown = text.replace(HOLE, "…")
         if kind == "format":
-            unwrapped.append(f"String.format мимо PhantomSpeech.line ({source.name}, {sink}): {shown}")
+            unwrapped.append(f"String.format мимо PhantomSpeech.line ({name}, {sink}): {shown}")
         elif shape and translates:
             used.add(shape)
-        elif kind == "glued":
-            glued.append(f"склейка — собрать через PhantomSpeech.format ({source.name}, {sink}): {shown}")
+        elif kind == "glued" and translates:
+            glued.append(f"склейка — собрать через PhantomSpeech.format ({name}, {sink}): {shown}")
         elif not translates:
-            unwrapped.append(f"сток сам не переводит — обернуть в PhantomSpeech ({source.name}, {sink}): {shown}")
+            unwrapped.append(f"сток сам не переводит — обернуть в tr() или PhantomSpeech ({name}, {sink}): {shown}")
         elif text in table:
             used.add(text)
         else:
-            missing.append(f"без перевода ({source.name}, {sink}): {shown}")
+            missing.append(f"без перевода ({name}, {sink}): {shown}")
 
-    for path in sorted(ROOT.glob("*.java")):
+    for origin, path in sources():
         if path.name in SKIP or path.name.endswith("Test.java"):
             continue
         source = Source(path)
         for sink, arity, index, translates in SINKS:
             if (path.name, sink) in SELF_TESTS:
                 continue
+            translates = translates and (path.name, sink) not in PLAIN
             for m in re.finditer(r"(?<!\w)" + re.escape(sink) + r"\(", source.text):
                 args = call_args(source.text, m.end())
                 if (arity is None or len(args) == arity) and len(args) > index:
                     for kind, text in source.values(args[index]):
-                        check(source, sink, translates, kind, text)
+                        check(origin, source, sink, translates, kind, text)
         for name, pattern, group in EXTRA:
             if name == path.name:
                 for m in re.finditer(pattern, source.text, re.M):
                     if CYRILLIC.search(m[group]):
-                        check(source, "набор", True, "exact", m[group])
+                        check(origin, source, "набор", True, "exact", m[group])
+        # FALLBACK: «x.fallback» не в присваивании — только внутри PhantomSpeech, переводящего стока или лога.
+        plain = masked(source.text)
+        for m in re.finditer(r"\b\w+\.fallback\b(?!\s*=[^=])", plain):
+            call = enclosing_call(plain, m.start()).lstrip(".")
+            ok = (call in FALLBACK_OK or call.rsplit(".", 1)[-1] in FALLBACK_OK) and (path.name, call.rsplit(".", 1)[-1]) not in PLAIN
+            if not ok:
+                found["later" if origin in LATER else "now"][2].append(
+                    f"заготовка мимо PhantomSpeech ({path.name if origin == 'core' else origin + '/' + path.name}, {call or 'вне вызова'}): {m[0]}")
+    missing, glued, unwrapped = found["now"]
 
     odd = []
     for ru, en in list(table.items()) + list(built.items()):
@@ -269,6 +333,11 @@ def main() -> None:
         print("  " + line)
     for key in extra:
         print(f"  лишний ключ: {key}")
+    later = [sorted(set(x)) for x in found["later"]]
+    if any(later):
+        print(f"Эпилог (phantoms/epilogue/java, в код возврата не идёт): без перевода {len(later[0])}, склеек {len(later[1])}, мимо таблицы {len(later[2])}")
+        for line in later[0] + later[1] + later[2]:
+            print("  " + line)
     sys.exit(1 if bad else 0)
 
 

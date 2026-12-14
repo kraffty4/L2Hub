@@ -35,6 +35,20 @@ public final class PhantomUi
 		SAID.put(Order.RES, "рес");
 	}
 
+	/** Те же приказы в английском мире: фразы, которые {@link PhantomOrders#parse} понимает как тот же приказ, — мозги отвечают по-английски. */
+	private static final Map<Order, String> SAID_EN = new EnumMap<>(Order.class);
+	static
+	{
+		SAID_EN.put(Order.ASSIST, "attack my target");
+		SAID_EN.put(Order.FOLLOW, "follow me");
+		SAID_EN.put(Order.STAY, "stay here");
+		SAID_EN.put(Order.SIT, "sit down");
+		SAID_EN.put(Order.STAND, "stand up");
+		SAID_EN.put(Order.BUFF, "buff me");
+		SAID_EN.put(Order.HEAL, "heal me");
+		SAID_EN.put(Order.RES, "res me");
+	}
+
 	private PhantomUi()
 	{
 	}
@@ -120,7 +134,7 @@ public final class PhantomUi
 					return template.getName() + tr(" не в пати с тобой — нажми «Позвать» или «В пати».");
 				}
 
-				PhantomChat.getInstance().command(player, template, order, SAID.get(order));
+				PhantomChat.getInstance().command(player, template, order, (PhantomSpeech.en() ? SAID_EN : SAID).get(order));
 				return null;
 			}
 		}

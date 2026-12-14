@@ -152,18 +152,18 @@ public final class PhantomDuel
 		final String ending = (template != null) && template.isFemale() ? "а" : "";
 		if (!PhantomHuntersConfig.HUNTER_DUELS || (template == null) || !template.isHunter())
 		{
-			challenger.sendMessage(phantom.getName() + " не принимает вызовов на дуэль.");
+			challenger.sendMessage(String.format(PhantomText.tr("%s не принимает вызовов на дуэль."), phantom.getName()));
 			return;
 		}
 		if (challenger.calculateDistance2D(phantom) > CHALLENGE_RANGE)
 		{
-			challenger.sendMessage(phantom.getName() + " слишком далеко — подойди ближе, чтобы вызвать на дуэль.");
+			challenger.sendMessage(String.format(PhantomText.tr("%s слишком далеко — подойди ближе, чтобы вызвать на дуэль."), phantom.getName()));
 			return;
 		}
 		final String busy = busy(phantom, challenger);
 		if (busy != null)
 		{
-			challenger.sendMessage(phantom.getName() + " сейчас не может: " + busy + ".");
+			challenger.sendMessage(String.format(PhantomText.tr("%s сейчас не может: %s."), phantom.getName(), busy));
 			return;
 		}
 
@@ -172,12 +172,14 @@ public final class PhantomDuel
 		if (!answer.accept)
 		{
 			PhantomChat.getInstance().hunterEvent(phantom, challenger, "DUEL", answer.what, answer.fallback, SAY_GAP);
-			challenger.sendMessage(phantom.getName() + " отклонил" + ending + " вызов на дуэль.");
+			challenger.sendMessage(String.format(ending.isEmpty() ? PhantomText.tr("%s отклонил вызов на дуэль.") : PhantomText.tr("%s отклонила вызов на дуэль."), phantom.getName()));
 			return;
 		}
 		final boolean ready = phantom.canDuel();
 		PhantomChat.getInstance().hunterEvent(phantom, challenger, "DUEL", answer.what + (ready ? "" : "; но ты в бою или не отдышался — сначала добьёшь моба и отдохнёшь, пусть подождёт"), ready ? answer.fallback : PhantomSpeech.line(answer.fallback) + PhantomSpeech.line(" только моба добью, погоди"), SAY_GAP);
-		challenger.sendMessage(phantom.getName() + " принял" + ending + " вызов на дуэль" + (ready ? "." : " — дуэль начнётся, когда он" + (ending.isEmpty() ? "" : "а") + " будет готов" + ending + "."));
+		final String accepted = ending.isEmpty() ? (ready ? PhantomText.tr("%s принял вызов на дуэль.") : PhantomText.tr("%s принял вызов на дуэль — дуэль начнётся, когда он будет готов."))
+			: ready ? PhantomText.tr("%s приняла вызов на дуэль.") : PhantomText.tr("%s приняла вызов на дуэль — дуэль начнётся, когда она будет готова.");
+		challenger.sendMessage(String.format(accepted, phantom.getName()));
 		begin(challenger, phantom, false);
 	}
 
@@ -322,31 +324,31 @@ public final class PhantomDuel
 		final Bout bout = _bouts.get(hunter.getObjectId());
 		if ((bout != null) || hunter.isInDuel())
 		{
-			return (bout != null) && (challenger != null) && (bout.other(hunter) == challenger) ? "уже идёт к тебе на дуэль" : "уже на дуэли";
+			return (bout != null) && (challenger != null) && (bout.other(hunter) == challenger) ? PhantomText.tr("уже идёт к тебе на дуэль") : PhantomText.tr("уже на дуэли");
 		}
 		if (hunter.isDead())
 		{
-			return "лежит";
+			return PhantomText.tr("лежит");
 		}
 		if (PhantomEvents.getInstance().isBusy(hunter))
 		{
-			return "на PvP-ивенте";
+			return PhantomText.tr("на PvP-ивенте");
 		}
 		if (PhantomOlympiad.getInstance().isBusy(hunter))
 		{
-			return "записан на олимпиаду";
+			return PhantomText.tr("записан на олимпиаду");
 		}
 		if (PhantomRaid.getInstance().raidOf(hunter) != null)
 		{
-			return "в рейде";
+			return PhantomText.tr("в рейде");
 		}
 		if (hunter.isInParty())
 		{
-			return (challenger != null) && hunter.isInParty() && challenger.isInParty() && (hunter.getParty() == challenger.getParty()) ? "вы в одной пати" : "в пати";
+			return (challenger != null) && hunter.isInParty() && challenger.isInParty() && (hunter.getParty() == challenger.getParty()) ? PhantomText.tr("вы в одной пати") : PhantomText.tr("в пати");
 		}
 		if (hunter.isInStoreMode())
 		{
-			return "торгует";
+			return PhantomText.tr("торгует");
 		}
 		return null;
 	}

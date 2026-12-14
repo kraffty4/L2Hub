@@ -594,8 +594,10 @@ def server_build(p: dict, out: Out = print) -> None:
     # в дереве и компилировались дальше (аудит 2026-11-09, build.md 3). Лечится чистым деревом — сверять до copy_module.
     stale = stale_patches(base, patches) + gone_module_files(cid, base)
     if stale:
-        more = f" и ещё {len(stale) - 5}" if len(stale) > 5 else ""
-        out(f"После прошлой сборки сняты или изменены: {', '.join(stale[:5])}{more} — исходники заново с закреплённого коммита")
+        # Оба варианта — целыми строками: «{0}{1}» вплотную английский переводчик окна не разберёт.
+        names = ", ".join(stale[:5])
+        out(f"После прошлой сборки сняты или изменены: {names} и ещё {len(stale) - 5} — исходники заново с закреплённого коммита" if len(stale) > 5
+            else f"После прошлой сборки сняты или изменены: {names} — исходники заново с закреплённого коммита")
         reset_sources(p, src, base, out)
         module = copy_module(cid, src, base, out, fresh=True)
     else:

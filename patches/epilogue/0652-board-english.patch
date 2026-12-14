@@ -1,0 +1,341 @@
+L2Hub Gracia Epilogue: английский для доски Alt+B после 0512 (L2HubBoard.java): заголовки «Баффер», «GM-шоп», «Напарники»,
+«Пешки», «Мои наборы», «Уровни навыков», «Грузоподъёмность», «Расширение инвентаря», «Цвет ника и титула» и пометки о выключенных
+разделах, категории бафов, кнопки баффера и GM-шопа, страница «Продажа лута», сообщения про бафы, питомца, карму, бой и мирную
+зону, «Сейчас недоступно.» — снова через tr(); недостающие ключи — в L2HUB_EN. Русский текст не меняется.
+
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
+index 4219b750c84f918bf0c982fdd78f207a97affe0f..f85585bbbe2cbe772c53bd20599d722e103a5b33 100644
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
+@@ -221,7 +221,24 @@ public class L2HubBoard implements IParseBoardHandler
+ 		java.util.Map.entry("Сколько очков:", "Points:"),
+ 		java.util.Map.entry("Снять", "Clear"),
+ 		java.util.Map.entry("С кармой остальная доска закрыта. Счётчик PK не меняется.", "With karma the rest of the board is closed. The PK count stays."),
+-		java.util.Map.entry("С проклятым оружием карма не снимается.", "Karma cannot be cleared with a cursed weapon."));
++		java.util.Map.entry("С проклятым оружием карма не снимается.", "Karma cannot be cleared with a cursed weapon."),
++		java.util.Map.entry("Мои наборы", "My sets"),
++		java.util.Map.entry("Воинский набор", "Fighter set"),
++		java.util.Map.entry("Магический набор", "Mage set"),
++		java.util.Map.entry("Комбо", "Combo"),
++		java.util.Map.entry("Продажа лута", "Loot sale"),
++		java.util.Map.entry("<br>В торговом окне выбери вкладку продажи,<br>вещи и количество, затем подтверди продажу.<br><br>", "<br>In the trade window pick the Sell tab,<br>the items and amounts, then confirm the sale.<br><br>"),
++		java.util.Map.entry("Выкуп — по обычным ценам NPC.<br>Вкладка покупки здесь пустая.<br><br>", "Items are bought at normal NPC prices.<br>The Buy tab is empty here.<br><br>"),
++		java.util.Map.entry("Открыть продажу", "Open the sale"),
++		java.util.Map.entry("В GM-шоп", "To the GM Shop"),
++		java.util.Map.entry("Продать лут", "Sell loot"),
++		java.util.Map.entry("Грузоподъёмность", "Weight limit"),
++		java.util.Map.entry("Уровни навыков", "Skill levels"),
++		java.util.Map.entry("Расширение инвентаря", "Inventory expansion"),
++		java.util.Map.entry("Цвет ника и титула", "Name and title color"),
++		java.util.Map.entry("Сейчас объявление войны недоступно. Подробность — в системном чате.", "Declaring war is not available now. Details are in the system chat."),
++		java.util.Map.entry("Сейчас недоступно.", "Not available now."),
++		java.util.Map.entry("Сейчас набор в клан недоступен. Подробность — в системном чате.", "Clan recruiting is not available now. Details are in the system chat."));
+ 	
+ 	private static boolean l2hubEnglish()
+ 	{
+@@ -342,27 +359,27 @@ public class L2HubBoard implements IParseBoardHandler
+ 		final String html;
+ 		if (args[0].equalsIgnoreCase(BUFF))
+ 		{
+-			html = townOn("TownBuffer") ? buffer(player, args) : page(player, "Баффер", "<br><font color=\"808080\">Баффер выключен в настройках сервера (L2HubTown.ini, TownBuffer).</font>");
++			html = townOn("TownBuffer") ? buffer(player, args) : page(player, tr("Баффер"), tr("<br><font color=\"808080\">Баффер выключен в настройках сервера (L2HubTown.ini, TownBuffer).</font>"));
+ 		}
+ 		else if (args[0].equalsIgnoreCase(SHOP))
+ 		{
+-			html = townOn("TownGmShop") ? shop(player, args) : page(player, "GM-шоп", "<br><font color=\"808080\">GM-шоп выключен в настройках сервера (L2HubTown.ini, TownGmShop).</font>");
++			html = townOn("TownGmShop") ? shop(player, args) : page(player, tr("GM-шоп"), tr("<br><font color=\"808080\">GM-шоп выключен в настройках сервера (L2HubTown.ini, TownGmShop).</font>"));
+ 		}
+ 		else if (args[0].equalsIgnoreCase(WEIGHT))
+ 		{
+-			html = page(player, "Грузоподъёмность", local.l2.PaidCarryWeight.board(player,args));
++			html = page(player, tr("Грузоподъёмность"), local.l2.PaidCarryWeight.board(player,args));
+ 		}
+ 		else if (args[0].equalsIgnoreCase(SKILL_LEVELS))
+ 		{
+-			html = page(player, "Уровни навыков", local.l2.SkillLevelChoice.board(player, args));
++			html = page(player, tr("Уровни навыков"), local.l2.SkillLevelChoice.board(player, args));
+ 		}
+ 		else if (args[0].equalsIgnoreCase(INVENTORY))
+ 		{
+-			html = page(player, "Расширение инвентаря", local.l2.PaidInventory.board(player, args));
++			html = page(player, tr("Расширение инвентаря"), local.l2.PaidInventory.board(player, args));
+ 		}
+ 		else if (args[0].equalsIgnoreCase(COLORS))
+ 		{
+-			html = page(player, "Цвет ника и титула", local.l2.PaidColors.board(player, args));
++			html = page(player, tr("Цвет ника и титула"), local.l2.PaidColors.board(player, args));
+ 		}
+ 		else if (args[0].equalsIgnoreCase(BUDDY))
+ 		{
+@@ -372,7 +389,7 @@ public class L2HubBoard implements IParseBoardHandler
+ 		{
+ 			html = page(player, tr("Клан"), clanTabs(WARS) + (canUse(player)
+ 				? CommunityClanWars.board(player, args)
+-				: "Сейчас объявление войны недоступно. Подробность — в системном чате."));
++				: tr("Сейчас объявление войны недоступно. Подробность — в системном чате.")));
+ 		}
+ 		else if (args[0].equalsIgnoreCase(CLAN))
+ 		{
+@@ -384,7 +401,7 @@ public class L2HubBoard implements IParseBoardHandler
+ 			{
+ 				MultisellData.getInstance().separateAndSendFromBoard(MEDAL_SHOP, player);
+ 			}
+-			html = page(player, PhantomEventBoard.title(), canOpen(player) ? PhantomEventBoard.getInstance().page(player, args) + medals(player) + L2HubYogi.card(player) + eventLogoutNote(player) : "Сейчас недоступно.");
++			html = page(player, PhantomEventBoard.title(), canOpen(player) ? PhantomEventBoard.getInstance().page(player, args) + medals(player) + L2HubYogi.card(player) + eventLogoutNote(player) : tr("Сейчас недоступно."));
+ 		}
+ 		else if (args[0].equalsIgnoreCase(HUNTERS))
+ 		{
+@@ -554,7 +571,7 @@ public class L2HubBoard implements IParseBoardHandler
+ 		final boolean forPet = (args.length > 2) && args[args.length - 1].equalsIgnoreCase("pet");
+ 		if (action.equals("schemes") || action.startsWith("scheme_"))
+ 		{
+-			return page(player, "Мои наборы", L2HubBufferSchemes.handle(player, args));
++			return page(player, tr("Мои наборы"), L2HubBufferSchemes.handle(player, args));
+ 		}
+ 		switch (action)
+ 		{
+@@ -567,7 +584,7 @@ public class L2HubBoard implements IParseBoardHandler
+ 					final Creature target = pet ? player.getSummon() : player;
+ 					if (target == null)
+ 					{
+-						player.sendMessage("У тебя нет питомца.");
++						player.sendMessage(tr("У тебя нет питомца."));
+ 					}
+ 					else
+ 					{
+@@ -579,7 +596,7 @@ public class L2HubBoard implements IParseBoardHandler
+ 								count++;
+ 							}
+ 						}
+-						player.sendMessage("Бафы наложены: " + count + ".");
++						player.sendMessage(tr("Бафы наложены: ") + count + ".");
+ 					}
+ 				}
+ 				break;
+@@ -594,11 +611,11 @@ public class L2HubBoard implements IParseBoardHandler
+ 					final BuffSkillHolder holder = table.getAvailableBuff(category, parseInt(args[2]));
+ 					if (target == null)
+ 					{
+-						player.sendMessage("У тебя нет питомца.");
++						player.sendMessage(tr("У тебя нет питомца."));
+ 					}
+ 					else if ((holder == null) || !table.getSkillsIdsByType(category).contains(holder.getId()))
+ 					{
+-						player.sendMessage("Такого бафа у баффера нет.");
++						player.sendMessage(tr("Такого бафа у баффера нет."));
+ 					}
+ 					else if (pay(player, holder.getPrice()))
+ 					{
+@@ -618,7 +635,7 @@ public class L2HubBoard implements IParseBoardHandler
+ 					{
+ 						player.getSummon().setCurrentHpMp(player.getSummon().getMaxHp(), player.getSummon().getMaxMp());
+ 					}
+-					player.sendMessage("HP, MP и CP восстановлены.");
++					player.sendMessage(tr("HP, MP и CP восстановлены."));
+ 				}
+ 				break;
+ 			}
+@@ -629,7 +646,7 @@ public class L2HubBoard implements IParseBoardHandler
+ 				{
+ 					player.getEffectList().stopAllBuffs(true);
+ 					player.getEffectList().stopAllDances(true);
+-					player.sendMessage("Бафы сняты.");
++					player.sendMessage(tr("Бафы сняты."));
+ 				}
+ 				break;
+ 			}
+@@ -642,7 +659,7 @@ public class L2HubBoard implements IParseBoardHandler
+ 				break;
+ 			}
+ 		}
+-		return page(player, "Баффер", bufferContent(player, table, types, category, forPet && player.hasSummon()));
++		return page(player, tr("Баффер"), bufferContent(player, table, types, category, forPet && player.hasSummon()));
+ 	}
+ 
+ 	/**
+@@ -685,12 +702,12 @@ public class L2HubBoard implements IParseBoardHandler
+ 		final String suffix = pet ? " pet" : "";
+ 		final int width = summon ? 480 : 520;
+ 		final StringBuilder sb = new StringBuilder(12288);
+-		sb.append(button("Мои наборы", BUFF + " schemes", 150)).append("<br>");
++		sb.append(button(tr("Мои наборы"), BUFF + " schemes", 150)).append("<br>");
+ 		sb.append("<table width=").append(width).append("><tr>");
+-		sb.append("<td align=center>").append(button("Воинский набор", BUFF + " set fighter" + suffix, summon ? 110 : 120)).append("</td>");
+-		sb.append("<td align=center>").append(button("Магический набор", BUFF + " set mage" + suffix, summon ? 110 : 120)).append("</td>");
+-		sb.append("<td align=center>").append(button("Хил", BUFF + " heal " + category + suffix, summon ? 110 : 120)).append("</td>");
+-		sb.append("<td align=center>").append(button("Снять бафы", BUFF + " cancel " + category + suffix, summon ? 110 : 120)).append("</td>");
++		sb.append("<td align=center>").append(button(tr("Воинский набор"), BUFF + " set fighter" + suffix, summon ? 110 : 120)).append("</td>");
++		sb.append("<td align=center>").append(button(tr("Магический набор"), BUFF + " set mage" + suffix, summon ? 110 : 120)).append("</td>");
++		sb.append("<td align=center>").append(button(tr("Хил"), BUFF + " heal " + category + suffix, summon ? 110 : 120)).append("</td>");
++		sb.append("<td align=center>").append(button(tr("Снять бафы"), BUFF + " cancel " + category + suffix, summon ? 110 : 120)).append("</td>");
+ 		sb.append("</tr></table><br>").append(button(tr("Фуллбаф мне"), BUFF + " set auto", 150));
+ 		sb.append("<br><font color=\"B09878\">").append(tr("Фуллбаф по классу")).append("</font><br1><table width=").append(width).append("><tr>");
+ 		for (String[] role : ROLES)
+@@ -722,7 +739,7 @@ public class L2HubBoard implements IParseBoardHandler
+ 		}
+ 		sb.append("</tr></table><br>");
+ 
+-		sb.append("<font color=\"LEVEL\">").append(categoryName(category)).append("</font> — нажми на иконку, чтобы наложить баф").append(pet ? tr(" питомцу") : "").append("<br1>");
++		sb.append("<font color=\"LEVEL\">").append(categoryName(category)).append(tr("</font> — нажми на иконку, чтобы наложить баф")).append(pet ? tr(" питомцу") : "").append("<br1>");
+ 		sb.append(iconGrid(table, category, suffix));
+ 		return sb.toString();
+ 	}
+@@ -773,7 +790,7 @@ public class L2HubBoard implements IParseBoardHandler
+ 	{
+ 		if (CommunityBoardConfig.COMMUNITYBOARD_KARMA_DISABLED && (player.getKarma() > 0))
+ 		{
+-			player.sendMessage("С кармой доской пользоваться нельзя.");
++			player.sendMessage(tr("С кармой доской пользоваться нельзя."));
+ 			return false;
+ 		}
+ 		return notBusy(player);
+@@ -786,13 +803,13 @@ public class L2HubBoard implements IParseBoardHandler
+ 	{
+ 		if (CommunityBoardConfig.COMMUNITYBOARD_COMBAT_DISABLED && (player.isCastingNow() || player.isInCombat() || player.isInDuel() || player.isInOlympiadMode() || player.isInsideZone(ZoneId.SIEGE) || player.isInsideZone(ZoneId.PVP) || (player.getPvpFlag() > 0) || player.isAlikeDead() || player.isOnEvent() || player.isInStoreMode()))
+ 		{
+-			player.sendMessage("Сейчас нельзя: ты в бою, мёртв или на событии.");
++			player.sendMessage(tr("Сейчас нельзя: ты в бою, мёртв или на событии."));
+ 			return false;
+ 		}
+ 
+ 		if (CommunityBoardConfig.COMMUNITYBOARD_PEACE_ONLY && !player.isInsideZone(ZoneId.PEACE))
+ 		{
+-			player.sendMessage("Доской можно пользоваться только в мирной зоне.");
++			player.sendMessage(tr("Доской можно пользоваться только в мирной зоне."));
+ 			return false;
+ 		}
+ 		return true;
+@@ -804,31 +821,31 @@ public class L2HubBoard implements IParseBoardHandler
+ 		{
+ 			case "buffs":
+ 			{
+-				return "Бафы";
++				return tr("Бафы");
+ 			}
+ 			case "dances":
+ 			{
+-				return "Танцы";
++				return tr("Танцы");
+ 			}
+ 			case "songs":
+ 			{
+-				return "Песни";
++				return tr("Песни");
+ 			}
+ 			case "chants":
+ 			{
+-				return "Чанты";
++				return tr("Чанты");
+ 			}
+ 			case "combined":
+ 			{
+-				return "Комбо";
++				return tr("Комбо");
+ 			}
+ 			case "special":
+ 			{
+-				return "Особые";
++				return tr("Особые");
+ 			}
+ 			case "resist":
+ 			{
+-				return "Резисты";
++				return tr("Резисты");
+ 			}
+ 			default:
+ 			{
+@@ -862,9 +879,9 @@ public class L2HubBoard implements IParseBoardHandler
+ 					}
+ 				}, 100);
+ 			}
+-			return page(player, "Продажа лута", "<br>В торговом окне выбери вкладку продажи,<br>вещи и количество, затем подтверди продажу.<br><br>"
+-				+ "Выкуп — по обычным ценам NPC.<br>Вкладка покупки здесь пустая.<br><br>"
+-				+ button("Открыть продажу", SHOP + " sell", 170) + "<br>" + button("В GM-шоп", SHOP, 150));
++			return page(player, tr("Продажа лута"), tr("<br>В торговом окне выбери вкладку продажи,<br>вещи и количество, затем подтверди продажу.<br><br>")
++				+ tr("Выкуп — по обычным ценам NPC.<br>Вкладка покупки здесь пустая.<br><br>")
++				+ button(tr("Открыть продажу"), SHOP + " sell", 170) + "<br>" + button(tr("В GM-шоп"), SHOP, 150));
+ 		}
+ 		int pageId = 0;
+ 		if ((args.length > 3) && args[1].equalsIgnoreCase("ms"))
+@@ -889,7 +906,7 @@ public class L2HubBoard implements IParseBoardHandler
+ 		}
+ 		if (htm == null)
+ 		{
+-			return page(player, "GM-шоп", "Нет страниц GM-шопа (NPC " + npcId + ").");
++			return page(player, tr("GM-шоп"), tr("Нет страниц GM-шопа (NPC ") + npcId + ").");
+ 		}
+ 
+ 		final Matcher body = BODY.matcher(htm);
+@@ -898,9 +915,9 @@ public class L2HubBoard implements IParseBoardHandler
+ 		content = NPC_MULTISELL.matcher(content).replaceAll("bypass " + SHOP + " ms $1 " + pageId);
+ 		if (pageId > 0)
+ 		{
+-			content = button("В начало GM-шопа", SHOP, 150) + "<br>" + content;
++			content = button(tr("В начало GM-шопа"), SHOP, 150) + "<br>" + content;
+ 		}
+-		content = button("Продать лут", SHOP + " sell", 170) + "<br>" + content;
++		content = button(tr("Продать лут"), SHOP + " sell", 170) + "<br>" + content;
+ 		if ((pageId == 0) && townOn(L2HubKits.KEY))
+ 		{
+ 			content = button(tr("Стартовые наборы"), L2HubKits.COMMAND, 170) + "<br>" + content;
+@@ -921,7 +938,7 @@ public class L2HubBoard implements IParseBoardHandler
+ 	{
+ 		if (!PhantomsConfig.PHANTOMS_ENABLED)
+ 		{
+-			return page(player, "Напарники", "Напарники выключены (EnablePhantoms в Phantoms.ini).");
++			return page(player, tr("Напарники"), tr("Напарники выключены (EnablePhantoms в Phantoms.ini)."));
+ 		}
+ 
+ 		if (args.length > 1)
+@@ -936,7 +953,7 @@ public class L2HubBoard implements IParseBoardHandler
+ 		{
+ 			PhantomUi.reopen(player);
+ 		}
+-		return page(player, "Напарники", PhantomUi.render(player, "bypass " + BUDDY));
++		return page(player, tr("Напарники"), PhantomUi.render(player, "bypass " + BUDDY));
+ 	}
+ 
+ 	// ---------- Мир ----------
+@@ -976,7 +993,7 @@ public class L2HubBoard implements IParseBoardHandler
+ 	{
+ 		if (!PhantomsConfig.PHANTOMS_ENABLED)
+ 		{
+-			return page(player, "Пешки", "Фантомы выключены (EnablePhantoms в Phantoms.ini).");
++			return page(player, tr("Пешки"), tr("Фантомы выключены (EnablePhantoms в Phantoms.ini)."));
+ 		}
+ 
+ 		int i = 1;
+@@ -993,7 +1010,7 @@ public class L2HubBoard implements IParseBoardHandler
+ 			}
+ 			i = 3;
+ 		}
+-		return page(player, "Пешки", PhantomHunterUi.board(player, args.length > i ? args[i] : null, args.length > (i + 1) ? parseInt(args[i + 1]) : 0, "bypass " + HUNTERS));
++		return page(player, tr("Пешки"), PhantomHunterUi.board(player, args.length > i ? args[i] : null, args.length > (i + 1) ? parseInt(args[i + 1]) : 0, "bypass " + HUNTERS));
+ 	}
+ 
+ 	// ---------- Клан ----------
+@@ -1023,7 +1040,7 @@ public class L2HubBoard implements IParseBoardHandler
+ 	{
+ 		if (!canUse(player))
+ 		{
+-			return "Сейчас набор в клан недоступен. Подробность — в системном чате.";
++			return tr("Сейчас набор в клан недоступен. Подробность — в системном чате.");
+ 		}
+ 
+ 		String[] rest = args;
+@@ -1268,13 +1285,13 @@ public class L2HubBoard implements IParseBoardHandler
+ 	{
+ 		if (CommunityBoardConfig.COMMUNITYBOARD_KARMA_DISABLED && (player.getKarma() > 0))
+ 		{
+-			player.sendMessage("С кармой доской пользоваться нельзя.");
++			player.sendMessage(tr("С кармой доской пользоваться нельзя."));
+ 			return false;
+ 		}
+ 
+ 		if (CommunityBoardConfig.COMMUNITYBOARD_PEACE_ONLY && !player.isInsideZone(ZoneId.PEACE))
+ 		{
+-			player.sendMessage("Доской можно пользоваться только в мирной зоне.");
++			player.sendMessage(tr("Доской можно пользоваться только в мирной зоне."));
+ 			return false;
+ 		}
+ 		return true;

@@ -15,13 +15,21 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def touched(patch: Path) -> set[str]:
-    return {m.decode() for m in re.findall(rb"(?m)^diff --git a/(\S+) b/", patch.read_bytes())}
+    # Не только «diff --git»: часть патчей (0402, 0403, 0420 у High Five) — голый unified diff с одними «--- a/» и «+++ b/».
+    data = patch.read_bytes()
+    found = {m.decode() for m in re.findall(rb"(?m)^diff --git a/(\S+) b/", data)}
+    found |= {m.decode() for m in re.findall(rb"(?m)^\+\+\+ b/(\S+)", data)}
+    found |= {m.decode() for m in re.findall(rb"(?m)^--- a/(\S+)", data)}
+    return found
 
 
 def later(cid: str, name: str, files: list[str]) -> list[Path]:
     """Патчи хроники после name (по имени, как их накладывает сборка), которые трогают те же файлы."""
     want = set(files)
     rest = [(p, touched(p)) for p in sorted((ROOT / "patches" / cid).glob("*.patch")) if p.name > name]
+    glue = ROOT / "phantoms" / cid / "glue.patch"  # сборка накладывает его последним, поверх всех patches/<id>
+    if glue.is_file():
+        rest.append((glue, touched(glue)))
     picked: set[Path] = set()
     while found := [p for p, rels in rest if p not in picked and rels & want]:  # и те, что пересекаются с выбранными: иначе те не снять
         picked.update(found)

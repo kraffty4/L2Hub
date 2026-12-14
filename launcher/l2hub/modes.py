@@ -250,11 +250,51 @@ def sync_language(p: dict, lang: str) -> None:
     модуля фантомов файла нет — ничего. Сбой записи старт не ломает."""
     if p.get("type") != "mobius":
         return
+    before = world_language(p)
     try:
         configs.ensure_value(catalog.server_dir(p), paths.BACKUPS / "config" / p["id"], "game", "L2HubWorld.ini", "L2HubLanguage", lang,
                              "Язык текстов модов L2Hub в игре: ru | en. Пишет лаунчер по языку интерфейса перед запуском.")
     except (OSError, ValueError, KeyError):
-        pass
+        return
+    if before is not None and before != lang:
+        reset_character_language(p)
+
+
+def brains_enabled(p: dict) -> bool | None:
+    """Главный выключатель мозгов — FakePlayerBrain в FakePlayers.ini (выключатель «brains» в server_modes.json): без него
+    сервер не шлёт модели ни болтовню фейков, напарников и пешек, ни решения стратега — остаются правила и заготовки.
+    None — у сборки такого ключа нет (не Mobius с модулем фантомов)."""
+    if p.get("type") != "mobius":
+        return None
+    try:
+        v = _read(p, "FakePlayers.ini", "FakePlayerBrain")
+    except (OSError, ValueError, KeyError):
+        return None
+    return None if v is None else v.strip().lower() == "true"
+
+
+def world_language(p: dict) -> str | None:
+    """Язык мира по L2HubWorld.ini: ru | en; ключа нет — ru (так читает сервер); нет самого файла (сборка без модуля) — None."""
+    try:
+        text = (catalog.server_dir(p) / "game" / "config" / "Custom" / "L2HubWorld.ini").read_bytes().decode("utf-8-sig", errors="replace")
+    except OSError:
+        return None
+    m = re.search(r"^[ \t]*L2HubLanguage[ \t]*=[ \t]*(\S+)", text, re.MULTILINE)
+    return m.group(1).strip().lower() if m else "ru"
+
+
+def reset_character_language(p: dict) -> bool:
+    """Язык мира сменился — забыть язык, запомненный у персонажей (characters.language): Mobius хранит его у каждого, и
+    персонаж, игравший в русском мире, после переключения мира на английский продолжал бы видеть русские страницы и
+    сообщения, пока сам не наберёт .lang. Без записи персонаж получает язык мира; свой выбор игрок вернёт командой .lang.
+    Зовётся перед стартом гейма, когда база уже поднята; база недоступна или колонки нет — ничего, запуск не срывается."""
+    try:
+        if not servers.db_query(p, "SHOW COLUMNS FROM characters LIKE 'language'"):
+            return False
+        servers.db_query(p, "UPDATE characters SET language=NULL WHERE language IS NOT NULL")
+        return True
+    except Exception:  # noqa: BLE001 — язык уже записан в конфиг; запуск важнее
+        return False
 
 
 def sync_mind(p: dict) -> None:

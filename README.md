@@ -63,6 +63,7 @@ L2Hub is made together, as equals:
 - [selaquik](https://github.com/selaquik)
 - [Лев Кейвилл](https://github.com/levkeyvill)
 - [apophuy](https://github.com/Apophuy)
+- [aegames1](https://github.com/aegames1)
 
 ## Licenses and thanks
 

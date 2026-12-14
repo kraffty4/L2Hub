@@ -1,0 +1,112 @@
+--- a/java/org/l2jmobius/gameserver/data/xml/InitialShortcutData.java
++++ b/java/org/l2jmobius/gameserver/data/xml/InitialShortcutData.java
+@@ -26,6 +26,7 @@
+ import java.util.HashMap;
+ import java.util.List;
+ import java.util.Map;
++import java.util.Objects;
+ import java.util.logging.Logger;
+ 
+ import org.w3c.dom.Document;
+@@ -41,6 +42,7 @@
+ import org.l2jmobius.gameserver.entity.actor.holders.player.MacroCmd;
+ import org.l2jmobius.gameserver.entity.actor.holders.player.Shortcut;
+ import org.l2jmobius.gameserver.entity.item.instance.Item;
++import org.l2jmobius.gameserver.managers.phantom.PhantomText;
+ import org.l2jmobius.gameserver.network.serverpackets.ShortcutRegister;
+ 
+ /**
+@@ -252,7 +254,7 @@
+ 				}
+ 				case MACRO:
+ 				{
+-					final Macro macro = _macroPresets.get(shortcutId);
++					final Macro macro = localizedMacro(_macroPresets.get(shortcutId));
+ 					if (macro == null)
+ 					{
+ 						continue;
+@@ -298,7 +300,7 @@
+ 					}
+ 					case MACRO:
+ 					{
+-						final Macro macro = _macroPresets.get(shortcutId);
++						final Macro macro = localizedMacro(_macroPresets.get(shortcutId));
+ 						if (macro == null)
+ 						{
+ 							continue;
+@@ -317,6 +319,55 @@
+ 		}
+ 	}
+ 	
++	/**
++	 * L2Hub: служебный макрос (10100–10131) с именем и описанием на языке мира, как на High Five.
++	 * @param macro заготовка из initialShortcuts.xml (имя и описание по-русски)
++	 * @return та же заготовка в русском мире, копия с английскими текстами — в английском
++	 */
++	private static Macro localizedMacro(Macro macro)
++	{
++		if ((macro == null) || (macro.getId() < 10100) || (macro.getId() > 10131))
++		{
++			return macro;
++		}
++		
++		final String name = PhantomText.tr(macro.getName());
++		final String descr = macro.getDescr() == null ? null : PhantomText.tr(macro.getDescr());
++		return name.equals(macro.getName()) && Objects.equals(descr, macro.getDescr()) ? macro : new Macro(macro.getId(), macro.getIcon(), name, descr, macro.getAcronym(), macro.getCommands());
++	}
++	
++	/**
++	 * L2Hub: служебные макросы уже созданного персонажа — на язык мира при входе в игру. Трогает только макрос, который игрок
++	 * не менял: одна команда, как в заготовке, имя и описание заготовки по-русски или по-английски. Значок и сокращение
++	 * остаются игрока; в русском мире английские имена возвращаются к русским.
++	 * @param player персонаж
++	 */
++	public void localizeServiceMacros(Player player)
++	{
++		for (Macro macro : new ArrayList<>(player.getMacros().getAllMacroses().values()))
++		{
++			final Macro preset = _macroPresets.get(macro.getId());
++			if ((preset == null) || (macro.getId() < 10100) || (macro.getId() > 10131) || (macro.getCommands().size() != 1) || (preset.getCommands().size() != 1))
++			{
++				continue;
++			}
++			
++			final String command = macro.getCommands().getFirst().getCmd();
++			final boolean sameName = Objects.equals(macro.getName(), preset.getName()) || Objects.equals(macro.getName(), PhantomText.en(preset.getName()));
++			final boolean sameDescr = Objects.equals(macro.getDescr(), preset.getDescr()) || ((preset.getDescr() != null) && Objects.equals(macro.getDescr(), PhantomText.en(preset.getDescr())));
++			if (!sameName || !sameDescr || (command == null) || !command.equals(preset.getCommands().getFirst().getCmd()))
++			{
++				continue;
++			}
++			
++			final Macro localized = localizedMacro(preset);
++			if (!Objects.equals(macro.getName(), localized.getName()) || !Objects.equals(macro.getDescr(), localized.getDescr()))
++			{
++				player.registerMacro(new Macro(macro.getId(), macro.getIcon(), localized.getName(), localized.getDescr(), macro.getAcronym(), macro.getCommands()));
++			}
++		}
++	}
++	
+ 	public static InitialShortcutData getInstance()
+ 	{
+ 		return SingletonHolder.INSTANCE;
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java
+@@ -48,6 +48,7 @@
+ import org.l2jmobius.gameserver.data.xml.AdminData;
+ import org.l2jmobius.gameserver.data.xml.BeautyShopData;
+ import org.l2jmobius.gameserver.data.xml.ClanHallData;
++import org.l2jmobius.gameserver.data.xml.InitialShortcutData;
+ import org.l2jmobius.gameserver.data.xml.MableGameData;
+ import org.l2jmobius.gameserver.data.xml.SkillTreeData;
+ import org.l2jmobius.gameserver.entity.World;
+@@ -385,6 +386,9 @@
+ 		// Send Macro List
+ 		player.getMacros().sendAllMacros();
+ 		
++		// L2Hub: служебные макросы — на языке мира (неизменённые заготовки 10100–10131).
++		InitialShortcutData.getInstance().localizeServiceMacros(player);
++		
+ 		// Send Teleport Bookmark List.
+ 		player.sendPacket(new ExGetBookMarkInfoPacket(player));
+ 		

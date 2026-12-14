@@ -33,6 +33,8 @@ import org.l2jmobius.gameserver.entity.actor.enums.player.PlayerClass;
 import org.l2jmobius.gameserver.entity.clan.Clan;
 import org.l2jmobius.gameserver.entity.clan.ClanAccess;
 
+import static org.l2jmobius.gameserver.managers.phantom.PhantomText.tr;
+
 /** Open recruitment for human clans. Membership still uses the normal Mobius join path. */
 public final class PhantomClanRecruitment
 {
@@ -59,12 +61,12 @@ public final class PhantomClanRecruitment
 		{
 			for (Role role : values())
 			{
-				if (role.name().equalsIgnoreCase(value) || role.label.equals(value))
+				if (role.name().equalsIgnoreCase(value) || role.label.equals(value) || tr(role.label).equals(value))
 				{
 					return role;
 				}
 			}
-			throw new IllegalArgumentException("Неизвестная роль.");
+			throw new IllegalArgumentException(tr("Неизвестная роль."));
 		}
 	}
 
@@ -112,7 +114,7 @@ public final class PhantomClanRecruitment
 		{
 			if ((from < 1) || (to > 85) || (from > to) || (wanted == null))
 			{
-				throw new IllegalArgumentException("Укажи уровни от 1 до 85: минимум не выше максимума.");
+				throw new IllegalArgumentException(tr("Укажи уровни от 1 до 85: минимум не выше максимума."));
 			}
 			min = from;
 			max = to;
@@ -218,7 +220,7 @@ public final class PhantomClanRecruitment
 				final int count = fill(state, clan, leader, hunters, 3, now);
 				if (count > 0)
 				{
-					leader.sendMessage("Набор в клан: новых заявок — " + count + ". Alt+B → Набор в клан.");
+					leader.sendMessage(String.format(tr("Набор в клан: новых заявок — %d. Alt+B → Набор в клан."), count));
 				}
 				dirty = true;
 			}
@@ -351,11 +353,11 @@ public final class PhantomClanRecruitment
 		final Clan clan = player.getClan();
 		if (clan == null)
 		{
-			return "Для набора пешек сначала вступи в клан или создай свой.";
+			return tr("Для набора пешек сначала вступи в клан или создай свой.");
 		}
 		if (!enabled())
 		{
-			return "Набор пешек отключён в настройках сервера.";
+			return tr("Набор пешек отключён в настройках сервера.");
 		}
 		final State state = _states.computeIfAbsent(clan.getId(), State::new);
 		final Set<Integer> selected = _selected.computeIfAbsent(player.getObjectId(), id -> new HashSet<>());
@@ -371,19 +373,19 @@ public final class PhantomClanRecruitment
 			{
 				if (!enabled())
 				{
-					throw new IllegalArgumentException("Набор пешек отключён в настройках сервера.");
+					throw new IllegalArgumentException(tr("Набор пешек отключён в настройках сервера."));
 				}
 				if (action.equals("open") || action.equals("close"))
 				{
 					if (!leader)
 					{
-						throw new IllegalArgumentException("Открывать и настраивать набор может глава клана.");
+						throw new IllegalArgumentException(tr("Открывать и настраивать набор может глава клана."));
 					}
 					if (action.equals("open"))
 					{
 						if (args.length != 5)
 						{
-							throw new IllegalArgumentException("Укажи минимальный и максимальный уровень и роль.");
+							throw new IllegalArgumentException(tr("Укажи минимальный и максимальный уровень и роль."));
 						}
 						final boolean wasOpen = state.open;
 						state.configure(Integer.parseInt(args[2]), Integer.parseInt(args[3]), Role.parse(args[4]));
@@ -394,12 +396,12 @@ public final class PhantomClanRecruitment
 							fill(state, clan, player, new ArrayList<>(World.getPlayers()), MAX_APPLICATIONS, now);
 						}
 						state.nextFill = now + FILL_GAP;
-						message = "Набор открыт. Подходящие свободные пешки подают заявки.";
+						message = tr("Набор открыт. Подходящие свободные пешки подают заявки.");
 					}
 					else
 					{
 						state.open = false;
-						message = "Набор закрыт. Уже поданные заявки остаются в списке.";
+						message = tr("Набор закрыт. Уже поданные заявки остаются в списке.");
 					}
 					dirty = true;
 				}
@@ -407,7 +409,7 @@ public final class PhantomClanRecruitment
 				{
 					if (!recruiter)
 					{
-						throw new IllegalArgumentException("Для работы с заявками нужны права приглашать в клан.");
+						throw new IllegalArgumentException(tr("Для работы с заявками нужны права приглашать в клан."));
 					}
 					if (action.equals("pick"))
 					{
@@ -423,12 +425,12 @@ public final class PhantomClanRecruitment
 						if (state.pending.containsKey(id))
 						{
 							state.decline(id, now);
-							message = "Заявка отклонена. Эта пешка не подаст её повторно в течение часа.";
+							message = tr("Заявка отклонена. Эта пешка не подаст её повторно в течение часа.");
 							dirty = true;
 						}
 						else
 						{
-							message = "Заявка уже недоступна.";
+							message = tr("Заявка уже недоступна.");
 						}
 					}
 					else if (action.equals("accept") || action.equals("acceptselected"))
@@ -447,7 +449,7 @@ public final class PhantomClanRecruitment
 							{
 								if ((hunter == null) || !hunter.isOnline())
 								{
-									message = "Часть пешек пока не в сети. Их заявки сохранены.";
+									message = tr("Часть пешек пока не в сети. Их заявки сохранены.");
 									continue;
 								}
 								if (!eligible(hunter, clan) || !state.matches(hunter.getLevel(), role(hunter)))
@@ -458,12 +460,12 @@ public final class PhantomClanRecruitment
 								}
 								if (room(clan) == 0)
 								{
-									message = "Достигнут лимит участников клана или пешек.";
+									message = tr("Достигнут лимит участников клана или пешек.");
 									break;
 								}
 								if (!clan.checkClanJoinCondition(player, hunter, 0))
 								{
-									message = "Вступление ограничено правилами клана. Подробность — в системном чате.";
+									message = tr("Вступление ограничено правилами клана. Подробность — в системном чате.");
 									break;
 								}
 								PhantomClans.getInstance().onInvited(player, hunter, 0);
@@ -476,23 +478,23 @@ public final class PhantomClanRecruitment
 								}
 							}
 						}
-						message = (ids.isEmpty() ? "Сначала отметь пешек кнопками «Выбрать»." : "Принято в клан: " + accepted + ". ") + message;
+						message = (ids.isEmpty() ? tr("Сначала отметь пешек кнопками «Выбрать».") : tr("Принято в клан: ") + accepted + ". ") + message;
 					}
 					else
 					{
-						throw new IllegalArgumentException("Неизвестное действие.");
+						throw new IllegalArgumentException(tr("Неизвестное действие."));
 					}
 				}
 			}
 		}
 		catch (IllegalArgumentException | IndexOutOfBoundsException e)
 		{
-			message = e instanceof NumberFormatException || e instanceof IndexOutOfBoundsException ? "Некорректные параметры заявки." : e.getMessage();
+			message = e instanceof NumberFormatException || e instanceof IndexOutOfBoundsException ? tr("Некорректные параметры заявки.") : e.getMessage();
 		}
 		selected.retainAll(state.pending.keySet());
 		if (dirty && !save())
 		{
-			message += " Не удалось сохранить набор на диск; проверь журнал сервера.";
+			message += tr(" Не удалось сохранить набор на диск; проверь журнал сервера.");
 		}
 		return render(state, clan.getName(), clan.getSubPledgeMembersCount(0), clan.getMaxNrOfMembers(0), room(clan),
 			message, leader, recruiter, selected, bypass);
@@ -509,66 +511,66 @@ public final class PhantomClanRecruitment
 		final StringBuilder out = new StringBuilder(10000);
 		out.append("<table width=520><tr><td><font color=\"LEVEL\">").append(escape(clanName)).append("</font></td><td align=right>")
 			.append(members).append(" / ").append(maximum).append("</td></tr></table><br>");
-		out.append("Набор: <font color=\"LEVEL\">").append(state.open ? room > 0 ? "открыт" : "приостановлен — нет мест" : "закрыт").append("</font><br>");
+		out.append(tr("Набор: ")).append("<font color=\"LEVEL\">").append(state.open ? room > 0 ? tr("открыт") : tr("приостановлен — нет мест") : tr("закрыт")).append("</font><br>");
 		if (leader)
 		{
-			out.append("<table width=490><tr><td>Уровень от</td><td>").append(levelCombo("recruitmin", state.min)).append("</td><td>до</td><td>")
-				.append(levelCombo("recruitmax", state.max)).append("</td><td>Роль</td><td><combobox var=\"recruitrole\" width=110 list=\"")
-				.append(state.role.label);
+			out.append("<table width=490><tr><td>").append(tr("Уровень от")).append("</td><td>").append(levelCombo("recruitmin", state.min)).append("</td><td>").append(tr("до")).append("</td><td>")
+				.append(levelCombo("recruitmax", state.max)).append("</td><td>").append(tr("Роль")).append("</td><td><combobox var=\"recruitrole\" width=110 list=\"")
+				.append(tr(state.role.label));
 			for (Role role : Role.values())
 			{
 				if (role != state.role)
 				{
-					out.append(';').append(role.label);
+					out.append(';').append(tr(role.label));
 				}
 			}
 			out.append("\"></td></tr></table><br><table><tr><td>")
-				.append(button(state.open ? "Сохранить фильтр" : "Открыть набор", bypass + " open $recruitmin $recruitmax $recruitrole", 170))
-				.append("</td><td>").append(button("Закрыть набор", bypass + " close", 140)).append("</td></tr></table>");
+				.append(button(state.open ? tr("Сохранить фильтр") : tr("Открыть набор"), bypass + " open $recruitmin $recruitmax $recruitrole", 170))
+				.append("</td><td>").append(button(tr("Закрыть набор"), bypass + " close", 140)).append("</td></tr></table>");
 		}
 		else if (!recruiter)
 		{
-			out.append("Принимать заявки может глава клана или участник с правом приглашения.<br>");
+			out.append(tr("Принимать заявки может глава клана или участник с правом приглашения.")).append("<br>");
 		}
 		if (!message.isEmpty())
 		{
 			out.append("<br><font color=\"LEVEL\">").append(escape(message)).append("</font><br>");
 		}
-		out.append("<br>Заявки: ").append(state.pending.size()).append(" / ").append(MAX_APPLICATIONS)
-			.append(". Выбрано: ").append(selected.size()).append(".<br>");
+		out.append("<br>").append(tr("Заявки: ")).append(state.pending.size()).append(" / ").append(MAX_APPLICATIONS)
+			.append(tr(". Выбрано: ")).append(selected.size()).append(".<br>");
 		if (recruiter)
 		{
-			out.append("<table><tr><td>").append(button("Принять отмеченных", bypass + " acceptselected", 180)).append("</td><td>");
+			out.append("<table><tr><td>").append(button(tr("Принять отмеченных"), bypass + " acceptselected", 180)).append("</td><td>");
 		}
-		out.append(button("Обновить список", bypass + " view", 150));
+		out.append(button(tr("Обновить список"), bypass + " view", 150));
 		if (recruiter)
 		{
 			out.append("</td></tr></table>");
 		}
-		out.append("<br><table width=520 bgcolor=\"171717\"><tr><td width=75></td><td width=95>Имя</td><td width=30>Ур.</td><td width=145>Профессия</td><td width=85></td><td width=85></td></tr>");
+		out.append("<br><table width=520 bgcolor=\"171717\"><tr><td width=75></td><td width=95>").append(tr("Имя")).append("</td><td width=30>").append(tr("Ур.")).append("</td><td width=145>").append(tr("Профессия")).append("</td><td width=85></td><td width=85></td></tr>");
 		for (Applicant applicant : state.pending.values())
 		{
 			out.append("<tr><td>");
 			if (recruiter)
 			{
-				out.append(button(selected.contains(applicant.id()) ? "Выбран" : "Выбрать", bypass + " pick " + applicant.id(), 75));
+				out.append(button(selected.contains(applicant.id()) ? tr("Выбран") : tr("Выбрать"), bypass + " pick " + applicant.id(), 75));
 			}
 			out.append("</td><td>").append(escape(applicant.name())).append("</td><td>").append(applicant.level()).append("</td><td>")
 				.append(escape(applicant.profession())).append("</td><td>");
 			if (recruiter)
 			{
-				out.append(button("Принять", bypass + " accept " + applicant.id(), 80));
+				out.append(button(tr("Принять"), bypass + " accept " + applicant.id(), 80));
 			}
 			out.append("</td><td>");
 			if (recruiter)
 			{
-				out.append(button("Отказать", bypass + " reject " + applicant.id(), 80));
+				out.append(button(tr("Отказать"), bypass + " reject " + applicant.id(), 80));
 			}
 			out.append("</td></tr>");
 		}
-		out.append("</table><br><font color=\"909090\">Заявки подают свободные пешки. Дружба и совместная прокачка не требуются.<br>")
-			.append("До 10 заявок, пополнение — до 3 в минуту, пока глава в игре.<br>Заявка действует час; после отказа — час до повторной.<br>")
-			.append("После вступления пешки продолжают качаться самостоятельно.</font>");
+		out.append("</table><br><font color=\"909090\">").append(tr("Заявки подают свободные пешки. Дружба и совместная прокачка не требуются.")).append("<br>")
+			.append(tr("До 10 заявок, пополнение — до 3 в минуту, пока глава в игре.")).append("<br>").append(tr("Заявка действует час; после отказа — час до повторной.")).append("<br>")
+			.append(tr("После вступления пешки продолжают качаться самостоятельно.")).append("</font>");
 		return out.toString();
 	}
 

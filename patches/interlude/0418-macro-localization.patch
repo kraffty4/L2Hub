@@ -1,0 +1,77 @@
+diff --git a/java/org/l2jmobius/gameserver/data/xml/InitialShortcutData.java b/java/org/l2jmobius/gameserver/data/xml/InitialShortcutData.java
+--- a/java/org/l2jmobius/gameserver/data/xml/InitialShortcutData.java
++++ b/java/org/l2jmobius/gameserver/data/xml/InitialShortcutData.java
+@@ -42,6 +42,7 @@
+ import org.l2jmobius.gameserver.entity.actor.holders.player.Shortcut;
+ import org.l2jmobius.gameserver.entity.item.instance.Item;
+ import org.l2jmobius.gameserver.handler.VoicedCommandHandler;
++import org.l2jmobius.gameserver.managers.phantom.PhantomText;
+ import org.l2jmobius.gameserver.network.serverpackets.ShortcutRegister;
+ 
+ /**
+@@ -256,7 +257,7 @@
+ 				}
+ 				case MACRO:
+ 				{
+-					final Macro macro = _macroPresets.get(shortcutId);
++					final Macro macro = localizedMacro(_macroPresets.get(shortcutId));
+ 					if ((macro == null) || !isAvailable(macro))
+ 					{
+ 						continue;
+@@ -359,8 +360,9 @@
+ 		cleanServiceBar(player);
+ 		final List<Integer> given = new ArrayList<>(player.getVariables().getIntegerList(MACROS_GIVEN));
+ 		final int before = given.size();
+-		for (Macro macro : getGlobalMacros())
+-		{
++		for (Macro preset : getGlobalMacros())
++		{
++			final Macro macro = localizedMacro(preset);
+ 			final Integer id = macro.getId();
+ 			if ((macro == null) || given.contains(id) || !isAvailable(macro))
+ 			{
+@@ -396,10 +398,10 @@
+ 			final Macro preset = _macroPresets.get(macro.getId());
+ 			if (preset == null || macro.getId() < 10100 || macro.getId() > 10131 || macro.getCommands().size() != 1) { continue; }
+ 			final String command = macro.getCommands().getFirst().getCmd();
+-			if ((macro.getName().equals(preset.getName()) && command.equals(preset.getCommands().getFirst().getCmd()))
++			if (((macro.getName().equals(preset.getName()) || macro.getName().equals(PhantomText.en(preset.getName()))) && command.equals(preset.getCommands().getFirst().getCmd()))
+ 				|| macro.getId() == 10113 && macro.getName().equals("Автопоты вкл") && command.equals(".apon")
+ 				|| macro.getId() == 10106 && macro.getName().equals("Автобой") && command.equals(".play"))
+-			{ owned.add(macro.getId()); player.registerMacro(preset); }
++			{ owned.add(macro.getId()); player.registerMacro(localizedMacro(preset)); }
+ 		}
+ 		for (Shortcut shortcut : new ArrayList<>(player.getAllShortcuts()))
+ 		{
+@@ -411,7 +413,7 @@
+ 			final Macro macro = _macroPresets.get(ids[slot]);
+ 			if (player.getShortcut(slot, 1) != null || !isAvailable(macro)) { continue; }
+ 			if (!owned.contains(ids[slot]) && player.getMacros().getAllMacroses().containsKey(ids[slot])) { continue; }
+-			if (!player.getMacros().getAllMacroses().containsKey(ids[slot])) { if (player.getMacros().getAllMacroses().size() >= MAX_MACROS) { continue; } player.registerMacro(macro); }
++			if (!player.getMacros().getAllMacroses().containsKey(ids[slot])) { if (player.getMacros().getAllMacroses().size() >= MAX_MACROS) { continue; } player.registerMacro(localizedMacro(macro)); }
+ 			final Shortcut shortcut = new Shortcut(slot, 1, ShortcutType.MACRO, ids[slot], -1);
+ 			player.registerShortcut(shortcut); player.sendPacket(new ShortcutRegister(shortcut));
+ 		}
+@@ -419,6 +421,22 @@
+ 		org.l2jmobius.gameserver.managers.ShortcutStateSync.send(player);
+ 	}
+ 
++	/**
++	 * L2Hub: служебный макрос 10100–10131 на языке мира — имя и описание через PhantomText.tr; остальные макросы как есть.
++	 * @param macro макрос из initialShortcuts.xml
++	 * @return он же или копия с переведёнными именем и описанием
++	 */
++	private static Macro localizedMacro(Macro macro)
++	{
++		if ((macro == null) || (macro.getId() < 10100) || (macro.getId() > 10131))
++		{
++			return macro;
++		}
++		final String name = PhantomText.tr(macro.getName());
++		final String descr = PhantomText.tr(macro.getDescr());
++		return name.equals(macro.getName()) && descr.equals(macro.getDescr()) ? macro : new Macro(macro.getId(), macro.getIcon(), name, descr, macro.getAcronym(), macro.getCommands());
++	}
++
+ 	public static InitialShortcutData getInstance()
+ 	{
+ 		return SingletonHolder.INSTANCE;

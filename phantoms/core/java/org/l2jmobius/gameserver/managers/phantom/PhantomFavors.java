@@ -257,8 +257,9 @@ public final class PhantomFavors
 	/** Имя спота для реплики: «Talking Island Monsters · Talking Island Village» — только то, что после точки. */
 	private static String place(HuntSpot spot)
 	{
-		final int dot = spot.name.lastIndexOf(" · ");
-		return dot < 0 ? spot.name : spot.name.substring(dot + 3);
+		final String name = PhantomText.spotName(spot.name);
+		final int dot = name.lastIndexOf(" · ");
+		return dot < 0 ? name : name.substring(dot + 3);
 	}
 
 	private static boolean canBuff(Player player)

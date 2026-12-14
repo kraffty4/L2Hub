@@ -28,28 +28,33 @@
   const SEPS = ['. ', ' · ', ' — ', ' – ', '; ', ': ', ', ', ' / ']; // сначала предложения: «А — б. В — г.»
 
   // Русская строка → английская или null, если целиком не перевести: тогда узел остаётся русским (лучше, чем
-  // полурусская каша), а строка попадает в L2I18N.missing — для словаря. Порядок: целиком, по шаблону (подстановки
-  // переводятся тоже), края («· …», «… —», «…», точка в конце), части через разделители, число и слова.
+  // полурусская каша), а строка попадает в L2I18N.missing — для словаря. Порядок: целиком, края «· …» и «… —», по
+  // шаблону (подстановки переводятся тоже), края «…», точка в конце, скобки, части через разделители, число и слова.
   function find(s, depth) {
     const hit = exact.get(s);
     if (hit !== undefined) return hit;
     const dot = exact.get(`${s}.`); // предложение, отрезанное от следующего по «. », — ключ с точкой
     if (dot !== undefined && dot.endsWith('.')) return dot.slice(0, -1);
     if (depth > 5) return null;
+    // «· » и «— » по краям — сначала: ключи без них (i18n_extract, clean), а шаблон «{0} ур.» иначе заберёт «· 3» в
+    // подстановку и выдаст «lv. · 3». Края: не вышло без края — пробуем дальше (разделители, число впереди), а не
+    // сдаёмся: «21:05:00 модель … (адрес)».
+    let m, r;
+    if ((m = /^([·—–]\s+)([\s\S]+)$/.exec(s)) && (r = wrap(m[1], part(m[2], depth), '')) !== null) return r;
+    if ((m = /^([\s\S]+?)(\s+[·—–])$/.exec(s)) && (r = wrap('', part(m[1], depth), m[2])) !== null) return r;
     for (const p of pats) {
-      const m = p.re.exec(s);
-      if (!m) continue;
+      const g = p.re.exec(s);
+      if (!g) continue;
       // Короткий шаблон («{0}к», «у {0}», «{0} по {1}») — только для чисел и латиницы: иначе он съест чужую фразу.
-      if (p.weight < 5 && m.slice(1).some((g) => CYR.test(g))) continue;
-      const groups = p.order.map((_, k) => part(m[k + 1], depth));
+      if (p.weight < 5 && g.slice(1).some((x) => CYR.test(x))) continue;
+      const groups = p.order.map((_, k) => part(g[k + 1], depth));
       if (!groups.includes(null)) return p.en.replace(/\{(\d+)\}/g, (_, i) => groups[p.order.indexOf(+i)]);
     }
-    let m;
-    if ((m = /^([·—–]\s+)([\s\S]+)$/.exec(s))) return wrap(m[1], part(m[2], depth), ''); // ключи без них (i18n_extract, clean)
-    if ((m = /^([\s\S]+?)(\s+[·—–])$/.exec(s))) return wrap('', part(m[1], depth), m[2]);
-    if ((m = /^«([\s\S]+)»$/.exec(s))) return wrap('“', part(m[1], depth), '”');
+    if ((m = /^«([\s\S]+)»$/.exec(s)) && (r = wrap('“', part(m[1], depth), '”')) !== null) return r;
     if ((m = /^([\s\S]+?)([.:!?…]+)$/.exec(s)) && (m[1] = part(m[1], depth)) !== null) return m[1] + m[2];
-    if ((m = /^([\s\S]+?)(\s*\([^А-Яа-яЁё()]*\))$/.exec(s))) return wrap('', part(m[1], depth), m[2]); // «Игрок (0)»
+    if ((m = /^([\s\S]+?)(\s*\([^А-Яа-яЁё()]*\))$/.exec(s)) && (r = wrap('', part(m[1], depth), m[2])) !== null) return r; // «Игрок (0)»
+    // «192.168.2.10 (Локальная сеть)», «друг (хилил, реснул)»: русское в скобках в конце — отдельно от того, что до них.
+    if ((m = /^([\s\S]*?)(\s*\()([^()]+)(\))$/.exec(s)) && (r = part(m[1], depth)) !== null && (m[3] = part(m[3], depth)) !== null) return r + m[2] + m[3] + m[4];
     for (const sep of SEPS) {
       if (!s.includes(sep)) continue;
       const xs = s.split(sep).map((x) => part(x, depth));

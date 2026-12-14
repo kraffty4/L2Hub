@@ -284,8 +284,9 @@ def _network_check(p: dict, net: dict, st: dict) -> tuple[str, str, str]:
         return "; ".join(f"{said[x]} слушает {addr_text(a)}" for x, a in parts.items())
 
     if net["mode"] == "other":
-        return ("warn", f"настроено вручную: логин — {net['listen']['login']}, гейм — {net['listen']['game']}"
-                + (f"; по сокетам: {heard(live)}" if live else ""),
+        lg, gm = net["listen"]["login"], net["listen"]["game"]  # оба варианта — целыми строками (английский переводчик окна)
+        return ("warn", f"настроено вручную: логин — {lg}, гейм — {gm}; по сокетам: {heard(live)}" if live
+                else f"настроено вручную: логин — {lg}, гейм — {gm}",
                 "Выбери способ в разделе «Друзья»: «Только этот ПК» или как друзья подключаются")
     text = "только этот ПК" if net["mode"] == "local" else f"друзья, {net['label']}: {net['address']}"
     if not live:
@@ -308,7 +309,9 @@ def _network_check(p: dict, net: dict, st: dict) -> tuple[str, str, str]:
 
 
 SELFTEST = "L2HubSelfTest.json"
-SEASONAL = "Сезонные события"  # проверка-календарь событий Mobius (Interlude, 0.4.25): detail — что идёт и до когда
+# Проверка-календарь событий Mobius (Interlude, 0.4.25): detail — что идёт и до когда. Имя — на языке мира: в английском
+# мире сервер пишет его через tr() (патч 0099-l2hub-language) — «Seasonal events».
+SEASONAL = ("Сезонные события", "Seasonal events")
 
 
 def selftest(p: dict) -> dict | None:
@@ -329,10 +332,22 @@ def selftest(p: dict) -> dict | None:
         checks = report.get("checks") or []
         out.update(time=report.get("time"), checks=checks, bad=[c for c in checks if not c.get("ok")],
                    okCount=sum(1 for c in checks if c.get("ok")),
-                   seasonal=next((c.get("detail") for c in checks if c.get("name") == SEASONAL), None))
+                   seasonal=next((c.get("detail") for c in checks if c.get("name") in SEASONAL), None))
     elif not game:
         return None
     return out
+
+
+def mods_check(st_report: dict) -> tuple:
+    """Строка «Моды L2Hub» в проверках по отчёту selftest(): (status, title, detail, hint, parts). parts — тот же detail
+    кусками для окна, каждый своим узлом: имя и пояснение проверки переводятся по отдельности, а склейку «имя —
+    пояснение; …» (в пояснениях свои тире) английский переводчик окна не разберёт."""
+    bad = st_report["bad"]
+    ok_n, all_n = st_report["okCount"], len(st_report["checks"])
+    head = f"{ok_n} из {all_n} в порядке" if st_report["running"] else f"{ok_n} из {all_n} в порядке (в прошлом запуске, {st_report['time']})"
+    parts = [head + ":", *[x for i, c in enumerate(bad[:2]) for x in (("; " if i else " "), c["name"], " — ", c["detail"])]] if bad else None
+    return ("warn" if bad else "ok", "Моды L2Hub", "".join(parts) if parts else head,
+            f"Подробности — {st_report['path']}" if bad else "", parts)
 
 
 def diagnostics(p: dict) -> list[dict]:
@@ -342,8 +357,8 @@ def diagnostics(p: dict) -> list[dict]:
     st = state(p)
     checks = []
 
-    def add(status, title, detail="", hint=""):
-        checks.append({"status": status, "title": title, "detail": detail, "hint": hint})
+    def add(status, title, detail="", hint="", parts=None):
+        checks.append({"status": status, "title": title, "detail": detail, "hint": hint, **({"parts": parts} if parts else {})})
 
     names = {"db": "базы", "login": "логина", "game": "гейма"}
     net = network.state(p)
@@ -428,17 +443,15 @@ def diagnostics(p: dict) -> list[dict]:
     # Самопроверка модов L2Hub (скрипт custom/L2HubSelfTest, Interlude): сервер пишет её через минуту после старта.
     st_report = selftest(p)
     if st_report and st_report["checks"] is not None:
-        bad = st_report["bad"]
-        when = "" if st_report["running"] else f" (в прошлом запуске, {st_report['time']})"
-        add("warn" if bad else "ok", "Моды L2Hub", f"{st_report['okCount']} из {len(st_report['checks'])} в порядке{when}"
-            + (": " + "; ".join(f"{c['name']} — {c['detail']}" for c in bad[:2]) if bad else ""),
-            f"Подробности — {st_report['path']}" if bad else "")
+        add(*mods_check(st_report))
     elif st_report:
         add("na", "Моды L2Hub", "самопроверка через минуту после старта сервера")
 
     if "brain" in st:
         b = st["brain"]
-        if b["state"] == "on" and not b.get("key"):
+        if modes.brains_enabled(p) is False and b["state"] != "on":
+            add("na", "Мозги фейков", "выключены в настройках — пешки, напарники и фейки отвечают заготовками")
+        elif b["state"] == "on" and not b.get("key"):
             add("warn", "Мозги фейков", "сервис работает, но нет ключа API — фейки отвечают заготовками",
                 "Положи ключ DeepSeek одной строкой в data\\brain\\deepseek.key — подхватится сразу, без перезапуска")
         elif b["state"] == "on":
@@ -446,8 +459,8 @@ def diagnostics(p: dict) -> list[dict]:
             # стратега (bad) и свой лимит — не сбой модели. Сервис мозгов до 0.4.265 llmOk не знает: по lastError, как раньше.
             down = b.get("llmOk") is False or ("llmOk" not in b and bool(b.get("lastError")))
             detail = f"{b.get('model')} · характеров {b.get('personas', 0)} · ответов {b.get('replies', 0)}"
-            if b.get("lastError"):
-                detail += f" · {'последняя ошибка' if down else 'был сбой модели'}: {b['lastError']}"
+            if b.get("lastError"):  # каждый вариант — целой строкой: «{0}: {1}» английский переводчик окна не возьмёт
+                detail += f" · последняя ошибка: {b['lastError']}" if down else f" · был сбой модели: {b['lastError']}"
             if b.get("bad"):
                 detail += f" · неудачных ответов {b['bad']}"
             add("warn" if down else "ok", "Мозги фейков", detail, "Журнал — data\\brain\\" + p["id"] + ".log" if down or b.get("bad") else "")

@@ -21,7 +21,9 @@ from . import __version__, i18n, paths
 
 CONFIG = paths.PACKAGE / "updates.json"
 API = "https://api.github.com/repos/{repo}/releases/latest"
+API_LIST = "https://api.github.com/repos/{repo}/releases?per_page=30"  # для списка версий: L2HUB_RELEASES_API — свой адрес
 TIMEOUT = 15
+NEWS_CHARS = 420  # сколько текста заметок у одной версии в списке «О программе»
 # Строки-переключатели языка в заметках релиза: в окне они не нужны.
 LANG_LINES = {"Русский", "English", "Русский · English"}
 
@@ -57,6 +59,53 @@ def notes_text(body: str, lang: str) -> str:
     text = re.sub(r"\*\*|__|`", "", text)
     lines = [ln.rstrip() for ln in text.split("\n") if ln.strip() not in LANG_LINES]
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+
+
+def news_item(release: dict, lang: str) -> dict | None:
+    """Релиз GitHub → строка списка версий в «О программе»: версия, дата, заголовок заметок и их текст одной строкой.
+    Черновик, предрелиз, релиз без заметок и (для английского окна) без английской половины — не строка."""
+    version = str(release.get("tag_name") or "").lstrip("v")
+    text = notes_text(release.get("body") or "", lang)
+    if not version or not text or release.get("draft") or release.get("prerelease"):
+        return None
+    if lang == "en" and re.search(r"[А-Яа-яЁё]", text):
+        return None
+    lines = [ln.strip() for ln in text.split("\n") if ln.strip()]
+    # Первая строка заметок — заголовок с номером версии: «L2Hub 1.1.2 — …», «Fixes 1.0.25 — …». Номер в списке уже есть.
+    title, head = "", re.match(r"(?:\S+\s+)?\d+\.\d+(?:\.\d+)?\s*(?:[—–:-]+\s*|$)", lines[0])
+    if head and len(lines[0]) <= 120:
+        title = lines.pop(0)[head.end():].strip()
+        title = title[:1].upper() + title[1:]
+    body = " ".join(re.sub(r"^[-•*]\s+", "", ln) for ln in lines)
+    if len(body) > NEWS_CHARS:
+        body = body[:NEWS_CHARS].rsplit(" ", 1)[0].rstrip(" ,;:—–-") + "…"
+    return {"version": version, "date": str(release.get("published_at") or "")[:10], "title": title, "text": body}
+
+
+def recent(lang: str, count: int = 6) -> list[dict]:
+    """Последние версии не новее установленной — по заметкам релизов на языке окна. Нужно английскому окну: CHANGELOG.md
+    ведётся по-русски. Один запрос к GitHub без данных пользователя; ответ запоминается в downloads/updates, и без связи
+    список берётся оттуда. Нет ни связи, ни запомненного — пустой список."""
+    cache = paths.HOME / "downloads" / "updates" / f"release_news_{lang}.json"
+    url = os.environ.get("L2HUB_RELEASES_API") or (API_LIST.format(repo=repo()) if repo() else "")
+    items: list[dict] = []
+    try:
+        if not url:
+            raise ValueError  # адреса релизов нет (updates.json пуст) — как без связи: запомненное или пусто
+        releases = json.loads(_get(url))
+        items = [x for x in (news_item(r, lang) for r in releases if isinstance(r, dict)) if x]
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError, AttributeError, TypeError):
+        try:
+            saved = json.loads(cache.read_text(encoding="utf-8"))
+            items = [x for x in saved if isinstance(x, dict) and x.get("version") and isinstance(x.get("text"), str)]
+        except (OSError, ValueError):
+            items = []
+    current = version_tuple(__version__)
+    items = [x for x in items if version_tuple(x["version"]) <= current]
+    items.sort(key=lambda x: version_tuple(x["version"]), reverse=True)
+    return items[:count]
 
 
 def latest() -> dict:

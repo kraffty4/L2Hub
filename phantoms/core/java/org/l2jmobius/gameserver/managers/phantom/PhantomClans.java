@@ -80,18 +80,18 @@ public final class PhantomClans
 		// Напарники из .buddy и секретный персонаж в кланы не вступают.
 		if (!template.isHunter() || PhantomManager.getInstance().isSecret(phantom))
 		{
-			requestor.sendMessage(phantom.getName() + " в кланы не вступает.");
+			requestor.sendMessage(String.format(PhantomText.tr("%s в кланы не вступает."), phantom.getName()));
 			return;
 		}
 		if (!PhantomHuntersConfig.HUNTER_CLAN_JOIN)
 		{
-			requestor.sendMessage(phantom.getName() + " в кланы не вступает: пешки в клане выключены (HunterClanJoin в PhantomHunters.ini).");
+			requestor.sendMessage(String.format(PhantomText.tr("%s в кланы не вступает: пешки в клане выключены (HunterClanJoin в PhantomHunters.ini)."), phantom.getName()));
 			return;
 		}
 		final int hunters = hunters(clan);
 		if ((PhantomHuntersConfig.HUNTER_CLAN_JOIN_MAX > 0) && (hunters >= PhantomHuntersConfig.HUNTER_CLAN_JOIN_MAX))
 		{
-			requestor.sendMessage("В клане уже пешек: " + hunters + " — больше не берут (HunterClanJoinMax в PhantomHunters.ini).");
+			requestor.sendMessage(String.format(PhantomText.tr("В клане уже пешек: %s — больше не берут (HunterClanJoinMax в PhantomHunters.ini)."), hunters));
 			return;
 		}
 
@@ -100,7 +100,7 @@ public final class PhantomClans
 		if (!answer.accept)
 		{
 			PhantomChat.getInstance().hunterEvent(phantom, requestor, "CLAN", answer.what, answer.fallback, SAY_GAP, phantom.calculateDistance2D(requestor) > SAY_RANGE);
-			requestor.sendMessage(phantom.getName() + " отказал" + (template.isFemale() ? "а" : "") + " вступить в клан.");
+			requestor.sendMessage(String.format(template.isFemale() ? PhantomText.tr("%s отказала вступить в клан.") : PhantomText.tr("%s отказал вступить в клан."), phantom.getName()));
 			return;
 		}
 
@@ -171,7 +171,7 @@ public final class PhantomClans
 		}
 		LOGGER.info(getClass().getSimpleName() + ": " + requestor.getName() + " invites " + phantom.getName() + " of hunter clan " + own.getName() + " — stays (" + answer.why + ").");
 		PhantomChat.getInstance().hunterEvent(phantom, requestor, "CLAN", answer.what, answer.fallback, SAY_GAP, phantom.calculateDistance2D(requestor) > SAY_RANGE);
-		requestor.sendMessage(phantom.getName() + " отказал" + (template.isFemale() ? "а" : "") + " уйти из своего клана «" + own.getName() + "».");
+		requestor.sendMessage(String.format(template.isFemale() ? PhantomText.tr("%s отказала уйти из своего клана «%s».") : PhantomText.tr("%s отказал уйти из своего клана «%s»."), phantom.getName(), own.getName()));
 		return true;
 	}
 
@@ -262,6 +262,8 @@ public final class PhantomClans
 		}
 
 		final String what = (epic ? "эпик " : superChampion ? "легендарный чемпион " : "") + bossName + " (" + bossLevel + " ур.)";
+		// Для игроков — на языке мира; what — для лога.
+		final String shown = String.format(epic ? PhantomText.tr("эпик %s (%s ур.)") : superChampion ? PhantomText.tr("легендарный чемпион %s (%s ур.)") : PhantomText.tr("%s (%s ур.)"), bossName, bossLevel);
 		final int full = points(bossLevel, epic, superChampion);
 		final Map<Clan, List<String>> withPlayers = new LinkedHashMap<>();
 		for (int id : players)
@@ -275,7 +277,7 @@ public final class PhantomClans
 		}
 		for (Map.Entry<Clan, List<String>> entry : withPlayers.entrySet())
 		{
-			award(entry.getKey(), full, what, "Клану +" + full + " репутации: рейд с " + String.join(", ", entry.getValue()) + " убил " + what + ".", "raid with " + String.join(", ", entry.getValue()));
+			award(entry.getKey(), full, what, String.format(PhantomText.tr("Клану +%s репутации: рейд с %s убил %s."), full, String.join(", ", entry.getValue()), shown), "raid with " + String.join(", ", entry.getValue()));
 		}
 
 		final int away = (full * PhantomHuntersConfig.HUNTER_CLAN_REPUTATION_AWAY) / 100;
@@ -296,7 +298,7 @@ public final class PhantomClans
 		}
 		for (Map.Entry<Clan, List<String>> entry : byHunters.entrySet())
 		{
-			award(entry.getKey(), away, what, "Клану +" + away + " репутации: пешки клана " + String.join(", ", entry.getValue()) + " убили " + what + " в рейде.", "clan hunters " + String.join(", ", entry.getValue()));
+			award(entry.getKey(), away, what, String.format(PhantomText.tr("Клану +%s репутации: пешки клана %s убили %s в рейде."), away, String.join(", ", entry.getValue()), shown), "clan hunters " + String.join(", ", entry.getValue()));
 		}
 	}
 

@@ -28,7 +28,19 @@ TOPICS = ("на каком классе сейчас лучше и зачем в
           "какой шмот брать на средних уровнях и на что копить", "когда вечером больше всего народу", "куда пропали знакомые ники", "кто пойдёт на ближайшего РБ",
           "оффтоп: кто что делает вне игры, работа, учёба, дети", "что на сервере бесит больше всего", "покажите самую глупую смерть за неделю")
 
+# Ошибки для окна: целые фразы — окно переводит их по словарю (ui/i18n/en.js), как сообщения ядра.
+EMPTY_POST = "Пустой пост."
+NO_THREAD = "Ветки больше нет."
+NO_POSTS = "В ответе модели нет постов."
+
 _locks: dict[str, threading.Lock] = {}
+
+
+def _brain(chronicle_id: str, lang: str) -> brain.Brain:
+    """Мозги с языком запроса: в английском мире к промпту дописывается правило языка (brain.LANG_EN), манеры — английские."""
+    b = brain.Brain(chronicle_id)
+    b.tl.lang = "en" if lang == "en" else ""
+    return b
 
 
 def _path(chronicle_id: str):
@@ -63,8 +75,10 @@ def _who(b: brain.Brain, fpc: str) -> str:
     voice = b.settings["voice"]
     if voice["live"]:
         mask = b.voice_mask(fpc)
-        typing = brain.VOICE_TRANSLIT if b.translit_nick(fpc) else brain.VOICE_TYPING[mask[0] % len(brain.VOICE_TYPING)]
-        swear = brain.VOICE_SWEAR[mask[1] % len(brain.VOICE_SWEAR)] if voice["swear"] else brain.VOICE_SWEAR[0]
+        # Английский мир: манеры с английскими примерами, без транслита (как brain.voice).
+        swears, typings = (brain.VOICE_SWEAR_EN, brain.VOICE_TYPING_EN) if b.english() else (brain.VOICE_SWEAR, brain.VOICE_TYPING)
+        typing = brain.VOICE_TRANSLIT if b.translit_nick(fpc) else typings[mask[0] % len(typings)]
+        swear = swears[mask[1] % len(swears)] if voice["swear"] else swears[0]
         parts.append(f"Пишет: {typing}; {swear}.")
     return " ".join(parts)
 
@@ -125,7 +139,7 @@ def _parse(reply: str, people: set[str], hidden: set[str]) -> dict:
             posts[-1]["text"] = f"{posts[-1]['text']} {_post_text(line)}".strip()
     posts = [{"by": p["by"], "text": p["text"][:POST_MAX]} for p in posts if p["by"] and p["text"] and not any(n in p["text"] for n in hidden)]
     if not posts:
-        raise ValueError("в ответе модели нет постов")
+        raise ValueError(NO_POSTS)
     return {"title": title, "posts": posts}
 
 
@@ -202,7 +216,7 @@ def refresh(chronicle_id: str, lang: str = "ru") -> dict:
         first = len(data["threads"]) < FORUM_FIRST
         if not first and time.time() - data["last"] < FORUM_GAP:
             return _view(chronicle_id, data)
-        b = brain.Brain(chronicle_id)
+        b = _brain(chronicle_id, lang)
         if not b.settings["voice"]["forum"]:
             return _view(chronicle_id, data, enabled=False)
         try:
@@ -227,18 +241,18 @@ def reply(chronicle_id: str, thread_id: int, player: str, text: str, lang: str =
     """Живой написал в ветку: его пост сохраняется сразу, ответы — как получится."""
     text = " ".join(str(text).split())[:POST_MAX]
     if not text or not player:
-        return {"ok": False, "error": "Пустой пост."}
+        return {"ok": False, "error": EMPTY_POST}
     with _locks.setdefault(chronicle_id, threading.Lock()):
         data = _load(chronicle_id)
         thread = next((t for t in data["threads"] if t["id"] == thread_id), None)
         if thread is None:
-            return {"ok": False, "error": "Ветки больше нет."}
+            return {"ok": False, "error": NO_THREAD}
         now = int(time.time() * 1000)
         thread["posts"].append({"by": player, "text": text, "time": now, "you": True})
         thread["updated"] = now
         _save(chronicle_id, data)
         try:
-            _continue(brain.Brain(chronicle_id), thread, lang, player)
+            _continue(_brain(chronicle_id, lang), thread, lang, player)
         except (brain.ModelDown, ValueError) as e:
             return _view(chronicle_id, data, error=str(e))
         _save(chronicle_id, data)

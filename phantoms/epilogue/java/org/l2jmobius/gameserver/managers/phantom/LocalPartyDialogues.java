@@ -93,7 +93,7 @@ public final class LocalPartyDialogues {
   if(party==null)return false;Set<Integer> members=partyMembers(party);synchronized(PARTY_STARTS){PartyStart start=PARTY_STARTS.get(party);return start!=null&&start.members().equals(members)&&now>=start.readyAt();}
  }
  public static void tick(Player phantom,Player owner,long now){
-  if(phantom==null||owner==null)return;Party party=owner.getParty();if(party==null||party!=phantom.getParty())return;
+  if(phantom==null||owner==null||!LocalChatBanks.maySpeak())return;Party party=owner.getParty();if(party==null||party!=phantom.getParty())return;
   Set<Integer> members=partyMembers(party);
   PartyStart start;boolean changed;synchronized(PARTY_STARTS){PartyStart previous=PARTY_STARTS.get(party);start=afterRosterChange(previous,members,now,PARTY_START_RANDOM);changed=previous!=null&&start!=previous;PARTY_STARTS.put(party,start);}
   if(changed&&phantom.getParty()==party)Holder.C.groupSpoke(phantom);

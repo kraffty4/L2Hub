@@ -1987,7 +1987,7 @@ public final class PhantomRaid
 		sb.append(",\"activity\":{\"kind\":\"raid\",");
 		FakePlayerBrain.field(sb, "title", raid.thanatos ? "Танатос" : raid.bossName).append(',');
 		FakePlayerBrain.field(sb, "stage", raid.stage.name()).append(',');
-		FakePlayerBrain.field(sb, "place", raid.thanatos ? "" : raid.place).append(",\"since\":").append(raid.started).append(",\"bossLevel\":").append(raid.bossLevel);
+		FakePlayerBrain.field(sb, "place", raid.thanatos ? "" : PhantomText.spotName(raid.place)).append(",\"since\":").append(raid.started).append(",\"bossLevel\":").append(raid.bossLevel);
 		sb.append(",\"leader\":").append(raid.leaderId == player.getObjectId()).append(",\"superChampion\":").append(raid.superChampion).append(",\"epic\":").append(raid.epic).append(",\"thanatos\":").append(raid.thanatos).append('}');
 		return true;
 	}

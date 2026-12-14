@@ -53,7 +53,7 @@ final class HumanChatFallback {
  );
  static String choose(String input,String previous,Random random){return choose(input,null,previous,random);}
  static String choose(String input,String previousNpc,String previous,Random random){
-  if(input==null)return null;
+  if(input==null||!LocalChatBanks.maySpeak())return null;
   String text=input.toLowerCase(Locale.ROOT).replace('ё','е').replaceAll("[^\\p{L}\\p{N}]+"," ").strip();
   String prior=previousNpc==null?"":previousNpc.toLowerCase(Locale.ROOT).replace('ё','е');
   String priorWords=prior.replaceAll("[^\\p{L}\\p{N}]+"," ").strip();
@@ -76,6 +76,6 @@ final class HumanChatFallback {
   return null;
  }
  private static String different(List<String> answers,String previous,Random random){int start=random.nextInt(answers.size());for(int i=0;i<answers.size();i++){String answer=answers.get((start+i)%answers.size());if(!answer.equals(previous))return answer;}return null;}
- static String unknown(String previous,Random random){return different(List.of("не понял, повтори?","чё имеешь в виду?","погоди, я не понял","о чём речь?","не совсем понял тебя"),previous,random);}
+ static String unknown(String previous,Random random){if(!LocalChatBanks.maySpeak())return null;return different(List.of("не понял, повтори?","чё имеешь в виду?","погоди, я не понял","о чём речь?","не совсем понял тебя"),previous,random);}
  private HumanChatFallback(){}
 }

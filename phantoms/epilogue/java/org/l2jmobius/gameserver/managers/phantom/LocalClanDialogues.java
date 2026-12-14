@@ -72,7 +72,7 @@ public final class LocalClanDialogues {
  private static final Random RANDOM=new Random();
  static long initialDelay(Random random){return 60000L+random.nextInt(60001);}
  public static void tick(long now){
-  if(!Holder.SETTINGS.enabled())return;Map<Long,Clan> groups=new LinkedHashMap<>();
+  if(!Holder.SETTINGS.enabled()||!LocalChatBanks.maySpeak())return;Map<Long,Clan> groups=new LinkedHashMap<>();
   for(Player p:World.getPlayers())if(member(p)&&Holder.G.human(p))groups.put(scope(p.getClan()),p.getClan());
   READY.keySet().retainAll(groups.keySet());
   for(var e:groups.entrySet()){

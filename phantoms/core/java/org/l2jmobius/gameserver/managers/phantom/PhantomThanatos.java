@@ -1960,7 +1960,7 @@ public final class PhantomThanatos
 			LOGGER.info(PhantomThanatos.class.getSimpleName() + ": " + victim.getName() + " gets back " + lost + " exp lost to him.");
 			if (!PhantomManager.getInstance().isPhantom(victim))
 			{
-				victim.sendMessage("Смерть от Танатоса не забирает опыт.");
+				victim.sendMessage(PhantomText.tr("Смерть от Танатоса не забирает опыт."));
 			}
 		}
 	}

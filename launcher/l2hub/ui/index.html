@@ -263,7 +263,8 @@
             <div class="set-row"><div class="lbl">Обновления<small id="updText">не проверялись</small></div><button class="sbtn" id="updBtn">Проверить</button></div>
             <div class="set-row"><div class="lbl">Проверять обновления при запуске<small>один запрос к GitHub Releases, без твоих данных</small></div><button class="switch" role="switch" aria-checked="false" data-set="checkUpdates"></button></div>
             <div class="progress7" id="aboutPlan"></div>
-            <ul class="news" id="aboutNews" translate="no"></ul><!-- CHANGELOG.md — по-русски, переводчик окна его не трогает -->
+            <ul class="news" id="aboutNews" translate="no"></ul><!-- по-русски — CHANGELOG.md, переводчик окна его не трогает; в английском окне — заметки релизов (api.release_news) -->
+            <div class="note" id="aboutNewsNote" hidden>Список версий появится, когда будет связь с GitHub: в английском окне он берётся из заметок релизов.</div>
           </div>
         </div>
       </section>

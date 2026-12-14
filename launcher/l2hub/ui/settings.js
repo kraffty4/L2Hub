@@ -196,7 +196,7 @@
     const selectedCount = hm.configured > 0 ? hm.configured : hm.count;
     const m = hm.machine;
     const room = m ? `На этой машине ОЗУ ${String(m.ramGb).replace('.', ',')} ГБ, ${m.threads} потоков, куча гейма ${hm.heapGb} ГБ: рекомендуем до ${m.recommended}.` : `Куча гейма на этой машине — ${hm.heapGb} ГБ.`;
-    return `<div class="phunters${opened.has('hunters-note') ? ' open' : ''}"><div class="phunters-h"><span class="prow-t">${esc(hm.title)}</span><input class="field knum" id="huntersMax" value="${selectedCount}" inputmode="numeric" aria-label="${esc(hm.title)}"><small>из ${hm.top} в таблице${hm.roster ? ` · всего персонажей ${hm.roster.templates}` : ''}</small></div>
+    return `<div class="phunters${opened.has('hunters-note') ? ' open' : ''}"><div class="phunters-h"><span class="prow-t">${esc(hm.title)}</span><input class="field knum" id="huntersMax" value="${selectedCount}" inputmode="numeric" aria-label="${esc(hm.title)}"><small>из ${hm.top} в таблице${hm.roster ? ` · <span>всего персонажей ${hm.roster.templates}</span>` : ''}</small></div>
       <input type="range" id="huntersRange" min="1" max="${hm.top}" value="${hm.count}" aria-label="${esc(hm.title)}">
       ${hm.tableMismatch ? `<div class="note bad-text">Сохранён лимит ${selectedCount}, но в XML доступно ${hm.top} пешек. Настройка сохранена; нужно обновить таблицу персонажей.</div>` : ''}
       <button class="prow-m" id="huntersNote"><span class="prow-n" title="${esc(hm.note)}"><span>${esc(hm.note)}</span> <span>${esc(room)}</span></span></button>
@@ -560,7 +560,10 @@
     b.setAttribute('aria-checked', on);
     const res = await api.set_mod_switch(id, s.id, on);
     if (!res.ok) { b.setAttribute('aria-checked', !on); return toast(res.error, true); }
-    toast(`${s.title}: ${on ? 'вкл' : 'выкл'}${res.restart ? ` — после перезапуска ${s.part === 'login' ? 'логина' : 'гейма'}` : ''}.`);
+    // Каждый вариант — целой строкой: куски вплотную («{0}: {1}{2}.») английский переводчик окна не разберёт.
+    const tail = !res.restart ? '' : s.part === 'login' ? 'login' : 'game';
+    toast(on ? (tail === 'login' ? `${s.title}: вкл — после перезапуска логина.` : tail ? `${s.title}: вкл — после перезапуска гейма.` : `${s.title}: вкл.`)
+      : (tail === 'login' ? `${s.title}: выкл — после перезапуска логина.` : tail ? `${s.title}: выкл — после перезапуска гейма.` : `${s.title}: выкл.`));
     await loadSchema();
   }
 
@@ -570,7 +573,8 @@
     if (!list.length) return;
     const res = await api.set_mod_switches(id, Object.fromEntries(list.map((s) => [s.id, on])));
     if (!res.ok) return toast(res.error, true);
-    toast(`${on ? 'Включено' : 'Выключено'}: ${res.changed.length}${res.restart ? ' — после перезапуска гейма' : ''}.`);
+    const n = res.changed.length;
+    toast(on ? (res.restart ? `Включено: ${n} — после перезапуска гейма.` : `Включено: ${n}.`) : (res.restart ? `Выключено: ${n} — после перезапуска гейма.` : `Выключено: ${n}.`));
     await loadSchema();
   }
 
@@ -581,14 +585,17 @@
     if (!(await askModal({ title: `Режим «${esc(m.title)}»`, ok: 'Включить', body: `<p>${esc(m.note)}.</p><p class="note">${m.keepsRates ? 'Выключатели перепишутся разом' : 'Рейты и выключатели перепишутся разом'}, прежние конфиги — в бэкап (data\\backups\\config). Вернуть свои — «Все ключи» или другой режим.</p>` }))) return;
     const res = await api.apply_server_mode(id, m.id);
     if (!res.ok) return toast(res.error, true);
-    toast(`Режим «${res.title}»: правок ${res.changed}${res.skipped.length ? `, в сборке нет: ${res.skipped.join(', ')}` : ''}${res.restart ? '. Перезапусти гейм-сервер, чтобы применить.' : '.'}`);
+    const t = res.title, k = res.changed, miss = res.skipped.join(', ');  // варианты — целыми строками (английский переводчик окна)
+    toast(miss ? (res.restart ? `Режим «${t}»: правок ${k}, в сборке нет: ${miss}. Перезапусти гейм-сервер, чтобы применить.` : `Режим «${t}»: правок ${k}, в сборке нет: ${miss}.`)
+      : res.restart ? `Режим «${t}»: правок ${k}. Перезапусти гейм-сервер, чтобы применить.` : `Режим «${t}»: правок ${k}.`);
     await loadSchema();
   }
 
   async function setHunters(value) {
     const res = await api.set_hunters_max(selected, value);
     if (!res.ok) { toast(res.error, true); return res; }
-    toast(`Пешек в мире: ${res.count} из ${res.top}${res.cut ? ' — больше в таблице нет' : ''}. Сервер применит сам, за 10 секунд.`);
+    toast(res.cut ? `Пешек в мире: ${res.count} из ${res.top} — больше в таблице нет. Сервер применит сам, за 10 секунд.`
+      : `Пешек в мире: ${res.count} из ${res.top}. Сервер применит сам, за 10 секунд.`);
     await loadSchema();
     return res;
   }

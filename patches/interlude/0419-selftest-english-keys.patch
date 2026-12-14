@@ -1,0 +1,25 @@
+diff --git a/dist/game/data/scripts/custom/L2HubSelfTest/L2HubSelfTest.java b/dist/game/data/scripts/custom/L2HubSelfTest/L2HubSelfTest.java
+--- a/dist/game/data/scripts/custom/L2HubSelfTest/L2HubSelfTest.java
++++ b/dist/game/data/scripts/custom/L2HubSelfTest/L2HubSelfTest.java
+@@ -237,6 +237,21 @@
+ 		java.util.Map.entry("-го уровня за ", " for "),
+ 		java.util.Map.entry(" адены", " adena"),
+ 		java.util.Map.entry(" предмета ", " of item "),
++		java.util.Map.entry("Рейды без уровневых штрафов", "Raids without level penalties"),
++		java.util.Map.entry("нет config/Custom/EpicLevelAccess.ini", "no config/Custom/EpicLevelAccess.ini"),
++		java.util.Map.entry("эпики — ", "epics — "),
++		java.util.Map.entry(", все РБ — ", ", all raid bosses — "),
++		java.util.Map.entry("; живого РБ в мире нет, расчёт не проверен", "; no live raid boss in the world, calculation not checked"),
++		java.util.Map.entry("): разница уровней для дропа ", "): level difference for drop "),
++		java.util.Map.entry(", проклятие персонажу на 20 выше — ", ", curse for a character 20 levels higher — "),
++		java.util.Map.entry("да", "yes"),
++		java.util.Map.entry("Виды свитков в GM-шопе", "Scroll types in the GM shop"),
++		java.util.Map.entry("нет config/Custom/GmShopEnchantScrolls.ini", "no config/Custom/GmShopEnchantScrolls.ini"),
++		java.util.Map.entry("ограничение — ", "restriction — "),
++		java.util.Map.entry("; свитков по видам: ", "; scrolls by type: "),
++		java.util.Map.entry("; списков GM-шопа ", "; GM shop lists "),
++		java.util.Map.entry(", запрещённых товаров в них нет", ", no forbidden goods in them"),
++		java.util.Map.entry(", запрещённые товары: ", ", forbidden goods: "),
+ 		java.util.Map.entry("вкл", "on"),
+ 		java.util.Map.entry("выкл", "off"));
+ 	

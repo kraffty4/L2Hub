@@ -69,9 +69,10 @@
   const PH = { HUNT: 'На каче', TOWN: 'В городе', STORE: 'В лавке', RECRUIT: 'Идёт в пати', PARTY: 'В пати', DEAD: 'Убит' };
   // Занятие поверх фазы — activity в L2HubHunters.json (docs/PHANTOMS.md, «Занятие…» после 4.34): pvp > raid > seasonal.
   const ACT_STAGE = { REGISTERED: 'записан', ARENA: 'на арене', GATHER: 'сбор', FIGHT: 'бой', LOOT: 'лут', GOING: 'идёт к NPC', AT_NPC: 'у NPC' };
-  const actText = (a) => !a ? '' : a.kind === 'pvp' ? `${a.title}: ${ACT_STAGE[a.stage] || a.stage}${a.stage === 'ARENA' ? `, убийств ${a.kills ?? 0}, смертей ${a.deaths ?? 0}` : ''}`
+  // «TvT: записан» переводчик делит по «: » — название и этап по отдельности; кусок «, убийств…» — только целым вариантом.
+  const actText = (a) => !a ? '' : a.kind === 'pvp' ? (a.stage === 'ARENA' ? `${a.title}: на арене, убийств ${a.kills ?? 0}, смертей ${a.deaths ?? 0}` : `${a.title}: ${ACT_STAGE[a.stage] || a.stage}`)
     : a.kind === 'raid' ? raidText(a, ACT_STAGE[a.stage] || a.stage)
-      : `${a.title}: ${ACT_STAGE[a.stage] || a.stage}${a.npc ? `, ${a.npc}` : ''}`;
+      : a.npc ? `${a.title}: ${ACT_STAGE[a.stage] || a.stage}, ${a.npc}` : `${a.title}: ${ACT_STAGE[a.stage] || a.stage}`;
   // Каждый вариант — целой строкой: шаблон с подстановками вплотную («рейд на {0}{1}{2}») английский переводчик разбирает неверно.
   const raidText = (a, stage) => (a.superChampion
     ? (a.bossLevel ? `рейд на легендарного чемпиона ${a.title} (${a.bossLevel} ур.): ${stage}` : `рейд на легендарного чемпиона ${a.title}: ${stage}`)
@@ -84,11 +85,28 @@
     duel_win: 'победил на дуэли', duel_loss: 'проиграл дуэль', clan_harm: 'обидел соклановца', clan_help: 'выручил соклановца',
     friended: 'добавил в друзья', gifted: 'подарил вещь', buffed: 'дал бафф', sold: 'продал, что просили', gift_given: 'получил подарок', loot_fight: 'забрал дроп', scammed: 'кинул в обмене' };
   // Клан охотника (docs/PHANTOMS.md, 4.50): свой клан охотников или клан живого игрока; одиночка в кланы не идёт. Война — этапы 3 и 4.
-  const clanText = (x) => (x.clan ? `${esc(x.clan)} <span class="w-muted">· ${x.clanLevel ?? 0} ур.${x.clanLeader ? ', глава' : ''}${x.hunterClan ? '' : ', клан игрока'}${x.clanAlly ? `, союз ${esc(x.clanAlly)}` : ''}</span>`
+  // Каждый вариант подписи клана — целой строкой: куски «, глава», «, союз …» вплотную английский переводчик не разберёт.
+  const clanBits = (x) => {
+    const lvl = x.clanLevel ?? 0, a = x.clanAlly ? esc(x.clanAlly) : '';
+    if (x.hunterClan) return x.clanLeader ? (a ? `· ${lvl} ур., глава, союз ${a}` : `· ${lvl} ур., глава`) : (a ? `· ${lvl} ур., союз ${a}` : `· ${lvl} ур.`);
+    return x.clanLeader ? (a ? `· ${lvl} ур., глава, клан игрока, союз ${a}` : `· ${lvl} ур., глава, клан игрока`)
+      : (a ? `· ${lvl} ур., клан игрока, союз ${a}` : `· ${lvl} ур., клан игрока`);
+  };
+  const clanText = (x) => (x.clan ? `${esc(x.clan)} <span class="w-muted">${clanBits(x)}</span>`
       + (x.clanWar ? `<br><span class="w-muted">${x.clanWarPlayer ? 'воюет с кланом игрока' : 'воюет с'}</span> ${esc(x.clanWar)} <span class="w-muted">· счёт ${esc(x.clanWarScore || '0:0')}</span>` : '')
     : x.loner ? '<span class="w-muted">одиночка — в кланы не идёт</span>' : '—');
+  // «Copper — враг, убил 3 (убил, нападал)»: главное — целой строкой на каждый вид, поводы в скобках — каждый своим узлом
+  // (английский переводчик не берёт русское слово в коротком шаблоне «{0} — {1}» и русские слова в скобках). Узлы — <bdi>,
+  // а не <span>: значение в сетке .w-facts, и «.w-facts span:nth-child(odd)» перекрасил бы вложенные span.
+  const relMain = (r) => {
+    const n = esc(r.name), k = r.kills > 1 ? r.kills : 0;
+    if (r.kind === 'enemy') return k ? `${n} — враг, убил ${k}` : `${n} — враг`;
+    if (r.kind === 'friend') return k ? `${n} — друг, убил ${k}` : `${n} — друг`;
+    if (r.kind === 'neutral') return k ? `${n} — знакомый, убил ${k}` : `${n} — знакомый`;
+    return k ? `${n} — ${esc(r.kind)}, убил ${k}` : `${n} — ${esc(r.kind)}`;
+  };
   const relationsText = (list) => (list && list.length
-    ? list.map((r) => `${esc(r.name)} — ${REL_KIND[r.kind] || r.kind}${r.kills > 1 ? `, убил ${r.kills}` : ''}${r.reasons?.length ? ` (${[...new Set(r.reasons)].map((x) => REL_WHY[x] || x).join(', ')})` : ''}`).join('<br>')
+    ? list.map((r) => `<bdi>${relMain(r)}</bdi>` + (r.reasons?.length ? ` (${[...new Set(r.reasons)].map((x) => `<bdi>${REL_WHY[x] || esc(x)}</bdi>`).join(', ')})` : '')).join('<br>')
     : '—');
   const DECISION = { HUNT: 'качаться тут', SPOT_UP: 'спот выше', SPOT_DOWN: 'спот ниже', TOWN: 'в город', STORE: 'в лавку', PARTY: 'искать пати', RAID: 'собрать рейд' };
   // «Разум 2.0», шаг 3: решение с именем — «SPOT_TO <спот>», «BUY <вещь>», «SELL <вещь>», «PARTY <кого>»; ядро не выполнило
@@ -98,21 +116,32 @@
     if (a) return `отдых ${a[1]} мин`;
     // Шаг 6 (docs/MIND.md, раздел 6): с живым рядом — «HELP <кого>», «SHARE <кого>», «YIELD <кому>», «TRADE <кому>; <вещь>; <цена>».
     const t = /^TRADE\s+([^;]+);\s*([^;]+?)(?:;\s*(\d+))?$/.exec(d || '');
-    if (t) return `предложить ${t[1]}: ${t[2]}` + (t[3] ? ` за ${money(+t[3])}` : '');
+    if (t) return t[3] ? `предложить ${t[1]}: ${t[2]} за ${money(+t[3])}` : `предложить ${t[1]}: ${t[2]}`;
     const s = /^(SPOT_TO|BUY|SELL|PARTY|HELP|SHARE|YIELD)\s+(.+)$/.exec(d || '');
     if (s) return { SPOT_TO: `на спот ${s[2]}`, BUY: `купить ${s[2]}`, SELL: `продать ${s[2]}`, PARTY: `в пати с ${s[2]}`,
                     HELP: `помочь ${s[2]}`, SHARE: `делить спот с ${s[2]}`, YIELD: `уступить спот ${s[2]}` }[s[1]];
     return DECISION[d] || d;
   };
   const refused = (st) => (st && st.ok === false ? `<span class="w-muted"> · не вышло</span>` : '');
-  // 1 234 567 → «1,2кк», 12 345 → «12к» — как говорят в игре.
-  const money = (n) => (n == null ? '—' : n >= 1e6 ? `${(n / 1e6).toFixed(1).replace('.', ',')}кк` : n >= 1e3 ? `${Math.floor(n / 1e3)}к` : String(n));
+  // 1 234 567 → «1,2кк», 12 345 → «12к» — как говорят в игре. В английском окне — сразу «1.2M», «12k»: русская единица
+  // в подстановке ломает переводчику короткие шаблоны («~{0}/ч», «за {0}»), а так подстановка — без кириллицы.
+  const EN_MONEY = L2I18N.lang === 'en';
+  // i18n-safe — метка для tools/i18n_extract.py --lint: money в английском окне кириллицы не даёт.
+  const money = (n) => (n == null ? '—' : n >= 1e6 ? (EN_MONEY ? `${(n / 1e6).toFixed(1)}M` : `${(n / 1e6).toFixed(1).replace('.', ',')}кк`)
+    : n >= 1e3 ? (EN_MONEY ? `${Math.floor(n / 1e3)}k` : `${Math.floor(n / 1e3)}к`) : String(n));
+  // Строка лавки пешки: «куплю X ×100 — 12к» — каждый вариант целой строкой (английский переводчик окна).
+  const goodsLine = (buy, i) => {
+    const what = i.count > 1 ? `${esc(i.name)} ×${i.count}` : esc(i.name);
+    return buy ? `куплю ${what} — ${money(i.price)}` : `${what} — ${money(i.price)}`;
+  };
   const tokens = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1).replace('.', ',')} млн` : n >= 1e3 ? `${Math.round(n / 1e3)} тыс.` : String(n));
   const usd = (x) => `$${x.toFixed(x < 1 ? 3 : 2)}`;
   const hhmm = (ms) => new Date(ms).toLocaleTimeString(L2I18N.locale, { hour: '2-digit', minute: '2-digit' });
   function ago(ms) { const m = Math.floor((Date.now() - ms) / 60000); return m < 1 ? 'только что' : m < 60 ? `${m} мин назад` : `${Math.floor(m / 60)} ч ${m % 60} мин назад`; }
   function median(a) { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; }
   const pill = (cls, html) => `<span class="w-pill ${cls}">${html}</span>`;
+  // Куски через « · », каждый своим узлом: ложные (пустые) пропускаются. Куски — уже HTML (esc — на вызывающем).
+  const dotted = (xs) => xs.filter(Boolean).map((x) => `<span>${x}</span>`).join(' · ');
   const phaseKey = (x) => (x.phase === 'RECRUIT' || (x.party && x.phase === 'HUNT') ? 'PARTY' : x.phase);
   // Пати охотника: лидер — «ведёт пати: A, B», участник — «пати у Лидера».
   const partyText = (x) => {
@@ -334,7 +363,8 @@
     else if (!supported()) srv = pill('', '<i class="dot"></i>без живого мира');
     else if (running()) {
       const g = window.compsOf(W.chron)?.game || {};
-      srv = pill('', `<i class="dot on"></i>сервер работает${g.uptime_s ? ` · ${fmtUptime(g.uptime_s)}` : ''}${g.world ? ` · онлайн ${g.world.total}` : ''}${g.online != null ? ` · живых ${g.online}` : ''}`);
+      // Части через « · » — каждая своим узлом (английский переводчик окна): «{0}{1}{2}» вплотную он не разберёт.
+      srv = pill('', '<i class="dot on"></i>' + dotted(['сервер работает', g.uptime_s && fmtUptime(g.uptime_s), g.world && `онлайн ${g.world.total}`, g.online != null && `живых ${g.online}`]));
     } else srv = pill('', '<i class="dot"></i>сервер выключен — мир стоит');
     setHtml('worldSrv', srv);
     let fresh = '';
@@ -665,7 +695,7 @@
     const note = r.partial ? '<div class="note" style="margin-bottom:10px">База выключена, снимка ещё нет: тут только уровни и кланы из файлов сервера. PvP, ПК, замки и войны появятся, когда мир запустится.</div>'
       : r.live ? '' : `<div class="note" style="margin-bottom:10px">База выключена: это снимок за ${socDate(r.time)}. Свежие цифры появятся, когда мир запустится.</div>`;
     const online = r.people.filter((x) => x.online).length;
-    main.innerHTML = `<div class="card"><h3>Общество <span class="r w-muted">персонажей ${r.people.length}${r.partial ? '' : ` · в сети ${online}`} · кланов ${r.clans.length}${r.partial ? '' : ` · войн ${r.wars.length}`}</span></h3>${note}
+    main.innerHTML = `<div class="card"><h3>Общество <span class="r w-muted">${dotted([`персонажей ${r.people.length}`, !r.partial && `в сети ${online}`, `кланов ${r.clans.length}`, !r.partial && `войн ${r.wars.length}`])}</span></h3>${note}
       <div class="seg w-chron-f">${tabs}</div>${{ top: socTop, clans: socClans, castles: socCastles, ties: socTies, forum: socForum }[tab](r)}</div>`;
     main.querySelectorAll('[data-st]').forEach((b) => (b.onclick = () => { W.socTab = b.dataset.st; render(); if (W.socTab === 'forum') openForum(); }));
     main.querySelectorAll('[data-ft]').forEach((b) => (b.onclick = () => { W.forumOpen = Number(b.dataset.ft); W.forumDraft = ''; render(); }));
@@ -753,7 +783,7 @@
         <div class="s2">${comps.some((c) => c.online) ? 'кто-то в мире' : comps.length ? 'не в мире — зовут в игре' : ''}</div></div>
       <div class="card w-stat"><h3>Разум <span class="r"><i class="dot ${mindDot()}"></i></span></h3><div class="v" style="font-size:17px;line-height:1.35">${esc(b.model || W.brain?.settings?.[W.brain.settings.mode]?.model || '—')}</div>
         <div class="s">${brainTxt}${b.lastReplyAt ? ` · ответ в ${esc(b.lastReplyAt)}` : ''}</div>
-        <div class="s2">стратег: ${st ? { OFF: 'выключен', WITH_PLAYERS: 'с игроками', ALWAYS: 'всегда' }[st.when] : 'нет в сборке'}${b.decisions != null ? ` · решений с запуска: ${b.decisions}` : ''}</div></div>
+        <div class="s2">${dotted([`стратег: ${st ? { OFF: 'выключен', WITH_PLAYERS: 'с игроками', ALWAYS: 'всегда' }[st.when] : 'нет в сборке'}`, b.decisions != null && `решений с запуска: ${b.decisions}`])}</div></div>
       <div class="card w-stat"><h3>Игроки</h3><div class="v">${h.players ?? '—'}</div>
         <div class="s">${!running() ? 'сервер выключен' : h.players ? 'живых в игре' : 'живых нет'}</div>
         <div class="s2">пешки ${{ OFF: 'выключены', ALWAYS: 'живут всегда', WITH_PLAYERS: 'живут только с игроками' }[h.mode]}</div></div>
@@ -874,7 +904,7 @@
       ['Уровень', x.level ?? 'ещё не начинал'], ['Профессия', esc(x.cls) || '—'],
       ['Занятие', x.phase ? `<span class="w-phase"><i class="w-sw w-ph-${x.phase}"></i>${PH[x.phase]}</span>` : '<span class="w-muted">нет данных</span>'],
       ...(x.activity ? [['Сейчас', `<b>${esc(actText(x.activity))}</b>${x.activity.since ? ` <span class="w-muted">· ${ago(x.activity.since)}</span>` : ''}`
-        + (x.activity.place ? `<br>сбор: ${esc(x.activity.place)}${x.activity.leader ? ', ведёт он' : ''}` : '')
+        + (x.activity.place ? (x.activity.leader ? `<br>сбор: ${esc(x.activity.place)}, ведёт он` : `<br>сбор: ${esc(x.activity.place)}`) : '')
         + (x.activity.result ? `<br><span class="w-muted">${esc(x.activity.result)}</span>` : '')]] : []),
       // Цель ставит мозг-стратег («Разум 2.0», шаг 3) — свободный текст модели, переводчик окна его не трогает.
       ['Цель', x.goal ? `<span translate="no">${esc(x.goal)}</span>` : '—'],
@@ -886,7 +916,7 @@
     // store.kind: sell — продаёт добычу, buy — скупка «Куплю …» (docs/PHANTOMS.md, 4.29); без kind — продажа, как раньше.
     const buy = x.store?.kind === 'buy';
     const store = x.store ? `<div class="card" style="margin-top:12px"><h3>${buy ? 'Скупка' : 'Лавка'} в Гиране <span class="r w-muted">до ${hhmm(x.store.until)}</span></h3><div class="w-t2" style="font-size:13px">«${esc(x.store.title)}»${buy ? ' — покупает' : ''}</div>
-      <div class="w-goods">${x.store.items.map((i) => `${buy ? 'куплю ' : ''}${esc(i.name)}${i.count > 1 ? ` ×${i.count}` : ''} — ${money(i.price)}`).join('<br>')}</div></div>` : '';
+      <div class="w-goods">${x.store.items.map((i) => goodsLine(buy, i)).join('<br>')}</div></div>` : '';
     const think = x.strategy ? `<div class="card" style="margin-top:12px"><h3>Стратег <span class="r w-muted">${ago(x.strategy.at)}</span></h3>
       <span class="w-dec">${esc(decisionText(x.strategy.decision))}</span>${x.strategy.thought ? `<div class="w-t2" style="font-size:13px;margin-top:6px;font-style:italic;line-height:1.5">«${esc(x.strategy.thought)}»</div>` : ''}
       ${x.strategy.ok === false ? `<div class="w-muted" style="font-size:12px;margin-top:6px">не вышло: <span translate="no">${esc(x.strategy.reason || '—')}</span></div>` : ''}
@@ -900,7 +930,9 @@
     const n = W.h.items.length;
     const ok = await ask({
       title: name ? `Сбросить ${esc(name)}?` : 'Сбросить всех пешек?', danger: true, ok: name ? `Сбросить ${esc(name)}` : 'Сбросить всех',
-      body: `<p>${name ? `<b>${esc(name)}</b> удалится` : `<b>Все ${n} пешек</b> удалятся`} из базы и ${name ? 'начнёт' : 'начнут'} заново с 1 уровня: уровень, профессия, адена, шмот и квесты пропадут.</p>
+      // Текст после </b> — свой узел DOM: каждый вариант — целой фразой (английский переводчик окна).
+      body: `<p>${name ? `<b>${esc(name)}</b> удалится из базы и начнёт заново с 1 уровня: уровень, профессия, адена, шмот и квесты пропадут.`
+        : `<b>Все ${n} пешек</b> удалятся из базы и начнут заново с 1 уровня: уровень, профессия, адена, шмот и квесты пропадут.`}</p>
         <p class="w-small">Перед сбросом лаунчер сам снимет бэкап базы <span class="w-cmd">before-reset</span> — откат: «Сервис» → «Бэкапы базы», только на остановленном сервере. ${running() ? 'Сервер запущен — сброс за 10 секунд, без рестарта.' : 'Сервер выключен — сброс выполнится при старте.'}</p>`,
     });
     if (!ok) return;
@@ -957,6 +989,17 @@
     else if (!W.mind) main.innerHTML = head + loadingView();
     else if (!W.mind.ok) main.innerHTML = head + `<div class="note">${esc(W.mind.error)}</div>`;
     else { main.innerHTML = head + { feed: mindFeed, lessons: mindLessons, memory: mindMemory }[W.mindTab](); bindMind(main); }
+    const toggle = $('worldBrainToggle');
+    if (toggle) toggle.onclick = async () => {
+      toggle.disabled = true;
+      const on = W.brain.enabled === false;
+      const r = await api.set_mod_switch(W.chron, 'brains', on);
+      if (!r.ok) { toggle.disabled = false; return toast(r.error, true); }
+      await loadBrain();
+      if (on) toast(running() ? 'Мозги включены — заработают после перезапуска сервера.' : 'Мозги включены.');
+      else toast(running() ? 'Мозги выключены — замолчат после перезапуска сервера.' : 'Мозги выключены.');
+      render(true);
+    };
     main.querySelectorAll('#worldMindTab button').forEach((x) => (x.onclick = () => {
       W.mindTab = x.dataset.t;
       render();
@@ -969,22 +1012,30 @@
     const b = brainComp();
     const s = W.brainEdit;
     const st = W.h?.strategy;
+    // Главный выключатель мозгов (FakePlayerBrain, modes.brains_enabled): null — у сборки его нет, кнопки тоже нет.
+    const off = W.brain.enabled === false;
+    const toggle = W.brain.enabled === true || off
+      ? `<button class="sbtn" id="worldBrainToggle" style="margin-left:auto;flex:none;align-self:center" title="Без мозгов сервер не делает ни одного запроса к модели: пешки, напарники и фейки отвечают готовыми репликами и решают по правилам">${off ? 'Включить мозги' : 'Выключить мозги'}</button>` : '';
     let state;
-    if (!running()) state = ['var(--off)', 'Мозги спят вместе с сервером', 'Сервис мозгов поднимается вместе с сервером. Модель и тариф можно менять и сейчас.'];
+    if (off) state = ['var(--off)', 'Мозги выключены', 'Пешки, напарники и фейки отвечают готовыми репликами и решают по правилам. Запросов к модели нет, платить не за что.'];
+    else if (!running()) state = ['var(--off)', 'Мозги спят вместе с сервером', 'Сервис мозгов поднимается вместе с сервером. Модель и тариф можно менять и сейчас.'];
     else if (b.state === 'nokey' || (s.mode === 'api' && !W.brain.key)) state = ['var(--warn)', 'Мир живёт без LLM: нет ключа', `Пешки качаются, торгуют и ходят в пати по правилам, фейки и напарники отвечают заготовками. Положи ключ одной строкой в data\\brain\\${esc(s.api.keyFile)} — подхватится со следующей реплики.`];
     else if (b.state === 'off') state = ['var(--bad)', 'Сервис мозгов не отвечает', 'Мир не остановился: решают правила, реплики — заготовки. Перезапуск сервера поднимет мозги заново.'];
     else if (llmDown(b)) state = ['var(--bad)', 'LLM недоступна', `Последняя ошибка: <span class="w-cmd">${esc(b.lastError)}</span>. Мир не остановился: решают правила, реплики — заготовки.`];
     else if (st && st.when === 'OFF') state = ['var(--warn)', 'LLM на связи, стратег выключен', 'Фейки и напарники говорят через модель, пешки решают по правилам — это не остановка мира.', llmNotes(b)];
     else {
       const think = !st ? '' : st.when === 'ALWAYS' ? ' Стратег думает всегда.' : W.h.players ? ` Стратег думает: живых игроков — ${W.h.players}.` : ' Стратег ждёт живых игроков: без них решают правила, запросы не тратятся.';
-      state = ['var(--ok)', `LLM на связи: ${esc(b.model || '')}`, `${b.lastReplyAt ? `Последний ответ в ${esc(b.lastReplyAt)}, ` : ''}сбоев модели с запуска — ${b.errors ?? 0}.${think}`, llmNotes(b)];
+      // Каждый вариант — целой фразой, мысль стратега — своим узлом (английский переводчик окна).
+      const replies = b.lastReplyAt ? `Последний ответ в ${esc(b.lastReplyAt)}, сбоев модели с запуска — ${b.errors ?? 0}.` : `сбоев модели с запуска — ${b.errors ?? 0}.`;
+      state = ['var(--ok)', `LLM на связи: ${esc(b.model || '')}`, replies + (think ? ` <span>${think.trim()}</span>` : ''), llmNotes(b)];
     }
-    return `<div class="w-state"><span class="ic" style="border-color:${state[0]}"><i class="dot" style="background:${state[0]}"></i></span><div><b>${state[1]}</b><p>${state[2]}</p>${state[3] ? `<p>${state[3]}</p>` : ''}</div></div>`;
+    return `<div class="w-state"><span class="ic" style="border-color:${state[0]}"><i class="dot" style="background:${state[0]}"></i></span><div><b>${state[1]}</b><p>${state[2]}</p>${state[3] ? `<p>${state[3]}</p>` : ''}</div>${toggle}</div>`;
   }
   // Мелочи под «LLM на связи»: сбой, после которого модель снова ответила; ответы, которые не пошли в дело; свой лимит.
   function llmNotes(b) {
     return [
-      b.errors && b.lastError ? `<span>Модель снова отвечает, последний сбой — <span class="w-cmd" translate="no">${esc(b.lastError)}</span>.</span>` : '',
+      // lastError — наше сообщение из brain.py (переводится), lastBad — ответ модели (не трогаем).
+      b.errors && b.lastError ? `<span>Модель снова отвечает, последний сбой — <span class="w-cmd">${esc(b.lastError)}</span>.</span>` : '',
       b.bad ? `<span>Неудачных ответов — ${b.bad}: за них решили правила, модель тут ни при чём. Последний — <span class="w-cmd" translate="no">${esc(b.lastBad || '')}</span>.</span>` : '',
       b.limited ? `<span>Свой лимит запросов в минуту срабатывал: ${b.limited}.</span>` : '',
     ].filter(Boolean).join(' ');
@@ -1003,7 +1054,8 @@
       else if (r.perHour >= need * 1.5) verdict = `<span class="ok-text">потянет: нужно ≈ ${need} в час</span>`;
       else if (r.perHour >= need) verdict = `<span class="hint">впритык: нужно ≈ ${need} в час, в пики пешки будут ждать</span>`;
       else verdict = `<span class="bad-text">не потянет: нужно ≈ ${need} в час — убавь «Решений в час» или «Запросов в минуту»</span>`;
-      text = `${esc(r.at)}: ≈ ${r.perHour} запросов в час, в среднем ${r.avgSec} с, худшее ${r.worstSec} с · ${verdict}`;
+      // verdict — иногда с разметкой, поэтому всегда своим узлом: иначе узел замера кончается на « ·» или сливается с ним.
+      text = `${esc(r.at)}: ≈ ${r.perHour} запросов в час, в среднем ${r.avgSec} с, худшее ${r.worstSec} с · <span>${verdict}</span>`;
     } else if (r) text += ' Прошлый замер был для другой модели.';
     return `<div class="opt"><div class="l">Потянет ли этот ПК<small>${text}</small></div><button class="sbtn" id="worldBrainBench">Замерить</button></div>`;
   }
@@ -1049,7 +1101,7 @@
           ${m === 'local' ? '<div class="row2" style="margin-top:6px"><button class="sbtn" data-preset="http://127.0.0.1:1234/v1">LM Studio</button><button class="sbtn" data-preset="http://127.0.0.1:11434/v1">Ollama</button></div>' : ''}
           <div class="opt"><div class="l">Модель<small>${m === 'api' ? 'например deepseek-flash' : 'пусто — первая загруженная'}</small></div></div>
           <input class="field" style="width:100%" id="worldBrainModel" list="worldModelList" value="${esc(part.model)}"><datalist id="worldModelList">${W.models.map((x) => `<option value="${esc(x)}">`).join('')}</datalist>
-          ${m === 'api' ? `<div class="opt"><div class="l">Ключ<small>${esc(W.brain.settings.api.keyFile)} в папке мозгов; сам ключ здесь не показывается${W.brain.keyEnv ? ' · задана переменная DEEPSEEK_API_KEY — она главнее файла' : ''}</small></div>${W.brain.key ? '<span class="ok-text">есть</span>' : '<span class="bad-text">нет</span>'}</div>
+          ${m === 'api' ? `<div class="opt"><div class="l">Ключ<small>${esc(W.brain.settings.api.keyFile)} в папке мозгов; сам ключ здесь не показывается${W.brain.keyEnv ? ' · <span>задана переменная DEEPSEEK_API_KEY — она главнее файла</span>' : ''}</small></div>${W.brain.key ? '<span class="ok-text">есть</span>' : '<span class="bad-text">нет</span>'}</div>
           <input class="field" style="width:100%" type="password" id="worldBrainKey" autocomplete="off" spellcheck="false" placeholder="${W.brain.key ? 'новый ключ — заменит прежний' : 'вставь ключ API'}">
           <div class="row2" style="margin-top:6px"><button class="sbtn" id="worldBrainKeySave">Записать ключ</button></div>` : ''}
           ${m === 'local' ? benchRow(need) : ''}
@@ -1064,7 +1116,7 @@
           <div class="opt" style="margin-top:8px"><div class="l">Тариф, $ за 1 млн токенов<small>вход / выход — с сайта сервиса</small></div><input class="field" style="width:56px" id="worldPriceIn" value="${esc(s.priceIn || '')}"><input class="field" style="width:56px" id="worldPriceOut" value="${esc(s.priceOut || '')}"></div>
           ${st ? `<div class="opt"><div class="l">В среднем на запрос<small>${st.requests >= 10 ? `по usage.json, ${st.requests} запросов` : 'оценка, запросов пока мало'}</small></div><span class="w-t2">${st.tokensIn} / ${st.tokensOut}</span></div>` : ''}
           <div class="opt"><div class="l">С запуска сервиса мозгов<small>ответов · молчал · ошибок · решений</small></div><span class="w-t2">${b.state === 'off' ? '—' : `${b.replies ?? '—'} · ${b.silent ?? '—'} · ${b.errors ?? '—'} · ${b.decisions ?? '—'}`}</span></div>
-          <div class="w-muted" style="font-size:12px;margin-top:8px">Лимитов в деньгах сервер не знает: есть потолки запросов (40 в минуту на всё${st ? `, стратегу — до ${st.rateCap}` : ''}). Тариф нужен для оценки цены.</div></div>
+          <div class="w-muted" style="font-size:12px;margin-top:8px">${st ? `Лимитов в деньгах сервер не знает: есть потолки запросов (40 в минуту на всё, стратегу — до ${st.rateCap}). Тариф нужен для оценки цены.` : 'Лимитов в деньгах сервер не знает: есть потолки запросов (40 в минуту на всё). Тариф нужен для оценки цены.'}</div></div>
       </div>`;
     const edit = () => { renderHead(); };
     main.querySelectorAll('#worldBrainMode button').forEach((x) => (x.onclick = () => { W.brainEdit.mode = x.dataset.m; render(true); }));
@@ -1112,7 +1164,7 @@
       const r = await api.save_brain_key(W.chron, box.value);
       box.value = '';
       if (!r.ok) return toast(r.error, true);
-      toast(`Ключ записан в ${r.keyFile}${r.keyEnv ? ', но действует переменная DEEPSEEK_API_KEY' : ''}. Жми «Проверить».`, r.keyEnv);
+      toast(r.keyEnv ? `Ключ записан в ${r.keyFile}, но действует переменная DEEPSEEK_API_KEY. Жми «Проверить».` : `Ключ записан в ${r.keyFile}. Жми «Проверить».`, r.keyEnv);
       await loadBrain(); render(true);
     };
     $('worldBrainTest').onclick = async () => {
@@ -1239,7 +1291,7 @@
     }).join('');
     return `${chips}${cards ? `<div class="w-grid w-g2">${cards}</div>` : '<div class="card"><div class="w-blank">С живыми игроками фантомы этого мира ещё не разговаривали.</div></div>'}${forgottenNote()}`;
   }
-  const forgottenNote = () => `<div class="w-muted" style="font-size:12px;margin-top:10px">«Забыть» не стирает насовсем: строки уходят в архив той же базы мозгов (таблица forgotten), мозги их больше не видят.${W.mind.forgotten ? ` В архиве — ${W.mind.forgotten}.` : ''}</div>`;
+  const forgottenNote = () => `<div class="w-muted" style="font-size:12px;margin-top:10px">«Забыть» не стирает насовсем: строки уходят в архив той же базы мозгов (таблица forgotten), мозги их больше не видят.${W.mind.forgotten ? ` <span>В архиве — ${W.mind.forgotten}.</span>` : ''}</div>`;
   function bindMind(main) {
     main.querySelectorAll('[data-who]').forEach((x) => (x.onclick = () => { W.mindWho = x.dataset.who || null; W.mindTab = 'feed'; render(); }));
     main.querySelectorAll('.w-chips [data-pl]').forEach((x) => (x.onclick = () => { W.mindPlayer = x.dataset.pl; render(true); }));
@@ -1464,7 +1516,7 @@
       else if (type === 'enum') ctl = `<select data-k="${k}" class="${cls}">${range.map((o) => `<option ${o === String(v).toUpperCase() ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
       else ctl = `<input class="${cls}" data-k="${k}" value="${esc(v)}" ${type === 'int' ? 'inputmode="numeric"' : ''}>`;
       const rangeTxt = range && type !== 'enum' ? (range[1] != null ? `${range[0]}–${range[1]}` : `≥ ${range[0]}`) : type === 'list' ? 'список' : type === 'bool' ? 'да / нет' : '';
-      return `<div class="w-param ${k in E ? 'edited' : ''}"><div><div class="w-plb">${esc(label)}</div>${hint || f.description ? `<div class="ds">${esc(hint || f.description)}</div>` : ''}
+      return `<div class="w-param ${k in E ? 'edited' : ''}"><div><div class="w-plb">${esc(label)}<span class="unsaved">не сохранено</span></div>${hint || f.description ? `<div class="ds">${esc(hint || f.description)}</div>` : ''}
         <div class="meta"><code>${k}</code><span>${esc(f.file)}</span>${rangeTxt ? `<span>${rangeTxt}</span>` : ''}${f.file === 'PhantomHunters.ini' ? '<span class="live">● на ходу, за ~10 с</span>' : '<span class="rst">● после перезапуска гейм-сервера</span>'}${bad ? `<span style="color:var(--bad)">нужно: ${bad}</span>` : ''}</div></div>
         <div class="ctl">${ctl}</div></div>`;
     }).join('');
@@ -1477,7 +1529,7 @@
       <div class="w-cr-r">
         ${files.length ? `<div class="w-rst note w-note-warn">Сохранено, но ждёт перезапуска гейм-сервера: ${files.map((f) => `<span class="w-cmd">${esc(f)}</span>`).join(' ')}.<div class="row2"><button class="sbtn" id="worldRestart">Перезапустить гейм-сервер</button><span class="w-muted" style="font-size:12.5px">игроки и пешки вылетят примерно на полминуты</span></div></div>` : ''}
         <div class="w-cr-list" data-keep="cr">${list}</div>
-        <div class="w-cr-foot"><span class="info ${n ? 'dirty' : ''}">${n ? `Не сохранено: ${n}${later ? ` · после перезапуска: ${later}` : ''}${anyBad ? ' · есть ошибки' : ''}. Правки не пропадут при переходе между разделами.` : 'Изменений нет.'}</span>
+        <div class="w-cr-foot"><span class="info ${n ? 'dirty' : ''}">${n ? `${dotted([`Не сохранено: ${n}`, later && `после перезапуска: ${later}`, anyBad && 'есть ошибки'])}. <span>Правки не пропадут при переходе между разделами.</span>` : 'Изменений нет.'}</span>
           <button class="sbtn" id="worldDiscard" ${n ? '' : 'disabled'}>Отменить правки</button><button class="sbtn primary" id="worldSave" ${n && !anyBad ? '' : 'disabled'}>Сохранить</button></div>
       </div></div>`;
     main.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => { W.crGroup = b.dataset.g; render(); }));
@@ -1497,7 +1549,11 @@
       const live = list2.filter((e) => e.file === 'PhantomHunters.ini').length;
       for (const k of Object.keys(E)) delete E[k];
       await Promise.all([loadSchema(), loadRestart(), loadHunters()]);
-      toast(`Сохранено: ${r.saved}. ${live ? `На ходу — ${live}. ` : ''}${r.saved - live ? `После перезапуска — ${r.saved - live}. ` : ''}Бэкап конфигов: ${r.backup}`);
+      // Тост — один текстовый узел: варианты целыми строками (английский переводчик окна).
+      const later = r.saved - live;
+      toast(live && later ? `Сохранено: ${r.saved}. На ходу — ${live}. После перезапуска — ${later}. Бэкап конфигов: ${r.backup}`
+        : live ? `Сохранено: ${r.saved}. На ходу — ${live}. Бэкап конфигов: ${r.backup}`
+          : later ? `Сохранено: ${r.saved}. После перезапуска — ${later}. Бэкап конфигов: ${r.backup}` : `Сохранено: ${r.saved}. Бэкап конфигов: ${r.backup}`);
       render(true);
     };
     const rs = $('worldRestart');

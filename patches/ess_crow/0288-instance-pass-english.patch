@@ -1,0 +1,77 @@
+--- a/dist/game/data/scripts/handlers/items/DailyInstancePass.java
++++ b/dist/game/data/scripts/handlers/items/DailyInstancePass.java
+@@ -8,6 +8,7 @@
+ import java.util.logging.Logger;
+ 
+ import org.l2jmobius.commons.database.DatabaseFactory;
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.instancezone.Instance;
+ import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
+@@ -20,6 +21,11 @@
+ 
+ 	private DailyInstancePass()
+ 	{
++	}
++
++	private static boolean russian(Player player)
++	{
++		return MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang());
+ 	}
+ 
+ 	static int templateFor(int id)
+@@ -38,7 +44,7 @@
+ 		{
+ 			if (player.getInstanceWorld() != null)
+ 			{
+-				player.sendMessage("Билет можно использовать только за пределами временной зоны.");
++				player.sendMessage(russian(player) ? "Билет можно использовать только за пределами временной зоны." : "The Extra Pass can be used only outside an instance zone.");
+ 				return false;
+ 			}
+ 			final InstanceManager manager = InstanceManager.getInstance();
+@@ -46,13 +52,13 @@
+ 			final long until = cooldowns.getOrDefault(template, 0L);
+ 			if (until <= System.currentTimeMillis())
+ 			{
+-				player.sendMessage("Билет можно использовать после первого посещения этой зоны.");
++				player.sendMessage(russian(player) ? "Билет можно использовать после первого посещения этой зоны." : "The Extra Pass can be used only after your first entry into this zone.");
+ 				return false;
+ 			}
+ 			final Instance previous = manager.getPlayerInstance(player, false);
+ 			if ((previous != null) && (previous.getTemplateId() == template) && !previous.getPlayers().isEmpty())
+ 			{
+-				player.sendMessage("Дождитесь завершения предыдущего захода.");
++				player.sendMessage(russian(player) ? "Дождитесь завершения предыдущего захода." : "Wait until your previous run in this zone is over.");
+ 				return false;
+ 			}
+ 			final Result result;
+@@ -64,17 +70,17 @@
+ 			catch (SQLException e)
+ 			{
+ 				LOGGER.log(Level.WARNING, "Failed to redeem instance pass for template " + template, e);
+-				player.sendMessage("Не удалось открыть дополнительный вход. Попробуйте позже.");
++				player.sendMessage(russian(player) ? "Не удалось открыть дополнительный вход. Попробуйте позже." : "Could not open an extra entry. Try again later.");
+ 				return false;
+ 			}
+ 			if (result == Result.ALREADY_USED)
+ 			{
+-				player.sendMessage("Дополнительный вход в эту зону на сегодня уже открыт билетом.");
++				player.sendMessage(russian(player) ? "Дополнительный вход в эту зону на сегодня уже открыт билетом." : "An Extra Pass has already opened an extra entry to this zone today.");
+ 				return false;
+ 			}
+ 			if (result == Result.NO_COOLDOWN)
+ 			{
+-				player.sendMessage("Не удалось подтвердить время повторного входа. Билет не израсходован.");
++				player.sendMessage(russian(player) ? "Не удалось подтвердить время повторного входа. Билет не израсходован." : "Could not confirm the re-entry time. The pass was not consumed.");
+ 				return false;
+ 			}
+ 			if (result != Result.ACCEPTED)
+@@ -87,7 +93,7 @@
+ 			}
+ 			// The transaction deleted precisely this cooldown. Do not remove any newer one.
+ 			cooldowns.remove(template, until);
+-			player.sendMessage("Дополнительный вход в зону открыт.");
++			player.sendMessage(russian(player) ? "Дополнительный вход в зону открыт." : "An extra entry to the zone is now open.");
+ 			return true;
+ 		}
+ 	}

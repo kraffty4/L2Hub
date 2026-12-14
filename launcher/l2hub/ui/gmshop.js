@@ -121,7 +121,7 @@ function gmRenderTools() {
 async function gmCount() {
   const id = GM.id;
   const { lists } = gmPicked();
-  const r = await api.gm_shop_multiply(id, lists.map((e) => e.list), GM.factor || '', true);
+  const r = await api.gm_shop_multiply(id, lists.map((e) => e.list), GM.factor || '', true, L2I18N.lang);
   if (id !== selected) return;
   if (!r.ok) return toast(r.error, true);
   GM.preview = { factor: GM.factor, lists: lists.map((e) => e.list), ...r };
@@ -142,7 +142,7 @@ function gmRenderPreview() {
     <div class="row2"><button class="sbtn primary" id="gmApply"${p.total ? '' : ' disabled'}>Применить</button><button class="sbtn" id="gmCancel">Отмена</button></div>`;
   $('gmCancel').onclick = () => { GM.preview = null; gmRenderPreview(); };
   $('gmApply').onclick = async () => {
-    const r = await api.gm_shop_multiply(GM.id, p.lists, p.factor, false);
+    const r = await api.gm_shop_multiply(GM.id, p.lists, p.factor, false, L2I18N.lang);
     if (!r.ok) return toast(r.error, true);
     GM.preview = null;
     toast(`Цены изменены: ${r.total}.`);
@@ -165,7 +165,7 @@ async function gmLoadRows() {
   const seq = ++GM.seq;
   const search = GM.query.trim();
   const lists = search ? null : gmPicked().lists.map((e) => e.list);
-  const r = await api.gm_shop_rows(id, lists, search, GM.only);
+  const r = await api.gm_shop_rows(id, lists, search, GM.only, L2I18N.lang);
   if (id !== selected || seq !== GM.seq) return;
   if (!r.ok) { $('gmRows').innerHTML = `<div class="empty">${esc(r.error)}</div>`; return; }
   gmRenderRows(r, Boolean(search) || !(gmPicked().lists.length === 1));
@@ -247,7 +247,7 @@ function gmRenderInfo() {
 // Счётчики и таблица заново: одна цена меняет предупреждения и в других строках (пачка против штук).
 async function gmReload(restart) {
   const id = GM.id;
-  const r = await api.gm_shop(id);
+  const r = await api.gm_shop(id, L2I18N.lang);
   if (id !== selected) return;
   if (!r.ok) return toast(r.error, true);
   gmTakeState(r);
@@ -268,7 +268,7 @@ function gmTakeState(r) {
 // Зовёт loadSchema: сменилась хроника — вкладка есть только там, где есть запись в gm_shops.json.
 async function gmShopRefresh() {
   const id = selected;
-  const r = await api.gm_shop(id).catch(() => null);
+  const r = await api.gm_shop(id, L2I18N.lang).catch(() => null);
   if (id !== selected) return;
   const tab = $('gmTab');
   const has = Boolean(r?.ok && r.supported && r.tree.length);

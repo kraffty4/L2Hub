@@ -343,6 +343,10 @@ public final class PhantomSpeech
 		EN.put("войны с кланами игроков выключены", "wars with player clans are switched off");
 		EN.put("клан «%s» вышел из войны", "clan %s left the war");
 		EN.put("Война кланов «%s» и «%s» окончена: клана «%s» больше нет", "The war between clans %s and %s is over: clan %s is gone");
+		// PhantomClanHall (phantoms/<хроника>/java): кланхоллы кланов пешек
+		EN.put("Клан пешек «%s» получил кланхолл %s", "Pawn clan %s acquired clan hall %s");
+		EN.put("Клан пешек «%s» потерял кланхолл %s: нечем платить", "Pawn clan %s lost clan hall %s: could not pay the fee");
+		EN.put("Клан пешек «%s» поставил на кланхолл %s", "Pawn clan %s placed a bid on clan hall %s");
 		// Летопись мира: ПК, дуэли, проклятое оружие
 		EN.put("%s подобрал проклятое оружие", "%s picked up a cursed weapon");
 		EN.put("Кровь за кровь: %1$s (пешка, %2$s) отомстил%3$s игроку %4$s (%5$s)", "Blood for blood: %1$s (pawn, %2$s) took revenge on player %4$s (%5$s)");
@@ -383,6 +387,18 @@ public final class PhantomSpeech
 		EN.put("ничья", "no one");
 		EN.put("Рассвет", "Dawn");
 		EN.put("Закат", "Dusk");
+		// Эпилог: чат и системные сообщения (заготовки patches/epilogue/0512 и 0513 вместо строк ядра)
+		EN.put("а?", "huh?");
+		EN.put("в смысле?", "what do you mean?");
+		EN.put("ты про что?", "what are you on about?");
+		EN.put("погоди, это о чём?", "wait, what's this about?");
+		EN.put("ок", "ok");
+		EN.put("го на кач", "let's go grind");
+		EN.put("го за мной", "follow me");
+		EN.put("встал, щас гляну где", "up, let me see where i am");
+		EN.put("на твт записался, кто ещё?", "signed up for TvT, who else?");
+		EN.put("кто на твт? я уже записался", "who's in for TvT? i'm signed up already");
+		EN.put("всем привет) рад вступить, на совместные дела зовите", "hi all) glad to join, call me for group stuff");
 	}
 
 	private PhantomSpeech()

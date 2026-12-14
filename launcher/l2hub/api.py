@@ -52,7 +52,8 @@ BRAIN_URL_RE = re.compile(r"^https?://[^\s/]+(/[^\s]*)?$")
 AUTHORS = ({"name": "Kraffty", "url": "https://github.com/kraffty4"},
            {"name": "selaquik", "url": "https://github.com/selaquik"},
            {"name": "Лев Кейвилл", "url": "https://github.com/levkeyvill"},
-           {"name": "apophuy", "url": "https://github.com/Apophuy"})
+           {"name": "apophuy", "url": "https://github.com/Apophuy"},
+           {"name": "aegames1", "url": "https://github.com/aegames1"})
 L2SOLO_NO_FRIENDS = "Режим друзей для L2Solo пока не подключён: сервер слушает только этот ПК (127.0.0.1)."
 
 
@@ -189,6 +190,11 @@ def _where_from(ip: str) -> str:
     if a in ipaddress.ip_network("100.64.0.0/10"):
         return "Tailscale"
     return "локальная сеть или ZeroTier" if a.is_private else ip
+
+
+def _ui_lang(lang: str) -> str | None:
+    """Язык, который назвало окно (L2I18N.lang): ru | en, иное — None (тогда ядро берёт язык интерфейса из настроек)."""
+    return lang if lang in ("ru", "en") else None
 
 
 _tls = threading.local()  # задача, в потоке которой идёт шаг: job_note и job_cancelled — для долгих шагов (геодата)
@@ -447,7 +453,8 @@ class Api:
         steps = [("Запускаю базу…", lambda: servers.start_db(p))]
         # Бэкап перед запуском: дамп MariaDB — когда она уже поднята, папку La2offline — пока его база выключена.
         steps.insert(0 if servers.own_db(p) else 1, ("Бэкап базы…", lambda: backups.auto(p)))
-        if not only_db and servers.brain_port(p):
+        # Мозги выключены в настройках (modes.brains_enabled) — сервис не поднимаем: сервер к нему и не обратится.
+        if not only_db and servers.brain_port(p) and modes.brains_enabled(p) is not False:
             steps.append(("Будим мозги фейков…", lambda: servers.start_brain(p)))
         if not only_db and p.get("type") == "mobius":
             # До старта гейма: L2HubLanguage и «Расширенное обдумывание» (HunterMindExtended) — в конфиги модов.
@@ -1316,7 +1323,8 @@ class Api:
             return {"ok": False, "error": "У этой хроники нет мозгов фейков."}
         s = brain.load_settings(p.get("brain", {}))
         return {"ok": True, "settings": s, "key": bool(brain.read_key(s)), "keyPath": str(brain.BRAIN_DIR / s["api"]["keyFile"]),
-                "keyEnv": bool(os.environ.get("DEEPSEEK_API_KEY")), "usage": brain.usage_summary(s), "bench": brain.read_bench()}
+                "keyEnv": bool(os.environ.get("DEEPSEEK_API_KEY")), "usage": brain.usage_summary(s), "bench": brain.read_bench(),
+                "enabled": modes.brains_enabled(p)}  # главный выключатель: False — выключены, None — у сборки его нет
 
     def brain_bench(self, chronicle_id: str) -> dict:
         """«Потянет ли этот ПК»: замер своей модели по сохранённым настройкам (brain.bench, около полуминуты)."""
@@ -1875,6 +1883,14 @@ class Api:
             self._update = updates.check()
         return {"ok": True, **self._update}
 
+    def release_news(self, count: int = 6, lang: str = "") -> dict:
+        """Список последних версий для «О программе» в английском окне: CHANGELOG.md ведётся по-русски, поэтому там он
+        берётся из английской половины заметок релизов (updates.recent). Язык называет само окно (оно знает его точнее
+        ядра: ?lang= в адресе). В русском окне — items None: окно показывает CHANGELOG, как раньше."""
+        if (lang or i18n.lang()) != "en":
+            return {"ok": True, "items": None}
+        return {"ok": True, "items": updates.recent("en", count)}
+
     def update_page(self) -> dict:
         """Страница последнего релиза в браузере — только адрес из ответа GitHub, только https://github.com/."""
         page = (self._update or {}).get("page") or ""
@@ -2077,20 +2093,22 @@ class Api:
         except (ValueError, KeyError, RuntimeError, OSError) as e:
             return {"ok": False, "error": str(e)}
 
-    def gm_shop(self, chronicle_id: str) -> dict:
+    # lang — язык окна (L2I18N.lang): названия разделов берутся со страниц NPC на нём, а не по настройке, которая
+    # у окна с ?lang= может быть другой. Пусто — язык интерфейса из настроек, как раньше.
+    def gm_shop(self, chronicle_id: str, lang: str = "") -> dict:
         """Разделы шопа со счётчиками; у хроники без записи в gm_shops.json — supported: False, вкладки нет."""
         if not gmshop.spec(catalog.profile(chronicle_id)):
             return {"ok": True, "supported": False}
-        return self._gm_shop(chronicle_id, lambda p: {"supported": True, **gmshop.state(p)})
+        return self._gm_shop(chronicle_id, lambda p: {"supported": True, **gmshop.state(p, _ui_lang(lang))})
 
-    def gm_shop_rows(self, chronicle_id: str, list_ids: list | None = None, query: str = "", only: str = "") -> dict:
-        return self._gm_shop(chronicle_id, lambda p: gmshop.rows(p, list_ids, query, only))
+    def gm_shop_rows(self, chronicle_id: str, list_ids: list | None = None, query: str = "", only: str = "", lang: str = "") -> dict:
+        return self._gm_shop(chronicle_id, lambda p: gmshop.rows(p, list_ids, query, only, _ui_lang(lang)))
 
     def gm_shop_set(self, chronicle_id: str, edits: list[dict]) -> dict:
         return self._gm_shop(chronicle_id, lambda p: gmshop.set_prices(p, edits))
 
-    def gm_shop_multiply(self, chronicle_id: str, list_ids: list, factor, preview: bool = True) -> dict:
-        return self._gm_shop(chronicle_id, lambda p: gmshop.multiply(p, list_ids, factor, preview))
+    def gm_shop_multiply(self, chronicle_id: str, list_ids: list, factor, preview: bool = True, lang: str = "") -> dict:
+        return self._gm_shop(chronicle_id, lambda p: gmshop.multiply(p, list_ids, factor, preview, _ui_lang(lang)))
 
     def gm_shop_reset(self, chronicle_id: str, list_ids: list | None = None) -> dict:
         return self._gm_shop(chronicle_id, lambda p: gmshop.reset(p, list_ids))

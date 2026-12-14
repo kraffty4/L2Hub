@@ -1136,7 +1136,7 @@ public class PhantomHunterManager
 				// Координаты для карты мира в лаунчере.
 				sb.append(",\"x\":").append(player.getX()).append(",\"y\":").append(player.getY()).append(",\"z\":").append(player.getZ()).append(",\"heading\":").append(player.getHeading()).append(',');
 				FakePlayerBrain.field(sb, "phase", phase).append(',');
-				FakePlayerBrain.field(sb, "spot", hunter.spot != null ? hunter.spot.name : "").append(',');
+				FakePlayerBrain.field(sb, "spot", hunter.spot != null ? PhantomText.spotName(hunter.spot.name) : "").append(',');
 				FakePlayerBrain.field(sb, "town", MapRegionData.getInstance().getClosestTownName(player)).append(',');
 				FakePlayerBrain.field(sb, "party", player.isInParty() ? player.getParty().getLeader().getName() : "");
 				if (player.isInParty())

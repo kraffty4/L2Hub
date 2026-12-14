@@ -46,3 +46,4 @@ L2Hub делаем вместе и на равных:
 - [selaquik](https://github.com/selaquik)
 - [Лев Кейвилл](https://github.com/levkeyvill)
 - [apophuy](https://github.com/Apophuy)
+- [aegames1](https://github.com/aegames1)
