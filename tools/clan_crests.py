@@ -1,10 +1,10 @@
 """Эмблемы кланов охотников (docs/PHANTOMS.md, раздел 4.61): картинки свои, ничего чужого.
 
 Два стиля. Живой (рисунки — clan_crests_art.py: теги, значки, сигилы, шары, огонь) у хроник из LIVING: выглядит как эмблемы настоящих кланов, а не как каталог флагов.
-Геральдика из простых полей и фигур у остальных. Живой стиль рядом кладёт retired.txt — суммы прежней геральдики этой хроники: такие эмблемы сервер меняет кланам охотников на новые.
+Геральдика из простых полей и фигур у остальных. В retired.txt — суммы старых эмблем кланов и союзов для замены в существующих мирах.
 
 Генератор детерминирован: номер эмблемы → хеш → рисунок и цвета, тот же вывод байт в байт на любой машине. Формат — как шлёт клиент: DDS DXT1,
-заголовок 128 байт. Клиент показывает клановую эмблему 16×12 в текстуре 16×16 с пустым нижним рядом блоков, Essence — 24×12 в текстуре 32×16 с пустыми ещё и правыми столбцами. Размер — по хронике (CRESTS).
+заголовок 128 байт. Рисунок 16×12 занимает нижние строки текстуры 16×16, у Essence — 24×12 слева внизу в 32×16. Размер — по хронике (CRESTS).
 
   python -X utf8 tools/clan_crests.py <id>                     записать phantoms/<id>/dist/game/data/ClanCrests/crest_NNN.dds
   python -X utf8 tools/clan_crests.py <id> --check             сверить с лежащими файлами
@@ -31,7 +31,7 @@ CRESTS = {
     "ess_crow": (32, 16, 24, 12),  # предел пакета 384 байта, Mobius пишет про BMP 24×12
 }
 
-# Живые эмблемы — High Five, Epilogue и Interlude: у остальных хроник файлы не меняются до решения автора.
+# Живые эмблемы — High Five, Epilogue и Interlude. В Classic и Essence сохраняем геральдику.
 LIVING = {"ct26_highfive", "epilogue", "interlude"}
 
 TINCTURES = [
@@ -185,16 +185,17 @@ def encode_fit(pixels: list[tuple]) -> bytes:
     return struct.pack("<HHI", *pair, bits)
 
 
-def dds(chosen: tuple, width: int, height: int, visible_width: int, visible: int) -> bytes:
-    return pack(picture(chosen, visible_width, visible), encode_block, width, height, visible_width, visible)
-
-
-def pack(rows: list[list[tuple]], encoder, width: int, height: int, visible_width: int, visible: int) -> bytes:
+def pack(rows: list[list[tuple]], encoder, width: int, height: int, *, legacy: bool = False) -> bytes:
+    # В High Five над именем видны строки 4…15. Дополняем краем сверху и справа, без масштаба:
+    # границы блоков DXT1 остаются на месте. Старую раскладку воспроизводим только для сумм в retired.txt.
+    if not legacy:
+        rows = [row + [row[-1]] * (width - len(row)) for row in rows]
+        rows = [rows[0]] * (height - len(rows)) + rows
     body = bytearray()
     for by in range(0, height, 4):
         for bx in range(0, width, 4):
-            if by >= visible or bx >= visible_width:
-                body += bytes(8)  # невидимый блок: чёрный, как у клиента
+            if by >= len(rows) or bx >= len(rows[0]):
+                body += bytes(8)
             else:
                 body += encoder([rows[by + j][bx + i] for j in range(4) for i in range(4)])
     header = bytearray(128)
@@ -233,7 +234,7 @@ def sheet(path: Path, crests: list[bytes], width: int, height: int, visible_widt
     lines = (len(crests) + columns - 1) // columns
     rows = [[(50, 50, 54)] * (columns * cell_w + gap) for _ in range(lines * cell_h + gap)]
     for n, data in enumerate(crests):
-        image = decode(data, width, height)
+        image = decode(data, width, height)[-visible:]
         ox, oy = gap + (n % columns) * cell_w, gap + (n // columns) * cell_h
         for py in range(visible * scale):
             for px in range(visible_width * scale):
@@ -241,7 +242,7 @@ def sheet(path: Path, crests: list[bytes], width: int, height: int, visible_widt
     png(path, rows)
 
 
-def living(cid: str) -> list[bytes]:
+def living(cid: str, *, legacy: bool = False) -> list[bytes]:
     width, height, visible_width, visible = CRESTS[cid]
     crests, seen = [], set()
     for job in art.plan(COUNT):
@@ -249,7 +250,7 @@ def living(cid: str) -> list[bytes]:
         while True:
             rows = art.render(job, salt, visible_width, visible)
             salt += 1
-            data = pack(rows, encode_fit, width, height, visible_width, visible)
+            data = pack(rows, encode_fit, width, height, legacy=legacy)
             if art.vivid(rows) and data not in seen:
                 seen.add(data)
                 crests.append(data)
@@ -257,16 +258,30 @@ def living(cid: str) -> list[bytes]:
     return crests
 
 
-def retired(cid: str) -> bytes:
-    """Суммы прежней геральдики: кланы охотников с такой эмблемой получат новую, чужие файлы сюда не попадают."""
-    return "".join(hashlib.sha256(data).hexdigest() + "\n" for data in heraldry(cid)).encode("ascii")
+def alliance(data: bytes) -> bytes:
+    """Два средних блока каждой строки DXT1, как в PhantomClanCrests.alliancePool."""
+    width = struct.unpack_from("<I", data, 16)[0]
+    header = bytearray(data[:128])
+    struct.pack_into("<II", header, 16, 8, 64)
+    start = 128 + width - 8
+    return bytes(header) + b"".join(data[i:i + 16] for i in range(start, len(data), width * 2))
+
+
+def retired(cid: str, current: list[bytes]) -> bytes:
+    """Только старые DDS. У союза середина разных рисунков может совпасть и после пересчёта."""
+    old = heraldry(cid, legacy=True)
+    if cid in LIVING:
+        old.extend(living(cid, legacy=True))
+    keep = set(current) | {alliance(data) for data in current}
+    gone = dict.fromkeys([*old, *(alliance(data) for data in old)])
+    return "".join(hashlib.sha256(data).hexdigest() + "\n" for data in gone if data not in keep).encode("ascii")
 
 
 def build(cid: str) -> list[bytes]:
     return living(cid) if cid in LIVING else heraldry(cid)
 
 
-def heraldry(cid: str) -> list[bytes]:
+def heraldry(cid: str, *, legacy: bool = False) -> list[bytes]:
     width, height, visible_width, visible = CRESTS[cid]
     crests, seen = [], set()
     salt = 0
@@ -275,7 +290,7 @@ def heraldry(cid: str) -> list[bytes]:
         chosen = design(index, salt)
         salt += 1
         if readable(*chosen):
-            data = dds(chosen, width, height, visible_width, visible)
+            data = pack(picture(chosen, visible_width, visible), encode_block, width, height, legacy=legacy)
             if data not in seen:
                 seen.add(data)
                 crests.append(data)
@@ -294,14 +309,13 @@ def main() -> None:
     if "--check" in args:
         bad = [n for n, data in enumerate(crests) if not (out / f"crest_{n:03}.dds").is_file() or (out / f"crest_{n:03}.dds").read_bytes() != data]
         extra = len(list(out.glob("*.dds"))) - len(crests) if out.is_dir() else 0
-        if cid in LIVING and (not (out / RETIRED).is_file() or (out / RETIRED).read_bytes() != retired(cid)):
+        if not (out / RETIRED).is_file() or (out / RETIRED).read_bytes() != retired(cid, crests):
             sys.exit(f"{cid}: {RETIRED} не совпал")
         sys.exit(f"{cid}: не совпали {len(bad)}, лишних файлов {extra}" if bad or extra else print(f"{cid}: {len(crests)} эмблем совпали байт в байт"))
     out.mkdir(parents=True, exist_ok=True)
     for n, data in enumerate(crests):
         (out / f"crest_{n:03}.dds").write_bytes(data)
-    if cid in LIVING:
-        (out / RETIRED).write_bytes(retired(cid))
+    (out / RETIRED).write_bytes(retired(cid, crests))
     print(f"{cid}: {len(crests)} эмблем по {len(crests[0])} байт в {out.relative_to(ROOT)}")
     if "--preview" in args:
         sheet(Path(args[args.index("--preview") + 1]), crests, *CRESTS[cid])

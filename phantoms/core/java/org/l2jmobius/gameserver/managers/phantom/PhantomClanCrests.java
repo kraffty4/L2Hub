@@ -28,8 +28,8 @@ import org.l2jmobius.gameserver.entity.clan.enums.CrestType;
 /**
  * L2Hub: у каждого клана охотников своя эмблема (docs/PHANTOMS.md, раздел 4.61; по вкладу пользователя). Набор — {@code data/ClanCrests/*.dds}, его пишет
  * {@code tools/clan_crests.py} по хронике; нет набора — ничего не происходит. Эмблему игрока и уже выданную не трогает, новая не повторяет занятую ни у кого на сервере.
- * Кончились свободные — остальные кланы ждут, выданные остаются. Исключение — снятый набор: суммы в {@code data/ClanCrests/retired.txt}, такую эмблему могла выдать только прежняя версия
- * генератора, клан охотников получает вместо неё новую.<br>
+ * Кончились свободные — остальные кланы ждут, выданные остаются. Исключение — снятый набор: суммы эмблем кланов и союзов в {@code data/ClanCrests/retired.txt}, их выдавала прежняя версия
+ * генератора. Клан охотников и возглавляемый им союз получают новые номера.<br>
  * Союз, который возглавляет клан охотников, получает свою эмблему союза из того же набора (мост, ep-alliance-crest-not-assigned; вариант сопровождающего Эпилога,
  * решение автора 2026-11-07): середина эмблемы клана 8×16 (DXT1, 192 байта — предел {@code RequestSetAllyCrest}), не занятая ни у кого на сервере. Выбранную не меняет,
  * недостающие копии у кланов союза возвращает. Свободных в наборе не осталось — эмблема главы, сжатая по ширине до 8×16 ({@link #allyCrest}). Эмблему союза игрока не трогает.
@@ -60,6 +60,20 @@ public final class PhantomClanCrests
 		LOGGER.info(getClass().getSimpleName() + ": loaded " + _pool.size() + " unique crests, " + _retired.size() + " retired, " + _allyPool.size() + " alliance crests.");
 	}
 
+	// До восстановления фантомов меняем только ранее выданные рисунки. У каждой замены свой номер для кэша клиента.
+	static void refreshOnStartup()
+	{
+		if (PhantomHuntersConfig.HUNTER_CLAN_CRESTS && PhantomHuntersConfig.HUNTER_CLANS)
+		{
+			final PhantomClanCrests crests = getInstance();
+			if (!crests._pool.isEmpty() && !crests._retired.isEmpty())
+			{
+				crests.give(true);
+				crests.giveAllies(crests._allyPool, true);
+			}
+		}
+	}
+
 	synchronized void control(long now)
 	{
 		if (!PhantomHuntersConfig.HUNTER_CLAN_CRESTS || !PhantomHuntersConfig.HUNTER_CLANS || (now < _nextCheck))
@@ -76,6 +90,11 @@ public final class PhantomClanCrests
 	 */
 	private int give()
 	{
+		return give(false);
+	}
+
+	private int give(boolean retiredOnly)
+	{
 		if (_pool.isEmpty())
 		{
 			return 0;
@@ -90,8 +109,15 @@ public final class PhantomClanCrests
 				if (crest != null)
 				{
 					final String hash = hash(crest.getData());
-					if (_retired.contains(hash) && PhantomHunterClans.isHunterClan(clan))
+					if ((crest.getType() == CrestType.PLEDGE) && _retired.contains(hash) && PhantomHunterClans.isHunterClan(clan))
 					{
+						// Старый запасной вариант союза опознаём до смены рисунка главы, только по точному совпадению.
+						final Crest ally = clan.getAllyId() == clan.getId() ? allianceCrest(clan) : null;
+						if ((ally != null) && Arrays.equals(ally.getData(), allyCrest(crest.getData()))
+							&& _allyPool.stream().noneMatch(a -> Arrays.equals(a.data(), ally.getData())))
+						{
+							_retired.add(hash(ally.getData()));
+						}
 						pending.add(clan);
 					}
 					else
@@ -100,7 +126,7 @@ public final class PhantomClanCrests
 					}
 				}
 			}
-			else if ((clan.getLevel() >= PhantomHuntersConfig.HUNTER_CLAN_CREST_LEVEL) && PhantomHunterClans.isHunterClan(clan))
+			else if (!retiredOnly && (clan.getLevel() >= PhantomHuntersConfig.HUNTER_CLAN_CREST_LEVEL) && PhantomHunterClans.isHunterClan(clan))
 			{
 				pending.add(clan);
 			}
@@ -109,7 +135,7 @@ public final class PhantomClanCrests
 		int given = 0;
 		for (Clan clan : pending)
 		{
-			final Asset asset = choose(used, clan.getId());
+			final Asset asset = choose(_pool, used, clan.getId(), crestData(clan.getCrestId()));
 			if (asset == null)
 			{
 				if (!_exhausted)
@@ -134,13 +160,18 @@ public final class PhantomClanCrests
 	}
 
 	/**
-	 * Союзы во главе с кланом охотников (вариант сопровождающего Эпилога). Эмблема у союза уже есть — остаётся, кланам союза без неё возвращается та же копия.
+	 * Союзы во главе с кланом охотников (вариант сопровождающего Эпилога). Действующая эмблема у союза остаётся, кланам союза без неё возвращается та же копия.
 	 * Нет — своя из набора союзов ({@link #alliancePool}), не занятая ни у кого; набор кончился — эмблема главы, сжатая до 8×16 ({@link #allyCrest}).
 	 * Всем кланам союза — {@code changeAllyCrest}, как RequestSetAllyCrest.
 	 * @param allyPool набор эмблем союза; самопроверка передаёт пустой, чтобы пройти запасной путь
 	 * @return скольким союзам выдана
 	 */
 	private int giveAllies(List<Asset> allyPool)
+	{
+		return giveAllies(allyPool, false);
+	}
+
+	private int giveAllies(List<Asset> allyPool, boolean retiredOnly)
 	{
 		final List<Clan> clans = new ArrayList<>(ClanTable.getInstance().getClans());
 		clans.sort(Comparator.comparingInt(Clan::getId));
@@ -173,7 +204,15 @@ public final class PhantomClanCrests
 					}
 				}
 			}
-			if (existing != null)
+			// Если у членов разные эмблемы, не затираем чужой рисунок массовой заменой.
+			final int oldId = existing == null ? 0 : existing.getId();
+			final boolean replace = (existing != null) && _retired.contains(hash(existing.getData()))
+				&& members.stream().allMatch(c -> (c.getAllyCrestId() == 0) || (c.getAllyCrestId() == oldId));
+			if (retiredOnly && !replace)
+			{
+				continue;
+			}
+			if ((existing != null) && !replace)
 			{
 				// Выбранную эмблему не меняем, только возвращаем копии кланам союза, где её нет.
 				for (Clan member : members)
@@ -185,7 +224,7 @@ public final class PhantomClanCrests
 				}
 				continue;
 			}
-			final Asset asset = choose(allyPool, used, Set.of(), leader.getAllyId());
+			final Asset asset = choose(allyPool, used, leader.getAllyId(), existing == null ? null : existing.getData());
 			final byte[] data;
 			if (asset != null)
 			{
@@ -201,7 +240,7 @@ public final class PhantomClanCrests
 				}
 				final Crest own = CrestTable.getInstance().getCrest(leader.getCrestId());
 				data = own == null ? null : allyCrest(own.getData());
-				if (data == null)
+				if ((data == null) || _retired.contains(hash(data)))
 				{
 					continue;
 				}
@@ -540,27 +579,51 @@ public final class PhantomClanCrests
 		return (dr * dr) + (dg * dg) + (db * db);
 	}
 
-	private Asset choose(Set<String> used, int clanId)
+	// У снятой эмблемы ищем тот же рисунок со сдвигом на один ряд блоков DXT1.
+	// В 32×16 сравниваем только первые 24 точки по ширине, правый край дополняет текстуру.
+	private static boolean sameDesign(byte[] old, byte[] next)
 	{
-		return choose(_pool, used, _retired, clanId);
+		final int stride = (old.length - 128) / 4;
+		final int visible = Math.min(stride, 48);
+		if ((next.length != old.length) || (stride <= 0))
+		{
+			return false;
+		}
+		for (int i = 128; i < (128 + (3 * stride)); i += stride)
+		{
+			if (!Arrays.equals(old, i, i + visible, next, i + stride, i + stride + visible))
+			{
+				return false;
+			}
+		}
+		return true;
 	}
 
-	private static Asset choose(List<Asset> assets, Set<String> used, Set<String> retired, int id)
+	private Asset choose(List<Asset> assets, Set<String> used, int id, byte[] old)
 	{
 		if (assets.isEmpty())
 		{
 			return null;
 		}
+		Asset first = null;
 		final int start = Math.floorMod(id * 0x9E3779B9, assets.size());
 		for (int i = 0; i < assets.size(); i++)
 		{
 			final Asset asset = assets.get((start + i) % assets.size());
-			if (!used.contains(asset.hash()) && !retired.contains(asset.hash()))
+			if (used.contains(asset.hash()) || _retired.contains(asset.hash()))
+			{
+				continue;
+			}
+			if ((old == null) || sameDesign(old, asset.data()))
 			{
 				return asset;
 			}
+			if (first == null)
+			{
+				first = asset;
+			}
 		}
-		return null;
+		return first;
 	}
 
 	private static List<Asset> load()
@@ -719,6 +782,24 @@ public final class PhantomClanCrests
 			final int allies = giveAllies(_allyPool);
 			final byte[] allyData = crestData(first.getAllyCrestId());
 			LOGGER.info(tag + "alliance: pool " + _allyPool.size() + ", given " + allies + ", crest " + first.getAllyCrestId() + ", from the alliance pool " + ((allyData != null) && poolHashes.contains(hash(allyData))) + ", the same at the member " + ((first.getAllyCrestId() != 0) && (second.getAllyCrestId() == first.getAllyCrestId())) + ", " + (allyData == null ? 0 : allyData.length) + " bytes, width " + width(allyData) + ", valid " + ((allyData != null) && valid(allyData)) + ", second pass gives " + giveAllies(_allyPool) + ".");
+			// Снятый знак союза меняется у обоих ровно раз, без перевыдачи клановых.
+			if (allyData != null)
+			{
+				final int oldId = first.getAllyCrestId();
+				final String oldAllyHash = hash(allyData);
+				_retired.add(oldAllyHash);
+				try
+				{
+					giveAllies(_allyPool, true);
+					final int newId = first.getAllyCrestId();
+					giveAllies(_allyPool, true);
+					LOGGER.info(tag + "alliance retired: changed once " + ((newId != oldId) && (newId == first.getAllyCrestId()) && (newId == second.getAllyCrestId()) && (kept == second.getCrestId())) + ".");
+				}
+				finally
+				{
+					_retired.remove(oldAllyHash);
+				}
+			}
 			// Копия у члена союза пропала — возвращается та же, выбранная у главы не меняется.
 			final int chosen = first.getAllyCrestId();
 			second.changeAllyCrest(0, true);

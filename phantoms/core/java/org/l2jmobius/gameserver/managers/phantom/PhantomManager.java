@@ -103,6 +103,7 @@ public class PhantomManager
 		}
 
 		PhantomData.getInstance();
+		PhantomClanCrests.refreshOnStartup();
 		PhantomOfflineWorld.getInstance().start();
 		if (PhantomsConfig.PHANTOM_BAN_ACCOUNT_LOGIN)
 		{
