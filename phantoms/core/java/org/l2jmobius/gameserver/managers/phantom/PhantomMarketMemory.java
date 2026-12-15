@@ -26,12 +26,36 @@ import org.l2jmobius.gameserver.entity.item.ItemTemplate;
  * а торговцы обсуждают это в торговом чате ({@link #rumor}). Цены магазинов и рейты сервера не меняются, границы лавок — в {@link PhantomStores}.
  * <p>
  * Раз в {@value #TICK_MINUTES} минут фейки торгуют между собой ({@link PhantomStores#trade}), память пишется в {@code log/L2HubMarket.json} (её читает и лаунчер), а движение цен — в лог.
+ * <p>
+ * Откуда вещь (раздел 4.158): у каждой сделки помечен продавец — живой игрок, фантом или выдача из воздуха ({@link Origin}). Счётчики — в том же файле полем {@code origin}
+ * после прежних полей: старые файлы читаются (счётчики нулевые), прежние читатели нового поля не замечают. На цену метка не влияет: вес сделки прежний.
  */
 public final class PhantomMarketMemory
 {
 	private static final Logger LOGGER = Logger.getLogger(PhantomMarketMemory.class.getName());
 	private static final Path FILE = Paths.get("./log/L2HubMarket.json");
 	private static final Pattern LINE = Pattern.compile("\"id\":(\\d+),.*\"average\":([\\d.]+),\"last\":(\\d+),\"deals\":(\\d+),\"units\":(\\d+),\"pressure\":(-?[\\d.]+),\"at\":(\\d+),\"shortageUntil\":(\\d+)");
+	private static final Pattern ORIGIN = Pattern.compile("\"origin\":\\{\"player\":(\\d+),\"phantom\":(\\d+),\"system\":(\\d+)\\}");
+
+	/**
+	 * Кто продал вещь в сделке (раздел 4.158).
+	 */
+	public enum Origin
+	{
+		/** Живой игрок: его лавка продажи или он сдал в скупку фантома. */
+		PLAYER("player"),
+		/** Фантом: охотник, твинк, фейк в городе. */
+		PHANTOM("phantom"),
+		/** Сервер из воздуха: свиток заточки, ошейник пета, осколки Rift — продавца нет. */
+		SYSTEM("system");
+
+		final String key;
+
+		Origin(String key)
+		{
+			this.key = key;
+		}
+	}
 
 	private static final int TICK_MINUTES = 10;
 	/** Вес новой сделки в средней цене. */
@@ -76,6 +100,8 @@ public final class PhantomMarketMemory
 		double pressure;
 		long at;
 		long shortageUntil;
+		/** Сделок по продавцу, в порядке {@link Origin}. */
+		final long[] origins = new long[Origin.values().length];
 
 		double pressure(long now)
 		{
@@ -117,7 +143,7 @@ public final class PhantomMarketMemory
 	}
 
 	/**
-	 * Сделка на рынке по цене без наценки за рейты.
+	 * Сделка на рынке по цене без наценки за рейты; продавец — фантом. Для новых мест — {@link #deal(int, long, long, boolean, double, Origin)} с явным продавцом.
 	 * @param itemId вещь
 	 * @param count сколько
 	 * @param price цена за штуку
@@ -125,11 +151,11 @@ public final class PhantomMarketMemory
 	 */
 	public static void deal(int itemId, long count, long price, boolean demand)
 	{
-		deal(itemId, count, price, demand, 1);
+		deal(itemId, count, price, demand, 1, Origin.PHANTOM);
 	}
 
 	/**
-	 * Сделка на рынке.
+	 * Сделка на рынке; продавец — фантом.
 	 * @param itemId вещь
 	 * @param count сколько
 	 * @param price цена за штуку
@@ -138,13 +164,27 @@ public final class PhantomMarketMemory
 	 */
 	public static void deal(int itemId, long count, long price, boolean demand, double rates)
 	{
+		deal(itemId, count, price, demand, rates, Origin.PHANTOM);
+	}
+
+	/**
+	 * Сделка на рынке с пометкой продавца (раздел 4.158). Вес сделки от продавца не зависит: выдача из воздуха двигает цены ровно как раньше.
+	 * @param itemId вещь
+	 * @param count сколько
+	 * @param price цена за штуку
+	 * @param demand вещь купили (спрос растёт), иначе сдали в скупку (затоваривание)
+	 * @param rates наценка за рейты в этой цене ({@link PhantomMarket#rateFactor()}): вес сделки считается без неё, иначе рейты разгоняли бы спрос
+	 * @param origin кто продал
+	 */
+	public static void deal(int itemId, long count, long price, boolean demand, double rates, Origin origin)
+	{
 		if (_on && (count > 0) && (price > 0))
 		{
-			deal(itemId, count, price, demand, rates, System.currentTimeMillis());
+			deal(itemId, count, price, demand, rates, origin, System.currentTimeMillis());
 		}
 	}
 
-	private static void deal(int itemId, long count, long price, boolean demand, double rates, long now)
+	private static void deal(int itemId, long count, long price, boolean demand, double rates, Origin origin, long now)
 	{
 		final Entry entry = ITEMS.computeIfAbsent(itemId, k -> new Entry());
 		synchronized (entry)
@@ -153,9 +193,28 @@ public final class PhantomMarketMemory
 			entry.last = price;
 			entry.deals++;
 			entry.units += count;
+			entry.origins[origin.ordinal()]++;
 			final double weight = Math.max(MIN_DEAL_WEIGHT, Math.min(1, ((count * price) / rates) / BATCH_ADENA));
 			entry.pressure = Math.max(-1, Math.min(1, entry.pressure(now) + (demand ? weight : -weight)));
 			entry.at = now;
+		}
+	}
+
+	/**
+	 * @param itemId вещь
+	 * @param origin продавец
+	 * @return сколько сделок с этой вещью было у такого продавца; память выключена — 0
+	 */
+	static long deals(int itemId, Origin origin)
+	{
+		final Entry entry = _on ? ITEMS.get(itemId) : null;
+		if (entry == null)
+		{
+			return 0;
+		}
+		synchronized (entry)
+		{
+			return entry.origins[origin.ordinal()];
 		}
 	}
 
@@ -213,7 +272,7 @@ public final class PhantomMarketMemory
 			for (PhantomStores.Trade trade : PhantomStores.trade(now))
 			{
 				// Спрос — это покупка в лавке продажи: в её цене есть наценка за рейты, в цене скупки нет.
-				deal(trade.itemId(), trade.count(), trade.price(), trade.demand(), trade.demand() ? PhantomMarket.rateFactor() : 1, now);
+				deal(trade.itemId(), trade.count(), trade.price(), trade.demand(), trade.demand() ? PhantomMarket.rateFactor() : 1, Origin.PHANTOM, now);
 			}
 			if (Rnd.get(100) < SHORTAGE_CHANCE)
 			{
@@ -301,7 +360,14 @@ public final class PhantomMarketMemory
 			sb.append(",\"average\":").append(String.format(java.util.Locale.ROOT, "%.1f", e.average)).append(",\"last\":").append(e.last);
 			sb.append(",\"deals\":").append(e.deals).append(",\"units\":").append(e.units);
 			sb.append(",\"pressure\":").append(String.format(java.util.Locale.ROOT, "%.4f", e.pressure)).append(",\"at\":").append(e.at);
-			sb.append(",\"shortageUntil\":").append(e.shortageUntil).append('}');
+			sb.append(",\"shortageUntil\":").append(e.shortageUntil);
+			// Продавцы (раздел 4.158) — после прежних полей: LINE и старые читатели их не замечают.
+			sb.append(",\"origin\":{");
+			for (Origin origin : Origin.values())
+			{
+				sb.append(origin.ordinal() == 0 ? "" : ",").append('"').append(origin.key).append("\":").append(e.origins[origin.ordinal()]);
+			}
+			sb.append("}}");
 		}
 		sb.append("\n]}\n");
 		Files.createDirectories(FILE.getParent());
@@ -323,15 +389,7 @@ public final class PhantomMarketMemory
 				final Matcher m = LINE.matcher(line);
 				if (m.find())
 				{
-					final Entry entry = new Entry();
-					entry.average = Double.parseDouble(m.group(2));
-					entry.last = Long.parseLong(m.group(3));
-					entry.deals = Long.parseLong(m.group(4));
-					entry.units = Long.parseLong(m.group(5));
-					entry.pressure = Double.parseDouble(m.group(6));
-					entry.at = Long.parseLong(m.group(7));
-					entry.shortageUntil = Long.parseLong(m.group(8));
-					ITEMS.put(Integer.parseInt(m.group(1)), entry);
+					ITEMS.put(Integer.parseInt(m.group(1)), parse(m, line));
 				}
 			}
 		}
@@ -342,7 +400,35 @@ public final class PhantomMarketMemory
 	}
 
 	/**
+	 * Запись файла в память. Поля {@code origin} нет (файл до раздела 4.158) — счётчики продавцов нулевые.
+	 * @param m совпадение {@link #LINE}
+	 * @param line строка файла
+	 * @return запись
+	 */
+	private static Entry parse(Matcher m, String line)
+	{
+		final Entry entry = new Entry();
+		entry.average = Double.parseDouble(m.group(2));
+		entry.last = Long.parseLong(m.group(3));
+		entry.deals = Long.parseLong(m.group(4));
+		entry.units = Long.parseLong(m.group(5));
+		entry.pressure = Double.parseDouble(m.group(6));
+		entry.at = Long.parseLong(m.group(7));
+		entry.shortageUntil = Long.parseLong(m.group(8));
+		final Matcher origin = ORIGIN.matcher(line);
+		if (origin.find())
+		{
+			for (Origin o : Origin.values())
+			{
+				entry.origins[o.ordinal()] = Long.parseLong(origin.group(o.ordinal() + 1));
+			}
+		}
+		return entry;
+	}
+
+	/**
 	 * Самопроверка рынка: спрос поднимает цену, затоваривание опускает, дефицит добавляет сверху, время всё гасит, файл читается обратно.
+	 * Продавцы (раздел 4.158): выдача из воздуха весит как сделка фантома, счётчики продавцов переживают файл, строка старого файла без них читается.
 	 * @param itemId вещь для проверки: её запись в памяти будет заменена
 	 * @return что не сошлось, пусто — всё сошлось
 	 */
@@ -351,16 +437,29 @@ public final class PhantomMarketMemory
 		final List<String> failed = new ArrayList<>();
 		final long now = System.currentTimeMillis();
 		ITEMS.remove(itemId);
-		deal(itemId, 10, 1500, true, 1.5, now);
+		deal(itemId, 10, 1500, true, 1.5, Origin.PHANTOM, now);
 		final double withRates = ITEMS.get(itemId).pressure;
 		ITEMS.remove(itemId);
-		deal(itemId, 10, 1000, true, 1, now);
+		deal(itemId, 10, 1000, true, 1, Origin.PHANTOM, now);
 		if (Math.abs(withRates - ITEMS.get(itemId).pressure) > 0.0001)
 		{
 			failed.add("наценка за рейты разгоняет спрос: " + ITEMS.get(itemId).pressure + " → " + withRates);
 		}
+		final double phantomWeight = ITEMS.get(itemId).pressure;
 		ITEMS.remove(itemId);
-		deal(itemId, 1000, 1000, true, 1, now);
+		deal(itemId, 10, 1000, true, 1, Origin.SYSTEM, now);
+		if (Math.abs(phantomWeight - ITEMS.get(itemId).pressure) > 0.0001)
+		{
+			failed.add("выдача из воздуха весит иначе, чем сделка: " + phantomWeight + " → " + ITEMS.get(itemId).pressure);
+		}
+		final Matcher old = LINE.matcher("{\"id\":" + itemId + ",\"name\":\"Old\",\"percent\":0,\"average\":1000.0,\"last\":1000,\"deals\":3,\"units\":5,\"pressure\":0.1000,\"at\":" + now + ",\"shortageUntil\":0}");
+		final Entry oldEntry = old.find() ? parse(old, old.group()) : null;
+		if ((oldEntry == null) || (oldEntry.deals != 3) || (oldEntry.origins[Origin.SYSTEM.ordinal()] != 0) || (oldEntry.origins[Origin.PLAYER.ordinal()] != 0))
+		{
+			failed.add("строка старого файла без продавцов не читается");
+		}
+		ITEMS.remove(itemId);
+		deal(itemId, 1000, 1000, true, 1, Origin.PLAYER, now);
 		final double up = ITEMS.get(itemId).factor(now);
 		if (up <= 1)
 		{
@@ -373,7 +472,11 @@ public final class PhantomMarketMemory
 		}
 		for (int i = 0; i < 4; i++)
 		{
-			deal(itemId, 1000, 1000, false, 1, now);
+			deal(itemId, 1000, 1000, false, 1, i == 0 ? Origin.SYSTEM : Origin.PHANTOM, now);
+		}
+		if ((ITEMS.get(itemId).origins[Origin.PLAYER.ordinal()] != 1) || (ITEMS.get(itemId).origins[Origin.SYSTEM.ordinal()] != 1) || (ITEMS.get(itemId).origins[Origin.PHANTOM.ordinal()] != 3))
+		{
+			failed.add("счётчики продавцов: " + java.util.Arrays.toString(ITEMS.get(itemId).origins));
 		}
 		final double down = ITEMS.get(itemId).factor(now);
 		if (down >= 1)
@@ -401,6 +504,10 @@ public final class PhantomMarketMemory
 			if ((after == null) || (after.deals != before.deals) || (after.units != before.units) || (after.shortageUntil != before.shortageUntil) || (Math.abs(after.pressure - before.pressure) > 0.001))
 			{
 				failed.add("файл не прочитался обратно");
+			}
+			else if (!java.util.Arrays.equals(after.origins, before.origins))
+			{
+				failed.add("продавцы не прочитались обратно: " + java.util.Arrays.toString(before.origins) + " → " + java.util.Arrays.toString(after.origins));
 			}
 		}
 		catch (IOException e)

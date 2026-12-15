@@ -91,6 +91,19 @@ public final class PhantomSpeech
 		EN.put("ты качался на споте «%s»? мне %s-му, стоит тут качаться или лучше мобов послабее?", "have you xped at %s? i'm lvl %s, is it worth staying here or should i find weaker mobs?");
 		EN.put("понял, спасибо. попробую тут ещё", "got it, thanks. i'll try here a bit more");
 		EN.put("понял, спасибо. буду осторожнее, гляну другое место", "got it, thanks. i'll be careful and check another spot");
+		// PhantomPromises: уговор «ещё раз вместе в пати»
+		EN.put("хорошо посидели) давай как-нибудь ещё сходим", "good run) let's do it again sometime");
+		EN.put("спс за пати) в следующий раз опять вместе?", "ty for the pt) team up again next time?");
+		EN.put("норм покачались, зови ещё, я в деле", "nice grind, hit me up again, i'm in");
+		EN.put("привет) мы ж собирались ещё вместе покачаться — го?", "hey) we said we'd grind together again, wanna go?");
+		EN.put("о, ты тут. помнишь, договаривались ещё сходить? я свободен", "oh, you're on. remember we said we'd go again? i'm free");
+		EN.put("кидай пати, если не передумал, я свободен", "send pt if you're still up for it, i'm free");
+		EN.put("о, как и договаривались)", "oh nice, just like we said)");
+		EN.put("вот это я понимаю, слово держишь)", "now that's keeping your word)");
+		EN.put("рад, что снова вместе)", "glad we're teamed up again)");
+		EN.put("мы ж договаривались. ну ок", "we had a deal. ok then");
+		EN.put("так и не позвал. ну и ладно", "never sent me an invite. fine");
+		EN.put("эх, а ведь договаривались...", "meh, and we had a deal...");
 		// PhantomNeighbors, PhantomSpotDispute: мобы и споты
 		EN.put("эй, это мой моб!", "hey, that's my mob!");
 		EN.put("тут занято, соседний спот свободен", "this spot's taken, the next one's free");
@@ -172,6 +185,10 @@ public final class PhantomSpeech
 		EN.put("не, пока не беру. покачаемся вместе — тогда посмотрим", "nah, not yet. let's xp together first, then we'll see");
 		EN.put("хотел кинуть инвайт, а не даёт. попробуем позже", "tried to invite you but it won't let me. let's try later");
 		EN.put("погоди минуту, щас с другим инвайтом разберусь", "gimme a min, dealing with another invite");
+		EN.put("спасибо, я уже в клане", "thanks, I already have a clan");
+		EN.put("%s, добро пожаловать в академию %s!", "%s, welcome to the %s Academy!");
+		EN.put("%s, добро пожаловать в клан %s!", "%s, welcome to clan %s!");
+		EN.put("%s, передумаешь насчёт %s — пиши", "%s, let me know if you change your mind about joining %s");
 		EN.put("конечно, кидаю инвайт — жми да)", "sure, sending invite, hit yes)");
 		EN.put("ладно, давай к нам. кинул инвайт", "ok, come join us. invite sent");
 		// PhantomClanWars: войны кланов
@@ -341,6 +358,7 @@ public final class PhantomSpeech
 		EN.put("победил «%s», %s:%s", "%s won, %s:%s");
 		EN.put("войны кланов выключены", "clan wars are switched off");
 		EN.put("войны с кланами игроков выключены", "wars with player clans are switched off");
+		EN.put("клан «%s» сдался", "clan %s surrendered");
 		EN.put("клан «%s» вышел из войны", "clan %s left the war");
 		EN.put("Война кланов «%s» и «%s» окончена: клана «%s» больше нет", "The war between clans %s and %s is over: clan %s is gone");
 		// PhantomClanHall (phantoms/<хроника>/java): кланхоллы кланов пешек

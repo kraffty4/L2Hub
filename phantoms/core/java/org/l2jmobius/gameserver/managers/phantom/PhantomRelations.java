@@ -96,7 +96,11 @@ public class PhantomRelations
 		/** Дал охотнику бафф (раздел 4.78, {@code HunterFavors}). */
 		BUFFED("buffed", 0, 1),
 		/** Продал охотнику то, что тот просил (раздел 4.78). */
-		SOLD("sold", 0, 1);
+		SOLD("sold", 0, 1),
+		/** Договорились снова в пати, и пришёл (раздел 4.157, {@link PhantomPromises}): один раз за уговор. */
+		PROMISE_KEPT("promise_kept", 0, 2),
+		/** Договорились, охотник напомнил, шанс был — не пришёл (раздел 4.157): один раз за уговор. */
+		PROMISE_BROKEN("promise_broken", 1, 0);
 
 		final String key;
 		final double grudge;
@@ -174,6 +178,8 @@ public class PhantomRelations
 		_started = true;
 		Containers.Global().addListener(new ConsumerEventListener(Containers.Global(), EventType.ON_CREATURE_SKILL_USE, (OnCreatureSkillUse event) -> onSkillUse(event), this));
 		PhantomCompat.addAttackableKillListener(this, this::onAttackableKill);
+		// Договорённости «ещё раз вместе» (раздел 4.157): свой тик, ключ HunterPromises.
+		PhantomPromises.getInstance().start();
 	}
 
 	// ---------- События ----------
@@ -515,9 +521,12 @@ public class PhantomRelations
 
 	/**
 	 * Для мозгов — в блок игрока: {@code "relation":{"grudge":…,"gratitude":…,"kills":…,"enemy":…,"friend":…,"reasons":[{"type":…,"ago":с},…]},}; нет отношения — ничего.
+	 * Перед ним — договорённость {@code "promise":{…},} ({@link PhantomPromises#json}), если она есть и ключ включён.
 	 */
 	void json(StringBuilder sb, Player hunter, Player player)
 	{
+		// Договорённость «ещё раз вместе» (раздел 4.157): отдельным полем, есть отношение или нет.
+		PhantomPromises.getInstance().json(sb, hunter, player);
 		final Relation relation = get(hunter, player);
 		if (relation == null)
 		{

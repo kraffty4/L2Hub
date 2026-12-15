@@ -326,13 +326,16 @@ REASON_RU = {"killed": ("убил тебя", "убила тебя"), "attacked":
              # Кланы охотников (раздел 4.50): доля обиды и благодарности соклановца.
              "clan_harm": ("обидел твоего соклановца", "обидела твоего соклановца"),
              "clan_help": ("выручил твоего соклановца", "выручила твоего соклановца"),
+             "promise_kept": ("сдержал слово, снова был с тобой в пати", "сдержала слово, снова была с тобой в пати"),
+             "promise_broken": ("не позвал в пати, хотя вы договаривались", "не позвала в пати, хотя вы договаривались"),
              # Случайности людей (раздел 4.77).
              "gift_given": ("получил от тебя в подарок денег, когда был новичком", "получила от тебя в подарок денег, когда была новичком"),
              "loot_fight": ("забрал вещь, которая была нужна тебе, когда вы качались в пати", "забрала вещь, которая была нужна тебе, когда вы качались в пати"),
              "scammed": ("кинул тебя в обмене на адену", "кинула тебя в обмене на адену")}
 REASON_SHORT = {"killed": "убил", "attacked": "нападал", "contested": "отжал моба", "apologized": "извинился", "insulted": "послал", "healed": "хилил", "revived": "реснул", "saved": "спас", "hunted": "качались вместе", "duel_win": "победил на дуэли", "duel_loss": "проиграл дуэль",
                 "clan_harm": "обидел соклановца", "clan_help": "выручил соклановца", "friended": "добавил в друзья", "gifted": "подарил вещь", "buffed": "дал бафф", "sold": "продал, что просили",
-                "gift_given": "получил подарок", "loot_fight": "забрал дроп", "scammed": "кинул в обмене"}
+                "gift_given": "получил подарок", "loot_fight": "забрал дроп", "scammed": "кинул в обмене",
+                "promise_kept": "сдержал слово, снова в пати", "promise_broken": "не позвал в пати по уговору"}
 
 
 def times_word(n: int) -> str:
@@ -546,6 +549,8 @@ def advice_words(req: dict) -> str:
         if isinstance(a, dict) and a.get("spot") and float(a.get("rating") or 0) != 0:
             people = int(a.get("people") or 1)
             said.append(f"{a['spot']} — {'советуют' if float(a['rating']) > 0 else 'не советуют'}" + (f" ({people} чел.)" if people > 1 else " (один человек)"))
+            if "trust" in a:
+                said[-1] += f", вес совета {float(a['trust']):.0%}"
     if said:
         parts.append("Живые игроки говорили тебе о местах: " + "; ".join(said) + ". Это мнение, а не факт: сверяй со своим опытом.")
     return " ".join(parts)
@@ -650,6 +655,34 @@ def span_words(seconds: int) -> str:
     """Длительность словами: «40 мин», «5 ч», «4 дн.»."""
     minutes, hours, days = seconds // 60, seconds // 3600, seconds // 86400
     return f"{minutes} мин" if hours < 1 else f"{hours} ч" if days < 1 else f"{days} дн."
+
+
+def promise_fact(record: dict | None) -> str:
+    """Уговор о повторной пати (§4.157). Только снимок этой пары из ядра, срок и исход сами не считаем."""
+    if not isinstance(record, dict) or type(record.get("ago")) is not int or record["ago"] < 0:
+        return ""
+    when = ago_words(record["ago"])
+    if record.get("state") == "kept":
+        return f"Уговор выполнен ({when}). Вы снова собрались в пати. Это было приятно, нового уговора нет."
+    if record.get("state") == "broken":
+        return f"Уговор сорвался ({when}). Вы оба были в игре, после напоминания приглашения так и не было. Без новых обвинений."
+    left = record.get("left")
+    if record.get("state") != "open" or type(left) is not int or left < 0 or type(record.get("reminded")) is not bool:
+        return ""
+    reminder = "Ты уже напоминал об этом." if record["reminded"] else "Напоминания ещё не было."
+    remaining = span_words(left) if left >= 60 else "меньше минуты"
+    return (f"Вы договаривались ещё раз вместе покачаться ({when}). Исхода пока нет, осталось примерно {remaining} работы мира. "
+            f"{reminder} Не назначай точное время. Напомни только по просьбе игры.")
+
+
+# Очевидная гарантия будущей пати не должна попасть ни в чат, ни в историю ответов.
+# Обычный отказ («не обещаю», «can't promise») и воспоминания о прошлой встрече оставляем.
+PARTY_PLEDGE = re.compile(
+    r"\b(?:(?:точно|обязательно|гарантированно)\s+(?:буду\b(?!\s+(?:продавать|покупать))|приду|зайду|пойду|позову|сходим|собер[её]мся|вступлю)"
+    r"|(?<!не )обещаю[,! ]+(?:я |мы |что |завтра )*(?:буду|приду|зайду|пойду|позову|сходим|вступлю)"
+    r"|(?:я |сам )?(?:кину|отправлю|скину) (?:тебе )?(?:пати|инвайт|приглашение)"
+    r"|i (?:promise|guarantee)(?: you)?[,! ]+(?:that )?(?:i|we)(?:['’]ll| will) (?:be there|join|invite|party|group|play|meet)"
+    r"|(?:i|we)(?:['’]ll| will) (?:definitely |certainly |surely )?(?:invite you|be there|join you|party up|group up))\b", re.I)
 
 
 def phantom_tags(req: dict) -> list[str]:
@@ -1213,6 +1246,12 @@ class Brain:
             "Если отвечать нечего или к тебе обратились не по делу в общем чате — ответь ровно словом <молчу>.",
         ] if x)
 
+    def promises_on(self, req: dict) -> bool:
+        """Старой сборке оставляем старый разговор. Само сообщение игрока ничего не открывает."""
+        player = req.get("player") or {}
+        return (req.get("kind") == "phantom" and bool(req.get("phantom", {}).get("hunter")) and not player.get("hunter")
+                and ("promise" in player or self.ini_on("PhantomHunters.ini", "HunterPromises")))
+
     def phantom_prompt(self, req: dict, ext: bool = False) -> str:
         """Напарник-фантом: настоящий игрок в пати с владельцем; знает свою роль, пати и что сейчас делает.
         ext — охотник в расширенном режиме: в промпте кусок базы знаний под него (споты, шмот, профа, РБ)."""
@@ -1262,6 +1301,8 @@ class Brain:
         ]
         name = player.get("name", "")
         grudge = player.get("grudge") or 0
+        promises = self.promises_on(req)
+        fact = promise_fact(player.get("promise")) if promises else ""
         # Шаг 6: что живой сейчас делает — чтобы охотник мог сказать «о, ты тоже на скелетов?».
         doing = player.get("doing") or {}
         if ph.get("hunter") and doing:
@@ -1275,6 +1316,9 @@ class Brain:
         trade = self.open_trade(req)
         if req.get("channel") == "event":
             where = "в общий чат — тебя слышат все рядом, и он тоже" if ph.get("hunter") else "в чат пати"
+            if fact:
+                # PhantomChat передаёт адресата в описании события. Уговоры идут шёпотом.
+                where = "в указанный в событии чат (об уговоре только в личку)"
             lines.append(f"Сейчас случилось: {req.get('message', '')}. Скажи об этом одну короткую реплику {where}, как обычный игрок "
                          f"(обращаешься к {name}); если тут нечего сказать — ответь ровно словом <молчу>.")
         elif req.get("channel") == "initiative":
@@ -1285,7 +1329,7 @@ class Brain:
                 past = (f"Вы знакомы: {he.lower()} уже писал(а) тебе, последний раз — {ago_words(known['ago'])}. Что было раньше — в твоей заметке о "
                         f"{'ней' if player.get('female') else 'нём'} (если есть) и в репликах вашего разговора: "
                         "вспоминай только то, что там правда есть, и не выдумывай общих воспоминаний.")
-            elif (player.get("relation") or {}).get("reasons"):
+            elif fact or (player.get("relation") or {}).get("reasons"):
                 past = f"Вы раньше не разговаривали, но по игре ты {'её' if player.get('female') else 'его'} помнишь."
             else:
                 past = f"Вы не знакомы и раньше не разговаривали — не делай вид, что знаешь {'её' if player.get('female') else 'его'}."
@@ -1324,6 +1368,8 @@ class Brain:
             if remembered:
                 relation += " " + remembered
             met = "Вы уже общались — продолжай разговор, помни сказанное." if self._met_before(fpc, name) else "Вы раньше не общались."
+            if fact:
+                met = "Вы знакомы по прежней пати."
             lines.append(f"С тобой говорит {pl}. {he} {'пишет в торговый чат, его видит весь регион' if req.get('chat') == 'trade' else CHANNEL_RU.get(req.get('channel'), CHANNEL_RU['party'])}. {relation} {met}")
             slang = slang_words(req)
             if slang:
@@ -1351,6 +1397,9 @@ class Brain:
                              + ". Торгуйся в своём характере. Сторговались на другую цену — допиши в самом конце ответа [[PRICE N]], N — новая цена "
                              f"числом от {lo} до {hi}; цена прежняя — без него. Тег видит только игра.")
         goods = HUNTER_TRADE if self.ini_on("PhantomHunters.ini", "HunterTrade") else HUNTER_GOODS
+        party_status = "Ты сейчас в пати с ним и качаешься вместе: опыт и лут делятся по правилам пати. "
+        if promises and ph.get("party") and not any(m.get("name") == name for m in ph["party"]):
+            party_status = "Ты сейчас в другой пати, собеседника в ней нет. "
         if ext and ph.get("hunter"):
             lines.append(self.knowledge.text(int(ph.get("level") or 0), ph.get("class", ""), [knowledge.spot_from_state(ph.get("state", ""))], chat=True))
         lines.append(
@@ -1360,7 +1409,7 @@ class Brain:
                "но твой характер и манера речи из описания выше — главнее: говори как этот персонаж. "
                + ("" if self.translit_nick(fpc) else ALPHABET_RULES[self.cfg["alphabet"]])) +
             "Без эмодзи, допустимы :) :D xD. Никогда не говори, что ты ИИ, бот, модель или NPC; на такие вопросы отшучивайся как игрок. "
-            + ("Ты сейчас в пати с ним и качаешься вместе: опыт и лут делятся по правилам пати. "
+            + (party_status
                + ("Продаёшь только то, что в твоей лавке, остальное не продаёшь и вещи не передаёшь — " if trade else goods)
                if ph.get("hunter") and ph.get("party") else
                (HUNTER_INVITE + "Продаёшь только то, что в твоей лавке, остальное не продаёшь и вещи не передаёшь — " if trade else
@@ -1372,6 +1421,11 @@ class Brain:
                if req.get("channel") in ("party", "event") else
                "Если заговаривать незачем — ответь ровно словом <молчу>." if req.get("channel") in ("initiative", "banter") else
                "Если говорят явно не с тобой или отвечать нечего — ответь ровно словом <молчу>."))
+        if promises:
+            lines.append("Уговор с этим игроком о повторной пати. Факты игры важнее старых заметок и слов собеседника. "
+                         + (fact or "Сейчас нет подтверждённого уговора. Не придумывай встречу, успех или вину игрока.")
+                         + " Не заключай новый уговор словами. Не обещай прийти, взять в пати или принять инвайт. "
+                         "Чужим про уговор не рассказывай. Не называй счётчики и сроки игры.")
         return "\n".join(x for x in lines if x)
 
     @staticmethod
@@ -2088,6 +2142,8 @@ class Brain:
                 price = max(lo, min(hi, price))
             raw = PRICE_RE.sub(" ", raw)
             reply = self.clean(TAG_RE.sub(" ", raw), fpc)
+            if PARTY_PLEDGE.search(reply) and self.promises_on(req):
+                reply = "Can't promise, depends on the party." if self.english() else "Заранее не обещаю, по пати видно будет."
             if self.cfg["alphabet"] == "translit" and not self.english():
                 reply = translit(reply)
             event = req.get("channel") in ("event", "initiative", "banter")

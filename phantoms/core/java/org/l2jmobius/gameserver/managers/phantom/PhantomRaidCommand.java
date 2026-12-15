@@ -34,7 +34,7 @@ public class PhantomRaidCommand implements IVoicedCommandHandler
 				player.sendMessage(error);
 			}
 		}
-		else if (arg.equals("go") && canTeleport(player))
+		else if (arg.equals("go"))
 		{
 			final String error = PhantomRaid.getInstance().teleport(player);
 			if (error == null)
@@ -47,27 +47,24 @@ public class PhantomRaidCommand implements IVoicedCommandHandler
 		return true;
 	}
 
-	private static boolean canTeleport(Player player)
+	static String teleportError(Player player)
 	{
 		if (CommunityBoardConfig.COMMUNITYBOARD_KARMA_DISABLED && (PhantomCompat.karma(player) > 0))
 		{
-			player.sendMessage(tr("С кармой телепорт закрыт."));
-			return false;
+			return tr("С кармой телепорт закрыт.");
 		}
 
 		// Бой, олимпиада, осада — всегда: иначе телепорт становится бесплатным побегом из драки (мирная зона — по настройке доски).
 		if ((player.isCastingNow() || player.isInCombat() || player.isInDuel() || player.isInOlympiadMode() || player.isInsideZone(ZoneId.SIEGE) || player.isInsideZone(ZoneId.PVP) || (player.getPvpFlag() > 0) || player.isAlikeDead() || player.isOnEvent() || player.isInStoreMode()))
 		{
-			player.sendMessage(tr("Сейчас нельзя: ты в бою, мёртв или на событии."));
-			return false;
+			return tr("Сейчас нельзя: ты в бою, мёртв или на событии.");
 		}
 
 		if (CommunityBoardConfig.COMMUNITYBOARD_PEACE_ONLY && !player.isInsideZone(ZoneId.PEACE))
 		{
-			player.sendMessage(tr("Телепорт к рейду — только из мирной зоны."));
-			return false;
+			return tr("Телепорт к рейду — только из мирной зоны.");
 		}
-		return true;
+		return null;
 	}
 
 	@Override

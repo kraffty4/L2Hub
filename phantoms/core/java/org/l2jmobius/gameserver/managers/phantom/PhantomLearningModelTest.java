@@ -155,7 +155,63 @@ final class PhantomLearningModelTest
 		expect(failed, "тег — не оценка", !PhantomLearningModel.isPlainAnswer("да [[SPOT_TO Cruma]]"));
 		expect(failed, "рекомендую — не «рек»", PhantomLearningModel.isPlainAnswer("рекомендую"));
 		expect(failed, "длинный рассказ — не оценка", !PhantomLearningModel.isPlainAnswer("да, ".repeat(30)));
+		checkTrust(failed, good);
 		return failed;
+	}
+
+	private static void checkTrust(List<String> failed, Observation good)
+	{
+		final Memory memory = new Memory();
+		final String spot = good.spot();
+		final Advice a = PhantomLearningModel.advise(null, spot, 100, 1, 100);
+		final Advice b = PhantomLearningModel.advise(a, spot, 200, -1, 110);
+		PhantomLearningModel.rememberAdvice(memory, b);
+		PhantomLearningModel.recordVote(memory, a, 100, 1, 40, false);
+		PhantomLearningModel.recordVote(memory, b, 200, -1, 40, false);
+		expect(failed, "равный спор", PhantomLearningModel.opinion(memory, b, 40, false, 0).rating() == 0);
+		final Observation path = observation("HUNT", spot, false, 600000, 2, 3, -4, -1000, 0);
+		final Observation stuck = observation("HUNT", spot, true, 600000, 2, 0, -4, -1000, 0);
+		final Observation mixed = observation("HUNT", spot, true, 600000, 2, 3, -4, -1000, 300000);
+		final Observation group = observation("HUNT", spot, true, 600000, 2, 3, -4, -1000, 600000);
+		final Observation move = observation("SPOT_TO", spot, true, 600000, 2, 3, -4, -1000, 0);
+		for (Observation skipped : List.of(path, stuck, mixed, group, move))
+		{
+			expect(failed, "нет проверки: " + skipped, !PhantomLearningModel.verify(memory, skipped, 40, 120, 0, -1));
+		}
+		expect(failed, "решение начато до ответа", !PhantomLearningModel.verify(memory, good, 40, 90, 0, 1));
+		expect(failed, "устарели оба", !PhantomLearningModel.verify(memory, good, 40, 120, 111, 1));
+		expect(failed, "вырос уровень", !PhantomLearningModel.verify(memory, good, 44, 120, 0, 1));
+		expect(failed, "неясный итог", !PhantomLearningModel.verify(memory, good, 40, 120, 0, 0.1));
+		expect(failed, "проверка удалась", PhantomLearningModel.verify(memory, good, 43, 120, 0, PhantomLearningModel.reward(good, 20, 50000)));
+		expect(failed, "верный совет сильнее", PhantomLearningModel.opinion(memory, b, 40, false, 0).rating() > 0);
+		expect(failed, "один ответ устарел", PhantomLearningModel.opinion(memory, b, 40, false, 101).rating() < 0);
+		final Memory restored = new Memory();
+		restored.advice.putAll(PhantomLearningModel.decodeAdvice(PhantomLearningModel.encodeAdvice(memory.advice)));
+		PhantomLearningModel.loadVotes(restored, PhantomLearningModel.encodeVotes(memory) + ";AA~x~1~40~1~0");
+		expect(failed, "тот же ответ повторно не проверяется", !PhantomLearningModel.verify(restored, good, 40, 130, 0, 1));
+		final Advice next = PhantomLearningModel.advise(null, "Дальше", 100, 1, 140);
+		PhantomLearningModel.rememberAdvice(restored, next);
+		PhantomLearningModel.recordVote(restored, next, 100, 1, 42, false);
+		final double trusted = PhantomLearningModel.opinion(restored, next, 42, false, 0).trust();
+		expect(failed, "история сохранилась на другом месте", trusted > next.trust());
+		expect(failed, "новый уровень исключает проверку старого уровня", PhantomLearningModel.opinion(restored, next, 45, false, 0).trust() == next.trust());
+		expect(failed, "соло не переносится в группу", PhantomLearningModel.opinion(restored, next, 42, true, 0).people(), 0);
+		final Observation loss = observation("HUNT", next.topic, true, 600000, 2, 3, -4, -1000, 0);
+		expect(failed, "опасный спот опроверг совет", PhantomLearningModel.verify(restored, loss, 42, 150, 0, PhantomLearningModel.reward(loss, 20, 50000)));
+		final double neutral = PhantomLearningModel.opinion(restored, next, 42, false, 0).trust();
+		expect(failed, "доверие снизилось", neutral < trusted);
+		restored.spots.put(next.topic, PhantomLearningModel.learnSpot(null, loss, 20, 50000, 150));
+		expect(failed, "свой опыт снижает вес", PhantomLearningModel.opinion(restored, next, 42, false, 0).trust() < neutral);
+		final Memory old = new Memory();
+		old.advice.putAll(PhantomLearningModel.decodeAdvice("QQ~1000~2~100~100,200"));
+		final Advice legacy = old.advice.get("A");
+		expect(failed, "старый формат сохраняет поддержку", PhantomLearningModel.opinion(old, legacy, 40, false, 0).trust() == 0.4);
+		expect(failed, "из старой памяти нельзя вывести отдельные голоса", !PhantomLearningModel.verify(old, observation("HUNT", "A", true, 600000, 0, 30, 8, 0, 0), 40, 120, 0, 1));
+		for (int i = 1; i <= 40; i++)
+		{
+			PhantomLearningModel.recordVote(old, PhantomLearningModel.advise(null, "A", i, 1, i), i, 1, 40, true);
+		}
+		expect(failed, "память голосов ограничена", PhantomLearningModel.encodeVotes(old).split(";").length, PhantomLearningModel.MAX_ADVICE * PhantomLearningModel.MAX_SOURCES);
 	}
 
 	private static Observation observation(String action, String spot, boolean executed, long millis, int deaths, int kills, double exp, long adena, long party)

@@ -102,6 +102,7 @@ final class PhantomLearningModel
 		final Map<String, Lesson> actions = new LinkedHashMap<>();
 		final Map<String, Lesson> spots = new LinkedHashMap<>();
 		final Map<String, Advice> advice = new LinkedHashMap<>();
+		final List<Vote> votes = new ArrayList<>();
 	}
 
 	private PhantomLearningModel()
@@ -228,6 +229,146 @@ final class PhantomLearningModel
 		final double previousWeight = before == null ? 0 : Math.max(1, before.support - (known ? 1 : 0));
 		final double previousRating = before == null ? 0 : before.rating * previousWeight;
 		return new Advice(cut(topic, MAX_KEY), clamp((previousRating + rating) / (previousWeight + 1), -1, 1), support, now, sources);
+	}
+
+
+	/** HunterLearningSourceTrust (§4.163). Итог +1 — совет подтвердился, −1 — опровергнут, 0 — ещё не проверен. */
+	private record Vote(String topic, int source, int rating, int level, boolean party, long at, int result)
+	{
+		boolean matches(int currentLevel, boolean grouped)
+		{
+			return (party == grouped) && (Math.abs(currentLevel - level) <= 3);
+		}
+	}
+
+	record Opinion(double rating, int people, double trust)
+	{
+	}
+
+	static void recordVote(Memory memory, Advice advice, int source, int rating, int level, boolean party)
+	{
+		// Новый ответ одного человека заменяет прежний по этому месту. Он не даёт ещё одного голоса.
+		memory.votes.removeIf(v -> v.topic.equals(advice.topic) && (v.source == source));
+		memory.votes.add(new Vote(advice.topic, source, rating, level, party, advice.updated, 0));
+		trimVotes(memory);
+	}
+
+	private static void trimVotes(Memory memory)
+	{
+		while (memory.votes.size() > (MAX_ADVICE * MAX_SOURCES))
+		{
+			memory.votes.remove(0);
+		}
+	}
+
+	// Если запись V1 обновлялась с выключенным ключом, её новый итог нельзя приписать прежним собеседникам.
+	private static boolean hasVotes(Memory memory, Advice advice)
+	{
+		return (advice != null) && memory.votes.stream().anyMatch(v -> (v.at == advice.updated) && v.topic.equals(advice.topic) && advice.sources.contains(v.source));
+	}
+
+	static boolean verify(Memory memory, Observation sample, int level, long started, long fresh, double reward)
+	{
+		// Сбой перехода, пустой спот и смешанный состав за время охоты ничего не говорят о качестве совета.
+		if (!sample.executed || !"HUNT".equals(sample.action) || (sample.kills <= 0) || ((sample.partyMillis != 0) && (sample.partyMillis != sample.millis)))
+		{
+			return false;
+		}
+		final int outcome = reward >= 0.25 ? 1 : reward <= -0.35 ? -1 : 0;
+		final Advice advice = memory.advice.get(sample.spot);
+		if ((outcome == 0) || !hasVotes(memory, advice))
+		{
+			return false;
+		}
+		boolean changed = false;
+		for (int i = 0; i < memory.votes.size(); i++)
+		{
+			final Vote v = memory.votes.get(i);
+			if ((v.result == 0) && (v.at >= fresh) && (v.at < started) && v.topic.equals(sample.spot) && advice.sources.contains(v.source) && v.matches(level, sample.partyMillis > 0))
+			{
+				memory.votes.set(i, new Vote(v.topic, v.source, v.rating, v.level, v.party, v.at, v.rating * outcome));
+				changed = true;
+			}
+		}
+		return changed;
+	}
+
+	static Opinion opinion(Memory memory, Advice advice, int level, boolean party, long fresh)
+	{
+		final double remaining = 1 - confidence(memory.spots.get(advice.topic));
+		if (!hasVotes(memory, advice))
+		{
+			// В старой памяти известен только общий итог.
+			return new Opinion(advice.rating, advice.support, advice.trust() * Math.abs(advice.rating) * remaining);
+		}
+		int people = 0;
+		double sum = 0;
+		double weights = 0;
+		for (Vote v : memory.votes)
+		{
+			if ((v.at < fresh) || !v.topic.equals(advice.topic) || !advice.sources.contains(v.source) || !v.matches(level, party))
+			{
+				continue;
+			}
+			int balance = 0;
+			int checked = 0;
+			for (Vote past : memory.votes)
+			{
+				if ((past.source == v.source) && (past.result != 0) && (past.at >= fresh) && past.matches(level, party))
+				{
+					balance += past.result;
+					checked++;
+				}
+			}
+			// Один нейтральный голос в начале. Даже ошибавшийся советчик никогда не получает отрицательного веса.
+			final double weight = 1 + (balance / (1.0 + checked));
+			sum += v.rating * weight;
+			weights += weight;
+			people++;
+		}
+		return people == 0 ? new Opinion(0, 0, 0) : new Opinion(sum / weights, people, Math.min(0.8, Math.abs(sum) * 0.2) * remaining);
+	}
+
+	static String encodeVotes(Memory memory)
+	{
+		final StringBuilder sb = new StringBuilder();
+		for (Vote v : memory.votes)
+		{
+			sb.append(sb.length() > 0 ? ";" : "").append(encode(v.topic)).append('~').append(v.source).append('~').append(v.rating)
+				.append('~').append(v.party ? -v.level : v.level).append('~').append(v.at).append('~').append(v.result);
+		}
+		return sb.toString();
+	}
+
+	static void loadVotes(Memory memory, String stored)
+	{
+		for (String row : stored.split(";"))
+		{
+			final String[] fields = row.split("~", -1);
+			if (fields.length != 6)
+			{
+				continue;
+			}
+			try
+			{
+				final String topic = decode(fields[0]);
+				final int source = Integer.parseInt(fields[1]);
+				final int rating = Integer.parseInt(fields[2]);
+				final int level = Integer.parseInt(fields[3]);
+				final long at = Long.parseLong(fields[4]);
+				final int result = Integer.parseInt(fields[5]);
+				if (!topic.isBlank() && (topic.length() <= MAX_KEY) && (source > 0) && (Math.abs(rating) == 1) && (Math.abs(level) > 0) && (Math.abs(level) <= 255) && (at > 0) && (result >= -1) && (result <= 1))
+				{
+					memory.votes.removeIf(v -> v.topic.equals(topic) && (v.source == source));
+					memory.votes.add(new Vote(topic, source, rating, Math.abs(level), level < 0, at, result));
+					trimVotes(memory);
+				}
+			}
+			catch (IllegalArgumentException e)
+			{
+				// Повреждённая строка не мешает загрузке остальных ответов и памяти V1.
+			}
+		}
 	}
 
 	static void rememberLesson(Map<String, Lesson> lessons, Lesson lesson, int limit)

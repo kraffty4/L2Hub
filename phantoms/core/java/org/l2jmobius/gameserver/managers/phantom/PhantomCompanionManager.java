@@ -606,7 +606,7 @@ public class PhantomCompanionManager
 				return;
 			}
 
-			if (requestor.getParty().getMemberCount() >= PhantomCompat.partyMax())
+			if ((requestor.getParty().getMemberCount() >= PhantomCompat.partyMax()) || PhantomRaid.getInstance().reservedForPlayer(requestor))
 			{
 				requestor.sendPacket(SystemMessageId.THE_PARTY_IS_FULL);
 				return;
@@ -1545,9 +1545,19 @@ public class PhantomCompanionManager
 		// «Кач тут»: свободный моб вокруг владельца — стоит: HUNT_RADIUS, бежит: HUNT_RUN_RADIUS (только тех, кто у него под ногами).
 		// Не РБ, не сильнее владельца больше чем на HUNT_LEVEL_UP, не чужой (бьёт не нашу пати).
 		final int radius = owner.isMoving() ? HUNT_RUN_RADIUS : HUNT_RADIUS;
+		// Последние два тика перед уходом с пустого места всегда проверяем полностью.
+		PhantomFarParty scan = null;
+		if (PhantomHuntersConfig.HUNTER_FAR_PARTY && companion.hunter && (ownerTarget == null))
+		{
+			final long now = System.currentTimeMillis();
+			if ((companion.huntEmptySince == 0) || ((now - companion.huntEmptySince) < (HUNT_EMPTY_WAIT - (2 * TICK_INTERVAL))))
+			{
+				scan = PhantomFarParty.begin(owner, phantom, now);
+			}
+		}
 		for (Monster monster : World.getVisibleObjectsInRange(owner, Monster.class, radius))
 		{
-			if ((monster == ownerTarget) || !isEnemy(phantom, monster) || monster.isRaid() || (monster.getLevel() > (owner.getLevel() + HUNT_LEVEL_UP)) || takenByOthers(monster, phantom))
+			if ((monster == ownerTarget) || !isEnemy(phantom, monster, scan) || monster.isRaid() || (monster.getLevel() > (owner.getLevel() + HUNT_LEVEL_UP)) || takenByOthers(monster, phantom))
 			{
 				continue;
 			}
@@ -1688,7 +1698,13 @@ public class PhantomCompanionManager
 
 	private static boolean isEnemy(Player phantom, Monster monster)
 	{
-		return !monster.isAlikeDead() && !monster.isFakePlayer() && monster.isAutoAttackable(phantom) && !monster.isInsideZone(ZoneId.PEACE) && GeoEngine.getInstance().canSeeTarget(phantom, monster);
+		return isEnemy(phantom, monster, null);
+	}
+
+	private static boolean isEnemy(Player phantom, Monster monster, PhantomFarParty scan)
+	{
+		return !monster.isAlikeDead() && !monster.isFakePlayer() && monster.isAutoAttackable(phantom) && !monster.isInsideZone(ZoneId.PEACE) &&
+			(scan == null ? GeoEngine.getInstance().canSeeTarget(phantom, monster) : scan.visible(phantom, monster));
 	}
 
 	/**

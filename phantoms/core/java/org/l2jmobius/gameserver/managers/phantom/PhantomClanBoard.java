@@ -296,7 +296,12 @@ public final class PhantomClanBoard
 		{
 			out.append("<font color=\"AFAFAF\">").append(tr("Ты не в клане: список только для просмотра.")).append("</font><br>");
 		}
+		if (PhantomHuntersConfig.HUNTER_CLAN_WAR_MAP)
+		{
+			out.append("<font color=\"AFAFAF\">").append(tr("По одному противнику на клан. Бой — урон между теми, кто рядом, за последние ")).append(PhantomWarContacts.RECENT_SECONDS).append(tr(" сек.")).append("</font><br>");
+		}
 		out.append("<table width=520 cellpadding=3 cellspacing=0><tr><td width=165>").append(tr("Клан / глава")).append("</td><td width=30>").append(tr("Ур.")).append("</td><td width=70>").append(tr("Состав")).append("</td><td width=255>").append(tr("Война")).append("</td></tr>");
+		final PhantomWarContacts contacts = PhantomHuntersConfig.HUNTER_CLAN_WAR_MAP ? new PhantomWarContacts(System.currentTimeMillis()) : null;
 		for (int i = page * PAGE_SIZE; i < Math.min(clans.size(), (page + 1) * PAGE_SIZE); i++)
 		{
 			final Clan clan = clans.get(i);
@@ -310,6 +315,14 @@ public final class PhantomClanBoard
 			else
 			{
 				out.append("<font color=\"909090\">").append(escape(refusal.equals(PhantomClanWars.requirements()) ? tr("Не по условиям") : refusal)).append("</font>");
+			}
+			if (contacts != null)
+			{
+				final String contact = contacts.describe(clan);
+				if (!contact.isEmpty())
+				{
+					out.append("<br1><font color=\"CDB67F\">").append(escape(contact)).append("</font>");
+				}
 			}
 			out.append("</td></tr>");
 		}
@@ -627,18 +640,14 @@ public final class PhantomClanBoard
 						note = tr("В клане больше нет мест.");
 						break;
 					}
-					if (!clan.checkClanJoinCondition(player, hunter, 0))
+					if (!PhantomClans.getInstance().joinByApplication(player, hunter, clan))
 					{
 						note = tr("Вступление не позволяют правила клана, подробность — в системном чате.");
 						break;
 					}
-					PhantomClans.getInstance().joinByApplication(player, hunter);
-					if (hunter.getClan() == clan)
-					{
-						recruit.applicants.remove(applicantId);
-						picked.remove(applicantId);
-						accepted++;
-					}
+					recruit.applicants.remove(applicantId);
+					picked.remove(applicantId);
+					accepted++;
 				}
 				return tr("Принято в клан: ") + accepted + ". " + note;
 			}

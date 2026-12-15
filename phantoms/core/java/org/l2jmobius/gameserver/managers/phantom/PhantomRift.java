@@ -629,7 +629,7 @@ public class PhantomRift
 		{
 			return false;
 		}
-		PhantomMarketMemory.deal(FRAGMENT_ID, missing, total, true);
+		PhantomMarketMemory.deal(FRAGMENT_ID, missing, price, true, 1, PhantomMarketMemory.Origin.SYSTEM);
 		PhantomCompat.addItem(player, ItemProcessType.BUY, FRAGMENT_ID, missing, player);
 		return true;
 	}

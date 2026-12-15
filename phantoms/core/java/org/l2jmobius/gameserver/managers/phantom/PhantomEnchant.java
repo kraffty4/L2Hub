@@ -21,6 +21,7 @@ import org.l2jmobius.gameserver.entity.itemcontainer.Inventory;
  * L2Hub: заточка у охотников (docs/LIVE_SERVER.md, п. 14; docs/PHANTOMS.md; ключ {@code HunterEnchant}). В городе охотник со свободной аденой точит надетое настоящими свитками с настоящим шансом
  * сервера (EnchantItemGroups): сначала оружие, потом доспех. Свиток берёт из сумки или покупает на рынке по средней цене. Докуда точит — характер: большинство останавливается на безопасной заточке,
  * жадные идут дальше и ломают вещи. Сломал — кристаллы, как у игрока, новая вещь (если есть на что), крик в торговый чат и строка в летописи. Заточка видна на персонаже.
+ * С {@code HunterEnchantBuyFromStores} (docs/PHANTOMS.md, раздел 4.158) недостающий свиток сначала ищется в настоящих лавках Гирана ({@link PhantomEnchantMarket}), выдача — только если там нет.
  */
 final class PhantomEnchant
 {
@@ -57,6 +58,19 @@ final class PhantomEnchant
 		CANNOT
 	}
 
+	/** Откуда брать свитки, которых нет в сумке (раздел 4.158). */
+	enum Mode
+	{
+		/** Как всегда: свиток покупается выдачей по цене рынка. */
+		NORMAL,
+		/** Сначала лавки: есть подходящая — заточка ждёт похода на рынок ({@link PhantomEnchantMarket#defer}), нет — выдача. */
+		MARKET,
+		/** Только свитки из сумки: сразу после покупки в лавке. */
+		OWNED,
+		/** Из купленной партии у прилавка тратим только один свиток, остальные на потом. */
+		FIRST
+	}
+
 	private PhantomEnchant()
 	{
 	}
@@ -69,14 +83,26 @@ final class PhantomEnchant
 	 */
 	static List<String> chore(Player player, PhantomTemplate template)
 	{
+		return chore(player, template, PhantomEnchantMarket.turn() ? Mode.MARKET : Mode.NORMAL, -1);
+	}
+
+	/**
+	 * @param player охотник
+	 * @param template его шаблон
+	 * @param mode откуда брать недостающие свитки
+	 * @param fixedBudget бюджет на свитки за заход; меньше нуля — как обычно, четверть свободной адены
+	 * @return записи для журнала дел
+	 */
+	static List<String> chore(Player player, PhantomTemplate template, Mode mode, long fixedBudget)
+	{
 		final List<String> done = new ArrayList<>();
 		if (!PhantomHuntersConfig.HUNTER_ENCHANT)
 		{
 			return done;
 		}
 		final int temper = temper(template.getName());
-		long budget = PhantomHunterOutfit.spareAdena(player) / BUDGET_DIVIDER;
-		int tries = TRIES;
+		long budget = fixedBudget < 0 ? PhantomHunterOutfit.spareAdena(player) / BUDGET_DIVIDER : fixedBudget;
+		int tries = mode == Mode.FIRST ? 1 : TRIES;
 		for (Item item = next(player, temper); (item != null) && (tries > 0); item = next(player, temper))
 		{
 			tries--;
@@ -84,8 +110,23 @@ final class PhantomEnchant
 			final String name = item.getName();
 			final int scrollId = scrollId(item);
 			final boolean owned = player.getInventory().getItemByItemId(scrollId) != null;
+			if (!owned && ((mode == Mode.OWNED) || (mode == Mode.FIRST)))
+			{
+				break;
+			}
 			final long price = owned ? 0 : marketPrice(scrollId);
-			if ((scrollId == 0) || (!owned && ((price <= 0) || (price > budget))))
+			if ((scrollId == 0) || (!owned && (price <= 0)))
+			{
+				break;
+			}
+			// Раздел 4.158: в лавках Гирана есть свиток не дороже сегодняшней цены и в пределах бюджета — заточка ждёт похода на рынок, выдачи нет.
+			final String store = (!owned && (mode == Mode.MARKET)) ? PhantomEnchantMarket.defer(player, scrollId, price, budget) : null;
+			if (store != null)
+			{
+				done.add(store);
+				break;
+			}
+			if (!owned && (price > budget))
 			{
 				break;
 			}
@@ -96,7 +137,7 @@ final class PhantomEnchant
 					break;
 				}
 				budget -= price;
-				PhantomMarketMemory.deal(scrollId, 1, price, true);
+				PhantomMarketMemory.deal(scrollId, 1, price, true, 1, PhantomMarketMemory.Origin.SYSTEM);
 				PhantomCompat.addItem(player, ItemProcessType.BUY, scrollId, 1, player);
 			}
 			final Result result = attempt(player, player.getInventory().getItemByItemId(scrollId), item);
@@ -244,7 +285,7 @@ final class PhantomEnchant
 	/**
 	 * @return свиток под вещь или 0: у вещи нет грейда или она не оружие и не доспех
 	 */
-	private static int scrollId(Item item)
+	static int scrollId(Item item)
 	{
 		final int grade = GRADES.indexOf(item.getTemplate().getCrystalType().name().charAt(0));
 		if (grade < 0)
@@ -254,7 +295,19 @@ final class PhantomEnchant
 		return item.isWeapon() ? WEAPON_SCROLLS[grade] : item.isArmor() ? ARMOR_SCROLLS[grade] : 0;
 	}
 
-	private static long marketPrice(int scrollId)
+	static boolean isScroll(int id)
+	{
+		for (int i = 0; i < WEAPON_SCROLLS.length; i++)
+		{
+			if ((WEAPON_SCROLLS[i] == id) || (ARMOR_SCROLLS[i] == id))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	static long marketPrice(int scrollId)
 	{
 		final ItemTemplate scroll = ItemData.getInstance().getTemplate(scrollId);
 		final var shop = HunterShopPrices.shopPrice(scrollId);

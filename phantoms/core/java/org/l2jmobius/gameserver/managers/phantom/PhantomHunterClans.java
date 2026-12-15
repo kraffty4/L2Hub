@@ -621,6 +621,10 @@ public final class PhantomHunterClans
 			final double chance = force ? 100 : friend ? FRIEND_CHANCE : Math.min(STRANGER_MAX, STRANGER_CHANCE * (template == null ? 1 : template.getSocial()));
 			final boolean yes = Rnd.get(100.0) < chance;
 			LOGGER.info(getClass().getSimpleName() + ": " + leader.getName() + " calls " + other.getName() + " (" + other.getLevel() + ") to clan " + clan.getName() + " (" + (friend ? "friend" : "stranger") + String.format(Locale.ROOT, ", chance %.0f%%", chance) + ") — " + (yes ? "yes" : "no") + ".");
+			if (PhantomHuntersConfig.HUNTER_CLAN_RECRUIT_REPLY && !force)
+			{
+				return finishRecruit(clan, leader, other, friend, yes);
+			}
 			if (yes && join(clan, leader, other, friend))
 			{
 				return other;
@@ -628,6 +632,39 @@ public final class PhantomHunterClans
 			return null;
 		}
 		return null;
+	}
+
+	/** Ответ при наборе (HunterClanRecruitReply, раздел 4.159). Отказ охотника и запрет Mobius — разные исходы. */
+	private Player finishRecruit(Clan clan, Player leader, Player other, boolean friend, boolean yes)
+	{
+		final int unit;
+		// Под общим замком только решение и приём. Отправка в чат может начать запись в сокет.
+		synchronized (PhantomClans.getInstance())
+		{
+			if (!free(other, System.currentTimeMillis()) || !other.isOnline() || !leader.isOnline() || (leader.getClan() != clan) || !leader.isClanLeader())
+			{
+				return null;
+			}
+			unit = yes ? PhantomSubUnits.unitFor(clan, other) : 0;
+			if (yes && (!clan.checkClanJoinCondition(leader, other, unit) || !joinMember(clan, leader, other, unit)))
+			{
+				return null;
+			}
+		}
+		if (yes)
+		{
+			afterJoin(clan, leader, other, friend, unit);
+		}
+		if (!leader.isOnline() || !other.isOnline() || (leader.getClan() != clan) || !leader.isClanLeader() || (yes ? !PhantomClans.joined(clan, other, unit) : (other.getClan() != null)))
+		{
+			return null;
+		}
+		if ((leader.getInstanceId() == other.getInstanceId()) && (leader.calculateDistance3D(other) <= 1250) && (PhantomHunterManager.getInstance().getRealPlayers() > 0))
+		{
+			final String line = !yes ? "%s, передумаешь насчёт %s — пиши" : unit == Clan.SUBUNIT_ACADEMY ? "%s, добро пожаловать в академию %s!" : "%s, добро пожаловать в клан %s!";
+			PhantomChat.getInstance().hunterSay(leader, PhantomSpeech.format(line, other.getName(), clan.getName()));
+		}
+		return yes ? other : null;
 	}
 
 	/**
@@ -646,20 +683,49 @@ public final class PhantomHunterClans
 			LOGGER.info(getClass().getSimpleName() + ": Mobius does not let " + hunter.getName() + " join clan " + clan.getName() + " (checkClanJoinCondition).");
 			return false;
 		}
+		if (PhantomHuntersConfig.HUNTER_CLAN_RECRUIT_REPLY)
+		{
+			synchronized (PhantomClans.getInstance())
+			{
+				if ((leader.getClan() != clan) || (hunter.getClan() != null) || !joinMember(clan, leader, hunter, unit))
+				{
+					return false;
+				}
+			}
+		}
+		else if (!joinMember(clan, leader, hunter, unit))
+		{
+			return false;
+		}
+		afterJoin(clan, leader, hunter, friend, unit);
+		return true;
+	}
+
+	private boolean joinMember(Clan clan, Player leader, Player hunter, int unit)
+	{
 		PhantomCompat.joinClan(leader, hunter, unit);
+		if (PhantomHuntersConfig.HUNTER_CLAN_RECRUIT_REPLY && !PhantomClans.joined(clan, hunter, unit))
+		{
+			LOGGER.warning(getClass().getSimpleName() + ": membership not confirmed for " + hunter.getName() + " in " + clan.getName() + ".");
+			return false;
+		}
 		if (unit == Clan.SUBUNIT_ACADEMY)
 		{
 			hunter.getVariables().set(PhantomSubUnits.ACADEMY_VARIABLE, clan.getId());
 		}
+		return true;
+	}
+
+	private void afterJoin(Clan clan, Player leader, Player hunter, boolean friend, int unit)
+	{
 		ThreadPool.execute(hunter::storeMe);
 		LOGGER.info(getClass().getSimpleName() + ": " + hunter.getName() + " joined clan " + clan.getName() + " (" + clan.getMembersCount() + " of " + appetite(clan) + (unit != 0 ? ", unit " + unit : "") + ").");
 		// Клан-чат видят только живые: без них реплику не тратить.
-		if (PhantomClans.getInstance().livingOnline(clan))
+		if (PhantomClans.getInstance().livingOnline(clan) && (!PhantomHuntersConfig.HUNTER_CLAN_RECRUIT_REPLY || PhantomClans.joined(clan, hunter, unit)))
 		{
 			final String what = "ты вступил в клан пешек «" + clan.getName() + "», его глава — " + leader.getName() + (friend ? ", твой знакомый" : "") + "; поздоровайся с кланом";
 			PhantomChat.getInstance().clanEvent(hunter, leader, clan, "CLAN_JOIN", what, Rnd.nextBoolean() ? "всем привет)" : "привет, клан! рад к вам", SAY_GAP);
 		}
-		return true;
 	}
 
 	private void recruitShout(Clan clan, Player leader, long now)

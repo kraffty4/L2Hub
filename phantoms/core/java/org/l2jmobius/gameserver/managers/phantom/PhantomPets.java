@@ -321,7 +321,7 @@ final class PhantomPets
 		{
 			return false;
 		}
-		PhantomMarketMemory.deal(itemId, count, price, true); // цена за штуку, не за пачку
+		PhantomMarketMemory.deal(itemId, count, price, true, 1, PhantomMarketMemory.Origin.SYSTEM); // цена за штуку, не за пачку; продавца нет
 		PhantomCompat.addItem(player, ItemProcessType.BUY, itemId, count, player);
 		note(player, "buys pet gear (" + itemId + " x" + count + ")", System.currentTimeMillis());
 		return true;

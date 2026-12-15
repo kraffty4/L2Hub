@@ -2443,6 +2443,14 @@ final class PhantomHunterOutfit
 	static boolean junk(Player player, Item item)
 	{
 		final int id = item.getId();
+		if (PhantomScrollStock.keeps(player, item))
+		{
+			return false;
+		}
+		if ((id == PhantomCraftOrders.SKIN) && PhantomCraftOrders.keepsSkins(player))
+		{
+			return false;
+		}
 		if (item.isEquipped() || (id == 57) || item.isQuestItem() || !item.isSellable() || (item.getTemplate().getReferencePrice() <= 0) || PhantomClanStock.isLoan(player, item) || PhantomPets.isPetItem(id))
 		{
 			return false;

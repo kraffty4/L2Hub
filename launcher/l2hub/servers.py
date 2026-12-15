@@ -291,9 +291,20 @@ def stop_db(p: dict | None = None) -> None:
         return
     if not db_running():
         return
+    # InnoDB ещё держит файлы после закрытия порта. Запоминаем именно наш процесс до shutdown.
+    exe = paths.MARIA_BIN / "mariadbd.exe"
+    db = next((proc for _, pid in listeners(3306) if (proc := process(pid, exe))), None)
     _no_window([paths.MARIA_BIN / "mariadb-admin.exe", f"--defaults-extra-file={paths.CLIENT_CNF}", "shutdown"], timeout=60)
+    deadline = time.monotonic() + 30
     if not wait_port(3306, 30, closed=True):
         raise RuntimeError("MariaDB не остановилась за 30 секунд")
+    if db is not None:
+        try:
+            db.wait(timeout=max(0, deadline - time.monotonic()))
+        except psutil.NoSuchProcess:
+            pass
+        except psutil.TimeoutExpired as exc:
+            raise RuntimeError("MariaDB не остановилась за 30 секунд") from exc
 
 
 def _start_bundle_db(p: dict) -> None:

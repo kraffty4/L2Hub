@@ -1727,7 +1727,11 @@ COMPANIONS = [
 # Чертёж — первый помощник своего класса; следующих того же класса ядро делает копией с именем из пула (PersonalCompanionNamePool.ini).
 # Хилер и баффер каталога — прежние Vesna и Mityai (SQUAD_PROFILES). High Five и Epilogue (до 0.5.259 в Эпилог их вставляли руками,
 # и перегенерация стирала); на остальных хрониках вывод прежний.
-SQUAD_PROFILES = {"Vesna": "healer", "Mityai": "buffer"}
+# Остальные четыре напарника — тоже с ключом profile, но без класса в каталоге (как Mityai): без ключа «Моя пачка» их молча
+# не сохраняет (PersonalSavedParty.key), а «Сохранить текущую пати» из них одних отвечает, что твоих помощников нет
+# (вклад aegames1, kraffty4/L2Hub#13). Ключ — навсегда: по нему лежат сохранённые пачки и ID персонажей, не переименовывать.
+SQUAD_PROFILES = {"Vesna": "healer", "Mityai": "buffer", "Zarya": "elven_elder", "Lilit": "shillien_elder",
+                  "Savelich": "buffer_savelich", "Agafya": "buffer_agafya"}
 SQUAD_BLUEPRINTS = [
     dict(name="Bulat", profile="gladiator", aliases="булат", race="HUMAN", sex="M", chain=[0, 1, 2, 88], role="DAMAGE", kit="dual",
          traits="молчаливый мечник с двумя клинками, держится рядом с хозяином и бьёт его цель",

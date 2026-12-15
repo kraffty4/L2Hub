@@ -14,6 +14,7 @@ import org.l2jmobius.commons.network.buffer.WriteBuffer;
 import org.l2jmobius.commons.network.pool.ResourcePool;
 import org.l2jmobius.commons.util.Rnd;
 import org.l2jmobius.gameserver.data.xml.ItemData;
+import org.l2jmobius.gameserver.data.xml.NpcData;
 import org.l2jmobius.gameserver.entity.World;
 import org.l2jmobius.gameserver.entity.WorldObject;
 import org.l2jmobius.gameserver.entity.actor.Npc;
@@ -218,6 +219,84 @@ public final class PhantomStores
 	}
 
 	/**
+	 * Две лавки старого набора l2hub_fpc.xml стоят отдельно от населения городов.
+	 * Номера шаблонов постоянны во всех пяти хрониках, имя берём из выбранного набора.
+	 */
+	public static void registerGiran()
+	{
+		registerGiran(80129, false, new int[] { 78, 91, 92, 142, 148, 229, 243, 267, 284, 300 });
+		registerGiran(80130, true, new int[] { 1864, 1865, 1867, 1868, 1872, 1873, 1874, 1875, 1876, 1879, 1880, 1881, 4936, 4937, 4938, 4939 });
+	}
+
+	private static void registerGiran(int id, boolean buying, int[] pool)
+	{
+		final var template = NpcData.getInstance().getTemplate(id);
+		if ((template != null) && template.isFakePlayer() && (template.getFakePlayerInfo().getPrivateStoreType() == (buying ? 3 : 1)))
+		{
+			register(id, template.getName(), buying, pool);
+		}
+	}
+
+	/** Пакет персонажа и пакет вывески обязаны показывать одну и ту же работающую лавку. */
+	public static int displayType(Npc npc, int type)
+	{
+		if (type == 0)
+		{
+			return 0;
+		}
+		final Store store = STORES.get(npc.getId());
+		if ((store == null) || (type != (store.buying ? 3 : 1)))
+		{
+			return 0;
+		}
+		synchronized (store)
+		{
+			store.refresh(System.currentTimeMillis());
+			return store.goods.isEmpty() ? 0 : type;
+		}
+	}
+
+	/**
+	 * Зарегистрированная лавка открывается первым обычным щелчком. Издали подходим
+	 * штатным INTERACT, при подходе Player.doInteract повторит onAction.
+	 * Здесь не нужны ни асинхронный FirstTalk, ни следование за фейком.
+	 */
+	public static boolean click(Player player, Npc npc)
+	{
+		if (!STORES.containsKey(npc.getId()))
+		{
+			return false;
+		}
+		player.setTarget(npc);
+		if ((player.getTarget() != npc) || (npc.getInstanceId() != player.getInstanceId()) || npc.isDead() || !npc.isSpawned())
+		{
+			player.sendPacket(ActionFailed.STATIC_PACKET);
+		}
+		else if (player.isSitting() || player.isInStoreMode())
+		{
+			player.sendMessage(PhantomSpeech.en() ? "Stand up and close your own store first." : "Сначала встань и закрой свою лавку.");
+			player.sendPacket(ActionFailed.STATIC_PACKET);
+		}
+		else if (npc.canInteract(player))
+		{
+			if (player.isMoving())
+			{
+				player.getAI().setIntentionActive();
+			}
+			open(player, npc);
+		}
+		else if (!player.isInsideRadius3D(npc, Npc.INTERACTION_DISTANCE))
+		{
+			player.getAI().setIntentionInteract(npc);
+		}
+		else
+		{
+			player.sendPacket(ActionFailed.STATIC_PACKET);
+		}
+		return true;
+	}
+
+	/**
 	 * @param objectId id из пакета клиента
 	 * @return это фейк с лавкой
 	 */
@@ -234,12 +313,19 @@ public final class PhantomStores
 	public static void open(Player player, Npc npc)
 	{
 		final Store store = STORES.get(npc.getId());
-		if (store == null)
+		if ((store == null) || !npc.canInteract(player) || !npc.isSpawned() || npc.isDead())
 		{
 			player.sendPacket(ActionFailed.STATIC_PACKET);
 			return;
 		}
-		player.sendPacket(window(player, npc, store));
+		final TradeList goods = list(store);
+		if (goods.getItems().isEmpty())
+		{
+			player.sendMessage(PhantomSpeech.en() ? "This store is out of stock. Try again later." : "Лавка пуста. Загляни позже.");
+			player.sendPacket(ActionFailed.STATIC_PACKET);
+			return;
+		}
+		player.sendPacket(window(player, npc, store, goods));
 	}
 
 	/**
@@ -283,7 +369,11 @@ public final class PhantomStores
 
 	private static ServerPacket window(Player player, Npc npc, Store store)
 	{
-		final TradeList list = list(store);
+		return window(player, npc, store, list(store));
+	}
+
+	private static ServerPacket window(Player player, Npc npc, Store store, TradeList list)
+	{
 		return store.buying ? new PrivateStoreListBuy(player, npc.getObjectId(), list) : new PrivateStoreListSell(player, npc.getObjectId(), list);
 	}
 
@@ -318,7 +408,7 @@ public final class PhantomStores
 	{
 		final Npc npc = npc(storeId);
 		final Store store = npc == null ? null : STORES.get(npc.getId());
-		if ((store == null) || store.buying || !canDeal(player, npc))
+		if ((store == null) || store.buying || !canTradeHere(player, npc))
 		{
 			player.sendPacket(ActionFailed.STATIC_PACKET);
 			return false;
@@ -417,7 +507,7 @@ public final class PhantomStores
 	{
 		final Npc npc = npc(storeId);
 		final Store store = npc == null ? null : STORES.get(npc.getId());
-		if ((store == null) || !store.buying || !canDeal(player, npc))
+		if ((store == null) || !store.buying || !canTradeHere(player, npc))
 		{
 			player.sendPacket(ActionFailed.STATIC_PACKET);
 			return false;
@@ -456,7 +546,7 @@ public final class PhantomStores
 				total += count * good.price;
 				notice(player, count > 1 ? YOU_SOLD_MANY : YOU_SOLD_ONE, store.name, good.itemId, count);
 				LOGGER.info(PhantomStores.class.getSimpleName() + ": " + player.getName() + " sold " + item.getName() + " x" + count + " to " + store.name + " for " + (count * good.price) + ".");
-				PhantomMarketMemory.deal(good.itemId, count, good.price, false);
+				PhantomMarketMemory.deal(good.itemId, count, good.price, false, 1, PhantomManager.getInstance().isPhantom(player) ? PhantomMarketMemory.Origin.PHANTOM : PhantomMarketMemory.Origin.PLAYER);
 			}
 			if (total <= 0)
 			{
@@ -539,6 +629,11 @@ public final class PhantomStores
 			}
 		}
 		return best;
+	}
+
+	private static boolean canTradeHere(Player player, Npc npc)
+	{
+		return npc.isSpawned() && !npc.isDead() && npc.canInteract(player) && canDeal(player, npc);
 	}
 
 	private static boolean canDeal(Player player, Npc npc)
@@ -825,6 +920,8 @@ public final class PhantomStores
 		}
 		checks++;
 		failed.addAll(PhantomEnchant.selfTest(player));
+		// Свиток из настоящей лавки (раздел 4.158): ждёт троих фантомов в мире, итог — отдельной строкой в логе.
+		PhantomEnchantMarket.selfTestLater();
 		return (checks - failed.size()) + " of " + checks + (failed.isEmpty() ? "" : "; FAILED: " + String.join("; ", failed));
 	}
 

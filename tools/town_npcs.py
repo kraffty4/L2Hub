@@ -163,7 +163,10 @@ def main(data: Path, geodata: Path, out: Path, switches: bool = False) -> int:
     old_format = "respawnDelay" in (data / "xsd/spawns.xsd").read_text(encoding="utf-8")
     respawn = f'respawnDelay="{RESPAWN}"' if old_format else f'respawnTime="{RESPAWN}sec"'
     list_attrs = 'enabled="true" ' if old_format else ""
-    spawns = [s for s in load_spawns(data) if s["file"].resolve() != out.resolve()]
+    # Свой прошлый вывод — не входные данные: и out, и копия в датапаке сборки (её туда кладёт патч 0003), когда out в другом месте
+    # (tools/geodata_regen.py пишет во временную папку).
+    own = {out.resolve(), (data / "spawns/Custom/L2HubTownNpcs.xml").resolve()}
+    spawns = [s for s in load_spawns(data) if s["file"].resolve() not in own]
     lines, report, failed = [], [], []
     by_npc = {npc_id: [] for npc_id, _, _ in PLACED}
     for gk_id, town in GATEKEEPERS.items():

@@ -57,6 +57,45 @@ index ff0bdbc2cc2c8422505998bedc0d942f74c111e6..520ad00a5a08828ac9e2aa60bf6d7965
 -EnableOnlineCommand = False
 +# L2Hub: общая цифра и из кого она: живых, охотников, фантомов (PhantomOnline).
 +EnableOnlineCommand = True
+diff --git a/dist/game/data/scripts/custom/L2HubTownFakes/L2HubTownFakes.java b/dist/game/data/scripts/custom/L2HubTownFakes/L2HubTownFakes.java
+index 4e4aedf563c35989e1fb25faf0e4d57fd73d7722..02a70686bfc6b72bcc36a2a955e73201181c904f 100644
+--- a/dist/game/data/scripts/custom/L2HubTownFakes/L2HubTownFakes.java
++++ b/dist/game/data/scripts/custom/L2HubTownFakes/L2HubTownFakes.java
+@@ -61,6 +61,7 @@ import org.l2jmobius.gameserver.managers.phantom.PhantomDayCycle;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomMarketMemory;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomRaid;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomStores;
++import org.l2jmobius.gameserver.managers.phantom.PhantomTownChat;
+ import org.l2jmobius.gameserver.mechanics.script.LongTimeEvent;
+ import org.l2jmobius.gameserver.mechanics.script.Quest;
+ import org.l2jmobius.gameserver.mechanics.script.Script;
+@@ -273,6 +274,10 @@ public class L2HubTownFakes extends Script
+ 		{
+ 			loadChat();
+ 			count = loadPopulation();
++			if (_stores)
++			{
++				PhantomStores.registerGiran();
++			}
+ 		}
+ 		catch (Exception e)
+ 		{
+@@ -304,10 +309,14 @@ public class L2HubTownFakes extends Script
+ 			for (Element fakeEl : children(townEl, "fake"))
+ 			{
+ 				final Fake fake = new Fake(fakeEl, town);
+-				if ((fake.rank >= _density) || (fake.row && !_stores))
++				if ((fake.rank >= _density) || (fake.row && !_stores) || (!fake.store.isEmpty() && (!_stores || (fake.goods.length == 0))))
+ 				{
+ 					continue;
+ 				}
++				if (_reactions && !SEATED.contains(fake.role))
++				{
++					PhantomTownChat.register(fake.npcId, _brain);
++				}
+ 				if (_stores && (fake.goods.length > 0))
+ 				{
+ 					PhantomStores.register(fake.npcId, fake.name, "buyer".equals(fake.role), fake.goods);
 diff --git a/dist/game/data/scripts/handlers/MasterHandler.java b/dist/game/data/scripts/handlers/MasterHandler.java
 index 172148d990d6e1773d9f434bb17798334bf90095..a2fe0806335e2592f31b0551bd25c57b8a2efde9 100644
 --- a/dist/game/data/scripts/handlers/MasterHandler.java
@@ -100,6 +139,30 @@ index 172148d990d6e1773d9f434bb17798334bf90095..a2fe0806335e2592f31b0551bd25c57b
  			WeddingConfig.ALLOW_WEDDING ? Wedding.class : null,
  			AutoPlayConfig.ENABLE_AUTO_PLAY ? AutoPlay.class : null,
  			BankingConfig.BANKING_SYSTEM_ENABLED ? Banking.class : null,
+diff --git a/dist/game/data/scripts/handlers/actions/click/NpcClick.java b/dist/game/data/scripts/handlers/actions/click/NpcClick.java
+index 7d8c25f2e5b130d71c062f896f15f0d8e9d15291..48c5104c15d67cb6e79201b647e5c76a3690e2bd 100644
+--- a/dist/game/data/scripts/handlers/actions/click/NpcClick.java
++++ b/dist/game/data/scripts/handlers/actions/click/NpcClick.java
+@@ -28,6 +28,7 @@ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.actor.enums.creature.InstanceType;
+ import org.l2jmobius.gameserver.geoengine.GeoEngine;
+ import org.l2jmobius.gameserver.handler.IActionClickHandler;
++import org.l2jmobius.gameserver.managers.phantom.PhantomStores;
+ import org.l2jmobius.gameserver.mechanics.events.EventDispatcher;
+ import org.l2jmobius.gameserver.mechanics.events.EventType;
+ import org.l2jmobius.gameserver.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
+@@ -64,6 +65,11 @@ public class NpcClick implements IActionClickHandler
+ 		}
+ 		
+ 		player.setLastFolkNPC(npc);
++
++		if (interact && npc.isFakePlayer() && PhantomStores.click(player, npc))
++		{
++			return true;
++		}
+ 		
+ 		// Check if the Player already target the Npc.
+ 		if (target != player.getTarget())
 diff --git a/dist/game/data/scripts/handlers/chat/channels/ChatClan.java b/dist/game/data/scripts/handlers/chat/channels/ChatClan.java
 index 64c81ab486bdd305d52576020bba92c8d4b3403b..27593155602e607bf4714985157cba99a5006409 100644
 --- a/dist/game/data/scripts/handlers/chat/channels/ChatClan.java
@@ -189,27 +252,36 @@ index 4ceb6b47637fa222fec22a5e405322578c2a047e..75549434092045cece8b261c52a799b6
  	
  	@Override
 diff --git a/dist/game/data/scripts/handlers/chat/channels/ChatShout.java b/dist/game/data/scripts/handlers/chat/channels/ChatShout.java
-index c55514d487bcddb301a25654d15972ef230ac683..35e2f7561d0f6fe99a3495da3fd6e109ad2163c5 100644
+index c55514d487bcddb301a25654d15972ef230ac683..d8ed9bfcacf248606b805cf5bd867ce2657ddb81 100644
 --- a/dist/game/data/scripts/handlers/chat/channels/ChatShout.java
 +++ b/dist/game/data/scripts/handlers/chat/channels/ChatShout.java
 @@ -24,6 +24,7 @@ import org.l2jmobius.gameserver.entity.actor.Player;
  import org.l2jmobius.gameserver.entity.actor.enums.player.ChatBroadcastType;
  import org.l2jmobius.gameserver.entity.actor.holders.player.BlockList;
  import org.l2jmobius.gameserver.handler.IChatHandler;
-+import org.l2jmobius.gameserver.managers.phantom.PhantomHunterManager;
++import org.l2jmobius.gameserver.managers.phantom.PhantomTownChat;
  import org.l2jmobius.gameserver.network.SystemMessageId;
  import org.l2jmobius.gameserver.network.enums.ChatType;
  import org.l2jmobius.gameserver.network.serverpackets.CreatureSay;
-@@ -61,6 +62,9 @@ public class ChatShout implements IChatHandler
+@@ -61,8 +62,10 @@ public class ChatShout implements IChatHandler
  		}
  		
  		final CreatureSay cs = new CreatureSay(activeChar, type, activeChar.getName(), text);
 +
-+		// L2Hub: охотники-фантомы слышат «лфм», «нужен хил» и просятся в пати.
-+		PhantomHunterManager.getInstance().onLfm(activeChar, type, text);
  		if ((GeneralConfig.DEFAULT_GLOBAL_CHAT == ChatBroadcastType.ON) || ((GeneralConfig.DEFAULT_GLOBAL_CHAT == ChatBroadcastType.GM) && activeChar.isGM()))
  		{
++			PhantomTownChat.onShout(activeChar, text);
  			final int region = MapRegionData.getInstance().getMapRegionLocId(activeChar);
+ 			for (Player player : World.getPlayers())
+ 			{
+@@ -97,6 +100,7 @@ public class ChatShout implements IChatHandler
+ 				return;
+ 			}
+ 			
++			PhantomTownChat.onShout(activeChar, text);
+ 			for (Player player : World.getPlayers())
+ 			{
+ 				if (!BlockList.isBlocked(player, activeChar))
 diff --git a/dist/game/data/scripts/handlers/chat/channels/ChatTrade.java b/dist/game/data/scripts/handlers/chat/channels/ChatTrade.java
 index bed5544ab822a3a1cdf4a12decf7214a1bf0d7b7..c95bce7854650574aeb9a652840baad852eccf38 100644
 --- a/dist/game/data/scripts/handlers/chat/channels/ChatTrade.java
@@ -645,6 +717,27 @@ index 339a9254b9df37a82437cc40cf64be8dfaa9a0c2..a6f62721c2bcc8014174d91094ba253a
  			{
  				onTeleported();
  			}
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Npc.java b/java/org/l2jmobius/gameserver/entity/actor/Npc.java
+index 6dd6cb939f7079baccb7b322dc9b35ca0273450a..c8ef1094d23d93319b83ea04ee6202de5271f1f1 100644
+--- a/java/org/l2jmobius/gameserver/entity/actor/Npc.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Npc.java
+@@ -84,6 +84,7 @@ import org.l2jmobius.gameserver.managers.RaidBossSpawnManager;
+ import org.l2jmobius.gameserver.managers.TownManager;
+ import org.l2jmobius.gameserver.managers.WalkingManager;
+ import org.l2jmobius.gameserver.managers.ZoneManager;
++import org.l2jmobius.gameserver.managers.phantom.PhantomStores;
+ import org.l2jmobius.gameserver.mechanics.events.EventDispatcher;
+ import org.l2jmobius.gameserver.mechanics.events.EventType;
+ import org.l2jmobius.gameserver.mechanics.events.holders.actor.npc.OnNpcCanBeSeen;
+@@ -1452,7 +1453,7 @@ public class Npc extends Creature
+ 				
+ 				// Private store message support.
+ 				final FakePlayerHolder fakePlayerInfo = getTemplate().getFakePlayerInfo();
+-				final int storeType = fakePlayerInfo.getPrivateStoreType();
++				final int storeType = PhantomStores.displayType(this, fakePlayerInfo.getPrivateStoreType());
+ 				if (storeType > 0)
+ 				{
+ 					final String message = fakePlayerInfo.getPrivateStoreMessage();
 diff --git a/java/org/l2jmobius/gameserver/entity/actor/templates/NpcTemplate.java b/java/org/l2jmobius/gameserver/entity/actor/templates/NpcTemplate.java
 index 0c1ca7ddff8f7df796f7cce841676675cb8eaf86..b1167786fd83bc420f3de800d5fc92436a16f5c0 100644
 --- a/java/org/l2jmobius/gameserver/entity/actor/templates/NpcTemplate.java
@@ -1103,6 +1196,27 @@ index 39a000409f110d77ffa485736337ec76cf0f5ace..8bf58c85ec4bb2a6d991e4973011bc85
 +		}
  	}
  }
+diff --git a/java/org/l2jmobius/gameserver/network/serverpackets/FakePlayerInfo.java b/java/org/l2jmobius/gameserver/network/serverpackets/FakePlayerInfo.java
+index ede9f3e6671428bd421454407cc5a06400a81ab4..f5447779be4cc1af18f5dac353c4006c10a5c59a 100644
+--- a/java/org/l2jmobius/gameserver/network/serverpackets/FakePlayerInfo.java
++++ b/java/org/l2jmobius/gameserver/network/serverpackets/FakePlayerInfo.java
+@@ -26,6 +26,7 @@ import org.l2jmobius.gameserver.entity.actor.Npc;
+ import org.l2jmobius.gameserver.entity.actor.enums.player.Sex;
+ import org.l2jmobius.gameserver.entity.actor.holders.npc.FakePlayerHolder;
+ import org.l2jmobius.gameserver.entity.clan.Clan;
++import org.l2jmobius.gameserver.managers.phantom.PhantomStores;
+ import org.l2jmobius.gameserver.network.GameClient;
+ import org.l2jmobius.gameserver.network.ServerPackets;
+ 
+@@ -171,7 +172,7 @@ public class FakePlayerInfo extends ServerPacket
+ 		buffer.writeByte(_npc.isAlikeDead());
+ 		buffer.writeByte(_npc.isInvisible());
+ 		buffer.writeByte(0); // 1-on Strider, 2-on Wyvern, 3-on Great Wolf, 0-no mount
+-		buffer.writeByte(_fpcHolder.getPrivateStoreType());
++		buffer.writeByte(PhantomStores.displayType(_npc, _fpcHolder.getPrivateStoreType()));
+ 		buffer.writeShort(0); // getCubics().size()
+ 		
+ 		// getCubics().keySet().forEach(packet::writeH);
 diff --git a/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
 index 49ae70afd63b804cafd3c5b2682e9540398902c9..332fd906b14311f16e80030f6970d830a6593057 100644
 --- a/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java

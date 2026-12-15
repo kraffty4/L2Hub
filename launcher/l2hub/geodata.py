@@ -4,7 +4,13 @@
 
 Сборка из клиента — то же, что tools/geodata_build.py (агентам — из консоли): регионы Maps/XX_YY.unr в границах мира
 Mobius, задания --geodata-job по процессам в data/geodata_build/<id>/, готовые .l2j — в папку геодаты сервера.
-Прерванный запуск продолжается с места: готовые регионы не строятся заново."""
+Прерванный запуск продолжается с места: готовые регионы не строятся заново.
+
+Наборы (2026-12-15, docs/RELEASE.md, «Наборы геодаты»): у хроники может быть несколько наборов геодаты — умолчание из
+geodata.json и альтернативы (например, архив L2J Geodata и сборка из клиента). Активный набор всегда лежит в папке
+геодаты сервера (её читает Mobius, GeoDataPath не меняется), остальные — рядом, в geodata_sets/<имя>. Имя набора —
+в метке MARKER в его папке; папка без метки (установки до наборов) — набор по умолчанию. Здесь — только то, что нужно
+карточке «Геодата» (активный набор); список, переключение и сборка в сторонку — geosets.py, команда cli geodata."""
 
 import hashlib
 import json
@@ -31,6 +37,8 @@ EXE = paths.RUNTIME / "l2mapconv" / "l2mapconv.exe"
 MINUTES_PER_REGION = 2      # на один процесс, замер на Classic 2026-10-21
 GB_PER_JOB = 2              # памяти на процесс l2mapconv
 L2J = re.compile(r"(?:^|/)geodata/(\d+_\d+\.l2j)$")
+MARKER = "L2Hub_geodata_set.json"  # метка набора в его папке: имя, откуда, когда; Mobius читает только XX_YY.l2j
+SETS_DIR = "geodata_sets"          # неактивные наборы — рядом с папкой геодаты сервера (тот же диск: смена — переименование)
 
 
 class Cancelled(RuntimeError):
@@ -41,13 +49,56 @@ def table() -> dict:
     return json.loads((paths.PACKAGE / "geodata.json").read_text(encoding="utf-8"))
 
 
+def chronicle_sets(cid: str) -> tuple[str | None, list[str]]:
+    """Наборы хроники из geodata.json: (по умолчанию, [альтернативы]). Прежний вид записи — строка: только умолчание.
+    Новый — {"default": "<источник>", "alternatives": ["client", …]}. Имя набора — id источника или "client"."""
+    e = table()["chronicles"].get(cid)
+    if isinstance(e, dict):
+        return e.get("default"), [a for a in e.get("alternatives") or [] if a != e.get("default")]
+    return e, []
+
+
+def set_source(name: str | None) -> dict | None:
+    """Источник набора по имени: {"kind": "download" | "client" | "copy", "id", "title", …}; None — не описан."""
+    if not name:
+        return None
+    if name == "client":
+        return {"kind": "client", "id": "client", "title": "из карт твоего клиента (l2mapconv)"}
+    src = table()["sources"].get(name)
+    return {"kind": "download", "id": name, **src} if src else None
+
+
+def sets_root(p: dict) -> Path:
+    return servers.geodata_dir(p).parent / SETS_DIR
+
+
+def read_marker(folder: Path) -> dict | None:
+    try:
+        return json.loads((folder / MARKER).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def active_set(p: dict) -> str | None:
+    """Имя активного набора: из метки в папке геодаты сервера; папка без метки — набор по умолчанию (так выглядят все
+    установки до наборов). Папки нет (прерванная смена набора) — None."""
+    d = servers.geodata_dir(p)
+    if not d.is_dir():
+        return None
+    return (read_marker(d) or {}).get("set") or chronicle_sets(p["id"])[0]
+
+
+def set_dir(p: dict, name: str) -> Path:
+    """Папка набора: активный — папка геодаты сервера, остальные — geodata_sets/<имя>."""
+    return servers.geodata_dir(p) if name == active_set(p) else sets_root(p) / name
+
+
 def source(p: dict) -> dict | None:
-    """Откуда геодата этой хроники: {"kind": "download", …источник} или {"kind": "client"}; None — не знаем."""
-    t = table()
-    sid = t["chronicles"].get(p["id"])
-    if sid == "client":
-        return {"kind": "client", "title": "из карт твоего клиента (l2mapconv)"}
-    return {"kind": "download", "id": sid, **t["sources"][sid]} if sid else None
+    """Откуда активный набор этой хроники: {"kind": "download", …источник}, {"kind": "client"} или {"kind": "copy", …};
+    None — не знаем. Без смены наборов это умолчание из geodata.json, как раньше."""
+    name = active_set(p) or chronicle_sets(p["id"])[0]
+    default, alternatives = chronicle_sets(p["id"])
+    return set_source(name) if name in (default, *alternatives) else None
 
 
 def regions(client: Path) -> list[str]:
@@ -68,12 +119,16 @@ def jobs() -> int:
 
 def status(p: dict) -> dict:
     d = servers.geodata_dir(p)
-    out = {"files": len(list(d.glob("*.l2j"))) if d.is_dir() else 0, "source": None}
+    out = {"files": len(list(d.glob("*.l2j"))) if d.is_dir() else 0, "source": None, "set": active_set(p)}
     src = source(p)
     if not src:
         return out
-    out["source"] = {"kind": src["kind"], "title": src["title"]}
-    if src["kind"] == "download":
+    # Копия набора другой хроники (Epilogue — геодата H5) для карточки — как скачивание: «Скачать» берёт её у той хроники.
+    out["source"] = {"kind": "download" if src["kind"] == "copy" else src["kind"], "title": src["title"]}
+    if src["kind"] == "copy":
+        from . import geosets  # noqa: PLC0415 — geosets сам зовёт geodata
+        out.update(expected=geosets.expected(p, src["id"]), size=None)
+    elif src["kind"] == "download":
         out.update(expected=src["regions"], size=src.get("size"))
     else:
         client = Path((p.get("client") or {}).get("path") or "")
@@ -93,12 +148,13 @@ def _digest(path: Path) -> str:
     return h.hexdigest()
 
 
-def download(p: dict, note=lambda text, frac=None: None, cancelled=lambda: False) -> int:
-    """Скачать архив источника (если его ещё нет) и разложить geodata/*.l2j в папку геодаты сервера. Сколько файлов."""
-    src = source(p)
+def download(p: dict, note=lambda text, frac=None: None, cancelled=lambda: False, name: str | None = None) -> int:
+    """Скачать архив источника (если его ещё нет) и разложить geodata/*.l2j в папку геодаты сервера. Сколько файлов.
+    name — набор (geosets.py): его источник и его папка; без него — активный набор."""
+    src = set_source(name) if name else source(p)
     if not src or src["kind"] != "download":
         raise RuntimeError("Для этой хроники геодату не скачивают")
-    dest = servers.geodata_dir(p)
+    dest = set_dir(p, name) if name else servers.geodata_dir(p)
     dest.mkdir(parents=True, exist_ok=True)
     name = urllib.parse.unquote(src["url"].rsplit("/", 1)[1])
     archive = paths.HOME / "downloads" / "geodata" / f"{src['id']}-{name}"
@@ -134,14 +190,18 @@ def download(p: dict, note=lambda text, frac=None: None, cancelled=lambda: False
     return len(members)
 
 
-def build(p: dict, note=lambda text, frac=None: None, cancelled=lambda: False) -> int:
-    """Построить геодату из карт клиента профиля; l2mapconv ставится сам (runtimes.json). Сколько регионов готово."""
+def build(p: dict, note=lambda text, frac=None: None, cancelled=lambda: False, name: str | None = None,
+          maps: list[str] | None = None) -> int:
+    """Построить геодату из карт клиента профиля; l2mapconv ставится сам (runtimes.json). Сколько регионов готово.
+    name — набор (geosets.py): строится в его папку, задания — в data/geodata_build/<id>-<набор> (у набора по умолчанию —
+    прежняя data/geodata_build/<id>); без него — в папку геодаты сервера. maps — только эти регионы (проба)."""
     client = Path((p.get("client") or {}).get("path") or "")
     if not regions(client):
         raise RuntimeError("Нужен клиент с картами Maps/*.unr — укажи папку клиента")
     if not EXE.is_file():
         runtimes.install("l2mapconv", out=lambda s: note(s), progress=lambda d, t: note(f"l2mapconv: скачано {d / 2**20:.0f} из {t / 2**20:.0f} МБ"))
-    return build_dir(client, servers.geodata_dir(p), paths.DATA / "geodata_build" / p["id"], note, cancelled)
+    work = paths.DATA / "geodata_build" / (p["id"] if name in (None, chronicle_sets(p["id"])[0]) else f"{p['id']}-{name}")
+    return build_dir(client, set_dir(p, name) if name else servers.geodata_dir(p), work, note, cancelled, maps)
 
 
 def _kill(proc: subprocess.Popen) -> None:

@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentSkipListMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -18,14 +19,17 @@ import org.l2jmobius.commons.database.DatabaseFactory;
 import org.l2jmobius.commons.threads.ThreadPool;
 import org.l2jmobius.commons.util.Rnd;
 import org.l2jmobius.gameserver.config.PlayerConfig;
+import org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig;
 import org.l2jmobius.gameserver.config.custom.PhantomsConfig;
 import org.l2jmobius.gameserver.data.sql.CharInfoTable;
 import org.l2jmobius.gameserver.data.xml.ExperienceData;
+import org.l2jmobius.gameserver.data.xml.MapRegionData;
 import org.l2jmobius.gameserver.data.xml.PlayerTemplateData;
 import org.l2jmobius.gameserver.entity.Location;
 import org.l2jmobius.gameserver.entity.World;
 import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.actor.appearance.PlayerAppearance;
+import org.l2jmobius.gameserver.entity.actor.enums.player.TeleportWhereType;
 import org.l2jmobius.gameserver.entity.actor.stat.PlayerStat;
 import org.l2jmobius.gameserver.entity.actor.templates.PlayerTemplate;
 import org.l2jmobius.gameserver.entity.clan.Clan;
@@ -64,6 +68,8 @@ public class PhantomManager
 	private static final long QUIET_MS = 30_000;
 
 	private final Map<Integer, PhantomTemplate> _phantoms = new ConcurrentHashMap<>();
+	/** Отдельно от резерва. Ведём и до включения ключа, чтобы он работал на ходу. */
+	private final Map<String, Integer> _hunterIds = new ConcurrentSkipListMap<>(String.CASE_INSENSITIVE_ORDER);
 	/** Ветераны, что сейчас рождаются (в нижнем регистре): {@link #isSecret}. */
 	private final Set<String> _quiet = ConcurrentHashMap.newKeySet();
 
@@ -113,6 +119,7 @@ public class PhantomManager
 		PhantomChatFlow.getInstance().start();
 		PhantomWelcome.getInstance().start();
 		PhantomSiege.getInstance().start();
+		PhantomWarContacts.start();
 		PhantomFarWhisper.getInstance().start();
 		PhantomMentors.getInstance().start();
 		PhantomGestures.getInstance().start();
@@ -149,6 +156,13 @@ public class PhantomManager
 	 */
 	public Player getPhantom(PhantomTemplate template)
 	{
+		if (PhantomHuntersConfig.HUNTER_TICK_BUDGET && template.isHunter())
+		{
+			// World.getPlayer(String) перебирает имена, а для ещё не созданной пешки идёт в базу.
+			final Integer id = _hunterIds.get(template.getName());
+			final Player hunter = id == null ? null : World.getPlayer(id.intValue());
+			return isPhantom(hunter) && template.getName().equalsIgnoreCase(hunter.getName()) ? hunter : null;
+		}
 		final Player player = World.getPlayer(template.getName());
 		return isPhantom(player) ? player : null;
 	}
@@ -230,6 +244,7 @@ public class PhantomManager
 		}
 
 		_phantoms.remove(phantom.getObjectId());
+		_hunterIds.remove(phantom.getName(), phantom.getObjectId());
 		if (phantom.isAutoPlaying())
 		{
 			AutoPlayTaskManager.getInstance().stopAutoPlay(phantom);
@@ -240,7 +255,7 @@ public class PhantomManager
 	}
 
 	/**
-	 * Охотник входит в мир (этап 5): персонаж из базы как есть — уровень, профессия, инвентарь и место; новый — в стартовой деревне своей расы, 1 уровня.
+	 * Охотник входит на сохранённое место, после смерти — в город. Новый начинает в стартовой деревне своей расы.
 	 * @param template охотник
 	 * @return фантом или {@code null}, если не вышло (причина — в логе)
 	 */
@@ -293,8 +308,28 @@ public class PhantomManager
 			location = template.getHome();
 		}
 		PhantomHunterOutfit.update(phantom, template);
-		enterWorld(phantom, template, location);
+		enterWorld(phantom, template, existed ? hunterEntry(phantom, location) : location);
 		return phantom;
+	}
+
+	/** До spawnMe у охотника ещё нет первого хода. Смерть из сохранения уже учтена в прошлой игре (раздел 4.170). */
+	private static Location hunterEntry(Player player, Location saved)
+	{
+		if (player.isDead())
+		{
+			final Location town = MapRegionData.getInstance().getTeleToLocation(player, TeleportWhereType.TOWN);
+			PhantomCompat.setInstanceId(player, 0);
+			// Как у напарника до появления в мире. Пакет воскрешения и события зоны здесь преждевременны.
+			player.setDead(false);
+			player.setCurrentHp(Math.max(1, player.getMaxHp() * PlayerConfig.RESPAWN_RESTORE_HP));
+			player.setCurrentMp(Math.max(player.getCurrentMp(), player.getMaxMp() * PlayerConfig.RESPAWN_RESTORE_MP));
+			player.setCurrentCp(Math.max(player.getCurrentCp(), player.getMaxCp() * PlayerConfig.RESPAWN_RESTORE_CP));
+			LOGGER.info(PhantomManager.class.getSimpleName() + ": " + player.getName() + " returns to town after a saved death.");
+			return town;
+		}
+
+		PhantomHunterManager.protectEntry(player);
+		return saved;
 	}
 
 	/**
@@ -377,6 +412,7 @@ public class PhantomManager
 		}
 
 		_phantoms.remove(phantom.getObjectId());
+		_hunterIds.remove(phantom.getName(), phantom.getObjectId());
 		AutoPlayTaskManager.getInstance().stopAutoPlay(phantom);
 		AutoUseTaskManager.getInstance().stopAutoUseTask(phantom);
 		Disconnection.of(phantom).storeAndDelete();
@@ -562,6 +598,10 @@ public class PhantomManager
 	private void enterWorld(Player phantom, PhantomTemplate template, Location location)
 	{
 		_phantoms.put(phantom.getObjectId(), template);
+		if (template.isHunter())
+		{
+			_hunterIds.put(phantom.getName(), phantom.getObjectId());
+		}
 		phantom.setHeading(location.getHeading());
 		phantom.spawnMe(location.getX(), location.getY(), location.getZ());
 		phantom.setOfflinePlay(true);

@@ -398,6 +398,22 @@ public final class PhantomHunterUi
 	private static String doing(HunterView view, boolean brief)
 	{
 		final Player hunter = view.player;
+		final String reason = switch (PhantomProfessionQuest.guildPause(hunter))
+		{
+			case "MONEY" -> tr("Q216 · копит 2 000 аден на взнос");
+			case "BUSY" -> tr("Q216 · занят, вернётся позже");
+			case "SCRIPT" -> tr("Q216 · ждёт ответа по квесту");
+			case "PATH" -> tr("Q216 · ищет другой подход");
+			case "CHECK" -> tr("Q216 · сверяет оплату и предметы");
+			default -> "";
+		};
+		final String activity = activity(view, brief);
+		return reason.isEmpty() || view.phase.equals("DEAD") ? activity : activity + "<br1>" + reason;
+	}
+
+	private static String activity(HunterView view, boolean brief)
+	{
+		final Player hunter = view.player;
 		switch (view.phase)
 		{
 			case "DEAD":

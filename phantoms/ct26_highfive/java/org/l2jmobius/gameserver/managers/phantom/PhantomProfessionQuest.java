@@ -1,6 +1,7 @@
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.io.File;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -36,6 +37,9 @@ import org.l2jmobius.gameserver.entity.item.type.WeaponType;
 import org.l2jmobius.gameserver.entity.itemcontainer.Inventory;
 import org.l2jmobius.gameserver.entity.spawns.Spawn;
 import org.l2jmobius.gameserver.managers.ScriptManager;
+import org.l2jmobius.gameserver.managers.phantom.PhantomGuildTrial.Goal;
+import org.l2jmobius.gameserver.managers.phantom.PhantomGuildTrial.Pause;
+import org.l2jmobius.gameserver.managers.phantom.PhantomGuildTrial.Step;
 import org.l2jmobius.gameserver.mechanics.script.Quest;
 import org.l2jmobius.gameserver.mechanics.script.QuestState;
 import org.l2jmobius.gameserver.taskmanagers.AutoPlayTaskManager;
@@ -134,6 +138,8 @@ public final class PhantomProfessionQuest
 		long tickAt; // для журнала самопроверки: прошлый тик и прошлая запись
 		long traceAt;
 		String hunt = "";
+		long guildSince;
+		volatile Pause guildPause = Pause.NONE;
 		int targetId; // цель, которую держит квест, и с какого времени по ней нет боя
 		long targetSince;
 		final Map<Integer, Long> skip = new HashMap<>(); // мобы, которых автобой не берёт, — до какого времени не брать
@@ -333,6 +339,14 @@ public final class PhantomProfessionQuest
 		{
 			return false; // следующий квест пути — с уровня выше: охотится, класс держит путь
 		}
+		if (PhantomHuntersConfig.HUNTER_GUILD_TRIAL && (def.quest == 216) && !FORCED.contains(player.getObjectId()))
+		{
+			final Boolean occupied = guildTrial(player, def, now);
+			if (occupied != null)
+			{
+				return occupied;
+			}
+		}
 		if (player.isInParty() && player.getParty().getMembers().stream().anyMatch(m -> !PhantomManager.getInstance().isPhantom(m)))
 		{
 			return false; // с живым игроком — его дела важнее
@@ -409,6 +423,136 @@ public final class PhantomProfessionQuest
 		}
 
 		hunt(player, st, quest, now);
+		return true;
+	}
+
+	/** Пауза только активного задания. Старые записи при смене класса и выключении ключа на доску не попадают. */
+	static String guildPause(Player player)
+	{
+		if (PhantomHuntersConfig.HUNTER_GUILD_TRIAL && (tier(player) == 2) && !FORCED.contains(player.getObjectId()))
+		{
+			final State st = STATES.get(player.getObjectId());
+			if ((st != null) && (st.def.quest == 216) && (player.getLevel() >= st.def.level) && !has(player, st.def.mark))
+			{
+				return st.guildPause.name();
+			}
+		}
+		return "";
+	}
+
+	private static boolean has(Player player, int item)
+	{
+		return player.getInventory().getItemByItemId(item) != null;
+	}
+
+	private static boolean guildBusy(Player player)
+	{
+		return player.isInStoreMode() || (player.isInParty() && player.getParty().getMembers().stream().anyMatch(m -> !PhantomManager.getInstance().isPhantom(m)));
+	}
+
+	private static void remember(Player player, State st, Goal goal)
+	{
+		st.guildPause = goal.pause();
+		final String saved = goal.encode();
+		if (!saved.equals(player.getVariables().getString(PhantomGuildTrial.VARIABLE, "")))
+		{
+			player.getVariables().set(PhantomGuildTrial.VARIABLE, saved);
+		}
+	}
+
+	/** null — поручение уже получено, дальше ведёт обычный путь. На паузе тик свободен для охоты и других дел. */
+	private static Boolean guildTrial(Player player, Def def, long now)
+	{
+		final State st = STATES.compute(player.getObjectId(), (id, old) -> ((old != null) && (old.def == def)) ? old : restore(player, def, now));
+		if (player.isTeleporting())
+		{
+			return true;
+		}
+		final Goal old = PhantomGuildTrial.read(player.getVariables().getString(PhantomGuildTrial.VARIABLE, ""));
+		final Quest quest = ScriptManager.getInstance().getQuest(def.quest);
+		final QuestState qs;
+		try
+		{
+			// При ошибке чтения выдерживаем ту же паузу, что при недоступном скрипте.
+			final boolean waiting = (old.retry() > now) && ((old.retry() - now) <= PhantomGuildTrial.RETRY);
+			qs = ((quest == null) || waiting) ? null : PhantomGuildResume.load(player, quest);
+		}
+		catch (SQLException e)
+		{
+			LOGGER.warning(TAG + "Q216: quest restore failed, SQL " + e.getErrorCode());
+			remember(player, st, old.waitFor(Pause.SCRIPT, now));
+			st.guildSince = 0;
+			return false;
+		}
+		final Goal goal = PhantomGuildTrial.next(old, now, guildBusy(player), quest != null, (qs != null) && qs.isStarted(), (qs != null) && qs.isCompleted(),
+			has(player, 3120), has(player, 3121), has(player, 3122), player.getAdena());
+		remember(player, st, goal);
+		if (goal.pause() != Pause.NONE)
+		{
+			st.guildSince = 0;
+			return false;
+		}
+		if (goal.step() == Step.DONE)
+		{
+			// После Алтрана — к Пинтеру. Сохранённый более дальний шаг не откатывать.
+			if (st.pointer < 3)
+			{
+				st.pointer = 3;
+				st.flag = -1;
+				st.progressAt = now;
+				save(player, st);
+			}
+			return null;
+		}
+		if ((st.guildSince == 0) || (old.pause() != Pause.NONE) || (goal.step() != old.step()))
+		{
+			st.guildSince = now;
+		}
+		if ((now - st.guildSince) >= PhantomGuildTrial.RETRY)
+		{
+			remember(player, st, goal.waitFor(Pause.PATH, now));
+			st.guildSince = 0;
+			return false;
+		}
+		if (goal.step() == Step.HUNT)
+		{
+			// В Q216 ягода выпадает по рекомендации Валкона. Не перескакивать к муравьям из-за изменения cond у кузнеца.
+			if (st.pointer != 2)
+			{
+				st.pointer = 2;
+				st.flag = -1;
+				save(player, st);
+			}
+			hunt(player, st, quest, now);
+			return true;
+		}
+		if (player.isInCombat())
+		{
+			remember(player, st, goal.waitFor(Pause.BUSY, now));
+			return false;
+		}
+		final Npc target = npc(goal.step() == Step.START ? def.start : 30283);
+		if (target == null)
+		{
+			remember(player, st, goal.waitFor(Pause.PATH, now));
+			return false;
+		}
+		if (player.calculateDistance3D(target) > 600)
+		{
+			if ((st.talkAt == 0) || ((now - st.talkAt) >= TALK_EVERY))
+			{
+				st.talkAt = now;
+				come(player, target);
+			}
+			return true;
+		}
+		talk(quest, target, player, st, goal);
+		final Goal after = PhantomGuildTrial.read(player.getVariables().getString(PhantomGuildTrial.VARIABLE, ""));
+		if (after.step() == goal.step())
+		{
+			remember(player, st, goal.waitFor(Pause.SCRIPT, now));
+			return false;
+		}
 		return true;
 	}
 
@@ -517,6 +661,11 @@ public final class PhantomProfessionQuest
 	 */
 	private static void talk(Quest quest, Npc npc, Player player)
 	{
+		talk(quest, npc, player, null, null);
+	}
+
+	private static void talk(Quest quest, Npc npc, Player player, State st, Goal goal)
+	{
 		try
 		{
 			String res = quest.onTalk(npc, player);
@@ -540,6 +689,29 @@ public final class PhantomProfessionQuest
 				}
 				if (next == null)
 				{
+					return;
+				}
+				// Оба события Q216 расходуют ресурсы. Сначала синхронно фиксируем попытку, после вызова
+				// проверим фактические предметы на следующем тике даже при исключении или потере ответа.
+				if ((goal != null) && ("ACCEPT".equals(next) || "30283-03.html".equals(next)))
+				{
+					final boolean pay = "ACCEPT".equals(next);
+					final QuestState qs = quest.getQuestState(player, false);
+					if (player.isTeleporting() || guildBusy(player) || (qs == null) || (pay ? ((goal.step() != Step.START) || !qs.isCreated() || (player.getAdena() < PhantomGuildTrial.FEE))
+						: ((goal.step() != Step.DELIVERY) || !qs.isStarted() || !has(player, 3120) || !has(player, 3121) || has(player, 3122))))
+					{
+						return;
+					}
+					remember(player, st, new Goal(pay ? Step.PAYING : Step.EXCHANGING, Pause.NONE, 0));
+					if (player.getVariables().saveNow())
+					{
+						quest.onEvent(next, npc, player);
+					}
+					else
+					{
+						// Вызова не было, повтор безопасен.
+						remember(player, st, goal);
+					}
 					return;
 				}
 				res = quest.onEvent(next, npc, player);

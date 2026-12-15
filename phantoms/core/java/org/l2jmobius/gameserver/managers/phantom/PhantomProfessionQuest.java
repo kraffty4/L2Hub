@@ -13,6 +13,12 @@ public final class PhantomProfessionQuest
 	{
 	}
 
+	/** Поручение Алтрана есть только на High Five. */
+	static String guildPause(Player player)
+	{
+		return "";
+	}
+
 	static boolean holds(Player player, PhantomTemplate template)
 	{
 		return false;

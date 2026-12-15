@@ -26,7 +26,8 @@ import org.l2jmobius.gameserver.network.holders.TradeList;
  * <li>Лавка от нужды: охотник садится торговать, только когда ему не хватает адены на цель — профу или вещь, на которую копит ({@link PhantomHunterOutfit#shortfall}),
  * или когда сумка почти полна. Иначе ценный дроп носит с собой. Чем больше не хватает, тем дешевле ставит ({@link #desperation}).</li>
  * <li>Рынок: охотник в городе, у которого есть свободная адена, смотрит лавки на площади Гирана — охотников и живых игроков — и, если там есть вещь лучше надетой
- * не дороже магазина, идёт и покупает её настоящей покупкой в лавке ({@link TradeList#privateStoreBuy}), как живой игрок.</li>
+ * не дороже магазина, идёт и покупает её настоящей покупкой в лавке ({@link TradeList#privateStoreBuy}), как живой игрок.
+ * С {@code HunterEnchantBuyFromStores} (раздел 4.158) так же покупает свиток заточки, которого ему не хватает, — вместо выдачи из воздуха ({@link PhantomEnchantMarket}).</li>
  * <li>Скупка (docs/PHANTOMS.md, раздел 4.29; {@code HunterBuyStores}): охотник, который копит на вещь и накопил больше половины цены, садится
  * в лавку скупки «Куплю …» ({@link #buyOrder}); охотники, у которых такая вещь лежит в сумке, — и в скупку живого игрока тоже — приходят и продают ({@link #findSale}).</li>
  * </ul>
@@ -38,7 +39,7 @@ final class PhantomMarket
 	/** Площадь Гирана у гейткипера: тут стоят лавки (как в {@code PhantomHunterManager}). */
 	static final Location GIRAN_SQUARE = new Location(82698, 148638, -3470);
 	/** Лавки дальше этого от площади — не рынок. */
-	private static final int MARKET_RANGE = 2500;
+	static final int MARKET_RANGE = 2500;
 	/** На рынке — не дороже цены магазина × это. */
 	private static final double MAX_PRICE_FACTOR = 1.0;
 	/** Скидка от нужды: не хватает всего — цена × (1 − это). */
@@ -58,9 +59,14 @@ final class PhantomMarket
 	 * @param price цена за штуку в лавке
 	 * @param name название — для лога
 	 * @param sale {@code true} — продать в его скупку, {@code false} — купить у него
+	 * @param enchant свиток для заточки (раздел 4.158, {@link PhantomEnchantMarket}): покупка со сверкой, без примерки
 	 */
-	record Offer(int storeId, int objectId, int itemId, long count, long price, String name, boolean sale)
+	record Offer(int storeId, int objectId, int itemId, long count, long price, String name, boolean sale, boolean enchant)
 	{
+		Offer(int storeId, int objectId, int itemId, long count, long price, String name, boolean sale)
+		{
+			this(storeId, objectId, itemId, count, price, name, sale, false);
+		}
 	}
 
 	/**
@@ -150,11 +156,22 @@ final class PhantomMarket
 
 	/**
 	 * Лучшее предложение для охотника в лавках Гирана: вещь лучше надетой ({@link PhantomHunterOutfit#isUpgrade}), не дороже потолка ({@link #priceCeiling}), по карману со свободной адены;
-	 * из таких — самая сильная (дороже по цене магазина).
+	 * из таких — самая сильная (дороже по цене магазина). Шмота нет, а охотник в этот заход решил купить свиток заточки в лавке, — свиток ({@link PhantomEnchantMarket#offer}, раздел 4.158).
 	 * @param buyer охотник
 	 * @return предложение или {@code null}
 	 */
 	static Offer findOffer(Player buyer)
+	{
+		final Offer gear = findGear(buyer);
+		return gear != null ? gear : PhantomEnchantMarket.offer(buyer);
+	}
+
+	/**
+	 * Шмот лучше надетого в лавках Гирана (см. {@link #findOffer}), без свитков заточки.
+	 * @param buyer охотник
+	 * @return предложение или {@code null}
+	 */
+	static Offer findGear(Player buyer)
 	{
 		final long free = PhantomHunterOutfit.freeAdena(buyer);
 		if (free <= 0)
@@ -297,6 +314,12 @@ final class PhantomMarket
 		{
 			return null;
 		}
+		// Пробный запрос до открытия лавки не оформляет заказ и не списывает денег.
+		final Order skin = PhantomCraftOrders.buyOrder(player);
+		if (skin != null)
+		{
+			return skin;
+		}
 		final PhantomHunterOutfit.Want want = PhantomHunterOutfit.want(player, template);
 		final ItemTemplate item = want == null ? null : ItemData.getInstance().getTemplate(want.itemId());
 		if ((item == null) || !item.isTradeable())
@@ -317,6 +340,7 @@ final class PhantomMarket
 
 	/**
 	 * Купить в лавке, как живой игрок (то же, что {@code RequestPrivateStoreBuy}): {@link TradeList#privateStoreBuy}, опустевшая лавка закрывается; купленное — надеть.
+	 * Свиток для заточки (раздел 4.158) — своей покупкой со сверкой ({@link PhantomEnchantMarket#buy}).
 	 * @param buyer охотник
 	 * @param offer предложение
 	 * @return купил
@@ -328,15 +352,74 @@ final class PhantomMarket
 		{
 			return false;
 		}
-
-		final TradeList list = seller.getSellList();
-		final Set<RequestTrade> request = new HashSet<>();
-		request.add(PhantomCompat.requestTrade(offer.objectId(), offer.itemId(), 1, offer.price()));
-		if (list.privateStoreBuy(buyer, request) != 0)
+		if (offer.enchant())
 		{
-			return false;
+			return PhantomEnchantMarket.buy(buyer, seller, offer);
 		}
 
+		final TradeList list = seller.getSellList();
+		// По дороге строку могли снять или переоценить. Проверяем под тем же монитором, что privateStoreBuy.
+		synchronized (list)
+		{
+			final int objectId = offer.objectId();
+			final int itemId = offer.itemId();
+			final long price = offer.price();
+			final long buyerBefore = buyer.getAdena();
+			if ((seller == buyer) || (seller.getPrivateStoreType() != PrivateStoreType.SELL) || list.isPackaged() || (price <= 0) || (buyerBefore < price))
+			{
+				return false;
+			}
+			final Item item = seller.getInventory().getItemByObjectId(objectId);
+			if ((item == null) || (item.getId() != itemId) || (item.getCount() < 1))
+			{
+				return false;
+			}
+			if (list.getItems().stream().noneMatch(line -> (line.getObjectId() == objectId) && (line.getItem().getId() == itemId) && (line.getPrice() == price) && (line.getCount() > 0)))
+			{
+				return false;
+			}
+
+			final long sellerBefore = seller.getAdena();
+			final boolean stack = item.isStackable();
+			final long have = stack ? buyer.getInventory().getInventoryItemCount(itemId, -1) : 0;
+			final long stock = item.getCount();
+			final Set<RequestTrade> request = new HashSet<>();
+			request.add(PhantomCompat.requestTrade(objectId, itemId, 1, price));
+			if ((list.privateStoreBuy(buyer, request) != 0) || (buyer.getAdena() != (buyerBefore - price)) || (seller.getAdena() != (sellerBefore + price)))
+			{
+				return false;
+			}
+
+			// У экипировки переходит тот же объект. В самопроверке твинков бывает и товар из стопки.
+			final Item left = seller.getInventory().getItemByObjectId(objectId);
+			if (stack)
+			{
+				if (((left == null ? 0 : left.getCount()) != (stock - 1)) || (buyer.getInventory().getInventoryItemCount(itemId, -1) != (have + 1)))
+				{
+					return false;
+				}
+			}
+			else if ((left != null) || (buyer.getInventory().getItemByObjectId(objectId) != item))
+			{
+				return false;
+			}
+		}
+
+		sold(seller, list);
+		PhantomHunterOutfit.equipBetterDrops(buyer);
+		final boolean phantom = PhantomManager.getInstance().isPhantom(seller);
+		PhantomMarketMemory.deal(offer.itemId(), 1, offer.price(), true, phantom ? rateFactor() : 1, phantom ? PhantomMarketMemory.Origin.PHANTOM : PhantomMarketMemory.Origin.PLAYER);
+		LOGGER.info(PhantomMarket.class.getSimpleName() + ": " + buyer.getName() + " bought " + offer.name() + " from " + seller.getName() + " for " + offer.price() + "; " + buyer.getAdena() + " adena.");
+		return true;
+	}
+
+	/**
+	 * После продажи из лавки, как {@code RequestPrivateStoreBuy}: офлайн-торговцу — запись в таблицу, опустевшая лавка закрывается.
+	 * @param seller хозяин лавки
+	 * @param list его лавка продажи
+	 */
+	static void sold(Player seller, TradeList list)
+	{
 		if (OfflineTradeConfig.OFFLINE_TRADE_ENABLE && OfflineTradeConfig.STORE_OFFLINE_TRADE_IN_REALTIME && ((seller.getClient() == null) || seller.getClient().isDetached()))
 		{
 			OfflineTraderTable.getInstance().onTransaction(seller, list.getItemCount() == 0, false);
@@ -346,10 +429,5 @@ final class PhantomMarket
 			seller.setPrivateStoreType(PrivateStoreType.NONE);
 			seller.broadcastUserInfo();
 		}
-
-		PhantomHunterOutfit.equipBetterDrops(buyer);
-		PhantomMarketMemory.deal(offer.itemId(), 1, offer.price(), true, PhantomManager.getInstance().isPhantom(seller) ? rateFactor() : 1);
-		LOGGER.info(PhantomMarket.class.getSimpleName() + ": " + buyer.getName() + " bought " + offer.name() + " from " + seller.getName() + " for " + offer.price() + "; " + buyer.getAdena() + " adena.");
-		return true;
 	}
 }

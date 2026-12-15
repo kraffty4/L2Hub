@@ -444,8 +444,8 @@ public final class PhantomClanWars
 			return null;
 		}
 		final War war = new War(offended, other, now, offended.getId());
-		_wars.put(key(offended.getId(), other.getId()), war);
 		save(war);
+		_wars.put(key(offended.getId(), other.getId()), war);
 		if (reply)
 		{
 			LOGGER.info(getClass().getSimpleName() + ": clan " + offended.getName() + " (" + leader.getName() + ") answers the war declared by the player clan " + other.getName() + ".");
@@ -604,14 +604,25 @@ public final class PhantomClanWars
 		{
 			return;
 		}
-		final War war = _wars.get(key(victim.getClanId(), killer.getClanId()));
-		if (war == null)
+		final int winner = killer.getClanId();
+		final int loser = victim.getClanId();
+		final long pair = key(winner, loser);
+		final War war = _wars.get(pair);
+		if ((war == null) || (winner == loser))
 		{
 			return;
 		}
-		(killer.getClanId() == war.low ? war.killsLow : war.killsHigh).incrementAndGet();
-		save(war);
-		LOGGER.info(getClass().getSimpleName() + ": " + killer.getName() + " (" + war.name(killer.getClanId()) + ") killed " + victim.getName() + " (" + war.name(victim.getClanId()) + "): " + war.lowName + " " + war.killsLow + ":" + war.killsHigh + " " + war.highName + ".");
+		synchronized (war)
+		{
+			// К моменту захвата замка война могла окончиться или смениться новой у той же пары.
+			if (_wars.get(pair) != war)
+			{
+				return;
+			}
+			(winner == war.low ? war.killsLow : war.killsHigh).incrementAndGet();
+			save(war);
+		}
+		LOGGER.info(getClass().getSimpleName() + ": " + killer.getName() + " (" + war.name(winner) + ") killed " + victim.getName() + " (" + war.name(loser) + "): " + war.lowName + " " + war.killsLow + ":" + war.killsHigh + " " + war.highName + ".");
 	}
 
 	/**
@@ -660,6 +671,38 @@ public final class PhantomClanWars
 			{
 				end(war, now, null, "time");
 			}
+			else if (PhantomHuntersConfig.HUNTER_CLAN_WAR_SURRENDER)
+			{
+				final Clan losing;
+				synchronized (war)
+				{
+					losing = war.killsLow.get() < war.killsHigh.get() ? low : high;
+					if (!canSurrender(war, losing) || !detach(war))
+					{
+						continue;
+					}
+				}
+				finishEnd(war, now, PhantomSpeech.format("клан «%s» сдался", losing.getName()), "surrender of " + losing.getName());
+			}
+		}
+	}
+
+	/** Добровольная сдача (HunterClanWarSurrender, раздел 4.159). Проверяем и сторону на старте, и нынешнего главу. */
+	private static boolean canSurrender(War war, Clan losing)
+	{
+		final int limit = PhantomHuntersConfig.HUNTER_CLAN_WAR_KILLS;
+		final int gap = limit > 0 ? Math.max(2, Math.min(5, limit / 2)) : 5;
+		final int id = losing.getId();
+		// Пока ждали замок, могло прийти последнее убийство. Обычный итог важнее сдачи.
+		return ((limit <= 0) || (war.total() < limit)) && (id != war.playerClan) && ((war.kills(war.enemy(id)) - war.kills(id)) >= gap) && PhantomHunterClans.isHunterClan(losing) && (hunterLeader(losing) != null);
+	}
+
+	/** Только один итог, без повторного сохранения счёта из onKill после закрытия. */
+	private boolean detach(War war)
+	{
+		synchronized (war)
+		{
+			return _wars.remove(key(war.low, war.high), war);
 		}
 	}
 
@@ -670,7 +713,15 @@ public final class PhantomClanWars
 	 */
 	private void end(War war, long now, String reason, String why)
 	{
-		_wars.remove(key(war.low, war.high));
+		if (detach(war))
+		{
+			finishEnd(war, now, reason, why);
+		}
+	}
+
+	/** Война уже снята со счётчика. SQL, пакеты и летопись — вне монитора войны. */
+	private void finishEnd(War war, long now, String reason, String why)
+	{
 		final GlobalVariablesManager variables = GlobalVariablesManager.getInstance();
 		variables.remove(variable(WAR_VARIABLE, war.low, war.high));
 		variables.set(variable(TRUCE_VARIABLE, war.low, war.high), now);
@@ -713,7 +764,10 @@ public final class PhantomClanWars
 	 */
 	private void drop(War war, Clan low, Clan high)
 	{
-		_wars.remove(key(war.low, war.high));
+		if (!detach(war))
+		{
+			return;
+		}
 		GlobalVariablesManager.getInstance().remove(variable(WAR_VARIABLE, war.low, war.high));
 		if ((low != null) && (high != null) && PhantomCompat.atWar(low, high))
 		{
@@ -993,7 +1047,7 @@ public final class PhantomClanWars
 					// Счёт до перемирия.
 					if (war != null)
 					{
-						while (war.total() < PhantomHuntersConfig.HUNTER_CLAN_WAR_KILLS)
+						for (int left = PhantomHuntersConfig.HUNTER_CLAN_WAR_KILLS - war.total(); (left > 0) && (_wars.get(key(war.low, war.high)) == war); left--)
 						{
 							onKill(b, a);
 						}
@@ -1226,7 +1280,7 @@ public final class PhantomClanWars
 					}
 					LOGGER.info(tag + "after " + (TEST_FIGHT / 1000) + " s: " + living.getName() + " HP " + percent(living) + "%, karma " + PhantomCompat.karma(living) + ", flag " + living.getPvpFlag() + (living.isDead() ? ", dead" : "") + "; " + String.join("; ", state) + "; score " + war.lowName + " " + war.killsLow + ":" + war.killsHigh + " " + war.highName + ".");
 					// Счёт до перемирия.
-					while (war.total() < PhantomHuntersConfig.HUNTER_CLAN_WAR_KILLS)
+					for (int left = PhantomHuntersConfig.HUNTER_CLAN_WAR_KILLS - war.total(); (left > 0) && (_wars.get(key(war.low, war.high)) == war); left--)
 					{
 						onKill(living, team.get(0));
 					}

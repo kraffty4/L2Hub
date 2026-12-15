@@ -32,6 +32,7 @@ public final class PhantomLearning
 	static final String ACTIONS_VARIABLE = "L2HubLearnActionsV1";
 	static final String SPOTS_VARIABLE = "L2HubLearnSpotsV1";
 	static final String ADVICE_VARIABLE = "L2HubLearnAdviceV1";
+	private static final String VOTES_VARIABLE = "L2HubLearnVotesV1";
 	private static final long MIN_SAMPLE = 300000;
 	/** Решение без смены дольше трёх часов (ночь по правилам без живых) — не опыт одного решения: не учитывается. */
 	private static final long MAX_SAMPLE = 3 * 3600000L;
@@ -39,7 +40,7 @@ public final class PhantomLearning
 	private static final double SPOT_SHARE = 0.5;
 	private static final long LOOK_GAP = 30000;
 
-	private record Pending(String spot, long until)
+	private record Pending(String spot, long until, int level, boolean party)
 	{
 	}
 
@@ -76,6 +77,11 @@ public final class PhantomLearning
 		if (!spot.isEmpty())
 		{
 			PhantomLearningModel.rememberLesson(memory.spots, PhantomLearningModel.learnSpot(memory.spots.get(spot), observation, PhantomHuntersConfig.HUNTER_LEARNING_EXP_PER_HOUR, PhantomHuntersConfig.HUNTER_LEARNING_ADENA_PER_HOUR, now), PhantomLearningModel.MAX_SPOTS);
+			if (PhantomHuntersConfig.HUNTER_LEARNING_SOURCE_TRUST && PhantomLearningModel.verify(memory, observation, choice.levelFrom, choice.at, now - adviceTtl(),
+				PhantomLearningModel.reward(observation, PhantomHuntersConfig.HUNTER_LEARNING_EXP_PER_HOUR, PhantomHuntersConfig.HUNTER_LEARNING_ADENA_PER_HOUR)))
+			{
+				player.getVariables().set(VOTES_VARIABLE, PhantomLearningModel.encodeVotes(memory));
+			}
 		}
 		storeLessons(player, memory);
 		final Lesson learned = memory.actions.get(choice.decision.name());
@@ -150,9 +156,20 @@ public final class PhantomLearning
 			{
 				break;
 			}
+
+			final PhantomLearningModel.Opinion opinion = PhantomHuntersConfig.HUNTER_LEARNING_SOURCE_TRUST ? PhantomLearningModel.opinion(memory, value, player.getLevel(), player.isInParty(), fresh) : null;
+			if ((opinion != null) && (opinion.trust() < 0.005))
+			{
+				continue;
+			}
 			sb.append(count++ > 0 ? "," : "").append('{');
 			FakePlayerBrain.field(sb, "spot", value.topic).append(',');
-			sb.append("\"rating\":").append(String.format(Locale.ROOT, "%.2f", value.rating)).append(",\"people\":").append(value.support).append('}');
+			sb.append("\"rating\":").append(String.format(Locale.ROOT, "%.2f", opinion == null ? value.rating : opinion.rating())).append(",\"people\":").append(opinion == null ? value.support : opinion.people());
+			if (opinion != null)
+			{
+				sb.append(",\"trust\":").append(String.format(Locale.ROOT, "%.2f", opinion.trust()));
+			}
+			sb.append('}');
 		}
 		sb.append("]},");
 	}
@@ -213,7 +230,7 @@ public final class PhantomLearning
 			// (мозги могли и промолчать), ответ ждёт своё окно в _questions.
 			PhantomInitiative.getInstance().book(hunter, player, now);
 			final long until = now + (PhantomHuntersConfig.HUNTER_LEARNING_ANSWER_WAIT * 1000L);
-			_questions.put(pair(hunter, player), new Pending(spot, until));
+			_questions.put(pair(hunter, player), new Pending(spot, until, hunter.getLevel(), hunter.isInParty()));
 			_nextQuestion.put(hunter.getObjectId(), now + (PhantomHuntersConfig.HUNTER_LEARNING_QUESTION_COOLDOWN * 1000L));
 			final String question = PhantomSpeech.format("ты качался на споте «%s»? мне %s-му, стоит тут качаться или лучше мобов послабее?", spot, hunter.getLevel());
 			final String context = "Ты пробуешь спот «" + spot + "», но своих наблюдений пока мало. Задай " + player.getName() + " один короткий вопрос: стоит ли тебе здесь качаться или лучше поискать мобов послабее. Не обещай действий и не используй теги.";
@@ -256,7 +273,13 @@ public final class PhantomLearning
 		PhantomInitiative.getInstance().onSpoke(hunter, speaker);
 
 		final Memory memory = memory(hunter);
-		PhantomLearningModel.rememberAdvice(memory, PhantomLearningModel.advise(memory.advice.get(pending.spot), pending.spot, speaker.getObjectId(), rating, now));
+		final Advice advice = PhantomLearningModel.advise(memory.advice.get(pending.spot), pending.spot, speaker.getObjectId(), rating, now);
+		PhantomLearningModel.rememberAdvice(memory, advice);
+		if (PhantomHuntersConfig.HUNTER_LEARNING_SOURCE_TRUST)
+		{
+			PhantomLearningModel.recordVote(memory, advice, speaker.getObjectId(), rating, pending.level, pending.party);
+			hunter.getVariables().set(VOTES_VARIABLE, PhantomLearningModel.encodeVotes(memory));
+		}
 		hunter.getVariables().set(ADVICE_VARIABLE, PhantomLearningModel.encodeAdvice(memory.advice));
 		store(hunter);
 		final String understood = rating > 0 ? "рекомендует этот спот" : "не рекомендует этот спот";
@@ -284,6 +307,10 @@ public final class PhantomLearning
 			memory.actions.putAll(PhantomLearningModel.decodeLessons(player.getVariables().getString(ACTIONS_VARIABLE, ""), PhantomLearningModel.MAX_ACTIONS));
 			memory.spots.putAll(PhantomLearningModel.decodeLessons(player.getVariables().getString(SPOTS_VARIABLE, ""), PhantomLearningModel.MAX_SPOTS));
 			memory.advice.putAll(PhantomLearningModel.decodeAdvice(player.getVariables().getString(ADVICE_VARIABLE, "")));
+			if (PhantomHuntersConfig.HUNTER_LEARNING_SOURCE_TRUST)
+			{
+				PhantomLearningModel.loadVotes(memory, player.getVariables().getString(VOTES_VARIABLE, ""));
+			}
 			return memory;
 		});
 	}

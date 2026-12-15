@@ -23,15 +23,25 @@
   .venv\\Scripts\\python -m l2hub.cli gmshop ct26_highfive set <список> <ключ> <цена|-> — правка цены или её снятие
   .venv\\Scripts\\python -m l2hub.cli gmshop ct26_highfive mul <список,список> <множитель> [--apply] — без --apply только предпросмотр
   .venv\\Scripts\\python -m l2hub.cli gmshop ct26_highfive reset [<список,список>] | apply
+  Наборы геодаты (geosets.py, docs/RELEASE.md, «Наборы геодаты»):
+  .venv\\Scripts\\python -m l2hub.cli geodata ct26_highfive                   — наборы: активный, регионы, размер, откуда, когда
+  .venv\\Scripts\\python -m l2hub.cli geodata ct26_highfive get client        — собрать набор в его папку, активный не трогается
+                                                                              (--maps 22_22,23_18 — только эти регионы, проба)
+  .venv\\Scripts\\python -m l2hub.cli geodata ct26_highfive import client <папка> — готовые XX_YY.l2j в набор (ссылки или копия)
+  .venv\\Scripts\\python -m l2hub.cli geodata ct26_highfive use client        — сделать набор активным (сервер остановлен;
+                                                                              неполный — с --force)
+  .venv\\Scripts\\python -m l2hub.cli geodata ct26_highfive use l2jgeo_h5     — вернуть прежний
 """
 
 import argparse
 import json
+import signal
 import sys
+import threading
 import time
 from pathlib import Path
 
-from . import builder, catalog, gmshop, wipe
+from . import builder, catalog, geodata, geosets, gmshop, wipe
 from .api import Api
 
 
@@ -96,10 +106,63 @@ def gmshop_command(p: dict, sub: str | None, words: list[str], do_apply: bool) -
     return 0
 
 
+def geodata_command(p: dict, sub: str | None, words: list[str], force: bool, maps: str | None) -> int:
+    """Наборы геодаты: список, get, import, use (geosets.py)."""
+    def show() -> None:
+        for s in geosets.sets(p):
+            mark = "*" if s["active"] else " "
+            need = f" из {s['expected']}" if s["expected"] else ""
+            tags = ", ".join(t for t in ("умолчание" if s["default"] else "", "" if s["declared"] else "не в geodata.json") if t)
+            print(f" {mark} {s['name']:<12} {s['kind']:<8} регионов {s['regions']}{need}, {s['size'] / 2**20:.0f} МБ"
+                  f"{', ' + tags if tags else ''}\n     {s['title']}\n     папка: {s['dir']}" + ("" if s["exists"] else " (нет)")
+                  + (f"\n     собран: {s['created']}" if s["created"] else "") + (f"; откуда: {s['origin']}" if s["origin"] else ""))
+        print("* — активный: его читает сервер при старте")
+
+    stop = threading.Event()
+
+    def note(text: str, frac=None) -> None:
+        print(f"\r  {text}" + (f" ({frac:.0%})" if frac is not None else "") + "   ", end="", flush=True)
+
+    try:
+        if not sub:
+            show()
+            return 0
+        if sub == "get":
+            if geosets.game_running(p) and words[0] == geodata.active_set(p):
+                print("Набор активен, а сервер хроники запущен — сначала останови его")
+                return 1
+            signal.signal(signal.SIGINT, lambda *_: stop.set())  # Ctrl+C — остановить l2mapconv, готовое останется
+            n = geosets.fetch(p, words[0], note, stop.is_set, maps.split(",") if maps else None)
+            print(f"\nнабор {words[0]}: регионов {n}")
+        elif sub == "import":
+            n = geosets.import_dir(p, words[0], Path(words[1]), note)
+            print(f"\nнабор {words[0]}: регионов {n}")
+        elif sub == "use":
+            r = geosets.switch(p, words[0], force)
+            if not r["changed"]:
+                print(f"набор {words[0]} уже активен")
+                return 0
+            print(f"активный набор: {r['from'] or '(не было)'} -> {r['to']}, регионов {r['regions']}; вернуть: geodata {p['id']} use {r['from']}\n"
+                  "Сервер возьмёт его при следующем старте. Данные из геодаты (споты охотников, точки NPC) — "
+                  f"tools/geodata_regen.py {p['id']} --geodata <папка геодаты сервера> (сначала без --write).")
+        else:
+            print(__doc__)
+            return 1
+    except IndexError:
+        print(__doc__)
+        return 1
+    except (RuntimeError, OSError) as e:
+        print(f"\nОШИБКА: {e}")
+        return 1
+    print()
+    show()
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(prog="l2hub.cli")
     ap.add_argument("command", choices=["catalog", "state", "check", "start", "stop", "restart", "log", "backups", "backup", "restore", "pack",
-                                           "fetch", "build", "setup", "dbinit", "deploy-configs", "wipe", "gmshop"])
+                                           "fetch", "build", "setup", "dbinit", "deploy-configs", "wipe", "gmshop", "geodata"])
     ap.add_argument("chronicle", nargs="?")
     ap.add_argument("name", nargs="?", help="файл бэкапа для restore, подкоманда gmshop")
     ap.add_argument("rest", nargs="*", help="слова подкоманды gmshop")
@@ -108,6 +171,8 @@ def main() -> int:
     ap.add_argument("--prev", help="deploy-configs: копия архива прошлой сборки, снятая до Ant")
     ap.add_argument("--confirm", help="wipe: повтор имени хроники, без него только предпросмотр")
     ap.add_argument("--undo", nargs="?", const=wipe.LAST, help="wipe: откат; можно указать время вайпа, иначе — последний")
+    ap.add_argument("--force", action="store_true", help="geodata use: включить и неполный набор")
+    ap.add_argument("--maps", help="geodata get client: только эти регионы через запятую (проба)")
     args = ap.parse_args()
     api = Api()
     if args.command == "catalog":
@@ -132,6 +197,8 @@ def main() -> int:
         return wipe.command(catalog.profile(args.chronicle), args.confirm, args.undo)
     if args.command == "gmshop":
         return gmshop_command(catalog.profile(args.chronicle), args.name, args.rest, args.apply)
+    if args.command == "geodata":
+        return geodata_command(catalog.profile(args.chronicle), args.name, args.rest, args.force, args.maps)
     if args.command in ("build", "setup"):
         if api.running() == args.chronicle:
             print("Сначала останови сервер этой хроники: сборка меняет его jar и данные.")

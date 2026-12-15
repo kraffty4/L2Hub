@@ -23,7 +23,7 @@ from pathlib import Path
 
 import psutil
 
-from . import __version__, appsettings, backups, brain, builder, catalog, clients, clientsys, configs, feedback, forum, friendpack, geodata, gmshop, health, i18n, l2ini, l2solo, machine, modes, monitor, network, paths, report, runtimes, servers, society, space, updates, wipe, worldtiles
+from . import __version__, appsettings, backups, brain, builder, catalog, clients, clientsys, configs, feedback, forum, friendpack, geodata, geosets, gmshop, health, i18n, l2ini, l2solo, machine, modes, monitor, network, paths, report, runtimes, servers, society, space, updates, wipe, worldtiles
 from . import event_schedule, population
 
 CHAR_NAME_RE = re.compile(r"^[A-Za-z0-9_\-А-Яа-яЁё]{1,35}$")  # кириллица — для имён на La2offline
@@ -1871,6 +1871,8 @@ class Api:
             return {"ok": False, "error": "Откуда брать геодату для этой хроники, L2Hub не знает"}
         if src["kind"] == "download":
             steps = [("Геодата:", lambda: geodata.download(p, job_note, job_cancelled))]
+        elif src["kind"] == "copy":  # активный набор — копия набора другой хроники (geosets.py, geodata.json)
+            steps = [("Геодата:", lambda: geosets.fetch(p, None, job_note, job_cancelled))]
         else:
             steps = [("Геодата из клиента:", lambda: geodata.build(p, job_note, job_cancelled))]
         return self._start_job(chronicle_id, "geodata", steps)

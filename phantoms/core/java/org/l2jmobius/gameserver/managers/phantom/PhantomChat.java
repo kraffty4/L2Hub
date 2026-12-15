@@ -300,7 +300,7 @@ public class PhantomChat
 		{
 			return;
 		}
-		if (strangers.isEmpty())
+		if ((named.isEmpty() && PhantomTownChat.onCall(speaker, text)) || strangers.isEmpty())
 		{
 			return;
 		}

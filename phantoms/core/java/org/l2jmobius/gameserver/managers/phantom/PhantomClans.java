@@ -111,17 +111,25 @@ public final class PhantomClans
 	}
 
 	/**
-	 * Охотник сам подал заявку в клан ({@link PhantomClanBoard}), и её приняли. Условия Mobius уже проверены; правило приглашения {@link #decide} тут не при чём: он пришёл сам.
+	 * Охотник сам подал заявку в клан ({@link PhantomClanBoard}), и её приняли. Условия Mobius проверяем под замком; правило приглашения {@link #decide} тут не при чём: он пришёл сам.
 	 * @param requestor кто принял
 	 * @param phantom охотник
 	 */
-	void joinByApplication(Player requestor, Player phantom)
+	synchronized boolean joinByApplication(Player requestor, Player phantom, Clan clan)
 	{
-		final Clan clan = requestor.getClan();
+		if ((PhantomHuntersConfig.HUNTER_CLAN_RECRUIT_REPLY && ((requestor.getClan() != clan) || (phantom.getClan() != null))) || !clan.checkClanJoinCondition(requestor, phantom, 0))
+		{
+			return false;
+		}
 		LOGGER.info(getClass().getSimpleName() + ": " + requestor.getName() + " accepts the application of " + phantom.getName() + " (" + phantom.getLevel() + ") to clan " + clan.getName() + ".");
 		PhantomCompat.joinClan(requestor, phantom, 0);
+		if (PhantomHuntersConfig.HUNTER_CLAN_RECRUIT_REPLY && !joined(clan, phantom, 0))
+		{
+			return false;
+		}
 		ThreadPool.execute(phantom::storeMe);
 		PhantomChat.getInstance().clanEvent(phantom, requestor, clan, "CLAN_JOIN", "ты сам подал заявку в клан «" + clan.getName() + "», и " + PhantomHunterManager.describe(requestor) + " тебя принял: поздоровайся с кланом, скажи, что качаться будешь сам, а на рейды пусть зовут", "всем привет) спасибо что взяли. качаюсь сам, на рб зовите", SAY_GAP);
+		return phantom.getClan() == clan;
 	}
 
 	/**
@@ -175,6 +183,13 @@ public final class PhantomClans
 		return true;
 	}
 
+	/** Сверяем обе стороны после вызова Mobius, включая академию и боевые подгруппы. */
+	static boolean joined(Clan clan, Player hunter, int unit)
+	{
+		final ClanMember member = clan.getClanMember(hunter.getObjectId());
+		return (hunter.getClan() == clan) && (hunter.getPledgeType() == unit) && (member != null) && (member.getPledgeType() == unit);
+	}
+
 	private static Answer decide(Player hunter, Player player, Clan clan)
 	{
 		final PhantomRelations relations = PhantomRelations.getInstance();
@@ -182,6 +197,11 @@ public final class PhantomClans
 		if (relations.isEnemy(hunter, player))
 		{
 			return new Answer(false, "enemy", who + "; он твой враг — ты резко отказываешь: с ним в одном клане не будешь", "в твой клан? после всего? не смеши");
+		}
+		// Между проверкой пакета и onInvited охотника мог принять другой глава.
+		if (PhantomHuntersConfig.HUNTER_CLAN_RECRUIT_REPLY && (hunter.getClan() != null))
+		{
+			return new Answer(false, "already joined", "тебя зовут в клан, но ты уже в клане — скажи об этом", "спасибо, я уже в клане");
 		}
 		// Одиночка (раздел 4.50) в кланы не идёт — и к друзьям.
 		if (PhantomHunterClans.getInstance().isLoner(hunter))

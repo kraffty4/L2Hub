@@ -158,6 +158,21 @@ final class PhantomCraft
 		return Math.max(level, 0);
 	}
 
+	/** Раздел 4.162. Заказ только по проверенному рецепту из датапака, без изменения книги мастера. */
+	static RecipeList leatherRecipe(Player maker)
+	{
+		final RecipeList recipe = RecipeData.getInstance().getRecipeList(25);
+		if ((recipe == null) || (recipe.getRecipeId() != 1814) || !recipe.isDwarvenRecipe() || (recipe.getSuccessRate() != 100)
+			|| (recipe.getLevel() != 1) || !isCrafter(maker) || (createItemLevel(maker) < recipe.getLevel())
+			|| (recipe.getItemId() != PhantomCraftOrders.LEATHER) || (recipe.getCount() != 1)
+			|| (recipe.getRecipes().length != 1) || (recipe.getRecipes()[0].getItemId() != PhantomCraftOrders.SKIN) || (recipe.getRecipes()[0].getQuantity() != PhantomCraftOrders.SKINS)
+			|| (recipe.getStatUse().length != 1) || !"MP".equals(recipe.getStatUse()[0].getType().name()) || (recipe.getStatUse()[0].getValue() != 10))
+		{
+			return null;
+		}
+		return recipe;
+	}
+
 	private static Collection<RecipeList> dwarvenRecipes()
 	{
 		final List<RecipeList> dwarven = new ArrayList<>();

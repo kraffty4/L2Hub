@@ -21,6 +21,7 @@ public class PhantomHuntersConfig
 	public static int RESTART_HINT_HEAP_PERCENT;
 	public static int RESTART_HINT_REPEAT_MINUTES;
 	public static int HUNTER_SPAWN_TICK_MS;
+	public static volatile boolean HUNTER_TICK_BUDGET;
 	public static boolean DAILY_RHYTHM;
 	public static int DAILY_RHYTHM_STRENGTH;
 	public static int DAILY_RHYTHM_SHIFT;
@@ -81,6 +82,9 @@ public class PhantomHuntersConfig
 	public static boolean HUNTER_STORE_PRICES_FOLLOW_RATES;
 	public static boolean HUNTER_RECOMMENDATIONS;
 	public static boolean HUNTER_ENCHANT;
+	public static boolean HUNTER_ENCHANT_BUY_FROM_STORES;
+	public static boolean HUNTER_ENCHANT_STOCK;
+	public static boolean HUNTER_ENCHANT_RESALE;
 	public static boolean HUNTER_SPOIL;
 	public static boolean HUNTER_PETS;
 	public static int HUNTER_PETS_SHARE;
@@ -92,6 +96,7 @@ public class PhantomHuntersConfig
 	public static int HUNTER_KAMALOKA_INTERVAL;
 	public static int HUNTER_KAMALOKA_SIZE;
 	public static boolean HUNTER_CRAFT;
+	public static boolean HUNTER_CRAFT_ORDERS;
 	public static int HUNTER_CRAFT_SHARE;
 	public static int HUNTER_CRAFT_FEE_PERCENT;
 	public static int HUNTER_CRAFT_RECIPES;
@@ -104,6 +109,7 @@ public class PhantomHuntersConfig
 	public static int HUNTER_RAID_FIRST;
 	public static int[] HUNTER_RAID_INTERVAL;
 	public static int HUNTER_RAID_GATHER;
+	public static boolean HUNTER_RAID_ADMISSION;
 	public static int HUNTER_RAID_MIN;
 	public static int HUNTER_RAID_MAX;
 	public static int HUNTER_RAID_BOSS_LEVEL_MIN;
@@ -161,6 +167,7 @@ public class PhantomHuntersConfig
 	public static int HUNTER_CLAN_RAID_REPUTATION_MAX;
 	public static int HUNTER_CLAN_REPUTATION_AWAY;
 	public static boolean HUNTER_CLANS;
+	public static boolean HUNTER_CLAN_RECRUIT_REPLY;
 	public static int HUNTER_CLAN_FOUND_CHANCE;
 	public static int HUNTER_CLAN_SIZE_MIN;
 	public static int HUNTER_CLAN_SIZE_MAX;
@@ -189,13 +196,16 @@ public class PhantomHuntersConfig
 	public static int HUNTER_CLAN_WAR_LEVEL;
 	public static int HUNTER_CLAN_WAR_HOURS;
 	public static int HUNTER_CLAN_WAR_KILLS;
+	public static boolean HUNTER_CLAN_WAR_SURRENDER;
 	public static int HUNTER_CLAN_WAR_TRUCE_HOURS;
 	public static boolean HUNTER_CLAN_WAR_REPLY;
 	public static boolean HUNTER_CLAN_WAR_WITNESS;
 	public static boolean HUNTER_CLAN_WARS_PLAYER;
 	public static int HUNTER_CLAN_WAR_PLAYER_ATTACKERS;
+	public static volatile boolean HUNTER_CLAN_WAR_MAP;
 	public static boolean HUNTER_LFM;
 	public static boolean HUNTER_LEARNING;
+	public static boolean HUNTER_LEARNING_SOURCE_TRUST;
 	public static boolean HUNTER_LEARNING_QUESTIONS;
 	public static int HUNTER_LEARNING_QUESTION_COOLDOWN;
 	public static int HUNTER_LEARNING_ANSWER_WAIT;
@@ -234,6 +244,12 @@ public class PhantomHuntersConfig
 	public static boolean HUNTER_RELATIONS;
 	public static int HUNTER_RELATION_HALF_LIFE;
 	public static int HUNTER_RELATION_ENEMY;
+	/** Договорённость «ещё раз вместе в пати» с живым (раздел 4.157). */
+	public static volatile boolean HUNTER_PROMISES;
+	/** Смена ключа даже между двумя минутными тиками прерывает встречу. */
+	public static volatile int HUNTER_PROMISE_PAUSES;
+	/** Шанс уговора после долгой пати, %. */
+	public static int HUNTER_PROMISE_CHANCE;
 	public static int HUNTER_REVIVE_WAIT;
 	/** Просьбы встреченных (раздел 4.78): «реснёшь?», «дай бафф», «продай», «подкинь на гейт». */
 	public static boolean HUNTER_FAVORS;
@@ -284,6 +300,7 @@ public class PhantomHuntersConfig
 	public static boolean HUNTER_OLYMPIAD_SKILLS;
 	/** Первая профа квестом (раздел 4.152). */
 	public static boolean HUNTER_PROFESSION_QUESTS;
+	public static boolean HUNTER_GUILD_TRIAL;
 	/** Какие ступени профы квестом: 1 — первая, 2 — вторая. */
 	public static java.util.Set<Integer> HUNTER_PROFESSION_QUEST_TIERS = java.util.Set.of(1);
 	/** Жесты охотников (раздел 4.80). */
@@ -297,6 +314,7 @@ public class PhantomHuntersConfig
 	public static int HUNTER_BANTER_CHANCE;
 	public static int HUNTER_BANTER_COOLDOWN;
 	public static boolean HUNTER_PARTIES;
+	public static boolean HUNTER_FAR_PARTY;
 	public static int HUNTER_PARTY_MAX;
 	public static int HUNTER_PARTY_CHANCE;
 	public static int HUNTER_PARTY_CHANCE_FRIEND;
@@ -310,6 +328,15 @@ public class PhantomHuntersConfig
 	public static boolean HUNTER_BRAWL_WITNESS;
 	public static int HUNTER_CONTEST_RUDE_CHANCE;
 
+	private static volatile Runnable _warMapChange;
+
+	/** Подписка после запуска фантомов и при смене ключа без перезапуска. */
+	public static void onWarMapChange(Runnable change)
+	{
+		_warMapChange = change;
+		change.run();
+	}
+
 	public static void load()
 	{
 		final ConfigReader config = new ConfigReader(PHANTOM_HUNTERS_CONFIG_FILE);
@@ -319,6 +346,7 @@ public class PhantomHuntersConfig
 		RESTART_HINT_HEAP_PERCENT = Math.max(1, Math.min(100, config.getInt("RestartHintHeapPercent", 85)));
 		RESTART_HINT_REPEAT_MINUTES = Math.max(1, config.getInt("RestartHintRepeatMinutes", 60));
 		HUNTER_SPAWN_TICK_MS = Math.max(0, config.getInt("HunterSpawnTickMs", 0));
+		HUNTER_TICK_BUDGET = config.getBoolean("HunterTickBudget", false);
 		DAILY_RHYTHM = config.getBoolean("DailyRhythm", false);
 		DAILY_RHYTHM_STRENGTH = Math.max(0, Math.min(100, config.getInt("DailyRhythmStrength", 70)));
 		DAILY_RHYTHM_SHIFT = Math.max(-12, Math.min(12, config.getInt("DailyRhythmShift", 0)));
@@ -380,6 +408,9 @@ public class PhantomHuntersConfig
 		HUNTER_STORE_PRICES_FOLLOW_RATES = config.getBoolean("HunterStorePricesFollowRates", true);
 		HUNTER_RECOMMENDATIONS = config.getBoolean("HunterRecommendations", true);
 		HUNTER_ENCHANT = config.getBoolean("HunterEnchant", true);
+		HUNTER_ENCHANT_BUY_FROM_STORES = config.getBoolean("HunterEnchantBuyFromStores", false);
+		HUNTER_ENCHANT_STOCK = config.getBoolean("HunterEnchantStock", false);
+		HUNTER_ENCHANT_RESALE = config.getBoolean("HunterEnchantResale", false);
 		HUNTER_SPOIL = config.getBoolean("HunterSpoil", false);
 		HUNTER_PETS = config.getBoolean("HunterPets", false);
 		HUNTER_PETS_SHARE = Math.max(0, Math.min(100, config.getInt("HunterPetsShare", 25)));
@@ -391,6 +422,7 @@ public class PhantomHuntersConfig
 		HUNTER_KAMALOKA_INTERVAL = Math.max(5, config.getInt("HunterKamalokaInterval", 30));
 		HUNTER_KAMALOKA_SIZE = Math.max(2, Math.min(6, config.getInt("HunterKamalokaSize", 4)));
 		HUNTER_CRAFT = config.getBoolean("HunterCraft", false);
+		HUNTER_CRAFT_ORDERS = config.getBoolean("HunterCraftOrders", false);
 		HUNTER_CRAFT_SHARE = Math.max(0, Math.min(100, config.getInt("HunterCraftShare", 70)));
 		HUNTER_CRAFT_FEE_PERCENT = Math.max(0, config.getInt("HunterCraftFeePercent", 5));
 		HUNTER_CRAFT_RECIPES = Math.max(1, config.getInt("HunterCraftRecipes", 10));
@@ -403,6 +435,7 @@ public class PhantomHuntersConfig
 		HUNTER_RAID_FIRST = Math.max(1, config.getInt("HunterRaidFirst", 30));
 		HUNTER_RAID_INTERVAL = levels(config.getString("HunterRaidInterval", "60,120"));
 		HUNTER_RAID_GATHER = Math.max(1, config.getInt("HunterRaidGather", 4));
+		HUNTER_RAID_ADMISSION = config.getBoolean("HunterRaidAdmission", false);
 		final int[] raidSize = levels(config.getString("HunterRaidSize", "3,5"));
 		HUNTER_RAID_MIN = Math.max(2, raidSize.length > 0 ? raidSize[0] : 3);
 		HUNTER_RAID_MAX = Math.max(HUNTER_RAID_MIN, Math.min(9, raidSize.length > 1 ? raidSize[1] : 5));
@@ -464,6 +497,7 @@ public class PhantomHuntersConfig
 		HUNTER_CLAN_RAID_REPUTATION_MAX = clanReputation.length > 1 ? clanReputation[1] : HUNTER_CLAN_RAID_REPUTATION_MIN;
 		HUNTER_CLAN_REPUTATION_AWAY = Math.max(0, Math.min(100, config.getInt("HunterClanReputationAway", 50)));
 		HUNTER_CLANS = config.getBoolean("HunterClans", true);
+		HUNTER_CLAN_RECRUIT_REPLY = config.getBoolean("HunterClanRecruitReply", false);
 		HUNTER_CLAN_FOUND_CHANCE = Math.max(0, Math.min(100, config.getInt("HunterClanFoundChance", 10)));
 		final int[] clanSize = levels(config.getString("HunterClanSize", "5,25"));
 		HUNTER_CLAN_SIZE_MIN = Math.max(2, clanSize.length > 0 ? clanSize[0] : 5);
@@ -492,14 +526,25 @@ public class PhantomHuntersConfig
 		HUNTER_CLAN_WAR_GRUDGE = Math.max(1, config.getInt("HunterClanWarGrudge", 15));
 		HUNTER_CLAN_WAR_LEVEL = Math.max(0, config.getInt("HunterClanWarLevel", 3));
 		HUNTER_CLAN_WAR_HOURS = Math.max(0, config.getInt("HunterClanWarHours", 6));
+		HUNTER_CLAN_WAR_SURRENDER = config.getBoolean("HunterClanWarSurrender", false);
 		HUNTER_CLAN_WAR_KILLS = Math.max(0, config.getInt("HunterClanWarKills", 10));
 		HUNTER_CLAN_WAR_TRUCE_HOURS = Math.max(0, config.getInt("HunterClanWarTruceHours", 24));
 		HUNTER_CLAN_WAR_REPLY = config.getBoolean("HunterClanWarReply", false);
 		HUNTER_CLAN_WAR_WITNESS = config.getBoolean("HunterClanWarWitness", false);
 		HUNTER_CLAN_WARS_PLAYER = config.getBoolean("HunterClanWarsPlayer", true);
 		HUNTER_CLAN_WAR_PLAYER_ATTACKERS = Math.max(1, config.getInt("HunterClanWarPlayerAttackers", 3));
+		final boolean warMap = config.getBoolean("HunterClanWarMap", false);
+		if (warMap != HUNTER_CLAN_WAR_MAP)
+		{
+			HUNTER_CLAN_WAR_MAP = warMap;
+			if (_warMapChange != null)
+			{
+				_warMapChange.run();
+			}
+		}
 		HUNTER_LFM = config.getBoolean("HunterLfm", true);
 		HUNTER_LEARNING = config.getBoolean("HunterLearning", false);
+		HUNTER_LEARNING_SOURCE_TRUST = config.getBoolean("HunterLearningSourceTrust", false);
 		HUNTER_LEARNING_QUESTIONS = config.getBoolean("HunterLearningQuestions", true);
 		HUNTER_LEARNING_QUESTION_COOLDOWN = Math.max(300, config.getInt("HunterLearningQuestionCooldown", 1800));
 		HUNTER_LEARNING_ANSWER_WAIT = Math.max(30, config.getInt("HunterLearningAnswerWait", 120));
@@ -538,6 +583,13 @@ public class PhantomHuntersConfig
 		HUNTER_RELATIONS = config.getBoolean("HunterRelations", true);
 		HUNTER_RELATION_HALF_LIFE = Math.max(0, config.getInt("HunterRelationHalfLife", 72));
 		HUNTER_RELATION_ENEMY = Math.max(1, config.getInt("HunterRelationEnemy", 3));
+		HUNTER_PROMISE_CHANCE = Math.max(0, Math.min(100, config.getInt("HunterPromiseChance", 35)));
+		final boolean promises = config.getBoolean("HunterPromises", false);
+		if (HUNTER_PROMISES && !promises)
+		{
+			HUNTER_PROMISE_PAUSES++;
+		}
+		HUNTER_PROMISES = promises;
 		HUNTER_REVIVE_WAIT = Math.max(0, config.getInt("HunterReviveWait", 60));
 		HUNTER_FAVORS = config.getBoolean("HunterFavors", false);
 		HUNTER_FAVOR_CHANCE = Math.max(0, Math.min(100, config.getInt("HunterFavorChance", 50)));
@@ -564,6 +616,7 @@ public class PhantomHuntersConfig
 		HUNTER_PARTY_LIFE = config.getBoolean("HunterPartyLife", false);
 		HUNTER_OLYMPIAD_SKILLS = config.getBoolean("HunterOlympiadSkills", false);
 		HUNTER_PROFESSION_QUESTS = config.getBoolean("HunterProfessionQuests", false);
+		HUNTER_GUILD_TRIAL = config.getBoolean("HunterGuildTrial", false);
 		final java.util.Set<Integer> professionTiers = new java.util.HashSet<>();
 		for (String tier : config.getString("HunterProfessionQuestTiers", "1").split(","))
 		{
@@ -581,6 +634,7 @@ public class PhantomHuntersConfig
 		HUNTER_BANTER_CHANCE = Math.max(0, Math.min(100, config.getInt("HunterBanterChance", 30)));
 		HUNTER_BANTER_COOLDOWN = Math.max(0, config.getInt("HunterBanterCooldown", 1800));
 		HUNTER_PARTIES = config.getBoolean("HunterParties", true);
+		HUNTER_FAR_PARTY = config.getBoolean("HunterFarParty", false);
 		HUNTER_PARTY_MAX = Math.max(2, Math.min(9, config.getInt("HunterPartyMax", 3)));
 		HUNTER_PARTY_CHANCE = Math.max(0, Math.min(100, config.getInt("HunterPartyChance", 25)));
 		HUNTER_PARTY_CHANCE_FRIEND = Math.max(0, Math.min(100, config.getInt("HunterPartyChanceFriend", 80)));
