@@ -937,10 +937,46 @@ function renderUpdate(r) {
       : `вышла ${r.latest} — скачай со страницы релиза`;
   b.textContent = r.canInstall ? 'Обновить' : 'Страница релиза';
 }
+// Рамка остаётся по центру. Тянем одну сторону на N пикселей — противоположная сдвигается на столько же.
+// Ограничения в CSS: в маленьком окне сохранённый размер временно ужимается без перезаписи.
+function resizeUpdateNotes(box) {
+  box.classList.add('update-notes');
+  for (const axis of ['width', 'height']) {
+    const key = `notes-${axis}`;
+    const saved = Number(load(key));
+    if (Number.isSafeInteger(saved) && saved > 0) box.style.setProperty(`--${key}`, `${saved}px`);
+  }
+  for (const side of ['n', 's', 'w', 'e', 'nw', 'ne', 'sw', 'se']) {
+    const edge = document.createElement('span');
+    edge.className = `rz ${side}`;
+    edge.onpointerdown = (start) => {
+      if (start.button !== 0 || !start.isPrimary) return;
+      start.preventDefault();
+      const dx = side.includes('e') ? 2 : side.includes('w') ? -2 : 0;
+      const dy = side.includes('s') ? 2 : side.includes('n') ? -2 : 0;
+      const { width, height } = box.getBoundingClientRect();
+      edge.setPointerCapture(start.pointerId);
+      edge.onpointermove = (e) => {
+        if (e.pointerId !== start.pointerId) return;
+        if (dx) box.style.setProperty('--notes-width', `${Math.max(0, width + dx * (e.clientX - start.clientX))}px`);
+        if (dy) box.style.setProperty('--notes-height', `${Math.max(0, height + dy * (e.clientY - start.clientY))}px`);
+      };
+      edge.onlostpointercapture = () => {
+        edge.onpointermove = null;
+        if (dx && box.offsetWidth !== Math.round(width)) store('notes-width', box.offsetWidth);
+        if (dy && box.offsetHeight !== Math.round(height)) store('notes-height', box.offsetHeight);
+      };
+    };
+    box.appendChild(edge);
+  }
+  box.querySelector('.note').focus();
+}
 $('updBtn').onclick = async () => {
   if (upd?.newer && upd.canInstall) {
-    if (!(await askModal({ title: `Обновить до ${esc(upd.latest)}`, ok: 'Обновить',
-      body: `<p>Скачаю установщик, сверю SHA-256 с релизом и запущу его: L2Hub закроется и откроется уже новым. Папка данных — серверы, базы, бэкапы — не трогается.</p>${upd.notes ? `<p class="note" style="white-space:pre-wrap;max-height:180px;overflow:auto">${esc(upd.notes)}</p>` : ''}` }))) return;
+    const answer = askModal({ title: `Обновить до ${esc(upd.latest)}`, ok: 'Обновить',
+      body: `<p>Скачаю установщик, сверю SHA-256 с релизом и запущу его: L2Hub закроется и откроется уже новым. Папка данных — серверы, базы, бэкапы — не трогается.</p>${upd.notes ? `<p class="note" translate="no" tabindex="0">${esc(upd.notes)}</p>` : ''}` });
+    if (upd.notes) resizeUpdateNotes($('uiModalBox'));
+    if (!(await answer)) return;
     const r = await api.update_install();
     return r.ok ? toast('Качаю обновление — прогресс в строке состояния.') : toast(r.error, true);
   }

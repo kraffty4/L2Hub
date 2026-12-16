@@ -450,7 +450,7 @@ class Api:
             if only_db:
                 return {"ok": False, "error": "У L2Solo база встроена в сервер (SQLite): отдельно она не запускается."}
             return self._start_job(chronicle_id, "start", l2solo.play_steps(p, with_client, backups.auto))
-        steps = [("Запускаю базу…", lambda: servers.start_db(p))]
+        steps = [("Запускаю базу…", lambda: servers.start_db(p, note=job_note))]
         # Бэкап перед запуском: дамп MariaDB — когда она уже поднята, папку La2offline — пока его база выключена.
         steps.insert(0 if servers.own_db(p) else 1, ("Бэкап базы…", lambda: backups.auto(p)))
         # Мозги выключены в настройках (modes.brains_enabled) — сервис не поднимаем: сервер к нему и не обратится.
@@ -469,8 +469,8 @@ class Api:
             steps.append(("Порты на роутере…", router_ports))
         if not only_db:
             steps += [
-                ("Запускаю логин-сервер…", lambda: servers.start_part(p, "login")),
-                ("Гейм-сервер грузит мир…", lambda: servers.start_part(p, "game")),
+                ("Запускаю логин-сервер…", lambda: servers.start_part(p, "login", note=job_note)),
+                ("Гейм-сервер грузит мир…", lambda: servers.start_part(p, "game", note=job_note)),
             ]
         if with_client and not only_db:
             steps.append(("Запускаю клиент…", lambda: servers.start_client(p)))
@@ -508,7 +508,7 @@ class Api:
         return self._start_job(chronicle_id, "restart", [
             ("Сохраняю мир и останавливаю гейм…", lambda: servers.stop_part(p, "game")),
             ("Язык модов в игре…", lambda: _sync_world_texts(p)),
-            ("Гейм-сервер грузит мир…", lambda: servers.start_part(p, "game")),
+            ("Гейм-сервер грузит мир…", lambda: servers.start_part(p, "game", note=job_note)),
         ])
 
     def launch_client(self, chronicle_id: str) -> dict:
@@ -825,7 +825,7 @@ class Api:
         db_was_up = servers.db_running()
         if not paths.DB_DIR.exists():
             steps.append(("Создаю базу MariaDB…", builder.db_init))
-        steps += [("Запускаю базу…", lambda: servers.start_db(base)),
+        steps += [("Запускаю базу…", lambda: servers.start_db(base, note=job_note)),
                   ("Заливаю базу хроники и настраиваю сервер…", lambda: builder.server_setup(base))]
 
         def save_profile():
@@ -884,7 +884,7 @@ class Api:
         if not paths.DB_DIR.exists():
             steps.append(("Создаю базу MariaDB…", builder.db_init))
         # Mobius — как свежая сборка из исходников; другие виды (Lisvus) — по правилам описания вида.
-        steps += [("Запускаю базу…", lambda: servers.start_db(base)),
+        steps += [("Запускаю базу…", lambda: servers.start_db(base, note=job_note)),
                   ("Заливаю базу хроники и настраиваю сервер…", lambda: builder.server_setup(base) if mobius else builder.setup_rules(prof))]
 
         def shared_geodata():

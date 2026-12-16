@@ -93,10 +93,17 @@ public final class PhantomClanWars
 		final long start;
 		final int declarer;
 		final int playerClan;
+		/** Для сдачи сохраняем сторону на старте войны. При повреждении поля (-1) автосдача запрещена. */
+		final int initialPlayerClan;
 		final AtomicInteger killsLow = new AtomicInteger();
 		final AtomicInteger killsHigh = new AtomicInteger();
 
 		War(Clan a, Clan b, long start, int declarer)
+		{
+			this(a, b, start, declarer, null);
+		}
+
+		War(Clan a, Clan b, long start, int declarer, String savedSide)
 		{
 			final Clan lowClan = a.getId() < b.getId() ? a : b;
 			final Clan highClan = lowClan == a ? b : a;
@@ -106,7 +113,24 @@ public final class PhantomClanWars
 			highName = highClan.getName();
 			this.start = start;
 			this.declarer = declarer;
+			// Тип войны, цели и перемирие по-прежнему определяются по главам при создании или загрузке.
 			playerClan = !PhantomHunterClans.isHunterClan(lowClan) ? low : !PhantomHunterClans.isHunterClan(highClan) ? high : 0;
+			if (savedSide == null)
+			{
+				initialPlayerClan = playerClan;
+			}
+			else if ("0".equals(savedSide))
+			{
+				initialPlayerClan = 0;
+			}
+			else if (Integer.toString(low).equals(savedSide))
+			{
+				initialPlayerClan = low;
+			}
+			else
+			{
+				initialPlayerClan = Integer.toString(high).equals(savedSide) ? high : -1;
+			}
 		}
 
 		int kills(int clanId)
@@ -244,14 +268,20 @@ public final class PhantomClanWars
 	private static War load(Clan a, Clan b, long now)
 	{
 		final String stored = GlobalVariablesManager.getInstance().getString(variable(WAR_VARIABLE, a.getId(), b.getId()), "");
-		final String[] parts = stored.split(";");
-		if (parts.length == 4)
+		final String[] parts = stored.split(";", -1);
+		if (parts.length >= 4)
 		{
 			try
 			{
-				final War war = new War(a, b, Long.parseLong(parts[0]), Integer.parseInt(parts[1]));
+				final String savedSide = parts.length == 4 ? null : parts.length == 5 ? parts[4] : "";
+				final War war = new War(a, b, Long.parseLong(parts[0]), Integer.parseInt(parts[1]), savedSide);
 				war.killsLow.set(Integer.parseInt(parts[2]));
 				war.killsHigh.set(Integer.parseInt(parts[3]));
+				if (parts.length == 4)
+				{
+					// В старой записи стороны нет. Запомним её сразу, даже если до следующего рестарта никто не погибнет.
+					save(war);
+				}
 				return war;
 			}
 			catch (NumberFormatException e)
@@ -266,7 +296,7 @@ public final class PhantomClanWars
 
 	private static void save(War war)
 	{
-		GlobalVariablesManager.getInstance().set(variable(WAR_VARIABLE, war.low, war.high), war.start + ";" + war.declarer + ";" + war.killsLow + ";" + war.killsHigh);
+		GlobalVariablesManager.getInstance().set(variable(WAR_VARIABLE, war.low, war.high), war.start + ";" + war.declarer + ";" + war.killsLow + ";" + war.killsHigh + ";" + war.initialPlayerClan);
 	}
 
 	// ---------- Объявление ----------
@@ -694,7 +724,8 @@ public final class PhantomClanWars
 		final int gap = limit > 0 ? Math.max(2, Math.min(5, limit / 2)) : 5;
 		final int id = losing.getId();
 		// Пока ждали замок, могло прийти последнее убийство. Обычный итог важнее сдачи.
-		return ((limit <= 0) || (war.total() < limit)) && (id != war.playerClan) && ((war.kills(war.enemy(id)) - war.kills(id)) >= gap) && PhantomHunterClans.isHunterClan(losing) && (hunterLeader(losing) != null);
+		return ((limit <= 0) || (war.total() < limit)) && (war.initialPlayerClan >= 0) && (id != war.initialPlayerClan) && (id != war.playerClan)
+			&& ((war.kills(war.enemy(id)) - war.kills(id)) >= gap) && PhantomHunterClans.isHunterClan(losing) && (hunterLeader(losing) != null);
 	}
 
 	/** Только один итог, без повторного сохранения счёта из onKill после закрытия. */

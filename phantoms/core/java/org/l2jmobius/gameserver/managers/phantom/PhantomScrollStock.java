@@ -234,6 +234,23 @@ final class PhantomScrollStock
 		return null;
 	}
 
+	enum Intent
+	{
+		UNKNOWN, KEEP, RESELL
+	}
+
+	/** Только свежая пометка именно у этой партии. Сумма на прилавке не говорит, сколько куплено. */
+	static Intent intent(Player buyer, int itemId, long price, long since)
+	{
+		final Item item = enabled() ? buyer.getInventory().getItemByItemId(itemId) : null;
+		final Stock stock = item != null ? read(buyer, item, System.currentTimeMillis()) : null;
+		if ((stock == null) || (stock.paid() != price) || ((stock.until() - KEEP_MS) < since))
+		{
+			return Intent.UNKNOWN;
+		}
+		return stock.excess() > 0 ? Intent.RESELL : Intent.KEEP;
+	}
+
 	static boolean keeps(Player player, Item item)
 	{
 		return enabled() && (read(player, item, System.currentTimeMillis()) != null);

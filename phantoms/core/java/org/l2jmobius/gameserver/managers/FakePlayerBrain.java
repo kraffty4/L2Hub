@@ -18,6 +18,7 @@ import org.l2jmobius.gameserver.entity.WorldObject;
 import org.l2jmobius.gameserver.entity.actor.Npc;
 import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.managers.phantom.PhantomRussianSpeech;
+import org.l2jmobius.gameserver.managers.phantom.PhantomTownChat;
 import org.l2jmobius.gameserver.taskmanagers.GameTimeTaskManager;
 
 /**
@@ -44,14 +45,16 @@ public class FakePlayerBrain
 	/**
 	 * @param player игрок, который обратился к фейку
 	 * @param npc фейк
-	 * @param channel канал: whisper или say
+	 * @param channel whisper, say (по имени), call (ко всем рядом) или shout
 	 * @param message что сказал игрок
 	 * @param onReply куда отдать реплику фейка
-	 * @param onFail что сделать, если сервис мозгов не ответил
+	 * @param onFail обработчик отказа для whisper, call и shout; при say в onReply уходит запасная реплика
 	 */
 	public void ask(Player player, Npc npc, String channel, String message, Consumer<String> onReply, Runnable onFail)
 	{
-		post(buildRequest(player, npc, channel, message), onReply, onFail, false);
+		// В manageSay всех хроник обработчик отказа пуст. У обращения ко всем уже есть свой таймер и запасной ответ.
+		final Runnable fallback = "say".equals(channel) ? PhantomTownChat.namedFallback(player, npc, message, onReply) : onFail;
+		post(buildRequest(player, npc, "call".equals(channel) ? "say" : channel, message), onReply, fallback, false);
 	}
 
 	/**

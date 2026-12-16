@@ -1,0 +1,12 @@
+diff --git a/dist/game/data/SchemeBufferSkills.xml b/dist/game/data/SchemeBufferSkills.xml
+index 84bb4a2896ec29263b0ba22f015937022ed66385..72633afdb652480f4799ffab4e79bacc1ff01f5d 100644
+--- a/dist/game/data/SchemeBufferSkills.xml
++++ b/dist/game/data/SchemeBufferSkills.xml
+@@ -121,7 +121,6 @@
+ 		<buff id="270" level="1" price="0" desc="Increases resistance to dark magic attacks" /> <!-- Song of Invocation -->
+ 		<buff id="366" level="1" price="0" desc="Decreases movement speed by 50% and prevents them from being pre-emptively attacked by monsters" /> <!-- Dance of Shadow -->
+ 		<buff id="529" level="1" price="0" desc="Increases resistance to fire, water, wind and earth attacks" /> <!-- Song of Elemental -->
+-		<buff id="1549" level="1" price="0" desc="Increases the elemental attribute" /> <!-- Chant of Elements -->
+ 	</category>
+ 	<category type="MAGE_GROUP">
+ 		<buff id="1259" level="4" price="0" desc="Increases resistance to stun attack." /> <!-- Resist Shock -->

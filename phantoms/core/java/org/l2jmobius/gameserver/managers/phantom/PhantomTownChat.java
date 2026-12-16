@@ -24,6 +24,7 @@ public final class PhantomTownChat
 {
 	private static final int SHOUT_RANGE = 3500;
 	private static final int SAY_RANGE = 1250;
+	private static final int FALLBACK_DELAY = 1100;
 	private static final int FLAGS = Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CHARACTER_CLASS;
 	private static final Pattern PUBLIC_CALL = Pattern.compile("^(?:ау+|ал+о+|есть кто|кто (?:тут|здесь|жив)|кто[- ]нибудь|живые есть|народ|всем (?:ку|привет)|привет всем|anyone (?:here|around|alive)|anybody here|hello (?:all|everyone))\\b", FLAGS);
 	private static final Pattern GREETING = Pattern.compile("^(?:всем )?(?:ку+|привет\\p{L}*|здаров\\p{L}*|хай|hello|hi|hey)\\b", FLAGS);
@@ -117,13 +118,28 @@ public final class PhantomTownChat
 		{
 			// На пустой ответ сервис не вызывает ни одного обработчика. Опоздавшая реплика не дублирует запасную.
 			ThreadPool.schedule(fallback, 6500);
-			FakePlayerBrain.getInstance().ask(player, npc, shout ? "shout" : "say", text, answer, () -> ThreadPool.schedule(fallback, 1100));
+			FakePlayerBrain.getInstance().ask(player, npc, shout ? "shout" : "call", text, answer, () -> ThreadPool.schedule(fallback, FALLBACK_DELAY));
 		}
 		else
 		{
 			ThreadPool.schedule(fallback, Rnd.get(1100, 2200));
 		}
 		return true;
+	}
+
+	/** При отказе мозгов отвечает тот же фейк, к которому обратились по имени, если игрок ещё рядом. */
+	public static Runnable namedFallback(Player player, Npc npc, String text, Consumer<String> answer)
+	{
+		final int instance = player.getInstanceId();
+		final int id = npc.getObjectId();
+		return () -> ThreadPool.schedule(() ->
+		{
+			if ((npc.getObjectId() == id) && player.isOnline() && !player.isInOfflineMode() && (player.getInstanceId() == instance) &&
+				available(npc, player, region(player), instance, SAY_RANGE))
+			{
+				answer.accept(reply(text.strip()));
+			}
+		}, FALLBACK_DELAY);
 	}
 
 	private static int region(Player player)

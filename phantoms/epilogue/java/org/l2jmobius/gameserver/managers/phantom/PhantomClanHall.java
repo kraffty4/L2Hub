@@ -521,6 +521,12 @@ final class PhantomClanHall implements PhantomClanHallLogic
 			LOGGER.info(PhantomClanHall.class.getSimpleName() + ": clan " + clan.getName() + ": the bid on " + auction.getItemName() + " was not taken.");
 			return;
 		}
+		// Аукцион записывает ставку сразу, а частичное списание из стопки меняет только количество в памяти.
+		final Item adena = clan.getWarehouse().getItemByItemId(Inventory.ADENA_ID);
+		if (adena != null)
+		{
+			adena.updateDatabase(true);
+		}
 		final long days = Math.max(0, (auction.getEndDate() - System.currentTimeMillis()) / 86400000);
 		LOGGER.info(PhantomClanHall.class.getSimpleName() + ": clan " + clan.getName() + " bids " + start + " on the clan hall " + auction.getItemName() + " (" + auction.getItemId() + "), treasury " + before + " -> " + clan.getWarehouse().getAdena() + ", ends in " + days + " days.");
 		PhantomNews.post("clan", PhantomSpeech.format("Клан пешек «%s» поставил на кланхолл %s", clan.getName(), auction.getItemName()), clan.getLeaderName(), leader);

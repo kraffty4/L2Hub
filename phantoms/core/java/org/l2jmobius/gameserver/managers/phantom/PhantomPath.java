@@ -35,12 +35,60 @@ public final class PhantomPath
 	private static final Logger LOGGER = Logger.getLogger(PhantomPath.class.getName());
 	private static int _calls;
 	private static int _failed;
+	private static int _limited;
+	private static int _retries;
+	private static int _resumed;
+	private static int _empty;
+	private static int _occupied;
 	private static long _totalNanos;
 	private static long _maxNanos;
 	private static long _statsSince = System.currentTimeMillis();
 
 	private PhantomPath()
 	{
+	}
+
+	/** Сроки памяти для коротких забегов и пустых мест. В БД эти сведения не попадают. */
+	enum State
+	{
+		READY(180000),
+		NO_PATH(60000),
+		TEMPORARY(15000),
+		EMPTY(90000);
+
+		private final long _ttl;
+
+		State(long ttl)
+		{
+			_ttl = ttl;
+		}
+
+		boolean expired(long since, long now)
+		{
+			return (now < since) || ((now - since) >= _ttl);
+		}
+	}
+
+	/** EMPTY устанавливается уже на месте. Поиск пути ничего не знает о мобах на точке. */
+	record Result(State state, List<Location> points)
+	{
+	}
+
+	static synchronized State idle(boolean seenMob)
+	{
+		if (seenMob)
+		{
+			_occupied++;
+			return State.TEMPORARY;
+		}
+		_empty++;
+		return State.EMPTY;
+	}
+
+	static synchronized void retried(State result)
+	{
+		_retries++;
+		_resumed += result == State.READY ? 1 : 0;
 	}
 
 	/**
@@ -58,19 +106,30 @@ public final class PhantomPath
 	 */
 	public static List<Location> find(int sx, int sy, int sz, int tx, int ty, int tz, int reach, int instanceId)
 	{
+		return plan(sx, sy, sz, tx, ty, tz, reach, instanceId).points();
+	}
+
+	static Result plan(int sx, int sy, int sz, int tx, int ty, int tz, int reach, int instanceId)
+	{
 		final long start = System.nanoTime();
-		final List<Location> path = search(sx, sy, sz, tx, ty, tz, reach, instanceId, MAX_EXPANDED);
+		final Result path = search(sx, sy, sz, tx, ty, tz, reach, instanceId, MAX_EXPANDED);
 		final long nanos = System.nanoTime() - start;
 		synchronized (PhantomPath.class)
 		{
 			_calls++;
-			_failed += path == null ? 1 : 0;
+			_failed += path.points() == null ? 1 : 0;
+			_limited += path.state() == State.TEMPORARY ? 1 : 0;
 			_totalNanos += nanos;
 			_maxNanos = Math.max(_maxNanos, nanos);
 			final long now = System.currentTimeMillis();
 			if ((now - _statsSince) >= STATS_INTERVAL)
 			{
 				LOGGER.info(PhantomPath.class.getSimpleName() + ": " + _calls + " routes in " + ((now - _statsSince) / 60000) + " min, no way " + _failed + ", avg " + String.format(Locale.ROOT, "%.1f", _totalNanos / 1e6 / _calls) + " ms, max " + String.format(Locale.ROOT, "%.1f", _maxNanos / 1e6) + " ms.");
+				if ((_retries + _empty + _occupied) > 0)
+				{
+					LOGGER.info("PhantomPath: search limit " + _limited + ", walk retries " + _retries + ", rebuilt " + _resumed + ", idle empty " + _empty + ", idle with mobs " + _occupied + ".");
+				}
+				_limited = _retries = _resumed = _empty = _occupied = 0;
 				_calls = 0;
 				_failed = 0;
 				_totalNanos = 0;
@@ -86,16 +145,16 @@ public final class PhantomPath
 	 */
 	public static List<Location> find(int sx, int sy, int sz, int tx, int ty, int tz, int reach, int instanceId, int maxExpanded)
 	{
-		return search(sx, sy, sz, tx, ty, tz, reach, instanceId, maxExpanded);
+		return search(sx, sy, sz, tx, ty, tz, reach, instanceId, maxExpanded).points();
 	}
 
 	/**
 	 * Поиск маршрута.
 	 * @param reach дойти ближе этого к цели — уже на месте (охотнику — радиус спота): сама точка входа бывает в «кармане» геодаты, куда прямой нет
 	 * @param maxExpanded потолок раскрытых узлов
-	 * @return точки пути от старта (без него) до цели или до места в {@code reach} от неё, каждая видна прямо из предыдущей; null — пути в окне нет
+	 * @return точки пути до цели или её окрестности, либо причина отказа. Исчерпанный бюджет не доказывает, что дороги нет.
 	 */
-	private static List<Location> search(int sx, int sy, int sz, int tx, int ty, int tz, int reach, int instanceId, int maxExpanded)
+	static Result search(int sx, int sy, int sz, int tx, int ty, int tz, int reach, int instanceId, int maxExpanded)
 	{
 		final GeoEngine geo = GeoEngine.getInstance();
 		final int minI = (Math.min(sx, tx) - MARGIN - sx) / STEP;
@@ -169,7 +228,7 @@ public final class PhantomPath
 		}
 		if (goal < 0)
 		{
-			return null;
+			return new Result(open.isEmpty() ? State.NO_PATH : State.TEMPORARY, null);
 		}
 
 		final List<Location> raw = new ArrayList<>();
@@ -202,6 +261,6 @@ public final class PhantomPath
 			path.add(raw.get(best));
 			current = best;
 		}
-		return path;
+		return new Result(State.READY, path);
 	}
 }

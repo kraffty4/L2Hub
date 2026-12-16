@@ -648,7 +648,8 @@ public final class PhantomChatBank
 		{
 			return false;
 		}
-		return !player.isInParty() || !hasLive(player.getParty().getMembers());
+		final var group = player.getParty();
+		return (group == null) || !hasLive(group.getMembers());
 	}
 
 	private static boolean hasLive(List<Player> members)
@@ -948,12 +949,18 @@ public final class PhantomChatBank
 	 */
 	void partyTick(Player phantom, PhantomTemplate template, long now)
 	{
-		if (!needed() || !phantom.isInParty() || phantom.isDead() || phantom.isCastingNow() || PhantomManager.getInstance().isSecret(phantom))
+		if (!needed() || phantom.isDead() || phantom.isCastingNow() || PhantomManager.getInstance().isSecret(phantom))
 		{
 			return;
 		}
-		final int party = phantom.getParty().getLeaderObjectId();
-		if ((now < _partyNext.getOrDefault(party, 0L)) || !hasLive(phantom.getParty().getMembers()))
+		// Группа может распасться во время тика. Выбрав реплику, не отправлять её в следующую группу.
+		final var group = phantom.getParty();
+		if ((group == null) || !group.getMembers().contains(phantom))
+		{
+			return;
+		}
+		final int party = group.getLeaderObjectId();
+		if ((party == 0) || (now < _partyNext.getOrDefault(party, 0L)) || !hasLive(group.getMembers()))
 		{
 			return;
 		}
@@ -973,9 +980,9 @@ public final class PhantomChatBank
 			query = new Query("hunt", "exp");
 		}
 		final String text = pick(phantom, template, query, "party", false);
-		if (text != null)
+		if ((text != null) && (phantom.getParty() == group) && group.getMembers().contains(phantom))
 		{
-			phantom.getParty().broadcastCreatureSay(new CreatureSay(phantom, ChatType.PARTY, phantom.getName(), text), phantom);
+			group.broadcastCreatureSay(new CreatureSay(phantom, ChatType.PARTY, phantom.getName(), text), phantom);
 		}
 	}
 

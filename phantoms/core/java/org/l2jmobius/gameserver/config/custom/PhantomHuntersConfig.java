@@ -22,6 +22,7 @@ public class PhantomHuntersConfig
 	public static int RESTART_HINT_REPEAT_MINUTES;
 	public static int HUNTER_SPAWN_TICK_MS;
 	public static volatile boolean HUNTER_TICK_BUDGET;
+	public static volatile boolean HUNTER_PATH_STATES;
 	public static boolean DAILY_RHYTHM;
 	public static int DAILY_RHYTHM_STRENGTH;
 	public static int DAILY_RHYTHM_SHIFT;
@@ -57,6 +58,7 @@ public class PhantomHuntersConfig
 	public static boolean HUNTER_SCAMS;
 	public static int HUNTER_MOMENT_GAP_MINUTES;
 	public static boolean PETITION_ANSWER;
+	public static boolean HUNTER_HARD_SPOTS;
 	public static boolean HUNTER_REGULARS;
 	public static int HUNTER_REGULARS_SHARE;
 	public static int HUNTER_REGULARS_PLACES;
@@ -66,6 +68,7 @@ public class PhantomHuntersConfig
 	public static int HUNTER_POTION_COUNT;
 	public static int HUNTER_TELEPORT_FEE;
 	public static int HUNTER_TOWN_INTERVAL;
+	public static boolean HUNTER_TOWN_STOPS;
 	public static NavigableMap<Integer, Long> HUNTER_STORE_MIN_PRICES;
 	public static float HUNTER_DROP_CHANCE_MULTIPLIER;
 	public static NavigableMap<Integer, Long> HUNTER_PROFESSION_PRICES;
@@ -85,6 +88,7 @@ public class PhantomHuntersConfig
 	public static boolean HUNTER_ENCHANT_BUY_FROM_STORES;
 	public static boolean HUNTER_ENCHANT_STOCK;
 	public static boolean HUNTER_ENCHANT_RESALE;
+	public static boolean HUNTER_REGULAR_BUYERS;
 	public static boolean HUNTER_SPOIL;
 	public static boolean HUNTER_PETS;
 	public static int HUNTER_PETS_SHARE;
@@ -347,6 +351,7 @@ public class PhantomHuntersConfig
 		RESTART_HINT_REPEAT_MINUTES = Math.max(1, config.getInt("RestartHintRepeatMinutes", 60));
 		HUNTER_SPAWN_TICK_MS = Math.max(0, config.getInt("HunterSpawnTickMs", 0));
 		HUNTER_TICK_BUDGET = config.getBoolean("HunterTickBudget", false);
+		HUNTER_PATH_STATES = config.getBoolean("HunterPathStates", false);
 		DAILY_RHYTHM = config.getBoolean("DailyRhythm", false);
 		DAILY_RHYTHM_STRENGTH = Math.max(0, Math.min(100, config.getInt("DailyRhythmStrength", 70)));
 		DAILY_RHYTHM_SHIFT = Math.max(-12, Math.min(12, config.getInt("DailyRhythmShift", 0)));
@@ -381,6 +386,7 @@ public class PhantomHuntersConfig
 		HUNTER_SCAMS = config.getBoolean("HunterScams", false);
 		HUNTER_MOMENT_GAP_MINUTES = Math.max(1, config.getInt("HunterMomentGapMinutes", 30));
 		PETITION_ANSWER = config.getBoolean("PetitionAnswer", false);
+		HUNTER_HARD_SPOTS = config.getBoolean("HunterHardSpots", false);
 		HUNTER_REGULARS = config.getBoolean("HunterRegulars", false);
 		HUNTER_REGULARS_SHARE = Math.max(0, Math.min(100, config.getInt("HunterRegularsShare", 70)));
 		HUNTER_REGULARS_PLACES = Math.max(1, config.getInt("HunterRegularsPlaces", 2));
@@ -391,6 +397,7 @@ public class PhantomHuntersConfig
 		HUNTER_POTION_COUNT = config.getInt("HunterPotionCount", 30);
 		HUNTER_TELEPORT_FEE = config.getInt("HunterTeleportFee", 15000);
 		HUNTER_TOWN_INTERVAL = config.getInt("HunterTownInterval", 120);
+		HUNTER_TOWN_STOPS = config.getBoolean("HunterTownStops", false);
 		HUNTER_STORE_MIN_PRICES = levelMap(config.getString("HunterStoreMinPrices", "1:2000;20:5000;40:20000;52:50000;61:100000;76:300000"));
 		HUNTER_DROP_CHANCE_MULTIPLIER = Math.max(0, config.getFloat("HunterDropChanceMultiplier", 2));
 		HUNTER_PROFESSION_PRICES = levelMap(config.getString("HunterProfessionPrices", "20:50000;40:1000000;76:10000000"));
@@ -411,6 +418,7 @@ public class PhantomHuntersConfig
 		HUNTER_ENCHANT_BUY_FROM_STORES = config.getBoolean("HunterEnchantBuyFromStores", false);
 		HUNTER_ENCHANT_STOCK = config.getBoolean("HunterEnchantStock", false);
 		HUNTER_ENCHANT_RESALE = config.getBoolean("HunterEnchantResale", false);
+		HUNTER_REGULAR_BUYERS = config.getBoolean("HunterRegularBuyers", false);
 		HUNTER_SPOIL = config.getBoolean("HunterSpoil", false);
 		HUNTER_PETS = config.getBoolean("HunterPets", false);
 		HUNTER_PETS_SHARE = Math.max(0, Math.min(100, config.getInt("HunterPetsShare", 25)));

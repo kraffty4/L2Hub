@@ -22,6 +22,9 @@ from . import catalog, clientsys, gmshop, h5client, l2ini, l2solo, paths
 
 JARS = {"login": "LoginServer.jar", "game": "GameServer.jar"}
 STOP_TIMEOUT = {"game": 120, "login": 30}
+# Сколько секунд без изменений лога ждать порт и когда показать счётчик долгого запуска.
+START_IDLE = {"game": 180, "login": 180, "db": 60}
+START_SLOW = {"game": 90, "login": 15, "db": 15}
 
 # Сборки-комбайны (своя база и своя Java внутри, например La2offline) — профиль с "type": "bundle" и видом
 # "bundle": "<вид>" из bundles.json. Работаем с копией сервера в servers/<id>/server и поднимаем части напрямую,
@@ -118,6 +121,41 @@ def wait_port(port: int, timeout: float, closed: bool = False, alive=None) -> bo
             return False
         time.sleep(0.5)
     return False
+
+
+def _start_log_stamp(log: Path) -> dict:
+    """У Java известен текущий файл, у базы имя *.err зависит от имени ПК. Ротация тоже считается."""
+    stamp = {}
+    try:
+        files = log.parent.glob(log.name) if log.name == "*.err" else (log,)
+        for f in files:
+            s = f.stat()
+            stamp[f] = (s.st_size, s.st_mtime_ns, s.st_ino)
+    except OSError:
+        return {}  # лог ещё не создан или временно недоступен
+    return stamp
+
+
+def _wait_start(part: str, port: int, log: Path, alive, note=None) -> None:
+    """На медленном диске запуск может идти несколько минут. Ограничиваем только паузу в логе."""
+    started = last_change = time.monotonic()
+    stamp = _start_log_stamp(log)
+    while True:
+        if not alive():
+            raise RuntimeError(f"{part}: процесс завершился до открытия порта {port}. Смотри {log}")
+        if port_open(port):
+            return
+        current = _start_log_stamp(log)
+        now = time.monotonic()
+        if current and current != stamp:
+            stamp, last_change = current, now
+        idle = int(now - last_change)
+        if idle >= START_IDLE[part]:
+            raise RuntimeError(f"{part}: порт {port} не открыт, в логе нет изменений {idle} с. Смотри {log}")
+        elapsed = int(now - started)
+        if note and elapsed >= START_SLOW[part]:
+            note(f"· дольше обычного, {elapsed} с")
+        time.sleep(0.5)
 
 
 def _hidden_console(args: list, cwd: Path) -> subprocess.Popen:
@@ -271,18 +309,17 @@ def fix_my_ini() -> list[str]:
     return fixed
 
 
-def start_db(p: dict | None = None) -> None:
+def start_db(p: dict | None = None, note=None) -> None:
     if p and own_db(p):
-        _start_bundle_db(p)
+        _start_bundle_db(p, note)
         return
     if db_running():
         return
     if not (paths.DB_DIR / "my.ini").exists():
         raise RuntimeError("База не инициализирована: запусти scripts\\db_init.ps1")
     fix_my_ini()
-    _hidden_console([paths.MARIA_BIN / "mariadbd.exe", f"--defaults-file={paths.DB_DIR / 'my.ini'}"], paths.DB_DIR)
-    if not wait_port(3306, 60):
-        raise RuntimeError("MariaDB не поднялась за 60 секунд, смотри data\\mariadb\\*.err")
+    proc = _hidden_console([paths.MARIA_BIN / "mariadbd.exe", f"--defaults-file={paths.DB_DIR / 'my.ini'}"], paths.DB_DIR)
+    _wait_start("db", 3306, paths.DB_DIR / "*.err", lambda: proc.poll() is None, note)
 
 
 def stop_db(p: dict | None = None) -> None:
@@ -307,15 +344,14 @@ def stop_db(p: dict | None = None) -> None:
             raise RuntimeError("MariaDB не остановилась за 30 секунд") from exc
 
 
-def _start_bundle_db(p: dict) -> None:
+def _start_bundle_db(p: dict, note=None) -> None:
     port = p["ports"]["db"]
     if db_running(port):
         return
     # Как в описании вида: у La2offline — без --console, с которым её запускал он сам, чтобы ошибки шли в *.err в
     # папке данных, а не в скрытую консоль; root без пароля, поэтому база слушает только этот ПК.
-    _hidden_console(_bundle_cmd(p, bundle(p)["db"]["start"]), catalog.server_dir(p))
-    if not wait_port(port, 60):
-        raise RuntimeError(f"База сборки не поднялась за 60 секунд, смотри *.err в {bundle_db_data(p)}")
+    proc = _hidden_console(_bundle_cmd(p, bundle(p)["db"]["start"]), catalog.server_dir(p))
+    _wait_start("db", port, bundle_db_data(p) / "*.err", lambda: proc.poll() is None, note)
 
 
 def _stop_bundle_db(p: dict) -> None:
@@ -428,9 +464,12 @@ def _part_command(p: dict, part: str, d: Path) -> list:
     return [paths.JAVA, *java_args, "-jar", f"../libs/{JARS[part]}"]
 
 
-def start_part(p: dict, part: str) -> int:
-    if part_process(p, part):
-        return read_pids(p["id"])[part]
+def start_part(p: dict, part: str, note=None) -> int:
+    port, log = p["ports"][part], log_file(p, part)
+    if existing := part_process(p, part):
+        # Повторный запуск после ошибки или перезапуска окна: живой PID ещё не означает готовность.
+        _wait_start(part, port, log, existing.is_running, note)
+        return existing.pid
     d = catalog.server_dir(p) / part
     if part == "game":
         try:
@@ -447,9 +486,7 @@ def start_part(p: dict, part: str) -> int:
     pids = read_pids(p["id"])
     pids[part] = proc.pid
     _write_pids(p["id"], pids)
-    port = p["ports"][part]
-    if not wait_port(port, 180, alive=lambda: proc.poll() is None):
-        raise RuntimeError(f"{part}: процесс завершился или не открыл порт {port}, смотри {log_file(p, part)}")
+    _wait_start(part, port, log, lambda: proc.poll() is None, note)
     return proc.pid
 
 

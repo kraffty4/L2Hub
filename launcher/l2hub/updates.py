@@ -113,7 +113,7 @@ def latest() -> dict:
     assets = {a["name"]: a for a in data.get("assets", [])}
     setup = next((a for n, a in assets.items() if n.endswith("-setup.exe")), None)
     return {"version": str(data.get("tag_name", "")).lstrip("v"), "page": data.get("html_url"),
-            "notes": notes_text(data.get("body") or "", i18n.lang())[:3000],
+            "notes": notes_text(data.get("body") or "", i18n.lang()),
             "setup": setup and {"name": setup["name"], "url": setup["browser_download_url"], "size": setup.get("size")},
             "sums": (assets.get("SHA256SUMS.txt") or {}).get("browser_download_url")}
 

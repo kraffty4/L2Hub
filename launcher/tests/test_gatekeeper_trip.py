@@ -20,6 +20,7 @@ def stand(manager, loot):
         "private static void travel(", "private static void gatekeeper(", "private static void payTeleport(",
         "static boolean teleportFree(", "private void backToHunt(", "private static void goToTown(",
         "private static void enterTown(", "private static void clearGatekeeper(",
+        "private static boolean newPressure(", "private static boolean pressureGrew(",
     )]
     # В боевом тике проверка перегруза идёт до продолжения пути к гейткиперу.
     start = manager.index("\t\t\tif ((hunter.enemyId == 0) && ((now - hunter.lastTown) >= TOWN_COOLDOWN)")
@@ -127,6 +128,7 @@ class PhantomHunterManager {
     static void stop(Player p){}
     static boolean shy(Hunter h,long now){return false;}
     static boolean outgrown(HuntSpot s,int level,boolean shy,Object t){return false;}
+    static class PhantomHardSpots {static boolean avoid(Player p,HuntSpot s,long now){return false;}}
     static void closeStore(Hunter h,Player p){}
     static boolean startWalk(Hunter h,Player p,HuntSpot s){return false;}
     static boolean runRoute(Player p,Location l,Hunter... h){return true;}
@@ -148,7 +150,9 @@ class PhantomHunterManager {
         long gatekeeperUntil, walkBackUntil, lastActive, phaseUntil, lastTown, eventStandUntil;
         double walkLastDistance;
         int enemyId, walkTurn, eventNpcId, recruiterId, roams, walkFails;
-        boolean choresDone, recruitArrived, needBuff;
+        int slotsAfterTown;
+        long loadAfterTown;
+        boolean storeTrip, choresDone, recruitArrived, needBuff;
         Object shop;
         List<Location> walkRoute=List.of();
     }
