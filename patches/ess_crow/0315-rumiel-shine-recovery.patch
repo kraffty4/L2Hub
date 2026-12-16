@@ -1,0 +1,305 @@
+diff --git a/dist/game/data/AgathionData.xml b/dist/game/data/AgathionData.xml
+index 5976e04f072d68f58750cfd5841b3a98b8d692f8..ed002d2e9998b44076b67e112f7a18b599195b16 100644
+--- a/dist/game/data/AgathionData.xml
++++ b/dist/game/data/AgathionData.xml
+@@ -507,6 +507,13 @@
+ 	<agathion id="104419" enchant="3" subSkill="50324,15" />
+ 	<agathion id="104419" enchant="4" subSkill="50324,16" />
+ 	<agathion id="104419" enchant="5" subSkill="50324,17" />
++	<!-- Light Spirit Queen Rumiel -->
++	<agathion id="104420" enchant="0" subSkill="50325,12" />
++	<agathion id="104420" enchant="1" subSkill="50325,13" />
++	<agathion id="104420" enchant="2" subSkill="50325,14" />
++	<agathion id="104420" enchant="3" subSkill="50325,15" />
++	<agathion id="104420" enchant="4" subSkill="50325,16" />
++	<agathion id="104420" enchant="5" subSkill="50325,17" />
+ 	<!-- Agathion Shadow - Sealed -->
+ 	<agathion id="72557" enchant="0" subSkill="59904,1" />
+ 	<agathion id="72557" enchant="1" subSkill="59904,2" />
+diff --git a/dist/game/data/scripts/handlers/EffectMasterHandler.java b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+index 8876091d598a2f5cd0452a8f14c08a5c0625c616..2580976b896ae1a94272440b0ffe21361888464c 100644
+--- a/dist/game/data/scripts/handlers/EffectMasterHandler.java
++++ b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+@@ -464,6 +464,7 @@ public class EffectMasterHandler
+ 		EffectHandler.getInstance().registerHandler("TriggerSkillByAvoid", TriggerSkillByAvoid::new);
+ 		EffectHandler.getInstance().registerHandler("TriggerSkillByCombatPower", TriggerSkillByCombatPower::new);
+ 		EffectHandler.getInstance().registerHandler("TriggerAccessoryOnHit", TriggerAccessoryOnHit::new);
++		EffectHandler.getInstance().registerHandler("TriggerRumielRecovery", TriggerRumielRecovery::new);
+ 		EffectHandler.getInstance().registerHandler("TriggerSkillByDamageDealt", TriggerSkillByDamageDealt::new);
+ 		EffectHandler.getInstance().registerHandler("TriggerSkillByDamageReceived", TriggerSkillByDamageReceived::new);
+ 		EffectHandler.getInstance().registerHandler("TriggerSkillByDeathBlow", TriggerSkillByDeathBlow::new);
+diff --git a/dist/game/data/scripts/handlers/skill/effects/TriggerRumielRecovery.java b/dist/game/data/scripts/handlers/skill/effects/TriggerRumielRecovery.java
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/scripts/handlers/skill/effects/TriggerRumielRecovery.java
+@@ -0,0 +1,65 @@
++package handlers.skill.effects;
++
++import java.util.List;
++
++import org.l2jmobius.commons.util.Rnd;
++import org.l2jmobius.gameserver.entity.actor.Creature;
++import org.l2jmobius.gameserver.entity.actor.Player;
++import org.l2jmobius.gameserver.entity.item.instance.Item;
++import org.l2jmobius.gameserver.mechanics.effects.AbstractEffect;
++import org.l2jmobius.gameserver.mechanics.events.EventType;
++import org.l2jmobius.gameserver.mechanics.events.holders.actor.creature.OnCreatureDamageReceived;
++import org.l2jmobius.gameserver.mechanics.events.listeners.ConsumerEventListener;
++import org.l2jmobius.gameserver.mechanics.skill.Skill;
++import org.l2jmobius.gameserver.mechanics.skill.holders.SkillHolder;
++import org.l2jmobius.gameserver.util.StatSet;
++
++public final class TriggerRumielRecovery extends AbstractEffect
++{
++	private final int _chance;
++	private final SkillHolder _recovery;
++
++	public TriggerRumielRecovery(StatSet params)
++	{
++		_chance = (int) Math.round(params.getDouble("amount") * 100);
++		_recovery = new SkillHolder(params.getInt("skillId"), params.getInt("skillLevel"));
++	}
++
++	private void onHit(OnCreatureDamageReceived event, Skill equipped)
++	{
++		final Player wearer = event.getTarget().asPlayer();
++		if ((wearer == null) || wearer.isDead() || wearer.isHpBlocked() || event.wasBarrierAbsorbed())
++		{
++			return;
++		}
++
++		final Skill recovery = _recovery.getSkill();
++		if (recovery == null)
++		{
++			return;
++		}
++
++		// Под одним замком проверяем надетый пассив, откат и шанс срабатывания.
++		synchronized (wearer.getDisabledSkills())
++		{
++			if ((wearer.getKnownSkill(equipped.getId()) != equipped) || wearer.isSkillDisabled(recovery) || (Rnd.get(10000) >= _chance))
++			{
++				return;
++			}
++			wearer.disableSkill(recovery, recovery.getReuseDelay());
++		}
++		recovery.activateSkill(wearer, null, List.of(wearer));
++	}
++
++	@Override
++	public void onStart(Creature effector, Creature effected, Skill skill, Item item)
++	{
++		effected.addListener(new ConsumerEventListener(effected, EventType.ON_CREATURE_DAMAGE_APPLIED, (OnCreatureDamageReceived event) -> onHit(event, skill), this));
++	}
++
++	@Override
++	public void onExit(Creature effector, Creature effected, Skill skill)
++	{
++		effected.removeListenerIf(EventType.ON_CREATURE_DAMAGE_APPLIED, listener -> listener.getOwner() == this);
++	}
++}
+diff --git a/dist/game/data/stats/skills/50300-50399.xml b/dist/game/data/stats/skills/50300-50399.xml
+index 73c8402369e84d9392b1aa8e218bfe58a148cb98..b3e8826eb9abe39996c39734f16734abb7b54f76 100644
+--- a/dist/game/data/stats/skills/50300-50399.xml
++++ b/dist/game/data/stats/skills/50300-50399.xml
+@@ -2618,6 +2618,161 @@
+ 			</effect>
+ 		</effects>
+ 	</skill>
++	<skill id="50325" fromLevel="12" toLevel="17" name="Light Spirit Queen Rumiel">
++		<icon>icon.pleasure_agathion_i00</icon>
++		<operateType>P</operateType>
++		<effects>
++			<effect name="MaxHp">
++				<amount>
++					<value level="12">17</value>
++					<value level="13">19</value>
++					<value level="14">21</value>
++					<value level="15">23</value>
++					<value level="16">25</value>
++					<value level="17">27</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="MaxHp">
++				<amount>
++					<value level="12">2000</value>
++					<value level="13">4000</value>
++					<value level="14">6000</value>
++					<value level="15">8000</value>
++					<value level="16">10000</value>
++					<value level="17">12000</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MaxMp">
++				<amount>
++					<value level="12">17</value>
++					<value level="13">19</value>
++					<value level="14">21</value>
++					<value level="15">23</value>
++					<value level="16">25</value>
++					<value level="17">27</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="MaxMp">
++				<amount>
++					<value level="12">2000</value>
++					<value level="13">4000</value>
++					<value level="14">6000</value>
++					<value level="15">8000</value>
++					<value level="16">10000</value>
++					<value level="17">12000</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MaxCp">
++				<amount>
++					<value level="12">17</value>
++					<value level="13">19</value>
++					<value level="14">21</value>
++					<value level="15">23</value>
++					<value level="16">25</value>
++					<value level="17">27</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="MaxCp">
++				<amount>
++					<value level="12">2000</value>
++					<value level="13">4000</value>
++					<value level="14">6000</value>
++					<value level="15">8000</value>
++					<value level="16">10000</value>
++					<value level="17">12000</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MagicalDefence">
++				<amount>
++					<value level="12">75</value>
++					<value level="13">76</value>
++					<value level="14">77</value>
++					<value level="15">78</value>
++					<value level="16">81</value>
++					<value level="17">84</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="PvePhysicalAttackDamageBonus">
++				<amount>
++					<value level="12">3</value>
++					<value level="13">5</value>
++					<value level="14">7</value>
++					<value level="15">9</value>
++					<value level="16">12</value>
++					<value level="17">15</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PvePhysicalSkillDamageBonus">
++				<amount>
++					<value level="12">3</value>
++					<value level="13">5</value>
++					<value level="14">7</value>
++					<value level="15">9</value>
++					<value level="16">12</value>
++					<value level="17">15</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PveMagicalSkillDamageBonus">
++				<amount>
++					<value level="12">3</value>
++					<value level="13">5</value>
++					<value level="14">7</value>
++					<value level="15">9</value>
++					<value level="16">12</value>
++					<value level="17">15</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="ExpModify">
++				<amount>
++					<value level="12">45</value>
++					<value level="13">55</value>
++					<value level="14">65</value>
++					<value level="15">75</value>
++					<value level="16">85</value>
++					<value level="17">100</value>
++				</amount>
++			</effect>
++			<effect name="SpModify">
++				<amount>
++					<value level="12">45</value>
++					<value level="13">55</value>
++					<value level="14">65</value>
++					<value level="15">75</value>
++					<value level="16">85</value>
++					<value level="17">100</value>
++				</amount>
++			</effect>
++			<effect name="TriggerRumielRecovery">
++				<amount>
++					<value level="12">1</value>
++					<value level="13">1.5</value>
++					<value level="14">2</value>
++					<value level="15">2.5</value>
++					<value level="16">3</value>
++					<value level="17">4</value>
++				</amount>
++				<skillId>9000020</skillId>
++				<skillLevel>
++					<value level="12">1</value>
++					<value level="13">2</value>
++					<value level="14">3</value>
++					<value level="15">4</value>
++					<value level="16">5</value>
++					<value level="17">6</value>
++				</skillLevel>
++			</effect>
++		</effects>
++	</skill>
+ 	<skill id="50326" toLevel="1" name="Not used - Summon Agathion Ignis">
+ 		<icon>icon.etc_summon_aga_agit_i00</icon>
+ 		<operateType>A1</operateType>
+diff --git a/dist/game/data/stats/skills/9000000-9000099.xml b/dist/game/data/stats/skills/9000000-9000099.xml
+index b1f6b8d2d710320fddd95b75335e53d78f8bf151..06e600f4cec7a354b09fc33863765513f05efa26 100644
+--- a/dist/game/data/stats/skills/9000000-9000099.xml
++++ b/dist/game/data/stats/skills/9000000-9000099.xml
+@@ -8,4 +8,33 @@
+ 		<operateType>A1</operateType>
+ 		<effectPoint>1</effectPoint>
+ 	</skill>
++	<skill id="9000020" fromLevel="1" toLevel="6" name="Rumiel Shine Recovery (internal)">
++		<icon>icon.pleasure_agathion_i00</icon>
++		<operateType>A1</operateType>
++		<targetType>SELF</targetType>
++		<affectScope>SINGLE</affectScope>
++		<isMagic>2</isMagic>
++		<reuseDelay>
++			<value level="1">50000</value>
++			<value level="2">48000</value>
++			<value level="3">46000</value>
++			<value level="4">44000</value>
++			<value level="5">42000</value>
++			<value level="6">40000</value>
++		</reuseDelay>
++		<staticReuse>true</staticReuse>
++		<shareReuseAcrossLevels>true</shareReuseAcrossLevels>
++		<effects>
++			<effect name="Heal">
++				<power>
++					<value level="1">3000</value>
++					<value level="2">4000</value>
++					<value level="3">7000</value>
++					<value level="4">10000</value>
++					<value level="5">15000</value>
++					<value level="6">20000</value>
++				</power>
++			</effect>
++		</effects>
++	</skill>
+ </list>
+\ No newline at end of file

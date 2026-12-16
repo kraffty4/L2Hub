@@ -1,0 +1,43 @@
+diff --git a/java/org/l2jmobius/gameserver/mechanics/events/EventDispatcher.java b/java/org/l2jmobius/gameserver/mechanics/events/EventDispatcher.java
+index 6806612281d99d6a8bc5af19de5361b6da7a0a17..1f2a827725b2976f57ec4d5a1aa4a44b2b00826b 100644
+--- a/java/org/l2jmobius/gameserver/mechanics/events/EventDispatcher.java
++++ b/java/org/l2jmobius/gameserver/mechanics/events/EventDispatcher.java
+@@ -21,6 +21,7 @@
+ package org.l2jmobius.gameserver.mechanics.events;
+ 
+ import java.util.Collection;
++import java.util.List;
+ import java.util.logging.Level;
+ import java.util.logging.Logger;
+ 
+@@ -337,7 +338,7 @@ public class EventDispatcher
+ 	private DamageReturn mitigateDamage(OnCreatureDamageReceived event, Collection<AbstractEventListener> listeners)
+ 	{
+ 		OnCreatureDamageReceived remaining = event;
+-		for (AbstractEventListener listener : listeners)
++		for (AbstractEventListener listener : List.copyOf(listeners))
+ 		{
+ 			try
+ 			{
+diff --git a/java/org/l2jmobius/gameserver/mechanics/events/ListenersContainer.java b/java/org/l2jmobius/gameserver/mechanics/events/ListenersContainer.java
+index 66588534c8a652c4541517ec689bb895aa743470..9950f81683f55bbfc6cc79441f4b2a3f95fa3642 100644
+--- a/java/org/l2jmobius/gameserver/mechanics/events/ListenersContainer.java
++++ b/java/org/l2jmobius/gameserver/mechanics/events/ListenersContainer.java
+@@ -25,6 +25,7 @@ import java.util.Collections;
+ import java.util.Map;
+ import java.util.Queue;
+ import java.util.concurrent.ConcurrentHashMap;
++import java.util.concurrent.ConcurrentLinkedQueue;
+ import java.util.concurrent.PriorityBlockingQueue;
+ import java.util.function.Predicate;
+ 
+@@ -50,7 +51,8 @@ public class ListenersContainer
+ 			throw new NullPointerException("Listener cannot be null!");
+ 		}
+ 		
+-		getListeners().computeIfAbsent(listener.getType(), _ -> new PriorityBlockingQueue<>()).add(listener);
++		getListeners().computeIfAbsent(listener.getType(),
++			type -> type == EventType.ON_CREATURE_DAMAGE_MITIGATED ? new ConcurrentLinkedQueue<>() : new PriorityBlockingQueue<>()).add(listener);
+ 		return listener;
+ 	}
+ 	

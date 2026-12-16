@@ -1,0 +1,12 @@
+diff --git a/dist/game/data/scripts/instances/ClanDungeon/ClanDungeon.java b/dist/game/data/scripts/instances/ClanDungeon/ClanDungeon.java
+--- a/dist/game/data/scripts/instances/ClanDungeon/ClanDungeon.java
++++ b/dist/game/data/scripts/instances/ClanDungeon/ClanDungeon.java
+@@ -108,7 +108,7 @@
+ 		return (player != null) && (npc != null) && (npc.getId() == ANDISH) && (world != null) &&
+ 			(world.getTemplateId() == TEMPLATE_ID) && (npc.getInstanceWorld() == world) &&
+ 			world.isAllowed(player) && (world.getParameters().getInt("clan_dungeon_stage", 0) == 4) &&
+-			(!SmallWorldDungeonGroups.allowsParty() || player.isGM() || (player.isClanLeader() && SmallWorldDungeonGroups.leadsGroup(player)));
++			(player.isGM() || (player.isClanLeader() && SmallWorldDungeonGroups.leadsGroup(player)));
+ 	}
+ 
+ 	@Override

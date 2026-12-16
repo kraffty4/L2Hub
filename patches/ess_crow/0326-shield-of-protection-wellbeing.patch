@@ -1,0 +1,269 @@
+diff --git a/dist/game/data/scripts/handlers/skill/effects/MaxHp.java b/dist/game/data/scripts/handlers/skill/effects/MaxHp.java
+index 641be711ea546e2a489c3c1d7d866bdb5d9aebcf..19ebb782a42a092b043ce7221ddf091295b71ae7 100644
+--- a/dist/game/data/scripts/handlers/skill/effects/MaxHp.java
++++ b/dist/game/data/scripts/handlers/skill/effects/MaxHp.java
+@@ -29,12 +29,14 @@ import org.l2jmobius.gameserver.util.StatSet;
+ public class MaxHp extends AbstractStatEffect
+ {
+ 	private final boolean _heal;
++	private final boolean _healAddedOnly;
+ 	
+ 	public MaxHp(StatSet params)
+ 	{
+ 		super(params, Stat.MAX_HP);
+ 		
+ 		_heal = params.getBoolean("heal", false);
++		_healAddedOnly = params.getBoolean("healAddedOnly", false);
+ 	}
+ 	
+ 	@Override
+@@ -42,10 +44,20 @@ public class MaxHp extends AbstractStatEffect
+ 	{
+ 		if (_heal)
+ 		{
++			final double previousMaxHp = _healAddedOnly ? effected.getMaxHp() : 0;
+ 			ThreadPool.schedule(() ->
+ 			{
+ 				if (!effected.isHpBlocked())
+ 				{
++					if (_healAddedOnly)
++					{
++						if (!effected.isDead() && effected.isAffectedBySkill(skill.getId()))
++						{
++							final double addedHp = Math.max(0, effected.getMaxHp() - previousMaxHp);
++							effected.setCurrentHp(effected.getCurrentHp() + addedHp);
++						}
++						return;
++					}
+ 					switch (_mode)
+ 					{
+ 						case DIFF:
+diff --git a/dist/game/data/stats/skills/50500-50599.xml b/dist/game/data/stats/skills/50500-50599.xml
+index 50b1faa7ba0056fe07ea90d1f40421fbd31b6a97..8996f348f69d594163345185011035c3080d2287 100644
+--- a/dist/game/data/stats/skills/50500-50599.xml
++++ b/dist/game/data/stats/skills/50500-50599.xml
+@@ -676,56 +676,109 @@
+ 		<operateType>P</operateType>
+ 		<magicLevel>1</magicLevel>
+ 		<effects>
+-			<effect name="ShieldDefence">
++			<effect name="MaxHp">
++				<amount>1000</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MaxMp">
++				<amount>1000</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MaxCp">
++				<amount>1000</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="DefenceCriticalDamage">
++				<amount>10</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="DefencePhysicalSkillCriticalDamage">
++				<amount>10</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="DefenceMagicCriticalDamage">
++				<amount>10</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="ShieldDefence" fromLevel="2" toLevel="11">
+ 				<amount>
+-					<value level="1">3</value>
+-					<value level="2">4</value>
+-					<value level="3">5</value>
+-					<value level="4">6</value>
+-					<value level="5">8</value>
+-					<value level="6">10</value>
+-					<value level="7">12</value>
+-					<value level="8">14</value>
+-					<value level="9">17</value>
+-					<value level="10">20</value>
+-					<value level="11">20</value> <!-- FIXME: AUTO GENERATED LEVEL -->
++					<value level="1">0</value>
++					<value level="2">3</value>
++					<value level="3">4</value>
++					<value level="4">5</value>
++					<value level="5">6</value>
++					<value level="6">8</value>
++					<value level="7">10</value>
++					<value level="8">12</value>
++					<value level="9">14</value>
++					<value level="10">16</value>
++					<value level="11">18</value>
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+-			<effect name="PhysicalDefence">
++			<effect name="PhysicalDefence" fromLevel="2" toLevel="11">
+ 				<amount>
+-					<value level="1">3</value>
+-					<value level="2">4</value>
+-					<value level="3">5</value>
+-					<value level="4">6</value>
+-					<value level="5">8</value>
+-					<value level="6">10</value>
+-					<value level="7">12</value>
+-					<value level="8">14</value>
+-					<value level="9">17</value>
+-					<value level="10">20</value>
+-					<value level="11">20</value> <!-- FIXME: AUTO GENERATED LEVEL -->
++					<value level="1">0</value>
++					<value level="2">3</value>
++					<value level="3">4</value>
++					<value level="4">5</value>
++					<value level="5">6</value>
++					<value level="6">8</value>
++					<value level="7">10</value>
++					<value level="8">12</value>
++					<value level="9">14</value>
++					<value level="10">16</value>
++					<value level="11">18</value>
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+-			<effect name="MagicalDefence">
++			<effect name="MagicalDefence" fromLevel="2" toLevel="11">
+ 				<amount>
+-					<value level="1">3</value>
+-					<value level="2">4</value>
+-					<value level="3">5</value>
+-					<value level="4">6</value>
+-					<value level="5">8</value>
+-					<value level="6">10</value>
+-					<value level="7">12</value>
+-					<value level="8">14</value>
+-					<value level="9">17</value>
+-					<value level="10">20</value>
+-					<value level="11">20</value> <!-- FIXME: AUTO GENERATED LEVEL -->
++					<value level="1">0</value>
++					<value level="2">3</value>
++					<value level="3">4</value>
++					<value level="4">5</value>
++					<value level="5">6</value>
++					<value level="6">8</value>
++					<value level="7">10</value>
++					<value level="8">12</value>
++					<value level="9">14</value>
++					<value level="10">16</value>
++					<value level="11">18</value>
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+-			<effect name="TriggerSkillByDamageDealt">
+-				<skillId>50510</skillId> <!-- Protection: Wellbeing -->
++			<effect name="AttackTrait" fromLevel="8" toLevel="11">
++				<PARALYZE>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">0</value>
++					<value level="4">0</value>
++					<value level="5">0</value>
++					<value level="6">0</value>
++					<value level="7">0</value>
++					<value level="8">5</value>
++					<value level="9">10</value>
++					<value level="10">20</value>
++					<value level="11">30</value>
++				</PARALYZE>
++			</effect>
++			<effect name="TriggerAccessoryOnHit">
++				<targetType>SELF</targetType>
++				<amount>
++					<value level="1">3</value>
++					<value level="2">3</value>
++					<value level="3">3</value>
++					<value level="4">3</value>
++					<value level="5">3</value>
++					<value level="6">3</value>
++					<value level="7">3</value>
++					<value level="8">3</value>
++					<value level="9">3</value>
++					<value level="10">4</value>
++					<value level="11">5</value>
++				</amount>
++				<skillId>50510</skillId>
+ 				<skillLevel>
+ 					<value level="1">1</value>
+ 					<value level="2">2</value>
+@@ -739,9 +792,6 @@
+ 					<value level="10">10</value>
+ 					<value level="11">11</value>
+ 				</skillLevel>
+-				<allowWeapons>ALL</allowWeapons>
+-				<minDamage>1</minDamage>
+-				<chance>3</chance>
+ 			</effect>
+ 		</effects>
+ 	</skill>
+@@ -761,7 +811,7 @@
+ 		<operateType>A2</operateType>
+ 		<targetType>SELF</targetType>
+ 		<abnormalLevel>1</abnormalLevel>
+-		<abnormalTime>60</abnormalTime>
++		<abnormalTime>10</abnormalTime>
+ 		<abnormalType>DEFENSE_MODE</abnormalType>
+ 		<affectScope>SINGLE</affectScope>
+ 		<basicProperty>NONE</basicProperty>
+@@ -769,7 +819,9 @@
+ 		<hitTime>2000</hitTime>
+ 		<isTriggeredSkill>true</isTriggeredSkill>
+ 		<magicCriticalRate>5</magicCriticalRate>
+-		<reuseDelay>900000</reuseDelay>
++		<reuseDelay>15000</reuseDelay>
++		<staticReuse>true</staticReuse>
++		<shareReuseAcrossLevels>true</shareReuseAcrossLevels>
+ 		<effects>
+ 			<effect name="MaxHp">
+ 				<amount>
+@@ -787,10 +839,7 @@
+ 				</amount>
+ 				<mode>PER</mode>
+ 				<heal>true</heal>
+-			</effect>
+-			<effect name="HealPercent">
+-				<power>100</power>
+-				<mode>PER</mode>
++				<healAddedOnly>true</healAddedOnly>
+ 			</effect>
+ 			<effect name="HealOverTime">
+ 				<power>
+@@ -803,8 +852,8 @@
+ 					<value level="7">800</value>
+ 					<value level="8">950</value>
+ 					<value level="9">1100</value>
+-					<value level="10">1250</value>
+-					<value level="11">1400</value>
++					<value level="10">1500</value>
++					<value level="11">2000</value>
+ 				</power>
+ 				<ticks>2</ticks>
+ 			</effect>
+diff --git a/dist/game/data/xsd/skills.xsd b/dist/game/data/xsd/skills.xsd
+index 8a0d59d59eb21e2e860c12da0e90e0167cd4616d..be6dccad5836f0fb36d60cf0f39b4159b7f43ed5 100644
+--- a/dist/game/data/xsd/skills.xsd
++++ b/dist/game/data/xsd/skills.xsd
+@@ -1246,6 +1246,7 @@
+ 																</xs:complexType>
+ 															</xs:element>
+ 															<xs:element name="heal" type="xs:boolean" />
++															<xs:element name="healAddedOnly" type="xs:boolean" />
+ 															<xs:element name="POISON">
+ 																<xs:complexType mixed="true">
+ 																	<xs:sequence minOccurs="0">
+diff --git a/java/org/l2jmobius/gameserver/entity/item/instance/Item.java b/java/org/l2jmobius/gameserver/entity/item/instance/Item.java
+index 25c9ad8e13260813c95b2d5be05bfcb1cec3c5c0..893d75e6d511d8fa5adbf5ddf02a34087d5e74ec 100644
+--- a/java/org/l2jmobius/gameserver/entity/item/instance/Item.java
++++ b/java/org/l2jmobius/gameserver/entity/item/instance/Item.java
+@@ -1087,6 +1087,7 @@ public class Item extends WorldObject
+ 				case 94085, 94086 -> 50386;
+ 				case 98984 -> 50315;
+ 				case 94301, 94302 -> 50437;
++				case 95665, 95666 -> 50509;
+ 				default -> 0;
+ 			};
+ 			if (enchantPassive != 0)

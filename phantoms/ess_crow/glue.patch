@@ -641,10 +641,10 @@ index dd5811c90e2fdcb6e0db4e159e9758e72653b1b3..ff51a5ede83b19f2160af57e4219776d
  			return false;
  		}
 diff --git a/java/org/l2jmobius/gameserver/entity/groups/Party.java b/java/org/l2jmobius/gameserver/entity/groups/Party.java
-index 7ec855ff3af978779f2d52fbc58b27405264d485..e37d87e9ac5ac4b089038cf153fead7a0678271b 100644
+index 9a3522e99f36b4c56b848e10909cefb9c6c8d966..95c55e376a692136b429107a2e290c83fbf5f3bd 100644
 --- a/java/org/l2jmobius/gameserver/entity/groups/Party.java
 +++ b/java/org/l2jmobius/gameserver/entity/groups/Party.java
-@@ -54,6 +54,7 @@ import org.l2jmobius.gameserver.managers.DuelManager;
+@@ -55,6 +55,7 @@ import org.l2jmobius.gameserver.managers.DuelManager;
  import org.l2jmobius.gameserver.managers.ItemManager;
  import org.l2jmobius.gameserver.managers.MagicLampManager;
  import org.l2jmobius.gameserver.managers.PcCafePointsManager;
@@ -652,7 +652,7 @@ index 7ec855ff3af978779f2d52fbc58b27405264d485..e37d87e9ac5ac4b089038cf153fead7a
  import org.l2jmobius.gameserver.mechanics.stats.Stat;
  import org.l2jmobius.gameserver.network.SystemMessageId;
  import org.l2jmobius.gameserver.network.enums.StatusUpdateType;
-@@ -170,7 +171,8 @@ public class Party extends AbstractPlayerGroup
+@@ -223,7 +224,8 @@ public class Party extends AbstractPlayerGroup
  		final List<Player> availableMembers = new ArrayList<>();
  		for (Player member : _members)
  		{
@@ -662,7 +662,7 @@ index 7ec855ff3af978779f2d52fbc58b27405264d485..e37d87e9ac5ac4b089038cf153fead7a
  			{
  				availableMembers.add(member);
  			}
-@@ -198,7 +200,7 @@ public class Party extends AbstractPlayerGroup
+@@ -251,7 +253,7 @@ public class Party extends AbstractPlayerGroup
  			try
  			{
  				member = _members.get(_itemLastLoot);
@@ -671,7 +671,7 @@ index 7ec855ff3af978779f2d52fbc58b27405264d485..e37d87e9ac5ac4b089038cf153fead7a
  				{
  					return member;
  				}
-@@ -254,7 +256,8 @@ public class Party extends AbstractPlayerGroup
+@@ -307,7 +309,8 @@ public class Party extends AbstractPlayerGroup
  			}
  		}
  		
@@ -681,7 +681,7 @@ index 7ec855ff3af978779f2d52fbc58b27405264d485..e37d87e9ac5ac4b089038cf153fead7a
  	}
  	
  	/**
-@@ -841,7 +844,8 @@ public class Party extends AbstractPlayerGroup
+@@ -928,7 +931,8 @@ public class Party extends AbstractPlayerGroup
  		// Iterate over all party members to find those within the allowed party range of the target.
  		for (Player member : _members)
  		{
@@ -691,7 +691,7 @@ index 7ec855ff3af978779f2d52fbc58b27405264d485..e37d87e9ac5ac4b089038cf153fead7a
  			{
  				toReward.add(member); // Add eligible member to the reward list.
  			}
-@@ -899,8 +903,10 @@ public class Party extends AbstractPlayerGroup
+@@ -986,8 +990,10 @@ public class Party extends AbstractPlayerGroup
  	 * @param topLvl
  	 * @param target
  	 */
@@ -903,10 +903,10 @@ index 81135588cf05fa57287d38d856d75a01dc1a569b..f628a107c943d7accf9782ca263272aa
  				}
  			}
 diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestJoinParty.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestJoinParty.java
-index a543c93aacb3212721fdeeacea7548ffa225e1ce..1793c758d3c3277f142c349a6a96460216a2a8aa 100644
+index 7d448c624a57054770378676d9a55afd6bc7215d..05ae510bfa8e66cba9bee0f36adec71bf6628167 100644
 --- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestJoinParty.java
 +++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestJoinParty.java
-@@ -31,6 +31,8 @@ import org.l2jmobius.gameserver.entity.actor.holders.player.ClientSettings;
+@@ -30,6 +30,8 @@ import org.l2jmobius.gameserver.entity.actor.holders.player.ClientSettings;
  import org.l2jmobius.gameserver.entity.actor.request.PartyRequest;
  import org.l2jmobius.gameserver.entity.groups.Party;
  import org.l2jmobius.gameserver.entity.groups.PartyDistributionType;
@@ -914,8 +914,8 @@ index a543c93aacb3212721fdeeacea7548ffa225e1ce..1793c758d3c3277f142c349a6a964602
 +import org.l2jmobius.gameserver.managers.phantom.PhantomManager;
  import org.l2jmobius.gameserver.network.SystemMessageId;
  import org.l2jmobius.gameserver.network.serverpackets.ActionFailed;
- import org.l2jmobius.gameserver.network.serverpackets.AskJoinParty;
-@@ -108,6 +110,13 @@ public class RequestJoinParty extends ClientPacket
+ import org.l2jmobius.gameserver.network.serverpackets.SystemMessage;
+@@ -106,6 +108,13 @@ public class RequestJoinParty extends ClientPacket
  			return;
  		}
  		

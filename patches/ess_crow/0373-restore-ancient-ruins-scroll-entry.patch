@@ -1,0 +1,238 @@
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneEnter.java b/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneEnter.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneEnter.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneEnter.java
+@@ -22,9 +22,11 @@
+ 
+ import org.l2jmobius.gameserver.data.holders.TimedHuntingZoneHolder;
+ import org.l2jmobius.gameserver.data.xml.TimedHuntingZoneData;
++import org.l2jmobius.gameserver.entity.Location;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.instancezone.Instance;
+ import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
++import org.l2jmobius.gameserver.entity.item.instance.Item;
+ import org.l2jmobius.gameserver.entity.itemcontainer.Inventory;
+ import org.l2jmobius.gameserver.entity.zone.ZoneId;
+ import org.l2jmobius.gameserver.managers.InstanceManager;
+@@ -40,6 +42,9 @@
+  */
+ public class ExTimedHuntingZoneEnter extends ClientPacket
+ {
++	private static final int ANCIENT_RUINS_ZONE = 32;
++	private static final int ANCIENT_RUINS_SCROLL = 93950;
++	
+ 	private int _zoneId;
+ 	
+ 	@Override
+@@ -57,6 +62,36 @@
+ 			return;
+ 		}
+ 		
++		synchronized (player)
++		{
++			enter(player, null);
++		}
++	}
++
++	public static void enterAncientRuinsWithScroll(Player player, Item scroll)
++	{
++		if ((player == null) || (scroll == null) || (scroll.getId() != ANCIENT_RUINS_SCROLL))
++		{
++			return;
++		}
++
++		synchronized (player)
++		{
++			if (!player.isOnline() || player.isAlikeDead() || player.isTeleporting() || player.cannotEscape()
++				|| player.isInTimedHuntingZone() || (player.getInventory().getItemByObjectId(scroll.getObjectId()) != scroll)
++				|| (scroll.getCount() < 1))
++			{
++				return;
++			}
++
++			final ExTimedHuntingZoneEnter entry = new ExTimedHuntingZoneEnter();
++			entry._zoneId = ANCIENT_RUINS_ZONE;
++			entry.enter(player, scroll);
++		}
++	}
++
++	private void enter(Player player, Item scroll)
++	{
+ 		if (!player.isInsideZone(ZoneId.PEACE))
+ 		{
+ 			player.sendMessage("Can only enter to a peace zone.");
+@@ -125,6 +160,11 @@
+ 		
+ 		final long currentTime = System.currentTimeMillis();
+ 		final int instanceId = holder.getInstanceId();
++		if ((scroll != null) && (instanceId != 0))
++		{
++			return;
++		}
++
+ 		final boolean dailyInstance = holder.isSoloInstance() && ((instanceId == 228) || (instanceId == 229));
+ 		if (dailyInstance && (instanceId == 228))
+ 		{
+@@ -170,14 +210,18 @@
+ 		
+ 		long endTime = currentTime + (dailyInstance ? holder.getInitialTime() : player.getTimedHuntingZoneRemainingTime(_zoneId));
+ 		final long lastEntryTime = player.getVariables().getLong(PlayerVariables.HUNTING_ZONE_ENTRY + _zoneId, 0);
+-		if (!dailyInstance && ((lastEntryTime + holder.getResetDelay()) < currentTime))
++		final boolean reset = !dailyInstance && ((lastEntryTime + holder.getResetDelay()) < currentTime);
++		if (reset)
+ 		{
+ 			if (endTime == currentTime)
+ 			{
+ 				endTime += holder.getInitialTime();
+ 			}
+ 			
+-			player.getVariables().set(PlayerVariables.HUNTING_ZONE_ENTRY + _zoneId, currentTime);
++			if (scroll == null)
++			{
++				player.getVariables().set(PlayerVariables.HUNTING_ZONE_ENTRY + _zoneId, currentTime);
++			}
+ 		}
+ 		
+ 		if (endTime > currentTime)
+@@ -185,7 +229,7 @@
+ 			if (holder.getEntryItemId() == Inventory.ADENA_ID)
+ 			{
+ 				final long adena = player.getAdena();
+-				if ((adena > holder.getEntryFee()) || (dailyInstance && (adena == holder.getEntryFee())))
++				if ((adena > holder.getEntryFee()) || ((dailyInstance || (scroll != null)) && (adena == holder.getEntryFee())))
+ 				{
+ 					if (!player.reduceAdena(ItemProcessType.FEE, holder.getEntryFee(), player, !dailyInstance))
+ 					{
+@@ -206,6 +250,14 @@
+ 			
+ 			final PlayerVariables variables = player.getVariables();
+ 			final String timeKey = PlayerVariables.HUNTING_ZONE_TIME + _zoneId;
++			if ((scroll != null) && !player.destroyItem(ItemProcessType.NONE, scroll.getObjectId(), 1, player, false))
++			{
++				refundScrollEntryFee(player, holder);
++				return;
++			}
++
++			final boolean hadZone = (scroll != null) && variables.hasVariable(PlayerVariables.LAST_HUNTING_ZONE_ID);
++			final boolean hadTime = (scroll != null) && variables.hasVariable(timeKey);
+ 			final int previousZone = variables.getInt(PlayerVariables.LAST_HUNTING_ZONE_ID, 0);
+ 			final long previousTime = variables.getLong(timeKey, 0);
+ 			variables.set(PlayerVariables.LAST_HUNTING_ZONE_ID, _zoneId);
+@@ -213,7 +265,25 @@
+ 			
+ 			if (instanceId == 0)
+ 			{
++				final Location origin = scroll != null ? new Location(player) : null;
+ 				player.teleToLocation(holder.getEnterLocation());
++				if (scroll != null)
++				{
++					if (!player.isTeleporting() && (origin.getX() == player.getX())
++						&& (origin.getY() == player.getY()) && (origin.getZ() == player.getZ()))
++					{
++						restoreEntryVariable(variables, PlayerVariables.LAST_HUNTING_ZONE_ID, previousZone, hadZone);
++						restoreEntryVariable(variables, timeKey, previousTime, hadTime);
++						refundScrollEntryFee(player, holder);
++						player.addItem(ItemProcessType.RESTORE, ANCIENT_RUINS_SCROLL, 1, player, true);
++						return;
++					}
++
++					if (reset)
++					{
++						variables.set(PlayerVariables.HUNTING_ZONE_ENTRY + _zoneId, currentTime);
++					}
++				}
+ 				
+ 				// Send time icon.
+ 				player.sendPacket(new TimedHuntingZoneEnter(player, _zoneId));
+@@ -244,4 +314,24 @@
+ 			player.sendMessage("You don't have enough time available to enter the hunting zone.");
+ 		}
+ 	}
++
++	private static void refundScrollEntryFee(Player player, TimedHuntingZoneHolder holder)
++	{
++		if (holder.getEntryFee() > 0)
++		{
++			player.addItem(ItemProcessType.RESTORE, holder.getEntryItemId(), holder.getEntryFee(), player, true);
++		}
++	}
++
++	private static void restoreEntryVariable(PlayerVariables variables, String key, long oldValue, boolean existed)
++	{
++		if (existed)
++		{
++			variables.set(key, oldValue);
++		}
++		else
++		{
++			variables.remove(key);
++		}
++	}
+ }
+diff --git a/dist/game/data/scripts/handlers/skill/effects/TimedRegionalScroll.java b/dist/game/data/scripts/handlers/skill/effects/TimedRegionalScroll.java
+--- a/dist/game/data/scripts/handlers/skill/effects/TimedRegionalScroll.java
++++ b/dist/game/data/scripts/handlers/skill/effects/TimedRegionalScroll.java
+@@ -9,11 +9,13 @@
+ import org.l2jmobius.gameserver.mechanics.effects.AbstractEffect;
+ import org.l2jmobius.gameserver.mechanics.effects.EffectType;
+ import org.l2jmobius.gameserver.mechanics.skill.Skill;
++import org.l2jmobius.gameserver.network.clientpackets.huntingzones.ExTimedHuntingZoneEnter;
+ import org.l2jmobius.gameserver.util.StatSet;
+ 
+ public final class TimedRegionalScroll extends AbstractEffect
+ {
+ 	private static final int ANTHARAS_SCROLL = 93336;
++	private static final int ANCIENT_RUINS_SCROLL = 93950;
+ 	private static final int ANTHARAS_ZONE = 12;
+ 
+ 	private final int _itemId;
+@@ -47,6 +49,11 @@
+ 			return;
+ 		}
+ 
++		if (_itemId == ANCIENT_RUINS_SCROLL)
++		{
++			ExTimedHuntingZoneEnter.enterAncientRuinsWithScroll(player, item);
++			return;
++		}
+ 		if ((_itemId != ANTHARAS_SCROLL) || (_destination == null))
+ 		{
+ 			return;
+diff --git a/dist/game/data/stats/items/93900-93999.xml b/dist/game/data/stats/items/93900-93999.xml
+--- a/dist/game/data/stats/items/93900-93999.xml
++++ b/dist/game/data/stats/items/93900-93999.xml
+@@ -797,7 +797,7 @@
+ 			<skill id="40195" level="1" /> <!-- Extra Pass: Transcendent Instance Zone - Event -->
+ 		</skills>
+ 	</item>
+-	<item id="93950" name="Scroll of Escape: Antharas' Lair" additionalName="Sealed" type="EtcItem">
++	<item id="93950" name="Scroll of Escape: Ancient Ruins" additionalName="Sealed" type="EtcItem">
+ 		<!-- A magic scroll for teleporting to an Ancient Ruins entrance very quickly. -->
+ 		<set name="icon" val="icon.etc_scroll_of_return_i05" />
+ 		<set name="default_action" val="SKILL_REDUCE" />
+diff --git a/dist/game/data/stats/skills/40100-40199.xml b/dist/game/data/stats/skills/40100-40199.xml
+--- a/dist/game/data/stats/skills/40100-40199.xml
++++ b/dist/game/data/stats/skills/40100-40199.xml
+@@ -1403,8 +1403,21 @@
+ 		</effects>
+ 	</skill>
+ <skill id="40196" toLevel="1" name="Scroll of Escape: Ancient Ruins">
+-		<icon>icon.skill0000</icon>
+-		<operateType>A1</operateType>
++		<icon>icon.etc_scroll_of_return_i05</icon>
++		<operateType>A1</operateType>
++		<targetType>SELF</targetType>
++		<affectScope>SINGLE</affectScope>
++		<hitTime>500</hitTime>
++		<isMagic>2</isMagic>
++		<coolTime>500</coolTime>
++		<conditions>
++			<condition name="OpCanEscape" />
++		</conditions>
++		<effects>
++			<effect name="TimedRegionalScroll">
++				<itemId>93950</itemId>
++			</effect>
++		</effects>
+ 	</skill>
+ 	<skill id="40197" toLevel="5" name="Mark of Examinee">
+ 		<!-- Level 1: Stars collected: 1. You can get to the next level after obtaining 5 stars on Mark of Examinee. -->

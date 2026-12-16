@@ -477,7 +477,7 @@ async function pickClient(id) {
     renderMain();
     // Клиент 4game на штатной system — сразу предложить русский (решение автора 2026-10-21: язык выбирает пользователь).
     const lang = await api.client_language(id).catch(() => null);
-    if (lang?.supported && lang.current === 'en' && !lang.ruReady) await chooseRussianClient(id, lang.ruTextsSupported);
+    if (lang?.supported && !lang.followAppLanguage && lang.current === 'en' && !lang.ruReady) await chooseRussianClient(id, lang.ruTextsSupported);
   };
   const draw = async (refresh) => {
     box.innerHTML = `<h2>Клиент ${esc(byId(id)?.name || id)}</h2><p class="note">Ищу клиенты на дисках — до 25 секунд…</p>`;
@@ -1711,6 +1711,13 @@ async function renderLang(id) {
   if (id !== selected || !box || !r?.supported) return;
   box.hidden = false;
   const lang = r.current;
+  if (r.followAppLanguage) {
+    box.innerHTML = `<h3>Язык клиента<span class="src">${lang === 'ru' ? 'system_ru' : 'system'}</span></h3>
+      <div class="note">${r.client ? 'Язык клиента следует языку приложения.' : 'Сначала укажи папку клиента.'}</div>
+      ${r.client ? '<button class="sbtn" id="ruTexts">Подключить русские тексты…</button>' : ''}`;
+    if ($('ruTexts')) $('ruTexts').onclick = () => chooseRussianClient(id, r.ruTextsSupported, true);
+    return;
+  }
   box.innerHTML = `<h3>Язык клиента<span class="src">${lang === 'ru' ? 'system_ru' : 'system'}</span></h3>
     <div class="seg modes" id="langSeg"><button data-lang="ru" class="${lang === 'ru' ? 'on' : ''}">Русский</button><button data-lang="en" class="${lang === 'en' ? 'on' : ''}">English</button></div>
     <div class="note">${!r.client ? 'Сначала укажи папку клиента.' : lang === 'ru'

@@ -1,0 +1,74 @@
+--- a/java/org/l2jmobius/gameserver/entity/groups/Party.java
++++ b/java/org/l2jmobius/gameserver/entity/groups/Party.java
+@@ -75,6 +75,9 @@ import org.l2jmobius.gameserver.network.serverpackets.StatusUpdate;
+ import org.l2jmobius.gameserver.network.serverpackets.SystemMessage;
+ import org.l2jmobius.gameserver.util.LocationUtil;
+ 
++import static org.l2jmobius.gameserver.managers.phantom.AccountCompanions.partyQuota;
++import static org.l2jmobius.gameserver.managers.phantom.AccountCompanions.usesPartyQuota;
++
+ /**
+  * This class serves as a container for player parties.
+  * @author nuocnam
+@@ -164,11 +167,52 @@ public class Party extends AbstractPlayerGroup
+ 		return _disbanding ? 0 : Math.max(0, PlayerConfig.ALT_PARTY_MAX_MEMBERS - _members.size() - reserved);
+ 	}
+ 
++	/** Есть ли остаток общей квоты с учётом уже зарезервированного приглашения. */
++	public boolean hasCompanionQuota()
++	{
++		synchronized (_members)
++		{
++			return hasCompanionQuota(partyQuota(), null);
++		}
++	}
++
++	private boolean hasCompanionQuota(int limit, PartyRequest joining)
++	{
++		if (limit <= 0)
++		{
++			return true;
++		}
++		int count = 0;
++		for (Player member : _members)
++		{
++			if (usesPartyQuota(member))
++			{
++				count++;
++			}
++		}
++		if ((_invitation != null) && (_invitation != joining))
++		{
++			final Player pending = _invitation.getTargetPlayer();
++			if (!_members.contains(pending) && usesPartyQuota(pending))
++			{
++				count++;
++			}
++		}
++		return count < limit;
++	}
++
++	private boolean canAdmitCompanion(Player candidate, PartyRequest joining)
++	{
++		final int limit = partyQuota();
++		return (limit <= 0) || !usesPartyQuota(candidate) || hasCompanionQuota(limit, joining);
++	}
++
+ 	public boolean reserveInvitation(PartyRequest request)
+ 	{
+ 		synchronized (_members)
+ 		{
+ 			if ((_invitation != null) || !isLeader(request.getPlayer()) || (availableSlots(null) == 0) || request.getTargetPlayer().isInParty()
++				|| !canAdmitCompanion(request.getTargetPlayer(), null)
+ 				|| ((request.getPlayer().getParty() != this) && ((request.getPlayer().getParty() != null) || (_members.size() != 1))))
+ 			{
+ 				return false;
+@@ -372,7 +416,7 @@ public class Party extends AbstractPlayerGroup
+ 				// Лидер уже в списке с момента создания группы.
+ 				return player.trySetParty(this);
+ 			}
+-			if ((availableSlots(invitation) == 0) || !player.trySetParty(this))
++			if ((availableSlots(invitation) == 0) || !canAdmitCompanion(player, invitation) || !player.trySetParty(this))
+ 			{
+ 				return false;
+ 			}

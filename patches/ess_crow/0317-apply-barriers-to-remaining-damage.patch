@@ -1,0 +1,117 @@
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Creature.java b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
+index 644dc0875a8bf63fb0547114d86dff8d3b52bc86..2510a954417a3f26c2a803ffde5cf7a7d810873f 100644
+--- a/java/org/l2jmobius/gameserver/entity/actor/Creature.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
+@@ -5395,21 +5395,14 @@ public abstract class Creature extends WorldObject
+ 			boolean absorbed = false;
+ 			if (directHit && dispatcher.hasListener(EventType.ON_CREATURE_DAMAGE_MITIGATED, this))
+ 			{
+-				final DamageReturn barrier = dispatcher.notifyEvent(new OnCreatureDamageReceived(attacker, this, amount, skill, critical, false, false,
+-					EventType.ON_CREATURE_DAMAGE_MITIGATED, false), this, DamageReturn.class);
+-				if (barrier != null)
++				final DamageReturn barrier = dispatcher.mitigateDamage(new OnCreatureDamageReceived(attacker, this, amount, skill, critical, false, false,
++					EventType.ON_CREATURE_DAMAGE_MITIGATED, false));
++				if (barrier.terminate())
+ 				{
+-					if (barrier.terminate())
+-					{
+-						return;
+-					}
+-					if (barrier.override() && Double.isFinite(barrier.getDamage()))
+-					{
+-						final double remaining = Math.max(0, Math.min(amount, barrier.getDamage()));
+-						absorbed = remaining < amount;
+-						amount = remaining;
+-					}
++					return;
+ 				}
++				absorbed = barrier.getDamage() < amount;
++				amount = barrier.getDamage();
+ 			}
+ 
+ 			player.addDamageTaken(attacker, skill != null ? skill.getDisplayId() : 0, amount, isDOT, reflect);
+diff --git a/java/org/l2jmobius/gameserver/mechanics/events/EventDispatcher.java b/java/org/l2jmobius/gameserver/mechanics/events/EventDispatcher.java
+--- a/java/org/l2jmobius/gameserver/mechanics/events/EventDispatcher.java
++++ b/java/org/l2jmobius/gameserver/mechanics/events/EventDispatcher.java
+@@ -26,8 +26,10 @@ import java.util.logging.Logger;
+ 
+ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.gameserver.mechanics.events.holders.IBaseEvent;
++import org.l2jmobius.gameserver.mechanics.events.holders.actor.creature.OnCreatureDamageReceived;
+ import org.l2jmobius.gameserver.mechanics.events.listeners.AbstractEventListener;
+ import org.l2jmobius.gameserver.mechanics.events.returns.AbstractEventReturn;
++import org.l2jmobius.gameserver.mechanics.events.returns.DamageReturn;
+ 
+ /**
+  * @author UnAfraid, Mobius
+@@ -318,6 +320,54 @@ public class EventDispatcher
+ 		return callback;
+ 	}
+ 	
++	/**
++	 * Проводит остаток урона через локальные и общие барьеры.
++	 */
++	public DamageReturn mitigateDamage(OnCreatureDamageReceived event)
++	{
++		final EventType type = EventType.ON_CREATURE_DAMAGE_MITIGATED;
++		final DamageReturn local = mitigateDamage(event, event.getTarget().getListeners(type));
++		if (local.terminate() || local.abort() || (local.getDamage() == 0))
++		{
++			return local;
++		}
++		return mitigateDamage(event.withRemainingDamage(local.getDamage()), Containers.Global().getListeners(type));
++	}
++
++	private DamageReturn mitigateDamage(OnCreatureDamageReceived event, Collection<AbstractEventListener> listeners)
++	{
++		OnCreatureDamageReceived remaining = event;
++		for (AbstractEventListener listener : listeners)
++		{
++			try
++			{
++				final DamageReturn result = listener.executeEvent(remaining, DamageReturn.class);
++				if (result == null)
++				{
++					continue;
++				}
++				if (result.terminate())
++				{
++					return result;
++				}
++				if (result.override() && Double.isFinite(result.getDamage()))
++				{
++					remaining = remaining.withRemainingDamage(Math.max(0, Math.min(remaining.getDamage(), result.getDamage())));
++				}
++				if (result.abort() || (remaining.getDamage() == 0))
++				{
++					return new DamageReturn(false, true, result.abort(), remaining.getDamage());
++				}
++			}
++			catch (Exception e)
++			{
++				LOGGER.log(Level.WARNING, "Exception during notification of " + event.getType() + " listener: " + listener.getClass().getSimpleName(), e);
++			}
++		}
++
++		return new DamageReturn(false, true, false, remaining.getDamage());
++	}
++
+ 	public static EventDispatcher getInstance()
+ 	{
+ 		return SingletonHolder.INSTANCE;
+diff --git a/java/org/l2jmobius/gameserver/mechanics/events/holders/actor/creature/OnCreatureDamageReceived.java b/java/org/l2jmobius/gameserver/mechanics/events/holders/actor/creature/OnCreatureDamageReceived.java
+index f13bddba9904c9708e5402239b4be05ef4c0dbc5..5370328715306d23fa2b4c5b80e1552e33b30d30 100644
+--- a/java/org/l2jmobius/gameserver/mechanics/events/holders/actor/creature/OnCreatureDamageReceived.java
++++ b/java/org/l2jmobius/gameserver/mechanics/events/holders/actor/creature/OnCreatureDamageReceived.java
+@@ -70,6 +70,11 @@ public class OnCreatureDamageReceived implements IBaseEvent
+ 		return _damage;
+ 	}
+ 	
++	public OnCreatureDamageReceived withRemainingDamage(double damage)
++	{
++		return damage == _damage ? this : new OnCreatureDamageReceived(_attacker, _target, damage, _skill, _crit, _damageOverTime, _reflect, _type, true);
++	}
++
+ 	public Skill getSkill()
+ 	{
+ 		return _skill;

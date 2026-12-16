@@ -1,0 +1,860 @@
+diff --git a/dist/game/data/EnchantItemData.xml b/dist/game/data/EnchantItemData.xml
+index 829d4bc960d81b0dac73599bce27deb817105d01..f2402de523d6c60a54cf5fc89f592ab61210012c 100644
+--- a/dist/game/data/EnchantItemData.xml
++++ b/dist/game/data/EnchantItemData.xml
+@@ -159,7 +159,9 @@
+ 		<item id="104582" /> <!-- Immortal Ring -->
+ 		<item id="98827" /> <!-- Immortal Ring - Sealed -->
+ 		<item id="105397" /> <!-- Fafurion's Ring -->
++		<item id="105398" /> <!-- Fafurion's Ring - Sealed -->
+ 		<item id="105399" /> <!-- Valakas' Ring -->
++		<item id="105400" /> <!-- Valakas' Ring - Sealed -->
+ 	</enchant>
+ 	<!-- Scroll: Enchant Rare Accessories (Event) -->
+ 	<enchant id="94384" safeEnchant="1" scrollGroupId="3">
+@@ -186,7 +188,9 @@
+ 		<item id="104582" /> <!-- Immortal Ring -->
+ 		<item id="98827" /> <!-- Immortal Ring - Sealed -->
+ 		<item id="105397" /> <!-- Fafurion's Ring -->
++		<item id="105398" /> <!-- Fafurion's Ring - Sealed -->
+ 		<item id="105399" /> <!-- Valakas' Ring -->
++		<item id="105400" /> <!-- Valakas' Ring - Sealed -->
+ 	</enchant>
+ 	<!-- Improved Scroll: Enchant Rare Accessories -->
+ 	<enchant id="94385" safeEnchant="1" randomEnchantMin="1" randomEnchantMax="2" randomEnchantChance="10" scrollGroupId="3">
+diff --git a/dist/game/data/EnchantItemGroups.xml b/dist/game/data/EnchantItemGroups.xml
+index a10e993e012575aa29149371716d7f163d5ca162..0f7b9be183b443d224c657b8021693854783c5ce 100644
+--- a/dist/game/data/EnchantItemGroups.xml
++++ b/dist/game/data/EnchantItemGroups.xml
+@@ -572,7 +572,9 @@
+ 			<item itemId="104582" /> <!-- Immortal Ring -->
+ 			<item itemId="98827" /> <!-- Immortal Ring - Sealed -->
+ 			<item itemId="105397" /> <!-- Fafurion's Ring -->
++			<item itemId="105398" /> <!-- Fafurion's Ring - Sealed -->
+ 			<item itemId="105399" /> <!-- Valakas' Ring -->
++			<item itemId="105400" /> <!-- Valakas' Ring - Sealed -->
+ 		</enchantRate>
+ 		<enchantRate group="HELLBOUND_RING">
+ 			<item itemId="94718" /> <!-- Hellbound Ring -->
+diff --git a/dist/game/data/stats/items/105300-105399.xml b/dist/game/data/stats/items/105300-105399.xml
+index f4eabeca2d32ec20631a350b4ba79d3daaa0b022..70219ebd6cd14dd41b16ef5c379a10e580070498 100644
+--- a/dist/game/data/stats/items/105300-105399.xml
++++ b/dist/game/data/stats/items/105300-105399.xml
+@@ -2577,6 +2577,15 @@
+ 		<set name="is_sellable" val="false" />
+ 		<set name="is_freightable" val="true" />
+ 		<set name="is_stackable" val="false" />
++		<skills>
++			<skill id="50972" level="1" type="ON_ENCHANT" type_value="0" />
++			<skill id="50972" level="2" type="ON_ENCHANT" type_value="1" />
++			<skill id="50972" level="3" type="ON_ENCHANT" type_value="2" />
++			<skill id="50972" level="4" type="ON_ENCHANT" type_value="3" />
++			<skill id="50972" level="5" type="ON_ENCHANT" type_value="4" />
++			<skill id="50972" level="6" type="ON_ENCHANT" type_value="5" />
++			<skill id="50972" level="7" type="ON_ENCHANT" type_value="6" />
++		</skills>
+ 		<stats>
+ 			<stat type="mDef">80</stat>
+ 		</stats>
+@@ -2592,6 +2601,9 @@
+ 	</item>
+ 	<item id="105398" name="Fafurion's Ring" additionalName="Sealed" type="Armor">
+ 		<!-- A ring imbued with Fafurion's power. Can be enchanted with Scroll: Enchant Rare Accessories. Max enchant value: +6. <font color=ff6666>Note!</font>. Effects of two or more items with the same name do not stack -->
++		<set name="icon" val="icon.ring_of_fafurion_i00" />
++		<set name="bodypart" val="rfinger;lfinger" />
++		<set name="enchant_limit" val="6" /><set name="default_action" val="EQUIP" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="enchant_enabled" val="true" />
+@@ -2599,7 +2611,16 @@
+ 		<set name="is_dropable" val="false" />
+ 		<set name="is_sellable" val="false" />
+ 		<set name="is_freightable" val="true" />
+-		<set name="is_stackable" val="true" />
++		<set name="is_stackable" val="false" />
++		<skills>
++			<skill id="50972" level="1" type="ON_ENCHANT" type_value="0" />
++			<skill id="50972" level="2" type="ON_ENCHANT" type_value="1" />
++			<skill id="50972" level="3" type="ON_ENCHANT" type_value="2" />
++			<skill id="50972" level="4" type="ON_ENCHANT" type_value="3" />
++			<skill id="50972" level="5" type="ON_ENCHANT" type_value="4" />
++			<skill id="50972" level="6" type="ON_ENCHANT" type_value="5" />
++			<skill id="50972" level="7" type="ON_ENCHANT" type_value="6" />
++		</skills>
+ 		<stats>
+ 			<stat type="mDef">80</stat>
+ 		</stats>
+@@ -2614,6 +2635,15 @@
+ 		<set name="is_dropable" val="false" />
+ 		<set name="is_sellable" val="false" />
+ 		<set name="is_freightable" val="true" />
++		<skills>
++			<skill id="50974" level="1" type="ON_ENCHANT" type_value="0" />
++			<skill id="50974" level="2" type="ON_ENCHANT" type_value="1" />
++			<skill id="50974" level="3" type="ON_ENCHANT" type_value="2" />
++			<skill id="50974" level="4" type="ON_ENCHANT" type_value="3" />
++			<skill id="50974" level="5" type="ON_ENCHANT" type_value="4" />
++			<skill id="50974" level="6" type="ON_ENCHANT" type_value="5" />
++			<skill id="50974" level="7" type="ON_ENCHANT" type_value="6" />
++		</skills>
+ 		<stats>
+ 			<stat type="mDef">80</stat>
+ 		</stats>
+diff --git a/dist/game/data/stats/items/105400-105499.xml b/dist/game/data/stats/items/105400-105499.xml
+index 72031440612d881b3ef6304d7f3946f170633e55..f09d8a13428d8d4c701b8a68995bd3b18b7de46d 100644
+--- a/dist/game/data/stats/items/105400-105499.xml
++++ b/dist/game/data/stats/items/105400-105499.xml
+@@ -2,6 +2,9 @@
+ <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/items.xsd">
+ 	<item id="105400" name="Valakas' Ring" additionalName="Sealed" type="Armor">
+ 		<!-- A ring imbued with Valakas' power. Can be enchanted with Scroll: Enchant Rare Accessories. Max enchant value: +6. <font color=ff6666>Note!</font>. Effects of two or more items with the same name do not stack -->
++		<set name="icon" val="icon.ring_of_valakas_i00" />
++		<set name="bodypart" val="rfinger;lfinger" />
++		<set name="enchant_limit" val="6" /><set name="default_action" val="EQUIP" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="enchant_enabled" val="true" />
+@@ -9,7 +12,16 @@
+ 		<set name="is_dropable" val="false" />
+ 		<set name="is_sellable" val="false" />
+ 		<set name="is_freightable" val="true" />
+-		<set name="is_stackable" val="true" />
++		<set name="is_stackable" val="false" />
++		<skills>
++			<skill id="50974" level="1" type="ON_ENCHANT" type_value="0" />
++			<skill id="50974" level="2" type="ON_ENCHANT" type_value="1" />
++			<skill id="50974" level="3" type="ON_ENCHANT" type_value="2" />
++			<skill id="50974" level="4" type="ON_ENCHANT" type_value="3" />
++			<skill id="50974" level="5" type="ON_ENCHANT" type_value="4" />
++			<skill id="50974" level="6" type="ON_ENCHANT" type_value="5" />
++			<skill id="50974" level="7" type="ON_ENCHANT" type_value="6" />
++		</skills>
+ 		<stats>
+ 			<stat type="mDef">80</stat>
+ 		</stats>
+diff --git a/dist/game/data/stats/skills/50900-50999.xml b/dist/game/data/stats/skills/50900-50999.xml
+index 21cc9cb69227633c14e968692f39c463983bd405..b6f65506fa592b7846ca3f8148faa9f701048edd 100644
+--- a/dist/game/data/stats/skills/50900-50999.xml
++++ b/dist/game/data/stats/skills/50900-50999.xml
+@@ -1290,13 +1290,6 @@
+ 		<operateType>A2</operateType>
+ 	</skill>
+ 	<skill id="50972" toLevel="7" name="Fafurion's Ring">
+-		<!-- Level 1: A ring imbued with Fafurion's power. <<font color="00FF00">Base effect</font>>. Max MP +40. P. Atk. +10%. M. Atk. +10%. Skill Power +5%. Hold Atk. Rate +20%. Fear Atk. Rate +20%. Knockback/ Knockdown Atk. Rate +5%. Hold Resistance +20%. Fear Resistance +20%. Knockback/ Knockdown Resistance +5% -->
+-		<!-- Level 2: A ring imbued with Fafurion's power. <<font color="00FF00">Base effect</font>>. Max MP +60. P. Atk. +12%. M. Atk. +12%. Skill Power +8%. Hold Atk. Rate +20%. Fear Atk. Rate +20%. Knockback/ Knockdown Atk. Rate +5%. Hold Resistance +20%. Fear Resistance +20%. Knockback/ Knockdown Resistance +5% -->
+-		<!-- Level 3: A ring imbued with Fafurion's power. <<font color="00FF00">Base effect</font>>. Max MP +80. P. Atk. +15%. M. Atk. +15%. Skill Power +12%. Hold Atk. Rate +20%. Fear Atk. Rate +20%. Knockback/ Knockdown Atk. Rate +5%. Hold Resistance +20%. Fear Resistance +20%. Knockback/ Knockdown Resistance +5% -->
+-		<!-- Level 4: A ring imbued with Fafurion's power. <<font color="00FF00">Base effect</font>>. Max MP +100. P. Atk. +18%. M. Atk. +18%. P. Def. +100. M. Def. +100. Skill Power +16%. Skill cooldown +1000. Hold Atk. Rate +25%. Fear Atk. Rate +25%. Knockback/ Knockdown Atk. Rate +5%. Hold Resistance +25%. Fear Resistance +25%. Knockback/ Knockdown Resistance +5% -->
+-		<!-- Level 5: A ring imbued with Fafurion's power. <<font color="00FF00">Base effect</font>>. Max MP +120. P. Atk. +22%. M. Atk. +22%. P. Def. +200. M. Def. +200. Skill Power +20%. Skill cooldown +1200. Hold Atk. Rate +25%. Fear Atk. Rate +25%. Knockback/ Knockdown Atk. Rate +10%. Hold Resistance +25%. Fear Resistance +25%. Knockback/ Knockdown Resistance +10% -->
+-		<!-- Level 6: A ring imbued with Fafurion's power. <<font color="00FF00">Base effect</font>>. Max MP +140. CON +1401. MEN +1402. P. Atk. +26%. M. Atk. +26%. P. Def. +300. M. Def. +300. Skill Power +25%. Skill cooldown +1400. Hold Atk. Rate +30%. Fear Atk. Rate +30%. Knockback/ Knockdown Atk. Rate +15%. Hold Resistance +30%. Fear Resistance +30%. Knockback/ Knockdown Resistance +15%. <<font color="FF8000">Special effect</font>>. <font color="00FF00">Fafurion's Power Lv. 1</font>. Buff: On attack, the caster's PvP damage bonus +20%. Trigger rate: 1%. Duration: 5 sec. -->
+-		<!-- Level 7: A ring imbued with Fafurion's power. <<font color="00FF00">Base effect</font>>. Max MP +160. CON +1601. MEN +1602. P. Atk. +30%. M. Atk. +30%. P. Def. +500. M. Def. +500. Skill Power +30%. Skill cooldown +1600. Hold Atk. Rate +35%. Fear Atk. Rate +35%. Knockback/ Knockdown Atk. Rate +20%. Hold Resistance +35%. Fear Resistance +35%. Knockback/ Knockdown Resistance +20%. <<font color="FF8000">Special effect</font>>. <font color="00FF00">Fafurion's Power Lv. 2</font>. Buff: On attack, the caster's PvP damage bonus +25%, damage +3%. Trigger rate: 1%. Duration: 5 sec. -->
+ 		<icon>
+ 			<value level="1">icon.ring_of_fafurion_i00</value>
+ 			<value level="2">icon.ring_of_fafurion_i00</value>
+@@ -1306,7 +1299,298 @@
+ 			<value level="6">icon.ring_of_fafurion_i02</value>
+ 			<value level="7">icon.ring_of_fafurion_i03</value>
+ 		</icon>
+-		<operateType>A2</operateType>
++		<operateType>P</operateType>
++		<effects>
++			<effect name="MaxMp">
++				<amount>
++					<value level="1">40</value>
++					<value level="2">60</value>
++					<value level="3">80</value>
++					<value level="4">100</value>
++					<value level="5">120</value>
++					<value level="6">140</value>
++					<value level="7">160</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="PhysicalAttack">
++				<amount>
++					<value level="1">10</value>
++					<value level="2">12</value>
++					<value level="3">15</value>
++					<value level="4">18</value>
++					<value level="5">22</value>
++					<value level="6">26</value>
++					<value level="7">30</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="MagicalAttack">
++				<amount>
++					<value level="1">10</value>
++					<value level="2">12</value>
++					<value level="3">15</value>
++					<value level="4">18</value>
++					<value level="5">22</value>
++					<value level="6">26</value>
++					<value level="7">30</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PhysicalSkillPower">
++				<amount>
++					<value level="1">5</value>
++					<value level="2">8</value>
++					<value level="3">12</value>
++					<value level="4">16</value>
++					<value level="5">20</value>
++					<value level="6">25</value>
++					<value level="7">30</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="MagicalSkillPower">
++				<amount>
++					<value level="1">5</value>
++					<value level="2">8</value>
++					<value level="3">12</value>
++					<value level="4">16</value>
++					<value level="5">20</value>
++					<value level="6">25</value>
++					<value level="7">30</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="AttackTrait">
++				<HOLD>
++					<value level="1">20</value>
++					<value level="2">20</value>
++					<value level="3">20</value>
++					<value level="4">25</value>
++					<value level="5">25</value>
++					<value level="6">30</value>
++					<value level="7">35</value>
++				</HOLD>
++				<FEAR>
++					<value level="1">20</value>
++					<value level="2">20</value>
++					<value level="3">20</value>
++					<value level="4">25</value>
++					<value level="5">25</value>
++					<value level="6">30</value>
++					<value level="7">35</value>
++				</FEAR>
++				<KNOCKBACK>
++					<value level="1">5</value>
++					<value level="2">5</value>
++					<value level="3">5</value>
++					<value level="4">5</value>
++					<value level="5">10</value>
++					<value level="6">15</value>
++					<value level="7">20</value>
++				</KNOCKBACK>
++				<KNOCKDOWN>
++					<value level="1">5</value>
++					<value level="2">5</value>
++					<value level="3">5</value>
++					<value level="4">5</value>
++					<value level="5">10</value>
++					<value level="6">15</value>
++					<value level="7">20</value>
++				</KNOCKDOWN>
++			</effect>
++			<effect name="DefenceTrait">
++				<HOLD>
++					<value level="1">20</value>
++					<value level="2">20</value>
++					<value level="3">20</value>
++					<value level="4">25</value>
++					<value level="5">25</value>
++					<value level="6">30</value>
++					<value level="7">35</value>
++				</HOLD>
++				<FEAR>
++					<value level="1">20</value>
++					<value level="2">20</value>
++					<value level="3">20</value>
++					<value level="4">25</value>
++					<value level="5">25</value>
++					<value level="6">30</value>
++					<value level="7">35</value>
++				</FEAR>
++				<KNOCKBACK>
++					<value level="1">5</value>
++					<value level="2">5</value>
++					<value level="3">5</value>
++					<value level="4">5</value>
++					<value level="5">10</value>
++					<value level="6">15</value>
++					<value level="7">20</value>
++				</KNOCKBACK>
++				<KNOCKDOWN>
++					<value level="1">5</value>
++					<value level="2">5</value>
++					<value level="3">5</value>
++					<value level="4">5</value>
++					<value level="5">10</value>
++					<value level="6">15</value>
++					<value level="7">20</value>
++				</KNOCKDOWN>
++			</effect>
++			<effect name="PhysicalDefence">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">0</value>
++					<value level="4">100</value>
++					<value level="5">200</value>
++					<value level="6">300</value>
++					<value level="7">500</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MagicalDefence">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">0</value>
++					<value level="4">100</value>
++					<value level="5">200</value>
++					<value level="6">300</value>
++					<value level="7">500</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="Reuse">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">0</value>
++					<value level="4">-5</value>
++					<value level="5">-7</value>
++					<value level="6">-10</value>
++					<value level="7">-15</value>
++				</amount>
++				<mode>PER</mode>
++				<magicType>0</magicType>
++			</effect>
++			<effect name="StatUp">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">0</value>
++					<value level="4">0</value>
++					<value level="5">0</value>
++					<value level="6">1</value>
++					<value level="7">2</value>
++				</amount>
++				<stat>CON</stat>
++			</effect>
++			<effect name="StatUp">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">0</value>
++					<value level="4">0</value>
++					<value level="5">0</value>
++					<value level="6">1</value>
++					<value level="7">2</value>
++				</amount>
++				<stat>MEN</stat>
++			</effect>
++			<effect name="TriggerAccessoryOnAttack" fromLevel="6" toLevel="6">
++				<targetType>SELF</targetType>
++				<chance>1</chance>
++				<skillId>50973</skillId>
++				<skillLevel>1</skillLevel>
++				<allowSkillAttack>true</allowSkillAttack>
++			</effect>
++			<effect name="TriggerAccessoryOnAttack" fromLevel="7" toLevel="7">
++				<targetType>SELF</targetType>
++				<chance>1</chance>
++				<skillId>50973</skillId>
++				<skillLevel>2</skillLevel>
++				<allowSkillAttack>true</allowSkillAttack>
++			</effect>
++			<effect name="Reuse">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">0</value>
++					<value level="4">-5</value>
++					<value level="5">-7</value>
++					<value level="6">-10</value>
++					<value level="7">-15</value>
++				</amount>
++				<mode>PER</mode>
++				<magicType>1</magicType>
++			</effect>
++			<effect name="Reuse">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">0</value>
++					<value level="4">-5</value>
++					<value level="5">-7</value>
++					<value level="6">-10</value>
++					<value level="7">-15</value>
++				</amount>
++				<mode>PER</mode>
++				<magicType>2</magicType>
++			</effect>
++			<effect name="Reuse">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">0</value>
++					<value level="4">-5</value>
++					<value level="5">-7</value>
++					<value level="6">-10</value>
++					<value level="7">-15</value>
++				</amount>
++				<mode>PER</mode>
++				<magicType>3</magicType>
++			</effect>
++			<effect name="Reuse">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">0</value>
++					<value level="4">-5</value>
++					<value level="5">-7</value>
++					<value level="6">-10</value>
++					<value level="7">-15</value>
++				</amount>
++				<mode>PER</mode>
++				<magicType>4</magicType>
++			</effect>
++			<effect name="Reuse">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">0</value>
++					<value level="4">-5</value>
++					<value level="5">-7</value>
++					<value level="6">-10</value>
++					<value level="7">-15</value>
++				</amount>
++				<mode>PER</mode>
++				<magicType>5</magicType>
++			</effect>
++			<effect name="Reuse">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">0</value>
++					<value level="4">-5</value>
++					<value level="5">-7</value>
++					<value level="6">-10</value>
++					<value level="7">-15</value>
++				</amount>
++				<mode>PER</mode>
++				<magicType>6</magicType>
++			</effect>
++		</effects>
+ 	</skill>
+ 	<skill id="50973" toLevel="2" name="Fafurion's Power">
+ 		<!-- Level 1: PvP damage bonus +20% -->
+@@ -1315,11 +1599,69 @@
+ 			<value level="1">icon.ring_of_fafurion_i02</value>
+ 			<value level="2">icon.ring_of_fafurion_i03</value>
+ 		</icon>
+-		<operateType>A1</operateType>
++		<operateType>A2</operateType>
++		<targetType>SELF</targetType>
++		<affectScope>SINGLE</affectScope>
++		<abnormalTime>5</abnormalTime>
+ 		<hitTime>1000</hitTime>
++		<effects>
++			<effect name="PvpPhysicalAttackDamageBonus">
++				<amount>
++					<value level="1">20</value>
++					<value level="2">28</value>
++				</amount>
++			</effect>
++			<effect name="PvpPhysicalSkillDamageBonus">
++				<amount>
++					<value level="1">20</value>
++					<value level="2">28</value>
++				</amount>
++			</effect>
++			<effect name="PvpMagicalSkillDamageBonus">
++				<amount>
++					<value level="1">20</value>
++					<value level="2">28</value>
++				</amount>
++			</effect>
++			<effect name="PvePhysicalAttackDamageBonus">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">3</value>
++				</amount>
++			</effect>
++			<effect name="PveRaidPhysicalAttackDamageBonus">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">3</value>
++				</amount>
++			</effect>
++			<effect name="PvePhysicalSkillDamageBonus">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">3</value>
++				</amount>
++			</effect>
++			<effect name="PveRaidPhysicalSkillDamageBonus">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">3</value>
++				</amount>
++			</effect>
++			<effect name="PveMagicalSkillDamageBonus">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">3</value>
++				</amount>
++			</effect>
++			<effect name="PveRaidMagicalSkillDamageBonus">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">3</value>
++				</amount>
++			</effect>
++		</effects>
+ 	</skill>
+ 	<skill id="50974" toLevel="7" name="Valakas' Ring">
+-		<!-- A ring imbued with Valakas' power. -->
+ 		<icon>
+ 			<value level="1">icon.ring_of_valakas_i00</value>
+ 			<value level="2">icon.ring_of_valakas_i00</value>
+@@ -1329,7 +1671,252 @@
+ 			<value level="6">icon.ring_of_valakas_i02</value>
+ 			<value level="7">icon.ring_of_valakas_i03</value>
+ 		</icon>
+-		<operateType>A2</operateType>
++		<operateType>P</operateType>
++		<effects>
++			<effect name="MaxMp">
++				<amount>
++					<value level="1">40</value>
++					<value level="2">60</value>
++					<value level="3">80</value>
++					<value level="4">100</value>
++					<value level="5">120</value>
++					<value level="6">140</value>
++					<value level="7">160</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="StatUp">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">0</value>
++					<value level="4">0</value>
++					<value level="5">0</value>
++					<value level="6">1</value>
++					<value level="7">2</value>
++				</amount>
++				<stat>DEX</stat>
++			</effect>
++			<effect name="StatUp">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">0</value>
++					<value level="4">0</value>
++					<value level="5">0</value>
++					<value level="6">1</value>
++					<value level="7">2</value>
++				</amount>
++				<stat>WIT</stat>
++			</effect>
++			<effect name="PhysicalAttack">
++				<amount>
++					<value level="1">2</value>
++					<value level="2">4</value>
++					<value level="3">6</value>
++					<value level="4">8</value>
++					<value level="5">10</value>
++					<value level="6">12</value>
++					<value level="7">15</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PhysicalAttack">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">100</value>
++					<value level="4">150</value>
++					<value level="5">200</value>
++					<value level="6">250</value>
++					<value level="7">300</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MagicalAttack">
++				<amount>
++					<value level="1">2</value>
++					<value level="2">4</value>
++					<value level="3">6</value>
++					<value level="4">8</value>
++					<value level="5">10</value>
++					<value level="6">12</value>
++					<value level="7">15</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="MagicalAttack">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">100</value>
++					<value level="4">150</value>
++					<value level="5">200</value>
++					<value level="6">250</value>
++					<value level="7">300</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="PhysicalDefence">
++				<amount>
++					<value level="1">100</value>
++					<value level="2">200</value>
++					<value level="3">300</value>
++					<value level="4">400</value>
++					<value level="5">600</value>
++					<value level="6">800</value>
++					<value level="7">1000</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MagicalDefence">
++				<amount>
++					<value level="1">100</value>
++					<value level="2">200</value>
++					<value level="3">300</value>
++					<value level="4">400</value>
++					<value level="5">600</value>
++					<value level="6">800</value>
++					<value level="7">1000</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="CriticalDamage">
++				<amount>
++					<value level="1">2</value>
++					<value level="2">5</value>
++					<value level="3">8</value>
++					<value level="4">11</value>
++					<value level="5">14</value>
++					<value level="6">17</value>
++					<value level="7">20</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="MagicCriticalDamage">
++				<amount>
++					<value level="1">2</value>
++					<value level="2">5</value>
++					<value level="3">8</value>
++					<value level="4">11</value>
++					<value level="5">14</value>
++					<value level="6">17</value>
++					<value level="7">20</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PhysicalSkillCriticalDamage">
++				<amount>
++					<value level="1">2</value>
++					<value level="2">5</value>
++					<value level="3">8</value>
++					<value level="4">11</value>
++					<value level="5">14</value>
++					<value level="6">17</value>
++					<value level="7">20</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PhysicalSkillPower">
++				<amount>
++					<value level="1">2</value>
++					<value level="2">3</value>
++					<value level="3">4</value>
++					<value level="4">6</value>
++					<value level="5">8</value>
++					<value level="6">10</value>
++					<value level="7">12</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="MagicalSkillPower">
++				<amount>
++					<value level="1">2</value>
++					<value level="2">3</value>
++					<value level="3">4</value>
++					<value level="4">6</value>
++					<value level="5">8</value>
++					<value level="6">10</value>
++					<value level="7">12</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="ChargedShotDamage">
++				<amount>
++					<value level="1">2</value>
++					<value level="2">3</value>
++					<value level="3">4</value>
++					<value level="4">5</value>
++					<value level="5">6</value>
++					<value level="6">8</value>
++					<value level="7">10</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="AttackTrait">
++				<KNOCKBACK>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">0</value>
++					<value level="4">0</value>
++					<value level="5">3</value>
++					<value level="6">5</value>
++					<value level="7">10</value>
++				</KNOCKBACK>
++				<KNOCKDOWN>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">0</value>
++					<value level="4">0</value>
++					<value level="5">3</value>
++					<value level="6">5</value>
++					<value level="7">10</value>
++				</KNOCKDOWN>
++			</effect>
++			<effect name="DefenceTrait">
++				<KNOCKBACK>
++					<value level="1">3</value>
++					<value level="2">5</value>
++					<value level="3">7</value>
++					<value level="4">10</value>
++					<value level="5">10</value>
++					<value level="6">10</value>
++					<value level="7">10</value>
++				</KNOCKBACK>
++				<KNOCKDOWN>
++					<value level="1">3</value>
++					<value level="2">5</value>
++					<value level="3">7</value>
++					<value level="4">10</value>
++					<value level="5">10</value>
++					<value level="6">10</value>
++					<value level="7">10</value>
++				</KNOCKDOWN>
++				<FEAR>
++					<value level="1">1</value>
++					<value level="2">3</value>
++					<value level="3">5</value>
++					<value level="4">7</value>
++					<value level="5">9</value>
++					<value level="6">12</value>
++					<value level="7">15</value>
++				</FEAR>
++			</effect>
++			<effect name="TriggerAccessoryOnAttack" fromLevel="6" toLevel="6">
++				<targetType>SELF</targetType>
++				<chance>1</chance>
++				<skillId>50979</skillId>
++				<skillLevel>1</skillLevel>
++				<allowSkillAttack>true</allowSkillAttack>
++			</effect>
++			<effect name="TriggerAccessoryOnAttack" fromLevel="7" toLevel="7">
++				<targetType>SELF</targetType>
++				<chance>1</chance>
++				<skillId>50979</skillId>
++				<skillLevel>2</skillLevel>
++				<allowSkillAttack>true</allowSkillAttack>
++			</effect>
++		</effects>
+ 	</skill>
+ 	<skill id="50975" toLevel="7" name="Lindvior's Earring">
+ 		<!-- An earring imbued with Lindvior's power. -->
+@@ -1404,4 +1991,67 @@
+ 		</icon>
+ 		<operateType>A2</operateType>
+ 	</skill>
++	<skill id="50979" name="Valakas Will" toLevel="2">
++		<icon>icon.ring_of_valakas_i02</icon>
++		<operateType>A2</operateType>
++		<targetType>SELF</targetType>
++		<affectScope>SINGLE</affectScope>
++		<abnormalTime>5</abnormalTime>
++		<effects>
++			<effect name="PvpPhysicalAttackDamageBonus">
++				<amount>
++					<value level="1">5</value>
++					<value level="2">8</value>
++				</amount>
++			</effect>
++			<effect name="PvpPhysicalSkillDamageBonus">
++				<amount>
++					<value level="1">5</value>
++					<value level="2">8</value>
++				</amount>
++			</effect>
++			<effect name="PvpMagicalSkillDamageBonus">
++				<amount>
++					<value level="1">5</value>
++					<value level="2">8</value>
++				</amount>
++			</effect>
++			<effect name="PvePhysicalAttackDamageBonus">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">3</value>
++				</amount>
++			</effect>
++			<effect name="PveRaidPhysicalAttackDamageBonus">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">3</value>
++				</amount>
++			</effect>
++			<effect name="PvePhysicalSkillDamageBonus">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">3</value>
++				</amount>
++			</effect>
++			<effect name="PveRaidPhysicalSkillDamageBonus">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">3</value>
++				</amount>
++			</effect>
++			<effect name="PveMagicalSkillDamageBonus">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">3</value>
++				</amount>
++			</effect>
++			<effect name="PveRaidMagicalSkillDamageBonus">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">3</value>
++				</amount>
++			</effect>
++		</effects>
++	</skill>
+ </list>
+\ No newline at end of file
+diff --git a/java/org/l2jmobius/gameserver/entity/item/instance/Item.java b/java/org/l2jmobius/gameserver/entity/item/instance/Item.java
+index f91a29846b97f2648523d430b678e1a5aad0a4d8..e6391103b569f72383699b3abad604ecf2bdff9a 100644
+--- a/java/org/l2jmobius/gameserver/entity/item/instance/Item.java
++++ b/java/org/l2jmobius/gameserver/entity/item/instance/Item.java
+@@ -1025,6 +1025,8 @@ public class Item extends WorldObject
+ 			case 6662, 95329 -> 50445;
+ 			case 91550, 95333 -> 50450;
+ 			case 96600, 97074 -> 50555;
++			case 105397, 105398 -> 50972;
++			case 105399, 105400 -> 50974;
+ 			default -> 0;
+ 		};
+ 	}

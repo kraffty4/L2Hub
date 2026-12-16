@@ -1,0 +1,85 @@
+diff --git a/dist/game/data/scripts/ai/bosses/SevenSignsRBs/SevenSignsRBs.java b/dist/game/data/scripts/ai/bosses/SevenSignsRBs/SevenSignsRBs.java
+--- a/dist/game/data/scripts/ai/bosses/SevenSignsRBs/SevenSignsRBs.java
++++ b/dist/game/data/scripts/ai/bosses/SevenSignsRBs/SevenSignsRBs.java
+@@ -21,6 +21,8 @@
+ package ai.bosses.SevenSignsRBs;
+ 
+ import java.util.List;
++import java.util.function.Consumer;
++import java.util.function.Predicate;
+ 
+ import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.entity.Location;
+@@ -105,16 +107,10 @@
+ 					}
+ 					else
+ 					{
+-						for (Player member : members)
+-						{
+-							if (!member.isInsideRadius3D(npc, 1000))
+-							{
+-								player.sendMessage("Player " + member.getName() + " must go closer to Gatekeeper Spirit.");
+-								break;
+-							}
+-							
+-							member.teleToLocation(TELEPORT_TO_ANAKIM);
+-						}
++						SevenSignsPartyEntry.move(members, member -> member.isInsideRadius3D(npc, 1000),
++							member -> player.sendMessage(SevenSignsPartyEntry.distanceMessage(
++								MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang()), member.getName())),
++							member -> member.teleToLocation(TELEPORT_TO_ANAKIM));
+ 					}
+ 				}
+ 				else if (player.isGM())
+@@ -153,16 +149,10 @@
+ 					}
+ 					else
+ 					{
+-						for (Player member : members)
+-						{
+-							if (!member.isInsideRadius3D(npc, 1000))
+-							{
+-								player.sendMessage("Player " + member.getName() + " must go closer to Gatekeeper Spirit.");
+-								break;
+-							}
+-							
+-							member.teleToLocation(TELEPORT_TO_LILITH);
+-						}
++						SevenSignsPartyEntry.move(members, member -> member.isInsideRadius3D(npc, 1000),
++							member -> player.sendMessage(SevenSignsPartyEntry.distanceMessage(
++								MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang()), member.getName())),
++							member -> member.teleToLocation(TELEPORT_TO_LILITH));
+ 					}
+ 				}
+ 				else if (player.isGM())
+@@ -288,3 +278,30 @@
+ 		new SevenSignsRBs();
+ 	}
+ }
++
++final class SevenSignsPartyEntry
++{
++	private SevenSignsPartyEntry()
++	{
++	}
++	
++	static <T> void move(List<T> members, Predicate<T> isNear, Consumer<T> tooFar, Consumer<T> teleport)
++	{
++		final List<T> group = List.copyOf(members);
++		for (T member : group)
++		{
++			if (!isNear.test(member))
++			{
++				tooFar.accept(member);
++				return;
++			}
++		}
++		group.forEach(teleport);
++	}
++	
++	static String distanceMessage(boolean russian, String member)
++	{
++		return russian ? "Игроку «" + member + "» нужно подойти ближе к Духу Хранителя Портала."
++			: "Player " + member + " must go closer to Gatekeeper Spirit.";
++	}
++}

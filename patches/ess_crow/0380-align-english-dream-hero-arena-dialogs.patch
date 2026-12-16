@@ -1,0 +1,97 @@
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/DreamDungeon/DreamPriestess/34304-02.htm b/dist/game/data/lang/ru/data/scripts/instances/DreamDungeon/DreamPriestess/34304-02.htm
+index ce33976e80356b2bbbead1e927edc41beab6f51a..bca136ac415ffb01b48e3db61c591c6a04d255da 100644
+--- a/dist/game/data/lang/ru/data/scripts/instances/DreamDungeon/DreamPriestess/34304-02.htm
++++ b/dist/game/data/lang/ru/data/scripts/instances/DreamDungeon/DreamPriestess/34304-02.htm
+@@ -1,6 +1,6 @@
+ <html><body>Жрица Снов:<br>
+ <font color="LEVEL">Вы собираетесь войти группой, без командного канала.</font><br>
+-Для входа нужна группа из 2–10 персонажей.<br>
++Для входа в группе нужны как минимум два персонажа.<br>
+ Готовы отправиться в путь?<br>
+ <Button ALIGN="LEFT" ICON="NORMAL" action="bypass -h Script DreamPriestess enter_dream_dungeon party_confirm">Войти в Подземелье Грёз</button>
+ <Button ALIGN="LEFT" ICON="RETURN" action="bypass -h Script DreamPriestess back">Назад</button>
+diff --git a/dist/game/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-cloakNo.html b/dist/game/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-cloakNo.html
+index e7690989a61e3c16f2314d23d952397f18e058a0..ab4e9b3f259090773182391a6c0fd2da23eee814 100644
+--- a/dist/game/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-cloakNo.html
++++ b/dist/game/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-cloakNo.html
+@@ -1,9 +1,9 @@
+ <html><body scroll="no">
+ <table border=0 cellpadding=0 cellspacing=0 width=292 height=358 background="L2UI_CH3.refinewnd_back_Pattern">
+ 	<tr><td height=34></td></tr>
+-	<tr><td align=center>The cloak is only for the top three.</td></tr>
++	<tr><td align=center>The cloak is awarded for first place.</td></tr>
+ 	<tr><td height=10></td></tr>
+-	<tr><td align=center>Try to be in the top 3.</td></tr>
++	<tr><td align=center>Try for first place next time.</td></tr>
+ 	<tr><td height=34></td></tr>
+ 	<tr><td align=center><button action="bypass -h Script MonumentOfHeroes index" value="Back" width=200 height=31 back="L2UI_CT1.OlympiadWnd_DF_Back_Down" fore="L2UI_CT1.OlympiadWnd_DF_Back"></td></tr>
+ 	<tr><td height=200></td></tr>
+diff --git a/dist/game/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-reward.html b/dist/game/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-reward.html
+index 6cda234c6d7253a029ad543038723d70b991cbf0..d6a7937a2edfec131ee43a7f11d3ff80ee1cd694 100644
+--- a/dist/game/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-reward.html
++++ b/dist/game/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-reward.html
+@@ -5,13 +5,13 @@
+ 	<tr><td height=10></td></tr>
+ 	<tr><td align=center>You may select the weapon and use it.</td></tr>
+ 	<tr><td height=30></td></tr>
+-	<tr><td align=center>Also, ranks 1 to 3 of each class </td></tr>
++	<tr><td align=center>The first-ranked player of each class</td></tr>
+ 	<tr><td height=10></td></tr>
+ 	<tr><td align=center>may receive a cloak.</td></tr>
+ 	<tr><td height=54></td></tr>
+ 	<tr><td align=center><button action="bypass -h Script MonumentOfHeroes heroCirclet" value="Receive a Circlet" width=200 height=31 back="L2UI_CT1.OlympiadWnd_DF_Reward_Down" fore="L2UI_CT1.OlympiadWnd_DF_Reward"></td></tr>
+ 	<tr><td align=center><button action="bypass -h Script MonumentOfHeroes heroWeapon" value="Receive a Weapon" width=200 height=31 back="L2UI_CT1.OlympiadWnd_DF_HeroConfirm_Down" fore="L2UI_CT1.OlympiadWnd_DF_HeroConfirm"></td></tr>
+-	<tr><td align=center><button action="bypass -h Script MonumentOfHeroes receiveCloak" value="Receive a Cloak (1st to 3rd Place)" width=200 height=31 back="L2UI_CT1.OlympiadWnd_DF_Reward_Down" fore="L2UI_CT1.OlympiadWnd_DF_Reward"></td></tr>
++	<tr><td align=center><button action="bypass -h Script MonumentOfHeroes receiveCloak" value="Receive a Cloak (1st Place)" width=200 height=31 back="L2UI_CT1.OlympiadWnd_DF_Reward_Down" fore="L2UI_CT1.OlympiadWnd_DF_Reward"></td></tr>
+ 	<tr><td height=20></td></tr>
+ 	<tr><td align=center><button action="bypass -h Script MonumentOfHeroes index" value="Back" width=200 height=31 back="L2UI_CT1.OlympiadWnd_DF_Back_Down" fore="L2UI_CT1.OlympiadWnd_DF_Back"></td></tr> <tr><td height=40></td></tr>
+ </table>
+diff --git a/dist/game/data/scripts/instances/DreamDungeon/DreamPriestess/34304-02.htm b/dist/game/data/scripts/instances/DreamDungeon/DreamPriestess/34304-02.htm
+index 0eaf34a022ed8f0de89bde7880f837cea2fc9ff3..3c09328b057459a611d4dd7dd5916c3884f50cc8 100644
+--- a/dist/game/data/scripts/instances/DreamDungeon/DreamPriestess/34304-02.htm
++++ b/dist/game/data/scripts/instances/DreamDungeon/DreamPriestess/34304-02.htm
+@@ -1,6 +1,6 @@
+ <html><body>Dream Priestess:<br>
+ <font color="LEVEL">You are going to enter as part of a group, not a command channel.</font><br>
+-In this case, there should be no more than 5 warriors in the group...<br>
++Your party needs at least 2 members.<br>
+ It will be a difficult journey. Do you want to test your strength?<br>
+ <Button ALIGN="LEFT" ICON="NORMAL" action="bypass -h Script DreamPriestess enter_dream_dungeon party_confirm">Enter the dream</button>
+ <Button ALIGN="LEFT" ICON="RETURN" action="bypass -h Script DreamPriestess back">Back</button>
+diff --git a/dist/game/data/scripts/instances/DreamDungeon/DreamPriestess/34304-noreq.htm b/dist/game/data/scripts/instances/DreamDungeon/DreamPriestess/34304-noreq.htm
+index 0b8f4107701af47215855a2ae750632206a7aa43..969b5543df28719f9a92216bb6c2db9ebb9f2a64 100644
+--- a/dist/game/data/scripts/instances/DreamDungeon/DreamPriestess/34304-noreq.htm
++++ b/dist/game/data/scripts/instances/DreamDungeon/DreamPriestess/34304-noreq.htm
+@@ -1,5 +1,5 @@
+ <html><body>Dream Priestess:<br>
+ You're very confident, I'll give you that. But are you really sure that you're strong enough?
+ The Dreamland is dangerous, and you won't be able to navigate it alone.<br>
+-Gather a party or a command channel of <font color="LEVEL">2-5 people whose level is 76 or higher</font>.
++Gather a party or a command channel of <font color="LEVEL">2-10 people of Lv. 76 or higher</font>.
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/instances/DreamDungeon/DreamPriestess/34304.htm b/dist/game/data/scripts/instances/DreamDungeon/DreamPriestess/34304.htm
+index 01d43fa9c56fcae0d59c72c3d63aa6f540887479..a3b75d8831829fa9be9486c0f6926c860db038de 100644
+--- a/dist/game/data/scripts/instances/DreamDungeon/DreamPriestess/34304.htm
++++ b/dist/game/data/scripts/instances/DreamDungeon/DreamPriestess/34304.htm
+@@ -2,7 +2,7 @@
+ Greetings! I am the Dream Priestess, and I'll be your guide in the Dreamland.<br>
+ I help those who are willing to enter the Dream Dungeon.<br>
+ But the journey there is dangerous. You have to gather <font color="LEVEL">a party</font> or <font color="LEVEL">a command channel</font> of 2-10 people whose level is <font color="LEVEL">76 or higher</font>. I won't let you in, otherwise.<br>
+-To prevent a potential invasion in the Dreamland, the Dream Dungeon gates are opened only once a week.<br>
++After you clear the dungeon, entry becomes available again on Wednesday at 06:30 server time.<br>
+ Are you ready to go inside?<br>
+ <Button ALIGN="LEFT" ICON="NORMAL" action="bypass -h Script DreamPriestess enter_dream_dungeon">Enter the dream</button>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/instances/MonsterArena/30204-01.htm b/dist/game/data/scripts/instances/MonsterArena/30204-01.htm
+index 09feb287674d26b34de9c2932c700d1d850af343..7503afc01f14d865af0e6757819ca72ea0b7352c 100644
+--- a/dist/game/data/scripts/instances/MonsterArena/30204-01.htm
++++ b/dist/game/data/scripts/instances/MonsterArena/30204-01.htm
+@@ -1,4 +1,4 @@
+ <html><body>Supplies:<br>
+-One character can obtain only 1 Arena's Supply Item. Only characters of Lv 40 and highter can open Supplies.<br>
++Arena participants of Lv. 40 or higher can open supplies. Each chest rewards one character.<br>
+ <Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script MonsterArena supply_reward">Open Supplies</Button>
+ </body></html>
+\ No newline at end of file

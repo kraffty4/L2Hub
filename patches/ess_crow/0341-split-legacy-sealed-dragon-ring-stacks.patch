@@ -1,0 +1,123 @@
+diff --git a/java/org/l2jmobius/gameserver/GameServer.java b/java/org/l2jmobius/gameserver/GameServer.java
+index 4f4e430f5d5e1e3b06c8324e87e12c0f7238c877..3ed6cbc4396fa7d299609eb6b19e3cc4ea145f63 100644
+--- a/java/org/l2jmobius/gameserver/GameServer.java
++++ b/java/org/l2jmobius/gameserver/GameServer.java
+@@ -189,6 +189,7 @@ import org.l2jmobius.gameserver.managers.PrecautionaryRestartManager;
+ import org.l2jmobius.gameserver.managers.PremiumManager;
+ import org.l2jmobius.gameserver.managers.PrivateStoreHistoryManager;
+ import org.l2jmobius.gameserver.managers.PunishmentManager;
++import org.l2jmobius.gameserver.managers.SealedDragonRingStacks;
+ import org.l2jmobius.gameserver.managers.PurgeRankingManager;
+ import org.l2jmobius.gameserver.managers.RankManager;
+ import org.l2jmobius.gameserver.managers.RankingPowerManager;
+@@ -267,6 +268,7 @@ public class GameServer
+ 		
+ 		printSection("IdManager");
+ 		IdManager.getInstance();
++		SealedDragonRingStacks.split();
+ 		
+ 		printSection("Scripting Engine");
+ 		EventDispatcher.getInstance();
+diff --git a/java/org/l2jmobius/gameserver/managers/SealedDragonRingStacks.java b/java/org/l2jmobius/gameserver/managers/SealedDragonRingStacks.java
+new file mode 100644
+--- /dev/null
++++ b/java/org/l2jmobius/gameserver/managers/SealedDragonRingStacks.java
+@@ -0,0 +1,98 @@
++/*
++ * Copyright (c) 2013 L2jMobius
++ * 
++ * Permission is hereby granted, free of charge, to any person obtaining a copy
++ * of this software and associated documentation files (the "Software"), to deal
++ * in the Software without restriction, including without limitation the rights
++ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++ * copies of the Software, and to permit persons to whom the Software is
++ * furnished to do so, subject to the following conditions:
++ * 
++ * The above copyright notice and this permission notice shall be
++ * included in all copies or substantial portions of the Software.
++ * 
++ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
++ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
++ * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
++ */
++package org.l2jmobius.gameserver.managers;
++
++import java.sql.Connection;
++import java.sql.PreparedStatement;
++import java.sql.ResultSet;
++import java.sql.SQLException;
++import java.util.logging.Logger;
++
++import org.l2jmobius.commons.database.DatabaseFactory;
++
++/** Разворачивает старые стопки запечатанных колец, ставших экипировкой. */
++public final class SealedDragonRingStacks
++{
++	private static final Logger LOGGER = Logger.getLogger(SealedDragonRingStacks.class.getName());
++	private static final String STACKS = "SELECT object_id, count FROM items WHERE item_id IN (105398, 105400) AND count > 1 AND loc IN ('INVENTORY', 'WAREHOUSE', 'CLANWH', 'FREIGHT') ORDER BY object_id FOR UPDATE";
++	private static final String COPY_RING = "INSERT INTO items (object_id, owner_id, item_id, count, enchant_level, loc, loc_data, time_of_use, custom_type1, custom_type2, mana_left, time) "
++		+ "SELECT ?, owner_id, item_id, 1, enchant_level, loc, loc_data, time_of_use, custom_type1, custom_type2, mana_left, time FROM items WHERE object_id=?";
++	private static final String KEEP_ONE = "UPDATE items SET count=1 WHERE object_id=?";
++
++	private SealedDragonRingStacks()
++	{
++	}
++
++	public static void split() throws SQLException
++	{
++		try (Connection connection = DatabaseFactory.getConnection())
++		{
++			connection.setAutoCommit(false);
++			int stacks = 0;
++			try (PreparedStatement select = connection.prepareStatement(STACKS);
++				PreparedStatement copy = connection.prepareStatement(COPY_RING);
++				PreparedStatement shrink = connection.prepareStatement(KEEP_ONE);
++				ResultSet rows = select.executeQuery())
++			{
++				while (rows.next())
++				{
++					final int objectId = rows.getInt("object_id");
++					final long count = rows.getLong("count");
++					copy.setInt(2, objectId);
++					for (long index = 1; index < count; index++)
++					{
++						copy.setInt(1, IdManager.getInstance().getNextId());
++						if (copy.executeUpdate() != 1)
++						{
++							throw new SQLException("Не удалось создать отдельное кольцо из стопки " + objectId);
++						}
++					}
++
++					shrink.setInt(1, objectId);
++					if (shrink.executeUpdate() != 1)
++					{
++						throw new SQLException("Не удалось обновить стопку колец " + objectId);
++					}
++					stacks++;
++				}
++
++				connection.commit();
++			}
++			catch (SQLException | RuntimeException error)
++			{
++				try
++				{
++					connection.rollback();
++				}
++				catch (SQLException rollbackError)
++				{
++					error.addSuppressed(rollbackError);
++				}
++				throw error;
++			}
++
++			if (stacks > 0)
++			{
++				LOGGER.info("Разделены стопки запечатанных колец Фафуриона и Валакаса: " + stacks);
++			}
++		}
++	}
++}

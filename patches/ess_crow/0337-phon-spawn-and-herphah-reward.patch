@@ -1,0 +1,89 @@
+diff --git a/dist/game/data/scripts/ai/areas/GardenOfAuthority/GardenOfAuthority.java b/dist/game/data/scripts/ai/areas/GardenOfAuthority/GardenOfAuthority.java
+--- a/dist/game/data/scripts/ai/areas/GardenOfAuthority/GardenOfAuthority.java
++++ b/dist/game/data/scripts/ai/areas/GardenOfAuthority/GardenOfAuthority.java
+@@ -50,7 +50,7 @@
+ 	private static final long DESPAWN_TIME_PHON = 5 * 60 * 1000;
+ 	private static final int PHON = 34405; // Teleporter
+ 	private static final int BOSS = 25984;
+-	private static final Location PHON_LOCATION = new Location(-50394, 883279, -5131);
++	private static final Location PHON_LOCATION = new Location(-50394, 83279, -5131);
+ 	private static final Location BOSS_LOCATION = new Location(-50584, 83224, -5133);
+ 	
+ 	// Teleport stage cubes.
+diff --git a/dist/game/data/scripts/ai/bosses/Antharas/Antharas.java b/dist/game/data/scripts/ai/bosses/Antharas/Antharas.java
+--- a/dist/game/data/scripts/ai/bosses/Antharas/Antharas.java
++++ b/dist/game/data/scripts/ai/bosses/Antharas/Antharas.java
+@@ -489,10 +489,17 @@
+ 	{
+ 		if (npc.calculateDistance2D(OUTSIDE_HERPHAH_LOC) > 200)
+ 		{
+-			if (UNCLAIMED_REWARDS.contains(player.getObjectId()) && (_claimedRewardsCount.getAndIncrement() < 200))
+-			{
+-				UNCLAIMED_REWARDS.remove(player.getObjectId());
+-				player.addItem(ItemProcessType.REWARD, 96350, _rewardsStage == 1 ? 1 : _rewardsStage == 2 ? 5 : 10, player, true);
++			synchronized (UNCLAIMED_REWARDS)
++			{
++				if (UNCLAIMED_REWARDS.contains(player.getObjectId()) && (_claimedRewardsCount.get() < 200))
++				{
++					final long amount = _rewardsStage == 1 ? 1 : _rewardsStage == 2 ? 5 : 10;
++					if (player.getInventory().validateCapacityByItemId(96350) && (player.addItem(ItemProcessType.REWARD, 96350, amount, player, true) != null))
++					{
++						UNCLAIMED_REWARDS.remove(player.getObjectId());
++						_claimedRewardsCount.incrementAndGet();
++					}
++				}
+ 			}
+ 			
+ 			return null;
+@@ -563,22 +570,25 @@
+ 				cancelQuestTimer("DESPAWN_ANTHARAS", npc, null);
+ 				setStatus(DEAD);
+ 				// LOGGER.info(getClass().getSimpleName() + ": Stage " + currentStage + " rewards.");
++				synchronized (UNCLAIMED_REWARDS)
++				{
++					UNCLAIMED_REWARDS.clear();
++					_claimedRewardsCount.set(0);
++					_rewardsStage = currentStage;
++					if (killerPlayer.isInCommandChannel())
++					{
++						UNCLAIMED_REWARDS.addAll(killerPlayer.getCommandChannel().getMembers().stream().map(Player::getObjectId).toList());
++					}
++					else if (killerPlayer.isInParty())
++					{
++						UNCLAIMED_REWARDS.addAll(killerPlayer.getParty().getMembers().stream().map(Player::getObjectId).toList());
++					}
++					else
++					{
++						UNCLAIMED_REWARDS.add(killerPlayer.getObjectId());
++					}
++				}
+ 				addSpawn(HERPHAH, npc, false, 20 * 60 * 1000);
+-				UNCLAIMED_REWARDS.clear();
+-				_claimedRewardsCount.set(0);
+-				_rewardsStage = currentStage;
+-				if (killerPlayer.isInCommandChannel())
+-				{
+-					UNCLAIMED_REWARDS.addAll(killerPlayer.getCommandChannel().getMembers().stream().map(Player::getObjectId).toList());
+-				}
+-				else if (killerPlayer.isInParty())
+-				{
+-					UNCLAIMED_REWARDS.addAll(killerPlayer.getParty().getMembers().stream().map(Player::getObjectId).toList());
+-				}
+-				else
+-				{
+-					UNCLAIMED_REWARDS.add(killerPlayer.getObjectId());
+-				}
+ 				
+ 				setAntharasStage(currentStage + 1);
+ 			}
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/areas/GardenOfAuthority/34405.htm b/dist/game/data/lang/ru/data/scripts/ai/areas/GardenOfAuthority/34405.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/areas/GardenOfAuthority/34405.htm
+@@ -0,0 +1,5 @@
++<html><body>Посланник Кугина Фон:<br>
++Я могу переместить Вас в другие части Забытого Сада.<br>
++<Button ALIGN=LEFT ICON="TELEPORT" action="bypass -h Script GardenOfAuthority Garden_of_Eva_tele">Первобытный Сад (область Таны) — 1 000 000 аден</Button>
++<Button ALIGN=LEFT ICON="TELEPORT" action="bypass -h Script GardenOfAuthority Primeval_Garden_tele">Сад Евы — 1 000 000 аден</button>
++</body></html>
+\ No newline at end of file

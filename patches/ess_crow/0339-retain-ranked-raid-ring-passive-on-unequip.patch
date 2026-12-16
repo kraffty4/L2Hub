@@ -1,0 +1,46 @@
+diff --git a/java/org/l2jmobius/gameserver/entity/item/instance/Item.java b/java/org/l2jmobius/gameserver/entity/item/instance/Item.java
+index f0870c274d66eb40f26c1d2a5b102de11506d941..50959a5106d5b16ef09c5a7a6b7c18c3383ea8df 100644
+--- a/java/org/l2jmobius/gameserver/entity/item/instance/Item.java
++++ b/java/org/l2jmobius/gameserver/entity/item/instance/Item.java
+@@ -998,6 +998,11 @@ public class Item extends WorldObject
+ 		return _enchantLevel > 0;
+ 	}
+ 	
++	public int getRankedEquipmentPassive()
++	{
++		return rankedEquipmentPassive(getId());
++	}
++	
+ 	private static int rankedEquipmentPassive(int id)
+ 	{
+ 		return switch (id)
+diff --git a/java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java b/java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java
+--- a/java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java
++++ b/java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java
+@@ -614,6 +614,26 @@ public abstract class Inventory extends ItemContainer
+ 				it.forEachSkill(ItemSkillType.ON_UNEQUIP, holder -> holder.getSkill().activateSkill(playable, playable, item));
+ 			}
+ 			
++			// При снятии парного кольца применяем ранг оставшегося.
++			if ((slot == PAPERDOLL_LFINGER) || (slot == PAPERDOLL_RFINGER))
++			{
++				final int passiveId = item.getRankedEquipmentPassive();
++				final Item remaining = inventory.getPaperdollItem(slot == PAPERDOLL_LFINGER ? PAPERDOLL_RFINGER : PAPERDOLL_LFINGER);
++				if ((passiveId != 0) && (remaining != null) && (remaining.getRankedEquipmentPassive() == passiveId))
++				{
++					final Skill passive = SkillData.getInstance().getSkill(passiveId, Math.min(remaining.getEnchantLevel(), 6) + 1);
++					if (passive != null)
++					{
++						removedSkills.remove(passiveId);
++						if (playable.getKnownSkill(passiveId) != passive)
++						{
++							addedSkills.put(passiveId, passive);
++							update = true;
++						}
++					}
++				}
++			}
++			
+ 			if (update)
+ 			{
+ 				for (Skill skill : removedSkills.values())

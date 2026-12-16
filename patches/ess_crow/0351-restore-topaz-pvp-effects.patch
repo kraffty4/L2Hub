@@ -1,0 +1,94 @@
+diff --git a/dist/game/data/stats/skills/17700-17799.xml b/dist/game/data/stats/skills/17700-17799.xml
+--- a/dist/game/data/stats/skills/17700-17799.xml
++++ b/dist/game/data/stats/skills/17700-17799.xml
+@@ -24,11 +24,32 @@
+ 			<value level="10">icon.bm_jewel_absdmg_high_lv1_lavianrose</value>
+ 		</icon>
+ 		<operateType>A1</operateType>
++		<targetType>ENEMY</targetType>
++		<affectScope>SINGLE</affectScope>
+ 		<castRange>600</castRange>
+ 		<coolTime>500</coolTime>
+ 		<effectPoint>-1000</effectPoint>
+ 		<hitTime>1000</hitTime>
+ 		<reuseDelay>30000</reuseDelay>
++		<effects>
++			<effect name="InterruptCast" />
++		</effects>
++		<pvpEffects>
++			<effect name="RealDamage">
++				<power>
++					<value level="1">475</value>
++					<value level="2">633</value>
++					<value level="3">950</value>
++					<value level="4">1357</value>
++					<value level="5">2375</value>
++					<value level="6">2500</value>
++					<value level="7">2800</value>
++					<value level="8">3400</value>
++					<value level="9">4300</value>
++					<value level="10">6000</value>
++				</power>
++			</effect>
++		</pvpEffects>
+ 	</skill>
+ 	<skill id="17702" toLevel="1" name="Greater Topaz - Special Property">
+ 		<!-- Cancels 3 buffs of nearby enemies. -->
+diff --git a/dist/game/data/scripts/handlers/skill/effects/SkillTurning.java b/dist/game/data/scripts/handlers/skill/effects/SkillTurning.java
+--- a/dist/game/data/scripts/handlers/skill/effects/SkillTurning.java
++++ b/dist/game/data/scripts/handlers/skill/effects/SkillTurning.java
+@@ -25,6 +25,7 @@
+ import org.l2jmobius.gameserver.entity.item.instance.Item;
+ import org.l2jmobius.gameserver.mechanics.effects.AbstractEffect;
+ import org.l2jmobius.gameserver.mechanics.skill.Skill;
++import org.l2jmobius.gameserver.mechanics.skill.SkillCaster;
+ import org.l2jmobius.gameserver.mechanics.stats.Formulas;
+ import org.l2jmobius.gameserver.util.StatSet;
+ 
+@@ -35,9 +36,16 @@
+ {
+ 	private final int _chance;
+ 	private final boolean _staticChance;
++	private final boolean _interruptPhysical;
+ 	
+ 	public SkillTurning(StatSet params)
+ 	{
++		this(params, false);
++	}
++	
++	public SkillTurning(StatSet params, boolean interruptPhysical)
++	{
++		_interruptPhysical = interruptPhysical;
+ 		_chance = params.getInt("chance", 100);
+ 		_staticChance = params.getBoolean("staticChance", false);
+ 	}
+@@ -62,6 +70,17 @@
+ 			return;
+ 		}
+ 		
+-		effected.breakCast();
++		if (_interruptPhysical)
++		{
++			final SkillCaster caster = effected.getSkillCaster(SkillCaster::isAnyNormalType);
++			if (caster != null)
++			{
++				caster.stopCasting(true);
++			}
++		}
++		else
++		{
++			effected.breakCast();
++		}
+ 	}
+ }
+diff --git a/dist/game/data/scripts/handlers/EffectMasterHandler.java b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+--- a/dist/game/data/scripts/handlers/EffectMasterHandler.java
++++ b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+@@ -408,6 +408,7 @@
+ 		EffectHandler.getInstance().registerHandler("SkillMasteryRate", SkillMasteryRate::new);
+ 		EffectHandler.getInstance().registerHandler("SkillPowerAdd", SkillPowerAdd::new);
+ 		EffectHandler.getInstance().registerHandler("SkillTurning", SkillTurning::new);
++		EffectHandler.getInstance().registerHandler("InterruptCast", params -> new SkillTurning(params, true));
+ 		EffectHandler.getInstance().registerHandler("SkillTurningOverTime", SkillTurningOverTime::new);
+ 		EffectHandler.getInstance().registerHandler("SoulBlow", SoulBlow::new);
+ 		EffectHandler.getInstance().registerHandler("SoulEating", SoulEating::new);

@@ -1,0 +1,272 @@
+diff --git a/dist/game/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes.java b/dist/game/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes.java
+--- a/dist/game/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes.java
++++ b/dist/game/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes.java
+@@ -224,8 +224,24 @@
+ 			case "give_6620": // Infinity Wing
+ 			case "give_6621": // Infinity Spear
+ 			{
+-				final int weaponId = Integer.parseInt(event.replace("give_", ""));
+-				giveItems(player, weaponId, 1);
++				synchronized (player)
++				{
++					if (!Hero.getInstance().isHero(player.getObjectId()))
++					{
++						return "MonumentOfHeroes-weaponNo.html";
++					}
++					if (hasAtLeastOneQuestItem(player, WEAPONS))
++					{
++						return "MonumentOfHeroes-weaponHave.html";
++					}
++					if (!player.isInventoryUnder80(false))
++					{
++						player.sendPacket(SystemMessageId.UNABLE_TO_PROCESS_THIS_REQUEST_UNTIL_YOUR_INVENTORY_S_WEIGHT_AND_SLOT_COUNT_ARE_LESS_THAN_80_PERCENT_OF_CAPACITY);
++						return null;
++					}
++					final int weaponId = Integer.parseInt(event.substring("give_".length()));
++					giveItems(player, weaponId, 1);
++				}
+ 				break;
+ 			}
+ 		}
+diff --git a/dist/game/data/scripts/ai/others/ClassChange/PlayerClassChange.java b/dist/game/data/scripts/ai/others/ClassChange/PlayerClassChange.java
+--- a/dist/game/data/scripts/ai/others/ClassChange/PlayerClassChange.java
++++ b/dist/game/data/scripts/ai/others/ClassChange/PlayerClassChange.java
+@@ -55,6 +55,8 @@
+  */
+ public class PlayerClassChange extends Script
+ {
++	private static final int EXTRACTION_FEE = 103060; // Aden's Blessing
++	
+ 	@RegisterEvent(EventType.ON_PLAYER_CLASS_CHANGE_REQUEST)
+ 	@RegisterType(ListenerRegisterType.GLOBAL_PLAYERS)
+ 	public void onClassChangeRequest(OnPlayerClassChangeRequest event)
+@@ -65,6 +67,14 @@
+ 			return;
+ 		}
+ 		
++		synchronized (player)
++		{
++			changeClass(event, player);
++		}
++	}
++	
++	private void changeClass(OnPlayerClassChangeRequest event, Player player)
++	{
+ 		if (!player.getVariables().getBoolean(PlayerVariables.CLASS_CHANGE_COUPON_ACTIVE, false) || !player.isInsideZone(ZoneId.PEACE))
+ 		{
+ 			player.sendPacket(ExClassChangeFail.STATIC_PACKET);
+@@ -96,7 +106,11 @@
+ 		{
+ 			if (event.isExtractSkill())
+ 			{
+-				handleExtractionFromPlayer(player, event.getCommissionId(), coupon);
++				if (!handleExtractionFromPlayer(player, event.getCommissionId(), coupon))
++				{
++					player.sendPacket(ExClassChangeFail.STATIC_PACKET);
++					return;
++				}
+ 			}
+ 			else
+ 			{
+@@ -110,7 +124,11 @@
+ 		{
+ 			if (event.isExtractSkill())
+ 			{
+-				handleExtractionFromHistory(player, event.getCommissionId(), event.getClassId(), coupon);
++				if (!handleExtractionFromHistory(player, event.getCommissionId(), event.getClassId(), coupon))
++				{
++					player.sendPacket(ExClassChangeFail.STATIC_PACKET);
++					return;
++				}
+ 			}
+ 		}
+ 		// Case 3: Origin has skills AND destination has history.
+@@ -118,11 +136,15 @@
+ 		// no extract = saves source in history
+ 		else if (originHasSkills && destHasHistory)
+ 		{
++			if (event.isExtractSkill())
++			{
++				if (!handleExtractionFromHistory(player, event.getCommissionId(), event.getClassId(), coupon))
++				{
++					player.sendPacket(ExClassChangeFail.STATIC_PACKET);
++					return;
++				}
++			}
+ 			saveClassHistory(player);
+-			if (event.isExtractSkill())
+-			{
+-				handleExtractionFromHistory(player, event.getCommissionId(), event.getClassId(), coupon);
+-			}
+ 		}
+ 		// Case 4: nobody has the skill - just a class change.
+ 		wipePlayer(player);
+@@ -138,22 +160,22 @@
+ 		return (data != null) && !data.isEmpty();
+ 	}
+ 	
+-	private void handleExtractionFromPlayer(Player player, int commissionId, Item coupon)
+-	{
+-		if (commissionId <= 0)
+-		{
+-			return;
++	private boolean handleExtractionFromPlayer(Player player, int commissionId, Item coupon)
++	{
++		if (commissionId != EXTRACTION_FEE)
++		{
++			return false;
+ 		}
+ 		
+ 		final List<Skill> toExtract = ClassChangeManager.getInstance().getCurrentHighGradeSkills(player);
+ 		if (toExtract.isEmpty())
+ 		{
+-			return;
++			return false;
+ 		}
+ 		
+ 		if (!player.destroyItemByItemId(ItemProcessType.FEE, commissionId, 1, player, true))
+ 		{
+-			return;
++			return false;
+ 		}
+ 		
+ 		final int currentClassId = player.getActiveClass();
+@@ -168,20 +190,21 @@
+ 		}
+ 		
+ 		player.getInventory().updateDatabase();
+-	}
+-	
+-	private void handleExtractionFromHistory(Player player, int commissionId, int destClassId, Item coupon)
+-	{
+-		if (commissionId <= 0)
+-		{
+-			return;
++		return true;
++	}
++	
++	private boolean handleExtractionFromHistory(Player player, int commissionId, int destClassId, Item coupon)
++	{
++		if (commissionId != EXTRACTION_FEE)
++		{
++			return false;
+ 		}
+ 		
+ 		final String historyKey = PlayerVariables.CLASS_CHANGE_HISTORY + destClassId;
+ 		final String data = player.getVariables().getString(historyKey, null);
+ 		if ((data == null) || data.isEmpty())
+ 		{
+-			return;
++			return false;
+ 		}
+ 		
+ 		final List<Skill> toExtract = new ArrayList<>();
+@@ -200,12 +223,12 @@
+ 		
+ 		if (toExtract.isEmpty())
+ 		{
+-			return;
++			return false;
+ 		}
+ 		
+ 		if (!player.destroyItemByItemId(ItemProcessType.FEE, commissionId, 1, player, true))
+ 		{
+-			return;
++			return false;
+ 		}
+ 		
+ 		final boolean isCardinal = PlayerClass.getPlayerClass(destClassId) == PlayerClass.CARDINAL;
+@@ -246,6 +269,7 @@
+ 		player.getVariables().remove(historyKey);
+ 		player.getVariables().storeMe();
+ 		player.getInventory().updateDatabase();
++		return true;
+ 	}
+ 	
+ 	private void saveClassHistory(Player player)
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-weaponList.html b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-weaponList.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-weaponList.html
+@@ -0,0 +1,22 @@
++<html><body>
++<table border=0 cellpadding=0 cellspacing=0 width=292 height=358 background="L2UI_CH3.refinewnd_back_Pattern">
++	<tr><td height=34></td></tr>
++	<tr><td align=center>Выберите одно оружие Героя.</td></tr>
++	<tr><td height=30></td></tr>
++	<tr><td align=center>
++<a action="bypass -h Script MonumentOfHeroes give_6611" msg="1484">Меч Вечности</a><br>
++<a action="bypass -h Script MonumentOfHeroes give_6612" msg="1484">Эспадон Вечности</a><br>
++<a action="bypass -h Script MonumentOfHeroes give_6613" msg="1484">Топор Вечности</a><br>
++<a action="bypass -h Script MonumentOfHeroes give_6614" msg="1484">Жезл Вечности</a><br>
++<a action="bypass -h Script MonumentOfHeroes give_6616" msg="1484">Скипетр Вечности</a><br>
++<a action="bypass -h Script MonumentOfHeroes give_6617" msg="1484">Кинжал Вечности</a><br>
++<a action="bypass -h Script MonumentOfHeroes give_6618" msg="1484">Воитель Вечности</a><br>
++<a action="bypass -h Script MonumentOfHeroes give_6619" msg="1484">Лук Вечности</a><br>
++<a action="bypass -h Script MonumentOfHeroes give_6620" msg="1484">Парные Мечи Вечности</a><br>
++<a action="bypass -h Script MonumentOfHeroes give_6621" msg="1484">Копье Вечности</a><br>
++</td></tr>
++<tr><td height=34></td></tr>
++	<tr><td align=center><button action="bypass -h Script MonumentOfHeroes index" value="Назад" width=200 height=31 back="L2UI_CT1.OlympiadWnd_DF_Back_Down" fore="L2UI_CT1.OlympiadWnd_DF_Back"></td></tr>
++	<tr><td height=30></td></tr>
++</table>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-weaponHave.html b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-weaponHave.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-weaponHave.html
+@@ -0,0 +1,11 @@
++<html><body scroll="no">
++<table border=0 cellpadding=0 cellspacing=0 width=292 height=358 background="L2UI_CH3.refinewnd_back_Pattern">
++	<tr><td height=34></td></tr>
++	<tr><td align=center>Вы уже получили оружие Героя.</td></tr>
++	<tr><td height=10></td></tr>
++	<tr><td align=center>Второе оружие получить нельзя.</td></tr>
++	<tr><td height=34></td></tr>
++	<tr><td align=center><button action="bypass -h Script MonumentOfHeroes index" value="Назад" width=200 height=31 back="L2UI_CT1.OlympiadWnd_DF_Back_Down" fore="L2UI_CT1.OlympiadWnd_DF_Back"></td></tr>
++	<tr><td height=200></td></tr>
++</table>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-weaponNo.html b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-weaponNo.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-weaponNo.html
+@@ -0,0 +1,11 @@
++<html><body scroll="no">
++<table border=0 cellpadding=0 cellspacing=0 width=292 height=358 background="L2UI_CH3.refinewnd_back_Pattern">
++	<tr><td height=34></td></tr>
++	<tr><td align=center>Получить оружие может только Герой.</td></tr>
++	<tr><td height=10></td></tr>
++	<tr><td align=center>Возвращайтесь после подтверждения звания.</td></tr>
++	<tr><td height=34></td></tr>
++	<tr><td align=center><button action="bypass npc_%objectId%_Chat 0" value="Назад" width=200 height=31 back="L2UI_CT1.OlympiadWnd_DF_Back_Down" fore="L2UI_CT1.OlympiadWnd_DF_Back"></td></tr>
++	<tr><td height=200></td></tr>
++</table>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-reward.html b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-reward.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-reward.html
+@@ -0,0 +1,18 @@
++<html><body scroll="no">
++<table border=0 cellpadding=0 cellspacing=0 width=292 height=358 background="L2UI_CH3.refinewnd_back_Pattern">
++	<tr><td height=40></td></tr>
++	<tr><td align=center>Герой может получить диадему.</td></tr>
++	<tr><td height=10></td></tr>
++	<tr><td align=center>Также можно выбрать одно оружие Героя.</td></tr>
++	<tr><td height=30></td></tr>
++	<tr><td align=center>Плащ доступен за первое место</td></tr>
++	<tr><td height=10></td></tr>
++	<tr><td align=center>в рейтинге своего класса.</td></tr>
++	<tr><td height=54></td></tr>
++	<tr><td align=center><button action="bypass -h Script MonumentOfHeroes heroCirclet" value="Получить диадему" width=200 height=31 back="L2UI_CT1.OlympiadWnd_DF_Reward_Down" fore="L2UI_CT1.OlympiadWnd_DF_Reward"></td></tr>
++	<tr><td align=center><button action="bypass -h Script MonumentOfHeroes heroWeapon" value="Получить оружие" width=200 height=31 back="L2UI_CT1.OlympiadWnd_DF_HeroConfirm_Down" fore="L2UI_CT1.OlympiadWnd_DF_HeroConfirm"></td></tr>
++	<tr><td align=center><button action="bypass -h Script MonumentOfHeroes receiveCloak" value="Получить плащ за 1-е место" width=200 height=31 back="L2UI_CT1.OlympiadWnd_DF_Reward_Down" fore="L2UI_CT1.OlympiadWnd_DF_Reward"></td></tr>
++	<tr><td height=20></td></tr>
++	<tr><td align=center><button action="bypass -h Script MonumentOfHeroes index" value="Назад" width=200 height=31 back="L2UI_CT1.OlympiadWnd_DF_Back_Down" fore="L2UI_CT1.OlympiadWnd_DF_Back"></td></tr> <tr><td height=40></td></tr>
++</table>
++</body></html>
+\ No newline at end of file

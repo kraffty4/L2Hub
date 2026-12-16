@@ -5,11 +5,13 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -19,6 +21,10 @@ import org.l2jmobius.gameserver.config.PlayerConfig;
 import org.l2jmobius.gameserver.config.WorldExchangeConfig;
 import org.l2jmobius.gameserver.data.sql.ClanTable;
 import org.l2jmobius.gameserver.data.xml.BuyListData;
+import org.l2jmobius.gameserver.data.xml.EnchantSkillGroupsData;
+import org.l2jmobius.gameserver.data.xml.SkillData;
+import org.l2jmobius.gameserver.data.xml.SkillTreeData;
+import org.l2jmobius.gameserver.entity.Location;
 import org.l2jmobius.gameserver.entity.WorldObject;
 import org.l2jmobius.gameserver.entity.actor.Attackable;
 import org.l2jmobius.gameserver.entity.actor.Creature;
@@ -33,6 +39,7 @@ import org.l2jmobius.gameserver.entity.clan.ClanWar;
 import org.l2jmobius.gameserver.entity.clan.enums.ClanWarState;
 import org.l2jmobius.gameserver.entity.groups.Party;
 import org.l2jmobius.gameserver.entity.groups.PartyDistributionType;
+import org.l2jmobius.gameserver.entity.instancezone.Instance;
 import org.l2jmobius.gameserver.entity.item.enchant.EnchantResultType;
 import org.l2jmobius.gameserver.entity.item.enchant.EnchantScroll;
 import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
@@ -60,10 +67,13 @@ import org.l2jmobius.gameserver.mechanics.buylist.ProductList;
 import org.l2jmobius.gameserver.mechanics.events.Containers;
 import org.l2jmobius.gameserver.mechanics.events.EventType;
 import org.l2jmobius.gameserver.mechanics.events.holders.actor.creature.OnCreatureSkillUse;
+import org.l2jmobius.gameserver.mechanics.events.holders.actor.creature.OnCreatureTeleported;
 import org.l2jmobius.gameserver.mechanics.events.holders.actor.npc.OnAttackableKill;
 import org.l2jmobius.gameserver.mechanics.events.holders.actor.player.OnPlayerItemAdd;
 import org.l2jmobius.gameserver.mechanics.events.holders.actor.player.OnPlayerSocialAction;
 import org.l2jmobius.gameserver.mechanics.events.listeners.ConsumerEventListener;
+import org.l2jmobius.gameserver.mechanics.effects.AbstractEffect;
+import org.l2jmobius.gameserver.mechanics.effects.EffectType;
 import org.l2jmobius.gameserver.mechanics.olympiad.CompetitionType;
 import org.l2jmobius.gameserver.mechanics.olympiad.OlympiadManager;
 import org.l2jmobius.gameserver.mechanics.siege.Castle;
@@ -71,15 +81,18 @@ import org.l2jmobius.gameserver.mechanics.siege.Fort;
 import org.l2jmobius.gameserver.mechanics.siege.TaxType;
 import org.l2jmobius.gameserver.mechanics.skill.AbnormalType;
 import org.l2jmobius.gameserver.mechanics.skill.BuffInfo;
+import org.l2jmobius.gameserver.mechanics.skill.EffectScope;
 import org.l2jmobius.gameserver.mechanics.skill.Skill;
+import org.l2jmobius.gameserver.mechanics.skill.SkillCaster;
 import org.l2jmobius.gameserver.mechanics.skill.holders.SkillLearn;
+import org.l2jmobius.gameserver.mechanics.skill.targets.AffectObject;
+import org.l2jmobius.gameserver.mechanics.skill.targets.AffectScope;
 import org.l2jmobius.gameserver.mechanics.skill.targets.TargetType;
 import org.l2jmobius.gameserver.network.SystemMessageId;
 import org.l2jmobius.gameserver.network.clientpackets.RequestJoinPledge;
 import org.l2jmobius.gameserver.network.holders.RequestTrade;
 import org.l2jmobius.gameserver.network.holders.TradeItem;
 import org.l2jmobius.gameserver.network.holders.TradeList;
-import org.l2jmobius.gameserver.network.serverpackets.AskJoinParty;
 import org.l2jmobius.gameserver.network.serverpackets.AskJoinPledge;
 import org.l2jmobius.gameserver.network.serverpackets.ExPledgeCount;
 import org.l2jmobius.gameserver.network.serverpackets.ExVoteSystemInfo;
@@ -103,6 +116,7 @@ import org.l2jmobius.gameserver.util.StatSet;
 public final class PhantomCompat
 {
 	private static final Logger LOGGER = Logger.getLogger(PhantomCompat.class.getName());
+	private static final int MAX_CRITICAL_HEAL_DELAY_MS = 700;
 
 	/** Текстуры кнопок HTML-окон фантомов: нажатая и обычная. */
 	public static final String BUTTON_BACK = "L2UI_CT1.Button_DF_Down";
@@ -338,13 +352,20 @@ public final class PhantomCompat
 	}
 
 	/** Приглашающий принят в пати напарника: ответ клиенту и пати, если её ещё нет. */
-	public static void acceptPartyJoin(Player requestor, PartyDistributionType distribution)
+	public static boolean acceptPartyJoin(Player requestor, PartyDistributionType distribution)
 	{
-		requestor.sendPacket(new JoinParty(1, requestor));
-		if (!requestor.isInParty())
+		final Party existing = partyForRecruitment(requestor);
+		final Party party = existing == null ? new Party(requestor, distribution) : existing;
+		if ((party.getAvailableSlots() == 0) || !party.attachLeader(requestor))
 		{
-			requestor.setParty(new Party(requestor, distribution));
+			if (existing == null)
+			{
+				party.discardProvisionalParty(requestor);
+			}
+			return false;
 		}
+		requestor.sendPacket(new JoinParty(1, requestor));
+		return true;
 	}
 
 	/** Новая пати с распределением лута: у Classic и Essence оно задаётся только пати. */
@@ -427,6 +448,207 @@ public final class PhantomCompat
 	public static boolean isSelfTarget(Skill skill)
 	{
 		return skill.getTargetType() == TargetType.SELF;
+	}
+
+	static void registerProfessionTeleports(Object owner, Consumer<Player> handler)
+	{
+		final var players = Containers.Players();
+		players.addListener(new ConsumerEventListener(players, EventType.ON_CREATURE_TELEPORTED,
+			(OnCreatureTeleported event) ->
+			{
+				if (event.getCreature() instanceof Player player)
+				{
+					handler.accept(player);
+				}
+			}, owner));
+	}
+
+	static boolean canFollowProfessionTravel(Player companion, Player leader)
+	{
+		if (leader.isInOlympiadMode() || leader.isInDuel() || leader.isJailed() || leader.isOnEvent())
+		{
+			return false;
+		}
+
+		final Instance destination = leader.getInstanceWorld();
+		if (leader.isInsideZone(ZoneId.TIMED_HUNTING) || leader.isInTimedHuntingZone())
+		{
+			final var zone = leader.getTimedHuntingZone();
+			if ((zone == null) || zone.isSoloInstance()
+				|| ((companion.getTimedHuntingZone() != zone) && ((destination == null) || !destination.isAllowed(companion))))
+			{
+				return false;
+			}
+		}
+
+		if ((destination == null) || (destination == companion.getInstanceWorld()))
+		{
+			return true;
+		}
+		final InstanceManager instances = InstanceManager.getInstance();
+		if ((instances.getInstance(destination.getId()) != destination) || !destination.isAllowed(leader) || !destination.isAllowed(companion))
+		{
+			return false;
+		}
+		final var template = instances.getInstanceTemplate(destination.getTemplateId());
+		final var group = template == null ? null : template.getEnterGroup(leader);
+		return (group != null) && group.contains(companion);
+	}
+
+	static void teleportProfessionCompanion(Player companion, Player leader, Location destination)
+	{
+		final Instance instance = leader.getInstanceWorld();
+		final Location entrance = ((instance != null) && (companion.getInstanceWorld() != instance)) ? instance.getEnterLocation() : null;
+		companion.teleToLocation(entrance == null ? destination : entrance, false, instance);
+	}
+
+	static List<Player> professionAreaRecipients(Player caster, Skill skill)
+	{
+		final List<WorldObject> targets = skill.getTargetsAffected(caster, caster);
+		if (targets == null)
+		{
+			return List.of();
+		}
+		return targets.stream().filter(Player.class::isInstance).map(Player.class::cast)
+			.filter(player -> !player.isAlikeDead() && !player.isTeleporting() && (player.getInstanceId() == caster.getInstanceId()))
+			.distinct().toList();
+	}
+
+	static PhantomSupport.BuffTarget professionBuffTarget(Player player, Skill skill)
+	{
+		if (!skill.isActive() || skill.isTransformation() || (skill.getBaseAbnormalTime() != 1200) ||
+			!skill.getBuffType().isBuff() && !skill.getBuffType().isDance() ||
+			skill.hasEffectType(EffectType.PHYSICAL_ATTACK, EffectType.PHYSICAL_ATTACK_HP_LINK, EffectType.MAGICAL_ATTACK, EffectType.HP_DRAIN, EffectType.SUMMON, EffectType.SUMMON_NPC, EffectType.SUMMON_PET) ||
+			(SkillTreeData.getInstance().getClassSkill(player.getOriginalSkill(skill.getId()), skill.getLevel(), player.getPlayerClass()) == null))
+		{
+			return PhantomSupport.BuffTarget.NONE;
+		}
+		if (isSelfTarget(skill))
+		{
+			return switch (skill.getAffectScope())
+			{
+				case SINGLE -> PhantomSupport.BuffTarget.SELF;
+				case PARTY, PARTY_PLEDGE, PLEDGE -> PhantomSupport.BuffTarget.AREA;
+				default -> PhantomSupport.BuffTarget.NONE;
+			};
+		}
+		final AffectObject affect = skill.getAffectObject();
+		if ((skill.getAffectScope() == AffectScope.SINGLE) && ((skill.getTargetType() == TargetType.MY_PARTY) ||
+			((skill.getTargetType() == TargetType.TARGET) && ((affect == AffectObject.FRIEND) || (affect == AffectObject.FRIEND_PC) ||
+				Set.of(1355, 1356, 1357).contains(skill.getId())))))
+		{
+			return PhantomSupport.BuffTarget.ALLY;
+		}
+		return PhantomSupport.BuffTarget.NONE;
+	}
+
+	// Каждый раз читаем активные касты движка: отмена, смерть и конец каста сразу освобождают цель.
+	static PhantomSupport.PendingRecovery professionPendingRecovery(Player healer)
+	{
+		final Party party = healer.getParty();
+		if (party == null)
+		{
+			return PhantomSupport.PendingRecovery.NONE;
+		}
+
+		final Map<Player, Double> hp = new HashMap<>();
+		final Set<Player> unavailableMp = new HashSet<>();
+		for (Player caster : party.getMembers())
+		{
+			if ((caster == healer) || !canReceivePartySupport(caster, healer))
+			{
+				continue;
+			}
+			if (caster.isMpBlocked() || (caster.getCurrentMp() >= caster.getMaxRecoverableMp()))
+			{
+				unavailableMp.add(caster);
+			}
+			addPendingRecovery(hp, unavailableMp, party, caster.getSkillCaster(SkillCaster::isNormalFirstType));
+			addPendingRecovery(hp, unavailableMp, party, caster.getSkillCaster(SkillCaster::isNormalSecondType));
+		}
+		hp.replaceAll((ally, amount) ->
+		{
+			final double current = ally.getCurrentHp();
+			final double gain = Math.min(amount, Math.max(0, ally.getMaxRecoverableHp() - current));
+			return (current + gain) * 100 / Math.max(1, ally.getMaxHp());
+		});
+		return new PhantomSupport.PendingRecovery(hp, unavailableMp);
+	}
+
+	private static void addPendingRecovery(Map<Player, Double> hp, Set<Player> unavailableMp, Party party, SkillCaster cast)
+	{
+		if ((cast == null) || (cast.getItem() != null))
+		{
+			return;
+		}
+		final Skill skill = cast.getSkill();
+		if (!skill.hasEffectType(EffectType.HEAL))
+		{
+			return;
+		}
+
+		final long delay = cast.getPendingEffectDelay();
+		if (delay < 0)
+		{
+			return;
+		}
+		for (WorldObject target : cast.getPendingEffectTargets())
+		{
+			if (!(target instanceof Player ally) || !party.containsPlayer(ally) || !canReceivePartySupport(ally, cast.getCaster()))
+			{
+				continue;
+			}
+			if (skill.getId() == PhantomSupport.EVA_BLESSING)
+			{
+				unavailableMp.add(ally);
+			}
+			if ((ally.getCurrentHp() < ally.getMaxHp() * 0.35) && (delay > MAX_CRITICAL_HEAL_DELAY_MS))
+			{
+				continue;
+			}
+			for (AbstractEffect effect : skill.getEffects(EffectScope.GENERAL))
+			{
+				final double amount = effect.estimateHpHeal(cast.getCaster(), ally, skill);
+				if (amount > 0)
+				{
+					hp.merge(ally, amount, Double::sum);
+				}
+			}
+		}
+	}
+
+	private static boolean canReceivePartySupport(Player player, Creature other)
+	{
+		return player.isOnline() && !player.isAlikeDead() && !player.isTeleporting()
+			&& (player.getInstanceId() == other.getInstanceId());
+	}
+
+	static int professionSkillId(Player player, int skillId)
+	{
+		return player.getReplacementSkill(skillId);
+	}
+
+	static void restoreProfessionEnchants(Player player, List<Skill> previous)
+	{
+		for (Skill old : previous)
+		{
+			final int subLevel = old.getSubLevel();
+			if (subLevel <= 0)
+			{
+				continue;
+			}
+			final Skill learned = player.getKnownSkill(old.getId());
+			if ((learned == null) || (learned.getSubLevel() >= subLevel) || !learned.isEnchantable() ||
+				(!EnchantSkillGroupsData.getInstance().getRouteForSkill(learned.getId(), learned.getLevel()).contains(subLevel - (subLevel % 1000) + 1)))
+			{
+				continue;
+			}
+			final Skill enchanted = SkillData.getInstance().getSkill(learned.getId(), learned.getLevel(), subLevel);
+			if ((enchanted != null) && (enchanted.getSubLevel() == subLevel))
+			{
+				player.addSkill(enchanted, true);
+			}
+		}
 	}
 
 	public static void rechargeShots(Player player)
@@ -630,14 +852,9 @@ public final class PhantomCompat
 		{
 			return false;
 		}
-		final Party party = new Party(requestor, PartyDistributionType.FINDERS_KEEPERS);
-		party.setPendingInvitation(true);
-		final PartyRequest request = new PartyRequest(requestor, target, party);
-		request.scheduleTimeout(30 * 1000);
-		requestor.addRequest(request);
-		target.addRequest(request);
-		target.sendPacket(new AskJoinParty(requestor.getAppearance().getVisibleName(), PartyDistributionType.FINDERS_KEEPERS));
-		return true;
+		final Party existing = requestor.getParty();
+		final Party party = existing == null ? new Party(requestor, PartyDistributionType.FINDERS_KEEPERS) : existing;
+		return new PartyRequest(requestor, target, party).send();
 	}
 
 	/** Запрет приглашений в настройках клиента игрока — как RequestJoinParty.checkInviteByIgnoredSettings: от чужих нельзя, от друзей и клана — если разрешено. */
@@ -656,6 +873,23 @@ public final class PhantomCompat
 	public static int partyMax()
 	{
 		return PlayerConfig.ALT_PARTY_MAX_MEMBERS;
+	}
+
+	static int availablePartySlots(Player player)
+	{
+		final Party party = partyForRecruitment(player);
+		return party == null ? partyMax() - 1 : party.getAvailableSlots();
+	}
+
+	private static Party partyForRecruitment(Player player)
+	{
+		final Party party = player.getParty();
+		if (party != null)
+		{
+			return party;
+		}
+		final PartyRequest invitation = player.getRequest(PartyRequest.class);
+		return ((invitation != null) && (invitation.getPlayer() == player)) ? invitation.getParty() : null;
 	}
 
 	/**
@@ -1048,45 +1282,6 @@ public final class PhantomCompat
 			}
 		}
 		return true;
-	}
-
-	// ---------- Тело Танатоса: сабкласс (раздел 4.45) ----------
-
-	/**
-	 * Сабкласс фантому — тело Танатоса: тот же персонаж и раса базового класса, класс — другой. Сабклассов у хроники нет ({@code MaxSubclass = 0}),
-	 * а {@code addSubClass} Mobius сверяет только этот потолок: на время вызова он не ниже нужного. Живым сабклассы закрыты и так — им их негде взять.
-	 * @return добавлен
-	 */
-	public static boolean addSubClass(Player player, int classId, int classIndex)
-	{
-		final int max = PlayerConfig.MAX_SUBCLASS;
-		PlayerConfig.MAX_SUBCLASS = Math.max(max, classIndex);
-		try
-		{
-			return player.addSubClass(classId, classIndex, false);
-		}
-		finally
-		{
-			PlayerConfig.MAX_SUBCLASS = max;
-		}
-	}
-
-	/**
-	 * Сменить класс сабкласса (стереть прежний и добавить новый на том же месте) — с тем же потолком, что {@link #addSubClass}.
-	 * @return сменён
-	 */
-	public static boolean modifySubClass(Player player, int classIndex, int classId)
-	{
-		final int max = PlayerConfig.MAX_SUBCLASS;
-		PlayerConfig.MAX_SUBCLASS = Math.max(max, classIndex);
-		try
-		{
-			return player.modifySubClass(classIndex, classId, false);
-		}
-		finally
-		{
-			PlayerConfig.MAX_SUBCLASS = max;
-		}
 	}
 
 	/** Вещь из инвентаря фантома в инвентарь другого (раздел 4.91): настоящий перенос, как со склада. */

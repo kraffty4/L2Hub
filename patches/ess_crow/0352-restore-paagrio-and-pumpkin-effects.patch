@@ -1,0 +1,302 @@
+diff --git a/dist/game/data/stats/skills/50100-50199.xml b/dist/game/data/stats/skills/50100-50199.xml
+--- a/dist/game/data/stats/skills/50100-50199.xml
++++ b/dist/game/data/stats/skills/50100-50199.xml
+@@ -753,6 +753,15 @@
+ 		<hitTime>2000</hitTime>
+ 		<isMagic>1</isMagic> <!-- Magic Skill -->
+ 		<reuseDelay>5000</reuseDelay>
++		<targetType>SELF</targetType>
++		<affectScope>SINGLE</affectScope>
++		<blockedInOlympiad>true</blockedInOlympiad>
++		<staticReuse>true</staticReuse>
++		<effects>
++			<effect name="PaagrioSummon" fromLevel="1" toLevel="1">
++				<despawnDelay>60000</despawnDelay>
++			</effect>
++		</effects>
+ 	</skill>
+ 	<skill id="50145" toLevel="5" name="+12 S-grade Weapon Pack">
+ 		<icon>icon.etc_treasure_box_i04</icon>
+diff --git a/dist/game/data/scripts/handlers/skill/effects/PaagrioSummon.java b/dist/game/data/scripts/handlers/skill/effects/PaagrioSummon.java
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/scripts/handlers/skill/effects/PaagrioSummon.java
+@@ -0,0 +1,95 @@
++package handlers.skill.effects;
++
++import java.util.logging.Level;
++import org.l2jmobius.commons.util.Rnd;
++import org.l2jmobius.gameserver.data.xml.NpcData;
++import org.l2jmobius.gameserver.entity.actor.Creature;
++import org.l2jmobius.gameserver.entity.actor.Npc;
++import org.l2jmobius.gameserver.entity.actor.Player;
++import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
++import org.l2jmobius.gameserver.entity.item.instance.Item;
++import org.l2jmobius.gameserver.entity.spawns.Spawn;
++import org.l2jmobius.gameserver.mechanics.effects.AbstractEffect;
++import org.l2jmobius.gameserver.mechanics.effects.EffectType;
++import org.l2jmobius.gameserver.mechanics.skill.Skill;
++import org.l2jmobius.gameserver.util.StatSet;
++
++public class PaagrioSummon extends AbstractEffect
++{
++	private static final int ITEM = 91865;
++	private static final int ORC = 18369;
++	private static final int HERO = 18368;
++	private final int _despawnMs;
++
++	public PaagrioSummon(StatSet params)
++	{
++		_despawnMs = params.getInt("despawnDelay", 60000);
++	}
++
++	@Override
++	public EffectType getEffectType()
++	{
++		return EffectType.SUMMON_NPC;
++	}
++
++	@Override
++	public boolean isInstant()
++	{
++		return true;
++	}
++
++	protected int chooseNpc()
++	{
++		return Rnd.get(2) == 0 ? ORC : HERO;
++	}
++
++	@Override
++	public void instant(Creature effector, Creature effected, Skill skill, Item item)
++	{
++		if (!(effector instanceof Player player) || effected != player || item == null || item.getId() != ITEM)
++		{
++			return;
++		}
++		synchronized (player)
++		{
++			if (player.isAlikeDead() || player.isTeleporting() || player.isInOlympiadMode() ||
++				player.inObserverMode() || player.isMounted() ||
++				player.getInventory().getItemByObjectId(item.getObjectId()) != item)
++			{
++				return;
++			}
++			final var template = NpcData.getInstance().getTemplate(chooseNpc());
++			if (template == null)
++			{
++				return;
++			}
++			Npc spawned = null;
++			try
++			{
++				final var spawn = new Spawn(template);
++				spawn.setXYZ(player.getX(), player.getY(), player.getZ());
++				spawn.setHeading(-1);
++				spawn.setInstanceId(player.getInstanceId());
++				spawn.stopRespawn();
++				spawned = spawn.doSpawn(true);
++				if (spawned == null)
++				{
++					return;
++				}
++				spawned.scheduleDespawn(_despawnMs);
++				if (!player.destroyItem(ItemProcessType.NONE, item.getObjectId(), 1, spawned, false))
++				{
++					spawned.deleteMe();
++				}
++			}
++			catch (Exception e)
++			{
++				if (spawned != null && spawned.isSpawned())
++				{
++					spawned.deleteMe();
++				}
++				LOGGER.log(Level.WARNING, "Could not summon Pa'agrio NPC for the item", e);
++			}
++		}
++	}
++}
+diff --git a/dist/game/data/stats/skills/17600-17699.xml b/dist/game/data/stats/skills/17600-17699.xml
+--- a/dist/game/data/stats/skills/17600-17699.xml
++++ b/dist/game/data/stats/skills/17600-17699.xml
+@@ -85,6 +85,22 @@
+ 		<coolTime>500</coolTime>
+ 		<hitTime>1000</hitTime>
+ 		<reuseDelay>5000</reuseDelay>
++		<targetType>SELF</targetType>
++		<affectScope>SINGLE</affectScope>
++		<blockedInOlympiad>true</blockedInOlympiad>
++		<conditions>
++			<condition name="CheckLevel">
++				<minLevel>40</minLevel>
++			</condition>
++		</conditions>
++		<effects>
++			<effect name="PumpkinSeed">
++				<ripeId>13419</ripeId>
++				<witheredId>13420</witheredId>
++				<seedId>38923</seedId>
++				<despawnMs>60000</despawnMs>
++			</effect>
++		</effects>
+ 	</skill>
+ 	<skill id="17696" toLevel="1" name="Large Pumpkin Seed">
+ 		<!-- Skill for summoning a Pumpkin for an anniversary. -->
+@@ -93,5 +109,21 @@
+ 		<coolTime>500</coolTime>
+ 		<hitTime>1000</hitTime>
+ 		<reuseDelay>5000</reuseDelay>
++		<targetType>SELF</targetType>
++		<affectScope>SINGLE</affectScope>
++		<blockedInOlympiad>true</blockedInOlympiad>
++		<conditions>
++			<condition name="CheckLevel">
++				<minLevel>40</minLevel>
++			</condition>
++		</conditions>
++		<effects>
++			<effect name="PumpkinSeed">
++				<ripeId>13421</ripeId>
++				<witheredId>13422</witheredId>
++				<seedId>38924</seedId>
++				<despawnMs>60000</despawnMs>
++			</effect>
++		</effects>
+ 	</skill>
+ </list>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/handlers/skill/effects/PumpkinSeed.java b/dist/game/data/scripts/handlers/skill/effects/PumpkinSeed.java
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/scripts/handlers/skill/effects/PumpkinSeed.java
+@@ -0,0 +1,103 @@
++package handlers.skill.effects;
++
++import java.util.logging.Level;
++
++import org.l2jmobius.commons.util.Rnd;
++import org.l2jmobius.gameserver.data.xml.NpcData;
++import org.l2jmobius.gameserver.entity.actor.Creature;
++import org.l2jmobius.gameserver.entity.actor.Npc;
++import org.l2jmobius.gameserver.entity.actor.Player;
++import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
++import org.l2jmobius.gameserver.entity.item.instance.Item;
++import org.l2jmobius.gameserver.entity.spawns.Spawn;
++import org.l2jmobius.gameserver.mechanics.effects.AbstractEffect;
++import org.l2jmobius.gameserver.mechanics.effects.EffectType;
++import org.l2jmobius.gameserver.mechanics.skill.Skill;
++import org.l2jmobius.gameserver.util.StatSet;
++
++public class PumpkinSeed extends AbstractEffect
++{
++	private final int _ripeId;
++	private final int _witheredId;
++	private final int _itemId;
++	private final int _despawnMs;
++
++	public PumpkinSeed(StatSet params)
++	{
++		_ripeId = params.getInt("ripeId");
++		_witheredId = params.getInt("witheredId");
++		_itemId = params.getInt("seedId");
++		_despawnMs = params.getInt("despawnMs");
++	}
++
++	@Override
++	public EffectType getEffectType()
++	{
++		return EffectType.SUMMON_NPC;
++	}
++
++	@Override
++	public boolean isInstant()
++	{
++		return true;
++	}
++
++	protected int chooseNpc()
++	{
++		// The existing SquashEvent uses two withered outcomes for every ripe outcome.
++		// This seed skips the young stage, so normalize those two final outcomes.
++		return Rnd.get(3) == 0 ? _ripeId : _witheredId;
++	}
++
++	@Override
++	public void instant(Creature effector, Creature effected, Skill skill, Item item)
++	{
++		if (!(effector instanceof Player player) || effected != player || item == null || item.getId() != _itemId)
++		{
++			return;
++		}
++		synchronized (player)
++		{
++			if (player.getLevel() < 40 || player.isAlikeDead() || player.isTeleporting() ||
++				player.isInOlympiadMode() || player.inObserverMode() || player.isMounted() ||
++				player.getInventory().getItemByObjectId(item.getObjectId()) != item)
++			{
++				return;
++			}
++			final var template = NpcData.getInstance().getTemplate(chooseNpc());
++			if (template == null)
++			{
++				return;
++			}
++			Npc spawned = null;
++			try
++			{
++				final var spawn = new Spawn(template);
++				spawn.setXYZ(player.getX(), player.getY(), player.getZ());
++				spawn.setHeading(-1);
++				spawn.setInstanceId(player.getInstanceId());
++				spawn.stopRespawn();
++				spawned = spawn.doSpawn(true);
++				if (spawned == null)
++				{
++					return;
++				}
++				spawned.setImmobilized(true);
++				spawned.disableCoreAI(true);
++				spawned.scheduleDespawn(_despawnMs);
++				if (!player.destroyItem(ItemProcessType.NONE, item.getObjectId(), 1, spawned, false))
++				{
++					spawned.deleteMe();
++				}
++			}
++			catch (Exception e)
++			{
++				if (spawned != null && spawned.isSpawned())
++				{
++					spawned.deleteMe();
++				}
++				LOGGER.log(Level.WARNING, "Could not create pumpkin for seed " + _itemId, e);
++			}
++		}
++	}
++}
+diff --git a/dist/game/data/scripts/handlers/EffectMasterHandler.java b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+--- a/dist/game/data/scripts/handlers/EffectMasterHandler.java
++++ b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+@@ -440,6 +440,8 @@
+ 		EffectHandler.getInstance().registerHandler("SummonHallucination", SummonHallucination::new);
+ 		EffectHandler.getInstance().registerHandler("SummonMulti", SummonMulti::new);
+ 		EffectHandler.getInstance().registerHandler("SummonNpc", SummonNpc::new);
++		EffectHandler.getInstance().registerHandler("PaagrioSummon", PaagrioSummon::new);
++		EffectHandler.getInstance().registerHandler("PumpkinSeed", PumpkinSeed::new);
+ 		EffectHandler.getInstance().registerHandler("SummonPet", SummonPet::new);
+ 		EffectHandler.getInstance().registerHandler("SummonPoints", SummonPoints::new);
+ 		EffectHandler.getInstance().registerHandler("SummonShadow", SummonShadow::new);
+diff --git a/dist/game/data/xsd/skills.xsd b/dist/game/data/xsd/skills.xsd
+--- a/dist/game/data/xsd/skills.xsd
++++ b/dist/game/data/xsd/skills.xsd
+@@ -1895,6 +1895,10 @@
+ 															<xs:element name="angle" type="xs:unsignedByte" />
+ 															<xs:element name="range" type="xs:unsignedShort" />
+ 															<xs:element name="shieldDefPercent" type="xs:unsignedByte" />
++															<xs:element name="ripeId" type="xs:positiveInteger" />
++															<xs:element name="witheredId" type="xs:positiveInteger" />
++															<xs:element name="seedId" type="xs:positiveInteger" />
++															<xs:element name="despawnMs" type="xs:positiveInteger" />
+ 															<xs:element name="despawnDelay">
+ 																<xs:complexType mixed="true">
+ 																	<xs:sequence minOccurs="0">

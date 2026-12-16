@@ -1,0 +1,30 @@
+diff --git a/dist/game/data/scripts/ai/areas/LairOfAntharas/Karim.java b/dist/game/data/scripts/ai/areas/LairOfAntharas/Karim.java
+--- a/dist/game/data/scripts/ai/areas/LairOfAntharas/Karim.java
++++ b/dist/game/data/scripts/ai/areas/LairOfAntharas/Karim.java
+@@ -72,7 +72,6 @@
+ 		if (ZONE != null)
+ 		{
+ 			ZONE.broadcastPacket(new ExShowScreenMessage(NpcStringId.ANTHARAS_ADEPT_KARIM_HAS_APPEARED, 2, 5000));
+-			ZONE.broadcastPacket(new ExShowScreenMessage("Karim has spawned!", 5000));
+ 			ZONE.broadcastPacket(new PlaySound("BS02_A"));
+ 		}
+ 	}
+diff --git a/dist/game/data/scripts/ai/areas/LairOfAntharas/Behemoth.java b/dist/game/data/scripts/ai/areas/LairOfAntharas/Behemoth.java
+--- a/dist/game/data/scripts/ai/areas/LairOfAntharas/Behemoth.java
++++ b/dist/game/data/scripts/ai/areas/LairOfAntharas/Behemoth.java
+@@ -120,7 +120,6 @@
+ 					if (ZONE != null)
+ 					{
+ 						ZONE.broadcastPacket(new ExShowScreenMessage(NpcStringId.ANTHARAS_AVATAR_BEHEMOTH_APPEARED, 2, 5000));
+-						ZONE.broadcastPacket(new ExShowScreenMessage("Behemoth has spawned!", 5000));
+ 						ZONE.broadcastPacket(new Earthquake(LOCATION, 40, 10));
+ 						ZONE.broadcastPacket(new PlaySound("BS02_A"));
+ 					}
+@@ -200,7 +199,6 @@
+ 					if (ZONE != null)
+ 					{
+ 						ZONE.broadcastPacket(new ExShowScreenMessage(NpcStringId.ANTHARAS_AVATAR_ULTIMATE_BEHEMOTH_APPEARED, 2, 5000));
+-						ZONE.broadcastPacket(new ExShowScreenMessage("Ultimate Behemoth has spawned!", 5000));
+ 						ZONE.broadcastPacket(new Earthquake(npc.getX(), npc.getY(), npc.getZ(), 40, 10));
+ 						ZONE.broadcastPacket(new PlaySound("BS02_A"));
+ 					}

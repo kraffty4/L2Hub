@@ -1,0 +1,171 @@
+diff --git a/dist/game/data/stats/skills/88500-88599.xml b/dist/game/data/stats/skills/88500-88599.xml
+--- a/dist/game/data/stats/skills/88500-88599.xml
++++ b/dist/game/data/stats/skills/88500-88599.xml
+@@ -735,6 +735,12 @@
+ 		<!-- Level 10: <<font color="FF8000">Pull skill</font>>. Makes a fast-spinning vortex that explodes striking enemies with sharp claw-like blades. With a certain chance, pulls enemies after the explosion. Deals P. damage tp the target and nearby enemies. Power 10,794. Ignores Shield Defense. Ignores 15% of the target's defense. The skill is only be used in transcendent instance zones. -->
+ 		<icon>icon.s_cyclone_claw</icon>
+ 		<operateType>A1</operateType>
++		<targetType>SELF</targetType>
++		<affectLimit>5-3</affectLimit>
++		<affectObject>NOT_FRIEND</affectObject>
++		<affectRange>200</affectRange>
++		<affectScope>POINT_BLANK</affectScope>
++		<basicProperty>PHYSICAL</basicProperty>
+ 		<coolTime>300</coolTime>
+ 		<effectPoint>
+ 			<value level="1">-1520</value>
+@@ -748,6 +754,7 @@
+ 			<value level="9">-1880</value>
+ 			<value level="10">-1900</value>
+ 		</effectPoint>
++		<effectRange>300</effectRange>
+ 		<hitTime>1800</hitTime>
+ 		<mpConsume>
+ 			<value level="1">74</value>
+@@ -762,6 +769,30 @@
+ 			<value level="10">100</value>
+ 		</mpConsume>
+ 		<reuseDelay>1000</reuseDelay>
++		<effects>
++			<effect name="PhysicalDamage">
++				<power>
++					<value level="1">6535</value>
++					<value level="2">7207</value>
++					<value level="3">7880</value>
++					<value level="4">8552</value>
++					<value level="5">9225</value>
++					<value level="6">9673</value>
++					<value level="7">10122</value>
++					<value level="8">10346</value>
++					<value level="9">10570</value>
++					<value level="10">10794</value>
++				</power>
++				<ignoreShieldDefence>true</ignoreShieldDefence>
++				<pDefMod>0.85</pDefMod>
++				<criticalChance>10</criticalChance>
++			</effect>
++			<effect name="CallSkill">
++				<skillId>88436</skillId> <!-- Vortex of Claws - Pull -->
++				<skillLevel>1</skillLevel>
++				<chance>33</chance>
++			</effect>
++		</effects>
+ 	</skill>
+ 	<skill id="88545" toLevel="10" name="Transcendent Vortex of Claws">
+ 		<!-- Level 1: <<font color="FF8000">Pull skill</font>>. <font color="FFFF00">Physical Might effect</font>. Increases number of attacks. Increases attack power. Increases attack range. Makes a fast-spinning vortex that explodes striking enemies with sharp claw-like blades. With a certain chance, pulls enemies after the explosion. Deals P. damage. Power 7531. Ignores Shield Defense. Ignores 15% of the target's defense. The skill can only be used in transcendent instance zones. -->
+@@ -776,6 +807,12 @@
+ 		<!-- Level 10: <<font color="FF8000">Pull skill</font>>. <font color="FFFF00">Physical Might effect</font>. Increases number of attacks. Increases attack power. Increases attack range. Makes a fast-spinning vortex that explodes striking enemies with sharp claw-like blades. With a certain chance, pulls enemies after the explosion. Deals P. damage. Power 12,441. Ignores Shield Defense. Ignores 15% of the target's defense. The skill can only be used in transcendent instance zones. -->
+ 		<icon>icon.s_cyclone_claw_upgrade</icon>
+ 		<operateType>A1</operateType>
++		<targetType>SELF</targetType>
++		<affectLimit>5-3</affectLimit>
++		<affectObject>NOT_FRIEND</affectObject>
++		<affectRange>250</affectRange>
++		<affectScope>POINT_BLANK</affectScope>
++		<basicProperty>PHYSICAL</basicProperty>
+ 		<coolTime>300</coolTime>
+ 		<effectPoint>
+ 			<value level="1">-1520</value>
+@@ -789,6 +826,7 @@
+ 			<value level="9">-1880</value>
+ 			<value level="10">-1900</value>
+ 		</effectPoint>
++		<effectRange>300</effectRange>
+ 		<hitTime>1800</hitTime>
+ 		<mpConsume>
+ 			<value level="1">74</value>
+@@ -803,6 +841,31 @@
+ 			<value level="10">100</value>
+ 		</mpConsume>
+ 		<reuseDelay>1000</reuseDelay>
++		<effects>
++			<effect name="PhysicalDamage">
++				<power>
++					<value level="1">7531</value>
++					<value level="2">8306</value>
++					<value level="3">9082</value>
++					<value level="4">9857</value>
++					<value level="5">10632</value>
++					<value level="6">11149</value>
++					<value level="7">11666</value>
++					<value level="8">11924</value>
++					<value level="9">12182</value>
++					<value level="10">12441</value>
++				</power>
++				<ignoreShieldDefence>true</ignoreShieldDefence>
++				<pDefMod>0.85</pDefMod>
++				<criticalChance>10</criticalChance>
++				<repeatCount>2</repeatCount>
++			</effect>
++			<effect name="CallSkill">
++				<skillId>88436</skillId> <!-- Vortex of Claws - Pull -->
++				<skillLevel>1</skillLevel>
++				<chance>33</chance>
++			</effect>
++		</effects>
+ 	</skill>
+ 	<skill id="88546" toLevel="25" name="Transcendent Claw Sweep">
+ 		<!-- Level 1: Tears at the enemy with claws. Attacks the target and nearby enemies. Power 992. Ignores Shield Defense. Ignores 15% of the target's defense. The skill can only be used in transcendent instance zones. -->
+@@ -919,6 +982,12 @@
+ 		<!-- Level 25: <font color="FFFF00">Wolf Mastery effect</font>. Increases number of attacks. Tears at the target and nearby enemies with claws. Attacks the target and nearby enemies twice. Power 10,015. Ignores Shield Defense. Ignores 15% of the target's defense. The skill can only be used in transcendent instance zones. -->
+ 		<icon>icon.s_rising_claw_upgrade</icon>
+ 		<operateType>A1</operateType>
++		<targetType>ENEMY</targetType>
++		<affectLimit>4-2</affectLimit>
++		<affectObject>NOT_FRIEND</affectObject>
++		<affectRange>250</affectRange>
++		<affectScope>RANGE</affectScope>
++		<basicProperty>PHYSICAL</basicProperty>
+ 		<castRange>250</castRange>
+ 		<coolTime>300</coolTime>
+ 		<effectPoint>
+@@ -948,6 +1017,7 @@
+ 			<value level="24">-950</value>
+ 			<value level="25">-950</value>
+ 		</effectPoint>
++		<effectRange>400</effectRange>
+ 		<hitTime>1050</hitTime>
+ 		<mpConsume>
+ 			<value level="1">40</value>
+@@ -977,6 +1047,41 @@
+ 			<value level="25">99</value>
+ 		</mpConsume>
+ 		<reuseDelay>1000</reuseDelay>
++		<effects>
++			<effect name="PhysicalDamage">
++				<power>
++					<value level="1">992</value>
++					<value level="2">1508</value>
++					<value level="3">2360</value>
++					<value level="4">2880</value>
++					<value level="5">3463</value>
++					<value level="6">3775</value>
++					<value level="7">4108</value>
++					<value level="8">4461</value>
++					<value level="9">5023</value>
++					<value level="10">5647</value>
++					<value level="11">6063</value>
++					<value level="12">6479</value>
++					<value level="13">6895</value>
++					<value level="14">7311</value>
++					<value level="15">7727</value>
++					<value level="16">8143</value>
++					<value level="17">8351</value>
++					<value level="18">8559</value>
++					<value level="19">8767</value>
++					<value level="20">8975</value>
++					<value level="21">9183</value>
++					<value level="22">9391</value>
++					<value level="23">9599</value>
++					<value level="24">9807</value>
++					<value level="25">10015</value>
++				</power>
++				<ignoreShieldDefence>true</ignoreShieldDefence>
++				<pDefMod>0.85</pDefMod>
++				<criticalChance>10</criticalChance>
++				<repeatCount>2</repeatCount>
++			</effect>
++		</effects>
+ 	</skill>
+ 	<skill id="88548" toLevel="8" name="Transcendent Lunar Insanity">
+ 		<!-- Level 1: <<font color="FF8000">Rush skill</font>>. Charges at the target tearing at it with claws. Attacks the target and nearby enemies. Power 580. Ignores Shield Defense. Ignores 15% of the target's defense. The skill can only be used in transcendent instance zones. -->

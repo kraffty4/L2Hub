@@ -1,0 +1,41 @@
+--- a/java/org/l2jmobius/gameserver/data/xml/SkillTreeData.java
++++ b/java/org/l2jmobius/gameserver/data/xml/SkillTreeData.java
+@@ -1358,7 +1358,11 @@
+ 		{
+ 			case CLASS:
+ 			{
+-				sl = getClassSkill(id, lvl, player.getPlayerClass());
++				// После изучения «Мастер Боя: Орк» прежний «Мастер Боя» больше недоступен.
++				if ((id != 430) || (player.getSkillLevel(88638) == 0))
++				{
++					sl = getClassSkill(id, lvl, player.getPlayerClass());
++				}
+ 				break;
+ 			}
+ 			case TRANSFORM:
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestAcquireSkill.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestAcquireSkill.java
+@@ -97,7 +97,22 @@
+ 		{
+ 			return;
+ 		}
+-		
++
++		if (_skillType == AcquireSkillType.CLASS)
++		{
++			// Проверка уровня, списание и выдача выполняются по очереди для одного персонажа.
++			synchronized (player.getSkills())
++			{
++				acquireSkill(player);
++			}
++			return;
++		}
++
++		acquireSkill(player);
++	}
++
++	private void acquireSkill(Player player)
++	{
+ 		if (player.isCastingNow())
+ 		{
+ 			player.sendPacket(SystemMessageId.THE_OPTION_IS_UNAVAILABLE_WHEN_USING_SKILLS);

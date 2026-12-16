@@ -1,0 +1,537 @@
+diff --git a/dist/game/data/stats/skills/40300-40399.xml b/dist/game/data/stats/skills/40300-40399.xml
+--- a/dist/game/data/stats/skills/40300-40399.xml
++++ b/dist/game/data/stats/skills/40300-40399.xml
+@@ -575,6 +575,17 @@
+ 	<skill id="40361" toLevel="1" name="Christmas Transformation Scroll">
+ 		<icon>icon.random_transform_00</icon>
+ 		<operateType>A1</operateType>
++		<targetType>SELF</targetType>
++		<affectScope>SINGLE</affectScope>
++		<blockedInOlympiad>true</blockedInOlympiad>
++		<reuseDelay>10000</reuseDelay>
++		<staticReuse>true</staticReuse>
++		<isMagic>2</isMagic>
++		<effects>
++			<effect name="EventTransformationRoll">
++				<skills>54220,1;54221,1;54222,1;54229,1;54228,1</skills>
++			</effect>
++		</effects>
+ 	</skill>
+ 	<skill id="40362" toLevel="1" name="Scroll of Escape: Ancient Ruins">
+ 		<icon>icon.skill0000</icon>
+diff --git a/dist/game/data/stats/skills/54200-54299.xml b/dist/game/data/stats/skills/54200-54299.xml
+--- a/dist/game/data/stats/skills/54200-54299.xml
++++ b/dist/game/data/stats/skills/54200-54299.xml
+@@ -872,20 +872,173 @@
+ 	<skill id="54220" toLevel="1" name="Dragon Berserker Evolver">
+ 		<!-- P. Atk. +100. M. Atk. +100. Atk. Spd. +20. Casting Spd. +20. All Critical Rate +6%. Acquired XP/ SP +30%. XP recovery fee -10% -->
+ 		<icon>icon.bm2018_dragon_i01</icon>
+-		<operateType>A1</operateType>
+-		<effectPoint>1</effectPoint>
++		<operateType>A2</operateType>
++		<effectPoint>1</effectPoint>
++		<targetType>SELF</targetType>
++		<affectScope>SINGLE</affectScope>
++		<abnormalLevel>4</abnormalLevel>
++		<abnormalTime>1200</abnormalTime>
++		<abnormalType>RANDOM_TRANSFORMATION_SCROLL</abnormalType>
++		<abnormalVisualEffect>D_CHAOS_MATCH_DECO_SMALL</abnormalVisualEffect>
++		<blockedInOlympiad>true</blockedInOlympiad>
++		<isMagic>4</isMagic>
++		<isTriggeredSkill>true</isTriggeredSkill>
++		<stayAfterDeath>true</stayAfterDeath>
++		<reuseDelay>10000</reuseDelay>
++		<effects>
++			<effect name="PhysicalAttack">
++				<amount>100</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MagicalAttack">
++				<amount>100</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="PhysicalAttackSpeed">
++				<amount>20</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MagicalAttackSpeed">
++				<amount>20</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="CriticalRate">
++				<amount>6</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PhysicalSkillCriticalRate">
++				<amount>6</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="MagicCriticalRate">
++				<amount>6</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="ExpModify">
++				<amount>30</amount>
++			</effect>
++			<effect name="SpModify">
++				<amount>30</amount>
++			</effect>
++			<effect name="ResurrectionFeeModifier">
++				<amount>-10</amount>
++				<mode>PER</mode>
++			</effect>
++		</effects>
+ 	</skill>
+ 	<skill id="54221" toLevel="1" name="Wild Wolf Transformation">
+ 		<!-- P. Atk. +60. M. Atk. +60. Atk. Spd. +10. Casting Spd. +10. All Critical Rate +3%. Acquired XP/ SP +30%. XP recovery fee -10% -->
+ 		<icon>icon.bm2018_barbarian_i01</icon>
+-		<operateType>A1</operateType>
+-		<effectPoint>1</effectPoint>
++		<operateType>A2</operateType>
++		<effectPoint>1</effectPoint>
++		<targetType>SELF</targetType>
++		<affectScope>SINGLE</affectScope>
++		<abnormalLevel>4</abnormalLevel>
++		<abnormalTime>1200</abnormalTime>
++		<abnormalType>RANDOM_TRANSFORMATION_SCROLL</abnormalType>
++		<abnormalVisualEffect>TRANS_DECO_G</abnormalVisualEffect>
++		<blockedInOlympiad>true</blockedInOlympiad>
++		<isMagic>4</isMagic>
++		<isTriggeredSkill>true</isTriggeredSkill>
++		<stayAfterDeath>true</stayAfterDeath>
++		<reuseDelay>10000</reuseDelay>
++		<effects>
++			<effect name="PhysicalAttack">
++				<amount>60</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MagicalAttack">
++				<amount>60</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="PhysicalAttackSpeed">
++				<amount>10</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MagicalAttackSpeed">
++				<amount>10</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="CriticalRate">
++				<amount>3</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PhysicalSkillCriticalRate">
++				<amount>3</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="MagicCriticalRate">
++				<amount>3</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="ExpModify">
++				<amount>30</amount>
++			</effect>
++			<effect name="SpModify">
++				<amount>30</amount>
++			</effect>
++			<effect name="ResurrectionFeeModifier">
++				<amount>-10</amount>
++				<mode>PER</mode>
++			</effect>
++		</effects>
+ 	</skill>
+ 	<skill id="54222" toLevel="1" name="Holiday Attire">
+ 		<!-- P. Atk. +40. M. Atk. +40. Atk. Spd. +4. Casting Spd. +4. All Critical Rate +1%. Acquired XP/ SP +20%. XP recovery fee -10% -->
+ 		<icon>icon.whiteday_suit</icon>
+-		<operateType>A1</operateType>
+-		<effectPoint>1</effectPoint>
++		<operateType>A2</operateType>
++		<effectPoint>1</effectPoint>
++		<targetType>SELF</targetType>
++		<affectScope>SINGLE</affectScope>
++		<abnormalLevel>4</abnormalLevel>
++		<abnormalTime>1200</abnormalTime>
++		<abnormalType>RANDOM_TRANSFORMATION_SCROLL</abnormalType>
++		<abnormalVisualEffect>UNKNOWN_494</abnormalVisualEffect>
++		<blockedInOlympiad>true</blockedInOlympiad>
++		<isMagic>4</isMagic>
++		<isTriggeredSkill>true</isTriggeredSkill>
++		<stayAfterDeath>true</stayAfterDeath>
++		<reuseDelay>10000</reuseDelay>
++		<effects>
++			<effect name="PhysicalAttack">
++				<amount>40</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MagicalAttack">
++				<amount>40</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="PhysicalAttackSpeed">
++				<amount>4</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MagicalAttackSpeed">
++				<amount>4</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="CriticalRate">
++				<amount>1</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PhysicalSkillCriticalRate">
++				<amount>1</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="MagicCriticalRate">
++				<amount>1</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="ExpModify">
++				<amount>20</amount>
++			</effect>
++			<effect name="SpModify">
++				<amount>20</amount>
++			</effect>
++			<effect name="ResurrectionFeeModifier">
++				<amount>-10</amount>
++				<mode>PER</mode>
++			</effect>
++		</effects>
+ 	</skill>
+ 	<skill id="54223" toLevel="1" name="Transform: Kat the Cat">
+ 		<!-- P. Atk. +20. M. Atk. +20. Atk. Spd. +2. Casting Spd. +2. All Critical Rate +1%. Acquired XP/ SP +20%. XP recovery fee -10% -->
+@@ -972,14 +1125,116 @@
+ 	<skill id="54228" toLevel="1" name="Inuit Transformation">
+ 		<!-- P. Atk. +40. M. Atk. +40. Atk. Spd. +4. Casting Spd. +4. All Critical Rate +1%. Acquired XP/ SP +20%. XP recovery fee -10% -->
+ 		<icon>icon.eskimo_suit</icon>
+-		<operateType>A1</operateType>
+-		<effectPoint>1</effectPoint>
++		<operateType>A2</operateType>
++		<effectPoint>1</effectPoint>
++		<targetType>SELF</targetType>
++		<affectScope>SINGLE</affectScope>
++		<abnormalLevel>4</abnormalLevel>
++		<abnormalTime>1200</abnormalTime>
++		<abnormalType>RANDOM_TRANSFORMATION_SCROLL</abnormalType>
++		<abnormalVisualEffect>WINTER_COSTUME</abnormalVisualEffect>
++		<blockedInOlympiad>true</blockedInOlympiad>
++		<isMagic>4</isMagic>
++		<isTriggeredSkill>true</isTriggeredSkill>
++		<stayAfterDeath>true</stayAfterDeath>
++		<reuseDelay>10000</reuseDelay>
++		<effects>
++			<effect name="PhysicalAttack">
++				<amount>40</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MagicalAttack">
++				<amount>40</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="PhysicalAttackSpeed">
++				<amount>4</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MagicalAttackSpeed">
++				<amount>4</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="CriticalRate">
++				<amount>1</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PhysicalSkillCriticalRate">
++				<amount>1</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="MagicCriticalRate">
++				<amount>1</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="ExpModify">
++				<amount>20</amount>
++			</effect>
++			<effect name="SpModify">
++				<amount>20</amount>
++			</effect>
++			<effect name="ResurrectionFeeModifier">
++				<amount>-10</amount>
++				<mode>PER</mode>
++			</effect>
++		</effects>
+ 	</skill>
+ 	<skill id="54229" toLevel="1" name="Santa Claus Transformation">
+ 		<!-- P. Atk. +40. M. Atk. +40. Atk. Spd. +4. Casting Spd. +4. All Critical Rate +1%. Acquired XP/ SP +20%. XP recovery fee -10% -->
+ 		<icon>icon.armor_ev_santas_clothes</icon>
+-		<operateType>A1</operateType>
+-		<effectPoint>1</effectPoint>
++		<operateType>A2</operateType>
++		<effectPoint>1</effectPoint>
++		<targetType>SELF</targetType>
++		<affectScope>SINGLE</affectScope>
++		<abnormalLevel>4</abnormalLevel>
++		<abnormalTime>1200</abnormalTime>
++		<abnormalType>RANDOM_TRANSFORMATION_SCROLL</abnormalType>
++		<abnormalVisualEffect>CHANGE_XMAS</abnormalVisualEffect>
++		<blockedInOlympiad>true</blockedInOlympiad>
++		<isMagic>4</isMagic>
++		<isTriggeredSkill>true</isTriggeredSkill>
++		<stayAfterDeath>true</stayAfterDeath>
++		<reuseDelay>10000</reuseDelay>
++		<effects>
++			<effect name="PhysicalAttack">
++				<amount>40</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MagicalAttack">
++				<amount>40</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="PhysicalAttackSpeed">
++				<amount>4</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MagicalAttackSpeed">
++				<amount>4</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="CriticalRate">
++				<amount>1</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PhysicalSkillCriticalRate">
++				<amount>1</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="MagicCriticalRate">
++				<amount>1</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="ExpModify">
++				<amount>20</amount>
++			</effect>
++			<effect name="SpModify">
++				<amount>20</amount>
++			</effect>
++			<effect name="ResurrectionFeeModifier">
++				<amount>-10</amount>
++				<mode>PER</mode>
++			</effect>
++		</effects>
+ 	</skill>
+ 	<skill id="54230" toLevel="1" name="Castle Guardian Transformation">
+ 		<!-- P. Atk. +200. M. Atk. +200. P. Def. +300. M. Def. +300. Atk. Spd. +30. Casting Spd. +30. Max HP +500. Max MP +500. PvP damage +2%. Note!. The effect is removed when you leave the world server. Does not stack with Dragon Slayer Appearance. -->
+diff --git a/dist/game/data/scripts/handlers/items/ItemSkills.java b/dist/game/data/scripts/handlers/items/ItemSkills.java
+--- a/dist/game/data/scripts/handlers/items/ItemSkills.java
++++ b/dist/game/data/scripts/handlers/items/ItemSkills.java
+@@ -20,6 +20,9 @@
+  */
+ package handlers.items;
+ 
++import handlers.skill.effects.EventTransformationRoll;
++
++import org.l2jmobius.gameserver.data.xml.SkillData;
+ import org.l2jmobius.gameserver.entity.actor.Playable;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.item.instance.Item;
+@@ -48,6 +51,11 @@
+ 			return false;
+ 		}
+ 
++		if ((player != null) && (item.getId() == 95848))
++		{
++			return EventTransformationRoll.use(player, item, SkillData.getInstance().getSkill(40361, 1));
++		}
++
+ 		final int passTemplate = DailyInstancePass.templateFor(item.getId());
+ 		if (passTemplate != 0)
+ 		{
+diff --git a/dist/game/data/scripts/handlers/EffectMasterHandler.java b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+--- a/dist/game/data/scripts/handlers/EffectMasterHandler.java
++++ b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+@@ -105,6 +105,7 @@
+ 		EffectHandler.getInstance().registerHandler("CallParty", CallParty::new);
+ 		EffectHandler.getInstance().registerHandler("CallPc", CallPc::new);
+ 		EffectHandler.getInstance().registerHandler("CallRandomSkill", CallRandomSkill::new);
++		EffectHandler.getInstance().registerHandler("EventTransformationRoll", EventTransformationRoll::new);
+ 		EffectHandler.getInstance().registerHandler("CaptureEscapedGuardian", CaptureEscapedGuardian::new);
+ 		EffectHandler.getInstance().registerHandler("CallSkill", CallSkill::new);
+ 		EffectHandler.getInstance().registerHandler("CallSkillByEnemyRace", CallSkillByEnemyRace::new);
+diff --git a/dist/game/data/scripts/handlers/skill/effects/EventTransformationRoll.java b/dist/game/data/scripts/handlers/skill/effects/EventTransformationRoll.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..a860bec933e027b1977eca626b306b060c7986fe
+--- /dev/null
++++ b/dist/game/data/scripts/handlers/skill/effects/EventTransformationRoll.java
+@@ -0,0 +1,170 @@
++package handlers.skill.effects;
++
++import java.util.ArrayList;
++import java.util.List;
++
++import org.l2jmobius.commons.util.Rnd;
++import org.l2jmobius.gameserver.entity.actor.Player;
++import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
++import org.l2jmobius.gameserver.entity.item.instance.Item;
++import org.l2jmobius.gameserver.mechanics.effects.AbstractEffect;
++import org.l2jmobius.gameserver.mechanics.skill.AbnormalType;
++import org.l2jmobius.gameserver.mechanics.skill.BuffInfo;
++import org.l2jmobius.gameserver.mechanics.skill.EffectScope;
++import org.l2jmobius.gameserver.mechanics.skill.Skill;
++import org.l2jmobius.gameserver.mechanics.skill.enums.SkillFinishType;
++import org.l2jmobius.gameserver.mechanics.skill.holders.SkillHolder;
++import org.l2jmobius.gameserver.network.serverpackets.MagicSkillUse;
++import org.l2jmobius.gameserver.util.StatSet;
++
++/** Выбирает и применяет один облик из свитка. */
++public final class EventTransformationRoll extends AbstractEffect
++{
++	private static final int WINTER_SKILL = 40361;
++	private final List<SkillHolder> choices = new ArrayList<>(5);
++
++	public EventTransformationRoll(StatSet params)
++	{
++		for (String token : params.getString("skills", "").split(";"))
++		{
++			final String[] pair = token.split(",");
++			if (pair.length != 2)
++			{
++				throw new IllegalArgumentException("Invalid transformation skill: " + token);
++			}
++			choices.add(new SkillHolder(Integer.parseInt(pair[0]), Integer.parseInt(pair[1])));
++		}
++		if (((choices.size() != 4) && (choices.size() != 5))
++			|| (choices.stream().map(SkillHolder::getSkillId).distinct().count() != choices.size()))
++		{
++			throw new IllegalArgumentException("Four or five distinct scroll forms required");
++		}
++	}
++
++	static EventTransformationRoll find(Skill source)
++	{
++		if (source == null)
++		{
++			return null;
++		}
++
++		final var effects = source.getEffects(EffectScope.GENERAL);
++		if (effects != null)
++		{
++			for (var effect : effects)
++			{
++				if (effect instanceof EventTransformationRoll roll)
++				{
++					return roll;
++				}
++			}
++		}
++		return null;
++	}
++
++	public static boolean use(Player player, Item item, Skill source)
++	{
++		final int expected = switch (item.getId())
++		{
++			case 94814 -> 40260;
++			case 94838 -> 40263;
++			case 95848 -> WINTER_SKILL;
++			default -> 0;
++		};
++		final EventTransformationRoll roll = find(source);
++		if ((expected == 0) || (source == null) || (source.getId() != expected) || (roll == null))
++		{
++			return false;
++		}
++
++		final boolean winter = expected == WINTER_SKILL;
++		if (winter ? ((roll.choices.size() != 5) || !roll.choices.stream().allMatch(choice -> winterForm(choice.getSkillId())))
++			: (roll.choices.size() != 4))
++		{
++			return false;
++		}
++
++		final AbnormalType slot = winter ? AbnormalType.RANDOM_TRANSFORMATION_SCROLL : AbnormalType.CHANGEBODY;
++		synchronized (player)
++		{
++			if (player.isAlikeDead() || player.isTeleporting() || player.isInOlympiadMode() || player.isTransformed() || player.isMounted()
++				|| player.isSkillDisabled(source) || (player.getSkillRemainingReuseTime(source.getReuseHashCode()) > 0)
++				|| (player.getInventory().getItemByObjectId(item.getObjectId()) != item))
++			{
++				return false;
++			}
++
++			final var effects = player.getEffectList();
++			if (effects.getBlockedAbnormalTypes().contains(slot))
++			{
++				return false;
++			}
++
++			final BuffInfo previous = effects.getFirstBuffInfoByAbnormalType(slot);
++			if ((previous != null) && !(winter ? winterForm(previous.getSkill().getId()) : scrollForm(previous.getSkill().getId())))
++			{
++				return false;
++			}
++
++			final Skill selected = roll.pick();
++			if ((selected == null) || (selected.getAbnormalType() != slot))
++			{
++				return false;
++			}
++
++			final Skill previousSkill = previous == null ? null : previous.getSkill();
++			final int previousTime = previous == null ? 0 : previous.getTime();
++			if (previousSkill != null)
++			{
++				effects.stopSkillEffects(SkillFinishType.REMOVED, previousSkill);
++			}
++
++			selected.applyEffects(player, player);
++			final BuffInfo applied = effects.getBuffInfoBySkillId(selected.getId());
++			if ((applied == null) || !applied.isInUse() || !player.destroyItem(ItemProcessType.NONE, item.getObjectId(), 1, player, false))
++			{
++				if (applied != null)
++				{
++					effects.stopSkillEffects(SkillFinishType.REMOVED, selected);
++				}
++				restore(player, previousSkill, previousTime);
++				return false;
++			}
++
++			final long reuse = source.getReuseDelay();
++			player.disableSkill(source, reuse);
++			player.addTimeStamp(source, reuse);
++			player.broadcastPacket(new MagicSkillUse(player, player, selected.getDisplayId(), selected.getLevel(), 0, 0));
++			return true;
++		}
++	}
++
++	private Skill pick()
++	{
++		return choices.get(Rnd.get(choices.size())).getSkill();
++	}
++
++	private static boolean winterForm(int id)
++	{
++		return (id == 54220) || (id == 54221) || (id == 54222) || (id == 54228) || (id == 54229);
++	}
++
++	private static boolean scrollForm(int id)
++	{
++		return (id == 51183) || (id == 51190) || (id == 51099) || (id == 39367) || (id == 54238);
++	}
++
++	private static void restore(Player player, Skill previous, int remaining)
++	{
++		if ((previous == null) || (remaining == 0))
++		{
++			return;
++		}
++		previous.applyEffects(player, player);
++		final BuffInfo restored = player.getEffectList().getBuffInfoBySkillId(previous.getId());
++		if ((restored != null) && (remaining > 0))
++		{
++			restored.resetAbnormalTime(remaining);
++		}
++	}
++}

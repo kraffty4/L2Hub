@@ -1,0 +1,202 @@
+diff --git a/dist/game/data/scripts/handlers/EffectMasterHandler.java b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+index 58e4ed97503d34c5f85456d7c7289905fd6a84fb..e66d9cb57d72ae47411d12b61a88bf65543ccea5 100644
+--- a/dist/game/data/scripts/handlers/EffectMasterHandler.java
++++ b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+@@ -380,6 +380,7 @@ public class EffectMasterHandler
+ 		EffectHandler.getInstance().registerHandler("Ride", Ride::new);
+ 		EffectHandler.getInstance().registerHandler("Root", Root::new);
+ 		EffectHandler.getInstance().registerHandler("SacrificeSummon", SacrificeSummon::new);
++		EffectHandler.getInstance().registerHandler("DamageBarrier", DamageBarrier::new);
+ 		EffectHandler.getInstance().registerHandler("SafeFallHeight", SafeFallHeight::new);
+ 		EffectHandler.getInstance().registerHandler("SayhaGraceSupport", SayhaGraceSupport::new);
+ 		EffectHandler.getInstance().registerHandler("SendSystemMessageToClan", SendSystemMessageToClan::new);
+diff --git a/dist/game/data/scripts/handlers/skill/effects/DamageBarrier.java b/dist/game/data/scripts/handlers/skill/effects/DamageBarrier.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..b6a525d8acf4ac13ccee246ec4c5d2891090481a
+--- /dev/null
++++ b/dist/game/data/scripts/handlers/skill/effects/DamageBarrier.java
+@@ -0,0 +1,76 @@
++package handlers.skill.effects;
++
++import java.util.concurrent.ConcurrentHashMap;
++import java.util.concurrent.atomic.AtomicReference;
++
++import org.l2jmobius.gameserver.entity.actor.Creature;
++import org.l2jmobius.gameserver.entity.item.instance.Item;
++import org.l2jmobius.gameserver.mechanics.effects.AbstractEffect;
++import org.l2jmobius.gameserver.mechanics.events.EventType;
++import org.l2jmobius.gameserver.mechanics.events.holders.actor.creature.OnCreatureDamageReceived;
++import org.l2jmobius.gameserver.mechanics.events.listeners.FunctionEventListener;
++import org.l2jmobius.gameserver.mechanics.events.returns.DamageReturn;
++import org.l2jmobius.gameserver.mechanics.skill.Skill;
++import org.l2jmobius.gameserver.util.StatSet;
++
++public final class DamageBarrier extends AbstractEffect
++{
++	private final double _capacity;
++	private final ConcurrentHashMap<Creature, AtomicReference<Double>> _barriers = new ConcurrentHashMap<>();
++
++	public DamageBarrier(StatSet params)
++	{
++		_capacity = params.getDouble("damage");
++		if (!Double.isFinite(_capacity) || (_capacity <= 0))
++		{
++			throw new IllegalArgumentException("DamageBarrier requires a positive finite capacity.");
++		}
++	}
++
++	@Override
++	public void onStart(Creature effector, Creature effected, Skill skill, Item item)
++	{
++		final var remaining = new AtomicReference<>(_capacity);
++		final var previous = _barriers.put(effected, remaining);
++		if (previous != null)
++		{
++			previous.set(0.0);
++			effected.removeListenerIf(EventType.ON_CREATURE_DAMAGE_MITIGATED, listener -> listener.getOwner() == previous);
++		}
++		effected.addListener(new FunctionEventListener(effected, EventType.ON_CREATURE_DAMAGE_MITIGATED,
++			(OnCreatureDamageReceived event) -> absorb(event, skill, remaining), remaining));
++	}
++
++	private DamageReturn absorb(OnCreatureDamageReceived event, Skill skill, AtomicReference<Double> remaining)
++	{
++		final Creature target = event.getTarget();
++		if (_barriers.get(target) != remaining)
++		{
++			return null;
++		}
++
++		final double damage = event.getDamage();
++		final double before = remaining.getAndUpdate(value -> Math.max(0, value - damage));
++		if (before <= 0)
++		{
++			return null;
++		}
++
++		if ((before <= damage) && (_barriers.get(target) == remaining))
++		{
++			target.stopSkillEffects(skill);
++		}
++		return new DamageReturn(false, true, false, Math.max(0, damage - before));
++	}
++
++	@Override
++	public void onExit(Creature effector, Creature effected, Skill skill)
++	{
++		final var remaining = _barriers.remove(effected);
++		if (remaining != null)
++		{
++			remaining.set(0.0);
++			effected.removeListenerIf(EventType.ON_CREATURE_DAMAGE_MITIGATED, listener -> listener.getOwner() == remaining);
++		}
++	}
++}
+diff --git a/dist/game/data/stats/items/102800-102899.xml b/dist/game/data/stats/items/102800-102899.xml
+index 7b0f88b90fb30e48b73a0fb2a641533f7da5fcb9..b36c3490ce589ca941a009d5b05464d921e0de05 100644
+--- a/dist/game/data/stats/items/102800-102899.xml
++++ b/dist/game/data/stats/items/102800-102899.xml
+@@ -432,6 +432,9 @@
+ 		<set name="is_dropable" val="false" />
+ 		<set name="is_sellable" val="false" />
+ 		<set name="is_freightable" val="true" />
++		<skills>
++			<skill id="50822" level="10" /> <!-- Sapphire Lv. 10 -->
++		</skills>
+ 	</item>
+ 	<item id="102827" name="Aquamarine Lv. 1" additionalName="Sealed" type="Armor">
+ 		<set name="gearScoreGroup" val="102827" />
+diff --git a/dist/game/data/stats/skills/50800-50899.xml b/dist/game/data/stats/skills/50800-50899.xml
+index 182722e7965cf13b9cdde36542180b2fa0cdfd8e..02ccffc614105d8ce4f41d6d6d0953e136197f80 100644
+--- a/dist/game/data/stats/skills/50800-50899.xml
++++ b/dist/game/data/stats/skills/50800-50899.xml
+@@ -687,6 +687,54 @@
+ 			</effect>
+ 		</effects>
+ 	</skill>
++	<skill id="50822" fromLevel="10" toLevel="10" name="Sapphire">
++		<icon>icon.etc_bm_jewel_sapphire_i00</icon>
++		<operateType>P</operateType>
++		<effects>
++			<effect name="PhysicalAttack">
++				<amount>1000</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MagicalAttack">
++				<amount>1000</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="PhysicalDefence">
++				<amount>1500</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MagicalDefence">
++				<amount>1500</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="CriticalDamage">
++				<amount>25</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PhysicalSkillCriticalDamage">
++				<amount>25</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="MagicCriticalDamage">
++				<amount>25</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PhysicalSkillPower">
++				<amount>7</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="MagicalSkillPower">
++				<amount>7</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="TriggerAccessoryOnHit">
++				<amount>10</amount>
++				<targetType>SELF</targetType>
++				<skillId>50823</skillId>
++				<skillLevel>5</skillLevel>
++			</effect>
++		</effects>
++	</skill>
+ 	<skill id="50823" toLevel="3" name="Sapphire - Barrier">
+ 		<!-- Level 1: The barrier's HP: 3000. Disappears upon reaching 0 HP. -->
+ 		<!-- Level 2: The barrier's HP: 4000. Disappears upon reaching 0 HP. -->
+@@ -707,6 +755,7 @@
+ 		<isTriggeredSkill>true</isTriggeredSkill>
+ 		<reuseDelay>60000</reuseDelay>
+ 		<staticReuse>true</staticReuse>
++		<shareReuseAcrossLevels>true</shareReuseAcrossLevels>
+ 		<effects>
+ 			<effect name="AbsorbDamage">
+ 				<damage>
+@@ -717,6 +766,26 @@
+ 			</effect>
+ 		</effects>
+ 	</skill>
++	<skill id="50823" fromLevel="5" toLevel="5" name="Sapphire - Barrier">
++		<icon>icon.etc_bm_jewel_sapphire_i00</icon>
++		<operateType>A2</operateType>
++		<targetType>SELF</targetType>
++		<abnormalLevel>5</abnormalLevel>
++		<abnormalTime>10</abnormalTime>
++		<abnormalType>SAPPHIRE_BARRIER</abnormalType>
++		<affectScope>SINGLE</affectScope>
++		<isMagic>5</isMagic>
++		<isTriggeredSkill>true</isTriggeredSkill>
++		<reuseDelay>60000</reuseDelay>
++		<staticReuse>true</staticReuse>
++		<shareReuseAcrossLevels>true</shareReuseAcrossLevels>
++		<deleteAbnormalOnLeave>true</deleteAbnormalOnLeave>
++		<effects>
++			<effect name="DamageBarrier">
++				<damage>10000</damage>
++			</effect>
++		</effects>
++	</skill>
+ 	<skill id="50824" toLevel="8" name="Ruby">
+ 		<!-- Level 1: <font color="00FF00"><Base effect></font>. P. Atk. +50. M. Atk. +50. All received Critical Damage -30. Received AoE Skill Damage -0.3%. <font color="00FF00"><Special effect></font>. <font color="FF8000">Ruby - Special Property (Attack)</font>. When triggered in PvE: Based on your attack type, makes an additional hit to 1 target on attack. - Additional P. attack: Power 5964. - Additional M. attack: Power 130. Trigger rate: 1%. When triggered in PvP: Makes an additional hit with 300 fixed damage to 1 target on attack. Trigger rate: 1% -->
+ 		<!-- Level 2: <font color="00FF00"><Base effect></font>. P. Atk. +100. M. Atk. +100. All received Critical Damage -60. Received AoE Skill Damage -0.6%. <font color="00FF00"><Special effect></font>. <font color="FF8000">Ruby - Special Property (Attack)</font>. When triggered in PvE: Based on your attack type, makes an additional hit to 1 target on attack. - Additional P. attack: Power 6167. - Additional M. attack: Power 138. Trigger rate: 1%. When triggered in PvP: Makes an additional hit with 500 fixed damage to 1 target on attack. Trigger rate: 1% -->

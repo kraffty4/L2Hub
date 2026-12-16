@@ -1,0 +1,281 @@
+diff --git a/java/org/l2jmobius/gameserver/network/GameClient.java b/java/org/l2jmobius/gameserver/network/GameClient.java
+--- a/java/org/l2jmobius/gameserver/network/GameClient.java
++++ b/java/org/l2jmobius/gameserver/network/GameClient.java
+@@ -44,6 +44,8 @@
+ import org.l2jmobius.gameserver.managers.ItemCommissionManager;
+ import org.l2jmobius.gameserver.managers.MailManager;
+ import org.l2jmobius.gameserver.managers.MentorManager;
++import org.l2jmobius.gameserver.managers.phantom.AccountCompanionReservation;
++import org.l2jmobius.gameserver.managers.phantom.AccountCompanionReservation.LoginLease;
+ import org.l2jmobius.gameserver.network.enums.CharacterDeleteFailType;
+ import org.l2jmobius.gameserver.network.holders.CharacterInfoHolder;
+ import org.l2jmobius.gameserver.network.holders.ClientHardwareInfoHolder;
+@@ -75,6 +77,7 @@
+ 	private String _accountName;
+ 	private SessionKey _sessionKey;
+ 	private Player _player;
++	private LoginLease _characterLogin;
+ 	private SecondaryPasswordAuth _secondaryAuth;
+ 	private ClientHardwareInfoHolder _hardwareInfo;
+ 	private List<CharacterInfoHolder> _charSlotMapping = null;
+@@ -99,14 +102,31 @@
+ 	@Override
+ 	public void onDisconnection()
+ 	{
+-		LOGGER_ACCOUNTING.finer("Client disconnected: " + this);
+-		LoginServerThread.getInstance().sendLogout(_accountName);
+-		if ((_player == null) || !_player.isInOfflineMode())
+-		{
+-			Disconnection.of(this).onDisconnection();
+-		}
+-		
+-		_connectionState = ConnectionState.DISCONNECTED;
++		_playerLock.lock();
++		try
++		{
++			LOGGER_ACCOUNTING.finer("Client disconnected: " + this);
++			LoginServerThread.getInstance().sendLogout(_accountName);
++			if ((_player == null) || !_player.isInOfflineMode())
++			{
++				final Disconnection disconnection = Disconnection.of(this);
++				if (_characterLogin != null)
++				{
++					// Незавершённый вход удерживает ID до сохранения и очистки объекта.
++					disconnection.storeAndDelete();
++				}
++				else
++				{
++					disconnection.onDisconnection();
++				}
++			}
++		}
++		finally
++		{
++			_connectionState = ConnectionState.DISCONNECTED;
++			releaseCharacterLogin();
++			_playerLock.unlock();
++		}
+ 	}
+ 	
+ 	@Override
+@@ -177,6 +197,77 @@
+ 	public ReentrantLock getPlayerLock()
+ 	{
+ 		return _playerLock;
++	}
++	
++	/** Вызывается под playerLock до вытеснения офлайн-торговца и до загрузки. */
++	public boolean beginCharacterLogin(int objectId)
++	{
++		if (!_playerLock.isHeldByCurrentThread() || (_connectionState != ConnectionState.AUTHENTICATED) || (_characterLogin != null))
++		{
++			return false;
++		}
++		
++		_characterLogin = AccountCompanionReservation.tryLogin(objectId);
++		return _characterLogin != null;
++	}
++	
++	public void cancelCharacterLogin(Player loadingCharacter)
++	{
++		try
++		{
++			if (_player != null)
++			{
++				Disconnection.of(this).storeAndDeleteWith(LeaveWorld.STATIC_PACKET);
++			}
++			else if ((loadingCharacter != null) && loadingCharacter.isOnline())
++			{
++				Disconnection.of(loadingCharacter).storeAndDelete();
++			}
++		}
++		finally
++		{
++			releaseCharacterLogin();
++		}
++	}
++	
++	public boolean publishCharacter(Player player)
++	{
++		_playerLock.lock();
++		try
++		{
++			final int objectId = player.getObjectId();
++			if ((_player != player) || !hasCharacterLogin(objectId) || !isConnected())
++			{
++				return false;
++			}
++			
++			player.spawnMe(player.getX(), player.getY(), player.getZ());
++			if (World.getPlayer(objectId) != player)
++			{
++				return false;
++			}
++			
++			releaseCharacterLogin();
++			return true;
++		}
++		finally
++		{
++			_playerLock.unlock();
++		}
++	}
++	
++	private boolean hasCharacterLogin(int objectId)
++	{
++		return (_characterLogin != null) && _characterLogin.isFor(objectId);
++	}
++	
++	private void releaseCharacterLogin()
++	{
++		if (_characterLogin != null)
++		{
++			_characterLogin.close();
++			_characterLogin = null;
++		}
+ 	}
+ 	
+ 	public FloodProtectors getFloodProtectors()
+@@ -272,11 +363,14 @@
+ 	public CharacterDeleteFailType markToDeleteChar(int characterSlot)
+ 	{
+ 		final int objectId = getObjectIdForSlot(characterSlot);
+-		if (objectId < 0)
+-		{
+-			return CharacterDeleteFailType.UNKNOWN;
+-		}
+-		
++		try (LoginLease lease = AccountCompanionReservation.tryLogin(objectId))
++		{
++			return lease == null ? CharacterDeleteFailType.UNKNOWN : markCharacterForDeletion(objectId);
++		}
++	}
++	
++	private CharacterDeleteFailType markCharacterForDeletion(int objectId)
++	{
+ 		if (MentorManager.getInstance().isMentor(objectId))
+ 		{
+ 			return CharacterDeleteFailType.MENTOR;
+@@ -313,7 +407,7 @@
+ 		
+ 		if (PlayerConfig.DELETE_DAYS == 0)
+ 		{
+-			deleteCharByObjId(objectId);
++			deleteCharacter(objectId);
+ 		}
+ 		else
+ 		{
+@@ -358,11 +452,17 @@
+ 	
+ 	public static void deleteCharByObjId(int objectId)
+ 	{
+-		if (objectId < 0)
+-		{
+-			return;
+-		}
+-		
++		try (LoginLease lease = AccountCompanionReservation.tryLogin(objectId))
++		{
++			if (lease != null)
++			{
++				deleteCharacter(objectId);
++			}
++		}
++	}
++	
++	private static void deleteCharacter(int objectId)
++	{
+ 		CharInfoTable.getInstance().removeName(objectId);
+ 		
+ 		try (Connection con = DatabaseFactory.getConnection())
+@@ -532,7 +632,7 @@
+ 	public Player load(int characterSlot)
+ 	{
+ 		final int objectId = getObjectIdForSlot(characterSlot);
+-		if (objectId < 0)
++		if (!_playerLock.isHeldByCurrentThread() || !hasCharacterLogin(objectId))
+ 		{
+ 			return null;
+ 		}
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/CharacterSelect.java b/java/org/l2jmobius/gameserver/network/clientpackets/CharacterSelect.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/CharacterSelect.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/CharacterSelect.java
+@@ -49,6 +49,7 @@
+ import org.l2jmobius.gameserver.network.ConnectionState;
+ import org.l2jmobius.gameserver.network.Disconnection;
+ import org.l2jmobius.gameserver.network.GameClient;
++import org.l2jmobius.gameserver.network.SystemMessageId;
+ import org.l2jmobius.gameserver.network.holders.CharacterInfoHolder;
+ import org.l2jmobius.gameserver.network.serverpackets.CharSelected;
+ import org.l2jmobius.gameserver.network.serverpackets.LeaveWorld;
+@@ -103,6 +104,8 @@
+ 		// But if we can't lock then nothing should be done (i.e. repeated packet).
+ 		if (client.getPlayerLock().tryLock())
+ 		{
++			boolean cancelLogin = false;
++			Player loadingCharacter = null;
+ 			try
+ 			{
+ 				// Should always be null.
+@@ -115,6 +118,13 @@
+ 						return;
+ 					}
+ 					
++					if (!client.beginCharacterLogin(info.getObjectId()))
++					{
++						client.sendPacket(SystemMessageId.PLEASE_TRY_AGAIN_LATER);
++						return;
++					}
++					cancelLogin = true;
++					
+ 					// Disconnect offline trader.
+ 					final Player player = World.getPlayer(info.getObjectId());
+ 					if (player != null)
+@@ -188,6 +198,7 @@
+ 					
+ 					// Load up character from disk.
+ 					final Player cha = client.load(_charSlot);
++					loadingCharacter = cha;
+ 					if (cha == null)
+ 					{
+ 						return; // handled in GameClient
+@@ -237,11 +248,22 @@
+ 					
+ 					client.setConnectionState(ConnectionState.ENTERING);
+ 					client.sendPacket(new CharSelected(cha, client.getSessionId().playOkID1));
++					cancelLogin = false;
+ 				}
+ 			}
+ 			finally
+ 			{
+-				client.getPlayerLock().unlock();
++				try
++				{
++					if (cancelLogin)
++					{
++						client.cancelCharacterLogin(loadingCharacter);
++					}
++				}
++				finally
++				{
++					client.getPlayerLock().unlock();
++				}
+ 			}
+ 			
+ 			LOGGER_ACCOUNTING.info("Logged in, " + client);
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java b/java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java
+@@ -514,7 +514,11 @@
+ 			player.setSpawnProtection(true);
+ 		}
+ 		
+-		player.spawnMe(player.getX(), player.getY(), player.getZ());
++		if (!client.publishCharacter(player))
++		{
++			client.closeNow();
++			return;
++		}
+ 		player.sendPacket(new ExRotation(player.getObjectId(), player.getHeading()));
+ 		
+ 		if (player.isCursedWeaponEquipped())

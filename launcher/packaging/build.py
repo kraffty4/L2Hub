@@ -1,5 +1,6 @@
 """Сборка стандалона L2Hub: PyInstaller (L2Hub.spec) и ресурсы программы рядом с exe — то, что paths.APP ждёт
 в собранном виде: патчи, модуль фантомов, скрипты сборки, шаблоны профилей, CHANGELOG и карта хроник.
+Процесс напарников `companions.worker` и его зависимости входят в исполняемый комплект через L2Hub.spec.
 
 Из launcher/:  .venv\\Scripts\\python packaging\\build.py [--installer] [--portable]  → dist\\L2Hub\\, с --installer —
 dist\\L2Hub-<версия>-setup.exe (Inno Setup 6, L2Hub.iss), с --portable — dist\\L2Hub-<версия>-portable.zip (метка

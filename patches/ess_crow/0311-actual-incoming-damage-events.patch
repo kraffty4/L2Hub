@@ -1,0 +1,252 @@
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Creature.java b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
+index 45b1c30d1d980db9a71c3284062ac95171bc4c2a..f9ce5e94720ea518b1b50ff2a05ab0c04e39e777 100644
+--- a/java/org/l2jmobius/gameserver/entity/actor/Creature.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
+@@ -5383,13 +5383,45 @@ public abstract class Creature extends WorldObject
+ 		else if (isPlayer())
+ 		{
+ 			final Player player = asPlayer();
++			final boolean blockedByGeometry = !isDOT && (skill != null) && (skill.getCastRange() > 0) && (attacker != null) && !GeoEngine.getInstance().canSeeTarget(attacker, this);
++			final boolean directHit = !blockedByGeometry && !isDOT && !reflect && (attacker != null) && (attacker != this)
++				&& Double.isFinite(amount) && (amount > 0) && !isDead() && !isInvul() && !isHpBlocked();
++			final var dispatcher = EventDispatcher.getInstance();
++			boolean absorbed = false;
++			if (directHit && dispatcher.hasListener(EventType.ON_CREATURE_DAMAGE_MITIGATED, this))
++			{
++				final DamageReturn barrier = dispatcher.notifyEvent(new OnCreatureDamageReceived(attacker, this, amount, skill, critical, false, false,
++					EventType.ON_CREATURE_DAMAGE_MITIGATED, false), this, DamageReturn.class);
++				if (barrier != null)
++				{
++					if (barrier.terminate())
++					{
++						return;
++					}
++					if (barrier.override() && Double.isFinite(barrier.getDamage()))
++					{
++						final double remaining = Math.max(0, Math.min(amount, barrier.getDamage()));
++						absorbed = remaining < amount;
++						amount = remaining;
++					}
++				}
++			}
++
+ 			player.addDamageTaken(attacker, skill != null ? skill.getDisplayId() : 0, amount, isDOT, reflect);
+-			if (!isDOT && (skill != null) && (skill.getCastRange() > 0) && (attacker != null) && !GeoEngine.getInstance().canSeeTarget(attacker, this))
++			if (blockedByGeometry)
+ 			{
+ 				amount = 0;
+ 			}
+-			
+-			player.getStatus().reduceHp(amount, attacker, skill, (skill == null) || !skill.isToggle(), isDOT, false, directlyToHp);
++
++			if (!absorbed || (amount > 0))
++			{
++				final double applied = player.getStatus().applyDamage(amount, attacker, skill, (skill == null) || !skill.isToggle(), isDOT, false, directlyToHp);
++				if (directHit && (applied > 0) && !isDead() && dispatcher.hasListener(EventType.ON_CREATURE_DAMAGE_APPLIED, this))
++				{
++					dispatcher.notifyEvent(new OnCreatureDamageReceived(attacker, this, applied, skill, critical, false, false,
++						EventType.ON_CREATURE_DAMAGE_APPLIED, absorbed), this);
++				}
++			}
+ 		}
+ 		else
+ 		{
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/status/PlayerStatus.java b/java/org/l2jmobius/gameserver/entity/actor/status/PlayerStatus.java
+index 945f70f1830235d07ef34394a4ed7454cb5c54d7..b412c26e6a1f2ca6a7a6eb42294a4f142fc840bd 100644
+--- a/java/org/l2jmobius/gameserver/entity/actor/status/PlayerStatus.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/status/PlayerStatus.java
+@@ -81,26 +81,33 @@ public class PlayerStatus extends PlayableStatus
+ 	
+ 	public void reduceHp(double value, Creature attacker, Skill skill, boolean awake, boolean isDOT, boolean isHPConsumption, boolean ignoreCP)
+ 	{
++		applyDamage(value, attacker, skill, awake, isDOT, isHPConsumption, ignoreCP);
++	}
++
++	/** Возвращает суммарный урон по HP и CP этого персонажа за вызов. */
++	public double applyDamage(double value, Creature attacker, Skill skill, boolean awake, boolean isDOT, boolean isHPConsumption, boolean ignoreCP)
++	{
++		double applied = 0;
+ 		final Player player = getActiveChar();
+ 		if (player.isDead())
+ 		{
+-			return;
++			return applied;
+ 		}
+ 		
+ 		// If OFFLINE_MODE_NO_DAMAGE is enabled and player is offline and he is in store/craft mode, no damage is taken.
+ 		if (OfflineTradeConfig.OFFLINE_MODE_NO_DAMAGE && (player.getClient() != null) && player.getClient().isDetached() && ((OfflineTradeConfig.OFFLINE_TRADE_ENABLE && ((player.getPrivateStoreType() == PrivateStoreType.SELL) || (player.getPrivateStoreType() == PrivateStoreType.BUY))) || (OfflineTradeConfig.OFFLINE_CRAFT_ENABLE && (player.isCrafting() || (player.getPrivateStoreType() == PrivateStoreType.MANUFACTURE)))))
+ 		{
+-			return;
++			return applied;
+ 		}
+ 		
+ 		if (player.isHpBlocked() && !(isDOT || isHPConsumption))
+ 		{
+-			return;
++			return applied;
+ 		}
+ 		
+ 		if (player.isAffected(EffectFlag.DUELIST_FURY) && !attacker.isAffected(EffectFlag.FACEOFF))
+ 		{
+-			return;
++			return applied;
+ 		}
+ 		
+ 		if (player.hasAbnormalType(AbnormalType.BLAZING_BEAST) && (player.getBeastPoints() == 0))
+@@ -153,18 +160,18 @@ public class PlayerStatus extends PlayableStatus
+ 			{
+ 				if (attackerPlayer.isGM() && !attackerPlayer.getAccessLevel().canGiveDamage())
+ 				{
+-					return;
++					return applied;
+ 				}
+ 				
+ 				if (player.isInDuel())
+ 				{
+ 					if (player.getDuelState() == Duel.DUELSTATE_DEAD)
+ 					{
+-						return;
++						return applied;
+ 					}
+ 					else if (player.getDuelState() == Duel.DUELSTATE_WINNER)
+ 					{
+-						return;
++						return applied;
+ 					}
+ 					
+ 					// Cancel duel if player got hit by another player, that is not part of the duel.
+@@ -210,7 +217,7 @@ public class PlayerStatus extends PlayableStatus
+ 					final SystemMessage smsg = new SystemMessage(SystemMessageId.ARCANE_SHIELD_S1_DECREASED_YOUR_MP_INSTEAD_OF_HP);
+ 					smsg.addInt(mpDam);
+ 					player.sendPacket(smsg);
+-					return;
++					return applied;
+ 				}
+ 			}
+ 			
+@@ -251,15 +258,18 @@ public class PlayerStatus extends PlayableStatus
+ 			
+ 			if ((!ignoreCP && (attacker.isPlayable() || attacker.isFakePlayer())) || (attacker instanceof Guardian))
+ 			{
+-				if (_currentCp >= amount)
++				final double currentCp = _currentCp;
++				if (currentCp >= amount)
+ 				{
+-					setCurrentCp(_currentCp - amount); // Set Cp to diff of Cp vs value.
+-					amount = 0; // No need to subtract anything from Hp.
++					setCurrentCp(currentCp - amount);
++					applied = Math.max(0, amount);
++					amount = 0;
+ 				}
+ 				else
+ 				{
+-					amount -= _currentCp; // Get diff from value vs Cp; will apply diff to Hp.
+-					setCurrentCp(0, false); // Set Cp to 0
++					amount -= currentCp;
++					setCurrentCp(0, false);
++					applied = currentCp;
+ 				}
+ 			}
+ 			
+@@ -297,13 +307,14 @@ public class PlayerStatus extends PlayableStatus
+ 		
+ 		if (amount > 0)
+ 		{
+-			double newHp = Math.max(getCurrentHp() - amount, player.isUndying() ? 1 : 0);
++			final double currentHp = getCurrentHp();
++			double newHp = Math.max(currentHp - amount, player.isUndying() ? 1 : 0);
+ 			if (newHp <= 0)
+ 			{
+ 				if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_CHEAT_DEATH, player) && !player.hasAbnormalType(AbnormalType.BLOCK_RESURRECTION) && !player.hasAbnormalType(AbnormalType.RESIST_CHEAT_DEATH))
+ 				{
+ 					EventDispatcher.getInstance().notifyEventAsync(new OnPlayerCheatDeath(player), player);
+-					return;
++					return applied;
+ 				}
+ 				
+ 				if (player.isInDuel())
+@@ -327,6 +338,7 @@ public class PlayerStatus extends PlayableStatus
+ 			}
+ 			
+ 			setCurrentHp(newHp);
++			applied += Math.max(0, currentHp - newHp);
+ 		}
+ 		
+ 		if ((player.getCurrentHp() < 0.5) && !isHPConsumption && !player.isUndying())
+@@ -346,11 +358,12 @@ public class PlayerStatus extends PlayableStatus
+ 				}
+ 				
+ 				player.getServitors().values().forEach(s -> s.getAI().setIntentionIdle());
+-				return;
++				return applied;
+ 			}
+ 			
+ 			player.doDie(attacker);
+ 		}
++		return applied;
+ 	}
+ 	
+ 	@Override
+diff --git a/java/org/l2jmobius/gameserver/mechanics/events/EventType.java b/java/org/l2jmobius/gameserver/mechanics/events/EventType.java
+index f34392630d7446b66e83dd6dba575519f1ff5667..348a5b31203411b79b29d524252ac58064f1c34d 100644
+--- a/java/org/l2jmobius/gameserver/mechanics/events/EventType.java
++++ b/java/org/l2jmobius/gameserver/mechanics/events/EventType.java
+@@ -318,7 +318,11 @@ public enum EventType
+ 	// Server events
+ 	ON_SERVER_START(OnServerStart.class, void.class),
+ 	ON_DAY_NIGHT_CHANGE(OnDayNightChange.class, void.class),
+-	ON_DAILY_RESET(OnDailyReset.class, void.class);
++	ON_DAILY_RESET(OnDailyReset.class, void.class),
++
++	// Прямое попадание после расчёта урона и фактическое списание HP/CP.
++	ON_CREATURE_DAMAGE_MITIGATED(OnCreatureDamageReceived.class, void.class, DamageReturn.class),
++	ON_CREATURE_DAMAGE_APPLIED(OnCreatureDamageReceived.class, void.class);
+ 	
+ 	private final Class<? extends IBaseEvent> _eventClass;
+ 	private final Class<?>[] _returnClass;
+diff --git a/java/org/l2jmobius/gameserver/mechanics/events/holders/actor/creature/OnCreatureDamageReceived.java b/java/org/l2jmobius/gameserver/mechanics/events/holders/actor/creature/OnCreatureDamageReceived.java
+index 4756e3950144493ca712a7b0d3ee107aa8e5fdf6..f13bddba9904c9708e5402239b4be05ef4c0dbc5 100644
+--- a/java/org/l2jmobius/gameserver/mechanics/events/holders/actor/creature/OnCreatureDamageReceived.java
++++ b/java/org/l2jmobius/gameserver/mechanics/events/holders/actor/creature/OnCreatureDamageReceived.java
+@@ -27,6 +27,7 @@ import org.l2jmobius.gameserver.mechanics.skill.Skill;
+  */
+ public class OnCreatureDamageReceived implements IBaseEvent
+ {
++	private final EventType _type;
+ 	private final Creature _attacker;
+ 	private final Creature _target;
+ 	private final double _damage;
+@@ -34,9 +35,17 @@ public class OnCreatureDamageReceived implements IBaseEvent
+ 	private final boolean _crit;
+ 	private final boolean _damageOverTime;
+ 	private final boolean _reflect;
++	private final boolean _barrierAbsorbed;
+ 	
+ 	public OnCreatureDamageReceived(Creature attacker, Creature target, double damage, Skill skill, boolean crit, boolean damageOverTime, boolean reflect)
+ 	{
++		this(attacker, target, damage, skill, crit, damageOverTime, reflect, EventType.ON_CREATURE_DAMAGE_RECEIVED, false);
++	}
++
++	public OnCreatureDamageReceived(Creature attacker, Creature target, double damage, Skill skill, boolean crit, boolean damageOverTime, boolean reflect, EventType type, boolean barrierAbsorbed)
++	{
++		_type = type;
++		_barrierAbsorbed = barrierAbsorbed;
+ 		_attacker = attacker;
+ 		_target = target;
+ 		_damage = damage;
+@@ -81,9 +90,14 @@ public class OnCreatureDamageReceived implements IBaseEvent
+ 		return _reflect;
+ 	}
+ 	
++	public boolean wasBarrierAbsorbed()
++	{
++		return _barrierAbsorbed;
++	}
++
+ 	@Override
+ 	public EventType getType()
+ 	{
+-		return EventType.ON_CREATURE_DAMAGE_RECEIVED;
++		return _type;
+ 	}
+ }

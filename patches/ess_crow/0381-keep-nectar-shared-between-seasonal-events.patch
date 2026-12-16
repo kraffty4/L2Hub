@@ -1,0 +1,12 @@
+diff --git a/dist/game/data/scripts/events/WatermelonNinja/config.xml b/dist/game/data/scripts/events/WatermelonNinja/config.xml
+--- a/dist/game/data/scripts/events/WatermelonNinja/config.xml
++++ b/dist/game/data/scripts/events/WatermelonNinja/config.xml
+@@ -19,7 +19,7 @@
+ 		<add npc="31860" x="147464" y="-56984" z="-2784" heading="11547" /> <!-- Goddard -->
+ 	</spawnlist>
+ 	<destroyItemsOnEnd>
+-		<item id="6391" /> <!-- Nectar -->
++		<!-- Нектар 6391 используется и в осеннем событии SquashEvent. -->
+ 		<item id="96952" /> <!-- Prime Watermelon's Seed -->
+ 		<item id="96953" /> <!-- Large Prime Watermelon's Seed -->
+ 	</destroyItemsOnEnd>

@@ -1,0 +1,147 @@
+diff --git a/dist/game/data/scripts/handlers/items/ExtractableItems.java b/dist/game/data/scripts/handlers/items/ExtractableItems.java
+--- a/dist/game/data/scripts/handlers/items/ExtractableItems.java
++++ b/dist/game/data/scripts/handlers/items/ExtractableItems.java
+@@ -64,21 +64,56 @@
+ 			return false;
+ 		}
+ 		
++		final Player player = playable.asPlayer();
++		final boolean weighted = usesWeightedReward(item.getId());
++		if (weighted || (item.getId() == 91767))
++		{
++			synchronized (player.getInventory())
++			{
++				return extract(player, item, weighted);
++			}
++		}
++
++		return extract(player, item, false);
++	}
++
++	private boolean extract(Player player, Item item, boolean weighted)
++	{
+ 		final EtcItem etcitem = (EtcItem) item.getTemplate();
+-		final List<ExtractableProduct> exitems = etcitem.getExtractableItems();
+-		if (exitems == null)
++		final List<ExtractableProduct> products = etcitem.getExtractableItems();
++		if (products == null)
+ 		{
+ 			LOGGER.info("No extractable data defined for " + etcitem);
+ 			return false;
+ 		}
+-		
+-		final Player player = playable.asPlayer();
+ 		if (!player.isInventoryUnder80(false))
+ 		{
+ 			player.sendPacket(SystemMessageId.NOT_ENOUGH_SPACE_IN_INVENTORY_UNABLE_TO_PROCESS_THIS_REQUEST_UNTIL_YOUR_INVENTORY_S_WEIGHT_IS_LESS_THAN_80_AND_SLOT_COUNT_IS_LESS_THAN_90_OF_CAPACITY);
+ 			return false;
+ 		}
+ 		
++		if ((weighted || (item.getId() == 91767)) && !hasRoomForRewards(player, products, weighted))
++		{
++			player.sendPacket(SystemMessageId.NOT_ENOUGH_SPACE_IN_THE_INVENTORY);
++			return false;
++		}
++
++		final List<ExtractableProduct> exitems;
++		if (weighted)
++		{
++			final long weight = products.stream().mapToLong(ExtractableProduct::getChance).sum();
++			if (weight <= 0)
++			{
++				return false;
++			}
++
++			exitems = List.of(selectWeightedReward(products, Rnd.get(weight)));
++		}
++		else
++		{
++			exitems = products;
++		}
++
+ 		// destroy item
+ 		if (!DailyResetManager.RESET_ITEMS.contains(item.getId()) && !player.destroyItem(ItemProcessType.FEE, item.getObjectId(), 1, player, true))
+ 		{
+@@ -99,7 +134,7 @@
+ 						break;
+ 					}
+ 					
+-					if (Rnd.get(100000) <= expi.getChance())
++					if (weighted || (Rnd.get(100000) <= expi.getChance()))
+ 					{
+ 						final long min = (long) (expi.getMin() * RatesConfig.RATE_EXTRACTABLE);
+ 						final long max = (long) (expi.getMax() * RatesConfig.RATE_EXTRACTABLE);
+@@ -197,7 +232,7 @@
+ 					break;
+ 				}
+ 				
+-				if (Rnd.get(100000) <= expi.getChance())
++				if (weighted || (Rnd.get(100000) <= expi.getChance()))
+ 				{
+ 					final long min = (long) (expi.getMin() * RatesConfig.RATE_EXTRACTABLE);
+ 					final long max = (long) (expi.getMax() * RatesConfig.RATE_EXTRACTABLE);
+@@ -324,6 +359,64 @@
+ 		return true;
+ 	}
+ 	
++	private static boolean usesWeightedReward(int id)
++	{
++		return switch (id)
++		{
++			case 90914, 93933, 94634, 101632, 102169, 102170, 102171, 102172, 102173, 102174,
++				102184, 102185, 102186, 102187, 102188, 102189, 102190, 102191, 102192, 102193,
++				102194, 102209, 102894 -> true;
++			default -> false;
++		};
++	}
++
++	private static ExtractableProduct selectWeightedReward(List<ExtractableProduct> products, long ticket)
++	{
++		for (ExtractableProduct product : products)
++		{
++			ticket -= product.getChance();
++			if (ticket < 0)
++			{
++				return product;
++			}
++		}
++
++		throw new IllegalArgumentException("Invalid reward ticket");
++	}
++
++	private static boolean hasRoomForRewards(Player player, List<ExtractableProduct> products, boolean weighted)
++	{
++		final var inventory = player.getInventory();
++		long regularSlots = 0;
++		long questSlots = 0;
++		long totalWeight = 0;
++		for (ExtractableProduct product : products)
++		{
++			final ItemTemplate template = ItemData.getInstance().getTemplate(product.getId());
++			if ((template == null) || ((long) (product.getMin() * RatesConfig.RATE_EXTRACTABLE) <= 0))
++			{
++				return false;
++			}
++
++			final long count = (long) (product.getMax() * RatesConfig.RATE_EXTRACTABLE);
++			final long slots = template.isStackable() ? (inventory.getItemByItemId(template.getId()) == null ? 1 : 0) : count;
++			if (template.isQuestItem())
++			{
++				questSlots = weighted ? Math.max(questSlots, slots) : questSlots + slots;
++			}
++			else
++			{
++				regularSlots = weighted ? Math.max(regularSlots, slots) : regularSlots + slots;
++			}
++			final long weight = count * template.getWeight();
++			totalWeight = weighted ? Math.max(totalWeight, weight) : totalWeight + weight;
++		}
++
++		return ((regularSlots == 0) || inventory.validateCapacity(regularSlots, false))
++			&& ((questSlots == 0) || inventory.validateCapacity(questSlots, true))
++			&& inventory.validateWeight(totalWeight);
++	}
++
+ 	private void addItem(Map<Item, Long> extractedItems, Item newItem, long count)
+ 	{
+ 		extractedItems.merge(newItem, count, Long::sum);

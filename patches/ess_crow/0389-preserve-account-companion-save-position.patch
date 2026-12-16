@@ -1,0 +1,74 @@
+diff --git a/java/org/l2jmobius/gameserver/Shutdown.java b/java/org/l2jmobius/gameserver/Shutdown.java
+index 531d6a527fae1a5de8c86e2a699fb7137bd876e2..4ffdb920d537beaa9a313342d5ed86be2e8bf002 100644
+--- a/java/org/l2jmobius/gameserver/Shutdown.java
++++ b/java/org/l2jmobius/gameserver/Shutdown.java
+@@ -53,6 +53,7 @@ import org.l2jmobius.gameserver.managers.RevengeHistoryManager;
+ import org.l2jmobius.gameserver.managers.ScriptManager;
+ import org.l2jmobius.gameserver.managers.WorldExchangeManager;
+ import org.l2jmobius.gameserver.managers.events.BlackCouponManager;
++import org.l2jmobius.gameserver.managers.phantom.AccountCompanions;
+ import org.l2jmobius.gameserver.mechanics.olympiad.Hero;
+ import org.l2jmobius.gameserver.mechanics.olympiad.Olympiad;
+ import org.l2jmobius.gameserver.mechanics.prison.PrisonManager;
+@@ -572,9 +573,13 @@ public class Shutdown extends Thread
+ 	 */
+ 	private void disconnectAllCharacters()
+ 	{
++		AccountCompanions.shutdown();
+ 		for (Player player : World.getPlayers())
+ 		{
+-			Disconnection.of(player).storeAndDeleteWith(ServerClose.STATIC_PACKET);
++			if (AccountCompanions.originalLocation(player) == null)
++			{
++				Disconnection.of(player).storeAndDeleteWith(ServerClose.STATIC_PACKET);
++			}
+ 		}
+ 	}
+ 	
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+index 3c1fadbb2a67f588b9130c99aae1f34234134877..86ee8b24b0d65d51eb2b870e5fe3d9036d03f935 100644
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -293,6 +293,7 @@ import org.l2jmobius.gameserver.managers.SellBuffsManager;
+ import org.l2jmobius.gameserver.managers.SiegeManager;
+ import org.l2jmobius.gameserver.managers.ZoneManager;
+ import org.l2jmobius.gameserver.managers.events.CrossEventManager;
++import org.l2jmobius.gameserver.managers.phantom.AccountCompanions;
+ import org.l2jmobius.gameserver.mechanics.effects.EffectFlag;
+ import org.l2jmobius.gameserver.mechanics.effects.EffectType;
+ import org.l2jmobius.gameserver.mechanics.events.EventDispatcher;
+@@ -8468,6 +8469,8 @@ public class Player extends Playable
+ 		final long exp = getStat().getBaseExp();
+ 		final int level = getStat().getBaseLevel();
+ 		final long sp = getStat().getBaseSp();
++		final Location accountPosition = AccountCompanions.originalLocation(this);
++		final Location storedPosition = accountPosition != null ? accountPosition : _lastLoc;
+ 		try (Connection con = DatabaseFactory.getConnection();
+ 			PreparedStatement statement = con.prepareStatement(UPDATE_CHARACTER))
+ 		{
+@@ -8482,10 +8485,10 @@ public class Player extends Playable
+ 			statement.setInt(9, _appearance.getHairStyle());
+ 			statement.setInt(10, _appearance.getHairColor());
+ 			statement.setInt(11, _appearance.isFemale() ? 1 : 0);
+-			statement.setInt(12, getHeading());
+-			statement.setInt(13, _lastLoc != null ? _lastLoc.getX() : getX());
+-			statement.setInt(14, _lastLoc != null ? _lastLoc.getY() : getY());
+-			statement.setInt(15, _lastLoc != null ? _lastLoc.getZ() : getZ());
++			statement.setInt(12, accountPosition != null ? accountPosition.getHeading() : getHeading());
++			statement.setInt(13, storedPosition != null ? storedPosition.getX() : getX());
++			statement.setInt(14, storedPosition != null ? storedPosition.getY() : getY());
++			statement.setInt(15, storedPosition != null ? storedPosition.getZ() : getZ());
+ 			statement.setLong(16, exp);
+ 			statement.setLong(17, _expBeforeDeath);
+ 			statement.setLong(18, sp);
+@@ -8540,6 +8543,10 @@ public class Player extends Playable
+ 			statement.setInt(50, getTotalDeaths());
+ 			statement.setInt(51, getObjectId());
+ 			statement.execute();
++			if (accountPosition != null)
++			{
++				AccountCompanions.baseStored(this);
++			}
+ 		}
+ 		catch (Exception e)
+ 		{

@@ -1,0 +1,144 @@
+--- a/java/org/l2jmobius/gameserver/entity/item/enchant/AbstractEnchantItem.java
++++ b/java/org/l2jmobius/gameserver/entity/item/enchant/AbstractEnchantItem.java
+@@ -145,6 +145,20 @@
+ 		return _maxEnchantLevel;
+ 	}
+ 	
++	/** Ограничение по свитку и шаблону предмета; ноль означает отсутствие предела. */
++	public int getMaxEnchantLevel(Item item)
++	{
++		final int itemLimit = item.getTemplate().getEnchantLimit();
++		return itemLimit <= 0 ? _maxEnchantLevel : (_maxEnchantLevel <= 0 ? itemLimit : Math.min(_maxEnchantLevel, itemLimit));
++	}
++	
++	/** Верхняя граница успешной заточки учитывает оба ограничения. */
++	public int limitEnchantLevel(Item item, int level)
++	{
++		final int maximum = getMaxEnchantLevel(item);
++		return maximum > 0 ? Math.min(level, maximum) : level;
++	}
++	
+ 	/**
+ 	 * @return the safe enchant level of this scroll/item
+ 	 */
+@@ -193,7 +207,7 @@
+ 		{
+ 			return false;
+ 		}
+-		else if (!itemToEnchant.isEnchantable() || ((itemToEnchant.getTemplate().getEnchantLimit() != 0) && (itemToEnchant.getEnchantLevel() == itemToEnchant.getTemplate().getEnchantLimit())))
++		else if (!itemToEnchant.isEnchantable())
+ 		{
+ 			return false;
+ 		}
+@@ -201,7 +215,8 @@
+ 		{
+ 			return false;
+ 		}
+-		else if (((_minEnchantLevel != 0) && (itemToEnchant.getEnchantLevel() < _minEnchantLevel)) || ((_maxEnchantLevel != 0) && (itemToEnchant.getEnchantLevel() >= _maxEnchantLevel)))
++		final int maximum = getMaxEnchantLevel(itemToEnchant);
++		if ((itemToEnchant.getEnchantLevel() < _minEnchantLevel) || ((maximum > 0) && (itemToEnchant.getEnchantLevel() >= maximum)))
+ 		{
+ 			return false;
+ 		}
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/enchant/RequestEnchantItem.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/enchant/RequestEnchantItem.java
+@@ -133,7 +133,8 @@
+ 		}
+ 		
+ 		// First validation check, also over enchant check.
+-		if (!scrollTemplate.isValid(item, supportTemplate) || (PlayerConfig.DISABLE_OVER_ENCHANTING && ((item.getEnchantLevel() == scrollTemplate.getMaxEnchantLevel()) || ((item.getTemplate().getEnchantLimit() != 0) && (item.getEnchantLevel() == item.getTemplate().getEnchantLimit())))))
++		final int maximum = scrollTemplate.getMaxEnchantLevel(item);
++		if (!scrollTemplate.isValid(item, supportTemplate) || (PlayerConfig.DISABLE_OVER_ENCHANTING && (maximum > 0) && (item.getEnchantLevel() >= maximum)))
+ 		{
+ 			player.sendPacket(SystemMessageId.AUGMENTATION_REQUIREMENTS_ARE_NOT_FULFILLED);
+ 			player.removeRequest(request.getClass());
+@@ -250,13 +251,13 @@
+ 						if (supportTemplate != null)
+ 						{
+ 							final int randomSupportValue = Rnd.get(1, 100) >= supportTemplate.getRandomEnchantChance() ? supportTemplate.getRandomEnchantMin() : Rnd.get(supportTemplate.getRandomEnchantMin(), supportTemplate.getRandomEnchantMax());
+-							item.setEnchantLevel(Math.min(item.getEnchantLevel() + randomSupportValue, supportTemplate.getMaxEnchantLevel()));
++							item.setEnchantLevel(scrollTemplate.limitEnchantLevel(item, supportTemplate.limitEnchantLevel(item, item.getEnchantLevel() + randomSupportValue)));
+ 						}
+ 						
+ 						if (supportTemplate == null)
+ 						{
+ 							final int randomScrollValue = Rnd.get(1, 100) >= scrollTemplate.getRandomEnchantChance() ? scrollTemplate.getRandomEnchantMin() : Rnd.get(scrollTemplate.getRandomEnchantMin(), scrollTemplate.getRandomEnchantMax());
+-							item.setEnchantLevel(Math.min(item.getEnchantLevel() + randomScrollValue, scrollTemplate.getMaxEnchantLevel()));
++							item.setEnchantLevel(scrollTemplate.limitEnchantLevel(item, item.getEnchantLevel() + randomScrollValue));
+ 						}
+ 						else
+ 						{
+@@ -270,7 +271,7 @@
+ 								}
+ 							}
+ 							
+-							item.setEnchantLevel(item.getEnchantLevel() + enchantValue);
++							item.setEnchantLevel(scrollTemplate.limitEnchantLevel(item, supportTemplate.limitEnchantLevel(item, item.getEnchantLevel() + enchantValue)));
+ 						}
+ 						
+ 						if (item.isEquipped())
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/enchant/multi/ExRequestMultiEnchantItemList.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/enchant/multi/ExRequestMultiEnchantItemList.java
+@@ -155,32 +155,25 @@
+ 				return;
+ 			}
+ 			
+-			if (scrollTemplate.getMaxEnchantLevel() < enchantItem.getEnchantLevel())
+-			{
+-				Logger.getLogger("MultiEnchant - player " + player.getObjectId() + " " + player.getName() + " trying over-enchant item " + enchantItem.getItemName() + " " + enchantItem.getObjectId());
+-				player.removeRequest(request.getClass());
+-				return;
+-			}
+-			
+-			final Item destroyedScrollItem = player.getInventory().destroyItemByItemId(ItemProcessType.FEE, scroll.getId(), 1, player, enchantItem);
+-			if (destroyedScrollItem == null)
+-			{
+-				player.removeRequest(request.getClass());
+-				return;
+-			}
+-			
+-			iu.addRemovedItem(destroyedScrollItem);
+-			
+-			// final InventoryUpdate iu = new InventoryUpdate();
+ 			synchronized (enchantItem)
+ 			{
+-				if ((enchantItem.getOwnerId() != player.getObjectId()) || !enchantItem.isEnchantable())
++				if ((enchantItem.getOwnerId() != player.getObjectId()) || !scrollTemplate.isValid(enchantItem, null))
+ 				{
+ 					player.sendPacket(SystemMessageId.AUGMENTATION_REQUIREMENTS_ARE_NOT_FULFILLED);
++					player.sendPacket(iu);
+ 					player.removeRequest(request.getClass());
+ 					player.sendPacket(new ExResultMultiEnchantItemList(player, true));
+ 					return;
+ 				}
++				
++				final Item destroyedScrollItem = player.getInventory().destroyItemByItemId(ItemProcessType.FEE, scroll.getId(), 1, player, enchantItem);
++				if (destroyedScrollItem == null)
++				{
++					player.removeRequest(request.getClass());
++					return;
++				}
++				
++				iu.addRemovedItem(destroyedScrollItem);
+ 				
+ 				final EnchantResultType resultType = scrollTemplate.calculateSuccess(player, enchantItem, null);
+ 				switch (resultType)
+@@ -189,7 +182,7 @@
+ 					{
+ 						player.sendPacket(SystemMessageId.AUGMENTATION_REQUIREMENTS_ARE_NOT_FULFILLED);
+ 						player.removeRequest(request.getClass());
+-						_result.put(slots[i - 1], MultiEnchantResult.ERROR);
++						_result.put(i, MultiEnchantResult.ERROR);
+ 						break;
+ 					}
+ 					case SUCCESS:
+@@ -204,7 +197,8 @@
+ 						// Increase enchant level only if scroll's base template has chance, some armors can success over +20 but they shouldn't have increased.
+ 						else if (scrollTemplate.getChance(player, enchantItem) > 0)
+ 						{
+-							enchantItem.setEnchantLevel(enchantItem.getEnchantLevel() + Math.min(Rnd.get(scrollTemplate.getRandomEnchantMin(), scrollTemplate.getRandomEnchantMax()), scrollTemplate.getMaxEnchantLevel()));
++							final int increase = Rnd.get(scrollTemplate.getRandomEnchantMin(), scrollTemplate.getRandomEnchantMax());
++							enchantItem.setEnchantLevel(scrollTemplate.limitEnchantLevel(enchantItem, enchantItem.getEnchantLevel() + increase));
+ 							enchantItem.updateDatabase();
+ 							iu.addModifiedItem(enchantItem);
+ 						}

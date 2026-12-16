@@ -1,0 +1,54 @@
+diff --git a/dist/game/data/scripts/instances/WaterTemple/WaterTemple.java b/dist/game/data/scripts/instances/WaterTemple/WaterTemple.java
+--- a/dist/game/data/scripts/instances/WaterTemple/WaterTemple.java
++++ b/dist/game/data/scripts/instances/WaterTemple/WaterTemple.java
+@@ -263,7 +263,6 @@
+ 	public void onInstanceEnter(Player player, Instance world)
+ 	{
+ 		final int currentStage = world.getParameters().getInt("stage", 0);
+-		world.getParameters().set("isOutside", false);
+ 		switch (currentStage)
+ 		{
+ 			case 2:
+@@ -304,7 +303,6 @@
+ 	public void onInstanceLeave(Player player, Instance instance)
+ 	{
+ 		player.sendPacket(new ExSendUIEvent(player, false, false, 0, 0, NpcStringId.WATER_TEMPLE_S_REMAINING_TIME));
+-		instance.getParameters().set("isOutside", true);
+ 	}
+ 	
+ 	@Override
+@@ -439,19 +437,11 @@
+ 	
+ 	private void sendResumeUi(Player player, Instance world)
+ 	{
+-		final boolean isOutside = world.getParameters().getBoolean("isOutside", false);
+-		if (isOutside)
+-		{
+-			sendResumeUi(player, world);
+-			world.getParameters().set("isOutside", false);
+-			player.sendPacket(new ExSendUIEvent(player, false, false, (int) (world.getRemainingTime() / 1000), 0, NpcStringId.WATER_TEMPLE_S_REMAINING_TIME));
+-			if (world.getNpc(AOS) != null)
+-			{
+-				addSpawn(AOS, 69000, 243368, -8734, 0, false, 0, false, world.getId());
+-			}
+-		}
+-	}
+-	
++		final int remainingSeconds = (int) Math.max(0, world.getRemainingTime() / 1000);
++		player.sendPacket(new ExSendUIEvent(player, false, false, remainingSeconds, 0, NpcStringId.WATER_TEMPLE_S_REMAINING_TIME));
++	}
++	
++
+ 	public void positionCheck(Player player, Instance world)
+ 	{
+ 		final int currentStage = world.getParameters().getInt("stage", 0);
+diff --git a/dist/game/data/lang/ru/data/scripts/events/LegendOfTheWaterTemple/34456.html b/dist/game/data/lang/ru/data/scripts/events/LegendOfTheWaterTemple/34456.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/events/LegendOfTheWaterTemple/34456.html
+@@ -0,0 +1,5 @@
++<html><body>Исследовательница Древа Матери Аделла:<br>
++Мы изучаем силу духов воды в Храме Воды. Вход доступен группе из 2–5 персонажей 10–99-го уровня.<br>
++Перед входом освободите место в инвентаре.<br>
++<Button ALIGN=LEFT ICON="TELEPORT" action="bypass -h Script WaterTemple ENTER">Войти в Храм Воды</Button>
++</body></html>

@@ -1,0 +1,334 @@
+diff --git a/dist/game/data/scripts/handlers/EffectMasterHandler.java b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+index 2580976b896ae1a94272440b0ffe21361888464c..b174f9a7508ffa0f06dfbac1b799989977ea25ad 100644
+--- a/dist/game/data/scripts/handlers/EffectMasterHandler.java
++++ b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+@@ -182,6 +182,7 @@ public class EffectMasterHandler
+ 		EffectHandler.getInstance().registerHandler("EnableCloak", EnableCloak::new);
+ 		EffectHandler.getInstance().registerHandler("EnchantRate", EnchantRate::new);
+ 		EffectHandler.getInstance().registerHandler("EnergyDamage", EnergyDamage::new);
++		EffectHandler.getInstance().registerHandler("EndEvasionAfterHits", EndEvasionAfterHits::new);
+ 		EffectHandler.getInstance().registerHandler("EnlargeAbnormalSlot", EnlargeAbnormalSlot::new);
+ 		EffectHandler.getInstance().registerHandler("EnlargeSlot", EnlargeSlot::new);
+ 		EffectHandler.getInstance().registerHandler("Escape", Escape::new);
+diff --git a/dist/game/data/scripts/handlers/skill/effects/EndEvasionAfterHits.java b/dist/game/data/scripts/handlers/skill/effects/EndEvasionAfterHits.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..043e56e5cef498d6d26914f8494422dfb6add268
+--- /dev/null
++++ b/dist/game/data/scripts/handlers/skill/effects/EndEvasionAfterHits.java
+@@ -0,0 +1,45 @@
++package handlers.skill.effects;
++
++import java.util.concurrent.atomic.AtomicInteger;
++
++import org.l2jmobius.gameserver.entity.actor.Creature;
++import org.l2jmobius.gameserver.entity.item.instance.Item;
++import org.l2jmobius.gameserver.mechanics.effects.AbstractEffect;
++import org.l2jmobius.gameserver.mechanics.events.EventType;
++import org.l2jmobius.gameserver.mechanics.events.holders.actor.creature.OnCreatureDamageReceived;
++import org.l2jmobius.gameserver.mechanics.events.listeners.ConsumerEventListener;
++import org.l2jmobius.gameserver.mechanics.skill.Skill;
++import org.l2jmobius.gameserver.util.StatSet;
++
++public final class EndEvasionAfterHits extends AbstractEffect
++{
++	private final int _hits;
++
++	public EndEvasionAfterHits(StatSet params)
++	{
++		_hits = params.getInt("hits");
++		if (_hits < 1)
++		{
++			throw new IllegalArgumentException("Expected a positive hit limit.");
++		}
++	}
++
++	@Override
++	public void onStart(Creature effector, Creature wearer, Skill skill, Item item)
++	{
++		final var remaining = new AtomicInteger(_hits);
++		wearer.addListener(new ConsumerEventListener(wearer, EventType.ON_CREATURE_DAMAGE_APPLIED, (OnCreatureDamageReceived hit) ->
++		{
++			if (!hit.wasBarrierAbsorbed() && (remaining.decrementAndGet() == 0))
++			{
++				wearer.stopSkillEffects(skill);
++			}
++		}, this));
++	}
++
++	@Override
++	public void onExit(Creature effector, Creature wearer, Skill skill)
++	{
++		wearer.removeListenerIf(EventType.ON_CREATURE_DAMAGE_APPLIED, listener -> listener.getOwner() == this);
++	}
++}
+diff --git a/dist/game/data/stats/items/94000-94099.xml b/dist/game/data/stats/items/94000-94099.xml
+index c3dc6f6badf830b211995d89ce6036ce32dbc1ba..72e6511a9c5207b34a8a3bcfe4ddbd7226e3a4bc 100644
+--- a/dist/game/data/stats/items/94000-94099.xml
++++ b/dist/game/data/stats/items/94000-94099.xml
+@@ -1362,18 +1362,17 @@
+ 			<stat type="pDef">59</stat>
+ 		</stats>
+ 		<skills>
+-			<skill id="50384" level="1" /> <!-- Not used - A-grade Equipment: Boots of Evasion -->
+-			<skill id="50385" level="1" type="ON_ENCHANT" type_value="5" /> <!-- Enchant Effect: Boots of Evasion -->
+-			<skill id="50386" level="1" type="ON_ENCHANT" type_value="1" /> <!-- Boots of Evasion -->
+-			<skill id="50386" level="2" type="ON_ENCHANT" type_value="2" /> <!-- +1 Boots of Evasion -->
+-			<skill id="50386" level="3" type="ON_ENCHANT" type_value="3" /> <!-- +2 Boots of Evasion -->
+-			<skill id="50386" level="4" type="ON_ENCHANT" type_value="4" /> <!-- +3 Boots of Evasion -->
+-			<skill id="50386" level="5" type="ON_ENCHANT" type_value="5" /> <!-- +4 Boots of Evasion -->
+-			<skill id="50386" level="6" type="ON_ENCHANT" type_value="6" /> <!-- +5 Boots of Evasion -->
+-			<skill id="50386" level="7" type="ON_ENCHANT" type_value="7" /> <!-- +6 Boots of Evasion -->
+-			<skill id="50386" level="8" type="ON_ENCHANT" type_value="8" /> <!-- +7 Boots of Evasion -->
+-			<skill id="50386" level="9" type="ON_ENCHANT" type_value="9" /> <!-- +8 Boots of Evasion -->
+-			<skill id="50386" level="10" type="ON_ENCHANT" type_value="10" /> <!-- +9 Boots of Evasion -->
++			<skill id="50386" level="1" />
++			<skill id="50386" level="2" type="ON_ENCHANT" type_value="1" />
++			<skill id="50386" level="3" type="ON_ENCHANT" type_value="2" />
++			<skill id="50386" level="4" type="ON_ENCHANT" type_value="3" />
++			<skill id="50386" level="5" type="ON_ENCHANT" type_value="4" />
++			<skill id="50386" level="6" type="ON_ENCHANT" type_value="5" />
++			<skill id="50386" level="7" type="ON_ENCHANT" type_value="6" />
++			<skill id="50386" level="8" type="ON_ENCHANT" type_value="7" />
++			<skill id="50386" level="9" type="ON_ENCHANT" type_value="8" />
++			<skill id="50386" level="10" type="ON_ENCHANT" type_value="9" />
++			<skill id="50386" level="11" type="ON_ENCHANT" type_value="10" />
+ 			<skill id="83223" level="3" type="ON_BLESSING" /> <!-- Blessing Effect: Boots -->
+ 			<skill id="83209" level="1" type="ON_BLESSING" type_value="6" /> <!-- Awoken A-grade Boots - 6 Item Effect -->
+ 			<skill id="83210" level="1" type="ON_BLESSING" type_value="7" /> <!-- Awoken A-grade Boots - 7 Item Effect -->
+@@ -1398,18 +1397,17 @@
+ 			<stat type="pDef">59</stat>
+ 		</stats>
+ 		<skills>
+-			<skill id="50384" level="1" /> <!-- Not used - A-grade Equipment: Boots of Evasion -->
+-			<skill id="50385" level="1" type="ON_ENCHANT" type_value="5" /> <!-- Enchant Effect: Boots of Evasion -->
+-			<skill id="50386" level="1" type="ON_ENCHANT" type_value="1" /> <!-- Boots of Evasion -->
+-			<skill id="50386" level="2" type="ON_ENCHANT" type_value="2" /> <!-- +1 Boots of Evasion -->
+-			<skill id="50386" level="3" type="ON_ENCHANT" type_value="3" /> <!-- +2 Boots of Evasion -->
+-			<skill id="50386" level="4" type="ON_ENCHANT" type_value="4" /> <!-- +3 Boots of Evasion -->
+-			<skill id="50386" level="5" type="ON_ENCHANT" type_value="5" /> <!-- +4 Boots of Evasion -->
+-			<skill id="50386" level="6" type="ON_ENCHANT" type_value="6" /> <!-- +5 Boots of Evasion -->
+-			<skill id="50386" level="7" type="ON_ENCHANT" type_value="7" /> <!-- +6 Boots of Evasion -->
+-			<skill id="50386" level="8" type="ON_ENCHANT" type_value="8" /> <!-- +7 Boots of Evasion -->
+-			<skill id="50386" level="9" type="ON_ENCHANT" type_value="9" /> <!-- +8 Boots of Evasion -->
+-			<skill id="50386" level="10" type="ON_ENCHANT" type_value="10" /> <!-- +9 Boots of Evasion -->
++			<skill id="50386" level="1" />
++			<skill id="50386" level="2" type="ON_ENCHANT" type_value="1" />
++			<skill id="50386" level="3" type="ON_ENCHANT" type_value="2" />
++			<skill id="50386" level="4" type="ON_ENCHANT" type_value="3" />
++			<skill id="50386" level="5" type="ON_ENCHANT" type_value="4" />
++			<skill id="50386" level="6" type="ON_ENCHANT" type_value="5" />
++			<skill id="50386" level="7" type="ON_ENCHANT" type_value="6" />
++			<skill id="50386" level="8" type="ON_ENCHANT" type_value="7" />
++			<skill id="50386" level="9" type="ON_ENCHANT" type_value="8" />
++			<skill id="50386" level="10" type="ON_ENCHANT" type_value="9" />
++			<skill id="50386" level="11" type="ON_ENCHANT" type_value="10" />
+ 			<skill id="83223" level="3" type="ON_BLESSING" /> <!-- Blessing Effect: Boots -->
+ 			<skill id="83209" level="1" type="ON_BLESSING" type_value="6" /> <!-- Awoken A-grade Boots - 6 Item Effect -->
+ 			<skill id="83210" level="1" type="ON_BLESSING" type_value="7" /> <!-- Awoken A-grade Boots - 7 Item Effect -->
+diff --git a/dist/game/data/stats/skills/50300-50399.xml b/dist/game/data/stats/skills/50300-50399.xml
+index b3e8826eb9abe39996c39734f16734abb7b54f76..2945783c0c4ebc4e353e3484a8066999804d244b 100644
+--- a/dist/game/data/stats/skills/50300-50399.xml
++++ b/dist/game/data/stats/skills/50300-50399.xml
+@@ -6084,9 +6084,35 @@
+ 		<icon>icon.armor_t100_b_i00</icon>
+ 		<operateType>P</operateType>
+ 		<effects>
+-			<effect name="TriggerSkillByDamageReceived">
+-				<attackerType>Creature</attackerType>
+-				<chance>
++			<effect name="StatUp">
++				<amount>1</amount>
++				<stat>STR</stat>
++			</effect>
++			<effect name="StatUp">
++				<amount>1</amount>
++				<stat>INT</stat>
++			</effect>
++			<effect name="WeightLimit">
++				<amount>1000</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MagicalDefence">
++				<amount>10</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MaxHp">
++				<amount>200</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="Speed">
++				<amount>8</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="TriggerAccessoryOnHit">
++				<skillId>50387</skillId>
++				<skillLevel>1</skillLevel>
++				<targetType>SELF</targetType>
++				<amount>
+ 					<value level="1">1</value>
+ 					<value level="2">1</value>
+ 					<value level="3">1</value>
+@@ -6097,17 +6123,16 @@
+ 					<value level="8">7</value>
+ 					<value level="9">8</value>
+ 					<value level="10">9</value>
+-					<value level="11">100</value>
+-				</chance>
+-				<targetType>SELF</targetType>
+-				<minDamage>1</minDamage>
+-				<skillId>50387</skillId> <!-- Swift Evasion -->
+-				<skillLevel>1</skillLevel>
+-				<removeAfterHits>5</removeAfterHits>
++					<value level="11">10</value>
++				</amount>
+ 			</effect>
+ 			<effect name="Reuse">
+ 				<amount>
+-					<value fromLevel="1" toLevel="5">0</value>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">0</value>
++					<value level="4">0</value>
++					<value level="5">0</value>
+ 					<value level="6">-1</value>
+ 					<value level="7">-2</value>
+ 					<value level="8">-3</value>
+@@ -6120,7 +6145,11 @@
+ 			</effect>
+ 			<effect name="Reuse">
+ 				<amount>
+-					<value fromLevel="1" toLevel="5">0</value>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">0</value>
++					<value level="4">0</value>
++					<value level="5">0</value>
+ 					<value level="6">-1</value>
+ 					<value level="7">-2</value>
+ 					<value level="8">-3</value>
+@@ -6131,6 +6160,74 @@
+ 				<mode>PER</mode>
+ 				<magicType>1</magicType>
+ 			</effect>
++			<effect name="Reuse">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">0</value>
++					<value level="4">0</value>
++					<value level="5">0</value>
++					<value level="6">-1</value>
++					<value level="7">-2</value>
++					<value level="8">-3</value>
++					<value level="9">-5</value>
++					<value level="10">-7</value>
++					<value level="11">-10</value>
++				</amount>
++				<mode>PER</mode>
++				<magicType>3</magicType>
++			</effect>
++			<effect name="Reuse">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">0</value>
++					<value level="4">0</value>
++					<value level="5">0</value>
++					<value level="6">-1</value>
++					<value level="7">-2</value>
++					<value level="8">-3</value>
++					<value level="9">-5</value>
++					<value level="10">-7</value>
++					<value level="11">-10</value>
++				</amount>
++				<mode>PER</mode>
++				<magicType>4</magicType>
++			</effect>
++			<effect name="Reuse">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">0</value>
++					<value level="4">0</value>
++					<value level="5">0</value>
++					<value level="6">-1</value>
++					<value level="7">-2</value>
++					<value level="8">-3</value>
++					<value level="9">-5</value>
++					<value level="10">-7</value>
++					<value level="11">-10</value>
++				</amount>
++				<mode>PER</mode>
++				<magicType>5</magicType>
++			</effect>
++			<effect name="Reuse">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">0</value>
++					<value level="4">0</value>
++					<value level="5">0</value>
++					<value level="6">-1</value>
++					<value level="7">-2</value>
++					<value level="8">-3</value>
++					<value level="9">-5</value>
++					<value level="10">-7</value>
++					<value level="11">-10</value>
++				</amount>
++				<mode>PER</mode>
++				<magicType>6</magicType>
++			</effect>
+ 		</effects>
+ 	</skill>
+ 	<skill id="50387" toLevel="1" name="Swift Evasion">
+@@ -6165,13 +6262,8 @@
+ 				<amount>45</amount>
+ 				<mode>DIFF</mode>
+ 			</effect>
+-			<effect name="AbsorbDamage">
+-				<damage>
+-					<value level="1">50000</value>
+-				</damage>
+-				<hits>
+-					<value level="1">5</value>
+-				</hits>
++			<effect name="EndEvasionAfterHits">
++				<hits>5</hits>
+ 			</effect>
+ 		</effects>
+ 	</skill>
+diff --git a/java/org/l2jmobius/gameserver/entity/item/instance/Item.java b/java/org/l2jmobius/gameserver/entity/item/instance/Item.java
+index eb67009d7b2cf0eb1a90bb3fa2a5ad199663e5ba..f339d3975bd4cfd8e28ad82185443e20918b34ac 100644
+--- a/java/org/l2jmobius/gameserver/entity/item/instance/Item.java
++++ b/java/org/l2jmobius/gameserver/entity/item/instance/Item.java
+@@ -52,6 +52,7 @@ import org.l2jmobius.gameserver.data.xml.EnchantItemOptionsData;
+ import org.l2jmobius.gameserver.data.xml.EnsoulData;
+ import org.l2jmobius.gameserver.data.xml.ItemData;
+ import org.l2jmobius.gameserver.data.xml.OptionData;
++import org.l2jmobius.gameserver.data.xml.SkillData;
+ import org.l2jmobius.gameserver.entity.Location;
+ import org.l2jmobius.gameserver.entity.World;
+ import org.l2jmobius.gameserver.entity.WorldObject;
+@@ -1081,6 +1082,22 @@ public class Item extends WorldObject
+ 			_storedInDb = false;
+ 			
+ 			player.getInventory().getPaperdollCache().clearArmorSetEnchant();
++			if ((getId() == 94085) || (getId() == 94086))
++			{
++				final Inventory inventory = player.getInventory();
++				synchronized (inventory)
++				{
++					if (inventory.getPaperdollItem(Inventory.PAPERDOLL_FEET) == this)
++					{
++						final Skill next = SkillData.getInstance().getSkill(50386, Math.min(_enchantLevel, 10) + 1);
++						if ((next != null) && (player.getKnownSkill(50386) != next))
++						{
++							player.addSkill(next, false);
++							player.sendSkillList();
++						}
++					}
++				}
++			}
+ 		}
+ 		else
+ 		{

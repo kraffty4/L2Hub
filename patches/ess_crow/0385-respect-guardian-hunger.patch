@@ -1,0 +1,83 @@
+diff --git a/java/org/l2jmobius/gameserver/data/holders/PetData.java b/java/org/l2jmobius/gameserver/data/holders/PetData.java
+--- a/java/org/l2jmobius/gameserver/data/holders/PetData.java
++++ b/java/org/l2jmobius/gameserver/data/holders/PetData.java
+@@ -33,6 +33,9 @@
+  */
+ public class PetData
+ {
++	private static final int COMBAT_RATION = 93966;
++	private static final Set<Integer> GUARDIAN_RATIONS = Set.of(COMBAT_RATION, 98970, 98472);
++	
+ 	private final Map<Integer, PetLevelData> _levelStats = new HashMap<>();
+ 	private final List<PetSkillLearn> _skills = new ArrayList<>();
+ 	
+@@ -172,6 +175,15 @@
+ 	public void addFood(Integer foodId)
+ 	{
+ 		_food.add(foodId);
++		if (foodId == COMBAT_RATION)
++		{
++			_food.addAll(GUARDIAN_RATIONS);
++		}
++	}
++	
++	public static boolean isGuardianRation(int itemId)
++	{
++		return GUARDIAN_RATIONS.contains(itemId);
+ 	}
+ 	
+ 	/**
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/AutoUseTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/AutoUseTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/AutoUseTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/AutoUseTaskManager.java
+@@ -28,6 +28,7 @@
+ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.gameserver.config.GeneralConfig;
+ import org.l2jmobius.gameserver.data.holders.ActionDataHolder;
++import org.l2jmobius.gameserver.data.holders.PetData;
+ import org.l2jmobius.gameserver.data.xml.ActionData;
+ import org.l2jmobius.gameserver.data.xml.PetSkillData;
+ import org.l2jmobius.gameserver.entity.WorldObject;
+@@ -131,6 +132,12 @@
+ 							continue ITEMS;
+ 						}
+ 						
++						// Корм стража применяет задача кормления после проверки сытости.
++						if (PetData.isGuardianRation(itemId))
++						{
++							continue ITEMS;
++						}
++						
+ 						if (item.isOlyRestrictedItem() && player.isInOlympiadMode())
+ 						{
+ 							player.getAutoUseSettings().getAutoSupplyItems().remove(itemId);
+diff --git a/dist/game/data/stats/skills/49000-49099.xml b/dist/game/data/stats/skills/49000-49099.xml
+--- a/dist/game/data/stats/skills/49000-49099.xml
++++ b/dist/game/data/stats/skills/49000-49099.xml
+@@ -1197,15 +1197,17 @@
+ 	<skill id="49020" toLevel="1" name="Pet Food - Sealed (Time-limited)">
+ 		<icon>icon.skill0000</icon>
+ 		<operateType>A1</operateType>
+-		<abnormalTime>0</abnormalTime>
+-		<castRange>-1</castRange>
+-		<coolTime>0</coolTime>
+-		<effectPoint>0</effectPoint>
+-		<hitTime>0</hitTime>
+-		<hpConsume>0</hpConsume>
+-		<isMagic>0</isMagic>
+-		<mpConsume>0</mpConsume>
+-		<reuseDelay>0</reuseDelay>
++		<targetType>PET</targetType>
++		<affectScope>SINGLE</affectScope>
++		<isMagic>2</isMagic> <!-- Static Skill -->
++		<itemConsumeCount>1</itemConsumeCount>
++		<itemConsumeId>98472</itemConsumeId>
++		<magicLevel>1</magicLevel>
++		<effects>
++			<effect name="Feed">
++				<normal>1000</normal>
++			</effect>
++		</effects>
+ 	</skill>
+ 	<skill id="49021" toLevel="8" name="Pet: Wolf">
+ 		<!-- Level 1: <Features>. A pet with a high P. Atk. <Basic stats>. Max HP +5%. P. Def. +5%. M. Def. +5%. P. Atk. +10%. Atk. Spd. +10%. P. Skill Power +5%. <font color="00FF00">When using dual swords or a fist weapon:</font>. P. Atk. +10% -->

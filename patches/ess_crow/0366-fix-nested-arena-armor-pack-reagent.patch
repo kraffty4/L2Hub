@@ -1,0 +1,136 @@
+diff --git a/dist/game/data/stats/items/49700-49799.xml b/dist/game/data/stats/items/49700-49799.xml
+--- a/dist/game/data/stats/items/49700-49799.xml
++++ b/dist/game/data/stats/items/49700-49799.xml
+@@ -894,7 +894,7 @@
+ 		<set name="is_stackable" val="true" />
+ 		<set name="handler" val="ItemSkills" />
+ 		<skills>
+-			<skill id="39173" level="1" /> <!-- A-grade Armor Pack -->
++			<skill id="9000057" level="1" /> <!-- A-grade Armor Pack -->
+ 		</skills>
+ 	</item>
+ 	<item id="49761" name="A-grade Accessory Pack" type="EtcItem">
+diff --git a/dist/game/data/stats/skills/39100-39199.xml b/dist/game/data/stats/skills/39100-39199.xml
+--- a/dist/game/data/stats/skills/39100-39199.xml
++++ b/dist/game/data/stats/skills/39100-39199.xml
+@@ -2192,6 +2192,120 @@
+ 			</effect>
+ 		</effects>
+ 	</skill>
++	<skill id="9000057" displayId="39173" toLevel="1" name="A-grade Armor Pack">
++		<icon>icon.etc_treasure_box_i07</icon>
++		<operateType>A1</operateType>
++		<targetType>SELF</targetType>
++		<affectScope>SINGLE</affectScope>
++		<coolTime>500</coolTime>
++		<hitCancelTime>0</hitCancelTime>
++		<hitTime>500</hitTime>
++		<isMagic>2</isMagic> <!-- Static Skill -->
++		<itemConsumeCount>1</itemConsumeCount>
++		<itemConsumeId>49760</itemConsumeId>
++		<magicCriticalRate>5</magicCriticalRate>
++		<magicLevel>1</magicLevel>
++		<reuseDelay>3000</reuseDelay>
++		<conditions>
++			<condition name="OpEncumbered">
++				<weightPercent>20</weightPercent>
++				<slotsPercent>10</slotsPercent>
++			</condition>
++		</conditions>
++		<effects>
++			<effect name="RestorationRandom">
++				<items>
++					<item chance="3.44">
++						<item id="5287" count="1" /> <!-- Sealed Dark Crystal Breastplate -->
++					</item>
++					<item chance="3.44">
++						<item id="5288" count="1" /> <!-- Sealed Dark Crystal Gaiters -->
++					</item>
++					<item chance="3.44">
++						<item id="5289" count="1" /> <!-- Sealed Dark Crystal Helmet -->
++					</item>
++					<item chance="3.44">
++						<item id="5290" count="1" /> <!-- Sealed Dark Crystal Gloves -->
++					</item>
++					<item chance="3.44">
++						<item id="5291" count="1" /> <!-- Sealed Dark Crystal Boots -->
++					</item>
++					<item chance="3.44">
++						<item id="5293" count="1" /> <!-- Sealed Tallum Plate Armor -->
++					</item>
++					<item chance="3.44">
++						<item id="5294" count="1" /> <!-- Sealed Tallum Helmet -->
++					</item>
++					<item chance="3.44">
++						<item id="5295" count="1" /> <!-- Sealed Tallum Gloves -->
++					</item>
++					<item chance="3.44">
++						<item id="5296" count="1" /> <!-- Sealed Tallum Boots -->
++					</item>
++					<item chance="3.44">
++						<item id="5297" count="1" /> <!-- Sealed Dark Crystal Leather Armor -->
++					</item>
++					<item chance="3.44">
++						<item id="5298" count="1" /> <!-- Sealed Dark Crystal Leggings -->
++					</item>
++					<item chance="3.44">
++						<item id="5301" count="1" /> <!-- Sealed Tallum Leather Armor -->
++					</item>
++					<item chance="3.44">
++						<item id="5304" count="1" /> <!-- Sealed Tallum Tunic -->
++					</item>
++					<item chance="3.44">
++						<item id="5305" count="1" /> <!-- Sealed Tallum Stockings -->
++					</item>
++					<item chance="3.44">
++						<item id="5308" count="1" /> <!-- Sealed Dark Crystal Robe -->
++					</item>
++					<item chance="3.44">
++						<item id="5311" count="1" /> <!-- Sealed Armor of Nightmare -->
++					</item>
++					<item chance="3.44">
++						<item id="5312" count="1" /> <!-- Sealed Helm of Nightmare -->
++					</item>
++					<item chance="3.44">
++						<item id="5313" count="1" /> <!-- Sealed Gauntlets of Nightmare -->
++					</item>
++					<item chance="3.44">
++						<item id="5314" count="1" /> <!-- Sealed Boots of Nightmare -->
++					</item>
++					<item chance="3.44">
++						<item id="5316" count="1" /> <!-- Sealed Majestic Plate Armor -->
++					</item>
++					<item chance="3.44">
++						<item id="5317" count="1" /> <!-- Sealed Majestic Circlet -->
++					</item>
++					<item chance="3.44">
++						<item id="5318" count="1" /> <!-- Sealed Majestic Gauntlets -->
++					</item>
++					<item chance="3.44">
++						<item id="5319" count="1" /> <!-- Sealed Majestic Boots -->
++					</item>
++					<item chance="3.44">
++						<item id="5320" count="1" /> <!-- Sealed Leather Armor of Nightmare -->
++					</item>
++					<item chance="3.44">
++						<item id="5323" count="1" /> <!-- Sealed Majestic Leather Armor -->
++					</item>
++					<item chance="3.44">
++						<item id="5326" count="1" /> <!-- Sealed Robe of Nightmare -->
++					</item>
++					<item chance="3.44">
++						<item id="5329" count="1" /> <!-- Sealed Majestic Robe -->
++					</item>
++					<item chance="3.44">
++						<item id="5292" count="1" /> <!-- Sealed Dark Crystal Shield -->
++					</item>
++					<item chance="3.44">
++						<item id="5315" count="1" /> <!-- Sealed Shield of Nightmare -->
++					</item>
++				</items>
++			</effect>
++		</effects>
++	</skill>
+ 	<skill id="39174" toLevel="1" name="+8 B-grade Weapon Pack">
+ 		<icon>icon.etc_treasure_box_i07</icon>
+ 		<operateType>A1</operateType>

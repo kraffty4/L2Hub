@@ -1,0 +1,413 @@
+diff --git a/dist/game/data/scripts/instances/DwellingOfSpirits/DwellingOfSpirits.java b/dist/game/data/scripts/instances/DwellingOfSpirits/DwellingOfSpirits.java
+--- a/dist/game/data/scripts/instances/DwellingOfSpirits/DwellingOfSpirits.java
++++ b/dist/game/data/scripts/instances/DwellingOfSpirits/DwellingOfSpirits.java
+@@ -21,7 +21,6 @@
+ package instances.DwellingOfSpirits;
+ 
+ import java.util.HashMap;
+-import java.util.List;
+ import java.util.Map;
+ 
+ import org.l2jmobius.commons.util.Rnd;
+@@ -29,8 +28,6 @@
+ import org.l2jmobius.gameserver.entity.actor.Creature;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+-import org.l2jmobius.gameserver.entity.actor.enums.player.TeleportWhereType;
+-import org.l2jmobius.gameserver.entity.groups.Party;
+ import org.l2jmobius.gameserver.entity.instancezone.Instance;
+ import org.l2jmobius.gameserver.entity.zone.ZoneType;
+ import org.l2jmobius.gameserver.mechanics.script.InstanceScript;
+@@ -162,91 +159,106 @@
+ 		{
+ 			case "ENTER":
+ 			{
+-				if (player.isInParty())
++				enterInstance(player, npc, TEMPLATE_ID);
++				break;
++			}
++			case "TELEPORT":
++			{
++				exitThroughAnimael(npc, player);
++				break;
++			}
++		}
++		
++		return super.onEvent(event, npc, player);
++	}
++	
++	private void exitThroughAnimael(Npc npc, Player player)
++	{
++		final Instance instance = player.getInstanceWorld();
++		if ((instance == null) || (instance.getTemplateId() != TEMPLATE_ID) || (npc == null) || (npc.getId() != ANIMAEL)
++			|| (npc.getInstanceWorld() != instance) || !npc.isSpawned() || !npc.canInteract(player))
++		{
++			return;
++		}
++
++		synchronized (instance)
++		{
++			final StatSet parameters = instance.getParameters();
++			if (parameters.getInt("totalBossDefeatCount", 0) != portalConfigs.length)
++			{
++				return;
++			}
++
++			if (!parameters.getBoolean("Finished", false))
++			{
++				instance.finishInstance();
++				parameters.set("Finished", true);
++				final int seconds = (int) (instance.getRemainingTime() / 1000);
++				for (Player member : instance.getPlayers())
+ 				{
+-					final Party party = player.getParty();
+-					final boolean isInCC = party.isInCommandChannel();
+-					final List<Player> members = (isInCC) ? party.getCommandChannel().getMembers() : party.getMembers();
+-					for (Player member : members)
++					if (member != player)
+ 					{
+-						if (!member.isInsideRadius3D(npc, 1000))
+-						{
+-							player.sendMessage("Player " + member.getName() + " must go closer to Parme.");
+-						}
+-						
+-						enterInstance(member, npc, TEMPLATE_ID);
++						member.sendPacket(new ExSendUIEvent(member, false, false, seconds, 0, NpcStringId.TIME_LEFT));
+ 					}
+ 				}
+-				else if (player.isGM())
+-				{
+-					enterInstance(player, npc, TEMPLATE_ID);
+-					player.sendMessage("SYS: You have entered as GM/Admin to Dwelling.");
+-				}
+-				else
+-				{
+-					if (!player.isInsideRadius3D(npc, 1000))
+-					{
+-						player.sendMessage("You must go closer to Parme.");
+-					}
+-					
+-					enterInstance(player, npc, TEMPLATE_ID);
+-				}
+-				break;
+-			}
+-			case "TELEPORT":
+-			{
+-				final Instance instance = player.getInstanceWorld();
+-				if (instance != null)
+-				{
+-					instance.finishInstance();
+-					player.teleToLocation(TeleportWhereType.TOWN, null);
+-				}
+-				break;
+-			}
+-		}
+-		
+-		return super.onEvent(event, npc, player);
+-	}
+-	
++			}
++		}
++
++		instance.ejectPlayer(player);
++	}
++
+ 	@Override
+ 	public void onKill(Npc npc, Player player, boolean isSummon)
+ 	{
+ 		final Instance instance = npc.getInstanceWorld();
+-		final StatSet worldParameters = instance.getParameters();
+-		final int totalBossDefeatCount = worldParameters.getInt("totalBossDefeatCount", 0);
+-		switch (npc.getId())
+-		{
+-			case RUIP:
+-			case FAIRY_C1:
+-			case FAIRY_C2:
+-			{
+-				if (Rnd.get(100) <= PORTAL_OPEN_CHANCE)
++		if ((instance == null) || (instance.getTemplateId() != TEMPLATE_ID))
++		{
++			return;
++		}
++		
++		synchronized (instance)
++		{
++			final StatSet parameters = instance.getParameters();
++			final int defeated = parameters.getInt("totalBossDefeatCount", 0);
++			switch (npc.getId())
++			{
++				case RUIP:
++				case FAIRY_C1:
++				case FAIRY_C2:
+ 				{
+-					int portalId = Rnd.get(4);
+-					boolean isPortalOpened = worldParameters.getBoolean("portal" + portalId + "Opened", false);
+-					
+-					if (!isPortalOpened)
++					if ((player != null) && (instance.getStatus() <= defeated) && (Rnd.get(100) <= PORTAL_OPEN_CHANCE))
+ 					{
+-						if (instance.getStatus() > totalBossDefeatCount)
++						final int portalId = Rnd.get(4);
++						final String entry = "portal" + portalId + "Opened";
++						if (!parameters.getBoolean(entry, false))
+ 						{
+-							return;
++							instance.setStatus(instance.getStatus() + 1);
++							openPortal(portalId, instance);
++							parameters.set(entry, true);
+ 						}
+-						
+-						instance.setStatus(instance.getStatus() + 1);
+-						openPortal(player, portalId, instance);
+-						worldParameters.set("portal" + portalId + "Opened", true);
+ 					}
++					break;
+ 				}
+-				break;
+-			}
+-			case KING_PETRAM:
+-			case KING_PROCELLA:
+-			case KING_IGNIS:
+-			case KING_NEBULA:
+-			{
+-				spawnExitPortal(instance, player, npc.getId());
+-				checkGeneralResidenceStages(npc, instance);
+-				break;
++				case KING_PETRAM:
++				case KING_PROCELLA:
++				case KING_IGNIS:
++				case KING_NEBULA:
++				{
++					final String exit = "portalExit" + getPortalByBossId(npc.getId());
++					if (!parameters.getBoolean(exit, false))
++					{
++						parameters.set(exit, true);
++						spawnExitPortal(instance, npc.getId());
++						parameters.set("totalBossDefeatCount", defeated + 1);
++						if (defeated + 1 == portalConfigs.length)
++						{
++							instance.spawnGroup("animael");
++							instance.despawnGroup("ruipwave_1");
++							instance.despawnGroup("NormalMobs");
++						}
++					}
++					break;
++				}
+ 			}
+ 		}
+ 	}
+@@ -255,33 +267,34 @@
+ 	public void onEnterZone(Creature creature, ZoneType zone)
+ 	{
+ 		final Instance instance = creature.getInstanceWorld();
+-		if ((instance != null) && creature.isPlayer())
+-		{
+-			final StatSet worldParameters = instance.getParameters();
+-			if (zone.getId() == DWELLING_CENTRAL)
+-			{
+-				worldParameters.set("InsideResidence", true);
+-				handleCentralZone(instance, worldParameters);
+-			}
+-			
+-			final int portalId = getPortalIdByZone(zone.getId());
+-			final Location[] locations = getLocationsForPortal(portalId);
+-			if ((portalId >= 0) && (locations[0] != null))
+-			{
+-				final boolean isPortalOpened = worldParameters.getBoolean("portal" + portalId + "Opened", false);
+-				final boolean isPortalExitOpened = worldParameters.getBoolean("portalExit" + portalId, false);
+-				final boolean insideResidence = worldParameters.getBoolean("InsideResidence", false);
+-				if (isPortalOpened && (insideResidence))
+-				{
+-					creature.teleToLocation(locations[0], instance);
+-					worldParameters.set("InsideResidence", false);
+-				}
+-				
+-				if (isPortalExitOpened && (!insideResidence))
+-				{
+-					creature.teleToLocation(locations[1], instance);
+-				}
+-			}
++		if ((instance == null) || (instance.getTemplateId() != TEMPLATE_ID) || !creature.isPlayer())
++		{
++			return;
++		}
++		
++		final int zoneId = zone.getId();
++		final StatSet worldParameters = instance.getParameters();
++		if (zoneId == DWELLING_CENTRAL)
++		{
++			handleCentralZone(instance, worldParameters);
++			return;
++		}
++		
++		final int portalId = getPortalIdByZone(zoneId);
++		if (portalId < 0)
++		{
++			return;
++		}
++		
++		final boolean enteringResidence = switch (zoneId)
++		{
++			case IGNIS_PORTAL_ENTER_ID, PETRAM_PORTAL_ENTER_ID, NEBULA_PORTAL_ENTER_ID, PROCELLA_PORTAL_ENTER_ID -> true;
++			default -> false;
++		};
++		final String openKey = enteringResidence ? "portal" + portalId + "Opened" : "portalExit" + portalId;
++		if (worldParameters.getBoolean(openKey, false))
++		{
++			creature.teleToLocation(getLocationsForPortal(portalId)[enteringResidence ? 0 : 1], instance);
+ 		}
+ 	}
+ 	
+@@ -293,17 +306,24 @@
+ 			return "34176.htm";
+ 		}
+ 		
+-		if (!player.getInstanceWorld().getParameters().getBoolean("PlayerEnter", false))
+-		{
+-			player.getInstanceWorld().setParameter("PlayerEnter", true);
+-			player.getInstanceWorld().setDuration(30);
+-			startEvent(npc, player);
++		final Instance instance = npc.getInstanceWorld();
++		if ((npc.getId() == SEALSTONE) && (instance != null) && (instance.getTemplateId() == TEMPLATE_ID) && (player.getInstanceWorld() == instance))
++		{
++			synchronized (instance)
++			{
++				if (!instance.getParameters().getBoolean("PlayerEnter", false))
++				{
++					instance.setParameter("PlayerEnter", true);
++					instance.setDuration(30);
++					startEvent(instance);
++				}
++			}
+ 		}
+ 		
+ 		return super.onFirstTalk(npc, player);
+ 	}
+ 	
+-	private void openPortal(Player player, int id, Instance instance)
++	private void openPortal(int id, Instance instance)
+ 	{
+ 		if ((id >= 0) && (id < portalSpawnCoordinates.length))
+ 		{
+@@ -311,12 +331,6 @@
+ 			final int trigger1 = portalConfigs[id][0][0];
+ 			final int trigger2 = portalConfigs[id][0][1];
+ 			final int kingId = portalConfigs[id][0][2];
+-			
+-			if ((id >= 0) && (id < PORTAL_MSG.size()))
+-			{
+-				NpcStringId portalMessage = PORTAL_MSG.get(id);
+-				player.sendPacket(new ExShowScreenMessage(2, -1, 2, 0, 0, 0, 0, true, 8000, false, null, portalMessage, null));
+-			}
+ 			
+ 			addSpawn(kingId, coordinates[0], coordinates[1], coordinates[2], coordinates[3], false, 0, false, instance.getId());
+ 			
+@@ -325,18 +339,16 @@
+ 			
+ 			instance.broadcastPacket(new OnEventTrigger(trigger1, true));
+ 			instance.broadcastPacket(new OnEventTrigger(trigger2, true));
+-		}
+-	}
+-	
+-	private void spawnExitPortal(Instance instance, Player player, int bossId)
++			announceProgress(instance, PORTAL_MSG.get(id));
++		}
++	}
++	
++	protected void spawnExitPortal(Instance instance, int bossId)
+ 	{
+ 		final Npc portal;
+ 		final int portalId;
+ 		final Location portalLocation;
+ 		
+-		final StatSet worldParameters = instance.getParameters();
+-		worldParameters.set("portalExit" + getPortalByBossId(bossId), true);
+-		
+ 		switch (bossId)
+ 		{
+ 			case KING_PROCELLA:
+@@ -467,35 +479,6 @@
+ 		}
+ 		
+ 		return locations;
+-	}
+-	
+-	private void checkGeneralResidenceStages(Npc npc, Instance instance)
+-	{
+-		final StatSet worldParameters = instance.getParameters();
+-		final int portalId = getPortalByBossId(npc.getId());
+-		if ((portalId >= 0) && (portalId < portalConfigs.length))
+-		{
+-			final String bossDefeatCountKey = "bossOfPortal_" + portalId + "_defeat_count";
+-			final int currentDefeatCount = worldParameters.getInt(bossDefeatCountKey, 0);
+-			final int newDefeatCount = currentDefeatCount + 1;
+-			worldParameters.set(bossDefeatCountKey, newDefeatCount);
+-		}
+-		
+-		int totalBossDefeatCount = 0;
+-		for (int i = 0; i < portalConfigs.length; i++)
+-		{
+-			final String bossDefeatCountKey = "bossOfPortal_" + i + "_defeat_count";
+-			totalBossDefeatCount += worldParameters.getInt(bossDefeatCountKey, 0);
+-		}
+-		
+-		worldParameters.set("totalBossDefeatCount", totalBossDefeatCount);
+-		
+-		if (totalBossDefeatCount >= 4)
+-		{
+-			instance.spawnGroup("animael");
+-			instance.despawnGroup("ruipwave_1");
+-			instance.despawnGroup("NormalMobs");
+-		}
+ 	}
+ 	
+ 	private void handleCentralZone(Instance instance, StatSet worldParameters)
+@@ -512,22 +495,26 @@
+ 		}
+ 	}
+ 	
+-	private void startEvent(Npc npc, Player player)
+-	{
+-		final Instance instance = player.getInstanceWorld();
++	private void startEvent(Instance instance)
++	{
+ 		instance.setParameter("Running", true);
+-		player.getInstanceWorld().broadcastPacket(new ExSendUIEvent(player, false, false, (int) (instance.getRemainingTime() / 1000), 0, NpcStringId.TIME_LEFT));
+-		player.sendPacket(new ExShowScreenMessage(2, -1, 2, 0, 0, 0, 0, true, 8000, false, null, PORTAL_MSG.get(4), null));
++		final int seconds = (int) (instance.getRemainingTime() / 1000);
++		for (Player member : instance.getPlayers())
++		{
++			member.sendPacket(new ExSendUIEvent(member, false, false, seconds, 0, NpcStringId.TIME_LEFT));
++		}
++		announceProgress(instance, PORTAL_MSG.get(4));
+ 		instance.spawnGroup("ruipwave_1");
+ 		instance.spawnGroup("NormalMobs");
+ 		
+-		if (npc.getId() == SEALSTONE)
+-		{
+-			instance.despawnGroup("sealstone");
+-		}
+-		
+-	}
+-	
++		instance.despawnGroup("sealstone");
++	}
++	
++	private void announceProgress(Instance instance, NpcStringId message)
++	{
++		instance.broadcastPacket(new ExShowScreenMessage(2, -1, 2, 0, 0, 0, 0, true, 8000, false, null, message, null));
++	}
++
+ 	@Override
+ 	public void onInstanceEnter(Player player, Instance instance)
+ 	{
+@@ -540,8 +527,7 @@
+ 	@Override
+ 	public void onInstanceLeave(Player player, Instance instance)
+ 	{
+-		
+-		player.sendPacket(new ExSendUIEvent(player, false, false, 0, 0, NpcStringId.TIME_LEFT));
++		player.sendPacket(new ExSendUIEvent(player, true, false, 0, 0, NpcStringId.TIME_LEFT));
+ 	}
+ 	
+ 	public static void main(String[] args)

@@ -1,0 +1,1798 @@
+<?xml version='1.0' encoding='utf-8'?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="xsd/L2HubPhantoms.xsd">
+	<!-- L2Hub: шаблоны по профессии. Генератор — python -m companions.professions_542. -->
+	<phantom profile="profession-88" name="Profession88" role="DAMAGE" classes="0,1,2,88" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="WARRIOR" professionRace="HUMAN" professionRu="Дуэлист" professionEn="Duelist">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="68" lhand="18" chest="26" legs="34" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7851" gloves="7852" feet="7853" rhand="2529" neck="914" ear="851" ring="882" lhand="93084" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" head="2414" chest="356" gloves="609" feet="603" rhand="70645" neck="119" ear="855" ring="886" lhand="93086" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90461" chest="358" legs="2380" gloves="5718" feet="5734" rhand="2626" neck="92386" ear="92384" ring="92385" lhand="93087" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90473" chest="374" gloves="5771" feet="5783" rhand="97089" neck="95429" ear="95425" ring="95394" lhand="95663" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93141" legs="93142" head="94084" gloves="94264" feet="94086" rhand="97963" lhand="94300" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95327" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-89" name="Profession89" role="DAMAGE" classes="0,1,3,89" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="WARRIOR" professionRace="HUMAN" professionRu="Полководец" professionEn="Dreadnought">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="1303" chest="26" legs="34" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="37703" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7851" gloves="7852" feet="7853" rhand="297" neck="914" ear="851" ring="882" lhand="93084" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" head="2414" chest="356" gloves="609" feet="603" rhand="70649" neck="119" ear="855" ring="886" lhand="93086" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90461" chest="358" legs="2380" gloves="5718" feet="5734" rhand="97" neck="92386" ear="92384" ring="92385" lhand="93087" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90473" chest="374" gloves="5771" feet="5783" rhand="97508" neck="95429" ear="95425" ring="95394" lhand="95663" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93141" legs="93142" head="94084" gloves="94264" feet="94086" rhand="97302" lhand="94300" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95327" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-90" name="Profession90" role="TANK" classes="0,4,5,90" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="TANK" professionRace="HUMAN" professionRu="Рыцарь Феникса" professionEn="Phoenix Knight">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="68" lhand="18" chest="26" legs="34" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7851" gloves="7852" feet="7853" rhand="2499" neck="914" ear="851" ring="882" lhand="626" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" head="2414" chest="356" gloves="609" feet="603" rhand="135" neck="119" ear="855" ring="886" lhand="103" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90461" chest="358" legs="2380" gloves="5718" feet="5734" rhand="79" neck="92386" ear="92384" ring="92385" lhand="108" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90473" chest="374" gloves="5771" feet="5783" rhand="97088" neck="95429" ear="95425" ring="95394" lhand="641" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93141" legs="93142" head="94084" gloves="94264" feet="94086" rhand="93291" lhand="94302" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95329" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-91" name="Profession91" role="TANK" classes="0,4,6,91" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="TANK" professionRace="HUMAN" professionRu="Рыцарь Ада" professionEn="Hell Knight">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="68" lhand="18" chest="26" legs="34" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7851" gloves="7852" feet="7853" rhand="2499" neck="914" ear="851" ring="882" lhand="626" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" head="2414" chest="356" gloves="609" feet="603" rhand="135" neck="119" ear="855" ring="886" lhand="103" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90461" chest="358" legs="2380" gloves="5718" feet="5734" rhand="79" neck="92386" ear="92384" ring="92385" lhand="108" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90473" chest="374" gloves="5771" feet="5783" rhand="97088" neck="95429" ear="95425" ring="95394" lhand="641" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93141" legs="93142" head="94084" gloves="94264" feet="94086" rhand="93291" lhand="94302" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95329" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-92" name="Profession92" role="DAMAGE" classes="0,7,9,92" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="RANGED" professionRace="HUMAN" professionRu="Снайпер" professionEn="Sagittarius">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="1307" chest="1146" legs="1147" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="37703" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7854" gloves="7855" feet="7856" rhand="280" neck="914" ear="851" ring="882" lhand="93084" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" chest="401" feet="2437" head="499" gloves="609" rhand="70647" neck="119" ear="855" ring="886" lhand="93086" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90462" chest="2391" gloves="5719" feet="5735" rhand="287" neck="92386" ear="92384" ring="92385" lhand="93087" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90474" chest="2394" gloves="5772" feet="5784" rhand="96940" neck="95429" ear="95425" ring="95394" lhand="95663" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93317" legs="93318" head="94084" gloves="94264" feet="94086" rhand="93292" lhand="94300" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95327" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-93" name="Profession93" role="DAMAGE" classes="0,7,8,93" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="ROGUE" professionRace="HUMAN" professionRu="Авантюрист" professionEn="Adventurer">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="1305" lhand="18" chest="1146" legs="1147" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7854" gloves="7855" feet="7856" rhand="225" neck="914" ear="851" ring="882" lhand="626" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" chest="401" feet="2437" head="499" gloves="609" rhand="70648" neck="119" ear="855" ring="886" lhand="103" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90462" chest="2391" gloves="5719" feet="5735" rhand="234" neck="92386" ear="92384" ring="92385" lhand="108" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90474" chest="2394" gloves="5772" feet="5784" rhand="96935" neck="95429" ear="95425" ring="95394" lhand="641" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93317" legs="93318" head="94084" gloves="94264" feet="94086" rhand="93294" lhand="94300" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95327" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-94" name="Profession94" role="DAMAGE" classes="10,11,12,94" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="MAGE" professionRace="HUMAN" professionRu="Архимаг" professionEn="Archmage">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="177" chest="1310" legs="1315" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="37703" shots="91930" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7857" gloves="7858" feet="7859" rhand="187" neck="914" ear="851" ring="882" lhand="93084" shots="91930" />
+		<gear minLevel="40" grade="C" enchant="4" chest="442" legs="473" gloves="2463" head="499" feet="603" rhand="204" neck="119" ear="855" ring="886" lhand="93086" shots="91930" />
+		<gear minLevel="52" grade="B" enchant="4" head="90463" chest="2398" legs="2403" gloves="5720" feet="5736" rhand="210" neck="92386" ear="92384" ring="92385" lhand="93087" shots="91930" />
+		<gear minLevel="61" grade="A" enchant="4" head="90475" chest="2408" gloves="5773" feet="5785" rhand="96933" neck="95429" ear="95425" ring="95394" lhand="95663" shots="91930" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93735" legs="93736" head="94084" gloves="93076" feet="94086" rhand="96269" lhand="94300" shots="91930">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95329" enchant="4" />
+			<item id="97074" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102824" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-95" name="Profession95" role="DAMAGE" classes="10,11,13,95" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="MAGE" professionRace="HUMAN" professionRu="Пожиратель Душ" professionEn="Soultaker">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="177" chest="1310" legs="1315" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="37703" shots="91930" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7857" gloves="7858" feet="7859" rhand="187" neck="914" ear="851" ring="882" lhand="93084" shots="91930" />
+		<gear minLevel="40" grade="C" enchant="4" chest="442" legs="473" gloves="2463" head="499" feet="603" rhand="204" neck="119" ear="855" ring="886" lhand="93086" shots="91930" />
+		<gear minLevel="52" grade="B" enchant="4" head="90463" chest="2398" legs="2403" gloves="5720" feet="5736" rhand="210" neck="92386" ear="92384" ring="92385" lhand="93087" shots="91930" />
+		<gear minLevel="61" grade="A" enchant="4" head="90475" chest="2408" gloves="5773" feet="5785" rhand="96933" neck="95429" ear="95425" ring="95394" lhand="95663" shots="91930" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93735" legs="93736" head="94084" gloves="93076" feet="94086" rhand="96269" lhand="94300" shots="91930">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95329" enchant="4" />
+			<item id="97074" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102824" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-96" name="Profession96" role="DAMAGE" classes="10,11,14,96" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="SUMMONER" professionRace="HUMAN" professionRu="Чернокнижник" professionEn="Arcana Lord">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="177" chest="1310" legs="1315" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="37703" shots="91930" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7857" gloves="7858" feet="7859" rhand="187" neck="914" ear="851" ring="882" lhand="93084" shots="91930" />
+		<gear minLevel="40" grade="C" enchant="4" chest="442" legs="473" gloves="2463" head="499" feet="603" rhand="204" neck="119" ear="855" ring="886" lhand="93086" shots="91930" />
+		<gear minLevel="52" grade="B" enchant="4" head="90463" chest="2398" legs="2403" gloves="5720" feet="5736" rhand="210" neck="92386" ear="92384" ring="92385" lhand="93087" shots="91930" />
+		<gear minLevel="61" grade="A" enchant="4" head="90475" chest="2408" gloves="5773" feet="5785" rhand="96933" neck="95429" ear="95425" ring="95394" lhand="95663" shots="91930" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93735" legs="93736" head="94084" gloves="93076" feet="94086" rhand="96269" lhand="94300" shots="91930">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95329" enchant="4" />
+			<item id="97074" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102824" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-97" name="Profession97" role="HEALER" classes="10,15,16,97" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="HEALER" professionRace="HUMAN" professionRu="Кардинал" professionEn="Cardinal">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="177" chest="1310" legs="1315" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="37703" shots="91930" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7857" gloves="7858" feet="7859" rhand="187" neck="914" ear="851" ring="882" lhand="93084" shots="91930" />
+		<gear minLevel="40" grade="C" enchant="4" chest="442" legs="473" gloves="2463" head="499" feet="603" rhand="204" neck="119" ear="855" ring="886" lhand="93086" shots="91930" />
+		<gear minLevel="52" grade="B" enchant="4" head="90463" chest="2398" legs="2403" gloves="5720" feet="5736" rhand="210" neck="92386" ear="92384" ring="92385" lhand="93087" shots="91930" />
+		<gear minLevel="61" grade="A" enchant="4" head="90475" chest="2408" gloves="5773" feet="5785" rhand="96933" neck="95429" ear="95425" ring="95394" lhand="95663" shots="91930" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93735" legs="93736" head="94084" gloves="93076" feet="94086" rhand="98944" lhand="94300" shots="91930">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95329" enchant="4" />
+			<item id="97074" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102824" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-98" name="Profession98" role="BUFFER" classes="10,15,17,98" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="BUFFER" professionRace="HUMAN" professionRu="Апостол" professionEn="Hierophant">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="177" chest="1310" legs="1315" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="37703" shots="91930" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7857" gloves="7858" feet="7859" rhand="187" neck="914" ear="851" ring="882" lhand="93084" shots="91930" />
+		<gear minLevel="40" grade="C" enchant="4" chest="442" legs="473" gloves="2463" head="499" feet="603" rhand="204" neck="119" ear="855" ring="886" lhand="93086" shots="91930" />
+		<gear minLevel="52" grade="B" enchant="4" head="90463" chest="2398" legs="2403" gloves="5720" feet="5736" rhand="210" neck="92386" ear="92384" ring="92385" lhand="93087" shots="91930" />
+		<gear minLevel="61" grade="A" enchant="4" head="90475" chest="2408" gloves="5773" feet="5785" rhand="96933" neck="95429" ear="95425" ring="95394" lhand="95663" shots="91930" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93735" legs="93736" head="94084" gloves="93076" feet="94086" rhand="96269" lhand="94300" shots="91930">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95329" enchant="4" />
+			<item id="97074" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102824" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-99" name="Profession99" role="TANK" classes="18,19,20,99" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="TANK" professionRace="ELF" professionRu="Храмовник Евы" professionEn="Eva's Templar">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="68" lhand="18" chest="26" legs="34" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7851" gloves="7852" feet="7853" rhand="2499" neck="914" ear="851" ring="882" lhand="626" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" head="2414" chest="356" gloves="609" feet="603" rhand="135" neck="119" ear="855" ring="886" lhand="103" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90461" chest="358" legs="2380" gloves="5718" feet="5734" rhand="79" neck="92386" ear="92384" ring="92385" lhand="108" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90473" chest="374" gloves="5771" feet="5783" rhand="97088" neck="95429" ear="95425" ring="95394" lhand="641" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93141" legs="93142" head="94084" gloves="94264" feet="94086" rhand="93291" lhand="94302" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95329" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-100" name="Profession100" role="DAMAGE" classes="18,19,21,100" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="BARD" professionRace="ELF" professionRu="Виртуоз" professionEn="Sword Muse">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="68" lhand="18" chest="26" legs="34" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7851" gloves="7852" feet="7853" rhand="2499" neck="914" ear="851" ring="882" lhand="626" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" head="2414" chest="356" gloves="609" feet="603" rhand="135" neck="119" ear="855" ring="886" lhand="103" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90461" chest="358" legs="2380" gloves="5718" feet="5734" rhand="79" neck="92386" ear="92384" ring="92385" lhand="108" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90473" chest="374" gloves="5771" feet="5783" rhand="97088" neck="95429" ear="95425" ring="95394" lhand="641" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93141" legs="93142" head="94084" gloves="94264" feet="94086" rhand="97963" lhand="94300" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95327" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-101" name="Profession101" role="DAMAGE" classes="18,22,23,101" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="ROGUE" professionRace="ELF" professionRu="Странник Ветра" professionEn="Wind Rider">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="1305" lhand="18" chest="1146" legs="1147" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7854" gloves="7855" feet="7856" rhand="225" neck="914" ear="851" ring="882" lhand="626" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" chest="401" feet="2437" head="499" gloves="609" rhand="70648" neck="119" ear="855" ring="886" lhand="103" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90462" chest="2391" gloves="5719" feet="5735" rhand="234" neck="92386" ear="92384" ring="92385" lhand="108" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90474" chest="2394" gloves="5772" feet="5784" rhand="96935" neck="95429" ear="95425" ring="95394" lhand="641" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93317" legs="93318" head="94084" gloves="94264" feet="94086" rhand="93294" lhand="94300" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95327" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-102" name="Profession102" role="DAMAGE" classes="18,22,24,102" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="RANGED" professionRace="ELF" professionRu="Страж Лунного Света" professionEn="Moonlight Sentinel">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="1307" chest="1146" legs="1147" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="37703" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7854" gloves="7855" feet="7856" rhand="280" neck="914" ear="851" ring="882" lhand="93084" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" chest="401" feet="2437" head="499" gloves="609" rhand="70647" neck="119" ear="855" ring="886" lhand="93086" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90462" chest="2391" gloves="5719" feet="5735" rhand="287" neck="92386" ear="92384" ring="92385" lhand="93087" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90474" chest="2394" gloves="5772" feet="5784" rhand="96940" neck="95429" ear="95425" ring="95394" lhand="95663" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93317" legs="93318" head="94084" gloves="94264" feet="94086" rhand="93292" lhand="94300" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95327" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-103" name="Profession103" role="DAMAGE" classes="25,26,27,103" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="MAGE" professionRace="ELF" professionRu="Магистр Магии" professionEn="Mystic Muse">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="177" chest="1310" legs="1315" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="37703" shots="91930" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7857" gloves="7858" feet="7859" rhand="187" neck="914" ear="851" ring="882" lhand="93084" shots="91930" />
+		<gear minLevel="40" grade="C" enchant="4" chest="442" legs="473" gloves="2463" head="499" feet="603" rhand="204" neck="119" ear="855" ring="886" lhand="93086" shots="91930" />
+		<gear minLevel="52" grade="B" enchant="4" head="90463" chest="2398" legs="2403" gloves="5720" feet="5736" rhand="210" neck="92386" ear="92384" ring="92385" lhand="93087" shots="91930" />
+		<gear minLevel="61" grade="A" enchant="4" head="90475" chest="2408" gloves="5773" feet="5785" rhand="96933" neck="95429" ear="95425" ring="95394" lhand="95663" shots="91930" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93735" legs="93736" head="94084" gloves="93076" feet="94086" rhand="96269" lhand="94300" shots="91930">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95329" enchant="4" />
+			<item id="97074" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102824" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-104" name="Profession104" role="DAMAGE" classes="25,26,28,104" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="SUMMONER" professionRace="ELF" professionRu="Мастер Стихий" professionEn="Elemental Master">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="177" chest="1310" legs="1315" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="37703" shots="91930" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7857" gloves="7858" feet="7859" rhand="187" neck="914" ear="851" ring="882" lhand="93084" shots="91930" />
+		<gear minLevel="40" grade="C" enchant="4" chest="442" legs="473" gloves="2463" head="499" feet="603" rhand="204" neck="119" ear="855" ring="886" lhand="93086" shots="91930" />
+		<gear minLevel="52" grade="B" enchant="4" head="90463" chest="2398" legs="2403" gloves="5720" feet="5736" rhand="210" neck="92386" ear="92384" ring="92385" lhand="93087" shots="91930" />
+		<gear minLevel="61" grade="A" enchant="4" head="90475" chest="2408" gloves="5773" feet="5785" rhand="96933" neck="95429" ear="95425" ring="95394" lhand="95663" shots="91930" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93735" legs="93736" head="94084" gloves="93076" feet="94086" rhand="96269" lhand="94300" shots="91930">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95329" enchant="4" />
+			<item id="97074" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102824" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-105" name="Profession105" role="HEALER" classes="25,29,30,105" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="HEALER" professionRace="ELF" professionRu="Жрец Евы" professionEn="Eva's Saint">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="177" chest="1310" legs="1315" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="37703" shots="91930" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7857" gloves="7858" feet="7859" rhand="187" neck="914" ear="851" ring="882" lhand="93084" shots="91930" />
+		<gear minLevel="40" grade="C" enchant="4" chest="442" legs="473" gloves="2463" head="499" feet="603" rhand="204" neck="119" ear="855" ring="886" lhand="93086" shots="91930" />
+		<gear minLevel="52" grade="B" enchant="4" head="90463" chest="2398" legs="2403" gloves="5720" feet="5736" rhand="210" neck="92386" ear="92384" ring="92385" lhand="93087" shots="91930" />
+		<gear minLevel="61" grade="A" enchant="4" head="90475" chest="2408" gloves="5773" feet="5785" rhand="96933" neck="95429" ear="95425" ring="95394" lhand="95663" shots="91930" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93735" legs="93736" head="94084" gloves="93076" feet="94086" rhand="98944" lhand="94300" shots="91930">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95329" enchant="4" />
+			<item id="97074" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102824" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-106" name="Profession106" role="TANK" classes="31,32,33,106" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="TANK" professionRace="DARK_ELF" professionRu="Храмовник Шилен" professionEn="Shillien Templar">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="68" lhand="18" chest="26" legs="34" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7851" gloves="7852" feet="7853" rhand="2499" neck="914" ear="851" ring="882" lhand="626" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" head="2414" chest="356" gloves="609" feet="603" rhand="135" neck="119" ear="855" ring="886" lhand="103" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90461" chest="358" legs="2380" gloves="5718" feet="5734" rhand="79" neck="92386" ear="92384" ring="92385" lhand="108" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90473" chest="374" gloves="5771" feet="5783" rhand="97088" neck="95429" ear="95425" ring="95394" lhand="641" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93141" legs="93142" head="94084" gloves="94264" feet="94086" rhand="93291" lhand="94302" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95329" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-107" name="Profession107" role="DAMAGE" classes="31,32,34,107" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="BARD" professionRace="DARK_ELF" professionRu="Призрачный Танцор" professionEn="Spectral Dancer">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="68" lhand="18" chest="26" legs="34" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7851" gloves="7852" feet="7853" rhand="2529" neck="914" ear="851" ring="882" lhand="93084" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" head="2414" chest="356" gloves="609" feet="603" rhand="70645" neck="119" ear="855" ring="886" lhand="93086" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90461" chest="358" legs="2380" gloves="5718" feet="5734" rhand="2626" neck="92386" ear="92384" ring="92385" lhand="93087" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90473" chest="374" gloves="5771" feet="5783" rhand="97089" neck="95429" ear="95425" ring="95394" lhand="95663" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93141" legs="93142" head="94084" gloves="94264" feet="94086" rhand="97963" lhand="94300" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95327" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-108" name="Profession108" role="DAMAGE" classes="31,35,36,108" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="ROGUE" professionRace="DARK_ELF" professionRu="Призрачный Охотник" professionEn="Ghost Hunter">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="1305" lhand="18" chest="1146" legs="1147" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7854" gloves="7855" feet="7856" rhand="225" neck="914" ear="851" ring="882" lhand="626" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" chest="401" feet="2437" head="499" gloves="609" rhand="70648" neck="119" ear="855" ring="886" lhand="103" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90462" chest="2391" gloves="5719" feet="5735" rhand="234" neck="92386" ear="92384" ring="92385" lhand="108" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90474" chest="2394" gloves="5772" feet="5784" rhand="96935" neck="95429" ear="95425" ring="95394" lhand="641" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93317" legs="93318" head="94084" gloves="94264" feet="94086" rhand="93294" lhand="94300" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95327" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-109" name="Profession109" role="DAMAGE" classes="31,35,37,109" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="RANGED" professionRace="DARK_ELF" professionRu="Страж Теней" professionEn="Ghost Sentinel">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="1307" chest="1146" legs="1147" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="37703" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7854" gloves="7855" feet="7856" rhand="280" neck="914" ear="851" ring="882" lhand="93084" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" chest="401" feet="2437" head="499" gloves="609" rhand="70647" neck="119" ear="855" ring="886" lhand="93086" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90462" chest="2391" gloves="5719" feet="5735" rhand="287" neck="92386" ear="92384" ring="92385" lhand="93087" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90474" chest="2394" gloves="5772" feet="5784" rhand="96940" neck="95429" ear="95425" ring="95394" lhand="95663" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93317" legs="93318" head="94084" gloves="94264" feet="94086" rhand="93292" lhand="94300" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95327" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-110" name="Profession110" role="DAMAGE" classes="38,39,40,110" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="MAGE" professionRace="DARK_ELF" professionRu="Повелитель Бури" professionEn="Storm Screamer">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="177" chest="1310" legs="1315" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="37703" shots="91930" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7857" gloves="7858" feet="7859" rhand="187" neck="914" ear="851" ring="882" lhand="93084" shots="91930" />
+		<gear minLevel="40" grade="C" enchant="4" chest="442" legs="473" gloves="2463" head="499" feet="603" rhand="204" neck="119" ear="855" ring="886" lhand="93086" shots="91930" />
+		<gear minLevel="52" grade="B" enchant="4" head="90463" chest="2398" legs="2403" gloves="5720" feet="5736" rhand="210" neck="92386" ear="92384" ring="92385" lhand="93087" shots="91930" />
+		<gear minLevel="61" grade="A" enchant="4" head="90475" chest="2408" gloves="5773" feet="5785" rhand="96933" neck="95429" ear="95425" ring="95394" lhand="95663" shots="91930" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93735" legs="93736" head="94084" gloves="93076" feet="94086" rhand="96269" lhand="94300" shots="91930">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95329" enchant="4" />
+			<item id="97074" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102824" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-111" name="Profession111" role="DAMAGE" classes="38,39,41,111" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="SUMMONER" professionRace="DARK_ELF" professionRu="Владыка Теней" professionEn="Spectral Master">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="177" chest="1310" legs="1315" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="37703" shots="91930" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7857" gloves="7858" feet="7859" rhand="187" neck="914" ear="851" ring="882" lhand="93084" shots="91930" />
+		<gear minLevel="40" grade="C" enchant="4" chest="442" legs="473" gloves="2463" head="499" feet="603" rhand="204" neck="119" ear="855" ring="886" lhand="93086" shots="91930" />
+		<gear minLevel="52" grade="B" enchant="4" head="90463" chest="2398" legs="2403" gloves="5720" feet="5736" rhand="210" neck="92386" ear="92384" ring="92385" lhand="93087" shots="91930" />
+		<gear minLevel="61" grade="A" enchant="4" head="90475" chest="2408" gloves="5773" feet="5785" rhand="96933" neck="95429" ear="95425" ring="95394" lhand="95663" shots="91930" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93735" legs="93736" head="94084" gloves="93076" feet="94086" rhand="96269" lhand="94300" shots="91930">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95329" enchant="4" />
+			<item id="97074" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102824" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-112" name="Profession112" role="HEALER" classes="38,42,43,112" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="HEALER" professionRace="DARK_ELF" professionRu="Жрец Шилен" professionEn="Shillien Saint">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="177" chest="1310" legs="1315" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="37703" shots="91930" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7857" gloves="7858" feet="7859" rhand="187" neck="914" ear="851" ring="882" lhand="93084" shots="91930" />
+		<gear minLevel="40" grade="C" enchant="4" chest="442" legs="473" gloves="2463" head="499" feet="603" rhand="204" neck="119" ear="855" ring="886" lhand="93086" shots="91930" />
+		<gear minLevel="52" grade="B" enchant="4" head="90463" chest="2398" legs="2403" gloves="5720" feet="5736" rhand="210" neck="92386" ear="92384" ring="92385" lhand="93087" shots="91930" />
+		<gear minLevel="61" grade="A" enchant="4" head="90475" chest="2408" gloves="5773" feet="5785" rhand="96933" neck="95429" ear="95425" ring="95394" lhand="95663" shots="91930" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93735" legs="93736" head="94084" gloves="93076" feet="94086" rhand="98944" lhand="94300" shots="91930">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95329" enchant="4" />
+			<item id="97074" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102824" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-113" name="Profession113" role="DAMAGE" classes="44,45,46,113" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="WARRIOR" professionRace="ORC" professionRu="Титан" professionEn="Titan">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="68" chest="26" legs="34" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="18" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7851" gloves="7852" feet="7853" rhand="70" neck="914" ear="851" ring="882" lhand="93084" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" head="2414" chest="356" gloves="609" feet="603" rhand="5286" neck="119" ear="855" ring="886" lhand="93086" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90461" chest="358" legs="2380" gloves="5718" feet="5734" rhand="7883" neck="92386" ear="92384" ring="92385" lhand="93087" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90473" chest="374" gloves="5771" feet="5783" rhand="96938" neck="95429" ear="95425" ring="95394" lhand="95663" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93141" legs="93142" head="94084" gloves="94264" feet="94086" rhand="93293" lhand="94300" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95327" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-114" name="Profession114" role="DAMAGE" classes="44,47,48,114" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="WARRIOR" professionRace="ORC" professionRu="Аватар" professionEn="Grand Khavatari">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="257" chest="1146" legs="1147" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="37703" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7854" gloves="7855" feet="7856" rhand="262" neck="914" ear="851" ring="882" lhand="93084" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" chest="401" feet="2437" head="499" gloves="609" rhand="266" neck="119" ear="855" ring="886" lhand="93086" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90462" chest="2391" gloves="5719" feet="5735" rhand="268" neck="92386" ear="92384" ring="92385" lhand="93087" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90474" chest="2394" gloves="5772" feet="5784" rhand="96930" neck="95429" ear="95425" ring="95394" lhand="95663" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93317" legs="93318" head="94084" gloves="94264" feet="94086" rhand="97961" lhand="94300" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95327" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-115" name="Profession115" role="BUFFER" classes="49,50,51,115" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="BUFFER" professionRace="ORC" professionRu="Деспот" professionEn="Dominator">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="747" chest="1310" legs="1315" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="18" shots="91930" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7857" gloves="7858" feet="7859" rhand="187" neck="914" ear="851" ring="882" lhand="626" shots="91930" />
+		<gear minLevel="40" grade="C" enchant="4" chest="442" legs="473" gloves="2463" head="499" feet="603" rhand="7891" neck="119" ear="855" ring="886" lhand="103" shots="91930" />
+		<gear minLevel="52" grade="B" enchant="4" head="90463" chest="2398" legs="2403" gloves="5720" feet="5736" rhand="7893" neck="92386" ear="92384" ring="92385" lhand="108" shots="91930" />
+		<gear minLevel="61" grade="A" enchant="4" head="90475" chest="2408" gloves="5773" feet="5785" rhand="96929" neck="95429" ear="95425" ring="95394" lhand="641" shots="91930" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93735" legs="93736" head="94084" gloves="93076" feet="94086" rhand="96758" lhand="94302" shots="91930">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95329" enchant="4" />
+			<item id="97074" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102824" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-116" name="Profession116" role="BUFFER" classes="49,50,52,116" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="BUFFER" professionRace="ORC" professionRu="Глас Судьбы" professionEn="Doom Cryer">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="747" chest="1310" legs="1315" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="18" shots="91930" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7857" gloves="7858" feet="7859" rhand="187" neck="914" ear="851" ring="882" lhand="626" shots="91930" />
+		<gear minLevel="40" grade="C" enchant="4" chest="442" legs="473" gloves="2463" head="499" feet="603" rhand="7891" neck="119" ear="855" ring="886" lhand="103" shots="91930" />
+		<gear minLevel="52" grade="B" enchant="4" head="90463" chest="2398" legs="2403" gloves="5720" feet="5736" rhand="7893" neck="92386" ear="92384" ring="92385" lhand="108" shots="91930" />
+		<gear minLevel="61" grade="A" enchant="4" head="90475" chest="2408" gloves="5773" feet="5785" rhand="96929" neck="95429" ear="95425" ring="95394" lhand="641" shots="91930" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93735" legs="93736" head="94084" gloves="93076" feet="94086" rhand="96758" lhand="94302" shots="91930">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95329" enchant="4" />
+			<item id="97074" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102824" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-117" name="Profession117" role="DAMAGE" classes="53,54,55,117" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="WARRIOR" professionRace="DWARF" professionRu="Кладоискатель" professionEn="Fortune Seeker">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="1303" chest="26" legs="34" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="37703" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7851" gloves="7852" feet="7853" rhand="297" neck="914" ear="851" ring="882" lhand="93084" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" head="2414" chest="356" gloves="609" feet="603" rhand="70649" neck="119" ear="855" ring="886" lhand="93086" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90461" chest="358" legs="2380" gloves="5718" feet="5734" rhand="97" neck="92386" ear="92384" ring="92385" lhand="93087" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90473" chest="374" gloves="5771" feet="5783" rhand="97508" neck="95429" ear="95425" ring="95394" lhand="95663" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93141" legs="93142" head="94084" gloves="94264" feet="94086" rhand="97302" lhand="94300" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95327" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-118" name="Profession118" role="DAMAGE" classes="53,56,57,118" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="WARRIOR" professionRace="DWARF" professionRu="Мастер" professionEn="Maestro">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="87" chest="26" legs="34" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="18" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7851" gloves="7852" feet="7853" rhand="159" neck="914" ear="851" ring="882" lhand="626" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" head="2414" chest="356" gloves="609" feet="603" rhand="2503" neck="119" ear="855" ring="886" lhand="103" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90461" chest="358" legs="2380" gloves="5718" feet="5734" rhand="171" neck="92386" ear="92384" ring="92385" lhand="108" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90473" chest="374" gloves="5771" feet="5783" rhand="96927" neck="95429" ear="95425" ring="95394" lhand="641" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93141" legs="93142" head="94084" gloves="94264" feet="94086" rhand="93295" lhand="94302" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95327" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-131" name="Profession131" role="DAMAGE" classes="192,125,127,131" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="WARRIOR" professionRace="KAMAEL" professionRu="Каратель" professionEn="Doombringer">
+		<gear minLevel="1" grade="NONE" enchant="4" chest="1146" legs="1147" rhand="68" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="18" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7854" gloves="7855" feet="7856" rhand="91878" neck="914" ear="851" ring="882" lhand="93084" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" chest="401" feet="2437" head="499" gloves="609" rhand="91882" neck="119" ear="855" ring="886" lhand="93086" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90462" chest="2391" gloves="5719" feet="5735" rhand="71841" neck="92386" ear="92384" ring="92385" lhand="93087" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90474" chest="2394" gloves="5772" feet="5784" rhand="96928" neck="95429" ear="95425" ring="95394" lhand="95663" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93317" legs="93318" head="94084" gloves="94264" feet="94086" rhand="97957" lhand="94300" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95327" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-134" name="Profession134" role="DAMAGE" classes="192,126,130,134" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="RANGED" professionRace="KAMAEL" professionRu="Диверсант" professionEn="Trickster">
+		<gear minLevel="1" grade="NONE" enchant="4" chest="1146" legs="1147" rhand="1307" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="37703" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7854" gloves="7855" feet="7856" rhand="280" neck="914" ear="851" ring="882" lhand="93084" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" chest="401" feet="2437" head="499" gloves="609" rhand="70647" neck="119" ear="855" ring="886" lhand="93086" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90462" chest="2391" gloves="5719" feet="5735" rhand="287" neck="92386" ear="92384" ring="92385" lhand="93087" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90474" chest="2394" gloves="5772" feet="5784" rhand="96940" neck="95429" ear="95425" ring="95394" lhand="95663" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93317" legs="93318" head="94084" gloves="94264" feet="94086" rhand="93292" lhand="94300" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95327" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-195" name="Profession195" role="DAMAGE" classes="192,193,194,195" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="WARRIOR" professionRace="KAMAEL" professionRu="Инквизитор" professionEn="Soul Hound">
+		<gear minLevel="1" grade="NONE" enchant="4" chest="1146" legs="1147" rhand="68" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="18" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7854" gloves="7855" feet="7856" rhand="91892" neck="914" ear="851" ring="882" lhand="626" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" chest="401" feet="2437" head="499" gloves="609" rhand="91896" neck="119" ear="855" ring="886" lhand="103" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90462" chest="2391" gloves="5719" feet="5735" rhand="71838" neck="92386" ear="92384" ring="92385" lhand="108" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90474" chest="2394" gloves="5772" feet="5784" rhand="96932" neck="95429" ear="95425" ring="95394" lhand="641" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93317" legs="93318" head="94084" gloves="94264" feet="94086" rhand="97959" lhand="94300" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95327" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-199" name="Profession199" role="DAMAGE" classes="196,197,198,199" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="WARRIOR" professionRace="HUMAN" professionRu="Рыцарь Смерти" professionEn="Death Knight">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="68" chest="26" legs="34" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="18" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7851" gloves="7852" feet="7853" rhand="2499" neck="914" ear="851" ring="882" lhand="626" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" head="2414" chest="356" gloves="609" feet="603" rhand="135" neck="119" ear="855" ring="886" lhand="103" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90461" chest="358" legs="2380" gloves="5718" feet="5734" rhand="79" neck="92386" ear="92384" ring="92385" lhand="108" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90473" chest="374" gloves="5771" feet="5783" rhand="97088" neck="95429" ear="95425" ring="95394" lhand="641" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93141" legs="93142" head="94084" gloves="94264" feet="94086" rhand="93291" lhand="94302" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95327" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-203" name="Profession203" role="DAMAGE" classes="200,201,202,203" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="WARRIOR" professionRace="ELF" professionRu="Рыцарь Смерти" professionEn="Death Knight">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="68" chest="26" legs="34" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="18" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7851" gloves="7852" feet="7853" rhand="2499" neck="914" ear="851" ring="882" lhand="626" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" head="2414" chest="356" gloves="609" feet="603" rhand="135" neck="119" ear="855" ring="886" lhand="103" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90461" chest="358" legs="2380" gloves="5718" feet="5734" rhand="79" neck="92386" ear="92384" ring="92385" lhand="108" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90473" chest="374" gloves="5771" feet="5783" rhand="97088" neck="95429" ear="95425" ring="95394" lhand="641" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93141" legs="93142" head="94084" gloves="94264" feet="94086" rhand="93291" lhand="94302" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95327" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-207" name="Profession207" role="DAMAGE" classes="204,205,206,207" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="WARRIOR" professionRace="DARK_ELF" professionRu="Рыцарь Смерти" professionEn="Death Knight">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="68" chest="26" legs="34" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="18" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7851" gloves="7852" feet="7853" rhand="2499" neck="914" ear="851" ring="882" lhand="626" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" head="2414" chest="356" gloves="609" feet="603" rhand="135" neck="119" ear="855" ring="886" lhand="103" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90461" chest="358" legs="2380" gloves="5718" feet="5734" rhand="79" neck="92386" ear="92384" ring="92385" lhand="108" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90473" chest="374" gloves="5771" feet="5783" rhand="97088" neck="95429" ear="95425" ring="95394" lhand="641" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93141" legs="93142" head="94084" gloves="94264" feet="94086" rhand="93291" lhand="94302" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95327" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-211" name="Profession211" role="DAMAGE" classes="208,209,210,211" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="RANGED" professionRace="SYLPH" professionRu="Мастер Стрельбы" professionEn="Storm Blaster">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="68" chest="1146" legs="1147" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="18" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7854" gloves="7855" feet="7856" rhand="94881" neck="914" ear="851" ring="882" lhand="93084" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" chest="401" feet="2437" head="499" gloves="609" rhand="94882" neck="119" ear="855" ring="886" lhand="93086" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90462" chest="2391" gloves="5719" feet="5735" rhand="94884" neck="92386" ear="92384" ring="92385" lhand="93087" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90474" chest="2394" gloves="5772" feet="5784" rhand="96931" neck="95429" ear="95425" ring="95394" lhand="95663" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93317" legs="93318" head="94084" gloves="94264" feet="94086" rhand="95422" lhand="94300" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95327" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-220" name="Profession220" role="DAMAGE" classes="217,218,219,220" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="WARRIOR" professionRace="ORC" professionRu="Всадник Авангарда" professionEn="Vanguard Rider">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="1303" chest="26" legs="34" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="37703" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7851" gloves="7852" feet="7853" rhand="297" neck="914" ear="851" ring="882" lhand="93084" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" head="2414" chest="356" gloves="609" feet="603" rhand="70649" neck="119" ear="855" ring="886" lhand="93086" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90461" chest="358" legs="2380" gloves="5718" feet="5734" rhand="97" neck="92386" ear="92384" ring="92385" lhand="93087" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90473" chest="374" gloves="5771" feet="5783" rhand="97508" neck="95429" ear="95425" ring="95394" lhand="95663" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93141" legs="93142" head="94084" gloves="94264" feet="94086" rhand="97302" lhand="94300" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95327" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-224" name="Profession224" role="DAMAGE" classes="221,222,223,224" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="ROGUE" professionRace="HUMAN" professionRu="Ассасин" professionEn="Assassin">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="1305" chest="1146" legs="1147" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="18" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7854" gloves="7855" feet="7856" rhand="225" neck="914" ear="851" ring="882" lhand="626" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" chest="401" feet="2437" head="499" gloves="609" rhand="70648" neck="119" ear="855" ring="886" lhand="103" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90462" chest="2391" gloves="5719" feet="5735" rhand="234" neck="92386" ear="92384" ring="92385" lhand="108" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90474" chest="2394" gloves="5772" feet="5784" rhand="96935" neck="95429" ear="95425" ring="95394" lhand="641" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93317" legs="93318" head="94084" gloves="94264" feet="94086" rhand="93294" lhand="94300" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95327" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-228" name="Profession228" role="DAMAGE" classes="225,226,227,228" female="true" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="ROGUE" professionRace="DARK_ELF" professionRu="Ассасин" professionEn="Assassin">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="1305" chest="1146" legs="1147" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="18" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7854" gloves="7855" feet="7856" rhand="225" neck="914" ear="851" ring="882" lhand="626" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" chest="401" feet="2437" head="499" gloves="609" rhand="70648" neck="119" ear="855" ring="886" lhand="103" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90462" chest="2391" gloves="5719" feet="5735" rhand="234" neck="92386" ear="92384" ring="92385" lhand="108" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90474" chest="2394" gloves="5772" feet="5784" rhand="96935" neck="95429" ear="95425" ring="95394" lhand="641" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93317" legs="93318" head="94084" gloves="94264" feet="94086" rhand="93294" lhand="94300" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95327" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-239" name="Profession239" role="DAMAGE" classes="236,237,238,239" female="true" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="MAGE" professionRace="HIGH_ELF" professionRu="Повелитель Стихий" professionEn="Element Weaver">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="177" chest="1310" legs="1315" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="37703" shots="91930" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7857" gloves="7858" feet="7859" rhand="187" neck="914" ear="851" ring="882" lhand="93084" shots="91930" />
+		<gear minLevel="40" grade="C" enchant="4" chest="442" legs="473" gloves="2463" head="499" feet="603" rhand="204" neck="119" ear="855" ring="886" lhand="93086" shots="91930" />
+		<gear minLevel="52" grade="B" enchant="4" head="90463" chest="2398" legs="2403" gloves="5720" feet="5736" rhand="210" neck="92386" ear="92384" ring="92385" lhand="93087" shots="91930" />
+		<gear minLevel="61" grade="A" enchant="4" head="90475" chest="2408" gloves="5773" feet="5785" rhand="96933" neck="95429" ear="95425" ring="95394" lhand="95663" shots="91930" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93735" legs="93736" head="94084" gloves="93076" feet="94086" rhand="96269" lhand="94300" shots="91930">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95329" enchant="4" />
+			<item id="97074" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102824" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-243" name="Profession243" role="TANK" classes="240,241,242,243" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="TANK" professionRace="HIGH_ELF" professionRu="Божественный Храмовник" professionEn="Divine Templar">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="68" lhand="18" chest="26" legs="34" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7851" gloves="7852" feet="7853" rhand="2499" neck="914" ear="851" ring="882" lhand="626" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" head="2414" chest="356" gloves="609" feet="603" rhand="135" neck="119" ear="855" ring="886" lhand="103" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90461" chest="358" legs="2380" gloves="5718" feet="5734" rhand="79" neck="92386" ear="92384" ring="92385" lhand="108" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90473" chest="374" gloves="5771" feet="5783" rhand="97088" neck="95429" ear="95425" ring="95394" lhand="641" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93141" legs="93142" head="94084" gloves="94264" feet="94086" rhand="93291" lhand="94302" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95329" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-250" name="Profession250" role="DAMAGE" classes="247,248,249,250" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="WARRIOR" professionRace="HUMAN" professionRu="Варг" professionEn="Warg">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="257" chest="1146" legs="1147" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="37703" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7854" gloves="7855" feet="7856" rhand="262" neck="914" ear="851" ring="882" lhand="93084" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" chest="401" feet="2437" head="499" gloves="609" rhand="266" neck="119" ear="855" ring="886" lhand="93086" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90462" chest="2391" gloves="5719" feet="5735" rhand="268" neck="92386" ear="92384" ring="92385" lhand="93087" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90474" chest="2394" gloves="5772" feet="5784" rhand="96930" neck="95429" ear="95425" ring="95394" lhand="95663" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93317" legs="93318" head="94084" gloves="94264" feet="94086" rhand="97961" lhand="94300" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95327" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-254" name="Profession254" role="DAMAGE" classes="251,252,253,254" female="true" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="ROGUE" professionRace="DARK_ELF" professionRu="Кровавая Роза" professionEn="Blood Rose">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="1305" chest="1146" legs="1147" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="18" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7854" gloves="7855" feet="7856" rhand="225" neck="914" ear="851" ring="882" lhand="626" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" chest="401" feet="2437" head="499" gloves="609" rhand="70648" neck="119" ear="855" ring="886" lhand="103" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90462" chest="2391" gloves="5719" feet="5735" rhand="234" neck="92386" ear="92384" ring="92385" lhand="108" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90474" chest="2394" gloves="5772" feet="5784" rhand="96935" neck="95429" ear="95425" ring="95394" lhand="641" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93317" legs="93318" head="94084" gloves="94264" feet="94086" rhand="93294" lhand="94300" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95327" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+	<phantom profile="profession-263" name="Profession263" role="DAMAGE" classes="260,261,262,263" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="WARRIOR" professionRace="KAMAEL" professionRu="Самурай" professionEn="Samurai">
+		<gear minLevel="1" grade="NONE" enchant="4" rhand="68" chest="26" legs="34" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" lhand="18" shots="91927" />
+		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7851" gloves="7852" feet="7853" rhand="2499" neck="914" ear="851" ring="882" lhand="626" shots="91927" />
+		<gear minLevel="40" grade="C" enchant="4" head="2414" chest="356" gloves="609" feet="603" rhand="135" neck="119" ear="855" ring="886" lhand="103" shots="91927" />
+		<gear minLevel="52" grade="B" enchant="4" head="90461" chest="358" legs="2380" gloves="5718" feet="5734" rhand="79" neck="92386" ear="92384" ring="92385" lhand="108" shots="91927" />
+		<gear minLevel="61" grade="A" enchant="4" head="90473" chest="374" gloves="5771" feet="5783" rhand="97088" neck="95429" ear="95425" ring="95394" lhand="641" shots="91927" />
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93141" legs="93142" head="94084" gloves="94264" feet="94086" rhand="93291" lhand="94302" shots="91927">
+			<item id="95328" enchant="4" />
+			<item id="95332" enchant="4" />
+			<item id="95327" enchant="4" />
+			<item id="95330" enchant="4" />
+			<item id="95333" enchant="4" />
+			<item id="93300" enchant="0" />
+			<item id="93301" enchant="10" />
+			<item id="94166" enchant="9" />
+			<item id="100545" enchant="9" />
+			<item id="91862" enchant="9" />
+			<item id="96962" enchant="0" />
+			<item id="96964" enchant="0" />
+			<item id="96967" enchant="0" />
+			<item id="91745" enchant="8" />
+			<item id="92018" enchant="8" />
+			<item id="92403" enchant="8" />
+			<item id="94119" enchant="8" />
+			<item id="91061" enchant="8" />
+			<item id="91084" enchant="0" />
+			<item id="93128" enchant="8" />
+			<item id="93129" enchant="8" />
+			<item id="93130" enchant="8" />
+			<item id="93131" enchant="8" />
+			<item id="93132" enchant="8" />
+			<item id="102814" enchant="0" />
+			<item id="102834" enchant="0" />
+			<item id="99978" enchant="0" />
+			<item id="92042" enchant="0" />
+			<item id="92102" enchant="0" />
+			<item id="102804" enchant="0" />
+		</gear>
+	</phantom>
+</list>

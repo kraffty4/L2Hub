@@ -115,13 +115,13 @@ def _class_names(game) -> dict[int, str]:
     return {int(c.get("classId")): c.get("name") for c in ET.parse(game / "data" / "stats" / "players" / "classList.xml").getroot().iter("class")}
 
 
-def _sync_world_texts(p: dict) -> None:
+def _sync_world_texts(p: dict, lang: str | None = None) -> None:
     """Перед стартом гейма: язык модов, «Расширенное обдумывание» и набор населения (population.py). Сбой набора запуск не
     срывает — мир стартует с прежними именами, причина ложится в data/population.log."""
-    modes.sync_language(p, i18n.lang())
+    modes.sync_language(p, lang or i18n.lang())
     modes.sync_mind(p)
     try:
-        result = population.sync(p, i18n.lang())
+        result = population.sync(p, lang or i18n.lang())
     except Exception as e:  # noqa: BLE001 — запуск важнее имён: любая ошибка только в журнал
         result = {"error": f"{type(e).__name__}: {e}"}
     if result.get("error") or result.get("problems") or result.get("renamed"):
@@ -384,7 +384,8 @@ class Api:
         return catalog.load_catalog()
 
     def profile(self, chronicle_id: str) -> dict:
-        return catalog.profile(chronicle_id)
+        p = catalog.profile(chronicle_id)
+        return servers.essence_client_profile(p, i18n.lang()) if chronicle_id == "ess_crow" else p
 
     def running(self) -> str | None:
         """Какая хроника сейчас запущена (по логину или гейму), если какая-то запущена."""
@@ -416,7 +417,7 @@ class Api:
     def diagnostics(self, chronicle_id: str) -> list[dict]:
         if chronicle_id not in catalog.load_profiles():
             return self._install_checks(chronicle_id)
-        return health.diagnostics(catalog.profile(chronicle_id))
+        return health.diagnostics(self.profile(chronicle_id))
 
     def selftest(self, chronicle_id: str) -> dict | None:
         """Самопроверка модов L2Hub для карточки «Обзора» (health.selftest); None — у сборки её нет."""
@@ -450,6 +451,7 @@ class Api:
             if only_db:
                 return {"ok": False, "error": "У L2Solo база встроена в сервер (SQLite): отдельно она не запускается."}
             return self._start_job(chronicle_id, "start", l2solo.play_steps(p, with_client, backups.auto))
+        lang = i18n.lang() if chronicle_id == "ess_crow" and not only_db else None
         steps = [("Запускаю базу…", lambda: servers.start_db(p, note=job_note))]
         # Бэкап перед запуском: дамп MariaDB — когда она уже поднята, папку La2offline — пока его база выключена.
         steps.insert(0 if servers.own_db(p) else 1, ("Бэкап базы…", lambda: backups.auto(p)))
@@ -458,7 +460,7 @@ class Api:
             steps.append(("Будим мозги фейков…", lambda: servers.start_brain(p)))
         if not only_db and p.get("type") == "mobius":
             # До старта гейма: L2HubLanguage и «Расширенное обдумывание» (HunterMindExtended) — в конфиги модов.
-            steps.append(("Язык модов в игре…", lambda: _sync_world_texts(p)))
+            steps.append(("Язык модов в игре…", lambda: _sync_world_texts(p, lang)))
         if not only_db and network.state(p).get("kind") == "internet":
             # Роутер мог забыть проброс после перезагрузки. Нет UPnP — порты проброшены вручную, молча дальше; UPnP есть,
             # а проброс не встал — запуск идёт, но итог в окне об этом скажет (аудит 2026-11-09).
@@ -473,7 +475,7 @@ class Api:
                 ("Гейм-сервер грузит мир…", lambda: servers.start_part(p, "game", note=job_note)),
             ]
         if with_client and not only_db:
-            steps.append(("Запускаю клиент…", lambda: servers.start_client(p)))
+            steps.append(("Запускаю клиент…", lambda: servers.start_client(p, app_language=lang)))
         return self._start_job(chronicle_id, "start", steps)
 
     def stop(self, chronicle_id: str, stop_db: bool = True) -> dict:
@@ -516,7 +518,8 @@ class Api:
         if not servers.part_process(p, "game"):
             return {"ok": False, "error": "Гейм-сервер не запущен."}
         try:
-            return {"ok": True, "pid": servers.start_client(p)}
+            lang = i18n.lang() if chronicle_id == "ess_crow" else None
+            return {"ok": True, "pid": servers.start_client(p, app_language=lang)}
         except RuntimeError as e:
             return {"ok": False, "error": str(e)}
 
@@ -1089,8 +1092,10 @@ class Api:
             return {"ok": True, "supported": False}
         c = p["client"]
         root = Path(c.get("path") or "")
+        follows_app = chronicle_id == "ess_crow"
         return {"ok": True, "supported": True, "ruTextsSupported": p.get("chronicle", chronicle_id) == "ess_crow",
-                "client": bool(c.get("path")), "current": clientsys.language(Path(c["exe"]).parent.name),
+                "client": bool(c.get("path")), "followAppLanguage": follows_app,
+                "current": i18n.lang() if follows_app else clientsys.language(Path(c["exe"]).parent.name),
                 "ruReady": bool(c.get("path")) and (root / "system_ru" / "L2.exe").is_file()}
 
     def set_client_language(self, chronicle_id: str, lang: str, ru_folder: str | None = None) -> dict:
@@ -1119,9 +1124,10 @@ class Api:
         elif lang == "ru" and not (root / system / "L2.exe").is_file():
             # Копия штатной system с языком Russia: ввод кириллицей, тексты — Europe (своих русских у EU-клиента нет).
             steps.append(("Делаю system_ru — копию системы с русским языком…", lambda: clientsys.make_system_ru(root, base="Europe", out=job_note)))
-        steps += [(f"Готовлю {clientsys.INI}…", lambda: clientsys.ensure_ini(root / system)),
-                  ("Записываю профиль…", lambda: self._write_client(chronicle_id, exe=f"{system}\\L2.exe", ini=f"{system}\\{clientsys.INI}",
-                                                                    system=clientsys.describe(system)))]
+        steps.append((f"Готовлю {clientsys.INI}…", lambda: clientsys.ensure_ini(root / system)))
+        if chronicle_id != "ess_crow":
+            steps.append(("Записываю профиль…", lambda: self._write_client(chronicle_id, exe=f"{system}\\L2.exe", ini=f"{system}\\{clientsys.INI}",
+                                                                           system=clientsys.describe(system))))
         return self._start_job(chronicle_id, "client", steps)
 
     # ---------- Персонажи и права GM ----------

@@ -1,0 +1,36 @@
+diff --git a/dist/game/data/html/teleporter/19274.htm b/dist/game/data/html/teleporter/19274.htm
+index 22aa2f4d0269feb68cf0dbe9183e882562073b46..ba8edfddad2be80b3f7dba0d6bb01f026e120066 100644
+--- a/dist/game/data/html/teleporter/19274.htm
++++ b/dist/game/data/html/teleporter/19274.htm
+@@ -2,5 +2,5 @@
+ Greetings. I'm Copter.<br>
+ And who are you? A friend of Master Toma?<br>
+ If you want to travel, I can show you the Secret Passage.<br>
+-<Button ALIGN=LEFT ICON="TELEPORT" action="bypass -h npc_%objectId%_teleport OTHER 0">Teleport to the Secret Passage - 200,000 adena</Button>
++<Button ALIGN=LEFT ICON="TELEPORT" action="bypass -h npc_%objectId%_teleport OTHER 0">Teleport to the Secret Passage</Button>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/default/34543.htm b/dist/game/data/lang/ru/data/html/default/34543.htm
+new file mode 100644
+index 0000000000000000000000000000000000000000..365534c4c66922cb56a57490b67fd35876d87059
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/default/34543.htm
+@@ -0,0 +1,6 @@
++<html><body>Мастер Тома:<br>
++Кто там?! Ух, не люблю незнакомцев. Да уж, придётся объяснить, что здесь происходит.<br>
++У меня два младших брата. С одним мы были в хороших отношениях и часто переписывались. Но потом он заперся у себя и прислал всего два слова: «Режим паники». С тех пор ни ответа, хотя я писал ему много раз. Я отправился искать Комтера, так и оказался здесь.<br>
++Сам я в крепость не пойду. Слишком опасно, боюсь, что не вернусь. Пока осматриваю окрестности, но Комтера нигде не видно. Если решите войти в крепость, расспросите Коптера.<br>
++Кстати, знаете доктора Хакса? Он где-то внутри. С ним шутки плохи, будьте осторожны.
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/html/teleporter/19274.htm b/dist/game/data/lang/ru/data/html/teleporter/19274.htm
+new file mode 100644
+index 0000000000000000000000000000000000000000..e2dd5766313929898206b929fb634ce9216fcf98
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/teleporter/19274.htm
+@@ -0,0 +1,6 @@
++<html><body>Коптер Железное Сердце:<br>
++Приветствую. Я Коптер.<br>
++А вы кто? Друг Мастера Томы?<br>
++Если хотите пройти дальше, я могу показать вам Тайный Проход.<br>
++<Button ALIGN=LEFT ICON="TELEPORT" action="bypass -h npc_%objectId%_teleport OTHER 0">Переместиться в Тайный Проход</Button>
++</body></html>

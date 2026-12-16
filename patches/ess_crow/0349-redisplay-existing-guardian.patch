@@ -1,0 +1,53 @@
+diff --git a/dist/game/data/scripts/handlers/items/SummonItems.java b/dist/game/data/scripts/handlers/items/SummonItems.java
+--- a/dist/game/data/scripts/handlers/items/SummonItems.java
++++ b/dist/game/data/scripts/handlers/items/SummonItems.java
+@@ -18,17 +18,36 @@
+ 
+ import org.l2jmobius.gameserver.data.holders.PetData;
+ import org.l2jmobius.gameserver.data.xml.PetDataTable;
++import org.l2jmobius.gameserver.entity.World;
+ import org.l2jmobius.gameserver.entity.actor.Playable;
+ import org.l2jmobius.gameserver.entity.actor.Player;
++import org.l2jmobius.gameserver.entity.actor.instance.Pet;
+ import org.l2jmobius.gameserver.entity.item.holders.PetItemHolder;
+ import org.l2jmobius.gameserver.entity.item.instance.Item;
+ import org.l2jmobius.gameserver.network.SystemMessageId;
++import org.l2jmobius.gameserver.network.serverpackets.pet.PetStatusUpdate;
+ 
+ /**
+  * @author HorridoJoho, UnAfraid
+  */
+ public class SummonItems extends ItemSkillsTemplate
+ {
++	// Refresh the existing owner-only presentation. This is not a new summon or a recall.
++	static Pet visibleOwnedGuardian(Player player, int controlObjectId)
++	{
++		if (player.isMounted() || player.isTeleporting() || !player.isSpawned())
++		{
++			return null;
++		}
++		final Pet guardian = player.getPet();
++		if ((guardian == null) || (guardian.getOwner() != player) || (guardian.getControlObjectId() != controlObjectId)
++			|| !guardian.isSpawned() || guardian.isDead() || guardian.isTeleporting() || guardian.isInvisible())
++		{
++			return null;
++		}
++		return World.getFirstVisibleObject(player, Pet.class, candidate -> candidate == guardian);
++	}
++	
+ 	@Override
+ 	public boolean onItemUse(Playable playable, Item item, boolean forceUse)
+ 	{
+@@ -52,6 +71,12 @@
+ 		
+ 		if (player.hasPet() || player.isMounted())
+ 		{
++			final Pet guardian = visibleOwnedGuardian(player, item.getObjectId());
++			if (guardian != null)
++			{
++				guardian.sendInfo(player);
++				player.sendPacket(new PetStatusUpdate(guardian));
++			}
+ 			player.sendPacket(SystemMessageId.YOU_ALREADY_HAVE_A_GUARDIAN);
+ 			return false;
+ 		}

@@ -1,0 +1,634 @@
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -901,7 +901,7 @@
+ 	private boolean _tradeRefusal = false; // Trade refusal
+ 	private boolean _exchangeRefusal = false; // Exchange refusal
+ 	
+-	private Party _party;
++	private volatile Party _party;
+ 	
+ 	// This is needed to find the inviting player for Party response.
+ 	// There can only be one active party request at once.
+@@ -7478,9 +7478,27 @@
+ 	 * Set the _party object of the Player (without joining it).
+ 	 * @param party
+ 	 */
+-	public void setParty(Party party)
++	public synchronized void setParty(Party party)
+ 	{
+ 		_party = party;
++	}
++
++	public synchronized boolean trySetParty(Party party)
++	{
++		if ((_party != null) && (_party != party))
++		{
++			return false;
++		}
++		_party = party;
++		return true;
++	}
++
++	public synchronized void clearParty(Party party)
++	{
++		if (_party == party)
++		{
++			_party = null;
++		}
+ 	}
+ 	
+ 	/**
+@@ -7500,10 +7518,11 @@
+ 	 */
+ 	public void leaveParty()
+ 	{
+-		if (isInParty())
+-		{
+-			_party.removePartyMember(this, PartyMessageType.DISCONNECTED);
+-			_party = null;
++		final Party party = _party;
++		if (party != null)
++		{
++			party.removePartyMember(this, PartyMessageType.DISCONNECTED);
++			clearParty(party);
+ 		}
+ 	}
+ 	
+@@ -16099,6 +16118,11 @@
+ 		return _requests.remove(clazz) != null;
+ 	}
+ 	
++	public boolean removeRequest(AbstractRequest request)
++	{
++		return _requests.remove(request.getClass(), request);
++	}
++
+ 	/**
+ 	 * @param <T>
+ 	 * @param requestClass
+--- a/java/org/l2jmobius/gameserver/entity/actor/request/PartyRequest.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/request/PartyRequest.java
+@@ -20,6 +20,7 @@
+ 
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.groups.Party;
++import org.l2jmobius.gameserver.network.serverpackets.AskJoinParty;
+ 
+ /**
+  * @author UnAfraid
+@@ -28,6 +29,8 @@
+ {
+ 	private final Player _targetPlayer;
+ 	private final Party _party;
++	private final boolean _provisional;
++	private boolean _finished;
+ 	
+ 	public PartyRequest(Player player, Player targetPlayer, Party party)
+ 	{
+@@ -36,6 +39,7 @@
+ 		Objects.requireNonNull(party);
+ 		_targetPlayer = targetPlayer;
+ 		_party = party;
++		_provisional = (party.getMemberCount() == 1) && (player.getParty() != party);
+ 	}
+ 	
+ 	public Player getTargetPlayer()
+@@ -54,11 +58,50 @@
+ 		return false;
+ 	}
+ 	
++	public synchronized boolean send()
++	{
++		final Player inviter = getPlayer();
++		if (!_party.reserveInvitation(this) || !inviter.addRequest(this) || !_targetPlayer.addRequest(this))
++		{
++			onTimeout();
++			return false;
++		}
++		scheduleTimeout(30000);
++		_targetPlayer.sendPacket(new AskJoinParty(inviter.getAppearance().getVisibleName(), _party.getDistributionType()));
++		return true;
++	}
++
++	public synchronized boolean answer(boolean accept)
++	{
++		if (_finished)
++		{
++			return false;
++		}
++		try
++		{
++			return accept && _party.acceptInvitation(this);
++		}
++		finally
++		{
++			onTimeout();
++		}
++	}
++
+ 	@Override
+-	public void onTimeout()
++	public synchronized void onTimeout()
+ 	{
+-		super.onTimeout();
+-		getPlayer().removeRequest(getClass());
+-		_targetPlayer.removeRequest(getClass());
++		if (_finished)
++		{
++			return;
++		}
++		_finished = true;
++		cancelTimeout();
++		_party.releaseInvitation(this);
++		getPlayer().removeRequest(this);
++		_targetPlayer.removeRequest(this);
++		if (_provisional)
++		{
++			_party.discardProvisionalParty(getPlayer());
++		}
+ 	}
+ }
+--- a/java/org/l2jmobius/gameserver/entity/groups/Party.java
++++ b/java/org/l2jmobius/gameserver/entity/groups/Party.java
+@@ -44,6 +44,7 @@
+ import org.l2jmobius.gameserver.entity.actor.Summon;
+ import org.l2jmobius.gameserver.entity.actor.holders.player.AchievementBoxHolder;
+ import org.l2jmobius.gameserver.entity.actor.holders.player.HuntPass;
++import org.l2jmobius.gameserver.entity.actor.request.PartyRequest;
+ import org.l2jmobius.gameserver.entity.clan.Clan;
+ import org.l2jmobius.gameserver.entity.instancezone.Instance;
+ import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
+@@ -72,7 +73,6 @@
+ import org.l2jmobius.gameserver.network.serverpackets.ServerPacket;
+ import org.l2jmobius.gameserver.network.serverpackets.StatusUpdate;
+ import org.l2jmobius.gameserver.network.serverpackets.SystemMessage;
+-import org.l2jmobius.gameserver.taskmanagers.GameTimeTaskManager;
+ import org.l2jmobius.gameserver.util.LocationUtil;
+ 
+ /**
+@@ -94,8 +94,7 @@
+ 	private static final Duration PARTY_DISTRIBUTION_TYPE_REQUEST_TIMEOUT = Duration.ofSeconds(15);
+ 	
+ 	private final List<Player> _members = new CopyOnWriteArrayList<>();
+-	private boolean _pendingInvitation = false;
+-	private long _pendingInviteTimeout;
++	private PartyRequest _invitation;
+ 	private int _partyLvl = 0;
+ 	private PartyDistributionType _distributionType = PartyDistributionType.FINDERS_KEEPERS;
+ 	private PartyDistributionType _changeRequestDistributionType;
+@@ -105,7 +104,7 @@
+ 	private CommandChannel _commandChannel = null;
+ 	private Future<?> _positionBroadcastTask = null;
+ 	protected PartyMemberPosition _positionPacket;
+-	private boolean _disbanding = false;
++	private volatile boolean _disbanding;
+ 	private Map<Integer, Creature> _tacticalSigns = null;
+ 	private static final int[] TACTICAL_SYS_STRINGS =
+ 	{
+@@ -129,34 +128,88 @@
+ 		World.incrementParty();
+ 	}
+ 	
+-	/**
+-	 * Check if another player can start invitation process.
+-	 * @return {@code true} if this party waits for a response on an invitation, {@code false} otherwise
+-	 */
+-	public boolean getPendingInvitation()
+-	{
+-		return _pendingInvitation;
+-	}
+-	
+-	/**
+-	 * Set invitation process flag and store time for expiration.<br>
+-	 * Happens when a player joins party or declines to join.
+-	 * @param value the pending invitation state to set
+-	 */
+-	public void setPendingInvitation(boolean value)
+-	{
+-		_pendingInvitation = value;
+-		_pendingInviteTimeout = GameTimeTaskManager.getInstance().getGameTicks() + (Player.REQUEST_TIMEOUT * GameTimeTaskManager.TICKS_PER_SECOND);
+-	}
+-	
+-	/**
+-	 * Check if a player invitation request is expired.
+-	 * @return {@code true} if time is expired, {@code false} otherwise
+-	 * @see org.l2jmobius.gameserver.entity.actor.Player#isRequestExpired()
+-	 */
+-	public boolean isInvitationRequestExpired()
+-	{
+-		return (_pendingInviteTimeout <= GameTimeTaskManager.getInstance().getGameTicks());
++	public int getAvailableSlots()
++	{
++		synchronized (_members)
++		{
++			return availableSlots(null);
++		}
++	}
++
++	public boolean attachLeader(Player player)
++	{
++		synchronized (_members)
++		{
++			return !_disbanding && isLeader(player) && player.trySetParty(this);
++		}
++	}
++
++	public void discardProvisionalParty(Player founder)
++	{
++		synchronized (_members)
++		{
++			if (_disbanding || (_members.size() != 1) || !isLeader(founder) || (founder.getParty() == this))
++			{
++				return;
++			}
++			_disbanding = true;
++			_members.clear();
++		}
++		World.decrementParty();
++	}
++
++	private int availableSlots(PartyRequest joining)
++	{
++		final int reserved = (_invitation != null) && (_invitation != joining) && !_members.contains(_invitation.getTargetPlayer()) ? 1 : 0;
++		return _disbanding ? 0 : Math.max(0, PlayerConfig.ALT_PARTY_MAX_MEMBERS - _members.size() - reserved);
++	}
++
++	public boolean reserveInvitation(PartyRequest request)
++	{
++		synchronized (_members)
++		{
++			if ((_invitation != null) || !isLeader(request.getPlayer()) || (availableSlots(null) == 0) || request.getTargetPlayer().isInParty()
++				|| ((request.getPlayer().getParty() != this) && ((request.getPlayer().getParty() != null) || (_members.size() != 1))))
++			{
++				return false;
++			}
++			_invitation = request;
++			return true;
++		}
++	}
++
++	public boolean hasInvitation()
++	{
++		synchronized (_members)
++		{
++			return _invitation != null;
++		}
++	}
++
++	public void releaseInvitation(PartyRequest request)
++	{
++		synchronized (_members)
++		{
++			if (_invitation == request)
++			{
++				_invitation = null;
++			}
++		}
++	}
++
++	private void cancelInvitation(Player inviter)
++	{
++		final PartyRequest cancelled;
++		synchronized (_members)
++		{
++			if ((_invitation == null) || (_invitation.getPlayer() != inviter))
++			{
++				return;
++			}
++			cancelled = _invitation;
++			_invitation = null;
++		}
++		cancelled.onTimeout();
+ 	}
+ 	
+ 	/**
+@@ -295,30 +348,40 @@
+ 	 */
+ 	public void addPartyMember(Player player)
+ 	{
+-		final boolean full;
++		if (!tryAddPartyMember(player, null))
++		{
++			player.sendPacket(SystemMessageId.THE_PARTY_IS_FULL);
++		}
++	}
++
++	public boolean acceptInvitation(PartyRequest request)
++	{
++		return tryAddPartyMember(request.getTargetPlayer(), request);
++	}
++
++	private boolean tryAddPartyMember(Player player, PartyRequest invitation)
++	{
+ 		synchronized (_members)
+ 		{
++			if (_disbanding || ((invitation != null) && ((_invitation != invitation) || !isLeader(invitation.getPlayer()))))
++			{
++				return false;
++			}
+ 			if (_members.contains(player))
+ 			{
+-				// Лидер в составе с конструктора: пати ему ставит этот вызов (TvT, CtF), иначе getParty() у него null.
+-				if (player.getParty() != this)
+-				{
+-					player.setParty(this);
+-				}
+-				return;
+-			}
+-			full = _members.size() >= PlayerConfig.ALT_PARTY_MAX_MEMBERS;
+-			if (!full)
+-			{
+-				// Пакеты и обновление эффектов уже должны видеть пати у нового участника.
+-				player.setParty(this);
+-				_members.add(player);
+-			}
+-		}
+-		if (full)
+-		{
+-			player.sendPacket(SystemMessageId.THE_PARTY_IS_FULL);
+-			return;
++				// Лидер уже в списке с момента создания группы.
++				return player.trySetParty(this);
++			}
++			if ((availableSlots(invitation) == 0) || !player.trySetParty(this))
++			{
++				return false;
++			}
++			if ((invitation != null) && !invitation.getPlayer().trySetParty(this))
++			{
++				player.clearParty(this);
++				return false;
++			}
++			_members.add(player);
+ 		}
+ 
+ 		if (_changeRequestDistributionType != null)
+@@ -430,6 +493,7 @@
+ 		
+ 		applyTacticalSigns(player, false);
+ 		World.incrementPartyMember();
++		return true;
+ 	}
+ 	
+ 	private Map<Integer, Creature> getTacticalSigns()
+@@ -546,7 +610,14 @@
+ 				return;
+ 			}
+ 			
+-			_members.remove(player);
++			synchronized (_members)
++			{
++				if (!_members.remove(player))
++				{
++					return;
++				}
++			}
++			cancelInvitation(player);
+ 			recalculatePartyLevel();
+ 			
+ 			if (player.isInDuel())
+@@ -591,7 +662,7 @@
+ 			
+ 			// UI update.
+ 			player.sendPacket(PartySmallWindowDeleteAll.STATIC_PACKET);
+-			player.setParty(null);
++			player.clearParty(this);
+ 			broadcastPacket(new PartySmallWindowDelete(player));
+ 			final Summon pet = player.getPet();
+ 			if (pet != null)
+@@ -665,7 +736,14 @@
+ 	 */
+ 	public void disbandParty()
+ 	{
+-		_disbanding = true;
++		synchronized (_members)
++		{
++			if (_disbanding)
++			{
++				return;
++			}
++			_disbanding = true;
++		}
+ 		broadcastPacket(new SystemMessage(SystemMessageId.THE_PARTY_IS_DISBANDED));
+ 		for (Player member : _members)
+ 		{
+@@ -701,10 +779,19 @@
+ 				else
+ 				{
+ 					// Swap party members
+-					final Player temp = getLeader();
+-					final int p1 = _members.indexOf(player);
+-					_members.set(0, player);
+-					_members.set(p1, temp);
++					final Player temp;
++					synchronized (_members)
++					{
++						final int index = _members.indexOf(player);
++						if (index < 1)
++						{
++							return;
++						}
++						temp = getLeader();
++						_members.set(index, temp);
++						_members.set(0, player);
++					}
++					cancelInvitation(temp);
+ 					SystemMessage msg = new SystemMessage(SystemMessageId.C1_HAS_BECOME_THE_PARTY_LEADER);
+ 					msg.addString(getLeader().getName());
+ 					broadcastPacket(msg);
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestAnswerJoinParty.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestAnswerJoinParty.java
+@@ -20,11 +20,8 @@
+  */
+ package org.l2jmobius.gameserver.network.clientpackets;
+ 
+-import org.l2jmobius.gameserver.config.PlayerConfig;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.actor.request.PartyRequest;
+-import org.l2jmobius.gameserver.entity.groups.Party;
+-import org.l2jmobius.gameserver.entity.groups.PartyMessageType;
+ import org.l2jmobius.gameserver.entity.groups.matching.MatchingRoom;
+ import org.l2jmobius.gameserver.network.SystemMessageId;
+ import org.l2jmobius.gameserver.network.serverpackets.JoinParty;
+@@ -53,68 +50,32 @@
+ 		}
+ 		
+ 		final PartyRequest request = player.getRequest(PartyRequest.class);
+-		if ((request == null) || request.isProcessing() || !player.removeRequest(request.getClass()))
++		if ((request == null) || (request.getTargetPlayer() != player) || !player.removeRequest(request))
+ 		{
+ 			return;
+ 		}
+-		
+-		request.setProcessing(true);
+-		
++
+ 		final Player requestor = request.getPlayer();
+-		if (requestor == null)
++		final boolean joined = request.answer(_response == 1);
++		requestor.sendPacket(new JoinParty(joined ? 1 : Math.min(0, _response), requestor));
++		if (joined)
+ 		{
+-			return;
+-		}
+-		
+-		final Party party = request.getParty();
+-		final Party requestorParty = requestor.getParty();
+-		if ((requestorParty != null) && (requestorParty != party))
+-		{
+-			return;
+-		}
+-		
+-		requestor.sendPacket(new JoinParty(_response, requestor));
+-		if (_response == 1)
+-		{
+-			if (party.getMemberCount() >= PlayerConfig.ALT_PARTY_MAX_MEMBERS)
+-			{
+-				final SystemMessage sm = new SystemMessage(SystemMessageId.THE_PARTY_IS_FULL);
+-				player.sendPacket(sm);
+-				requestor.sendPacket(sm);
+-				return;
+-			}
+-			
+-			// Assign the party to the leader upon accept of his partner.
+-			if (requestorParty == null)
+-			{
+-				requestor.setParty(party);
+-			}
+-			
+-			player.joinParty(party);
+-			
+ 			final MatchingRoom requestorRoom = requestor.getMatchingRoom();
+ 			if (requestorRoom != null)
+ 			{
+ 				requestorRoom.addMember(player);
+ 			}
+ 		}
++		else if (_response == 1)
++		{
++			player.sendPacket(SystemMessageId.THE_PARTY_IS_FULL);
++			requestor.sendPacket(SystemMessageId.THE_PARTY_IS_FULL);
++		}
+ 		else if (_response == -1)
+ 		{
+ 			final SystemMessage sm = new SystemMessage(SystemMessageId.C1_IS_SET_TO_REFUSE_PARTY_REQUESTS_AND_CANNOT_RECEIVE_A_PARTY_REQUEST);
+ 			sm.addPcName(player);
+ 			requestor.sendPacket(sm);
+-			
+-			if (party.getMemberCount() == 1)
+-			{
+-				party.removePartyMember(requestor, PartyMessageType.NONE);
+-			}
+ 		}
+-		else if (party.getMemberCount() == 1)
+-		{
+-			party.removePartyMember(requestor, PartyMessageType.NONE);
+-		}
+-		
+-		party.setPendingInvitation(false);
+-		request.setProcessing(false);
+ 	}
+ }
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestJoinParty.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestJoinParty.java
+@@ -22,7 +22,6 @@
+ 
+ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.gameserver.config.GeneralConfig;
+-import org.l2jmobius.gameserver.config.PlayerConfig;
+ import org.l2jmobius.gameserver.data.xml.FakePlayerData;
+ import org.l2jmobius.gameserver.entity.World;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+@@ -33,7 +32,6 @@
+ import org.l2jmobius.gameserver.entity.groups.PartyDistributionType;
+ import org.l2jmobius.gameserver.network.SystemMessageId;
+ import org.l2jmobius.gameserver.network.serverpackets.ActionFailed;
+-import org.l2jmobius.gameserver.network.serverpackets.AskJoinParty;
+ import org.l2jmobius.gameserver.network.serverpackets.SystemMessage;
+ 
+ /**
+@@ -225,13 +223,13 @@
+ 		sm.addString(target.getAppearance().getVisibleName());
+ 		requestor.sendPacket(sm);
+ 		
+-		if (!requestor.isInParty())
++		if (party == null)
+ 		{
+ 			createNewParty(target, requestor);
+ 		}
+ 		else
+ 		{
+-			addTargetToParty(target, requestor);
++			addTargetToParty(target, requestor, party);
+ 		}
+ 	}
+ 	
+@@ -239,37 +237,23 @@
+ 	 * @param target
+ 	 * @param requestor
+ 	 */
+-	private void addTargetToParty(Player target, Player requestor)
+-	{
+-		final Party party = requestor.getParty();
+-		
+-		// Summary of people already in party and people that get invitation.
+-		if (!party.isLeader(requestor))
++	private void addTargetToParty(Player target, Player requestor, Party party)
++	{
++		if (!party.isLeader(requestor) || (requestor.getParty() != party))
+ 		{
+ 			requestor.sendPacket(SystemMessageId.ONLY_THE_LEADER_CAN_GIVE_OUT_INVITATIONS);
+ 		}
+-		else if (party.getMemberCount() >= PlayerConfig.ALT_PARTY_MAX_MEMBERS)
++		else if (party.hasInvitation())
++		{
++			requestor.sendPacket(SystemMessageId.WAITING_FOR_ANOTHER_REPLY);
++		}
++		else if (party.getAvailableSlots() == 0)
+ 		{
+ 			requestor.sendPacket(SystemMessageId.THE_PARTY_IS_FULL);
+ 		}
+-		else if (party.getPendingInvitation() && !party.isInvitationRequestExpired())
+-		{
+-			requestor.sendPacket(SystemMessageId.WAITING_FOR_ANOTHER_REPLY);
+-		}
+-		else if (!target.hasRequest(PartyRequest.class))
+-		{
+-			final PartyRequest request = new PartyRequest(requestor, target, party);
+-			request.scheduleTimeout(30 * 1000);
+-			requestor.addRequest(request);
+-			target.addRequest(request);
+-			target.sendPacket(new AskJoinParty(requestor.getAppearance().getVisibleName(), party.getDistributionType()));
+-			party.setPendingInvitation(true);
+-		}
+-		else
+-		{
+-			final SystemMessage sm = new SystemMessage(SystemMessageId.C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER);
+-			sm.addString(target.getAppearance().getVisibleName());
+-			requestor.sendPacket(sm);
++		else if (!new PartyRequest(requestor, target, party).send())
++		{
++			requestor.sendPacket(SystemMessageId.WAITING_FOR_ANOTHER_REPLY);
+ 		}
+ 	}
+ 	
+@@ -285,17 +269,8 @@
+ 			return;
+ 		}
+ 		
+-		if (!target.hasRequest(PartyRequest.class))
+-		{
+-			final Party party = new Party(requestor, partyDistributionType);
+-			party.setPendingInvitation(true);
+-			final PartyRequest request = new PartyRequest(requestor, target, party);
+-			request.scheduleTimeout(30 * 1000);
+-			requestor.addRequest(request);
+-			target.addRequest(request);
+-			target.sendPacket(new AskJoinParty(requestor.getAppearance().getVisibleName(), partyDistributionType));
+-		}
+-		else
++		if (requestor.hasRequest(PartyRequest.class) || target.hasRequest(PartyRequest.class)
++			|| !new PartyRequest(requestor, target, new Party(requestor, partyDistributionType)).send())
+ 		{
+ 			requestor.sendPacket(SystemMessageId.WAITING_FOR_ANOTHER_REPLY);
+ 		}
