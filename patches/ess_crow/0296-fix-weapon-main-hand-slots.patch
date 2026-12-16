@@ -1,0 +1,400 @@
+--- a/dist/game/data/stats/items/103600-103699.xml
++++ b/dist/game/data/stats/items/103600-103699.xml
+@@ -655,7 +655,7 @@
+ 		<set name="icon" val="icon.aka_manaf_cutter_1" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="SWORD" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="material" val="STEEL" />
+ 		<set name="weight" val="144" />
+@@ -675,7 +675,7 @@
+ 		<set name="icon" val="icon.aka_manaf_shaper_1" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="DAGGER" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="material" val="STEEL" />
+ 		<set name="weight" val="106" />
+@@ -779,7 +779,7 @@
+ 		<set name="icon" val="icon.aka_manaf_onehand_blunt_1" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="BLUNT" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="material" val="STEEL" />
+ 		<set name="weight" val="172" />
+@@ -799,7 +799,7 @@
+ 		<set name="icon" val="icon.aka_manaf_onehand_magic_blunt_1" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="BLUNT" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="material" val="STEEL" />
+ 		<set name="weight" val="172" />
+@@ -904,7 +904,7 @@
+ 		<set name="icon" val="icon.aka_manaf_onehane_magic_sword_1" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="RAPIER" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="material" val="STEEL" />
+ 		<set name="weight" val="144" />
+--- a/dist/game/data/stats/items/103800-103899.xml
++++ b/dist/game/data/stats/items/103800-103899.xml
+@@ -479,7 +479,7 @@
+ 		<set name="icon" val="icon.white_day_staff_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="BLUNT" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+ 		<set name="material" val="STEEL" />
+@@ -523,7 +523,7 @@
+ 		<set name="icon" val="icon.white_day_rapier_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="RAPIER" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+ 		<set name="material" val="STEEL" />
+@@ -544,7 +544,7 @@
+ 		<set name="icon" val="icon.dragon_wp_fafurion_sword_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="SWORD" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+ 		<set name="material" val="STEEL" />
+@@ -571,7 +571,7 @@
+ 		<set name="icon" val="icon.dragon_wp_fafurion_dagger_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="DAGGER" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+ 		<set name="material" val="STEEL" />
+@@ -710,7 +710,7 @@
+ 		<set name="icon" val="icon.aka_manaf_onehand_blunt_1" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="BLUNT" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+ 		<set name="material" val="STEEL" />
+@@ -737,7 +737,7 @@
+ 		<set name="icon" val="icon.aka_manaf_onehand_magic_blunt_1" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="BLUNT" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+ 		<set name="material" val="STEEL" />
+@@ -874,7 +874,7 @@
+ 		<set name="icon" val="icon.aka_manaf_onehane_magic_sword_1" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="RAPIER" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+ 		<set name="material" val="STEEL" />
+@@ -930,7 +930,7 @@
+ 		<set name="icon" val="icon.dragon_wp_antaras_sword_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="SWORD" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+ 		<set name="material" val="STEEL" />
+@@ -957,7 +957,7 @@
+ 		<set name="icon" val="icon.dragon_wp_antaras_dagger_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="DAGGER" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+ 		<set name="material" val="STEEL" />
+@@ -1096,7 +1096,7 @@
+ 		<set name="icon" val="Icon.weapon_i.antaras_weapon_bg0000" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="BLUNT" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+ 		<set name="material" val="STEEL" />
+@@ -1123,7 +1123,7 @@
+ 		<set name="icon" val="icon.aka_manaf_onehand_magic_blunt_1" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="BLUNT" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+ 		<set name="material" val="STEEL" />
+@@ -1260,7 +1260,7 @@
+ 		<set name="icon" val="icon.aka_manaf_onehane_magic_sword_1" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="RAPIER" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+ 		<set name="material" val="STEEL" />
+@@ -1316,7 +1316,7 @@
+ 		<set name="icon" val="icon.dragon_wp_lindvior_sword_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="SWORD" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+ 		<set name="material" val="STEEL" />
+@@ -1343,7 +1343,7 @@
+ 		<set name="icon" val="icon.dragon_wp_lindvior_dagger_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="DAGGER" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+ 		<set name="material" val="STEEL" />
+@@ -1482,7 +1482,7 @@
+ 		<set name="icon" val="icon.aka_manaf_onehand_blunt_1" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="BLUNT" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+ 		<set name="material" val="STEEL" />
+@@ -1509,7 +1509,7 @@
+ 		<set name="icon" val="Icon.weapon_i.lind_weapon_bg0000" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="BLUNT" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+ 		<set name="material" val="STEEL" />
+@@ -1647,7 +1647,7 @@
+ 		<set name="icon" val="icon.aka_manaf_onehane_magic_sword_1" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="RAPIER" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+ 		<set name="material" val="STEEL" />
+@@ -1703,7 +1703,7 @@
+ 		<set name="icon" val="icon.dragon_wp_valakas_sword_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="SWORD" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+ 		<set name="material" val="STEEL" />
+@@ -1730,7 +1730,7 @@
+ 		<set name="icon" val="icon.dragon_wp_valakas_dagger_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="DAGGER" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+ 		<set name="material" val="STEEL" />
+@@ -1869,7 +1869,7 @@
+ 		<set name="icon" val="icon.aka_manaf_onehand_blunt_1" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="BLUNT" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+ 		<set name="material" val="STEEL" />
+@@ -1896,7 +1896,7 @@
+ 		<set name="icon" val="Icon.weapon_i.valrakas_weapon_bg0000" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="BLUNT" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+ 		<set name="material" val="STEEL" />
+@@ -2033,7 +2033,7 @@
+ 		<set name="icon" val="icon.aka_manaf_onehane_magic_sword_1" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="RAPIER" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+ 		<set name="material" val="STEEL" />
+--- a/dist/game/data/stats/items/103900-103999.xml
++++ b/dist/game/data/stats/items/103900-103999.xml
+@@ -505,7 +505,7 @@
+ 		<set name="icon" val="icon.assassin_onehand_blunt_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="BLUNT" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="material" val="STEEL" />
+ 		<set name="weight" val="172" />
+@@ -545,7 +545,7 @@
+ 		<set name="icon" val="icon.assassin_staff_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="BLUNT" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="material" val="STEEL" />
+ 		<set name="weight" val="172" />
+@@ -630,7 +630,7 @@
+ 		<set name="icon" val="icon.assassin_rapier_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="RAPIER" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="material" val="STEEL" />
+ 		<set name="weight" val="144" />
+--- a/dist/game/data/stats/items/104000-104099.xml
++++ b/dist/game/data/stats/items/104000-104099.xml
+@@ -4,7 +4,7 @@
+ 		<set name="icon" val="icon.weapon_vesper_cutter_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="SWORD" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+ 		<set name="material" val="STEEL" />
+@@ -24,7 +24,7 @@
+ 		<set name="icon" val="icon.weapon_vesper_shaper_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="DAGGER" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+ 		<set name="material" val="STEEL" />
+@@ -128,7 +128,7 @@
+ 		<set name="icon" val="icon.weapon_vesper_avenger_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="BLUNT" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+ 		<set name="material" val="STEEL" />
+@@ -168,7 +168,7 @@
+ 		<set name="icon" val="icon.weapon_vesper_caster_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="BLUNT" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+ 		<set name="material" val="STEEL" />
+@@ -275,7 +275,7 @@
+ 		<set name="icon" val="icon.weapon_vesper_pincer_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="RAPIER" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+ 		<set name="material" val="STEEL" />
+--- a/dist/game/data/stats/items/72500-72599.xml
++++ b/dist/game/data/stats/items/72500-72599.xml
+@@ -1699,7 +1699,7 @@
+ 		<set name="icon" val="icon.weapon_pasis_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="SWORD" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="material" val="FINE_STEEL" />
+ 		<set name="weight" val="100" />
+--- a/dist/game/data/stats/items/97100-97199.xml
++++ b/dist/game/data/stats/items/97100-97199.xml
+@@ -477,7 +477,7 @@
+ 		<set name="icon" val="icon.fire_sword_aden" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="SWORD" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+ 		<set name="material" val="FINE_STEEL" />
+--- a/dist/game/data/stats/items/97200-97299.xml
++++ b/dist/game/data/stats/items/97200-97299.xml
+@@ -1521,7 +1521,7 @@
+ 		<set name="icon" val="icon.weapon_pasis_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="SWORD" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="material" val="FINE_STEEL" />
+ 		<set name="weight" val="100" />
+--- a/dist/game/data/stats/items/97600-97699.xml
++++ b/dist/game/data/stats/items/97600-97699.xml
+@@ -853,7 +853,7 @@
+ 		<set name="icon" val="icon.weapon_pasis_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="SWORD" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="C" />
+ 		<set name="material" val="FINE_STEEL" />
+--- a/dist/game/data/stats/items/98000-98099.xml
++++ b/dist/game/data/stats/items/98000-98099.xml
+@@ -1563,7 +1563,7 @@
+ 		<set name="icon" val="icon.weapon_pasis_i00" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="SWORD" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="B" />
+ 		<set name="material" val="FINE_STEEL" />
+--- a/dist/game/data/stats/items/98300-98399.xml
++++ b/dist/game/data/stats/items/98300-98399.xml
+@@ -244,7 +244,7 @@
+ 		<set name="icon" val="icon.bm_skill_book_lock" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="SWORD" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="material" val="STEEL" />
+ 		<set name="weight" val="10" />
+--- a/dist/game/data/stats/items/98600-98699.xml
++++ b/dist/game/data/stats/items/98600-98699.xml
+@@ -349,7 +349,7 @@
+ 		<set name="icon" val="icon.assassin_dagger" />
+ 		<set name="default_action" val="EQUIP" />
+ 		<set name="weapon_type" val="DAGGER" />
+-		<set name="bodypart" val="lhand" />
++		<set name="bodypart" val="rhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+ 		<set name="material" val="STEEL" />

@@ -1,0 +1,13 @@
+--- a/java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java
++++ b/java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java
+@@ -1380,8 +1380,8 @@
+ 		if (item.isEquipped())
+ 		{
+ 			final int slot = item.getLocationSlot();
+-			// При загрузке экипировки стража сохраняем выбранный слот кольца, если он свободен.
+-			if ((getEquipLocation() == ItemLocation.PET_EQUIP) && (item.getTemplate().getBodyPart() == BodyPart.LR_FINGER)
++			// При загрузке экипировки сохраняем выбранный слот кольца, если он свободен.
++			if ((item.getItemLocation() == getEquipLocation()) && (item.getTemplate().getBodyPart() == BodyPart.LR_FINGER)
+ 				&& ((slot == PAPERDOLL_RFINGER) || (slot == PAPERDOLL_LFINGER)) && (getPaperdollItem(slot) == null))
+ 			{
+ 				setPaperdollItem(slot, item);

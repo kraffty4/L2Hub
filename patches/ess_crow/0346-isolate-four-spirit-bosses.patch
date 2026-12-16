@@ -1,0 +1,507 @@
+diff --git a/dist/game/data/scripts/ai/areas/DwellingOfSpiritsResidence/ResidenceOfKingPetram.java b/dist/game/data/scripts/ai/areas/DwellingOfSpiritsResidence/ResidenceOfKingPetram.java
+--- a/dist/game/data/scripts/ai/areas/DwellingOfSpiritsResidence/ResidenceOfKingPetram.java
++++ b/dist/game/data/scripts/ai/areas/DwellingOfSpiritsResidence/ResidenceOfKingPetram.java
+@@ -52,7 +52,7 @@
+ 	}
+ 	
+ 	@Override
+-	public String onEvent(String event, Npc npc, Player player)
++	public synchronized String onEvent(String event, Npc npc, Player player)
+ 	{
+ 		switch (event)
+ 		{
+@@ -83,18 +83,24 @@
+ 			}
+ 			case "SUPPORT_PETRAM":
+ 			{
+-				final Instance world = npc.getInstanceWorld();
+-				if ((world != null) && (world.getNpc(PETRAM) != null) && !world.getNpc(PETRAM).isDead())
+-				{
+-					final int stage = getHigherStage(world);
+-					for (int minionIndex = 0; minionIndex < StageData.getMinionsStageData(stage).length; minionIndex++)
++				final Instance world = (npc == null) ? null : npc.getInstanceWorld();
++				if ((world == null) || (world.getNpc(PETRAM) != npc) || npc.isDead() || !npc.isInvul())
++				{
++					break;
++				}
++				
++				final int stage = getHigherStage(world);
++				for (int minionIndex = 0; minionIndex < StageData.getMinionsStageData(stage).length; minionIndex++)
++				{
++					final Npc minion = world.getParameters().getObject("minion" + minionIndex, Npc.class);
++					if ((minion != null) && !minion.isDead())
+ 					{
+-						world.getParameters().getObject("minion" + minionIndex, Npc.class).setTarget(world.getNpc(PETRAM));
+-						world.getParameters().getObject("minion" + minionIndex, Npc.class).doCast(TEST.getSkill());
++						minion.setTarget(npc);
++						minion.doCast(TEST.getSkill());
+ 					}
+-					
+-					startQuestTimer("SUPPORT_PETRAM", 10100, npc, null);
+-				}
++				}
++				
++				startQuestTimer("SUPPORT_PETRAM", 10100, npc, null);
+ 				break;
+ 			}
+ 			case "REMOVE_INVUL":
+@@ -105,21 +111,25 @@
+ 					if (world != null)
+ 					{
+ 						final Npc petram = world.getNpc(PETRAM);
+-						if (petram != null)
++						if ((petram == npc) && !petram.isDead() && petram.isInvul())
+ 						{
++							cancelQuestTimer("SUPPORT_PETRAM", petram, null);
+ 							petram.doCast(EARTH_FURY.getSkill());
+ 							petram.setInvul(false);
+ 							petram.getEffectList().stopAbnormalVisualEffect(AbnormalVisualEffect.EARTH_KING_BARRIER2_AVE);
+ 							petram.updateAbnormalVisualEffects();
+ 							petram.broadcastSay(ChatType.NPC_SHOUT, "Nooooo... Nooooo...");
+-						}
+-						
+-						for (int i = 0; i < 12; i++)
+-						{
+-							final Npc minion = world.getParameters().getObject("minion" + i, Npc.class);
+-							if (minion != null)
++							
++							final int stage = getHigherStage(world);
++							for (int i = 0; i < StageData.getMinionsStageData(stage).length; i++)
+ 							{
+-								minion.deleteMe();
++								final String key = "minion" + i;
++								final Npc minion = world.getParameters().getObject(key, Npc.class);
++								world.getParameters().remove(key);
++								if (minion != null)
++								{
++									minion.deleteMe();
++								}
+ 							}
+ 						}
+ 					}
+diff --git a/dist/game/data/scripts/ai/areas/DwellingOfSpiritsResidence/ResidenceOfKingIgnis.java b/dist/game/data/scripts/ai/areas/DwellingOfSpiritsResidence/ResidenceOfKingIgnis.java
+--- a/dist/game/data/scripts/ai/areas/DwellingOfSpiritsResidence/ResidenceOfKingIgnis.java
++++ b/dist/game/data/scripts/ai/areas/DwellingOfSpiritsResidence/ResidenceOfKingIgnis.java
+@@ -34,6 +34,7 @@
+ {
+ 	// NPCs
+ 	private static final int IGNIS = 29105;
++	private static final int[] FIRE_RAGE_LOWER_HP_PERCENTAGES = { 70, 50, 40, 25, 15, 10, 7, 5, 3, 0 };
+ 	
+ 	// Skills
+ 	private static final SkillHolder FIRE_RAG_1 = new SkillHolder(50050, 1);
+@@ -145,45 +146,20 @@
+ 	@Override
+ 	public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon, Skill skill)
+ 	{
+-		if ((npc.getCurrentHp() < (npc.getMaxHp() * 0.99)) && (npc.getCurrentHp() > (npc.getMaxHp() * 0.70)))
++		final double scaledHp = npc.getCurrentHp() * 100;
++		final double maxHp = npc.getMaxHp();
++		if ((scaledHp <= 0) || (scaledHp >= maxHp * 99))
+ 		{
+-			startQuestTimer("CAST_FIRE_RAGE_1", 1000, npc, null);
++			return;
+ 		}
+-		else if ((npc.getCurrentHp() < (npc.getMaxHp() * 0.70)) && (npc.getCurrentHp() > (npc.getMaxHp() * 0.50)))
++		
++		for (int index = 0; index < FIRE_RAGE_LOWER_HP_PERCENTAGES.length; index++)
+ 		{
+-			startQuestTimer("CAST_FIRE_RAGE_2", 1000, npc, null);
+-		}
+-		else if ((npc.getCurrentHp() < (npc.getMaxHp() * 0.50)) && (npc.getCurrentHp() > (npc.getMaxHp() * 0.40)))
+-		{
+-			startQuestTimer("CAST_FIRE_RAGE_3", 1000, npc, null);
+-		}
+-		else if ((npc.getCurrentHp() < (npc.getMaxHp() * 0.40)) && (npc.getCurrentHp() > (npc.getMaxHp() * 0.25)))
+-		{
+-			startQuestTimer("CAST_FIRE_RAGE_4", 1000, npc, null);
+-		}
+-		else if ((npc.getCurrentHp() < (npc.getMaxHp() * 0.25)) && (npc.getCurrentHp() > (npc.getMaxHp() * 0.15)))
+-		{
+-			startQuestTimer("CAST_FIRE_RAGE_5", 1000, npc, null);
+-		}
+-		else if ((npc.getCurrentHp() < (npc.getMaxHp() * 0.15)) && (npc.getCurrentHp() > (npc.getMaxHp() * 0.10)))
+-		{
+-			startQuestTimer("CAST_FIRE_RAGE_6", 1000, npc, null);
+-		}
+-		else if ((npc.getCurrentHp() < (npc.getMaxHp() * 0.10)) && (npc.getCurrentHp() > (npc.getMaxHp() * 0.7)))
+-		{
+-			startQuestTimer("CAST_FIRE_RAGE_7", 1000, npc, null);
+-		}
+-		else if ((npc.getCurrentHp() < (npc.getMaxHp() * 0.7)) && (npc.getCurrentHp() > (npc.getMaxHp() * 0.5)))
+-		{
+-			startQuestTimer("CAST_FIRE_RAGE_8", 1000, npc, null);
+-		}
+-		else if ((npc.getCurrentHp() < (npc.getMaxHp() * 0.5)) && (npc.getCurrentHp() > (npc.getMaxHp() * 0.3)))
+-		{
+-			startQuestTimer("CAST_FIRE_RAGE_9", 1000, npc, null);
+-		}
+-		else if (npc.getCurrentHp() < (npc.getMaxHp() * 0.3))
+-		{
+-			startQuestTimer("CAST_FIRE_RAGE_10", 1000, npc, null);
++			if (scaledHp >= maxHp * FIRE_RAGE_LOWER_HP_PERCENTAGES[index])
++			{
++				startQuestTimer("CAST_FIRE_RAGE_" + (index + 1), 1000, npc, null);
++				return;
++			}
+ 		}
+ 	}
+ 	
+diff --git a/dist/game/data/scripts/ai/areas/DwellingOfSpiritsResidence/ResidenceOfKingProcella.java b/dist/game/data/scripts/ai/areas/DwellingOfSpiritsResidence/ResidenceOfKingProcella.java
+--- a/dist/game/data/scripts/ai/areas/DwellingOfSpiritsResidence/ResidenceOfKingProcella.java
++++ b/dist/game/data/scripts/ai/areas/DwellingOfSpiritsResidence/ResidenceOfKingProcella.java
+@@ -59,96 +59,102 @@
+ 		final Instance world = npc.getInstanceWorld();
+ 		if (world != null)
+ 		{
+-			startQuestTimer("SPAWN_MINION", 300000 + getRandom(-15000, 15000), npc, null);
+-			startQuestTimer("SPAWN_STORM", 5000, npc, null);
+-			world.setParameter("stormCount", 0);
++			synchronized (world)
++			{
++				if (!npc.isDead())
++				{
++					startQuestTimer("SPAWN_MINION", 300000 + getRandom(-15000, 15000), npc, null);
++					startQuestTimer("SPAWN_STORM", 5000, npc, null);
++					world.setParameter("stormCount", 0);
++				}
++			}
+ 		}
+ 	}
+ 	
+ 	@Override
+ 	public String onEvent(String event, Npc npc, Player player)
+ 	{
+-		switch (event)
+-		{
+-			case "SPAWN_MINION":
+-			{
+-				final Instance world = npc.getInstanceWorld();
+-				if ((world != null) && (npc.getId() == PROCELLA))
+-				{
+-					world.setParameter("minion1", addSpawn(PROCELLA_GUARDIAN_1, 212663, 179421, -15486, 31011, true, 0, true, npc.getInstanceId()));
+-					world.setParameter("minion2", addSpawn(PROCELLA_GUARDIAN_2, 213258, 179822, -15486, 12001, true, 0, true, npc.getInstanceId()));
+-					world.setParameter("minion3", addSpawn(PROCELLA_GUARDIAN_3, 212558, 179974, -15486, 12311, true, 0, true, npc.getInstanceId()));
+-					startQuestTimer("HIDE_PROCELLA", 1000, world.getNpc(PROCELLA), null);
+-				}
+-				break;
+-			}
+-			case "SPAWN_STORM":
+-			{
+-				final Instance world = npc.getInstanceWorld();
+-				if ((world != null) && (world.getParameters().getInt("stormCount", 0) < STORM_MAX_COUNT))
+-				{
+-					world.getNpc(PROCELLA).doCast(HURRICANE_SUMMON.getSkill());
+-					final Npc procellaStorm = addSpawn(PROCELLA_STORM, world.getNpc(PROCELLA).getX() + getRandom(-500, 500), world.getNpc(PROCELLA).getY() + getRandom(-500, 500), world.getNpc(PROCELLA).getZ(), 31011, true, 0, true, npc.getInstanceId());
+-					procellaStorm.setRandomWalking(true);
+-					world.getParameters().increaseInt("stormCount", 1);
+-					startQuestTimer("SPAWN_STORM", 60000, world.getNpc(PROCELLA), null);
+-					startQuestTimer("CHECK_CHAR_INSIDE_RADIUS_NPC", 100, procellaStorm, player);
+-				}
+-				break;
+-			}
+-			case "HIDE_PROCELLA":
+-			{
+-				final Instance world = npc.getInstanceWorld();
+-				if (world != null)
+-				{
+-					if (world.getNpc(PROCELLA).isInvisible())
+-					{
+-						world.getNpc(PROCELLA).setInvisible(false);
+-					}
+-					else
+-					{
+-						world.getNpc(PROCELLA).setInvisible(true);
+-						startQuestTimer("SPAWN_MINION", 300000 + getRandom(-15000, 15000), world.getNpc(PROCELLA), player);
+-					}
+-				}
+-				break;
+-			}
+-			case "CHECK_CHAR_INSIDE_RADIUS_NPC":
+-			{
+-				final Instance world = npc.getInstanceWorld();
+-				if (world != null)
+-				{
++		final Instance world = (npc == null) ? null : npc.getInstanceWorld();
++		if (world == null)
++		{
++			return null;
++		}
++		
++		synchronized (world)
++		{
++			final Npc procella = world.getNpc(PROCELLA);
++			if ((procella == null) || procella.isDead())
++			{
++				return null;
++			}
++			
++			switch (event)
++			{
++				case "SPAWN_MINION":
++				{
++					if (npc == procella)
++					{
++						world.setParameter("minion1", addSpawn(PROCELLA_GUARDIAN_1, 212663, 179421, -15486, 31011, true, 0, true, npc.getInstanceId()));
++						world.setParameter("minion2", addSpawn(PROCELLA_GUARDIAN_2, 213258, 179822, -15486, 12001, true, 0, true, npc.getInstanceId()));
++						world.setParameter("minion3", addSpawn(PROCELLA_GUARDIAN_3, 212558, 179974, -15486, 12311, true, 0, true, npc.getInstanceId()));
++						startQuestTimer("HIDE_PROCELLA", 1000, procella, null);
++					}
++					break;
++				}
++				case "SPAWN_STORM":
++				{
++					if ((npc == procella) && (world.getParameters().getInt("stormCount", 0) < STORM_MAX_COUNT))
++					{
++						procella.doCast(HURRICANE_SUMMON.getSkill());
++						final Npc procellaStorm = addSpawn(PROCELLA_STORM, procella.getX() + getRandom(-500, 500), procella.getY() + getRandom(-500, 500), procella.getZ(), 31011, true, 0, true, npc.getInstanceId());
++						startQuestTimer("SPAWN_STORM", 60000, procella, null);
++						if (procellaStorm != null)
++						{
++							procellaStorm.setRandomWalking(true);
++							world.getParameters().increaseInt("stormCount", 1);
++							startQuestTimer("CHECK_CHAR_INSIDE_RADIUS_NPC", 100, procellaStorm, null);
++						}
++					}
++					break;
++				}
++				case "HIDE_PROCELLA":
++				{
++					if (npc == procella)
++					{
++						if (procella.isInvisible())
++						{
++							procella.setInvisible(false);
++						}
++						else
++						{
++							procella.setInvisible(true);
++							startQuestTimer("SPAWN_MINION", 300000 + getRandom(-15000, 15000), procella, null);
++						}
++					}
++					break;
++				}
++				case "CHECK_CHAR_INSIDE_RADIUS_NPC":
++				{
++					if ((npc.getId() != PROCELLA_STORM) || npc.isDead())
++					{
++						break;
++					}
++					
+ 					final Player plr = world.getPlayers().stream().findAny().orElse(null);
+-					if ((plr != null) && (plr.isInsideRadius3D(npc, 100)))
++					if ((plr != null) && plr.isInsideRadius3D(npc, 100))
+ 					{
+ 						npc.abortAttack();
+ 						npc.abortCast();
+ 						npc.setTarget(plr);
+-						
+-						if (plr.getKnownSkill(HURRICANE_BOLT) != null)
+-						{
+-							if (plr.getAffectedSkillLevel(HURRICANE_BOLT) == 1)
+-							{
+-								npc.abortCast();
+-								startQuestTimer("CHECK_CHAR_INSIDE_RADIUS_NPC", 100, npc, player);
+-							}
+-							else
+-							{
+-								if (SkillCaster.checkUseConditions(npc, HURRICANE_BOLT_LV_1.getSkill()))
+-								{
+-									npc.doCast(HURRICANE_BOLT_LV_1.getSkill());
+-								}
+-							}
+-						}
+-						
+-						startQuestTimer("CHECK_CHAR_INSIDE_RADIUS_NPC", 100, npc, player);
+-					}
+-					else
+-					{
+-						startQuestTimer("CHECK_CHAR_INSIDE_RADIUS_NPC", 100, npc, player);
+-					}
+-				}
+-				break;
++						if ((plr.getKnownSkill(HURRICANE_BOLT) != null) && (plr.getAffectedSkillLevel(HURRICANE_BOLT) != 1)
++							&& SkillCaster.checkUseConditions(npc, HURRICANE_BOLT_LV_1.getSkill()))
++						{
++							npc.doCast(HURRICANE_BOLT_LV_1.getSkill());
++						}
++					}
++					startQuestTimer("CHECK_CHAR_INSIDE_RADIUS_NPC", 100, npc, null);
++					break;
++				}
+ 			}
+ 		}
+ 		
+@@ -164,16 +170,35 @@
+ 			return;
+ 		}
+ 		
+-		if (npc.getId() == PROCELLA)
+-		{
+-			cancelQuestTimer("SPAWN_MINION", npc, player);
+-			cancelQuestTimer("SPAWN_STORM", npc, player);
+-			cancelQuestTimer("CHECK_CHAR_INSIDE_RADIUS_NPC", npc, player);
+-		}
+-		else if ((world.getParameters().getObject("minion1", Npc.class).isDead()) && (world.getParameters().getObject("minion2", Npc.class).isDead()) && (world.getParameters().getObject("minion3", Npc.class).isDead()))
+-		{
+-			startQuestTimer("HIDE_PROCELLA", 1000, world.getNpc(PROCELLA), null);
+-		}
++		synchronized (world)
++		{
++			if (npc.getId() == PROCELLA)
++			{
++				cancelQuestTimer("SPAWN_MINION", npc, null);
++				cancelQuestTimer("SPAWN_STORM", npc, null);
++				cancelQuestTimer("HIDE_PROCELLA", npc, null);
++				for (Npc storm : world.getNpcs(PROCELLA_STORM))
++				{
++					cancelQuestTimer("CHECK_CHAR_INSIDE_RADIUS_NPC", storm, null);
++					storm.deleteMe();
++				}
++			}
++			else
++			{
++				final Npc procella = world.getNpc(PROCELLA);
++				if ((procella != null) && !procella.isDead() && isDefeated(world, "minion1")
++					&& isDefeated(world, "minion2") && isDefeated(world, "minion3"))
++				{
++					startQuestTimer("HIDE_PROCELLA", 1000, procella, null);
++				}
++			}
++		}
++	}
++	
++	private static boolean isDefeated(Instance world, String key)
++	{
++		final Npc guardian = world.getParameters().getObject(key, Npc.class);
++		return (guardian != null) && guardian.isDead();
+ 	}
+ 	
+ 	public static void main(String[] args)
+diff --git a/dist/game/data/scripts/ai/areas/DwellingOfSpiritsResidence/ResidenceOfQueenNebula.java b/dist/game/data/scripts/ai/areas/DwellingOfSpiritsResidence/ResidenceOfQueenNebula.java
+--- a/dist/game/data/scripts/ai/areas/DwellingOfSpiritsResidence/ResidenceOfQueenNebula.java
++++ b/dist/game/data/scripts/ai/areas/DwellingOfSpiritsResidence/ResidenceOfQueenNebula.java
+@@ -20,10 +20,13 @@
+  */
+ package ai.areas.DwellingOfSpiritsResidence;
+ 
++import java.util.List;
++
+ import org.l2jmobius.gameserver.data.xml.SkillData;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.instancezone.Instance;
++import org.l2jmobius.gameserver.mechanics.script.QuestTimer;
+ import org.l2jmobius.gameserver.mechanics.script.Script;
+ import org.l2jmobius.gameserver.mechanics.skill.AbnormalVisualEffect;
+ import org.l2jmobius.gameserver.mechanics.skill.Skill;
+@@ -63,30 +66,32 @@
+ 		{
+ 			case "SPAWN_WATER_SLIME":
+ 			{
+-				final Instance world = npc.getInstanceWorld();
+-				if (world != null)
+-				{
+-					final Player plr = world.getPlayers().stream().findAny().get();
+-					startQuestTimer("CAST_AQUA_RAGE", 60000 + getRandom(-15000, 15000), npc, plr);
+-					if (npc.getId() == NEBULA)
+-					{
+-						npc.doCast(AQUA_SUMMON.getSkill());
+-						for (int i = 0; i < getRandom(4, 6); i++)
+-						{
+-							addSpawn(npc, WATER_SLIME, npc.getX(), npc.getY(), npc.getZ(), npc.getHeading(), true, -1, true, npc.getInstanceId());
+-							startQuestTimer("SPAWN_WATER_SLIME", 300000, npc, null);
+-						}
+-					}
+-				}
++				final Instance world = getActiveRoom(npc);
++				if (world == null)
++				{
++					break;
++				}
++				
++				final Player target = world.getPlayers().stream().findAny().orElse(null);
++				if (target != null)
++				{
++					startQuestTimer("CAST_AQUA_RAGE", 60000 + getRandom(-15000, 15000), npc, target);
++					npc.doCast(AQUA_SUMMON.getSkill());
++					for (int i = 0; i < getRandom(4, 6); i++)
++					{
++						addSpawn(npc, WATER_SLIME, npc.getX(), npc.getY(), npc.getZ(), npc.getHeading(), true, -1, true, npc.getInstanceId());
++					}
++				}
++				startQuestTimer("SPAWN_WATER_SLIME", 300000, npc, null);
+ 				break;
+ 			}
+ 			case "PLAYER_PARA":
+ 			{
+-				if (player.getAffectedSkillLevel(AQUA_RAGE) == 5)
++				if (isEncounterActive(npc, player) && (player.getAffectedSkillLevel(AQUA_RAGE) == 5))
+ 				{
+ 					player.getEffectList().startAbnormalVisualEffect(AbnormalVisualEffect.FROZEN_PILLAR);
+ 					player.setImmobilized(true);
+-					startQuestTimer("PLAYER_UNPARA", 5000, npc, player);
++					startQuestTimer("PLAYER_UNPARA", 5000, null, player);
+ 				}
+ 				break;
+ 			}
+@@ -99,6 +104,11 @@
+ 			}
+ 			case "CAST_AQUA_RAGE":
+ 			{
++				if (!isEncounterActive(npc, player))
++				{
++					break;
++				}
++				
+ 				startQuestTimer("CAST_AQUA_RAGE", 5000, npc, player);
+ 				if ((player.isInsideRadius3D(npc, 1000)))
+ 				{
+@@ -147,10 +157,24 @@
+ 		return null;
+ 	}
+ 	
++	private static Instance getActiveRoom(Npc npc)
++	{
++		return ((npc != null) && (npc.getId() == NEBULA) && !npc.isDead()) ? npc.getInstanceWorld() : null;
++	}
++	
++	private static boolean isEncounterActive(Npc npc, Player player)
++	{
++		final Instance room = getActiveRoom(npc);
++		return (room != null) && (player != null) && (player.getInstanceWorld() == room);
++	}
++	
+ 	@Override
+ 	public void onSpawn(Npc npc)
+ 	{
+-		startQuestTimer("SPAWN_WATER_SLIME", 300000, npc, null);
++		if (getActiveRoom(npc) != null)
++		{
++			startQuestTimer("SPAWN_WATER_SLIME", 300000, npc, null);
++		}
+ 	}
+ 	
+ 	@Override
+@@ -160,8 +184,19 @@
+ 		{
+ 			case NEBULA:
+ 			{
+-				cancelQuestTimer("CAST_AQUA_RAGE", npc, player);
+-				cancelQuestTimer("SPAWN_WATER_SLIME", npc, player);
++				cancelQuestTimer("SPAWN_WATER_SLIME", npc, null);
++				final List<QuestTimer> attacks;
++				synchronized (getQuestTimers())
++				{
++					attacks = List.copyOf(getQuestTimers().getOrDefault("CAST_AQUA_RAGE", List.of()));
++				}
++				for (QuestTimer attack : attacks)
++				{
++					if (attack.getNpc() == npc)
++					{
++						attack.cancel();
++					}
++				}
+ 				break;
+ 			}
+ 			case WATER_SLIME:

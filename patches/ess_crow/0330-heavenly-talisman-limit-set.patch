@@ -1,0 +1,421 @@
+diff --git a/java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java b/java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java
+--- a/java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java
++++ b/java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java
+@@ -43,6 +43,7 @@
+ import org.l2jmobius.gameserver.data.xml.AgathionData;
+ import org.l2jmobius.gameserver.data.xml.AppearanceItemData;
+ import org.l2jmobius.gameserver.data.xml.ArmorSetData;
++import org.l2jmobius.gameserver.data.xml.SkillData;
+ import org.l2jmobius.gameserver.entity.World;
+ import org.l2jmobius.gameserver.entity.actor.Creature;
+ import org.l2jmobius.gameserver.entity.actor.Playable;
+@@ -313,6 +314,67 @@
+ 		}
+ 	}
+ 	
++	private static final int HEAVENLY_TALISMAN_PASSIVE = 50689;
++
++	private static boolean isHeavenlyTalisman(Item item)
++	{
++		return (item != null) && ((item.getId() == 100547) || (item.getId() == 105987));
++	}
++
++	public synchronized void refreshHeavenlyTalisman(Item item)
++	{
++		if (isHeavenlyTalisman(item) && item.isEquipped() && (getPaperdollItem(item.getLocationSlot()) == item))
++		{
++			refreshHeavenlyTalisman();
++		}
++	}
++
++	private void refreshHeavenlyTalisman()
++	{
++		final Playable wearer = getOwner().asPlayable();
++		int bestEnchant = -1;
++		boolean bestBlessed = false;
++		for (int slot = PAPERDOLL_DECO1; slot <= PAPERDOLL_DECO6; slot++)
++		{
++			final Item talisman = _paperdoll[slot];
++			if (!isHeavenlyTalisman(talisman))
++			{
++				continue;
++			}
++
++			final int enchant = Math.min(talisman.getEnchantLevel(), 10);
++			final boolean blessed = talisman.getId() == 105987;
++			if ((enchant > bestEnchant) || ((enchant == bestEnchant) && blessed))
++			{
++				bestEnchant = enchant;
++				bestBlessed = blessed;
++			}
++		}
++
++		final Skill next = bestEnchant < 0 ? null : SkillData.getInstance().getSkill(HEAVENLY_TALISMAN_PASSIVE, bestEnchant + (bestBlessed ? 12 : 1));
++		final Skill current = wearer.getKnownSkill(HEAVENLY_TALISMAN_PASSIVE);
++		if (current == next)
++		{
++			return;
++		}
++		if (next != null)
++		{
++			wearer.addSkill(next);
++		}
++		else if (wearer.isPlayer())
++		{
++			wearer.asPlayer().removeSkill(current, false, true);
++		}
++		else
++		{
++			wearer.removeSkill(current, true);
++		}
++		if (wearer.isPlayer())
++		{
++			wearer.asPlayer().sendSkillList();
++		}
++	}
++
+ 	private static class ItemSkillsListener implements PaperdollListener
+ 	{
+ 		private static ItemSkillsListener instance = new ItemSkillsListener();
+@@ -363,6 +425,11 @@
+ 					{
+ 						for (ItemSkillHolder holder : onEnchantSkills)
+ 						{
++							if (holder.getSkillId() == HEAVENLY_TALISMAN_PASSIVE)
++							{
++								continue;
++							}
++							
+ 							if (item.getEnchantLevel() < holder.getValue())
+ 							{
+ 								continue;
+@@ -382,6 +449,11 @@
+ 					{
+ 						for (ItemSkillHolder holder : normalSkills)
+ 						{
++							if (holder.getSkillId() == HEAVENLY_TALISMAN_PASSIVE)
++							{
++								continue;
++							}
++							
+ 							final Skill skill = holder.getSkill();
+ 							if (skill != null)
+ 							{
+@@ -409,6 +481,11 @@
+ 						
+ 						for (ItemSkillHolder holder : otherNormalSkills)
+ 						{
++							if (holder.getSkillId() == HEAVENLY_TALISMAN_PASSIVE)
++							{
++								continue;
++							}
++							
+ 							if (playable.getSkillLevel(holder.getSkillId()) != 0)
+ 							{
+ 								continue;
+@@ -470,6 +547,11 @@
+ 				{
+ 					for (ItemSkillHolder holder : otherEnchantSkills)
+ 					{
++						if (holder.getSkillId() == HEAVENLY_TALISMAN_PASSIVE)
++						{
++							continue;
++						}
++						
+ 						if (equipped.getEnchantLevel() < holder.getValue())
+ 						{
+ 							continue;
+@@ -494,6 +576,11 @@
+ 				{
+ 					for (ItemSkillHolder holder : otherBlessingSkills)
+ 					{
++						if (holder.getSkillId() == HEAVENLY_TALISMAN_PASSIVE)
++						{
++							continue;
++						}
++						
+ 						final Skill skill = holder.getSkill();
+ 						if (skill == null)
+ 						{
+@@ -590,6 +677,11 @@
+ 				{
+ 					for (ItemSkillHolder holder : onEnchantSkills)
+ 					{
++						if (holder.getSkillId() == HEAVENLY_TALISMAN_PASSIVE)
++						{
++							continue;
++						}
++						
+ 						if (playable.getSkillLevel(holder.getSkillId()) >= holder.getSkillLevel())
+ 						{
+ 							continue;
+@@ -641,6 +733,11 @@
+ 					{
+ 						for (ItemSkillHolder holder : onBlessingSkills)
+ 						{
++							if (holder.getSkillId() == HEAVENLY_TALISMAN_PASSIVE)
++							{
++								continue;
++							}
++							
+ 							if (playable.getSkillLevel(holder.getSkillId()) >= holder.getSkillLevel())
+ 							{
+ 								continue;
+@@ -684,6 +781,11 @@
+ 				{
+ 					for (ItemSkillHolder holder : normalSkills)
+ 					{
++						if (holder.getSkillId() == HEAVENLY_TALISMAN_PASSIVE)
++						{
++							continue;
++						}
++						
+ 						if (playable.getSkillLevel(holder.getSkillId()) >= holder.getSkillLevel())
+ 						{
+ 							continue;
+@@ -757,6 +859,11 @@
+ 				{
+ 					for (ItemSkillHolder holder : otherEnchantSkills)
+ 					{
++						if (holder.getSkillId() == HEAVENLY_TALISMAN_PASSIVE)
++						{
++							continue;
++						}
++						
+ 						if (playable.getSkillLevel(holder.getSkillId()) >= holder.getSkillLevel())
+ 						{
+ 							continue;
+@@ -805,6 +912,11 @@
+ 				{
+ 					for (ItemSkillHolder holder : otherBlessingSkills)
+ 					{
++						if (holder.getSkillId() == HEAVENLY_TALISMAN_PASSIVE)
++						{
++							continue;
++						}
++						
+ 						if (playable.getSkillLevel(holder.getSkillId()) >= holder.getSkillLevel())
+ 						{
+ 							continue;
+@@ -1760,6 +1872,11 @@
+ 				}
+ 			}
+ 			
++			if (owner.isPlayable() && (slot >= PAPERDOLL_DECO1) && (slot <= PAPERDOLL_DECO6)
++				&& (isHeavenlyTalisman(old) || isHeavenlyTalisman(item)))
++			{
++				refreshHeavenlyTalisman();
++			}
+ 			_paperdollCache.clearCachedStats();
+ 			owner.getStat().recalculateStats(!owner.isPlayer());
+ 			
+diff --git a/java/org/l2jmobius/gameserver/entity/item/instance/Item.java b/java/org/l2jmobius/gameserver/entity/item/instance/Item.java
+--- a/java/org/l2jmobius/gameserver/entity/item/instance/Item.java
++++ b/java/org/l2jmobius/gameserver/entity/item/instance/Item.java
+@@ -1113,6 +1113,10 @@
+ 			_storedInDb = false;
+ 			
+ 			player.getInventory().getPaperdollCache().clearArmorSetEnchant();
++			if ((getId() == 100547) || (getId() == 105987))
++			{
++				player.getInventory().refreshHeavenlyTalisman(this);
++			}
+ 			final int enchantPassive = rankedEquipmentPassive(getId());
+ 			if ((enchantPassive != 0) && isEquipped())
+ 			{
+diff --git a/java/org/l2jmobius/gameserver/mechanics/skill/Skill.java b/java/org/l2jmobius/gameserver/mechanics/skill/Skill.java
+--- a/java/org/l2jmobius/gameserver/mechanics/skill/Skill.java
++++ b/java/org/l2jmobius/gameserver/mechanics/skill/Skill.java
+@@ -1372,10 +1372,20 @@
+ 				info.setAbnormalTime(abnormalTime);
+ 			}
+ 			
+-			applyEffectScope(EffectScope.GENERAL, info, instant, addContinuousEffects);
+-			
+-			final EffectScope pvpOrPveEffectScope = effector.isPlayable() && effected.isAttackable() ? EffectScope.PVE : effector.isPlayable() && effected.isPlayable() ? EffectScope.PVP : null;
+-			applyEffectScope(pvpOrPveEffectScope, info, instant, addContinuousEffects);
++			final SkillAttackLimit attackLimit = instant ? SkillAttackLimit.start(effector, effected, this) : null;
++			try
++			{
++				applyEffectScope(EffectScope.GENERAL, info, instant, addContinuousEffects);
++				final EffectScope pvpOrPveEffectScope = effector.isPlayable() && effected.isAttackable() ? EffectScope.PVE : effector.isPlayable() && effected.isPlayable() ? EffectScope.PVP : null;
++				applyEffectScope(pvpOrPveEffectScope, info, instant, addContinuousEffects);
++			}
++			finally
++			{
++				if (attackLimit != null)
++				{
++					attackLimit.finish();
++				}
++			}
+ 			if (addContinuousEffects)
+ 			{
+ 				// Aura skills reset the abnormal time.
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Creature.java b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Creature.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
+@@ -144,6 +144,7 @@
+ import org.l2jmobius.gameserver.mechanics.skill.BuffInfo;
+ import org.l2jmobius.gameserver.mechanics.skill.CommonSkill;
+ import org.l2jmobius.gameserver.mechanics.skill.Skill;
++import org.l2jmobius.gameserver.mechanics.skill.SkillAttackLimit;
+ import org.l2jmobius.gameserver.mechanics.skill.SkillCaster;
+ import org.l2jmobius.gameserver.mechanics.skill.SkillCastingType;
+ import org.l2jmobius.gameserver.mechanics.skill.SkillChannelized;
+@@ -5181,6 +5182,11 @@
+ 			return;
+ 		}
+ 		
++		if ((skill != null) && (target != this) && !reflect && !isDOT && (damageValue > 0) && SkillAttackLimit.blocks(this, target, skill))
++		{
++			return;
++		}
++
+ 		// Start attack stance and notify being attacked.
+ 		if (target.hasAI())
+ 		{
+diff --git a/java/org/l2jmobius/gameserver/mechanics/skill/SkillAttackLimit.java b/java/org/l2jmobius/gameserver/mechanics/skill/SkillAttackLimit.java
+new file mode 100644
+--- /dev/null
++++ b/java/org/l2jmobius/gameserver/mechanics/skill/SkillAttackLimit.java
+@@ -0,0 +1,65 @@
++package org.l2jmobius.gameserver.mechanics.skill;
++
++import org.l2jmobius.gameserver.entity.actor.Creature;
++
++/**
++ * Установка Лимита ограничивает прямые удары одного применения по одной цели.
++ */
++public final class SkillAttackLimit
++{
++	private static final int LIMIT_SET = 50690;
++	private static final ThreadLocal<SkillAttackLimit> CURRENT = new ThreadLocal<>();
++
++	private final Creature _caster;
++	private final Creature _target;
++	private final Skill _skill;
++	private final SkillAttackLimit _previous;
++	private boolean _attacked;
++
++	private SkillAttackLimit(Creature caster, Creature target, Skill skill)
++	{
++		_caster = caster;
++		_target = target;
++		_skill = skill;
++		_previous = CURRENT.get();
++	}
++
++	static SkillAttackLimit start(Creature caster, Creature target, Skill skill)
++	{
++		if (!caster.isAffectedBySkill(LIMIT_SET))
++		{
++			return null;
++		}
++
++		final SkillAttackLimit current = new SkillAttackLimit(caster, target, skill);
++		CURRENT.set(current);
++		return current;
++	}
++
++	void finish()
++	{
++		if (_previous == null)
++		{
++			CURRENT.remove();
++		}
++		else
++		{
++			CURRENT.set(_previous);
++		}
++	}
++
++	public static boolean blocks(Creature caster, Creature target, Skill skill)
++	{
++		final SkillAttackLimit current = CURRENT.get();
++		if ((current == null) || (current._caster != caster) || (current._target != target) || (current._skill != skill))
++		{
++			return false;
++		}
++		if (current._attacked)
++		{
++			return true;
++		}
++		current._attacked = true;
++		return false;
++	}
++}
+diff --git a/dist/game/data/stats/skills/50600-50699.xml b/dist/game/data/stats/skills/50600-50699.xml
+--- a/dist/game/data/stats/skills/50600-50699.xml
++++ b/dist/game/data/stats/skills/50600-50699.xml
+@@ -6302,7 +6302,7 @@
+ 		<!-- Level 8: <<font color="00FF00">Base effect</font>>. P. Def. <font color="FFBB00">+1600</font>. M. Def. <font color="FFBB00">+1600</font>. Max HP <font color="FFBB00">+1600</font>. All received Critical Damage <font color="FFBB00">-9%</font>. Bow Resistance <font color="FFBB00">+4%</font>. Sleep Resistance <font color="FFBB00">+3%</font>. Hold Resistance <font color="FFBB00">+3%</font> -->
+ 		<!-- Level 9: <<font color="00FF00">Base effect</font>>. P. Def. <font color="FFBB00">+1800</font>. M. Def. <font color="FFBB00">+1800</font>. Max HP <font color="FFBB00">+1800</font>. All received Critical Damage <font color="FFBB00">-11%</font>. Bow Resistance <font color="FFBB00">+6%</font>. Sleep Resistance <font color="FFBB00">+6%</font>. Hold Resistance <font color="FFBB00">+6%</font>. All Critical Damage <font color="FFBB00">+3%</font> -->
+ 		<!-- Level 10: <<font color="00FF00">Base effect</font>>. P. Def. <font color="FFBB00">+2000</font>. M. Def. <font color="FFBB00">+2000</font>. Max HP <font color="FFBB00">+2000</font>. All received Critical Damage <font color="FFBB00">-13%</font>. Bow Resistance <font color="FFBB00">+8%</font>. Sleep Resistance <font color="FFBB00">+9%</font>. Hold Resistance <font color="FFBB00">+9%</font>. All Critical Damage <font color="FFBB00">+5%</font>. <<font color="00FF00">Special effect</font>>. <font color="FF8000">Limit Set</font>. With a certain chance, applies a debuff on the target when hit. Trigger rate: <font color="FFBB00">1%</font>. Duration: <font color="FFBB00">3 sec.</font>. Debuff:. Decreases the number of attacks to <font color="FFBB00">1</font>. -->
+-		<!-- Level 11: <<font color="00FF00">Base effect</font>>. P. Def. <font color="FFBB00">+2500</font>. M. Def. <font color="FFBB00">+2500</font>. Max HP <font color="FFBB00">+2500</font>. All received Critical Damage <font color="FFBB00">-15%</font>. Bow Resistance <font color="FFBB00">+10%</font>. Sleep Resistance <font color="FFBB00">+12%</font>. Hold Resistance <font color="FFBB00">+12%</font>. All Critical Damage <font color="FFBB00">+10%</font>. <<font color="00FF00">Special effect</font>>. <font color="FF8000">Limit Set</font>. With a certain chance, applies a debuff on the target when hit. Trigger rate: <font color="FFBB00">2%</font>. Duration: <font color="FFBB00">3 sec.</font>. Debuff:. Decreases the number of attacks to <font color="FFBB00">1</font>. -->
++		<!-- Level 11: <<font color="00FF00">Base effect</font>>. P. Def. <font color="FFBB00">+2500</font>. M. Def. <font color="FFBB00">+2500</font>. Max HP <font color="FFBB00">+2500</font>. All received Critical Damage <font color="FFBB00">-15%</font>. Bow Resistance <font color="FFBB00">+10%</font>. Sleep Resistance <font color="FFBB00">+12%</font>. Hold Resistance <font color="FFBB00">+12%</font>. All Critical Damage <font color="FFBB00">+10%</font>. <<font color="00FF00">Special effect</font>>. <font color="FF8000">Limit Set</font>. With a certain chance, applies a debuff on the target when hit. Trigger rate: <font color="FFBB00">3%</font>. Duration: <font color="FFBB00">3 sec.</font>. Debuff:. Decreases the number of attacks to <font color="FFBB00">1</font>. -->
+ 		<icon>icon.talisman_of_heaven_i00</icon>
+ 		<operateType>P</operateType>
+ 		<effects>
+@@ -6491,25 +6491,15 @@
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+-			<effect name="TriggerSkillByDamageReceived">
+-				<attackerType>Creature</attackerType>
+-				<targetType>TARGET</targetType>
+-				<minDamage>1</minDamage>
+-				<skillId>50690</skillId> <!-- Limit Set -->
++			<effect name="TriggerAccessoryOnHit" fromLevel="10" toLevel="11">
++				<targetType>ENEMY</targetType>
++				<skillId>50690</skillId>
+ 				<skillLevel>1</skillLevel>
+-				<chance>
+-					<value level="1">0</value>
+-					<value level="2">0</value>
+-					<value level="3">0</value>
+-					<value level="4">0</value>
+-					<value level="5">0</value>
+-					<value level="6">0</value>
+-					<value level="7">0</value>
+-					<value level="8">0</value>
+-					<value level="9">0</value>
++				<amount>
+ 					<value level="10">1</value>
+-					<value level="11">2</value>
+-				</chance>
++					<value level="11">3</value>
++				</amount>
++				<directDamageOnly>true</directDamageOnly>
+ 			</effect>
+ 		</effects>
+ 	</skill>
+@@ -6706,14 +6696,28 @@
+ 				<amount>2</amount>
+ 				<mode>PER</mode>
+ 			</effect>
++			<effect name="TriggerAccessoryOnHit" fromLevel="21" toLevel="22">
++				<targetType>ENEMY</targetType>
++				<amount>
++					<value level="21">1.5</value>
++					<value level="22">3</value>
++				</amount>
++				<skillId>50690</skillId>
++				<skillLevel>1</skillLevel>
++				<directDamageOnly>true</directDamageOnly>
++			</effect>
+ 		</effects>
+ 	</skill>
+ 	<skill id="50690" toLevel="1" name="Limit Set">
+ 		<!-- Fixed number of attacks: 1. -->
+ 		<icon>icon.talisman_of_heaven_i00</icon>
+-		<operateType>A1</operateType>
++		<operateType>A2</operateType>
++		<targetType>ENEMY</targetType>
++		<affectScope>SINGLE</affectScope>
++		<abnormalTime>3</abnormalTime>
+ 		<effectPoint>-1980</effectPoint>
+ 		<isDebuff>true</isDebuff>
++		<isTriggeredSkill>true</isTriggeredSkill>
+ 	</skill>
+ 	<skill id="50691" toLevel="22" name="Phantom Mask">
+ 		<!-- Level 1: A mask imbued with the energy of the phantom. <<font color="00FF00">Base effect</font>>. P. Def. <font color="FFBB00">+100</font>. M. Def. <font color="FFBB00">+100</font>. P. Atk. <font color="FFBB00">+100</font>. M. Atk. <font color="FFBB00">+100</font>. Acquired XP <font color="FFBB00">+1%</font>. Acquired SP <font color="FFBB00">+1%</font>. PvE damage <font color="FFBB00">+0.3%</font> -->

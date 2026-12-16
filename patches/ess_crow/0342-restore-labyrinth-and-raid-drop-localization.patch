@@ -1,0 +1,55 @@
+diff --git a/java/org/l2jmobius/gameserver/entity/zone/type/PrisonZone.java b/java/org/l2jmobius/gameserver/entity/zone/type/PrisonZone.java
+--- a/java/org/l2jmobius/gameserver/entity/zone/type/PrisonZone.java
++++ b/java/org/l2jmobius/gameserver/entity/zone/type/PrisonZone.java
+@@ -31,7 +31,8 @@
+ import org.l2jmobius.gameserver.entity.zone.ZoneType;
+ import org.l2jmobius.gameserver.mechanics.prison.PrisonManager;
+ import org.l2jmobius.gameserver.mechanics.skill.holders.SkillHolder;
+-import org.l2jmobius.gameserver.network.serverpackets.PlaySound;
++import org.l2jmobius.gameserver.network.NpcStringId;
++import org.l2jmobius.gameserver.network.serverpackets.ExShowScreenMessage;
+ 
+ /**
+  * A simple no prison zone
+@@ -95,8 +96,8 @@
+ 				player.getPrisonerInfo().startSentenceTimer(player);
+ 				applyEffects(player);
+ 				
+-				World.broadcastToAllOnlinePlayersOnScreen(player.getName() + ", Underground Labyrinth is available.");
+-				World.broadcastToAllOnlinePlayers(new PlaySound("systemmsg_eu.17"));
++				World.broadcastToAllOnlinePlayers(new ExShowScreenMessage(NpcStringId.S1_UNDERGROUND_LABYRINTH_IS_AVAILABLE,
++					ExShowScreenMessage.TOP_CENTER, 10000, player.getName()));
+ 			}
+ 			else
+ 			{
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Attackable.java b/java/org/l2jmobius/gameserver/entity/actor/Attackable.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Attackable.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Attackable.java
+@@ -1200,6 +1200,18 @@
+ 		return ai.getHate();
+ 	}
+ 	
++	private static void addRaidDropSource(SystemMessage message, int npcId, String displayName)
++	{
++		if (npcId == 18681) // Gabrielle's Lackey has the localized client entry in 542.
++		{
++			message.addNpcName(npcId);
++		}
++		else
++		{
++			message.addString(displayName);
++		}
++	}
++
+ 	public void doItemDrop(Creature mainDamageDealer)
+ 	{
+ 		doItemDrop(getTemplate(), mainDamageDealer);
+@@ -1302,7 +1314,7 @@
+ 				if (_isRaid && !_isRaidMinion)
+ 				{
+ 					final SystemMessage sm = new SystemMessage(SystemMessageId.C1_DIED_AND_DROPPED_S2_X_S3);
+-					sm.addString(getName());
++					addRaidDropSource(sm, getId(), getName());
+ 					sm.addItemName(item);
+ 					sm.addLong(drop.getCount());
+ 					broadcastPacket(sm);

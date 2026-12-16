@@ -1,0 +1,62 @@
+--- a/dist/game/data/stats/skills/88500-88599.xml
++++ b/dist/game/data/stats/skills/88500-88599.xml
+@@ -637,7 +637,11 @@
+ 		<!-- Level 10: Makes a powerful swing with clawed paws dealing damage to the target. Attacks the target twice. Power 10,939. Ignores Shield Defense. Ignores 25% of the target's defense. The skill can only be used in transcendent instance zones. -->
+ 		<icon>icon.skill1511</icon>
+ 		<operateType>A1</operateType>
++		<targetType>ENEMY</targetType>
++		<affectScope>SINGLE</affectScope>
++		<basicProperty>PHYSICAL</basicProperty>
+ 		<castRange>400</castRange>
++		<effectRange>600</effectRange>
+ 		<coolTime>300</coolTime>
+ 		<effectPoint>
+ 			<value level="1">-760</value>
+@@ -665,17 +669,47 @@
+ 			<value level="10">105</value>
+ 		</mpConsume>
+ 		<reuseDelay>1000</reuseDelay>
++		<effects>
++			<effect name="PhysicalDamage">
++				<power>
++					<value level="1">6622</value>
++					<value level="2">7531</value>
++					<value level="3">8440</value>
++					<value level="4">8864</value>
++					<value level="5">9348</value>
++					<value level="6">9803</value>
++					<value level="7">10257</value>
++					<value level="8">10484</value>
++					<value level="9">10712</value>
++					<value level="10">10939</value>
++				</power>
++				<ignoreShieldDefence>true</ignoreShieldDefence>
++				<pDefMod>0.75</pDefMod>
++				<repeatCount>2</repeatCount>
++			</effect>
++		</effects>
+ 	</skill>
+ 	<skill id="88542" toLevel="1" name="Transcendent Imminent Piercing">
+ 		<!-- Pierces the target with a powerful thrust. Attacks the target. Power 15,000. Ignores Shield Defense. Ignores 30% of the target's defense. The skill can only be used in transcendent instance zones. -->
+ 		<icon>icon.s_lethal_piercing</icon>
+ 		<operateType>A1</operateType>
++		<targetType>ENEMY_ONLY</targetType>
++		<affectScope>SINGLE</affectScope>
++		<basicProperty>PHYSICAL</basicProperty>
+ 		<castRange>400</castRange>
++		<effectRange>600</effectRange>
+ 		<coolTime>500</coolTime>
+ 		<effectPoint>-2000</effectPoint>
+ 		<hitTime>1300</hitTime>
+ 		<mpConsume>80</mpConsume>
+ 		<reuseDelay>1000</reuseDelay>
++		<effects>
++			<effect name="PhysicalDamage">
++				<power>15000</power>
++				<ignoreShieldDefence>true</ignoreShieldDefence>
++				<pDefMod>0.7</pDefMod>
++			</effect>
++		</effects>
+ 	</skill>
+ 	<skill id="88543" toLevel="1" name="Transcendent Artful Disarm">
+ 		<!-- Gathers all might to strike at the target and nearby enemies. Attacks twice. Power 8500. Ignores Shield Defense. Ignores 30% of the target's defense. The skill can only be used in transcendent instance zones. -->

@@ -1,0 +1,688 @@
+diff --git a/dist/game/data/scripts/handlers/EffectMasterHandler.java b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+index f12f3d1985aa8768d070e45fd867f624c819d7ad..bcf55321826f0476c0e186c579362d3522c18743 100644
+--- a/dist/game/data/scripts/handlers/EffectMasterHandler.java
++++ b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+@@ -453,6 +453,7 @@ public class EffectMasterHandler
+ 		EffectHandler.getInstance().registerHandler("TransferDamageToSummon", TransferDamageToSummon::new);
+ 		EffectHandler.getInstance().registerHandler("TransferHate", TransferHate::new);
+ 		EffectHandler.getInstance().registerHandler("Transformation", Transformation::new);
++		EffectHandler.getInstance().registerHandler("SpiritBraceletTransform", SpiritBraceletTransform::new);
+ 		EffectHandler.getInstance().registerHandler("TrapDetect", TrapDetect::new);
+ 		EffectHandler.getInstance().registerHandler("TrapRemove", TrapRemove::new);
+ 		EffectHandler.getInstance().registerHandler("TriggerHealPercentBySkill", TriggerHealPercentBySkill::new);
+diff --git a/dist/game/data/scripts/handlers/SkillConditionMasterHandler.java b/dist/game/data/scripts/handlers/SkillConditionMasterHandler.java
+index cb25714ce8056ad41ce0437669a381abdccde548..c815214340df49e5ebf245c8307b50bb227772b0 100644
+--- a/dist/game/data/scripts/handlers/SkillConditionMasterHandler.java
++++ b/dist/game/data/scripts/handlers/SkillConditionMasterHandler.java
+@@ -49,6 +49,7 @@ public class SkillConditionMasterHandler
+ 		SkillConditionHandler.getInstance().registerHandler("CanSummonSiegeGolem", CanSummonSiegeGolemSkillCondition::new);
+ 		SkillConditionHandler.getInstance().registerHandler("CanTakeFort", CanTakeFortSkillCondition::new);
+ 		SkillConditionHandler.getInstance().registerHandler("CanTransform", CanTransformSkillCondition::new);
++		SkillConditionHandler.getInstance().registerHandler("SpiritBraceletReady", SpiritBraceletReadySkillCondition::new);
+ 		SkillConditionHandler.getInstance().registerHandler("CanTransformInDominion", CanTransformInDominionSkillCondition::new);
+ 		SkillConditionHandler.getInstance().registerHandler("CanUntransform", CanUntransformSkillCondition::new);
+ 		SkillConditionHandler.getInstance().registerHandler("CanUseHuntingTimeIncreaseItem", CanUseHuntingTimeIncreaseItemSkillCondition::new);
+diff --git a/dist/game/data/scripts/handlers/skill/conditions/SpiritBraceletReadySkillCondition.java b/dist/game/data/scripts/handlers/skill/conditions/SpiritBraceletReadySkillCondition.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..054563529996027c42bed6395ef5289c7c875bf4
+--- /dev/null
++++ b/dist/game/data/scripts/handlers/skill/conditions/SpiritBraceletReadySkillCondition.java
+@@ -0,0 +1,21 @@
++package handlers.skill.conditions;
++
++import handlers.skill.effects.SpiritBraceletTransform;
++import org.l2jmobius.gameserver.entity.WorldObject;
++import org.l2jmobius.gameserver.entity.actor.Creature;
++import org.l2jmobius.gameserver.mechanics.skill.ISkillCondition;
++import org.l2jmobius.gameserver.mechanics.skill.Skill;
++import org.l2jmobius.gameserver.util.StatSet;
++
++public class SpiritBraceletReadySkillCondition implements ISkillCondition
++{
++    public SpiritBraceletReadySkillCondition(StatSet params)
++    {
++    }
++
++    @Override
++    public boolean canUse(Creature caster, Skill skill, WorldObject target)
++    {
++        return SpiritBraceletTransform.canActivate(caster.asPlayer(), skill);
++    }
++}
+diff --git a/dist/game/data/scripts/handlers/skill/effects/SpiritBraceletTransform.java b/dist/game/data/scripts/handlers/skill/effects/SpiritBraceletTransform.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..1b8f361262e3d62e9dec78eed8275ac5f5eb6663
+--- /dev/null
++++ b/dist/game/data/scripts/handlers/skill/effects/SpiritBraceletTransform.java
+@@ -0,0 +1,91 @@
++package handlers.skill.effects;
++
++import org.l2jmobius.commons.time.TimeUtil;
++import org.l2jmobius.gameserver.entity.actor.Creature;
++import org.l2jmobius.gameserver.entity.actor.Player;
++import org.l2jmobius.gameserver.entity.item.instance.Item;
++import org.l2jmobius.gameserver.entity.itemcontainer.Inventory;
++import org.l2jmobius.gameserver.mechanics.effects.AbstractEffect;
++import org.l2jmobius.gameserver.mechanics.skill.Skill;
++import org.l2jmobius.gameserver.network.serverpackets.SkillCoolTime;
++import org.l2jmobius.gameserver.util.StatSet;
++
++public class SpiritBraceletTransform extends AbstractEffect
++{
++    private static final String DAILY_REUSE = "L2HUB_SPIRIT_BRACELET_NEXT_USE";
++    private static final String CAST_DUEL = "L2HUB_SPIRIT_BRACELET_CAST_DUEL";
++    private final int _form;
++
++    public SpiritBraceletTransform(StatSet params)
++    {
++        _form = params.getInt("transformationId");
++    }
++
++    public static boolean canActivate(Player player, Skill skill)
++    {
++        if ((player == null) || player.isTransformed() || (player.getVariables().getLong(DAILY_REUSE, 0) > System.currentTimeMillis()))
++        {
++            return false;
++        }
++        final Item bracelet = player.getInventory().getPaperdollItem(Inventory.PAPERDOLL_LBRACELET);
++        if ((bracelet == null) || (bracelet.isTimeLimitedItem() && (bracelet.getRemainingTime() <= 0)))
++        {
++            return false;
++        }
++        final int id = bracelet.getId();
++        return switch (skill.getId())
++        {
++            case 39165 -> (id == 49791) || (id == 49794) || (id == 90140);
++            case 39166 -> (id == 49792) || (id == 49795) || (id == 90141);
++            case 39167 -> (id == 49793) || (id == 49796) || (id == 90142);
++            default -> false;
++        };
++    }
++
++    @Override
++    public boolean canStart(Creature effector, Creature effected, Skill skill)
++    {
++        return (effector == effected) && canActivate(effected.asPlayer(), skill);
++    }
++
++    @Override
++    public void onStart(Creature effector, Creature effected, Skill skill, Item item)
++    {
++        final Player player = effected.asPlayer();
++        if (player == null)
++        {
++            return;
++        }
++        final var vars = player.getVariables();
++        synchronized (vars)
++        {
++            if (!canActivate(player, skill) || !player.transform(_form, true))
++            {
++                return;
++            }
++            final long now = System.currentTimeMillis();
++            final long next = TimeUtil.getNextTime(6, 30).getTimeInMillis();
++            vars.set(DAILY_REUSE, next);
++            vars.set(CAST_DUEL, player.getDuelId());
++            if (next > now)
++            {
++                player.addTimeStamp(skill, next - now, next);
++                player.disableSkill(skill, next - now);
++            }
++            player.sendPacket(new SkillCoolTime(player));
++        }
++    }
++
++    @Override
++    public void onExit(Creature effector, Creature effected, Skill skill)
++    {
++        if (effected.getTransformationId() == _form)
++        {
++            if (effected.isPlayer())
++            {
++                effected.asPlayer().getVariables().remove(CAST_DUEL);
++            }
++            effected.stopTransformation(false);
++        }
++    }
++}
+diff --git a/dist/game/data/stats/skills/01800-01899.xml b/dist/game/data/stats/skills/01800-01899.xml
+index ef66127e56e8c97b9abf3cb7bfe66abb493bef80..b446d79fec0c3166ce429fe30942ae18481927df 100644
+--- a/dist/game/data/stats/skills/01800-01899.xml
++++ b/dist/game/data/stats/skills/01800-01899.xml
+@@ -250,6 +250,9 @@
+ 		<!-- For 20 min., P. Atk. +15% -->
+ 		<icon>icon.skill1068</icon>
+ 		<operateType>A2</operateType>
++		<affectScope>SINGLE</affectScope>
++		<abnormalType>PA_UP</abnormalType>
++		<abnormalLevel>3</abnormalLevel>
+ 		<targetType>TARGET</targetType>
+ 		<abnormalTime>1200</abnormalTime>
+ 		<castRange>400</castRange>
+@@ -261,7 +264,7 @@
+ 		<reuseDelay>2000</reuseDelay>
+ 		<effects>
+ 			<effect name="PhysicalAttack">
+-				<value>15</value>
++				<amount>15</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+ 		</effects>
+@@ -270,6 +273,9 @@
+ 		<!-- For 20 min., P. Def. +15% -->
+ 		<icon>icon.skill1040</icon>
+ 		<operateType>A2</operateType>
++		<affectScope>SINGLE</affectScope>
++		<abnormalType>PD_UP</abnormalType>
++		<abnormalLevel>3</abnormalLevel>
+ 		<targetType>TARGET</targetType>
+ 		<abnormalTime>1200</abnormalTime>
+ 		<castRange>400</castRange>
+@@ -281,7 +287,7 @@
+ 		<reuseDelay>2000</reuseDelay>
+ 		<effects>
+ 			<effect name="PhysicalDefence">
+-				<value>15</value>
++				<amount>15</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+ 		</effects>
+@@ -290,6 +296,9 @@
+ 		<!-- For 20 min., Speed +33 -->
+ 		<icon>icon.skill1204</icon>
+ 		<operateType>A2</operateType>
++		<affectScope>SINGLE</affectScope>
++		<abnormalType>SPEED_UP</abnormalType>
++		<abnormalLevel>2</abnormalLevel>
+ 		<targetType>TARGET</targetType>
+ 		<abnormalTime>1200</abnormalTime>
+ 		<castRange>400</castRange>
+@@ -301,7 +310,7 @@
+ 		<reuseDelay>2000</reuseDelay>
+ 		<effects>
+ 			<effect name="Speed">
+-				<value>33</value>
++				<amount>33</amount>
+ 			</effect>
+ 		</effects>
+ 	</skill>
+@@ -309,11 +318,16 @@
+ 		<!-- Teleports to the nearest village. Cannot be used in special places such as the GM Consultation Service. -->
+ 		<icon>Icon.skill1050</icon>
+ 		<operateType>A1</operateType>
++		<affectScope>SINGLE</affectScope>
++		<targetType>SELF</targetType>
+ 		<hitTime>1500</hitTime>
+ 		<isMagic>1</isMagic> <!-- Magic Skill -->
+ 		<mpConsume>10</mpConsume>
+ 		<mpInitialConsume>2</mpInitialConsume>
+ 		<reuseDelay>75000</reuseDelay>
++		<conditions>
++			<condition name="OpCanEscape" />
++		</conditions>
+ 		<effects>
+ 			<effect name="Escape">
+ 				<escapeType>TOWN</escapeType>
+@@ -324,6 +338,9 @@
+ 		<!-- For 20 min., P. Critical Rate +30% -->
+ 		<icon>icon.skill1077</icon>
+ 		<operateType>A2</operateType>
++		<affectScope>SINGLE</affectScope>
++		<abnormalType>CRITICAL_PROB_UP</abnormalType>
++		<abnormalLevel>3</abnormalLevel>
+ 		<targetType>TARGET</targetType>
+ 		<abnormalTime>1200</abnormalTime>
+ 		<castRange>400</castRange>
+@@ -335,7 +352,7 @@
+ 		<reuseDelay>2000</reuseDelay>
+ 		<effects>
+ 			<effect name="CriticalRate">
+-				<value>30</value>
++				<amount>30</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+ 		</effects>
+@@ -344,6 +361,9 @@
+ 		<!-- For 20 min., P. Critical Damage +35% -->
+ 		<icon>icon.skill1242</icon>
+ 		<operateType>A2</operateType>
++		<affectScope>SINGLE</affectScope>
++		<abnormalType>CRITICAL_DMG_UP</abnormalType>
++		<abnormalLevel>3</abnormalLevel>
+ 		<targetType>TARGET</targetType>
+ 		<abnormalTime>1200</abnormalTime>
+ 		<castRange>400</castRange>
+@@ -355,7 +375,7 @@
+ 		<reuseDelay>2000</reuseDelay>
+ 		<effects>
+ 			<effect name="CriticalDamage">
+-				<value>35</value>
++				<amount>35</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+ 		</effects>
+@@ -364,6 +384,9 @@
+ 		<!-- For 20 min., P. Accuracy +4 -->
+ 		<icon>icon.skill1240</icon>
+ 		<operateType>A2</operateType>
++		<affectScope>SINGLE</affectScope>
++		<abnormalType>HIT_UP</abnormalType>
++		<abnormalLevel>3</abnormalLevel>
+ 		<targetType>TARGET</targetType>
+ 		<abnormalTime>1200</abnormalTime>
+ 		<castRange>400</castRange>
+@@ -375,7 +398,7 @@
+ 		<reuseDelay>2000</reuseDelay>
+ 		<effects>
+ 			<effect name="Accuracy">
+-				<value>4</value>
++				<amount>4</amount>
+ 			</effect>
+ 		</effects>
+ 	</skill>
+@@ -383,6 +406,7 @@
+ 		<!-- Momentarily recovers the target's HP. Power 301. -->
+ 		<icon>icon.skill1011</icon>
+ 		<operateType>A1</operateType>
++		<affectScope>SINGLE</affectScope>
+ 		<targetType>TARGET</targetType>
+ 		<castRange>600</castRange>
+ 		<effectPoint>301</effectPoint>
+@@ -401,6 +425,9 @@
+ 		<!-- For 20 min., Atk. Spd. +33% -->
+ 		<icon>icon.skill1086</icon>
+ 		<operateType>A2</operateType>
++		<affectScope>SINGLE</affectScope>
++		<abnormalType>ATTACK_TIME_DOWN</abnormalType>
++		<abnormalLevel>2</abnormalLevel>
+ 		<targetType>TARGET</targetType>
+ 		<abnormalTime>1200</abnormalTime>
+ 		<castRange>400</castRange>
+@@ -412,7 +439,7 @@
+ 		<reuseDelay>2000</reuseDelay>
+ 		<effects>
+ 			<effect name="PhysicalAttackSpeed">
+-				<value>33</value>
++				<amount>33</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+ 		</effects>
+@@ -421,6 +448,9 @@
+ 		<!-- For 20 min., Casting Spd. +30% -->
+ 		<icon>icon.skill1085</icon>
+ 		<operateType>A2</operateType>
++		<affectScope>SINGLE</affectScope>
++		<abnormalType>CASTING_TIME_DOWN</abnormalType>
++		<abnormalLevel>3</abnormalLevel>
+ 		<targetType>TARGET</targetType>
+ 		<abnormalTime>1200</abnormalTime>
+ 		<castRange>400</castRange>
+@@ -432,7 +462,7 @@
+ 		<reuseDelay>2000</reuseDelay>
+ 		<effects>
+ 			<effect name="MagicalAttackSpeed">
+-				<value>30</value>
++				<amount>30</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+ 		</effects>
+@@ -441,6 +471,9 @@
+ 		<!-- For 20 min., with a certain chance, absorbs 9% of inflicted damage as HP. -->
+ 		<icon>icon.skill1268</icon>
+ 		<operateType>A2</operateType>
++		<affectScope>SINGLE</affectScope>
++		<abnormalType>VAMPIRIC_ATTACK</abnormalType>
++		<abnormalLevel>4</abnormalLevel>
+ 		<targetType>TARGET</targetType>
+ 		<abnormalTime>1200</abnormalTime>
+ 		<castRange>400</castRange>
+@@ -461,6 +494,9 @@
+ 		<!-- For 20 min., M. Atk. +75% -->
+ 		<icon>icon.skill1059</icon>
+ 		<operateType>A2</operateType>
++		<affectScope>SINGLE</affectScope>
++		<abnormalType>MA_UP</abnormalType>
++		<abnormalLevel>3</abnormalLevel>
+ 		<targetType>TARGET</targetType>
+ 		<abnormalTime>1200</abnormalTime>
+ 		<castRange>400</castRange>
+@@ -481,6 +517,9 @@
+ 		<!-- For 20 min., P. Skill MP Consumption -20%, M. Skill MP Consumption -10%, Song/ Dance MP Consumption -20%. -->
+ 		<icon>icon.skill1397</icon>
+ 		<operateType>A2</operateType>
++		<affectScope>SINGLE</affectScope>
++		<abnormalType>CHEAP_MAGIC</abnormalType>
++		<abnormalLevel>3</abnormalLevel>
+ 		<targetType>TARGET</targetType>
+ 		<abnormalTime>1200</abnormalTime>
+ 		<castRange>400</castRange>
+@@ -493,6 +532,7 @@
+ 		<effects>
+ 			<effect name="MagicMpCost">
+ 				<amount>-10</amount>
++				<mode>PER</mode>
+ 				<magicType>1</magicType>
+ 			</effect>
+ 			<effect name="MagicMpCost">
+@@ -511,6 +551,9 @@
+ 		<!-- For 20 min., P. Evasion +4 -->
+ 		<icon>icon.skill1087</icon>
+ 		<operateType>A2</operateType>
++		<affectScope>SINGLE</affectScope>
++		<abnormalType>AVOID_UP</abnormalType>
++		<abnormalLevel>4</abnormalLevel>
+ 		<targetType>TARGET</targetType>
+ 		<abnormalTime>1200</abnormalTime>
+ 		<castRange>400</castRange>
+@@ -530,6 +573,9 @@
+ 		<!-- For 20 min., overweight limit +9000 -->
+ 		<icon>icon.skill1257</icon>
+ 		<operateType>A2</operateType>
++		<affectScope>SINGLE</affectScope>
++		<abnormalType>DECREASE_WEIGHT_PENALTY</abnormalType>
++		<abnormalLevel>3</abnormalLevel>
+ 		<targetType>TARGET</targetType>
+ 		<abnormalTime>1200</abnormalTime>
+ 		<castRange>400</castRange>
+@@ -540,7 +586,7 @@
+ 		<mpInitialConsume>2</mpInitialConsume>
+ 		<reuseDelay>2000</reuseDelay>
+ 		<effects>
+-			<effect name="WeightLimit">
++			<effect name="WeightPenalty">
+ 				<amount>9000</amount>
+ 			</effect>
+ 		</effects>
+@@ -549,6 +595,8 @@
+ 		<!-- Recovers MP up to 94 power depending on the target's level. -->
+ 		<icon>icon.skill1013</icon>
+ 		<operateType>A1</operateType>
++		<affectScope>SINGLE</affectScope>
++		<magicLevel>52</magicLevel>
+ 		<targetType>TARGET</targetType>
+ 		<castRange>400</castRange>
+ 		<effectPoint>655</effectPoint>
+@@ -567,6 +615,7 @@
+ 		<!-- Momentarily recovers the target's HP. Power 506. -->
+ 		<icon>icon.skill1217</icon>
+ 		<operateType>A1</operateType>
++		<affectScope>SINGLE</affectScope>
+ 		<targetType>TARGET</targetType>
+ 		<castRange>600</castRange>
+ 		<effectPoint>365</effectPoint>
+diff --git a/dist/game/data/stats/skills/39100-39199.xml b/dist/game/data/stats/skills/39100-39199.xml
+index 53daa5686ee25e665ff3c61505d3c607080bb3b7..4258941dc8475bbddeabda8f5dd838d4717782c5 100644
+--- a/dist/game/data/stats/skills/39100-39199.xml
++++ b/dist/game/data/stats/skills/39100-39199.xml
+@@ -1824,23 +1824,77 @@
+ 	<skill id="39165" toLevel="1" name="Transformation into a Prophet">
+ 		<!-- Transformation into a Prophet. Attacking is not possible. Can be used once a day. When used during a duel, the Buff is removed after duel ends. -->
+ 		<icon>icon.skilltransform1</icon>
+-		<operateType>A1</operateType>
++		<operateType>A2</operateType>
+ 		<effectPoint>0</effectPoint>
+ 		<hitTime>1000</hitTime>
++		<targetType>SELF</targetType>
++		<affectScope>SINGLE</affectScope>
++		<abnormalType>CHANGEBODY</abnormalType>
++		<abnormalTime>14400</abnormalTime>
++		<reuseDelayGroup>39165</reuseDelayGroup>
++		<blockedInOlympiad>true</blockedInOlympiad>
++		<deleteAbnormalOnLeave>true</deleteAbnormalOnLeave>
++		<conditions>
++			<condition name="CanTransform">
++				<transformId>20165</transformId>
++			</condition>
++			<condition name="SpiritBraceletReady" />
++		</conditions>
++		<effects>
++			<effect name="SpiritBraceletTransform">
++				<transformationId>20165</transformationId>
++			</effect>
++		</effects>
+ 	</skill>
+ 	<skill id="39166" toLevel="1" name="Transformation into a Shillien Elder">
+ 		<!-- Transformation into a Shillien Elder. Attacking is not possible. Can be used once a day. When used during a duel, the Buff is removed after duel ends. -->
+ 		<icon>icon.skilltransform1</icon>
+-		<operateType>A1</operateType>
++		<operateType>A2</operateType>
+ 		<effectPoint>0</effectPoint>
+ 		<hitTime>1000</hitTime>
++		<targetType>SELF</targetType>
++		<affectScope>SINGLE</affectScope>
++		<abnormalType>CHANGEBODY</abnormalType>
++		<abnormalTime>14400</abnormalTime>
++		<reuseDelayGroup>39165</reuseDelayGroup>
++		<blockedInOlympiad>true</blockedInOlympiad>
++		<deleteAbnormalOnLeave>true</deleteAbnormalOnLeave>
++		<conditions>
++			<condition name="CanTransform">
++				<transformId>20166</transformId>
++			</condition>
++			<condition name="SpiritBraceletReady" />
++		</conditions>
++		<effects>
++			<effect name="SpiritBraceletTransform">
++				<transformationId>20166</transformationId>
++			</effect>
++		</effects>
+ 	</skill>
+ 	<skill id="39167" toLevel="1" name="Transformation into an Elven Elder">
+ 		<!-- Transformation into an Elven Elder. Attacking is not possible. Can be used once a day. When used during a duel, the Buff is removed after duel ends. -->
+ 		<icon>icon.skilltransform1</icon>
+-		<operateType>A1</operateType>
++		<operateType>A2</operateType>
+ 		<effectPoint>0</effectPoint>
+ 		<hitTime>1000</hitTime>
++		<targetType>SELF</targetType>
++		<affectScope>SINGLE</affectScope>
++		<abnormalType>CHANGEBODY</abnormalType>
++		<abnormalTime>14400</abnormalTime>
++		<reuseDelayGroup>39165</reuseDelayGroup>
++		<blockedInOlympiad>true</blockedInOlympiad>
++		<deleteAbnormalOnLeave>true</deleteAbnormalOnLeave>
++		<conditions>
++			<condition name="CanTransform">
++				<transformId>20167</transformId>
++			</condition>
++			<condition name="SpiritBraceletReady" />
++		</conditions>
++		<effects>
++			<effect name="SpiritBraceletTransform">
++				<transformationId>20167</transformationId>
++			</effect>
++		</effects>
+ 	</skill>
+ 	<skill id="39168" toLevel="1" name="Gift of Sated Spirit">
+ 		<icon>icon.BranchSys.icon.br_lucky_bag_i00</icon>
+diff --git a/dist/game/data/stats/transformations/20165.xml b/dist/game/data/stats/transformations/20165.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..8c2c5f6c84b0e9a14cad4f53dace920fffd4834b
+--- /dev/null
++++ b/dist/game/data/stats/transformations/20165.xml
+@@ -0,0 +1,47 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/transformations.xsd">
++	<transform id="20165" displayId="165" type="NON_COMBAT" can_swim="0" normal_attackable="0">
++		<Male>
++			<common>
++				<base range="20" attackSpeed="300" attackType="SWORD" critRate="5" mAtk="5" pAtk="5" randomDamage="10" />
++				<collision radius="20" height="29" />
++				<moving walk="50" run="137" waterWalk="50" waterRun="50" flyWalk="0" flyRun="0" unknownWalk="0" unknownRun="0" />
++			</common>
++			<actions>1 3 4 5 6 7 8 9 11 15 16 17 18 19 21 22 23 32 36 39 40 41 42 43 44 45 46 47 48 50 52 53 54 55 56 57 63 64 65 70 86 1000 1001 1003 1004 1005 1006 1007 1008 1009 1010 1011 1012 1013 1014 1015 1016 1017 1018 1019 1020 1021 1022 1023 1024 1025 1026 1027 1028 1029 1030 1031 1032 1033 1034 1035 1036 1037 1038 1039 1040 1041 1042 1043 1044 1045 1046 1047 1048 1049 1050 1051 1052 1053 1054 1055 1056 1057 1058 1059 1060 1061 1062 1063 1064 1065 1066 1067 1068 1069 1070 1071 1072 1073 1074 1075 1076 1077 1078 1079 1080 1081 1082 1083 1084 1089 1090 1091 1092 1093 1094 1095 1096 1097 1098 5000 5001 5002 5003 5004 5005 5006 5007 5008 5009 5010 5011 5012 5013 5014 5015 5016 1099 1100 1101 1102 1103 1104 1106 1107 1108 1109 1110 1111 1113 1114 1115 1116 1117 1118 1120 1121</actions>
++			<skills>
++				<skill id="619" level="1" /> <!-- Dispel Transform -->
++				<skill id="1810" level="1" />
++				<skill id="1811" level="1" />
++				<skill id="1812" level="1" />
++				<skill id="1813" level="1" />
++				<skill id="1814" level="1" />
++				<skill id="1815" level="1" />
++				<skill id="1816" level="1" />
++				<skill id="1817" level="1" />
++				<skill id="1818" level="1" />
++				<skill id="1819" level="1" />
++			</skills>
++		</Male>
++		<Female>
++			<common>
++				<base range="20" attackSpeed="300" attackType="SWORD" critRate="5" mAtk="5" pAtk="5" randomDamage="10" />
++				<collision radius="20" height="29" />
++				<moving walk="50" run="137" waterWalk="50" waterRun="50" flyWalk="0" flyRun="0" unknownWalk="0" unknownRun="0" />
++			</common>
++			<actions>1 3 4 5 6 7 8 9 11 15 16 17 18 19 21 22 23 32 36 39 40 41 42 43 44 45 46 47 48 50 52 53 54 55 56 57 63 64 65 70 86 1000 1001 1003 1004 1005 1006 1007 1008 1009 1010 1011 1012 1013 1014 1015 1016 1017 1018 1019 1020 1021 1022 1023 1024 1025 1026 1027 1028 1029 1030 1031 1032 1033 1034 1035 1036 1037 1038 1039 1040 1041 1042 1043 1044 1045 1046 1047 1048 1049 1050 1051 1052 1053 1054 1055 1056 1057 1058 1059 1060 1061 1062 1063 1064 1065 1066 1067 1068 1069 1070 1071 1072 1073 1074 1075 1076 1077 1078 1079 1080 1081 1082 1083 1084 1089 1090 1091 1092 1093 1094 1095 1096 1097 1098 5000 5001 5002 5003 5004 5005 5006 5007 5008 5009 5010 5011 5012 5013 5014 5015 5016 1099 1100 1101 1102 1103 1104 1106 1107 1108 1109 1110 1111 1113 1114 1115 1116 1117 1118 1120 1121</actions>
++			<skills>
++				<skill id="619" level="1" /> <!-- Dispel Transform -->
++				<skill id="1810" level="1" />
++				<skill id="1811" level="1" />
++				<skill id="1812" level="1" />
++				<skill id="1813" level="1" />
++				<skill id="1814" level="1" />
++				<skill id="1815" level="1" />
++				<skill id="1816" level="1" />
++				<skill id="1817" level="1" />
++				<skill id="1818" level="1" />
++				<skill id="1819" level="1" />
++			</skills>
++		</Female>
++	</transform>
++</list>
+\ No newline at end of file
+diff --git a/dist/game/data/stats/transformations/20166.xml b/dist/game/data/stats/transformations/20166.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..1026a6efab6960b9a2c0356c57b74bd9657ab11f
+--- /dev/null
++++ b/dist/game/data/stats/transformations/20166.xml
+@@ -0,0 +1,45 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/transformations.xsd">
++	<transform id="20166" displayId="166" type="NON_COMBAT" can_swim="0" normal_attackable="0">
++		<Male>
++			<common>
++				<base range="20" attackSpeed="300" attackType="SWORD" critRate="5" mAtk="5" pAtk="5" randomDamage="10" />
++				<collision radius="20" height="29" />
++				<moving walk="50" run="137" waterWalk="50" waterRun="50" flyWalk="0" flyRun="0" unknownWalk="0" unknownRun="0" />
++			</common>
++			<actions>1 3 4 5 6 7 8 9 11 15 16 17 18 19 21 22 23 32 36 39 40 41 42 43 44 45 46 47 48 50 52 53 54 55 56 57 63 64 65 70 86 1000 1001 1003 1004 1005 1006 1007 1008 1009 1010 1011 1012 1013 1014 1015 1016 1017 1018 1019 1020 1021 1022 1023 1024 1025 1026 1027 1028 1029 1030 1031 1032 1033 1034 1035 1036 1037 1038 1039 1040 1041 1042 1043 1044 1045 1046 1047 1048 1049 1050 1051 1052 1053 1054 1055 1056 1057 1058 1059 1060 1061 1062 1063 1064 1065 1066 1067 1068 1069 1070 1071 1072 1073 1074 1075 1076 1077 1078 1079 1080 1081 1082 1083 1084 1089 1090 1091 1092 1093 1094 1095 1096 1097 1098 5000 5001 5002 5003 5004 5005 5006 5007 5008 5009 5010 5011 5012 5013 5014 5015 5016 1099 1100 1101 1102 1103 1104 1106 1107 1108 1109 1110 1111 1113 1114 1115 1116 1117 1118 1120 1121</actions>
++			<skills>
++				<skill id="619" level="1" /> <!-- Dispel Transform -->
++				<skill id="1810" level="1" />
++				<skill id="1811" level="1" />
++				<skill id="1812" level="1" />
++				<skill id="1813" level="1" />
++				<skill id="1820" level="1" />
++				<skill id="1821" level="1" />
++				<skill id="1815" level="1" />
++				<skill id="1816" level="1" />
++				<skill id="1817" level="1" />
++			</skills>
++		</Male>
++		<Female>
++			<common>
++				<base range="20" attackSpeed="300" attackType="SWORD" critRate="5" mAtk="5" pAtk="5" randomDamage="10" />
++				<collision radius="20" height="29" />
++				<moving walk="50" run="137" waterWalk="50" waterRun="50" flyWalk="0" flyRun="0" unknownWalk="0" unknownRun="0" />
++			</common>
++			<actions>1 3 4 5 6 7 8 9 11 15 16 17 18 19 21 22 23 32 36 39 40 41 42 43 44 45 46 47 48 50 52 53 54 55 56 57 63 64 65 70 86 1000 1001 1003 1004 1005 1006 1007 1008 1009 1010 1011 1012 1013 1014 1015 1016 1017 1018 1019 1020 1021 1022 1023 1024 1025 1026 1027 1028 1029 1030 1031 1032 1033 1034 1035 1036 1037 1038 1039 1040 1041 1042 1043 1044 1045 1046 1047 1048 1049 1050 1051 1052 1053 1054 1055 1056 1057 1058 1059 1060 1061 1062 1063 1064 1065 1066 1067 1068 1069 1070 1071 1072 1073 1074 1075 1076 1077 1078 1079 1080 1081 1082 1083 1084 1089 1090 1091 1092 1093 1094 1095 1096 1097 1098 5000 5001 5002 5003 5004 5005 5006 5007 5008 5009 5010 5011 5012 5013 5014 5015 5016 1099 1100 1101 1102 1103 1104 1106 1107 1108 1109 1110 1111 1113 1114 1115 1116 1117 1118 1120 1121</actions>
++			<skills>
++				<skill id="619" level="1" /> <!-- Dispel Transform -->
++				<skill id="1810" level="1" />
++				<skill id="1811" level="1" />
++				<skill id="1812" level="1" />
++				<skill id="1813" level="1" />
++				<skill id="1820" level="1" />
++				<skill id="1821" level="1" />
++				<skill id="1815" level="1" />
++				<skill id="1816" level="1" />
++				<skill id="1817" level="1" />
++			</skills>
++		</Female>
++	</transform>
++</list>
+\ No newline at end of file
+diff --git a/dist/game/data/stats/transformations/20167.xml b/dist/game/data/stats/transformations/20167.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..c74a33bb2ef63062177e8be7e2e0975e0ca8b4fe
+--- /dev/null
++++ b/dist/game/data/stats/transformations/20167.xml
+@@ -0,0 +1,45 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/transformations.xsd">
++	<transform id="20167" displayId="167" type="NON_COMBAT" can_swim="0" normal_attackable="0">
++		<Male>
++			<common>
++				<base range="20" attackSpeed="300" attackType="SWORD" critRate="5" mAtk="5" pAtk="5" randomDamage="10" />
++				<collision radius="20" height="29" />
++				<moving walk="50" run="137" waterWalk="50" waterRun="50" flyWalk="0" flyRun="0" unknownWalk="0" unknownRun="0" />
++			</common>
++			<actions>1 3 4 5 6 7 8 9 11 15 16 17 18 19 21 22 23 32 36 39 40 41 42 43 44 45 46 47 48 50 52 53 54 55 56 57 63 64 65 70 86 1000 1001 1003 1004 1005 1006 1007 1008 1009 1010 1011 1012 1013 1014 1015 1016 1017 1018 1019 1020 1021 1022 1023 1024 1025 1026 1027 1028 1029 1030 1031 1032 1033 1034 1035 1036 1037 1038 1039 1040 1041 1042 1043 1044 1045 1046 1047 1048 1049 1050 1051 1052 1053 1054 1055 1056 1057 1058 1059 1060 1061 1062 1063 1064 1065 1066 1067 1068 1069 1070 1071 1072 1073 1074 1075 1076 1077 1078 1079 1080 1081 1082 1083 1084 1089 1090 1091 1092 1093 1094 1095 1096 1097 1098 5000 5001 5002 5003 5004 5005 5006 5007 5008 5009 5010 5011 5012 5013 5014 5015 5016 1099 1100 1101 1102 1103 1104 1106 1107 1108 1109 1110 1111 1113 1114 1115 1116 1117 1118 1120 1121</actions>
++			<skills>
++				<skill id="619" level="1" /> <!-- Dispel Transform -->
++				<skill id="1810" level="1" />
++				<skill id="1811" level="1" />
++				<skill id="1812" level="1" />
++				<skill id="1813" level="1" />
++				<skill id="1822" level="1" />
++				<skill id="1823" level="1" />
++				<skill id="1824" level="1" />
++				<skill id="1825" level="1" />
++				<skill id="1826" level="1" />
++			</skills>
++		</Male>
++		<Female>
++			<common>
++				<base range="20" attackSpeed="300" attackType="SWORD" critRate="5" mAtk="5" pAtk="5" randomDamage="10" />
++				<collision radius="20" height="29" />
++				<moving walk="50" run="137" waterWalk="50" waterRun="50" flyWalk="0" flyRun="0" unknownWalk="0" unknownRun="0" />
++			</common>
++			<actions>1 3 4 5 6 7 8 9 11 15 16 17 18 19 21 22 23 32 36 39 40 41 42 43 44 45 46 47 48 50 52 53 54 55 56 57 63 64 65 70 86 1000 1001 1003 1004 1005 1006 1007 1008 1009 1010 1011 1012 1013 1014 1015 1016 1017 1018 1019 1020 1021 1022 1023 1024 1025 1026 1027 1028 1029 1030 1031 1032 1033 1034 1035 1036 1037 1038 1039 1040 1041 1042 1043 1044 1045 1046 1047 1048 1049 1050 1051 1052 1053 1054 1055 1056 1057 1058 1059 1060 1061 1062 1063 1064 1065 1066 1067 1068 1069 1070 1071 1072 1073 1074 1075 1076 1077 1078 1079 1080 1081 1082 1083 1084 1089 1090 1091 1092 1093 1094 1095 1096 1097 1098 5000 5001 5002 5003 5004 5005 5006 5007 5008 5009 5010 5011 5012 5013 5014 5015 5016 1099 1100 1101 1102 1103 1104 1106 1107 1108 1109 1110 1111 1113 1114 1115 1116 1117 1118 1120 1121</actions>
++			<skills>
++				<skill id="619" level="1" /> <!-- Dispel Transform -->
++				<skill id="1810" level="1" />
++				<skill id="1811" level="1" />
++				<skill id="1812" level="1" />
++				<skill id="1813" level="1" />
++				<skill id="1822" level="1" />
++				<skill id="1823" level="1" />
++				<skill id="1824" level="1" />
++				<skill id="1825" level="1" />
++				<skill id="1826" level="1" />
++			</skills>
++		</Female>
++	</transform>
++</list>
+\ No newline at end of file
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+index 131cf78b087192ff30b951ada03394dba6d1b027..3c1fadbb2a67f588b9130c99aae1f34234134877 100644
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -9935,6 +9935,14 @@ public class Player extends Playable
+ 	@Override
+ 	public boolean useMagic(Skill skill, Item item, boolean forceUse, boolean dontMove)
+ 	{
++		// Автобой вызывает useMagic напрямую и подчиняется ограничениям формы.
++		final int form = getTransformationId();
++		if ((form >= 20165) && (form <= 20167) && !hasTransformSkill(skill))
++		{
++			sendPacket(ActionFailed.STATIC_PACKET);
++			return false;
++		}
++
+ 		Skill usedSkill = skill;
+ 		
+ 		// Passive skills cannot be used.
+@@ -11142,6 +11150,12 @@ public class Player extends Playable
+ 				getStatus().startHpMpRegeneration();
+ 			}
+ 			
++			final int form = getTransformationId();
++			if ((_duelId != 0) && (form >= 20165) && (form <= 20167)
++				&& (getVariables().getInt("L2HUB_SPIRIT_BRACELET_CAST_DUEL", 0) == _duelId))
++			{
++				stopSkillEffects(SkillFinishType.REMOVED, 39165 + form - 20165);
++			}
+ 			_isInDuel = false;
+ 			_duelState = Duel.DUELSTATE_NODUEL;
+ 			_duelId = 0;

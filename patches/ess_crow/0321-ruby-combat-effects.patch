@@ -1,0 +1,830 @@
+diff --git a/dist/game/data/scripts/handlers/EffectMasterHandler.java b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+index 2b86b2851ffe020ef28da0a35d58dad47cb46d2b..a36114fcbc3180ac3db0742c7ada32a1e25bdacb 100644
+--- a/dist/game/data/scripts/handlers/EffectMasterHandler.java
++++ b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+@@ -150,6 +150,7 @@ public class EffectMasterHandler
+ 		EffectHandler.getInstance().registerHandler("DebuffBlock", DebuffBlock::new);
+ 		EffectHandler.getInstance().registerHandler("DefenceAttribute", DefenceAttribute::new);
+ 		EffectHandler.getInstance().registerHandler("DefenceCriticalDamage", DefenceCriticalDamage::new);
++		EffectHandler.getInstance().registerHandler("FlatCriticalDamageDefence", FlatCriticalDamageDefence::new);
+ 		EffectHandler.getInstance().registerHandler("DefenceCriticalRate", DefenceCriticalRate::new);
+ 		EffectHandler.getInstance().registerHandler("DefenceIgnoreRemoval", DefenceIgnoreRemoval::new);
+ 		EffectHandler.getInstance().registerHandler("DefenceMagicCriticalDamage", DefenceMagicCriticalDamage::new);
+@@ -465,6 +466,7 @@ public class EffectMasterHandler
+ 		EffectHandler.getInstance().registerHandler("TriggerSkillByAvoid", TriggerSkillByAvoid::new);
+ 		EffectHandler.getInstance().registerHandler("TriggerSkillByCombatPower", TriggerSkillByCombatPower::new);
+ 		EffectHandler.getInstance().registerHandler("TriggerAccessoryOnHit", TriggerAccessoryOnHit::new);
++		EffectHandler.getInstance().registerHandler("TriggerHighRuby", TriggerHighRuby::new);
+ 		EffectHandler.getInstance().registerHandler("TriggerRumielRecovery", TriggerRumielRecovery::new);
+ 		EffectHandler.getInstance().registerHandler("TriggerSkillByDamageDealt", TriggerSkillByDamageDealt::new);
+ 		EffectHandler.getInstance().registerHandler("TriggerSkillByDamageReceived", TriggerSkillByDamageReceived::new);
+diff --git a/dist/game/data/scripts/handlers/skill/effects/FlatCriticalDamageDefence.java b/dist/game/data/scripts/handlers/skill/effects/FlatCriticalDamageDefence.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..973ed86b059d3b9770f6a59be0003a9c5e8236bc
+--- /dev/null
++++ b/dist/game/data/scripts/handlers/skill/effects/FlatCriticalDamageDefence.java
+@@ -0,0 +1,23 @@
++package handlers.skill.effects;
++
++import org.l2jmobius.gameserver.entity.actor.Creature;
++import org.l2jmobius.gameserver.mechanics.effects.AbstractEffect;
++import org.l2jmobius.gameserver.mechanics.skill.Skill;
++import org.l2jmobius.gameserver.mechanics.stats.Stat;
++import org.l2jmobius.gameserver.util.StatSet;
++
++public final class FlatCriticalDamageDefence extends AbstractEffect
++{
++	private final double _amount;
++
++	public FlatCriticalDamageDefence(StatSet params)
++	{
++		_amount = params.getDouble("amount");
++	}
++
++	@Override
++	public void pump(Creature effected, Skill skill)
++	{
++		effected.getStat().mergeAdd(Stat.FLAT_CRITICAL_DAMAGE_REDUCTION, _amount);
++	}
++}
+diff --git a/dist/game/data/scripts/handlers/skill/effects/TriggerHighRuby.java b/dist/game/data/scripts/handlers/skill/effects/TriggerHighRuby.java
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/scripts/handlers/skill/effects/TriggerHighRuby.java
+@@ -0,0 +1,120 @@
++package handlers.skill.effects;
++
++import org.l2jmobius.commons.util.Rnd;
++import org.l2jmobius.gameserver.entity.actor.Creature;
++import org.l2jmobius.gameserver.entity.item.instance.Item;
++import org.l2jmobius.gameserver.mechanics.effects.AbstractEffect;
++import org.l2jmobius.gameserver.mechanics.events.EventType;
++import org.l2jmobius.gameserver.mechanics.events.holders.actor.creature.OnCreatureDamageDealt;
++import org.l2jmobius.gameserver.mechanics.events.holders.actor.creature.OnCreatureDamageReceived;
++import org.l2jmobius.gameserver.mechanics.events.listeners.ConsumerEventListener;
++import org.l2jmobius.gameserver.mechanics.skill.Skill;
++import org.l2jmobius.gameserver.mechanics.skill.SkillCaster;
++import org.l2jmobius.gameserver.mechanics.skill.holders.SkillHolder;
++import org.l2jmobius.gameserver.util.StatSet;
++
++/** Эффекты Рубина для исходящих попаданий и входящей защиты. */
++public final class TriggerHighRuby extends AbstractEffect
++{
++	private final SkillHolder _physical;
++	private final SkillHolder _magic;
++	private final SkillHolder _pvp;
++	private final SkillHolder _defence;
++	private final int _chance;
++	private final int _defenceChance;
++
++	public TriggerHighRuby(StatSet params)
++	{
++		final int rank = params.getInt("skillLevel");
++		_physical = new SkillHolder(50679, rank);
++		_magic = new SkillHolder(50680, rank);
++		_pvp = new SkillHolder(50676, rank);
++		final int defenceRank = rank - 4;
++		_defence = defenceRank > 0 ? new SkillHolder(50820, defenceRank) : null;
++		_chance = params.getInt("chance");
++		_defenceChance = params.getInt("defenceChance", 0);
++	}
++
++	static boolean matchesMode(int skillId, Creature target)
++	{
++		return switch (skillId)
++		{
++			case 50676 -> target.isPlayable();
++			case 50679, 50680 -> target.isAttackable();
++			default -> true;
++		};
++	}
++
++	public static boolean acceptsRangeTarget(Skill skill, Creature target)
++	{
++		return matchesMode(skill.getId(), target);
++	}
++
++	private Skill selectAttack(OnCreatureDamageDealt event)
++	{
++		final Creature attacker = event.getAttacker();
++		final Creature target = event.getTarget();
++		final Skill source = event.getSkill();
++		if ((attacker == null) || (target == null) || !attacker.isPlayable() || (attacker == target)
++			|| attacker.isDead() || target.isDead() || (event.getDamage() <= 0) || event.isDamageOverTime() || event.isReflect()
++			|| ((source != null) && source.isTriggeredSkill()))
++		{
++			return null;
++		}
++		if (target.isPlayable())
++		{
++			return _pvp.getSkill();
++		}
++		return target.isAttackable() ? ((source != null) && source.isMagic() ? _magic : _physical).getSkill() : null;
++	}
++
++	private void onAttack(OnCreatureDamageDealt event)
++	{
++		final Skill proc = selectAttack(event);
++		if ((proc != null) && (Rnd.get(100) < _chance))
++		{
++			SkillCaster.triggerCast(event.getAttacker(), event.getTarget(), proc);
++		}
++	}
++
++	private Skill selectDefence(OnCreatureDamageReceived event)
++	{
++		final Creature victim = event.getTarget();
++		final Creature attacker = event.getAttacker();
++		if ((victim == null) || (attacker == null) || (victim == attacker) || !victim.isPlayable() || victim.isDead()
++			|| (event.getDamage() < 1) || event.isDamageOverTime() || event.isReflect() || event.wasBarrierAbsorbed())
++		{
++			return null;
++		}
++		final Skill proc = _defence == null ? null : _defence.getSkill();
++		return ((proc == null) || victim.isSkillDisabled(proc) || victim.isAffectedBySkill(proc.getId())) ? null : proc;
++	}
++
++	private void onDefend(OnCreatureDamageReceived event)
++	{
++		final Skill proc = selectDefence(event);
++		if ((proc != null) && (Rnd.get(100) < _defenceChance))
++		{
++			SkillCaster.triggerCast(event.getTarget(), event.getTarget(), proc);
++		}
++	}
++
++	@Override
++	public void onStart(Creature effector, Creature effected, Skill skill, Item item)
++	{
++		effected.addListener(new ConsumerEventListener(effected, EventType.ON_CREATURE_DAMAGE_DEALT,
++			(OnCreatureDamageDealt event) -> onAttack(event), this));
++		if (_defence != null)
++		{
++			effected.addListener(new ConsumerEventListener(effected, EventType.ON_CREATURE_DAMAGE_APPLIED,
++				(OnCreatureDamageReceived event) -> onDefend(event), this));
++		}
++	}
++
++	@Override
++	public void onExit(Creature effector, Creature effected, Skill skill)
++	{
++		effected.removeListenerIf(EventType.ON_CREATURE_DAMAGE_DEALT, listener -> listener.getOwner() == this);
++		effected.removeListenerIf(EventType.ON_CREATURE_DAMAGE_APPLIED, listener -> listener.getOwner() == this);
++	}
++}
+diff --git a/dist/game/data/scripts/handlers/skill/targets/affectscope/Range.java b/dist/game/data/scripts/handlers/skill/targets/affectscope/Range.java
+index c3ee3d2d129637000d08ba1d9809165212b01d35..21e874b31ab9ae7172bfac325982f3b5b04083ed 100644
+--- a/dist/game/data/scripts/handlers/skill/targets/affectscope/Range.java
++++ b/dist/game/data/scripts/handlers/skill/targets/affectscope/Range.java
+@@ -20,6 +20,8 @@ import java.util.concurrent.atomic.AtomicInteger;
+ import java.util.function.Consumer;
+ import java.util.function.Predicate;
+ 
++import handlers.skill.effects.TriggerHighRuby;
++
+ import org.l2jmobius.gameserver.entity.Location;
+ import org.l2jmobius.gameserver.entity.World;
+ import org.l2jmobius.gameserver.entity.WorldObject;
+@@ -70,6 +72,11 @@ public class Range implements IAffectScopeHandler
+ 				return false;
+ 			}
+ 			
++			if (!TriggerHighRuby.acceptsRangeTarget(skill, c))
++			{
++				return false;
++			}
++			
+ 			if (!GeoEngine.getInstance().canSeeTarget(target, c))
+ 			{
+ 				return false;
+diff --git a/dist/game/data/stats/items/102800-102899.xml b/dist/game/data/stats/items/102800-102899.xml
+index b36c3490ce589ca941a009d5b05464d921e0de05..d2b1cec39260ecaa78594348ec11d53fcd5ac2d2 100644
+--- a/dist/game/data/stats/items/102800-102899.xml
++++ b/dist/game/data/stats/items/102800-102899.xml
+@@ -110,6 +110,9 @@
+ 		<set name="is_dropable" val="false" />
+ 		<set name="is_sellable" val="false" />
+ 		<set name="is_freightable" val="true" />
++		<skills>
++			<skill id="50824" level="10" /> <!-- Ruby Lv. 10 -->
++		</skills>
+ 	</item>
+ 	<item id="102807" name="Emerald Lv. 1" additionalName="Sealed" type="Armor">
+ 		<set name="gearScoreGroup" val="102807" />
+diff --git a/dist/game/data/stats/skills/50600-50699.xml b/dist/game/data/stats/skills/50600-50699.xml
+index c93c4d90f6fa41bb89949bcbabcf4ec7adaf6785..af65e1f75926fc178350e4cdbac76ff1b4592a4d 100644
+--- a/dist/game/data/stats/skills/50600-50699.xml
++++ b/dist/game/data/stats/skills/50600-50699.xml
+@@ -5520,7 +5520,7 @@
+ 		<effectPoint>-500</effectPoint>
+ 		<hitTime>1000</hitTime>
+ 	</skill>
+-	<skill id="50676" toLevel="8" name="Ruby - Special Property">
++	<skill id="50676" toLevel="10" name="Ruby - Special Property">
+ 		<icon>icon.etc_bm_jewel_ruby_i00</icon>
+ 		<operateType>A1</operateType>
+ 		<targetType>ENEMY_ONLY</targetType>
+@@ -5528,11 +5528,13 @@
+ 			<value level="1">1-0</value>
+ 			<value level="2">1-0</value>
+ 			<value level="3">1-0</value>
+-			<value level="4">1-1</value>
+-			<value level="5">2-1</value>
+-			<value level="6">2-2</value>
+-			<value level="7">3-2</value>
+-			<value level="8">4-2</value>
++			<value level="4">1-2</value>
++			<value level="5">2-2</value>
++			<value level="6">2-3</value>
++			<value level="7">3-3</value>
++			<value level="8">4-3</value>
++			<value level="9">6-0</value>
++			<value level="10">6-0</value>
+ 		</affectLimit>
+ 		<affectObject>NOT_FRIEND</affectObject>
+ 		<affectRange>200</affectRange>
+@@ -5556,6 +5558,8 @@
+ 					<value level="6">1000</value>
+ 					<value level="7">1100</value>
+ 					<value level="8">1200</value>
++					<value level="9">1500</value>
++					<value level="10">1800</value>
+ 				</power>
+ 			</effect>
+ 		</pvpEffects>
+@@ -5573,7 +5577,7 @@
+ 		<operateType>A1</operateType>
+ 		<effectPoint>-500</effectPoint>
+ 	</skill>
+-	<skill id="50679" toLevel="8" name="Ruby">
++	<skill id="50679" toLevel="10" name="Ruby">
+ 		<icon>icon.etc_bm_jewel_ruby_i00</icon>
+ 		<operateType>A1</operateType>
+ 		<targetType>ENEMY_ONLY</targetType>
+@@ -5581,11 +5585,13 @@
+ 			<value level="1">1-0</value>
+ 			<value level="2">1-0</value>
+ 			<value level="3">1-0</value>
+-			<value level="4">1-1</value>
+-			<value level="5">2-1</value>
+-			<value level="6">2-2</value>
+-			<value level="7">3-2</value>
+-			<value level="8">4-2</value>
++			<value level="4">1-2</value>
++			<value level="5">2-2</value>
++			<value level="6">2-3</value>
++			<value level="7">3-3</value>
++			<value level="8">4-3</value>
++			<value level="9">6-0</value>
++			<value level="10">6-0</value>
+ 		</affectLimit>
+ 		<affectObject>NOT_FRIEND</affectObject>
+ 		<affectRange>200</affectRange>
+@@ -5609,11 +5615,13 @@
+ 					<value level="6">6979</value>
+ 					<value level="7">7182</value>
+ 					<value level="8">7385</value>
++					<value level="9">9300</value>
++					<value level="10">11500</value>
+ 				</power>
+ 			</effect>
+ 		</pveEffects>
+ 	</skill>
+-	<skill id="50680" toLevel="8" name="Ruby">
++	<skill id="50680" toLevel="10" name="Ruby">
+ 		<icon>icon.etc_bm_jewel_ruby_i00</icon>
+ 		<operateType>A1</operateType>
+ 		<targetType>ENEMY_ONLY</targetType>
+@@ -5621,11 +5629,13 @@
+ 			<value level="1">1-0</value>
+ 			<value level="2">1-0</value>
+ 			<value level="3">1-0</value>
+-			<value level="4">1-1</value>
+-			<value level="5">2-1</value>
+-			<value level="6">2-2</value>
+-			<value level="7">3-2</value>
+-			<value level="8">4-2</value>
++			<value level="4">1-2</value>
++			<value level="5">2-2</value>
++			<value level="6">2-3</value>
++			<value level="7">3-3</value>
++			<value level="8">4-3</value>
++			<value level="9">6-0</value>
++			<value level="10">6-0</value>
+ 		</affectLimit>
+ 		<affectObject>NOT_FRIEND</affectObject>
+ 		<affectRange>200</affectRange>
+@@ -5649,6 +5659,8 @@
+ 					<value level="6">170</value>
+ 					<value level="7">178</value>
+ 					<value level="8">187</value>
++					<value level="9">225</value>
++					<value level="10">280</value>
+ 				</power>
+ 			</effect>
+ 		</pveEffects>
+diff --git a/dist/game/data/stats/skills/50800-50899.xml b/dist/game/data/stats/skills/50800-50899.xml
+index 02ccffc614105d8ce4f41d6d6d0953e136197f80..f69c2c56e0e8abdaab9de7d0944318c034430443 100644
+--- a/dist/game/data/stats/skills/50800-50899.xml
++++ b/dist/game/data/stats/skills/50800-50899.xml
+@@ -352,7 +352,7 @@
+ 			</effect>
+ 		</effects>
+ 	</skill>
+-	<skill id="50820" toLevel="4" name="Ruby - Special Property (Defense)">
++	<skill id="50820" toLevel="6" name="Ruby - Special Property (Defense)">
+ 		<!-- Level 1: Received damage -1%. Suppression Resistance +1% -->
+ 		<!-- Level 2: Received damage -2%. Suppression Resistance +2% -->
+ 		<!-- Level 3: Received damage -3%. Suppression Resistance +3% -->
+@@ -365,6 +365,8 @@
+ 			<value level="2">2</value>
+ 			<value level="3">3</value>
+ 			<value level="4">4</value>
++			<value level="5">5</value>
++			<value level="6">6</value>
+ 		</abnormalLevel>
+ 		<abnormalTime>5</abnormalTime>
+ 		<abnormalType>RUBY_SPECIAL_DEFENSE</abnormalType>
+@@ -379,6 +381,8 @@
+ 					<value level="2">2</value>
+ 					<value level="3">3</value>
+ 					<value level="4">5</value>
++					<value level="5">7</value>
++					<value level="6">10</value>
+ 				</amount>
+ 			</effect>
+ 			<effect name="PvePhysicalAttackDefenceBonus">
+@@ -387,6 +391,8 @@
+ 					<value level="2">2</value>
+ 					<value level="3">3</value>
+ 					<value level="4">5</value>
++					<value level="5">7</value>
++					<value level="6">10</value>
+ 				</amount>
+ 			</effect>
+ 			<effect name="PvePhysicalSkillDefenceBonus">
+@@ -395,6 +401,8 @@
+ 					<value level="2">2</value>
+ 					<value level="3">3</value>
+ 					<value level="4">5</value>
++					<value level="5">7</value>
++					<value level="6">10</value>
+ 				</amount>
+ 			</effect>
+ 			<effect name="PvpMagicalSkillDefenceBonus">
+@@ -403,6 +411,8 @@
+ 					<value level="2">2</value>
+ 					<value level="3">3</value>
+ 					<value level="4">5</value>
++					<value level="5">7</value>
++					<value level="6">10</value>
+ 				</amount>
+ 			</effect>
+ 			<effect name="PvpPhysicalAttackDefenceBonus">
+@@ -411,6 +421,8 @@
+ 					<value level="2">2</value>
+ 					<value level="3">3</value>
+ 					<value level="4">5</value>
++					<value level="5">7</value>
++					<value level="6">10</value>
+ 				</amount>
+ 			</effect>
+ 			<effect name="PvpPhysicalSkillDefenceBonus">
+@@ -419,30 +431,8 @@
+ 					<value level="2">2</value>
+ 					<value level="3">3</value>
+ 					<value level="4">5</value>
+-				</amount>
+-			</effect>
+-			<effect name="PveRaidPhysicalAttackDefenceBonus">
+-				<amount>
+-					<value level="1">1</value>
+-					<value level="2">2</value>
+-					<value level="3">3</value>
+-					<value level="4">5</value>
+-				</amount>
+-			</effect>
+-			<effect name="PveRaidPhysicalSkillDefenceBonus">
+-				<amount>
+-					<value level="1">1</value>
+-					<value level="2">2</value>
+-					<value level="3">3</value>
+-					<value level="4">5</value>
+-				</amount>
+-			</effect>
+-			<effect name="PveRaidMagicalSkillDefenceBonus">
+-				<amount>
+-					<value level="1">1</value>
+-					<value level="2">2</value>
+-					<value level="3">3</value>
+-					<value level="4">5</value>
++					<value level="5">7</value>
++					<value level="6">10</value>
+ 				</amount>
+ 			</effect>
+ 			<effect name="DefenceTrait">
+@@ -451,6 +441,8 @@
+ 					<value level="2">2</value>
+ 					<value level="3">3</value>
+ 					<value level="4">5</value>
++					<value level="5">7</value>
++					<value level="6">10</value>
+ 				</SUPPRESSION>
+ 			</effect>
+ 			<effect name="PhysicalDefence">
+@@ -459,6 +451,8 @@
+ 					<value level="2">0</value>
+ 					<value level="3">0</value>
+ 					<value level="4">500</value>
++					<value level="5">700</value>
++					<value level="6">1000</value>
+ 				</amount>
+ 				<mode>DIFF</mode>
+ 			</effect>
+@@ -468,10 +462,13 @@
+ 					<value level="2">0</value>
+ 					<value level="3">0</value>
+ 					<value level="4">500</value>
++					<value level="5">700</value>
++					<value level="6">1000</value>
+ 				</amount>
+ 				<mode>DIFF</mode>
+ 			</effect>
+ 		</effects>
++		<shareReuseAcrossLevels>true</shareReuseAcrossLevels>
+ 	</skill>
+ 	<skill id="50821" toLevel="8" name="Aquamarine">
+ 		<!-- Level 1: <font color="00FF00"><Base effect></font>. Atk. Spd. +1%. Casting Spd. +1%. Acquired XP/ SP +3% -->
+@@ -786,7 +783,7 @@
+ 			</effect>
+ 		</effects>
+ 	</skill>
+-	<skill id="50824" toLevel="8" name="Ruby">
++	<skill id="50824" toLevel="10" name="Ruby">
+ 		<!-- Level 1: <font color="00FF00"><Base effect></font>. P. Atk. +50. M. Atk. +50. All received Critical Damage -30. Received AoE Skill Damage -0.3%. <font color="00FF00"><Special effect></font>. <font color="FF8000">Ruby - Special Property (Attack)</font>. When triggered in PvE: Based on your attack type, makes an additional hit to 1 target on attack. - Additional P. attack: Power 5964. - Additional M. attack: Power 130. Trigger rate: 1%. When triggered in PvP: Makes an additional hit with 300 fixed damage to 1 target on attack. Trigger rate: 1% -->
+ 		<!-- Level 2: <font color="00FF00"><Base effect></font>. P. Atk. +100. M. Atk. +100. All received Critical Damage -60. Received AoE Skill Damage -0.6%. <font color="00FF00"><Special effect></font>. <font color="FF8000">Ruby - Special Property (Attack)</font>. When triggered in PvE: Based on your attack type, makes an additional hit to 1 target on attack. - Additional P. attack: Power 6167. - Additional M. attack: Power 138. Trigger rate: 1%. When triggered in PvP: Makes an additional hit with 500 fixed damage to 1 target on attack. Trigger rate: 1% -->
+ 		<!-- Level 3: <font color="00FF00"><Base effect></font>. P. Atk. +150. M. Atk. +150. All received Critical Damage -90. Received AoE Skill Damage -0.9%. <font color="00FF00"><Special effect></font>. <font color="FF8000">Ruby - Special Property (Attack)</font>. When triggered in PvE: Based on your attack type, makes an additional hit to 1 target on attack. - Additional P. attack: Power 6370. - Additional M. attack: Power 146. Trigger rate: 1%. When triggered in PvP: Makes an additional hit with 700 fixed damage to 1 target on attack. Trigger rate: 1% -->
+@@ -808,6 +805,8 @@
+ 					<value level="6">400</value>
+ 					<value level="7">600</value>
+ 					<value level="8">800</value>
++					<value level="9">1500</value>
++					<value level="10">3000</value>
+ 				</amount>
+ 				<mode>DIFF</mode>
+ 			</effect>
+@@ -821,90 +820,45 @@
+ 					<value level="6">400</value>
+ 					<value level="7">600</value>
+ 					<value level="8">800</value>
++					<value level="9">1500</value>
++					<value level="10">3000</value>
+ 				</amount>
+ 				<mode>DIFF</mode>
+ 			</effect>
+-			<effect name="PvePhysicalAttackDamageBonus">
++			<effect name="PvePhysicalAttackDamageBonus" fromLevel="5" toLevel="10">
+ 				<amount>
+ 					<value level="5">1</value>
+ 					<value level="6">3</value>
+ 					<value level="7">5</value>
+ 					<value level="8">8</value>
++					<value level="9">8.5</value>
++					<value level="10">9</value>
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+-			<effect name="PvePhysicalSkillDamageBonus">
++			<effect name="PvePhysicalSkillDamageBonus" fromLevel="5" toLevel="10">
+ 				<amount>
+ 					<value level="5">1</value>
+ 					<value level="6">3</value>
+ 					<value level="7">5</value>
+ 					<value level="8">8</value>
++					<value level="9">8.5</value>
++					<value level="10">9</value>
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+-			<effect name="PveMagicalSkillDamageBonus">
++			<effect name="PveMagicalSkillDamageBonus" fromLevel="5" toLevel="10">
+ 				<amount>
+ 					<value level="5">1</value>
+ 					<value level="6">3</value>
+ 					<value level="7">5</value>
+ 					<value level="8">8</value>
++					<value level="9">8.5</value>
++					<value level="10">9</value>
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+-			<effect name="PveRaidPhysicalAttackDamageBonus">
+-				<amount>
+-					<value level="5">1</value>
+-					<value level="6">3</value>
+-					<value level="7">5</value>
+-					<value level="8">8</value>
+-				</amount>
+-				<mode>PER</mode>
+-			</effect>
+-			<effect name="PveRaidPhysicalSkillDamageBonus">
+-				<amount>
+-					<value level="5">1</value>
+-					<value level="6">3</value>
+-					<value level="7">5</value>
+-					<value level="8">8</value>
+-				</amount>
+-				<mode>PER</mode>
+-			</effect>
+-			<effect name="PveRaidMagicalSkillDamageBonus">
+-				<amount>
+-					<value level="5">1</value>
+-					<value level="6">3</value>
+-					<value level="7">5</value>
+-					<value level="8">8</value>
+-				</amount>
+-				<mode>PER</mode>
+-			</effect>
+-			<effect name="DefenceCriticalDamage">
+-				<amount>
+-					<value level="1">30</value>
+-					<value level="2">60</value>
+-					<value level="3">90</value>
+-					<value level="4">120</value>
+-					<value level="5">200</value>
+-					<value level="6">300</value>
+-					<value level="7">400</value>
+-					<value level="8">500</value>
+-				</amount>
+-				<mode>DIFF</mode>
+-			</effect>
+-			<effect name="DefencePhysicalSkillCriticalDamage">
+-				<amount>
+-					<value level="1">30</value>
+-					<value level="2">60</value>
+-					<value level="3">90</value>
+-					<value level="4">120</value>
+-					<value level="5">200</value>
+-					<value level="6">300</value>
+-					<value level="7">400</value>
+-					<value level="8">500</value>
+-				</amount>
+-				<mode>DIFF</mode>
+-			</effect>
+-			<effect name="DefenceMagicCriticalDamage">
++			<effect name="FlatCriticalDamageDefence">
+ 				<amount>
+ 					<value level="1">30</value>
+ 					<value level="2">60</value>
+@@ -914,8 +868,9 @@
+ 					<value level="6">300</value>
+ 					<value level="7">400</value>
+ 					<value level="8">500</value>
++					<value level="9">600</value>
++					<value level="10">700</value>
+ 				</amount>
+-				<mode>DIFF</mode>
+ 			</effect>
+ 			<effect name="AreaOfEffectDamageDefence">
+ 				<amount>
+@@ -927,40 +882,12 @@
+ 					<value level="6">3</value>
+ 					<value level="7">4</value>
+ 					<value level="8">5</value>
++					<value level="9">5.5</value>
++					<value level="10">6</value>
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+-			<effect name="TriggerSkillByDamageReceived" fromLevel="5" toLevel="8">
+-				<attackerType>Creature</attackerType>
+-				<chance>
+-					<value level="5">1</value>
+-					<value level="6">3</value>
+-					<value level="7">5</value>
+-					<value level="8">8</value>
+-				</chance>
+-				<targetType>SELF</targetType>
+-				<minDamage>1</minDamage>
+-				<skillId>50820</skillId> <!-- Ruby - Special Property (Defense) -->
+-				<skillLevel>
+-					<value level="5">1</value>
+-					<value level="6">2</value>
+-					<value level="7">3</value>
+-					<value level="8">4</value>
+-				</skillLevel>
+-			</effect>
+-			<effect name="TriggerSkillByMagicType">
+-				<magicTypes>0</magicTypes>
+-				<skillId>50679</skillId> <!-- Ruby -->
+-				<skillLevel>
+-					<value level="1">1</value>
+-					<value level="2">2</value>
+-					<value level="3">3</value>
+-					<value level="4">4</value>
+-					<value level="5">5</value>
+-					<value level="6">6</value>
+-					<value level="7">7</value>
+-					<value level="8">8</value>
+-				</skillLevel>
++			<effect name="TriggerHighRuby">
+ 				<chance>
+ 					<value level="1">1</value>
+ 					<value level="2">1</value>
+@@ -970,12 +897,9 @@
+ 					<value level="6">3</value>
+ 					<value level="7">4</value>
+ 					<value level="8">5</value>
++					<value level="9">5</value>
++					<value level="10">5</value>
+ 				</chance>
+-				<targetType>ENEMY_ONLY</targetType>
+-			</effect>
+-			<effect name="TriggerSkillByMagicType">
+-				<magicTypes>1</magicTypes>
+-				<skillId>50680</skillId> <!-- Ruby -->
+ 				<skillLevel>
+ 					<value level="1">1</value>
+ 					<value level="2">2</value>
+@@ -985,74 +909,21 @@
+ 					<value level="6">6</value>
+ 					<value level="7">7</value>
+ 					<value level="8">8</value>
++					<value level="9">9</value>
++					<value level="10">10</value>
+ 				</skillLevel>
+-				<chance>
+-					<value level="1">1</value>
+-					<value level="2">1</value>
+-					<value level="3">1</value>
+-					<value level="4">1</value>
+-					<value level="5">2</value>
+-					<value level="6">3</value>
+-					<value level="7">4</value>
+-					<value level="8">5</value>
+-				</chance>
+-				<targetType>ENEMY_ONLY</targetType>
+-			</effect>
+-			<effect name="TriggerSkillByDamageDealt">
+-				<attackerType>Creature</attackerType>
+-				<minDamage>1</minDamage>
+-				<targetType>TARGET</targetType>
+-				<isCritical>false</isCritical>
+-				<skillId>50676</skillId> <!-- Ruby - Special Property -->
+-				<skillLevel>
+-					<value level="1">1</value>
+-					<value level="2">2</value>
+-					<value level="3">3</value>
+-					<value level="4">4</value>
+-					<value level="5">5</value>
+-					<value level="6">6</value>
+-					<value level="7">7</value>
+-					<value level="8">8</value>
+-				</skillLevel>
+-				<chance>
+-					<value level="1">1</value>
+-					<value level="2">1</value>
+-					<value level="3">1</value>
+-					<value level="4">1</value>
+-					<value level="5">2</value>
+-					<value level="6">3</value>
+-					<value level="7">4</value>
+-					<value level="8">5</value>
+-				</chance>
+-				<allowSkillAttack>true</allowSkillAttack>
+-			</effect>
+-			<effect name="TriggerSkillByDamageDealt">
+-				<attackerType>Creature</attackerType>
+-				<minDamage>1</minDamage>
+-				<targetType>TARGET</targetType>
+-				<isCritical>true</isCritical>
+-				<skillId>50676</skillId> <!-- Ruby - Special Property -->
+-				<skillLevel>
+-					<value level="1">1</value>
+-					<value level="2">2</value>
+-					<value level="3">3</value>
+-					<value level="4">4</value>
+-					<value level="5">5</value>
+-					<value level="6">6</value>
+-					<value level="7">7</value>
+-					<value level="8">8</value>
+-				</skillLevel>
+-				<chance>
+-					<value level="1">1</value>
+-					<value level="2">1</value>
+-					<value level="3">1</value>
+-					<value level="4">1</value>
+-					<value level="5">2</value>
+-					<value level="6">3</value>
+-					<value level="7">4</value>
++				<defenceChance>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">0</value>
++					<value level="4">0</value>
++					<value level="5">1</value>
++					<value level="6">2</value>
++					<value level="7">3</value>
+ 					<value level="8">5</value>
+-				</chance>
+-				<allowSkillAttack>true</allowSkillAttack>
++					<value level="9">5</value>
++					<value level="10">5</value>
++				</defenceChance>
+ 			</effect>
+ 		</effects>
+ 	</skill>
+diff --git a/dist/game/data/xsd/skills.xsd b/dist/game/data/xsd/skills.xsd
+index 8514f2b794559b36817041cbbf4050d1d9c17c1f..8a0d59d59eb21e2e860c12da0e90e0167cd4616d 100644
+--- a/dist/game/data/xsd/skills.xsd
++++ b/dist/game/data/xsd/skills.xsd
+@@ -2970,6 +2970,25 @@
+ 																</xs:complexType>
+ 															</xs:element>
+ 															<xs:element name="cleanseDebuffs" type="xs:boolean" />
++															<xs:element name="defenceChance">
++																<xs:complexType mixed="true">
++																	<xs:sequence minOccurs="0">
++																		<xs:element maxOccurs="unbounded" name="value">
++																			<xs:complexType>
++																				<xs:simpleContent>
++																					<xs:extension base="xs:unsignedByte">
++																						<xs:attribute name="level" type="xs:unsignedByte" use="optional" />
++																						<xs:attribute name="fromLevel" type="xs:unsignedByte" use="optional" />
++																						<xs:attribute name="toLevel" type="xs:unsignedByte" use="optional" />
++																						<xs:attribute name="fromSubLevel" type="xs:unsignedShort" use="optional" />
++																						<xs:attribute name="toSubLevel" type="xs:unsignedShort" use="optional" />
++																					</xs:extension>
++																				</xs:simpleContent>
++																			</xs:complexType>
++																		</xs:element>
++																	</xs:sequence>
++																</xs:complexType>
++															</xs:element>
+ 															<xs:element name="powerModifier" type="xs:decimal" />
+ 															<xs:element name="repeatCount">
+ 																<xs:complexType mixed="true">
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Creature.java b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
+index 2510a954417a3f26c2a803ffde5cf7a7d810873f..e68a7c436117777de8ffa818ac82541abfb6defa 100644
+--- a/java/org/l2jmobius/gameserver/entity/actor/Creature.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
+@@ -5392,6 +5392,14 @@ public abstract class Creature extends WorldObject
+ 			{
+ 				amount = PetramMultiHitDefence.adjust(amount, this, attacker, skill, isDOT, reflect);
+ 			}
++			if (directHit && critical)
++			{
++				final double flatReduction = getStat().getAdd(Stat.FLAT_CRITICAL_DAMAGE_REDUCTION, 0);
++				if (flatReduction > 0)
++				{
++					amount = Math.max(Math.min(1, amount), amount - flatReduction);
++				}
++			}
+ 			boolean absorbed = false;
+ 			if (directHit && dispatcher.hasListener(EventType.ON_CREATURE_DAMAGE_MITIGATED, this))
+ 			{
+diff --git a/java/org/l2jmobius/gameserver/mechanics/stats/Stat.java b/java/org/l2jmobius/gameserver/mechanics/stats/Stat.java
+index 7547339451a4ae8d317a54ba35a2692e11e309a5..0c77137788a411ba564aec4779f021f53b7b48ac 100644
+--- a/java/org/l2jmobius/gameserver/mechanics/stats/Stat.java
++++ b/java/org/l2jmobius/gameserver/mechanics/stats/Stat.java
+@@ -373,7 +373,8 @@ public enum Stat
+ 	CRAFT_RATE("CraftRate"),
+ 	ELIXIR_USAGE_LIMIT("elixirUsageLimit"),
+ 	RESURRECTION_FEE_MODIFIER("resurrectionFeeModifier"),
+-	COMBAT_POWER("combatPower");
++	COMBAT_POWER("combatPower"),
++	FLAT_CRITICAL_DAMAGE_REDUCTION("flatCriticalDamageReduction");
+ 	
+ 	public static final int NUM_STATS = values().length;
+ 	
+diff --git a/java/org/l2jmobius/gameserver/network/serverpackets/ExUserViewInfoParameter.java b/java/org/l2jmobius/gameserver/network/serverpackets/ExUserViewInfoParameter.java
+index d87c7a99e3f71e155144593adf18d857a1c532fe..cc444c296d42120800ebf40d1206e0f9b27e3bb5 100644
+--- a/java/org/l2jmobius/gameserver/network/serverpackets/ExUserViewInfoParameter.java
++++ b/java/org/l2jmobius/gameserver/network/serverpackets/ExUserViewInfoParameter.java
+@@ -554,7 +554,7 @@ public class ExUserViewInfoParameter extends ServerPacket
+ 		
+ 		// Received Basic Critical Damage (num.)
+ 		buffer.writeShort(index++);
+-		buffer.writeInt((int) stat.getValue(Stat.DEFENCE_CRITICAL_DAMAGE_ADD));
++		buffer.writeInt((int) (stat.getValue(Stat.DEFENCE_CRITICAL_DAMAGE_ADD) + stat.getAdd(Stat.FLAT_CRITICAL_DAMAGE_REDUCTION, 0)));
+ 		
+ 		// Received P. Skill Critical Damage (%)
+ 		buffer.writeShort(index++);
+@@ -562,7 +562,7 @@ public class ExUserViewInfoParameter extends ServerPacket
+ 		
+ 		// Received P. Skill Critical Damage (num.)
+ 		buffer.writeShort(index++);
+-		buffer.writeInt((int) stat.getValue(Stat.DEFENCE_PHYSICAL_SKILL_CRITICAL_DAMAGE_ADD));
++		buffer.writeInt((int) (stat.getValue(Stat.DEFENCE_PHYSICAL_SKILL_CRITICAL_DAMAGE_ADD) + stat.getAdd(Stat.FLAT_CRITICAL_DAMAGE_REDUCTION, 0)));
+ 		
+ 		// Received M. Skill Critical Damage (%)
+ 		buffer.writeShort(index++);
+@@ -570,7 +570,7 @@ public class ExUserViewInfoParameter extends ServerPacket
+ 		
+ 		// Received M. Skill Critical Damage (num.)
+ 		buffer.writeShort(index++);
+-		buffer.writeInt((int) stat.getValue(Stat.DEFENCE_MAGIC_CRITICAL_DAMAGE_ADD));
++		buffer.writeInt((int) (stat.getValue(Stat.DEFENCE_MAGIC_CRITICAL_DAMAGE_ADD) + stat.getAdd(Stat.FLAT_CRITICAL_DAMAGE_REDUCTION, 0)));
+ 		
+ 		// ################################## RECOVERY ##############################
+ 		// HP ReCovery Potions' Effect (%)

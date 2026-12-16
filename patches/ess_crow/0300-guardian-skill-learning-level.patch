@@ -1,0 +1,125 @@
+--- a/dist/game/data/stats/skills/49400-49499.xml
++++ b/dist/game/data/stats/skills/49400-49499.xml
+@@ -153,10 +153,12 @@
+ 		<abnormalLevel>
+ 			<value level="1">1</value>
+ 			<value level="2">2</value>
+-		</abnormalLevel>
+-		<abnormalTime>
+-			<value level="1">120</value>
+-			<value level="2">180</value>
++			<value level="3">3</value>
++		</abnormalLevel>
++		<abnormalTime>
++			<value level="1">120</value>
++			<value level="2">180</value>
++			<value level="3">240</value>
+ 		</abnormalTime>
+ 		<abnormalType>PET_PROTECTION</abnormalType>
+ 		<affectScope>SINGLE</affectScope>
+@@ -168,8 +170,9 @@
+ 		<effects>
+ 			<effect name="MaxHp">
+ 				<amount>
+-					<value level="1">500</value>
+-					<value level="2">1000</value>
++					<value level="1">1000</value>
++					<value level="2">2000</value>
++					<value level="3">3000</value>
+ 				</amount>
+ 				<mode>DIFF</mode>
+ 			</effect>
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/pet/RequestExAcquirePetSkill.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/pet/RequestExAcquirePetSkill.java
+@@ -21,7 +21,6 @@
+ package org.l2jmobius.gameserver.network.clientpackets.pet;
+ 
+ import java.util.List;
+-import java.util.Optional;
+ 
+ import org.l2jmobius.gameserver.data.xml.PetAcquireList;
+ import org.l2jmobius.gameserver.data.xml.SkillData;
+@@ -67,39 +66,52 @@
+ 		
+ 		synchronized (pet)
+ 		{
+-			final Skill skill = SkillData.getInstance().getSkill(skillId, skillLevel);
+-			if ((skill == null) || (skill.getLevel() != skillLevel) || (pet.getSkillLevel(skillId) >= skillLevel))
++			final boolean learned = learnSkill(player, pet);
++			player.sendPacket(new ExPetSkillList(false, pet));
++			player.sendPacket(new ExAcquirePetSkillResult(skillId, skillLevel, learned));
++		}
++	}
++
++	private boolean learnSkill(Player player, Pet pet)
++	{
++		final Skill skill = SkillData.getInstance().getSkill(skillId, skillLevel);
++		// Pet.getSkillLevel считает боевой уровень от уровня стража. Здесь нужна изученная ступень.
++		final Skill known = pet.getKnownSkill(skillId);
++		if ((skill == null) || (skill.getLevel() != skillLevel) || ((known != null) && (known.getLevel() >= skillLevel)))
++		{
++			return false;
++		}
++
++		final List<PetSkillAcquireHolder> catalogue = PetAcquireList.getInstance().getSkills(pet.getPetData().getType());
++		if (catalogue == null)
++		{
++			return false;
++		}
++		final PetSkillAcquireHolder entry = catalogue.stream()
++			.filter(candidate -> (candidate.getSkillId() == skillId) && (candidate.getSkillLevel() == skillLevel))
++			.findFirst().orElse(null);
++		if ((entry == null) || (pet.getLevel() < entry.getReqLvl()) || (pet.getEvolveLevel() < entry.getEvolve()))
++		{
++			return false;
++		}
++
++		boolean paid = entry.getItems().isEmpty();
++		for (ItemHolder item : entry.getItems())
++		{
++			if ((player.getInventory().getInventoryItemCount(item.getId(), -1, false) >= item.getCount())
++				&& player.destroyItemByItemId(ItemProcessType.FEE, item.getId(), item.getCount(), null, true))
+ 			{
+-				return;
+-			}
+-			
+-			final Optional<PetSkillAcquireHolder> reqSkill = PetAcquireList.getInstance().getSkills(pet.getPetData().getType()).stream().filter(it -> (it.getSkillId() == skillId) && (it.getSkillLevel() == skillLevel)).findFirst();
+-			if (reqSkill.isPresent())
+-			{
+-				// If no items are needed, learning is allowed directly.
+-				final List<ItemHolder> requiredItems = reqSkill.get().getItems();
+-				if (requiredItems.isEmpty())
+-				{
+-					pet.addSkill(skill);
+-					pet.storePetSkills(skillId, skillLevel);
+-					player.sendPacket(new ExPetSkillList(false, pet));
+-					player.sendPacket(new ExAcquirePetSkillResult(skillId, skillLevel, true));
+-					return;
+-				}
+-			
+-				// If items are needed, check and deduct all necessary items.
+-				for (ItemHolder item : requiredItems)
+-				{
+-					if (player.destroyItemByItemId(ItemProcessType.FEE, item.getId(), item.getCount(), null, true))
+-					{
+-						pet.addSkill(skill);
+-						pet.storePetSkills(skillId, skillLevel);
+-						player.sendPacket(new ExPetSkillList(false, pet));
+-						player.sendPacket(new ExAcquirePetSkillResult(skillId, skillLevel, true));
+-						break;
+-					}
+-				}
++				paid = true;
++				break;
+ 			}
+ 		}
++		if (!paid)
++		{
++			return false;
++		}
++
++		pet.addSkill(skill);
++		pet.storePetSkills(skillId, skillLevel);
++		return true;
+ 	}
+ }

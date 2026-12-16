@@ -1,0 +1,178 @@
+diff --git a/dist/game/data/scripts/instances/WaterTemple/WaterTemple.java b/dist/game/data/scripts/instances/WaterTemple/WaterTemple.java
+--- a/dist/game/data/scripts/instances/WaterTemple/WaterTemple.java
++++ b/dist/game/data/scripts/instances/WaterTemple/WaterTemple.java
+@@ -138,6 +138,36 @@
+ 		return canUseTempleGuide(player, npc) ? npc.getId() + ".html" : null;
+ 	}
+ 
++	private static boolean activeStage(Instance world, int stage)
++	{
++		return (world != null) && (world.getTemplateId() == TEMPLATE_ID) && (world.getRemainingTime() > 0) &&
++			(world.getParameters().getInt("stage", 0) == stage);
++	}
++
++	private static boolean hasLivingFinalBoss(Instance world)
++	{
++		final Npc aber = world.getNpc(ABER);
++		final Npc elle = world.getNpc(ELLE);
++		return ((aber != null) && !aber.isDead()) || ((elle != null) && !elle.isDead());
++	}
++
++	private static boolean claimTimedStage(Instance world, int stage, String key)
++	{
++		if (world == null)
++		{
++			return false;
++		}
++		synchronized (world)
++		{
++			if (!activeStage(world, stage) || world.getParameters().getBoolean(key, false))
++			{
++				return false;
++			}
++			world.setParameter(key, true);
++			return true;
++		}
++	}
++
+ 	@Override
+ 	public String onEvent(String event, Npc npc, Player player)
+ 	{
+@@ -163,8 +193,12 @@
+ 			}
+ 			case "EROSION_SPAWN":
+ 			{
++				if ((npc == null) || (player != null))
++				{
++					break;
++				}
+ 				final Instance world = npc.getInstanceWorld();
+-				if ((world != null) && (world.getNpc(EROSION_PRIEST) == null))
++				if (activeStage(world, 4) && (world.getNpc(EROSION_PRIEST) == null) && hasLivingFinalBoss(world))
+ 				{
+ 					world.spawnGroup("ErosionPriest");
+ 					startQuestTimer("EROSION_SPAWN", 80000, npc, null);
+@@ -173,8 +207,12 @@
+ 			}
+ 			case "START_SPAWN":
+ 			{
++				if ((npc == null) || (player != null))
++				{
++					break;
++				}
+ 				final Instance world = npc.getInstanceWorld();
+-				if (world != null)
++				if ((npc.getId() == AOS) && claimTimedStage(world, 1, "WaterTempleFirstWave"))
+ 				{
+ 					world.getPlayers().forEach(p -> p.sendPacket(new ExSendUIEvent(p, false, false, (int) (world.getRemainingTime() / 1000), 0, NpcStringId.WATER_TEMPLE_S_REMAINING_TIME)));
+ 					world.broadcastPacket(new ExShowScreenMessage(NpcStringId.PLEASE_KILL_THE_MONSTERS_THAT_THREATEN_OUR_MOTHER_TREE, 2, 10000, true));
+@@ -188,8 +226,13 @@
+ 			}
+ 			case "FINAL_BOSS":
+ 			{
++				if ((npc == null) || (player != null))
++				{
++					break;
++				}
+ 				final Instance world = npc.getInstanceWorld();
+-				if (world != null)
++				if (((npc.getId() == TEMPLE_GUARDIAN_WARRIOR) || (npc.getId() == TEMPLE_GUARDIAN_WIZARD)) &&
++					claimTimedStage(world, 4, "WaterTempleFinalBoss"))
+ 				{
+ 					int randomChance = Rnd.get(100);
+ 					if (randomChance < PLUS_BOSS_CHANCE)
+@@ -289,35 +332,24 @@
+ 			return;
+ 		}
+ 		
+-		int currentStage = world.getParameters().getInt("stage", 0);
+ 		switch (npc.getId())
+ 		{
+ 			case TROOP_CHIEFT:
+ 			case WATER_SLIME:
+ 			{
+-				handleStage(world, currentStage, 1, FLOOD_STAGE_1, "Stage1", "Stage2", NpcStringId.TO_THE_UPPER_LEVEL_WHERE_MONSTERS_SEEKING_THE_WATER_SPIRIT_S_POWER_DWELL);
+-				WATER_ZONE_1.setEnabled(true, world.getId());
++				handleStage(world, 1, Rnd.get(100), WATER_ZONE_1, FLOOD_STAGE_1, "Stage1", "Stage2", NpcStringId.TO_THE_UPPER_LEVEL_WHERE_MONSTERS_SEEKING_THE_WATER_SPIRIT_S_POWER_DWELL, null);
+ 				break;
+ 			}
+ 			case BREATH_WATER:
+ 			case UNDINE:
+ 			{
+-				handleStage(world, currentStage, 2, FLOOD_STAGE_2, "Stage2", "Stage3", NpcStringId.WHERE_MONSTERS_REVEAL_THEIR_TRUE_FACES);
+-				WATER_ZONE_2.setEnabled(true, world.getId());
++				handleStage(world, 2, Rnd.get(100), WATER_ZONE_2, FLOOD_STAGE_2, "Stage2", "Stage3", NpcStringId.WHERE_MONSTERS_REVEAL_THEIR_TRUE_FACES, null);
+ 				break;
+ 			}
+ 			case TEMPLE_GUARDIAN_WARRIOR:
+ 			case TEMPLE_GUARDIAN_WIZARD:
+ 			{
+-				if ((Rnd.get(100) < FLOOD_CHANCE) && (currentStage == 3))
+-				{
+-					world.broadcastPacket(new OnEventTrigger(FLOOD_STAGE_3, true));
+-					WATER_ZONE_3.setEnabled(true, world.getId());
+-					world.getParameters().set("stage", currentStage + 1);
+-					world.despawnGroup("Stage3");
+-					sendEarthquake(world);
+-					startQuestTimer("FINAL_BOSS", 4000, npc, killer);
+-				}
++				handleStage(world, 3, Rnd.get(100), WATER_ZONE_3, FLOOD_STAGE_3, "Stage3", null, null, npc);
+ 				break;
+ 			}
+ 			case ABER:
+@@ -344,31 +376,40 @@
+ 		}
+ 	}
+ 	
+-	private void handleStage(Instance world, int currentStage, int requiredStage, int floodStage, String despawnGroup, String spawnGroup, NpcStringId message)
+-	{
+-		if ((Rnd.get(100) < FLOOD_CHANCE) && (currentStage == requiredStage))
+-		{
++	private void handleStage(Instance world, int requiredStage, int roll, ZoneType waterZone, int floodStage,
++		String despawnGroup, String spawnGroup, NpcStringId message, Npc defeated)
++	{
++		if (roll >= FLOOD_CHANCE)
++		{
++			return;
++		}
++		synchronized (world)
++		{
++			if (!activeStage(world, requiredStage))
++			{
++				return;
++			}
++
++			world.getParameters().set("stage", requiredStage + 1);
+ 			world.broadcastPacket(new OnEventTrigger(floodStage, true));
+ 			if (message != null)
+ 			{
+ 				world.broadcastPacket(new ExShowScreenMessage(message, ExShowScreenMessage.BOTTOM_RIGHT, 10000, false));
+ 			}
+-			
+-			world.getParameters().set("stage", currentStage + 1);
+-			if (despawnGroup != null)
+-			{
+-				world.despawnGroup(despawnGroup);
+-			}
+-			
++			waterZone.setEnabled(true, world.getId());
++			world.despawnGroup(despawnGroup);
+ 			if (spawnGroup != null)
+ 			{
+ 				world.spawnGroup(spawnGroup);
+ 			}
+-			
+ 			sendEarthquake(world);
+-		}
+-	}
+-	
++			if (defeated != null)
++			{
++				startQuestTimer("FINAL_BOSS", 4000, defeated, null);
++			}
++		}
++	}
++
+ 	private void sendEarthquake(Instance world)
+ 	{
+ 		for (Player player : world.getPlayers())

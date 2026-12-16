@@ -1,0 +1,153 @@
+diff --git a/dist/game/data/stats/items/94600-94699.xml b/dist/game/data/stats/items/94600-94699.xml
+index d916e4e861293bfc84453addc5d91a2f6af6a7db..1b68ba09e40ba0045dab8ced19d687393e76c148 100644
+--- a/dist/game/data/stats/items/94600-94699.xml
++++ b/dist/game/data/stats/items/94600-94699.xml
+@@ -411,6 +411,7 @@
+ 			<skill id="50459" level="8" type="ON_ENCHANT" type_value="7" /> <!-- +7 Blessed Dragon Belt -->
+ 			<skill id="50459" level="9" type="ON_ENCHANT" type_value="8" /> <!-- +8 Blessed Dragon Belt -->
+ 			<skill id="50459" level="10" type="ON_ENCHANT" type_value="9" /> <!-- +9 Blessed Dragon Belt -->
++			<skill id="50459" level="11" type="ON_ENCHANT" type_value="10" /> <!-- +10 Blessed Dragon Belt -->
+ 		</skills>
+ 	</item>
+ 	<item id="94622" name="Kit: Dragon Belt (Time-limited)" additionalName="Sealed" type="EtcItem">
+diff --git a/dist/game/data/stats/skills/50400-50499.xml b/dist/game/data/stats/skills/50400-50499.xml
+index 9cbb6304456f037143e4e09ac4b03fc524e8aa12..156d39d7ad3579491d8396cd84e55366437d9fb5 100644
+--- a/dist/game/data/stats/skills/50400-50499.xml
++++ b/dist/game/data/stats/skills/50400-50499.xml
+@@ -4567,65 +4567,18 @@
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+-			<effect name="TriggerSkillByDamageDealt" fromLevel="5" toLevel="11">
+-				<!-- Dragon's Protection -->
+-				<attackerType>Creature</attackerType>
+-				<minDamage>1</minDamage>
+-				<chance>
+-					<value level="5">1</value>
+-					<value level="6">2</value>
+-					<value level="7">3</value>
+-					<value level="10">4</value>
+-					<value level="11">4</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-				</chance>
+-				<targetType>SELF</targetType>
+-				<isCritical>true</isCritical>
+-				<skillId>50460</skillId> <!-- Dragon's Protection -->
+-				<skillLevel>
+-					<value level="5">1</value>
+-					<value level="6">2</value>
+-					<value level="7">3</value>
+-					<value level="8">4</value>
+-					<value level="9">5</value>
+-					<value level="10">6</value>
+-					<value level="11">7</value>
+-				</skillLevel>
+-			</effect>
+-			<effect name="TriggerSkillByDamageDealt" fromLevel="5" toLevel="11">
+-				<!-- Dragon's Protection -->
+-				<attackerType>Creature</attackerType>
+-				<minDamage>1</minDamage>
+-				<chance>
+-					<value level="5">1</value>
+-					<value level="6">2</value>
+-					<value level="7">3</value>
+-					<value level="10">4</value>
+-					<value level="11">4</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-				</chance>
++			<effect name="TriggerAccessoryOnHit" fromLevel="5" toLevel="11">
+ 				<targetType>SELF</targetType>
+-				<isCritical>false</isCritical>
+-				<skillId>50460</skillId> <!-- Dragon's Protection -->
+-				<skillLevel>
+-					<value level="5">1</value>
+-					<value level="6">2</value>
+-					<value level="7">3</value>
+-					<value level="8">4</value>
+-					<value level="9">5</value>
+-					<value level="10">6</value>
+-					<value level="11">7</value>
+-				</skillLevel>
+-			</effect>
+-			<effect name="TriggerSkillByMagicType" fromLevel="5" toLevel="11">
+-				<!-- Dragon's Protection -->
+-				<magicTypes>0;1</magicTypes>
+-				<skillId>50460</skillId> <!-- Dragon's Protection -->
+-				<chance>
++				<amount>
+ 					<value level="5">1</value>
+ 					<value level="6">2</value>
+ 					<value level="7">3</value>
++					<value level="8">3</value>
++					<value level="9">3</value>
+ 					<value level="10">4</value>
+-					<value level="11">4</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-				</chance>
++					<value level="11">4</value>
++				</amount>
++				<skillId>50460</skillId>
+ 				<skillLevel>
+ 					<value level="5">1</value>
+ 					<value level="6">2</value>
+@@ -4635,7 +4588,6 @@
+ 					<value level="10">6</value>
+ 					<value level="11">7</value>
+ 				</skillLevel>
+-				<targetType>SELF</targetType>
+ 			</effect>
+ 		</effects>
+ 	</skill>
+@@ -5159,25 +5111,18 @@
+ 		<affectObject>FRIEND</affectObject>
+ 		<affectScope>SINGLE</affectScope>
+ 		<basicProperty>NONE</basicProperty>
+-		<countHitsRemoveOnDamage>
+-			<value level="1">1</value>
+-			<value level="2">2</value>
+-			<value level="3">2</value>
+-			<value level="4">3</value>
+-			<value level="5">3</value>
+-			<value level="6">4</value>
+-			<value level="7">5</value>
+-		</countHitsRemoveOnDamage>
+ 		<effectPoint>100</effectPoint>
+ 		<hitCancelTime>0</hitCancelTime>
+ 		<isMagic>4</isMagic>
+ 		<isTriggeredSkill>true</isTriggeredSkill>
+ 		<magicCriticalRate>-5</magicCriticalRate>
+-		<removedOnDamage>true</removedOnDamage>
+ 		<reuseDelay>60000</reuseDelay>
++		<staticReuse>true</staticReuse>
++		<shareReuseAcrossLevels>true</shareReuseAcrossLevels>
++		<deleteAbnormalOnLeave>true</deleteAbnormalOnLeave>
+ 		<specialLevel>-1</specialLevel>
+ 		<effects>
+-			<effect name="AbsorbDamage">
++			<effect name="DamageBarrier">
+ 				<damage>
+ 					<value level="1">20000</value>
+ 					<value level="2">30000</value>
+diff --git a/java/org/l2jmobius/gameserver/entity/item/instance/Item.java b/java/org/l2jmobius/gameserver/entity/item/instance/Item.java
+index fcedac33b5a266ac4d06d09f1e5eeaa709f6d687..c217f9035255d38e09c6c864b7d21a637594be50 100644
+--- a/java/org/l2jmobius/gameserver/entity/item/instance/Item.java
++++ b/java/org/l2jmobius/gameserver/entity/item/instance/Item.java
+@@ -1098,16 +1098,17 @@ public class Item extends WorldObject
+ 					}
+ 				}
+ 			}
+-			else if (getId() == 107068)
++			else if ((getId() == 107068) || (getId() == 94621))
+ 			{
+ 				final Inventory inventory = player.getInventory();
+ 				synchronized (inventory)
+ 				{
+ 					if (inventory.getPaperdollItem(Inventory.PAPERDOLL_BELT) == this)
+ 					{
+-						final int rank = Math.min(_enchantLevel, 5);
+-						final Skill passive = SkillData.getInstance().getSkill(50459, 12 + rank);
+-						final Skill authority = SkillData.getInstance().getSkill(51511, 1 + rank);
++						final boolean fafurion = getId() == 107068;
++						final int rank = Math.min(_enchantLevel, fafurion ? 5 : 10);
++						final Skill passive = SkillData.getInstance().getSkill(50459, (fafurion ? 12 : 1) + rank);
++						final Skill authority = fafurion ? SkillData.getInstance().getSkill(51511, 1 + rank) : null;
+ 						if ((passive != null) && (player.getKnownSkill(50459) != passive))
+ 						{
+ 							player.addSkill(passive, false);

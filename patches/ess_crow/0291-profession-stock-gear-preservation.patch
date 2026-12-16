@@ -1,0 +1,102 @@
+--- a/java/org/l2jmobius/gameserver/managers/phantom/PhantomOutfit.java
++++ b/java/org/l2jmobius/gameserver/managers/phantom/PhantomOutfit.java
+@@ -39,7 +39,17 @@
+ 		final boolean relearn = (player.getLevel() != level) || (player.getPlayerClass().getId() != classId) || player.getAllSkills().isEmpty();
+ 
+ 		// Сначала снять и уничтожить старый шмот: его скиллы не должны пережить пересборку.
+-		player.getInventory().destroyAllItems(ItemProcessType.DESTROY, player, null);
++		final PhantomTemplate.Gear gear = template.getGear(level);
++		final ProfessionGearPreservation saved;
++		if (template.getProfession() == null)
++		{
++			player.getInventory().destroyAllItems(ItemProcessType.DESTROY, player, null);
++			saved = null;
++		}
++		else
++		{
++			saved = ProfessionGearPreservation.reset(player, template, gear);
++		}
+ 		player.getAutoSoulShot().clear();
+ 
+ 		setLevel(player, level);
+@@ -48,10 +58,17 @@
+ 			relearn(player, classId, template.getProfession() != null);
+ 		}
+ 
+-		dress(player, template.getGear(level));
+-		refill(player, template.getGear(level));
++		dress(player, gear, saved);
++		refill(player, gear);
+ 		PersonalCompanions.configured(player, template);
+-		PhantomClassKits.personal(player, template);
++		if (template.getProfession() != null)
++		{
++			ProfessionGearPreservation.dyes(player, template);
++		}
++		else
++		{
++			PhantomClassKits.personal(player, template);
++		}
+ 		fullBars(player);
+ 		LOGGER.info("PhantomOutfit: " + player.getName() + " is level " + player.getLevel() + " " + player.getPlayerClass().name() + ", " + player.getAllSkills().size() + " skills" + (relearn ? " (relearned)" : "") + ".");
+ 	}
+@@ -66,13 +83,25 @@
+ 		player.setDietMode(true);
+ 		revive(player);
+ 		final PhantomTemplate.Gear gear = template.getGear(player.getLevel());
++		if ((template.getProfession() != null) && (gear != null) && !ProfessionGearPreservation.matches(player, gear))
++		{
++			build(player, template, player.getLevel());
++			return;
++		}
+ 		if (player.getInventory().getPaperdollItem(Inventory.PAPERDOLL_RHAND) == null)
+ 		{
+ 			dress(player, gear);
+ 		}
+ 		refill(player, gear);
+ 		PersonalCompanions.configured(player, template);
+-		PhantomClassKits.personal(player, template);
++		if (template.getProfession() != null)
++		{
++			ProfessionGearPreservation.dyes(player, template);
++		}
++		else
++		{
++			PhantomClassKits.personal(player, template);
++		}
+ 		fullBars(player);
+ 	}
+ 
+@@ -240,6 +269,11 @@
+ 
+ 	static void dress(Player player, PhantomTemplate.Gear gear)
+ 	{
++		dress(player, gear, null);
++	}
++
++	private static void dress(Player player, PhantomTemplate.Gear gear, ProfessionGearPreservation saved)
++	{
+ 		if (gear == null)
+ 		{
+ 			return;
+@@ -252,9 +286,19 @@
+ 				continue;
+ 			}
+ 
+-			final Item item = player.getInventory().addItem(ItemProcessType.REWARD, itemId, 1, player, null);
++			Item item = saved == null ? null : saved.take(itemId);
++			if (item == null)
++			{
++				item = player.getInventory().addItem(ItemProcessType.REWARD, itemId, 1, player, null);
++			}
+ 			if ((item != null) && item.isEquipable())
+ 			{
++				final int standardEnchant = gear.enchant(itemId);
++				if (item.getEnchantLevel() < standardEnchant)
++				{
++					item.setEnchantLevel(standardEnchant);
++					item.updateDatabase(true);
++				}
+ 				player.getInventory().equipItem(item);
+ 			}
+ 			else

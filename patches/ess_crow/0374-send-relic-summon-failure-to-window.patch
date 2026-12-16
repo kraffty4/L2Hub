@@ -1,0 +1,125 @@
+diff --git a/java/org/l2jmobius/gameserver/network/serverpackets/relics/ExRelicsSummonResult.java b/java/org/l2jmobius/gameserver/network/serverpackets/relics/ExRelicsSummonResult.java
+--- a/java/org/l2jmobius/gameserver/network/serverpackets/relics/ExRelicsSummonResult.java
++++ b/java/org/l2jmobius/gameserver/network/serverpackets/relics/ExRelicsSummonResult.java
+@@ -20,7 +20,6 @@
+  */
+ package org.l2jmobius.gameserver.network.serverpackets.relics;
+ 
+-import java.util.ArrayList;
+ import java.util.List;
+ 
+ import org.l2jmobius.commons.network.buffer.WriteBuffer;
+@@ -39,46 +38,38 @@
+ 	public static final byte RESULT_SUCCESS = 1;
+ 	public static final byte RESULT_OVER_100_COUPON_ERROR = 2;
+ 	
+-	private final List<Integer> _relics = new ArrayList<>();
+-	
++	private final List<Integer> _relics;
+ 	private final byte _result;
+-	private final RelicCouponHolder _relicCoupon;
+-	private final RelicSummonCategoryHolder _summonCategoryHolder;
++	private final int _summonId;
+ 	
+ 	public ExRelicsSummonResult(RelicCouponHolder relicCoupon, List<Integer> relics)
+ 	{
+-		_result = RESULT_SUCCESS;
+-		_relicCoupon = relicCoupon;
+-		_summonCategoryHolder = null;
+-		_relics.addAll(relics);
++		this(RESULT_SUCCESS, relicCoupon.getItemId(), relics);
+ 	}
+ 	
+ 	public ExRelicsSummonResult(RelicSummonCategoryHolder holder, List<Integer> relics)
+ 	{
+-		_result = RESULT_SUCCESS;
+-		_relicCoupon = null;
+-		_summonCategoryHolder = holder;
+-		_relics.addAll(relics);
++		this(RESULT_SUCCESS, holder.getCategoryId(), relics);
+ 	}
+ 	
+-	public ExRelicsSummonResult(byte result)
++	public ExRelicsSummonResult(byte result, int summonId)
+ 	{
+-		_result = RESULT_SUCCESS;
+-		_relicCoupon = null;
+-		_summonCategoryHolder = null;
++		this(result, summonId, List.of());
++	}
++	
++	private ExRelicsSummonResult(byte result, int summonId, List<Integer> relics)
++	{
++		_result = result;
++		_summonId = summonId;
++		_relics = List.copyOf(relics);
+ 	}
+ 	
+ 	@Override
+ 	public void writeImpl(GameClient client, WriteBuffer buffer)
+ 	{
+-		if (_relics.isEmpty())
+-		{
+-			return;
+-		}
+-		
+ 		ServerPackets.EX_RELICS_SUMMON_RESULT.writeId(this, buffer);
+ 		buffer.writeByte(_result);
+-		buffer.writeInt(_relicCoupon == null ? _summonCategoryHolder.getCategoryId() : _relicCoupon.getItemId());
++		buffer.writeInt(_summonId);
+ 		buffer.writeInt(_relics.size());
+ 		for (int obtainedRelicId : _relics)
+ 		{
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/relics/RequestRelicsSummon.java b/java/org/l2jmobius/gameserver/network/clientpackets/relics/RequestRelicsSummon.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/relics/RequestRelicsSummon.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/relics/RequestRelicsSummon.java
+@@ -63,12 +63,14 @@
+ 		{
+ 			player.sendPacket(SystemMessageId.AN_ERROR_HAS_OCCURRED_PLEASE_TRY_AGAIN_LATER);
+ 			PacketLogger.finer("Relic Coupon: " + _couponId + " wasn't found in RelicCouponData.xml");
++			player.sendPacket(new ExRelicsSummonResult(ExRelicsSummonResult.RESULT_ERROR, _couponId));
+ 			return;
+ 		}
+ 		
+ 		if (player.getAccountVariables().getInt(AccountVariables.UNCONFIRMED_RELICS_COUNT, 0) == RelicSystemConfig.RELIC_UNCONFIRMED_LIST_LIMIT)
+ 		{
+ 			player.sendPacket(SystemMessageId.SUMMON_COMPOUND_IS_UNAVAILABLE_AS_YOU_HAVE_MORE_THAN_100_UNCONFIRMED_DOLLS);
++			player.sendPacket(new ExRelicsSummonResult(ExRelicsSummonResult.RESULT_OVER_100_COUPON_ERROR, _couponId));
+ 			return;
+ 		}
+ 		
+@@ -76,6 +78,7 @@
+ 		if ((couponItem == null) || !player.destroyItem(ItemProcessType.FEE, couponItem, 1, player, true))
+ 		{
+ 			player.sendPacket(SystemMessageId.FAILURE_ALL_ITEMS_HAVE_DISAPPEARED);
++			player.sendPacket(new ExRelicsSummonResult(ExRelicsSummonResult.RESULT_ERROR, _couponId));
+ 			return;
+ 		}
+ 		
+@@ -84,6 +87,7 @@
+ 		{
+ 			player.sendPacket(SystemMessageId.AN_ERROR_HAS_OCCURRED_PLEASE_TRY_AGAIN_LATER);
+ 			PacketLogger.finer("Relic Coupon: " + _couponId + " generated 0 relics!");
++			player.sendPacket(new ExRelicsSummonResult(ExRelicsSummonResult.RESULT_ERROR, _couponId));
+ 			return;
+ 		}
+ 		
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/relics/RequestRelicsIdSummon.java b/java/org/l2jmobius/gameserver/network/clientpackets/relics/RequestRelicsIdSummon.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/relics/RequestRelicsIdSummon.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/relics/RequestRelicsIdSummon.java
+@@ -60,6 +60,7 @@
+ 		final RelicSummonCategoryHolder category = RelicData.getInstance().getRelicSummonCategory(_summonCategoryId);
+ 		if ((category == null) || !player.destroyItemByItemId(ItemProcessType.DESTROY, category.getPriceId(), category.getPriceCount(), player, false))
+ 		{
++			player.sendPacket(new ExRelicsSummonResult(ExRelicsSummonResult.RESULT_ERROR, _summonCategoryId));
+ 			return;
+ 		}
+ 		
+@@ -67,6 +68,7 @@
+ 		if (obtainedRelics.isEmpty())
+ 		{
+ 			player.sendPacket(SystemMessageId.AN_ERROR_HAS_OCCURRED_PLEASE_TRY_AGAIN_LATER);
++			player.sendPacket(new ExRelicsSummonResult(ExRelicsSummonResult.RESULT_ERROR, _summonCategoryId));
+ 			PacketLogger.finer("Summon Category: " + category.getCategoryId() + " generated 0 relics!");
+ 			return;
+ 		}

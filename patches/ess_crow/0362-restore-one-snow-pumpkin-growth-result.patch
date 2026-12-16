@@ -1,0 +1,51 @@
+diff --git a/dist/game/data/scripts/events/MerrySquashmas/MerrySquashmas.java b/dist/game/data/scripts/events/MerrySquashmas/MerrySquashmas.java
+--- a/dist/game/data/scripts/events/MerrySquashmas/MerrySquashmas.java
++++ b/dist/game/data/scripts/events/MerrySquashmas/MerrySquashmas.java
+@@ -602,19 +602,10 @@
+ 	
+ 	private void randomSpawn(int low, int medium, int high, Npc npc)
+ 	{
+-		final int _random = getRandom(100);
+-		if (_random < 5)
+-		{
+-			spawnNext(low, npc);
+-		}
+-		
+-		if (_random < 10)
+-		{
+-			spawnNext(medium, npc);
+-		}
+-		else if (_random < 30)
+-		{
+-			spawnNext(high, npc);
++		final int grownSquash = pickSquash(getRandom(100), low, medium, high);
++		if (grownSquash != 0)
++		{
++			spawnNext(grownSquash, npc);
+ 		}
+ 		else
+ 		{
+@@ -622,6 +613,12 @@
+ 		}
+ 	}
+ 	
++	private static int pickSquash(int roll, int low, int medium, int high)
++	{
++		return roll < 5 ? low : roll < 10 ? medium : roll < 30 ? high : 0;
++	}
++	
++
+ 	private void ChronoText(Npc npc)
+ 	{
+ 		if (getRandom(100) < 20)
+diff --git a/dist/game/data/lang/ru/data/scripts/events/MerrySquashmas/33888.htm b/dist/game/data/lang/ru/data/scripts/events/MerrySquashmas/33888.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/events/MerrySquashmas/33888.htm
+@@ -0,0 +1,6 @@
++<html><body>Дед Мороз:<br>
++Волшебные тыквы спрятали праздничные подарки. Добудьте снежный нектар на охоте и обменяйте его у меня на семена или Хроно-оружие.<br>
++Семена из этого обмена создают сразу зрелую или завядшую тыкву. Поливать эти тыквы снежным нектаром не нужно.<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_multisell 3388801">Обменять нектар на семена</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_multisell 3388802">Обменять нектар на Хроно-оружие</Button>
++</body></html>

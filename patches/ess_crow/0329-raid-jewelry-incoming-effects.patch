@@ -1,0 +1,747 @@
+diff --git a/dist/game/data/scripts/handlers/EffectMasterHandler.java b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+index 0fca63eb86ecd22e887e8ee75183c3acae048811..f929a1e37d8401da717a8f1e5324886f3fed48a2 100644
+--- a/dist/game/data/scripts/handlers/EffectMasterHandler.java
++++ b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+@@ -399,6 +399,7 @@ public class EffectMasterHandler
+ 		EffectHandler.getInstance().registerHandler("ShieldDefenceRate", ShieldDefenceRate::new);
+ 		EffectHandler.getInstance().registerHandler("ShadowBlast", ShadowBlast::new);
+ 		EffectHandler.getInstance().registerHandler("ShotsBonus", ShotsBonus::new);
++		EffectHandler.getInstance().registerHandler("ChargedShotDamage", ChargedShotDamage::new);
+ 		EffectHandler.getInstance().registerHandler("SilentMove", SilentMove::new);
+ 		EffectHandler.getInstance().registerHandler("SkillBonusRange", SkillBonusRange::new);
+ 		EffectHandler.getInstance().registerHandler("SkillEvasion", SkillEvasion::new);
+diff --git a/dist/game/data/scripts/handlers/skill/effects/ChargedShotDamage.java b/dist/game/data/scripts/handlers/skill/effects/ChargedShotDamage.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..71febecd06ff27778937b4f72564e183502853c6
+--- /dev/null
++++ b/dist/game/data/scripts/handlers/skill/effects/ChargedShotDamage.java
+@@ -0,0 +1,12 @@
++package handlers.skill.effects;
++
++import org.l2jmobius.gameserver.mechanics.stats.Stat;
++import org.l2jmobius.gameserver.util.StatSet;
++
++public final class ChargedShotDamage extends AbstractStatAddEffect
++{
++	public ChargedShotDamage(StatSet params)
++	{
++		super(params, Stat.CHARGED_SHOT_DAMAGE);
++	}
++}
+diff --git a/dist/game/data/scripts/handlers/skill/effects/PhysicalDamage.java b/dist/game/data/scripts/handlers/skill/effects/PhysicalDamage.java
+index 114d9e2669c75325efeb8aa1605da21be0715b0f..fce86fcceea8ba80b718175794186a7aa712291f 100644
+--- a/dist/game/data/scripts/handlers/skill/effects/PhysicalDamage.java
++++ b/dist/game/data/scripts/handlers/skill/effects/PhysicalDamage.java
+@@ -240,11 +240,11 @@ public class PhysicalDamage extends AbstractEffect
+ 				{
+ 					if (effector.isChargedShot(ShotType.SOULSHOTS))
+ 					{
+-						ssmod = Math.max(1, (2 + (effector.getStat().getValue(Stat.SHOTS_BONUS) / 100)) - (effected.getStat().getValue(Stat.SOULSHOT_RESISTANCE, 0) / 100)); // 2.04 for dual weapon?
++						ssmod = Math.max(1, (2 + Formulas.getChargedShotDamageBonus(effector)) - (effected.getStat().getValue(Stat.SOULSHOT_RESISTANCE, 0) / 100)); // 2.04 for dual weapon?
+ 					}
+ 					else if (effector.isChargedShot(ShotType.BLESSED_SOULSHOTS))
+ 					{
+-						ssmod = Math.max(1, (4 + (effector.getStat().getValue(Stat.SHOTS_BONUS) / 100)) - (effected.getStat().getValue(Stat.SOULSHOT_RESISTANCE, 0) / 100));
++						ssmod = Math.max(1, (4 + Formulas.getChargedShotDamageBonus(effector)) - (effected.getStat().getValue(Stat.SOULSHOT_RESISTANCE, 0) / 100));
+ 					}
+ 				}
+ 				
+diff --git a/dist/game/data/scripts/handlers/skill/effects/PhysicalDamageByTargets.java b/dist/game/data/scripts/handlers/skill/effects/PhysicalDamageByTargets.java
+index d620279d477f53639cc986af726dcb150d94d9a4..186f975aecc4284ec40bd1c8ade3bdaa9b856087 100644
+--- a/dist/game/data/scripts/handlers/skill/effects/PhysicalDamageByTargets.java
++++ b/dist/game/data/scripts/handlers/skill/effects/PhysicalDamageByTargets.java
+@@ -271,11 +271,11 @@ public class PhysicalDamageByTargets extends AbstractEffect
+ 				{
+ 					if (effector.isChargedShot(ShotType.SOULSHOTS))
+ 					{
+-						ssmod = Math.max(1, (2 + (effector.getStat().getValue(Stat.SHOTS_BONUS) / 100)) - (effected.getStat().getValue(Stat.SOULSHOT_RESISTANCE, 0) / 100)); // 2.04 for dual weapon?
++						ssmod = Math.max(1, (2 + Formulas.getChargedShotDamageBonus(effector)) - (effected.getStat().getValue(Stat.SOULSHOT_RESISTANCE, 0) / 100)); // 2.04 for dual weapon?
+ 					}
+ 					else if (effector.isChargedShot(ShotType.BLESSED_SOULSHOTS))
+ 					{
+-						ssmod = Math.max(1, (4 + (effector.getStat().getValue(Stat.SHOTS_BONUS) / 100)) - (effected.getStat().getValue(Stat.SOULSHOT_RESISTANCE, 0) / 100));
++						ssmod = Math.max(1, (4 + Formulas.getChargedShotDamageBonus(effector)) - (effected.getStat().getValue(Stat.SOULSHOT_RESISTANCE, 0) / 100));
+ 					}
+ 				}
+ 				
+diff --git a/dist/game/data/stats/items/97000-97099.xml b/dist/game/data/stats/items/97000-97099.xml
+index 6920c43825a6ecd22bc6036385a25dbeca6dce6d..3e407fca14f4a80204e63a1d59924cb26ab43304 100644
+--- a/dist/game/data/stats/items/97000-97099.xml
++++ b/dist/game/data/stats/items/97000-97099.xml
+@@ -1609,6 +1609,7 @@
+ 			<skill id="50555" level="4" type="ON_ENCHANT" type_value="3" /> <!-- +3 Beleth's Ring -->
+ 			<skill id="50555" level="5" type="ON_ENCHANT" type_value="4" /> <!-- +4 Beleth's Ring -->
+ 			<skill id="50555" level="6" type="ON_ENCHANT" type_value="5" /> <!-- +5 Beleth's Ring -->
++			<skill id="50555" level="7" type="ON_ENCHANT" type_value="6" /> <!-- +6 Beleth -->
+ 		</skills>
+ 	</item>
+ 	<item id="97075" name="Balok's Treasure Chest" additionalName="Sealed" type="EtcItem">
+diff --git a/dist/game/data/stats/skills/50400-50499.xml b/dist/game/data/stats/skills/50400-50499.xml
+index 9e16d580521dbac041b7ebadfa280c4c75c5bc92..e0c32caec60178dd5e6fb9bf93887bf2ff8e47f9 100644
+--- a/dist/game/data/stats/skills/50400-50499.xml
++++ b/dist/game/data/stats/skills/50400-50499.xml
+@@ -2275,13 +2275,6 @@
+ 		</effects>
+ 	</skill>
+ 	<skill id="50444" toLevel="7" name="Queen Ant's Ring">
+-		<!-- Level 1: A ring imbued with Queen Ant's power. Max MP +9. P. Accuracy +1. M. Accuracy +1. P. Atk. +4%. M. Atk. +4%. Infection Atk. Rate +10%. Infection Resistance +10% -->
+-		<!-- Level 2: A ring imbued with Queen Ant's power. Max MP +15. P. Accuracy +2. M. Accuracy +2. P. Atk. +6%. M. Atk. +6%. Infection Atk. Rate +15%. Infection Resistance +15% -->
+-		<!-- Level 3: A ring imbued with Queen Ant's power. Max MP +21. P. Accuracy +3. M. Accuracy +3. P. Atk. +7%. M. Atk. +7%. P. Def. +210. M. Def. +211. Basic Critical Damage +10%. M. Skill Critical Damage +5%. Infection Atk. Rate +20%. Infection Resistance +20% -->
+-		<!-- Level 4: A ring imbued with Queen Ant's power. Max MP +30. P. Accuracy +4. M. Accuracy +4. P. Atk. +9%. M. Atk. +9%. P. Def. +65. M. Def. +300. All Critical Damage +10%. Infection Atk. Rate +20%. Infection Resistance +20% -->
+-		<!-- Level 5: A ring imbued with Queen Ant's power. Max MP +40. P. Accuracy +6. M. Accuracy +6. P. Atk. +11%. M. Atk. +11%. P. Def. +95. M. Def. +400. All Critical Damage +15%. Infection Atk. Rate +20%. Infection Resistance +20% -->
+-		<!-- Level 6: A ring imbued with Queen Ant's power. Max MP +50. P. Accuracy +10. M. Accuracy +10. P. Atk. +15%. M. Atk. +15%. P. Def. +125. M. Def. +500. All Critical Damage +20%. Infection Atk. Rate +20%. Infection Resistance +20%. <Queen Ant's Power Lv. 1>. For 5 sec. when hit, grants immunity to debuffs that decrease P./ M. Atk. (trigger rate: 1%). -->
+-		<!-- Level 7: A ring imbued with Queen Ant's power. Max MP +70. P. Accuracy +15. M. Accuracy +15. P. Atk. +20%. M. Atk. +20%. P. Def. +701. M. Def. +702. All Critical Damage +23%. Infection Atk. Rate +20%. Infection Resistance +20%. Imprisonment Atk. Rate +5%. Imprisonment Resistance +700. <Queen Ant's Power Lv. 2>. For 5 sec. when hit, grants immunity to debuffs that decrease P./ M. Atk., damage +2% (trigger rate: 1%). -->
+ 		<icon>
+ 			<value level="1">icon.accessory_ring_of_queen_ant_i03</value>
+ 			<value level="2">icon.accessory_ring_of_queen_ant_i03</value>
+@@ -2373,8 +2366,10 @@
+ 				</amount>
+ 				<mode>DIFF</mode>
+ 			</effect>
+-			<effect name="CriticalDamage" fromLevel="3" toLevel="7">
++			<effect name="CriticalDamage">
+ 				<amount>
++					<value level="1">0</value>
++					<value level="2">0</value>
+ 					<value level="3">10</value>
+ 					<value level="4">10</value>
+ 					<value level="5">15</value>
+@@ -2383,8 +2378,10 @@
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+-			<effect name="MagicCriticalDamage" fromLevel="3" toLevel="7">
++			<effect name="MagicCriticalDamage">
+ 				<amount>
++					<value level="1">0</value>
++					<value level="2">0</value>
+ 					<value level="3">5</value>
+ 					<value level="4">10</value>
+ 					<value level="5">15</value>
+@@ -2393,9 +2390,11 @@
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+-			<effect name="PhysicalSkillCriticalDamage" fromLevel="3" toLevel="7">
++			<effect name="PhysicalSkillCriticalDamage">
+ 				<amount>
+-					<value level="3">5</value>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">0</value>
+ 					<value level="4">10</value>
+ 					<value level="5">15</value>
+ 					<value level="6">20</value>
+@@ -2433,27 +2432,23 @@
+ 					<value level="7">5</value>
+ 				</IMPRISON>
+ 			</effect>
+-			<effect name="TriggerSkillByDamageReceived" fromLevel="6" toLevel="7">
+-				<attackerType>Creature</attackerType>
+-				<chance>1</chance>
++			<effect name="TriggerAccessoryOnHit" fromLevel="6" toLevel="6">
++				<amount>1</amount>
+ 				<targetType>SELF</targetType>
+-				<minDamage>1</minDamage>
+-				<skillId>50451</skillId> <!-- Queen Ant's Power -->
+-				<skillLevel>
+-					<value level="6">1</value>
+-					<value level="7">2</value>
+-				</skillLevel>
++				<skillId>50451</skillId>
++				<skillLevel>1</skillLevel>
++				<directDamageOnly>true</directDamageOnly>
++			</effect>
++			<effect name="TriggerAccessoryOnHit" fromLevel="7" toLevel="7">
++				<amount>1</amount>
++				<targetType>SELF</targetType>
++				<skillId>50451</skillId>
++				<skillLevel>2</skillLevel>
++				<directDamageOnly>true</directDamageOnly>
+ 			</effect>
+ 		</effects>
+ 	</skill>
+ 	<skill id="50445" toLevel="7" name="Core's Ring">
+-		<!-- Level 1: A ring imbued with Core's power. Max MP +9. P. Evasion +1. M. Evasion +1. P. Def. +2%. M. Def. +2%. Received damage -2%. Silence Atk. Rate +10%. Fear Atk. Rate +10%. Silence Resistance +10%. Fear Resistance +90 -->
+-		<!-- Level 2: A ring imbued with Core's power. Max MP +15. P. Evasion +2. M. Evasion +2. P. Def. +4%. M. Def. +4%. Received damage -4%. Silence Atk. Rate +15%. Fear Atk. Rate +15%. Silence Resistance +15%. Fear Resistance +150 -->
+-		<!-- Level 3: A ring imbued with Core's power. Max MP +21. P. Evasion +4. M. Evasion +4. P. Atk. +20. M. Atk. +20. P. Def. +6%. M. Def. +6%. Received damage -6%. Silence Atk. Rate +20%. Fear Atk. Rate +210. Silence Resistance +211. Fear Resistance +212 -->
+-		<!-- Level 4: A ring imbued with Core's power. Max MP +30. P. Evasion +6. M. Evasion +6. P. Atk. +50. M. Atk. +50. P. Def. +8%. M. Def. +8%. Received damage -8%. Silence Atk. Rate +20%. Fear Atk. Rate +300. Silence Resistance +301. Fear Resistance +302 -->
+-		<!-- Level 5: A ring imbued with Core's power. Max MP +40. P. Evasion +8. M. Evasion +8. P. Atk. +100. M. Atk. +100. P. Def. +10%. M. Def. +10%. Received damage -10%. Silence Atk. Rate +20%. Fear Atk. Rate +400. Silence Resistance +401. Fear Resistance +402 -->
+-		<!-- Level 6: A ring imbued with Core's power. Max MP +50. P. Evasion +10. M. Evasion +10. P. Atk. +200. M. Atk. +200. P. Def. +15%. M. Def. +15%. Received damage -15%. Silence Atk. Rate +20%. Fear Atk. Rate +500. Silence Resistance +501. Fear Resistance +502. <Core's Power Lv. 1>. For 5 sec. when hit, grants immunity to debuffs that decrease P./ M. Def. (trigger rate: 1%). -->
+-		<!-- Level 7: A ring imbued with Core's power. Max MP +60. P. Evasion +20. M. Evasion +20. Skill Evasion +603. P. Atk. +300. M. Atk. +300. P. Def. +20%. M. Def. +20%. Received damage -17%. Silence Atk. Rate +20%. Fear Atk. Rate +600. Silence Resistance +601. Fear Resistance +602. <Core's Power Lv. 2>. For 5 sec. when hit, grants immunity to debuffs that decrease P./ M. Def., damage +3% (trigger rate: 1%). -->
+ 		<icon>
+ 			<value level="1">icon.accessory_ring_of_core_i03</value>
+ 			<value level="2">icon.accessory_ring_of_core_i03</value>
+@@ -2621,20 +2616,43 @@
+ 					<value level="3">20</value>
+ 					<value level="4">20</value>
+ 					<value level="5">20</value>
+-					<value level="6">20</value>
+-					<value level="7">20</value>
++					<value level="6">25</value>
++					<value level="7">30</value>
+ 				</FEAR>
+ 			</effect>
+-			<effect name="TriggerSkillByDamageReceived" fromLevel="6" toLevel="7">
+-				<attackerType>Creature</attackerType>
+-				<chance>1</chance>
++			<effect name="SkillEvasion" fromLevel="7" toLevel="7">
++				<magicType>2</magicType>
++				<amount>20</amount>
++			</effect>
++			<effect name="SkillEvasion" fromLevel="7" toLevel="7">
++				<magicType>3</magicType>
++				<amount>20</amount>
++			</effect>
++			<effect name="SkillEvasion" fromLevel="7" toLevel="7">
++				<magicType>4</magicType>
++				<amount>20</amount>
++			</effect>
++			<effect name="SkillEvasion" fromLevel="7" toLevel="7">
++				<magicType>5</magicType>
++				<amount>20</amount>
++			</effect>
++			<effect name="SkillEvasion" fromLevel="7" toLevel="7">
++				<magicType>6</magicType>
++				<amount>20</amount>
++			</effect>
++			<effect name="TriggerAccessoryOnHit" fromLevel="6" toLevel="6">
++				<amount>1</amount>
+ 				<targetType>SELF</targetType>
+-				<minDamage>1</minDamage>
+-				<skillId>50452</skillId> <!-- Core's Power -->
+-				<skillLevel>
+-					<value level="6">1</value>
+-					<value level="7">2</value>
+-				</skillLevel>
++				<skillId>50452</skillId>
++				<skillLevel>1</skillLevel>
++				<directDamageOnly>true</directDamageOnly>
++			</effect>
++			<effect name="TriggerAccessoryOnHit" fromLevel="7" toLevel="7">
++				<amount>1</amount>
++				<targetType>SELF</targetType>
++				<skillId>50452</skillId>
++				<skillLevel>2</skillLevel>
++				<directDamageOnly>true</directDamageOnly>
+ 			</effect>
+ 		</effects>
+ 	</skill>
+@@ -3715,13 +3733,6 @@
+ 		</effects>
+ 	</skill>
+ 	<skill id="50450" toLevel="7" name="Frintezza's Necklace">
+-		<!-- Level 1: A necklace imbued with Frintezza's power. Max MP +30. Skill Power +5%. Skill cooldown -5%. All Critical Rate +2%. All Critical Damage +20. Sleep Atk. Rate +10%. Sleep Resistance +10% -->
+-		<!-- Level 2: A necklace imbued with Frintezza's power. Max MP +36. Skill Power +10%. Skill cooldown -6%. All Critical Rate +3%. All Critical Damage +50. Sleep Atk. Rate +15%. Sleep Resistance +15% -->
+-		<!-- Level 3: A necklace imbued with Frintezza's power. Max MP +50. Skill Power +15%. Skill cooldown -8%. All Critical Rate +5%. All Critical Damage +100. Reflects 5% of received damage. Sleep Atk. Rate +20%. Sleep Resistance +20% -->
+-		<!-- Level 4: A necklace imbued with Frintezza's power. Max MP +65. Skill Power +18%. Skill cooldown -10%. All Critical Rate +6%. All Critical Damage +150. Reflects 6% of received damage. Sleep Atk. Rate +20%. Sleep Resistance +20% -->
+-		<!-- Level 5: A necklace imbued with Frintezza's power. Max MP +90. Skill Power +23%. Skill cooldown -12%. All Critical Rate +7%. All Critical Damage +200. Reflects 10% of received damage. Sleep Atk. Rate +20%. Sleep Resistance +20% -->
+-		<!-- Level 6: A necklace imbued with Frintezza's power. Max MP +120. Skill Power +25%. Skill cooldown -15%. All Critical Rate +10%. All Critical Damage +300. Reflects 15% of received damage. Sleep Atk. Rate +20%. Sleep Resistance +20%. <Frintezza's Power Lv. 1>. With a 1% chance on attack, inflicts Anxiety on an attacking enemy for 3 sec. -->
+-		<!-- Level 7: A necklace imbued with Frintezza's power. Max MP +150. P. Atk. +300. M. Atk. +1500. Skill Power +25%. Skill cooldown -15%. All Critical Rate +12%. All Critical Damage +400. Reflects 20% of received damage. Sleep Atk. Rate +20%. Sleep Resistance +20%. <Frintezza's Power Lv. 2>. On attack, inflicts Anxiety on an attacking enemy for 3 sec. (trigger rate: 1%). -->
+ 		<icon>
+ 			<value level="1">icon.accessory_necklace_of_frintessa_i04</value>
+ 			<value level="2">icon.accessory_necklace_of_frintessa_i04</value>
+@@ -3937,22 +3948,77 @@
+ 					<value level="7">20</value>
+ 				</SLEEP>
+ 			</effect>
+-			<effect name="TriggerSkillByDamageReceived" fromLevel="6" toLevel="7">
+-				<attackerType>Creature</attackerType>
+-				<chance>1</chance>
++			<effect name="Reuse">
++				<amount>
++					<value level="1">-5</value>
++					<value level="2">-6</value>
++					<value level="3">-8</value>
++					<value level="4">-10</value>
++					<value level="5">-12</value>
++					<value level="6">-15</value>
++					<value level="7">-15</value>
++				</amount>
++				<mode>PER</mode>
++				<magicType>3</magicType>
++			</effect>
++			<effect name="Reuse">
++				<amount>
++					<value level="1">-5</value>
++					<value level="2">-6</value>
++					<value level="3">-8</value>
++					<value level="4">-10</value>
++					<value level="5">-12</value>
++					<value level="6">-15</value>
++					<value level="7">-15</value>
++				</amount>
++				<mode>PER</mode>
++				<magicType>4</magicType>
++			</effect>
++			<effect name="Reuse">
++				<amount>
++					<value level="1">-5</value>
++					<value level="2">-6</value>
++					<value level="3">-8</value>
++					<value level="4">-10</value>
++					<value level="5">-12</value>
++					<value level="6">-15</value>
++					<value level="7">-15</value>
++				</amount>
++				<mode>PER</mode>
++				<magicType>5</magicType>
++			</effect>
++			<effect name="Reuse">
++				<amount>
++					<value level="1">-5</value>
++					<value level="2">-6</value>
++					<value level="3">-8</value>
++					<value level="4">-10</value>
++					<value level="5">-12</value>
++					<value level="6">-15</value>
++					<value level="7">-15</value>
++				</amount>
++				<mode>PER</mode>
++				<magicType>6</magicType>
++			</effect>
++			<effect name="TriggerAccessoryOnHit" fromLevel="6" toLevel="6">
++				<amount>1</amount>
+ 				<targetType>ENEMY</targetType>
+-				<minDamage>1</minDamage>
+-				<skillId>50457</skillId> <!-- Frintezza's Power -->
+-				<skillLevel>
+-					<value level="6">1</value>
+-					<value level="7">2</value>
+-				</skillLevel>
++				<skillId>50457</skillId>
++				<skillLevel>1</skillLevel>
++				<directDamageOnly>true</directDamageOnly>
++				<excludedSkillId>50457</excludedSkillId>
++			</effect>
++			<effect name="TriggerAccessoryOnHit" fromLevel="7" toLevel="7">
++				<amount>1</amount>
++				<targetType>ENEMY</targetType>
++				<skillId>50457</skillId>
++				<skillLevel>2</skillLevel>
++				<directDamageOnly>true</directDamageOnly>
++				<excludedSkillId>50457</excludedSkillId>
+ 			</effect>
+ 		</effects>
+ 	</skill>
+ 	<skill id="50451" toLevel="2" name="Queen Ant's Power">
+-		<!-- Level 1: Grants immunity to debuffs that decrease P./ M. Atk. -->
+-		<!-- Level 2: Grants immunity to debuffs that decrease P./ M. Atk. Damage +2% -->
+ 		<icon>
+ 			<value level="1">icon.accessory_ring_of_queen_ant_i05</value>
+ 			<value level="2">icon.accessory_ring_of_queen_ant_i06</value>
+@@ -3966,12 +4032,9 @@
+ 		<castRange>700</castRange>
+ 		<effectRange>1100</effectRange>
+ 		<hitTime>1000</hitTime>
+-		<isDebuff>true</isDebuff>
+-		<isMagic>1</isMagic> <!-- Magic Skill -->
++		<isMagic>1</isMagic>
+ 		<isTriggeredSkill>true</isTriggeredSkill>
+ 		<magicCriticalRate>5</magicCriticalRate>
+-		<reuseDelay>180000</reuseDelay>
+-		<staticReuse>true</staticReuse>
+ 		<effects>
+ 			<effect name="BlockAbnormalSlot">
+ 				<slot>PA_DOWN;MA_DOWN</slot>
+@@ -4015,8 +4078,6 @@
+ 		</effects>
+ 	</skill>
+ 	<skill id="50452" toLevel="2" name="Core's Power">
+-		<!-- Level 1: Grants immunity to debuffs that decrease P./ M. Def. -->
+-		<!-- Level 2: Grants immunity to debuffs that decrease P./ M. Def. Damage +3% -->
+ 		<icon>
+ 			<value level="1">icon.accessory_ring_of_core_i05</value>
+ 			<value level="2">icon.accessory_ring_of_core_i06</value>
+@@ -4032,11 +4093,9 @@
+ 		<affectScope>SINGLE</affectScope>
+ 		<isMagic>2</isMagic>
+ 		<isTriggeredSkill>true</isTriggeredSkill>
+-		<reuseDelay>180000</reuseDelay>
+-		<staticReuse>true</staticReuse>
+ 		<effects>
+ 			<effect name="BlockAbnormalSlot">
+-				<slot>PD_DOWN;MD_DOWN</slot>
++				<slot>PD_DOWN;MD_DOWN;PD_MD_DOWN</slot>
+ 			</effect>
+ 			<effect name="PveMagicalSkillDamageBonus">
+ 				<amount>
+@@ -4242,7 +4301,6 @@
+ 		</effects>
+ 	</skill>
+ 	<skill id="50457" toLevel="2" name="Frintezza's Power">
+-		<!-- The state of Anxiety caused by Frintezza's Power. -->
+ 		<icon>
+ 			<value level="1">icon.accessory_necklace_of_frintessa_i06</value>
+ 			<value level="2">icon.accessory_necklace_of_frintessa_i07</value>
+@@ -4261,15 +4319,15 @@
+ 		<effectRange>1100</effectRange>
+ 		<hitTime>1000</hitTime>
+ 		<isDebuff>true</isDebuff>
+-		<isMagic>1</isMagic> <!-- Magic Skill -->
++		<isMagic>1</isMagic>
+ 		<isTriggeredSkill>true</isTriggeredSkill>
+ 		<lvlBonusRate>30</lvlBonusRate>
+ 		<magicCriticalRate>5</magicCriticalRate>
+-		<reuseDelay>180000</reuseDelay>
+ 		<effects>
+-			<effect name="BlockActions" />
++			<effect name="BlockControl" />
+ 			<effect name="Fear" />
+ 		</effects>
++		<trait>FEAR</trait>
+ 	</skill>
+ 	<skill id="50458" toLevel="1" name="Pirate's Earring">
+ 		<!-- Max MP +34. MP Consumption -2%. P. Def. +500. Damage Reflection +5%. With an 80% chance, absorbs 2% of inflicted damage as HP. -->
+diff --git a/dist/game/data/stats/skills/50500-50599.xml b/dist/game/data/stats/skills/50500-50599.xml
+index e41af02b78a14ed64b5aabd9527dc55c0326153a..c3bf1e53203d5030f221c564e28a5b853c18f012 100644
+--- a/dist/game/data/stats/skills/50500-50599.xml
++++ b/dist/game/data/stats/skills/50500-50599.xml
+@@ -5365,13 +5365,6 @@
+ 		</effects>
+ 	</skill>
+ 	<skill id="50555" toLevel="7" name="Beleth's Ring">
+-		<!-- Level 1: A ring imbued with Beleth's power. Max MP +22. HP Recovery Rate +1. MP Recovery Rate +1. Soulshot damage +2%. Spiritshot damage +2%. Sleep Atk. Rate +15%. Hold Atk. Rate +15%. Paralysis Atk. Rate +10%. Sleep Resistance +15%. Hold Resistance +15%. Paralysis Resistance +10% -->
+-		<!-- Level 2: A ring imbued with Beleth's power. Max MP +32. HP Recovery Rate +1. MP Recovery Rate +1. Soulshot damage +3%. Spiritshot damage +3%. Sleep Atk. Rate +20%. Hold Atk. Rate +20%. Paralysis Atk. Rate +15%. Sleep Resistance +20%. Hold Resistance +20%. Paralysis Resistance +15% -->
+-		<!-- Level 3: A ring imbued with Beleth's power. Max MP +40. P. Atk. +20. M. Atk. +20. HP Recovery Rate +1. MP Recovery Rate +1. Soulshot damage +6%. Spiritshot damage +6%. All received Critical Damage -10%. Sleep Atk. Rate +25%. Hold Atk. Rate +25%. Paralysis Atk. Rate +20%. Sleep Resistance +25%. Hold Resistance +25%. Paralysis Resistance +20% -->
+-		<!-- Level 4: A ring imbued with Beleth's power. Max MP +60. P. Atk. +50. M. Atk. +600. HP Recovery Rate +2. MP Recovery Rate +2. Soulshot damage +12%. Spiritshot damage +12%. All received Critical Damage -13%. Skill cooldown -3%. Sleep Atk. Rate +25%. Hold Atk. Rate +25%. Paralysis Atk. Rate +20%. Sleep Resistance +25%. Hold Resistance +25%. Paralysis Resistance +20% -->
+-		<!-- Level 5: A ring imbued with Beleth's power. Max MP +85. P. Atk. +100. M. Atk. +850. HP Recovery Rate +2. MP Recovery Rate +2. Soulshot damage +15%. Spiritshot damage +15%. M. Skill Critical Damage +851. All received Critical Damage -16%. Skill cooldown -5%. Sleep Atk. Rate +25%. Hold Atk. Rate +25%. Paralysis Atk. Rate +20%. Sleep Resistance +25%. Hold Resistance +25%. Paralysis Resistance +20% -->
+-		<!-- Level 6: A ring imbued with Beleth's power. Max MP +100. P. Atk. +200. M. Atk. +1000. HP Recovery Rate +3. MP Recovery Rate +3. Soulshot damage +20%. Spiritshot damage +20%. M. Skill Critical Damage +1001. All received Critical Damage -20%. Skill cooldown -10%. Sleep Atk. Rate +25%. Hold Atk. Rate +25%. Paralysis Atk. Rate +20%. Sleep Resistance +25%. Hold Resistance +25%. Paralysis Resistance +20%. <Beleth's Power Lv. 1>. For 5 sec. when hit, received skill damage -10% (trigger rate: 1%). -->
+-		<!-- Level 7: A ring imbued with Beleth's power. Max MP +120. P. Atk. +300. M. Atk. +1200. HP Recovery Rate +5. MP Recovery Rate +5. Soulshot damage +22%. Spiritshot damage +22%. M. Skill Critical Damage +1201. All received Critical Damage -23%. Skill cooldown -10%. Sleep Atk. Rate +30%. Hold Atk. Rate +30%. Paralysis Atk. Rate +30%. Sleep Resistance +30%. Hold Resistance +30%. Paralysis Resistance +30%. <Beleth's Power Lv. 2>. For 5 sec. when hit, received skill damage -11% (trigger rate: 1%). -->
+ 		<icon>
+ 			<value level="1">icon.accessary_dynasty_ring_i03</value>
+ 			<value level="2">icon.accessary_dynasty_ring_i03</value>
+@@ -5443,7 +5436,7 @@
+ 				</amount>
+ 				<mode>DIFF</mode>
+ 			</effect>
+-			<effect name="ShotsBonus">
++			<effect name="ChargedShotDamage">
+ 				<amount>
+ 					<value level="1">2</value>
+ 					<value level="2">3</value>
+@@ -5453,7 +5446,7 @@
+ 					<value level="6">20</value>
+ 					<value level="7">22</value>
+ 				</amount>
+-				<mode>PER</mode>
++				<mode>DIFF</mode>
+ 			</effect>
+ 			<effect name="DefenceCriticalDamage">
+ 				<amount>
+@@ -5588,29 +5581,89 @@
+ 					<value level="7">30</value>
+ 				</PARALYZE>
+ 			</effect>
+-			<effect name="TriggerSkillByDamageReceived" fromLevel="6" toLevel="7">
+-				<attackerType>Creature</attackerType>
+-				<minDamage>1</minDamage>
+-				<chance>50</chance>
+-				<targetType>SELF</targetType>
+-				<isCritical>false</isCritical>
+-				<skillId>50556</skillId> <!-- Beleth's Power -->
++			<effect name="MagicCriticalDamage">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">0</value>
++					<value level="4">0</value>
++					<value level="5">5</value>
++					<value level="6">10</value>
++					<value level="7">20</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="Reuse">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">0</value>
++					<value level="4">-3</value>
++					<value level="5">-5</value>
++					<value level="6">-10</value>
++					<value level="7">-10</value>
++				</amount>
++				<magicType>3</magicType>
++				<mode>PER</mode>
++			</effect>
++			<effect name="Reuse">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">0</value>
++					<value level="4">-3</value>
++					<value level="5">-5</value>
++					<value level="6">-10</value>
++					<value level="7">-10</value>
++				</amount>
++				<magicType>4</magicType>
++				<mode>PER</mode>
++			</effect>
++			<effect name="Reuse">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">0</value>
++					<value level="4">-3</value>
++					<value level="5">-5</value>
++					<value level="6">-10</value>
++					<value level="7">-10</value>
++				</amount>
++				<magicType>5</magicType>
++				<mode>PER</mode>
++			</effect>
++			<effect name="Reuse">
++				<amount>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">0</value>
++					<value level="4">-3</value>
++					<value level="5">-5</value>
++					<value level="6">-10</value>
++					<value level="7">-10</value>
++				</amount>
++				<magicType>6</magicType>
++				<mode>PER</mode>
++			</effect>
++			<effect name="TriggerAccessoryOnHit" fromLevel="6" toLevel="6">
++				<skillId>50556</skillId>
+ 				<skillLevel>1</skillLevel>
++				<targetType>SELF</targetType>
++				<amount>1</amount>
++				<directDamageOnly>true</directDamageOnly>
++				<excludedSkillId>50556</excludedSkillId>
+ 			</effect>
+-			<effect name="TriggerSkillByDamageReceived" fromLevel="6" toLevel="7">
+-				<attackerType>Creature</attackerType>
+-				<minDamage>1</minDamage>
+-				<chance>50</chance>
++			<effect name="TriggerAccessoryOnHit" fromLevel="7" toLevel="7">
++				<skillId>50556</skillId>
++				<skillLevel>2</skillLevel>
+ 				<targetType>SELF</targetType>
+-				<isCritical>true</isCritical>
+-				<skillId>50556</skillId> <!-- Beleth's Power -->
+-				<skillLevel>1</skillLevel>
++				<amount>1</amount>
++				<directDamageOnly>true</directDamageOnly>
++				<excludedSkillId>50556</excludedSkillId>
+ 			</effect>
+ 		</effects>
+ 	</skill>
+ 	<skill id="50556" toLevel="2" name="Beleth's Power">
+-		<!-- Level 1: The target's Skill Power when hit -10% -->
+-		<!-- Level 2: The target's Skill Power when hit -11% -->
+ 		<icon>
+ 			<value level="1">icon.accessary_dynasty_ring_i05</value>
+ 			<value level="2">icon.accessary_dynasty_ring_i06</value>
+@@ -5624,22 +5677,34 @@
+ 		<isDebuff>false</isDebuff>
+ 		<isMagic>4</isMagic>
+ 		<isTriggeredSkill>true</isTriggeredSkill>
+-		<reuseDelay>180000</reuseDelay>
+-		<staticReuse>true</staticReuse>
+ 		<effects>
+-			<effect name="DamageByAttack">
++			<effect name="PvpPhysicalSkillDefenceBonus">
+ 				<amount>
+-					<value level="1">-10</value>
+-					<value level="2">-11</value>
++					<value level="1">10</value>
++					<value level="2">11</value>
+ 				</amount>
+-				<type>PK</type>
++				<mode>PER</mode>
+ 			</effect>
+-			<effect name="DamageByAttack">
++			<effect name="PvpMagicalSkillDefenceBonus">
+ 				<amount>
+-					<value level="1">-10</value>
+-					<value level="2">-11</value>
++					<value level="1">10</value>
++					<value level="2">11</value>
+ 				</amount>
+-				<type>ENEMY_ALL</type>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PvePhysicalSkillDefenceBonus">
++				<amount>
++					<value level="1">10</value>
++					<value level="2">11</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PveMagicalSkillDefenceBonus">
++				<amount>
++					<value level="1">10</value>
++					<value level="2">11</value>
++				</amount>
++				<mode>PER</mode>
+ 			</effect>
+ 		</effects>
+ 	</skill>
+diff --git a/java/org/l2jmobius/gameserver/entity/item/instance/Item.java b/java/org/l2jmobius/gameserver/entity/item/instance/Item.java
+index 2e0278da4136418cfb71b9b7bbb6012cc8751e93..f91a29846b97f2648523d430b678e1a5aad0a4d8 100644
+--- a/java/org/l2jmobius/gameserver/entity/item/instance/Item.java
++++ b/java/org/l2jmobius/gameserver/entity/item/instance/Item.java
+@@ -998,6 +998,37 @@ public class Item extends WorldObject
+ 		return _enchantLevel > 0;
+ 	}
+ 	
++	private static int rankedEquipmentPassive(int id)
++	{
++		return switch (id)
++		{
++			case 94085, 94086 -> 50386;
++			case 98984 -> 50315;
++			case 94301, 94302 -> 50437;
++			case 95665, 95666 -> 50509;
++			case 93139, 93141 -> 50332;
++			case 93140, 93142 -> 50335;
++			case 93315, 93317 -> 50345;
++			case 93316, 93318 -> 50348;
++			case 93733, 93735 -> 50356;
++			case 93734, 93736 -> 50359;
++			case 94840, 94842 -> 50477;
++			case 94841, 94843 -> 50480;
++			case 94844, 94846 -> 50485;
++			case 94845, 94847 -> 50488;
++			case 94848, 94850 -> 50492;
++			case 94849, 94851 -> 50495;
++			case 95932, 95935 -> 50543;
++			case 95933, 95936 -> 50547;
++			case 95934, 95937 -> 50551;
++			case 6660, 95327 -> 50444;
++			case 6662, 95329 -> 50445;
++			case 91550, 95333 -> 50450;
++			case 96600, 97074 -> 50555;
++			default -> 0;
++		};
++	}
++
+ 	/**
+ 	 * @param level the enchant value to set
+ 	 */
+@@ -1082,29 +1113,7 @@ public class Item extends WorldObject
+ 			_storedInDb = false;
+ 			
+ 			player.getInventory().getPaperdollCache().clearArmorSetEnchant();
+-			final int enchantPassive = switch (getId())
+-			{
+-				case 94085, 94086 -> 50386;
+-				case 98984 -> 50315;
+-				case 94301, 94302 -> 50437;
+-				case 95665, 95666 -> 50509;
+-				case 93139, 93141 -> 50332;
+-				case 93140, 93142 -> 50335;
+-				case 93315, 93317 -> 50345;
+-				case 93316, 93318 -> 50348;
+-				case 93733, 93735 -> 50356;
+-				case 93734, 93736 -> 50359;
+-				case 94840, 94842 -> 50477;
+-				case 94841, 94843 -> 50480;
+-				case 94844, 94846 -> 50485;
+-				case 94845, 94847 -> 50488;
+-				case 94848, 94850 -> 50492;
+-				case 94849, 94851 -> 50495;
+-				case 95932, 95935 -> 50543;
+-				case 95933, 95936 -> 50547;
+-				case 95934, 95937 -> 50551;
+-				default -> 0;
+-			};
++			final int enchantPassive = rankedEquipmentPassive(getId());
+ 			if ((enchantPassive != 0) && isEquipped())
+ 			{
+ 				final Inventory inventory = player.getInventory();
+@@ -1112,7 +1121,19 @@ public class Item extends WorldObject
+ 				{
+ 					if (inventory.getPaperdollItem(getLocationSlot()) == this)
+ 					{
+-						final Skill next = SkillData.getInstance().getSkill(enchantPassive, Math.min(_enchantLevel, 10) + 1);
++						final int slot = getLocationSlot();
++						final boolean finger = (slot == Inventory.PAPERDOLL_LFINGER) || (slot == Inventory.PAPERDOLL_RFINGER);
++						final boolean accessory = finger || (slot == Inventory.PAPERDOLL_NECK);
++						int enchant = _enchantLevel;
++						if (finger)
++						{
++							final Item other = inventory.getPaperdollItem(slot == Inventory.PAPERDOLL_LFINGER ? Inventory.PAPERDOLL_RFINGER : Inventory.PAPERDOLL_LFINGER);
++							if ((other != null) && (rankedEquipmentPassive(other.getId()) == enchantPassive))
++							{
++								enchant = Math.max(enchant, other.getEnchantLevel());
++							}
++						}
++						final Skill next = SkillData.getInstance().getSkill(enchantPassive, Math.min(enchant, accessory ? 6 : 10) + 1);
+ 						if ((next != null) && (player.getKnownSkill(enchantPassive) != next))
+ 						{
+ 							player.addSkill(next, false);
+diff --git a/java/org/l2jmobius/gameserver/mechanics/stats/Formulas.java b/java/org/l2jmobius/gameserver/mechanics/stats/Formulas.java
+index 4d81e7998535656a2868fcfba3d6279679c5e3ab..e78d997008096b597962725c1522cdb2d7d66552 100644
+--- a/java/org/l2jmobius/gameserver/mechanics/stats/Formulas.java
++++ b/java/org/l2jmobius/gameserver/mechanics/stats/Formulas.java
+@@ -86,6 +86,11 @@ public class Formulas
+ 		return creature.isDoor() ? HP_REGENERATE_PERIOD * 100 : HP_REGENERATE_PERIOD;
+ 	}
+ 	
++	public static double getChargedShotDamageBonus(Creature attacker)
++	{
++		return (attacker.getStat().getValue(Stat.SHOTS_BONUS) + attacker.getStat().getValue(Stat.CHARGED_SHOT_DAMAGE, 0)) / 100;
++	}
++	
+ 	public static double calcBlowDamage(Creature attacker, Creature target, Skill skill, boolean backstab, double power, byte shld, boolean ss)
+ 	{
+ 		double defence = target.getPDef();
+@@ -120,7 +125,7 @@ public class Formulas
+ 		final double pvpPveMod = calculatePvpPveBonus(attacker, target, skill, true);
+ 		
+ 		// Initial damage
+-		final double ssmod = ss ? (2 + (attacker.getStat().getValue(Stat.SHOTS_BONUS) / 100)) - (target.getStat().getValue(Stat.SPIRITSHOT_RESISTANCE, 0) / 100) : 1; // 2.04 for dual weapon?
++		final double ssmod = ss ? (2 + getChargedShotDamageBonus(attacker)) - (target.getStat().getValue(Stat.SPIRITSHOT_RESISTANCE, 0) / 100) : 1; // 2.04 for dual weapon?
+ 		final double cdMult = criticalMod * (((criticalPositionMod - 1) / 2) + 1) * (((criticalVulnMod - 1) / 2) + 1);
+ 		final double cdPatk = (criticalAddMod + criticalAddVuln) * criticalSkillMod;
+ 		final Position position = Position.getPosition(attacker, target);
+@@ -160,11 +165,11 @@ public class Formulas
+ 		final double shotsBonus;
+ 		if (bss)
+ 		{
+-			shotsBonus = 4 + ((attacker.getStat().getValue(Stat.SHOTS_BONUS) / 100) - (target.getStat().getValue(Stat.SPIRITSHOT_RESISTANCE, 1) / 100));
++			shotsBonus = 4 + (getChargedShotDamageBonus(attacker) - (target.getStat().getValue(Stat.SPIRITSHOT_RESISTANCE, 1) / 100));
+ 		}
+ 		else if (sps)
+ 		{
+-			shotsBonus = 2 + ((attacker.getStat().getValue(Stat.SHOTS_BONUS) / 100) - (target.getStat().getValue(Stat.SPIRITSHOT_RESISTANCE, 1) / 100));
++			shotsBonus = 2 + (getChargedShotDamageBonus(attacker) - (target.getStat().getValue(Stat.SPIRITSHOT_RESISTANCE, 1) / 100));
+ 		}
+ 		else
+ 		{
+@@ -857,7 +862,7 @@ public class Formulas
+ 		}
+ 		
+ 		// Bonus Spiritshot
+-		final double shotsBonus = (attacker.getStat().getValue(Stat.SHOTS_BONUS) / 100) - (target.getStat().getValue(Stat.SPIRITSHOT_RESISTANCE, 0) / 100);
++		final double shotsBonus = getChargedShotDamageBonus(attacker) - (target.getStat().getValue(Stat.SPIRITSHOT_RESISTANCE, 0) / 100);
+ 		double sapphireBonus = 0;
+ 		if (attacker.isPlayer())
+ 		{
+@@ -1462,7 +1467,7 @@ public class Formulas
+ 		
+ 		final Weapon weapon = attacker.getActiveWeaponItem();
+ 		final boolean isRanged = (weapon != null) && weapon.getItemType().isRanged();
+-		final double shotsBonus = (attacker.getStat().getValue(Stat.SHOTS_BONUS) / 100) - (target.getStat().getValue(Stat.SOULSHOT_RESISTANCE, 0) / 100);
++		final double shotsBonus = getChargedShotDamageBonus(attacker) - (target.getStat().getValue(Stat.SOULSHOT_RESISTANCE, 0) / 100);
+ 		
+ 		final double cAtk = crit ? calcCritDamage(attacker, target, null) : 1;
+ 		final double cAtkAdd = crit ? calcCritDamageAdd(attacker, target, null) : 0;
+diff --git a/java/org/l2jmobius/gameserver/mechanics/stats/Stat.java b/java/org/l2jmobius/gameserver/mechanics/stats/Stat.java
+index 04fe0422b12a814b0b65b437a96c1508dafafbfe..6b980a48dfeeabee2053f0891a5dcd98db801333 100644
+--- a/java/org/l2jmobius/gameserver/mechanics/stats/Stat.java
++++ b/java/org/l2jmobius/gameserver/mechanics/stats/Stat.java
+@@ -377,7 +377,8 @@ public enum Stat
+ 	FLAT_CRITICAL_DAMAGE_REDUCTION("flatCriticalDamageReduction"),
+ 	PROTECTION_BUFF_CANCEL_CHANCE("protectionBuffCancelChance"),
+ 	INCOMING_AREA_SKILL_DAMAGE("incomingAreaSkillDamage"),
+-	PROTECTION_MAGIC_SKILL_DAMAGE("protectionMagicSkillDamage");
++	PROTECTION_MAGIC_SKILL_DAMAGE("protectionMagicSkillDamage"),
++	CHARGED_SHOT_DAMAGE("chargedShotDamage");
+ 	
+ 	public static final int NUM_STATS = values().length;
+ 	

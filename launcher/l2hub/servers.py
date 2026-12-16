@@ -13,12 +13,13 @@ import shutil
 import subprocess
 import sys
 import time
+from contextlib import nullcontext
 from datetime import datetime
 from pathlib import Path
 
 import psutil
 
-from . import catalog, clientsys, gmshop, h5client, l2ini, l2solo, paths
+from . import catalog, clientsys, companion_worker, gmshop, h5client, l2ini, l2solo, paths
 
 JARS = {"login": "LoginServer.jar", "game": "GameServer.jar"}
 STOP_TIMEOUT = {"game": 120, "login": 30}
@@ -158,7 +159,7 @@ def _wait_start(part: str, port: int, log: Path, alive, note=None) -> None:
         time.sleep(0.5)
 
 
-def _hidden_console(args: list, cwd: Path) -> subprocess.Popen:
+def _hidden_console(args: list, cwd: Path, *, env: dict | None = None) -> subprocess.Popen:
     # Флаг «игнорировать Ctrl+C» наследуется детьми даже с новой консолью. Если его выставил тот,
     # кто запустил лаунчер (так бывает в консолях агентов), JVM молча глотает Ctrl+C от ctrlc.py
     # и не сохраняет мир при остановке. Сбрасываем флаг у себя — дети получат обычную обработку.
@@ -167,7 +168,7 @@ def _hidden_console(args: list, cwd: Path) -> subprocess.Popen:
     si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
     si.wShowWindow = 0  # SW_HIDE
     return subprocess.Popen(
-        [str(a) for a in args], cwd=str(cwd), startupinfo=si,
+        [str(a) for a in args], cwd=str(cwd), startupinfo=si, env=env,
         creationflags=subprocess.CREATE_NEW_CONSOLE,
         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
@@ -248,6 +249,11 @@ def part_process(p: dict, part: str) -> psutil.Process | None:
     expected = part_exe(p, part) if part in JARS else catalog.client_exe(p)
     pid = read_pids(p["id"]).get(part)
     proc = process(pid, expected)
+    if proc is None and pid and part == "client" and p["id"] == "ess_crow" and clientsys.is_4game(p):
+        root = Path(p["client"]["path"])
+        for system in ("system", "system_ru"):
+            if proc := process(pid, root / system / "L2.exe"):
+                break
     if proc is None and part == "client" and h5client.is_h5(p):
         proc = process(pid, h5client.copy_exe(expected))
         if proc is None and expected.parent.name.lower() == "system_ru":
@@ -464,14 +470,25 @@ def _part_command(p: dict, part: str, d: Path) -> list:
     return [paths.JAVA, *java_args, "-jar", f"../libs/{JARS[part]}"]
 
 
-def start_part(p: dict, part: str, note=None) -> int:
-    port, log = p["ports"][part], log_file(p, part)
-    if existing := part_process(p, part):
-        # Повторный запуск после ошибки или перезапуска окна: живой PID ещё не означает готовность.
-        _wait_start(part, port, log, existing.is_running, note)
-        return existing.pid
+def _companion_pilot(p: dict) -> bool:
+    return p["id"] == companion_worker.PROFILE and p.get("companionWorker") is True and not bundle(p)
+
+
+def account_companion_pilot(p: dict) -> bool:
+    return p["id"] == companion_worker.PROFILE and p.get("accountCompanionPilot") is True and not bundle(p)
+
+
+def _companion_lock(p: dict):
+    if p["id"] == companion_worker.PROFILE and (_companion_pilot(p) or account_companion_pilot(p) or read_pids(p["id"]).get("companions")):
+        return companion_worker.launch_lock()
+    return nullcontext()
+
+
+def _launch_part(p: dict, part: str, pilot: bool) -> subprocess.Popen:
     d = catalog.server_dir(p) / part
     if part == "game":
+        if p["id"] == companion_worker.PROFILE:
+            companion_worker.stop(read_pids(p["id"]).get("companions"))
         try:
             gmshop.apply(p)  # правки цен GM-шопа поверх сборки: мультиселлы читаются при старте гейма
         except (OSError, ValueError, RuntimeError) as e:
@@ -482,12 +499,49 @@ def start_part(p: dict, part: str, note=None) -> int:
                 clientsys.sync_essence_npc_names(Path(client) if client else None, d)
             except OSError as e:
                 print(f"Не получилось обновить имена NPC для объявлений: {e}")
-    proc = _hidden_console(_part_command(p, part, d), d)
-    pids = read_pids(p["id"])
-    pids[part] = proc.pid
-    _write_pids(p["id"], pids)
-    _wait_start(part, port, log, lambda: proc.poll() is None, note)
-    return proc.pid
+    cmd = _part_command(p, part, d)
+    worker = companion_worker.start() if pilot else None
+    env = companion_worker.game_environment(worker, account_pilot=account_companion_pilot(p)) if part == "game" else None
+    proc = None
+    try:
+        proc = _hidden_console(cmd, d, env=env) if env is not None else _hidden_console(cmd, d)
+        pids = read_pids(p["id"])
+        pids[part] = proc.pid
+        if worker:
+            worker.attach(proc.pid)
+            pids["companions"] = worker.identity
+        elif part == "game" and p["id"] == companion_worker.PROFILE:
+            pids.pop("companions", None)
+        _write_pids(p["id"], pids)
+        return proc
+    except Exception:
+        if worker:
+            try:
+                if proc and proc.poll() is None:
+                    # При сбое запуска JVM получает обычную команду завершения.
+                    try:
+                        graceful_stop(psutil.Process(proc.pid), STOP_TIMEOUT[part])
+                    except (psutil.Error, OSError, subprocess.SubprocessError):
+                        if proc.poll() is None:
+                            proc.kill()
+                            proc.wait(10)
+            finally:
+                companion_worker.discard(worker.proc)
+        raise
+
+
+def start_part(p: dict, part: str, note=None) -> int:
+    port, log = p["ports"][part], log_file(p, part)
+    with _companion_lock(p) if part == "game" else nullcontext():
+        existing = part_process(p, part)
+        if existing:
+            # Повторный запуск после ошибки или перезапуска окна: живой PID ещё не означает готовность.
+            pid, alive = existing.pid, existing.is_running
+        else:
+            proc = _launch_part(p, part, pilot=part == "game" and _companion_pilot(p))
+            pid, alive = proc.pid, lambda: proc.poll() is None
+    _wait_start(part, port, log, alive, note)
+    return pid
 
 
 def graceful_stop(proc: psutil.Process, timeout: float) -> str:
@@ -508,32 +562,48 @@ def graceful_stop(proc: psutil.Process, timeout: float) -> str:
 
 
 def stop_part(p: dict, part: str) -> str:
-    proc = part_process(p, part)
-    result = graceful_stop(proc, STOP_TIMEOUT[part]) if proc else "gone"
-    pids = read_pids(p["id"])
-    pids.pop(part, None)
-    _write_pids(p["id"], pids)
-    return result
+    with _companion_lock(p) if part == "game" else nullcontext():
+        proc = part_process(p, part)
+        result = graceful_stop(proc, STOP_TIMEOUT[part]) if proc else "gone"
+        pids = read_pids(p["id"])
+        pids.pop(part, None)
+        if part == "game" and p["id"] == companion_worker.PROFILE:
+            companion_worker.stop(pids.pop("companions", None))
+        _write_pids(p["id"], pids)
+        return result
 
 
 def kill_all(p: dict) -> list[str]:
     """Аварийно: жёстко завершает только процессы этой хроники по их PID."""
     if l2solo.is_l2solo(p):
         return l2solo.kill(p)
-    done = []
-    for part in ("client", "game", "login", "brain"):
-        proc = part_process(p, part)
-        if proc:
-            proc.kill()
-            done.append(part)
-    _write_pids(p["id"], {})
-    return done
+    with _companion_lock(p):
+        done = []
+        for part in ("client", "game", "login", "brain"):
+            proc = part_process(p, part)
+            if proc:
+                proc.kill()
+                done.append(part)
+        if p["id"] == companion_worker.PROFILE:
+            companion_worker.stop(read_pids(p["id"]).get("companions"))
+        _write_pids(p["id"], {})
+        return done
 
 
 # ---------- Клиент ----------
 
 LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
 CLIENT_BACKUPS = paths.DATA / "backups" / "client"
+
+
+def essence_client_profile(p: dict, app_language: str | None) -> dict:
+    """Система Essence 542 для выбранного языка приложения. Настройки на диске не переписываем."""
+    if p["id"] != "ess_crow" or app_language is None or not clientsys.is_4game(p):
+        return p
+    system = "system_ru" if app_language == "ru" else "system"
+    args = [f"-INI=.\\{clientsys.INI}" if arg.upper().startswith("-INI=") else arg for arg in p["client"]["args"]]
+    client = dict(p["client"], exe=f"{system}\\L2.exe", ini=f"{system}\\{clientsys.INI}", system=clientsys.describe(system), args=args)
+    return dict(p, client=client)
 
 
 def ensure_local_addr(p: dict) -> str | None:
@@ -562,9 +632,30 @@ def ensure_local_addr(p: dict) -> str | None:
     return addr
 
 
-def start_client(p: dict) -> int:
-    if part_process(p, "client"):
+def start_client(p: dict, *, app_language: str | None = None) -> int:
+    selected = essence_client_profile(p, app_language)
+    if selected is not p and not p["client"].get("path"):
+        raise RuntimeError("Сначала укажи папку клиента.")
+    if current := part_process(p, "client"):
+        if selected is not p and Path(current.exe()).resolve() != catalog.client_exe(selected).resolve():
+            raise RuntimeError("Закрой клиент и запусти его заново, чтобы применить язык приложения.")
         return read_pids(p["id"])["client"]
+    if selected is not p:
+        p = selected
+        exe = catalog.client_exe(p)
+        system = exe.parent
+        root = system.parent
+        try:
+            if app_language == "ru":
+                if not exe.is_file() and (root / "system" / "L2.exe").is_file():
+                    clientsys.make_system_ru(root, base="Europe")
+                if exe.is_file():
+                    backup = CLIENT_BACKUPS / p["id"] / datetime.now().strftime("ru-%Y-%m-%d_%H-%M-%S-%f") / system.name
+                    clientsys.ensure_essence_zone_texts(root, backup)
+            if exe.is_file():
+                clientsys.ensure_ini(system)
+        except (OSError, ValueError) as e:
+            raise RuntimeError(f"Не получилось подготовить клиент Essence 542: {e}") from e
     p, h5_client = h5client.prepare(p)
     exe = catalog.client_exe(p)
     if not exe.exists():

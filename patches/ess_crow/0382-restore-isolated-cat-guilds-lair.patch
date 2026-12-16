@@ -1,0 +1,611 @@
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Creature.java b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Creature.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
+@@ -984,7 +984,7 @@
+ 		
+ 		int x = xValue;
+ 		int y = yValue;
+-		int z = _isFlying ? zValue : GeoEngine.getInstance().getHeight(x, y, zValue);
++		int z = _isFlying ? zValue : GeoEngine.getInstance().getHeight(x, y, zValue, instanceValue);
+ 		int heading = headingValue;
+ 		Instance instance = instanceValue;
+ 		
+diff --git a/java/org/l2jmobius/gameserver/entity/spawns/NpcSpawnTemplate.java b/java/org/l2jmobius/gameserver/entity/spawns/NpcSpawnTemplate.java
+--- a/java/org/l2jmobius/gameserver/entity/spawns/NpcSpawnTemplate.java
++++ b/java/org/l2jmobius/gameserver/entity/spawns/NpcSpawnTemplate.java
+@@ -617,7 +617,7 @@
+ 	private boolean spawnNpc(NpcTemplate npcTemplate, Instance instance) throws ClassNotFoundException, NoSuchMethodException, ClassCastException
+ 	{
+ 		final Spawn spawn = new Spawn(npcTemplate);
+-		final Location loc = getSpawnLocation();
++		final Location loc = GeoEngine.usesCatLairGeodata(instance) ? GeoEngine.withCatLairGeodata(this::getSpawnLocation) : getSpawnLocation();
+ 		if (loc == null)
+ 		{
+ 			LOGGER.warning("Couldn't initialize new spawn, no location found!");
+diff --git a/java/org/l2jmobius/gameserver/entity/spawns/Spawn.java b/java/org/l2jmobius/gameserver/entity/spawns/Spawn.java
+--- a/java/org/l2jmobius/gameserver/entity/spawns/Spawn.java
++++ b/java/org/l2jmobius/gameserver/entity/spawns/Spawn.java
+@@ -395,7 +395,7 @@
+ 		// If Locx and Locy are not defined, the Npc must be spawned in an area defined by location or spawn territory.
+ 		if (_spawnTemplate != null)
+ 		{
+-			final Location loc = _spawnTemplate.getSpawnLocation();
++			final Location loc = GeoEngine.usesCatLairGeodata(npc.getInstanceWorld()) ? GeoEngine.withCatLairGeodata(_spawnTemplate::getSpawnLocation) : _spawnTemplate.getSpawnLocation();
+ 			newlocx = loc.getX();
+ 			newlocy = loc.getY();
+ 			newlocz = loc.getZ();
+@@ -436,7 +436,7 @@
+ 		if (npc.isMonster() && !npc.isFlying() && (water == null))
+ 		{
+ 			// Do not correct Z distances greater than 300.
+-			final int geoZ = GeoEngine.getInstance().getHeight(newlocx, newlocy, newlocz);
++			final int geoZ = GeoEngine.getInstance().getHeight(newlocx, newlocy, newlocz, npc.getInstanceWorld());
+ 			if (LocationUtil.calculateDistance(newlocx, newlocy, newlocz, newlocx, newlocy, geoZ, true, true) < 300)
+ 			{
+ 				newlocz = geoZ;
+diff --git a/java/org/l2jmobius/gameserver/geoengine/GeoEngine.java b/java/org/l2jmobius/gameserver/geoengine/GeoEngine.java
+--- a/java/org/l2jmobius/gameserver/geoengine/GeoEngine.java
++++ b/java/org/l2jmobius/gameserver/geoengine/GeoEngine.java
+@@ -28,6 +28,7 @@
+ import java.nio.file.Files;
+ import java.nio.file.Path;
+ import java.util.concurrent.atomic.AtomicReferenceArray;
++import java.util.function.Supplier;
+ import java.util.logging.Level;
+ import java.util.logging.Logger;
+ 
+@@ -84,6 +85,55 @@
+ 	
+ 	// Region Management.
+ 	private static final AtomicReferenceArray<IRegion> REGIONS = new AtomicReferenceArray<>(GEO_REGIONS);
++	private static final ScopedValue<Boolean> CAT_LAIR_GEO = ScopedValue.newInstance();
++	private static final String CAT_LAIR_ACTIVE = "CatGuildLairGeodata";
++	
++	public static boolean hasCatLairGeodata()
++	{
++		return CatLairRegionHolder.REGION != null;
++	}
++	
++	public static boolean enableCatLairGeodata(Instance instance)
++	{
++		if ((instance == null) || (instance.getTemplateId() < 221) || (instance.getTemplateId() > 224) || !hasCatLairGeodata())
++		{
++			return false;
++		}
++		instance.getParameters().set(CAT_LAIR_ACTIVE, true);
++		return true;
++	}
++	
++	public static boolean usesCatLairGeodata(Instance instance)
++	{
++		return (instance != null) && instance.getParameters().getBoolean(CAT_LAIR_ACTIVE, false);
++	}
++	
++	public static <T> T withCatLairGeodata(Supplier<T> operation)
++	{
++		return CAT_LAIR_GEO.isBound() ? operation.get() : ScopedValue.where(CAT_LAIR_GEO, true).call(operation::get);
++	}
++	
++	private static Region loadCatLairGeodata()
++	{
++		final Path path = GeoEngineConfig.GEODATA_PATH.resolve("cat_lair/23_19.l2j");
++		try
++		{
++			final var bytes = ByteBuffer.wrap(Files.readAllBytes(path)).order(ByteOrder.LITTLE_ENDIAN);
++			final var region = new Region(bytes);
++			if (bytes.hasRemaining()) throw new IOException("Trailing bytes in " + path);
++			return region;
++		}
++		catch (IOException | RuntimeException e)
++		{
++			LOGGER.log(Level.WARNING, "Could not load Cat Guild's Lair geodata", e);
++			return null;
++		}
++	}
++	
++	private static class CatLairRegionHolder
++	{
++		private static final Region REGION = loadCatLairGeodata();
++	}
+ 	
+ 	protected GeoEngine()
+ 	{
+@@ -208,7 +258,13 @@
+ 	 */
+ 	public IRegion getRegion(int geoX, int geoY)
+ 	{
+-		return REGIONS.get(((geoX / IRegion.REGION_CELLS_X) * GEO_REGIONS_Y) + (geoY / IRegion.REGION_CELLS_Y));
++		final int regionX = geoX / IRegion.REGION_CELLS_X;
++		final int regionY = geoY / IRegion.REGION_CELLS_Y;
++		if (CAT_LAIR_GEO.isBound() && (regionX == 23) && (regionY == 19) && (CatLairRegionHolder.REGION != null))
++		{
++			return CatLairRegionHolder.REGION;
++		}
++		return REGIONS.get((regionX * GEO_REGIONS_Y) + regionY);
+ 	}
+ 	
+ 	/**
+@@ -381,6 +437,11 @@
+ 	public int getHeight(int x, int y, int z)
+ 	{
+ 		return getNearestZ(getGeoX(x), getGeoY(y), z);
++	}
++	
++	public int getHeight(int x, int y, int z, Instance instance)
++	{
++		return usesCatLairGeodata(instance) ? withCatLairGeodata(() -> getHeight(x, y, z)) : getHeight(x, y, z);
+ 	}
+ 	
+ 	/**
+@@ -480,7 +541,7 @@
+ 			return false;
+ 		}
+ 		
+-		return canSeeTarget(x, y, z, targetX, targetY, targetZ);
++		return usesCatLairGeodata(instance) ? withCatLairGeodata(() -> canSeeTarget(x, y, z, targetX, targetY, targetZ)) : canSeeTarget(x, y, z, targetX, targetY, targetZ);
+ 	}
+ 	
+ 	/**
+@@ -686,6 +747,11 @@
+ 	 */
+ 	public Location getValidLocation(int x, int y, int z, int targetX, int targetY, int targetZ, Instance instance)
+ 	{
++		return usesCatLairGeodata(instance) ? withCatLairGeodata(() -> findValidLocation(x, y, z, targetX, targetY, targetZ, instance)) : findValidLocation(x, y, z, targetX, targetY, targetZ, instance);
++	}
++	
++	private Location findValidLocation(int x, int y, int z, int targetX, int targetY, int targetZ, Instance instance)
++	{
+ 		final int geoX = getGeoX(x);
+ 		final int geoY = getGeoY(y);
+ 		final int nearestFromZ = getNearestZ(geoX, geoY, z);
+@@ -772,6 +838,11 @@
+ 	 */
+ 	public boolean canMoveToTarget(int fromX, int fromY, int fromZ, int toX, int toY, int toZ, Instance instance)
+ 	{
++		return usesCatLairGeodata(instance) ? withCatLairGeodata(() -> canMoveBetween(fromX, fromY, fromZ, toX, toY, toZ, instance)) : canMoveBetween(fromX, fromY, fromZ, toX, toY, toZ, instance);
++	}
++	
++	private boolean canMoveBetween(int fromX, int fromY, int fromZ, int toX, int toY, int toZ, Instance instance)
++	{
+ 		final int geoX = getGeoX(fromX);
+ 		final int geoY = getGeoY(fromY);
+ 		final int nearestFromZ = getNearestZ(geoX, geoY, fromZ);
+diff --git a/java/org/l2jmobius/gameserver/geoengine/pathfinding/PathFinding.java b/java/org/l2jmobius/gameserver/geoengine/pathfinding/PathFinding.java
+--- a/java/org/l2jmobius/gameserver/geoengine/pathfinding/PathFinding.java
++++ b/java/org/l2jmobius/gameserver/geoengine/pathfinding/PathFinding.java
+@@ -157,6 +157,11 @@
+ 	 */
+ 	public List<GeoLocation> findPath(int x, int y, int z, int tx, int ty, int tz, Instance instance, boolean playable)
+ 	{
++		return GeoEngine.usesCatLairGeodata(instance) ? GeoEngine.withCatLairGeodata(() -> findInstancePath(x, y, z, tx, ty, tz, instance, playable)) : findInstancePath(x, y, z, tx, ty, tz, instance, playable);
++	}
++	
++	private List<GeoLocation> findInstancePath(int x, int y, int z, int tx, int ty, int tz, Instance instance, boolean playable)
++	{
+ 		final GeoEngine geoEngine = GeoEngine.getInstance();
+ 		if (!geoEngine.hasGeo(x, y))
+ 		{
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/ValidatePosition.java b/java/org/l2jmobius/gameserver/network/clientpackets/ValidatePosition.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/ValidatePosition.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/ValidatePosition.java
+@@ -127,7 +127,7 @@
+ 			}
+ 			else
+ 			{
+-				player.setXYZ(_x, _y, realZ > _z ? GeoEngine.getInstance().getHeight(_x, _y, realZ) : _z);
++				player.setXYZ(_x, _y, realZ > _z ? GeoEngine.getInstance().getHeight(_x, _y, realZ, player.getInstanceWorld()) : _z);
+ 			}
+ 		}
+ 		
+diff --git a/dist/game/data/instances/DreamDungeon/CatGuildsLair.xml b/dist/game/data/instances/DreamDungeon/CatGuildsLair.xml
+--- a/dist/game/data/instances/DreamDungeon/CatGuildsLair.xml
++++ b/dist/game/data/instances/DreamDungeon/CatGuildsLair.xml
+@@ -2,7 +2,7 @@
+ <instance id="999999" name="Cat Guild's Lair" maxWorlds="80" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/instance.xsd">
+ 	<locations>
+ 		<enter type="FIXED">
+-			<location x="105464" y="55000" z="-4417" />
++			<location x="105464" y="55000" z="-4440" />
+ 		</enter>
+ 	</locations>
+ 	<spawnlist>
+@@ -48,10 +48,10 @@
+ 			<npc id="22410" count="6" /> <!-- Cat Warlock -->
+ 		</group>
+ 		<group name="CatLair_Monsters_03" spawnByDefault="false">
+-			<npc id="22407" x="104232" y="58280" z="-3760" heading="0" /> <!-- Cat Fighter -->
+-			<npc id="22408" x="104408" y="57592" z="-3760" heading="0" /> <!-- Cat Mage -->
+-			<npc id="22409" x="104776" y="57656" z="-3760" heading="0" /> <!-- Cat Warrior -->
+-			<npc id="22410" x="104728" y="58296" z="-3760" heading="0" /> <!-- Cat Warlock -->
++			<npc id="22407" x="104232" y="58280" z="-3944" heading="0" /> <!-- Cat Fighter -->
++			<npc id="22408" x="104408" y="57592" z="-3976" heading="0" /> <!-- Cat Mage -->
++			<npc id="22409" x="104776" y="57656" z="-3952" heading="0" /> <!-- Cat Warrior -->
++			<npc id="22410" x="104728" y="58296" z="-3936" heading="0" /> <!-- Cat Warlock -->
+ 		</group>
+ 		<group name="CatLair_Monsters_04" spawnByDefault="false">
+ 			<territories>
+@@ -75,4 +75,4 @@
+ 			<npc id="18687" x="102704" y="59883" z="-3728" heading="49871" /> <!-- Feline Queen -->
+ 		</group>
+ 	</spawnlist>
+-</instance>
+\ No newline at end of file
++</instance>
+diff --git a/dist/game/data/scripts/instances/DreamDungeon/CatGuildsLair/CatGuildsLair.java b/dist/game/data/scripts/instances/DreamDungeon/CatGuildsLair/CatGuildsLair.java
+--- a/dist/game/data/scripts/instances/DreamDungeon/CatGuildsLair/CatGuildsLair.java
++++ b/dist/game/data/scripts/instances/DreamDungeon/CatGuildsLair/CatGuildsLair.java
+@@ -29,6 +29,7 @@
+ 
+ import org.l2jmobius.commons.util.Rnd;
+ import org.l2jmobius.gameserver.entity.Location;
++import org.l2jmobius.gameserver.geoengine.GeoEngine;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.instancezone.Instance;
+@@ -78,6 +79,13 @@
+ 	private static final int FELINE_QUEEN = 18687;
+ 	
+ 	private static final String DREAM_WATCHER_COUNTER = "DREAM_WATCHER_COUNTER";
++	private static final String LAIR_GROUPS = "CatLairInstanceSpawnGroups";
++	private static final String LAIR_CLOSED = "CatLairInstanceClosed";
++
++	private static final class LairSpawns
++	{
++		final Map<String, List<SpawnGroup>> groups = new HashMap<>();
++	}
+ 	
+ 	private static final NpcStringId DREAM_WATCHER = NpcStringId.DREAM_WATCHER;
+ 	private static final NpcStringId STRING_ID_01 = NpcStringId.THE_CAT_GUILD_S_KING_IS_IN_TROUBLE_PLEASE_HELP_HIM;
+@@ -88,6 +96,10 @@
+ 	private static final NpcStringId STRING_ID_06 = NpcStringId.WHEW_AS_I_THOUGHT_THE_FALL_HAS_STOPPED;
+ 	
+ 	private static final Map<String, List<SpawnGroup>> CAT_LAIR_SPAWN_GROUPS = new HashMap<>();
++	static final String SOURCE_CAT_GROUP = "CatLair_TeleporterCat";
++	static final String ARRIVAL_CAT_GROUP = "CatLair_Npc_01";
++	static final String ELDER_CAT_GROUP = "CatLair_Npc_02";
++	static final String EXIT_CAT_GROUP = "CatLair_Npc_03";
+ 	
+ 	private static InstanceTemplate CAT_LAIR_INSTANCE;
+ 	private static Location START_LOCATION;
+@@ -98,6 +110,7 @@
+ 		addKillId(MONSTERS);
+ 		addKillId(FELINE_KING, FELINE_QUEEN);
+ 		addInstanceEnterId(INSTANCE_IDs);
++		addInstanceDestroyId(INSTANCE_IDs);
+ 		setInstanceStatusChangeId(this::onInstanceStatusChange, INSTANCE_IDs);
+ 		init();
+ 	}
+@@ -106,7 +119,8 @@
+ 	{
+ 		final Instance instance = event.getWorld();
+ 		final int status = event.getStatus();
+-		if ((instance == null) || (status < CREATED))
++		if ((instance == null) || (status < CREATED) || (instance.getStatus() != status) ||
++			instance.getParameters().getBoolean(LAIR_CLOSED, false))
+ 		{
+ 			return;
+ 		}
+@@ -123,7 +137,7 @@
+ 			{
+ 				instance.getPlayers().forEach(player -> player.teleToLocation(START_LOCATION, false));
+ 				instance.getParameters().set(DREAM_WATCHER_COUNTER, 0);
+-				spawnNpcFromGroup(instance, "CatLair_Npc_01");
++				spawnNpcFromGroup(instance, ARRIVAL_CAT_GROUP);
+ 				break;
+ 			}
+ 			case KILL_FOUR_DREAM_WATCHERS_INSIDE:
+@@ -136,15 +150,20 @@
+ 			}
+ 			case TALK_WITH_ELVEN_ELDER_CAT:
+ 			{
+-				spawnNpcFromGroup(instance, "CatLair_Npc_02");
++				spawnNpcFromGroup(instance, ELDER_CAT_GROUP);
+ 				sendScreenMessage(instance, STRING_ID_03);
+-				final Npc teleporterCat = instance.getNpc(instances.DreamDungeon.CatGuildsLair.TeleporterCat.TELEPORTER_CAT_NPC_ID);
+-				startQuestTimer("ADDITIONAL_WAVE", 10_000, teleporterCat, null, false);
++				final Npc teleporterCat = instance.getNpcs().stream()
++					.filter(npc -> isNpcFromGroup(npc, ARRIVAL_CAT_GROUP))
++					.findFirst().orElse(null);
++				if (teleporterCat != null)
++				{
++					startQuestTimer("ADDITIONAL_WAVE", 10_000, teleporterCat, null, false);
++				}
+ 				break;
+ 			}
+ 			case BOSS_FIGHT:
+ 			{
+-				instance.despawnGroup("CatLair_Npc_02");
++				despawnLairGroup(instance, ELDER_CAT_GROUP);
+ 				spawnBoss(instance);
+ 				break;
+ 			}
+@@ -152,7 +171,7 @@
+ 			{
+ 				instance.setDuration(5);
+ 				sendScreenMessage(instance, STRING_ID_06);
+-				spawnNpcFromGroup(instance, "CatLair_Npc_03");
++				spawnNpcFromGroup(instance, EXIT_CAT_GROUP);
+ 				break;
+ 			}
+ 		}
+@@ -161,13 +180,13 @@
+ 	@Override
+ 	public String onEvent(String event, Npc npc, Player player)
+ 	{
+-		final Instance instance = npc.getInstanceWorld();
+-		if ((instance == null) || (instance.getStatus() < CREATED))
++		final Instance instance = (npc == null) ? null : npc.getInstanceWorld();
++		if ((instance == null) || (instance.getStatus() < CREATED) || instance.getParameters().getBoolean(LAIR_CLOSED, false))
+ 		{
+ 			return null;
+ 		}
+ 		
+-		if (event.equalsIgnoreCase("ADDITIONAL_WAVE"))
++		if (event.equalsIgnoreCase("ADDITIONAL_WAVE") && (instance.getStatus() == TALK_WITH_ELVEN_ELDER_CAT))
+ 		{
+ 			spawnNpcFromGroup(instance, "CatLair_Monsters_03");
+ 			setRandomTitles(instance, true);
+@@ -207,25 +226,23 @@
+ 			final List<Npc> monsterNpc1 = new CopyOnWriteArrayList<>(getNpcListByGroupName(new CopyOnWriteArrayList<>(instanceNpc), npc1));
+ 			final List<Npc> monsterNpc2 = new CopyOnWriteArrayList<>(getNpcListByGroupName(new CopyOnWriteArrayList<>(instanceNpc), npc2));
+ 			final List<Npc> monsterNpc4 = new CopyOnWriteArrayList<>(getNpcListByGroupName(new CopyOnWriteArrayList<>(instanceNpc), npc4));
+-			for (int index = 0; index < 2; index++)
+-			{
+-				final Npc monster = monsterNpc1.stream().findAny().orElse(null);
+-				selectedMonsters.add(monster);
+-				monsterNpc1.remove(monster);
+-			}
+-			
+-			for (int index = 0; index < 2; index++)
+-			{
+-				final Npc monster = monsterNpc2.stream().findAny().orElse(null);
+-				selectedMonsters.add(monster);
+-				monsterNpc2.remove(monster);
+-			}
+-			
+-			for (int index = 0; index < 2; index++)
+-			{
+-				final Npc monster = monsterNpc4.stream().findAny().orElse(null);
+-				selectedMonsters.add(monster);
+-				monsterNpc4.remove(monster);
++			for (List<Npc> group : List.of(monsterNpc1, monsterNpc2, monsterNpc4))
++			{
++				selectedMonsters.addAll(group.subList(0, Math.min(2, group.size())));
++			}
++			if (selectedMonsters.size() < 4)
++			{
++				for (Npc monster : instanceNpc)
++				{
++					if (!selectedMonsters.contains(monster))
++					{
++						selectedMonsters.add(monster);
++						if (selectedMonsters.size() == 4)
++						{
++							break;
++						}
++					}
++				}
+ 			}
+ 		}
+ 		
+@@ -241,7 +258,7 @@
+ 		final List<Npc> newList = new ArrayList<>();
+ 		for (Npc monster : npcList)
+ 		{
+-			if (isMonsterIsOneOfSpawnGroup(monster, groupName))
++			if (isNpcFromGroup(monster, groupName))
+ 			{
+ 				newList.add(monster);
+ 			}
+@@ -250,16 +267,65 @@
+ 		return newList;
+ 	}
+ 	
+-	private static boolean isMonsterIsOneOfSpawnGroup(Npc npc, String group)
++	static boolean isNpcFromGroup(Npc npc, String group)
+ 	{
+ 		return (npc != null) && (npc.getSpawn() != null) && (npc.getSpawn().getNpcSpawnTemplate() != null) && (npc.getSpawn().getNpcSpawnTemplate().getGroup() != null) && (npc.getSpawn().getNpcSpawnTemplate().getGroup().getName() != null) && npc.getSpawn().getNpcSpawnTemplate().getGroup().getName().equalsIgnoreCase(group);
+ 	}
+ 	
+-	private void spawnNpcFromGroup(Instance instance, String group)
+-	{
+-		for (SpawnGroup spawnGroup : CAT_LAIR_SPAWN_GROUPS.get(group))
+-		{
+-			spawnGroup.spawnAll(instance);
++	private static void spawnNpcFromGroup(Instance instance, String group)
++	{
++		synchronized (instance)
++		{
++			if (instance.getParameters().getBoolean(LAIR_CLOSED, false))
++			{
++				return;
++			}
++			final List<SpawnGroup> source = CAT_LAIR_SPAWN_GROUPS.get(group);
++			if ((source == null) || source.isEmpty())
++			{
++				return;
++			}
++			LairSpawns owned = instance.getParameters().getObject(LAIR_GROUPS, LairSpawns.class);
++			if (owned == null)
++			{
++				owned = new LairSpawns();
++				instance.setParameter(LAIR_GROUPS, owned);
++			}
++			if (!owned.groups.containsKey(group))
++			{
++				// Template entries are shared, their living NPC lists are not.
++				final List<SpawnGroup> copies = source.stream().map(SpawnGroup::clone).toList();
++				owned.groups.put(group, copies);
++				copies.forEach(copy -> copy.spawnAll(instance));
++			}
++		}
++	}
++
++	private static void despawnLairGroup(Instance instance, String group)
++	{
++		synchronized (instance)
++		{
++			final LairSpawns owned = instance.getParameters().getObject(LAIR_GROUPS, LairSpawns.class);
++			final List<SpawnGroup> copies = (owned == null) ? null : owned.groups.remove(group);
++			if (copies != null)
++			{
++				copies.forEach(SpawnGroup::despawnAll);
++			}
++		}
++	}
++
++	@Override
++	public void onInstanceDestroy(Instance instance)
++	{
++		synchronized (instance)
++		{
++			instance.setParameter(LAIR_CLOSED, true);
++			final LairSpawns owned = instance.getParameters().getObject(LAIR_GROUPS, LairSpawns.class);
++			if (owned != null)
++			{
++				instance.getParameters().remove(LAIR_GROUPS);
++				owned.groups.values().forEach(groups -> groups.forEach(SpawnGroup::despawnAll));
++			}
+ 		}
+ 	}
+ 	
+@@ -272,11 +338,23 @@
+ 		}
+ 		
+ 		final Instance instance = killer.getInstanceWorld();
+-		if ((instance == null) || (instance.getStatus() < CREATED))
++		if ((instance == null) || (npc == null) || (npc.getInstanceWorld() != instance))
+ 		{
+ 			return;
+ 		}
+-		
++
++		synchronized (instance)
++		{
++			if (instance.getParameters().getBoolean(LAIR_CLOSED, false))
++			{
++				return;
++			}
++			handleLairKill(instance, npc);
++		}
++	}
++
++	private void handleLairKill(Instance instance, Npc npc)
++	{
+ 		switch (instance.getStatus())
+ 		{
+ 			case KILL_FOUR_DREAM_WATCHERS_INSIDE:
+@@ -320,7 +398,7 @@
+ 			}
+ 			case BOSS_FIGHT:
+ 			{
+-				if ((npc.getTemplate().getId() == FELINE_KING) || (npc.getTemplate().getId() == FELINE_QUEEN))
++				if ((npc.getId() == FELINE_KING) || (npc.getId() == FELINE_QUEEN))
+ 				{
+ 					instance.setStatus(FINISH_INSTANCE);
+ 				}
+@@ -333,7 +411,7 @@
+ 	public void onInstanceEnter(Player player, Instance instance)
+ 	{
+ 		final int status = instance.getStatus();
+-		if (status < CREATED)
++		if (status < TALK_WITH_TELEPORTER_CAT)
+ 		{
+ 			return;
+ 		}
+@@ -350,10 +428,10 @@
+ 	
+ 	public static boolean calculateChanceForCatLair(Instance instance)
+ 	{
+-		if (Rnd.get(100) < 25)
++		if ((Rnd.get(100) < 25) && GeoEngine.hasCatLairGeodata())
+ 		{
+ 			instance.setStatus(CREATED);
+-			instance.spawnGroup("CatLair_TeleporterCat");
++			instance.spawnGroup(SOURCE_CAT_GROUP);
+ 			sendScreenMessage(instance, Rnd.nextBoolean() ? STRING_ID_01 : STRING_ID_02);
+ 			return true;
+ 		}
+@@ -364,8 +442,18 @@
+ 	public static void startCatLairInstance(Player player)
+ 	{
+ 		final Instance instance = player.getInstanceWorld();
+-		instance.setStatus(TALK_WITH_TELEPORTER_CAT);
+-		player.teleToLocation(START_LOCATION, false);
++		if ((instance != null) && (instance.getTemplateId() == DraconidFortress.INSTANCE_ID))
++		{
++			enterCatLair(instance);
++		}
++	}
++	
++	static void enterCatLair(Instance instance)
++	{
++		if (GeoEngine.enableCatLairGeodata(instance))
++		{
++			instance.setStatus(TALK_WITH_TELEPORTER_CAT);
++		}
+ 	}
+ 	
+ 	private void init()
+diff --git a/dist/game/data/scripts/instances/DreamDungeon/CatGuildsLair/ElvenElderCat.java b/dist/game/data/scripts/instances/DreamDungeon/CatGuildsLair/ElvenElderCat.java
+--- a/dist/game/data/scripts/instances/DreamDungeon/CatGuildsLair/ElvenElderCat.java
++++ b/dist/game/data/scripts/instances/DreamDungeon/CatGuildsLair/ElvenElderCat.java
+@@ -45,14 +45,17 @@
+ 	public String onFirstTalk(Npc npc, Player player)
+ 	{
+ 		final Instance instance = ((player == null) || (npc == null)) ? null : player.getInstanceWorld();
+-		if ((instance == null) || !INSTANCE_IDS.contains(instance.getTemplateId()))
++		if ((instance == null) || (npc.getInstanceWorld() != instance) || !INSTANCE_IDS.contains(instance.getTemplateId()))
+ 		{
+ 			return super.onFirstTalk(npc, player);
+ 		}
+ 		
+-		if (instance.getStatus() == CatGuildsLair.TALK_WITH_ELVEN_ELDER_CAT)
++		synchronized (instance)
+ 		{
+-			instance.setStatus(CatGuildsLair.BOSS_FIGHT);
++			if ((instance.getStatus() == CatGuildsLair.TALK_WITH_ELVEN_ELDER_CAT) && CatGuildsLair.isNpcFromGroup(npc, CatGuildsLair.ELDER_CAT_GROUP))
++			{
++				instance.setStatus(CatGuildsLair.BOSS_FIGHT);
++			}
+ 		}
+ 		
+ 		return super.onFirstTalk(npc, player);
+diff --git a/dist/game/data/scripts/instances/DreamDungeon/CatGuildsLair/TeleporterCat.java b/dist/game/data/scripts/instances/DreamDungeon/CatGuildsLair/TeleporterCat.java
+--- a/dist/game/data/scripts/instances/DreamDungeon/CatGuildsLair/TeleporterCat.java
++++ b/dist/game/data/scripts/instances/DreamDungeon/CatGuildsLair/TeleporterCat.java
+@@ -45,27 +45,25 @@
+ 	public String onFirstTalk(Npc npc, Player player)
+ 	{
+ 		final Instance instance = ((player == null) || (npc == null)) ? null : player.getInstanceWorld();
+-		if ((instance == null) || !INSTANCE_IDS.contains(instance.getTemplateId()))
++		if ((instance == null) || (npc.getInstanceWorld() != instance) || !INSTANCE_IDS.contains(instance.getTemplateId()))
+ 		{
+ 			return super.onFirstTalk(npc, player);
+ 		}
+ 		
+-		switch (instance.getStatus())
++		synchronized (instance)
+ 		{
+-			case CatGuildsLair.CREATED:
++			final int status = instance.getStatus();
++			if ((status == CatGuildsLair.CREATED) && CatGuildsLair.isNpcFromGroup(npc, CatGuildsLair.SOURCE_CAT_GROUP))
+ 			{
+-				instance.setStatus(CatGuildsLair.TALK_WITH_TELEPORTER_CAT);
+-				break;
++				CatGuildsLair.enterCatLair(instance);
+ 			}
+-			case CatGuildsLair.TALK_WITH_TELEPORTER_CAT:
++			else if ((status == CatGuildsLair.TALK_WITH_TELEPORTER_CAT) && CatGuildsLair.isNpcFromGroup(npc, CatGuildsLair.ARRIVAL_CAT_GROUP))
+ 			{
+ 				instance.setStatus(CatGuildsLair.KILL_FOUR_DREAM_WATCHERS_INSIDE);
+-				break;
+ 			}
+-			case CatGuildsLair.FINISH_INSTANCE:
++			else if ((status == CatGuildsLair.FINISH_INSTANCE) && CatGuildsLair.isNpcFromGroup(npc, CatGuildsLair.EXIT_CAT_GROUP))
+ 			{
+ 				instance.destroy();
+-				break;
+ 			}
+ 		}
+ 		

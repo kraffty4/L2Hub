@@ -1,0 +1,546 @@
+diff --git a/dist/game/data/scripts/ai/areas/AztacanTemple/AztacanArea.java b/dist/game/data/scripts/ai/areas/AztacanTemple/AztacanArea.java
+--- a/dist/game/data/scripts/ai/areas/AztacanTemple/AztacanArea.java
++++ b/dist/game/data/scripts/ai/areas/AztacanTemple/AztacanArea.java
+@@ -96,8 +96,7 @@
+ 		}
+ 	};
+ 	
+-	private static ArrayList<Npc> _totems = new ArrayList<>();
+-	private int _totemDefeatCount = 0;
++	private static final ArrayList<Npc> _totems = new ArrayList<>();
+ 	private Npc _bossInstance;
+ 	
+ 	private static long _eventStartTime = 0;
+@@ -159,7 +158,7 @@
+ 		startBossSpawn();
+ 	}
+ 	
+-	private void startBossSpawn()
++	private synchronized void startBossSpawn()
+ 	{
+ 		_inProgress = true;
+ 		SPAWNED_MONSTERS.get().getGroups().forEach(SpawnGroup::despawnAll);
+@@ -176,14 +175,19 @@
+ 		_despawnTask = ThreadPool.schedule(this::despawnBoss, COMBAT_DURATION);
+ 	}
+ 	
+-	private void despawnBoss()
+-	{
++	private synchronized void despawnBoss()
++	{
++		if (!_inProgress)
++		{
++			return;
++		}
+ 		_inProgress = false;
+ 		despawnTotems();
+-		slowShowUI();
++		hideRitualTimers();
+ 		deSpawnRelicGuard();
+ 		_eventEndTime = 0;
+ 		deleteBoss();
++		_bossInstance = null;
+ 		ThreadPool.schedule(this::restoreArea, 20000);
+ 	}
+ 	
+@@ -228,11 +232,11 @@
+ 	}
+ 	
+ 	@Override
+-	public void onEnterZone(Creature creature, ZoneType zone)
+-	{
+-		if (creature.isPlayer() && (_inProgress))
+-		{
+-			slowShowUI();
++	public synchronized void onEnterZone(Creature creature, ZoneType zone)
++	{
++		if (creature.isPlayer() && _inProgress)
++		{
++			sendRitualTimer(creature.asPlayer(), false, getRitualRemainingSeconds());
+ 		}
+ 	}
+ 	
+@@ -241,25 +245,34 @@
+ 	{
+ 		if (creature.isPlayer())
+ 		{
+-			final Player player = creature.asPlayer();
+-			player.sendPacket(new ExSendUIEvent(player, true, false, 0, 0, NpcStringId.TIME_TILL_THE_RITUAL_END));
++			sendRitualTimer(creature.asPlayer(), true, 0);
+ 		}
+ 	}
+ 	
+ 	@Override
+-	public void onSpawn(Npc npc)
+-	{
++	public synchronized void onSpawn(Npc npc)
++	{
++		if (!_inProgress || (npc != _bossInstance))
++		{
++			return;
++		}
++		
+ 		broadcastScreenMessageToPlayers(NpcStringId.AZTACAN_BEGINS_HIS_RITUAL, 0);
+ 		spawnAndConfigureTotem(DEFENSIVE_TOTEM, 15906, 216533, -15153, 56337, NpcStringId.TRAZENTA);
+ 		spawnAndConfigureTotem(DEFENSIVE_TOTEM, 17736, 216477, -15150, 41088, NpcStringId.INIS);
+ 		spawnAndConfigureTotem(DEFENSIVE_TOTEM, 17717, 214547, -15149, 23561, NpcStringId.KAZTAR);
+ 		spawnAndConfigureTotem(DEFENSIVE_TOTEM, 15835, 214668, -15153, 8696, NpcStringId.ARCHEON);
+-		ThreadPool.schedule(this::slowShowUI, 6000);
++		ThreadPool.schedule(() -> showRitualTimers(npc), 6000);
+ 	}
+ 	
+ 	@Override
+-	public void onKill(Npc npc, Player killer, boolean isSummon)
+-	{
++	public synchronized void onKill(Npc npc, Player killer, boolean isSummon)
++	{
++		if (!_inProgress)
++		{
++			return;
++		}
++		
+ 		switch (npc.getId())
+ 		{
+ 			case TRAZENTA:
+@@ -277,10 +290,9 @@
+ 			}
+ 			case DEFENSIVE_TOTEM:
+ 			{
+-				_totemDefeatCount += 1;
+-				if (_totemDefeatCount == 4)
+-				{
+-					_totemDefeatCount = 0;
++				if ((_bossInstance != null) && _bossInstance.isInvul() && (_totems.size() == 4)
++					&& _totems.stream().anyMatch(totem -> totem == npc) && _totems.stream().allMatch(Npc::isDead))
++				{
+ 					_bossInstance.setTargetable(true);
+ 					_bossInstance.setInvul(false);
+ 					_bossInstance.setImmobilized(false);
+@@ -290,7 +302,10 @@
+ 			}
+ 			case AZTACAN_BOSS:
+ 			{
+-				despawnBoss();
++				if (npc == _bossInstance)
++				{
++					despawnBoss();
++				}
+ 				break;
+ 			}
+ 		}
+@@ -430,32 +445,37 @@
+ 		}
+ 	}
+ 	
+-	private void slowShowUI()
+-	{
+-		if (_inProgress)
+-		{
+-			final long currentTime = System.currentTimeMillis();
+-			final long remainingTime = _eventEndTime - currentTime;
+-			final int combatDurationInSeconds = (int) (remainingTime / 1000);
+-			for (Player player : AZTACAN_ZONE.getPlayersInside())
+-			{
+-				if (player != null)
+-				{
+-					AZTACAN_ZONE.broadcastPacket(new ExSendUIEvent(player, false, false, combatDurationInSeconds, 0, NpcStringId.TIME_TILL_THE_RITUAL_END));
+-				}
+-			}
+-		}
+-		else
+-		{
+-			for (Player player : AZTACAN_ZONE.getPlayersInside())
+-			{
+-				if (player != null)
+-				{
+-					AZTACAN_ZONE.broadcastPacket(new ExSendUIEvent(player, true, false, 0, 0, NpcStringId.TIME_TILL_THE_RITUAL_END));
+-					broadcastScreenMessageToPlayers(NpcStringId.AZTACAN_S_RITUAL_IS_OVER, 0);
+-				}
+-			}
+-		}
++	private int getRitualRemainingSeconds()
++	{
++		return (int) (Math.max(0, _eventEndTime - System.currentTimeMillis()) / 1000);
++	}
++	
++	private static void sendRitualTimer(Player player, boolean hide, int seconds)
++	{
++		player.sendPacket(new ExSendUIEvent(player, hide, false, seconds, 0, NpcStringId.TIME_TILL_THE_RITUAL_END));
++	}
++	
++	private synchronized void showRitualTimers(Npc boss)
++	{
++		if (!_inProgress || (boss != _bossInstance))
++		{
++			return;
++		}
++		
++		final int seconds = getRitualRemainingSeconds();
++		for (Player player : AZTACAN_ZONE.getPlayersInside())
++		{
++			sendRitualTimer(player, false, seconds);
++		}
++	}
++	
++	private void hideRitualTimers()
++	{
++		for (Player player : AZTACAN_ZONE.getPlayersInside())
++		{
++			sendRitualTimer(player, true, 0);
++		}
++		broadcastScreenMessageToPlayers(NpcStringId.AZTACAN_S_RITUAL_IS_OVER, 0);
+ 	}
+ 	
+ 	@Override
+diff --git a/dist/game/data/scripts/instances/GolbergRoom/GolbergRoom.java b/dist/game/data/scripts/instances/GolbergRoom/GolbergRoom.java
+--- a/dist/game/data/scripts/instances/GolbergRoom/GolbergRoom.java
++++ b/dist/game/data/scripts/instances/GolbergRoom/GolbergRoom.java
+@@ -20,11 +20,12 @@
+  */
+ package instances.GolbergRoom;
+ 
++import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+-import org.l2jmobius.gameserver.entity.groups.Party;
+ import org.l2jmobius.gameserver.entity.instancezone.Instance;
+ import org.l2jmobius.gameserver.mechanics.script.InstanceScript;
++import org.l2jmobius.gameserver.network.NpcStringId;
+ import org.l2jmobius.gameserver.network.serverpackets.ExShowScreenMessage;
+ 
+ /**
+@@ -44,6 +45,8 @@
+ 	
+ 	// Misc
+ 	private static final int TEMPLATE_ID = 207;
++	private static final String TREASURES_REMAINING = "GolbergTreasuresRemaining";
++	private static final int[] TREASURES_BY_PARTY_SIZE = { 0, 0, 2, 3, 5, 8, 11, 14, 17, 28 };
+ 	
+ 	public GolbergRoom()
+ 	{
+@@ -51,6 +54,7 @@
+ 		addStartNpc(SORA);
+ 		addKillId(GOLBERG, GOLBERG_TREASURE_CHEST);
+ 		addInstanceLeaveId(TEMPLATE_ID);
++		addInstanceDestroyId(TEMPLATE_ID);
+ 	}
+ 	
+ 	@Override
+@@ -60,202 +64,146 @@
+ 		{
+ 			case "ENTER":
+ 			{
+-				final Party party = player.getParty();
+-				if (party == null)
++				if (player.getParty() == null)
+ 				{
+ 					return "no_party.htm";
+ 				}
+ 				
+-				if (!hasQuestItems(player, GOLBERG_KEY_ROOM))
++				final Instance previousWorld = getPlayerInstance(player);
++				if ((previousWorld == null) && !hasQuestItems(player, GOLBERG_KEY_ROOM))
+ 				{
+ 					return "no_item.htm";
+ 				}
+ 				
+-				takeItems(player, GOLBERG_KEY_ROOM, 1);
+ 				enterInstance(player, npc, TEMPLATE_ID);
+ 				final Instance world = player.getInstanceWorld();
+-				if (world != null)
+-				{
+-					for (Player member : party.getMembers())
+-					{
+-						if (member == player)
+-						{
+-							continue;
+-						}
+-						
+-						member.teleToLocation(player, 10, world);
+-					}
+-					
++				if ((previousWorld == null) && (world != null) && (world.getTemplateId() == TEMPLATE_ID))
++				{
+ 					startQuestTimer("GOLBERG_MOVE", 5000, world.getNpc(GOLBERG), player);
+ 				}
+ 				break;
+ 			}
+ 			case "GOLBERG_MOVE":
+ 			{
+-				final Instance world = player.getInstanceWorld();
+-				if (world != null)
++				final Instance room = getGolbergRoom(npc);
++				if ((room != null) && (player != null) && (player.getInstanceWorld() == room))
+ 				{
+ 					player.sendPacket(new ExShowScreenMessage("Rats have become kings while I've been dormant.", 5000));
+-					startQuestTimer("NEXT_TEXT", 7000, world.getNpc(GOLBERG), player);
++					startQuestTimer("NEXT_TEXT", 7000, npc, player);
+ 				}
+ 				
+-				npc.moveToLocation(11711, -86508, -10928, 0);
++				if (room != null)
++				{
++					npc.moveToLocation(11711, -86508, -10928, 0);
++				}
+ 				break;
+ 			}
+ 			case "NEXT_TEXT":
+ 			{
+-				final Instance world = player.getInstanceWorld();
+-				if (world != null)
+-				{
+-					player.sendPacket(new ExShowScreenMessage("Zaken or whatever is going wild all over the southern sea.", 5000));
+-					startQuestTimer("NEXT_TEXT_2", 7000, world.getNpc(GOLBERG), player);
++				final Instance room = getGolbergRoom(npc);
++				if ((room != null) && (player != null) && (player.getInstanceWorld() == room))
++				{
++					player.sendPacket(new ExShowScreenMessage(NpcStringId.THAT_SCOUNDREL_ZAKEN_IS_SPREADING_TERROR_IN_THE_SOUTHERN_SEAS, ExShowScreenMessage.TOP_CENTER, 5000));
++					startQuestTimer("NEXT_TEXT_2", 7000, npc, player);
+ 				}
+ 				break;
+ 			}
+ 			case "NEXT_TEXT_2":
+ 			{
+-				final Instance world = player.getInstanceWorld();
+-				if (world != null)
+-				{
+-					player.sendPacket(new ExShowScreenMessage("Who dare enter my place? Zaken sent you?", 5000));
+-				}
+-				break;
+-			}
+-			case "SPAWN_TRESURE":
+-			{
+-				final Instance world = player.getInstanceWorld();
+-				if (world == null)
+-				{
+-					return null;
+-				}
+-				
+-				if (world.getParameters().getInt("treasureCounter", 0) == 0)
+-				{
+-					world.getParameters().set("treasureCounter", 0);
+-				}
+-				
+-				if (player.isGM())
+-				{
+-					if (world.getParameters().getInt("treasureCounter", 0) <= 27)
+-					{
+-						addSpawn(GOLBERG_TREASURE_CHEST, 11708 + getRandom(-1000, 1000), -86505 + getRandom(-1000, 1000), -10928, 0, true, -1, true, player.getInstanceId());
+-						startQuestTimer("SPAWN_TRESURE", 1000, npc, player);
+-						world.getParameters().increaseInt("treasureCounter", 1);
+-					}
+-				}
+-				else if (player.getParty() != null)
+-				{
+-					switch (player.getParty().getMemberCount())
+-					{
+-						case 2:
+-						{
+-							if (world.getParameters().getInt("treasureCounter", 0) <= 1)
+-							{
+-								addSpawn(GOLBERG_TREASURE_CHEST, 11708 + getRandom(-1000, 1000), -86505 + getRandom(-1000, 1000), -10928, 0, true, -1, true, player.getInstanceId());
+-								startQuestTimer("SPAWN_TRESURE", 1000, npc, player);
+-								world.getParameters().increaseInt("treasureCounter", 1);
+-							}
+-							break;
+-						}
+-						case 3:
+-						{
+-							if (world.getParameters().getInt("treasureCounter", 0) <= 2)
+-							{
+-								addSpawn(GOLBERG_TREASURE_CHEST, 11708 + getRandom(-1000, 1000), -86505 + getRandom(-1000, 1000), -10928, 0, true, -1, true, player.getInstanceId());
+-								startQuestTimer("SPAWN_TRESURE", 1000, npc, player);
+-								world.getParameters().increaseInt("treasureCounter", 1);
+-							}
+-							break;
+-						}
+-						case 4:
+-						{
+-							if (world.getParameters().getInt("treasureCounter", 0) <= 4)
+-							{
+-								addSpawn(GOLBERG_TREASURE_CHEST, 11708 + getRandom(-1000, 1000), -86505 + getRandom(-1000, 1000), -10928, 0, true, -1, true, player.getInstanceId());
+-								startQuestTimer("SPAWN_TRESURE", 1000, npc, player);
+-								world.getParameters().increaseInt("treasureCounter", 1);
+-							}
+-							break;
+-						}
+-						case 5:
+-						{
+-							if (world.getParameters().getInt("treasureCounter", 0) <= 7)
+-							{
+-								addSpawn(GOLBERG_TREASURE_CHEST, 11708 + getRandom(-1000, 1000), -86505 + getRandom(-1000, 1000), -10928, 0, true, -1, true, player.getInstanceId());
+-								startQuestTimer("SPAWN_TRESURE", 1000, npc, player);
+-								world.getParameters().increaseInt("treasureCounter", 1);
+-							}
+-							break;
+-						}
+-						case 6:
+-						{
+-							if (world.getParameters().getInt("treasureCounter", 0) <= 10)
+-							{
+-								addSpawn(GOLBERG_TREASURE_CHEST, 11708 + getRandom(-1000, 1000), -86505 + getRandom(-1000, 1000), -10928, 0, true, -1, true, player.getInstanceId());
+-								startQuestTimer("SPAWN_TRESURE", 1000, npc, player);
+-								world.getParameters().increaseInt("treasureCounter", 1);
+-							}
+-							break;
+-						}
+-						case 7:
+-						{
+-							if (world.getParameters().getInt("treasureCounter", 0) <= 13)
+-							{
+-								addSpawn(GOLBERG_TREASURE_CHEST, 11708 + getRandom(-1000, 1000), -86505 + getRandom(-1000, 1000), -10928, 0, true, -1, true, player.getInstanceId());
+-								startQuestTimer("SPAWN_TRESURE", 1000, npc, player);
+-								world.getParameters().increaseInt("treasureCounter", 1);
+-							}
+-							break;
+-						}
+-						case 8:
+-						{
+-							if (world.getParameters().getInt("treasureCounter", 0) <= 16)
+-							{
+-								addSpawn(GOLBERG_TREASURE_CHEST, 11708 + getRandom(-1000, 1000), -86505 + getRandom(-1000, 1000), -10928, 0, true, -1, true, player.getInstanceId());
+-								startQuestTimer("SPAWN_TRESURE", 1000, npc, player);
+-								world.getParameters().increaseInt("treasureCounter", 1);
+-							}
+-							break;
+-						}
+-						case 9:
+-						{
+-							if (world.getParameters().getInt("treasureCounter", 0) <= 27)
+-							{
+-								addSpawn(GOLBERG_TREASURE_CHEST, 11708 + getRandom(-1000, 1000), -86505 + getRandom(-1000, 1000), -10928, 0, true, -1, true, player.getInstanceId());
+-								startQuestTimer("SPAWN_TRESURE", 1000, npc, player);
+-								world.getParameters().increaseInt("treasureCounter", 1);
+-							}
+-							break;
+-						}
+-					}
++				final Instance room = getGolbergRoom(npc);
++				if ((room != null) && (player != null) && (player.getInstanceWorld() == room))
++				{
++					player.sendPacket(new ExShowScreenMessage(NpcStringId.WHO_DARED_ENTER_MY_HOUSE_YOU_ARE_FROM_ZAKEN_AREN_T_YOU, ExShowScreenMessage.TOP_CENTER, 5000));
+ 				}
+ 				break;
+ 			}
+ 		}
+ 		
+ 		return null;
++	}
++	
++	private static Instance getGolbergRoom(Npc npc)
++	{
++		if ((npc == null) || (npc.getId() != GOLBERG))
++		{
++			return null;
++		}
++		
++		final Instance room = npc.getInstanceWorld();
++		return ((room != null) && (room.getTemplateId() == TEMPLATE_ID)) ? room : null;
+ 	}
+ 	
+ 	@Override
+ 	public void onKill(Npc npc, Player player, boolean isSummon)
+ 	{
+-		switch (npc.getId())
+-		{
+-			case GOLBERG:
+-			{
+-				startQuestTimer("SPAWN_TRESURE", 1000, npc, player);
+-				final Instance world = npc.getInstanceWorld();
+-				if (world != null)
+-				{
+-					world.finishInstance();
+-				}
+-				break;
+-			}
+-			case GOLBERG_TREASURE_CHEST:
+-			{
+-				break;
+-			}
+-		}
++		final Instance room = getGolbergRoom(npc);
++		if (room == null)
++		{
++			return;
++		}
++		
++		synchronized (room)
++		{
++			if (room.getParameters().contains(TREASURES_REMAINING))
++			{
++				return;
++			}
++			
++			final int count = getTreasureCount(player);
++			room.setParameter(TREASURES_REMAINING, count);
++			room.finishInstance();
++			if (count > 0)
++			{
++				ThreadPool.schedule(() -> spawnNextTreasure(room), 1000);
++			}
++		}
++	}
++	
++	private static int getTreasureCount(Player player)
++	{
++		if (player == null)
++		{
++			return 0;
++		}
++		
++		if (player.isGM())
++		{
++			return 28;
++		}
++		
++		final var party = player.getParty();
++		final int size = (party == null) ? 0 : party.getMemberCount();
++		return (size < TREASURES_BY_PARTY_SIZE.length) ? TREASURES_BY_PARTY_SIZE[size] : 0;
++	}
++	
++	private void spawnNextTreasure(Instance room)
++	{
++		synchronized (room)
++		{
++			final int remaining = room.getParameters().getInt(TREASURES_REMAINING, 0);
++			if ((remaining <= 0) || (room.getRemainingTime() <= 0))
++			{
++				return;
++			}
++			
++			spawnTreasure(room);
++			room.setParameter(TREASURES_REMAINING, remaining - 1);
++			if (remaining > 1)
++			{
++				ThreadPool.schedule(() -> spawnNextTreasure(room), 1000);
++			}
++		}
++	}
++	
++	protected void spawnTreasure(Instance room)
++	{
++		addSpawn(GOLBERG_TREASURE_CHEST, 11708 + getRandom(-1000, 1000), -86505 + getRandom(-1000, 1000), -10928, 0, true, -1, true, room.getId());
++	}
++	
++	@Override
++	public void onInstanceDestroy(Instance room)
++	{
++		room.setParameter(TREASURES_REMAINING, 0);
+ 	}
+ 	
+ 	public static void main(String[] args)
+diff --git a/dist/game/data/instances/GoldbergsRoom.xml b/dist/game/data/instances/GoldbergsRoom.xml
+--- a/dist/game/data/instances/GoldbergsRoom.xml
++++ b/dist/game/data/instances/GoldbergsRoom.xml
+@@ -21,6 +21,11 @@
+ 			<param name="max" value="99" />
+ 		</condition>
+ 		<condition type="Distance" />
++		<condition type="Item" onlyLeader="true">
++			<param name="id" value="91636" />
++			<param name="count" value="1" />
++			<param name="take" value="true" />
++		</condition>
+ 	</conditions>
+ 	<spawnlist>
+ 		<group>

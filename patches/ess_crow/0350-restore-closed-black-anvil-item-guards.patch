@@ -1,0 +1,29 @@
+diff --git a/dist/game/data/scripts/handlers/items/ItemSkills.java b/dist/game/data/scripts/handlers/items/ItemSkills.java
+--- a/dist/game/data/scripts/handlers/items/ItemSkills.java
++++ b/dist/game/data/scripts/handlers/items/ItemSkills.java
+@@ -40,6 +40,14 @@
+ 			return false;
+ 		}
+ 		
++		// The Black Anvil event session is not deployed in this datapack.
++		final int campItem = item.getId();
++		if ((player != null) && ((campItem == 94199) || (campItem == 94200) || ((campItem >= 94202) && (campItem <= 94207)) || (campItem == 94562)))
++		{
++			player.sendMessage("Лагерь Гильдии Черной Наковальни сейчас недоступен. Предмет не израсходован.");
++			return false;
++		}
++
+ 		final int passTemplate = DailyInstancePass.templateFor(item.getId());
+ 		if (passTemplate != 0)
+ 		{
+diff --git a/dist/game/data/stats/items/94200-94299.xml b/dist/game/data/stats/items/94200-94299.xml
+--- a/dist/game/data/stats/items/94200-94299.xml
++++ b/dist/game/data/stats/items/94200-94299.xml
+@@ -10,6 +10,7 @@
+ 		<set name="is_sellable" val="false" />
+ 		<set name="is_stackable" val="true" />
+ 		<set name="material" val="PAPER" />
++		<set name="handler" val="ItemSkills" />
+ 		<skills>
+ 			<skill id="40215" level="1" /> <!-- Random Teleport -->
+ 		</skills>

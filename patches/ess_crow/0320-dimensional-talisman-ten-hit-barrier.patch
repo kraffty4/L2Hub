@@ -1,0 +1,53 @@
+diff --git a/dist/game/data/scripts/handlers/skill/effects/DamageBarrier.java b/dist/game/data/scripts/handlers/skill/effects/DamageBarrier.java
+index 5013f7f7291c979a908d2505fbbb80741f57eb7c..effd9272e67d51972b5f15eb47a93a924460e6fd 100644
+--- a/dist/game/data/scripts/handlers/skill/effects/DamageBarrier.java
++++ b/dist/game/data/scripts/handlers/skill/effects/DamageBarrier.java
+@@ -30,10 +30,12 @@ public final class DamageBarrier extends AbstractEffect
+ 
+ 	public DamageBarrier(StatSet params)
+ 	{
+-		_initial = new Reserve(params.getDouble("damage"), params.getInt("hits", Integer.MAX_VALUE));
+-		if (!Double.isFinite(_initial.damage()) || _initial.depleted())
++		final double capacity = params.getDouble("damage", Double.POSITIVE_INFINITY);
++		final int hits = params.getInt("hits", Integer.MAX_VALUE);
++		_initial = new Reserve(capacity, hits);
++		if (Double.isNaN(capacity) || _initial.depleted() || ((capacity == Double.POSITIVE_INFINITY) && (hits == Integer.MAX_VALUE)))
+ 		{
+-			throw new IllegalArgumentException("DamageBarrier requires positive capacity and hit limit.");
++			throw new IllegalArgumentException("DamageBarrier requires a positive capacity or hit limit.");
+ 		}
+ 		_cleanseDebuffs = params.getBoolean("cleanseDebuffs", false);
+ 	}
+diff --git a/dist/game/data/stats/skills/51200-51299.xml b/dist/game/data/stats/skills/51200-51299.xml
+index 13dc017596b67b2a0ac96b27556dbcf93350ec10..b313bd46151685dd75342389dfa6fdababe690e5 100644
+--- a/dist/game/data/stats/skills/51200-51299.xml
++++ b/dist/game/data/stats/skills/51200-51299.xml
+@@ -2231,16 +2231,26 @@
+ 			</effect>
+ 		</effects>
+ 	</skill>
+-	<skill id="51298" toLevel="1" name="Dimensional Warp">
++	<skill id="51298" toLevel="1" name="Dimensional Barrier">
+ 		<!-- For 15 sec., makes you immune to 10 attacks of enemy. -->
+ 		<icon>icon.skill11621</icon>
+-		<operateType>A1</operateType>
++		<operateType>A2</operateType>
+ 		<coolTime>500</coolTime>
+ 		<hitTime>500</hitTime>
+ 		<isMagic>4</isMagic>
+ 		<mpConsume>160</mpConsume>
+ 		<mpInitialConsume>40</mpInitialConsume>
+ 		<reuseDelay>300000</reuseDelay>
++		<targetType>SELF</targetType>
++		<affectScope>SINGLE</affectScope>
++		<abnormalTime>15</abnormalTime>
++		<staticReuse>true</staticReuse>
++		<deleteAbnormalOnLeave>true</deleteAbnormalOnLeave>
++		<effects>
++			<effect name="DamageBarrier">
++				<hits>10</hits>
++			</effect>
++		</effects>
+ 	</skill>
+ 	<skill id="51299" toLevel="10" name="Dimensional Guard">
+ 		<!-- Level 1: Due to the dimensional protection, received Vital Point Atk. Rate -2% for 15 sec. -->

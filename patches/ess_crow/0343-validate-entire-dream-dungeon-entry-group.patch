@@ -1,0 +1,217 @@
+diff --git a/dist/game/data/scripts/instances/DreamDungeon/DreamPriestess/DreamPriestess.java b/dist/game/data/scripts/instances/DreamDungeon/DreamPriestess/DreamPriestess.java
+--- a/dist/game/data/scripts/instances/DreamDungeon/DreamPriestess/DreamPriestess.java
++++ b/dist/game/data/scripts/instances/DreamDungeon/DreamPriestess/DreamPriestess.java
+@@ -21,11 +21,7 @@
+ package instances.DreamDungeon.DreamPriestess;
+ 
+ import java.util.ArrayList;
+-import java.util.HashMap;
+-import java.util.HashSet;
+ import java.util.List;
+-import java.util.Map;
+-import java.util.Set;
+ 
+ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.commons.util.Rnd;
+@@ -34,6 +30,7 @@
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.groups.AbstractPlayerGroup;
+ import org.l2jmobius.gameserver.entity.instancezone.Instance;
++import org.l2jmobius.gameserver.entity.instancezone.InstanceTemplate;
+ import org.l2jmobius.gameserver.managers.InstanceManager;
+ import org.l2jmobius.gameserver.mechanics.script.InstanceScript;
+ import org.l2jmobius.gameserver.network.SystemMessageId;
+@@ -47,7 +44,6 @@
+  */
+ public class DreamPriestess extends InstanceScript
+ {
+-	private static final Map<Integer, Set<Player>> PLAYER_LIST_TO_ENTER = new HashMap<>();
+ 	private static final List<Integer> INSTANCE_IDS = new ArrayList<>(List.of(221, 222, 223, 224));
+ 	private static final int DREAM_PRIESTESS = 34304;
+ 	
+@@ -75,7 +71,8 @@
+ 			return super.onEvent(event, npc, null);
+ 		}
+ 		
+-		if (event.startsWith("enter_dream_dungeon"))
++		if (event.equals("enter_dream_dungeon") || event.equals("enter_dream_dungeon party_confirm") ||
++			(player.isGM() && event.startsWith("enter_dream_dungeon ")))
+ 		{
+ 			final Instance currentInstance = InstanceManager.getInstance().getPlayerInstance(player, false);
+ 			if ((currentInstance != null) && INSTANCE_IDS.contains(currentInstance.getTemplateId()))
+@@ -83,10 +80,6 @@
+ 				enterInstance(player, npc, currentInstance.getTemplateId());
+ 				return null;
+ 			}
+-			
+-			// For don't call many methods.
+-			PLAYER_LIST_TO_ENTER.put(player.getObjectId(), new HashSet<>());
+-			PLAYER_LIST_TO_ENTER.get(player.getObjectId()).add(player);
+ 			
+ 			final int dungeonId;
+ 			if (player.isGM())
+@@ -94,7 +87,6 @@
+ 				final String[] split = event.split(" ");
+ 				if (split.length <= 1)
+ 				{
+-					PLAYER_LIST_TO_ENTER.remove(player.getObjectId());
+ 					return DREAM_PRIESTESS + "-gm.htm";
+ 				}
+ 				
+@@ -108,7 +100,6 @@
+ 				
+ 				if (!INSTANCE_IDS.contains(dungeonId))
+ 				{
+-					PLAYER_LIST_TO_ENTER.remove(player.getObjectId());
+ 					player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Эта временная зона недоступна." : "Wrong instance ID");
+ 					return DREAM_PRIESTESS + "-gm.htm";
+ 				}
+@@ -122,31 +113,17 @@
+ 			// Zone will be work if comment this check.
+ 			if (!player.isInParty() && !player.isGM())
+ 			{
+-				PLAYER_LIST_TO_ENTER.remove(player.getObjectId());
+ 				return DREAM_PRIESTESS + "-noreq.htm";
+ 			}
+ 			
+ 			if (!player.isInCommandChannel() && (event.split(" ").length == 1))
+ 			{
+-				PLAYER_LIST_TO_ENTER.remove(player.getObjectId());
+ 				return DREAM_PRIESTESS + "-02.htm";
+ 			}
+ 			
+-			if (checkRequirementsForEnter(player))
+-			{
+-				PLAYER_LIST_TO_ENTER.remove(player.getObjectId());
+-				return DREAM_PRIESTESS + "-noreq.htm";
+-			}
+-			
+-			if (InstanceManager.getInstance().getWorldCount(dungeonId) > InstanceManager.getInstance().getInstanceTemplate(dungeonId).getMaxWorlds())
+-			{
+-				PLAYER_LIST_TO_ENTER.remove(player.getObjectId());
+-				player.sendPacket(SystemMessageId.THE_MAXIMUM_NUMBER_OF_INSTANCE_ZONES_HAS_BEEN_EXCEEDED_YOU_CANNOT_ENTER);
+-				return DREAM_PRIESTESS + "-noreq.htm";
+-			}
+-			
+-			PLAYER_LIST_TO_ENTER.get(player.getObjectId()).forEach(p -> enterInstance(p, npc, dungeonId));
+-			PLAYER_LIST_TO_ENTER.remove(player.getObjectId());
++			// InstanceScript moves the entire validated entry group together.
++			enterInstance(player, npc, dungeonId);
++			return null;
+ 		}
+ 		else if (event.equalsIgnoreCase("back"))
+ 		{
+@@ -165,50 +142,32 @@
+ 		return super.onEvent(event, npc, player);
+ 	}
+ 	
+-	private static boolean checkRequirementsForEnter(Player requestor)
+-	{
+-		final AbstractPlayerGroup group = requestor.isInParty() ? requestor.getParty() : requestor.isInCommandChannel() ? requestor.getCommandChannel() : null;
+-		if (group == null)
+-		{
+-			return checkInstanceStatus(requestor);
+-		}
+-		
+-		if (!group.isLeader(requestor))
+-		{
+-			return true;
+-		}
+-		
+-		if (requestor.isInParty() && (group.getMemberCount() < 2))
+-		{
+-			requestor.sendPacket(SystemMessageId.YOU_ARE_NOT_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
+-			return true;
+-		}
+-		
+-		if (requestor.isInCommandChannel() && (group.getMemberCount() > 10))
+-		{
+-			requestor.sendPacket(SystemMessageId.YOU_CANNOT_ENTER_DUE_TO_THE_PARTY_HAVING_EXCEEDED_THE_LIMIT);
+-			return true;
+-		}
+-		
+-		for (Player player : group.getMembers())
+-		{
+-			if (player.getLevel() < 76)
+-			{
+-				requestor.sendPacket(new SystemMessage(SystemMessageId.C1_DOES_NOT_MEET_LEVEL_REQUIREMENTS_AND_CANNOT_ENTER).addPcName(player));
+-				player.sendPacket(new SystemMessage(SystemMessageId.C1_DOES_NOT_MEET_LEVEL_REQUIREMENTS_AND_CANNOT_ENTER).addPcName(player));
+-				return true;
+-			}
+-			
+-			if (checkInstanceStatus(player))
+-			{
+-				return true;
+-			}
+-		}
+-		
+-		PLAYER_LIST_TO_ENTER.get(requestor.getObjectId()).addAll(group.getMembers());
+-		return false;
+-	}
+-	
++	private static boolean isEntryLeader(Player requestor)
++	{
++		final AbstractPlayerGroup group = requestor.isInCommandChannel() ? requestor.getCommandChannel() : requestor.getParty();
++		return (group != null) && group.isLeader(requestor);
++	}
++
++	@Override
++	protected boolean validateConditions(List<Player> group, Npc npc, InstanceTemplate template)
++	{
++		final Player requestor = group.get(0);
++		if (!isEntryLeader(requestor))
++		{
++			requestor.sendPacket(SystemMessageId.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
++			return false;
++		}
++
++		for (Player member : group)
++		{
++			if (checkInstanceStatus(member))
++			{
++				return false;
++			}
++		}
++		return true;
++	}
++
+ 	private static boolean checkInstanceStatus(Player player)
+ 	{
+ 		final long currentTime = System.currentTimeMillis();
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/DreamDungeon/DreamPriestess/34304.htm b/dist/game/data/lang/ru/data/scripts/instances/DreamDungeon/DreamPriestess/34304.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/DreamDungeon/DreamPriestess/34304.htm
+@@ -0,0 +1,8 @@
++<html><body>Жрица Снов:<br>
++Я проведу Вас в мир грёз.<br>
++Я открываю вход в Подземелье Грёз.<br>
++Соберите <font color="LEVEL">группу</font> или <font color="LEVEL">командный канал</font> из 2–10 персонажей <font color="LEVEL">76-го уровня и выше</font>.<br>
++После прохождения повторный вход открывается в среду в 06:30 по времени сервера.<br>
++Готовы войти?<br>
++<Button ALIGN="LEFT" ICON="NORMAL" action="bypass -h Script DreamPriestess enter_dream_dungeon">Войти в Подземелье Грёз</button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/DreamDungeon/DreamPriestess/34304-02.htm b/dist/game/data/lang/ru/data/scripts/instances/DreamDungeon/DreamPriestess/34304-02.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/DreamDungeon/DreamPriestess/34304-02.htm
+@@ -0,0 +1,7 @@
++<html><body>Жрица Снов:<br>
++<font color="LEVEL">Вы собираетесь войти группой, без командного канала.</font><br>
++Для входа нужна группа из 2–10 персонажей.<br>
++Готовы отправиться в путь?<br>
++<Button ALIGN="LEFT" ICON="NORMAL" action="bypass -h Script DreamPriestess enter_dream_dungeon party_confirm">Войти в Подземелье Грёз</button>
++<Button ALIGN="LEFT" ICON="RETURN" action="bypass -h Script DreamPriestess back">Назад</button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/DreamDungeon/DreamPriestess/34304-noreq.htm b/dist/game/data/lang/ru/data/scripts/instances/DreamDungeon/DreamPriestess/34304-noreq.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/DreamDungeon/DreamPriestess/34304-noreq.htm
+@@ -0,0 +1,4 @@
++<html><body>Жрица Снов:<br>
++В одиночку вход в Подземелье Грёз закрыт.<br>
++Соберите группу или командный канал из <font color="LEVEL">2–10 персонажей 76-го уровня и выше</font>.
++</body></html>
+\ No newline at end of file

@@ -1,0 +1,150 @@
+diff --git a/dist/game/data/scripts/instances/WaterTemple/WaterTemple.java b/dist/game/data/scripts/instances/WaterTemple/WaterTemple.java
+--- a/dist/game/data/scripts/instances/WaterTemple/WaterTemple.java
++++ b/dist/game/data/scripts/instances/WaterTemple/WaterTemple.java
+@@ -26,8 +26,8 @@
+ import org.l2jmobius.gameserver.entity.Location;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+-import org.l2jmobius.gameserver.entity.groups.Party;
+ import org.l2jmobius.gameserver.entity.instancezone.Instance;
++import org.l2jmobius.gameserver.entity.instancezone.InstanceTemplate;
+ import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
+ import org.l2jmobius.gameserver.entity.zone.ZoneType;
+ import org.l2jmobius.gameserver.managers.ZoneManager;
+@@ -59,6 +59,7 @@
+ 	private static final int ABER = 19115; // RaidBoss
+ 	private static final int ELLE = 19116; // RaidBoss
+ 	
++	private static final int ADELLA = 34456;
+ 	private static final int AOS = 34464;
+ 	private static final int ANIDA = 34463;
+ 	
+@@ -100,6 +101,43 @@
+ 		addFirstTalkId(AOS, ANIDA);
+ 	}
+ 	
++	private static boolean canUseEntrance(Player player, Npc npc)
++	{
++		return (npc != null) && (npc.getId() == ADELLA) && npc.isSpawned() &&
++			(player.getInstanceWorld() == npc.getInstanceWorld()) && player.isInsideRadius3D(npc, 1000);
++	}
++
++	@Override
++	protected boolean validateConditions(List<Player> members, Npc npc, InstanceTemplate template)
++	{
++		for (Player member : members)
++		{
++			if (!canUseEntrance(member, npc))
++			{
++				return false;
++			}
++		}
++		return true;
++	}
++
++	private static boolean canUseTempleGuide(Player player, Npc npc)
++	{
++		if ((player == null) || (npc == null) || ((npc.getId() != AOS) && (npc.getId() != ANIDA)) || !npc.isSpawned())
++		{
++			return false;
++		}
++
++		final Instance world = player.getInstanceWorld();
++		return (world != null) && (world.getTemplateId() == TEMPLATE_ID) && (npc.getInstanceWorld() == world) &&
++			world.isAllowed(player) && player.isInsideRadius3D(npc, Npc.INTERACTION_DISTANCE);
++	}
++
++	@Override
++	public String onFirstTalk(Npc npc, Player player)
++	{
++		return canUseTempleGuide(player, npc) ? npc.getId() + ".html" : null;
++	}
++
+ 	@Override
+ 	public String onEvent(String event, Npc npc, Player player)
+ 	{
+@@ -107,50 +145,22 @@
+ 		{
+ 			case "ENTER":
+ 			{
+-				if (player.isInParty())
+-				{
+-					final Party party = player.getParty();
+-					final boolean isInCC = party.isInCommandChannel();
+-					final List<Player> members = isInCC ? party.getCommandChannel().getMembers() : party.getMembers();
+-					for (Player member : members)
+-					{
+-						if (!member.isInsideRadius3D(npc, 1000))
+-						{
+-							player.sendMessage("Player " + member.getName() + " must go closer to Adella.");
+-							break;
+-						}
+-						
+-						enterInstance(member, npc, TEMPLATE_ID);
+-					}
+-				}
+-				else if (player.isGM())
+-				{
+-					enterInstance(player, npc, TEMPLATE_ID);
+-					player.sendMessage("SYS: You have entered as GM/Admin to Water Temple.");
+-				}
+-				else
+-				{
+-					if (!player.isInsideRadius3D(npc, 1000))
+-					{
+-						player.sendMessage("You must go closer to Jio.");
+-						break;
+-					}
+-					
+-					enterInstance(player, npc, TEMPLATE_ID);
+-				}
+-				break;
+-			}
+-			
++				final Npc source = (npc == null) && (player != null) ? player.getLastFolkNPC() : npc;
++				if ((player != null) && canUseEntrance(player, source))
++				{
++					enterInstance(player, source, TEMPLATE_ID);
++				}
++				break;
++			}
+ 			case "RESUME_POSITION":
+ 			{
+-				final Instance world = npc.getInstanceWorld();
+-				if (world != null)
+-				{
+-					positionCheck(player, world);
+-				}
+-				break;
+-			}
+-			
++				final Npc source = (npc == null) && (player != null) ? player.getLastFolkNPC() : npc;
++				if (canUseTempleGuide(player, source))
++				{
++					positionCheck(player, player.getInstanceWorld());
++				}
++				break;
++			}
+ 			case "EROSION_SPAWN":
+ 			{
+ 				final Instance world = npc.getInstanceWorld();
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/WaterTemple/34463.html b/dist/game/data/lang/ru/data/scripts/instances/WaterTemple/34463.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/WaterTemple/34463.html
+@@ -0,0 +1,5 @@
++<html><body>Водная Фея Анида:<br>
++Спасибо. Вы одолели чудовищ, которые выдавали себя за водных фей и последователей Евы.<br>
++Если хотите выйти из храма, я помогу. До встречи завтра!<br>
++<Button ALIGN=LEFT ICON="TELEPORT" action="bypass -h Script WaterTemple RESUME_POSITION">Выйти из храма</Button>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/WaterTemple/34464.html b/dist/game/data/lang/ru/data/scripts/instances/WaterTemple/34464.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/WaterTemple/34464.html
+@@ -0,0 +1,5 @@
++<html><body>Смотритель Храма Аос:<br>
++Наши воины сражаются с чудовищами, которые выдают себя за духов воды. Я помогу вам добраться до союзников.<br>
++Чтобы подняться на верхние этажи Храма Воды, побеждайте монстров на каждом уровне.<br>
++<Button ALIGN=LEFT ICON="TELEPORT" action="bypass -h Script WaterTemple RESUME_POSITION">Переместиться к союзникам</Button>
++</body></html>

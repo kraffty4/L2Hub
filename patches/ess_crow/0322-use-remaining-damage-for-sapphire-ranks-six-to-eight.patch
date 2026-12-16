@@ -1,0 +1,65 @@
+diff --git a/dist/game/data/scripts/handlers/skill/effects/TriggerAccessoryOnHit.java b/dist/game/data/scripts/handlers/skill/effects/TriggerAccessoryOnHit.java
+index 6513d2a9febb97ba5e4260c130c5d88b8af20b34..ea7d0a326c00c5ae407db7ea37a7a137869bfdf6 100644
+--- a/dist/game/data/scripts/handlers/skill/effects/TriggerAccessoryOnHit.java
++++ b/dist/game/data/scripts/handlers/skill/effects/TriggerAccessoryOnHit.java
+@@ -17,12 +17,14 @@ public final class TriggerAccessoryOnHit extends AbstractEffect
+ {
+ 	private final boolean _self;
+ 	private final int _chance;
++	private final double _minDamage;
+ 	private final SkillHolder _trigger;
+ 
+ 	public TriggerAccessoryOnHit(StatSet params)
+ 	{
+ 		_self = params.getEnum("targetType", TargetType.class) == TargetType.SELF;
+ 		_chance = (int) Math.round(params.getDouble("amount") * 100);
++		_minDamage = params.getDouble("minDamage", 0);
+ 		_trigger = new SkillHolder(params.getInt("skillId"), params.getInt("skillLevel"));
+ 	}
+ 
+@@ -31,7 +33,7 @@ public final class TriggerAccessoryOnHit extends AbstractEffect
+ 		final Creature wearer = event.getTarget();
+ 		final Creature target = _self ? wearer : event.getAttacker();
+ 		final Skill skill = _trigger.getSkill();
+-		if ((target == null) || (skill == null) || wearer.isDead() || target.isDead() || (_self && event.wasBarrierAbsorbed())
++		if ((target == null) || (skill == null) || wearer.isDead() || target.isDead() || (_self && event.wasBarrierAbsorbed()) || (event.getDamage() < _minDamage)
+ 			|| target.isAffectedBySkill(skill.getId()) || wearer.isSkillDisabled(skill) || (Rnd.get(10000) >= _chance))
+ 		{
+ 			return;
+diff --git a/dist/game/data/stats/skills/50800-50899.xml b/dist/game/data/stats/skills/50800-50899.xml
+index f69c2c56e0e8abdaab9de7d0944318c034430443..46f847d15af7cec21dc1e75737de46c3f2e81ee9 100644
+--- a/dist/game/data/stats/skills/50800-50899.xml
++++ b/dist/game/data/stats/skills/50800-50899.xml
+@@ -666,13 +666,12 @@
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+-			<effect name="TriggerSkillByDamageReceived" fromLevel="6" toLevel="8">
+-				<attackerType>Creature</attackerType>
+-				<chance>
++			<effect name="TriggerAccessoryOnHit" fromLevel="6" toLevel="8">
++				<amount>
+ 					<value level="6">3</value>
+ 					<value level="7">5</value>
+ 					<value level="8">8</value>
+-				</chance>
++				</amount>
+ 				<targetType>SELF</targetType>
+ 				<minDamage>1</minDamage>
+ 				<skillId>50823</skillId> <!-- Sapphire - Barrier -->
+@@ -748,13 +747,13 @@
+ 		<abnormalType>SAPPHIRE_BARRIER</abnormalType>
+ 		<affectScope>SINGLE</affectScope>
+ 		<isMagic>5</isMagic>
+-		<isMagic>5</isMagic>
+ 		<isTriggeredSkill>true</isTriggeredSkill>
+ 		<reuseDelay>60000</reuseDelay>
+ 		<staticReuse>true</staticReuse>
+ 		<shareReuseAcrossLevels>true</shareReuseAcrossLevels>
++		<deleteAbnormalOnLeave>true</deleteAbnormalOnLeave>
+ 		<effects>
+-			<effect name="AbsorbDamage">
++			<effect name="DamageBarrier">
+ 				<damage>
+ 					<value level="1">3000</value>
+ 					<value level="2">4000</value>

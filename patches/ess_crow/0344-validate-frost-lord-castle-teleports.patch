@@ -1,0 +1,133 @@
+diff --git a/dist/game/data/scripts/ai/areas/FrostCastleZone/FrostLordCastleZone.java b/dist/game/data/scripts/ai/areas/FrostCastleZone/FrostLordCastleZone.java
+--- a/dist/game/data/scripts/ai/areas/FrostCastleZone/FrostLordCastleZone.java
++++ b/dist/game/data/scripts/ai/areas/FrostCastleZone/FrostLordCastleZone.java
+@@ -133,6 +133,29 @@
+ 		scheduleSecondRaid();
+ 	}
+ 	
++	private static boolean hasActiveCrystal(Player player)
++	{
++		final Npc crystal = _teleportchargedCrystal;
++		return (crystal != null) && crystal.isSpawned() && (crystal.getInstanceWorld() == player.getInstanceWorld());
++	}
++
++	private static boolean canUseTeleport(Player player, Npc npc, int entrance)
++	{
++		if ((player == null) || (npc == null) || (entrance < 1) || (entrance > 7) || !npc.isSpawned()
++			|| player.isAlikeDead() || (npc.getInstanceWorld() != player.getInstanceWorld())
++			|| !player.isInsideRadius3D(npc, Npc.INTERACTION_DISTANCE))
++		{
++			return false;
++		}
++
++		if (entrance == 7)
++		{
++			return (npc.getId() == CRYSTAL_ENERGY) && (npc == _teleportchargedCrystal);
++		}
++
++		return (npc.getId() == UNDERCOVER_AGENT) && ((entrance < 3) || hasActiveCrystal(player));
++	}
++
+ 	@Override
+ 	public String onEvent(String event, Npc npc, Player player)
+ 	{
+@@ -140,47 +163,58 @@
+ 		{
+ 			case "Crossroad":
+ 			{
+-				teleportCheck(player, 1);
++				teleportCheck(player, npc, 1);
+ 				break;
+ 			}
+ 			case "Northern_Secret_Passage":
+ 			{
+-				teleportCheck(player, 2);
++				teleportCheck(player, npc, 2);
+ 				break;
+ 			}
+ 			case "The_north_eastern_entrance":
+ 			{
+-				teleportCheck(player, 3);
++				teleportCheck(player, npc, 3);
+ 				break;
+ 			}
+ 			case "The_south_eastern_entrance":
+ 			{
+-				teleportCheck(player, 4);
++				teleportCheck(player, npc, 4);
+ 				break;
+ 			}
+ 			case "The_north_western_entrance":
+ 			{
+-				teleportCheck(player, 5);
++				teleportCheck(player, npc, 5);
+ 				break;
+ 			}
+ 			case "The_south_western_entrance":
+ 			{
+-				teleportCheck(player, 6);
++				teleportCheck(player, npc, 6);
+ 				break;
+ 			}
+ 			case "Crystal_Energy_Teleport":
+ 			{
+-				player.teleToLocation(GLAKIAS_RESIDENCE);
++				if (canUseTeleport(player, npc, 7))
++				{
++					player.teleToLocation(GLAKIAS_RESIDENCE);
++				}
+ 				break;
+ 			}
+ 			case "FIRST_RAID_SPAWN":
+ 			{
++				if ((player != null) || (npc != null))
++				{
++					return null;
++				}
+ 				int id = Rnd.get(100) < 7 ? SLICING : REGGIESYS;
+ 				addSpawn(id, REGGIESYS_SLICING_SPAWN_LOC, false, DESPAWN_DELAY);
+ 				break;
+ 			}
+ 			case "SECOND_RAID_SPAWN":
+ 			{
++				if ((player != null) || (npc != null))
++				{
++					return null;
++				}
+ 				addSpawn(TIRON, TIRON_SPAWN_LOC, false, DESPAWN_DELAY);
+ 				break;
+ 			}
+@@ -199,7 +233,7 @@
+ 		
+ 		if (npc.getId() == UNDERCOVER_AGENT)
+ 		{
+-			if ((_teleportchargedCrystal != null) && _teleportchargedCrystal.isSpawned())
++			if (hasActiveCrystal(player))
+ 			{
+ 				return getHtm(player, "34230-full.htm");
+ 			}
+@@ -290,7 +324,7 @@
+ 		final Player player = event.getPlayer();
+ 		if (event.getCommand().startsWith(SCRIPT_BYPASS))
+ 		{
+-			notifyEvent(event.getCommand().replace(SCRIPT_BYPASS, ""), null, player);
++			notifyEvent(event.getCommand().substring(SCRIPT_BYPASS.length()), player.getLastFolkNPC(), player);
+ 		}
+ 	}
+ 	
+@@ -343,8 +377,13 @@
+ 		return calendar.getTimeInMillis();
+ 	}
+ 	
+-	public void teleportCheck(Player player, int locationId)
+-	{
++	private void teleportCheck(Player player, Npc npc, int locationId)
++	{
++		if (!canUseTeleport(player, npc, locationId))
++		{
++			return;
++		}
++
+ 		int requiredMoney = 0;
+ 		Location teleportLocation = null;
+ 		switch (locationId)

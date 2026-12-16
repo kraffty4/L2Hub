@@ -1,0 +1,146 @@
+--- a/java/org/l2jmobius/gameserver/entity/itemcontainer/PlayerRandomCraft.java
++++ b/java/org/l2jmobius/gameserver/entity/itemcontainer/PlayerRandomCraft.java
+@@ -54,7 +54,8 @@
+ 	private static final Logger LOGGER = Logger.getLogger(PlayerRandomCraft.class.getName());
+ 	
+ 	public static final int MAX_FULL_CRAFT_POINTS = 99;
+-	public static final int MAX_CRAFT_POINTS = 20000000;
++	public static final int MAX_CRAFT_POINTS = 10_000_000;
++	private static final int LEGACY_FULL_GAUGE = 20_000_000;
+ 	
+ 	private final Player _player;
+ 	private final List<RandomCraftRewardItemHolder> _rewardList = new ArrayList<>(5);
+@@ -68,7 +69,7 @@
+ 		_player = player;
+ 	}
+ 	
+-	public void restore()
++	public synchronized void restore()
+ 	{
+ 		try (Connection con = DatabaseFactory.getConnection();
+ 			PreparedStatement ps = con.prepareStatement("SELECT * FROM character_random_craft WHERE charId=?"))
+@@ -81,8 +82,10 @@
+ 					try
+ 					{
+ 						_fullCraftPoints = rs.getInt("random_craft_full_points");
+-						_craftPoints = rs.getInt("random_craft_points");
++						final int savedCharge = rs.getInt("random_craft_points");
+ 						_isSayhaRoll = rs.getBoolean("sayha_roll");
++						// ?????? ???????? ?????? ????? ???? ???????? ???? ????? ????? ?????? ????.
++						creditCharge(savedCharge == LEGACY_FULL_GAUGE ? 0 : Math.max(0, savedCharge));
+ 						for (int i = 1; i <= 5; i++)
+ 						{
+ 							final int itemId = rs.getInt("item_" + i + "_id");
+@@ -110,7 +113,7 @@
+ 		}
+ 	}
+ 	
+-	public void store()
++	public synchronized void store()
+ 	{
+ 		try (Connection con = DatabaseFactory.getConnection();
+ 			PreparedStatement ps = con.prepareStatement("UPDATE character_random_craft SET random_craft_full_points=?,random_craft_points=?,sayha_roll=?,item_1_id=?,item_1_count=?,item_1_locked=?,item_1_lock_left=?,item_2_id=?,item_2_count=?,item_2_locked=?,item_2_lock_left=?,item_3_id=?,item_3_count=?,item_3_locked=?,item_3_lock_left=?,item_4_id=?,item_4_count=?,item_4_locked=?,item_4_lock_left=?,item_5_id=?,item_5_count=?,item_5_locked=?,item_5_lock_left=? WHERE charId=?"))
+@@ -146,7 +149,7 @@
+ 		}
+ 	}
+ 	
+-	public void storeNew()
++	public synchronized void storeNew()
+ 	{
+ 		try (Connection con = DatabaseFactory.getConnection();
+ 			PreparedStatement ps = con.prepareStatement("INSERT INTO character_random_craft VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"))
+@@ -171,7 +174,7 @@
+ 		}
+ 	}
+ 	
+-	public void refresh()
++	public synchronized void refresh()
+ 	{
+ 		if (_player.hasItemRequest() || _player.hasRequest(RandomCraftRequest.class))
+ 		{
+@@ -294,13 +297,9 @@
+ 		addFullCraftPoints(value, false);
+ 	}
+ 	
+-	public void addFullCraftPoints(int value, boolean broadcast)
+-	{
+-		_fullCraftPoints = Math.min(_fullCraftPoints + value, MAX_FULL_CRAFT_POINTS);
+-		if (_craftPoints >= MAX_CRAFT_POINTS)
+-		{
+-			_craftPoints = 0;
+-		}
++	public synchronized void addFullCraftPoints(int value, boolean broadcast)
++	{
++		_fullCraftPoints = (int) Math.min((long) _fullCraftPoints + value, MAX_FULL_CRAFT_POINTS);
+ 		
+ 		if (value > 0)
+ 		{
+@@ -313,27 +312,17 @@
+ 		}
+ 	}
+ 	
+-	public void removeFullCraftPoints(int value)
++	public synchronized void removeFullCraftPoints(int value)
+ 	{
+ 		_fullCraftPoints -= value;
+ 		_player.sendPacket(new ExCraftInfo(_player));
+ 	}
+ 	
+-	public void addCraftPoints(int value)
+-	{
+-		if ((_craftPoints - 1) < MAX_CRAFT_POINTS)
+-		{
+-			_craftPoints += value;
+-		}
+-		
+-		final int fullPointsToAdd = _craftPoints / MAX_CRAFT_POINTS;
+-		final int pointsToRemove = MAX_CRAFT_POINTS * fullPointsToAdd;
+-		
+-		_craftPoints -= pointsToRemove;
+-		addFullCraftPoints(fullPointsToAdd);
+-		if (_fullCraftPoints >= MAX_FULL_CRAFT_POINTS)
+-		{
+-			_craftPoints = MAX_CRAFT_POINTS;
++	public synchronized void addCraftPoints(int value)
++	{
++		if ((_fullCraftPoints < MAX_FULL_CRAFT_POINTS) && (value > 0))
++		{
++			creditCharge((long) _craftPoints + value);
+ 		}
+ 		
+ 		final SystemMessage sm = new SystemMessage(SystemMessageId.CRAFT_POINTS_S1);
+@@ -342,9 +331,16 @@
+ 		_player.sendPacket(new ExCraftInfo(_player));
+ 	}
+ 	
++	private void creditCharge(long charge)
++	{
++		final int earned = (int) Math.min(charge / MAX_CRAFT_POINTS, MAX_FULL_CRAFT_POINTS - _fullCraftPoints);
++		_craftPoints = (int) (charge % MAX_CRAFT_POINTS);
++		addFullCraftPoints(earned);
++	}
++	
+ 	public int getCraftPoints()
+ 	{
+-		return _craftPoints;
++		return _fullCraftPoints == MAX_FULL_CRAFT_POINTS ? MAX_CRAFT_POINTS : _craftPoints;
+ 	}
+ 	
+ 	public void setIsSayhaRoll(boolean value)
+--- a/java/org/l2jmobius/gameserver/network/serverpackets/randomcraft/ExCraftInfo.java
++++ b/java/org/l2jmobius/gameserver/network/serverpackets/randomcraft/ExCraftInfo.java
+@@ -43,8 +43,11 @@
+ 	public void writeImpl(GameClient client, WriteBuffer buffer)
+ 	{
+ 		ServerPackets.EX_CRAFT_INFO.writeId(this, buffer);
+-		buffer.writeInt(_randomCraft.getFullCraftPoints()); // Full points owned
+-		buffer.writeInt(_randomCraft.getCraftPoints()); // Craft Points (10k = 1%)
+-		buffer.writeByte(_randomCraft.isSayhaRoll()); // Will get sayha?
++		synchronized (_randomCraft)
++		{
++			buffer.writeInt(_randomCraft.getFullCraftPoints()); // Full points owned
++			buffer.writeInt(_randomCraft.getCraftPoints()); // ????? (10 000 000 = 100% ? ??????? 542)
++			buffer.writeByte(_randomCraft.isSayhaRoll()); // Will get sayha?
++		}
+ 	}
+ }

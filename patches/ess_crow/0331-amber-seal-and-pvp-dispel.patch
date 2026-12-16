@@ -1,0 +1,230 @@
+diff --git a/dist/game/data/stats/skills/50600-50699.xml b/dist/game/data/stats/skills/50600-50699.xml
+--- a/dist/game/data/stats/skills/50600-50699.xml
++++ b/dist/game/data/stats/skills/50600-50699.xml
+@@ -2225,7 +2225,7 @@
+ 		<!-- Level 9: Not Used -->
+ 		<!-- Level 10: Not Used -->
+ 		<icon>icon.etc_bm_jewel_amber_i00</icon>
+-		<operateType>A1</operateType>
++		<operateType>P</operateType>
+ 		<abnormalTime>0</abnormalTime>
+ 		<castRange>-1</castRange>
+ 		<coolTime>0</coolTime>
+@@ -2235,11 +2235,36 @@
+ 		<isMagic>0</isMagic>
+ 		<mpConsume>0</mpConsume>
+ 		<reuseDelay>0</reuseDelay>
++		<effects>
++			<effect name="TriggerAccessoryOnHit" fromLevel="6" toLevel="10">
++				<directDamageOnly>true</directDamageOnly>
++				<targetType>ENEMY</targetType>
++				<skillId>50623</skillId>
++				<skillLevel>
++					<value level="6">6</value>
++					<value level="7">7</value>
++					<value level="8">8</value>
++					<value level="9">9</value>
++					<value level="10">10</value>
++				</skillLevel>
++				<amount>
++					<value level="6">1</value>
++					<value level="7">2</value>
++					<value level="8">5</value>
++					<value level="9">5</value>
++					<value level="10">5</value>
++				</amount>
++			</effect>
++		</effects>
+ 	</skill>
+ 	<skill id="50623" toLevel="10" name="Amber - Special Imprisonment">
+ 		<icon>icon.unique_silence</icon>
+-		<operateType>A1</operateType>
+-		<abnormalTime>0</abnormalTime>
++		<operateType>A2</operateType>
++		<targetType>ENEMY_ONLY</targetType>
++		<affectScope>SINGLE</affectScope>
++		<abnormalType>SEAL_OF_DAMAGE</abnormalType>
++		<abnormalLevel>1</abnormalLevel>
++		<abnormalTime>10</abnormalTime>
+ 		<castRange>700</castRange>
+ 		<coolTime>0</coolTime>
+ 		<effectPoint>-760</effectPoint>
+@@ -2247,6 +2272,8 @@
+ 		<hpConsume>0</hpConsume>
+ 		<isMagic>1</isMagic>
+ 		<mpConsume>0</mpConsume>
++		<isDebuff>true</isDebuff>
++		<isTriggeredSkill>true</isTriggeredSkill>
+ 		<reuseDelay>0</reuseDelay>
+ 	</skill>
+ 	<skill id="50624" toLevel="6" name="Sword of Immortality">
+diff --git a/dist/game/data/stats/items/92000-92099.xml b/dist/game/data/stats/items/92000-92099.xml
+--- a/dist/game/data/stats/items/92000-92099.xml
++++ b/dist/game/data/stats/items/92000-92099.xml
+@@ -748,6 +748,7 @@
+ 		<set name="is_freightable" val="true" />
+ 		<skills>
+ 			<skill id="50194" level="9" /> <!-- Amber - Special Property -->
++			<skill id="50622" level="9" /> <!-- Amber -->
+ 		</skills>
+ 	</item>
+ 	<item id="92045" name="Amber Lv. 10" additionalName="Sealed" type="Armor">
+@@ -765,6 +766,7 @@
+ 		<set name="is_freightable" val="true" />
+ 		<skills>
+ 			<skill id="50194" level="10" /> <!-- Amber - Special Property -->
++			<skill id="50622" level="10" /> <!-- Amber -->
+ 		</skills>
+ 	</item>
+ 	<item id="92046" name="Opal Lv. 1" additionalName="Sealed" type="Armor">
+diff --git a/dist/game/data/stats/skills/50100-50199.xml b/dist/game/data/stats/skills/50100-50199.xml
+--- a/dist/game/data/stats/skills/50100-50199.xml
++++ b/dist/game/data/stats/skills/50100-50199.xml
+@@ -3006,14 +3006,14 @@
+ 		</effects>
+ 	</skill>
+ 	<skill id="50194" toLevel="10" name="Amber - Special Property">
+-		<!-- Level 1: Interrupts the target's skill casting. <PvP effect>. Deals 500 fixed damage. Ignores protective barriers and CP. -->
+-		<!-- Level 2: Interrupts the target's skill casting. <PvP effect>. Deals 700 fixed damage. Ignores protective barriers and CP. -->
+-		<!-- Level 3: Interrupts the target's skill casting. <PvP effect>. Deals 1000 fixed damage. Ignores protective barriers and CP. -->
+-		<!-- Level 4: Interrupts the target's skill casting. <PvP effect>. Deals 1500 fixed damage. Ignores protective barriers and CP. -->
+-		<!-- Level 5: Interrupts the target's skill casting. <PvP effect>. Deals 2000 fixed damage. Ignores protective barriers and CP. -->
+-		<!-- Level 6: Interrupts the target's skill casting. <PvP effect>. Deals 2500 fixed damage. Ignores protective barriers and CP. P./ M. Def. -4%. With a 20% chance, removes debuffs and anomalies. <PvE effect>. P./ M. Def. -10% -->
+-		<!-- Level 7: Interrupts the target's skill casting. <PvP effect>. Deals 3000 fixed damage. Ignores protective barriers and CP. P./ M. Def. -8%. With a 30% chance, removes debuffs and anomalies. <PvE effect>. P./ M. Def. -15% -->
+-		<!-- Level 8: Interrupts the target's skill casting. <PvP effect>. Deals 3500 fixed damage. Ignores protective barriers and CP. P./ M. Def. -12%. With a 50% chance, removes debuffs and anomalies. <PvE effect>. P./ M. Def. -20% -->
++		<!-- Level 1: <PvP effect>. Deals 500 fixed damage. Ignores protective barriers and CP. -->
++		<!-- Level 2: <PvP effect>. Deals 700 fixed damage. Ignores protective barriers and CP. -->
++		<!-- Level 3: <PvP effect>. Deals 1000 fixed damage. Ignores protective barriers and CP. -->
++		<!-- Level 4: <PvP effect>. Deals 1500 fixed damage. Ignores protective barriers and CP. -->
++		<!-- Level 5: <PvP effect>. Deals 2000 fixed damage. Ignores protective barriers and CP. -->
++		<!-- Level 6: <PvP effect>. Deals 2500 fixed damage. Ignores protective barriers and CP. P./ M. Def. -4%. With a 20% chance, removes protection against debuffs and anomalies. <PvE effect>. P./ M. Def. -10% -->
++		<!-- Level 7: <PvP effect>. Deals 3000 fixed damage. Ignores protective barriers and CP. P./ M. Def. -8%. With a 30% chance, removes protection against debuffs and anomalies. <PvE effect>. P./ M. Def. -15% -->
++		<!-- Level 8: <PvP effect>. Deals 3500 fixed damage. Ignores protective barriers and CP. P./ M. Def. -12%. With a 50% chance, removes protection against debuffs and anomalies. <PvE effect>. P./ M. Def. -20% -->
+ 		<!-- Level 9: Not Used -->
+ 		<!-- Level 10: Not Used -->
+ 		<icon>icon.etc_bm_jewel_amber_i00</icon>
+@@ -3039,11 +3039,6 @@
+ 		<hitTime>1000</hitTime>
+ 		<reuseDelay>30000</reuseDelay>
+ 		<staticReuse>true</staticReuse>
+-		<effects>
+-			<effect name="SkillTurning">
+-				<chance>90</chance>
+-			</effect>
+-		</effects>
+ 		<pvpEffects>
+ 			<effect name="RealDamage">
+ 				<power>
+@@ -3078,6 +3073,17 @@
+ 					<value level="10">-12</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+ 				</amount>
+ 				<mode>PER</mode>
++			</effect>
++			<effect name="DispelSpecificSkills" fromLevel="6" toLevel="10">
++				<!-- Lionheart, Courage, Pa'agrio's Immunity, Chant of Spirit, Opal - Special Property. -->
++				<skillIds>287;499;1260;1362;50196</skillIds>
++				<chance>
++					<value level="6">20</value>
++					<value level="7">30</value>
++					<value level="8">50</value>
++					<value level="9">50</value>
++					<value level="10">50</value>
++				</chance>
+ 			</effect>
+ 		</pvpEffects>
+ 		<pveEffects>
+diff --git a/dist/game/data/scripts/handlers/skill/effects/DispelSpecificSkills.java b/dist/game/data/scripts/handlers/skill/effects/DispelSpecificSkills.java
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/scripts/handlers/skill/effects/DispelSpecificSkills.java
+@@ -0,0 +1,68 @@
++/*
++ * Copyright (c) 2013 L2jMobius
++ * 
++ * Permission is hereby granted, free of charge, to any person obtaining a copy
++ * of this software and associated documentation files (the "Software"), to deal
++ * in the Software without restriction, including without limitation the rights
++ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++ * copies of the Software, and to permit persons to whom the Software is
++ * furnished to do so, subject to the following conditions:
++ * 
++ * The above copyright notice and this permission notice shall be
++ * included in all copies or substantial portions of the Software.
++ * 
++ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
++ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
++ * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
++ */
++package handlers.skill.effects;
++
++import org.l2jmobius.commons.util.Rnd;
++import org.l2jmobius.gameserver.entity.actor.Creature;
++import org.l2jmobius.gameserver.entity.item.instance.Item;
++import org.l2jmobius.gameserver.mechanics.effects.AbstractEffect;
++import org.l2jmobius.gameserver.mechanics.effects.EffectType;
++import org.l2jmobius.gameserver.mechanics.skill.Skill;
++import org.l2jmobius.gameserver.mechanics.skill.enums.SkillFinishType;
++import org.l2jmobius.gameserver.util.StatSet;
++
++public class DispelSpecificSkills extends AbstractEffect
++{
++	private final int[] _skillIds;
++	private final int _chance;
++
++	public DispelSpecificSkills(StatSet params)
++	{
++		_skillIds = params.getIntArray("skillIds", ";");
++		_chance = params.getInt("chance");
++	}
++
++	@Override
++	public EffectType getEffectType()
++	{
++		return EffectType.DISPEL;
++	}
++
++	@Override
++	public boolean isInstant()
++	{
++		return true;
++	}
++
++	@Override
++	public void instant(Creature effector, Creature effected, Skill skill, Item item)
++	{
++		if (effected.isDead() || (Rnd.get(100) >= _chance))
++		{
++			return;
++		}
++
++		for (int skillId : _skillIds)
++		{
++			effected.stopSkillEffects(SkillFinishType.REMOVED, skillId);
++		}
++	}
++}
+diff --git a/dist/game/data/scripts/handlers/EffectMasterHandler.java b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+--- a/dist/game/data/scripts/handlers/EffectMasterHandler.java
++++ b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+@@ -172,6 +172,7 @@
+ 		EffectHandler.getInstance().registerHandler("DispelAll", DispelAll::new);
+ 		EffectHandler.getInstance().registerHandler("DispelByCategory", DispelByCategory::new);
+ 		EffectHandler.getInstance().registerHandler("DispelBySkillId", DispelBySkillId::new);
++		EffectHandler.getInstance().registerHandler("DispelSpecificSkills", DispelSpecificSkills::new);
+ 		EffectHandler.getInstance().registerHandler("DispelBySlot", DispelBySlot::new);
+ 		EffectHandler.getInstance().registerHandler("DispelBySlotMyself", DispelBySlotMyself::new);
+ 		EffectHandler.getInstance().registerHandler("DispelBySlotProbability", DispelBySlotProbability::new);
+diff --git a/dist/game/data/xsd/skills.xsd b/dist/game/data/xsd/skills.xsd
+--- a/dist/game/data/xsd/skills.xsd
++++ b/dist/game/data/xsd/skills.xsd
+@@ -3953,6 +3953,7 @@
+ 															</xs:element>
+ 															<xs:element name="staticChance" type="xs:boolean" />
+ 															<xs:element name="magicTypes" type="xs:string" />
++															<xs:element name="skillIds" type="xs:string" />
+ 															<xs:element name="skillId">
+ 																<xs:complexType mixed="true">
+ 																	<xs:sequence minOccurs="0">

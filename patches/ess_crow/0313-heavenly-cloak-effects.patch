@@ -1,0 +1,682 @@
+diff --git a/dist/game/data/scripts/handlers/EffectMasterHandler.java b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+index 11a3fd2d1301c06e4afc616d05d99ae22822005f..58e4ed97503d34c5f85456d7c7289905fd6a84fb 100644
+--- a/dist/game/data/scripts/handlers/EffectMasterHandler.java
++++ b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+@@ -222,6 +222,7 @@ public class EffectMasterHandler
+ 		EffectHandler.getInstance().registerHandler("Heal", Heal::new);
+ 		EffectHandler.getInstance().registerHandler("HealEffect", HealEffect::new);
+ 		EffectHandler.getInstance().registerHandler("HealOverTime", HealOverTime::new);
++		EffectHandler.getInstance().registerHandler("HeavenlyCloakMaxMp", HeavenlyCloakMaxMp::new);
+ 		EffectHandler.getInstance().registerHandler("HealPercent", HealPercent::new);
+ 		EffectHandler.getInstance().registerHandler("Hide", Hide::new);
+ 		EffectHandler.getInstance().registerHandler("HitNumber", HitNumber::new);
+diff --git a/dist/game/data/scripts/handlers/skill/effects/HeavenlyCloakMaxMp.java b/dist/game/data/scripts/handlers/skill/effects/HeavenlyCloakMaxMp.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..d6273a956bfb3a50cc07c613adbc967b88b26dae
+--- /dev/null
++++ b/dist/game/data/scripts/handlers/skill/effects/HeavenlyCloakMaxMp.java
+@@ -0,0 +1,31 @@
++package handlers.skill.effects;
++
++import org.l2jmobius.gameserver.entity.actor.Creature;
++import org.l2jmobius.gameserver.entity.itemcontainer.Inventory;
++import org.l2jmobius.gameserver.mechanics.skill.Skill;
++import org.l2jmobius.gameserver.util.StatSet;
++
++/**
++ * Разница в прибавке MP плащей на +0 и +4 по двум таблицам ItemSkill 542.
++ */
++public final class HeavenlyCloakMaxMp extends MaxMp
++{
++	public HeavenlyCloakMaxMp(StatSet params)
++	{
++		super(params);
++	}
++
++	@Override
++	public void pump(Creature effected, Skill skill)
++	{
++		if (effected.isPlayer() && ((skill.getLevel() == 1) || (skill.getLevel() == 5)))
++		{
++			final var cloak = effected.asPlayer().getInventory().getPaperdollItem(Inventory.PAPERDOLL_CLOAK);
++			if ((cloak != null) && (cloak.getId() == 99504))
++			{
++				return;
++			}
++		}
++		super.pump(effected, skill);
++	}
++}
+diff --git a/dist/game/data/stats/items/97400-97499.xml b/dist/game/data/stats/items/97400-97499.xml
+index ca20f9b3ad740ee6e93fd5e06f0f3fd58c7a66bd..acf3f0cb68742334bbd98d318e58b96cfc48dad9 100644
+--- a/dist/game/data/stats/items/97400-97499.xml
++++ b/dist/game/data/stats/items/97400-97499.xml
+@@ -1080,12 +1080,15 @@
+ 			<stat type="pDef">30</stat>
+ 		</stats>
+ 		<skills>
+-			<skill id="50620" level="1" /> <!-- Heavenly Cloak -->
+-			<skill id="50620" level="2" type="ON_ENCHANT" type_value="1" /> <!-- +1 Heavenly Cloak -->
+-			<skill id="50620" level="3" type="ON_ENCHANT" type_value="2" /> <!-- +2 Heavenly Cloak -->
+-			<skill id="50620" level="4" type="ON_ENCHANT" type_value="3" /> <!-- +3 Heavenly Cloak -->
+-			<skill id="50620" level="5" type="ON_ENCHANT" type_value="4" /> <!-- +4 Heavenly Cloak -->
+-			<skill id="50620" level="6" type="ON_ENCHANT" type_value="5" /> <!-- +5 Heavenly Cloak -->
++			<skill id="50620" level="1" />
++			<skill id="50620" level="2" type="ON_ENCHANT" type_value="1" />
++			<skill id="50620" level="3" type="ON_ENCHANT" type_value="2" />
++			<skill id="50620" level="4" type="ON_ENCHANT" type_value="3" />
++			<skill id="50620" level="5" type="ON_ENCHANT" type_value="4" />
++			<skill id="50620" level="6" type="ON_ENCHANT" type_value="5" />
++			<skill id="50620" level="7" type="ON_ENCHANT" type_value="6" />
++			<skill id="50620" level="8" type="ON_ENCHANT" type_value="7" />
++			<skill id="50620" level="9" type="ON_ENCHANT" type_value="8" />
+ 		</skills>
+ 	</item>
+ 	<item id="97453" name="Spellbook: Overwhelming Power" type="EtcItem">
+diff --git a/dist/game/data/stats/items/99500-99599.xml b/dist/game/data/stats/items/99500-99599.xml
+index 8e461348804d3ba4389a744b16ab90bd643395a1..e74d2c81ddf80afbfa636f6023f976ef98c7f851 100644
+--- a/dist/game/data/stats/items/99500-99599.xml
++++ b/dist/game/data/stats/items/99500-99599.xml
+@@ -17,5 +17,16 @@
+ 		<stats>
+ 			<stat type="pDef">30</stat>
+ 		</stats>
++		<skills>
++			<skill id="50620" level="1" />
++			<skill id="50620" level="2" type="ON_ENCHANT" type_value="1" />
++			<skill id="50620" level="3" type="ON_ENCHANT" type_value="2" />
++			<skill id="50620" level="4" type="ON_ENCHANT" type_value="3" />
++			<skill id="50620" level="5" type="ON_ENCHANT" type_value="4" />
++			<skill id="50620" level="6" type="ON_ENCHANT" type_value="5" />
++			<skill id="50620" level="7" type="ON_ENCHANT" type_value="6" />
++			<skill id="50620" level="8" type="ON_ENCHANT" type_value="7" />
++			<skill id="50620" level="9" type="ON_ENCHANT" type_value="8" />
++		</skills>
+ 	</item>
+ </list>
+\ No newline at end of file
+diff --git a/dist/game/data/stats/skills/50600-50699.xml b/dist/game/data/stats/skills/50600-50699.xml
+index b2a10637127164ab77ad44013a3bc8585576432a..c93c4d90f6fa41bb89949bcbabcf4ec7adaf6785 100644
+--- a/dist/game/data/stats/skills/50600-50699.xml
++++ b/dist/game/data/stats/skills/50600-50699.xml
+@@ -1770,16 +1770,7 @@
+ 			</effect>
+ 		</effects>
+ 	</skill>
+-	<skill id="50620" toLevel="6" name="Heavenly Cloak">
+-		<!-- Level 1: A cloak imbued with the heavenly energy. <<font color="00FF00">Base effect</font>>. Max HP +20%. Max MP +20%. Resistance to All Weapons +15%. Acquired XP +30%. Acquired SP +30%. P. Atk. +500. M. Atk. +500. P. Def. +15%. M. Def. +15%. All Critical Damage +15%. All received Critical Rate -10%. All received Critical Damage -10%. Received fixed damage -5%. Unequip Resistance +20%. <<font color="00FF00">Special effect</font>>. <font color="FF8000">Angelic Recovery Lv. 1</font>. Buff: When hit, recovers 333 HP and 167 MP every 3.3 sec., Speed +33. Trigger rate: +20%0. Duration: 10 sec. Trigger cooldown: 120 sec. -->
+-		<!-- Level 2: A cloak imbued with the heavenly energy. <<font color="00FF00">Base effect</font>>. Max HP +21%. Max MP +21%. Resistance to All Weapons +16%. Acquired XP +30%. Acquired SP +30%. P. Atk. +1000. M. Atk. +1000. P. Def. +15%. M. Def. +15%. All Critical Damage +15%. All received Critical Rate -10%. All received Critical Damage -10%. Received fixed damage -6%. Unequip Resistance +22%. <<font color="00FF00">Special effect</font>>. <font color="FF8000">Angelic Recovery Lv. 1</font>. Buff: When hit, recovers 333 HP and 167 MP every 3.3 sec., Speed +33. Trigger rate: +21%0. Duration: 10 sec. Trigger cooldown: 120 sec. -->
+-		<!-- Level 3: A cloak imbued with the heavenly energy. <<font color="00FF00">Base effect</font>>. Max HP +22%. Max MP +22%. Resistance to All Weapons +17%. Acquired XP +30%. Acquired SP +30%. P. Atk. +1500. M. Atk. +1500. P. Def. +15%. M. Def. +15%. All Critical Damage +15%. All received Critical Rate -10%. All received Critical Damage -10%. Received fixed damage -7%. Unequip Resistance +24%. <<font color="00FF00">Special effect</font>>. <font color="FF8000">Angelic Recovery Lv. 1</font>. Buff: When hit, recovers 333 HP and 167 MP every 3.3 sec., Speed +33. Trigger rate: +22%0. Duration: 10 sec. Trigger cooldown: 120 sec. -->
+-		<!-- Level 4: A cloak imbued with the heavenly energy. <<font color="00FF00">Base effect</font>>. Max HP +23%. Max MP +23%. Resistance to All Weapons +18%. Acquired XP +30%. Acquired SP +30%. P. Atk. +2000. M. Atk. +2000. P. Def. +15%. M. Def. +15%. All Critical Damage +15%. All received Critical Rate -10%. All received Critical Damage -10%. Received fixed damage -8%. Skill Power +1%. Unequip Resistance +23%0. <<font color="00FF00">Special effect</font>>. <font color="FF8000">Angelic Recovery Lv. 1</font>. Buff: When hit, recovers 333 HP and 167 MP every 3.3 sec., Speed +33. Trigger rate: +23%1. Duration: 10 sec. Trigger cooldown: 120 sec. -->
+-		<!-- Level 5: A cloak imbued with the heavenly energy. <<font color="00FF00">Base effect</font>>. Max HP +24%. Max MP +24%. Resistance to All Weapons +19%. Acquired XP +50%. Acquired SP +50%. P. Atk. +2500. M. Atk. +2500. P. Def. +15%. M. Def. +15%. All Critical Damage +15%. All received Critical Rate -10%. All received Critical Damage -10%. Received fixed damage -9%. Skill Power +2%. Unequip Resistance +24%0. <<font color="00FF00">Special effect</font>>. <font color="FF8000">Angelic Recovery Lv. 1</font>. Buff: When hit, recovers 333 HP and 167 MP every 3.3 sec., Speed +33. Trigger rate: +24%1. Duration: 10 sec. Trigger cooldown: 120 sec. -->
+-		<!-- Level 6: A cloak imbued with the heavenly energy. <<font color="00FF00">Base effect</font>>. Max HP +25%. Max MP +25%. Resistance to All Weapons +20%. Acquired XP +55%. Acquired SP +55%. P. Atk. +4000. M. Atk. +4000. P. Def. +15%. M. Def. +15%. All Critical Damage +15%. All received Critical Rate -10%. All received Critical Damage -10%. Received fixed damage -10%. Skill Power +3%. Unequip Resistance +25%0. <<font color="00FF00">Special effect</font>>. <font color="FF8000">Angelic Recovery Lv. 1</font>. Buff: When hit, recovers 333 HP/ 167 MP every 3.3 sec., Speed +33. Trigger rate: +25%1. Duration: 10 sec. Trigger cooldown: 120 sec. <font color="FF8000">Angelic Protection Lv. +25%2</font>. Buff: When hit, damage from multiattack skills (2+ hits) +25%3. Trigger rate: +25%4. Duration: 5 sec. Trigger cooldown: 60 sec. -->
+-		<!-- Level 7: A cloak imbued with the heavenly energy. <<font color="00FF00">Base effect</font>>. Max HP +26%. Max MP +26%. Resistance to All Weapons +20%. Acquired XP +60%. Acquired SP +60%. P. Atk. +6000. M. Atk. +6000. P. Def. +15%. M. Def. +15%. All Critical Damage +15%. All received Critical Rate -10%. All received Critical Damage -10%. Received fixed damage -11%. Skill Power +4%. Unequip Resistance +26%0. <<font color="00FF00">Special effect</font>>. <font color="FF8000">Angelic Recovery Lv. 2</font>. Buff: When hit, recovers 333 HP/ 167 MP every 3.3 sec., Speed +33, Hold/ Sleep/ Suppression Resistance +20%. Trigger rate: +26%1. Duration: 10 sec. Trigger cooldown: 120 sec. <font color="FF8000">Angelic Protection Lv. +26%2</font>. Buff: When hit, damage from multiattack skills (2+ hits) +26%3. Trigger rate: +26%4. Duration: 5 sec. Trigger cooldown: 60 sec. -->
+-		<!-- Level 8: A cloak imbued with the heavenly energy. <<font color="00FF00">Base effect</font>>. Max HP +27%. Max MP +27%. Resistance to All Weapons +20%. Acquired XP +65%. Acquired SP +65%. P. Atk. +8000. M. Atk. +8000. P. Def. +15%. M. Def. +15%. All Critical Damage +15%. All received Critical Rate -10%. All received Critical Damage -10%. Received fixed damage -12%. Skill Power +5%. Unequip Resistance +27%0. <<font color="00FF00">Special effect</font>>. <font color="FF8000">Angelic Recovery Lv. 2</font>. Buff: When hit, recovers 333 HP/ 167 MP every 3.3 sec., Speed +33, Hold/ Sleep/ Suppression Resistance +20%. Trigger rate: +27%1. Duration: 10 sec. Trigger cooldown: 120 sec. <font color="FF8000">Angelic Protection Lv. +27%2</font>. Buff: When hit, damage from multiattack skills (2+ hits) +27%3. Trigger rate: +27%4. Duration: 5 sec. Trigger cooldown: 60 sec. -->
+-		<!-- Level 9: A cloak imbued with the heavenly energy. <<font color="00FF00">Base effect</font>>. Max HP +28%. Max MP +28%. Resistance to All Weapons +20%. Acquired XP +70%. Acquired SP +70%. P. Atk. +10000. M. Atk. +10000. P. Def. +15%. M. Def. +15%. All Critical Damage +15%. All received Critical Rate -10%. All received Critical Damage -10%. Received fixed damage -13%. Skill Power +7%. Unequip Resistance +28%0. <<font color="00FF00">Special effect</font>>. <font color="FF8000">Angelic Recovery Lv. 2</font>. Buff: When hit, recovers 333 HP/ 167 MP every 3.3 sec., Speed +33, Hold/ Sleep/ Suppression Resistance +20%. Trigger rate: +28%1. Duration: 10 sec. Trigger cooldown: 120 sec. <font color="FF8000">Angelic Protection Lv. +28%2</font>. Buff: When hit, damage from multiattack skills (2+ hits) +28%3. Trigger rate: +28%4. Duration: 5 sec. Trigger cooldown: 60 sec. -->
++	<skill id="50620" toLevel="9" name="Heavenly Cloak">
+ 		<icon>icon.nobless_cloak_i00</icon>
+ 		<operateType>P</operateType>
+ 		<effects>
+@@ -1791,10 +1782,13 @@
+ 					<value level="4">23</value>
+ 					<value level="5">24</value>
+ 					<value level="6">25</value>
++					<value level="7">26</value>
++					<value level="8">27</value>
++					<value level="9">28</value>
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+-			<effect name="MaxMp">
++			<effect name="HeavenlyCloakMaxMp">
+ 				<amount>
+ 					<value level="1">20</value>
+ 					<value level="2">21</value>
+@@ -1802,18 +1796,24 @@
+ 					<value level="4">23</value>
+ 					<value level="5">24</value>
+ 					<value level="6">25</value>
++					<value level="7">26</value>
++					<value level="8">27</value>
++					<value level="9">28</value>
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+ 			<effect name="DefenceTrait">
+-				<BOW>
++				<SWORD>
+ 					<value level="1">15</value>
+ 					<value level="2">16</value>
+ 					<value level="3">17</value>
+ 					<value level="4">18</value>
+ 					<value level="5">19</value>
+ 					<value level="6">20</value>
+-				</BOW>
++					<value level="7">20</value>
++					<value level="8">20</value>
++					<value level="9">20</value>
++				</SWORD>
+ 				<BLUNT>
+ 					<value level="1">15</value>
+ 					<value level="2">16</value>
+@@ -1821,47 +1821,76 @@
+ 					<value level="4">18</value>
+ 					<value level="5">19</value>
+ 					<value level="6">20</value>
++					<value level="7">20</value>
++					<value level="8">20</value>
++					<value level="9">20</value>
+ 				</BLUNT>
+-				<SWORD>
++				<DAGGER>
+ 					<value level="1">15</value>
+ 					<value level="2">16</value>
+ 					<value level="3">17</value>
+ 					<value level="4">18</value>
+ 					<value level="5">19</value>
+ 					<value level="6">20</value>
+-				</SWORD>
+-				<DUAL>
++					<value level="7">20</value>
++					<value level="8">20</value>
++					<value level="9">20</value>
++				</DAGGER>
++				<POLE>
+ 					<value level="1">15</value>
+ 					<value level="2">16</value>
+ 					<value level="3">17</value>
+ 					<value level="4">18</value>
+ 					<value level="5">19</value>
+ 					<value level="6">20</value>
+-				</DUAL>
+-				<ANCIENTSWORD>
++					<value level="7">20</value>
++					<value level="8">20</value>
++					<value level="9">20</value>
++				</POLE>
++				<FIST>
+ 					<value level="1">15</value>
+ 					<value level="2">16</value>
+ 					<value level="3">17</value>
+ 					<value level="4">18</value>
+ 					<value level="5">19</value>
+ 					<value level="6">20</value>
+-				</ANCIENTSWORD>
+-				<DAGGER>
++					<value level="7">20</value>
++					<value level="8">20</value>
++					<value level="9">20</value>
++				</FIST>
++				<BOW>
+ 					<value level="1">15</value>
+ 					<value level="2">16</value>
+ 					<value level="3">17</value>
+ 					<value level="4">18</value>
+ 					<value level="5">19</value>
+ 					<value level="6">20</value>
+-				</DAGGER>
+-				<RAPIER>
++					<value level="7">20</value>
++					<value level="8">20</value>
++					<value level="9">20</value>
++				</BOW>
++				<ETC>
+ 					<value level="1">15</value>
+ 					<value level="2">16</value>
+ 					<value level="3">17</value>
+ 					<value level="4">18</value>
+ 					<value level="5">19</value>
+ 					<value level="6">20</value>
+-				</RAPIER>
++					<value level="7">20</value>
++					<value level="8">20</value>
++					<value level="9">20</value>
++				</ETC>
++				<DUAL>
++					<value level="1">15</value>
++					<value level="2">16</value>
++					<value level="3">17</value>
++					<value level="4">18</value>
++					<value level="5">19</value>
++					<value level="6">20</value>
++					<value level="7">20</value>
++					<value level="8">20</value>
++					<value level="9">20</value>
++				</DUAL>
+ 				<DUALFIST>
+ 					<value level="1">15</value>
+ 					<value level="2">16</value>
+@@ -1869,15 +1898,76 @@
+ 					<value level="4">18</value>
+ 					<value level="5">19</value>
+ 					<value level="6">20</value>
++					<value level="7">20</value>
++					<value level="8">20</value>
++					<value level="9">20</value>
+ 				</DUALFIST>
+-				<BOW>
++				<RAPIER>
+ 					<value level="1">15</value>
+ 					<value level="2">16</value>
+ 					<value level="3">17</value>
+ 					<value level="4">18</value>
+ 					<value level="5">19</value>
+ 					<value level="6">20</value>
+-				</BOW>
++					<value level="7">20</value>
++					<value level="8">20</value>
++					<value level="9">20</value>
++				</RAPIER>
++				<CROSSBOW>
++					<value level="1">15</value>
++					<value level="2">16</value>
++					<value level="3">17</value>
++					<value level="4">18</value>
++					<value level="5">19</value>
++					<value level="6">20</value>
++					<value level="7">20</value>
++					<value level="8">20</value>
++					<value level="9">20</value>
++				</CROSSBOW>
++				<ANCIENTSWORD>
++					<value level="1">15</value>
++					<value level="2">16</value>
++					<value level="3">17</value>
++					<value level="4">18</value>
++					<value level="5">19</value>
++					<value level="6">20</value>
++					<value level="7">20</value>
++					<value level="8">20</value>
++					<value level="9">20</value>
++				</ANCIENTSWORD>
++				<DUALDAGGER>
++					<value level="1">15</value>
++					<value level="2">16</value>
++					<value level="3">17</value>
++					<value level="4">18</value>
++					<value level="5">19</value>
++					<value level="6">20</value>
++					<value level="7">20</value>
++					<value level="8">20</value>
++					<value level="9">20</value>
++				</DUALDAGGER>
++				<DUALBLUNT>
++					<value level="1">15</value>
++					<value level="2">16</value>
++					<value level="3">17</value>
++					<value level="4">18</value>
++					<value level="5">19</value>
++					<value level="6">20</value>
++					<value level="7">20</value>
++					<value level="8">20</value>
++					<value level="9">20</value>
++				</DUALBLUNT>
++				<TWOHANDCROSSBOW>
++					<value level="1">15</value>
++					<value level="2">16</value>
++					<value level="3">17</value>
++					<value level="4">18</value>
++					<value level="5">19</value>
++					<value level="6">20</value>
++					<value level="7">20</value>
++					<value level="8">20</value>
++					<value level="9">20</value>
++				</TWOHANDCROSSBOW>
+ 				<PISTOLS>
+ 					<value level="1">15</value>
+ 					<value level="2">16</value>
+@@ -1885,21 +1975,75 @@
+ 					<value level="4">18</value>
+ 					<value level="5">19</value>
+ 					<value level="6">20</value>
++					<value level="7">20</value>
++					<value level="8">20</value>
++					<value level="9">20</value>
+ 				</PISTOLS>
++				<DISARM>
++					<value level="1">20</value>
++					<value level="2">22</value>
++					<value level="3">24</value>
++					<value level="4">26</value>
++					<value level="5">28</value>
++					<value level="6">30</value>
++					<value level="7">32</value>
++					<value level="8">34</value>
++					<value level="9">35</value>
++				</DISARM>
+ 			</effect>
+ 			<effect name="ExpModify">
+-				<amount>30</amount>
++				<amount>
++					<value level="1">30</value>
++					<value level="2">35</value>
++					<value level="3">40</value>
++					<value level="4">45</value>
++					<value level="5">50</value>
++					<value level="6">55</value>
++					<value level="7">60</value>
++					<value level="8">65</value>
++					<value level="9">70</value>
++				</amount>
+ 			</effect>
+ 			<effect name="SpModify">
+-				<amount>30</amount>
++				<amount>
++					<value level="1">30</value>
++					<value level="2">35</value>
++					<value level="3">40</value>
++					<value level="4">45</value>
++					<value level="5">50</value>
++					<value level="6">55</value>
++					<value level="7">60</value>
++					<value level="8">65</value>
++					<value level="9">70</value>
++				</amount>
+ 			</effect>
+ 			<effect name="PhysicalAttack">
+-				<amount>15</amount>
+-				<mode>PER</mode>
++				<amount>
++					<value level="1">500</value>
++					<value level="2">1000</value>
++					<value level="3">1500</value>
++					<value level="4">2000</value>
++					<value level="5">2500</value>
++					<value level="6">4000</value>
++					<value level="7">6000</value>
++					<value level="8">8000</value>
++					<value level="9">10000</value>
++				</amount>
++				<mode>DIFF</mode>
+ 			</effect>
+ 			<effect name="MagicalAttack">
+-				<amount>15</amount>
+-				<mode>PER</mode>
++				<amount>
++					<value level="1">500</value>
++					<value level="2">1000</value>
++					<value level="3">1500</value>
++					<value level="4">2000</value>
++					<value level="5">2500</value>
++					<value level="6">4000</value>
++					<value level="7">6000</value>
++					<value level="8">8000</value>
++					<value level="9">10000</value>
++				</amount>
++				<mode>DIFF</mode>
+ 			</effect>
+ 			<effect name="PhysicalDefence">
+ 				<amount>15</amount>
+@@ -1953,6 +2097,9 @@
+ 					<value level="4">8</value>
+ 					<value level="5">9</value>
+ 					<value level="6">10</value>
++					<value level="7">11</value>
++					<value level="8">12</value>
++					<value level="9">13</value>
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+@@ -1964,6 +2111,9 @@
+ 					<value level="4">1</value>
+ 					<value level="5">2</value>
+ 					<value level="6">3</value>
++					<value level="7">4</value>
++					<value level="8">5</value>
++					<value level="9">7</value>
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+@@ -1975,73 +2125,96 @@
+ 					<value level="4">1</value>
+ 					<value level="5">2</value>
+ 					<value level="6">3</value>
++					<value level="7">4</value>
++					<value level="8">5</value>
++					<value level="9">7</value>
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+-			<effect name="TriggerSkillByDamageDealt">
+-				<attackerType>Creature</attackerType>
+-				<minDamage>1</minDamage>
+-				<chance>
++			<effect name="TriggerAccessoryOnHit">
++				<skillId>50621</skillId>
++				<skillLevel>
+ 					<value level="1">1</value>
+-					<value level="2">3</value>
+-					<value level="3">5</value>
+-					<value level="4">7</value>
+-					<value level="5">9</value>
+-					<value level="6">12</value>
+-				</chance>
+-				<isCritical>true</isCritical>
++					<value level="2">1</value>
++					<value level="3">1</value>
++					<value level="4">1</value>
++					<value level="5">1</value>
++					<value level="6">1</value>
++					<value level="7">2</value>
++					<value level="8">2</value>
++					<value level="9">2</value>
++				</skillLevel>
+ 				<targetType>SELF</targetType>
+-				<allowWeapons>ALL</allowWeapons>
+-				<skillId>50621</skillId> <!-- Angelic Recovery -->
+-				<skillLevel>1</skillLevel>
+-				<allowSkillAttack>true</allowSkillAttack>
+-			</effect>
+-			<effect name="TriggerSkillByDamageDealt">
+-				<attackerType>Creature</attackerType>
+-				<minDamage>1</minDamage>
+-				<chance>
++				<amount>
+ 					<value level="1">1</value>
+ 					<value level="2">3</value>
+ 					<value level="3">5</value>
+ 					<value level="4">7</value>
+ 					<value level="5">9</value>
+ 					<value level="6">12</value>
+-				</chance>
+-				<isCritical>false</isCritical>
++					<value level="7">13</value>
++					<value level="8">14</value>
++					<value level="9">15</value>
++				</amount>
++			</effect>
++			<effect name="TriggerAccessoryOnHit" fromLevel="6" toLevel="9">
++				<skillId>50855</skillId>
++				<skillLevel>
++					<value level="1">1</value>
++					<value level="2">1</value>
++					<value level="3">1</value>
++					<value level="4">1</value>
++					<value level="5">1</value>
++					<value level="6">1</value>
++					<value level="7">2</value>
++					<value level="8">3</value>
++					<value level="9">4</value>
++				</skillLevel>
+ 				<targetType>SELF</targetType>
+-				<allowWeapons>ALL</allowWeapons>
+-				<skillId>50621</skillId> <!-- Angelic Recovery -->
+-				<skillLevel>1</skillLevel>
+-				<allowSkillAttack>true</allowSkillAttack>
++				<amount>
++					<value level="1">0</value>
++					<value level="2">0</value>
++					<value level="3">0</value>
++					<value level="4">0</value>
++					<value level="5">0</value>
++					<value level="6">1</value>
++					<value level="7">2</value>
++					<value level="8">3</value>
++					<value level="9">5</value>
++				</amount>
+ 			</effect>
+ 		</effects>
+ 	</skill>
+-	<skill id="50621" toLevel="1" name="Angelic Recovery">
+-		<!-- Level 1: Recovers 333 HP every 3.3 sec. Recovers 167 MP every 3.3 sec. Speed +33 -->
+-		<!-- Level 2: Recovers 333 HP every 3 sec. Recovers 167 MP every 3 sec. Speed +33. Hold Resistance +20%. Paralysis Resistance +20%. Suppression Resistance +20% -->
++	<skill id="50621" toLevel="2" name="Angelic Recovery">
+ 		<icon>icon.skill11782</icon>
+ 		<operateType>A2</operateType>
+ 		<targetType>SELF</targetType>
+ 		<abnormalTime>10</abnormalTime>
+-		<abnormalVisualEffect>V_SY_ELE_GUARD_AVE</abnormalVisualEffect>
+ 		<affectScope>SINGLE</affectScope>
+ 		<isTriggeredSkill>true</isTriggeredSkill>
+ 		<magicLevel>1</magicLevel>
+ 		<reuseDelay>120000</reuseDelay>
+ 		<staticReuse>true</staticReuse>
++		<shareReuseAcrossLevels>true</shareReuseAcrossLevels>
++		<abnormalVisualEffect>V_SY_ELE_GUARD_AVE</abnormalVisualEffect>
+ 		<effects>
+ 			<effect name="HealOverTime">
+-				<power>100</power>
++				<power>100.000002291110</power>
+ 				<ticks>5</ticks>
+ 			</effect>
+ 			<effect name="ManaHealOverTime">
+-				<power>50</power>
++				<power>50.150151299145</power>
+ 				<ticks>5</ticks>
+ 			</effect>
+ 			<effect name="Speed">
+ 				<amount>33</amount>
+ 				<mode>DIFF</mode>
+ 			</effect>
++			<effect name="DefenceTrait" fromLevel="2" toLevel="2">
++				<HOLD>20</HOLD>
++				<PARALYZE>20</PARALYZE>
++				<SUPPRESSION>20</SUPPRESSION>
++			</effect>
+ 		</effects>
+ 	</skill>
+ 	<skill id="50622" toLevel="10" name="Amber">
+diff --git a/dist/game/data/stats/skills/50800-50899.xml b/dist/game/data/stats/skills/50800-50899.xml
+index 60774b625441f4ca8f24bde01b8b7b4b30a144c7..182722e7965cf13b9cdde36542180b2fa0cdfd8e 100644
+--- a/dist/game/data/stats/skills/50800-50899.xml
++++ b/dist/game/data/stats/skills/50800-50899.xml
+@@ -1398,14 +1398,31 @@
+ 		<effectPoint>-500</effectPoint>
+ 	</skill>
+ 	<skill id="50855" toLevel="4" name="Angelic Protection">
+-		<!-- Level 1: Damage from multiattack skills (2+ hits) -5% -->
+-		<!-- Level 2: Damage from multiattack skills (2+ hits) -10% -->
+-		<!-- Level 3: Damage from multiattack skills (2+ hits) -15% -->
+-		<!-- Level 4: Damage from multiattack skills (2+ hits) -20% -->
+ 		<icon>icon.skill11067</icon>
+-		<operateType>A1</operateType>
+-		<hitTime>1000</hitTime>
++		<operateType>A2</operateType>
++		<targetType>SELF</targetType>
++		<abnormalTime>
++			<value level="1">5</value>
++			<value level="2">10</value>
++			<value level="3">10</value>
++			<value level="4">10</value>
++		</abnormalTime>
++		<affectScope>SINGLE</affectScope>
++		<isTriggeredSkill>true</isTriggeredSkill>
++		<magicLevel>1</magicLevel>
+ 		<reuseDelay>60000</reuseDelay>
++		<staticReuse>true</staticReuse>
++		<shareReuseAcrossLevels>true</shareReuseAcrossLevels>
++		<effects>
++			<effect name="PetramMultiHitDefence">
++				<amount>
++					<value level="1">5</value>
++					<value level="2">10</value>
++					<value level="3">15</value>
++					<value level="4">20</value>
++				</amount>
++			</effect>
++		</effects>
+ 	</skill>
+ 	<skill id="50856" toLevel="6" name="Valakas' Sword">
+ 		<!-- Level 1: A sword imbued with the fire dragon's power. <<font color="00FF00">Base effect</font>>. STR +9. CON +9. Soulshot damage +20%. Spiritshot damage +20%. Max HP +500. Max MP +500. Max CP +500. <<font color="FFBB00">Weapon skill</font>>. <font color="FF8000">Flame Mark</font>. <font color="FFFD48">Instant effect (on the target)</font>. - Deals fixed damage to the target and nearby enemies. - With a certain chance, knocks the target down. Attack: Up to 5 targets. Trigger rate: basic attack <font color="FFBB00">2%</font>, using skills <font color="FFBB00">5%</font>. <font color="FF8000">Valakas' Stigma</font>. <font color="FFFD48">Debuff (on the target)</font>. - The target's received damage +10%, Knockback/ Knockdown Resistance -20%. Applied on: Up to 5 targets. Trigger rate: basic attack <font color="FFBB00">2%</font>, using skills <font color="FFBB00">5%</font>. Duration: <font color="FFBB00">5 sec.</font>. <font color="FF8000">Valakas' Blessing</font>. <font color="FFFD48">Buff (on yourself)</font>. - Skill Power <font color="FFBB00">+1%</font>. - Fire Attack <font color="FFBB00">+10</font>. Trigger rate: basic attack <font color="FFBB00">2%</font>, using skills <font color="FFBB00">5%</font>. Duration: <font color="FFBB00">8 sec.</font> -->
+diff --git a/java/org/l2jmobius/gameserver/mechanics/effects/PetramMultiHitDefence.java b/java/org/l2jmobius/gameserver/mechanics/effects/PetramMultiHitDefence.java
+index de2b31cf6280ca6ea43c09b019c5464a2ea3726a..a4a7d27bb6ff1fbed82e0a3575c9f8b2ff9b91c7 100644
+--- a/java/org/l2jmobius/gameserver/mechanics/effects/PetramMultiHitDefence.java
++++ b/java/org/l2jmobius/gameserver/mechanics/effects/PetramMultiHitDefence.java
+@@ -8,11 +8,12 @@ import org.l2jmobius.gameserver.mechanics.skill.Skill;
+ import org.l2jmobius.gameserver.util.StatSet;
+ 
+ /**
+- * Земляная Защита действует на умения с двумя или более прямыми попаданиями.
++ * Защита Петрама и Небесного Плаща от умений с несколькими прямыми попаданиями.
+  */
+ public final class PetramMultiHitDefence extends AbstractEffect
+ {
+-	private static final int BUFF_ID = 50950;
++	private static final int EARTHLY_DEFENCE = 50950;
++	private static final int ANGELIC_PROTECTION = 50855;
+ 	// Старые обработчики прямого урона без собственного типа атаки.
+ 	private static final Set<String> UNTYPED_DIRECT = Set.of("PhysicalDamageByTargets", "PhysicalDamageHpLink",
+ 		"PhysicalDamageSaveHp", "PhysicalDamageWeaponBonus", "MagicalDamageByAbnormal", "RealDamage");
+@@ -80,18 +81,23 @@ public final class PetramMultiHitDefence extends AbstractEffect
+ 		{
+ 			return damage;
+ 		}
+-		final var buff = defender.getEffectList().getBuffInfoBySkillId(BUFF_ID);
+-		if ((buff == null) || !buff.isInUse() || (buff.getTime() <= 0))
+-		{
+-			return damage;
+-		}
+-		for (AbstractEffect effect : buff.getEffects())
++		final double factor = factor(defender, EARTHLY_DEFENCE) * factor(defender, ANGELIC_PROTECTION);
++		return (factor < 1) && isMultihit(defender, attacker, skill) ? damage * factor : damage;
++	}
++
++	private static double factor(Creature defender, int skillId)
++	{
++		final var buff = defender.getEffectList().getBuffInfoBySkillId(skillId);
++		if ((buff != null) && buff.isInUse() && (buff.getTime() > 0))
+ 		{
+-			if (effect instanceof PetramMultiHitDefence defense)
++			for (AbstractEffect effect : buff.getEffects())
+ 			{
+-				return isMultihit(defender, attacker, skill) ? damage * defense._factor : damage;
++				if (effect instanceof PetramMultiHitDefence defense)
++				{
++					return defense._factor;
++				}
+ 			}
+ 		}
+-		return damage;
++		return 1;
+ 	}
+ }
+diff --git a/dist/game/data/xsd/skills.xsd b/dist/game/data/xsd/skills.xsd
+index 6ef1c99c8b0ae85469e7f17d2b929b97acff2595..ac069945efc315e021dc89a76c066d760bb2bacd 100644
+--- a/dist/game/data/xsd/skills.xsd
++++ b/dist/game/data/xsd/skills.xsd
+@@ -1185,6 +1185,25 @@
+ 																	</xs:sequence>
+ 																</xs:complexType>
+ 															</xs:element>
++															<xs:element name="ETC">
++																<xs:complexType mixed="true">
++																	<xs:sequence minOccurs="0">
++																		<xs:element maxOccurs="unbounded" name="value">
++																			<xs:complexType>
++																				<xs:simpleContent>
++																					<xs:extension base="xs:decimal">
++																						<xs:attribute name="level" type="xs:unsignedByte" use="optional" />
++																						<xs:attribute name="fromLevel" type="xs:unsignedByte" use="optional" />
++																						<xs:attribute name="toLevel" type="xs:unsignedByte" use="optional" />
++																						<xs:attribute name="fromSubLevel" type="xs:unsignedShort" use="optional" />
++																						<xs:attribute name="toSubLevel" type="xs:unsignedShort" use="optional" />
++																					</xs:extension>
++																				</xs:simpleContent>
++																			</xs:complexType>
++																		</xs:element>
++																	</xs:sequence>
++																</xs:complexType>
++															</xs:element>
+ 															<xs:element name="CROSSBOW">
+ 																<xs:complexType mixed="true">
+ 																	<xs:sequence minOccurs="0">

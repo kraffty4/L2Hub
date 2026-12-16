@@ -1,0 +1,66 @@
+diff --git a/java/org/l2jmobius/gameserver/geoengine/GeoEngine.java b/java/org/l2jmobius/gameserver/geoengine/GeoEngine.java
+index 953c300c70a8611a9b0087d52b3d575f05c0686b..129649d079f0dc4e9ad06af05a9e9a105587850a 100644
+--- a/java/org/l2jmobius/gameserver/geoengine/GeoEngine.java
++++ b/java/org/l2jmobius/gameserver/geoengine/GeoEngine.java
+@@ -195,7 +195,40 @@ public class GeoEngine
+ 		final int regionOffset = (regionX * GEO_REGIONS_Y) + regionY;
+ 		try (RandomAccessFile randomAccessFile = new RandomAccessFile(filePath.toFile(), "r"))
+ 		{
+-			REGIONS.set(regionOffset, new Region(randomAccessFile.getChannel().map(MapMode.READ_ONLY, 0, randomAccessFile.length()).order(ByteOrder.LITTLE_ENDIAN)));
++			final Region region = new Region(randomAccessFile.getChannel().map(MapMode.READ_ONLY, 0, randomAccessFile.length()).order(ByteOrder.LITTLE_ENDIAN));
++			if (isIronheartRegion(regionX, regionY))
++			{
++				restoreIronheartStairs(region);
++			}
++			REGIONS.set(regionOffset, region);
++		}
++	}
++	
++	private static boolean isIronheartRegion(int regionX, int regionY)
++	{
++		return (regionX == 25) && (regionY == 20);
++	}
++	
++	private static void restoreIronheartStairs(Region region)
++	{
++		// Крепость Железного Сердца: девять ступеней центральной лестницы с юга на север.
++		final int[] heights = { -14088, -14064, -14048, -14032, -14008, -13992, -13976, -13952, -13936, -13912 };
++		final int openAlongStep = Cell.NSWE_SOUTH | Cell.NSWE_WEST | Cell.NSWE_EAST;
++		for (int step = 0; step < (heights.length - 1); step++)
++		{
++			final int geoY = getGeoY(83192 - (step * 48));
++			final int lowerZ = heights[step];
++			final int upperZ = heights[step + 1];
++			for (int geoX = getGeoX(179912); geoX <= getGeoX(180440); geoX++)
++			{
++				// Сверяем уровни в обе стороны и открываем только потерянное направление подъёма.
++				if ((region.getNearestZ(geoX, geoY - 1, lowerZ) == upperZ) && (region.getNearestZ(geoX, geoY, upperZ) == lowerZ)
++					&& region.checkNearestNswe(geoX, geoY, lowerZ, openAlongStep) && !region.checkNearestNswe(geoX, geoY, lowerZ, Cell.NSWE_NORTH)
++					&& region.checkNearestNswe(geoX, geoY - 1, upperZ, Cell.NSWE_ALL))
++				{
++					region.setNearestNswe(geoX, geoY, lowerZ, Cell.NSWE_NORTH);
++				}
++			}
+ 		}
+ 	}
+ 	
+@@ -218,7 +251,7 @@ public class GeoEngine
+ 		try
+ 		{
+ 			final IRegion region = REGIONS.get(regionOffset);
+-			if (region instanceof Region)
++			if ((region instanceof Region) && !isIronheartRegion(regionX, regionY))
+ 			{
+ 				final ByteBuffer buffer = ByteBuffer.wrap(Files.readAllBytes(geoFilePath)).order(ByteOrder.LITTLE_ENDIAN);
+ 				((Region) region).load(buffer);
+@@ -226,9 +259,8 @@ public class GeoEngine
+ 				return true;
+ 			}
+ 			
+-			// Not a real region? fallback load.
+ 			loadRegion(geoFilePath, regionX, regionY);
+-			LOGGER.info(getClass().getSimpleName() + ": Replaced NullRegion with new region " + regionX + "_" + regionY);
++			LOGGER.info(getClass().getSimpleName() + ": Reloaded region " + regionX + "_" + regionY + " from file.");
+ 			return true;
+ 		}
+ 		catch (Exception e)

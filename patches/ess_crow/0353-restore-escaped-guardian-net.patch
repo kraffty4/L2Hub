@@ -1,0 +1,117 @@
+diff --git a/dist/game/data/stats/items/94400-94499.xml b/dist/game/data/stats/items/94400-94499.xml
+--- a/dist/game/data/stats/items/94400-94499.xml
++++ b/dist/game/data/stats/items/94400-94499.xml
+@@ -1286,6 +1286,7 @@
+ 		<set name="is_sellable" val="false" />
+ 		<set name="material" val="PAPER" />
+ 		<set name="handler" val="ItemSkills" />
++		<set name="etcitem_type" val="SCROLL" />
+ 		<skills>
+ 			<skill id="40240" level="1" /> <!-- Capture -->
+ 		</skills>
+diff --git a/dist/game/data/stats/skills/40200-40299.xml b/dist/game/data/stats/skills/40200-40299.xml
+--- a/dist/game/data/stats/skills/40200-40299.xml
++++ b/dist/game/data/stats/skills/40200-40299.xml
+@@ -855,6 +855,20 @@
+ 		<!-- Allows to catch a pet. -->
+ 		<icon>icon.pet_normal_net</icon>
+ 		<operateType>A1</operateType>
++		<targetType>OTHERS</targetType>
++		<affectScope>SINGLE</affectScope>
++		<castRange>300</castRange>
++		<hitTime>1000</hitTime>
++		<coolTime>500</coolTime>
++		<isMagic>2</isMagic>
++		<conditions>
++			<condition name="CanCaptureEscapedGuardian" />
++		</conditions>
++		<effects>
++			<effect name="CaptureEscapedGuardian">
++				<chance>10</chance> <!-- Local L2Hub value, guided by the Pet Rescuer's Gift. -->
++			</effect>
++		</effects>
+ 	</skill>
+ 	<skill id="40241" toLevel="1" name="Improved Pet XP Crystal">
+ 		<icon>icon.skill0000</icon>
+diff --git a/dist/game/data/scripts/handlers/EffectMasterHandler.java b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+--- a/dist/game/data/scripts/handlers/EffectMasterHandler.java
++++ b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+@@ -105,6 +105,7 @@
+ 		EffectHandler.getInstance().registerHandler("CallParty", CallParty::new);
+ 		EffectHandler.getInstance().registerHandler("CallPc", CallPc::new);
+ 		EffectHandler.getInstance().registerHandler("CallRandomSkill", CallRandomSkill::new);
++		EffectHandler.getInstance().registerHandler("CaptureEscapedGuardian", CaptureEscapedGuardian::new);
+ 		EffectHandler.getInstance().registerHandler("CallSkill", CallSkill::new);
+ 		EffectHandler.getInstance().registerHandler("CallSkillByEnemyRace", CallSkillByEnemyRace::new);
+ 		EffectHandler.getInstance().registerHandler("CallSkillByKill", CallSkillByKill::new);
+diff --git a/dist/game/data/scripts/handlers/SkillConditionMasterHandler.java b/dist/game/data/scripts/handlers/SkillConditionMasterHandler.java
+--- a/dist/game/data/scripts/handlers/SkillConditionMasterHandler.java
++++ b/dist/game/data/scripts/handlers/SkillConditionMasterHandler.java
+@@ -36,6 +36,7 @@
+ 		SkillConditionHandler.getInstance().registerHandler("BuildAdvanceBase", BuildAdvanceBaseSkillCondition::new);
+ 		SkillConditionHandler.getInstance().registerHandler("BuildCamp", BuildCampSkillCondition::new);
+ 		SkillConditionHandler.getInstance().registerHandler("CanAddMaxEntranceInzone", CanAddMaxEntranceInzoneSkillCondition::new);
++		SkillConditionHandler.getInstance().registerHandler("CanCaptureEscapedGuardian", handlers.skill.effects.CaptureEscapedGuardian.Condition::new);
+ 		SkillConditionHandler.getInstance().registerHandler("CanBookmarkAddSlot", CanBookmarkAddSlotSkillCondition::new);
+ 		SkillConditionHandler.getInstance().registerHandler("CanChangeVitalItemCount", CanChangeVitalItemCountSkillCondition::new);
+ 		SkillConditionHandler.getInstance().registerHandler("CanEnchantAttribute", CanEnchantAttributeSkillCondition::new);
+diff --git a/dist/game/data/scripts/handlers/skill/effects/CaptureEscapedGuardian.java b/dist/game/data/scripts/handlers/skill/effects/CaptureEscapedGuardian.java
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/scripts/handlers/skill/effects/CaptureEscapedGuardian.java
+@@ -0,0 +1,55 @@
++package handlers.skill.effects;
++
++import org.l2jmobius.commons.util.Rnd;
++import org.l2jmobius.gameserver.entity.WorldObject;
++import org.l2jmobius.gameserver.entity.actor.Creature;
++import org.l2jmobius.gameserver.entity.actor.Npc;
++import org.l2jmobius.gameserver.entity.actor.Player;
++import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
++import org.l2jmobius.gameserver.entity.item.instance.Item;
++import org.l2jmobius.gameserver.mechanics.effects.AbstractEffect;
++import org.l2jmobius.gameserver.mechanics.skill.ISkillCondition;
++import org.l2jmobius.gameserver.mechanics.skill.Skill;
++import org.l2jmobius.gameserver.util.StatSet;
++
++public final class CaptureEscapedGuardian extends AbstractEffect {
++    private static final int NET=94485;
++    private static final int RANGE=300;
++    private final double _chance;
++
++    public CaptureEscapedGuardian(StatSet params) { _chance=params.getDouble("chance"); }
++    @Override public boolean isInstant(){return true;}
++
++    static int necklace(int npcId) {
++        // Two period-specific sets of event NPCs. Neither includes Atingo or his pets.
++        return npcId>=18463 && npcId<=18474 ? 94097+(npcId-18463)%6 : 0;
++    }
++
++    static boolean canCapture(Player player, WorldObject target) {
++        return player!=null && !player.isAlikeDead() && target instanceof Npc npc &&
++            necklace(npc.getId())!=0 && npc.isSpawned() && !npc.isAlikeDead() && !npc.isInvul() &&
++            player.getInstanceId()==npc.getInstanceId() && player.calculateDistance3D(npc)<=RANGE &&
++            player.getInventory().validateCapacityByItemId(necklace(npc.getId()));
++    }
++
++    public static final class Condition implements ISkillCondition {
++        public Condition(StatSet params) {}
++        @Override public boolean canUse(Creature caster, Skill skill, WorldObject target){
++            return canCapture(caster.asPlayer(),target);
++        }
++    }
++
++    @Override public void instant(Creature effector, Creature effected, Skill skill, Item item) {
++        var player=effector.asPlayer();
++        if (item==null || item.getId()!=NET || !(effected instanceof Npc npc)) return;
++        synchronized (npc) {
++            if (!canCapture(player,npc) || player.getInventory().getItemByObjectId(item.getObjectId())!=item ||
++                !player.destroyItem(ItemProcessType.NONE,item.getObjectId(),1,npc,false)) return;
++            if (Rnd.nextDouble()*100<_chance) {
++                if (player.addItem(ItemProcessType.REWARD,necklace(npc.getId()),1,npc,true)!=null) npc.deleteMe();
++            } else {
++                player.sendMessage("Поймать стража не удалось.");
++            }
++        }
++    }
++}

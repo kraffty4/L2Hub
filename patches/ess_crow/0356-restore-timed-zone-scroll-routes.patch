@@ -1,0 +1,148 @@
+diff --git a/dist/game/data/stats/items/93300-93399.xml b/dist/game/data/stats/items/93300-93399.xml
+--- a/dist/game/data/stats/items/93300-93399.xml
++++ b/dist/game/data/stats/items/93300-93399.xml
+@@ -775,7 +775,7 @@
+ 		</skills>
+ 	</item>
+ 	<item id="93336" name="Scroll of Escape: Antharas' Lair Interior" additionalName="Sealed" type="EtcItem">
+-		<!-- A magic scroll for teleporting inside Antharas' Lair. -->
++		<!-- Teleports to the crossroads from inside Antharas' Lair while time remains. -->
+ 		<set name="icon" val="icon.etc_scroll_of_return_i04" />
+ 		<set name="default_action" val="SKILL_REDUCE" />
+ 		<set name="material" val="PAPER" />
+diff --git a/dist/game/data/stats/skills/40100-40199.xml b/dist/game/data/stats/skills/40100-40199.xml
+--- a/dist/game/data/stats/skills/40100-40199.xml
++++ b/dist/game/data/stats/skills/40100-40199.xml
+@@ -341,8 +341,23 @@
+ 		<operateType>A1</operateType>
+ 	</skill>
+ 	<skill id="40118" toLevel="1" name="Scroll of Escape: Antharas' Lair Interior">
+-		<icon>icon.skill0000</icon>
+-		<operateType>A1</operateType>
++		<icon>icon.etc_scroll_of_return_i04</icon>
++		<operateType>A1</operateType>
++		<targetType>SELF</targetType>
++		<affectScope>SINGLE</affectScope>
++		<hitTime>0</hitTime>
++		<isMagic>2</isMagic>
++		<conditions>
++			<condition name="OpCanEscape" />
++		</conditions>
++		<effects>
++			<effect name="TimedRegionalScroll">
++				<itemId>93336</itemId>
++				<x>152085</x>
++				<y>113980</y>
++				<z>-5520</z>
++			</effect>
++		</effects>
+ 	</skill>
+ 	<skill id="40119" toLevel="7" name="Scroll of Escape: Antharas' Lair Interior">
+ 		<icon>icon.skill0000</icon>
+@@ -1387,7 +1402,7 @@
+ 			</effect>
+ 		</effects>
+ 	</skill>
+-	<skill id="40196" toLevel="1" name="Scroll of Escape: Ancient Ruins">
++<skill id="40196" toLevel="1" name="Scroll of Escape: Ancient Ruins">
+ 		<icon>icon.skill0000</icon>
+ 		<operateType>A1</operateType>
+ 	</skill>
+diff --git a/dist/game/data/scripts/handlers/EffectMasterHandler.java b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+--- a/dist/game/data/scripts/handlers/EffectMasterHandler.java
++++ b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+@@ -459,6 +459,7 @@
+ 		EffectHandler.getInstance().registerHandler("TargetMe", TargetMe::new);
+ 		EffectHandler.getInstance().registerHandler("TargetMeProbability", TargetMeProbability::new);
+ 		EffectHandler.getInstance().registerHandler("Teleport", Teleport::new);
++		EffectHandler.getInstance().registerHandler("TimedRegionalScroll", TimedRegionalScroll::new);
+ 		EffectHandler.getInstance().registerHandler("TeleportToNpc", TeleportToNpc::new);
+ 		EffectHandler.getInstance().registerHandler("TeleportToPlayer", TeleportToPlayer::new);
+ 		EffectHandler.getInstance().registerHandler("TeleportToSummon", TeleportToSummon::new);
+diff --git a/dist/game/data/scripts/handlers/skill/effects/TimedRegionalScroll.java b/dist/game/data/scripts/handlers/skill/effects/TimedRegionalScroll.java
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/scripts/handlers/skill/effects/TimedRegionalScroll.java
+@@ -0,0 +1,82 @@
++package handlers.skill.effects;
++
++import org.l2jmobius.gameserver.entity.Location;
++import org.l2jmobius.gameserver.entity.actor.Creature;
++import org.l2jmobius.gameserver.entity.actor.Player;
++import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
++import org.l2jmobius.gameserver.entity.item.instance.Item;
++import org.l2jmobius.gameserver.managers.ZoneManager;
++import org.l2jmobius.gameserver.mechanics.effects.AbstractEffect;
++import org.l2jmobius.gameserver.mechanics.effects.EffectType;
++import org.l2jmobius.gameserver.mechanics.skill.Skill;
++import org.l2jmobius.gameserver.util.StatSet;
++
++public final class TimedRegionalScroll extends AbstractEffect
++{
++	private static final int ANTHARAS_SCROLL = 93336;
++	private static final int ANTHARAS_ZONE = 12;
++
++	private final int _itemId;
++	private final Location _destination;
++
++	public TimedRegionalScroll(StatSet params)
++	{
++		_itemId = params.getInt("itemId");
++		_destination = _itemId == ANTHARAS_SCROLL
++			? new Location(params.getInt("x"), params.getInt("y"), params.getInt("z"))
++			: null;
++	}
++
++	@Override
++	public EffectType getEffectType()
++	{
++		return EffectType.TELEPORT;
++	}
++
++	@Override
++	public boolean isInstant()
++	{
++		return true;
++	}
++
++	@Override
++	public void instant(Creature effector, Creature effected, Skill skill, Item item)
++	{
++		if (!(effected instanceof Player player) || (effector != player) || (item == null) || (item.getId() != _itemId))
++		{
++			return;
++		}
++
++		if ((_itemId != ANTHARAS_SCROLL) || (_destination == null))
++		{
++			return;
++		}
++
++		synchronized (player)
++		{
++			if (!player.isOnline() || player.isAlikeDead() || player.isTeleporting() || player.isInInstance()
++				|| player.isPrisoner() || player.cannotEscape() || player.isInOlympiadMode()
++				|| (player.getReputation() < 0) || (player.getInventory().getItemByObjectId(item.getObjectId()) != item))
++			{
++				return;
++			}
++			final var zone = ZoneManager.getInstance().getZoneByName("antharas_lair");
++			if ((zone == null) || !zone.isCharacterInZone(player) || !player.isInTimedHuntingZone(ANTHARAS_ZONE)
++				|| (player.getTimedHuntingZoneRemainingTime(ANTHARAS_ZONE) <= 0))
++			{
++				player.sendMessage("Свиток можно использовать только внутри Логова Антараса, пока не истекло время пребывания.");
++				return;
++			}
++			if (!player.destroyItem(ItemProcessType.NONE, item.getObjectId(), 1, player, false))
++			{
++				return;
++			}
++			final Location origin = new Location(player);
++			player.teleToLocation(_destination, null);
++			if (!player.isTeleporting() && (origin.getX() == player.getX()) && (origin.getY() == player.getY()) && (origin.getZ() == player.getZ()))
++			{
++				player.addItem(ItemProcessType.RESTORE, _itemId, 1, player, true);
++			}
++		}
++	}
++}

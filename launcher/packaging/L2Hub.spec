@@ -7,6 +7,7 @@ from PyInstaller.utils.hooks import collect_submodules
 
 HERE = os.path.abspath(SPECPATH)
 LAUNCHER = os.path.dirname(HERE)
+REPO = os.path.dirname(LAUNCHER)
 PKG = os.path.join(LAUNCHER, "l2hub")
 UI = os.path.join(PKG, "ui")
 
@@ -25,13 +26,13 @@ for top, dirs, files in os.walk(PKG):
         if not f.endswith((".py", ".pyc")):
             datas.append((os.path.join(top, f), os.path.normpath(os.path.join("l2hub", os.path.relpath(top, PKG)))))
 
-# Модули пакета грузятся и лениво (tray), и через runpy (brain, ctrlc в l2hub-cli) — собрать все.
-hidden = collect_submodules("l2hub")
+# Модули пакета грузятся и лениво (tray), и через runpy (brain, ctrlc, пилот напарников в l2hub-cli).
+hidden = [*collect_submodules("l2hub"), "companions.worker"]
 icon = os.path.join(UI, "assets", "icon.ico")
 
 
 def analysis(entry):
-    return Analysis([os.path.join(HERE, entry)], pathex=[LAUNCHER], datas=datas, hiddenimports=hidden,
+    return Analysis([os.path.join(HERE, entry)], pathex=[LAUNCHER, REPO], datas=datas, hiddenimports=hidden,
                     excludes=["tkinter", "unittest", "pydoc_data"], noarchive=False)
 
 

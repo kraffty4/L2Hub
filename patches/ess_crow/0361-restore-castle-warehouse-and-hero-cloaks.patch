@@ -1,0 +1,209 @@
+diff --git a/dist/game/data/scripts/ai/others/CastleWarehouse/CastleWarehouse.java b/dist/game/data/scripts/ai/others/CastleWarehouse/CastleWarehouse.java
+--- a/dist/game/data/scripts/ai/others/CastleWarehouse/CastleWarehouse.java
++++ b/dist/game/data/scripts/ai/others/CastleWarehouse/CastleWarehouse.java
+@@ -16,6 +16,7 @@
+  */
+ package ai.others.CastleWarehouse;
+ 
++import org.l2jmobius.gameserver.data.xml.ItemData;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.clan.Clan;
+@@ -55,17 +56,22 @@
+ 	@Override
+ 	public String onEvent(String event, Npc npc, Player player)
+ 	{
++		if (event.equals("warehouse-01.html") || event.equals("warehouse-02.html") || event.equals("warehouse-03.html"))
++		{
++			return event;
++		}
++		if ((event.equals("warehouse-04.html") || event.equals("Receive") || event.equals("Exchange")) &&
++			((ItemData.getInstance().getTemplate(BLOOD_ALLIANCE) == null) ||
++			(ItemData.getInstance().getTemplate(BLOOD_OATH) == null)))
++		{
++			return "warehouse-unavailable.html";
++		}
++
+ 		String htmltext = event;
+ 		final Clan clan = player.getClan();
+ 		final boolean isMyLord = player.isClanLeader() && (clan.getCastleId() == (npc.getCastle() != null ? npc.getCastle().getResidenceId() : -1));
+ 		switch (event)
+ 		{
+-			case "warehouse-01.html":
+-			case "warehouse-02.html":
+-			case "warehouse-03.html":
+-			{
+-				break;
+-			}
+ 			case "warehouse-04.html":
+ 			{
+ 				htmltext = (!isMyLord) ? "warehouse-no.html" : getHtm(player, "warehouse-04.html").replace("%blood%", Integer.toString(clan.getBloodAllianceCount()));
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/CastleWarehouse/warehouse-01.html b/dist/game/data/lang/ru/data/scripts/ai/others/CastleWarehouse/warehouse-01.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/CastleWarehouse/warehouse-01.html
+@@ -0,0 +1,8 @@
++<html><body>Хранитель Склада:<br>
++Вы можете воспользоваться личным или клановым складом.<br><br>
++<center>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass Script CastleWarehouse warehouse-02.html">Личный склад</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass Script CastleWarehouse warehouse-03.html">Клановый склад</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass Script CastleWarehouse warehouse-04.html">Проверить награду за осаду</Button>
++</center>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/CastleWarehouse/warehouse-02.html b/dist/game/data/lang/ru/data/scripts/ai/others/CastleWarehouse/warehouse-02.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/CastleWarehouse/warehouse-02.html
+@@ -0,0 +1,7 @@
++<html><body>Хранитель Склада:<br>
++<center>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_DepositP">Положить предмет на личный склад</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_WithdrawP">Забрать предмет с личного склада</Button>
++<Button ALIGN=LEFT ICON="RETURN" action="bypass Script CastleWarehouse warehouse-01.html">Назад</Button>
++</center>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/CastleWarehouse/warehouse-03.html b/dist/game/data/lang/ru/data/scripts/ai/others/CastleWarehouse/warehouse-03.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/CastleWarehouse/warehouse-03.html
+@@ -0,0 +1,7 @@
++<html><body>Хранитель Склада:<br>
++<center>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_DepositC" msg="1039">Положить предмет на клановый склад</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_WithdrawC">Забрать предмет с кланового склада</Button>
++<Button ALIGN=LEFT ICON="RETURN" action="bypass Script CastleWarehouse warehouse-01.html">Назад</Button>
++</center>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/ai/others/CastleWarehouse/warehouse-unavailable.html b/dist/game/data/scripts/ai/others/CastleWarehouse/warehouse-unavailable.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/scripts/ai/others/CastleWarehouse/warehouse-unavailable.html
+@@ -0,0 +1 @@
++<html><body>The siege reward and exchange are not available.<br><Button ALIGN=LEFT ICON="RETURN" action="bypass Script CastleWarehouse warehouse-01.html">Back</Button></body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/CastleWarehouse/warehouse-unavailable.html b/dist/game/data/lang/ru/data/scripts/ai/others/CastleWarehouse/warehouse-unavailable.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/CastleWarehouse/warehouse-unavailable.html
+@@ -0,0 +1 @@
++<html><body>Награда за осаду и обмен в этой версии недоступны.<br><Button ALIGN=LEFT ICON="RETURN" action="bypass Script CastleWarehouse warehouse-01.html">Назад</Button></body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/CastleChamberlain/chamberlain-01.html b/dist/game/data/lang/ru/data/scripts/ai/others/CastleChamberlain/chamberlain-01.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/CastleChamberlain/chamberlain-01.html
+@@ -0,0 +1,14 @@
++<html><body>
++Приветствую, мой господин. Чем могу помочь?<br>
++<center>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script CastleChamberlain receive_report">Получить отчёт</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script CastleChamberlain manage_vault">Управление казной</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script CastleChamberlain manage_functions">Настройка функций замка</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script CastleChamberlain functions">Услуги замка</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script CastleChamberlain list_siege_clans">Сведения об осаде</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script CastleChamberlain manor">Управление поместьем</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script CastleChamberlain products">Предметы</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script CastleChamberlain manage_taxes">Управление налогами</Button>
++<Button ALIGN=LEFT ICON="QUEST" action="bypass Script">Задание</Button>
++</center>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/CastleChamberlain/chamberlain-03.html b/dist/game/data/lang/ru/data/scripts/ai/others/CastleChamberlain/chamberlain-03.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/CastleChamberlain/chamberlain-03.html
+@@ -0,0 +1,3 @@
++<html><body>
++У Вас уже есть этот плащ. 
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/CastleChamberlain/chamberlain-08.html b/dist/game/data/lang/ru/data/scripts/ai/others/CastleChamberlain/chamberlain-08.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/CastleChamberlain/chamberlain-08.html
+@@ -0,0 +1,6 @@
++<html><body>
++Эта услуга недоступна во время осады замка.<br><br>
++<center>
++<Button ALIGN=LEFT ICON="RETURN" action="bypass Script CastleChamberlain chamberlain-01.html">Назад</Button>
++</center>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/CastleChamberlain/chamberlain-21.html b/dist/game/data/lang/ru/data/scripts/ai/others/CastleChamberlain/chamberlain-21.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/CastleChamberlain/chamberlain-21.html
+@@ -0,0 +1,5 @@
++<html><body>
++<center>
++У Вас нет прав на это действие.
++</center>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/CastleChamberlain/chamberlain-22.html b/dist/game/data/lang/ru/data/scripts/ai/others/CastleChamberlain/chamberlain-22.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/CastleChamberlain/chamberlain-22.html
+@@ -0,0 +1,9 @@
++<html><body>
++Предметы замка. Корону и плащ может получить глава клана-владельца вне осады. Надеть плащ может только Герой.
++<center><br><br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script CastleChamberlain buy %npcId%1">Купить предмет</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script CastleChamberlain give_crown">Получить Корону Правителя</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script CastleChamberlain give_cloak">Получить плащ</Button>
++<Button ALIGN=LEFT ICON="RETURN" action="bypass Script CastleChamberlain chamberlain-01.html">Назад</Button></center>
++</center>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/CastleChamberlain/chamberlain-24.html b/dist/game/data/lang/ru/data/scripts/ai/others/CastleChamberlain/chamberlain-24.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/CastleChamberlain/chamberlain-24.html
+@@ -0,0 +1,3 @@
++<html><body> 
++У Вас уже есть Корона Правителя.
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/CastleChamberlain/chamberlain-25.html b/dist/game/data/lang/ru/data/scripts/ai/others/CastleChamberlain/chamberlain-25.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/CastleChamberlain/chamberlain-25.html
+@@ -0,0 +1,5 @@
++<html><body> 
++%owner_name%, владыка замка!<br>
++Примите Корону Правителя — знак Вашей власти над замком <fstring>%feud_name%</fstring>.<br>
++Берегите её.
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/ai/others/CastleChamberlain/chamberlain-29.html b/dist/game/data/lang/ru/data/scripts/ai/others/CastleChamberlain/chamberlain-29.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/others/CastleChamberlain/chamberlain-29.html
+@@ -0,0 +1,3 @@
++<html><body>
++Получить этот плащ здесь может только глава клана, владеющего замком.
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/stats/items/34900-34999.xml b/dist/game/data/stats/items/34900-34999.xml
+--- a/dist/game/data/stats/items/34900-34999.xml
++++ b/dist/game/data/stats/items/34900-34999.xml
+@@ -11,7 +11,7 @@
+ 		<set name="is_dropable" val="false" />
+ 		<set name="is_sellable" val="false" />
+ 		<conditions addName="1" msgId="113">
+-			<player chaotic="false" />
++			<player chaotic="false" isHero="true" />
+ 		</conditions>
+ 		<skills>
+ 			<skill id="19039" level="1" /> <!-- Cloak of Light -->
+@@ -28,7 +28,7 @@
+ 		<set name="is_dropable" val="false" />
+ 		<set name="is_sellable" val="false" />
+ 		<conditions addName="1" msgId="113">
+-			<player chaotic="false" />
++			<player chaotic="false" isHero="true" />
+ 		</conditions>
+ 		<skills>
+ 			<skill id="19040" level="1" /> <!-- Cloak of Darkness -->

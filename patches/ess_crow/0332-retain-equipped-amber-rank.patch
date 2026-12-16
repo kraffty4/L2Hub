@@ -1,0 +1,67 @@
+diff --git a/java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java b/java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java
+--- a/java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java
++++ b/java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java
+@@ -377,6 +377,7 @@
+ 
+ 	private static class ItemSkillsListener implements PaperdollListener
+ 	{
++		private static final int[] AMBER_SKILLS = {50194, 50622};
+ 		private static ItemSkillsListener instance = new ItemSkillsListener();
+ 		
+ 		public static ItemSkillsListener getInstance()
+@@ -384,6 +385,28 @@
+ 			return instance;
+ 		}
+ 		
++		private static Skill getRemainingBroochSkill(Inventory inventory, int skillId)
++		{
++			ItemSkillHolder strongest = null;
++			for (int slot = PAPERDOLL_BROOCH_JEWEL1; slot <= PAPERDOLL_BROOCH_JEWEL6; slot++)
++			{
++				final Item equipped = inventory.getPaperdollItem(slot);
++				final List<ItemSkillHolder> skills = equipped == null ? null : equipped.getTemplate().getSkills(ItemSkillType.NORMAL);
++				if (skills == null)
++				{
++					continue;
++				}
++				for (ItemSkillHolder holder : skills)
++				{
++					if ((holder.getSkillId() == skillId) && ((strongest == null) || (strongest.getSkillLevel() < holder.getSkillLevel())))
++					{
++						strongest = holder;
++					}
++				}
++			}
++			return strongest == null ? null : strongest.getSkill();
++		}
++
+ 		@Override
+ 		public void notifyUnequiped(int slot, Item item, Inventory inventory)
+ 		{
+@@ -528,6 +551,26 @@
+ 				}
+ 			}
+ 			
++			if ((slot >= PAPERDOLL_BROOCH_JEWEL1) && (slot <= PAPERDOLL_BROOCH_JEWEL6))
++			{
++				for (int skillId : AMBER_SKILLS)
++				{
++					if (!removedSkills.containsKey(skillId))
++					{
++						continue;
++					}
++					final Skill remaining = getRemainingBroochSkill(inventory, skillId);
++					if (remaining != null)
++					{
++						removedSkills.remove(skillId);
++						if (playable.getKnownSkill(skillId) != remaining)
++						{
++							addedSkills.put(skillId, remaining);
++						}
++					}
++				}
++			}
++
+ 			// Must check all equipped items for enchant conditions.
+ 			for (Item equipped : inventory.getPaperdollItems())
+ 			{

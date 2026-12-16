@@ -1,0 +1,12 @@
+diff --git a/dist/game/data/lang/ru/data/html/merchant/30839.htm b/dist/game/data/lang/ru/data/html/merchant/30839.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/30839.htm
+@@ -0,0 +1,7 @@
++<html><body>Бакалейщица Холи:<br>
++Добро пожаловать! Как вам столица, Аден?<br>
++С виду здесь тихо и безопасно, но на самом деле в городе неспокойно. Кое-кто из знати и военных сговорился захватить трон. Если их быстро не остановить, всем нам несдобровать...<br>
++Да что я понимаю? Я всего лишь торгую припасами. Забудьте, что я сказала.<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_Buy 3083901">Купить припасы и минералы</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_multisell 3083902">Купить припасы высокого качества</Button>
++</body></html>

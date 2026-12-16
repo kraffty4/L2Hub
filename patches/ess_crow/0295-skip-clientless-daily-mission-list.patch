@@ -1,0 +1,15 @@
+--- a/java/org/l2jmobius/gameserver/entity/actor/stat/PlayerStat.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/stat/PlayerStat.java
+@@ -323,7 +323,11 @@ public class PlayerStat extends PlayableStat
+ 		// Send acquirable skill list.
+ 		player.sendPacket(new AcquireSkillList(player));
+ 		player.sendPacket(new ExVoteSystemInfo(player));
+-		player.sendPacket(new ExOneDayReceiveRewardList(player, true));
++		// Расписание заданий вычисляется при создании пакета, который без клиента некуда отправлять.
++		if (player.getClient() != null)
++		{
++			player.sendPacket(new ExOneDayReceiveRewardList(player, true));
++		}
+ 		return levelIncreased;
+ 	}
+ 	

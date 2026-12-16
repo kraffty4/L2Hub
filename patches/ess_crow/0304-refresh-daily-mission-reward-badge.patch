@@ -1,0 +1,66 @@
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/dailymission/RequestTodoList.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/dailymission/RequestTodoList.java
+@@ -22,6 +22,7 @@
+ 
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.network.clientpackets.ClientPacket;
++import org.l2jmobius.gameserver.network.serverpackets.dailymission.ExConnectedTimeAndGettableReward;
+ import org.l2jmobius.gameserver.network.serverpackets.dailymission.ExOneDayReceiveRewardList;
+ 
+ /**
+@@ -65,6 +66,7 @@
+ 			{
+ 				// Initial EW request should be false.
+ 				player.sendPacket(new ExOneDayReceiveRewardList(player, true));
++				player.sendPacket(new ExConnectedTimeAndGettableReward(player));
+ 				break;
+ 			}
+ 		}
+--- a/java/org/l2jmobius/gameserver/network/serverpackets/dailymission/ExOneDayReceiveRewardList.java
++++ b/java/org/l2jmobius/gameserver/network/serverpackets/dailymission/ExOneDayReceiveRewardList.java
+@@ -79,7 +79,7 @@
+ 			final int status = reward.getStatus(_player);
+ 			buffer.writeByte(status);
+ 			buffer.writeByte(reward.getRequiredCompletions() > 1);
+-			buffer.writeInt(reward.getParams().getInt("level", -1) == -1 ? (status == 1 ? 0 : reward.getProgress(_player)) : _player.getLevel());
++			buffer.writeInt(reward.getParams().getInt("level", -1) == -1 ? (status == 1 ? reward.getRequiredCompletions() : reward.getProgress(_player)) : _player.getLevel());
+ 			buffer.writeInt(reward.getRequiredCompletions());
+ 		}
+ 	}
+--- a/dist/game/data/scripts/handlers/dailymissions/MonsterDailyMissionHandler.java
++++ b/dist/game/data/scripts/handlers/dailymissions/MonsterDailyMissionHandler.java
+@@ -39,6 +39,7 @@
+ import org.l2jmobius.gameserver.mechanics.events.EventType;
+ import org.l2jmobius.gameserver.mechanics.events.holders.actor.npc.OnAttackableKill;
+ import org.l2jmobius.gameserver.mechanics.events.listeners.ConsumerEventListener;
++import org.l2jmobius.gameserver.network.serverpackets.dailymission.ExConnectedTimeAndGettableReward;
+ 
+ /**
+  * @author Mobius
+@@ -150,14 +151,23 @@
+ 	private void processPlayerProgress(Player player)
+ 	{
+ 		final DailyMissionPlayerEntry entry = getPlayerEntry(player.getObjectId(), true);
+-		if (entry.getStatus() == DailyMissionStatus.NOT_AVAILABLE)
++		final boolean ready;
++		synchronized (entry)
+ 		{
+-			if (entry.increaseProgress() >= _amount)
++			if (entry.getStatus() != DailyMissionStatus.NOT_AVAILABLE)
++			{
++				return;
++			}
++			ready = entry.increaseProgress() >= _amount;
++			if (ready)
+ 			{
+ 				entry.setStatus(DailyMissionStatus.AVAILABLE);
+ 			}
+-			
+ 			storePlayerEntry(entry);
++		}
++		if (ready && (player.getClient() != null))
++		{
++			player.sendPacket(new ExConnectedTimeAndGettableReward(player));
+ 		}
+ 	}
+ 	

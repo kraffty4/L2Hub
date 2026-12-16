@@ -1,0 +1,284 @@
+diff --git a/dist/game/data/stats/skills/40200-40299.xml b/dist/game/data/stats/skills/40200-40299.xml
+--- a/dist/game/data/stats/skills/40200-40299.xml
++++ b/dist/game/data/stats/skills/40200-40299.xml
+@@ -1263,20 +1263,15 @@
+ 		<icon>icon.random_transform_00</icon>
+ 		<operateType>A1</operateType>
+ 		<targetType>SELF</targetType>
+-		<abnormalLevel>1</abnormalLevel>
+-		<abnormalTime>1200</abnormalTime>
+-		<abnormalType>CHANGEBODY</abnormalType>
+ 		<affectScope>SINGLE</affectScope>
+ 		<hitCancelTime>0</hitCancelTime>
+ 		<isMagic>4</isMagic>
+-		<itemConsumeCount>1</itemConsumeCount>
+-		<itemConsumeId>94814</itemConsumeId> <!-- Random Transformation Scroll - Event -->
+ 		<magicCriticalRate>5</magicCriticalRate>
+ 		<reuseDelay>10000</reuseDelay>
+ 		<staticReuse>true</staticReuse>
+ 		<effects>
+-			<effect name="CallRandomSkill">
+-				<skills>51183,1;51190,1;39367,1;51148,1;51148,1</skills>
++			<effect name="EventTransformationRoll">
++				<skills>51183,1;51190,1;51099,1;39367,1</skills>
+ 			</effect>
+ 		</effects>
+ 	</skill>
+@@ -1336,20 +1331,15 @@
+ 		<icon>icon.random_transform_00</icon>
+ 		<operateType>A1</operateType>
+ 		<targetType>SELF</targetType>
+-		<abnormalLevel>1</abnormalLevel>
+-		<abnormalTime>1200</abnormalTime>
+-		<abnormalType>CHANGEBODY</abnormalType>
+ 		<affectScope>SINGLE</affectScope>
+ 		<hitCancelTime>0</hitCancelTime>
+ 		<isMagic>4</isMagic>
+-		<itemConsumeCount>1</itemConsumeCount>
+-		<itemConsumeId>94838</itemConsumeId> <!-- Random Transformation Scroll - Event -->
+ 		<magicCriticalRate>5</magicCriticalRate>
+ 		<reuseDelay>10000</reuseDelay>
+ 		<staticReuse>true</staticReuse>
+ 		<effects>
+-			<effect name="CallRandomSkill">
+-				<skills>51183,1;51187,1;51148,1</skills>
++			<effect name="EventTransformationRoll">
++				<skills>51183,1;51190,1;54238,1;39367,1</skills>
+ 			</effect>
+ 		</effects>
+ 	</skill>
+diff --git a/dist/game/data/stats/skills/54200-54299.xml b/dist/game/data/stats/skills/54200-54299.xml
+--- a/dist/game/data/stats/skills/54200-54299.xml
++++ b/dist/game/data/stats/skills/54200-54299.xml
+@@ -1401,8 +1401,57 @@
+ 	<skill id="54238" toLevel="1" name="Swimsuit Transformation">
+ 		<!-- P. Atk. +40. M. Atk. +40. Atk. Spd. +4. Casting Spd. +4. All Critical Rate +1%. Acquired XP/ SP +20%. XP recovery fee -10% -->
+ 		<icon>BranchSys3.icon1.g_co_swimsuit_event_02</icon>
+-		<operateType>A1</operateType>
+-		<effectPoint>1</effectPoint>
++		<operateType>A2</operateType>
++		<targetType>SELF</targetType>
++		<abnormalLevel>2</abnormalLevel>
++		<abnormalTime>1200</abnormalTime>
++		<abnormalType>CHANGEBODY</abnormalType>
++		<abnormalVisualEffect>S_TRANS_DECO</abnormalVisualEffect>
++		<affectScope>SINGLE</affectScope>
++		<blockedInOlympiad>true</blockedInOlympiad>
++		<isMagic>4</isMagic>
++		<stayAfterDeath>true</stayAfterDeath>
++		<effectPoint>1</effectPoint>
++		<effects>
++			<effect name="PhysicalAttack">
++				<amount>40</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MagicalAttack">
++				<amount>40</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="PhysicalAttackSpeed">
++				<amount>4</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MagicalAttackSpeed">
++				<amount>4</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="CriticalRate">
++				<amount>1</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PhysicalSkillCriticalRate">
++				<amount>1</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="MagicCriticalRate">
++				<amount>1</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="ExpModify">
++				<amount>20</amount>
++			</effect>
++			<effect name="SpModify">
++				<amount>20</amount>
++			</effect>
++			<effect name="ResurrectionFeeModifier">
++				<amount>-10</amount>
++				<mode>PER</mode>
++			</effect>
++		</effects>
+ 	</skill>
+ 	<skill id="54239" toLevel="1" name="Worthy Warrior Transformation">
+ 		<!-- For adventurers who have taken the 1st-3rd places in rankings among their race. The Vanguard Rider power grants you a unique appearance. Max HP +300 -->
+diff --git a/dist/game/data/stats/skills/39300-39399.xml b/dist/game/data/stats/skills/39300-39399.xml
+--- a/dist/game/data/stats/skills/39300-39399.xml
++++ b/dist/game/data/stats/skills/39300-39399.xml
+@@ -1637,10 +1637,12 @@
+ 				<mode>PER</mode>
+ 			</effect>
+ 			<effect name="ExpModify">
+-				<amount>20</amount>
++				<amount>0</amount>
++				<sayhaBonus>20</sayhaBonus>
+ 			</effect>
+ 			<effect name="SpModify">
+-				<amount>20</amount>
++				<amount>0</amount>
++				<sayhaBonus>20</sayhaBonus>
+ 			</effect>
+ 		</effects>
+ 	</skill>
+diff --git a/dist/game/data/stats/skills/51000-51099.xml b/dist/game/data/stats/skills/51000-51099.xml
+--- a/dist/game/data/stats/skills/51000-51099.xml
++++ b/dist/game/data/stats/skills/51000-51099.xml
+@@ -2306,10 +2306,12 @@
+ 				<mode>PER</mode>
+ 			</effect>
+ 			<effect name="ExpModify">
+-				<amount>20</amount>
++				<amount>0</amount>
++				<sayhaBonus>20</sayhaBonus>
+ 			</effect>
+ 			<effect name="SpModify">
+-				<amount>20</amount>
++				<amount>0</amount>
++				<sayhaBonus>20</sayhaBonus>
+ 			</effect>
+ 		</effects>
+ 	</skill>
+diff --git a/dist/game/data/stats/items/94800-94899.xml b/dist/game/data/stats/items/94800-94899.xml
+--- a/dist/game/data/stats/items/94800-94899.xml
++++ b/dist/game/data/stats/items/94800-94899.xml
+@@ -264,7 +264,7 @@
+ 		<set name="price" val="5000000" />
+ 	</item>
+ 	<item id="94814" name="Aden Random Transformation Scroll (Time-limited)" additionalName="Sealed" type="EtcItem">
+-		<!-- When used, activates one of the following transformations. <Available transformations>. - Dragon Berserker. - High Priest. - Hanbok. - Bear. Duration: 20 min. Cooldown: 10 sec. The effect remains after death. -->
++		<!-- When used, activates one of the following transformations. <Available transformations>. - Dragon Berserker. - High Priest. - Kat the Cat. - Bear. Duration: 20 min. Cooldown: 10 sec. The effect remains after death. -->
+ 		<set name="icon" val="icon.random_transform_00" />
+ 		<set name="default_action" val="SKILL_REDUCE" />
+ 		<set name="etcitem_type" val="POTION" />
+@@ -864,7 +864,7 @@
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="94838" name="Random Transformation Scroll (Time-limited)" additionalName="Sealed" type="EtcItem">
+-		<!-- When used, activates one of the following transformations. <Available transformations>. - Dragon Berserker. - High Priest. - White Day. - Bear. Duration: 20 min. Cooldown: 10 sec. The effect remains after death. -->
++		<!-- When used, activates one of the following transformations. <Available transformations>. - Dragon Berserker. - High Priest. - Swimsuit. - Bear. Duration: 20 min. Cooldown: 10 sec. The effect remains after death. -->
+ 		<set name="icon" val="icon.random_transform_00" />
+ 		<set name="default_action" val="SKILL_REDUCE" />
+ 		<set name="etcitem_type" val="POTION" />
+diff --git a/dist/game/data/scripts/handlers/items/ItemSkills.java b/dist/game/data/scripts/handlers/items/ItemSkills.java
+--- a/dist/game/data/scripts/handlers/items/ItemSkills.java
++++ b/dist/game/data/scripts/handlers/items/ItemSkills.java
+@@ -43,6 +43,12 @@
+ 			return false;
+ 		}
+ 		
++		if ((player != null) && ((item.getId() == 94814) || (item.getId() == 94838)))
++		{
++			final int skillId = item.getId() == 94814 ? 40260 : 40263;
++			return EventTransformationRoll.use(player, item, SkillData.getInstance().getSkill(skillId, 1));
++		}
++
+ 		// The Black Anvil event session is not deployed in this datapack.
+ 		final int campItem = item.getId();
+ 		if ((player != null) && ((campItem == 94199) || (campItem == 94200) || ((campItem >= 94202) && (campItem <= 94207)) || (campItem == 94562)))
+diff --git a/dist/game/data/scripts/handlers/skill/effects/ExpModify.java b/dist/game/data/scripts/handlers/skill/effects/ExpModify.java
+--- a/dist/game/data/scripts/handlers/skill/effects/ExpModify.java
++++ b/dist/game/data/scripts/handlers/skill/effects/ExpModify.java
+@@ -33,12 +33,14 @@
+ {
+ 	private final int _minLevel;
+ 	private final int _maxLevel;
++	private final double _sayhaBonus;
+ 	
+ 	public ExpModify(StatSet params)
+ 	{
+ 		super(params, Stat.BONUS_EXP);
+ 		_minLevel = params.getInt("minLevel", -1);
+ 		_maxLevel = params.getInt("maxLevel", -1);
++		_sayhaBonus = params.getDouble("sayhaBonus", 0);
+ 	}
+ 	
+ 	@Override
+@@ -60,10 +62,16 @@
+ 			}
+ 		}
+ 		
+-		effected.getStat().mergeAdd(Stat.BONUS_EXP, _amount);
++		final double amount = _amount + ((_sayhaBonus != 0) && (player.getVitalityPoints() > 0) ? _sayhaBonus : 0);
++		if ((_sayhaBonus != 0) && (amount == 0))
++		{
++			return;
++		}
++		
++		effected.getStat().mergeAdd(Stat.BONUS_EXP, amount);
+ 		if ((skill != null) && skill.isActive())
+ 		{
+-			effected.getStat().mergeAdd(Stat.ACTIVE_BONUS_EXP, _amount);
++			effected.getStat().mergeAdd(Stat.ACTIVE_BONUS_EXP, amount);
+ 			effected.getStat().mergeAdd(Stat.BONUS_EXP_BUFFS, 1d);
+ 		}
+ 		else
+diff --git a/dist/game/data/scripts/handlers/skill/effects/SpModify.java b/dist/game/data/scripts/handlers/skill/effects/SpModify.java
+--- a/dist/game/data/scripts/handlers/skill/effects/SpModify.java
++++ b/dist/game/data/scripts/handlers/skill/effects/SpModify.java
+@@ -29,12 +29,14 @@
+ {
+ 	private final int _minLevel;
+ 	private final int _maxLevel;
++	private final double _sayhaBonus;
+ 	
+ 	public SpModify(StatSet params)
+ 	{
+ 		super(params, Stat.BONUS_SP);
+ 		_minLevel = params.getInt("minLevel", -1);
+ 		_maxLevel = params.getInt("maxLevel", -1);
++		_sayhaBonus = params.getDouble("sayhaBonus", 0);
+ 	}
+ 	
+ 	@Override
+@@ -56,7 +58,13 @@
+ 			}
+ 		}
+ 		
+-		effected.getStat().mergeAdd(Stat.BONUS_SP, _amount);
++		final double amount = _amount + ((_sayhaBonus != 0) && (player.getVitalityPoints() > 0) ? _sayhaBonus : 0);
++		if ((_sayhaBonus != 0) && (amount == 0))
++		{
++			return;
++		}
++		
++		effected.getStat().mergeAdd(Stat.BONUS_SP, amount);
+ 		
+ 		player.sendUserBoostStat();
+ 	}
+diff --git a/dist/game/data/xsd/skills.xsd b/dist/game/data/xsd/skills.xsd
+--- a/dist/game/data/xsd/skills.xsd
++++ b/dist/game/data/xsd/skills.xsd
+@@ -793,6 +793,25 @@
+ 														<xs:choice maxOccurs="unbounded">
+ 															<xs:element name="chargeConsume" type="xs:unsignedByte" />
+ 															<xs:element name="amount">
++																<xs:complexType mixed="true">
++																	<xs:sequence minOccurs="0">
++																		<xs:element maxOccurs="unbounded" name="value">
++																			<xs:complexType>
++																				<xs:simpleContent>
++																					<xs:extension base="xs:string">
++																						<xs:attribute name="level" type="xs:unsignedShort" use="optional" />
++																						<xs:attribute name="fromLevel" type="xs:unsignedByte" use="optional" />
++																						<xs:attribute name="toLevel" type="xs:unsignedByte" use="optional" />
++																						<xs:attribute name="fromSubLevel" type="xs:unsignedShort" use="optional" />
++																						<xs:attribute name="toSubLevel" type="xs:unsignedShort" use="optional" />
++																					</xs:extension>
++																				</xs:simpleContent>
++																			</xs:complexType>
++																		</xs:element>
++																	</xs:sequence>
++																</xs:complexType>
++															</xs:element>
++															<xs:element name="sayhaBonus">
+ 																<xs:complexType mixed="true">
+ 																	<xs:sequence minOccurs="0">
+ 																		<xs:element maxOccurs="unbounded" name="value">

@@ -1,0 +1,488 @@
+diff --git a/dist/game/data/scripts/handlers/EffectMasterHandler.java b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+index bcf55321826f0476c0e186c579362d3522c18743..11a3fd2d1301c06e4afc616d05d99ae22822005f 100644
+--- a/dist/game/data/scripts/handlers/EffectMasterHandler.java
++++ b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+@@ -315,6 +315,7 @@ public class EffectMasterHandler
+ 		EffectHandler.getInstance().registerHandler("PhysicalDamageMute", PhysicalDamageMute::new);
+ 		EffectHandler.getInstance().registerHandler("PhysicalDamageSaveHp", PhysicalDamageSaveHp::new);
+ 		EffectHandler.getInstance().registerHandler("PhysicalDamageWeaponBonus", PhysicalDamageWeaponBonus::new);
++		EffectHandler.getInstance().registerHandler("PetramMultiHitDefence", org.l2jmobius.gameserver.mechanics.effects.PetramMultiHitDefence::new);
+ 		EffectHandler.getInstance().registerHandler("PhysicalDefence", PhysicalDefence::new);
+ 		EffectHandler.getInstance().registerHandler("PhysicalEvasion", PhysicalEvasion::new);
+ 		EffectHandler.getInstance().registerHandler("PhysicalMute", PhysicalMute::new);
+@@ -460,6 +461,7 @@ public class EffectMasterHandler
+ 		EffectHandler.getInstance().registerHandler("TriggerSkill", TriggerSkill::new);
+ 		EffectHandler.getInstance().registerHandler("TriggerSkillByAvoid", TriggerSkillByAvoid::new);
+ 		EffectHandler.getInstance().registerHandler("TriggerSkillByCombatPower", TriggerSkillByCombatPower::new);
++		EffectHandler.getInstance().registerHandler("TriggerAccessoryOnHit", TriggerAccessoryOnHit::new);
+ 		EffectHandler.getInstance().registerHandler("TriggerSkillByDamageDealt", TriggerSkillByDamageDealt::new);
+ 		EffectHandler.getInstance().registerHandler("TriggerSkillByDamageReceived", TriggerSkillByDamageReceived::new);
+ 		EffectHandler.getInstance().registerHandler("TriggerSkillByDeathBlow", TriggerSkillByDeathBlow::new);
+diff --git a/dist/game/data/scripts/handlers/skill/effects/TriggerAccessoryOnHit.java b/dist/game/data/scripts/handlers/skill/effects/TriggerAccessoryOnHit.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..6513d2a9febb97ba5e4260c130c5d88b8af20b34
+--- /dev/null
++++ b/dist/game/data/scripts/handlers/skill/effects/TriggerAccessoryOnHit.java
+@@ -0,0 +1,53 @@
++package handlers.skill.effects;
++
++import org.l2jmobius.commons.util.Rnd;
++import org.l2jmobius.gameserver.entity.actor.Creature;
++import org.l2jmobius.gameserver.entity.item.instance.Item;
++import org.l2jmobius.gameserver.mechanics.effects.AbstractEffect;
++import org.l2jmobius.gameserver.mechanics.events.EventType;
++import org.l2jmobius.gameserver.mechanics.events.holders.actor.creature.OnCreatureDamageReceived;
++import org.l2jmobius.gameserver.mechanics.events.listeners.ConsumerEventListener;
++import org.l2jmobius.gameserver.mechanics.skill.Skill;
++import org.l2jmobius.gameserver.mechanics.skill.SkillCaster;
++import org.l2jmobius.gameserver.mechanics.skill.holders.SkillHolder;
++import org.l2jmobius.gameserver.mechanics.skill.targets.TargetType;
++import org.l2jmobius.gameserver.util.StatSet;
++
++public final class TriggerAccessoryOnHit extends AbstractEffect
++{
++	private final boolean _self;
++	private final int _chance;
++	private final SkillHolder _trigger;
++
++	public TriggerAccessoryOnHit(StatSet params)
++	{
++		_self = params.getEnum("targetType", TargetType.class) == TargetType.SELF;
++		_chance = (int) Math.round(params.getDouble("amount") * 100);
++		_trigger = new SkillHolder(params.getInt("skillId"), params.getInt("skillLevel"));
++	}
++
++	private void onHit(OnCreatureDamageReceived event)
++	{
++		final Creature wearer = event.getTarget();
++		final Creature target = _self ? wearer : event.getAttacker();
++		final Skill skill = _trigger.getSkill();
++		if ((target == null) || (skill == null) || wearer.isDead() || target.isDead() || (_self && event.wasBarrierAbsorbed())
++			|| target.isAffectedBySkill(skill.getId()) || wearer.isSkillDisabled(skill) || (Rnd.get(10000) >= _chance))
++		{
++			return;
++		}
++		SkillCaster.triggerCast(wearer, target, skill);
++	}
++
++	@Override
++	public void onStart(Creature effector, Creature effected, Skill skill, Item item)
++	{
++		effected.addListener(new ConsumerEventListener(effected, EventType.ON_CREATURE_DAMAGE_APPLIED, (OnCreatureDamageReceived event) -> onHit(event), this));
++	}
++
++	@Override
++	public void onExit(Creature effector, Creature effected, Skill skill)
++	{
++		effected.removeListenerIf(EventType.ON_CREATURE_DAMAGE_APPLIED, listener -> listener.getOwner() == this);
++	}
++}
+diff --git a/dist/game/data/stats/items/104400-104499.xml b/dist/game/data/stats/items/104400-104499.xml
+index 82d74d1ca0a06ea0259907c11ec4c5e48e2a8568..7d2ead9b60778c4621c954ee3d89f9b58523137a 100644
+--- a/dist/game/data/stats/items/104400-104499.xml
++++ b/dist/game/data/stats/items/104400-104499.xml
+@@ -294,12 +294,6 @@
+ 		<skills>
+ 			<skill id="51104" level="1" type="ON_EQUIP" /> <!-- Summon Agathion Petram -->
+ 			<skill id="54018" level="1" type="ON_UNEQUIP" /> <!-- Unsummon Agathion -->
+-			<skill id="50324" level="12" /> <!-- Earth Spirit King Petram -->
+-			<skill id="50324" level="13" type="ON_ENCHANT" type_value="1" /> <!-- +1 Earth Spirit King Petram -->
+-			<skill id="50324" level="14" type="ON_ENCHANT" type_value="2" /> <!-- +2 Earth Spirit King Petram -->
+-			<skill id="50324" level="15" type="ON_ENCHANT" type_value="3" /> <!-- +3 Earth Spirit King Petram -->
+-			<skill id="50324" level="16" type="ON_ENCHANT" type_value="4" /> <!-- +4 Earth Spirit King Petram -->
+-			<skill id="50324" level="17" type="ON_ENCHANT" type_value="5" /> <!-- +5 Earth Spirit King Petram -->
+ 		</skills>
+ 	</item>
+ 	<item id="104420" name="Agathion Joy - Will be Added Later" additionalName="Sealed" type="Armor">
+diff --git a/dist/game/data/stats/skills/50300-50399.xml b/dist/game/data/stats/skills/50300-50399.xml
+index 169b489c83cf2875e041acaceec7f49d6d9fc05f..73c8402369e84d9392b1aa8e218bfe58a148cb98 100644
+--- a/dist/game/data/stats/skills/50300-50399.xml
++++ b/dist/game/data/stats/skills/50300-50399.xml
+@@ -2318,7 +2318,7 @@
+ 			</effect>
+ 		</effects>
+ 	</skill>
+-	<skill id="50324" toLevel="17" name="Agathion Petram">
++	<skill id="50324" toLevel="11" name="Agathion Petram">
+ 		<!-- Level 1: P. Def. +1%. M. Def. +1% -->
+ 		<!-- Level 2: P. Def. +2%. M. Def. +2% -->
+ 		<!-- Level 3: P. Def. +3%. M. Def. +3% -->
+@@ -2352,12 +2352,6 @@
+ 					<value level="9">11</value>
+ 					<value level="10">13</value>
+ 					<value level="11">15</value>
+-					<value level="12">15</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value level="13">15</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value level="14">15</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value level="15">15</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value level="16">15</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value level="17">15</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+@@ -2374,12 +2368,6 @@
+ 					<value level="9">11</value>
+ 					<value level="10">13</value>
+ 					<value level="11">15</value>
+-					<value level="12">15</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value level="13">15</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value level="14">15</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value level="15">15</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value level="16">15</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value level="17">15</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+@@ -2396,12 +2384,6 @@
+ 					<value level="9">14</value>
+ 					<value level="10">22</value>
+ 					<value level="11">30</value>
+-					<value level="12">30</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value level="13">30</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value level="14">30</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value level="15">30</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value level="16">30</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value level="17">30</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+ 				</SHOCK>
+ 			</effect>
+ 			<effect name="AttackTrait">
+@@ -2417,12 +2399,6 @@
+ 					<value level="9">14</value>
+ 					<value level="10">22</value>
+ 					<value level="11">30</value>
+-					<value level="12">30</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value level="13">30</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value level="14">30</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value level="15">30</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value level="16">30</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value level="17">30</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+ 				</SILENCE>
+ 			</effect>
+ 			<effect name="AttackTrait">
+@@ -2438,12 +2414,6 @@
+ 					<value level="9">14</value>
+ 					<value level="10">22</value>
+ 					<value level="11">30</value>
+-					<value level="12">30</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value level="13">30</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value level="14">30</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value level="15">30</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value level="16">30</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value level="17">30</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+ 				</FEAR>
+ 			</effect>
+ 			<effect name="Speed">
+@@ -2451,17 +2421,123 @@
+ 					<value level="9">2</value>
+ 					<value level="10">3</value>
+ 					<value level="11">4</value>
+-					<value level="12">4</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value level="13">4</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value level="14">4</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value level="15">4</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value level="16">4</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value level="17">4</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+ 				</amount>
+ 				<mode>DIFF</mode>
+ 			</effect>
+ 		</effects>
+ 	</skill>
++	<skill id="50324" fromLevel="12" toLevel="17" name="Greater Elemental Agathion">
++		<icon>icon.agathion_earth_1</icon>
++		<operateType>P</operateType>
++		<effects>
++			<effect name="ElementalSpiritAttack">
++				<amount>
++					<value level="12">10</value>
++					<value level="13">20</value>
++					<value level="14">30</value>
++					<value level="15">40</value>
++					<value level="16">50</value>
++					<value level="17">60</value>
++				</amount>
++				<mode>DIFF</mode>
++				<type>EARTH</type>
++			</effect>
++			<effect name="MagicalDefence">
++				<amount>
++					<value level="12">75</value>
++					<value level="13">76</value>
++					<value level="14">77</value>
++					<value level="15">78</value>
++					<value level="16">81</value>
++					<value level="17">84</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="PhysicalDefence">
++				<amount>
++					<value level="12">16</value>
++					<value level="13">17</value>
++					<value level="14">18</value>
++					<value level="15">19</value>
++					<value level="16">20</value>
++					<value level="17">22</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="MagicalDefence">
++				<amount>
++					<value level="12">16</value>
++					<value level="13">17</value>
++					<value level="14">18</value>
++					<value level="15">19</value>
++					<value level="16">20</value>
++					<value level="17">22</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="Speed">
++				<amount>
++					<value level="12">5</value>
++					<value level="13">6</value>
++					<value level="14">7</value>
++					<value level="15">8</value>
++					<value level="16">9</value>
++					<value level="17">10</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="AttackTrait">
++				<SHOCK>
++					<value level="12">35</value>
++					<value level="13">35</value>
++					<value level="14">35</value>
++					<value level="15">40</value>
++					<value level="16">40</value>
++					<value level="17">40</value>
++				</SHOCK>
++			</effect>
++			<effect name="AttackTrait">
++				<SILENCE>
++					<value level="12">30</value>
++					<value level="13">35</value>
++					<value level="14">35</value>
++					<value level="15">35</value>
++					<value level="16">40</value>
++					<value level="17">40</value>
++				</SILENCE>
++			</effect>
++			<effect name="AttackTrait">
++				<FEAR>
++					<value level="12">30</value>
++					<value level="13">30</value>
++					<value level="14">35</value>
++					<value level="15">35</value>
++					<value level="16">35</value>
++					<value level="17">40</value>
++				</FEAR>
++			</effect>
++			<effect name="TriggerAccessoryOnHit">
++				<amount>
++					<value level="12">3</value>
++					<value level="13">5</value>
++					<value level="14">7</value>
++					<value level="15">8</value>
++					<value level="16">9</value>
++					<value level="17">10</value>
++				</amount>
++				<targetType>SELF</targetType>
++				<skillId>50950</skillId>
++				<skillLevel>
++					<value level="12">1</value>
++					<value level="13">2</value>
++					<value level="14">3</value>
++					<value level="15">4</value>
++					<value level="16">5</value>
++					<value level="17">6</value>
++				</skillLevel>
++			</effect>
++		</effects>
++	</skill>
+ 	<skill id="50325" toLevel="11" name="Agathion Joy">
+ 		<!-- Level 1: Acquired XP/ SP 1% -->
+ 		<!-- Level 2: Acquired XP/ SP 2% -->
+diff --git a/dist/game/data/stats/skills/50900-50999.xml b/dist/game/data/stats/skills/50900-50999.xml
+index 970c4aad581d903a51149ead8b5e35a9bb8f2ff0..21cc9cb69227633c14e968692f39c463983bd405 100644
+--- a/dist/game/data/stats/skills/50900-50999.xml
++++ b/dist/game/data/stats/skills/50900-50999.xml
+@@ -640,9 +640,26 @@
+ 		<!-- Level 5: Damage from multiattack skills (2+ hits) -17% -->
+ 		<!-- Level 6: Damage from multiattack skills (2+ hits) -20% -->
+ 		<icon>icon.agathion_high_petram</icon>
+-		<operateType>A1</operateType>
++		<operateType>A2</operateType>
++		<targetType>SELF</targetType>
++		<affectScope>SINGLE</affectScope>
++		<abnormalTime>10</abnormalTime>
+ 		<coolTime>500</coolTime>
+ 		<reuseDelay>30000</reuseDelay>
++		<staticReuse>true</staticReuse>
++		<shareReuseAcrossLevels>true</shareReuseAcrossLevels>
++		<effects>
++			<effect name="PetramMultiHitDefence">
++				<amount>
++					<value level="1">5</value>
++					<value level="2">8</value>
++					<value level="3">11</value>
++					<value level="4">14</value>
++					<value level="5">17</value>
++					<value level="6">20</value>
++				</amount>
++			</effect>
++		</effects>
+ 	</skill>
+ 	<skill id="50951" toLevel="1" name="Unsummon Agathion - Cancel">
+ 		<!-- Summons all agathions. -->
+diff --git a/dist/game/data/xsd/skills.xsd b/dist/game/data/xsd/skills.xsd
+index e6179f23ea1753571ab4d4d0ce10ef12214309c3..6ef1c99c8b0ae85469e7f17d2b929b97acff2595 100644
+--- a/dist/game/data/xsd/skills.xsd
++++ b/dist/game/data/xsd/skills.xsd
+@@ -4106,6 +4106,7 @@
+ 								<xs:element name="halfKillRate" type="xs:unsignedByte" />
+ 								<xs:element name="displayInList" type="xs:boolean" />
+ 								<xs:element name="reuseDelayGroup" type="xs:unsignedInt" />
++								<xs:element name="shareReuseAcrossLevels" type="xs:boolean" />
+ 								<xs:element name="isSuicideAttack" type="xs:boolean" />
+ 								<xs:element name="toggleGroupId" type="xs:unsignedByte" />
+ 								<xs:element name="isRecoveryHerb" type="xs:boolean" />
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Creature.java b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
+index f9ce5e94720ea518b1b50ff2a05ab0c04e39e777..644dc0875a8bf63fb0547114d86dff8d3b52bc86 100644
+--- a/java/org/l2jmobius/gameserver/entity/actor/Creature.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
+@@ -117,6 +117,7 @@ import org.l2jmobius.gameserver.managers.IdManager;
+ import org.l2jmobius.gameserver.managers.ScriptManager;
+ import org.l2jmobius.gameserver.managers.ZoneManager;
+ import org.l2jmobius.gameserver.mechanics.effects.EffectFlag;
++import org.l2jmobius.gameserver.mechanics.effects.PetramMultiHitDefence;
+ import org.l2jmobius.gameserver.mechanics.events.Containers;
+ import org.l2jmobius.gameserver.mechanics.events.EventDispatcher;
+ import org.l2jmobius.gameserver.mechanics.events.EventType;
+@@ -5387,6 +5388,10 @@ public abstract class Creature extends WorldObject
+ 			final boolean directHit = !blockedByGeometry && !isDOT && !reflect && (attacker != null) && (attacker != this)
+ 				&& Double.isFinite(amount) && (amount > 0) && !isDead() && !isInvul() && !isHpBlocked();
+ 			final var dispatcher = EventDispatcher.getInstance();
++			if (directHit)
++			{
++				amount = PetramMultiHitDefence.adjust(amount, this, attacker, skill, isDOT, reflect);
++			}
+ 			boolean absorbed = false;
+ 			if (directHit && dispatcher.hasListener(EventType.ON_CREATURE_DAMAGE_MITIGATED, this))
+ 			{
+diff --git a/java/org/l2jmobius/gameserver/mechanics/effects/PetramMultiHitDefence.java b/java/org/l2jmobius/gameserver/mechanics/effects/PetramMultiHitDefence.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..de2b31cf6280ca6ea43c09b019c5464a2ea3726a
+--- /dev/null
++++ b/java/org/l2jmobius/gameserver/mechanics/effects/PetramMultiHitDefence.java
+@@ -0,0 +1,97 @@
++package org.l2jmobius.gameserver.mechanics.effects;
++
++import java.util.Set;
++
++import org.l2jmobius.gameserver.entity.actor.Creature;
++import org.l2jmobius.gameserver.mechanics.skill.EffectScope;
++import org.l2jmobius.gameserver.mechanics.skill.Skill;
++import org.l2jmobius.gameserver.util.StatSet;
++
++/**
++ * Земляная Защита действует на умения с двумя или более прямыми попаданиями.
++ */
++public final class PetramMultiHitDefence extends AbstractEffect
++{
++	private static final int BUFF_ID = 50950;
++	// Старые обработчики прямого урона без собственного типа атаки.
++	private static final Set<String> UNTYPED_DIRECT = Set.of("PhysicalDamageByTargets", "PhysicalDamageHpLink",
++		"PhysicalDamageSaveHp", "PhysicalDamageWeaponBonus", "MagicalDamageByAbnormal", "RealDamage");
++	private final double _factor;
++
++	public PetramMultiHitDefence(StatSet params)
++	{
++		final double percent = params.getDouble("amount");
++		if (!Double.isFinite(percent) || (percent < 0) || (percent > 100))
++		{
++			throw new IllegalArgumentException("Invalid Earthly Defense reduction: " + percent);
++		}
++		_factor = (100 - percent) / 100;
++	}
++
++	private static int countDirect(Skill skill, EffectScope scope)
++	{
++		final var effects = skill.getEffects(scope);
++		if (effects == null)
++		{
++			return 0;
++		}
++		int count = 0;
++		for (AbstractEffect effect : effects)
++		{
++			if (effect.isInstant() && ((effect.getEffectType() == EffectType.PHYSICAL_ATTACK)
++				|| (effect.getEffectType() == EffectType.PHYSICAL_ATTACK_HP_LINK)
++				|| (effect.getEffectType() == EffectType.MAGICAL_ATTACK)
++				|| UNTYPED_DIRECT.contains(effect.getClass().getSimpleName())))
++			{
++				if (++count == 2)
++				{
++					break;
++				}
++			}
++		}
++		return count;
++	}
++
++	private static boolean isMultihit(Creature defender, Creature attacker, Skill skill)
++	{
++		final int common = countDirect(skill, EffectScope.GENERAL);
++		if (common >= 2)
++		{
++			return true;
++		}
++		// Считаем только ветку PvE или PvP, которую применяет Skill.applyEffects.
++		if (attacker.isPlayable())
++		{
++			if (defender.isAttackable())
++			{
++				return common + countDirect(skill, EffectScope.PVE) >= 2;
++			}
++			if (defender.isPlayable())
++			{
++				return common + countDirect(skill, EffectScope.PVP) >= 2;
++			}
++		}
++		return false;
++	}
++
++	public static double adjust(double damage, Creature defender, Creature attacker, Skill skill, boolean dot, boolean reflect)
++	{
++		if ((damage <= 1) || dot || reflect || (skill == null) || (attacker == null) || (attacker == defender) || !defender.isPlayer())
++		{
++			return damage;
++		}
++		final var buff = defender.getEffectList().getBuffInfoBySkillId(BUFF_ID);
++		if ((buff == null) || !buff.isInUse() || (buff.getTime() <= 0))
++		{
++			return damage;
++		}
++		for (AbstractEffect effect : buff.getEffects())
++		{
++			if (effect instanceof PetramMultiHitDefence defense)
++			{
++				return isMultihit(defender, attacker, skill) ? damage * defense._factor : damage;
++			}
++		}
++		return damage;
++	}
++}
+diff --git a/java/org/l2jmobius/gameserver/mechanics/skill/Skill.java b/java/org/l2jmobius/gameserver/mechanics/skill/Skill.java
+index 3a82504bfcfedc0930d416e877ad7685e591ff9a..b67f2baaf327c1a8b9eb17d09271c78f81f4c914 100644
+--- a/java/org/l2jmobius/gameserver/mechanics/skill/Skill.java
++++ b/java/org/l2jmobius/gameserver/mechanics/skill/Skill.java
+@@ -278,7 +278,8 @@ public class Skill
+ 		}
+ 		
+ 		_reuseDelayGroup = set.getInt("reuseDelayGroup", -1);
+-		_reuseHashCode = SkillData.getSkillHashCode(_reuseDelayGroup > 0 ? _reuseDelayGroup : _id, _level, _subLevel);
++		final boolean sharedReuse = set.getBoolean("shareReuseAcrossLevels", false);
++		_reuseHashCode = SkillData.getSkillHashCode(_reuseDelayGroup > 0 ? _reuseDelayGroup : _id, sharedReuse ? 1 : _level, sharedReuse ? 0 : _subLevel);
+ 		_targetType = set.getEnum("targetType", TargetType.class, TargetType.SELF);
+ 		_affectScope = set.getEnum("affectScope", AffectScope.class, AffectScope.SINGLE);
+ 		_affectObject = set.getEnum("affectObject", AffectObject.class, AffectObject.ALL);

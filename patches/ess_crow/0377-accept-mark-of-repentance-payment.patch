@@ -1,0 +1,38 @@
+diff --git a/dist/game/data/scripts/ai/areas/UndergroundLabyrinth/UndergroundLabyrinthGuide.java b/dist/game/data/scripts/ai/areas/UndergroundLabyrinth/UndergroundLabyrinthGuide.java
+--- a/dist/game/data/scripts/ai/areas/UndergroundLabyrinth/UndergroundLabyrinthGuide.java
++++ b/dist/game/data/scripts/ai/areas/UndergroundLabyrinth/UndergroundLabyrinthGuide.java
+@@ -68,16 +68,25 @@
+ 			}
+ 			case "pay_marks":
+ 			{
+-				if ((player.getInventory().getItemByItemId(MARKS_OF_REPENTANCE) == null) || !(player.getInventory().getItemByItemId(MARKS_OF_REPENTANCE).getCount() < PrisonConfig.MARK_RELEASE_AMOUNT))
++				synchronized (player)
+ 				{
+-					player.sendMessage("You don't have enough Mark of Repentance. Collect 100 and come back.");
+-					break;
+-				}
+-				
+-				if (player.destroyItemByItemId(ItemProcessType.FEE, MARKS_OF_REPENTANCE, PrisonConfig.MARK_RELEASE_AMOUNT, player, true))
+-				{
+-					player.setReputation(-135000);
+-					player.getPrisonerInfo().processFreedom(false);
++					if ((npc == null) || (npc.getId() != ROBIN) || !player.isPrisoner())
++					{
++						break;
++					}
++
++					final long count = PrisonConfig.MARK_RELEASE_AMOUNT;
++					if (player.getInventory().getInventoryItemCount(MARKS_OF_REPENTANCE, -1, false) < count)
++					{
++						player.sendMessage("You don't have enough Mark of Repentance. Collect " + count + " and come back.");
++						break;
++					}
++
++					if (player.destroyItemByItemId(ItemProcessType.FEE, MARKS_OF_REPENTANCE, count, player, true))
++					{
++						player.setReputation(-135000);
++						player.getPrisonerInfo().processFreedom(false);
++					}
+ 				}
+ 				break;
+ 			}
