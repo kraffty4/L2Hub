@@ -90,6 +90,7 @@ class ClanResult {
  }
  static class L2HubWorldConfig {static String LANGUAGE="ru";}
  static class PhantomSpeech /*speech*/
+ static class PhantomWarContacts {static void forgetWar(int a,int b){}}
  static class PhantomNews {static List<String> log=new ArrayList<>();static void post(String a,String b,Object c,Object d){log.add(b);}}
  static class PhantomHunterClans {static boolean isHunterClan(Clan c){return c.hunter;}}
  static class ClanTable {

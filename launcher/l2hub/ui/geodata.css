@@ -1,0 +1,36 @@
+/* Геодата открывается из обзора хроники. Цвета и типографика — из текущей темы. */
+.ocard.geo:has(.geo-open) { padding: 0; overflow: hidden; }
+.ocard.geo:has(.geo-open):hover { border-color: var(--gold); }
+.ocard.geo .want-row { padding: 0 13px 11px; }
+.geo-open { display: flex; flex-direction: column; gap: 5px; flex: 1; padding: 11px 13px; border: none; text-align: left; background: none; }
+#cpane-geo { container-type: inline-size; font-size: 13px; }
+.geo-head, .geo-head > div, .geo-actions, .geo-path, .geo-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.geo-head { justify-content: space-between; gap: 6px; color: var(--text-2); }
+.geo-head h2 { padding-left: 12px; border-left: 1px solid var(--line); }
+.geo-grid h3 { margin: 0; }
+.geo-grid { display: grid; grid-template-columns: minmax(185px,30%) 1fr; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); overflow-wrap: anywhere; flex: none; }
+.geo-grid nav { padding: 9px; border-right: 1px solid var(--line); background: var(--tile); border-radius: 9px 0 0 9px; }
+.geo-grid nav button { width: 100%; padding: 12px; text-align: left; border: 1px solid transparent; background: none; border-radius: 6px; margin: 2px 0; }
+.geo-grid nav button:hover:enabled { border-color: var(--bronze); background: var(--hover); }
+.geo-grid nav [aria-pressed=true] { box-shadow: inset 3px 0 var(--gold); background: var(--sel); border-color: var(--bronze); }
+.geo-grid nav b { font-weight: 600; }
+.geo-grid small { display: block; font-size: 12px; line-height: 1.45; color: var(--text-2); margin-top: 5px; }
+.geo-grid nav .geo-good { float: right; margin: 0 0 2px 6px; }
+.geo-grid section { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; padding: 20px 24px; min-width: 0; }
+.geo-grid p { color: var(--text-2); margin: 0; line-height: 1.5; }
+.geo-grid .note, .geo-path, #geoReport, .geo-grid progress { width: 100%; accent-color: var(--gold); }
+#geoReport:empty { display: none; }
+.geo-grid .note p { margin-top: 5px; }
+.geo-meta small { width: 100%; margin: 0; font-family: var(--mono); }
+.geo-current { color: var(--muted); font-size: 12px; }
+.geo-current b, #cpane-geo .geo-good { color: var(--ok); }
+#cpane-geo .geo-warn { color: var(--warn); overflow-wrap: anywhere; }
+.geo-actions { margin-top: auto; }
+.geo-path input { flex: 1; min-width: 100px; height: 34px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 5px; color: var(--text); background: var(--sunk); }
+#cpane-geo button { white-space: normal; height: auto; min-height: 34px; }
+@container (max-width: 630px) {
+  .geo-grid { grid-template-columns: minmax(0,1fr); }
+  .geo-grid nav { display: grid; grid-template-columns: 1fr 1fr; border-right: none; border-bottom: 1px solid var(--line); border-radius: 9px 9px 0 0; }
+  .geo-grid nav button { padding: 7px; }
+  .geo-grid section { padding: 14px; }
+}

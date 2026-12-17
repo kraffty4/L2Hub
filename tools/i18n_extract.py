@@ -36,15 +36,17 @@ DICT = UI / "i18n" / "en.js"
 SEEN = UI / "i18n" / "seen.json"
 PROFILES = ROOT / "profiles"
 HEAD = "// Английский словарь окна L2Hub: ключ — русская строка, {0}, {1} — подстановки. Ключи — tools/i18n_extract.py.\nwindow.L2_EN = "
-JS = ["app.js", "settings.js", "monitor.js", "world.js", "worldmap.js", "l2solo.js", "gmshop.js"]
+JS = ["app.js", "settings.js", "world_builder.js", "monitor.js", "world.js", "worldmap.js", "l2solo.js", "gmshop.js", "geodata.js"]
 # Ядро, чьи сообщения видны в окне. cli.py и пока wipe.py — консоль агентов, brain.py, worldtalk.py и knowledge.py — промпты моделей: не интерфейс.
-# geosets.py — наборы геодаты, пока только команда cli geodata (окну из него нужна лишь докачка копии у Epilogue после смены набора).
+# geosets.py — в карточке геодаты видны ошибки проверки папок и меток при восстановлении.
 PY_SKIP = {"cli.py", "wipe.py", "brain.py", "worldtalk.py", "forum.py", "knowledge.py", "devserver.py", "monitor.py", "__init__.py", "l2ini.py",
            "geosets.py"}
 # Из пропущенных файлов окно всё же показывает отдельные сообщения: ошибки вайпа и его blocker() («Бэкапы» → вайп),
 # ошибки запроса к модели («Проверить», замер, «LLM недоступна») и «Забыть» из «Разума». Берём только их: текст raise
 # в названных функциях («*» — во всех) и значения return. Промпты моделей так в словарь не попадают.
 PY_NARROW = {"wipe.py": {"raise": "*", "return": {"blocker"}},
+             "geosets.py": {"raise": {"_check_entry", "_check_name", "_switch_marker", "require_stopped", "_check_folder", "add_folder",
+                                      "page_fetch", "page_switch", "_switch", "remove_custom", "require_ready", "start_guard"}, "return": {"_reference_error"}},
              "brain.py": {"raise": {"_request_llm", "mind_forget"}}}
 # l2solo_ru.json — перевод речи ботов L2Solo, а не окно.
 JSON_SKIP = {"mobius_pins.json", "runtimes.json", "l2solo_pin.json", "updates.json", "feedback.json", "l2solo_ru.json", "gm_shops.json"}

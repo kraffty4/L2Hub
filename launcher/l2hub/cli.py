@@ -2,6 +2,7 @@
 
 Примеры (из папки launcher):
   .venv\\Scripts\\python -m l2hub.cli state ct26_highfive
+  .venv\\Scripts\\python -m l2hub.cli world-preview ct26_highfive — настройки и сценарии конструктора без записи
   .venv\\Scripts\\python -m l2hub.cli start ct26_highfive --no-client
   .venv\\Scripts\\python -m l2hub.cli check ct26_highfive
   .venv\\Scripts\\python -m l2hub.cli stop ct26_highfive
@@ -25,6 +26,7 @@
   .venv\\Scripts\\python -m l2hub.cli gmshop ct26_highfive reset [<список,список>] | apply
   Наборы геодаты (geosets.py, docs/RELEASE.md, «Наборы геодаты»):
   .venv\\Scripts\\python -m l2hub.cli geodata ct26_highfive                   — наборы: активный, регионы, размер, откуда, когда
+  .venv\\Scripts\\python -m l2hub.cli geodata ct26_highfive check <папка> — проверить имена, покрытие и блоки без установки
   .venv\\Scripts\\python -m l2hub.cli geodata ct26_highfive get client        — собрать набор в его папку, активный не трогается
                                                                               (--maps 22_22,23_18 — только эти регионы, проба)
   .venv\\Scripts\\python -m l2hub.cli geodata ct26_highfive import client <папка> — готовые XX_YY.l2j в набор (ссылки или копия)
@@ -107,15 +109,24 @@ def gmshop_command(p: dict, sub: str | None, words: list[str], do_apply: bool) -
 
 
 def geodata_command(p: dict, sub: str | None, words: list[str], force: bool, maps: str | None) -> int:
-    """Наборы геодаты: список, get, import, use (geosets.py)."""
+    """Наборы геодаты: список, check, get, import, use (geosets.py)."""
     def show() -> None:
-        for s in geosets.sets(p):
+        rows = geosets.sets(p)
+        if rows and rows[0].get("warning"):
+            print("Предупреждение:", rows[0]["warning"])
+        for s in rows:
             mark = "*" if s["active"] else " "
             need = f" из {s['expected']}" if s["expected"] else ""
             tags = ", ".join(t for t in ("умолчание" if s["default"] else "", "" if s["declared"] else "не в geodata.json") if t)
             print(f" {mark} {s['name']:<12} {s['kind']:<8} регионов {s['regions']}{need}, {s['size'] / 2**20:.0f} МБ"
                   f"{', ' + tags if tags else ''}\n     {s['title']}\n     папка: {s['dir']}" + ("" if s["exists"] else " (нет)")
                   + (f"\n     собран: {s['created']}" if s["created"] else "") + (f"; откуда: {s['origin']}" if s["origin"] else ""))
+            if s.get("outdated"):
+                print("     Рецепт изменился. Переключитесь на штатный набор и пересоберите исправленный.")
+            if s.get("skipped"):
+                print("     Исправления применены частично. Сохранены штатные регионы.")
+                for key in s["skipped"]:
+                    print(f"     {key} — {s.get('reasons', {}).get(key, 'замена пропущена')}")
         print("* — активный: его читает сервер при старте")
 
     stop = threading.Event()
@@ -127,6 +138,17 @@ def geodata_command(p: dict, sub: str | None, words: list[str], force: bool, map
         if not sub:
             show()
             return 0
+        if sub == "check":
+            from . import geofix
+            default = geodata.chronicle_sets(p["id"])[0]
+            reference = geodata.set_dir(p, default) if default else None
+            names = sorted(f.stem for f in reference.glob("*.l2j")) if reference and reference.is_dir() else []
+            count = geosets.expected(p, default) if default else None
+            result = geofix.inspect_set(Path(words[0]), names if names and len(names) == count else None)
+            if result["expected"] is None:
+                result["warning"] = "Нет полного штатного набора для сравнения покрытия."
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return 0 if result["ok"] else 1
         if sub == "get":
             if geosets.game_running(p) and words[0] == geodata.active_set(p):
                 print("Набор активен, а сервер хроники запущен — сначала останови его")
@@ -151,7 +173,7 @@ def geodata_command(p: dict, sub: str | None, words: list[str], force: bool, map
     except IndexError:
         print(__doc__)
         return 1
-    except (RuntimeError, OSError) as e:
+    except (RuntimeError, OSError, ValueError) as e:
         print(f"\nОШИБКА: {e}")
         return 1
     print()
@@ -162,7 +184,7 @@ def geodata_command(p: dict, sub: str | None, words: list[str], force: bool, map
 def main() -> int:
     ap = argparse.ArgumentParser(prog="l2hub.cli")
     ap.add_argument("command", choices=["catalog", "state", "check", "start", "stop", "restart", "log", "backups", "backup", "restore", "pack",
-                                           "fetch", "build", "setup", "dbinit", "deploy-configs", "wipe", "gmshop", "geodata"])
+                                           "fetch", "build", "setup", "dbinit", "deploy-configs", "wipe", "gmshop", "geodata", "world-preview"])
     ap.add_argument("chronicle", nargs="?")
     ap.add_argument("name", nargs="?", help="файл бэкапа для restore, подкоманда gmshop")
     ap.add_argument("rest", nargs="*", help="слова подкоманды gmshop")
@@ -190,6 +212,13 @@ def main() -> int:
     if args.chronicle not in catalog.load_profiles():
         print(f"Хроника {args.chronicle} не установлена — установленные: {', '.join(sorted(catalog.load_profiles())) or 'нет'}")
         return 1
+    if args.command == "world-preview":
+        data = api.server_modes(args.chronicle).get("worldBuilder")
+        if not data:
+            print("Для этой сборки нет сценариев мира.")
+            return 1
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+        return 0
     if args.command == "deploy-configs":
         builder.deploy_built(catalog.profile(args.chronicle), Path(args.prev) if args.prev else None)
         return 0

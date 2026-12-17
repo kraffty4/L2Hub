@@ -11,7 +11,7 @@
 import os
 from pathlib import Path
 
-from . import backups, builder, catalog, paths, servers, wipe
+from . import backups, builder, catalog, configs, paths, servers, wipe, world_changes
 
 PARTS = (("server", "Сервер: исходники и сборка"), ("database", "База мира"), ("backups", "Бэкапы базы"),
          ("configs", "Копии настроек"), ("wipes", "Старые миры после вайпов"), ("friends", "Клиент для друзей"))
@@ -111,8 +111,20 @@ def trash(p: dict, part: str, names: list[str] | None = None, out=print) -> dict
     folder = _folder(p, part)
     if not folder.exists():
         return {"part": part, "count": 0}
+    if part == "configs":
+        with configs.write_lock:
+            if world_changes.start_blocker(p):
+                # Весь world оставляем вместе с журналом, включая предыдущую точку отката.
+                items = [f for f in folder.iterdir() if f.name.lower() != "world"]
+                for item in items:
+                    backups.to_recycle_bin(item)
+                backups._log(p, f"в Корзину из окна: {folder}, объектов {len(items)}, папка world сохранена")
+                out("Копии конструктора оставлены до завершения восстановления.")
+                return {"part": part, "count": len(items)}
+            backups.to_recycle_bin(folder)
+    else:
+        backups.to_recycle_bin(folder)
     out(f"В Корзину: {folder}")
-    backups.to_recycle_bin(folder)
     backups._log(p, f"в Корзину из окна: {folder}")
     return {"part": part, "count": 1}
 

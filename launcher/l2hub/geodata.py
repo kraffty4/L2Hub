@@ -41,6 +41,10 @@ MARKER = "L2Hub_geodata_set.json"  # метка набора в его папк�
 SETS_DIR = "geodata_sets"          # неактивные наборы — рядом с папкой геодаты сервера (тот же диск: смена — переименование)
 
 
+class IncompleteBuild(RuntimeError):
+    pass
+
+
 class Cancelled(RuntimeError):
     pass
 
@@ -59,7 +63,7 @@ def chronicle_sets(cid: str) -> tuple[str | None, list[str]]:
 
 
 def set_source(name: str | None) -> dict | None:
-    """Источник набора по имени: {"kind": "download" | "client" | "copy", "id", "title", …}; None — не описан."""
+    """Источник набора по имени: {"kind": "download" | "client" | "copy" | "recipe", "id", "title", …}; None — не описан."""
     if not name:
         return None
     if name == "client":
@@ -74,7 +78,8 @@ def sets_root(p: dict) -> Path:
 
 def read_marker(folder: Path) -> dict | None:
     try:
-        return json.loads((folder / MARKER).read_text(encoding="utf-8"))
+        mark = json.loads((folder / MARKER).read_text(encoding="utf-8"))
+        return mark if isinstance(mark, dict) else None
     except (OSError, ValueError):
         return None
 
@@ -118,8 +123,12 @@ def jobs() -> int:
 
 
 def status(p: dict) -> dict:
+    from . import geowork
+    warning = geowork.recover(p)
     d = servers.geodata_dir(p)
     out = {"files": len(list(d.glob("*.l2j"))) if d.is_dir() else 0, "source": None, "set": active_set(p)}
+    if warning:
+        out["warning"] = warning
     src = source(p)
     if not src:
         return out
@@ -130,7 +139,12 @@ def status(p: dict) -> dict:
         out.update(expected=geosets.expected(p, src["id"]), size=None)
     elif src["kind"] == "download":
         out.update(expected=src["regions"], size=src.get("size"))
-    else:
+    elif src["kind"] == "recipe":
+        from . import geofix
+        mark = read_marker(d) or {}
+        out.update(expected=src["regions"], size=None, outdated=geofix.outdated(src, mark),
+                   skipped=mark.get("skipped", []), reasons=mark.get("reasons", {}))
+    elif src["kind"] == "client":
         client = Path((p.get("client") or {}).get("path") or "")
         maps = regions(client) if str(client) not in ("", ".") else []
         n = jobs()
@@ -180,6 +194,8 @@ def download(p: dict, note=lambda text, frac=None: None, cancelled=lambda: False
         if len(members) < src["regions"]:
             raise RuntimeError(f"В архиве {len(members)} регионов, ждали {src['regions']}")
         for i, (member, fname) in enumerate(members):
+            if cancelled():
+                raise Cancelled("Распаковка геодаты остановлена.")
             target = dest / fname
             if not target.is_file():
                 tmp = target.with_name(fname + ".part")
@@ -195,13 +211,19 @@ def build(p: dict, note=lambda text, frac=None: None, cancelled=lambda: False, n
     """Построить геодату из карт клиента профиля; l2mapconv ставится сам (runtimes.json). Сколько регионов готово.
     name — набор (geosets.py): строится в его папку, задания — в data/geodata_build/<id>-<набор> (у набора по умолчанию —
     прежняя data/geodata_build/<id>); без него — в папку геодаты сервера. maps — только эти регионы (проба)."""
+    src = set_source(name) if name else source(p)
+    if src and src["kind"] == "recipe":
+        raise RuntimeError("Активный набор по рецепту нельзя дополнять картами клиента.")
     client = Path((p.get("client") or {}).get("path") or "")
     if not regions(client):
         raise RuntimeError("Нужен клиент с картами Maps/*.unr — укажи папку клиента")
     if not EXE.is_file():
         runtimes.install("l2mapconv", out=lambda s: note(s), progress=lambda d, t: note(f"l2mapconv: скачано {d / 2**20:.0f} из {t / 2**20:.0f} МБ"))
     work = paths.DATA / "geodata_build" / (p["id"] if name in (None, chronicle_sets(p["id"])[0]) else f"{p['id']}-{name}")
-    return build_dir(client, set_dir(p, name) if name else servers.geodata_dir(p), work, note, cancelled, maps)
+    try:
+        return build_dir(client, set_dir(p, name) if name else servers.geodata_dir(p), work, note, cancelled, maps)
+    except IncompleteBuild as exc:
+        raise RuntimeError(f"{exc} — запусти ещё раз, готовые останутся; журналы — {work}") from exc
 
 
 def _kill(proc: subprocess.Popen) -> None:
@@ -258,5 +280,5 @@ def build_dir(client: Path, dest: Path, work: Path, note=lambda text, frac=None:
     if stopped:
         raise Cancelled(f"Геодата остановлена: построено {done} из {len(todo)}, следующий запуск продолжит с этого места")
     if missing:
-        raise RuntimeError(f"Не построено регионов: {len(missing)} из {len(todo)} — запусти ещё раз, готовые останутся; журналы — {work}")
+        raise IncompleteBuild(f"Не построено регионов: {len(missing)} из {len(todo)}")
     return len(list(dest.glob("*.l2j")))

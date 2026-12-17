@@ -3311,7 +3311,15 @@ public class PhantomHunterManager
 		{
 			final Location point = hunter.walkRoute.get(hunter.walkRouteIndex);
 			final double toPoint = player.calculateDistance2D(point);
-			if (toPoint <= ROUTE_REACH)
+			boolean reached = toPoint <= ROUTE_REACH;
+			if (reached && PhantomHuntersConfig.HUNTER_PATH_STATES && ((hunter.walkRouteIndex + 1) < hunter.walkRoute.size()))
+			{
+				// За углом следующий отрезок открыт от точки поворота, но не обязательно отсюда.
+				// Если срезать нельзя, идём до поворота с обычной проверкой застревания ниже.
+				final Location next = hunter.walkRoute.get(hunter.walkRouteIndex + 1);
+				reached = PhantomCompat.canMoveToTarget(GeoEngine.getInstance(), player.getX(), player.getY(), player.getZ(), next.getX(), next.getY(), next.getZ(), player.getInstanceId());
+			}
+			if (reached)
 			{
 				if (++hunter.walkRouteIndex < hunter.walkRoute.size())
 				{

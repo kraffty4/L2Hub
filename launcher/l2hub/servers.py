@@ -465,6 +465,16 @@ def _part_command(p: dict, part: str, d: Path) -> list:
 
 
 def start_part(p: dict, part: str, note=None) -> int:
+    from . import geosets, world_changes
+    if part in ("login", "game") and (reason := world_changes.start_blocker(p)):
+        raise RuntimeError(reason)
+    if part in ("login", "game") and geosets.declared(p):
+        with geosets.start_guard(p):
+            return _start_part(p, part, note)
+    return _start_part(p, part, note)
+
+
+def _start_part(p: dict, part: str, note=None) -> int:
     port, log = p["ports"][part], log_file(p, part)
     if existing := part_process(p, part):
         # Повторный запуск после ошибки или перезапуска окна: живой PID ещё не означает готовность.

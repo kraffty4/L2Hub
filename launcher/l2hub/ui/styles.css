@@ -567,7 +567,11 @@ select { height: 30px; border-radius: 6px; border: 1px solid var(--line); backgr
 .progress7 span.ready { border-color: color-mix(in srgb, var(--ok) 50%, var(--panel)); color: var(--ok); }
 .progress7 span.play { border-color: var(--bronze); color: var(--text-2); }
 .news { margin: 4px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--text-2); }
-.news li { padding: 6px 0; border-top: 1px solid var(--line-2); display: flex; gap: 10px; line-height: 1.45; }
+.news li { border-top: 1px solid var(--line-2); }
+.news button { display: flex; gap: 10px; width: 100%; padding: 8px 0; border: 0; background: none;
+  text-align: left; color: inherit; font: inherit; line-height: 1.45; cursor: pointer; overflow-wrap: anywhere; }
+.news strong { color: var(--gold); font-weight: 500; white-space: nowrap; }
+.news button:is(:hover, :focus-visible) strong { text-decoration: underline; }
 .news b { font-family: var(--mono); color: var(--gold); font-weight: 400; flex: none; width: 52px; }
 .news em { font-style: normal; color: var(--text); }
 

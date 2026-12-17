@@ -45,6 +45,16 @@
     const rest = Object.values(sw).filter((s) => !placed.has(s.id));
     if (rest.length) all.push({ ...OTHER, subs: [{ title: '', rows: rest, keys: [] }], absent: [], rates: [], fine: [] });
     pages = all.filter((p) => p.subs.length || p.rates.length || p.fine.length || (p.kind === 'eventSchedule' && r.ok) || (p.kind === 'eventHub' && all.some((c) => c.parent === p.id && c.subs.length)) || (p.kind === 'mode' && r.modes?.length) || (p.kind === 'people' && r.huntersMax));
+    const mode = pages.findIndex(p => p.kind === 'mode');
+    if (r.worldBuilder && mode >= 0) {
+      pages.splice(mode + 1, 0, { id: 'world-builder', head: pages[mode].head,
+        title: 'Конструктор мира', subs: [], rates: [], fine: [] });
+    }
+    if (r.livePresets) {
+      const first = pages.findIndex(p => p.head === 'Живой мир');
+      pages.splice(first < 0 ? pages.length : first, 0, { id: 'live-presets', head: 'Живой мир',
+        title: 'Пресеты живого мира', short: 'Пресеты', subs: [], rates: [], fine: [] });
+    }
     const saved = String(load('setPage') || '').replace(/^x10-(general|farm|defence|hunt|rewards)$/, (_, name) => `event-${name === 'general' ? 'rules' : name}`);
     if (!pages.some((p) => p.id === page)) page = pages.some((p) => p.id === saved) ? saved : pages.find((p) => !p.parent)?.id;
     const current = pages.find((p) => p.id === page);
@@ -165,11 +175,20 @@
   const fold = (id, title) => `<button class="pfold${opened.has(id) ? ' open' : ''}" data-fold="${id}" aria-expanded="${opened.has(id)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg>${esc(title)}</button><div class="pfold-body${opened.has(id) ? ' open' : ''}" id="fold-${id}"></div>`;
 
   // ---------- Страница ----------
+  function modeFiles(m) {
+    const list = Object.keys(m.switches).map(swOf).filter(s => s?.available);
+    if (!m.keepsRates) list.push({file: 'Rates.ini'});
+    return list;
+  }
+
   function modeBlock() {
     if (!state.ok) return `<div class="note">${esc(state.error)}</div>`;
     const active = state.modes.some((m) => m.active);
-    const line = (active ? '' : 'Рейты и моды сейчас свои: правятся ниже и во «Все ключи».') + (state.restart ? ' Сервер работает — новое применится после перезапуска гейма.' : '');
-    return `<div class="mcards">${state.modes.map((m) => `<button class="mcard${m.active ? ' on' : ''}" data-mode="${m.id}" title="${esc(m.note)}"><b>${esc(m.title)}</b><span>${esc(m.short)}</span></button>`).join('')}</div>${line ? `<p class="phint">${esc(line.trim())}</p>` : ''}`;
+    const line = active ? '' : 'Рейты и моды сейчас свои: правятся ниже и во «Все ключи».';
+    const timing = settingsTiming(selected, state.modes.flatMap(modeFiles));
+    const live = (state.worldBuilder ? '<button class="w-link" data-open-builder>Конструктор мира →</button>' : '')
+      + (state.livePresets ? '<button class="w-link" data-open-live>Пресеты живого мира →</button>' : '');
+    return `<div class="mcards">${state.modes.map((m) => `<button class="mcard${m.active ? ' on' : ''}" data-mode="${m.id}" title="${esc(m.note)}"><b>${esc(m.title)}</b><span>${esc(m.short)}</span></button>`).join('')}</div>${line ? `<p class="phint">${esc(line)}</p>` : ''}<p class="phint">${esc(timing)}</p>${live}`;
   }
 
   // Набор населения (population.py): имена, прозвища и характеры пешек. Меняется с запуска гейма, пешки при этом те же.
@@ -239,14 +258,141 @@
     }
   }
 
+  // Выбор карточки меняет лишь предпросмотр. Запись — по подтверждённой разнице с прочитанными значениями.
+  let savingPreset = false;
+  let preview = null;
+  const keep = new Set();
+  let changesOnly = true;
+  function livePage(box) {
+    const data = state.livePresets;
+    const { current, groups, choices, verified, missing } = data;
+    const ids = Object.keys(current);
+    const total = ids.length + missing.length;
+    const detail = key => `data-detail="${key}"${opened.has('live-' + key) ? ' open' : ''}`;
+    const count = values => Object.values(values).filter(Boolean).length;
+    const selectedMode = choices.find(item => item.id === preview);
+    const values = selectedMode?.values || current;
+    const differs = key => current[key] !== values[key];
+    const changed = ids.filter(key => differs(key) && !keep.has(key));
+    const target = Object.fromEntries(ids.map(key => [key, keep.has(key) ? current[key] : values[key]]));
+    const active = choices.find(item => item.id === data.active);
+    const performance = data.performance.map(swOf).filter(s => s?.available);
+    const title = key => swOf(key).title;
+    const flags = keys => keys.map(key => `<span>${esc(title(key))}</span>`).join(' · ');
+    const action = on => on ? 'Включить' : 'Выключить';
+    const warnings = [];
+    const needs = {enchantstock: ['enchantstores'], enchantresale: ['enchantstores', 'enchantstock'], regularbuyers: ['enchantstores']};
+    const enabled = ids.filter(k => target[k]).concat(performance.filter(s => s.value).map(s => s.id));
+    for (const key of enabled) {
+      const parents = (needs[key] || []).filter(k => !target[k]).map(k => swOf(k).keys[0]);
+      const required = [...(data.requirements[key] || []), ...parents];
+      if (required.length) warnings.push(`<div><b>${esc(title(key))}</b> · <span>Требуется</span> ${required.map(esc).join(', ')}</div>`);
+    }
+    if (target.pathstates) warnings.push('<div>Повторный поиск пути может замедлить работу сервера.</div>');
+    if (missing.length) warnings.push(`<div><b>${`Нет в этой сборке: ${missing.length}`}</b> · ${flags(missing)}</div>`);
+    const uncertain = ids.filter(key => target[key] && !verified.includes(key));
+    const caution = warnings.join('');
+    const row = key => {
+      const item = swOf(key);
+      const diff = differs(key);
+      const label = diff && !keep.has(key) ? action(values[key]) : current[key] ? 'Включено' : 'Выключено';
+      return `<div class="prow">
+        <details class="prow-m" ${detail(key)}><summary class="prow-t">${esc(item.title)}</summary>
+          <div class="phint">${esc(item.note)}</div><code>${esc(item.keys[0])}</code></details>
+        <span class="live-result${diff && !keep.has(key) ? ' changed' : ''}">${label}</span>
+        ${diff ? `<button class="sbtn mini" data-preserve="${key}" aria-pressed="${keep.has(key)}">${keep.has(key) ? 'По пресету' : 'Оставить'}</button>` : '<span></span>'}
+      </div>`;
+    };
+    const cards = choices.map(item => `<button class="mcard${preview === item.id ? ' on' : ''}" data-live="${item.id}" aria-pressed="${preview === item.id}">
+      <b>${esc(item.title)}</b><span>${esc(item.note)}</span><small>${count(item.values)} / ${total}</small></button>`).join('');
+    const showChanges = selectedMode && changesOnly && ids.some(differs);
+    const list = groups.map(([label, keys]) => {
+      const visible = keys.filter(key => key in current && (!showChanges || differs(key)));
+      return visible.length ? `<h4 class="psub">${esc(label)}</h4><div class="pgroup">${visible.map(row).join('')}</div>` : '';
+    }).join('');
+    box.innerHTML = `<div class="ppage-h"><h2>Пресеты живого мира</h2><span class="spacer"></span>
+      <span class="c"><span>Сейчас</span> · ${count(current)} / ${total} · <span>${active ? esc(active.title) : 'Свой'}</span></span></div>
+      <p class="pabout">Выбери набор для сравнения. Рейты, население и остальные моды останутся как есть.</p>
+      <div class="mcards live-cards">${cards}</div>
+      <div class="live-actions">${selectedMode ? `<span class="live-count">${`Изменений: ${changed.length}`}</span>
+        <button type="button" class="w-link" data-filter${ids.some(differs) ? '' : ' hidden'}>${showChanges ? 'Все настройки' : 'Только изменения'}</button>
+        <span class="spacer"></span><button class="sbtn mini" data-clear>Сбросить выбор</button>
+        <button class="sbtn mini primary" data-apply${changed.length && !savingPreset ? '' : ' disabled'}>Применить…</button>` : '<span>Текущие настройки</span>'}</div>
+      ${selectedMode && ids.some(differs) ? '<p class="phint">«Оставить» сохраняет текущее значение. «По пресету» возвращает предложенное.</p>' : ''}
+      ${selectedMode && !ids.some(differs) ? '<p class="phint">Настройки уже совпадают.</p>' : ''}
+      ${caution ? `<div class="note live-warning">${caution}</div>` : ''}
+      ${uncertain.length ? `<details class="phint" ${detail('uncertain')}><summary>${`Без подтверждения в живом мире: ${uncertain.length}`}</summary>${flags(uncertain)}</details>` : ''}
+      ${performance.length ? `<h4 class="psub">Производительность</h4>
+        <p class="phint">Эти настройки меняются отдельно. Пресеты на них не влияют.</p>
+        <div class="pgroup">${performance.map(swRow).join('')}</div>` : ''}
+      ${list}`;
+    box.querySelectorAll('[data-detail]').forEach(node => node.ontoggle = () => {
+      if (!node.isConnected) return;
+      const key = 'live-' + node.dataset.detail;
+      if (node.open) opened.add(key); else opened.delete(key);
+    });
+    box.querySelectorAll('[data-live]').forEach(b => {
+      b.onclick = () => {
+        window.L2Load?.preview(null);
+        if (preview === b.dataset.live) return;
+        preview = b.dataset.live;
+        keep.clear();
+        changesOnly = true;
+        draw();
+        box.scrollTop = 0;
+      };
+      b.onmouseenter = () => window.L2Load?.preview({switches: choices.find(x => x.id === b.dataset.live).values});
+      b.onmouseleave = () => window.L2Load?.preview(null);
+    });
+    if (!selectedMode) return;
+    box.querySelector('[data-clear]').onclick = () => { preview = null; keep.clear(); draw(); };
+    box.querySelector('[data-filter]').onclick = () => { changesOnly = !changesOnly; draw(); };
+    box.querySelectorAll('[data-preserve]').forEach(b => b.onclick = () => {
+      const key = b.dataset.preserve;
+      if (keep.has(key)) keep.delete(key); else keep.add(key);
+      draw();
+      box.querySelector(`[data-preserve="${key}"]`)?.focus({preventScroll: true});
+    });
+    const apply = box.querySelector('[data-apply]');
+    apply.onclick = async () => {
+      const id = data.profile;
+      if (id !== selected || savingPreset) return;
+      if (Object.keys(edits).length) return toast('Сначала сохрани или отмени правки ниже.', true);
+      const summary = [true, false].map(on => {
+        const keys = changed.filter(key => target[key] === on);
+        return keys.length ? `<p><b>${action(on)}</b><br>${flags(keys)}</p>` : '';
+      }).join('');
+      const body = `<p>${esc(selectedMode.title)}</p>${summary}${caution ? `<div class="note live-warning">${caution}</div>` : ''}
+        <p>Сохраним копию конфигурации.</p><p>${huntersTiming(id)}</p>`;
+      if (!await askModal({title: 'Применить настройки пешек?', body, ok: 'Применить'})) return;
+      if (savingPreset || selected !== id || state.livePresets !== data || preview !== selectedMode.id) return;
+      const name = byId(id)?.name || id;
+      savingPreset = apply.disabled = true;
+      try {
+        const res = await api.apply_live_preset(id, preview, current, [...keep]);
+        if (!res.ok) toast(`${name} · ${window.L2I18N?.tr(res.error) || res.error}`, true);
+        else toast(res.gameRunning ? `${name} · Настройки пешек сохранены. Сервер применит их в течение 10 секунд.`
+          : `${name} · Настройки пешек сохранены. Они вступят в силу при запуске сервера.`);
+      } catch (err) {
+        toast(`${name} · ${String(err)}`, true);
+      } finally {
+        savingPreset = false;
+        if (!apply.isConnected && page === 'live-presets' && state.livePresets && !query) draw();
+        if (selected === id) await loadSchema();
+      }
+    };
+  }
+
   function drawPage(box) {
     const p = pages.find((x) => x.id === page);
     if (!p) { box.innerHTML = `<div class="note">${esc(state.error || 'У этой сборки настроек на страницах нет: всё — в «Все ключи».')}</div>`; return; }
+    if (p.id === 'world-builder') { window.L2WorldBuilder.draw(box, state, Object.keys(edits).length); return; }
+    if (p.id === 'live-presets') { livePage(box); return; }
     if (p.kind === 'eventHub' || p.parent === 'events') { drawEvents(box, p); return; }
     if (p.kind === 'eventSchedule') {
       slots.length = 0;
       box.innerHTML = '<div id="serverEventSchedule"></div>';
-      drawSchedule(el('serverEventSchedule'), selected);
+      drawSchedule(el('serverEventSchedule'), selected, p);
       return;
     }
     const rows = rowsOf(p);
@@ -343,15 +489,16 @@
     return `${format(start)} — ${format(end)}`;
   }
 
-  async function drawSchedule(host, id) {
-    host.innerHTML = '<div class="ppage-h"><h2>Время начала событий сервера</h2></div><p class="phint">Загрузка расписания…</p>';
+  async function drawSchedule(host, id, p) {
+    const olympiad = p.id === 'olympiad';
+    host.innerHTML = `<div class="ppage-h"><h2>${esc(p.title)}</h2></div><p class="phint">Загрузка расписания…</p>`;
     let response;
     try { response = await api.server_event_schedule(id); }
     catch (error) { response = { ok: false, error: String(error) }; }
     if (!host.isConnected || id !== selected) return;
     const body = host.querySelector('.phint');
     if (!response.ok) { body.textContent = response.error; return; }
-    body.textContent = 'Время сервера. Изменения вступят в силу после перезапуска игрового сервера. Предупреждение появляется за 30 минут.';
+    body.textContent = p.about || 'Время сервера. Изменения вступят в силу после перезапуска игрового сервера. Предупреждение появляется за 30 минут.';
     if (response.ready === false) host.insertAdjacentHTML('beforeend', '<div class="note">Сервер собран до появления этой страницы. Минуты осады, время в окнах событий и предупреждения за 30 минут заработают после «Пересобрать».</div>');
     const rows = response.rows;
     if (!rows.length) { host.insertAdjacentHTML('beforeend', '<p class="note">Настраиваемые события не найдены.</p>'); return; }
@@ -360,7 +507,7 @@
     const dayChecks = (days) => `<div class="schedule-days">${week.map(([key, title]) => `<label><input type="checkbox" data-schedule-day value="${key}"${days.includes(key) ? ' checked' : ''}>${title}</label>`).join('')}</div>`;
     const daysOf = (row, value) => row.kind === 'siege'
       ? `<select class="field" data-schedule-day aria-label="День осады">${week.map(([key, title]) => `<option value="${key}"${value.days.includes(key) ? ' selected' : ''}>${title}</option>`).join('')}</select>`
-      : dayChecks(value.days);
+      : row.days === null ? '<span>Каждый день</span>' : dayChecks(value.days);
     const recurringControls = (value) => {
       const { mode, time, step, days } = recurringParts(value);
       return `<details class="schedule-recurring"><summary><span data-cron-summary></span><span class="schedule-edit">Изменить</span></summary>
@@ -389,11 +536,18 @@
     const rowHtml = (row, index) => {
       const value = pending[row.id] ?? row;
       const editable = row.kind === 'cron' || row.kind === 'season';
-      const controls = editable ? (row.kind === 'cron' ? recurringControls : seasonControls)(pending[row.id] ?? row.value)
+      const controls = row.min !== undefined
+        ? `<input class="field" type="number" required min="${row.min}" max="${row.max}" step="${row.step}" data-schedule-value value="${esc(pending[row.id] ?? row.value)}" aria-label="${esc(row.title)}">`
+        : editable ? (row.kind === 'cron' ? recurringControls : seasonControls)(pending[row.id] ?? row.value)
         : daysOf(row, value) + `<input class="field" type="time" required data-schedule-value value="${esc(value.time)}" aria-label="${esc(row.title)}">`;
       return `<div class="prow schedule-row${editable ? ' schedule-recurring-row' : ''}" data-schedule-row="${index}"><span class="prow-t">${esc(row.title)}</span><div class="schedule-controls">${controls}</div></div>`;
     };
-    const sections = [
+    const sections = olympiad ? [
+      ['Расписание', 'Продолжительность соревнований задаётся с шагом 10 минут.', ['olympiad', 'duration']],
+      ['Минимум участников для подбора соперников', '', ['queue']],
+      ['Рейтинг и геройство', 'Для геройства нужна ещё хотя бы одна победа.', ['ranking']],
+      ['Охотники на Олимпиаде', 'Повышение порога не отнимает дворянство. При включённом HunterCombatFixes для записи нужны третья профессия и оружие.', ['hunters']],
+    ] : [
       ['Осады и Олимпиада', '', ['siege', 'olympiad']],
       ['События по расписанию', '', ['cron']],
       ['Сезонные события', '', ['season']],
@@ -401,7 +555,7 @@
     host.insertAdjacentHTML('beforeend', `<form class="event-schedule-form" novalidate>${sections.map(([title, help, kinds]) => {
       const lines = rows.map((row, i) => kinds.includes(row.kind) ? rowHtml(row, i) : '').join('');
       return lines ? `<h3 class="psub">${esc(title)}</h3>${help ? `<p class="phint">${esc(help)}</p>` : ''}<div class="pgroup">${lines}</div>` : '';
-    }).join('')}<div class="cal-foot"><span class="cal-state" role="status"></span><button type="submit" class="sbtn primary" disabled>Сохранить расписание</button></div></form>`);
+    }).join('')}<div class="cal-foot"><span class="cal-state" role="status"></span><button type="submit" class="sbtn primary" disabled>${olympiad ? 'Сохранить' : 'Сохранить расписание'}</button></div></form>`);
     const form = host.querySelector('form');
     const save = form.querySelector('button');
     const status = form.querySelector('[role=status]');
@@ -468,13 +622,22 @@
         }
         const input = field.querySelector('[data-schedule-value]');
         const value = input.value.trim();
-        const original = row.time === undefined ? row.value : { time: row.time, days: row.days };
-        const current = row.time === undefined ? value : { time: value, days };
-        const equal = typeof current === 'string' ? current === original : current.time === original.time &&
-          days.length === row.days.length && days.every((day) => row.days.includes(day));
+        const current = row.time === undefined ? value : { time: value, days: row.days === null ? null : days };
+        const equal = typeof current === 'string' ? current === row.value : current.time === row.time &&
+          (row.days === null || (days.length === row.days.length && days.every((day) => row.days.includes(day))));
         if (equal) delete pending[row.id];
         else pending[row.id] = current;
-        input.setCustomValidity(row.time !== undefined && !days.length ? selectDay() : '');
+        let invalid = row.days && !days.length ? selectDay() : '';
+        if (row.min !== undefined) {
+          const v = input.validity;
+          if (v.valueMissing || v.badInput || v.rangeUnderflow || v.rangeOverflow || v.stepMismatch || !/^[0-9]+$/.test(value)) {
+            const reason = row.kind === 'duration' && v.stepMismatch
+              ? 'Продолжительность соревнований задаётся с шагом 10 минут.'
+              : `${row.title} — укажите целое число от ${row.min} до ${row.max}.`;
+            invalid = window.L2I18N?.tr(reason) || reason;
+          }
+        }
+        input.setCustomValidity(invalid);
       }
       save.disabled = saving || !Object.keys(pending).length;
     };
@@ -497,7 +660,8 @@
       if (result.ok) {
         scheduleDrafts.delete(id);
         loadSchema(); // «Все ключи» держат прежние значения этих же файлов; заодно перерисует страницу
-        toast(result.restart ? 'Расписание сохранено. Перезапустите игровой сервер.' : 'Расписание сохранено.');
+        if (olympiad) toast(result.restart ? 'Настройки Олимпиады сохранены. Перезапустите игровой сервер.' : 'Настройки Олимпиады сохранены.');
+        else toast(result.restart ? 'Расписание сохранено. Перезапустите игровой сервер.' : 'Расписание сохранено.');
       } else {
         status.textContent = result.error;
         sync();
@@ -514,6 +678,14 @@
     let total = 0;
     const groups = [];
     for (const p of pages) {
+      if (p.id === 'world-builder' && hit(said(p.title), ...state.worldBuilder.scenarios.map(x => said(x.title)))) {
+        groups.push({p, rateHits: [], html: '<h4 class="psub"><button class="psub-go" data-p="world-builder">Конструктор мира</button></h4>'});
+        total++;
+      }
+      if (p.id === 'live-presets' && hit(said(p.title), ...state.livePresets.choices.map(x => said(x.title)))) {
+        groups.push({p, rateHits: [], html: `<h4 class="psub"><button class="psub-go" data-p="live-presets">Пресеты живого мира</button></h4>`});
+        total++;
+      }
       const rows = rowsOf(p).filter((s) => hit(said(s.title), said(s.note), s.file, s.keys.join(' ')));
       const keys = p.subs.flatMap((x) => x.keys);
       keys.forEach((x) => { shown.add(x.k.key); if (x.text) shown.add(x.text.key); });
@@ -561,6 +733,13 @@
     const res = await api.set_mod_switch(id, s.id, on);
     if (!res.ok) { b.setAttribute('aria-checked', !on); return toast(res.error, true); }
     // Каждый вариант — целой строкой: куски вплотную («{0}: {1}{2}.») английский переводчик окна не разберёт.
+    if (s.file === 'PhantomHunters.ini' && !s.restart) {
+      const running = gameOn(id);
+      if (running) toast(on ? `${s.title}: вкл — в течение 10 секунд.` : `${s.title}: выкл — в течение 10 секунд.`);
+      else toast(on ? `${s.title}: вкл — при запуске сервера.` : `${s.title}: выкл — при запуске сервера.`);
+      if (selected === id) await loadSchema();
+      return;
+    }
     const tail = !res.restart ? '' : s.part === 'login' ? 'login' : 'game';
     toast(on ? (tail === 'login' ? `${s.title}: вкл — после перезапуска логина.` : tail ? `${s.title}: вкл — после перезапуска гейма.` : `${s.title}: вкл.`)
       : (tail === 'login' ? `${s.title}: выкл — после перезапуска логина.` : tail ? `${s.title}: выкл — после перезапуска гейма.` : `${s.title}: выкл.`));
@@ -574,20 +753,21 @@
     const res = await api.set_mod_switches(id, Object.fromEntries(list.map((s) => [s.id, on])));
     if (!res.ok) return toast(res.error, true);
     const n = res.changed.length;
-    toast(on ? (res.restart ? `Включено: ${n} — после перезапуска гейма.` : `Включено: ${n}.`) : (res.restart ? `Выключено: ${n} — после перезапуска гейма.` : `Выключено: ${n}.`));
-    await loadSchema();
+    const timing = settingsTiming(id, list.filter(s => res.changed.includes(s.id)));
+    toast(on ? `Включено: ${n}. ${timing}` : `Выключено: ${n}. ${timing}`);
+    if (selected === id) await loadSchema();
   }
 
   async function applyMode(modeId) {
     const id = selected;
     const m = state.modes.find((x) => x.id === modeId);
+    const timing = settingsTiming(id, modeFiles(m));
     if (Object.keys(edits).length) return toast('Сначала сохрани или отмени правки ниже.', true);
-    if (!(await askModal({ title: `Режим «${esc(m.title)}»`, ok: 'Включить', body: `<p>${esc(m.note)}.</p><p class="note">${m.keepsRates ? 'Выключатели перепишутся разом' : 'Рейты и выключатели перепишутся разом'}, прежние конфиги — в бэкап (data\\backups\\config). Вернуть свои — «Все ключи» или другой режим.</p>` }))) return;
+    if (!(await askModal({ title: `Режим «${esc(m.title)}»`, ok: 'Включить', body: `<p>${esc(m.note)}.</p><p class="note">${m.keepsRates ? 'Выключатели перепишутся разом' : 'Рейты и выключатели перепишутся разом'}, прежние конфиги — в бэкап (data\\backups\\config). Вернуть свои — «Все ключи» или другой режим.</p><p>${esc(timing)}</p>` }))) return;
     const res = await api.apply_server_mode(id, m.id);
     if (!res.ok) return toast(res.error, true);
     const t = res.title, k = res.changed, miss = res.skipped.join(', ');  // варианты — целыми строками (английский переводчик окна)
-    toast(miss ? (res.restart ? `Режим «${t}»: правок ${k}, в сборке нет: ${miss}. Перезапусти гейм-сервер, чтобы применить.` : `Режим «${t}»: правок ${k}, в сборке нет: ${miss}.`)
-      : res.restart ? `Режим «${t}»: правок ${k}. Перезапусти гейм-сервер, чтобы применить.` : `Режим «${t}»: правок ${k}.`);
+    toast(miss ? `Режим «${t}»: правок ${k}, в сборке нет: ${miss}. ${timing}` : `Режим «${t}»: правок ${k}. ${timing}`);
     await loadSchema();
   }
 
@@ -638,6 +818,10 @@
   }
 
   function bind(box) {
+    const builder = box.querySelector('[data-open-builder]');
+    if (builder) builder.onclick = () => openPage('world-builder');
+    const live = box.querySelector('[data-open-live]');
+    if (live) live.onclick = () => openPage('live-presets');
     box.querySelectorAll('[data-event-section]').forEach((b) => (b.onclick = () => { eventSection = b.dataset.eventSection; openPage('events'); }));
     box.querySelectorAll('[data-event-filter]').forEach((b) => (b.onclick = () => { eventFilter = b.dataset.eventFilter; draw(); }));
     box.querySelectorAll('[data-event-open]').forEach((b) => (b.onclick = () => openPage(b.dataset.eventOpen)));
@@ -696,12 +880,23 @@
   window.setHuntersMax = setHunters;
 
   // Имя прежнее: его зовут loadSchema, вкладка basic и «Отменить правки» в app.js.
+  let settingsRequest = 0;
   window.renderBasic = async function renderBasic() {
+    // При повторном открытии вкладки старый ответ не должен заменить уже открытое сравнение.
+    const request = ++settingsRequest;
     const id = selected;
     const [r] = await Promise.all([api.server_modes(id).catch(() => null), window.L2Load?.refresh()]); // цены в строках — из прогноза
-    if (id !== selected) return;
+    if (id !== selected || request !== settingsRequest) return;
     if (!r) { el('basic').innerHTML = '<div class="note">Не удалось прочитать настройки сервера.</div>'; return; }
+    // После отдельной настройки производительности сохраняем сравнение и ручные исключения.
+    const prev = state?.livePresets;
+    const same = page === 'live-presets' && prev?.profile === id && r.livePresets?.profile === id
+      && JSON.stringify(prev.current) === JSON.stringify(r.livePresets.current);
     state = r;
+    if (!same) {
+      preview = null;
+      keep.clear();
+    }
     build(r);
     draw();
   };

@@ -223,10 +223,10 @@ class _SHFILEOPSTRUCTW(ctypes.Structure):
                 ("lpszProgressTitle", wintypes.LPCWSTR)]
 
 
-def to_recycle_bin(path: Path) -> None:
+def to_recycle_bin(path: Path, *, owner: int | None = None) -> None:
     """В Корзину, а не насовсем. Если файл в Корзину не влезает, Windows спросит, а не удалит молча."""
     FO_DELETE, FOF_SILENT, FOF_NOCONFIRMATION, FOF_ALLOWUNDO, FOF_NOERRORUI, FOF_WANTNUKEWARNING = 3, 0x4, 0x10, 0x40, 0x400, 0x4000
-    op = _SHFILEOPSTRUCTW(wFunc=FO_DELETE, pFrom=str(Path(path).resolve()) + "\0",
+    op = _SHFILEOPSTRUCTW(hwnd=owner, wFunc=FO_DELETE, pFrom=str(Path(path).resolve()) + "\0",
                           fFlags=FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI | FOF_WANTNUKEWARNING)
     rc = ctypes.windll.shell32.SHFileOperationW(ctypes.byref(op))
     if rc != 0 or op.fAnyOperationsAborted:

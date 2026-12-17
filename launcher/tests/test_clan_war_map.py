@@ -88,6 +88,7 @@ class WarTest {
     static class ClanAccess { static int WAR_DECLARATION; }
     static class ClanTable {
         static ClanTable table=new ClanTable();
+        Clan getClan(int id){return clans.stream().filter(c -> c.id==id).findFirst().orElse(null);}
         static ClanTable getInstance(){return table;}
         List<Clan> clans=new ArrayList<>();
         List<Clan> getClans(){return clans;}

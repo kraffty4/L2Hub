@@ -1,6 +1,5 @@
 """Наборы геодаты хроники: список, сборка набора в сторонку, перенос готового, смена активного и возврат (docs/RELEASE.md,
-«Наборы геодаты»). Окна у этого нет — команда `python -m l2hub.cli geodata <id> …`; карточка «Геодата» видит только
-активный набор (geodata.status).
+«Наборы геодаты»). Страница «Геодата» и CLI используют одни и те же папки и блокировку.
 
 Как устроено. Mobius читает геодату из одной папки (GeoEngine.ini, GeoDataPath = ./data/geodata/), туда же смотрят
 лаунчер (servers.geodata_dir, проверки) и генераторы данных из геодаты (tools/fake_players.py, town_npcs.py). Эту папку
@@ -13,14 +12,17 @@
 набор по умолчанию, и пока его не переключали, метку в неё не пишем. Журнал смен — geodata_sets/switch.log.
 """
 
+from contextlib import ExitStack, contextmanager
 import json
+import logging
 import os
+import re
 import shutil
 import stat
 import time
 from pathlib import Path, PureWindowsPath
 
-from . import catalog, geodata, servers
+from . import catalog, geodata, paths, servers
 
 LOG = "switch.log"
 
@@ -44,7 +46,7 @@ def expected(p: dict, name: str) -> int | None:
     """Сколько регионов ждём у набора: у архива — из geodata.json, из клиента — карт Maps/*.unr в границах мира,
     у копии — сколько их в наборе-источнике другой хроники (или из её описания). Не знаем — None."""
     src = geodata.set_source(name) or {}
-    if src.get("kind") == "download":
+    if src.get("kind") in ("download", "recipe"):
         return src.get("regions")
     if src.get("kind") == "client":
         return len(_client_regions(p)) or None
@@ -58,6 +60,8 @@ def expected(p: dict, name: str) -> int | None:
 def sets(p: dict) -> list[dict]:
     """Все наборы хроники — описанные в geodata.json и найденные на диске: имя, активен ли, вид, название, папка,
     регионов, сколько ждём, размер, когда собран и откуда (из метки; у папки без метки — дата самого нового файла)."""
+    from . import geofix, geowork
+    warning = geowork.recover(p)
     active = geodata.active_set(p)
     root = geodata.sets_root(p)
     names = declared(p)
@@ -79,8 +83,12 @@ def sets(p: dict) -> list[dict]:
             "dir": str(folder), "exists": folder.is_dir(), "regions": len(files), "expected": expected(p, name) if src else None,
             "size": sum(f.stat().st_size for f in files), "marked": bool(mark),
             "created": mark.get("created") or (time.strftime("%Y-%m-%d %H:%M", time.localtime(newest)) if newest else None),
+            "wasActive": bool(mark.get("wasActive")), "skipped": mark.get("skipped", []), "reasons": mark.get("reasons", {}),
+            "outdated": bool(files and src and src.get("kind") == "recipe" and geofix.outdated(src, mark)),
             "origin": mark.get("origin") or ("до наборов" if folder.is_dir() and not mark and files else None),
         })
+        if warning:
+            out[-1]["warning"] = warning
     return out
 
 
@@ -144,6 +152,11 @@ def fetch(p: dict, name: str | None = None, note=lambda text, frac=None: None, c
     if name not in declared(p):
         raise RuntimeError(f"Набора {name} у {p['id']} нет в geodata.json: есть {', '.join(declared(p)) or 'никаких'}")
     src = geodata.set_source(name)
+    if src["kind"] == "recipe":
+        from . import geofix
+        if maps:
+            raise RuntimeError("Исправленный комплект собирается целиком по рецепту.")
+        return geofix.assemble(p, src, note, cancelled)
     if src["kind"] == "download":
         n = geodata.download(p, note, cancelled, name=name)
         origin = src["url"]
@@ -171,6 +184,8 @@ def import_dir(p: dict, name: str, folder: Path, note=lambda text, frac=None: No
     жёсткими ссылками или копией, недостающие; что в наборе уже есть, не трогается. Сколько регионов в наборе."""
     if name not in declared(p):
         raise RuntimeError(f"Набора {name} у {p['id']} нет в geodata.json: есть {', '.join(declared(p))}")
+    if (geodata.set_source(name) or {}).get("kind") == "recipe":
+        raise RuntimeError("Набор по рецепту нельзя заполнять импортом.")
     dest = geodata.set_dir(p, name)
     if dest == servers.geodata_dir(p) and game_running(p):
         raise RuntimeError("Этот набор активен, а сервер хроники запущен — сначала останови его")
@@ -224,6 +239,24 @@ def _switch_marker(folder: Path) -> dict:
 def switch(p: dict, name: str, force: bool = False) -> dict:
     """Сделать набор name активным. Сервер хроники должен быть остановлен. Неполный набор (не хватает регионов) —
     только с force. Возврат — switch(p, <прежнее имя>). {"changed", "from", "to", "regions"}."""
+    from . import geowork
+    with geowork.guard(p):
+        return _switch(p, name, force)
+
+
+def _move_folder(src: Path, dest: Path) -> None:
+    """На Windows после проверки файлов папку иногда ещё держит индексатор."""
+    for delay in (0.1, 0.25, 0.5, None):
+        try:
+            src.rename(dest)
+            return
+        except OSError as exc:
+            if delay is None or getattr(exc, "winerror", None) not in (5, 32, 33):
+                raise
+            time.sleep(delay)
+
+
+def _switch(p: dict, name: str, force: bool, *, from_page=False) -> dict:
     if game_running(p):
         raise RuntimeError("Сначала останови сервер этой хроники: геодату гейм читает при старте, папку держит запущенный сервер")
     gd = servers.geodata_dir(p)
@@ -254,6 +287,21 @@ def switch(p: dict, name: str, force: bool = False) -> dict:
         _check_entry(file)
     if not files:
         raise RuntimeError(f"Набора {name} нет на диске ({target}) — сначала geodata {p['id']} get {name}")
+    src = geodata.set_source(name) or {}
+    if src.get("kind") == "recipe":
+        from . import geofix
+        geofix.verify_recipe(target, src, mark)
+        if game_running(p):
+            raise RuntimeError("Во время проверки запустился игровой сервер. Геодата не изменена.")
+    if mark.get("kind") == "custom" or (from_page and name.startswith("custom_")):
+        from . import geofix
+        if mark.get("kind") != "custom" or not mark.get("sha256"):
+            raise RuntimeError("У своего набора нет метки проверки.")
+        report = geofix.inspect_set(target)
+        if not report["ok"] or report["sha256"] != mark["sha256"] or name != "custom_" + report["sha256"][:16]:
+            raise RuntimeError("Файлы своего набора изменились. Проверь исходную папку и добавь её заново.")
+    if from_page:
+        require_stopped(p)
     # Неполный набор — только с force; набор, который уже был активным (возврат к прежнему), — всегда.
     if not force and not mark.get("wasActive"):
         if name.lower() == "client":
@@ -273,17 +321,282 @@ def switch(p: dict, name: str, force: bool = False) -> dict:
         for file in current:
             _check_entry(file)
         newest = max((f.stat().st_mtime for f in current), default=time.time())
-        write_marker(gd, active, wasActive=True, **({} if old else {"origin": "до наборов", "created": time.strftime("%Y-%m-%d %H:%M", time.localtime(newest))}))
+        write_marker(gd, active, wasActive=True, parkedAt=time.time_ns(), **({} if old else {"origin": "до наборов", "created": time.strftime("%Y-%m-%d %H:%M", time.localtime(newest))}))
         root.mkdir(parents=True, exist_ok=True)
-        gd.rename(park)
+        _move_folder(gd, park)
     else:
         park = None
     try:
-        target.rename(gd)
+        _move_folder(target, gd)
     except OSError:
         if park:
-            park.rename(gd)  # вернуть, как было
+            try:
+                _move_folder(park, gd)
+            except OSError as exc:
+                raise RuntimeError("Смена прервалась. Верни прежний набор на странице геодаты.") from exc
         raise
     write_marker(gd, name, wasActive=True)
     _log(root, f"{p['id']}: {active or '(нет)'} -> {name}, регионов {len(files)}")
     return {"changed": True, "from": active, "to": name, "regions": len(files)}
+
+
+def recovery_name(p: dict) -> str | None:
+    """После обрыва между переименованиями нужна последняя отложенная папка."""
+    if servers.geodata_dir(p).is_dir():
+        return None
+    root = geodata.sets_root(p)
+    if not _check_entry(root, folder=True):
+        return None
+    candidates = []
+    for folder in root.iterdir():
+        if not folder.is_dir():
+            continue
+        try:
+            _check_entry(folder, folder=True)
+            mark = _switch_marker(folder)
+            stamp = mark.get("parkedAt")
+            if mark.get("set") == folder.name and mark.get("wasActive") and isinstance(stamp, int):
+                candidates.append((stamp, folder.name))
+        except (OSError, RuntimeError):
+            continue
+    return max(candidates)[1] if candidates else None
+
+
+class RecoveryRequired(RuntimeError):
+    """Обнаружен прежний набор, который не удалось вернуть после смены."""
+
+
+def _start_warning(p: dict, errors: list[str]) -> None:
+    message = " ".join((f"{p['id']}: запуск без замка геодаты — " + " / ".join(errors)).splitlines())
+    logging.getLogger(__name__).warning("%s", message)
+    try:
+        log = paths.DATA / "logs" / "server-start.log"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        with log.open("a", encoding="utf-8", errors="replace") as stream:
+            stream.write(time.strftime("%Y-%m-%d %H:%M:%S ") + message + "\n")
+    except OSError:
+        pass
+
+
+@contextmanager
+def start_guard(p: dict):
+    """Держим замок до открытия порта. Ошибка доступа к замку сама по себе не означает занятость."""
+    from . import geowork
+    errors = []
+    with ExitStack() as stack:
+        try:
+            folder = geodata.sets_root(p).parent
+            if folder.is_dir():
+                stack.enter_context(geowork.exclusive(folder, starting=True))
+        except geowork.Busy as exc:
+            raise RuntimeError("Сейчас идёт сборка или смена геодаты. Дождись завершения и запусти сервер снова.") from exc
+        except (OSError, RuntimeError) as exc:
+            errors.append(str(exc))
+        # Даже без замка проверяем, не осталась ли папка в geodata_sets после прерванной смены.
+        try:
+            require_ready(p)
+        except RecoveryRequired:
+            raise
+        except (OSError, RuntimeError) as exc:
+            errors.append(str(exc))
+        if errors:
+            stack.close()
+            _start_warning(p, errors)
+        # Ошибки самого сервера не перехватываем и повторно его не запускаем.
+        yield
+
+
+def require_ready(p: dict) -> None:
+    if recovery_name(p):
+        raise RecoveryRequired("Смена прервалась. Верни прежний набор на странице геодаты.")
+
+
+def require_stopped(p: dict) -> None:
+    if game_running(p) or servers.part_process(p, "login"):
+        raise RuntimeError("Сначала останови сервер этой хроники. Геодата загружается при запуске.")
+
+
+def _reference(p: dict) -> list[str]:
+    """Сверяем имена, а не только количество. У Classic и Essence эталон может дать сам клиент."""
+    default = declared(p)[0]
+    if default == "client" and (maps := _client_regions(p)):
+        return maps
+    folder = geodata.set_dir(p, default)
+    _check_entry(geodata.sets_root(p), folder=True)
+    _check_entry(folder, folder=True)
+    names = [f.stem for f in _l2j(folder)]
+    count = expected(p, default)
+    return names if count and len(names) == count else []
+
+
+def _check_folder(folder: Path) -> Path:
+    """У источника разрешаем перенос родителя на другой диск. Читаем по раскрытому пути."""
+    if not folder.is_absolute():
+        raise RuntimeError("Укажи полный путь к папке с файлами .l2j.")
+    try:
+        if not _check_entry(folder, folder=True):
+            raise FileNotFoundError
+        real = folder.resolve(strict=True)
+        for parent in (*real.parents, real):
+            _check_entry(parent, folder=True)
+    except FileNotFoundError as exc:
+        raise RuntimeError("Папка геодаты не найдена.") from exc
+    except RuntimeError as exc:
+        raise RuntimeError("Недопустимая ссылка на папку. Выбери саму папку геодаты, а не ссылку на неё.") from exc
+    for item in real.iterdir():
+        info = item.lstat()
+        if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            raise RuntimeError(f"В папке есть ссылка {item.name}. Замени её обычным файлом или убери из папки.")
+    return real
+
+
+def _reference_error() -> str:
+    return "Для проверки нужен полный штатный набор. Если он строится из клиента, укажи папку клиента."
+
+
+def check_folder(p: dict, folder: Path, note, cancelled) -> dict:
+    from . import geofix
+    folder = _check_folder(folder)
+    names = _reference(p)
+    result = geofix.inspect_set(folder, names or None, cancelled, note)
+    if not names:
+        result["errors"].append(_reference_error())
+    result["ok"] = result["ok"] and bool(names) and not result["extra"]
+    return result
+
+
+def add_folder(p: dict, folder: Path, report: dict, note, cancelled) -> str:
+    """В окно попадает собственная копия. Только после сверки с показанным отчётом публикуем её рядом."""
+    from . import geofix, geowork
+    from .geocells import MAX_SIZE
+    if not report.get("ok") or not report.get("sha256"):
+        raise RuntimeError("Сначала проверь папку геодаты.")
+    name = "custom_" + report["sha256"][:16]
+    root = geodata.sets_root(p)
+    dest = root / name
+    with geowork.guard(p):
+        require_stopped(p)
+        require_ready(p)
+        origin = str(folder)
+        folder = _check_folder(folder)
+        _check_entry(root, folder=True)
+        if geodata.active_set(p) == name or _check_entry(dest, folder=True):
+            raise RuntimeError("Этот набор уже добавлен.")
+        if shutil.disk_usage(root.parent).free < report["size"]:
+            raise RuntimeError("Не хватает места для копии геодаты на диске сервера.")
+        files = geofix._files(folder)
+        if set(files) != set(_reference(p)):
+            raise RuntimeError("Состав папки изменился. Проверь её ещё раз.")
+        with geowork.staging(p, note) as work:
+            # client — штатная временная папка регионов, её умеет убирать geowork.
+            stage = work / "client"
+            stage.mkdir()
+            hashes = {}
+            for i, (key, source) in enumerate(files.items(), 1):
+                if cancelled():
+                    raise geodata.Cancelled("Добавление остановлено. Набор не опубликован.")
+                _check_entry(folder, folder=True)
+                if not _check_entry(source) or source.stat().st_size > MAX_SIZE:
+                    raise RuntimeError("Состав папки изменился. Проверь её ещё раз.")
+                target = stage / source.name
+                shutil.copyfile(source, target)
+                hashes[key] = geofix._sha(target)
+                note(f"Скопировано регионов {i} из {len(files)}", i / len(files))
+            if geofix._manifest(hashes) != report["sha256"]:
+                raise RuntimeError("Файлы изменились после проверки. Проверь папку ещё раз.")
+            write_marker(stage, name, kind="custom", title=folder.name, origin=origin, sha256=report["sha256"])
+            require_stopped(p)
+            if cancelled():
+                raise geodata.Cancelled("Добавление остановлено. Набор не опубликован.")
+            _check_entry(root, folder=True)
+            root.mkdir(exist_ok=True)
+            if _check_entry(dest, folder=True) or geodata.active_set(p) == name:
+                raise RuntimeError("Этот набор уже добавлен.")
+            _move_folder(stage, dest)
+    return name
+
+
+def remove_custom(p: dict, name: str, title: str, size: int, cancelled, get_owner) -> None:
+    """Только проверенная копия, никогда не исходная папка из origin."""
+    from . import backups, geofix, geowork
+    with geowork.guard(p):
+        require_stopped(p)
+        require_ready(p)
+        if (not isinstance(name, str) or not re.fullmatch(r"custom_[0-9a-f]{16}", name)
+                or name in declared(p) or name == geodata.active_set(p)):
+            raise RuntimeError("Удалить можно только неактивную копию своей папки.")
+        root = geodata.sets_root(p)
+        dest = root / name
+        _check_entry(root, folder=True)
+        _check_entry(dest, folder=True)
+        mark = _switch_marker(dest)
+        if (mark.get("kind") != "custom" or mark.get("set") != name or mark.get("title") != title
+                or name != "custom_" + str(mark.get("sha256"))[:16]):
+            raise RuntimeError("Набор изменился. Обнови список геодаты.")
+        files = geofix._files(dest)
+        if set(dest.iterdir()) != {*files.values(), dest / geodata.MARKER} or sum(f.stat().st_size for f in files.values()) != size:
+            raise RuntimeError("Набор изменился. Обнови список геодаты.")
+        for file in files.values():
+            _check_entry(file, writable=True)
+        report = geofix.inspect_set(dest, cancelled=cancelled)
+        if not report["ok"] or report["sha256"] != mark["sha256"]:
+            raise RuntimeError("Набор изменился. Обнови список геодаты.")
+        require_stopped(p)
+        if cancelled():
+            raise geodata.Cancelled("Остановлено")
+        _check_entry(root, folder=True)
+        _check_entry(dest, folder=True)
+        owner = get_owner()
+        if not owner:
+            raise RuntimeError("Открой окно L2Hub и повтори удаление. Для вопроса Корзины нужно видимое окно.")
+        backups.to_recycle_bin(dest, owner=owner)
+
+
+def page_fetch(p: dict, name: str, note, cancelled) -> int:
+    """Для окна несовместимые операции делят замок. У рецепта он уже взят в assemble."""
+    from . import geowork
+    require_stopped(p)
+    if not name or name not in declared(p):
+        raise RuntimeError("У этой хроники нет такого источника геодаты.")
+    src = geodata.set_source(name)
+    if src["kind"] == "recipe":
+        from . import geofix
+        return geofix.assemble(p, src, note, cancelled, progress=note)
+    with geowork.guard(p):
+        require_stopped(p)
+        require_ready(p)
+        _check_entry(geodata.sets_root(p), folder=True)
+        active = geodata.active_set(p)
+        if active is None and name == declared(p)[0]:
+            if _check_entry(geodata.sets_root(p) / name, folder=True):
+                raise RuntimeError("Штатный набор уже на диске. Сделай его активным.")
+            servers.geodata_dir(p).mkdir(exist_ok=True)
+        dest = geodata.set_dir(p, name)
+        if _check_entry(dest, folder=True):
+            mark = _switch_marker(dest)
+            if mark and mark["set"] != name:
+                raise RuntimeError("Метка набора не соответствует выбранной папке.")
+            for entry in dest.iterdir():
+                if entry.name.endswith((".l2j", ".part")):
+                    _check_entry(entry, writable=entry.name.endswith(".part"))
+        return fetch(p, name, note, cancelled)
+
+
+def page_switch(p: dict, name: str, previous: str | None) -> dict:
+    """Подтверждение в окне относится к конкретной паре наборов."""
+    from . import geowork
+    with geowork.guard(p):
+        require_stopped(p)
+        if (restore := recovery_name(p)) and restore != name:
+            require_ready(p)
+        if geodata.active_set(p) != previous:
+            raise RuntimeError("Активный набор изменился. Открой страницу заново.")
+        _check_name(name)
+        if name not in declared(p):
+            root = geodata.sets_root(p)
+            _check_entry(root, folder=True)
+            _check_entry(root / name, folder=True)
+            mark = _switch_marker(root / name)
+            if mark.get("kind") != "custom" and not mark.get("wasActive"):
+                raise RuntimeError("Набор не найден. Обнови список геодаты.")
+        return _switch(p, name, False, from_page=True)

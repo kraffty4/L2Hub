@@ -61,6 +61,13 @@ def notes_text(body: str, lang: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 
 
+def news_excerpt(body: str, notes: str | None = None) -> dict:
+    """Сравниваем до обрезки: у релиза в notes есть ещё заголовок и переносы строк."""
+    truncated = len(body) > NEWS_CHARS
+    text = body[:NEWS_CHARS].rsplit(" ", 1)[0].rstrip(" ,;:—–-") + "…" if truncated else body
+    return {"text": text, "notes": notes if notes is not None else body, "truncated": truncated}
+
+
 def news_item(release: dict, lang: str) -> dict | None:
     """Релиз GitHub → строка списка версий в «О программе»: версия, дата, заголовок заметок и их текст одной строкой.
     Черновик, предрелиз, релиз без заметок и (для английского окна) без английской половины — не строка."""
@@ -77,9 +84,8 @@ def news_item(release: dict, lang: str) -> dict | None:
         title = lines.pop(0)[head.end():].strip()
         title = title[:1].upper() + title[1:]
     body = " ".join(re.sub(r"^[-•*]\s+", "", ln) for ln in lines)
-    if len(body) > NEWS_CHARS:
-        body = body[:NEWS_CHARS].rsplit(" ", 1)[0].rstrip(" ,;:—–-") + "…"
-    return {"version": version, "date": str(release.get("published_at") or "")[:10], "title": title, "text": body}
+    return {"version": version, "date": str(release.get("published_at") or "")[:10], "title": title,
+            **news_excerpt(body, text)}
 
 
 def recent(lang: str, count: int = 6) -> list[dict]:

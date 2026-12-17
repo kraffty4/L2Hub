@@ -331,6 +331,7 @@ const stopAny = () => (last.running ? call(api.stop(last.running)) : last.dbAlon
 $('dockStop').onclick = stopAny;
 
 async function poll() {
+  const wasStarting = geoPage.starting();
   try {
     last = await api.state(selected);
     // Запущена другая хроника — её состояние для панели сеанса и «Мой мир»: раз в 3 с хватит.
@@ -361,7 +362,7 @@ async function poll() {
       else if (job.action === 'pack') toast(`${byId(job.chronicle)?.name}: клиент для друзей собран — «Друзья» → «Открыть папку».`);
       else if (job.action === 'build') toast(`${byId(job.chronicle)?.name}: сервер собран с модулем фантомов.`);
       else if (job.action === 'install') toast(`${byId(job.chronicle)?.name}: сервер установлен. Осталось указать папку клиента.`);
-      else if (job.action === 'geodata') toast(`${byId(job.chronicle)?.name}: геодата готова — подхватится при следующем запуске сервера.`);
+      else if (job.action === 'geodata') toast(job.warning || geoPage.done(job), !!job.warning);
       else if (job.action === 'l2solo_update') toast(`${byId(job.chronicle)?.name}: L2Solo обновлён. Новый код заработает со следующего запуска сервера, базу L2Solo перенесёт сам.`);
       else if (job.action === 'update') { toast('Установщик запущен — L2Hub закрывается, откроется уже новым.'); if (!DEV) setTimeout(() => api.close(), 1500); }
       else if (job.action === 'maps') { toast('Подложка карты готова.'); window.worldMapReload?.(); }
@@ -380,7 +381,8 @@ async function poll() {
   renderPlay();
   renderHealth();
   if (byId(selected)?.installed) renderMain();
-  if (ctab === 'over' && tick % 15 === 1) renderOverviewCards();
+  if (ctab === 'over' && (tick % 15 === 1 || wasStarting !== geoPage.starting())) renderOverviewCards();
+  if (ctab === 'geo') geoPage.tick();
   if (window.worldTick) window.worldTick(); // «Мой мир»: шапка, свежесть, смена хроники и сервера
 }
 
@@ -598,18 +600,20 @@ window.addEventListener('resize', applyCompact);
 function showCtab(name) {
   const c = byId(selected);
   if (name !== 'over' && !c?.installed) name = 'over';
+  if (name === 'geo' && profiles[selected]?.type !== 'mobius') name = 'over';
   if (name === 'set' && profiles[selected]?.type === 'l2solo') { // их ini не правим из окна: настройки L2Solo — в его пульте
     openPanel('panel');
     return;
   }
   ctab = name;
   store('ctab', name);
-  document.querySelectorAll('.ctab').forEach((t) => t.classList.toggle('on', t.dataset.ctab === name));
+  document.querySelectorAll('.ctab').forEach((t) => t.classList.toggle('on', t.dataset.ctab === (name === 'geo' ? 'over' : name)));
   document.querySelectorAll('.cpane').forEach((x) => x.classList.toggle('on', x.id === 'cpane-' + name));
   applyCompact();
   $('sec-chron').classList.toggle('in-set', name === 'set');
   clearInterval(logTimer);
   if (name === 'over') renderOverviewCards();
+  if (name === 'geo') geoPage.open();
   if (name === 'set') loadSchema();
   if (name === 'chars') renderChars();
   if (name === 'backups') renderBackups();
@@ -687,15 +691,33 @@ async function renderOverviewCards() {
 // поэтому у задачи есть «Остановить»: готовые регионы остаются, следующий запуск продолжит с места.
 const fmtMin = (n) => (n >= 90 ? `${Math.round(n / 60)} ч` : `${n} мин`);
 function geoCard(id, g) {
-  if (!g?.ok || (!g.source && !g.files)) return '';
+  if (!g?.ok || (!g.source && !g.files && !g.warning)) return '';
   const job = last.job && last.job.chronicle === id && last.job.action === 'geodata' && !last.job.done ? last.job : null;
   const src = g.source;
   let dot = 'on', big = `<b>${g.files}</b>регионов`, m = 'мобы обходят стены и ходят по рельефу', btn = '';
   if (job) {
     dot = 'starting';
-    big = src?.kind === 'client' ? 'Строю…' : 'Скачиваю…';
+    big = 'Идёт работа…';
     m = esc(job.step);
-    btn = `<button class="sbtn" id="geoStop"${job.cancelled ? ' disabled' : ''}>${job.cancelled ? 'Останавливаю…' : 'Остановить'}</button>`;
+    if (job.geo?.op !== 'switch') btn = `<button class="sbtn" id="geoStop" data-job="${job.id}"${job.cancelled ? ' disabled' : ''}>${job.cancelled ? 'Останавливаю…' : 'Остановить'}</button>`;
+  } else if (g.restore) {
+    dot = 'bad';
+    big = '<span style="color:var(--bad)">Смена геодаты прервалась. Верни прежний набор до запуска сервера.</span>';
+    m = esc(g.restore);
+    btn = `<button class="sbtn primary" id="geoRecover" data-name="${esc(g.restore)}">Вернуть набор</button>`;
+  } else if (g.available && geoPage.starting()) {
+    dot = 'starting';
+    big = 'Сервер запускается';
+    m = `Регионов ${g.files}`;
+  } else if (src?.kind === 'recipe') {
+    if (g.files !== g.expected || g.outdated) {
+      dot = 'bad';
+      m = g.outdated ? 'Рецепт изменился. Верни штатный набор и собери исправленный заново.'
+        : 'Состав набора отличается от рецепта. Верни штатный набор и проверь файлы.';
+    } else if (g.skipped?.length) {
+      dot = 'nokey';
+      m = '<span>' + 'Часть исправлений пропущена. Сохранены штатные регионы.' + '</span> ' + esc(g.skipped.join(', '));
+    }
   } else if (src && g.files < (g.expected || 1)) {
     dot = 'bad';
     big = g.files ? `<b>${g.files}</b>из ${g.expected}` : 'Нет';
@@ -711,9 +733,23 @@ function geoCard(id, g) {
       btn = `<button class="sbtn primary" id="geoGet">${g.files ? 'Достроить' : 'Построить'}</button>`;
     }
   }
+  if (g.warning) {
+    dot = 'bad';
+    m += `<div role="alert" style="color:var(--warn);overflow-wrap:anywhere">${esc(g.warning)}</div>`;
+  }
+  if (profiles[id]?.type === 'mobius' && g.available) {
+    const locked = !job && (busy() || last.running === id);
+    const action = btn && !locked ? `<div class="want-row">${btn}</div>` : '';
+    return `<div class="ocard geo"><button class="geo-open"><h3><span class="dot ${dot}"></span>Геодата</h3>
+      <div class="big">${big}</div><div class="m">${m}</div><span class="go">Наборы геодаты →</span></button>${action}</div>`;
+  }
   return `<div class="ocard geo"><h3><span class="dot ${dot}"></span>Геодата</h3><div class="big">${big}</div><div class="m">${m}</div>${btn ? `<div class="want-row">${btn}</div>` : ''}</div>`;
 }
 function bindGeo(id) {
+  const open = document.querySelector('.geo-open');
+  if (open) open.onclick = () => { if (selected === id) showCtab('geo'); };
+  const recover = $('geoRecover');
+  if (recover) recover.onclick = () => geoPage.recover(id, recover.dataset.name);
   const get = $('geoGet');
   if (get) get.onclick = async () => {
     get.disabled = true;
@@ -726,9 +762,9 @@ function bindGeo(id) {
   const stop = $('geoStop');
   if (stop) stop.onclick = async () => {
     stop.disabled = true;
-    const r = await api.cancel_job();
+    const r = await api.cancel_job(Number(stop.dataset.job));
     if (!r.ok) return toast(r.error, true);
-    toast('Останавливаю — готовые регионы сохранятся.');
+    toast('Останавливаю…');
   };
 }
 
@@ -998,14 +1034,34 @@ async function renderAppPage() {
     + `<span style="border:0">готово ${r.plan.filter((x) => x.ready).length} из ${r.plan.length}</span>`;
   // Список версий: по-русски — строки CHANGELOG.md, в английском окне — английские заметки релизов (api.release_news):
   // CHANGELOG ведётся только по-русски, и переводчик окна такие тексты не берёт.
-  if (L2I18N.lang !== 'en') {
-    $('aboutNews').innerHTML = r.news.map((n) => `<li><b>${esc(n.version)}</b><span>${esc(n.text)}</span></li>`).join('');
-    return;
-  }
-  const n = await api.release_news(6, L2I18N.lang);
-  const items = (n && n.items) || [];
-  $('aboutNews').innerHTML = items.map((x) => `<li><b>${esc(x.version)}</b><span>${x.title ? `<em>${esc(x.title)}.</em> ` : ''}${esc(x.text)}</span></li>`).join('');
-  $('aboutNewsNote').hidden = items.length > 0;
+  const english = L2I18N.lang === 'en';
+  const items = english ? (await api.release_news(6, 'en'))?.items || [] : r.news;
+  $('aboutNewsNote').hidden = !english || items.length > 0;
+  // Сам список исключён из автоперевода. В старом английском кэше есть только выдержка.
+  $('aboutNews').innerHTML = items.map((x) => {
+    const action = !x.notes ? 'Страница релиза' : x.truncated ? 'Читать полностью' : '';
+    return `<li><button type="button"><b>${esc(x.version)}</b><span>${x.title ? `<em>${esc(x.title)}.</em> ` : ''}${esc(x.text)}${action ? ` <strong>${esc(L2I18N.tr(action))} ›</strong>` : ''}</span></button></li>`;
+  }).join('');
+  $('aboutNews').querySelectorAll('button').forEach((button, i) => {
+    const item = items[i];
+    button.onclick = async () => {
+      if (!item.notes) return call(api.update_page(item.version));
+      const closed = askModal({ title: `L2Hub ${esc(item.version)}`, ok: 'Закрыть', cancel: false,
+        body: `<p class="note" translate="no" tabindex="0">${esc(item.notes)}</p>` });
+      const box = $('uiModalBox');
+      // В CHANGELOG есть промежуточные версии без отдельной публикации на GitHub.
+      if (english || upd?.latest === item.version) {
+        const link = document.createElement('button');
+        link.className = 'sbtn';
+        link.textContent = 'Страница релиза';
+        link.onclick = () => call(api.update_page(item.version));
+        box.querySelector('.row2').prepend(link);
+      }
+      resizeUpdateNotes(box);
+      await closed;
+      button.focus();
+    };
+  });
 }
 function renderAppSettings() {
   document.querySelectorAll('[data-set]').forEach((b) => b.setAttribute('aria-checked', String(!!appSet[b.dataset.set])));
@@ -1735,14 +1791,33 @@ document.querySelectorAll('.tab').forEach((t) => (t.onclick = () => {
   if (t.dataset.tab === 'all') { renderFiles(); renderKeys(); }
 }));
 $('discardBtn').onclick = () => { edits = {}; renderBasic(); renderFiles(); renderKeys(); updatePending(); };
+// Общая подсказка для «Всех ключей», выключателей, режимов и пресетов.
+function gameOn(id) {
+  const game = window.compsOf(id)?.game;
+  return game ? game.state === 'on' || game.state === 'starting' : last.running === id;
+}
+
+function huntersTiming(id) {
+  return gameOn(id) ? 'Сервер применит настройки в течение 10 секунд.' : 'Настройки вступят в силу при запуске сервера.';
+}
+
+function settingsTiming(id, list) {
+  if (!gameOn(id)) return 'Настройки вступят в силу при запуске сервера.';
+  const live = list.filter(s => s.file === 'PhantomHunters.ini' && !s.restart);
+  if (!live.length) return 'Перезапусти сервер, чтобы применить настройки.';
+  if (live.length === list.length) return huntersTiming(id);
+  return 'Сервер прочитает PhantomHunters.ini в течение 10 секунд. Для остальных изменений может понадобиться перезапуск.';
+}
+
 $('saveBtn').onclick = async () => {
   const list = Object.entries(edits).map(([id, value]) => { const k = KEYS[id]; return { part: k.part, file: k.file, key: k.key, value }; });
   if (!list.length) return toast('Изменений нет.');
-  const r = await api.save_settings(selected, list);
+  const id = selected;
+  const r = await api.save_settings(id, list);
   if (!r.ok) return toast(`Не сохранено: ${r.error}`, true);
   edits = {};
   await loadSchema();
-  toast(`Сохранено ${r.saved} правок в ${r.files} файл(ах). Бэкап: ${r.backup}` + (last.running === selected ? '. Перезапусти гейм-сервер, чтобы применить.' : ''));
+  toast(`Сохранено ${r.saved} правок в ${r.files} файл(ах). ${settingsTiming(id, list)} Бэкап: ${r.backup}`);
 };
 
 // ---------- Окно ----------

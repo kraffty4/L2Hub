@@ -9,6 +9,22 @@
       "sha256": "b0cb80156f49b88f1291a71e181514c97f86de56101f45c8eea57c04b2eaab6a",
       "regions": 203
     },
+    "l2jgeo_h5_fixed": {
+      "kind": "recipe", "title": "L2J Geodata с исправлениями High Five", "regions": 203,
+      "recipe": {
+        "base": "l2jgeo_h5",
+        "base_sha256": "eba924a51b3c9b4c93b506b734c9d7128befb116c8a1291f23fb2cd19f5ba481",
+        "result_sha256": "71d85d2ff84693d2db5365a93fa8e1df80e8f88bdb8fcd86ae57607e6bbd36d7",
+        "client": {
+          "17_10": {
+            "sha256": "e07b0cd519c0d1cdd890ee674b89b297dcd6f338c136f7fba2f53ab8d452927a",
+            "reason": "Стадионы. Ближайший пол в пределах 32 единиц у 24 из 24 точек участников вместо 12.",
+            "evidence": "docs/GEODATA_H5.md#17_10"
+          }
+        },
+        "cells": {}
+      }
+    },
     "l2jgeo_interlude": {
       "title": "L2J Geodata Project, ветка Interlude (GitHub ChaosPaladin/l2j-geodata-project)",
       "url": "https://github.com/ChaosPaladin/l2j-geodata-project/archive/fcd5c637821154a0a7aefc52760b7678e9a34d16.zip",
@@ -23,7 +39,7 @@
     }
   },
   "chronicles": {
-    "ct26_highfive": {"default": "l2jgeo_h5", "alternatives": ["client"]},
+    "ct26_highfive": {"default": "l2jgeo_h5", "alternatives": ["client", "l2jgeo_h5_fixed"]},
     "epilogue": {"default": "l2jgeo_h5", "alternatives": ["h5_client"]},
     "interlude": "l2jgeo_interlude",
     "classic_tales": "client",

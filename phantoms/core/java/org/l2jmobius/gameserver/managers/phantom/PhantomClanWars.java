@@ -766,6 +766,7 @@ public final class PhantomClanWars
 		{
 			PhantomCompat.endWar(low, high);
 		}
+		PhantomWarContacts.forgetWar(war.low, war.high);
 
 		final int killsLow = war.killsLow.get();
 		final int killsHigh = war.killsHigh.get();
@@ -804,6 +805,7 @@ public final class PhantomClanWars
 		{
 			PhantomCompat.endWar(low, high);
 		}
+		PhantomWarContacts.forgetWar(war.low, war.high);
 		LOGGER.info(getClass().getSimpleName() + ": war of " + war.lowName + " and " + war.highName + " dropped (" + (low == null ? war.lowName + " is gone" : high == null ? war.highName + " is gone" : "not at war in Mobius any more") + "), " + war.killsLow + ":" + war.killsHigh + ".");
 		if ((low == null) != (high == null))
 		{

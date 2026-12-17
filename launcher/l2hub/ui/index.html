@@ -10,6 +10,7 @@
   const UI_VERSION = new URLSearchParams(location.search).get('v') || Date.now();
   document.write('<link rel="stylesheet" href="styles.css?v=' + UI_VERSION + '">');
   document.write('<link rel="stylesheet" href="settings.css?v=' + UI_VERSION + '">');
+  document.write('<link rel="stylesheet" href="geodata.css?v=' + UI_VERSION + '">');
   document.write('<link rel="stylesheet" href="monitor.css?v=' + UI_VERSION + '">');
   document.write('<link rel="stylesheet" href="themes.css?v=' + UI_VERSION + '">');
   document.write('<link rel="stylesheet" href="retro.css?v=' + UI_VERSION + '">');
@@ -112,6 +113,7 @@
           </div>
 
           <div class="cpanes">
+            <div class="cpane" id="cpane-geo"></div>
             <div class="cpane on" id="cpane-over">
               <div class="health">
                 <div class="health-head"><span class="dot" id="hDot"></span><span class="sum" id="hSum"></span><span class="sub" id="hSub"></span>
@@ -308,7 +310,7 @@
     <span class="dver" id="footVer"></span>
   </div>
 </div>
-<script>document.write('<script src="settings.js?v=' + UI_VERSION + '"><\/script><script src="monitor.js?v=' + UI_VERSION + '"><\/script>');</script>
-<script>document.write('<script src="app.js?v=' + UI_VERSION + '"><\/script><script src="l2solo.js?v=' + UI_VERSION + '"><\/script><script src="worldmap.js?v=' + UI_VERSION + '"><\/script><script src="world.js?v=' + UI_VERSION + '"><\/script><script src="gmshop.js?v=' + UI_VERSION + '"><\/script>');</script>
+<script>document.write('<script src="world_builder.js?v=' + UI_VERSION + '"><\/script><script src="settings.js?v=' + UI_VERSION + '"><\/script><script src="monitor.js?v=' + UI_VERSION + '"><\/script>');</script>
+<script>document.write('<script src="geodata.js?v=' + UI_VERSION + '"><\/script><script src="app.js?v=' + UI_VERSION + '"><\/script><script src="l2solo.js?v=' + UI_VERSION + '"><\/script><script src="worldmap.js?v=' + UI_VERSION + '"><\/script><script src="world.js?v=' + UI_VERSION + '"><\/script><script src="gmshop.js?v=' + UI_VERSION + '"><\/script>');</script>
 </body>
 </html>

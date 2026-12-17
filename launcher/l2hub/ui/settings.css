@@ -50,6 +50,7 @@ button.prow-m { cursor: pointer; }
 .schedule-controls .field { font-size: 12px; }
 .schedule-controls .field[type="time"], .schedule-controls select.field { width: 7em; max-width: 100%; color-scheme: dark; }
 .schedule-controls .field:not([type="time"]):not([data-schedule-day]) { width: min(100%, 340px); }
+.schedule-controls > .field[type="number"][data-schedule-value] { width: 9em; max-width: 100%; }
 .schedule-days label { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; font-size: 12px; }
 .schedule-days input { accent-color: var(--gold); }
 .schedule-recurring-row .schedule-controls { flex-basis: 210px; }
@@ -157,3 +158,48 @@ button.prow-m { cursor: pointer; }
 .pult .files { overflow-x: hidden; }
 .pult .kv { grid-template-columns: minmax(0, 1fr) 170px 28px; }
 .pult .netgrid { padding: 12px 14px; }
+
+/* Пресеты используют те же карточки, заголовки и кнопки, что и остальной пульт. */
+.live-cards { container-type: inline-size; }
+@container (max-width: 555px) {
+  .live-cards .mcard { grid-column: span 2; position: relative; }
+  .live-cards b { padding-right: 48px; }
+  .live-cards small { position: absolute; right: 8px; top: 9px; }
+}
+@container (max-width: 340px) { .live-cards .mcard { grid-column: span 4; } }
+.live-cards small { margin-top: auto; color: var(--gold-hi); font-size: 12px; }
+.modal .live-warning { margin-bottom: 12px; }
+.live-count { font-size: 13px; }
+.live-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.live-actions .spacer { flex: 1; }
+.live-actions .w-link, [data-open-live] { font-size: 12px; }
+[data-open-live], .live-warning { margin-top: 8px; }
+.live-result { font-size: 12px; color: var(--muted); }
+.live-result.changed { color: var(--gold-hi); }
+.prow details summary, .ppage details.phint summary { cursor: pointer; }
+.prow details .prow-t { display: list-item; }
+.prow details code { font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
+
+/* Черновик мира внутри обычной страницы пульта. Ширина зависит и от панели нагрузки. */
+[data-open-builder] { margin: 8px 14px 0 0; font-size: 12px; }
+.world-builder { container-type: inline-size; }
+.world-builder .mcard { min-height: 54px; justify-content: space-between; }
+.world-builder .mcard span, .wb-actions [aria-pressed="true"] { color: var(--gold-hi); }
+.world-builder .mcards { margin-bottom: 8px; }
+.wb-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.wb-actions .knum { width: 80px; }
+.wb-actions .w-link { font-size: 12px; }
+.wb-tabs .on, .wb-actions [aria-pressed="true"] { border-color: var(--gold); background: var(--sel); }
+.wb-keys, .world-builder code { overflow-wrap: anywhere; color: var(--muted); font-size: 11px; }
+.world-builder .live-result { overflow-wrap: anywhere; }
+@container (max-width: 540px) {
+  .world-builder .mcards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .world-builder .mcard { flex-direction: row; align-items: center; min-height: 36px; }
+  .world-builder .prow { grid-template-columns: minmax(0, 1fr) minmax(0, auto); row-gap: 4px; }
+  .wb-actions { grid-column: 1 / -1; justify-content: flex-end; }
+}
+
+.wb-delta { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13px; color: var(--text-2); border-bottom: 1px solid var(--line-2); padding: 5px 0; }
+.wb-delta > span:last-child { white-space: nowrap; }
+.wb-delta b { color: var(--gold-hi); }
+.wb-files { font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; color: var(--text-2); margin-bottom: 12px; }

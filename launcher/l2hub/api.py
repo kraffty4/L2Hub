@@ -23,8 +23,8 @@ from pathlib import Path
 
 import psutil
 
-from . import __version__, appsettings, backups, brain, builder, catalog, clients, clientsys, configs, feedback, forum, friendpack, geodata, geosets, gmshop, health, i18n, l2ini, l2solo, machine, modes, monitor, network, paths, report, runtimes, servers, society, space, updates, wipe, worldtiles
-from . import event_schedule, population
+from . import __version__, appsettings, backups, brain, builder, catalog, clients, clientsys, configs, feedback, forum, friendpack, geodata, geosets, gmshop, health, i18n, l2ini, l2solo, live_presets, machine, modes, monitor, network, paths, report, runtimes, servers, society, space, updates, wipe, worldtiles
+from . import event_schedule, population, world_changes, world_recipes
 
 CHAR_NAME_RE = re.compile(r"^[A-Za-z0-9_\-А-Яа-яЁё]{1,35}$")  # кириллица — для имён на La2offline
 ACCESS_LEVELS = {0: "Игрок", 70: "Admin", 100: "Master"}  # Mobius; у другой сборки — "accessLevels" в профиле
@@ -243,6 +243,7 @@ class Job:
         self.cancelled = False      # Api.cancel_job: долгий шаг сам смотрит job_cancelled()
         self.error = None
         self.warning = ""           # job_warn: задача прошла, но что-то по дороге не вышло — окно покажет в итоге
+        self.geo = None
         self.client_import = None
         self.done = False
 
@@ -253,7 +254,7 @@ class Job:
                 self.index, self.step, self.detail, self.frac = i, label, "", 0.0
                 fn()
         except Exception as e:  # noqa: BLE001 — ошибку показываем пользователю как есть
-            self.error = str(e) or e.__class__.__name__
+            self.error = str(e) or ("Операция остановлена." if isinstance(e, geodata.Cancelled) else e.__class__.__name__)
             if not isinstance(e, geodata.Cancelled):
                 traceback.print_exc()
             if self.on_error:
@@ -268,10 +269,10 @@ class Job:
     def as_dict(self) -> dict:
         return {
             "id": self.id, "chronicle": self.chronicle_id, "action": self.action,
-            "step": f"{self.step} {self.detail}" if self.detail and not self.done else self.step,
+            "step": self.step + ((" · " if self.geo else " ") + self.detail if self.detail and not self.done else ""),
             "progress": (self.index + (1 if self.done else self.frac)) / max(1, len(self.steps)),
             "error": self.error, "done": self.done, "cancelled": self.cancelled, "warning": self.warning,
-            "clientImport": self.client_import,
+            "clientImport": self.client_import, **({"geo": self.geo.copy()} if self.geo else {}),
         }
 
 
@@ -287,6 +288,7 @@ class Api:
         self._update = None  # updates.check() за сеанс: GitHub не дёргаем на каждое открытие настроек
         self._fresh: dict = {}  # mobius_freshness: хроника → (когда спросили, ответ) — GitLab не чаще раза в час
         self._lock = threading.Lock()
+        self._world_plan: world_changes.Plan | None = None
 
     # ---------- Окно ----------
 
@@ -366,7 +368,9 @@ class Api:
         try:
             log = paths.CHANGELOG.read_text(encoding="utf-8")
             for m in re.finditer(r"^- \*\*(\d+\.\d+\.\d+)\*\* · (\S+) — (.+)$", log, re.MULTILINE):
-                items.append({"version": m.group(1), "date": m.group(2), "text": m.group(3)})
+                # В местном журнале <папка> и подобные параметры команд — часть текста, не HTML.
+                notes = m.group(3).replace("**", "").replace("`", "")
+                items.append({"version": m.group(1), "date": m.group(2), **updates.news_excerpt(notes)})
                 if len(items) >= news:
                     break
         except OSError:
@@ -427,7 +431,7 @@ class Api:
 
     # ---------- Действия ----------
 
-    def _start_job(self, chronicle_id: str, action: str, steps: list, on_error=None) -> dict:
+    def _start_job(self, chronicle_id: str, action: str, steps: list, on_error=None, *, geo=None, only_db=False) -> dict:
         with self._lock:
             if self._job and not self._job.done:
                 if self._job.action == "geodata":
@@ -440,7 +444,11 @@ class Api:
             # под работающим миром (аудит 2026-11-09).
             if action in ("stop", "restart") and other and other != chronicle_id:
                 return {"ok": False, "error": f"Сейчас работает {other}, а не {chronicle_id}: останавливай и перезапускай её."}
+            if not only_db and action in ("start", "restart") and (reason := world_changes.start_blocker(catalog.profile(chronicle_id))):
+                return {"ok": False, "error": reason}
+            self._world_plan = None
             self._job = Job(chronicle_id, action, steps, on_error)
+            self._job.geo = geo
             threading.Thread(target=self._job.run, daemon=True).start()
             return {"ok": True}
 
@@ -450,6 +458,12 @@ class Api:
             if only_db:
                 return {"ok": False, "error": "У L2Solo база встроена в сервер (SQLite): отдельно она не запускается."}
             return self._start_job(chronicle_id, "start", l2solo.play_steps(p, with_client, backups.auto))
+        if not only_db and p.get("server") and geosets.declared(p) and catalog.server_dir(p).is_dir():
+            try:
+                with geosets.start_guard(p):
+                    pass  # ранний отказ до старта базы, при самом запуске проверим ещё раз
+            except (RuntimeError, OSError) as exc:
+                return {"ok": False, "error": str(exc)}
         steps = [("Запускаю базу…", lambda: servers.start_db(p, note=job_note))]
         # Бэкап перед запуском: дамп MariaDB — когда она уже поднята, папку La2offline — пока его база выключена.
         steps.insert(0 if servers.own_db(p) else 1, ("Бэкап базы…", lambda: backups.auto(p)))
@@ -474,6 +488,8 @@ class Api:
             ]
         if with_client and not only_db:
             steps.append(("Запускаю клиент…", lambda: servers.start_client(p)))
+        if only_db:
+            return self._start_job(chronicle_id, "start", steps, only_db=True)
         return self._start_job(chronicle_id, "start", steps)
 
     def stop(self, chronicle_id: str, stop_db: bool = True) -> dict:
@@ -1862,20 +1878,95 @@ class Api:
 
     def geodata_status(self, chronicle_id: str) -> dict:
         """Карточка «Геодата»: файлов .l2j, сколько ждём, откуда берём (скачать или из клиента), оценка времени."""
-        return {"ok": True, **geodata.status(catalog.profile(chronicle_id))}
-
-    def geodata_get(self, chronicle_id: str) -> dict:
         p = catalog.profile(chronicle_id)
-        src = geodata.source(p)
-        if not src:
+        available = bool(geosets.declared(p))
+        return {"ok": True, "available": available, **geodata.status(p),
+                "restore": geosets.recovery_name(p) if available else None}
+
+    def geodata_sets(self, chronicle_id: str) -> dict:
+        """Варианты одной хроники. Полная проверка файлов — отдельным заданием."""
+        p = catalog.profile(chronicle_id)
+        if not geosets.declared(p):
+            return {"ok": False, "available": False, "error": "У этой хроники нет наборов геодаты."}
+        try:
+            rows = geosets.sets(p)
+            for row in rows:
+                src = geodata.set_source(row["name"]) if row["declared"] else None
+                if src and src["kind"] == "recipe":
+                    recipe = src["recipe"]
+                    row.update(base=recipe["base"], replacements=list(recipe["client"]), edits=list(recipe["cells"]))
+                elif src:
+                    row.update(download=src.get("size"))
+            return {"ok": True, "sets": rows, "restore": geosets.recovery_name(p),
+                    "running": bool(geosets.game_running(p) or servers.part_process(p, "login"))}
+        except (RuntimeError, ValueError, OSError) as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def _geo_job(self, p: dict, op: str, label: str, fn, **info) -> dict:
+        if not geosets.declared(p):
+            return {"ok": False, "error": "У этой хроники нет наборов геодаты."}
+        if op != "check":
+            try:
+                geosets.require_stopped(p)
+            except RuntimeError as exc:
+                return {"ok": False, "error": str(exc)}
+
+        def run():
+            result = fn()
+            if op == "check":
+                info["report"] = result
+            elif op == "add":
+                info["name"] = result
+
+        info["op"] = op
+        return self._start_job(p["id"], "geodata", [(label, run)], geo=info)
+
+    def geodata_get(self, chronicle_id: str, name: str | None = None) -> dict:
+        p = catalog.profile(chronicle_id)
+        active = geodata.active_set(p)
+        name = name or active or geodata.chronicle_sets(chronicle_id)[0]
+        if name not in geosets.declared(p):
             return {"ok": False, "error": "Откуда брать геодату для этой хроники, L2Hub не знает"}
-        if src["kind"] == "download":
-            steps = [("Геодата:", lambda: geodata.download(p, job_note, job_cancelled))]
-        elif src["kind"] == "copy":  # активный набор — копия набора другой хроники (geosets.py, geodata.json)
-            steps = [("Геодата:", lambda: geosets.fetch(p, None, job_note, job_cancelled))]
-        else:
-            steps = [("Геодата из клиента:", lambda: geodata.build(p, job_note, job_cancelled))]
-        return self._start_job(chronicle_id, "geodata", steps)
+        if name == active and geodata.set_source(name)["kind"] == "recipe":
+            return {"ok": False, "error": "Для пересборки по рецепту сначала переключись на штатный набор."}
+        return self._geo_job(p, "get", "Подготовка геодаты",
+                             lambda: geosets.page_fetch(p, name, job_note, job_cancelled), name=name)
+
+    def geodata_check(self, chronicle_id: str, folder: str) -> dict:
+        p = catalog.profile(chronicle_id)
+        return self._geo_job(p, "check", "Проверка папки",
+                             lambda: geosets.check_folder(p, Path(folder), job_note, job_cancelled), folder=folder)
+
+    def geodata_add(self, chronicle_id: str, check_id: int) -> dict:
+        # Отчёт берём только из своего завершённого задания. Пути и контрольной сумме из окна не доверяем.
+        job = self._job
+        if (not job or job.id != check_id or job.chronicle_id != chronicle_id or not job.done or job.error
+                or job.cancelled or not job.geo or job.geo.get("op") != "check" or not job.geo["report"]["ok"]):
+            return {"ok": False, "error": "Сначала проверь папку геодаты."}
+        p = catalog.profile(chronicle_id)
+        folder = job.geo["folder"]
+        return self._geo_job(p, "add", "Добавление набора",
+                             lambda: geosets.add_folder(p, Path(folder), job.geo["report"], job_note, job_cancelled),
+                             folder=folder)
+
+    def _recycle_owner(self) -> int:
+        """Получить HWND после проверки файлов. За время проверки окно могли свернуть или пересоздать."""
+        form = getattr(self._window, "native", None)
+        if not form or not form.IsHandleCreated or form.IsDisposed or not form.Visible or self._window_state() == "Minimized":
+            return 0
+        from . import winframe
+        return winframe.hwnd(self._window)
+
+    def geodata_remove(self, chronicle_id: str, name: str, title: str, size: int) -> dict:
+        p = catalog.profile(chronicle_id)
+        return self._geo_job(p, "remove", "Убираю набор в Корзину…",
+                             lambda: geosets.remove_custom(p, name, title, size, job_cancelled, self._recycle_owner),
+                             name=name)
+
+    def geodata_switch(self, chronicle_id: str, name: str, previous: str | None) -> dict:
+        p = catalog.profile(chronicle_id)
+        return self._geo_job(p, "switch", "Смена набора геодаты",
+                             lambda: geosets.page_switch(p, name, previous), name=name)
 
     # ---------- Обновления L2Hub (updates.py) ----------
 
@@ -1893,9 +1984,15 @@ class Api:
             return {"ok": True, "items": None}
         return {"ok": True, "items": updates.recent("en", count)}
 
-    def update_page(self) -> dict:
-        """Страница последнего релиза в браузере — только адрес из ответа GitHub, только https://github.com/."""
-        page = (self._update or {}).get("page") or ""
+    def update_page(self, version: str = "") -> dict:
+        """Без номера — последний проверенный релиз. Из списка принимаем только номер, адрес строим сами."""
+        if version:
+            repo = updates.repo()
+            if not repo or not re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", version):
+                return {"ok": False, "error": "Страницы релиза нет"}
+            page = f"https://github.com/{repo}/releases/tag/v{version}"
+        else:
+            page = (self._update or {}).get("page") or ""
         if not page.startswith("https://github.com/"):
             return {"ok": False, "error": "Страницы релиза нет — сначала «Проверить»"}
         os.startfile(page)  # noqa: S606 — адрес релиза с GitHub
@@ -1911,10 +2008,11 @@ class Api:
                  ("Запускаю установщик…", lambda: updates.launch(got["path"]))]
         return self._start_job("", "update", steps)
 
-    def cancel_job(self) -> dict:
+    def cancel_job(self, job_id: int | None = None) -> dict:
         """Остановить долгую задачу (геодату, скачивание обновления): шаг сам смотрит job_cancelled() и сохраняет сделанное."""
         job = self._job
-        if not job or job.done or job.action not in ("geodata", "update"):
+        if (not job or job.done or job.action not in ("geodata", "update")
+                or (job_id is not None and job.id != job_id) or (job.geo and job.geo["op"] == "switch")):
             return {"ok": False, "error": "Останавливать нечего"}
         job.cancelled = True
         return {"ok": True}
@@ -1992,6 +2090,14 @@ class Api:
         p = catalog.profile(chronicle_id)
         state = modes.state(p)
         if state.get("ok"):
+            if presets := live_presets.describe(p, state["switches"]):
+                state["livePresets"] = presets
+            try:
+                if recipes := world_recipes.describe(p, state):
+                    world_changes.annotate(p, recipes)
+                    state["worldBuilder"] = recipes
+            except (OSError, ValueError, KeyError, TypeError, ET.ParseError):
+                pass  # Сценарии необязательны. Остальные настройки должны открываться.
             try:
                 pop = population.state(p, i18n.lang())
                 for x in pop["packs"]:
@@ -2000,6 +2106,45 @@ class Api:
             except (OSError, ValueError, KeyError, ET.ParseError):
                 state["population"] = None
         return state
+
+    def preview_world_changes(self, chronicle_id: str, revision: str, action: str, values: dict) -> dict:
+        """Выдать одноразовое подтверждение. Файлы и физические ключи определяет ядро."""
+        try:
+            with self._lock, configs.write_lock:
+                self._world_plan = None
+                if self._job and not self._job.done:
+                    raise ValueError("Дождись окончания текущей операции лаунчера.")
+                plan = world_changes.preview(catalog.profile(chronicle_id), revision, action, values)
+                self._world_plan = plan
+                return {"ok": True, **plan.summary()}
+        except (ValueError, KeyError, TypeError, OSError, OverflowError, ET.ParseError) as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def confirm_world_changes(self, chronicle_id: str, token: str) -> dict:
+        try:
+            with self._lock, configs.write_lock:
+                plan = self._world_plan
+                if not plan or plan.profile != chronicle_id or token != plan.token:
+                    raise ValueError("Это сравнение устарело. Проверь изменения заново.")
+                self._world_plan = None
+                if self._job and not self._job.done:
+                    raise ValueError("Дождись окончания текущей операции лаунчера.")
+                return {"ok": True, **world_changes.commit(catalog.profile(chronicle_id), plan)}
+        except (ValueError, KeyError, TypeError, OSError, OverflowError, ET.ParseError) as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def apply_live_preset(self, chronicle_id: str, preset: str, before: dict, keep: list) -> dict:
+        try:
+            if not isinstance(chronicle_id, str) or not chronicle_id:
+                raise ValueError("Не выбрана хроника для пресета.")
+            try:
+                p = catalog.profile(chronicle_id)
+            except KeyError:
+                return {"ok": False, "error": f"Хроника {chronicle_id} не установлена"}
+            result = live_presets.apply(p, preset, before, keep)
+        except (ValueError, TypeError, KeyError, OSError) as exc:
+            return {"ok": False, "error": str(exc)}
+        return {"ok": True, **result, "gameRunning": servers.part_process(p, "game") is not None}
 
     def set_population(self, chronicle_id: str, value: str) -> dict:
         """Набор населения у мира (population.py, docs/POPULATION.md): ключ L2HubPopulation; имена сменятся с запуска гейма."""
@@ -2011,7 +2156,8 @@ class Api:
 
     def set_mod_switch(self, chronicle_id: str, switch_id: str, value: bool) -> dict:
         try:
-            r = modes.set_switch(catalog.profile(chronicle_id), switch_id, bool(value))
+            with live_presets.write_lock:
+                r = modes.set_switch(catalog.profile(chronicle_id), switch_id, bool(value))
         except (ValueError, KeyError, FileNotFoundError) as e:
             return {"ok": False, "error": str(e)}
         return {"ok": True, **r, "restart": self.running() == chronicle_id}
@@ -2025,7 +2171,8 @@ class Api:
     def set_mod_switches(self, chronicle_id: str, values: dict) -> dict:
         """«Включить все» и «Выключить все» на странице настроек: {id выключателя: вкл}, одной записью."""
         try:
-            r = modes.set_switches(catalog.profile(chronicle_id), values)
+            with live_presets.write_lock:
+                r = modes.set_switches(catalog.profile(chronicle_id), values)
         except (ValueError, KeyError, FileNotFoundError) as e:
             return {"ok": False, "error": str(e)}
         return {"ok": True, **r, "restart": self.running() == chronicle_id}

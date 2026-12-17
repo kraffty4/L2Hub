@@ -17,8 +17,8 @@ import org.l2jmobius.gameserver.entity.zone.ZoneId;
 
 /**
  * Заказ кожи (HunterCraftOrders, раздел 4.162). Один резерв на заказчика. На тике охотника
- * обрабатываем только HELD. Повтор после обрыва внутри списания, изготовления или возврата запрещён:
- * по одному остатку в сумке нельзя доказать, что произошло до остановки.
+ * исполняем только HELD. Если запись прервана, первый тик освобождает заказчика.
+ * Повторять списание или выдачу по одному остатку в сумке нельзя.
  */
 final class PhantomCraftOrders
 {
@@ -32,24 +32,50 @@ final class PhantomCraftOrders
 
 	private enum Stage
 	{
-		DEBIT, HELD, CRAFT, REFUND, DONE, CANCELLED, EXPIRED
+		DEBIT, HELD, CRAFT, DELIVERY, PAYMENT, REFUND, DONE, CANCELLED, EXPIRED, UNRESOLVED
 	}
 
-	private record Order(Stage stage, int owner, int maker, long until, boolean workshop, UUID token)
+	/** Снимок идентификаторов при смене стадии. Ноль означает, что стопки ещё не было. */
+	private record Stacks(int wallet, int skins, int leather, int payment)
+	{
+		private static int id(Player player, int itemId)
+		{
+			final var item = player.getInventory().getItemByItemId(itemId);
+			return item == null ? 0 : item.getObjectId();
+		}
+
+		/** Если списали последнюю единицу, для сверки нужен прежний object_id. */
+		Stacks withPrevious(Stacks before)
+		{
+			return before == null ? this : new Stacks(wallet == 0 ? before.wallet : wallet, skins == 0 ? before.skins : skins,
+				leather == 0 ? before.leather : leather, payment == 0 ? before.payment : payment);
+		}
+
+		static Stacks capture(Player customer, Player maker)
+		{
+			return new Stacks(id(customer, 57), id(customer, SKIN), id(customer, LEATHER), maker == null ? 0 : id(maker, 57));
+		}
+	}
+
+	private record Order(Stage stage, int owner, int maker, long until, boolean workshop, UUID token, Stacks stacks)
 	{
 		String encode()
 		{
-			return stage + ":" + owner + ":" + maker + ":" + until + ":" + (workshop ? 1 : 0) + ":" + token;
+			final String prefix = stage + ":" + owner + ":" + maker + ":" + until + ":" + (workshop ? 1 : 0) + ":" + token;
+			return stacks == null ? prefix : prefix + ":2:" + FEE + ":" + SKINS + ":1:" + stacks.wallet + ":" + stacks.skins + ":" + stacks.leather + ":" + stacks.payment;
 		}
 
 		boolean closed()
 		{
-			return (stage == Stage.DONE) || (stage == Stage.CANCELLED) || (stage == Stage.EXPIRED);
+			return (stage == Stage.DONE) || (stage == Stage.CANCELLED) || (stage == Stage.EXPIRED) || (stage == Stage.UNRESOLVED);
 		}
 
 		Order move(Player customer, Stage next) throws SQLException
 		{
-			final Order changed = new Order(next, owner, maker, until, workshop, token);
+			// При разборе обрыва сохраняем исторические номера, не подменяем их нынешними.
+			final Stacks snapshot = ((next == Stage.UNRESOLVED) && (stacks != null)) ? stacks
+				: Stacks.capture(customer, World.getPlayer(maker)).withPrevious(stacks);
+			final Order changed = new Order(next, owner, maker, until, workshop, token, snapshot);
 			PhantomCraftLedger.save(customer, encode(), changed.encode());
 			LOGGER.info("PhantomCraftOrders: " + next + " " + token);
 			return changed;
@@ -64,12 +90,17 @@ final class PhantomCraftOrders
 	private static Order read(Player customer, String value)
 	{
 		final String[] parts = value.split(":");
-		if (parts.length == 6)
+		if ((parts.length == 6) || (parts.length == 14))
 		{
 			try
 			{
+				final Stacks stacks = parts.length == 6 ? null : new Stacks(Integer.parseInt(parts[10]), Integer.parseInt(parts[11]), Integer.parseInt(parts[12]), Integer.parseInt(parts[13]));
+				if ((stacks != null) && ((stacks.wallet < 0) || (stacks.skins < 0) || (stacks.leather < 0) || (stacks.payment < 0)))
+				{
+					return null;
+				}
 				final Order order = new Order(Stage.valueOf(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2]),
-					Long.parseLong(parts[3]), "1".equals(parts[4]), UUID.fromString(parts[5]));
+					Long.parseLong(parts[3]), "1".equals(parts[4]), UUID.fromString(parts[5]), stacks);
 				if ((order.owner == customer.getObjectId()) && (order.maker > 0) && (order.owner != order.maker) && (order.until > 0) && value.equals(order.encode()))
 				{
 					return order;
@@ -190,7 +221,7 @@ final class PhantomCraftOrders
 				return "";
 			}
 		}
-		final Order order = new Order(Stage.DEBIT, customer.getObjectId(), maker.getObjectId(), now + TERM, workshop, UUID.randomUUID());
+		final Order order = new Order(Stage.DEBIT, customer.getObjectId(), maker.getObjectId(), now + TERM, workshop, UUID.randomUUID(), Stacks.capture(customer, maker));
 		try
 		{
 			PhantomCraftLedger.save(customer, previous, order.encode());
@@ -255,7 +286,9 @@ final class PhantomCraftOrders
 	/** Тик охотника. При выключении после оформления возвращаем старый резерв, новых не принимаем. */
 	static void tick(Player customer, long now)
 	{
-		if (PhantomCraftLedger.read(customer).startsWith("HELD:"))
+		final String value = PhantomCraftLedger.read(customer);
+		if (value.startsWith("HELD:") || value.startsWith("DEBIT:") || value.startsWith("CRAFT:") || value.startsWith("REFUND:")
+			|| value.startsWith("DELIVERY:") || value.startsWith("PAYMENT:"))
 		{
 			advance(customer, now);
 		}
@@ -263,9 +296,24 @@ final class PhantomCraftOrders
 
 	private static synchronized void advance(Player customer, long now)
 	{
-		final Order order = held(customer);
-		if ((order == null) || !present(customer) || (order.workshop == PhantomManager.getInstance().isPhantom(customer)))
+		final Order order = read(customer, PhantomCraftLedger.read(customer));
+		if ((order == null) || order.closed() || !present(customer) || (order.workshop == PhantomManager.getInstance().isPhantom(customer)))
 		{
+			return;
+		}
+		if (order.stage != Stage.HELD)
+		{
+			// Метка сохранена перед действием. После аварии результат неоднозначен даже при совпадении остатков.
+			LOGGER.warning("PhantomCraftOrders: unresolved " + order.token + " stage=" + order.stage + " owner=" + order.owner
+				+ " maker=" + order.maker + " adena=" + FEE + " skins=" + SKINS + " leather=1 stacks=" + order.stacks);
+			try
+			{
+				order.move(customer, Stage.UNRESOLVED);
+			}
+			catch (SQLException | RuntimeException e)
+			{
+				failed(order, e);
+			}
 			return;
 		}
 		if ((now >= order.until) || !PhantomHuntersConfig.HUNTER_CRAFT_ORDERS)
@@ -295,14 +343,16 @@ final class PhantomCraftOrders
 			}
 			PhantomCraftLedger.verify(customer, SKIN, skins - amount);
 			maker.reduceCurrentMp(recipe.getStatUse()[0].getValue());
+			final Order delivery = crafting.move(customer, Stage.DELIVERY);
 			final long leather = count(customer, LEATHER);
 			if (PhantomCompat.addItem(customer, ItemProcessType.CRAFT, recipe.getItemId(), recipe.getCount(), maker) == null)
 			{
 				throw new SQLException("product not added");
 			}
 			PhantomCraftLedger.verify(customer, LEATHER, leather + 1);
+			final Order payment = delivery.move(customer, Stage.PAYMENT);
 			pay(maker);
-			crafting.move(customer, Stage.DONE);
+			payment.move(customer, Stage.DONE);
 		}
 		catch (SQLException | RuntimeException e)
 		{

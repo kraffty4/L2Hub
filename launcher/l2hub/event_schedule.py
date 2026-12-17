@@ -1,4 +1,4 @@
-"""Расписания Samurai Crow в штатных файлах сервера."""
+"""Расписания Samurai Crow и Олимпиады High Five в штатных файлах сервера."""
 
 import re
 import xml.etree.ElementTree as ET
@@ -14,22 +14,73 @@ SEASON_NAMES = {"LetterCollector": "Сбор букв", "LegendOfTheWaterTemple"
                 "LeonasDungeonEvent": "Подземелье Леоны", "ChefMonkeyEvent": "Шеф-обезьяна"}
 
 
-def _check_profile(profile: dict) -> None:
-    if (profile.get("chronicle") or profile["id"]) != "ess_crow" or modes.supported(profile):
-        raise ValueError("Расписание доступно только для Samurai Crow.")
+# High Five. В OlympiadManager список 3×3 хранит целые команды, в двух других очередях — игроков.
+# OlympiadCPeriod хранится в мс, рекомендован шаг 10 минут. За последние 10 минут заявки уже не принимаются.
+JAVA_INT_MAX = 2_147_483_647
+H5_FIELDS = {
+    # ключ: раздел, подпись, минимум, максимум
+    "OlympiadCPeriod": ("duration", "Продолжительность соревнований, мин", 20, 1440),
+    "OlympiadClassedParticipants": ("queue", "Классовые бои, игроков одного класса", 2, JAVA_INT_MAX),
+    "OlympiadNonClassedParticipants": ("queue", "Внеклассовые бои, игроков", 2, JAVA_INT_MAX),
+    "OlympiadTeamsParticipants": ("queue", "Бои 3×3, команд", 2, JAVA_INT_MAX),
+    "OlympiadMinMatchesForPoints": ("ranking", "Минимум боёв за период", 1, JAVA_INT_MAX),
+    "HunterOlympiadLevel": ("hunters", "Уровень получения дворянства", 1, 85),
+    "HunterOlympiadMax": ("hunters", "Охотников в очереди и на арене, максимум", 0, JAVA_INT_MAX),
+    "HunterOlympiadChance": ("hunters", "Базовый шанс записи в минуту, %", 0, 100),
+}
 
 
 def ready(profile: dict) -> bool:
     """Сервер собран с патчем расписания (ess_crow 0284): в схеме осад есть атрибут minute. Без него минуты осады,
     время в окнах событий и предупреждения сервер не понимает, хотя файлы сохраняются."""
+    if (profile.get("chronicle") or profile["id"]) == "ct26_highfive":
+        return True  # расписание Олимпиады не зависит от патча осад Samurai Crow
     try:
         return b'name="minute"' in (catalog.server_dir(profile) / "game" / "data" / "xsd" / "SiegeSchedule.xsd").read_bytes()
     except OSError:
         return False
 
 
+def _olympiad(profile: dict, high_five: bool) -> dict | None:
+    hour = modes._read(profile, OLYMPIAD_FILE, "OlympiadStartTime")
+    minute = modes._read(profile, OLYMPIAD_FILE, "OlympiadMin")
+    days = modes._read(profile, OLYMPIAD_FILE, "OlympiadCompetitionDays")
+    if hour is None or minute is None or days is None:
+        return None
+    # В High Five при штатном месячном цикле сервер игнорирует список дней.
+    daily = high_five and (modes._read(profile, OLYMPIAD_FILE, "OlympiadUseCustomPeriodSettings") or "").lower() != "true"
+    selected = None
+    if not daily:
+        numbers = [int(day) for day in days.split(",") if day.strip()]
+        if any(not 1 <= day <= len(DAYS) for day in numbers):
+            raise ValueError("В OlympiadCompetitionDays укажите дни недели от 1 до 7.")
+        selected = list(dict.fromkeys(DAYS[day - 1] for day in numbers))
+    return dict(id="olympiad", title="Начало" if high_five else "Олимпиада", kind="olympiad",
+                time=f"{int(hour):02}:{int(minute):02}", days=selected)
+
+
+def _high_five(profile: dict) -> list[dict]:
+    clock = _olympiad(profile, True)
+    rows = []
+    for key, (kind, title, low, high) in H5_FIELDS.items():
+        file = "PhantomHunters.ini" if kind == "hunters" else OLYMPIAD_FILE
+        value = modes._read(profile, file, key)
+        if kind == "duration":
+            if not clock or value is None:
+                raise ValueError("В Olympiad.ini нет расписания Олимпиады High Five.")
+            value = f"{int(value) / 60000:g}"
+        if value is not None:
+            rows.append(dict(id=key, title=title, kind=kind, file=file, value=value, min=low, max=high,
+                             step=10 if kind == "duration" else 1))
+    return [clock, *rows]
+
+
 def state(profile: dict) -> list[dict]:
-    _check_profile(profile)
+    chronicle = profile.get("chronicle") or profile["id"]
+    if chronicle not in ("ess_crow", "ct26_highfive") or modes.supported(profile):
+        raise ValueError("Расписание доступно только для Samurai Crow и High Five.")
+    if chronicle == "ct26_highfive":
+        return _high_five(profile)
     rows = []
     try:
         file = configs._locate(catalog.server_dir(profile), "game", SIEGE_FILE)
@@ -46,13 +97,8 @@ def state(profile: dict) -> list[dict]:
         pass
     except ET.ParseError as error:
         raise ValueError(f"{SIEGE_FILE} — {error}") from error
-    olympiad_hour = modes._read(profile, OLYMPIAD_FILE, "OlympiadStartTime")
-    olympiad_minute = modes._read(profile, OLYMPIAD_FILE, "OlympiadMin")
-    olympiad_days = modes._read(profile, OLYMPIAD_FILE, "OlympiadCompetitionDays")
-    if olympiad_hour is not None and olympiad_minute is not None and olympiad_days is not None:
-        rows.append(dict(id="olympiad", title="Олимпиада", kind="olympiad",
-                         time=f"{int(olympiad_hour):02}:{int(olympiad_minute):02}",
-                         days=list(dict.fromkeys(DAYS[int(day) - 1] for day in olympiad_days.split(",") if day.strip()))))
+    if olympiad := _olympiad(profile, False):
+        rows.append(olympiad)
     calendar = modes.calendar(profile)
     for key, title in RECURRING.items():
         if key in calendar.get("pvp", {}):
@@ -101,19 +147,32 @@ def save(profile: dict, values: dict) -> dict:
         row = known[event]
         kind = row["kind"]
         if kind in ("siege", "olympiad"):
-            hour, minute = _clock(value["time"])
-            days = value["days"]
-            if (not isinstance(days, list) or not days or any(day not in DAYS for day in days)
-                    or (kind == "siege" and len(days) != 1)):
+            hour, minute = _clock(str(value.get("time", "")) if isinstance(value, dict) else "")
+            days = value.get("days")
+            if row["days"] is None:
+                if days is not None:
+                    raise ValueError("При стандартном цикле Олимпиада проходит каждый день.")
+            elif (not isinstance(days, list) or not days or any(day not in DAYS for day in days)
+                  or (kind == "siege" and len(days) != 1)):
                 raise ValueError("Выберите дни проведения события.")
             if kind == "siege":
                 edits.append(dict(part="game", file=SIEGE_FILE, key="schedule", value="", node="schedule",
                                   selector={"castleId": event.split(":")[1]},
                                   attributes={"day": days[0], "hour": str(int(hour)), "minute": str(int(minute))}))
             else:
-                edits.extend(dict(part="game", file=OLYMPIAD_FILE, key=key, value=val)
-                             for key, val in (("OlympiadStartTime", str(int(hour))), ("OlympiadMin", minute),
-                                              ("OlympiadCompetitionDays", ",".join(str(i) for i, d in enumerate(DAYS, 1) if d in days))))
+                clock = {"OlympiadStartTime": str(int(hour)), "OlympiadMin": minute}
+                if days:
+                    clock["OlympiadCompetitionDays"] = ",".join(str(i) for i, d in enumerate(DAYS, 1) if d in days)
+                edits.extend(dict(part="game", file=OLYMPIAD_FILE, key=key, value=val) for key, val in clock.items())
+        elif "min" in row:
+            if not re.fullmatch(r"[0-9]{1,10}", str(value)) or not row["min"] <= int(value) <= row["max"]:
+                raise ValueError(f"{row['title']} — укажите целое число от {row['min']} до {row['max']}.")
+            number = int(value)
+            if kind == "duration":
+                if number % row["step"]:
+                    raise ValueError("Продолжительность соревнований задаётся с шагом 10 минут.")
+                number *= 60000
+            edits.append(dict(part="game", file=row["file"], key=event, value=str(number)))
         else:
             value = str(value).strip()
             if kind == "cron" and not _cron_ok(value):

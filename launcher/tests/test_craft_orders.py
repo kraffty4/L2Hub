@@ -1,8 +1,13 @@
-"""Заказ гному. Реальные переходы и журнал, вместо сервера — инвентари и хранилище в памяти."""
+"""Заказ гному. Реальные переходы и журнал, вместо сервера — инвентари и хранилище в памяти.
+
+Отдельная проверка завершения всех операций после обрыва с выводом остатков:
+python -X utf8 launcher/tests/test_craft_orders.py audit
+"""
 import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -34,6 +39,22 @@ def java_source():
     return src
 
 
+def run_orders(*args):
+    jdks = list((ROOT / "runtime").glob("jdk-*"))
+    if os.environ.get("JAVA_HOME"):
+        jdks.insert(0, Path(os.environ["JAVA_HOME"]))
+    exe = "java.exe" if os.name == "nt" else "java"
+    java = next((jdk / "bin" / exe for jdk in jdks if (jdk / "bin" / exe).is_file()), None)
+    if java is None:
+        raise unittest.SkipTest("Требуется JDK 17+ в runtime или JAVA_HOME")
+    with tempfile.TemporaryDirectory() as tmp:
+        src = Path(tmp) / "Orders.java"
+        src.write_bytes(java_source().encode())
+        return subprocess.run([str(java), "-ea", "-Dfile.encoding=UTF-8", "-Dstderr.encoding=UTF-8",
+                               str(src), *args], timeout=60,
+                              capture_output=True, encoding="utf-8", errors="replace")
+
+
 class CraftOrdersTest(unittest.TestCase):
     def test_off_by_default(self):
         settings = next(CORE.rglob("PhantomHunters.ini")).read_text(encoding="utf-8")
@@ -42,20 +63,14 @@ class CraftOrdersTest(unittest.TestCase):
         self.assertIn('getBoolean("HunterCraftOrders", false)', config)
 
     def test_orders(self):
-        jdks = list((ROOT / "runtime").glob("jdk-*"))
-        if os.environ.get("JAVA_HOME"):
-            jdks.insert(0, Path(os.environ["JAVA_HOME"]))
-        exe = "java.exe" if os.name == "nt" else "java"
-        java = next((jdk / "bin" / exe for jdk in jdks if (jdk / "bin" / exe).is_file()), None)
-        if java is None:
-            self.skipTest("Требуется JDK 17+ в runtime или JAVA_HOME")
-        with tempfile.TemporaryDirectory() as tmp:
-            src = Path(tmp) / "Orders.java"
-            src.write_bytes(java_source().encode())
-            result = subprocess.run([str(java), "-ea", "-Dfile.encoding=UTF-8", str(src)], timeout=60,
-                                    capture_output=True, encoding="utf-8", errors="replace")
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn("OK", result.stdout)
+        result = run_orders()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("OK", result.stdout)
+        # Журнал — единственная возможность сверить спорный заказ после нового резерва.
+        warnings = re.findall(r"unresolved ([a-f0-9-]{36}) stage=(\w+) owner=1 maker=2 adena=100 skins=6 leather=1 stacks=", result.stderr)
+        self.assertGreaterEqual(len(warnings), 38 + 3)
+        self.assertEqual(len(warnings), len({token for token, stage in warnings}))
+        self.assertEqual({stage for token, stage in warnings}, {"DEBIT", "CRAFT", "DELIVERY", "PAYMENT", "REFUND"})
 
 
 WORLD = """
@@ -76,6 +91,7 @@ class Orders {
         a = new Player(1);
         b = new Player(2);
         a.bag.put(1867, (long)skins);
+        a.saveBag();
         RecipeList.quantity = 6;
     }
     static void visit() { PhantomCraftOrders.visit(a, now); }
@@ -99,8 +115,115 @@ class Orders {
         assert !PhantomMarket.sell(vendor,offer);
         assert vendor.getAdena()==1076 && vendor.n(1867)==0;
         assert a.type==PrivateStoreType.NONE;
+        // Обрыв внутри отдельной сделки с лавкой здесь не моделируем.
+        a.saveBag();
+        vendor.saveBag();
+    }
+    record Snapshot(String stage,long owner,long maker,long skins,long leather,int mp) {
+        static Snapshot read(){
+            return new Snapshot(a.value.split(":")[0], a.getAdena(), b.getAdena(), a.n(1867), a.n(1882), b.mp);
+        }
+    }
+    static int interrupted(boolean audit, String op, int skins, int cash, int smith, String... points) {
+        int failures = 0;
+        for(String point : points) {
+            reset(skins);
+            a.bag.put(57,(long)cash); a.saveBag();
+            b.bag.put(57,(long)smith); b.saveBag();
+            if(!op.equals("debit")) visit();
+            String id=token();
+            if(op.equals("expire")) now+=HOUR;
+            DatabaseFactory.stop=point;
+            try {
+                switch(op) {
+                    case "debit" -> visit();
+                    case "craft", "expire" -> tick();
+                    case "cancel" -> PhantomCraftOrders.cancel(a,id);
+                    default -> throw new AssertionError(op);
+                }
+                throw new AssertionError("Нет точки обрыва " + op + "/" + point);
+            } catch(DatabaseFactory.PowerLoss expected) {
+                // Пропускаем штатное сохранение при выходе. Новый Player видит только записанные строки.
+            } finally {
+                DatabaseFactory.stop=null;
+            }
+            restart();
+            Snapshot saved=Snapshot.read();
+            if(op.equals("debit")) now+=HOUR; // Даже незакрытый резерв уже должен вернуться.
+            tick();
+            Snapshot recovered=Snapshot.read();
+            restart(); tick();
+            assert !PhantomCraftOrders.cancel(a,id);
+            assert Snapshot.read().equals(recovered) : op + "/" + point + ": повторное движение";
+            assert recovered.owner<=cash && recovered.maker<=smith+100 && recovered.leather<=1;
+            assert recovered.owner+recovered.maker<=cash+smith;
+            assert recovered.skins+6*recovered.leather<=skins;
+            Snapshot target=op.equals("craft")
+                ? new Snapshot("DONE",cash-100,smith+100,skins-6,1,20)
+                : new Snapshot(op.equals("cancel")?"CANCELLED":"EXPIRED",cash,smith,skins,0,30);
+            boolean complete=recovered.equals(target);
+            // Даже без строгой проверки запрещены поломки рабочих стадий и неверный итог закрытого заказа.
+            if(Set.of("HELD","DONE","CANCELLED","EXPIRED").contains(saved.stage)
+                    || Set.of("DONE","CANCELLED","EXPIRED").contains(recovered.stage)) {
+                assert complete : op + "/" + point + ": " + recovered;
+            }
+            if(!complete && !recovered.stage.equals("UNRESOLVED")) failures++;
+            String[] fields=a.value.split(":");
+            assert fields.length==14 && fields[6].equals("2") && fields[7].equals("100");
+            assert fields[8].equals("6") && fields[9].equals("1");
+            assert fields[10].equals("100057") && fields[11].equals("101867");
+            if(!op.equals("debit")) assert fields[5].equals(id);
+            if(recovered.stage.equals("DONE")) assert fields[12].equals("101882") && fields[13].equals("200057");
+            if(!complete) assert recovered.stage.equals("UNRESOLVED") && !PhantomCraftOrders.keepsSkins(a);
+            // Заказ доступен снова после штатной паузы. Убираем ограничения сценария на остатки.
+            now+=HOUR;
+            a.bag.put(1867,6L); a.bag.put(57,1000L); a.bag.remove(1882); a.saveBag();
+            visit();
+            assert !token().isEmpty() && !token().equals(id) : "Повторный заказ заблокирован";
+            assert PhantomCraftOrders.cancel(a,token());
+            if(audit) System.out.printf("%s %d/%d/%d %s %s -> %s %s%n",
+                op,skins,cash,smith,point,saved,recovered,complete?"OK":recovered.stage);
+        }
+        return failures;
+    }
+    static void interruptions(boolean audit) {
+        int failures=0;
+        for(int cash : new int[]{1000,100}) {
+            failures+=interrupted(audit,"debit",5,cash,1000,"DEBIT","ram-1-57","db-1-57","HELD");
+            failures+=interrupted(audit,"cancel",5,cash,1000,"REFUND","ram-1-57","db-1-57","CANCELLED");
+            failures+=interrupted(audit,"expire",5,cash,1000,"REFUND","ram-1-57","db-1-57","EXPIRED");
+        }
+        for(int skins : new int[]{6,7}) {
+            failures+=interrupted(audit,"craft",skins,1000,skins==6?0:1000,"CRAFT","ram-1-1867",
+                "db-1-1867","MP","DELIVERY","ram-1-1882","db-1-1882","PAYMENT","ram-2-57","db-2-57","DONE");
+        }
+        if(audit && failures>0) throw new AssertionError("Не завершены после обрыва: "+failures);
     }
     public static void main(String[] args) throws Exception {
+        Logger logger=Logger.getLogger(PhantomCraftOrders.class.getName());
+        logger.setUseParentHandlers(false);
+        logger.setLevel(java.util.logging.Level.WARNING);
+        logger.addHandler(new java.util.logging.Handler(){
+            public void publish(java.util.logging.LogRecord rec){System.err.println(rec.getMessage());}
+            public void flush(){}
+            public void close(){}
+        });
+        interruptions(args.length>0 && args[0].equals("audit"));
+        for(String stage : List.of("DEBIT","CRAFT","REFUND","HELD")){
+            reset(6);
+            String id=UUID.randomUUID().toString();
+            DatabaseFactory.vars.put(1,stage+":1:2:"+(now+HOUR)+":0:"+id);
+            restart(); tick(); restart(); tick();
+            if(stage.equals("HELD")){
+                assert a.value.startsWith("DONE:");
+                totals(1000,1100,0,1,20);
+            }else{
+                assert a.value.startsWith("UNRESOLVED:") && a.value.contains(id+":2:100:6:1:");
+                totals(1000,1000,6,0,30);
+            }
+            assert !PhantomCraftOrders.cancel(a,id);
+        }
+
         reset(6);
         PhantomHuntersConfig.HUNTER_CRAFT_ORDERS = false;
         visit(); tick(); totals(1000,1000,6,0,30); assert token().isEmpty();
@@ -274,9 +397,10 @@ class ItemData {
 class ItemTemplate {
     boolean isTradeable(){return true;} long getReferencePrice(){return 150;} String getName(){return "skin";}
 }
-class Item {
-    long count; Item(long n){count=n;} long getCount(){return count;}
-    void updateDatabase(boolean force){assert force;}
+record Item(Player owner, int id, long count) {
+    int getObjectId(){return owner.id*100000+id;}
+    long getCount(){return count;}
+    void updateDatabase(boolean force){assert force; owner.saveItem(id);}
 }
 class Player {
     final int id;
@@ -288,11 +412,24 @@ class Player {
     Player(int id) {
         this.id=id;
         value=DatabaseFactory.vars.getOrDefault(id,"");
-        bag=DatabaseFactory.items.computeIfAbsent(id,k->new HashMap<>(Map.of(57,1000L)));
+        bag=new HashMap<>(DatabaseFactory.items.computeIfAbsent(id,k->new HashMap<>(Map.of(57,1000L))));
         mp=DatabaseFactory.mp.getOrDefault(id,30);
     }
     long n(int id){return bag.getOrDefault(id,0L);}
-    void add(int id,long delta){bag.put(id,n(id)+delta);assert n(id)>=0;}
+    void saveBag(){DatabaseFactory.items.put(id,new HashMap<>(bag));}
+    void saveItem(int item){
+        var saved=DatabaseFactory.items.get(id);
+        if(n(item)==0) saved.remove(item);
+        else saved.put(item,n(item));
+        DatabaseFactory.after("db-"+id+"-"+item);
+    }
+    void add(int item,long delta){
+        bag.put(item,n(item)+delta);
+        assert n(item)>=0;
+        DatabaseFactory.after("ram-"+id+"-"+item);
+        // Mobius удаляет последнюю единицу сразу. Для непустой стопки нужен updateDatabase.
+        if(n(item)==0) saveItem(item);
+    }
     Player getVariables(){return this;}
     TradeList getBuyList(){return new TradeList();}
     void setPrivateStoreType(PrivateStoreType newType){type=newType;}
@@ -302,7 +439,13 @@ class Player {
     Player getClient(){return this;}
     String getString(String key,String def){return value;}
     void set(String key,String next){value=next;}
-    void saveNow(){if(!DatabaseFactory.dropWrite) DatabaseFactory.vars.put(id,value); DatabaseFactory.dropWrite=false;}
+    void saveNow(){
+        if(!DatabaseFactory.dropWrite){
+            DatabaseFactory.vars.put(id,value);
+            DatabaseFactory.after(value.split(":")[0]);
+        }
+        DatabaseFactory.dropWrite=false;
+    }
     int getObjectId(){return id;} boolean isOnline(){return true;} boolean isInOfflineMode(){return phantom;}
     Player getPlayerClass(){return this;} int getId(){return id==2 ? 56 : 1;}
     int getSkillLevel(int id){return id==172 ? skill : 0;}
@@ -311,19 +454,21 @@ class Player {
     Object getActiveTradeList(){return null;} boolean isInsideZone(ZoneId z){return true;}
     PrivateStoreType getPrivateStoreType(){return type;} int getInstanceId(){return 0;}
     double calculateDistance3D(Player p){return far ? 151 : 150;}
-    double getCurrentMp(){return mp;} void reduceCurrentMp(double d){mp-=d;DatabaseFactory.mp.put(id,mp);}
+    double getCurrentMp(){return mp;}
+    // Модель без регенерации и отложенной записи персонажа.
+    void reduceCurrentMp(double d){mp-=d;DatabaseFactory.mp.put(id,mp);DatabaseFactory.after("MP");}
     long getAdena(){return n(57);} Player getInventory(){return this;}
     long getInventoryItemCount(int id,int level){return n(id);}
     boolean validateCapacityByItemId(int id,long count){return !full;}
     boolean validateWeightByItemId(int id,long count){return true;}
-    Item destroyItemByItemId(ItemProcessType t,int id,int n,Player p,Player ref){add(id,-n);return new Item(n);}
-    Item getItemByItemId(int id){return n(id)==0 ? null : new Item(n(id));}
+    Item destroyItemByItemId(ItemProcessType t,int id,int n,Player p,Player ref){add(id,-n);return new Item(this,id,n);}
+    Item getItemByItemId(int id){return n(id)==0 ? null : new Item(this,id,n(id));}
 }
 class PhantomCompat {
     static RequestTrade requestTrade(int obj,int id,long n,long price){return new RequestTrade(id,n,price);}
     static boolean reduceAdena(Player p,ItemProcessType t,long n,Player ref,boolean msg){p.add(57,-n);return true;}
     static void addAdena(Player p,ItemProcessType t,long n,Player ref,boolean msg){p.add(57,n);}
-    static Item addItem(Player p,ItemProcessType t,int id,int n,Player ref){p.add(id,n);return new Item(n);}
+    static Item addItem(Player p,ItemProcessType t,int id,int n,Player ref){p.add(id,n);return p.getItemByItemId(id);}
 }
 class DatabaseFactory {
     static final Map<Integer,String> vars = new HashMap<>();
@@ -331,6 +476,11 @@ class DatabaseFactory {
     static final Map<Integer,Integer> mp = new HashMap<>();
     static int failItem;
     static boolean dropWrite;
+    static String stop;
+    static class PowerLoss extends Error {}
+    static void after(String point){
+        if(point.equals(stop)) throw new PowerLoss();
+    }
     static void reset(){vars.clear();items.clear();mp.clear();failItem=0;dropWrite=false;}
     static Connection getConnection(){return new Connection();}
 }
@@ -355,3 +505,13 @@ record ResultSet(int owner,int id) implements AutoCloseable {
     }
 }
 """
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["audit"]:
+        audit = run_orders("audit")
+        print(audit.stdout, end="")
+        if audit.returncode:
+            print(audit.stderr, end="", file=sys.stderr)
+        sys.exit(audit.returncode)
+    unittest.main()

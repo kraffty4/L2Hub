@@ -52,7 +52,7 @@ def _read(p: dict, file: str, key: str, part: str = "game") -> str | None:
 
 def _adena(value: str | None, mult) -> str:
     """DropAmountMultiplierByItemId: заменить множитель адены (57), остальные предметы не трогать."""
-    items = [x for x in (value or "").split(";") if x.strip() and not x.strip().startswith(f"{ADENA},")]
+    items = [x for x in (value or "").split(";") if x.strip() and x.partition(",")[0].strip() != str(ADENA)]
     return ";".join([f"{ADENA},{mult}", *items])
 
 

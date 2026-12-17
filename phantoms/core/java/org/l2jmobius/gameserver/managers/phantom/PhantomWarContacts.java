@@ -38,6 +38,12 @@ final class PhantomWarContacts
 		{
 			return a < b ? new Pair(a, b, clanA, clanB, instance) : new Pair(b, a, clanB, clanA, instance);
 		}
+
+		boolean atWar()
+		{
+			final ClanTable clans = ClanTable.getInstance();
+			return PhantomCompat.atWar(clans.getClan(firstClan), clans.getClan(secondClan));
+		}
 	}
 
 	private static final Map<Pair, Long> HITS = new LinkedHashMap<>();
@@ -76,7 +82,7 @@ final class PhantomWarContacts
 			return;
 		}
 		final Player attacker = event.getAttacker() instanceof Player player ? player : event.getAttacker() instanceof Summon summon ? summon.getOwner() : null;
-		if ((attacker == null) || (attacker.getClanId() == 0) || (attacker.getClanId() == target.getClanId()) || (attacker.getInstanceId() != target.getInstanceId()) || CombatEventPolicy.sanctioned(attacker, target) || !PhantomCompat.atWar(attacker.getClan(), target.getClan()))
+		if ((attacker == null) || (attacker.getClanId() == 0) || (attacker.getClanId() == target.getClanId()) || (attacker.getInstanceId() != target.getInstanceId()) || CombatEventPolicy.sanctioned(attacker, target))
 		{
 			return;
 		}
@@ -84,7 +90,7 @@ final class PhantomWarContacts
 		synchronized (HITS)
 		{
 			// Очередь Mobius могла доставить событие прежней подписки уже после смены ключа.
-			if ((generation != _generation) || !PhantomHuntersConfig.HUNTER_CLAN_WAR_MAP)
+			if ((generation != _generation) || !PhantomHuntersConfig.HUNTER_CLAN_WAR_MAP || !pair.atWar())
 			{
 				return;
 			}
@@ -94,6 +100,15 @@ final class PhantomWarContacts
 				HITS.remove(HITS.keySet().iterator().next());
 			}
 			HITS.put(pair, now);
+		}
+	}
+
+	/** Война может начаться заново до следующего открытия доски. Порядок в Pair — по персонажам. */
+	static void forgetWar(int a, int b)
+	{
+		synchronized (HITS)
+		{
+			HITS.keySet().removeIf(pair -> ((pair.firstClan == a) && (pair.secondClan == b)) || ((pair.firstClan == b) && (pair.secondClan == a)));
 		}
 	}
 
@@ -114,7 +129,8 @@ final class PhantomWarContacts
 	{
 		synchronized (HITS)
 		{
-			HITS.values().removeIf(time -> (now - time) >= (RECENT_SECONDS * 1000L));
+			// Игрок мог остановить войну в окне клана до очередного прохода охотников.
+			HITS.entrySet().removeIf(hit -> ((now - hit.getValue()) >= (RECENT_SECONDS * 1000L)) || !hit.getKey().atWar());
 			_recent = Set.copyOf(HITS.keySet());
 		}
 	}

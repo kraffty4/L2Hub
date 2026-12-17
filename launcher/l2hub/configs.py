@@ -6,8 +6,12 @@
 """
 
 import json
+import os
 import re
 import shutil
+import tempfile
+import threading
+import time
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from html import escape
@@ -322,11 +326,33 @@ def _validated_edit(edit: dict, rules: dict) -> dict:
     return {**edit, "value": value}
 
 
-def save_edits(server: Path, backup_root: Path, edits: list[dict]) -> dict:
-    """Пишет правки {part, file, key, value} в .ini. Комментарии и порядок строк не трогаются,
-    меняется только значение в строке ключа. Оригиналы изменённых файлов копируются в backup_root.
-    В .xml-конфиге key — атрибут (первый вне комментариев); правка {part, file, parent, block, value} заменяет все блоки
-    <block> внутри <parent> на value (ClassMaster.xml: цены профессий)."""
+def _replace_config(path: Path, data: bytes, *, create: bool = False) -> None:
+    """Гейм перечитывает конфиги на ходу. До замены ему должен быть виден весь прежний файл."""
+    path = path.resolve(strict=not create)
+    out = tempfile.NamedTemporaryFile(dir=path.parent, prefix=path.name + ".", suffix=".tmp", delete=False)
+    tmp = Path(out.name)
+    try:
+        with out:
+            out.write(data)
+            out.flush()
+            os.fsync(out.fileno())
+        if os.name != "nt" and path.exists():
+            shutil.copymode(path, tmp)
+        # Короткое чтение без FILE_SHARE_DELETE на Windows иногда мешает замене.
+        for delay in (0.1, 0.25, 0.5, None):
+            try:
+                os.replace(tmp, path)
+                return
+            except OSError as exc:
+                if delay is None or getattr(exc, "winerror", None) not in (5, 32, 33):
+                    raise
+                time.sleep(delay)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def plan_edits(server: Path, edits: list[dict]) -> dict[Path, tuple[bytes, bytes]]:
+    """Проверить весь пакет и подготовить исходные и конечные байты без записи."""
     by_file: dict[tuple[str, str], list[dict]] = {}
     rules = json.loads(Path(__file__).with_name("server_modes.json").read_text(encoding="utf-8")).get("validation", {})
     for e in edits:
@@ -335,18 +361,13 @@ def save_edits(server: Path, backup_root: Path, edits: list[dict]) -> dict:
         e = _validated_edit(e, rules)
         by_file.setdefault((e["part"], e["file"]), []).append(e)
 
-    stamp_dir = backup_root / datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    n = 2
-    while stamp_dir.exists():  # две записи в одну секунду — вторая не должна затереть бэкап первой
-        stamp_dir = stamp_dir.with_name(f"{stamp_dir.name.split('~')[0]}~{n}")
-        n += 1
-    planned = []
+    planned = {}
     for (part, file), items in by_file.items():
         path = _locate(server, part, file)
         raw = path.read_bytes()
         bom = raw.startswith(b"\xef\xbb\xbf")
-        text = raw.decode("utf-8-sig")
         if path.suffix.lower() == ".xml":
+            text = raw.decode("utf-8-sig")
             for e in items:
                 value = str(e["value"])
                 try:
@@ -358,36 +379,65 @@ def save_edits(server: Path, backup_root: Path, edits: list[dict]) -> dict:
                         text = _set_xml_attr(text, e["key"], value.strip())
                 except KeyError as err:
                     raise KeyError(f"В {part}/{file} нет {err.args[0]}") from err
-            planned.append((path, part, text, bom))
+            planned[path] = (raw, (BOM if bom else b"") + text.encode("utf-8"))
             continue
-        newline = "\r\n" if "\r\n" in text else "\n"
-        lines = text.split(newline)
+        # Сохраняем даже смешанные LF/CRLF и отсутствие последнего перевода строки.
+        # U+2028 и другие разделители Unicode в комментариях не начинают новый ключ.
+        # Как при переносе настроек, сохраняем исходные байты старых комментариев.
+        text = raw.decode("utf-8-sig", errors="surrogateescape")
+        lines = re.split(r"(?<=\n)", text)
+        if not lines[-1]:
+            lines.pop()
         for e in items:
             value = str(e["value"]).replace("\r", " ").replace("\n", " ").strip()
             pattern = re.compile(rf"^(\s*{re.escape(e['key'])}\s*=[ \t]*)(.*)$")
             for idx, line in enumerate(lines):
-                m = pattern.match(line)
+                m = pattern.match(line.rstrip("\r\n"))
                 if m:
                     # Значение с продолжениями «\» заменяется одной строкой.
                     _, last = _logical_value(lines, idx, m.group(2))
-                    lines[idx:last + 1] = [m.group(1) + value]
+                    ending = lines[last][len(lines[last].rstrip("\r\n")):]
+                    lines[idx:last + 1] = [m.group(1) + value + ending]
                     break
             else:
                 raise KeyError(f"В {part}/{file} нет ключа {e['key']}")
-        result = newline.join(lines)
+        result = "".join(lines)
         if part == "game" and Path(file).name == "L2HubX10.ini":
             daily = re.search(r"(?m)^DailyMinLevel\s*=\s*(\d+)", result)
             weekly = re.search(r"(?m)^WeeklyMinLevel\s*=\s*(\d+)", result)
             if daily and weekly and int(weekly[1]) < int(daily[1]):
                 raise ValueError("Уровень недельных поручений не может быть ниже уровня ежедневных.")
-        planned.append((path, part, result, bom))
+        planned[path] = (raw, (BOM if bom else b"") + result.encode("utf-8", errors="surrogateescape"))
 
-    # Сначала все проверки, потом бэкап и запись: либо применяются все правки, либо ни одной.
-    for path, part, new_text, bom in planned:
+    return planned
+
+
+# Общий порядок записи конфигов в процессе лаунчера, включая вложенные вызовы пресетов.
+write_lock = threading.RLock()
+
+
+def save_edits(server: Path, backup_root: Path, edits: list[dict]) -> dict:
+    """Пишет правки {part, file, key, value} в .ini. Комментарии и порядок строк не трогаются,
+    меняется только значение в строке ключа. Оригиналы изменённых файлов копируются в backup_root.
+    В .xml-конфиге key — атрибут (первый вне комментариев); правка {part, file, parent, block, value} заменяет все блоки
+    <block> внутри <parent> на value (ClassMaster.xml: цены профессий)."""
+    with write_lock:
+        return _save_edits(server, backup_root, edits)
+
+
+def _save_edits(server: Path, backup_root: Path, edits: list[dict]) -> dict:
+    planned = plan_edits(server, edits)
+    stamp_dir = backup_root / datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    n = 2
+    while stamp_dir.exists():  # две записи в одну секунду — вторая не должна затереть бэкап первой
+        stamp_dir = stamp_dir.with_name(f"{stamp_dir.name.split('~')[0]}~{n}")
+        n += 1
+    # Проверяем и копируем весь набор до записи. Атомарная замена выполняется отдельно для каждого файла.
+    for path in planned:
         rel = path.relative_to(server)
         target = stamp_dir / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(path, target)
-    for path, part, new_text, bom in planned:
-        path.write_bytes((b"\xef\xbb\xbf" if bom else b"") + new_text.encode("utf-8"))
+    for path, (_, data) in planned.items():
+        _replace_config(path, data)
     return {"saved": len(edits), "files": len(planned), "backup": str(stamp_dir)}

@@ -1,0 +1,71 @@
+{
+  "rates": {"xp": "Опыт", "sp": "Очки умений", "adena": "Адена", "drop": "Дроп", "spoil": "Спойл"},
+  "player": {"AutoLoot": "Автоподбор добычи", "AutoLearnSkills": "Автоизучение умений"},
+  "switches": ["starterkits", "buffer", "gmshop", "classmaster", "autopotions", "smallclans", "smallepics", "rbannounce", "pvpevents", "hunterpvp", "huntertrade", "sieges", "hunterenchant", "raids"],
+  "scenarios": [
+    {
+      "id": "classic",
+      "title": "Старая школа",
+      "note": "Медленный старт. Экипировку добывают и создают, профессии получают по правилам хроники.",
+      "rates": {"xp": 1, "sp": 1, "adena": 1, "drop": 1, "spoil": 1},
+      "live": "verified",
+      "enabled": ["hunterenchant", "raids"]
+    },
+    {
+      "id": "nostalgia",
+      "title": "Ностальгия",
+      "note": "Квесты и крафт остаются важны. Пешки пополняют запасы и покупают у игроков.",
+      "rates": {"xp": 3, "sp": 3, "adena": 2, "drop": 1.5, "spoil": 1.5},
+      "live": "market",
+      "enabled": ["AutoLoot", "rbannounce", "huntertrade", "hunterenchant", "raids"]
+    },
+    {
+      "id": "adventure",
+      "title": "Приключение",
+      "note": "Короткий путь до совместных походов. Торговля остаётся полезной и после старта.",
+      "rates": {"xp": 10, "sp": 10, "adena": 5, "drop": 3, "spoil": 3},
+      "live": "world",
+      "enabled": ["AutoLoot", "AutoLearnSkills", "starterkits", "buffer", "classmaster", "smallclans", "smallepics", "rbannounce", "huntertrade", "hunterenchant", "raids"]
+    },
+    {
+      "id": "wars",
+      "title": "Война кланов",
+      "note": "Ускоренный набор в кланы и подготовка к осадам. Дефицит экипировки поддерживает рынок.",
+      "rates": {"xp": 25, "sp": 25, "adena": 8, "drop": 4, "spoil": 5},
+      "live": "world",
+      "enabled": ["AutoLoot", "AutoLearnSkills", "starterkits", "buffer", "classmaster", "smallclans", "pvpevents", "hunterpvp", "huntertrade", "sieges", "hunterenchant", "raids"]
+    },
+    {
+      "id": "heroes",
+      "title": "Хроники героев",
+      "note": "Быстрый выход к соревнованиям, эпикам и организованным боям. Период Олимпиады сохраняется.",
+      "rates": {"xp": 50, "sp": 50, "adena": 10, "drop": 5, "spoil": 5},
+      "live": "world",
+      "enabled": ["AutoLoot", "AutoLearnSkills", "starterkits", "buffer", "classmaster", "smallclans", "smallepics", "rbannounce", "pvpevents", "hunterpvp", "huntertrade", "sieges", "hunterenchant", "raids"]
+    },
+    {
+      "id": "scarcity",
+      "title": "Хардкор",
+      "note": "Та же скорость прокачки, что в старой школе. Денег меньше, ресурсы для ремесла ценнее.",
+      "rates": {"xp": 1, "sp": 1, "adena": 0.7, "drop": 0.8, "spoil": 1},
+      "live": "market",
+      "enabled": ["huntertrade", "hunterenchant", "raids"]
+    },
+    {
+      "id": "evening",
+      "title": "После работы",
+      "note": "Быстрая смена профессий, доступный стартовый набор и короткие сессии. За ценами в магазине придётся следить.",
+      "rates": {"xp": 100, "sp": 100, "adena": 20, "drop": 6, "spoil": 6},
+      "live": "market",
+      "enabled": ["AutoLoot", "AutoLearnSkills", "starterkits", "buffer", "gmshop", "classmaster", "autopotions", "smallclans", "smallepics", "rbannounce", "huntertrade", "hunterenchant", "raids"]
+    },
+    {
+      "id": "friends",
+      "title": "Для друзей",
+      "note": "Маленькая группа может собрать клан и ходить к боссам. Организованные PvP-события выключены.",
+      "rates": {"xp": 5, "sp": 5, "adena": 3, "drop": 2, "spoil": 2},
+      "live": "verified",
+      "enabled": ["AutoLoot", "starterkits", "buffer", "classmaster", "smallclans", "smallepics", "rbannounce", "huntertrade", "hunterenchant", "raids"]
+    }
+  ]
+}
