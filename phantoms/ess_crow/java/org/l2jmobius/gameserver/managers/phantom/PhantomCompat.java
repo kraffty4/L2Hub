@@ -993,6 +993,31 @@ public final class PhantomCompat
 	}
 
 	/** Сколько человек в пати: AltPartyMaxMembers, как в RequestJoinParty. */
+	static boolean accountCompanionPilotEnabled()
+	{
+		return AccountCompanions.isEnabled();
+	}
+
+	static String sharedCompanionQuotaError(Party party)
+	{
+		return party.hasCompanionQuota() ? null : AccountCompanions.partyQuotaMessage();
+	}
+
+	static boolean isAccountCompanion(Player player)
+	{
+		return AccountCompanions.isActiveActor(player);
+	}
+
+	static String summonAccountCompanion(Player player, int objectId)
+	{
+		return AccountCompanions.summon(player, objectId);
+	}
+
+	static String recallAccountCompanion(Player player)
+	{
+		return AccountCompanions.recall(player);
+	}
+
 	public static int partyMax()
 	{
 		return PlayerConfig.ALT_PARTY_MAX_MEMBERS;
@@ -1004,7 +1029,7 @@ public final class PhantomCompat
 		return party == null ? partyMax() - 1 : party.getAvailableSlots();
 	}
 
-	private static Party partyForRecruitment(Player player)
+	static Party partyForRecruitment(Player player)
 	{
 		final Party party = player.getParty();
 		if (party != null)

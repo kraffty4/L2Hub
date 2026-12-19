@@ -786,6 +786,31 @@ public final class PhantomCompat
 	}
 
 	/** Сколько человек в пати: AltPartyMaxMembers, как в RequestJoinParty. */
+	static boolean accountCompanionPilotEnabled()
+	{
+		return false;
+	}
+
+	static String sharedCompanionQuotaError(Party party)
+	{
+		return null;
+	}
+
+	static boolean isAccountCompanion(Player player)
+	{
+		return false;
+	}
+
+	static String summonAccountCompanion(Player player, int objectId)
+	{
+		return PhantomText.tr("Неверная команда.");
+	}
+
+	static String recallAccountCompanion(Player player)
+	{
+		return PhantomText.tr("Неверная команда.");
+	}
+
 	public static int partyMax()
 	{
 		return PlayerConfig.ALT_PARTY_MAX_MEMBERS;

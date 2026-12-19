@@ -75,6 +75,27 @@ public final class PhantomUi
 	 */
 	public static String handle(Player player, String action, String key)
 	{
+		if ("account-summon".equalsIgnoreCase(action))
+		{
+			if (PhantomCompat.accountCompanionPilotEnabled() && (key != null))
+			{
+				final int objectId;
+				try
+				{
+					objectId = Integer.parseInt(key);
+				}
+				catch (NumberFormatException e)
+				{
+					return tr("Неверная команда.");
+				}
+				return PhantomCompat.summonAccountCompanion(player, objectId);
+			}
+			return tr("Неверная команда.");
+		}
+		if ("account-recall".equalsIgnoreCase(action))
+		{
+			return PhantomCompat.accountCompanionPilotEnabled() ? PhantomCompat.recallAccountCompanion(player) : tr("Неверная команда.");
+		}
 		if ("profession".equalsIgnoreCase(action))
 		{
 			return ProfessionCompanionCatalog.navigate(player, key);

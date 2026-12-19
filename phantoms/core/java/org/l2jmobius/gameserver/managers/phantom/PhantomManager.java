@@ -136,6 +136,12 @@ public class PhantomManager
 		return (player != null) && _phantoms.containsKey(player.getObjectId());
 	}
 
+	boolean isTemplateCompanion(Player player)
+	{
+		final PhantomTemplate template = player == null ? null : _phantoms.get(player.getObjectId());
+		return (template != null) && !template.isHunter();
+	}
+
 	/**
 	 * Секретный персонаж модуля — Танатос (docs/PHANTOMS.md, раздел 4.45): о нём не пишут ни летопись, ни окна. По имени, а не по {@link #isPhantom}:
 	 * уровни и профессию он получает при сборке, ещё до входа в мир. Так же — ветеран при рождении (раздел 4.52): его уровни и профессии до стартового — не новость.

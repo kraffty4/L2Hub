@@ -641,7 +641,7 @@ index dd5811c90e2fdcb6e0db4e159e9758e72653b1b3..ff51a5ede83b19f2160af57e4219776d
  			return false;
  		}
 diff --git a/java/org/l2jmobius/gameserver/entity/groups/Party.java b/java/org/l2jmobius/gameserver/entity/groups/Party.java
-index 3a3fbc531572a72b65491fd024637b07c51b5edb..67aed9b849e536b1ec2f961a4e7a3813925e86c3 100644
+index b8217272a492646560f64b2d8e2c8d2b4df5ed75..15bd6d44c5e22ae7524e4b228be9cb975fa1b2c2 100644
 --- a/java/org/l2jmobius/gameserver/entity/groups/Party.java
 +++ b/java/org/l2jmobius/gameserver/entity/groups/Party.java
 @@ -55,6 +55,7 @@ import org.l2jmobius.gameserver.managers.DuelManager;
@@ -652,7 +652,7 @@ index 3a3fbc531572a72b65491fd024637b07c51b5edb..67aed9b849e536b1ec2f961a4e7a3813
  import org.l2jmobius.gameserver.mechanics.stats.Stat;
  import org.l2jmobius.gameserver.network.SystemMessageId;
  import org.l2jmobius.gameserver.network.enums.StatusUpdateType;
-@@ -226,7 +227,8 @@ public class Party extends AbstractPlayerGroup
+@@ -274,7 +275,8 @@ public class Party extends AbstractPlayerGroup
  		final List<Player> availableMembers = new ArrayList<>();
  		for (Player member : _members)
  		{
@@ -662,7 +662,7 @@ index 3a3fbc531572a72b65491fd024637b07c51b5edb..67aed9b849e536b1ec2f961a4e7a3813
  			{
  				availableMembers.add(member);
  			}
-@@ -254,7 +256,7 @@ public class Party extends AbstractPlayerGroup
+@@ -302,7 +304,7 @@ public class Party extends AbstractPlayerGroup
  			try
  			{
  				member = _members.get(_itemLastLoot);
@@ -671,7 +671,7 @@ index 3a3fbc531572a72b65491fd024637b07c51b5edb..67aed9b849e536b1ec2f961a4e7a3813
  				{
  					return member;
  				}
-@@ -310,7 +312,8 @@ public class Party extends AbstractPlayerGroup
+@@ -358,7 +360,8 @@ public class Party extends AbstractPlayerGroup
  			}
  		}
  		
@@ -681,7 +681,7 @@ index 3a3fbc531572a72b65491fd024637b07c51b5edb..67aed9b849e536b1ec2f961a4e7a3813
  	}
  	
  	/**
-@@ -968,7 +971,8 @@ public class Party extends AbstractPlayerGroup
+@@ -1016,7 +1019,8 @@ public class Party extends AbstractPlayerGroup
  		// Iterate over all party members to find those within the allowed party range of the target.
  		for (Player member : _members)
  		{
@@ -691,7 +691,7 @@ index 3a3fbc531572a72b65491fd024637b07c51b5edb..67aed9b849e536b1ec2f961a4e7a3813
  			{
  				toReward.add(member); // Add eligible member to the reward list.
  			}
-@@ -1026,8 +1030,10 @@ public class Party extends AbstractPlayerGroup
+@@ -1074,8 +1078,10 @@ public class Party extends AbstractPlayerGroup
  	 * @param topLvl
  	 * @param target
  	 */

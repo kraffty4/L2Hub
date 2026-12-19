@@ -1,5 +1,6 @@
 """Запуск с медленным диском: часы и процессы подставные, журналы настоящие."""
 
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -78,6 +79,18 @@ class StartWaitTest(unittest.TestCase):
         self.assertEqual(self.now, 10)
         self.assertFalse(self.notes)
         self.spawn.assert_not_called()
+
+    def test_account_companion_pilot_is_opt_in_for_essence_542(self):
+        self.ready[7777] = 0
+        env_key = servers.ACCOUNT_COMPANION_PILOT
+        cases = (("ess_crow", True, "true"), ("ess_crow", None, None), ("classic_tales", True, None))
+        with (patch.dict(os.environ, {env_key: "inherited"}),
+              patch.object(servers.clientsys, "sync_essence_npc_names")):
+            for profile_id, enabled, expected in cases:
+                with self.subTest(profile=profile_id, opt_in=enabled):
+                    profile = dict(self.p, id=profile_id, accountCompanionPilot=enabled)
+                    servers.start_part(profile, "game")
+                    self.assertEqual(self.spawn.call_args.kwargs["env"].get(env_key), expected)
 
     def test_login_uses_bundle_log_suffix(self):
         self.p["type"] = "la2offline"
