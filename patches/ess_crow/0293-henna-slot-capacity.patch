@@ -1,0 +1,11 @@
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -9586,7 +9586,7 @@
+ 	
+ 	public int getAvailableHennaSlots()
+ 	{
+-		return (int) getStat().getValue(Stat.HENNA_SLOTS_AVAILABLE, 4);
++		return Math.min(_hennaPoten.length, (int) getStat().getValue(Stat.HENNA_SLOTS_AVAILABLE, 4));
+ 	}
+ 	
+ 	public void setDyePotentialDailyStep(int dailyStep)

@@ -11,6 +11,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -51,6 +52,7 @@ import org.l2jmobius.gameserver.entity.actor.enums.player.TeleportWhereType;
 import org.l2jmobius.gameserver.entity.actor.holders.npc.BuffSkillHolder;
 import org.l2jmobius.gameserver.entity.actor.instance.Monster;
 import org.l2jmobius.gameserver.entity.actor.instance.Teleporter;
+import org.l2jmobius.gameserver.entity.groups.Party;
 import org.l2jmobius.gameserver.entity.groups.PartyDistributionType;
 import org.l2jmobius.gameserver.entity.clan.Clan;
 import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
@@ -4181,11 +4183,17 @@ public class PhantomHunterManager
 		return !lfm(shouter, type, text, false).isEmpty();
 	}
 
+	private static int recruitmentSlots(Player recruiter)
+	{
+		final Party party = recruiter.getParty();
+		return ((party == null) || party.isLeader(recruiter)) ? PhantomCompat.availablePartySlots(recruiter) : 0;
+	}
+
 	/**
 	 * @param test самопроверка {@code HuntersSelfTest = LFM}: кричит сам охотник
 	 * @return кто откликнулся
 	 */
-	private List<Hunter> lfm(Player shouter, ChatType type, String text, boolean test)
+	private synchronized List<Hunter> lfm(Player shouter, ChatType type, String text, boolean test)
 	{
 		if (!PhantomHuntersConfig.HUNTER_LFM || !_wanted || (shouter == null) || (text == null) || !isLfm(text) || (!test && PhantomManager.getInstance().isPhantom(shouter)))
 		{
@@ -4202,7 +4210,7 @@ public class PhantomHunterManager
 			return List.of(); // «нужен совет» — не про пати
 		}
 
-		if (shouter.isInParty() && (!shouter.getParty().isLeader(shouter) || (shouter.getParty().getMemberCount() >= PhantomCompat.partyMax())))
+		if (recruitmentSlots(shouter) == 0)
 		{
 			return List.of();
 		}
@@ -4216,8 +4224,14 @@ public class PhantomHunterManager
 
 		final int gap = raid ? RAID_LFM_LEVEL_GAP : LFM_LEVEL_GAP;
 		final List<Hunter> candidates = new ArrayList<>();
+		int pending = 0;
 		for (Hunter hunter : _hunters.values())
 		{
+			if ((hunter.phase == Phase.RECRUIT) && (hunter.recruiterId == shouter.getObjectId()) && (now < hunter.phaseUntil))
+			{
+				pending++;
+				continue;
+			}
 			final Player player = PhantomManager.getInstance().getPhantom(hunter.template);
 			if ((player == null) || (player == shouter) || (hunter.phase != Phase.HUNT) || player.isDead() || (hunter.enemyId != 0) || (Math.abs(player.getLevel() - shouter.getLevel()) > gap) || PhantomRelations.getInstance().isEnemy(player, shouter))
 			{
@@ -4238,35 +4252,65 @@ public class PhantomHunterManager
 			candidates.add(hunter);
 		}
 
-		if (candidates.isEmpty())
+		final int slots = recruitmentSlots(shouter) - pending;
+		if (candidates.isEmpty() || (slots <= 0))
 		{
 			return List.of();
 		}
 
-		_lfmCooldowns.put(shouter.getObjectId(), now + LFM_COOLDOWN);
 		Collections.shuffle(candidates);
-		final List<Hunter> recruited;
+		final List<Hunter> selected;
 		if (raid)
 		{
-			// На РБ — полная пати: свободные места до RAID_LFM_SIZE, хилер и танк первыми, если есть.
-			final int slots = Math.min(RAID_LFM_SIZE, shouter.isInParty() ? 9 - shouter.getParty().getMemberCount() : 8);
-			recruited = raidTeam(candidates, slots);
+			selected = raidTeam(candidates, Math.min(RAID_LFM_SIZE, slots));
+		}
+		else if (healer || tank || damage)
+		{
+			final EnumSet<PhantomTemplate.Role> roles = EnumSet.noneOf(PhantomTemplate.Role.class);
+			if (healer)
+			{
+				roles.add(PhantomTemplate.Role.HEALER);
+			}
+			if (tank)
+			{
+				roles.add(PhantomTemplate.Role.TANK);
+			}
+			if (damage)
+			{
+				roles.add(PhantomTemplate.Role.DAMAGE);
+			}
+			selected = new ArrayList<>();
+			for (Hunter hunter : candidates)
+			{
+				if (roles.remove(hunter.template.getRole()))
+				{
+					selected.add(hunter);
+					if (selected.size() == slots)
+					{
+						break;
+					}
+				}
+			}
 		}
 		else
 		{
-			// Названы роли — по одному на каждую, не названы — двое любых.
-			final int wanted = (healer ? 1 : 0) + (tank ? 1 : 0) + (damage ? 1 : 0);
-			recruited = new ArrayList<>(candidates.subList(0, Math.min(candidates.size(), wanted > 0 ? wanted : 2)));
+			selected = candidates.subList(0, Math.min(slots, Math.min(candidates.size(), 2)));
 		}
-		for (Hunter hunter : recruited)
+		final List<Hunter> recruited = new ArrayList<>();
+		for (Hunter hunter : selected)
 		{
 			final Player player = PhantomManager.getInstance().getPhantom(hunter.template);
+			if ((player == null) || player.isDead() || player.isInParty() || (hunter.phase != Phase.HUNT))
+			{
+				continue;
+			}
 			hunter.recruiterId = shouter.getObjectId();
 			hunter.recruitArrived = false;
 			hunter.recruitRaid = raid;
 			hunter.recruitArriveAt = now + Rnd.get(8000, 25000);
 			hunter.phaseUntil = now + RECRUIT_WAIT;
 			hunter.phase = Phase.RECRUIT;
+			recruited.add(hunter);
 			final String who = player.getPlayerClass().name().replace('_', ' ').toLowerCase() + " " + player.getLevel();
 			if (raid)
 			{
@@ -4277,6 +4321,10 @@ public class PhantomHunterManager
 				PhantomChat.getInstance().hunterEvent(player, shouter, "LFM", shouter.getName() + " (" + shouter.getLevel() + " ур.) пишет в чат: «" + text + "». Ты свободен и подходишь — напиши ему в личку коротко, что идёшь к нему в пати (ты " + who + ")", PhantomSpeech.format("го, я %s, кинь пати", who), 60000, true);
 			}
 			LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " answers the " + (raid ? "raid party call" : "LFM") + " of " + shouter.getName() + ".");
+		}
+		if (!recruited.isEmpty())
+		{
+			_lfmCooldowns.put(shouter.getObjectId(), now + LFM_COOLDOWN);
 		}
 		return recruited;
 	}
@@ -5226,7 +5274,7 @@ public class PhantomHunterManager
 	private void recruit(Hunter hunter, Player player, long now)
 	{
 		final Player recruiter = World.getPlayer(hunter.recruiterId);
-		if ((recruiter == null) || !recruiter.isOnline() || (now >= hunter.phaseUntil) || (recruiter.isInParty() && (recruiter.getParty().getMemberCount() >= PhantomCompat.partyMax())))
+		if ((recruiter == null) || !recruiter.isOnline() || (now >= hunter.phaseUntil) || (recruitmentSlots(recruiter) == 0))
 		{
 			LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " got no invite, back to hunting.");
 			backToHuntNearby(hunter, player);
@@ -5236,6 +5284,19 @@ public class PhantomHunterManager
 		if (!hunter.recruitArrived)
 		{
 			if ((now < hunter.recruitArriveAt) || (recruiter.getInstanceId() != 0) || recruiter.isTeleporting())
+			{
+				return;
+			}
+
+			int slots = recruitmentSlots(recruiter);
+			for (Hunter waiting : _hunters.values())
+			{
+				if ((waiting.phase == Phase.RECRUIT) && (waiting.recruiterId == hunter.recruiterId) && waiting.recruitArrived && (now < waiting.phaseUntil))
+				{
+					slots--;
+				}
+			}
+			if (slots <= 0)
 			{
 				return;
 			}
@@ -5270,7 +5331,7 @@ public class PhantomHunterManager
 		}
 
 		// Пати на РБ (раздел 4.140): позвавший сам собирает пати — долетев, вступить, как по его инвайту. Не вышло — ждёт инвайта, как по обычному крику.
-		if (hunter.recruitRaid && !player.isTeleporting() && (player.calculateDistance2D(recruiter) < 1500) && (!recruiter.isInParty() || recruiter.getParty().isLeader(recruiter)))
+		if (hunter.recruitRaid && !player.isTeleporting() && (player.calculateDistance2D(recruiter) < 1500))
 		{
 			hunter.recruitRaid = false;
 			PhantomCompanionManager.getInstance().onInvited(recruiter, player, PartyDistributionType.FINDERS_KEEPERS);
@@ -5310,7 +5371,7 @@ public class PhantomHunterManager
 
 		if (hunter.phase == Phase.RECRUIT)
 		{
-			return hunter.recruiterId == requestor.getObjectId();
+			return (hunter.recruiterId == requestor.getObjectId()) && (System.currentTimeMillis() < hunter.phaseUntil) && (recruitmentSlots(requestor) > 0);
 		}
 		return (hunter.phase == Phase.HUNT) && (hunter.enemyId == 0) && (Math.abs(player.getLevel() - requestor.getLevel()) <= LFM_LEVEL_GAP) && !PhantomRelations.getInstance().isEnemy(player, requestor) && !PhantomDuel.getInstance().isBusy(player);
 	}

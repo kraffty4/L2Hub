@@ -1545,7 +1545,7 @@
  					final GlobalVariablesManager variables = GlobalVariablesManager.getInstance();
 --- a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionManager.java
 +++ b/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionManager.java
-@@ -96,10 +96,6 @@ public class PhantomCompanionManager
+@@ -98,10 +98,6 @@
  	private static final long HUNT_EMPTY_WAIT = 15000;
  	/** Как часто в пати проверяет банки, мс. */
  	private static final long SUPPLY_INTERVAL = 30000;
@@ -1556,7 +1556,7 @@
  	/** Мобы сильнее владельца больше чем на столько уровней — не трогать самим (на них — только по его цели). */
  	private static final int HUNT_LEVEL_UP = 6;
  	// «Паровозик»: владелец идёт следом с задержкой Follow — пороги с запасом (патч 0030; было: ждать с 900, цель до 1400, телепорт с 2000).
-@@ -163,12 +159,6 @@ public class PhantomCompanionManager
+@@ -168,12 +164,6 @@
  		long nextSupply;
  		/** С какого времени в HUNT вокруг пусто, а владелец стоит; 0 — есть кого бить. */
  		long huntEmptySince;
@@ -1569,35 +1569,7 @@
  
  		Companion(String name)
  		{
-@@ -209,22 +199,11 @@ public class PhantomCompanionManager
- 	 */
- 	public synchronized String summon(Player owner, PhantomTemplate template)
- 	{
--		// Личная пачка (PersonalCompanions): помощник чужого клана или чужой сохранённой пачки не зовётся; в чужую пати зовёт только лидер.
--		final String accessError = PersonalCompanionClans.access(owner, template);
--		if (accessError != null)
--		{
--			return accessError;
--		}
--		if (PersonalCompanions.personal(template) && owner.isInParty() && !isPartiedWith(owner, template))
--		{
--			if (!owner.getParty().isLeader(owner))
--			{
--				return tr("Призвать помощника в пати может её лидер.");
--			}
--		}
--		if (owner.isInParty() && !isPartiedWith(owner, template) && (owner.getParty().getMemberCount() >= PhantomCompat.partyMax()))
--		{
--			return tr("В пати нет места для помощника.");
-+		final String accessError=PersonalCompanionClans.access(owner,template);
-+		if(accessError!=null)return accessError;
-+		if(PersonalCompanions.personal(template)&&owner.isInParty()&&!isPartiedWith(owner,template)){
-+			if(!owner.getParty().isLeader(owner))return "Призвать помощника в пати может её лидер.";
-+			if(owner.getParty().getMemberCount()>=9)return "В пати нет места для помощника.";
- 		}
- 		if (!PhantomsConfig.PHANTOMS_ENABLED)
- 		{
-@@ -280,14 +259,11 @@ public class PhantomCompanionManager
+@@ -297,15 +287,12 @@
  			phantom.leaveParty();
  		}
  
@@ -1607,14 +1579,15 @@
 -		}
 +		if (!template.isHunter()) { PersonalCompanions.tick(phantom, System.currentTimeMillis()); PartyBuffs.prepare(phantom, System.currentTimeMillis()); }
  		startTicking();
- 		if (phantom.isInParty())
+ 		final Party ownerParty = owner.getParty();
+ 		if (isPartiedWith(owner, phantom))
  		{
 -			partySay(phantom, "тут, иду за тобой");
 +			// A summoned companion already in the party stays silent.
  		}
- 		else if (!owner.isInParty() || (owner.getParty().isLeader(owner) && (owner.getParty().getMemberCount() < PhantomCompat.partyMax())))
+ 		else if ((ownerParty == null) || (ownerParty.isLeader(owner) && (PhantomCompat.availablePartySlots(owner) > 0)))
  		{
-@@ -360,11 +336,8 @@ public class PhantomCompanionManager
+@@ -424,11 +411,8 @@
  	 */
  	public synchronized String dismiss(Player owner, PhantomTemplate template, boolean quiet)
  	{
@@ -1628,7 +1601,7 @@
  		final Companion companion = _companions.get(key(template.getName()));
  		final Player other = companion == null ? null : World.getPlayer(companion.ownerId);
  		if ((other != null) && (other != owner) && other.isOnline())
-@@ -551,25 +524,25 @@ public class PhantomCompanionManager
+@@ -623,25 +607,25 @@
  			return;
  		}
  
@@ -1673,7 +1646,7 @@
  
  		if (phantom.isInParty())
  		{
-@@ -657,10 +630,7 @@ public class PhantomCompanionManager
+@@ -726,10 +710,7 @@
  			return false;
  		}
  
@@ -1685,7 +1658,7 @@
  
  		if (party.isLeader(phantom))
  		{
-@@ -688,14 +658,16 @@ public class PhantomCompanionManager
+@@ -760,15 +741,17 @@
  		companion.nextSupply = 0;
  		companion.huntEmptySince = 0;
  		_companions.put(key(template.getName()), companion);
@@ -1695,6 +1668,7 @@
  			PhantomHunterManager.getInstance().joinedParty(template);
  		}
  		startTicking();
+ 		registerProfessionTeleports(template);
 -		final String greeting = template.getRole() == PhantomTemplate.Role.HEALER ? "в пати, хилю" : template.getRole() == PhantomTemplate.Role.BUFFER ? "в пати, ща бафну" : "в пати, иду за тобой и бью твою цель";
 -		PhantomChat.getInstance().event(member, owner, Event.JOINED, prompt, greeting);
 +		// Joining a party is silent; player-requested commands keep their replies.
@@ -1704,8 +1678,8 @@
  	}
  
  	/**
-@@ -762,15 +734,12 @@ public class PhantomCompanionManager
- 		return phantom.isInParty() && phantom.getParty().containsPlayer(viewer);
+@@ -838,15 +821,12 @@
+ 		return (party != null) && (viewer.getParty() == party) && party.containsPlayer(phantom) && party.containsPlayer(viewer);
  	}
  
 -	/**
@@ -1726,50 +1700,25 @@
  
  	/**
  	 * @param player игрок
-@@ -1011,7 +980,7 @@ public class PhantomCompanionManager
- 					continue;
- 				}
- 
--				// У зарегистрированного боя один полный проход решений; повторный cast-only проход пропускается.
-+				// A registered arena has one full decision driver; do not also cast/heal on this pass.
- 				if (OlympiadActionPace.owns(phantom)) continue;
- 				if (phantom.isCastingNow())
- 				{
-@@ -1134,13 +1103,9 @@ public class PhantomCompanionManager
- 			}
- 			return;
- 		}
--		if (PersonalCompanionClans.access(owner, template) != null)
--		{
-+		if(PersonalCompanionClans.access(owner,template)!=null){
- 			_companions.remove(key(companion.name));
--			if (phantom.isInParty())
--			{
--				phantom.leaveParty();
--			}
-+			if(phantom.isInParty())phantom.leaveParty();
- 			PhantomManager.getInstance().despawn(template);
- 			return;
- 		}
-@@ -1165,7 +1130,7 @@ public class PhantomCompanionManager
+@@ -1264,7 +1244,7 @@
  			return;
  		}
  
--		if (phantom.isTeleporting() || owner.isTeleporting())
-+		if (phantom.isTeleporting() || owner.isTeleporting() || phantom.isInOlympiadMode() || phantom.isOnEvent() || phantom.isInDuel())
+-		if (phantom.isTeleporting() || anchor.isTeleporting())
++		if (phantom.isTeleporting() || anchor.isTeleporting() || phantom.isInOlympiadMode() || phantom.isOnEvent() || phantom.isInDuel())
  		{
+ 			stopProfessionAssist(companion, phantom);
+ 			return;
+@@ -1321,6 +1301,8 @@
+ 			stopProfessionAssist(companion, phantom);
  			return;
  		}
-@@ -1211,6 +1176,8 @@ public class PhantomCompanionManager
- 			return;
- 		}
- 
-+		PartyNoblesse.synchronize(owner, phantom, template, now);
 +
++		PartyNoblesse.synchronize(owner, phantom, template, now);
+ 
  		// Владелец получил уровень — подтянуться до него, но не посреди драки: шмот и скиллы собираются заново.
  		if (!companion.hunter && (companion.relevelTo > phantom.getLevel()))
- 		{
-@@ -1241,25 +1208,20 @@ public class PhantomCompanionManager
+@@ -1359,21 +1341,15 @@
  			return;
  		}
  
@@ -1799,12 +1748,7 @@
  		{
  			return;
  		}
- 
-+
- 		if (PhantomSupport.isSupport(template))
- 		{
- 			// Саппорты не дерутся (этап 3): лечат, бафают, отдыхают по MP, бьют только нежить, в остальное время идут следом.
-@@ -1304,16 +1266,11 @@ public class PhantomCompanionManager
+@@ -1455,16 +1431,11 @@
  				return;
  			}
  
@@ -1814,15 +1758,15 @@
 -				return;
 -			}
 -
- 			final Creature enemy = chooseEnemy(companion, phantom, owner);
+ 			final Creature enemy = professionAssist ? assistEnemy : chooseEnemy(companion, phantom, owner);
  			if (enemy != null)
  			{
  				companion.huntEmptySince = 0;
 +				if (CompanionSelfSkills.tick(phantom, true, now)) return;
- 				attack(phantom, enemy);
- 				return;
- 			}
-@@ -1333,6 +1290,8 @@ public class PhantomCompanionManager
+ 				if (professionAssist)
+ 				{
+ 					if (beginProfessionAssist(companion, phantom, assistEnemy))
+@@ -1502,6 +1473,8 @@
  			}
  		}
  
@@ -1831,10 +1775,12 @@
  		// Охотник подбирает, что лежит рядом: адену и вещи, брошенные игроком (лут с мобов по автолуту и так делит пати).
  		if (companion.hunter && pickUp(phantom))
  		{
-@@ -1349,36 +1308,6 @@ public class PhantomCompanionManager
+@@ -1516,36 +1489,6 @@
+ 		{
+ 			follow(companion, phantom, anchor, slotIndex, catchUpByTeleport);
  		}
- 	}
- 
+-	}
+-
 -	/**
 -	 * Охотник в пати живого (раздел 4.146): своя жизнь, как на кач, — в городе надеть удачный дроп, сдать хлам, купить шмот, профу, заточку, стрелы, банки и сосы
 -	 * ({@link PhantomHunterOutfit#townChores}: за свою адену, автососки снова на сосы грейда). Сам в город не ходит, водит пати живой: дела — когда оба в мирной зоне
@@ -1863,12 +1809,10 @@
 -		companion.lastChores = now;
 -		final List<String> done = PhantomHunterOutfit.townChores(phantom, template, companion.unsold);
 -		LOGGER.info(PhantomCompanionManager.class.getSimpleName() + ": " + companion.name + " (" + phantom.getLevel() + ") in town with the party of " + owner.getName() + ": " + (done.isEmpty() ? "nothing to do" : String.join(", ", done)) + ".");
--	}
--
+ 	}
+ 
  	/**
- 	 * @return режим HUNT, вокруг пусто и владелец стоит уже {@value #HUNT_EMPTY_WAIT} мс
- 	 */
-@@ -1433,7 +1362,7 @@ public class PhantomCompanionManager
+@@ -1602,7 +1545,7 @@
  		else if (!phantom.isDead() && companion.selfDead)
  		{
  			PersonalCompanions.afterRevive(phantom);
@@ -1877,7 +1821,7 @@
  		}
  		companion.selfDead = phantom.isDead();
  
-@@ -1463,6 +1392,9 @@ public class PhantomCompanionManager
+@@ -1906,6 +1849,9 @@
  	 */
  	private static Creature chooseEnemy(Companion companion, Player phantom, Player owner)
  	{
@@ -1887,7 +1831,7 @@
  		// Рейд (разделы 4.43, 4.45): своё дело (личинка Королевы) и охота на Танатоса — цель-игрок, которую ниже не берут.
  		final Creature raidTarget = PhantomRaid.getInstance().companionTarget(phantom);
  		if (raidTarget != null)
-@@ -1747,6 +1679,10 @@ public class PhantomCompanionManager
+@@ -2213,6 +2159,10 @@
  		}
  
  		// Охотник бьёт своими скиллами, как на споте: AutoUse без AutoPlay атакующие скиллы не кастует, поэтому — отсюда.
@@ -1898,7 +1842,7 @@
  		if (!melee && castSkill(phantom, target))
  		{
  			return;
-@@ -2011,7 +1947,7 @@ public class PhantomCompanionManager
+@@ -2477,7 +2427,7 @@
  		for (Integer skillId : phantom.getAutoUseSettings().getAutoSkills())
  		{
  			final Skill skill = phantom.getKnownSkill(skillId);
@@ -1907,18 +1851,25 @@
  			{
  				continue;
  			}
-@@ -2284,6 +2220,8 @@ public class PhantomCompanionManager
+@@ -2776,9 +2726,12 @@
+ 	/** Реплика в чат пати как есть; заготовку на язык мира переводит {@link #partySay}. */
+ 	private static void partySayAsIs(Player phantom, String text)
  	{
- 		if (phantom.isInParty())
- 		{
+-		if (phantom.isInParty())
+-		{
+-			phantom.getParty().broadcastCreatureSay(new CreatureSay(phantom, ChatType.PARTY, phantom.getName(), text), phantom);
++		final Party party = phantom.getParty();
++		if (party != null)
++		{
 +			LocalPartyDialogues.npcSpoke(phantom);
 +			LocalCityDialogues.partySpoke(phantom);
- 			phantom.getParty().broadcastCreatureSay(new CreatureSay(phantom, ChatType.PARTY, phantom.getName(), text), phantom);
++			party.broadcastCreatureSay(new CreatureSay(phantom, ChatType.PARTY, phantom.getName(), text), phantom);
  		}
  	}
+ 
 --- a/java/org/l2jmobius/gameserver/managers/phantom/PhantomData.java
 +++ b/java/org/l2jmobius/gameserver/managers/phantom/PhantomData.java
-@@ -38,14 +38,14 @@
+@@ -38,7 +38,7 @@
  		parseDatapackFile("data/L2HubPhantoms.xml");
  		_templates = Collections.unmodifiableMap(_loading);
  		_loading = null;
@@ -1927,15 +1878,7 @@
  		LOGGER.info(getClass().getSimpleName() + ": Loaded " + getCompanions().size() + " phantom companions and " + getHunters().size() + " hunters.");
  	}
  
- 	@Override
- 	public void parseDocument(Document document, File file)
- 	{
--		PersonalCompanionNames.prepare(document); // профили личной пачки (атрибут profile) и их имена из PersonalCompanionNames.ini
-+		PersonalCompanionNames.prepare(document);
- 		forEach(document, "list", listNode -> forEach(listNode, "phantom", phantomNode ->
- 		{
- 			final StatSet set = new StatSet(parseAttributes(phantomNode));
-@@ -77,8 +77,6 @@
+@@ -90,8 +90,6 @@
  				template.setRisk(set.getFloat("risk", 1));
  				// Ветеран (раздел 4.52): новый охотник рождается сразу этого уровня.
  				template.setStartLevel(set.getInt("startLevel", 0));
@@ -1944,7 +1887,7 @@
  				// Тела Танатоса после смерти (раздел 4.45): тело с классом без шаблона у хроники — мимо, остальные — в силе.
  				final List<PhantomTemplate.Body> bodies = new ArrayList<>();
  				forEach(phantomNode, "body", bodyNode ->
-@@ -107,24 +105,12 @@
+@@ -120,24 +118,12 @@
  		}));
  	}
  
@@ -2138,7 +2081,7 @@
  		if (!clan.checkClanJoinCondition(leader, hunter, unit))
 --- a/java/org/l2jmobius/gameserver/managers/phantom/PhantomHunterManager.java
 +++ b/java/org/l2jmobius/gameserver/managers/phantom/PhantomHunterManager.java
-@@ -244,6 +244,8 @@
+@@ -246,6 +246,8 @@
  	private static final Pattern RAID_GATHER = Pattern.compile(START + "(собира\\p{L}*|сбор|го|пати|party|pt|кто (на|в|со мной|с нами|ид[её]т|пойд[её]т))" + END, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
  	// Не сбор пати (перенос с Эпилога): «кому нужен хил» — предлагает себя; «хил не нужен» — роль из сбора вычеркнуть; «ищу книгу, совет» — не про пати.
  	// «Ищу пати» от игрока у нас по-прежнему зовёт охотников, они просят у него инвайт.
@@ -2147,7 +2090,7 @@
  	private static final String ROLE_WORD = "(?:хил(?:ер|а|ера)?|танк(?:а)?|дд|биш(?:оп|а)?|баф{1,2}ер(?:а)?)";
  	private static final Pattern OFFERING_OWN_ROLE = Pattern.compile(START + "кому\\s+(?:нужен|нужна|нужны)\\s+" + ROLE_WORD + END, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
  	private static final Pattern ROLE_NOT_NEEDED = Pattern.compile(START + "(?:не\\s+(?:нужен|нужна|нужны|ищу|ищем)\\s+" + ROLE_WORD + "|" + ROLE_WORD + "\\s+не\\s+(?:нужен|нужна|нужны))" + END, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
-@@ -555,8 +557,8 @@
+@@ -557,8 +559,8 @@
  		 */
  		boolean spare()
  		{
@@ -2158,7 +2101,7 @@
  		}
  	}
  
-@@ -824,7 +826,7 @@
+@@ -826,7 +828,7 @@
  					{
  						if (hunter.spare())
  						{
@@ -2167,7 +2110,7 @@
  							PhantomHunterParty.getInstance().leaderLeaves(player, now);
  						}
  						else
-@@ -1052,7 +1054,15 @@
+@@ -1054,7 +1056,15 @@
  					onSpots.add(player);
  				}
  			}
@@ -2184,7 +2127,7 @@
  			// Олимпиада (раздел 4.39): дворянство с 76-го, запись в часы соревнований.
  			PhantomOlympiad.getInstance().control(onSpots, now);
  			// Дуэли (раздел 4.40): охотник вызывает соседа по споту.
-@@ -1158,13 +1168,7 @@
+@@ -1160,13 +1170,7 @@
  	 */
  	int worldSize()
  	{
@@ -2199,7 +2142,7 @@
  	}
  
  	/**
-@@ -1476,6 +1480,7 @@
+@@ -1478,6 +1482,7 @@
  
  	private void think(Hunter hunter, Player player, long now)
  	{
@@ -2207,7 +2150,7 @@
  		played(hunter, player, now);
  		track(hunter, player, now);
  		// Зовёт живой соклан (раздел 4.123): ответ только здесь, чтобы старое дело в городе не доехало уже в пати.
-@@ -4149,7 +4154,7 @@
+@@ -4151,7 +4156,7 @@
  	 */
  	static boolean isLfm(String text)
  	{
@@ -2216,7 +2159,7 @@
  		{
  			return false;
  		}
-@@ -5301,21 +5306,36 @@
+@@ -5362,21 +5367,37 @@
  	 * @param requestor кто приглашает
  	 * @return пойдёт ли в пати
  	 */
@@ -2231,7 +2174,7 @@
 -
 -		if (hunter.phase == Phase.RECRUIT)
 -		{
--			return hunter.recruiterId == requestor.getObjectId();
+-			return (hunter.recruiterId == requestor.getObjectId()) && (System.currentTimeMillis() < hunter.phaseUntil) && (recruitmentSlots(requestor) > 0);
 -		}
 -		return (hunter.phase == Phase.HUNT) && (hunter.enemyId == 0) && (Math.abs(player.getLevel() - requestor.getLevel()) <= LFM_LEVEL_GAP) && !PhantomRelations.getInstance().isEnemy(player, requestor) && !PhantomDuel.getInstance().isBusy(player);
 -	}
@@ -2246,10 +2189,11 @@
 +  final Player player=PhantomManager.getInstance().getPhantom(template);
 +  if(hunter==null||player==null||requestor==null)return ClanPartyInvitePolicy.Reason.MISSING;
 +  boolean priority=ClanPartyPriority.priority(requestor,player);
-+  boolean already=player.isInParty()&&requestor.isInParty()&&player.getParty()==requestor.getParty();
-+  boolean humanParty=!already&&player.isInParty()&&player.getParty().getMembers().stream().anyMatch(p->!PhantomManager.getInstance().isPhantom(p));
++  final Party playerParty=player.getParty();
++  boolean already=playerParty!=null&&requestor.getParty()==playerParty&&playerParty.containsPlayer(requestor)&&playerParty.containsPlayer(player);
++  boolean humanParty=!already&&playerParty!=null&&playerParty.getMembers().stream().anyMatch(p->!PhantomManager.getInstance().isPhantom(p));
 +  humanParty|=PhantomCompanionManager.getInstance().hasHumanOwnerOtherThan(requestor,template);
-+  var state=new ClanPartyInvitePolicy.State(priority,!player.isDead(),player.isOnline(),humanParty,already,player.isOnEvent(),player.isRegisteredOnEvent()&&!priority,player.isInOlympiadMode()||(!priority&&PhantomCompat.olympiadRegistered(player)),PhantomDuel.getInstance().isBusy(player),!PhantomRaid.getInstance().canYieldToClanInvite(player),player.isTeleporting(),player.isInParty(),hunter.phase.name(),Math.abs(player.getLevel()-requestor.getLevel()),PhantomRelations.getInstance().isEnemy(player,requestor),hunter.enemyId!=0,hunter.recruiterId==requestor.getObjectId());
++  var state=new ClanPartyInvitePolicy.State(priority,!player.isDead(),player.isOnline(),humanParty,already,player.isOnEvent(),player.isRegisteredOnEvent()&&!priority,player.isInOlympiadMode()||(!priority&&PhantomCompat.olympiadRegistered(player)),PhantomDuel.getInstance().isBusy(player),!PhantomRaid.getInstance().canYieldToClanInvite(player),player.isTeleporting(),player.isInParty(),hunter.phase.name(),Math.abs(player.getLevel()-requestor.getLevel()),PhantomRelations.getInstance().isEnemy(player,requestor),hunter.enemyId!=0,hunter.recruiterId==requestor.getObjectId()&&System.currentTimeMillis()<hunter.phaseUntil&&recruitmentSlots(requestor)>0);
 +  var result=ClanPartyInvitePolicy.decide(state);
 +  if(!PhantomManager.getInstance().isPhantom(requestor))LOGGER.info("Party invite decision: "+player.getName()+" <- "+requestor.getName()+"; reason="+result+"; priority="+priority+"; phase="+hunter.phase+"; levelGap="+state.gap()+"; enemyId="+hunter.enemyId+"; inParty="+state.inParty());
 +  return result;
@@ -2990,7 +2934,7 @@
  
 --- a/java/org/l2jmobius/gameserver/managers/phantom/PhantomOutfit.java
 +++ b/java/org/l2jmobius/gameserver/managers/phantom/PhantomOutfit.java
-@@ -31,6 +31,8 @@ final class PhantomOutfit
+@@ -32,6 +32,8 @@
  	 */
  	static void build(Player player, PhantomTemplate template, int level)
  	{
@@ -2999,33 +2943,37 @@
  		// Стопка BSS даёт перегруз, а с перегрузом 4-й степени фантом не может сдвинуться с места.
  		player.setDietMode(true);
  		revive(player);
-@@ -38,8 +40,8 @@ final class PhantomOutfit
+@@ -44,13 +46,9 @@
  		final int classId = template.getClassId(level);
  		final boolean relearn = (player.getLevel() != level) || (player.getPlayerClass().getId() != classId) || player.getAllSkills().isEmpty();
  
 -		// Сначала снять и уничтожить старый шмот: его скиллы не должны пережить пересборку.
--		player.getInventory().destroyAllItems(ItemProcessType.DESTROY, player, null);
 +		// Снять старый шмот до смены навыков; улучшенные оригиналы сохранить, прочее сбросить штатно.
+ 		final PhantomTemplate.Gear gear = template.getGear(level);
+-		final IntFunction<Item> saved = profession ? PhantomCompat.resetProfessionGear(player, template, gear) : null;
+-		if (saved == null)
+-		{
+-			player.getInventory().destroyAllItems(ItemProcessType.DESTROY, player, null);
+-		}
 +		final PawnGearPreservation.Saved savedGear = PawnGearPreservation.reset(player);
  		player.getAutoSoulShot().clear();
  
- 		setLevel(player, level);
-@@ -48,7 +50,7 @@ final class PhantomOutfit
- 			relearn(player, classId);
+ 		// Напарник по профессии сохраняет накопленный внутри уровня опыт.
+@@ -63,7 +61,7 @@
+ 			relearn(player, classId, profession);
  		}
  
--		dress(player, template.getGear(level));
-+		dress(player, template.getGear(level), savedGear);
- 		refill(player, template.getGear(level));
+-		dress(player, gear, saved);
++		dressPreserved(player, gear, savedGear);
+ 		refill(player, gear);
  		PersonalCompanions.configured(player, template);
- 		PhantomClassKits.personal(player, template);
-@@ -255,6 +257,26 @@ final class PhantomOutfit
+ 		personalKit(player, template);
+@@ -355,6 +353,25 @@
  		PhantomCompat.refreshExpertisePenalty(player);
  	}
  
-+
 +    /** Exact-ID reuse only. Different/new kit items never inherit enchant/element/augmentation. */
-+    private static void dress(Player player, PhantomTemplate.Gear gear, PawnGearPreservation.Saved saved)
++    private static void dressPreserved(Player player, PhantomTemplate.Gear gear, PawnGearPreservation.Saved saved)
 +    {
 +        if (saved.isEmpty()) { dress(player, gear); return; }
 +        saved.verify(player.getInventory());
@@ -3134,7 +3082,7 @@
  }
 --- a/java/org/l2jmobius/gameserver/managers/phantom/PhantomSupport.java
 +++ b/java/org/l2jmobius/gameserver/managers/phantom/PhantomSupport.java
-@@ -339,14 +339,16 @@
+@@ -386,14 +386,16 @@
  	 */
  	static boolean act(Player phantom, Player owner, PhantomTemplate.Role role, long now)
  	{
@@ -3152,14 +3100,15 @@
  		{
  			// Намерение могло остаться от чужого каста (атака напарника, цель пропала): тогда отсчёт начинается здесь.
  			if (state.castSince == 0)
-@@ -358,54 +360,63 @@
+@@ -405,18 +407,24 @@
  				phantom.abortCast();
  				phantom.getAI().setIntentionActive();
  				state.castSince = 0;
 -				return false;
-+				return local.l2.PartyDiagnostics.end(false);
- 			}
+-			}
 -			return true;
++				return local.l2.PartyDiagnostics.end(false);
++			}
 +			return local.l2.PartyDiagnostics.end(true);
  		}
  		state.castSince = 0;
@@ -3172,51 +3121,57 @@
  		}
  
  		final List<Player> members = partyNearby(phantom);
-+		if ((role == PhantomTemplate.Role.HEALER) && !state.sitOrdered && SupportSupplies.healBeforeRest() && heal(state, phantom, members, now, false))
++		if ((role == PhantomTemplate.Role.HEALER) && !state.sitOrdered && SupportSupplies.healBeforeRest() && healNormally(state, phantom, members, now, false))
 +		{
 +			return local.l2.PartyDiagnostics.end(true);
 +		}
 +		if (!state.sitOrdered && PartyNoblesse.protectParty(phantom, false, now)) return local.l2.PartyDiagnostics.end(true);
  		final boolean danger = inDanger(phantom);
  		final boolean urgent = (role == PhantomTemplate.Role.HEALER) && someoneBelow(members, 50);
- 		// Благословение на пати (раздел 4.124): плановое — пока никому ничего не грозит.
- 		if (!danger && !urgent && PhantomPartyNoblesse.protectParty(phantom, false, now))
+ 		final PhantomTemplate profession = professionTemplate(phantom);
+@@ -424,51 +432,54 @@
+ 		if ((profession == null) && !danger && !urgent && PhantomPartyNoblesse.protectParty(phantom, false, now))
  		{
  			state.castSince = now;
 -			return true;
 +			return local.l2.PartyDiagnostics.end(true);
  		}
+ 		if ((profession != null) && !X10World.inPveEvent(phantom))
+ 		{
+ 			if ((role == PhantomTemplate.Role.BUFFER) && professionGroupSupport(state, phantom, now))
+ 			{
+-				return true;
++				return local.l2.PartyDiagnostics.end(true);
+ 			}
+ 			if ((role == PhantomTemplate.Role.HEALER) && (mpPercent(phantom) < 35) && (!urgent || (usableHeal(phantom) == null)))
+ 			{
+ 				final Skill recharge = usable(phantom, RAPID_RECHARGE);
+ 				if ((recharge != null) && hasSkillSupply(phantom, recharge) && cast(state, phantom, recharge, phantom, now))
+ 				{
+-					return true;
++					return local.l2.PartyDiagnostics.end(true);
+ 				}
+ 			}
+ 		}
  		if (rest(state, phantom, owner, danger, urgent, now))
  		{
--			return true;
 +			return local.l2.PartyDiagnostics.end(true);
- 		}
- 
- 		if (role == PhantomTemplate.Role.HEALER)
- 		{
--			return heal(state, phantom, members, now);
-+			return local.l2.PartyDiagnostics.end(heal(state, phantom, members, now) || buff(state, phantom, members, now));
- 		}
--		return buff(state, phantom, members, now);
++		}
++
++		if (role == PhantomTemplate.Role.HEALER)
++		{
++			return local.l2.PartyDiagnostics.end(healNormally(state, phantom, members, now) || (profession == null ? buff(state, phantom, members, now) : routineBuffs(phantom, profession, now)));
++		}
 +		return local.l2.PartyDiagnostics.end(buff(state, phantom, members, now));
- 	}
- 
--	/**
--	 * Хилер на стадионе ({@link PhantomOlympiad}): лечит себя. Приказов пати и отдыха здесь нет: {@link #act} сажал его посреди матча (раздел 4.119).
--	 * @param phantom хилер
--	 * @param now текущее время
--	 * @return занят кастом, бить соперника в этот тик не надо
--	 */
++	}
++
 +	/** Arena combat has no party orders, sitting/rest or world-buffer actions. */
- 	static boolean olympiadAct(Player phantom, long now)
- 	{
--		// Кастует или идёт на каст: ветка ожидания из act, до приказов и отдыха она не доходит.
--		if (phantom.isCastingNow() || (phantom.getAI().getIntention() == Intention.CAST))
++	static boolean olympiadAct(Player phantom, long now)
++	{
 +		final State state = STATES.computeIfAbsent(phantom.getObjectId(), id -> new State());
 +		PhantomCompanionManager.keepHealPace(phantom);
 +		if (phantom.isCastingNow())
- 		{
--			return act(phantom, phantom, PhantomTemplate.Role.HEALER, now);
++		{
 +			if (state.castSince == 0) state.castSince = now;
 +			if ((now - state.castSince) > CAST_WATCHDOG)
 +			{
@@ -3225,16 +3180,37 @@
 +				state.castSince = 0;
 +				return false;
 +			}
-+			return true;
+ 			return true;
  		}
+-
+-		if (role == PhantomTemplate.Role.HEALER)
+-		{
+-			return healNormally(state, phantom, members, now) || routineBuffs(phantom, profession, now);
+-		}
+-		return buff(state, phantom, members, now);
+-	}
+-
+-	/**
+-	 * Хилер на стадионе ({@link PhantomOlympiad}): лечит себя. Приказов пати и отдыха здесь нет: {@link #act} сажал его посреди матча (раздел 4.119).
+-	 * @param phantom хилер
+-	 * @param now текущее время
+-	 * @return занят кастом, бить соперника в этот тик не надо
+-	 */
+-	static boolean olympiadAct(Player phantom, long now)
+-	{
+-		// Кастует или идёт на каст: ветка ожидания из act, до приказов и отдыха она не доходит.
+-		if (phantom.isCastingNow() || (phantom.getAI().getIntention() == Intention.CAST))
+-		{
+-			return act(phantom, phantom, PhantomTemplate.Role.HEALER, now);
+-		}
 -		final State state = STATES.computeIfAbsent(phantom.getObjectId(), id -> new State());
  		state.castSince = 0;
 -		PhantomCompanionManager.keepHealPace(phantom);
 +		if (phantom.getAI().getIntention() == Intention.CAST) phantom.getAI().setIntentionActive();
- 		return heal(state, phantom, List.of(phantom), now);
+ 		return healNormally(state, phantom, List.of(phantom), now);
  	}
  
-@@ -647,7 +658,7 @@
+@@ -905,7 +916,7 @@
  					state.resTarget = 0;
  					partySay(phantom, "ресаю " + dead.getName());
  				}
@@ -3243,33 +3219,38 @@
  			}
  		}
  
-@@ -672,11 +683,11 @@
+@@ -930,11 +941,11 @@
  					{
  						state.healTarget = 0;
  					}
 -					return true;
-+					{ boolean epilogueResult = true; local.l2.PartyDiagnostics.branch(epilogueResult, "orders"); return epilogueResult; }
- 				}
- 			}
- 		}
+-				}
+-			}
+-		}
 -		return false;
++					{ boolean epilogueResult = true; local.l2.PartyDiagnostics.branch(epilogueResult, "orders"); return epilogueResult; }
++				}
++			}
++		}
 +		{ boolean epilogueResult = false; local.l2.PartyDiagnostics.branch(epilogueResult, "orders"); return epilogueResult; }
  	}
  
  	/**
-@@ -703,6 +714,11 @@
- 	// ---------- Хил и рес ----------
+@@ -966,6 +977,13 @@
+ 	}
  
- 	private static boolean heal(State state, Player phantom, List<Player> members, long now)
+ 	private static boolean healNormally(State state, Player phantom, List<Player> members, long now)
 +	{
-+		{ boolean epilogueResult = heal(state, phantom, members, now, true); local.l2.PartyDiagnostics.branch(epilogueResult, "heal"); return epilogueResult; }
++		final boolean healed = healNormally(state, phantom, members, now, true);
++		local.l2.PartyDiagnostics.branch(healed, "heal");
++		return healed;
 +	}
 +
-+	private static boolean heal(State state, Player phantom, List<Player> members, long now, boolean allowRecharge)
++	private static boolean healNormally(State state, Player phantom, List<Player> members, long now, boolean allowRecharge)
  	{
- 		Player worst = null;
- 		double worstHp = 100;
-@@ -713,7 +729,7 @@
+ 		final boolean profession = (professionTemplate(phantom) != null) && !X10World.inPveEvent(phantom);
+ 		final PendingRecovery pending = profession ? PhantomCompat.professionPendingRecovery(phantom) : PendingRecovery.NONE;
+@@ -978,7 +996,7 @@
  		{
  			if (member.isDead())
  			{
@@ -3278,7 +3259,7 @@
  				{
  					dead = member;
  				}
-@@ -738,7 +754,7 @@
+@@ -1004,7 +1022,7 @@
  
  		if ((below40 >= 3) && cast(state, phantom, usable(phantom, BENEDICTION), phantom, now))
  		{
@@ -3287,8 +3268,8 @@
  		}
  
  		// Рейд на эпика, охота на Танатоса (разделы 4.43, 4.45): танк (кого бьёт босс) и лидер — первыми.
-@@ -751,33 +767,33 @@
- 			final double hp = hpPercent(vip);
+@@ -1017,33 +1035,33 @@
+ 			final double hp = pending.hpPercent().getOrDefault(vip, hpPercent(vip));
  			if ((hp < 50) && castFirst(state, phantom, FAST_HEALS, null, vip, now))
  			{
 -				return true;
@@ -3297,33 +3278,42 @@
  			if ((hp < 85) && castFirst(state, phantom, STRONG_HEALS, PhantomCompat.buffByAbnormal(vip, AbnormalType.LIFE_FORCE_OTHERS) != null ? GREATER_HEAL : null, vip, now))
  			{
 -				return true;
-+				{ boolean epilogueResult = true; local.l2.PartyDiagnostics.branch(epilogueResult, "heal"); return epilogueResult; }
- 			}
- 		}
- 
+-			}
+-		}
+-
 -		if ((worst != null) && (worstHp < 35) && castFirst(state, phantom, FAST_HEALS, null, worst, now))
-+		if ((worst != null) && (worstHp < 50) && castHeal(state, phantom, FAST_HEALS, null, worst, now))
- 		{
+-		{
 -			return true;
-+			{ boolean epilogueResult = true; local.l2.PartyDiagnostics.branch(epilogueResult, "heal"); return epilogueResult; }
- 		}
- 
+-		}
+-
 -		// Раздел 4.124: поднятому и потерявшему — благословение сразу, тяжёлый дебафф — раньше сильного хила.
++				{ boolean epilogueResult = true; local.l2.PartyDiagnostics.branch(epilogueResult, "heal"); return epilogueResult; }
++			}
++		}
++
++		if ((worst != null) && (worstHp < 50) && castHeal(state, phantom, FAST_HEALS, null, worst, now))
++		{
++			{ boolean epilogueResult = true; local.l2.PartyDiagnostics.branch(epilogueResult, "heal"); return epilogueResult; }
++		}
++
 +		if (PartyNoblesse.protectParty(phantom, true, now)) { boolean epilogueResult = true; local.l2.PartyDiagnostics.branch(epilogueResult, "heal"); return epilogueResult; }
  		if (PhantomPartyNoblesse.protectParty(phantom, true, now))
  		{
  			state.castSince = now;
 -			return true;
-+			{ boolean epilogueResult = true; local.l2.PartyDiagnostics.branch(epilogueResult, "heal"); return epilogueResult; }
- 		}
+-		}
 -		if (cure(state, phantom, members, true, now))
+-		{
+-			return true;
+-		}
+-
++			{ boolean epilogueResult = true; local.l2.PartyDiagnostics.branch(epilogueResult, "heal"); return epilogueResult; }
++		}
 +
 +		if (cure(state, phantom, members, now, true) || cure(state, phantom, members, true, now))
- 		{
--			return true;
++		{
 +			{ boolean epilogueResult = true; local.l2.PartyDiagnostics.branch(epilogueResult, "heal"); return epilogueResult; }
- 		}
--
++		}
  		if ((below70 >= 2) && castFirst(state, phantom, GROUP_HEALS, null, phantom, now))
  		{
 -			return true;
@@ -3331,42 +3321,57 @@
  		}
  
  		// Поднять павшего, если остальным ничего не грозит.
-@@ -787,22 +803,22 @@
+@@ -1053,22 +1071,22 @@
  			if (cast(state, phantom, res, dead, now))
  			{
  				partySay(phantom, "ресаю " + dead.getName());
 -				return true;
-+				{ boolean epilogueResult = true; local.l2.PartyDiagnostics.branch(epilogueResult, "heal"); return epilogueResult; }
- 			}
- 		}
- 
+-			}
+-		}
+-
 -		if ((worst != null) && (worstHp < 75))
++				{ boolean epilogueResult = true; local.l2.PartyDiagnostics.branch(epilogueResult, "heal"); return epilogueResult; }
++			}
++		}
++
 +		if ((worst != null) && (worstHp < 85))
  		{
  			final Integer skip = PhantomCompat.buffByAbnormal(worst, AbnormalType.LIFE_FORCE_OTHERS) != null ? GREATER_HEAL : null;
 -			if (castFirst(state, phantom, STRONG_HEALS, skip, worst, now))
-+			if (castHeal(state, phantom, STRONG_HEALS, skip, worst, now))
- 			{
+-			{
 -				return true;
-+				{ boolean epilogueResult = true; local.l2.PartyDiagnostics.branch(epilogueResult, "heal"); return epilogueResult; }
- 			}
- 		}
- 
+-			}
+-		}
+-
 -		if (cure(state, phantom, members, false, now))
-+		if (cure(state, phantom, members, now, false) || cure(state, phantom, members, false, now))
- 		{
+-		{
 -			return true;
++			if (castHeal(state, phantom, STRONG_HEALS, skip, worst, now))
++			{
++				{ boolean epilogueResult = true; local.l2.PartyDiagnostics.branch(epilogueResult, "heal"); return epilogueResult; }
++			}
++		}
++
++		if (cure(state, phantom, members, now, false) || cure(state, phantom, members, false, now))
++		{
 +			{ boolean epilogueResult = true; local.l2.PartyDiagnostics.branch(epilogueResult, "heal"); return epilogueResult; }
  		}
  
  		if (dead != null)
-@@ -811,13 +827,13 @@
+@@ -1077,19 +1095,19 @@
  			if (cast(state, phantom, res, dead, now))
  			{
  				partySay(phantom, "ресаю " + dead.getName());
 -				return true;
 +				{ boolean epilogueResult = true; local.l2.PartyDiagnostics.branch(epilogueResult, "heal"); return epilogueResult; }
  			}
+ 		}
+ 
+ 		if (profession)
+ 		{
+ 			final Skill blessing = usable(phantom, EVA_BLESSING);
+-			return (blessing != null) && refillFighterMp(state, phantom, members, pending.unavailableMp(), blessing, now);
++			return allowRecharge && (blessing != null) && refillFighterMp(state, phantom, members, pending.unavailableMp(), blessing, now);
  		}
  
  		// Elven Elder и Shillien Elder (мысль автора 2026-10-21): лечить нечего — держат ману пати.
@@ -3375,8 +3380,8 @@
 +		{ boolean epilogueResult = allowRecharge && (drained != null) && cast(state, phantom, usable(phantom, RECHARGE), drained, now); local.l2.PartyDiagnostics.branch(epilogueResult, "heal"); return epilogueResult; }
  	}
  
- 	/**
-@@ -892,14 +908,14 @@
+ 	// Благословение с длинным откатом оставляем бойцу, который уже расходует MP в бою.
+@@ -1220,14 +1238,14 @@
  					{
  						state.refreshed.add(key);
  					}
@@ -3392,8 +3397,8 @@
 +		{ boolean epilogueResult = false; local.l2.PartyDiagnostics.branch(epilogueResult, "buff"); return epilogueResult; }
  	}
  
- 	private static boolean needsBuff(State state, Player member, Skill skill, long now)
-@@ -971,12 +987,12 @@
+ 	private static PhantomTemplate professionTemplate(Player phantom)
+@@ -1495,12 +1513,12 @@
  				phantom.standUp();
  				state.restAnnounced = false;
  			}
@@ -3408,19 +3413,20 @@
  		}
  
  		if (((mp < REST_BELOW_MP) || state.sitOrdered) && !danger && !urgent && !phantom.isInCombat() && !phantom.isMoving() && (phantom.calculateDistance2D(owner) <= (state.sitOrdered ? REST_LEASH : REST_OWNER_RANGE)))
-@@ -990,9 +1006,9 @@
+@@ -1514,9 +1532,9 @@
  					PhantomChat.getInstance().event(phantom, owner, PhantomChat.Event.REST, "у тебя кончается MP (" + (int) mp + "%), ты садишься отдохнуть", "сяду на мп");
  				}
  			}
 -			return true;
-+			{ boolean epilogueResult = true; local.l2.PartyDiagnostics.branch(epilogueResult, "rest"); return epilogueResult; }
- 		}
+-		}
 -		return false;
++			{ boolean epilogueResult = true; local.l2.PartyDiagnostics.branch(epilogueResult, "rest"); return epilogueResult; }
++		}
 +		{ boolean epilogueResult = false; local.l2.PartyDiagnostics.branch(epilogueResult, "rest"); return epilogueResult; }
  	}
  
  	// ---------- Общее ----------
-@@ -1010,8 +1026,20 @@
+@@ -1553,8 +1571,20 @@
  			return true;
  		}
  
@@ -3443,11 +3449,13 @@
  		{
  			state.castSince = now;
  			return true;
-@@ -1047,9 +1075,45 @@
- 		final Skill skill = phantom.getKnownSkill(skillId);
+@@ -1590,9 +1620,45 @@
+ 		final Skill skill = knownSupportSkill(phantom, skillId);
  		if ((skill == null) || phantom.isSkillDisabled(skill) || (phantom.getCurrentMp() < (skill.getMpConsume() + skill.getMpInitialConsume())))
  		{
 -			return null;
+-		}
+-		return skill;
 +			{ Skill epilogueCandidate = null; local.l2.PartyDiagnostics.candidate(epilogueCandidate, phantom, skillId); return epilogueCandidate; }
 +		}
 +		{ Skill epilogueCandidate = SupportSupplies.hasReagents(phantom, skill) ? skill : null; local.l2.PartyDiagnostics.candidate(epilogueCandidate, phantom, skillId); return epilogueCandidate; }
@@ -3477,8 +3485,7 @@
 +			{
 +				return true;
 +			}
- 		}
--		return skill;
++		}
 +        return (approach != null) && cast(state, phantom, approachSkill, approach, now);
 +	}
 +
@@ -3490,34 +3497,38 @@
 +		return false;
  	}
  
- 	private static Skill firstUsable(Player phantom, int[] skillIds, Integer skip)
-@@ -1178,10 +1242,10 @@
+ 	private static Skill knownSupportSkill(Player phantom, int skillId)
+@@ -1728,10 +1794,10 @@
  			final WorldObject target = monster.getTarget();
  			if ((target == phantom) || ((target instanceof Player) && phantom.isInParty() && phantom.getParty().containsPlayer((Player) target) && monster.isInCombat()))
  			{
 -				return true;
-+				{ boolean epilogueResult = true; local.l2.PartyDiagnostics.branch(epilogueResult, "inDanger"); return epilogueResult; }
- 			}
- 		}
+-			}
+-		}
 -		return false;
++				{ boolean epilogueResult = true; local.l2.PartyDiagnostics.branch(epilogueResult, "inDanger"); return epilogueResult; }
++			}
++		}
 +		{ boolean epilogueResult = false; local.l2.PartyDiagnostics.branch(epilogueResult, "inDanger"); return epilogueResult; }
  	}
  
  	/** Между тиками хил только по делу: как нижний порог обычного хила в {@link #heal}. */
-@@ -1193,10 +1257,10 @@
+@@ -1743,10 +1809,10 @@
  		{
  			if (member.isDead() || (hpPercent(member) < percent))
  			{
 -				return true;
-+				{ boolean epilogueResult = true; local.l2.PartyDiagnostics.branch(epilogueResult, "someoneBelow"); return epilogueResult; }
- 			}
- 		}
+-			}
+-		}
 -		return false;
++				{ boolean epilogueResult = true; local.l2.PartyDiagnostics.branch(epilogueResult, "someoneBelow"); return epilogueResult; }
++			}
++		}
 +		{ boolean epilogueResult = false; local.l2.PartyDiagnostics.branch(epilogueResult, "someoneBelow"); return epilogueResult; }
  	}
  
  	private static double hpPercent(Creature creature)
-@@ -1213,6 +1277,8 @@
+@@ -1769,6 +1835,8 @@
  	{
  		if (phantom.isInParty())
  		{
@@ -3537,19 +3548,27 @@
  import java.util.Map;
  
  import org.l2jmobius.gameserver.entity.actor.Player;
-@@ -17,8 +15,6 @@ import static org.l2jmobius.gameserver.managers.phantom.PhantomText.tr;
- public final class PhantomUi
- {
+@@ -30,8 +28,6 @@
+ 	}
+ 
  	private static final String BUTTON = "<button value=\"%s\" action=\"%s %s %s\" width=85 height=21 back=\"" + PhantomCompat.BUTTON_BACK + "\" fore=\"" + PhantomCompat.BUTTON_FORE + "\">";
 -	/** Блок с приказами — только у стольких своих, остальные напарники одной строкой: окно Interlude режется на 8192 знаках. */
 -	private static final int FULL_BLOCKS = 2;
  
  	/** Кнопки приказов: действие → приказ и как он звучал бы словами (для мозгов). */
  	private static final Map<String, Order> ORDERS = Map.of("assist", Order.ASSIST, "follow", Order.FOLLOW, "stay", Order.STAY, "sit", Order.SIT, "stand", Order.STAND, "buff", Order.BUFF, "heal", Order.HEAL, "res", Order.RES);
-@@ -48,56 +44,33 @@ public final class PhantomUi
+@@ -75,73 +71,33 @@
  	 */
  	public static String handle(Player player, String action, String key)
  	{
+-		if ("profession".equalsIgnoreCase(action))
+-		{
+-			return ProfessionCompanionCatalog.navigate(player, key);
+-		}
+-		if ("recruit".equalsIgnoreCase(action))
+-		{
+-			return ProfessionCompanionCatalog.recruit(player, key);
+-		}
 -		// Личная пачка (PersonalSavedParty, PersonalBattleCatalog): свой состав, выбор класса, страницы списка.
 -		if ("squad".equalsIgnoreCase(action))
 -		{
@@ -3569,6 +3588,7 @@
 -		}
 -		if ("back".equalsIgnoreCase(action))
 -		{
+-			ProfessionCompanionCatalog.close(player);
 -			PersonalBattleCatalog.back(player);
 -			PersonalSavedParty.close(player);
 -			return null;
@@ -3584,14 +3604,16 @@
  		if (template == null)
  		{
 -			return summon && (key != null) && (find(player, key, false) != null) ? tr("Свободных напарников такой роли нет: все заняты. Кто с кем — в .buddy") : tr("Нет такого напарника. Список — .buddy");
-+			return "Нет такого напарника. Список — .buddy";
- 		}
- 
+-		}
+-
 -		final String accessError = PersonalCompanionClans.access(player, template);
 -		if (accessError != null)
 -		{
 -			return accessError;
 -		}
++			return "Нет такого напарника. Список — .buddy";
++		}
++
 +		String accessError=PersonalCompanionClans.access(player,template);
 +		if(accessError!=null)return accessError;
  		final PhantomCompanionManager companions = PhantomCompanionManager.getInstance();
@@ -3599,12 +3621,20 @@
  		{
  			case "summon":
  			{
+-				if (template.getProfession() != null)
+-				{
+-					return ProfessionCompanionCatalog.recall(player, template);
+-				}
 -				// Помощник с профилем пачки — через каталог: сразу в пати и в сохранённый состав.
 -				return PersonalCompanionNames.named(template.getName()) != null ? PersonalBattleCatalog.summon(player, template) : companions.summon(player, template);
 +				return PersonalBattleCatalog.summon(player, template);
  			}
  			case "clan":
  			{
+-				if (PersonalCompanionNames.named(template.getName()) == null)
+-				{
+-					return tr("Эта кнопка предназначена для личных помощников.");
+-				}
 -				return PersonalCompanionClans.join(player, template);
 +				return PersonalCompanionClans.join(player,template);
  			}
@@ -3615,7 +3645,7 @@
  			}
  			case "invite":
  			{
-@@ -126,12 +99,12 @@ public final class PhantomUi
+@@ -156,12 +112,12 @@
  				final Order order = ORDERS.get(action.toLowerCase());
  				if (order == null)
  				{
@@ -3630,10 +3660,23 @@
  				}
  
  				PhantomChat.getInstance().command(player, template, order, (PhantomSpeech.en() ? SAID_EN : SAID).get(order));
-@@ -145,189 +118,96 @@ public final class PhantomUi
+@@ -178,7 +134,6 @@
+ 	 */
+ 	public static void reopen(Player player)
+ 	{
+-		ProfessionCompanionCatalog.close(player);
+ 		PersonalSavedParty.close(player);
+ 		PersonalBattleCatalog.back(player);
+ 	}
+@@ -190,230 +145,113 @@
  	 */
  	public static String render(Player player, String bypass)
  	{
+-		final String professions = ProfessionCompanionCatalog.render(player, bypass);
+-		if (professions != null)
+-		{
+-			return professions;
+-		}
 -		if (PersonalSavedParty.open(player))
 -		{
 -			return PersonalSavedParty.board(player, bypass);
@@ -3648,14 +3691,9 @@
 +		final String view=PersonalBattleCatalog.view(player);
 +		if(view!=null)return PersonalBattleCatalog.chooser(player,bypass,view);
  		final StringBuilder sb = new StringBuilder(6144);
+-		sb.append(ProfessionCompanionCatalog.menu(player, bypass));
 -		if (PersonalBattleCatalog.available())
-+		sb.append(PersonalSavedParty.summary(player,bypass));
-+		sb.append(PersonalBattleCatalog.menu(bypass));
-+		final var roster=PhantomData.getInstance().getCompanions().stream().filter(t->PersonalBattleCatalog.visible(player,t)).toList();
-+		sb.append(PersonalBattleCatalog.pages(player,bypass,roster.size()));
-+		final int offset=PersonalBattleCatalog.page(player,roster.size())*PersonalBattleCatalog.PAGE_SIZE;
-+		for (PhantomTemplate template : roster.stream().skip(offset).limit(PersonalBattleCatalog.PAGE_SIZE).toList())
- 		{
+-		{
 -			sb.append(PersonalSavedParty.summary(player, bypass));
 -			sb.append(PersonalBattleCatalog.menu(bypass));
 -		}
@@ -3664,139 +3702,48 @@
 -		final List<PhantomTemplate> busy = new ArrayList<>();
 -		for (PhantomTemplate template : PhantomData.getInstance().getCompanions())
 -		{
--			if (!PersonalBattleCatalog.visible(player, template))
+-			if (template.getProfession() != null)
 -			{
--				continue; // чертёж класса пачки и чужие экземпляры не показываются
--			}
--			if ((PhantomManager.getInstance().getPhantom(template) != null) && companions.isOwner(player, template))
--			{
--				mine.add(template);
--			}
--			else if (companions.busyWith(player, template) != null)
+-				if ((PersonalCompanionPool.ownerId(template) == player.getObjectId()) && companions.isOwner(player, template) && (PhantomManager.getInstance().getPhantom(template) != null))
++		sb.append(PersonalSavedParty.summary(player,bypass));
++		sb.append(PersonalBattleCatalog.menu(bypass));
++		final var roster=PhantomData.getInstance().getCompanions().stream().filter(t->PersonalBattleCatalog.visible(player,t)).toList();
++		sb.append(PersonalBattleCatalog.pages(player,bypass,roster.size()));
++		final int offset=PersonalBattleCatalog.page(player,roster.size())*PersonalBattleCatalog.PAGE_SIZE;
++		for (PhantomTemplate template : roster.stream().skip(offset).limit(PersonalBattleCatalog.PAGE_SIZE).toList())
++		{
 +			final String name = template.getName();
 +			final Player phantom = PhantomManager.getInstance().getPhantom(template);
 +			final boolean partied = companions.isPartiedWith(player, template);
 +			final boolean mine = (phantom != null) && companions.isOwner(player, template);
 +			sb.append("<table width=280><tr><td width=280><font color=\"LEVEL\">").append(name).append("</font> — ").append(PersonalBattleCatalog.caption(template)==null?roleName(template.getRole()):PersonalBattleCatalog.caption(template));
 +			if (phantom != null)
- 			{
--				busy.add(template);
++			{
 +				sb.append(", ").append(phantom.getLevel()).append(" ").append(className(phantom));
- 			}
--			else
--			{
--				free.add(template);
--			}
--		}
++			}
 +			sb.append("</td></tr><tr><td width=280>").append(profile(player, template, phantom)).append("</td></tr>");
 +			sb.append("<tr><td width=280><font color=\"B09878\">").append(companions.describe(player, template)).append("</font></td></tr></table>");
- 
--		final int limit = PhantomCompanionManager.companionLimit();
--		if (limit > 0)
--		{
--			sb.append("<table width=280><tr><td width=280>").append(tr("Напарников с тобой: ")).append(mine.size()).append(tr(" из ")).append(limit).append("</td></tr></table><br>");
--		}
--		for (int i = 0; i < mine.size(); i++)
--		{
--			if (i < FULL_BLOCKS)
++
 +			sb.append("<table width=280><tr>");
 +			cell(sb, bypass, "Позвать", "summon", name);
 +			cell(sb, bypass, "Отпустить", "dismiss", name);
 +			if (mine && !partied)
- 			{
--				full(sb, player, mine.get(i), bypass);
++			{
 +				cell(sb, bypass, "В пати", "invite", name);
- 			}
- 			else
- 			{
--				row(sb, player, mine.get(i), bypass, tr("Отпустить"), "dismiss");
++			}
++			else
++			{
 +				sb.append("<td></td>");
- 			}
--		}
--		for (PhantomTemplate template : free)
--		{
--			row(sb, player, template, bypass, tr("Позвать"), "summon");
--		}
--		for (PhantomTemplate template : busy)
--		{
--			row(sb, player, template, bypass, null, null);
--		}
--		sb.append("<br>");
--		sb.append(tr("<table width=280><tr><td width=280><font color=\"808080\">«Позвать» — напарник прибежит, подтянется до твоего уровня и сразу вступит в пати. Идёт следом, отставший телепортируется к тебе. Хилер лечит и поднимает, баффер держит бафы, оба садятся на MP. Опыт и лут — тебе.</font></td></tr>"));
--		sb.append(tr("<tr><td width=280><font color=\"808080\">Кнопки — то же, что словами в чате пати или шёпотом: «за мной», «стой», «бафни», «хил», «рес», «сядь», «встань», «пока». По имени — только одному: «Митяй, бафни». Просто поговорить с ними тоже можно.</font></td></tr></table><br>"));
--		commands(sb);
--		return sb.toString();
--	}
--
--	/**
--	 * Свой напарник: состояние и все кнопки.
--	 */
--	private static void full(StringBuilder sb, Player player, PhantomTemplate template, String bypass)
--	{
--		final PhantomCompanionManager companions = PhantomCompanionManager.getInstance();
--		final String name = template.getName();
--		final Player phantom = PhantomManager.getInstance().getPhantom(template);
--		final boolean partied = companions.isPartiedWith(player, template);
--		sb.append("<table width=280><tr><td width=280><font color=\"LEVEL\">").append(name).append("</font> — ").append(caption(template));
--		if (phantom != null)
--		{
--			sb.append(", ").append(phantom.getLevel()).append(" ").append(className(phantom));
--		}
--		sb.append("</td></tr><tr><td width=280>").append(profile(player, template, phantom)).append("</td></tr>");
--		sb.append("<tr><td width=280><font color=\"B09878\">").append(companions.describe(player, template)).append("</font></td></tr></table>");
--
--		sb.append("<table width=280><tr>");
--		cell(sb, bypass, tr("Позвать"), "summon", name);
--		cell(sb, bypass, tr("Отпустить"), "dismiss", name);
--		if (!partied)
--		{
--			cell(sb, bypass, tr("В пати"), "invite", name);
--		}
--		else
--		{
--			sb.append("<td></td>");
--		}
--		sb.append("</tr>");
++			}
 +			sb.append("</tr>");
- 
--		if (partied)
--		{
--			// Хилер и баффер не дерутся: вместо «Бей мою цель» — их работа по кнопке.
--			sb.append("<tr>");
--			switch (template.getRole())
++
 +			if (partied)
- 			{
--				case HEALER:
--				{
--					cell(sb, bypass, tr("За мной"), "follow", name);
--					cell(sb, bypass, tr("Стой"), "stay", name);
--					cell(sb, bypass, tr("Хильни"), "heal", name);
--					sb.append("</tr><tr>");
--					cell(sb, bypass, tr("Рес"), "res", name);
--					cell(sb, bypass, tr("Сядь"), "sit", name);
--					cell(sb, bypass, tr("Встань"), "stand", name);
--					break;
--				}
--				case BUFFER:
--				{
--					cell(sb, bypass, tr("За мной"), "follow", name);
--					cell(sb, bypass, tr("Стой"), "stay", name);
--					cell(sb, bypass, tr("Бафни"), "buff", name);
--					sb.append("</tr><tr>");
--					cell(sb, bypass, tr("Рес"), "res", name);
--					cell(sb, bypass, tr("Сядь"), "sit", name);
--					cell(sb, bypass, tr("Встань"), "stand", name);
--					break;
--				}
--				default:
++			{
 +				// Хилер и баффер не дерутся: вместо «Бей мою цель» — их работа по кнопке.
 +				sb.append("<tr>");
 +				switch (template.getRole())
  				{
--					cell(sb, bypass, tr("Бей мою цель"), "assist", name);
--					cell(sb, bypass, tr("За мной"), "follow", name);
--					cell(sb, bypass, tr("Стой"), "stay", name);
--					break;
+-					mine.add(template);
 +					case HEALER:
 +					{
 +						cell(sb, bypass, "За мной", "follow", name);
@@ -3827,24 +3774,152 @@
 +						break;
 +					}
  				}
+-				continue;
+-			}
+-			if (!PersonalBattleCatalog.visible(player, template))
+-			{
+-				continue; // чертёж класса пачки и чужие экземпляры не показываются
+-			}
+-			if ((PhantomManager.getInstance().getPhantom(template) != null) && companions.isOwner(player, template))
+-			{
+-				mine.add(template);
+-			}
+-			else if (companions.busyWith(player, template) != null)
+-			{
+-				busy.add(template);
+-			}
+-			else
+-			{
+-				free.add(template);
+-			}
+-		}
+-
+-		final int limit = PhantomCompanionManager.companionLimit();
+-		if (limit > 0)
+-		{
+-			sb.append("<table width=280><tr><td width=280>").append(tr("Напарников с тобой: ")).append(mine.size()).append(tr(" из ")).append(limit).append("</td></tr></table><br>");
+-		}
+-		for (int i = 0; i < mine.size(); i++)
+-		{
+-			final PhantomTemplate template = mine.get(i);
+-			if (template.getProfession() != null)
+-			{
+-				row(sb, player, template, bypass, null, null);
+-				ProfessionCompanionCatalog.actions(sb, bypass, player, template, PhantomManager.getInstance().getPhantom(template));
+-			}
+-			else if (i < FULL_BLOCKS)
+-			{
+-				full(sb, player, template, bypass);
+-			}
+-			else
+-			{
+-				row(sb, player, template, bypass, tr("Отпустить"), "dismiss");
+-			}
+-		}
+-		for (PhantomTemplate template : free)
+-		{
+-			row(sb, player, template, bypass, tr("Позвать"), "summon");
+-		}
+-		for (PhantomTemplate template : busy)
+-		{
+-			row(sb, player, template, bypass, null, null);
+-		}
+-		sb.append("<br>");
+-		sb.append(tr("<table width=280><tr><td width=280><font color=\"808080\">«Позвать» — напарник прибежит, подтянется до твоего уровня и сразу вступит в пати. Идёт следом, отставший телепортируется к тебе. Хилер лечит и поднимает, баффер держит бафы, оба садятся на MP. Опыт и лут — тебе.</font></td></tr>"));
+-		sb.append(tr("<tr><td width=280><font color=\"808080\">Кнопки — то же, что словами в чате пати или шёпотом: «за мной», «стой», «бафни», «хил», «рес», «сядь», «встань», «пока». По имени — только одному: «Митяй, бафни». Просто поговорить с ними тоже можно.</font></td></tr></table><br>"));
 +				sb.append("</tr><tr>");
 +				cell(sb,bypass,"Бафы себе","selfbuff",name);
 +				sb.append("<td></td><td></td>");
 +				sb.append("</tr>");
- 			}
--			sb.append("</tr>");
--			if (PhantomCompat.personalPrepareSupported() && PersonalCompanions.personal(template))
--			{
++			}
 +			if(mine && player.getClan()!=null){
- 				sb.append("<tr>");
--				cell(sb, bypass, tr("Бафы себе"), "selfbuff", name);
--				sb.append("<td></td><td></td></tr>");
++				sb.append("<tr>");
 +				if(phantom.getClanId()==0)cell(sb,bypass,"В клан","clan",name);
 +				else sb.append("<td colspan=3><font color=808080>").append(phantom.getClanId()==player.getClanId()?"В твоём клане":"В другом клане").append("</font></td>");
 +				sb.append("</tr>");
- 			}
++			}
 +			sb.append("</table><br>");
- 		}
++		}
++		sb.append("<table width=280><tr><td width=280><font color=\"808080\">«Позвать» — напарник прибежит, подтянется до твоего уровня и сразу вступит в пати. Идёт следом, отставший телепортируется к тебе. Хилер лечит и поднимает, баффер поддерживает группу, воин и маг бьют твою цель. Баффы себе и расходники готовятся автоматически. «В клан» принимает призванного помощника в твой клан; отзыв членство сохраняет. Можно собрать несколько классов, до 9 участников пати. Опыт и лут — тебе.</font></td></tr>");
++		sb.append("<tr><td width=280><font color=\"808080\">Кнопки — то же, что словами в чате пати или шёпотом: «за мной», «стой», «бафни», «хил», «рес», «сядь», «встань», «пока». По имени — только одному: «Митяй, бафни». Просто поговорить с ними тоже можно.</font></td></tr></table><br>");
+ 		commands(sb);
+ 		return sb.toString();
+ 	}
+ 
+ 	/**
+-	 * Свой напарник: состояние и все кнопки.
+-	 */
+-	private static void full(StringBuilder sb, Player player, PhantomTemplate template, String bypass)
+-	{
+-		final PhantomCompanionManager companions = PhantomCompanionManager.getInstance();
+-		final String name = template.getName();
+-		final Player phantom = PhantomManager.getInstance().getPhantom(template);
+-		final boolean partied = companions.isPartiedWith(player, template);
+-		sb.append("<table width=280><tr><td width=280><font color=\"LEVEL\">").append(name).append("</font> — ").append(caption(template));
+-		if (phantom != null)
+-		{
+-			sb.append(", ").append(phantom.getLevel()).append(" ").append(className(phantom));
+-		}
+-		sb.append("</td></tr><tr><td width=280>").append(profile(player, template, phantom)).append("</td></tr>");
+-		sb.append("<tr><td width=280><font color=\"B09878\">").append(companions.describe(player, template)).append("</font></td></tr></table>");
+-
+-		sb.append("<table width=280><tr>");
+-		cell(sb, bypass, tr("Позвать"), "summon", name);
+-		cell(sb, bypass, tr("Отпустить"), "dismiss", name);
+-		if (!partied)
+-		{
+-			cell(sb, bypass, tr("В пати"), "invite", name);
+-		}
+-		else
+-		{
+-			sb.append("<td></td>");
+-		}
+-		sb.append("</tr>");
+-
+-		if (partied)
+-		{
+-			// Хилер и баффер не дерутся: вместо «Бей мою цель» — их работа по кнопке.
+-			sb.append("<tr>");
+-			switch (template.getRole())
+-			{
+-				case HEALER:
+-				{
+-					cell(sb, bypass, tr("За мной"), "follow", name);
+-					cell(sb, bypass, tr("Стой"), "stay", name);
+-					cell(sb, bypass, tr("Хильни"), "heal", name);
+-					sb.append("</tr><tr>");
+-					cell(sb, bypass, tr("Рес"), "res", name);
+-					cell(sb, bypass, tr("Сядь"), "sit", name);
+-					cell(sb, bypass, tr("Встань"), "stand", name);
+-					break;
+-				}
+-				case BUFFER:
+-				{
+-					cell(sb, bypass, tr("За мной"), "follow", name);
+-					cell(sb, bypass, tr("Стой"), "stay", name);
+-					cell(sb, bypass, tr("Бафни"), "buff", name);
+-					sb.append("</tr><tr>");
+-					cell(sb, bypass, tr("Рес"), "res", name);
+-					cell(sb, bypass, tr("Сядь"), "sit", name);
+-					cell(sb, bypass, tr("Встань"), "stand", name);
+-					break;
+-				}
+-				default:
+-				{
+-					cell(sb, bypass, tr("Бей мою цель"), "assist", name);
+-					cell(sb, bypass, tr("За мной"), "follow", name);
+-					cell(sb, bypass, tr("Стой"), "stay", name);
+-					break;
+-				}
+-			}
+-			sb.append("</tr>");
+-			if (PhantomCompat.personalPrepareSupported() && PersonalCompanions.personal(template))
+-			{
+-				sb.append("<tr>");
+-				cell(sb, bypass, tr("Бафы себе"), "selfbuff", name);
+-				sb.append("<td></td><td></td></tr>");
+-			}
+-		}
 -		// Свой помощник с профилем пачки — в клан владельца; членство остаётся и после отзыва.
 -		if ((phantom != null) && companions.isOwner(player, template) && (player.getClan() != null) && (PersonalCompanionNames.named(name) != null))
 -		{
@@ -3867,6 +3942,10 @@
 -	 */
 -	private static String caption(PhantomTemplate template)
 -	{
+-		if (template.getProfession() != null)
+-		{
+-			return ProfessionCompanionCatalog.label(template);
+-		}
 -		final String caption = PersonalBattleCatalog.caption(template);
 -		return caption == null ? roleName(template.getRole()) : caption;
 -	}
@@ -3884,14 +3963,10 @@
 -			cell(sb, bypass, label, action, template.getName());
 -		}
 -		sb.append("</tr></table>");
-+		sb.append("<table width=280><tr><td width=280><font color=\"808080\">«Позвать» — напарник прибежит, подтянется до твоего уровня и сразу вступит в пати. Идёт следом, отставший телепортируется к тебе. Хилер лечит и поднимает, баффер поддерживает группу, воин и маг бьют твою цель. Баффы себе и расходники готовятся автоматически. «В клан» принимает призванного помощника в твой клан; отзыв членство сохраняет. Можно собрать несколько классов, до 9 участников пати. Опыт и лут — тебе.</font></td></tr>");
-+		sb.append("<tr><td width=280><font color=\"808080\">Кнопки — то же, что словами в чате пати или шёпотом: «за мной», «стой», «бафни», «хил», «рес», «сядь», «встань», «пока». По имени — только одному: «Митяй, бафни». Просто поговорить с ними тоже можно.</font></td></tr></table><br>");
-+		commands(sb);
-+		return sb.toString();
- 	}
- 
- 	/**
-@@ -335,16 +215,16 @@ public final class PhantomUi
+-	}
+-
+-	/**
+ 	 * Шпаргалка приказов: напарникам и охотникам в пати (их понимает {@link PhantomOrders}), где искать охотников.
  	 */
  	private static void commands(StringBuilder sb)
  	{
@@ -3918,7 +3993,7 @@
  	}
  
  	private static void order(StringBuilder sb, String phrase, String meaning)
-@@ -353,13 +233,9 @@ public final class PhantomUi
+@@ -422,46 +260,24 @@
  	}
  
  	/**
@@ -3927,14 +4002,16 @@
 -	 * @param key имя или роль
 -	 * @param free зовут: занятый другими по роли не подходит
 -	 * @return напарник или {@code null}
-+	 * Имя напарника или его роль (healer, buffer).
- 	 */
+-	 */
 -	private static PhantomTemplate find(Player player, String key, boolean free)
++	 * Имя напарника или его роль (healer, buffer).
++	 */
 +	private static PhantomTemplate find(String key)
  	{
  		final PhantomTemplate byName = PhantomData.getInstance().getTemplate(PersonalCompanionNames.canonical(key));
- 		if (byName != null)
-@@ -367,32 +243,14 @@ public final class PhantomUi
+-		if ((byName != null) && !ProfessionCompanionCatalog.blueprint(byName))
++		if (byName != null)
+ 		{
  			return byName;
  		}
  
@@ -3944,12 +4021,10 @@
 -		PhantomTemplate any = null;
  		for (PhantomTemplate template : PhantomData.getInstance().getCompanions())
  		{
--			if (!template.getRole().name().equalsIgnoreCase(key))
-+			if (template.getRole().name().equalsIgnoreCase(key))
- 			{
+-			if ((template.getProfession() != null) || !template.getRole().name().equalsIgnoreCase(key))
+-			{
 -				continue;
-+				return template;
- 			}
+-			}
 -
 -			any = any == null ? template : any;
 -			if (companions.isOwner(player, template))
@@ -3964,13 +4039,18 @@
 -		if (free)
 -		{
 -			return idle != null ? idle : mine;
- 		}
+-		}
 -		return mine != null ? mine : any;
++			if (template.getRole().name().equalsIgnoreCase(key))
++			{
++				return template;
++			}
++		}
 +		return null;
  	}
  
  	private static void cell(StringBuilder sb, String bypass, String label, String action, String name)
-@@ -464,19 +322,19 @@ public final class PhantomUi
+@@ -533,19 +349,19 @@
  		{
  			case HEALER:
  			{

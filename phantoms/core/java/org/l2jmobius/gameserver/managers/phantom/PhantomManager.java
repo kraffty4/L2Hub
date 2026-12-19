@@ -182,7 +182,7 @@ public class PhantomManager
 		Player phantom = getPhantom(template);
 		if (phantom != null)
 		{
-			PhantomOutfit.build(phantom, template, level);
+			PhantomOutfit.build(phantom, template, template.getProfession() == null ? level : Math.max(level, phantom.getLevel()));
 			phantom.storeMe();
 			phantom.setHeading(location.getHeading());
 			phantom.teleToLocation(location, false);
@@ -204,7 +204,7 @@ public class PhantomManager
 		}
 
 		phantom.setOnlineStatus(true, false);
-		PhantomOutfit.build(phantom, template, level);
+		PhantomOutfit.build(phantom, template, template.getProfession() == null ? level : Math.max(level, phantom.getLevel()));
 		phantom.storeMe();
 		enterWorld(phantom, template, location);
 		setActive(template.getName(), true);
@@ -602,7 +602,7 @@ public class PhantomManager
 			LOGGER.info(getClass().getSimpleName() + ": Created phantom character " + template.getName() + " (" + charId + ").");
 		}
 
-		final Player phantom = Player.load(charId);
+		final Player phantom = PhantomCompat.loadPhantom(charId, template);
 		if (phantom == null)
 		{
 			LOGGER.warning(getClass().getSimpleName() + ": Could not load phantom character " + template.getName() + " (" + charId + ").");

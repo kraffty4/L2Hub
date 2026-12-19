@@ -9,7 +9,7 @@ public final class PersonalSavedParty {
  static PhantomTemplate template(String key){return PhantomData.getInstance().getTemplate(PersonalCompanionNames.name(key));}
  static String reservation(Player p,PhantomTemplate t){String key=key(t);int owner=key==null?0:STORE.owner(key);return owner>0&&owner!=p.getObjectId()?PhantomText.tr("Этот помощник закреплён за сохранённой пачкой другого игрока."):null;}
  static boolean open(Player p){return VIEWS.containsKey(p.getObjectId());}static void close(Player p){VIEWS.remove(p.getObjectId());}
- static int seats(){return Math.min(8, PhantomCompat.partyMax() - 1);}
+ static int seats(){return PhantomCompat.partyMax() - 1;}
  static String afterSummon(Player p,PhantomTemplate t){String key=key(t);if(key==null||!PersonalCompanions.personal(t))return null;try{List<String> list=STORE.get(p.getObjectId());if(list.contains(key)||list.size()>=seats())return null;List<String> next=new ArrayList<>(list);next.add(key);STORE.set(p.getObjectId(),next);return null;}catch(IOException e){LOG.log(Level.WARNING,"Helper summoned but saved party could not be updated",e);return PhantomText.tr("Помощник призван, но состав не сохранился; подробности в журнале.");}}
  static String add(Player p,String base){if(PersonalBattleCatalog.PROFILES.stream().noneMatch(x->x.key().equals(base))&&!base.equals("buffer"))return PhantomText.tr("Нет такого класса.");
   synchronized(PersonalCompanionPool.class){List<String> members=STORE.get(p.getObjectId());if(members.size()>=seats())return PhantomText.tr("В сохранённой пачке нет свободных мест.");var cm=PhantomCompanionManager.getInstance();try{var t=PersonalCompanionPool.acquire(p,base,x->{String k=key(x);return k!=null&&!members.contains(k)&&reservation(p,x)==null&&(cm.isOwner(p,x)||PersonalCompanionPool.eligible(p,x));},name->PhantomData.getInstance().getTemplate(name)==null&&!CharInfoTable.getInstance().doesCharNameExist(name));List<String> next=new ArrayList<>(members);next.add(key(t));STORE.set(p.getObjectId(),next);return null;}catch(IOException|IllegalArgumentException e){LOG.log(Level.WARNING,"Saved party selection failed",e);return PhantomText.tr("Не удалось сохранить выбранного помощника; подробности в журнале.");}}
@@ -24,13 +24,19 @@ public final class PersonalSavedParty {
   return PhantomText.tr("Неизвестное действие пачки.");
  }catch(IOException|IllegalArgumentException e){LOG.log(Level.WARNING,"Saved party action failed",e);return PhantomText.tr("Не удалось изменить сохранённый состав; подробности в журнале.");}}
  static String batch(Player p,String action){List<String> list=STORE.get(p.getObjectId());if(list.isEmpty())return PhantomText.tr("Сначала выбери состав или сохрани текущую пати.");var cm=PhantomCompanionManager.getInstance();if(action.equals("summon")&&p.isInParty()&&!p.getParty().isLeader(p))return PhantomText.tr("Призвать пачку может лидер пати.");int ok=0,already=0;List<String> errors=new ArrayList<>();
+  List<String> waitingForSeats = new ArrayList<>();
   synchronized(cm){for(String key:list){PhantomTemplate t=template(key);if(t==null){errors.add(PhantomText.tr("Профиль ")+key+PhantomText.tr(" недоступен"));continue;}String error=null;
-   if(action.equals("summon")){if(cm.isPartiedWith(p,t)){already++;continue;}if(p.isInParty()&&p.getParty().getMemberCount()>=PhantomCompat.partyMax()){errors.add(PhantomText.tr("Нет свободных мест в пати"));break;}error=PersonalBattleCatalog.summon(p,t);}
+   if(action.equals("summon")){if(cm.isPartiedWith(p,t)){already++;continue;}if(PhantomCompat.availablePartySlots(p)==0){waitingForSeats.add(t.getName());continue;}error=PersonalBattleCatalog.summon(p,t);}
    else if(action.equals("dismiss")){if(!cm.isOwner(p,t)||PhantomManager.getInstance().getPhantom(t)==null){already++;continue;}error=cm.dismiss(p,t,true);}
    else {Player actor=PhantomManager.getInstance().getPhantom(t);if(actor==null||!cm.isOwner(p,t))error=PhantomText.tr("Сначала призови ")+t.getName();else error=PersonalCompanionClans.enroll(p,actor);}
    if(error==null)ok++;else errors.add(t.getName()+": "+error);
   }}
-  VIEWS.put(p.getObjectId(),"edit");String text=(action.equals("summon")?PhantomText.tr("Призвано: "):action.equals("dismiss")?PhantomText.tr("Отозвано: "):PhantomText.tr("Принято в клан: "))+ok+PhantomText.tr("; уже в нужном состоянии: ")+already+".";if(!errors.isEmpty())text+=" "+errors.getFirst()+(errors.size()>1?PhantomText.tr(" (ещё ")+(errors.size()-1)+")":"");return text;
+  VIEWS.put(p.getObjectId(),"edit");String text=(action.equals("summon")?PhantomText.tr("Призвано: "):action.equals("dismiss")?PhantomText.tr("Отозвано: "):PhantomText.tr("Принято в клан: "))+ok+PhantomText.tr("; уже в нужном состоянии: ")+already+".";
+  if (!waitingForSeats.isEmpty())
+  {
+   text += " " + PhantomText.tr("В пати не хватило мест для ") + String.join(", ", waitingForSeats) + ".";
+  }
+  if(!errors.isEmpty())text+=" "+errors.getFirst()+(errors.size()>1?PhantomText.tr(" (ещё ")+(errors.size()-1)+")":"");return text;
  }
  static String button(String title,String bypass,String action,int width){return PersonalBattleCatalog.button(title,bypass,"squad",action,width);}
  static String summary(Player p,String bypass){return PhantomText.tr("<font color=LEVEL>Моя пачка (")+STORE.get(p.getObjectId()).size()+"/"+seats()+")</font><br>"+button(PhantomText.tr("Вызвать пачку"),bypass,"summon",180)+"<br>"+button(PhantomText.tr("Отозвать пачку"),bypass,"dismiss",180)+"<br>"+button(PhantomText.tr("Состав пачки"),bypass,"edit",180)+"<br><br>";}

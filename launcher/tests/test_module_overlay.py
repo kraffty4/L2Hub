@@ -11,6 +11,13 @@ from l2hub import builder, modes
 
 
 class ModuleOverlayCheck(unittest.TestCase):
+    def test_essence_uses_the_shared_phantom_implementation(self):
+        core = builder.paths.PHANTOMS / "core"
+        essence = builder.paths.PHANTOMS / "ess_crow"
+        shared = {file.relative_to(core) for file in core.rglob("*") if file.suffix in (".java", ".xsd")}
+        overrides = sorted(str(relative) for relative in shared if (essence / relative).is_file())
+        self.assertEqual(overrides, [], "Общие Java-классы и схемы Essence должны обновляться вместе с core")
+
     def test_x10_setting_is_high_five_only(self):
         for mode in modes.table()["modes"]:
             if mode["id"] not in ("hardcore", "x10", "pvpcraft", "pvp"):

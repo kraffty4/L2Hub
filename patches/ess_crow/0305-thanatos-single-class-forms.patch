@@ -1,0 +1,73 @@
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -611,6 +611,7 @@
+ 	private boolean _subclassLock = false;
+ 	protected int _baseClass;
+ 	protected int _activeClass;
++	private Race _phantomAppearanceRace;
+ 	protected int _classIndex = 0;
+ 	private boolean _isDeathKnight = false;
+ 	private boolean _isVanguard = false;
+@@ -1399,7 +1400,15 @@
+ 	 */
+ 	public static Player load(int objectId)
+ 	{
+-		return restore(objectId);
++		return restore(objectId, null);
++	}
++	
++	/**
++	 * Загружает Танатоса по основному классу. Раса внешности сохраняется при смене формы.
++	 */
++	public static Player loadSingleClassPhantom(int objectId, Race appearanceRace)
++	{
++		return restore(objectId, Objects.requireNonNull(appearanceRace));
+ 	}
+ 	
+ 	private void initPcStatusUpdateValues()
+@@ -3366,6 +3375,11 @@
+ 	@Override
+ 	public Race getRace()
+ 	{
++		if (_phantomAppearanceRace != null)
++		{
++			return _phantomAppearanceRace;
++		}
++		
+ 		if (!isSubClassActive())
+ 		{
+ 			return getTemplate().getRace();
+@@ -7794,7 +7808,7 @@
+ 	 * @param objectId Identifier of the object to initialized
+ 	 * @return The Player loaded from the database
+ 	 */
+-	private static Player restore(int objectId)
++	private static Player restore(int objectId, Race phantomAppearanceRace)
+ 	{
+ 		Player player = null;
+ 		double currentCp = 0;
+@@ -7809,11 +7823,12 @@
+ 			{
+ 				if (rset.next())
+ 				{
+-					final int activeClassId = rset.getInt("classid");
++					final int activeClassId = rset.getInt(phantomAppearanceRace == null ? "classid" : "base_class");
+ 					final boolean female = rset.getInt("sex") != Sex.MALE.ordinal();
+ 					final PlayerTemplate template = PlayerTemplateData.getInstance().getTemplate(activeClassId);
+ 					final PlayerAppearance app = new PlayerAppearance(rset.getByte("face"), rset.getByte("hairColor"), rset.getByte("hairStyle"), female);
+ 					player = new Player(objectId, template, rset.getString("account_name"), app);
++					player._phantomAppearanceRace = phantomAppearanceRace;
+ 					player.setName(rset.getString("char_name"));
+ 					player.setLastAccess(rset.getLong("lastAccess"));
+ 					
+@@ -7935,8 +7950,8 @@
+ 						LOGGER.log(Level.WARNING, "Exception during player.setBaseClass for player: " + player + " base class: " + rset.getInt("base_class"), e);
+ 					}
+ 					
+-					// Restore Subclass Data (cannot be done earlier in function).
+-					if (restoreSubClassData(player) && (activeClassId != player.getBaseClass()))
++					// Для Танатоса старые записи подкласса служат только для отката.
++					if ((phantomAppearanceRace == null) && restoreSubClassData(player) && (activeClassId != player.getBaseClass()))
+ 					{
+ 						for (SubClassHolder subClass : player.getSubClasses().values())
+ 						{

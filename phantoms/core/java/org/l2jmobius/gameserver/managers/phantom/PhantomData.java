@@ -45,6 +45,7 @@ public class PhantomData implements IXmlReader
 	@Override
 	public void parseDocument(Document document, File file)
 	{
+		ProfessionCompanionCatalog.appendTemplates(document);
 		PersonalCompanionNames.prepare(document); // профили личной пачки (атрибут profile) и их имена из PersonalCompanionNames.ini
 		forEach(document, "list", listNode -> forEach(listNode, "phantom", phantomNode ->
 		{
@@ -67,10 +68,22 @@ public class PhantomData implements IXmlReader
 				forEach(phantomNode, "gear", gearNode ->
 				{
 					final StatSet g = new StatSet(parseAttributes(gearNode));
-					gear.add(new PhantomTemplate.Gear(g.getString("grade"), g.getInt("minLevel"), g.getInt("rhand", 0), g.getInt("lhand", 0), g.getInt("head", 0), g.getInt("chest", 0), g.getInt("legs", 0), g.getInt("gloves", 0), g.getInt("feet", 0), g.getInt("shots", 0), g.getInt("neck", 0), g.getInt("ear", 0), g.getInt("ring", 0), g.getInt("shirt", 0)));
+					final List<PhantomTemplate.Gear.Piece> extras = new ArrayList<>();
+					forEach(gearNode, "item", node ->
+					{
+						final StatSet item = new StatSet(parseAttributes(node));
+						extras.add(new PhantomTemplate.Gear.Piece(item.getInt("id"), item.getInt("enchant", 0)));
+					});
+					final int enchant = g.getInt("enchant", 0);
+					gear.add(new PhantomTemplate.Gear(g.getString("grade"), g.getInt("minLevel"), g.getInt("rhand", 0), g.getInt("lhand", 0), g.getInt("head", 0), g.getInt("chest", 0), g.getInt("legs", 0), g.getInt("gloves", 0), g.getInt("feet", 0), g.getInt("shots", 0), g.getInt("neck", 0), g.getInt("ear", 0), g.getInt("ring", 0), g.getInt("shirt", 0), enchant, g.getInt("weaponEnchant", enchant), extras));
 				});
 
 				final PhantomTemplate template = new PhantomTemplate(name, PhantomTemplate.Role.valueOf(set.getString("role")), set.getBoolean("female"), (byte) set.getInt("face"), (byte) set.getInt("hairStyle"), (byte) set.getInt("hairColor"), classes, new Location(set.getInt("x"), set.getInt("y"), set.getInt("z")), gear, set.getString("aliases", ""), set.getString("kind", "companion"), set.getFloat("social", 1));
+				final String professionRace = set.getString("professionRace", "");
+				if (!professionRace.isEmpty())
+				{
+					template.setProfession(new PhantomTemplate.Profession(set.getString("profile"), professionRace, set.getString("professionGroup"), set.getString("professionRu"), set.getString("professionEn")));
+				}
 				// Вспыльчивость (патч 0037): «сорян» или «пнх» в ответ на предъяву за моба.
 				template.setTemper(set.getFloat("temper", 1));
 				// Риск («Разум 2.0», шаг 6): осторожный или рисковый — ошибки по характеру.
@@ -179,7 +192,7 @@ public class PhantomData implements IXmlReader
 		final List<PhantomTemplate> result = new ArrayList<>();
 		for (PhantomTemplate template : _templates.values())
 		{
-			if ((template.isHunter() == hunters) && !template.isReaper())
+			if ((template.isHunter() == hunters) && !template.isReaper() && !ProfessionCompanionCatalog.blueprint(template))
 			{
 				result.add(template);
 			}

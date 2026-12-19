@@ -45,8 +45,8 @@ public final class PersonalBattleCatalog {
   synchronized(companions){
    if(owner.isInParty()){
     if(!owner.getParty().isLeader(owner))return PhantomText.tr("Призвать помощника в пати может её лидер.");
-    if(owner.getParty().getMemberCount()>=PhantomCompat.partyMax())return PhantomText.tr("В пати нет места для помощника.");
    }
+   if(PhantomCompat.availablePartySlots(owner)==0)return PhantomText.tr("В пати нет места для помощника.");
    if(PROFILES.stream().noneMatch(p->p.key().equals(key)))return PhantomText.tr("Нет такого класса помощника.");
    if(!org.l2jmobius.gameserver.config.custom.PhantomsConfig.PHANTOMS_ENABLED)return PhantomText.tr("Напарники выключены.");
    if(owner.isDead()||owner.isInOlympiadMode()||owner.isJailed()||owner.getInstanceId()!=0)return PhantomText.tr("Сейчас позвать помощника нельзя.");
@@ -59,8 +59,8 @@ public final class PersonalBattleCatalog {
   var companions=PhantomCompanionManager.getInstance();
   if(PersonalCompanions.personal(t)&&owner.isInParty()&&!companions.isPartiedWith(owner,t)){
    if(!owner.getParty().isLeader(owner))return PhantomText.tr("Призвать помощника в пати может её лидер.");
-   if(owner.getParty().getMemberCount()>=PhantomCompat.partyMax())return PhantomText.tr("В пати нет места для помощника.");
   }
+  if(!companions.isPartiedWith(owner,t)&&PhantomCompat.availablePartySlots(owner)==0)return PhantomText.tr("В пати нет места для помощника.");
   error=companions.summon(owner,t);if(error!=null)return error;
   if(!companions.isPartiedWith(owner,t)){error=companions.invite(owner,t);if(error!=null)return error;}
   String saved=PersonalSavedParty.afterSummon(owner,t);if(saved!=null)return saved;back(owner);var roster=PhantomData.getInstance().getCompanions().stream().filter(x->visible(owner,x)).toList();int index=roster.indexOf(t);if(index>=0)PAGES.put(owner.getObjectId(),index/PAGE_SIZE);return null;

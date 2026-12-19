@@ -64,7 +64,21 @@ public final class PersonalCompanions {
  }
  static void refill(Player p,PhantomTemplate t){
   var gear=t.getGear(p.getLevel());int shot=gear==null?0:gear.shots;
-  for(var e:stockFor(p.getAllSkills(),p.getAutoUseSettings().getAutoSkills(),PhantomSummoner.summonSkill(p),shot,PhantomsConfig.PHANTOM_SHOT_COUNT).entrySet()){
+  var selected = new ArrayList<>(p.getAutoUseSettings().getAutoSkills());
+  if (t.getProfession() != null) {
+   for (Skill skill : p.getAllSkills()) {
+    if (PhantomCompat.professionBuffTarget(p, skill) != PhantomSupport.BuffTarget.NONE) selected.add(skill.getId());
+   }
+   if (t.getRole() == PhantomTemplate.Role.BUFFER) {
+    selected.add(PhantomSupport.CHANT_OF_HEALING);
+    selected.add(PhantomSupport.PAAGRIO_TOUCH);
+   } else if (t.getRole() == PhantomTemplate.Role.HEALER) {
+    selected.add(PhantomSupport.RAPID_RECHARGE);
+   }
+   final int combatBuff = PhantomSupport.professionCombatBuff(p, t);
+   if (combatBuff != 0) selected.add(combatBuff);
+  }
+  for(var e:stockFor(p.getAllSkills(),selected,PhantomSummoner.summonSkill(p),shot,PhantomsConfig.PHANTOM_SHOT_COUNT).entrySet()){
    long have=p.getInventory().getInventoryItemCount(e.getKey(),-1),missing=e.getValue()-have;
    if(missing>0)PhantomCompat.addItem(p,ItemProcessType.REWARD,e.getKey(),missing,null);
   }
