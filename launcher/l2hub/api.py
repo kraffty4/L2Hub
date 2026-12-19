@@ -2221,7 +2221,7 @@ class Api:
     def save_calendar(self, chronicle_id: str, values: dict) -> dict:
         try:
             r = modes.set_calendar(catalog.profile(chronicle_id), values)
-        except (ValueError, KeyError, FileNotFoundError) as e:
+        except (ValueError, KeyError, OSError) as e:  # файл занят или нет прав — тоже ответ окну, а не исключение
             return {"ok": False, "error": str(e)}
         return {"ok": True, **r, "restart": self.running() == chronicle_id}
 

@@ -117,7 +117,7 @@ def _ini(p: dict) -> Path:
 def choice(p: dict) -> str:
     """Что выбрано у мира: auto, default или имя набора. Нет ключа или файла — auto."""
     try:
-        text = _ini(p).read_bytes().decode("utf-8-sig")
+        text = _ini(p).read_bytes().decode("utf-8-sig", errors="surrogateescape")  # комментарии бывают не в UTF-8
     except OSError:
         return AUTO
     m = re.search(rf"^\s*{CONFIG_KEY}\s*=[ \t]*(\S*)\s*$", text, re.MULTILINE)

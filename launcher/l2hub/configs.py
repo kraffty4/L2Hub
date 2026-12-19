@@ -209,7 +209,8 @@ def ensure_value(server: Path, backup_root: Path, part: str, file: str, key: str
         path = _locate(server, part, file)
     except FileNotFoundError:
         return False
-    text = path.read_bytes().decode("utf-8-sig")
+    # Файл бывает не в UTF-8 (cp1251 в старых комментариях): ключи ASCII, байты комментариев сохраняем, как save_edits.
+    text = path.read_bytes().decode("utf-8-sig", errors="surrogateescape")
     m = re.search(rf"^\s*{re.escape(key)}\s*=[ \t]*(.*?)\s*$", text, re.MULTILINE)
     if m:
         if m.group(1) == value:

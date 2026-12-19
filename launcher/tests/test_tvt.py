@@ -84,6 +84,32 @@ class TeamBattle(unittest.TestCase):
             self.assertEqual(self.file.read_bytes(), before)
         self.assertFalse(self.backups.exists())
 
+    def test_mobius_schedule_extensions(self):
+        # SchedulingPattern Mobius: последний день месяца, сдвиги перед полем, шестое поле недель.
+        for pattern in ("0 20 L * *", "~15:0 20 * * fri", "+5:30 21 * * *", "0 20 * * sat +2", "0 20 1,L * *|0 9 * * mon"):
+            with self.subTest(pattern=pattern):
+                modes.set_calendar(self.profile, {"TvT": pattern})
+                self.assertEqual(modes.calendar(self.profile)["pvp"]["TvT"]["value"], pattern)
+        before = self.file.read_bytes()
+        for bad in ("0 20 * L *", "0 20 L", "~x:0 20 * * *", "0 20 * * sat 2", "0 20 * * sat +2 +3", "61 20 L * *"):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                modes.set_calendar(self.profile, {"TvT": bad})
+        self.assertEqual(self.file.read_bytes(), before)
+
+    def test_empty_required_key_is_named(self):
+        self.file.write_bytes(self.file.read_bytes().replace(b"TvTMaxParticipants = 24\n", b"TvTMaxParticipants =\n"))
+        with self.assertRaisesRegex(ValueError, "^TvTMaxParticipants"):
+            modes.set_calendar(self.profile, {"TvTMinParticipants": "6"})
+
+    def test_busy_file_is_an_answer(self):
+        from types import SimpleNamespace
+
+        from l2hub.api import Api
+
+        with patch.object(modes, "set_calendar", side_effect=PermissionError("файл занят")):
+            self.assertEqual(Api.save_calendar(SimpleNamespace(), "ct26_highfive", {"TvTMinLive": "1"}),
+                             {"ok": False, "error": "файл занят"})
+
     def test_snapshot_is_anonymous_and_excludes_busy(self):
         self.assertIsNone(tvt.snapshot({"time": 20, "hunters": [{"online": True, "level": 80}]}))
         s = tvt.snapshot({"time": 20, "hunters": [

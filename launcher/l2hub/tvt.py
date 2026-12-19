@@ -34,10 +34,25 @@ def settings(profile: dict, pvp: dict) -> dict | None:
     return {"fields": FIELDS, "hunters": hunters}
 
 
-def validate(pvp: dict, edits: dict) -> None:
+def _cron(value: str) -> bool:
+    """Расписание TvT. Кроме обычного cron сервер (SchedulingPattern Mobius) понимает «L» — последний день месяца,
+    сдвиг «~N:» или «+N:» перед полем и шестое поле «+N» — сдвиг в неделях; такие выражения не отклоняем."""
     from .event_schedule import _cron_ok
 
-    if "TvT" in edits and not _cron_ok(str(edits["TvT"]).strip()):
+    plain = []
+    for expression in value.split("|"):
+        fields = expression.split()
+        if len(fields) == 6 and re.fullmatch(r"\+[0-9]{1,3}", fields[5]):
+            fields.pop()
+        fields = [re.sub(r"^[~+][0-9]{1,4}:", "", field) for field in fields]
+        if len(fields) == 5:
+            fields[2] = re.sub(r"(?i)(?<![a-z0-9])l(?![a-z0-9])", "31", fields[2])
+        plain.append(" ".join(fields))
+    return _cron_ok("|".join(plain))
+
+
+def validate(pvp: dict, edits: dict) -> None:
+    if "TvT" in edits and not _cron(str(edits["TvT"]).strip()):
         raise ValueError("Проверьте время и дни недели командного боя.")
     values = {key: entry["value"] for key, entry in pvp.items()}
     values.update({key: str(value).strip() for key, value in edits.items()})
@@ -53,7 +68,7 @@ def validate(pvp: dict, edits: dict) -> None:
             raise ValueError(f"{key} — укажите число от {low} до {high}.")
 
     def number(key):
-        source = key if values[key] else FIELDS[key][2]
+        source = key if values[key] or not FIELDS[key][2] else FIELDS[key][2]
         value = values.get(source, "")
         if not re.fullmatch(r"[0-9]{1,10}", value):
             raise ValueError(f"{source} — укажите целое число.")

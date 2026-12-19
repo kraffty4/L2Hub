@@ -1,0 +1,92 @@
+L2Hub: High Five, мелочи проверки 2026-12-19. Страница ивентов доски считает медали по правилам TvT (кнопка обмена не пропадает,
+когда медали заданы только у TvT); опечатка в TvTRewardScrolls наследует общее значение; TvT пишет в лог настройки, с которыми бой
+не соберётся; зритель Олимпиады, записанный в тройку и не явившийся, может выйти из наблюдения.
+
+--- a/dist/game/data/scripts/custom/L2HubPvpEvents/L2HubPvpEvents.java
++++ b/dist/game/data/scripts/custom/L2HubPvpEvents/L2HubPvpEvents.java
+@@ -439,7 +439,8 @@
+ 	{
+ 		final Properties props = config();
+ 		final String value = props.getProperty("TvTRewardScrolls", "").trim();
+-		return enabled(props) && !value.isEmpty() ? Boolean.parseBoolean(value) : REWARD_SCROLLS;
++		// Опечатка в значении — как пустой ключ: общие правила, а не молчаливое «выключено».
++		return enabled(props) && (value.equalsIgnoreCase("true") || value.equalsIgnoreCase("false")) ? Boolean.parseBoolean(value) : REWARD_SCROLLS;
+ 	}
+ 
+ 	/**
+@@ -503,6 +504,18 @@
+ 		return COMMON.medalCount(minutes, winner);
+ 	}
+ 
++	/**
++	 * Для страницы ивентов доски: медали за бой TvT, а если у TvT они выключены — по общим правилам (Deathmatch, CtF).
++	 * @param minutes сколько минут идёт бой
++	 * @param winner победитель
++	 * @return медали живому игроку, 0 — медали выключены везде
++	 */
++	public static int boardMedals(int minutes, boolean winner)
++	{
++		final int team = TEAM.medalCount(minutes, winner);
++		return team > 0 ? team : COMMON.medalCount(minutes, winner);
++	}
++
+ 	/**
+ 	 * @return кто победил в командном ивенте; ничья — никто
+ 	 */
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
+@@ -579,7 +579,7 @@
+ 	 */
+ 	private static String medals(Player player)
+ 	{
+-		final int plain = custom.L2HubPvpEvents.L2HubPvpEvents.rewardMedals(custom.L2HubPvpEvents.L2HubPvpEvents.tvt("TvTFightMinutes", 7, 1, 120), false);
++		final int plain = custom.L2HubPvpEvents.L2HubPvpEvents.boardMedals(custom.L2HubPvpEvents.L2HubPvpEvents.tvt("TvTFightMinutes", 7, 1, 120), false);
+ 		if (plain <= 0)
+ 		{
+ 			return "";
+@@ -588,10 +588,10 @@
+ 		{
+ 			final int rate = org.l2jmobius.gameserver.managers.world.X10World.MEDAL_COINS;
+ 			final boolean en = "en".equals(org.l2jmobius.gameserver.config.custom.L2HubWorldConfig.LANGUAGE);
+-			final int winner = custom.L2HubPvpEvents.L2HubPvpEvents.rewardMedals(custom.L2HubPvpEvents.L2HubPvpEvents.tvt("TvTFightMinutes", 7, 1, 120), true);
++			final int winner = custom.L2HubPvpEvents.L2HubPvpEvents.boardMedals(custom.L2HubPvpEvents.L2HubPvpEvents.tvt("TvTFightMinutes", 7, 1, 120), true);
+ 			return "<br><br>" + (en ? "A full PvP fight pays " + (plain * rate) + " Coins, the winner " + (winner * rate) + ". Coins go straight to your wallet; champions drop Coins too." : "За полный PvP-бой: " + (plain * rate) + " коинов, победителю " + (winner * rate) + ". Коины сразу в кошельке; чемпионы тоже роняют коины.") + "<br1>" + button(en ? "Coin shop" : "Магазин за коины", EVENTS + " medals", 150);
+ 		}
+-		return "<br><br>" + tr("Медали у тебя: ") + "<font color=\"LEVEL\">" + player.getInventory().getInventoryItemCount(custom.L2HubPvpEvents.L2HubPvpEvents.MEDAL_ITEM, -1) + "</font><br1>" + ("en".equals(org.l2jmobius.gameserver.config.custom.L2HubWorldConfig.LANGUAGE) ? "For a full PvP fight: " : "За полный PvP-бой: ") + plain + tr(", победителю ") + custom.L2HubPvpEvents.L2HubPvpEvents.rewardMedals(custom.L2HubPvpEvents.L2HubPvpEvents.tvt("TvTFightMinutes", 7, 1, 120), true) + tr(". Падают и с чемпионов.") + "<br1>" + button(tr("Обмен медалей"), EVENTS + " medals", 150);
++		return "<br><br>" + tr("Медали у тебя: ") + "<font color=\"LEVEL\">" + player.getInventory().getInventoryItemCount(custom.L2HubPvpEvents.L2HubPvpEvents.MEDAL_ITEM, -1) + "</font><br1>" + ("en".equals(org.l2jmobius.gameserver.config.custom.L2HubWorldConfig.LANGUAGE) ? "For a full PvP fight: " : "За полный PvP-бой: ") + plain + tr(", победителю ") + custom.L2HubPvpEvents.L2HubPvpEvents.boardMedals(custom.L2HubPvpEvents.L2HubPvpEvents.tvt("TvTFightMinutes", 7, 1, 120), true) + tr(". Падают и с чемпионов.") + "<br1>" + button(tr("Обмен медалей"), EVENTS + " medals", 150);
+ 	}
+ 
+ 	/**
+--- a/dist/game/data/scripts/custom/events/TeamVsTeam/TvT.java
++++ b/dist/game/data/scripts/custom/events/TeamVsTeam/TvT.java
+@@ -168,6 +168,15 @@
+ 	private TvT()
+ 	{
+ 		org.l2jmobius.gameserver.managers.phantom.PhantomEvents.setTvtLimit(HUNTER_MAX);
++		// L2Hub: с такими настройками бой не соберётся никогда — причина должна быть в логе, а не только «not enough participants».
++		if (MINIMUM_PARTICIPANT_LEVEL > MAXIMUM_PARTICIPANT_LEVEL)
++		{
++			LOGGER.warning("TvT: TvTMinLevel " + MINIMUM_PARTICIPANT_LEVEL + " is above TvTMaxLevel " + MAXIMUM_PARTICIPANT_LEVEL + ", nobody can register.");
++		}
++		if ((MINIMUM_PARTICIPANT_COUNT > MAXIMUM_PARTICIPANT_COUNT) || (MIN_LIVE > MAXIMUM_PARTICIPANT_COUNT))
++		{
++			LOGGER.warning("TvT: TvTMinParticipants " + MINIMUM_PARTICIPANT_COUNT + " or TvTMinLive " + MIN_LIVE + " is above TvTMaxParticipants " + MAXIMUM_PARTICIPANT_COUNT + ", the fight can never start.");
++		}
+ 		addTalkId(MANAGER);
+ 		addStartNpc(MANAGER);
+ 		addFirstTalkId(MANAGER);
+--- a/java/org/l2jmobius/gameserver/mechanics/olympiad/AbstractOlympiadGame.java
++++ b/java/org/l2jmobius/gameserver/mechanics/olympiad/AbstractOlympiadGame.java
+@@ -512,10 +512,11 @@
+ 	protected abstract void playersStatusBack();
+ 	
+ 	// L2Hub: при неявке была назначена только пара. Не возвращаем персонажа из чужого режима.
++	// Зрителю номер оставляем: с номером -1 он не выйдет из наблюдения до перезахода.
+ 	protected void releaseParticipant(Participant participant)
+ 	{
+ 		final Player player = participant.getPlayer();
+-		if ((player != null) && (player.getOlympiadGameId() == _stadiumID) && !player.isInOlympiadMode())
++		if ((player != null) && (player.getOlympiadGameId() == _stadiumID) && !player.isInOlympiadMode() && !player.inObserverMode())
+ 		{
+ 			player.setOlympiadGameId(-1);
+ 			if (DualboxCheckConfig.DUALBOX_CHECK_MAX_OLYMPIAD_PARTICIPANTS_PER_IP > 0)

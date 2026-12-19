@@ -82,7 +82,10 @@ function tvtCard(r) {
   };
   const fields = (...keys) => keys.map(k => {
     const [low, high, parent] = r.tvt.fields[k];
-    const value = esc(r.pvp[k].value);
+    // Сервер принимает «true» в любом регистре и число со знаком «+»: показываем их в виде, который понимает поле.
+    const stored = r.pvp[k].value;
+    const value = esc(k === 'TvTRewardScrolls' ? (/^true$/i.test(stored) ? 'True' : /^false$/i.test(stored) ? 'False' : '')
+      : /^\+?\d+$/.test(stored) ? String(Number(stored)) : stored);
     const attrs = `class="field cal-in" data-cal="${k}" data-was="${value}"`;
     const input = k === 'TvTRewardScrolls'
       ? `<select ${attrs}><option value="">По общим правилам</option><option value="True" ${value === 'True' ? 'selected' : ''}>Да</option><option value="False" ${value === 'False' ? 'selected' : ''}>Нет</option></select>`
@@ -121,9 +124,15 @@ function tvtCard(r) {
   </details>`;
 }
 
+// Раскрыта ли карточка и что введено в прогнозе: страница перерисовывается после сохранения.
+const tvtView = {};
+
 function bindTvt(card, r, id) {
   const root = card.querySelector('.tvt');
   if (!root) return null;
+  const view = tvtView[id] ||= {open: false, sim: {}};
+  // Значение из файла, которое поле показать не может, правкой не считаем: исходным остаётся то, что на экране.
+  for (const i of root.querySelectorAll('[data-cal]')) if (i.value.trim() !== i.dataset.was) i.dataset.was = i.value.trim();
   const cal = key => card.querySelector(`[data-cal="${key}"]`);
   const sim = key => root.querySelector(`[data-sim="${key}"]`);
   const raw = key => cal(key)?.value.trim() ?? r.pvp[key]?.value ?? r.tvt.hunters[key];
@@ -191,7 +200,10 @@ function bindTvt(card, r, id) {
     message.textContent = forecast.reason;
     root.querySelector('[data-out=result]').append(message);
   }
-  root.querySelectorAll('[data-sim]').forEach(i => { i.oninput = preview; });
+  root.querySelectorAll('[data-sim]').forEach(i => {
+    if (i.dataset.sim in view.sim) i.value = view.sim[i.dataset.sim];
+    i.oninput = () => { view.sim[i.dataset.sim] = i.value; preview(); };
+  });
   // Обновляем только оценку. Введённые значения остаются в календаре до сохранения.
   let timer, generation = 0;
   async function refresh(run) {
@@ -205,9 +217,10 @@ function bindTvt(card, r, id) {
   root.ontoggle = () => {
     clearTimeout(timer);
     const run = ++generation;
+    view.open = root.open;
     if (root.open) {
       update();
-      timer = setTimeout(() => refresh(run), 30000);
+      refresh(run);  // снимок пешек берём сразу: тот, что пришёл со страницей, мог устареть
     }
   };
   function update() {
@@ -231,10 +244,12 @@ function bindTvt(card, r, id) {
       return;
     }
     const next = pattern && tvtNext(pattern);
+    // Расширения Mobius («L», сдвиги «~N:» и «+N:», шестое поле) окно не считает, но сервер их понимает.
+    const extended = /[~+]\d+:|(?:^|[\s,-])l(?:$|[\s,\/-])|\s\+\d+\s*(?:\||$)/i.test(pattern);
     const enabled = yes('PvpEvents');
     const fight = next && new Date(+next + (number('RegistrationMinutes') + 1) * 60000);
     const adena = number('WinnerAdena');
-    rows('summary', [['Запись', !enabled ? 'PvP выключено' : !pattern ? 'Нет расписания' : next ? time(next) : 'Проверьте cron'],
+    rows('summary', [['Запись', !enabled ? 'PvP выключено' : !pattern ? 'Нет расписания' : next ? time(next) : extended ? 'Действует расписание cron.' : 'Проверьте cron'],
       ['Начало боя', enabled && fight && Number.isFinite(+fight) ? time(fight) : '—'],
       ['Участники', number('MinParticipants') === number('MaxParticipants') ? number('MaxParticipants') : `${number('MinParticipants')}–${number('MaxParticipants')}`],
       ['Адена победителю', adena.toLocaleString(window.L2I18N?.lang === 'en' ? 'en-US' : 'ru-RU')] ]);
@@ -250,5 +265,7 @@ function bindTvt(card, r, id) {
       ? 'Свиток брони получит победитель, свиток оружия — лучший по убийствам. Грейд зависит от уровня.' : '');
     preview();
   }
+  // Ошибку в свёрнутой карточке не видно, а она не даёт сохранить весь календарь.
+  if (view.open || root.querySelector('[data-cal]:invalid')) root.open = true;
   return update;
 }

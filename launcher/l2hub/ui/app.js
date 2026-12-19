@@ -1626,7 +1626,8 @@ async function renderCalendar(host, id, section = 'all') {
   card.querySelector('#calSave').onclick = async () => {
     const values = Object.fromEntries(changed().map((i) => [i.dataset.cal, i.value.trim()]));
     saving = true; sync();
-    const res = await api.save_calendar(id, values);
+    let res;
+    try { res = await api.save_calendar(id, values); } catch (e) { res = {ok: false, error: String(e?.message || e)}; }
     saving = false;
     if (!res.ok) { sync(); return toast(res.error, true); }
     // Обновляем текущую форму без запоздалой перерисовки, которая могла стереть следующую правку.

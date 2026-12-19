@@ -252,7 +252,7 @@ index f223ae3b6fd6c162bbc6466a0a97a33a2f313695..442d31b6bb0b35b2f6be7071b098ab57
  	
  	@Override
 diff --git a/dist/game/data/scripts/handlers/chat/channels/ChatShout.java b/dist/game/data/scripts/handlers/chat/channels/ChatShout.java
-index c87324952a2b0a34287426e671fac2c3b272e5fa..e82b4b8ec0869fce9f6d40aa047a39134b1cbb31 100644
+index 73c4314113e6abdd9e3abfcd13eab6c51b31aaa7..d65fd65ed6bf951a03d576e7c35b986fa5ce189c 100644
 --- a/dist/game/data/scripts/handlers/chat/channels/ChatShout.java
 +++ b/dist/game/data/scripts/handlers/chat/channels/ChatShout.java
 @@ -24,6 +24,7 @@ import org.l2jmobius.gameserver.entity.actor.Player;
@@ -283,7 +283,7 @@ index c87324952a2b0a34287426e671fac2c3b272e5fa..e82b4b8ec0869fce9f6d40aa047a3913
  			{
  				if (!BlockList.isBlocked(player, activeChar))
 diff --git a/dist/game/data/scripts/handlers/chat/channels/ChatTrade.java b/dist/game/data/scripts/handlers/chat/channels/ChatTrade.java
-index c01c7a896f901bd28bbb07359ad167cfb88b0600..6d149e03290ab349e1443cc1abb7da3ebea54b5e 100644
+index 06f88ea64020be40a1390d40d76585cf572f12c5..225fc6e0c4a4bb9323b0a2265534a943c6f0b0c3 100644
 --- a/dist/game/data/scripts/handlers/chat/channels/ChatTrade.java
 +++ b/dist/game/data/scripts/handlers/chat/channels/ChatTrade.java
 @@ -24,6 +24,8 @@ import org.l2jmobius.gameserver.entity.actor.Player;
@@ -722,10 +722,10 @@ index f0e912a24a6f475366c269c51baa56446f345321..08acc1486294c0f0803f871f87f58f58
  				{
  					final String message = fakePlayerInfo.getPrivateStoreMessage();
 diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
-index 2475e9a6bcd7366c89cdc40f9fa991a1fe867764..94096661b55ca2edb3cf0b5053c63f8683c5b4e7 100644
+index 28ef6485619e04299565b84ccf7f59c3d14e171d..e85fd1e3990719b7ba283051c53972fad6c1add8 100644
 --- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
 +++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
-@@ -7826,109 +7826,136 @@ public class Player extends Playable
+@@ -7846,109 +7846,136 @@ public class Player extends Playable
  		
  		try (Connection con = DatabaseFactory.getConnection())
  		{
@@ -2010,7 +2010,7 @@ index d2849599b5d0de22cd98d2ada5d578e29a8ef56d..dbd746b3d2836ecab7e475780fd03bbb
  	}
  }
 diff --git a/java/org/l2jmobius/gameserver/network/holders/TradeList.java b/java/org/l2jmobius/gameserver/network/holders/TradeList.java
-index 5d0bffb22d5fe63e933543f2d67c41f10a37e54c..9174c9bab97537e4372af2feae6f6b6e14153dd3 100644
+index 5d0bffb22d5fe63e933543f2d67c41f10a37e54c..46cbd940e4532b52fbdc2294bfb32c80346fee5b 100644
 --- a/java/org/l2jmobius/gameserver/network/holders/TradeList.java
 +++ b/java/org/l2jmobius/gameserver/network/holders/TradeList.java
 @@ -35,6 +35,9 @@ import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
@@ -2142,7 +2142,7 @@ index 5d0bffb22d5fe63e933543f2d67c41f10a37e54c..9174c9bab97537e4372af2feae6f6b6e
  	{
  		if (_locked)
  		{
-@@ -753,6 +789,21 @@ public class TradeList
+@@ -753,6 +789,24 @@ public class TradeList
  			return 1;
  		}
  		
@@ -2161,10 +2161,21 @@ index 5d0bffb22d5fe63e933543f2d67c41f10a37e54c..9174c9bab97537e4372af2feae6f6b6e
 +	{
 +		final PlayerInventory ownerInventory = _owner.getInventory();
 +		final PlayerInventory playerInventory = player.getInventory();
++		// L2Hub: адену берём до списания. Оплата всей суммой убирает её из инвентаря, и пакет обновления падал с NPE:
++		// адена покупателя списана, вещи не переданы.
++		final Item adenaItem = playerInventory.getAdenaInstance();
  		if (!playerInventory.reduceAdena(ItemProcessType.BUY, totalPrice, player, _owner))
  		{
  			player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
-@@ -856,13 +907,35 @@ public class TradeList
+@@ -762,7 +816,6 @@ public class TradeList
+ 		// Prepare inventory update packets.
+ 		final InventoryUpdate ownerIU = new InventoryUpdate();
+ 		final InventoryUpdate playerIU = new InventoryUpdate();
+-		final Item adenaItem = playerInventory.getAdenaInstance();
+ 		playerIU.addItem(adenaItem);
+ 		ownerInventory.addAdena(ItemProcessType.SELL, totalPrice, _owner, player);
+ 		
+@@ -856,13 +909,35 @@ public class TradeList
  	 * @param items
  	 * @return : boolean true if success
  	 */

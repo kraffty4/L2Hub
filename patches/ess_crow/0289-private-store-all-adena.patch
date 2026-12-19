@@ -1,0 +1,23 @@
+L2Hub: покупка в частной лавке ровно на всю адену. Mobius брал предмет адены после списания: он уже удалён из инвентаря,
+пакет обновления падал с NullPointerException — адена покупателя списана, вещи не переданы. Адена берётся до списания, как в продаже.
+
+--- a/java/org/l2jmobius/gameserver/network/holders/TradeList.java
++++ b/java/org/l2jmobius/gameserver/network/holders/TradeList.java
+@@ -756,6 +756,9 @@
+ 			return 1;
+ 		}
+ 		
++		// L2Hub: адену берём до списания. Оплата всей суммой убирает её из инвентаря, и пакет обновления падал с NPE:
++		// адена покупателя списана, вещи не переданы.
++		final Item adenaItem = playerInventory.getAdenaInstance();
+ 		if (!playerInventory.reduceAdena(ItemProcessType.BUY, totalPrice, player, _owner))
+ 		{
+ 			player.sendPacket(SystemMessageId.NOT_ENOUGH_ADENA);
+@@ -765,7 +768,6 @@
+ 		// Prepare inventory update packets.
+ 		final InventoryUpdate ownerIU = new InventoryUpdate();
+ 		final InventoryUpdate playerIU = new InventoryUpdate();
+-		final Item adenaItem = playerInventory.getAdenaInstance();
+ 		playerIU.addItem(adenaItem);
+ 		ownerInventory.addAdena(ItemProcessType.SELL, totalPrice, _owner, player);
+ 		

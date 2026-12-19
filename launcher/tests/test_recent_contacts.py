@@ -171,6 +171,7 @@ class CommunityBoardConfig {static boolean COMMUNITYBOARD_ENABLE_RECENT;}
 record RequestTrade(long getCount){}
 record Attackable(boolean isRaid){String getName(){return "Mob<button>";}}
 class HuntSpotData {static String role(Player p){return p.role;}}
+class PhantomText {static String spotName(String name){return name;}}
 class BlockList {static boolean isBlocked(Player p,Player t){return p.blocked;}}
 class MapRegionData {
     static MapRegionData getInstance(){return new MapRegionData();}

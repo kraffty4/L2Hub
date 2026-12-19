@@ -67,7 +67,7 @@ public final class PhantomRecent
 				final var spot = PhantomHunterManager.getInstance().huntSpot(other);
 				if ((spot != null) && (viewer.calculateDistance2D(spot.entry) <= spot.radius) && (Math.abs(viewer.getZ() - spot.entry.getZ()) <= 300))
 				{
-					place = spot.name;
+					place = PhantomText.spotName(spot.name);
 				}
 			}
 			if (place == null)
