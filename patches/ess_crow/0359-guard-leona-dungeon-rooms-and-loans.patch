@@ -1,0 +1,308 @@
+diff --git a/dist/game/data/scripts/instances/LeonasDungeon/LeonasDungeon.java b/dist/game/data/scripts/instances/LeonasDungeon/LeonasDungeon.java
+--- a/dist/game/data/scripts/instances/LeonasDungeon/LeonasDungeon.java
++++ b/dist/game/data/scripts/instances/LeonasDungeon/LeonasDungeon.java
+@@ -21,7 +21,6 @@
+ package instances.LeonasDungeon;
+ 
+ import java.util.Collection;
+-import java.util.List;
+ import java.util.concurrent.ScheduledFuture;
+ 
+ import org.l2jmobius.commons.threads.ThreadPool;
+@@ -32,7 +31,6 @@
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.actor.enums.creature.Race;
+-import org.l2jmobius.gameserver.entity.groups.Party;
+ import org.l2jmobius.gameserver.entity.instancezone.Instance;
+ import org.l2jmobius.gameserver.entity.item.enums.BodyPart;
+ import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
+@@ -44,6 +42,7 @@
+ import org.l2jmobius.gameserver.mechanics.skill.Skill;
+ import org.l2jmobius.gameserver.mechanics.skill.holders.SkillHolder;
+ import org.l2jmobius.gameserver.network.NpcStringId;
++import org.l2jmobius.gameserver.network.SystemMessageId;
+ import org.l2jmobius.gameserver.network.serverpackets.ExSendUIEvent;
+ import org.l2jmobius.gameserver.network.serverpackets.InventoryUpdate;
+ import org.l2jmobius.gameserver.network.serverpackets.NpcHtmlMessage;
+@@ -56,6 +55,7 @@
+ {
+ 	// NPC
+ 	private static final int LEONA = 34357;
++	private static final int ENTRY_LEONA = 15985;
+ 	
+ 	// Items
+ 	private static final int LEONA_WEAPON_SPEAR = 97508;
+@@ -94,49 +94,56 @@
+ 		addInstanceDestroyId(TEMPLATE_ID);
+ 	}
+ 	
++	private static boolean canUseEntry(Player player, Npc npc)
++	{
++		return (npc != null) && (npc.getId() == ENTRY_LEONA) && npc.isSpawned() &&
++			(player.getInstanceWorld() == npc.getInstanceWorld()) && player.isInsideRadius3D(npc, 1000);
++	}
++
++	private static boolean isRoomLeona(Player player, Npc npc)
++	{
++		final Instance world = player.getInstanceWorld();
++		return (npc != null) && (npc.getId() == LEONA) && npc.isSpawned() &&
++			(world != null) && (world.getTemplateId() == TEMPLATE_ID) && (world == npc.getInstanceWorld()) &&
++			world.isAllowed(player) && player.isInsideRadius3D(npc, Npc.INTERACTION_DISTANCE);
++	}
++
+ 	@Override
+ 	public String onEvent(String event, Npc npc, Player player)
+ 	{
+-		final String html;
++		if (player == null)
++		{
++			return null;
++		}
++
++		final Npc source = (npc == null) ? player.getLastFolkNPC() : npc;
++		if ("enterInstance".equals(event))
++		{
++			if (canUseEntry(player, source))
++			{
++				// InstanceScript checks the command channel and moves the validated group once.
++				enterInstance(player, source, TEMPLATE_ID);
++			}
++			return null;
++		}
++
++		if (!isRoomLeona(player, source))
++		{
++			return null;
++		}
++
++		final Instance instance = player.getInstanceWorld();
+ 		switch (event)
+ 		{
+-			case "enterInstance":
+-			{
+-				if (player.isInParty())
+-				{
+-					final Party party = player.getParty();
+-					final List<Player> members = party.getMembers();
+-					for (Player member : members)
+-					{
+-						if (!member.isInsideRadius3D(npc, 1000))
+-						{
+-							player.sendMessage("Player " + member.getName() + " must go closer.");
+-						}
+-						
+-						enterInstance(member, npc, TEMPLATE_ID);
+-					}
+-				}
+-				else if (player.isGM())
+-				{
+-					enterInstance(player, npc, TEMPLATE_ID);
+-					player.sendMessage("SYS: You have entered as GM/Admin to Leona Dungeon.");
+-				}
+-				else
+-				{
+-					player.sendMessage("You must come with a party.");
+-				}
+-				break;
+-			}
+ 			case "setDifficulty":
+ 			{
+-				final Instance instance = player.getInstanceWorld();
+ 				final int difficulty = instance.getParameters().getInt("INSTANCE_DIFFICULTY", 0);
+ 				if (difficulty == 0)
+ 				{
+ 					return "setDifficulty.htm";
+ 				}
+ 				
+-				final NpcHtmlMessage packet = new NpcHtmlMessage(npc.getObjectId());
++				final NpcHtmlMessage packet = new NpcHtmlMessage(source.getObjectId());
+ 				packet.setHtml(getHtm(player, "setDifficulty.htm"));
+ 				switch (difficulty)
+ 				{
+@@ -162,7 +169,6 @@
+ 			}
+ 			case "getBuff":
+ 			{
+-				final Instance instance = player.getInstanceWorld();
+ 				if (instance != null)
+ 				{
+ 					if ((player.getInventory().getItemByItemId(57) != null) && (player.getInventory().getItemByItemId(57).getCount() >= 50000))
+@@ -176,12 +182,12 @@
+ 									final Skill randomXpBlessing = SkillData.getInstance().getSkill(48836, Rnd.get(1, 4));
+ 									if (randomXpBlessing != null)
+ 									{
+-										randomXpBlessing.applyEffects(npc, player);
++										randomXpBlessing.applyEffects(source, player);
+ 									}
+ 								}
+ 								else
+ 								{
+-									holder.getSkill().applyEffects(npc, player);
++									holder.getSkill().applyEffects(source, player);
+ 								}
+ 							}
+ 						}
+@@ -195,7 +201,6 @@
+ 			}
+ 			case "getTransform":
+ 			{
+-				final Instance instance = player.getInstanceWorld();
+ 				if (instance != null)
+ 				{
+ 					if (player.getInventory().isItemEquipped(LEONA_WEAPON_SPEAR) || (player.getInventory().isItemEquipped(LEONA_WEAPON_GUN)))
+@@ -211,84 +216,67 @@
+ 			}
+ 			case "getWeapon":
+ 			{
+-				final Instance instance = player.getInstanceWorld();
++				final var inventory = player.getInventory();
++				synchronized (inventory)
++				{
++					if ((inventory.getItemByItemId(LEONA_WEAPON_GUN) != null) ||
++						(inventory.getItemByItemId(LEONA_WEAPON_SPEAR) != null))
++					{
++						return "haveWeapon.htm";
++					}
++
++					if (!inventory.validateCapacity(1, false))
++					{
++						player.sendPacket(SystemMessageId.NOT_ENOUGH_SPACE_IN_INVENTORY_UNABLE_TO_PROCESS_THIS_REQUEST_UNTIL_YOUR_INVENTORY_S_WEIGHT_IS_LESS_THAN_80_AND_SLOT_COUNT_IS_LESS_THAN_90_OF_CAPACITY);
++						return null;
++					}
++
++					final int itemId = (player.getRace() == Race.SYLPH) ? LEONA_WEAPON_GUN : LEONA_WEAPON_SPEAR;
++					return (player.addItem(ItemProcessType.REWARD, itemId, 1, source, true) != null) ? "gotWeapon.htm" : null;
++				}
++			}
++			case "setDifficulty1":
++			case "setDifficulty2":
++			case "setDifficulty3":
++			{
++				final int requested = event.charAt(event.length() - 1) - '0';
++				synchronized (instance)
++				{
++					final long now = System.currentTimeMillis();
++					if (instance.getParameters().getLong("INSTANCE_DIFFICULTY_LOCK_TIME", 0) > now)
++					{
++						return "34357-03.htm";
++					}
++
++					final int previous = instance.getParameters().getInt("INSTANCE_DIFFICULTY", 0);
++					if (previous == requested)
++					{
++						return null;
++					}
++					if (previous > 0)
++					{
++						instance.despawnGroup("MOBS_" + previous);
++					}
++					instance.getParameters().set("INSTANCE_DIFFICULTY", requested);
++					instance.getParameters().set("INSTANCE_DIFFICULTY_LOCK_TIME", now + 60000);
++					instance.spawnGroup("MOBS_" + requested);
++					if (!instance.getParameters().getBoolean("PlayerEnter", false))
++					{
++						instance.setParameter("PlayerEnter", true);
++						instance.setDuration(30);
++						startEvent(source, player);
++					}
++				}
++				break;
++			}
++			case "exitInstance":
++			{
+ 				if (instance != null)
+ 				{
+-					final boolean hasItem = (player.getInventory().getItemByItemId(LEONA_WEAPON_GUN) != null) || (player.getInventory().getItemByItemId(LEONA_WEAPON_SPEAR) != null);
+-					if (!hasItem)
+-					{
+-						player.addItem(ItemProcessType.REWARD, player.getRace() == Race.SYLPH ? LEONA_WEAPON_GUN : LEONA_WEAPON_SPEAR, 1, player, true);
+-						html = "gotWeapon.htm";
+-					}
+-					else
+-					{
+-						html = "haveWeapon.htm";
+-					}
+-					
+-					return html;
++					instance.ejectPlayer(player);
+ 				}
+ 				break;
+ 			}
+-			case "setDifficulty1":
+-			{
+-				final Instance instance = player.getInstanceWorld();
+-				final int difficulty = instance.getParameters().getInt("INSTANCE_DIFFICULTY", 0);
+-				instance.getParameters().set("INSTANCE_DIFFICULTY", 1);
+-				instance.getParameters().set("INSTANCE_DIFFICULTY_LOCK_TIME", System.currentTimeMillis() + 60000);
+-				instance.despawnGroup("Mobs_" + difficulty);
+-				
+-				instance.spawnGroup("MOBS_1");
+-				if (!instance.getParameters().getBoolean("PlayerEnter", false))
+-				{
+-					instance.setParameter("PlayerEnter", true);
+-					instance.setDuration(30);
+-					startEvent(npc, player);
+-				}
+-				break;
+-			}
+-			case "setDifficulty2":
+-			{
+-				final Instance instance = player.getInstanceWorld();
+-				final int difficulty = instance.getParameters().getInt("INSTANCE_DIFFICULTY", 0);
+-				instance.getParameters().set("INSTANCE_DIFFICULTY", 2);
+-				instance.getParameters().set("INSTANCE_DIFFICULTY_LOCK_TIME", System.currentTimeMillis() + 60000);
+-				instance.despawnGroup("Mobs_" + difficulty);
+-				
+-				instance.spawnGroup("MOBS_2");
+-				if (!instance.getParameters().getBoolean("PlayerEnter", false))
+-				{
+-					instance.setParameter("PlayerEnter", true);
+-					instance.setDuration(30);
+-					startEvent(npc, player);
+-				}
+-				break;
+-			}
+-			case "setDifficulty3":
+-			{
+-				final Instance instance = player.getInstanceWorld();
+-				final int difficulty = instance.getParameters().getInt("INSTANCE_DIFFICULTY", 0);
+-				instance.getParameters().set("INSTANCE_DIFFICULTY", 3);
+-				instance.getParameters().set("INSTANCE_DIFFICULTY_LOCK_TIME", System.currentTimeMillis() + 60000);
+-				instance.despawnGroup("Mobs_" + difficulty);
+-				
+-				instance.spawnGroup("MOBS_3");
+-				if (!instance.getParameters().getBoolean("PlayerEnter", false))
+-				{
+-					instance.setParameter("PlayerEnter", true);
+-					instance.setDuration(30);
+-					startEvent(npc, player);
+-				}
+-				break;
+-			}
+-			case "exitInstance":
+-			{
+-				final Instance instance = player.getInstanceWorld();
+-				if (instance != null)
+-				{
+-					instance.ejectPlayer(player);
+-				}
+-				break;
+-			}
+ 		}
+ 		
+ 		return null;
+@@ -297,11 +285,11 @@
+ 	@Override
+ 	public String onFirstTalk(Npc npc, Player player)
+ 	{
+-		final Instance instance = npc.getInstanceWorld();
+-		if (instance == null)
++		if (!isRoomLeona(player, npc))
+ 		{
+ 			return null;
+ 		}
++		final Instance instance = player.getInstanceWorld();
+ 		
+ 		final long lockTime = instance.getParameters().getLong("INSTANCE_DIFFICULTY_LOCK_TIME", 0);
+ 		if (lockTime > System.currentTimeMillis())

@@ -579,6 +579,19 @@ def start_client(p: dict) -> int:
     exe = catalog.client_exe(p)
     if not exe.exists():
         raise RuntimeError(f"Нет клиента: {exe}")
+    if p["id"] == "ess_crow" and clientsys.is_4game(p):
+        system = exe.parent
+        if system.name.lower() == "system_ru":
+            backup = CLIENT_BACKUPS / p["id"] / datetime.now().strftime("ru-%Y-%m-%d_%H-%M-%S-%f") / system.name
+            try:
+                clientsys.ensure_essence_zone_texts(system.parent, backup)
+            except (OSError, ValueError) as e:
+                # Существующий клиент должен запускаться и с неподдерживаемыми DAT.
+                print(f"Не получилось обновить русские названия особых зон Essence 542: {e}")
+        try:
+            clientsys.ensure_ini(system)
+        except (OSError, ValueError) as e:
+            raise RuntimeError(f"Не получилось подготовить клиент Essence 542: {e}") from e
     # С Language=8 на такой локали L2.exe падает с Runtime Error на заставке (docs/RU_CHAT.md, «Капкан»): лучше сказать сразу.
     if clientsys.system_lcid() not in clientsys.RU_LOCALES and clientsys.needs_ru_locale(exe.parent):
         raise RuntimeError("Клиент с русским вводом работает только на Windows с русским языком системы, здесь он упадёт. "

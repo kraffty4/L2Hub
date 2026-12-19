@@ -1,0 +1,224 @@
+diff --git a/dist/game/data/stats/items/102100-102199.xml b/dist/game/data/stats/items/102100-102199.xml
+--- a/dist/game/data/stats/items/102100-102199.xml
++++ b/dist/game/data/stats/items/102100-102199.xml
+@@ -1207,9 +1207,9 @@
+ 		<set name="extractableCountMin" val="1" />
+ 		<set name="extractableCountMax" val="1" />
+ 		<capsuled_items>
+-			<item id="93315" min="1" max="1" chance="33.33333" /> <!-- Leather Armor of Lightning -->
+-			<item id="93315" min="1" max="1" chance="33.33333" /> <!-- Leather Armor of Lightning -->
+-			<item id="93315" min="1" max="1" chance="33.33333" /> <!-- Leather Armor of Lightning -->
++			<item id="93315" min="1" max="1" minEnchant="6" maxEnchant="6" chance="33.33333" /> <!-- Leather Armor of Lightning -->
++			<item id="93315" min="1" max="1" minEnchant="7" maxEnchant="7" chance="33.33333" /> <!-- Leather Armor of Lightning -->
++			<item id="93315" min="1" max="1" minEnchant="8" maxEnchant="8" chance="33.33333" /> <!-- Leather Armor of Lightning -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102170" name="Package: +6 ~ +8 Leather Leggings of Lightning" additionalName="Sealed" type="EtcItem">
+@@ -1226,9 +1226,9 @@
+ 		<set name="extractableCountMin" val="1" />
+ 		<set name="extractableCountMax" val="1" />
+ 		<capsuled_items>
+-			<item id="93316" min="1" max="1" chance="33.33333" /> <!-- Leather Leggings of Lightning -->
+-			<item id="93316" min="1" max="1" chance="33.33333" /> <!-- Leather Leggings of Lightning -->
+-			<item id="93316" min="1" max="1" chance="33.33333" /> <!-- Leather Leggings of Lightning -->
++			<item id="93316" min="1" max="1" minEnchant="6" maxEnchant="6" chance="33.33333" /> <!-- Leather Leggings of Lightning -->
++			<item id="93316" min="1" max="1" minEnchant="7" maxEnchant="7" chance="33.33333" /> <!-- Leather Leggings of Lightning -->
++			<item id="93316" min="1" max="1" minEnchant="8" maxEnchant="8" chance="33.33333" /> <!-- Leather Leggings of Lightning -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102171" name="Package: +6 ~ +8 Ice Crystal Breastplate" additionalName="Sealed" type="EtcItem">
+@@ -1245,9 +1245,9 @@
+ 		<set name="extractableCountMin" val="1" />
+ 		<set name="extractableCountMax" val="1" />
+ 		<capsuled_items>
+-			<item id="93139" min="1" max="1" chance="33.33333" /> <!-- Ice Crystal Breastplate -->
+-			<item id="93139" min="1" max="1" chance="33.33333" /> <!-- Ice Crystal Breastplate -->
+-			<item id="93139" min="1" max="1" chance="33.33333" /> <!-- Ice Crystal Breastplate -->
++			<item id="93139" min="1" max="1" minEnchant="6" maxEnchant="6" chance="33.33333" /> <!-- Ice Crystal Breastplate -->
++			<item id="93139" min="1" max="1" minEnchant="7" maxEnchant="7" chance="33.33333" /> <!-- Ice Crystal Breastplate -->
++			<item id="93139" min="1" max="1" minEnchant="8" maxEnchant="8" chance="33.33333" /> <!-- Ice Crystal Breastplate -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102172" name="Package: +6 ~ +8 Ice Crystal Gaiters" additionalName="Sealed" type="EtcItem">
+@@ -1264,9 +1264,9 @@
+ 		<set name="extractableCountMin" val="1" />
+ 		<set name="extractableCountMax" val="1" />
+ 		<capsuled_items>
+-			<item id="93140" min="1" max="1" chance="33.33333" /> <!-- Ice Crystal Gaiters -->
+-			<item id="93140" min="1" max="1" chance="33.33333" /> <!-- Ice Crystal Gaiters -->
+-			<item id="93140" min="1" max="1" chance="33.33333" /> <!-- Ice Crystal Gaiters -->
++			<item id="93140" min="1" max="1" minEnchant="6" maxEnchant="6" chance="33.33333" /> <!-- Ice Crystal Gaiters -->
++			<item id="93140" min="1" max="1" minEnchant="7" maxEnchant="7" chance="33.33333" /> <!-- Ice Crystal Gaiters -->
++			<item id="93140" min="1" max="1" minEnchant="8" maxEnchant="8" chance="33.33333" /> <!-- Ice Crystal Gaiters -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102173" name="Package: +6 ~ +8 Flaming Tunic" additionalName="Sealed" type="EtcItem">
+@@ -1283,9 +1283,9 @@
+ 		<set name="extractableCountMin" val="1" />
+ 		<set name="extractableCountMax" val="1" />
+ 		<capsuled_items>
+-			<item id="93733" min="1" max="1" chance="33.33333" /> <!-- Flaming Tunic -->
+-			<item id="93733" min="1" max="1" chance="33.33333" /> <!-- Flaming Tunic -->
+-			<item id="93733" min="1" max="1" chance="33.33333" /> <!-- Flaming Tunic -->
++			<item id="93733" min="1" max="1" minEnchant="6" maxEnchant="6" chance="33.33333" /> <!-- Flaming Tunic -->
++			<item id="93733" min="1" max="1" minEnchant="7" maxEnchant="7" chance="33.33333" /> <!-- Flaming Tunic -->
++			<item id="93733" min="1" max="1" minEnchant="8" maxEnchant="8" chance="33.33333" /> <!-- Flaming Tunic -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102174" name="Package: +6 ~ +8 Flaming Stockings" additionalName="Sealed" type="EtcItem">
+@@ -1302,9 +1302,9 @@
+ 		<set name="extractableCountMin" val="1" />
+ 		<set name="extractableCountMax" val="1" />
+ 		<capsuled_items>
+-			<item id="93734" min="1" max="1" chance="33.33333" /> <!-- Flaming Stockings -->
+-			<item id="93734" min="1" max="1" chance="33.33333" /> <!-- Flaming Stockings -->
+-			<item id="93734" min="1" max="1" chance="33.33333" /> <!-- Flaming Stockings -->
++			<item id="93734" min="1" max="1" minEnchant="6" maxEnchant="6" chance="33.33333" /> <!-- Flaming Stockings -->
++			<item id="93734" min="1" max="1" minEnchant="7" maxEnchant="7" chance="33.33333" /> <!-- Flaming Stockings -->
++			<item id="93734" min="1" max="1" minEnchant="8" maxEnchant="8" chance="33.33333" /> <!-- Flaming Stockings -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102175" name="Package: +5 ~ +7 Breastplate of Protection" additionalName="Sealed" type="EtcItem">
+@@ -1492,9 +1492,9 @@
+ 		<set name="extractableCountMin" val="1" />
+ 		<set name="extractableCountMax" val="1" />
+ 		<capsuled_items>
+-			<item id="94840" min="1" max="1" chance="33.33333" /> <!-- Breastplate of Protection -->
+-			<item id="94840" min="1" max="1" chance="33.33333" /> <!-- Breastplate of Protection -->
+-			<item id="94840" min="1" max="1" chance="33.33333" /> <!-- Breastplate of Protection -->
++			<item id="94840" min="1" max="1" minEnchant="6" maxEnchant="6" chance="33.33333" /> <!-- Breastplate of Protection -->
++			<item id="94840" min="1" max="1" minEnchant="7" maxEnchant="7" chance="33.33333" /> <!-- Breastplate of Protection -->
++			<item id="94840" min="1" max="1" minEnchant="8" maxEnchant="8" chance="33.33333" /> <!-- Breastplate of Protection -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102185" name="Package: +6 ~ +8 Gaiters of Protection" additionalName="Sealed" type="EtcItem">
+@@ -1511,9 +1511,9 @@
+ 		<set name="extractableCountMin" val="1" />
+ 		<set name="extractableCountMax" val="1" />
+ 		<capsuled_items>
+-			<item id="94841" min="1" max="1" chance="33.33333" /> <!-- Gaiters of Protection -->
+-			<item id="94841" min="1" max="1" chance="33.33333" /> <!-- Gaiters of Protection -->
+-			<item id="94841" min="1" max="1" chance="33.33333" /> <!-- Gaiters of Protection -->
++			<item id="94841" min="1" max="1" minEnchant="6" maxEnchant="6" chance="33.33333" /> <!-- Gaiters of Protection -->
++			<item id="94841" min="1" max="1" minEnchant="7" maxEnchant="7" chance="33.33333" /> <!-- Gaiters of Protection -->
++			<item id="94841" min="1" max="1" minEnchant="8" maxEnchant="8" chance="33.33333" /> <!-- Gaiters of Protection -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102186" name="Package: +6 ~ +8 Leather Armor of Protection" additionalName="Sealed" type="EtcItem">
+@@ -1530,9 +1530,9 @@
+ 		<set name="extractableCountMin" val="1" />
+ 		<set name="extractableCountMax" val="1" />
+ 		<capsuled_items>
+-			<item id="94844" min="1" max="1" chance="33.33333" /> <!-- Leather Armor of Protection -->
+-			<item id="94844" min="1" max="1" chance="33.33333" /> <!-- Leather Armor of Protection -->
+-			<item id="94844" min="1" max="1" chance="33.33333" /> <!-- Leather Armor of Protection -->
++			<item id="94844" min="1" max="1" minEnchant="6" maxEnchant="6" chance="33.33333" /> <!-- Leather Armor of Protection -->
++			<item id="94844" min="1" max="1" minEnchant="7" maxEnchant="7" chance="33.33333" /> <!-- Leather Armor of Protection -->
++			<item id="94844" min="1" max="1" minEnchant="8" maxEnchant="8" chance="33.33333" /> <!-- Leather Armor of Protection -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102187" name="Package: +6 ~ +8 Leather Leggings of Protection" additionalName="Sealed" type="EtcItem">
+@@ -1549,9 +1549,9 @@
+ 		<set name="extractableCountMin" val="1" />
+ 		<set name="extractableCountMax" val="1" />
+ 		<capsuled_items>
+-			<item id="94845" min="1" max="1" chance="33.33333" /> <!-- Leather Leggings of Protection -->
+-			<item id="94845" min="1" max="1" chance="33.33333" /> <!-- Leather Leggings of Protection -->
+-			<item id="94845" min="1" max="1" chance="33.33333" /> <!-- Leather Leggings of Protection -->
++			<item id="94845" min="1" max="1" minEnchant="6" maxEnchant="6" chance="33.33333" /> <!-- Leather Leggings of Protection -->
++			<item id="94845" min="1" max="1" minEnchant="7" maxEnchant="7" chance="33.33333" /> <!-- Leather Leggings of Protection -->
++			<item id="94845" min="1" max="1" minEnchant="8" maxEnchant="8" chance="33.33333" /> <!-- Leather Leggings of Protection -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102188" name="Package: +6 ~ +8 Tunic of Protection" additionalName="Sealed" type="EtcItem">
+@@ -1568,9 +1568,9 @@
+ 		<set name="extractableCountMin" val="1" />
+ 		<set name="extractableCountMax" val="1" />
+ 		<capsuled_items>
+-			<item id="94848" min="1" max="1" chance="33.33333" /> <!-- Tunic of Protection -->
+-			<item id="94848" min="1" max="1" chance="33.33333" /> <!-- Tunic of Protection -->
+-			<item id="94848" min="1" max="1" chance="33.33333" /> <!-- Tunic of Protection -->
++			<item id="94848" min="1" max="1" minEnchant="6" maxEnchant="6" chance="33.33333" /> <!-- Tunic of Protection -->
++			<item id="94848" min="1" max="1" minEnchant="7" maxEnchant="7" chance="33.33333" /> <!-- Tunic of Protection -->
++			<item id="94848" min="1" max="1" minEnchant="8" maxEnchant="8" chance="33.33333" /> <!-- Tunic of Protection -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102189" name="Package: +6 ~ +8 Stockings of Protection" additionalName="Sealed" type="EtcItem">
+@@ -1587,9 +1587,9 @@
+ 		<set name="extractableCountMin" val="1" />
+ 		<set name="extractableCountMax" val="1" />
+ 		<capsuled_items>
+-			<item id="94849" min="1" max="1" chance="33.33333" /> <!-- Stockings of Protection -->
+-			<item id="94849" min="1" max="1" chance="33.33333" /> <!-- Stockings of Protection -->
+-			<item id="94849" min="1" max="1" chance="33.33333" /> <!-- Stockings of Protection -->
++			<item id="94849" min="1" max="1" minEnchant="6" maxEnchant="6" chance="33.33333" /> <!-- Stockings of Protection -->
++			<item id="94849" min="1" max="1" minEnchant="7" maxEnchant="7" chance="33.33333" /> <!-- Stockings of Protection -->
++			<item id="94849" min="1" max="1" minEnchant="8" maxEnchant="8" chance="33.33333" /> <!-- Stockings of Protection -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102190" name="Package: +6 ~ +8 Helmet of Protection" additionalName="Sealed" type="EtcItem">
+@@ -1606,9 +1606,9 @@
+ 		<set name="extractableCountMin" val="1" />
+ 		<set name="extractableCountMax" val="1" />
+ 		<capsuled_items>
+-			<item id="95932" min="1" max="1" chance="33.33333" /> <!-- Helmet of Protection -->
+-			<item id="95932" min="1" max="1" chance="33.33333" /> <!-- Helmet of Protection -->
+-			<item id="95932" min="1" max="1" chance="33.33333" /> <!-- Helmet of Protection -->
++			<item id="95932" min="1" max="1" minEnchant="6" maxEnchant="6" chance="33.33333" /> <!-- Helmet of Protection -->
++			<item id="95932" min="1" max="1" minEnchant="7" maxEnchant="7" chance="33.33333" /> <!-- Helmet of Protection -->
++			<item id="95932" min="1" max="1" minEnchant="8" maxEnchant="8" chance="33.33333" /> <!-- Helmet of Protection -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102191" name="Package: +6 ~ +8 Gauntlets of Protection" additionalName="Sealed" type="EtcItem">
+@@ -1625,9 +1625,9 @@
+ 		<set name="extractableCountMin" val="1" />
+ 		<set name="extractableCountMax" val="1" />
+ 		<capsuled_items>
+-			<item id="95933" min="1" max="1" chance="33.33333" /> <!-- Gauntlets of Protection -->
+-			<item id="95933" min="1" max="1" chance="33.33333" /> <!-- Gauntlets of Protection -->
+-			<item id="95933" min="1" max="1" chance="33.33333" /> <!-- Gauntlets of Protection -->
++			<item id="95933" min="1" max="1" minEnchant="6" maxEnchant="6" chance="33.33333" /> <!-- Gauntlets of Protection -->
++			<item id="95933" min="1" max="1" minEnchant="7" maxEnchant="7" chance="33.33333" /> <!-- Gauntlets of Protection -->
++			<item id="95933" min="1" max="1" minEnchant="8" maxEnchant="8" chance="33.33333" /> <!-- Gauntlets of Protection -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102192" name="Package: +6 ~ +8 Boots of Protection" additionalName="Sealed" type="EtcItem">
+@@ -1644,9 +1644,9 @@
+ 		<set name="extractableCountMin" val="1" />
+ 		<set name="extractableCountMax" val="1" />
+ 		<capsuled_items>
+-			<item id="95934" min="1" max="1" chance="33.33333" /> <!-- Boots of Protection -->
+-			<item id="95934" min="1" max="1" chance="33.33333" /> <!-- Boots of Protection -->
+-			<item id="95934" min="1" max="1" chance="33.33333" /> <!-- Boots of Protection -->
++			<item id="95934" min="1" max="1" minEnchant="6" maxEnchant="6" chance="33.33333" /> <!-- Boots of Protection -->
++			<item id="95934" min="1" max="1" minEnchant="7" maxEnchant="7" chance="33.33333" /> <!-- Boots of Protection -->
++			<item id="95934" min="1" max="1" minEnchant="8" maxEnchant="8" chance="33.33333" /> <!-- Boots of Protection -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102193" name="Package: +6 ~ +8 Sigil of Protection" additionalName="Sealed" type="EtcItem">
+@@ -1663,9 +1663,9 @@
+ 		<set name="extractableCountMin" val="1" />
+ 		<set name="extractableCountMax" val="1" />
+ 		<capsuled_items>
+-			<item id="95663" min="1" max="1" chance="33.33333" /> <!-- Sigil of Protection -->
+-			<item id="95663" min="1" max="1" chance="33.33333" /> <!-- Sigil of Protection -->
+-			<item id="95663" min="1" max="1" chance="33.33333" /> <!-- Sigil of Protection -->
++			<item id="95663" min="1" max="1" minEnchant="6" maxEnchant="6" chance="33.33333" /> <!-- Sigil of Protection -->
++			<item id="95663" min="1" max="1" minEnchant="7" maxEnchant="7" chance="33.33333" /> <!-- Sigil of Protection -->
++			<item id="95663" min="1" max="1" minEnchant="8" maxEnchant="8" chance="33.33333" /> <!-- Sigil of Protection -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102194" name="Package: +6 ~ +8 Shield of Protection" additionalName="Sealed" type="EtcItem">
+@@ -1682,9 +1682,9 @@
+ 		<set name="extractableCountMin" val="1" />
+ 		<set name="extractableCountMax" val="1" />
+ 		<capsuled_items>
+-			<item id="95665" min="1" max="1" chance="33.33333" /> <!-- Shield of Protection -->
+-			<item id="95665" min="1" max="1" chance="33.33333" /> <!-- Shield of Protection -->
+-			<item id="95665" min="1" max="1" chance="33.33333" /> <!-- Shield of Protection -->
++			<item id="95665" min="1" max="1" minEnchant="6" maxEnchant="6" chance="33.33333" /> <!-- Shield of Protection -->
++			<item id="95665" min="1" max="1" minEnchant="7" maxEnchant="7" chance="33.33333" /> <!-- Shield of Protection -->
++			<item id="95665" min="1" max="1" minEnchant="8" maxEnchant="8" chance="33.33333" /> <!-- Shield of Protection -->
+ 		</capsuled_items>
+ 	</item>
+ 	<item id="102195" name="+5 ~ +7 Frost Lord's Sword" additionalName="Sealed" type="EtcItem">

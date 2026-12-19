@@ -1,0 +1,94 @@
+--- a/dist/game/data/EnchantItemData.xml
++++ b/dist/game/data/EnchantItemData.xml
+@@ -156,6 +156,10 @@
+ 		<item id="98933" /> <!-- Aztacan's Earring - Sealed -->
+ 		<item id="100370" /> <!-- Ferion's Necklace -->
+ 		<item id="100371" /> <!-- Ferion's Necklace - Sealed -->
++		<item id="104582" /> <!-- Immortal Ring -->
++		<item id="98827" /> <!-- Immortal Ring - Sealed -->
++		<item id="105397" /> <!-- Fafurion's Ring -->
++		<item id="105399" /> <!-- Valakas' Ring -->
+ 	</enchant>
+ 	<!-- Scroll: Enchant Rare Accessories (Event) -->
+ 	<enchant id="94384" safeEnchant="1" scrollGroupId="3">
+@@ -179,6 +183,10 @@
+ 		<item id="98933" /> <!-- Aztacan's Earring - Sealed -->
+ 		<item id="100370" /> <!-- Ferion's Necklace -->
+ 		<item id="100371" /> <!-- Ferion's Necklace - Sealed -->
++		<item id="104582" /> <!-- Immortal Ring -->
++		<item id="98827" /> <!-- Immortal Ring - Sealed -->
++		<item id="105397" /> <!-- Fafurion's Ring -->
++		<item id="105399" /> <!-- Valakas' Ring -->
+ 	</enchant>
+ 	<!-- Improved Scroll: Enchant Rare Accessories -->
+ 	<enchant id="94385" safeEnchant="1" randomEnchantMin="1" randomEnchantMax="2" randomEnchantChance="10" scrollGroupId="3">
+@@ -633,6 +641,8 @@
+ 		<item id="93132" /> <!-- Agathion Joy - Sealed -->
+ 		<item id="98235" /> <!-- Agathion Dragon Egg - Sealed -->
+ 		<item id="98236" /> <!-- Agathion Valakas - Sealed -->
++		<item id="102672" /> <!-- Blessed Piercing Mask - Sealed -->
++		<item id="102673" /> <!-- Blessed Phantom Mask - Sealed -->
+ 	</enchant>
+ 	
+ 	<!-- Scroll: Enchant Pet Accessories -->
+@@ -683,6 +693,8 @@
+ 		<item id="98236" /> <!-- Agathion Valakas - Sealed -->
+ 		<item id="97259" /> <!-- Piercing Mask - Sealed -->
+ 		<item id="100545" /> <!-- Phantom Mask - Sealed -->
++		<item id="102672" /> <!-- Blessed Piercing Mask - Sealed -->
++		<item id="102673" /> <!-- Blessed Phantom Mask - Sealed -->
+ 	</enchant>
+ 
+ 	<!-- Dragon Varnish -->
+--- a/dist/game/data/stats/items/98800-98899.xml
++++ b/dist/game/data/stats/items/98800-98899.xml
+@@ -392,6 +392,7 @@
+ 		<set name="is_dropable" val="false" />
+ 		<set name="is_sellable" val="false" />
+ 		<set name="enchant_enabled" val="true" />
++		<set name="enchant_limit" val="5" />
+ 		<stats>
+ 			<stat type="mDef">61</stat>
+ 		</stats>
+--- a/dist/game/data/stats/items/102600-102699.xml
++++ b/dist/game/data/stats/items/102600-102699.xml
+@@ -1154,6 +1154,7 @@
+ 		<set name="material" val="WOOD" />
+ 		<set name="weight" val="10" />
+ 		<set name="enchant_enabled" val="true" />
++		<set name="enchant_limit" val="10" />
+ 		<set name="is_tradable" val="false" />
+ 		<set name="is_dropable" val="false" />
+ 		<set name="is_sellable" val="false" />
+--- a/dist/game/data/EnchantItemGroups.xml
++++ b/dist/game/data/EnchantItemGroups.xml
+@@ -472,6 +472,8 @@
+ 			<item itemId="97259" /> <!-- Piercing Mask - Sealed -->
+ 			<item itemId="100545" /> <!-- Phantom Mask - Sealed -->
+ 			<item itemId="100547" /> <!-- Heavenly Talisman - Sealed -->
++			<item itemId="102672" /> <!-- Blessed Piercing Mask - Sealed -->
++			<item itemId="102673" /> <!-- Blessed Phantom Mask - Sealed -->
+ 		</enchantRate>
+ 	</enchantScrollGroup>
+ 	<!-- Aden weapons scrolls enchanting route line -->
+@@ -567,6 +569,10 @@
+ 			<item itemId="100965" /> <!-- Sayha's Ring (Atk. Spd.) - Sealed -->
+ 			<item itemId="100966" /> <!-- Pa'agrio's Ring (P./ M. Atk.) - Sealed -->
+ 			<item itemId="100967" /> <!-- Einhasad's Necklace (Cooldown) - Sealed -->
++			<item itemId="104582" /> <!-- Immortal Ring -->
++			<item itemId="98827" /> <!-- Immortal Ring - Sealed -->
++			<item itemId="105397" /> <!-- Fafurion's Ring -->
++			<item itemId="105399" /> <!-- Valakas' Ring -->
+ 		</enchantRate>
+ 		<enchantRate group="HELLBOUND_RING">
+ 			<item itemId="94718" /> <!-- Hellbound Ring -->
+@@ -619,6 +625,8 @@
+ 			<item itemId="92018" /> <!-- Talisman of Eva - Sealed -->
+ 			<item itemId="97559" /> <!-- Blessed Talisman of Eva - Sealed -->
+ 			<item itemId="98235" /> <!-- Agathion Dragon Egg - Sealed -->
++			<item itemId="102672" /> <!-- Blessed Piercing Mask - Sealed -->
++			<item itemId="102673" /> <!-- Blessed Phantom Mask - Sealed -->
+ 		</enchantRate>
+ 	</enchantScrollGroup>
+ </list>
+\ No newline at end of file

@@ -30,11 +30,16 @@ if (Test-Path $phantomDir) {
         (Get-Content $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $manifest[$_.Name] = $_.Value }
     }
     $newManifest = [ordered]@{}
+    $chronicleModule = (Resolve-Path $phantomDir).Path
     # В дерево идут только java\ и dist\; glue.patch, base.json и README в корне модуля — служебные.
-    foreach ($from in @((Resolve-Path "$Root\phantoms\core").Path, (Resolve-Path $phantomDir).Path)) {
+    foreach ($from in @((Resolve-Path "$Root\phantoms\core").Path, $chronicleModule)) {
         $files = Get-ChildItem $from -Directory | Where-Object { $_.Name -in 'java', 'dist' } | Get-ChildItem -Recurse -File
         foreach ($f in $files) {
             $rel = $f.FullName.Substring($from.Length + 1)
+            # Как в Python: при перекрытии сразу берём файл хроники.
+            if (($from -ne $chronicleModule) -and (Test-Path -LiteralPath (Join-Path $chronicleModule $rel) -PathType Leaf)) {
+                continue
+            }
             $key = $rel -replace '\\', '/'
             $to = Join-Path $src.FullName $rel
             $hash = (Get-FileHash $f.FullName).Hash

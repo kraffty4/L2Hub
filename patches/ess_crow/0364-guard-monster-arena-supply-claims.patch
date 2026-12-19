@@ -1,0 +1,115 @@
+diff --git a/dist/game/data/scripts/instances/MonsterArena/MonsterArena.java b/dist/game/data/scripts/instances/MonsterArena/MonsterArena.java
+--- a/dist/game/data/scripts/instances/MonsterArena/MonsterArena.java
++++ b/dist/game/data/scripts/instances/MonsterArena/MonsterArena.java
+@@ -110,6 +110,24 @@
+ 		addInstanceLeaveId(TEMPLATE_ID);
+ 	}
+ 	
++	private static Npc getSupplyMachine(Player player, Npc npc)
++	{
++		if ((player == null) || (npc == null) || (npc.getId() != SUPPLIES) || (player.getLevel() < 40))
++		{
++			return null;
++		}
++
++		final Instance world = npc.getInstanceWorld();
++		if ((world == null) || (world.getTemplateId() != TEMPLATE_ID) || (player.getInstanceWorld() != world) ||
++			!world.isAllowed(player) || (player.getClan() == null))
++		{
++			return null;
++		}
++
++		final Npc machine = world.getNpc(MACHINE);
++		return ((machine != null) && (machine.getScriptValue() == player.getClanId())) ? machine : null;
++	}
++
+ 	@Override
+ 	public String onEvent(String event, Npc npc, Player player)
+ 	{
+@@ -233,19 +251,25 @@
+ 			}
+ 			case "supply_reward":
+ 			{
+-				final Instance world = npc.getInstanceWorld();
+-				if ((world != null) && (npc.getId() == SUPPLIES) && (player.getLevel() > 39) && !REWARDED_PLAYERS.contains(player) && npc.isScriptValue(0))
+-				{
++				final Npc machine = getSupplyMachine(player, npc);
++				if (machine == null)
++				{
++					break;
++				}
++				synchronized (npc)
++				{
++					if (!npc.isScriptValue(0) || npc.isDead() || !REWARDED_PLAYERS.add(player))
++					{
++						break;
++					}
+ 					npc.setScriptValue(1);
+ 					npc.doDie(npc);
+-					REWARDED_PLAYERS.add(player);
+ 					ThreadPool.schedule(() ->
+ 					{
+ 						REWARDED_PLAYERS.remove(player);
+ 					}, 60000);
+ 					
+ 					// Mandatory reward.
+-					final Npc machine = world.getNpc(MACHINE);
+ 					final int progress = GlobalVariablesManager.getInstance().getInt(GlobalVariablesManager.MONSTER_ARENA_VARIABLE + machine.getScriptValue());
+ 					if (progress > 16)
+ 					{
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/MonsterArena/30204-01.htm b/dist/game/data/lang/ru/data/scripts/instances/MonsterArena/30204-01.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/MonsterArena/30204-01.htm
+@@ -0,0 +1,4 @@
++<html><body>Припасы:<br>
++Открыть припасы может участник арены 40-го уровня или выше. Из одного сундука припасы получит только один персонаж.<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script MonsterArena supply_reward">Открыть припасы</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/MonsterArena/30202-05.htm b/dist/game/data/lang/ru/data/scripts/instances/MonsterArena/30202-05.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/MonsterArena/30202-05.htm
+@@ -0,0 +1,18 @@
++<html>
++	<body scroll="no">
++		<table border=0 cellpadding=0 cellspacing=0 width=292 height=358 background="L2UI_CH3.refinewnd_back_Pattern">
++			<tr>
++				<td valign="top" align="center">
++					<table border=0 cellpadding=0 cellspacing=0>
++						<tr>
++							<td align=center width=185 height=185 background="BranchSys3.icon2.ArmyTrainingEmblem"></td>
++						</tr>
++					</table>
++В <font color="LEVEL">Подземелье Клана</font> может войти командный канал из участников одного клана не ниже 3-го уровня. Запрос подаёт глава клана, возглавляющий канал.<br1>
++В канале должно быть <font color="LEVEL">4–40 персонажей</font>.<br1>
++<center>Побеждайте боссов и набирайте очки рейтинга.</center><br1> 
++Время прохождения ограничено.<br1>
++<center>Инстанс длится до <font color="LEVEL">21 мин.</font>.</center><br1>
++<center>После прохождения повторный вход открывается в среду в <font color="LEVEL">06:30</font> по времени сервера.</center><br1>
++<button action="bypass -h Script MonsterArena 30202-04.htm" value="Назад" width="230" height="31" back="L2UI_CT1.HtmlWnd_DF_Awake_Down" fore="L2UI_CT1.HtmlWnd_DF_Awake">
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/MonsterArena/30202-02.htm b/dist/game/data/lang/ru/data/scripts/instances/MonsterArena/30202-02.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/MonsterArena/30202-02.htm
+@@ -0,0 +1,18 @@
++<html>
++	<body scroll="no">
++		<table border=0 cellpadding=0 cellspacing=0 width=292 height=358 background="L2UI_CH3.refinewnd_back_Pattern">
++			<tr>
++				<td valign="top" align="center">
++					<table border=0 cellpadding=0 cellspacing=0>
++						<tr>
++							<td align=center width=185 height=185 background="BranchSys3.icon2.ArmyTrainingEmblem"></td>
++						</tr>
++					</table>
++Для <font color="LEVEL">Клановой Арены</font> нужен командный канал из 4–40 участников одного клана не ниже 3-го уровня.<br1>
++Запрос подаёт глава клана, возглавляющий канал. Инстанс длится до <font color="LEVEL">30 мин.</font>.<br1>
++Лимит входа сбрасывается в среду в <font color="LEVEL">06:30</font> по времени сервера.<br1>
++После победы открываются припасы. Результат сохраняется для следующего захода.<br1>
++</br1>
++<center></center>
++<button action="bypass -h Script MonsterArena 34169-01.htm" value="Назад" width="230" height="31" back="L2UI_CT1.HtmlWnd_DF_Awake_Down" fore="L2UI_CT1.HtmlWnd_DF_Awake">
++</body></html>
