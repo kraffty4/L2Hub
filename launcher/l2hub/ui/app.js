@@ -1581,7 +1581,8 @@ async function renderCalendar(host, id, section = 'all') {
     ${calBar(e.value)}<input class="field cal-in" aria-label="${esc(n)}" data-cal="${esc(e.key)}" data-was="${esc(e.value)}" value="${esc(e.value)}" placeholder="как в Mobius" spellcheck="false"></div>`; }).join('');
   const PVP = { PvpOnlyWithPlayers: 'Только при живом игроке', PvpMinLevel: 'Минимальный уровень', TvTMinParticipants: 'TvT — минимум участников', TvTMaxParticipants: 'TvT — всего мест', TvTReservedSlots: 'TvT — места живым игрокам', TvTFightMinutes: 'TvT — бой, минут', PvpRegistrationMinutes: 'PvP — запись, минут', CtFFightMinutes: 'CtF — бой, минут', DeathmatchFightMinutes: 'Deathmatch — бой, минут', TvT: 'TvT — расписание', Deathmatch: 'Deathmatch — расписание', CtF: 'CtF — расписание', PvpLevelGap: 'Разница уровней участников', PvpRewardMobs: 'Базовая награда, эквивалент мобов', PvpRewardWinnerFactor: 'Множитель награды победителя', PvpRewardScrolls: 'Свитки победителям', PvpRewardMedals: 'Медали за полный бой', PvpRewardMedalItem: 'Предмет медали' };
   const ELP = { ElpiesSchedule: 'Расписание', ElpiesMinutes: 'Длительность, мин', ElpiesOnlyWithPlayers: 'Только при живом игроке' };
-  const rowsOf = (labels) => Object.entries(labels).filter(([k]) => r.pvp[k]).map(([k, t]) => { const x = r.pvp[k];
+  const team = r.tvt && r.pvp.TvT;
+  const rowsOf = (labels) => Object.entries(labels).filter(([k]) => r.pvp[k] && !(team && k.startsWith('TvT'))).map(([k, t]) => { const x = r.pvp[k];
     const input = x.type === 'bool' ? `<select class="field cal-in" data-cal="${k}" data-was="${esc(x.value)}"><option${x.value === 'True' ? ' selected' : ''}>True</option><option${x.value === 'False' ? ' selected' : ''}>False</option></select>`
       : `<input class="field cal-in" data-cal="${k}" data-was="${esc(x.value)}" value="${esc(x.value)}" placeholder="${x.type === 'cron' ? 'не проводить' : ''}" spellcheck="false">`;
     return `<div class="cal-row pvp"><div class="cal-name">${t}<small>${esc(x.note || (x.type === 'cron' ? 'минуты часы день месяц день_недели' : ''))}</small></div><div></div>${input}</div>`; }).join('');
@@ -1591,12 +1592,13 @@ async function renderCalendar(host, id, section = 'all') {
   card.innerHTML = `<h3>${esc(section === 'pvp' ? 'Расписание и награды PvP' : section === 'elpies' ? 'Расписание нашествия эльпи' : 'Календарь событий')}</h3>
     ${r.events.length ? `<div class="note">Окно — «дд ММ-дд ММ» каждый год (конец — начало указанного дня; конец не позже начала — через Новый год, «01 01-01 01» — весь год), «дд ММ гггг-дд ММ гггг» — один раз, Off — выключено, пусто — как в Mobius. Действует со следующего запуска гейма.</div>
     <div class="cal-row cal-head"><div></div><div class="cal-months">${(window.L2I18N?.lang === 'en' ? 'JFMAMJJASOND' : 'ЯФМАМИИАСОНД').split('').map((c) => `<span>${c}</span>`).join('')}</div><div></div></div>` : '<p class="phint">Изменения расписания применяются после перезапуска сервера.</p>'}
-    ${rows}${pvp ? `<div class="mode-group">PvP-ивенты</div>${pvp}` : ''}${elp ? `<div class="mode-group">Нашествие эльпи</div>${elp}` : ''}
+    ${rows}${team ? `${tvtCard(r)}<details class="tvt-other"><summary>Общие правила PvP, Deathmatch и CtF</summary>${pvp}</details>` : pvp ? `<div class="mode-group">PvP-ивенты</div>${pvp}` : ''}${elp ? `<div class="mode-group">Нашествие эльпи</div>${elp}` : ''}
     <div class="cal-foot"><span class="cal-state" id="calState"></span><button class="sbtn" id="calReset" disabled>Отменить</button><button class="sbtn primary" id="calSave" disabled>${esc(r.events.length ? 'Сохранить календарь' : 'Сохранить расписание')}</button></div>`;
   host.querySelector('.cal-card')?.remove();
   host.appendChild(card);
   const inputs = [...card.querySelectorAll('[data-cal]')];
-  inputs.forEach((i) => { i.setAttribute('aria-label', i.closest('.cal-row').querySelector('.cal-name').childNodes[0].textContent); });
+  inputs.filter(i => i.closest('.cal-row')).forEach((i) => { i.setAttribute('aria-label', i.closest('.cal-row').querySelector('.cal-name').childNodes[0].textContent); });
+  const updateTvt = team && bindTvt(card, r, id);
   const draft = calendarDrafts[id] ||= {};
   let saving = false;
   inputs.forEach((i) => { if (i.dataset.cal in draft) i.value = draft[i.dataset.cal]; });
@@ -1605,17 +1607,18 @@ async function renderCalendar(host, id, section = 'all') {
     let bad = 0;
     inputs.forEach((i) => {
       const isWin = !(i.dataset.cal in r.pvp);
-      const ok = isWin ? windowOk(i.value.trim()) : true;
+      const ok = isWin ? windowOk(i.value.trim()) : i.validity.valid;
       i.classList.toggle('bad', !ok);
       i.classList.toggle('chg', i.value.trim() !== i.dataset.was);
       if (i.value.trim() !== i.dataset.was) draft[i.dataset.cal] = i.value.trim(); else delete draft[i.dataset.cal];
       if (!ok) bad++;
       if (isWin && ok) i.previousElementSibling.outerHTML = calBar(i.value.trim());
     });
+    if (updateTvt) updateTvt();
     const n = changed().length;
     card.querySelector('#calSave').disabled = saving || !n || bad > 0;
     card.querySelector('#calReset').disabled = !n;
-    card.querySelector('#calState').textContent = bad ? `ошибок в окнах: ${bad}` : n ? `изменено: ${n}` : '';
+    card.querySelector('#calState').textContent = bad ? (team ? 'Проверьте выделенные поля.' : `ошибок в окнах: ${bad}`) : n ? `изменено: ${n}` : '';
   };
   inputs.forEach((i) => (i.oninput = i.onchange = sync));
   sync();

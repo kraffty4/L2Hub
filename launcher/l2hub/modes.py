@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime
 from pathlib import Path
 
-from . import catalog, configs, gmshop, l2solo, machine, paths, servers
+from . import catalog, configs, gmshop, l2solo, machine, paths, servers, tvt
 
 ADENA = 57
 
@@ -467,6 +467,7 @@ def calendar(p: dict) -> dict:
     except (FileNotFoundError, ValueError):
         return {"ok": False, "error": "В этой сборке календаря событий L2Hub нет"}
     events, pvp, note = [], {}, []
+    keys = PVP_KEYS | tvt.KEYS if (p.get("chronicle") or p["id"]) == "ct26_highfive" else PVP_KEYS
     for line in path.read_text(encoding="utf-8-sig", errors="replace").splitlines():
         s = line.strip()
         if s.startswith("#"):
@@ -475,12 +476,12 @@ def calendar(p: dict) -> dict:
                 note.append(t)
             continue
         m = re.match(r"^([A-Za-z]\w*)\s*=\s*(.*?)\s*$", s)
-        if m and m[1] in PVP_KEYS:
-            pvp[m[1]] = {"value": m[2], "type": PVP_KEYS[m[1]], "note": " ".join(note)}
+        if m and m[1] in keys:
+            pvp[m[1]] = {"value": m[2], "type": keys[m[1]], "note": " ".join(note)}
         elif m and m[1] != "Enabled":
             events.append({"key": m[1], "value": m[2], "note": " ".join(note)})
         note = []
-    return {"ok": True, "events": events, "pvp": pvp, "restart": servers.part_process(p, "game") is not None}
+    return {"ok": True, "events": events, "pvp": pvp, "tvt": tvt.settings(p, pvp), "restart": servers.part_process(p, "game") is not None}
 
 
 def _window_ok(v: str) -> bool:
@@ -509,6 +510,8 @@ def set_calendar(p: dict, values: dict) -> dict:
     cal = calendar(p)
     if not cal["ok"]:
         raise ValueError(cal["error"])
+    if cal.get("tvt"):
+        tvt.validate(cal["pvp"], values)
     known = {e["key"] for e in cal["events"]}
     edits = []
     samurai_crow = (p.get("chronicle") or p["id"]) == "ess_crow"
@@ -520,8 +523,12 @@ def set_calendar(p: dict, values: dict) -> dict:
             if not samurai_crow and not _window_ok(v):
                 raise ValueError(f"{key}: «{v}» — нужно «дд ММ-дд ММ», «дд ММ гггг-дд ММ гггг», Off или пусто")
             v = "Off" if v.lower() == "off" else v
+        elif cal.get("tvt") and (key in tvt.KEYS or key == "TvT"):
+            pass  # уже проверено вместе с зависимыми полями
         elif key in cal["pvp"]:
-            kind = PVP_KEYS[key]
+            kind = cal["pvp"][key]["type"]
+            if cal.get("tvt") and key == "PvpRewardScrolls":
+                v = v.capitalize()
             if kind == "bool" and v not in ("True", "False") or kind == "int" and not v.isdigit() or kind == "cron" and not CRON.match(v):
                 raise ValueError(f"{key}: «{v}» — " + {"bool": "True или False", "int": "число", "cron": "пять полей cron (минуты часы день месяц день_недели) или пусто"}[kind])
         else:

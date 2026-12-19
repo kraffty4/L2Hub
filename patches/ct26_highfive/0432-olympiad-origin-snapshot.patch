@@ -1,0 +1,74 @@
+L2Hub: Олимпиада High Five. Целая точка возврата при сохранении и обработка сбоя очистки при неявке.
+
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+index 62d46d3717aa8309f731634d053e662d268f640f..28ef6485619e04299565b84ccf7f59c3d14e171d 100644
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -7729,11 +7729,21 @@ public class Player extends Playable
+ 			ps.setInt(10, _appearance.getHairColor());
+ 			ps.setInt(11, _appearance.isFemale() ? 1 : 0);
+ 			ps.setInt(12, getHeading());
+-			// L2Hub: storeMe при разрыве связи вызывается до удаления из боя. В базе оставляем вход на арену.
+-			final boolean returnToOrigin = _observerMode || (_inOlympiadMode && ((_lastLoc.getX() != 0) || (_lastLoc.getY() != 0)));
+-			ps.setInt(13, returnToOrigin ? _lastLoc.getX() : getX());
+-			ps.setInt(14, returnToOrigin ? _lastLoc.getY() : getY());
+-			ps.setInt(15, returnToOrigin ? _lastLoc.getZ() : getZ());
++			// L2Hub: в базе оставляем точку, откуда персонажа забрали на арену.
++			// Берём все координаты разом, чтобы выход не обнулил часть точки во время сохранения.
++			final int lastX;
++			final int lastY;
++			final int lastZ;
++			synchronized (_lastLoc)
++			{
++				lastX = _lastLoc.getX();
++				lastY = _lastLoc.getY();
++				lastZ = _lastLoc.getZ();
++			}
++			final boolean returnToOrigin = _observerMode || (_inOlympiadMode && ((lastX != 0) || (lastY != 0)));
++			ps.setInt(13, returnToOrigin ? lastX : getX());
++			ps.setInt(14, returnToOrigin ? lastY : getY());
++			ps.setInt(15, returnToOrigin ? lastZ : getZ());
+ 			ps.setLong(16, exp);
+ 			ps.setLong(17, _expBeforeDeath);
+ 			ps.setLong(18, sp);
+@@ -10079,12 +10089,18 @@ public class Player extends Playable
+ 	
+ 	public void setLastLocation()
+ 	{
+-		_lastLoc.setXYZ(getX(), getY(), getZ());
++		synchronized (_lastLoc)
++		{
++			_lastLoc.setXYZ(getX(), getY(), getZ());
++		}
+ 	}
+ 	
+ 	public void unsetLastLocation()
+ 	{
+-		_lastLoc.setXYZ(0, 0, 0);
++		synchronized (_lastLoc)
++		{
++			_lastLoc.setXYZ(0, 0, 0);
++		}
+ 	}
+ 	
+ 	public void enterOlympiadObserverMode(Location loc, int id, int instanceId)
+diff --git a/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadGameTask.java b/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadGameTask.java
+index d33f732d3dfb90d06efae947488aa0e105a2c9cf..34aae1d81d48c80a8b1d04a2369f70f1c5304648 100644
+--- a/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadGameTask.java
++++ b/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadGameTask.java
+@@ -504,7 +504,14 @@ public class OlympiadGameTask implements Runnable
+ 	{
+ 		if (_noShow)
+ 		{
+-			_game.clearPlayers();
++			try
++			{
++				_game.clearPlayers();
++			}
++			catch (Exception e)
++			{
++				LOGGER.log(Level.WARNING, e.getMessage(), e);
++			}
+ 			return;
+ 		}
+ 

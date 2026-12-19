@@ -40,6 +40,7 @@ import java.util.logging.*;
 class ShutdownTick {
     static final Logger LOGGER = Logger.getAnonymousLogger();
     static class PhantomHuntersConfig {
+        static boolean HUNTER_TOWN_ERRANDS=true;
         static boolean HUNTER_TICK_BUDGET, HUNTER_PATH_STATES;
         static final long HUNTER_SPAWN_TICK_MS = 60000;
     }
@@ -49,6 +50,7 @@ class ShutdownTick {
         boolean isAlive() { return closing; }
     }
     static class Queue {
+        void limitBacklog(boolean value){}
         boolean open;
         void begin(boolean enabled) { assert !open; open = true; }
         void end() { assert open; open = false; }
@@ -75,6 +77,8 @@ class ShutdownTick {
     final int CONTROL_INTERVAL = 1;
     final boolean _wanted = true;
     long _lastControl;
+    static class PhantomCompat {static boolean MARKET_GEAR=true;}
+    final Queue TOWN_FINISH = new Queue(), TOWN_RETURN = new Queue();
     final Queue SAVES = new Queue(), GATE_QUEUE = new Queue();
     final Map<Integer, Hunter> ROUTES = Map.of();
     final Map<Integer, Hunter> _hunters = Map.of(1, new Hunter(), 2, new Hunter());

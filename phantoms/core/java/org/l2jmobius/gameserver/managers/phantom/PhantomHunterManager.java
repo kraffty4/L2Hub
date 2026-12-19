@@ -162,6 +162,9 @@ public class PhantomHunterManager
 	/** Бежал к гейткиперу столько и не добежал — телепорт с места. */
 	private static final long GATEKEEPER_TIMEOUT = 90000;
 	private static final PhantomGateQueue GATE_QUEUE = new PhantomGateQueue();
+	// Отдельные очереди: завершение дел требует немедленного storeMe, выход собирает полный набор бафов.
+	private static final PhantomGateQueue TOWN_FINISH = new PhantomGateQueue();
+	private static final PhantomGateQueue TOWN_RETURN = new PhantomGateQueue();
 	private static final PhantomSaveQueue SAVES = new PhantomSaveQueue(System::nanoTime);
 	private static final String RESET_VARIABLE = "L2HubHuntersResetId";
 	private static final String SELF_TEST_VARIABLE = "L2HubHuntersSelfTestId";
@@ -213,9 +216,9 @@ public class PhantomHunterManager
 	/** Рынок: не дошёл до продавца за столько — назад на кач. */
 	private static final long SHOP_TIMEOUT = 120000;
 	/** Ближе этого к продавцу — покупает. */
-	private static final int SHOP_REACH = 120;
+	static final int SHOP_REACH = 120;
 	/** Продавец ближе этого — к нему пешком; дальше — телепорт на площадь Гирана. */
-	private static final int MARKET_WALK = 4000;
+	static final int MARKET_WALK = 4000;
 	/** Убитый в пати ждёт реса столько, потом уходит из пати в город. */
 	private static final long PARTY_DEATH_WAIT = 120000;
 	/** Сколько ждёт инвайта, позванный криком. */
@@ -462,6 +465,7 @@ public class PhantomHunterManager
 		long phaseUntil;
 		boolean choresDone;
 		PhantomTownStop townStop;
+		PhantomTownStop.Shopping shopping;
 		long lastTown;
 		/** Сколько слотов сумки занято после прошлого города (и лавки): по сумке в город — только когда она с тех пор выросла ({@link #bagNeedsTown}). */
 		int bagAfterTown;
@@ -781,6 +785,10 @@ public class PhantomHunterManager
 		final boolean budget = PhantomHuntersConfig.HUNTER_TICK_BUDGET;
 		GATE_QUEUE.begin(budget);
 		SAVES.begin(budget);
+		final boolean stagger = budget && PhantomCompat.MARKET_GEAR && PhantomHuntersConfig.HUNTER_TOWN_ERRANDS;
+		SAVES.limitBacklog(stagger);
+		TOWN_FINISH.begin(stagger);
+		TOWN_RETURN.begin(stagger);
 		for (Hunter hunter : _hunters.values())
 		{
 			if (Shutdown.getInstance().isAlive())
@@ -836,11 +844,16 @@ public class PhantomHunterManager
 					continue;
 				}
 
+				if (PhantomTownStop.needsReload(player))
+				{
+					continue;
+				}
+
 				// До think(): у Эпилога в самом начале решения может вмешаться приглашение в пати.
 				if (hunter.townStop != null)
 				{
-					final boolean waiting = PhantomHuntersConfig.HUNTER_TOWN_STOPS && (hunter.phase == Phase.TOWN) && !hunter.choresDone
-						&& (hunter.lastTown == hunter.townStop.visit) && (hunter.enemyId == 0) && (now < hunter.phaseUntil);
+					final boolean waiting = hunter.townStop.waiting(now) && (hunter.phase == Phase.TOWN) && !hunter.choresDone
+						&& (hunter.lastTown == hunter.townStop.visit) && (hunter.enemyId == 0);
 					if (hunter.townStop.finish(player, waiting, now))
 					{
 						hunter.townStop = null;
@@ -859,6 +872,8 @@ public class PhantomHunterManager
 				LOGGER.log(Level.WARNING, getClass().getSimpleName() + ": " + hunter.template.getName() + " tick failed.", e);
 			}
 		}
+		TOWN_FINISH.end();
+		TOWN_RETURN.end();
 		GATE_QUEUE.end();
 		SAVES.end();
 		noteTick(System.nanoTime() - started, now);
@@ -1014,9 +1029,7 @@ public class PhantomHunterManager
 			{
 				final Player player = PhantomManager.getInstance().getPhantom(hunter.template);
 				// На каче (не в дороге) — кто угодно; в городе и в лавке — тоже: позовут в рейд — свернётся и пойдёт, как живой (лидера PhantomRaid берёт только с кача).
-				final boolean onSpot = (hunter.phase == Phase.HUNT) && (hunter.walkBackUntil == 0) && (hunter.gatekeeperSpot == null) && (hunter.spot != null);
-				final boolean idle = ((hunter.phase == Phase.TOWN) && (hunter.shop == null) && (hunter.afkUntil <= now)) || (hunter.phase == Phase.STORE);
-				if ((player != null) && (onSpot || idle) && !player.isDead() && !player.isInParty() && (hunter.enemyId == 0) && !player.isTeleporting() && !PhantomEvents.getInstance().isBusy(player) && !PhantomOlympiad.getInstance().isBusy(player) && !PhantomDuel.getInstance().isBusy(player) && !inNearTest(hunter))
+				if (freeForGroup(hunter, player, now))
 				{
 					hunting.add(player);
 				}
@@ -1163,6 +1176,13 @@ public class PhantomHunterManager
 		return (hunter != null) && hunter.spare();
 	}
 
+	private boolean freeForGroup(Hunter hunter, Player player, long now)
+	{
+		final boolean onSpot = (hunter.phase == Phase.HUNT) && (hunter.walkBackUntil == 0) && (hunter.gatekeeperSpot == null) && (hunter.spot != null);
+		final boolean idle = ((hunter.phase == Phase.TOWN) && (hunter.shop == null) && (hunter.afkUntil <= now)) || (hunter.phase == Phase.STORE);
+		return (player != null) && (onSpot || idle) && !player.isDead() && !player.isInParty() && (hunter.enemyId == 0) && !player.isTeleporting() && !PhantomEvents.getInstance().isBusy(player) && !PhantomOlympiad.getInstance().isBusy(player) && !PhantomDuel.getInstance().isBusy(player) && !inNearTest(hunter);
+	}
+
 	/**
 	 * Состояние охотников для лаунчера L2Hub ({@value #STATUS_FILE}, раз в 10 с): уровень, фаза, адена, где качается, лавка с товаром, с кем в пати,
 	 * занятие сверх фазы ({@code activity}: рейд, PvP-ивент, сезонное событие — только пока идёт).
@@ -1180,6 +1200,12 @@ public class PhantomHunterManager
 			sb.append(first ? "" : ",").append('{');
 			first = false;
 			FakePlayerBrain.field(sb, "name", hunter.template.getName()).append(',');
+			// Снимок для окна берём в том же цикле, что и подбор. Прогноз не запускает запись и не бросает жребий.
+			if ((player != null) && PhantomEvents.forecastEnabled())
+			{
+				final boolean free = _wanted && freeForGroup(hunter, player, now) && (PhantomHuntersConfig.HUNTER_COMBAT_FIXES || isHunting(player)) && PhantomEvents.available(player);
+				sb.append("\"pvpFree\":").append(free).append(',');
+			}
 			sb.append("\"online\":").append(player != null);
 			if ((player == null) && PhantomAbsence.enabled() && PhantomAbsence.away(hunter.template.getName(), now))
 			{
@@ -2827,6 +2853,7 @@ public class PhantomHunterManager
 			+ ", weight " + player.getCurrentLoad() + "/" + player.getMaxLoad()
 			+ ", since last " + ((now - hunter.lastTown) / 1000) + " s" + (interrupted ? ", cancelled gatekeeper trip" : "") + ".");
 		hunter.phase = Phase.TOWN;
+		hunter.shopping = null;
 		hunter.storeTrip = "goods to sell".equals(reason) || "strategy store".equals(reason);
 		hunter.choresDone = false;
 		hunter.phaseUntil = now + Rnd.get(20000, 45000);
@@ -2868,29 +2895,37 @@ public class PhantomHunterManager
 
 		if (!hunter.choresDone)
 		{
-			if (PhantomHuntersConfig.HUNTER_TOWN_STOPS)
+			if (PhantomTownStop.enabled())
 			{
-				// Только до срока дел. Путь и отдых никогда не продлевают ожидание.
-				if ((now < hunter.phaseUntil) && (hunter.enemyId == 0) && !player.isMoving() && !player.isSitting()
+				// Только начатый поход по делам может пережить обычную паузу.
+				if (((now < hunter.phaseUntil) || ((hunter.townStop != null) && hunter.townStop.walking(now))) && (hunter.enemyId == 0) && !player.isMoving() && !player.isSitting()
 					&& !player.isMovementDisabled() && ((hunter.townStop == null) || hunter.townStop.arrived(player, now))
 					&& PhantomTownStop.safe(player) && !inDanger(player))
 				{
-					if (hunter.townStop == null)
+					if ((hunter.townStop == null) && (hunter.shopping == null))
 					{
-						hunter.townStop = new PhantomTownStop(player, hunter.lastTown, hunter.phaseUntil, now);
+						if (PhantomCompat.MARKET_GEAR && PhantomHuntersConfig.HUNTER_TOWN_ERRANDS)
+						{
+							final Choice choice = ((hunter.townTask != null) && (now - hunter.townTask.at <= TOWN_TASK_TTL)) ? hunter.townTask : null;
+							hunter.shopping = new PhantomTownStop.Shopping(hunter.template, hunter.unsold,
+								(choice != null) && (choice.decision == Decision.BUY) ? choice.arg : null,
+								(choice != null) && (choice.decision == Decision.SELL) ? choice.arg : null, new ArrayList<>());
+						}
+						hunter.townStop = new PhantomTownStop(player, hunter.lastTown, hunter.phaseUntil, now, hunter.shopping);
 					}
-					else
+					else if (hunter.townStop != null)
 					{
-						hunter.townStop.rest(player);
+						hunter.townStop.arrive(player, now);
 					}
 				}
 			}
-			else if (!player.isMoving() && (Rnd.get(100) < 25))
+			if (!PhantomHuntersConfig.HUNTER_TOWN_STOPS && ((hunter.townStop == null) || hunter.townStop.idle()) && !player.isMoving() && (Rnd.get(100) < 25))
 			{
 				wander(player, 150, 450);
 			}
 
-			if (now < hunter.phaseUntil)
+			if (PhantomTownStop.needsReload(player) || (now < hunter.phaseUntil) || ((hunter.townStop != null) && hunter.townStop.walking(now))
+				|| !TOWN_FINISH.allow(player.getObjectId()))
 			{
 				return;
 			}
@@ -2901,13 +2936,26 @@ public class PhantomHunterManager
 				turnInQuest(hunter, player);
 			}
 			// Стратег велел купить или продать вещь (BUY, SELL) — первым делом, до покупок по правилам.
+			if ((hunter.shopping != null) && !hunter.shopping.visited() && hunter.shopping.receipts().isEmpty())
+			{
+				// Путь сорвался до первого прилавка. Обычное снабжение ещё не выполнялось.
+				hunter.shopping = null;
+			}
 			townTask(hunter, player, now);
 			// Мировая биржа (раздел 4.51, Essence): выручка, покупка за L-Coin, выставить лишнее — до сдачи хлама NPC.
 			PhantomExchange.visit(player);
 			PhantomCraftOrders.visit(player, now);
 			// Гном-твинк (раздел 4.91): не к спеху — ценное отдать ему, до сдачи хлама NPC.
 			PhantomTwinks.getInstance().handOff(player, hunter.template);
-			final List<String> done = PhantomEnchantMarket.townChores(player, hunter.afkUntil <= now, () -> PhantomHunterOutfit.townChores(player, hunter.template, hunter.unsold));
+			final List<String> done = PhantomEnchantMarket.townChores(player, hunter.afkUntil <= now, () -> PhantomHunterOutfit.townChores(player, hunter.template, hunter.unsold, hunter.shopping != null));
+			if (hunter.shopping != null)
+			{
+				if (!hunter.shopping.receipts().isEmpty())
+				{
+					LOGGER.info("PhantomTownErrands: " + player.getName() + " " + hunter.shopping.receipts());
+				}
+				hunter.shopping = null;
+			}
 			relaxShy(hunter, player);
 			rememberBag(hunter, player);
 			SAVES.saveNow(player);
@@ -2945,7 +2993,7 @@ public class PhantomHunterManager
 			return;
 		}
 
-		if (now >= hunter.phaseUntil)
+		if ((now >= hunter.phaseUntil) && TOWN_RETURN.allow(player.getObjectId()))
 		{
 			if (hunter.afkUntil > 0)
 			{
@@ -6090,6 +6138,13 @@ public class PhantomHunterManager
 			return;
 		}
 
+		if (hunter.shopping != null)
+		{
+			final boolean done = hunter.shopping.fulfilled();
+			task.result(done, done ? "" : PhantomHunterStrategy.NOT_DONE);
+			LOGGER.info(who + ": town receipts " + hunter.shopping.receipts());
+			return;
+		}
 		final StringBuilder log = new StringBuilder();
 		// BUY списком: купил хоть одну — удача, а причина про первую некупленную уходит в last вместе с ok.
 		final PhantomHunterOutfit.Purchase purchase = task.decision == Decision.BUY ? PhantomHunterOutfit.buyNamedList(player, hunter.template, task.arg, false, log) : null;

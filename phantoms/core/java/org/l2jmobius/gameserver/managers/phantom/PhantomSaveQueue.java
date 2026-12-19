@@ -16,11 +16,18 @@ import org.l2jmobius.gameserver.entity.actor.Player;
 final class PhantomSaveQueue
 {
 	private static final Logger LOGGER = Logger.getLogger(PhantomSaveQueue.class.getName());
+	private static final int MAX_PENDING = 1024;
 	private static final long BUDGET = 500_000_000L;
 	private static final long MAX_WAIT = 30_000_000_000L;
 	private final Map<Integer, Due> _pending = new LinkedHashMap<>();
 	private final LongSupplier _clock;
 	private boolean _enabled;
+	private boolean _limitBacklog;
+
+	void limitBacklog(boolean limit)
+	{
+		_limitBacklog = limit;
+	}
 
 	private record Due(Player player, long since)
 	{
@@ -49,6 +56,14 @@ final class PhantomSaveQueue
 		if ((old == null) || (old.player() != player))
 		{
 			_pending.remove(id);
+			if (_limitBacklog && (_pending.size() >= MAX_PENDING))
+			{
+				// При переполнении пишем старейшего сразу, не вытесняя его без сохранения.
+				final var it = _pending.values().iterator();
+				final Due oldest = it.next();
+				it.remove();
+				savePending(oldest.player());
+			}
 			_pending.put(id, new Due(player, _clock.getAsLong()));
 		}
 	}
@@ -73,25 +88,33 @@ final class PhantomSaveQueue
 		while (it.hasNext())
 		{
 			final Due due = it.next();
-			// Как минимум один за проход. Просроченных на начало прохода не откладываем снова.
-			if (_enabled && wrote && ((start - due.since()) < MAX_WAIT) && ((_clock.getAsLong() - start) >= BUDGET))
+			// Как минимум один за проход. В обычном режиме пишем всех просроченных.
+			// При массовом возврате из магазинов не списываем секунды ожидания всей очереди
+			// за один тик. Просроченные остаются в начале, немедленные сохранения сделок не откладываем.
+			if (_enabled && wrote && (_limitBacklog || ((start - due.since()) < MAX_WAIT)) && ((_clock.getAsLong() - start) >= BUDGET))
 			{
 				break;
 			}
 			it.remove();
-			final Player player = due.player();
-			try
+			wrote |= savePending(due.player());
+		}
+	}
+
+	private boolean savePending(Player player)
+	{
+		try
+		{
+			if ((World.getPlayer(player.getObjectId()) == player) && PhantomManager.getInstance().isPhantom(player) && player.isOnline())
 			{
-				if ((World.getPlayer(player.getObjectId()) == player) && PhantomManager.getInstance().isPhantom(player) && player.isOnline())
-				{
-					wrote = true;
-					player.storeMe();
-				}
-			}
-			catch (Exception e)
-			{
-				LOGGER.log(Level.WARNING, "PhantomSaveQueue: " + player.getObjectId() + " store failed.", e);
+				player.storeMe();
+				return true;
 			}
 		}
+		catch (Exception e)
+		{
+			LOGGER.log(Level.WARNING, "PhantomSaveQueue: " + player.getObjectId() + " store failed.", e);
+			return true;
+		}
+		return false;
 	}
 }

@@ -153,7 +153,7 @@ final class PhantomCraftOrders
 
 	private static boolean present(Player player)
 	{
-		return (player != null) && (World.getPlayer(player.getObjectId()) == player) && player.isOnline()
+		return (player != null) && (World.getPlayer(player.getObjectId()) == player) && player.isOnline() && !PhantomTownStop.needsReload(player)
 			&& (PhantomManager.getInstance().isPhantom(player) || !player.isInOfflineMode());
 	}
 
@@ -278,6 +278,10 @@ final class PhantomCraftOrders
 
 	private static void pay(Player player) throws SQLException
 	{
+		if (PhantomTownStop.needsReload(player))
+		{
+			throw new SQLException("PhantomCraftOrders: inventory needs reload");
+		}
 		final long before = player.getAdena();
 		PhantomCompat.addAdena(player, ItemProcessType.TRANSFER, FEE, player, false);
 		PhantomCraftLedger.verify(player, 57, before + FEE);

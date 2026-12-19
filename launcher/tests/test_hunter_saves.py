@@ -98,6 +98,27 @@ class Check {
         }
         assert written.subList(0,1000).equals(all);
         assert written.subList(1000,2000).equals(all);
+        q.limitBacklog(true);
+        nanos+=45_000_000_000L;
+        int before=written.size();
+        q.end();
+        assert written.size()==before+100;
+        assert written.subList(before,before+100).equals(all.subList(0,100));
+        // При перегрузке сверх лимита старейшая запись не теряется.
+        var bounded=new PhantomSaveQueue(()->nanos);
+        bounded.begin(true);bounded.limitBacklog(true);written.clear();
+        List<Player> backlog=new ArrayList<>();
+        for(int i=0;i<1024;i++){
+            var p=new Player(2000+i);
+            backlog.add(p); bounded.request(p);
+        }
+        assert written.isEmpty();
+        bounded.request(backlog.get(200));
+        assert written.isEmpty();
+        bounded.request(new Player(4000));
+        assert written.equals(List.of(backlog.get(0)));
+        bounded.end();
+        assert written.equals(backlog.subList(0,101));
     }
 }
 class World {

@@ -124,6 +124,10 @@ class PhantomMarket {
     static class PhantomEnchantMarket {
         static boolean buy(Player b, Player s, Offer o) { throw new AssertionError(); }
     }
+    static class PhantomWallet {
+        static boolean allowed = true;
+        static boolean canBuy(Player b, Player s, Item item, long price) { return allowed; }
+    }
     static class PhantomHunterOutfit {
         static void equipBetterDrops(Player p) { equips++; }
     }
@@ -165,6 +169,7 @@ class PhantomMarket {
         assert store.bag.containsKey(42) && !a.bag.containsKey(42);
     }
     public static void main(String[] args) throws Exception {
+        init(false); PhantomWallet.allowed = false; stale("budget"); PhantomWallet.allowed = true;
         init(false); list.line = null; stale("removed");
         init(false); list.line = new TradeItem(42, store.bag.get(42), 101, 1); stale("repriced");
         init(false); list.line = new TradeItem(43, store.bag.get(42), 100, 1); stale("relisted");

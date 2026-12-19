@@ -103,3 +103,9 @@ phantoms/
 4. Отличия API хроники от H5 (типы адены, расы, оружие, имена системных сообщений, текстуры) — своя копия `PhantomCompat` в `phantoms/<id>/java/…/phantom/`, а не копия `core/`. Что не компилируется — покажет `server_build.ps1`.
 5. Врезки: наложить `ct26_highfive/glue.patch` как образец (`git apply --reject`), доправить отказы в дереве, `tools/phantoms_glue.py <id>`.
 6. `server_build.ps1 -Id <id>`, старт, сценарии проверки из `docs/PHANTOMS.md`.
+
+### Дополнительные врезки High Five для городских сделок
+
+- `commons/database/DatabaseFactoryWait.java` ограничивает ожидание подключения в текущем потоке. Врезка в `DatabaseFactory.getConnection()` использует `DATABASE_POOL` и `HikariPool.getConnection(long)`. При обновлении Mobius проверьте имя поля, версию HikariCP и включение `DatabaseFactory**` в сборку установщика БД.
+- `gameserver/network/clientpackets/PhantomRefineRules.java` вызывает защищённые методы `AbstractRefinePacket` из того же пакета. При переносе проверьте сигнатуры, уровни камней и материал для нужного грейда.
+- В `PlayerInventory` операции с сумкой согласованы с `PhantomStoreSafety`. В `ItemContainer.transferItem` проверяются обе стороны переноса до изменения предмета. В `Item.updateDatabase` проверка старой записи идёт внутри `_dbLock`. При переносе проверяйте и эти методы вместе с `TradeList`. Новые классы модуля копируются до применения врезок. Проверка описана в §4.184 документации о фантомах.

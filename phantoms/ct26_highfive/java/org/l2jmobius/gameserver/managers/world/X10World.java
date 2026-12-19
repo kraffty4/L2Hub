@@ -35,13 +35,14 @@ public final class X10World
 	private static long savedSeconds;
 	private static long startedNanos;
 	private static long lastSave;
+	private static boolean clockStopped;
 	private static volatile boolean hasPlayers;
 
 	static synchronized void start()
 	{
 		L2HubX10Config.load();
 		// Общие сервисы доступны при любых рейтах; события, задания и фарм имеют свои флаги.
-		if (enabled || !X10Economy.start()) { return; }
+		if (enabled || clockStopped || !X10Economy.start()) { return; }
 		savedSeconds = GlobalVariablesManager.getInstance().getLong(CLOCK, 0);
 		startedNanos = System.nanoTime();
 		enabled = true;
@@ -74,7 +75,6 @@ public final class X10World
 			}
 		});
 		ThreadPool.scheduleAtFixedRate(X10World::tick, 10000, 10000);
-		Runtime.getRuntime().addShutdownHook(new Thread(X10World::saveClock, "L2Hub-x10-clock"));
 		LOGGER.info("X10 world enabled: wallet ready; battle events=" + L2HubX10Config.EVENTS_ENABLED + ", contracts=" + L2HubX10Config.CONTRACTS_ENABLED + ", ordinary coin drop=" + L2HubX10Config.COIN_DROP_ENABLED);
 	}
 
@@ -149,9 +149,20 @@ public final class X10World
 		return savedSeconds + Math.max(0, (System.nanoTime() - startedNanos) / 1000000000L);
 	}
 
-	static void saveClock()
+	/** Shutdown сразу после этого запишет все переменные одним вызовом storeMe до закрытия базы. */
+	public static synchronized void prepareClockForShutdown()
 	{
-		if (enabled)
+		if (enabled && !clockStopped)
+		{
+			GlobalVariablesManager.getInstance().set(CLOCK, activeSeconds());
+		}
+		clockStopped = true;
+	}
+
+	// Общая блокировка с остановкой не даёт запоздавшему тику или событию повторить запись.
+	static synchronized void saveClock()
+	{
+		if (enabled && !clockStopped)
 		{
 			GlobalVariablesManager.getInstance().set(CLOCK, activeSeconds());
 			GlobalVariablesManager.getInstance().storeMe();

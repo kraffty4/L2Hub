@@ -66,7 +66,7 @@ final class PhantomEnchantMarket
 	 * @param budget что оставалось от бюджета заточки
 	 * @param until до какого времени решение живо
 	 */
-	record Need(int scrollId, long marketPrice, long usual, long limit, long budget, long until)
+	record Need(int scrollId, long marketPrice, long usual, long limit, long budget, long until, boolean walked)
 	{
 	}
 
@@ -119,9 +119,10 @@ final class PhantomEnchantMarket
 	 * @param scrollId свиток
 	 * @param marketPrice почём выдал бы сервер
 	 * @param budget что осталось от бюджета заточки
-	 * @return строка для журнала дел, если пойдёт в лавку; {@code null} — выдача, как раньше
+	 * @param walked поход к торговцам исключает заочную покупку даже при смене настроек в пути
+	 * @return запись для журнала дел или {@code null}, если предложения нет
 	 */
-	static String defer(Player player, int scrollId, long marketPrice, long budget)
+	static String defer(Player player, int scrollId, long marketPrice, long budget, boolean walked)
 	{
 		if (!PhantomHuntersConfig.HUNTER_ENCHANT_BUY_FROM_STORES || (PhantomMarket.findGear(player) != null))
 		{
@@ -135,7 +136,7 @@ final class PhantomEnchantMarket
 		{
 			return null;
 		}
-		NEEDS.put(player.getObjectId(), new Need(scrollId, marketPrice, usual, limit, budget, System.currentTimeMillis() + NEED_TTL));
+		NEEDS.put(player.getObjectId(), new Need(scrollId, marketPrice, usual, limit, budget, System.currentTimeMillis() + NEED_TTL, walked));
 		LOGGER.info(PhantomEnchantMarket.class.getSimpleName() + ": " + player.getName() + " needs " + offer.name() + ": " + seller.getName() + " sells it for " + offer.price() + " (market " + marketPrice + ", up to " + limit + "), enchanting waits for the market.");
 		return "свиток — в лавке у " + seller.getName() + " за " + offer.price();
 	}
@@ -326,7 +327,7 @@ final class PhantomEnchantMarket
 	/**
 	 * Уходит из города ({@code PhantomHunterManager.backToHunt}): решение купить свиток в лавке осталось несбывшимся — заточка, как раньше, с выдачей.
 	 * Шмот, банки и сосы к этому времени куплены: бюджет — не больше прежнего и не больше свободного ({@link PhantomEnchantMarketModel#fallbackBudget}).
-	 * Решение устарело, охотник мёртв или уже не в мирной зоне — забыто без выдачи.
+	 * После похода по магазинам, при просрочке, смерти или выходе из мирной зоны выдачи нет.
 	 * @param player охотник
 	 */
 	static void leftTown(Player player)
@@ -337,7 +338,7 @@ final class PhantomEnchantMarket
 			return;
 		}
 		final PhantomTemplate template = PhantomData.getInstance().getTemplate(player.getName());
-		if ((template == null) || (System.currentTimeMillis() > need.until()) || player.isDead() || !player.isInsideZone(ZoneId.PEACE))
+		if (need.walked() || (template == null) || (System.currentTimeMillis() > need.until()) || player.isDead() || !player.isInsideZone(ZoneId.PEACE))
 		{
 			LOGGER.info(PhantomEnchantMarket.class.getSimpleName() + ": " + player.getName() + " left without the scroll from the stores; no enchanting this time.");
 			return;
@@ -523,7 +524,7 @@ final class PhantomEnchantMarket
 
 			// Ключ выключен: свиток для заточки не ищется.
 			PhantomHuntersConfig.HUNTER_ENCHANT_BUY_FROM_STORES = false;
-			NEEDS.put(buyer.getObjectId(), new Need(TEST_SCROLL, top, top, top, top, System.currentTimeMillis() + NEED_TTL));
+			NEEDS.put(buyer.getObjectId(), new Need(TEST_SCROLL, top, top, top, top, System.currentTimeMillis() + NEED_TTL, false));
 			if (offer(buyer) != null)
 			{
 				failed.add("ключ выключен, а свиток ищется");

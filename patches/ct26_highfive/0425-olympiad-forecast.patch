@@ -1,0 +1,12 @@
+diff --git a/dist/game/data/scripts/custom/L2HubWorldInfo/L2HubWorldInfo.java b/dist/game/data/scripts/custom/L2HubWorldInfo/L2HubWorldInfo.java
+index 40bbca7275c688f9ca2c28114cc9093684e738f0..75edaab3c90489b43707fa52d61a64ba530ad7b6 100644
+--- a/dist/game/data/scripts/custom/L2HubWorldInfo/L2HubWorldInfo.java
++++ b/dist/game/data/scripts/custom/L2HubWorldInfo/L2HubWorldInfo.java
+@@ -507,6 +507,7 @@ public class L2HubWorldInfo implements IVoicedCommandHandler
+ 			final long now = System.currentTimeMillis();
+ 			final Properties config = config();
+ 			final StringBuilder sb = new StringBuilder("{\"version\":1,\"time\":").append(now);
++			sb.append(",\"h5Olympiad\":").append(org.l2jmobius.gameserver.mechanics.olympiad.L2HubOlympiadForecast.snapshot());
+ 
+ 			sb.append(",\"superChampions\":{\"enabled\":").append(superChampionsOn());
+ 			sb.append(",\"chance\":").append(ChampionMonstersConfig.CHAMPION_SUPER == null ? 0 : ChampionMonstersConfig.CHAMPION_SUPER.frequency());

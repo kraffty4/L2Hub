@@ -62,6 +62,7 @@ import java.util.concurrent.atomic.*;
 import java.util.function.*;
 import java.util.regex.*;
 public class TownTest {
+    static class PhantomMarketChat { static boolean hear(Player p, String t) { return false; } }
     static class Npc {
         static final int INTERACTION_DISTANCE = 100;
         int id, instance, region = 1, distance = 20;

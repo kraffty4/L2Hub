@@ -173,7 +173,7 @@ final class PhantomMarket
 	 */
 	static Offer findGear(Player buyer)
 	{
-		final long free = PhantomHunterOutfit.freeAdena(buyer);
+		final long free = PhantomWallet.market(buyer);
 		if (free <= 0)
 		{
 			return null;
@@ -182,6 +182,7 @@ final class PhantomMarket
 		final double rates = rateFactor();
 		Offer best = null;
 		long bestValue = 0;
+		double bestRank = 1;
 		for (Player seller : World.getPlayers())
 		{
 			if ((seller == buyer) || (seller.getPrivateStoreType() != PrivateStoreType.SELL) || (seller.calculateDistance2D(GIRAN_SQUARE) > MARKET_RANGE))
@@ -189,20 +190,30 @@ final class PhantomMarket
 				continue;
 			}
 
+			if (PhantomWallet.careful() && (seller.getSellList().isPackaged() || seller.getSellList().isLocked()))
+			{
+				continue;
+			}
 			final boolean phantom = PhantomManager.getInstance().isPhantom(seller);
 			for (TradeItem trade : seller.getSellList().getItems())
 			{
 				final Item item = seller.getInventory().getItemByObjectId(trade.getObjectId());
-				if ((item == null) || (trade.getPrice() > free) || (trade.getPrice() > priceCeiling(item.getTemplate().getReferencePrice(), phantom, rates)) || !PhantomHunterOutfit.isUpgrade(buyer, item))
+				if ((item == null) || (trade.getPrice() > free) || (trade.getPrice() > priceCeiling(item.getTemplate().getReferencePrice(), phantom, rates)))
+				{
+					continue;
+				}
+				final double rank = PhantomHunterOutfit.upgradeRank(buyer, item);
+				if ((rank < bestRank) || !PhantomWallet.fits(buyer, seller, item, trade.getPrice(), free, true))
 				{
 					continue;
 				}
 
 				final long value = item.getTemplate().getReferencePrice();
-				if (value > bestValue)
+				if ((rank > bestRank) || (value > bestValue) || (PhantomWallet.careful() && (value == bestValue) && (best != null) && (trade.getPrice() < best.price())))
 				{
 					best = new Offer(seller.getObjectId(), trade.getObjectId(), item.getId(), 1, trade.getPrice(), item.getName(), false);
 					bestValue = value;
+					bestRank = rank;
 				}
 			}
 		}
@@ -379,6 +390,10 @@ final class PhantomMarket
 				return false;
 			}
 
+			if (!PhantomWallet.canBuy(buyer, seller, item, price))
+			{
+				return false;
+			}
 			final long sellerBefore = seller.getAdena();
 			final boolean stack = item.isStackable();
 			final long have = stack ? buyer.getInventory().getInventoryItemCount(itemId, -1) : 0;

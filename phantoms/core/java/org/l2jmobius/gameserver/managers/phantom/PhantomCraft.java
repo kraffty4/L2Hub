@@ -139,7 +139,7 @@ final class PhantomCraft
 	}
 
 	/** Ремесленник ли: Artisan, Warsmith или Maestro. */
-	private static boolean isCrafter(Player player)
+	static boolean isCrafter(Player player)
 	{
 		final int classId = player.getPlayerClass().getId();
 		for (final int crafter : CRAFTER_CLASSES)
@@ -152,7 +152,7 @@ final class PhantomCraft
 		return false;
 	}
 
-	private static int createItemLevel(Player player)
+	static int createItemLevel(Player player)
 	{
 		final int level = player.getSkillLevel(CREATE_ITEM);
 		return Math.max(level, 0);

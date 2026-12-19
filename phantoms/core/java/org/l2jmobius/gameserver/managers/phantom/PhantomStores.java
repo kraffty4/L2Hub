@@ -367,6 +367,28 @@ public final class PhantomStores
 		return offers;
 	}
 
+	/** Остаток из той же лавки, что открывается щелчком. Скупка ограничена остатком заявки. */
+	static void quotes(Npc npc, PhantomMarketQuery query, int distance, List<PhantomMarketQuery.Quote> offers)
+	{
+		final Store store = STORES.get(npc.getId());
+		if ((store == null) || (store.buying == query.buying()))
+		{
+			return;
+		}
+		synchronized (store)
+		{
+			store.refresh(System.currentTimeMillis());
+			for (Good good : store.goods)
+			{
+				final ItemTemplate item = ItemData.getInstance().getTemplate(good.itemId);
+				if ((item != null) && (good.count > 0) && query.matches(good.itemId, item.getName(), good.price))
+				{
+					offers.add(new PhantomMarketQuery.Quote(npc.getObjectId(), good.objectId, good.itemId, item.getName(), good.enchant, good.count, good.price, distance));
+				}
+			}
+		}
+	}
+
 	private static ServerPacket window(Player player, Npc npc, Store store)
 	{
 		return window(player, npc, store, list(store));

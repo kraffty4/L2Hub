@@ -2211,7 +2211,12 @@ class Api:
 
     def event_calendar(self, chronicle_id: str) -> dict:
         """Календарь сезонных событий и расписание PvP-ивентов (L2HubEvents.ini) для страницы «Ивенты» в настройках."""
-        return modes.calendar(catalog.profile(chronicle_id))
+        profile = catalog.profile(chronicle_id)
+        result = modes.calendar(profile)
+        if result.get("tvt") and result["restart"]:
+            from . import tvt
+            result["tvt"]["snapshot"] = tvt.snapshot(_hunters_status(catalog.server_dir(profile) / "game"))
+        return result
 
     def save_calendar(self, chronicle_id: str, values: dict) -> dict:
         try:

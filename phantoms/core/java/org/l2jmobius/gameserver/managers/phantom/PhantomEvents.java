@@ -108,6 +108,32 @@ public final class PhantomEvents
 	/** CtF: бегун за флагом у команды (команда → objectId охотника) — один, пока он на ивенте. */
 	private final Map<Team, Integer> _runners = new ConcurrentHashMap<>();
 
+	/** Только скрипт TvT High Five задаёт свой предел. Отрицательное значение оставляет общую настройку. */
+	private static volatile int _tvtLimit = -1;
+	private static volatile boolean _tvtForecast;
+
+	public static void setTvtLimit(int limit)
+	{
+		_tvtLimit = limit;
+		_tvtForecast = true;
+	}
+
+	/** Тот же предел для добора и ручной регистрации в скрипте TvT. */
+	public static int getTvtLimit()
+	{
+		return _tvtLimit;
+	}
+
+	static boolean forecastEnabled()
+	{
+		return _tvtForecast;
+	}
+
+	static boolean available(Player hunter)
+	{
+		return !(hunter.isRegisteredOnEvent() || hunter.isOnEvent() || hunter.isInStoreMode() || (PhantomRaid.getInstance().raidOf(hunter) != null) || PhantomOlympiad.getInstance().isBusy(hunter));
+	}
+
 	private PhantomEvents()
 	{
 	}
@@ -131,6 +157,8 @@ public final class PhantomEvents
 			return;
 		}
 
+		final int limit = "TvT".equals(name) ? _tvtLimit : -1;
+		final int maximum = limit < 0 ? PhantomHuntersConfig.HUNTER_PVP_EVENT_MAX : limit;
 		int registered = 0;
 		for (Player player : World.getPlayers())
 		{
@@ -143,11 +171,11 @@ public final class PhantomEvents
 		Collections.shuffle(candidates);
 		for (Player hunter : candidates)
 		{
-			if (registered >= PhantomHuntersConfig.HUNTER_PVP_EVENT_MAX)
+			if (registered >= maximum)
 			{
 				break;
 			}
-			if (hunter.isRegisteredOnEvent() || hunter.isOnEvent() || hunter.isInStoreMode() || (PhantomRaid.getInstance().raidOf(hunter) != null) || PhantomOlympiad.getInstance().isBusy(hunter))
+			if (!available(hunter))
 			{
 				continue;
 			}

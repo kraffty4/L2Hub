@@ -36,7 +36,7 @@ DICT = UI / "i18n" / "en.js"
 SEEN = UI / "i18n" / "seen.json"
 PROFILES = ROOT / "profiles"
 HEAD = "// Английский словарь окна L2Hub: ключ — русская строка, {0}, {1} — подстановки. Ключи — tools/i18n_extract.py.\nwindow.L2_EN = "
-JS = ["app.js", "settings.js", "world_builder.js", "monitor.js", "world.js", "worldmap.js", "l2solo.js", "gmshop.js", "geodata.js"]
+JS = ["app.js", "tvt.js", "settings.js", "world_builder.js", "monitor.js", "world.js", "worldmap.js", "l2solo.js", "gmshop.js", "geodata.js"]
 # Ядро, чьи сообщения видны в окне. cli.py и пока wipe.py — консоль агентов, brain.py, worldtalk.py и knowledge.py — промпты моделей: не интерфейс.
 # geosets.py — в карточке геодаты видны ошибки проверки папок и меток при восстановлении.
 PY_SKIP = {"cli.py", "wipe.py", "brain.py", "worldtalk.py", "forum.py", "knowledge.py", "devserver.py", "monitor.py", "__init__.py", "l2ini.py",

@@ -1222,10 +1222,7 @@
  		{
  			return;
  		}
-@@ -554,7 +599,7 @@
- 	 */
- 	public void onTrade(Player speaker, String text)
- 	{
+@@ -562,4 +607,4 @@
 -		if ((PhantomHuntersConfig.HUNTER_CHAT_FLOW_PER_HOUR <= 0) || !PhantomChat.brainEnabled() || PhantomManager.getInstance().isPhantom(speaker) || PhantomHunterManager.isLfm(text))
 +		if ((PhantomHuntersConfig.HUNTER_CHAT_FLOW_PER_HOUR <= 0) || !PhantomChat.chatBrainEnabled() || PhantomManager.getInstance().isPhantom(speaker) || PhantomHunterManager.isLfm(text))
  		{
@@ -1980,25 +1977,34 @@
  	 * @param name имя напарника (без учёта регистра)
 --- a/java/org/l2jmobius/gameserver/managers/phantom/PhantomEvents.java
 +++ b/java/org/l2jmobius/gameserver/managers/phantom/PhantomEvents.java
-@@ -116,6 +116,11 @@
+@@ -144,6 +144,11 @@
+ 	 * @param now текущее время
  	 */
  	synchronized void control(List<Player> hunting, long now)
- 	{
++	{
 +		control(hunting, hunting, now);
 +	}
 +
 +	synchronized void control(List<Player> hunting, List<Player> available, long now)
-+	{
+ 	{
  		if (!PhantomHuntersConfig.HUNTER_PVP_EVENTS)
  		{
- 			return;
-@@ -136,11 +141,17 @@
+@@ -158,7 +163,9 @@
+ 		}
+ 
+ 		final int limit = "TvT".equals(name) ? _tvtLimit : -1;
+-		final int maximum = limit < 0 ? PhantomHuntersConfig.HUNTER_PVP_EVENT_MAX : limit;
++		// TvT has its own population limit; Deathmatch and CtF keep their existing limit.
++		final int eventMax = "TvT".equals(name) ? PhantomHuntersConfig.HUNTER_TVT_EVENT_MAX : PhantomHuntersConfig.HUNTER_PVP_EVENT_MAX;
++		final int maximum = limit < 0 ? eventMax : limit;
+ 		int registered = 0;
+ 		for (Player player : World.getPlayers())
+ 		{
+@@ -167,7 +174,11 @@
  				registered++;
  			}
  		}
 -		final List<Player> candidates = new ArrayList<>(hunting);
-+		// TvT has its own population limit; Deathmatch and CtF keep their existing limit.
-+		final int eventMax = "TvT".equals(name) ? PhantomHuntersConfig.HUNTER_TVT_EVENT_MAX : PhantomHuntersConfig.HUNTER_PVP_EVENT_MAX;
 +		final List<Player> candidates = new ArrayList<>("TvT".equals(name) ? available : hunting);
 +		int attempted = 0;
 +		int inventoryRefusals = 0;
@@ -2007,12 +2013,7 @@
  		Collections.shuffle(candidates);
  		for (Player hunter : candidates)
  		{
--			if (registered >= PhantomHuntersConfig.HUNTER_PVP_EVENT_MAX)
-+			if (registered >= eventMax)
- 			{
- 				break;
- 			}
-@@ -154,6 +165,8 @@
+@@ -185,6 +196,8 @@
  			{
  				continue;
  			}
@@ -2021,7 +2022,7 @@
  			script.notifyEvent("Participate", manager, hunter);
  			if (hunter.isRegisteredOnEvent())
  			{
-@@ -163,11 +176,35 @@
+@@ -194,11 +207,35 @@
  				hunter.addListener(score.listener);
  				_participants.put(hunter.getObjectId(), score);
  				LOGGER.info(getClass().getSimpleName() + ": " + hunter.getName() + " (" + hunter.getLevel() + ") registers for " + name + " (" + registered + " hunters).");
@@ -2053,28 +2054,25 @@
 +		}
 +		if ("TvT".equals(name) && (attempted > 0))
 +		{
-+			LOGGER.info("TvT recruitment: hunters=" + registered + "/" + eventMax + "; candidates=" + candidates.size()
++			LOGGER.info("TvT recruitment: hunters=" + registered + "/" + maximum + "; candidates=" + candidates.size()
 +				+ "; attempts=" + attempted + "; rejected_inventory=" + inventoryRefusals
 +				+ "; rejected_weight=" + weightRefusals + "; rejected_other=" + otherRefusals);
  		}
  	}
  
-@@ -221,39 +258,29 @@
+@@ -252,40 +289,30 @@
  	 */
  	public boolean isBusy(Player player)
  	{
 -		return PhantomClanInvite.getInstance().pending(player) || player.isRegisteredOnEvent() || player.isOnEvent() || PhantomSiege.getInstance().inBattle(player);
--	}
--
--	/**
++		return ClanPartyPriority.pending(player) || PhantomClanInvite.getInstance().pending(player)
++			|| player.isRegisteredOnEvent() || player.isOnEvent() || PhantomSiege.getInstance().inBattle(player);
+ 	}
+ 
+ 	/**
 -	 * Зовёт живой соклан ({@link PhantomClanInvite}): снять запись на ивент. С арены не снимает.
 -	 * @param player охотник
 -	 * @return больше не записан
-+		return ClanPartyPriority.pending(player) || PhantomClanInvite.getInstance().pending(player)
-+			|| player.isRegisteredOnEvent() || player.isOnEvent() || PhantomSiege.getInstance().inBattle(player);
-+	}
-+
-+	/**
 +	 * Native clan-invite entry point shares the synchronized local cancellation checks.
  	 */
  	boolean cancelForClanInvite(Player player)
@@ -2101,10 +2099,9 @@
 -		player.removeListener(score.listener);
 -		_runners.values().remove(player.getObjectId());
 -		return true;
--	}
 +		return cancelWaitingForClanInvite(player);
-+	}
-+
+ 	}
+ 
 + public synchronized boolean cancelWaitingForClanInvite(Player player)
 + {
 +  if(player.isOnEvent())return false;
@@ -2116,9 +2113,10 @@
 +  _participants.remove(player.getObjectId(),score);if(score.listener!=null)player.removeListener(score.listener);
 +  _runners.values().remove(player.getObjectId());return true;
 + }
- 
++
  	/**
  	 * Тик охотника (из {@code PhantomHunterManager.think}, до смерти и фаз): на арене — бой ивента; ивент кончился — {@link Drive#DONE}.
+ 	 * @param player охотник
 --- a/java/org/l2jmobius/gameserver/managers/phantom/PhantomHunterClans.java
 +++ b/java/org/l2jmobius/gameserver/managers/phantom/PhantomHunterClans.java
 @@ -312,6 +312,7 @@
@@ -2140,7 +2138,7 @@
  		if (!clan.checkClanJoinCondition(leader, hunter, unit))
 --- a/java/org/l2jmobius/gameserver/managers/phantom/PhantomHunterManager.java
 +++ b/java/org/l2jmobius/gameserver/managers/phantom/PhantomHunterManager.java
-@@ -238,6 +238,8 @@ public class PhantomHunterManager
+@@ -244,6 +244,8 @@
  	private static final Pattern RAID_GATHER = Pattern.compile(START + "(собира\\p{L}*|сбор|го|пати|party|pt|кто (на|в|со мной|с нами|ид[её]т|пойд[её]т))" + END, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
  	// Не сбор пати (перенос с Эпилога): «кому нужен хил» — предлагает себя; «хил не нужен» — роль из сбора вычеркнуть; «ищу книгу, совет» — не про пати.
  	// «Ищу пати» от игрока у нас по-прежнему зовёт охотников, они просят у него инвайт.
@@ -2149,7 +2147,7 @@
  	private static final String ROLE_WORD = "(?:хил(?:ер|а|ера)?|танк(?:а)?|дд|биш(?:оп|а)?|баф{1,2}ер(?:а)?)";
  	private static final Pattern OFFERING_OWN_ROLE = Pattern.compile(START + "кому\\s+(?:нужен|нужна|нужны)\\s+" + ROLE_WORD + END, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
  	private static final Pattern ROLE_NOT_NEEDED = Pattern.compile(START + "(?:не\\s+(?:нужен|нужна|нужны|ищу|ищем)\\s+" + ROLE_WORD + "|" + ROLE_WORD + "\\s+не\\s+(?:нужен|нужна|нужны))" + END, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
-@@ -533,8 +535,8 @@ public class PhantomHunterManager
+@@ -555,8 +557,8 @@
  		 */
  		boolean spare()
  		{
@@ -2160,7 +2158,7 @@
  		}
  	}
  
-@@ -775,7 +777,7 @@ public class PhantomHunterManager
+@@ -824,7 +826,7 @@
  					{
  						if (hunter.spare())
  						{
@@ -2169,7 +2167,7 @@
  							PhantomHunterParty.getInstance().leaderLeaves(player, now);
  						}
  						else
-@@ -978,7 +980,15 @@ public class PhantomHunterManager
+@@ -1052,7 +1054,15 @@
  					onSpots.add(player);
  				}
  			}
@@ -2186,7 +2184,7 @@
  			// Олимпиада (раздел 4.39): дворянство с 76-го, запись в часы соревнований.
  			PhantomOlympiad.getInstance().control(onSpots, now);
  			// Дуэли (раздел 4.40): охотник вызывает соседа по споту.
-@@ -1084,13 +1094,7 @@ public class PhantomHunterManager
+@@ -1158,13 +1168,7 @@
  	 */
  	int worldSize()
  	{
@@ -2201,7 +2199,7 @@
  	}
  
  	/**
-@@ -1375,6 +1379,7 @@ public class PhantomHunterManager
+@@ -1476,6 +1480,7 @@
  
  	private void think(Hunter hunter, Player player, long now)
  	{
@@ -2209,7 +2207,7 @@
  		played(hunter, player, now);
  		track(hunter, player, now);
  		// Зовёт живой соклан (раздел 4.123): ответ только здесь, чтобы старое дело в городе не доехало уже в пати.
-@@ -3724,7 +3729,7 @@ public class PhantomHunterManager
+@@ -4149,7 +4154,7 @@
  	 */
  	static boolean isLfm(String text)
  	{
@@ -2218,7 +2216,7 @@
  		{
  			return false;
  		}
-@@ -4876,21 +4881,36 @@ public class PhantomHunterManager
+@@ -5301,21 +5306,36 @@
  	 * @param requestor кто приглашает
  	 * @return пойдёт ли в пати
  	 */
@@ -2282,22 +2280,12 @@
  import org.l2jmobius.gameserver.mechanics.skill.Skill;
  
  /**
-@@ -569,13 +567,10 @@
+@@ -569,4 +567,5 @@
  		}
  		final long reserve = behind ? 0 : professionDue(player);
  
 +		SupportSupplies.restock(player);
  		PhantomClanStock.borrow(player, template, done);
- 		done.addAll(buyGear(player, template, reserve, behind));
--		// Тату по роли класса (BotClassKits.ini) — на то, что осталось после шмота; оружие отстало — не до них.
--		if (!behind)
--		{
--			done.addAll(PhantomClassKits.applyDyes(player, false, Math.max(0, buyBudget(player) - reserve)));
--		}
-+		if (!behind) done.addAll(PhantomClassKits.applyDyes(player, false, Math.max(0, buyBudget(player) - reserve)));
- 
- 		// Заточка — на то, что осталось; сломал — новая вещь на что хватит, совсем без оружия — стартовое, как у нового персонажа.
- 		final List<String> enchanted = behind ? List.of() : PhantomEnchant.chore(player, template);
 @@ -1014,6 +1009,8 @@
  
  	private static synchronized Map<String, Map<Integer, Long>> townGoods()

@@ -1,0 +1,14 @@
+L2Hub: при остановке High Five обновляем часы мира перед штатным сохранением глобальных переменных.
+
+diff --git a/java/org/l2jmobius/gameserver/Shutdown.java b/java/org/l2jmobius/gameserver/Shutdown.java
+index ad4e44fef4998174bf96228fb13757d25c578976..91eeb0ce58b1495a2457b2c1f15057c2096a5a4f 100644
+--- a/java/org/l2jmobius/gameserver/Shutdown.java
++++ b/java/org/l2jmobius/gameserver/Shutdown.java
+@@ -514,6 +514,7 @@ public class Shutdown extends Thread
+ 		LOGGER.info("Script Manager: Data saved(" + tc.getEstimatedTimeAndRestartCounter() + "ms).");
+ 		
+ 		// Save all global variables data.
++		org.l2jmobius.gameserver.managers.world.X10World.prepareClockForShutdown();
+ 		GlobalVariablesManager.getInstance().storeMe();
+ 		LOGGER.info("Global Variables Manager: Variables saved(" + tc.getEstimatedTimeAndRestartCounter() + "ms).");
+ 		

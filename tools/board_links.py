@@ -51,6 +51,8 @@ SUBCOMMANDS = {
     "_bbshubkits": ("L2HubBoard", "L2HubKits"),
     "_bbshubfind": ("L2HubBoard", "L2HubFind"),
     "_bbshubraids": ("L2HubBoard", "L2HubRaids"),
+    "_bbshubrecent": ("L2HubBoard", "L2HubRecent"),
+    "_bbshubpaper": ("L2HubBoard", "L2HubGazette"),
     "_bbshubkarma": ("L2HubBoard", "L2HubKarma"),
 }
 
@@ -61,6 +63,7 @@ EMITTERS = (
     ("L2HubKits", "L2HubBoard.button", 1, ""),
     ("L2HubFind", "L2HubBoard.button", 1, ""),
     ("L2HubRaids", "L2HubBoard.button", 1, ""),
+    ("L2HubGazette", "button", 1, ""),
     ("L2HubKarma", "L2HubBoard.button", 1, ""),
     ("PhantomLootSell", "button", 1, ""),
     ("PhantomClanBoard", "button", 1, "!raw"),

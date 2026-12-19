@@ -432,6 +432,53 @@ public final class PhantomCompat
 		player.rechargeShots(true, true);
 	}
 
+	public static final boolean MARKET_GEAR = false;
+
+	static void checkTownSchema()
+	{
+		// Прямой расчёт с базой включается только на High Five.
+	}
+
+	static String augmentReport(Player player, boolean en)
+	{
+		return "";
+	}
+
+	static boolean keepStone(Item item)
+	{
+		return false;
+	}
+
+	static PhantomTownStop.Errand townErrands(Player player, PhantomTownStop.Shopping purchases)
+	{
+		return null;
+	}
+
+	static PhantomTownStop.Errand gemTrip(Player player)
+	{
+		return null;
+	}
+
+	static double weaponRank(Player player, Item item)
+	{
+		return 0;
+	}
+
+	static double jewelRank(Player player, Item item, boolean equip)
+	{
+		return 0;
+	}
+
+	static int setRank(Player player, Item item, int slot, Item current)
+	{
+		return -1;
+	}
+
+	static String setReport(Player player, boolean en)
+	{
+		return "";
+	}
+
 	public static int expertiseLevel(Player player)
 	{
 		return player.getExpertiseLevel();

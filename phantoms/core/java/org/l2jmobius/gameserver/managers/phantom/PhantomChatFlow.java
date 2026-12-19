@@ -548,12 +548,17 @@ public final class PhantomChatFlow
 	}
 
 	/**
-	 * Живой написал в торговый чат ({@code ChatTrade}). Изредка отвечает охотник его региона ({@code HunterChatFlowAnswerChance}), дальше разговор идёт с ним; без мозгов — тишина.
+	 * Живой написал в торговый чат ({@code ChatTrade}). Изредка отвечает охотник его региона ({@code HunterChatFlowAnswerChance}), дальше разговор идёт с ним. Предложения лавок идут отдельно и без мозгов.
 	 * @param speaker кто написал
 	 * @param text что написал
 	 */
 	public void onTrade(Player speaker, String text)
 	{
+		if (tradeChatOn() && PhantomMarketChat.hear(speaker, text))
+		{
+			return;
+		}
+
 		if ((PhantomHuntersConfig.HUNTER_CHAT_FLOW_PER_HOUR <= 0) || !PhantomChat.brainEnabled() || PhantomManager.getInstance().isPhantom(speaker) || PhantomHunterManager.isLfm(text))
 		{
 			return;

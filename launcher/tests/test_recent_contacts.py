@@ -1,0 +1,200 @@
+"""Личный список High Five. Выполняем код модуля и страницы с моделью игроков без клиента и БД."""
+import json
+from pathlib import Path
+import unittest
+
+from l2hub import patching
+
+try:
+    from .test_hunter_market_chat import run_java, source
+except ImportError:
+    from test_hunter_market_chat import run_java, source
+
+ROOT = Path(__file__).resolve().parents[2]
+PATCH = ROOT / "patches/ct26_highfive/0426-recent-contacts.patch"
+
+
+def body(src):
+    return "\n".join(line for line in src.splitlines() if not line.startswith(("package ", "import ")))
+
+
+class RecentTest(unittest.TestCase):
+    def test_gate(self):
+        settings = json.loads((ROOT / "launcher/l2hub/server_modes.json").read_bytes())
+        switch, = [s for s in settings["switches"] if s["id"] == "boardrecent"]
+        self.assertEqual(switch["chronicles"], ["ct26_highfive"])
+        self.assertEqual(switch["key"], "CommunityEnableRecent")
+        self.assertFalse(switch["bulk"])
+        patch = PATCH.read_text(encoding="utf8")
+        self.assertIn("+CommunityEnableRecent = False", patch)
+        self.assertIn('getBoolean("CommunityEnableRecent", false)', patch)
+        self.assertIn("if (!CommunityBoardConfig.COMMUNITYBOARD_ENABLE_RECENT)", patch)
+        self.assertIn("if (CommunityBoardConfig.COMMUNITYBOARD_ENABLE_RECENT)", patch)
+        hooks = (ROOT / "phantoms/ct26_highfive/glue.patch").read_text(encoding="utf8")
+        self.assertIn("PhantomRecent.reward(rewardedMembersValue, target)", hooks)
+        self.assertEqual(hooks.count("PhantomRecent.trade("), 3)
+
+    def test_history_and_actions(self):
+        fp, = [fp for fp in patching.parse_patch(PATCH.read_bytes()) if fp.path.endswith("/L2HubRecent.java")]
+        board = body(patching.apply_file(None, fp).decode("utf8"))
+        model = body(source("RecentHistory", "ct26_highfive"))
+        recent = body(source("Recent", "ct26_highfive"))
+        hooks = (ROOT / "phantoms/ct26_highfive/glue.patch").read_text(encoding="utf8")
+        added = "\n".join(line[1:] for line in hooks.splitlines() if line.startswith("+"))
+        buy = added[added.index("public int privateStoreBuy("):added.index("private synchronized int buyLocked(")]
+        sell = added[added.index("public boolean privateStoreSell("):added.index("private synchronized boolean sellLocked(")]
+        store = STORE.replace("// BUY", buy).replace("// SELL", sell)
+        run_java(self, CHECK + store + model.replace("public final class", "final class")
+                 + recent.replace("public final class", "final class")
+                 + re_entry(board))
+
+
+def re_entry(board):
+    return board.replace("List<Entry>", "List<PhantomRecentHistory.Entry>").replace("Entry row", "PhantomRecentHistory.Entry row")
+
+
+STORE = r"""
+class Shop {
+    Player _owner=Check.bishop;
+    int result;
+    synchronized int buyLocked(Player player,Set<RequestTrade> items){return result;}
+    synchronized boolean sellLocked(Player player,RequestTrade[] items){return result==0;}
+    // BUY
+    // SELL
+}
+"""
+
+
+CHECK = r"""
+import java.util.logging.Logger;
+import java.time.*;
+import java.time.format.DateTimeFormatter;
+class Check {
+    static Player me=new Player(1,"Me",false), bishop=new Player(2,"Bishop",true), trader=new Player(3,"Merchant",false);
+    static String page(boolean en,String tail){
+        return L2HubRecent.content(me,("_bbshubrecent "+tail).strip().split(" +"),en);
+    }
+    public static void main(String[] args){
+        World.people.put(2,bishop);World.people.put(3,trader);
+        var members=List.of(me,bishop);
+        bishop.role="healer";
+        PhantomRecent.reward(members,new Attackable(false));
+        PhantomRecent.trade(me,bishop,null);
+        assert me.vars.getSet().isEmpty();
+        CommunityBoardConfig.COMMUNITYBOARD_ENABLE_RECENT=true;
+        var shop=new Shop();
+        var order=new RequestTrade[]{new RequestTrade(3)};
+        var basket=Set.of(new RequestTrade(2),new RequestTrade(5));
+        shop.result=2;
+        assert shop.privateStoreBuy(me,basket)==2 && !shop.privateStoreSell(me,order);
+        shop.result=1;
+        assert shop.privateStoreBuy(me,basket)==1;
+        shop.result=0;
+        assert shop.privateStoreBuy(me,Set.of(new RequestTrade(0)))==0;
+        assert me.vars.getSet().isEmpty();
+        bishop.secret=true;PhantomRecent.reward(members,new Attackable(false));bishop.secret=false;
+        bishop.blocked=true;PhantomRecent.trade(me,bishop,null);bishop.blocked=false;
+        bishop.party=2;PhantomRecent.reward(members,new Attackable(false));bishop.party=1;
+        assert me.vars.getSet().isEmpty();
+        PhantomRecent.reward(members,new Attackable(false));
+        PhantomRecent.reward(members,new Attackable(false));
+        assert bishop.vars.getSet().isEmpty();
+        bishop.dead=true;PhantomRecent.reward(members,new Attackable(true));bishop.dead=false;
+        me.dead=true;PhantomRecent.reward(members,new Attackable(true));me.dead=false;
+        assert PhantomRecent.history(me).select("raid").isEmpty();
+        assert page(false,"4").contains("Охота (2)") && page(false,"4").contains("Катакомбы");
+        assert shop.privateStoreBuy(me,basket)==0;
+        assert shop.privateStoreSell(me,order);
+        assert page(false,"").contains("Торговля (2)") && page(false,"4").contains("Охота (2)");
+        PhantomRecent.trade(me,trader,null);
+        assert PhantomRecent.history(trader).select("trade").getFirst().name().equals("Me");
+        var cached=me.vars.value();
+        assert !(cached instanceof String);
+        var saved=cached.toString();
+        assert saved.equals(PhantomRecentHistory.read(saved).snapshot().toString());
+        assert saved.equals(PhantomRecentHistory.read(cached).snapshot().toString());
+        var detached=PhantomRecent.history(me);
+        detached.add(2,"Bishop","healer","trade",333,"Gludio");
+        assert saved.equals(cached.toString()) && saved.equals(me.vars.value().toString());
+        me=new Player(1,"Me",false);
+        assert page(true,"").contains("No matches");
+        me.vars.restore("garbage\n"+saved);
+        assert PhantomRecent.history(me).select("all").size()==2;
+        assert page(true,"1").contains("Healer") && page(true,"3").contains("Trade (2)");
+        assert page(true,"0 0 2").contains("agreed to hunt");
+        page(true,"0 0 999 party");page(true,"1 0 3 friend");
+        assert RequestJoinParty.calls==0 && RequestFriendInvite.calls==0;
+        bishop.invisible=true;
+        assert page(true,"0 0 2 party").contains("Unavailable");
+        bishop.invisible=false;bishop.name="Replacement";
+        page(false,"0 0 2 party");assert RequestJoinParty.calls==0;
+        bishop.name="Bishop";
+        page(true,"0 0 2 party");page(true,"0 0 2 party");
+        assert RequestJoinParty.calls==1;
+        me=new Player(1,"Me",false);me.vars.restore(saved);
+        page(false,"0 0 3 friend");assert RequestFriendInvite.calls==1;
+        PhantomRecent.reward(List.of(me,bishop),new Attackable(true));
+        assert page(true,"2").contains("Raids (1)") && !page(true,"2").contains("<button");
+        var h=PhantomRecent.history(me);
+        for(int i=4;i<35;i++)h.add(i,"Player"+i,"mage","hunt",i,"<button|bad>\n");
+        me.vars.set("L2HubRecentV1",h.snapshot());
+        assert PhantomRecentHistory.read(me.vars.value().toString()).select("all").size()==24;
+        assert PhantomRecent.history(me).select("all").size()==24;
+        assert !page(true,"").contains("<button") && page(true,"0 999").contains("6 / 6");
+        assert page(false,"99 -1").contains("Все");
+        assert PhantomRecent.history(me).select("trade").isEmpty();
+        CommunityBoardConfig.COMMUNITYBOARD_ENABLE_RECENT=false;
+        assert PhantomRecent.history(me).select("all").isEmpty();
+    }
+}
+class PlayerVariables {
+    final Map<String,Object> data=new HashMap<>();
+    Map<String,Object> getSet(){return data;}
+    void set(String k,Object v){data.put(k,v);}
+    void restore(String v){set("L2HubRecentV1",v);}
+    Object value(){return data.get("L2HubRecentV1");}
+}
+class Player {
+    final int id;String name,role="fighter";boolean bot,blocked,secret,invisible,dead;Integer party=1;
+    PlayerVariables vars=new PlayerVariables();
+    Player(int i,String n,boolean b){id=i;name=n;bot=b;}
+    PlayerVariables getVariables(){return vars;}PlayerVariables getScript(Class<?> c){return vars;}
+    Object getClient(){return bot?null:this;}int getObjectId(){return id;}String getName(){return name;}
+    boolean isDead(){return dead;}boolean isInvisible(){return invisible;}boolean isOnline(){return true;}
+    boolean isInOfflineMode(){return bot;}Integer getParty(){return party;}int getZ(){return 0;}
+    double calculateDistance2D(Object o){return 100;}boolean isProcessingRequest(){return false;}
+    boolean isInOlympiadMode(){return false;}boolean isInStoreMode(){return false;}
+    boolean isAlikeDead(){return false;}List<Integer> getFriendList(){return List.of();}
+}
+class World {static Map<Integer,Player> people=new HashMap<>(); static Player getPlayer(int id){return people.get(id);}}
+class CommunityBoardConfig {static boolean COMMUNITYBOARD_ENABLE_RECENT;}
+record RequestTrade(long getCount){}
+record Attackable(boolean isRaid){String getName(){return "Mob<button>";}}
+class HuntSpotData {static String role(Player p){return p.role;}}
+class BlockList {static boolean isBlocked(Player p,Player t){return p.blocked;}}
+class MapRegionData {
+    static MapRegionData getInstance(){return new MapRegionData();}
+    String getClosestTownName(Player p){return "Giran";}
+}
+class PhantomManager {
+    static PhantomManager getInstance(){return new PhantomManager();}
+    boolean isPhantom(Player p){return p.bot;}boolean isSecret(Player p){return p.secret;}
+}
+class PhantomHunterManager {
+    static PhantomHunterManager getInstance(){return new PhantomHunterManager();}
+    boolean isHunter(Player p){return p.bot;}
+    static class Spot {int radius=200;Player entry=Check.me;String name="Катакомбы";}
+    Spot huntSpot(Player p){return new Spot();}
+}
+class PhantomPromises {
+    static PhantomPromises getInstance(){return new PhantomPromises();}
+    boolean isOpen(Player p,Player v){return p.bot;}
+}
+enum PartyDistributionType {FINDERS_KEEPERS}
+class RequestJoinParty {static int calls;static void invite(Player a,Player b,PartyDistributionType d){calls++;}}
+class RequestFriendInvite {static int calls;static void invite(Player a,Player b){calls++;}}
+class L2HubBoard {
+    static final String WORLD="_bbshubworld";
+    static String button(String title,String cmd,int w){return "["+title+"|"+cmd+"]";}
+}
+"""

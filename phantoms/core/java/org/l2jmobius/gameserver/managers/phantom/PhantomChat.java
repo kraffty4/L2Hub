@@ -148,6 +148,11 @@ public class PhantomChat
 			return;
 		}
 
+		if (template.isHunter() && PhantomWallet.onWhisper(speaker, phantom, template, text))
+		{
+			return;
+		}
+
 		// Ответ на заданный охотником вопрос о споте: только оценка совета, не команда серверу.
 		if (template.isHunter() && PhantomLearning.getInstance().onWhisper(speaker, phantom, text))
 		{

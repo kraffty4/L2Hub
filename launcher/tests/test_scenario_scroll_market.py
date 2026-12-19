@@ -32,11 +32,12 @@ def program():
     world = world.replace("class PhantomHuntersConfig {", """class PhantomHuntersConfig {
     static boolean HUNTER_REGULAR_BUYERS=true;
     static int HUNTER_STORE_MIN_MINUTES=1, HUNTER_STORE_MAX_MINUTES=5;""")
-    world = world.replace("class PhantomEnchantMarket {", """class PhantomEnchantMarket {
-    static final ThreadLocal<Boolean> TURN = new ThreadLocal<>();""")
     world = world.replace("if (!scroll.isStackable()) {", """p.beforeAttempt=scroll.count;
         if (!scroll.isStackable()) {""")
-    world = world.replace("class PhantomHunterOutfit {", """class PhantomHunterOutfit {
+    world = world.replace("class PhantomHunterOutfit {", """class PhantomWallet {
+    static boolean canBuy(Player b, Player s, Item item, long price){throw new AssertionError();}
+}
+class PhantomHunterOutfit {
     static List<Item> storeGoods(Player p){return List.of();}
     static void equipBetterDrops(Player p){throw new AssertionError();}""")
     world = world.replace("class PhantomManager {", """class PhantomManager {
@@ -56,7 +57,7 @@ def program():
     for name, heads in {
         "EnchantMarket": ("record Need(", "static List<String> townChores(", "static boolean turn(",
                           "static String defer(", "static PhantomMarket.Offer offer(", "static PhantomMarket.Offer find(",
-                          "static boolean buy(", "private static TradeItem trade(", "private static long count("),
+                          "static boolean buy(", "static void leftTown(", "private static TradeItem trade(", "private static long count("),
         "HunterManager": ("static double priceFactor(", "private boolean canResell(", "private void shop(",
                           "private boolean openStore("),
         "Market": ("record Offer(", "static Offer findOffer(", "static Player seller(", "static boolean buy(",
@@ -148,6 +149,20 @@ class ScrollScenario {
         return p;
     }
 
+    static void walk(){
+        var p=new Player(true);
+        var t=new PhantomTemplate(p.name);
+        long coins=p.coins;
+        PhantomEnchant.chore(p,t,PhantomEnchant.Mode.WALK,-1);
+        assert p.coins==coins && p.tries==0 && p.inv.scroll==null;
+        seller(8);
+        PhantomEnchantMarket.townChores(p,true,()->PhantomEnchant.chore(p,t,PhantomEnchant.Mode.WALK,-1));
+        assert PhantomEnchantMarket.NEEDS.get(p.id).walked();
+        World.seller=null;
+        PhantomEnchantMarket.leftTown(p);
+        assert p.coins==coins && p.tries==0 && p.inv.scroll==null && !PhantomEnchantMarket.NEEDS.containsKey(p.id);
+    }
+
     static void buy(){
         Player s=seller(8), trader=new Player(true);
         var m=new PhantomHunterManager();
@@ -215,7 +230,7 @@ class ScrollScenario {
         assert s.inv.scroll==null && p.inv.scroll.count==5;
         // Неуспешная покупка после изменения цены: ни сообщения, ни оплаты.
         s=seller(8); p=new Player(true);
-        assert PhantomEnchantMarket.defer(p,947,100,200)!=null;
+        assert PhantomEnchantMarket.defer(p,947,100,200,false)!=null;
         var stale=PhantomMarket.findOffer(p);
         s.list.line.price++;
         new PhantomHunterManager().visit(p,stale,now());
@@ -241,6 +256,7 @@ class ScrollScenario {
                 controls(true,false,4);
                 controls(true,true,6);
                 regular();
+                walk();
                 System.out.println("OK");
             }
             default -> throw new AssertionError();
@@ -251,6 +267,7 @@ class ScrollScenario {
 
 PLAYER = """
 class Player {
+    boolean isDead(){return false;} boolean isInsideZone(ZoneId zone){return true;}
     long beforeAttempt;
     PrivateStoreType type=PrivateStoreType.NONE;
     List<String> messages=new ArrayList<>();
@@ -273,6 +290,7 @@ class System {
     static long currentTimeMillis(){return time;}
     static final java.io.PrintStream out=java.lang.System.out;
 }
+enum ZoneId {PEACE}
 class PhantomHunterManager {
     class Hunter {
         PhantomRegularBuyer regularBuyer;

@@ -98,6 +98,12 @@ class Check {
         assert PhantomPath.find(0,0,0,2000,0,0,0,0)==null;
         assert !startWalk(h,p,s);
         GeoEngine.wall = false;
+        // Дверь между рядами крупной сетки. На охоте сохраняется прежний шаг.
+        GeoEngine.door = true;
+        assert PhantomPath.find(0,0,0,2000,0,0,0,0,2400)==null;
+        var throughDoor = PhantomPath.findTown(0,0,0,2000,0,0,0,false);
+        assert throughDoor!=null && throughDoor.size()>1;
+        GeoEngine.door = false;
         assert PhantomPath.search(0,0,0,2000,0,0,0,0,1).state()==PhantomPath.State.TEMPORARY;
         assert PhantomPath.find(0,0,0,2000,0,0,0,0,1)==null;
         assert startWalk(h,p,s) && !h.walkRoute.isEmpty();
@@ -237,13 +243,16 @@ class World {
 }
 class Rnd {static int get(int a,int b){return a;} static double nextDouble(){return 0.5;}}
 class GeoEngine {
-    static boolean wall;
+    static boolean wall,door;
     static int wallX=Integer.MAX_VALUE;
     static GeoEngine getInstance(){return new GeoEngine();}
     boolean hasGeo(int x,int y){return true;}
     int getHeight(int x,int y,int z){return 0;}
 }
 class PhantomCompat {
-    static boolean canMoveToTarget(GeoEngine g,int... points){return !GeoEngine.wall && points[3]<GeoEngine.wallX;}
+    static boolean canMoveToTarget(GeoEngine g,int... points){
+        if(GeoEngine.door && points[0]<1000 && points[3]>=1000)return points[1]==48 && points[4]==48;
+        return !GeoEngine.wall && points[3]<GeoEngine.wallX;
+    }
 }
 """

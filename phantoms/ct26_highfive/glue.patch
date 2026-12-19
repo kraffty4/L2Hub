@@ -545,6 +545,19 @@ index 43f3b9f8f5eda743e6590f91bd784377c1e5ba17..60a1d6d9ae52dc3adb3bbedb4c388fb4
  	</macros>
  </list>
 \ No newline at end of file
+diff --git a/java/org/l2jmobius/commons/database/DatabaseFactory.java b/java/org/l2jmobius/commons/database/DatabaseFactory.java
+index be362880b16506ab4cb60cf84e6f4da4a15a6da0..bc37705999af188ebceb96f6ca72f0d772777113 100644
+--- a/java/org/l2jmobius/commons/database/DatabaseFactory.java
++++ b/java/org/l2jmobius/commons/database/DatabaseFactory.java
+@@ -260,7 +260,7 @@ public class DatabaseFactory
+ 	{
+ 		try
+ 		{
+-			return DATABASE_POOL.getConnection();
++			return DatabaseFactoryWait.borrow(DATABASE_POOL);
+ 		}
+ 		catch (SQLException e)
+ 		{
 diff --git a/java/org/l2jmobius/gameserver/GameServer.java b/java/org/l2jmobius/gameserver/GameServer.java
 index c8c9e2be820a52a395152a7f9d0502547d07d338..45b177fdab736d7e21af9a286dd2ca1b7a64daf4 100644
 --- a/java/org/l2jmobius/gameserver/GameServer.java
@@ -708,6 +721,233 @@ index f0e912a24a6f475366c269c51baa56446f345321..08acc1486294c0f0803f871f87f58f58
  				if (storeType > 0)
  				{
  					final String message = fakePlayerInfo.getPrivateStoreMessage();
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+index 2475e9a6bcd7366c89cdc40f9fa991a1fe867764..94096661b55ca2edb3cf0b5053c63f8683c5b4e7 100644
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -7826,109 +7826,136 @@ public class Player extends Playable
+ 		
+ 		try (Connection con = DatabaseFactory.getConnection())
+ 		{
+-			// Delete all current stored effects for char to avoid dupe.
+-			try (PreparedStatement delete = con.prepareStatement(DELETE_SKILL_SAVE))
++			// У охотника в городе десятки эффектов. Сохраняем весь список за одну фиксацию.
++			final boolean group = org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig.HUNTER_TICK_BUDGET
++				&& org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig.HUNTER_TOWN_ERRANDS && PhantomManager.getInstance().isPhantom(this);
++			if (group)
+ 			{
+-				delete.setInt(1, getObjectId());
+-				delete.setInt(2, _classIndex);
+-				delete.execute();
++				con.setAutoCommit(false);
+ 			}
+-			
+-			int buffIndex = 0;
+-			final List<Integer> storedSkills = new ArrayList<>();
+-			final long currentTime = System.currentTimeMillis();
+-			
+-			// Store all effect data along with calulated remaining.
+-			// reuse delays for matching skills. 'restore_type'= 0.
+-			try (PreparedStatement statement = con.prepareStatement(ADD_SKILL_SAVE))
++			try
+ 			{
+-				if (storeEffects)
++				storeEffectRows(con, storeEffects);
++				if (group)
+ 				{
+-					for (BuffInfo info : getEffectList().getEffects())
+-					{
+-						if (info == null)
+-						{
+-							continue;
+-						}
+-						
+-						final Skill skill = info.getSkill();
+-						
+-						// Do not save heals.
+-						if (skill.getAbnormalType() == AbnormalType.LIFE_FORCE_OTHERS)
+-						{
+-							continue;
+-						}
+-						
+-						// Toggles are skipped, unless they are necessary to be always on.
+-						if (skill.isToggle() && !PlayerConfig.ALT_STORE_TOGGLES)
+-						{
+-							continue;
+-						}
+-						
+-						// Dances and songs are not kept in retail.
+-						if (skill.isDance() && !PlayerConfig.ALT_STORE_DANCES)
+-						{
+-							continue;
+-						}
+-						
+-						if (storedSkills.contains(skill.getReuseHashCode()))
+-						{
+-							continue;
+-						}
+-						
+-						storedSkills.add(skill.getReuseHashCode());
+-						
+-						statement.setInt(1, getObjectId());
+-						statement.setInt(2, skill.getId());
+-						statement.setInt(3, skill.getLevel());
+-						statement.setInt(4, info.getTime());
+-						
+-						final TimeStamp t = getSkillReuseTimeStamp(skill.getReuseHashCode());
+-						statement.setLong(5, (t != null) && (currentTime < t.getStamp()) ? t.getReuse() : 0);
+-						statement.setLong(6, (t != null) && (currentTime < t.getStamp()) ? t.getStamp() : 0);
+-						statement.setInt(7, 0); // Store type 0, active buffs/debuffs.
+-						statement.setInt(8, _classIndex);
+-						statement.setInt(9, ++buffIndex);
+-						statement.addBatch();
+-					}
++					con.commit();
+ 				}
+-				
+-				// Skills under reuse.
+-				for (Entry<Integer, TimeStamp> ts : getSkillReuseTimeStamps().entrySet())
++			}
++			catch (SQLException | RuntimeException failure)
++			{
++				if (group)
++				{
++					con.rollback();
++				}
++				throw failure;
++			}
++		}
++		catch (Exception e)
++		{
++			LOGGER.log(Level.WARNING, "Could not store char effect data: ", e);
++		}
++	}
++
++	private void storeEffectRows(Connection con, boolean storeEffects) throws SQLException
++	{
++		// Delete all current stored effects for char to avoid dupe.
++		try (PreparedStatement delete = con.prepareStatement(DELETE_SKILL_SAVE))
++		{
++			delete.setInt(1, getObjectId());
++			delete.setInt(2, _classIndex);
++			delete.execute();
++		}
++		
++		int buffIndex = 0;
++		final List<Integer> storedSkills = new ArrayList<>();
++		final long currentTime = System.currentTimeMillis();
++		
++		// Store all effect data along with calulated remaining.
++		// reuse delays for matching skills. 'restore_type'= 0.
++		try (PreparedStatement statement = con.prepareStatement(ADD_SKILL_SAVE))
++		{
++			if (storeEffects)
++			{
++				for (BuffInfo info : getEffectList().getEffects())
+ 				{
+-					final int hash = ts.getKey();
+-					if (storedSkills.contains(hash))
++					if (info == null)
+ 					{
+ 						continue;
+ 					}
+ 					
+-					final TimeStamp t = ts.getValue();
+-					if ((t != null) && (currentTime < t.getStamp()))
++					final Skill skill = info.getSkill();
++					
++					// Do not save heals.
++					if (skill.getAbnormalType() == AbnormalType.LIFE_FORCE_OTHERS)
+ 					{
+-						storedSkills.add(hash);
+-						
+-						statement.setInt(1, getObjectId());
+-						statement.setInt(2, t.getSkillId());
+-						statement.setInt(3, t.getSkillLevel());
+-						statement.setInt(4, -1);
+-						statement.setLong(5, t.getReuse());
+-						statement.setLong(6, t.getStamp());
+-						statement.setInt(7, 1); // Restore type 1, skill reuse.
+-						statement.setInt(8, _classIndex);
+-						statement.setInt(9, ++buffIndex);
+-						statement.addBatch();
++						continue;
+ 					}
++					
++					// Toggles are skipped, unless they are necessary to be always on.
++					if (skill.isToggle() && !PlayerConfig.ALT_STORE_TOGGLES)
++					{
++						continue;
++					}
++					
++					// Dances and songs are not kept in retail.
++					if (skill.isDance() && !PlayerConfig.ALT_STORE_DANCES)
++					{
++						continue;
++					}
++					
++					if (storedSkills.contains(skill.getReuseHashCode()))
++					{
++						continue;
++					}
++					
++					storedSkills.add(skill.getReuseHashCode());
++					
++					statement.setInt(1, getObjectId());
++					statement.setInt(2, skill.getId());
++					statement.setInt(3, skill.getLevel());
++					statement.setInt(4, info.getTime());
++					
++					final TimeStamp t = getSkillReuseTimeStamp(skill.getReuseHashCode());
++					statement.setLong(5, (t != null) && (currentTime < t.getStamp()) ? t.getReuse() : 0);
++					statement.setLong(6, (t != null) && (currentTime < t.getStamp()) ? t.getStamp() : 0);
++					statement.setInt(7, 0); // Store type 0, active buffs/debuffs.
++					statement.setInt(8, _classIndex);
++					statement.setInt(9, ++buffIndex);
++					statement.addBatch();
++				}
++			}
++			
++			// Skills under reuse.
++			for (Entry<Integer, TimeStamp> ts : getSkillReuseTimeStamps().entrySet())
++			{
++				final int hash = ts.getKey();
++				if (storedSkills.contains(hash))
++				{
++					continue;
+ 				}
+ 				
+-				statement.executeBatch();
++				final TimeStamp t = ts.getValue();
++				if ((t != null) && (currentTime < t.getStamp()))
++				{
++					storedSkills.add(hash);
++					
++					statement.setInt(1, getObjectId());
++					statement.setInt(2, t.getSkillId());
++					statement.setInt(3, t.getSkillLevel());
++					statement.setInt(4, -1);
++					statement.setLong(5, t.getReuse());
++					statement.setLong(6, t.getStamp());
++					statement.setInt(7, 1); // Restore type 1, skill reuse.
++					statement.setInt(8, _classIndex);
++					statement.setInt(9, ++buffIndex);
++					statement.addBatch();
++				}
+ 			}
+-		}
+-		catch (Exception e)
+-		{
+-			LOGGER.log(Level.WARNING, "Could not store char effect data: ", e);
++			
++			statement.executeBatch();
+ 		}
+ 	}
+-	
++
+ 	private void storeItemReuseDelay()
+ 	{
+ 		try (Connection con = DatabaseFactory.getConnection();
 diff --git a/java/org/l2jmobius/gameserver/entity/actor/templates/NpcTemplate.java b/java/org/l2jmobius/gameserver/entity/actor/templates/NpcTemplate.java
 index a07d90e81ab088d9ef7d3c10061c9a4020faf30a..820bd355fd37a45f4110fa3599ddd0867896ad52 100644
 --- a/java/org/l2jmobius/gameserver/entity/actor/templates/NpcTemplate.java
@@ -761,7 +1001,7 @@ index c6a9991264b3961046c3c7f0fad850d74ddf96cb..03a49fd2dc7b8a8cc1f541e6900ce085
  	
  	/**
 diff --git a/java/org/l2jmobius/gameserver/entity/groups/Party.java b/java/org/l2jmobius/gameserver/entity/groups/Party.java
-index 707b7c7d7377d16bee40fedc893615be6df0cb84..f3ae095c774e073ec30fd3e667ab780199f7ec62 100644
+index 707b7c7d7377d16bee40fedc893615be6df0cb84..217d0e2f9fff3fe55799acd7b185369d8e0b2bdf 100644
 --- a/java/org/l2jmobius/gameserver/entity/groups/Party.java
 +++ b/java/org/l2jmobius/gameserver/entity/groups/Party.java
 @@ -47,6 +47,7 @@ import org.l2jmobius.gameserver.entity.itemcontainer.Inventory;
@@ -823,6 +1063,246 @@ index 707b7c7d7377d16bee40fedc893615be6df0cb84..f3ae095c774e073ec30fd3e667ab7801
  		final List<Player> validMembers = getValidMembers(rewardedMembers, topLvl, target);
  		double xpReward = xpRewardValue * getExpBonus(validMembers.size());
  		double spReward = spRewardValue * getSpBonus(validMembers.size());
+@@ -814,6 +820,8 @@ public class Party extends AbstractPlayerGroup
+ 				member.addExpAndSp(0, 0);
+ 			}
+ 		}
++		// У напарника может не быть доли опыта. Он всё равно участвовал в охоте.
++		org.l2jmobius.gameserver.managers.phantom.PhantomRecent.reward(rewardedMembersValue, target);
+ 	}
+ 	
+ 	private double calculateExpSpPartyCutoff(Player player, int topLvl, double addExpValue, double addSpValue, boolean vit)
+diff --git a/java/org/l2jmobius/gameserver/entity/item/instance/Item.java b/java/org/l2jmobius/gameserver/entity/item/instance/Item.java
+index 40f2cb753192a80dab0a06a37c2fe73677ac1a99..351ec88d5c18becbe259523a7ddb4acdea212294 100644
+--- a/java/org/l2jmobius/gameserver/entity/item/instance/Item.java
++++ b/java/org/l2jmobius/gameserver/entity/item/instance/Item.java
+@@ -1485,6 +1485,10 @@ public class Item extends WorldObject
+ 		
+ 		try
+ 		{
++			if (org.l2jmobius.gameserver.managers.phantom.PhantomStoreSafety.frozenItem(this))
++			{
++				return;
++			}
+ 			if (_existsInDb)
+ 			{
+ 				if ((_ownerId == 0) || (_loc == ItemLocation.VOID) || (_loc == ItemLocation.REFUND) || ((_count == 0) && (_loc != ItemLocation.LEASE)))
+diff --git a/java/org/l2jmobius/gameserver/entity/itemcontainer/ItemContainer.java b/java/org/l2jmobius/gameserver/entity/itemcontainer/ItemContainer.java
+index 68e833a29f8bb4e6a2d8bf2dea514d0547b8abac..18346f0e4c801db63ca32f969bb0d6ec6940d9a4 100644
+--- a/java/org/l2jmobius/gameserver/entity/itemcontainer/ItemContainer.java
++++ b/java/org/l2jmobius/gameserver/entity/itemcontainer/ItemContainer.java
+@@ -325,6 +325,45 @@ public abstract class ItemContainer
+ 	 */
+ 	public Item transferItem(ItemProcessType process, int objectId, long countValue, ItemContainer target, Player actor, Object reference)
+ 	{
++		final var sourceLock = this instanceof PlayerInventory from ? from.townDealLock().readLock() : null;
++		final var targetLock = target instanceof PlayerInventory to ? to.townDealLock().readLock() : null;
++		if ((sourceLock != null) && !sourceLock.tryLock())
++		{
++			return null;
++		}
++		try
++		{
++			if ((targetLock != null) && !targetLock.tryLock())
++			{
++				return null;
++			}
++			try
++			{
++				return transferWithLocks(process, objectId, countValue, target, actor, reference);
++			}
++			finally
++			{
++				if (targetLock != null)
++				{
++					targetLock.unlock();
++				}
++			}
++		}
++		finally
++		{
++			if (sourceLock != null)
++			{
++				sourceLock.unlock();
++			}
++		}
++	}
++
++	private Item transferWithLocks(ItemProcessType process, int objectId, long countValue, ItemContainer target, Player actor, Object reference)
++	{
++		if (((this instanceof PlayerInventory from) && org.l2jmobius.gameserver.managers.phantom.PhantomStoreSafety.frozen(from.getOwner())) || ((target instanceof PlayerInventory to) && org.l2jmobius.gameserver.managers.phantom.PhantomStoreSafety.frozen(to.getOwner())))
++		{
++			return null;
++		}
+ 		if (target == null)
+ 		{
+ 			return null;
+diff --git a/java/org/l2jmobius/gameserver/entity/itemcontainer/PlayerInventory.java b/java/org/l2jmobius/gameserver/entity/itemcontainer/PlayerInventory.java
+index ddddac1fae53d6e903670c5be780f7e2a2c916b3..b5c33be6ea167fa2159428b3f0ae506de582333c 100644
+--- a/java/org/l2jmobius/gameserver/entity/itemcontainer/PlayerInventory.java
++++ b/java/org/l2jmobius/gameserver/entity/itemcontainer/PlayerInventory.java
+@@ -46,6 +46,8 @@ import org.l2jmobius.gameserver.mechanics.events.holders.actor.player.inventory.
+ import org.l2jmobius.gameserver.mechanics.events.holders.actor.player.inventory.OnPlayerItemDrop;
+ import org.l2jmobius.gameserver.mechanics.events.holders.actor.player.inventory.OnPlayerItemTransfer;
+ import org.l2jmobius.gameserver.mechanics.variables.ItemVariables;
++import org.l2jmobius.gameserver.managers.phantom.PhantomPrivateStore;
++import org.l2jmobius.gameserver.managers.phantom.PhantomStoreSafety;
+ import org.l2jmobius.gameserver.network.SystemMessageId;
+ import org.l2jmobius.gameserver.network.holders.TradeItem;
+ import org.l2jmobius.gameserver.network.holders.TradeList;
+@@ -74,6 +76,13 @@ public class PlayerInventory extends Inventory
+ 	 */
+ 	private int _blockMode = -1;
+ 	
++	private final java.util.concurrent.locks.ReentrantReadWriteLock _townDealLock = new java.util.concurrent.locks.ReentrantReadWriteLock();
++
++	public java.util.concurrent.locks.ReentrantReadWriteLock townDealLock()
++	{
++		return _townDealLock;
++	}
++
+ 	public PlayerInventory(Player owner)
+ 	{
+ 		_owner = owner;
+@@ -448,6 +457,24 @@ public class PlayerInventory extends Inventory
+ 	@Override
+ 	public Item addItem(ItemProcessType process, Item item, Player actor, Object reference)
+ 	{
++		final var lock = _townDealLock.readLock();
++		lock.lock();
++		try
++		{
++			return addItemDuringDeal(process, item, actor, reference);
++		}
++		finally
++		{
++			lock.unlock();
++		}
++	}
++
++	private Item addItemDuringDeal(ItemProcessType process, Item item, Player actor, Object reference)
++	{
++		if (PhantomStoreSafety.frozen(getOwner()))
++		{
++			return null;
++		}
+ 		final int x10ItemId = item.getId();
+ 		final long x10Count = item.getCount();
+ 		final Item addedItem = super.addItem(process, item, actor, reference);
+@@ -488,7 +515,26 @@ public class PlayerInventory extends Inventory
+ 	@Override
+ 	public Item addItem(ItemProcessType process, int itemId, long count, Player actor, Object reference)
+ 	{
+-		final Item item = super.addItem(process, itemId, count, actor, reference);
++		final var lock = _townDealLock.readLock();
++		lock.lock();
++		try
++		{
++			return addItemDuringDeal(process, itemId, count, actor, reference);
++		}
++		finally
++		{
++			lock.unlock();
++		}
++	}
++
++	private Item addItemDuringDeal(ItemProcessType process, int itemId, long count, Player actor, Object reference)
++	{
++		if (PhantomStoreSafety.frozen(getOwner()))
++		{
++			return null;
++		}
++		final Item saved = PhantomPrivateStore.claim(this, process, itemId, count);
++		final Item item = saved == null ? super.addItem(process, itemId, count, actor, reference) : super.addItem(process, saved, actor, reference);
+ 		if (item != null)
+ 		{
+ 			if ((item.getId() == ADENA_ID) && !item.equals(_adena))
+@@ -548,6 +594,10 @@ public class PlayerInventory extends Inventory
+ 	@Override
+ 	public Item transferItem(ItemProcessType process, int objectId, long count, ItemContainer target, Player actor, Object reference)
+ 	{
++		if (PhantomStoreSafety.frozen(getOwner()) || ((target instanceof PlayerInventory to) && PhantomStoreSafety.frozen(to.getOwner())))
++		{
++			return null;
++		}
+ 		final Item item = super.transferItem(process, objectId, count, target, actor, reference);
+ 		
+ 		if ((_adena != null) && ((_adena.getCount() <= 0) || (_adena.getOwnerId() != getOwnerId())))
+@@ -594,6 +644,24 @@ public class PlayerInventory extends Inventory
+ 	@Override
+ 	public Item destroyItem(ItemProcessType process, Item item, long count, Player actor, Object reference)
+ 	{
++		final var lock = _townDealLock.readLock();
++		lock.lock();
++		try
++		{
++			return destroyItemDuringDeal(process, item, count, actor, reference);
++		}
++		finally
++		{
++			lock.unlock();
++		}
++	}
++
++	private Item destroyItemDuringDeal(ItemProcessType process, Item item, long count, Player actor, Object reference)
++	{
++		if (PhantomStoreSafety.frozen(getOwner()))
++		{
++			return null;
++		}
+ 		final Item destroyedItem = super.destroyItem(process, item, count, actor, reference);
+ 		
+ 		if ((_adena != null) && (_adena.getCount() <= 0))
+@@ -703,6 +771,24 @@ public class PlayerInventory extends Inventory
+ 	@Override
+ 	public Item dropItem(ItemProcessType process, Item item, Player actor, Object reference)
+ 	{
++		final var lock = _townDealLock.readLock();
++		lock.lock();
++		try
++		{
++			return dropItemDuringDeal(process, item, actor, reference);
++		}
++		finally
++		{
++			lock.unlock();
++		}
++	}
++
++	private Item dropItemDuringDeal(ItemProcessType process, Item item, Player actor, Object reference)
++	{
++		if (PhantomStoreSafety.frozen(getOwner()))
++		{
++			return null;
++		}
+ 		final Item droppedItem = super.dropItem(process, item, actor, reference);
+ 		
+ 		if ((_adena != null) && ((_adena.getCount() <= 0) || (_adena.getOwnerId() != getOwnerId())))
+@@ -736,6 +822,24 @@ public class PlayerInventory extends Inventory
+ 	@Override
+ 	public Item dropItem(ItemProcessType process, int objectId, long count, Player actor, Object reference)
+ 	{
++		final var lock = _townDealLock.readLock();
++		lock.lock();
++		try
++		{
++			return dropItemDuringDeal(process, objectId, count, actor, reference);
++		}
++		finally
++		{
++			lock.unlock();
++		}
++	}
++
++	private Item dropItemDuringDeal(ItemProcessType process, int objectId, long count, Player actor, Object reference)
++	{
++		if (PhantomStoreSafety.frozen(getOwner()))
++		{
++			return null;
++		}
+ 		final Item item = super.dropItem(process, objectId, count, actor, reference);
+ 		
+ 		if ((_adena != null) && ((_adena.getCount() <= 0) || (_adena.getOwnerId() != getOwnerId())))
 diff --git a/java/org/l2jmobius/gameserver/managers/FakePlayerChatManager.java b/java/org/l2jmobius/gameserver/managers/FakePlayerChatManager.java
 index d0ce21d48cfc5c286419c8f2a832cec0e46c1f2e..4c364808ce72b3679ed4bceb943b08e1399839de 100644
 --- a/java/org/l2jmobius/gameserver/managers/FakePlayerChatManager.java
@@ -962,6 +1442,28 @@ index 8b44621683c9edcf25d35c8a44028388f1401d4f..1431f681832dc2275675b9f93ebc9e0a
  		}
  	}
  	
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestCancelPostAttachment.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestCancelPostAttachment.java
+index 1d5961d8f1bd9486181300d4b764e9e0e7eacdd7..2f4609be43e715be62a30cad2f8fa9eab5bc9000 100644
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestCancelPostAttachment.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestCancelPostAttachment.java
+@@ -55,6 +55,17 @@ public class RequestCancelPostAttachment extends ClientPacket
+ 			return;
+ 		}
+ 		
++		try (var ticket = org.l2jmobius.gameserver.managers.phantom.PhantomStoreSafety.transfer(player, null))
++		{
++			if (ticket != null)
++			{
++				withReservedInventory(player);
++			}
++		}
++	}
++
++	private void withReservedInventory(Player player)
++	{
+ 		if (!getClient().getFloodProtectors().canPerformTransaction())
+ 		{
+ 			return;
 diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestDuelStart.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestDuelStart.java
 index fbe7c5c20254e33d45ebe81b037ed951509d1001..b2a32c1d0d7bfdd20c96682599bc8551a8433d09 100644
 --- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestDuelStart.java
@@ -1005,7 +1507,7 @@ index fbe7c5c20254e33d45ebe81b037ed951509d1001..b2a32c1d0d7bfdd20c96682599bc8551
  				}
  			}
 diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestFriendInvite.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestFriendInvite.java
-index de28ca27e1b46191abfa639d917856d80b3e3b41..b38cedd49a1413dfb457420306a2c39762c79b11 100644
+index de28ca27e1b46191abfa639d917856d80b3e3b41..023d0dca4a691b2f89dd46c47417655443bfeb69 100644
 --- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestFriendInvite.java
 +++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestFriendInvite.java
 @@ -23,6 +23,8 @@ package org.l2jmobius.gameserver.network.clientpackets;
@@ -1017,9 +1519,35 @@ index de28ca27e1b46191abfa639d917856d80b3e3b41..b38cedd49a1413dfb457420306a2c397
  import org.l2jmobius.gameserver.network.SystemMessageId;
  import org.l2jmobius.gameserver.network.serverpackets.FriendAddRequest;
  import org.l2jmobius.gameserver.network.serverpackets.SystemMessage;
-@@ -109,5 +111,11 @@ public class RequestFriendInvite extends ClientPacket
+@@ -46,7 +48,12 @@ public class RequestFriendInvite extends ClientPacket
+ 			return;
+ 		}
+ 		
+-		final Player friend = World.getPlayer(_name);
++		invite(player, World.getPlayer(_name));
++	}
++
++	// L2Hub: те же проверки при приглашении со страницы недавних знакомых.
++	public static void invite(Player player, Player friend)
++	{
+ 		
+ 		// Target is not found in the game.
+ 		if ((friend == null) || !friend.isOnline() || friend.isInvisible())
+@@ -98,7 +105,7 @@ public class RequestFriendInvite extends ClientPacket
+ 		if (friend.isProcessingRequest())
+ 		{
+ 			sm = new SystemMessage(SystemMessageId.C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER);
+-			sm.addString(_name);
++			sm.addString(friend.getName());
+ 			player.sendPacket(sm);
+ 			return;
+ 		}
+@@ -107,7 +114,13 @@ public class RequestFriendInvite extends ClientPacket
+ 		player.onTransactionRequest(friend);
+ 		friend.sendPacket(new FriendAddRequest(player.getName()));
  		sm = new SystemMessage(SystemMessageId.YOU_VE_REQUESTED_C1_TO_BE_ON_YOUR_FRIENDS_LIST);
- 		sm.addString(_name);
+-		sm.addString(_name);
++		sm.addString(friend.getName());
  		player.sendPacket(sm);
 +		
 +		// L2Hub: у фантома нет клиента и окна «добавить в друзья?» — отвечает сервер.
@@ -1029,6 +1557,50 @@ index de28ca27e1b46191abfa639d917856d80b3e3b41..b38cedd49a1413dfb457420306a2c397
 +		}
  	}
  }
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestGetItemFromPet.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestGetItemFromPet.java
+index c1a8c3acf185f47dbee54015fea4ea984fa5fea4..067ef8b00ede8e9262a0fcf1f3ac58558498713b 100644
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestGetItemFromPet.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestGetItemFromPet.java
+@@ -57,6 +57,17 @@ public class RequestGetItemFromPet extends ClientPacket
+ 			return;
+ 		}
+ 		
++		try (var ticket = org.l2jmobius.gameserver.managers.phantom.PhantomStoreSafety.transfer(player, null))
++		{
++			if (ticket != null)
++			{
++				withReservedInventory(player);
++			}
++		}
++	}
++
++	private void withReservedInventory(Player player)
++	{
+ 		if (!getClient().getFloodProtectors().canPerformTransaction())
+ 		{
+ 			player.sendMessage("You get items from pet too fast.");
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestGiveItemToPet.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestGiveItemToPet.java
+index 9faac3aa2379cb57a4d030a3cb643e2aa2c34314..1c233972949e481333442be442fd9c4dabe4b2a7 100644
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestGiveItemToPet.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestGiveItemToPet.java
+@@ -55,6 +55,17 @@ public class RequestGiveItemToPet extends ClientPacket
+ 			return;
+ 		}
+ 		
++		try (var ticket = org.l2jmobius.gameserver.managers.phantom.PhantomStoreSafety.transfer(player, null))
++		{
++			if (ticket != null)
++			{
++				withReservedInventory(player);
++			}
++		}
++	}
++
++	private void withReservedInventory(Player player)
++	{
+ 		if (!getClient().getFloodProtectors().canPerformTransaction())
+ 		{
+ 			player.sendMessage("You are giving items to pet too fast.");
 diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestJoinAlly.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestJoinAlly.java
 index d7af0327de4ddb2db30a17228a0cf784c9894186..5f7ddddc63b77e2433c31dc5913b9bcdf48a71ac 100644
 --- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestJoinAlly.java
@@ -1055,7 +1627,7 @@ index d7af0327de4ddb2db30a17228a0cf784c9894186..5f7ddddc63b77e2433c31dc5913b9bcd
  	}
  }
 diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestJoinParty.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestJoinParty.java
-index cda9a3cdcc2995a3de3786b51df407a7b3dca746..e7187c23947a2c4d663fa35e3fc775f81b336a74 100644
+index cda9a3cdcc2995a3de3786b51df407a7b3dca746..54eefa8685c94acc1fe8302018ccc231dfbea961 100644
 --- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestJoinParty.java
 +++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestJoinParty.java
 @@ -26,6 +26,8 @@ import org.l2jmobius.gameserver.entity.actor.Player;
@@ -1067,20 +1639,62 @@ index cda9a3cdcc2995a3de3786b51df407a7b3dca746..e7187c23947a2c4d663fa35e3fc775f8
  import org.l2jmobius.gameserver.network.SystemMessageId;
  import org.l2jmobius.gameserver.network.serverpackets.ActionFailed;
  import org.l2jmobius.gameserver.network.serverpackets.AskJoinParty;
-@@ -63,6 +65,13 @@ public class RequestJoinParty extends ClientPacket
+@@ -56,13 +58,25 @@ public class RequestJoinParty extends ClientPacket
+ 			return;
+ 		}
+ 		
+-		final Player target = World.getPlayer(_name);
++		invite(requestor, World.getPlayer(_name), PartyDistributionType.findById(_partyDistributionTypeId));
++	}
++
++	// L2Hub: приглашение из Alt+B проходит тем же путём, что /invite.
++	public static void invite(Player requestor, Player target, PartyDistributionType distribution)
++	{
+ 		if (target == null)
+ 		{
+ 			requestor.sendPacket(SystemMessageId.YOU_MUST_FIRST_SELECT_A_USER_TO_INVITE_TO_YOUR_PARTY);
  			return;
  		}
  		
 +		// L2Hub: у фантома нет клиента и окна «вступить в пати?» — приглашение принимает сервер.
 +		if (PhantomManager.getInstance().isPhantom(target) && (target != requestor))
 +		{
-+			PhantomCompanionManager.getInstance().onInvited(requestor, target, PartyDistributionType.findById(_partyDistributionTypeId));
++			PhantomCompanionManager.getInstance().onInvited(requestor, target, distribution);
 +			return;
 +		}
 +
  		if ((target.getClient() == null) || target.getClient().isDetached())
  		{
  			requestor.sendMessage("Player is in offline mode.");
+@@ -184,7 +198,7 @@ public class RequestJoinParty extends ClientPacket
+ 		
+ 		if (!requestor.isInParty())
+ 		{
+-			createNewParty(target, requestor);
++			createNewParty(target, requestor, distribution);
+ 		}
+ 		else
+ 		{
+@@ -203,7 +217,7 @@ public class RequestJoinParty extends ClientPacket
+ 	 * @param target
+ 	 * @param requestor
+ 	 */
+-	private void addTargetToParty(Player target, Player requestor)
++	private static void addTargetToParty(Player target, Player requestor)
+ 	{
+ 		final Party party = requestor.getParty();
+ 		
+@@ -246,9 +260,8 @@ public class RequestJoinParty extends ClientPacket
+ 	 * @param target
+ 	 * @param requestor
+ 	 */
+-	private void createNewParty(Player target, Player requestor)
++	private static void createNewParty(Player target, Player requestor, PartyDistributionType partyDistributionType)
+ 	{
+-		final PartyDistributionType partyDistributionType = PartyDistributionType.findById(_partyDistributionTypeId);
+ 		if (partyDistributionType == null)
+ 		{
+ 			return;
 diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestJoinPledge.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestJoinPledge.java
 index d151ce4748c7b930cd2129033eba82804a2cedf1..5d4ef2bce30fa1dfa92daaf5936f7152647652fd 100644
 --- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestJoinPledge.java
@@ -1119,6 +1733,111 @@ index d151ce4748c7b930cd2129033eba82804a2cedf1..5d4ef2bce30fa1dfa92daaf5936f7152
  		if (!player.getRequest().setRequest(target, this))
  		{
  			return;
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestPackageSend.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestPackageSend.java
+index eac95e3c672e8bb5379a2c7a0d80f9521e064a4f..77e2bd030578018ed7ffc21cdad7ae29ffdd1ec5 100644
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestPackageSend.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestPackageSend.java
+@@ -77,6 +77,17 @@ public class RequestPackageSend extends ClientPacket
+ 			return;
+ 		}
+ 		
++		try (var ticket = org.l2jmobius.gameserver.managers.phantom.PhantomStoreSafety.transfer(player, null))
++		{
++			if (ticket != null)
++			{
++				withReservedInventory(player);
++			}
++		}
++	}
++
++	private void withReservedInventory(Player player)
++	{
+ 		if (!getClient().getFloodProtectors().canPerformTransaction())
+ 		{
+ 			player.sendMessage("You are sending freight packages too fast.");
+@@ -112,6 +123,7 @@ public class RequestPackageSend extends ClientPacket
+ 		long currentAdena = player.getAdena();
+ 		int slots = 0;
+ 		
++		final var seen = new java.util.HashSet<Integer>();
+ 		final ItemContainer warehouse = new PlayerFreight(_objectId);
+ 		for (ItemHolder i : _items)
+ 		{
+@@ -123,7 +135,7 @@ public class RequestPackageSend extends ClientPacket
+ 				warehouse.deleteMe();
+ 				return;
+ 			}
+-			else if (!item.isFreightable())
++			else if (!seen.add(i.getId()) || !item.isFreightable())
+ 			{
+ 				warehouse.deleteMe();
+ 				return;
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestPostAttachment.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestPostAttachment.java
+index bde645a0ffd247d2a44ec15ce87b2552cd57091b..261bcd98c87d64ef8c65fe4eb4304324a77a39f5 100644
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestPostAttachment.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestPostAttachment.java
+@@ -111,6 +111,17 @@ public class RequestPostAttachment extends ClientPacket
+ 			return;
+ 		}
+ 		
++		try (var ticket = org.l2jmobius.gameserver.managers.phantom.PhantomStoreSafety.receiveMail(player, msg.getSenderId()))
++		{
++			if (ticket != null)
++			{
++				withReservedInventory(player, msg);
++			}
++		}
++	}
++
++	private void withReservedInventory(Player player, MailMessage msg)
++	{
+ 		if (!msg.hasAttachments())
+ 		{
+ 			return;
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestRefundItem.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestRefundItem.java
+index 3764fff4689dfae194254f7fca01f41d550eeb61..d799e71ac96dd04f48ab834845281ee1dc7ccab2 100644
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestRefundItem.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestRefundItem.java
+@@ -79,6 +79,17 @@ public class RequestRefundItem extends ClientPacket
+ 			return;
+ 		}
+ 		
++		try (var ticket = org.l2jmobius.gameserver.managers.phantom.PhantomStoreSafety.transfer(player, null))
++		{
++			if (ticket != null)
++			{
++				withReservedInventory(player);
++			}
++		}
++	}
++
++	private void withReservedInventory(Player player)
++	{
+ 		if (!getClient().getFloodProtectors().canPerformTransaction())
+ 		{
+ 			player.sendMessage("You are using refund too fast.");
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestSellItem.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestSellItem.java
+index af39806dc866568a6466efcb43f56d7746307fb8..1cd62ce38c81ff60a41bc12bd7f3a0a086026b7d 100644
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestSellItem.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestSellItem.java
+@@ -91,6 +91,17 @@ public class RequestSellItem extends ClientPacket
+ 			return;
+ 		}
+ 		
++		try (var ticket = org.l2jmobius.gameserver.managers.phantom.PhantomStoreSafety.transfer(player, null))
++		{
++			if (ticket != null)
++			{
++				withReservedInventory(player);
++			}
++		}
++	}
++
++	private void withReservedInventory(Player player)
++	{
+ 		if (!getClient().getFloodProtectors().canPerformTransaction())
+ 		{
+ 			player.sendMessage("You are selling too fast.");
 diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestSendFriendMsg.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestSendFriendMsg.java
 index 2a7650ac8eeb8f94f080b11d1e9a3618fc0b4781..133b340709eba904347b748c02d5c914ce1f86db 100644
 --- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestSendFriendMsg.java
@@ -1146,6 +1865,125 @@ index 2a7650ac8eeb8f94f080b11d1e9a3618fc0b4781..133b340709eba904347b748c02d5c914
  		targetPlayer.sendPacket(new L2FriendSay(player.getName(), _receiver, _message));
  	}
  }
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestSendPost.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestSendPost.java
+index 6c3d29081d9c60d907b2bd5cbb2c20f4e4a48766..981a0ecfcf6e00b8581872fe6089567267df3393 100644
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestSendPost.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestSendPost.java
+@@ -115,6 +115,17 @@ public class RequestSendPost extends ClientPacket
+ 			return;
+ 		}
+ 		
++		try (var ticket = org.l2jmobius.gameserver.managers.phantom.PhantomStoreSafety.transfer(player, null))
++		{
++			if (ticket != null)
++			{
++				withReservedInventory(player);
++			}
++		}
++	}
++
++	private void withReservedInventory(Player player)
++	{
+ 		if (!GeneralConfig.ALLOW_ATTACHMENTS)
+ 		{
+ 			_items = null;
+@@ -275,11 +286,12 @@ public class RequestSendPost extends ClientPacket
+ 		long fee = MESSAGE_FEE;
+ 		if (_items != null)
+ 		{
++			final var seen = new java.util.HashSet<Integer>();
+ 			for (AttachmentItem i : _items)
+ 			{
+ 				// Check validity of requested item.
+ 				final Item item = player.checkItemManipulation(i.getObjectId(), i.getCount(), "attach");
+-				if ((item == null) || !item.isTradeable() || item.isEquipped())
++				if ((item == null) || !seen.add(i.getObjectId()) || !item.isTradeable() || item.isEquipped())
+ 				{
+ 					player.sendPacket(SystemMessageId.THE_ITEM_THAT_YOU_RE_TRYING_TO_SEND_CANNOT_BE_FORWARDED_BECAUSE_IT_ISN_T_PROPER);
+ 					return false;
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/SendWareHouseDepositList.java b/java/org/l2jmobius/gameserver/network/clientpackets/SendWareHouseDepositList.java
+index 73ca9cf10b6e2f0346fb9bd9203772723467662c..a3e46ecc21ef97c05c36640632ae90b4c80d19c1 100644
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/SendWareHouseDepositList.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/SendWareHouseDepositList.java
+@@ -86,6 +86,17 @@ public class SendWareHouseDepositList extends ClientPacket
+ 			return;
+ 		}
+ 		
++		try (var ticket = org.l2jmobius.gameserver.managers.phantom.PhantomStoreSafety.transfer(player, null))
++		{
++			if (ticket != null)
++			{
++				withReservedInventory(player);
++			}
++		}
++	}
++
++	private void withReservedInventory(Player player)
++	{
+ 		if (!getClient().getFloodProtectors().canPerformTransaction())
+ 		{
+ 			player.sendMessage("You are depositing items too fast.");
+@@ -126,6 +137,13 @@ public class SendWareHouseDepositList extends ClientPacket
+ 			return;
+ 		}
+ 		
++		// Проверяем весь список до комиссии, в том числе повтор одного объекта.
++		if (player.getActiveTradeList() != null)
++		{
++			player.sendPacket(SystemMessageId.YOU_ARE_ALREADY_TRADING_WITH_SOMEONE);
++			return;
++		}
++		final var seen = new java.util.HashSet<Integer>();
+ 		// Freight price from config or normal price per item slot (30).
+ 		final long fee = _items.size() * 30;
+ 		long currentAdena = player.getAdena();
+@@ -139,6 +157,12 @@ public class SendWareHouseDepositList extends ClientPacket
+ 				return;
+ 			}
+ 			
++			if (!seen.add(itemHolder.getId()) || !item.isDepositable(isPrivate) || !item.isAvailable(player, true, isPrivate))
++			{
++				player.sendPacket(SystemMessageId.INCORRECT_ITEM);
++				return;
++			}
++
+ 			// Calculate needed adena and slots.
+ 			if (item.getId() == ADENA_ID)
+ 			{
+@@ -169,11 +193,6 @@ public class SendWareHouseDepositList extends ClientPacket
+ 			return;
+ 		}
+ 		
+-		// Get current tradelist if any.
+-		if (player.getActiveTradeList() != null)
+-		{
+-			return;
+-		}
+ 		
+ 		// Proceed to the transfer.
+ 		final InventoryUpdate playerIU = new InventoryUpdate();
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/SendWareHouseWithDrawList.java b/java/org/l2jmobius/gameserver/network/clientpackets/SendWareHouseWithDrawList.java
+index e54d2007920f13372b45705e0060492a5a1e3465..b3bf30221c725cc2b283a828d9a8d89a1d8d9c06 100644
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/SendWareHouseWithDrawList.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/SendWareHouseWithDrawList.java
+@@ -85,6 +85,17 @@ public class SendWareHouseWithDrawList extends ClientPacket
+ 			return;
+ 		}
+ 		
++		try (var ticket = org.l2jmobius.gameserver.managers.phantom.PhantomStoreSafety.transfer(player, null))
++		{
++			if (ticket != null)
++			{
++				withReservedInventory(player);
++			}
++		}
++	}
++
++	private void withReservedInventory(Player player)
++	{
+ 		if (!getClient().getFloodProtectors().canPerformTransaction())
+ 		{
+ 			player.sendMessage("You are withdrawing items too fast.");
 diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/TradeRequest.java b/java/org/l2jmobius/gameserver/network/clientpackets/TradeRequest.java
 index d2849599b5d0de22cd98d2ada5d578e29a8ef56d..dbd746b3d2836ecab7e475780fd03bbbe59244e4 100644
 --- a/java/org/l2jmobius/gameserver/network/clientpackets/TradeRequest.java
@@ -1171,6 +2009,198 @@ index d2849599b5d0de22cd98d2ada5d578e29a8ef56d..dbd746b3d2836ecab7e475780fd03bbb
 +		}
  	}
  }
+diff --git a/java/org/l2jmobius/gameserver/network/holders/TradeList.java b/java/org/l2jmobius/gameserver/network/holders/TradeList.java
+index 5d0bffb22d5fe63e933543f2d67c41f10a37e54c..9174c9bab97537e4372af2feae6f6b6e14153dd3 100644
+--- a/java/org/l2jmobius/gameserver/network/holders/TradeList.java
++++ b/java/org/l2jmobius/gameserver/network/holders/TradeList.java
+@@ -35,6 +35,9 @@ import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
+ import org.l2jmobius.gameserver.entity.item.instance.Item;
+ import org.l2jmobius.gameserver.entity.itemcontainer.PlayerInventory;
+ import org.l2jmobius.gameserver.managers.PunishmentManager;
++import org.l2jmobius.gameserver.managers.phantom.PhantomPrivateStore;
++import org.l2jmobius.gameserver.managers.phantom.PhantomRecent;
++import org.l2jmobius.gameserver.managers.phantom.PhantomStoreSafety;
+ import org.l2jmobius.gameserver.network.SystemMessageId;
+ import org.l2jmobius.gameserver.network.serverpackets.InventoryUpdate;
+ import org.l2jmobius.gameserver.network.serverpackets.StatusUpdate;
+@@ -388,6 +391,7 @@ public class TradeList
+ 			}
+ 			
+ 			// Synchronization order to avoid deadlock.
++			boolean exchanged = false;
+ 			TradeList sync1;
+ 			TradeList sync2;
+ 			if (getOwner().getObjectId() > partnerList.getOwner().getObjectId())
+@@ -405,17 +409,27 @@ public class TradeList
+ 			{
+ 				synchronized (sync2)
+ 				{
++					// Пока ждали оба списка, обмен мог завершиться или быть отменён.
++					if (_locked || partnerList.isLocked() || (_owner.getActiveTradeList() != this)
++						|| (_partner.getActiveTradeList() != partnerList) || (partnerList.getPartner() != _owner))
++					{
++						return false;
++					}
+ 					_confirmed = true;
+ 					if (partnerList.isConfirmed())
+ 					{
+-						partnerList.lock();
+-						lock();
+-						if (!partnerList.validate() || !validate())
++						try (var ticket = PhantomStoreSafety.transfer(_owner, partnerList.getOwner()))
+ 						{
+-							return false;
++							partnerList.lock();
++							lock();
++							if ((ticket == null) || !partnerList.validate() || !validate())
++							{
++								_owner.cancelActiveTrade();
++								return false;
++							}
++
++							exchanged = doExchange(partnerList);
+ 						}
+-						
+-						doExchange(partnerList);
+ 					}
+ 					else
+ 					{
+@@ -423,6 +437,11 @@ public class TradeList
+ 					}
+ 				}
+ 			}
++			// Только после снятия резерва и обоих замков обмена.
++			if (exchanged)
++			{
++				PhantomRecent.trade(_owner, partnerList.getOwner(), null);
++			}
+ 		}
+ 		else
+ 		{
+@@ -581,8 +600,9 @@ public class TradeList
+ 	 * Proceeds with trade
+ 	 * @param partnerList
+ 	 */
+-	private void doExchange(TradeList partnerList)
++	private boolean doExchange(TradeList partnerList)
+ 	{
++		final boolean hasItems = !_items.isEmpty() || !partnerList._items.isEmpty();
+ 		boolean success = false;
+ 		
+ 		// Check weight and slots.
+@@ -603,8 +623,8 @@ public class TradeList
+ 			final InventoryUpdate partnerIU = new InventoryUpdate();
+ 			
+ 			// Transfer items
+-			partnerList.TransferItems(_owner, partnerIU, ownerIU);
+-			TransferItems(partnerList.getOwner(), ownerIU, partnerIU);
++			success = partnerList.TransferItems(_owner, partnerIU, ownerIU)
++				&& TransferItems(partnerList.getOwner(), ownerIU, partnerIU);
+ 			_owner.sendInventoryUpdate(ownerIU);
+ 			_partner.sendInventoryUpdate(partnerIU);
+ 			
+@@ -619,13 +639,19 @@ public class TradeList
+ 			playerSU = new StatusUpdate(_partner);
+ 			playerSU.addAttribute(StatusUpdate.CUR_LOAD, _partner.getCurrentLoad());
+ 			_partner.sendPacket(playerSU);
+-			
+-			success = true;
+ 		}
+ 		
+ 		// Finish the trade
+-		partnerList.getOwner().onTradeFinish(success);
+-		_owner.onTradeFinish(success);
++		if (success)
++		{
++			partnerList.getOwner().onTradeFinish(true);
++			_owner.onTradeFinish(true);
++		}
++		else
++		{
++			_owner.cancelActiveTrade();
++		}
++		return success && hasItems;
+ 	}
+ 	
+ 	/**
+@@ -634,7 +660,17 @@ public class TradeList
+ 	 * @param items
+ 	 * @return int: result of trading. 0 - ok, 1 - canceled (no adena), 2 - failed (item error)
+ 	 */
+-	public synchronized int privateStoreBuy(Player player, Set<RequestTrade> items)
++	public int privateStoreBuy(Player player, Set<RequestTrade> items)
++	{
++		final int result = buyLocked(player, items);
++		if (result == 0)
++		{
++			PhantomRecent.trade(_owner, player, items);
++		}
++		return result;
++	}
++
++	private synchronized int buyLocked(Player player, Set<RequestTrade> items)
+ 	{
+ 		if (_locked)
+ 		{
+@@ -753,6 +789,21 @@ public class TradeList
+ 			return 1;
+ 		}
+ 		
++		if (PhantomPrivateStore.active(_owner, player))
++		{
++			final long payment = totalPrice;
++			return PhantomPrivateStore.settle(this, player, items, false, payment, () -> finishPurchase(player, items, payment) == 0) ? 0 : 1;
++		}
++		try (var ticket = PhantomStoreSafety.transfer(player, _owner))
++		{
++			return ticket == null ? 1 : finishPurchase(player, items, totalPrice);
++		}
++	}
++
++	private int finishPurchase(Player player, Set<RequestTrade> items, long totalPrice)
++	{
++		final PlayerInventory ownerInventory = _owner.getInventory();
++		final PlayerInventory playerInventory = player.getInventory();
+ 		if (!playerInventory.reduceAdena(ItemProcessType.BUY, totalPrice, player, _owner))
+ 		{
+ 			player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+@@ -856,13 +907,35 @@ public class TradeList
+ 	 * @param items
+ 	 * @return : boolean true if success
+ 	 */
+-	public synchronized boolean privateStoreSell(Player player, RequestTrade[] items)
++	public boolean privateStoreSell(Player player, RequestTrade[] items)
++	{
++		final boolean result = sellLocked(player, items);
++		if (result)
++		{
++			PhantomRecent.trade(_owner, player, null);
++		}
++		return result;
++	}
++
++	private synchronized boolean sellLocked(Player player, RequestTrade[] items)
+ 	{
+ 		if (_locked || !_owner.isOnline() || !player.isOnline())
+ 		{
+ 			return false;
+ 		}
+ 		
++		if (PhantomPrivateStore.active(_owner, player))
++		{
++			return PhantomPrivateStore.settle(this, player, java.util.Arrays.asList(items), true, -1, () -> finishSale(player, items));
++		}
++		try (var ticket = PhantomStoreSafety.transfer(player, _owner))
++		{
++			return (ticket != null) && finishSale(player, items);
++		}
++	}
++
++	private boolean finishSale(Player player, RequestTrade[] items)
++	{
+ 		boolean ok = false;
+ 		
+ 		final PlayerInventory ownerInventory = _owner.getInventory();
 diff --git a/java/org/l2jmobius/gameserver/network/serverpackets/FakePlayerInfo.java b/java/org/l2jmobius/gameserver/network/serverpackets/FakePlayerInfo.java
 index ec70981fd41b0f2cf932669be3f5b3e4c9bda50d..814fe369231de1c8217ac688aa6d6bd889506da9 100644
 --- a/java/org/l2jmobius/gameserver/network/serverpackets/FakePlayerInfo.java

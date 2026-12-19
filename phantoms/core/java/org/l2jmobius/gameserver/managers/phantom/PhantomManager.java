@@ -82,6 +82,7 @@ public class PhantomManager
 	 */
 	public void onServerStart()
 	{
+		PhantomCompat.checkTownSchema();
 		// Живой мир (L2HubWorld.ini, docs/WORLD.md) — не зависит от фантомов: поручения дня и прочее. Его сбой не должен остановить фантомов.
 		try
 		{
@@ -397,6 +398,43 @@ public class PhantomManager
 		phantom.setOnlineStatus(true, false);
 		enterWorld(phantom, template, location);
 		return phantom;
+	}
+
+	/** Старая сумка заблокирована. Выгружаем только этот экземпляр пешки, когда база снова отвечает. */
+	void reloadAfterDeal(Player player)
+	{
+		final PhantomTemplate template = _phantoms.get(player.getObjectId());
+		if (template == null)
+		{
+			return;
+		}
+		ThreadPool.schedule(() ->
+		{
+			if ((World.getPlayer(player.getObjectId()) != player) || !PhantomTownStop.needsReload(player))
+			{
+				return;
+			}
+			try (Connection con = DatabaseFactory.getConnection())
+			{
+				if (!con.isValid(2))
+				{
+					reloadAfterDeal(player);
+					return;
+				}
+			}
+			catch (Exception e)
+			{
+				reloadAfterDeal(player);
+				return;
+			}
+			synchronized (this)
+			{
+				if (getPhantom(template) == player)
+				{
+					despawnHunter(template);
+				}
+			}
+		}, 5000);
 	}
 
 	/**

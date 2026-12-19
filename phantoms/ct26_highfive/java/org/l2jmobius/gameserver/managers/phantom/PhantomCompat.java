@@ -435,6 +435,53 @@ public final class PhantomCompat
 		player.rechargeShots(true, true);
 	}
 
+	public static final boolean MARKET_GEAR = true;
+
+	static void checkTownSchema()
+	{
+		PhantomTownSchema.start();
+	}
+
+	static String augmentReport(Player player, boolean en)
+	{
+		return PhantomAugment.report(player, en);
+	}
+
+	static boolean keepStone(Item item)
+	{
+		return PhantomAugment.keep(item);
+	}
+
+	static PhantomTownStop.Errand townErrands(Player player, PhantomTownStop.Shopping purchases)
+	{
+		return new PhantomTownErrands(player, purchases);
+	}
+
+	static PhantomTownStop.Errand gemTrip(Player player)
+	{
+		return PhantomGemTrip.start(player);
+	}
+
+	static double weaponRank(Player player, Item item)
+	{
+		return PhantomEquipment.weapon(player, item);
+	}
+
+	static double jewelRank(Player player, Item item, boolean equip)
+	{
+		return PhantomEquipment.jewel(player, item, equip);
+	}
+
+	static int setRank(Player player, Item item, int slot, Item current)
+	{
+		return PhantomArmorSets.rank(player, item, slot, current);
+	}
+
+	static String setReport(Player player, boolean en)
+	{
+		return PhantomArmorSets.report(player, en);
+	}
+
 	public static int expertiseLevel(Player player)
 	{
 		return player.getExpertiseLevel();

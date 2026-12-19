@@ -432,6 +432,53 @@ public final class PhantomCompat
 	 * Грейд персонажа по уровню (что носит охотник, какой свиток в бонусе .daily), как у игроков H5 — D с 20, C с 40, B с 52, A с 61, S с 76.
 	 * Expertise (239) у Classic нет ни в одном дереве скиллов, штрафа за грейд Mobius не считает — живой носит любой грейд, на какой хватит адены.
 	 */
+	public static final boolean MARKET_GEAR = false;
+
+	static void checkTownSchema()
+	{
+		// Прямой расчёт с базой включается только на High Five.
+	}
+
+	static String augmentReport(Player player, boolean en)
+	{
+		return "";
+	}
+
+	static boolean keepStone(Item item)
+	{
+		return false;
+	}
+
+	static PhantomTownStop.Errand townErrands(Player player, PhantomTownStop.Shopping purchases)
+	{
+		return null;
+	}
+
+	static PhantomTownStop.Errand gemTrip(Player player)
+	{
+		return null;
+	}
+
+	static double weaponRank(Player player, Item item)
+	{
+		return 0;
+	}
+
+	static double jewelRank(Player player, Item item, boolean equip)
+	{
+		return 0;
+	}
+
+	static int setRank(Player player, Item item, int slot, Item current)
+	{
+		return -1;
+	}
+
+	static String setReport(Player player, boolean en)
+	{
+		return "";
+	}
+
 	public static int expertiseLevel(Player player)
 	{
 		final int level = player.getLevel();

@@ -65,6 +65,8 @@ final class PhantomEnchant
 		NORMAL,
 		/** Сначала лавки: есть подходящая — заточка ждёт похода на рынок ({@link PhantomEnchantMarket#defer}), нет — выдача. */
 		MARKET,
+		/** После похода по магазинам — только свои свитки или сделка с частной лавкой. */
+		WALK,
 		/** Только свитки из сумки: сразу после покупки в лавке. */
 		OWNED,
 		/** Из купленной партии у прилавка тратим только один свиток, остальные на потом. */
@@ -120,13 +122,13 @@ final class PhantomEnchant
 				break;
 			}
 			// Раздел 4.158: в лавках Гирана есть свиток не дороже сегодняшней цены и в пределах бюджета — заточка ждёт похода на рынок, выдачи нет.
-			final String store = (!owned && (mode == Mode.MARKET)) ? PhantomEnchantMarket.defer(player, scrollId, price, budget) : null;
+			final String store = (!owned && ((mode == Mode.MARKET) || ((mode == Mode.WALK) && PhantomEnchantMarket.turn()))) ? PhantomEnchantMarket.defer(player, scrollId, price, budget, mode == Mode.WALK) : null;
 			if (store != null)
 			{
 				done.add(store);
 				break;
 			}
-			if (!owned && (price > budget))
+			if (!owned && ((mode == Mode.WALK) || (price > budget)))
 			{
 				break;
 			}
@@ -246,14 +248,14 @@ final class PhantomEnchant
 	static Item next(Player player, int temper)
 	{
 		final Item weapon = player.getInventory().getPaperdollItem(Inventory.PAPERDOLL_RHAND);
-		if ((weapon != null) && (scrollId(weapon) != 0) && (weapon.getEnchantLevel() < target(temper, true)) && !PhantomClanStock.isLoan(player, weapon))
+		if ((weapon != null) && (!PhantomHuntersConfig.HUNTER_AUGMENT || !weapon.isAugmented()) && (scrollId(weapon) != 0) && (weapon.getEnchantLevel() < target(temper, true)) && !PhantomClanStock.isLoan(player, weapon))
 		{
 			return weapon;
 		}
 		for (int slot : ARMOR_SLOTS)
 		{
 			final Item armor = player.getInventory().getPaperdollItem(slot);
-			if ((armor != null) && (scrollId(armor) != 0) && (armor.getEnchantLevel() < target(temper, false)) && !PhantomClanStock.isLoan(player, armor))
+			if ((armor != null) && (!PhantomHuntersConfig.HUNTER_AUGMENT || !armor.isAugmented()) && (scrollId(armor) != 0) && (armor.getEnchantLevel() < target(temper, false)) && !PhantomClanStock.isLoan(player, armor))
 			{
 				return armor;
 			}

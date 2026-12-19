@@ -26,7 +26,7 @@ def java_source():
     craft = (JAVA / "PhantomCraft.java").read_text(encoding="utf-8")
     parts = re.findall(r"private static final int(?:\[\])? (?:CRAFTER_CLASSES|CREATE_ITEM) = [^;]+;", craft)
     parts.extend(method(craft, sig) for sig in (
-        "private static boolean isCrafter(", "private static int createItemLevel(", "static RecipeList leatherRecipe(",
+        "static boolean isCrafter(", "static int createItemLevel(", "static RecipeList leatherRecipe(",
     ))
     src = WORLD.replace("/* рецепт */", "\n".join(parts))
     market = (JAVA / "PhantomMarket.java").read_text(encoding="utf-8")
@@ -361,6 +361,7 @@ class TradeList {
         return true;
     }
 }
+class PhantomTownStop {static boolean needsReload(Player player){return false;}}
 class PhantomManager {
     static PhantomManager getInstance() { return new PhantomManager(); }
     boolean isPhantom(Player p) { return p.phantom; }

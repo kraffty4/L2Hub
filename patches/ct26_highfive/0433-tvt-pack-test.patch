@@ -1,0 +1,151 @@
+L2Hub: самопроверка командного боя с отдельными пределами и наградами.
+
+diff --git a/dist/game/data/scripts/custom/L2HubPackTest/L2HubPackTest.java b/dist/game/data/scripts/custom/L2HubPackTest/L2HubPackTest.java
+index a484181e323257be8f43bb7dabcec579fbba0076..de964017c32fdf23ddd78103d3333239934f05c8 100644
+--- a/dist/game/data/scripts/custom/L2HubPackTest/L2HubPackTest.java
++++ b/dist/game/data/scripts/custom/L2HubPackTest/L2HubPackTest.java
+@@ -55,6 +55,7 @@ import org.l2jmobius.gameserver.managers.phantom.PhantomBufferSets;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomCompanionManager;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomCompat;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomData;
++import org.l2jmobius.gameserver.managers.phantom.PhantomEvents;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomHunterManager;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomHunterParty;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomManager;
+@@ -1699,6 +1700,9 @@ public class L2HubPackTest
+ 
+ 	private static void events(List<Player> spare) throws Exception
+ 	{
++		// На время сценария общий нулевой предел останавливает автозапись, ручной набор остаётся доступен.
++		final int tvtLimit = PhantomEvents.getTvtLimit();
++		PhantomEvents.setTvtLimit(-1);
+ 		final int hunterLimit = PhantomHuntersConfig.HUNTER_PVP_EVENT_MAX;
+ 		PhantomHuntersConfig.HUNTER_PVP_EVENT_MAX = 0; // Сами охотники не записываются: только те, кого записал тест.
+ 		try
+@@ -1711,6 +1715,7 @@ public class L2HubPackTest
+ 		}
+ 		finally
+ 		{
++			PhantomEvents.setTvtLimit(tvtLimit);
+ 			PhantomHuntersConfig.HUNTER_PVP_EVENT_MAX = hunterLimit;
+ 			L2HubPvpEvents.TEST_LIVE.clear();
+ 		}
+@@ -1934,34 +1939,38 @@ public class L2HubPackTest
+ 
+ 		script.onEvent("EndFight", null, null);
+ 
+-		rewarded(name + ": live winner", winner, before[0], minutes, true, true);
+-		rewarded(name + ": live loser", loser, before[1], minutes, false, true);
++		final long prize = "TvT".equals(name) ? ((ItemHolder) scriptField(script, "REWARD")).getCount() : -1;
++		rewarded(prize, name + ": live winner", winner, before[0], minutes, true, true);
++		rewarded(prize, name + ": live loser", loser, before[1], minutes, false, true);
+ 		if (winnerHunter != null)
+ 		{
+-			rewarded(name + ": hunter winner", winnerHunter, before[2], minutes, true, false);
++			rewarded(prize, name + ": hunter winner", winnerHunter, before[2], minutes, true, false);
+ 		}
+-		rewarded(name + ": hunter loser", loserHunter, before[3], minutes, false, false);
++		rewarded(prize, name + ": hunter loser", loserHunter, before[3], minutes, false, false);
+ 
+ 		check(name + ": everyone back from the arena", waitFor(20, () -> all.stream().noneMatch(Player::isOnEvent)));
+ 		check(name + ": over, " + status(script)[0], status(script)[0].equals("INACTIVE"));
+ 		L2HubPvpEvents.TEST_LIVE.clear();
+ 	}
+ 
+-	private static void rewarded(String who, Player player, long[] before, int minutes, boolean won, boolean live)
++	private static void rewarded(long tvtPrize, String who, Player player, long[] before, int minutes, boolean won, boolean live)
+ 	{
+ 		final int level = (int) before[0];
+ 		final long adena = player.getAdena() - before[1];
+ 		final long exp = player.getExp() - before[2];
+ 		final long armor = count(player, L2HubPvpEvents.rewardScroll(level, false)) - before[3];
+ 		final long weapon = count(player, L2HubPvpEvents.rewardScroll(level, true)) - before[4];
+-		final long wantAdena = L2HubPvpEvents.rewardAdena(level, minutes, won);
+-		final long wantExp = live ? L2HubPvpEvents.rewardExp(level, minutes, won) : 0;
+-		check(who + " (" + level + ") adena +" + adena + ", wanted " + wantAdena + (won ? " and the prize" : ""), won ? adena > wantAdena || (!live && (adena == wantAdena)) : adena == wantAdena);
++		final boolean tvt = tvtPrize >= 0;
++		final L2HubPvpEvents.RewardCheck reward = L2HubPvpEvents.rewardCheck(tvt, level, minutes, won);
++		final long wantAdena = reward.adena() + ((tvt && won) ? tvtPrize : 0);
++		final long wantExp = live ? reward.exp() : 0;
++		final boolean otherPrize = won && !tvt;
++		check(who + " (" + level + ") adena +" + adena + ", wanted " + wantAdena + (otherPrize ? " and the prize" : ""), otherPrize ? adena > wantAdena || (!live && (adena == wantAdena)) : adena == wantAdena);
+ 		check(who + " exp +" + exp + ", wanted " + wantExp, Math.abs(exp - wantExp) <= 1);
+-		final int wantScrolls = live && won ? 1 : 0;
++		final int wantScrolls = live && won && reward.scrolls() ? 1 : 0;
+ 		check(who + " scrolls: armor " + armor + ", weapon " + weapon + ", wanted " + wantScrolls + " each", (armor == wantScrolls) && (weapon == wantScrolls));
+ 		final long medals = count(player, L2HubPvpEvents.MEDAL_ITEM) - before[5];
+-		final int wantMedals = live ? L2HubPvpEvents.rewardMedals(minutes, won) : 0;
++		final int wantMedals = live && !org.l2jmobius.gameserver.managers.world.X10World.enabled() ? reward.medals() : 0;
+ 		check(who + " medals +" + medals + ", wanted " + wantMedals, medals == wantMedals);
+ 	}
+ 
+@@ -3000,12 +3009,14 @@ public class L2HubPackTest
+ 				break;
+ 			}
+ 		}
++		final int tvtLimit = PhantomEvents.getTvtLimit();
++		PhantomEvents.setTvtLimit(-1);
+ 		PhantomHuntersConfig.HUNTER_PVP_EVENTS = true;
+ 		PhantomHuntersConfig.HUNTER_PVP_EVENT_MAX = 100;
+ 		PhantomHuntersConfig.HUNTER_PVP_EVENT_CHANCE = 100;
+-		((Event) script).eventStart(null);
+ 		try
+ 		{
++			((Event) script).eventStart(null);
+ 			final Player hunter = fighter(spare, 50);
+ 			final List<Player> one = List.of(hunter);
+ 			for (int i = 0; (i < 60) && !hunter.isRegisteredOnEvent(); i++)
+@@ -3030,10 +3041,11 @@ public class L2HubPackTest
+ 		}
+ 		finally
+ 		{
+-			((Event) script).eventStop();
++			PhantomEvents.setTvtLimit(tvtLimit);
+ 			PhantomHuntersConfig.HUNTER_PVP_EVENTS = enabled;
+ 			PhantomHuntersConfig.HUNTER_PVP_EVENT_MAX = max;
+ 			PhantomHuntersConfig.HUNTER_PVP_EVENT_CHANCE = chance;
++			((Event) script).eventStop();
+ 		}
+ 	}
+ }
+diff --git a/dist/game/data/scripts/custom/L2HubPvpEvents/L2HubPvpEvents.java b/dist/game/data/scripts/custom/L2HubPvpEvents/L2HubPvpEvents.java
+index 3d48c6a14359ee46da765ec969c26297dcf5cc1f..09dd12ce1c1abce3616cc470c0d8f528f855b413 100644
+--- a/dist/game/data/scripts/custom/L2HubPvpEvents/L2HubPvpEvents.java
++++ b/dist/game/data/scripts/custom/L2HubPvpEvents/L2HubPvpEvents.java
+@@ -528,6 +528,22 @@ public class L2HubPvpEvents
+ 		finish(participants, winners, scores, minutes, instanceId, false);
+ 	}
+ 
++	/** Дополнительная награда для сверки L2HubPackTest. Приз скрипта за победу считается отдельно. */
++	public record RewardCheck(long adena, long exp, int medals, boolean scrolls)
++	{
++	}
++
++	public static RewardCheck rewardCheck(boolean tvt, int level, int minutes, boolean winner)
++	{
++		final Rewards rules = tvt ? TEAM : COMMON;
++		if (rules.mobs() <= 0)
++		{
++			return new RewardCheck(0, 0, 0, false);
++		}
++		final double units = rules.units(minutes, winner);
++		return new RewardCheck(rewardAdena(level, units), rewardExp(level, units), rules.medalCount(minutes, winner), rules.scrolls());
++	}
++
+ 	public static void finish(Set<Player> participants, Collection<Player> winners, Map<Player, Integer> scores, int minutes, int instanceId, boolean team)
+ 	{
+ 		final Rewards rewards = team ? TEAM : COMMON;
+diff --git a/dist/game/data/scripts/custom/events/TeamVsTeam/TvT.java b/dist/game/data/scripts/custom/events/TeamVsTeam/TvT.java
+index e94cb0abd62dd4d38f75212c1249c9adcb18cebb..9038941f81c123524658425397dabed7a479ffbc 100644
+--- a/dist/game/data/scripts/custom/events/TeamVsTeam/TvT.java
++++ b/dist/game/data/scripts/custom/events/TeamVsTeam/TvT.java
+@@ -915,7 +915,8 @@ public class TvT extends Event
+ 			return false;
+ 		}
+ 		
+-		if (L2HubPvpEvents.full(PLAYER_LIST, player, MAXIMUM_PARTICIPANT_COUNT, HUNTER_MAX < 0 ? RESERVED_SLOTS : Math.max(RESERVED_SLOTS, MAXIMUM_PARTICIPANT_COUNT - HUNTER_MAX))) // L2Hub: резерв мест
++		final int limit = org.l2jmobius.gameserver.managers.phantom.PhantomEvents.getTvtLimit();
++		if (L2HubPvpEvents.full(PLAYER_LIST, player, MAXIMUM_PARTICIPANT_COUNT, limit < 0 ? RESERVED_SLOTS : Math.max(RESERVED_SLOTS, MAXIMUM_PARTICIPANT_COUNT - limit))) // L2Hub: резерв мест
+ 		{
+ 			player.sendMessage("There are too many players registered on the event.");
+ 			return false;

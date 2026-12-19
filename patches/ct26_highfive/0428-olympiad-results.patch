@@ -1,0 +1,69 @@
+L2Hub: при ничьей в личном бою учитываем её у обоих участников. В olympiad.csv пишем имена обоих в столбцы Player1 и Player2, сохраняя порядок следующих полей.
+
+diff --git a/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadGameNormal.java b/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadGameNormal.java
+index 9f14ef82cab81bb7a0d6d8530a662640ed762249..3950c166864f338021804c407b5e092df8f78b3f 100644
+--- a/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadGameNormal.java
++++ b/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadGameNormal.java
+@@ -366,7 +366,7 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame
+ 						
+ 						if (OlympiadConfig.OLYMPIAD_LOG_FIGHTS)
+ 						{
+-							LOGGER_OLYMPIAD.info(_playerOne.getName() + " default," + _playerOne + "," + _playerTwo + ",0,0,0,0," + points + "," + getType());
++							LOGGER_OLYMPIAD.info(_playerOne.getName() + " default," + _playerOne.getName() + "," + _playerTwo.getName() + ",0,0,0,0," + points + "," + getType());
+ 						}
+ 					}
+ 					catch (Exception e)
+@@ -394,7 +394,7 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame
+ 						
+ 						if (OlympiadConfig.OLYMPIAD_LOG_FIGHTS)
+ 						{
+-							LOGGER_OLYMPIAD.info(_playerTwo.getName() + " default," + _playerOne + "," + _playerTwo + ",0,0,0,0," + points + "," + getType());
++							LOGGER_OLYMPIAD.info(_playerTwo.getName() + " default," + _playerOne.getName() + "," + _playerTwo.getName() + ",0,0,0,0," + points + "," + getType());
+ 						}
+ 					}
+ 					catch (Exception e)
+@@ -447,7 +447,7 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame
+ 					
+ 					if (OlympiadConfig.OLYMPIAD_LOG_FIGHTS)
+ 					{
+-						LOGGER_OLYMPIAD.info(_playerTwo.getName() + " crash," + _playerOne + "," + _playerTwo + ",0,0,0,0," + pointDiff + "," + getType());
++						LOGGER_OLYMPIAD.info(_playerTwo.getName() + " crash," + _playerOne.getName() + "," + _playerTwo.getName() + ",0,0,0,0," + pointDiff + "," + getType());
+ 					}
+ 					
+ 					// Notify to scripts
+@@ -476,7 +476,7 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame
+ 					
+ 					if (OlympiadConfig.OLYMPIAD_LOG_FIGHTS)
+ 					{
+-						LOGGER_OLYMPIAD.info(_playerOne.getName() + " crash," + _playerOne + "," + _playerTwo + ",0,0,0,0," + pointDiff + "," + getType());
++						LOGGER_OLYMPIAD.info(_playerOne.getName() + " crash," + _playerOne.getName() + "," + _playerTwo.getName() + ",0,0,0,0," + pointDiff + "," + getType());
+ 					}
+ 					
+ 					// Notify to scripts
+@@ -501,7 +501,7 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame
+ 					
+ 					if (OlympiadConfig.OLYMPIAD_LOG_FIGHTS)
+ 					{
+-						LOGGER_OLYMPIAD.info("both crash," + _playerOne.getName() + "," + _playerOne + ",0,0,0,0," + _playerTwo + "," + pointDiff + "," + getType());
++						LOGGER_OLYMPIAD.info("both crash," + _playerOne.getName() + "," + _playerTwo.getName() + ",0,0,0,0," + pointDiff + "," + getType());
+ 					}
+ 				}
+ 				
+@@ -642,6 +642,8 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame
+ 			{
+ 				// Save Fight Result
+ 				saveResults(_playerOne, _playerTwo, 0, _startTime, _fightTime, getType());
++				_playerOne.updateStat(COMP_DRAWN, 1);
++				_playerTwo.updateStat(COMP_DRAWN, 1);
+ 				
+ 				sm = new SystemMessage(SystemMessageId.THERE_IS_NO_VICTOR_THE_MATCH_ENDS_IN_A_TIE);
+ 				stadium.broadcastPacket(sm);
+@@ -678,7 +680,7 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame
+ 			
+ 			if (OlympiadConfig.OLYMPIAD_LOG_FIGHTS)
+ 			{
+-				LOGGER_OLYMPIAD.info(winner + "," + _playerOne.getName() + "," + _playerOne + "," + _playerTwo + "," + playerOneHp + "," + playerTwoHp + "," + _damageP1 + "," + _damageP2 + "," + pointDiff + "," + getType());
++				LOGGER_OLYMPIAD.info(winner + "," + _playerOne.getName() + "," + _playerTwo.getName() + "," + playerOneHp + "," + playerTwoHp + "," + _damageP1 + "," + _damageP2 + "," + pointDiff + "," + getType());
+ 			}
+ 		}
+ 		catch (Exception e)

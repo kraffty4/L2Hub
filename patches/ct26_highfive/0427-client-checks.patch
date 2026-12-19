@@ -1,0 +1,141 @@
+diff --git a/dist/game/data/scripts/handlers/bypass/npc/ItemAuctionLink.java b/dist/game/data/scripts/handlers/bypass/npc/ItemAuctionLink.java
+index 50e259e9872550c3aa598e6bd624d8e9c2d270f5..5478a4c64e27b66e1b481453d66c78b13622b045 100644
+--- a/dist/game/data/scripts/handlers/bypass/npc/ItemAuctionLink.java
++++ b/dist/game/data/scripts/handlers/bypass/npc/ItemAuctionLink.java
+@@ -77,7 +77,7 @@ public class ItemAuctionLink implements IBypassHandler
+ 			final String cmd = st.nextToken();
+ 			if ("show".equalsIgnoreCase(cmd))
+ 			{
+-				if (!player.getClient().getFloodProtectors().canUseItemAuction())
++				if (!player.clientAllows(client -> client.getFloodProtectors().canUseItemAuction()))
+ 				{
+ 					return false;
+ 				}
+diff --git a/dist/game/data/scripts/handlers/chat/channels/ChatHeroVoice.java b/dist/game/data/scripts/handlers/chat/channels/ChatHeroVoice.java
+index 899a21b62c55097f7c76f80e94180e21967eec90..7a75c46b0fda1ce90bd92e614fc5e7041494fd0c 100644
+--- a/dist/game/data/scripts/handlers/chat/channels/ChatHeroVoice.java
++++ b/dist/game/data/scripts/handlers/chat/channels/ChatHeroVoice.java
+@@ -58,7 +58,7 @@ public class ChatHeroVoice implements IChatHandler
+ 			return;
+ 		}
+ 		
+-		if (!activeChar.getClient().getFloodProtectors().canUseHeroVoice())
++		if (!activeChar.clientAllows(client -> client.getFloodProtectors().canUseHeroVoice()))
+ 		{
+ 			activeChar.sendMessage("Action failed. Heroes are only able to speak in the global channel once every 10 seconds.");
+ 			return;
+diff --git a/dist/game/data/scripts/handlers/chat/channels/ChatShout.java b/dist/game/data/scripts/handlers/chat/channels/ChatShout.java
+index c87324952a2b0a34287426e671fac2c3b272e5fa..73c4314113e6abdd9e3abfcd13eab6c51b31aaa7 100644
+--- a/dist/game/data/scripts/handlers/chat/channels/ChatShout.java
++++ b/dist/game/data/scripts/handlers/chat/channels/ChatShout.java
+@@ -91,7 +91,7 @@ public class ChatShout implements IChatHandler
+ 		}
+ 		else if (GeneralConfig.DEFAULT_GLOBAL_CHAT == ChatBroadcastType.GLOBAL)
+ 		{
+-			if (!activeChar.isGM() && !activeChar.getClient().getFloodProtectors().canUseGlobalChat())
++			if (!activeChar.isGM() && !activeChar.clientAllows(client -> client.getFloodProtectors().canUseGlobalChat()))
+ 			{
+ 				activeChar.sendMessage("Do not spam shout channel.");
+ 				return;
+diff --git a/dist/game/data/scripts/handlers/chat/channels/ChatTrade.java b/dist/game/data/scripts/handlers/chat/channels/ChatTrade.java
+index c01c7a896f901bd28bbb07359ad167cfb88b0600..06f88ea64020be40a1390d40d76585cf572f12c5 100644
+--- a/dist/game/data/scripts/handlers/chat/channels/ChatTrade.java
++++ b/dist/game/data/scripts/handlers/chat/channels/ChatTrade.java
+@@ -91,7 +91,7 @@ public class ChatTrade implements IChatHandler
+ 		}
+ 		else if (GeneralConfig.DEFAULT_TRADE_CHAT == ChatBroadcastType.GLOBAL)
+ 		{
+-			if (!activeChar.isGM() && !activeChar.getClient().getFloodProtectors().canUseGlobalChat())
++			if (!activeChar.isGM() && !activeChar.clientAllows(client -> client.getFloodProtectors().canUseGlobalChat()))
+ 			{
+ 				activeChar.sendMessage("Do not spam trade channel.");
+ 				return;
+diff --git a/dist/game/data/scripts/handlers/items/RollingDice.java b/dist/game/data/scripts/handlers/items/RollingDice.java
+index 38335ce0fcb08de88db839afa69c23ed5d22e2a1..429054fb838875ae738a031d42713722c8350a07 100644
+--- a/dist/game/data/scripts/handlers/items/RollingDice.java
++++ b/dist/game/data/scripts/handlers/items/RollingDice.java
+@@ -92,7 +92,7 @@ public class RollingDice implements IItemHandler
+ 	private int rollDice(Player player)
+ 	{
+ 		// Check if the dice is ready.
+-		if (!player.getClient().getFloodProtectors().canRollDice())
++		if (!player.clientAllows(client -> client.getFloodProtectors().canRollDice()))
+ 		{
+ 			return 0;
+ 		}
+diff --git a/dist/game/data/scripts/handlers/items/SummonItems.java b/dist/game/data/scripts/handlers/items/SummonItems.java
+index 283b10c0da1189d9fead18d6befdce90dd88b822..cf2678fdbd13eba4bf9cc22d510c58c75d5935cb 100644
+--- a/dist/game/data/scripts/handlers/items/SummonItems.java
++++ b/dist/game/data/scripts/handlers/items/SummonItems.java
+@@ -44,7 +44,7 @@ public class SummonItems extends ItemSkillsTemplate
+ 		}
+ 		
+ 		final Player player = playable.asPlayer();
+-		if (!player.getClient().getFloodProtectors().canUsePetSummonItem() || (player.getBlockCheckerArena() != -1) || player.inObserverMode() || player.isAllSkillsDisabled() || player.isCastingNow())
++		if (!player.clientAllows(client -> client.getFloodProtectors().canUsePetSummonItem()) || (player.getBlockCheckerArena() != -1) || player.inObserverMode() || player.isAllSkillsDisabled() || player.isCastingNow())
+ 		{
+ 			return false;
+ 		}
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+index 2475e9a6bcd7366c89cdc40f9fa991a1fe867764..a2b9951592e3ae86e67a10ac3fde251c18f29d40 100644
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -4138,6 +4138,14 @@ public class Player extends Playable
+ 		return super.isAlikeDead() || _isFakeDeath;
+ 	}
+ 	
++	// L2Hub: обработчики вызывают и серверные скрипты. У пешки нет сетевого клиента.
++	// Проверяем один снимок ссылки, даже если игрок отключается во время действия.
++	public boolean clientAllows(java.util.function.Predicate<GameClient> check)
++	{
++		final GameClient client = getClient();
++		return (client != null) && check.test(client);
++	}
++
+ 	/**
+ 	 * @return the client owner of this char.
+ 	 */
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/instance/VillageMaster.java b/java/org/l2jmobius/gameserver/entity/actor/instance/VillageMaster.java
+index e15a3e8ad17a4d74b5a5b0936bd8b18b5b6c272e..56cd89f6c87f0e89aee549b92065ef162e790933 100644
+--- a/java/org/l2jmobius/gameserver/entity/actor/instance/VillageMaster.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/instance/VillageMaster.java
+@@ -546,7 +546,7 @@ public class VillageMaster extends Folk
+ 					/**
+ 					 * If the character is less than level 75 on any of their previously chosen classes then disallow them to change to their most recently added sub-class choice.
+ 					 */
+-					if (!player.getClient().getFloodProtectors().canChangeSubclass())
++					if (!player.clientAllows(client -> client.getFloodProtectors().canChangeSubclass()))
+ 					{
+ 						return;
+ 					}
+@@ -607,7 +607,7 @@ public class VillageMaster extends Folk
+ 					/**
+ 					 * If the character is less than level 75 on any of their previously chosen classes then disallow them to change to their most recently added sub-class choice. Note: paramOne = classIndex
+ 					 */
+-					if (!player.getClient().getFloodProtectors().canChangeSubclass())
++					if (!player.clientAllows(client -> client.getFloodProtectors().canChangeSubclass()))
+ 					{
+ 						return;
+ 					}
+@@ -699,7 +699,7 @@ public class VillageMaster extends Folk
+ 					/**
+ 					 * Warning: the information about this subclass will be removed from the subclass list even if false!
+ 					 */
+-					if (!player.getClient().getFloodProtectors().canChangeSubclass())
++					if (!player.clientAllows(client -> client.getFloodProtectors().canChangeSubclass()))
+ 					{
+ 						return;
+ 					}
+diff --git a/java/org/l2jmobius/gameserver/managers/AntiFeedManager.java b/java/org/l2jmobius/gameserver/managers/AntiFeedManager.java
+index 8800360629978c8858441457570cbe59190e5a7b..a6ad570ce595e137a7b38357cf53ecd3a2fb1f01 100644
+--- a/java/org/l2jmobius/gameserver/managers/AntiFeedManager.java
++++ b/java/org/l2jmobius/gameserver/managers/AntiFeedManager.java
+@@ -84,7 +84,7 @@ public class AntiFeedManager
+ 		}
+ 		
+ 		// Players in offline mode should't be valid targets.
+-		if (targetPlayer.getClient().isDetached())
++		if (!targetPlayer.clientAllows(client -> !client.isDetached()))
+ 		{
+ 			return false;
+ 		}

@@ -228,7 +228,7 @@ public final class PhantomFavors
 	 */
 	private static Need need(Player hunter, PhantomTemplate template, Player player)
 	{
-		if (hunter.isInStoreMode() || hunter.isDead())
+		if (PhantomTownStop.needsReload(hunter) || hunter.isInStoreMode() || hunter.isDead())
 		{
 			return null;
 		}
@@ -531,6 +531,10 @@ public final class PhantomFavors
 	 */
 	private static PhantomMarket.Order saving(Player hunter)
 	{
+		if (PhantomTownStop.needsReload(hunter))
+		{
+			return null;
+		}
 		if (hunter.getLevel() < 22)
 		{
 			hunter.addExpAndSp(ExperienceData.getInstance().getExpForLevel(22) - hunter.getExp(), 0);

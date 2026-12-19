@@ -118,7 +118,7 @@ public final class PhantomTrade
 		{
 			return who + "а ты на него в обиде и отказал. Ответь ему коротко.";
 		}
-		if (phantom.isDead())
+		if (PhantomTownStop.needsReload(phantom) || PhantomTownStop.needsReload(player) || phantom.isDead())
 		{
 			return "";
 		}
@@ -221,7 +221,7 @@ public final class PhantomTrade
 		}
 
 		final long now = System.currentTimeMillis();
-		if (hunter.isDead() || !player.isOnline() || hunter.isInCombat() || (player.calculateDistance3D(hunter) > (RANGE * 2)))
+		if (PhantomTownStop.needsReload(hunter) || PhantomTownStop.needsReload(player) || hunter.isDead() || !player.isOnline() || hunter.isInCombat() || (player.calculateDistance3D(hunter) > (RANGE * 2)))
 		{
 			LOGGER.info(getClass().getSimpleName() + ": " + hunter.getName() + " drops the trade with " + player.getName() + ".");
 			hunter.cancelActiveTrade();

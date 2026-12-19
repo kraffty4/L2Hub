@@ -46,7 +46,7 @@ class ScrollStockTest(unittest.TestCase):
             text = (PACKAGE / (name + ".java")).read_text(encoding="utf-8")
             source += "\n" + text[text.index("final class " + name):]
         for name, methods in {
-            "PhantomEnchantMarket": ["record Need(", "static String defer(", "static PhantomMarket.Offer offer(",
+            "PhantomEnchantMarket": ["record Need(", "static boolean turn(", "static String defer(", "static PhantomMarket.Offer offer(",
                                      "static PhantomMarket.Offer find(", "static boolean buy(",
                                      "private static TradeItem trade(", "private static long count("],
             "PhantomHunterManager": ["static double priceFactor(", "private boolean canResell("],
@@ -87,7 +87,7 @@ class ScrollTest extends PhantomEnchantMarket {
         return s;
     }
     static PhantomMarket.Offer shop(Player p, long budget) {
-        assert defer(p, 947, 100, budget) != null;
+        assert defer(p, 947, 100, budget, false) != null;
         return Objects.requireNonNull(offer(p));
     }
     static void prices() {
@@ -259,6 +259,7 @@ class PhantomHuntersConfig {
     static int HUNTER_MAX_STORES = 8, HUNTER_TELEPORT_FEE = 100;
 }
 class PhantomEnchantMarket {
+    static final ThreadLocal<Boolean> TURN = new ThreadLocal<>();
     static Map<Integer, Need> NEEDS = new ConcurrentHashMap<>();
     static long NEED_TTL = 60000, TELEPORT_DISTANCE = 3000;
     /* PhantomEnchantMarket */

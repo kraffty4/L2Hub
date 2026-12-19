@@ -713,6 +713,27 @@
   // «Мир сейчас» (game/log/L2HubWorld.json, патч 0022 c4-interlude): суперчемпионы, сезонные события, ближайшие ивенты.
   const hhmmDay = (ms) => { const d = new Date(ms); const same = d.toDateString() === new Date().toDateString();
     return `${same ? '' : d.toLocaleDateString(L2I18N.locale, { day: '2-digit', month: '2-digit' }) + ' '}${d.toLocaleTimeString(L2I18N.locale, { hour: '2-digit', minute: '2-digit' })}`; };
+  // High Five, серверный снимок раз в минуту. Изменения ini до перезапуска на него не влияют.
+  function olympiadForecast(f, now) {
+    if (!f || ![f.start, f.close, f.end, f.observed].every(Number.isSafeInteger)
+        || f.observed > now + 5000 || now - f.observed > 100000 || f.end <= now
+        || f.start >= f.close || f.close > f.end || typeof f.active !== 'boolean') return '';
+    const fmt = (ms) => esc(hhmmDay(ms));
+    const title = f.active ? (now > f.close ? 'Регистрация закрыта' : 'Идёт регистрация')
+      : now >= f.start ? 'Ждём подтверждения старта' : 'Ближайшая регистрация';
+    const head = `<div class="card w-stat" style="margin-top:12px"><h3>Олимпиада <span class="r w-muted">${title}</span></h3>`;
+    const time = `<div class="kvline"><span>Окно регистрации</span><span>${fmt(f.start)} – ${fmt(f.close)}</span></div>
+      <div class="kvline"><span>Конец соревнований</span><span>${fmt(f.end)}</span></div>`;
+    if (!f.active) return head + time + '</div>';
+    const queues = [['Внеклассовые бои', f.open], ['Самая большая очередь одного класса', f.classed], ['Бои 3×3, команд', f.teams]];
+    if (!queues.every(([, q]) => Array.isArray(q) && q.length === 2 && q.every(Number.isSafeInteger) && q[0] >= 0 && q[1] >= 2)) return head + time + '</div>';
+    const rows = queues.map(([name, [count, min]]) => {
+      const state = count >= min ? 'порог набран' : `не хватает ${min - count}`;
+      return `<div class="kvline"><span>${name}</span><span><b>${count} / ${min}</b> · <span>${state}</span></span></div>`;
+    }).join('');
+    return head + time + rows + `<div class="s"><span>Снимок очередей</span> ${fmt(f.observed)} · <span>Даже при набранном пороге бой зависит от подбора пары и свободной арены.</span></div></div>`;
+  }
+
   function worldNowCard(wn) {
     if (!wn) return '';
     const sc = wn.superChampions || {};
@@ -753,7 +774,7 @@
       ${pgZones.length ? `<div class="w-grid w-g3">${pgZones.map((z) => `<div><div class="mode-group">${esc(z.name)}${z.hot && !pgAllHot ? ' <span class="w-muted">· горячий час, очки ×2</span>' : ''}</div>${(z.top || []).map(pgRow).join('')}${
         z.players?.length ? `<div class="w-muted" style="font-size:12px;margin-top:4px">Ниже топ-5:</div>${z.players.map(pgRow).join('')}` : ''}</div>`).join('')}</div>` : '<div class="s">В рейтинге пока никого.</div>'}
       <div class="w-muted" style="font-size:12px;margin-top:8px">Топ-5 зоны получает награду в воскресенье в 00:00. Живые — жирным.</div></div>` : '';
-    return rbCard + olyCard + pgCard + `<div class="w-grid w-g3" style="margin-top:12px">
+    return rbCard + (running() ? olympiadForecast(wn.h5Olympiad, Date.now()) : '') + olyCard + pgCard + `<div class="w-grid w-g3" style="margin-top:12px">
       <div class="card w-stat"><h3>Суперчемпионы <span class="r w-muted">${sc.enabled ? alive.length : ''}</span></h3><div class="s" style="line-height:1.6">${scTxt}</div></div>
       <div class="card w-stat"><h3>Сезонные события</h3><div class="s" style="line-height:1.6">${seas}</div></div>
       <div class="card w-stat"><h3>Ближайшие ивенты</h3><div class="s" style="line-height:1.6">${nextTxt}</div></div></div>`;

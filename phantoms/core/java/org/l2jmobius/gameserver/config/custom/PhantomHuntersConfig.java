@@ -88,6 +88,21 @@ public class PhantomHuntersConfig
 	public static boolean HUNTER_ENCHANT_BUY_FROM_STORES;
 	public static boolean HUNTER_ENCHANT_STOCK;
 	public static boolean HUNTER_ENCHANT_RESALE;
+	public static boolean HUNTER_MARKET_CHAT;
+	public static boolean HUNTER_WALLET;
+	public static boolean HUNTER_MARKET_GEAR;
+	// При несовместимой базе перечитывание ini не должно повторно включать сделки.
+	private static volatile boolean townDealsAllowed = true;
+
+	public static void disableTownDeals()
+	{
+		townDealsAllowed = false;
+		HUNTER_AUGMENT = false;
+		HUNTER_TOWN_ERRANDS = false;
+	}
+
+	public static boolean HUNTER_AUGMENT;
+	public static boolean HUNTER_TOWN_ERRANDS;
 	public static boolean HUNTER_REGULAR_BUYERS;
 	public static boolean HUNTER_SPOIL;
 	public static boolean HUNTER_PETS;
@@ -418,6 +433,11 @@ public class PhantomHuntersConfig
 		HUNTER_ENCHANT_BUY_FROM_STORES = config.getBoolean("HunterEnchantBuyFromStores", false);
 		HUNTER_ENCHANT_STOCK = config.getBoolean("HunterEnchantStock", false);
 		HUNTER_ENCHANT_RESALE = config.getBoolean("HunterEnchantResale", false);
+		HUNTER_MARKET_CHAT = config.getBoolean("HunterMarketChat", false);
+		HUNTER_WALLET = config.getBoolean("HunterWallet", false);
+		HUNTER_MARKET_GEAR = config.getBoolean("HunterMarketGear", false);
+		HUNTER_AUGMENT = townDealsAllowed && org.l2jmobius.gameserver.managers.phantom.PhantomCompat.MARKET_GEAR && config.getBoolean("HunterAugment", false);
+		HUNTER_TOWN_ERRANDS = townDealsAllowed && config.getBoolean("HunterTownErrands", false);
 		HUNTER_REGULAR_BUYERS = config.getBoolean("HunterRegularBuyers", false);
 		HUNTER_SPOIL = config.getBoolean("HunterSpoil", false);
 		HUNTER_PETS = config.getBoolean("HunterPets", false);

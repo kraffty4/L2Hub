@@ -51,7 +51,10 @@ public final class PhantomTownChat
 			PhantomHunterManager.getInstance().onLfm(player, ChatType.SHOUT, text);
 			return;
 		}
-		hear(player, text, true);
+		if (!PhantomMarketChat.hear(player, text))
+		{
+			hear(player, text, true);
+		}
 	}
 
 	/** В белом чате реагируем только на явное обращение ко всем после проверки имён и приказов. */

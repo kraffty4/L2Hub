@@ -1,0 +1,279 @@
+L2Hub: Олимпиада High Five. Итоговые очки 3×3, очистка пары при неявке и возврат с арены при обрыве связи.
+
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+index a2b9951592e3ae86e67a10ac3fde251c18f29d40..62d46d3717aa8309f731634d053e662d268f640f 100644
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -7729,9 +7729,11 @@ public class Player extends Playable
+ 			ps.setInt(10, _appearance.getHairColor());
+ 			ps.setInt(11, _appearance.isFemale() ? 1 : 0);
+ 			ps.setInt(12, getHeading());
+-			ps.setInt(13, _observerMode ? _lastLoc.getX() : getX());
+-			ps.setInt(14, _observerMode ? _lastLoc.getY() : getY());
+-			ps.setInt(15, _observerMode ? _lastLoc.getZ() : getZ());
++			// L2Hub: storeMe при разрыве связи вызывается до удаления из боя. В базе оставляем вход на арену.
++			final boolean returnToOrigin = _observerMode || (_inOlympiadMode && ((_lastLoc.getX() != 0) || (_lastLoc.getY() != 0)));
++			ps.setInt(13, returnToOrigin ? _lastLoc.getX() : getX());
++			ps.setInt(14, returnToOrigin ? _lastLoc.getY() : getY());
++			ps.setInt(15, returnToOrigin ? _lastLoc.getZ() : getZ());
+ 			ps.setLong(16, exp);
+ 			ps.setLong(17, _expBeforeDeath);
+ 			ps.setLong(18, sp);
+diff --git a/java/org/l2jmobius/gameserver/mechanics/olympiad/AbstractOlympiadGame.java b/java/org/l2jmobius/gameserver/mechanics/olympiad/AbstractOlympiadGame.java
+index 7e3c87e4f56dac9f6c33c8c3c63ad07a01bdf3ca..337102818ccc972a27b6657d2f86a73d5644c0c2 100644
+--- a/java/org/l2jmobius/gameserver/mechanics/olympiad/AbstractOlympiadGame.java
++++ b/java/org/l2jmobius/gameserver/mechanics/olympiad/AbstractOlympiadGame.java
+@@ -511,6 +511,21 @@ public abstract class AbstractOlympiadGame
+ 	
+ 	protected abstract void playersStatusBack();
+ 	
++	// L2Hub: при неявке была назначена только пара. Не возвращаем персонажа из чужого режима.
++	protected void releaseParticipant(Participant participant)
++	{
++		final Player player = participant.getPlayer();
++		if ((player != null) && (player.getOlympiadGameId() == _stadiumID) && !player.isInOlympiadMode())
++		{
++			player.setOlympiadGameId(-1);
++			if (DualboxCheckConfig.DUALBOX_CHECK_MAX_OLYMPIAD_PARTICIPANTS_PER_IP > 0)
++			{
++				AntiFeedManager.getInstance().removePlayer(AntiFeedManager.OLYMPIAD_ID, player);
++			}
++		}
++		participant.setPlayer(null);
++	}
++
+ 	protected abstract void clearPlayers();
+ 	
+ 	protected abstract void handleDisconnect(Player player);
+diff --git a/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadGameNormal.java b/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadGameNormal.java
+index 3950c166864f338021804c407b5e092df8f78b3f..40e13bc3a3b9bc02adccfed0a6a7ed5c24d9acfc 100644
+--- a/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadGameNormal.java
++++ b/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadGameNormal.java
+@@ -238,9 +238,9 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame
+ 	protected void clearPlayers()
+ 	{
+ 		OlympiadStartKick.clear(this); // L2Hub: бой окончен — быстрый проход охотников снят.
+-		_playerOne.setPlayer(null);
++		releaseParticipant(_playerOne);
+ 		_playerOne = null;
+-		_playerTwo.setPlayer(null);
++		releaseParticipant(_playerTwo);
+ 		_playerTwo = null;
+ 	}
+ 	
+diff --git a/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadGameTask.java b/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadGameTask.java
+index 8895fa98b9585b493d812f5c8c06899dce21a760..d33f732d3dfb90d06efae947488aa0e105a2c9cf 100644
+--- a/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadGameTask.java
++++ b/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadGameTask.java
+@@ -85,6 +85,7 @@ public class OlympiadGameTask implements Runnable
+ 	private AbstractOlympiadGame _game;
+ 	private OlympiadGameState _state = OlympiadGameState.IDLE;
+ 	private boolean _needAnnounce = false;
++	private boolean _noShow;
+ 	private int _countDown = 0;
+ 	
+ 	public OlympiadGameTask(OlympiadStadiumZone zone, int instanceId)
+@@ -144,6 +145,7 @@ public class OlympiadGameTask implements Runnable
+ 		}
+ 		
+ 		_game = game;
++		_noShow = false;
+ 		_state = OlympiadGameState.BEGIN;
+ 		_needAnnounce = false;
+ 		ThreadPool.execute(this);
+@@ -355,6 +357,7 @@ public class OlympiadGameTask implements Runnable
+ 			// Checking for opponents and teleporting to arena.
+ 			if (_game.checkDefaulted())
+ 			{
++				_noShow = true;
+ 				return false;
+ 			}
+ 			
+@@ -460,6 +463,12 @@ public class OlympiadGameTask implements Runnable
+ 			LOGGER.log(Level.WARNING, e.getMessage(), e);
+ 		}
+ 		
++		// L2Hub: при неявке никто не вошёл на арену. Сохраняем эффекты, здоровье и неуязвимость.
++		if (_noShow)
++		{
++			return;
++		}
++
+ 		try
+ 		{
+ 			_game.cleanEffects();
+@@ -493,6 +502,12 @@ public class OlympiadGameTask implements Runnable
+ 	 */
+ 	private void cleanupGame()
+ 	{
++		if (_noShow)
++		{
++			_game.clearPlayers();
++			return;
++		}
++
+ 		try
+ 		{
+ 			_game.removePlayersInvul();
+diff --git a/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadGameTeams.java b/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadGameTeams.java
+index 37562f4582a25a4ad06d783d45afbb0512cd5bc8..cf8a0edc613b441021be006c084a9f05483030e2 100644
+--- a/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadGameTeams.java
++++ b/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadGameTeams.java
+@@ -447,7 +447,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame
+ 		{
+ 			if (i < _teamOneSize)
+ 			{
+-				_teamOne[i].setPlayer(null);
++				releaseParticipant(_teamOne[i]);
+ 			}
+ 			else
+ 			{
+@@ -456,7 +456,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame
+ 			
+ 			if (i < _teamTwoSize)
+ 			{
+-				_teamTwo[i].setPlayer(null);
++				releaseParticipant(_teamTwo[i]);
+ 			}
+ 			else
+ 			{
+@@ -555,6 +555,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame
+ 		int points;
+ 		
+ 		// Check for if a team defaulted before battle started
++		// L2Hub: addPointsToParticipant и removePointsFromParticipant уже изменили POINTS к моменту сборки пакета.
+ 		if (_teamOneDefaulted || _teamTwoDefaulted)
+ 		{
+ 			try
+@@ -564,10 +565,9 @@ public class OlympiadGameTeams extends AbstractOlympiadGame
+ 					for (int i = _teamOneSize; --i >= 0;)
+ 					{
+ 						par = _teamOne[i];
+-						points = par.getStats().getInt(POINTS) / getDivider();
+ 						final int val = Math.min(par.getStats().getInt(POINTS) / 3, OlympiadConfig.OLYMPIAD_MAX_POINTS);
+ 						removePointsFromParticipant(par, val);
+-						list1.add(new OlympiadInfo(par.getName(), par.getClanName(), par.getClanId(), par.getBaseClass(), _damageT1, points - val, -val));
++						list1.add(new OlympiadInfo(par.getName(), par.getClanName(), par.getClanId(), par.getBaseClass(), _damageT1, par.getStats().getInt(POINTS), -val));
+ 					}
+ 					
+ 					winside = 2;
+@@ -578,10 +578,9 @@ public class OlympiadGameTeams extends AbstractOlympiadGame
+ 					for (int i = _teamTwoSize; --i >= 0;)
+ 					{
+ 						par = _teamTwo[i];
+-						points = par.getStats().getInt(POINTS) / getDivider();
+ 						final int val = Math.min(par.getStats().getInt(POINTS) / 3, OlympiadConfig.OLYMPIAD_MAX_POINTS);
+ 						removePointsFromParticipant(par, val);
+-						list2.add(new OlympiadInfo(par.getName(), par.getClanName(), par.getClanId(), par.getBaseClass(), _damageT2, points - val, -val));
++						list2.add(new OlympiadInfo(par.getName(), par.getClanName(), par.getClanId(), par.getBaseClass(), _damageT2, par.getStats().getInt(POINTS), -val));
+ 					}
+ 					
+ 					if (winside == 2)
+@@ -713,7 +712,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame
+ 						par.updateStat(COMP_LOST, 1);
+ 						points = pointsTeamTwo[i];
+ 						removePointsFromParticipant(par, points);
+-						list2.add(new OlympiadInfo(par.getName(), par.getClanName(), par.getClanId(), par.getBaseClass(), _damageT2, par.getStats().getInt(POINTS) - points, -points));
++						list2.add(new OlympiadInfo(par.getName(), par.getClanName(), par.getClanId(), par.getBaseClass(), _damageT2, par.getStats().getInt(POINTS), -points));
+ 					}
+ 					
+ 					points = min / MAX_TEAM_SIZE;
+@@ -722,7 +721,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame
+ 						par = _teamOne[i];
+ 						par.updateStat(COMP_WON, 1);
+ 						addPointsToParticipant(par, points);
+-						list1.add(new OlympiadInfo(par.getName(), par.getClanName(), par.getClanId(), par.getBaseClass(), _damageT1, par.getStats().getInt(POINTS) + points, points));
++						list1.add(new OlympiadInfo(par.getName(), par.getClanName(), par.getClanId(), par.getBaseClass(), _damageT1, par.getStats().getInt(POINTS), points));
+ 					}
+ 					
+ 					for (int i = 0; i < _teamOneSize; i++)
+@@ -744,7 +743,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame
+ 						par.updateStat(COMP_LOST, 1);
+ 						points = pointsTeamOne[i];
+ 						removePointsFromParticipant(par, points);
+-						list1.add(new OlympiadInfo(par.getName(), par.getClanName(), par.getClanId(), par.getBaseClass(), _damageT1, par.getStats().getInt(POINTS) - points, -points));
++						list1.add(new OlympiadInfo(par.getName(), par.getClanName(), par.getClanId(), par.getBaseClass(), _damageT1, par.getStats().getInt(POINTS), -points));
+ 					}
+ 					
+ 					points = min / MAX_TEAM_SIZE;
+@@ -753,7 +752,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame
+ 						par = _teamTwo[i];
+ 						par.updateStat(COMP_WON, 1);
+ 						addPointsToParticipant(par, points);
+-						list2.add(new OlympiadInfo(par.getName(), par.getClanName(), par.getClanId(), par.getBaseClass(), _damageT2, par.getStats().getInt(POINTS) + points, points));
++						list2.add(new OlympiadInfo(par.getName(), par.getClanName(), par.getClanId(), par.getBaseClass(), _damageT2, par.getStats().getInt(POINTS), points));
+ 					}
+ 					
+ 					winside = 2;
+@@ -772,7 +771,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame
+ 						par = _teamOne[i];
+ 						par.updateStat(COMP_LOST, 1);
+ 						removePointsFromParticipant(par, pointsTeamOne[i]);
+-						list1.add(new OlympiadInfo(par.getName(), par.getClanName(), par.getClanId(), par.getBaseClass(), _damageT1, par.getStats().getInt(POINTS) - pointsTeamOne[i], -pointsTeamOne[i]));
++						list1.add(new OlympiadInfo(par.getName(), par.getClanName(), par.getClanId(), par.getBaseClass(), _damageT1, par.getStats().getInt(POINTS), -pointsTeamOne[i]));
+ 					}
+ 					
+ 					for (int i = _teamTwoSize; --i >= 0;)
+@@ -780,7 +779,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame
+ 						par = _teamTwo[i];
+ 						par.updateStat(COMP_LOST, 1);
+ 						removePointsFromParticipant(par, pointsTeamTwo[i]);
+-						list2.add(new OlympiadInfo(par.getName(), par.getClanName(), par.getClanId(), par.getBaseClass(), _damageT2, par.getStats().getInt(POINTS) - pointsTeamOne[i], -pointsTeamOne[i]));
++						list2.add(new OlympiadInfo(par.getName(), par.getClanName(), par.getClanId(), par.getBaseClass(), _damageT2, par.getStats().getInt(POINTS), -pointsTeamTwo[i]));
+ 					}
+ 					
+ 					tie = true;
+@@ -868,7 +867,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame
+ 					par.updateStat(COMP_LOST, 1);
+ 					points = pointsTeamTwo[i];
+ 					removePointsFromParticipant(par, points);
+-					list2.add(new OlympiadInfo(par.getName(), par.getClanName(), par.getClanId(), par.getBaseClass(), _damageT2, par.getStats().getInt(POINTS) - points, -points));
++					list2.add(new OlympiadInfo(par.getName(), par.getClanName(), par.getClanId(), par.getBaseClass(), _damageT2, par.getStats().getInt(POINTS), -points));
+ 				}
+ 				
+ 				points = min / MAX_TEAM_SIZE;
+@@ -877,7 +876,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame
+ 					par = _teamOne[i];
+ 					par.updateStat(COMP_WON, 1);
+ 					addPointsToParticipant(par, points);
+-					list1.add(new OlympiadInfo(par.getName(), par.getClanName(), par.getClanId(), par.getBaseClass(), _damageT1, par.getStats().getInt(POINTS) + points, points));
++					list1.add(new OlympiadInfo(par.getName(), par.getClanName(), par.getClanId(), par.getBaseClass(), _damageT1, par.getStats().getInt(POINTS), points));
+ 				}
+ 				
+ 				winside = 1;
+@@ -899,7 +898,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame
+ 					par.updateStat(COMP_LOST, 1);
+ 					points = pointsTeamOne[i];
+ 					removePointsFromParticipant(par, points);
+-					list1.add(new OlympiadInfo(par.getName(), par.getClanName(), par.getClanId(), par.getBaseClass(), _damageT1, par.getStats().getInt(POINTS) - points, -points));
++					list1.add(new OlympiadInfo(par.getName(), par.getClanName(), par.getClanId(), par.getBaseClass(), _damageT1, par.getStats().getInt(POINTS), -points));
+ 				}
+ 				
+ 				points = min / MAX_TEAM_SIZE;
+@@ -908,7 +907,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame
+ 					par = _teamTwo[i];
+ 					par.updateStat(COMP_WON, 1);
+ 					addPointsToParticipant(par, points);
+-					list2.add(new OlympiadInfo(par.getName(), par.getClanName(), par.getClanId(), par.getBaseClass(), _damageT2, par.getStats().getInt(POINTS) + points, points));
++					list2.add(new OlympiadInfo(par.getName(), par.getClanName(), par.getClanId(), par.getBaseClass(), _damageT2, par.getStats().getInt(POINTS), points));
+ 				}
+ 				
+ 				winside = 2;
+@@ -928,7 +927,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame
+ 					par.updateStat(COMP_DRAWN, 1);
+ 					points = Math.min(par.getStats().getInt(POINTS) / getDivider(), OlympiadConfig.OLYMPIAD_MAX_POINTS);
+ 					removePointsFromParticipant(par, points);
+-					list1.add(new OlympiadInfo(par.getName(), par.getClanName(), par.getClanId(), par.getBaseClass(), _damageT1, par.getStats().getInt(POINTS) - points, -points));
++					list1.add(new OlympiadInfo(par.getName(), par.getClanName(), par.getClanId(), par.getBaseClass(), _damageT1, par.getStats().getInt(POINTS), -points));
+ 				}
+ 				
+ 				for (int i = 0; i < _teamTwoSize; i++)
+@@ -937,7 +936,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame
+ 					par.updateStat(COMP_DRAWN, 1);
+ 					points = Math.min(par.getStats().getInt(POINTS) / getDivider(), OlympiadConfig.OLYMPIAD_MAX_POINTS);
+ 					removePointsFromParticipant(par, points);
+-					list2.add(new OlympiadInfo(par.getName(), par.getClanName(), par.getClanId(), par.getBaseClass(), _damageT2, par.getStats().getInt(POINTS) - points, -points));
++					list2.add(new OlympiadInfo(par.getName(), par.getClanName(), par.getClanId(), par.getBaseClass(), _damageT2, par.getStats().getInt(POINTS), -points));
+ 				}
+ 				
+ 				tie = true;

@@ -156,11 +156,24 @@ public final class PhantomPath
 	 */
 	static Result search(int sx, int sy, int sz, int tx, int ty, int tz, int reach, int instanceId, int maxExpanded)
 	{
+		return search(sx, sy, sz, tx, ty, tz, reach, instanceId, maxExpanded, STEP);
+	}
+
+	/** В узких дверях магазина сетка с шагом 96 может не попасть в проход. Уточняем только сорванный городской маршрут. */
+	static List<Location> findTown(int sx, int sy, int sz, int tx, int ty, int tz, int instanceId, boolean outer)
+	{
+		final List<Location> path = find(sx, sy, sz, tx, ty, tz, 0, instanceId, 2400);
+		// На втором круге меняем сетку. Одинаковый шаг с той же позиции может снова пропустить дверь.
+		return path != null ? path : search(sx, sy, sz, tx, ty, tz, 0, instanceId, outer ? 7200 : 5400, outer ? 32 : 48).points();
+	}
+
+	private static Result search(int sx, int sy, int sz, int tx, int ty, int tz, int reach, int instanceId, int maxExpanded, int step)
+	{
 		final GeoEngine geo = GeoEngine.getInstance();
-		final int minI = (Math.min(sx, tx) - MARGIN - sx) / STEP;
-		final int maxI = (Math.max(sx, tx) + MARGIN - sx) / STEP;
-		final int minJ = (Math.min(sy, ty) - MARGIN - sy) / STEP;
-		final int maxJ = (Math.max(sy, ty) + MARGIN - sy) / STEP;
+		final int minI = (Math.min(sx, tx) - MARGIN - sx) / step;
+		final int maxI = (Math.max(sx, tx) + MARGIN - sx) / step;
+		final int minJ = (Math.min(sy, ty) - MARGIN - sy) / step;
+		final int maxJ = (Math.max(sy, ty) + MARGIN - sy) / step;
 		final int width = (maxI - minI) + 1;
 		final int size = width * ((maxJ - minJ) + 1);
 		final float[] cost = new float[size];
@@ -187,11 +200,11 @@ public final class PhantomPath
 			expanded++;
 			final int ni = (node % width) + minI;
 			final int nj = (node / width) + minJ;
-			final int nx = sx + (ni * STEP);
-			final int ny = sy + (nj * STEP);
+			final int nx = sx + (ni * step);
+			final int ny = sy + (nj * step);
 			final int nz = heights[node];
 			final double toTarget = Math.hypot(tx - nx, ty - ny);
-			if ((toTarget <= reach) || ((toTarget <= (STEP * GOAL_STEPS)) && PhantomCompat.canMoveToTarget(geo, nx, ny, nz, tx, ty, tz, instanceId)))
+			if ((toTarget <= reach) || ((toTarget <= (step * GOAL_STEPS)) && PhantomCompat.canMoveToTarget(geo, nx, ny, nz, tx, ty, tz, instanceId)))
 			{
 				goal = node;
 				break;
@@ -207,13 +220,13 @@ public final class PhantomPath
 						continue;
 					}
 					final int next = ((j - minJ) * width) + (i - minI);
-					final float nextCost = cost[node] + (float) (STEP * Math.hypot(di, dj));
+					final float nextCost = cost[node] + (float) (step * Math.hypot(di, dj));
 					if (closed[next] || (nextCost >= cost[next]))
 					{
 						continue;
 					}
-					final int x = sx + (i * STEP);
-					final int y = sy + (j * STEP);
+					final int x = sx + (i * step);
+					final int y = sy + (j * step);
 					final int z = geo.getHeight(x, y, nz);
 					if (!PhantomCompat.canMoveToTarget(geo, nx, ny, nz, x, y, z, instanceId))
 					{
@@ -234,7 +247,7 @@ public final class PhantomPath
 		final List<Location> raw = new ArrayList<>();
 		for (int node = goal; node >= 0; node = parent[node])
 		{
-			raw.add(0, new Location(sx + (((node % width) + minI) * STEP), sy + (((node / width) + minJ) * STEP), heights[node]));
+			raw.add(0, new Location(sx + (((node % width) + minI) * step), sy + (((node / width) + minJ) * step), heights[node]));
 		}
 		// Сама цель — если видна прямо из последнего узла (или узел один — старт уже в reach).
 		final Location last = raw.get(raw.size() - 1);

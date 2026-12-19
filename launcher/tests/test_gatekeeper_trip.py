@@ -144,6 +144,7 @@ class PhantomHunterManager {
         static void info(String text){lines.add(text); System.out.println(text);}
     }
     static class Hunter {
+        Object shopping;
         HuntSpot gatekeeperSpot, spot=new HuntSpot();
         Location gatekeeperAt;
         Phase phase=Phase.TOWN;

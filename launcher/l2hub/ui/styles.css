@@ -846,3 +846,28 @@ body.maxed .win { border-color: transparent; }
 .gm-undo { width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: var(--gold); display: grid; place-items: center; padding: 0; }
 .gm-undo svg { width: 14px; height: 14px; }
 .gm-info { border-top: 1px solid var(--line); padding: 8px 14px; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+
+/* Командный бой использует цвета и поля текущей темы. */
+.tvt, .tvt-other { margin: 12px 0; border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+.tvt summary, .tvt-other summary { color: var(--gold-hi); cursor: pointer; font-size: 14px; }
+.tvt-group { color: var(--gold); font-weight: 600; margin: 14px 0 8px; }
+.tvt-grid, .tvt-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px,100%), 1fr)); gap: 10px; margin: 10px 0; }
+.tvt summary .tvt-stats, .tvt [data-out=result] { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; margin-top: 10px; }
+.tvt { container-type: inline-size; }
+@container (max-width: 480px) {
+  .tvt summary .tvt-stats, .tvt [data-out=result] { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+.tvt-grid label, .tvt-stats div, .tvt [data-out=result] div { font-size: 12px; min-width: 0; color: var(--text-2); align-content: end; }
+.tvt-stats b, .tvt [data-out=result] b { display: block; font-weight: 500; font-size: 15px; color: var(--text); margin-top: 3px; }
+.tvt-grid .field { display: block; margin-top: 5px; width: 100%; min-width: 0; }
+.tvt-grid input::placeholder { color: var(--text-2); opacity: .85; }
+.tvt .phint { margin: 9px 0; font-size: 12px; color: var(--text-2); line-height: 1.5; }
+.tvt-days { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; font-size: 13px; }
+.tvt-days label { display: inline-flex; gap: 4px; align-items: center; cursor: pointer; }
+.tvt-days input[type=checkbox] { accent-color: var(--gold); }
+.tvt-days .field { width: 106px; }
+.tvt-preview { padding: 12px; border: 1px solid var(--line); background: var(--sunk); border-radius: 6px; }
+.tvt-preview .tvt-group { margin-top: 0; }
+.tvt [data-out=result] p { grid-column: 1 / -1; margin: 0; color: var(--gold-hi); }
+.tvt .tvt-stats:last-child, .tvt [data-out=result] { margin-bottom: 0; }
+.tvt .phint:empty, .tvt [hidden] { display: none; }

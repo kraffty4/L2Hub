@@ -56,9 +56,14 @@ class TownStopsTest(unittest.TestCase):
 
 
 WORLD = """
+import java.lang.ref.WeakReference;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 class Check {
+    static final long TOWN_TASK_TTL=60000;
+    static class Finish {boolean ready=true;boolean allow(int id){return ready;}}
+    static final Finish TOWN_FINISH = new Finish();
     static void tick(Hunter hunter, Player player, long now) {
         /* подъём */
         if (hunter.phase != Phase.TOWN) return;
@@ -82,11 +87,20 @@ class Check {
         assert p.sitting;
         tick(h, p, 16000);
         assert !p.sitting && !h.choresDone && h.phaseUntil == 20000;
+        TOWN_FINISH.ready=false;
         tick(h, p, 20000);
+        assert !h.choresDone;
+        TOWN_FINISH.ready=true;
+        tick(h, p, 22000);
         assert h.choresDone && h.townStop == null && p.moves == 1;
     }
 
     public static void main(String[] args) {
+        Player oldBag = new Player();
+        PhantomTownStop.requireReload(oldBag);
+        assert PhantomTownStop.needsReload(oldBag);
+        assert !PhantomTownStop.needsReload(new Player());
+        assert PhantomTownStop.needsReload(oldBag);
         Player p = new Player();
         Hunter h = new Hunter();
         tick(h, p, 0);
@@ -172,12 +186,55 @@ class Check {
         PhantomHuntersConfig.HUNTER_TOWN_STOPS = false;
         tick(h,p,10000);
         assert !p.sitting;
+
+        // Аугментация у кузнеца не включает остальные прогулки. Приход не требует времени на отдых.
+        PhantomHuntersConfig.HUNTER_AUGMENT=true;
+        World.npcs=List.of(new Npc("Blacksmith"));
+        p=new Player(); h=new Hunter(); tick(h,p,0);
+        assert p.moves==1 && PhantomCompat.visits==0;
+        p.arrive(); tick(h,p,17000); tick(h,p,19000);
+        assert PhantomCompat.payments==1 && PhantomCompat.visits==0 && !p.sitting;
+        tick(h,p,20000);
+        assert !h.choresDone && p.moves==2;
+        p.arrive(); tick(h,p,26000);
+        assert h.choresDone && PhantomCompat.visits==1;
+        p=new Player(); h=new Hunter(); tick(h,p,0); tick(h,p,121000);
+        assert h.choresDone && PhantomCompat.payments==1;
+        p=new Player(); h=new Hunter(); tick(h,p,0);
+        p.arrive(); tick(h,p,10000); p.combat=true; tick(h,p,11000);
+        p.combat=false; p.arrive(); tick(h,p,15000);tick(h,p,22000);
+        assert h.choresDone && PhantomCompat.payments==2 && PhantomCompat.visits==1;
+        p=new Player(); h=new Hunter(); tick(h,p,0);
+        PhantomHuntersConfig.HUNTER_AUGMENT=false;
+        p.arrive(); tick(h,p,5000);
+        assert PhantomCompat.visits==1;
+        PhantomHuntersConfig.HUNTER_TOWN_ERRANDS=true;
+        p=new Player(); h=new Hunter(); tick(h,p,0);
+        p.arrive(); tick(h,p,121000);
+        assert !h.choresDone && PhantomCompat.payments==3;
+        p.arrive(); tick(h,p,130000);
+        assert h.choresDone && PhantomCompat.visits==2;
+        p=new Player(); h=new Hunter(); tick(h,p,0); tick(h,p,180000);
+        assert h.choresDone && PhantomCompat.payments==3;
+        p=new Player(); h=new Hunter(); tick(h,p,0);
+        h.enemyId=1; tick(h,p,1000); h.enemyId=0; tick(h,p,4000);
+        assert h.shopping!=null && PhantomCompat.trips==3;
+        var job=new PhantomTownStop.Shopping(null,Map.of(),"A; sword",null,List.of("bought Sword"));
+        assert job.fulfilled();
+        assert !new PhantomTownStop.Shopping(null,Map.of(),"A",null,job.receipts()).fulfilled();
     }
 }
 class Rnd {static int get(int n){return 0;}}
-class PhantomHuntersConfig {static boolean HUNTER_TOWN_STOPS;}
+class PhantomHuntersConfig {static boolean HUNTER_TOWN_STOPS, HUNTER_AUGMENT, HUNTER_TOWN_ERRANDS;}
 enum Phase {TOWN, HUNT}
+class PhantomTemplate {}
+enum Decision {BUY, SELL}
+class Choice {long at; Decision decision; String arg;}
 class Hunter {
+    PhantomTownStop.Shopping shopping;
+    Choice townTask;
+    PhantomTemplate template;
+    Map<Integer,Integer> unsold = new HashMap<>();
     long lastTown, phaseUntil = 20000;
     boolean choresDone;
     int enemyId;
@@ -233,12 +290,30 @@ class Player extends Location {
 class World {
     static List<Npc> npcs;
     static Player neighbor;
-    static <T> List<T> getVisibleObjectsInRange(Player p, Class<T> type, int d){
+    static <T> List<T> getVisibleObjectsInRange(Location p, Class<T> type, int d){
         if (type==Npc.class) return npcs.stream().map(type::cast).toList();
         return neighbor!=null && p.calculateDistance2D(neighbor)<=d ? List.of(type.cast(neighbor)) : List.of();
     }
 }
 class PhantomCompat {
+    static final boolean MARKET_GEAR=true;
+    static int visits;
+    static int payments;
+    static int trips;
+    static PhantomTownStop.Errand townErrands(Player p, PhantomTownStop.Shopping job){
+        trips++;
+        return gemTrip(p);
+    }
+    static PhantomTownStop.Errand gemTrip(Player p){
+        return new PhantomTownStop.Errand(){
+            int step;
+            public Location next(Player who){
+                if(step++==0) return new Location(500,0,0);
+                if(step==2){payments++;return new Location(900,0,0);}
+                visits++;return null;
+            }
+        };
+    }
     static int mode;
     static boolean isInTown(Player p){return true;}
     static boolean canMoveToTarget(GeoEngine geo,int... coords){return mode!=1;}
