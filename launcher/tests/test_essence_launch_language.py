@@ -46,6 +46,19 @@ class EssenceLaunchLanguage(unittest.TestCase):
         self.backups = self.root / "backups"
         self.enterContext(patch.object(servers, "CLIENT_BACKUPS", self.backups))
 
+    def test_variant_profile_repairs_zones_on_launch(self):
+        variant = dict(self.profile, id="ess_variant", chronicle="ess_crow")
+        with (patch.object(servers, "part_process", return_value=False),
+              patch.object(servers, "read_pids", return_value={}),
+              patch.object(servers, "_write_pids"),
+              patch.object(clientsys, "system_lcid", return_value=0x409),
+              patch.object(clientsys, "ensure_essence_zone_texts") as repair,
+              patch.object(servers.subprocess, "Popen", return_value=Mock(pid=42))):
+            self.assertEqual(servers.start_client(variant), 42)
+            repair.assert_called_once()
+            self.assertEqual(repair.call_args.args[0], self.root)
+            self.assertEqual(repair.call_args.args[1].relative_to(self.backups).parts[0], "ess_variant")
+
     def test_selects_both_locales_and_preserves_saved_profiles_and_ini(self):
         launcher = api.Api()
         english = self.english.read_bytes()

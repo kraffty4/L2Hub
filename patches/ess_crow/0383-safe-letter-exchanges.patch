@@ -13,7 +13,7 @@ diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/ExLetterCollect
  import org.l2jmobius.gameserver.entity.actor.Player;
  import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
  import org.l2jmobius.gameserver.entity.item.holders.ItemChanceHolder;
-@@ -65,30 +67,101 @@
+@@ -65,30 +67,102 @@
  			return;
  		}
  		
@@ -22,9 +22,27 @@ diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/ExLetterCollect
 +		if (letters == null)
  		{
 -			if (inventory.getInventoryItemCount(needLetter.getId(), -1) < needLetter.getCount())
-+			return;
-+		}
-+		
+-			{
+-				return;
+-			}
+-		}
+-		
+-		for (ItemHolder destroyLetter : LetterCollectorManager.getInstance().getWord(_wordId))
+-		{
+-			if (!player.destroyItemByItemId(ItemProcessType.FEE, destroyLetter.getId(), destroyLetter.getCount(), player, true))
+-			{
+-				return;
+-			}
+-		}
+-		
+-		final ItemChanceHolder rewardItem = getRandomReward(lcrh.getRewards(), lcrh.getChance());
+-		if (rewardItem == null)
+-		{
+-			player.sendPacket(SystemMessageId.NOTHING_HAPPENED);
+ 			return;
+ 		}
+ 		
+-		player.addItem(ItemProcessType.REWARD, rewardItem.getId(), rewardItem.getCount(), rewardItem.getEnchantmentLevel(), player, true);
 +		synchronized (inventory)
 +		{
 +			for (ItemHolder letter : letters)
@@ -35,12 +53,6 @@ diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/ExLetterCollect
 +				}
 +			}
 +			
-+			if (!canReceiveRewards(player, inventory, lcrh))
- 			{
- 				return;
- 			}
-+			
-+			final ItemChanceHolder reward = getRandomReward(lcrh.getRewards(), lcrh.getChance());
 +			final List<ItemHolder> paid = new ArrayList<>(letters.size());
 +			for (ItemHolder letter : letters)
 +			{
@@ -51,7 +63,14 @@ diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/ExLetterCollect
 +				}
 +				paid.add(letter);
 +			}
-+			
++
++			// Оплата может освободить слоты и вес, проверяем все награды до случайного выбора.
++			if (!canReceiveRewards(player, inventory, lcrh))
++			{
++				refundLetters(player, paid);
++				return;
++			}
++			final ItemChanceHolder reward = getRandomReward(lcrh.getRewards(), lcrh.getChance());
 +			if (reward == null)
 +			{
 +				player.sendPacket(SystemMessageId.NOTHING_HAPPENED);
@@ -92,31 +111,19 @@ diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/ExLetterCollect
 +		if ((template == null) || (reward.getCount() <= 0))
 +		{
 +			return false;
- 		}
- 		
--		for (ItemHolder destroyLetter : LetterCollectorManager.getInstance().getWord(_wordId))
++		}
++		
 +		final long slots = template.isStackable() ? (inventory.getItemByItemId(reward.getId()) == null ? 1 : 0) : reward.getCount();
 +		if ((slots > 0) && !inventory.validateCapacity(slots, template.isQuestItem()))
- 		{
--			if (!player.destroyItemByItemId(ItemProcessType.FEE, destroyLetter.getId(), destroyLetter.getCount(), player, true))
--			{
--				return;
--			}
++		{
 +			player.sendPacket(SystemMessageId.YOUR_INVENTORY_IS_FULL);
 +			return false;
- 		}
--		
--		final ItemChanceHolder rewardItem = getRandomReward(lcrh.getRewards(), lcrh.getChance());
--		if (rewardItem == null)
++		}
 +		if (!inventory.validateWeightByItemId(reward.getId(), reward.getCount()))
- 		{
--			player.sendPacket(SystemMessageId.NOTHING_HAPPENED);
--			return;
++		{
 +			player.sendPacket(SystemMessageId.WEIGHT_LIMIT_IS_EXCEEDED);
 +			return false;
- 		}
--		
--		player.addItem(ItemProcessType.REWARD, rewardItem.getId(), rewardItem.getCount(), rewardItem.getEnchantmentLevel(), player, true);
++		}
 +		return true;
 +	}
 +	

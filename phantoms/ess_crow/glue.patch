@@ -434,7 +434,7 @@ index 4fcb75a3c6bda496b9b89b5aab26da1fe45368b8..484dc7d6e0f3ee4e3f871b448d9403a0
  </list>
 \ No newline at end of file
 diff --git a/java/org/l2jmobius/gameserver/GameServer.java b/java/org/l2jmobius/gameserver/GameServer.java
-index db3440c0650e9c95ef3f742b68c886f658b67e32..4f4e430f5d5e1e3b06c8324e87e12c0f7238c877 100644
+index 97c3349bf2081c2ba80aaa5506717ce550fd3c02..54d2f7651110870381c0a2353972ac99c40b9b78 100644
 --- a/java/org/l2jmobius/gameserver/GameServer.java
 +++ b/java/org/l2jmobius/gameserver/GameServer.java
 @@ -182,6 +182,9 @@ import org.l2jmobius.gameserver.managers.MatchingRoomManager;
@@ -447,7 +447,7 @@ index db3440c0650e9c95ef3f742b68c886f658b67e32..4f4e430f5d5e1e3b06c8324e87e12c0f
  import org.l2jmobius.gameserver.managers.PrecautionaryRestartManager;
  import org.l2jmobius.gameserver.managers.PremiumManager;
  import org.l2jmobius.gameserver.managers.PrivateStoreHistoryManager;
-@@ -534,7 +537,14 @@ public class GameServer
+@@ -536,7 +539,14 @@ public class GameServer
  		{
  			OfflinePlayTable.getInstance().restoreOfflinePlayers();
  		}

@@ -23,21 +23,12 @@ diff --git a/dist/game/data/EnchantItemData.xml b/dist/game/data/EnchantItemData
  		<item id="105397" /> <!-- Fafurion's Ring -->
  		<item id="105399" /> <!-- Valakas' Ring -->
  	</enchant>
-@@ -590,7 +590,7 @@
- 	</enchant>
- 	
- 	<!-- Incredible Enhancement Stone -->
--	<enchant id="98039" maxEnchant="10" scrollGroupId="4">
-+	<enchant id="98039" maxEnchant="10" minEnchant="8" scrollGroupId="4">
- 		<item id="94166" /> <!-- Circlet of Hero - Sealed -->
- 		<item id="98205" /> <!-- Blessed Circlet of Hero - Sealed -->
- 		<item id="97259" /> <!-- Piercing Mask - Sealed -->
 @@ -614,6 +614,8 @@
  		<item id="98236" /> <!-- Agathion Valakas - Sealed -->
  		<item id="98782" /> <!-- Gran Kain's Pendant - Sealed -->
  		<item id="97452" /> <!-- Heavenly Cloak - Sealed -->
-+		<item id="102672" applyScrollBonuses="false" /> <!-- Blessed Piercing Mask - Sealed -->
-+		<item id="102673" applyScrollBonuses="false" /> <!-- Blessed Phantom Mask - Sealed -->
++		<item id="102672" applyScrollBonuses="false" minEnchant="8" /> <!-- Blessed Piercing Mask - Sealed -->
++		<item id="102673" applyScrollBonuses="false" minEnchant="8" /> <!-- Blessed Phantom Mask - Sealed -->
  	</enchant>
  	<!-- Incredible Enhancement Stone -->
  	<enchant id="98040" maxEnchant="10" minEnchant="8" scrollGroupId="4" bonusRate="1">
@@ -52,17 +43,6 @@ diff --git a/dist/game/data/EnchantItemData.xml b/dist/game/data/EnchantItemData
  	</enchant>
  	
  	<!-- Scroll: Enchant Pet Accessories -->
-@@ -693,8 +695,8 @@
- 		<item id="98236" /> <!-- Agathion Valakas - Sealed -->
- 		<item id="97259" /> <!-- Piercing Mask - Sealed -->
- 		<item id="100545" /> <!-- Phantom Mask - Sealed -->
--		<item id="102672" /> <!-- Blessed Piercing Mask - Sealed -->
--		<item id="102673" /> <!-- Blessed Phantom Mask - Sealed -->
-+		<item id="102672" applyScrollBonuses="false" /> <!-- Blessed Piercing Mask - Sealed -->
-+		<item id="102673" applyScrollBonuses="false" /> <!-- Blessed Phantom Mask - Sealed -->
- 	</enchant>
- 
- 	<!-- Dragon Varnish -->
 diff --git a/dist/game/data/EnchantItemGroups.xml b/dist/game/data/EnchantItemGroups.xml
 --- a/dist/game/data/EnchantItemGroups.xml
 +++ b/dist/game/data/EnchantItemGroups.xml
@@ -123,11 +103,12 @@ diff --git a/dist/game/data/EnchantItemGroups.xml b/dist/game/data/EnchantItemGr
 diff --git a/dist/game/data/xsd/EnchantItemData.xsd b/dist/game/data/xsd/EnchantItemData.xsd
 --- a/dist/game/data/xsd/EnchantItemData.xsd
 +++ b/dist/game/data/xsd/EnchantItemData.xsd
-@@ -16,6 +16,7 @@
+@@ -16,6 +16,8 @@
  								<xs:complexType>
  									<xs:attribute name="id" type="xs:positiveInteger" use="required" />
  									<xs:attribute name="altScrollGroupId" type="xs:positiveInteger" use="optional" />
 +									<xs:attribute name="applyScrollBonuses" type="xs:boolean" use="optional" />
++									<xs:attribute name="minEnchant" type="xs:nonNegativeInteger" use="optional" />
  								</xs:complexType>
  							</xs:element>
  						</xs:sequence>
@@ -139,7 +120,7 @@ diff --git a/java/org/l2jmobius/gameserver/data/xml/EnchantItemData.java b/java/
  								if ("item".equalsIgnoreCase(cd.getNodeName()))
  								{
 -									item.addItem(parseInteger(cd.getAttributes(), "id"), parseInteger(cd.getAttributes(), "altScrollGroupId", -1));
-+									item.addItem(parseInteger(cd.getAttributes(), "id"), parseInteger(cd.getAttributes(), "altScrollGroupId", -1), parseBoolean(cd.getAttributes(), "applyScrollBonuses", true));
++									item.addItem(parseInteger(cd.getAttributes(), "id"), parseInteger(cd.getAttributes(), "altScrollGroupId", -1), parseBoolean(cd.getAttributes(), "applyScrollBonuses", true), parseInteger(cd.getAttributes(), "minEnchant", 0));
  								}
  							}
  							
@@ -156,24 +137,26 @@ diff --git a/java/org/l2jmobius/gameserver/entity/item/enchant/EnchantScroll.jav
  
  import org.l2jmobius.commons.util.Rnd;
  import org.l2jmobius.gameserver.data.xml.EnchantItemData;
-@@ -48,6 +50,7 @@
+@@ -48,6 +50,8 @@
  	private final boolean _isCursed;
  	private final int _scrollGroupId;
  	private final Map<Integer, Integer> _items = new HashMap<>();
 +	private final Set<Integer> _noScrollBonuses = new HashSet<>();
++	private final Map<Integer, Integer> _minEnchantByItem = new HashMap<>();
  	
  	public EnchantScroll(StatSet set)
  	{
-@@ -110,7 +113,21 @@
+@@ -110,7 +114,27 @@
  	 */
  	public void addItem(int itemId, int scrollGroupId)
  	{
-+		addItem(itemId, scrollGroupId, true);
++		addItem(itemId, scrollGroupId, true, 0);
 +	}
 +
 +	/** Для отдельных целей таблица вероятностей заменяет безопасный порог и бонус свитка. */
-+	public void addItem(int itemId, int scrollGroupId, boolean applyScrollBonuses)
++	public void addItem(int itemId, int scrollGroupId, boolean applyScrollBonuses, int minEnchant)
 +	{
++		_minEnchantByItem.put(itemId, minEnchant);
  		_items.put(itemId, scrollGroupId > -1 ? scrollGroupId : _scrollGroupId);
 +		if (applyScrollBonuses)
 +		{
@@ -183,10 +166,24 @@ diff --git a/java/org/l2jmobius/gameserver/entity/item/enchant/EnchantScroll.jav
 +		{
 +			_noScrollBonuses.add(itemId);
 +		}
++	}
++	
++	public double getBonusRate(Item item)
++	{
++		return _noScrollBonuses.contains(item.getId()) ? 0 : getBonusRate();
  	}
  	
  	public Collection<Integer> getItems()
-@@ -205,7 +222,7 @@
+@@ -126,7 +150,7 @@
+ 	@Override
+ 	public boolean isValid(Item itemToEnchant, EnchantSupportItem supportItem)
+ 	{
+-		if (!_items.isEmpty() && !_items.containsKey(itemToEnchant.getId()))
++		if ((!_items.isEmpty() && !_items.containsKey(itemToEnchant.getId())) || (itemToEnchant.getEnchantLevel() < _minEnchantByItem.getOrDefault(itemToEnchant.getId(), 0)))
+ 		{
+ 			return false;
+ 		}
+@@ -205,7 +229,7 @@
  			return -1;
  		}
  		
@@ -195,12 +192,29 @@ diff --git a/java/org/l2jmobius/gameserver/entity/item/enchant/EnchantScroll.jav
  		{
  			return 100;
  		}
-@@ -234,7 +251,7 @@
+@@ -234,7 +258,7 @@
  		
  		final int crystalLevel = enchantItem.getTemplate().getCrystalType().getLevel();
  		final double enchantRateStat = (crystalLevel > CrystalType.NONE.getLevel()) && (crystalLevel < CrystalType.EVENT.getLevel()) ? player.getStat().getValue(Stat.ENCHANT_RATE) : 0;
 -		final double bonusRate = getBonusRate();
-+		final double bonusRate = _noScrollBonuses.contains(enchantItem.getId()) ? 0 : getBonusRate();
++		final double bonusRate = getBonusRate(enchantItem);
  		final double supportBonusRate = (supportItem != null) ? supportItem.getBonusRate() : 0;
  		final double finalChance = Math.min(chance + bonusRate + supportBonusRate + enchantRateStat, 100);
  		final double random = 100 * Rnd.nextDouble();
+diff --git a/java/org/l2jmobius/gameserver/network/serverpackets/enchant/single/ChangedEnchantTargetItemProbabilityList.java b/java/org/l2jmobius/gameserver/network/serverpackets/enchant/single/ChangedEnchantTargetItemProbabilityList.java
+--- a/java/org/l2jmobius/gameserver/network/serverpackets/enchant/single/ChangedEnchantTargetItemProbabilityList.java
++++ b/java/org/l2jmobius/gameserver/network/serverpackets/enchant/single/ChangedEnchantTargetItemProbabilityList.java
+@@ -124,7 +124,12 @@
+ 			return 0;
+ 		}
+ 		
+-		return (int) Math.min(100, enchantScroll.getChance(_player, _isMulti ? _player.getInventory().getItemByObjectId(request.getMultiEnchantingItemsBySlot(iteration)) : request.getEnchantingItem()) + enchantScroll.getBonusRate()) * 100;
++		final Item item = _isMulti ? _player.getInventory().getItemByObjectId(request.getMultiEnchantingItemsBySlot(iteration)) : request.getEnchantingItem();
++		if (item == null)
++		{
++			return 0;
++		}
++		return (int) Math.round(Math.max(0, Math.min(100, enchantScroll.getChance(_player, item) + enchantScroll.getBonusRate(item))) * 100);
+ 	}
+ 	
+ 	private int getSupportRate(EnchantItemRequest request)
