@@ -1355,7 +1355,7 @@ final class PhantomSupport
 
 	static boolean routineBuffs(Player phantom, PhantomTemplate template, long now)
 	{
-		if ((template == null) || (template.getProfession() == null) || phantom.isSitting() || phantom.isInCombat() || phantom.isCastingNow())
+		if ((template == null) || (template.getProfession() == null) || phantom.isSitting() || phantom.isCastingNow())
 		{
 			return false;
 		}
@@ -1368,11 +1368,19 @@ final class PhantomSupport
 		{
 			return true;
 		}
+		if (phantom.isInCombat())
+		{
+			return false;
+		}
 		final State state = state(phantom);
 		final List<Skill> known = new ArrayList<>(phantom.getAllSkills());
 		known.sort(Comparator.comparing((Skill skill) -> !PROFESSION_BUFF_PRIORITY.contains(skill.getId())).thenComparingInt(Skill::getId));
 		for (Skill skill : known)
 		{
+			if (PhantomCompat.professionSkillId(phantom, skill.getId()) != skill.getId())
+			{
+				continue;
+			}
 			final BuffTarget scope = PhantomCompat.professionBuffTarget(phantom, skill);
 			if ((scope == BuffTarget.NONE) || (usable(phantom, skill.getId()) == null))
 			{
