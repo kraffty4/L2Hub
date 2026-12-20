@@ -3668,7 +3668,7 @@
  		PersonalSavedParty.close(player);
  		PersonalBattleCatalog.back(player);
  	}
-@@ -190,230 +145,113 @@
+@@ -190,234 +145,113 @@
  	 */
  	public static String render(Player player, String bypass)
  	{
@@ -3798,6 +3798,10 @@
 -		if (limit > 0)
 -		{
 -			sb.append("<table width=280><tr><td width=280>").append(tr("Напарников с тобой: ")).append(mine.size()).append(tr(" из ")).append(limit).append("</td></tr></table><br>");
+-		}
+-		else
+-		{
+-			sb.append("<table width=280><tr><td width=280>").append(tr("Свободных мест в пати: ")).append(PhantomCompat.availablePartySlots(player)).append("</td></tr></table><br>");
 -		}
 -		for (int i = 0; i < mine.size(); i++)
 -		{
@@ -3993,7 +3997,7 @@
  	}
  
  	private static void order(StringBuilder sb, String phrase, String meaning)
-@@ -422,46 +260,24 @@
+@@ -426,46 +260,24 @@
  	}
  
  	/**
@@ -4050,7 +4054,7 @@
  	}
  
  	private static void cell(StringBuilder sb, String bypass, String label, String action, String name)
-@@ -533,19 +349,19 @@
+@@ -537,19 +349,19 @@
  		{
  			case HEALER:
  			{
