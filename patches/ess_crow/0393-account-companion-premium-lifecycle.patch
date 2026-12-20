@@ -109,7 +109,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/AntiFeedManager.java b/java/
  		
  		// Players in offline mode should't be valid targets.
 -		if (targetPlayer.getClient().isDetached())
-+		if ((targetPlayer.getClient() == null) || targetPlayer.getClient().isDetached())
++		if (targetPlayer.isAccountCompanionActor() || targetPlayer.getClient().isDetached())
  		{
  			return false;
  		}
