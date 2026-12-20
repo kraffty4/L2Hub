@@ -42,10 +42,10 @@ function replies_(install) {
   for (let i = 1; i < rows.length; i++) {
     const r = rows[i];
     const answer = String(r[reply] || '').trim();
-    if (r[inst] !== install || !answer) continue;
+    if (plain_(r[inst]) !== install || !answer) continue;
     out.push({
       at: r[at] instanceof Date ? r[at].toISOString() : String(r[at] || ''), kind: String(r[kind] || ''),
-      chronicle: String(r[chronicle] || ''), text: String(r[text] || '').slice(0, 1000), reply: answer.slice(0, MAX_TEXT),
+      chronicle: plain_(r[chronicle]), text: String(r[text] || '').slice(0, 1000), reply: answer.slice(0, MAX_TEXT),
     });
   }
   return { ok: true, replies: out };
@@ -78,10 +78,10 @@ function vote_(req, install) {
   const rows = sh.getDataRange().getValues();
   let found = -1;
   for (let i = 1; i < rows.length; i++) {
-    if (rows[i][1] === chronicle && rows[i][2] === install) { found = i + 1; break; }
+    if (plain_(rows[i][1]) === chronicle && plain_(rows[i][2]) === install) { found = i + 1; break; }
   }
   const on = req.on !== false;
-  if (on && found < 0) sh.appendRow([new Date(), chronicle, install, cell_(req.version, 20)]);
+  if (on && found < 0) sh.appendRow([new Date(), cell_(chronicle, 40), cell_(install, 32), cell_(req.version, 20)]);
   if (!on && found > 0) sh.deleteRow(found);
   CacheService.getScriptCache().remove('counts');
   return { ok: true, on: on, count: counts_()[chronicle] || 0 };
@@ -91,7 +91,7 @@ function feedback_(req, install) {
   const kind = KINDS[req.kind] ? req.kind : 'idea';
   const text = String(req.text || '').trim().slice(0, MAX_TEXT);
   if (!text) return { ok: false, error: 'пустой отзыв' };
-  const chronicle = cell_(req.chronicle, 40);
+  const chronicle = String(req.chronicle == null ? '' : req.chronicle).slice(0, 40);  // в письмо — как есть, в лист — через cell_
   let link = '';
   if (req.report && req.report.data) {
     const bytes = Utilities.base64Decode(String(req.report.data));
@@ -101,7 +101,7 @@ function feedback_(req, install) {
   }
   const shot = screenshot_(req.screenshot, install);
   const sh = sheet_(FEEDBACK, ['Время', 'Вид', 'Текст', 'Контакт', 'Хроника', 'Версия L2Hub', 'Установка', 'Отчёт', 'Скриншот', 'Ответ']);
-  sh.appendRow([new Date(), KINDS[kind], cell_(text, MAX_TEXT), cell_(req.contact, 200), chronicle, cell_(req.version, 20), install, link, shot.link || shot.error || '']);
+  sh.appendRow([new Date(), KINDS[kind], cell_(text, MAX_TEXT), cell_(req.contact, 200), cell_(chronicle, 40), cell_(req.version, 20), cell_(install, 32), link, shot.link || shot.error || '']);
   const subject = `L2Hub: ${KINDS[kind].toLowerCase()}${chronicle ? ' — ' + chronicle : ''}`;
   const body = `${text}\n\nКонтакт: ${req.contact || '—'}\nХроника: ${chronicle || '—'}\nL2Hub ${req.version || '?'}\n`
     + (link ? `Отчёт: ${link}\n` : '') + (shot.link ? `Скриншот: ${shot.link}\n` : '') + (shot.error ? `Скриншот не сохранился: ${shot.error}\n` : '')
@@ -132,7 +132,10 @@ function counts_() {
   if (hit) return JSON.parse(hit);
   const out = {};
   const rows = sheet_(VOTES, ['Время', 'Хроника', 'Установка', 'Версия L2Hub']).getDataRange().getValues();
-  for (let i = 1; i < rows.length; i++) out[rows[i][1]] = (out[rows[i][1]] || 0) + 1;
+  for (let i = 1; i < rows.length; i++) {
+    const chronicle = plain_(rows[i][1]);
+    out[chronicle] = (out[chronicle] || 0) + 1;
+  }
   cache.put('counts', JSON.stringify(out), 60);
   return out;
 }
@@ -165,10 +168,17 @@ function folder_() {
   return it.hasNext() ? it.next() : DriveApp.createFolder(REPORTS);
 }
 
-// Текст в ячейку: обрезка и апостроф перед =, +, -, @ — иначе таблица примет отзыв за формулу.
+// Текст в ячейку: обрезка и апостроф перед любым непустым значением — таблица хранит его строкой, сам апостроф в ячейке
+// не виден. Без него она разбирает ввод: «=…» — формула, «1.3.6» — дата (в листе оказывалось «1.3.2006»), номер
+// установки из одних цифр — число. До 1.3.8 апостроф ставился только перед =, +, -, @.
 function cell_(value, max) {
   const s = String(value == null ? '' : value).slice(0, max);
-  return /^[=+\-@]/.test(s) ? "'" + s : s;
+  return s ? "'" + s : s;
+}
+
+// Значение из ячейки для сравнения с номером установки или id хроники: строкой и без апострофа, если таблица его вернула.
+function plain_(value) {
+  return String(value == null ? '' : value).replace(/^'/, '');
 }
 
 function telegram_(text) {

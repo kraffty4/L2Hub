@@ -2,6 +2,7 @@
 
 import json
 import re
+import subprocess
 import time
 import urllib.request
 from collections.abc import Callable
@@ -350,6 +351,26 @@ def mods_check(st_report: dict) -> tuple:
             f"Подробности — {st_report['path']}" if bad else "", parts)
 
 
+def _db_port_checks(p: dict, port: int, engine: str) -> list[tuple[str, str, str, str]]:
+    """Строки «Проверить всё» о работающей базе: (status, title, detail, hint)."""
+    # Адреса — из таблицы сокетов, а не из конфигов. База и MariaDB, и MySQL La2offline запускается с bind-address=127.0.0.1.
+    addrs = sorted({ip for ip, _ in servers.listeners(port)})
+    exposed = [a for a in addrs if a not in LOOPBACK]
+    # Сборки со своей базой (La2offline) держат её сами; остальным нужна наша MariaDB. Чужая база на её порту — запуск
+    # откажет (servers.start_db → require_our_db), и проверка говорит то же по тому же разбору (servers.foreign_db).
+    h = None if servers.own_db(p) else servers.foreign_db(port)
+    if h and h["name"]:
+        engine = h["name"]
+    out = [("warn" if exposed else "ok", f"Порт базы {port}", f"слушает {addr_text(addrs)} · {engine}",
+            "База открыта не только этому ПК: проверь bind-address у базы" if exposed else "")]
+    if h:
+        out.append(("bad", f"Чья база на порту {port}", servers.db_holder_text(h),
+                    f"L2Hub не запускает свою MariaDB, пока порт {port} занят, и сервер на чужой базе не запустит. Останови ту базу "
+                    "или службу (MySQL, XAMPP, OpenServer и т. п.) или освободи порт, затем запусти сервер из L2Hub. Если мир уже "
+                    "работал на той базе, сначала сделай бэкап («Сервис» → «Бэкапы базы»), потом останови ту базу и откати этот бэкап"))
+    return out
+
+
 def diagnostics(p: dict) -> list[dict]:
     """Список проверок: ok — порядок, warn — стоит глянуть, bad — сломано, na — неприменимо сейчас."""
     if l2solo.is_l2solo(p):
@@ -366,11 +387,8 @@ def diagnostics(p: dict) -> list[dict]:
         c = st[part]
         port = c["port"]
         if c["state"] == "on" and part == "db":
-            # Адреса — из таблицы сокетов, а не из конфигов. База и MariaDB, и MySQL La2offline запускается с bind-address=127.0.0.1.
-            addrs = sorted({ip for ip, _ in servers.listeners(port)})
-            exposed = [a for a in addrs if a not in LOOPBACK]
-            add("warn" if exposed else "ok", f"Порт базы {port}", f"слушает {addr_text(addrs)} · {c['engine']}",
-                "База открыта не только этому ПК: проверь bind-address у базы" if exposed else "")
+            for check in _db_port_checks(p, port, c["engine"]):
+                add(*check)
         elif c["state"] == "on":
             add("ok", f"Порт {names[part]} {port}", f"слушает {addr_text(c['listen'])} · PID {c.get('pid', '—')}")
         elif c["state"] == "other":
@@ -469,12 +487,15 @@ def diagnostics(p: dict) -> list[dict]:
         else:
             add("na", "Мозги фейков", "сервер выключен")
 
-    if st["db"]["state"] == "on":
+    # На чужой базе (строка «Чья база на порту» выше) права GM не наши, а молчащий сервер вешал бы проверку на таймаут запроса.
+    if st["db"]["state"] == "on" and not any(c["title"] == f"Чья база на порту {st['db']['port']}" for c in checks):
         try:
             gms = servers.db_query(p, "SELECT char_name, accesslevel FROM characters WHERE accesslevel > 0 ORDER BY accesslevel DESC")
             add("ok", "Права GM", ", ".join(f"{n} ({lvl})" for n, lvl in gms) or "GM нет")
         except RuntimeError as e:
             add("bad", "База персонажей", str(e))
+        except subprocess.TimeoutExpired:
+            add("bad", "База персонажей", "база не ответила за 10 секунд")
 
     saved = backups.list_backups(p)
     last = backups.last_log(p)
