@@ -106,9 +106,12 @@ class TeamBattle(unittest.TestCase):
 
         from l2hub.api import Api
 
-        with patch.object(modes, "set_calendar", side_effect=PermissionError("файл занят")):
+        # Профиль подменён: на чистой папке данных High Five не установлен, и ответ «не установлена» пришёл бы раньше.
+        with patch.object(modes.catalog, "profile", return_value=self.profile), \
+                patch.object(modes, "set_calendar", side_effect=PermissionError("файл занят")) as save:
             self.assertEqual(Api.save_calendar(SimpleNamespace(), "ct26_highfive", {"TvTMinLive": "1"}),
                              {"ok": False, "error": "файл занят"})
+        save.assert_called_once_with(self.profile, {"TvTMinLive": "1"})
 
     def test_snapshot_is_anonymous_and_excludes_busy(self):
         self.assertIsNone(tvt.snapshot({"time": 20, "hunters": [{"online": True, "level": 80}]}))

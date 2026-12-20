@@ -66,6 +66,15 @@ def _logs(p: dict) -> dict[str, Path]:
     return out
 
 
+def _db_port() -> dict:
+    """Кто слушает порт нашей MariaDB: адреса, процесс, наша ли это база (servers.db_holders). Путь процесса вычищается
+    вместе со всем summary.json (scrub). По отчёту пользователя на 1.3.6: порт 3306 слушала не наша база, а в отчёте этого не было видно."""
+    try:
+        return {"port": 3306, "holders": servers.db_holders(3306)}
+    except Exception as e:  # noqa: BLE001 — отчёт собирается и тогда, когда таблица сокетов недоступна
+        return {"port": 3306, "error": f"{type(e).__name__}: {e}"}
+
+
 def build(running: str | None = None) -> Path:
     stamp = time.strftime("%Y-%m-%d_%H-%M-%S")
     out = paths.DATA / "reports" / f"L2Hub-report-{stamp}.zip"
@@ -76,6 +85,7 @@ def build(running: str | None = None) -> Path:
         "ramGB": round(psutil.virtual_memory().total / 2**30, 1),
         "home": str(paths.HOME), "app": str(paths.APP), "freeGB": round(shutil.disk_usage(paths.HOME.anchor).free / 2**30, 1),
         "runtimes": runtimes.status() + runtimes.status("l2solo"), "running": running, "installed": sorted(profiles),
+        "dbPort": _db_port(),
     }
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("summary.json", scrub(json.dumps(summary, ensure_ascii=False, indent=2)))
