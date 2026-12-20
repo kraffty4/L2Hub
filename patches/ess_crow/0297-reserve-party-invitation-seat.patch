@@ -447,7 +447,7 @@
 -			return;
 +				// Лидер уже в списке с момента создания группы.
 +				final boolean joined = player.trySetParty(this);
-+				if (joined && (invitation != null))
++				if (joined && (inviter != null))
 +				{
 +					inviter.sendPacket(new JoinParty(1, inviter));
 +				}
@@ -469,7 +469,7 @@
 +				_partyLvl = player.getLevel();
 +			}
 +			startPositionBroadcast();
-+			if (invitation != null)
++			if (inviter != null)
 +			{
 +				inviter.sendPacket(new JoinParty(1, inviter));
 +			}
