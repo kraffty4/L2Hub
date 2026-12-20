@@ -469,3 +469,39 @@ diff --git a/dist/game/data/stats/items/102100-102199.xml b/dist/game/data/stats
  		</capsuled_items>
  	</item>
  </list>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/handlers/items/ExtractableItems.java b/dist/game/data/scripts/handlers/items/ExtractableItems.java
+--- a/dist/game/data/scripts/handlers/items/ExtractableItems.java
++++ b/dist/game/data/scripts/handlers/items/ExtractableItems.java
+@@ -21,6 +21,7 @@
+ package handlers.items;
+ 
+ import java.util.ArrayList;
++import java.util.Collections;
+ import java.util.HashMap;
+ import java.util.List;
+ import java.util.Map;
+@@ -65,7 +66,7 @@
+ 		}
+ 		
+ 		final EtcItem etcitem = (EtcItem) item.getTemplate();
+-		final List<ExtractableProduct> exitems = etcitem.getExtractableItems();
++		List<ExtractableProduct> exitems = etcitem.getExtractableItems();
+ 		if (exitems == null)
+ 		{
+ 			LOGGER.info("No extractable data defined for " + etcitem);
+@@ -77,6 +78,14 @@
+ 		{
+ 			player.sendPacket(SystemMessageId.NOT_ENOUGH_SPACE_IN_INVENTORY_UNABLE_TO_PROCESS_THIS_REQUEST_UNTIL_YOUR_INVENTORY_S_WEIGHT_IS_LESS_THAN_80_AND_SLOT_COUNT_IS_LESS_THAN_90_OF_CAPACITY);
+ 			return false;
++		}
++		
++		// У этих наборов три одинаково вероятных варианта одного предмета. Случайный порядок устраняет
++		// преимущество первого результата в штатном последовательном выборе.
++		if ((item.getId() >= 102163) && (item.getId() <= 102199))
++		{
++			exitems = new ArrayList<>(exitems);
++			Collections.shuffle(exitems);
+ 		}
+ 		
+ 		// destroy item
