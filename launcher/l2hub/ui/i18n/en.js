@@ -4125,7 +4125,5 @@ window.L2_EN = {
 "Монеты вне событий": "Coins outside events",
 "Споты для обычного фарма": "Regular farming areas",
 "Общий выключатель ивентов, кошелька, магазина монет, поручений и дополнительных фарм-спотов. В режиме x10 включается автоматически.": "Master switch for events, wallet, coin shop, contracts and extra farming spots. Enabled automatically by x10 mode.",
-"Каталог в Alt+B → Телепорт: 27 рекомендованных и 4 усиленных адена-спота. Дополнительные пачки и мобы с аденой x2 включаются вместе с каталогом.": "Catalogue in Alt+B → Teleport: 27 recommended and 4 stronger Adena areas. Extra packs and Adena x2 monsters are enabled with the catalogue.",
-"Общий лимит личных напарников и персонажей аккаунта на всю группу. 0 — только вместимость группы. По умолчанию 2. Применяется после перезапуска игрового сервера.": "Shared party limit for personal companions and account characters. 0 uses the party capacity alone. Default is 2. Takes effect after the game server restarts.",
-"Напарников в пати": "Companions per party"
+"Каталог в Alt+B → Телепорт: 27 рекомендованных и 4 усиленных адена-спота. Дополнительные пачки и мобы с аденой x2 включаются вместе с каталогом.": "Catalogue in Alt+B → Teleport: 27 recommended and 4 stronger Adena areas. Extra packs and Adena x2 monsters are enabled with the catalogue."
 };

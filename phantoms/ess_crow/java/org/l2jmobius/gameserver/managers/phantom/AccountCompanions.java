@@ -16,7 +16,6 @@ import org.l2jmobius.commons.database.DatabaseFactory;
 import org.l2jmobius.commons.threads.ThreadPool;
 import org.l2jmobius.gameserver.ai.Intention;
 import org.l2jmobius.gameserver.config.custom.L2HubWorldConfig;
-import org.l2jmobius.gameserver.config.custom.PhantomPartyConfig;
 import org.l2jmobius.gameserver.config.custom.PhantomsConfig;
 import org.l2jmobius.gameserver.entity.Location;
 import org.l2jmobius.gameserver.entity.World;
@@ -27,12 +26,14 @@ import org.l2jmobius.gameserver.entity.groups.PartyDistributionType;
 import org.l2jmobius.gameserver.entity.item.enums.ItemLocation;
 import org.l2jmobius.gameserver.entity.item.instance.Item;
 import org.l2jmobius.gameserver.entity.zone.ZoneId;
+import org.l2jmobius.gameserver.entity.zone.type.NoSummonFriendZone;
+import org.l2jmobius.gameserver.entity.zone.type.ResidenceZone;
 import org.l2jmobius.gameserver.geoengine.GeoEngine;
 import org.l2jmobius.gameserver.managers.PunishmentManager;
+import org.l2jmobius.gameserver.managers.ZoneManager;
 import org.l2jmobius.gameserver.mechanics.punishment.PunishmentAffect;
 import org.l2jmobius.gameserver.mechanics.punishment.PunishmentType;
 import org.l2jmobius.gameserver.network.GameClient;
-import org.l2jmobius.gameserver.network.serverpackets.JoinParty;
 
 /** Изолированный пилот вызова обычного персонажа той же учётной записи в Essence 542. */
 public final class AccountCompanions
@@ -126,26 +127,10 @@ public final class AccountCompanions
 		return ENABLED;
 	}
 
-	public static int partyQuota()
-	{
-		return ENABLED ? PhantomPartyConfig.PHANTOM_COMPANIONS_PER_PLAYER : 0;
-	}
-
 	public static boolean isActiveActor(Player player)
 	{
 		final Entry entry = player == null ? null : ACTORS.get(player.getObjectId());
 		return (entry != null) && (entry.actor == player);
-	}
-
-	/** Вызывается под монитором состава пати. Читает только конкурентные карты. */
-	public static boolean usesPartyQuota(Player player)
-	{
-		return isActiveActor(player) || PhantomManager.getInstance().isTemplateCompanion(player);
-	}
-
-	static String partyQuotaMessage()
-	{
-		return text("Достигнут лимит напарников на всю пати.", "The party companion limit has been reached.");
 	}
 
 	static Party joinSummoned(Player owner, Player actor, Party expectedParty, PartyDistributionType distribution)
@@ -158,7 +143,6 @@ public final class AccountCompanions
 		if (party.tryAddPartyMember(actor, owner) && (owner.getParty() == party) && (actor.getParty() == party)
 			&& party.containsPlayer(owner) && party.containsPlayer(actor))
 		{
-			owner.sendPacket(new JoinParty(1, owner));
 			return party;
 		}
 		if (actor.getParty() == party)
@@ -233,10 +217,6 @@ public final class AccountCompanions
 		{
 			return full();
 		}
-		if ((ownerParty != null) && !ownerParty.hasCompanionQuota())
-		{
-			return partyQuotaMessage();
-		}
 		final AccountCompanionReservation.SummonLease lease = AccountCompanionReservation.trySummon(objectId);
 		if (lease == null)
 		{
@@ -246,7 +226,7 @@ public final class AccountCompanions
 		try
 		{
 			final Location original = eligibleLocation(account, objectId);
-			if ((original == null) || (World.findObject(objectId) != null) || (World.getPet(objectId) != null) || denied(account, objectId))
+			if ((original == null) || restrictedOrigin(original) || (World.findObject(objectId) != null) || (World.getPet(objectId) != null) || denied(account, objectId))
 			{
 				return ineligible();
 			}
@@ -667,6 +647,11 @@ public final class AccountCompanions
 			&& (World.getPlayer(owner.getObjectId()) == owner);
 	}
 
+	private static boolean restrictedOrigin(Location location)
+	{
+		return ZoneManager.getInstance().getZones(location).stream().anyMatch(zone -> (zone instanceof NoSummonFriendZone) || (zone instanceof ResidenceZone));
+	}
+
 	private static boolean canSummonHere(Player owner)
 	{
 		return !owner.isInCombat() && safeWorld(owner);
@@ -678,7 +663,9 @@ public final class AccountCompanions
 			&& !player.isInStoreMode() && !player.isOfflinePlay() && !player.isAutoPlaying() && !player.isChangingClass()
 			&& !player.isTeleporting() && !player.isInOlympiadMode() && !player.isOnEvent() && !player.isInDuel() && !player.inObserverMode()
 			&& !player.isJailed() && !player.isPrisoner() && (player.getInstanceId() == 0)
-			&& !player.isInsideZone(ZoneId.TIMED_HUNTING) && !player.isInsideZone(ZoneId.PVP) && !player.isInsideZone(ZoneId.SIEGE);
+			&& !player.isInsideZone(ZoneId.TIMED_HUNTING) && !player.isInsideZone(ZoneId.PVP) && !player.isInsideZone(ZoneId.SIEGE)
+			&& !player.isInsideZone(ZoneId.NO_SUMMON_FRIEND) && !player.isInsideZone(ZoneId.CASTLE)
+			&& !player.isInsideZone(ZoneId.CLAN_HALL) && !player.isInsideZone(ZoneId.FORT);
 	}
 
 	/** Нативная помощь в PvE: держаться рядом и атаковать только обычного монстра, которого атакует владелец. */

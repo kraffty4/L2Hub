@@ -992,16 +992,11 @@ public final class PhantomCompat
 		return !((!settings.isPartyRequestRestrictedFromFriends() && target.getFriendList().contains(requestor.getObjectId())) || (!settings.isPartyRequestRestrictedFromClan() && clan));
 	}
 
-	/** Сколько человек в пати: AltPartyMaxMembers, как в RequestJoinParty. */
 	static boolean accountCompanionPilotEnabled()
 	{
 		return AccountCompanions.isEnabled();
 	}
 
-	static String sharedCompanionQuotaError(Party party)
-	{
-		return party.hasCompanionQuota() ? null : AccountCompanions.partyQuotaMessage();
-	}
 
 	static boolean isAccountCompanion(Player player)
 	{
@@ -1018,6 +1013,7 @@ public final class PhantomCompat
 		return AccountCompanions.recall(player);
 	}
 
+	/** Сколько человек в пати: AltPartyMaxMembers, как в RequestJoinParty. */
 	public static int partyMax()
 	{
 		return PlayerConfig.ALT_PARTY_MAX_MEMBERS;

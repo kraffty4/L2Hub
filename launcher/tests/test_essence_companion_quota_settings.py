@@ -1,15 +1,12 @@
-"""Подпись общей квоты и сохранение старых настроек пилота Essence 542."""
+"""В Essence вместимость пати — единственный лимит напарников."""
 
-import tempfile
 import unittest
-from pathlib import Path
 
-from l2hub import configs, modes, servers
+from l2hub import modes, servers
 
 
 KEY = "PhantomCompanionsPerPlayer"
 LEGACY_TITLE = "Напарников в одни руки"
-PILOT_TITLE = "Напарников в пати"
 
 
 def helper_control(profile):
@@ -18,7 +15,7 @@ def helper_control(profile):
 
 
 class EssenceCompanionQuotaSettingsCheck(unittest.TestCase):
-    def test_only_the_launchable_542_account_pilot_uses_the_party_title(self):
+    def test_pilot_flag_and_essence_without_extra_quota(self):
         essence = {"id": "ess_crow", "type": "mobius"}
         cases = [
             (essence, False),
@@ -32,25 +29,10 @@ class EssenceCompanionQuotaSettingsCheck(unittest.TestCase):
         for profile, enabled in cases:
             with self.subTest(profile=profile):
                 self.assertEqual(servers.account_companion_pilot(profile), enabled)
-                self.assertEqual(helper_control(profile), [("PhantomParty.ini", PILOT_TITLE if enabled else LEGACY_TITLE)])
+                chronicle = profile.get("chronicle", profile["id"])
+                expected = [] if chronicle == "ess_crow" else [("PhantomParty.ini", LEGACY_TITLE)]
+                self.assertEqual(helper_control(profile), expected)
 
-    def test_pilot_edits_the_existing_ini_key_and_preserves_backup(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            path = root / "game/config/Custom/PhantomParty.ini"
-            path.parent.mkdir(parents=True)
-            original = b"# preset\r\nPhantomCompanionsPerPlayer = 8\r\nPhantomPartyLootShare = True\r\n"
-            path.write_bytes(original)
-            essence = {"id": "ess_crow", "type": "mobius", "accountCompanionPilot": True}
-            file, _ = helper_control(essence)[0]
-            config = configs.parse_ini(path)
-            keys = {key["key"]: key for section in config["sections"] for key in section["keys"]}
-            self.assertEqual(keys[KEY]["value"], "8")
-            configs.save_edits(root, root / "backups", [{"part": "game", "file": file, "key": KEY, "value": "0"}])
-            self.assertEqual(path.read_bytes(), original.replace(b" = 8", b" = 0"))
-            self.assertEqual(next((root / "backups").rglob(file)).read_bytes(), original)
-            self.assertEqual(helper_control({**essence, "accountCompanionPilot": False}), [(file, LEGACY_TITLE)])
-            self.assertEqual(path.read_bytes().count(KEY.encode()), 1)
 
 
 if __name__ == "__main__":

@@ -20,10 +20,7 @@ def table() -> dict:
 
 def _matches(p: dict, record: dict) -> bool:
     chronicle = p.get("chronicle") or p["id"]
-    if (record.get("chronicles") and chronicle not in record["chronicles"]) or chronicle in record.get("excludeChronicles", []):
-        return False
-    pilot = record.get("accountCompanionPilot")
-    return pilot is None or pilot == servers.account_companion_pilot(p)
+    return (not record.get("chronicles") or chronicle in record["chronicles"]) and chronicle not in record.get("excludeChronicles", [])
 
 
 def pages(p: dict) -> list[dict]:

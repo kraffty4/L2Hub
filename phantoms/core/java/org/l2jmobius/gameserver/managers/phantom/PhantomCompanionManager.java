@@ -367,10 +367,6 @@ public class PhantomCompanionManager
 	private String overLimit(Player owner, PhantomTemplate template)
 	{
 		final Party party = owner.getParty();
-		if (PhantomCompat.accountCompanionPilotEnabled())
-		{
-			return (party == null) || isPartiedWith(owner, template) ? null : PhantomCompat.sharedCompanionQuotaError(party);
-		}
 		final int limit = companionLimit();
 		final List<String> names = new ArrayList<>();
 		if ((party != null) && (template.getProfession() != null))

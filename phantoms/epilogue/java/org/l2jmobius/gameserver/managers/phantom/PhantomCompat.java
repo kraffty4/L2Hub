@@ -822,16 +822,11 @@ public final class PhantomCompat
 		return true;
 	}
 
-	/** Сколько человек в пати: у CT — 9, как в RequestJoinParty. */
 	static boolean accountCompanionPilotEnabled()
 	{
 		return false;
 	}
 
-	static String sharedCompanionQuotaError(Party party)
-	{
-		return null;
-	}
 
 	static boolean isAccountCompanion(Player player)
 	{
@@ -848,6 +843,7 @@ public final class PhantomCompat
 		return PhantomText.tr("Неверная команда.");
 	}
 
+	/** Сколько человек в пати: у CT — 9, как в RequestJoinParty. */
 	public static int partyMax()
 	{
 		return 9;

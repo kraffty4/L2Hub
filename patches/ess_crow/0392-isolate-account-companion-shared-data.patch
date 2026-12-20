@@ -1,0 +1,194 @@
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -1454,7 +1454,7 @@
+ 	 * @param accountName The name of the account including this Player
+ 	 * @param app
+ 	 */
+-	private Player(int objectId, PlayerTemplate template, String accountName, PlayerAppearance app)
++	private Player(int objectId, PlayerTemplate template, String accountName, PlayerAppearance app, boolean accountCompanion)
+ 	{
+ 		super(objectId, template);
+ 		setInstanceType(InstanceType.Player);
+@@ -1467,10 +1467,12 @@
+ 		}
+ 		
+ 		_accountName = accountName;
++		_accountCompanion = accountCompanion;
+ 		app.setOwner(this);
+ 		_appearance = app;
+ 		
+-		_huntPass = HuntPassConfig.ENABLE_HUNT_PASS ? new HuntPass(this) : null;
++		// HuntPass хранится на аккаунте. Владельцем его состояния остаётся персонаж с клиентом.
++		_huntPass = HuntPassConfig.ENABLE_HUNT_PASS && !accountCompanion ? new HuntPass(this) : null;
+ 		_achivemenetBox = AchievementBoxConfig.ENABLE_ACHIEVEMENT_BOX ? new AchievementBoxHolder(this) : null;
+ 		
+ 		// Create an AI.
+@@ -1490,7 +1492,7 @@
+ 	 */
+ 	private Player(PlayerTemplate template, String accountName, PlayerAppearance app)
+ 	{
+-		this(IdManager.getInstance().getNextId(), template, accountName, app);
++		this(IdManager.getInstance().getNextId(), template, accountName, app, false);
+ 	}
+ 	
+ 	@Override
+@@ -7897,9 +7899,8 @@
+ 					final boolean female = rset.getInt("sex") != Sex.MALE.ordinal();
+ 					final PlayerTemplate template = PlayerTemplateData.getInstance().getTemplate(activeClassId);
+ 					final PlayerAppearance app = new PlayerAppearance(rset.getByte("face"), rset.getByte("hairColor"), rset.getByte("hairStyle"), female);
+-					player = new Player(objectId, template, rset.getString("account_name"), app);
++					player = new Player(objectId, template, rset.getString("account_name"), app, accountCompanion);
+ 					player._phantomAppearanceRace = phantomAppearanceRace;
+-					player._accountCompanion = accountCompanion;
+ 					if (accountCompanion)
+ 					{
+ 						player._accountCompanionLifecycle = new Object();
+@@ -16104,7 +16105,7 @@
+ 	public AccountVariables getAccountVariables()
+ 	{
+ 		final AccountVariables vars = getScript(AccountVariables.class);
+-		return vars != null ? vars : addScript(new AccountVariables(getAccountName()));
++		return vars != null ? vars : addScript(new AccountVariables(getAccountName(), _accountCompanion));
+ 	}
+ 	
+ 	@Override
+@@ -18174,6 +18175,12 @@
+ 	
+ 	public void storeCollections()
+ 	{
++		// Общие данные аккаунта сохраняет только персонаж с клиентом.
++		if (_accountCompanion)
++		{
++			return;
++		}
++
+ 		if (_collections.isEmpty())
+ 		{
+ 			return;
+@@ -18208,6 +18215,12 @@
+ 	
+ 	public void storeCollectionFavorites()
+ 	{
++		// Общие данные аккаунта сохраняет только персонаж с клиентом.
++		if (_accountCompanion)
++		{
++			return;
++		}
++
+ 		try (Connection con = DatabaseFactory.getConnection())
+ 		{
+ 			try (PreparedStatement st = con.prepareStatement(DELETE_COLLECTION_FAVORITE))
+@@ -18752,6 +18765,12 @@
+ 	
+ 	public void storeRelics()
+ 	{
++		// Общие данные аккаунта сохраняет только персонаж с клиентом.
++		if (_accountCompanion)
++		{
++			return;
++		}
++
+ 		try (Connection con = DatabaseFactory.getConnection();
+ 			PreparedStatement st = con.prepareStatement(INSERT_RELICS))
+ 		{
+@@ -18816,6 +18835,12 @@
+ 	
+ 	public void deleteRelics(int relicId, int relicLevel, int relicCount, int relicIndex, long relicSummonTime)
+ 	{
++		// Общие данные аккаунта сохраняет только персонаж с клиентом.
++		if (_accountCompanion)
++		{
++			return;
++		}
++
+ 		try (Connection con = DatabaseFactory.getConnection();
+ 			PreparedStatement statement = con.prepareStatement(DELETE_RELICS))
+ 		{
+@@ -18835,6 +18860,12 @@
+ 	
+ 	public void storeRelicCollections()
+ 	{
++		// Общие данные аккаунта сохраняет только персонаж с клиентом.
++		if (_accountCompanion)
++		{
++			return;
++		}
++
+ 		try (Connection con = DatabaseFactory.getConnection();
+ 			PreparedStatement st = con.prepareStatement(INSERT_RELICS_COLLECTION))
+ 		{
+diff --git a/java/org/l2jmobius/gameserver/managers/DailyResetManager.java b/java/org/l2jmobius/gameserver/managers/DailyResetManager.java
+--- a/java/org/l2jmobius/gameserver/managers/DailyResetManager.java
++++ b/java/org/l2jmobius/gameserver/managers/DailyResetManager.java
+@@ -917,7 +917,11 @@
+ 		// Update data for online players.
+ 		for (Player player : World.getPlayers())
+ 		{
+-			player.getHuntPass().resetHuntPass();
++			final var huntPass = player.getHuntPass();
++			if (huntPass != null)
++			{
++				huntPass.resetHuntPass();
++			}
+ 		}
+ 		
+ 		LOGGER.info("HuntPassData have been reset.");
+diff --git a/java/org/l2jmobius/gameserver/mechanics/variables/AccountVariables.java b/java/org/l2jmobius/gameserver/mechanics/variables/AccountVariables.java
+--- a/java/org/l2jmobius/gameserver/mechanics/variables/AccountVariables.java
++++ b/java/org/l2jmobius/gameserver/mechanics/variables/AccountVariables.java
+@@ -72,10 +72,18 @@
+ 	// Private variables.
+ 	private final AtomicBoolean _scheduledSave = new AtomicBoolean(false);
+ 	private final String _accountName;
++	private final boolean _readOnly;
+ 	
+ 	public AccountVariables(String accountName)
+ 	{
++		this(accountName, false);
++	}
++
++	/** Снимок для вызванного персонажа аккаунта: изменения не записываются в БД. */
++	public AccountVariables(String accountName, boolean readOnly)
++	{
+ 		_accountName = accountName;
++		_readOnly = readOnly;
+ 		restoreMe();
+ 	}
+ 	
+@@ -111,6 +119,11 @@
+ 	
+ 	public boolean storeMe()
+ 	{
++		if (_readOnly)
++		{
++			return false;
++		}
++
+ 		// No changes, nothing to store.
+ 		if (!hasChanges())
+ 		{
+@@ -139,6 +152,11 @@
+ 	 */
+ 	public boolean saveNow()
+ 	{
++		if (_readOnly)
++		{
++			return false;
++		}
++
+ 		if (!hasChanges())
+ 		{
+ 			return false;
+@@ -226,6 +244,11 @@
+ 	
+ 	public boolean deleteMe()
+ 	{
++		if (_readOnly)
++		{
++			return false;
++		}
++
+ 		_saveLock.lock();
+ 		
+ 		try (Connection con = DatabaseFactory.getConnection();
