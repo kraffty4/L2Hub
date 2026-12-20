@@ -464,6 +464,16 @@ public final class PhantomCompat
 		return List.of();
 	}
 
+	/** Книжные умения профессии и нативные ауры бардов поддерживаются в Essence. */
+	static List<PhantomSupport.PartyAura> professionBardAuras(Player player)
+	{
+		return List.of();
+	}
+
+	static void completeProfessionSkills(Player player)
+	{
+	}
+
 	static PhantomSupport.BuffTarget professionBuffTarget(Player player, Skill skill)
 	{
 		return PhantomSupport.BuffTarget.NONE;

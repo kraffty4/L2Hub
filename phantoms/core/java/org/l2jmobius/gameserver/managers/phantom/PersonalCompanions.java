@@ -16,7 +16,7 @@ public final class PersonalCompanions {
  public static final int HP = ESSENCE_STOCK ? 91912 : 1539;
  public static final int MP = 728, QUICK_HP = 1540;
  private static final int SPIRIT_ORE = 3031;
- private record StockState(long nextRefill, long nextLowRefill, Map<Integer, Long> reserves) {}
+ private record StockState(int learnedLevel, long nextRefill, long nextLowRefill, Map<Integer, Long> reserves) {}
  private static final Map<Integer, Long> NEXT_STOCK = new ConcurrentHashMap<>();
  private static final Map<Integer, StockState> ESSENCE_STOCK_STATE = new ConcurrentHashMap<>();
  private static final class Settings {
@@ -91,6 +91,10 @@ public final class PersonalCompanions {
   if(shot>0){p.addAutoSoulShot(shot);PhantomCompat.rechargeShots(p);}
  }
  private static StockState refillEssence(Player p,PhantomTemplate t,long now){
+  final StockState previous = ESSENCE_STOCK_STATE.get(p.getObjectId());
+  if ((t.getProfession() != null) && ((previous == null) || (previous.learnedLevel() != p.getLevel()))) {
+   PhantomCompat.completeProfessionSkills(p);
+  }
   var gear=t.getGear(p.getLevel());int shot=gear==null?0:gear.shots;
   var selected = new ArrayList<>(p.getAutoUseSettings().getAutoSkills());
   if (t.getProfession() != null) {
@@ -126,7 +130,7 @@ public final class PersonalCompanions {
   if (shot > 0) p.addAutoSoulShot(shot);
   PhantomCompat.rechargeShots(p);
   AutoUseTaskManager.getInstance().startAutoUseTask(p);
-  return new StockState(now + 60000, now + (failed ? 60000 : 10000), Map.copyOf(supplies));
+  return new StockState(p.getLevel(), now + 60000, now + (failed ? 60000 : 10000), Map.copyOf(supplies));
  }
 
  private static int shotStock() {
@@ -144,7 +148,7 @@ public final class PersonalCompanions {
   if (ESSENCE_STOCK) {
    synchronized (p) {
     final StockState state = ESSENCE_STOCK_STATE.get(p.getObjectId());
-    if (state == null || now >= state.nextRefill() || (now >= state.nextLowRefill() && lowStock(p,state))) {
+    if (state == null || ((t.getProfession() != null) && (state.learnedLevel() != p.getLevel())) || now >= state.nextRefill() || (now >= state.nextLowRefill() && lowStock(p,state))) {
      ESSENCE_STOCK_STATE.put(p.getObjectId(), refillEssence(p,t,now));
     }
    }
