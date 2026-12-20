@@ -728,6 +728,8 @@ FILLING = "_l2hub_filling"
 # Без него клиент MariaDB на ошибке внутри `source файл` пишет её в stderr, идёт дальше и выходит с кодом 0 (по умолчанию
 # abort-source-on-error FALSE): битый SQL установщика давал базу без части таблиц, а заливка считалась удачной (аудит 2026-11-09).
 SOURCE_ABORT = ("--abort-source-on-error",)
+# Кодировка и сортировка новой базы хроники: установка (_create_filling) и откат в базу, которой в нашей MariaDB нет (backups.restore).
+DB_CHARSET = "DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 
 
 def _query(sql: str) -> list[str]:
@@ -737,10 +739,23 @@ def _query(sql: str) -> list[str]:
     return [x for x in r.stdout.decode("utf-8", "replace").split("\n") if x.strip()]
 
 
+def database_exists(db: str) -> bool:
+    """База db есть на сервере, куда смотрит data\\client.cnf (наша MariaDB, 127.0.0.1:3306)."""
+    name = db.replace("'", "''")
+    return bool(_query(f"SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = '{name}'"))
+
+
+def create_database(db: str) -> None:
+    """Пустая база db с кодировкой и сортировкой новой базы хроники (как у заливки установщика, _create_filling)."""
+    r = _mysql("-e", f"CREATE DATABASE IF NOT EXISTS `{db}` {DB_CHARSET}")
+    if r.returncode:
+        raise RuntimeError(f"Не удалось создать базу {db}: {r.stderr.decode('utf-8', 'replace')}")
+
+
 def _db_state(db: str) -> str:
     """none — базы нет; partial — недолита (отметка заливки или ни одной таблицы); ready — готова."""
     name = db.replace("'", "''")
-    if not _query(f"SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = '{name}'"):
+    if not database_exists(db):
         return "none"
     tables = {t.strip() for t in _query(f"SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = '{name}'")}
     return "partial" if not tables or FILLING in tables else "ready"
@@ -754,7 +769,7 @@ def _drop_partial(db: str, out: Out) -> None:
 
 
 def _create_filling(db: str) -> None:
-    r = _mysql("-e", f"CREATE DATABASE `{db}` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; "
+    r = _mysql("-e", f"CREATE DATABASE `{db}` {DB_CHARSET}; "
                      f"CREATE TABLE `{db}`.`{FILLING}` (started DATETIME NOT NULL); INSERT INTO `{db}`.`{FILLING}` VALUES (NOW())")
     if r.returncode:
         raise RuntimeError(f"Не удалось создать базу {db}: {r.stderr.decode('utf-8', 'replace')}")
@@ -966,6 +981,7 @@ def server_setup(p: dict, out: Out = print) -> None:
         raise RuntimeError(f"Нет распакованной сборки: {srv}")
     if not servers.port_open(3306):
         raise RuntimeError("MariaDB не запущена")
+    servers.require_our_db()  # чужая база на порту 3306 — не заливаем в неё базу хроники и не прописываем её серверу
     db_configs = [srv / "login" / "config" / "Database.ini", srv / "game" / "config" / "Database.ini"]
     m = re.search(r"^\s*URL\s*=\s*jdbc:mysql://[^/]+/([^?\s]+)", db_configs[0].read_text(encoding="utf-8", errors="replace"), re.MULTILINE)
     if not m:

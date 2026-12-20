@@ -30,7 +30,8 @@ function toast(text, err = false) {
   t.classList.toggle('err', err);
   t.classList.add('on');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('on'), err ? 6000 : 3800);
+  // Ошибку — столько, сколько её читать (около 15 знаков в секунду): отказ запуска из-за чужой базы на порту 3306 — абзац, за 6 с не прочесть.
+  toastTimer = setTimeout(() => t.classList.remove('on'), err ? Math.min(45000, Math.max(6000, text.length * 70)) : 3800);
 }
 function store(key, value) { try { localStorage.setItem('l2hub.' + key, value); } catch (e) { /* без хранилища тоже работаем */ } }
 function load(key) { try { return localStorage.getItem('l2hub.' + key); } catch (e) { return null; } }
@@ -353,7 +354,7 @@ async function poll() {
       else if (job.action === 'stopdb') toast('База остановлена.');
       else if (job.action === 'restart') toast('Гейм-сервер перезапущен.');
       else if (job.action === 'backup') toast(`${byId(job.chronicle)?.name}: бэкап базы готов.`);
-      else if (job.action === 'restore') toast(`${byId(job.chronicle)?.name}: база откатана, прежняя сохранена бэкапом «перед откатом».`);
+      else if (job.action === 'restore') toast(job.warning ? `${byId(job.chronicle)?.name}: база откатана. ${job.warning}` : `${byId(job.chronicle)?.name}: база откатана, прежняя сохранена бэкапом «перед откатом».`);
       else if (job.action === 'wipeworld') toast(`${byId(job.chronicle)?.name}: мир начнётся с нуля. Старый — в бэкапе «перед вайпом», откат — в «Бэкапах».`);
       else if (job.action === 'wipeundo') toast(`${byId(job.chronicle)?.name}: вайп откатан, новый мир — в бэкапе «перед откатом».`);
       else if (job.action === 'trash') toast(`${byId(job.chronicle)?.name}: убрано в Корзину.`);

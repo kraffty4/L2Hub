@@ -5,7 +5,9 @@ import java.lang.management.MemoryPoolMXBean;
 import java.lang.management.MemoryType;
 import java.lang.management.MemoryUsage;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.logging.Level;
@@ -34,9 +36,13 @@ public final class PhantomRestartHint
 	private static final long PERIOD = 60000;
 	private static final long LOGIN_DELAY = 20000;
 	private static final long MB = 1048576;
+	private static final int MOVE_TRIES = 5; // паузы 30, 60, 90 и 120 мс: в сумме 0,3 с потока пула
+	private static final long MOVE_PAUSE = 30;
+	private static final int BUSY_WARN = 10;
 
 	private static volatile boolean _hot;
 	private static long _lastNotice;
+	private static int _busyChecks; // проверок подряд, когда файл так и не отпустили (check идёт одной задачей, без гонок)
 
 	private PhantomRestartHint()
 	{
@@ -132,6 +138,57 @@ public final class PhantomRestartHint
 		final Path file = Path.of(STATUS_FILE);
 		final Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
 		Files.writeString(tmp, json, StandardCharsets.UTF_8);
-		Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+		// На Windows замена файла не проходит, пока его читает другой процесс (окно лаунчера читает этот json): AccessDenied
+		// или «файл занят». Несколько коротких повторов, затем этот раз пропускаем — через минуту файл перепишется.
+		for (int attempt = 1;; attempt++)
+		{
+			try
+			{
+				Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+				_busyChecks = 0;
+				return;
+			}
+			catch (FileSystemException e) // AccessDeniedException и «занят другим процессом»; нет папки или файла — настоящая ошибка
+			{
+				if (e instanceof NoSuchFileException)
+				{
+					throw e;
+				}
+				if (attempt >= MOVE_TRIES)
+				{
+					skipBusy(tmp, e);
+					return;
+				}
+				try
+				{
+					Thread.sleep(MOVE_PAUSE * attempt);
+				}
+				catch (InterruptedException interrupted)
+				{
+					Thread.currentThread().interrupt(); // сервер останавливается: этот раз пропускаем
+					skipBusy(tmp, e);
+					return;
+				}
+			}
+		}
+	}
+
+	/**
+	 * Файл так и не отпустили: временный убираем, ошибку в лог не пишем. Если занят подряд {@value #BUSY_WARN} проверок — это уже не случайное чтение, предупреждение один раз, без стека.
+	 */
+	private static void skipBusy(Path tmp, FileSystemException e)
+	{
+		try
+		{
+			Files.deleteIfExists(tmp);
+		}
+		catch (Exception ignored)
+		{
+			// следующая запись перезапишет его
+		}
+		if (++_busyChecks == BUSY_WARN)
+		{
+			LOGGER.warning("PhantomRestartHint: " + STATUS_FILE + " stays locked for " + BUSY_WARN + " checks in a row: " + e);
+		}
 	}
 }
