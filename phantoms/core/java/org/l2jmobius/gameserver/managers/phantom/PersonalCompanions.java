@@ -3,18 +3,24 @@ import org.l2jmobius.gameserver.managers.world.X10World;
 import java.util.*;import java.util.concurrent.ConcurrentHashMap;
 import org.l2jmobius.commons.util.ConfigReader;
 import org.l2jmobius.gameserver.config.custom.PhantomsConfig;
+import org.l2jmobius.gameserver.data.xml.ItemData;
 import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
 import org.l2jmobius.gameserver.mechanics.skill.Skill;
+import org.l2jmobius.gameserver.taskmanagers.AutoUseTaskManager;
 
 /** Personal helpers receive the same kind of kit as their existing equipment/shots. No owner adena is charged. */
 public final class PersonalCompanions {
- public static final int HP=1539,MP=728,QUICK_HP=1540;
- private static final Map<Integer,Long> NEXT_STOCK=new ConcurrentHashMap<>();
+ // Моментальная банка HP для Classic и Essence, обычная большая хилка для старых хроник.
+ public static final int HP = PhantomCompat.gradelessShot(false) > 0 ? 91912 : 1539;
+ public static final int MP = 728, QUICK_HP = 1540;
+ private static final int SPIRIT_ORE = 3031;
+ private record StockState(long nextRefill, Map<Integer, Long> reserves) {}
+ private static final Map<Integer, StockState> NEXT_STOCK = new ConcurrentHashMap<>();
  private static final class Settings {
   static final ConfigReader C=new ConfigReader("config/Custom/PhantomParty.ini");
-  static final int POTIONS=Math.max(0,Math.min(100,C.getInt("PersonalCompanionPotionStock",10)));
-  static final int ORE=Math.max(0,Math.min(1000,C.getInt("PersonalCompanionSpiritOreStock",100)));
+  static final int POTIONS=Math.max(10,Math.min(100,C.getInt("PersonalCompanionPotionStock",10)));
+  static final int ORE=Math.max(100,Math.min(1000,C.getInt("PersonalCompanionSpiritOreStock",100)));
   static final int WATER=Math.max(0,Math.min(100,C.getInt("PersonalCompanionHolyWaterStock",10)));
  }
  private static final java.util.Set<Integer> PREPARING=java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -46,7 +52,7 @@ public final class PersonalCompanions {
   Map<Integer,Skill> skills=new HashMap<>();for(Skill skill:known)skills.put(skill.getId(),skill);
   Map<Integer,Long> result=new LinkedHashMap<>();result.put(HP,(long)Settings.POTIONS);result.put(MP,(long)Settings.POTIONS);
   if(shot>0&&allowedItem(shot))result.put(shot,(long)Math.max(0,shotCount));
-  for(int id:new int[]{1401,1402,1323})if(skills.containsKey(id))result.merge(3031,(long)Settings.ORE,Math::max);
+  result.put(SPIRIT_ORE, (long) Settings.ORE);
   if(skills.containsKey(1409))result.merge(8874,(long)Settings.WATER,Math::max);
   List<Skill> costs=new ArrayList<>();for(int id:selected){Skill skill=skills.get(id);if(skill!=null)costs.add(skill);}
   if(summon!=null)costs.add(summon);
@@ -62,7 +68,7 @@ public final class PersonalCompanions {
  public static void configured(Player p,PhantomTemplate t){
   if(!personal(t))return;PREPARING.add(p.getObjectId());PhantomCompat.personalRequest(p);configureCombat(p,t);refill(p,t);NEXT_STOCK.remove(p.getObjectId());PhantomCompat.personalClear(p);
  }
- static void refill(Player p,PhantomTemplate t){
+ static Map<Integer, Long> refill(Player p,PhantomTemplate t){
   var gear=t.getGear(p.getLevel());int shot=gear==null?0:gear.shots;
   var selected = new ArrayList<>(p.getAutoUseSettings().getAutoSkills());
   if (t.getProfession() != null) {
@@ -78,20 +84,46 @@ public final class PersonalCompanions {
    final int combatBuff = PhantomSupport.professionCombatBuff(p, t);
    if (combatBuff != 0) selected.add(combatBuff);
   }
-  for(var e:stockFor(p.getAllSkills(),selected,PhantomSummoner.summonSkill(p),shot,PhantomsConfig.PHANTOM_SHOT_COUNT).entrySet()){
-   long have=p.getInventory().getInventoryItemCount(e.getKey(),-1),missing=e.getValue()-have;
-   if(missing>0)PhantomCompat.addItem(p,ItemProcessType.REWARD,e.getKey(),missing,null);
+  final int shotStock = shotStock();
+  final int soulshot = PhantomHunterOutfit.shotId(p, false);
+  final int spiritshot = PhantomHunterOutfit.shotId(p, true);
+  final Map<Integer, Long> supplies = stockFor(p.getAllSkills(), selected, PhantomSummoner.summonSkill(p), shot, shotStock);
+  supplies.merge(soulshot, (long) shotStock, Math::max);
+  supplies.merge(spiritshot, (long) shotStock, Math::max);
+  supplies.entrySet().removeIf(entry -> !allowedItem(entry.getKey()) || ItemData.getInstance().getTemplate(entry.getKey()) == null);
+  for (var entry : supplies.entrySet()) {
+   final int itemId = entry.getKey();
+   final long missing = entry.getValue() - p.getInventory().getInventoryItemCount(itemId, -1);
+   if (missing > 0) PhantomCompat.addItem(p, ItemProcessType.REWARD, itemId, missing, null);
   }
-  p.getAutoUseSettings().getAutoSupplyItems().remove(QUICK_HP);p.getAutoUseSettings().setAutoPotionItem(HP);
-  if(shot>0){p.addAutoSoulShot(shot);PhantomCompat.rechargeShots(p);}
+  p.getAutoUseSettings().getAutoSupplyItems().remove(QUICK_HP);
+  p.getAutoUseSettings().setAutoPotionItem(HP);
+  if (soulshot > 0) p.addAutoSoulShot(soulshot);
+  if (spiritshot > 0) p.addAutoSoulShot(spiritshot);
+  if (shot > 0) p.addAutoSoulShot(shot);
+  PhantomCompat.rechargeShots(p);
+  AutoUseTaskManager.getInstance().startAutoUseTask(p);
+  return Map.copyOf(supplies);
  }
+
+ private static int shotStock() {
+  return Math.max(100, PhantomsConfig.PHANTOM_SHOT_COUNT);
+ }
+
+ private static boolean lowStock(Player player, StockState state) {
+  return state.reserves().entrySet().stream().anyMatch(entry ->
+   player.getInventory().getInventoryItemCount(entry.getKey(), -1) <= Math.max(1, entry.getValue() / 2));
+ }
+
  public static void tick(Player p,long now){
   if(!owned(p)||p.isDead()||p.isTeleporting()||p.isInOlympiadMode()||(p.isOnEvent()&&!X10World.inPveEvent(p))||p.isInDuel())return;
   PhantomTemplate t=PhantomData.getInstance().getTemplate(p.getName());
-  if(now>=NEXT_STOCK.getOrDefault(p.getObjectId(),0L)||(Settings.ORE>=5&&p.getKnownSkill(1323)!=null&&p.getInventory().getInventoryItemCount(3031,-1)<5)){
-   NEXT_STOCK.put(p.getObjectId(),now+60000);refill(p,t);
+  final StockState state = NEXT_STOCK.get(p.getObjectId());
+  if(state == null || now >= state.nextRefill() || lowStock(p, state)){
+   NEXT_STOCK.put(p.getObjectId(), new StockState(now + 60000, refill(p,t)));
   }
   p.getAutoUseSettings().getAutoSupplyItems().remove(QUICK_HP);p.getAutoUseSettings().setAutoPotionItem(HP);
+  AutoUseTaskManager.getInstance().startAutoUseTask(p);
   PhantomCompat.personalMana(p);
  }
  public static String prepareNow(Player owner,PhantomTemplate t){

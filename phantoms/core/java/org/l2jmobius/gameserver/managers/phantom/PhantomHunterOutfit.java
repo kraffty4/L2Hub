@@ -331,6 +331,10 @@ final class PhantomHunterOutfit
 	{
 		return shotId(player.isMageClass(), weaponGrade(player));
 	}
+	static int shotId(Player player, boolean mage)
+	{
+		return shotId(mage, weaponGrade(player));
+	}
 
 	/**
 	 * @return id сосов грейда: по таблицам, а где торговцы продают только сосы без грейда (Classic, Essence) — их
