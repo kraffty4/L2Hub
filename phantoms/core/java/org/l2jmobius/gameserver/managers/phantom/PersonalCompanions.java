@@ -101,6 +101,9 @@ public final class PersonalCompanions {
    for (Skill skill : p.getAllSkills()) {
     if (PhantomCompat.professionBuffTarget(p, skill) != PhantomSupport.BuffTarget.NONE) selected.add(skill.getId());
    }
+   if ("BARD".equals(t.getProfession().group())) {
+    for (var aura : PhantomCompat.professionBardAuras(p)) selected.add(aura.source().getId());
+   }
    if (t.getRole() == PhantomTemplate.Role.BUFFER) {
     selected.add(PhantomSupport.CHANT_OF_HEALING);
     selected.add(PhantomSupport.PAAGRIO_TOUCH);
