@@ -14,6 +14,10 @@ class DbStopWaitTest(TestCase):
             setattr(self, key, obj.start())
             self.addCleanup(obj.stop)
         self.db_running.return_value = True
+        # Порт держит наша база: чужую stop_db не гасит вовсе (1.3.9, test_db_port_holder.ForeignDbGuardTest).
+        obj = patch.object(servers, "foreign_db", return_value=None)
+        obj.start()
+        self.addCleanup(obj.stop)
         self.listeners.return_value = [("127.0.0.1", 54)]
         self.wait_port.return_value = True
 

@@ -267,6 +267,115 @@ def our_db_running() -> bool:
     return any(process(pid, exe) for _, pid in listeners(3306))
 
 
+def _identity(pid: int) -> tuple[str | None, str | None]:
+    """Имя и путь exe процесса; None — Windows не дала (служба другого пользователя, нет прав) или процесса уже нет."""
+    try:
+        proc = psutil.Process(int(pid))
+    except (psutil.Error, ValueError):
+        return None, None
+    out = []
+    for get in (proc.name, proc.exe):
+        try:
+            out.append(get() or None)
+        except (psutil.Error, OSError):
+            out.append(None)
+    return out[0], out[1]
+
+
+def db_holders(port: int = 3306) -> list[dict]:
+    """Кто слушает порт базы — для отчёта и, через foreign_db, для запуска и «Проверить всё». По процессу: pid, адреса,
+    имя и путь exe (None — не узнать), ours — наша MariaDB из runtime\\mariadb (True), чужой процесс (False) или
+    не проверить (None: Windows не назвала PID или не дала путь). Пустой список — порт свободен."""
+    exe = paths.MARIA_BIN / "mariadbd.exe"
+    addrs: dict[int | None, set[str]] = {}
+    for ip, pid in listeners(port):
+        addrs.setdefault(pid, set()).add(ip)
+    out = []
+    for pid in sorted(addrs, key=lambda x: (x is None, x or 0)):
+        item = {"pid": pid, "addrs": sorted(addrs[pid]), "name": None, "exe": None, "ours": None}
+        if pid and process(pid, exe):
+            item.update(name=exe.name, exe=str(exe), ours=True)
+        elif pid:
+            name, path = _identity(pid)
+            item.update(name=name, exe=path)
+            if path:
+                item["ours"] = os.path.normcase(os.path.realpath(path)) == os.path.normcase(os.path.realpath(exe))
+            elif name and name.lower() != exe.name:
+                item["ours"] = False  # путь не дали, но это вовсе не mariadbd.exe
+        out.append(item)
+    return out
+
+
+def _norm_dir(path: str) -> str:
+    """Папка для сравнения: регистр, «/» и «\\», хвостовой разделитель, ссылки-junction."""
+    return os.path.normcase(os.path.realpath(os.path.normpath(path.strip())))
+
+
+def _db_datadir(timeout: float = 6) -> str | None:
+    """Папка данных базы, которая отвечает на 127.0.0.1:3306, — спрашиваем нашим клиентом под нашим root (data\\client.cnf).
+    None — не ответила: другой пароль, не MariaDB или MySQL, молчит. Таймаут короткий, чтобы запуск не висел."""
+    client = paths.MARIA_BIN / "mariadb.exe"
+    if not client.is_file() or not paths.CLIENT_CNF.is_file():
+        return None
+    try:
+        # -r: без него клиент в режиме -B удваивает «\» в ответе (<рабочая папка>\\…).
+        r = subprocess.run([str(client), f"--defaults-extra-file={paths.CLIENT_CNF}", "--connect-timeout=3", "-N", "-B", "-r",
+                            "-e", "SELECT @@datadir"], capture_output=True, timeout=timeout, creationflags=subprocess.CREATE_NO_WINDOW)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    out = r.stdout.decode("utf-8", "replace").strip()
+    return out if r.returncode == 0 and out else None
+
+
+def foreign_db(port: int = 3306) -> dict | None:
+    """Чужая база на порту нашей MariaDB: запись db_holders с ours=False; None — порт свободен или его держит наша MariaDB.
+    Кого не узнать по процессу (ours=None: служба другого пользователя Windows, PID не назван), спрашиваем саму базу
+    (_db_datadir): её папка данных — наша data\\mariadb, значит, наша; другая папка или база не ответила нашему клиенту —
+    чужая (asked=True, datadir — что ответила)."""
+    holders = db_holders(port)
+    if known := next((h for h in holders if h["ours"] is False), None):
+        return known
+    unknown = next((h for h in holders if h["ours"] is None), None)
+    if unknown is None:
+        return None
+    datadir = _db_datadir()
+    if datadir and _norm_dir(datadir) == _norm_dir(str(paths.DB_DIR)):
+        return None
+    return {**unknown, "ours": False, "asked": True, "datadir": datadir}
+
+
+def db_holder_text(h: dict) -> str:
+    """Кто держит порт базы вместо нашей MariaDB (запись db_holders или foreign_db) — для «Проверить всё» и отказа запуска.
+    Каждый вариант — целой фразой: так их разбирает переводчик окна."""
+    pid, name, exe = h["pid"], h["name"], h["exe"]
+    if not pid:
+        who = "Windows не назвала процесс"
+    elif exe:
+        who = f"{name or '—'}, PID {pid}, {exe}"
+    elif name:
+        who = f"{name}, PID {pid}; путь к программе не прочитать — нет доступа к процессу"
+    else:
+        who = f"процесс PID {pid}, сведений о нём нет — нет доступа к процессу"
+    if h.get("asked") and h.get("datadir"):
+        return f"порт держит не MariaDB из папки L2Hub: {who}; папка данных той базы — {h['datadir']}"
+    if h.get("asked"):
+        return f"порт держит не MariaDB из папки L2Hub: {who}; на запрос L2Hub та база не ответила"
+    return f"порт держит не MariaDB из папки L2Hub: {who}"
+
+
+def foreign_db_error(h: dict, port: int = 3306) -> str:
+    """Отказ запуска и установки, когда порт нашей MariaDB держит чужая база (foreign_db)."""
+    return (f"Порт базы {port} занят: {db_holder_text(h)}. L2Hub при занятом порте свою MariaDB не запускает, а на чужой базе "
+            "сервер работать не будет. Останови ту базу или службу (MySQL, XAMPP, OpenServer и т. п.) и запусти снова. "
+            "Если мир уже работал на той базе, сначала сделай бэкап («Сервис» → «Бэкапы базы»), потом останови ту базу и откати этот бэкап.")
+
+
+def require_our_db(port: int = 3306) -> None:
+    """Порт нашей MariaDB держит чужая база — RuntimeError с объяснением (foreign_db_error); свободен или наша — ничего."""
+    if h := foreign_db(port):
+        raise RuntimeError(foreign_db_error(h, port))
+
+
 def db_engine(p: dict) -> str:
     return bundle(p)["db"]["engine"] if own_db(p) else "MariaDB"
 
@@ -314,6 +423,10 @@ def start_db(p: dict | None = None, note=None) -> None:
         _start_bundle_db(p, note)
         return
     if db_running():
+        # Порт уже занят: наша MariaDB — работаем с ней; чужая база (MySQL, XAMPP, служба прежней установки Mobius) — отказ.
+        # Раньше старт молча шёл дальше: по отчёту пользователя на 1.3.6 наша MariaDB у него около трёх недель не запускалась,
+        # а сервер всё это время работал — значит, на базе, которая держала порт. Отказ — первым шагом запуска, до бэкапа.
+        require_our_db()
         return
     if not (paths.DB_DIR / "my.ini").exists():
         raise RuntimeError("База не инициализирована: запусти scripts\\db_init.ps1")
@@ -328,6 +441,8 @@ def stop_db(p: dict | None = None) -> None:
         return
     if not db_running():
         return
+    if foreign_db():
+        return  # порт держит чужая база: не наша — не гасим (shutdown с нашим root ушёл бы ей, а «Стоп» ждал бы закрытия порта)
     # InnoDB ещё держит файлы после закрытия порта. Запоминаем именно наш процесс до shutdown.
     exe = paths.MARIA_BIN / "mariadbd.exe"
     db = next((proc for _, pid in listeners(3306) if (proc := process(pid, exe))), None)

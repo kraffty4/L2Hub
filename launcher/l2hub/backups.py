@@ -21,7 +21,7 @@ from ctypes import wintypes
 from datetime import datetime
 from pathlib import Path
 
-from . import l2solo, paths, servers
+from . import builder, l2solo, paths, servers
 
 NAME_RE = re.compile(r"^(?P<db>\w+?)_(?P<stamp>\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d)_(?P<label>[\w-]+)\.(?P<ext>sql|zip)$")
 LABELS = {"manual": "вручную", "start": "перед запуском", "before-restore": "перед откатом", "before-reset": "перед сбросом пешек",
@@ -88,7 +88,7 @@ def make(p: dict, label: str) -> dict:
         _zip_dir(servers.bundle_db_data(p), target)
     else:
         target = d / f"{p['database']}_{stamp}_{label}.sql"
-        _with_mariadb(lambda: _dump(p, target))
+        _with_mariadb(lambda: _dump(p, target), foreign_ok=True)
     _log(p, f"бэкап {target.name}, {target.stat().st_size} байт")
     return {"name": target.name, "size": target.stat().st_size}
 
@@ -129,13 +129,29 @@ def restore(p: dict, name: str) -> dict:
         raise RuntimeError("Сначала останови сервер: база откатывается только у выключенного гейма и логина.")
     if (m["ext"] == "zip") != servers.own_db(p):
         raise RuntimeError(f"{name} не подходит к базе этой хроники")
-    safety = make(p, "before-restore")
     if servers.own_db(p):
+        safety = make(p, "before-restore")["name"]
         _restore_dir(p, src)
     else:
-        _with_mariadb(lambda: _import(p, src))
-    _log(p, f"откат к {name}; прежняя база — {safety['name']}")
-    return {"restored": name, "safety": safety["name"]}
+        # Порт держит чужая база: откат залил бы дамп в неё же. Мир переезжает в нашу MariaDB, когда та база остановлена.
+        if foreign := servers.foreign_db():
+            raise RuntimeError(f"Порт базы 3306 занят: {servers.db_holder_text(foreign)}. Сначала останови ту базу: "
+                               "откат зальёт мир в MariaDB L2Hub.")
+        safety = None
+
+        def run() -> None:
+            nonlocal safety
+            # Базы мира в нашей MariaDB может не быть: хроника ставилась, пока порт держала чужая база, и заливку установщик
+            # пропустил (база с тем же именем была там). Сохранять тогда нечего — создаём пустую и заливаем в неё дамп.
+            if builder.database_exists(p["database"]):
+                safety = make(p, "before-restore")["name"]
+            else:
+                builder.create_database(p["database"])
+                _log(p, f"базы {p['database']} в MariaDB L2Hub не было: создана пустая, бэкап «перед откатом» не снимался")
+            _import(p, src)
+        _with_mariadb(run)
+    _log(p, f"откат к {name}; прежняя база — {safety}" if safety else f"откат к {name}; прежней базы не было")
+    return {"restored": name, "safety": safety}
 
 
 def _restore_l2solo(p: dict, name: str) -> dict:
@@ -151,9 +167,13 @@ def _restore_l2solo(p: dict, name: str) -> dict:
 
 # ---------- MariaDB (Mobius) ----------
 
-def _with_mariadb(fn) -> None:
-    """Выполнить fn при работающей MariaDB; если она была выключена, после — снова выключить."""
+def _with_mariadb(fn, foreign_ok: bool = False) -> None:
+    """Выполнить fn при работающей MariaDB; если она была выключена, после — снова выключить. Порт держит чужая база
+    (servers.foreign_db) — отказ до fn: вайп, переустановка и снос базы на ней не идут. foreign_ok — только бэкап (make):
+    дамп с той базы нужен, чтобы перенести мир в нашу MariaDB."""
     was_on = servers.db_running()
+    if was_on and not foreign_ok and (foreign := servers.foreign_db()):
+        raise RuntimeError(servers.foreign_db_error(foreign))
     if not was_on:
         servers.start_db()
     try:

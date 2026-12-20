@@ -816,6 +816,9 @@ class Api:
         if c and c["server"] == "l2solo":
             template = json.loads((paths.APP / "profiles" / f"{chronicle_id}.json").read_text(encoding="utf-8"))
             return self._start_job(chronicle_id, "install", l2solo.install_steps(template), self._install_cleanup(chronicle_id))
+        if foreign := servers.foreign_db():
+            # Сразу, а не после скачивания и сборки: базу хроники на чужом сервере не создаём (шаг «Запускаю базу…» откажет так же).
+            return {"ok": False, "error": servers.foreign_db_error(foreign)}
         pin = self._install_pins[chronicle_id]
         template = paths.APP / "profiles" / f"{chronicle_id}.json"
         mods = chronicle_id in builder.pins()["chronicles"] and template.is_file()
@@ -884,6 +887,8 @@ class Api:
         need, ours = builder.jar_java(src / kind["jar"]) if kind.get("jar") else None, builder.runtime_java()
         if need and ours and need > ours:
             return {"ok": False, "error": f"Сборке нужна Java {need}, а у L2Hub — Java {ours}: такую сборку пока не запустить."}
+        if foreign := servers.foreign_db():
+            return {"ok": False, "error": servers.foreign_db_error(foreign)}  # как у install: базу на чужом сервере не создаём
         base = {"id": chronicle_id, "type": "mobius"}
         db_was_up = servers.db_running()
         steps = [(f"Скачиваю {r['title']}…", lambda rid=r["id"]: runtimes.install(rid, progress=download_note)) for r in runtimes.status() if not r["installed"]]
@@ -1608,7 +1613,11 @@ class Api:
             return {"ok": False, "error": "Сначала останови сервер: база откатывается только у выключенной хроники."}
         if not any(b["name"] == name for b in backups.list_backups(p)):
             return {"ok": False, "error": f"Нет такого бэкапа: {name}"}
-        return self._start_job(chronicle_id, "restore", [("Бэкаплю текущую базу и откатываю…", lambda: backups.restore(p, name))])
+
+        def restore():
+            if not backups.restore(p, name)["safety"]:  # базы не было — снимать «перед откатом» было нечего
+                job_warn("Базы этой хроники в MariaDB L2Hub не было: она создана заново, бэкап «перед откатом» не снимался.")
+        return self._start_job(chronicle_id, "restore", [("Бэкаплю текущую базу и откатываю…", restore)])
 
     # ---------- Вайп мира Mobius (wipe.py, docs/WIPE.md) ----------
 

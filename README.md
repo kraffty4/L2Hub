@@ -45,6 +45,12 @@
 
 L2Hub checks for updates by itself and installs them with one click. The portable zip is updated by hand: stop the server, close L2Hub and extract the new archive where the L2Hub folder is, replacing files — servers, the database and settings in its `home` subfolder stay. Bugs and ideas go to [Issues](https://github.com/kraffty4/L2Hub/issues) or to the “Feedback” button in the window. Missing a chronicle? Click “I want this chronicle” on its card: the one with the most votes gets finished first.
 
+## If something goes wrong
+
+Start with “Check everything”: it names what is broken and suggests how to fix it.
+
+**Database port 3306 is taken by another program.** L2Hub keeps its worlds in its own MariaDB on port 3306. If another database already holds that port (MySQL, XAMPP, OpenServer, MariaDB from another folder, a Windows service left by an earlier L2J server install), L2Hub starts neither its database nor the server and tells you which program holds the port. Stop that database or its service (`services.msc`) and start the server again. Before version 1.3.9, L2Hub silently started the server on that other database in this case. If your world already lived there, move it: while that database is running, create a backup (“Service” → “Database backups” → “Create backup”), then stop it and restore this backup with “Roll back”. L2Hub will start its own MariaDB and load the world into it, creating this chronicle's database there if it does not exist yet. While that other database is running, roll back, wipe and database reinstall will not start, so the world is not loaded back into it.
+
 ## What L2Hub doesn't do
 
 - It doesn't distribute clients, private-server client systems or any other NCSoft files.
