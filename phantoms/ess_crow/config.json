@@ -1,6 +1,9 @@
 {
   "note": "Значения ключей конфигов модуля, которые у этой хроники свои, — поверх phantoms/core/dist. Подставляет выкладка конфигов (builder.deploy_configs, chronicle_configs): в сервер ложится конфиг сборки с этими значениями, правки пользователя в сервере остаются. HunterProfessionPrices — у Essence профы даром, как на официальных серверах: 1-я — квестом на 20-м, 2-я и 3-я — сами на 40-м и 76-м (ai/others/SecondClassChange, ThirdClassChange); адены с мобов до 75-го уровня почти нет, на 50 000 за 1-ю профу охотник не накопит (docs/ESSENCE.md). Плата за телепорт охотника — как у ядра (HunterTeleportFee = 15000): ядро берёт её только выше MaxFreeTeleportLevel, у Essence это 75, как у живого игрока (docs/ESSENCE.md, «Экономика охотников»). HunterRaidSize и HunterEpicSize — у Essence в группе пять мест (AltPartyMaxMembers зажат в 2–5): охотников в рейде не больше четырёх, пятое место остаётся живому игроку; с общими 3,5 и 5,9 группа заполнялась охотниками, а рейд на эпика без живого не начинается.",
   "configs": {
+    "game/config/Custom/PhantomParty.ini": {
+      "PhantomCompanionsPerPlayer": "0"
+    },
     "game/config/Custom/PhantomHunters.ini": {
       "HunterProfessionPrices": "20:0;40:0;76:0",
       "HunterRaidSize": "3,4",

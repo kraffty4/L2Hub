@@ -833,6 +833,12 @@ public final class PhantomCompat
 		return true;
 	}
 
+	/** Пользуется ли хроника личным лимитом напарников поверх размера группы. */
+	static boolean usesPersonalCompanionLimit()
+	{
+		return true;
+	}
+
 	/** Сколько человек в пати: у CT — 9, как в RequestJoinParty. */
 	public static int partyMax()
 	{

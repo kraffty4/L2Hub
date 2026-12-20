@@ -785,6 +785,12 @@ public final class PhantomCompat
 		return !((!settings.isPartyRequestRestrictedFromFriends() && target.getFriendList().contains(requestor.getObjectId())) || (!settings.isPartyRequestRestrictedFromClan() && clan));
 	}
 
+	/** Пользуется ли хроника личным лимитом напарников поверх размера группы. */
+	static boolean usesPersonalCompanionLimit()
+	{
+		return true;
+	}
+
 	/** Сколько человек в пати: AltPartyMaxMembers, как в RequestJoinParty. */
 	public static int partyMax()
 	{

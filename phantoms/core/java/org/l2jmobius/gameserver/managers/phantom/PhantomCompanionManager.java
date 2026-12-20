@@ -353,6 +353,10 @@ public class PhantomCompanionManager
 
 	static int companionLimit()
 	{
+		if (!PhantomCompat.usesPersonalCompanionLimit())
+		{
+			return 0;
+		}
 		final int configured = PhantomPartyConfig.PHANTOM_COMPANIONS_PER_PLAYER;
 		final int seats = PhantomCompat.partyMax() - 1;
 		return configured > 0 ? Math.min(configured, seats) : seats;
@@ -366,24 +370,12 @@ public class PhantomCompanionManager
 	 */
 	private String overLimit(Player owner, PhantomTemplate template)
 	{
-		final Party party = owner.getParty();
 		final int limit = companionLimit();
-		final List<String> names = new ArrayList<>();
-		if ((party != null) && (template.getProfession() != null))
+		if (limit == 0)
 		{
-			for (Player member : party.getMembers())
-			{
-				final Companion companion = _companions.get(key(member.getName()));
-				if ((companion != null) && !companion.hunter)
-				{
-					names.add(member.getName());
-				}
-			}
+			return null;
 		}
-		else
-		{
-			names.addAll(ownedBy(owner));
-		}
+		final List<String> names = ownedBy(owner);
 		names.remove(template.getName());
 		return names.size() < limit ? null : tr("Больше напарников нельзя: с тобой уже ") + String.join(", ", names) + tr(" (лимит ") + limit + tr("). Отпусти одного и зови другого.");
 	}

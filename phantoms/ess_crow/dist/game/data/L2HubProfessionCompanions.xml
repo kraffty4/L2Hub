@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="xsd/L2HubPhantoms.xsd">
-	<!-- L2Hub: шаблоны по профессии. Генератор — python -m companions.professions_542. -->
+	<!-- L2Hub: шаблоны по профессии. -->
 	<phantom profile="profession-88" name="Profession88" role="DAMAGE" classes="0,1,2,88" female="false" face="0" hairStyle="0" hairColor="0" x="83399" y="148148" z="-3400" professionGroup="WARRIOR" professionRace="HUMAN" professionRu="Дуэлист" professionEn="Duelist">
 		<gear minLevel="1" grade="NONE" enchant="4" rhand="68" lhand="18" chest="26" legs="34" head="1148" gloves="720" feet="724" neck="909" ear="846" ring="6660" shots="91927" />
 		<gear minLevel="20" grade="D" enchant="4" head="7850" chest="7851" gloves="7852" feet="7853" rhand="2529" neck="914" ear="851" ring="882" lhand="93084" shots="91927" />
