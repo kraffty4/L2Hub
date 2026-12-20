@@ -472,7 +472,7 @@ public class PhantomHuntersConfig
 		final int raidCapacity = partyCapacity - 1;
 		final int[] raidSize = levels(config.getString("HunterRaidSize", "3,5"));
 		HUNTER_RAID_MIN = Math.max(2, raidSize.length > 0 ? raidSize[0] : 3);
-		HUNTER_RAID_MAX = Math.min(raidCapacity, Math.max(HUNTER_RAID_MIN, raidSize.length > 1 ? raidSize[1] : 5));
+		HUNTER_RAID_MAX = PhantomCompat.usesStrictRaidMinimum() ? Math.min(raidCapacity, Math.max(HUNTER_RAID_MIN, raidSize.length > 1 ? raidSize[1] : 5)) : Math.max(HUNTER_RAID_MIN, Math.min(9, raidSize.length > 1 ? raidSize[1] : 5));
 		final String[] bossLevel = config.getString("HunterRaidBossLevel", "-8,-4").split(",");
 		HUNTER_RAID_BOSS_LEVEL_MIN = signed(bossLevel, 0, -8);
 		HUNTER_RAID_BOSS_LEVEL_MAX = Math.max(HUNTER_RAID_BOSS_LEVEL_MIN, signed(bossLevel, 1, -4));
@@ -481,7 +481,7 @@ public class PhantomHuntersConfig
 		HUNTER_EPIC_RAIDS = config.getBoolean("HunterEpicRaids", true);
 		final int[] epicSize = levels(config.getString("HunterEpicSize", "5,9"));
 		HUNTER_EPIC_MIN = Math.max(2, epicSize.length > 0 ? epicSize[0] : 5);
-		HUNTER_EPIC_MAX = Math.min(raidCapacity, Math.max(HUNTER_EPIC_MIN, epicSize.length > 1 ? epicSize[1] : 9));
+		HUNTER_EPIC_MAX = PhantomCompat.usesStrictRaidMinimum() ? Math.min(raidCapacity, Math.max(HUNTER_EPIC_MIN, epicSize.length > 1 ? epicSize[1] : 9)) : Math.max(HUNTER_EPIC_MIN, Math.min(9, epicSize.length > 1 ? epicSize[1] : 9));
 		if (HUNTER_RAIDS && (HUNTER_RAID_MIN > HUNTER_RAID_MAX))
 		{
 			LOGGER.warning("Рейды охотников на РБ не собираются. Минимум HunterRaidSize = " + HUNTER_RAID_MIN + ", с местом для живого игрока помещается " + raidCapacity + ".");
@@ -677,7 +677,7 @@ public class PhantomHuntersConfig
 		HUNTER_BANTER_COOLDOWN = Math.max(0, config.getInt("HunterBanterCooldown", 1800));
 		HUNTER_PARTIES = config.getBoolean("HunterParties", true);
 		HUNTER_FAR_PARTY = config.getBoolean("HunterFarParty", false);
-		HUNTER_PARTY_MAX = Math.max(2, Math.min(partyCapacity, config.getInt("HunterPartyMax", 3)));
+		HUNTER_PARTY_MAX = Math.max(2, Math.min(PhantomCompat.usesStrictRaidMinimum() ? Math.min(9, partyCapacity) : 9, config.getInt("HunterPartyMax", 3)));
 		HUNTER_PARTY_CHANCE = Math.max(0, Math.min(100, config.getInt("HunterPartyChance", 25)));
 		HUNTER_PARTY_CHANCE_FRIEND = Math.max(0, Math.min(100, config.getInt("HunterPartyChanceFriend", 80)));
 		HUNTER_PARTY_CHANCE_HEALER = Math.max(0, Math.min(100, config.getInt("HunterPartyChanceHealer", 0)));

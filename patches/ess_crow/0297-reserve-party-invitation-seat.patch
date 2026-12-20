@@ -1,3 +1,4 @@
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
 --- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
 +++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
 @@ -200,6 +200,7 @@
@@ -58,7 +59,7 @@
  	/**
  	 * Set the _party object of the Player AND join it.
  	 * @param party
-@@ -7500,10 +7529,15 @@
+@@ -7500,10 +7529,14 @@
  	 */
  	public void leaveParty()
  	{
@@ -74,11 +75,10 @@
 +		if (party != null)
 +		{
 +			party.removePartyMember(this, PartyMessageType.DISCONNECTED);
-+			clearParty(party);
  		}
  	}
  	
-@@ -12810,6 +12844,11 @@
+@@ -12810,6 +12843,11 @@
  		try
  		{
  			_isOnline = false;
@@ -90,7 +90,7 @@
  			_offlinePlay = false;
  			abortAttack();
  			abortCast();
-@@ -16099,6 +16138,11 @@
+@@ -16099,6 +16137,11 @@
  		return _requests.remove(clazz) != null;
  	}
  	
@@ -190,6 +190,7 @@
 +		}
  	}
  }
+diff --git a/java/org/l2jmobius/gameserver/entity/groups/Party.java b/java/org/l2jmobius/gameserver/entity/groups/Party.java
 --- a/java/org/l2jmobius/gameserver/entity/groups/Party.java
 +++ b/java/org/l2jmobius/gameserver/entity/groups/Party.java
 @@ -44,6 +44,7 @@
@@ -200,7 +201,7 @@
  import org.l2jmobius.gameserver.entity.clan.Clan;
  import org.l2jmobius.gameserver.entity.instancezone.Instance;
  import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
-@@ -66,6 +67,7 @@
+@@ -65,6 +66,7 @@
  import org.l2jmobius.gameserver.network.serverpackets.ExSetPartyLooting;
  import org.l2jmobius.gameserver.network.serverpackets.ExTacticalSign;
  import org.l2jmobius.gameserver.network.serverpackets.PartyMemberPosition;
@@ -208,7 +209,7 @@
  import org.l2jmobius.gameserver.network.serverpackets.PartySmallWindowAdd;
  import org.l2jmobius.gameserver.network.serverpackets.PartySmallWindowAll;
  import org.l2jmobius.gameserver.network.serverpackets.PartySmallWindowDelete;
-@@ -73,7 +75,6 @@
+@@ -72,7 +74,6 @@
  import org.l2jmobius.gameserver.network.serverpackets.ServerPacket;
  import org.l2jmobius.gameserver.network.serverpackets.StatusUpdate;
  import org.l2jmobius.gameserver.network.serverpackets.SystemMessage;
@@ -216,7 +217,7 @@
  import org.l2jmobius.gameserver.util.LocationUtil;
  
  /**
-@@ -95,8 +96,7 @@
+@@ -94,8 +95,7 @@
  	private static final Duration PARTY_DISTRIBUTION_TYPE_REQUEST_TIMEOUT = Duration.ofSeconds(15);
  	
  	private final List<Player> _members = new CopyOnWriteArrayList<>();
@@ -226,7 +227,7 @@
  	private int _partyLvl = 0;
  	private PartyDistributionType _distributionType = PartyDistributionType.FINDERS_KEEPERS;
  	private PartyDistributionType _changeRequestDistributionType;
-@@ -105,8 +105,7 @@
+@@ -104,8 +104,7 @@
  	private int _itemLastLoot = 0;
  	private CommandChannel _commandChannel = null;
  	private Future<?> _positionBroadcastTask = null;
@@ -236,7 +237,7 @@
  	private Map<Integer, Creature> _tacticalSigns = null;
  	private static final int[] TACTICAL_SYS_STRINGS =
  	{
-@@ -130,36 +129,94 @@
+@@ -129,36 +128,94 @@
  		World.incrementParty();
  	}
  	
@@ -361,7 +362,7 @@
  	/**
  	 * Get a random member from this party.
  	 * @param itemId the ID of the item for which the member must have inventory space
-@@ -265,17 +322,24 @@
+@@ -262,17 +319,24 @@
  	 */
  	public void broadcastToPartyMembersNewLeader()
  	{
@@ -394,7 +395,7 @@
  	/**
  	 * Send a Server->Client packet to all other Player of the Party.
  	 * @param player
-@@ -298,39 +362,80 @@
+@@ -295,39 +359,80 @@
  	 */
  	public void addPartyMember(Player player)
  	{
@@ -498,7 +499,7 @@
  		
  		// sends pets/summons of party members
  		for (Player pMember : _members)
-@@ -353,14 +458,6 @@
+@@ -350,14 +455,6 @@
  		msg = new SystemMessage(SystemMessageId.C1_HAS_JOINED_THE_PARTY);
  		msg.addString(player.getAppearance().getVisibleName());
  		broadcastToPartyMembers(player, msg);
@@ -513,7 +514,7 @@
  		
  		// send the position of all party members to the new party member
  		// player.sendPacket(new PartyMemberPosition(this));
-@@ -375,12 +472,6 @@
+@@ -372,12 +469,6 @@
  		}
  		
  		player.getServitors().values().forEach(s -> broadcastPacket(new ExPartyPetWindowAdd(s)));
@@ -526,7 +527,7 @@
  		
  		// status update for hp bar display
  		final StatusUpdate su = new StatusUpdate(player);
-@@ -414,27 +505,22 @@
+@@ -411,27 +502,22 @@
  			player.sendPacket(ExOpenMPCC.STATIC_PACKET);
  		}
  		
@@ -568,7 +569,7 @@
  	private Map<Integer, Creature> getTacticalSigns()
  	{
  		if (_tacticalSigns == null)
-@@ -540,147 +626,182 @@
+@@ -537,147 +623,207 @@
  	 */
  	public void removePartyMember(Player player, PartyMessageType type)
  	{
@@ -583,7 +584,7 @@
 +		final PartyRequest cancelled;
 +		synchronized (_members)
 +		{
-+			if (_disbanding || !_members.contains(player))
++			if (_disbanding)
 +			{
  				return;
  			}
@@ -698,6 +699,11 @@
 -				_members.clear();
 -			}
 -			
++			if (!_members.contains(player))
++			{
++				if (player != null) player.clearParty(this);
++				return;
++			}
 +			leader = isLeader(player);
 +			disband = (_members.size() <= 2) || (leader && !PlayerConfig.ALT_LEAVE_PARTY_LEADER && (type != PartyMessageType.DISCONNECTED));
 +			if (disband)
@@ -879,10 +885,30 @@
 +
 +	}
 +
++	/** Обновление окон других участников после смены класса или имени. */
++	public void refreshOtherMemberWindows(Player changed)
++	{
++		synchronized (_members)
++		{
++			if (_disbanding || !_members.contains(changed))
++			{
++				return;
++			}
++			for (Player member : _members)
++			{
++				if (member != changed)
++				{
++					member.sendPacket(PartySmallWindowDeleteAll.STATIC_PACKET);
++					member.sendPacket(new PartySmallWindowAll(member, this));
++				}
++			}
++		}
++	}
++
  	/**
  	 * Change party leader (used for string arguments)
  	 * @param name the name of the player to set as the new party leader
-@@ -704,12 +825,30 @@
+@@ -701,12 +847,29 @@
  				else
  				{
  					// Swap party members
@@ -900,8 +926,7 @@
 +							return;
 +						}
 +						temp = getLeader();
-+						_members.set(index, temp);
-+						_members.set(0, player);
++						_members.replaceAll(member -> member == temp ? player : member == player ? temp : member);
 +						cancelled = detachInvitation(temp);
 +					}
 +					if (cancelled != null)
@@ -1152,6 +1177,7 @@
  		buffer.writeInt(_member.getObjectId());
  		buffer.writeString(_member.getName());
  		buffer.writeInt((int) _member.getCurrentCp()); // c4
+diff --git a/java/org/l2jmobius/gameserver/network/serverpackets/PartySmallWindowAll.java b/java/org/l2jmobius/gameserver/network/serverpackets/PartySmallWindowAll.java
 --- a/java/org/l2jmobius/gameserver/network/serverpackets/PartySmallWindowAll.java
 +++ b/java/org/l2jmobius/gameserver/network/serverpackets/PartySmallWindowAll.java
 @@ -20,6 +20,9 @@
@@ -1164,7 +1190,7 @@
  import org.l2jmobius.commons.network.buffer.WriteBuffer;
  import org.l2jmobius.gameserver.entity.actor.Player;
  import org.l2jmobius.gameserver.entity.actor.Summon;
-@@ -32,68 +35,68 @@
+@@ -32,68 +35,69 @@
   */
  public class PartySmallWindowAll extends ServerPacket
  {
@@ -1213,7 +1239,8 @@
 +			buffer.writeShort(member.getRace().ordinal());
 +			buffer.writeInt(0); // 228
 +			final Summon pet = member.getPet();
-+			buffer.writeInt(member.getServitors().size() + (pet != null ? 1 : 0)); // Summon size, one only atm
++			final var servitors = new ArrayList<>(member.getServitors().values());
++			buffer.writeInt(servitors.size() + (pet != null ? 1 : 0)); // Summon size, one only atm
 +			if (pet != null)
  			{
 -				buffer.writeInt(member.getObjectId());
@@ -1268,7 +1295,7 @@
 +				buffer.writeByte(pet.getLevel());
  			}
 +			
-+			member.getServitors().values().forEach(s ->
++			servitors.forEach(s ->
 +			{
 +				buffer.writeInt(s.getObjectId());
 +				buffer.writeInt(s.getId() + 1000000);
@@ -1323,3 +1350,105 @@ diff --git a/java/org/l2jmobius/gameserver/entity/groups/CommandChannel.java b/j
  	{
  		if (_parties != null)
  		{
+diff --git a/java/org/l2jmobius/gameserver/network/serverpackets/ExMPCCShowPartyMemberInfo.java b/java/org/l2jmobius/gameserver/network/serverpackets/ExMPCCShowPartyMemberInfo.java
+--- a/java/org/l2jmobius/gameserver/network/serverpackets/ExMPCCShowPartyMemberInfo.java
++++ b/java/org/l2jmobius/gameserver/network/serverpackets/ExMPCCShowPartyMemberInfo.java
+@@ -16,6 +16,9 @@
+  */
+ package org.l2jmobius.gameserver.network.serverpackets;
+ 
++import java.util.ArrayList;
++import java.util.List;
++
+ import org.l2jmobius.commons.network.buffer.WriteBuffer;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.groups.Party;
+@@ -27,19 +30,19 @@
+  */
+ public class ExMPCCShowPartyMemberInfo extends ServerPacket
+ {
+-	private final Party _party;
++	private final List<Player> _members;
+ 	
+ 	public ExMPCCShowPartyMemberInfo(Party party)
+ 	{
+-		_party = party;
++		_members = new ArrayList<>(party.getMembers());
+ 	}
+ 	
+ 	@Override
+ 	public void writeImpl(GameClient client, WriteBuffer buffer)
+ 	{
+ 		ServerPackets.EX_MPCC_SHOW_PARTY_MEMBERS_INFO.writeId(this, buffer);
+-		buffer.writeInt(_party.getMemberCount());
+-		for (Player pc : _party.getMembers())
++		buffer.writeInt(_members.size());
++		for (Player pc : _members)
+ 		{
+ 			buffer.writeString(pc.getName());
+ 			buffer.writeInt(pc.getObjectId());
+diff --git a/dist/game/data/scripts/handlers/skill/effects/ClassChange.java b/dist/game/data/scripts/handlers/skill/effects/ClassChange.java
+--- a/dist/game/data/scripts/handlers/skill/effects/ClassChange.java
++++ b/dist/game/data/scripts/handlers/skill/effects/ClassChange.java
+@@ -39,8 +39,6 @@
+ import org.l2jmobius.gameserver.network.serverpackets.AcquireSkillDone;
+ import org.l2jmobius.gameserver.network.serverpackets.AcquireSkillList;
+ import org.l2jmobius.gameserver.network.serverpackets.ExSubjobInfo;
+-import org.l2jmobius.gameserver.network.serverpackets.PartySmallWindowAll;
+-import org.l2jmobius.gameserver.network.serverpackets.PartySmallWindowDeleteAll;
+ import org.l2jmobius.gameserver.network.serverpackets.SystemMessage;
+ import org.l2jmobius.gameserver.taskmanagers.AutoUseTaskManager;
+ import org.l2jmobius.gameserver.util.StatSet;
+@@ -136,19 +134,10 @@
+ 			player.sendPacket(new ExSubjobInfo(player, SubclassInfoType.CLASS_CHANGED));
+ 			player.sendPacket(new AcquireSkillDone());
+ 			
+-			if (player.isInParty())
++			final Party party = player.getParty();
++			if (party != null)
+ 			{
+-				// Delete party window for other party members.
+-				final Party party = player.getParty();
+-				party.broadcastToPartyMembers(player, PartySmallWindowDeleteAll.STATIC_PACKET);
+-				for (Player member : party.getMembers())
+-				{
+-					// And re-add
+-					if (member != player)
+-					{
+-						member.sendPacket(new PartySmallWindowAll(member, party));
+-					}
+-				}
++				party.refreshOtherMemberWindows(player);
+ 			}
+ 			
+ 			// Stop auto use.
+diff --git a/dist/game/data/scripts/handlers/chat/commands/admin/AdminEditChar.java b/dist/game/data/scripts/handlers/chat/commands/admin/AdminEditChar.java
+--- a/dist/game/data/scripts/handlers/chat/commands/admin/AdminEditChar.java
++++ b/dist/game/data/scripts/handlers/chat/commands/admin/AdminEditChar.java
+@@ -70,8 +70,6 @@
+ import org.l2jmobius.gameserver.network.serverpackets.ExUserInfoInvenWeight;
+ import org.l2jmobius.gameserver.network.serverpackets.GMViewItemList;
+ import org.l2jmobius.gameserver.network.serverpackets.NpcHtmlMessage;
+-import org.l2jmobius.gameserver.network.serverpackets.PartySmallWindowAll;
+-import org.l2jmobius.gameserver.network.serverpackets.PartySmallWindowDeleteAll;
+ import org.l2jmobius.gameserver.network.serverpackets.SystemMessage;
+ import org.l2jmobius.gameserver.taskmanagers.AutoUseTaskManager;
+ 
+@@ -634,16 +632,7 @@
+ 				final Party party = player.getParty();
+ 				if (party != null)
+ 				{
+-					// Delete party window for other party members.
+-					party.broadcastToPartyMembers(player, PartySmallWindowDeleteAll.STATIC_PACKET);
+-					for (Player member : party.getMembers())
+-					{
+-						// And re-add
+-						if (member != player)
+-						{
+-							member.sendPacket(new PartySmallWindowAll(member, party));
+-						}
+-					}
++					party.refreshOtherMemberWindows(player);
+ 				}
+ 				
+ 				final Clan clan = player.getClan();

@@ -490,6 +490,12 @@ public class PhantomManager
 				continue;
 			}
 
+			// Профиль профессии вызывается заново владельцем: на рестарте нет пати и её резерва.
+			if (template.getProfession() != null)
+			{
+				setActive(name, false);
+				continue;
+			}
 			try
 			{
 				final boolean existed = findCharId(template.getName()) > 0;

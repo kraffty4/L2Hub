@@ -638,8 +638,9 @@ public final class PhantomRaid
 			final Npc boss = fitting.get(Rnd.get(Math.min(2, fitting.size())));
 			// Эпик — пати больше (раздел 4.43).
 			final boolean epic = boss instanceof GrandBoss;
-			final int minSize = epic ? PhantomHuntersConfig.HUNTER_EPIC_MIN : PhantomHuntersConfig.HUNTER_RAID_MIN;
+			final int configuredMin = epic ? PhantomHuntersConfig.HUNTER_EPIC_MIN : PhantomHuntersConfig.HUNTER_RAID_MIN;
 			final int maxSize = hunterLimit(epic ? PhantomHuntersConfig.HUNTER_EPIC_MAX : PhantomHuntersConfig.HUNTER_RAID_MAX);
+			final int minSize = PhantomCompat.usesStrictRaidMinimum() ? configuredMin : Math.min(maxSize, configuredMin);
 			if ((maxSize < 2) || (minSize > maxSize))
 			{
 				continue;
@@ -2339,7 +2340,7 @@ public final class PhantomRaid
 	private Watch startWatch(List<Player> hunting, long now)
 	{
 		final int maxSize = hunterLimit(PhantomHuntersConfig.HUNTER_RAID_MAX);
-		final int minSize = PhantomHuntersConfig.HUNTER_RAID_MIN;
+		final int minSize = PhantomCompat.usesStrictRaidMinimum() ? PhantomHuntersConfig.HUNTER_RAID_MIN : Math.min(maxSize, PhantomHuntersConfig.HUNTER_RAID_MIN);
 		if ((maxSize < 2) || (minSize > maxSize) || (hunting.size() < minSize))
 		{
 			return null;

@@ -364,12 +364,12 @@ public final class PhantomCompat
 			requestor.setPartyDistributionType(distribution);
 			requestor.setParty(party);
 		}
+		requestor.sendPacket(new JoinParty(1));
 		member.joinParty(party);
 		if ((requestor.getParty() != party) || (member.getParty() != party) || !party.containsPlayer(member))
 		{
 			return false;
 		}
-		requestor.sendPacket(new JoinParty(1));
 		return true;
 	}
 
@@ -822,6 +822,18 @@ public final class PhantomCompat
 		return true;
 	}
 
+	/** Расширенный запас расходников личных напарников предусмотрен только в Essence. */
+	static boolean usesEnhancedPersonalStock()
+	{
+		return false;
+	}
+	
+	/** В Essence минимальный состав рейда не уменьшается автоматически. */
+	public static boolean usesStrictRaidMinimum()
+	{
+		return false;
+	}
+	
 	/** Пользуется ли хроника личным лимитом напарников поверх размера группы. */
 	static boolean usesPersonalCompanionLimit()
 	{
