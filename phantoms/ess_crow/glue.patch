@@ -550,7 +550,7 @@ index b6232039749567cb456a879ebde0f4b279b558b2..053001259a4d372d1ef1b36e60e9fb0a
  						stm3.setInt(1, pc.getObjectId()); // Char Id
  						stm3.setLong(2, pc.getOfflineStartTime());
 diff --git a/java/org/l2jmobius/gameserver/entity/actor/Creature.java b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
-index c24923b915cc59d827c6e76611f64d7288837283..45b1c30d1d980db9a71c3284062ac95171bc4c2a 100644
+index 4747428608c7f7d2f1deb0f470dbcbe09efe4732..03a08abc9c56a2d464e290440f31242501bdf1c0 100644
 --- a/java/org/l2jmobius/gameserver/entity/actor/Creature.java
 +++ b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
 @@ -1055,11 +1055,12 @@ public abstract class Creature extends WorldObject
@@ -641,7 +641,7 @@ index dd5811c90e2fdcb6e0db4e159e9758e72653b1b3..ff51a5ede83b19f2160af57e4219776d
  			return false;
  		}
 diff --git a/java/org/l2jmobius/gameserver/entity/groups/Party.java b/java/org/l2jmobius/gameserver/entity/groups/Party.java
-index b8217272a492646560f64b2d8e2c8d2b4df5ed75..15bd6d44c5e22ae7524e4b228be9cb975fa1b2c2 100644
+index c6ddfd6293aeb42b6aac2ff5e7dca3f0929e29d2..5cd3f33d036a19817ed619c7df7106cdb133fff3 100644
 --- a/java/org/l2jmobius/gameserver/entity/groups/Party.java
 +++ b/java/org/l2jmobius/gameserver/entity/groups/Party.java
 @@ -55,6 +55,7 @@ import org.l2jmobius.gameserver.managers.DuelManager;
@@ -652,7 +652,7 @@ index b8217272a492646560f64b2d8e2c8d2b4df5ed75..15bd6d44c5e22ae7524e4b228be9cb97
  import org.l2jmobius.gameserver.mechanics.stats.Stat;
  import org.l2jmobius.gameserver.network.SystemMessageId;
  import org.l2jmobius.gameserver.network.enums.StatusUpdateType;
-@@ -274,7 +275,8 @@ public class Party extends AbstractPlayerGroup
+@@ -227,7 +228,8 @@ public class Party extends AbstractPlayerGroup
  		final List<Player> availableMembers = new ArrayList<>();
  		for (Player member : _members)
  		{
@@ -662,7 +662,7 @@ index b8217272a492646560f64b2d8e2c8d2b4df5ed75..15bd6d44c5e22ae7524e4b228be9cb97
  			{
  				availableMembers.add(member);
  			}
-@@ -302,7 +304,7 @@ public class Party extends AbstractPlayerGroup
+@@ -255,7 +257,7 @@ public class Party extends AbstractPlayerGroup
  			try
  			{
  				member = _members.get(_itemLastLoot);
@@ -671,7 +671,7 @@ index b8217272a492646560f64b2d8e2c8d2b4df5ed75..15bd6d44c5e22ae7524e4b228be9cb97
  				{
  					return member;
  				}
-@@ -358,7 +360,8 @@ public class Party extends AbstractPlayerGroup
+@@ -311,7 +313,8 @@ public class Party extends AbstractPlayerGroup
  			}
  		}
  		
@@ -681,7 +681,7 @@ index b8217272a492646560f64b2d8e2c8d2b4df5ed75..15bd6d44c5e22ae7524e4b228be9cb97
  	}
  	
  	/**
-@@ -1016,7 +1019,8 @@ public class Party extends AbstractPlayerGroup
+@@ -1004,7 +1007,8 @@ public class Party extends AbstractPlayerGroup
  		// Iterate over all party members to find those within the allowed party range of the target.
  		for (Player member : _members)
  		{
@@ -691,7 +691,7 @@ index b8217272a492646560f64b2d8e2c8d2b4df5ed75..15bd6d44c5e22ae7524e4b228be9cb97
  			{
  				toReward.add(member); // Add eligible member to the reward list.
  			}
-@@ -1074,8 +1078,10 @@ public class Party extends AbstractPlayerGroup
+@@ -1062,8 +1066,10 @@ public class Party extends AbstractPlayerGroup
  	 * @param topLvl
  	 * @param target
  	 */

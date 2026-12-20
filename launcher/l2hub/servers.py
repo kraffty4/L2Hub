@@ -606,7 +606,7 @@ def start_client(p: dict) -> int:
     exe = catalog.client_exe(p)
     if not exe.exists():
         raise RuntimeError(f"Нет клиента: {exe}")
-    if p["id"] == "ess_crow" and clientsys.is_4game(p):
+    if p.get("chronicle", p["id"]) == "ess_crow" and clientsys.is_4game(p):
         system = exe.parent
         if system.name.lower() == "system_ru":
             backup = CLIENT_BACKUPS / p["id"] / datetime.now().strftime("ru-%Y-%m-%d_%H-%M-%S-%f") / system.name

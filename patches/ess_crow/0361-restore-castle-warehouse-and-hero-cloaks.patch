@@ -156,7 +156,7 @@ new file mode 100644
 +++ b/dist/game/data/lang/ru/data/scripts/ai/others/CastleChamberlain/chamberlain-22.html
 @@ -0,0 +1,9 @@
 +<html><body>
-+Предметы замка. Корону и плащ может получить глава клана-владельца вне осады. Надеть плащ может только Герой.
++Предметы замка. Корону и плащ может получить глава клана-владельца вне осады.
 +<center><br><br>
 +<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script CastleChamberlain buy %npcId%1">Купить предмет</Button>
 +<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script CastleChamberlain give_crown">Получить Корону Правителя</Button>

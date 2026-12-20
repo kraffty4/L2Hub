@@ -1315,11 +1315,14 @@ public class PhantomCompanionManager
 		}
 
 		// Владелец получил уровень — подтянуться до него, но не посреди драки: шмот и скиллы собираются заново.
-		if (!companion.hunter && (companion.relevelTo > phantom.getLevel()))
+		final var currentGear = profession ? template.getGear(phantom.getLevel()) : null;
+		final boolean refreshProfession = profession && ((phantom.getPlayerClass().getId() != template.getClassId(phantom.getLevel()))
+			|| ((currentGear != null) && !PhantomCompat.professionGearMatches(phantom, currentGear)));
+		if (!companion.hunter && ((companion.relevelTo > phantom.getLevel()) || refreshProfession))
 		{
 			if (!owner.isInCombat() && !phantom.isCastingNow() && !phantom.isInCombat())
 			{
-				final int level = companion.relevelTo;
+				final int level = Math.max(phantom.getLevel(), companion.relevelTo);
 				companion.relevelTo = 0;
 				if (PhantomManager.getInstance().relevel(template, level))
 				{

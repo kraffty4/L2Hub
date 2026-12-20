@@ -1010,6 +1010,18 @@ public final class PhantomCompat
 		return AccountCompanions.recall(player);
 	}
 
+	/** Расширенный запас расходников личных напарников предусмотрен только в Essence. */
+	static boolean usesEnhancedPersonalStock()
+	{
+		return true;
+	}
+	
+	/** В Essence минимальный состав рейда не уменьшается автоматически. */
+	public static boolean usesStrictRaidMinimum()
+	{
+		return true;
+	}
+	
 	/** Пользуется ли хроника личным лимитом напарников поверх размера группы. */
 	static boolean usesPersonalCompanionLimit()
 	{
