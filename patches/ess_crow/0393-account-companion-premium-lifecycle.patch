@@ -13,7 +13,16 @@ diff --git a/java/org/l2jmobius/gameserver/entity/actor/Creature.java b/java/org
 diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
 --- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
 +++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
-@@ -8522,6 +8522,24 @@
+@@ -5706,7 +5706,7 @@
+ 		// Отзыв дожидается полного применения штатного наказания за смерть вне мониторов игрока и группы.
+ 		synchronized (_accountCompanionLifecycle)
+ 		{
+-			if (!_accountCompanionActive || _accountCompanionClosing)
++			if (!_accountCompanionActive || _accountCompanionClosing || isDead())
+ 			{
+ 				return false;
+ 			}
+@@ -8521,6 +8521,24 @@
  		return true;
  	}
  	
@@ -28,7 +37,7 @@ diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l
 +	{
 +		synchronized (_accountCompanionLifecycle)
 +		{
-+			if (_accountCompanionActive && !_accountCompanionClosing)
++			if (_accountCompanionActive && !_accountCompanionClosing && !isDead())
 +			{
 +				applyDamage.run();
 +			}
@@ -38,7 +47,7 @@ diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l
  	/** Автосохранение только после успешного ввода в мир и вступления в группу. */
  	public synchronized boolean activateAccountCompanion()
  	{
-@@ -13097,7 +13115,7 @@
+@@ -13096,7 +13114,7 @@
  	@Override
  	public boolean deleteMe()
  	{
@@ -47,7 +56,7 @@ diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l
  		{
  			EventDispatcher.getInstance().notifyEventAsync(new OnPlayerLogout(this), this);
  		}
-@@ -18395,6 +18413,10 @@
+@@ -18394,6 +18412,10 @@
  	
  	private void restoreCrossEvent()
  	{
@@ -58,7 +67,7 @@ diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l
  		_crossCell.clear();
  		CrossEventManager.getInstance().resetAdvancedRewards(this);
  		
-@@ -18421,6 +18443,10 @@
+@@ -18420,6 +18442,10 @@
  	
  	private void storeCrossEvent()
  	{
