@@ -115,7 +115,7 @@ def translate_npc_names(baseline: bytes, russian: bytes) -> bytes:
     return bytes(result) + _FOOTER
 
 
-def _zone_text_ranges(data: bytes) -> dict[int, tuple[tuple[str, int, int], ...]]:
+def _zone_text_ranges(data: bytes, group_fields=None) -> dict[int, tuple[tuple[str, int, int], ...]]:
     reader = _Reader(data)
     rows = {}
     groups = set()
@@ -143,7 +143,9 @@ def _zone_text_ranges(data: bytes) -> dict[int, tuple[tuple[str, int, int], ...]
     if any(group >= group_count for group in groups):
         raise ValueError("неизвестная группа в TimeZoneData")
     for _ in range(group_count):
-        reader.string()
+        value = field()
+        if group_fields is not None:
+            group_fields.append(value)
     reader.finish()
     return rows
 
@@ -186,9 +188,8 @@ def translate_zone_texts(baseline: bytes, russian: bytes | None = None) -> bytes
     return bytes(result) + baseline[copied:]
 
 
-def _translate_location_names(data: bytes, titles: dict[int, tuple[str, str]], header_size: int, tail_size: int) -> bytes:
+def _location_rows(data: bytes, header_size: int, tail_size: int):
     reader = _Reader(data)
-    result = bytearray(data[:4])
     ids = set()
     try:
         for _ in range(reader.count(header_size + 1 + tail_size)):
@@ -198,14 +199,42 @@ def _translate_location_names(data: bytes, titles: dict[int, tuple[str, str]], h
                 raise ValueError("неподдерживаемая структура DAT")
             ids.add(zone_id)
             title, raw = reader.string()
-            english, russian = titles.get(zone_id, (None, None))
-            result.extend(header)
-            result.extend(_encode_zone_text(russian) if title == english else raw)
-            result.extend(reader.read(tail_size))
+            yield header, zone_id, title, raw, reader.read(tail_size)
     except IndexError as exc:
         raise ValueError("файл DAT обрезан") from exc
     reader.finish()
+
+
+def _translate_location_names(data: bytes, titles: dict[int, tuple[str, str]], header_size: int, tail_size: int) -> bytes:
+    result = bytearray(data[:4])
+    for header, zone_id, title, raw, tail in _location_rows(data, header_size, tail_size):
+        english, russian = titles.get(zone_id, (None, None))
+        result.extend(header)
+        result.extend(_encode_zone_text(russian) if title == english else raw)
+        result.extend(tail)
     return bytes(result) + _FOOTER
+
+
+def equivalent_zone_rules(baseline: bytes, russian: bytes, table: str) -> bool:
+    """Подписанный DAT можно взять целиком, если меняются только текстовые поля."""
+    def rules(data: bytes) -> bytes:
+        if table == "TimeZoneData_ClassicAden-eu.dat":
+            groups = []
+            try:
+                rows = _zone_text_ranges(data, groups)
+            except IndexError as exc:
+                raise ValueError("файл TimeZoneData обрезан") from exc
+            fields = [field for row in rows.values() for field in row] + groups
+            result = bytearray()
+            copied = 0
+            for _, start, end in fields:
+                result.extend(data[copied:start])
+                copied = end
+            return bytes(result) + data[copied:]
+        header, tail = (14, 41) if table == "ZoneName_ClassicAden-eu.dat" else (4, 0)
+        return data[:4] + b"".join(h + t for h, _, _, _, t in _location_rows(data, header, tail)) + _FOOTER
+
+    return rules(baseline) == rules(russian)
 
 
 def translate_map_zone_names(data: bytes) -> bytes:

@@ -1,7 +1,15 @@
 diff --git a/dist/game/data/scripts/ai/areas/UndergroundLabyrinth/UndergroundLabyrinthGuide.java b/dist/game/data/scripts/ai/areas/UndergroundLabyrinth/UndergroundLabyrinthGuide.java
 --- a/dist/game/data/scripts/ai/areas/UndergroundLabyrinth/UndergroundLabyrinthGuide.java
 +++ b/dist/game/data/scripts/ai/areas/UndergroundLabyrinth/UndergroundLabyrinthGuide.java
-@@ -68,16 +68,25 @@
+@@ -20,6 +20,7 @@
+  */
+ package ai.areas.UndergroundLabyrinth;
+ 
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.config.PrisonConfig;
+ import org.l2jmobius.gameserver.entity.Location;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+@@ -68,16 +69,25 @@
  			}
  			case "pay_marks":
  			{
@@ -24,7 +32,7 @@ diff --git a/dist/game/data/scripts/ai/areas/UndergroundLabyrinth/UndergroundLab
 +					final long count = PrisonConfig.MARK_RELEASE_AMOUNT;
 +					if (player.getInventory().getInventoryItemCount(MARKS_OF_REPENTANCE, -1, false) < count)
 +					{
-+						player.sendMessage("You don't have enough Mark of Repentance. Collect " + count + " and come back.");
++						player.sendMessage((MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang())) ? "Недостаточно Знаков Покаяния. Соберите " + count + " и возвращайтесь." : "You don't have enough Mark of Repentance. Collect " + count + " and come back.");
 +						break;
 +					}
 +

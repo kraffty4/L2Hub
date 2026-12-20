@@ -203,9 +203,8 @@ class EssenceLocalizationTests(unittest.TestCase):
         self.assertEqual(foreign.read_bytes(), b"other mode")
         self.assertFalse(clientsys.ensure_essence_zone_texts(self.root, self.backup))
 
-    def test_essence_zone_names_bootstrap_preserves_existing_russian_tables(self):
+    def test_essence_zone_names_preserve_russian_input_with_eu_texts(self):
         before = zones([(26, "Tower of Insolence", 19)])
-        after = zones([(26, "Башня Дерзости", 19)])
         english = self.base / "TimeZoneData_ClassicAden-eu.dat"
         english.write_bytes(encode(before))
         (self.base / "ActionName-eu.dat").write_bytes(b"english actions")
@@ -218,15 +217,48 @@ class EssenceLocalizationTests(unittest.TestCase):
         legacy = clientsys.ver111_encode(INI.replace(b"Language=1", b"Language=8").replace(b"Russia_Code=ru", b"Russia_Code=eu"), b"")
         (dst / "localization.ini").write_bytes(legacy)
 
-        self.assertTrue(clientsys.ensure_essence_zone_texts(self.root, self.backup))
-        self.assertEqual((self.backup / "localization.ini").read_bytes(), legacy)
-        self.assertIn(b"Russia_Code=ru", clientsys.ver111_decode((dst / "localization.ini").read_bytes())[0])
-        self.assertEqual((ru / "ActionName-ru.dat").read_bytes(), b"english actions")
-        self.assertEqual((ru / "SysString-ru.dat").read_bytes(), b"russian strings")
-        self.assertEqual((ru / "shared.dat").read_bytes(), b"shared")
-        self.assertEqual(decode((ru / "TimeZoneData_ClassicAden-ru.dat").read_bytes())[1], after)
-        self.assertEqual(decode(english.read_bytes())[1], before)
         self.assertFalse(clientsys.ensure_essence_zone_texts(self.root, self.backup))
+        self.assertFalse(self.backup.exists())
+        self.assertEqual((dst / "localization.ini").read_bytes(), legacy)
+        self.assertFalse((ru / "ActionName-ru.dat").exists())
+        self.assertEqual((ru / "SysString-ru.dat").read_bytes(), b"russian strings")
+        self.assertFalse((ru / "shared.dat").exists())
+        self.assertFalse((ru / "TimeZoneData_ClassicAden-ru.dat").exists())
+        self.assertEqual(decode(english.read_bytes())[1], before)
+
+    def test_signed_zone_donor_keeps_signature_and_rejects_changed_rules(self):
+        base = self.base / "TimeZoneData_ClassicAden-eu.dat"
+        donor = self.donor / "TimeZoneData_ClassicAden-ru.dat"
+        base.write_bytes(b"baseline")
+        donor.write_bytes(b"donor")
+        baseline = zones([(11, "Alligator Island", 19)])
+        for duration in (19, 20):
+            signed = zones([(11, "Остров Аллигаторов", duration)])
+            with patch.object(clientsys, "dat_key", return_value="ncsoft"), patch.object(
+                clientsys, "decode", side_effect=[("ncsoft", signed), ("ncsoft", baseline)]
+            ), patch.object(clientsys, "encode") as encode_dat:
+                if duration == 19:
+                    self.assertEqual(clientsys._essence_dat(donor, base), donor)
+                else:
+                    with self.assertRaises(ValueError):
+                        clientsys._essence_dat(donor, base)
+                encode_dat.assert_not_called()
+
+    def test_signed_zone_table_kept_on_launch(self):
+        dst = self.root / "system_ru"
+        target = dst / "ru" / "TimeZoneData_ClassicAden-ru.dat"
+        target.parent.mkdir(parents=True)
+        (dst / "localization.ini").write_bytes(clientsys.ver111_encode(INI.replace(b"Language=1", b"Language=8"), b""))
+        target.write_bytes(b"signed DAT")
+        messages = []
+        with patch.object(clientsys, "decode", return_value=("ncsoft", zones([(11, "Alligator Island", 19)]))), patch.object(
+            clientsys, "encode"
+        ) as encode_dat:
+            self.assertFalse(clientsys.ensure_essence_zone_texts(self.root, self.backup, out=messages.append))
+            encode_dat.assert_not_called()
+        self.assertEqual(target.read_bytes(), b"signed DAT")
+        self.assertFalse(self.backup.exists())
+        self.assertIn("NCSoft", messages[0])
 
     def test_npc_names_only_translate_known_ids_and_keep_color(self):
         def row(npc_id, name, color):
