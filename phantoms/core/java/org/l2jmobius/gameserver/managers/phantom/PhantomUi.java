@@ -269,6 +269,10 @@ public final class PhantomUi
 		{
 			sb.append("<table width=280><tr><td width=280>").append(tr("Напарников с тобой: ")).append(mine.size()).append(tr(" из ")).append(limit).append("</td></tr></table><br>");
 		}
+		else
+		{
+			sb.append("<table width=280><tr><td width=280>").append(tr("Свободных мест в пати: ")).append(PhantomCompat.availablePartySlots(player)).append("</td></tr></table><br>");
+		}
 		for (int i = 0; i < mine.size(); i++)
 		{
 			final PhantomTemplate template = mine.get(i);

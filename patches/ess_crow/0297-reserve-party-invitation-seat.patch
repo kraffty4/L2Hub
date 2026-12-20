@@ -200,7 +200,15 @@
  import org.l2jmobius.gameserver.entity.clan.Clan;
  import org.l2jmobius.gameserver.entity.instancezone.Instance;
  import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
-@@ -72,7 +73,6 @@
+@@ -66,6 +67,7 @@
+ import org.l2jmobius.gameserver.network.serverpackets.ExSetPartyLooting;
+ import org.l2jmobius.gameserver.network.serverpackets.ExTacticalSign;
+ import org.l2jmobius.gameserver.network.serverpackets.PartyMemberPosition;
++import org.l2jmobius.gameserver.network.serverpackets.JoinParty;
+ import org.l2jmobius.gameserver.network.serverpackets.PartySmallWindowAdd;
+ import org.l2jmobius.gameserver.network.serverpackets.PartySmallWindowAll;
+ import org.l2jmobius.gameserver.network.serverpackets.PartySmallWindowDelete;
+@@ -73,7 +75,6 @@
  import org.l2jmobius.gameserver.network.serverpackets.ServerPacket;
  import org.l2jmobius.gameserver.network.serverpackets.StatusUpdate;
  import org.l2jmobius.gameserver.network.serverpackets.SystemMessage;
@@ -208,7 +216,7 @@
  import org.l2jmobius.gameserver.util.LocationUtil;
  
  /**
-@@ -94,8 +94,7 @@
+@@ -95,8 +96,7 @@
  	private static final Duration PARTY_DISTRIBUTION_TYPE_REQUEST_TIMEOUT = Duration.ofSeconds(15);
  	
  	private final List<Player> _members = new CopyOnWriteArrayList<>();
@@ -218,7 +226,7 @@
  	private int _partyLvl = 0;
  	private PartyDistributionType _distributionType = PartyDistributionType.FINDERS_KEEPERS;
  	private PartyDistributionType _changeRequestDistributionType;
-@@ -104,8 +103,7 @@
+@@ -105,8 +105,7 @@
  	private int _itemLastLoot = 0;
  	private CommandChannel _commandChannel = null;
  	private Future<?> _positionBroadcastTask = null;
@@ -228,7 +236,7 @@
  	private Map<Integer, Creature> _tacticalSigns = null;
  	private static final int[] TACTICAL_SYS_STRINGS =
  	{
-@@ -129,36 +127,94 @@
+@@ -130,36 +129,94 @@
  		World.incrementParty();
  	}
  	
@@ -353,7 +361,7 @@
  	/**
  	 * Get a random member from this party.
  	 * @param itemId the ID of the item for which the member must have inventory space
-@@ -262,17 +318,24 @@
+@@ -265,17 +322,24 @@
  	 */
  	public void broadcastToPartyMembersNewLeader()
  	{
@@ -386,7 +394,7 @@
  	/**
  	 * Send a Server->Client packet to all other Player of the Party.
  	 * @param player
-@@ -295,39 +358,71 @@
+@@ -298,39 +362,80 @@
  	 */
  	public void addPartyMember(Player player)
  	{
@@ -438,7 +446,12 @@
 -			player.sendPacket(SystemMessageId.THE_PARTY_IS_FULL);
 -			return;
 +				// Лидер уже в списке с момента создания группы.
-+				return player.trySetParty(this);
++				final boolean joined = player.trySetParty(this);
++				if (joined && (inviter != null))
++				{
++					inviter.sendPacket(new JoinParty(1, inviter));
++				}
++				return joined;
 +			}
 +			if ((availableSlots(invitation) == 0) || !player.trySetParty(this))
 +			{
@@ -456,6 +469,10 @@
 +				_partyLvl = player.getLevel();
 +			}
 +			startPositionBroadcast();
++			if (inviter != null)
++			{
++				inviter.sendPacket(new JoinParty(1, inviter));
++			}
 +			player.sendPacket(new PartySmallWindowAll(player, this));
 +			for (Player member : _members)
 +			{
@@ -481,7 +498,7 @@
  		
  		// sends pets/summons of party members
  		for (Player pMember : _members)
-@@ -350,14 +445,6 @@
+@@ -353,14 +458,6 @@
  		msg = new SystemMessage(SystemMessageId.C1_HAS_JOINED_THE_PARTY);
  		msg.addString(player.getAppearance().getVisibleName());
  		broadcastToPartyMembers(player, msg);
@@ -496,7 +513,7 @@
  		
  		// send the position of all party members to the new party member
  		// player.sendPacket(new PartyMemberPosition(this));
-@@ -372,12 +459,6 @@
+@@ -375,12 +472,6 @@
  		}
  		
  		player.getServitors().values().forEach(s -> broadcastPacket(new ExPartyPetWindowAdd(s)));
@@ -509,7 +526,7 @@
  		
  		// status update for hp bar display
  		final StatusUpdate su = new StatusUpdate(player);
-@@ -411,27 +492,22 @@
+@@ -414,27 +505,22 @@
  			player.sendPacket(ExOpenMPCC.STATIC_PACKET);
  		}
  		
@@ -551,7 +568,7 @@
  	private Map<Integer, Creature> getTacticalSigns()
  	{
  		if (_tacticalSigns == null)
-@@ -537,147 +613,180 @@
+@@ -540,147 +626,182 @@
  	 */
  	public void removePartyMember(Player player, PartyMessageType type)
  	{
@@ -820,6 +837,18 @@
 +			cancelled = _invitation;
 +			_invitation = null;
 +			channel = _commandChannel;
++			// Каналу ещё нужен лидер снимаемой пати и её участники.
++			if (channel != null)
++			{
++				if (members.contains(channel.getLeader()))
++				{
++					channel.disbandChannel();
++				}
++				else
++				{
++					channel.removeParty(this);
++				}
++			}
 +			for (Player member : members)
 +			{
 +				member.sendPacket(SystemMessageId.THE_PARTY_IS_DISBANDED);
@@ -847,23 +876,13 @@
 +		{
 +			notifyMemberRemoved(member, PartyMessageType.NONE);
 +		}
-+		if (channel != null)
-+		{
-+			if (members.contains(channel.getLeader()))
-+			{
-+				channel.disbandChannel();
-+			}
-+			else
-+			{
-+				channel.removeParty(this);
-+			}
-+		}
++
 +	}
 +
  	/**
  	 * Change party leader (used for string arguments)
  	 * @param name the name of the player to set as the new party leader
-@@ -701,12 +810,30 @@
+@@ -704,12 +825,30 @@
  				else
  				{
  					// Swap party members
@@ -913,7 +932,7 @@
  import org.l2jmobius.gameserver.entity.groups.matching.MatchingRoom;
  import org.l2jmobius.gameserver.network.SystemMessageId;
  import org.l2jmobius.gameserver.network.serverpackets.JoinParty;
-@@ -53,68 +50,40 @@
+@@ -53,68 +50,43 @@
  		}
  		
  		final PartyRequest request = player.getRequest(PartyRequest.class);
@@ -963,7 +982,10 @@
 -			
 +			joined = request.answer(_response == 1);
 +		}
-+		requestor.sendPacket(new JoinParty(joined ? 1 : Math.min(0, _response), requestor));
++		if (!joined)
++		{
++			requestor.sendPacket(new JoinParty(Math.min(0, _response), requestor));
++		}
 +		if (joined)
 +		{
  			final MatchingRoom requestorRoom = requestor.getMatchingRoom();

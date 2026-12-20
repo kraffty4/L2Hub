@@ -98,7 +98,6 @@ import org.l2jmobius.gameserver.network.holders.TradeList;
 import org.l2jmobius.gameserver.network.serverpackets.AskJoinPledge;
 import org.l2jmobius.gameserver.network.serverpackets.ExPledgeCount;
 import org.l2jmobius.gameserver.network.serverpackets.ExVoteSystemInfo;
-import org.l2jmobius.gameserver.network.serverpackets.JoinParty;
 import org.l2jmobius.gameserver.network.serverpackets.PledgeShowInfoUpdate;
 import org.l2jmobius.gameserver.network.serverpackets.PledgeShowMemberListAdd;
 import org.l2jmobius.gameserver.network.serverpackets.PledgeShowMemberListDelete;
@@ -366,7 +365,6 @@ public final class PhantomCompat
 			}
 			return false;
 		}
-		requestor.sendPacket(new JoinParty(1, requestor));
 		return true;
 	}
 
@@ -997,7 +995,6 @@ public final class PhantomCompat
 		return AccountCompanions.isEnabled();
 	}
 
-
 	static boolean isAccountCompanion(Player player)
 	{
 		return AccountCompanions.isActiveActor(player);
@@ -1011,6 +1008,12 @@ public final class PhantomCompat
 	static String recallAccountCompanion(Player player)
 	{
 		return AccountCompanions.recall(player);
+	}
+
+	/** Пользуется ли хроника личным лимитом напарников поверх размера группы. */
+	static boolean usesPersonalCompanionLimit()
+	{
+		return false;
 	}
 
 	/** Сколько человек в пати: AltPartyMaxMembers, как в RequestJoinParty. */

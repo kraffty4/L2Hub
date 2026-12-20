@@ -752,6 +752,8 @@ public final class PhantomText
 		EN.put("Призвать пачку может лидер пати.", "Only the party leader can summon the party.");
 		EN.put("Профиль ", "Profile ");
 		EN.put(" недоступен", " is unavailable");
+		EN.put("В пати не хватило мест для ", "Not enough party slots for ");
+		EN.put("Свободных мест в пати: ", "Free party slots: ");
 		EN.put("Нет свободных мест в пати", "No free party slots");
 		EN.put("Сначала призови ", "Summon first: ");
 		EN.put("Призвано: ", "Summoned: ");

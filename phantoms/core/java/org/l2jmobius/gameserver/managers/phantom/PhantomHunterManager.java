@@ -4233,7 +4233,7 @@ public class PhantomHunterManager
 				continue;
 			}
 			final Player player = PhantomManager.getInstance().getPhantom(hunter.template);
-			if ((player == null) || (player == shouter) || (hunter.phase != Phase.HUNT) || player.isDead() || (hunter.enemyId != 0) || (Math.abs(player.getLevel() - shouter.getLevel()) > gap) || PhantomRelations.getInstance().isEnemy(player, shouter))
+			if ((player == null) || (player == shouter) || (hunter.phase != Phase.HUNT) || player.isDead() || player.isInParty() || (hunter.enemyId != 0) || (Math.abs(player.getLevel() - shouter.getLevel()) > gap) || PhantomRelations.getInstance().isEnemy(player, shouter))
 			{
 				continue;
 			}

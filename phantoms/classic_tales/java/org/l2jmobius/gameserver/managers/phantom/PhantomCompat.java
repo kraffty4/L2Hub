@@ -790,7 +790,6 @@ public final class PhantomCompat
 		return false;
 	}
 
-
 	static boolean isAccountCompanion(Player player)
 	{
 		return false;
@@ -804,6 +803,12 @@ public final class PhantomCompat
 	static String recallAccountCompanion(Player player)
 	{
 		return PhantomText.tr("Неверная команда.");
+	}
+
+	/** Пользуется ли хроника личным лимитом напарников поверх размера группы. */
+	static boolean usesPersonalCompanionLimit()
+	{
+		return true;
 	}
 
 	/** Сколько человек в пати: AltPartyMaxMembers, как в RequestJoinParty. */
