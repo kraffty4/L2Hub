@@ -111,6 +111,8 @@ class EssenceLaunchLanguage(unittest.TestCase):
 
     def test_unsupported_dat_does_not_block_previously_working_client(self):
         self.english.write_bytes(b"unsupported DAT")
+        for name in ("ZoneName_ClassicAden-eu.dat", "InstantZoneData_ClassicAden-eu.dat"):
+            (self.english.parent / name).write_bytes(b"unsupported DAT")
         localization = clientsys.ver111_encode(INI.replace(b"Language=1", b"Language=8"), b"")
         (self.root / "system_ru" / "localization.ini").write_bytes(localization)
         with (patch.object(servers, "part_process", return_value=None),
@@ -120,8 +122,12 @@ class EssenceLaunchLanguage(unittest.TestCase):
               patch.object(paths, "DATA", self.root / "data"),
               patch.object(servers.subprocess, "Popen", return_value=Mock(pid=42))):
             self.assertEqual(servers.start_client(self.profile), 42)
+            self.assertEqual(servers.start_client(self.profile), 42)
         log = (self.root / "data" / "logs" / "client-essence-zones.log").read_text(encoding="utf-8")
         self.assertIn("TimeZoneData_ClassicAden-ru.dat", log)
+        self.assertIn("ZoneName_ClassicAden-ru.dat", log)
+        self.assertIn("InstantZoneData_ClassicAden-ru.dat", log)
+        self.assertEqual(len(log.splitlines()), 1)
         self.assertEqual((self.root / "system_ru" / "localization.ini").read_bytes(), localization)
         self.assertFalse((self.root / "system_ru" / "ru").exists())
         self.assertFalse(self.backups.exists())

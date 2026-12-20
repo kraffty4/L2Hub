@@ -873,7 +873,7 @@ public final class AccountCompanions
 			|| ((destinationInstance == null) && (distance > PhantomPartyConfig.PHANTOM_CATCH_UP_RANGE)))
 		{
 			final Location destination = owner.getLocation();
-			if ((owner.getInstanceWorld() != destinationInstance) || owner.isTeleporting() || restrictedTravel(owner)
+			if (owner.isTeleporting() || restrictedTravel(owner)
 				|| ((destinationInstance == null) && restrictedOrigin(destination))
 				|| !PhantomCompat.canFollowProfessionTravel(actor, owner) || (owner.getInstanceWorld() != destinationInstance))
 			{

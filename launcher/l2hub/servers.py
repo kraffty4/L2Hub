@@ -704,14 +704,17 @@ def ensure_local_addr(p: dict) -> str | None:
 
 def _essence_zone_log(message: str) -> None:
     message = f"Не получилось обновить русские названия особых зон Essence 542: {message}"
-    logging.getLogger(__name__).warning(message)
     try:
         log = paths.DATA / "logs" / "client-essence-zones.log"
         log.parent.mkdir(parents=True, exist_ok=True)
-        with log.open("a", encoding="utf-8") as stream:
+        with log.open("a+", encoding="utf-8") as stream:
+            stream.seek(0)
+            if any(line.partition(" ")[2].rstrip("\r\n") == message for line in stream):
+                return
             stream.write(f"{datetime.now().isoformat(timespec='seconds')} {message}\n")
     except OSError:
         pass
+    logging.getLogger(__name__).warning(message)
 
 
 def start_client(p: dict) -> int:
@@ -725,11 +728,14 @@ def start_client(p: dict) -> int:
         system = exe.parent
         if system.name.lower() == "system_ru":
             backup = CLIENT_BACKUPS / p["id"] / datetime.now().strftime("ru-%Y-%m-%d_%H-%M-%S-%f") / system.name
+            warnings = []
             try:
-                clientsys.ensure_essence_zone_texts(system.parent, backup, out=_essence_zone_log)
+                clientsys.ensure_essence_zone_texts(system.parent, backup, out=warnings.append)
             except (OSError, ValueError) as e:
                 # Существующий клиент должен запускаться и с неподдерживаемыми DAT.
-                _essence_zone_log(str(e))
+                warnings.append(str(e))
+            if warnings:
+                _essence_zone_log(" | ".join(warnings))
         try:
             clientsys.ensure_ini(system)
         except (OSError, ValueError) as e:
