@@ -121,6 +121,8 @@ final class PhantomSupport
 	private static final int FRENZY = 176;
 	private static final Set<Integer> PROFESSION_BUFF_PRIORITY = Set.of(1251, 1355, 1356, 1357, 45413, 45414, 89021, 89023, 89024, 89025);
 
+	record PartyAura(Skill source, Skill effect) {}
+
 	enum BuffTarget
 	{
 		NONE, SELF, AREA, ALLY
@@ -1314,6 +1316,43 @@ final class PhantomSupport
 		return false;
 	}
 
+	/** Книжная аура барда действует короче личного бафа. Обновляем её штатным кастом, когда союзникам она нужна. */
+	private static boolean bardPartyAura(Player phantom, PhantomTemplate template, long now)
+	{
+		if ((template == null) || (template.getProfession() == null) || !"BARD".equals(template.getProfession().group())
+			|| phantom.isCastingNow() || phantom.isSitting() || X10World.inPveEvent(phantom))
+		{
+			return false;
+		}
+		final var party = phantom.getParty();
+		if (party == null)
+		{
+			return false;
+		}
+		for (PartyAura aura : PhantomCompat.professionBardAuras(phantom))
+		{
+			final Skill skill = usable(phantom, aura.source().getId());
+			if ((skill == null) || !hasSkillSupply(phantom, skill))
+			{
+				continue;
+			}
+			final boolean missing = PhantomCompat.professionAreaRecipients(phantom, aura.effect()).stream()
+				.anyMatch(ally -> (ally != phantom) && party.containsPlayer(ally)
+					&& (ally.getEffectList().getBuffInfoBySkillId(aura.effect().getId()) == null));
+			if (!missing)
+			{
+				continue;
+			}
+			final var previousTarget = phantom.getTarget();
+			if (cast(state(phantom), phantom, skill, phantom, now))
+			{
+				return true;
+			}
+			phantom.setTarget(previousTarget);
+		}
+		return false;
+	}
+
 	static boolean routineBuffs(Player phantom, PhantomTemplate template, long now)
 	{
 		if ((template == null) || (template.getProfession() == null) || phantom.isSitting() || phantom.isInCombat() || phantom.isCastingNow())
@@ -1324,6 +1363,10 @@ final class PhantomSupport
 		if (party == null)
 		{
 			return false;
+		}
+		if (bardPartyAura(phantom, template, now))
+		{
+			return true;
 		}
 		final State state = state(phantom);
 		final List<Skill> known = new ArrayList<>(phantom.getAllSkills());
@@ -1402,6 +1445,10 @@ final class PhantomSupport
 	/** Безумие усиливает физические атаки Титана в ближнем бою. */
 	static boolean combatBuff(Player phantom, PhantomTemplate template, Creature enemy, long now)
 	{
+		if (bardPartyAura(phantom, template, now))
+		{
+			return true;
+		}
 		final int skillId = professionCombatBuff(phantom, template);
 		if ((skillId == 0) || phantom.isSitting() || phantom.isInsideZone(ZoneId.PEACE) || !phantom.isInsideRadius3D(enemy, 150))
 		{

@@ -475,7 +475,7 @@
 		<gear minLevel="40" grade="C" enchant="4" head="2414" chest="356" gloves="609" feet="603" rhand="135" neck="119" ear="855" ring="886" lhand="103" shots="91927" />
 		<gear minLevel="52" grade="B" enchant="4" head="90461" chest="358" legs="2380" gloves="5718" feet="5734" rhand="79" neck="92386" ear="92384" ring="92385" lhand="108" shots="91927" />
 		<gear minLevel="61" grade="A" enchant="4" head="90473" chest="374" gloves="5771" feet="5783" rhand="97088" neck="95429" ear="95425" ring="95394" lhand="641" shots="91927" />
-		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93141" legs="93142" head="94084" gloves="94264" feet="94086" rhand="97963" lhand="94300" shots="91927">
+		<gear minLevel="76" grade="A" enchant="5" weaponEnchant="6" chest="93141" legs="93142" head="94084" gloves="94264" feet="94086" rhand="93291" lhand="94302" shots="91927">
 			<item id="95328" enchant="4" />
 			<item id="95332" enchant="4" />
 			<item id="95327" enchant="4" />

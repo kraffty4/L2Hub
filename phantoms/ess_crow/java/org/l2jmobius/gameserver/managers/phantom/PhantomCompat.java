@@ -521,9 +521,46 @@ public final class PhantomCompat
 			.distinct().toList();
 	}
 
+	/** Амадей и Фламенко вызывают отдельные восьмисекундные эффекты для союзников. */
+	static List<PhantomSupport.PartyAura> professionBardAuras(Player player)
+	{
+		final List<PhantomSupport.PartyAura> auras = new ArrayList<>();
+		for (int id : new int[]{87101, 87103, 89023, 89024})
+		{
+			final Skill source = player.getKnownSkill(player.getReplacementSkill(id));
+			if (source == null)
+			{
+				continue;
+			}
+			final Skill effect = switch (source.getId())
+			{
+				case 87101 -> SkillData.getInstance().getSkill(87102, 1);
+				case 87103 -> SkillData.getInstance().getSkill(87104, 1);
+				case 45583 -> SkillData.getInstance().getSkill(45585, 1);
+				case 45586 -> SkillData.getInstance().getSkill(45588, 1);
+				case 89037, 89039 -> source;
+				default -> null;
+			};
+			if (effect != null)
+			{
+				auras.add(new PhantomSupport.PartyAura(source, effect));
+			}
+		}
+		return auras;
+	}
+
+	/** Доступные по уровню книжные умения, без потери прежней заточки. */
+	static void completeProfessionSkills(Player player)
+	{
+		final List<Skill> previous = new ArrayList<>(player.getAllSkills());
+		player.giveAvailableSkills(true, true, true);
+		restoreProfessionEnchants(player, previous);
+	}
+
 	static PhantomSupport.BuffTarget professionBuffTarget(Player player, Skill skill)
 	{
-		if (!skill.isActive() || skill.isTransformation() || (skill.getBaseAbnormalTime() != 1200) ||
+		final int duration = skill.getBaseAbnormalTime();
+		if (!skill.isActive() || skill.isTransformation() || (duration <= 0) ||
 			!skill.getBuffType().isBuff() && !skill.getBuffType().isDance() ||
 			skill.hasEffectType(EffectType.PHYSICAL_ATTACK, EffectType.PHYSICAL_ATTACK_HP_LINK, EffectType.MAGICAL_ATTACK, EffectType.HP_DRAIN, EffectType.SUMMON, EffectType.SUMMON_NPC, EffectType.SUMMON_PET) ||
 			(SkillTreeData.getInstance().getClassSkill(player.getOriginalSkill(skill.getId()), skill.getLevel(), player.getPlayerClass()) == null))
@@ -534,13 +571,14 @@ public final class PhantomCompat
 		{
 			return switch (skill.getAffectScope())
 			{
-				case SINGLE -> PhantomSupport.BuffTarget.SELF;
-				case PARTY, PARTY_PLEDGE, PLEDGE -> PhantomSupport.BuffTarget.AREA;
+				case SINGLE -> duration == 1200 ? PhantomSupport.BuffTarget.SELF : PhantomSupport.BuffTarget.NONE;
+				// Длительные штатные групповые бафы, включая 300 и 2400 секунд. Короткие защитные и лечебные — ситуационные.
+				case PARTY, PARTY_PLEDGE, PLEDGE -> duration >= 300 ? PhantomSupport.BuffTarget.AREA : PhantomSupport.BuffTarget.NONE;
 				default -> PhantomSupport.BuffTarget.NONE;
 			};
 		}
 		final AffectObject affect = skill.getAffectObject();
-		if ((skill.getAffectScope() == AffectScope.SINGLE) && ((skill.getTargetType() == TargetType.MY_PARTY) ||
+		if ((duration == 1200) && (skill.getAffectScope() == AffectScope.SINGLE) && ((skill.getTargetType() == TargetType.MY_PARTY) ||
 			((skill.getTargetType() == TargetType.TARGET) && ((affect == AffectObject.FRIEND) || (affect == AffectObject.FRIEND_PC) ||
 				Set.of(1355, 1356, 1357).contains(skill.getId())))))
 		{
