@@ -1543,6 +1543,7 @@
  
  					// Вторая война без суток мира — и клан «игрока» выходит из неё сам, как «прекратить войну» в окне клана.
  					final GlobalVariablesManager variables = GlobalVariablesManager.getInstance();
+diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionManager.java b/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionManager.java
 --- a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionManager.java
 +++ b/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionManager.java
 @@ -98,10 +98,6 @@
@@ -1587,7 +1588,7 @@
  		}
  		else if ((ownerParty == null) || (ownerParty.isLeader(owner) && (PhantomCompat.availablePartySlots(owner) > 0)))
  		{
-@@ -424,11 +411,8 @@
+@@ -416,11 +403,8 @@
  	 */
  	public synchronized String dismiss(Player owner, PhantomTemplate template, boolean quiet)
  	{
@@ -1601,7 +1602,7 @@
  		final Companion companion = _companions.get(key(template.getName()));
  		final Player other = companion == null ? null : World.getPlayer(companion.ownerId);
  		if ((other != null) && (other != owner) && other.isOnline())
-@@ -623,25 +607,25 @@
+@@ -615,25 +599,25 @@
  			return;
  		}
  
@@ -1646,7 +1647,7 @@
  
  		if (phantom.isInParty())
  		{
-@@ -726,10 +710,7 @@
+@@ -718,10 +702,7 @@
  			return false;
  		}
  
@@ -1658,7 +1659,7 @@
  
  		if (party.isLeader(phantom))
  		{
-@@ -760,15 +741,17 @@
+@@ -752,15 +733,17 @@
  		companion.nextSupply = 0;
  		companion.huntEmptySince = 0;
  		_companions.put(key(template.getName()), companion);
@@ -1678,7 +1679,7 @@
  	}
  
  	/**
-@@ -838,15 +821,12 @@
+@@ -830,15 +813,12 @@
  		return (party != null) && (viewer.getParty() == party) && party.containsPlayer(phantom) && party.containsPlayer(viewer);
  	}
  
@@ -1700,7 +1701,7 @@
  
  	/**
  	 * @param player игрок
-@@ -1264,7 +1244,7 @@
+@@ -1256,7 +1236,7 @@
  			return;
  		}
  
@@ -1709,7 +1710,7 @@
  		{
  			stopProfessionAssist(companion, phantom);
  			return;
-@@ -1321,6 +1301,8 @@
+@@ -1313,6 +1293,8 @@
  			stopProfessionAssist(companion, phantom);
  			return;
  		}
@@ -1717,8 +1718,8 @@
 +		PartyNoblesse.synchronize(owner, phantom, template, now);
  
  		// Владелец получил уровень — подтянуться до него, но не посреди драки: шмот и скиллы собираются заново.
- 		if (!companion.hunter && (companion.relevelTo > phantom.getLevel()))
-@@ -1359,21 +1341,15 @@
+ 		final var currentGear = profession ? template.getGear(phantom.getLevel()) : null;
+@@ -1354,21 +1336,15 @@
  			return;
  		}
  
@@ -1748,7 +1749,7 @@
  		{
  			return;
  		}
-@@ -1455,16 +1431,11 @@
+@@ -1450,16 +1426,11 @@
  				return;
  			}
  
@@ -1766,7 +1767,7 @@
  				if (professionAssist)
  				{
  					if (beginProfessionAssist(companion, phantom, assistEnemy))
-@@ -1502,6 +1473,8 @@
+@@ -1497,6 +1468,8 @@
  			}
  		}
  
@@ -1775,7 +1776,7 @@
  		// Охотник подбирает, что лежит рядом: адену и вещи, брошенные игроком (лут с мобов по автолуту и так делит пати).
  		if (companion.hunter && pickUp(phantom))
  		{
-@@ -1516,36 +1489,6 @@
+@@ -1511,36 +1484,6 @@
  		{
  			follow(companion, phantom, anchor, slotIndex, catchUpByTeleport);
  		}
@@ -1812,7 +1813,7 @@
  	}
  
  	/**
-@@ -1602,7 +1545,7 @@
+@@ -1597,7 +1540,7 @@
  		else if (!phantom.isDead() && companion.selfDead)
  		{
  			PersonalCompanions.afterRevive(phantom);
@@ -1821,7 +1822,7 @@
  		}
  		companion.selfDead = phantom.isDead();
  
-@@ -1906,6 +1849,9 @@
+@@ -1901,6 +1844,9 @@
  	 */
  	private static Creature chooseEnemy(Companion companion, Player phantom, Player owner)
  	{
@@ -1831,7 +1832,7 @@
  		// Рейд (разделы 4.43, 4.45): своё дело (личинка Королевы) и охота на Танатоса — цель-игрок, которую ниже не берут.
  		final Creature raidTarget = PhantomRaid.getInstance().companionTarget(phantom);
  		if (raidTarget != null)
-@@ -2213,6 +2159,10 @@
+@@ -2208,6 +2154,10 @@
  		}
  
  		// Охотник бьёт своими скиллами, как на споте: AutoUse без AutoPlay атакующие скиллы не кастует, поэтому — отсюда.
@@ -1842,7 +1843,7 @@
  		if (!melee && castSkill(phantom, target))
  		{
  			return;
-@@ -2477,7 +2427,7 @@
+@@ -2472,7 +2422,7 @@
  		for (Integer skillId : phantom.getAutoUseSettings().getAutoSkills())
  		{
  			final Skill skill = phantom.getKnownSkill(skillId);
@@ -1851,7 +1852,7 @@
  			{
  				continue;
  			}
-@@ -2776,9 +2726,12 @@
+@@ -2771,9 +2721,12 @@
  	/** Реплика в чат пати как есть; заготовку на язык мира переводит {@link #partySay}. */
  	private static void partySayAsIs(Player phantom, String text)
  	{
