@@ -34,6 +34,10 @@ public class PhantomTemplate
 	 */
 	public static class Gear
 	{
+		public record Piece(int itemId, int enchant)
+		{
+		}
+
 		public final String grade;
 		public final int minLevel;
 		public final int rhand;
@@ -49,26 +53,21 @@ public class PhantomTemplate
 		public final int ear;
 		public final int ring;
 		public final int shirt;
+		private final int _enchant;
+		private final int _weaponEnchant;
+		private final List<Piece> _extras;
 
 		public Gear(String grade, int minLevel, int rhand, int lhand, int head, int chest, int legs, int gloves, int feet, int shots)
 		{
-			this.grade = grade;
-			this.minLevel = minLevel;
-			this.rhand = rhand;
-			this.lhand = lhand;
-			this.head = head;
-			this.chest = chest;
-			this.legs = legs;
-			this.gloves = gloves;
-			this.feet = feet;
-			this.shots = shots;
-			neck = 0;
-			ear = 0;
-			ring = 0;
-			shirt = 0;
+			this(grade, minLevel, rhand, lhand, head, chest, legs, gloves, feet, shots, 0, 0, 0, 0);
 		}
 
 		public Gear(String grade, int minLevel, int rhand, int lhand, int head, int chest, int legs, int gloves, int feet, int shots, int neck, int ear, int ring, int shirt)
+		{
+			this(grade, minLevel, rhand, lhand, head, chest, legs, gloves, feet, shots, neck, ear, ring, shirt, 0, 0, List.of());
+		}
+
+		public Gear(String grade, int minLevel, int rhand, int lhand, int head, int chest, int legs, int gloves, int feet, int shots, int neck, int ear, int ring, int shirt, int enchant, int weaponEnchant, List<Piece> extras)
 		{
 			this.grade = grade;
 			this.minLevel = minLevel;
@@ -84,11 +83,14 @@ public class PhantomTemplate
 			this.ear = ear;
 			this.ring = ring;
 			this.shirt = shirt;
+			_enchant = enchant;
+			_weaponEnchant = weaponEnchant;
+			_extras = List.copyOf(extras);
 		}
 
 		public int[] items()
 		{
-			return new int[]
+			final int[] slots =
 			{
 				chest,
 				legs,
@@ -104,6 +106,32 @@ public class PhantomTemplate
 				ring,
 				shirt
 			};
+			if (_extras.isEmpty())
+			{
+				return slots;
+			}
+			final int[] all = java.util.Arrays.copyOf(slots, slots.length + _extras.size());
+			for (int i = 0; i < _extras.size(); i++)
+			{
+				all[slots.length + i] = _extras.get(i).itemId();
+			}
+			return all;
+		}
+
+		public int enchant(int itemId)
+		{
+			if (itemId == rhand)
+			{
+				return _weaponEnchant;
+			}
+			for (Piece extra : _extras)
+			{
+				if (extra.itemId() == itemId)
+				{
+					return extra.enchant();
+				}
+			}
+			return _enchant;
 		}
 	}
 
@@ -135,6 +163,21 @@ public class PhantomTemplate
 	private int _startLevel;
 	private boolean _reserve;
 	private List<Body> _bodies = List.of();
+	private Profession _profession;
+
+	record Profession(String key, String race, String group, String russian, String english)
+	{
+	}
+
+	Profession getProfession()
+	{
+		return _profession;
+	}
+
+	void setProfession(Profession profession)
+	{
+		_profession = profession;
+	}
 
 	public PhantomTemplate(String name, Role role, boolean female, byte face, byte hairStyle, byte hairColor, int[] classes, Location home, List<Gear> gear, String aliases, String kind, float social)
 	{

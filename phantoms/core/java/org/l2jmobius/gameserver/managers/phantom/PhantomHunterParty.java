@@ -13,6 +13,7 @@ import org.l2jmobius.commons.util.Rnd;
 import org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig;
 import org.l2jmobius.gameserver.entity.World;
 import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.entity.groups.Party;
 import org.l2jmobius.gameserver.managers.phantom.PhantomCompanionManager.Mode;
 
 /**
@@ -116,7 +117,7 @@ public class PhantomHunterParty
 		_nextLook.put(id, now + LOOK_GAP + Rnd.get(10000));
 
 		final Group group = _groups.get(id);
-		if (hunter.isDead() || (now < _restUntil.getOrDefault(id, 0L)) || ((group == null) && hunter.isInParty()) || ((group != null) && ((group.members.size() + 1) >= PhantomHuntersConfig.HUNTER_PARTY_MAX)))
+		if (hunter.isDead() || (now < _restUntil.getOrDefault(id, 0L)) || ((group == null) ? hunter.isInParty() : !hasRoom(hunter)))
 		{
 			return false;
 		}
@@ -214,8 +215,9 @@ public class PhantomHunterParty
 	 */
 	public boolean hasRoom(Player leader)
 	{
-		final Group group = _groups.get(leader.getObjectId());
-		return (group != null) && ((group.members.size() + 1) < PhantomHuntersConfig.HUNTER_PARTY_MAX);
+		final Party party = leader.getParty();
+		return _groups.containsKey(leader.getObjectId()) && (party != null) && party.isLeader(leader)
+			&& (party.getMemberCount() < PhantomHuntersConfig.HUNTER_PARTY_MAX) && (PhantomCompat.availablePartySlots(leader) > 0);
 	}
 
 	/**
@@ -408,6 +410,10 @@ public class PhantomHunterParty
 
 	private void invite(Player leader, Player member, Group existing, long now)
 	{
+		if ((existing != null) && !hasRoom(leader))
+		{
+			return;
+		}
 		final PhantomTemplate memberTemplate = PhantomData.getInstance().getTemplate(member.getName());
 		if (memberTemplate == null)
 		{

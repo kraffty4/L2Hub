@@ -1,0 +1,209 @@
+--- a/java/org/l2jmobius/gameserver/mechanics/skill/SkillCaster.java
++++ b/java/org/l2jmobius/gameserver/mechanics/skill/SkillCaster.java
+@@ -26,6 +26,7 @@
+ import java.util.List;
+ import java.util.Objects;
+ import java.util.concurrent.ScheduledFuture;
++import java.util.concurrent.TimeUnit;
+ import java.util.logging.Level;
+ import java.util.logging.Logger;
+ 
+@@ -107,9 +108,9 @@
+ 	private int _hitTime;
+ 	private int _cancelTime;
+ 	private int _coolTime;
+-	private Collection<WorldObject> _targets;
+-	private ScheduledFuture<?> _task;
+-	private int _phase;
++	private volatile Collection<WorldObject> _targets;
++	private volatile ScheduledFuture<?> _task;
++	private volatile int _phase;
+ 	
+ 	private SkillCaster(Creature caster, WorldObject target, Skill skill, Item item, SkillCastingType castingType, boolean ctrlPressed, boolean shiftPressed, int castTime)
+ 	{
+@@ -874,10 +875,11 @@
+ 	public void stopCasting(boolean aborted)
+ 	{
+ 		// Cancel the task and unset it.
+-		if (_task != null)
+-		{
+-			_task.cancel(false);
+-			_task = null;
++		final ScheduledFuture<?> task = _task;
++		_task = null;
++		if (task != null)
++		{
++			task.cancel(false);
+ 		}
+ 		
+ 		final Creature caster = _caster;
+@@ -1166,6 +1168,26 @@
+ 	public SkillCastingType getCastingType()
+ 	{
+ 		return _castingType;
++	}
++	
++	/** @return время в миллисекундах до применения эффекта или -1, если применение уже не ожидается. */
++	public long getPendingEffectDelay()
++	{
++		final int phase = _phase;
++		final ScheduledFuture<?> task = _task;
++		if ((phase < 1) || (phase > 2) || (task == null) || task.isCancelled())
++		{
++			return -1;
++		}
++		
++		return Math.max(0, task.getDelay(TimeUnit.MILLISECONDS)) + (phase == 1 ? _cancelTime : 0);
++	}
++	
++	/** @return получатели, выбранные движком, либо предварительный список до запуска умения. */
++	public Collection<WorldObject> getPendingEffectTargets()
++	{
++		final Collection<WorldObject> targets = _targets;
++		return targets != null ? targets : _skill.getTargetsAffected(_caster, _target);
+ 	}
+ 	
+ 	public boolean isNormalFirstType()
+--- a/java/org/l2jmobius/gameserver/mechanics/effects/AbstractEffect.java
++++ b/java/org/l2jmobius/gameserver/mechanics/effects/AbstractEffect.java
+@@ -95,6 +95,12 @@
+ 	{
+ 	}
+ 	
++	/** @return ожидаемое мгновенное восстановление HP до ограничения по максимуму цели. */
++	public double estimateHpHeal(Creature effector, Creature effected, Skill skill)
++	{
++		return 0;
++	}
++	
+ 	public void continuousInstant(Creature effector, Creature effected, Skill skill, Item item)
+ 	{
+ 	}
+--- a/dist/game/data/scripts/handlers/skill/effects/Heal.java
++++ b/dist/game/data/scripts/handlers/skill/effects/Heal.java
+@@ -63,19 +63,20 @@
+ 		return true;
+ 	}
+ 	
++	private boolean canHeal(Creature effector, Creature effected)
++	{
++		return !(effected.isDead() || effected.isDoor() || effected.isHpBlocked()
++			|| ((effected != effector) && effected.isAffected(EffectFlag.FACEOFF)));
++	}
++	
+ 	@Override
+-	public void instant(Creature effector, Creature effected, Skill skill, Item item)
++	public double estimateHpHeal(Creature effector, Creature effected, Skill skill)
+ 	{
+-		if (effected.isDead() || effected.isDoor() || effected.isHpBlocked())
+-		{
+-			return;
+-		}
+-		
+-		if ((effected != effector) && effected.isAffected(EffectFlag.FACEOFF))
+-		{
+-			return;
+-		}
+-		
++		return canHeal(effector, effected) ? amountBeforeCap(effector, effected, skill, null) : 0;
++	}
++	
++	private double amountBeforeCap(Creature effector, Creature effected, Skill skill, Item item)
++	{
+ 		double amount = _power;
+ 		if ((item != null) && (item.isPotion() || item.isElixir()))
+ 		{
+@@ -122,17 +123,29 @@
+ 			amount *= effected.getStat().getValue(Stat.HEAL_EFFECT, 1);
+ 			amount += effected.getStat().getValue(Stat.HEAL_EFFECT_ADD, 0);
+ 			amount *= (item == null) && effector.isPlayable() ? ClassBalanceConfig.PLAYER_HEALING_SKILL_MULTIPLIERS[effector.asPlayer().getPlayerClass().getId()] : 1f;
+-			
+-			// Heal critic, since CT2.3 Gracia Final.
+-			if (skill.isMagic() && Formulas.calcCrit(skill.getMagicCriticalRate(), effector, effected, skill))
++		}
++		
++		return amount;
++	}
++	
++	@Override
++	public void instant(Creature effector, Creature effected, Skill skill, Item item)
++	{
++		if (!canHeal(effector, effected))
++		{
++			return;
++		}
++		
++		double amount = amountBeforeCap(effector, effected, skill, item);
++		// Heal critic, since CT2.3 Gracia Final.
++		if (!skill.isStatic() && skill.isMagic() && Formulas.calcCrit(skill.getMagicCriticalRate(), effector, effected, skill))
++		{
++			amount *= 3;
++			effector.sendPacket(SystemMessageId.M_CRITICAL);
++			effector.sendPacket(new ExMagicAttackInfo(effector.getObjectId(), effected.getObjectId(), ExMagicAttackInfo.CRITICAL_HEAL));
++			if (effected.isPlayer() && (effected != effector))
+ 			{
+-				amount *= 3;
+-				effector.sendPacket(SystemMessageId.M_CRITICAL);
+-				effector.sendPacket(new ExMagicAttackInfo(effector.getObjectId(), effected.getObjectId(), ExMagicAttackInfo.CRITICAL_HEAL));
+-				if (effected.isPlayer() && (effected != effector))
+-				{
+-					effected.sendPacket(new ExMagicAttackInfo(effector.getObjectId(), effected.getObjectId(), ExMagicAttackInfo.CRITICAL_HEAL));
+-				}
++				effected.sendPacket(new ExMagicAttackInfo(effector.getObjectId(), effected.getObjectId(), ExMagicAttackInfo.CRITICAL_HEAL));
+ 			}
+ 		}
+ 		
+--- a/dist/game/data/scripts/handlers/skill/effects/HealPercent.java
++++ b/dist/game/data/scripts/handlers/skill/effects/HealPercent.java
+@@ -57,19 +57,20 @@
+ 		return true;
+ 	}
+ 	
++	private boolean canHeal(Creature effected)
++	{
++		return !(effected.isDead() || effected.isDoor() || effected.isHpBlocked() || effected.isRaid());
++	}
++	
+ 	@Override
+-	public void instant(Creature effector, Creature effected, Skill skill, Item item)
++	public double estimateHpHeal(Creature effector, Creature effected, Skill skill)
+ 	{
+-		if (effected.isDead() || effected.isDoor() || effected.isHpBlocked() || effected.isRaid())
+-		{
+-			return;
+-		}
+-		
+-		double amount = 0;
+-		final double power = _power;
+-		final boolean full = (power == 100.0);
+-		
+-		amount = full ? effected.getMaxHp() : (effected.getMaxHp() * power) / 100.0;
++		return canHeal(effected) ? amountBeforeCap(effected, null) : 0;
++	}
++	
++	private double amountBeforeCap(Creature effected, Item item)
++	{
++		double amount = (effected.getMaxHp() * _power) / 100.0;
+ 		if ((item != null) && (item.isPotion() || item.isElixir()))
+ 		{
+ 			amount += effected.getStat().getValue(Stat.ADDITIONAL_POTION_HP, 0);
+@@ -93,6 +94,19 @@
+ 				amount += healEffectAddVal;
+ 			}
+ 		}
++		
++		return amount;
++	}
++	
++	@Override
++	public void instant(Creature effector, Creature effected, Skill skill, Item item)
++	{
++		if (!canHeal(effected))
++		{
++			return;
++		}
++		
++		double amount = amountBeforeCap(effected, item);
+ 		
+ 		// Prevents overheal
+ 		amount = Math.min(amount, Math.max(0, effected.getMaxRecoverableHp() - effected.getCurrentHp()));

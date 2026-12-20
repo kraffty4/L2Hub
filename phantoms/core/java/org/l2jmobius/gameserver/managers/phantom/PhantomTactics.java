@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
 
+import org.l2jmobius.gameserver.ai.Intention;
 import org.l2jmobius.gameserver.entity.Location;
 import org.l2jmobius.gameserver.entity.World;
 import org.l2jmobius.gameserver.entity.actor.Creature;
@@ -12,7 +13,9 @@ import org.l2jmobius.gameserver.entity.actor.instance.Monster;
 import org.l2jmobius.gameserver.entity.item.instance.Item;
 import org.l2jmobius.gameserver.entity.item.type.WeaponType;
 import org.l2jmobius.gameserver.entity.itemcontainer.Inventory;
+import org.l2jmobius.gameserver.entity.zone.ZoneId;
 import org.l2jmobius.gameserver.geoengine.GeoEngine;
+import org.l2jmobius.gameserver.managers.world.X10World;
 import org.l2jmobius.gameserver.mechanics.skill.Skill;
 
 /**
@@ -111,6 +114,42 @@ final class PhantomTactics
 				note(tank, "pulls " + monster.getName() + " off " + member.getName() + " (" + skill.getName() + ")", now);
 				return true;
 			}
+		}
+		return false;
+	}
+
+	/** Танк из каталога защищает пати штатным одиночным агро с учётом замены умения. */
+	static boolean tauntForProfession(Player tank, PhantomTemplate template, long now)
+	{
+		if ((template.getProfession() == null) || (template.getRole() != PhantomTemplate.Role.TANK) || tank.isSitting() || tank.isInsideZone(ZoneId.PEACE))
+		{
+			return false;
+		}
+		final var party = tank.getParty();
+		final Skill skill = usable(tank, PhantomCompat.professionSkillId(tank, AGGRESSION));
+		if ((party == null) || (skill == null) || (skill.getCastRange() <= 0))
+		{
+			return false;
+		}
+		final int castRange = skill.getCastRange();
+		for (Monster monster : World.getVisibleObjectsInRange(tank, Monster.class, castRange))
+		{
+			if (monster.isAlikeDead() || monster.isFakePlayer() || monster.isRaid() || (monster.getInstanceId() != tank.getInstanceId()) ||
+				!monster.isAutoAttackable(tank) || monster.isInsideZone(ZoneId.PEACE) || !tank.isInsideRadius3D(monster, castRange) ||
+				(monster.getAI().getIntention() != Intention.ATTACK) || !(PhantomHunterOutfit.victimOf(monster) instanceof Player victim) ||
+				(victim == tank) || victim.isAlikeDead() || !party.containsPlayer(victim) || !GeoEngine.getInstance().canSeeTarget(tank, monster) ||
+				(X10World.inPveEvent(tank) && !X10World.pveEnemy(tank, monster)))
+			{
+				continue;
+			}
+			final var previousTarget = tank.getTarget();
+			tank.setTarget(monster);
+			if (PhantomCompat.useMagic(tank, skill, false, false))
+			{
+				note(tank, "pulls " + monster.getName() + " off " + victim.getName() + " (" + skill.getName() + ")", now);
+				return true;
+			}
+			tank.setTarget(previousTarget);
 		}
 		return false;
 	}

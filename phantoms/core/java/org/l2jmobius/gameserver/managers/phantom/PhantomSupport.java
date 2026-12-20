@@ -3,7 +3,9 @@ package org.l2jmobius.gameserver.managers.phantom;
 import java.io.FileInputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
@@ -27,6 +29,8 @@ import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.actor.holders.npc.BuffSkillHolder;
 import org.l2jmobius.gameserver.entity.actor.instance.Monster;
 import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
+import org.l2jmobius.gameserver.entity.zone.ZoneId;
+import org.l2jmobius.gameserver.geoengine.GeoEngine;
 import org.l2jmobius.gameserver.mechanics.skill.AbnormalType;
 import org.l2jmobius.gameserver.mechanics.skill.BuffInfo;
 import org.l2jmobius.gameserver.mechanics.skill.Skill;
@@ -43,6 +47,13 @@ import org.l2jmobius.gameserver.network.serverpackets.CreatureSay;
 final class PhantomSupport
 {
 	private static final Logger LOGGER = Logger.getLogger(PhantomSupport.class.getName());
+
+	static final int RAPID_RECHARGE = 1428;
+	static final int SHILLIEN_STIGMA = 1539;
+	static final int CHANT_OF_HEALING = 45463;
+	static final int PAAGRIO_TOUCH = 45446;
+	private static final int PAAGRIO_BARRIER = 45447;
+	private static final int PAAGRIO_HONOR = 1305;
 
 	/** Снятие дебаффов (раздел 4.124): Purify по таблице уровней, Cleanse за воду — всё остальное. */
 	private static final int PURIFY = 1018;
@@ -100,11 +111,22 @@ final class PhantomSupport
 	/** Recharge — мана другому (Elven Elder, Shillien Elder; у Bishop его нет): тому, у кого её меньше {@value #RECHARGE_BELOW_MP}%, маг — первым. */
 	static final int RECHARGE = 1013;
 	private static final int RECHARGE_BELOW_MP = 50;
+	static final int EVA_BLESSING = 1506;
+	private static final int EVA_BLESSING_BELOW_MP = 35;
 	/** Баффер в городе (патч 0018, config/Custom/L2HubTown.ini: TownBuffer). */
 	private static final String TOWN_CONFIG = "./config/Custom/L2HubTown.ini";
 	private static volatile Boolean _townBuffer;
 	/** Greater Heal (1217) лечит ещё и со временем (LIFE_FORCE_OTHERS): поверх своего же действия его не кидаем. */
 	private static final int GREATER_HEAL = 1217;
+	private static final int FRENZY = 176;
+	private static final Set<Integer> PROFESSION_BUFF_PRIORITY = Set.of(1251, 1355, 1356, 1357, 45413, 45414, 89021, 89023, 89024, 89025);
+
+	record PartyAura(Skill source, Skill effect) {}
+
+	enum BuffTarget
+	{
+		NONE, SELF, AREA, ALLY
+	}
 
 	/** Бафы воину, по приоритету: Haste, Improved Combat, Might, Shield, Greater Might, Focus, Death Whisper, Guidance, Wind Walk, Improved Condition, Bless the Body, Bless the Soul, Magic Barrier, Mental Shield, Regeneration, Elemental Protection. */
 	private static final int[] FIGHTER_BUFFS =
@@ -399,11 +421,27 @@ final class PhantomSupport
 		final List<Player> members = partyNearby(phantom);
 		final boolean danger = inDanger(phantom);
 		final boolean urgent = (role == PhantomTemplate.Role.HEALER) && someoneBelow(members, 50);
+		final PhantomTemplate profession = professionTemplate(phantom);
 		// Благословение на пати (раздел 4.124): плановое — пока никому ничего не грозит.
-		if (!danger && !urgent && PhantomPartyNoblesse.protectParty(phantom, false, now))
+		if ((profession == null) && !danger && !urgent && PhantomPartyNoblesse.protectParty(phantom, false, now))
 		{
 			state.castSince = now;
 			return true;
+		}
+		if ((profession != null) && !X10World.inPveEvent(phantom))
+		{
+			if ((role == PhantomTemplate.Role.BUFFER) && professionGroupSupport(state, phantom, now))
+			{
+				return true;
+			}
+			if ((role == PhantomTemplate.Role.HEALER) && (mpPercent(phantom) < 35) && (!urgent || (usableHeal(phantom) == null)))
+			{
+				final Skill recharge = usable(phantom, RAPID_RECHARGE);
+				if ((recharge != null) && hasSkillSupply(phantom, recharge) && cast(state, phantom, recharge, phantom, now))
+				{
+					return true;
+				}
+			}
 		}
 		if (rest(state, phantom, owner, danger, urgent, now))
 		{
@@ -412,7 +450,7 @@ final class PhantomSupport
 
 		if (role == PhantomTemplate.Role.HEALER)
 		{
-			return heal(state, phantom, members, now);
+			return healNormally(state, phantom, members, now) || routineBuffs(phantom, profession, now);
 		}
 		return buff(state, phantom, members, now);
 	}
@@ -433,7 +471,7 @@ final class PhantomSupport
 		final State state = STATES.computeIfAbsent(phantom.getObjectId(), id -> new State());
 		state.castSince = 0;
 		PhantomCompanionManager.keepHealPace(phantom);
-		return heal(state, phantom, List.of(phantom), now);
+		return healNormally(state, phantom, List.of(phantom), now);
 	}
 
 	/**
@@ -451,7 +489,7 @@ final class PhantomSupport
 		final List<Player> members = phantom.isInOlympiadMode() ? List.of(phantom) : partyNearby(phantom);
 		if (someoneBelow(members, PACE_HEAL_HP))
 		{
-			heal(state, phantom, members, now);
+			healNormally(state, phantom, members, now);
 		}
 	}
 
@@ -470,10 +508,11 @@ final class PhantomSupport
 	 * Цель — только нежить, которая уже дерётся с пати: сам он мобов не поднимает. Скилл не достаёт с места — подходит, если не приказано стоять.
 	 * @param phantom фантом в пати
 	 * @param walk можно подойти к цели
+	 * @param directedEnemy выбранная цель ассиста, либо {@code null} для самостоятельной защиты
 	 * @param now текущее время
 	 * @return занят: следовать за владельцем в этот тик не надо
 	 */
-	static boolean smiteUndead(Player phantom, boolean walk, long now)
+	static boolean smiteUndead(Player phantom, boolean walk, Monster directedEnemy, long now)
 	{
 		if (!PhantomPartyConfig.PHANTOM_SUPPORT_SMITE_UNDEAD || !phantom.isInParty() || (mpPercent(phantom) < SMITE_MIN_MP))
 		{
@@ -491,7 +530,8 @@ final class PhantomSupport
 		for (Monster monster : World.getVisibleObjectsInRange(phantom, Monster.class, SUPPORT_RANGE))
 		{
 			final WorldObject victim = monster.getTarget();
-			if (!monster.isAlikeDead() && monster.isUndead() && monster.isInCombat() && (victim instanceof Player) && phantom.getParty().containsPlayer((Player) victim))
+			if (((directedEnemy == null) || (directedEnemy == monster)) && !monster.isAlikeDead() && monster.isUndead() && monster.isInCombat()
+				&& (victim instanceof Player ally) && phantom.getParty().containsPlayer(ally))
 			{
 				final double distance = phantom.calculateDistance2D(monster);
 				if (distance < nearest)
@@ -514,6 +554,10 @@ final class PhantomSupport
 			}
 			if (!phantom.isMoving())
 			{
+				if (directedEnemy != null)
+				{
+					phantom.setTarget(directedEnemy);
+				}
 				phantom.setRunning();
 				phantom.getAI().setIntentionMoveTo(target);
 			}
@@ -794,7 +838,9 @@ final class PhantomSupport
 	 */
 	static String orderBuff(Player phantom)
 	{
-		if ((known(phantom, FIGHTER_BUFFS) == null) && (known(phantom, MAGE_BUFFS) == null))
+		final boolean knownBuff = professionTemplate(phantom) == null ? (known(phantom, FIGHTER_BUFFS) != null) || (known(phantom, MAGE_BUFFS) != null) :
+			phantom.getAllSkills().stream().anyMatch(skill -> PhantomCompat.professionBuffTarget(phantom, skill) != BuffTarget.NONE);
+		if (!knownBuff)
 		{
 			return "нельзя: у тебя нет бафов, ты хилер — бафы у баффера";
 		}
@@ -900,7 +946,7 @@ final class PhantomSupport
 	{
 		for (int skillId : skillIds)
 		{
-			final Skill skill = phantom.getKnownSkill(skillId);
+			final Skill skill = knownSupportSkill(phantom, skillId);
 			if (skill != null)
 			{
 				return skill;
@@ -916,8 +962,15 @@ final class PhantomSupport
 
 	// ---------- Хил и рес ----------
 
-	private static boolean heal(State state, Player phantom, List<Player> members, long now)
+	record PendingRecovery(Map<Player, Double> hpPercent, Set<Player> unavailableMp)
 	{
+		static final PendingRecovery NONE = new PendingRecovery(Map.of(), Set.of());
+	}
+
+	private static boolean healNormally(State state, Player phantom, List<Player> members, long now)
+	{
+		final boolean profession = (professionTemplate(phantom) != null) && !X10World.inPveEvent(phantom);
+		final PendingRecovery pending = profession ? PhantomCompat.professionPendingRecovery(phantom) : PendingRecovery.NONE;
 		Player worst = null;
 		double worstHp = 100;
 		Player dead = null;
@@ -934,7 +987,7 @@ final class PhantomSupport
 				continue;
 			}
 
-			final double hp = hpPercent(member);
+			final double hp = pending.hpPercent().getOrDefault(member, hpPercent(member));
 			final boolean group = !X10World.inPveEvent(phantom) || member == phantom || (phantom.isInParty() && phantom.getParty().containsPlayer(member));
 			if (group && hp < 70)
 			{
@@ -963,7 +1016,7 @@ final class PhantomSupport
 			{
 				continue;
 			}
-			final double hp = hpPercent(vip);
+			final double hp = pending.hpPercent().getOrDefault(vip, hpPercent(vip));
 			if ((hp < 50) && castFirst(state, phantom, FAST_HEALS, null, vip, now))
 			{
 				return true;
@@ -1030,9 +1083,40 @@ final class PhantomSupport
 			}
 		}
 
+		if (profession)
+		{
+			final Skill blessing = usable(phantom, EVA_BLESSING);
+			return (blessing != null) && refillFighterMp(state, phantom, members, pending.unavailableMp(), blessing, now);
+		}
+
 		// Elven Elder и Shillien Elder (мысль автора 2026-10-21): лечить нечего — держат ману пати.
 		final Player drained = drained(phantom, members);
 		return (drained != null) && cast(state, phantom, usable(phantom, RECHARGE), drained, now);
+	}
+
+	// Благословение с длинным откатом оставляем бойцу, который уже расходует MP в бою.
+	private static boolean refillFighterMp(State state, Player phantom, List<Player> members, Set<Player> unavailableMp, Skill skill, long now)
+	{
+		Player best = null;
+		double lowest = EVA_BLESSING_BELOW_MP;
+		for (Player member : members)
+		{
+			if ((member == phantom) || member.isAlikeDead() || member.isTeleporting() || unavailableMp.contains(member)
+				|| !(member.getTarget() instanceof Monster enemy) || enemy.isAlikeDead()
+				|| !(member.isAttackingNow() || member.isCastingNow() || (member.getAI().getIntention() == Intention.ATTACK))
+				|| !PhantomCompanionManager.inReach(phantom, member, phantom.getMagicalAttackRange(skill)))
+			{
+				continue;
+			}
+
+			final double mp = mpPercent(member);
+			if (mp < lowest)
+			{
+				best = member;
+				lowest = mp;
+			}
+		}
+		return (best != null) && cast(state, phantom, skill, best, now);
 	}
 
 	/**
@@ -1097,6 +1181,12 @@ final class PhantomSupport
 			}
 		}
 
+		final PhantomTemplate template = professionTemplate(phantom);
+		if (template != null)
+		{
+			return routineBuffs(phantom, template, now);
+		}
+
 		final List<Player> order = new ArrayList<>(members);
 		order.remove(phantom);
 		order.add(phantom);
@@ -1140,6 +1230,255 @@ final class PhantomSupport
 		// Перекидывать по приказу «бафни» больше нечего.
 		state.refreshUntil = 0;
 		return false;
+	}
+
+	private static PhantomTemplate professionTemplate(Player phantom)
+	{
+		final PhantomTemplate template = PhantomData.getInstance().getTemplate(phantom.getName());
+		return (template != null) && (template.getProfession() != null) ? template : null;
+	}
+
+	/** Клеймо ослабляет защиту от магии и ближнего оружия у цели, с которой уже дерётся пати. */
+	static boolean applyStigma(Player phantom, Skill skill, Monster enemy, long now)
+	{
+		return skill.isDebuff() && (mpPercent(phantom) >= SMITE_MIN_MP) && (hpPercent(enemy) > 30)
+			&& (enemy.getEffectList().getBuffInfoBySkillId(skill.getId()) == null)
+			&& PhantomCompanionManager.inReach(phantom, enemy, phantom.getMagicalAttackRange(skill))
+			&& cast(state(phantom), phantom, skill, enemy, now);
+	}
+
+	private static boolean professionGroupSupport(State state, Player phantom, long now)
+	{
+		final Skill barrier = usable(phantom, PAAGRIO_TOUCH);
+		if ((barrier != null) && hasSkillSupply(phantom, barrier)
+			&& needsBarrier(phantom, barrier) && cast(state, phantom, barrier, phantom, now))
+		{
+			return true;
+		}
+
+		final Skill healing = usable(phantom, CHANT_OF_HEALING);
+		if ((healing != null) && hasSkillSupply(phantom, healing)
+			&& needsGroupRecovery(phantom, healing, true) && cast(state, phantom, healing, phantom, now))
+		{
+			return true;
+		}
+
+		final Skill honor = usable(phantom, PAAGRIO_HONOR);
+		return (honor != null) && needsGroupRecovery(phantom, honor, false) && cast(state, phantom, honor, phantom, now);
+	}
+
+	private static boolean hasSkillSupply(Player phantom, Skill skill)
+	{
+		return (skill.getItemConsumeCount() <= 0)
+			|| (phantom.getInventory().getInventoryItemCount(skill.getItemConsumeId(), -1) >= skill.getItemConsumeCount());
+	}
+
+	private static boolean needsGroupRecovery(Player phantom, Skill skill, boolean healsHp)
+	{
+		final Map<Player, Double> pending = healsHp ? PhantomCompat.professionPendingRecovery(phantom).hpPercent() : Map.of();
+		int wounded = 0;
+		for (Player ally : PhantomCompat.professionAreaRecipients(phantom, skill))
+		{
+			final double hp = pending.getOrDefault(ally, hpPercent(ally));
+			if (healsHp && (hp < 35))
+			{
+				return true;
+			}
+			final boolean lowCp = (ally.getMaxCp() > 0) && (ally.getCurrentCp() < (ally.getMaxCp() * 0.6));
+			if ((lowCp || (healsHp && (hp < 70))) && (++wounded >= 2))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static boolean needsBarrier(Player phantom, Skill skill)
+	{
+		final List<Player> recipients = PhantomCompat.professionAreaRecipients(phantom, skill);
+		final Set<Player> threatened = new HashSet<>();
+		for (Monster monster : World.getVisibleObjectsInRange(phantom, Monster.class, skill.getAffectRange() + DANGER_RANGE))
+		{
+			if (monster.isAlikeDead() || (monster.getInstanceId() != phantom.getInstanceId())
+				|| (monster.getAI().getIntention() != Intention.ATTACK))
+			{
+				continue;
+			}
+			final Creature target = PhantomCompat.attackTarget(monster);
+			if ((target instanceof Player ally) && recipients.contains(ally)
+				&& (ally.getEffectList().getBuffInfoBySkillId(PAAGRIO_BARRIER) == null)
+				&& (monster.calculateDistance2D(ally) <= DANGER_RANGE) && threatened.add(ally)
+				&& ((threatened.size() >= 2) || (hpPercent(ally) < 50)))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Книжная аура барда действует короче личного бафа. Обновляем её штатным кастом, когда союзникам она нужна. */
+	private static boolean bardPartyAura(Player phantom, PhantomTemplate template, long now)
+	{
+		if ((template == null) || (template.getProfession() == null) || !"BARD".equals(template.getProfession().group())
+			|| phantom.isCastingNow() || phantom.isSitting() || X10World.inPveEvent(phantom))
+		{
+			return false;
+		}
+		final var party = phantom.getParty();
+		if (party == null)
+		{
+			return false;
+		}
+		for (PartyAura aura : PhantomCompat.professionBardAuras(phantom))
+		{
+			final Skill skill = usable(phantom, aura.source().getId());
+			if ((skill == null) || !hasSkillSupply(phantom, skill))
+			{
+				continue;
+			}
+			final boolean missing = PhantomCompat.professionAreaRecipients(phantom, aura.effect()).stream()
+				.anyMatch(ally -> (ally != phantom) && party.containsPlayer(ally)
+					&& (ally.getEffectList().getBuffInfoBySkillId(aura.effect().getId()) == null));
+			if (!missing)
+			{
+				continue;
+			}
+			final var previousTarget = phantom.getTarget();
+			if (cast(state(phantom), phantom, skill, phantom, now))
+			{
+				return true;
+			}
+			phantom.setTarget(previousTarget);
+		}
+		return false;
+	}
+
+	static boolean routineBuffs(Player phantom, PhantomTemplate template, long now)
+	{
+		if ((template == null) || (template.getProfession() == null) || phantom.isSitting() || phantom.isCastingNow())
+		{
+			return false;
+		}
+		final var party = phantom.getParty();
+		if (party == null)
+		{
+			return false;
+		}
+		if (bardPartyAura(phantom, template, now))
+		{
+			return true;
+		}
+		if (phantom.isInCombat())
+		{
+			return false;
+		}
+		final State state = state(phantom);
+		final List<Skill> known = new ArrayList<>(phantom.getAllSkills());
+		known.sort(Comparator.comparing((Skill skill) -> !PROFESSION_BUFF_PRIORITY.contains(skill.getId())).thenComparingInt(Skill::getId));
+		for (Skill skill : known)
+		{
+			if (PhantomCompat.professionSkillId(phantom, skill.getId()) != skill.getId())
+			{
+				continue;
+			}
+			final BuffTarget scope = PhantomCompat.professionBuffTarget(phantom, skill);
+			if ((scope == BuffTarget.NONE) || (usable(phantom, skill.getId()) == null))
+			{
+				continue;
+			}
+			if (scope == BuffTarget.SELF)
+			{
+				if (applyRoutineBuff(state, phantom, skill, phantom, phantom, now))
+				{
+					return true;
+				}
+				continue;
+			}
+			if (scope == BuffTarget.AREA)
+			{
+				for (Player ally : PhantomCompat.professionAreaRecipients(phantom, skill))
+				{
+					if (applyRoutineBuff(state, phantom, skill, ally, phantom, now))
+					{
+						return true;
+					}
+				}
+				continue;
+			}
+			final int range = skill.getCastRange();
+			for (Player ally : party.getMembers())
+			{
+				if (!ally.isAlikeDead() && (ally.getInstanceId() == phantom.getInstanceId()) &&
+					((ally == phantom) || ((range > 0) && phantom.isInsideRadius3D(ally, range))) &&
+					((ally == phantom) || GeoEngine.getInstance().canSeeTarget(phantom, ally)) && applyRoutineBuff(state, phantom, skill, ally, ally, now))
+				{
+					return true;
+				}
+			}
+		}
+		state.refreshUntil = 0;
+		return false;
+	}
+
+	private static boolean applyRoutineBuff(State state, Player phantom, Skill skill, Player ally, Player target, long now)
+	{
+		final long key = ((long) ally.getObjectId() << 32) | skill.getId();
+		final BuffInfo effect = ally.getEffectList().getBuffInfoBySkillId(skill.getId());
+		final boolean refresh = (effect != null) && (now < state.refreshUntil) && !state.refreshed.contains(key);
+		if (!refresh && (((effect != null) && (effect.getTime() > REBUFF_SECONDS)) || ((skill.getAbnormalType() != AbnormalType.NONE) && covered(ally, skill))))
+		{
+			state.buffAttempts.remove(key);
+			return false;
+		}
+		final long[] attempt = state.buffAttempts.computeIfAbsent(key, id -> new long[2]);
+		if (now < attempt[1])
+		{
+			return false;
+		}
+		attempt[0]++;
+		attempt[1] = now + (attempt[0] >= 3 ? BUFF_GIVE_UP : BUFF_SETTLE);
+		final var previousTarget = phantom.getTarget();
+		if (cast(state, phantom, skill, target, now))
+		{
+			if (refresh)
+			{
+				state.refreshed.add(key);
+			}
+			return true;
+		}
+		phantom.setTarget(previousTarget);
+		return false;
+	}
+
+	/** Безумие усиливает физические атаки Титана в ближнем бою. */
+	static boolean combatBuff(Player phantom, PhantomTemplate template, Creature enemy, long now)
+	{
+		if (bardPartyAura(phantom, template, now))
+		{
+			return true;
+		}
+		final int skillId = professionCombatBuff(phantom, template);
+		if ((skillId == 0) || phantom.isSitting() || phantom.isInsideZone(ZoneId.PEACE) || !phantom.isInsideRadius3D(enemy, 150))
+		{
+			return false;
+		}
+		final Skill skill = usable(phantom, skillId);
+		if ((skill == null) || (phantom.getEffectList().getBuffInfoBySkillId(skill.getId()) != null))
+		{
+			return false;
+		}
+		final var previousTarget = phantom.getTarget();
+		if (cast(state(phantom), phantom, skill, phantom, now))
+		{
+			return true;
+		}
+		phantom.setTarget(previousTarget);
+		return false;
+	}
+
+	static int professionCombatBuff(Player phantom, PhantomTemplate template)
+	{
+		return (template.getProfession() != null) && "profession-113".equals(template.getProfession().key()) ? PhantomCompat.professionSkillId(phantom, FRENZY) : 0;
 	}
 
 	private static boolean needsBuff(State state, Player member, Skill skill, long now)
@@ -1303,12 +1642,18 @@ final class PhantomSupport
 	 */
 	static Skill usable(Player phantom, int skillId)
 	{
-		final Skill skill = phantom.getKnownSkill(skillId);
+		final Skill skill = knownSupportSkill(phantom, skillId);
 		if ((skill == null) || phantom.isSkillDisabled(skill) || (phantom.getCurrentMp() < (skill.getMpConsume() + skill.getMpInitialConsume())))
 		{
 			return null;
 		}
 		return skill;
+	}
+
+	private static Skill knownSupportSkill(Player phantom, int skillId)
+	{
+		final int actualId = professionTemplate(phantom) == null ? skillId : PhantomCompat.professionSkillId(phantom, skillId);
+		return phantom.getKnownSkill(actualId);
 	}
 
 	private static Skill firstUsable(Player phantom, int[] skillIds, Integer skip)
@@ -1999,6 +2344,6 @@ final class PhantomSupport
 		{
 			return true;
 		}
-		return heal(state, phantom, members, now) || buff(state, phantom, members, now);
+		return healNormally(state, phantom, members, now) || buff(state, phantom, members, now);
 	}
 }

@@ -16,6 +16,19 @@ import static org.l2jmobius.gameserver.managers.phantom.PhantomText.tr;
  */
 public final class PhantomUi
 {
+	/** Активный напарник из каталога, снаряжение которого вправе смотреть этот игрок. */
+	public static Player activeOwnedProfession(Player owner, String name)
+	{
+		final PhantomTemplate template = PhantomData.getInstance().getTemplate(name);
+		if ((template == null) || (template.getProfession() == null) || (PersonalCompanionPool.ownerId(template) != owner.getObjectId()))
+		{
+			return null;
+		}
+		final Player companion = PhantomManager.getInstance().getPhantom(template);
+		final var party = owner.getParty();
+		return (companion != null) && (party != null) && (companion.getParty() == party) && party.containsPlayer(owner) && party.containsPlayer(companion) ? companion : null;
+	}
+
 	private static final String BUTTON = "<button value=\"%s\" action=\"%s %s %s\" width=85 height=21 back=\"" + PhantomCompat.BUTTON_BACK + "\" fore=\"" + PhantomCompat.BUTTON_FORE + "\">";
 	/** Блок с приказами — только у стольких своих, остальные напарники одной строкой: окно Interlude режется на 8192 знаках. */
 	private static final int FULL_BLOCKS = 2;
@@ -62,6 +75,14 @@ public final class PhantomUi
 	 */
 	public static String handle(Player player, String action, String key)
 	{
+		if ("profession".equalsIgnoreCase(action))
+		{
+			return ProfessionCompanionCatalog.navigate(player, key);
+		}
+		if ("recruit".equalsIgnoreCase(action))
+		{
+			return ProfessionCompanionCatalog.recruit(player, key);
+		}
 		// Личная пачка (PersonalSavedParty, PersonalBattleCatalog): свой состав, выбор класса, страницы списка.
 		if ("squad".equalsIgnoreCase(action))
 		{
@@ -81,6 +102,7 @@ public final class PhantomUi
 		}
 		if ("back".equalsIgnoreCase(action))
 		{
+			ProfessionCompanionCatalog.close(player);
 			PersonalBattleCatalog.back(player);
 			PersonalSavedParty.close(player);
 			return null;
@@ -102,11 +124,19 @@ public final class PhantomUi
 		{
 			case "summon":
 			{
+				if (template.getProfession() != null)
+				{
+					return ProfessionCompanionCatalog.recall(player, template);
+				}
 				// Помощник с профилем пачки — через каталог: сразу в пати и в сохранённый состав.
 				return PersonalCompanionNames.named(template.getName()) != null ? PersonalBattleCatalog.summon(player, template) : companions.summon(player, template);
 			}
 			case "clan":
 			{
+				if (PersonalCompanionNames.named(template.getName()) == null)
+				{
+					return tr("Эта кнопка предназначена для личных помощников.");
+				}
 				return PersonalCompanionClans.join(player, template);
 			}
 			case "selfbuff":
@@ -148,6 +178,7 @@ public final class PhantomUi
 	 */
 	public static void reopen(Player player)
 	{
+		ProfessionCompanionCatalog.close(player);
 		PersonalSavedParty.close(player);
 		PersonalBattleCatalog.back(player);
 	}
@@ -159,6 +190,11 @@ public final class PhantomUi
 	 */
 	public static String render(Player player, String bypass)
 	{
+		final String professions = ProfessionCompanionCatalog.render(player, bypass);
+		if (professions != null)
+		{
+			return professions;
+		}
 		if (PersonalSavedParty.open(player))
 		{
 			return PersonalSavedParty.board(player, bypass);
@@ -170,6 +206,7 @@ public final class PhantomUi
 		}
 		final PhantomCompanionManager companions = PhantomCompanionManager.getInstance();
 		final StringBuilder sb = new StringBuilder(6144);
+		sb.append(ProfessionCompanionCatalog.menu(player, bypass));
 		if (PersonalBattleCatalog.available())
 		{
 			sb.append(PersonalSavedParty.summary(player, bypass));
@@ -180,6 +217,14 @@ public final class PhantomUi
 		final List<PhantomTemplate> busy = new ArrayList<>();
 		for (PhantomTemplate template : PhantomData.getInstance().getCompanions())
 		{
+			if (template.getProfession() != null)
+			{
+				if ((PersonalCompanionPool.ownerId(template) == player.getObjectId()) && companions.isOwner(player, template) && (PhantomManager.getInstance().getPhantom(template) != null))
+				{
+					mine.add(template);
+				}
+				continue;
+			}
 			if (!PersonalBattleCatalog.visible(player, template))
 			{
 				continue; // чертёж класса пачки и чужие экземпляры не показываются
@@ -203,15 +248,25 @@ public final class PhantomUi
 		{
 			sb.append("<table width=280><tr><td width=280>").append(tr("Напарников с тобой: ")).append(mine.size()).append(tr(" из ")).append(limit).append("</td></tr></table><br>");
 		}
+		else
+		{
+			sb.append("<table width=280><tr><td width=280>").append(tr("Свободных мест в пати: ")).append(PhantomCompat.availablePartySlots(player)).append("</td></tr></table><br>");
+		}
 		for (int i = 0; i < mine.size(); i++)
 		{
-			if (i < FULL_BLOCKS)
+			final PhantomTemplate template = mine.get(i);
+			if (template.getProfession() != null)
 			{
-				full(sb, player, mine.get(i), bypass);
+				row(sb, player, template, bypass, null, null);
+				ProfessionCompanionCatalog.actions(sb, bypass, player, template, PhantomManager.getInstance().getPhantom(template));
+			}
+			else if (i < FULL_BLOCKS)
+			{
+				full(sb, player, template, bypass);
 			}
 			else
 			{
-				row(sb, player, mine.get(i), bypass, tr("Отпустить"), "dismiss");
+				row(sb, player, template, bypass, tr("Отпустить"), "dismiss");
 			}
 		}
 		for (PhantomTemplate template : free)
@@ -325,6 +380,10 @@ public final class PhantomUi
 	 */
 	private static String caption(PhantomTemplate template)
 	{
+		if (template.getProfession() != null)
+		{
+			return ProfessionCompanionCatalog.label(template);
+		}
 		final String caption = PersonalBattleCatalog.caption(template);
 		return caption == null ? roleName(template.getRole()) : caption;
 	}
@@ -376,7 +435,7 @@ public final class PhantomUi
 	private static PhantomTemplate find(Player player, String key, boolean free)
 	{
 		final PhantomTemplate byName = PhantomData.getInstance().getTemplate(PersonalCompanionNames.canonical(key));
-		if (byName != null)
+		if ((byName != null) && !ProfessionCompanionCatalog.blueprint(byName))
 		{
 			return byName;
 		}
@@ -387,7 +446,7 @@ public final class PhantomUi
 		PhantomTemplate any = null;
 		for (PhantomTemplate template : PhantomData.getInstance().getCompanions())
 		{
-			if (!template.getRole().name().equalsIgnoreCase(key))
+			if ((template.getProfession() != null) || !template.getRole().name().equalsIgnoreCase(key))
 			{
 				continue;
 			}

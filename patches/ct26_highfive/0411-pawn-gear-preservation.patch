@@ -2,12 +2,12 @@ L2Hub High Five: пересборка пешки (PhantomOutfit.build) боль�
 Эпилога (PawnGearPreservation, его 0512, секция PhantomOutfit). Заточенные, с ЛС и с атрибутами вещи снимаются до смены
 уровня и навыков и переживают пересборку; кит надевает их снова по точному id, новые и другие вещи улучшений не наследуют.
 Прочее сбрасывается штатно, по одной вещи. Кит или сумка с заводской заточкой (enchanted > 0) — исключение вместо догадки.
-Ханки — четыре ханка PhantomOutfit из patches/epilogue/0512 без изменений (модуль копируется в исходники до патчей);
+Ханки PhantomOutfit из patches/epilogue/0512 пересчитаны на текущее общее ядро (модуль копируется в исходники до патчей);
 класс managers/phantom/PawnGearPreservation.java — в модуле phantoms/ct26_highfive, как у него в phantoms/epilogue.
 
 --- a/java/org/l2jmobius/gameserver/managers/phantom/PhantomOutfit.java
 +++ b/java/org/l2jmobius/gameserver/managers/phantom/PhantomOutfit.java
-@@ -31,6 +31,8 @@ final class PhantomOutfit
+@@ -32,6 +32,8 @@
  	 */
  	static void build(Player player, PhantomTemplate template, int level)
  	{
@@ -16,33 +16,37 @@ L2Hub High Five: пересборка пешки (PhantomOutfit.build) боль�
  		// Стопка BSS даёт перегруз, а с перегрузом 4-й степени фантом не может сдвинуться с места.
  		player.setDietMode(true);
  		revive(player);
-@@ -38,8 +40,8 @@ final class PhantomOutfit
+@@ -44,13 +46,9 @@
  		final int classId = template.getClassId(level);
  		final boolean relearn = (player.getLevel() != level) || (player.getPlayerClass().getId() != classId) || player.getAllSkills().isEmpty();
  
 -		// Сначала снять и уничтожить старый шмот: его скиллы не должны пережить пересборку.
--		player.getInventory().destroyAllItems(ItemProcessType.DESTROY, player, null);
 +		// Снять старый шмот до смены навыков; улучшенные оригиналы сохранить, прочее сбросить штатно.
+ 		final PhantomTemplate.Gear gear = template.getGear(level);
+-		final IntFunction<Item> saved = profession ? PhantomCompat.resetProfessionGear(player, template, gear) : null;
+-		if (saved == null)
+-		{
+-			player.getInventory().destroyAllItems(ItemProcessType.DESTROY, player, null);
+-		}
 +		final PawnGearPreservation.Saved savedGear = PawnGearPreservation.reset(player);
  		player.getAutoSoulShot().clear();
  
- 		setLevel(player, level);
-@@ -48,7 +50,7 @@ final class PhantomOutfit
- 			relearn(player, classId);
+ 		// Напарник по профессии сохраняет накопленный внутри уровня опыт.
+@@ -63,7 +61,7 @@
+ 			relearn(player, classId, profession);
  		}
  
--		dress(player, template.getGear(level));
-+		dress(player, template.getGear(level), savedGear);
- 		refill(player, template.getGear(level));
+-		dress(player, gear, saved);
++		dressPreserved(player, gear, savedGear);
+ 		refill(player, gear);
  		PersonalCompanions.configured(player, template);
- 		PhantomClassKits.personal(player, template);
-@@ -255,6 +257,26 @@ final class PhantomOutfit
+ 		personalKit(player, template);
+@@ -355,6 +353,25 @@
  		PhantomCompat.refreshExpertisePenalty(player);
  	}
  
-+
 +    /** Exact-ID reuse only. Different/new kit items never inherit enchant/element/augmentation. */
-+    private static void dress(Player player, PhantomTemplate.Gear gear, PawnGearPreservation.Saved saved)
++    private static void dressPreserved(Player player, PhantomTemplate.Gear gear, PawnGearPreservation.Saved saved)
 +    {
 +        if (saved.isEmpty()) { dress(player, gear); return; }
 +        saved.verify(player.getInventory());

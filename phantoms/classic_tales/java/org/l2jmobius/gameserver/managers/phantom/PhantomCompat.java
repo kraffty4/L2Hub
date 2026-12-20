@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.IntFunction;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -18,6 +20,7 @@ import org.l2jmobius.gameserver.config.GeneralConfig;
 import org.l2jmobius.gameserver.config.PlayerConfig;
 import org.l2jmobius.gameserver.data.sql.ClanTable;
 import org.l2jmobius.gameserver.data.xml.BuyListData;
+import org.l2jmobius.gameserver.entity.Location;
 import org.l2jmobius.gameserver.entity.WorldObject;
 import org.l2jmobius.gameserver.entity.actor.Attackable;
 import org.l2jmobius.gameserver.entity.actor.Creature;
@@ -332,13 +335,29 @@ public final class PhantomCompat
 	}
 
 	/** Приглашающий принят в пати напарника: ответ клиенту и пати, если её ещё нет. */
-	public static void acceptPartyJoin(Player requestor, PartyDistributionType distribution)
+	public static boolean acceptPartyJoin(Player requestor, Player member, PartyDistributionType distribution)
 	{
-		requestor.sendPacket(new JoinParty(1, requestor));
-		if (!requestor.isInParty())
+		final Party existing = requestor.getParty();
+		if ((existing != null) && (!existing.isLeader(requestor) || (existing.getMemberCount() >= partyMax())))
 		{
-			requestor.setParty(new Party(requestor, distribution));
+			return false;
 		}
+		if (member.isInParty())
+		{
+			return false;
+		}
+		final Party party = existing == null ? new Party(requestor, distribution) : existing;
+		if (existing == null)
+		{
+			requestor.setParty(party);
+		}
+		requestor.sendPacket(new JoinParty(1, requestor));
+		member.joinParty(party);
+		if ((requestor.getParty() != party) || (member.getParty() != party) || !party.containsPlayer(member))
+		{
+			return false;
+		}
+		return true;
 	}
 
 	/** Новая пати с распределением лута: у Classic и Essence оно задаётся только пати. */
@@ -421,6 +440,89 @@ public final class PhantomCompat
 	public static boolean isSelfTarget(Skill skill)
 	{
 		return skill.getTargetType() == TargetType.SELF;
+	}
+
+	static void registerProfessionTeleports(Object owner, Consumer<Player> handler)
+	{
+	}
+
+	static boolean canFollowProfessionTravel(Player companion, Player leader)
+	{
+		return false;
+	}
+
+	static void teleportProfessionCompanion(Player companion, Player leader, Location destination)
+	{
+	}
+
+	static List<Player> professionAreaRecipients(Player caster, Skill skill)
+	{
+		return List.of();
+	}
+
+	/** Книжные умения профессии и нативные ауры бардов поддерживаются в Essence. */
+	static List<PhantomSupport.PartyAura> professionBardAuras(Player player)
+	{
+		return List.of();
+	}
+
+	static void completeProfessionSkills(Player player)
+	{
+	}
+
+	static PhantomSupport.BuffTarget professionBuffTarget(Player player, Skill skill)
+	{
+		return PhantomSupport.BuffTarget.NONE;
+	}
+
+	static PhantomSupport.PendingRecovery professionPendingRecovery(Player healer)
+	{
+		return PhantomSupport.PendingRecovery.NONE;
+	}
+
+	static int professionSkillId(Player player, int skillId)
+	{
+		return skillId;
+	}
+
+	static void restoreProfessionEnchants(Player player, List<Skill> previous)
+	{
+	}
+
+	static IntFunction<Item> resetProfessionGear(Player player, PhantomTemplate template, PhantomTemplate.Gear gear)
+	{
+		return null;
+	}
+
+	static boolean professionGearMatches(Player player, PhantomTemplate.Gear gear)
+	{
+		return true;
+	}
+
+	static void professionDyes(Player player, PhantomTemplate template)
+	{
+	}
+
+	static boolean singleClassBodies()
+	{
+		return false;
+	}
+
+	static boolean prepareSingleClassBody(Player player, int classId)
+	{
+		return false;
+	}
+
+	static String checkBodyAmmunition(Player player, int ammo)
+	{
+		final Item lhand = player.getInventory().getPaperdollItem(Inventory.PAPERDOLL_LHAND);
+		return ((lhand == null) || (lhand.getId() != ammo)) ? " no arrows;" : "";
+	}
+
+
+	static Player loadPhantom(int charId, PhantomTemplate template)
+	{
+		return Player.load(charId);
 	}
 
 	public static void rechargeShots(Player player)
@@ -693,10 +795,35 @@ public final class PhantomCompat
 		return !((!settings.isPartyRequestRestrictedFromFriends() && target.getFriendList().contains(requestor.getObjectId())) || (!settings.isPartyRequestRestrictedFromClan() && clan));
 	}
 
+	/** Расширенный запас расходников личных напарников предусмотрен только в Essence. */
+	static boolean usesEnhancedPersonalStock()
+	{
+		return false;
+	}
+	
+	/** В Essence минимальный состав рейда не уменьшается автоматически. */
+	public static boolean usesStrictRaidMinimum()
+	{
+		return false;
+	}
+	
+	/** Пользуется ли хроника личным лимитом напарников поверх размера группы. */
+	static boolean usesPersonalCompanionLimit()
+	{
+		return true;
+	}
+
 	/** Сколько человек в пати: AltPartyMaxMembers, как в RequestJoinParty. */
 	public static int partyMax()
 	{
 		return PlayerConfig.ALT_PARTY_MAX_MEMBERS;
+	}
+
+	/** Свободные места для приглашения с учётом уже занятых мест. */
+	static int availablePartySlots(Player player)
+	{
+		final Party party = player.getParty();
+		return (party == null) ? partyMax() - 1 : Math.max(0, partyMax() - party.getMemberCount());
 	}
 
 	/**

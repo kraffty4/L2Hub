@@ -81,7 +81,18 @@ class RaidTest {
         List<Monster> getSpawnedMinions(){return guards;}
     }
     static class GrandBoss extends Monster {}
-    static class Party { int size=2; int getMemberCount(){return size;} }
+    static class Party {
+        int size=2;
+        Set<Player> members=new HashSet<>();
+        Player leader;
+        Party(Player... players){
+            if(players.length>0)leader=players[0];
+            for(Player p:players){members.add(p);p.party=this;}
+        }
+        int getMemberCount(){return size;}
+        boolean isLeader(Player p){return leader==p;}
+        boolean containsPlayer(Player p){return members.contains(p);}
+    }
     static class Player extends Creature {
         int id, trips, paid;
         Party party;
@@ -95,7 +106,7 @@ class RaidTest {
         boolean isDead(){return dead;} boolean isOnline(){return true;}
         boolean isInParty(){return party!=null;} Party getParty(){return party;}
         boolean isInOlympiadMode(){return false;}
-        void joinParty(Party p){party=p;}
+        void joinParty(Party p){party=p;p.members.add(this);}
         void teleToLocation(Location at, boolean b){trips++;}
     }
     static class World {
@@ -126,7 +137,8 @@ class RaidTest {
         static String BUTTON_BACK="", BUTTON_FORE="";
         static boolean canMoveToTarget(GeoEngine g,int... coords){return open;}
         static int partyMax(){return 9;}
-        static void newParty(Player p,int mode){p.party=new Party();}
+        static int availablePartySlots(Player p){return p.party==null?partyMax()-1:Math.max(0,partyMax()-p.party.getMemberCount());}
+        static void newParty(Player p,int mode){new Party(p);}
         static boolean reduceAdena(Player p,int mode,int fee,Player ref,boolean log){p.paid+=fee;return true;}
     }
     enum ZoneId { PEACE, SIEGE, PVP }
@@ -162,7 +174,7 @@ SCENARIOS = """
     }
     void run() {
         Player leader=World.team[0], healer=World.team[1], p=World.team[2];
-        leader.party=healer.party=new Party();
+        new Party(leader,healer);
         leader.level=healer.level=54;
         assert admission(_raid,leader).problem()==null && _raid.players.isEmpty();
         p.level=39;

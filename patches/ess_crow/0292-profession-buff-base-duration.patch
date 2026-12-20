@@ -1,0 +1,33 @@
+diff --git a/java/org/l2jmobius/gameserver/mechanics/skill/Skill.java b/java/org/l2jmobius/gameserver/mechanics/skill/Skill.java
+--- a/java/org/l2jmobius/gameserver/mechanics/skill/Skill.java
++++ b/java/org/l2jmobius/gameserver/mechanics/skill/Skill.java
+@@ -116,6 +116,7 @@
+ 	private final AbnormalType _subordinationAbnormalType;
+ 	/** Abnormal time: global effect duration time. */
+ 	private final int _abnormalTime;
++	private final int _baseAbnormalTime;
+ 	/** Abnormal visual effect: the visual effect displayed ingame. */
+ 	private Set<AbnormalVisualEffect> _abnormalVisualEffects;
+ 	/** If {@code true} this skill's effect should stay after death. */
+@@ -244,7 +245,8 @@
+ 		_abnormalLevel = set.getInt("abnormalLevel", 0);
+ 		_abnormalType = set.getEnum("abnormalType", AbnormalType.class, AbnormalType.NONE);
+ 		_subordinationAbnormalType = set.getEnum("subordinationAbnormalType", AbnormalType.class, AbnormalType.NONE);
+-		int abnormalTime = set.getInt("abnormalTime", 0);
++		_baseAbnormalTime = set.getInt("abnormalTime", 0);
++		int abnormalTime = _baseAbnormalTime;
+ 		if (PlayerConfig.ENABLE_MODIFY_SKILL_DURATION && PlayerConfig.SKILL_DURATION_LIST.containsKey(_id) && (_operateType != SkillOperateType.T))
+ 		{
+ 			if ((_level < 100) || (_level > 140))
+@@ -506,6 +508,11 @@
+ 	{
+ 		return _abnormalTime;
+ 	}
++
++	public int getBaseAbnormalTime()
++	{
++		return _baseAbnormalTime;
++	}
+ 	
+ 	/**
+ 	 * Gets the skill abnormal visual effect.

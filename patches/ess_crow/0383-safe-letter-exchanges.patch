@@ -1,0 +1,138 @@
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/ExLetterCollectorTakeReward.java b/java/org/l2jmobius/gameserver/network/clientpackets/ExLetterCollectorTakeReward.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/ExLetterCollectorTakeReward.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/ExLetterCollectorTakeReward.java
+@@ -20,9 +20,11 @@
+  */
+ package org.l2jmobius.gameserver.network.clientpackets;
+ 
++import java.util.ArrayList;
+ import java.util.List;
+ 
+ import org.l2jmobius.commons.util.Rnd;
++import org.l2jmobius.gameserver.data.xml.ItemData;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
+ import org.l2jmobius.gameserver.entity.item.holders.ItemChanceHolder;
+@@ -65,30 +67,102 @@
+ 			return;
+ 		}
+ 		
+-		for (ItemHolder needLetter : LetterCollectorManager.getInstance().getWord(_wordId))
++		final List<ItemHolder> letters = LetterCollectorManager.getInstance().getWord(_wordId);
++		if (letters == null)
+ 		{
+-			if (inventory.getInventoryItemCount(needLetter.getId(), -1) < needLetter.getCount())
+-			{
+-				return;
+-			}
+-		}
+-		
+-		for (ItemHolder destroyLetter : LetterCollectorManager.getInstance().getWord(_wordId))
+-		{
+-			if (!player.destroyItemByItemId(ItemProcessType.FEE, destroyLetter.getId(), destroyLetter.getCount(), player, true))
+-			{
+-				return;
+-			}
+-		}
+-		
+-		final ItemChanceHolder rewardItem = getRandomReward(lcrh.getRewards(), lcrh.getChance());
+-		if (rewardItem == null)
+-		{
+-			player.sendPacket(SystemMessageId.NOTHING_HAPPENED);
+ 			return;
+ 		}
+ 		
+-		player.addItem(ItemProcessType.REWARD, rewardItem.getId(), rewardItem.getCount(), rewardItem.getEnchantmentLevel(), player, true);
++		synchronized (inventory)
++		{
++			for (ItemHolder letter : letters)
++			{
++				if (inventory.getInventoryItemCount(letter.getId(), -1) < letter.getCount())
++				{
++					return;
++				}
++			}
++			
++			final List<ItemHolder> paid = new ArrayList<>(letters.size());
++			for (ItemHolder letter : letters)
++			{
++				if (!player.destroyItemByItemId(ItemProcessType.FEE, letter.getId(), letter.getCount(), player, true))
++				{
++					refundLetters(player, paid);
++					return;
++				}
++				paid.add(letter);
++			}
++
++			// Оплата может освободить слоты и вес, проверяем все награды до случайного выбора.
++			if (!canReceiveRewards(player, inventory, lcrh))
++			{
++				refundLetters(player, paid);
++				return;
++			}
++			final ItemChanceHolder reward = getRandomReward(lcrh.getRewards(), lcrh.getChance());
++			if (reward == null)
++			{
++				player.sendPacket(SystemMessageId.NOTHING_HAPPENED);
++			}
++			else
++			{
++				player.addItem(ItemProcessType.REWARD, reward.getId(), reward.getCount(), reward.getEnchantmentLevel(), player, true);
++			}
++		}
++	}
++	
++	private static boolean canReceiveRewards(Player player, PlayerInventory inventory, LetterCollectorManager.LetterCollectorRewardHolder rewards)
++	{
++		double coveredChance = -1;
++		double cumulativeChance = 0;
++		for (ItemChanceHolder reward : rewards.getRewards())
++		{
++			cumulativeChance += reward.getChance();
++			if ((cumulativeChance >= 0) && (cumulativeChance > coveredChance))
++			{
++				if ((reward.getId() != -1) && !canReceive(player, inventory, reward))
++				{
++					return false;
++				}
++				if (cumulativeChance >= rewards.getChance())
++				{
++					break;
++				}
++				coveredChance = cumulativeChance;
++			}
++		}
++		return true;
++	}
++	
++	private static boolean canReceive(Player player, PlayerInventory inventory, ItemChanceHolder reward)
++	{
++		final var template = ItemData.getInstance().getTemplate(reward.getId());
++		if ((template == null) || (reward.getCount() <= 0))
++		{
++			return false;
++		}
++		
++		final long slots = template.isStackable() ? (inventory.getItemByItemId(reward.getId()) == null ? 1 : 0) : reward.getCount();
++		if ((slots > 0) && !inventory.validateCapacity(slots, template.isQuestItem()))
++		{
++			player.sendPacket(SystemMessageId.YOUR_INVENTORY_IS_FULL);
++			return false;
++		}
++		if (!inventory.validateWeightByItemId(reward.getId(), reward.getCount()))
++		{
++			player.sendPacket(SystemMessageId.WEIGHT_LIMIT_IS_EXCEEDED);
++			return false;
++		}
++		return true;
++	}
++	
++	private static void refundLetters(Player player, List<ItemHolder> letters)
++	{
++		for (ItemHolder letter : letters)
++		{
++			player.addItem(ItemProcessType.REFUND, letter.getId(), letter.getCount(), player, false);
++		}
+ 	}
+ 	
+ 	private ItemChanceHolder getRandomReward(List<ItemChanceHolder> rewards, double holderChance)

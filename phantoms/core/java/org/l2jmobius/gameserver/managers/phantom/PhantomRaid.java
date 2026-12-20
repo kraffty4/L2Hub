@@ -33,6 +33,7 @@ import org.l2jmobius.gameserver.entity.actor.SuperChampion;
 import org.l2jmobius.gameserver.entity.actor.instance.GrandBoss;
 import org.l2jmobius.gameserver.entity.actor.instance.Monster;
 import org.l2jmobius.gameserver.entity.clan.Clan;
+import org.l2jmobius.gameserver.entity.groups.Party;
 import org.l2jmobius.gameserver.entity.groups.PartyDistributionType;
 import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
 import org.l2jmobius.gameserver.entity.spawns.Spawn;
@@ -637,12 +638,17 @@ public final class PhantomRaid
 			final Npc boss = fitting.get(Rnd.get(Math.min(2, fitting.size())));
 			// Эпик — пати больше (раздел 4.43).
 			final boolean epic = boss instanceof GrandBoss;
+			final int configuredMin = epic ? PhantomHuntersConfig.HUNTER_EPIC_MIN : PhantomHuntersConfig.HUNTER_RAID_MIN;
 			final int maxSize = hunterLimit(epic ? PhantomHuntersConfig.HUNTER_EPIC_MAX : PhantomHuntersConfig.HUNTER_RAID_MAX);
-			final int minSize = Math.min(maxSize, epic ? PhantomHuntersConfig.HUNTER_EPIC_MIN : PhantomHuntersConfig.HUNTER_RAID_MIN);
+			final int minSize = PhantomCompat.usesStrictRaidMinimum() ? configuredMin : Math.min(maxSize, configuredMin);
+			if ((maxSize < 2) || (minSize > maxSize))
+			{
+				continue;
+			}
 
 			final List<Player> members = members(leader, hunting, boss.getLevel(), curseLevel(boss));
 			// Без хилера босс кладёт пати — нет свободного хилера, нет и рейда.
-			if ((maxSize < 2) || ((members.size() + 1) < minSize) || ((_testRivals == 0) && members.stream().noneMatch(PhantomRaid::isHealer)))
+			if (((members.size() + 1) < minSize) || ((_testRivals == 0) && members.stream().noneMatch(PhantomRaid::isHealer)))
 			{
 				continue;
 			}
@@ -782,7 +788,7 @@ public final class PhantomRaid
 		private static boolean fullForVisitor(Player player, Player leader)
 		{
 			final var party = leader.getParty();
-			return (party != null) && (player.getParty() != party) && (party.getMemberCount() >= PhantomCompat.partyMax());
+			return (party != null) && (player.getParty() != party) && (PhantomCompat.availablePartySlots(leader) == 0);
 		}
 
 		String levels(int bossLevel)
@@ -837,7 +843,8 @@ public final class PhantomRaid
 
 	private static boolean inPartyOf(Player player, Player leader)
 	{
-		return (player != null) && player.isOnline() && (leader != null) && leader.isInParty() && (player.getParty() == leader.getParty());
+		final Party party = leader == null ? null : leader.getParty();
+		return (player != null) && player.isOnline() && (party != null) && (player.getParty() == party) && party.containsPlayer(player);
 	}
 
 	private static boolean joined(Raid raid, Player player, Player leader)
@@ -997,6 +1004,15 @@ public final class PhantomRaid
 		leader.teleToLocation(rally, true);
 		for (Player member : team)
 		{
+			final Party party = leader.getParty();
+			if ((party != null) && (!party.isLeader(leader) || (party.getMemberCount() >= (PhantomCompat.partyMax() - 1)) || (PhantomCompat.availablePartySlots(leader) == 0)))
+			{
+				break;
+			}
+			if (member.isInParty())
+			{
+				continue;
+			}
 			PhantomHunterManager.getInstance().prepareForRaid(member);
 			PhantomCompanionManager.getInstance().onInvited(leader, member, PartyDistributionType.RANDOM);
 			if (member.isInParty() && (member.getParty() == leader.getParty()))
@@ -1055,7 +1071,8 @@ public final class PhantomRaid
 	 */
 	synchronized boolean hunt(Player thanatos, long now)
 	{
-		if (!PhantomHuntersConfig.HUNTER_RAIDS || (_raid != null) || (_watch != null) || thanatos.isDead())
+		final int maxSize = hunterLimit(9);
+		if (!PhantomHuntersConfig.HUNTER_RAIDS || (maxSize < HUNT_MIN) || (_raid != null) || (_watch != null) || thanatos.isDead())
 		{
 			return false;
 		}
@@ -1067,8 +1084,7 @@ public final class PhantomRaid
 				strong.add(player);
 			}
 		}
-		final int maxSize = hunterLimit(9);
-		if ((maxSize < HUNT_MIN) || (strong.size() < HUNT_MIN))
+		if (strong.size() < HUNT_MIN)
 		{
 			return false;
 		}
@@ -2036,7 +2052,12 @@ public final class PhantomRaid
 		{
 			PhantomCompat.newParty(leader, PartyDistributionType.RANDOM);
 		}
-		player.joinParty(leader.getParty());
+		final Party party = leader.getParty();
+		if ((party == null) || !party.isLeader(leader) || (PhantomCompat.availablePartySlots(leader) == 0))
+		{
+			return tr("Пати рейда полная.");
+		}
+		player.joinParty(party);
 		if (!inPartyOf(player, leader))
 		{
 			return tr("Сбор закрыт. Дождись следующего рейда.");
@@ -2319,8 +2340,8 @@ public final class PhantomRaid
 	private Watch startWatch(List<Player> hunting, long now)
 	{
 		final int maxSize = hunterLimit(PhantomHuntersConfig.HUNTER_RAID_MAX);
-		final int minSize = Math.min(PhantomHuntersConfig.HUNTER_RAID_MIN, maxSize);
-		if ((maxSize < 2) || (hunting.size() < minSize))
+		final int minSize = PhantomCompat.usesStrictRaidMinimum() ? PhantomHuntersConfig.HUNTER_RAID_MIN : Math.min(maxSize, PhantomHuntersConfig.HUNTER_RAID_MIN);
+		if ((maxSize < 2) || (minSize > maxSize) || (hunting.size() < minSize))
 		{
 			return null;
 		}

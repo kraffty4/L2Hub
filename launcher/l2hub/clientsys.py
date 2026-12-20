@@ -35,7 +35,8 @@ from pathlib import Path
 from uuid import uuid4
 
 from . import paths
-from .essence_names import encode_name_pool, npc_names, read_name_pool, translate_item_names, translate_npc_names
+from .essence_names import (encode_name_pool, equivalent_zone_rules, npc_names, read_name_pool, translate_instance_zone_names,
+                            translate_item_names, translate_map_zone_names, translate_npc_names, translate_zone_texts)
 from .essence_skill_names import SKILL_NAME_FILES, equivalent_skill_names, translate_skill_names
 from .l2ini import dat_key, decode, encode
 
@@ -203,7 +204,7 @@ def _essence_text_table(baseline: Path) -> bool:
     # Таблицы игрового режима могут различаться между клиентами одного протокола.
     name = baseline.name.lower()
     label = name.removesuffix("-eu.dat").split("_classic", 1)[0]
-    return name in SKILL_NAME_FILES or label in {
+    return name in _ESSENCE_ZONE_NAMES or name in SKILL_NAME_FILES or label in {
         "actionname", "commandname", "credit", "eula", "gametip", "itemname", "npcname", "obscene", "servername",
         "sysstring", "systemmsg",
     }
@@ -217,6 +218,26 @@ def _essence_dat(source: Path, baseline: Path) -> Path | bytes:
     """Клиент 542 открывает DAT с тем же ключом, что у соответствующего файла EU."""
     expected = dat_key(baseline)
     actual, plain = decode(source.read_bytes())
+    if baseline.name.lower() in _ESSENCE_ZONE_NAMES:
+        table = _ESSENCE_ZONE_NAMES[baseline.name.lower()]
+        native = decode(baseline.read_bytes())[1]
+        # Подлинный русский DAT того же формата можно использовать целиком, если совпадают все параметры зон.
+        if expected == "ncsoft":
+            if actual == expected and equivalent_zone_rules(native, plain, table):
+                return source
+            raise ValueError("для особых зон нужен готовый DAT NCSoft с совпадающими параметрами зон")
+        translate = _ESSENCE_ZONE_TABLES[table]
+        if table == _ESSENCE_ZONES_EU:
+            translated = translate(native, plain)
+        elif equivalent_zone_rules(native, plain, table):
+            translated = translate(plain)
+        else:
+            translated = translate(native)
+        if translated == native:
+            return baseline
+        if actual == expected and translated == plain:
+            return source
+        return encode(translated)
     skill_names = baseline.name.lower() in SKILL_NAME_FILES
     if skill_names or _named_table(baseline, "npcname"):
         native = decode(baseline.read_bytes())[1]
@@ -294,6 +315,54 @@ def _update_localization(dst: Path, files: dict[Path, Path | bytes], loc: Path, 
 
 
 _NAME_POOL = "L2GameDataName.dat"
+_ESSENCE_ZONES_EU = "TimeZoneData_ClassicAden-eu.dat"
+_ESSENCE_ZONE_TABLES = {
+    _ESSENCE_ZONES_EU: translate_zone_texts,
+    "ZoneName_ClassicAden-eu.dat": translate_map_zone_names,
+    "InstantZoneData_ClassicAden-eu.dat": translate_instance_zone_names,
+}
+_ESSENCE_ZONE_NAMES = {name.lower(): name for name in _ESSENCE_ZONE_TABLES}
+
+
+def ensure_essence_zone_texts(client: Path, backup: Path, out=print) -> bool:
+    """Готовит русские тексты особых зон и названия на карте в системе Essence 542."""
+    dst = client / "system_ru"
+    original_system = client / "system"
+    if dst.resolve() == original_system.resolve():
+        raise ValueError("Укажи отдельную папку для русской системы клиента.")
+    loc = dst / "localization.ini"
+    original_loc = loc.read_bytes()
+    plain, _ = ver111_decode(original_loc)
+    text = plain.decode("latin-1")
+    # Русский ввод с текстами EU — самостоятельный выбор пользователя.
+    if base_code(text, "Russia") != "ru":
+        return False
+
+    ru_dir = dst / "ru"
+    eu_dir = original_system / "eu"
+    files = {}
+    for name, translate in _ESSENCE_ZONE_TABLES.items():
+        target = ru_dir / (name.removesuffix("-eu.dat") + "-ru.dat")
+        baseline = eu_dir / name
+        source = target if target.is_file() else baseline
+        if not source.is_file():
+            continue
+        try:
+            original = source.read_bytes()
+            key, ready = decode(original)
+            if baseline.is_file() and dat_key(baseline) != key:
+                raise ValueError("несовместимый ключ DAT")
+            translated = translate(ready)
+            if translated != ready and key != "community":
+                raise ValueError("DAT на ключе NCSoft: нужен готовый совместимый русский файл")
+            if translated != ready or not target.is_file():
+                files[target] = encode(translated) if translated != ready else original
+        except (OSError, ValueError) as exc:
+            out(f"{target.name}: {exc}")
+    if not files:
+        return False
+    _update_localization(dst, files, loc, original_loc, backup)
+    return True
 
 
 class _ItemNames:
@@ -422,6 +491,12 @@ def make_system_ru(client: Path, src: str = "system", dst: str = "system_ru", ru
                     continue
                 except (OSError, ValueError) as exc:
                     out(f"Файл {name} в system_ru не подходит: {exc}")
+            if f.name.lower() in _ESSENCE_ZONE_NAMES:
+                try:
+                    files[to] = merge(f, f)
+                    continue
+                except (OSError, ValueError) as exc:
+                    out(f"Пропущен {name}: {exc}")
             files[to] = f
             out(f"нет русского {name} — положен {f.name}")
         if backup is not None and not summary["imported"]:

@@ -1,0 +1,65 @@
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/balok/ExBalrogWarGetReward.java b/java/org/l2jmobius/gameserver/network/clientpackets/balok/ExBalrogWarGetReward.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/balok/ExBalrogWarGetReward.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/balok/ExBalrogWarGetReward.java
+@@ -46,22 +46,30 @@
+ 			return;
+ 		}
+ 		
+-		final int availableReward = player.getVariables().getInt(PlayerVariables.BALOK_AVAILABLE_REWARD, 0);
+-		if (availableReward != 1)
++		final PlayerVariables variables = player.getVariables();
++		synchronized (variables)
+ 		{
+-			return;
++			final int availableReward = variables.getInt(PlayerVariables.BALOK_AVAILABLE_REWARD, 0);
++			if (availableReward != 1)
++			{
++				return;
++			}
++			
++			int count = 1;
++			final int globalStage = BattleWithBalokManager.getInstance().getGlobalStage();
++			if (globalStage < 4)
++			{
++				count = 30; // sayha potion sealed
++			}
++			
++			final int reward = BattleWithBalokManager.getInstance().getReward();
++			if (player.addItem(ItemProcessType.REWARD, reward, count, player, true) == null)
++			{
++				return;
++			}
++			variables.set(PlayerVariables.BALOK_AVAILABLE_REWARD, -1);
++			variables.saveNow();
++			player.sendPacket(new BalrogWarGetReward(true));
+ 		}
+-		
+-		int count = 1;
+-		final int globalStage = BattleWithBalokManager.getInstance().getGlobalStage();
+-		if (globalStage < 4)
+-		{
+-			count = 30; // sayha potion sealed
+-		}
+-		
+-		final int reward = BattleWithBalokManager.getInstance().getReward();
+-		player.addItem(ItemProcessType.REWARD, reward, count, player, true);
+-		player.getVariables().set(PlayerVariables.BALOK_AVAILABLE_REWARD, -1);
+-		player.sendPacket(new BalrogWarGetReward(true));
+ 	}
+ }
+diff --git a/dist/game/data/scripts/ai/bosses/Balok/Balok.java b/dist/game/data/scripts/ai/bosses/Balok/Balok.java
+--- a/dist/game/data/scripts/ai/bosses/Balok/Balok.java
++++ b/dist/game/data/scripts/ai/bosses/Balok/Balok.java
+@@ -633,7 +633,11 @@
+ 				return;
+ 			}
+ 			
+-			player.getVariables().set(PlayerVariables.BALOK_AVAILABLE_REWARD, 1);
++			final PlayerVariables variables = player.getVariables();
++			synchronized (variables)
++			{
++				variables.set(PlayerVariables.BALOK_AVAILABLE_REWARD, 1);
++			}
+ 		}
+ 		
+ 		if (_rewardTask != null)

@@ -54,6 +54,7 @@ public class PhantomRaid {
         List<Player> members = new ArrayList<>();
         List<Player> getMembers() { return members; }
         int getMemberCount() { return members.size(); }
+        boolean containsPlayer(Player p) { return members.contains(p); }
         Player add(Player p) { members.add(p); p.party = this; return p; }
     }
     static class Player {
@@ -85,6 +86,7 @@ public class PhantomRaid {
     static class PhantomCompat {
         static int limit;
         static int partyMax() { return limit; }
+        static int availablePartySlots(Player p) { return p.party == null ? limit - 1 : Math.max(0, limit - p.party.getMemberCount()); }
         static boolean reduceAdena(Player p, ItemProcessType type, int fee, Player other, boolean notify) {
             p.adena -= fee; return true;
         }
@@ -142,6 +144,9 @@ public class PhantomRaid {
         _raid.players.add(11);
         Player late = new Player(12);
         late.human = true;
+        late.party = party;
+        assert !inPartyOf(late,leader);
+        late.party = null;
         for (boolean checked : new boolean[] {false, true}) {
             admission = checked;
             assert joinError(late,leader).equals("Пати рейда полная.");

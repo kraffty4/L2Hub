@@ -5,7 +5,8 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from l2hub import clientsys
-from l2hub.essence_names import encode_name_pool, npc_names, read_name_pool, translate_item_names, translate_npc_names
+from l2hub.essence_names import (encode_name_pool, npc_names, read_name_pool, translate_item_names,
+                                 translate_npc_names, translate_zone_texts)
 from l2hub.essence_skill_names import equivalent_skill_names, translate_skill_names
 from l2hub.l2ini import HEADER, dat_key, decode, encode
 
@@ -24,6 +25,14 @@ def skills(strings, rows):
     records = b"".join(struct.pack("<II7i", skill, level, title, description, -1, -1, -1, -1, -1)
                        for skill, level, title, description in rows)
     return bytes([len(strings)]) + pool + struct.pack("<I", len(rows)) + records + FOOTER
+
+
+def zones(rows, description="Description", schedule="Every day"):
+    records = bytearray(struct.pack("<I", len(rows)))
+    for zone_id, name, resource in rows:
+        records.extend(b"\0" + struct.pack("<I", zone_id) + fstring(name) + fstring(description))
+        records.extend(b"\x01" + b"Data" + struct.pack("<I", resource) + b"UI!" + fstring(schedule) + b"AB\0")
+    return bytes(records) + b"\x01" + fstring("timezone") + FOOTER
 
 
 class EssenceLocalizationTests(unittest.TestCase):
@@ -121,6 +130,135 @@ class EssenceLocalizationTests(unittest.TestCase):
         self.assertEqual(results[0]["imported"], 1)
         self.assertEqual(results[0]["skipped"][0][0], "PurchaseLimitCraft-ru.dat")
         self.assertEqual(decode((dst / "ru" / "PurchaseLimitCraft-ru.dat").read_bytes())[1], b"stock purchase")
+
+    def test_import_essence_zone_names_keeps_stock_rows_and_foreign_mode(self):
+        base = zones([(30, "Aztacan's Temple", 123), (110, "Transcendent Instance Zone", 10), (4, "Other mode", 6)])
+        donor = zones([(110, "Невероятная временная зона", 555), (4, "Забытый Сад", 7), (123, "Гнездо", 5)])
+        expected = zones([(30, "Храм Азтакана", 123), (110, "Невероятная временная зона", 10), (4, "Other mode", 6)])
+        self.assertEqual(translate_zone_texts(base, donor), expected)
+        with self.assertRaises(ValueError):
+            translate_zone_texts(base[:-4], donor)
+
+        english = self.base / "TimeZoneData_ClassicAden-eu.dat"
+        english.write_bytes(encode(base))
+        (self.donor / "TimeZoneData_ClassicAden-ru.dat").write_bytes(encode(donor))
+        (self.base / "TimeZoneData_Classic-eu.dat").write_bytes(encode(b"classic"))
+        (self.donor / "TimeZoneData_Classic-ru.dat").write_bytes(encode(b"replacement"))
+        dst = clientsys.make_system_ru(self.root, ru_files=self.donor, base="Europe", out=lambda _: None,
+                                       backup=self.backup)
+        self.assertEqual(decode((dst / "ru" / "TimeZoneData_ClassicAden-ru.dat").read_bytes())[1], expected)
+        self.assertEqual(decode((dst / "ru" / "TimeZoneData_Classic-ru.dat").read_bytes())[1], b"classic")
+        self.assertEqual(decode(english.read_bytes())[1], base)
+
+    def test_essence_zone_names_repair_is_idempotent_and_preserves_backup(self):
+        before = zones([(11, "Alligator Island", 19)])
+        after = zones([(11, "Остров Аллигаторов", 19)])
+        dst = self.root / "system_ru"
+        target = dst / "ru" / "TimeZoneData_ClassicAden-ru.dat"
+        target.parent.mkdir(parents=True)
+        (dst / "localization.ini").write_bytes(clientsys.ver111_encode(INI.replace(b"Language=1", b"Language=8"), b""))
+        target.write_bytes(encode(before))
+        self.assertTrue(clientsys.ensure_essence_zone_texts(self.root, self.backup))
+        self.assertEqual(decode(target.read_bytes())[1], after)
+        self.assertFalse(clientsys.ensure_essence_zone_texts(self.root, self.backup))
+        self.assertEqual(decode((self.backup / "ru" / target.name).read_bytes())[1], before)
+
+    def test_essence_zone_details_translate_known_source_text_without_new_rules(self):
+        row = [(110, "Transcendent Instance Zone", 10)]
+        expected_row = [(110, "Невероятная временная зона", 10)]
+        before = zones(row, "More XP can be gained in 10 minutes.", "Entry time: 21:00-22:00.")
+        after = zones(expected_row, "В течение 10 минут можно получить больше опыта.", "Время входа: 21:00–22:00.")
+        self.assertEqual(translate_zone_texts(before), after)
+        changed_rule = "More XP can be gained in 13 minutes."
+        self.assertEqual(translate_zone_texts(zones(row, changed_rule)), zones(expected_row, changed_rule))
+
+    def test_essence_map_and_instance_titles_preserve_rules_and_other_modes(self):
+        def table(rows, header=b"", tail=b""):
+            return (struct.pack("<I", len(rows))
+                    + b"".join(struct.pack("<I", row_id) + header + fstring(title) + tail for row_id, title in rows)
+                    + FOOTER)
+
+        dst = self.root / "system_ru"
+        ru = dst / "ru"
+        ru.mkdir(parents=True)
+        (dst / "localization.ini").write_bytes(clientsys.ver111_encode(INI.replace(b"Language=1", b"Language=8"), b""))
+        (ru / "TimeZoneData_ClassicAden-ru.dat").write_bytes(encode(zones([(35, "Крепость Железного Сердца", 19)])))
+        foreign = ru / "ZoneName_Classic-ru.dat"
+        foreign.write_bytes(b"other mode")
+        header, tail = bytes(range(10)), bytes(range(41))
+        map_before = table([(1639087, "Ironheart Fortress"), (100, "Ironheart Fortress")], header, tail)
+        map_after = table([(1639087, "Крепость Железного Сердца"), (100, "Ironheart Fortress")], header, tail)
+        instance_before = table([(1032, "Ironheart Fortress"), (2021, "Пользовательское название")])
+        instance_after = table([(1032, "Крепость Железного Сердца"), (2021, "Пользовательское название")])
+        stock = self.base / "ZoneName_ClassicAden-eu.dat"
+        stock.write_bytes(encode(map_before))
+        instance = ru / "InstantZoneData_ClassicAden-ru.dat"
+        instance.write_bytes(encode(instance_before))
+
+        self.assertTrue(clientsys.ensure_essence_zone_texts(self.root, self.backup))
+        self.assertEqual(decode((ru / "ZoneName_ClassicAden-ru.dat").read_bytes())[1], map_after)
+        self.assertEqual(decode(instance.read_bytes())[1], instance_after)
+        self.assertEqual(decode((self.backup / "ru" / instance.name).read_bytes())[1], instance_before)
+        self.assertEqual(decode(stock.read_bytes())[1], map_before)
+        self.assertEqual(foreign.read_bytes(), b"other mode")
+        self.assertFalse(clientsys.ensure_essence_zone_texts(self.root, self.backup))
+
+    def test_essence_zone_names_preserve_russian_input_with_eu_texts(self):
+        before = zones([(26, "Tower of Insolence", 19)])
+        english = self.base / "TimeZoneData_ClassicAden-eu.dat"
+        english.write_bytes(encode(before))
+        (self.base / "ActionName-eu.dat").write_bytes(b"english actions")
+        (self.base / "SysString-eu.dat").write_bytes(b"english strings")
+        (self.base / "shared.dat").write_bytes(b"shared")
+        dst = self.root / "system_ru"
+        ru = dst / "ru"
+        ru.mkdir(parents=True)
+        (ru / "SysString-ru.dat").write_bytes(b"russian strings")
+        legacy = clientsys.ver111_encode(INI.replace(b"Language=1", b"Language=8").replace(b"Russia_Code=ru", b"Russia_Code=eu"), b"")
+        (dst / "localization.ini").write_bytes(legacy)
+
+        self.assertFalse(clientsys.ensure_essence_zone_texts(self.root, self.backup))
+        self.assertFalse(self.backup.exists())
+        self.assertEqual((dst / "localization.ini").read_bytes(), legacy)
+        self.assertFalse((ru / "ActionName-ru.dat").exists())
+        self.assertEqual((ru / "SysString-ru.dat").read_bytes(), b"russian strings")
+        self.assertFalse((ru / "shared.dat").exists())
+        self.assertFalse((ru / "TimeZoneData_ClassicAden-ru.dat").exists())
+        self.assertEqual(decode(english.read_bytes())[1], before)
+
+    def test_signed_zone_donor_keeps_signature_and_rejects_changed_rules(self):
+        base = self.base / "TimeZoneData_ClassicAden-eu.dat"
+        donor = self.donor / "TimeZoneData_ClassicAden-ru.dat"
+        base.write_bytes(b"baseline")
+        donor.write_bytes(b"donor")
+        baseline = zones([(11, "Alligator Island", 19)])
+        for duration in (19, 20):
+            signed = zones([(11, "Остров Аллигаторов", duration)])
+            with patch.object(clientsys, "dat_key", return_value="ncsoft"), patch.object(
+                clientsys, "decode", side_effect=[("ncsoft", signed), ("ncsoft", baseline)]
+            ), patch.object(clientsys, "encode") as encode_dat:
+                if duration == 19:
+                    self.assertEqual(clientsys._essence_dat(donor, base), donor)
+                else:
+                    with self.assertRaises(ValueError):
+                        clientsys._essence_dat(donor, base)
+                encode_dat.assert_not_called()
+
+    def test_signed_zone_table_kept_on_launch(self):
+        dst = self.root / "system_ru"
+        target = dst / "ru" / "TimeZoneData_ClassicAden-ru.dat"
+        target.parent.mkdir(parents=True)
+        (dst / "localization.ini").write_bytes(clientsys.ver111_encode(INI.replace(b"Language=1", b"Language=8"), b""))
+        target.write_bytes(b"signed DAT")
+        messages = []
+        with patch.object(clientsys, "decode", return_value=("ncsoft", zones([(11, "Alligator Island", 19)]))), patch.object(
+            clientsys, "encode"
+        ) as encode_dat:
+            self.assertFalse(clientsys.ensure_essence_zone_texts(self.root, self.backup, out=messages.append))
+            encode_dat.assert_not_called()
+        self.assertEqual(target.read_bytes(), b"signed DAT")
+        self.assertFalse(self.backup.exists())
+        self.assertIn("NCSoft", messages[0])
 
     def test_npc_names_only_translate_known_ids_and_keep_color(self):
         def row(npc_id, name, color):

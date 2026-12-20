@@ -1,0 +1,220 @@
+diff --git a/dist/game/data/EnchantItemData.xml b/dist/game/data/EnchantItemData.xml
+--- a/dist/game/data/EnchantItemData.xml
++++ b/dist/game/data/EnchantItemData.xml
+@@ -156,8 +156,8 @@
+ 		<item id="98933" /> <!-- Aztacan's Earring - Sealed -->
+ 		<item id="100370" /> <!-- Ferion's Necklace -->
+ 		<item id="100371" /> <!-- Ferion's Necklace - Sealed -->
+-		<item id="104582" /> <!-- Immortal Ring -->
+-		<item id="98827" /> <!-- Immortal Ring - Sealed -->
++		<item id="104582" applyScrollBonuses="false" /> <!-- Immortal Ring -->
++		<item id="98827" applyScrollBonuses="false" /> <!-- Immortal Ring - Sealed -->
+ 		<item id="105397" /> <!-- Fafurion's Ring -->
+ 		<item id="105399" /> <!-- Valakas' Ring -->
+ 	</enchant>
+@@ -183,8 +183,8 @@
+ 		<item id="98933" /> <!-- Aztacan's Earring - Sealed -->
+ 		<item id="100370" /> <!-- Ferion's Necklace -->
+ 		<item id="100371" /> <!-- Ferion's Necklace - Sealed -->
+-		<item id="104582" /> <!-- Immortal Ring -->
+-		<item id="98827" /> <!-- Immortal Ring - Sealed -->
++		<item id="104582" applyScrollBonuses="false" /> <!-- Immortal Ring -->
++		<item id="98827" applyScrollBonuses="false" /> <!-- Immortal Ring - Sealed -->
+ 		<item id="105397" /> <!-- Fafurion's Ring -->
+ 		<item id="105399" /> <!-- Valakas' Ring -->
+ 	</enchant>
+@@ -614,6 +614,8 @@
+ 		<item id="98236" /> <!-- Agathion Valakas - Sealed -->
+ 		<item id="98782" /> <!-- Gran Kain's Pendant - Sealed -->
+ 		<item id="97452" /> <!-- Heavenly Cloak - Sealed -->
++		<item id="102672" applyScrollBonuses="false" minEnchant="8" /> <!-- Blessed Piercing Mask - Sealed -->
++		<item id="102673" applyScrollBonuses="false" minEnchant="8" /> <!-- Blessed Phantom Mask - Sealed -->
+ 	</enchant>
+ 	<!-- Incredible Enhancement Stone -->
+ 	<enchant id="98040" maxEnchant="10" minEnchant="8" scrollGroupId="4" bonusRate="1">
+@@ -641,8 +643,8 @@
+ 		<item id="93132" /> <!-- Agathion Joy - Sealed -->
+ 		<item id="98235" /> <!-- Agathion Dragon Egg - Sealed -->
+ 		<item id="98236" /> <!-- Agathion Valakas - Sealed -->
+-		<item id="102672" /> <!-- Blessed Piercing Mask - Sealed -->
+-		<item id="102673" /> <!-- Blessed Phantom Mask - Sealed -->
++		<item id="102672" applyScrollBonuses="false" /> <!-- Blessed Piercing Mask - Sealed -->
++		<item id="102673" applyScrollBonuses="false" /> <!-- Blessed Phantom Mask - Sealed -->
+ 	</enchant>
+ 	
+ 	<!-- Scroll: Enchant Pet Accessories -->
+diff --git a/dist/game/data/EnchantItemGroups.xml b/dist/game/data/EnchantItemGroups.xml
+--- a/dist/game/data/EnchantItemGroups.xml
++++ b/dist/game/data/EnchantItemGroups.xml
+@@ -90,6 +90,21 @@
+ 		<current enchant="3" chance="30" />
+ 		<current enchant="4" chance="20" />
+ 		<current enchant="5" chance="8" />
++	</enchantRateGroup>
++	<enchantRateGroup name="IMMORTAL_RING">
++		<current enchant="0" chance="50" />
++		<current enchant="1" chance="40" />
++		<current enchant="2" chance="30" />
++		<current enchant="3" chance="20" />
++		<current enchant="4" chance="10" />
++	</enchantRateGroup>
++	<enchantRateGroup name="BLESSED_PIERCING_MASK_STONE">
++		<current enchant="8" chance="0.75" />
++		<current enchant="9" chance="0.15" />
++	</enchantRateGroup>
++	<enchantRateGroup name="BLESSED_PHANTOM_MASK_STONE">
++		<current enchant="8" chance="0.3" />
++		<current enchant="9" chance="0.03" />
+ 	</enchantRateGroup>
+ 	<enchantRateGroup name="HELLBOUND_RING"> <!-- Hellbound Ring -->
+ 		<current enchant="0" chance="100" />
+@@ -569,8 +584,6 @@
+ 			<item itemId="100965" /> <!-- Sayha's Ring (Atk. Spd.) - Sealed -->
+ 			<item itemId="100966" /> <!-- Pa'agrio's Ring (P./ M. Atk.) - Sealed -->
+ 			<item itemId="100967" /> <!-- Einhasad's Necklace (Cooldown) - Sealed -->
+-			<item itemId="104582" /> <!-- Immortal Ring -->
+-			<item itemId="98827" /> <!-- Immortal Ring - Sealed -->
+ 			<item itemId="105397" /> <!-- Fafurion's Ring -->
+ 			<item itemId="105399" /> <!-- Valakas' Ring -->
+ 		</enchantRate>
+@@ -600,6 +613,10 @@
+ 			<item itemId="100965" /> <!-- Sayha's Ring (Atk. Spd.) - Sealed -->
+ 			<item itemId="100966" /> <!-- Pa'agrio's Ring (P./ M. Atk.) - Sealed -->
+ 			<item itemId="100967" /> <!-- Einhasad's Necklace (Cooldown) - Sealed -->
++		</enchantRate>
++		<enchantRate group="IMMORTAL_RING">
++			<item itemId="104582" /> <!-- Immortal Ring -->
++			<item itemId="98827" /> <!-- Immortal Ring - Sealed -->
+ 		</enchantRate>
+ 	</enchantScrollGroup>
+ 	<!-- Transcendence Stones -->
+@@ -625,7 +642,11 @@
+ 			<item itemId="92018" /> <!-- Talisman of Eva - Sealed -->
+ 			<item itemId="97559" /> <!-- Blessed Talisman of Eva - Sealed -->
+ 			<item itemId="98235" /> <!-- Agathion Dragon Egg - Sealed -->
++		</enchantRate>
++		<enchantRate group="BLESSED_PIERCING_MASK_STONE">
+ 			<item itemId="102672" /> <!-- Blessed Piercing Mask - Sealed -->
++		</enchantRate>
++		<enchantRate group="BLESSED_PHANTOM_MASK_STONE">
+ 			<item itemId="102673" /> <!-- Blessed Phantom Mask - Sealed -->
+ 		</enchantRate>
+ 	</enchantScrollGroup>
+diff --git a/dist/game/data/xsd/EnchantItemData.xsd b/dist/game/data/xsd/EnchantItemData.xsd
+--- a/dist/game/data/xsd/EnchantItemData.xsd
++++ b/dist/game/data/xsd/EnchantItemData.xsd
+@@ -16,6 +16,8 @@
+ 								<xs:complexType>
+ 									<xs:attribute name="id" type="xs:positiveInteger" use="required" />
+ 									<xs:attribute name="altScrollGroupId" type="xs:positiveInteger" use="optional" />
++									<xs:attribute name="applyScrollBonuses" type="xs:boolean" use="optional" />
++									<xs:attribute name="minEnchant" type="xs:nonNegativeInteger" use="optional" />
+ 								</xs:complexType>
+ 							</xs:element>
+ 						</xs:sequence>
+diff --git a/java/org/l2jmobius/gameserver/data/xml/EnchantItemData.java b/java/org/l2jmobius/gameserver/data/xml/EnchantItemData.java
+--- a/java/org/l2jmobius/gameserver/data/xml/EnchantItemData.java
++++ b/java/org/l2jmobius/gameserver/data/xml/EnchantItemData.java
+@@ -86,7 +86,7 @@
+ 							{
+ 								if ("item".equalsIgnoreCase(cd.getNodeName()))
+ 								{
+-									item.addItem(parseInteger(cd.getAttributes(), "id"), parseInteger(cd.getAttributes(), "altScrollGroupId", -1));
++									item.addItem(parseInteger(cd.getAttributes(), "id"), parseInteger(cd.getAttributes(), "altScrollGroupId", -1), parseBoolean(cd.getAttributes(), "applyScrollBonuses", true), parseInteger(cd.getAttributes(), "minEnchant", 0));
+ 								}
+ 							}
+ 							
+diff --git a/java/org/l2jmobius/gameserver/entity/item/enchant/EnchantScroll.java b/java/org/l2jmobius/gameserver/entity/item/enchant/EnchantScroll.java
+--- a/java/org/l2jmobius/gameserver/entity/item/enchant/EnchantScroll.java
++++ b/java/org/l2jmobius/gameserver/entity/item/enchant/EnchantScroll.java
+@@ -22,7 +22,9 @@
+ 
+ import java.util.Collection;
+ import java.util.HashMap;
++import java.util.HashSet;
+ import java.util.Map;
++import java.util.Set;
+ 
+ import org.l2jmobius.commons.util.Rnd;
+ import org.l2jmobius.gameserver.data.xml.EnchantItemData;
+@@ -48,6 +50,8 @@
+ 	private final boolean _isCursed;
+ 	private final int _scrollGroupId;
+ 	private final Map<Integer, Integer> _items = new HashMap<>();
++	private final Set<Integer> _noScrollBonuses = new HashSet<>();
++	private final Map<Integer, Integer> _minEnchantByItem = new HashMap<>();
+ 	
+ 	public EnchantScroll(StatSet set)
+ 	{
+@@ -110,7 +114,27 @@
+ 	 */
+ 	public void addItem(int itemId, int scrollGroupId)
+ 	{
++		addItem(itemId, scrollGroupId, true, 0);
++	}
++
++	/** Для отдельных целей таблица вероятностей заменяет безопасный порог и бонус свитка. */
++	public void addItem(int itemId, int scrollGroupId, boolean applyScrollBonuses, int minEnchant)
++	{
++		_minEnchantByItem.put(itemId, minEnchant);
+ 		_items.put(itemId, scrollGroupId > -1 ? scrollGroupId : _scrollGroupId);
++		if (applyScrollBonuses)
++		{
++			_noScrollBonuses.remove(itemId);
++		}
++		else
++		{
++			_noScrollBonuses.add(itemId);
++		}
++	}
++	
++	public double getBonusRate(Item item)
++	{
++		return _noScrollBonuses.contains(item.getId()) ? 0 : getBonusRate();
+ 	}
+ 	
+ 	public Collection<Integer> getItems()
+@@ -126,7 +150,7 @@
+ 	@Override
+ 	public boolean isValid(Item itemToEnchant, EnchantSupportItem supportItem)
+ 	{
+-		if (!_items.isEmpty() && !_items.containsKey(itemToEnchant.getId()))
++		if ((!_items.isEmpty() && !_items.containsKey(itemToEnchant.getId())) || (itemToEnchant.getEnchantLevel() < _minEnchantByItem.getOrDefault(itemToEnchant.getId(), 0)))
+ 		{
+ 			return false;
+ 		}
+@@ -205,7 +229,7 @@
+ 			return -1;
+ 		}
+ 		
+-		if ((getSafeEnchant() > 0) && (enchantItem.getEnchantLevel() < getSafeEnchant()))
++		if (!_noScrollBonuses.contains(enchantItem.getId()) && (getSafeEnchant() > 0) && (enchantItem.getEnchantLevel() < getSafeEnchant()))
+ 		{
+ 			return 100;
+ 		}
+@@ -234,7 +258,7 @@
+ 		
+ 		final int crystalLevel = enchantItem.getTemplate().getCrystalType().getLevel();
+ 		final double enchantRateStat = (crystalLevel > CrystalType.NONE.getLevel()) && (crystalLevel < CrystalType.EVENT.getLevel()) ? player.getStat().getValue(Stat.ENCHANT_RATE) : 0;
+-		final double bonusRate = getBonusRate();
++		final double bonusRate = getBonusRate(enchantItem);
+ 		final double supportBonusRate = (supportItem != null) ? supportItem.getBonusRate() : 0;
+ 		final double finalChance = Math.min(chance + bonusRate + supportBonusRate + enchantRateStat, 100);
+ 		final double random = 100 * Rnd.nextDouble();
+diff --git a/java/org/l2jmobius/gameserver/network/serverpackets/enchant/single/ChangedEnchantTargetItemProbabilityList.java b/java/org/l2jmobius/gameserver/network/serverpackets/enchant/single/ChangedEnchantTargetItemProbabilityList.java
+--- a/java/org/l2jmobius/gameserver/network/serverpackets/enchant/single/ChangedEnchantTargetItemProbabilityList.java
++++ b/java/org/l2jmobius/gameserver/network/serverpackets/enchant/single/ChangedEnchantTargetItemProbabilityList.java
+@@ -124,7 +124,12 @@
+ 			return 0;
+ 		}
+ 		
+-		return (int) Math.min(100, enchantScroll.getChance(_player, _isMulti ? _player.getInventory().getItemByObjectId(request.getMultiEnchantingItemsBySlot(iteration)) : request.getEnchantingItem()) + enchantScroll.getBonusRate()) * 100;
++		final Item item = _isMulti ? _player.getInventory().getItemByObjectId(request.getMultiEnchantingItemsBySlot(iteration)) : request.getEnchantingItem();
++		if (item == null)
++		{
++			return 0;
++		}
++		return (int) Math.round(Math.max(0, Math.min(100, enchantScroll.getChance(_player, item) + enchantScroll.getBonusRate(item))) * 100);
+ 	}
+ 	
+ 	private int getSupportRate(EnchantItemRequest request)

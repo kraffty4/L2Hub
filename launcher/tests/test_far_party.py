@@ -45,6 +45,7 @@ class FarPartyTest(unittest.TestCase):
             "Creature chooseEnemy(", "boolean huntEmpty(", "boolean targetedByParty(",
             "boolean takenByOthers(", "boolean isEnemy(Player phantom, Monster monster)",
             "boolean isEnemy(Player phantom, Monster monster,", "boolean attacksUs(",
+            "boolean isPartiedWith(Player viewer, Player phantom)",
         )]
         code = WORLD + "\n".join(constants + methods) + CASES + "\nstatic final class PhantomFarParty" + policy + "\n}"
         with tempfile.TemporaryDirectory() as folder:

@@ -469,7 +469,7 @@ public final class PhantomThanatos
 	}
 
 	/**
-	 * Самопроверки тел: он такой, каким его делает тело ({@code null} — Тиран): 76-й, класс, сабкласс, раса орка, оружие, удары, стрелы луку.
+	 * Самопроверки тел: он такой, каким его делает тело ({@code null} — Тиран): 76-й, класс, раса орка, оружие, удары, стрелы луку.
 	 * @return пусто — в порядке; иначе — что не так
 	 */
 	private String checkBody(Player me, PhantomTemplate template, PhantomTemplate.Body body)
@@ -477,7 +477,7 @@ public final class PhantomThanatos
 		String why = "";
 		final int wantClass = body == null ? template.getClassId(LEVEL) : body.classes()[body.classes().length - 1];
 		final Item weapon = me.getInventory().getPaperdollItem(Inventory.PAPERDOLL_RHAND);
-		final int wantWeapon = body == null ? template.getGear(LEVEL).rhand : body.gear().rhand;
+		final PhantomTemplate.Gear gear = body == null ? template.getGear(LEVEL) : body.gear();
 		final int ammo = PhantomHunterOutfit.ammoId(me);
 		final Item lhand = me.getInventory().getPaperdollItem(Inventory.PAPERDOLL_LHAND);
 		if (me.getLevel() != LEVEL)
@@ -488,7 +488,19 @@ public final class PhantomThanatos
 		{
 			why += " class " + me.getPlayerClass().name() + " instead of " + wantClass + ";";
 		}
-		if (me.isSubClassActive() != (body != null))
+		if (PhantomCompat.singleClassBodies())
+		{
+			if (me.isSubClassActive() || !me.getSubClasses().isEmpty() || (me.getBaseClass() != wantClass))
+			{
+				why += " class index " + me.getClassIndex() + ", sub classes " + me.getSubClasses().size() + ", base " + me.getBaseClass() + ";";
+			}
+			final int leftHandId = lhand == null ? 0 : lhand.getId();
+			if (leftHandId != gear.lhand)
+			{
+				why += " left hand " + leftHandId + " instead of " + gear.lhand + ";";
+			}
+		}
+		else if (me.isSubClassActive() != (body != null))
 		{
 			why += " sub class active " + me.isSubClassActive() + ";";
 		}
@@ -496,17 +508,17 @@ public final class PhantomThanatos
 		{
 			why += " race " + me.getRace() + ";";
 		}
-		if ((weapon == null) || (weapon.getId() != wantWeapon))
+		if ((weapon == null) || (weapon.getId() != gear.rhand))
 		{
-			why += " weapon " + (weapon == null ? "none" : weapon.getName()) + " instead of " + wantWeapon + ";";
+			why += " weapon " + (weapon == null ? "none" : weapon.getName()) + " instead of " + gear.rhand + ";";
 		}
 		if ((body != null) && _attacks.isEmpty())
 		{
 			why += " no attack skills;";
 		}
-		if ((ammo > 0) && ((lhand == null) || (lhand.getId() != ammo)))
+		if (ammo > 0)
 		{
-			why += " no arrows;";
+			why += PhantomCompat.checkBodyAmmunition(me, ammo);
 		}
 		return why;
 	}
@@ -848,7 +860,7 @@ public final class PhantomThanatos
 		}
 		else if (me.isSubClassActive())
 		{
-			PhantomOutfit.toBase(me);
+			PhantomOutfit.toBase(me, template, LEVEL);
 			PhantomOutfit.build(me, template, LEVEL);
 		}
 		_attacks = attacks(me);
@@ -967,7 +979,7 @@ public final class PhantomThanatos
 		// В базу — в ней он поднимается и собирается заново при следующем выходе (тело надевается поверх).
 		if (me != null)
 		{
-			PhantomOutfit.toBase(me);
+			PhantomOutfit.toBase(me, template, LEVEL);
 		}
 		_damageListener = null;
 		PhantomManager.getInstance().despawn(template);

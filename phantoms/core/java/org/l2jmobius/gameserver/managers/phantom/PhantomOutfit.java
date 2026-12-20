@@ -1,6 +1,7 @@
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
+import java.util.function.IntFunction;
 import java.util.logging.Logger;
 
 import org.l2jmobius.gameserver.config.custom.PhantomsConfig;
@@ -34,24 +35,38 @@ final class PhantomOutfit
 		// Стопка BSS даёт перегруз, а с перегрузом 4-й степени фантом не может сдвинуться с места.
 		player.setDietMode(true);
 		revive(player);
+		final boolean profession = template.getProfession() != null;
+		if (profession)
+		{
+			level = Math.max(level, player.getLevel());
+		}
 
 		final int classId = template.getClassId(level);
 		final boolean relearn = (player.getLevel() != level) || (player.getPlayerClass().getId() != classId) || player.getAllSkills().isEmpty();
 
 		// Сначала снять и уничтожить старый шмот: его скиллы не должны пережить пересборку.
-		player.getInventory().destroyAllItems(ItemProcessType.DESTROY, player, null);
+		final PhantomTemplate.Gear gear = template.getGear(level);
+		final IntFunction<Item> saved = profession ? PhantomCompat.resetProfessionGear(player, template, gear) : null;
+		if (saved == null)
+		{
+			player.getInventory().destroyAllItems(ItemProcessType.DESTROY, player, null);
+		}
 		player.getAutoSoulShot().clear();
 
-		setLevel(player, level);
-		if (relearn)
+		// Напарник по профессии сохраняет накопленный внутри уровня опыт.
+		if (!profession || (player.getLevel() < level))
 		{
-			relearn(player, classId);
+			setLevel(player, level);
+		}
+		if (relearn || (template.isReaper() && PhantomCompat.singleClassBodies()))
+		{
+			relearn(player, classId, profession);
 		}
 
-		dress(player, template.getGear(level));
-		refill(player, template.getGear(level));
+		dress(player, gear, saved);
+		refill(player, gear);
 		PersonalCompanions.configured(player, template);
-		PhantomClassKits.personal(player, template);
+		personalKit(player, template);
 		fullBars(player);
 		LOGGER.info("PhantomOutfit: " + player.getName() + " is level " + player.getLevel() + " " + player.getPlayerClass().name() + ", " + player.getAllSkills().size() + " skills" + (relearn ? " (relearned)" : "") + ".");
 	}
@@ -66,14 +81,31 @@ final class PhantomOutfit
 		player.setDietMode(true);
 		revive(player);
 		final PhantomTemplate.Gear gear = template.getGear(player.getLevel());
+		if ((template.getProfession() != null) && (gear != null) && !PhantomCompat.professionGearMatches(player, gear))
+		{
+			build(player, template, player.getLevel());
+			return;
+		}
 		if (player.getInventory().getPaperdollItem(Inventory.PAPERDOLL_RHAND) == null)
 		{
 			dress(player, gear);
 		}
 		refill(player, gear);
 		PersonalCompanions.configured(player, template);
-		PhantomClassKits.personal(player, template);
+		personalKit(player, template);
 		fullBars(player);
+	}
+
+	private static void personalKit(Player player, PhantomTemplate template)
+	{
+		if (template.getProfession() != null)
+		{
+			PhantomCompat.professionDyes(player, template);
+		}
+		else
+		{
+			PhantomClassKits.personal(player, template);
+		}
 	}
 
 	/**
@@ -120,9 +152,10 @@ final class PhantomOutfit
 	/**
 	 * Скиллы заново: всё старое снять, выставить класс ветки, выучить всё доступное классу на этом уровне.
 	 */
-	private static void relearn(Player player, int classId)
+	private static void relearn(Player player, int classId, boolean profession)
 	{
-		for (Skill skill : new ArrayList<>(player.getAllSkills()))
+		final var previous = new ArrayList<>(player.getAllSkills());
+		for (Skill skill : previous)
 		{
 			player.removeSkill(skill, true, true);
 		}
@@ -133,6 +166,10 @@ final class PhantomOutfit
 		}
 		player.setBaseClass(classId);
 		player.giveAvailableSkills(true, true, true);
+		if (profession)
+		{
+			PhantomCompat.restoreProfessionEnchants(player, previous);
+		}
 		// Клановые скиллы (раздел 4.41) Mobius вешает при входе и вступлении в клан, а здесь они снялись со всеми.
 		if (player.getClan() != null)
 		{
@@ -156,6 +193,10 @@ final class PhantomOutfit
 	 */
 	static boolean wearBody(Player player, PhantomTemplate.Body body, int level)
 	{
+		if (PhantomCompat.singleClassBodies())
+		{
+			return wearSingleClassBody(player, body, level);
+		}
 		final int[] chain = body.classes();
 		toBase(player);
 		final var sub = player.getSubClasses().get(BODY_INDEX);
@@ -216,10 +257,38 @@ final class PhantomOutfit
 		return true;
 	}
 
+	/** В Essence 542 форма меняет основной класс, внешность сохраняется при загрузке. */
+	private static boolean wearSingleClassBody(Player player, PhantomTemplate.Body body, int level)
+	{
+		final int[] chain = body.classes();
+		final int classId = chain[chain.length - 1];
+		if (!PhantomCompat.prepareSingleClassBody(player, classId))
+		{
+			return false;
+		}
+
+		player.setDietMode(true);
+		player.getInventory().destroyAllItems(ItemProcessType.DESTROY, player, null);
+		player.getAutoSoulShot().clear();
+		setLevel(player, level);
+		relearn(player, classId, false);
+		dress(player, body.gear());
+		refill(player, body.gear());
+		final int ammo = PhantomHunterOutfit.ammoId(player);
+		if (ammo > 0)
+		{
+			// В 542 подходящие боеприпасы берутся из сумки во время выстрела.
+			PhantomCompat.addItem(player, ItemProcessType.REWARD, ammo, BODY_AMMO, null);
+		}
+		fullBars(player);
+		LOGGER.info("PhantomOutfit: " + player.getName() + " wears body " + body.kit() + ": level " + player.getLevel() + " " + player.getPlayerClass().name() + " (race " + player.getRace() + "), " + player.getAllSkills().size() + " skills.");
+		return true;
+	}
+
 	/**
 	 * Из тела — назад в базовый класс (Танатос перед уходом: в базе он и поднимается, и собирается заново).
 	 */
-	static void toBase(Player player)
+	private static void toBase(Player player)
 	{
 		if (player.isSubClassActive())
 		{
@@ -227,7 +296,28 @@ final class PhantomOutfit
 		}
 	}
 
+	static void toBase(Player player, PhantomTemplate template, int level)
+	{
+		if (PhantomCompat.singleClassBodies())
+		{
+			final int classId = template.getClassId(level);
+			if ((player.getPlayerClass().getId() != classId) || (player.getBaseClass() != classId))
+			{
+				relearn(player, classId, false);
+			}
+		}
+		else
+		{
+			toBase(player);
+		}
+	}
+
 	static void dress(Player player, PhantomTemplate.Gear gear)
+	{
+		dress(player, gear, null);
+	}
+
+	private static void dress(Player player, PhantomTemplate.Gear gear, IntFunction<Item> saved)
 	{
 		if (gear == null)
 		{
@@ -241,9 +331,19 @@ final class PhantomOutfit
 				continue;
 			}
 
-			final Item item = player.getInventory().addItem(ItemProcessType.REWARD, itemId, 1, player, null);
+			Item item = saved == null ? null : saved.apply(itemId);
+			if (item == null)
+			{
+				item = player.getInventory().addItem(ItemProcessType.REWARD, itemId, 1, player, null);
+			}
 			if ((item != null) && item.isEquipable())
 			{
+				final int standardEnchant = gear.enchant(itemId);
+				if (item.getEnchantLevel() < standardEnchant)
+				{
+					item.setEnchantLevel(standardEnchant);
+					item.updateDatabase(true);
+				}
 				player.getInventory().equipItem(item);
 			}
 			else

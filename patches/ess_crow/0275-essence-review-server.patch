@@ -130,6 +130,7 @@ diff --git a/java/org/l2jmobius/gameserver/ai/SummonAI.java b/java/org/l2jmobius
  	
  	@Override
 diff --git a/java/org/l2jmobius/gameserver/entity/actor/ClientNpcNames.java b/java/org/l2jmobius/gameserver/entity/actor/ClientNpcNames.java
+new file mode 100644
 --- /dev/null
 +++ b/java/org/l2jmobius/gameserver/entity/actor/ClientNpcNames.java
 @@ -0,0 +1,68 @@

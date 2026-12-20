@@ -39,15 +39,17 @@ HEAD = "// Английский словарь окна L2Hub: ключ — ру
 JS = ["app.js", "tvt.js", "settings.js", "world_builder.js", "monitor.js", "world.js", "worldmap.js", "l2solo.js", "gmshop.js", "geodata.js"]
 # Ядро, чьи сообщения видны в окне. cli.py и пока wipe.py — консоль агентов, brain.py, worldtalk.py и knowledge.py — промпты моделей: не интерфейс.
 # geosets.py — в карточке геодаты видны ошибки проверки папок и меток при восстановлении.
+# essence_names.py и essence_zone_texts.py — данные DAT клиента. В словарь окна идут сообщения об ошибках чтения.
 PY_SKIP = {"cli.py", "wipe.py", "brain.py", "worldtalk.py", "forum.py", "knowledge.py", "devserver.py", "monitor.py", "__init__.py", "l2ini.py",
-           "geosets.py"}
+           "geosets.py", "essence_names.py", "essence_zone_texts.py"}
 # Из пропущенных файлов окно всё же показывает отдельные сообщения: ошибки вайпа и его blocker() («Бэкапы» → вайп),
 # ошибки запроса к модели («Проверить», замер, «LLM недоступна») и «Забыть» из «Разума». Берём только их: текст raise
 # в названных функциях («*» — во всех) и значения return. Промпты моделей так в словарь не попадают.
 PY_NARROW = {"wipe.py": {"raise": "*", "return": {"blocker"}},
              "geosets.py": {"raise": {"_check_entry", "_check_name", "_switch_marker", "require_stopped", "_check_folder", "add_folder",
                                       "page_fetch", "page_switch", "_switch", "remove_custom", "require_ready", "start_guard"}, "return": {"_reference_error"}},
-             "brain.py": {"raise": {"_request_llm", "mind_forget"}}}
+             "brain.py": {"raise": {"_request_llm", "mind_forget"}},
+             "essence_names.py": {"raise": "*"}}
 # l2solo_ru.json — перевод речи ботов L2Solo, а не окно.
 JSON_SKIP = {"mobius_pins.json", "runtimes.json", "l2solo_pin.json", "updates.json", "feedback.json", "l2solo_ru.json", "gm_shops.json"}
 CYR = re.compile(r"[А-Яа-яЁё]")

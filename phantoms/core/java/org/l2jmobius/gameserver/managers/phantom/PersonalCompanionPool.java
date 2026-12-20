@@ -16,6 +16,7 @@ public final class PersonalCompanionPool {
  static int ownerId(PhantomTemplate template){var p=PersonalCompanionNames.named(template.getName());Instance i=p==null?null:STORE.get(p.key());return i==null?0:i.owner();}
  static boolean dynamic(PhantomTemplate template){return ownerId(template)>0;}
  static String permission(Player player,PhantomTemplate template,org.l2jmobius.gameserver.entity.clan.Clan bound){
+  if(template.getProfession()!=null&&ownerId(template)!=player.getObjectId())return PhantomText.tr("Это личный помощник другого игрока.");
   String reserved=PersonalSavedParty.reservation(player,template);if(reserved!=null)return reserved;int owner=ownerId(template);return owner>0&&owner!=player.getObjectId()&&(bound==null||bound.getId()!=player.getClanId())?PhantomText.tr("Это личный помощник другого игрока."):null;
  }
  static boolean eligible(Player owner,PhantomTemplate template){
@@ -27,6 +28,9 @@ public final class PersonalCompanionPool {
  }
  static PhantomTemplate acquire(Player owner,String base)throws IOException{
   return acquire(owner,base,t->eligible(owner,t),name->PhantomData.getInstance().getTemplate(name)==null&&!CharInfoTable.getInstance().doesCharNameExist(name));
+ }
+ static PhantomTemplate acquireProfession(Player owner,String base)throws IOException{
+  return acquire(owner,base,t->ownerId(t)==owner.getObjectId()&&eligible(owner,t),name->PhantomData.getInstance().getTemplate(name)==null&&!CharInfoTable.getInstance().doesCharNameExist(name));
  }
  static synchronized PhantomTemplate acquire(Player owner,String base,Predicate<PhantomTemplate> eligible,Predicate<String> nameAvailable)throws IOException{
   PhantomData data=PhantomData.getInstance();PhantomTemplate source=data.getTemplate(PersonalCompanionNames.name(base));if(source==null||!PersonalCompanions.personal(source))throw new IllegalArgumentException("Unknown personal class: "+base);
@@ -48,7 +52,7 @@ public final class PersonalCompanionPool {
  static PhantomTemplate copy(PhantomTemplate base,String name){
   int[] classes=java.util.stream.IntStream.of(base.getClassId(1),base.getClassId(20),base.getClassId(40),base.getClassId(76)).distinct().toArray();
   PhantomTemplate next=new PhantomTemplate(name,base.getRole(),base.isFemale(),base.getFace(),base.getHairStyle(),base.getHairColor(),classes,base.getHome(),base.getAllGear(),name,"companion",base.getSocial());
-  next.setTemper(base.getTemper());next.setRisk(base.getRisk());return next;
+  next.setTemper(base.getTemper());next.setRisk(base.getRisk());next.setProfession(base.getProfession());return next;
  }
  private static PhantomTemplate register(PhantomData data,PhantomTemplate source,Instance instance){
   var profile=PersonalCompanionNames.instance(instance.base(),instance.serial());
