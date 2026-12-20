@@ -25,6 +25,7 @@ import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.actor.instance.Monster;
 import org.l2jmobius.gameserver.entity.groups.Party;
 import org.l2jmobius.gameserver.entity.groups.PartyDistributionType;
+import org.l2jmobius.gameserver.entity.instancezone.Instance;
 import org.l2jmobius.gameserver.entity.item.enums.ItemLocation;
 import org.l2jmobius.gameserver.entity.item.instance.Item;
 import org.l2jmobius.gameserver.entity.zone.ZoneId;
@@ -33,6 +34,9 @@ import org.l2jmobius.gameserver.entity.zone.type.ResidenceZone;
 import org.l2jmobius.gameserver.geoengine.GeoEngine;
 import org.l2jmobius.gameserver.managers.PunishmentManager;
 import org.l2jmobius.gameserver.managers.ZoneManager;
+import org.l2jmobius.gameserver.mechanics.events.EventType;
+import org.l2jmobius.gameserver.mechanics.events.holders.actor.creature.OnCreatureDamageReceived;
+import org.l2jmobius.gameserver.mechanics.events.listeners.ConsumerEventListener;
 import org.l2jmobius.gameserver.mechanics.punishment.PunishmentAffect;
 import org.l2jmobius.gameserver.mechanics.punishment.PunishmentType;
 import org.l2jmobius.gameserver.mechanics.variables.PlayerVariables;
@@ -112,7 +116,8 @@ public final class AccountCompanions
 		List<Item> itemsToClear = List.of();
 		volatile boolean died;
 		volatile boolean closing;
-		boolean waitingForZone;
+		volatile boolean waitingForZone;
+		final AtomicBoolean attackedWhileWaiting = new AtomicBoolean();
 		long retryAt;
 
 		Entry(Player owner, GameClient client, Player actor, Location original, AccountCompanionReservation.SummonLease lease)
@@ -198,6 +203,10 @@ public final class AccountCompanions
 		if ((entry != null) && (entry.actor == actor))
 		{
 			entry.died = true;
+			if (authenticated(entry.owner, entry.client))
+			{
+				entry.owner.sendMessage(text("Вызванный персонаж аккаунта погиб. Он будет отозван; применяются штатные последствия смерти.", "Your account companion has died and will be recalled. Normal death penalties apply."));
+			}
 		}
 	}
 
@@ -278,6 +287,14 @@ public final class AccountCompanions
 				return rollback(entry, unavailable());
 			}
 			entry.activated = true;
+			final Entry activatedEntry = entry;
+			actor.addListener(new ConsumerEventListener(actor, EventType.ON_CREATURE_DAMAGE_RECEIVED, (OnCreatureDamageReceived event) ->
+			{
+				if (activatedEntry.waitingForZone && (event.getDamage() > 0) && (event.getAttacker() != actor))
+				{
+					activatedEntry.attackedWhileWaiting.set(true);
+				}
+			}, activatedEntry));
 			actor.setRunning();
 			actor.broadcastUserInfo();
 			LOGGER.info("C1.2: вызван персонаж " + objectId + ", владелец " + owner.getObjectId() + ".");
@@ -686,8 +703,14 @@ public final class AccountCompanions
 	{
 		return eligibleState(player) && !player.isTeleporting() && (player.getInstanceId() == 0)
 			&& !player.isInsideZone(ZoneId.TIMED_HUNTING) && !player.isInTimedHuntingZone()
-			&& !player.isInsideZone(ZoneId.NO_SUMMON_FRIEND) && !player.isInsideZone(ZoneId.CASTLE)
-			&& !player.isInsideZone(ZoneId.CLAN_HALL) && !player.isInsideZone(ZoneId.FORT);
+			&& !restrictedTravel(player);
+	}
+
+	private static boolean restrictedTravel(Player player)
+	{
+		return player.isInsideZone(ZoneId.NO_SUMMON_FRIEND) || player.isInsideZone(ZoneId.CASTLE)
+			|| player.isInsideZone(ZoneId.CLAN_HALL) || player.isInsideZone(ZoneId.FORT)
+			|| ((player.getInstanceId() == 0) && restrictedOrigin(player.getLocation()));
 	}
 
 	private static boolean eligibleState(Player player)
@@ -695,7 +718,8 @@ public final class AccountCompanions
 		return !player.isAlikeDead() && (player.getReputation() >= 0) && (player.getPvpFlag() == 0)
 			&& !player.isInStoreMode() && !player.isOfflinePlay() && !player.isAutoPlaying() && !player.isChangingClass()
 			&& !player.isInOlympiadMode() && !player.isOnEvent() && !player.isInDuel() && !player.inObserverMode()
-			&& !player.isJailed() && !player.isPrisoner() && !player.isInsideZone(ZoneId.PVP) && !player.isInsideZone(ZoneId.SIEGE);
+			&& !player.isJailed() && !player.isPrisoner() && !player.isInsideZone(ZoneId.PVP) && !player.isInsideZone(ZoneId.SIEGE)
+			&& !player.isMounted() && !player.isInBoat() && !player.isInAirShip() && !player.isInTraingCamp();
 	}
 
 	/** Нативная помощь в PvE: держаться рядом и атаковать только обычного монстра, которого атакует владелец. */
@@ -798,7 +822,14 @@ public final class AccountCompanions
 			return;
 		}
 		final Party party = entry.party;
-		if (entry.closing || (active(entry.owner) != entry.actor) || entry.died || !authenticated(entry.owner, entry.client)
+		// В ожидании вне зоны не оставляем настоящего персонажа без защиты.
+		final boolean dangerWaiting = entry.attackedWhileWaiting.get();
+		if (dangerWaiting && !entry.closing && !entry.died && authenticated(entry.owner, entry.client))
+		{
+			entry.owner.sendMessage(text("Ожидающий персонаж аккаунта атакован и отзывается.", "Your waiting account companion is under attack and is being recalled."));
+		}
+		final Instance actorInstance = entry.actor.getInstanceWorld();
+		if (entry.closing || dangerWaiting || (!entry.actor.isTeleporting() && (restrictedTravel(entry.actor) || ((actorInstance != null) && !actorInstance.isAllowed(entry.actor)))) || (active(entry.owner) != entry.actor) || entry.died || !authenticated(entry.owner, entry.client)
 			|| !eligibleState(entry.owner) || !eligibleState(entry.actor) || entry.actor.isTransformed() || (party == null)
 			|| (entry.owner.getParty() != party) || (entry.actor.getParty() != party) || !party.containsPlayer(entry.owner) || !party.containsPlayer(entry.actor))
 		{
@@ -819,7 +850,9 @@ public final class AccountCompanions
 	{
 		final Player owner = entry.owner;
 		final Player actor = entry.actor;
-		if (!PhantomCompat.canFollowProfessionTravel(actor, owner))
+		final Instance destinationInstance = owner.getInstanceWorld();
+		if (restrictedTravel(owner) || ((destinationInstance != null) && !destinationInstance.isAllowed(actor))
+			|| !PhantomCompat.canFollowProfessionTravel(actor, owner))
 		{
 			if (!entry.waitingForZone)
 			{
@@ -829,14 +862,26 @@ public final class AccountCompanions
 			}
 			return true;
 		}
+		if (entry.attackedWhileWaiting.get())
+		{
+			return true;
+		}
 		entry.waitingForZone = false;
 		final boolean teleported = entry.ownerTeleported.getAndSet(false);
 		final double distance = actor.calculateDistance3D(owner);
-		if ((actor.getInstanceId() != owner.getInstanceId()) || (teleported && (distance > FOLLOW_DISTANCE))
-			|| ((owner.getInstanceId() == 0) && (distance > PhantomPartyConfig.PHANTOM_CATCH_UP_RANGE)))
+		if ((actor.getInstanceWorld() != destinationInstance) || (teleported && (distance > FOLLOW_DISTANCE))
+			|| ((destinationInstance == null) && (distance > PhantomPartyConfig.PHANTOM_CATCH_UP_RANGE)))
 		{
+			final Location destination = owner.getLocation();
+			if ((owner.getInstanceWorld() != destinationInstance) || owner.isTeleporting() || restrictedTravel(owner)
+				|| ((destinationInstance == null) && restrictedOrigin(destination))
+				|| !PhantomCompat.canFollowProfessionTravel(actor, owner) || (owner.getInstanceWorld() != destinationInstance))
+			{
+				return true;
+			}
 			stopTravelAction(actor);
-			PhantomCompat.teleportProfessionCompanion(actor, owner, owner.getLocation());
+			final Location entrance = ((destinationInstance != null) && (actor.getInstanceWorld() != destinationInstance)) ? destinationInstance.getEnterLocation() : null;
+			actor.teleToLocation(entrance == null ? destination : entrance, false, destinationInstance);
 			return true;
 		}
 		return false;
