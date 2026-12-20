@@ -1283,3 +1283,43 @@
  		}
  	}
  }
+diff --git a/java/org/l2jmobius/gameserver/entity/groups/CommandChannel.java b/java/org/l2jmobius/gameserver/entity/groups/CommandChannel.java
+--- a/java/org/l2jmobius/gameserver/entity/groups/CommandChannel.java
++++ b/java/org/l2jmobius/gameserver/entity/groups/CommandChannel.java
+@@ -60,7 +60,7 @@
+ 	 * Add a party to this command channel.
+ 	 * @param party the party to add
+ 	 */
+-	public void addParty(Party party)
++	public synchronized void addParty(Party party)
+ 	{
+ 		if (party == null)
+ 		{
+@@ -84,14 +84,14 @@
+ 	 * Remove a party from this command channel.
+ 	 * @param party the party to remove
+ 	 */
+-	public void removeParty(Party party)
+-	{
+-		if (party == null)
++	public synchronized void removeParty(Party party)
++	{
++		// Повторное снятие уже распущенной пати не должно заново создавать пакет с её лидером.
++		if ((party == null) || !_parties.remove(party))
+ 		{
+ 			return;
+ 		}
+ 		
+-		_parties.remove(party);
+ 		_channelLvl = 0;
+ 		for (Party pty : _parties)
+ 		{
+@@ -118,7 +118,7 @@
+ 	/**
+ 	 * Disband this command channel.
+ 	 */
+-	public void disbandChannel()
++	public synchronized void disbandChannel()
+ 	{
+ 		if (_parties != null)
+ 		{
