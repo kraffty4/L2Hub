@@ -77,11 +77,10 @@ class EssenceLaunchLanguage(unittest.TestCase):
                 self.assertEqual(self.profile_file.read_bytes(), saved)
 
         russian = self.root / "system_ru" / "ru" / "TimeZoneData_ClassicAden-ru.dat"
-        self.assertEqual(decode(russian.read_bytes())[1], zones([(11, "Остров Аллигаторов", 19)]))
+        self.assertFalse(russian.exists())
         self.assertEqual(self.english.read_bytes(), english)
-        backups = list(self.backups.glob("ess_crow/*/system_ru/localization.ini"))
-        self.assertEqual(len(backups), 1)
-        self.assertEqual(backups[0].read_bytes(), self.legacy_localization)
+        self.assertEqual((self.root / "system_ru" / "localization.ini").read_bytes(), self.legacy_localization)
+        self.assertFalse(self.backups.exists())
 
     def test_other_chronicle_keeps_its_russian_system(self):
         classic = dict(self.profile, id="classic_tales")
@@ -99,14 +98,17 @@ class EssenceLaunchLanguage(unittest.TestCase):
 
     def test_unsupported_dat_does_not_block_previously_working_client(self):
         self.english.write_bytes(b"unsupported DAT")
+        localization = clientsys.ver111_encode(INI.replace(b"Language=1", b"Language=8"), b"")
+        (self.root / "system_ru" / "localization.ini").write_bytes(localization)
         with (patch.object(servers, "part_process", return_value=None),
               patch.object(servers, "read_pids", return_value={}),
               patch.object(servers, "_write_pids"),
               patch.object(clientsys, "system_lcid", return_value=0x409),
-              patch("builtins.print") as note,
+              patch.object(paths, "DATA", self.root / "data"),
               patch.object(servers.subprocess, "Popen", return_value=Mock(pid=42))):
             self.assertEqual(servers.start_client(self.profile), 42)
-            note.assert_called_once()
-        self.assertEqual((self.root / "system_ru" / "localization.ini").read_bytes(), self.legacy_localization)
+        log = (self.root / "data" / "logs" / "client-essence-zones.log").read_text(encoding="utf-8")
+        self.assertIn("TimeZoneData_ClassicAden-ru.dat", log)
+        self.assertEqual((self.root / "system_ru" / "localization.ini").read_bytes(), localization)
         self.assertFalse((self.root / "system_ru" / "ru").exists())
         self.assertFalse(self.backups.exists())

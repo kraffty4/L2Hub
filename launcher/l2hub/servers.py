@@ -7,6 +7,7 @@
 
 import ctypes
 import json
+import logging
 import os
 import re
 import shutil
@@ -572,6 +573,18 @@ def ensure_local_addr(p: dict) -> str | None:
     return addr
 
 
+def _essence_zone_log(message: str) -> None:
+    message = f"Не получилось обновить русские названия особых зон Essence 542: {message}"
+    logging.getLogger(__name__).warning(message)
+    try:
+        log = paths.DATA / "logs" / "client-essence-zones.log"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        with log.open("a", encoding="utf-8") as stream:
+            stream.write(f"{datetime.now().isoformat(timespec='seconds')} {message}\n")
+    except OSError:
+        pass
+
+
 def start_client(p: dict) -> int:
     if part_process(p, "client"):
         return read_pids(p["id"])["client"]
@@ -584,7 +597,7 @@ def start_client(p: dict) -> int:
         if system.name.lower() == "system_ru":
             backup = CLIENT_BACKUPS / p["id"] / datetime.now().strftime("ru-%Y-%m-%d_%H-%M-%S-%f") / system.name
             try:
-                clientsys.ensure_essence_zone_texts(system.parent, backup)
+                clientsys.ensure_essence_zone_texts(system.parent, backup, out=_essence_zone_log)
             except (OSError, ValueError) as e:
                 # Существующий клиент должен запускаться и с неподдерживаемыми DAT.
                 print(f"Не получилось обновить русские названия особых зон Essence 542: {e}")

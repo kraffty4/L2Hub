@@ -194,27 +194,6 @@ new file mode 100644
 +Получить этот плащ здесь может только глава клана, владеющего замком.
 +</body></html>
 \ No newline at end of file
-diff --git a/dist/game/data/stats/items/34900-34999.xml b/dist/game/data/stats/items/34900-34999.xml
---- a/dist/game/data/stats/items/34900-34999.xml
-+++ b/dist/game/data/stats/items/34900-34999.xml
-@@ -11,7 +11,7 @@
- 		<set name="is_dropable" val="false" />
- 		<set name="is_sellable" val="false" />
- 		<conditions addName="1" msgId="113">
--			<player chaotic="false" />
-+			<player chaotic="false" isHero="true" />
- 		</conditions>
- 		<skills>
- 			<skill id="19039" level="1" /> <!-- Cloak of Light -->
-@@ -28,7 +28,7 @@
- 		<set name="is_dropable" val="false" />
- 		<set name="is_sellable" val="false" />
- 		<conditions addName="1" msgId="113">
--			<player chaotic="false" />
-+			<player chaotic="false" isHero="true" />
- 		</conditions>
- 		<skills>
- 			<skill id="19040" level="1" /> <!-- Cloak of Darkness -->
 diff --git a/dist/game/data/scripts/ai/others/CastleChamberlain/CastleChamberlain.java b/dist/game/data/scripts/ai/others/CastleChamberlain/CastleChamberlain.java
 --- a/dist/game/data/scripts/ai/others/CastleChamberlain/CastleChamberlain.java
 +++ b/dist/game/data/scripts/ai/others/CastleChamberlain/CastleChamberlain.java
