@@ -112,3 +112,15 @@ class EssenceLaunchLanguage(unittest.TestCase):
         self.assertEqual((self.root / "system_ru" / "localization.ini").read_bytes(), localization)
         self.assertFalse((self.root / "system_ru" / "ru").exists())
         self.assertFalse(self.backups.exists())
+
+    def test_localization_io_error_is_logged_and_client_starts(self):
+        with (patch.object(servers, "part_process", return_value=None),
+              patch.object(servers, "read_pids", return_value={}),
+              patch.object(servers, "_write_pids"),
+              patch.object(clientsys, "system_lcid", return_value=0x409),
+              patch.object(paths, "DATA", self.root / "data"),
+              patch.object(clientsys, "ensure_essence_zone_texts", side_effect=OSError("DAT read failed")),
+              patch.object(servers.subprocess, "Popen", return_value=Mock(pid=42))):
+            self.assertEqual(servers.start_client(self.profile), 42)
+        log = (self.root / "data" / "logs" / "client-essence-zones.log").read_text(encoding="utf-8")
+        self.assertIn("DAT read failed", log)

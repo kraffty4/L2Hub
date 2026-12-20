@@ -614,7 +614,7 @@ def start_client(p: dict) -> int:
                 clientsys.ensure_essence_zone_texts(system.parent, backup, out=_essence_zone_log)
             except (OSError, ValueError) as e:
                 # Существующий клиент должен запускаться и с неподдерживаемыми DAT.
-                print(f"Не получилось обновить русские названия особых зон Essence 542: {e}")
+                _essence_zone_log(str(e))
         try:
             clientsys.ensure_ini(system)
         except (OSError, ValueError) as e:
