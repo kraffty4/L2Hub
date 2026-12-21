@@ -1028,6 +1028,26 @@ public final class PhantomCompat
 		return !((!settings.isPartyRequestRestrictedFromFriends() && target.getFriendList().contains(requestor.getObjectId())) || (!settings.isPartyRequestRestrictedFromClan() && clan));
 	}
 
+	static boolean accountCompanionPilotEnabled()
+	{
+		return AccountCompanions.isEnabled();
+	}
+
+	static boolean isAccountCompanion(Player player)
+	{
+		return AccountCompanions.isActiveActor(player);
+	}
+
+	static String summonAccountCompanion(Player player, int objectId)
+	{
+		return AccountCompanions.summon(player, objectId);
+	}
+
+	static String recallAccountCompanion(Player player)
+	{
+		return AccountCompanions.recall(player);
+	}
+
 	/** Расширенный запас расходников личных напарников предусмотрен только в Essence. */
 	static boolean usesEnhancedPersonalStock()
 	{
@@ -1058,7 +1078,7 @@ public final class PhantomCompat
 		return party == null ? partyMax() - 1 : party.getAvailableSlots();
 	}
 
-	private static Party partyForRecruitment(Player player)
+	static Party partyForRecruitment(Player player)
 	{
 		final Party party = player.getParty();
 		if (party != null)

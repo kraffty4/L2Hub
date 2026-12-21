@@ -795,6 +795,26 @@ public final class PhantomCompat
 		return !((!settings.isPartyRequestRestrictedFromFriends() && target.getFriendList().contains(requestor.getObjectId())) || (!settings.isPartyRequestRestrictedFromClan() && clan));
 	}
 
+	static boolean accountCompanionPilotEnabled()
+	{
+		return false;
+	}
+
+	static boolean isAccountCompanion(Player player)
+	{
+		return false;
+	}
+
+	static String summonAccountCompanion(Player player, int objectId)
+	{
+		return PhantomText.tr("Неверная команда.");
+	}
+
+	static String recallAccountCompanion(Player player)
+	{
+		return PhantomText.tr("Неверная команда.");
+	}
+
 	/** Расширенный запас расходников личных напарников предусмотрен только в Essence. */
 	static boolean usesEnhancedPersonalStock()
 	{

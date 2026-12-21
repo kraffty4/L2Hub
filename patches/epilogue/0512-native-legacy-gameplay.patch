@@ -3558,10 +3558,31 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  
  	/** Кнопки приказов: действие → приказ и как он звучал бы словами (для мозгов). */
  	private static final Map<String, Order> ORDERS = Map.of("assist", Order.ASSIST, "follow", Order.FOLLOW, "stay", Order.STAY, "sit", Order.SIT, "stand", Order.STAND, "buff", Order.BUFF, "heal", Order.HEAL, "res", Order.RES);
-@@ -75,73 +71,33 @@
+@@ -75,94 +71,33 @@
  	 */
  	public static String handle(Player player, String action, String key)
  	{
+-		if ("account-summon".equalsIgnoreCase(action))
+-		{
+-			if (PhantomCompat.accountCompanionPilotEnabled() && (key != null))
+-			{
+-				final int objectId;
+-				try
+-				{
+-					objectId = Integer.parseInt(key);
+-				}
+-				catch (NumberFormatException e)
+-				{
+-					return tr("Неверная команда.");
+-				}
+-				return PhantomCompat.summonAccountCompanion(player, objectId);
+-			}
+-			return tr("Неверная команда.");
+-		}
+-		if ("account-recall".equalsIgnoreCase(action))
+-		{
+-			return PhantomCompat.accountCompanionPilotEnabled() ? PhantomCompat.recallAccountCompanion(player) : tr("Неверная команда.");
+-		}
 -		if ("profession".equalsIgnoreCase(action))
 -		{
 -			return ProfessionCompanionCatalog.navigate(player, key);
@@ -3646,7 +3667,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  			}
  			case "invite":
  			{
-@@ -156,12 +112,12 @@
+@@ -177,12 +112,12 @@
  				final Order order = ORDERS.get(action.toLowerCase());
  				if (order == null)
  				{
@@ -3661,7 +3682,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  				}
  
  				PhantomChat.getInstance().command(player, template, order, (PhantomSpeech.en() ? SAID_EN : SAID).get(order));
-@@ -178,7 +134,6 @@
+@@ -199,7 +134,6 @@
  	 */
  	public static void reopen(Player player)
  	{
@@ -3669,7 +3690,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  		PersonalSavedParty.close(player);
  		PersonalBattleCatalog.back(player);
  	}
-@@ -190,234 +145,113 @@
+@@ -211,234 +145,113 @@
  	 */
  	public static String render(Player player, String bypass)
  	{
@@ -3998,7 +4019,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  	}
  
  	private static void order(StringBuilder sb, String phrase, String meaning)
-@@ -426,46 +260,24 @@
+@@ -447,46 +260,24 @@
  	}
  
  	/**
@@ -4055,7 +4076,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  	}
  
  	private static void cell(StringBuilder sb, String bypass, String label, String action, String name)
-@@ -537,19 +349,19 @@
+@@ -558,19 +349,19 @@
  		{
  			case HEALER:
  			{

@@ -26,7 +26,7 @@ public final class PhantomPartyRules
 	 */
 	public static boolean takesLoot(Player member)
 	{
-		return PhantomPartyConfig.PHANTOM_PARTY_LOOT_SHARE || !isCompanion(member);
+		return PhantomPartyConfig.PHANTOM_PARTY_LOOT_SHARE || (!PhantomCompat.isAccountCompanion(member) && !isCompanion(member));
 	}
 
 	/**

@@ -2991,6 +2991,9 @@ def main(data: Path, geodata: Path, out: Path | None = None) -> int:
                 shield = armor.get("shield") or d.best_shield(gr)
                 if shield:
                     out_["lhand"] = shield
+            elif kit_["weapon"][0] == "BOW" and d.items.get(94299, {}).get("name") == "Sigil of Inevitability":
+                # В Essence сигиль можно носить с луком. В остальных закреплённых хрониках этого предмета нет.
+                out_["lhand"] = 94299
             out_.update((slot, armor[slot]) for slot in ("head", "chest", "legs", "gloves", "feet") if slot in armor)
             out_.update((k, v) for k, v in jewels.items() if v)
             if shirt:

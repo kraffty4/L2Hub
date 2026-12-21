@@ -1,0 +1,501 @@
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -613,6 +613,15 @@
+ 	protected int _baseClass;
+ 	protected int _activeClass;
+ 	private Race _phantomAppearanceRace;
++	// Состояние загруженного без GameClient персонажа аккаунта. У штатных игроков эти флаги не выставляются.
++	private boolean _accountCompanion;
++	private boolean _accountCompanionLoadFailed;
++	private volatile boolean _accountCompanionReady;
++	private volatile boolean _accountCompanionActive;
++	private volatile boolean _accountCompanionClosing;
++	private volatile boolean _accountCompanionReleased;
++	private boolean _accountCompanionSaveFailed;
++	private Object _accountCompanionLifecycle;
+ 	protected int _classIndex = 0;
+ 	private boolean _isDeathKnight = false;
+ 	private boolean _isVanguard = false;
+@@ -1402,7 +1411,7 @@
+ 	 */
+ 	public static Player load(int objectId)
+ 	{
+-		return restore(objectId, null);
++		return restore(objectId, null, false);
+ 	}
+ 	
+ 	/**
+@@ -1410,7 +1419,12 @@
+ 	 */
+ 	public static Player loadSingleClassPhantom(int objectId, Race appearanceRace)
+ 	{
+-		return restore(objectId, Objects.requireNonNull(appearanceRace));
++		return restore(objectId, Objects.requireNonNull(appearanceRace), false);
++	}
++	
++	public static Player loadAccountCompanion(int objectId)
++	{
++		return restore(objectId, null, true);
+ 	}
+ 	
+ 	private void initPcStatusUpdateValues()
+@@ -5680,6 +5694,28 @@
+ 	@Override
+ 	public boolean doDie(Creature killer)
+ 	{
++		if (!_accountCompanion)
++		{
++			return dieInternal(killer);
++		}
++		// Отзыв дожидается полного применения штатного наказания за смерть вне мониторов игрока и группы.
++		synchronized (_accountCompanionLifecycle)
++		{
++			if (!_accountCompanionActive || _accountCompanionClosing)
++			{
++				return false;
++			}
++			final boolean died = dieInternal(killer);
++			if (died)
++			{
++				AccountCompanions.actorDied(this);
++			}
++			return died;
++		}
++	}
++	
++	private boolean dieInternal(Creature killer)
++	{
+ 		// Stop auto peel.
+ 		if (hasRequest(AutoPeelRequest.class))
+ 		{
+@@ -7728,6 +7764,22 @@
+ 	 */
+ 	public void updateOnlineStatus()
+ 	{
++		if (!_accountCompanion)
++		{
++			updateOnlineStatusInternal();
++			return;
++		}
++		synchronized (this)
++		{
++			if (!_accountCompanionReleased)
++			{
++				updateOnlineStatusInternal();
++			}
++		}
++	}
++	
++	private void updateOnlineStatusInternal()
++	{
+ 		try (Connection con = DatabaseFactory.getConnection();
+ 			PreparedStatement statement = con.prepareStatement("UPDATE characters SET online=?, lastAccess=? WHERE charId=?"))
+ 		{
+@@ -7810,7 +7862,7 @@
+ 	 * @param objectId Identifier of the object to initialized
+ 	 * @return The Player loaded from the database
+ 	 */
+-	private static Player restore(int objectId, Race phantomAppearanceRace)
++	private static Player restore(int objectId, Race phantomAppearanceRace, boolean accountCompanion)
+ 	{
+ 		Player player = null;
+ 		double currentCp = 0;
+@@ -7831,6 +7883,11 @@
+ 					final PlayerAppearance app = new PlayerAppearance(rset.getByte("face"), rset.getByte("hairColor"), rset.getByte("hairStyle"), female);
+ 					player = new Player(objectId, template, rset.getString("account_name"), app);
+ 					player._phantomAppearanceRace = phantomAppearanceRace;
++					player._accountCompanion = accountCompanion;
++					if (accountCompanion)
++					{
++						player._accountCompanionLifecycle = new Object();
++					}
+ 					player.setName(rset.getString("char_name"));
+ 					player.setLastAccess(rset.getLong("lastAccess"));
+ 					
+@@ -8046,12 +8103,38 @@
+ 		catch (Exception e)
+ 		{
+ 			LOGGER.log(Level.SEVERE, "Failed loading character.", e);
++			if (accountCompanion)
++			{
++				if (player != null)
++				{
++					player._accountCompanionLoadFailed = true;
++				}
++				return player;
++			}
+ 		}
+ 		
+ 		if (player == null)
+ 		{
+ 			return null;
+ 		}
++		try
++		{
++			restorePlayerData(player, currentCp, currentHp, currentMp);
++		}
++		catch (RuntimeException e)
++		{
++			if (!accountCompanion)
++			{
++				throw e;
++			}
++			player._accountCompanionLoadFailed = true;
++			LOGGER.log(Level.WARNING, "Failed loading account companion.", e);
++		}
++		return player;
++	}
++	
++	private static void restorePlayerData(Player player, double currentCp, double currentHp, double currentMp)
++	{
+ 		
+ 		if (PrisonConfig.ENABLE_PRISON)
+ 		{
+@@ -8062,7 +8145,10 @@
+ 		player.getInventory().restore();
+ 		player.getWarehouse().restore();
+ 		player.getFreight().restore();
+-		player.restoreItemReuse();
++		if (!player._accountCompanion)
++		{
++			player.restoreItemReuse();
++		}
+ 		
+ 		// Retrieve from the database all skills of this Player and add them to _skills.
+ 		player.restoreSkills();
+@@ -8167,24 +8253,23 @@
+ 		player.restoreSurveillanceList();
+ 		
+ 		player.loadRecommendations();
+-		player.startRecoGiveTask();
+-		player.startOnlineTimeUpdateTask();
+-		
+-		player.setOnlineStatus(true, false);
+-		
+-		PlayerAutoSaveTaskManager.getInstance().add(player);
++		if (!player._accountCompanion)
++		{
++			player.startRecoGiveTask();
++			player.startOnlineTimeUpdateTask();
++			player.setOnlineStatus(true, false);
++			PlayerAutoSaveTaskManager.getInstance().add(player);
++		}
+ 		
+ 		if (AchievementBoxConfig.ENABLE_ACHIEVEMENT_BOX)
+ 		{
+ 			player.getAchievementBox().restore();
+ 		}
+ 		
+-		if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_LOAD, player))
++		if (!player._accountCompanion && EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_LOAD, player))
+ 		{
+ 			EventDispatcher.getInstance().notifyEventAsync(new OnPlayerLoad(player), player);
+ 		}
+-		
+-		return player;
+ 	}
+ 	
+ 	public Forum getMail()
+@@ -8384,6 +8469,90 @@
+ 	 * @param storeActiveEffects
+ 	 */
+ 	public synchronized void store(boolean storeActiveEffects)
++	{
++		if (!_accountCompanion || _accountCompanionActive)
++		{
++			storePlayerData(storeActiveEffects);
++		}
++	}
++	
++	/** Восстановление до публикации; записи откатов ещё остаются в БД. */
++	public synchronized boolean prepareAccountCompanion()
++	{
++		if (!_accountCompanion || _accountCompanionLoadFailed || _accountCompanionReady || _accountCompanionReleased)
++		{
++			return false;
++		}
++		// До успешной публикации сохранённые периодические эффекты не могут убить ещё не вошедшего персонажа.
++		setInvul(true);
++		if (!restoreItemReuse(false))
++		{
++			return false;
++		}
++		getInventory().applyItemSkills();
++		if (PlayerConfig.STORE_SKILL_COOLTIME && !restoreEffects(false))
++		{
++			return false;
++		}
++		getStat().recalculateStats(false);
++		if (!isDead())
++		{
++			setCurrentHp(_originalHp);
++			setCurrentMp(_originalMp);
++			setCurrentCp(_originalCp);
++		}
++		_accountCompanionReady = true;
++		return true;
++	}
++	
++	/** Автосохранение только после успешного ввода в мир и вступления в группу. */
++	public synchronized boolean activateAccountCompanion()
++	{
++		if (!_accountCompanionReady || _accountCompanionActive || _accountCompanionClosing || _accountCompanionReleased || !isOnline() || !isSpawned())
++		{
++			return false;
++		}
++		_accountCompanionActive = true;
++		PlayerAutoSaveTaskManager.getInstance().add(this);
++		setInvul(false);
++		return true;
++	}
++	
++	public void freezeAccountCompanion()
++	{
++		synchronized (_accountCompanionLifecycle)
++		{
++			_accountCompanionClosing = true;
++			setInvul(true);
++			synchronized (this)
++			{
++				_accountCompanionActive = false;
++				PlayerAutoSaveTaskManager.getInstance().remove(this);
++			}
++		}
++	}
++	
++	/** Последняя явная запись под удерживаемым резервом, когда обычное сохранение отключено. */
++	public synchronized boolean storeAccountCompanion()
++	{
++		if (!_accountCompanionReady || !_accountCompanionClosing || _accountCompanionReleased)
++		{
++			return false;
++		}
++		_accountCompanionSaveFailed = false;
++		storePlayerData(true);
++		return !_accountCompanionSaveFailed;
++	}
++	
++	/** Закрытый экземпляр больше не может сохраняться, даже если его бывший автотик уже стоял в очереди. */
++	public synchronized void releaseAccountCompanion()
++	{
++		_accountCompanionActive = false;
++		_accountCompanionReleased = true;
++		PlayerAutoSaveTaskManager.getInstance().remove(this);
++	}
++	
++	private void storePlayerData(boolean storeActiveEffects)
+ 	{
+ 		if (PrisonConfig.ENABLE_PRISON && isPrisoner())
+ 		{
+@@ -8583,12 +8752,29 @@
+ 	@Override
+ 	public void storeEffect(boolean storeEffects)
+ 	{
++		if (!_accountCompanion)
++		{
++			storeEffectsInternal(storeEffects);
++			return;
++		}
++		synchronized (this)
++		{
++			if (_accountCompanionReady && !_accountCompanionReleased)
++			{
++				storeEffectsInternal(storeEffects);
++			}
++		}
++	}
++	
++	private void storeEffectsInternal(boolean storeEffects)
++	{
+ 		if (!PlayerConfig.STORE_SKILL_COOLTIME)
+ 		{
+ 			return;
+ 		}
+ 		
+-		try (Connection con = DatabaseFactory.getConnection())
++		try (Connection con = DatabaseFactory.getConnection();
++			ReuseTransaction transaction = _accountCompanion ? new ReuseTransaction(con) : null)
+ 		{
+ 			// Delete all current stored effects for char to avoid dupe.
+ 			try (PreparedStatement delete = con.prepareStatement(DELETE_SKILL_SAVE))
+@@ -8699,16 +8885,53 @@
+ 				
+ 				statement.executeBatch();
+ 			}
++			if (transaction != null)
++			{
++				transaction.commit();
++			}
+ 		}
+ 		catch (Exception e)
+ 		{
++			if (_accountCompanion)
++			{
++				_accountCompanionSaveFailed = true;
++			}
+ 			LOGGER.log(Level.WARNING, "Could not store char effect data: ", e);
+ 		}
+ 	}
+ 	
++	/** Для пилота удаление и вставка бафов/откатов выполняются в одной транзакции. */
++	private static final class ReuseTransaction implements AutoCloseable
++	{
++		private final Connection _connection;
++		private boolean _committed;
++		
++		ReuseTransaction(Connection connection) throws SQLException
++		{
++			_connection = connection;
++			_connection.setAutoCommit(false);
++		}
++		
++		void commit() throws SQLException
++		{
++			_connection.commit();
++			_committed = true;
++		}
++		
++		@Override
++		public void close() throws SQLException
++		{
++			if (!_committed)
++			{
++				_connection.rollback();
++			}
++		}
++	}
++	
+ 	private void storeItemReuseDelay()
+ 	{
+ 		try (Connection con = DatabaseFactory.getConnection();
++			ReuseTransaction transaction = _accountCompanion ? new ReuseTransaction(con) : null;
+ 			PreparedStatement ps1 = con.prepareStatement(DELETE_ITEM_REUSE_SAVE);
+ 			PreparedStatement ps2 = con.prepareStatement(ADD_ITEM_REUSE_SAVE))
+ 		{
+@@ -8730,9 +8953,17 @@
+ 			}
+ 			
+ 			ps2.executeBatch();
++			if (transaction != null)
++			{
++				transaction.commit();
++			}
+ 		}
+ 		catch (Exception e)
+ 		{
++			if (_accountCompanion)
++			{
++				_accountCompanionSaveFailed = true;
++			}
+ 			LOGGER.log(Level.WARNING, "Could not store char item reuse data: ", e);
+ 		}
+ 	}
+@@ -9054,6 +9285,11 @@
+ 	@Override
+ 	public void restoreEffects()
+ 	{
++		restoreEffects(true);
++	}
++	
++	private boolean restoreEffects(boolean consumeStored)
++	{
+ 		try (Connection con = DatabaseFactory.getConnection();
+ 			PreparedStatement statement = con.prepareStatement(RESTORE_SKILL_SAVE))
+ 		{
+@@ -9067,6 +9303,10 @@
+ 					final Skill skill = SkillData.getInstance().getSkill(rset.getInt("skill_id"), rset.getInt("skill_level"), rset.getInt("skill_sub_level"));
+ 					if (skill == null)
+ 					{
++						if (!consumeStored)
++						{
++							return false;
++						}
+ 						continue;
+ 					}
+ 					
+@@ -9093,17 +9333,22 @@
+ 				}
+ 			}
+ 			
+-			// Remove previously restored skills.
+-			try (PreparedStatement delete = con.prepareStatement(DELETE_SKILL_SAVE))
+-			{
+-				delete.setInt(1, getObjectId());
+-				delete.setInt(2, _classIndex);
+-				delete.executeUpdate();
+-			}
++			// При подготовке вызванного персонажа строки сохраняются до первого подтверждённого сохранения.
++			if (consumeStored)
++			{
++				try (PreparedStatement delete = con.prepareStatement(DELETE_SKILL_SAVE))
++				{
++					delete.setInt(1, getObjectId());
++					delete.setInt(2, _classIndex);
++					delete.executeUpdate();
++				}
++			}
++			return true;
+ 		}
+ 		catch (Exception e)
+ 		{
+ 			LOGGER.log(Level.WARNING, "Could not restore " + this + " active effect data: " + e.getMessage(), e);
++			return false;
+ 		}
+ 	}
+ 	
+@@ -9111,6 +9356,11 @@
+ 	 * Retrieve from the database all Item Reuse Time of this Player and add them to the player.
+ 	 */
+ 	private void restoreItemReuse()
++	{
++		restoreItemReuse(true);
++	}
++	
++	private boolean restoreItemReuse(boolean consumeStored)
+ 	{
+ 		try (Connection con = DatabaseFactory.getConnection();
+ 			PreparedStatement statement = con.prepareStatement(RESTORE_ITEM_REUSE_SAVE);
+@@ -9159,13 +9409,17 @@
+ 				}
+ 			}
+ 			
+-			// Delete item reuse.
+-			delete.setInt(1, getObjectId());
+-			delete.executeUpdate();
++			if (consumeStored)
++			{
++				delete.setInt(1, getObjectId());
++				delete.executeUpdate();
++			}
++			return true;
+ 		}
+ 		catch (Exception e)
+ 		{
+ 			LOGGER.log(Level.WARNING, "Could not restore " + this + " Item Reuse data: " + e.getMessage(), e);
++			return false;
+ 		}
+ 	}
+ 	
+@@ -9674,6 +9928,22 @@
+ 	
+ 	public void autoSave()
+ 	{
++		if (!_accountCompanion)
++		{
++			autoSaveInternal();
++			return;
++		}
++		synchronized (this)
++		{
++			if (_accountCompanionActive)
++			{
++				autoSaveInternal();
++			}
++		}
++	}
++	
++	private void autoSaveInternal()
++	{
+ 		storeMe();
+ 		storeRecommendations();
+ 		

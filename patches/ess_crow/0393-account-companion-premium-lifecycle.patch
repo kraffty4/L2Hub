@@ -1,0 +1,159 @@
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Creature.java b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Creature.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
+@@ -1551,7 +1551,7 @@
+ 		
+ 		// H5 Changes: without Polearm Mastery (skill 216) max simultaneous attacks is 3 (1 by default + 2 in skill 3599).
+ 		int attackCountMax = (int) _stat.getValue(Stat.ATTACK_COUNT_MAX, 1);
+-		if ((attackCountMax > 1) && (_stat.getValue(Stat.PHYSICAL_POLEARM_TARGET_SINGLE, 0) <= 0))
++		if ((attackCountMax > 1) && !(this instanceof Player player && player.isAccountCompanionActor()) && (_stat.getValue(Stat.PHYSICAL_POLEARM_TARGET_SINGLE, 0) <= 0))
+ 		{
+ 			final double headingAngle = LocationUtil.convertHeadingToDegree(getHeading());
+ 			final int maxRadius = _stat.getPhysicalAttackRadius();
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -5706,7 +5706,7 @@
+ 		// Отзыв дожидается полного применения штатного наказания за смерть вне мониторов игрока и группы.
+ 		synchronized (_accountCompanionLifecycle)
+ 		{
+-			if (!_accountCompanionActive || _accountCompanionClosing)
++			if (!_accountCompanionActive || _accountCompanionClosing || isDead())
+ 			{
+ 				return false;
+ 			}
+@@ -8521,6 +8521,24 @@
+ 		return true;
+ 	}
+ 	
++	/** Признак экземпляра пилота сохраняется и после отзыва, в том числе для событий выхода. */
++	public boolean isAccountCompanionActor()
++	{
++		return _accountCompanion;
++	}
++	
++	/** Изменение HP и обработка смерти в одном жизненном цикле с отзывом. */
++	public void applyAccountCompanionDamage(Runnable applyDamage)
++	{
++		synchronized (_accountCompanionLifecycle)
++		{
++			if (_accountCompanionActive && !_accountCompanionClosing && !isDead())
++			{
++				applyDamage.run();
++			}
++		}
++	}
++
+ 	/** Автосохранение только после успешного ввода в мир и вступления в группу. */
+ 	public synchronized boolean activateAccountCompanion()
+ 	{
+@@ -13096,7 +13114,7 @@
+ 	@Override
+ 	public boolean deleteMe()
+ 	{
+-		if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_LOGOUT, this))
++		if (!_accountCompanion && EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_LOGOUT, this))
+ 		{
+ 			EventDispatcher.getInstance().notifyEventAsync(new OnPlayerLogout(this), this);
+ 		}
+@@ -18394,6 +18412,10 @@
+ 	
+ 	private void restoreCrossEvent()
+ 	{
++		if (_accountCompanion)
++		{
++			return;
++		}
+ 		_crossCell.clear();
+ 		CrossEventManager.getInstance().resetAdvancedRewards(this);
+ 		
+@@ -18420,6 +18442,10 @@
+ 	
+ 	private void storeCrossEvent()
+ 	{
++		if (_accountCompanion)
++		{
++			return;
++		}
+ 		final List<Integer> cells = new ArrayList<>();
+ 		_crossCell.forEach(data ->
+ 		{
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/status/PlayerStatus.java b/java/org/l2jmobius/gameserver/entity/actor/status/PlayerStatus.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/status/PlayerStatus.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/status/PlayerStatus.java
+@@ -295,6 +295,19 @@
+ 			}
+ 		}
+ 		
++		if (player.isAccountCompanionActor())
++		{
++			final double damage = amount;
++			player.applyAccountCompanionDamage(() -> applyHpDamage(player, damage, attacker, isHPConsumption));
++		}
++		else
++		{
++			applyHpDamage(player, amount, attacker, isHPConsumption);
++		}
++	}
++
++	private void applyHpDamage(Player player, double amount, Creature attacker, boolean isHPConsumption)
++	{
+ 		if (amount > 0)
+ 		{
+ 			double newHp = Math.max(getCurrentHp() - amount, player.isUndying() ? 1 : 0);
+diff --git a/java/org/l2jmobius/gameserver/managers/AntiFeedManager.java b/java/org/l2jmobius/gameserver/managers/AntiFeedManager.java
+--- a/java/org/l2jmobius/gameserver/managers/AntiFeedManager.java
++++ b/java/org/l2jmobius/gameserver/managers/AntiFeedManager.java
+@@ -84,7 +84,7 @@
+ 		}
+ 		
+ 		// Players in offline mode should't be valid targets.
+-		if (targetPlayer.getClient().isDetached())
++		if (targetPlayer.isAccountCompanionActor() || targetPlayer.getClient().isDetached())
+ 		{
+ 			return false;
+ 		}
+diff --git a/java/org/l2jmobius/gameserver/managers/PremiumManager.java b/java/org/l2jmobius/gameserver/managers/PremiumManager.java
+--- a/java/org/l2jmobius/gameserver/managers/PremiumManager.java
++++ b/java/org/l2jmobius/gameserver/managers/PremiumManager.java
+@@ -82,6 +82,10 @@
+ 	private final Consumer<OnPlayerLogin> _playerLoginEvent = event ->
+ 	{
+ 		final Player player = event.getPlayer();
++		if (player.isAccountCompanionActor())
++		{
++			return;
++		}
+ 		final String accountName = PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM ? player.getAccountName() : player.getName();
+ 		loadPremiumData(accountName);
+ 		final long now = System.currentTimeMillis();
+@@ -99,7 +103,10 @@
+ 	
+ 	private final Consumer<OnPlayerLogout> _playerLogoutEvent = event ->
+ 	{
+-		stopExpireTask(event.getPlayer());
++		if (!event.getPlayer().isAccountCompanionActor())
++		{
++			stopExpireTask(event.getPlayer());
++		}
+ 	};
+ 	
+ 	protected PremiumManager()
+@@ -182,7 +189,7 @@
+ 		// UPDATE PlAYER PREMIUMSTATUS
+ 		for (Player player : World.getPlayers())
+ 		{
+-			if (accountName.equalsIgnoreCase(player.getAccountName()))
++			if (!player.isAccountCompanionActor() && accountName.equalsIgnoreCase(player.getAccountName()))
+ 			{
+ 				stopExpireTask(player);
+ 				startExpireTask(player, newPremiumExpiration - now);
+@@ -201,7 +208,7 @@
+ 		{
+ 			for (Player player : World.getPlayers())
+ 			{
+-				if (accountName.equalsIgnoreCase(player.getAccountName()) && player.hasPremiumStatus())
++				if (!player.isAccountCompanionActor() && accountName.equalsIgnoreCase(player.getAccountName()) && player.hasPremiumStatus())
+ 				{
+ 					player.setPremiumStatus(false);
+ 					stopExpireTask(player);

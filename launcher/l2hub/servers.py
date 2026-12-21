@@ -159,7 +159,7 @@ def _wait_start(part: str, port: int, log: Path, alive, note=None) -> None:
         time.sleep(0.5)
 
 
-def _hidden_console(args: list, cwd: Path) -> subprocess.Popen:
+def _hidden_console(args: list, cwd: Path, *, env: dict | None = None) -> subprocess.Popen:
     # Флаг «игнорировать Ctrl+C» наследуется детьми даже с новой консолью. Если его выставил тот,
     # кто запустил лаунчер (так бывает в консолях агентов), JVM молча глотает Ctrl+C от ctrlc.py
     # и не сохраняет мир при остановке. Сбрасываем флаг у себя — дети получат обычную обработку.
@@ -168,7 +168,7 @@ def _hidden_console(args: list, cwd: Path) -> subprocess.Popen:
     si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
     si.wShowWindow = 0  # SW_HIDE
     return subprocess.Popen(
-        [str(a) for a in args], cwd=str(cwd), startupinfo=si,
+        [str(a) for a in args], cwd=str(cwd), startupinfo=si, env=env,
         creationflags=subprocess.CREATE_NEW_CONSOLE,
         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
@@ -580,6 +580,13 @@ def _part_command(p: dict, part: str, d: Path) -> list:
     return [paths.JAVA, *java_args, "-jar", f"../libs/{JARS[part]}"]
 
 
+ACCOUNT_COMPANION_PILOT = "L2HUB_ACCOUNT_COMPANION_PILOT"
+
+
+def account_companion_pilot(p: dict) -> bool:
+    return p["id"] == "ess_crow" and p.get("accountCompanionPilot") is True and not bundle(p)
+
+
 def start_part(p: dict, part: str, note=None) -> int:
     from . import geosets, world_changes
     if part in ("login", "game") and (reason := world_changes.start_blocker(p)):
@@ -608,7 +615,14 @@ def _start_part(p: dict, part: str, note=None) -> int:
                 clientsys.sync_essence_npc_names(Path(client) if client else None, d)
             except OSError as e:
                 print(f"Не получилось обновить имена NPC для объявлений: {e}")
-    proc = _hidden_console(_part_command(p, part, d), d)
+    if part == "game":
+        env = dict(os.environ)
+        env.pop(ACCOUNT_COMPANION_PILOT, None)
+        if account_companion_pilot(p):
+            env[ACCOUNT_COMPANION_PILOT] = "true"
+        proc = _hidden_console(_part_command(p, part, d), d, env=env)
+    else:
+        proc = _hidden_console(_part_command(p, part, d), d)
     pids = read_pids(p["id"])
     pids[part] = proc.pid
     _write_pids(p["id"], pids)
@@ -690,14 +704,18 @@ def ensure_local_addr(p: dict) -> str | None:
 
 def _essence_zone_log(message: str) -> None:
     message = f"Не получилось обновить русские названия особых зон Essence 542: {message}"
-    logging.getLogger(__name__).warning(message)
     try:
         log = paths.DATA / "logs" / "client-essence-zones.log"
         log.parent.mkdir(parents=True, exist_ok=True)
-        with log.open("a", encoding="utf-8") as stream:
+        # Испорченный или чужой лог не должен мешать запуску клиента: читаем с заменой битых байтов.
+        with log.open("a+", encoding="utf-8", errors="replace") as stream:
+            stream.seek(0)
+            if any(line.partition(" ")[2].rstrip("\r\n") == message for line in stream):
+                return
             stream.write(f"{datetime.now().isoformat(timespec='seconds')} {message}\n")
-    except OSError:
+    except (OSError, ValueError):
         pass
+    logging.getLogger(__name__).warning(message)
 
 
 def start_client(p: dict) -> int:
@@ -711,11 +729,14 @@ def start_client(p: dict) -> int:
         system = exe.parent
         if system.name.lower() == "system_ru":
             backup = CLIENT_BACKUPS / p["id"] / datetime.now().strftime("ru-%Y-%m-%d_%H-%M-%S-%f") / system.name
+            warnings = []
             try:
-                clientsys.ensure_essence_zone_texts(system.parent, backup, out=_essence_zone_log)
+                clientsys.ensure_essence_zone_texts(system.parent, backup, out=warnings.append)
             except (OSError, ValueError) as e:
                 # Существующий клиент должен запускаться и с неподдерживаемыми DAT.
-                _essence_zone_log(str(e))
+                warnings.append(str(e))
+            if warnings:
+                _essence_zone_log(" | ".join(warnings))
         try:
             clientsys.ensure_ini(system)
         except (OSError, ValueError) as e:

@@ -550,7 +550,7 @@ index b6232039749567cb456a879ebde0f4b279b558b2..053001259a4d372d1ef1b36e60e9fb0a
  						stm3.setInt(1, pc.getObjectId()); // Char Id
  						stm3.setLong(2, pc.getOfflineStartTime());
 diff --git a/java/org/l2jmobius/gameserver/entity/actor/Creature.java b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
-index c24923b915cc59d827c6e76611f64d7288837283..45b1c30d1d980db9a71c3284062ac95171bc4c2a 100644
+index 4747428608c7f7d2f1deb0f470dbcbe09efe4732..03a08abc9c56a2d464e290440f31242501bdf1c0 100644
 --- a/java/org/l2jmobius/gameserver/entity/actor/Creature.java
 +++ b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
 @@ -1055,11 +1055,12 @@ public abstract class Creature extends WorldObject

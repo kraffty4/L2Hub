@@ -131,7 +131,7 @@ diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/ExLetterCollect
 +	{
 +		for (ItemHolder letter : letters)
 +		{
-+			player.addItem(ItemProcessType.REFUND, letter.getId(), letter.getCount(), player, false);
++			player.addItem(ItemProcessType.REFUND, letter.getId(), letter.getCount(), player, true);
 +		}
  	}
  	

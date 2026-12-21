@@ -843,6 +843,26 @@ public final class PhantomCompat
 		return true;
 	}
 
+	static boolean accountCompanionPilotEnabled()
+	{
+		return false;
+	}
+
+	static boolean isAccountCompanion(Player player)
+	{
+		return false;
+	}
+
+	static String summonAccountCompanion(Player player, int objectId)
+	{
+		return PhantomText.tr("Неверная команда.");
+	}
+
+	static String recallAccountCompanion(Player player)
+	{
+		return PhantomText.tr("Неверная команда.");
+	}
+
 	/** Расширенный запас расходников личных напарников предусмотрен только в Essence. */
 	static boolean usesEnhancedPersonalStock()
 	{
