@@ -456,6 +456,45 @@ public final class PhantomCompat
 	{
 	}
 
+	static boolean canSummonProfessionHere(Player owner)
+	{
+		return owner.getInstanceId() == 0;
+	}
+
+	static Location professionSummonLocation(Player owner, Location destination)
+	{
+		return destination;
+	}
+
+	static boolean professionUsesOwnerAnchor(Player phantom, Player owner, Player leader)
+	{
+		return false;
+	}
+
+	static boolean professionTimedZoneTransition(Player phantom, Player leader)
+	{
+		return false;
+	}
+
+	static void prepareProfessionSummon(Player phantom, Player owner)
+	{
+	}
+
+	static void teleportProfessionSummon(Player phantom, Player owner, Location destination)
+	{
+		phantom.teleToLocation(destination, false);
+	}
+
+	static boolean professionSwims(Player player)
+	{
+		return false;
+	}
+
+	static Location professionSwimmingSlot(Player phantom, Player leader, Location groundSlot)
+	{
+		return groundSlot;
+	}
+
 	static boolean canFollowProfessionTravel(Player companion, Player leader)
 	{
 		return false;
@@ -497,6 +536,15 @@ public final class PhantomCompat
 	static Player professionCombatBuffTarget(Player player, Skill skill, Creature enemy)
 	{
 		return null;
+	}
+
+	static boolean professionBuffFits(Player player, Skill skill)
+	{
+		return true;
+	}
+
+	static void professionPartyBuffProgress(Player phantom, boolean complete)
+	{
 	}
 
 	static PhantomSupport.BuffTarget professionBuffTarget(Player player, Skill skill)

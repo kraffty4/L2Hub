@@ -1,0 +1,99 @@
+--- a/dist/game/data/scripts/instances/WaterTemple/WaterTemple.java
++++ b/dist/game/data/scripts/instances/WaterTemple/WaterTemple.java
+@@ -62,7 +62,8 @@
+ 	private static final int AOS = 34464;
+ 	private static final int ANIDA = 34463;
+ 	
+-	private static final int FLOOD_CHANCE = 5;
++	// Порог 20 сохраняет среднее число убийств исходного шанса 5%, исключая затопление с первого моба.
++	private static final int FLOOD_KILLS = 20;
+ 	private static final int PLUS_BOSS_CHANCE = 20;
+ 	
+ 	private static final int FLOOD_STAGE_1 = 22250130;
+@@ -285,33 +286,25 @@
+ 			return;
+ 		}
+ 		
+-		int currentStage = world.getParameters().getInt("stage", 0);
+ 		switch (npc.getId())
+ 		{
+ 			case TROOP_CHIEFT:
+ 			case WATER_SLIME:
+ 			{
+-				handleStage(world, currentStage, 1, FLOOD_STAGE_1, "Stage1", "Stage2", NpcStringId.TO_THE_UPPER_LEVEL_WHERE_MONSTERS_SEEKING_THE_WATER_SPIRIT_S_POWER_DWELL);
+-				WATER_ZONE_1.setEnabled(true, world.getId());
++				handleStage(world, 1, FLOOD_STAGE_1, WATER_ZONE_1, "Stage1", "Stage2", NpcStringId.TO_THE_UPPER_LEVEL_WHERE_MONSTERS_SEEKING_THE_WATER_SPIRIT_S_POWER_DWELL);
+ 				break;
+ 			}
+ 			case BREATH_WATER:
+ 			case UNDINE:
+ 			{
+-				handleStage(world, currentStage, 2, FLOOD_STAGE_2, "Stage2", "Stage3", NpcStringId.WHERE_MONSTERS_REVEAL_THEIR_TRUE_FACES);
+-				WATER_ZONE_2.setEnabled(true, world.getId());
++				handleStage(world, 2, FLOOD_STAGE_2, WATER_ZONE_2, "Stage2", "Stage3", NpcStringId.WHERE_MONSTERS_REVEAL_THEIR_TRUE_FACES);
+ 				break;
+ 			}
+ 			case TEMPLE_GUARDIAN_WARRIOR:
+ 			case TEMPLE_GUARDIAN_WIZARD:
+ 			{
+-				if ((Rnd.get(100) < FLOOD_CHANCE) && (currentStage == 3))
+-				{
+-					world.broadcastPacket(new OnEventTrigger(FLOOD_STAGE_3, true));
+-					WATER_ZONE_3.setEnabled(true, world.getId());
+-					world.getParameters().set("stage", currentStage + 1);
+-					world.despawnGroup("Stage3");
+-					sendEarthquake(world);
++				if (handleStage(world, 3, FLOOD_STAGE_3, WATER_ZONE_3, "Stage3", null, null))
++				{
+ 					startQuestTimer("FINAL_BOSS", 4000, npc, killer);
+ 				}
+ 				break;
+@@ -340,28 +333,40 @@
+ 		}
+ 	}
+ 	
+-	private void handleStage(Instance world, int currentStage, int requiredStage, int floodStage, String despawnGroup, String spawnGroup, NpcStringId message)
+-	{
+-		if ((Rnd.get(100) < FLOOD_CHANCE) && (currentStage == requiredStage))
+-		{
++	private boolean handleStage(Instance world, int requiredStage, int floodStage, ZoneType waterZone, String despawnGroup, String spawnGroup, NpcStringId message)
++	{
++		// Одновременные убийства не должны повторно переключать этаж.
++		synchronized (world)
++		{
++			if (world.getParameters().getInt("stage", 0) != requiredStage)
++			{
++				return false;
++			}
++			final int kills = world.getParameters().getInt("stageKills", 0) + 1;
++			if (kills < FLOOD_KILLS)
++			{
++				world.getParameters().set("stageKills", kills);
++				return false;
++			}
++			world.getParameters().set("stageKills", 0);
++			world.getParameters().set("stage", requiredStage + 1);
+ 			world.broadcastPacket(new OnEventTrigger(floodStage, true));
++			// Физика плавания включается одновременно с настоящим затоплением.
++			waterZone.setEnabled(true, world.getId());
+ 			if (message != null)
+ 			{
+ 				world.broadcastPacket(new ExShowScreenMessage(message, ExShowScreenMessage.BOTTOM_RIGHT, 10000, false));
+ 			}
+-			
+-			world.getParameters().set("stage", currentStage + 1);
+ 			if (despawnGroup != null)
+ 			{
+ 				world.despawnGroup(despawnGroup);
+ 			}
+-			
+ 			if (spawnGroup != null)
+ 			{
+ 				world.spawnGroup(spawnGroup);
+ 			}
+-			
+ 			sendEarthquake(world);
++			return true;
+ 		}
+ 	}
+ 	

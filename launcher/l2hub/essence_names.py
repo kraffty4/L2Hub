@@ -37,6 +37,22 @@ _ZONE_TITLES = {
 _MAP_ZONE_TITLES = {
     1639087: _ZONE_TITLES[35],
     1639089: ("Ironheart Fortress' Supply Depot", "База Снабжения Крепости Железного Сердца"),
+    1180295: _ZONE_TITLES[26],
+    1180298: _ZONE_TITLES[26],
+    1507412: ("Tower of Insolence (1st Floor)", "Башня Дерзости (1-й этаж)"),
+    1507413: ("Tower of Insolence (2nd Floor)", "Башня Дерзости (2-й этаж)"),
+    1507414: ("Tower of Insolence (3rd Floor)", "Башня Дерзости (3-й этаж)"),
+    1507415: ("Tower of Insolence (4th Floor)", "Башня Дерзости (4-й этаж)"),
+    1507416: ("Tower of Insolence (5th Floor)", "Башня Дерзости (5-й этаж)"),
+    1507417: ("Tower of Insolence (6th Floor)", "Башня Дерзости (6-й этаж)"),
+    1507418: ("Tower of Insolence (7th Floor)", "Башня Дерзости (7-й этаж)"),
+    1507419: ("Tower of Insolence (8th Floor)", "Башня Дерзости (8-й этаж)"),
+    1507420: ("Tower of Insolence (9th Floor)", "Башня Дерзости (9-й этаж)"),
+    1507407: ("Tower of Insolence (10th Floor)", "Башня Дерзости (10-й этаж)"),
+    1507408: ("Tower of Insolence (11th Floor)", "Башня Дерзости (11-й этаж)"),
+    1507409: ("Tower of Insolence (12th Floor)", "Башня Дерзости (12-й этаж)"),
+    1507410: ("Tower of Insolence (13th Floor)", "Башня Дерзости (13-й этаж)"),
+    1507411: ("Tower of Insolence (14th Floor)", "Башня Дерзости (14-й этаж)"),
 }
 _INSTANCE_ZONE_TITLES = {
     1032: _ZONE_TITLES[35],
@@ -98,6 +114,47 @@ def _npc_rows(data: bytes) -> dict:
 
 def npc_names(data: bytes) -> dict[int, str]:
     return {npc_id: name for npc_id, ((name, _), _, _) in _npc_rows(data).items() if _CYRILLIC.search(name)}
+
+
+def _action_rows(data: bytes):
+    reader = _Reader(data)
+    rows = {}
+    try:
+        for _ in range(reader.count(26)):
+            start = reader.offset
+            action_id = _UINT.unpack(reader.read(4))[0]
+            if action_id in rows:
+                raise ValueError("повторный ID в ActionName")
+            reader.read(5)
+            reader.read(reader.count(4, compact=True) * 4)
+            header = data[start:reader.offset]
+            name = reader.string()
+            resource = reader.read(8)
+            description = reader.string()
+            start = reader.offset
+            reader.read(2)
+            reader.read(reader.count(4, compact=True) * 4)
+            reader.read(4)
+            rows[action_id] = (header, name, resource, description, data[start:reader.offset])
+    except IndexError as exc:
+        raise ValueError("файл ActionName обрезан") from exc
+    reader.finish()
+    return rows
+
+
+def translate_action_names(baseline: bytes, russian: bytes) -> bytes:
+    """Русские подписи действий с исходными индексами иконок и служебными полями клиента 542."""
+    base = _action_rows(baseline)
+    donor = _action_rows(russian)
+    result = bytearray(baseline[:4])
+    for action_id, (header, name, resource, description, tail) in base.items():
+        translated = donor.get(action_id)
+        result.extend(header)
+        result.extend(translated[1][1] if translated and _CYRILLIC.search(translated[1][0]) else name[1])
+        result.extend(resource)
+        result.extend(translated[3][1] if translated and _CYRILLIC.search(translated[3][0]) else description[1])
+        result.extend(tail)
+    return bytes(result) + _FOOTER
 
 
 def translate_npc_names(baseline: bytes, russian: bytes) -> bytes:

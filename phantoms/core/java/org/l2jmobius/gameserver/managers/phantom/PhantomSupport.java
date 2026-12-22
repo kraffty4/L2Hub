@@ -861,6 +861,10 @@ final class PhantomSupport
 		state.buffAttempts.clear();
 		state.refreshed.clear();
 		state.refreshUntil = System.currentTimeMillis() + REFRESH_TIME;
+		if (professionTemplate(phantom) != null)
+		{
+			PhantomCompat.professionPartyBuffProgress(phantom, false);
+		}
 		if (PhantomCompat.usesManualCompanionBuffsInPeace() && phantom.isSitting())
 		{
 			phantom.standUp();
@@ -1434,13 +1438,15 @@ final class PhantomSupport
 			final boolean missing = recipients.stream().anyMatch(ally -> manual
 				? !state.refreshed.contains(((long) ally.getObjectId() << 32) | effectId)
 				: (ally.getEffectList().getBuffInfoBySkillId(effectId) == null));
-			if (!missing)
+			if (!missing || !PhantomCompat.professionBuffFits(phantom, skill) ||
+				recipients.stream().anyMatch(ally -> !PhantomCompat.professionBuffFits(ally, aura.effect())))
 			{
 				continue;
 			}
 			final var previousTarget = phantom.getTarget();
 			if (cast(state, phantom, skill, phantom, now))
 			{
+				PhantomCompat.professionPartyBuffProgress(phantom, false);
 				if (manual)
 				{
 					for (Player ally : recipients)
@@ -1519,6 +1525,7 @@ final class PhantomSupport
 			}
 		}
 		state.refreshUntil = 0;
+		PhantomCompat.professionPartyBuffProgress(phantom, true);
 		return false;
 	}
 
@@ -1533,6 +1540,11 @@ final class PhantomSupport
 			state.buffAttempts.remove(key);
 			return false;
 		}
+		if (!PhantomCompat.professionBuffFits(ally, skill) || ((scope == BuffTarget.AREA) &&
+			PhantomCompat.professionAreaRecipients(phantom, skill).stream().anyMatch(recipient -> !PhantomCompat.professionBuffFits(recipient, skill))))
+		{
+			return false;
+		}
 		final long[] attempt = state.buffAttempts.computeIfAbsent(key, id -> new long[2]);
 		if (now < attempt[1])
 		{
@@ -1543,6 +1555,7 @@ final class PhantomSupport
 		final var previousTarget = phantom.getTarget();
 		if (cast(state, phantom, skill, target, now))
 		{
+			PhantomCompat.professionPartyBuffProgress(phantom, false);
 			if (manual)
 			{
 				state.refreshed.add(key);

@@ -178,14 +178,30 @@ public class PhantomManager
 	 */
 	public synchronized Player spawn(PhantomTemplate template, Location location, int requestedLevel)
 	{
+		return spawn(template, location, requestedLevel, null);
+	}
+
+	synchronized Player spawn(PhantomTemplate template, Location location, int requestedLevel, Player professionOwner)
+	{
 		final int level = Math.max(1, Math.min(requestedLevel, PlayerConfig.PLAYER_MAXIMUM_LEVEL - 1));
 		Player phantom = getPhantom(template);
 		if (phantom != null)
 		{
 			PhantomOutfit.build(phantom, template, template.getProfession() == null ? level : Math.max(level, phantom.getLevel()));
+			if (professionOwner != null)
+			{
+				PhantomCompat.prepareProfessionSummon(phantom, professionOwner);
+			}
 			phantom.storeMe();
 			phantom.setHeading(location.getHeading());
-			phantom.teleToLocation(location, false);
+			if (professionOwner != null)
+			{
+				PhantomCompat.teleportProfessionSummon(phantom, professionOwner, location);
+			}
+			else
+			{
+				phantom.teleToLocation(location, false);
+			}
 			phantom.broadcastUserInfo();
 			setActive(template.getName(), true);
 			return phantom;
@@ -205,6 +221,10 @@ public class PhantomManager
 
 		phantom.setOnlineStatus(true, false);
 		PhantomOutfit.build(phantom, template, template.getProfession() == null ? level : Math.max(level, phantom.getLevel()));
+		if (professionOwner != null)
+		{
+			PhantomCompat.prepareProfessionSummon(phantom, professionOwner);
+		}
 		phantom.storeMe();
 		enterWorld(phantom, template, location);
 		setActive(template.getName(), true);

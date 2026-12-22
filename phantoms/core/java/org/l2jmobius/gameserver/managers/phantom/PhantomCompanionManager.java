@@ -153,6 +153,7 @@ public class PhantomCompanionManager
 		Location lastDestination;
 		int lastX;
 		int lastY;
+		int lastZ;
 		int stuckTicks;
 		// События для реплик (этап 4): что было в прошлый тик.
 		int ownerLevel;
@@ -247,7 +248,7 @@ public class PhantomCompanionManager
 			return template.getName() + tr(" — не напарник, качается сам.");
 		}
 
-		if (owner.isDead() || owner.isInOlympiadMode() || owner.isJailed() || (owner.getInstanceId() != 0))
+		if (owner.isDead() || owner.isInOlympiadMode() || owner.isJailed() || ((template.getProfession() == null) && (owner.getInstanceId() != 0)))
 		{
 			return tr("Сейчас позвать нельзя: ты мёртв, на олимпиаде, в тюрьме или в инстансе.");
 		}
@@ -285,7 +286,9 @@ public class PhantomCompanionManager
 		companion.huntEmptySince = 0;
 		_companions.put(key(template.getName()), companion);
 
-		final Player phantom = PhantomManager.getInstance().spawn(template, slot(owner, slotIndex(companion)), owner.getLevel());
+		final Location summonSlot = slot(owner, slotIndex(companion));
+		final Location summonLocation = template.getProfession() != null ? PhantomCompat.professionSummonLocation(owner, summonSlot) : summonSlot;
+		final Player phantom = PhantomManager.getInstance().spawn(template, summonLocation, owner.getLevel(), template.getProfession() != null ? owner : null);
 		if (phantom == null)
 		{
 			_companions.remove(key(template.getName()));
@@ -332,7 +335,7 @@ public class PhantomCompanionManager
 		{
 			return tr("Напарники выключены (EnablePhantoms в Phantoms.ini).");
 		}
-		if (owner.isDead() || owner.isInOlympiadMode() || owner.isJailed() || (owner.getInstanceId() != 0))
+		if (owner.isDead() || owner.isInOlympiadMode() || owner.isJailed() || !PhantomCompat.canSummonProfessionHere(owner))
 		{
 			return tr("Сейчас позвать нельзя: ты мёртв, на олимпиаде, в тюрьме или в инстансе.");
 		}
@@ -395,6 +398,23 @@ public class PhantomCompanionManager
 			}
 		}
 		return names;
+	}
+
+	/** В особую зону охоты игрок входит один: прежние личные помощники освобождают его квоту сразу. */
+	public synchronized void leaveForSpecialZone(Player owner)
+	{
+		owner.leaveParty();
+		if (PhantomsConfig.PHANTOMS_ENABLED)
+		{
+			for (String name : ownedBy(owner))
+			{
+				final PhantomTemplate template = PhantomData.getInstance().getTemplate(name);
+				if (template != null)
+				{
+					dismiss(owner, template, true);
+				}
+			}
+		}
 	}
 
 	/**
@@ -1470,7 +1490,8 @@ public class PhantomCompanionManager
 				{
 					if (beginProfessionAssist(companion, phantom, assistEnemy))
 					{
-						if (!PhantomSupport.combatBuff(phantom, template, enemy, now))
+						if (!rejoinForCombat(companion, phantom, anchor, enemy, catchUpByTeleport)
+							&& !PhantomSupport.combatBuff(phantom, template, enemy, now))
 						{
 							attack(phantom, enemy, true);
 						}
@@ -1515,7 +1536,7 @@ public class PhantomCompanionManager
 		}
 		else
 		{
-			follow(companion, phantom, anchor, slotIndex, catchUpByTeleport);
+			follow(companion, phantom, anchor, slotIndex, profession, catchUpByTeleport);
 		}
 	}
 
@@ -1716,6 +1737,10 @@ public class PhantomCompanionManager
 	{
 		final Party party = phantom.getParty();
 		final Player leader = party == null ? null : party.getLeader();
+		if (PhantomCompat.professionUsesOwnerAnchor(phantom, owner, leader))
+		{
+			return owner;
+		}
 		return ((leader != null) && leader.isOnline() && !leader.isFakePlayer()) ? leader : owner;
 	}
 
@@ -1733,7 +1758,7 @@ public class PhantomCompanionManager
 		}
 
 		final Party party = player.getParty();
-		if ((party == null) || (party.getLeader() != player))
+		if (party == null)
 		{
 			return;
 		}
@@ -1741,7 +1766,8 @@ public class PhantomCompanionManager
 		{
 			final Companion companion = _companions.get(key(member.getName()));
 			final PhantomTemplate template = companion == null ? null : PhantomData.getInstance().getTemplate(companion.name);
-			if ((template != null) && (template.getProfession() != null))
+			if ((template != null) && (template.getProfession() != null)
+				&& ((party.getLeader() == player) || ((companion.ownerId == player.getObjectId()) && PhantomCompat.professionUsesOwnerAnchor(member, player, party.getLeader()))))
 			{
 				companion.leaderTeleport.set(player);
 				PACES.remove(member.getObjectId());
@@ -1755,7 +1781,8 @@ public class PhantomCompanionManager
 		final boolean differentInstance = phantom.getInstanceId() != leader.getInstanceId();
 		final Player justTeleported = companion.leaderTeleport.getAndSet(null);
 		final boolean stay = companion.mode == Mode.STAY;
-		if (stay && (!differentInstance || (leader.getInstanceId() != 0)))
+		final boolean timedZoneTransition = PhantomCompat.professionTimedZoneTransition(phantom, leader);
+		if (stay && !timedZoneTransition && (!differentInstance || (leader.getInstanceId() != 0)))
 		{
 			return differentInstance;
 		}
@@ -1780,7 +1807,7 @@ public class PhantomCompanionManager
 		}
 		companion.waitingForZone = false;
 
-		if (differentInstance || ((justTeleported == leader) && !phantom.isInsideRadius3D(leader, SLOT_DISTANCE + SETTLED_RANGE)))
+		if (differentInstance || timedZoneTransition || ((justTeleported == leader) && !phantom.isInsideRadius3D(leader, SLOT_DISTANCE + SETTLED_RANGE)))
 		{
 			teleportToPartyLeader(companion, phantom, leader, slotIndex);
 			return true;
@@ -1795,7 +1822,7 @@ public class PhantomCompanionManager
 		PACES.remove(phantom.getObjectId());
 		prepareTeleport(phantom);
 		PhantomCompat.teleportProfessionCompanion(phantom, leader, destination);
-		resetFollowPosition(companion, phantom.getX(), phantom.getY());
+		resetFollowPosition(companion, phantom.getX(), phantom.getY(), phantom.getZ());
 		if (companion.mode == Mode.STAY)
 		{
 			companion.stayAt = new Location(phantom.getX(), phantom.getY(), phantom.getZ());
@@ -1810,7 +1837,8 @@ public class PhantomCompanionManager
 		{
 			return null;
 		}
-		final Player leader = party.getLeader();
+		final Player partyLead = party.getLeader();
+		final Player leader = PhantomCompat.professionUsesOwnerAnchor(phantom, owner, partyLead) ? owner : partyLead;
 		return ((leader != null) && leader.isOnline() && !leader.isFakePlayer() && !leader.isAlikeDead()
 			&& !leader.isTeleporting() && (leader.getInstanceId() == phantom.getInstanceId()) && !leader.isInsideZone(ZoneId.PEACE)) ? leader : null;
 	}
@@ -1819,11 +1847,17 @@ public class PhantomCompanionManager
 	{
 		final Party party = phantom.getParty();
 		if ((leader == null) || (party == null) || (leader.getParty() != party) || (enemy.getInstanceId() != phantom.getInstanceId())
-			|| phantom.isInsideZone(ZoneId.PEACE) || !isEnemy(phantom, enemy))
+			|| phantom.isInsideZone(ZoneId.PEACE) || !validEnemy(phantom, enemy))
 		{
 			return false;
 		}
 		final WorldObject selected = leader.getTarget();
+		// Приказ лидера остаётся действительным, пока он видит цель, даже если напарнику нужно обойти препятствие.
+		final GeoEngine geo = GeoEngine.getInstance();
+		if (!geo.canSeeTarget(phantom, enemy) && ((selected != enemy) || !geo.canSeeTarget(leader, enemy)))
+		{
+			return false;
+		}
 		final WorldObject victim = PhantomHunterOutfit.victimOf(enemy);
 		final boolean attackingParty = (victim instanceof Player ally) && party.containsPlayer(ally)
 			&& ((enemy.getAI().getIntention() == Intention.ATTACK) || enemy.isInCombat());
@@ -2149,8 +2183,13 @@ public class PhantomCompanionManager
 
 	private static boolean isEnemy(Player phantom, Monster monster, PhantomFarParty scan)
 	{
-		return !monster.isAlikeDead() && !monster.isFakePlayer() && monster.isAutoAttackable(phantom) && !monster.isInsideZone(ZoneId.PEACE) &&
+		return validEnemy(phantom, monster) &&
 			(scan == null ? GeoEngine.getInstance().canSeeTarget(phantom, monster) : scan.visible(phantom, monster));
+	}
+
+	private static boolean validEnemy(Player phantom, Monster monster)
+	{
+		return !monster.isAlikeDead() && !monster.isFakePlayer() && monster.isAutoAttackable(phantom) && !monster.isInsideZone(ZoneId.PEACE);
 	}
 
 	/**
@@ -2206,6 +2245,16 @@ public class PhantomCompanionManager
 		if (phantom.getTarget() != target)
 		{
 			phantom.setTarget(target);
+		}
+		// При закрытой видимости штатная атака отменяет намерение. Нужен обычный путь к цели.
+		if (professionAssist && !GeoEngine.getInstance().canSeeTarget(phantom, target))
+		{
+			if (!phantom.isMoving())
+			{
+				phantom.setRunning();
+				phantom.getAI().setIntentionMoveTo(target);
+			}
+			return;
 		}
 
 		if (caster && !melee)
@@ -2477,6 +2526,10 @@ public class PhantomCompanionManager
 	{
 		final PhantomTemplate template = PhantomData.getInstance().getTemplate(phantom.getName());
 		final boolean profession = (template != null) && (template.getProfession() != null);
+		if (profession && !GeoEngine.getInstance().canSeeTarget(phantom, enemy))
+		{
+			return false;
+		}
 		for (Integer skillId : phantom.getAutoUseSettings().getAutoSkills())
 		{
 			final Skill skill = phantom.getKnownSkill(profession ? PhantomCompat.professionSkillId(phantom, skillId) : skillId);
@@ -2598,7 +2651,7 @@ public class PhantomCompanionManager
 		phantom.getAI().setIntentionActive();
 	}
 
-	private static void follow(Companion companion, Player phantom, Player owner, int slotIndex, boolean catchUpByTeleport)
+	private static void follow(Companion companion, Player phantom, Player owner, int slotIndex, boolean profession, boolean catchUpByTeleport)
 	{
 		// Сидя не ходят: сначала встать (иначе счётчик «застрял» телепортировал бы его каждые 4 секунды).
 		if (phantom.isSitting())
@@ -2607,15 +2660,68 @@ public class PhantomCompanionManager
 			return;
 		}
 
-		final Location slot = slot(owner, slotIndex);
-		if (phantom.calculateDistance2D(slot) <= SETTLED_RANGE)
+		final boolean swimming = profession && PhantomCompat.professionSwims(phantom);
+		final Location groundSlot = slot(owner, slotIndex);
+		if (profession && !swimming && !PhantomCompat.professionSwims(owner))
+		{
+			final GeoEngine geo = GeoEngine.getInstance();
+			if (!PhantomPath.hasFloor(geo, owner.getX(), owner.getY(), owner.getZ()))
+			{
+				return;
+			}
+			final int floor = geo.getHeight(owner.getX(), owner.getY(), owner.getZ());
+			final boolean validHeight = Math.abs(floor - owner.getZ()) <= 150;
+			// На обрыве клиент иногда сообщает высоту далеко от геодаты. Идём по доступному слою без телепорта к такой высоте.
+			final Location position = validHeight && (Math.abs(groundSlot.getZ() - floor) <= 150) ? groundSlot : new Location(owner.getX(), owner.getY(), floor, owner.getHeading());
+			moveToPosition(companion, phantom, position, true, SETTLED_RANGE, catchUpByTeleport && validHeight);
+			return;
+		}
+		final Location slot = swimming && PhantomCompat.professionSwims(owner) ? PhantomCompat.professionSwimmingSlot(phantom, owner, groundSlot) : groundSlot;
+		moveToPosition(companion, phantom, slot, swimming, SETTLED_RANGE, catchUpByTeleport);
+	}
+
+	/** Если цель скрыта от напарника рельефом, вернуться туда, откуда лидер видит цель. */
+	private static boolean rejoinForCombat(Companion companion, Player phantom, Player leader, Creature enemy, boolean catchUpByTeleport)
+	{
+		final GeoEngine geo = GeoEngine.getInstance();
+		if (geo.canSeeTarget(phantom, enemy) || !geo.canSeeTarget(leader, enemy))
+		{
+			return false;
+		}
+		final boolean swimming = PhantomCompat.professionSwims(leader);
+		if (!swimming && !PhantomPath.hasFloor(geo, leader.getX(), leader.getY(), leader.getZ()))
+		{
+			return false;
+		}
+		final int z = swimming ? leader.getZ() : geo.getHeight(leader.getX(), leader.getY(), leader.getZ());
+		final Location position = new Location(leader.getX(), leader.getY(), z, leader.getHeading());
+		if (Math.hypot(phantom.calculateDistance2D(position), phantom.getZ() - z) <= 16)
+		{
+			return false;
+		}
+		if (phantom.isSitting())
+		{
+			phantom.standUp();
+			return true;
+		}
+		PACES.remove(phantom.getObjectId());
+		// При несовпадении высоты клиента с полом геодаты допускается движение, но не телепорт на другой слой.
+		moveToPosition(companion, phantom, position, true, 16, catchUpByTeleport && !swimming && (Math.abs(z - leader.getZ()) <= 150));
+		return true;
+	}
+
+	private static void moveToPosition(Companion companion, Player phantom, Location slot, boolean vertical, int settledRange, boolean catchUpByTeleport)
+	{
+		final double distance = phantom.calculateDistance2D(slot);
+		if ((vertical ? Math.hypot(distance, phantom.getZ() - slot.getZ()) : distance) <= settledRange)
 		{
 			companion.stuckTicks = 0;
 			companion.lastDestination = null;
 		}
 		else
 		{
-			final boolean barelyMoved = (Math.abs(phantom.getX() - companion.lastX) + Math.abs(phantom.getY() - companion.lastY)) < 20;
+			final int movement = Math.abs(phantom.getX() - companion.lastX) + Math.abs(phantom.getY() - companion.lastY);
+			final boolean barelyMoved = (movement + (vertical ? Math.abs(phantom.getZ() - companion.lastZ) : 0)) < 20;
 			companion.stuckTicks = barelyMoved ? companion.stuckTicks + 1 : 0;
 			if (companion.stuckTicks >= STUCK_TICKS)
 			{
@@ -2628,7 +2734,10 @@ public class PhantomCompanionManager
 				companion.lastDestination = null;
 			}
 
-			if (!phantom.isMoving() || (companion.lastDestination == null) || (Math.hypot(companion.lastDestination.getX() - slot.getX(), companion.lastDestination.getY() - slot.getY()) > REPATH_DELTA))
+			final Location previous = companion.lastDestination;
+			final double horizontalChange = previous == null ? 0 : Math.hypot(previous.getX() - slot.getX(), previous.getY() - slot.getY());
+			final double destinationChange = vertical && (previous != null) ? Math.hypot(horizontalChange, previous.getZ() - slot.getZ()) : horizontalChange;
+			if (!phantom.isMoving() || (previous == null) || (destinationChange > REPATH_DELTA))
 			{
 				phantom.setRunning();
 				phantom.getAI().setIntentionMoveTo(slot);
@@ -2637,6 +2746,7 @@ public class PhantomCompanionManager
 		}
 		companion.lastX = phantom.getX();
 		companion.lastY = phantom.getY();
+		companion.lastZ = phantom.getZ();
 	}
 
 	private static void hold(Companion companion, Player phantom)
@@ -2701,7 +2811,7 @@ public class PhantomCompanionManager
 	{
 		prepareTeleport(phantom);
 		phantom.teleToLocation(location, false);
-		resetFollowPosition(companion, location.getX(), location.getY());
+		resetFollowPosition(companion, location.getX(), location.getY(), location.getZ());
 	}
 
 	private static void prepareTeleport(Player phantom)
@@ -2711,12 +2821,13 @@ public class PhantomCompanionManager
 		phantom.setTarget(null);
 	}
 
-	private static void resetFollowPosition(Companion companion, int x, int y)
+	private static void resetFollowPosition(Companion companion, int x, int y, int z)
 	{
 		companion.stuckTicks = 0;
 		companion.lastDestination = null;
 		companion.lastX = x;
 		companion.lastY = y;
+		companion.lastZ = z;
 	}
 
 	/**
@@ -3392,6 +3503,40 @@ public class PhantomCompanionManager
 			Thread.sleep(500);
 		}
 		return false;
+	}
+
+	/** В уже допущенную владельцу общую зону переносим только нанятых им профессиональных напарников. */
+	public synchronized void enterSharedSpecialZone(Player owner)
+	{
+		final Party party = owner.getParty();
+		if (party == null)
+		{
+			return;
+		}
+		for (Player member : party.getMembers())
+		{
+			final Companion companion = _companions.get(key(member.getName()));
+			final PhantomTemplate template = companion == null ? null : PhantomData.getInstance().getTemplate(companion.name);
+			if ((template == null) || (template.getProfession() == null) || (companion.ownerId != owner.getObjectId()) || !member.isOnline() || !PhantomManager.getInstance().isPhantom(member))
+			{
+				continue;
+			}
+			PhantomCompat.prepareProfessionSummon(member, owner);
+			if (PhantomCompat.canFollowProfessionTravel(member, owner))
+			{
+				companion.leaderTeleport.set(null);
+				companion.waitingForZone = false;
+				teleportToPartyLeader(companion, member, owner, slotIndex(companion));
+			}
+		}
+	}
+
+	/** Владелец зарегистрированного личного напарника (в том числе во время его появления в мире). */
+	public Player professionOwner(Player phantom)
+	{
+		final Companion companion = _companions.get(key(phantom.getName()));
+		final PhantomTemplate template = companion == null ? null : PhantomData.getInstance().getTemplate(companion.name);
+		return (template != null) && (template.getProfession() != null) ? World.getPlayer(companion.ownerId) : null;
 	}
 
 	public static PhantomCompanionManager getInstance()

@@ -1,0 +1,362 @@
+--- a/dist/game/data/spawns/LimitedZones/TowerOfInsolence.xml
++++ b/dist/game/data/spawns/LimitedZones/TowerOfInsolence.xml
+@@ -3,6 +3,7 @@
+ 	<spawn name="TOI_NPCs">
+ 		<group>
+ 			<npc id="34119" x="112800" y="16215" z="-5104" heading="38030" /> <!-- Stone - Collector -->
++			<npc id="31862" x="112747" y="14163" z="10075" heading="0" respawnTime="60sec" /> <!-- Angelic Vortex -->
+ 		</group>
+ 	</spawn>
+ 	<spawn name="ID_225(60-63)">
+--- a/java/org/l2jmobius/gameserver/entity/actor/templates/NpcTemplate.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/templates/NpcTemplate.java
+@@ -28,6 +28,7 @@
+ import java.util.logging.Logger;
+ 
+ import org.l2jmobius.commons.util.Rnd;
++import org.l2jmobius.gameserver.config.GrandBossConfig;
+ import org.l2jmobius.gameserver.config.NpcConfig;
+ import org.l2jmobius.gameserver.config.RatesConfig;
+ import org.l2jmobius.gameserver.config.custom.ChampionMonstersConfig;
+@@ -285,6 +286,11 @@
+ 				}
+ 			}
+ 		}
++		// Эпики малого мира: фактический запас HP Баюма для небольшой группы.
++		if (GrandBossConfig.SMALL_WORLD_EPICS && (_id == 29020))
++		{
++			_baseValues.put(Stat.MAX_HP, getBaseHpMax() * 0.4);
++		}
+ 	}
+ 	
+ 	public int getId()
+--- a/java/org/l2jmobius/gameserver/entity/actor/Creature.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
+@@ -50,6 +50,7 @@
+ import org.l2jmobius.gameserver.cache.RelationCache;
+ import org.l2jmobius.gameserver.config.FeatureConfig;
+ import org.l2jmobius.gameserver.config.GeoEngineConfig;
++import org.l2jmobius.gameserver.config.GrandBossConfig;
+ import org.l2jmobius.gameserver.config.NpcConfig;
+ import org.l2jmobius.gameserver.config.PlayerConfig;
+ import org.l2jmobius.gameserver.config.PvpConfig;
+@@ -5305,6 +5306,11 @@
+ 	public void reduceCurrentHp(double amountValue, Creature attacker, Skill skill, boolean isDOT, boolean directlyToHp, boolean critical, boolean reflect)
+ 	{
+ 		double amount = amountValue;
++		// Уменьшаем реальный урон всех атак Баюма в малом мире, включая умения.
++		if (GrandBossConfig.SMALL_WORLD_EPICS && (amount > 0) && (attacker != null) && attacker.isNpc() && (attacker.getId() == 29020))
++		{
++			amount *= 0.5;
++		}
+ 		
+ 		// Auto attacks make you stand up.
+ 		if (isPlayer() && asPlayer().isFakeDeath() && PlayerConfig.FAKE_DEATH_DAMAGE_STAND && (amount > 0))
+--- a/java/org/l2jmobius/gameserver/managers/GrandBossManager.java
++++ b/java/org/l2jmobius/gameserver/managers/GrandBossManager.java
+@@ -124,6 +124,24 @@
+ 		updateDb(bossId, true);
+ 	}
+ 	
++	/** Сохраняет время следующего рейда вместе со статусом, в том числе когда объект босса ещё не создан. */
++	public void setStatusAndRespawn(int bossId, int status, long respawnTime)
++	{
++		_bossStatus.put(bossId, status);
++		_storedInfo.get(bossId).set("respawn_time", respawnTime);
++		try (Connection con = DatabaseFactory.getConnection(); PreparedStatement ps = con.prepareStatement("UPDATE grandboss_data SET status = ?, respawn_time = ? WHERE boss_id = ?"))
++		{
++			ps.setInt(1, status);
++			ps.setLong(2, respawnTime);
++			ps.setInt(3, bossId);
++			ps.executeUpdate();
++		}
++		catch (SQLException e)
++		{
++			LOGGER.log(Level.WARNING, getClass().getSimpleName() + ": Failed to save boss raid schedule " + bossId, e);
++		}
++	}
++	
+ 	/**
+ 	 * Adds a GrandBoss to the list of bosses.
+ 	 * @param boss
+--- a/dist/game/data/scripts/ai/bosses/Baium/Baium.java
++++ b/dist/game/data/scripts/ai/bosses/Baium/Baium.java
+@@ -20,6 +20,10 @@
+  */
+ package ai.bosses.Baium;
+ 
++import java.time.Duration;
++import java.time.LocalTime;
++import java.time.ZonedDateTime;
++import java.util.List;
+ import java.util.logging.Logger;
+ 
+ import org.l2jmobius.commons.time.TimeUtil;
+@@ -34,6 +38,7 @@
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.actor.enums.player.MountType;
+ import org.l2jmobius.gameserver.entity.actor.instance.GrandBoss;
++import org.l2jmobius.gameserver.entity.instancezone.SmallWorldDungeonGroups;
+ import org.l2jmobius.gameserver.entity.zone.type.NoRestartZone;
+ import org.l2jmobius.gameserver.managers.GrandBossManager;
+ import org.l2jmobius.gameserver.managers.ZoneManager;
+@@ -76,7 +81,6 @@
+ 	private static final int TELEPORT_CUBE_NPC_ID = 31842; // Teleport Cube Exit
+ 	
+ 	// Item definitions.
+-	private static final int BLOODED_FABRIC_ITEM_ID = 4295;
+ 	
+ 	// Skill templates.
+ 	private static final SkillHolder SKILL_BAIUM_ATTACK = new SkillHolder(4127, 1); // Baium: General Attack.
+@@ -182,13 +186,17 @@
+ 		switch (currentStatus)
+ 		{
+ 			case STATUS_WAITING:
+-			{
+-				setStatus(STATUS_ALIVE);
+-				break;
+-			}
+ 			case STATUS_ALIVE:
+ 			{
+-				addSpawn(BAIUM_STONE_NPC_ID, LOCATION_BAIUM_SPAWN, false, 0);
++				if (!GrandBossConfig.SMALL_WORLD_EPICS && (storedRespawnTime == 0))
++				{
++					scheduleRaid(nextRaidDelay());
++				}
++				else
++				{
++					setStatus(STATUS_ALIVE);
++					addSpawn(BAIUM_STONE_NPC_ID, LOCATION_BAIUM_SPAWN, false, 0);
++				}
+ 				break;
+ 			}
+ 			case STATUS_IN_FIGHT:
+@@ -215,6 +223,10 @@
+ 				{
+ 					startQuestTimer(EVENT_CLEAR_STATUS, remainingDelay, null, null);
+ 				}
++				else if (!GrandBossConfig.SMALL_WORLD_EPICS && (storedRespawnTime == 0))
++				{
++					scheduleRaid(nextRaidDelay());
++				}
+ 				else
+ 				{
+ 					notifyEvent(EVENT_CLEAR_STATUS, null, null);
+@@ -245,27 +257,7 @@
+ 			// Player entry and exit handling.
+ 			case EVENT_ENTER:
+ 			{
+-				String htmlResponse = null;
+-				final int baiumStatus = getStatus();
+-				
+-				if (baiumStatus == STATUS_DEAD)
+-				{
+-					htmlResponse = "31862-03.html";
+-				}
+-				else if (baiumStatus == STATUS_IN_FIGHT)
+-				{
+-					htmlResponse = "31862-02.html";
+-				}
+-				else if (!hasQuestItems(player, BLOODED_FABRIC_ITEM_ID))
+-				{
+-					htmlResponse = "31862-01.html";
+-				}
+-				else
+-				{
+-					takeItems(player, BLOODED_FABRIC_ITEM_ID, 1);
+-					player.teleToLocation(LOCATION_TELEPORT_IN);
+-				}
+-				return htmlResponse;
++				return enterRaid(npc, player);
+ 			}
+ 			case EVENT_EXIT:
+ 			{
+@@ -356,7 +348,7 @@
+ 					BAIUM_RIM_ZONE.broadcastPacket(new SocialAction(npc.getObjectId(), 1));
+ 					npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.HOW_DARE_YOU_WAKE_ME_UP_NOW_YOU_SHALL_DIE, player.getName());
+ 					npc.setTarget(player);
+-					npc.doCast(SKILL_BAIUM_PRESENT.getSkill());
++					npc.doCast((GrandBossConfig.SMALL_WORLD_EPICS ? SKILL_BAIUM_ATTACK : SKILL_BAIUM_PRESENT).getSkill());
+ 				}
+ 				
+ 				for (Player insidePlayer : BAIUM_RIM_ZONE.getPlayersInside())
+@@ -679,19 +671,13 @@
+ 			return;
+ 		}
+ 		
+-		setStatus(STATUS_DEAD);
+ 		addSpawn(TELEPORT_CUBE_NPC_ID, LOCATION_TELEPORT_CUBE, false, TELEPORT_CUBE_LIFETIME_MILLIS);
+ 		BAIUM_RIM_ZONE.broadcastPacket(new PlaySound("BS01_D"));
+ 		
+-		final long baseIntervalMillis = GrandBossConfig.BAIUM_SPAWN_INTERVAL * 3600000L;
+-		final long randomRangeMillis = GrandBossConfig.BAIUM_SPAWN_RANDOM * 3600000L;
+-		final long respawnDelayMillis = baseIntervalMillis + getRandom(-randomRangeMillis, randomRangeMillis);
+-		final long nextRespawnTime = System.currentTimeMillis() + respawnDelayMillis;
+-		
+-		LOGGER.info("Baium will respawn at: " + TimeUtil.getDateTimeString(nextRespawnTime));
+-		
+-		setRespawn(respawnDelayMillis);
+-		startQuestTimer(EVENT_CLEAR_STATUS, respawnDelayMillis, null, null);
++		final long normalDelay = nextRaidDelay();
++		final long respawnDelay = GrandBossConfig.SMALL_WORLD_EPICS ? Math.max(TELEPORT_CUBE_LIFETIME_MILLIS + 1000L,
++			Math.round(normalDelay * GrandBossConfig.SMALL_WORLD_EPICS_INTERVAL_PERCENT / 100d)) : normalDelay;
++		scheduleRaid(respawnDelay);
+ 		startQuestTimer(EVENT_CLEAR_ZONE, TELEPORT_CUBE_LIFETIME_MILLIS, null, null);
+ 		cancelQuestTimer(EVENT_CHECK_ATTACK, npc, null);
+ 		cancelQuestTimers(EVENT_SELECT_TARGET);
+@@ -837,6 +823,67 @@
+ 		GrandBossManager.getInstance().addBoss(grandBoss);
+ 	}
+ 	
++	/** Малый мир использует существующий порог группы, в обычном режиме нужен командный канал. */
++	private String enterRaid(Npc npc, Player player)
++	{
++		if ((npc == null) || (player == null) || (npc.getId() != ANGELIC_VORTEX_NPC_ID) || !npc.isSpawned() ||
++			(player.getInstanceId() != npc.getInstanceId()) || !player.isInsideRadius3D(npc, Npc.INTERACTION_DISTANCE))
++		{
++			return null;
++		}
++		if (getStatus() == STATUS_DEAD)
++		{
++			return "31862-03.html";
++		}
++		final var group = SmallWorldDungeonGroups.groupFor(player);
++		if ((group == null) || !group.isLeader(player) || (GrandBossConfig.SMALL_WORLD_EPICS && (group.getMemberCount() < GrandBossConfig.SMALL_WORLD_EPICS_MIN_PLAYERS)))
++		{
++			return GrandBossConfig.SMALL_WORLD_EPICS ? "31862-05.html" : "31862-06.html";
++		}
++		final List<Player> members = List.copyOf(group.getMembers());
++		for (Player member : members)
++		{
++			if (!member.isOnline() || member.isAlikeDead() || member.isTeleporting() || (member.getInstanceId() != npc.getInstanceId()) ||
++				(!BAIUM_RIM_ZONE.isInsideZone(member) && !member.isInsideRadius3D(npc, 1000)))
++			{
++				return "31862-07.html";
++			}
++		}
++		for (Player member : members)
++		{
++			if (member.isInsideRadius3D(npc, 1000))
++			{
++				member.teleToLocation(LOCATION_TELEPORT_IN);
++			}
++		}
++		return null;
++	}
++	
++	/** Расписание из карточки зоны клиента 542, по местному времени сервера. */
++	private static long nextRaidDelay()
++	{
++		final ZonedDateTime now = ZonedDateTime.now();
++		final ZonedDateTime afterCleanup = now.plusSeconds(TELEPORT_CUBE_LIFETIME_MILLIS / 1000);
++		ZonedDateTime next = now.toLocalDate().atTime(LocalTime.of(15, 0)).atZone(now.getZone());
++		if (!next.isAfter(afterCleanup))
++		{
++			next = now.toLocalDate().atTime(LocalTime.of(21, 30)).atZone(now.getZone());
++		}
++		if (!next.isAfter(afterCleanup))
++		{
++			next = now.toLocalDate().plusDays(1).atTime(LocalTime.of(15, 0)).atZone(now.getZone());
++		}
++		return Duration.between(now, next).toMillis();
++	}
++	
++	private void scheduleRaid(long delay)
++	{
++		final long respawn = System.currentTimeMillis() + delay;
++		GrandBossManager.getInstance().setStatusAndRespawn(BAIUM_NPC_ID, STATUS_DEAD, respawn);
++		LOGGER.info("Baium will respawn at: " + TimeUtil.getDateTimeString(respawn));
++		startQuestTimer(EVENT_CLEAR_STATUS, delay, null, null);
++	}
++	
+ 	/**
+ 	 * Updates Baium status in boss manager.<br>
+ 	 * @param status The new status.
+--- /dev/null
++++ b/dist/game/data/scripts/ai/bosses/Baium/31862-05.html
+@@ -0,0 +1,3 @@
++<html><body>Angelic Vortex:<br>
++In the small world, the party or command channel leader can enter with a group that meets the minimum size.
++</body></html>
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/bosses/Baium/31862-05.html
+@@ -0,0 +1,3 @@
++<html><body>Ангельский Вихрь:<br>
++В режиме малого мира войти может лидер группы или командного канала при достаточном числе участников.
++</body></html>
+--- /dev/null
++++ b/dist/game/data/scripts/ai/bosses/Baium/31862-06.html
+@@ -0,0 +1,3 @@
++<html><body>Angelic Vortex:<br>
++The command channel leader must request entry.
++</body></html>
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/bosses/Baium/31862-06.html
+@@ -0,0 +1,3 @@
++<html><body>Ангельский Вихрь:<br>
++Запросить вход может лидер командного канала.
++</body></html>
+--- /dev/null
++++ b/dist/game/data/scripts/ai/bosses/Baium/31862-07.html
+@@ -0,0 +1,3 @@
++<html><body>Angelic Vortex:<br>
++All group members must be alive and near the vortex or already inside the lair.
++</body></html>
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/bosses/Baium/31862-07.html
+@@ -0,0 +1,3 @@
++<html><body>Ангельский Вихрь:<br>
++Все участники группы должны быть живы и находиться рядом с вихрем или уже внутри логова.
++</body></html>
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/bosses/Baium/31862.html
+@@ -0,0 +1,4 @@
++<html><body>Ангельский Вихрь:<br>
++В мерцающем свете видна огромная каменная статуя императора.<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script Baium ENTER">Переместиться в логово Баюма.</button>
++</body></html>
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/bosses/Baium/31862-03.html
+@@ -0,0 +1,4 @@
++<html><body>Ангельский Вихрь:<br>
++Баюм ещё не возродился. Дождитесь следующего рейда.<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass Script Baium 31862-04.html">Спросить о статуе.</button>
++</body></html>
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/ai/bosses/Baium/31862-04.html
+@@ -0,0 +1,3 @@
++<html><body>Ангельский Вихрь:<br>
++Император Баюм был заточён в собственной башне богами. Разбудив его, вы столкнётесь также с ангелами-хранителями.
++</body></html>
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/default/29025.htm
+@@ -0,0 +1,4 @@
++<html><body>Статуя Баюма:<br>
++Назовите имя императора, чтобы пробудить его.<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script Baium WAKE_UP">Разбудить Баюма.</button>
++</body></html>
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/default/31842.htm
+@@ -0,0 +1,3 @@
++<html><body>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h Script Baium EXIT">Вернуться на первый этаж Башни.</button>
++</body></html>
+--- a/dist/game/config/GrandBoss.ini
++++ b/dist/game/config/GrandBoss.ini
+@@ -15,7 +15,8 @@
+ # Baium
+ # ---------------------------------------------------------------------------
+ 
+-# Interval time of Baium. Value is hour. Range 1-480
++# Баюм на 542 появляется в 15:00 и 21:30. В малом мире срок до следующего рейда сокращается по SmallWorldEpicsIntervalPercent.
++# Прежний часовой интервал сохранён для совместимости конфигурации.
+ IntervalOfBaiumSpawn = 168
+ 
+ # Random interval. Range 1-192
+@@ -99,5 +100,5 @@
+ SmallWorldEpicsIntervalPercent = 25
+ # Ожидание Антараса и Валакаса после первого входа, минут.
+ SmallWorldEpicsWaitTime = 5
+-# Порог командного канала для входа к Белету.
++# Порог входа к Белету и в обычную группу к Баюму в малом мире.
+ SmallWorldEpicsMinPlayers = 2

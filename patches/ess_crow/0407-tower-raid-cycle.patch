@@ -1,0 +1,443 @@
+--- a/dist/game/data/scripts/ai/bosses/TowerOfInsolence/RamdalGroup.java
++++ b/dist/game/data/scripts/ai/bosses/TowerOfInsolence/RamdalGroup.java
+@@ -20,7 +20,11 @@
+  */
+ package ai.bosses.TowerOfInsolence;
+ 
+-import org.l2jmobius.commons.time.SchedulingPattern;
++import java.time.ZonedDateTime;
++
++import ai.bosses.Baium.Baium;
++
++import org.l2jmobius.gameserver.managers.GlobalVariablesManager;
+ import org.l2jmobius.gameserver.entity.Location;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+@@ -61,130 +65,141 @@
+ 	private static final Location SHURIEL_LOC = new Location(114243, 14482, 7992);
+ 	private static final Location GALAXIA_LOC = new Location(113430, 14836, 9560);
+ 	
+-	// Misc
+-	private static final String RAMDAL_RESPAWN_PATTERN = "30 16 * * * | 30 21 * * *";
+-	private SchedulingPattern _respawnPattern = null;
++	private static final int[] BOSSES = { RAMDAL, HALLATE, KIEGE, MARDIL, RANKU, KORIM, QUEENDARKNESS, KERNON, RAFAEL, GOLKONDA, MALISHA, SHURIEL, GALAXIA };
++	private static final Location[] LOCATIONS = { RAMDAL_LOC, HALLATE_LOC, KIEGE_LOC, MARDIL_LOC, RANKU_LOC, KORIM_LOC, QUEENDARKNESS_LOC, KERNON_LOC, RAFAEL_LOC, GOLKONDA_LOC, MALISHA_LOC, SHURIEL_LOC, GALAXIA_LOC };
++	private static final String STATE = "L2HubTowerRaid";
++	private static final String UPDATE = "update_tower_raid";
++	private static final long DESPAWN_MARGIN = 60000;
++	private Npc _activeBoss;
+ 	
+ 	public RamdalGroup()
+ 	{
+-		addKillId(RAMDAL, HALLATE, KIEGE, MARDIL, RANKU, KORIM, QUEENDARKNESS, KERNON, RAFAEL, GOLKONDA, MALISHA, SHURIEL, GALAXIA);
+-		
+-		_respawnPattern = new SchedulingPattern(RAMDAL_RESPAWN_PATTERN);
+-		
+-		final long nextRespawnTime = getNextRespawnTime();
+-		if (nextRespawnTime > 0)
+-		{
+-			startQuestTimer("respawn_randal", nextRespawnTime, null, null);
++		addKillId(BOSSES);
++		refresh();
++	}
++	
++	/** Расписание карточки зоны клиента 542, по местному времени сервера. */
++	public static ZonedDateTime cycleStart(ZonedDateTime now)
++	{
++		final ZonedDateTime afternoon = now.toLocalDate().atTime(15, 0).atZone(now.getZone());
++		final ZonedDateTime evening = now.toLocalDate().atTime(21, 30).atZone(now.getZone());
++		if (!now.isBefore(evening))
++		{
++			return evening;
++		}
++		return now.isBefore(afternoon) ? evening.minusDays(1) : afternoon;
++	}
++	
++	public static ZonedDateTime nextCycle(ZonedDateTime now)
++	{
++		final ZonedDateTime start = cycleStart(now);
++		return (start.getHour() == 15) ? start.toLocalDate().atTime(21, 30).atZone(now.getZone()) : start.toLocalDate().plusDays(1).atTime(15, 0).atZone(now.getZone());
++	}
++	
++	// В одной переменной сохраняются начало рейда (секунды) и номер пройденного этапа (0–14).
++	private static long savedState()
++	{
++		return GlobalVariablesManager.getInstance().getLong(STATE, 0);
++	}
++	
++	private static void saveStage(ZonedDateTime start, int stage)
++	{
++		GlobalVariablesManager.getInstance().set(STATE, (start.toEpochSecond() * 100) + stage);
++	}
++	
++	public static boolean isBaiumReady()
++	{
++		final ZonedDateTime now = ZonedDateTime.now();
++		return (savedState() == ((cycleStart(now).toEpochSecond() * 100) + BOSSES.length)) &&
++			(now.toInstant().toEpochMilli() < (nextCycle(now).toInstant().toEpochMilli() - DESPAWN_MARGIN));
++	}
++	
++	public static void baiumKilled()
++	{
++		if (isBaiumReady())
++		{
++			saveStage(cycleStart(ZonedDateTime.now()), BOSSES.length + 1);
++		}
++	}
++	
++	private void clearBoss()
++	{
++		if (_activeBoss != null)
++		{
++			_activeBoss.deleteMe();
++			_activeBoss = null;
++		}
++	}
++	
++	private void refresh()
++	{
++		final ZonedDateTime now = ZonedDateTime.now();
++		final ZonedDateTime start = cycleStart(now);
++		final long next = nextCycle(now).toInstant().toEpochMilli();
++		final long end = next - DESPAWN_MARGIN;
++		final long time = now.toInstant().toEpochMilli();
++		clearBoss();
++		if (time >= end)
++		{
++			Baium.resetTowerRaid();
++			startQuestTimer(UPDATE, Math.max(1, next - time), null, null);
++			return;
++		}
++		final long saved = savedState();
++		int stage = (int) (saved % 100);
++		if ((saved / 100 != start.toEpochSecond()) || (stage < 0) || (stage > (BOSSES.length + 1)))
++		{
++			stage = 0;
++			saveStage(start, stage);
++			Baium.resetTowerRaid();
++		}
++		if (stage < BOSSES.length)
++		{
++			_activeBoss = addSpawn(BOSSES[stage], LOCATIONS[stage], false, 0);
++		}
++		else if (stage == BOSSES.length)
++		{
++			Baium.unlockTowerRaid();
++		}
++		startQuestTimer(UPDATE, Math.max(1, end - time), null, null);
++	}
++	
++	@Override
++	public synchronized String onEvent(String event, Npc npc, Player player)
++	{
++		if (UPDATE.equals(event))
++		{
++			refresh();
++		}
++		return super.onEvent(event, npc, player);
++	}
++	
++	@Override
++	public synchronized void onKill(Npc npc, Player killer, boolean isSummon)
++	{
++		if (npc != _activeBoss)
++		{
++			return;
++		}
++		final ZonedDateTime now = ZonedDateTime.now();
++		final ZonedDateTime start = cycleStart(now);
++		final long saved = savedState();
++		final int stage = (int) (saved % 100);
++		_activeBoss = null;
++		if ((saved / 100 != start.toEpochSecond()) || (stage >= BOSSES.length) ||
++			(now.toInstant().toEpochMilli() >= (nextCycle(now).toInstant().toEpochMilli() - DESPAWN_MARGIN)))
++		{
++			return;
++		}
++		saveStage(start, stage + 1);
++		if (stage + 1 < BOSSES.length)
++		{
++			_activeBoss = addSpawn(BOSSES[stage + 1], LOCATIONS[stage + 1], false, 0);
+ 		}
+ 		else
+ 		{
+-			addSpawn(RAMDAL, RAMDAL_LOC, false, getDespawnTime());
+-		}
+-	}
+-	
+-	@Override
+-	public String onEvent(String event, Npc npc, Player player)
+-	{
+-		if (event.equalsIgnoreCase("respawn_randal"))
+-		{
+-			addSpawn(RAMDAL, RAMDAL_LOC, false, getDespawnTime());
+-		}
+-		
+-		return super.onEvent(event, npc, player);
+-	}
+-	
+-	@Override
+-	public void onKill(Npc npc, Player killer, boolean isSummon)
+-	{
+-		switch (npc.getId())
+-		{
+-			case RAMDAL:
+-			{
+-				addSpawn(HALLATE, HALLATE_LOC, false, getDespawnTime());
+-				final long nextRespawnTime = getNextRespawnTime();
+-				if (nextRespawnTime > 0)
+-				{
+-					startQuestTimer("respawn_randal", nextRespawnTime, null, null);
+-				}
+-				else
+-				{
+-					addSpawn(RAMDAL, RAMDAL_LOC, false, getDespawnTime());
+-				}
+-				break;
+-			}
+-			case HALLATE:
+-			{
+-				addSpawn(KIEGE, KIEGE_LOC, false, getDespawnTime());
+-				break;
+-			}
+-			case KIEGE:
+-			{
+-				addSpawn(MARDIL, MARDIL_LOC, false, getDespawnTime());
+-				break;
+-			}
+-			case MARDIL:
+-			{
+-				addSpawn(RANKU, RANKU_LOC, false, getDespawnTime());
+-				break;
+-			}
+-			case RANKU:
+-			{
+-				addSpawn(KORIM, KORIM_LOC, false, getDespawnTime());
+-				break;
+-			}
+-			case KORIM:
+-			{
+-				addSpawn(QUEENDARKNESS, QUEENDARKNESS_LOC, false, getDespawnTime());
+-				break;
+-			}
+-			case QUEENDARKNESS:
+-			{
+-				addSpawn(KERNON, KERNON_LOC, false, getDespawnTime());
+-				break;
+-			}
+-			case KERNON:
+-			{
+-				addSpawn(RAFAEL, RAFAEL_LOC, false, getDespawnTime());
+-				break;
+-			}
+-			case RAFAEL:
+-			{
+-				addSpawn(GOLKONDA, GOLKONDA_LOC, false, getDespawnTime());
+-				break;
+-			}
+-			case GOLKONDA:
+-			{
+-				addSpawn(MALISHA, MALISHA_LOC, false, getDespawnTime());
+-				break;
+-			}
+-			case MALISHA:
+-			{
+-				addSpawn(SHURIEL, SHURIEL_LOC, false, getDespawnTime());
+-				break;
+-			}
+-			case SHURIEL:
+-			{
+-				addSpawn(GALAXIA, GALAXIA_LOC, false, getDespawnTime());
+-				break;
+-			}
+-			case GALAXIA:
+-			{
+-				// Do nothing.
+-				break;
+-			}
+-		}
+-	}
+-	
+-	private long getDespawnTime()
+-	{
+-		final long currentTime = System.currentTimeMillis();
+-		return _respawnPattern.next(currentTime) - currentTime - 60000 /* 1 minute less */;
+-	}
+-	
+-	private long getNextRespawnTime()
+-	{
+-		final long currentTime = System.currentTimeMillis();
+-		return _respawnPattern.next(currentTime) - currentTime;
++			Baium.unlockTowerRaid();
++		}
+ 	}
+ 	
+ 	public static void main(String[] args)
+--- a/dist/game/data/scripts/ai/bosses/Baium/Baium.java
++++ b/dist/game/data/scripts/ai/bosses/Baium/Baium.java
+@@ -21,10 +21,11 @@
+ package ai.bosses.Baium;
+ 
+ import java.time.Duration;
+-import java.time.LocalTime;
+ import java.time.ZonedDateTime;
+ import java.util.List;
+ import java.util.logging.Logger;
++
++import ai.bosses.TowerOfInsolence.RamdalGroup;
+ 
+ import org.l2jmobius.commons.time.TimeUtil;
+ import org.l2jmobius.gameserver.config.GrandBossConfig;
+@@ -154,6 +155,7 @@
+ 	private static final String EVENT_MANAGE_SKILLS = "MANAGE_SKILLS";
+ 	
+ 	// Runtime state for Baium encounter.
++	private static volatile Baium _instance;
+ 	private volatile GrandBoss _baiumInstance;
+ 	private static volatile long _lastAttackTime;
+ 	
+@@ -183,20 +185,26 @@
+ 		final long storedRespawnTime = bossInfo.getLong("respawn_time");
+ 		
+ 		final int currentStatus = getStatus();
++		if (!GrandBossConfig.SMALL_WORLD_EPICS)
++		{
++			if (!RamdalGroup.isBaiumReady())
++			{
++				waitForTowerRaid();
++				return;
++			}
++			if (currentStatus != STATUS_IN_FIGHT)
++			{
++				notifyEvent(EVENT_CLEAR_STATUS, null, null);
++				return;
++			}
++		}
+ 		switch (currentStatus)
+ 		{
+ 			case STATUS_WAITING:
+ 			case STATUS_ALIVE:
+ 			{
+-				if (!GrandBossConfig.SMALL_WORLD_EPICS && (storedRespawnTime == 0))
+-				{
+-					scheduleRaid(nextRaidDelay());
+-				}
+-				else
+-				{
+-					setStatus(STATUS_ALIVE);
+-					addSpawn(BAIUM_STONE_NPC_ID, LOCATION_BAIUM_SPAWN, false, 0);
+-				}
++				setStatus(STATUS_ALIVE);
++				addSpawn(BAIUM_STONE_NPC_ID, LOCATION_BAIUM_SPAWN, false, 0);
+ 				break;
+ 			}
+ 			case STATUS_IN_FIGHT:
+@@ -222,10 +230,6 @@
+ 				if (remainingDelay > 0)
+ 				{
+ 					startQuestTimer(EVENT_CLEAR_STATUS, remainingDelay, null, null);
+-				}
+-				else if (!GrandBossConfig.SMALL_WORLD_EPICS && (storedRespawnTime == 0))
+-				{
+-					scheduleRaid(nextRaidDelay());
+ 				}
+ 				else
+ 				{
+@@ -481,7 +485,10 @@
+ 			case EVENT_CLEAR_STATUS:
+ 			{
+ 				setStatus(STATUS_ALIVE);
+-				addSpawn(BAIUM_STONE_NPC_ID, LOCATION_BAIUM_SPAWN, false, 0);
++				if (World.getNpc(BAIUM_STONE_NPC_ID) == null)
++				{
++					addSpawn(BAIUM_STONE_NPC_ID, LOCATION_BAIUM_SPAWN, false, 0);
++				}
+ 				break;
+ 			}
+ 			case EVENT_CLEAR_ZONE:
+@@ -674,10 +681,17 @@
+ 		addSpawn(TELEPORT_CUBE_NPC_ID, LOCATION_TELEPORT_CUBE, false, TELEPORT_CUBE_LIFETIME_MILLIS);
+ 		BAIUM_RIM_ZONE.broadcastPacket(new PlaySound("BS01_D"));
+ 		
+-		final long normalDelay = nextRaidDelay();
+-		final long respawnDelay = GrandBossConfig.SMALL_WORLD_EPICS ? Math.max(TELEPORT_CUBE_LIFETIME_MILLIS + 1000L,
+-			Math.round(normalDelay * GrandBossConfig.SMALL_WORLD_EPICS_INTERVAL_PERCENT / 100d)) : normalDelay;
+-		scheduleRaid(respawnDelay);
++		if (GrandBossConfig.SMALL_WORLD_EPICS)
++		{
++			final long respawnDelay = Math.max(TELEPORT_CUBE_LIFETIME_MILLIS + 1000L,
++				Math.round(nextRaidDelay() * GrandBossConfig.SMALL_WORLD_EPICS_INTERVAL_PERCENT / 100d));
++			scheduleRaid(respawnDelay);
++		}
++		else
++		{
++			RamdalGroup.baiumKilled();
++			waitForTowerRaid();
++		}
+ 		startQuestTimer(EVENT_CLEAR_ZONE, TELEPORT_CUBE_LIFETIME_MILLIS, null, null);
+ 		cancelQuestTimer(EVENT_CHECK_ATTACK, npc, null);
+ 		cancelQuestTimers(EVENT_SELECT_TARGET);
+@@ -859,21 +873,44 @@
+ 		return null;
+ 	}
+ 	
+-	/** Расписание из карточки зоны клиента 542, по местному времени сервера. */
++	/** В обычном режиме статуя появляется только после Галаксии. */
++	public static void unlockTowerRaid()
++	{
++		final Baium baium = _instance;
++		if (!GrandBossConfig.SMALL_WORLD_EPICS && (baium != null) && (baium.getStatus() == STATUS_DEAD))
++		{
++			baium.cancelQuestTimers(EVENT_CLEAR_ZONE);
++			baium.notifyEvent(EVENT_CLEAR_ZONE, null, null);
++			baium.notifyEvent(EVENT_CLEAR_STATUS, null, null);
++		}
++	}
++	
++	public static void resetTowerRaid()
++	{
++		final Baium baium = _instance;
++		if (!GrandBossConfig.SMALL_WORLD_EPICS && (baium != null))
++		{
++			baium.waitForTowerRaid();
++			for (String event : List.of(EVENT_CLEAR_ZONE, EVENT_CLEAR_STATUS, EVENT_CHECK_ATTACK, EVENT_SELECT_TARGET, EVENT_SOCIAL_ACTION, EVENT_WAKEUP_ACTION, EVENT_MANAGE_EARTHQUAKE, EVENT_PLAYER_PORT, EVENT_PLAYER_KILL, EVENT_SPAWN_ARCHANGELS, EVENT_MANAGE_SKILLS))
++			{
++				baium.cancelQuestTimers(event);
++			}
++			baium.notifyEvent(EVENT_CLEAR_ZONE, null, null);
++			baium._baiumInstance = null;
++		}
++	}
++	
++	private void waitForTowerRaid()
++	{
++		final long next = RamdalGroup.nextCycle(ZonedDateTime.now()).toInstant().toEpochMilli();
++		GrandBossManager.getInstance().setStatusAndRespawn(BAIUM_NPC_ID, STATUS_DEAD, next);
++	}
++	
+ 	private static long nextRaidDelay()
+ 	{
+ 		final ZonedDateTime now = ZonedDateTime.now();
+ 		final ZonedDateTime afterCleanup = now.plusSeconds(TELEPORT_CUBE_LIFETIME_MILLIS / 1000);
+-		ZonedDateTime next = now.toLocalDate().atTime(LocalTime.of(15, 0)).atZone(now.getZone());
+-		if (!next.isAfter(afterCleanup))
+-		{
+-			next = now.toLocalDate().atTime(LocalTime.of(21, 30)).atZone(now.getZone());
+-		}
+-		if (!next.isAfter(afterCleanup))
+-		{
+-			next = now.toLocalDate().plusDays(1).atTime(LocalTime.of(15, 0)).atZone(now.getZone());
+-		}
+-		return Duration.between(now, next).toMillis();
++		return Duration.between(now, RamdalGroup.nextCycle(afterCleanup)).toMillis();
+ 	}
+ 	
+ 	private void scheduleRaid(long delay)
+@@ -1042,6 +1079,6 @@
+ 	
+ 	public static void main(String[] args)
+ 	{
+-		new Baium();
++		_instance = new Baium();
+ 	}
+ }

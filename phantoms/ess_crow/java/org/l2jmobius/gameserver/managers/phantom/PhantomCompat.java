@@ -5,11 +5,13 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.IntFunction;
@@ -21,9 +23,11 @@ import org.l2jmobius.gameserver.config.GeneralConfig;
 import org.l2jmobius.gameserver.config.PlayerConfig;
 import org.l2jmobius.gameserver.config.WorldExchangeConfig;
 import org.l2jmobius.gameserver.config.custom.PhantomPartyConfig;
+import org.l2jmobius.gameserver.data.holders.TimedHuntingZoneHolder;
 import org.l2jmobius.gameserver.data.sql.ClanTable;
 import org.l2jmobius.gameserver.data.xml.BuyListData;
 import org.l2jmobius.gameserver.data.xml.EnchantSkillGroupsData;
+import org.l2jmobius.gameserver.data.xml.MapRegionData;
 import org.l2jmobius.gameserver.data.xml.PlayerTemplateData;
 import org.l2jmobius.gameserver.data.xml.SkillData;
 import org.l2jmobius.gameserver.data.xml.SkillTreeData;
@@ -35,6 +39,7 @@ import org.l2jmobius.gameserver.entity.actor.Npc;
 import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.actor.Summon;
 import org.l2jmobius.gameserver.entity.actor.enums.creature.Race;
+import org.l2jmobius.gameserver.entity.actor.enums.player.TeleportWhereType;
 import org.l2jmobius.gameserver.entity.actor.holders.player.ClientSettings;
 import org.l2jmobius.gameserver.entity.actor.request.PartyRequest;
 import org.l2jmobius.gameserver.entity.clan.Clan;
@@ -59,12 +64,16 @@ import org.l2jmobius.gameserver.entity.item.type.WeaponType;
 import org.l2jmobius.gameserver.entity.itemcontainer.Inventory;
 import org.l2jmobius.gameserver.entity.spawns.Spawn;
 import org.l2jmobius.gameserver.entity.zone.ZoneId;
+import org.l2jmobius.gameserver.entity.zone.type.PeaceZone;
+import org.l2jmobius.gameserver.entity.zone.type.TimedHuntingZone;
+import org.l2jmobius.gameserver.entity.zone.type.WaterZone;
 import org.l2jmobius.gameserver.geoengine.GeoEngine;
 import org.l2jmobius.gameserver.managers.CastleManager;
 import org.l2jmobius.gameserver.managers.DatabaseSpawnManager;
 import org.l2jmobius.gameserver.managers.FortManager;
 import org.l2jmobius.gameserver.managers.InstanceManager;
 import org.l2jmobius.gameserver.managers.WorldExchangeManager;
+import org.l2jmobius.gameserver.managers.ZoneManager;
 import org.l2jmobius.gameserver.mechanics.buylist.Product;
 import org.l2jmobius.gameserver.mechanics.buylist.ProductList;
 import org.l2jmobius.gameserver.mechanics.events.Containers;
@@ -79,6 +88,7 @@ import org.l2jmobius.gameserver.mechanics.effects.AbstractEffect;
 import org.l2jmobius.gameserver.mechanics.effects.EffectType;
 import org.l2jmobius.gameserver.mechanics.olympiad.CompetitionType;
 import org.l2jmobius.gameserver.mechanics.olympiad.OlympiadManager;
+import org.l2jmobius.gameserver.mechanics.variables.PlayerVariables;
 import org.l2jmobius.gameserver.mechanics.siege.Castle;
 import org.l2jmobius.gameserver.mechanics.siege.Fort;
 import org.l2jmobius.gameserver.mechanics.siege.TaxType;
@@ -119,6 +129,7 @@ public final class PhantomCompat
 {
 	private static final Logger LOGGER = Logger.getLogger(PhantomCompat.class.getName());
 	private static final int MAX_CRITICAL_HEAL_DELAY_MS = 700;
+	private static final Set<Player> SOLO_WAITERS = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
 
 	/** Текстуры кнопок HTML-окон фантомов: нажатая и обычная. */
 	public static final String BUTTON_BACK = "L2UI_CT1.Button_DF_Down";
@@ -602,6 +613,183 @@ public final class PhantomCompat
 			}, owner));
 	}
 
+	private static TimedHuntingZoneHolder activeTimedZone(Player player)
+	{
+		if (player == null)
+		{
+			return null;
+		}
+		final TimedHuntingZoneHolder zone = player.getTimedHuntingZone();
+		if (zone == null)
+		{
+			return null;
+		}
+		final Instance instance = player.getInstanceWorld();
+		if (zone.getInstanceId() == 0)
+		{
+			return (instance == null) && player.isInsideZone(ZoneId.TIMED_HUNTING) ? zone : null;
+		}
+		return (instance != null) && (instance.getTemplateId() == zone.getInstanceId()) ? zone : null;
+	}
+
+	private static boolean soloTimedZone(TimedHuntingZoneHolder zone)
+	{
+		return (zone != null) && (zone.getInstanceId() != 0) && zone.isSoloInstance();
+	}
+
+	private static TimedHuntingZoneHolder professionSummonZone(Player owner)
+	{
+		final TimedHuntingZoneHolder zone = activeTimedZone(owner);
+		return (zone != null) && !soloTimedZone(zone) && (owner.getTimedHuntingZoneRemainingTime(zone.getZoneId()) > 0) ? zone : null;
+	}
+
+	static boolean canSummonProfessionHere(Player owner)
+	{
+		return ((owner.getInstanceId() == 0) && !owner.isInsideZone(ZoneId.TIMED_HUNTING)) || (professionSummonZone(owner) != null) || soloTimedZone(activeTimedZone(owner));
+	}
+
+	/** Из одиночного инстанса зовём напарника в точку штатного возвращения, не расходуя INSTANCE_ORIGIN владельца. */
+	static Location professionSummonLocation(Player owner, Location destination)
+	{
+		final TimedHuntingZoneHolder zone = activeTimedZone(owner);
+		if (!soloTimedZone(zone))
+		{
+			return timedZoneSlot(owner, destination);
+		}
+		if (owner.getVariables().contains(PlayerVariables.INSTANCE_ORIGIN))
+		{
+			final int[] origin = owner.getVariables().getIntArray(PlayerVariables.INSTANCE_ORIGIN, ";");
+			if ((origin != null) && (origin.length == 3))
+			{
+				final Location location = new Location(origin[0], origin[1], origin[2]);
+				if (townWaitLocation(location))
+				{
+					return location;
+				}
+			}
+		}
+		final Location exit = zone.getExitLocation();
+		return (exit != null) && townWaitLocation(exit) ? exit : MapRegionData.getInstance().getTeleToLocation(owner, TeleportWhereType.TOWN);
+	}
+
+	private static boolean townWaitLocation(Location location)
+	{
+		return ZoneManager.getInstance().getZones(location.getX(), location.getY(), location.getZ()).stream()
+			.anyMatch(zone -> (zone instanceof PeaceZone) && zone.isEnabled(0));
+	}
+
+	private static Location timedZoneSlot(Player owner, Location destination)
+	{
+		if (owner.isInsideZone(ZoneId.TIMED_HUNTING) && ZoneManager.getInstance().getZones(destination.getX(), destination.getY(), destination.getZ()).stream()
+			.noneMatch(zone -> (zone instanceof TimedHuntingZone) && zone.isEnabled(owner.getInstanceId())))
+		{
+			return new Location(owner);
+		}
+		return destination;
+	}
+
+	static boolean professionUsesOwnerAnchor(Player phantom, Player owner, Player leader)
+	{
+		return SOLO_WAITERS.contains(phantom) || (activeTimedZone(owner) != null) || (activeTimedZone(leader) != null) || (activeTimedZone(phantom) != null);
+	}
+
+	static boolean professionTimedZoneTransition(Player phantom, Player leader)
+	{
+		return (activeTimedZone(phantom) != activeTimedZone(leader)) || (SOLO_WAITERS.contains(phantom) && (leader.getInstanceId() == 0));
+	}
+
+	/** Профессиональные напарники используют один таймер владельца, в том числе после продления. */
+	public static Player professionTimedHuntingOwner(Player phantom, int zoneId)
+	{
+		if (!PhantomManager.getInstance().isPhantom(phantom) || !phantom.isInTimedHuntingZone(zoneId))
+		{
+			return null;
+		}
+		final Player owner = PhantomCompanionManager.getInstance().professionOwner(phantom);
+		final TimedHuntingZoneHolder zone = activeTimedZone(owner);
+		return (zone != null) && !soloTimedZone(zone) && (zone.getZoneId() == zoneId) ? owner : null;
+	}
+
+	/** Личный напарник получает только оставшееся время владельца, без отдельной платы за вход. */
+	static void prepareProfessionSummon(Player phantom, Player owner)
+	{
+		final TimedHuntingZoneHolder zone = professionSummonZone(owner);
+		if (zone == null)
+		{
+			if (soloTimedZone(activeTimedZone(owner)))
+			{
+				SOLO_WAITERS.add(phantom);
+			}
+			else
+			{
+				SOLO_WAITERS.remove(phantom);
+			}
+			if (!phantom.isSpawned())
+			{
+				phantom.stopTimedHuntingZoneTask();
+				phantom.getVariables().set(PlayerVariables.LAST_HUNTING_ZONE_ID, 0);
+				phantom.setInstance(null);
+			}
+			return;
+		}
+		SOLO_WAITERS.remove(phantom);
+		final int id = zone.getZoneId();
+		phantom.stopTimedHuntingZoneTask();
+		phantom.getVariables().set(PlayerVariables.LAST_HUNTING_ZONE_ID, id);
+		phantom.getVariables().set(PlayerVariables.HUNTING_ZONE_TIME + id, owner.getTimedHuntingZoneRemainingTime(id));
+		phantom.getVariables().set(PlayerVariables.HUNTING_ZONE_ENTRY + id, owner.getTimedHuntingZoneInitialEntry(id));
+		final Instance instance = owner.getInstanceWorld();
+		if (instance != null)
+		{
+			if (!phantom.isSpawned())
+			{
+				phantom.setInstance(instance);
+			}
+		}
+	}
+
+	static void teleportProfessionSummon(Player phantom, Player owner, Location destination)
+	{
+		phantom.teleToLocation(destination, false, soloTimedZone(activeTimedZone(owner)) ? null : owner.getInstanceWorld());
+	}
+
+	static boolean professionSwims(Player player)
+	{
+		return player.isInsideZone(ZoneId.WATER) && !player.isInsideZone(ZoneId.CASTLE);
+	}
+
+	/** При плавании держим высоту лидера, а смещение по горизонтали — внутри той же активной зоны воды. */
+	static Location professionSwimmingSlot(Player phantom, Player leader, Location groundSlot)
+	{
+		final int z = leader.getZ();
+		final var water = ZoneManager.getInstance().getZones(leader.getX(), leader.getY(), z).stream()
+			.filter(zone -> (zone instanceof WaterZone) && zone.isEnabled(leader.getInstanceId())).findFirst().orElse(null);
+		if (water == null)
+		{
+			return new Location(leader);
+		}
+
+		final boolean validSlot = water.isInsideZone(groundSlot.getX(), groundSlot.getY(), z);
+		final int x = validSlot ? groundSlot.getX() : leader.getX();
+		final int y = validSlot ? groundSlot.getY() : leader.getY();
+		if ((x == phantom.getX()) && (y == phantom.getY()) && (z != phantom.getZ()))
+		{
+			// Штатное движение в воде гасит запрос с нулевым смещением по XY, даже если Z различается.
+			if ((leader.getX() != x) || (leader.getY() != y))
+			{
+				return new Location(leader);
+			}
+			for (int[] offset : new int[][] {{16, 0}, {-16, 0}, {0, 16}, {0, -16}})
+			{
+				if (water.isInsideZone(x + offset[0], y + offset[1], z))
+				{
+					return new Location(x + offset[0], y + offset[1], z, leader.getHeading());
+				}
+			}
+		}
+		return new Location(x, y, z, leader.getHeading());
+	}
+
 	static boolean canFollowProfessionTravel(Player companion, Player leader)
 	{
 		if (leader.isInOlympiadMode() || leader.isInDuel() || leader.isJailed() || leader.isOnEvent())
@@ -610,14 +798,21 @@ public final class PhantomCompat
 		}
 
 		final Instance destination = leader.getInstanceWorld();
-		if (leader.isInsideZone(ZoneId.TIMED_HUNTING) || leader.isInTimedHuntingZone())
+		final TimedHuntingZoneHolder zone = activeTimedZone(leader);
+		if (zone != null)
 		{
-			final var zone = leader.getTimedHuntingZone();
-			if ((zone == null) || zone.isSoloInstance()
-				|| ((companion.getTimedHuntingZone() != zone) && ((destination == null) || !destination.isAllowed(companion))))
+			if (soloTimedZone(zone) || (companion.getTimedHuntingZone() != zone) || (professionTimedHuntingOwner(companion, zone.getZoneId()) != leader)
+				|| (leader.getTimedHuntingZoneRemainingTime(zone.getZoneId()) <= 0))
 			{
 				return false;
 			}
+			// Общий мир не регистрирует персонажей в постоянном allowed: это мешало бы входу в другие инстансы после выхода.
+			return (destination == null) || ((InstanceManager.getInstance().getInstance(destination.getId()) == destination)
+				&& destination.containsPlayer(leader));
+		}
+		if (leader.isInsideZone(ZoneId.TIMED_HUNTING))
+		{
+			return false;
 		}
 
 		if ((destination == null) || (destination == companion.getInstanceWorld()))
@@ -637,8 +832,18 @@ public final class PhantomCompat
 	static void teleportProfessionCompanion(Player companion, Player leader, Location destination)
 	{
 		final Instance instance = leader.getInstanceWorld();
-		final Location entrance = ((instance != null) && (companion.getInstanceWorld() != instance)) ? instance.getEnterLocation() : null;
-		companion.teleToLocation(entrance == null ? destination : entrance, false, instance);
+		final boolean timed = activeTimedZone(leader) != null;
+		final Location entrance = (!timed && (instance != null) && (companion.getInstanceWorld() != instance)) ? instance.getEnterLocation() : null;
+		companion.teleToLocation(entrance == null ? timedZoneSlot(leader, destination) : entrance, false, instance);
+		if (!timed && (instance == null) && (companion.getInstanceId() == 0) && companion.isInsideRadius3D(leader, 300))
+		{
+			SOLO_WAITERS.remove(companion);
+		}
+		if (!timed && (companion.getTimedHuntingZone() != null))
+		{
+			companion.stopTimedHuntingZoneTask();
+			companion.getVariables().set(PlayerVariables.LAST_HUNTING_ZONE_ID, 0);
+		}
 	}
 
 	static List<Player> professionAreaRecipients(Player caster, Skill skill)
@@ -705,6 +910,20 @@ public final class PhantomCompat
 		// по дереву профессии, сохраняем исходный ID и обновляем действующую замену.
 		final SkillTreeData trees = SkillTreeData.getInstance();
 		final SkillData skills = SkillData.getInstance();
+		// Общая настройка автоизучения Божественного Вдохновения действует на живых игроков.
+		// Напарнику доступны все ступени его дерева профессии на текущем уровне.
+		final int inspirationId = 1405;
+		int inspirationLevel = Math.max(0, player.getSkillLevel(inspirationId));
+		for (SkillLearn next = trees.getClassSkill(inspirationId, inspirationLevel + 1, player.getPlayerClass());
+			(next != null) && (next.getGetLevel() <= player.getLevel());
+			next = trees.getClassSkill(inspirationId, inspirationLevel + 1, player.getPlayerClass()))
+		{
+			inspirationLevel++;
+		}
+		if (inspirationLevel > player.getSkillLevel(inspirationId))
+		{
+			player.addSkill(skills.getSkill(inspirationId, inspirationLevel), true);
+		}
 		for (int originalId : List.copyOf(player.getReplacedSkills()))
 		{
 			final int replacementId = player.getReplacementSkill(originalId);
@@ -746,6 +965,99 @@ public final class PhantomCompat
 	static void refreshProfessionRelics(Player player)
 	{
 		ProfessionRelics.refresh(player, false);
+	}
+
+	/** Автобафы не должны вытеснять уже действующие усиления из заполненной панели. */
+	static boolean professionBuffFits(Player player, Skill skill)
+	{
+		final var effects = player.getEffectList();
+		return (effects.getBuffInfoBySkillId(skill.getId()) != null) ||
+			((skill.getAbnormalType() != AbnormalType.NONE) && (buffByAbnormal(player, skill.getAbnormalType()) != null)) ||
+			buffSlotFree(player, skill.isDance(), effects.getBuffCount(), effects.getDanceCount());
+	}
+
+	private static final Map<Party, PartyBuffState> PARTY_BUFFS = new WeakHashMap<>();
+
+	private static final class PartyBuffState
+	{
+		private Set<Integer> members = Set.of();
+		private long version = -1;
+		private long lastCast;
+		private final Set<Integer> started = new HashSet<>();
+		private final Set<Integer> ready = new HashSet<>();
+		private boolean restored;
+	}
+
+	/** Один раз на новый состав после окончания бафов восполняем ресурсы всей пати вне боя. */
+	static synchronized void professionPartyBuffProgress(Player phantom, boolean complete)
+	{
+		final Party party = phantom.getParty();
+		if (party == null)
+		{
+			return;
+		}
+		final long version = party.getCompositionVersion();
+		final List<Player> members = List.copyOf(party.getMembers());
+		final Set<Integer> ids = new HashSet<>();
+		for (Player member : members)
+		{
+			ids.add(member.getObjectId());
+		}
+		final PartyBuffState state = PARTY_BUFFS.computeIfAbsent(party, key -> new PartyBuffState());
+		if ((state.version != version) || !state.members.equals(ids))
+		{
+			state.members = ids;
+			state.version = version;
+			state.lastCast = System.currentTimeMillis();
+			state.started.clear();
+			state.ready.clear();
+			state.restored = false;
+		}
+		if (state.restored || (members.size() < 2))
+		{
+			return;
+		}
+		final int id = phantom.getObjectId();
+		state.started.add(id);
+		if (!complete)
+		{
+			state.ready.remove(id);
+			state.lastCast = System.currentTimeMillis();
+			return;
+		}
+		state.ready.add(id);
+		if ((System.currentTimeMillis() - state.lastCast) < 2500)
+		{
+			return;
+		}
+		final Player leader = party.getLeader();
+		for (Player member : members)
+		{
+			if (!member.isOnline() || member.isAlikeDead() || member.isTeleporting() || member.isInCombat() || member.isAttackingNow() || member.isCastingNow() ||
+				(member.getInstanceId() != leader.getInstanceId()) || !member.isInsideRadius3D(leader, 900))
+			{
+				return;
+			}
+			if (PhantomManager.getInstance().isPhantom(member) && PhantomSupport.canOrderBuff(member) &&
+				(PhantomSupport.canAutoBuff(member) || state.started.contains(member.getObjectId()) ||
+					!professionBardAuras(member).isEmpty() || member.getAllSkills().stream().anyMatch(skill ->
+						(professionBuffTarget(member, skill) == PhantomSupport.BuffTarget.AREA) || (professionBuffTarget(member, skill) == PhantomSupport.BuffTarget.ALLY))) &&
+				!state.ready.contains(member.getObjectId()))
+			{
+				return;
+			}
+		}
+		if (party.getCompositionVersion() != version)
+		{
+			return;
+		}
+		state.restored = true;
+		for (Player member : members)
+		{
+			member.setCurrentHp(member.getMaxHp());
+			member.setCurrentMp(member.getMaxMp());
+			member.setCurrentCp(member.getMaxCp());
+		}
 	}
 
 	static PhantomSupport.BuffTarget professionBuffTarget(Player player, Skill skill)

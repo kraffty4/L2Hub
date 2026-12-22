@@ -1,0 +1,128 @@
+--- a/dist/game/data/stats/skills/49400-49499.xml
++++ b/dist/game/data/stats/skills/49400-49499.xml
+@@ -33,7 +33,7 @@
+ 				<amount>
+ 					<value level="1">30</value>
+ 					<value level="2">50</value>
+-					<value level="2">60</value>
++					<value level="3">60</value>
+ 				</amount>
+ 				<mode>DIFF</mode>
+ 			</effect>
+@@ -239,10 +239,12 @@
+ 		<abnormalLevel>
+ 			<value level="1">1</value>
+ 			<value level="2">2</value>
+-		</abnormalLevel>
+-		<abnormalTime>
+-			<value level="1">120</value>
+-			<value level="2">180</value>
++			<value level="3">3</value>
++		</abnormalLevel>
++		<abnormalTime>
++			<value level="1">120</value>
++			<value level="2">180</value>
++			<value level="3">240</value>
+ 		</abnormalTime>
+ 		<abnormalType>PET_PROTECTION</abnormalType>
+ 		<affectScope>SINGLE</affectScope>
+@@ -256,6 +258,7 @@
+ 				<amount>
+ 					<value level="1">1</value>
+ 					<value level="2">3</value>
++					<value level="3">5</value>
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+@@ -263,6 +266,7 @@
+ 				<amount>
+ 					<value level="1">1</value>
+ 					<value level="2">3</value>
++					<value level="3">5</value>
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+@@ -270,6 +274,7 @@
+ 				<amount>
+ 					<value level="1">1</value>
+ 					<value level="2">3</value>
++					<value level="3">5</value>
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/pet/RequestExAcquirePetSkill.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/pet/RequestExAcquirePetSkill.java
+@@ -76,7 +76,8 @@
+ 	{
+ 		final Skill skill = SkillData.getInstance().getSkill(skillId, skillLevel);
+ 		// Pet.getSkillLevel считает боевой уровень от уровня стража. Здесь нужна изученная ступень.
+-		final Skill known = pet.getKnownSkill(skillId);
++		final int activeId = pet.getReplacementSkill(skillId);
++		final Skill known = pet.getKnownSkill(activeId);
+ 		if ((skill == null) || (skill.getLevel() != skillLevel) || ((known != null) && (known.getLevel() >= skillLevel)))
+ 		{
+ 			return false;
+@@ -91,6 +92,13 @@
+ 			.filter(candidate -> (candidate.getSkillId() == skillId) && (candidate.getSkillLevel() == skillLevel))
+ 			.findFirst().orElse(null);
+ 		if ((entry == null) || (pet.getLevel() < entry.getReqLvl()) || (pet.getEvolveLevel() < entry.getEvolve()))
++		{
++			return false;
++		}
++
++		// Пока действует подмена, повышаем её ступень, а в базе храним выученный ID.
++		final Skill active = activeId == skillId ? skill : SkillData.getInstance().getSkill(activeId, skillLevel);
++		if ((active == null) || (active.getLevel() != skillLevel))
+ 		{
+ 			return false;
+ 		}
+@@ -110,7 +118,7 @@
+ 			return false;
+ 		}
+ 
+-		pet.addSkill(skill);
++		pet.addSkill(active);
+ 		pet.storePetSkills(skillId, skillLevel);
+ 		return true;
+ 	}
+--- a/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java
+@@ -26,7 +26,9 @@
+ import java.sql.SQLException;
+ import java.util.Collection;
+ import java.util.Collections;
++import java.util.HashMap;
+ import java.util.HashSet;
++import java.util.Map;
+ import java.util.Set;
+ import java.util.concurrent.ConcurrentHashMap;
+ import java.util.concurrent.Future;
+@@ -200,7 +202,12 @@
+ 	 */
+ 	public void storeAllPetSkills()
+ 	{
+-		if (getAllSkills().isEmpty())
++		final Map<Integer, Integer> levels = new HashMap<>();
++		for (Skill skill : getAllSkills())
++		{
++			levels.merge(getOriginalSkill(skill.getId()), skill.getLevel(), Math::max);
++		}
++		if (levels.isEmpty())
+ 		{
+ 			return;
+ 		}
+@@ -213,11 +220,11 @@
+ 			{
+ 				delete.setInt(1, _controlObjectId);
+ 				delete.execute();
+-				for (Skill skill : getAllSkills())
++				for (Map.Entry<Integer, Integer> learned : levels.entrySet())
+ 				{
+ 					insert.setInt(1, _controlObjectId);
+-					insert.setInt(2, skill.getId());
+-					insert.setInt(3, skill.getLevel());
++					insert.setInt(2, learned.getKey());
++					insert.setInt(3, learned.getValue());
+ 					insert.addBatch();
+ 				}
+ 				insert.executeBatch();

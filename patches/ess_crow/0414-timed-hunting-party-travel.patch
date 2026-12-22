@@ -1,0 +1,178 @@
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneEnter.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneEnter.java
+@@ -172,14 +172,13 @@
+ 		
+ 		long endTime = currentTime + (dailyInstance ? holder.getInitialTime() : player.getTimedHuntingZoneRemainingTime(_zoneId));
+ 		final long lastEntryTime = player.getVariables().getLong(PlayerVariables.HUNTING_ZONE_ENTRY + _zoneId, 0);
+-		if (!dailyInstance && ((lastEntryTime + holder.getResetDelay()) < currentTime))
++		final boolean reset = !dailyInstance && ((lastEntryTime + holder.getResetDelay()) < currentTime);
++		if (reset)
+ 		{
+ 			if (endTime == currentTime)
+ 			{
+ 				endTime += holder.getInitialTime();
+ 			}
+-			
+-			player.getVariables().set(PlayerVariables.HUNTING_ZONE_ENTRY + _zoneId, currentTime);
+ 		}
+ 		
+ 		if (endTime > currentTime)
+@@ -215,37 +214,44 @@
+ 			
+ 			if (instanceId == 0)
+ 			{
++				player.teleToLocation(holder.getEnterLocation());
++			}
++			else
++			{
++				ScriptManager.getInstance().getScript("TimedHunting").notifyEvent("ENTER " + _zoneId, null, player);
++			}
++			
++			final Instance entered = player.getInstanceWorld();
++			final boolean success = (instanceId == 0) ? (entered == null) && player.isInsideZone(ZoneId.TIMED_HUNTING)
++				: (entered != null) && (entered.getTemplateId() == instanceId) && entered.containsPlayer(player);
++			if (!success || (player.getTimedHuntingZone() != holder))
++			{
++				variables.set(PlayerVariables.LAST_HUNTING_ZONE_ID, previousZone);
++				variables.set(timeKey, previousTime);
++				if (holder.getEntryFee() > 0)
++				{
++					player.addItem(ItemProcessType.REFUND, holder.getEntryItemId(), holder.getEntryFee(), player, false);
++				}
++				return;
++			}
++			if (reset || dailyInstance)
++			{
++				variables.set(PlayerVariables.HUNTING_ZONE_ENTRY + _zoneId, currentTime);
++			}
++			if ((instanceId != 0) && holder.isSoloInstance())
++			{
+ 				PhantomCompanionManager.getInstance().leaveForSpecialZone(player);
+-				player.teleToLocation(holder.getEnterLocation());
+-				
+-				// Send time icon.
+-				player.sendPacket(new TimedHuntingZoneEnter(player, _zoneId));
+-			}
+-			else // Instanced zones.
+-			{
+-				ScriptManager.getInstance().getScript("TimedHunting").notifyEvent("ENTER " + _zoneId, null, player);
+-				if (dailyInstance)
+-				{
+-					final Instance world = player.getInstanceWorld();
+-					if ((world == null) || (world.getTemplateId() != instanceId))
+-					{
+-						variables.set(PlayerVariables.LAST_HUNTING_ZONE_ID, previousZone);
+-						variables.set(timeKey, previousTime);
+-						if (holder.getEntryFee() > 0)
+-						{
+-							player.addItem(ItemProcessType.REFUND, holder.getEntryItemId(), holder.getEntryFee(), player, false);
+-						}
+-						return;
+-					}
+-					variables.set(PlayerVariables.HUNTING_ZONE_ENTRY + _zoneId, currentTime);
+-				}
+-				final Instance entered = player.getInstanceWorld();
+-				if ((entered != null) && (entered.getTemplateId() == instanceId))
+-				{
+-					PhantomCompanionManager.getInstance().leaveForSpecialZone(player);
+-				}
+-				player.sendPacket(new TimedHuntingZoneEnter(player, _zoneId));
+-			}
++			}
++			else
++			{
++				// В общем инстансе таймер нужен и там, где переход не пересекает геометрическую зону.
++				if (!player.isInsideZone(ZoneId.TIMED_HUNTING))
++				{
++					player.startTimedHuntingZone(_zoneId);
++				}
++				PhantomCompanionManager.getInstance().enterSharedSpecialZone(player);
++			}
++			player.sendPacket(new TimedHuntingZoneEnter(player, _zoneId));
+ 		}
+ 		else
+ 		{
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -273,6 +273,7 @@
+ import org.l2jmobius.gameserver.handler.ItemHandler;
+ import org.l2jmobius.gameserver.interfaces.ILocational;
+ import org.l2jmobius.gameserver.managers.AdenLaboratoryManager;
++import org.l2jmobius.gameserver.managers.phantom.PhantomCompat;
+ import org.l2jmobius.gameserver.managers.AntiFeedManager;
+ import org.l2jmobius.gameserver.managers.CastleManager;
+ import org.l2jmobius.gameserver.managers.CoupleManager;
+@@ -12722,12 +12723,14 @@
+ 		final TimedHuntingZoneHolder holder = getTimedHuntingZone();
+ 		final Instance huntingWorld = getInstanceWorld();
+ 		final int huntingTemplate = huntingWorld == null ? 0 : huntingWorld.getTemplateId();
+-		// У временных инстансов 228 и 229 нет общего флага зоны в точке входа.
++		// Вход в свой временный инстанс сохраняет таймер даже без геометрического флага зоны у точки входа.
+ 		if ((holder != null) && !isInsideZone(ZoneId.TIMED_HUNTING)
+-			&& (((huntingTemplate != 228) && (huntingTemplate != 229)) || (holder.getInstanceId() != huntingTemplate)))
++			&& ((holder.getInstanceId() == 0) || (holder.getInstanceId() != huntingTemplate)))
+ 		{
+ 			sendPacket(new TimedHuntingZoneExit(holder.getZoneId()));
+ 			stopTimedHuntingZoneTask();
++			// Сервер очищает отметку и при отсутствии клиента, оставшийся остаток времени сохраняется.
++			getVariables().set(PlayerVariables.LAST_HUNTING_ZONE_ID, 0);
+ 		}
+ 		
+ 		// Stop auto play.
+@@ -17776,6 +17779,10 @@
+ 	{
+ 		// Stop previous task.
+ 		stopTimedHuntingZoneTask();
++		if (PhantomCompat.professionTimedHuntingOwner(this, zoneId) != null)
++		{
++			return;
++		}
+ 		
+ 		_timedHuntingZoneTask = ThreadPool.scheduleAtFixedRate(() ->
+ 		{
+@@ -17822,7 +17829,8 @@
+ 	
+ 	public int getTimedHuntingZoneRemainingTime(int zoneId)
+ 	{
+-		return Math.max(getVariables().getInt(PlayerVariables.HUNTING_ZONE_TIME + zoneId, 0), 0);
++		final Player owner = PhantomCompat.professionTimedHuntingOwner(this, zoneId);
++		return owner != null ? owner.getTimedHuntingZoneRemainingTime(zoneId) : Math.max(getVariables().getInt(PlayerVariables.HUNTING_ZONE_TIME + zoneId, 0), 0);
+ 	}
+ 	
+ 	public long getTimedHuntingZoneInitialEntry(int zoneId)
+--- a/java/org/l2jmobius/gameserver/entity/instancezone/conditions/ConditionNoParty.java
++++ b/java/org/l2jmobius/gameserver/entity/instancezone/conditions/ConditionNoParty.java
+@@ -16,6 +16,8 @@
+  */
+ package org.l2jmobius.gameserver.entity.instancezone.conditions;
+ 
++import java.util.List;
++
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.instancezone.InstanceTemplate;
+@@ -33,6 +35,14 @@
+ 	}
+ 	
+ 	@Override
++	protected boolean test(Player player, Npc npc, List<Player> group)
++	{
++		// 228: при запросе карточки временной зоны допускается только сам игрок, из пати он выйдет после успешного входа.
++		return test(player, npc) || ((getInstanceTemplate().getId() == 228) && (npc == null) && (group.size() == 1)
++			&& !player.isInInstance() && player.isInTimedHuntingZone(108));
++	}
++	
++	@Override
+ 	public boolean test(Player player, Npc npc)
+ 	{
+ 		return !player.isInParty();
+--- a/dist/game/data/TimedHuntingZoneData.xml
++++ b/dist/game/data/TimedHuntingZoneData.xml
+@@ -166,6 +166,7 @@
+ 		<minLevel>90</minLevel>
+ 		<maxLevel>999</maxLevel>
+ 		<instanceId>1032</instanceId>
++		<soloInstance>false</soloInstance>
+ 		<weekly>true</weekly>
+ 		<useWorldPrefix>true</useWorldPrefix>
+ 	</zone>

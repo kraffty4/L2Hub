@@ -35,7 +35,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from . import paths
-from .essence_names import (encode_name_pool, equivalent_zone_rules, npc_names, read_name_pool, translate_instance_zone_names,
+from .essence_names import (encode_name_pool, equivalent_zone_rules, npc_names, read_name_pool, translate_action_names, translate_instance_zone_names,
                             translate_item_names, translate_map_zone_names, translate_npc_names, translate_zone_texts)
 from .essence_skill_names import SKILL_NAME_FILES, equivalent_skill_names, translate_skill_names
 from .l2ini import dat_key, decode, encode
@@ -239,9 +239,10 @@ def _essence_dat(source: Path, baseline: Path) -> Path | bytes:
             return source
         return encode(translated)
     skill_names = baseline.name.lower() in SKILL_NAME_FILES
-    if skill_names or _named_table(baseline, "npcname"):
+    action_names = baseline.name.lower() == "actionname_classicaden-eu.dat"
+    if skill_names or action_names or _named_table(baseline, "npcname"):
         native = decode(baseline.read_bytes())[1]
-        merge = translate_skill_names if skill_names else translate_npc_names
+        merge = translate_skill_names if skill_names else translate_action_names if action_names else translate_npc_names
         translated = merge(native, plain)
         if translated == native:
             return baseline
@@ -324,6 +325,37 @@ _ESSENCE_ZONE_TABLES = {
 _ESSENCE_ZONE_NAMES = {name.lower(): name for name in _ESSENCE_ZONE_TABLES}
 
 
+def _ensure_essence_attendance_help(client: Path) -> bool:
+    """В режиме Russia клиент ищет справку календаря в папке ru."""
+    changed = False
+    name = "g_attendance_help001.htm"
+    for folder in (client / "L2text", client / "L2text_classic"):
+        source = folder / "eu" / name
+        target = folder / "ru" / name
+        if target.exists() or not source.is_file():
+            continue
+        raw = source.read_bytes()
+        plain, footer = ver111_decode(raw)
+        if not re.search(r"[А-Яа-яЁё]", plain.decode("utf-16")):
+            html = (
+                '<HTML><HEAD><BODY><br><b><font color="LEVEL">Календарь подарков</font></b><br><br>'
+                'Заходите в игру каждый день, чтобы получать подарки. В календаре указаны '
+                'доступные награды и время до их получения.<br><br>'
+                'Когда награда станет доступной, откройте календарь и получите подарок. '
+                'Следующая награда открывается в соответствии с условиями текущего календаря.'
+                '</BODY></HEAD></HTML>'
+            )
+            raw = ver111_encode(html.encode("utf-16"), footer)
+        target.parent.mkdir(exist_ok=True)
+        try:
+            with target.open("xb") as file:
+                file.write(raw)
+        except FileExistsError:
+            continue
+        changed = True
+    return changed
+
+
 def ensure_essence_zone_texts(client: Path, backup: Path, out=print) -> bool:
     """Готовит русские тексты особых зон и названия на карте в системе Essence 542."""
     dst = client / "system_ru"
@@ -338,9 +370,23 @@ def ensure_essence_zone_texts(client: Path, backup: Path, out=print) -> bool:
     if base_code(text, "Russia") != "ru":
         return False
 
+    help_changed = False
+    try:
+        help_changed = _ensure_essence_attendance_help(client)
+    except (OSError, ValueError) as exc:
+        out(f"Календарь подарков: {exc}")
     ru_dir = dst / "ru"
     eu_dir = original_system / "eu"
     files = {}
+    action_baseline = eu_dir / "ActionName_ClassicAden-eu.dat"
+    action_target = ru_dir / "ActionName_ClassicAden-ru.dat"
+    if action_baseline.is_file() and action_target.is_file():
+        try:
+            corrected = _essence_dat(action_target, action_baseline)
+            if corrected != action_target:
+                files[action_target] = corrected
+        except (OSError, ValueError) as exc:
+            out(f"{action_target.name}: {exc}")
     for name, translate in _ESSENCE_ZONE_TABLES.items():
         target = ru_dir / (name.removesuffix("-eu.dat") + "-ru.dat")
         baseline = eu_dir / name
@@ -360,7 +406,7 @@ def ensure_essence_zone_texts(client: Path, backup: Path, out=print) -> bool:
         except (OSError, ValueError) as exc:
             out(f"{target.name}: {exc}")
     if not files:
-        return False
+        return help_changed
     _update_localization(dst, files, loc, original_loc, backup)
     return True
 

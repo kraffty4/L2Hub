@@ -1,0 +1,48 @@
+diff --git a/dist/game/data/scripts/instances/WaterTemple/WaterTemple.java b/dist/game/data/scripts/instances/WaterTemple/WaterTemple.java
+--- a/dist/game/data/scripts/instances/WaterTemple/WaterTemple.java
++++ b/dist/game/data/scripts/instances/WaterTemple/WaterTemple.java
+@@ -101,6 +101,12 @@
+ 	}
+ 	
+ 	@Override
++	public String onFirstTalk(Npc npc, Player player)
++	{
++		return ((npc.getId() == AOS) || (npc.getId() == ANIDA)) ? npc.getId() + ".html" : null;
++	}
++	
++	@Override
+ 	public String onEvent(String event, Npc npc, Player player)
+ 	{
+ 		switch (event)
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/WaterTemple/34463.html b/dist/game/data/lang/ru/data/scripts/instances/WaterTemple/34463.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/WaterTemple/34463.html
+@@ -0,0 +1,6 @@
++<html><body>Фея Воды Анида:<br>
++Спасибо за то, что уничтожили злодеев, которые выдавали себя за фей воды, назывались последователями Евы и пытались усилить свою власть!<br>
++Если хотите покинуть Храм, скажите мне.<br>
++До встречи завтра!<br>
++<Button ALIGN=LEFT ICON="TELEPORT" action="bypass -h Script WaterTemple RESUME_POSITION">Телепортироваться наружу</Button>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/instances/WaterTemple/34464.html b/dist/game/data/lang/ru/data/scripts/instances/WaterTemple/34464.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/instances/WaterTemple/34464.html
+@@ -0,0 +1,5 @@
++<html><body>Инспектор Храма Аос:<br>
++Наши воины сражаются с монстрами, выдающими себя за духов воды. Я перенесу вас на поле боя. Отразите их натиск!<br>
++Чтобы попасть на верхние этажи Храма Воды, вам придётся пробиться через армию монстров. Помните, что на каждом этаже нужно убить определённое число монстров. Оставайтесь рядом с боссом, чтобы получить награду.<br>
++<Button ALIGN=LEFT ICON="TELEPORT" action="bypass -h Script WaterTemple RESUME_POSITION">Отправиться к союзникам</Button>
++</body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/events/LegendOfTheWaterTemple/34456.html b/dist/game/data/lang/ru/data/scripts/events/LegendOfTheWaterTemple/34456.html
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/events/LegendOfTheWaterTemple/34456.html
+@@ -0,0 +1,6 @@
++<html><body>Исследователь Древа Жизни Аделла:<br>
++Вы слышали о Древе Жизни? Мы узнали, что его угасающую силу можно восстановить с помощью Чудесной Воды Жизни.<br>
++Мы также изучаем <font color="LEVEL">монстров, захвативших Храм Воды</font>, чтобы получить силу духа воды. Для входа в Храм в вашей группе должно быть <font color="LEVEL">не менее двух искателей приключений</font>.<br>
++Перед входом освободите немного места в инвентаре!<br>
++<Button ALIGN=LEFT ICON="TELEPORT" action="bypass -h Script WaterTemple ENTER">Отправиться в Храм Воды</Button>
++</body></html>

@@ -1,0 +1,288 @@
+--- a/dist/game/data/stats/npcs/22500-22599.xml
++++ b/dist/game/data/stats/npcs/22500-22599.xml
+@@ -2374,6 +2374,7 @@
+ 			<hitTime>600</hitTime>
+ 		</stats>
+ 		<status attackable="true" />
++		<ai aggroRange="450" isAggressive="true" />
+ 		<collision>
+ 			<radius normal="13" grown="17" />
+ 			<height normal="32" grown="39" />
+@@ -2409,6 +2410,7 @@
+ 			<hitTime>600</hitTime>
+ 		</stats>
+ 		<status attackable="true" />
++		<ai aggroRange="450" isAggressive="true" />
+ 		<collision>
+ 			<radius normal="13" />
+ 			<height normal="25" />
+@@ -2444,6 +2446,7 @@
+ 			<hitTime>600</hitTime>
+ 		</stats>
+ 		<status attackable="true" />
++		<ai aggroRange="450" isAggressive="true" />
+ 		<collision>
+ 			<radius normal="13" />
+ 			<height normal="26" />
+@@ -2482,6 +2485,7 @@
+ 			<hitTime>600</hitTime>
+ 		</stats>
+ 		<status attackable="true" />
++		<ai aggroRange="450" isAggressive="true" />
+ 		<collision>
+ 			<radius normal="14.3" />
+ 			<height normal="28.9" />
+@@ -2568,6 +2572,7 @@
+ 			<hitTime>600</hitTime>
+ 		</stats>
+ 		<status attackable="true" />
++		<ai aggroRange="450" isAggressive="true" />
+ 		<collision>
+ 			<radius normal="13" grown="15" />
+ 			<height normal="28" grown="34" />
+@@ -2603,6 +2608,7 @@
+ 			<hitTime>600</hitTime>
+ 		</stats>
+ 		<status attackable="true" />
++		<ai aggroRange="450" isAggressive="true" />
+ 		<collision>
+ 			<radius normal="14.3" grown="16.5" />
+ 			<height normal="31.1" grown="37.7" />
+@@ -2639,6 +2645,7 @@
+ 			<hitTime>600</hitTime>
+ 		</stats>
+ 		<status attackable="true" />
++		<ai aggroRange="450" isAggressive="true" />
+ 		<collision>
+ 			<radius normal="13" />
+ 			<height normal="27" />
+@@ -2678,6 +2685,11 @@
+ 			<hitTime>600</hitTime>
+ 		</stats>
+ 		<status attackable="true" />
++		<ai aggroRange="450" isAggressive="true" clanHelpRange="300">
++			<clanList>
++				<clan>TOI_Floor_7</clan>
++			</clanList>
++		</ai>
+ 		<collision>
+ 			<radius normal="14.3" grown="18.7" />
+ 			<height normal="35.5" grown="43.2" />
+@@ -2765,6 +2777,11 @@
+ 			<hitTime>600</hitTime>
+ 		</stats>
+ 		<status attackable="true" />
++		<ai aggroRange="450" isAggressive="true" clanHelpRange="300">
++			<clanList>
++				<clan>TOI_Floor_7</clan>
++			</clanList>
++		</ai>
+ 		<collision>
+ 			<radius normal="13.5" grown="16" />
+ 			<height normal="36.5" grown="42.5" />
+@@ -2801,6 +2818,11 @@
+ 			<hitTime>600</hitTime>
+ 		</stats>
+ 		<status attackable="true" />
++		<ai aggroRange="450" isAggressive="true" clanHelpRange="300">
++			<clanList>
++				<clan>TOI_Floor_7</clan>
++			</clanList>
++		</ai>
+ 		<collision>
+ 			<radius normal="11" grown="13" />
+ 			<height normal="38.5" grown="46.5" />
+@@ -2844,6 +2866,11 @@
+ 			<hitTime>600</hitTime>
+ 		</stats>
+ 		<status attackable="true" />
++		<ai aggroRange="450" isAggressive="true" clanHelpRange="300">
++			<clanList>
++				<clan>TOI_Floor_7</clan>
++			</clanList>
++		</ai>
+ 		<collision>
+ 			<radius normal="8" grown="9" />
+ 			<height normal="30" grown="36.5" />
+@@ -2932,6 +2959,11 @@
+ 			<hitTime>600</hitTime>
+ 		</stats>
+ 		<status attackable="true" />
++		<ai aggroRange="450" isAggressive="true" clanHelpRange="350">
++			<clanList>
++				<clan>TOI_Floor_8</clan>
++			</clanList>
++		</ai>
+ 		<collision>
+ 			<radius normal="8" grown="9" />
+ 			<height normal="30" grown="36.5" />
+@@ -2968,6 +3000,11 @@
+ 			<hitTime>600</hitTime>
+ 		</stats>
+ 		<status attackable="true" />
++		<ai aggroRange="450" isAggressive="true" clanHelpRange="350">
++			<clanList>
++				<clan>TOI_Floor_8</clan>
++			</clanList>
++		</ai>
+ 		<collision>
+ 			<radius normal="13.5" grown="16" />
+ 			<height normal="36.5" grown="42.5" />
+@@ -3012,6 +3049,11 @@
+ 			<hitTime>600</hitTime>
+ 		</stats>
+ 		<status attackable="true" />
++		<ai aggroRange="450" isAggressive="true" clanHelpRange="350">
++			<clanList>
++				<clan>TOI_Floor_8</clan>
++			</clanList>
++		</ai>
+ 		<collision>
+ 			<radius normal="13" />
+ 			<height normal="47" />
+@@ -3099,6 +3141,11 @@
+ 			<hitTime>600</hitTime>
+ 		</stats>
+ 		<status attackable="true" />
++		<ai aggroRange="450" isAggressive="true" clanHelpRange="400">
++			<clanList>
++				<clan>TOI_Floor_9</clan>
++			</clanList>
++		</ai>
+ 		<collision>
+ 			<radius normal="13.5" grown="16" />
+ 			<height normal="36.5" grown="42.5" />
+@@ -3135,6 +3182,11 @@
+ 			<hitTime>600</hitTime>
+ 		</stats>
+ 		<status attackable="true" />
++		<ai aggroRange="450" isAggressive="true" clanHelpRange="400">
++			<clanList>
++				<clan>TOI_Floor_9</clan>
++			</clanList>
++		</ai>
+ 		<collision>
+ 			<radius normal="11" grown="13" />
+ 			<height normal="38.5" grown="46.5" />
+--- a/dist/game/data/stats/npcs/22600-22699.xml
++++ b/dist/game/data/stats/npcs/22600-22699.xml
+@@ -17,6 +17,11 @@
+ 			<hitTime>600</hitTime>
+ 		</stats>
+ 		<status attackable="true" />
++		<ai aggroRange="450" isAggressive="true" clanHelpRange="400">
++			<clanList>
++				<clan>TOI_Floor_9</clan>
++			</clanList>
++		</ai>
+ 		<collision>
+ 			<radius normal="14" />
+ 			<height normal="33" />
+@@ -104,6 +109,11 @@
+ 			<hitTime>600</hitTime>
+ 		</stats>
+ 		<status attackable="true" />
++		<ai aggroRange="450" isAggressive="true" clanHelpRange="450">
++			<clanList>
++				<clan>TOI_Floor_10</clan>
++			</clanList>
++		</ai>
+ 		<collision>
+ 			<radius normal="8.8" grown="9.9" />
+ 			<height normal="33.3" grown="40.45" />
+@@ -139,6 +149,11 @@
+ 			<hitTime>600</hitTime>
+ 		</stats>
+ 		<status attackable="true" />
++		<ai aggroRange="450" isAggressive="true" clanHelpRange="450">
++			<clanList>
++				<clan>TOI_Floor_10</clan>
++			</clanList>
++		</ai>
+ 		<collision>
+ 			<radius normal="18" />
+ 			<height normal="31.25" />
+@@ -184,6 +199,11 @@
+ 			<hitTime>600</hitTime>
+ 		</stats>
+ 		<status attackable="true" />
++		<ai aggroRange="450" isAggressive="true" clanHelpRange="450">
++			<clanList>
++				<clan>TOI_Floor_10</clan>
++			</clanList>
++		</ai>
+ 		<collision>
+ 			<radius normal="14" />
+ 			<height normal="35" />
+@@ -272,6 +292,11 @@
+ 			<hitTime>600</hitTime>
+ 		</stats>
+ 		<status attackable="true" />
++		<ai aggroRange="450" isAggressive="true" clanHelpRange="500">
++			<clanList>
++				<clan>TOI_Floor_11</clan>
++			</clanList>
++		</ai>
+ 		<collision>
+ 			<radius normal="24" />
+ 			<height normal="49" />
+@@ -307,6 +332,11 @@
+ 			<hitTime>600</hitTime>
+ 		</stats>
+ 		<status attackable="true" />
++		<ai aggroRange="450" isAggressive="true" clanHelpRange="500">
++			<clanList>
++				<clan>TOI_Floor_11</clan>
++			</clanList>
++		</ai>
+ 		<collision>
+ 			<radius normal="24" />
+ 			<height normal="49" />
+@@ -352,6 +382,11 @@
+ 			<hitTime>600</hitTime>
+ 		</stats>
+ 		<status attackable="true" />
++		<ai aggroRange="450" isAggressive="true" clanHelpRange="500">
++			<clanList>
++				<clan>TOI_Floor_11</clan>
++			</clanList>
++		</ai>
+ 		<collision>
+ 			<radius normal="18.2" />
+ 			<height normal="46.4" />
+@@ -440,6 +475,11 @@
+ 			<hitTime>600</hitTime>
+ 		</stats>
+ 		<status attackable="true" />
++		<ai aggroRange="450" isAggressive="true" clanHelpRange="550">
++			<clanList>
++				<clan>TOI_Floor_12</clan>
++			</clanList>
++		</ai>
+ 		<collision>
+ 			<radius normal="21" />
+ 			<height normal="35.25" />
+@@ -475,6 +515,11 @@
+ 			<hitTime>600</hitTime>
+ 		</stats>
+ 		<status attackable="true" />
++		<ai aggroRange="450" isAggressive="true" clanHelpRange="550">
++			<clanList>
++				<clan>TOI_Floor_12</clan>
++			</clanList>
++		</ai>
+ 		<collision>
+ 			<radius normal="21" />
+ 			<height normal="37.5" />
+@@ -519,6 +564,11 @@
+ 			<hitTime>600</hitTime>
+ 		</stats>
+ 		<status attackable="true" />
++		<ai aggroRange="450" isAggressive="true" clanHelpRange="550">
++			<clanList>
++				<clan>TOI_Floor_12</clan>
++			</clanList>
++		</ai>
+ 		<collision>
+ 			<radius normal="24" />
+ 			<height normal="44.4" />

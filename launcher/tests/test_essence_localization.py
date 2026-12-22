@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from l2hub import clientsys
-from l2hub.essence_names import (encode_name_pool, npc_names, read_name_pool, translate_item_names,
+from l2hub.essence_names import (encode_name_pool, npc_names, read_name_pool, translate_action_names, translate_item_names,
                                  translate_npc_names, translate_zone_texts)
 from l2hub.essence_skill_names import equivalent_skill_names, translate_skill_names
 from l2hub.l2ini import HEADER, dat_key, decode, encode
@@ -280,6 +280,18 @@ class EssenceLocalizationTests(unittest.TestCase):
         clientsys.sync_essence_npc_names(self.root / "missing", self.root / "game")
         clientsys.sync_essence_npc_names(None, self.root / "game")
         self.assertEqual(notices.read_text(encoding="utf-8"), "npc.1=Страж\n")
+
+    def test_action_names_keep_native_icon_indices(self):
+        def action(action_id, name, description, icon):
+            return (struct.pack("<IiB", action_id, -1, 4) + b"\x01" + struct.pack("<I", 7)
+                    + fstring(name) + struct.pack("<II", icon, 0) + fstring(description)
+                    + b"\x00\x01\x01" + struct.pack("<II", 260, icon + 1))
+
+        base = struct.pack("<I", 1) + action(12, "Greeting", "Say hello", 100) + FOOTER
+        donor = struct.pack("<I", 2) + action(12, "Приветствие", "Поздороваться", 400) + action(55, "Чужое", "Описание", 500) + FOOTER
+        merged = translate_action_names(base, donor)
+        self.assertEqual(merged, struct.pack("<I", 1) + action(12, "Приветствие", "Поздороваться", 100) + FOOTER)
+        self.assertEqual(translate_action_names(base, merged), merged)
 
     def test_item_names_keep_description_stats_and_pool_indices(self):
         def table(index, label, description, fields):
