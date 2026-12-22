@@ -105,3 +105,8 @@ def t(s: str) -> str:
     if not s or not CYR.search(s) or lang() != "en":
         return s
     return _find(re.sub(r"\s+", " ", s).strip()) or s
+
+
+def lines(rows: list[str]) -> list[str]:
+    """Строки текстового файла для человека (README друзьям) на языке интерфейса; отступ слева остаётся."""
+    return [row[:len(row) - len(row.lstrip())] + t(row.lstrip()) for row in rows]

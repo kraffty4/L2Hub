@@ -30,7 +30,7 @@ from pathlib import Path
 
 import psutil
 
-from . import catalog, clientsys, configs, l2ini, paths, servers, upnp
+from . import catalog, clientsys, configs, i18n, l2ini, paths, servers, upnp
 
 KINDS = {"local": "Только этот ПК", "radmin": "Radmin VPN", "tailscale": "Tailscale", "zerotier": "ZeroTier", "lan": "Локальная сеть",
          "internet": "Интернет"}
@@ -323,6 +323,11 @@ def client_system_name(p: dict) -> str:
     return next((d.name for d in system.parent.iterdir() if d.is_dir() and d.name.lower() == name.lower()), name)
 
 
+def _friend_readme(out: Path, rows: list[str]) -> None:
+    """README.txt рядом с ini для друзей — на языке окна L2Hub."""
+    (out / "README.txt").write_text("".join(f"{row}\r\n" for row in i18n.lines(rows)), encoding="utf-8-sig", newline="")
+
+
 def friend_l2ini(p: dict, address: str | None = None) -> Path:
     """L2.ini для друзей: L2.ini клиента профиля с ServerAddr = адрес этого ПК в сети способа. Кладётся в data/friends/<id>/."""
     st = state(p)
@@ -336,15 +341,15 @@ def friend_l2ini(p: dict, address: str | None = None) -> Path:
         # Клиент 4game: L2.ini на ключе NCSoft не перешифровать — другу открытый L2Hub.ini с адресом хоста.
         target = out / clientsys.INI
         target.write_bytes(clientsys.plain_ini(src.read_bytes(), address))
-        (out / "README.txt").write_text(
-            f"{clientsys.INI} для друзей — {p['id']}, адрес сервера {address} ({label(_range_kind(address) if st['address'] != address else st['kind'])}).\r\n"
-            f"Положить в папку системы клиента: {client_system_name(p)}\\{clientsys.INI} (штатный L2.ini не трогать).\r\n"
-            f"Запуск — {client_system_name(p)}\\L2.exe -INI=.\\{clientsys.INI} (Play.bat из пакета L2Hub делает так же).\r\n", encoding="utf-8-sig", newline="")
+        _friend_readme(out, [
+            f"{clientsys.INI} для друзей — {p['id']}, адрес сервера {address} ({label(_range_kind(address) if st['address'] != address else st['kind'])}).",
+            f"Положить в папку системы клиента: {client_system_name(p)}\\{clientsys.INI} (штатный L2.ini не трогать).",
+            f"Запуск — {client_system_name(p)}\\L2.exe -INI=.\\{clientsys.INI} (Play.bat из пакета L2Hub делает так же)."])
         return target
     target = out / "L2.ini"
     target.write_bytes(l2ini.with_server_addr(src.read_bytes(), address))
-    (out / "README.txt").write_text(
-        f"L2.ini для друзей — {p['id']}, адрес сервера {address} ({label(_range_kind(address) if st['address'] != address else st['kind'])}).\r\n"
-        f"Положить с заменой в папку системы клиента: {client_system_name(p)}\\L2.ini.\r\n"
-        f"Перед заменой сохрани свой L2.ini рядом — так проще вернуть.\r\n", encoding="utf-8-sig", newline="")
+    _friend_readme(out, [
+        f"L2.ini для друзей — {p['id']}, адрес сервера {address} ({label(_range_kind(address) if st['address'] != address else st['kind'])}).",
+        f"Положить с заменой в папку системы клиента: {client_system_name(p)}\\L2.ini.",
+        "Перед заменой сохрани свой L2.ini рядом — так проще вернуть."])
     return target

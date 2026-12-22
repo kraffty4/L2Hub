@@ -51,7 +51,11 @@ class Check {
         test(order,s,true,-1,1,x,y);
         test(shop,b,false,280,0,x,y);
         test(shop,b,false,120,0,x,x);
-        test(shop,b,false,200,0,new RequestTrade(10,1870,0,20),y);
+        // Выкупленную строку buyLocked обнуляет и считает payment без неё: остальное продаётся, как у Mobius.
+        test(shop,b,false,200,1,new RequestTrade(10,1870,0,20),y);
+        test(shop,b,false,260,0,new RequestTrade(10,1870,0,20),y);
+        test(shop,b,false,0,0,new RequestTrade(10,1870,0,20),new RequestTrade(11,847,0,200));
+        test(order,s,true,-1,0,new RequestTrade(10,1870,0,20),y);
         test(order,s,true,-1,0,x,new RequestTrade(11,847,1,199));
         test(order,s,true,-1,0,new RequestTrade(10,1870,6,20));
         test(order,s,true,-1,0,new RequestTrade(10,1870,3,Long.MAX_VALUE));

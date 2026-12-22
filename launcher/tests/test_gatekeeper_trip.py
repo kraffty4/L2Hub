@@ -20,7 +20,7 @@ def stand(manager, loot):
         "private static void travel(", "private static void gatekeeper(", "private static void payTeleport(",
         "static boolean teleportFree(", "private void backToHunt(", "private static void goToTown(",
         "private static void enterTown(", "private static void clearGatekeeper(",
-        "private static boolean newPressure(", "private static boolean pressureGrew(",
+        "private static boolean newPressure(", "private static boolean pressureGrew(", "private static void walkTo(",
     )]
     # В боевом тике проверка перегруза идёт до продолжения пути к гейткиперу.
     start = manager.index("\t\t\tif ((hunter.enemyId == 0) && ((now - hunter.lastTown) >= TOWN_COOLDOWN)")
@@ -111,7 +111,33 @@ class PhantomHunterManager {
         tick(h, p, until + 1000);
         assert cleared(h) && p.fees == 1 && p.flights == 1 && p.at == next.entry;
     }
+    // Из города далеко или без пешего пути — к гейткиперу с платой; рядом — ногами. Вне города всё по-прежнему.
+    static void onFoot(int from, int to, boolean way, boolean gate, int fees, int flights) {
+        path = way; lastWalk = null;
+        Player p = new Player();
+        p.at = new Location(from,0,0);
+        Hunter h = new Hunter();
+        h.gatekeeperSpot = null;
+        HuntSpot spot = new HuntSpot();
+        spot.entry = new Location(to,0,0);
+        walkTo(h, p, spot);
+        assert (h.gatekeeperSpot == spot) == gate : from + " -> " + to;
+        assert (lastWalk == spot) == (way && !gate) : from + " -> " + to;
+        if (gate) {
+            assert p.fees == 0 && p.flights == 0;
+            p.at = h.gatekeeperAt;
+            tick(h, p, h.gatekeeperUntil - 1000);
+        }
+        assert p.fees == fees && p.flights == flights && (flights == 0 || p.at == spot.entry) : p.fees + " " + p.flights;
+        path = false;
+    }
     public static void main(String[] args) {
+        onFoot(2076, 2076 + 8000, true, true, 1, 1);
+        onFoot(2076, 2076 + 8000, false, true, 1, 1);
+        onFoot(2076, 2076 + 3000, true, false, 0, 0);
+        onFoot(2076, 2076 + 3000, false, true, 1, 1);
+        onFoot(20000, 28000, true, false, 0, 0);
+        onFoot(20000, 28000, false, false, 0, 1);
         interrupted(args.length == 0 ? 100000 : Long.parseLong(args[0]));
         ordinary(false, 58);
         ordinary(true, 58);
@@ -130,7 +156,10 @@ class PhantomHunterManager {
     static boolean outgrown(HuntSpot s,int level,boolean shy,Object t){return false;}
     static class PhantomHardSpots {static boolean avoid(Player p,HuntSpot s,long now){return false;}}
     static void closeStore(Hunter h,Player p){}
-    static boolean startWalk(Hunter h,Player p,HuntSpot s){return false;}
+    static boolean path;
+    static HuntSpot lastWalk;
+    static boolean startWalk(Hunter h,Player p,HuntSpot s){if(path)lastWalk=s; return path;}
+    static HuntSpot nearestSpot(Player p,HuntSpot avoid){return null;}
     static boolean runRoute(Player p,Location l,Hunter... h){return true;}
     static void runTo(Player p,Location l,int... angle){}
     static Npc nearestGatekeeper(Player p){return p.near ? new Npc() : null;}
@@ -148,7 +177,7 @@ class PhantomHunterManager {
         HuntSpot gatekeeperSpot, spot=new HuntSpot();
         Location gatekeeperAt;
         Phase phase=Phase.TOWN;
-        long gatekeeperUntil, walkBackUntil, lastActive, phaseUntil, lastTown, eventStandUntil;
+        long gatekeeperUntil, walkBackUntil, lastActive, phaseUntil, lastTown, eventStandUntil, spotSince, spotExp;
         double walkLastDistance;
         int enemyId, walkTurn, eventNpcId, recruiterId, roams, walkFails;
         int slotsAfterTown;
@@ -171,7 +200,7 @@ class PhantomHunterManager {
     static class HuntSpot {
         Location entry = new Location(28502,0,0);
         String name = "Field";
-        int min=50,max=60;
+        int min=50,max=60,radius=500;
     }
     static class Player {
         Location at=new Location(2076,0,0);
@@ -183,6 +212,7 @@ class PhantomHunterManager {
         int getX(){return at.x;}
         int getY(){return at.y;}
         long getAdena(){return adena;}
+        long getExp(){return 0;}
         Player getInventory(){return this;}
         int getNonQuestSize(){return used;}
         int getInventoryLimit(){return 100;}

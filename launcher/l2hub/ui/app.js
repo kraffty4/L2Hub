@@ -199,6 +199,7 @@ function renderPlay() {
     $('menuStopText').textContent = dbOnly === 'true' ? 'Остановить базу' : 'Остановить сервер';
     $('menuStopHint').textContent = dbOnly === 'true' ? 'сервер не запущен' : 'мир сохранится';
   }
+  $('menu').querySelector('[data-act="db"]').hidden = !!last.components?.db?.foreign; // порт у чужой базы: свою не поднять
   $('menu').querySelector('[data-act="server"]').hidden = playMode === 'server';
   $('menu').querySelector('[data-act="play"]').hidden = playMode !== 'server';
   const split = $('split');
@@ -234,6 +235,7 @@ function renderHealth() {
   const c = byId(selected);
   const job = last.job && last.job.chronicle === selected ? last.job : null;
   $('bar').style.width = job && !job.done ? Math.round(job.progress * 100) + '%' : '0';
+  $('dbNote').hidden = true;
   if (!c.installed || !last.components) {
     // Идёт установка (мастер) — шаг задачи вместо «не установлена»; упала — её ошибка до следующей попытки (Api.install_failure).
     const going = job && !job.done;
@@ -254,6 +256,7 @@ function renderHealth() {
   if (job && !job.done) { sum = job.step; dot = 'starting'; }
   else if (other && [lg.state, gm.state].every((s) => s === 'other' || s === 'off')) { sum = 'Сервер выключен'; dot = ''; }
   else if (core.every((s) => s === 'on')) { sum = 'Всё работает'; dot = 'on'; }
+  else if (db.foreign) { sum = 'Порт базы занят чужой базой'; dot = 'bad'; } // health.state: чья — под плитками
   else if (core.some((s) => s === 'bad')) { sum = 'Есть проблема — открой «Проверить всё»'; dot = 'bad'; }
   else if (core.some((s) => s === 'starting')) { sum = 'Запуск…'; dot = 'starting'; }
   else if (core.every((s) => s === 'off')) { sum = 'Сервер выключен'; dot = ''; }
@@ -267,9 +270,10 @@ function renderHealth() {
   if (gm.state === 'on' && cl.state !== 'on') sub.push('клиент не запущен');
   if (other && !(job && !job.done)) sub.push(`сейчас работает ${byId(last.running)?.name || last.running}`);
   if (sum === 'Работает только база') sub.push('погасить — «Стоп» внизу');
+  if (sum === 'Порт базы занят чужой базой') sub.push('сервер не запустится, пока она работает');
   $('hSub').textContent = sub.filter(Boolean).length ? '· ' + sub.filter(Boolean).join(' · ') : '';
   $('tiles').innerHTML = [
-    tile('База данных', db.state, [db.where || `${db.engine || 'MariaDB'} · 127.0.0.1:${db.port}`]), // where — у L2Solo: SQLite внутри сервера
+    tile('База данных', db.state, [db.foreign ? `порт ${db.port}` : db.where || `${db.engine || 'MariaDB'} · 127.0.0.1:${db.port}`]), // where — у L2Solo: SQLite внутри сервера
     tile('Логин-сервер', lg.state, [listenAt(lg), lg.pid ? `PID ${lg.pid} · ${fmtUptime(lg.uptime_s)}` : '']),
     tile('Гейм-сервер', gm.state, [listenAt(gm) + (gm.geo_regions ? ` · мир ${gm.geo_regions} регионов` : ''), gm.pid ? `${gm.heapState ? `после сборки ${gm.heapState.afterGcMb} из ${gm.heapState.maxMb} МБ` : `куча ${gm.heap || '—'}`} · ${fmtUptime(gm.uptime_s)}` : '']),
     tile('Клиент', cl.state, [`протокол ${cl.protocol ?? '—'}`, cl.pid ? `PID ${cl.pid} · ${fmtUptime(cl.uptime_s)}` : '']),
@@ -278,6 +282,8 @@ function renderHealth() {
       k.brain.state !== 'on' ? '' : !k.brain.key ? 'фейки отвечают заготовками' : `ответов ${k.brain.replies ?? 0}` + (k.brain.lastError ? ' · была ошибка' : ''),
     ]) : '',
   ].join('');
+  $('dbNote').hidden = !db.foreign;
+  $('dbNote').innerHTML = db.foreign ? `<b>Порт базы ${db.port}</b> · <span>${esc(db.foreign)}</span>` : '';
   renderDock();
 }
 
@@ -314,7 +320,8 @@ function renderDock() {
     const pr = profiles[run];
     // Общая цифра слева, а тут честно, из кого она: решение автора 2026-10-31. Порты — после неё, их и обрежет, если узко.
     $('footLog').textContent = [gm.world && onlineParts(gm.world), pr && `логин ${pr.ports.login} · гейм ${pr.ports.game}`].filter(Boolean).join(' · ');
-  } else $('footLog').textContent = 'Выбери хронику и жми «Играть».';
+  } else if (last.components?.db?.foreign) $('footLog').textContent = 'Порт базы занят чужой базой: останови её, иначе сервер не запустится.';
+  else $('footLog').textContent = 'Выбери хронику и жми «Играть».';
   $('dockBar').style.width = job ? Math.round(job.progress * 100) + '%' : '0';
   $('railPip').classList.toggle('on', !!run);
   $('dockClient').hidden = !run || !!job || comps?.client?.state === 'on';
@@ -830,7 +837,7 @@ let fbDraft = { kind: 'bug', text: '', contact: '', shot: '' };
 let fbReplies = [];
 function fbRepliesHtml(list) {
   if (!list.length) return '';
-  const when = (s) => { const d = new Date(s); return isNaN(d) ? s : d.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+  const when = (s) => { const d = new Date(s); return isNaN(d) ? s : d.toLocaleString(L2I18N.locale, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
   const cut = (s) => (s.length > 220 ? `${s.slice(0, 220)}…` : s);
   return `<div class="fb-replies-h">Ответы автора</div>${list.map((r) => `<div class="fb-reply${r.new ? ' new' : ''}">
     <div class="m">${esc(when(r.at))}${r.kind ? ` · ${esc(r.kind)}` : ''}${r.chronicle ? ` · ${esc(byId(r.chronicle) ? listName(byId(r.chronicle)) : r.chronicle)}` : ''}${r.new ? ' · <b>новый</b>' : ''}</div>

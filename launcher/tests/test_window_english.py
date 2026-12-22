@@ -3,12 +3,13 @@ brain.py, проверка --lint, «Моды L2Hub» кусками, имя с�
 
 import importlib.util
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from l2hub import api, gmshop, health
+from l2hub import api, friendpack, gmshop, health, i18n
 
 ROOT = Path(__file__).resolve().parents[2]
 _spec = importlib.util.spec_from_file_location("i18n_extract", ROOT / "tools" / "i18n_extract.py")
@@ -101,6 +102,45 @@ class Lint(unittest.TestCase):
 
     def test_window_code_is_clean(self):
         self.assertEqual(ie.lint(ie.load()), [])
+
+
+class PawnRefusals(unittest.TestCase):
+    """Причины «не вышло» пишет ядро фантомов по-русски (итог решения стратега), английское окно переводит их по словарю."""
+    JAVA = ROOT / "phantoms" / "core" / "java" / "org" / "l2jmobius" / "gameserver" / "managers" / "phantom"
+
+    def test_every_plain_reason_from_the_core_is_translated(self):
+        reasons = set()
+        for name in ("PhantomNear", "PhantomHunterManager", "PhantomHunterParty", "PhantomHunterOutfit"):
+            text = (self.JAVA / f"{name}.java").read_text(encoding="utf-8")
+            text = re.sub(r"String stateForBrain\(.*?\n\t}\n", "", text, flags=re.S)  # занятие пешки — строка для мозгов, в окно не идёт
+            reasons |= set(re.findall(r'\breturn "([^"\\]*[А-Яа-яЁё][^"\\]*)";', text))
+            reasons |= set(re.findall(r'\bwhy\.append\("([^"\\]*[А-Яа-яЁё][^"\\]*)"\);', text))
+            reasons |= set(re.findall(r'\bresult\(false, "([^"\\]*[А-Яа-яЁё][^"\\]*)"\)', text))
+        self.assertGreater(len(reasons), 35)
+        self.assertEqual([r for r in sorted(reasons) if i18n._find(r) is None], [])
+
+    def test_reasons_with_numbers_and_names(self):
+        for ru, en in (("рано: мобы 30-35 ур., а ты 21-го", "too early: mobs are lv. 30-35, the pawn is lv. 21"),
+                       ("не хватает адены на Mithril Gloves: нужно 12к, свободно 300", "not enough adena for Mithril Gloves: needs 12k, 300 free"),
+                       ("Mithril Gloves: уже надето: Elven Gloves", "Mithril Gloves: already worn: Elven Gloves"),
+                       ("Dark Elf Starting · восток", "Dark Elf Starting · east")):
+            self.assertEqual(i18n._find(ru), en)
+
+
+class FriendReadme(unittest.TestCase):
+    P = {"id": "ct26_highfive", "client": {"exe": "x"}}
+
+    def readme(self, lang: str, kind: str) -> str:
+        with patch.object(i18n, "lang", return_value=lang), patch.object(friendpack.catalog, "client_exe", return_value=Path("C:/Games/H5/system/L2.exe")), \
+                patch.object(friendpack.clientsys, "is_4game", return_value=False), \
+                patch.object(friendpack.catalog, "load_catalog", return_value=[{"id": "ct26_highfive", "name": "High Five"}]):
+            return friendpack._readme(self.P, "10.0.0.5", "system", kind, True, True)
+
+    def test_readme_follows_the_window_language(self):
+        for kind in (*friendpack.JOIN, "internet"):
+            self.assertNotRegex(self.readme("en", kind), "[А-Яа-яЁё]", kind)
+        self.assertIn("\r\n   ask the host for the network name", self.readme("en", "radmin"))
+        self.assertIn("\r\n   имя и пароль сети спроси у хоста.\r\n2. Распаковать архив", self.readme("ru", "radmin"))
 
 
 class ModsCheck(unittest.TestCase):

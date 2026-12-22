@@ -1,5 +1,6 @@
 """Порт базы держит не наша MariaDB: «Проверить всё» и отчёт это называют (1.3.8); запуск, установка и разрушающие действия
-с базой отказывают, «Стоп» её не гасит, откат создаёт базу хроники в нашей MariaDB, если её там нет (1.3.9)."""
+с базой отказывают, «Стоп» её не гасит, откат создаёт базу хроники в нашей MariaDB, если её там нет (1.3.9). Окно не выдаёт
+чужую базу за свою, права GM и прочие записи в неё не идут, а MariaDB из нашей папки с другой папкой данных — тоже чужая."""
 import json
 import os
 import tempfile
@@ -20,7 +21,7 @@ class PortMocks(TestCase):
     """Таблица сокетов, процессы и ответ базы — заглушками; тестов здесь нет, только общая подготовка."""
 
     def setUp(self):
-        for key in ("listeners", "process", "_identity", "own_db", "_db_datadir"):
+        for key in ("listeners", "process", "_identity", "own_db", "_db_datadir", "_our_data_dir"):
             obj = patch.object(servers, key)
             setattr(self, key, obj.start())
             self.addCleanup(obj.stop)
@@ -28,6 +29,8 @@ class PortMocks(TestCase):
         self.process.return_value = None
         self._identity.return_value = (None, None)
         self._db_datadir.return_value = None  # по умолчанию база на запрос не отвечает
+        self._our_data_dir.return_value = (True, None)  # MariaDB из нашей runtime работает с нашей папкой данных
+        servers._asked.clear()
 
     def checks(self):
         return health._db_port_checks(P, 3306, "MariaDB")
@@ -120,6 +123,74 @@ class DbPortHolderTest(PortMocks):
         self.assertEqual((h["pid"], h["name"], h["ours"], h["addrs"]), (77, "mysqld.exe", False, ["0.0.0.0"]))
         self.assertNotIn(user, h["exe"])
         self.assertIn("<user>", h["exe"])
+
+
+class OurExeOtherDataTest(PortMocks):
+    """Порт держит mariadbd.exe из нашей runtime, но с другой папкой данных: это чужая база, а не наша."""
+
+    def test_other_datadir_is_foreign(self):
+        self.ours_on()
+        self._our_data_dir.return_value = (False, r"D:\other\data")
+        h = servers.foreign_db()
+        self.assertEqual((h["ours"], h["datadir"]), (False, r"D:\other\data"))
+        self._db_datadir.assert_not_called()  # командная строка решила сама
+        self.assertEqual(servers.db_holder_text(h), f"порт держит MariaDB из папки L2Hub, но с другой папкой данных: mariadbd.exe, PID 54, {OURS}; "
+                                                    r"папка данных той базы — D:\other\data")
+        self.assertFalse(servers.our_db_running())
+        self.assertEqual(self.checks()[1][0], "bad")
+        with self.assertRaisesRegex(RuntimeError, "^Порт базы 3306 занят"):
+            servers.start_db(P)
+
+    def test_unclear_command_line_asks_database(self):
+        self.ours_on()
+        self._our_data_dir.return_value = (None, None)
+        self._db_datadir.return_value = str(paths.DB_DIR)
+        self.assertIsNone(servers.foreign_db())
+        self.assertTrue(servers.our_db_running())
+        servers._asked.clear()
+        self._db_datadir.return_value = None  # другой пароль root: не ответила — чужая, а не «неизвестно, значит, наша»
+        self.assertIn("её папку данных не узнать", servers.db_holder_text(servers.foreign_db()))
+        self.assertFalse(servers.our_db_running())
+
+    def test_stop_db_leaves_it(self):
+        self.ours_on()
+        self._our_data_dir.return_value = (False, r"D:\other\data")
+        with patch.object(servers, "_no_window") as shutdown:
+            servers.stop_db(P)
+        shutdown.assert_not_called()
+
+    def test_window_poll_does_not_ask_every_time(self):
+        self.listeners.return_value = [("127.0.0.1", 91)]
+        self._identity.return_value = ("mariadbd.exe", None)
+        for _ in range(3):
+            self.assertIsNotNone(servers.foreign_db(cached=True))
+        self.assertEqual(self._db_datadir.call_count, 1)
+        servers.foreign_db()  # запуск и записи спрашивают заново
+        self.assertEqual(self._db_datadir.call_count, 2)
+        self.listeners.return_value = [("127.0.0.1", 92)]  # другой процесс — прежний ответ не про него
+        servers.foreign_db(cached=True)
+        self.assertEqual(self._db_datadir.call_count, 3)
+
+
+class CommandLineTest(TestCase):
+    """_our_data_dir: чья папка данных у MariaDB из нашей runtime — по её командной строке."""
+
+    def ask(self, *args):
+        with patch.object(servers.psutil, "Process") as proc:
+            proc.return_value.cmdline.return_value = [str(OURS), *args]
+            return servers._our_data_dir(5)
+
+    def test_variants(self):
+        ini = paths.DB_DIR / "my.ini"
+        self.assertEqual(self.ask(f"--defaults-file={ini}"), (True, None))
+        self.assertEqual(self.ask(f"--defaults-file={ini.as_posix().upper()}"), (True, None))
+        self.assertEqual(self.ask(f"--datadir={paths.DB_DIR}\\"), (True, None))
+        self.assertEqual(self.ask("--no-defaults", r"--datadir=D:\other"), (False, r"D:\other"))
+        self.assertEqual(self.ask(f"--defaults-file={ini}", r"--datadir=D:\other"), (False, r"D:\other"))
+        self.assertEqual(self.ask(r"--defaults-file=D:\other\my.ini"), (None, None))
+        self.assertEqual(self.ask(), (None, None))
+        with patch.object(servers.psutil, "Process", side_effect=servers.psutil.AccessDenied(5)):
+            self.assertEqual(servers._our_data_dir(5), (None, None))
 
 
 class StartDbRefusalTest(PortMocks):
@@ -243,6 +314,118 @@ class StartOrderTest(TestCase):
         self.assertTrue(r["error"].startswith("Порт базы 3306 занят"))
         job.assert_not_called()
         runtimes.assert_not_called()
+
+
+    def test_restart_refuses_before_stopping_game(self):
+        a = api.Api.__new__(api.Api)
+        with patch.object(api.catalog, "profile", return_value={"id": "example", "type": "mobius"}), \
+                patch.object(api.servers, "foreign_db", return_value=FOREIGN), patch.object(api.Api, "_start_job") as job:
+            r = a.restart_game("example")
+        self.assertFalse(r["ok"])
+        self.assertTrue(r["error"].startswith("Порт базы 3306 занят"))
+        job.assert_not_called()
+
+    def test_start_part_refuses(self):
+        p = {"id": "example", "type": "mobius", "ports": {"db": 3306, "login": 2106, "game": 7777}, "server": "servers/example/server"}
+        with patch.object(servers, "foreign_db", return_value=FOREIGN), patch.object(servers, "part_process", return_value=None), \
+                patch.object(servers, "_hidden_console") as run, patch.object(servers.gmshop, "apply") as shop:
+            for part in ("login", "game"):
+                with self.subTest(part), self.assertRaisesRegex(RuntimeError, "^Порт базы 3306 занят"):
+                    servers._start_part(p, part)
+        run.assert_not_called()
+        shop.assert_not_called()
+
+
+class WindowTest(TestCase):
+    """Окно на чужой базе: не «работает только база», а занятый порт с именем того, кто его держит."""
+
+    P = {"id": "example", "type": "mobius", "database": "exampledb", "server": "servers/example/server", "client": {},
+         "ports": {"db": 3306, "login": 2106, "game": 7777}}
+
+    def setUp(self):
+        self.foreign = patch.object(servers, "foreign_db", return_value=FOREIGN)
+        for obj in (self.foreign, patch.object(servers, "db_running", return_value=True), patch.object(servers, "listeners", return_value=[]),
+                    patch.object(servers, "part_process", return_value=None), patch.object(servers, "brain_port", return_value=None)):
+            obj.start()
+            self.addCleanup(obj.stop)
+
+    def test_state(self):
+        db = health.state(self.P)["db"]
+        self.assertEqual((db["state"], db["foreign"]), ("bad", servers.db_holder_text(FOREIGN)))
+        with patch.object(servers, "foreign_db", return_value=None):
+            db = health.state(self.P)["db"]
+        self.assertEqual((db["state"], "foreign" in db), ("on", False))
+
+    def test_own_db_bundle_not_judged(self):
+        with patch.object(servers, "own_db", return_value=True), patch.object(servers, "db_engine", return_value="MySQL 5.0"):
+            self.assertEqual(health.state(self.P)["db"]["state"], "on")
+            self.assertTrue(servers.db_ready(self.P))
+
+    def test_not_offered_to_stop(self):
+        a = api.Api.__new__(api.Api)
+        with patch.object(api.catalog, "load_profiles", return_value={"example": self.P}):
+            self.assertIsNone(a.db_alone())
+            self.assertFalse(a.stop_db("example")["ok"])
+
+    def test_reads_treat_it_as_stopped(self):
+        self.assertFalse(servers.db_ready(self.P))
+        with patch.object(space.wipe, "_sql") as sql:
+            self.assertIsNone(space._db_size(self.P))
+        sql.assert_not_called()
+
+    def test_dock_and_card_texts(self):
+        js = (paths.PACKAGE / "ui" / "app.js").read_text(encoding="utf-8")
+        for text in ("Порт базы занят чужой базой", "<span>${esc(db.foreign)}</span>", """[data-act="db"]').hidden = !!last.components?.db?.foreign"""):
+            self.assertIn(text, js)
+
+
+class ForeignWritesTest(TestCase):
+    """Записи мимо _with_mariadb: права GM, db_query и db_script, заливка своей сборки по правилам."""
+
+    def setUp(self):
+        for obj in (patch.object(servers, "db_running", return_value=True), patch.object(servers, "port_open", return_value=True),
+                    patch.object(servers, "foreign_db", return_value=FOREIGN)):
+            obj.start()
+            self.addCleanup(obj.stop)
+        self.p = {"id": "example", "type": "mobius", "database": "exampledb", "ports": {"db": 3306}}
+
+    def test_gm_rights_refused(self):
+        a = api.Api.__new__(api.Api)
+        with patch.object(api.catalog, "profile", return_value=self.p), patch.object(api, "_access_levels", return_value={0: "", 100: "GM"}), \
+                patch.object(servers, "db_query") as query:
+            for r in (a.set_access("example", "Player", 100), a.characters("example")):
+                self.assertFalse(r["ok"])
+                self.assertTrue(r["error"].startswith("Порт базы 3306 занят: порт держит не MariaDB из папки L2Hub: mysqld.exe"))
+            query.assert_not_called()
+
+    def test_gm_rights_with_stopped_db(self):
+        a = api.Api.__new__(api.Api)
+        with patch.object(api.catalog, "profile", return_value=self.p), patch.object(api, "_access_levels", return_value={100: "GM"}), \
+                patch.object(servers, "db_running", return_value=False), patch.object(servers, "db_query") as query:
+            self.assertIn("База выключена", a.set_access("example", "Player", 100)["error"])
+        query.assert_not_called()
+
+    def test_client_never_reaches_foreign(self):
+        with patch.object(servers.subprocess, "run") as run:
+            for fn in (servers.db_query, servers.db_script):
+                with self.assertRaisesRegex(RuntimeError, "^Порт базы 3306 занят"):
+                    fn(self.p, "UPDATE characters SET accesslevel=100")
+        run.assert_not_called()
+
+    def test_setup_rules_refuses(self):
+        kind = {"database": {"sql": "sql", "keys": {}, "url": "", "files": []}}
+        with patch.object(servers, "bundle", return_value=kind), patch.object(api.builder.catalog, "server_dir", return_value=Path("x")), \
+                patch.object(api.builder, "_mysql") as mysql:
+            with self.assertRaisesRegex(RuntimeError, "^Порт базы 3306 занят"):
+                api.builder.setup_rules(self.p)
+        mysql.assert_not_called()
+
+    def test_failed_backup_names_foreign_db(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(backups, "backup_dir", return_value=Path(tmp)), \
+                patch.object(backups, "_dump", side_effect=RuntimeError("mariadb-dump: Access denied")):
+            with self.assertRaisesRegex(RuntimeError, "^Бэкап не снят.*mysqld.exe.*Ответ базы: mariadb-dump: Access denied"):
+                backups.make(self.p, "manual")
+            self.assertEqual(list(Path(tmp).iterdir()), [])
 
 
 class IdentityTest(TestCase):

@@ -56,8 +56,8 @@ def _size(path: Path) -> tuple[int, int]:
 
 
 def _db_size(p: dict) -> int | None:
-    """Размер базы мира по information_schema; MariaDB выключена — None (поднимать её ради цифры незачем)."""
-    if not servers.db_running():
+    """Размер базы мира по information_schema; MariaDB выключена или порт у чужой базы — None (поднимать её ради цифры незачем)."""
+    if not servers.db_ready(p):
         return None
     rows = wipe._sql(f"SELECT COALESCE(SUM(DATA_LENGTH + INDEX_LENGTH), 0) FROM information_schema.TABLES WHERE TABLE_SCHEMA='{p['database']}'")
     return int(rows[0][0]) if rows else 0

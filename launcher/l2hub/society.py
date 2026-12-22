@@ -179,7 +179,7 @@ def snapshot(p: dict, classes: dict[int, str]) -> dict:
     kinds = _phantom_kinds(game)
     status = _status(game)
     saved = paths.HOME / "data" / "society" / f"{p['id']}.json"
-    data = _from_db(p, classes, kinds, _live_phantoms(game, status)) if servers.db_running(p["ports"]["db"]) else None
+    data = _from_db(p, classes, kinds, _live_phantoms(game, status)) if servers.db_ready(p) else None
     if data is not None:
         data = {**data, "ties": _ties(status, kinds), "time": int(time.time() * 1000)}
         saved.parent.mkdir(parents=True, exist_ok=True)

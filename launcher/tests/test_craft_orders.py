@@ -15,6 +15,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 CORE = ROOT / "phantoms/core"
 JAVA = next(CORE.rglob("PhantomCraft.java")).parent
+H5 = next((ROOT / "phantoms/ct26_highfive").rglob("PhantomStoreSafety.java")).parent
 
 
 def method(source, signature):
@@ -22,7 +23,7 @@ def method(source, signature):
     return source[start:source.index("\n\t}", start) + 3] + "\n"
 
 
-def java_source():
+def java_source(live=False):
     craft = (JAVA / "PhantomCraft.java").read_text(encoding="utf-8")
     parts = re.findall(r"private static final int(?:\[\])? (?:CRAFTER_CLASSES|CREATE_ITEM) = [^;]+;", craft)
     parts.extend(method(craft, sig) for sig in (
@@ -36,6 +37,18 @@ def java_source():
     for name in ("PhantomCraftOrders", "PhantomCraftLedger"):
         code = (JAVA / (name + ".java")).read_text(encoding="utf-8")
         src += code[code.index("final class " + name):]
+    if live:
+        # Бронь High Five — настоящая: и сам реестр занятых, и то, как его зовёт PhantomCompat.
+        safety = (H5 / "PhantomStoreSafety.java").read_text(encoding="utf-8")
+        busy = re.search(r"private static final Set<Integer> BUSY = [^;]+;", safety)[0]
+        src += "class PhantomStoreSafety {\n" + busy + "\n" + "".join(method(safety, sig) for sig in (
+            "public static final class Reservation", "static Reservation reserve(", "public static boolean frozen(",
+        )) + "}\n"
+        compat = (H5 / "PhantomCompat.java").read_text(encoding="utf-8")
+        src, n = re.subn(r"    static PhantomCraftOrders\.DealTicket dealTicket\(.*?\n    }\n",
+                         lambda _m: method(compat, "static PhantomCraftOrders.DealTicket dealTicket("), src, count=1, flags=re.S)
+        assert n == 1
+        src = src.replace("/* живая сделка */", LIVE)
     return src
 
 
@@ -49,7 +62,7 @@ def run_orders(*args):
         raise unittest.SkipTest("Требуется JDK 17+ в runtime или JAVA_HOME")
     with tempfile.TemporaryDirectory() as tmp:
         src = Path(tmp) / "Orders.java"
-        src.write_bytes(java_source().encode())
+        src.write_bytes(java_source("live" in args).encode())
         return subprocess.run([str(java), "-ea", "-Dfile.encoding=UTF-8", "-Dstderr.encoding=UTF-8",
                                str(src), *args], timeout=60,
                               capture_output=True, encoding="utf-8", errors="replace")
@@ -61,6 +74,8 @@ class CraftOrdersTest(unittest.TestCase):
         config = next(CORE.rglob("PhantomHuntersConfig.java")).read_text(encoding="utf-8")
         self.assertEqual(re.findall(r"^HunterCraftOrders = (.*)$", settings, re.M), ["False"])
         self.assertIn('getBoolean("HunterCraftOrders", false)', config)
+        self.assertEqual(re.findall(r"^HunterLeatherCommand = (.*)$", settings, re.M), ["False"])
+        self.assertIn('getBoolean("HunterLeatherCommand", false)', config)
 
     def test_orders(self):
         result = run_orders()
@@ -72,6 +87,58 @@ class CraftOrdersTest(unittest.TestCase):
         self.assertEqual(len(warnings), len({token for token, stage in warnings}))
         self.assertEqual({stage for token, stage in warnings}, {"DEBIT", "CRAFT", "DELIVERY", "PAYMENT", "REFUND"})
 
+    def test_hunter_order_waits_for_live_deal(self):
+        """High Five: живой игрок торгует с заказчиком или мастером — заказ ждёт, а не закрывается как UNRESOLVED."""
+        result = run_orders("live")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("LIVE OK", result.stdout)
+        self.assertNotIn("PhantomCraftOrders:", result.stderr)
+
+
+LIVE = """
+    static void live() throws Exception {
+        reset(6);
+        final Player trader = new Player(3);
+        for (Player partner : new Player[] {a, b}) {
+            try (var deal = PhantomStoreSafety.reserve(trader, partner)) {
+                assert deal != null;
+                visit(); assert token().isEmpty(); totals(1000,1000,6,0,30);
+            }
+        }
+        visit();
+        final String id = token(); assert !id.isEmpty();
+        for (Player partner : new Player[] {a, b}) {
+            try (var deal = PhantomStoreSafety.reserve(trader, partner)) {
+                final int asked = DatabaseFactory.asked;
+                tick(); now += HOUR; tick(); now -= HOUR;
+                assert token().equals(id) && DatabaseFactory.asked == asked : "Занятый заказ не трогает базу";
+                totals(900,1000,6,0,30);
+            }
+        }
+        tick(); totals(900,1100,0,1,20); assert a.value.startsWith("DONE:");
+
+        // Обмен с мастером идёт одновременно с тиком: его кошелёк меняется, пока заказ сверяет остатки.
+        for (int round = 0; round < 300; round++) {
+            reset(6); visit(); assert !token().isEmpty();
+            final CyclicBarrier start = new CyclicBarrier(2);
+            final var stop = new java.util.concurrent.atomic.AtomicBoolean();
+            final Thread trade = new Thread(() -> {
+                try { start.await(); } catch (Exception e) { throw new IllegalStateException(e); }
+                while (!stop.get()) {
+                    try (var deal = PhantomStoreSafety.reserve(trader, b)) {
+                        if (deal != null) { b.add(57,1); Thread.onSpinWait(); b.add(57,-1); }
+                    }
+                }
+            });
+            trade.start(); start.await();
+            while (!a.value.startsWith("DONE:") && !a.value.startsWith("UNRESOLVED:")) tick();
+            stop.set(true); trade.join();
+            totals(900,1100,0,1,20);
+        }
+        assert PhantomStoreSafety.reserve(a,b) != null : "Бронь не освобождена";
+        System.out.println("LIVE OK");
+    }
+"""
 
 WORLD = """
 import java.util.*;
@@ -94,6 +161,7 @@ class Orders {
         a.saveBag();
         RecipeList.quantity = 6;
     }
+    /* живая сделка */
     static void visit() { PhantomCraftOrders.visit(a, now); }
     static void tick() { PhantomCraftOrders.tick(a, now); }
     static String token() { return PhantomCraftOrders.orderToken(a); }
@@ -208,6 +276,10 @@ class Orders {
             public void flush(){}
             public void close(){}
         });
+        if (args.length>0 && args[0].equals("live")) {
+            Orders.class.getDeclaredMethod("live").invoke(null);
+            return;
+        }
         interruptions(args.length>0 && args[0].equals("audit"));
         for(String stage : List.of("DEBIT","CRAFT","REFUND","HELD")){
             reset(6);
@@ -305,10 +377,42 @@ class Orders {
         visit(); assert token().isEmpty();
         assert PhantomCraftOrders.requestWorkshop(a,2).isEmpty();
         b.type = PrivateStoreType.MANUFACTURE;
+        PhantomHuntersConfig.HUNTER_LEATHER_COMMAND = false;
+        assert PhantomCraftOrders.requestWorkshop(a,2).isEmpty();
+        PhantomHuntersConfig.HUNTER_LEATHER_COMMAND = true;
+        PhantomCompat.busy = true;
+        assert PhantomCraftOrders.requestWorkshop(a,2).isEmpty();
+        PhantomCompat.busy = false;
+        totals(1000,1000,6,0,30);
         assert !PhantomCraftOrders.requestWorkshop(a,2).isEmpty();
         assert PhantomCraftOrders.requestWorkshop(a,2).isEmpty();
         b.type = PrivateStoreType.NONE; tick(); totals(900,1000,6,0,30);
-        b.type = PrivateStoreType.MANUFACTURE; tick(); totals(900,1100,0,1,20);
+        b.type = PrivateStoreType.MANUFACTURE;
+        PhantomCompat.busy = true; tick();
+        assert !PhantomCraftOrders.cancel(a,token());
+        PhantomCompat.busy = false; totals(900,1000,6,0,30);
+        tick(); totals(900,1100,0,1,20);
+        assert a.notified == 1 && PhantomCompat.open == 0;
+
+        // Заказ охотника от ключа .leather не зависит. Бронь та же: пока она занята, не меняем ничего и не спрашиваем базу.
+        reset(6);
+        PhantomHuntersConfig.HUNTER_LEATHER_COMMAND = false;
+        PhantomCompat.busy = true;
+        int asked = DatabaseFactory.asked;
+        visit(); assert token().isEmpty(); totals(1000,1000,6,0,30);
+        assert DatabaseFactory.asked == asked;
+        PhantomCompat.busy = false; visit(); assert !token().isEmpty();
+        PhantomCompat.busy = true; asked = DatabaseFactory.asked;
+        tick(); totals(900,1000,6,0,30); assert a.value.startsWith("HELD:");
+        assert DatabaseFactory.asked == asked;
+        PhantomCompat.busy = false; tick(); totals(900,1100,0,1,20);
+        assert a.notified == 0 && PhantomCompat.open == 0;
+        // Возврат по сроку тоже ждёт освобождения.
+        reset(6); visit(); now += HOUR;
+        PhantomCompat.busy = true; tick(); totals(900,1000,6,0,30);
+        PhantomCompat.busy = false; tick(); totals(1000,1000,6,0,30);
+        assert a.value.startsWith("EXPIRED:") && PhantomCompat.open == 0;
+        PhantomHuntersConfig.HUNTER_LEATHER_COMMAND = true;
 
         reset(6);
         visit();
@@ -328,7 +432,7 @@ class Orders {
 class PhantomCraft {
     /* рецепт */
 }
-class PhantomHuntersConfig { static boolean HUNTER_CRAFT_ORDERS, HUNTER_BUY_STORES=true; }
+class PhantomHuntersConfig { static boolean HUNTER_CRAFT_ORDERS, HUNTER_LEATHER_COMMAND=true, HUNTER_BUY_STORES=true; }
 class PhantomHunterOutfit {
     record Want(int itemId,long price,long missing) {}
     static Want want(Player p,PhantomTemplate t) { return null; }
@@ -463,9 +567,19 @@ class Player {
     boolean validateCapacityByItemId(int id,long count){return !full;}
     boolean validateWeightByItemId(int id,long count){return true;}
     Item destroyItemByItemId(ItemProcessType t,int id,int n,Player p,Player ref){add(id,-n);return new Item(this,id,n);}
+    // Метод Player сообщает клиенту о списании, метод сумки — нет.
+    int notified;
+    boolean destroyItemByItemId(ItemProcessType t,int id,int n,Player ref,boolean msg){add(id,-n);notified++;return true;}
     Item getItemByItemId(int id){return n(id)==0 ? null : new Item(this,id,n(id));}
 }
 class PhantomCompat {
+    static boolean busy;
+    static int tickets, open;
+    static PhantomCraftOrders.DealTicket dealTicket(Player customer,Player maker){
+        if(busy) return null;
+        tickets++; open++;
+        return () -> open--;
+    }
     static RequestTrade requestTrade(int obj,int id,long n,long price){return new RequestTrade(id,n,price);}
     static boolean reduceAdena(Player p,ItemProcessType t,long n,Player ref,boolean msg){p.add(57,-n);return true;}
     static void addAdena(Player p,ItemProcessType t,long n,Player ref,boolean msg){p.add(57,n);}
@@ -475,7 +589,7 @@ class DatabaseFactory {
     static final Map<Integer,String> vars = new HashMap<>();
     static final Map<Integer,Map<Integer,Long>> items = new HashMap<>();
     static final Map<Integer,Integer> mp = new HashMap<>();
-    static int failItem;
+    static int failItem, asked;
     static boolean dropWrite;
     static String stop;
     static class PowerLoss extends Error {}
@@ -483,7 +597,7 @@ class DatabaseFactory {
         if(point.equals(stop)) throw new PowerLoss();
     }
     static void reset(){vars.clear();items.clear();mp.clear();failItem=0;dropWrite=false;}
-    static Connection getConnection(){return new Connection();}
+    static Connection getConnection(){asked++;return new Connection();}
 }
 class Connection implements AutoCloseable {
     public void close(){}

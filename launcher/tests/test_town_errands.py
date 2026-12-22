@@ -1,5 +1,7 @@
 """Городской маршрут High Five. Исполняем Java модуля, подменяем только мир и службы Mobius."""
+import re
 import unittest
+from pathlib import Path
 
 try:
     from .test_hunter_market_chat import run_java, source
@@ -18,6 +20,16 @@ class TownErrandsTest(unittest.TestCase):
                 src = src.replace("<Offer>", "<PhantomHunterOutfit.Offer>")
             program += src
         run_java(self, program)
+
+    def test_plan_later_key(self):
+        """Запись плана вместе с персонажем (HunterTownPlanLater, §4.185) — ключ, по умолчанию выключен."""
+        settings = source_file("PhantomHunters.ini")
+        self.assertEqual(re.findall(r"^HunterTownPlanLater = (.*)$", settings, re.M), ["False"])
+        self.assertIn('HUNTER_TOWN_PLAN_LATER = config.getBoolean("HunterTownPlanLater", false);', source_file("PhantomHuntersConfig.java"))
+
+
+def source_file(name):
+    return next((Path(__file__).resolve().parents[2] / "phantoms/core").rglob(name)).read_text(encoding="utf-8")
 
 
 WORLD = r"""
@@ -100,6 +112,33 @@ class Check {
         assert general.buy(p,9,9,2,500)==null && p.money==982;
         planning();
         crash();
+        // С HunterTownPlanLater маршруты, покупки и цели те же, сам поход план в базу не пишет.
+        PhantomHuntersConfig.HUNTER_TOWN_PLAN_LATER=true;
+        planning();
+        later();
+    }
+    static void later(){
+        PhantomHuntersConfig.HUNTER_POTION_COUNT=0;
+        PhantomHuntersConfig.HUNTER_SHOT_COUNT=100;
+        begin(false);
+        assert trip.next(p)==supply && p.flushes==0 && p.dirty && p.durable.isEmpty();
+        assert p.variables.get("L2HubTownPlan").equals("0,2");
+        // Сервер упал до планового сохранения: списка нет, следующий визит собирает его заново.
+        p.variables=new HashMap<>(p.durable);
+        trip=new PhantomTownErrands(p,job);
+        assert trip.next(p)==supply;
+        p.here=supply;
+        assert trip.next(p)==null && p.money==800 && p.bag.get(2)==100 && p.bagWrites==1;
+        assert p.flushes==0 && !p.variables.containsKey("L2HubTownPlan");
+        // Успели записать старый список, а покупка уже прошла: второй раз не покупаем.
+        p.here=null;p.variables=new HashMap<>(Map.of("L2HubTownPlan","202,2"));
+        trip=new PhantomTownErrands(p,job);
+        assert trip.next(p)==null && p.money==800 && p.applied==0;
+        // База не отвечала — пометка об изменении остаётся, план уйдёт со следующим сохранением персонажа.
+        begin(false);p.dbDown=true;trip.next(p);
+        assert p.dirty; p.dbDown=false;
+        assert p.saveNow() && p.durable.get("L2HubTownPlan").equals("0,2");
+        PhantomHuntersConfig.HUNTER_TOWN_PLAN_LATER=false;
     }
     static void crash(){
         PhantomHuntersConfig.HUNTER_POTION_COUNT=0;
@@ -198,7 +237,7 @@ class Check {
     }
 }
 class PhantomHuntersConfig {
-    static boolean HUNTER_TOWN_ERRANDS=true,HUNTER_AUGMENT,HUNTER_CRAFT,HUNTER_ENCHANT,HUNTER_ENCHANT_BUY_FROM_STORES;
+    static boolean HUNTER_TOWN_PLAN_LATER,HUNTER_TOWN_ERRANDS=true,HUNTER_AUGMENT,HUNTER_CRAFT,HUNTER_ENCHANT,HUNTER_ENCHANT_BUY_FROM_STORES;
     static int HUNTER_AMMO_COUNT=100,HUNTER_SHOT_COUNT=100,HUNTER_POTION_COUNT=0;
 }
 class PhantomTownStop {
@@ -303,10 +342,13 @@ class PhantomTownLedger {
         return PhantomCompat.addItem(p,null,id,count,n);
     }
     static long sell(Player p,Item i,long amount){return amount;}
+    static boolean sellAll(Player p,List<Item> items,long[] counts,long price){return true;}
 }
+class PhantomSaveTogether {static void items(Player p){p.getInventory().updateDatabase();}}
 class PhantomHunterOutfit {
     interface Sale {long execute(Player p,Item i,long amount);}
-    static void atCounter(Sale sale,Runnable r){r.run();}
+    interface BulkSale {boolean execute(Player p,List<Item> items,long[] counts,long price);}
+    static void atCounter(Sale sale,BulkSale bulk,Runnable r){r.run();}
     static int GM_SHOP=50010,RESTOCK_MIN=100;
     static Set<BodyPart> JEWELS=Set.of();
     record Offer(int itemId,String name){}

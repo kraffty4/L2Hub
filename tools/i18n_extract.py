@@ -49,7 +49,8 @@ PY_NARROW = {"wipe.py": {"raise": "*", "return": {"blocker"}},
              "geosets.py": {"raise": {"_check_entry", "_check_name", "_switch_marker", "require_stopped", "_check_folder", "add_folder",
                                       "page_fetch", "page_switch", "_switch", "remove_custom", "require_ready", "start_guard"}, "return": {"_reference_error"}},
              "brain.py": {"raise": {"_request_llm", "mind_forget"}},
-             "essence_names.py": {"raise": "*"}}
+             "essence_names.py": {"raise": "*"},
+             "l2ini.py": {"raise": {"with_server_addr"}}}  # «Файл для друга» и починка адреса перед запуском
 # l2solo_ru.json — перевод речи ботов L2Solo, а не окно.
 JSON_SKIP = {"mobius_pins.json", "runtimes.json", "l2solo_pin.json", "updates.json", "feedback.json", "l2solo_ru.json", "gm_shops.json"}
 CYR = re.compile(r"[А-Яа-яЁё]")

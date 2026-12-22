@@ -79,6 +79,7 @@ public class HuntSpotData implements IXmlReader
 	}
 
 	private volatile List<HuntSpot> _spots = Collections.emptyList();
+	private volatile PhantomSpotFloors _floors;
 	private List<HuntSpot> _loading;
 
 	protected HuntSpotData()
@@ -93,6 +94,7 @@ public class HuntSpotData implements IXmlReader
 		parseDatapackFile("data/L2HubHuntSpots.xml");
 		_spots = Collections.unmodifiableList(_loading);
 		_loading = null;
+		_floors = null;
 		LOGGER.info(getClass().getSimpleName() + ": Loaded " + _spots.size() + " hunting spots.");
 	}
 
@@ -105,6 +107,24 @@ public class HuntSpotData implements IXmlReader
 	public List<HuntSpot> getSpots()
 	{
 		return _spots;
+	}
+
+	/**
+	 * Соседи с учётом этажей (HunterSpotFloors, раздел 4.165). Таблица строится при первом обращении: пока ключ выключен, её нет.
+	 */
+	PhantomSpotFloors floors()
+	{
+		final PhantomSpotFloors floors = _floors;
+		return floors != null ? floors : buildFloors();
+	}
+
+	private synchronized PhantomSpotFloors buildFloors()
+	{
+		if (_floors == null)
+		{
+			_floors = new PhantomSpotFloors(_spots);
+		}
+		return _floors;
 	}
 
 	/**

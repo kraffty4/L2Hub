@@ -1,4 +1,5 @@
-"""Запуск с медленным диском: часы и процессы подставные, журналы настоящие."""
+"""Запуск с медленным диском: часы, процессы и таблица сокетов подставные, журналы настоящие. Что слушает порты на самом
+компьютере (живой мир автора, чужая база), на итог не влияет."""
 
 import os
 import tempfile
@@ -22,14 +23,15 @@ class StartWaitTest(unittest.TestCase):
         self.enterContext(patch.object(servers, "_part_command", return_value=[]))
         self.enterContext(patch.object(servers.gmshop, "apply"))
         self.enterContext(patch.object(servers, "time", self))
-        self.enterContext(patch.object(servers, "port_open", self.port_open))
+        # Вся таблица сокетов, а не только port_open: по ней же запуск решает, чья база на 3306 (require_our_db).
+        self.enterContext(patch.object(servers, "listeners", self.listeners))
         self.now = 0
         self.ready = {}
         self.writes = {}
         self.notes = []
 
-    def port_open(self, port):
-        return self.now >= self.ready.get(port, 1000)
+    def listeners(self, port):
+        return [("127.0.0.1", self.proc.pid)] if self.now >= self.ready.get(port, 1000) else []
 
     def monotonic(self):
         return self.now

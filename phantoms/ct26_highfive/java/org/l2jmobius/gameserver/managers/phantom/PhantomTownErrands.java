@@ -106,7 +106,7 @@ final class PhantomTownErrands implements PhantomTownStop.Errand
 				if (shop.near(player))
 				{
 					job.arrived();
-					PhantomHunterOutfit.atCounter(PhantomTownLedger::sell, () -> trade(player));
+					PhantomHunterOutfit.atCounter(PhantomTownLedger::sell, PhantomTownLedger::sellAll, () -> trade(player));
 				}
 				shop = null;
 				quotes.clear();
@@ -114,7 +114,7 @@ final class PhantomTownErrands implements PhantomTownStop.Errand
 			// Одна запись изменённых предметов за прилавок или крафт, до пересчёта плана.
 			if (job.receipts().size() != receipts)
 			{
-				player.getInventory().updateDatabase();
+				PhantomSaveTogether.items(player);
 			}
 			if (gems != null)
 			{

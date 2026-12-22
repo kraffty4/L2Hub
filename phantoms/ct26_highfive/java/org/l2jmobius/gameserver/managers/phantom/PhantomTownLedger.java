@@ -31,6 +31,9 @@ final class PhantomTownLedger
 	private final List<Integer> inserted = new ArrayList<>();
 	private Player partner;
 	private Item created;
+	/** Остальные вещи той же продажи, целиком. Первая — {@link #debit}. */
+	private List<Item> rest = List.of();
+	private long[] counts = {};
 
 	PhantomTownLedger(Player player, Item debit, long amount)
 	{
@@ -87,6 +90,41 @@ final class PhantomTownLedger
 		}
 	}
 
+	/**
+	 * Несколько вещей одному NPC одной транзакцией: списание каждой строки со сверкой количества и общая выручка.
+	 * @param counts сколько штук каждой вещи оценено; продаётся стопка целиком
+	 * @return {@code true} — проданы все, {@code false} — не продана ни одна (или исход неизвестен, тогда пешка уже ждёт перезагрузки)
+	 */
+	static boolean sellAll(Player player, List<Item> items, long[] counts, long price)
+	{
+		try (var ticket = PhantomStoreSafety.reserve(player, null))
+		{
+			if (ticket == null)
+			{
+				return false;
+			}
+			synchronized (player)
+			{
+				if ((price <= 0) || items.isEmpty() || (items.size() != counts.length))
+				{
+					return false;
+				}
+				for (int i = 0; i < counts.length; i++)
+				{
+					final Item item = items.get(i);
+					if ((item.getId() == 57) || item.isEquipped() || (counts[i] <= 0) || (item.getCount() != counts[i]))
+					{
+						return false;
+					}
+				}
+				final var tx = new PhantomTownLedger(player, items.get(0), counts[0]);
+				tx.rest = List.copyOf(items.subList(1, items.size()));
+				tx.counts = java.util.Arrays.copyOfRange(counts, 1, counts.length);
+				return tx.exchange(57, price, null, ItemProcessType.SELL) != null;
+			}
+		}
+	}
+
 	private Item exchange(int id, long count, Npc npc, ItemProcessType process)
 	{
 		final var inv = player.getInventory();
@@ -112,11 +150,19 @@ final class PhantomTownLedger
 			{
 				created = insert(con, owner, id, count);
 			}
+			for (int i = 0; i < counts.length; i++)
+			{
+				change(con, rest.get(i), counts[i], 0);
+			}
 		}, () ->
 		{
 			require(process == ItemProcessType.BUY
 				? PhantomCompat.reduceAdena(player, process, before - left, ref, false)
 				: player.destroyItem(process, debit, player, false));
+			for (Item item : rest)
+			{
+				require(player.destroyItem(process, item, player, false));
+			}
 			if (created != null)
 			{
 				World.addObject(created);
@@ -216,11 +262,16 @@ final class PhantomTownLedger
 		try (var timeout = new DatabaseFactoryWait())
 		{
 			owned(debit);
+			for (Item item : rest)
+			{
+				owned(item);
+			}
 			owned(second);
 			owned(target);
 			// В сумке бывает ещё не записанная добыча для следующей остановки.
 			// Mobius обходит всю сумку, запросы выполняет только для изменённых вещей.
-			player.getInventory().updateDatabase();
+			PhantomSaveTogether.items(player);
+			check(!PhantomTownStop.needsReload(player));
 			if (partner != null)
 			{
 				partner.getInventory().updateDatabase();

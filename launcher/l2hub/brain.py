@@ -942,6 +942,10 @@ class Brain:
         with self.log_path.open("a", encoding="utf-8") as f:
             f.write(f"{datetime.now():%Y-%m-%d %H:%M:%S} {line}\n")
 
+    def note_language(self) -> str:
+        """На каком языке модель пишет заметки и выводы — для себя и для вкладки «Разум»."""
+        return "по-английски" if self.english() else "по-русски"
+
     # ---------- заметка о давних разговорах ----------
 
     def _summary(self, fpc: str, player: str) -> tuple[str, int]:
@@ -971,7 +975,7 @@ class Brain:
             *lines,
             f"Перепиши заметку целиком с учётом новых реплик: что {fpc} знает и помнит о {player} — кто он, что между ними было "
             f"(драки, пати, просьбы, обещания, шутки), как {fpc} к нему относится. Только то, что есть в прежней заметке и в репликах, ничего не выдумывай. "
-            f"От третьего лица, по-русски, без кавычек и без вступлений, не длиннее {SUMMARY_MAX} символов: "
+            f"От третьего лица, {self.note_language()}, без кавычек и без вступлений, не длиннее {SUMMARY_MAX} символов: "
             "старое и неважное ужимай, обиды, обещания и долги сохраняй.",
         ] if x)
 
@@ -984,10 +988,12 @@ class Brain:
             if key in self.summarizing or self.summary_retry.get(key, 0) > time.monotonic():
                 return
             self.summarizing.add(key)
-        threading.Thread(target=self.summarize, args=(fpc, player), daemon=True).start()
+        threading.Thread(target=self.summarize, args=(fpc, player), kwargs={"lang": getattr(self.tl, "lang", "")}, daemon=True).start()
 
-    def summarize(self, fpc: str, player: str, force: bool = False) -> str:
-        """Свернуть старые реплики пары в заметку; force — даже если их меньше SUMMARY_EVERY. Возвращает новую заметку или ""."""
+    def summarize(self, fpc: str, player: str, force: bool = False, lang: str = "") -> str:
+        """Свернуть старые реплики пары в заметку; force — даже если их меньше SUMMARY_EVERY. Возвращает новую заметку или "".
+        lang — язык мира из запроса: у фонового потока свой tl, без него заметка английского мира выходила по-русски."""
+        self.tl.lang = lang
         key = (fpc, player)
         try:
             old, through = self._summary(fpc, player)
@@ -998,7 +1004,7 @@ class Brain:
                 raise RateLimited("слишком много запросов в минуту")
             started = time.monotonic()
             raw = self.call_llm([{"role": "system", "content": self.summary_prompt(fpc, player, old, stale)},
-                                 {"role": "user", "content": "Новая заметка:"}], max_tokens=SUMMARY_TOKENS, temperature=0.3)
+                                 {"role": "user", "content": "New note:" if self.english() else "Новая заметка:"}], max_tokens=SUMMARY_TOKENS, temperature=0.3)
             text = " ".join(raw.split()).strip().strip('"«»“”').strip()[:SUMMARY_MAX]
             if not text:
                 raise RuntimeError("модель вернула пустую заметку")
@@ -1075,9 +1081,10 @@ class Brain:
             "Журнал: что он решал и что из этого вышло (опыт — в % уровня, адена — чистая разница с тратами на сосы, покупки и телепорт):",
             *lines,
             "Перепиши выводы целиком: 2–5 коротких правил на будущее от первого лица, каждое — с местом или уровнем и причиной из журнала. "
-            "Например: «Wasteland на 32-м — стрелки кладут, лучше Cruma», «в город ходить реже: поход съедает 15 минут и 30к». "
+            + ("Например: «Wasteland at 32: archers wreck me, Cruma is better», «fewer town trips: one eats 15 minutes and 30k». " if self.english() else
+               "Например: «Wasteland на 32-м — стрелки кладут, лучше Cruma», «в город ходить реже: поход съедает 15 минут и 30к». ") +
             "Только то, что видно из журнала и прежних выводов, ничего не выдумывай; устаревшее (другой уровень, места не по уровню) выкидывай. "
-            f"По-русски, правила через «; », без кавычек и вступлений, не длиннее {LESSONS_MAX} символов.",
+            f"{self.note_language().capitalize()}, правила через «; », без кавычек и вступлений, не длиннее {LESSONS_MAX} символов.",
         ] if x)
 
     def maybe_lessons(self, fpc: str, level: int) -> None:
@@ -1097,10 +1104,12 @@ class Brain:
             if key in self.summarizing or self.summary_retry.get(key, 0) > time.monotonic():
                 return
             self.summarizing.add(key)
-        threading.Thread(target=self.write_lessons, args=(fpc, level), daemon=True).start()
+        threading.Thread(target=self.write_lessons, args=(fpc, level), kwargs={"lang": getattr(self.tl, "lang", "")}, daemon=True).start()
 
-    def write_lessons(self, fpc: str, level: int, force: bool = False) -> str:
-        """Пересмотреть выводы охотника по новым итогам журнала; force — хоть по одному. Возвращает новые выводы или ""."""
+    def write_lessons(self, fpc: str, level: int, force: bool = False, lang: str = "") -> str:
+        """Пересмотреть выводы охотника по новым итогам журнала; force — хоть по одному. Возвращает новые выводы или "".
+        lang — язык мира из запроса, как у summarize."""
+        self.tl.lang = lang
         key = (fpc, LESSONS_KEY)
         try:
             old, through, _level, _ts = self._lessons(fpc)
@@ -1111,7 +1120,7 @@ class Brain:
                 raise RateLimited("слишком много запросов в минуту")
             started = time.monotonic()
             raw = self.call_llm([{"role": "system", "content": self.lessons_prompt(fpc, level, old, rows)},
-                                 {"role": "user", "content": "Новые выводы:"}], max_tokens=LESSONS_TOKENS, temperature=0.3)
+                                 {"role": "user", "content": "New rules:" if self.english() else "Новые выводы:"}], max_tokens=LESSONS_TOKENS, temperature=0.3)
             text = " ".join(raw.split()).strip().strip('"«»“”').strip()[:LESSONS_MAX]
             if not text:
                 raise RuntimeError("модель вернула пустые выводы")

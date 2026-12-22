@@ -25,6 +25,9 @@ public class PhantomHuntersConfig
 	public static int RESTART_HINT_REPEAT_MINUTES;
 	public static int HUNTER_SPAWN_TICK_MS;
 	public static volatile boolean HUNTER_TICK_BUDGET;
+	public static volatile boolean HUNTER_SAVE_TOGETHER;
+	public static volatile boolean HUNTER_SELL_TOGETHER;
+	public static volatile boolean HUNTER_TOWN_PLAN_LATER;
 	public static volatile boolean HUNTER_PATH_STATES;
 	public static boolean DAILY_RHYTHM;
 	public static int DAILY_RHYTHM_STRENGTH;
@@ -38,6 +41,7 @@ public class PhantomHuntersConfig
 	public static int HUNTER_SHOT_COUNT;
 	public static int HUNTER_SHOT_BUDGET;
 	public static int HUNTERS_PER_SPOT;
+	public static volatile boolean HUNTER_SPOT_FLOORS;
 	public static boolean HUNTER_RAID_RIVALS;
 	public static int HUNTER_RAID_RIVAL_CHANCE;
 	public static boolean HUNTER_RAID_WATCH;
@@ -119,6 +123,7 @@ public class PhantomHuntersConfig
 	public static int HUNTER_KAMALOKA_SIZE;
 	public static boolean HUNTER_CRAFT;
 	public static boolean HUNTER_CRAFT_ORDERS;
+	public static volatile boolean HUNTER_LEATHER_COMMAND;
 	public static int HUNTER_CRAFT_SHARE;
 	public static int HUNTER_CRAFT_FEE_PERCENT;
 	public static int HUNTER_CRAFT_RECIPES;
@@ -369,6 +374,9 @@ public class PhantomHuntersConfig
 		RESTART_HINT_REPEAT_MINUTES = Math.max(1, config.getInt("RestartHintRepeatMinutes", 60));
 		HUNTER_SPAWN_TICK_MS = Math.max(0, config.getInt("HunterSpawnTickMs", 0));
 		HUNTER_TICK_BUDGET = config.getBoolean("HunterTickBudget", false);
+		HUNTER_SAVE_TOGETHER = config.getBoolean("HunterSaveTogether", false);
+		HUNTER_SELL_TOGETHER = config.getBoolean("HunterSellTogether", false);
+		HUNTER_TOWN_PLAN_LATER = config.getBoolean("HunterTownPlanLater", false);
 		HUNTER_PATH_STATES = config.getBoolean("HunterPathStates", false);
 		DAILY_RHYTHM = config.getBoolean("DailyRhythm", false);
 		DAILY_RHYTHM_STRENGTH = Math.max(0, Math.min(100, config.getInt("DailyRhythmStrength", 70)));
@@ -411,6 +419,7 @@ public class PhantomHuntersConfig
 		HUNTER_REGULARS_CROWD = Math.max(1, config.getInt("HunterRegularsCrowd", 5));
 		HUNTER_REGULARS_NEAR_LIVING = Math.max(0, config.getInt("HunterRegularsNearLiving", 3));
 		HUNTERS_PER_SPOT = config.getInt("HuntersPerSpot", 2);
+		HUNTER_SPOT_FLOORS = config.getBoolean("HunterSpotFloors", false);
 		HUNTER_AMMO_COUNT = config.getInt("HunterAmmoCount", 3000);
 		HUNTER_POTION_COUNT = config.getInt("HunterPotionCount", 30);
 		HUNTER_TELEPORT_FEE = config.getInt("HunterTeleportFee", 15000);
@@ -454,6 +463,7 @@ public class PhantomHuntersConfig
 		HUNTER_KAMALOKA_SIZE = Math.max(2, Math.min(6, config.getInt("HunterKamalokaSize", 4)));
 		HUNTER_CRAFT = config.getBoolean("HunterCraft", false);
 		HUNTER_CRAFT_ORDERS = config.getBoolean("HunterCraftOrders", false);
+		HUNTER_LEATHER_COMMAND = config.getBoolean("HunterLeatherCommand", false);
 		HUNTER_CRAFT_SHARE = Math.max(0, Math.min(100, config.getInt("HunterCraftShare", 70)));
 		HUNTER_CRAFT_FEE_PERCENT = Math.max(0, config.getInt("HunterCraftFeePercent", 5));
 		HUNTER_CRAFT_RECIPES = Math.max(1, config.getInt("HunterCraftRecipes", 10));

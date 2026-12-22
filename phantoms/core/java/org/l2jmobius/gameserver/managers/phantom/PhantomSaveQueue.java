@@ -71,7 +71,7 @@ final class PhantomSaveQueue
 	// После городских сделок по-прежнему пишем сразу. Этим покрыта и ожидавшая запись.
 	void saveNow(Player player)
 	{
-		player.storeMe();
+		PhantomCompat.store(player);
 		_pending.remove(player.getObjectId());
 	}
 
@@ -89,7 +89,7 @@ final class PhantomSaveQueue
 		{
 			final Due due = it.next();
 			// Как минимум один за проход. В обычном режиме пишем всех просроченных.
-			// При массовом возврате из магазинов не списываем секунды ожидания всей очереди
+			// С ограничением очереди (High Five) не списываем секунды ожидания всей очереди
 			// за один тик. Просроченные остаются в начале, немедленные сохранения сделок не откладываем.
 			if (_enabled && wrote && (_limitBacklog || ((start - due.since()) < MAX_WAIT)) && ((_clock.getAsLong() - start) >= BUDGET))
 			{
@@ -106,7 +106,7 @@ final class PhantomSaveQueue
 		{
 			if ((World.getPlayer(player.getObjectId()) == player) && PhantomManager.getInstance().isPhantom(player) && player.isOnline())
 			{
-				player.storeMe();
+				PhantomCompat.store(player);
 				return true;
 			}
 		}

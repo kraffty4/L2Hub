@@ -1,0 +1,135 @@
+diff --git a/dist/game/data/stats/items/103800-103899.xml b/dist/game/data/stats/items/103800-103899.xml
+--- a/dist/game/data/stats/items/103800-103899.xml
++++ b/dist/game/data/stats/items/103800-103899.xml
+@@ -624,7 +624,7 @@
+ 		<!-- <font color=ff6666><Unavailable to Sylphs/ Vanguard Riders/ Assassins/ Blood Roses/ High Elves/ Samurais></font> -->
+ 		<set name="icon" val="icon.dragon_wp_fafurion_dualfist_i00" />
+ 		<set name="default_action" val="EQUIP" />
+-		<set name="weapon_type" val="FIST" />
++		<set name="weapon_type" val="DUALFIST" />
+ 		<set name="bodypart" val="lrhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+@@ -1010,7 +1010,7 @@
+ 		<!-- <font color=ff6666><Unavailable to Sylphs/ Vanguard Riders/ Assassins/ Blood Roses/ High Elves/ Samurais></font> -->
+ 		<set name="icon" val="icon.dragon_wp_antaras_dualfist_i00" />
+ 		<set name="default_action" val="EQUIP" />
+-		<set name="weapon_type" val="FIST" />
++		<set name="weapon_type" val="DUALFIST" />
+ 		<set name="bodypart" val="lrhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+@@ -1396,7 +1396,7 @@
+ 		<!-- <font color=ff6666><Unavailable to Sylphs/ Vanguard Riders/ Assassins/ Blood Roses/ High Elves/ Samurais></font> -->
+ 		<set name="icon" val="icon.dragon_wp_lindvior_dualfist_i00" />
+ 		<set name="default_action" val="EQUIP" />
+-		<set name="weapon_type" val="FIST" />
++		<set name="weapon_type" val="DUALFIST" />
+ 		<set name="bodypart" val="lrhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+@@ -1783,7 +1783,7 @@
+ 		<!-- <font color=ff6666><Unavailable to Sylphs/ Vanguard Riders/ Assassins/ Blood Roses/ High Elves/ Samurais></font> -->
+ 		<set name="icon" val="icon.dragon_wp_valakas_dualfist_i00" />
+ 		<set name="default_action" val="EQUIP" />
+-		<set name="weapon_type" val="FIST" />
++		<set name="weapon_type" val="DUALFIST" />
+ 		<set name="bodypart" val="lrhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+diff --git a/dist/game/data/stats/items/105300-105399.xml b/dist/game/data/stats/items/105300-105399.xml
+--- a/dist/game/data/stats/items/105300-105399.xml
++++ b/dist/game/data/stats/items/105300-105399.xml
+@@ -370,7 +370,7 @@
+ 		<!-- <font color=ff6666><Unavailable to Sylphs/ Vanguard Riders/ Assassins/ Blood Roses/ High Elves/ Samurais></font> -->
+ 		<set name="icon" val="icon.immortal_weapon_bg0000" />
+ 		<set name="default_action" val="EQUIP" />
+-		<set name="weapon_type" val="FIST" />
++		<set name="weapon_type" val="DUALFIST" />
+ 		<set name="bodypart" val="lrhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+@@ -683,7 +683,7 @@
+ 		<!-- <font color=ff6666><Unavailable to Sylphs/ Vanguard Riders/ Assassins/ Blood Roses/ High Elves/ Samurais></font> -->
+ 		<set name="icon" val="icon.dragon_wp_fafurion_dualfist_i00" />
+ 		<set name="default_action" val="EQUIP" />
+-		<set name="weapon_type" val="FIST" />
++		<set name="weapon_type" val="DUALFIST" />
+ 		<set name="bodypart" val="lrhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+@@ -1053,7 +1053,7 @@
+ 		<!-- <font color=ff6666><Unavailable to Sylphs/ Vanguard Riders/ Assassins/ Blood Roses/ High Elves/ Samurais></font> -->
+ 		<set name="icon" val="icon.dragon_wp_antaras_dualfist_i00" />
+ 		<set name="default_action" val="EQUIP" />
+-		<set name="weapon_type" val="FIST" />
++		<set name="weapon_type" val="DUALFIST" />
+ 		<set name="bodypart" val="lrhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+@@ -1423,7 +1423,7 @@
+ 		<!-- <font color=ff6666><Unavailable to Sylphs/ Vanguard Riders/ Assassins/ Blood Roses/ High Elves/ Samurais></font> -->
+ 		<set name="icon" val="icon.dragon_wp_lindvior_dualfist_i00" />
+ 		<set name="default_action" val="EQUIP" />
+-		<set name="weapon_type" val="FIST" />
++		<set name="weapon_type" val="DUALFIST" />
+ 		<set name="bodypart" val="lrhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+@@ -1794,7 +1794,7 @@
+ 		<!-- <font color=ff6666><Unavailable to Sylphs/ Vanguard Riders/ Assassins/ Blood Roses/ High Elves/ Samurais></font> -->
+ 		<set name="icon" val="icon.dragon_wp_valakas_dualfist_i00" />
+ 		<set name="default_action" val="EQUIP" />
+-		<set name="weapon_type" val="FIST" />
++		<set name="weapon_type" val="DUALFIST" />
+ 		<set name="bodypart" val="lrhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+diff --git a/dist/game/data/stats/items/96100-96199.xml b/dist/game/data/stats/items/96100-96199.xml
+--- a/dist/game/data/stats/items/96100-96199.xml
++++ b/dist/game/data/stats/items/96100-96199.xml
+@@ -723,7 +723,7 @@
+ 		<!-- Cannot be enchanted or augmented. No soul crystal can be inserted. Cannot be equipped on a guardian. <font color=eeaa22><Permanent item craft></font>. The sealed item can be created in the Weapons tab of the special craft UI. -->
+ 		<set name="icon" val="icon.weapon_sobekk_hurricane_i00" />
+ 		<set name="default_action" val="EQUIP" />
+-		<set name="weapon_type" val="FIST" />
++		<set name="weapon_type" val="DUALFIST" />
+ 		<set name="bodypart" val="lrhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="crystal_type" val="A" />
+diff --git a/dist/game/data/stats/items/96700-96799.xml b/dist/game/data/stats/items/96700-96799.xml
+--- a/dist/game/data/stats/items/96700-96799.xml
++++ b/dist/game/data/stats/items/96700-96799.xml
+@@ -1300,7 +1300,7 @@
+ 		<!-- A weapon imbued with Frost Lord's power. <font color=ff6666><Unavailable to Sylphs/ Vanguard Riders/ Assassins/ Blood Roses/ High Elves/ Samurais></font> -->
+ 		<set name="icon" val="icon.frozen_weapon_dualfist" />
+ 		<set name="default_action" val="EQUIP" />
+-		<set name="weapon_type" val="FIST" />
++		<set name="weapon_type" val="DUALFIST" />
+ 		<set name="bodypart" val="lrhand" />
+ 		<set name="damage_range" val="0;0;32;120" />
+ 		<set name="immediate_effect" val="true" />
+diff --git a/dist/game/data/stats/items/97900-97999.xml b/dist/game/data/stats/items/97900-97999.xml
+--- a/dist/game/data/stats/items/97900-97999.xml
++++ b/dist/game/data/stats/items/97900-97999.xml
+@@ -1281,7 +1281,7 @@
+ 		<!-- A weapon imbued with Anais' power. <font color=ff6666><Unavailable to Sylphs/ Vanguard Riders/ Assassins/ Blood Roses/ High Elves/ Samurais></font> -->
+ 		<set name="icon" val="icon.weapon_vesper_fighter_i00" />
+ 		<set name="default_action" val="EQUIP" />
+-		<set name="weapon_type" val="FIST" />
++		<set name="weapon_type" val="DUALFIST" />
+ 		<set name="bodypart" val="lrhand" />
+ 		<set name="damage_range" val="0;0;32;120" />
+ 		<set name="immediate_effect" val="true" />
+diff --git a/dist/game/data/stats/items/98500-98599.xml b/dist/game/data/stats/items/98500-98599.xml
+--- a/dist/game/data/stats/items/98500-98599.xml
++++ b/dist/game/data/stats/items/98500-98599.xml
+@@ -446,7 +446,7 @@
+ 		<!-- <font color=ff6666><Unavailable to Sylphs/ Vanguard Riders/ Assassins/ Blood Roses/ High Elves/ Samurais></font> -->
+ 		<set name="icon" val="icon.weapon_vipers_canine_i00" />
+ 		<set name="default_action" val="EQUIP" />
+-		<set name="weapon_type" val="FIST" />
++		<set name="weapon_type" val="DUALFIST" />
+ 		<set name="bodypart" val="lrhand" />
+ 		<set name="immediate_effect" val="true" />
+ 		<set name="material" val="STEEL" />

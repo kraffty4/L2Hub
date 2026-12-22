@@ -154,7 +154,7 @@ public class PhantomHunterManager
 	/** До этого уровня охотник качается в родной зоне расы, с него — уходит в мир: стартовые зоны не берёт, пока есть другие (патч 0039). */
 	private static final int HOME_LEVEL = 15;
 	/** Охотники на спотах ближе этого друг к другу — в одном месте: {@code HuntersPerSpot} считается на место, а не на спот (патч 0039). */
-	private static final int CROWD_RANGE = 2500;
+	private static final int CROWD_RANGE = PhantomSpotFloors.RANGE;
 	/** Вошёл в мир или перерос спот — ногами на один из стольких ближайших свободных, а не всегда на самый ближний (патч 0039). */
 	private static final int NEAREST_CHOICE = 3;
 	/** Из города: гейткипер не дальше этого; дальше или нет — телепорт с места. */
@@ -788,7 +788,8 @@ public class PhantomHunterManager
 		GATE_QUEUE.begin(budget);
 		SAVES.begin(budget);
 		final boolean stagger = budget && PhantomCompat.MARKET_GEAR && PhantomHuntersConfig.HUNTER_TOWN_ERRANDS;
-		SAVES.limitBacklog(stagger);
+		// Без торговли накопившаяся очередь опасна так же: просроченные записи шли бы все за один тик.
+		SAVES.limitBacklog(budget && PhantomCompat.MARKET_GEAR);
 		TOWN_FINISH.begin(stagger);
 		TOWN_RETURN.begin(stagger);
 		for (Hunter hunter : _hunters.values())
@@ -1001,12 +1002,14 @@ public class PhantomHunterManager
 		selfTest();
 		writeStatus(now);
 
+		PhantomLeatherCommand.register();
 		int realPlayers = 0;
 		for (Player player : World.getPlayers())
 		{
 			if (!PhantomManager.getInstance().isPhantom(player) && (player.getClient() != null) && !player.getClient().isDetached())
 			{
 				realPlayers++;
+				PhantomLeatherCommand.check(player, now);
 			}
 		}
 		_realPlayers = realPlayers;
@@ -2467,6 +2470,7 @@ public class PhantomHunterManager
 	private int crowd(HuntSpot spot, Player self)
 	{
 		final Hunter me = _hunters.get(self.getName().toLowerCase());
+		final PhantomSpotFloors floors = PhantomHuntersConfig.HUNTER_SPOT_FLOORS ? HuntSpotData.getInstance().floors() : null;
 		int count = 0;
 		for (Hunter other : _hunters.values())
 		{
@@ -2475,7 +2479,7 @@ public class PhantomHunterManager
 			{
 				continue;
 			}
-			if ((taken == spot) || ((taken != null) && (Math.hypot(taken.entry.getX() - spot.entry.getX(), taken.entry.getY() - spot.entry.getY()) < CROWD_RANGE)))
+			if ((taken == spot) || ((taken != null) && (floors == null ? Math.hypot(taken.entry.getX() - spot.entry.getX(), taken.entry.getY() - spot.entry.getY()) < CROWD_RANGE : floors.near(taken, spot))))
 			{
 				count++;
 			}
@@ -3182,6 +3186,7 @@ public class PhantomHunterManager
 
 	/**
 	 * Новый спот — ногами (без телепорта); уже на нём — просто качается дальше. Время в пути — по расстоянию.
+	 * Из города дальше {@link #WALK_RANGE} или без пешего пути — к гейткиперу, как в {@link #backToHunt}.
 	 */
 	private static void walkTo(Hunter hunter, Player player, HuntSpot spot)
 	{
@@ -3215,10 +3220,25 @@ public class PhantomHunterManager
 			return;
 		}
 
+		final boolean town = PhantomCompat.isInTown(player);
+		if (town && (distance > WALK_RANGE))
+		{
+			LOGGER.info(PhantomHunterManager.class.getSimpleName() + ": " + player.getName() + " goes to " + spot.name + " (мобы " + spot.min + "-" + spot.max + ", " + distance + ") from town.");
+			travel(hunter, player, spot);
+			return;
+		}
+
 		hunter.walkBackUntil = now + walkTime(distance);
 		if (startWalk(hunter, player, spot))
 		{
 			LOGGER.info(PhantomHunterManager.class.getSimpleName() + ": " + player.getName() + " walks to " + spot.name + " (мобы " + spot.min + "-" + spot.max + ", " + distance + ", маршрут " + hunter.walkRoute.size() + ").");
+			return;
+		}
+
+		if (town)
+		{
+			LOGGER.info(PhantomHunterManager.class.getSimpleName() + ": " + player.getName() + " has no way on foot to " + spot.name + " (" + distance + ") from town.");
+			travel(hunter, player, spot);
 			return;
 		}
 
@@ -4494,7 +4514,7 @@ public class PhantomHunterManager
 		{
 			for (Player other : world)
 			{
-				if ((other != player) && (Math.hypot(other.getX() - player.getX(), other.getY() - player.getY()) < CROWD_RANGE))
+				if ((other != player) && PhantomSpotFloors.close(player.getX(), player.getY(), player.getZ(), other.getX(), other.getY(), other.getZ(), CROWD_RANGE))
 				{
 					seeing++;
 					break;

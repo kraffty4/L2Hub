@@ -1,0 +1,46 @@
+L2Hub: гонка потоков при показе движения игроку. describeStateToPlayer зовёт чужой поток (задача движения, вход в регион), а цель слежения
+обнуляет поток ИИ. Поле читалось дважды, между чтениями оно становилось null, и MoveToPawn падал с NullPointerException, а задача движения
+снимала существо с хода. Поля читаются один раз. Так же закрыт питомец в clientStartAutoAttack.
+
+--- a/java/org/l2jmobius/gameserver/ai/AbstractAI.java
++++ b/java/org/l2jmobius/gameserver/ai/AbstractAI.java
+@@ -383,10 +383,10 @@ public abstract class AbstractAI
+ 		{
+ 			if (_actor.isPlayer())
+ 			{
+-				final Player player = _actor.asPlayer();
+-				if (player.hasSummon())
++				// L2Hub: питомца могут отозвать из другого потока, берём его один раз.
++				final Summon summon = _actor.asPlayer().getSummon();
++				if (summon != null)
+ 				{
+-					final Summon summon = player.getSummon();
+ 					summon.broadcastPacket(new AutoAttackStart(summon.getObjectId()));
+ 				}
+ 			}
+@@ -462,10 +462,13 @@ public abstract class AbstractAI
+ 	{
+ 		if (_actor.isVisibleFor(player) && _actor.isMoving())
+ 		{
+-			if ((_clientMovingToPawnOffset != 0) && isFollowing())
++			// L2Hub: метод зовёт чужой поток, а ИИ обнуляет эти поля в любой момент. Читаем их один раз.
++			final Creature followTarget = _followTarget;
++			final int offset = _clientMovingToPawnOffset;
++			if ((offset != 0) && (followTarget != null) && isFollowing())
+ 			{
+ 				// Send a Server->Client packet MoveToPawn to the actor and all Player in its known players.
+-				player.sendPacket(new MoveToPawn(_actor, _followTarget, _clientMovingToPawnOffset));
++				player.sendPacket(new MoveToPawn(_actor, followTarget, offset));
+ 			}
+ 			else
+ 			{
+@@ -477,7 +480,8 @@ public abstract class AbstractAI
+ 	
+ 	public boolean isFollowing()
+ 	{
+-		return (_followTarget != null) && _followTarget.isCreature() && ((_intention == Intention.FOLLOW) || CreatureFollowTaskManager.getInstance().isFollowing(_actor));
++		final Creature followTarget = _followTarget;
++		return (followTarget != null) && followTarget.isCreature() && ((_intention == Intention.FOLLOW) || CreatureFollowTaskManager.getInstance().isFollowing(_actor));
+ 	}
+ 	
+ 	/**

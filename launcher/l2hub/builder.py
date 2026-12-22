@@ -898,6 +898,7 @@ def setup_rules(p: dict, out: Out = print) -> None:
     db = p["database"]
     if not servers.port_open(3306):
         raise RuntimeError("MariaDB не запущена")
+    servers.require_our_db()  # как в server_setup: в чужую базу не заливаем и конфиги сборки на неё не настраиваем
     state = _db_state(db)
     if state == "ready":
         out(f"База {db} уже есть — заливку пропускаю")

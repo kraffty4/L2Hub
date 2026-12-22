@@ -1,0 +1,26 @@
+diff --git a/dist/game/data/stats/skills/01400-01499.xml b/dist/game/data/stats/skills/01400-01499.xml
+--- a/dist/game/data/stats/skills/01400-01499.xml
++++ b/dist/game/data/stats/skills/01400-01499.xml
+@@ -3309,8 +3309,9 @@
+ 		<targetType>SELF</targetType>
+ 		<affectScope>PARTY</affectScope>
+ 		<affectObject>FRIEND</affectObject>
+-		<effects>
+-			<effect name="Speed">
++		<affectRange>1000</affectRange>
++		<effects>
++			<effect name="PhysicalAttack">
+ 				<amount>120</amount>
+ 				<mode>DIFF</mode>
+ 			</effect>
+diff --git a/dist/game/data/stats/skills/01600-01699.xml b/dist/game/data/stats/skills/01600-01699.xml
+--- a/dist/game/data/stats/skills/01600-01699.xml
++++ b/dist/game/data/stats/skills/01600-01699.xml
+@@ -1343,6 +1343,7 @@
+ 		<abnormalTime>300</abnormalTime>
+ 		<abnormalType>POSSESSION_SPECIAL</abnormalType>
+ 		<affectObject>FRIEND</affectObject>
++		<affectRange>900</affectRange>
+ 		<affectScope>PARTY</affectScope>
+ 		<basicProperty>NONE</basicProperty>
+ 		<effectRange>900</effectRange>

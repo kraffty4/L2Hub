@@ -130,6 +130,12 @@ public final class PhantomCompat
 	{
 	}
 
+	/** Сохранить пешку, как {@code storeMe}. При {@code HunterSaveTogether} — одной фиксацией ({@link PhantomSaveTogether}). */
+	static void store(Player player)
+	{
+		PhantomSaveTogether.store(player);
+	}
+
 	public static boolean reduceAdena(Player player, ItemProcessType process, long count, WorldObject reference, boolean sendMessage)
 	{
 		return player.reduceAdena(process, count, reference, sendMessage);
@@ -562,6 +568,16 @@ public final class PhantomCompat
 	static PhantomTownStop.Errand gemTrip(Player player)
 	{
 		return PhantomGemTrip.start(player);
+	}
+
+	/**
+	 * Заказ кожи (раздел 4.162): та же бронь, что у лавок, почты, складов и обмена.
+	 * @return {@code null} — один из двоих занят другой сделкой или ждёт перезагрузки сумки
+	 */
+	static PhantomCraftOrders.DealTicket dealTicket(Player customer, Player maker)
+	{
+		final PhantomStoreSafety.Reservation slots = PhantomStoreSafety.reserve(customer, maker);
+		return slots == null ? null : slots::close;
 	}
 
 	static double weaponRank(Player player, Item item)

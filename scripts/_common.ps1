@@ -20,6 +20,23 @@ function Wait-Port([int]$Port, [int]$TimeoutSec = 60) {
     return $false
 }
 
+function Assert-OurDb {
+    # Чужую базу на порту 3306 (MySQL, XAMPP, другая папка данных) не трогаем: ни SQL, ни остановки, ни запуска сервера на ней.
+    # Чья она, решает ядро лаунчера, здесь только код выхода: 0 — наша, 3 — порт свободен, остальное — отказ.
+    # Итог — в $DbUp вызвавшего скрипта: работает ли наша MariaDB.
+    $homeBefore = $env:L2HUB_HOME
+    $env:L2HUB_HOME = $Root   # скрипты всегда работают с данными этого репозитория
+    $global:LASTEXITCODE = -1 # uv не нашёлся — тоже отказ, а не код прошлой команды
+    Push-Location (Join-Path $Root 'launcher')
+    try { & uv run python -X utf8 -m l2hub.cli db-owner }
+    finally {
+        Pop-Location
+        $env:L2HUB_HOME = $homeBefore
+    }
+    if ($LASTEXITCODE -notin 0, 3) { throw 'Порт 3306 держит не база L2Hub или проверить не удалось. Скрипт ничего не сделал' }
+    $script:DbUp = $LASTEXITCODE -eq 0
+}
+
 function Get-DbPassword {
     $line = Get-Content $ClientCnf | Where-Object { $_ -like 'password=*' } | Select-Object -First 1
     return $line.Substring('password='.Length)

@@ -57,13 +57,33 @@ class Check {
         assert p.gems.n==20 && p.cash.n==100 && DatabaseFactory.slot;
         assert PhantomTownLedger.sell(p,p.gems,20)==0;
         assert PhantomTownLedger.sell(p,p.gems,20)==0;
+        // Две вещи одной сделкой: либо проданы обе, либо ни одной ни в базе, ни в сумке.
+        for(String fault : List.of("connect","debit","stale","reject","noAck","unknown","close","ok")){
+            p=new Player();
+            DatabaseFactory.reset(fault);
+            boolean sold=PhantomTownLedger.sellAll(p,List.of(p.gems,p.ore),new long[]{13,5},30);
+            boolean committed=Set.of("ok","close","noAck","unknown").contains(fault);
+            assert DatabaseFactory.cash==(committed?200:170) && DatabaseFactory.gems==(committed?0:13) && DatabaseFactory.ore==(committed?0:5):fault;
+            boolean applied=committed && !fault.equals("unknown");
+            assert sold==applied:fault;
+            assert p.cash.n==(applied?200:170) && p.gems.n==(applied?0:13) && p.ore.n==(applied?0:5):fault;
+        }
+        // Количество изменилось после оценки, надетая вещь, адена в списке: сделки нет.
+        DatabaseFactory.reset("ok");
+        p=new Player();
+        assert !PhantomTownLedger.sellAll(p,List.of(p.gems,p.ore),new long[]{13,6},30);
+        assert !PhantomTownLedger.sellAll(p,List.of(p.gems,p.cash),new long[]{13,170},30);
+        p.ore.worn=true;
+        assert !PhantomTownLedger.sellAll(p,List.of(p.gems,p.ore),new long[]{13,5},30);
+        assert !PhantomTownLedger.sellAll(p,List.of(),new long[0],30);
+        assert DatabaseFactory.attempts==0 && DatabaseFactory.gems==13;
     }
 }
 class DatabaseFactory {
-    static long cash,gems,balance,stock;
+    static long cash,gems,balance,stock,ore,oreStock;
     static int attempts;static boolean flushed;
     static String fail;
-    static void reset(String f){cash=170;gems=13;attempts=0;fail=f;flushed=false;}
+    static void reset(String f){cash=170;gems=13;ore=5;attempts=0;fail=f;flushed=false;}
     interface Call {Object run(String name,Object[] args)throws SQLException;}
     static <T> T proxy(Class<T> cl,Call c){
         return cl.cast(Proxy.newProxyInstance(cl.getClassLoader(),new Class<?>[]{cl},
@@ -71,13 +91,13 @@ class DatabaseFactory {
     }
     static Connection getConnection() throws SQLException {
         if(fail.equals("connect") || (fail.equals("unknown") && attempts>0))throw new SQLException();
-        assert flushed;balance=cash;stock=gems;
+        assert flushed;balance=cash;stock=gems;oreStock=ore;
         return proxy(Connection.class,(m,a)->{
             switch(m){
                 case "prepareStatement":return prepare((String)a[0]);
                 case "commit":
                     if(fail.equals("reject"))throw new SQLException();
-                    cash=balance;gems=stock;
+                    cash=balance;gems=stock;ore=oreStock;
                     if(Set.of("noAck","unknown").contains(fail))throw new SQLException();
                     break;
                 case "close":if(fail.equals("close"))throw new SQLException();
@@ -92,9 +112,10 @@ class DatabaseFactory {
         return proxy(PreparedStatement.class,(m,a)->{
             if(m.startsWith("set") && a.length==2)v.put((int)a[0],((Number)a[1]).longValue());
             if(m.equals("executeQuery"))return proxy(ResultSet.class,(k,b)->switch(k){
-                case "next"->true;
-                case "getInt"->sql.contains("information_schema")?4:((int)b[0]==1?42:57);
-                case "getLong"->cash;
+                // Проверка исхода читает строку списанной вещи. Проданной целиком в базе уже нет.
+                case "next"->v.get(1)!=2140L || gems>0;
+                case "getInt"->sql.contains("information_schema")?4:((int)b[0]==1?42:v.get(1)==2140L?2130:57);
+                case "getLong"->v.get(1)==2140L?gems:cash;
                 default->null;
             });
             if(m.equals("executeUpdate")){
@@ -103,6 +124,10 @@ class DatabaseFactory {
                 int i=delete?1:2;
                 assert v.get(i)==42;
                 boolean money=v.get(i+2)==57;
+                if(v.get(i+2)==1867){
+                    if((oreStock!=v.get(i+3)) || !delete)return 0;
+                    oreStock=0;return 1;
+                }
                 assert v.get(i+1)==v.get(i+2)+10;
                 if((money?balance:stock)!=v.get(i+3) || fail.equals("stale"))return 0;
                 if(money)balance=delete?0:v.get(1);else stock=delete?0:v.get(1);
@@ -115,10 +140,10 @@ class DatabaseFactory {
     }
 }
 class Player {
-    Item cash=new Item(57,170),gems=new Item(2130,13);
+    Item cash=new Item(57,170),gems=new Item(2130,13),ore=new Item(1867,5);
     Player getInventory(){return this;}int getObjectId(){return 42;}
     void updateDatabase(){cash.updateDatabase(true);gems.updateDatabase(true);DatabaseFactory.flushed=true;}
-    Item getItemByItemId(int id){return id==57?cash:gems;}
+    Item getItemByItemId(int id){return id==57?cash:id==1867?ore:gems;}
     Item getItemByObjectId(int id){return getItemByItemId(id-10);}
     Item addItem(ItemProcessType t,Item it,Player p,Object ref){throw new AssertionError();}
     boolean destroyItem(ItemProcessType t,Item it,Player p,boolean b){it.n=0;return true;}
@@ -133,6 +158,7 @@ class Item {
     void updateDatabase(boolean force){assert force;}
     static Item restoreFromDb(int owner,ResultSet rs){throw new AssertionError();}
 }
+class PhantomSaveTogether {static void items(Player p){p.getInventory().updateDatabase();}}
 class PhantomCompat {
     static boolean reduceAdena(Player p,ItemProcessType t,long amount,Object ref,boolean b){
         assert DatabaseFactory.cash==p.cash.n-amount;

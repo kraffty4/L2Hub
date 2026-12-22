@@ -98,7 +98,7 @@ final class PhantomRegulars
 			}
 			for (HuntSpot spot : fitting)
 			{
-				if ((Math.hypot(spot.entry.getX() - other.getX(), spot.entry.getY() - other.getY()) < (spot.radius + LIVING_MARGIN)) && (crowd.applyAsInt(spot) < PhantomHuntersConfig.HUNTER_REGULARS_NEAR_LIVING))
+				if (PhantomSpotFloors.close(spot.entry.getX(), spot.entry.getY(), spot.entry.getZ(), other.getX(), other.getY(), other.getZ(), spot.radius + LIVING_MARGIN) && (crowd.applyAsInt(spot) < PhantomHuntersConfig.HUNTER_REGULARS_NEAR_LIVING))
 				{
 					return spot;
 				}

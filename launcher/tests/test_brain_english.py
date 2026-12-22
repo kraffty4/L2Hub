@@ -110,6 +110,24 @@ class EnglishPromptCheck(unittest.TestCase):
                 self.assertEqual(service.clan_name({"fpc": "Tink"}), want)
 
 
+    def test_background_notes_and_lessons_keep_the_world_language(self):
+        rows = [(1, 0.0, 30, "HUNT", 1, "", 10, 1.0, 0, 100, 5, SPOT, 0)]
+        for lang, word, other in (("en", "по-английски", "по-русски"), ("", "по-русски", "по-английски")):
+            service = self.make(lang)
+            for prompt in (service.summary_prompt("Tink", "Bob", "", [(1, "player", "hi", 0.0)]), service.lessons_prompt("Tink", 30, "", rows)):
+                self.assertIn(word, prompt.lower())
+                self.assertNotIn(other, prompt.lower())
+            # Фоновый поток язык запроса не наследует (threading.local): его передают явно.
+            service.locks_guard, service.summarizing, service.summary_retry = threading.Lock(), set(), {}
+            seen = []
+            with patch.object(service, "_summary", lambda *a: seen.append(service.english()) or ("", 0)), patch.object(service, "_stale_lines", lambda *a: []):
+                before = set(threading.enumerate())
+                service.maybe_summarize("Tink", "Bob")
+                for thread in set(threading.enumerate()) - before:
+                    thread.join(5)
+            self.assertEqual(seen, [lang == "en"])
+
+
 class ForumLanguageCheck(unittest.TestCase):
     def test_forum_brain_carries_the_request_language(self):
         with patch.object(brain.Brain, "__init__", lambda self, cid: setattr(self, "tl", threading.local())):

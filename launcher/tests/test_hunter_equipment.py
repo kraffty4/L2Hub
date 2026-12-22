@@ -280,7 +280,7 @@ class AbstractRefinePacket {
     static boolean isValid(Player p,Item t,Item s){return isValid(p,t) && (t==p.weapon)==(s.id==8723);}
     static boolean isValid(Player p,Item t,Item s,Item g){return isValid(p,t,s) && g.count>=getGemStoneCount(t,getLifeStone(s.id).getGrade());}
 }
-class PhantomHuntersConfig {static boolean HUNTER_AUGMENT;}
+class PhantomHuntersConfig {static boolean HUNTER_AUGMENT,HUNTER_TOWN_PLAN_LATER;}
 class Npc extends Location {
     boolean alive=true;
     static final int INTERACTION_DISTANCE=250;int id=30298;

@@ -913,9 +913,11 @@ final class PhantomHunterOutfit
 
 		final int setGrade = grade(grades.get(0).rhand);
 		final Set<Integer> seen = new HashSet<>();
+		// Обе серьги и оба кольца выбираются одинаково: весь товар перебираем раз на вид, а не на слот.
+		final ItemTemplate[] jewels = soldJewels(goods, setGrade);
 		for (int i = 0; i < JEWEL_SLOTS.length; i++)
 		{
-			final ItemTemplate item = soldJewel(goods, JEWEL_SLOTS[i], setGrade);
+			final ItemTemplate item = jewels[jewelKind(JEWEL_SLOTS[i])];
 			final Item current = player.getInventory().getPaperdollItem(JEWEL_SLOTS[i]);
 			if ((item == null) || seen.contains(item.getId()) || ((current != null) && (current.getTemplate().getCrystalType().getLevel() >= item.getCrystalType().getLevel())))
 			{
@@ -987,36 +989,42 @@ final class PhantomHunterOutfit
 		return best;
 	}
 
-	/**
-	 * Бижа для слота из продаваемой в городе: обычная (как в {@link #jewels}), лучшего грейда не выше {@code grade}, в нём — самая дешёвая.
-	 * @return вещь или {@code null} — такой в городе не продают
-	 */
-	private static ItemTemplate soldJewel(Map<Integer, Long> goods, int slot, int grade)
+	/** @return вид бижи слота: 0 — ожерелье, 1 — серьга, 2 — кольцо */
+	private static int jewelKind(int slot)
 	{
-		final int kind = slot == Inventory.PAPERDOLL_NECK ? 0 : (slot == Inventory.PAPERDOLL_REAR) || (slot == Inventory.PAPERDOLL_LEAR) ? 1 : 2;
-		ItemTemplate best = null;
-		long bestPrice = 0;
+		return slot == Inventory.PAPERDOLL_NECK ? 0 : (slot == Inventory.PAPERDOLL_REAR) || (slot == Inventory.PAPERDOLL_LEAR) ? 1 : 2;
+	}
+
+	/**
+	 * Бижа из продаваемой в городе: обычная (как в {@link #jewels}), лучшего грейда не выше {@code grade}, в нём — самая дешёвая.
+	 * Имя проверяется последним: регулярное выражение стоит дороже всех остальных условий вместе, а до него доходят только лучшие кандидаты.
+	 * @return по виду ({@link #jewelKind}) вещь или {@code null} — такой в городе не продают
+	 */
+	private static ItemTemplate[] soldJewels(Map<Integer, Long> goods, int grade)
+	{
+		final ItemTemplate[] best = new ItemTemplate[3];
+		final long[] bestPrice = new long[3];
 		for (Map.Entry<Integer, Long> entry : goods.entrySet())
 		{
 			final ItemTemplate item = ItemData.getInstance().getTemplate(entry.getKey());
-			if ((item == null) || !item.isArmor() || item.isHeroItem() || item.isPvpItem() || (item.getName() == null) || JEWEL_SKIP.matcher(item.getName()).find() || (item.getCrystalType().getLevel() > grade))
+			if ((item == null) || !item.isArmor())
 			{
 				continue;
 			}
 
 			final BodyPart part = item.getBodyPart();
-			final int itemKind = part == BodyPart.NECK ? 0 : (part == BodyPart.LR_EAR) || (part == BodyPart.R_EAR) || (part == BodyPart.L_EAR) ? 1 : (part == BodyPart.LR_FINGER) || (part == BodyPart.R_FINGER) || (part == BodyPart.L_FINGER) ? 2 : -1;
-			if (itemKind != kind)
+			final int kind = part == BodyPart.NECK ? 0 : (part == BodyPart.LR_EAR) || (part == BodyPart.R_EAR) || (part == BodyPart.L_EAR) ? 1 : (part == BodyPart.LR_FINGER) || (part == BodyPart.R_FINGER) || (part == BodyPart.L_FINGER) ? 2 : -1;
+			final int level = item.getCrystalType().getLevel();
+			if ((kind < 0) || (level > grade) || item.isHeroItem() || item.isPvpItem())
 			{
 				continue;
 			}
 
-			final int level = item.getCrystalType().getLevel();
-			final int bestLevel = best == null ? -1 : best.getCrystalType().getLevel();
-			if ((level > bestLevel) || ((level == bestLevel) && (entry.getValue() < bestPrice)))
+			final int bestLevel = best[kind] == null ? -1 : best[kind].getCrystalType().getLevel();
+			if (((level > bestLevel) || ((level == bestLevel) && (entry.getValue() < bestPrice[kind]))) && (item.getName() != null) && !JEWEL_SKIP.matcher(item.getName()).find())
 			{
-				best = item;
-				bestPrice = entry.getValue();
+				best[kind] = item;
+				bestPrice[kind] = entry.getValue();
 			}
 		}
 		return best;
@@ -2037,14 +2045,14 @@ final class PhantomHunterOutfit
 		for (Map.Entry<Integer, Long> entry : townGoods(player).entrySet())
 		{
 			final ItemTemplate item = ItemData.getInstance().getTemplate(entry.getKey());
-			if ((item == null) || !item.isWeapon() || item.isHeroItem() || item.isPvpItem() || npcOnly(item) || (item.getName() == null) || JEWEL_SKIP.matcher(item.getName()).find() || (item.isMagicWeapon() != wanted.isMagicWeapon()))
+			if ((item == null) || !item.isWeapon() || item.isHeroItem() || item.isPvpItem() || (item.isMagicWeapon() != wanted.isMagicWeapon()))
 			{
 				continue;
 			}
 
 			final boolean kind = (item.getItemType() == wanted.getItemType()) || (!ranged && ((item.getItemType() == WeaponType.SWORD) || (item.getItemType() == WeaponType.BLUNT)));
 			final int grade = item.getCrystalType().getLevel();
-			if (!kind || (grade <= currentGrade) || (grade > expertise) || (entry.getValue() <= 0))
+			if (!kind || (grade <= currentGrade) || (grade > expertise) || (entry.getValue() <= 0) || (item.getName() == null) || npcOnly(item) || JEWEL_SKIP.matcher(item.getName()).find())
 			{
 				continue;
 			}
@@ -2498,6 +2506,8 @@ final class PhantomHunterOutfit
 	{
 		long total = 0;
 		final boolean emergency = PhantomHunterLoot.pressured(player);
+		final BulkSale bulk = PhantomHuntersConfig.HUNTER_SELL_TOGETHER ? BULK.get() : null;
+		final List<Item> batch = new ArrayList<>();
 		for (Item item : PhantomHunterLoot.saleOrder(player))
 		{
 			if (reserved.contains(item.getId()) || !junk(player, item) || PhantomHunterLoot.keep(item))
@@ -2505,8 +2515,25 @@ final class PhantomHunterOutfit
 				continue;
 			}
 			// В лавку — пока сумка не переполнена; в аварию продаётся и товар лавки, кроме апгрейдов себе.
-			if (isStoreGood(player, item) && (unsold.getOrDefault(item.getObjectId(), 0) < 2) && (!emergency || !PhantomHunterLoot.reliefNeeded(player) || isUpgrade(player, item)))
+			if (isStoreGood(player, item) && (unsold.getOrDefault(item.getObjectId(), 0) < 2))
 			{
+				if (emergency)
+				{
+					// Тесно ли ещё в сумке, видно только после продажи уже отобранного.
+					total += sellBatch(player, batch, bulk, unsold);
+				}
+				if (!emergency || !PhantomHunterLoot.reliefNeeded(player) || isUpgrade(player, item))
+				{
+					continue;
+				}
+			}
+			if (bulk != null)
+			{
+				batch.add(item);
+				if (batch.size() >= BULK_LIMIT)
+				{
+					total += sellBatch(player, batch, bulk, unsold);
+				}
 				continue;
 			}
 			final long paid = sell(player, item);
@@ -2516,6 +2543,51 @@ final class PhantomHunterOutfit
 				unsold.remove(item.getObjectId());
 			}
 		}
+		return total + sellBatch(player, batch, bulk, unsold);
+	}
+
+	/**
+	 * Отобранный хлам — одной сделкой ({@code HunterSellTogether}). Условия на каждую вещь те же, что у {@link #sell}. Сделка не состоялась — по одной, как без ключа.
+	 * @return выручка; список после вызова пуст
+	 */
+	private static long sellBatch(Player player, List<Item> batch, BulkSale bulk, Map<Integer, Integer> unsold)
+	{
+		if (batch.isEmpty())
+		{
+			return 0;
+		}
+		final List<Item> items = new ArrayList<>();
+		final long[] counts = new long[batch.size()];
+		long total = 0;
+		for (Item item : batch)
+		{
+			final long unit = item.getTemplate().getReferencePrice() / 2L;
+			final long count = item.getCount();
+			if ((unit > 0) && (count > 0) && (count <= ((Long.MAX_VALUE - total) / unit)) && !PhantomClanStock.isLoan(player, item) && (!PhantomHuntersConfig.HUNTER_AUGMENT || !item.isAugmented()))
+			{
+				counts[items.size()] = count;
+				items.add(item);
+				total += unit * count;
+			}
+		}
+		if ((items.size() > 1) && bulk.execute(player, items, java.util.Arrays.copyOf(counts, items.size()), total))
+		{
+			items.forEach(item -> unsold.remove(item.getObjectId()));
+		}
+		else
+		{
+			total = 0;
+			for (Item item : items)
+			{
+				final long paid = sell(player, item);
+				if (paid > 0)
+				{
+					total += paid;
+					unsold.remove(item.getObjectId());
+				}
+			}
+		}
+		batch.clear();
 		return total;
 	}
 
@@ -2629,12 +2701,23 @@ final class PhantomHunterOutfit
 		long execute(Player player, Item item, long price);
 	}
 
+	/** Несколько вещей одной сделкой: {@code true} — проданы все, {@code false} — ни одной. */
+	@FunctionalInterface
+	interface BulkSale
+	{
+		boolean execute(Player player, List<Item> items, long[] counts, long price);
+	}
+
+	/** Больше вещей в одной сделке не берём: сумка пешки закрыта для других потоков, пока сделка идёт. */
+	private static final int BULK_LIMIT = 20;
 	private static final ThreadLocal<Sale> COUNTER = new ThreadLocal<>();
+	private static final ThreadLocal<BulkSale> BULK = new ThreadLocal<>();
 
 	/** Только пока конкретная пешка у прилавка. У других хроник остаётся их способ продажи. */
-	static void atCounter(Sale sale, Runnable trade)
+	static void atCounter(Sale sale, BulkSale bulk, Runnable trade)
 	{
 		COUNTER.set(sale);
+		BULK.set(bulk);
 		try
 		{
 			trade.run();
@@ -2642,6 +2725,7 @@ final class PhantomHunterOutfit
 		finally
 		{
 			COUNTER.remove();
+			BULK.remove();
 		}
 	}
 
