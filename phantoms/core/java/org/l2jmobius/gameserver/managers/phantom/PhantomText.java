@@ -16,6 +16,24 @@ public final class PhantomText
 	private static final Map<String, String> EN = new HashMap<>();
 	static
 	{
+		// Заказ кожи игроком, .leather (раздел 4.162).
+		EN.put("Заказ кожи", "Leather order");
+		EN.put("Подойди к открытой мастерской гнома и выбери его в цель.", "Target a dwarf running a workshop and stand next to them.");
+		EN.put("За одну кожу нужны 6 шкур и 100 аден. Можно начать с пяти шкур.", "One Leather costs 6 Animal Skins and 100 adena. You can start with five skins.");
+		EN.put("При заказе отложим 100 аден на час. Для изготовления вернись к тому же мастеру со всеми шкурами.", "We reserve 100 adena for one hour. Bring all the skins to the same crafter.");
+		EN.put("Отложено 100 аден. Жду шесть шкур и встречу с мастером.", "100 adena reserved. Bring six Animal Skins to the crafter.");
+		EN.put("Кожа в сумке. Мастер получил 100 аден.", "Leather is in your inventory. The crafter received 100 adena.");
+		EN.put("Срок заказа истёк. Вернулось 100 аден.", "Order expired. Your 100 adena are back.");
+		EN.put("Заказ отменён. Резерв снят.", "Order cancelled. No funds are held.");
+		EN.put("Расчёт по заказу прервался. Проверь адену, шкуры и кожу, подробности в логе сервера.", "This order was interrupted. Check your adena, skins and leather; details are in the server log.");
+		EN.put("Новый заказ можно сделать через час после предыдущего.", "You can place another order one hour after the previous one.");
+		EN.put("Заказ не подтверждён. Проверь мастерскую, расстояние, шкуры и адену.", "Order not confirmed. Check the workshop, distance, skins and adena.");
+		EN.put("Заказать за 100", "Order for 100");
+		EN.put("Отменить заказ", "Cancel order");
+		EN.put("Заказы кожи выключены.", "Leather orders are off.");
+		EN.put("Мастер", "Crafter");
+		EN.put("Обновить заказ", "Refresh order");
+
 		// Эпилог: окна и доска (патчи 0650+ и классы phantoms/epilogue/java).
 		EN.put("Выбор сохранён.", "Selection saved.");
 		EN.put("Этот вариант уже выбран.", "This option is already selected.");

@@ -18,10 +18,13 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 import time
 import urllib.parse
 import urllib.request
+import uuid
 import zipfile
+from contextlib import contextmanager
 from pathlib import Path
 
 import psutil
@@ -36,6 +39,10 @@ SETTINGS = {
 EXE = paths.RUNTIME / "l2mapconv" / "l2mapconv.exe"
 MINUTES_PER_REGION = 2      # на один процесс, замер на Classic 2026-10-21
 GB_PER_JOB = 2              # памяти на процесс l2mapconv
+# l2mapconv собран без поддержки длинных путей: весь путь — до 259 знаков, даже если в Windows они включены. Кроме своих файлов он
+# создаёт в папке задания временные: .json-<три числа>.tmp — до 42 знаков, .l2mapconv-export-<счётчик>-<номер>\XX_YY.l2j — до 48.
+# Проба 2026-12-22: папка задания в 216 знаков ещё годится, в 217 — уже через раз.
+JOB_PATH_MAX = 259 - 1 - 48
 L2J = re.compile(r"(?:^|/)geodata/(\d+_\d+\.l2j)$")
 MARKER = "L2Hub_geodata_set.json"  # метка набора в его папке: имя, откуда, когда; Mobius читает только XX_YY.l2j
 SETS_DIR = "geodata_sets"          # неактивные наборы — рядом с папкой геодаты сервера (тот же диск: смена — переименование)
@@ -235,6 +242,34 @@ def _kill(proc: subprocess.Popen) -> None:
         pass
 
 
+@contextmanager
+def _short_root(work: Path, tail: int):
+    """Папка work под именем, при котором l2mapconv уложится в JOB_PATH_MAX; tail — длина имени папки задания. Обычно это сама
+    work. Если путь длинный, на время сборки ставим на неё короткую ссылку (junction) во временной папке: файлы ложатся сразу
+    в work, поэтому журналы и продолжение прерванной сборки работают как всегда."""
+    if os.name != "nt" or len(str(work)) + 1 + tail <= JOB_PATH_MAX:
+        yield work
+        return
+    error = RuntimeError(f"Путь к папке данных слишком длинный, конвертер карт не создаст файлы в {work}. "
+                         "Перенеси папку данных L2Hub ближе к корню диска")
+    link = Path(tempfile.gettempdir()) / f"l2hub-geo-{uuid.uuid4().hex[:8]}"
+    if len(str(link)) + 1 + tail > JOB_PATH_MAX:
+        raise error
+    import _winapi  # noqa: PLC0415 — только Windows
+    try:
+        work.mkdir(parents=True, exist_ok=True)
+        _winapi.CreateJunction(str(work), str(link))
+    except OSError as exc:
+        raise error from exc
+    try:
+        yield link
+    finally:
+        try:
+            os.rmdir(link)  # снимает только ссылку, содержимое work не трогает
+        except OSError:
+            pass  # лишняя ссылка во временной папке ничему не мешает
+
+
 def build_dir(client: Path, dest: Path, work: Path, note=lambda text, frac=None: None, cancelled=lambda: False,
               maps: list[str] | None = None, n_jobs: int | None = None) -> int:
     dest.mkdir(parents=True, exist_ok=True)
@@ -247,6 +282,19 @@ def build_dir(client: Path, dest: Path, work: Path, note=lambda text, frac=None:
         return len(list(dest.glob("*.l2j")))
     n = min(n_jobs or jobs(), len(todo))
     stamp = time.strftime("%Y-%m-%d_%H-%M-%S")
+    with _short_root(work, len(f"{stamp}-{n}")) as root:
+        stopped = _run_jobs(client, dest, root, stamp, todo, n, note, cancelled)
+    missing = [m for m in todo if not (dest / f"{m}.l2j").exists()]
+    done = len(todo) - len(missing)
+    if stopped:
+        raise Cancelled(f"Геодата остановлена: построено {done} из {len(todo)}, следующий запуск продолжит с этого места")
+    if missing:
+        raise IncompleteBuild(f"Не построено регионов: {len(missing)} из {len(todo)}")
+    return len(list(dest.glob("*.l2j")))
+
+
+def _run_jobs(client: Path, dest: Path, work: Path, stamp: str, todo: list[str], n: int, note, cancelled) -> bool:
+    """Задания l2mapconv в work, готовые регионы — в dest. True — остановили по cancelled."""
     procs = []
     for i in range(n):
         chunk = todo[i::n]
@@ -275,10 +323,4 @@ def build_dir(client: Path, dest: Path, work: Path, note=lambda text, frac=None:
         for f in sorted(job.rglob("*.l2j")):
             if not (dest / f.name).exists():
                 shutil.move(str(f), dest / f.name)
-    missing = [m for m in todo if not (dest / f"{m}.l2j").exists()]
-    done = len(todo) - len(missing)
-    if stopped:
-        raise Cancelled(f"Геодата остановлена: построено {done} из {len(todo)}, следующий запуск продолжит с этого места")
-    if missing:
-        raise IncompleteBuild(f"Не построено регионов: {len(missing)} из {len(todo)}")
-    return len(list(dest.glob("*.l2j")))
+    return stopped

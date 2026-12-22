@@ -91,4 +91,8 @@ assert.ok(!olympiadForecast({...f,open:['<img>',2]},now).includes('<img>'));
 const early=olympiadForecast({...f,active:false,start:now+30000},now);
 assert.ok(early.includes('Ближайшая регистрация') && !early.includes('порог набран'));
 assert.ok(olympiadForecast({...f,active:false},now).includes('Ждём подтверждения старта'));
+// Порог ниже 2 после ручной правки ini: очереди видны, порог — 2, как подбор пар Mobius.
+const low=olympiadForecast({...f,open:[1,1],classed:[0,0],teams:[3,1]},now);
+for(const key of ['1 / 2','0 / 2','3 / 2','не хватает 1','не хватает 2','порог набран'])assert.ok(low.includes(key),key);
+assert.ok(!olympiadForecast({...f,open:[1,-1]},now).includes('Внеклассовые бои'));
 """

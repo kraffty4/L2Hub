@@ -9,7 +9,8 @@ param([Parameter(Mandatory = $true)][string]$Id)
 $ErrorActionPreference = 'Stop'
 
 $srv = Join-Path $Root "servers\$Id\server"
-if (-not (Wait-Port 3306 1)) { throw 'MariaDB не запущена: сначала db_start.ps1' }
+Assert-OurDb
+if (-not $DbUp) { throw 'MariaDB не запущена: сначала db_start.ps1' }
 if (Test-Path (Join-Path $RunDir "$Id.json")) { throw "Похоже, $Id уже запущен: есть data\run\$Id.json" }
 New-Item -ItemType Directory -Path $RunDir -Force | Out-Null
 

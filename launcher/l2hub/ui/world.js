@@ -726,8 +726,10 @@
       <div class="kvline"><span>Конец соревнований</span><span>${fmt(f.end)}</span></div>`;
     if (!f.active) return head + time + '</div>';
     const queues = [['Внеклассовые бои', f.open], ['Самая большая очередь одного класса', f.classed], ['Бои 3×3, команд', f.teams]];
-    if (!queues.every(([, q]) => Array.isArray(q) && q.length === 2 && q.every(Number.isSafeInteger) && q[0] >= 0 && q[1] >= 2)) return head + time + '</div>';
-    const rows = queues.map(([name, [count, min]]) => {
+    if (!queues.every(([, q]) => Array.isArray(q) && q.length === 2 && q.every(Number.isSafeInteger) && q[0] >= 0 && q[1] >= 0)) return head + time + '</div>';
+    // Порог из ini ниже 2 (окно такой не сохранит, только ручная правка) Mobius принимает, но пару всё равно собирает из двух.
+    const rows = queues.map(([name, [count, set]]) => {
+      const min = Math.max(set, 2);
       const state = count >= min ? 'порог набран' : `не хватает ${min - count}`;
       return `<div class="kvline"><span>${name}</span><span><b>${count} / ${min}</b> · <span>${state}</span></span></div>`;
     }).join('');
@@ -941,7 +943,7 @@
       <div class="w-goods">${x.store.items.map((i) => goodsLine(buy, i)).join('<br>')}</div></div>` : '';
     const think = x.strategy ? `<div class="card" style="margin-top:12px"><h3>Стратег <span class="r w-muted">${ago(x.strategy.at)}</span></h3>
       <span class="w-dec">${esc(decisionText(x.strategy.decision))}</span>${x.strategy.thought ? `<div class="w-t2" style="font-size:13px;margin-top:6px;font-style:italic;line-height:1.5">«${esc(x.strategy.thought)}»</div>` : ''}
-      ${x.strategy.ok === false ? `<div class="w-muted" style="font-size:12px;margin-top:6px">не вышло: <span translate="no">${esc(x.strategy.reason || '—')}</span></div>` : ''}
+      ${x.strategy.ok === false ? `<div class="w-muted" style="font-size:12px;margin-top:6px">не вышло: <span>${esc(x.strategy.reason || '—')}</span></div>` : ''}
       <div class="w-muted" style="font-size:12px;margin-top:6px">следующее решение: ${next}</div></div>` : '';
     return `<div class="w-card-h"><span class="big">${esc(x.name)}</span><span class="w-muted">${x.level ? `${x.level} ур.` : ''}</span></div>
       <div class="w-facts">${facts.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('')}</div>${store}${think}
@@ -1056,9 +1058,9 @@
   // Мелочи под «LLM на связи»: сбой, после которого модель снова ответила; ответы, которые не пошли в дело; свой лимит.
   function llmNotes(b) {
     return [
-      // lastError — наше сообщение из brain.py (переводится), lastBad — ответ модели (не трогаем).
+      // lastError и lastBad — сообщения brain.py: переводятся целиком; ответ модели внутри lastBad по-русски — вся строка останется русской.
       b.errors && b.lastError ? `<span>Модель снова отвечает, последний сбой — <span class="w-cmd">${esc(b.lastError)}</span>.</span>` : '',
-      b.bad ? `<span>Неудачных ответов — ${b.bad}: за них решили правила, модель тут ни при чём. Последний — <span class="w-cmd" translate="no">${esc(b.lastBad || '')}</span>.</span>` : '',
+      b.bad ? `<span>Неудачных ответов — ${b.bad}: за них решили правила, модель тут ни при чём. Последний — <span class="w-cmd">${esc(b.lastBad || '')}</span>.</span>` : '',
       b.limited ? `<span>Свой лимит запросов в минуту срабатывал: ${b.limited}.</span>` : '',
     ].filter(Boolean).join(' ');
   }
@@ -1241,9 +1243,10 @@
       if (r.party >= 1) parts.push(`в пати ${Math.round(r.party)} мин`);
     }
     const head = !r.ok ? '<span class="bad-text">не вышло</span>' : r.reason ? '<span class="w-t2">вышло не всё</span>' : '';
-    const why = r.reason ? `: <span translate="no">${esc(r.reason)}</span>` : '';
+    // reason — наш текст из ядра (перевод — ключи из seen.json), spot — имя спота со стороной света: оба переводятся.
+    const why = r.reason ? `: <span>${esc(r.reason)}</span>` : '';
     const span = r.minutes >= 1 ? `за ${Math.round(r.minutes)} мин` : '';
-    const spot = r.spot ? ` <span translate="no">${esc(r.spot)}</span>` : '';
+    const spot = r.spot ? ` <span>${esc(r.spot)}</span>` : '';
     return `<div class="w-res">${head}${why}${head && span ? ' · ' : ''}${span ? `${span}${spot}: ${parts.join(', ')}` : ''}</div>`;
   }
   function mindFeed() {
@@ -1270,7 +1273,7 @@
     const bareNote = bare.length ? `<div class="note" style="margin-top:12px">Ещё без итогов (${bare.length}): <span translate="no">${bare.map((h) => esc(h.fpc)).join(', ')}</span>. Итоги решений присылает сервер, собранный с «Разумом 2.0», шаг 4: если модуль фантомов устарел — пересобери.</div>` : '';
     const cards = hs.map((h) => {
       const lvl = hunterLevel(h.fpc, h.level);
-      const places = h.places.map((p) => `<span translate="no">${esc(p.spot)}</span><span>${Math.round(p.minutes)} мин</span><span>${signed(perHour(p.exp, p.minutes), num1)}%</span><span>${num1(perHour(p.deaths, p.minutes))}</span><span>${signed(Math.round(perHour(p.adena, p.minutes)), money)}</span>`).join('');
+      const places = h.places.map((p) => `<span>${esc(p.spot)}</span><span>${Math.round(p.minutes)} мин</span><span>${signed(perHour(p.exp, p.minutes), num1)}%</span><span>${num1(perHour(p.deaths, p.minutes))}</span><span>${signed(Math.round(perHour(p.adena, p.minutes)), money)}</span>`).join('');
       const les = h.lessons
         ? `<div class="th" translate="no">${esc(h.lessons.text)}</div><div class="w-muted" style="font-size:12px;margin-top:4px">выводы на ${h.lessons.level} ур. · ${when(h.lessons.at)}</div>`
         : `<div class="w-muted" style="font-size:12.5px">Выводов ещё нет: они пишутся, когда в журнале наберётся 8 итогов (сейчас ${h.results}).</div>`;

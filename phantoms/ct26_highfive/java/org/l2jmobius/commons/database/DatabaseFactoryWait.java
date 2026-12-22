@@ -31,6 +31,11 @@ public final class DatabaseFactoryWait implements AutoCloseable
 
 	static Connection borrow(HikariDataSource source) throws SQLException
 	{
+		final Connection shared = DatabaseFactoryShare.current();
+		if (shared != null)
+		{
+			return shared;
+		}
 		final Long end = DEADLINE.get();
 		if (end == null)
 		{

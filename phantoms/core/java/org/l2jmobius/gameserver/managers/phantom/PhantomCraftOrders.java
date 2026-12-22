@@ -30,9 +30,24 @@ final class PhantomCraftOrders
 	private static final int RANGE = 150;
 	private static final long TERM = 3600000;
 
-	private enum Stage
+	enum Stage
 	{
-		DEBIT, HELD, CRAFT, DELIVERY, PAYMENT, REFUND, DONE, CANCELLED, EXPIRED, UNRESOLVED
+		DEBIT, HELD, CRAFT, DELIVERY, PAYMENT, REFUND, DONE, CANCELLED, EXPIRED, UNRESOLVED;
+
+		boolean closed()
+		{
+			return (this == DONE) || (this == CANCELLED) || (this == EXPIRED) || (this == UNRESOLVED);
+		}
+	}
+
+	/**
+	 * Бронь сумок на время расчёта ({@link PhantomCompat#dealTicket}). Сумку игрока меняют и сетевые потоки, а с охотником живой игрок
+	 * может в это же время торговать. Бронь берётся без ожидания: сервер не встаёт, занятый заказ ждёт следующего прохода.
+	 */
+	interface DealTicket extends AutoCloseable
+	{
+		@Override
+		void close();
 	}
 
 	/** Снимок идентификаторов при смене стадии. Ноль означает, что стопки ещё не было. */
@@ -67,7 +82,7 @@ final class PhantomCraftOrders
 
 		boolean closed()
 		{
-			return (stage == Stage.DONE) || (stage == Stage.CANCELLED) || (stage == Stage.EXPIRED) || (stage == Stage.UNRESOLVED);
+			return stage.closed();
 		}
 
 		Order move(Player customer, Stage next) throws SQLException
@@ -84,6 +99,12 @@ final class PhantomCraftOrders
 
 	private PhantomCraftOrders()
 	{
+	}
+
+	/** Заказы игроков (.leather) включаются отдельным ключом поверх заказов охотников. */
+	static boolean enabled(boolean workshop)
+	{
+		return PhantomHuntersConfig.HUNTER_CRAFT_ORDERS && (!workshop || PhantomHuntersConfig.HUNTER_LEATHER_COMMAND);
 	}
 
 	/** Повреждённая запись не даёт ни создать новый заказ, ни получить возврат. */
@@ -191,9 +212,12 @@ final class PhantomCraftOrders
 		{
 			if ((maker != customer) && PhantomHunterManager.getInstance().isHunter(maker) && (PhantomCraft.leatherRecipe(maker) != null))
 			{
-				if (!reserve(customer, maker, now, false).isEmpty())
+				try (DealTicket ticket = PhantomCompat.dealTicket(customer, maker))
 				{
-					return;
+					if ((ticket != null) && !reserve(customer, maker, now, false).isEmpty())
+					{
+						return;
+					}
 				}
 			}
 		}
@@ -202,12 +226,20 @@ final class PhantomCraftOrders
 	/** Для явного заказа из окна: заказчик только из сессии, мастер проверяется в мире. Самостоятельно с игрока денег не берём. */
 	static String requestWorkshop(Player customer, int makerId)
 	{
-		return PhantomManager.getInstance().isPhantom(customer) ? "" : reserve(customer, World.getPlayer(makerId), System.currentTimeMillis(), true);
+		if (!enabled(true) || PhantomManager.getInstance().isPhantom(customer))
+		{
+			return "";
+		}
+		final Player maker = World.getPlayer(makerId);
+		try (DealTicket ticket = PhantomCompat.dealTicket(customer, maker))
+		{
+			return ticket == null ? "" : reserve(customer, maker, System.currentTimeMillis(), true);
+		}
 	}
 
 	private static synchronized String reserve(Player customer, Player maker, long now, boolean workshop)
 	{
-		if (!PhantomHuntersConfig.HUNTER_CRAFT_ORDERS || (recipe(customer, maker, workshop) == null)
+		if (!enabled(workshop) || (recipe(customer, maker, workshop) == null)
 			|| (count(customer, SKIN) < (SKINS - 1)) || (customer.getAdena() < FEE) || (!workshop && (PhantomHunterOutfit.spareAdena(customer) < FEE)))
 		{
 			return "";
@@ -249,8 +281,53 @@ final class PhantomCraftOrders
 		return order == null ? "" : order.token.toString();
 	}
 
+	/** Для окна видна только стадия собственного заказа. Повреждённая запись тоже требует сверки. */
+	static Stage status(Player customer)
+	{
+		final String value = PhantomCraftLedger.read(customer);
+		if (value.isEmpty())
+		{
+			return null;
+		}
+		final Order order = read(customer, value);
+		return order == null ? Stage.DEBIT : order.stage;
+	}
+
+	/** Есть незакрытый заказ игрока, в том числе оборванный посреди расчёта. Чтение из памяти, без базы. */
+	static boolean pending(Player customer)
+	{
+		final String value = PhantomCraftLedger.read(customer);
+		final Order order = value.isEmpty() ? null : read(customer, value);
+		return (order != null) && order.workshop && !order.closed();
+	}
+
+	static boolean coolingDown(Player customer, long now)
+	{
+		final Order order = read(customer, PhantomCraftLedger.read(customer));
+		return (order != null) && order.closed() && (now < order.until);
+	}
+
+	static int makerId(Player customer)
+	{
+		final Order order = held(customer);
+		return order == null ? 0 : order.maker;
+	}
+
+	static boolean offers(Player customer, Player maker)
+	{
+		return enabled(true) && (recipe(customer, maker, true) != null);
+	}
+
 	/** Старая кнопка отмены не может вернуть деньги за следующий заказ. */
-	static synchronized boolean cancel(Player customer, String token)
+	static boolean cancel(Player customer, String token)
+	{
+		try (DealTicket ticket = PhantomCompat.dealTicket(customer, null))
+		{
+			return (ticket != null) && cancelHeld(customer, token);
+		}
+	}
+
+	private static synchronized boolean cancelHeld(Player customer, String token)
 	{
 		final Order order = held(customer);
 		return (order != null) && order.token.toString().equals(token) && refund(customer, order, Stage.CANCELLED);
@@ -287,7 +364,7 @@ final class PhantomCraftOrders
 		PhantomCraftLedger.verify(player, 57, before + FEE);
 	}
 
-	/** Тик охотника. При выключении после оформления возвращаем старый резерв, новых не принимаем. */
+	/** Тик охотника, для игрока — раз в проход control. При выключении после оформления возвращаем старый резерв, новых не принимаем. */
 	static void tick(Player customer, long now)
 	{
 		final String value = PhantomCraftLedger.read(customer);
@@ -305,6 +382,18 @@ final class PhantomCraftOrders
 		{
 			return;
 		}
+		try (DealTicket ticket = PhantomCompat.dealTicket(customer, World.getPlayer(order.maker)))
+		{
+			// Кто-то из двоих занят другой сделкой: охотник вернётся к заказу на следующем тике, игрок — через 10 секунд.
+			if (ticket != null)
+			{
+				settle(customer, order, now);
+			}
+		}
+	}
+
+	private static void settle(Player customer, Order order, long now)
+	{
 		if (order.stage != Stage.HELD)
 		{
 			// Метка сохранена перед действием. После аварии результат неоднозначен даже при совпадении остатков.
@@ -320,7 +409,7 @@ final class PhantomCraftOrders
 			}
 			return;
 		}
-		if ((now >= order.until) || !PhantomHuntersConfig.HUNTER_CRAFT_ORDERS)
+		if ((now >= order.until) || !enabled(order.workshop))
 		{
 			refund(customer, order, now >= order.until ? Stage.EXPIRED : Stage.CANCELLED);
 			return;
@@ -341,7 +430,9 @@ final class PhantomCraftOrders
 			final Order crafting = order.move(customer, Stage.CRAFT);
 			final int amount = recipe.getRecipes()[0].getQuantity();
 			final long skins = count(customer, SKIN);
-			if ((skins < amount) || (customer.getInventory().destroyItemByItemId(ItemProcessType.CRAFT, SKIN, amount, customer, maker) == null))
+			// Сумка сама клиенту о списании не сообщает: у игрока шкуры остались бы на экране.
+			if ((skins < amount) || !(order.workshop ? customer.destroyItemByItemId(ItemProcessType.CRAFT, SKIN, amount, maker, false)
+				: (customer.getInventory().destroyItemByItemId(ItemProcessType.CRAFT, SKIN, amount, customer, maker) != null)))
 			{
 				throw new SQLException("materials changed");
 			}

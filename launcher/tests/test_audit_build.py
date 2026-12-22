@@ -83,8 +83,12 @@ class DatabaseFillCheck(TempHome):
             write(srv / "db_installer" / "sql" / "game" / name, "-- sql")
         return srv
 
-    def setup_db(self, maria):
-        with patch.object(builder, "_mysql", maria), patch.object(builder.servers, "port_open", return_value=True), \
+    def setup_db(self, maria, own=True):
+        # На 3306 — наша MariaDB. Подменяем таблицу сокетов и сам процесс: что слушает порт на этом компьютере, неважно,
+        # а отказ на чужой базе (require_our_db) остаётся настоящим.
+        with patch.object(builder, "_mysql", maria), patch.object(builder.servers, "listeners", return_value=[("127.0.0.1", 54)]), \
+                patch.object(builder.servers, "process", side_effect=lambda pid, exe=None: pid == 54 and exe == paths.MARIA_BIN / "mariadbd.exe"), \
+                patch.object(builder.servers, "_our_data_dir", return_value=(own, None if own else "D:/other/data")), \
                 patch.object(builder, "db_password", return_value="pw"), patch.object(builder.machine, "fresh_default"):
             builder.server_setup({"id": "h5", "type": "mobius"}, out=lambda _l: None)
 
@@ -109,6 +113,13 @@ class DatabaseFillCheck(TempHome):
         self.setup_db(maria)
         self.assertEqual(maria.dbs["l2h5"], {"characters", "items"})
         self.assertEqual(maria.sourced, [])
+
+    def test_foreign_database_is_refused(self):
+        maria = FakeMaria()
+        self.make_server(["01_accounts.sql"])
+        with self.assertRaisesRegex(RuntimeError, "Порт базы 3306 занят.*D:/other/data"):
+            self.setup_db(maria, own=False)
+        self.assertEqual((maria.dbs, maria.sourced), ({}, []))
 
     def test_empty_database_counts_as_partial(self):
         maria = FakeMaria()

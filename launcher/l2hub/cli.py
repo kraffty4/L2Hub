@@ -16,6 +16,8 @@
   .venv\\Scripts\\python -m l2hub.cli deploy-configs interlude [--prev <zip>] — конфиги собранного архива в сервер
                                                                   (так делает scripts\\server_build.ps1; build — сам)
   .venv\\Scripts\\python -m l2hub.cli dbinit                      — однократно: данные MariaDB и пароль root
+  .venv\\Scripts\\python -m l2hub.cli db-owner                    — чья база на порту 3306: код 0 — наша, 3 — порт свободен,
+                                                                  1 — чужая (спрашивают scripts\\*.ps1)
   .venv\\Scripts\\python -m l2hub.cli wipe interlude              — вайп мира Mobius: без --confirm только предпросмотр (docs/WIPE.md)
   .venv\\Scripts\\python -m l2hub.cli wipe interlude --confirm interlude
   .venv\\Scripts\\python -m l2hub.cli wipe interlude --undo [время] [--confirm interlude] — откат вайпа
@@ -43,7 +45,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import builder, catalog, geodata, geosets, gmshop, wipe
+from . import builder, catalog, geodata, geosets, gmshop, servers, wipe
 from .api import Api
 
 
@@ -181,10 +183,23 @@ def geodata_command(p: dict, sub: str | None, words: list[str], force: bool, map
     return 0
 
 
+def db_owner() -> int:
+    """Чья база на порту 3306 — тем же разбором, по которому отказывает запуск (servers.foreign_db). Код выхода читает
+    Assert-OurDb в scripts/_common.ps1. Любой другой код, в том числе при сбое самой проверки, скрипты считают отказом."""
+    if holder := servers.foreign_db():
+        print(servers.foreign_db_error(holder))
+        return 1
+    if not servers.db_running():
+        print("Порт базы 3306 свободен, MariaDB не запущена")
+        return 3
+    print("Порт базы 3306 держит MariaDB L2Hub")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(prog="l2hub.cli")
     ap.add_argument("command", choices=["catalog", "state", "check", "start", "stop", "restart", "log", "backups", "backup", "restore", "pack",
-                                           "fetch", "build", "setup", "dbinit", "deploy-configs", "wipe", "gmshop", "geodata", "world-preview"])
+                                           "fetch", "build", "setup", "dbinit", "db-owner", "deploy-configs", "wipe", "gmshop", "geodata", "world-preview"])
     ap.add_argument("chronicle", nargs="?")
     ap.add_argument("name", nargs="?", help="файл бэкапа для restore, подкоманда gmshop")
     ap.add_argument("rest", nargs="*", help="слова подкоманды gmshop")
@@ -196,6 +211,8 @@ def main() -> int:
     ap.add_argument("--force", action="store_true", help="geodata use: включить и неполный набор")
     ap.add_argument("--maps", help="geodata get client: только эти регионы через запятую (проба)")
     args = ap.parse_args()
+    if args.command == "db-owner":
+        return db_owner()
     api = Api()
     if args.command == "catalog":
         for c in api.catalog():

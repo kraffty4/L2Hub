@@ -4,6 +4,7 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 
 import org.l2jmobius.commons.database.DatabaseFactoryWait;
+import org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig;
 import org.l2jmobius.gameserver.entity.actor.Player;
 
 /** Приоритеты следующего визита. Не храним цены, количество, координаты или ссылки на объекты мира. */
@@ -113,6 +114,14 @@ final class PhantomTownPlan
 		}
 		else if (before.isEmpty() && saved)
 		{
+			return;
+		}
+
+		// HunterTownPlanLater: здесь только порядок следующего визита, без денег и вещей. Запишется вместе с остальными
+		// переменными после города или при плановом сохранении. Обрыв сервера вернёт прежний план, и он сверится с сумкой заново.
+		if (PhantomHuntersConfig.HUNTER_TOWN_PLAN_LATER)
+		{
+			saved = true;
 			return;
 		}
 

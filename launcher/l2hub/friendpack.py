@@ -11,7 +11,7 @@
   (Classic, Essence) L2.ini на ключе NCSoft остаётся штатным, а адрес — в открытом L2Hub.ini (clientsys), Play.bat
   запускает L2.exe -INI=.\\L2Hub.ini;
 - без личного и временного: логи, раскладка окон, тайминги, кэш шейдеров, скриншоты (и папка Screenshot в корне клиента);
-- README.txt и Play.bat в корне;
+- README.txt (на языке окна L2Hub) и Play.bat в корне;
 - у системы с ловушкой локали (clientsys.needs_ru_locale, docs/RU_CHAT.md, «Капкан») — три localization: сам
   localization.ini и localization_en.ini с Language=1, localization_ru.ini — исходный с Language=8. Play.bat при каждом
   запуске ставит нужный по языку Windows друга, а Language=1 по умолчанию не даёт упасть и при запуске L2.exe напрямую;
@@ -26,7 +26,7 @@ import re
 import zipfile
 from pathlib import Path
 
-from . import backups, catalog, clientsys, l2ini, network
+from . import backups, catalog, clientsys, i18n, l2ini, network
 
 SKIP_FILES = re.compile(r"(?i)^(.*\.log|windowsinfo\.ini|s_info\.ini|l2compiledshader\.bin|shot\d+\.(bmp|jpg|png))$")
 STORE_DIRS = {"sounds", "music", "voice"}  # ogg/uax — почти несжимаемы
@@ -127,7 +127,7 @@ def _readme(p: dict, address: str, target: str, kind: str | None, locale_switch:
     ini = clientsys.INI if clientsys.is_4game(p) else "L2.ini"
     title = next((c["name"] for c in catalog.load_catalog() if c["id"] == p["id"]), p["id"])
     how = network.label(kind)
-    return "\r\n".join([
+    return "\r\n".join(i18n.lines([
         f"Lineage II {title} — клиент для игры на сервере хоста (L2Hub), сеть: {how}.",
         "",
         *(_join_internet(address) if kind == "internet" else JOIN.get(kind, [f"1. Подключись к сети, где у хоста адрес {address}."])),
@@ -143,7 +143,7 @@ def _readme(p: dict, address: str, target: str, kind: str | None, locale_switch:
         *(_locale_note(target) if locale_switch else []),
         *(_paste_note() if paste else []),
         *_bypass(address, target, kind),
-    ])
+    ]))
 
 
 def _bypass(address: str, target: str, kind: str | None) -> list[str]:

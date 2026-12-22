@@ -263,9 +263,15 @@ def db_running(port: int = 3306) -> bool:
 
 
 def our_db_running() -> bool:
-    """Порт 3306 слушает наша MariaDB (runtime\\mariadb), а не чужая MySQL с тем же портом."""
-    exe = paths.MARIA_BIN / "mariadbd.exe"
-    return any(process(pid, exe) for _, pid in listeners(3306))
+    """Порт 3306 слушает наша MariaDB с нашей папкой данных, а не чужая база (foreign_db). Зовёт опрос окна и трея."""
+    return db_running() and foreign_db(cached=True) is None
+
+
+def db_ready(p: dict) -> bool:
+    """База профиля работает и её можно спрашивать: своя у сборки или наша MariaDB. На чужой базе — False: для чтения
+    в окне это то же, что выключенная (запись и запуск отказывают с объяснением — require_our_db)."""
+    port = p["ports"]["db"]
+    return db_running(port) and (own_db(p) or foreign_db(port, cached=True) is None)
 
 
 def _identity(pid: int) -> tuple[str | None, str | None]:
@@ -283,10 +289,27 @@ def _identity(pid: int) -> tuple[str | None, str | None]:
     return out[0], out[1]
 
 
+def _our_data_dir(pid: int) -> tuple[bool | None, str | None]:
+    """MariaDB запущена из нашей runtime\\mariadb — а папка данных наша? По командной строке: свою базу запускаем с
+    --defaults-file=<data\\mariadb\\my.ini> (start_db, scripts\\db_start.ps1), явный --datadir важнее. (True, None) — наша;
+    (False, папка) — другая; (None, None) — по командной строке не понять."""
+    try:
+        args = psutil.Process(int(pid)).cmdline()[1:]
+    except (psutil.Error, ValueError, OSError):
+        return None, None
+    opts = {key.replace("_", "-"): value for key, sep, value in (a.partition("=") for a in args) if sep}
+    if folder := opts.get("--datadir"):
+        return (True, None) if _norm_dir(folder) == _norm_dir(str(paths.DB_DIR)) else (False, folder)
+    if (ini := opts.get("--defaults-file")) and _norm_dir(ini) == _norm_dir(str(paths.DB_DIR / "my.ini")):
+        return True, None
+    return None, None
+
+
 def db_holders(port: int = 3306) -> list[dict]:
     """Кто слушает порт базы — для отчёта и, через foreign_db, для запуска и «Проверить всё». По процессу: pid, адреса,
-    имя и путь exe (None — не узнать), ours — наша MariaDB из runtime\\mariadb (True), чужой процесс (False) или
-    не проверить (None: Windows не назвала PID или не дала путь). Пустой список — порт свободен."""
+    имя и путь exe (None — не узнать), ours — наша MariaDB из runtime\\mariadb с нашей папкой данных (True), чужой процесс
+    или другая папка данных (False, datadir — какая) или не проверить (None: Windows не назвала PID, не дала путь,
+    по командной строке папку данных не понять). Пустой список — порт свободен."""
     exe = paths.MARIA_BIN / "mariadbd.exe"
     addrs: dict[int | None, set[str]] = {}
     for ip, pid in listeners(port):
@@ -294,21 +317,29 @@ def db_holders(port: int = 3306) -> list[dict]:
     out = []
     for pid in sorted(addrs, key=lambda x: (x is None, x or 0)):
         item = {"pid": pid, "addrs": sorted(addrs[pid]), "name": None, "exe": None, "ours": None}
+        same_exe = False
         if pid and process(pid, exe):
-            item.update(name=exe.name, exe=str(exe), ours=True)
+            item.update(name=exe.name, exe=str(exe))
+            same_exe = True
         elif pid:
             name, path = _identity(pid)
             item.update(name=name, exe=path)
             if path:
-                item["ours"] = os.path.normcase(os.path.realpath(path)) == os.path.normcase(os.path.realpath(exe))
+                same_exe = _norm_dir(path) == _norm_dir(str(exe))
+                item["ours"] = None if same_exe else False
             elif name and name.lower() != exe.name:
                 item["ours"] = False  # путь не дали, но это вовсе не mariadbd.exe
+        if same_exe:
+            # Той же программой можно поднять и другую базу: чья она, решает папка данных, а не путь к exe.
+            item["ours"], datadir = _our_data_dir(pid)
+            if datadir:
+                item["datadir"] = datadir
         out.append(item)
     return out
 
 
 def _norm_dir(path: str) -> str:
-    """Папка для сравнения: регистр, «/» и «\\», хвостовой разделитель, ссылки-junction."""
+    """Путь для сравнения: регистр, «/» и «\\», хвостовой разделитель, ссылки-junction."""
     return os.path.normcase(os.path.realpath(os.path.normpath(path.strip())))
 
 
@@ -328,18 +359,32 @@ def _db_datadir(timeout: float = 6) -> str | None:
     return out if r.returncode == 0 and out else None
 
 
-def foreign_db(port: int = 3306) -> dict | None:
+ASK_TTL = 30  # с: столько опрос окна верит прежнему ответу базы, которую держит тот же процесс
+_asked: dict = {}  # (порт, PID) → (когда спросили, папка данных или None)
+
+
+def _ask_datadir(port: int, pid: int | None, cached: bool) -> str | None:
+    """_db_datadir с памятью для опроса окна (cached): молчащая база отвечает таймаутом в секунды, а опрос идёт раз в секунду."""
+    was = _asked.get((port, pid))
+    if cached and was and time.monotonic() - was[0] < ASK_TTL:
+        return was[1]
+    datadir = _db_datadir()
+    _asked[port, pid] = (time.monotonic(), datadir)
+    return datadir
+
+
+def foreign_db(port: int = 3306, cached: bool = False) -> dict | None:
     """Чужая база на порту нашей MariaDB: запись db_holders с ours=False; None — порт свободен или его держит наша MariaDB.
     Кого не узнать по процессу (ours=None: служба другого пользователя Windows, PID не назван), спрашиваем саму базу
     (_db_datadir): её папка данных — наша data\\mariadb, значит, наша; другая папка или база не ответила нашему клиенту —
-    чужая (asked=True, datadir — что ответила)."""
+    чужая (asked=True, datadir — что ответила). cached — для опроса окна (_ask_datadir)."""
     holders = db_holders(port)
     if known := next((h for h in holders if h["ours"] is False), None):
         return known
     unknown = next((h for h in holders if h["ours"] is None), None)
     if unknown is None:
         return None
-    datadir = _db_datadir()
+    datadir = _ask_datadir(port, unknown["pid"], cached)
     if datadir and _norm_dir(datadir) == _norm_dir(str(paths.DB_DIR)):
         return None
     return {**unknown, "ours": False, "asked": True, "datadir": datadir}
@@ -357,6 +402,11 @@ def db_holder_text(h: dict) -> str:
         who = f"{name}, PID {pid}; путь к программе не прочитать — нет доступа к процессу"
     else:
         who = f"процесс PID {pid}, сведений о нём нет — нет доступа к процессу"
+    if exe and _norm_dir(exe) == _norm_dir(str(paths.MARIA_BIN / "mariadbd.exe")):
+        # Программа наша, а база — нет: «не MariaDB из папки L2Hub» тут было бы неправдой.
+        if h.get("datadir"):
+            return f"порт держит MariaDB из папки L2Hub, но с другой папкой данных: {who}; папка данных той базы — {h['datadir']}"
+        return f"порт держит MariaDB из папки L2Hub, но её папку данных не узнать: {who}; на запрос L2Hub та база не ответила"
     if h.get("asked") and h.get("datadir"):
         return f"порт держит не MariaDB из папки L2Hub: {who}; папка данных той базы — {h['datadir']}"
     if h.get("asked"):
@@ -480,10 +530,13 @@ def _stop_bundle_db(p: dict) -> None:
 
 
 def _db_client(p: dict) -> list:
+    """Клиент к базе профиля — для db_query и db_script. Через них идут и записи (права GM, язык персонажей, набор населения),
+    поэтому на чужой базе — отказ здесь, а не у каждого вызывающего."""
     if own_db(p):
         b = bundle(p)
         # Клиент MariaDB к своей базе сборки — с ключами из описания вида (у MySQL 5.0: без TLS и с utf8, а не utf8mb4).
         return [paths.MARIA_BIN / "mariadb.exe", *(a.replace("{port}", str(p["ports"]["db"])) for a in b["db"]["client"])]
+    require_our_db()
     return [paths.MARIA_BIN / "mariadb.exe", f"--defaults-extra-file={paths.CLIENT_CNF}"]
 
 
@@ -603,6 +656,8 @@ def _start_part(p: dict, part: str, note=None) -> int:
         # Повторный запуск после ошибки или перезапуска окна: живой PID ещё не означает готовность.
         _wait_start(part, port, log, existing.is_running, note)
         return existing.pid
+    if part in ("login", "game") and not own_db(p) and not l2solo.is_l2solo(p):
+        require_our_db()  # перезапуск гейма идёт мимо start_db: на чужой базе сервер не поднимаем и так
     d = catalog.server_dir(p) / part
     if part == "game":
         try:

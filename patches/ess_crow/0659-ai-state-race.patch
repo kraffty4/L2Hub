@@ -1,0 +1,32 @@
+L2Hub: гонка потоков при показе движения игроку. describeStateToPlayer зовёт чужой поток (задача движения, вход в регион), а цель слежения
+обнуляет поток ИИ. Поле читалось дважды, между чтениями оно становилось null, и MoveToPawn падал с NullPointerException, а задача движения
+снимала существо с хода. Поля читаются один раз.
+
+--- a/java/org/l2jmobius/gameserver/ai/AbstractAI.java
++++ b/java/org/l2jmobius/gameserver/ai/AbstractAI.java
+@@ -461,10 +461,13 @@ public abstract class AbstractAI
+ 	{
+ 		if (_actor.isVisibleFor(player) && _actor.isMoving())
+ 		{
+-			if ((_clientMovingToPawnOffset != 0) && isFollowing())
++			// L2Hub: метод зовёт чужой поток, а ИИ обнуляет эти поля в любой момент. Читаем их один раз.
++			final WorldObject followTarget = _target;
++			final int offset = _clientMovingToPawnOffset;
++			if ((offset != 0) && (followTarget != null) && isFollowing())
+ 			{
+ 				// Send a Server->Client packet MoveToPawn to the actor and all Player in its known players.
+-				player.sendPacket(new MoveToPawn(_actor, _target, _clientMovingToPawnOffset));
++				player.sendPacket(new MoveToPawn(_actor, followTarget, offset));
+ 			}
+ 			else
+ 			{
+@@ -476,7 +479,8 @@ public abstract class AbstractAI
+ 	
+ 	public boolean isFollowing()
+ 	{
+-		return (_target != null) && _target.isCreature() && ((_intention == Intention.FOLLOW) || CreatureFollowTaskManager.getInstance().isFollowing(_actor));
++		final WorldObject followTarget = _target;
++		return (followTarget != null) && followTarget.isCreature() && ((_intention == Intention.FOLLOW) || CreatureFollowTaskManager.getInstance().isFollowing(_actor));
+ 	}
+ 	
+ 	/**

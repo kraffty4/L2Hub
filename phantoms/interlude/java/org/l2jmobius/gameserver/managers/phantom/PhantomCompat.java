@@ -128,6 +128,12 @@ public final class PhantomCompat
 		return (int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, value));
 	}
 
+	/** Сохранить пешку, как {@code storeMe}. Одной фиксацией ({@code HunterSaveTogether}) — только на High Five: нужна врезка в {@code DatabaseFactory}. */
+	static void store(Player player)
+	{
+		player.storeMe();
+	}
+
 	public static boolean reduceAdena(Player player, ItemProcessType process, long count, WorldObject reference, boolean sendMessage)
 	{
 		return (count <= Integer.MAX_VALUE) && player.reduceAdena(process, toInt(count), reference, sendMessage);
@@ -578,6 +584,14 @@ public final class PhantomCompat
 	static PhantomTownStop.Errand gemTrip(Player player)
 	{
 		return null;
+	}
+
+	/** Заказ кожи игроком (раздел 4.162). Общая бронь сумок на время сделки есть только на High Five. */
+	static PhantomCraftOrders.DealTicket dealTicket(Player customer, Player maker)
+	{
+		return () ->
+		{
+		};
 	}
 
 	static double weaponRank(Player player, Item item)

@@ -21,6 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 EXE = ROOT / "runtime" / "l2mapconv" / "l2mapconv.exe"
+JOB_PATH_MAX = 210  # l2mapconv без длинных путей: столько знаков остаётся на папку задания (launcher/l2hub/geodata.py, JOB_PATH_MAX)
 X_RANGE, Y_RANGE = range(11, 29), range(10, 27)
 SETTINGS = {
     "actor_height": 48, "actor_radius": 16, "max_walkable_angle": 45.5,
@@ -60,6 +61,9 @@ def main() -> int:
         print("всё уже построено")
         return 0
     stamp = time.strftime("%Y-%m-%d_%H-%M-%S")
+    if len(str(work / f"{stamp}-{args.jobs}")) > JOB_PATH_MAX:
+        print(f"Путь слишком длинный, l2mapconv не создаст файлы в {work}. Запусти сборку из лаунчера (l2hub.cli geodata <id> get client): он обходит этот предел")
+        return 2
     chunks = [todo[i::args.jobs] for i in range(min(args.jobs, len(todo)))]
     procs = []
     for i, maps in enumerate(chunks):

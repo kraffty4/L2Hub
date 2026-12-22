@@ -163,6 +163,15 @@ def _world_now(game) -> dict | None:
         return None
 
 
+def _db_refusal(p: dict) -> str | None:
+    """Почему с базой хроники сейчас не поработать: выключена или порт держит чужая база; None — можно."""
+    port = p["ports"]["db"]
+    if not servers.db_running(port):
+        return "База выключена — запусти сервер или «Только базу»."
+    foreign = None if servers.own_db(p) else servers.foreign_db(port)
+    return servers.foreign_db_error(foreign, port) if foreign else None
+
+
 def _player_rows(p: dict) -> list[tuple] | None:
     """Персонажи живых игроков хроники: (аккаунт, имя, уровень, в игре, последний вход в мс, последний IP).
     IP — из accounts, если логин хранит аккаунты в той же базе; базы хроники ещё нет — None."""
@@ -521,6 +530,9 @@ class Api:
         p = catalog.profile(chronicle_id)
         if l2solo.is_l2solo(p):
             return self._start_job(chronicle_id, "restart", l2solo.restart_steps(p))
+        if not servers.own_db(p) and (foreign := servers.foreign_db()):
+            # До остановки гейма: поднять его снова на чужой базе не дадим (servers.start_part), и сервер остался бы лежать.
+            return {"ok": False, "error": servers.foreign_db_error(foreign)}
         return self._start_job(chronicle_id, "restart", [
             ("Сохраняю мир и останавливаю гейм…", lambda: servers.stop_part(p, "game")),
             ("Язык модов в игре…", lambda: _sync_world_texts(p)),
@@ -566,7 +578,7 @@ class Api:
                 else:
                     secret.add(el.get("name"))
         points, live = {}, False
-        db = servers.db_running(p["ports"]["db"])
+        db = servers.db_ready(p)
         if db:
             account = servers.phantom_account(p)
             where = "" if offline else " WHERE online=1"
@@ -1000,12 +1012,15 @@ class Api:
             add("ok" if r["installed"] else "na", r["title"], "стоит" if r["installed"] else "скачается при установке")
         if c.get("server") == "mobius":
             alone = self.db_alone()
+            if foreign := servers.foreign_db():
+                add("bad", "Порт базы 3306", servers.db_holder_text(foreign),
+                    "Пока порт занят, установка не начнётся: останови ту базу или службу (MySQL, XAMPP, OpenServer и т. п.)")
             if not paths.DB_DIR.exists():
                 add("na", "База MariaDB", "создастся при установке")
             elif alone:
                 add("warn", "База MariaDB", f"работает без сервера, порт {alone['port']}", "погасить — меню у кнопки ▾ → «Остановить базу»")
             else:
-                add("ok", "База MariaDB", "работает" if servers.db_running() else "создана, сейчас выключена")
+                add("ok", "База MariaDB", "работает" if servers.our_db_running() else "создана, сейчас выключена")
             build = c.get("build")
             if build:
                 src = paths.SERVERS / chronicle_id / build
@@ -1151,8 +1166,8 @@ class Api:
         p = catalog.profile(chronicle_id)
         if l2solo.is_l2solo(p):
             return l2solo.characters(p)
-        if not servers.db_running(p["ports"]["db"]):
-            return {"ok": False, "error": "База выключена — запусти сервер или «Только базу»."}
+        if reason := _db_refusal(p):
+            return {"ok": False, "error": reason}
         rows = servers.db_query(p, f"SELECT char_name, account_name, level, accesslevel, online FROM characters WHERE {servers.not_phantom_sql(p)} ORDER BY lastAccess DESC")
         return {"ok": True, "levels": _access_levels(p), "items": [
             {"name": n, "account": a, "level": int(lvl), "access": int(acc), "online": online == "1"} for n, a, lvl, acc, online in rows]}
@@ -1164,6 +1179,8 @@ class Api:
         level = int(level)
         if not CHAR_NAME_RE.match(char_name) or level not in _access_levels(p):
             return {"ok": False, "error": "Неверное имя персонажа или уровень."}
+        if reason := _db_refusal(p):
+            return {"ok": False, "error": reason}  # запись при выключенном гейме идёт прямо в базу: в чужую — нельзя
         rows = servers.db_query(p, f"SELECT online FROM characters WHERE char_name='{char_name}'")
         if not rows:
             return {"ok": False, "error": f"Персонажа {char_name} нет."}
@@ -1191,7 +1208,7 @@ class Api:
         secret = [el for el in phantoms if el.get("kind") not in (None, "hunter", "companion")]
         classes = _class_names(game)
         items = {n: {"name": n, "level": None, "cls": ""} for n in names}
-        db = servers.db_running(p["ports"]["db"])
+        db = servers.db_ready(p)
         running = self.running() == chronicle_id
         players = None
         if db and names:
@@ -1262,7 +1279,7 @@ class Api:
                           "classPath": [classes.get(int(i), i) for i in el.get("classes", "").split(",") if i.strip().isdigit()],
                           "race": per.get("race", ""), "traits": per.get("traits", ""), "activity": per.get("activity", ""),
                           "level": None, "cls": "", "online": False})
-        db = servers.db_running(p["ports"]["db"])
+        db = servers.db_ready(p)
         if db and items:
             names = {i["name"]: i for i in items}
             for name, level, class_id, online in servers.db_query(p, f"SELECT char_name, level, classid, online FROM characters WHERE account_name='{servers.phantom_account(p)}'"):
@@ -1854,7 +1871,7 @@ class Api:
             if l2solo.is_l2solo(p):
                 r = l2solo.characters(p)
                 rows = [(x["account"], x["name"], x["level"], x["online"], 0, "") for x in r["items"]] if r["ok"] else None
-            elif servers.db_running(p["ports"]["db"]):
+            elif servers.db_ready(p):
                 rows = _player_rows(p)
             else:
                 rows = None

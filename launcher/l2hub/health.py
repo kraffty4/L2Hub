@@ -154,6 +154,10 @@ def _parse_facts(text: str) -> dict:
     elif m := list(re.finditer(r"free memory (\d+) Mb of (\d+) Mb", text)):
         free, total = int(m[-1].group(1)), int(m[-1].group(2))
         facts["heap"] = f"{total - free} / {total} МБ"
+    # High Five: проверка схемы таблиц предметов для сделок пешек (PhantomTownSchema) идёт при старте гейма, до регистрации
+    # на логине. При отказе сервер сам выключает HunterAugment и HunterTownErrands, а в ini они остаются True.
+    if m := list(re.finditer(r"PhantomTownLedger(?:: High Five inventory schema (verified)| disabled, using legacy stores and supplies: ([^\r\n]*))", text)):
+        facts["town_ledger"] = "ok" if m[-1].group(1) else (m[-1].group(2).strip() or "причина не записана")
     return facts
 
 
@@ -194,7 +198,10 @@ def state(p: dict) -> dict:
         return l2solo.state(p)
     ports = p["ports"]
     db_on = servers.db_running(ports["db"])
-    comps = {"db": {"state": "on" if db_on else "off", "port": ports["db"], "engine": servers.db_engine(p)}}
+    # Порт держит чужая база: для окна это занятый порт, а не «база работает» (foreign — кто держит).
+    foreign = servers.foreign_db(ports["db"], cached=True) if db_on and not servers.own_db(p) else None
+    comps = {"db": {"state": "bad" if foreign else "on" if db_on else "off", "port": ports["db"], "engine": servers.db_engine(p),
+                    **({"foreign": servers.db_holder_text(foreign)} if foreign else {})}}
     for part in ("login", "game"):
         proc = servers.part_process(p, part)
         heard = servers.listeners(ports[part])
@@ -218,7 +225,7 @@ def state(p: dict) -> dict:
     comps["client"] = {"state": "on" if client else "off", "protocol": p["client"].get("protocol"), **_proc_info(client)}
     if comps["game"]["state"] == "on":
         comps["game"].update(game_facts(p))
-        if db_on:
+        if db_on and not foreign:
             comps["game"]["online"] = _online(p)
         if world := _world_online(p):
             comps["game"]["world"] = world
@@ -371,6 +378,20 @@ def _db_port_checks(p: dict, port: int, engine: str) -> list[tuple[str, str, str
     return out
 
 
+def town_ledger_check(p: dict, facts: dict) -> tuple[str, str, str, str] | None:
+    """«Сделки пешек в городе» (High Five): вердикт проверки схемы из лога гейма. При отказе сервер выключает аугментацию
+    и походы к торговцам только у себя в памяти, а окно по ini показывает их включёнными (ревью 2026-12-19).
+    Строка пишется один раз в начале лога, хвост её теряет — тогда берём начало этого запуска. Нет строки — проверки нет."""
+    ledger = facts.get("town_ledger") or _start_facts(p).get("town_ledger")
+    if not ledger:
+        return None
+    if ledger == "ok":
+        return "ok", "Сделки пешек в городе", "схема таблиц предметов проверена при старте", ""
+    return ("warn", "Сделки пешек в городе", f"выключены при старте: {ledger}",
+            "В этом запуске не работают «Аугментация у кузнеца» и «Походы к торговцам и в кузницу», даже если они включены "
+            "в настройках, а лавки пешек идут по-старому. Подробности — в java0.log гейма")
+
+
 def diagnostics(p: dict) -> list[dict]:
     """Список проверок: ok — порядок, warn — стоит глянуть, bad — сломано, na — неприменимо сейчас."""
     if l2solo.is_l2solo(p):
@@ -386,7 +407,7 @@ def diagnostics(p: dict) -> list[dict]:
     for part in ("db", "login", "game"):
         c = st[part]
         port = c["port"]
-        if c["state"] == "on" and part == "db":
+        if part == "db" and c["state"] in ("on", "bad"):  # bad — порт у чужой базы, её называет та же проверка
             for check in _db_port_checks(p, port, c["engine"]):
                 add(*check)
         elif c["state"] == "on":
@@ -445,6 +466,9 @@ def diagnostics(p: dict) -> list[dict]:
     status, detail, hint = _network_check(p, net, st)
     add(status, "Сеть", detail, hint)
 
+    if st["game"]["state"] == "on" and (check := town_ledger_check(p, facts)):
+        add(*check)
+
     err = log_path(p, "game", "error")
     if err.exists() and err.stat().st_size > 0:
         add("warn", "Ошибки в логе гейма", f"{err.name}: {err.stat().st_size} байт", "Открой лог в Сервисе")
@@ -487,8 +511,8 @@ def diagnostics(p: dict) -> list[dict]:
         else:
             add("na", "Мозги фейков", "сервер выключен")
 
-    # На чужой базе (строка «Чья база на порту» выше) права GM не наши, а молчащий сервер вешал бы проверку на таймаут запроса.
-    if st["db"]["state"] == "on" and not any(c["title"] == f"Чья база на порту {st['db']['port']}" for c in checks):
+    # На чужой базе (state bad, строка «Чья база на порту» выше) права GM не наши: не спрашиваем.
+    if st["db"]["state"] == "on":
         try:
             gms = servers.db_query(p, "SELECT char_name, accesslevel FROM characters WHERE accesslevel > 0 ORDER BY accesslevel DESC")
             add("ok", "Права GM", ", ".join(f"{n} ({lvl})" for n, lvl in gms) or "GM нет")

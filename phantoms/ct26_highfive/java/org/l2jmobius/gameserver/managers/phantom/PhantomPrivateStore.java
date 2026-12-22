@@ -98,6 +98,14 @@ public final class PhantomPrivateStore
 					visitor.sendPacket(deal.refusal);
 					return false;
 				}
+				if (visitor == deal.seller)
+				{
+					// Скупка: адена, вес и место проверяются у владельца лавки, а не у продающего игрока.
+					visitor.sendMessage(deal.refusal != null
+						? (PhantomSpeech.en() ? "Trade cancelled: the buyer cannot pay for these items or has no room for them." : "Сделка отменена: скупщику не хватает адены или места для этих вещей.")
+						: (PhantomSpeech.en() ? "Trade cancelled. Reopen the store and check the price and quantity." : "Сделка отменена. Откройте лавку заново и проверьте цену и количество."));
+					return false;
+				}
 				visitor.sendMessage(PhantomSpeech.en() ? "Trade cancelled. Reopen the store and check the price, quantity and inventory space." : "Сделка отменена. Откройте лавку заново и проверьте цену, количество и место в инвентаре.");
 			}
 			return false;
@@ -183,6 +191,13 @@ public final class PhantomPrivateStore
 		{
 			final long count = request.getCount();
 			final long unit = request.getPrice();
+			// Продажа: строку, которой уже нет в лавке по номеру и цене (выкупили или переоценили), штатный buyLocked
+			// обнуляет, а finishPurchase пропускает. Пропускаем и мы, остальное продаём. Цену payment buyLocked считает
+			// без таких строк. Скупку не трогаем: там Mobius урезает и пропускает строки уже внутри finishSale.
+			if (!order && (count == 0))
+			{
+				continue;
+			}
 			if ((count <= 0) || (unit < 0) || (unit > ((Inventory.MAX_ADENA - price) / count)) || !sources.add(request.getObjectId()))
 			{
 				return false;

@@ -10,8 +10,7 @@ hunterEvent, PhantomNews.post и другие). Аргумент разбира�
 ExShowScreenMessage, sendString), — русское в них должно идти через tr() из PhantomText или PhantomSpeech; заготовка «.fallback» (ответ
 без мозгов у Answer, PhantomRecs.Result) уходит только через PhantomSpeech или переводящий сток (правило FALLBACK).
 
-Читаются phantoms/core/java и классы хроник phantoms/<хроника>/java. Классы Эпилога (phantoms/epilogue/java) — отдельным списком
-«Эпилог», в код возврата не идут: их перевод — отдельная работа.
+Читаются phantoms/core/java и классы хроник phantoms/<хроника>/java. Хроника из LATER — отдельным списком, в код возврата не идёт.
 
 Новая реплика: строка в таблицу; с именем или числом — PhantomSpeech.format("… %s …", имя) у вызывающего; новый сток — запись в SINKS.
 
@@ -25,8 +24,8 @@ from pathlib import Path
 PHANTOMS = Path(__file__).resolve().parents[1] / "phantoms"
 ROOT = PHANTOMS / "core" / "java/org/l2jmobius/gameserver/managers/phantom"
 TABLE = ROOT / "PhantomSpeech.java"
-# Хроники, чьи классы ещё не переведены: показываются отдельно и код возврата не портят.
-LATER = {"epilogue"}
+# Хроники, чьи классы ещё не переведены: показываются отдельно и код возврата не портят. Сейчас таких нет (Эпилог переведён в 1.1.5).
+LATER: set[str] = set()
 LITERAL = r'"((?:[^"\\\n]|\\.)*)"'
 CYRILLIC = re.compile("[А-Яа-яЁё]")
 SPEC = re.compile(r"%(?:(\d+)\$)?[-#+ 0,(]*\d*(?:\.\d+)?([a-zA-Z%])")
@@ -177,8 +176,8 @@ class Source:
         expr = unwrap(expr)
         choice = ternary(expr)
         if choice:
-            # en ? "English" : "Русский" — перевод уже на месте.
-            if re.search(r"\b(en|english)\b", choice[0]):
+            # en ? "English" : "Русский" или "ru".equals(player.getLang()) ? "Русский" : "English" — перевод уже на месте.
+            if re.search(r"\b(en|english)\b|\"ru\"\.equals", choice[0]):
                 return []
             return self.values(choice[1], seen) + self.values(choice[2], seen)
         operands = [part.strip() for part in split_top(expr, "+")]
@@ -335,7 +334,7 @@ def main() -> None:
         print(f"  лишний ключ: {key}")
     later = [sorted(set(x)) for x in found["later"]]
     if any(later):
-        print(f"Эпилог (phantoms/epilogue/java, в код возврата не идёт): без перевода {len(later[0])}, склеек {len(later[1])}, мимо таблицы {len(later[2])}")
+        print(f"Ещё не переведены ({', '.join(sorted(LATER))}, в код возврата не идёт): без перевода {len(later[0])}, склеек {len(later[1])}, мимо таблицы {len(later[2])}")
         for line in later[0] + later[1] + later[2]:
             print("  " + line)
     sys.exit(1 if bad else 0)

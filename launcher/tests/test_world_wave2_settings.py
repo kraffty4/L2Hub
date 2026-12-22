@@ -13,6 +13,8 @@ QUEST = "HunterGuildTrial"
 GROUPS = {
     "HunterClanWarMap": ("clans", "Кланы между собой"),
     "HunterCraftOrders": ("hunters", "Торговля"),
+    "HunterLeatherCommand": ("hunters", "Торговля"),
+    "HunterSpotFloors": ("hunters", "Охота"),
     "HunterLearningSourceTrust": ("hunters", "Общение"),
     QUEST: ("hunters", "Задания на профессию"),
     "HunterTickBudget": ("people", "Нагрузка сервера"),

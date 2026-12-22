@@ -88,7 +88,12 @@ def make(p: dict, label: str) -> dict:
         _zip_dir(servers.bundle_db_data(p), target)
     else:
         target = d / f"{p['database']}_{stamp}_{label}.sql"
-        _with_mariadb(lambda: _dump(p, target), foreign_ok=True)
+        try:
+            _with_mariadb(lambda: _dump(p, target), foreign_ok=True)
+        except RuntimeError as e:
+            if foreign := servers.foreign_db():  # иначе из «Access denied» не понять, что база вообще не наша
+                raise RuntimeError(f"Бэкап не снят, мир этой хроники на той базе не прочитать: {servers.db_holder_text(foreign)}. Ответ базы: {e}") from e
+            raise
     _log(p, f"бэкап {target.name}, {target.stat().st_size} байт")
     return {"name": target.name, "size": target.stat().st_size}
 

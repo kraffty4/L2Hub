@@ -11,7 +11,8 @@ $ErrorActionPreference = 'Stop'
 
 $srv = Join-Path $Root "servers\$Id\server"
 if (-not (Test-Path $srv)) { throw "Нет распакованной сборки: $srv" }
-if (-not (Wait-Port 3306 1)) { throw 'MariaDB не запущена: сначала db_start.ps1' }
+Assert-OurDb
+if (-not $DbUp) { throw 'MariaDB не запущена: сначала db_start.ps1' }
 
 $dbConfigs = @("$srv\login\config\Database.ini", "$srv\game\config\Database.ini")
 $url = (Get-Content $dbConfigs[0] | Where-Object { $_ -match '^\s*URL\s*=' } | Select-Object -First 1)

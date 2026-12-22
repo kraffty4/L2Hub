@@ -9,7 +9,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
 
 import org.l2jmobius.commons.threads.ThreadPool;
-import org.l2jmobius.gameserver.config.custom.L2HubWorldConfig;
 import org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig;
 import org.l2jmobius.gameserver.entity.World;
 import org.l2jmobius.gameserver.entity.actor.Player;
@@ -207,8 +206,7 @@ public final class PhantomLearning
 			return;
 		}
 		// Те же шлюзы, что у «заговорить первым» (PhantomInitiative.look): выключатель, мозги, не в бою, не на бегу, не усталый, вокруг не только что говорили.
-		// Заготовки вопроса русские, а банка реплик по-английски нет: при L2HubLanguage = en не спрашивает.
-		if (!PhantomHuntersConfig.HUNTER_INITIATIVE || !PhantomChat.brainEnabled() || "en".equals(L2HubWorldConfig.LANGUAGE) || hunter.isInCombat() || hunter.isTeleporting() || (hunter.getCurrentHp() < (hunter.getMaxHp() * 0.5)) || (PhantomHunterManager.getInstance().mood(hunter) == PhantomMood.TIRED) || !PhantomQuiet.getInstance().allowed(hunter, PhantomQuiet.INITIATIVE, now))
+		if (!PhantomHuntersConfig.HUNTER_INITIATIVE || !PhantomChat.brainEnabled() || hunter.isInCombat() || hunter.isTeleporting() || (hunter.getCurrentHp() < (hunter.getMaxHp() * 0.5)) || (PhantomHunterManager.getInstance().mood(hunter) == PhantomMood.TIRED) || !PhantomQuiet.getInstance().allowed(hunter, PhantomQuiet.INITIATIVE, now))
 		{
 			return;
 		}
@@ -232,7 +230,7 @@ public final class PhantomLearning
 			final long until = now + (PhantomHuntersConfig.HUNTER_LEARNING_ANSWER_WAIT * 1000L);
 			_questions.put(pair(hunter, player), new Pending(spot, until, hunter.getLevel(), hunter.isInParty()));
 			_nextQuestion.put(hunter.getObjectId(), now + (PhantomHuntersConfig.HUNTER_LEARNING_QUESTION_COOLDOWN * 1000L));
-			final String question = PhantomSpeech.format("ты качался на споте «%s»? мне %s-му, стоит тут качаться или лучше мобов послабее?", spot, hunter.getLevel());
+			final String question = PhantomSpeech.format("ты качался на споте «%s»? мне %s-му, стоит тут качаться или лучше мобов послабее?", PhantomText.spotName(spot), hunter.getLevel());
 			final String context = "Ты пробуешь спот «" + spot + "», но своих наблюдений пока мало. Задай " + player.getName() + " один короткий вопрос: стоит ли тебе здесь качаться или лучше поискать мобов послабее. Не обещай действий и не используй теги.";
 			PhantomChat.getInstance().hunterEvent(hunter, player, "LEARNING_ASK", context, question, 0, true);
 			LOGGER.info(getClass().getSimpleName() + ": " + hunter.getName() + " asks " + player.getName() + " about " + spot + ", answer window " + PhantomHuntersConfig.HUNTER_LEARNING_ANSWER_WAIT + " s.");

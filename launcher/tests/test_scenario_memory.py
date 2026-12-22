@@ -373,6 +373,7 @@ class PhantomHunterStrategy {
         AtomicInteger kills=new AtomicInteger(12);
     }
 }
+class PhantomText {static String spotName(String name){return name;}}
 class PhantomLearningModelTest {static List<String> check(){throw new AssertionError();}}
 class PhantomRussianSpeechTest {static List<String> check(){throw new AssertionError();}}
 """
