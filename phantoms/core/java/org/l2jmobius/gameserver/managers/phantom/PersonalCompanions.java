@@ -64,7 +64,8 @@ public final class PersonalCompanions {
  }
  static void configureCombat(Player p,PhantomTemplate t){
   var use=p.getAutoUseSettings();use.getAutoBuffs().clear();use.getAutoSupplyItems().remove(QUICK_HP);use.setAutoPotionItem(HP);p.getAutoPlaySettings().setAutoPotionPercent(50);
-  if(t.getRole()==PhantomTemplate.Role.HEALER||t.getRole()==PhantomTemplate.Role.BUFFER){use.getAutoSkills().clear();use.getAutoActions().clear();use.resetSkillOrder();}
+  if(t.getProfession()!=null)PhantomHunterOutfit.setupProfessionCombat(p);
+  else if(t.getRole()==PhantomTemplate.Role.HEALER||t.getRole()==PhantomTemplate.Role.BUFFER){use.getAutoSkills().clear();use.getAutoActions().clear();use.resetSkillOrder();}
   else PhantomHunterOutfit.setupCompanionCombat(p);
  }
  /** Called on native build/refresh, after class learning and equipment. Hunters/reaper are untouched. */
@@ -73,8 +74,7 @@ public final class PersonalCompanions {
   PREPARING.add(p.getObjectId());PhantomCompat.personalRequest(p);
   if (ESSENCE_STOCK) {
    synchronized (p) {
-    configureCombat(p,t);
-    ESSENCE_STOCK_STATE.put(p.getObjectId(), refillEssence(p,t,System.currentTimeMillis()));
+    ESSENCE_STOCK_STATE.put(p.getObjectId(), refillEssence(p,t,System.currentTimeMillis(),true));
    }
   } else {
    configureCombat(p,t);refill(p,t);NEXT_STOCK.remove(p.getObjectId());
@@ -90,11 +90,14 @@ public final class PersonalCompanions {
   p.getAutoUseSettings().getAutoSupplyItems().remove(QUICK_HP);p.getAutoUseSettings().setAutoPotionItem(HP);
   if(shot>0){p.addAutoSoulShot(shot);PhantomCompat.rechargeShots(p);}
  }
- private static StockState refillEssence(Player p,PhantomTemplate t,long now){
+ private static StockState refillEssence(Player p,PhantomTemplate t,long now,boolean configure){
   final StockState previous = ESSENCE_STOCK_STATE.get(p.getObjectId());
-  if ((t.getProfession() != null) && ((previous == null) || (previous.learnedLevel() != p.getLevel()))) {
+  if ((t.getProfession() != null) && (configure || (previous == null) || (previous.learnedLevel() != p.getLevel()))) {
    PhantomCompat.completeProfessionSkills(p);
+   configure = true;
   }
+  // Сначала изучить новые и восстановить книжные умения, затем собрать очередь боевых действий.
+  if (configure) configureCombat(p,t);
   var gear=t.getGear(p.getLevel());int shot=gear==null?0:gear.shots;
   var selected = new ArrayList<>(p.getAutoUseSettings().getAutoSkills());
   if (t.getProfession() != null) {
@@ -110,8 +113,8 @@ public final class PersonalCompanions {
    } else if (t.getRole() == PhantomTemplate.Role.HEALER) {
     selected.add(PhantomSupport.RAPID_RECHARGE);
    }
-   final int combatBuff = PhantomSupport.professionCombatBuff(p, t);
-   if (combatBuff != 0) selected.add(combatBuff);
+   selected.addAll(PhantomCompat.professionCombatBuffs(p));
+   selected.addAll(PhantomSupport.professionRecoverySkills(p));
   }
   final int shotStock = shotStock();
   final int soulshot = PhantomHunterOutfit.shotId(p, false);
@@ -152,9 +155,10 @@ public final class PersonalCompanions {
    synchronized (p) {
     final StockState state = ESSENCE_STOCK_STATE.get(p.getObjectId());
     if (state == null || ((t.getProfession() != null) && (state.learnedLevel() != p.getLevel())) || now >= state.nextRefill() || (now >= state.nextLowRefill() && lowStock(p,state))) {
-     ESSENCE_STOCK_STATE.put(p.getObjectId(), refillEssence(p,t,now));
+     ESSENCE_STOCK_STATE.put(p.getObjectId(), refillEssence(p,t,now,false));
     }
    }
+   if(t.getProfession()!=null)PhantomCompat.refreshProfessionRelics(p);
    AutoUseTaskManager.getInstance().startAutoUseTask(p);
   } else {
    if(now>=NEXT_STOCK.getOrDefault(p.getObjectId(),0L)||(Settings.ORE>=5&&p.getKnownSkill(1323)!=null&&p.getInventory().getInventoryItemCount(3031,-1)<5)){
@@ -167,6 +171,10 @@ public final class PersonalCompanions {
  public static String prepareNow(Player owner,PhantomTemplate t){
   var companions=PhantomCompanionManager.getInstance();if(!personal(t)||!companions.isOwner(owner,t)||!companions.isPartiedWith(owner,t))return PhantomText.tr("Это не твой призванный помощник в пати.");
   Player p=PhantomManager.getInstance().getPhantom(t);if(p==null||p.isDead()||p.isInCombat()||p.isCastingNow()||p.isTeleporting()||p.isInOlympiadMode()||p.isOnEvent()||p.isInDuel())return PhantomText.tr("Подготовиться можно вне боя, каста и телепорта.");
+  if (PhantomCompat.usesManualCompanionBuffsInPeace() && (t.getProfession() == null) && PhantomSupport.townBuffer()) {
+   PhantomSupport.selfBuff(p,true);
+   return null;
+  }
   PhantomCompat.personalRequest(p);PhantomCompat.personalPrepare(p,System.currentTimeMillis());PhantomCompat.personalClear(p);return null;
  }
 }

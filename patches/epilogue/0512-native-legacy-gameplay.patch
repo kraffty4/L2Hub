@@ -572,7 +572,7 @@
  	/** Событие → не раньше чем. */
  	private final Map<String, Long> _eventCooldowns = new ConcurrentHashMap<>();
  	/** Последний крик в торговый чат по регионам: директор чата ({@link PhantomChatFlow}) не перебивает. */
-@@ -177,6 +186,9 @@
+@@ -182,6 +191,9 @@
  		{
  			return;
  		}
@@ -582,7 +582,7 @@
  
  		final Map<PhantomTemplate, Player> phantoms = new LinkedHashMap<>();
  		boolean othersHuman = false;
-@@ -209,8 +221,11 @@
+@@ -214,8 +226,11 @@
  	 */
  	public void onClanChat(Player speaker, String text)
  	{
@@ -595,7 +595,7 @@
  		{
  			return;
  		}
-@@ -240,6 +255,25 @@
+@@ -245,6 +260,25 @@
  		}
  
  		route(speaker, text, phantoms, othersHuman, "clan");
@@ -621,7 +621,7 @@
  	}
  
  	/**
-@@ -251,6 +285,9 @@
+@@ -256,6 +290,9 @@
  	 */
  	public void onGeneralChat(Player speaker, String text)
  	{
@@ -631,7 +631,7 @@
  		if (!PhantomsConfig.PHANTOMS_ENABLED || !PhantomPartyConfig.PHANTOM_GENERAL_CHAT || PhantomManager.getInstance().isPhantom(speaker))
  		{
  			return;
-@@ -284,11 +321,19 @@
+@@ -289,11 +326,19 @@
  
  		// Назван только кто-то чужой — отвечает он, а не напарники.
  		final List<PhantomTemplate> named = PhantomOrders.addressed(text, strangers.keySet());
@@ -655,7 +655,7 @@
  			if (partner != null)
  			{
  				talk(speaker, strangers.get(partner), partner, "say", text, List.of(), null, PhantomCompanionManager.getInstance().isOwner(speaker, partner));
-@@ -305,7 +350,12 @@
+@@ -310,7 +355,12 @@
  			return;
  		}
  
@@ -669,7 +669,7 @@
  		if (replier != null)
  		{
  			talk(speaker, strangers.get(replier), replier, "say", text, List.of(), null, PhantomCompanionManager.getInstance().isOwner(speaker, replier));
-@@ -315,7 +365,7 @@
+@@ -320,7 +370,7 @@
  		// Без имени: изредка встревает кто-то свободный, если рядом нет других живых — в чужой разговор охотники не лезут.
  		final long now = System.currentTimeMillis();
  		final String speakerKey = "say:" + speaker.getObjectId();
@@ -678,7 +678,7 @@
  		{
  			return;
  		}
-@@ -399,9 +449,9 @@
+@@ -404,9 +454,9 @@
  		PhantomTemplate replier = addressed.isEmpty() ? null : addressed.get(0);
  		if (replier == null)
  		{
@@ -691,7 +691,7 @@
  		{
  			final List<PhantomTemplate> all = new ArrayList<>(phantoms.keySet());
  			replier = all.get(Rnd.get(all.size()));
-@@ -413,6 +463,11 @@
+@@ -418,6 +468,11 @@
  
  		talk(speaker, phantoms.get(replier), replier, channel, text, List.of(), null, PhantomCompanionManager.getInstance().isOwner(speaker, replier));
  		return true;
@@ -703,7 +703,7 @@
  	}
  
  	/**
-@@ -444,6 +499,8 @@
+@@ -449,6 +504,8 @@
  	 */
  	public void event(Player phantom, Player owner, Event event, String what, String fallback)
  	{
@@ -712,7 +712,7 @@
  		// Пати охотников (патч 0036): лидер — охотник, живых в пати нет — реплику в чат пати никто не услышит, модель не звать.
  		if (PhantomManager.getInstance().isPhantom(owner))
  		{
-@@ -459,8 +516,11 @@
+@@ -464,8 +521,11 @@
  		}
  		_eventCooldowns.put(key, now + (PhantomPartyConfig.PHANTOM_EVENT_COOLDOWN * 1000L * event.cooldownFactor));
  
@@ -725,7 +725,7 @@
  		{
  			sayEvent(phantom, owner, event, fallback);
  			return;
-@@ -531,7 +591,7 @@
+@@ -536,7 +596,7 @@
  	 */
  	public void clanEvent(Player hunter, Player other, Clan clan, String kind, String what, String fallback, long cooldown)
  	{
@@ -734,7 +734,7 @@
  	}
  
  	/**
-@@ -540,6 +600,10 @@
+@@ -545,6 +605,10 @@
  	 */
  	private void event(Player hunter, Player other, String kind, String what, String fallback, long cooldown, boolean unsolicited, Consumer<String> out)
  	{
@@ -745,7 +745,7 @@
  		final long now = System.currentTimeMillis();
  		final String key = CombatEventPolicy.key(hunter.getObjectId(), other.getObjectId(), kind);
  		final Long until = _eventCooldowns.get(key);
-@@ -553,8 +617,16 @@
+@@ -558,8 +622,16 @@
  		}
  		if (!CombatEventPolicy.reserve(_eventCooldowns, key, now, cooldown)) return;
  
@@ -763,7 +763,7 @@
  		{
  			sayHunterEvent(hunter, kind, fallback, out);
  			return;
-@@ -584,7 +656,7 @@
+@@ -589,7 +661,7 @@
  
  	private static void sayHunter(Player hunter, Player other, String kind, String text, boolean whisper)
  	{
@@ -772,7 +772,7 @@
  		if ("ATTACKED".equals(kind) && CombatEventPolicy.sanctioned(hunter, other)) return;
  		if (whisper)
  		{
-@@ -592,6 +664,7 @@
+@@ -597,6 +669,7 @@
  			{
  				LOGGER.info(PhantomChat.class.getSimpleName() + ": " + kind + " " + hunter.getName() + " whispers to " + other.getName() + ": «" + text + "»");
  				other.sendPacket(new CreatureSay(hunter, ChatType.WHISPER, hunter.getName(), text));
@@ -780,7 +780,7 @@
  			}
  			return;
  		}
-@@ -604,6 +677,7 @@
+@@ -609,6 +682,7 @@
  	 */
  	private static void sayNear(Player speaker, String text, String topic)
  	{
@@ -788,7 +788,7 @@
  		PhantomChatBank.getInstance().spoke(speaker, topic);
  		PhantomQuiet.getInstance().said(speaker, topic, System.currentTimeMillis());
  		final CreatureSay say = new CreatureSay(speaker, ChatType.GENERAL, speaker.getName(), text);
-@@ -638,7 +712,7 @@
+@@ -643,7 +717,7 @@
  			LOGGER.info(PhantomInitiative.class.getSimpleName() + ": " + hunter.getName() + " -> " + player.getName() + ": рядом только что говорили — промолчал.");
  			return;
  		}
@@ -797,7 +797,7 @@
  		{
  			return;
  		}
-@@ -653,7 +727,7 @@
+@@ -658,7 +732,7 @@
  
  			// Ответ игрока без имени уйдёт этому охотнику; сам охотник следом не встревает.
  			final long saidAt = System.currentTimeMillis();
@@ -806,7 +806,7 @@
  			_eventCooldowns.put("overhear:" + hunter.getObjectId(), saidAt + (PhantomPartyConfig.PHANTOM_OVERHEAR_COOLDOWN * 1000L));
  			sayNear(hunter, line, PhantomQuiet.INITIATIVE);
  			onSaid.run();
-@@ -711,7 +785,7 @@
+@@ -716,7 +790,7 @@
  		final Runnable done = after == null ? () ->
  		{
  		} : after;
@@ -815,7 +815,7 @@
  		{
  			done.run();
  			return;
-@@ -773,6 +847,18 @@
+@@ -778,6 +852,18 @@
  		return false;
  	}
  
@@ -834,7 +834,7 @@
  	/**
  	 * Мысль охотника вслух (мозги-стратег) — в общий чат рядом, если вокруг тихо ({@link PhantomQuiet}).
  	 * @param hunter охотник
-@@ -797,6 +883,7 @@
+@@ -802,6 +888,7 @@
  	 */
  	public String hunterShout(Player hunter, String text)
  	{
@@ -842,7 +842,7 @@
  		final ChatBroadcastType trade = GeneralConfig.DEFAULT_TRADE_CHAT;
  		if ((hunter.getLevel() < 20) || ((trade != ChatBroadcastType.ON) && (trade != ChatBroadcastType.GLOBAL)))
  		{
-@@ -804,6 +891,7 @@
+@@ -809,6 +896,7 @@
  			return "general";
  		}
  
@@ -850,7 +850,7 @@
  		final CreatureSay say = new CreatureSay(hunter, ChatType.TRADE, hunter.getName(), text);
  		final int region = MapRegionData.getInstance().getMapRegionLocId(hunter);
  		_lastShout.put(trade == ChatBroadcastType.GLOBAL ? -1 : region, System.currentTimeMillis());
-@@ -837,7 +925,7 @@
+@@ -844,7 +932,7 @@
  	void tradeReply(Player other, Player hunter, String channel, String what, Consumer<String> said)
  	{
  		final PhantomTemplate template = PhantomData.getInstance().getTemplate(hunter.getName());
@@ -859,7 +859,7 @@
  		{
  			return;
  		}
-@@ -881,7 +969,7 @@
+@@ -888,7 +976,7 @@
  			LOGGER.info(PhantomFavors.class.getSimpleName() + ": " + hunter.getName() + " -> " + player.getName() + ": рядом только что говорили — промолчал.");
  			return;
  		}
@@ -868,7 +868,7 @@
  		{
  			return;
  		}
-@@ -902,7 +990,7 @@
+@@ -909,7 +997,7 @@
  			}
  			else
  			{
@@ -877,7 +877,17 @@
  				_eventCooldowns.put("overhear:" + hunter.getObjectId(), saidAt + (PhantomPartyConfig.PHANTOM_OVERHEAR_COOLDOWN * 1000L));
  				LOGGER.info(PhantomFavors.class.getSimpleName() + ": " + hunter.getName() + " -> " + player.getName() + ": «" + line + "»");
  				sayNear(hunter, line, PhantomQuiet.INITIATIVE);
-@@ -982,13 +1070,18 @@
+@@ -980,8 +1068,7 @@
+ 		final List<PhantomTemplate> result = new ArrayList<>();
+ 		for (PhantomTemplate template : mine)
+ 		{
+-			final Player phantom = (order == Order.BUFF) && (template.getProfession() != null) ? PhantomManager.getInstance().getPhantom(template) : null;
+-			if ((template.getRole() == role) || ((phantom != null) && PhantomSupport.canOrderBuff(phantom)))
++			if (template.getRole() == role)
+ 			{
+ 				result.add(template);
+ 			}
+@@ -990,13 +1077,18 @@
  	}
  
  	private PhantomTemplate recentPartner(Player speaker, Map<PhantomTemplate, Player> phantoms)
@@ -897,7 +907,7 @@
  			if ((time != null) && ((now - time) <= CONVERSATION_WINDOW) && (time > bestTime))
  			{
  				best = entry.getKey();
-@@ -998,6 +1091,19 @@
+@@ -1006,6 +1098,19 @@
  		return best;
  	}
  
@@ -917,7 +927,7 @@
  	private void talk(Player speaker, Player phantom, PhantomTemplate template, String channel, String text, List<Order> orders, String note, boolean owner)
  	{
  		// Реки (раздел 4.95): понятную просьбу решает сервер, мозги только отвечают в характере.
-@@ -1015,9 +1121,11 @@
+@@ -1023,9 +1128,11 @@
  	 */
  	private void talk(Player speaker, Player phantom, PhantomTemplate template, String channel, String text, List<Order> orders, String note, boolean owner, String line)
  	{
@@ -930,7 +940,7 @@
  			if (template.isHunter())
  			{
  				PhantomInitiative.getInstance().onSpoke(phantom, speaker);
-@@ -1026,13 +1134,24 @@
+@@ -1034,13 +1141,24 @@
  				PhantomFocus.getInstance().talked(phantom, speaker);
  			}
  		}
@@ -962,7 +972,7 @@
  		{
  			// Тег приказа из ответа мозгов: только от владельца, только если правила приказ не нашли, LEAVE — только при прощании.
  			final Matcher matcher = TAG.matcher(reply);
-@@ -1055,14 +1174,14 @@
+@@ -1063,14 +1181,14 @@
  			final String answer = refused != null ? refused : TAG.matcher(PRICE.matcher(reply).replaceAll(" ")).replaceAll("").replaceAll("\\s+", " ").strip();
  			if (!answer.isEmpty())
  			{
@@ -983,7 +993,7 @@
  	}
  
  	/**
-@@ -1093,15 +1212,23 @@
+@@ -1099,15 +1217,23 @@
  		}
  		else
  		{
@@ -1011,7 +1021,7 @@
  			}
  		}
  	}
-@@ -1104,27 +1231,65 @@
+@@ -1117,27 +1243,65 @@
  	 */
  	private static void say(Player phantom, Player listener, String channel, String text)
  	{
@@ -1701,7 +1711,27 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  
  	/**
  	 * @param player игрок
-@@ -1256,7 +1236,7 @@
+@@ -929,10 +909,6 @@
+ 			}
+ 			default:
+ 			{
+-				if ((order == Order.BUFF) && (template.getProfession() != null))
+-				{
+-					return PhantomSupport.orderBuff(phantom);
+-				}
+ 				if (!support)
+ 				{
+ 					return "нельзя: ты так не умеешь";
+@@ -1187,7 +1163,7 @@
+ 	 */
+ 	private static void autoBuff(Companion companion, Player phantom, long now)
+ 	{
+-		if (companion.hunter || (now < companion.nextAutoBuff) || !PhantomSupport.canAutoBuff(phantom))
++		if (companion.hunter || (now < companion.nextAutoBuff))
+ 		{
+ 			return;
+ 		}
+@@ -1260,7 +1236,7 @@
  			return;
  		}
  
@@ -1710,7 +1740,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  		{
  			stopProfessionAssist(companion, phantom);
  			return;
-@@ -1313,6 +1293,8 @@
+@@ -1317,6 +1293,8 @@
  			stopProfessionAssist(companion, phantom);
  			return;
  		}
@@ -1719,7 +1749,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  
  		// Владелец получил уровень — подтянуться до него, но не посреди драки: шмот и скиллы собираются заново.
  		final var currentGear = profession ? template.getGear(phantom.getLevel()) : null;
-@@ -1354,21 +1336,15 @@
+@@ -1358,21 +1336,15 @@
  			return;
  		}
  
@@ -1749,7 +1779,18 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  		{
  			return;
  		}
-@@ -1450,16 +1426,11 @@
+@@ -1408,9 +1380,7 @@
+ 			{
+ 				if ((assistEnemy != null) && beginProfessionAssist(companion, phantom, assistEnemy))
+ 				{
+-					final boolean acting = supportStigma(phantom, assistEnemy, now) || PhantomSupport.smiteUndead(phantom, true, assistEnemy, now)
+-						|| PhantomSupport.combatBuff(phantom, template, assistEnemy, now)
+-						|| (PhantomSupport.canAssistAttack(phantom) && castSkill(phantom, assistEnemy));
++					final boolean acting = supportStigma(phantom, assistEnemy, now) || PhantomSupport.smiteUndead(phantom, true, assistEnemy, now);
+ 					finishProfessionAssist(companion, phantom, assistEnemy);
+ 					if (acting)
+ 					{
+@@ -1456,16 +1426,11 @@
  				return;
  			}
  
@@ -1767,7 +1808,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  				if (professionAssist)
  				{
  					if (beginProfessionAssist(companion, phantom, assistEnemy))
-@@ -1497,6 +1468,8 @@
+@@ -1503,6 +1468,8 @@
  			}
  		}
  
@@ -1776,7 +1817,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  		// Охотник подбирает, что лежит рядом: адену и вещи, брошенные игроком (лут с мобов по автолуту и так делит пати).
  		if (companion.hunter && pickUp(phantom))
  		{
-@@ -1511,36 +1484,6 @@
+@@ -1517,36 +1484,6 @@
  		{
  			follow(companion, phantom, anchor, slotIndex, catchUpByTeleport);
  		}
@@ -1813,7 +1854,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  	}
  
  	/**
-@@ -1597,7 +1540,7 @@
+@@ -1603,7 +1540,7 @@
  		else if (!phantom.isDead() && companion.selfDead)
  		{
  			PersonalCompanions.afterRevive(phantom);
@@ -1822,7 +1863,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  		}
  		companion.selfDead = phantom.isDead();
  
-@@ -1901,6 +1844,9 @@
+@@ -1907,6 +1844,9 @@
  	 */
  	private static Creature chooseEnemy(Companion companion, Player phantom, Player owner)
  	{
@@ -1832,7 +1873,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  		// Рейд (разделы 4.43, 4.45): своё дело (личинка Королевы) и охота на Танатоса — цель-игрок, которую ниже не берут.
  		final Creature raidTarget = PhantomRaid.getInstance().companionTarget(phantom);
  		if (raidTarget != null)
-@@ -2208,6 +2154,10 @@
+@@ -2214,6 +2154,10 @@
  		}
  
  		// Охотник бьёт своими скиллами, как на споте: AutoUse без AutoPlay атакующие скиллы не кастует, поэтому — отсюда.
@@ -1843,16 +1884,34 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  		if (!melee && castSkill(phantom, target))
  		{
  			return;
-@@ -2472,7 +2422,7 @@
+@@ -2475,23 +2419,16 @@
+ 	 */
+ 	private static boolean castSkill(Player phantom, Creature enemy)
+ 	{
+-		final PhantomTemplate template = PhantomData.getInstance().getTemplate(phantom.getName());
+-		final boolean profession = (template != null) && (template.getProfession() != null);
  		for (Integer skillId : phantom.getAutoUseSettings().getAutoSkills())
  		{
- 			final Skill skill = phantom.getKnownSkill(skillId);
--			if ((skill == null) || phantom.isSkillDisabled(skill) || (phantom.getCurrentMp() < (skill.getMpInitialConsume() + skill.getMpConsume())) || !inCastRange(phantom, skill, enemy) || !skill.checkCondition(phantom, enemy, false))
+-			final Skill skill = phantom.getKnownSkill(profession ? PhantomCompat.professionSkillId(phantom, skillId) : skillId);
+-			if ((skill == null) || (profession ? !PhantomCompat.professionAttackReady(phantom, skill, enemy) :
+-				(phantom.isSkillDisabled(skill) || (phantom.getCurrentMp() < (skill.getMpInitialConsume() + skill.getMpConsume())) || !inCastRange(phantom, skill, enemy) || !skill.checkCondition(phantom, enemy, false))))
++			final Skill skill = phantom.getKnownSkill(skillId);
 +			if ((skill == null) || phantom.isSkillDisabled(skill) || (phantom.getCurrentMp() < (skill.getMpInitialConsume() + skill.getMpConsume())) || (phantom.getCharges() < skill.getChargeConsumeCount()) || !inCastRange(phantom, skill, enemy) || !SupportSupplies.hasReagents(phantom, skill) || !skill.checkCondition(phantom, enemy, false))
  			{
  				continue;
  			}
-@@ -2771,9 +2721,12 @@
+ 
+ 			phantom.setRunning();
+-			if (profession && (phantom.getTarget() != enemy))
+-			{
+-				phantom.setTarget(enemy);
+-			}
+-			if (PhantomCompat.useMagic(phantom, skill, !profession, profession))
++			if (PhantomCompat.useMagic(phantom, skill, true, false))
+ 			{
+ 				return true;
+ 			}
+@@ -2784,9 +2721,12 @@
  	/** Реплика в чат пати как есть; заготовку на язык мира переводит {@link #partySay}. */
  	private static void partySayAsIs(Player phantom, String text)
  	{
@@ -2215,7 +2274,15 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  	 * Зовёт живой соклан ({@link PhantomClanInvite}): кач, город, лавка и пати охотников уступают, а это нет.
 --- a/java/org/l2jmobius/gameserver/managers/phantom/PhantomHunterOutfit.java
 +++ b/java/org/l2jmobius/gameserver/managers/phantom/PhantomHunterOutfit.java
-@@ -44,9 +44,7 @@
+@@ -2,7 +2,6 @@
+ 
+ import java.io.File;
+ import java.util.ArrayList;
+-import java.util.Comparator;
+ import java.util.HashMap;
+ import java.util.HashSet;
+ import java.util.LinkedHashMap;
+@@ -45,9 +44,7 @@
  import org.l2jmobius.gameserver.entity.item.type.WeaponType;
  import org.l2jmobius.gameserver.entity.itemcontainer.Inventory;
  import org.l2jmobius.gameserver.entity.spawns.Spawn;
@@ -2225,13 +2292,15 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  import org.l2jmobius.gameserver.mechanics.skill.Skill;
  
  /**
-@@ -569,4 +567,5 @@
+@@ -579,6 +576,7 @@
  		}
  		final long reserve = behind ? 0 : professionDue(player);
  
 +		SupportSupplies.restock(player);
  		PhantomClanStock.borrow(player, template, done);
-@@ -1014,6 +1009,8 @@
+ 		done.addAll(buyGear(player, template, reserve, behind, walked));
+ 		// Тату по роли класса (BotClassKits.ini) — на то, что осталось после шмота; оружие отстало — не до них.
+@@ -1046,6 +1044,8 @@
  
  	private static synchronized Map<String, Map<Integer, Long>> townGoods()
  	{
@@ -2240,12 +2309,16 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  		final long now = System.currentTimeMillis();
  		if ((_townGoods != null) && ((now - _townGoodsAt) < TOWN_GOODS_TTL))
  		{
-@@ -1112,57 +1109,16 @@
+@@ -1144,57 +1144,16 @@
  	 * Что GM-шоп продаёт за адену: мультиселлы с его NPC ({@value #GM_SHOP}), у товара один ингредиент — адена, на выходе одна вещь. XML читается сам: у MultisellData хроник API разный.
  	 * @return id вещи → цена
  	 */
--	private static Map<Integer, Long> gmShopGoods()
 +	static synchronized void shopCatalogChanged()
++	{
++		_jewels = null; _gmShop = null; _townGoods = null;
++	}
++
+ 	private static Map<Integer, Long> gmShopGoods()
  	{
 -		final Map<Integer, Long> goods = new HashMap<>();
 -		final DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
@@ -2269,9 +2342,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
 -					{
 -						continue;
 -					}
-+		_jewels = null; _gmShop = null; _townGoods = null;
-+	}
- 
+-
 -					final NodeList items = document.getElementsByTagName("item");
 -					for (int i = 0; i < items.getLength(); i++)
 -					{
@@ -2298,15 +2369,13 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
 -			}
 -		}
 -		return goods;
-+	private static Map<Integer, Long> gmShopGoods()
-+	{
 +		// Retain the native synthetic method required by external method-patch compatibility.
 +		final java.io.FilenameFilter xml = (folder, name) -> name.endsWith(".xml");
 +		return HunterShopPrices.shopGoods();
  	}
  
  	/**
-@@ -1623,12 +1579,12 @@
+@@ -1666,12 +1625,12 @@
  			final int itemId = jewel(grade, slot);
  			final ItemTemplate item = itemId > 0 ? ItemData.getInstance().getTemplate(itemId) : null;
  			final Item current = player.getInventory().getPaperdollItem(slot);
@@ -2321,7 +2390,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  			{
  				break;
  			}
-@@ -1713,11 +1669,8 @@
+@@ -1756,11 +1715,8 @@
  	 */
  	private static long buy(Player player, int itemId, int stock, long budget)
  	{
@@ -2335,7 +2404,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  		final long want = itemId <= 0 ? 0 : Math.min(stock - count(player, itemId), budget / price);
  		if ((want <= 0) || !PhantomCompat.reduceAdena(player, ItemProcessType.BUY, want * price, player, false))
  		{
-@@ -1728,9 +1681,6 @@
+@@ -1771,9 +1727,6 @@
  		return want;
  	}
  
@@ -2345,7 +2414,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  	static long price(int itemId)
  	{
  		final ItemTemplate template = itemId > 0 ? ItemData.getInstance().getTemplate(itemId) : null;
-@@ -1814,11 +1764,8 @@
+@@ -1853,11 +1806,8 @@
  				}
  
  				final ItemTemplate item = ItemData.getInstance().getTemplate(itemId);
@@ -2359,7 +2428,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  				{
  					break; // надетое не хуже этого грейда, ниже искать нечего
  				}
-@@ -1834,7 +1781,7 @@
+@@ -1877,7 +1827,7 @@
  					continue; // не хватает — посмотреть грейд ниже
  				}
  
@@ -2368,7 +2437,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  				{
  					break;
  				}
-@@ -2256,11 +2203,8 @@
+@@ -2362,11 +2312,8 @@
  				}
  
  				final ItemTemplate item = ItemData.getInstance().getTemplate(itemId);
@@ -2382,7 +2451,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  				{
  					break;
  				}
-@@ -2447,6 +2391,10 @@
+@@ -2591,6 +2538,10 @@
  		{
  			return false;
  		}
@@ -2393,7 +2462,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  		for (int potion : HEALING_POTIONS)
  		{
  			if (id == potion)
-@@ -2612,36 +2560,41 @@
+@@ -2784,45 +2735,45 @@
  	/**
  	 * AutoPlay и AutoUse: цель — мобы рядом, не отбивать чужих мобов, подбирать лут; два-три самых сильных атакующих скилла класса. Воин бьёт ещё и оружием; кастер без атакующих скиллов (хилер) — тоже.
  	 */
@@ -2402,14 +2471,27 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
 -	{
 -		setupCombat(player);
 -	}
+-
+ 	static void setupProfessionCombat(Player player)
+ 	{
+-		setupCombat(player, true);
+-	}
++		setupCompanionCombat(player);
++	}
++
 +	static void setupCompanionCombat(Player player){setupCombat(player);}
  
  	private static void setupCombat(Player player)
  	{
+-		setupCombat(player, false);
+-	}
+-
+-	private static void setupCombat(Player player, boolean profession)
+-	{
 -		// Заряды воина (раздел 4.150): с набором зарядов в бафах автобоя скиллы на зарядах не отсекаются — автобой сам заряжается и пропускает удар, пока зарядов мало.
 -		final Skill focus = PhantomHuntersConfig.HUNTER_COMBAT_FIXES ? focusSkill(player) : null;
 -		// Мастерство (раздел 4.153): ветеран ставит атаки по связке своего класса, новичок — как раньше.
--		final List<Skill> attacks = PhantomClassCombos.order(player, attackList(player, focus));
+-		final List<Skill> attacks = PhantomClassCombos.order(player, attackList(player, focus, profession));
 -
 -		final boolean caster = player.isMageClass() && !attacks.isEmpty();
 +		final boolean caster = player.isMageClass();
@@ -2440,19 +2522,18 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  		{
  			use.getAutoActions().add(AUTO_ATTACK_ACTION);
  		}
--		for (Skill skill : autoAttacks(attacks, (caster || (focus != null)) ? 3 : 2))
+-		for (Skill skill : profession ? attacks : autoAttacks(attacks, (caster || (focus != null)) ? 3 : 2))
 +		for (Skill skill : selected)
  		{
  			use.getAutoSkills().add(skill.getId());
- 		}
+-		}
 -		if ((focus != null) && !use.getAutoBuffs().contains(focus.getId()))
 -		{
 -			use.getAutoBuffs().add(focus.getId());
--		}
+ 		}
  
  		final AutoPlaySettingsHolder play = player.getAutoPlaySettings();
- 		play.setNextTargetMode(1); // мобы
-@@ -2651,195 +2604,6 @@
+@@ -2833,209 +2784,6 @@
  		play.setPickup(true);
  	}
  
@@ -2462,7 +2543,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
 -	static List<Integer> testQueue(Player player, PhantomClassCombos.Mastery mastery)
 -	{
 -		final Skill focus = PhantomHuntersConfig.HUNTER_COMBAT_FIXES ? focusSkill(player) : null;
--		final List<Skill> attacks = PhantomClassCombos.order(player, attackList(player, focus), mastery);
+-		final List<Skill> attacks = PhantomClassCombos.order(player, attackList(player, focus, false), mastery);
 -		final List<Integer> ids = new ArrayList<>();
 -		for (Skill skill : autoAttacks(attacks, ((player.isMageClass() && !attacks.isEmpty()) || (focus != null)) ? 3 : 2))
 -		{
@@ -2474,11 +2555,19 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
 -	/**
 -	 * @return атакующие скиллы для автобоя по силе; с набором зарядов первыми — до {@value #CHARGED_SLOTS} ударов на зарядах
 -	 */
--	private static List<Skill> attackList(Player player, Skill focus)
+-	private static List<Skill> attackList(Player player, Skill focus, boolean profession)
 -	{
 -		final List<Skill> attacks = new ArrayList<>();
 -		for (Skill skill : player.getAllSkills())
 -		{
+-			if (profession)
+-			{
+-				if (PhantomCompat.professionAttackSkill(player, skill))
+-				{
+-					attacks.add(skill);
+-				}
+-				continue;
+-			}
 -			if (!skill.isActive() || skill.isToggle() || (skill.getItemConsumeCount() > 0) || ((skill.getChargeConsumeCount() > 0) && (focus == null)) || !PhantomCompat.isAttackSkillTarget(skill))
 -			{
 -				continue;
@@ -2490,6 +2579,12 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
 -			}
 -		}
 -		attacks.sort((a, b) -> Double.compare(PhantomCompat.skillPower(b), PhantomCompat.skillPower(a)));
+-		if (profession)
+-		{
+-			// Сначала пригодные дебафы, затем атаки по силе. Остальные атаки остаются в очереди на время откатов.
+-			attacks.sort(Comparator.comparing(skill -> !skill.isDebuff()));
+-			return attacks;
+-		}
 -		if (focus != null)
 -		{
 -			// Сила удара на зарядах — в эффекте (EnergyDamage), у скилла она 0, и по силе он уходил в конец. Первыми — самые тяжёлые по зарядам, остальные слоты — обычным.
@@ -2648,7 +2743,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  	/** Откат длиннее этого — не основной скилл автобоя ({@link #autoAttacks}). */
  	private static final int LONG_REUSE = 60000;
  
-@@ -2928,7 +2692,7 @@
+@@ -3124,7 +2872,7 @@
  		for (Integer skillId : player.getAutoUseSettings().getAutoSkills())
  		{
  			final Skill skill = player.getKnownSkill(skillId);
@@ -2944,7 +3039,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  		// Стопка BSS даёт перегруз, а с перегрузом 4-й степени фантом не может сдвинуться с места.
  		player.setDietMode(true);
  		revive(player);
-@@ -44,13 +46,9 @@
+@@ -44,26 +46,22 @@
  		final int classId = template.getClassId(level);
  		final boolean relearn = (player.getLevel() != level) || (player.getPlayerClass().getId() != classId) || player.getAllSkills().isEmpty();
  
@@ -2960,7 +3055,13 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  		player.getAutoSoulShot().clear();
  
  		// Напарник по профессии сохраняет накопленный внутри уровня опыт.
-@@ -63,7 +61,7 @@
+ 		if (!profession || (player.getLevel() < level))
+ 		{
+-			setLevel(player, level, profession);
++			setLevel(player, level);
+ 		}
+ 		if (relearn || (template.isReaper() && PhantomCompat.singleClassBodies()))
+ 		{
  			relearn(player, classId, profession);
  		}
  
@@ -2969,7 +3070,60 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  		refill(player, gear);
  		PersonalCompanions.configured(player, template);
  		personalKit(player, template);
-@@ -355,6 +353,25 @@
+@@ -129,16 +127,11 @@
+ 		}
+ 	}
+ 
+-	private static void setLevel(Player player, int level, boolean profession)
++	private static void setLevel(Player player, int level)
+ 	{
+ 		final long current = player.getExp();
+ 		final long wanted = ExperienceData.getInstance().getExpForLevel(level);
+-		if (profession)
+-		{
+-			// Профессия подтягивается к точному уровню, без бонусов опыта и потери точности double на 99-м.
+-			player.getStat().addExp(Math.max(0, wanted - current));
+-		}
+-		else if (current > wanted)
++		if (current > wanted)
+ 		{
+ 			player.getStat().setLevel((byte) level);
+ 			player.removeExpAndSp(current - wanted, 0, false);
+@@ -170,14 +163,10 @@
+ 			player.setPlayerClass(classId);
+ 		}
+ 		player.setBaseClass(classId);
++		player.giveAvailableSkills(true, true, true);
+ 		if (profession)
+ 		{
+-			PhantomCompat.completeProfessionSkills(player);
+ 			PhantomCompat.restoreProfessionEnchants(player, previous);
+-		}
+-		else
+-		{
+-			player.giveAvailableSkills(true, true, true);
+ 		}
+ 		// Клановые скиллы (раздел 4.41) Mobius вешает при входе и вступлении в клан, а здесь они снялись со всеми.
+ 		if (player.getClan() != null)
+@@ -233,7 +222,7 @@
+ 		player.setDietMode(true);
+ 		player.getInventory().destroyAllItems(ItemProcessType.DESTROY, player, null);
+ 		player.getAutoSoulShot().clear();
+-		setLevel(player, level, false);
++		setLevel(player, level);
+ 		// Скиллы заново, как в relearn, но базовый класс не трогать: сменился бы сам персонаж (раса), а не сабкласс.
+ 		for (Skill skill : new ArrayList<>(player.getAllSkills()))
+ 		{
+@@ -279,7 +268,7 @@
+ 		player.setDietMode(true);
+ 		player.getInventory().destroyAllItems(ItemProcessType.DESTROY, player, null);
+ 		player.getAutoSoulShot().clear();
+-		setLevel(player, level, false);
++		setLevel(player, level);
+ 		relearn(player, classId, false);
+ 		dress(player, body.gear());
+ 		refill(player, body.gear());
+@@ -364,6 +353,25 @@
  		PhantomCompat.refreshExpertisePenalty(player);
  	}
  
@@ -3052,7 +3206,29 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  		1225, // Summon Mew the Cat
  		1227, // Summon Mirage the Unicorn
  		1228, // Summon Silhouette
-@@ -768,8 +768,16 @@
+@@ -281,7 +281,7 @@
+ 		{
+ 			return true;
+ 		}
+-		if (alive && PhantomSupport.mayBuff(player, now) && buff(player, servitor, now))
++		if (alive && buff(player, servitor, now))
+ 		{
+ 			return true;
+ 		}
+@@ -364,10 +364,8 @@
+ 		}
+ 		final int hp = (int) ((servitor.getCurrentHp() * 100) / Math.max(1, servitor.getMaxHp()));
+ 		final int mp = servitor.getMaxMp() > 0 ? (int) ((servitor.getCurrentMp() * 100) / servitor.getMaxMp()) : 100;
+-		final PhantomTemplate template = PhantomData.getInstance().getTemplate(player.getName());
+-		final boolean profession = (template != null) && (template.getProfession() != null);
+-		final Skill heal = hp < HEAL_BELOW ? player.getKnownSkill(profession ? PhantomCompat.professionSkillId(player, SERVITOR_HEAL) : SERVITOR_HEAL) : null;
+-		final Skill skill = heal != null ? heal : mp < RECHARGE_BELOW ? player.getKnownSkill(profession ? PhantomCompat.professionSkillId(player, SERVITOR_RECHARGE) : SERVITOR_RECHARGE) : null;
++		final Skill heal = hp < HEAL_BELOW ? player.getKnownSkill(SERVITOR_HEAL) : null;
++		final Skill skill = heal != null ? heal : mp < RECHARGE_BELOW ? player.getKnownSkill(SERVITOR_RECHARGE) : null;
+ 		if ((skill == null) || player.isSkillDisabled(skill) || (player.getCurrentMp() < (player.getStat().getMpConsume(skill) + player.getStat().getMpInitialConsume(skill))) || ((skill.getCastRange() > 0) && (player.calculateDistance2D(servitor) > skill.getCastRange())))
+ 		{
+ 			return false;
+@@ -770,8 +768,16 @@
  	 */
  	static void olympiadAssist(Player player, Player opponent)
  	{
@@ -3070,7 +3246,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  		{
  			return;
  		}
-@@ -806,4 +814,10 @@
+@@ -808,4 +814,10 @@
  			LOGGER.info(PhantomSummoner.class.getSimpleName() + ": " + player.getName() + "'s " + servitor.getName() + " attacks " + monster.getName() + " (" + (int) servitor.calculateDistance2D(monster) + ", servitor HP " + (int) ((servitor.getCurrentHp() * 100) / Math.max(1, servitor.getMaxHp())) + "%).");
  		}
  	}
@@ -3083,7 +3259,33 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  }
 --- a/java/org/l2jmobius/gameserver/managers/phantom/PhantomSupport.java
 +++ b/java/org/l2jmobius/gameserver/managers/phantom/PhantomSupport.java
-@@ -386,14 +386,16 @@
+@@ -107,17 +107,6 @@
+ 	};
+ 	/** Benediction — вся пати разом, долгий откат: только когда низко сразу трое. */
+ 	private static final int BENEDICTION = 1271;
+-	private static final int RESTORE_LIFE = 1258;
+-	private static final int LIFE_RESCUE = 1610;
+-	private static final int CHAIN_HEAL = 1553;
+-	private static final int TRANQUILITY = 45530;
+-	private static final int ADVANCED_CLEANSE = 47243;
+-	private static final int EVA_SERENADE = 1273;
+-	private static final int EVA_NOCTURNE = 47248;
+-	private static final int REMOVE = 47247;
+-	private static final int[] PROFESSION_GROUP_RECOVERY = {CHAIN_HEAL, 1552, TRANQUILITY};
+-	private static final int[] PROFESSION_EMERGENCY_GROUP_RECOVERY = {47241, 1426, 47242, TRANQUILITY};
+-	private static final Set<String> REMOVE_SLOTS = Set.of("PARALYZE", "STUN", "SLEEP", "TURN_FLEE", "IMPRISON", "TURN_STONE", "KNOCKDOWN");
+ 	private static final int RESURRECTION = 1016;
+ 	/** Recharge — мана другому (Elven Elder, Shillien Elder; у Bishop его нет): тому, у кого её меньше {@value #RECHARGE_BELOW_MP}%, маг — первым. */
+ 	static final int RECHARGE = 1013;
+@@ -129,6 +118,7 @@
+ 	private static volatile Boolean _townBuffer;
+ 	/** Greater Heal (1217) лечит ещё и со временем (LIFE_FORCE_OTHERS): поверх своего же действия его не кидаем. */
+ 	private static final int GREATER_HEAL = 1217;
++	private static final int FRENZY = 176;
+ 	private static final Set<Integer> PROFESSION_BUFF_PRIORITY = Set.of(1251, 1355, 1356, 1357, 45413, 45414, 89021, 89023, 89024, 89025);
+ 
+ 	record PartyAura(Skill source, Skill effect) {}
+@@ -398,14 +388,16 @@
  	 */
  	static boolean act(Player phantom, Player owner, PhantomTemplate.Role role, long now)
  	{
@@ -3101,7 +3303,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  		{
  			// Намерение могло остаться от чужого каста (атака напарника, цель пропала): тогда отсчёт начинается здесь.
  			if (state.castSince == 0)
-@@ -405,18 +407,24 @@
+@@ -417,18 +409,24 @@
  				phantom.abortCast();
  				phantom.getAI().setIntentionActive();
  				state.castSince = 0;
@@ -3130,7 +3332,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  		final boolean danger = inDanger(phantom);
  		final boolean urgent = (role == PhantomTemplate.Role.HEALER) && someoneBelow(members, 50);
  		final PhantomTemplate profession = professionTemplate(phantom);
-@@ -424,51 +432,54 @@
+@@ -436,51 +434,54 @@
  		if ((profession == null) && !danger && !urgent && PhantomPartyNoblesse.protectParty(phantom, false, now))
  		{
  			state.castSince = now;
@@ -3211,7 +3413,56 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  		return healNormally(state, phantom, List.of(phantom), now);
  	}
  
-@@ -905,7 +916,7 @@
+@@ -842,17 +843,15 @@
+ 		}
+ 	}
+ 
+-	/** Есть ли выученные бафы, которые напарник может наложить по приказу. */
+-	static boolean canOrderBuff(Player phantom)
+-	{
+-		return professionTemplate(phantom) == null ? (known(phantom, FIGHTER_BUFFS) != null) || (known(phantom, MAGE_BUFFS) != null) :
+-			!PhantomCompat.professionBardAuras(phantom).isEmpty() || phantom.getAllSkills().stream().anyMatch(skill -> PhantomCompat.professionBuffTarget(phantom, skill) != BuffTarget.NONE);
+-	}
+-
+-	/** «Бафни»: свои бафы на пати перекидываются заново, отложенные после неудач — пробуются снова. */
++	/**
++	 * «Бафни»: свои бафы на пати перекидываются заново, отложенные после неудач — пробуются снова.
++	 * @return что сделано — для мозгов
++	 */
+ 	static String orderBuff(Player phantom)
+ 	{
+-		if (!canOrderBuff(phantom))
++		final boolean knownBuff = professionTemplate(phantom) == null ? (known(phantom, FIGHTER_BUFFS) != null) || (known(phantom, MAGE_BUFFS) != null) :
++			phantom.getAllSkills().stream().anyMatch(skill -> PhantomCompat.professionBuffTarget(phantom, skill) != BuffTarget.NONE);
++		if (!knownBuff)
+ 		{
+ 			return "нельзя: у тебя нет бафов, ты хилер — бафы у баффера";
+ 		}
+@@ -861,23 +860,7 @@
+ 		state.buffAttempts.clear();
+ 		state.refreshed.clear();
+ 		state.refreshUntil = System.currentTimeMillis() + REFRESH_TIME;
+-		if (PhantomCompat.usesManualCompanionBuffsInPeace() && phantom.isSitting())
+-		{
+-			phantom.standUp();
+-		}
+ 		return "сделано: перебафываешь пати";
+-	}
+-
+-	/** Автобафф личных напарников Essence, как у игрока: только вне мирной зоны. */
+-	static boolean canAutoBuff(Player phantom)
+-	{
+-		return !PhantomCompat.usesManualCompanionBuffsInPeace() || !phantom.isInsideZone(ZoneId.PEACE)
+-			|| ((professionTemplate(phantom) == null) && !PersonalCompanions.owned(phantom));
+-	}
+-
+-	static boolean mayBuff(Player phantom, long now)
+-	{
+-		return canAutoBuff(phantom) || (now < state(phantom).refreshUntil);
+ 	}
+ 
+ 	/**
+@@ -935,7 +918,7 @@
  					state.resTarget = 0;
  					partySay(phantom, "ресаю " + dead.getName());
  				}
@@ -3220,7 +3471,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  			}
  		}
  
-@@ -930,11 +941,11 @@
+@@ -960,11 +943,11 @@
  					{
  						state.healTarget = 0;
  					}
@@ -3237,7 +3488,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  	}
  
  	/**
-@@ -966,6 +977,13 @@
+@@ -996,6 +979,13 @@
  	}
  
  	private static boolean healNormally(State state, Player phantom, List<Player> members, long now)
@@ -3251,7 +3502,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  	{
  		final boolean profession = (professionTemplate(phantom) != null) && !X10World.inPveEvent(phantom);
  		final PendingRecovery pending = profession ? PhantomCompat.professionPendingRecovery(phantom) : PendingRecovery.NONE;
-@@ -978,7 +996,7 @@
+@@ -1008,7 +998,7 @@
  		{
  			if (member.isDead())
  			{
@@ -3260,16 +3511,21 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  				{
  					dead = member;
  				}
-@@ -1004,7 +1022,7 @@
+@@ -1032,10 +1022,9 @@
+ 			}
+ 		}
  
- 		if ((below40 >= 3) && cast(state, phantom, usable(phantom, BENEDICTION), phantom, now))
- 		{
+-		if ((below40 >= 3) && (cast(state, phantom, usable(phantom, BENEDICTION), phantom, now) ||
+-			(profession && professionGroupRecovery(state, phantom, worst, pending, PROFESSION_EMERGENCY_GROUP_RECOVERY, 40, 3, now))))
+-		{
 -			return true;
++		if ((below40 >= 3) && cast(state, phantom, usable(phantom, BENEDICTION), phantom, now))
++		{
 +			{ boolean epilogueResult = true; local.l2.PartyDiagnostics.branch(epilogueResult, "heal"); return epilogueResult; }
  		}
  
  		// Рейд на эпика, охота на Танатоса (разделы 4.43, 4.45): танк (кого бьёт босс) и лидер — первыми.
-@@ -1017,33 +1035,33 @@
+@@ -1048,35 +1037,33 @@
  			final double hp = pending.hpPercent().getOrDefault(vip, hpPercent(vip));
  			if ((hp < 50) && castFirst(state, phantom, FAST_HEALS, null, vip, now))
  			{
@@ -3282,7 +3538,8 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
 -			}
 -		}
 -
--		if ((worst != null) && (worstHp < 35) && castFirst(state, phantom, FAST_HEALS, null, worst, now))
+-		if ((worst != null) && (worstHp < 35) && (castFirst(state, phantom, FAST_HEALS, null, worst, now) ||
+-			(profession && cast(state, phantom, usable(phantom, RESTORE_LIFE), worst, now))))
 -		{
 -			return true;
 -		}
@@ -3308,6 +3565,10 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
 -			return true;
 -		}
 -
+-		if ((below70 >= 2) && (castFirst(state, phantom, GROUP_HEALS, null, phantom, now) ||
+-			(profession && professionGroupRecovery(state, phantom, worst, pending, PROFESSION_GROUP_RECOVERY, 70, 2, now))))
+-		{
+-			return true;
 +			{ boolean epilogueResult = true; local.l2.PartyDiagnostics.branch(epilogueResult, "heal"); return epilogueResult; }
 +		}
 +
@@ -3315,14 +3576,13 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
 +		{
 +			{ boolean epilogueResult = true; local.l2.PartyDiagnostics.branch(epilogueResult, "heal"); return epilogueResult; }
 +		}
- 		if ((below70 >= 2) && castFirst(state, phantom, GROUP_HEALS, null, phantom, now))
- 		{
--			return true;
++		if ((below70 >= 2) && castFirst(state, phantom, GROUP_HEALS, null, phantom, now))
++		{
 +			{ boolean epilogueResult = true; local.l2.PartyDiagnostics.branch(epilogueResult, "heal"); return epilogueResult; }
  		}
  
  		// Поднять павшего, если остальным ничего не грозит.
-@@ -1053,22 +1071,22 @@
+@@ -1086,29 +1073,22 @@
  			if (cast(state, phantom, res, dead, now))
  			{
  				partySay(phantom, "ресаю " + dead.getName());
@@ -3342,6 +3602,13 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
 -			{
 -				return true;
 -			}
+-			if (profession)
+-			{
+-				if (cast(state, phantom, usable(phantom, RESTORE_LIFE), worst, now))
+-				{
+-					return true;
+-				}
+-			}
 -		}
 -
 -		if (cure(state, phantom, members, false, now))
@@ -3359,7 +3626,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  		}
  
  		if (dead != null)
-@@ -1077,19 +1095,19 @@
+@@ -1117,39 +1097,19 @@
  			if (cast(state, phantom, res, dead, now))
  			{
  				partySay(phantom, "ресаю " + dead.getName());
@@ -3378,11 +3645,51 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  		// Elven Elder и Shillien Elder (мысль автора 2026-10-21): лечить нечего — держат ману пати.
  		final Player drained = drained(phantom, members);
 -		return (drained != null) && cast(state, phantom, usable(phantom, RECHARGE), drained, now);
+-	}
+-
+-	/** Дополнительное групповое лечение 542 с учётом фактических получателей текущей ступени. */
+-	private static boolean professionGroupRecovery(State state, Player phantom, Player worst, PendingRecovery pending, int[] ids, int hpThreshold, int minimum, long now)
+-	{
+-		for (int id : ids)
+-		{
+-			final Skill skill = usable(phantom, id);
+-			if ((skill == null) || !hasSkillSupply(phantom, skill) || ((id == TRANQUILITY) && !canAutoBuff(phantom)))
+-			{
+-				continue;
+-			}
+-			final Player target = PhantomCompat.isSelfTarget(skill) ? phantom : worst;
+-			if ((target != null) && (PhantomCompat.professionAreaRecipients(phantom, skill, target).stream()
+-				.filter(ally -> (pending.hpPercent().getOrDefault(ally, hpPercent(ally)) < hpThreshold) && ((id != TRANQUILITY) || !hasBuff(ally, skill))).count() >= minimum) && cast(state, phantom, skill, target, now))
+-			{
+-				return true;
+-			}
+-		}
+-		return false;
 +		{ boolean epilogueResult = allowRecharge && (drained != null) && cast(state, phantom, usable(phantom, RECHARGE), drained, now); local.l2.PartyDiagnostics.branch(epilogueResult, "heal"); return epilogueResult; }
  	}
  
  	// Благословение с длинным откатом оставляем бойцу, который уже расходует MP в бою.
-@@ -1220,14 +1238,14 @@
+@@ -1244,10 +1204,6 @@
+ 		{
+ 			return routineBuffs(phantom, template, now);
+ 		}
+-		if (!mayBuff(phantom, now))
+-		{
+-			return false;
+-		}
+ 
+ 		final List<Player> order = new ArrayList<>(members);
+ 		order.remove(phantom);
+@@ -1268,7 +1224,7 @@
+ 				}
+ 
+ 				final Skill skill = usable(phantom, skillId);
+-				if ((skill == null) || !needsBuff(state, phantom, member, skill, now))
++				if ((skill == null) || !needsBuff(state, member, skill, now))
+ 				{
+ 					continue;
+ 				}
+@@ -1284,14 +1240,14 @@
  					{
  						state.refreshed.add(key);
  					}
@@ -3399,7 +3706,255 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  	}
  
  	private static PhantomTemplate professionTemplate(Player phantom)
-@@ -1495,12 +1513,12 @@
+@@ -1309,16 +1265,10 @@
+ 			&& cast(state(phantom), phantom, skill, enemy, now);
+ 	}
+ 
+-	/** Саппорт расходует ману на атаки, когда ближайшим участникам пати не требуется лечение. */
+-	static boolean canAssistAttack(Player phantom)
+-	{
+-		return (mpPercent(phantom) >= SMITE_MIN_MP) && !someoneBelow(partyNearby(phantom), PACE_HEAL_HP);
+-	}
+-
+ 	private static boolean professionGroupSupport(State state, Player phantom, long now)
+ 	{
+ 		final Skill barrier = usable(phantom, PAAGRIO_TOUCH);
+-		if ((barrier != null) && canAutoBuff(phantom) && hasSkillSupply(phantom, barrier)
++		if ((barrier != null) && hasSkillSupply(phantom, barrier)
+ 			&& needsBarrier(phantom, barrier) && cast(state, phantom, barrier, phantom, now))
+ 		{
+ 			return true;
+@@ -1330,31 +1280,9 @@
+ 		{
+ 			return true;
+ 		}
+-		final Skill rescue = usable(phantom, LIFE_RESCUE);
+-		if (rescue != null)
+-		{
+-			final Map<Player, Double> pending = PhantomCompat.professionPendingRecovery(phantom).hpPercent();
+-			final Player recipient = partyNearby(phantom).stream().filter(ally -> !ally.isAlikeDead() && !hasBuff(ally, rescue) &&
+-				(pending.getOrDefault(ally, hpPercent(ally)) < PACE_HEAL_HP) && PhantomCompanionManager.inReach(phantom, ally, phantom.getMagicalAttackRange(rescue)))
+-				.min(Comparator.comparingDouble(ally -> pending.getOrDefault(ally, hpPercent(ally)))).orElse(null);
+-			if ((recipient != null) && cast(state, phantom, rescue, recipient, now))
+-			{
+-				return true;
+-			}
+-		}
+ 
+ 		final Skill honor = usable(phantom, PAAGRIO_HONOR);
+ 		return (honor != null) && needsGroupRecovery(phantom, honor, false) && cast(state, phantom, honor, phantom, now);
+-	}
+-
+-	static List<Integer> professionRecoverySkills(Player phantom)
+-	{
+-		final List<Integer> ids = new ArrayList<>();
+-		for (int id : new int[]{RESTORE_LIFE, LIFE_RESCUE, CHAIN_HEAL, 1552, 47241, 1426, 47242, TRANQUILITY, ADVANCED_CLEANSE, EVA_SERENADE, EVA_NOCTURNE, REMOVE})
+-		{
+-			ids.add(PhantomCompat.professionSkillId(phantom, id));
+-		}
+-		return ids;
+ 	}
+ 
+ 	private static boolean hasSkillSupply(Player phantom, Skill skill)
+@@ -1410,7 +1338,7 @@
+ 	private static boolean bardPartyAura(Player phantom, PhantomTemplate template, long now)
+ 	{
+ 		if ((template == null) || (template.getProfession() == null) || !"BARD".equals(template.getProfession().group())
+-			|| phantom.isCastingNow() || phantom.isSitting() || X10World.inPveEvent(phantom) || !mayBuff(phantom, now))
++			|| phantom.isCastingNow() || phantom.isSitting() || X10World.inPveEvent(phantom))
+ 		{
+ 			return false;
+ 		}
+@@ -1419,8 +1347,6 @@
+ 		{
+ 			return false;
+ 		}
+-		final State state = state(phantom);
+-		final boolean manual = now < state.refreshUntil;
+ 		for (PartyAura aura : PhantomCompat.professionBardAuras(phantom))
+ 		{
+ 			final Skill skill = usable(phantom, aura.source().getId());
+@@ -1428,26 +1354,16 @@
+ 			{
+ 				continue;
+ 			}
+-			final List<Player> recipients = PhantomCompat.professionAreaRecipients(phantom, aura.effect()).stream()
+-				.filter(ally -> (ally != phantom) && party.containsPlayer(ally)).toList();
+-			final int effectId = aura.effect().getId();
+-			final boolean missing = recipients.stream().anyMatch(ally -> manual
+-				? !state.refreshed.contains(((long) ally.getObjectId() << 32) | effectId)
+-				: (ally.getEffectList().getBuffInfoBySkillId(effectId) == null));
++			final boolean missing = PhantomCompat.professionAreaRecipients(phantom, aura.effect()).stream()
++				.anyMatch(ally -> (ally != phantom) && party.containsPlayer(ally)
++					&& (ally.getEffectList().getBuffInfoBySkillId(aura.effect().getId()) == null));
+ 			if (!missing)
+ 			{
+ 				continue;
+ 			}
+ 			final var previousTarget = phantom.getTarget();
+-			if (cast(state, phantom, skill, phantom, now))
+-			{
+-				if (manual)
+-				{
+-					for (Player ally : recipients)
+-					{
+-						state.refreshed.add(((long) ally.getObjectId() << 32) | effectId);
+-					}
+-				}
++			if (cast(state(phantom), phantom, skill, phantom, now))
++			{
+ 				return true;
+ 			}
+ 			phantom.setTarget(previousTarget);
+@@ -1457,7 +1373,7 @@
+ 
+ 	static boolean routineBuffs(Player phantom, PhantomTemplate template, long now)
+ 	{
+-		if ((template == null) || (template.getProfession() == null) || phantom.isSitting() || phantom.isCastingNow() || !mayBuff(phantom, now))
++		if ((template == null) || (template.getProfession() == null) || phantom.isSitting() || phantom.isCastingNow())
+ 		{
+ 			return false;
+ 		}
+@@ -1490,7 +1406,7 @@
+ 			}
+ 			if (scope == BuffTarget.SELF)
+ 			{
+-				if (applyRoutineBuff(state, phantom, skill, scope, phantom, phantom, now))
++				if (applyRoutineBuff(state, phantom, skill, phantom, phantom, now))
+ 				{
+ 					return true;
+ 				}
+@@ -1500,7 +1416,7 @@
+ 			{
+ 				for (Player ally : PhantomCompat.professionAreaRecipients(phantom, skill))
+ 				{
+-					if (applyRoutineBuff(state, phantom, skill, scope, ally, phantom, now))
++					if (applyRoutineBuff(state, phantom, skill, ally, phantom, now))
+ 					{
+ 						return true;
+ 					}
+@@ -1512,7 +1428,7 @@
+ 			{
+ 				if (!ally.isAlikeDead() && (ally.getInstanceId() == phantom.getInstanceId()) &&
+ 					((ally == phantom) || ((range > 0) && phantom.isInsideRadius3D(ally, range))) &&
+-					((ally == phantom) || GeoEngine.getInstance().canSeeTarget(phantom, ally)) && applyRoutineBuff(state, phantom, skill, scope, ally, ally, now))
++					((ally == phantom) || GeoEngine.getInstance().canSeeTarget(phantom, ally)) && applyRoutineBuff(state, phantom, skill, ally, ally, now))
+ 				{
+ 					return true;
+ 				}
+@@ -1522,13 +1438,12 @@
+ 		return false;
+ 	}
+ 
+-	private static boolean applyRoutineBuff(State state, Player phantom, Skill skill, BuffTarget scope, Player ally, Player target, long now)
++	private static boolean applyRoutineBuff(State state, Player phantom, Skill skill, Player ally, Player target, long now)
+ 	{
+ 		final long key = ((long) ally.getObjectId() << 32) | skill.getId();
+ 		final BuffInfo effect = ally.getEffectList().getBuffInfoBySkillId(skill.getId());
+-		final boolean manual = now < state.refreshUntil;
+-		final boolean refresh = (effect != null) && manual && !state.refreshed.contains(key);
+-		if ((manual && state.refreshed.contains(key)) || (!refresh && hasBuff(ally, skill)))
++		final boolean refresh = (effect != null) && (now < state.refreshUntil) && !state.refreshed.contains(key);
++		if (!refresh && (((effect != null) && (effect.getTime() > REBUFF_SECONDS)) || ((skill.getAbnormalType() != AbnormalType.NONE) && covered(ally, skill))))
+ 		{
+ 			state.buffAttempts.remove(key);
+ 			return false;
+@@ -1543,16 +1458,9 @@
+ 		final var previousTarget = phantom.getTarget();
+ 		if (cast(state, phantom, skill, target, now))
+ 		{
+-			if (manual)
++			if (refresh)
+ 			{
+ 				state.refreshed.add(key);
+-				if (scope == BuffTarget.AREA)
+-				{
+-					for (Player recipient : PhantomCompat.professionAreaRecipients(phantom, skill))
+-					{
+-						state.refreshed.add(((long) recipient.getObjectId() << 32) | skill.getId());
+-					}
+-				}
+ 			}
+ 			return true;
+ 		}
+@@ -1560,41 +1468,56 @@
+ 		return false;
+ 	}
+ 
+-	/** Ситуационные усиления профессии в бою. */
++	/** Безумие усиливает физические атаки Титана в ближнем бою. */
+ 	static boolean combatBuff(Player phantom, PhantomTemplate template, Creature enemy, long now)
+ 	{
+ 		if (bardPartyAura(phantom, template, now))
+ 		{
+ 			return true;
+ 		}
+-		if ((template.getProfession() == null) || phantom.isSitting() || phantom.isCastingNow() || phantom.isInsideZone(ZoneId.PEACE))
++		final int skillId = professionCombatBuff(phantom, template);
++		if ((skillId == 0) || phantom.isSitting() || phantom.isInsideZone(ZoneId.PEACE) || !phantom.isInsideRadius3D(enemy, 150))
+ 		{
+ 			return false;
+ 		}
++		final Skill skill = usable(phantom, skillId);
++		if ((skill == null) || (phantom.getEffectList().getBuffInfoBySkillId(skill.getId()) != null))
++		{
++			return false;
++		}
+ 		final var previousTarget = phantom.getTarget();
+-		for (int skillId : PhantomCompat.professionCombatBuffs(phantom))
+-		{
+-			final Skill skill = usable(phantom, skillId);
+-			if ((skill == null) || !hasSkillSupply(phantom, skill))
+-			{
+-				continue;
+-			}
+-			final Player recipient = PhantomCompat.professionCombatBuffTarget(phantom, skill, enemy);
+-			if ((recipient != null) && !hasBuff(recipient, skill) && cast(state(phantom), phantom, skill, recipient, now))
+-			{
+-				return true;
+-			}
+-			phantom.setTarget(previousTarget);
+-		}
++		if (cast(state(phantom), phantom, skill, phantom, now))
++		{
++			return true;
++		}
++		phantom.setTarget(previousTarget);
+ 		return false;
+ 	}
+ 
+-	private static boolean needsBuff(State state, Player caster, Player member, Skill skill, long now)
++	static int professionCombatBuff(Player phantom, PhantomTemplate template)
++	{
++		return (template.getProfession() != null) && "profession-113".equals(template.getProfession().key()) ? PhantomCompat.professionSkillId(phantom, FRENZY) : 0;
++	}
++
++	static List<Integer> professionRecoverySkills(Player phantom)
++	{
++		return List.of();
++	}
++
++	static boolean canAutoBuff(Player phantom)
++	{
++		return true;
++	}
++
++	static boolean canOrderBuff(Player phantom)
++	{
++		return false;
++	}
++
++	private static boolean needsBuff(State state, Player member, Skill skill, long now)
+ 	{
+ 		final long key = ((long) member.getObjectId() << 32) | skill.getId();
+-		final boolean alreadyBuffed = PhantomCompat.usesManualCompanionBuffsInPeace() && PersonalCompanions.owned(caster)
+-			? hasBuff(member, skill) : covered(member, skill);
+-		if (alreadyBuffed && !refreshing(state, member, skill, key, now))
++		if (covered(member, skill) && !refreshing(state, member, skill, key, now))
+ 		{
+ 			state.buffAttempts.remove(key);
+ 			return false;
+@@ -1660,12 +1583,12 @@
  				phantom.standUp();
  				state.restAnnounced = false;
  			}
@@ -3414,7 +3969,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  		}
  
  		if (((mp < REST_BELOW_MP) || state.sitOrdered) && !danger && !urgent && !phantom.isInCombat() && !phantom.isMoving() && (phantom.calculateDistance2D(owner) <= (state.sitOrdered ? REST_LEASH : REST_OWNER_RANGE)))
-@@ -1514,9 +1532,9 @@
+@@ -1679,9 +1602,9 @@
  					PhantomChat.getInstance().event(phantom, owner, PhantomChat.Event.REST, "у тебя кончается MP (" + (int) mp + "%), ты садишься отдохнуть", "сяду на мп");
  				}
  			}
@@ -3427,7 +3982,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  	}
  
  	// ---------- Общее ----------
-@@ -1553,8 +1571,20 @@
+@@ -1718,8 +1641,20 @@
  			return true;
  		}
  
@@ -3450,7 +4005,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  		{
  			state.castSince = now;
  			return true;
-@@ -1590,9 +1620,45 @@
+@@ -1755,9 +1690,45 @@
  		final Skill skill = knownSupportSkill(phantom, skillId);
  		if ((skill == null) || phantom.isSkillDisabled(skill) || (phantom.getCurrentMp() < (skill.getMpConsume() + skill.getMpInitialConsume())))
  		{
@@ -3499,7 +4054,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  	}
  
  	private static Skill knownSupportSkill(Player phantom, int skillId)
-@@ -1728,10 +1794,10 @@
+@@ -1893,10 +1864,10 @@
  			final WorldObject target = monster.getTarget();
  			if ((target == phantom) || ((target instanceof Player) && phantom.isInParty() && phantom.getParty().containsPlayer((Player) target) && monster.isInCombat()))
  			{
@@ -3514,7 +4069,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  	}
  
  	/** Между тиками хил только по делу: как нижний порог обычного хила в {@link #heal}. */
-@@ -1743,10 +1809,10 @@
+@@ -1908,10 +1879,10 @@
  		{
  			if (member.isDead() || (hpPercent(member) < percent))
  			{
@@ -3529,7 +4084,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  	}
  
  	private static double hpPercent(Creature creature)
-@@ -1769,6 +1835,8 @@
+@@ -1934,6 +1905,8 @@
  	{
  		if (phantom.isInParty())
  		{
@@ -3538,6 +4093,49 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  			phantom.getParty().broadcastCreatureSay(new CreatureSay(phantom, ChatType.PARTY, phantom.getName(), text), phantom);
  		}
  	}
+@@ -1953,15 +1926,6 @@
+ 		}
+ 		// Напарнику вода даром, как и шоты; охотник покупает сам ({@link #supplyNeeds}).
+ 		final PhantomTemplate template = PhantomData.getInstance().getTemplate(phantom.getName());
+-		if ((template != null) && (template.getProfession() != null))
+-		{
+-			final Skill group = usable(phantom, EVA_NOCTURNE);
+-			if ((group != null) && hasSkillSupply(phantom, group) && (PhantomCompat.professionAreaRecipients(phantom, group).stream()
+-				.filter(ally -> curePriority(ally) >= (hard ? 2 : 1)).count() >= 2) && cast(state, phantom, group, phantom, now))
+-			{
+-				return true;
+-			}
+-		}
+ 		if ((template != null) && !template.isHunter() && (phantom.getKnownSkill(CLEANSE) != null) && (phantom.getInventory().getInventoryItemCount(HOLY_WATER, -1) < 1))
+ 		{
+ 			PhantomCompat.addItem(phantom, ItemProcessType.REWARD, HOLY_WATER, WATER_STOCK, null);
+@@ -2024,10 +1988,7 @@
+ 	{
+ 		final Skill purify = usable(phantom, PURIFY);
+ 		final Skill cleanse = phantom.getInventory().getInventoryItemCount(HOLY_WATER, -1) > 0 ? usable(phantom, CLEANSE) : null;
+-		final boolean profession = professionTemplate(phantom) != null;
+-		final Skill remove = profession ? usable(phantom, REMOVE) : null;
+-		final Skill fullCleanse = profession ? firstUsable(phantom, new int[]{ADVANCED_CLEANSE, EVA_SERENADE}, null) : null;
+-		if ((purify == null) && (cleanse == null) && (remove == null) && (fullCleanse == null))
++		if ((purify == null) && (cleanse == null))
+ 		{
+ 			return null;
+ 		}
+@@ -2049,13 +2010,9 @@
+ 			{
+ 				return purify;
+ 			}
+-			if ((remove != null) && hasSkillSupply(phantom, remove) && REMOVE_SLOTS.contains(type))
+-			{
+-				return remove;
+-			}
+ 			other = true;
+ 		}
+-		return other ? ((fullCleanse != null) && hasSkillSupply(phantom, fullCleanse) ? fullCleanse : cleanse) : null;
++		return other ? cleanse : null;
+ 	}
+ 
+ 	private static boolean isHard(String type)
 --- a/java/org/l2jmobius/gameserver/managers/phantom/PhantomUi.java
 +++ b/java/org/l2jmobius/gameserver/managers/phantom/PhantomUi.java
 @@ -1,8 +1,6 @@
@@ -3939,7 +4537,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
 -				}
 -			}
 -			sb.append("</tr>");
--			if (PhantomCompat.personalPrepareSupported() && PersonalCompanions.personal(template))
+-			if ((PhantomCompat.personalPrepareSupported() || (PhantomCompat.usesManualCompanionBuffsInPeace() && PhantomSupport.townBuffer())) && PersonalCompanions.personal(template))
 -			{
 -				sb.append("<tr>");
 -				cell(sb, bypass, tr("Бафы себе"), "selfbuff", name);

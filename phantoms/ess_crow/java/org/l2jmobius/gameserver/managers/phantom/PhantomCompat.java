@@ -20,6 +20,7 @@ import org.l2jmobius.commons.database.DatabaseFactory;
 import org.l2jmobius.gameserver.config.GeneralConfig;
 import org.l2jmobius.gameserver.config.PlayerConfig;
 import org.l2jmobius.gameserver.config.WorldExchangeConfig;
+import org.l2jmobius.gameserver.config.custom.PhantomPartyConfig;
 import org.l2jmobius.gameserver.data.sql.ClanTable;
 import org.l2jmobius.gameserver.data.xml.BuyListData;
 import org.l2jmobius.gameserver.data.xml.EnchantSkillGroupsData;
@@ -445,6 +446,131 @@ public final class PhantomCompat
 		return (type == TargetType.ENEMY) || (type == TargetType.ENEMY_ONLY) || (type == TargetType.SELF);
 	}
 
+	private static boolean professionDirectDamage(Skill skill)
+	{
+		return skill.hasEffectType(EffectType.PHYSICAL_ATTACK, EffectType.PHYSICAL_ATTACK_HP_LINK, EffectType.MAGICAL_ATTACK,
+			EffectType.HP_DRAIN, EffectType.DEATH_LINK, EffectType.LETHAL_ATTACK, EffectType.REGULAR_ATTACK, EffectType.DUAL_RANGE);
+	}
+
+	// Короткие классовые усиления 542. Длительные ступени тех же умений ведёт обычный алгоритм бафов.
+	private static final List<Integer> PROFESSION_DEFENSIVE_BUFFS = List.of(109, 110, 111, 139, 287, 406, 442, 443, 445, 446, 447, 499, 622, 914, 916, 1514, 1515, 1556,
+		1605, 47061, 47266, 47318, 47348, 47350, 47351, 47440, 47476, 47676, 47981, 87067, 87068, 87069, 88254, 88475, 88490, 88580, 341, 528, 47307, 47310);
+	private static final List<Integer> PROFESSION_OFFENSIVE_BUFFS = List.of(176, 420, 536, 768, 769, 770, 917, 1507, 1533, 45449, 47259, 47675, 47681, 47682, 47683,
+		47834, 88113, 88329, 88330, 88486, 89161);
+
+	static List<Integer> professionCombatBuffs(Player player)
+	{
+		final List<Integer> result = new ArrayList<>();
+		for (List<Integer> ids : List.of(PROFESSION_DEFENSIVE_BUFFS, PROFESSION_OFFENSIVE_BUFFS))
+		{
+			for (int id : ids)
+			{
+				final Skill skill = player.getKnownSkill(player.getReplacementSkill(id));
+				if ((skill != null) && skill.isActive() && !skill.isToggle() && !skill.isTransformation() && (skill.getBaseAbnormalTime() > 0) && (skill.getBaseAbnormalTime() < 300))
+				{
+					result.add(skill.getId());
+				}
+			}
+		}
+		return result;
+	}
+
+	/** Выбираем получателя короткого усиления с учётом реального боя и текущей ступени. */
+	static Player professionCombatBuffTarget(Player player, Skill skill, Creature enemy)
+	{
+		final int id = player.getOriginalSkill(skill.getId());
+		Player recipient = player;
+		if (PROFESSION_DEFENSIVE_BUFFS.contains(id))
+		{
+			final Creature victim = attackTarget(enemy);
+			if ((id == 341) || (id == 528) || (id == 47307) || (id == 47310))
+			{
+				if (!(victim instanceof Player ally) || (ally.isAlikeDead()) || (ally.getCurrentHpPercent() >= 50) ||
+					((ally != player) && ((player.getParty() == null) || !player.getParty().containsPlayer(ally))) ||
+					(isSelfTarget(skill) && !professionAreaRecipients(player, skill).contains(ally)))
+				{
+					return null;
+				}
+				recipient = ally;
+			}
+			else if ((victim != player) || (player.getCurrentHpPercent() >= 75) || ((id == 110) && !player.isInsideRadius3D(enemy, 150)) ||
+				((id == 916) && enemy.getSkillCasters().stream().noneMatch(caster -> caster.getSkill().isMagic())))
+			{
+				return null;
+			}
+		}
+		else
+		{
+			final PhantomTemplate template = PhantomData.getInstance().getTemplate(player.getName());
+			if (((template != null) && PhantomSupport.isSupport(template) && !PhantomSupport.canAssistAttack(player)) ||
+				((id == 176) && !player.isInsideRadius3D(enemy, 150)))
+			{
+				return null;
+			}
+			final boolean inRange = (id == 176) || PhantomCompanionManager.inReach(player, enemy, player.getPhysicalAttackRange()) ||
+				player.getAutoUseSettings().getAutoSkills().stream().map(player::getKnownSkill).anyMatch(attack -> (attack != null) && professionAttackReady(player, attack, enemy));
+			if (!inRange)
+			{
+				return null;
+			}
+		}
+		final WorldObject target = skill.getTarget(player, isSelfTarget(skill) ? player : recipient, false, true, false);
+		return (target != null) && skill.checkCondition(player, target, false) ? recipient : null;
+	}
+
+	private static Skill professionEnemySkill(Player player, Skill skill)
+	{
+		final Skill attached = skill.getAttachedSkill(player);
+		final Skill active = (attached == null) ? skill : attached;
+		return (active.getAlternateEnemySkillId() > 0) ? SkillData.getInstance().getSkill(active.getAlternateEnemySkillId(), active.getLevel(), active.getSubLevel()) : active;
+	}
+
+	/** Все изученные классовые атаки и дебафы, включая требующие руды духов или зарядов. */
+	static boolean professionAttackSkill(Player player, Skill skill)
+	{
+		if (!skill.isActive() || skill.isToggle() || (player.getReplacementSkill(skill.getId()) != skill.getId()) ||
+			(SkillTreeData.getInstance().getClassSkill(player.getOriginalSkill(skill.getId()), skill.getLevel(), player.getPlayerClass()) == null))
+		{
+			return false;
+		}
+		final Skill active = professionEnemySkill(player, skill);
+		return (active != null) && (player.getOriginalSkill(skill.getId()) != 45455) && !active.isTransformation() && isAttackSkillTarget(active)
+			&& (!isSelfTarget(active) || (active.getAffectScope() != AffectScope.SINGLE))
+			&& (active.hasNegativeEffect() || active.isDebuff() || professionDirectDamage(active));
+	}
+
+	/** Цель, дальность, состояние и расходники берём из текущей ступени штатного умения. */
+	static boolean professionAttackReady(Player player, Skill skill, Creature enemy)
+	{
+		final Skill active = professionEnemySkill(player, skill);
+		if ((active == null) || player.isSkillDisabled(active) || (player.getCharges() < active.getChargeConsumeCount())
+			|| (player.getCurrentMp() < (player.getStat().getMpInitialConsume(active) + player.getStat().getMpConsume(active)))
+			|| ((active.getItemConsumeCount() > 0) && (player.getInventory().getInventoryItemCount(active.getItemConsumeId(), -1) < active.getItemConsumeCount())))
+		{
+			return false;
+		}
+		if (active.isDebuff() && !professionDirectDamage(active) && (enemy.getEffectList().getBuffInfoBySkillId(active.getId()) != null))
+		{
+			return false;
+		}
+		// Peace сбрасывает агро, поэтому её применяют при угрозе самому напарнику.
+		if ((player.getOriginalSkill(skill.getId()) == 1075) && ((attackTarget(enemy) != player) || (player.getCurrentHpPercent() >= 75)))
+		{
+			return false;
+		}
+		final WorldObject target = active.getTarget(player, enemy, false, true, false);
+		if ((target == null) || !active.checkCondition(player, target, false))
+		{
+			return false;
+		}
+		if (active.getAffectScope() == AffectScope.SINGLE)
+		{
+			return target == enemy;
+		}
+		final List<WorldObject> targets = active.getTargetsAffected(player, target);
+		return (targets != null) && targets.contains(enemy) && (!enemy.isMonster() || targets.stream().noneMatch(object -> (object != player) && object.isPlayable()));
+	}
+
 	/** Сила атакующего скилла для выбора лучших: у Classic силы в скилле нет (она в эффекте) — магический уровень, при равных — расход MP. */
 	public static double skillPower(Skill skill)
 	{
@@ -511,7 +637,12 @@ public final class PhantomCompat
 
 	static List<Player> professionAreaRecipients(Player caster, Skill skill)
 	{
-		final List<WorldObject> targets = skill.getTargetsAffected(caster, caster);
+		return professionAreaRecipients(caster, skill, caster);
+	}
+
+	static List<Player> professionAreaRecipients(Player caster, Skill skill, Player target)
+	{
+		final List<WorldObject> targets = skill.getTargetsAffected(caster, target);
 		if (targets == null)
 		{
 			return List.of();
@@ -553,14 +684,68 @@ public final class PhantomCompat
 	static void completeProfessionSkills(Player player)
 	{
 		final List<Skill> previous = new ArrayList<>(player.getAllSkills());
+		// При пересборке профессии временный навык может быть снят раньше заменяющей пассивки.
+		// Тогда движок сохраняет ссылку на исчезнувшую замену и пропускает изучение исходного умения.
+		for (int originalId : List.copyOf(player.getReplacedSkills()))
+		{
+			if (player.getKnownSkill(player.getReplacementSkill(originalId)) == null)
+			{
+				player.removeReplacedSkill(originalId);
+			}
+		}
 		player.giveAvailableSkills(true, true, true);
+		// Штатное дерево пропускает замены, не входящие в деревья профессий.
+		// В 542 ReplaceSkillBySkill наследует ступень исходного умения. Изучаем её
+		// по дереву профессии, сохраняем исходный ID и обновляем действующую замену.
+		final SkillTreeData trees = SkillTreeData.getInstance();
+		final SkillData skills = SkillData.getInstance();
+		for (int originalId : List.copyOf(player.getReplacedSkills()))
+		{
+			final int replacementId = player.getReplacementSkill(originalId);
+			final Skill replacement = player.getKnownSkill(replacementId);
+			if ((replacement == null) || (replacementId == originalId) || trees.isRemoveSkill(player.getPlayerClass(), originalId))
+			{
+				continue;
+			}
+			int rank = replacement.getLevel();
+			for (SkillLearn next = trees.getClassSkill(originalId, rank + 1, player.getPlayerClass());
+				(next != null) && (next.getGetLevel() <= player.getLevel());
+				next = trees.getClassSkill(originalId, rank + 1, player.getPlayerClass()))
+			{
+				final Skill learned = skills.getSkill(originalId, rank + 1);
+				final Skill advanced = skills.getSkill(replacementId, rank + 1);
+				if ((learned == null) || (advanced == null) || (learned.getLevel() != rank + 1) || (advanced.getLevel() != rank + 1))
+				{
+					break;
+				}
+				rank++;
+			}
+			if (rank > replacement.getLevel())
+			{
+				final Skill learned = skills.getSkill(originalId, rank);
+				player.addSkill(learned, true);
+				player.addSkill(skills.getSkill(replacementId, rank), false);
+				// Сохраняем нативную замену до завершения её пассивного или временного эффекта.
+				if (player.getKnownSkill(originalId) != null)
+				{
+					player.removeSkill(learned, false, false);
+				}
+			}
+		}
+		player.getStat().recalculateStats(true);
 		restoreProfessionEnchants(player, previous);
+		ProfessionRelics.refresh(player, true);
+	}
+
+	static void refreshProfessionRelics(Player player)
+	{
+		ProfessionRelics.refresh(player, false);
 	}
 
 	static PhantomSupport.BuffTarget professionBuffTarget(Player player, Skill skill)
 	{
 		final int duration = skill.getBaseAbnormalTime();
-		if (!skill.isActive() || skill.isTransformation() || (duration <= 0) ||
+		if (!skill.isActive() || skill.isTransformation() || (skill.getAbnormalType() == AbnormalType.KAMAEL_TRANSFORM) || (duration < 300) || skill.hasNegativeEffect() ||
 			!skill.getBuffType().isBuff() && !skill.getBuffType().isDance() ||
 			skill.hasEffectType(EffectType.PHYSICAL_ATTACK, EffectType.PHYSICAL_ATTACK_HP_LINK, EffectType.MAGICAL_ATTACK, EffectType.HP_DRAIN, EffectType.SUMMON, EffectType.SUMMON_NPC, EffectType.SUMMON_PET) ||
 			(SkillTreeData.getInstance().getClassSkill(player.getOriginalSkill(skill.getId()), skill.getLevel(), player.getPlayerClass()) == null))
@@ -571,16 +756,15 @@ public final class PhantomCompat
 		{
 			return switch (skill.getAffectScope())
 			{
-				case SINGLE -> duration == 1200 ? PhantomSupport.BuffTarget.SELF : PhantomSupport.BuffTarget.NONE;
-				// Длительные штатные групповые бафы, включая 300 и 2400 секунд. Короткие защитные и лечебные — ситуационные.
-				case PARTY, PARTY_PLEDGE, PLEDGE -> duration >= 300 ? PhantomSupport.BuffTarget.AREA : PhantomSupport.BuffTarget.NONE;
+				case SINGLE -> PhantomSupport.BuffTarget.SELF;
+				case PARTY, PARTY_PLEDGE, PLEDGE -> PhantomSupport.BuffTarget.AREA;
 				default -> PhantomSupport.BuffTarget.NONE;
 			};
 		}
 		final AffectObject affect = skill.getAffectObject();
-		if ((duration == 1200) && (skill.getAffectScope() == AffectScope.SINGLE) && ((skill.getTargetType() == TargetType.MY_PARTY) ||
-			((skill.getTargetType() == TargetType.TARGET) && ((affect == AffectObject.FRIEND) || (affect == AffectObject.FRIEND_PC) ||
-				Set.of(1355, 1356, 1357).contains(skill.getId())))))
+		if ((skill.getAffectScope() == AffectScope.SINGLE) && (affect != AffectObject.NOT_FRIEND) && (affect != AffectObject.NOT_FRIEND_PC) &&
+			((skill.getTargetType() == TargetType.MY_PARTY) || (skill.getTargetType() == TargetType.TARGET) ||
+			(skill.getTargetType() == TargetType.TARGET_OR_SELF) || (skill.getTargetType() == TargetType.ENEMY_NOT)))
 		{
 			return PhantomSupport.BuffTarget.ALLY;
 		}
@@ -759,6 +943,10 @@ public final class PhantomCompat
 
 	static Player loadPhantom(int charId, PhantomTemplate template)
 	{
+		if (template.getProfession() != null)
+		{
+			return Player.loadProfessionCompanion(charId);
+		}
 		return template.isReaper() ? Player.loadSingleClassPhantom(charId,
 			PlayerTemplateData.getInstance().getTemplate(template.getStartClassId()).getRace()) : Player.load(charId);
 	}
@@ -1053,6 +1241,11 @@ public final class PhantomCompat
 	{
 		return true;
 	}
+
+	static boolean usesManualCompanionBuffsInPeace()
+	{
+		return true;
+	}
 	
 	/** В Essence минимальный состав рейда не уменьшается автоматически. */
 	public static boolean usesStrictRaidMinimum()
@@ -1063,7 +1256,7 @@ public final class PhantomCompat
 	/** Пользуется ли хроника личным лимитом напарников поверх размера группы. */
 	static boolean usesPersonalCompanionLimit()
 	{
-		return false;
+		return PhantomPartyConfig.PHANTOM_COMPANIONS_PER_PLAYER > 0;
 	}
 
 	/** Сколько человек в пати: AltPartyMaxMembers, как в RequestJoinParty. */

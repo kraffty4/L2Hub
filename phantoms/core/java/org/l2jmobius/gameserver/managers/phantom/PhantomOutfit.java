@@ -56,7 +56,7 @@ final class PhantomOutfit
 		// Напарник по профессии сохраняет накопленный внутри уровня опыт.
 		if (!profession || (player.getLevel() < level))
 		{
-			setLevel(player, level);
+			setLevel(player, level, profession);
 		}
 		if (relearn || (template.isReaper() && PhantomCompat.singleClassBodies()))
 		{
@@ -129,11 +129,16 @@ final class PhantomOutfit
 		}
 	}
 
-	private static void setLevel(Player player, int level)
+	private static void setLevel(Player player, int level, boolean profession)
 	{
 		final long current = player.getExp();
 		final long wanted = ExperienceData.getInstance().getExpForLevel(level);
-		if (current > wanted)
+		if (profession)
+		{
+			// Профессия подтягивается к точному уровню, без бонусов опыта и потери точности double на 99-м.
+			player.getStat().addExp(Math.max(0, wanted - current));
+		}
+		else if (current > wanted)
 		{
 			player.getStat().setLevel((byte) level);
 			player.removeExpAndSp(current - wanted, 0, false);
@@ -165,10 +170,14 @@ final class PhantomOutfit
 			player.setPlayerClass(classId);
 		}
 		player.setBaseClass(classId);
-		player.giveAvailableSkills(true, true, true);
 		if (profession)
 		{
+			PhantomCompat.completeProfessionSkills(player);
 			PhantomCompat.restoreProfessionEnchants(player, previous);
+		}
+		else
+		{
+			player.giveAvailableSkills(true, true, true);
 		}
 		// Клановые скиллы (раздел 4.41) Mobius вешает при входе и вступлении в клан, а здесь они снялись со всеми.
 		if (player.getClan() != null)
@@ -224,7 +233,7 @@ final class PhantomOutfit
 		player.setDietMode(true);
 		player.getInventory().destroyAllItems(ItemProcessType.DESTROY, player, null);
 		player.getAutoSoulShot().clear();
-		setLevel(player, level);
+		setLevel(player, level, false);
 		// Скиллы заново, как в relearn, но базовый класс не трогать: сменился бы сам персонаж (раса), а не сабкласс.
 		for (Skill skill : new ArrayList<>(player.getAllSkills()))
 		{
@@ -270,7 +279,7 @@ final class PhantomOutfit
 		player.setDietMode(true);
 		player.getInventory().destroyAllItems(ItemProcessType.DESTROY, player, null);
 		player.getAutoSoulShot().clear();
-		setLevel(player, level);
+		setLevel(player, level, false);
 		relearn(player, classId, false);
 		dress(player, body.gear());
 		refill(player, body.gear());

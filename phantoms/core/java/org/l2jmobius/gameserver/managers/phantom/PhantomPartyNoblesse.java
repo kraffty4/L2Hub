@@ -159,7 +159,7 @@ final class PhantomPartyNoblesse
 	private static boolean eligible(Player caster)
 	{
 		final Link link = LINKS.get(caster.getObjectId());
-		if ((link == null) || !caster.isNoble() || !caster.isInParty() || caster.isDead() || caster.isTeleporting() || caster.isInOlympiadMode() || caster.isOnEvent() || caster.isInDuel())
+		if ((link == null) || !caster.isNoble() || !caster.isInParty() || caster.isDead() || caster.isTeleporting() || caster.isInOlympiadMode() || caster.isOnEvent() || caster.isInDuel() || !PhantomSupport.canAutoBuff(caster))
 		{
 			return false;
 		}

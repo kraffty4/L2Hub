@@ -368,6 +368,10 @@ final class ProfessionCompanionCatalog
 			html.append("<td>").append(button(tr("За лидером"), bypass, "follow", name, 98)).append("</td>")
 				.append("<td>").append(button(tr("Стой"), bypass, "stay", name, 70)).append("</td>");
 		}
+		if (partied && (actor != null) && PhantomSupport.canOrderBuff(actor))
+		{
+			html.append("</tr><tr><td colspan=3>").append(button(tr("Бафни"), bypass, "buff", name, 85)).append("</td>");
+		}
 		html.append("</tr></table><br>");
 	}
 }

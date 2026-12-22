@@ -929,6 +929,10 @@ public class PhantomCompanionManager
 			}
 			default:
 			{
+				if ((order == Order.BUFF) && (template.getProfession() != null))
+				{
+					return PhantomSupport.orderBuff(phantom);
+				}
 				if (!support)
 				{
 					return "нельзя: ты так не умеешь";
@@ -1183,7 +1187,7 @@ public class PhantomCompanionManager
 	 */
 	private static void autoBuff(Companion companion, Player phantom, long now)
 	{
-		if (companion.hunter || (now < companion.nextAutoBuff))
+		if (companion.hunter || (now < companion.nextAutoBuff) || !PhantomSupport.canAutoBuff(phantom))
 		{
 			return;
 		}
@@ -1404,7 +1408,9 @@ public class PhantomCompanionManager
 			{
 				if ((assistEnemy != null) && beginProfessionAssist(companion, phantom, assistEnemy))
 				{
-					final boolean acting = supportStigma(phantom, assistEnemy, now) || PhantomSupport.smiteUndead(phantom, true, assistEnemy, now);
+					final boolean acting = supportStigma(phantom, assistEnemy, now) || PhantomSupport.smiteUndead(phantom, true, assistEnemy, now)
+						|| PhantomSupport.combatBuff(phantom, template, assistEnemy, now)
+						|| (PhantomSupport.canAssistAttack(phantom) && castSkill(phantom, assistEnemy));
 					finishProfessionAssist(companion, phantom, assistEnemy);
 					if (acting)
 					{
@@ -2469,16 +2475,23 @@ public class PhantomCompanionManager
 	 */
 	private static boolean castSkill(Player phantom, Creature enemy)
 	{
+		final PhantomTemplate template = PhantomData.getInstance().getTemplate(phantom.getName());
+		final boolean profession = (template != null) && (template.getProfession() != null);
 		for (Integer skillId : phantom.getAutoUseSettings().getAutoSkills())
 		{
-			final Skill skill = phantom.getKnownSkill(skillId);
-			if ((skill == null) || phantom.isSkillDisabled(skill) || (phantom.getCurrentMp() < (skill.getMpInitialConsume() + skill.getMpConsume())) || !inCastRange(phantom, skill, enemy) || !skill.checkCondition(phantom, enemy, false))
+			final Skill skill = phantom.getKnownSkill(profession ? PhantomCompat.professionSkillId(phantom, skillId) : skillId);
+			if ((skill == null) || (profession ? !PhantomCompat.professionAttackReady(phantom, skill, enemy) :
+				(phantom.isSkillDisabled(skill) || (phantom.getCurrentMp() < (skill.getMpInitialConsume() + skill.getMpConsume())) || !inCastRange(phantom, skill, enemy) || !skill.checkCondition(phantom, enemy, false))))
 			{
 				continue;
 			}
 
 			phantom.setRunning();
-			if (PhantomCompat.useMagic(phantom, skill, true, false))
+			if (profession && (phantom.getTarget() != enemy))
+			{
+				phantom.setTarget(enemy);
+			}
+			if (PhantomCompat.useMagic(phantom, skill, !profession, profession))
 			{
 				return true;
 			}

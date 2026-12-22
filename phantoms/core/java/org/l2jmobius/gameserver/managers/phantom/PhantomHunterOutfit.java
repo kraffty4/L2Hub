@@ -2,6 +2,7 @@ package org.l2jmobius.gameserver.managers.phantom;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -2789,12 +2790,22 @@ final class PhantomHunterOutfit
 		setupCombat(player);
 	}
 
+	static void setupProfessionCombat(Player player)
+	{
+		setupCombat(player, true);
+	}
+
 	private static void setupCombat(Player player)
+	{
+		setupCombat(player, false);
+	}
+
+	private static void setupCombat(Player player, boolean profession)
 	{
 		// Заряды воина (раздел 4.150): с набором зарядов в бафах автобоя скиллы на зарядах не отсекаются — автобой сам заряжается и пропускает удар, пока зарядов мало.
 		final Skill focus = PhantomHuntersConfig.HUNTER_COMBAT_FIXES ? focusSkill(player) : null;
 		// Мастерство (раздел 4.153): ветеран ставит атаки по связке своего класса, новичок — как раньше.
-		final List<Skill> attacks = PhantomClassCombos.order(player, attackList(player, focus));
+		final List<Skill> attacks = PhantomClassCombos.order(player, attackList(player, focus, profession));
 
 		final boolean caster = player.isMageClass() && !attacks.isEmpty();
 		final AutoUseSettingsHolder use = player.getAutoUseSettings();
@@ -2805,7 +2816,7 @@ final class PhantomHunterOutfit
 		{
 			use.getAutoActions().add(AUTO_ATTACK_ACTION);
 		}
-		for (Skill skill : autoAttacks(attacks, (caster || (focus != null)) ? 3 : 2))
+		for (Skill skill : profession ? attacks : autoAttacks(attacks, (caster || (focus != null)) ? 3 : 2))
 		{
 			use.getAutoSkills().add(skill.getId());
 		}
@@ -2828,7 +2839,7 @@ final class PhantomHunterOutfit
 	static List<Integer> testQueue(Player player, PhantomClassCombos.Mastery mastery)
 	{
 		final Skill focus = PhantomHuntersConfig.HUNTER_COMBAT_FIXES ? focusSkill(player) : null;
-		final List<Skill> attacks = PhantomClassCombos.order(player, attackList(player, focus), mastery);
+		final List<Skill> attacks = PhantomClassCombos.order(player, attackList(player, focus, false), mastery);
 		final List<Integer> ids = new ArrayList<>();
 		for (Skill skill : autoAttacks(attacks, ((player.isMageClass() && !attacks.isEmpty()) || (focus != null)) ? 3 : 2))
 		{
@@ -2840,11 +2851,19 @@ final class PhantomHunterOutfit
 	/**
 	 * @return атакующие скиллы для автобоя по силе; с набором зарядов первыми — до {@value #CHARGED_SLOTS} ударов на зарядах
 	 */
-	private static List<Skill> attackList(Player player, Skill focus)
+	private static List<Skill> attackList(Player player, Skill focus, boolean profession)
 	{
 		final List<Skill> attacks = new ArrayList<>();
 		for (Skill skill : player.getAllSkills())
 		{
+			if (profession)
+			{
+				if (PhantomCompat.professionAttackSkill(player, skill))
+				{
+					attacks.add(skill);
+				}
+				continue;
+			}
 			if (!skill.isActive() || skill.isToggle() || (skill.getItemConsumeCount() > 0) || ((skill.getChargeConsumeCount() > 0) && (focus == null)) || !PhantomCompat.isAttackSkillTarget(skill))
 			{
 				continue;
@@ -2856,6 +2875,12 @@ final class PhantomHunterOutfit
 			}
 		}
 		attacks.sort((a, b) -> Double.compare(PhantomCompat.skillPower(b), PhantomCompat.skillPower(a)));
+		if (profession)
+		{
+			// Сначала пригодные дебафы, затем атаки по силе. Остальные атаки остаются в очереди на время откатов.
+			attacks.sort(Comparator.comparing(skill -> !skill.isDebuff()));
+			return attacks;
+		}
 		if (focus != null)
 		{
 			// Сила удара на зарядах — в эффекте (EnergyDamage), у скилла она 0, и по силе он уходил в конец. Первыми — самые тяжёлые по зарядам, остальные слоты — обычным.

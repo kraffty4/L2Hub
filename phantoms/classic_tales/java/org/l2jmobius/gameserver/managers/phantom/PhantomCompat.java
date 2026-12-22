@@ -460,6 +460,11 @@ public final class PhantomCompat
 		return List.of();
 	}
 
+	static List<Player> professionAreaRecipients(Player caster, Skill skill, Player target)
+	{
+		return List.of();
+	}
+
 	/** Книжные умения профессии и нативные ауры бардов поддерживаются в Essence. */
 	static List<PhantomSupport.PartyAura> professionBardAuras(Player player)
 	{
@@ -468,6 +473,20 @@ public final class PhantomCompat
 
 	static void completeProfessionSkills(Player player)
 	{
+	}
+
+	static void refreshProfessionRelics(Player player)
+	{
+	}
+
+	static List<Integer> professionCombatBuffs(Player player)
+	{
+		return List.of();
+	}
+
+	static Player professionCombatBuffTarget(Player player, Skill skill, Creature enemy)
+	{
+		return null;
 	}
 
 	static PhantomSupport.BuffTarget professionBuffTarget(Player player, Skill skill)
@@ -817,6 +836,21 @@ public final class PhantomCompat
 
 	/** Расширенный запас расходников личных напарников предусмотрен только в Essence. */
 	static boolean usesEnhancedPersonalStock()
+	{
+		return false;
+	}
+
+	static boolean usesManualCompanionBuffsInPeace()
+	{
+		return false;
+	}
+
+	static boolean professionAttackSkill(Player player, Skill skill)
+	{
+		return false;
+	}
+
+	static boolean professionAttackReady(Player player, Skill skill, Creature enemy)
 	{
 		return false;
 	}

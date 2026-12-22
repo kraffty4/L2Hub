@@ -1,0 +1,161 @@
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -617,6 +617,7 @@
+ 	private Race _phantomAppearanceRace;
+ 	// Состояние загруженного без GameClient персонажа аккаунта. У штатных игроков эти флаги не выставляются.
+ 	private boolean _accountCompanion;
++	private boolean _professionSharedRelics;
+ 	private boolean _accountCompanionLoadFailed;
+ 	private volatile boolean _accountCompanionReady;
+ 	private volatile boolean _accountCompanionActive;
+@@ -1425,6 +1426,12 @@
+ 		return restore(objectId, Objects.requireNonNull(appearanceRace), false);
+ 	}
+ 	
++	/** Загружает профессионального напарника с отдельным общим набором реликвий. */
++	public static Player loadProfessionCompanion(int objectId)
++	{
++		return restore(objectId, null, false, true);
++	}
++
+ 	public static Player loadAccountCompanion(int objectId)
+ 	{
+ 		return restore(objectId, null, true);
+@@ -7881,6 +7888,11 @@
+ 	 */
+ 	private static Player restore(int objectId, Race phantomAppearanceRace, boolean accountCompanion)
+ 	{
++		return restore(objectId, phantomAppearanceRace, accountCompanion, false);
++	}
++
++	private static Player restore(int objectId, Race phantomAppearanceRace, boolean accountCompanion, boolean professionSharedRelics)
++	{
+ 		Player player = null;
+ 		double currentCp = 0;
+ 		double currentHp = 0;
+@@ -7900,6 +7912,7 @@
+ 					final PlayerAppearance app = new PlayerAppearance(rset.getByte("face"), rset.getByte("hairColor"), rset.getByte("hairStyle"), female);
+ 					player = new Player(objectId, template, rset.getString("account_name"), app, accountCompanion);
+ 					player._phantomAppearanceRace = phantomAppearanceRace;
++					player._professionSharedRelics = professionSharedRelics;
+ 					if (accountCompanion)
+ 					{
+ 						player._accountCompanionLifecycle = new Object();
+@@ -8204,13 +8217,16 @@
+ 		player.restoreSubjugation();
+ 		
+ 		// Restore Relics.
+-		player.restoreRelics();
+-		player.sendPacket(new ExRelicsList(player)); // Update confirmed relic list relics count.
+-		
+-		// Restore Relic collections.
+-		player.restoreRelicCollections();
+-		player.restoreRelicCollectionBonuses();
+-		player.sendPacket(new ExRelicsCollectionInfo(player));
++		if (!player._professionSharedRelics)
++		{
++			player.restoreRelics();
++			player.sendPacket(new ExRelicsList(player)); // Update confirmed relic list relics count.
++
++			// Restore Relic collections.
++			player.restoreRelicCollections();
++			player.restoreRelicCollectionBonuses();
++			player.sendPacket(new ExRelicsCollectionInfo(player));
++		}
+ 		
+ 		// Load Premium Item List.
+ 		player.loadPremiumItemList();
+@@ -18790,8 +18806,8 @@
+ 	
+ 	public void storeRelics()
+ 	{
+-		// Общие данные аккаунта сохраняет только персонаж с клиентом.
+-		if (_accountCompanion)
++		// Реликвии профессиональных напарников принадлежат отдельному общему прогрессу.
++		if (_accountCompanion || _professionSharedRelics)
+ 		{
+ 			return;
+ 		}
+@@ -18860,8 +18876,8 @@
+ 	
+ 	public void deleteRelics(int relicId, int relicLevel, int relicCount, int relicIndex, long relicSummonTime)
+ 	{
+-		// Общие данные аккаунта сохраняет только персонаж с клиентом.
+-		if (_accountCompanion)
++		// Реликвии профессиональных напарников принадлежат отдельному общему прогрессу.
++		if (_accountCompanion || _professionSharedRelics)
+ 		{
+ 			return;
+ 		}
+@@ -18885,8 +18901,8 @@
+ 	
+ 	public void storeRelicCollections()
+ 	{
+-		// Общие данные аккаунта сохраняет только персонаж с клиентом.
+-		if (_accountCompanion)
++		// Реликвии профессиональных напарников принадлежат отдельному общему прогрессу.
++		if (_accountCompanion || _professionSharedRelics)
+ 		{
+ 			return;
+ 		}
+@@ -18979,6 +18995,59 @@
+ 		sendCombatPower();
+ 	}
+ 	
++	/** Применяет общий набор профессионального напарника штатными навыками и бонусами коллекций. */
++	public void replaceProfessionRelics(Collection<PlayerRelicData> relics, Collection<PlayerRelicCollectionData> collections)
++	{
++		if (!_professionSharedRelics)
++		{
++			throw new IllegalStateException("Shared relics require a profession companion");
++		}
++
++		// Убираем прежние бонусы до повторного применения, в том числе после пересборки умений.
++		final Set<Integer> oldCollections = new HashSet<>();
++		for (PlayerRelicCollectionData data : _relicCollections)
++		{
++			oldCollections.add(data.getRelicCollectionId());
++		}
++		for (int id : oldCollections)
++		{
++			final RelicCollectionDataHolder collection = RelicCollectionData.getInstance().getRelicCollection(id);
++			final Options options = collection == null ? null : OptionData.getInstance().getOptions(collection.getOptionId());
++			if (options != null)
++			{
++				options.remove(this);
++			}
++		}
++		for (PlayerRelicData data : _relics)
++		{
++			final RelicDataHolder relic = RelicData.getInstance().getRelic(data.getRelicId());
++			if (relic != null)
++			{
++				final Skill skill = getKnownSkill(relic.getEnchantHolderByEnchant(data.getRelicLevel()).getSkillId());
++				if (skill != null)
++				{
++					removeSkill(skill, false, false);
++				}
++			}
++		}
++		_relics.clear();
++		_relics.addAll(relics);
++		_relicCollections.clear();
++		_relicCollections.addAll(collections);
++		final Set<Integer> families = new HashSet<>();
++		for (PlayerRelicData data : _relics)
++		{
++			final RelicDataHolder relic = RelicData.getInstance().getRelic(data.getRelicId());
++			if ((relic != null) && families.add(relic.getParentRelicId()))
++			{
++				giveRelicSkill(relic, data.getRelicLevel());
++			}
++		}
++		restoreRelicCollectionBonuses();
++		_combatPowerHolder.updateRelicCombatPower(this);
++		getStat().recalculateStats(true);
++	}
++
+ 	public void giveRelicSkill(RelicDataHolder holder, int enchant)
+ 	{
+ 		final List<PlayerRelicData> ownedFamilyRelics = new ArrayList<>();

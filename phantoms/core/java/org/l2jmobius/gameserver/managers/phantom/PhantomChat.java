@@ -980,7 +980,8 @@ public class PhantomChat
 		final List<PhantomTemplate> result = new ArrayList<>();
 		for (PhantomTemplate template : mine)
 		{
-			if (template.getRole() == role)
+			final Player phantom = (order == Order.BUFF) && (template.getProfession() != null) ? PhantomManager.getInstance().getPhantom(template) : null;
+			if ((template.getRole() == role) || ((phantom != null) && PhantomSupport.canOrderBuff(phantom)))
 			{
 				result.add(template);
 			}

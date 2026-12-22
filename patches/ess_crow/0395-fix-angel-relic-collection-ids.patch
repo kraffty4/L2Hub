@@ -1,0 +1,112 @@
+diff --git a/dist/game/data/RelicCollectionData.xml b/dist/game/data/RelicCollectionData.xml
+--- a/dist/game/data/RelicCollectionData.xml
++++ b/dist/game/data/RelicCollectionData.xml
+@@ -401,23 +401,11 @@
+ 		<relic id="77" enchantLevel="0" /> <!-- Heroic Frintezza Doll -->
+ 		<relic id="83" enchantLevel="0" /> <!-- Heroic Baium Doll -->
+ 	</relicCollection>
+-	<relicCollection id="74" optionId="99930" category="2" completeCount="4" combatPower="1" name="Tower's of Insolence Angels - Common">
++	<relicCollection id="74" optionId="99930" category="2" completeCount="4" combatPower="0" name="Tower's of Insolence Angels - Common">
+ 		<relic id="134" enchantLevel="0" /> <!-- Common Anais Doll -->
+ 		<relic id="140" enchantLevel="0" /> <!-- Common Galaxia Doll -->
+ 		<relic id="146" enchantLevel="0" /> <!-- Common Juriel Doll -->
+ 		<relic id="152" enchantLevel="0" /> <!-- Common Phiriel Doll -->
+-	</relicCollection>
+-	<relicCollection id="74" optionId="99930" category="2" completeCount="4" combatPower="1" name="Tower's of Insolence Angels - Enhanced">
+-		<relic id="135" enchantLevel="0" /> <!-- Enhanced Anais Doll -->
+-		<relic id="141" enchantLevel="0" /> <!-- Enhanced Galaxia Doll -->
+-		<relic id="147" enchantLevel="0" /> <!-- Enhanced Juriel Doll -->
+-		<relic id="153" enchantLevel="0" /> <!-- Enhanced Phiriel Doll -->
+-	</relicCollection>
+-	<relicCollection id="74" optionId="99930" category="2" completeCount="4" combatPower="1" name="Tower's of Insolence Angels - Enhanced">
+-		<relic id="135" enchantLevel="0" /> <!-- Enhanced Anais Doll -->
+-		<relic id="141" enchantLevel="0" /> <!-- Enhanced Galaxia Doll -->
+-		<relic id="147" enchantLevel="0" /> <!-- Enhanced Juriel Doll -->
+-		<relic id="153" enchantLevel="0" /> <!-- Enhanced Phiriel Doll -->
+ 	</relicCollection>
+ 	<relicCollection id="75" optionId="99931" category="2" completeCount="4" combatPower="0" name="Tower of Insolence's Angels - Enhanced">
+ 		<relic id="135" enchantLevel="0" /> <!-- Enhanced Anais Doll -->
+diff --git a/java/org/l2jmobius/gameserver/data/xml/RelicCollectionData.java b/java/org/l2jmobius/gameserver/data/xml/RelicCollectionData.java
+--- a/java/org/l2jmobius/gameserver/data/xml/RelicCollectionData.java
++++ b/java/org/l2jmobius/gameserver/data/xml/RelicCollectionData.java
+@@ -21,18 +21,23 @@
+ package org.l2jmobius.gameserver.data.xml;
+ 
+ import java.io.File;
++import java.sql.Connection;
++import java.sql.SQLException;
++import java.sql.Statement;
+ import java.util.ArrayList;
+ import java.util.Collection;
+ import java.util.Collections;
+ import java.util.HashMap;
+ import java.util.List;
+ import java.util.Map;
++import java.util.logging.Level;
+ import java.util.logging.Logger;
+ 
+ import org.w3c.dom.Document;
+ import org.w3c.dom.NamedNodeMap;
+ import org.w3c.dom.Node;
+ 
++import org.l2jmobius.commons.database.DatabaseFactory;
+ import org.l2jmobius.commons.util.IXmlReader;
+ import org.l2jmobius.gameserver.config.RelicSystemConfig;
+ import org.l2jmobius.gameserver.data.holders.RelicCollectionDataHolder;
+@@ -59,10 +64,12 @@
+ 	public void load()
+ 	{
+ 		RELIC_COLLECTIONS.clear();
++		RELIC_COLLECTION_CATEGORIES.clear();
+ 		
+ 		if (RelicSystemConfig.RELIC_SYSTEM_ENABLED)
+ 		{
+ 			parseDatapackFile("data/RelicCollectionData.xml");
++			migrateAngelCollections();
+ 		}
+ 		
+ 		if (!RELIC_COLLECTIONS.isEmpty())
+@@ -75,6 +82,43 @@
+ 		}
+ 	}
+ 	
++	/** Переносим прежние улучшенные куклы из ошибочного ID 74 в подтверждённый клиентом ID 75. */
++	private void migrateAngelCollections()
++	{
++		final RelicCollectionDataHolder common = getRelicCollection(74);
++		final RelicCollectionDataHolder enhanced = getRelicCollection(75);
++		if ((common == null) || (enhanced == null) || (common.getOptionId() != 99930) || (enhanced.getOptionId() != 99931)
++			|| !common.getRelics().stream().map(RelicCollectionInfoHolder::getRelicId).toList().equals(List.of(134, 140, 146, 152))
++			|| !enhanced.getRelics().stream().map(RelicCollectionInfoHolder::getRelicId).toList().equals(List.of(135, 141, 147, 153)))
++		{
++			return;
++		}
++		try (Connection con = DatabaseFactory.getConnection(); Statement statement = con.createStatement())
++		{
++			con.setAutoCommit(false);
++			try
++			{
++				// Нативный индекс в коллекции 75 определяется составом из клиентской таблицы.
++				// Уже зарегистрированные куклы сохраняем и объединяем без дублирования.
++				statement.executeUpdate("INSERT INTO relic_collections (accountName,relicId,relicLevel,relicCollectionId,`index`) "
++					+ "SELECT legacy.accountName,legacy.relicId,legacy.relicLevel,75,FIELD(legacy.relicId,135,141,147,153)-1 FROM relic_collections AS legacy "
++					+ "WHERE legacy.relicCollectionId=74 AND legacy.relicId IN (135,141,147,153) "
++					+ "ON DUPLICATE KEY UPDATE relicLevel=IF(relic_collections.relicId=VALUES(relicId),GREATEST(relic_collections.relicLevel,VALUES(relicLevel)),VALUES(relicLevel)),relicId=VALUES(relicId)");
++				statement.executeUpdate("DELETE FROM relic_collections WHERE relicCollectionId=74 AND relicId IN (135,141,147,153)");
++				con.commit();
++			}
++			catch (SQLException e)
++			{
++				con.rollback();
++				throw e;
++			}
++		}
++		catch (SQLException e)
++		{
++			LOGGER.log(Level.WARNING, "Could not migrate relic collection 74 to 75.", e);
++		}
++	}
++
+ 	@Override
+ 	public void parseDocument(Document document, File file)
+ 	{

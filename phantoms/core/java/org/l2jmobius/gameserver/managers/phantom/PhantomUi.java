@@ -372,7 +372,7 @@ public final class PhantomUi
 				}
 			}
 			sb.append("</tr>");
-			if (PhantomCompat.personalPrepareSupported() && PersonalCompanions.personal(template))
+			if ((PhantomCompat.personalPrepareSupported() || (PhantomCompat.usesManualCompanionBuffsInPeace() && PhantomSupport.townBuffer())) && PersonalCompanions.personal(template))
 			{
 				sb.append("<tr>");
 				cell(sb, bypass, tr("Бафы себе"), "selfbuff", name);
