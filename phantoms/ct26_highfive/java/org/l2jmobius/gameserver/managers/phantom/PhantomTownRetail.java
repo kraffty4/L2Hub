@@ -11,6 +11,7 @@ import org.l2jmobius.gameserver.data.xml.BuyListData;
 import org.l2jmobius.gameserver.data.xml.ItemData;
 import org.l2jmobius.gameserver.data.xml.MapRegionData;
 import org.l2jmobius.gameserver.data.xml.MultisellData;
+import org.l2jmobius.gameserver.entity.actor.Creature;
 import org.l2jmobius.gameserver.entity.actor.Npc;
 import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.actor.instance.Merchant;
@@ -101,7 +102,13 @@ final class PhantomTownRetail
 
 		Item buy(Player player, int id, long price, long count, long budget)
 		{
-			if ((price <= 0) || (count <= 0) || (price > budget / count) || !near(player) || (unit(id) != price))
+			return near(player) ? deal(player, id, price, count, budget) : null;
+		}
+
+		/** Сделка без проверки места: рыбаки ({@code PhantomFishing}) торгуют и за городом. Подойти к продавцу — дело зовущего. */
+		Item deal(Player player, int id, long price, long count, long budget)
+		{
+			if ((price <= 0) || (count <= 0) || (price > budget / count) || !open() || (unit(id) != price))
 			{
 				return null;
 			}
@@ -114,18 +121,24 @@ final class PhantomTownRetail
 				return null;
 			}
 			final long cost = price * count;
-			final double tax = general() ? 0 : npc.getMpc().getCastleTaxRate();
 			final Item added = PhantomTownLedger.buy(player, npc, id, count, cost);
 			if (added == null)
 			{
 				return null;
 			}
+			tax(cost);
+			LOG.info("PhantomTownRetail: " + player.getName() + " seller=" + npc.getId() + " item=" + id + " count=" + count + " cost=" + cost);
+			return added;
+		}
+
+		/** Доля замка с состоявшейся покупки. */
+		void tax(long cost)
+		{
+			final double tax = general() ? 0 : npc.getMpc().getCastleTaxRate();
 			if ((tax > 0) && (npc.getCastle() != null))
 			{
 				npc.getCastle().addToTreasury((long) (cost * tax));
 			}
-			LOG.info("PhantomTownRetail: " + player.getName() + " seller=" + npc.getId() + " item=" + id + " count=" + count + " cost=" + cost);
-			return added;
 		}
 	}
 
@@ -222,15 +235,16 @@ final class PhantomTownRetail
 		return goods;
 	}
 
-	static List<Stall> stalls(Player player)
+	/** @param at кто-нибудь в этом городе: покупатель или местный NPC */
+	static List<Stall> stalls(Creature at)
 	{
 		final List<Stall> result = new ArrayList<>();
-		final String town = MapRegionData.getInstance().getClosestTownName(player);
+		final String town = MapRegionData.getInstance().getClosestTownName(at);
 		for (var entry : index().entrySet())
 		{
 			for (var spawn : SpawnTable.getInstance().getSpawns(entry.getKey()))
 			{
-				if ((spawn.getLastSpawn() instanceof Merchant merchant) && PhantomGemTrip.inTown(player, merchant, town))
+				if ((spawn.getLastSpawn() instanceof Merchant merchant) && PhantomGemTrip.inTown(at, merchant, town))
 				{
 					final Stall shop = new Stall(merchant, entry.getValue());
 					if (shop.open())

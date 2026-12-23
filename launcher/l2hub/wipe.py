@@ -25,6 +25,8 @@ from . import backups, builder, catalog, paths, servers
 NEW, CHECK, OLD = "__wipe_new", "__wipe_check", "__wipe_old"
 # Своя база у предпросмотра (аудит 2026-11-09): прежде он сносил и заливал заново __wipe_new, в которой идущий вайп держит чистый мир.
 PREVIEW = "__wipe_preview"
+# Служебные базы миров (worlds.py): что заливаем, прежний мир на время подмены, копия, которую чистим для друга.
+WORLD_NEW, WORLD_OLD, WORLD_OUT = "__world_new", "__world_old", "__world_out"
 LAST = "last"
 CREATE_RE = re.compile(r"CREATE TABLE(?: IF NOT EXISTS)?\s+`?(\w+)`?", re.IGNORECASE)
 DUMP_END = b"-- Dump completed"
@@ -74,7 +76,7 @@ def _side(p: dict, suffix: str) -> str:
 
 
 def _drop_side(db: str) -> None:
-    if not db.endswith((NEW, CHECK, OLD, PREVIEW)):
+    if not db.endswith((NEW, CHECK, OLD, PREVIEW, WORLD_NEW, WORLD_OLD, WORLD_OUT)):
         raise RuntimeError(f"{db} — не служебная база вайпа")  # DROP DATABASE здесь только для своих служебных имён
     _sql(f"DROP DATABASE IF EXISTS `{db}`")
 
@@ -188,13 +190,22 @@ def _verify_dump(p: dict, name: str, expected: dict[str, int]) -> None:
 
 # ---------- Файлы вне базы ----------
 
+# Личная пачка: номера персонажей-напарников, хозяева помощников и сохранённые составы (docs/PHANTOMS.md, 4.144).
+COMPANION_FILES = ("L2HubPersonal*.properties", "L2HubSavedPersonalParties.properties")
+
+
+def companion_files(p: dict) -> list[Path]:
+    data = catalog.server_dir(p) / "game" / "data"
+    return [f for mask in COMPANION_FILES for f in sorted(data.glob(mask))]
+
+
 def world_files(p: dict) -> list[Path]:
     """Всё, что относится к миру вне базы (опись — docs/WIPE.md). Журналы сервера и usage.json мозгов остаются."""
     log = catalog.server_dir(p) / "game" / "log"
     brain, society = paths.DATA / "brain", paths.DATA / "society"
     cid = p["id"]
     found = [*sorted(log.glob("L2Hub*")), log / "olympiad.csv", brain / f"{cid}.sqlite", brain / f"{cid}.sqlite-wal", brain / f"{cid}.sqlite-shm", brain / f"{cid}.sqlite-journal",
-             brain / f"{cid}.log", society / f"{cid}.json", society / f"{cid}_forum.json"]
+             brain / f"{cid}.log", society / f"{cid}.json", society / f"{cid}_forum.json", *companion_files(p)]
     return [f for f in found if f.is_file()]
 
 
@@ -339,7 +350,7 @@ def _wipe(p: dict, out) -> dict:
         out("Проверяю бэкап заливкой рядом…")
         _verify_dump(p, backup, before)
         items = _describe(world_files(p))
-        manifest = {"kind": "wipe", "id": p["id"], "database": db, "stamp": stamp, "state": "wiping", "backup": backup, "keep": sorted(keep), "before": before, "fresh": fresh, "files": items}
+        manifest = {"kind": "wipe", "id": p["id"], "database": db, "stamp": stamp, "state": "wiping", "backup": backup, "keep": sorted(keep), "before": before, "fresh": fresh, "files": items, "companions": True}
         _write_manifest(folder, manifest)
         if reason := blocker(p):
             raise RuntimeError(reason)
@@ -430,7 +441,10 @@ def _undo(p: dict, manifest: dict, out) -> dict:
         out("Бэкап нового мира before-restore…")
         safety = backups.make(p, "before-restore")["name"]
         _verify_dump(p, safety, _counts(db))
-        current = _describe(world_files(p))
+        # Вайп без отметки companions (прежние версии) файлы личной пачки не уносил: вернуть взамен нечего, а в них записи
+        # и старого мира — остаются на месте.
+        keep_files = [] if manifest.get("companions") else companion_files(p)
+        current = _describe([f for f in world_files(p) if f not in keep_files])
         folder = wipe_root(p) / f"{stamp}_undo_{_stamp()}"
         _write_manifest(folder, {"kind": "undo", "id": p["id"], "of": stamp, "safety": safety, "files": current})
         if reason := blocker(p):

@@ -45,7 +45,7 @@ def describe(p: dict, state: dict) -> dict | None:
     live = state.get("livePresets")
     fields = {}
 
-    def add(key, title, group, file, parts):
+    def add(key, title, group, file, parts, **limits):
         values = list(parts.values())
         reason = None
         if None in values:
@@ -54,7 +54,7 @@ def describe(p: dict, state: dict) -> dict | None:
             reason = "mixed"
         elif group == "rates" and key in ("xp", "sp") and state["rates"]["dynamicExp"]:
             reason = "dynamic"
-        fields[key] = {"title": title, "group": group, "file": file, "parts": parts, "skip": reason}
+        fields[key] = {"title": title, "group": group, "file": file, "parts": parts, "skip": reason, **limits}
 
     for key, title in book["rates"].items():
         parts = {}
@@ -64,6 +64,10 @@ def describe(p: dict, state: dict) -> dict | None:
             raw = item_rates(p, rates["file"]) if adena else modes._read(p, rates["file"], source)
             parts[source + (" (57)" if adena else "")] = _multiplier(raw, adena)
         add(key, title, "rates", rates["file"], parts)
+    # Рейты вне server_modes.json: режимы их не показывают, а сценарий обязан задать и их (после «x10» шанс остаётся ×2).
+    for key, extra in book["extras"].items():
+        parts = {name: _multiplier(modes._read(p, extra["file"], name)) for name in extra["keys"]}
+        add(key, extra["title"], "rates", extra["file"], parts, **{k: extra[k] for k in ("min", "max", "step", "unit") if k in extra})
     for key, title in book["player"].items():
         raw = modes._read(p, "Player.ini", key)
         value = {"true": True, "false": False}.get((raw or "").strip().lower())
@@ -81,15 +85,19 @@ def describe(p: dict, state: dict) -> dict | None:
     if all(f["skip"] == "missing" for f in fields.values()):
         return None
     current = {k: next(iter(f["parts"].values())) for k, f in fields.items() if not f["skip"]}
+    # Рейт, где ключи группы разошлись (RateXp 7.5, RateQuestRewardXP 1): сценарий его не трогает, пока игрок не включит сам.
+    # При шкале опыта по уровням общий рейт опыта и SP не действует, выравнивать нечего.
+    mixed = [k for k in [*book["rates"], *book["extras"]] if fields[k]["skip"] == "mixed" and not (k in ("xp", "sp") and state["rates"]["dynamicExp"])]
     choices = live["choices"] if live else []
     sets = {c["id"]: c["values"] for c in choices}
     scenarios = []
     for item in book["scenarios"]:
         values = {k: k in item["enabled"] for k in [*book["player"], *book["switches"]]}
+        values.update({k: extra["usual"] for k, extra in book["extras"].items()})
         values.update(item["rates"])
         values.update(sets.get(item["live"], {}))
         scenarios.append({"id": item["id"], "title": item["title"], "note": item["note"], "xp": item["rates"]["xp"],
-                          "values": {k: values[k] for k in current}})
+                          "values": {k: values[k] for k in current}, "mixed": {k: values[k] for k in mixed}})
     shop = gmshop.read_layer(p["id"])
-    return {"profile": p["id"], "fields": fields, "current": current, "scenarios": scenarios,
+    return {"profile": p["id"], "fields": fields, "current": current, "mixed": mixed, "scenarios": scenarios,
             "dynamicExp": state["rates"]["dynamicExp"], "customPrices": bool(shop["prices"] or shop["modeGrades"])}

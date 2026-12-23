@@ -1,4 +1,11 @@
-// Командный бой High Five. Для прогноза достаточно полей формы и последнего снимка охотников.
+// PvP-ивенты High Five: TvT, Deathmatch, CtF. Для прогноза достаточно полей формы и последнего снимка охотников.
+// Правила у трёх скриптов одни, ключи отличаются приставкой. wait — сколько минут стоят на арене до боя.
+const PVP_EVENTS = {
+  TvT: {title: 'Командный бой', wait: 1, note: 'Пустые поля с подсказкой наследуют общие значения PvP. За минуту до боя команды выходят на арену.', group: 'Состав команд'},
+  Deathmatch: {title: 'Все против всех', wait: 1 / 3, note: 'Пустые поля с подсказкой наследуют общие значения PvP. За 20 секунд до боя участники выходят на арену. Побеждает лучший по убийствам.', group: 'Состав участников'},
+  CtF: {title: 'Захват флага', wait: 1, note: 'Пустые поля с подсказкой наследуют общие значения PvP. За минуту до боя команды выходят на арену. Очко команде даёт флаг, донесённый до своей базы.', group: 'Состав команд'},
+};
+
 function tvtEstimate(rules, party, snapshot, now = Date.now()) {
   const {people, lowest, highest, manual} = party;
   const {min, max, gap, floor, ceiling, reserve, cap, required, hunters} = rules;
@@ -19,6 +26,25 @@ function tvtEstimate(rules, party, snapshot, now = Date.now()) {
     : available < need ? 'Мало подходящих пешек.'
     : 'Состав возможен. Запись пешек случайна, старт не гарантирован.';
   return {low, high, available, need, fill, reason, fresh};
+}
+
+// Какие PvP-ивенты ещё могут идти в момент старта: сервер тогда этот старт пропускает.
+// others — [{name, pattern, minutes}], minutes — от записи до возврата с арены.
+function pvpOverlap(start, others) {
+  if (!start) return [];
+  return others.filter(({pattern, minutes}) => {
+    const earlier = pattern && tvtNext(pattern, new Date(+start - minutes * 60000 - 1));
+    return earlier && earlier <= start;
+  }).map(other => other.name);
+}
+
+// Мирные ивенты без набора участников: что помешает ближайшему старту.
+function townForecast(pattern, enabled, next, minutes) {
+  if (!enabled) return 'Ивент выключен.';
+  if (!pattern) return 'Нет расписания: запустит только команда GM.';
+  if (!next) return 'Действует расписание cron.';
+  const again = tvtNext(pattern, next);
+  return again && again - next < minutes * 60000 ? 'Следующий старт наступит раньше конца этого и будет пропущен.' : '';
 }
 
 // Подмножество cron из редактора событий. Время сервера локальное, воскресенье имеет номер 0.
@@ -71,43 +97,46 @@ function tvtPlan(pattern) {
   return {time: '', days: '', note: hourly ? 'Каждые 3 часа, начиная с полуночи.' : pattern ? 'Действует расписание cron.' : ''};
 }
 
-function tvtCard(r) {
+function tvtCard(r, event = 'TvT') {
+  const {title, note, group} = PVP_EVENTS[event];
   const labels = {
-    TvTRegistrationMinutes: 'Запись, мин', TvTFightMinutes: 'Бой, мин',
-    TvTMinLevel: 'Уровень от', TvTMaxLevel: 'Уровень до', TvTLevelGap: 'Разброс уровней (0 — любой)',
-    TvTMinParticipants: 'Минимум участников', TvTMaxParticipants: 'Всего мест',
-    TvTMinLive: 'Нужно игроков для старта', TvTReservedSlots: 'Резерв для игроков', TvTHunterMax: 'Предел добора пешек',
-    TvTWinnerAdena: 'Адена победителю', TvTRewardMobs: 'Награда за 20 мин, в мобах',
-    TvTRewardWinnerFactor: 'Множитель победы', TvTRewardMedals: 'Медали за 20 мин', TvTRewardScrolls: 'Свитки заточки',
+    RegistrationMinutes: 'Запись, мин', FightMinutes: 'Бой, мин',
+    MinLevel: 'Уровень от', MaxLevel: 'Уровень до', LevelGap: 'Разброс уровней (0 — любой)',
+    MinParticipants: 'Минимум участников', MaxParticipants: 'Всего мест',
+    MinLive: 'Нужно игроков для старта', ReservedSlots: 'Резерв для игроков', HunterMax: 'Предел добора пешек',
+    WinnerAdena: 'Адена победителю', RewardMobs: 'Награда за 20 мин, в мобах',
+    RewardWinnerFactor: 'Множитель победы', RewardMedals: 'Медали за 20 мин', RewardScrolls: 'Свитки заточки',
   };
-  const fields = (...keys) => keys.map(k => {
+  const fields = (...keys) => keys.map(name => {
+    const k = event + name, scrolls = name === 'RewardScrolls';
     const [low, high, parent] = r.tvt.fields[k];
     // Сервер принимает «true» в любом регистре и число со знаком «+»: показываем их в виде, который понимает поле.
     const stored = r.pvp[k].value;
-    const value = esc(k === 'TvTRewardScrolls' ? (/^true$/i.test(stored) ? 'True' : /^false$/i.test(stored) ? 'False' : '')
+    const value = esc(scrolls ? (/^true$/i.test(stored) ? 'True' : /^false$/i.test(stored) ? 'False' : '')
       : /^\+?\d+$/.test(stored) ? String(Number(stored)) : stored);
     const attrs = `class="field cal-in" data-cal="${k}" data-was="${value}"`;
-    const input = k === 'TvTRewardScrolls'
+    const input = scrolls
       ? `<select ${attrs}><option value="">По общим правилам</option><option value="True" ${value === 'True' ? 'selected' : ''}>Да</option><option value="False" ${value === 'False' ? 'selected' : ''}>Нет</option></select>`
       : `<input ${attrs} type="number" value="${value}" min="${low}" max="${high}" ${parent ? '' : 'required'}>`;
-    return `<label><span>${labels[k]}</span>${input}</label>`;
+    return `<label><span>${labels[name]}</span>${input}</label>`;
   }).join('');
-  return `<details class="tvt">
-    <summary><strong>Командный бой</strong> · TvT<div class="tvt-stats" data-out="summary"></div></summary>
+  return `<details class="tvt" data-event="${event}">
+    <summary><strong>${title}</strong> · ${event}<div class="tvt-stats" data-out="summary"></div></summary>
     <div class="tvt-status phint" data-out="status"></div>
-    <p class="phint">Пустые поля с подсказкой наследуют общие значения PvP. За минуту до боя команды выходят на арену.</p>
+    <div class="tvt-stats" data-out="overlap"></div>
+    <p class="phint">${note}</p>
     <div class="tvt-group">Дни и время записи</div>
     <p class="phint" data-out="pattern"></p>
     <div class="tvt-days">${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map((day,i) => `<label><input type="checkbox" value="${(i+1)%7}"><span>${day}</span></label>`).join('')}
       <input class="field" aria-label="Время записи" type="time">
       <button class="sbtn mini" type="button" data-plan disabled>Задать время</button></div>
-    <div class="tvt-grid"><label><span>Расписание cron</span><input class="field cal-in" data-cal="TvT" data-was="${esc(r.pvp.TvT.value)}" value="${esc(r.pvp.TvT.value)}" placeholder="не проводить"></label>
-      ${fields('TvTRegistrationMinutes','TvTFightMinutes')}</div>
-    <div class="tvt-group">Состав команд</div>
-    <div class="tvt-grid">${fields('TvTMinParticipants','TvTMaxParticipants','TvTMinLive','TvTReservedSlots','TvTHunterMax','TvTLevelGap','TvTMinLevel','TvTMaxLevel')}</div>
+    <div class="tvt-grid"><label><span>Расписание cron</span><input class="field cal-in" data-cal="${event}" data-was="${esc(r.pvp[event].value)}" value="${esc(r.pvp[event].value)}" placeholder="не проводить"></label>
+      ${fields('RegistrationMinutes','FightMinutes')}</div>
+    <div class="tvt-group">${group}</div>
+    <div class="tvt-grid">${fields('MinParticipants','MaxParticipants','MinLive','ReservedSlots','HunterMax','LevelGap','MinLevel','MaxLevel')}</div>
     <p class="phint">Резерв ограничивает пешек. Для старта считаются только игроки, которые записались в бой. Условие присутствия в мире проверяется отдельно.</p>
     <div class="tvt-group">Награды</div>
-    <div class="tvt-grid">${fields('TvTWinnerAdena','TvTRewardMobs','TvTRewardWinnerFactor','TvTRewardMedals','TvTRewardScrolls')}</div>
+    <div class="tvt-grid">${fields('WinnerAdena','RewardMobs','RewardWinnerFactor','RewardMedals','RewardScrolls')}</div>
     <p class="phint">Адена победителю выдаётся отдельно. От уровня и рейтов зависят адена, опыт и SP за участие. Пешки получают только адену. В мире x10 коины заменяют медали.</p>
     <div class="tvt-stats" data-out="rewards"></div><p class="phint" data-out="scrolls"></p>
     <section class="tvt-preview"><div class="tvt-group">Прогноз состава</div>
@@ -127,10 +156,15 @@ function tvtCard(r) {
 // Раскрыта ли карточка и что введено в прогнозе: страница перерисовывается после сохранения.
 const tvtView = {};
 
+// Карточки всех ивентов; возвращает функцию, которая пересчитывает их после правки любого поля.
 function bindTvt(card, r, id) {
-  const root = card.querySelector('.tvt');
-  if (!root) return null;
-  const view = tvtView[id] ||= {open: false, sim: {}};
+  const updates = [...card.querySelectorAll('.tvt')].map(root => bindPvpEvent(card, root, r, id));
+  return updates.length ? () => updates.forEach(update => update()) : null;
+}
+
+function bindPvpEvent(card, root, r, id) {
+  const event = root.dataset.event;
+  const view = (tvtView[id] ||= {})[event] ||= {open: false, sim: {}};
   // Значение из файла, которое поле показать не может, правкой не считаем: исходным остаётся то, что на экране.
   for (const i of root.querySelectorAll('[data-cal]')) if (i.value.trim() !== i.dataset.was) i.dataset.was = i.value.trim();
   const cal = key => card.querySelector(`[data-cal="${key}"]`);
@@ -140,11 +174,11 @@ function bindTvt(card, r, id) {
     if (raw(key)) return raw(key);
     const [low, high, parent] = r.tvt.fields[key];
     const inherited = raw(parent);
-    if (key === 'TvTRewardScrolls') return yes(parent) ? 'True' : 'False';
-    if (key === 'TvTMinLevel') return Math.max(1, +inherited);
+    if (key.endsWith('RewardScrolls')) return yes(parent) ? 'True' : 'False';
+    if (key.endsWith('MinLevel')) return Math.max(1, +inherited);
     return Math.max(low, Math.min(high, +inherited));
   };
-  const number = key => Number(value('TvT' + key));
+  const number = (key, of = event) => Number(value(of + key));
   const yes = key => String(raw(key)).toLowerCase() === 'true';
   const show = (key, text) => { root.querySelector(`[data-out="${key}"]`).textContent = text; };
   const days = [...root.querySelectorAll('[type=checkbox]')], clock = root.querySelector('[type=time]');
@@ -169,8 +203,8 @@ function bindTvt(card, r, id) {
     if (plan.disabled) return;
     const [h, m] = clock.value.split(':').map(Number);
     const selected = days.filter(day => day.checked).map(day => day.value);
-    cal('TvT').value = `${m} ${h} * * ${selected.length === 7 ? '*' : selected.join(',')}`;
-    cal('TvT').dispatchEvent(new Event('input'));
+    cal(event).value = `${m} ${h} * * ${selected.length === 7 ? '*' : selected.join(',')}`;
+    cal(event).dispatchEvent(new Event('input'));
   };
   let lastPattern;
   function preview() {
@@ -224,7 +258,7 @@ function bindTvt(card, r, id) {
     }
   };
   function update() {
-    const pattern = raw('TvT');
+    const pattern = raw(event);
     if (lastPattern !== pattern) {
       const {time, days: selected, note} = tvtPlan(pattern);
       show('pattern', note);
@@ -235,11 +269,11 @@ function bindTvt(card, r, id) {
       check();
     }
     for (const [key, [, , parent]] of Object.entries(r.tvt.fields)) {
-      if (parent && key !== 'TvTRewardScrolls') cal(key).placeholder = value(key);
+      if (parent && key.startsWith(event) && !key.endsWith('RewardScrolls')) cal(key).placeholder = value(key);
     }
     if (root.querySelector('[data-cal]:invalid')) {
       show('summary', 'Проверьте выделенные поля.');
-      for (const key of ['status', 'rewards', 'scrolls']) show(key, '');
+      for (const key of ['status', 'rewards', 'scrolls', 'overlap']) show(key, '');
       preview();
       return;
     }
@@ -247,7 +281,7 @@ function bindTvt(card, r, id) {
     // Расширения Mobius («L», сдвиги «~N:» и «+N:», шестое поле) окно не считает, но сервер их понимает.
     const extended = /[~+]\d+:|(?:^|[\s,-])l(?:$|[\s,\/-])|\s\+\d+\s*(?:\||$)/i.test(pattern);
     const enabled = yes('PvpEvents');
-    const fight = next && new Date(+next + (number('RegistrationMinutes') + 1) * 60000);
+    const fight = next && new Date(+next + (number('RegistrationMinutes') + PVP_EVENTS[event].wait) * 60000);
     const adena = number('WinnerAdena');
     rows('summary', [['Запись', !enabled ? 'PvP выключено' : !pattern ? 'Нет расписания' : next ? time(next) : extended ? 'Действует расписание cron.' : 'Проверьте cron'],
       ['Начало боя', enabled && fight && Number.isFinite(+fight) ? time(fight) : '—'],
@@ -255,13 +289,19 @@ function bindTvt(card, r, id) {
       ['Адена победителю', adena.toLocaleString(window.L2I18N?.lang === 'en' ? 'en-US' : 'ru-RU')] ]);
     show('status', !enabled ? 'Чтобы применить правила, включите PvP-ивенты по расписанию.' : !next ? '' : yes('PvpOnlyWithPlayers')
       ? 'Запись откроется при наличии игрока в мире и свободной арене.' : 'Время указано для свободной арены.');
+    // Чужая форма может быть недозаполнена: время с NaN просто не даст пересечения.
+    const busy = !enabled ? [] : pvpOverlap(next, r.tvt.events.filter(other => other !== event).map(other => ({
+      name: PVP_EVENTS[other].title, pattern: raw(other),
+      minutes: number('RegistrationMinutes', other) + PVP_EVENTS[other].wait + number('FightMinutes', other) + 1})));
+    if (busy.length) rows('overlap', busy.map(name => ['Ещё может идти, и этот старт пропустится', name]));
+    else show('overlap', '');
     const scale = number('FightMinutes') / 20, mobs = number('RewardMobs'), factor = number('RewardWinnerFactor');
     const count = mult => number('RewardMedals') ? Math.max(1, Math.round(number('RewardMedals') * scale * mult)) : 0;
     const amount = mult => `${+(mobs * scale * mult).toFixed(2)} / ${count(mult)}`;
     if (mobs) {
       rows('rewards', [['За участие · мобы / медали', amount(1)], ['За победу · мобы / медали', amount(factor)]]);
     } else show('rewards', 'Дополнительные награды отключены.');
-    show('scrolls', mobs && value('TvTRewardScrolls') === 'True'
+    show('scrolls', mobs && value(event + 'RewardScrolls') === 'True'
       ? 'Свиток брони получит победитель, свиток оружия — лучший по убийствам. Грейд зависит от уровня.' : '');
     preview();
   }

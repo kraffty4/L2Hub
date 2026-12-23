@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from l2hub import catalog, paths, population, servers
+from l2hub import catalog, live_presets, modes, paths, population, servers
 from l2hub.api import Api
 
 
@@ -53,7 +53,7 @@ class LivePresetsTest(unittest.TestCase):
     def test_preview(self):
         data = self.state()
         choices = [set(k for k, v in c["values"].items() if v) for c in data["choices"]]
-        self.assertEqual([len(c) for c in choices], [4, 9, 13, 15])
+        self.assertEqual([len(c) for c in choices], [4, 16, 32, 45])
         self.assertTrue(choices[0] < choices[1] < choices[2] < choices[3])
         self.assertEqual(choices[0], {"enchantstores", "clanrecruitreply", "raidadmission", "hardspots"})
         grouped = [k for _, items in data["groups"] for k in items]
@@ -74,6 +74,79 @@ class LivePresetsTest(unittest.TestCase):
             expected = expected.replace(key + b" = False", key + b" = True")
         self.assertEqual(self.ini.read_bytes(), expected)
         self.assertEqual([x.read_bytes() for x in self.backups.rglob(self.ini.name)], [self.original])
+
+    def undo(self):
+        d = self.api.server_modes(self.p["id"])["worldBuilder"]
+        plan = self.api.preview_world_changes(self.p["id"], d["revision"], "restore", {})
+        return self.api.confirm_world_changes(self.p["id"], plan["token"]) if plan["ok"] else plan
+
+    def test_undo_while_server_runs(self):
+        with patch.object(servers, "part_process", return_value=object()):
+            for name in ("verified", "world"):
+                self.assertTrue(self.apply(name, self.state()["current"], [])["ok"])
+            point = self.api.server_modes(self.p["id"])["worldBuilder"]["rollback"]
+            self.assertEqual((point["source"], point["steps"], point["pending"]), ("live", 2, False))
+            self.assertTrue(self.undo()["ok"])
+            self.assertEqual(self.state()["active"], "verified")
+            self.assertTrue(self.undo()["ok"])
+        self.assertEqual(self.ini.read_bytes(), self.original)
+        self.assertFalse(self.undo()["ok"])
+
+    def test_every_function_lives_in_the_file_the_server_rereads(self):
+        """Пресет применяют при запущенном мире: ключ из другого файла молча ждал бы перезапуска."""
+        files = {s["id"]: s["file"] for s in modes.table()["switches"] if s["id"] in live_presets.ALL}
+        self.assertEqual(files.keys(), set(live_presets.ALL))
+        self.assertEqual(set(files.values()), {self.ini.name})
+
+    def test_undo_keeps_later_manual_edit(self):
+        self.assertTrue(self.apply("all", self.state()["current"], [])["ok"])
+        edited = self.ini.read_bytes() + b"# mine\r\n"
+        self.ini.write_bytes(edited)
+        self.assertIn("PhantomHunters.ini", self.undo()["error"])
+        self.assertEqual(self.ini.read_bytes(), edited)
+
+    def test_builder_changes_still_need_stopped_server(self):
+        d = self.api.server_modes(self.p["id"])["worldBuilder"]
+        values = dict(d["current"], hardspots=not d["current"]["hardspots"])
+        plan = self.api.preview_world_changes(self.p["id"], d["revision"], "apply", values)
+        self.assertTrue(self.api.confirm_world_changes(self.p["id"], plan["token"])["ok"])
+        self.assertTrue(self.apply("all", self.state()["current"], [])["ok"])
+        with patch.object(servers, "part_process", return_value=object()):
+            self.assertTrue(self.undo()["ok"])  # сверху пресет
+            self.assertIn("останови", self.undo()["error"])  # под ним конструктор
+        self.assertTrue(self.undo()["ok"])
+        self.assertEqual(self.ini.read_bytes(), self.original)
+
+    def test_every_dependency_inside_preset(self):
+        """Условие из самого списка входит в тот же набор: пресет не включает функцию, которая без соседней не работает."""
+        ids = set(self.state()["current"])
+        requires = self.api.server_modes(self.p["id"])["requires"]
+        for choice in self.state()["choices"]:
+            on = {k for k, v in choice["values"].items() if v}
+            for key in on:
+                needs = {c["id"] for c in requires.get(key, ())} & ids
+                self.assertLessEqual(needs, on, (choice["id"], key))
+
+    def test_custom_choice(self):
+        before = self.state()["current"]
+        chosen = dict(before, hunterwallet=True, spotfloors=True, clanwarmap=False)
+        result = self.api.apply_live_preset(self.p["id"], "custom", before, [], chosen)
+        self.assertTrue(result["ok"], result)
+        self.assertCountEqual(result["changed"], ["hunterwallet", "spotfloors", "clanwarmap"])
+        self.assertEqual(self.state()["current"], chosen)
+        self.assertIsNone(self.state()["active"])
+        self.assertTrue(self.undo()["ok"])
+        self.assertEqual(self.ini.read_bytes(), self.original)
+
+    def test_custom_rejects_bad_choice(self):
+        before = self.state()["current"]
+        for name, values in (("custom", None), ("custom", {}), ("custom", dict(before, tickbudget=True)), ("custom", dict(before, hardspots=1)),
+                             ("custom", {k: v for k, v in before.items() if k != "hardspots"}), ("all", before)):
+            result = self.api.apply_live_preset(self.p["id"], name, before, [], values)
+            self.assertFalse(result["ok"], (name, values))
+            self.assertIn("Выбор функций", result["error"])
+        self.assertEqual(self.ini.read_bytes(), self.original)
+        self.assertFalse(self.backups.exists())
 
     def test_no_changes(self):
         before = self.state()["current"]
@@ -129,7 +202,6 @@ class LivePresetsTest(unittest.TestCase):
         self.ini.write_bytes(raw)
         req = self.state()["requirements"]
         self.assertIn("HunterEnchant", req["enchantstock"])
-        self.assertIn("HunterParties", req["farparty"])
         self.assertIn("HunterClans", req["clanrecruitreply"])
         for sid in ("clanwarmap", "clanwarsurrender"):
             self.assertCountEqual(req[sid], ["HunterClans", "HunterClanWars"])
@@ -144,18 +216,17 @@ class LivePresetsTest(unittest.TestCase):
 
     def test_performance_is_independent(self):
         self.assertIsNone(self.state()["active"])
-        for enabled in (b"HunterTickBudget", b"HunterFarParty"):
-            self.ini.write_bytes(self.original.replace(enabled + b" = False", enabled + b" = True"))
+        for value in (b"False", b"True"):
+            self.ini.write_bytes(self.original.replace(b"HunterTickBudget = False", b"HunterTickBudget = " + value))
             for name in ("all", "world", "market", "verified"):
                 data = self.state()
-                self.assertEqual(set(data["performance"]), {"tickbudget", "farparty"})
+                self.assertEqual(set(data["performance"]), {"tickbudget", "farlife"})
                 for choice in data["choices"]:
                     self.assertTrue(set(data["performance"]).isdisjoint(choice["values"]))
                 result = self.apply(name, data["current"], [])
                 self.assertTrue(result["ok"], result)
                 self.assertEqual(self.state()["active"], name)
-                for key in (b"HunterTickBudget", b"HunterFarParty"):
-                    self.assertIn(key + (b" = True" if key == enabled else b" = False"), self.ini.read_bytes())
+                self.assertIn(b"HunterTickBudget = " + value, self.ini.read_bytes())
 
     def test_missing_parent_uses_java_default(self):
         raw = self.original
@@ -164,7 +235,11 @@ class LivePresetsTest(unittest.TestCase):
             raw = raw.replace((key + " =").encode(), b"# removed =")
         self.ini.write_bytes(raw)
         req = self.state()["requirements"]
-        self.assertEqual(set(req), {"guildtrial", "learningtrust"})
+        self.assertEqual(set(req), {"guildtrial", "herald", "learningtrust", "levelpacts", "leathercommand"})
+        self.assertEqual(req["leathercommand"], ["HunterCraft"])
+        # Договариваются на странице доски: без неё ключ ничего не даёт.
+        self.assertEqual(req["levelpacts"], ["CommunityEnableRecent"])
+        self.assertEqual(req["herald"], ["CommunityEnableGazette"])
         self.assertIn("HunterProfessionQuests", req["guildtrial"])
         self.assertIn("HunterLearning", req["learningtrust"])
         self.assertEqual(self.ini.read_bytes(), raw)

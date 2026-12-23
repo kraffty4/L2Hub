@@ -3,7 +3,10 @@
 чужую базу за свою, права GM и прочие записи в неё не идут, а MariaDB из нашей папки с другой папкой данных — тоже чужая."""
 import json
 import os
+import socket
 import tempfile
+import threading
+import time
 import zipfile
 from pathlib import Path
 from unittest import TestCase
@@ -60,7 +63,7 @@ class DbPortHolderTest(PortMocks):
         self.assertEqual(who[2], "порт держит не MariaDB из папки L2Hub: mysqld.exe, PID 77, " + MYSQL)
         self.assertIn("и сервер на чужой базе не запустит", who[3])
         self.assertIn("Останови ту базу", who[3])
-        self.assertIn("«Сервис» → «Бэкапы базы»", who[3])
+        self.assertIn("вкладка «Бэкапы» → «Сделать бэкап»", who[3])
         self._db_datadir.assert_not_called()  # путь exe решил сам: базу не спрашиваем
 
     def test_foreign_mariadb_of_another_folder(self):
@@ -69,6 +72,13 @@ class DbPortHolderTest(PortMocks):
         self._identity.return_value = ("mariadbd.exe", r"C:\xampp\mysql\bin\mariadbd.exe")
         self.assertIs(servers.db_holders()[0]["ours"], False)
         self.assertEqual(self.checks()[1][0], "bad")
+
+    def test_foreign_on_loopback_is_not_green(self):
+        self.listeners.return_value = [("127.0.0.1", 81)]
+        self._identity.return_value = ("python.exe", r"C:\tools\python.exe")
+        port, who = self.checks()
+        self.assertEqual(port, ("warn", "Порт базы 3306", "слушает 127.0.0.1 · python.exe", "Порт занят, но не базой L2Hub"))
+        self.assertEqual(who[0], "bad")
 
     def test_no_access_to_process(self):
         self.listeners.return_value = [("0.0.0.0", 90)]
@@ -219,7 +229,7 @@ class StartDbRefusalTest(PortMocks):
         msg = str(cm.exception)
         self.assertTrue(msg.startswith("Порт базы 3306 занят: порт держит не MariaDB из папки L2Hub: mysqld.exe, PID 77, " + MYSQL))
         self.assertIn("свою MariaDB не запускает", msg)
-        self.assertIn("сначала сделай бэкап («Сервис» → «Бэкапы базы»)", msg)
+        self.assertIn("сначала сделай бэкап (вкладка «Бэкапы» → «Сделать бэкап»)", msg)
         self._hidden_console.assert_not_called()
         self.fix_my_ini.assert_not_called()
 
@@ -426,6 +436,52 @@ class ForeignWritesTest(TestCase):
             with self.assertRaisesRegex(RuntimeError, "^Бэкап не снят.*mysqld.exe.*Ответ базы: mariadb-dump: Access denied"):
                 backups.make(self.p, "manual")
             self.assertEqual(list(Path(tmp).iterdir()), [])
+
+
+class SilentPortTest(TestCase):
+    """Программа держит порт базы, принимает соединение и молчит: бэкап отказывает за секунды, а не ждёт mariadb-dump 10 минут."""
+
+    def listen(self, say=None):
+        server = socket.create_server(("127.0.0.1", 0))
+
+        def serve():
+            held = []
+            while True:
+                try:
+                    held.append(server.accept()[0])
+                except OSError:
+                    for s in held:
+                        s.close()
+                    return
+                if say:
+                    held[-1].sendall(say)
+        thread = threading.Thread(target=serve, daemon=True)
+        thread.start()
+        self.addCleanup(thread.join, 5)
+        self.addCleanup(server.close)
+        return server.getsockname()[1]
+
+    def test_greeting_or_silence(self):
+        self.assertTrue(servers.db_silent(self.listen(), 0.3))
+        self.assertTrue(servers.db_silent(self.listen(b"SSH-2.0-x\r\n"), 0.3))
+        self.assertFalse(servers.db_silent(self.listen(b"\x4a\x00\x00\x00\x0a8.0.40\x00"), 0.3))
+        self.assertFalse(servers.db_silent(self.listen(b"\x45\x00\x00\x00\xff\x6a\x04"), 0.3))  # отказ базы: текст назовёт клиент
+        free = socket.create_server(("127.0.0.1", 0))
+        port = free.getsockname()[1]
+        free.close()
+        self.assertFalse(servers.db_silent(port, 0.3))
+
+    def test_backup_refuses_fast(self):
+        port, real = self.listen(), servers.db_silent
+        with tempfile.TemporaryDirectory() as tmp, patch.object(backups, "backup_dir", return_value=Path(tmp)), \
+                patch.object(servers, "db_running", return_value=True), patch.object(servers, "foreign_db", return_value=FOREIGN), \
+                patch.object(servers, "db_silent", side_effect=lambda: real(port)), patch.object(backups, "_dump") as dump:
+            start = time.monotonic()
+            with self.assertRaisesRegex(RuntimeError, "^Бэкап не снят, на порту 3306 не база данных.*mysqld.exe, PID 77.*Останови эту программу"):
+                backups.make({"id": "example", "type": "mobius", "database": "exampledb", "ports": {"db": 3306}}, "manual")
+            self.assertLess(time.monotonic() - start, 6)
+            self.assertEqual(list(Path(tmp).iterdir()), [])
+        dump.assert_not_called()
 
 
 class IdentityTest(TestCase):

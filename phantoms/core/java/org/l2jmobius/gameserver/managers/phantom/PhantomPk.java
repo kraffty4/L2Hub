@@ -153,13 +153,13 @@ public final class PhantomPk
 	}
 
 	/**
-	 * @return смелый: вспыльчивость от {@value #BRAVE_TEMPER} или ПК ему враг ({@link PhantomRelations})
+	 * @return смелый: вспыльчивость от {@value #BRAVE_TEMPER}, ПК ему враг ({@link PhantomRelations}) или за голову дают достаточно ({@link PhantomBounty})
 	 */
 	private static boolean brave(Player hunter, Player pk)
 	{
 		final PhantomTemplate template = PhantomData.getInstance().getTemplate(hunter.getName());
 		final float temper = template != null ? template.getTemper() : 1;
-		return (temper >= BRAVE_TEMPER) || PhantomRelations.getInstance().isEnemy(hunter, pk);
+		return (temper >= BRAVE_TEMPER) || PhantomRelations.getInstance().isEnemy(hunter, pk) || PhantomBounty.getInstance().tempts(hunter, pk);
 	}
 
 	/**
@@ -290,6 +290,8 @@ public final class PhantomPk
 	 */
 	private static void flee(Player hunter, Player pk, boolean shout)
 	{
+		// Рыбак с леской в воде обездвижен: сперва бросить удочку.
+		PhantomFishing.drive(hunter, false, System.currentTimeMillis());
 		final double dx = hunter.getX() - pk.getX();
 		final double dy = hunter.getY() - pk.getY();
 		final double length = Math.max(1, Math.hypot(dx, dy));

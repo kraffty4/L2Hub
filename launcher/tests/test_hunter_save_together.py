@@ -24,14 +24,20 @@ class SaveTogetherTest(unittest.TestCase):
     def test_wiring(self):
         ini = (ROOT / "phantoms/core/dist/game/config/Custom/PhantomHunters.ini").read_text(encoding="utf8")
         config = (ROOT / "phantoms/core/java/org/l2jmobius/gameserver/config/custom/PhantomHuntersConfig.java").read_text(encoding="utf8")
-        for key in ("HunterSaveTogether", "HunterSellTogether"):
+        for key in ("HunterSaveTogether", "HunterSellTogether", "HunterSaveCommitLater"):
             self.assertEqual(re.findall(rf"^{key} = (.+)$", ini, re.M), ["False"])
             self.assertIn(f'config.getBoolean("{key}", false)', config)
         # На High Five — общая транзакция, на остальных хрониках — прежнее сохранение.
         for cid in ("ct26_highfive", "interlude", "epilogue", "classic_tales", "ess_crow"):
             call = "PhantomSaveTogether.store(player)" if cid == "ct26_highfive" else "player.storeMe()"
             self.assertIn(call, method("Compat", "static void store(Player player)", cid))
-        self.assertNotIn(".storeMe()", source("SaveQueue"))
+            planned = "PhantomSaveTogether.storePlanned(player)" if cid == "ct26_highfive" else "store(player)"
+            self.assertIn(planned, method("Compat", "static void storePlanned(Player player)", cid))
+        queue = source("SaveQueue")
+        self.assertNotIn(".storeMe()", queue)
+        # Отложить можно только плановое сохранение: после города и сделок строки в базе нужны сразу.
+        self.assertIn("PhantomCompat.store(player)", method("SaveQueue", "void saveNow(Player player)"))
+        self.assertIn("PhantomCompat.storePlanned(player)", method("SaveQueue", "private boolean savePending(Player player)"))
         # Общее соединение отдаётся раньше обычного.
         wait = WAIT.read_text(encoding="utf8")
         self.assertLess(wait.index("DatabaseFactoryShare.current()"), wait.index("source.getConnection()"))
@@ -42,7 +48,10 @@ class SaveTogetherTest(unittest.TestCase):
             more, part = body(text)
             imports |= more
             code += part
-        run_java(self, "\n".join(sorted(imports)) + "\nimport java.util.concurrent.locks.*;\nimport java.sql.*;\n" + MODEL + code)
+        run_java(self, "\n".join(sorted(imports)) + "\nimport java.util.concurrent.*;\nimport java.util.concurrent.locks.*;\nimport java.sql.*;\n" + MODEL
+                 # Повтор идёт в потоке фиксации: отмечаем его, чтобы сцена дождалась конца.
+                 + code.replace("private static final", "static final").replace("SLOTS.release();\n\t\t\t\tif (failure != null)\n\t\t\t\t{\n\t\t\t\t\trepeat(player, save, marks, removed, failure, bags);",
+                                "Db.busy.incrementAndGet(); SLOTS.release();\n\t\t\t\ttry {if (failure != null)\n\t\t\t\t{\n\t\t\t\t\trepeat(player, save, marks, removed, failure, bags);}} finally {Db.busy.decrementAndGet();} if (false) {"))
 
     def test_sell_batch(self):
         code = "".join(method("HunterOutfit", signature) + "\n" for signature in (
@@ -96,11 +105,30 @@ class Check {
         Db.reset("ok"); p = player(8); p.bot = false;
         PhantomSaveTogether.store(p);
         same(p, "live"); assert Db.commits == 11;
-        // Исход COMMIT неизвестен, базы больше нет: ничего не дописываем, пешку перезагрузят.
-        Db.reset("dead"); p = player(8);
-        PhantomSaveTogether.store(p);
-        assert PhantomStoreSafety.frozen && p.stores == 1;
-        PhantomStoreSafety.frozen = false;
+        // Базы больше нет, исход COMMIT неизвестен: «dead» — лёг, «lost» — откатился. Пешка ждёт базу, половины не пишем.
+        for (String fault : List.of("dead", "lost")) for (boolean planned : new boolean[]{false, true}) {
+            Db.reset(fault); p = player(8);
+            PhantomSaveTogether.store(p);
+            assert PhantomStoreSafety.frozen && p.stores == 1 && PhantomTownStop.recoverable(p) : fault;
+            assert !PhantomTownStop.recover(p) && PhantomTownStop.recoverable(p); // база ещё лежит
+            Db.fault = "ok"; int level = Db.level; p.level = 41;
+            if (planned) PhantomSaveTogether.storePlanned(p); else PhantomSaveTogether.store(p);
+            assert p.stores == 1 && Db.level == level : "half " + Db.level;
+            assert PhantomTownStop.recover(p) && !PhantomStoreSafety.frozen && p.stores == 2;
+            same(p, "back " + fault); assert Db.level == 41;
+        }
+        // Дописывали, а база упала снова: ждём ещё раз и дописываем.
+        Db.reset("lost"); p = player(8); PhantomSaveTogether.store(p);
+        Db.fault = "lost"; assert PhantomTownStop.recover(p) && PhantomTownStop.recoverable(p) && p.stores == 2;
+        Db.fault = "ok"; assert PhantomTownStop.recover(p); same(p, "twice");
+        // База отвечает, а сверить не даёт: после пяти попыток — обычная перезагрузка.
+        Db.reset("lost"); p = player(8); PhantomSaveTogether.store(p);
+        for (int i = 0; i < 5; i++) {assert PhantomTownStop.recoverable(p) : i; assert !PhantomTownStop.recover(p);}
+        assert PhantomStoreSafety.frozen && !PhantomTownStop.recoverable(p) && p.stores == 1;
+        // Сумка уже заморожена сделкой: её исход важнее, дописывать нельзя.
+        PhantomStoreSafety.freeze(p); Db.reset("lost"); PhantomSaveTogether.store(p);
+        assert PhantomStoreSafety.frozen && !PhantomTownStop.recoverable(p);
+        PhantomStoreSafety.release(p);
         // Добыча пришла между чтением количества и пометкой «сохранено».
         Db.reset("ok"); p = player(4);
         var hit = p.bag.items.get(1); var bag = p;
@@ -121,12 +149,72 @@ class Check {
             PhantomSaveTogether.items(p);
             for (Item item : p.bag.items) assert Db.items.get(item.id) == item._count && item.stored();
         }
+        later();
+    }
+    static void quiet() throws Exception {
+        long limit = System.nanoTime() + 10_000_000_000L;
+        while (Db.open > 0 || PhantomSaveTogether.SLOTS.availablePermits() < PhantomSaveTogether.LATER || Db.busy.get() > 0) {assert System.nanoTime() < limit; Thread.sleep(1);}
+    }
+    /** Фиксация вне тика. */
+    static void later() throws Exception {
+        PhantomHuntersConfig.HUNTER_SAVE_COMMIT_LATER = true;
+        // Диск стоит: сохранение вернулось, а фиксации ещё нет. Немедленное сохранение ждёт её, как раньше.
+        Db.reset("ok"); var p = player(8);
+        var hold = Db.hold = new CountDownLatch(1);
+        PhantomSaveTogether.storePlanned(p);
+        assert Db.commits == 0 && Db.open == 1 && DatabaseFactoryShare.current() == null && p.stores == 1;
+        // Добыча во время фиксации остаётся помеченной и уходит следующим сохранением.
+        var hit = p.bag.items.get(1); hit._count += 7; hit.dirty();
+        while (Db.waiting.get() < 1) Thread.sleep(1);
+        hold.countDown(); Db.hold = null; quiet();
+        assert Db.commits == 1 && !hit.stored() && Db.items.get(hit.id) == hit._count - 7;
+        PhantomSaveTogether.storePlanned(p); quiet();
+        same(p, "later");
+        // Отказ запроса виден ещё в тике и чинится там же. Отказ и потерянный ответ COMMIT — в потоке фиксации.
+        for (String fault : List.of("statement", "deadlock", "reject", "noAck", "close", "connect")) {
+            Db.reset(fault); p = player(8);
+            PhantomSaveTogether.storePlanned(p); quiet();
+            same(p, "later " + fault);
+            assert p.stores == (Set.of("close", "connect").contains(fault) ? 1 : 2) && !PhantomStoreSafety.frozen : fault + p.stores;
+        }
+        // Сорвалась, а пешку уже выгрузили: прежний экземпляр поверх нового не пишем.
+        Db.reset("reject"); p = player(8); World.gone = p;
+        PhantomSaveTogether.storePlanned(p); quiet();
+        assert p.stores == 1 && Db.level == 0 && !PhantomStoreSafety.frozen; World.gone = null;
+        // База пропала после фиксации: пешка перезагрузится, переменные остаются к записи.
+        Db.reset("dead"); p = player(8);
+        PhantomSaveTogether.storePlanned(p); quiet();
+        assert PhantomStoreSafety.frozen && p.stores == 1 && p.vars.hasChanges();
+        Db.fault = "ok"; assert PhantomTownStop.recover(p); same(p, "later back");
+        // Все места заняты — фиксируем сами, без очереди и без потери.
+        Db.reset("ok"); hold = Db.hold = new CountDownLatch(1);
+        for (int i = 0; i < PhantomSaveTogether.LATER; i++) PhantomSaveTogether.storePlanned(player(1));
+        assert PhantomSaveTogether.SLOTS.availablePermits() == 0 && Db.commits == 0;
+        while (Db.waiting.get() < PhantomSaveTogether.LATER) Thread.sleep(1); // все дошли до заслонки
+        Db.hold = null; p = player(1);
+        PhantomSaveTogether.storePlanned(p);
+        assert Db.commits == 1; hold.countDown(); quiet();
+        assert Db.commits == PhantomSaveTogether.LATER + 1;
+        // Немедленное сохранение и живой игрок отсрочки не получают.
+        for (boolean bot : new boolean[]{true, false}) {
+            Db.reset("ok"); p = player(8); p.bot = bot;
+            if (bot) PhantomSaveTogether.store(p); else PhantomSaveTogether.storePlanned(p);
+            assert Db.commits == (bot ? 1 : 11) : Db.commits; same(p, "now");
+        }
+        PhantomHuntersConfig.HUNTER_SAVE_COMMIT_LATER = false;
+        Db.reset("ok"); p = player(8);
+        PhantomSaveTogether.storePlanned(p); assert Db.commits == 1; same(p, "key off");
     }
 }
+class World {static volatile Player gone; static Player getPlayer(int id) {return gone == null || gone.id != id ? Player.all.get(id) : null;}}
 class Db {
     static Map<Integer, Long> items = new HashMap<>(), wasItems;
     static Map<String, String> vars = new HashMap<>(), wasVars;
-    static int level, wasLevel, commits, open, shares, writes;
+    static volatile int level, wasLevel, commits, open, shares, writes;
+    /** Пока не отпустят, COMMIT стоит, как на занятом диске. */
+    static volatile CountDownLatch hold;
+    static final java.util.concurrent.atomic.AtomicInteger waiting = new java.util.concurrent.atomic.AtomicInteger();
+    static final java.util.concurrent.atomic.AtomicInteger busy = new java.util.concurrent.atomic.AtomicInteger();
     static String fault;
     static java.util.function.IntConsumer during = id -> {};
     static void reset(String f) {
@@ -143,7 +231,7 @@ class DatabaseFactory {
         Connection shared = DatabaseFactoryShare.current();
         if (shared != null) return shared;
         if (Db.fault.equals("gone")) throw new RuntimeException("no database");
-        Db.open++;
+        synchronized (Db.class) {Db.open++;}
         var auto = new boolean[]{true}; var dirty = new boolean[1];
         return proxy(Connection.class, (c, m, a) -> {
             switch (m.getName()) {
@@ -152,14 +240,19 @@ class DatabaseFactory {
                     auto[0] = false; save();
                 }
                 case "commit" -> {
-                    if (Db.once("reject")) {throw new SQLException("reject");}
-                    if (dirty[0]) Db.commits++;
-                    dirty[0] = false; save(); Db.shares++;
-                    if (Db.once("noAck")) throw new SQLException("noAck");
-                    if (Db.fault.equals("dead")) {Db.fault = "gone"; throw new SQLException("dead");}
+                    var hold = Db.hold;
+                    if (hold != null) {Db.waiting.incrementAndGet(); hold.await(); Db.waiting.decrementAndGet();}
+                    synchronized (Db.class) {
+                        if (Db.once("reject")) {throw new SQLException("reject");}
+                        if (Db.fault.equals("lost")) {load(); Db.fault = "gone"; throw new SQLException("lost");}
+                        if (dirty[0]) Db.commits++;
+                        dirty[0] = false; save(); Db.shares++;
+                        if (Db.once("noAck")) throw new SQLException("noAck");
+                        if (Db.fault.equals("dead")) {Db.fault = "gone"; throw new SQLException("dead");}
+                    }
                 }
                 case "rollback" -> {if (!auto[0]) load();}
-                case "close" -> {Db.open--; if (Db.once("close")) throw new SQLException("close");}
+                case "close" -> {synchronized (Db.class) {Db.open--;} if (Db.once("close")) throw new SQLException("close");}
                 case "createStatement" -> {return proxy(Statement.class, (s, n, b) -> n.getName().equals("execute") ? false : null);}
                 case "prepareStatement" -> {
                     final String sql = (String) a[0];
@@ -220,7 +313,7 @@ class Item {
     void updateDatabase() {
         _dbLock.lock();
         try {
-            if (_storedInDb) return;
+            if (_storedInDb || PhantomStoreSafety.frozen) return;
             DatabaseFactory.write(_existsInDb ? "update" : "insert", id, _count);
             _existsInDb = _storedInDb = true;
         } catch (SQLException e) {/* Mobius только пишет в лог */} finally {_dbLock.unlock();}
@@ -258,7 +351,10 @@ class AccountVariables extends AbstractVariables {}
 class Player {
     final ItemContainer bag = new ItemContainer(), empty = new ItemContainer();
     final PlayerVariables vars = new PlayerVariables();
-    boolean bot = true; int stores, level = 40;
+    static final Map<Integer, Player> all = new ConcurrentHashMap<>();
+    final int id = all.size() + 1; {all.put(id, this);}
+    int getObjectId() {return id;}
+    boolean bot = true; volatile int stores; int level = 40;
     ItemContainer getInventory() {return bag;} ItemContainer getWarehouse() {return empty;} ItemContainer getFreight() {return empty;}
     String getName() {return "Bot";}
     <T> T getScript(Class<T> type) {return type == PlayerVariables.class ? type.cast(vars) : null;}
@@ -270,8 +366,16 @@ class Player {
     }
 }
 class PhantomManager {static PhantomManager getInstance() {return new PhantomManager();} boolean isPhantom(Player p) {return p.bot;}}
-class PhantomHuntersConfig {static boolean HUNTER_SAVE_TOGETHER;}
-class PhantomStoreSafety {static boolean frozen; static void freeze(Player p) {frozen = true;}}
+class PhantomHuntersConfig {static boolean HUNTER_SAVE_TOGETHER, HUNTER_SAVE_COMMIT_LATER;}
+class PhantomStoreSafety {static volatile boolean frozen; static void freeze(Player p) {frozen = true; PhantomTownStop.recovery = null;} static void release(Player p) {frozen = false; PhantomTownStop.recovery = null;}}
+class PhantomTownStop {
+    static volatile java.util.function.BooleanSupplier recovery;
+    static boolean needsReload(Player p) {return PhantomStoreSafety.frozen;}
+    static boolean recoverable(Player p) {return needsReload(p) && recovery != null;}
+    static void recoverWith(Player p, java.util.function.BooleanSupplier r) {recovery = r;}
+    static boolean recover(Player p) {return recoverable(p) && recovery.getAsBoolean();}
+    static void giveUpRecovery(Player p) {recovery = null;}
+}
 class DatabaseFactoryWait implements AutoCloseable {DatabaseFactoryWait(boolean fresh) {} public void close() {}}
 """
 

@@ -102,6 +102,15 @@ final class PhantomWallet
 		return NEXT.putIfAbsent(id, now + 3000) == null;
 	}
 
+	/** @return можно ответить готовой фразой: игрок на связи, никто никого не заблокировал, вопросы не сыплются подряд */
+	static boolean mayAnswer(Player player, Player hunter)
+	{
+		return player.isOnline() && !player.isInOfflineMode() && !player.getMessageRefusal() && !hunter.isChatBanned()
+			&& !PhantomManager.getInstance().isPhantom(player) && !PhantomManager.getInstance().isSecret(hunter)
+			&& !player.isSilenceMode(hunter.getObjectId()) && !BlockList.isBlocked(player, hunter) && !BlockList.isBlocked(hunter, player)
+			&& allow(player.getObjectId(), System.currentTimeMillis());
+	}
+
 	static boolean onWhisper(Player player, Player hunter, PhantomTemplate template, String text)
 	{
 		if (!PhantomHuntersConfig.HUNTER_WALLET || (text == null) || !PhantomHunterManager.getInstance().isHunter(hunter))
@@ -128,10 +137,7 @@ final class PhantomWallet
 		{
 			return false;
 		}
-		if (!player.isOnline() || player.isInOfflineMode() || player.getMessageRefusal() || hunter.isChatBanned()
-			|| PhantomManager.getInstance().isPhantom(player) || PhantomManager.getInstance().isSecret(hunter)
-			|| player.isSilenceMode(hunter.getObjectId()) || BlockList.isBlocked(player, hunter) || BlockList.isBlocked(hunter, player)
-			|| !allow(player.getObjectId(), System.currentTimeMillis()))
+		if (!mayAnswer(player, hunter))
 		{
 			return true;
 		}
@@ -141,7 +147,7 @@ final class PhantomWallet
 		{
 			case -5 -> PhantomCompat.augmentReport(hunter, en);
 			case -4 -> PhantomCompat.setReport(hunter, en);
-			case -1 -> summary(b, en);
+			case -1 -> summary(b, PhantomDreams.saving(hunter), en);
 			case -2 -> goal(hunter, template, b, en);
 			default -> explain(hunter, template, slot, en);
 		};
@@ -149,12 +155,18 @@ final class PhantomWallet
 		return true;
 	}
 
-	private static String summary(Budget b, boolean en)
+	private static String summary(Budget b, long dream, boolean en)
 	{
 		final boolean careful = careful();
 		return String.format(en ? "Cash %d. Class %d, shots %d, travel %d. Clan %d, ammo %d. Gear at stalls %d, enchanting %d."
 			: "На руках %d. Профа %d, заряды %d, дорога %d. Клан %d, стрелы %d. На шмот в лавках %d, на заточку %d.",
-			b.cash(), b.profession(), b.shots(), b.travel(), b.clan(), b.ammo(), b.market(careful), b.optional());
+			b.cash(), b.profession(), b.shots(), b.travel(), b.clan(), b.ammo(), b.market(careful), Math.max(0, b.optional() - dream)) + (dream > 0 ? (en ? " For my dream I keep " : " На мечту держу ") + dream + "." : "");
+	}
+
+	/** «На что копишь?» без шёпота — для самопроверки. */
+	static String plan(Player hunter, PhantomTemplate template, boolean en)
+	{
+		return goal(hunter, template, budget(hunter), en);
 	}
 
 	private static String goal(Player hunter, PhantomTemplate template, Budget b, boolean en)
@@ -175,7 +187,25 @@ final class PhantomWallet
 			return (en ? "Saving for " : "Коплю на ") + ItemData.getInstance().getTemplate(missing.itemId()).getName()
 				+ (en ? ". Price " : ". Цена ") + missing.price() + (en ? ", still need " : ", не хватает ") + missing.missing();
 		}
-		return en ? "No paid grade upgrade planned. Ask about a slot, e.g. gloves." : "Покупки на грейд выше пока не намечаются. Спроси про слот, например «перчатки».";
+		final String rest = rest(hunter, template, b, en);
+		return rest.isEmpty() ? (en ? "No paid grade upgrade planned. Ask about a slot, e.g. gloves." : "Покупки на грейд выше пока не намечаются. Спроси про слот, например «перчатки».")
+			: (en ? "Nothing better to buy for now. " : "Шмота лучше пока не купить. ") + rest;
+	}
+
+	/** На что ушли бы деньги, раз шмот уже по уровню; пусто — ни на что. */
+	private static String rest(Player hunter, PhantomTemplate template, Budget b, boolean en)
+	{
+		if (b.clan() > 0)
+		{
+			return (en ? "Holding for the clan level: " : "Держу на уровень клана: ") + b.clan() + ".";
+		}
+		final String dream = PhantomDreams.brief(hunter, template, en);
+		if (!dream.isEmpty())
+		{
+			return dream;
+		}
+		final Item target = PhantomHuntersConfig.HUNTER_ENCHANT ? PhantomEnchant.next(hunter, PhantomEnchant.temper(hunter.getName())) : null;
+		return target != null ? (en ? "Enchanting next: " : "Дальше точу ") + target.getName() + " +" + (target.getEnchantLevel() + 1) + "." : PhantomCompat.skillPlan(hunter, template, en);
 	}
 
 	private static String explain(Player player, PhantomTemplate template, int slot, boolean en)
@@ -205,6 +235,10 @@ final class PhantomWallet
 			if (item.getCrystalType().getLevel() <= PhantomHunterOutfit.wornGrade(worn))
 			{
 				return prefix + (en ? "The shop loadout has no higher grade for this slot." : "В моём наборе для магазина нет грейда выше для этого слота.");
+			}
+			if (PhantomCompat.keepsGear(player, worn, item))
+			{
+				return prefix + (en ? "Keeping mine: " : "Берегу своё: ") + item.getName() + (en ? " without enchants is no better." : " без заточки не лучше моего.");
 			}
 			return prefix + (en ? "Next in my loadout: " : "Дальше по плану — ") + item.getName()
 				+ (en ? ". List price " : ". Цена по каталогу ") + HunterShopPrices.buyPrice(item);

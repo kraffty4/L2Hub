@@ -1,0 +1,48 @@
+L2Hub: гонка потоков в мыслях моба. thinkActive проверял цель на null и читал её заново, а чужой поток (игрок ушёл из видимости, моба убили)
+успевал её обнулить. NullPointerException глотает catch в notifyActionThink: моб молча терял мысль этого тика, в журнал ничего не попадало.
+Цель читается один раз. Так же закрыт подбор предмета питомцем (SummonAI.thinkPickUp).
+
+--- a/java/org/l2jmobius/gameserver/ai/AttackableAI.java
++++ b/java/org/l2jmobius/gameserver/ai/AttackableAI.java
+@@ -654,8 +654,11 @@ public class AttackableAI extends CreatureAI
+ 			return;
+ 		}
+ 		
++		// L2Hub: цель обнуляет и чужой поток (игрок ушёл из видимости, моба убили). Читаем её один раз.
++		final WorldObject currentTarget = getTarget();
++		
+ 		// Order this attackable to return to its spawn because there's no target to attack.
+-		if (!npc.isWalker() && (npc.getSpawn() != null) && ((npc.getSpawn().getSpawnTerritory() != null) ? !npc.getSpawn().getSpawnTerritory().isInsideZone(npc.getX(), npc.getY()) : (npc.calculateDistance2D(npc.getSpawn()) > NpcConfig.MAX_DRIFT_RANGE)) && ((getTarget() == null) || getTarget().isInvisible() || (getTarget().isPlayer() && !NpcConfig.ATTACKABLES_CAMP_PLAYER_CORPSES && getTarget().asPlayer().isAlikeDead())))
++		if (!npc.isWalker() && (npc.getSpawn() != null) && ((npc.getSpawn().getSpawnTerritory() != null) ? !npc.getSpawn().getSpawnTerritory().isInsideZone(npc.getX(), npc.getY()) : (npc.calculateDistance2D(npc.getSpawn()) > NpcConfig.MAX_DRIFT_RANGE)) && ((currentTarget == null) || currentTarget.isInvisible() || (currentTarget.isPlayer() && !NpcConfig.ATTACKABLES_CAMP_PLAYER_CORPSES && currentTarget.asPlayer().isAlikeDead())))
+ 		{
+ 			npc.setWalking();
+ 			npc.returnHome();
+@@ -663,7 +666,7 @@ public class AttackableAI extends CreatureAI
+ 		}
+ 		
+ 		// Do not leave dead player.
+-		if ((getTarget() != null) && getTarget().isPlayer() && getTarget().asPlayer().isAlikeDead())
++		if ((currentTarget != null) && currentTarget.isPlayer() && currentTarget.asPlayer().isAlikeDead())
+ 		{
+ 			return;
+ 		}
+--- a/java/org/l2jmobius/gameserver/ai/SummonAI.java
++++ b/java/org/l2jmobius/gameserver/ai/SummonAI.java
+@@ -168,13 +168,15 @@ public class SummonAI extends PlayableAI implements Runnable
+ 	
+ 	private void thinkPickUp()
+ 	{
+-		if (checkTargetLost(getTarget()) || maybeMoveToPawn(getTarget(), 36))
++		// L2Hub: предмет может исчезнуть в другом потоке, а doPickupItem не ждёт null. Читаем цель один раз.
++		final WorldObject target = getTarget();
++		if (checkTargetLost(target) || maybeMoveToPawn(target, 36))
+ 		{
+ 			return;
+ 		}
+ 		
+ 		setIntentionIdle();
+-		_actor.asSummon().doPickupItem(getTarget());
++		_actor.asSummon().doPickupItem(target);
+ 	}
+ 	
+ 	private void thinkInteract()

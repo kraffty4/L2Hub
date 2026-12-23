@@ -109,7 +109,7 @@ final class PhantomPartyNoblesse
 				bot.setNoble(true);
 				if (grant)
 				{
-					bot.storeMe();
+					PhantomCompat.store(bot);
 					LOGGER.info(PhantomPartyNoblesse.class.getSimpleName() + ": companion " + bot.getName() + " is a noble now, after " + owner.getName() + ".");
 				}
 			}

@@ -108,7 +108,7 @@ public final class PhantomFriends
 	 */
 	private boolean accepts(Player player, Player phantom)
 	{
-		if (PhantomRelations.getInstance().isFriend(phantom, player) || (phantom.isInParty() && (phantom.getParty() == player.getParty())) || ((phantom.getClan() != null) && (phantom.getClan() == player.getClan())))
+		if (PhantomRelations.getInstance().isFriend(phantom, player) || PhantomPersons.getInstance().friendOfOther(phantom, player) || (phantom.isInParty() && (phantom.getParty() == player.getParty())) || ((phantom.getClan() != null) && (phantom.getClan() == player.getClan())))
 		{
 			return true;
 		}

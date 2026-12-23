@@ -111,6 +111,25 @@ public final class PhantomPath
 
 	static Result plan(int sx, int sy, int sz, int tx, int ty, int tz, int reach, int instanceId)
 	{
+		final Result path = usual(sx, sy, sz, tx, ty, tz, reach, instanceId);
+		final List<Location> known = path.points() == null ? PhantomRoutes.instead(sx, sy, sz, tx, ty, tz, reach, instanceId) : null;
+		return known == null ? path : new Result(State.READY, known);
+	}
+
+	/** Дорога, пройденная живым игроком ({@link PhantomRoutes}), — только когда свой поиск не справился. */
+	private static List<Location> orKnown(List<Location> path, int sx, int sy, int sz, int tx, int ty, int tz, int instanceId)
+	{
+		return path != null ? path : PhantomRoutes.instead(sx, sy, sz, tx, ty, tz, 0, instanceId);
+	}
+
+	/** Недалеко, до точки известной дороги. */
+	static List<Location> join(int sx, int sy, int sz, int tx, int ty, int tz)
+	{
+		return search(sx, sy, sz, tx, ty, tz, 0, 0, 2400).points();
+	}
+
+	private static Result usual(int sx, int sy, int sz, int tx, int ty, int tz, int reach, int instanceId)
+	{
 		final long start = System.nanoTime();
 		final Result path = search(sx, sy, sz, tx, ty, tz, reach, instanceId, MAX_EXPANDED);
 		final long nanos = System.nanoTime() - start;
@@ -159,12 +178,19 @@ public final class PhantomPath
 		return search(sx, sy, sz, tx, ty, tz, reach, instanceId, maxExpanded, STEP);
 	}
 
+	/** К гейткиперу: обычная сетка, а не выпустила из тесного угла (прилавок, лестница) — мелкая. */
+	static List<Location> findGate(int sx, int sy, int sz, int tx, int ty, int tz, int instanceId)
+	{
+		final List<Location> path = usual(sx, sy, sz, tx, ty, tz, 0, instanceId).points();
+		return orKnown(path != null ? path : search(sx, sy, sz, tx, ty, tz, 0, instanceId, 5400, 48).points(), sx, sy, sz, tx, ty, tz, instanceId);
+	}
+
 	/** В узких дверях магазина сетка с шагом 96 может не попасть в проход. Уточняем только сорванный городской маршрут. */
 	static List<Location> findTown(int sx, int sy, int sz, int tx, int ty, int tz, int instanceId, boolean outer)
 	{
 		final List<Location> path = find(sx, sy, sz, tx, ty, tz, 0, instanceId, 2400);
 		// На втором круге меняем сетку. Одинаковый шаг с той же позиции может снова пропустить дверь.
-		return path != null ? path : search(sx, sy, sz, tx, ty, tz, 0, instanceId, outer ? 7200 : 5400, outer ? 32 : 48).points();
+		return orKnown(path != null ? path : search(sx, sy, sz, tx, ty, tz, 0, instanceId, outer ? 7200 : 5400, outer ? 32 : 48).points(), sx, sy, sz, tx, ty, tz, instanceId);
 	}
 
 	private static Result search(int sx, int sy, int sz, int tx, int ty, int tz, int reach, int instanceId, int maxExpanded, int step)

@@ -227,6 +227,7 @@ class PhantomHunterManager {
             return p.goods ? List.of(new Item(1)) : List.of();
         }
     }
+    static class PhantomScarcity {static void closed(Player p){throw new AssertionError();}}
     static class PhantomMarket {static boolean needsStore(Player p, Object template){return true;}}
     static class PhantomHunterLoot {
         /* порог */

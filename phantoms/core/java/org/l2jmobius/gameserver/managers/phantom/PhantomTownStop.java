@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BooleanSupplier;
 
 import org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig;
 import org.l2jmobius.gameserver.entity.Location;
@@ -38,6 +39,8 @@ final class PhantomTownStop
 	// Если результат COMMIT не удалось прочитать, прежняя сумка небезопасна и за пределами лавки.
 	// Блокируем только текущий экземпляр пешки до загрузки из БД.
 	private static final Map<Integer, WeakReference<Player>> RELOAD = new ConcurrentHashMap<>();
+	/** Сорвалось сохранение, а не сделка: сумка в памяти верна, и пешку можно дописать, не выгружая. */
+	private static final Map<Integer, BooleanSupplier> RECOVERY = new ConcurrentHashMap<>();
 
 	static boolean needsReload(Player player)
 	{
@@ -59,7 +62,40 @@ final class PhantomTownStop
 
 	static void requireReload(Player player)
 	{
+		// Исход сделки неизвестен: дописывать такую сумку уже нельзя.
+		RECOVERY.remove(player.getObjectId());
 		RELOAD.put(player.getObjectId(), new WeakReference<>(player));
+	}
+
+	/** @param recovery дописывает пешку, когда база снова отвечает; {@code true} — вопрос закрыт */
+	static void recoverWith(Player player, BooleanSupplier recovery)
+	{
+		RECOVERY.put(player.getObjectId(), recovery);
+	}
+
+	/** Пешку ещё можно дописать. До этого по частям её не сохраняем. */
+	static boolean recoverable(Player player)
+	{
+		return needsReload(player) && RECOVERY.containsKey(player.getObjectId());
+	}
+
+	/** @return {@code true} — дописана, выгружать не надо */
+	static boolean recover(Player player)
+	{
+		final BooleanSupplier recovery = needsReload(player) ? RECOVERY.get(player.getObjectId()) : null;
+		return (recovery != null) && recovery.getAsBoolean();
+	}
+
+	static void giveUpRecovery(Player player)
+	{
+		RECOVERY.remove(player.getObjectId());
+	}
+
+	/** Пометки вещей сверены с базой, сумка снова в деле. */
+	static void reloaded(Player player)
+	{
+		RECOVERY.remove(player.getObjectId());
+		RELOAD.remove(player.getObjectId());
 	}
 
 	private record Candidate(Location at, int score)
@@ -75,16 +111,22 @@ final class PhantomTownStop
 		{
 			return next(player);
 		}
+
+		/** До точки не дойти. Бросить только эту цель и пересчитать остальные. {@code false} — похода больше нет. */
+		default boolean reroute(Player player)
+		{
+			return false;
+		}
 	}
 
 	final long visit;
 	private final long until;
 	/** При прерывании сохраняем результат до конца визита, чтобы не оплатить те же вещи ещё раз. */
-	record Shopping(PhantomTemplate template, Map<Integer, Integer> unsold, String buy, String sell, List<String> receipts, java.util.concurrent.atomic.AtomicBoolean reached)
+	record Shopping(PhantomTemplate template, Map<Integer, Integer> unsold, String buy, String sell, List<String> receipts, java.util.concurrent.atomic.AtomicBoolean reached, java.util.concurrent.atomic.AtomicBoolean stock)
 	{
 		Shopping(PhantomTemplate template, Map<Integer, Integer> unsold, String buy, String sell, List<String> receipts)
 		{
-			this(template, unsold, buy, sell, receipts, new java.util.concurrent.atomic.AtomicBoolean());
+			this(template, unsold, buy, sell, receipts, new java.util.concurrent.atomic.AtomicBoolean(), new java.util.concurrent.atomic.AtomicBoolean());
 		}
 
 		void arrived()
@@ -95,6 +137,17 @@ final class PhantomTownStop
 		boolean visited()
 		{
 			return reached.get();
+		}
+
+		/** Дела со складом клана сделаны у кладовщика. Второй раз за визит взнос не вносим. */
+		void keeper()
+		{
+			stock.set(true);
+		}
+
+		boolean stocked()
+		{
+			return stock.get();
 		}
 
 		boolean fulfilled()
@@ -122,6 +175,8 @@ final class PhantomTownStop
 
 	private final boolean shopping;
 	private Location target;
+	/** Место для ожидания выбираем один раз за визит: сразу или когда поход по делам закончен. */
+	private boolean looked;
 	private boolean triedRest;
 	private boolean seated;
 	private Errand errand;
@@ -143,9 +198,16 @@ final class PhantomTownStop
 		return walking(now) || ((now < until) && (target == null ? enabled() : PhantomHuntersConfig.HUNTER_TOWN_STOPS));
 	}
 
+	/** Идти больше некуда: похода нет, место для ожидания не нашлось или не требуется. */
 	boolean idle()
 	{
-		return (target == null) && (errand == null);
+		return (target == null) && (errand == null) && !looking();
+	}
+
+	/** Поход сорвался или закончился, а место для ожидания ещё не выбирали. */
+	private boolean looking()
+	{
+		return !looked && PhantomHuntersConfig.HUNTER_TOWN_STOPS;
 	}
 
 	PhantomTownStop(Player player, long visit, long until, long now, Shopping purchases)
@@ -166,8 +228,18 @@ final class PhantomTownStop
 		{
 			advance(player, now);
 		}
-		else if (PhantomHuntersConfig.HUNTER_TOWN_STOPS)
+		else
 		{
+			look(player, now);
+		}
+	}
+
+	/** Дел по городу больше нет. До оформления остального можно отойти и присесть: срок прежний, до {@link #until}. */
+	private void look(Player player, long now)
+	{
+		if (looking())
+		{
+			looked = true;
 			target = choose(player, until - now);
 			move(player, now);
 		}
@@ -190,7 +262,17 @@ final class PhantomTownStop
 		final long remaining = (shopping ? SHOPPING_LIMIT : ERRAND_LIMIT) - (now - visit);
 		final Location next = remaining > 0 ? errand.next(player, remaining) : null;
 		target = needsReload(player) ? null : next;
-		move(player, now);
+		if (target != null)
+		{
+			move(player, now);
+			return;
+		}
+		// Раньше законченный поход держал место до конца визита, и с HunterTownStops охотник стоял столбом: ни остановки, ни прогулки.
+		errand = null;
+		if (!needsReload(player) && safe(player))
+		{
+			look(player, now);
+		}
 	}
 
 	/** Проверяем место возле услуги, в том числе когда сам охотник ещё на другом конце города. */
@@ -231,6 +313,10 @@ final class PhantomTownStop
 	/** Проверка до поиска угроз. Когда место не нашли или уже сели, повторный обход мира не нужен. */
 	boolean arrived(Player player, long now)
 	{
+		if ((target == null) && (errand == null))
+		{
+			return looking();
+		}
 		return !triedRest && (target != null) && ((errand != null) || ((until - now) >= MIN_REST))
 			&& (player.calculateDistance2D(target) <= 64) && (Math.abs(player.getZ() - target.getZ()) <= 64);
 	}
@@ -244,6 +330,11 @@ final class PhantomTownStop
 			{
 				advance(player, now);
 			}
+			return;
+		}
+		if (target == null)
+		{
+			look(player, now);
 			return;
 		}
 		triedRest = true;
@@ -267,6 +358,15 @@ final class PhantomTownStop
 		{
 			RESERVED.remove(this);
 			target = null;
+			// Застрял на дороге — теряет эту цель, а не весь поход. Бой, смена занятия и конец срока поход закрывают.
+			if (waiting && (now - visit < (shopping ? SHOPPING_LIMIT : ERRAND_LIMIT)) && safe(player) && errand.reroute(player))
+			{
+				advance(player, now);
+			}
+			else
+			{
+				errand = null;
+			}
 		}
 		if (!waiting)
 		{

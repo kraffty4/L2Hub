@@ -11,6 +11,7 @@ import org.l2jmobius.commons.database.DatabaseFactoryWait;
 import org.l2jmobius.gameserver.data.SpawnTable;
 import org.l2jmobius.gameserver.data.xml.MapRegionData;
 import org.l2jmobius.gameserver.entity.Location;
+import org.l2jmobius.gameserver.entity.actor.Creature;
 import org.l2jmobius.gameserver.entity.actor.Npc;
 import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.actor.instance.Merchant;
@@ -187,9 +188,9 @@ final class PhantomGemTrip implements PhantomTownStop.Errand
 		return false;
 	}
 
-	static boolean inTown(Player player, Npc npc, String town)
+	static boolean inTown(Creature at, Npc npc, String town)
 	{
-		return (npc.getInstanceId() == player.getInstanceId()) && (player.calculateDistance2D(npc) <= 7500)
+		return (npc.getInstanceId() == at.getInstanceId()) && (at.calculateDistance2D(npc) <= 7500)
 			&& town.equals(MapRegionData.getInstance().getClosestTownName(npc));
 	}
 
@@ -260,6 +261,7 @@ final class PhantomGemTrip implements PhantomTownStop.Errand
 			}
 		}
 		points.addAll(route);
+		PhantomRoutes.follow(player, route);
 		return true;
 	}
 

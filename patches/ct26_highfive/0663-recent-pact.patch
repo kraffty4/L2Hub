@@ -1,0 +1,220 @@
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubRecent.java b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubRecent.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubRecent.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubRecent.java
+@@ -10,11 +10,15 @@
+ import org.l2jmobius.gameserver.entity.World;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.groups.PartyDistributionType;
++import org.l2jmobius.gameserver.handler.ChatHandler;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomHunterManager;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomManager;
++import org.l2jmobius.gameserver.managers.phantom.PhantomPact;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomPromises;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomRecent;
++import org.l2jmobius.gameserver.managers.phantom.PhantomRecentHistory;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomRecentHistory.Entry;
++import org.l2jmobius.gameserver.network.enums.ChatType;
+ import org.l2jmobius.gameserver.network.clientpackets.RequestFriendInvite;
+ import org.l2jmobius.gameserver.network.clientpackets.RequestJoinParty;
+ 
+@@ -22,11 +26,13 @@
+ final class L2HubRecent
+ {
+ 	static final String COMMAND = "_bbshubrecent";
+-	private static final String[] FILTERS = {"all", "hunt", "raid", "trade", "healer", "tank", "fighter", "mage", "archer", "dagger", "summoner"};
+-	private static final String[] RU = {"Все", "Охота", "Рейды", "Торговля", "Лекарь", "Танк", "Воин", "Маг", "Лучник", "Кинжал", "Призыватель"};
+-	private static final String[] EN = {"All", "Hunts", "Raids", "Trade", "Healer", "Tank", "Fighter", "Mage", "Archer", "Dagger", "Summoner"};
++	private static final String[] FILTERS = {"all", "hunt", "raid", "trade", "healer", "tank", "fighter", "mage", "archer", "dagger", "summoner", "long"};
++	private static final String[] RU = {"Все", "Охота", "Рейды", "Торговля", "Лекарь", "Танк", "Воин", "Маг", "Лучник", "Кинжал", "Призыватель", "Дольше вместе"};
++	private static final String[] EN = {"All", "Hunts", "Raids", "Trade", "Healer", "Tank", "Fighter", "Mage", "Archer", "Dagger", "Summoner", "Most time"};
+ 	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm").withZone(ZoneId.systemDefault());
+ 	private static final int PAGE = 4;
++	/** Длина сообщения, как в чате клиента. */
++	private static final int MESSAGE = 105;
+ 	private static final Map<Player, Long> LAST = new WeakHashMap<>();
+ 
+ 	private L2HubRecent()
+@@ -62,17 +68,31 @@
+ 		return "";
+ 	}
+ 
+-	private static String summary(Entry row, boolean en)
+-	{
++	private static String span(long seconds, boolean en)
++	{
++		final long minutes = seconds / 60;
++		if (minutes < 1)
++		{
++			return "";
++		}
++		final String hours = minutes >= 60 ? (minutes / 60) + (en ? " h " : " ч ") : "";
++		return (en ? " · together " : " · вместе ") + hours + (minutes % 60) + (en ? " min" : " мин");
++	}
++
++	private static String summary(Player viewer, PhantomRecentHistory history, Entry row, boolean en)
++	{
++		final boolean waits = !PhantomPact.getInstance().mode(row.name(), viewer).isEmpty();
+ 		return "<font color=\"FFD47A\">" + row.name() + "</font> · " + label(row.role(), en) + " · " + DATE.format(Instant.ofEpochMilli(row.time()))
+-			+ "<br1>" + label(row.kind(), en) + " (" + row.count() + ") · " + row.place();
++			+ "<br1>" + label(row.kind(), en) + " (" + row.count() + ") · " + row.place() + span(history.together(row.id()), en)
++			+ (waits ? (en ? "<br1><font color=\"9ACD32\">Waits to level with you</font>" : "<br1><font color=\"9ACD32\">Ждёт вас, чтобы качаться вместе</font>") : "");
+ 	}
+ 
+ 	static String content(Player viewer, String[] args, boolean en)
+ 	{
+ 		final int requested = number(args, 1);
+ 		final int filter = requested < FILTERS.length ? requested : 0;
+-		final List<Entry> rows = PhantomRecent.history(viewer).select(FILTERS[filter]);
++		final PhantomRecentHistory history = PhantomRecent.history(viewer);
++		final List<Entry> rows = history.select(FILTERS[filter]);
+ 		final int last = Math.max(0, (rows.size() - 1) / PAGE);
+ 		final int page = Math.min(last, number(args, 2));
+ 		final int id = number(args, 3);
+@@ -81,7 +101,7 @@
+ 		{
+ 			if (row.id() == id)
+ 			{
+-				return detail(viewer, row, base, args.length == 5 ? args[4] : "", en);
++				return detail(viewer, history, row, base, args, en);
+ 			}
+ 		}
+ 		final StringBuilder out = new StringBuilder();
+@@ -106,7 +126,7 @@
+ 		for (int i = page * PAGE; i < Math.min(rows.size(), (page + 1) * PAGE); i++)
+ 		{
+ 			final Entry row = rows.get(i);
+-			out.append("<table width=500><tr><td width=390>").append(summary(row, en)).append("</td>")
++			out.append("<table width=500><tr><td width=390>").append(summary(viewer, history, row, en)).append("</td>")
+ 				.append(button(en ? "Contact" : "Связаться", base + " " + row.id(), 98)).append("</tr></table><br>");
+ 		}
+ 		out.append("<table><tr>");
+@@ -137,18 +157,66 @@
+ 		}
+ 	}
+ 
+-	private static String detail(Player viewer, Entry row, String base, String action, boolean en)
+-	{
+-		final StringBuilder out = new StringBuilder(summary(row, en)).append("<br><br>");
++	/** Уговор качаться вместе: что сейчас и что можно выбрать. Снять можно, даже когда охотника нет в мире. */
++	private static String pact(Player viewer, Entry row, Player hunter, String prefix, boolean en)
++	{
++		final String mode = PhantomPact.getInstance().mode(row.name(), viewer);
++		if (!PhantomPact.enabled() || (mode.isEmpty() && (hunter == null)))
++		{
++			return "";
++		}
++		final StringBuilder out = new StringBuilder("<br><font color=\"CDB67F\">").append(en ? "Level together" : "Качаться вместе").append("</font><br1>");
++		out.append(switch (mode)
++		{
++			case "pause" -> en ? "Gains no experience without you." : "Без вас опыт не набирает.";
++			case "slow" -> en ? "Levels slower without you." : "Без вас качается медленнее.";
++			case "gap" -> en ? "Will not get far ahead of you." : "Далеко вперёд без вас не уйдёт.";
++			default -> en ? "Ask this friend to hold back while you are away. In your party experience is normal." : "Можно попросить не убегать вперёд, пока вас нет. В вашей группе опыт обычный.";
++		}).append("<br><table><tr>");
++		if (hunter != null)
++		{
++			out.append("pause".equals(mode) ? "" : button(en ? "Wait for me" : "Ждать меня", prefix + " pause", 130));
++			out.append("slow".equals(mode) ? "" : button(en ? "Slow down" : "Медленнее", prefix + " slow", 130));
++			out.append("gap".equals(mode) ? "" : button(en ? "Stay close" : "Не отрываться", prefix + " gap", 130));
++		}
++		out.append(mode.isEmpty() ? "" : button(en ? "Own pace" : "Как обычно", prefix + " free", 130));
++		return out.append("</tr></table>").toString();
++	}
++
++	/** Сообщение уходит обычной личкой: запрет чата, чёрный список и ответ пешки — как в самом чате. */
++	private static String whisper(Player viewer, Player other, String[] args, boolean en)
++	{
++		final String joined = String.join(" ", java.util.Arrays.copyOfRange(args, 5, args.length)).strip();
++		final String text = joined.length() > MESSAGE ? joined.substring(0, MESSAGE) : joined;
++		// Точка в начале — голосовая команда, не разговор. «$msg» клиент присылает, если поле пустое.
++		if (text.isEmpty() || text.startsWith(".") || text.equals("$msg") || (text.indexOf(8) >= 0) || viewer.isChatBanned())
++		{
++			return en ? "Nothing was sent.<br>" : "Сообщение не отправлено.<br>";
++		}
++		ChatHandler.getInstance().getHandler(ChatType.WHISPER).onChat(ChatType.WHISPER, viewer, other.getName(), text);
++		return en ? "Sent, see the chat.<br>" : "Отправлено, смотрите чат.<br>";
++	}
++
++	private static String detail(Player viewer, PhantomRecentHistory history, Entry row, String base, String[] args, boolean en)
++	{
++		final String action = args.length > 4 ? args[4] : "";
++		final String prefix = base + " " + row.id();
++		final StringBuilder note = new StringBuilder();
++		if ("free".equals(action) && PhantomPact.getInstance().cancel(row.name(), viewer))
++		{
++			note.append(en ? "Back to the usual pace.<br>" : "Теперь качается как обычно.<br>");
++		}
+ 		final Player other = World.getPlayer(row.id());
++		final StringBuilder out = new StringBuilder();
+ 		if (PhantomRecent.visible(viewer, other) && row.name().equals(other.getName()) && (PhantomManager.getInstance().isPhantom(other) || !other.isInOfflineMode()))
+ 		{
+-			if (PhantomHunterManager.getInstance().isHunter(other) && PhantomPromises.getInstance().isOpen(other, viewer))
++			final boolean hunter = PhantomHunterManager.getInstance().isHunter(other);
++			boolean agreed = hunter && PhantomPromises.getInstance().isOpen(other, viewer);
++			if (agreed)
+ 			{
+ 				out.append(en ? "You agreed to hunt together again.<br>" : "Вы договорились снова пойти на охоту.<br>");
+ 			}
+-			out.append(en ? "Whisper in chat: " : "Личное сообщение в чате: ").append("\"").append(row.name()).append(en ? " hello<br>" : " привет<br>");
+-			if ("party".equals(action) || "friend".equals(action))
++			if (List.of("party", "friend", "say", "again", "pause", "slow", "gap").contains(action))
+ 			{
+ 				if (viewer.isProcessingRequest() || viewer.isInOlympiadMode() || viewer.isInStoreMode() || viewer.isAlikeDead() || !ready(viewer))
+ 				{
+@@ -158,23 +226,48 @@
+ 				{
+ 					RequestJoinParty.invite(viewer, other, PartyDistributionType.FINDERS_KEEPERS);
+ 				}
++				else if ("friend".equals(action))
++				{
++					RequestFriendInvite.invite(viewer, other);
++				}
++				else if ("say".equals(action))
++				{
++					out.append(whisper(viewer, other, args, en));
++				}
++				else if ("again".equals(action))
++				{
++					agreed = hunter && PhantomPromises.getInstance().propose(other, viewer);
++					out.append(agreed ? (en ? "Agreed to hunt together again.<br>" : "Договорились сходить ещё раз.<br>") : (en ? "Not this time.<br>" : "Сейчас договориться не вышло.<br>"));
++				}
+ 				else
+ 				{
+-					RequestFriendInvite.invite(viewer, other);
+-				}
+-			}
+-			final String prefix = base + " " + row.id();
++					out.append(switch (hunter ? PhantomPact.getInstance().make(other, viewer, action) : PhantomPact.Answer.OFF)
++					{
++						case MADE -> en ? "Agreed.<br>" : "Договорились.<br>";
++						case TAKEN -> en ? "Already waits for someone else.<br>" : "Уже ждёт другого друга.<br>";
++						case REFUSED -> en ? "Holds a grudge and refuses.<br>" : "Не хочет: осталась обида.<br>";
++						case MANY -> en ? "Eight friends already wait for you.<br>" : "Вас уже ждут восемь друзей.<br>";
++						case OFF -> en ? "Not available.<br>" : "Недоступно.<br>";
++					});
++				}
++			}
+ 			out.append("<table><tr>").append(button(en ? "Invite to party" : "Позвать в группу", prefix + " party", 170));
+ 			if (!viewer.getFriendList().contains(row.id()))
+ 			{
+ 				out.append(button(en ? "Add friend" : "В друзья", prefix + " friend", 130));
+ 			}
+-			out.append("</tr></table>");
++			if (hunter && !agreed && PhantomPromises.enabled())
++			{
++				out.append(button(en ? "Hunt again later" : "Сходить ещё раз", prefix + " again", 150));
++			}
++			out.append("</tr></table><br><table><tr><td><edit var=\"msg\" width=330 height=20></td>").append(button(en ? "Send" : "Написать", prefix + " say $msg", 110)).append("</tr></table>");
++			out.append(hunter ? pact(viewer, row, other, prefix, en) : "");
+ 		}
+ 		else
+ 		{
+-			out.append(en ? "Unavailable right now." : "Сейчас недоступен.");
+-		}
+-		return out.append("<br><table><tr>").append(button(en ? "Back" : "К списку", base, 110)).append("</tr></table>").toString();
++			out.append(en ? "Unavailable right now." : "Сейчас недоступен.").append(pact(viewer, row, null, prefix, en));
++		}
++		// Сводка — после действия: новый уговор в ней уже виден.
++		return summary(viewer, history, row, en) + "<br><br>" + note + out.append("<br><table><tr>").append(button(en ? "Back" : "К списку", base, 110)).append("</tr></table>");
+ 	}
+ }

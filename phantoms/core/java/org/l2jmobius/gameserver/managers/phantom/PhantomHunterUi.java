@@ -267,6 +267,19 @@ public final class PhantomHunterUi
 		{
 			sb.append("<table width=" + W + "><tr><td align=center>").append(boardButton(tr("Топ кланов"), "bypass voice .clans top", px(160))).append("</td></tr></table><br>");
 		}
+		if (PhantomConsta.enabled())
+		{
+			sb.append("<table width=" + W + "><tr><td align=center>").append(boardButton(tr("Консты"), "bypass voice .consta", px(160))).append("</td></tr></table><br>");
+		}
+
+		if (PhantomBounty.enabled())
+		{
+			sb.append("<table width=" + W + "><tr><td align=center>").append(boardButton(tr("Награды за голову"), "bypass " + PhantomBountyBoard.COMMAND, px(160))).append("</td></tr></table><br>");
+		}
+		if (PhantomCraftChain.enabled())
+		{
+			sb.append("<table width=" + W + "><tr><td align=center>").append(boardButton(tr("Производство на заказ"), "bypass voice .craft", px(160))).append("</td></tr></table><br>");
+		}
 
 		if (list.isEmpty())
 		{

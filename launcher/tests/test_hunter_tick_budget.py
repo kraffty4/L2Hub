@@ -59,6 +59,7 @@ class Trial {
     Map<String,Integer> _hunterIds = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     static boolean isPhantom(Player p) {return p!=null && p.bot;}
     static class PhantomHuntersConfig { static boolean HUNTER_TICK_BUDGET; }
+    static class PhantomRoutes { static void follow(Object player, Object way) {} static void stuck(Object player) {} } // своя проверка — test_route_memory.py
     record PhantomTemplate(String getName, boolean isHunter) {}
     record Location(int getX, int getY, int getZ) {}
     static class World {
@@ -87,6 +88,7 @@ class Trial {
         void setIntentionMoveTo(Location l){moves++;}
     }
     static class Hunter {long gatekeeperUntil=90000;}
+    static List<Location> findRoute(Player p,Location to,Hunter gate){return PhantomPath.find();}
     static class PhantomPath {
         static int calls;
         static List<Location> find(int... a) {calls++; return List.of(new Location(1700,0,0));}

@@ -136,6 +136,7 @@ public class PhantomChat
 	 */
 	public void onWhisper(Player speaker, Player phantom, String text)
 	{
+		PhantomFarLife.getInstance().wake(phantom, "whisper");
 		final PhantomTemplate template = PhantomData.getInstance().getTemplate(phantom.getName());
 		if (template == null)
 		{
@@ -148,7 +149,7 @@ public class PhantomChat
 			return;
 		}
 
-		if (template.isHunter() && PhantomWallet.onWhisper(speaker, phantom, template, text))
+		if (template.isHunter() && (PhantomMarketDeals.onWhisper(speaker, phantom, text) || PhantomRepute.onWhisper(speaker, phantom, text) || PhantomWallet.onWhisper(speaker, phantom, template, text) || PhantomDreams.onWhisper(speaker, phantom, template, text) || PhantomHeroDream.onWhisper(speaker, phantom, text)))
 		{
 			return;
 		}
@@ -159,8 +160,32 @@ public class PhantomChat
 			return;
 		}
 
+		// Общий квест (HunterQuestTogether): «го на квест» и ответ на приглашение охотника.
+		if (template.isHunter() && PhantomQuestTogether.onWhisper(speaker, phantom, text))
+		{
+			return;
+		}
+
+		// Услуги за адену (раздел 4.205): «проведи до Dragon Valley за 50к», ответ на цену, отмена.
+		if (template.isHunter() && PhantomServices.onWhisper(speaker, phantom, text))
+		{
+			return;
+		}
+
 		// Кланы охотников (раздел 4.50): «возьми в клан» — решает глава, слова — мозгам.
 		if (template.isHunter() && PhantomHunterClans.getInstance().onWhisper(speaker, phantom, text))
+		{
+			return;
+		}
+
+		// Друг просит зайти вторым героем (раздел 4.188).
+		if (template.isHunter() && PhantomPersons.getInstance().onWhisper(speaker, phantom, text))
+		{
+			return;
+		}
+
+		// Поручение напарнику (раздел 4.203): «сгоняй за сосками», ответ на его вопрос, отмена.
+		if (PhantomErrands.onChat(speaker, Map.of(template, phantom), List.of(template), text))
 		{
 			return;
 		}
@@ -216,6 +241,12 @@ public class PhantomChat
 	{
 		final Clan clan = speaker.getClan();
 		if (!PhantomsConfig.PHANTOMS_ENABLED || !PhantomHuntersConfig.HUNTER_CLAN_JOIN || (clan == null) || (PhantomManager.getInstance().isPhantom(speaker) && !PhantomClans.getInstance().isTestPlayer(speaker)))
+		{
+			return;
+		}
+
+		// Зов на вылазку и отбой: отвечают те, кто идёт.
+		if (PhantomSorties.getInstance().onClanCall(speaker, clan, text))
 		{
 			return;
 		}
@@ -362,6 +393,10 @@ public class PhantomChat
 		}
 
 		final List<PhantomTemplate> addressed = PhantomOrders.addressed(text, phantoms.keySet());
+		if (!"clan".equals(channel) && (PhantomErrands.onChat(speaker, phantoms, addressed, text) || PhantomServices.onChat(speaker, phantoms, addressed, text)))
+		{
+			return true;
+		}
 
 		final List<Order> orders = PhantomOrders.parse(text);
 		if (!orders.isEmpty())
@@ -1014,6 +1049,13 @@ public class PhantomChat
 			talk(speaker, phantom, template, channel, text, orders, result.note, owner, PhantomSpeech.line(result.fallback));
 			return;
 		}
+		// Ссоры: извинение, «за что» и просьбу за другого решает сервер.
+		final PhantomQuarrels.Result quarrel = orders.isEmpty() && (note == null) && !"overheard".equals(channel) ? PhantomQuarrels.getInstance().talk(speaker, phantom, template, text) : null;
+		if (quarrel != null)
+		{
+			talk(speaker, phantom, template, channel, text, orders, quarrel.note(), owner, quarrel.line());
+			return;
+		}
 		talk(speaker, phantom, template, channel, text, orders, note, owner, null);
 	}
 
@@ -1081,11 +1123,29 @@ public class PhantomChat
 		return matcher.find() ? Long.parseLong(matcher.group(1)) : -1;
 	}
 
+	/**
+	 * Рассказ о событии мира от того, кем он там был, или слух.
+	 * @return {@code false} — спросили не о том
+	 */
+	private static boolean legend(Player speaker, Player phantom, String channel, String text)
+	{
+		final String told = PhantomLegends.getInstance().answer(phantom, text);
+		if (told != null)
+		{
+			say(phantom, speaker, channel, told);
+		}
+		return told != null;
+	}
+
 	private static void fallback(Player speaker, Player phantom, String channel, List<Order> orders, String line, String text)
 	{
 		if (line != null)
 		{
 			say(phantom, speaker, channel, line);
+		}
+		else if (orders.isEmpty() && !"overheard".equals(channel) && legend(speaker, phantom, channel, text))
+		{
+			// Спросили о событиях мира (HunterLegends): рассказано.
 		}
 		else if (orders.isEmpty() && PhantomSpeech.en() && "whisper".equals(channel))
 		{

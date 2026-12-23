@@ -1,13 +1,19 @@
 {
   "rates": {"xp": "Опыт", "sp": "Очки умений", "adena": "Адена", "drop": "Дроп", "spoil": "Спойл"},
+  "extras": {
+    "dropchance": {"title": "Шанс дропа", "file": "Rates.ini", "keys": ["DeathDropChanceMultiplier"], "usual": 1},
+    "spoilchance": {"title": "Шанс спойла", "file": "Rates.ini", "keys": ["SpoilDropChanceMultiplier"], "usual": 1},
+    "party": {"title": "Прибавка опыта и SP в пати", "file": "Rates.ini", "keys": ["RatePartyXp", "RatePartySp"], "usual": 1},
+    "tempo": {"title": "Темп мира", "file": "PhantomHunters.ini", "keys": ["HunterWorldTempo"], "usual": 100, "min": 10, "max": 300, "step": 1, "unit": "%"}
+  },
   "player": {"AutoLoot": "Автоподбор добычи", "AutoLearnSkills": "Автоизучение умений"},
-  "switches": ["starterkits", "buffer", "gmshop", "classmaster", "autopotions", "smallclans", "smallepics", "rbannounce", "pvpevents", "hunterpvp", "huntertrade", "sieges", "hunterenchant", "raids"],
+  "switches": ["starterkits", "buffer", "gmshop", "classmaster", "autopotions", "smallclans", "smallepics", "rbannounce", "pvpevents", "hunterpvp", "huntertrade", "sieges", "hunterenchant", "raids", "adena-always"],
   "scenarios": [
     {
       "id": "classic",
       "title": "Старая школа",
-      "note": "Медленный старт. Экипировку добывают и создают, профессии получают по правилам хроники.",
-      "rates": {"xp": 1, "sp": 1, "adena": 1, "drop": 1, "spoil": 1},
+      "note": "Медленный старт. Экипировку добывают и создают, профессии получают по правилам хроники. Пешки растут с той же скоростью, что и игрок.",
+      "rates": {"xp": 1, "sp": 1, "adena": 1, "drop": 1, "spoil": 1, "tempo": 70},
       "live": "verified",
       "enabled": ["hunterenchant", "raids"]
     },
@@ -15,7 +21,7 @@
       "id": "nostalgia",
       "title": "Ностальгия",
       "note": "Квесты и крафт остаются важны. Пешки пополняют запасы и покупают у игроков.",
-      "rates": {"xp": 3, "sp": 3, "adena": 2, "drop": 1.5, "spoil": 1.5},
+      "rates": {"xp": 3, "sp": 3, "adena": 2, "drop": 1, "spoil": 1, "dropchance": 1.5, "spoilchance": 1.5},
       "live": "market",
       "enabled": ["AutoLoot", "rbannounce", "huntertrade", "hunterenchant", "raids"]
     },
@@ -46,8 +52,8 @@
     {
       "id": "scarcity",
       "title": "Хардкор",
-      "note": "Та же скорость прокачки, что в старой школе. Денег меньше, ресурсы для ремесла ценнее.",
-      "rates": {"xp": 1, "sp": 1, "adena": 0.7, "drop": 0.8, "spoil": 1},
+      "note": "Та же скорость прокачки, что в старой школе. Денег и добычи меньше: к 76-му адены едва хватает на соски, ресурсы для ремесла ценнее.",
+      "rates": {"xp": 1, "sp": 1, "adena": 0.8, "drop": 1, "spoil": 1, "dropchance": 0.8, "tempo": 70},
       "live": "market",
       "enabled": ["huntertrade", "hunterenchant", "raids"]
     },

@@ -1,0 +1,91 @@
+L2Hub: расчёт с мастером и за символ, когда адена кончилась. Заказчик платил мастеру в конце изготовления: если адену уже потратили,
+расчёт падал с NullPointerException и мастер оставался занятым, если потратили часть — мастер получал остаток. Символ ценой во всю адену
+накладывался, но клиент не получал обновления сумки.
+
+--- a/java/org/l2jmobius/gameserver/managers/RecipeManager.java
++++ b/java/org/l2jmobius/gameserver/managers/RecipeManager.java
+@@ -379,25 +379,49 @@ public class RecipeManager
+ 			else
+ 			{
+ 				finishCrafting();
+ 			}
+ 		}
+ 		
++		/**
++		 * L2Hub: плата мастеру. Адену заказчика за время изготовления мог потратить другой поток: стопки уже нет или в ней меньше цены.
++		 * Остаток сверяем под монитором вещи, потому что transferItem молча урезает количество.
++		 * @return {@code false}, если заплатить нечем; ничего не передано
++		 */
++		private boolean payMaker()
++		{
++			final Item adena = _target.getInventory().getAdenaInstance();
++			if (adena == null)
++			{
++				return false;
++			}
++			
++			synchronized (adena)
++			{
++				return (adena.getCount() >= _price) && (_target.transferItem(ItemProcessType.TRANSFER, adena.getObjectId(), _price, _player.getInventory(), _player) != null);
++			}
++		}
++		
+ 		private void finishCrafting()
+ 		{
+ 			if (!PlayerConfig.ALT_GAME_CREATION)
+ 			{
+ 				calculateStatUse(false, true);
++			}
++			
++			// L2Hub: материалы сверяем до оплаты. Не хватает — listItems сам прерывает изготовление, и мастер свободен.
++			if ((_target != _player) && (_price > 0) && (listItems(false) == null))
++			{
++				return;
+ 			}
+ 			
+ 			// First take adena for manufacture.
+ 			if ((_target != _player) && (_price > 0)) // Customer must pay for services.
+ 			{
+ 				// Attempt to pay for item.
+-				final Item adenatransfer = _target.transferItem(ItemProcessType.TRANSFER, _target.getInventory().getAdenaInstance().getObjectId(), _price, _player.getInventory(), _player);
+-				if (adenatransfer == null)
++				if (!payMaker())
+ 				{
+ 					_target.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+ 					abort();
+ 					return;
+ 				}
+ 			}
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestHennaEquip.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestHennaEquip.java
+@@ -25,6 +25,7 @@ public class RequestHennaEquip extends ClientPacket
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.item.Henna;
+ import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
++import org.l2jmobius.gameserver.entity.item.instance.Item;
+ import org.l2jmobius.gameserver.managers.PunishmentManager;
+ import org.l2jmobius.gameserver.network.PacketLogger;
+ import org.l2jmobius.gameserver.network.SystemMessageId;
+@@ -78,9 +79,21 @@ public class RequestHennaEquip extends ClientPacket
+ 		if (henna.isAllowedClass(player.getPlayerClass()) && (_count >= henna.getWearCount()) && (player.getAdena() >= henna.getWearFee()) && player.addHenna(henna))
+ 		{
+ 			player.destroyItemByItemId(ItemProcessType.FEE, henna.getDyeItemId(), henna.getWearCount(), player, true);
++			// L2Hub: символ может стоить всю адену. Стопку берём до списания: после него её в сумке уже нет.
++			final Item adena = player.getInventory().getAdenaInstance();
+ 			player.getInventory().reduceAdena(ItemProcessType.FEE, henna.getWearFee(), player, player.getLastFolkNPC());
+ 			final InventoryUpdate iu = new InventoryUpdate();
+-			iu.addModifiedItem(player.getInventory().getAdenaInstance());
++			if (adena != null)
++			{
++				if (adena.getCount() > 0)
++				{
++					iu.addModifiedItem(adena);
++				}
++				else
++				{
++					iu.addRemovedItem(adena);
++				}
++			}
+ 			player.sendInventoryUpdate(iu);
+ 			player.sendPacket(new HennaEquipList(player));
+ 			player.sendPacket(SystemMessageId.THE_SYMBOL_HAS_BEEN_ADDED);

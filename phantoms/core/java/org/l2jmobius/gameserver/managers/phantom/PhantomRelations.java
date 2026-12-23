@@ -54,6 +54,8 @@ public class PhantomRelations
 	private static final double INJURED = 0.4;
 	/** Друг — благодарность от стольких очков (и больше обиды). */
 	private static final double FRIEND = 3;
+	/** Помирились — от обиды остаётся столько: уже не враг, но помнит. */
+	static final double RECONCILED_GRUDGE = 0.5;
 	/** Запас к времени каста реса: столько охотник ещё ждёт, пока придёт предложение реса. */
 	private static final long REVIVE_MARGIN = 3000;
 	/** Рес принят не позже стольких мс после конца каста — «реснул» тому, кто кастовал. */
@@ -100,7 +102,11 @@ public class PhantomRelations
 		/** Договорились снова в пати, и пришёл (раздел 4.157, {@link PhantomPromises}): один раз за уговор. */
 		PROMISE_KEPT("promise_kept", 0, 2),
 		/** Договорились, охотник напомнил, шанс был — не пришёл (раздел 4.157): один раз за уговор. */
-		PROMISE_BROKEN("promise_broken", 1, 0);
+		PROMISE_BROKEN("promise_broken", 1, 0),
+		/** Помирились ({@link PhantomQuarrels}): обида сброшена до {@value PhantomRelations#RECONCILED_GRUDGE}. */
+		RECONCILED("reconciled", 0, 1),
+		/** Долго соперничали честно ({@link PhantomRivals}). */
+		RESPECTED("respected", 0, 2);
 
 		final String key;
 		final double grudge;
@@ -180,6 +186,9 @@ public class PhantomRelations
 		PhantomCompat.addAttackableKillListener(this, this::onAttackableKill);
 		// Договорённости «ещё раз вместе» (раздел 4.157): свой тик, ключ HunterPromises.
 		PhantomPromises.getInstance().start();
+		// Ссоры с поводом и соперники: свои тики, ключи HunterQuarrels и HunterRivals.
+		PhantomQuarrels.getInstance().start();
+		PhantomRivals.getInstance().start();
 	}
 
 	// ---------- События ----------
@@ -231,7 +240,18 @@ public class PhantomRelations
 			PhantomClans.getInstance().onGrudge(hunter, player);
 		}
 		shareWithClan(hunter, player, kind, now);
+		PhantomQuarrels.getInstance().onRecord(hunter, player, kind);
+		PhantomRivals.getInstance().onRecord(hunter, player, kind);
 		return relation.kills;
+	}
+
+	/** Помирились ({@link PhantomQuarrels}): обида падает до {@value #RECONCILED_GRUDGE}, благодарность чуть растёт, счётчик убийств остаётся. */
+	void reconcile(Player hunter, Player player)
+	{
+		if (PhantomHuntersConfig.HUNTER_RELATIONS)
+		{
+			store(hunter, player, Kind.RECONCILED, Math.min(0, RECONCILED_GRUDGE - grudge(hunter, player)), Kind.RECONCILED.gratitude, System.currentTimeMillis());
+		}
 	}
 
 	/**
@@ -527,6 +547,24 @@ public class PhantomRelations
 	{
 		// Договорённость «ещё раз вместе» (раздел 4.157): отдельным полем, есть отношение или нет.
 		PhantomPromises.getInstance().json(sb, hunter, player);
+		// Уговор качаться вместе (раздел 4.186).
+		PhantomPact.getInstance().json(sb, hunter, player);
+		// Один человек за двумя героями: можно ли это сказать (раздел 4.188).
+		PhantomPersons.getInstance().json(sb, hunter, player);
+		PhantomBounty.getInstance().json(sb, player);
+		PhantomCraftChain.getInstance().json(sb, hunter);
+		// Из-за чего ссора и чем кончилась; соперник.
+		PhantomQuarrels.getInstance().json(sb, hunter, player);
+		PhantomRivals.getInstance().json(sb, hunter, player);
+		// Конста охотника и место игрока в ней (HunterConsta).
+		PhantomConsta.getInstance().json(sb, hunter, player);
+		PhantomClanTrials.getInstance().json(sb, hunter, player);
+		// Мечта о геройстве (раздел 4.196).
+		PhantomHeroDream.getInstance().json(sb, hunter, player);
+		// Остальные мечты (HunterDreams, раздел 4.201).
+		PhantomDreams.getInstance().json(sb, hunter, player);
+		// Общий квест (HunterQuestTogether): где чей этап.
+		PhantomQuestTogether.json(sb, hunter, player);
 		final Relation relation = get(hunter, player);
 		if (relation == null)
 		{
@@ -608,6 +646,26 @@ public class PhantomRelations
 		{
 			return map.get(player.getObjectId());
 		}
+	}
+
+	/**
+	 * Вошёл второй герой того же человека (раздел 4.188): он помнит то же, что помнил первый.
+	 * @param other переменная {@value #VARIABLE} первого, {@code otherHour} — его часы игры, {@code how} — {@link PhantomPersonModel#handover}
+	 */
+	void share(Player hunter, String other, double otherHour, int how, Set<Integer> heroes)
+	{
+		final double hour = PhantomHunterManager.getInstance().playedHours(hunter);
+		final Map<Integer, Relation> map = relations(hunter);
+		final String value;
+		synchronized (map)
+		{
+			final Map<Integer, Relation> shared = PhantomPersonModel.share(map, hour, parse(other), otherHour, how, heroes);
+			map.clear();
+			map.putAll(shared);
+			trim(map, hour);
+			value = serialize(map);
+		}
+		hunter.getVariables().set(VARIABLE, value);
 	}
 
 	private Map<Integer, Relation> relations(Player hunter)

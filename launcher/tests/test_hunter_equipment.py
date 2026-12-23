@@ -59,9 +59,46 @@ class Check {
         assert p.slots[2]==jewel && p.slots[3]==strong;
         p.slots[2]=null;
         assert PhantomEquipment.jewel(p,weak,true)>1 && p.slots[2]==weak;
+        upgrades();
     }
+    static Item gear(int id,int attack,int grade,BodyPart part){Item i=new Item(attack,attack);i.id=id;i.grade=grade;i.part=part;ItemTemplate.all.put(id,i);return i;}
+    /** «Богатый в старье» (HunterGearUpgrades, раздел 4.201). */
+    static void upgrades(){
+        Player p=new Player(); p.slots[2]=p.slots[3]=null;
+        Item worn=gear(1,100,4,BodyPart.R_HAND), next=gear(2,140,5,BodyPart.R_HAND), same=gear(3,107,4,BodyPart.R_HAND), better=gear(4,109,4,BodyPart.R_HAND);
+        p.slots[0]=worn; worn.enchant=6; worn.bonus=24;
+        // Ключ выключен — всё как раньше: точёное не снимается ни ради чего и ничего сверх плана не ищется.
+        assert PhantomEquipment.keeps(p,worn,next) && !PhantomEquipment.better(p,worn,better) && PhantomEquipment.offers(p,Map.of(2,10L,4,10L),1000).isEmpty();
+        PhantomHuntersConfig.HUNTER_GEAR_UPGRADES=true;
+        // Старший грейд сильнее и вместе с заточкой — меняем; слабее старой с прибавками — носит дальше.
+        assert !PhantomEquipment.keeps(p,worn,next); worn.bonus=41; assert PhantomEquipment.keeps(p,worn,next); worn.bonus=24;
+        // Аугментация и атрибут — ещё 10 и 15 % форы.
+        worn.aug=true; assert !PhantomEquipment.keeps(p,worn,next); worn.element=new Object(); assert PhantomEquipment.keeps(p,worn,next); worn.aug=false; worn.element=null;
+        // Точёное того же грейда — никогда; геройское и клановое — тоже.
+        assert PhantomEquipment.keeps(p,worn,better) && !PhantomEquipment.better(p,worn,better);
+        worn.hero=true; assert PhantomEquipment.keeps(p,worn,next); worn.hero=false; worn.loan=true; assert PhantomEquipment.keeps(p,worn,next); worn.loan=false;
+        // Без заточки: тот же грейд ради пары процентов не берём, ради заметной разницы берём.
+        worn.enchant=worn.bonus=0;
+        assert !PhantomEquipment.keeps(p,worn,next) && !PhantomEquipment.better(p,worn,same) && PhantomEquipment.better(p,worn,better);
+        better.type=2; assert !PhantomEquipment.better(p,worn,better); better.type=1;
+        // С прилавка — самое сильное из доступного; дороже лимита, только у NPC и уже своё не предлагается.
+        Item best=gear(5,120,4,BodyPart.R_HAND), dear=gear(6,130,4,BodyPart.R_HAND), npc=gear(7,125,4,BodyPart.R_HAND); npc.npcOnly=true;
+        var shop=Map.of(3,10L,4,10L,5,500L,6,5000L,7,10L);
+        assert ids(p,shop).equals(List.of(5)):ids(p,shop); p.bag=best; assert ids(p,shop).equals(List.of(4)); p.bag=null;
+        // Эпическую бижу не меняем и на старший грейд, обычную того же грейда — на лучшую.
+        Item epic=gear(8,50,4,BodyPart.LR_EAR), ring=gear(9,60,4,BodyPart.LR_EAR), high=gear(10,90,5,BodyPart.LR_EAR); epic.special=true;
+        assert PhantomEquipment.keeps(p,epic,high); p.slots[2]=epic; p.slots[3]=gear(11,40,4,BodyPart.LR_EAR);
+        assert ids(p,Map.of(9,10L)).equals(List.of(9)); p.slots[3]=epic; assert ids(p,Map.of(9,10L)).isEmpty();
+        // Броня: у цельного доспеха верх сравнивается со своей долей.
+        Item full=gear(12,100,4,BodyPart.FULL_ARMOR), chest=gear(13,70,5,BodyPart.CHEST); full.enchant=1;
+        assert !PhantomEquipment.keeps(p,full,chest); chest.attack=chest.other=60; assert PhantomEquipment.keeps(p,full,chest);
+        assert !PhantomEquipment.better(p,gear(14,50,4,BodyPart.CHEST),gear(15,90,4,BodyPart.CHEST));
+        PhantomHuntersConfig.HUNTER_GEAR_UPGRADES=false;
+    }
+    static List<Integer> ids(Player p,Map<Integer,Long> shop){return PhantomEquipment.offers(p,shop,1000).stream().map(PhantomHunterOutfit.Offer::itemId).toList();}
 }
-enum Stat {POWER_ATTACK,MAGIC_ATTACK,MAGIC_DEFENCE}
+class PhantomHuntersConfig {static boolean HUNTER_GEAR_UPGRADES;}
+enum Stat {POWER_ATTACK,MAGIC_ATTACK,MAGIC_DEFENCE,POWER_DEFENCE}
 class Func {
     Stat key; int value;
     Func(Stat k,int v){key=k;value=v;} Stat getStat(){return key;}
@@ -71,28 +108,32 @@ class Func {
 class FuncSet extends Func {FuncSet(Stat k,int v){super(k,v);}}
 class FuncAdd extends Func {FuncAdd(Stat k,int v){super(k,v);}}
 class FuncEnchant extends Func {FuncEnchant(Stat k,int v){super(k,v);}}
-enum BodyPart {R_HAND,LR_HAND,LR_EAR}
+enum BodyPart {R_HAND,LR_HAND,LR_EAR,CHEST,FULL_ARMOR}
 class ItemTemplate {
-    BodyPart part=BodyPart.R_HAND; boolean magic,special; int type=1;
+    static final Map<Integer,Item> all=new HashMap<>();
+    BodyPart part=BodyPart.R_HAND; boolean magic,special,hero,npcOnly; int type=1,id,grade=4;
+    int getId(){return id;} String getName(){return "Item "+id;} String name(){return "G"+grade;} boolean isPvpItem(){return false;}
+    boolean isWeapon(){return part==BodyPart.R_HAND || part==BodyPart.LR_HAND;}
+    List<Func> getStatFuncs(Item i,Player p){return ((Item)this).getStatFuncs(p);}
     BodyPart getBodyPart(){return part;} int getItemType(){return type;}
     boolean isMagicWeapon(){return magic;} boolean hasSkills(){return special;}
     boolean checkCondition(Player a,Player b,boolean msg){return true;}
-    boolean isHeroItem(){return false;} ItemTemplate getCrystalType(){return this;} int getLevel(){return 4;}
+    boolean isHeroItem(){return hero;} ItemTemplate getCrystalType(){return this;} int getLevel(){return grade;}
 }
 class Item extends ItemTemplate {
-    int attack,other,bonus,enchant;boolean aug,loan,equipped;
+    int attack,other,bonus,enchant;boolean aug,loan,equipped;Object element;
     Item(int a,int m){attack=a;other=m;}
     List<Func> getStatFuncs(Player p){return List.of(new FuncSet(Stat.POWER_ATTACK,attack),
-        new FuncSet(Stat.MAGIC_ATTACK,other),new FuncAdd(Stat.MAGIC_DEFENCE,other),
+        new FuncSet(Stat.MAGIC_ATTACK,other),new FuncAdd(Stat.MAGIC_DEFENCE,other),new FuncAdd(Stat.POWER_DEFENCE,other),
         new FuncEnchant(Stat.POWER_ATTACK,bonus));
     }
-    ItemTemplate getTemplate(){return this;} boolean isWeapon(){return part!=BodyPart.LR_EAR;}
+    ItemTemplate getTemplate(){return this;}
     boolean isShadowItem(){return false;} boolean isTimeLimitedItem(){return false;}
-    boolean isAugmented(){return aug;} Object getElementals(){return null;}
+    boolean isAugmented(){return aug;} Object getElementals(){return element;}
     int getEnchantLevel(){return enchant;} boolean isEquipped(){return equipped;}
 }
 class Player {
-    Item[] slots=new Item[4]; Item reject;
+    Item[] slots=new Item[4]; Item reject,bag; Item getItemByItemId(int id){return bag!=null && bag.id==id?bag:null;}
     String getName(){return "Test";} Player getInventory(){return this;}
     Item getPaperdollItem(int i){return slots[i];}
     void unEquipItemInSlot(int i){slots[i]=null;}
@@ -101,13 +142,16 @@ class Player {
 class Inventory {static int PAPERDOLL_RHAND=0,PAPERDOLL_LHAND=1;}
 class PhantomClanStock {static boolean isLoan(Player p,Item i){return i.loan;}}
 class PhantomHunterOutfit {
-    static int wornGrade(Item i){return 4;}
+    record Offer(int itemId,String name,long price,int count,String slot,String grade,boolean upgrade){}
+    static final Set<BodyPart> JEWELS=Set.of(BodyPart.LR_EAR);
+    static boolean npcOnly(ItemTemplate i){return i.npcOnly;}
+    static int wornGrade(Item i){return i.grade;}
     static List<PhantomTemplate.Gear> allowedGrades(Player p,PhantomTemplate t){return List.of(new PhantomTemplate.Gear());}
     static int[] jewelSlots(BodyPart b){return new int[]{2,3};}
 }
 class PhantomTemplate {static class Gear {int rhand=1;}}
 class PhantomData {static PhantomData getInstance(){return new PhantomData();} PhantomTemplate getTemplate(String s){return new PhantomTemplate();}}
-class ItemData {static ItemData getInstance(){return new ItemData();} ItemTemplate getTemplate(int id){return new ItemTemplate();}}
+class ItemData {static ItemData getInstance(){return new ItemData();} ItemTemplate getTemplate(int id){return ItemTemplate.all.getOrDefault(id,new Item(0,0));}}
 """
 
 SMITH = r"""
@@ -262,6 +306,10 @@ class ZoneManager {
     static ZoneManager getInstance(){return new ZoneManager();}
     PeaceZone getZone(int x,int y,int z,Class<?> type){return new PeaceZone();}
 }
+class PhantomRoutes { // своя проверка — test_route_memory.py
+    static void follow(Object player, Object way) {}
+    static void stuck(Object player) {}
+}
 class PhantomPath {
     static List<Location> findTown(int x,int y,int z,int tx,int ty,int tz,int instance,boolean outer){
         if(GeoEngine.blocked)return null;
@@ -281,7 +329,8 @@ class AbstractRefinePacket {
     static boolean isValid(Player p,Item t,Item s,Item g){return isValid(p,t,s) && g.count>=getGemStoneCount(t,getLifeStone(s.id).getGrade());}
 }
 class PhantomHuntersConfig {static boolean HUNTER_AUGMENT,HUNTER_TOWN_PLAN_LATER;}
-class Npc extends Location {
+class Creature extends Location {}
+class Npc extends Creature {
     boolean alive=true;
     static final int INTERACTION_DISTANCE=250;int id=30298;
     int getId(){return id;} boolean isSpawned(){return alive;} boolean isDead(){return !alive;} int getInstanceId(){return 0;}
@@ -296,7 +345,7 @@ class Item {
     boolean isEquipped(){return equipped;}
 }
 class Inventory {static final int PAPERDOLL_RHAND=0,PAPERDOLL_NECK=1,PAPERDOLL_LEAR=2,PAPERDOLL_REAR=3,PAPERDOLL_LFINGER=4,PAPERDOLL_RFINGER=5;}
-class Player extends Location {
+class Player extends Creature {
     Player getVariables(){return this;}
     String state,stored;
     boolean dirty;
@@ -326,6 +375,7 @@ class Player extends Location {
     }
 }
 class PhantomCompat {
+    static void store(Player p){p.storeMe();}
     static boolean canMoveToTarget(GeoEngine geo,int... coords){return !GeoEngine.blocked;}
     static int expertiseLevel(Player p){return 2;}
     static boolean reduceAdena(Player p,ItemProcessType t,long n,Npc npc,boolean msg){p.cash-=n;return true;}

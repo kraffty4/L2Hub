@@ -178,6 +178,11 @@ public final class PhantomMarketMemory
 	 */
 	public static void deal(int itemId, long count, long price, boolean demand, double rates, Origin origin)
 	{
+		if (origin != Origin.SYSTEM)
+		{
+			PhantomHerald.trade(itemId, count, price);
+			PhantomScarcity.traded(itemId, count);
+		}
 		if (_on && (count > 0) && (price > 0))
 		{
 			deal(itemId, count, price, demand, rates, origin, System.currentTimeMillis());

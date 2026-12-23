@@ -54,7 +54,9 @@ let query = '';
 const collapsed = new Set(['Goddess of Destruction', 'После GoD', 'Classic', 'Essence']);
 const profiles = {};
 let last = { components: null, job: null, running: null };
+// Итог операции показываем один раз: после перезагрузки страницы (смена языка) ядро отдаёт ту же законченную задачу.
 let lastJobKey = '';
+try { lastJobKey = sessionStorage.getItem('l2hub.job') || ''; } catch (e) { /* без хранилища тоже работаем */ }
 // Настройки самого L2Hub (data/launcher.json, l2hub.appsettings) — крестик и трей, список хроник.
 let appSet = { closeRunning: 'ask', closeIdle: 'exit', notifyCrash: true, rememberWindow: true, showUnplanned: true, checkUpdates: true, language: 'auto' };
 // Без «вне плана» в списке только семь хроник плана 1.0 ("plan": true в chronicles.json) и запущенная, если она не из плана.
@@ -79,6 +81,8 @@ const busy = () => last.job && !last.job.done;
 // Имя в chronicles.json не трогаем: по нему подписи в других местах и имя хроники у мозгов фейков.
 const LIST_SUFFIX = { c4: 'C4' };
 const listName = (c) => (c.variant ? `${c.name} · ${c.variant}` : LIST_SUFFIX[c.id] ? `${c.name} (${LIST_SUFFIX[c.id]})` : c.name);
+// В окнах подтверждения вариант хроники назван полностью: «High Five» и «High Five · своя сборка» — разные миры.
+const nameOf = (id) => (byId(id) ? listName(byId(id)) : id);
 function renderList() {
   const box = $('chronList');
   box.innerHTML = '';
@@ -123,7 +127,7 @@ async function select(id) {
   if (id !== selected && Object.keys(edits).length) {
     const n = Object.keys(edits).length;
     const ok = await askModal({ title: 'Несохранённые правки', ok: 'Отменить правки',
-      body: `<p>В настройках ${esc(byId(selected)?.name || selected)} несохранённых правок: ${n}. Отменить их и перейти к другой хронике?</p>` });
+      body: `<p>В настройках ${esc(nameOf(selected))} несохранённых правок: ${n}. Отменить их и перейти к другой хронике?</p>` });
     if (!ok) return;
     edits = {};
   }
@@ -352,9 +356,10 @@ async function poll() {
   }
   const job = last.job;
   if (job && job.done) {
-    const key = job.id ?? `${job.chronicle}|${job.action}|${job.step}|${job.error}`;
+    const key = `${job.id}|${job.chronicle}|${job.action}|${job.step}|${job.error}`;
     if (key !== lastJobKey) {
       lastJobKey = key;
+      try { sessionStorage.setItem('l2hub.job', key); } catch (e) { /* без хранилища тоже работаем */ }
       if (job.error) toast(job.cancelled ? job.error : `Не получилось: ${job.error}`, !job.cancelled);
       else if (job.action === 'start') toast(`${byId(job.chronicle)?.name}: запущено.${job.warning ? ` ${job.warning}` : ''}`, !!job.warning);
       else if (job.action === 'stop') toast(`${byId(job.chronicle)?.name}: остановлено, мир сохранён.`);
@@ -490,13 +495,13 @@ async function pickClient(id) {
     if (lang?.supported && lang.current === 'en' && !lang.ruReady) await chooseRussianClient(id, lang.ruTextsSupported);
   };
   const draw = async (refresh) => {
-    box.innerHTML = `<h2>Клиент ${esc(byId(id)?.name || id)}</h2><p class="note">Ищу клиенты на дисках — до 25 секунд…</p>`;
+    box.innerHTML = `<h2>Клиент ${esc(nameOf(id))}</h2><p class="note">Ищу клиенты на дисках — до 25 секунд…</p>`;
     $('uiModal').classList.add('on');
     const r = await api.find_clients(refresh);
     const rows = r.items.map((c) => `<div class="client-row"><div class="client-path">${esc(c.path)}${c.used.length ? `<small>уже у: ${esc(c.used.join(', '))}</small>` : ''}</div>
         <div class="row2">${c.systems.map((s) => `<button class="sbtn" data-dir="${esc(c.path + '\\' + s)}">${esc(s)}</button>`).join('')}</div></div>`).join('');
     const l2s = profiles[id]?.type === 'l2solo';
-    box.innerHTML = `<h2>Клиент ${esc(byId(id)?.name || id)}</h2>
+    box.innerHTML = `<h2>Клиент ${esc(nameOf(id))}</h2>
       ${l2s ? `<p class="note">L2Solo пускает только свой клиент C4 (протокол 656) — с их client mod. Другой клиент C4 или Interlude не войдёт. Нет его — скачай с их Google Drive:</p>${L2SOLO_CLIENT_BTNS}<p class="note">${L2SOLO_MOD_HOWTO}</p>` : ''}
       <p class="note">${r.timeout ? `Найдено на дисках за ${String(r.seconds).replace('.', ',')} с (не всё — вышло время).` : `Найдено на дисках за ${String(r.seconds).replace('.', ',')} с.`}
         ${l2s ? '<span>Выбери систему клиента — папку с L2.exe, у клиента L2Solo это <b>system</b>.</span>' : '<span>Выбери систему клиента — папку с L2.exe: обычно <b>system</b>, для русского ввода — <b>system_ru</b>.</span>'}</p>
@@ -650,12 +655,12 @@ async function renderOverviewCards() {
     return;
   }
   if (cardsFor !== id) box.innerHTML = '';
-  const [h, net, bk, st, v, g, mc] = await Promise.all([
+  const [set, h, net, bk, st, v, g, mc] = await Promise.all([profiles[id]?.type === 'l2solo' ? null : api.overview_settings(id).catch(() => null),
     api.hunters(id).catch(() => null), api.network_state(id).catch(() => null), api.backup_list(id).catch(() => null),
     api.selftest(id).catch(() => null), votes(), api.geodata_status(id).catch(() => null), api.machine_check(id).catch(() => null)]);
   if (id !== selected) return;
   cardsFor = id;
-  const card = (key, title, dot, big, m) => `<button class="ocard" data-go="${key}"><h3><span class="dot ${dot}"></span>${title}</h3><div class="big">${big}</div><div class="m">${m}</div><span class="go">${{ world: 'Мой мир →', friends: 'Друзья →', backups: 'Бэкапы →', diag: 'Проверить всё →' }[key]}</span></button>`;
+  const card = (key, title, dot, big, m) => `<button class="ocard" data-go="${key}"><h3><span class="dot ${dot}"></span>${title}</h3><div class="big">${big}</div><div class="m">${m}</div><span class="go">${{ world: 'Мой мир →', friends: 'Друзья →', backups: 'Бэкапы →', diag: 'Проверить всё →', mode: 'Режимы →', 'my-changes': 'Мои изменения →' }[key]}</span></button>`;
   const cards = [wantCard(c, v)];
   if (h && h.ok) {
     const n = h.items?.filter((x) => !x.secret).length || 0;  // секретного (Танатос) в счёте нет
@@ -663,6 +668,16 @@ async function renderOverviewCards() {
   } else {
     cards.push(card('world', 'Живой мир', '', 'Без фантомов', esc(h?.error || 'модуль фантомов в этой сборке не стоит')));
   }
+  // Режим, свои правки и ближайшее событие — рядом с миром; сеть, бэкап и проверки — ниже (docs/design/PULT.md, «Первый экран»).
+  if (set?.ok && set.mode) {
+    cards.push(set.mode.title ? card('mode', 'Режим', 'on', esc(set.mode.title), esc(set.mode.short)) : card('mode', 'Режим', '', 'Свой', 'рейты и моды настроены вручную'));
+  }
+  if (set?.ok && set.changes !== null) {
+    cards.push(set.changes ? card('my-changes', 'Мои изменения', 'on', `<b>${set.changes}</b>`, 'столько настроек отличается от сборки') : card('my-changes', 'Мои изменения', '', '<b>0</b>', 'все настройки как в сборке'));
+  }
+  const soon = last.running === id && h?.world ? window.nextWorldEvent(h.world) : null;
+  if (soon) cards.push(card('world', 'Ближайшее событие', 'on', esc(soon.name), esc(soon.when)));
+  cards.push('<h4 class="ocards-h">Состояние</h4>');
   if (net && !net.unsupported) {
     const mode = net.mode === 'local' ? 'Только этот ПК' : net.mode === 'friends' ? esc(net.label) : 'Настроено вручную';
     const sub = net.mode === 'friends' ? `адрес для друзей ${esc(net.address || '—')}` : net.mode === 'local' ? 'логин и гейм — 127.0.0.1' : 'проверь в «Друзьях»';
@@ -690,7 +705,8 @@ async function renderOverviewCards() {
   cards.push(geoCard(id, g));
   box.innerHTML = cards.join('');
   box.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => (b.dataset.go === 'backups' ? showCtab('backups')
-    : b.dataset.go === 'diag' ? openDrawer('diag') : showSection(b.dataset.go))));
+    : b.dataset.go === 'diag' ? openDrawer('diag')
+    : ['mode', 'my-changes'].includes(b.dataset.go) ? openSettingsPage(b.dataset.go) : showSection(b.dataset.go))));
   bindWant();
   bindGeo(id);
 }
@@ -1120,7 +1136,51 @@ $('logSeg').querySelectorAll('button').forEach((b) => (b.onclick = () => {
 }));
 document.querySelectorAll('[data-path]').forEach((b) => (b.onclick = () => call(api.open_path(selected, b.dataset.path))));
 
+// ---------- Герои под ИИ (l2hub/alts.py) ----------
+const ALT_FIELDS = [['live', 'Живёт в мире сам'], ['summon', 'Можно позвать в группу'], ['hunt', 'Охота'], ['party', 'Группы'],
+  ['trade', 'Торговля'], ['craft', 'Крафт'], ['upgrade', 'Улучшения'], ['events', 'События']];
+let altOpen = null; // что раскрыто: «a:аккаунт» или «c:номер»
+async function renderAlts() {
+  const box = $('alts');
+  const id = selected;
+  const r = await api.alts(id);
+  if (id !== selected) return;
+  if (!r.ok || !r.supported) { box.innerHTML = ''; return; } // база выключена — об этом уже сказал список персонажей
+  const pick = (scope, target, own, up) => '<div class="alt-fields">' + ALT_FIELDS.map(([f, title]) => {
+    const yes = (v) => (v ? 'да' : 'нет');
+    const opts = scope === 'server' ? '' : `<option value="">${up[f] ? 'как выше: да' : 'как выше: нет'}</option>`;
+    const v = scope === 'server' ? own[f] : own[f] ?? null;
+    return `<label><span>${title}</span><select data-scope="${scope}" data-target="${esc(target)}" data-field="${f}">${opts}`
+      + [true, false].map((x) => `<option value="${+x}"${v === x ? ' selected' : ''}>${yes(x)}</option>`).join('') + '</select></label>';
+  }).join('') + '</div>';
+  const own = (set) => (Object.keys(set).length ? '<small>свои настройки</small>' : '');
+  const row = (key, name, about, set, cls = '') => `<div class="list-row${cls}"><span><span translate="no">${esc(name)}</span> ${about}</span>${own(set)}<button class="sbtn" data-alt="${esc(key)}">${altOpen === key ? 'Свернуть' : 'Настроить'}</button></div>`;
+  let html = '<h3>Герои под ИИ</h3>';
+  if (!r.enabled) html += '<div class="note">Сейчас выключено: «Настройки сервера» → «Поведение пешек» → «Свои герои под ИИ». Настройки ниже можно задать заранее.</div>';
+  html += '<div class="note">Кого из персонажей можно позвать в игре командой .alt и что ему можно. Точная настройка сильнее общей. Торговлю, крафт, улучшения и события ИИ пока не умеет: ответ сохранится на будущее.</div>'
+    + '<div class="list-row"><span>Все персонажи всех аккаунтов</span></div>' + pick('server', '', r.server);
+  for (const a of r.accounts) {
+    const key = `a:${a.name}`;
+    const all = { ...r.server, ...a.set };
+    html += row(key, a.name, `<small>${a.chars.length} перс.</small>`, a.set);
+    if (altOpen === key) html += pick('account', a.name, a.set, r.server);
+    for (const c of a.chars) {
+      const ck = `c:${c.id}`;
+      html += row(ck, c.name, `<small>${c.level} ур. · <span>${esc(c.class)}</span></small>`, c.set, ' alt-char');
+      if (altOpen === ck) html += pick('char', String(c.id), c.set, all);
+    }
+  }
+  box.innerHTML = html;
+  box.querySelectorAll('[data-alt]').forEach((b) => (b.onclick = () => { altOpen = altOpen === b.dataset.alt ? null : b.dataset.alt; renderAlts(); }));
+  box.querySelectorAll('select').forEach((s) => (s.onchange = async () => {
+    const res = await api.set_alts(id, s.dataset.scope, s.dataset.target, s.dataset.field, s.value === '' ? null : s.value === '1');
+    if (!res.ok) toast(res.error, true);
+    renderAlts();
+  }));
+}
+
 async function renderChars() {
+  renderAlts();
   const box = $('chars');
   box.innerHTML = '<div class="empty">Загружаю…</div>';
   const r = await api.characters(selected);
@@ -1130,7 +1190,7 @@ async function renderChars() {
   for (const ch of r.items) {
     const row = document.createElement('div');
     row.className = 'list-row';
-    row.innerHTML = `<span>${esc(ch.name)} <small>${ch.online ? `· ${esc(ch.account)} · ${ch.level} ур. · в игре` : `· ${esc(ch.account)} · ${ch.level} ур.`}</small></span>`;
+    row.innerHTML = `<span><span translate="no">${esc(ch.name)}</span> <small>${ch.online ? `· ${esc(ch.account)} · ${ch.level} ур. · в игре` : `· ${esc(ch.account)} · ${ch.level} ур.`}</small></span>`;
     if (r.readonly) { box.appendChild(row); continue; } // L2Solo: права не меняются, .admin открыт всем
     const sel = document.createElement('select');
     sel.innerHTML = Object.entries(r.levels).map(([lvl, n]) => `<option value="${lvl}"${+lvl === ch.access ? ' selected' : ''}>${esc(n)} (${lvl})</option>`).join('');
@@ -1301,10 +1361,10 @@ async function renderPlayers() {
     return min < 2 ? 'только что' : min < 60 ? `${min} мин назад` : min < 48 * 60 ? `${Math.round(min / 60)} ч назад` : `${Math.round(min / 1440)} дн назад`;
   };
   const rows = r.items.map((a) => {
-    const chars = a.chars.map((ch) => `${ch.online ? '<b>' : ''}${esc(ch.name)} ${ch.level}${ch.online ? '</b>' : ''} <small>${esc(ch.chron)}</small>`).join(' · ');
+    const chars = a.chars.map((ch) => `${ch.online ? '<b translate="no">' : '<span translate="no">'}${esc(ch.name)} ${ch.level}${ch.online ? '</b>' : '</span>'} <small>${esc(ch.chron)}</small>`).join(' · ');
     const seen = a.online ? '<span class="yes">в игре</span>' : esc(ago(a.last));
     return `<div class="friend"><div class="ava">${esc(a.account.slice(0, 1).toUpperCase())}</div>`
-      + `<div class="who">${esc(a.account)}<small>${chars}</small></div>`
+      + `<div class="who"><span translate="no">${esc(a.account)}</span><small>${chars}</small></div>`
       + `<div class="seen">${seen}${a.from ? `<small>${esc(a.from)}</small>` : ''}</div></div>`;
   }).join('');
   const hidden = r.hidden.length ? `<div class="note" style="margin-top:8px">Не видно — база выключена: ${esc(r.hidden.join(', '))}.</div>` : '';
@@ -1411,7 +1471,7 @@ async function askTrash(x) {
 }
 
 async function askReinstallDb() {
-  const name = byId(selected)?.name || selected;
+  const name = nameOf(selected);
   const ok = await askModal({ title: `Переустановить базу ${esc(name)}?`, ok: 'Переустановить',
     body: `<p>База поставится заново из установщика сборки, как при первой установке: персонажи, кланы, предметы, пешки и <b>учётки</b> начнутся с нуля.</p>
       <p class="w-muted" style="font-size:13px">Сначала снимается бэкап «перед переустановкой базы»: вернуть всё можно кнопкой «Откатить» в «Бэкапах». Файлы мира вне базы (память мозгов, журналы модов) уйдут в Корзину. Настройки сервера и ключи мозгов останутся. Чтобы сохранить учётки, есть вайп мира выше.</p>
@@ -1422,7 +1482,7 @@ async function askReinstallDb() {
 }
 
 async function askRemove(r) {
-  const name = byId(selected)?.name || selected;
+  const name = nameOf(selected);
   const part = (id) => r.parts.find((x) => x.id === id) || {};
   const ok = await askModal({ title: `Удалить хронику ${esc(name)}?`, ok: 'Удалить',
     body: `<p>Сервер (${sizeText(part('server').size || 0)}: исходники, сборка, папка server) и профиль хроники уйдут в Корзину. Поставить заново — кнопкой «Установить»: исходники скачаются и соберутся снова, папку клиента нужно будет указать заново.</p>
@@ -1465,7 +1525,7 @@ async function renderWipe() {
 }
 
 async function askWipe() {
-  const name = byId(selected)?.name || selected;
+  const name = nameOf(selected);
   const b = $('wipeWorld');
   b.disabled = true;
   b.textContent = 'Считаю…';
@@ -1493,7 +1553,7 @@ async function askWipeUndo(m) {
 }
 
 async function restoreBackup(b) {
-  const name = byId(selected)?.name || selected;
+  const name = nameOf(selected);
   if (!confirm(`Откатить базу ${name} к бэкапу от ${b.when} (${b.labelText})?\n\nТекущая база сначала сохранится бэкапом «перед откатом».`)) return;
   await call(api.restore_backup(selected, b.name));
 }
@@ -1513,9 +1573,18 @@ const isNonDefault = (k) => k.default !== null && k.default !== undefined && !/[
 const findKey = (name, part = 'game') => Object.values(KEYS).find((k) => k.key === name && k.part === part);
 
 
+// Подсказки ключей — комментарии ini. Наши — по-русски, в английском окне их перевод лежит отдельно (ui/i18n/keys_en.js).
+function englishHints(files, hints) {
+  for (const f of files) for (const s of f.sections) {
+    for (const k of s.keys) k.description = hints[`${f.file}:${k.key}`]?.[1] || k.description;
+    s.title = hints[`${f.file}#${s.title}`]?.[1] || s.title;
+  }
+}
+
 async function loadSchema() {
   const schema = await api.settings_schema(selected);
   FILES = [...schema.game.map((f) => ({ ...f, part: 'game' })), ...schema.login.map((f) => ({ ...f, part: 'login' }))];
+  if (window.L2I18N?.lang === 'en') englishHints(FILES, window.L2_KEYS_EN || {});
   KEYS = {};
   for (const f of FILES) for (const s of f.sections) for (const k of s.keys) {
     const id = `${f.part}/${f.file}/${k.key}`;
@@ -1538,9 +1607,7 @@ function setVal(k, v) {
 }
 function updatePending() {
   const n = Object.keys(edits).length;
-  const running = last.running === selected;
-  $('pendingInfo').textContent = !n ? 'Изменений нет.' : running ? `Несохранённых правок: ${n}. Сервер работает — применятся после перезапуска гейма.`
-    : `Несохранённых правок: ${n}. Применятся при следующем запуске.`;
+  $('pendingInfo').textContent = !n ? 'Изменений нет.' : `Несохранённых правок: ${n}. ${settingsTiming(selected, Object.keys(edits).map(id => KEYS[id]).filter(Boolean))}`;
   $('viewFoot').hidden = !n;
 }
 
@@ -1582,31 +1649,49 @@ async function renderCalendar(host, id, section = 'all') {
   if (id !== selected || !host.isConnected || !r?.ok) return;
   if (section !== 'all') {
     if (section !== 'seasonal') r.events = [];
-    r.pvp = Object.fromEntries(Object.entries(r.pvp).filter(([key]) => section === 'pvp' ? !key.startsWith('Elpies') : section === 'elpies' ? key.startsWith('Elpies') : false));
+    r.pvp = Object.fromEntries(Object.entries(r.pvp).filter(([key]) => section === 'pvp' ? !/^(Elpies|Rabbits|Race)/.test(key) : section !== 'seasonal' && key.toLowerCase().startsWith(section)));
   }
   const name = (e) => { const i = e.note.indexOf(':'); return i > 0 && i < 40 ? [e.note.slice(0, i), e.note.slice(i + 1).trim()] : [e.key, e.note]; };
   const rows = r.events.map((e) => { const [n, d] = name(e); return `<div class="cal-row"><div class="cal-name" title="${esc(e.key)}: ${esc(e.note)}">${esc(n)}<small>${esc(d || e.key)}</small></div>
     ${calBar(e.value)}<input class="field cal-in" aria-label="${esc(n)}" data-cal="${esc(e.key)}" data-was="${esc(e.value)}" value="${esc(e.value)}" placeholder="как в Mobius" spellcheck="false"></div>`; }).join('');
   const PVP = { PvpOnlyWithPlayers: 'Только при живом игроке', PvpMinLevel: 'Минимальный уровень', TvTMinParticipants: 'TvT — минимум участников', TvTMaxParticipants: 'TvT — всего мест', TvTReservedSlots: 'TvT — места живым игрокам', TvTFightMinutes: 'TvT — бой, минут', PvpRegistrationMinutes: 'PvP — запись, минут', CtFFightMinutes: 'CtF — бой, минут', DeathmatchFightMinutes: 'Deathmatch — бой, минут', TvT: 'TvT — расписание', Deathmatch: 'Deathmatch — расписание', CtF: 'CtF — расписание', PvpLevelGap: 'Разница уровней участников', PvpRewardMobs: 'Базовая награда, эквивалент мобов', PvpRewardWinnerFactor: 'Множитель награды победителя', PvpRewardScrolls: 'Свитки победителям', PvpRewardMedals: 'Медали за полный бой', PvpRewardMedalItem: 'Предмет медали' };
   const ELP = { ElpiesSchedule: 'Расписание', ElpiesMinutes: 'Длительность, мин', ElpiesOnlyWithPlayers: 'Только при живом игроке' };
-  const team = r.tvt && r.pvp.TvT;
-  const rowsOf = (labels) => Object.entries(labels).filter(([k]) => r.pvp[k] && !(team && k.startsWith('TvT'))).map(([k, t]) => { const x = r.pvp[k];
+  const RABBITS = { RabbitsSchedule: 'Расписание', RabbitsMinutes: 'Длительность, мин', RabbitsOnlyWithPlayers: 'Только при живом игроке' };
+  const RACE = { RaceSchedule: 'Расписание', RaceRegistrationMinutes: 'Запись, мин', RaceMinutes: 'На бег, мин', RaceOnlyWithPlayers: 'Только при живом игроке' };
+  const TOWN = { Elpies: ['Нашествие эльпи', 'Расписание нашествия эльпи', ELP], Rabbits: ['Кролики и сундуки', 'Расписание кроликов', RABBITS], Race: ['Забег', 'Расписание забега', RACE] };
+  const team = (r.tvt?.events || []).filter((ev) => r.pvp[ev]);  // у этих ивентов свои карточки
+  const rowsOf = (labels) => Object.entries(labels).filter(([k]) => r.pvp[k] && !team.some((ev) => k.startsWith(ev))).map(([k, t]) => { const x = r.pvp[k];
     const input = x.type === 'bool' ? `<select class="field cal-in" data-cal="${k}" data-was="${esc(x.value)}"><option${x.value === 'True' ? ' selected' : ''}>True</option><option${x.value === 'False' ? ' selected' : ''}>False</option></select>`
       : `<input class="field cal-in" data-cal="${k}" data-was="${esc(x.value)}" value="${esc(x.value)}" placeholder="${x.type === 'cron' ? 'не проводить' : ''}" spellcheck="false">`;
     return `<div class="cal-row pvp"><div class="cal-name">${t}<small>${esc(x.note || (x.type === 'cron' ? 'минуты часы день месяц день_недели' : ''))}</small></div><div></div>${input}</div>`; }).join('');
-  const pvp = rowsOf(PVP), elp = rowsOf(ELP);
+  const pvp = rowsOf(PVP);
+  const town = Object.entries(TOWN).map(([ev, [title, , labels]]) => { const rows = rowsOf(labels); return rows && `<div class="mode-group">${title}</div><div class="phint town-next" data-town="${ev}"></div>${rows}`; }).join('');
   const card = document.createElement('div');
   card.className = 'card wide cal-card';
-  card.innerHTML = `<h3>${esc(section === 'pvp' ? 'Расписание и награды PvP' : section === 'elpies' ? 'Расписание нашествия эльпи' : 'Календарь событий')}</h3>
+  card.innerHTML = `<h3>${esc(section === 'pvp' ? 'Расписание и награды PvP' : Object.entries(TOWN).find(([ev]) => ev.toLowerCase() === section)?.[1][1] || 'Календарь событий')}</h3>
     ${r.events.length ? `<div class="note">Окно — «дд ММ-дд ММ» каждый год (конец — начало указанного дня; конец не позже начала — через Новый год, «01 01-01 01» — весь год), «дд ММ гггг-дд ММ гггг» — один раз, Off — выключено, пусто — как в Mobius. Действует со следующего запуска гейма.</div>
     <div class="cal-row cal-head"><div></div><div class="cal-months">${(window.L2I18N?.lang === 'en' ? 'JFMAMJJASOND' : 'ЯФМАМИИАСОНД').split('').map((c) => `<span>${c}</span>`).join('')}</div><div></div></div>` : '<p class="phint">Изменения расписания применяются после перезапуска сервера.</p>'}
-    ${rows}${team ? `${tvtCard(r)}<details class="tvt-other"><summary>Общие правила PvP, Deathmatch и CtF</summary>${pvp}</details>` : pvp ? `<div class="mode-group">PvP-ивенты</div>${pvp}` : ''}${elp ? `<div class="mode-group">Нашествие эльпи</div>${elp}` : ''}
+    ${rows}${team.length ? `${team.map((ev) => tvtCard(r, ev)).join('')}<details class="tvt-other"><summary>${team.length > 1 ? 'Общие правила PvP' : 'Общие правила PvP, Deathmatch и CtF'}</summary>${pvp}</details>` : pvp ? `<div class="mode-group">PvP-ивенты</div>${pvp}` : ''}${town}
     <div class="cal-foot"><span class="cal-state" id="calState"></span><button class="sbtn" id="calReset" disabled>Отменить</button><button class="sbtn primary" id="calSave" disabled>${esc(r.events.length ? 'Сохранить календарь' : 'Сохранить расписание')}</button></div>`;
   host.querySelector('.cal-card')?.remove();
   host.appendChild(card);
   const inputs = [...card.querySelectorAll('[data-cal]')];
   inputs.filter(i => i.closest('.cal-row')).forEach((i) => { i.setAttribute('aria-label', i.closest('.cal-row').querySelector('.cal-name').childNodes[0].textContent); });
-  const updateTvt = team && bindTvt(card, r, id);
+  const updateTvt = team.length ? bindTvt(card, r, id) : null;
+  // Ближайший старт мирного ивента и что ему помешает. Участников набирать не надо: хватает одного игрока.
+  const updateTown = () => card.querySelectorAll('[data-town]').forEach((box) => {
+    const ev = box.dataset.town;
+    const raw = (key) => card.querySelector(`[data-cal="${ev}${key}"]`)?.value.trim() ?? r.pvp[ev + key]?.value ?? '';
+    const pattern = raw('Schedule'), next = pattern && tvtNext(pattern), enabled = /^true$/i.test(r.pvp[ev]?.value || '');
+    const line = (text) => { const p = document.createElement('div'); p.textContent = text; return p; };
+    const parts = [townForecast(pattern, enabled, next, (+raw('RegistrationMinutes') || 0) + (+raw('Minutes') || 0))];
+    if (enabled && next) {
+      const when = line('Ближайший старт: '), b = document.createElement('b');
+      b.textContent = new Intl.DateTimeFormat(window.L2I18N?.lang === 'en' ? 'en-GB' : 'ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(next);
+      when.append(b);
+      box.replaceChildren(when, line(/^false$/i.test(raw('OnlyWithPlayers')) ? 'Начнётся и без игроков в мире.' : 'Без игрока в мире старт пропускается. Хватает одного, набирать участников не нужно.'), ...parts.filter(Boolean).map(line));
+    } else box.replaceChildren(...parts.filter(Boolean).map(line));
+  });
   const draft = calendarDrafts[id] ||= {};
   let saving = false;
   inputs.forEach((i) => { if (i.dataset.cal in draft) i.value = draft[i.dataset.cal]; });
@@ -1623,10 +1708,11 @@ async function renderCalendar(host, id, section = 'all') {
       if (isWin && ok) i.previousElementSibling.outerHTML = calBar(i.value.trim());
     });
     if (updateTvt) updateTvt();
+    updateTown();
     const n = changed().length;
     card.querySelector('#calSave').disabled = saving || !n || bad > 0;
     card.querySelector('#calReset').disabled = !n;
-    card.querySelector('#calState').textContent = bad ? (team ? 'Проверьте выделенные поля.' : `ошибок в окнах: ${bad}`) : n ? `изменено: ${n}` : '';
+    card.querySelector('#calState').textContent = bad ? (team.length ? 'Проверьте выделенные поля.' : `ошибок в окнах: ${bad}`) : n ? `изменено: ${n}` : '';
   };
   inputs.forEach((i) => (i.oninput = i.onchange = sync));
   sync();
@@ -1861,7 +1947,7 @@ async function askClose() {
   if (!running && !alone) return closeAs('exit');
   const gm = running && last.running === running && last.components ? last.components.game : null;
   const up = gm && gm.uptime_s ? ` ${fmtUptime(gm.uptime_s)}` : '';
-  $('closeText').textContent = alone ? `${alone.engine} работает без сервера. Куда деть L2Hub?` : `${byId(running)?.name || running} работает${up}. Куда деть L2Hub?`;
+  $('closeText').textContent = alone ? `${alone.engine} работает без сервера. Куда деть L2Hub?` : `${nameOf(running)} работает${up}. Куда деть L2Hub?`;
   $('cmRemember').checked = false;
   $('closeModal').classList.add('on');
 }

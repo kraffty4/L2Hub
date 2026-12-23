@@ -1299,7 +1299,7 @@
 -		}
 -
 -		PhantomCompat.joinClan(requestor, phantom, pledgeType);
--		ThreadPool.execute(phantom::storeMe);
+-		ThreadPool.execute(() -> PhantomCompat.store(phantom));
 -		// Приветствие — в клан-чат: его видят все соклановцы в сети.
 -		PhantomChat.getInstance().clanEvent(phantom, requestor, clan, "CLAN_JOIN", answer.what, answer.fallback, SAY_GAP);
 +	public void onInvited(Player requestor, Player phantom, int pledgeType)
@@ -1346,7 +1346,7 @@
 +			}
 +
 +			PhantomCompat.joinClan(requestor, phantom, pledgeType);
-+			ThreadPool.execute(phantom::storeMe);
++			ThreadPool.execute(() -> PhantomCompat.store(phantom));
 +			// Приветствие — в клан-чат: его видят все соклановцы в сети.
 +			PhantomChat.getInstance().clanEvent(phantom, requestor, clan, "CLAN_JOIN", answer.what, answer.fallback, SAY_GAP);
 +		}
@@ -1844,7 +1844,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  		{
  			return;
 @@ -2472,7 +2422,7 @@
- 		for (Integer skillId : phantom.getAutoUseSettings().getAutoSkills())
+ 		for (Integer skillId : PhantomStyle.attacks(phantom, phantom.getAutoUseSettings().getAutoSkills()))
  		{
  			final Skill skill = phantom.getKnownSkill(skillId);
 -			if ((skill == null) || phantom.isSkillDisabled(skill) || (phantom.getCurrentMp() < (skill.getMpInitialConsume() + skill.getMpConsume())) || !inCastRange(phantom, skill, enemy) || !skill.checkCondition(phantom, enemy, false))
@@ -1921,7 +1921,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  	 * @param name имя напарника (без учёта регистра)
 --- a/java/org/l2jmobius/gameserver/managers/phantom/PhantomEvents.java
 +++ b/java/org/l2jmobius/gameserver/managers/phantom/PhantomEvents.java
-@@ -144,6 +144,11 @@
+@@ -162,6 +162,11 @@ public final class PhantomEvents
  	 * @param now текущее время
  	 */
  	synchronized void control(List<Player> hunting, long now)
@@ -1933,10 +1933,10 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  	{
  		if (!PhantomHuntersConfig.HUNTER_PVP_EVENTS)
  		{
-@@ -158,7 +163,9 @@
+@@ -176,7 +181,9 @@ public final class PhantomEvents
  		}
  
- 		final int limit = "TvT".equals(name) ? _tvtLimit : -1;
+ 		final int limit = getLimit(name);
 -		final int maximum = limit < 0 ? PhantomHuntersConfig.HUNTER_PVP_EVENT_MAX : limit;
 +		// TvT has its own population limit; Deathmatch and CtF keep their existing limit.
 +		final int eventMax = "TvT".equals(name) ? PhantomHuntersConfig.HUNTER_TVT_EVENT_MAX : PhantomHuntersConfig.HUNTER_PVP_EVENT_MAX;
@@ -1944,7 +1944,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  		int registered = 0;
  		for (Player player : World.getPlayers())
  		{
-@@ -167,7 +174,11 @@
+@@ -185,7 +192,11 @@ public final class PhantomEvents
  				registered++;
  			}
  		}
@@ -1957,7 +1957,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  		Collections.shuffle(candidates);
  		for (Player hunter : candidates)
  		{
-@@ -185,6 +196,8 @@
+@@ -203,6 +214,8 @@ public final class PhantomEvents
  			{
  				continue;
  			}
@@ -1966,7 +1966,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  			script.notifyEvent("Participate", manager, hunter);
  			if (hunter.isRegisteredOnEvent())
  			{
-@@ -194,11 +207,35 @@
+@@ -212,11 +225,35 @@ public final class PhantomEvents
  				hunter.addListener(score.listener);
  				_participants.put(hunter.getObjectId(), score);
  				LOGGER.info(getClass().getSimpleName() + ": " + hunter.getName() + " (" + hunter.getLevel() + ") registers for " + name + " (" + registered + " hunters).");
@@ -2004,13 +2004,13 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  		}
  	}
  
-@@ -252,40 +289,30 @@
+@@ -270,40 +307,30 @@ public final class PhantomEvents
  	 */
  	public boolean isBusy(Player player)
  	{
--		return PhantomClanInvite.getInstance().pending(player) || player.isRegisteredOnEvent() || player.isOnEvent() || PhantomSiege.getInstance().inBattle(player);
+-		return PhantomClanInvite.getInstance().pending(player) || player.isRegisteredOnEvent() || player.isOnEvent() || PhantomSiege.getInstance().inBattle(player) || PhantomFishing.busy(player);
 +		return ClanPartyPriority.pending(player) || PhantomClanInvite.getInstance().pending(player)
-+			|| player.isRegisteredOnEvent() || player.isOnEvent() || PhantomSiege.getInstance().inBattle(player);
++			|| player.isRegisteredOnEvent() || player.isOnEvent() || PhantomSiege.getInstance().inBattle(player) || PhantomFishing.busy(player);
  	}
  
  	/**
@@ -2748,7 +2748,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
 -		if ((phantom != null) && !phantom.getName().equals(template.getName()))
 -		{
 -			phantom.setName(template.getName());
--			phantom.storeMe();
+-			PhantomCompat.store(phantom);
 -			if (findCharId(template.getName()) != charId)
 -			{
 -				phantom.setName(previousName);
@@ -2765,7 +2765,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
 +        if(phantom!=null&&!PersonalCompanionNames.remember(template.getName(),charId,phantom.getName()))return null;
 +        if(phantom!=null&&!phantom.getName().equals(template.getName())){
 +            phantom.setName(template.getName());
-+            phantom.storeMe();
++            PhantomCompat.store(phantom);
 +            if(findCharId(template.getName())!=charId){
 +                phantom.setName(previousName);
 +                CharInfoTable.getInstance().addName(phantom);
@@ -2789,15 +2789,10 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  	/**
 --- a/java/org/l2jmobius/gameserver/managers/phantom/PhantomOlympiad.java
 +++ b/java/org/l2jmobius/gameserver/managers/phantom/PhantomOlympiad.java
-@@ -177,10 +177,23 @@ public final class PhantomOlympiad
- 			{
- 				continue;
- 			}
-+			if (ClanPartyPriority.pending(hunter)) continue;
- 			if (PhantomCompat.olympiadRegister(hunter))
- 			{
+@@ -202,6 +202,18 @@ public final class PhantomOlympiad
+ 				}
  				registered++;
- 				LOGGER.info(getClass().getSimpleName() + ": " + hunter.getName() + " (" + hunter.getLevel() + ") registers for the Olympiad (" + registered + " hunters).");
+ 				LOGGER.info(getClass().getSimpleName() + ": " + hunter.getName() + " (" + hunter.getLevel() + ") registers for the Olympiad" + (own ? ", class match" : "") + ((own ? sameClass && (rivalQueue == PhantomOlympiadQueueModel.CLASSED) : rivalQueue == PhantomOlympiadQueueModel.OPEN) ? ", seeks a rematch with " + rival.getName() : "") + " (" + registered + " hunters).");
 +				try
 +				{
 +					if ((Rnd.get(100) < 15) && PhantomBanter.audience(hunter) && PhantomQuiet.getInstance().allowed(hunter, "verified:oly-register", now))
@@ -2813,7 +2808,15 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  			}
  		}
  	}
-@@ -210,84 +223,58 @@ public final class PhantomOlympiad
+@@ -209,6 +221,7 @@ public final class PhantomOlympiad
+ 	/** Может записаться сейчас. */
+ 	private static boolean ready(Player hunter, long now)
+ 	{
++		if (ClanPartyPriority.pending(hunter)) return false;
+ 		if (!hunter.isNoble() || hunter.isInOlympiadMode() || PhantomCompat.olympiadRegistered(hunter) || PhantomEvents.getInstance().isBusy(hunter) || (PhantomRaid.getInstance().raidOf(hunter) != null))
+ 		{
+ 			return false;
+@@ -323,84 +336,58 @@ public final class PhantomOlympiad
  	{
  		if (!player.isInOlympiadMode())
  		{
@@ -2845,15 +2848,15 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
 +			else _stadium.putIfAbsent(player.getObjectId(), PREPARED);
  		}
 -		if (!player.isOlympiadStart() || player.isDead() || player.isTeleporting() || (!fixes && player.isCastingNow()))
+-		{
+-			return PhantomEvents.Drive.FIGHTS;
+-		}
+-		if (fixes)
 +		if (player.isDead() || player.isTeleporting()) return PhantomEvents.Drive.FIGHTS;
 +		if (player.isFakeDeath()) { player.stopFakeDeath(true); return PhantomEvents.Drive.FIGHTS; }
 +		if (player.isSitting()) { player.standUp(); return PhantomEvents.Drive.FIGHTS; }
 +		if (!player.isOlympiadStart())
  		{
--			return PhantomEvents.Drive.FIGHTS;
--		}
--		if (fixes)
--		{
 -			// Сидящему и лежащему атака не дойдёт: сперва встать (раздел 4.119). Слуга бьёт соперника, даже пока хозяин кастует.
 -			if (player.isFakeDeath())
 -			{
@@ -3101,7 +3104,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  		{
  			// Намерение могло остаться от чужого каста (атака напарника, цель пропала): тогда отсчёт начинается здесь.
  			if (state.castSince == 0)
-@@ -405,18 +407,24 @@
+@@ -405,23 +407,29 @@
  				phantom.abortCast();
  				phantom.getAI().setIntentionActive();
  				state.castSince = 0;
@@ -3114,6 +3117,11 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  		}
  		state.castSince = 0;
 +		if (phantom.getAI().getIntention() == Intention.CAST) phantom.getAI().setIntentionActive();
+ 		// Велено стоять, а он ещё идёт следом: после каста ИИ возвращает прежнее намерение, и до hold() дело не дойдёт, пока есть кого лечить.
+ 		if ((phantom.getAI().getIntention() == Intention.FOLLOW) && PhantomCompanionManager.getInstance().stays(phantom))
+ 		{
+ 			phantom.getAI().setIntentionActive();
+ 		}
  
  		if (orders(state, phantom, now))
  		{
@@ -3154,14 +3162,14 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  				}
  			}
  		}
- 		if (rest(state, phantom, owner, danger, urgent, now))
+ 		if (rest(state, phantom, owner, danger, urgent || stillHurt(phantom, role, members), now))
  		{
 +			return local.l2.PartyDiagnostics.end(true);
 +		}
 +
 +		if (role == PhantomTemplate.Role.HEALER)
 +		{
-+			return local.l2.PartyDiagnostics.end(healNormally(state, phantom, members, now) || (profession == null ? buff(state, phantom, members, now) : routineBuffs(phantom, profession, now)));
++			return local.l2.PartyDiagnostics.end(healNormally(state, phantom, members, now) || (profession == null ? healerBuffs(state, phantom, members, danger, now) : routineBuffs(phantom, profession, now)));
 +		}
 +		return local.l2.PartyDiagnostics.end(buff(state, phantom, members, now));
 +	}
@@ -3186,7 +3194,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
 -
 -		if (role == PhantomTemplate.Role.HEALER)
 -		{
--			return healNormally(state, phantom, members, now) || routineBuffs(phantom, profession, now);
+-			return healNormally(state, phantom, members, now) || (profession == null ? healerBuffs(state, phantom, members, danger, now) : routineBuffs(phantom, profession, now));
 -		}
 -		return buff(state, phantom, members, now);
 -	}
@@ -3213,7 +3221,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  
 @@ -905,7 +916,7 @@
  					state.resTarget = 0;
- 					partySay(phantom, "ресаю " + dead.getName());
+ 					sayRes(state, phantom, dead, now);
  				}
 -				return true;
 +				{ boolean epilogueResult = true; local.l2.PartyDiagnostics.branch(epilogueResult, "orders"); return epilogueResult; }
@@ -3251,12 +3259,13 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  	{
  		final boolean profession = (professionTemplate(phantom) != null) && !X10World.inPveEvent(phantom);
  		final PendingRecovery pending = profession ? PhantomCompat.professionPendingRecovery(phantom) : PendingRecovery.NONE;
-@@ -978,7 +996,7 @@
+@@ -978,8 +996,8 @@
  		{
  			if (member.isDead())
  			{
--				if ((dead == null) && !member.isReviveRequested())
-+				if ((dead == null) && !member.isReviveRequested() && !SupportResurrection.inProgress(member))
+ 				// До кого не дойти, того и не занимает: труп поднимет другой.
+-				if ((dead == null) && !member.isReviveRequested() && reachable(state, phantom, member, now))
++				if ((dead == null) && !member.isReviveRequested() && !SupportResurrection.inProgress(member) && reachable(state, phantom, member, now))
  				{
  					dead = member;
  				}
@@ -3282,7 +3291,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
 -			}
 -		}
 -
--		if ((worst != null) && (worstHp < 35) && castFirst(state, phantom, FAST_HEALS, null, worst, now))
+-		if ((worst != null) && (worstHp < 50) && castFirst(state, phantom, FAST_HEALS, null, worst, now))
 -		{
 -			return true;
 -		}
@@ -3325,12 +3334,12 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
 @@ -1053,22 +1071,22 @@
  			if (cast(state, phantom, res, dead, now))
  			{
- 				partySay(phantom, "ресаю " + dead.getName());
+ 				sayRes(state, phantom, dead, now);
 -				return true;
 -			}
 -		}
 -
--		if ((worst != null) && (worstHp < 75))
+-		if ((worst != null) && (worstHp < 85))
 +				{ boolean epilogueResult = true; local.l2.PartyDiagnostics.branch(epilogueResult, "heal"); return epilogueResult; }
 +			}
 +		}
@@ -3362,7 +3371,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
 @@ -1077,19 +1095,19 @@
  			if (cast(state, phantom, res, dead, now))
  			{
- 				partySay(phantom, "ресаю " + dead.getName());
+ 				sayRes(state, phantom, dead, now);
 -				return true;
 +				{ boolean epilogueResult = true; local.l2.PartyDiagnostics.branch(epilogueResult, "heal"); return epilogueResult; }
  			}
@@ -3376,7 +3385,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  		}
  
  		// Elven Elder и Shillien Elder (мысль автора 2026-10-21): лечить нечего — держат ману пати.
- 		final Player drained = drained(phantom, members);
+ 		final Player drained = drained(state, phantom, members, now);
 -		return (drained != null) && cast(state, phantom, usable(phantom, RECHARGE), drained, now);
 +		{ boolean epilogueResult = allowRecharge && (drained != null) && cast(state, phantom, usable(phantom, RECHARGE), drained, now); local.l2.PartyDiagnostics.branch(epilogueResult, "heal"); return epilogueResult; }
  	}
@@ -3427,7 +3436,7 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  	}
  
  	// ---------- Общее ----------
-@@ -1553,8 +1571,20 @@
+@@ -1553,8 +1571,23 @@
  			return true;
  		}
  
@@ -3436,15 +3445,18 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
 +		final Creature actualTarget = PhantomCompat.isSelfTarget(skill) ? phantom : target;
 +		if (actualTarget == null) return false;
 +		final int range = phantom.getMagicalAttackRange(skill);
-+		if ((actualTarget != phantom) && (range >= 0) &&
-+			(!PhantomCompanionManager.inReach(phantom, actualTarget, range) || !org.l2jmobius.gameserver.geoengine.GeoEngine.getInstance().canSeeTarget(phantom, actualTarget)))
++		final boolean seen = (actualTarget == phantom) || org.l2jmobius.gameserver.geoengine.GeoEngine.getInstance().canSeeTarget(phantom, actualTarget);
++		if ((actualTarget != phantom) && (range >= 0) && (!PhantomCompanionManager.inReach(phantom, actualTarget, range) || !seen))
 +		{
++			// Told to stay: not around a corner. An unreachable ally (cliff, fence) gets a limited walk, then the others have their turn.
++			if ((!seen && PhantomCompanionManager.getInstance().stays(phantom)) || !aroundCorner(state, seen ? -actualTarget.getObjectId() : actualTarget.getObjectId(), now)) return false;
 +			// Move explicitly; queued PlayerAI CAST requests could block all support for ten seconds.
 +			phantom.setRunning();
 +			phantom.getAI().setIntentionFollow(actualTarget);
 +			state.castSince = 0;
 +			return true;
 +		}
++		state.corners.remove(-actualTarget.getObjectId());
 +		phantom.setTarget(actualTarget);
 +		if (SupportResurrection.useMagic(phantom, skill, actualTarget))
  		{

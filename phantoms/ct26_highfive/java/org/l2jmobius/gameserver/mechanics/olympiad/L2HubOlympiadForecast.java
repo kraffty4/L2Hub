@@ -26,9 +26,17 @@ public final class L2HubOlympiadForecast
 			final long until = olympiad.getMillisToCompEnd();
 			final long cycle = olympiad.getMillisToOlympiadEnd();
 			final long duration = OlympiadConfig.OLYMPIAD_CPERIOD;
-			if (olympiad.isOlympiadEnd() || (until <= 0) || (duration <= 600000) || (until - duration >= cycle) || (cycle <= 0))
+			// Сезон: конец, условие геройства; после него — сутки у монументов.
+			final String season = "{\"observed\":" + now + ",\"minMatches\":" + Math.max(1, OlympiadConfig.OLYMPIAD_MIN_MATCHES);
+			if (olympiad.isOlympiadEnd())
 			{
-				return "null";
+				return season + ",\"validationEnd\":" + (now + Math.max(0, olympiad.getMillisToValidationEnd())) + "}";
+			}
+			// getMillisToOlympiadEnd у прошедшего срока отрицательный: сервер был выключен, итог — через минуту после старта (L2HubOlympiadSeason).
+			final String ending = season + ",\"seasonEnd\":" + (now + cycle);
+			if ((until <= 0) || (duration <= 600000) || (until - duration >= cycle) || (cycle <= 0))
+			{
+				return ending + "}";
 			}
 			final boolean active = olympiad.inCompPeriod();
 			final OlympiadManager manager = OlympiadManager.getInstance();
@@ -41,7 +49,7 @@ public final class L2HubOlympiadForecast
 				}
 			}
 			// Очереди не складываем. В классовой нужен один класс, в 3×3 учитываются целые команды.
-			return "{\"observed\":" + now + ",\"active\":" + active
+			return ending + ",\"active\":" + active
 				+ ",\"start\":" + (now + until - duration)
 				+ ",\"close\":" + (now + Math.min(until - 600000, cycle))
 				+ ",\"end\":" + (now + Math.min(until, cycle))

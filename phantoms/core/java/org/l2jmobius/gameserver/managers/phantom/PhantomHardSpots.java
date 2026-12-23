@@ -58,15 +58,30 @@ final class PhantomHardSpots
 		private static final long CHECK_INTERVAL = 4000;
 		private static final long STEP_INTERVAL = 8000;
 		private static final long QUIET = 12000;
+		/** На 500 единиц хватает и медленному; застрял — дальше обычный бой. */
+		private static final long HOLD = 5000;
 		private long _nextCheck;
 		private long _quietSince;
+		private long _holdUntil;
 		private int _steps;
 
 		void reset()
 		{
+			_holdUntil = 0;
 			_nextCheck = 0;
 			_quietSince = 0;
 			_steps = 0;
+		}
+
+		/** Ещё отходит: автобой пока не включать. Дошёл, остановлен или вышло время — бой как обычно. */
+		boolean holds(boolean moving, long now)
+		{
+			if (!moving || (now >= _holdUntil))
+			{
+				_holdUntil = 0;
+				return false;
+			}
+			return true;
 		}
 
 		Location step(Player player, boolean inCombat, long now)
@@ -94,6 +109,7 @@ final class PhantomHardSpots
 			if (away != null)
 			{
 				_steps++;
+				_holdUntil = now + HOLD;
 			}
 			return away;
 		}

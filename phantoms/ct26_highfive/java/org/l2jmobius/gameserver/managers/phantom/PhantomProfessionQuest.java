@@ -659,7 +659,7 @@ public final class PhantomProfessionQuest
 	/**
 	 * Разговор, как у игрока: {@code onTalk}, потом ссылки этого квеста из html по очереди, пока они есть.
 	 */
-	private static void talk(Quest quest, Npc npc, Player player)
+	static void talk(Quest quest, Npc npc, Player player)
 	{
 		talk(quest, npc, player, null, null);
 	}

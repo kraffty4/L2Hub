@@ -90,7 +90,9 @@ html[data-theme="gray2000"] {
   :is(.modal, .menu, .toast) { border-color: transparent; box-shadow: var(--bev), 2px 2px 0 rgba(0, 0, 0, .35); }
   /* Выбранное — тёмно-синее с белым */
   :is(.chron.sel, .fileb.on, .pnav button.on, .mcard.on, .menu button:hover) { background: #0a246a; border-color: transparent; color: #fff; }
-  :is(.chron.sel, .fileb.on, .pnav button.on, .mcard.on, .menu button:hover) :is(.n, .m, .c, b, small) { color: #fff; }
+  :is(.chron.sel, .fileb.on, .pnav button.on, .mcard.on, .menu button:hover) :is(.n, .m, .c, .badge, b, small, span) { color: #fff; }
+  /* Предупреждения текстом: чистый --warn на сером бледный */
+  :is(#netChrons .warnc, .warnc, .check em, .check .ic.warn, .hint) { color: var(--warn-text); }
   .rail { box-shadow: inset -1px 0 0 #fff; }
   .rail button.on { background: #c4c0b8; box-shadow: var(--sunken); color: #000; }
   .rail button.on::before { display: none; }
@@ -144,6 +146,9 @@ html[data-theme="hill2001"] {
   .pnav button.on { background: #fff; border-color: transparent; color: #0b3fa0; font-weight: 700; }
   :is(.group > h3, .card h3, .ocard h3) { color: #215dc6; font-weight: 700; }
   :is(.ctab, .tab).on { border-top: 3px solid #e8912d; }
+  /* Текст состояний: чистые --warn и --ok на бежевом бледные */
+  :is(#netChrons .warnc, .warnc, .check em, .check .ic.warn, .hint) { color: var(--warn-text); }
+  :is(#netChrons .yes, .yes, .check .ic.ok, .ok-text, .way-on, .meta .live, .cost.free, .progress7 .ready) { color: color-mix(in srgb, var(--ok) 60%, var(--text)); }
   .sbtn { border: 1px solid #003c74; border-radius: 3px; background: linear-gradient(180deg, #fff, #ecebe0 85%, #d6d0c5); color: #000; }
   .sbtn:hover { box-shadow: inset 0 0 0 2px #f9c95c; }
   .sbtn.primary { box-shadow: inset 0 0 0 2px #cee7ff; font-weight: 400; }

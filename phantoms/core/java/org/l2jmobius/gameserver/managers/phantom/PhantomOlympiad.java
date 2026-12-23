@@ -2,12 +2,15 @@ package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
 
 import org.l2jmobius.commons.util.Rnd;
+import org.l2jmobius.gameserver.config.OlympiadConfig;
 import org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig;
 import org.l2jmobius.gameserver.data.xml.MapRegionData;
 import org.l2jmobius.gameserver.data.xml.SkillData;
@@ -26,6 +29,7 @@ import org.l2jmobius.gameserver.taskmanagers.AutoUseTaskManager;
  * L2Hub: охотники на олимпиаде (docs/PHANTOMS.md, раздел 4.39; {@code HunterOlympiad} в PhantomHunters.ini) — «стать героем» в одиночку, когда соперники — охотники.
  * <ul>
  * <li>дворянство — охотник с {@code HunterOlympiadLevel} (76: к нему у охотника уже третья профа) становится дворянином, как после квеста;</li>
+ * <li>бои по классу и 3×3 — {@code HunterOlympiadClassed}, {@code HunterOlympiadTeams} (раздел 4.196, {@link PhantomOlympiadQueueModel}); кто метит в герои — {@link PhantomHeroDream};</li>
  * <li>запись — в часы соревнований ({@code Olympiad.inCompPeriod}) раз в минуту дворяне с кача записываются на матч без класса, тем же путём, что игрок у менеджера
  * ({@link PhantomCompat#olympiadRegister}), шанс — {@code HunterOlympiadChance} × вспыльчивость, не больше {@code HunterOlympiadMax};</li>
  * <li>бой — на стадионе (матч ведёт Mobius: телепорт, отсчёт, итог, очки, герои периода): соперник по матчу дальше {@value #ENGAGE_RANGE} — бежать к нему,
@@ -51,6 +55,8 @@ public final class PhantomOlympiad
 	private static final long PREPARED = 0;
 	/** Ждущий матча проверяет, в городе ли он, не чаще раза в столько. */
 	private static final long AWAIT_RETRY = 10000;
+	/** Не дождался боя по классу или 3×3 за столько — выходит из очереди и пробует снова, хоть бы и общую. */
+	private static final long QUEUE_PATIENCE = 900000;
 	/** Баффер арены ({@code OlympiadManagerLink.ALLOWED_BUFFS}), скилл и уровень: Acumen, Empower, Concentration, Wind Walk, Berserker Spirit. */
 	private static final int[][] MAGE_BUFFS =
 	{
@@ -106,6 +112,8 @@ public final class PhantomOlympiad
 	private final Map<Integer, Long> _stadium = new ConcurrentHashMap<>();
 	/** Пара подобрана, ждёт телепорта: когда последний раз проверял, в городе ли. */
 	private final Map<Integer, Long> _awaiting = new ConcurrentHashMap<>();
+	/** Кто и когда встал в очередь класса или 3×3: там можно не дождаться никого. */
+	private final Map<Integer, Long> _queued = new ConcurrentHashMap<>();
 
 	private PhantomOlympiad()
 	{
@@ -141,6 +149,7 @@ public final class PhantomOlympiad
 			return;
 		}
 
+		leaveStaleQueues(now);
 		int registered = 0;
 		for (Player player : World.getPlayers())
 		{
@@ -150,39 +159,139 @@ public final class PhantomOlympiad
 				registered++;
 			}
 		}
-		final List<Player> candidates = new ArrayList<>(hunting);
+		final List<Player> candidates = new ArrayList<>();
+		final Map<Integer, Integer> classes = new HashMap<>();
+		for (Player hunter : hunting)
+		{
+			if (ready(hunter, now))
+			{
+				candidates.add(hunter);
+				classes.merge(hunter.getBaseClass(), 1, Integer::sum);
+			}
+		}
 		Collections.shuffle(candidates);
+		// Метящие в герои (PhantomHeroDream) — первыми: мест на Олимпиаде мало.
+		candidates.sort(Comparator.comparing(hunter -> !PhantomHeroDream.dreams(hunter)));
+		registered += registerTeams(candidates, PhantomHuntersConfig.HUNTER_OLYMPIAD_MAX - registered, now);
 		for (Player hunter : candidates)
 		{
 			if (registered >= PhantomHuntersConfig.HUNTER_OLYMPIAD_MAX)
 			{
 				break;
 			}
-			if (!hunter.isNoble() || hunter.isInOlympiadMode() || PhantomCompat.olympiadRegistered(hunter) || PhantomEvents.getInstance().isBusy(hunter) || (PhantomRaid.getInstance().raidOf(hunter) != null))
-			{
-				continue;
-			}
-			// Дворянство даётся по уровню, а профу охотник покупает сам: без неё и без оружия на стадион незачем.
-			if (PhantomHuntersConfig.HUNTER_COMBAT_FIXES && ((hunter.getPlayerClass().level() < 3) || (hunter.getActiveWeaponInstance() == null)))
-			{
-				continue;
-			}
 			final PhantomTemplate template = PhantomData.getInstance().getTemplate(hunter.getName());
-			// Победитель периода сначала забирает геройство у монумента (PhantomHeroClaim), а потом снова записывается.
-			if (PhantomHeroClaim.wantsTown(hunter, template, now))
+			if (!PhantomHeroDream.dreams(hunter) && (Rnd.get(100.0) >= (PhantomHuntersConfig.HUNTER_OLYMPIAD_CHANCE * (template != null ? template.getTemper() : 1))))
 			{
 				continue;
 			}
-			if (Rnd.get(100.0) >= (PhantomHuntersConfig.HUNTER_OLYMPIAD_CHANCE * (template != null ? template.getTemper() : 1)))
+			final Player rival = PhantomHeroDream.getInstance().rival(hunter);
+			final int rivalQueue = PhantomHeroDream.getInstance().rivalQueue(hunter);
+			final boolean sameClass = (rival != null) && (rival.getBaseClass() == hunter.getBaseClass());
+			final boolean classed = PhantomOlympiadQueueModel.classed(PhantomHuntersConfig.HUNTER_OLYMPIAD_CLASSED, PhantomCompat.olympiadClassQueue(hunter.getBaseClass()), classes.getOrDefault(hunter.getBaseClass(), 1), OlympiadConfig.OLYMPIAD_CLASSED, rivalQueue, sameClass, Rnd.get(100));
+			// Бои по классу на этой неделе кончились — остаются общие.
+			final boolean own = classed && PhantomCompat.olympiadRegister(hunter, true);
+			if (own || PhantomCompat.olympiadRegister(hunter, false))
 			{
-				continue;
-			}
-			if (PhantomCompat.olympiadRegister(hunter))
-			{
+				if (own)
+				{
+					_queued.put(hunter.getObjectId(), now);
+				}
+				else
+				{
+					_queued.remove(hunter.getObjectId());
+				}
 				registered++;
-				LOGGER.info(getClass().getSimpleName() + ": " + hunter.getName() + " (" + hunter.getLevel() + ") registers for the Olympiad (" + registered + " hunters).");
+				LOGGER.info(getClass().getSimpleName() + ": " + hunter.getName() + " (" + hunter.getLevel() + ") registers for the Olympiad" + (own ? ", class match" : "") + ((own ? sameClass && (rivalQueue == PhantomOlympiadQueueModel.CLASSED) : rivalQueue == PhantomOlympiadQueueModel.OPEN) ? ", seeks a rematch with " + rival.getName() : "") + " (" + registered + " hunters).");
 			}
 		}
+	}
+
+	/** Может записаться сейчас. */
+	private static boolean ready(Player hunter, long now)
+	{
+		if (!hunter.isNoble() || hunter.isInOlympiadMode() || PhantomCompat.olympiadRegistered(hunter) || PhantomEvents.getInstance().isBusy(hunter) || (PhantomRaid.getInstance().raidOf(hunter) != null))
+		{
+			return false;
+		}
+		// Дворянство даётся по уровню, а профу охотник покупает сам: без неё и без оружия на стадион незачем.
+		if (PhantomHuntersConfig.HUNTER_COMBAT_FIXES && ((hunter.getPlayerClass().level() < 3) || (hunter.getActiveWeaponInstance() == null)))
+		{
+			return false;
+		}
+		// Победитель периода сначала забирает геройство у монумента (PhantomHeroClaim), а потом снова записывается.
+		return !PhantomHeroClaim.wantsTown(hunter, PhantomData.getInstance().getTemplate(hunter.getName()), now);
+	}
+
+	/**
+	 * Бои 3×3: соперники ждущей команде, изредка — две команды охотников. Неполный набор не записывает: команды простояли бы зря.
+	 * @param candidates кто может записаться; записанных отсюда убирает
+	 * @param places сколько ещё охотников можно записать
+	 * @return сколько записал
+	 */
+	private int registerTeams(List<Player> candidates, int places, long now)
+	{
+		final int[] queue = PhantomHuntersConfig.HUNTER_OLYMPIAD_TEAMS ? PhantomCompat.olympiadTeams() : null;
+		if (queue == null)
+		{
+			return 0;
+		}
+		int registered = 0;
+		// Без очков или без боёв 3×3 на этой неделе один человек отказывает всей тройке, а метящие в герои стоят в списке первыми.
+		final List<Player> free = new ArrayList<>(candidates);
+		free.removeIf(hunter -> !PhantomCompat.olympiadTeamReady(hunter));
+		for (int left = PhantomOlympiadQueueModel.teams(queue[0], queue[1], Math.min(places, free.size()), Rnd.get(100)); left > 0; left--)
+		{
+			final List<Player> team = new ArrayList<>();
+			// Двух хилеров в тройку не берём, если есть кого.
+			for (int healers = 1; (healers <= PhantomOlympiadQueueModel.TEAM_SIZE) && (team.size() < PhantomOlympiadQueueModel.TEAM_SIZE); healers += 2)
+			{
+				for (Player hunter : free)
+				{
+					if ((team.size() < PhantomOlympiadQueueModel.TEAM_SIZE) && !team.contains(hunter) && (!healer(hunter) || (team.stream().filter(PhantomOlympiad::healer).count() < healers)))
+					{
+						team.add(hunter);
+					}
+				}
+			}
+			free.removeAll(team);
+			if ((team.size() < PhantomOlympiadQueueModel.TEAM_SIZE) || !PhantomCompat.olympiadRegisterTeam(team))
+			{
+				break;
+			}
+			candidates.removeAll(team);
+			registered += team.size();
+			team.forEach(hunter -> _queued.put(hunter.getObjectId(), now));
+			LOGGER.info(getClass().getSimpleName() + ": " + team.get(0).getName() + ", " + team.get(1).getName() + " and " + team.get(2).getName() + " register for the Olympiad, 3x3 match.");
+		}
+		return registered;
+	}
+
+	private static boolean healer(Player hunter)
+	{
+		final PhantomTemplate template = PhantomData.getInstance().getTemplate(hunter.getName());
+		return (template != null) && (template.getRole() == PhantomTemplate.Role.HEALER);
+	}
+
+	/** Очереди класса и 3×3 могут не набраться весь вечер: заждавшийся выходит. */
+	private void leaveStaleQueues(long now)
+	{
+		_queued.entrySet().removeIf(entry ->
+		{
+			final Player hunter = World.getPlayer(entry.getKey());
+			if ((hunter == null) || (PhantomCompat.olympiadQueue(hunter) == PhantomOlympiadQueueModel.NONE))
+			{
+				return true;
+			}
+			if ((now - entry.getValue()) < QUEUE_PATIENCE)
+			{
+				return false;
+			}
+			if (PhantomCompat.olympiadUnregister(hunter))
+			{
+				LOGGER.info(getClass().getSimpleName() + ": " + hunter.getName() + " leaves the Olympiad queue: no opponents for " + (QUEUE_PATIENCE / 60000) + " minutes.");
+			}
+			return true;
+		});
 	}
 
 	/**
@@ -202,6 +311,14 @@ public final class PhantomOlympiad
 		synchronized (OlympiadStartKick.lockFor(player.getObjectId()))
 		{
 			if (!OlympiadActionPace.allowDecision(player, now)) return PhantomEvents.Drive.FIGHTS;
+			if (player.isInOlympiadMode())
+			{
+				PhantomHeroDream.getInstance().onStadium(player, opponent(player));
+			}
+			else
+			{
+				PhantomHeroDream.getInstance().offStadium(player);
+			}
 			return driveLocked(player, template, now);
 		}
 	}
@@ -343,8 +460,10 @@ public final class PhantomOlympiad
 		PhantomHunterOutfit.olympiadSetup(player);
 		// Пять бафов, как даёт баффер арены. Счётчик живого игрока не тратим: к NPC фантом не ходит, а на Classic и Essence счётчика нет.
 		int buffs = 0;
-		for (int[] buff : player.isMageClass() ? MAGE_BUFFS : FIGHTER_BUFFS)
+		final Player rival = opponent(player);
+		for (int[] usual : player.isMageClass() ? MAGE_BUFFS : FIGHTER_BUFFS)
 		{
+			final int[] buff = PhantomHeroDream.getInstance().arenaBuff(player, rival, usual);
 			final Skill skill = SkillData.getInstance().getSkill(buff[0], buff[1]);
 			if (skill == null)
 			{
@@ -362,18 +481,29 @@ public final class PhantomOlympiad
 	}
 
 	/**
-	 * Соперник по матчу: тот же матч ({@code getOlympiadGameId}), другая сторона.
+	 * Соперник по матчу: тот же матч ({@code getOlympiadGameId}), другая сторона. В бою 3×3 — кого уже бьёт, иначе ближайший.
 	 */
 	private static Player opponent(Player player)
 	{
+		Player nearest = null;
+		double best = Double.MAX_VALUE;
 		for (Player other : World.getPlayers())
 		{
 			if ((other != player) && other.isInOlympiadMode() && (other.getOlympiadGameId() == player.getOlympiadGameId()) && (other.getOlympiadSide() != player.getOlympiadSide()) && !other.isDead())
 			{
-				return other;
+				if (other == player.getTarget())
+				{
+					return other;
+				}
+				final double distance = player.calculateDistance2D(other);
+				if (distance < best)
+				{
+					best = distance;
+					nearest = other;
+				}
 			}
 		}
-		return null;
+		return nearest;
 	}
 
 	private void note(Player player, String what, long now)

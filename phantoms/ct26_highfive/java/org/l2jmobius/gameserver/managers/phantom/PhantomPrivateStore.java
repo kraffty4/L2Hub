@@ -313,7 +313,8 @@ public final class PhantomPrivateStore
 			try
 			{
 				require(transfer.getAsBoolean() && created.isEmpty());
-				require((buyer.getAdena() == paid - price) && (seller.getAdena() == earned + price));
+				// Остаток смотрим у самой стопки: потрачена целиком — кошелёк может показать вторую, если их две.
+				require((cash.getCount() == paid - price) && (seller.getAdena() == earned + price));
 				for (Part part : parts)
 				{
 					final Item original = part.source();

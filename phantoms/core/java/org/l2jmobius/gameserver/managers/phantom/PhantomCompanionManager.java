@@ -289,7 +289,17 @@ public class PhantomCompanionManager
 		if (phantom == null)
 		{
 			_companions.remove(key(template.getName()));
+			if (PersonalWorldCheck.heldByPlayer(template.getName()))
+			{
+				// Имя заняли уже после старта сервера: на следующем старте напарник возьмёт свободное (PersonalCompanionNames.giveWay).
+				return tr("Имя занято персонажем игрока: ") + template.getName() + tr(". После перезапуска сервера напарник придёт под другим.");
+			}
 			return tr("Не вышло позвать ") + template.getName() + tr(", подробности — в логе сервера.");
+		}
+		final String renamed = PersonalCompanionNames.notice(owner, template.getName());
+		if (renamed != null)
+		{
+			owner.sendMessage(renamed);
 		}
 
 		if ((phantom.getParty() != null) && !isPartiedWith(owner, phantom))
@@ -641,6 +651,14 @@ public class PhantomCompanionManager
 			return;
 		}
 
+		// С этим живым не поделил добычу: пока не идёт или просит лут по очереди.
+		final String terms = hunter && PhantomNear.getInstance().isLive(requestor) ? PhantomQuarrels.getInstance().inviteTerms(requestor, phantom, type) : null;
+		if (terms != null)
+		{
+			whisper(phantom, requestor, terms);
+			return;
+		}
+
 		final Companion existing = _companions.get(key(template.getName()));
 		final Player other = existing == null ? null : World.getPlayer(existing.ownerId);
 		if ((other != null) && (other != requestor) && other.isOnline())
@@ -680,6 +698,7 @@ public class PhantomCompanionManager
 			return;
 		}
 
+		PhantomFarLife.getInstance().wake(phantom, "invite");
 		// Уровень подтягивается до уровня пригласившего (профа, скиллы и шмот собираются заново на месте).
 		Player member = phantom;
 		final int requestedLevel = template.getProfession() == null ? requestor.getLevel() : Math.max(phantom.getLevel(), requestor.getLevel());
@@ -983,6 +1002,19 @@ public class PhantomCompanionManager
 		if (!isPartiedWith(owner, phantom))
 		{
 			return "тебя позвал " + owner.getName() + ", ждёшь, когда он пригласит в пати";
+		}
+
+		final String errand = PhantomErrands.activity(phantom);
+		if (errand != null)
+		{
+			return "в пати с " + owner.getName() + ", но сейчас не рядом: " + errand;
+		}
+
+		// Нанят за адену (HunterServices).
+		final String hired = companion.hunter ? PhantomServices.activity(phantom) : null;
+		if (hired != null)
+		{
+			return "в пати с " + owner.getName() + ": " + hired;
 		}
 
 		final String where = companion.mode == Mode.STAY ? "по его приказу стоишь на месте" : companion.mode == Mode.LEAD ? "ты впереди, он идёт за тобой"
@@ -1292,6 +1324,12 @@ public class PhantomCompanionManager
 			return;
 		}
 
+		// Пати охотников вдали от всех охотится без боя (HunterFarLife, раздел 4.202).
+		if (companion.hunter && PhantomFarLife.getInstance().member(phantom, now))
+		{
+			return;
+		}
+
 		// В пати садиться некогда: банки, как у живого, и AutoUse, который их пьёт (напарнику по призыву его больше никто не включает). Только там, где есть слот маны.
 		if (PhantomCompat.hasAutoMana() && (now >= companion.nextSupply))
 		{
@@ -1338,8 +1376,28 @@ public class PhantomCompanionManager
 			companion.relevelTo = 0;
 		}
 
+		// Общий квест с живым (HunterQuestTogether): разговор у NPC, пропущенный этап, уступить добивание.
+		if (companion.hunter && PhantomQuestTogether.drive(phantom, owner, now))
+		{
+			return;
+		}
+
+		// Нанят за деньги (HunterServices): счёт сделанного.
+		if (companion.hunter)
+		{
+			PhantomServices.tick(phantom, owner, now);
+		}
+
+		// Поручение хозяина (PhantomCompanionErrands): едет за покупкой, пока не вернётся — не дерётся и не догоняет.
+		if (!companion.hunter && !profession && PhantomErrands.drive(phantom, owner, now))
+		{
+			PACES.remove(phantom.getObjectId());
+			resetFollowPosition(companion, phantom.getX(), phantom.getY());
+			return;
+		}
+
 		// В «паровозике» впереди идёт охотник, а владелец догоняет с задержкой Follow — телепорт к владельцу только совсем издалека.
-		final int catchUp = companion.mode == Mode.LEAD ? LEAD_TELEPORT : PhantomPartyConfig.PHANTOM_CATCH_UP_RANGE;
+		final int catchUp = (companion.mode == Mode.LEAD) || (companion.hunter && PhantomServices.leads(phantom)) ? LEAD_TELEPORT : PhantomPartyConfig.PHANTOM_CATCH_UP_RANGE;
 		final boolean catchUpByTeleport = !profession || (anchor.getInstanceId() == 0);
 		if (catchUpByTeleport && (companion.mode != Mode.STAY) && (phantom.calculateDistance2D(anchor) > catchUp))
 		{
@@ -1500,6 +1558,13 @@ public class PhantomCompanionManager
 		// Охотник подбирает, что лежит рядом: адену и вещи, брошенные игроком (лут с мобов по автолуту и так делит пати).
 		if (companion.hunter && pickUp(phantom))
 		{
+			return;
+		}
+
+		// Нанятый проводник идёт впереди заказчика.
+		if (companion.hunter && (companion.mode != Mode.STAY) && PhantomServices.lead(phantom, owner, now))
+		{
+			resetFollowPosition(companion, phantom.getX(), phantom.getY());
 			return;
 		}
 
@@ -1952,6 +2017,17 @@ public class PhantomCompanionManager
 			}
 		}
 
+		// Кого бить первым, перенял у живого (HunterPlayStyle): только из тех, кто уже дерётся с пати, и после цели владельца.
+		if (PhantomStyle.choosesTarget(phantom))
+		{
+			final Monster taught = PhantomStyle.pick(phantom, World.getVisibleObjectsInRange(phantom, Monster.class, PhantomPartyConfig.PHANTOM_DEFEND_RANGE).stream()
+				.filter(monster -> isEnemy(phantom, monster) && attacksUs(monster, companion, phantom, owner)).toList());
+			if (taught != null)
+			{
+				return taught;
+			}
+		}
+
 		// Своего противника держит; в «кач тут» — добивает, даже если моб бьёт не его. Цель владельца — только тот, кому она досталась.
 		final WorldObject current = phantom.getTarget();
 		if ((current instanceof Monster) && (current != ownerTarget) && isEnemy(phantom, (Monster) current) && (hunt ? !takenByOthers((Monster) current, phantom) : attacksUs((Monster) current, companion, phantom, owner)) && (owner.calculateDistance2D(current) <= leash))
@@ -1983,19 +2059,9 @@ public class PhantomCompanionManager
 		// «Кач тут»: свободный моб вокруг владельца — стоит: HUNT_RADIUS, бежит: HUNT_RUN_RADIUS (только тех, кто у него под ногами).
 		// Не РБ, не сильнее владельца больше чем на HUNT_LEVEL_UP, не чужой (бьёт не нашу пати).
 		final int radius = owner.isMoving() ? HUNT_RUN_RADIUS : HUNT_RADIUS;
-		// Последние два тика перед уходом с пустого места всегда проверяем полностью.
-		PhantomFarParty scan = null;
-		if (PhantomHuntersConfig.HUNTER_FAR_PARTY && companion.hunter && (ownerTarget == null))
-		{
-			final long now = System.currentTimeMillis();
-			if ((companion.huntEmptySince == 0) || ((now - companion.huntEmptySince) < (HUNT_EMPTY_WAIT - (2 * TICK_INTERVAL))))
-			{
-				scan = PhantomFarParty.begin(owner, phantom, now);
-			}
-		}
 		for (Monster monster : World.getVisibleObjectsInRange(owner, Monster.class, radius))
 		{
-			if ((monster == ownerTarget) || !isEnemy(phantom, monster, scan) || monster.isRaid() || (monster.getLevel() > (owner.getLevel() + HUNT_LEVEL_UP)) || takenByOthers(monster, phantom))
+			if ((monster == ownerTarget) || !isEnemy(phantom, monster) || monster.isRaid() || (monster.getLevel() > (owner.getLevel() + HUNT_LEVEL_UP)) || takenByOthers(monster, phantom))
 			{
 				continue;
 			}
@@ -2138,13 +2204,7 @@ public class PhantomCompanionManager
 
 	private static boolean isEnemy(Player phantom, Monster monster)
 	{
-		return isEnemy(phantom, monster, null);
-	}
-
-	private static boolean isEnemy(Player phantom, Monster monster, PhantomFarParty scan)
-	{
-		return !monster.isAlikeDead() && !monster.isFakePlayer() && monster.isAutoAttackable(phantom) && !monster.isInsideZone(ZoneId.PEACE) &&
-			(scan == null ? GeoEngine.getInstance().canSeeTarget(phantom, monster) : scan.visible(phantom, monster));
+		return !monster.isAlikeDead() && !monster.isFakePlayer() && monster.isAutoAttackable(phantom) && !monster.isInsideZone(ZoneId.PEACE) && GeoEngine.getInstance().canSeeTarget(phantom, monster);
 	}
 
 	/**
@@ -2469,7 +2529,7 @@ public class PhantomCompanionManager
 	 */
 	private static boolean castSkill(Player phantom, Creature enemy)
 	{
-		for (Integer skillId : phantom.getAutoUseSettings().getAutoSkills())
+		for (Integer skillId : PhantomStyle.attacks(phantom, phantom.getAutoUseSettings().getAutoSkills()))
 		{
 			final Skill skill = phantom.getKnownSkill(skillId);
 			if ((skill == null) || phantom.isSkillDisabled(skill) || (phantom.getCurrentMp() < (skill.getMpInitialConsume() + skill.getMpConsume())) || !inCastRange(phantom, skill, enemy) || !skill.checkCondition(phantom, enemy, false))
@@ -2578,7 +2638,7 @@ public class PhantomCompanionManager
 		return true;
 	}
 
-	private static void calmDown(Player phantom)
+	static void calmDown(Player phantom)
 	{
 		phantom.abortAttack();
 		phantom.setTarget(null);
@@ -2626,6 +2686,13 @@ public class PhantomCompanionManager
 		companion.lastY = phantom.getY();
 	}
 
+	/** Напарнику велено стоять на месте. */
+	boolean stays(Player phantom)
+	{
+		final Companion companion = _companions.get(key(phantom.getName()));
+		return (companion != null) && (companion.mode == Mode.STAY);
+	}
+
 	private static void hold(Companion companion, Player phantom)
 	{
 		if (companion.stayAt == null)
@@ -2633,7 +2700,9 @@ public class PhantomCompanionManager
 			companion.stayAt = new Location(phantom.getX(), phantom.getY(), phantom.getZ());
 		}
 
-		if ((phantom.calculateDistance2D(companion.stayAt) > STAY_LEASH) && !phantom.isMoving())
+		// Приказ застал на ходу за кем-то: дальше не бежит.
+		final boolean following = phantom.getAI().getIntention() == Intention.FOLLOW;
+		if (following || ((phantom.calculateDistance2D(companion.stayAt) > STAY_LEASH) && !phantom.isMoving()))
 		{
 			phantom.setRunning();
 			phantom.getAI().setIntentionMoveTo(companion.stayAt);
@@ -2912,7 +2981,7 @@ public class PhantomCompanionManager
 				first.stopAllEffects();
 				onInvited(first, partyBuffer, PartyDistributionType.FINDERS_KEEPERS);
 				Thread.sleep(AUTO_BUFF_OWNER_WAIT);
-				LOGGER.info(tag + partyBuffer.getName() + ", level " + partyBuffer.getLevel() + ", in party " + partyBuffer.isInParty() + ", put " + PhantomSupport.buffsFrom(partyBuffer, first) + " buffs on " + first.getName() + " by itself.");
+				LOGGER.info(tag + partyBuffer.getName() + ", level " + partyBuffer.getLevel() + ", in party " + partyBuffer.isInParty() + ", put " + PhantomSupport.buffsFrom(partyBuffer, first).size() + " buffs on " + first.getName() + " by itself.");
 			}
 			else
 			{

@@ -36,6 +36,7 @@
 .psub-go:hover { color: var(--gold-hi); }
 .phint { margin: 6px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
 .pabsent { margin-top: 12px; }
+.phint.bad-text { color: var(--bad-text); font-size: 12.5px; }
 
 /* Строка настройки: одна строка заметки, щелчок раскрывает заметку и показывает ключ. */
 .prow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 7px; padding: 4px 6px; margin: 0 -6px; border-bottom: 1px solid var(--line-2); }
@@ -114,6 +115,19 @@ button.prow-m { cursor: pointer; }
 .prow-ctl { display: flex; justify-content: flex-end; min-width: 0; }
 .prow-ctl .field { width: 190px; height: 26px; }
 .prow-ctl .knum { width: 96px; height: 26px; border-radius: 6px; border: 1px solid var(--line); background: var(--sunk); padding: 0 8px; }
+/* Условие поля: своя строка под ним. Невыполненное — заметно, выполненное — фоном. */
+.prow-req { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 8px; padding-bottom: 2px; font-size: 11.5px; color: var(--muted); }
+.prow-req .w-link { font-size: inherit; text-align: start; }
+.prow-req .met .w-link { color: var(--text-2); }
+.prow-req .unmet { color: var(--warn); }
+/* Поле, к которому перешли из поиска, условия или «Моих изменений». */
+.found { background: var(--sel); box-shadow: inset 2px 0 0 var(--gold); }
+.num.found { padding: 0 4px 4px 6px; border-radius: 4px; }
+.chg-v { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; font-size: 12px; color: var(--text-2); }
+.chg-v code { max-width: 26em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 11.5px var(--mono); }
+.chg-v b { font-weight: 500; color: var(--gold-hi); }
+.chg-v i { font-style: normal; color: var(--muted); }
+.prow-t code { font: 12.5px var(--mono); }
 .prow-text { display: block; margin: 4px 0 6px; }
 
 .phunters { margin: 4px 0 2px; padding: 8px 10px 9px; border: 1px solid var(--bronze); border-radius: 7px; background: var(--tile); }
@@ -139,6 +153,7 @@ button.prow-m { cursor: pointer; }
 .pfold { display: flex; align-items: center; gap: 6px; width: 100%; margin-top: 10px; padding: 5px 0; background: transparent; border: 0; border-top: 1px solid var(--line-2); color: var(--text-2); font-size: 12.5px; text-align: left; }
 .pfold svg { width: 12px; height: 12px; transform: rotate(-90deg); transition: transform .12s; flex: none; }
 .pfold.open svg { transform: none; }
+.pfold .c { color: var(--muted); font-size: 11px; }
 .pfold-body { display: none; margin-top: 6px; }
 .pfold-body.open { display: block; }
 
@@ -156,11 +171,13 @@ button.prow-m { cursor: pointer; }
 /* Прежние панели в правой колонке: она уже, чем была вся вкладка. */
 .pult .all { grid-template-columns: 190px minmax(0, 1fr); }
 .pult .files { overflow-x: hidden; }
+.pult .fileb { overflow-wrap: anywhere; }
 .pult .kv { grid-template-columns: minmax(0, 1fr) 170px 28px; }
 .pult .netgrid { padding: 12px 14px; }
 
 /* Пресеты используют те же карточки, заголовки и кнопки, что и остальной пульт. */
 .live-cards { container-type: inline-size; }
+.live-cards .mcard:last-child { grid-column: 1 / -1; min-height: 0; }
 @container (max-width: 555px) {
   .live-cards .mcard { grid-column: span 2; position: relative; }
   .live-cards b { padding-right: 48px; }
@@ -192,6 +209,8 @@ button.prow-m { cursor: pointer; }
 .wb-tabs .on, .wb-actions [aria-pressed="true"] { border-color: var(--gold); background: var(--sel); }
 .wb-keys, .world-builder code { overflow-wrap: anywhere; color: var(--muted); font-size: 11px; }
 .world-builder .live-result { overflow-wrap: anywhere; }
+.wb-untouched { margin: 10px 0; line-height: 1.6; }
+.wb-untouched .live-actions { margin-top: 6px; }
 @container (max-width: 540px) {
   .world-builder .mcards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .world-builder .mcard { flex-direction: row; align-items: center; min-height: 36px; }

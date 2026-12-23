@@ -73,7 +73,20 @@ class PhantomHunterOutfit {
     for name in ("ScrollStock", "EnchantMarketModel", "RegularBuyer"):
         code = source(name)
         world += "\n" + code[code.index("final class Phantom" + name):]
-    return SCENARIO + world
+    return SCENARIO + world + """
+class PhantomReputeModel {enum Kind {CRAFT, TRADE}}
+class PhantomRepute {
+    static boolean enabled() {return false;}
+    static boolean shuns(Player customer, Player worker, PhantomReputeModel.Kind kind) {return false;}
+    static long asking(Player customer, Player seller, long price) {return price;}
+    static void dealt(Player keeper, Player visitor, int item, long count, long price, boolean buys) {}
+}
+class PhantomMarketDeals {
+    static long spare(int store, int object, int item, long count) {return count;}
+    static boolean taken(Player shop, TradeList list, int object, int item, long count) {return false;}
+}
+class PhantomClanTrials { static PhantomClanTrials getInstance() { return new PhantomClanTrials(); } void onDeal(Player player, int itemId, long adena) {} }
+"""
 
 
 class ScrollMarketScenarioTest(unittest.TestCase):

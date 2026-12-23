@@ -1,9 +1,13 @@
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -39,14 +43,40 @@ final class PhantomClanStock
 	static final String VARIABLE = "L2HubClanLoans";
 	/** Одинаковых вещей на складе — не больше; сверх этого старший продаёт как обычно. */
 	private static final int COPIES = 2;
+	/** Столько мест на складе занимает снаряжение; дальше новое меняется на самое дешёвое ({@link #weakest}). У клана 200 мест, остальные — адене и живым. */
+	private static final int STOCK_LIMIT = 150;
+	/** Столько видов вещей охотник донесёт до кладовщика, остальное сдаёт торговцу: сумка нужна для добычи. */
+	private static final int CARRY = 6;
 	/** Склад клана у Mobius — с 1-го уровня (WarehouseInstance). */
 	private static final int MIN_CLAN_LEVEL = 1;
 
 	/** Охотник → objectId вещи → клан, у которого она взята. */
 	private static final Map<Integer, Map<Integer, Integer>> LOANS = new ConcurrentHashMap<>();
 
+	/** Чей склад на время городских дел закрыт: всё, что нужно, делается у кладовщика. */
+	private static final Set<Integer> CLOSED = ConcurrentHashMap.newKeySet();
+
 	private PhantomClanStock()
 	{
+	}
+
+	/** Городские дела, в которых склад клана и казна на расстоянии недоступны ({@code HunterTownWarehouse}). */
+	static <T> T without(Player player, Supplier<T> chores)
+	{
+		CLOSED.add(player.getObjectId());
+		try
+		{
+			return chores.get();
+		}
+		finally
+		{
+			CLOSED.remove(player.getObjectId());
+		}
+	}
+
+	static boolean closed(Player player)
+	{
+		return CLOSED.contains(player.getObjectId());
 	}
 
 	static boolean enabled()
@@ -115,7 +145,7 @@ final class PhantomClanStock
 	 */
 	static void settle(Player player, PhantomTemplate template, List<String> done)
 	{
-		if (!enabled())
+		if (!enabled() || closed(player))
 		{
 			return;
 		}
@@ -177,6 +207,123 @@ final class PhantomClanStock
 	}
 
 	/**
+	 * Есть ли дело к кладовщику: вернуть, сдать или взять. Ничего не меняет.
+	 */
+	static boolean needed(Player player, PhantomTemplate template)
+	{
+		if (!enabled())
+		{
+			return false;
+		}
+		for (Map.Entry<Integer, Integer> entry : loans(player).entrySet())
+		{
+			final Item item = player.getInventory().getItemByObjectId(entry.getKey());
+			final Clan origin = ClanTable.getInstance().getClan(entry.getValue());
+			if ((item != null) && (origin != null) && (!item.isEquipped() || (player.getClanId() != origin.getId())) && origin.getWarehouse().validateCapacity(1))
+			{
+				return true;
+			}
+		}
+		if (!hasStock(player))
+		{
+			return false;
+		}
+		if (!gifts(player).isEmpty())
+		{
+			return true;
+		}
+		for (int slot : PhantomHunterOutfit.SLOTS)
+		{
+			for (Item item : covered(player, slot) ? List.<Item> of() : player.getClan().getWarehouse().getItems())
+			{
+				if (fits(player, template, item, slot))
+				{
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * @return id вещей, что ждут склада клана: по дороге к кладовщику торговцу их не сдаём
+	 */
+	static Set<Integer> gifts(Player player)
+	{
+		final Set<Integer> result = new HashSet<>();
+		if (enabled() && hasStock(player))
+		{
+			for (Item item : player.getInventory().getItems())
+			{
+				if ((result.size() < CARRY) && gift(player, item, player.getClan().getWarehouse()))
+				{
+					result.add(item.getId());
+				}
+			}
+		}
+		return result;
+	}
+
+	private static boolean gift(Player player, Item item, ItemContainer stock)
+	{
+		// Одно место на складе остаётся: для адены в казну клана, когда кончится стопка.
+		return gear(item) && PhantomHunterOutfit.junk(player, item) && (item.getTemplate().getCrystalType().getLevel() < PhantomCompat.expertiseLevel(player)) && (stock.getAllItemsByItemId(item.getId()).size() < COPIES) && (room(stock) || (weakest(player.getClan(), item) != null));
+	}
+
+	private static boolean room(ItemContainer stock)
+	{
+		return (stock.getSize() < STOCK_LIMIT) && stock.validateCapacity(2);
+	}
+
+	/**
+	 * Склад полон: старьё, которое никто не взял, не должно закрывать дорогу новому. Уступает место самая дешёвая вещь того грейда, которого на складе больше всего:
+	 * иначе дорогие вытеснили бы всё, что нужно младшим. Точёное не уходит, а в клане с живым игроком не уходит ничего: чья вещь на складе, не видно, его вещь пешка продала бы.
+	 * @return что убрать ради новой вещи, или {@code null} — такого добра там и так хватает
+	 */
+	private static Item weakest(Clan clan, Item better)
+	{
+		if (PhantomClanPower.hasLiving(clan))
+		{
+			return null;
+		}
+		final ItemContainer stock = clan.getWarehouse();
+		final Map<Integer, Integer> grades = new HashMap<>();
+		for (Item item : stock.getItems())
+		{
+			if (gear(item))
+			{
+				grades.merge(item.getTemplate().getCrystalType().getLevel(), 1, Integer::sum);
+			}
+		}
+		final int own = better.getTemplate().getCrystalType().getLevel();
+		int crowded = 0;
+		for (Map.Entry<Integer, Integer> grade : grades.entrySet())
+		{
+			crowded = grade.getValue() > grades.getOrDefault(crowded, 0) ? grade.getKey() : crowded;
+		}
+		// Поровну — не меняет: иначе две пешки по очереди вытесняли бы вещи друг друга.
+		if ((own != crowded) && (grades.getOrDefault(crowded, 0) < (grades.getOrDefault(own, 0) + 2)))
+		{
+			return null;
+		}
+		Item weakest = null;
+		for (Item item : stock.getItems())
+		{
+			if (gear(item) && (item.getEnchantLevel() == 0) && (item.getTemplate().getCrystalType().getLevel() == crowded) && ((weakest == null) || (item.getTemplate().getReferencePrice() < weakest.getTemplate().getReferencePrice())))
+			{
+				weakest = item;
+			}
+		}
+		return (weakest != null) && ((own != crowded) || (better.getTemplate().getReferencePrice() > weakest.getTemplate().getReferencePrice())) ? weakest : null;
+	}
+
+	/** Штаны под цельным доспехом, щит при двуруче, вещь уже делают на заказ: место занято. */
+	private static boolean covered(Player player, int slot)
+	{
+		return (PhantomCraftChain.promised(player) == slot) || ((slot == Inventory.PAPERDOLL_LEGS) && (PhantomHunterOutfit.wornBodyPart(player, Inventory.PAPERDOLL_CHEST) == BodyPart.FULL_ARMOR)) || ((slot == Inventory.PAPERDOLL_LHAND) && (PhantomHunterOutfit.wornBodyPart(player, Inventory.PAPERDOLL_RHAND) == BodyPart.LR_HAND));
+	}
+
+	/**
 	 * Вырос из вещи: на склад, если таких там не хватает. Вещь своего грейда не сдаёт — её можно продать дорого; лавка открыта — не трогает: товар уже выставлен.
 	 */
 	private static void donate(Player player, List<String> done)
@@ -187,15 +334,23 @@ final class PhantomClanStock
 		}
 		final Clan clan = player.getClan();
 		final ItemContainer stock = clan.getWarehouse();
-		final int expertise = PhantomCompat.expertiseLevel(player);
 		for (Item item : new ArrayList<>(player.getInventory().getItems()))
 		{
-			// Одно место на складе остаётся: для адены в казну клана, когда кончится стопка.
-			if (!gear(item) || !PhantomHunterOutfit.junk(player, item) || (item.getTemplate().getCrystalType().getLevel() >= expertise) || (stock.getAllItemsByItemId(item.getId()).size() >= COPIES) || !stock.validateCapacity(2))
+			if (!gift(player, item, stock))
 			{
 				continue;
 			}
 			final String name = item.getName();
+			if (!room(stock))
+			{
+				// Место за место: дешёвое забирает сдающий и продаёт вместе со своим хламом.
+				final Item old = weakest(clan, item);
+				if ((old == null) || (stock.transferItem(ItemProcessType.TRANSFER, old.getObjectId(), 1, player.getInventory(), player, null) == null))
+				{
+					continue;
+				}
+				LOGGER.info(PhantomClanStock.class.getSimpleName() + ": " + player.getName() + " (" + player.getLevel() + ") takes " + old.getName() + " out of the full stock of clan " + clan.getName() + " to sell.");
+			}
 			if (player.getInventory().transferItem(ItemProcessType.TRANSFER, item.getObjectId(), 1, stock, player, null) != null)
 			{
 				done.add("сдал на склад клана: " + name);
@@ -232,7 +387,7 @@ final class PhantomClanStock
 	 */
 	static void borrow(Player player, PhantomTemplate template, List<String> done)
 	{
-		if (!enabled() || !hasStock(player))
+		if (!enabled() || closed(player) || !hasStock(player))
 		{
 			return;
 		}
@@ -253,7 +408,7 @@ final class PhantomClanStock
 		boolean wore = false;
 		for (int slot : PhantomHunterOutfit.SLOTS)
 		{
-			if (((slot == Inventory.PAPERDOLL_LEGS) && (PhantomHunterOutfit.wornBodyPart(player, Inventory.PAPERDOLL_CHEST) == BodyPart.FULL_ARMOR)) || ((slot == Inventory.PAPERDOLL_LHAND) && (PhantomHunterOutfit.wornBodyPart(player, Inventory.PAPERDOLL_RHAND) == BodyPart.LR_HAND)))
+			if (covered(player, slot))
 			{
 				continue;
 			}
@@ -330,7 +485,8 @@ final class PhantomClanStock
 			Player novice = null;
 			for (Clan clan : ClanTable.getInstance().getClans())
 			{
-				if (!PhantomHunterClans.isHunterClan(clan) || (clan.getLevel() < MIN_CLAN_LEVEL))
+				// Глава нужен в мире: шагом 11 охотник уходит из клана, и обратно его принимает глава.
+				if (!PhantomHunterClans.isHunterClan(clan) || (clan.getLevel() < MIN_CLAN_LEVEL) || (clan.getLeader() == null) || (clan.getLeader().getPlayer() == null))
 				{
 					continue;
 				}
@@ -377,7 +533,7 @@ final class PhantomClanStock
 			final Item given = elder.getInventory().addItem(ItemProcessType.REWARD, weaponId, 1, elder, null);
 			final int givenId = given.getObjectId();
 			donate(elder, log);
-			check(tag, "1. старший сдал на склад", stock.getItemByObjectId(givenId) != null, log.toString());
+			check(tag, "1. старший сдал на склад", (stock.getItemByObjectId(givenId) != null) || (stockBefore >= COPIES), "было " + stockBefore + ", " + log);
 			final Item second = elder.getInventory().addItem(ItemProcessType.REWARD, weaponId, 1, elder, null);
 			final Item third = elder.getInventory().addItem(ItemProcessType.REWARD, weaponId, 1, elder, null);
 			log.clear();
@@ -515,8 +671,10 @@ final class PhantomClanStock
 				items.append(item.getName()).append(item.getCount() > 1 ? " x" + item.getCount() : "").append(", ");
 			}
 			LOGGER.info(tag + "stock of " + clan.getName() + ": " + items + "total " + stock.getSize() + ".");
-			ThreadPool.execute(novice::storeMe);
-			ThreadPool.execute(elder::storeMe);
+			for (Player tested : List.of(novice, elder))
+			{
+				ThreadPool.execute(() -> PhantomCompat.store(tested));
+			}
 			LOGGER.info(tag + "done.");
 		}
 		catch (Exception e)

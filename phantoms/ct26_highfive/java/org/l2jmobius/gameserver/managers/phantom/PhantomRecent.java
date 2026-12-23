@@ -82,7 +82,7 @@ public final class PhantomRecent
 			{
 				place += " · " + target.getName();
 			}
-			updates.add(new PhantomRecentHistory.Entry(other.getObjectId(), other.getName(), HuntSpotData.role(other), kind, now, 1, place));
+			updates.add(new PhantomRecentHistory.Entry(other.getObjectId(), other.getName(), HuntSpotData.role(other), kind, now, 1, place, 0));
 		}
 		if (!updates.isEmpty())
 		{

@@ -182,12 +182,12 @@ final class PhantomPartyMatching
 
 	/**
 	 * Пати охотника может держать комнату: он лидер пати на каче (не рейд, не поход в Rift или Камалоку, не инстанс), людей меньше 6.
-	 * Пати с живыми тоже держит: зашедший живой не закрывает комнату остальным.
+	 * Пати с живыми тоже держит: зашедший живой не закрывает комнату остальным. Конста ({@link PhantomConsta}) комнату не держит: места в ней для своих.
 	 * @param leader лидер пати
 	 */
 	private static boolean roomLeader(Player leader)
 	{
-		return PhantomManager.getInstance().isPhantom(leader) && leader.isInParty() && leader.getParty().isLeader(leader) && (leader.getParty().getMemberCount() < 6) && PhantomHunterManager.getInstance().isHunting(leader) && (PhantomRaid.getInstance().raidOf(leader) == null) && !PhantomRift.getInstance().inRun(leader) && !PhantomKamaloka.getInstance().inRun(leader) && (leader.getInstanceId() == 0) && !PhantomCompat.inRift(leader);
+		return PhantomManager.getInstance().isPhantom(leader) && leader.isInParty() && leader.getParty().isLeader(leader) && (leader.getParty().getMemberCount() < 6) && PhantomHunterManager.getInstance().isHunting(leader) && !PhantomHunterParty.getInstance().isConsta(leader) && (PhantomRaid.getInstance().raidOf(leader) == null) && !PhantomRift.getInstance().inRun(leader) && !PhantomKamaloka.getInstance().inRun(leader) && (leader.getInstanceId() == 0) && !PhantomCompat.inRift(leader);
 	}
 
 	/**

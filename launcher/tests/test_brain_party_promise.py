@@ -41,6 +41,21 @@ def request(state=None, *, lang="ru", channel="whisper"):
 
 
 class PartyPromiseTest(unittest.TestCase):
+    def test_level_pact_is_separate(self):
+        """Уговор качаться вместе (§4.186) не выдаём за договорённость о пати и не прячем за ней."""
+        b = hunter()
+        data = request()
+        data["player"]["pact"] = "pause"
+        prompt = b.messages(data)[0]["content"]
+        self.assertIn("качаться вместе: без него ты опыт не набираешь", prompt)
+        self.assertIn("нет подтверждённого", prompt)
+        data = request("open")
+        data["player"]["pact"] = "gap"
+        prompt = b.messages(data)[0]["content"]
+        self.assertIn("далеко вперёд не уходишь", prompt)
+        self.assertIn("Исхода пока нет", prompt)
+        self.assertNotIn("качаться вместе", b.messages(request("open"))[0]["content"])
+
     def test_snapshot_replaces_old_chat_not_server_state(self):
         b = hunter()
         b._summary = lambda *args: ("Устная договорённость на завтра", 1)

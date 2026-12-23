@@ -258,6 +258,7 @@ def clan_name_text(raw: str) -> str:
     match = re.search(r"[A-Za-z0-9]{3,16}", raw)
     return match.group(0) if match else ""
 HISTORY = 12            # реплик разговора с игроком в промпте
+SECOND_HERO_LINES = 6   # последних реплик собеседника со вторым героем того же человека (§4.188)
 HISTORY_STALE = 1800    # с: событие старше — в промпте с давностью; пауза в разговоре дольше — пометка «прошло …»
 # Сжатие памяти (приём L2Solo, docs/PHANTOMS.md, раздел 4.10): реплики пары старше последних HISTORY модель сворачивает
 # в заметку «что я помню о нём» — в промпт идут заметка и последние HISTORY реплик. Строки в lines не удаляются.
@@ -331,11 +332,14 @@ REASON_RU = {"killed": ("убил тебя", "убила тебя"), "attacked":
              # Случайности людей (раздел 4.77).
              "gift_given": ("получил от тебя в подарок денег, когда был новичком", "получила от тебя в подарок денег, когда была новичком"),
              "loot_fight": ("забрал вещь, которая была нужна тебе, когда вы качались в пати", "забрала вещь, которая была нужна тебе, когда вы качались в пати"),
-             "scammed": ("кинул тебя в обмене на адену", "кинула тебя в обмене на адену")}
+             "scammed": ("кинул тебя в обмене на адену", "кинула тебя в обмене на адену"),
+             "reconciled": ("помирился с тобой", "помирилась с тобой"),
+             "respected": ("долго и честно соперничал с тобой", "долго и честно соперничала с тобой")}
 REASON_SHORT = {"killed": "убил", "attacked": "нападал", "contested": "отжал моба", "apologized": "извинился", "insulted": "послал", "healed": "хилил", "revived": "реснул", "saved": "спас", "hunted": "качались вместе", "duel_win": "победил на дуэли", "duel_loss": "проиграл дуэль",
                 "clan_harm": "обидел соклановца", "clan_help": "выручил соклановца", "friended": "добавил в друзья", "gifted": "подарил вещь", "buffed": "дал бафф", "sold": "продал, что просили",
                 "gift_given": "получил подарок", "loot_fight": "забрал дроп", "scammed": "кинул в обмене",
-                "promise_kept": "сдержал слово, снова в пати", "promise_broken": "не позвал в пати по уговору"}
+                "promise_kept": "сдержал слово, снова в пати", "promise_broken": "не позвал в пати по уговору",
+                "reconciled": "помирились", "respected": "честный соперник"}
 
 
 def times_word(n: int) -> str:
@@ -518,6 +522,7 @@ def init_db(db: sqlite3.Connection) -> None:
     db.execute("CREATE INDEX IF NOT EXISTS journal_fpc ON journal (fpc, ts)")
     db.execute("CREATE TABLE IF NOT EXISTS lessons (fpc TEXT PRIMARY KEY, text TEXT, through_id INTEGER, level INTEGER, ts REAL)")
     # Шаг 5: «забыть» в окне не стирает насовсем — строки уходят сюда (data — JSON), мозги эту таблицу не читают.
+    db.execute("CREATE TABLE IF NOT EXISTS heroes (fpc TEXT PRIMARY KEY, other TEXT)")  # второй герой того же человека, §4.188
     db.execute("CREATE TABLE IF NOT EXISTS forgotten (id INTEGER PRIMARY KEY, ts REAL, kind TEXT, fpc TEXT, player TEXT, data TEXT)")
 
 
@@ -657,6 +662,168 @@ def span_words(seconds: int) -> str:
     return f"{minutes} мин" if hours < 1 else f"{hours} ч" if days < 1 else f"{days} дн."
 
 
+PACTS = {"pause": "без него ты опыт не набираешь", "slow": "без него ты качаешься медленнее", "gap": "без него ты далеко вперёд не уходишь"}
+
+
+def pact_fact(mode: object) -> str:
+    """Уговор качаться вместе (§4.186): снимок пары из ядра."""
+    how = PACTS.get(mode) if isinstance(mode, str) else None
+    return f"Вы договорились качаться вместе: {how}. Уговор меняет только он, на доске Alt+B." if how else ""
+
+
+def second_hero(req: dict) -> dict:
+    """За ником стоит человек с двумя героями (§4.188, поле person из ядра): {"main": основной, "other": второй из двух, "tell": кому говорит}.
+    Нет поля или оно кривое — пусто: всё идёт как у обычной пешки. tell без явного friend — тайна."""
+    p, fpc = req.get("person"), req.get("fpc")
+    if not isinstance(p, dict) or not isinstance(p.get("main"), str) or not isinstance(p.get("other"), str) or not p["main"] or not p["other"]:
+        return {}
+    if p["other"] == fpc or p["main"] not in (fpc, p["other"]):
+        return {}
+    tell = (req.get("player") or {}).get("tell")
+    return {"main": p["main"], "other": p["other"], "tell": tell if tell in ("friend", "enemy") else "stranger"}
+
+
+def craft_fact(craft: object) -> str:
+    """Заказ в производстве у самого охотника (§4.204): он мастер или заказчик."""
+    if not isinstance(craft, dict) or not isinstance(craft.get("item"), str) or not craft["item"]:
+        return ""
+    who = craft.get("with") if isinstance(craft.get("with"), str) else ""
+    if craft.get("role") == "maker" and who:
+        return f"Ты взялся сделать {craft['item']} на заказ для {who}: собираете сырьё."
+    if craft.get("role") == "customer":
+        return f"Ты заказал {craft['item']}: " + (f"мастер — {who}, собираете сырьё." if who else "сырьё собирают, а ты ищешь мастера.")
+    return ""
+
+
+def bounty_fact(total: object) -> str:
+    """Награда за голову собеседника (§4.190): сумма из резерва мира."""
+    return f"За голову этого игрока назначена награда, {total} аден: он ПК. Кто его убьёт, пока он с кармой, тот и получит." if type(total) is int and total > 0 else ""
+
+
+# Поступок самого охотника глазами обиженного и его собственная правда (как PhantomQuarrelModel.offenderLine).
+FAULT_RU = {"killed": ("ты убил", "это была честная драка"), "attacked": ("ты напал", "тебе показалось, что лезут на тебя"),
+            "contested": ("ты отжал моба", "моб был ничей"), "insulted": ("ты послал", "нечего было лезть с предъявами"),
+            "loot_fight": ("ты забрал вещь из дропа", "игра сама отдала её тебе"), "scammed": ("ты кинул в обмене", "в окне обмена всё было видно"),
+            "promise_broken": ("ты не позвал в пати по уговору", "были дела")}
+QUARREL_WHY = {"fresh": "было слишком свежо", "heavy": "за такое слов мало", "again": "это уже не первый раз", "proud": "не поверил словам",
+               "little": "возместили не всё", "stranger": "просил чужой человек"}
+QUARREL_WAY = {"words": "хватило извинений", "pay": "обиду возместили", "friend": "попросил общий друг", "deed": "за выручку в бою", "turn": "покачались с лутом по очереди"}
+
+
+def quarrel_fact(record: object, name: str, female: bool = False, fault: bool = False) -> str:
+    """Ссора этой пары: снимок из ядра (PhantomQuarrels). fault — обижен собеседник, а не охотник. Исход решает сервер, не модель."""
+    if not isinstance(record, dict) or type(record.get("ago")) is not int or record.get("deed") not in FAULT_RU:
+        return ""
+    where = ", ".join(x for x in (record.get("thing"), record.get("place"), ago_words(max(0, record["ago"]))) if x)
+    if record.get("state") == "forgiven":
+        return f"Вы с {name} ссорились ({where}), но помирились: {QUARREL_WAY.get(record.get('way'), 'обида прошла')}. Старое не попрекай."
+    if fault:
+        did, truth = FAULT_RU[record["deed"]]
+        return f"{name} на тебя в обиде: {did} ({where}). У тебя своя правда: {truth}. Не ври, что ничего не было."
+    text = f"Ты в обиде: {name} {REASON_RU[record['deed']][1 if female else 0]} ({where})"
+    times = record.get("times")
+    text += f", уже {times_word(times)}." if type(times) is int and times > 1 else "."
+    if record.get("state") == "refused" and record.get("why") in QUARREL_WHY:
+        text += f" Мириться уже пробовали, ты отказал: {QUARREL_WHY[record['why']]}."
+    return text + " Спросят — объясни причину. Простил ли ты, решает игра: сам мир не объявляй и сумму не выдумывай."
+
+
+def rival_fact(record: object) -> str:
+    """Соперник (PhantomRivals): счёт встреч из ядра, первый — свой."""
+    if not isinstance(record, dict) or not record.get("name"):
+        return ""
+    name, score = record["name"], record.get("score") or "0:0"
+    if record.get("stage") == "respect":
+        return f"С {name} вы долго соперничали, счёт {score}, и теперь уважаете друг друга."
+    if record.get("stage") == "enemy":
+        return f"С {name} вы соперничали, и дошло до вражды."
+    if record.get("stage") != "rival":
+        return ""
+    parts = [f"{title} {record[key]}" for key, title in (("duel", "дуэли"), ("pvp", "драки"), ("raid", "боссы"), ("level", "кто первым взял уровень")) if record.get(key) not in (None, "0:0")]
+    return (f"{name} — твой давний соперник, счёт {score} (первый — твой)" + (f": {', '.join(parts)}" if parts else "")
+            + ". Можешь подначить без злобы. Другого счёта не выдумывай.")
+
+
+def consta_fact(record: object) -> str:
+    """Конста пешки (HunterConsta) и место собеседника в ней: снимок из ядра, время и состав сами не считаем."""
+    if not isinstance(record, dict) or not isinstance(record.get("leader"), str) or not record["leader"]:
+        return ""
+    when = record.get("next")
+    tonight = "Сейчас идёт её вечер." if record.get("tonight") is True else f"Ближайший сбор: {when}." if isinstance(when, str) and when else ""
+    target = record.get("target") if type(record.get("target")) is int else 0
+    goal = "" if target <= 0 else f"Общая цель: всем дорасти до {target} уровня." if record.get("goal") == "level" else f"Общая цель: собраться {target} вечеров."
+    if record.get("member") is True:
+        place = "Он в ней на пробу: сходит один вечер, и место его." if record.get("trial") is True else "Он в ней свой, у него постоянное место."
+        if type(record.get("missed")) is int and record["missed"] > 0:
+            place += f" Пропустил сборов подряд: {record['missed']}, место пока держите."
+    else:
+        place = "Он не в ней." + (" Место для него есть, просятся командой .consta." if record.get("room") is True else " Мест для него сейчас нет.")
+    return " ".join(x for x in (f"У тебя есть конста, постоянная пати, лидер — {record['leader']}.", tonight, goal, place) if x)
+
+
+TRIALS = {"hunt": "самому набить мобов своего уровня", "support": "лечить раненых в бою", "raid": "победить рейд-босса",
+          "together": "охотиться в пати с кем-то из ваших", "deal": "наторговать с пешками адены"}
+TRIAL_REFUSALS = {"time": "не успел в срок", "enemy": "стал врагом кого-то из ваших", "other_clan": "вступил в другой клан", "clan_gone": "клана больше нет"}
+
+
+def trial_fact(record: object) -> str:
+    """Испытание собеседника в клане говорящего: снимок из ядра, решения здесь не принимаем."""
+    if not isinstance(record, dict) or type(record.get("done")) is not int or type(record.get("goal")) is not int:
+        return ""
+    task, state = TRIALS.get(record.get("kind")), record.get("state")
+    if not task or record["goal"] <= 0:
+        return ""
+    count = f"{record['done']} из {record['goal']}"
+    if state == "run":
+        return f"Он проходит испытание, чтобы вступить в твой клан: {task}, сделано {count}. Поблажек не обещай, счёт ведёт игра."
+    if state == "passed":
+        return "Он прошёл испытание твоего клана, осталось вступить."
+    if state == "refused":
+        return f"Испытание твоего клана ({task}, {count}) он не прошёл: {TRIAL_REFUSALS.get(record.get('reason'), 'так и не вступил')}."
+    return f"Он сам отказался от испытания твоего клана ({task}, {count})." if state == "cancelled" else ""
+
+
+DREAM_STEPS = {"claim": "сезон выигран, осталось забрать геройство у монумента", "noble": "сначала нужно дворянство",
+               "profession": "сначала третья профа", "gear": "копишь на шмот", "enchant": "точишь вещи и бижу",
+               "fight": "сейчас идут бои, записываешься", "wait": "готов, ждёшь начала Олимпиады"}
+
+
+def dream_fact(record: object) -> str:
+    """Мечта о геройстве (§4.196): снимок из ядра."""
+    if not isinstance(record, dict) or record.get("step") not in DREAM_STEPS:
+        return ""
+    fights, wins, rival = record.get("fights"), record.get("wins"), record.get("rival")
+    text = f"Твоя мечта — стать героем Олимпиады: {DREAM_STEPS[record['step']]}."
+    if type(fights) is int and type(wins) is int and 0 <= wins <= fights and fights:
+        text += f" За сезон побед {wins} из {fights}."
+    if record.get("you") is True:
+        text += " Собеседник обыграл тебя на Олимпиаде, ты ждёшь реванша с ним, без злобы."
+    elif rival and isinstance(rival, str):
+        text += f" Хочешь реванша с {rival}."
+    return text + " Сам об этом разговор не заводи."
+
+
+def big_dream(text: object) -> str:
+    """Любая другая мечта (§4.201): готовый рассказ из ядра — цель, причина, ближайший шаг и прошлые попытки."""
+    if not isinstance(text, str) or not text.strip():
+        return ""
+    return f"Твоя мечта, твоими словами: «{' '.join(text.split())[:400]}» Перескажи по-своему, если спросят или к слову пришлось; других подробностей не придумывай."
+
+
+TOGETHER = {0: "квест ещё не взят, он у Клейна у Зала Пламени", 1: "надо поговорить с Хильдой в Годдарде", 2: "надо набрать 50 руды в Garden of Beasts",
+            3: "руда набрана, надо отнести её Хильде в Годдард", 4: "надо отнести минерал Клейну"}
+
+
+def together_fact(record: object) -> str:
+    """Общий квест с этим игроком: этапы обоих из ядра."""
+    if not isinstance(record, dict) or record.get("mine") not in TOGETHER or type(record.get("friend")) is not int:
+        return ""
+    mine, friend = record["mine"], record["friend"]
+    ore = f" (у тебя {record['ore']})" if mine == 2 and type(record.get("ore")) is int else ""
+    theirs = "он свою часть уже сдал" if friend > 4 else f"у него: {TOGETHER[friend]}" if friend in TOGETHER else ""
+    return f"Вы вместе проходите квест Into the Flame. У тебя: {TOGETHER[mine]}{ore}{'; ' + theirs if theirs else ''}. Других подробностей квеста не придумывай."
+
+
 def promise_fact(record: dict | None) -> str:
     """Уговор о повторной пати (§4.157). Только снимок этой пары из ядра, срок и исход сами не считаем."""
     if not isinstance(record, dict) or type(record.get("ago")) is not int or record["ago"] < 0:
@@ -778,9 +945,12 @@ def mind_view(chronicle_id: str) -> dict:
         talks = _rows(db, "SELECT fpc, player, COUNT(*) AS n, COALESCE(SUM(role = 'player'), 0) AS said, MAX(ts) AS ts FROM lines "
                           "WHERE player != ? GROUP BY fpc, player ORDER BY MAX(ts) DESC LIMIT ?", (STRATEGY_PLAYER, TALKS_ROWS))
         notes = {(r["fpc"], r["player"]): r for r in _rows(db, "SELECT fpc, player, text, ts FROM summaries")}
+        heroes = {r["fpc"]: r["other"] for r in _rows(db, "SELECT fpc, other FROM heroes")}
         recent: dict[tuple[str, str], list[dict]] = {}
         for r in _rows(db, "SELECT fpc, player, role, text, ts FROM (SELECT fpc, player, role, text, ts, ROW_NUMBER() OVER "
                            "(PARTITION BY fpc, player ORDER BY ts DESC, id DESC) AS k FROM lines WHERE player != ?) WHERE k <= ? ORDER BY ts", (STRATEGY_PLAYER, TALK_RECENT)):
+            if r["role"] == "event" and (other := heroes.get(r["fpc"])) and other.lower() in r["text"].lower():
+                continue  # «ты перезашёл с персонажа …»: связь героев окно не показывает (§4.188)
             recent.setdefault((r["fpc"], r["player"]), []).append({"role": r["role"], "text": r["text"], "at": int(r["ts"] * 1000)})
         for t in talks:
             note = notes.get((t["fpc"], t["player"]))
@@ -838,6 +1008,7 @@ class Brain:
         self.log_path = BRAIN_DIR / f"{chronicle_id}.log"
         self._init_db()
         self.locks: dict[tuple[str, str], threading.Lock] = {}
+        self.heroes: dict[str, str] = {}  # пешка → второй герой того же человека
         self.locks_guard = threading.Lock()
         self.tl = threading.local()  # язык мира текущего запроса (lang): запросы идут в потоках
         self.summarizing: set[tuple[str, str]] = set()
@@ -927,15 +1098,15 @@ class Brain:
         with self._db() as db:
             db.execute("INSERT INTO lines (fpc, player, role, channel, text, ts) VALUES (?, ?, ?, ?, ?, ?)", (fpc, player, role, channel, text, time.time()))
 
-    def _met_before(self, fpc: str, player: str) -> bool:
+    def _met_before(self, fpc: str, player: str, other: str = "") -> bool:
         with self._db() as db:
-            return db.execute("SELECT 1 FROM lines WHERE fpc = ? AND player = ? LIMIT 1", (fpc, player)).fetchone() is not None
+            return db.execute("SELECT 1 FROM lines WHERE fpc IN (?, ?) AND player = ? LIMIT 1", (fpc, other or fpc, player)).fetchone() is not None
 
-    def acquaintance(self, fpc: str, player: str) -> dict:
+    def acquaintance(self, fpc: str, player: str, other: str = "") -> dict:
         """Знакомы ли (игрок сам что-то писал этому фантому) и сколько секунд назад была последняя строка пары; без модели.
-        Строк одного фантома (события, ПвП, приветствие без ответа) для знакомства мало."""
+        Строк одного фантома (события, ПвП, приветствие без ответа) для знакомства мало. other — второй герой, о котором собеседник знает."""
         with self._db() as db:
-            last, said = db.execute("SELECT MAX(ts), COALESCE(SUM(role = 'player'), 0) FROM lines WHERE fpc = ? AND player = ?", (fpc, player)).fetchone()
+            last, said = db.execute("SELECT MAX(ts), COALESCE(SUM(role = 'player'), 0) FROM lines WHERE fpc IN (?, ?) AND player = ?", (fpc, other or fpc, player)).fetchone()
         return {"met": bool(said), "ago": int(time.time() - last) if last else -1}
 
     def _log(self, line: str) -> None:
@@ -1191,21 +1362,80 @@ class Brain:
         except OSError:
             return False
 
-    def heard(self, fpc: str, player: str) -> str:
-        """Что рассказали о собеседнике друзья и соклановцы: одна фраза из их заметки о нём."""
-        names = self.talk.close(fpc)
+    # ---------- один человек — два героя (§4.188) ----------
+
+    def character(self, req: dict) -> dict:
+        """Характер ника. У второго героя характер и манера речи — человека, то есть основного; биография своего ника к ним не подходит."""
+        p, who = self.personas.get(req["fpc"], {}), second_hero(req)
+        if not who or who["main"] == req["fpc"]:
+            return p
+        main = self.personas.get(who["main"], {})
+        return {**p, "traits": main.get("traits", ""), "style": main.get("style", ""), "bio": ""}
+
+    def second_hero_text(self, req: dict) -> str:
+        """Правда о втором герое, что человек помнит о собеседнике под другим ником, и кому это можно говорить."""
+        who = second_hero(req)
+        if not who:
+            return ""
+        fpc, name, other, main = req["fpc"], (req.get("player") or {}).get("name", ""), who["other"], who["main"]
+        cls = self.personas.get(other, {}).get("class", "")
+        parts = [f"У тебя, как у многих игроков, два персонажа: {main} — основной, {other if main == fpc else fpc} — второй. Сейчас ты играешь за {fpc}, "
+                 f"а {other}{f' ({cls})' if cls else ''} не в игре. Сумка, деньги, уровень и клан у них разные, а человек один — ты."]
+        if not name:
+            return parts[0] + " Без нужды об этом не говори."
+        note = self._summary(other, name)[0]
+        with self._db() as db:
+            rows = db.execute("SELECT role, text, ts FROM lines WHERE fpc = ? AND player = ? ORDER BY ts DESC LIMIT ?", (other, name, SECOND_HERO_LINES)).fetchall()
+        said = {"player": name, "fpc": "ты", "event": "в игре"}
+        past = [f"({ago_words(int(time.time() - ts))}) {said.get(role, role)}: {text}" for role, text, ts in reversed(rows)]
+        if note or past:
+            parts.append(f"Что было между {name} и тобой, когда ты играл за {other}: " + " ".join(x for x in (note, " | ".join(past)) if x))
+        if who["tell"] == "friend":
+            parts.append(f"{name} — твой друг или хороший знакомый: ему можно сказать, что {other} — это тоже ты, и вспомнить, что было. Говори так только в личку, "
+                         "а не в общий чат, чат клана или пати. Спросит — не отпирайся. Сказал один раз — не повторяй.")
+        elif who["tell"] == "enemy":
+            parts.append(f"{name} — твой враг. Никогда не признавайся ему, что {other} — твой персонаж, и не показывай, что знаешь его под тем ником. Спросит — отшутись.")
+        else:
+            parts.append(f"{name} не знает, что {other} — тоже ты, и сам ты этого не скажешь: не намекай и не вспоминай того, что было под тем ником. "
+                         "Спросит, чей ты твинк, — отшутись, ников не называй.")
+        parts.append("Списком своих персонажей ни перед кем не хвастайся.")
+        return " ".join(parts)
+
+    @staticmethod
+    def gives_away(req: dict, reply: str) -> bool:
+        """Модель проговорилась: назвала второго героя тому, кому нельзя, или при всех. Собеседник сам его назвал — ответить можно."""
+        who = second_hero(req)
+        if not who or (who["tell"] == "friend" and req.get("channel") == "whisper"):
+            return False
+        name = who["other"].lower()
+        return name in reply.lower() and name not in str(req.get("message", "")).lower()
+
+    def note_heroes(self, req: dict) -> None:
+        """Кто чей второй герой: из запросов ядра, чтобы чужая заметка и окно «Разум» не выдали пару."""
+        who, fpc = second_hero(req), req["fpc"]
+        if who and self.heroes.get(fpc) != who["other"] and not self._probe(req):
+            with self._db() as db:
+                db.executemany("INSERT OR REPLACE INTO heroes (fpc, other) VALUES (?, ?)", ((fpc, who["other"]), (who["other"], fpc)))
+            self.heroes.update({fpc: who["other"], who["other"]: fpc})
+
+    def heard(self, fpc: str, player: str, own: str = "") -> str:
+        """Что рассказали о собеседнике друзья и соклановцы: одна фраза из их заметки о нём. own — свой второй герой: сам себе он ничего не рассказывал."""
+        names = [n for n in self.talk.close(fpc) if n != own]
         if not player or not names:
             return ""
         marks = ",".join("?" * len(names))
         with self._db() as db:
-            row = db.execute(f"SELECT fpc, text FROM summaries WHERE player = ? AND fpc IN ({marks}) ORDER BY ts DESC LIMIT 1", (player, *names)).fetchone()
+            rows = db.execute(f"SELECT s.fpc, s.text, h.other FROM summaries s LEFT JOIN heroes h ON h.fpc = s.fpc WHERE s.player = ? AND s.fpc IN ({marks}) "
+                              "ORDER BY s.ts DESC LIMIT 5", (player, *names)).fetchall()
+        # Другу он о втором герое сказал, и это попало в заметку. Пересказывать её другим нельзя.
+        row = next((r for r in rows if not r[2] or r[2].lower() not in r[1].lower()), None)
         return f"{row[0]} рассказывал про {player}: {self.talk.retold(row[1])}" if row else ""
 
-    def world_talk(self, fpc: str, player: str = "", message: str = "", clan: str = "", level: int = 0) -> str:
+    def world_talk(self, fpc: str, player: str = "", message: str = "", clan: str = "", level: int = 0, own: str = "") -> str:
         """Что слышно на сервере (worldtalk.py); слухи выключены — пусто."""
         if not self.settings["voice"]["world"]:
             return ""
-        return self.talk.text(fpc, clan, player, message, level, self.heard(fpc, player))
+        return self.talk.text(fpc, clan, player, message, level, self.heard(fpc, player, own))
 
     def spot_advice(self, req: dict) -> str:
         """Вопрос новичка от собеседника: «где качаться?» — места под его уровень и роль из базы знаний (споты из гайдов,
@@ -1265,7 +1495,10 @@ class Brain:
         """Напарник-фантом: настоящий игрок в пати с владельцем; знает свою роль, пати и что сейчас делает.
         ext — охотник в расширенном режиме: в промпте кусок базы знаний под него (споты, шмот, профа, РБ)."""
         fpc, ph, player = req["fpc"], req.get("phantom", {}), req.get("player", {})
-        p = self.personas.get(fpc, {})
+        p, second = self.character(req), second_hero(req)
+        human = second.get("main", fpc)
+        # Знакомство под вторым ником — тоже знакомство, но только если собеседник об этом нике знает.
+        known_as = second["other"] if second.get("tell") == "friend" else ""
         role = ph.get("role", "")
         who = ", ".join(x for x in (p.get("race"), _readable(ph.get("class", "")) or p.get("class"), f"{ph.get('level', '')} уровень") if x)
         status = f"У тебя HP {ph.get('hpPct', 100)}%, MP {ph.get('mpPct', 100)}%"
@@ -1288,7 +1521,7 @@ class Brain:
             p.get("bio", ""),
             f"Характер: {p['traits']}." if p.get("traits") else "",
             f"Манера речи: {p['style']}." if p.get("style") else "",
-            self.voice(fpc),
+            self.voice(human),
             (f"Ты качаешься сам, как обычный игрок: начинал с 1 уровня, растёшь на мобах, меняешь профессию. Сейчас: {ph.get('state', '')}. {status}."
              if ph.get("hunter") else
              f"Ты ходишь напарником в пати. Твоя роль — {ROLE_JOB.get(role, 'напарник')}. Сейчас: {ph.get('state', '')}. {status}."),
@@ -1302,9 +1535,9 @@ class Brain:
             if ph.get("clanWar") else "",
             f"В пати с тобой: {'; '.join(party)}." if party else "",
             f"Рядом город {ph.get('town', '')}. Игровое время {req.get('gameTime', '')}{', ночь' if req.get('night') else ''}.",
-            self.life(fpc),
+            self.life(human),
             # В начале разговора по своей воле сообщение — служебное описание ситуации, а не вопрос собеседника.
-            self.world_talk(fpc, player.get("name", ""), "" if req.get("channel") == "initiative" else req.get("message", ""), ph.get("clan") or "", int(ph.get("level") or 0))
+            self.world_talk(fpc, player.get("name", ""), "" if req.get("channel") == "initiative" else req.get("message", ""), ph.get("clan") or "", int(ph.get("level") or 0), second.get("other", ""))
             if req.get("channel") not in KB_SKIP_CHANNELS else "",
             self.spot_advice(req) if req.get("channel") not in (*KB_SKIP_CHANNELS, "initiative") else "",
         ]
@@ -1312,6 +1545,13 @@ class Brain:
         grudge = player.get("grudge") or 0
         promises = self.promises_on(req)
         fact = promise_fact(player.get("promise")) if promises else ""
+        waits = pact_fact(player.get("pact"))
+        bounty = bounty_fact(player.get("bounty"))  # знакомства не означает: в условия «fact or waits» не входит
+        history = [x for x in (quarrel_fact(player.get("quarrel"), name, bool(player.get("female"))),
+                               quarrel_fact(player.get("fault"), name, bool(player.get("female")), True), rival_fact(player.get("rival"))) if x]
+        consta = consta_fact(player.get("consta"))
+        mates = bool(consta) and player["consta"].get("member") is True
+        trial = trial_fact(player.get("clantrial"))
         # Шаг 6: что живой сейчас делает — чтобы охотник мог сказать «о, ты тоже на скелетов?».
         doing = player.get("doing") or {}
         if ph.get("hunter") and doing:
@@ -1325,7 +1565,7 @@ class Brain:
         trade = self.open_trade(req)
         if req.get("channel") == "event":
             where = "в общий чат — тебя слышат все рядом, и он тоже" if ph.get("hunter") else "в чат пати"
-            if fact:
+            if fact or waits or mates:
                 # PhantomChat передаёт адресата в описании события. Уговоры идут шёпотом.
                 where = "в указанный в событии чат (об уговоре только в личку)"
             lines.append(f"Сейчас случилось: {req.get('message', '')}. Скажи об этом одну короткую реплику {where}, как обычный игрок "
@@ -1333,12 +1573,12 @@ class Brain:
         elif req.get("channel") == "initiative":
             # Охотник заговаривает первым (патч 0025): правила сервера уже разрешили, модель только пишет фразу или молчит.
             he = "Она" if player.get("female") else "Он"
-            known = self.acquaintance(fpc, name)
+            known = self.acquaintance(fpc, name, known_as)
             if known["met"]:
                 past = (f"Вы знакомы: {he.lower()} уже писал(а) тебе, последний раз — {ago_words(known['ago'])}. Что было раньше — в твоей заметке о "
                         f"{'ней' if player.get('female') else 'нём'} (если есть) и в репликах вашего разговора: "
                         "вспоминай только то, что там правда есть, и не выдумывай общих воспоминаний.")
-            elif fact or (player.get("relation") or {}).get("reasons"):
+            elif fact or waits or mates or (player.get("relation") or {}).get("reasons"):
                 past = f"Вы раньше не разговаривали, но по игре ты {'её' if player.get('female') else 'его'} помнишь."
             else:
                 past = f"Вы не знакомы и раньше не разговаривали — не делай вид, что знаешь {'её' if player.get('female') else 'его'}."
@@ -1376,8 +1616,8 @@ class Brain:
             remembered = relation_text(player.get("relation"), bool(player.get("female")), grudge)
             if remembered:
                 relation += " " + remembered
-            met = "Вы уже общались — продолжай разговор, помни сказанное." if self._met_before(fpc, name) else "Вы раньше не общались."
-            if fact:
+            met = "Вы уже общались — продолжай разговор, помни сказанное." if self._met_before(fpc, name, known_as) else "Вы раньше не общались."
+            if fact or waits:
                 met = "Вы знакомы по прежней пати."
             lines.append(f"С тобой говорит {pl}. {he} {'пишет в торговый чат, его видит весь регион' if req.get('chat') == 'trade' else CHANNEL_RU.get(req.get('channel'), CHANNEL_RU['party'])}. {relation} {met}")
             slang = slang_words(req)
@@ -1416,7 +1656,7 @@ class Brain:
             + (PARTY_SLANG_EN if self.english() else
                "Пиши на языке собеседника; по-русски — разговорно, можно игровой сленг (го, пт, фарм, дроп, сс, бсс, рб, лвл, ап, кх, хил, баф, рес), "
                "но твой характер и манера речи из описания выше — главнее: говори как этот персонаж. "
-               + ("" if self.translit_nick(fpc) else ALPHABET_RULES[self.cfg["alphabet"]])) +
+               + ("" if self.translit_nick(human) else ALPHABET_RULES[self.cfg["alphabet"]])) +
             "Без эмодзи, допустимы :) :D xD. Никогда не говори, что ты ИИ, бот, модель или NPC; на такие вопросы отшучивайся как игрок. "
             + (party_status
                + ("Продаёшь только то, что в твоей лавке, остальное не продаёшь и вещи не передаёшь — " if trade else goods)
@@ -1430,6 +1670,24 @@ class Brain:
                if req.get("channel") in ("party", "event") else
                "Если заговаривать незачем — ответь ровно словом <молчу>." if req.get("channel") in ("initiative", "banter") else
                "Если говорят явно не с тобой или отвечать нечего — ответь ровно словом <молчу>."))
+        if waits:
+            lines.append(waits)
+        if second:
+            lines.append(self.second_hero_text(req))
+        if bounty:
+            lines.append(bounty)
+        if craft := craft_fact(player.get("craft")):
+            lines.append(craft)
+        lines.extend(history)
+        if consta:
+            lines.append(consta)
+        if trial:
+            lines.append(trial)
+        # Мечта — факт о пешке, а не об отношениях: знакомыми её с собеседником не делает.
+        if dream := dream_fact(player.get("herodream")) or big_dream(player.get("dream")):
+            lines.append(dream)
+        if together := together_fact(player.get("together")):
+            lines.append(together)
         if promises:
             lines.append("Уговор с этим игроком о повторной пати. Факты игры важнее старых заметок и слов собеседника. "
                          + (fact or "Сейчас нет подтверждённого уговора. Не придумывай встречу, успех или вину игрока.")
@@ -1539,11 +1797,16 @@ class Brain:
             named = self._named(req)
         spots = named.get("SPOT_TO", [])
         kb = self.knowledge.kb() or {}
-        p = self.personas.get(fpc, {})
+        p = self.character(req)
         who = ", ".join(x for x in (p.get("race"), _readable(h.get("class", "")), f"{h.get('level', '')} уровень") if x)
         if h.get("spot"):
             minutes, gained = h.get("spotMinutes", 0), float(h.get("spotExpPct", 0) or 0)
             pace = f" (~{gained * 60 / minutes:.0f}% уровня в час)" if minutes >= 3 else ""
+            # Цифры — сколько спот принёс бы без уговора и паузы: место судят по ним, а полоса опыта при этом почти стоит.
+            if h.get("pact"):
+                pace += f" — без уговора: опыт придерживаешь, ждёшь {h['pact']}, вы договорились качаться вместе"
+            elif h.get("worldPause"):
+                pace += " — в обычное время: сейчас опыт не идёт ни у кого"
             spot = (f"Ты на споте {h['spot']} (мобы {h.get('spotMin')}-{h.get('spotMax')} ур.) уже {minutes} мин, "
                     f"набрал тут {gained}% уровня{pace}; без боя {h.get('idleMinutes', 0)} мин"
                     + (f", мобов рядом не нашёл {h['roams']} раз подряд" if h.get("roams") else "") + ".")
@@ -1563,7 +1826,7 @@ class Brain:
             p.get("bio", ""),
             f"Характер: {p['traits']}." if p.get("traits") else "",
             f"Манера речи: {p['style']}." if p.get("style") else "",
-            self.voice(fpc),
+            self.voice(second_hero(req).get("main", fpc)),
             spot,
             f"Смертей за последний час: {h['deathsHour']}." if h.get("deathsHour") else "За последний час ни разу не умирал.",
             f"В кармане {h.get('money', h.get('adena', 0))} адены. Шмот: {h.get('gear', '').rstrip('.')}.",
@@ -1585,6 +1848,10 @@ class Brain:
                 lines.append(f"{title}: " + ", ".join(
                     f"{r.get('name')} ({', '.join(REASON_SHORT.get(x, x) for x in r.get('reasons', []))})" + (" — сейчас в игре" if r.get("online") else "")
                     for r in chosen) + ".")
+        rival = h.get("rival") or {}
+        if rival.get("name"):
+            lines.append(f"Твой соперник — {rival['name']}" + (f", {rival['level']} ур., сейчас в игре" if rival.get("level") else ", сейчас не в игре")
+                         + f"; счёт {rival.get('score') or '0:0'} (первый — твой).")
         lines.append(f"Живых игроков на сервере сейчас: {req.get('realPlayers', 0)}. Игровое время {req.get('gameTime', '')}{', ночь' if req.get('night') else ''}.")
         # Шаг 6: охотник в фокусе видит живых рядом; характер решает, как рисковать; событие с живым — повод решить сейчас.
         temper, risk = h.get("temper", ""), float(h.get("risk") or 1)
@@ -2126,8 +2393,10 @@ class Brain:
             return self.clan_name(req)
         if req.get("kind") == "acquaintance":
             # Охотник решает, заговорить ли первым (патч 0025): только память, без модели, вне лимитов и статистики.
-            return json.dumps(self.acquaintance(req["fpc"], req.get("player", {}).get("name", "")))
+            who = second_hero(req)
+            return json.dumps(self.acquaintance(req["fpc"], req.get("player", {}).get("name", ""), who["other"] if who.get("tell") == "friend" else ""))
         fpc, player = req["fpc"], req.get("player", {}).get("name", "")
+        self.note_heroes(req)
         self.stats["requests"] += 1
         with self.locks_guard:
             lock = self.locks.setdefault((fpc, player), threading.Lock())
@@ -2155,6 +2424,9 @@ class Brain:
                 reply = "Can't promise, depends on the party." if self.english() else "Заранее не обещаю, по пати видно будет."
             if self.cfg["alphabet"] == "translit" and not self.english():
                 reply = translit(reply)
+            if self.gives_away(req, reply):
+                self._log(f"[person] {fpc} проговорился при {player} о втором герое, реплика снята: {reply!r}")
+                reply = ""
             event = req.get("channel") in ("event", "initiative", "banter")
             probe = self._probe(req)
             # Подслушанное и своё молчаливое «заговорить первым» без ответа не запоминаются: иначе фантом «уже общался» бы с тем, кому не сказал ни слова.

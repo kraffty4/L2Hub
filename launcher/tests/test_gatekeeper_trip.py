@@ -17,7 +17,8 @@ def block(text, header):
 
 def stand(manager, loot):
     methods = [block(manager, header) for header in (
-        "private static void travel(", "private static void gatekeeper(", "private static void payTeleport(",
+        "private static void travel(", "private static void fly(", "private static boolean flyWithoutWay(",
+        "private static void gatekeeper(", "private static void payTeleport(",
         "static boolean teleportFree(", "private void backToHunt(", "private static void goToTown(",
         "private static void enterTown(", "private static void clearGatekeeper(",
         "private static boolean newPressure(", "private static boolean pressureGrew(", "private static void walkTo(",
@@ -26,7 +27,10 @@ def stand(manager, loot):
     start = manager.index("\t\t\tif ((hunter.enemyId == 0) && ((now - hunter.lastTown) >= TOWN_COOLDOWN)")
     emergency = manager[start:manager.index("\n\t\t\t}", start) + 5]
     pressure = block(loot, "public static boolean pressured(int") + block(loot, "public static boolean pressured(Player")
-    return (WORLD.replace("/* переходы */", "\n".join(methods))
+    # Вошёл в мир с полной сумкой: дела раньше перелёта.
+    start = manager.index("\t\tif ((hunter.spot == null) && PhantomCompat.isInTown(player) && (bagNeedsTown(")
+    loaded = manager[start:manager.index("\n\t\t}", start) + 4]
+    return (WORLD.replace("/* переходы */", "\n".join(methods)).replace("/* вход с грузом */", loaded)
             .replace("/* разгрузка */", emergency).replace("/* пороги */", pressure))
 
 
@@ -131,7 +135,66 @@ class PhantomHunterManager {
         assert p.fees == fees && p.flights == flights && (flights == 0 || p.at == spot.entry) : p.fees + " " + p.flights;
         path = false;
     }
+    // Пути к гейткиперу нет вовсе: одна плата и один перелёт сразу, а не через полторы минуты у берега. Встал в дороге — ждёт срока, как раньше.
+    static void noWay(boolean queued, int replans, boolean now) {
+        Hunter h = new Hunter();
+        Player p = new Player();
+        p.at = new Location(-4000,0,0);
+        ROUTES.put(p.getObjectId(), new Route(List.of(), 2)); // остался с прошлого захода
+        way = queued;
+        next = new Route(null, replans);
+        travel(h, p, h.spot);
+        long until = h.gatekeeperUntil;
+        if (queued) {
+            assert p.fees == 0 && h.gatekeeperSpot == h.spot;
+            way = false;
+            tick(h, p, until - 80000);
+        }
+        assert (p.fees == 1 && p.flights == 1 && cleared(h)) == now : p.fees + " " + p.flights;
+        tick(h, p, until + 1000);
+        tick(h, p, until + 5000);
+        assert p.fees == 1 && p.flights == 1 && cleared(h) : p.fees + " " + p.flights;
+        way = true;
+        next = null;
+        ROUTES.clear();
+    }
+    // Над гейткипером, но на другом этаже — ещё не дошёл.
+    static void upstairs() {
+        Hunter h = new Hunter();
+        Player p = new Player();
+        travel(h, p, h.spot);
+        long until = h.gatekeeperUntil;
+        p.at = new Location(0,0,1700);
+        tick(h, p, until - 5000);
+        assert p.fees == 0 && p.flights == 0 && h.gatekeeperSpot == h.spot;
+        p.at = new Location(0,0,0);
+        tick(h, p, until - 3000);
+        assert p.fees == 1 && p.flights == 1;
+    }
+    static void enters(Hunter hunter, Player player, long now) {
+        /* вход с грузом */
+        travel(hunter, player, new HuntSpot());
+    }
+    static void loaded(int used, boolean bag) {
+        Hunter h = new Hunter();
+        h.spot = null;
+        h.phase = Phase.HUNT;
+        Player p = new Player();
+        p.used = used;
+        fullBag = bag;
+        enters(h, p, 1000);
+        boolean heavy = bag || used >= 50;
+        assert (h.phase == Phase.TOWN) == heavy && (h.gatekeeperSpot == null) == heavy && p.fees == 0 : used + " " + bag;
+        fullBag = false;
+    }
     public static void main(String[] args) {
+        noWay(false, 0, true);
+        noWay(true, 0, true);
+        noWay(false, 2, false);
+        upstairs();
+        loaded(10, false);
+        loaded(70, false);
+        loaded(10, true);
         onFoot(2076, 2076 + 8000, true, true, 1, 1);
         onFoot(2076, 2076 + 8000, false, true, 1, 1);
         onFoot(2076, 2076 + 3000, true, false, 0, 0);
@@ -155,14 +218,29 @@ class PhantomHunterManager {
     static boolean shy(Hunter h,long now){return false;}
     static boolean outgrown(HuntSpot s,int level,boolean shy,Object t){return false;}
     static class PhantomHardSpots {static boolean avoid(Player p,HuntSpot s,long now){return false;}}
+    static class PhantomScarcity {static boolean leaves(Player p,HuntSpot s){return false;}}
     static void closeStore(Hunter h,Player p){}
     static boolean path;
     static HuntSpot lastWalk;
     static boolean startWalk(Hunter h,Player p,HuntSpot s){if(path)lastWalk=s; return path;}
     static HuntSpot nearestSpot(Player p,HuntSpot avoid){return null;}
-    static boolean runRoute(Player p,Location l,Hunter... h){return true;}
+    static final int MOVE_STEP=1500;
+    record Route(List<Location> points, int replans) {}
+    static final Map<Integer, Route> ROUTES = new HashMap<>();
+    static boolean way = true, fullBag;
+    static Route next;
+    static boolean bagNeedsTown(Hunter h,Player p){return fullBag;}
+    static boolean runRoute(Player p,Location l,Hunter... h){
+        assert !ROUTES.containsKey(p.getObjectId()) || ROUTES.get(p.getObjectId()) == next : "старый маршрут";
+        if(!way && next!=null)ROUTES.put(p.getObjectId(),next);
+        return way;
+    }
     static void runTo(Player p,Location l,int... angle){}
-    static Npc nearestGatekeeper(Player p){return p.near ? new Npc() : null;}
+    static class PhantomGates {
+        static Npc nearest(Player p){return p.near ? new Npc() : null;}
+        static Location stand(Player p,Npc npc){return new Location(npc.x,npc.y,npc.z);}
+        static boolean sameFloor(Player p,Location at){return Math.abs(p.at.z-at.z)<=200;}
+    }
     enum ItemProcessType {FEE}
     enum TeleportWhereType {TOWN}
     enum Phase {TOWN,HUNT}
@@ -208,6 +286,7 @@ class PhantomHunterManager {
         int fees, townTrips, flights, used, level=58;
         long adena=100000;
         String getName(){return "Hunter";}
+        int getObjectId(){return 7;}
         int getLevel(){return level;}
         int getX(){return at.x;}
         int getY(){return at.y;}
@@ -245,6 +324,7 @@ class PhantomHunterManager {
         /* пороги */
         static boolean hasHumanParty(Player p){return false;}
     }
+    static class PhantomWorldTime {static long natural(Player p){return p.getExp();}}
     static class PhantomEnchantMarket {static void leftTown(Player p){}}
     static class PhantomHunterOutfit {static void clearMana(Player p){}}
     static class Rnd {static int get(int a,int b){return a;}}

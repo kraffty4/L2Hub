@@ -32,12 +32,17 @@ final class PhantomEnchant
 	private static final int[] ARMOR_SCROLLS = { 956, 952, 948, 730, 960 };
 	private static final String GRADES = "DCBAS";
 	private static final int[] ARMOR_SLOTS = { Inventory.PAPERDOLL_CHEST, Inventory.PAPERDOLL_LEGS, Inventory.PAPERDOLL_HEAD, Inventory.PAPERDOLL_GLOVES, Inventory.PAPERDOLL_FEET };
+	private static final int[] JEWEL_SLOTS = { Inventory.PAPERDOLL_NECK, Inventory.PAPERDOLL_REAR, Inventory.PAPERDOLL_LEAR, Inventory.PAPERDOLL_RFINGER, Inventory.PAPERDOLL_LFINGER };
 	/** Безопасная заточка: столько точит почти каждый. */
 	private static final int SAFE = 3;
 	/** Попыток за один заход в город. */
 	private static final int TRIES = 3;
 	/** На свитки — не больше этой части свободной адены за заход. */
 	private static final int BUDGET_DIVIDER = 4;
+	/** У того, кто метит в герои ({@link PhantomHeroDream}). */
+	private static final int DREAM_BUDGET_DIVIDER = 2;
+	/** Сколько свитков вперёд копит мечтатель. */
+	private static final int SAVING_SCROLLS = 10;
 	/** С какой заточки об успехе пишут в летопись и кричат. */
 	private static final int NEWS_SUCCESS_LEVEL = 7;
 	/** С какой заточки о поломке пишут и кричат: ниже — обычное дело. */
@@ -103,7 +108,7 @@ final class PhantomEnchant
 			return done;
 		}
 		final int temper = temper(template.getName());
-		long budget = fixedBudget < 0 ? PhantomHunterOutfit.spareAdena(player) / BUDGET_DIVIDER : fixedBudget;
+		long budget = fixedBudget < 0 ? PhantomHunterOutfit.spareAdena(player) / (PhantomHeroDream.dreams(player) || PhantomDreams.wants(player, PhantomDreamModel.Kind.ENCHANT) ? DREAM_BUDGET_DIVIDER : BUDGET_DIVIDER) : fixedBudget;
 		int tries = mode == Mode.FIRST ? 1 : TRIES;
 		for (Item item = next(player, temper); (item != null) && (tries > 0); item = next(player, temper))
 		{
@@ -234,6 +239,10 @@ final class PhantomEnchant
 		final String ending = player.getAppearance().isFemale() ? "а" : "";
 		final String text = broke ? (en ? " broke " + item + " +" : " сломал" + ending + " " + item + " +") : (en ? " enchanted " + item + " to +" : " заточил" + ending + " " + item + " на +");
 		PhantomNews.post("enchant", player.getName() + text + level + (broke ? PhantomStories.brokeAgain(player, en) : ""), player.getName(), player);
+		if (!broke && !PhantomManager.getInstance().isSecret(player))
+		{
+			PhantomLegends.getInstance().record("enchant", level, player.getObjectId(), player.getName(), (en ? "The best enchant: " : "Лучшая заточка: ") + player.getName() + ", " + item + " +" + level);
+		}
 		final String[] pool = broke ? (en ? BROKE_LINES_EN : BROKE_LINES) : (en ? DONE_LINES_EN : DONE_LINES);
 		PhantomChat.getInstance().hunterShout(player, String.format(pool[Rnd.get(pool.length)], item, level));
 		if (broke)
@@ -248,19 +257,68 @@ final class PhantomEnchant
 	static Item next(Player player, int temper)
 	{
 		final Item weapon = player.getInventory().getPaperdollItem(Inventory.PAPERDOLL_RHAND);
-		if ((weapon != null) && (!PhantomHuntersConfig.HUNTER_AUGMENT || !weapon.isAugmented()) && (scrollId(weapon) != 0) && (weapon.getEnchantLevel() < target(temper, true)) && !PhantomClanStock.isLoan(player, weapon))
+		if ((weapon != null) && (!PhantomHuntersConfig.HUNTER_AUGMENT || !weapon.isAugmented()) && (scrollId(weapon) != 0) && (weapon.getEnchantLevel() < weaponGoal(player, temper)) && !PhantomClanStock.isLoan(player, weapon))
 		{
 			return weapon;
 		}
 		for (int slot : ARMOR_SLOTS)
 		{
 			final Item armor = player.getInventory().getPaperdollItem(slot);
-			if ((armor != null) && (!PhantomHuntersConfig.HUNTER_AUGMENT || !armor.isAugmented()) && (scrollId(armor) != 0) && (armor.getEnchantLevel() < target(temper, false)) && !PhantomClanStock.isLoan(player, armor))
+			if ((armor != null) && (!PhantomHuntersConfig.HUNTER_AUGMENT || !armor.isAugmented()) && (scrollId(armor) != 0) && (armor.getEnchantLevel() < PhantomHeroDream.enchantGoal(player, target(temper, false), SAFE)) && !PhantomClanStock.isLoan(player, armor))
 			{
 				return armor;
 			}
 		}
+		return PhantomHeroDream.dreams(player) ? jewel(player) : null;
+	}
+
+	/** Бижутерию точит только мечтающий о геройстве: защита от магии решает на Олимпиаде. Выше безопасной — никогда. */
+	private static Item jewel(Player player)
+	{
+		for (int slot : JEWEL_SLOTS)
+		{
+			final Item jewel = player.getInventory().getPaperdollItem(slot);
+			if ((jewel != null) && (!PhantomHuntersConfig.HUNTER_AUGMENT || !jewel.isAugmented()) && (scrollId(jewel) != 0) && (jewel.getEnchantLevel() < SAFE) && !PhantomClanStock.isLoan(player, jewel))
+			{
+				return jewel;
+			}
+		}
 		return null;
+	}
+
+	/** @return цена ближайших недостающих свитков для надетого, 0 — точить нечего или свитков не продают */
+	static long left(Player player)
+	{
+		final int temper = temper(player.getName());
+		final long[] left = { SAVING_SCROLLS, 0 };
+		left(player, Inventory.PAPERDOLL_RHAND, weaponGoal(player, temper), left);
+		for (int slot : ARMOR_SLOTS)
+		{
+			left(player, slot, PhantomHeroDream.enchantGoal(player, target(temper, false), SAFE), left);
+		}
+		for (int slot : JEWEL_SLOTS)
+		{
+			left(player, slot, SAFE, left);
+		}
+		return left[1];
+	}
+
+	private static void left(Player player, int slot, int goal, long[] left)
+	{
+		final Item item = player.getInventory().getPaperdollItem(slot);
+		if ((item == null) || (scrollId(item) == 0) || (item.getEnchantLevel() >= goal) || (PhantomHuntersConfig.HUNTER_AUGMENT && item.isAugmented()) || PhantomClanStock.isLoan(player, item))
+		{
+			return;
+		}
+		final long scrolls = Math.min(left[0], goal - item.getEnchantLevel());
+		left[0] -= scrolls;
+		left[1] += scrolls * Math.max(0, marketPrice(scrollId(item)));
+	}
+
+	/** Докуда точить оружие: характер, геройство и мечта о большой заточке ({@link PhantomDreams}). */
+	private static int weaponGoal(Player player, int temper)
+	{
+		return PhantomDreams.enchantGoal(player, PhantomHeroDream.enchantGoal(player, target(temper, true), SAFE));
 	}
 
 	/**

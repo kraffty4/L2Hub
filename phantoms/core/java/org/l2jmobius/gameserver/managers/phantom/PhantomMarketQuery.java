@@ -13,6 +13,10 @@ record PhantomMarketQuery(boolean buying, String name, long count, long limit)
 	private static final Pattern FIRST = Pattern.compile("^[xх]?([1-9][0-9]{0,8})[xх]?\\s+(.+)$");
 	private static final Pattern LAST = Pattern.compile("^(.+?)\\s+[xх]([1-9][0-9]{0,8})$");
 	private static final Pattern SPACE = Pattern.compile("\\s+");
+	private static final Pattern PRICE_OF = Pattern.compile("^(?:а\\s+)?(?:почем|по чем|сколько (?:стоит|стоят|просишь за|хочешь за|за)|какая цена на|цена на|цена|прайс на|пц|pc|price of|price on|price for|price check|price|how much (?:is|are|for))\\s+(.+)$");
+	private static final Pattern GOODS = Pattern.compile("^(?:а\\s+)?(?:(?:что|че|чем|почем)\\s+(?:продаешь|торгуешь|скупаешь|покупаешь|берешь|в лавке|есть|есть в лавке)|what (?:do you|are you|u) (?:sell|selling|buy|buying)|what'?s in (?:your|the) (?:shop|store))$");
+	/** Название, под которое подходит всё. Разбор делает буквы строчными, поэтому игрок так написать не может. */
+	private static final String ANYTHING = "ВСЁ";
 
 	static PhantomMarketQuery parse(String text)
 	{
@@ -65,6 +69,38 @@ record PhantomMarketQuery(boolean buying, String name, long count, long limit)
 		return new PhantomMarketQuery(buying, name, count, limit);
 	}
 
+	/**
+	 * «Почём уголь», «сколько стоит EWD» ({@link PhantomMarketDeals}): спрашивает цену, купить не обещал.
+	 * @return запрос на покупку этой вещи или {@code null}
+	 */
+	static PhantomMarketQuery price(String text)
+	{
+		if ((text == null) || (text.length() > 180))
+		{
+			return null;
+		}
+		final Matcher matcher = PRICE_OF.matcher(clean(text).replaceFirst("^[!+]\\s*", "").replaceFirst("[!?.,]+$", ""));
+		return matcher.matches() ? parse("куплю " + matcher.group(1)) : null;
+	}
+
+	/** «Что продаёшь?» — вопрос хозяину лавки. */
+	static boolean goods(String text)
+	{
+		return (text != null) && (text.length() <= 60) && GOODS.matcher(clean(text).replaceFirst("[!?.,)]+$", "")).matches();
+	}
+
+	/** Всё, что лежит в лавке, без предела цены. */
+	static PhantomMarketQuery all(boolean buying)
+	{
+		return new PhantomMarketQuery(buying, ANYTHING, 0, 0);
+	}
+
+	/** Та же вещь без предела цены: проверить обещанное или спросить другую лавку. */
+	static PhantomMarketQuery item(boolean buying, int id)
+	{
+		return new PhantomMarketQuery(buying, "#" + id, 0, 0);
+	}
+
 	private static String clean(String text)
 	{
 		return SPACE.matcher(text.strip().toLowerCase(Locale.ROOT).replace('ё', 'е')).replaceAll(" ");
@@ -76,7 +112,7 @@ record PhantomMarketQuery(boolean buying, String name, long count, long limit)
 		{
 			return false;
 		}
-		if (name.equals("#" + id) || name.equals(clean(item)))
+		if (name.equals(ANYTHING) || name.equals("#" + id) || name.equals(clean(item)))
 		{
 			return true;
 		}

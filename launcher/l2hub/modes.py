@@ -200,6 +200,60 @@ def switches(p: dict) -> list[dict]:
     return out
 
 
+def requirements(p: dict, sw: dict[str, dict]) -> dict[str, list[dict]]:
+    """Условия полей: {поле: [{id, title, file, key, has, met}]}. Поле и условие — id выключателя или «Файл.ini:Ключ».
+    Источники: requires в server_modes.json, brain у выключателей и eventGroup у страниц событий."""
+    t = table()
+    names = t["conditions"]
+    titles = {}
+    for page in pages(p):
+        for sub in page["subs"]:
+            where = sub.get("file") or page.get("file")  # без файла окно ищет ключ по всем конфигам
+            titles |= {f"{where}:{row[0]}" if where else row[0]: row[1] for row in sub.get("keys", [])}
+    known: dict[str, dict] = {}
+    out: dict[str, list[dict]] = {}
+
+    def condition(ref: str) -> dict:
+        extra = names.get(ref, {})
+        s = sw.get(ref)
+        if s:
+            title, file, key = s["title"], s["file"], s["keys"][0]
+            met = s["value"] if s["available"] else extra.get("default") == "True"
+        else:
+            file, key = ref.split(":")
+            title = extra.get("title") or titles.get(ref) or titles.get(key) or key
+            value = _read(p, file, key)
+            value = (extra.get("default", "False") if value is None else value).strip()
+            met = extra["has"] in [x.strip() for x in value.split(",")] if "has" in extra else value.lower() == "true"
+        return {"id": ref, "title": title, "file": file, "key": key, "has": extra.get("has"), "met": met}
+
+    def need(field: str, ref: str) -> None:
+        if field in sw and not sw[field]["available"]:
+            return
+        if ref not in known:
+            known[ref] = condition(ref)
+        rows = out.setdefault(field, [])
+        if known[ref] not in rows:
+            rows.append(known[ref])
+
+    for row in t["requires"]:
+        for field in row["fields"]:
+            for ref in row["needs"]:
+                need(field, ref)
+    for s in sw.values():
+        if s.get("brain"):
+            need(s["id"], "brains")
+    for page in pages(p):
+        if page.get("eventGroup") in sw:
+            need(page["eventSwitch"], page["eventGroup"])
+    return out
+
+
+def words() -> dict:
+    """Игровые слова и раскладки для поиска по настройкам: settings_words.json."""
+    return json.loads((paths.PACKAGE / "settings_words.json").read_text(encoding="utf-8"))
+
+
 def rates_now(p: dict) -> dict:
     """Текущие рейты по группам (xp, sp, adena, drop, spoil): по первому ключу группы; отдельно — опыт по уровням."""
     t = table()["rates"]
@@ -225,8 +279,15 @@ def state(p: dict) -> dict:
     """Режимы с отметкой активного (все его рейты и выключатели совпадают), выключатели модов и страницы вкладки настроек.
     Страницы — и там, где режимов нет: у своей сборки они показывают рейты и правила по ключам."""
     if why := supported(p):
-        return {"ok": False, "error": why, "pages": pages(p), "switches": []}
+        return {"ok": False, "error": why, "pages": pages(p), "switches": [], "requires": {}, "words": words()}
     sw = {s["id"]: s for s in switches(p)}
+    modes, now = mode_list(p, sw)
+    return {"ok": True, "pages": pages(p), "modes": modes, "switches": list(sw.values()), "rates": now, "huntersMax": hunters_max(p),
+            "requires": requirements(p, sw), "words": words(), "restart": servers.part_process(p, "game") is not None}
+
+
+def mode_list(p: dict, sw: dict[str, dict]) -> tuple[list[dict], dict]:
+    """Режимы с отметкой активного и рейты, по которым она поставлена."""
     now = rates_now(p)
     modes = []
     for m in table()["modes"]:
@@ -236,8 +297,7 @@ def state(p: dict) -> dict:
         same_set = all((cur := _read(p, f, k)) is None or cur.strip().lower() == str(v).lower()
                        for f, keys in _settings(p, m).items() for k, v in keys.items())
         modes.append({"id": m["id"], "title": m["title"], "short": m["short"], "note": m["note"], "active": same_rates and same_sw and same_set, "keepsRates": not m["rates"], "switches": msw})
-    return {"ok": True, "pages": pages(p), "modes": modes, "switches": list(sw.values()), "rates": now, "huntersMax": hunters_max(p),
-            "restart": servers.part_process(p, "game") is not None}
+    return modes, now
 
 
 def _save(p: dict, edits: list[dict]) -> dict:
@@ -447,15 +507,18 @@ def apply_mode(p: dict, mode_id: str) -> dict:
 # ---------- Календарь событий (L2HubEvents.ini, патч 0016 каждой хроники) ----------
 
 CAL_FILE = "L2HubEvents.ini"
-# Ключи расписаний рядом с окнами событий (не окна): PvP-ивенты (0019) и нашествие эльпи (Interlude, 0021). Выключатели
-# PvpEvents и Elpies — на странице «Ивенты» (server_modes.json); в карточке календаря — остальные.
+# Ключи расписаний рядом с окнами событий (не окна): PvP-ивенты (0019), нашествие эльпи (Interlude, 0021), кролики и забег (High Five, 0685).
+# Выключатели PvpEvents, Elpies, Rabbits и Race — на странице «Ивенты» (server_modes.json); в карточке календаря — остальные.
 PVP_KEYS = {"PvpEvents": "bool", "PvpOnlyWithPlayers": "bool", "PvpMinLevel": "int", "TvTMinParticipants": "int", "TvTMaxParticipants": "int", "TvTReservedSlots": "int", "TvTFightMinutes": "int", "TvT": "cron", "Deathmatch": "cron", "CtF": "cron",
 			"PvpRegistrationMinutes": "int", "CtFFightMinutes": "int", "DeathmatchFightMinutes": "int",
             "PvpLevelGap": "int", "PvpRewardMobs": "int", "PvpRewardWinnerFactor": "int", "PvpRewardScrolls": "bool", "PvpRewardMedals": "int", "PvpRewardMedalItem": "int",
-            "Elpies": "bool", "ElpiesSchedule": "cron", "ElpiesMinutes": "int", "ElpiesOnlyWithPlayers": "bool"}
+            "Elpies": "bool", "ElpiesSchedule": "cron", "ElpiesMinutes": "int", "ElpiesOnlyWithPlayers": "bool",
+            "Rabbits": "bool", "RabbitsSchedule": "cron", "RabbitsMinutes": "int", "RabbitsOnlyWithPlayers": "bool",
+            "Race": "bool", "RaceSchedule": "cron", "RaceRegistrationMinutes": "int", "RaceMinutes": "int", "RaceOnlyWithPlayers": "bool"}
+# Границы, в которые скрипты сами загоняют время: окно не даёт записать то, что сервер молча поправит.
+TOWN_LIMITS = {"ElpiesMinutes": (1, 1440), "RabbitsMinutes": (1, 120), "RaceRegistrationMinutes": (1, 30), "RaceMinutes": (1, 60)}
 WINDOW = re.compile(r"^(?:(\d{2}) (\d{2})(?: \d{4})?-(\d{2}) (\d{2})(?: \d{4})?|Off)?$", re.IGNORECASE)
 TIMED_WINDOW = re.compile(r"(\d{2} \d{2})(?: (\d{4}))?(?: (\d{2}:\d{2}))?-(\d{2} \d{2})(?: (\d{4}))?(?: (\d{2}:\d{2}))?")
-CRON = re.compile(r"^(?:\S+(?:\s+\S+){4})?$")
 
 
 def calendar(p: dict) -> dict:
@@ -510,8 +573,10 @@ def set_calendar(p: dict, values: dict) -> dict:
     cal = calendar(p)
     if not cal["ok"]:
         raise ValueError(cal["error"])
-    if cal.get("tvt"):
-        tvt.validate(cal["pvp"], values)
+    own = set()  # ключи ивентов со своими правилами: их проверяет tvt вместе с зависимыми полями
+    for event in (cal.get("tvt") or {}).get("events", ()):
+        tvt.validate(cal["pvp"], values, event)
+        own |= tvt.RULES[event].keys() | {event}
     known = {e["key"] for e in cal["events"]}
     edits = []
     samurai_crow = (p.get("chronicle") or p["id"]) == "ess_crow"
@@ -523,14 +588,17 @@ def set_calendar(p: dict, values: dict) -> dict:
             if not samurai_crow and not _window_ok(v):
                 raise ValueError(f"{key}: «{v}» — нужно «дд ММ-дд ММ», «дд ММ гггг-дд ММ гггг», Off или пусто")
             v = "Off" if v.lower() == "off" else v
-        elif cal.get("tvt") and (key in tvt.KEYS or key == "TvT"):
-            pass  # уже проверено вместе с зависимыми полями
+        elif key in own:
+            pass
         elif key in cal["pvp"]:
             kind = cal["pvp"][key]["type"]
             if cal.get("tvt") and key == "PvpRewardScrolls":
                 v = v.capitalize()
-            if kind == "bool" and v not in ("True", "False") or kind == "int" and not v.isdigit() or kind == "cron" and not CRON.match(v):
+            if kind == "bool" and v not in ("True", "False") or kind == "int" and not v.isdigit() or kind == "cron" and not tvt.cron_ok(v):
                 raise ValueError(f"{key}: «{v}» — " + {"bool": "True или False", "int": "число", "cron": "пять полей cron (минуты часы день месяц день_недели) или пусто"}[kind])
+            low, high = TOWN_LIMITS.get(key, (0, None))
+            if high and not low <= int(v) <= high:
+                raise ValueError(f"{key} — укажите число от {low} до {high}.")
         else:
             raise ValueError(f"В календаре нет ключа {key}")
         edits.append({"part": "game", "file": CAL_FILE, "key": key, "value": v})

@@ -11,7 +11,7 @@
 import os
 from pathlib import Path
 
-from . import backups, builder, catalog, configs, paths, servers, wipe, world_changes
+from . import backups, builder, catalog, configs, paths, servers, wipe, world_changes, worlds
 
 PARTS = (("server", "Сервер: исходники и сборка"), ("database", "База мира"), ("backups", "Бэкапы базы"),
          ("configs", "Копии настроек"), ("wipes", "Старые миры после вайпов"), ("friends", "Клиент для друзей"))
@@ -178,6 +178,9 @@ def remove(p: dict, confirm: str | None, with_db: bool, with_backups: bool, out=
     check(p)
     if confirm != p["id"]:
         raise ValueError("удаление хроники не подтверждено")
+    if (others := catalog.same_build(p)[1:]) and not catalog.is_world(p):
+        names = ", ".join(catalog.world_card(q["id"])["name"] for q in others)
+        raise RuntimeError(f"На этой сборке стоят другие миры: {names}. Сначала убери их.")
     if reason := blocker(p):
         raise RuntimeError(reason)
     result: dict = {"db": False, "backups": 0}
@@ -193,6 +196,7 @@ def remove(p: dict, confirm: str | None, with_db: bool, with_backups: bool, out=
         result["backups"] = trash(p, "backups", out=out)["count"]
     server = _folder(p, "server")
     if server.exists():
+        worlds.unlink_shared(server)  # ссылки мира на общую сборку: в Корзину уходит только своё
         out(f"Сервер в Корзину: {server} — у большой сборки это несколько минут…")
         backups.to_recycle_bin(server)
     profile = paths.PROFILES / f"{p['id']}.json"

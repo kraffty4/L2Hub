@@ -23,6 +23,7 @@ import org.l2jmobius.gameserver.config.PlayerConfig;
 import org.l2jmobius.gameserver.config.custom.AutoPlayConfig;
 import org.l2jmobius.gameserver.data.sql.ClanTable;
 import org.l2jmobius.gameserver.data.xml.BuyListData;
+import org.l2jmobius.gameserver.entity.item.ItemTemplate;
 import org.l2jmobius.gameserver.entity.Location;
 import org.l2jmobius.gameserver.entity.WorldObject;
 import org.l2jmobius.gameserver.entity.actor.Attackable;
@@ -134,6 +135,12 @@ public final class PhantomCompat
 		player.storeMe();
 	}
 
+	/** Плановое сохранение из очереди. Отсрочка фиксации ({@code HunterSaveCommitLater}) — только на High Five. */
+	static void storePlanned(Player player)
+	{
+		store(player);
+	}
+
 	public static boolean reduceAdena(Player player, ItemProcessType process, long count, WorldObject reference, boolean sendMessage)
 	{
 		return (count <= Integer.MAX_VALUE) && player.reduceAdena(process, toInt(count), reference, sendMessage);
@@ -232,10 +239,40 @@ public final class PhantomCompat
 		player.getManufactureItems().put(recipeId, new ManufactureItem(recipeId, toInt(fee)));
 	}
 
-	/** Олимпиада: записать дворянина на матч без класса (у Interlude и Epilogue — Olympiad, classBased = false). */
-	public static boolean olympiadRegister(Player player)
+	/** Олимпиада: записать дворянина на матч без класса или своего класса (у Interlude и Epilogue — Olympiad, classBased). */
+	public static boolean olympiadRegister(Player player, boolean classed)
 	{
-		return Olympiad.getInstance().registerNoble(player, false);
+		return Olympiad.getInstance().registerNoble(player, classed);
+	}
+
+	/** Очередь, где он ждёт: 0 — нигде (в том числе пара уже подобрана), 1 — без класса, 2 — свой класс, 3 — 3×3. */
+	public static int olympiadQueue(Player player)
+	{
+		return Olympiad.getInstance().isRegistered(player) ? 1 : 0;
+	}
+
+	/** Сколько ждут боя этого класса; -1 — у этой хроники не видно. */
+	public static int olympiadClassQueue(int classId)
+	{
+		return -1;
+	}
+
+	/** Бои 3×3: сколько команд ждёт и с какого числа они начинаются; {@code null} — у этой хроники таких боёв нет. */
+	public static int[] olympiadTeams()
+	{
+		return null;
+	}
+
+	/** Боёв 3×3 на этой хронике охотники не ведут. */
+	public static boolean olympiadTeamReady(Player player)
+	{
+		return true;
+	}
+
+	/** Записать тройку на бой 3×3. */
+	public static boolean olympiadRegisterTeam(List<Player> team)
+	{
+		return false;
 	}
 
 	public static boolean olympiadRegistered(Player player)
@@ -542,6 +579,36 @@ public final class PhantomCompat
 
 	public static final boolean MARKET_GEAR = false;
 
+	/** Резерв оплаты ({@link PhantomEscrow}): адена и запись сделки одной транзакцией. */
+	static final boolean ESCROW = false;
+
+	/** Кошелёк готов: проверка схемы базы при старте могла не пройти, тогда {@link #wallet} отказывает до перезапуска. */
+	static boolean walletReady()
+	{
+		return false;
+	}
+
+	/**
+	 * @param delta меньше нуля — снять с игрока, больше — зачислить
+	 * @param work что записать в той же транзакции
+	 * @return записано и в базе, и в сумке
+	 */
+	static boolean wallet(Player player, long delta, PhantomEscrow.Work work)
+	{
+		return false;
+	}
+
+	/**
+	 * Вещи и запись о них одной транзакцией ({@link PhantomCraftChain}).
+	 * @param debit своя стопка, из которой берут {@code take} штук; {@code null} — ничего
+	 * @param itemId что выдать; 0 — ничего
+	 * @return записано и в базе, и в сумке
+	 */
+	static boolean goods(Player player, Item debit, long take, int itemId, long count, PhantomEscrow.Work work)
+	{
+		return false;
+	}
+
 	static void checkTownSchema()
 	{
 		// Прямой расчёт с базой включается только на High Five.
@@ -555,6 +622,28 @@ public final class PhantomCompat
 	static boolean keepStone(Item item)
 	{
 		return false;
+	}
+
+	/** Заточка умений охотником (раздел 4.201): пока только High Five. */
+	static List<String> skillEnchant(Player player, PhantomTemplate template)
+	{
+		return List.of();
+	}
+
+	static boolean keepBook(Player player, Item item)
+	{
+		return false;
+	}
+
+	/** Надетое ценнее вещи с прилавка (раздел 4.201). */
+	static boolean keepsGear(Player player, Item worn, ItemTemplate next)
+	{
+		return false;
+	}
+
+	static String skillPlan(Player player, PhantomTemplate template, boolean en)
+	{
+		return "";
 	}
 
 	static PhantomTownStop.Errand townErrands(Player player, PhantomTownStop.Shopping purchases)
@@ -1279,6 +1368,33 @@ public final class PhantomCompat
 		return ((buffs + dances) < player.getStat().getMaxBuffCount()) && (!dance || (dances < PlayerConfig.DANCES_MAX_AMOUNT));
 	}
 
+	// ---------- Охота без боя вдали от игроков (раздел 4.202): пока только High Five ----------
+
+	static final boolean FAR_LIFE = false;
+
+	static boolean farPlain(Player player)
+	{
+		return false;
+	}
+
+	static int autoManaItem(Player player)
+	{
+		return 0;
+	}
+
+	static void farMove(Player player, WorldObject to)
+	{
+	}
+
+	static void farSpend(Player player, int itemId, long count)
+	{
+	}
+
+	static boolean farKill(Player player, Attackable mob)
+	{
+		return false;
+	}
+
 	/**
 	 * @return есть ли второй слот автобанки, под ману: на Interlude есть с патча 0121
 	 */
@@ -1596,5 +1712,30 @@ public final class PhantomCompat
 	static boolean gmShopSells(int listId, int itemId)
 	{
 		return true;
+	}
+
+	/**
+	 * Опыт меняется ({@link PhantomPact}).
+	 * @return сколько было и сколько станет
+	 */
+	static long[] expChange(org.l2jmobius.gameserver.mechanics.events.holders.IBaseEvent event)
+	{
+		final var change = (org.l2jmobius.gameserver.mechanics.events.holders.actor.playable.OnPlayableExpChanged) event;
+		return new long[]
+		{
+			change.getOldExp(),
+			change.getNewExp()
+		};
+	}
+
+	/** Умеет ли хроника менять адену пешки и строку базы одной транзакцией ({@link PhantomPot}). */
+	static boolean purseReady()
+	{
+		return false;
+	}
+
+	static boolean purse(Player player, long delta, PhantomPot.Entry entry)
+	{
+		return false;
 	}
 }

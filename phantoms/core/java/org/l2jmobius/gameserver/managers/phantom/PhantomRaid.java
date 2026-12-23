@@ -647,6 +647,11 @@ public final class PhantomRaid
 			}
 
 			final List<Player> members = members(leader, hunting, boss.getLevel(), curseLevel(boss));
+			if (epic)
+			{
+				// За эпической бижутерией мечтатели (PhantomDreams) идут первыми, сразу за хилером.
+				members.sort(Comparator.comparingInt(p -> isHealer(p) ? 0 : PhantomDreams.wants(p, PhantomDreamModel.Kind.EPIC) ? 1 : 2));
+			}
 			// Без хилера босс кладёт пати — нет свободного хилера, нет и рейда.
 			if (((members.size() + 1) < minSize) || ((_testRivals == 0) && members.stream().noneMatch(PhantomRaid::isHealer)))
 			{
@@ -912,7 +917,7 @@ public final class PhantomRaid
 	/**
 	 * Точка сбора: в {@value #RALLY_DISTANCE} от босса, откуда к нему ведёт прямая по геодате; восемь сторон по очереди.
 	 */
-	private static Location rally(Creature boss)
+	static Location rally(Creature boss)
 	{
 		return rally(boss.getX(), boss.getY(), boss.getZ());
 	}
@@ -1861,6 +1866,13 @@ public final class PhantomRaid
 				_nextEpic = System.currentTimeMillis() + EPIC_AFTER_FAIL;
 			}
 			PhantomNews.post("epic_raid", PhantomSpeech.format("Рейд пешек %s на эпика %s не удался: у босса %s%% HP", leader.getName(), raid.bossName, bossHp(raid)) + (fought && (PhantomHuntersConfig.HUNTER_EPIC_EXHAUST > 0) ? PhantomSpeech.format(", он измотан и %s мин не восстановится", PhantomHuntersConfig.HUNTER_EPIC_EXHAUST) : ""), leader.getName(), leader);
+			if (fought)
+			{
+				PhantomLegends.getInstance().epicFailed(raid.bossName, leader, List.copyOf(raid.members), bossHp(raid), raid.started);
+				final List<Integer> team = new ArrayList<>(raid.members);
+				team.add(raid.leaderId);
+				PhantomDreams.getInstance().failed(team, PhantomDreamModel.Kind.EPIC);
+			}
 		}
 		else if (raid.thanatos)
 		{
@@ -2647,6 +2659,8 @@ public final class PhantomRaid
 		if (winner != null)
 		{
 			PhantomRelations.getInstance().record(leader, winner, PhantomRelations.Kind.CONTESTED);
+			PhantomQuarrels.getInstance().about(leader, winner, PhantomRelations.Kind.CONTESTED, raid.bossName, 0);
+			PhantomRivals.getInstance().contest(winner, leader, PhantomRivalModel.Contest.RAID);
 			PhantomNews.post("raid_killed", PhantomSpeech.format("Пешки %s отбили РБ %s (%s ур.) у пешек %s", winner.getName(), raid.bossName, raid.bossLevel, leader.getName()), winner.getName(), winner);
 		}
 		dismiss(raid, leader, "lost the race for the boss: " + (int) raid.damageDone + " damage against " + (int) other.damageDone, String.format(PhantomSpeech.line(RIVAL_LOST_SHOUTS[Rnd.get(RIVAL_LOST_SHOUTS.length)]), raid.bossName));

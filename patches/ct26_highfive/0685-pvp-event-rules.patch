@@ -1,0 +1,1231 @@
+L2Hub: свои правила у Deathmatch и CtF, расписание кроликов и забега, починка подъёма, бездействия и флага (docs/PHANTOMS.md, 4.33).
+
+diff --git a/dist/game/config/Custom/L2HubEvents.ini b/dist/game/config/Custom/L2HubEvents.ini
+index 4b34b97..0ad7c72 100644
+--- a/dist/game/config/Custom/L2HubEvents.ini
++++ b/dist/game/config/Custom/L2HubEvents.ini
+@@ -154,3 +154,80 @@ TvTRewardMobs =
+ TvTRewardWinnerFactor =
+ TvTRewardScrolls =
+ TvTRewardMedals =
++
++# Бой каждый за себя High Five. Пустое значение наследует общие правила PvP и предел добора охотников.
++# Уровень до 200 — без ограничения. Резерв — места, которые пешки не занимают.
++DeathmatchMinParticipants = 4
++DeathmatchMaxParticipants = 24
++DeathmatchReservedSlots = 0
++DeathmatchRegistrationMinutes =
++DeathmatchMinLevel =
++DeathmatchMaxLevel = 200
++DeathmatchLevelGap =
++DeathmatchMinLive = 0
++DeathmatchHunterMax =
++
++# Адена победителю выдаётся отдельно. Дополнительные награды действуют при ненулевом числе монстров.
++DeathmatchWinnerAdena = 1000000
++DeathmatchRewardMobs =
++DeathmatchRewardWinnerFactor =
++DeathmatchRewardScrolls =
++DeathmatchRewardMedals =
++
++# Захват флага High Five. Пустое значение наследует общие правила PvP и предел добора охотников.
++# Уровень до 200 — без ограничения. Резерв — места, которые пешки не занимают.
++CtFMinParticipants = 4
++CtFMaxParticipants = 24
++CtFReservedSlots = 0
++CtFRegistrationMinutes =
++CtFMinLevel =
++CtFMaxLevel = 200
++CtFLevelGap =
++CtFMinLive = 0
++CtFHunterMax =
++
++# Адена победителю выдаётся отдельно. Дополнительные награды действуют при ненулевом числе монстров.
++CtFWinnerAdena = 100000
++CtFRewardMobs =
++CtFRewardWinnerFactor =
++CtFRewardScrolls =
++CtFRewardMedals =
++
++# ---------------------------------------------------------------------------
++# Кролики и забег (custom/events: Rabbits, Race) по расписанию — data/scripts/custom/L2HubTownEvents
++# ---------------------------------------------------------------------------
++# Кролики: 75 спрятанных сундуков на Острове Грёз. Менеджер превращает в кролика, его умения находят и открывают сундуки
++# с расходниками. Хватает одного игрока, пешки не участвуют.
++# Default: False
++Rabbits = False
++
++# Крон «минуты часы день месяц день_недели»; пусто — только командой GM.
++RabbitsSchedule = 30 2-22/4 * * *
++
++# Сколько минут стоят сундуки (от 1 до 120).
++# Default: 10
++RabbitsMinutes = 10
++
++# Старт по расписанию только при живом игроке в мире.
++# Default: True
++RabbitsOnlyWithPlayers = True
++
++# Забег: запись у менеджера в деревне Дион, затем превращение и бег к финишу, место финиша отмечено на радаре. Первому — награда.
++# Хватает одного игрока, пешки не участвуют. К старту надо стоять рядом с менеджером.
++# Default: False
++Race = False
++
++# Крон «минуты часы день месяц день_недели»; пусто — только командой GM.
++RaceSchedule = 30 1-21/4 * * *
++
++# Запись, минуты (от 1 до 30).
++# Default: 5
++RaceRegistrationMinutes = 5
++
++# Сколько минут есть на бег (от 1 до 60).
++# Default: 10
++RaceMinutes = 10
++
++# Старт по расписанию только при живом игроке в мире.
++# Default: True
++RaceOnlyWithPlayers = True
+diff --git a/dist/game/data/scripts/custom/L2HubPackTest/L2HubPackTest.java b/dist/game/data/scripts/custom/L2HubPackTest/L2HubPackTest.java
+index de96401..e29de7a 100644
+--- a/dist/game/data/scripts/custom/L2HubPackTest/L2HubPackTest.java
++++ b/dist/game/data/scripts/custom/L2HubPackTest/L2HubPackTest.java
+@@ -5,6 +5,7 @@ import java.lang.reflect.Field;
+ import java.lang.reflect.Method;
+ import java.util.ArrayList;
+ import java.util.Collections;
++import java.util.HashMap;
+ import java.util.HashSet;
+ import java.util.List;
+ import java.util.Map;
+@@ -1701,8 +1702,12 @@ public class L2HubPackTest
+ 	private static void events(List<Player> spare) throws Exception
+ 	{
+ 		// На время сценария общий нулевой предел останавливает автозапись, ручной набор остаётся доступен.
+-		final int tvtLimit = PhantomEvents.getTvtLimit();
+-		PhantomEvents.setTvtLimit(-1);
++		final Map<String, Integer> limits = new HashMap<>();
++		for (String event : List.of("TvT", "Deathmatch", "CtF"))
++		{
++			limits.put(event, PhantomEvents.getLimit(event));
++			PhantomEvents.setLimit(event, -1);
++		}
+ 		final int hunterLimit = PhantomHuntersConfig.HUNTER_PVP_EVENT_MAX;
+ 		PhantomHuntersConfig.HUNTER_PVP_EVENT_MAX = 0; // Сами охотники не записываются: только те, кого записал тест.
+ 		try
+@@ -1715,7 +1720,7 @@ public class L2HubPackTest
+ 		}
+ 		finally
+ 		{
+-			PhantomEvents.setTvtLimit(tvtLimit);
++			limits.forEach(PhantomEvents::setLimit);
+ 			PhantomHuntersConfig.HUNTER_PVP_EVENT_MAX = hunterLimit;
+ 			L2HubPvpEvents.TEST_LIVE.clear();
+ 		}
+@@ -1872,6 +1877,10 @@ public class L2HubPackTest
+ 		}
+ 		Thread.sleep(3000);
+ 		revived(name, script, all.get(all.size() - 1), all.get(0));
++		if ("Deathmatch".equals(name))
++		{
++			loneDeath(name, script, all.get(all.size() - 2));
++		}
+ 
+ 		final Field fight = script.getClass().getDeclaredField("FIGHT_TIME");
+ 		fight.setAccessible(true);
+@@ -1939,33 +1948,31 @@ public class L2HubPackTest
+ 
+ 		script.onEvent("EndFight", null, null);
+ 
+-		final long prize = "TvT".equals(name) ? ((ItemHolder) scriptField(script, "REWARD")).getCount() : -1;
+-		rewarded(prize, name + ": live winner", winner, before[0], minutes, true, true);
+-		rewarded(prize, name + ": live loser", loser, before[1], minutes, false, true);
++		final long prize = ((ItemHolder) scriptField(script, "REWARD")).getCount();
++		rewarded(name, prize, name + ": live winner", winner, before[0], minutes, true, true);
++		rewarded(name, prize, name + ": live loser", loser, before[1], minutes, false, true);
+ 		if (winnerHunter != null)
+ 		{
+-			rewarded(prize, name + ": hunter winner", winnerHunter, before[2], minutes, true, false);
++			rewarded(name, prize, name + ": hunter winner", winnerHunter, before[2], minutes, true, false);
+ 		}
+-		rewarded(prize, name + ": hunter loser", loserHunter, before[3], minutes, false, false);
++		rewarded(name, prize, name + ": hunter loser", loserHunter, before[3], minutes, false, false);
+ 
+ 		check(name + ": everyone back from the arena", waitFor(20, () -> all.stream().noneMatch(Player::isOnEvent)));
+ 		check(name + ": over, " + status(script)[0], status(script)[0].equals("INACTIVE"));
+ 		L2HubPvpEvents.TEST_LIVE.clear();
+ 	}
+ 
+-	private static void rewarded(long tvtPrize, String who, Player player, long[] before, int minutes, boolean won, boolean live)
++	private static void rewarded(String event, long prize, String who, Player player, long[] before, int minutes, boolean won, boolean live)
+ 	{
+ 		final int level = (int) before[0];
+ 		final long adena = player.getAdena() - before[1];
+ 		final long exp = player.getExp() - before[2];
+ 		final long armor = count(player, L2HubPvpEvents.rewardScroll(level, false)) - before[3];
+ 		final long weapon = count(player, L2HubPvpEvents.rewardScroll(level, true)) - before[4];
+-		final boolean tvt = tvtPrize >= 0;
+-		final L2HubPvpEvents.RewardCheck reward = L2HubPvpEvents.rewardCheck(tvt, level, minutes, won);
+-		final long wantAdena = reward.adena() + ((tvt && won) ? tvtPrize : 0);
++		final L2HubPvpEvents.RewardCheck reward = L2HubPvpEvents.rewardCheck(event, level, minutes, won);
++		final long wantAdena = reward.adena() + (won ? prize : 0);
+ 		final long wantExp = live ? reward.exp() : 0;
+-		final boolean otherPrize = won && !tvt;
+-		check(who + " (" + level + ") adena +" + adena + ", wanted " + wantAdena + (otherPrize ? " and the prize" : ""), otherPrize ? adena > wantAdena || (!live && (adena == wantAdena)) : adena == wantAdena);
++		check(who + " (" + level + ") adena +" + adena + ", wanted " + wantAdena, adena == wantAdena);
+ 		check(who + " exp +" + exp + ", wanted " + wantExp, Math.abs(exp - wantExp) <= 1);
+ 		final int wantScrolls = live && won && reward.scrolls() ? 1 : 0;
+ 		check(who + " scrolls: armor " + armor + ", weapon " + weapon + ", wanted " + wantScrolls + " each", (armor == wantScrolls) && (weapon == wantScrolls));
+@@ -2299,6 +2306,19 @@ public class L2HubPackTest
+ 		check(name + ": revived with HP " + hp + "%, MP " + mp + "%, CP " + cp + "%", up && (hp >= 90) && (mp >= 90) && (cp >= 90));
+ 	}
+ 
++	/** Смерть без убийцы: очка никому, а подъём через 10 с всё равно приходит. Кто сошёл с места, за бездействие не вылетает. */
++	private static void loneDeath(String name, Quest script, Player victim) throws Exception
++	{
++		final Map<?, ?> scores = (Map<?, ?>) scriptField(script, "PLAYER_SCORES");
++		final String before = String.valueOf(scores.values());
++		victim.setInvul(false);
++		victim.doDie(null);
++		check(name + ": death without a killer gives no points", before.equals(String.valueOf(scores.values())));
++		check(name + ": death without a killer still revives", waitFor(20, () -> !victim.isDead()));
++		script.onEvent("KickPlayer" + victim.getObjectId(), null, victim);
++		check(name + ": the first idle check does not kick", victim.isOnEvent() && scores.containsKey(victim));
++	}
++
+ 	private static int longSkills(Player player)
+ 	{
+ 		int count = 0;
+diff --git a/dist/game/data/scripts/custom/L2HubPvpEvents/L2HubPvpEvents.java b/dist/game/data/scripts/custom/L2HubPvpEvents/L2HubPvpEvents.java
+index b5ef822..3af583c 100644
+--- a/dist/game/data/scripts/custom/L2HubPvpEvents/L2HubPvpEvents.java
++++ b/dist/game/data/scripts/custom/L2HubPvpEvents/L2HubPvpEvents.java
+@@ -34,10 +34,12 @@ import org.l2jmobius.commons.time.TimeUtil;
+ import org.l2jmobius.gameserver.config.RatesConfig;
+ import org.l2jmobius.gameserver.entity.World;
+ import org.l2jmobius.gameserver.entity.WorldObject;
++import org.l2jmobius.gameserver.entity.actor.Creature;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
+ import org.l2jmobius.gameserver.managers.ScriptManager;
++import org.l2jmobius.gameserver.managers.phantom.PhantomEvents;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomManager;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomText;
+ import org.l2jmobius.gameserver.mechanics.script.Event;
+@@ -53,7 +55,8 @@ import org.l2jmobius.gameserver.mechanics.script.Quest;
+  * скриптах (их константа MINIMUM_PARTICIPANT_LEVEL берёт его через minLevel). Пока идёт любой из трёх ивентов (в мире
+  * стоит его менеджер или кто-то записан либо на арене), следующий не стартует: у Deathmatch на арене менеджера нет.
+  * Перед ареной скрипты выкидывают вышедших из игры через offline: фантомы без клиента остаются в списке.
+- * Размеры и бой TvT (TvTMinParticipants, TvTMaxParticipants, TvTReservedSlots, TvTFightMinutes) скрипт берёт через tvt, места — через full.
++ * Состав, уровни, время и награды каждого ивента — свои ключи с его приставкой (TvT…, Deathmatch…, CtF…): скрипт берёт их через tvt, места — через full.
++ * Пустой ключ следует за общим Pvp….
+  * Скрипт хронико-независимый: Interlude, Gracia Epilogue, High Five.
+  * @author L2Hub
+  */
+@@ -243,7 +246,7 @@ public class L2HubPvpEvents
+ 	}
+ 
+ 	/**
+-	 * Размер или время TvT: ключ из L2HubEvents.ini, если PvpEvents = True, иначе значение из скрипта ивента.
++	 * Число ивента: ключ из L2HubEvents.ini, если PvpEvents = True, иначе значение из скрипта ивента.
+ 	 * @param key ключ
+ 	 * @param original значение, зашитое в скрипте
+ 	 * @param min нижняя граница ключа
+@@ -285,6 +288,56 @@ public class L2HubPvpEvents
+ 		return (reserved > 0) && phantoms.isPhantom(player) && (registered.stream().filter(phantoms::isPhantom).count() >= (max - reserved));
+ 	}
+ 
++	/**
++	 * То же с пределом добора пешек этого ивента: его держит и ядро фантомов, и сам скрипт.
++	 * @param event имя ивента
++	 * @param registered записанные
++	 * @param player кто записывается
++	 * @param max всего мест
++	 * @param reserved мест только для живых игроков
++	 * @return записать нельзя
++	 */
++	public static boolean full(String event, Set<Player> registered, Player player, int max, int reserved)
++	{
++		final int limit = PhantomEvents.getLimit(event);
++		return full(registered, player, max, limit < 0 ? reserved : Math.max(reserved, max - limit));
++	}
++
++	/**
++	 * Настройки, с которыми бой не соберётся никогда, — причиной в лог, а не только «not enough participants». Заодно предел добора пешек уходит ядру фантомов.
++	 * @param event имя ивента
++	 * @param minLevel уровень от
++	 * @param maxLevel уровень до
++	 * @param minimum минимум участников
++	 * @param minLive минимум живых
++	 * @param max всего мест
++	 */
++	public static void configure(String event, int minLevel, int maxLevel, int minimum, int minLive, int max)
++	{
++		PhantomEvents.setLimit(event, tvt(event + "HunterMax", -1, -1, 200));
++		if (minLevel > maxLevel)
++		{
++			LOGGER.warning(event + ": " + event + "MinLevel " + minLevel + " is above " + event + "MaxLevel " + maxLevel + ", nobody can register.");
++		}
++		if ((minimum > max) || (minLive > max))
++		{
++			LOGGER.warning(event + ": " + event + "MinParticipants " + minimum + " or " + event + "MinLive " + minLive + " is above " + event + "MaxParticipants " + max + ", the fight can never start.");
++		}
++	}
++
++	/**
++	 * Кому засчитать убийство на арене: саммон — хозяину. Не участник, сам убитый или никто — null.
++	 * @param participants участники
++	 * @param attacker кто убил
++	 * @param killed убитый
++	 * @return участник или null
++	 */
++	public static Player scorer(Set<Player> participants, Creature attacker, Player killed)
++	{
++		final Player killer = attacker == null ? null : (attacker.isSummon() ? attacker.asSummon().getOwner() : attacker.asPlayer());
++		return (killer != null) && (killer != killed) && participants.contains(killer) ? killer : null;
++	}
++
+ 	public static long liveCount(Set<Player> registered)
+ 	{
+ 		return registered.stream().filter(L2HubPvpEvents::live).count();
+@@ -432,13 +485,19 @@ public class L2HubPvpEvents
+ 	}
+ 
+ 	private static final Rewards COMMON = new Rewards(REWARD_MOBS, REWARD_WINNER_FACTOR, REWARD_MEDALS, REWARD_SCROLLS);
+-	private static final Rewards TEAM = new Rewards(tvt("TvTRewardMobs", REWARD_MOBS, 0, 1000), tvt("TvTRewardWinnerFactor", REWARD_WINNER_FACTOR, 1, 10),
+-		tvt("TvTRewardMedals", REWARD_MEDALS, 0, 1000), teamScrolls());
++	/** Награды по ивентам: ключи с приставкой ивента, пустые — общие. */
++	private static final Map<String, Rewards> REWARDS = Map.of("TvT", rewardsOf("TvT"), "Deathmatch", rewardsOf("Deathmatch"), "CtF", rewardsOf("CtF"));
+ 
+-	private static boolean teamScrolls()
++	private static Rewards rewardsOf(String event)
++	{
++		return new Rewards(tvt(event + "RewardMobs", REWARD_MOBS, 0, 1000), tvt(event + "RewardWinnerFactor", REWARD_WINNER_FACTOR, 1, 10),
++			tvt(event + "RewardMedals", REWARD_MEDALS, 0, 1000), scrolls(event));
++	}
++
++	private static boolean scrolls(String event)
+ 	{
+ 		final Properties props = config();
+-		final String value = props.getProperty("TvTRewardScrolls", "").trim();
++		final String value = props.getProperty(event + "RewardScrolls", "").trim();
+ 		// Опечатка в значении — как пустой ключ: общие правила, а не молчаливое «выключено».
+ 		return enabled(props) && (value.equalsIgnoreCase("true") || value.equalsIgnoreCase("false")) ? Boolean.parseBoolean(value) : REWARD_SCROLLS;
+ 	}
+@@ -505,15 +564,22 @@ public class L2HubPvpEvents
+ 	}
+ 
+ 	/**
+-	 * Для страницы ивентов доски: медали за бой TvT, а если у TvT они выключены — по общим правилам (Deathmatch, CtF).
+-	 * @param minutes сколько минут идёт бой
++	 * Для страницы ивентов доски: медали за бой TvT, а если у TvT они выключены — за первый ивент, где они есть.
++	 * @param minutes сколько минут идёт бой TvT
+ 	 * @param winner победитель
+ 	 * @return медали живому игроку, 0 — медали выключены везде
+ 	 */
+ 	public static int boardMedals(int minutes, boolean winner)
+ 	{
+-		final int team = TEAM.medalCount(minutes, winner);
+-		return team > 0 ? team : COMMON.medalCount(minutes, winner);
++		for (String event : EVENTS)
++		{
++			final int medals = REWARDS.get(event).medalCount("TvT".equals(event) ? minutes : tvt(event + "FightMinutes", 7, 1, 120), winner);
++			if (medals > 0)
++			{
++				return medals;
++			}
++		}
++		return 0;
+ 	}
+ 
+ 	/**
+@@ -538,7 +604,7 @@ public class L2HubPvpEvents
+ 	 */
+ 	public static void finish(Set<Player> participants, Collection<Player> winners, Map<Player, Integer> scores, int minutes, int instanceId)
+ 	{
+-		finish(participants, winners, scores, minutes, instanceId, false);
++		finish(participants, winners, scores, minutes, instanceId, "");
+ 	}
+ 
+ 	/** Дополнительная награда для сверки L2HubPackTest. Приз скрипта за победу считается отдельно. */
+@@ -546,9 +612,9 @@ public class L2HubPvpEvents
+ 	{
+ 	}
+ 
+-	public static RewardCheck rewardCheck(boolean tvt, int level, int minutes, boolean winner)
++	public static RewardCheck rewardCheck(String event, int level, int minutes, boolean winner)
+ 	{
+-		final Rewards rules = tvt ? TEAM : COMMON;
++		final Rewards rules = REWARDS.getOrDefault(event, COMMON);
+ 		if (rules.mobs() <= 0)
+ 		{
+ 			return new RewardCheck(0, 0, 0, false);
+@@ -557,9 +623,10 @@ public class L2HubPvpEvents
+ 		return new RewardCheck(rewardAdena(level, units), rewardExp(level, units), rules.medalCount(minutes, winner), rules.scrolls());
+ 	}
+ 
+-	public static void finish(Set<Player> participants, Collection<Player> winners, Map<Player, Integer> scores, int minutes, int instanceId, boolean team)
++	/** То же по правилам наград ивента event; неизвестное имя — общие правила. */
++	public static void finish(Set<Player> participants, Collection<Player> winners, Map<Player, Integer> scores, int minutes, int instanceId, String event)
+ 	{
+-		final Rewards rewards = team ? TEAM : COMMON;
++		final Rewards rewards = REWARDS.getOrDefault(event, COMMON);
+ 		if (rewards.mobs() <= 0)
+ 		{
+ 			return;
+diff --git a/dist/game/data/scripts/custom/L2HubTownEvents/L2HubTownEvents.java b/dist/game/data/scripts/custom/L2HubTownEvents/L2HubTownEvents.java
+new file mode 100644
+index 0000000..c652a6a
+--- /dev/null
++++ b/dist/game/data/scripts/custom/L2HubTownEvents/L2HubTownEvents.java
+@@ -0,0 +1,168 @@
++/*
++ * This file is part of the L2J Mobius project.
++ *
++ * This program is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License as published by
++ * the Free Software Foundation, either version 3 of the License, or
++ * (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
++ * General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program. If not, see <http://www.gnu.org/licenses/>.
++ */
++package custom.L2HubTownEvents;
++
++import java.io.Reader;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.nio.file.Paths;
++import java.util.Properties;
++import java.util.logging.Logger;
++
++import org.l2jmobius.commons.threads.ThreadPool;
++import org.l2jmobius.commons.time.SchedulingPattern;
++import org.l2jmobius.commons.time.TimeUtil;
++import org.l2jmobius.gameserver.entity.World;
++import org.l2jmobius.gameserver.entity.actor.Player;
++import org.l2jmobius.gameserver.managers.ScriptManager;
++import org.l2jmobius.gameserver.mechanics.script.Event;
++
++/**
++ * L2Hub: мирные ивенты Mobius (custom/events: Rabbits, Race) по расписанию из config/Custom/L2HubEvents.ini.<br>
++ * У Mobius их расписания закомментированы в config.xml, запускает только GM. Ключи: Rabbits и Race — выключатели, …Schedule — крон, …OnlyWithPlayers —
++ * старт только при живом игроке, …Minutes — время (его берут сами скрипты через {@link #minutes}). Без ключей всё как у Mobius.<br>
++ * С PvP-ивентами не пересекаются: у них нет ни записи, ни арены.
++ * @author L2Hub
++ */
++public class L2HubTownEvents
++{
++	private static final Logger LOGGER = Logger.getLogger(L2HubTownEvents.class.getName());
++	private static final Path CONFIG = Paths.get("./config/Custom/L2HubEvents.ini");
++	private static final String[] EVENTS =
++	{
++		"Rabbits",
++		"Race"
++	};
++
++	private L2HubTownEvents()
++	{
++		final Properties config = config();
++		for (String name : EVENTS)
++		{
++			final String pattern = config.getProperty(name + "Schedule", "").trim();
++			if (!enabled(config, name) || pattern.isEmpty())
++			{
++				continue;
++			}
++			try
++			{
++				schedule(name, new SchedulingPattern(pattern), !"false".equalsIgnoreCase(config.getProperty(name + "OnlyWithPlayers", "True").trim()));
++			}
++			catch (Exception e)
++			{
++				LOGGER.warning("L2HubTownEvents: " + name + "Schedule = " + pattern + " — не крон: " + e.getMessage());
++			}
++		}
++	}
++
++	private static void schedule(String name, SchedulingPattern pattern, boolean onlyWithPlayers)
++	{
++		final long delay = pattern.getDelayToNextFromNow();
++		ThreadPool.schedule(() ->
++		{
++			try
++			{
++				fire(name, onlyWithPlayers);
++			}
++			finally
++			{
++				schedule(name, pattern, onlyWithPlayers);
++			}
++		}, delay + 5000); // +5 с, как у Mobius: не попасть в ту же минуту повторно
++		LOGGER.info("L2HubTownEvents: " + name + " — следующий старт " + TimeUtil.getDateTimeString(System.currentTimeMillis() + delay));
++	}
++
++	private static void fire(String name, boolean onlyWithPlayers)
++	{
++		if (onlyWithPlayers && !livePlayerOnline())
++		{
++			LOGGER.info("L2HubTownEvents: " + name + " пропущен — в мире нет живого игрока.");
++			return;
++		}
++		if (!(ScriptManager.getInstance().getScript(name) instanceof Event event))
++		{
++			LOGGER.warning("L2HubTownEvents: нет ивента " + name + " среди скриптов.");
++			return;
++		}
++		LOGGER.info("L2HubTownEvents: " + (event.eventStart(null) ? "старт " + name + "." : name + " не стартовал — уже идёт или выключены свои NPC."));
++	}
++
++	private static boolean livePlayerOnline()
++	{
++		for (Player player : World.getPlayers())
++		{
++			if ((player.getClient() != null) && !player.getClient().isDetached() && !player.isInOfflineMode())
++			{
++				return true;
++			}
++		}
++		return false;
++	}
++
++	/**
++	 * Время ивента: ключ из L2HubEvents.ini, если ивент включён, иначе значение из скрипта.
++	 * @param key ключ, начинается с имени ивента
++	 * @param original значение, зашитое в скрипте
++	 * @param min нижняя граница
++	 * @param max верхняя граница
++	 * @return минуты; не число — значение из скрипта
++	 */
++	public static int minutes(String key, int original, int min, int max)
++	{
++		final Properties config = config();
++		if (!enabled(config, key.startsWith("Rabbits") ? "Rabbits" : "Race"))
++		{
++			return original;
++		}
++		try
++		{
++			return Math.max(min, Math.min(max, Integer.parseInt(config.getProperty(key, String.valueOf(original)).trim())));
++		}
++		catch (NumberFormatException e)
++		{
++			return original;
++		}
++	}
++
++	private static boolean enabled(Properties config, String name)
++	{
++		return "true".equalsIgnoreCase(config.getProperty(name, "False").trim());
++	}
++
++	private static Properties config()
++	{
++		final Properties properties = new Properties();
++		if (Files.isRegularFile(CONFIG))
++		{
++			try (Reader reader = Files.newBufferedReader(CONFIG, StandardCharsets.UTF_8))
++			{
++				properties.load(reader);
++			}
++			catch (Exception e)
++			{
++				LOGGER.warning("L2HubTownEvents: " + CONFIG + ": " + e.getMessage());
++			}
++		}
++		return properties;
++	}
++
++	public static void main(String[] args)
++	{
++		new L2HubTownEvents();
++	}
++}
+diff --git a/dist/game/data/scripts/custom/L2HubWorldInfo/L2HubWorldInfo.java b/dist/game/data/scripts/custom/L2HubWorldInfo/L2HubWorldInfo.java
+index 75edaab..7577fa9 100644
+--- a/dist/game/data/scripts/custom/L2HubWorldInfo/L2HubWorldInfo.java
++++ b/dist/game/data/scripts/custom/L2HubWorldInfo/L2HubWorldInfo.java
+@@ -97,7 +97,11 @@ public class L2HubWorldInfo implements IVoicedCommandHandler
+ 		java.util.Map.entry("С ", "From "),
+ 		java.util.Map.entry("<font color=\"LEVEL\">Ивенты по расписанию</font><br1>", "<font color=\"LEVEL\">Scheduled events</font><br1>"),
+ 		java.util.Map.entry("<font color=\"808080\">Записаться можно и издалека: Alt+B, кнопка «Ивенты».</font><br1>", "<font color=\"808080\">You can also sign up from anywhere: Alt+B, the Events button.</font><br1>"),
+-		java.util.Map.entry("<font color=\"808080\">Регистрация 10 минут у менеджера в Гиране (у Deathmatch — 1 минута), пешки записываются сами.</font><br1>", "<font color=\"808080\">Registration: 10 minutes at the manager in Giran (Deathmatch: 1 minute); pawns sign up on their own.</font><br1>"),
++		java.util.Map.entry("<font color=\"808080\">Регистрация у менеджера в Гиране, пешки записываются сами.</font><br1>", "<font color=\"808080\">Registration at the manager in Giran; pawns sign up on their own.</font><br1>"),
++		java.util.Map.entry(", запись ", ", sign-up "),
++		java.util.Map.entry(" мин", " min"),
++		java.util.Map.entry("кролики и сундуки на Острове Грёз", "rabbits and chests on Fantasy Isle"),
++		java.util.Map.entry("забег из Диона", "race from Dion"),
+ 		java.util.Map.entry("<font color=\"808080\">PvP-ивенты выключены (PvpEvents в L2HubEvents.ini).</font><br1>", "<font color=\"808080\">PvP events are disabled (PvpEvents in L2HubEvents.ini).</font><br1>"),
+ 		java.util.Map.entry(": нашествие эльпи на ", ": elpy invasion for "),
+ 		java.util.Map.entry(" мин, в городе рядом с тобой<br1>", " min, in a town near you<br1>"),
+@@ -150,6 +154,18 @@ public class L2HubWorldInfo implements IVoicedCommandHandler
+ 			tr("CtF, захват флага")
+ 		}
+ 	};
++	/** Мирные ивенты по расписанию (custom/L2HubTownEvents). */
++	private static final String[][] TOWN =
++	{
++		{
++			"Rabbits",
++			tr("кролики и сундуки на Острове Грёз")
++		},
++		{
++			"Race",
++			tr("забег из Диона")
++		}
++	};
+ 	/** objectId суперчемпиона → когда он впервые попал в выгрузку. */
+ 	private static final Map<Integer, Long> SINCE = new ConcurrentHashMap<>();
+ 	/** В окне — живые РБ от «уровень − RAID_BELOW» до «уровень + RAID_ABOVE». */
+@@ -407,10 +423,10 @@ public class L2HubWorldInfo implements IVoicedCommandHandler
+ 				final long next = next(config.getProperty(pvp[0], ""));
+ 				if (next > 0)
+ 				{
+-					sb.append(when(next)).append(": ").append(pvp[1]).append("<br1>");
++					sb.append(when(next)).append(": ").append(pvp[1]).append(tr(", запись ")).append(custom.L2HubPvpEvents.L2HubPvpEvents.tvt(pvp[0] + "RegistrationMinutes", custom.L2HubPvpEvents.L2HubPvpEvents.tvt("PvpRegistrationMinutes", 10, 1, 30), 1, 30)).append(tr(" мин")).append("<br1>");
+ 				}
+ 			}
+-			sb.append(tr("<font color=\"808080\">Регистрация 10 минут у менеджера в Гиране (у Deathmatch — 1 минута), пешки записываются сами.</font><br1>"));
++			sb.append(tr("<font color=\"808080\">Регистрация у менеджера в Гиране, пешки записываются сами.</font><br1>"));
+ 			sb.append(tr("<font color=\"808080\">Записаться можно и издалека: Alt+B, кнопка «Ивенты».</font><br1>"));
+ 		}
+ 		else
+@@ -423,6 +439,14 @@ public class L2HubWorldInfo implements IVoicedCommandHandler
+ 		{
+ 			sb.append(when(elpies)).append(tr(": нашествие эльпи на ")).append(minutes(config)).append(tr(" мин, в городе рядом с тобой<br1>"));
+ 		}
++		for (String[] event : TOWN)
++		{
++			final long start = on(config, event[0], false) ? next(config.getProperty(event[0] + "Schedule", "")) : 0;
++			if (start > 0)
++			{
++				sb.append(when(start)).append(": ").append(event[1]).append("<br1>");
++			}
++		}
+ 		if (on(config, "PvpOnlyWithPlayers", true) || on(config, "ElpiesOnlyWithPlayers", true))
+ 		{
+ 			sb.append(tr("<font color=\"808080\">Стартуют, только когда ты в игре.</font>"));
+@@ -568,7 +592,20 @@ public class L2HubWorldInfo implements IVoicedCommandHandler
+ 			final boolean elpies = on(config, "Elpies", false);
+ 			final long elpiesNext = elpies ? next(config.getProperty("ElpiesSchedule", "")) : 0;
+ 			sb.append("]},\"elpies\":{\"enabled\":").append(elpies).append(",\"onlyWithPlayers\":").append(on(config, "ElpiesOnlyWithPlayers", true));
+-			sb.append(",\"minutes\":").append(minutes(config)).append(",\"next\":").append(elpiesNext > 0 ? String.valueOf(elpiesNext) : "null").append("}}}");
++			sb.append(",\"minutes\":").append(minutes(config)).append(",\"next\":").append(elpiesNext > 0 ? String.valueOf(elpiesNext) : "null").append("},\"town\":[");
++			first = true;
++			for (String[] event : TOWN)
++			{
++				if (!on(config, event[0], false))
++				{
++					continue;
++				}
++				final long next = next(config.getProperty(event[0] + "Schedule", ""));
++				field(sb.append(first ? "{" : ",{"), "id", event[0]);
++				first = false;
++				field(sb.append(','), "title", event[1]).append(",\"next\":").append(next > 0 ? String.valueOf(next) : "null").append('}');
++			}
++			sb.append("]}}");
+ 
+ 			final Path tmp = STATUS_FILE.resolveSibling(STATUS_FILE.getFileName() + ".tmp");
+ 			Files.writeString(tmp, sb, StandardCharsets.UTF_8);
+diff --git a/dist/game/data/scripts/custom/events/CaptureTheFlag/CtF.java b/dist/game/data/scripts/custom/events/CaptureTheFlag/CtF.java
+index 9ab4819..a088e7b 100644
+--- a/dist/game/data/scripts/custom/events/CaptureTheFlag/CtF.java
++++ b/dist/game/data/scripts/custom/events/CaptureTheFlag/CtF.java
+@@ -175,16 +175,19 @@ public class CtF extends Event
+ 	private static final ZoneType RED_PEACE_ZONE = ZoneManager.getInstance().getZoneByName("colosseum_peace2");
+ 	
+ 	// Settings
+-	private static final int REGISTRATION_TIME = custom.L2HubPvpEvents.L2HubPvpEvents.tvt("PvpRegistrationMinutes", 10, 1, 30); // Minutes
++	private static final int REGISTRATION_TIME = custom.L2HubPvpEvents.L2HubPvpEvents.tvt("CtFRegistrationMinutes", custom.L2HubPvpEvents.L2HubPvpEvents.tvt("PvpRegistrationMinutes", 10, 1, 30), 1, 30); // Minutes
+ 	private static final int WAIT_TIME = 1; // Minutes
+-	private static final int FIGHT_TIME = custom.L2HubPvpEvents.L2HubPvpEvents.tvt("CtFFightMinutes", 7, 1, 30); // Minutes
++	private static final int FIGHT_TIME = custom.L2HubPvpEvents.L2HubPvpEvents.tvt("CtFFightMinutes", 7, 1, 120); // Minutes
+ 	private static final int INACTIVITY_TIME = 2; // Minutes
+-	private static final int MINIMUM_PARTICIPANT_LEVEL = custom.L2HubPvpEvents.L2HubPvpEvents.minLevel(76); // L2Hub: PvpMinLevel
+-	private static final int MAXIMUM_PARTICIPANT_LEVEL = 200;
+-	private static final int MINIMUM_PARTICIPANT_COUNT = 4;
+-	private static final int MAXIMUM_PARTICIPANT_COUNT = 24; // Scoreboard has 25 slots
++	private static final int MINIMUM_PARTICIPANT_LEVEL = custom.L2HubPvpEvents.L2HubPvpEvents.tvt("CtFMinLevel", custom.L2HubPvpEvents.L2HubPvpEvents.minLevel(76), 1, 200); // L2Hub: пусто — PvpMinLevel
++	private static final int MAXIMUM_PARTICIPANT_LEVEL = custom.L2HubPvpEvents.L2HubPvpEvents.tvt("CtFMaxLevel", 200, 1, 200);
++	private static final int LEVEL_GAP = custom.L2HubPvpEvents.L2HubPvpEvents.tvt("CtFLevelGap", custom.L2HubPvpEvents.L2HubPvpEvents.tvt("PvpLevelGap", 0, 0, 200), 0, 200);
++	private static final int MIN_LIVE = custom.L2HubPvpEvents.L2HubPvpEvents.tvt("CtFMinLive", 0, 0, 200); // L2Hub: сколько живых нужно к закрытию записи
++	private static final int RESERVED_SLOTS = custom.L2HubPvpEvents.L2HubPvpEvents.tvt("CtFReservedSlots", 0, 0, 200); // L2Hub: места живым игрокам
++	private static final int MINIMUM_PARTICIPANT_COUNT = custom.L2HubPvpEvents.L2HubPvpEvents.tvt("CtFMinParticipants", 4, 2, 200);
++	private static final int MAXIMUM_PARTICIPANT_COUNT = custom.L2HubPvpEvents.L2HubPvpEvents.tvt("CtFMaxParticipants", 24, 2, 200); // Scoreboard has 25 slots
+ 	private static final int PARTY_MEMBER_COUNT = 7;
+-	private static final ItemHolder REWARD = new ItemHolder(57, 100000); // Adena
++	private static final ItemHolder REWARD = new ItemHolder(57, custom.L2HubPvpEvents.L2HubPvpEvents.tvt("CtFWinnerAdena", 100000, 0, Integer.MAX_VALUE)); // Adena
+ 	
+ 	// Misc
+ 	private static final Map<Player, Integer> PLAYER_SCORES = new ConcurrentHashMap<>();
+@@ -204,6 +207,7 @@ public class CtF extends Event
+ 	
+ 	private CtF()
+ 	{
++		custom.L2HubPvpEvents.L2HubPvpEvents.configure("CtF", MINIMUM_PARTICIPANT_LEVEL, MAXIMUM_PARTICIPANT_LEVEL, MINIMUM_PARTICIPANT_COUNT, MIN_LIVE, MAXIMUM_PARTICIPANT_COUNT);
+ 		addTalkId(MANAGER, BLUE_TEAM_HEADQUARTERS, RED_TEAM_HEADQUARTERS);
+ 		addFirstTalkId(MANAGER, BLUE_TEAM_HEADQUARTERS, RED_TEAM_HEADQUARTERS);
+ 		addExitZoneId(BLUE_PEACE_ZONE.getId(), RED_PEACE_ZONE.getId());
+@@ -272,7 +276,7 @@ public class CtF extends Event
+ 	{
+ 		if ("L2HubStatus".equals(event)) // L2Hub: что показывает доска Alt+B (PhantomEventBoard): состояние, записано, мест, порог и предел уровня, записан ли этот игрок, до какого времени запись
+ 		{
+-			return _state.name() + " " + PLAYER_LIST.size() + " " + MAXIMUM_PARTICIPANT_COUNT + " " + custom.L2HubPvpEvents.L2HubPvpEvents.bandLow(PLAYER_LIST, MINIMUM_PARTICIPANT_LEVEL) + " " + custom.L2HubPvpEvents.L2HubPvpEvents.bandHigh(PLAYER_LIST, MAXIMUM_PARTICIPANT_LEVEL) + " " + ((player != null) && PLAYER_LIST.contains(player) && player.isRegisteredOnEvent()) + " " + L2HUB_CLOSES;
++			return _state.name() + " " + PLAYER_LIST.size() + " " + MAXIMUM_PARTICIPANT_COUNT + " " + custom.L2HubPvpEvents.L2HubPvpEvents.bandLow(PLAYER_LIST, MINIMUM_PARTICIPANT_LEVEL, LEVEL_GAP) + " " + custom.L2HubPvpEvents.L2HubPvpEvents.bandHigh(PLAYER_LIST, MAXIMUM_PARTICIPANT_LEVEL, LEVEL_GAP) + " " + ((player != null) && PLAYER_LIST.contains(player) && player.isRegisteredOnEvent()) + " " + L2HUB_CLOSES;
+ 		}
+ 		
+ 		// Event not participating, no starting or started return null.
+@@ -296,7 +300,7 @@ public class CtF extends Event
+ 							PLAYER_SCORES.put(player, 0);
+ 							player.setRegisteredOnEvent(true);
+ 							addLogoutListener(player);
+-							custom.L2HubPvpEvents.L2HubPvpEvents.admitted(this, PLAYER_LIST, player); // L2Hub: охотники не из пределов живого снимаются
++							custom.L2HubPvpEvents.L2HubPvpEvents.admitted(this, PLAYER_LIST, player, LEVEL_GAP); // L2Hub: охотники не из пределов живого снимаются
+ 							htmltext = "registration-success.html";
+ 						}
+ 						else
+@@ -388,7 +392,7 @@ public class CtF extends Event
+ 				}
+ 				
+ 				// Check if there are enough players to start the event.
+-				if (PLAYER_LIST.size() < MINIMUM_PARTICIPANT_COUNT)
++				if ((PLAYER_LIST.size() < MINIMUM_PARTICIPANT_COUNT) || ((MIN_LIVE > 0) && (custom.L2HubPvpEvents.L2HubPvpEvents.liveCount(PLAYER_LIST) < MIN_LIVE)))
+ 				{
+ 					org.l2jmobius.gameserver.managers.world.X10Announcements.broadcast("CtF Event: Event was canceled, not enough participants.");
+ 					for (Player participant : PLAYER_LIST)
+@@ -576,6 +580,10 @@ public class CtF extends Event
+ 			}
+ 			case "EndFight":
+ 			{
++				// L2Hub: возврат с арены нужен и при ошибке ниже, иначе ивент не закончится никогда.
++				startQuestTimer("ScoreBoard", 3500, null, null);
++				startQuestTimer("TeleportOut", 7000, null, null);
++				
+ 				// Close doors.
+ 				PVP_WORLD.closeDoor(BLUE_DOOR_ID);
+ 				PVP_WORLD.closeDoor(RED_DOOR_ID);
+@@ -608,6 +616,9 @@ public class CtF extends Event
+ 				// Disable players.
+ 				for (Player participant : PLAYER_LIST)
+ 				{
++					// L2Hub: выгон за бездействие после конца боя вынес бы игрока обездвиженным.
++					cancelQuestTimer("KickPlayer" + participant.getObjectId(), null, participant);
++					cancelQuestTimer("KickPlayerWarning" + participant.getObjectId(), null, participant);
+ 					participant.setInvul(true);
+ 					participant.setImmobilized(true);
+ 					participant.disableAllSkills();
+@@ -642,7 +653,10 @@ public class CtF extends Event
+ 						{
+ 							participant.broadcastPacket(new MagicSkillUse(participant, participant, skill.getId(), skill.getLevel(), skill.getHitTime(), skill.getReuseDelay()));
+ 							participant.broadcastSocialAction(3);
+-							giveItems(participant, REWARD);
++							if (REWARD.getCount() > 0)
++							{
++								giveItems(participant, REWARD);
++							}
+ 						}
+ 					}
+ 				}
+@@ -657,7 +671,10 @@ public class CtF extends Event
+ 						{
+ 							participant.broadcastPacket(new MagicSkillUse(participant, participant, skill.getId(), skill.getLevel(), skill.getHitTime(), skill.getReuseDelay()));
+ 							participant.broadcastSocialAction(3);
+-							giveItems(participant, REWARD);
++							if (REWARD.getCount() > 0)
++							{
++								giveItems(participant, REWARD);
++							}
+ 						}
+ 					}
+ 				}
+@@ -672,7 +689,10 @@ public class CtF extends Event
+ 						{
+ 							participant.broadcastPacket(new MagicSkillUse(participant, participant, skill.getId(), skill.getLevel(), skill.getHitTime(), skill.getReuseDelay()));
+ 							participant.broadcastSocialAction(3);
+-							giveItems(participant, REWARD);
++							if (REWARD.getCount() > 0)
++							{
++								giveItems(participant, REWARD);
++							}
+ 						}
+ 					}
+ 				}
+@@ -686,9 +706,7 @@ public class CtF extends Event
+ 					}
+ 				}
+ 				
+-				custom.L2HubPvpEvents.L2HubPvpEvents.finish(PLAYER_LIST, custom.L2HubPvpEvents.L2HubPvpEvents.teamWinners(BLUE_TEAM, RED_TEAM, TEAM_FORFEIT, BLUE_SCORE, RED_SCORE), PLAYER_SCORES, FIGHT_TIME, PVP_WORLD.getInstanceId()); // L2Hub: награда всем дошедшим до конца
+-				startQuestTimer("ScoreBoard", 3500, null, null);
+-				startQuestTimer("TeleportOut", 7000, null, null);
++				custom.L2HubPvpEvents.L2HubPvpEvents.finish(PLAYER_LIST, custom.L2HubPvpEvents.L2HubPvpEvents.teamWinners(BLUE_TEAM, RED_TEAM, TEAM_FORFEIT, BLUE_SCORE, RED_SCORE), PLAYER_SCORES, FIGHT_TIME, PVP_WORLD.getInstanceId(), "CtF"); // L2Hub: награда всем дошедшим до конца
+ 				break;
+ 			}
+ 			case "ScoreBoard":
+@@ -807,7 +825,7 @@ public class CtF extends Event
+ 		}
+ 		
+ 		// Activity timer.
+-		if (event.startsWith("KickPlayer") && (player != null) && (player.getInstanceId() == PVP_WORLD.getInstanceId()))
++		if (event.startsWith("KickPlayer") && (player != null) && (PVP_WORLD != null) && (player.getInstanceId() == PVP_WORLD.getInstanceId()))
+ 		{
+ 			if (event.contains("Warning"))
+ 			{
+@@ -815,6 +833,7 @@ public class CtF extends Event
+ 			}
+ 			else
+ 			{
++				returnFlag(player); // L2Hub: пока он ещё в команде
+ 				player.setTeam(Team.NONE);
+ 				PVP_WORLD.ejectPlayer(player);
+ 				PLAYER_LIST.remove(player);
+@@ -1070,7 +1089,7 @@ public class CtF extends Event
+ 			return false;
+ 		}
+ 		
+-		if (custom.L2HubPvpEvents.L2HubPvpEvents.levelRefused(PLAYER_LIST, player)) // L2Hub: подбор по уровню, PvpLevelGap
++		if (custom.L2HubPvpEvents.L2HubPvpEvents.levelRefused(PLAYER_LIST, player, LEVEL_GAP)) // L2Hub: подбор по уровню, PvpLevelGap
+ 		{
+ 			return false;
+ 		}
+@@ -1087,7 +1106,7 @@ public class CtF extends Event
+ 			return false;
+ 		}
+ 		
+-		if (PLAYER_LIST.size() >= MAXIMUM_PARTICIPANT_COUNT)
++		if (custom.L2HubPvpEvents.L2HubPvpEvents.full("CtF", PLAYER_LIST, player, MAXIMUM_PARTICIPANT_COUNT, RESERVED_SLOTS)) // L2Hub: резерв мест и предел добора пешек
+ 		{
+ 			player.sendMessage("There are too many players registered on the event.");
+ 			return false;
+@@ -1382,22 +1401,38 @@ public class CtF extends Event
+ 		broadcastScreenMessageWithEffect("Enemy team forfeit!", 7);
+ 	}
+ 	
++	/**
++	 * L2Hub: носильщик выбывает — флаг на место, оружие и сумка ему. Звать, пока он числится в команде.
++	 * @param player участник
++	 * @return нёс флаг
++	 */
++	private boolean returnFlag(Player player)
++	{
++		if ((PVP_WORLD == null) || !playerIsCarrier(player))
++		{
++			return false;
++		}
++		removeFlagCarrier(player);
++		enemyTeamFlag(player);
++		return true;
++	}
++	
+ 	@RegisterEvent(EventType.ON_PLAYER_LOGOUT)
+ 	private void onPlayerLogout(OnPlayerLogout event)
+ 	{
+ 		final Player player = event.getPlayer();
+ 		
++		// L2Hub: флаг — до выхода из команды: без неё он возвращался не туда, а предмет оставался в сумке.
++		if (returnFlag(player))
++		{
++			broadcastScreenMessage(player.getName() + " has logout, Flag returned to base", 7);
++		}
++		
+ 		// Remove player from lists.
+ 		PLAYER_LIST.remove(player);
+ 		PLAYER_SCORES.remove(player);
+ 		BLUE_TEAM.remove(player);
+ 		RED_TEAM.remove(player);
+-		if (playerIsCarrier(player))
+-		{
+-			removeFlagCarrier(player);
+-			enemyTeamFlag(player);
+-			broadcastScreenMessage(player.getName() + " has logout, Flag returned to base", 7);
+-		}
+ 		
+ 		if (IS_STARTED())
+ 		{
+@@ -1418,19 +1453,25 @@ public class CtF extends Event
+ 		if (event.getTarget().isPlayer())
+ 		{
+ 			final Player killedPlayer = event.getTarget().asPlayer();
+-			final Player killer = event.getAttacker().asPlayer();
++			if (!IS_STARTED() || !PLAYER_LIST.contains(killedPlayer))
++			{
++				return;
++			}
++			
++			// L2Hub: убийство саммоном — хозяину; смерть без убийцы-участника возвращает флаг и поднимает убитого, как в TvT.
++			final Player killer = custom.L2HubPvpEvents.L2HubPvpEvents.scorer(PLAYER_LIST, event.getAttacker(), killedPlayer);
+ 			
+ 			// Confirm Blue team kill.
+-			if ((killer.getTeam() == Team.BLUE) && (killedPlayer.getTeam() == Team.RED))
++			if ((killer != null) && (killer.getTeam() == Team.BLUE) && (killedPlayer.getTeam() == Team.RED))
+ 			{
+-				PLAYER_SCORES.put(killer, PLAYER_SCORES.get(killer) + 1);
++				PLAYER_SCORES.merge(killer, 1, Integer::sum);
+ 				PVP_WORLD.broadcastPacket(new ExPVPMatchCCRecord(ExPVPMatchCCRecord.UPDATE, MapUtil.sortByValue(PLAYER_SCORES, true)));
+ 			}
+ 			
+ 			// Confirm Red team kill.
+-			if ((killer.getTeam() == Team.RED) && (killedPlayer.getTeam() == Team.BLUE))
++			if ((killer != null) && (killer.getTeam() == Team.RED) && (killedPlayer.getTeam() == Team.BLUE))
+ 			{
+-				PLAYER_SCORES.put(killer, PLAYER_SCORES.get(killer) + 1);
++				PLAYER_SCORES.merge(killer, 1, Integer::sum);
+ 				PVP_WORLD.broadcastPacket(new ExPVPMatchCCRecord(ExPVPMatchCCRecord.UPDATE, MapUtil.sortByValue(PLAYER_SCORES, true)));
+ 				
+ 				final CreatureSay cs = new CreatureSay(killer, ChatType.WHISPER, killer.getName(), "I have killed " + killedPlayer.getName() + "!");
+@@ -1443,11 +1484,9 @@ public class CtF extends Event
+ 				}
+ 			}
+ 			
+-			if (playerIsCarrier(killedPlayer))
++			if (returnFlag(killedPlayer))
+ 			{
+-				removeFlagCarrier(killedPlayer);
+-				enemyTeamFlag(killedPlayer);
+-				broadcastScreenMessage(killer.getName() + " has killed " + killedPlayer.getName() + " Flag returned to base!", 7);
++				broadcastScreenMessage((killer != null ? killer.getName() + " has killed " : "") + killedPlayer.getName() + " Flag returned to base!", 7);
+ 			}
+ 			
+ 			// Auto release after 10 seconds.
+@@ -1458,9 +1497,24 @@ public class CtF extends Event
+ 	@Override
+ 	public boolean eventStart(Player eventMaker)
+ 	{
++		// L2Hub: второй запуск посреди боя стирал команды и таймеры, а участники оставались на арене.
++		if (!IS_INACTIVE())
++		{
++			return false;
++		}
++		
+ 		// Set state PARTICIPATING
+ 		setState(EventState.PARTICIPATING);
+ 		
++		// L2Hub: следы прошлого боя, остановленного на полпути.
++		TEAM_FORFEIT = false;
++		BLUE_TEAM_CARRIER = null;
++		BLUE_TEAM_CARRIER_R_HAND = null;
++		BLUE_TEAM_CARRIER_L_HAND = null;
++		RED_TEAM_CARRIER = null;
++		RED_TEAM_CARRIER_R_HAND = null;
++		RED_TEAM_CARRIER_L_HAND = null;
++		
+ 		// Cancel timers. (In case event started immediately after another event was canceled.).
+ 		for (List<QuestTimer> timers : getQuestTimers().values())
+ 		{
+diff --git a/dist/game/data/scripts/custom/events/Deathmatch/Deathmatch.java b/dist/game/data/scripts/custom/events/Deathmatch/Deathmatch.java
+index 806bb9b..7998b17 100644
+--- a/dist/game/data/scripts/custom/events/Deathmatch/Deathmatch.java
++++ b/dist/game/data/scripts/custom/events/Deathmatch/Deathmatch.java
+@@ -111,19 +111,24 @@ public class Deathmatch extends Event
+ 	private static final ZoneForm SPAWN_3 = ZoneManager.getInstance().getZoneByName("colosseum_battle3").getZone();
+ 	
+ 	// Settings
+-	private static final int REGISTRATION_TIME = custom.L2HubPvpEvents.L2HubPvpEvents.tvt("PvpRegistrationMinutes", 10, 1, 30); // Minutes
++	private static final int REGISTRATION_TIME = custom.L2HubPvpEvents.L2HubPvpEvents.tvt("DeathmatchRegistrationMinutes", custom.L2HubPvpEvents.L2HubPvpEvents.tvt("PvpRegistrationMinutes", 10, 1, 30), 1, 30); // Minutes
+ 	private static final int WAIT_TIME = 20; // Seconds
+-	private static final int FIGHT_TIME = custom.L2HubPvpEvents.L2HubPvpEvents.tvt("DeathmatchFightMinutes", 7, 1, 30); // Minutes
++	private static final int FIGHT_TIME = custom.L2HubPvpEvents.L2HubPvpEvents.tvt("DeathmatchFightMinutes", 7, 1, 120); // Minutes
+ 	private static final int INACTIVITY_TIME = 2; // Minutes
+-	private static final int MINIMUM_PARTICIPANT_LEVEL = custom.L2HubPvpEvents.L2HubPvpEvents.minLevel(85); // L2Hub: PvpMinLevel
+-	private static final int MAXIMUM_PARTICIPANT_LEVEL = 200;
+-	private static final int MINIMUM_PARTICIPANT_COUNT = 4;
+-	private static final int MAXIMUM_PARTICIPANT_COUNT = 24; // Scoreboard has 25 slots
+-	private static final ItemHolder REWARD = new ItemHolder(57, 1000000); // Adena
++	private static final int MINIMUM_PARTICIPANT_LEVEL = custom.L2HubPvpEvents.L2HubPvpEvents.tvt("DeathmatchMinLevel", custom.L2HubPvpEvents.L2HubPvpEvents.minLevel(85), 1, 200); // L2Hub: пусто — PvpMinLevel
++	private static final int MAXIMUM_PARTICIPANT_LEVEL = custom.L2HubPvpEvents.L2HubPvpEvents.tvt("DeathmatchMaxLevel", 200, 1, 200);
++	private static final int LEVEL_GAP = custom.L2HubPvpEvents.L2HubPvpEvents.tvt("DeathmatchLevelGap", custom.L2HubPvpEvents.L2HubPvpEvents.tvt("PvpLevelGap", 0, 0, 200), 0, 200);
++	private static final int MIN_LIVE = custom.L2HubPvpEvents.L2HubPvpEvents.tvt("DeathmatchMinLive", 0, 0, 200); // L2Hub: сколько живых нужно к закрытию записи
++	private static final int RESERVED_SLOTS = custom.L2HubPvpEvents.L2HubPvpEvents.tvt("DeathmatchReservedSlots", 0, 0, 200); // L2Hub: места живым игрокам
++	private static final int MINIMUM_PARTICIPANT_COUNT = custom.L2HubPvpEvents.L2HubPvpEvents.tvt("DeathmatchMinParticipants", 4, 2, 200);
++	private static final int MAXIMUM_PARTICIPANT_COUNT = custom.L2HubPvpEvents.L2HubPvpEvents.tvt("DeathmatchMaxParticipants", 24, 2, 200); // Scoreboard has 25 slots
++	private static final ItemHolder REWARD = new ItemHolder(57, custom.L2HubPvpEvents.L2HubPvpEvents.tvt("DeathmatchWinnerAdena", 1000000, 0, Integer.MAX_VALUE)); // Adena
+ 	
+ 	// Misc
+ 	private static final Map<Player, Integer> PLAYER_SCORES = new ConcurrentHashMap<>();
+ 	private static final Set<Player> PLAYER_LIST = ConcurrentHashMap.newKeySet();
++	/** L2Hub: где участник стоял, когда пошёл отсчёт бездействия. Мирных зон у Deathmatch нет, выход из зоны отсчёт не снимет. */
++	private static final Map<Player, Location> L2HUB_IDLE = new ConcurrentHashMap<>();
+ 	private static InstanceWorld PVP_WORLD = null;
+ 	private static Npc MANAGER_NPC_INSTANCE = null;
+ 	private static volatile long L2HUB_CLOSES = 0; // L2Hub: до какого времени запись
+@@ -132,6 +137,7 @@ public class Deathmatch extends Event
+ 	
+ 	private Deathmatch()
+ 	{
++		custom.L2HubPvpEvents.L2HubPvpEvents.configure("Deathmatch", MINIMUM_PARTICIPANT_LEVEL, MAXIMUM_PARTICIPANT_LEVEL, MINIMUM_PARTICIPANT_COUNT, MIN_LIVE, MAXIMUM_PARTICIPANT_COUNT);
+ 		addTalkId(MANAGER);
+ 		addFirstTalkId(MANAGER);
+ 		
+@@ -198,7 +204,7 @@ public class Deathmatch extends Event
+ 	{
+ 		if ("L2HubStatus".equals(event)) // L2Hub: что показывает доска Alt+B (PhantomEventBoard): состояние, записано, мест, порог и предел уровня, записан ли этот игрок, до какого времени запись
+ 		{
+-			return (L2HUB_REGISTRATION ? "PARTICIPATING" : EVENT_ACTIVE ? "STARTED" : "INACTIVE") + " " + PLAYER_LIST.size() + " " + MAXIMUM_PARTICIPANT_COUNT + " " + custom.L2HubPvpEvents.L2HubPvpEvents.bandLow(PLAYER_LIST, MINIMUM_PARTICIPANT_LEVEL) + " " + custom.L2HubPvpEvents.L2HubPvpEvents.bandHigh(PLAYER_LIST, MAXIMUM_PARTICIPANT_LEVEL) + " " + ((player != null) && PLAYER_LIST.contains(player) && player.isRegisteredOnEvent()) + " " + L2HUB_CLOSES;
++			return (L2HUB_REGISTRATION ? "PARTICIPATING" : EVENT_ACTIVE ? "STARTED" : "INACTIVE") + " " + PLAYER_LIST.size() + " " + MAXIMUM_PARTICIPANT_COUNT + " " + custom.L2HubPvpEvents.L2HubPvpEvents.bandLow(PLAYER_LIST, MINIMUM_PARTICIPANT_LEVEL, LEVEL_GAP) + " " + custom.L2HubPvpEvents.L2HubPvpEvents.bandHigh(PLAYER_LIST, MAXIMUM_PARTICIPANT_LEVEL, LEVEL_GAP) + " " + ((player != null) && PLAYER_LIST.contains(player) && player.isRegisteredOnEvent()) + " " + L2HUB_CLOSES;
+ 		}
+ 		
+ 		if (!EVENT_ACTIVE)
+@@ -221,7 +227,7 @@ public class Deathmatch extends Event
+ 							PLAYER_SCORES.put(player, 0);
+ 							player.setRegisteredOnEvent(true);
+ 							addLogoutListener(player);
+-							custom.L2HubPvpEvents.L2HubPvpEvents.admitted(this, PLAYER_LIST, player); // L2Hub: охотники не из пределов живого снимаются
++							custom.L2HubPvpEvents.L2HubPvpEvents.admitted(this, PLAYER_LIST, player, LEVEL_GAP); // L2Hub: охотники не из пределов живого снимаются
+ 							htmltext = "registration-success.html";
+ 						}
+ 						else
+@@ -312,7 +318,7 @@ public class Deathmatch extends Event
+ 				}
+ 				
+ 				// Check if there are enough players to start the event.
+-				if (PLAYER_LIST.size() < MINIMUM_PARTICIPANT_COUNT)
++				if ((PLAYER_LIST.size() < MINIMUM_PARTICIPANT_COUNT) || ((MIN_LIVE > 0) && (custom.L2HubPvpEvents.L2HubPvpEvents.liveCount(PLAYER_LIST) < MIN_LIVE)))
+ 				{
+ 					org.l2jmobius.gameserver.managers.world.X10Announcements.broadcast("Deathmatch Event: Event was canceled, not enough participants.");
+ 					for (Player participant : PLAYER_LIST)
+@@ -436,6 +442,10 @@ public class Deathmatch extends Event
+ 			}
+ 			case "EndFight":
+ 			{
++				// L2Hub: возврат с арены нужен и при ошибке ниже, иначе ивент не закончится никогда.
++				startQuestTimer("ScoreBoard", 3500, null, null);
++				startQuestTimer("TeleportOut", 7000, null, null);
++				
+ 				// Close doors.
+ 				PVP_WORLD.closeDoor(BLUE_DOOR_ID);
+ 				PVP_WORLD.closeDoor(RED_DOOR_ID);
+@@ -443,6 +453,9 @@ public class Deathmatch extends Event
+ 				// Disable players.
+ 				for (Player participant : PLAYER_LIST)
+ 				{
++					// L2Hub: выгон за бездействие после конца боя вынес бы игрока обездвиженным.
++					cancelQuestTimer("KickPlayer" + participant.getObjectId(), null, participant);
++					cancelQuestTimer("KickPlayerWarning" + participant.getObjectId(), null, participant);
+ 					participant.setInvul(true);
+ 					participant.setImmobilized(true);
+ 					participant.disableAllSkills();
+@@ -464,12 +477,15 @@ public class Deathmatch extends Event
+ 					}
+ 				}
+ 				
+-				Player winner = Collections.max(PLAYER_SCORES.entrySet(), Map.Entry.comparingByValue()).getKey();
+-				winner.addItem(ItemProcessType.REWARD, REWARD, player, true);
+-				custom.L2HubPvpEvents.L2HubPvpEvents.finish(PLAYER_LIST, Set.of(winner), PLAYER_SCORES, FIGHT_TIME, PVP_WORLD.getInstanceId()); // L2Hub: награда всем дошедшим до конца
+-				
+-				startQuestTimer("ScoreBoard", 3500, null, null);
+-				startQuestTimer("TeleportOut", 7000, null, null);
++				if (!PLAYER_SCORES.isEmpty()) // L2Hub: все могли выйти из игры
++				{
++					final Player winner = Collections.max(PLAYER_SCORES.entrySet(), Map.Entry.comparingByValue()).getKey();
++					if (REWARD.getCount() > 0)
++					{
++						winner.addItem(ItemProcessType.REWARD, REWARD, player, true);
++					}
++					custom.L2HubPvpEvents.L2HubPvpEvents.finish(PLAYER_LIST, Set.of(winner), PLAYER_SCORES, FIGHT_TIME, PVP_WORLD.getInstanceId(), "Deathmatch"); // L2Hub: награда всем дошедшим до конца
++				}
+ 				break;
+ 			}
+ 			case "ScoreBoard":
+@@ -483,10 +499,15 @@ public class Deathmatch extends Event
+ 				for (Player participant : PLAYER_LIST)
+ 				{
+ 					removeListeners(participant);
++					cancelQuestTimer("KickPlayer" + participant.getObjectId(), null, participant);
++					cancelQuestTimer("KickPlayerWarning" + participant.getObjectId(), null, participant);
+ 					participant.setOnEvent(false);
+ 					participant.setOnSoloEvent(false);
+ 					participant.leaveParty();
+-					PVP_WORLD.ejectPlayer(participant);
++					if (PVP_WORLD != null)
++					{
++						PVP_WORLD.ejectPlayer(participant);
++					}
+ 				}
+ 				
+ 				// Destroy world.
+@@ -547,6 +568,7 @@ public class Deathmatch extends Event
+ 					}
+ 					
+ 					resetActivityTimers(player);
++					L2HUB_IDLE.remove(player); // L2Hub: телепорт ещё идёт, место запомнит первая проверка
+ 				}
+ 				break;
+ 			}
+@@ -583,9 +605,15 @@ public class Deathmatch extends Event
+ 		}
+ 		
+ 		// Activity timer.
+-		if (event.startsWith("KickPlayer") && (player != null) && (player.getInstanceId() == PVP_WORLD.getInstanceId()))
++		if (event.startsWith("KickPlayer") && (player != null) && (PVP_WORLD != null) && (player.getInstanceId() == PVP_WORLD.getInstanceId()))
+ 		{
+-			if (event.contains("Warning"))
++			// L2Hub: дерётся, лежит или ушёл с места — не бездействует, отсчёт заново. Раньше выживший вылетал через две минуты после подъёма.
++			final Location idle = L2HUB_IDLE.get(player);
++			if (player.isInCombat() || player.isDead() || (idle == null) || (player.calculateDistance2D(idle) > 200))
++			{
++				resetActivityTimers(player);
++			}
++			else if (event.contains("Warning"))
+ 			{
+ 				sendScreenMessage(player, "You have been marked as inactive!", 10);
+ 			}
+@@ -675,7 +703,7 @@ public class Deathmatch extends Event
+ 			return false;
+ 		}
+ 		
+-		if (custom.L2HubPvpEvents.L2HubPvpEvents.levelRefused(PLAYER_LIST, player)) // L2Hub: подбор по уровню, PvpLevelGap
++		if (custom.L2HubPvpEvents.L2HubPvpEvents.levelRefused(PLAYER_LIST, player, LEVEL_GAP)) // L2Hub: подбор по уровню, PvpLevelGap
+ 		{
+ 			return false;
+ 		}
+@@ -692,7 +720,7 @@ public class Deathmatch extends Event
+ 			return false;
+ 		}
+ 		
+-		if (PLAYER_LIST.size() >= MAXIMUM_PARTICIPANT_COUNT)
++		if (custom.L2HubPvpEvents.L2HubPvpEvents.full("Deathmatch", PLAYER_LIST, player, MAXIMUM_PARTICIPANT_COUNT, RESERVED_SLOTS)) // L2Hub: резерв мест и предел добора пешек
+ 		{
+ 			player.sendMessage("There are too many players registered on the event.");
+ 			return false;
+@@ -809,6 +837,7 @@ public class Deathmatch extends Event
+ 	
+ 	private void resetActivityTimers(Player player)
+ 	{
++		L2HUB_IDLE.put(player, new Location(player.getX(), player.getY(), player.getZ()));
+ 		cancelQuestTimer("KickPlayer" + player.getObjectId(), null, player);
+ 		cancelQuestTimer("KickPlayerWarning" + player.getObjectId(), null, player);
+ 		startQuestTimer("KickPlayer" + player.getObjectId(), PVP_WORLD.getDoor(BLUE_DOOR_ID).isOpen() ? INACTIVITY_TIME * 60000 : (INACTIVITY_TIME * 60000) + (WAIT_TIME * 1000), null, player);
+@@ -831,11 +860,19 @@ public class Deathmatch extends Event
+ 		if (event.getTarget().isPlayer())
+ 		{
+ 			final Player killedPlayer = event.getTarget().asPlayer();
+-			final Player killer = event.getAttacker().asPlayer();
++			if ((PVP_WORLD == null) || !PLAYER_LIST.contains(killedPlayer))
++			{
++				return;
++			}
+ 			
+ 			// Confirm player kill.
+-			PLAYER_SCORES.put(killer, PLAYER_SCORES.get(killer) + 1);
+-			PVP_WORLD.broadcastPacket(new ExPVPMatchCCRecord(ExPVPMatchCCRecord.UPDATE, MapUtil.sortByValue(PLAYER_SCORES, true)));
++			// L2Hub: убийство саммоном — хозяину; смерть без убийцы-участника очка не даёт, но поднимает убитого, как в TvT.
++			final Player killer = custom.L2HubPvpEvents.L2HubPvpEvents.scorer(PLAYER_LIST, event.getAttacker(), killedPlayer);
++			if (killer != null)
++			{
++				PLAYER_SCORES.merge(killer, 1, Integer::sum);
++				PVP_WORLD.broadcastPacket(new ExPVPMatchCCRecord(ExPVPMatchCCRecord.UPDATE, MapUtil.sortByValue(PLAYER_SCORES, true)));
++			}
+ 			
+ 			// Auto release after 10 seconds.
+ 			startQuestTimer("ResurrectPlayer", 10000, null, killedPlayer);
+@@ -872,6 +909,7 @@ public class Deathmatch extends Event
+ 		// Clear player lists.
+ 		PLAYER_LIST.clear();
+ 		PLAYER_SCORES.clear();
++		L2HUB_IDLE.clear();
+ 		
+ 		// Spawn event manager.
+ 		MANAGER_NPC_INSTANCE = addSpawn(MANAGER, MANAGER_SPAWN_LOC, false, REGISTRATION_TIME * 60000);
+diff --git a/dist/game/data/scripts/custom/events/Rabbits/Rabbits.java b/dist/game/data/scripts/custom/events/Rabbits/Rabbits.java
+index 409b0a4..c88e834 100644
+--- a/dist/game/data/scripts/custom/events/Rabbits/Rabbits.java
++++ b/dist/game/data/scripts/custom/events/Rabbits/Rabbits.java
+@@ -57,7 +57,7 @@ public class Rabbits extends Event
+ 	private static final SkillHolder RAID_CURSE = new SkillHolder(4515, 1);
+ 	
+ 	// Misc
+-	private static final int EVENT_TIME = 10;
++	private static final int EVENT_TIME = custom.L2HubTownEvents.L2HubTownEvents.minutes("RabbitsMinutes", 10, 1, 120); // L2Hub: ключ в L2HubEvents.ini
+ 	private static final int TOTAL_CHEST_COUNT = 75;
+ 	private static final int TRANSFORMATION_ID = 105;
+ 	private final Set<Npc> _npcs = ConcurrentHashMap.newKeySet(TOTAL_CHEST_COUNT + 1);
+@@ -156,7 +156,10 @@ public class Rabbits extends Event
+ 		// Don't start event if it is active.
+ 		if (_isActive)
+ 		{
+-			eventMaker.sendMessage("Event " + getName() + " is already started!");
++			if (eventMaker != null) // L2Hub: по расписанию eventMaker == null
++			{
++				eventMaker.sendMessage("Event " + getName() + " is already started!");
++			}
+ 			return false;
+ 		}
+ 		
+@@ -164,7 +167,10 @@ public class Rabbits extends Event
+ 		if (!GeneralConfig.CUSTOM_NPC_DATA)
+ 		{
+ 			LOGGER.info(getName() + ": Event can't be started, because custom NPCs are disabled!");
+-			eventMaker.sendMessage("Event " + getName() + " can't be started because custom NPCs are disabled!");
++			if (eventMaker != null) // L2Hub: по расписанию eventMaker == null
++			{
++				eventMaker.sendMessage("Event " + getName() + " can't be started because custom NPCs are disabled!");
++			}
+ 			return false;
+ 		}
+ 		
+@@ -279,7 +285,7 @@ public class Rabbits extends Event
+ 				npc.deleteMe();
+ 				_npcs.remove(npc);
+ 				
+-				if (_npcs.isEmpty())
++				if (_npcs.stream().noneMatch(left -> left.getId() == CHEST)) // L2Hub: в списке ещё менеджер, пустым он не бывает
+ 				{
+ 					World.broadcastToAllOnlinePlayers("Rabbits Event: No more chests...");
+ 					eventStop();
+diff --git a/dist/game/data/scripts/custom/events/Race/Race.java b/dist/game/data/scripts/custom/events/Race/Race.java
+index f77ee0f..2b04539 100644
+--- a/dist/game/data/scripts/custom/events/Race/Race.java
++++ b/dist/game/data/scripts/custom/events/Race/Race.java
+@@ -69,10 +69,10 @@ public class Race extends Event
+ 	private static boolean _isRaceStarted = false;
+ 	
+ 	// 5 min for register
+-	private static final int REGISTER_TIME = 5;
++	private static final int REGISTER_TIME = custom.L2HubTownEvents.L2HubTownEvents.minutes("RaceRegistrationMinutes", 5, 1, 30); // L2Hub: ключ в L2HubEvents.ini
+ 	
+ 	// 5 min for race
+-	private static final int RACE_TIME = 10;
++	private static final int RACE_TIME = custom.L2HubTownEvents.L2HubTownEvents.minutes("RaceMinutes", 10, 1, 60); // L2Hub: ключ в L2HubEvents.ini
+ 	
+ 	// NPCs
+ 	private static final int START_NPC = 900103;
+@@ -201,7 +201,10 @@ public class Race extends Event
+ 		if (!GeneralConfig.CUSTOM_NPC_DATA)
+ 		{
+ 			LOGGER.info(getName() + ": Event can't be started, because custom npc table is disabled!");
+-			eventMaker.sendMessage("Event " + getName() + " can't be started because custom NPC table is disabled!");
++			if (eventMaker != null) // L2Hub: по расписанию eventMaker == null
++			{
++				eventMaker.sendMessage("Event " + getName() + " can't be started because custom NPC table is disabled!");
++			}
+ 			return false;
+ 		}
+ 		
+diff --git a/dist/game/data/scripts/custom/events/TeamVsTeam/TvT.java b/dist/game/data/scripts/custom/events/TeamVsTeam/TvT.java
+index f91e576..60822a5 100644
+--- a/dist/game/data/scripts/custom/events/TeamVsTeam/TvT.java
++++ b/dist/game/data/scripts/custom/events/TeamVsTeam/TvT.java
+@@ -554,6 +554,9 @@ public class TvT extends Event
+ 				// Disable players.
+ 				for (Player participant : PLAYER_LIST)
+ 				{
++					// L2Hub: выгон за бездействие после конца боя вынес бы игрока обездвиженным.
++					cancelQuestTimer("KickPlayer" + participant.getObjectId(), null, participant);
++					cancelQuestTimer("KickPlayerWarning" + participant.getObjectId(), null, participant);
+ 					participant.setInvul(true);
+ 					participant.setImmobilized(true);
+ 					participant.disableAllSkills();
+@@ -644,7 +647,7 @@ public class TvT extends Event
+ 				// Возврат с арены нужен и при ошибке дополнительной награды.
+ 				try
+ 				{
+-					L2HubPvpEvents.finish(PLAYER_LIST, L2HubPvpEvents.teamWinners(BLUE_TEAM, RED_TEAM, TEAM_FORFEIT, BLUE_SCORE, RED_SCORE), PLAYER_SCORES, FIGHT_TIME, PVP_WORLD.getInstanceId(), true); // L2Hub: награда всем дошедшим до конца
++					L2HubPvpEvents.finish(PLAYER_LIST, L2HubPvpEvents.teamWinners(BLUE_TEAM, RED_TEAM, TEAM_FORFEIT, BLUE_SCORE, RED_SCORE), PLAYER_SCORES, FIGHT_TIME, PVP_WORLD.getInstanceId(), "TvT"); // L2Hub: награда всем дошедшим до конца
+ 				}
+ 				finally
+ 				{

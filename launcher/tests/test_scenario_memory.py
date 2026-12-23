@@ -124,6 +124,11 @@ class Scenario {
         tick(1);
         assert chat.equals(List.of("PROMISE")) && promises.isOpen(hunter,friend);
         state("open");
+        // Человек с двумя героями (§4.188) этого героя не сменит, пока друг в игре и уговор открыт.
+        String stored=hunter.vars.getString("L2HubPromises","");
+        assert promises.waitsOnline(stored,0) && !promises.waitsOnline(stored,friend.id) && !promises.waitsOnline("",0);
+        friend.online=false;assert !promises.waitsOnline(stored,0);friend.online=true;
+        PhantomHuntersConfig.HUNTER_PROMISES=false;assert !promises.waitsOnline(stored,0);PhantomHuntersConfig.HUNTER_PROMISES=true;
     }
     static void meet(String verdict) {
         now+=5*86400000L;
@@ -152,6 +157,7 @@ class Scenario {
         tick(2);
         assert !promises.isOpen(hunter,friend);
         state(verdict);
+        assert !promises.waitsOnline(hunter.vars.getString("L2HubPromises",""),0);
         if (verdict.equals("expired")) assert chat.isEmpty() && relations.isEmpty();
         else {
             String kind="PROMISE_"+verdict.toUpperCase(Locale.ROOT);
@@ -331,6 +337,7 @@ class PhantomInitiative {
     void book(Player h,Player p,long ms){}
     void onSpoke(Player h,Player p){}
 }
+class PhantomRoutes {static void recheck(Object spots) {}} // своя проверка — test_route_memory.py
 class PhantomQuiet {
     static int INITIATIVE;
     static PhantomQuiet getInstance(){return new PhantomQuiet();}
@@ -362,7 +369,7 @@ class FakePlayerBrain {
 }
 class PhantomHunterStrategy {
     enum Decision {HUNT}
-    static double levelPercent(Player p){return p.exp;}
+    static double expGainPercent(Player p,Choice c){return (p.getLevel()-c.levelFrom)*100+p.exp-c.expFrom;}
     static class Choice {
         boolean started=true,away,test,done=true,ok=true;
         int levelFrom=60,deaths;

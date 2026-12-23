@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -13,12 +14,14 @@ import java.util.Set;
 import org.l2jmobius.commons.database.DatabaseFactoryWait;
 import org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig;
 import org.l2jmobius.gameserver.data.xml.ItemData;
+import org.l2jmobius.gameserver.data.xml.MapRegionData;
 import org.l2jmobius.gameserver.entity.Location;
 import org.l2jmobius.gameserver.entity.actor.Npc;
 import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.item.enums.BodyPart;
 import org.l2jmobius.gameserver.entity.item.instance.Item;
 import org.l2jmobius.gameserver.entity.itemcontainer.Inventory;
+import org.l2jmobius.gameserver.geoengine.GeoEngine;
 import org.l2jmobius.gameserver.managers.phantom.PhantomHunterOutfit.Offer;
 import org.l2jmobius.gameserver.managers.phantom.PhantomTownRetail.Stall;
 
@@ -42,6 +45,15 @@ final class PhantomTownErrands implements PhantomTownStop.Errand
 	private boolean finished;
 	private int visits;
 	private PhantomGemTrip gems;
+	/** Сорванных дорог за визит — не больше {@value #DETOURS}: каждая стоит поиска пути, а время визита общее. */
+	private static final int DETOURS = 2;
+	private int detours;
+	/** Не подходит, в том числе когда деньги есть. Ноль — подходит, но сейчас не по карману. */
+	private static final long UNFIT = -1;
+	private Npc keeper;
+	private boolean keeperChecked;
+	/** Материалы своего рецепта и вещи для склада клана: торговцу их не сдаём. */
+	private final Set<Integer> reserved;
 
 	PhantomTownErrands(Player player, PhantomTownStop.Shopping job)
 	{
@@ -52,6 +64,17 @@ final class PhantomTownErrands implements PhantomTownStop.Errand
 		catalog = PhantomTownRetail.catalog(stalls);
 		materials = PhantomTownForge.materials(player);
 		plan = new PhantomTownPlan(player);
+		reserved = new HashSet<>(materials);
+		if (PhantomHuntersConfig.HUNTER_TOWN_WAREHOUSE && !keepers(player).isEmpty())
+		{
+			reserved.addAll(PhantomClanStock.gifts(player));
+		}
+	}
+
+	private static List<Npc> keepers(Player player)
+	{
+		final String town = MapRegionData.getInstance().getClosestTownName(player);
+		return PhantomGates.keepers(player).stream().filter(npc -> PhantomGemTrip.inTown(player, npc, town)).toList();
 	}
 
 	@Override
@@ -67,6 +90,31 @@ final class PhantomTownErrands implements PhantomTownStop.Errand
 		{
 			return step(player, remaining);
 		}
+	}
+
+	@Override
+	public boolean reroute(Player player)
+	{
+		if (detours >= DETOURS)
+		{
+			return false;
+		}
+		detours++;
+		PhantomRoutes.stuck(player);
+		points.clear();
+		if (shop != null)
+		{
+			// Из списка лавок она уже убрана. Остановка не состоялась и в счёт не идёт, товары ищем у других.
+			unreachable.add(shop.npc());
+			visits--;
+			shop = null;
+			quotes.clear();
+		}
+		forge = null;
+		keeper = null;
+		// Незаконченная аугментация остаётся в плане: купленные камни в сумке, на следующем визите сразу к мастеру.
+		gems = null;
+		return true;
 	}
 
 	private Location step(Player player, long remaining)
@@ -93,7 +141,14 @@ final class PhantomTownErrands implements PhantomTownStop.Errand
 			if (!points.isEmpty())
 			{
 				final Location point = points.removeFirst();
-				return PhantomGemTrip.canReach(player, point) ? point : null;
+				if (PhantomGemTrip.canReach(player, point))
+				{
+					return point;
+				}
+				if (!reroute(player))
+				{
+					return null;
+				}
 			}
 			final int receipts = job.receipts().size();
 			if (forge != null)
@@ -108,8 +163,22 @@ final class PhantomTownErrands implements PhantomTownStop.Errand
 					job.arrived();
 					PhantomHunterOutfit.atCounter(PhantomTownLedger::sell, PhantomTownLedger::sellAll, () -> trade(player));
 				}
+				else
+				{
+					// Лавка закрылась, пока шёл: место в маршруте свободно, нужное ищем у других.
+					visits--;
+				}
 				shop = null;
 				quotes.clear();
+			}
+			if (keeper != null)
+			{
+				if (keeper.isSpawned() && player.isInsideRadius3D(keeper, Npc.INTERACTION_DISTANCE) && GeoEngine.getInstance().canSeeTarget(player, keeper))
+				{
+					job.keeper();
+					PhantomHunterOutfit.clanStock(player, job.template(), job.receipts());
+				}
+				keeper = null;
 			}
 			// Одна запись изменённых предметов за прилавок или крафт, до пересчёта плана.
 			if (job.receipts().size() != receipts)
@@ -129,9 +198,41 @@ final class PhantomTownErrands implements PhantomTownStop.Errand
 				}
 				gems = null;
 			}
-			finished = !plan.saved() || !choose(player, remaining);
+			finished = !plan.saved() || (!choose(player, remaining) && (!plan.saved() || !toKeeper(player, remaining)));
 		}
 		return null;
+	}
+
+	/** После покупок: деньги и надетое уже такие, с какими он уйдёт. Не успевает — дело само найдётся на следующем визите по сумке и складу. */
+	private boolean toKeeper(Player player, long remaining)
+	{
+		if (keeperChecked || !PhantomHuntersConfig.HUNTER_TOWN_WAREHOUSE)
+		{
+			return false;
+		}
+		keeperChecked = true;
+		if (!PhantomHunterOutfit.clanStockNeeded(player, job.template()))
+		{
+			return false;
+		}
+		int attempts = 0;
+		for (Npc npc : keepers(player))
+		{
+			if (PhantomTownPlan.estimate(player, player.calculateDistance2D(npc), 1) > remaining)
+			{
+				break;
+			}
+			if (PhantomGemTrip.path(player, npc, false, points))
+			{
+				keeper = npc;
+				return true;
+			}
+			if (++attempts >= 2)
+			{
+				break;
+			}
+		}
+		return false;
 	}
 
 	private boolean startSmith(Player player, long remaining)
@@ -174,6 +275,7 @@ final class PhantomTownErrands implements PhantomTownStop.Errand
 	private List<Offer> gear(Player player)
 	{
 		final List<Offer> gear = PhantomHunterOutfit.buyOffers(player, job.template(), catalog);
+		gear.addAll(PhantomEquipment.offers(player, catalog, PhantomWallet.budget(player).market(true) / 2));
 		gear.sort(Comparator.comparing(o -> !requested(o)));
 		return gear;
 	}
@@ -208,29 +310,23 @@ final class PhantomTownErrands implements PhantomTownStop.Errand
 		return needs;
 	}
 
-	/** Не снимаем ценную вещь ради одного только грейда, в том числе со второго занятого слота. */
-	private static boolean protectedItem(Item old)
-	{
-		return (old != null) && (old.isAugmented() || (old.getElementals() != null) || (old.getEnchantLevel() > 0)
-			|| old.getTemplate().hasSkills() || old.getTemplate().isHeroItem());
-	}
-
 	private static long allowance(Player player, int id, PhantomWallet.Budget wallet)
 	{
 		final var item = ItemData.getInstance().getTemplate(id);
 		if ((item == null) || (item.getCrystalType().getLevel() > PhantomCompat.expertiseLevel(player)))
 		{
-			return 0;
+			return UNFIT;
 		}
 		final BodyPart part = item.getBodyPart();
 		final int slot = BodyPart.getPaperdollIndex(part);
 		final boolean jewel = PhantomHunterOutfit.JEWELS.contains(part);
 		if (!jewel && ((slot < 0) || PhantomHunterOutfit.blockedSlot(player, slot) || (player.getInventory().getItemByItemId(id) != null)))
 		{
-			return 0;
+			return UNFIT;
 		}
 		final long limit = wallet.market(true);
 		boolean upgrade = false;
+		boolean better = false;
 		for (int target : jewel ? PhantomHunterOutfit.jewelSlots(part) : new int[] { slot })
 		{
 			final Item old = player.getInventory().getPaperdollItem(target);
@@ -238,23 +334,30 @@ final class PhantomTownErrands implements PhantomTownStop.Errand
 			{
 				return limit;
 			}
-			if (protectedItem(old) || ((old != null) && PhantomClanStock.isLoan(player, old)))
+			// Не снимаем ценную вещь ради одного только грейда, в том числе со второго занятого слота.
+			if (PhantomEquipment.keeps(player, old, item))
 			{
-				return 0;
+				return UNFIT;
 			}
 			upgrade |= PhantomHunterOutfit.wornGrade(old) < item.getCrystalType().getLevel();
+			better |= PhantomEquipment.better(player, old, item);
 		}
-		if (!upgrade)
+		if (!upgrade && !better)
 		{
-			return 0;
+			return UNFIT;
 		}
 		if ((part == BodyPart.FULL_ARMOR) || (part == BodyPart.LR_HAND))
 		{
 			final Item other = player.getInventory().getPaperdollItem(part == BodyPart.FULL_ARMOR ? Inventory.PAPERDOLL_LEGS : Inventory.PAPERDOLL_LHAND);
-			if (protectedItem(other) || ((other != null) && PhantomClanStock.isLoan(player, other)))
+			if (PhantomEquipment.keeps(player, other, item))
 			{
-				return 0;
+				return UNFIT;
 			}
+		}
+		// Без старшего грейда можно и подождать: на такую вещь — не больше половины.
+		if (!upgrade)
+		{
+			return limit / 2;
 		}
 		return slot == Inventory.PAPERDOLL_RHAND ? Math.max(0, limit - Math.max(0, PhantomHunterOutfit.weaponSupplies(player, item) - wallet.shots() - wallet.ammo())) : limit;
 	}
@@ -295,7 +398,7 @@ final class PhantomTownErrands implements PhantomTownStop.Errand
 
 	private boolean choose(Player player, long remaining)
 	{
-		final boolean sale = !sold && !PhantomHunterOutfit.sellOffers(player).isEmpty();
+		final boolean sale = !sold && PhantomHunterOutfit.sellOffers(player).stream().anyMatch(o -> materials.contains(o.itemId()) || !reserved.contains(o.itemId()));
 		final var wallet = PhantomWallet.budget(player);
 		final Map<Integer, Long> limits = new LinkedHashMap<>();
 		// Новый грейд меняет расходники. Сначала ищем оружие по карману, затем пополняем
@@ -329,8 +432,19 @@ final class PhantomTownErrands implements PhantomTownStop.Errand
 		{
 			limits.putIfAbsent(id, funds(player, id, wallet));
 		}
+		// Не хватило денег — расходники, оружие и поручение остаются в плане: в следующий раз они раньше новых желаний.
+		final Set<Integer> later = new LinkedHashSet<>();
+		limits.forEach((id, limit) ->
+		{
+			if (stock.containsKey(id) ? (limit <= 0) : ((limit == 0) && first.contains(id)))
+			{
+				later.add(id);
+			}
+		});
 		limits.entrySet().removeIf(e -> e.getValue() <= 0);
-		plan.shopping(player, limits.keySet());
+		final Set<Integer> wanted = new LinkedHashSet<>(limits.keySet());
+		wanted.addAll(later);
+		plan.shopping(player, wanted);
 		if (!plan.saved())
 		{
 			return false;
@@ -425,7 +539,7 @@ final class PhantomTownErrands implements PhantomTownStop.Errand
 			{
 				job.receipts().add("sold " + job.sell().strip());
 			}
-			final long proceeds = PhantomHunterOutfit.sellJunk(player, job.unsold(), materials) + PhantomHunterOutfit.sellCheapGoods(player, job.unsold(), materials);
+			final long proceeds = PhantomHunterOutfit.sellJunk(player, job.unsold(), reserved) + PhantomHunterOutfit.sellCheapGoods(player, job.unsold(), reserved);
 			if (proceeds > 0)
 			{
 				job.receipts().add("sale " + proceeds);

@@ -98,6 +98,9 @@ class Check {
             World.current=a;
             PhantomStoreSafety.freeze(a);
             assert a.message && PhantomStoreSafety.frozen(a) && PhantomStoreSafety.frozenItem(a.item);
+            PhantomStoreSafety.release(a);
+            assert !PhantomStoreSafety.frozen(a) && !PhantomStoreSafety.frozenItem(a.item);
+            PhantomStoreSafety.freeze(a);
             assert PhantomStoreSafety.reserve(a,null)==null;
             ThreadPool.task.run();
             assert a.left;
@@ -125,6 +128,7 @@ class Player {
 }
 record Item(int getObjectId){}
 class PhantomTownStop {
+    static void reloaded(Player p){stopped.remove(p);}
     static Set<Player> stopped=ConcurrentHashMap.newKeySet();
     static void requireReload(Player p){stopped.add(p);}
     static boolean needsReload(Player p){return stopped.contains(p);}

@@ -555,11 +555,13 @@ public final class PhantomClanWars
 					{
 						continue;
 					}
+					PhantomSorties.getInstance().onContact(low, high, war.start);
 					final boolean lowFirst = Rnd.nextBoolean();
 					if (PhantomBrawl.getInstance().warProvoked(lowFirst ? low : high, lowFirst ? high : low, lowFirst ? war.highName : war.lowName, now))
 					{
 						busy.add(low);
 						busy.add(high);
+						PhantomSorties.getInstance().onAttack(lowFirst ? high : low, lowFirst ? low : high, war.start);
 						break;
 					}
 				}
@@ -612,6 +614,7 @@ public final class PhantomClanWars
 				{
 					continue;
 				}
+				PhantomSorties.getInstance().onContact(hunter, target, war.start);
 				if (PhantomBrawl.getInstance().warOnLiving(hunter, target, playerClan.getName(), now, sure))
 				{
 					busy.add(hunter);
@@ -653,6 +656,16 @@ public final class PhantomClanWars
 			save(war);
 		}
 		LOGGER.info(getClass().getSimpleName() + ": " + killer.getName() + " (" + war.name(winner) + ") killed " + victim.getName() + " (" + war.name(loser) + "): " + war.lowName + " " + war.killsLow + ":" + war.killsHigh + " " + war.highName + ".");
+		PhantomSorties.getInstance().onKill(victim, killer, war.start);
+	}
+
+	/**
+	 * @return когда началась идущая сейчас война этих кланов, мс; 0 — войны нет
+	 */
+	long warStart(int clanA, int clanB)
+	{
+		final War war = _wars.get(key(clanA, clanB));
+		return war == null ? 0 : war.start;
 	}
 
 	/**
@@ -1134,7 +1147,7 @@ public final class PhantomClanWars
 			{
 				member.setClanJoinExpiryTime(0);
 				member.setClanCreateExpiryTime(0);
-				ThreadPool.execute(member::storeMe);
+				ThreadPool.execute(() -> PhantomCompat.store(member));
 			}
 		}
 		LOGGER.info(tag + "done.");

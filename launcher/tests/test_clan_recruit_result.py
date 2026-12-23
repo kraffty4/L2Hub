@@ -84,6 +84,7 @@ class ClanResult {
  static int SAY_GAP=1;
  static String WAR_VARIABLE="W",TRUCE_VARIABLE="T",PLAYER_TRUCE_VARIABLE="P";
  Map<Long,War> _wars=new ConcurrentHashMap<>();
+ static class PhantomSorties { static PhantomSorties getInstance() { return new PhantomSorties(); } void onKill(Player victim, Player killer, long war) {} }
  static class PhantomHuntersConfig {
   static int HUNTER_CLAN_WAR_HOURS=6,HUNTER_CLAN_WAR_KILLS=10,HUNTER_CLAN_WAR_TRUCE_HOURS=24;
   static boolean HUNTER_CLAN_WAR_SURRENDER=true,HUNTER_CLAN_RECRUIT_REPLY=true;
@@ -108,6 +109,7 @@ class ClanResult {
   String getString(String s,String x){return (String)map.getOrDefault(s,x);}
  }
  static class PhantomCompat {
+  static void store(Player p){p.storeMe();}
   static boolean active=true;
   static int ends,joins;
   static War watchWar;

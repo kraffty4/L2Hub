@@ -1,4 +1,4 @@
-"""Остановка мира до тика, при поиске героя и между двумя входами охотников."""
+"""Остановка мира до тика, при поиске героя и между двумя входами охотников; база пропала до тика и посреди него."""
 import os
 from pathlib import Path
 import subprocess
@@ -55,6 +55,7 @@ class ShutdownTick {
         void begin(boolean enabled) { assert !open; open = true; }
         void end() { assert open; open = false; }
     }
+    static class PhantomPersons { static boolean mayEnter(String name) { return true; } }
     static class Player {}
     static class Hunter {
         boolean scheduled = true;
@@ -72,6 +73,12 @@ class ShutdownTick {
             return null;
         }
     }
+    static class PhantomDatabase {
+        static long SLOW = Long.MAX_VALUE;
+        static int asked, answers = Integer.MAX_VALUE;
+        boolean down(long now) { return ++asked > answers; }
+    }
+    final PhantomDatabase _database = new PhantomDatabase();
     static boolean closing, stopOnLookup, stopOnEntry;
     static int controls, lookups, entered;
     final int CONTROL_INTERVAL = 1;
@@ -85,6 +92,7 @@ class ShutdownTick {
     void control(long now) { controls++; }
     void spawn(Hunter h, long now) { entered++; if (stopOnEntry) closing = true; }
     void noteTick(long elapsed, long now) {}
+    static class PhantomFarLife { static PhantomFarLife getInstance() { return new PhantomFarLife(); } void tickTook(long nanos) {} void after(Player p, Object spot, String phase, long now) {} }
 """
 
 CASES = """
@@ -94,11 +102,16 @@ CASES = """
         closing = mode == 1;
         stopOnLookup = mode == 2;
         stopOnEntry = mode == 3;
+        PhantomDatabase.asked = 0;
+        PhantomDatabase.answers = mode == 4 ? 0 : mode == 5 ? 2 : Integer.MAX_VALUE;
+        // Думали долго — спрашиваем базу; быстрый тик её не спрашивает.
+        PhantomDatabase.SLOW = mode == 5 ? -1 : Long.MAX_VALUE;
         var world = new ShutdownTick();
         world.tick();
         assert controls == c && lookups == l && entered == n :
             "budget=" + budget + " mode=" + mode + " control=" + controls + " lookups=" + lookups + " entered=" + entered;
-        assert !world.SAVES.open && !world.GATE_QUEUE.open;
+        assert !world.SAVES.open && !world.GATE_QUEUE.open && !world.TOWN_FINISH.open && !world.TOWN_RETURN.open;
+        assert mode != 0 || PhantomDatabase.asked == 1 : "лишний вопрос базе: " + PhantomDatabase.asked;
     }
     public static void main(String[] args) {
         for (boolean budget : new boolean[] {false, true}) {
@@ -106,6 +119,8 @@ CASES = """
             runCase(budget, 1, 0, 0, 0);
             runCase(budget, 2, 1, 1, 0);
             runCase(budget, 3, 1, 1, 1);
+            runCase(budget, 4, 0, 0, 0);
+            runCase(budget, 5, 1, 1, 1);
         }
     }
 }

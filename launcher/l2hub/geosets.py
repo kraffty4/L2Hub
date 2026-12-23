@@ -29,7 +29,7 @@ LOG = "switch.log"
 
 def declared(p: dict) -> list[str]:
     """Наборы хроники из geodata.json: умолчание первым, затем альтернативы."""
-    default, alternatives = geodata.chronicle_sets(p["id"])
+    default, alternatives = geodata.chronicle_sets(catalog.base_id(p))
     return [n for n in (default, *alternatives) if n]
 
 
@@ -68,7 +68,7 @@ def sets(p: dict) -> list[dict]:
     names += sorted(d.name for d in root.iterdir() if d.is_dir() and d.name not in names) if root.is_dir() else []
     if active and active not in names:
         names.append(active)
-    default = geodata.chronicle_sets(p["id"])[0]
+    default = geodata.chronicle_sets(catalog.base_id(p))[0]
     out = []
     for name in names:
         folder = geodata.set_dir(p, name)
@@ -93,7 +93,8 @@ def sets(p: dict) -> list[dict]:
 
 
 def game_running(p: dict) -> bool:
-    return bool(servers.part_process(p, "game"))
+    """Гейм этой хроники или другого мира на той же сборке: геодата у них одна."""
+    return any(servers.part_process(q, "game") for q in catalog.same_build(p))
 
 
 def write_marker(folder: Path, name: str, **info) -> dict:
@@ -148,7 +149,7 @@ def fetch(p: dict, name: str | None = None, note=lambda text, frac=None: None, c
           maps: list[str] | None = None) -> int:
     """Скачать, построить или скопировать набор в его папку (неактивный — в geodata_sets/<имя>, активный не трогается);
     без name — активный набор (так карточка «Геодата» достаёт копию у Epilogue). Сколько регионов в наборе."""
-    name = name or geodata.active_set(p) or geodata.chronicle_sets(p["id"])[0]
+    name = name or geodata.active_set(p) or geodata.chronicle_sets(catalog.base_id(p))[0]
     if name not in declared(p):
         raise RuntimeError(f"Набора {name} у {p['id']} нет в geodata.json: есть {', '.join(declared(p)) or 'никаких'}")
     src = geodata.set_source(name)
@@ -267,7 +268,7 @@ def _switch(p: dict, name: str, force: bool, *, from_page=False) -> dict:
     active = None
     if has_active:
         old = _switch_marker(gd)
-        active = old.get("set") or geodata.chronicle_sets(p["id"])[0]
+        active = old.get("set") or geodata.chronicle_sets(catalog.base_id(p))[0]
         if not active:
             raise RuntimeError(f"У {p['id']} нет описания в geodata.json — не знаю, как назвать нынешний набор, ничего не тронуто")
         _check_name(active)

@@ -560,22 +560,39 @@ final class PhantomClanHall implements PhantomClanHallLogic
 	}
 
 	@Override
-	public void town(Player player, PhantomTemplate template, List<String> done)
+	public boolean owes(Player player, PhantomTemplate template)
+	{
+		return gives(player, template) && (gift(player, goal(player.getClan()) - player.getClan().getWarehouse().getAdena()) >= MIN_GIFT);
+	}
+
+	private boolean gives(Player player, PhantomTemplate template)
 	{
 		if (!enabled() || _giftsOff || !ClanHallTable.getInstance().loaded())
+		{
+			return false;
+		}
+		final Clan clan = player.getClan();
+		return PhantomHunterClans.isHunterClan(clan) && (clan.getLevel() >= STOCK_LEVEL) && PhantomHunterClans.isHunter(player) && (PhantomHunterOutfit.want(player, template) == null);
+	}
+
+	private static long gift(Player player, long missing)
+	{
+		return Math.min(missing, ((PhantomHunterOutfit.spareAdena(player) - PhantomHeroDream.saving(player)) * PhantomHuntersConfig.HUNTER_CLAN_HALL_SHARE) / 100);
+	}
+
+	@Override
+	public void town(Player player, PhantomTemplate template, List<String> done)
+	{
+		if (!gives(player, template))
 		{
 			return;
 		}
 		final Clan clan = player.getClan();
-		if (!PhantomHunterClans.isHunterClan(clan) || (clan.getLevel() < STOCK_LEVEL) || !PhantomHunterClans.isHunter(player) || (PhantomHunterOutfit.want(player, template) != null))
-		{
-			return;
-		}
 		try
 		{
 			final ItemContainer stock = clan.getWarehouse();
 			final long missing = goal(clan) - stock.getAdena();
-			final long amount = Math.min(missing, (PhantomHunterOutfit.spareAdena(player) * PhantomHuntersConfig.HUNTER_CLAN_HALL_SHARE) / 100);
+			final long amount = gift(player, missing);
 			final Item adena = player.getInventory().getAdenaInstance();
 			if ((amount < MIN_GIFT) || (adena == null) || ((stock.getItemByItemId(Inventory.ADENA_ID) == null) && !stock.validateCapacity(1)))
 			{

@@ -1,6 +1,8 @@
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import java.util.logging.Logger;
 
@@ -208,16 +210,21 @@ final class PhantomCraftOrders
 		{
 			return;
 		}
+		final List<Player> makers = new ArrayList<>();
 		for (Player maker : World.getVisibleObjectsInRange(customer, Player.class, RANGE))
 		{
 			if ((maker != customer) && PhantomHunterManager.getInstance().isHunter(maker) && (PhantomCraft.leatherRecipe(maker) != null))
 			{
-				try (DealTicket ticket = PhantomCompat.dealTicket(customer, maker))
+				makers.add(maker);
+			}
+		}
+		for (Player maker : PhantomRepute.choose(customer, makers, PhantomReputeModel.Kind.CRAFT))
+		{
+			try (DealTicket ticket = PhantomCompat.dealTicket(customer, maker))
+			{
+				if ((ticket != null) && !reserve(customer, maker, now, false).isEmpty())
 				{
-					if ((ticket != null) && !reserve(customer, maker, now, false).isEmpty())
-					{
-						return;
-					}
+					return;
 				}
 			}
 		}
@@ -411,9 +418,14 @@ final class PhantomCraftOrders
 		}
 		if ((now >= order.until) || !enabled(order.workshop))
 		{
-			refund(customer, order, now >= order.until ? Stage.EXPIRED : Stage.CANCELLED);
+			if (refund(customer, order, now >= order.until ? Stage.EXPIRED : Stage.CANCELLED) && (now >= order.until))
+			{
+				PhantomRepute.expired(order.token, order.maker, customer);
+			}
 			return;
 		}
+		final Player smith = World.getPlayer(order.maker);
+		PhantomRepute.watch(order.token, (count(customer, SKIN) >= SKINS) && customer.isInsideZone(ZoneId.PEACE), (smith != null) && smith.isInsideZone(ZoneId.PEACE));
 		if ((count(customer, SKIN) < SKINS) || !customer.isInsideZone(ZoneId.PEACE))
 		{
 			return;
@@ -448,6 +460,7 @@ final class PhantomCraftOrders
 			final Order payment = delivery.move(customer, Stage.PAYMENT);
 			pay(maker);
 			payment.move(customer, Stage.DONE);
+			PhantomRepute.crafted(order.token, maker, customer, FEE, FEE);
 		}
 		catch (SQLException | RuntimeException e)
 		{

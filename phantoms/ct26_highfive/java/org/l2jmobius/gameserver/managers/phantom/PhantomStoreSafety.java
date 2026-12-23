@@ -186,6 +186,16 @@ public final class PhantomStoreSafety
 		player.sendMessage(PhantomSpeech.en() ? "Could not verify the trade. Reconnect to reload your inventory before trying again." : "Не удалось проверить сделку. Сервер завершает сеанс. Войдите снова и проверьте инвентарь.");
 	}
 
+	/** Пометки вещей пешки сверены с базой. Снимаем запреты {@link #freeze}. */
+	static void release(Player player)
+	{
+		for (Item item : player.getInventory().getItems())
+		{
+			ITEMS.remove(item.getObjectId());
+		}
+		PhantomTownStop.reloaded(player);
+	}
+
 	public static boolean frozen(Player player)
 	{
 		return (player != null) && PhantomTownStop.needsReload(player);

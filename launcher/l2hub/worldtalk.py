@@ -20,7 +20,7 @@ NEWS_HEARD = 45     # % новостей дошли до этого ника; п
 NEWS_OWN = 5        # прибавка к весу новости про себя и свой клан
 # Что люди обсуждают и насколько это громко. Вида нет в списке — о нём не говорят (в том числе служебные записи вроде итога простоя).
 NEWS_KINDS = {"siege_taken": 9, "siege_end": 8, "siege_start": 8, "epic_raid": 9, "clan_war": 8, "enchant": 7, "raid_killed": 7, "clan": 7, "pk": 7, "quarrel": 7,
-              "siege_register": 6, "left": 6, "pvp_result": 5, "gone": 5, "back": 5, "scam": 5, "sevensigns": 4, "drop_fight": 3, "elpies": 3, "level": 1, "profession": 1, "super_killed": 1}
+              "siege_register": 6, "left": 6, "pvp_result": 5, "gone": 5, "back": 5, "scam": 5, "peace": 5, "rival": 4, "sevensigns": 4, "drop_fight": 3, "elpies": 3, "tradition": 5, "dream": 5, "level": 1, "profession": 1, "super_killed": 1}
 NEWS_QUIET = 2      # вес меньше — обыденность: в промпте не больше одной такой строки
 TOP_PEOPLE = 3
 TOP_CLANS = 2
@@ -38,6 +38,12 @@ ASK_RAID = re.compile(r"(?i)(?<![а-яёa-z])(рб|rb|рейд|raid|босс|bos
 ASK_TOP = re.compile(r"(?i)(?<![а-яёa-z])(топ|top)|прокач|сильн|главн")
 ASK_EVENT = re.compile(r"(?i)ивент|эвент|event|твт|tvt|ctf|deathmatch|эльп|elpi|сезон")
 ASK_PRICE = re.compile(r"(?i)цен[аеуыо]|поч[её]м|стоит|дорог|деш[её]в|price|wts|wtb|купл|прода")
+ASK_LEGEND = re.compile(r"(?i)(что|ч[её]|как(ие|их)).{0,12}(слышн|нов(ого|ост))|слух|слышал|легенд|расска[зж]|news|rumou?r|legend|heard|what.?s new")
+ASK_ABOUT = {"SIEGE": re.compile(r"(?i)осад|зам(ок|ка|ке)|siege|castle"), "EPIC": re.compile(r"(?i)эпик|антарас|валакас|баюм|закен|фринт|epic|antharas|valakas|baium|zaken|frintezza"),
+             "HERO": re.compile(r"(?i)геро[йяеи]|олимп|\bhero|olymp"), "RECORD": re.compile(r"(?i)рекорд|record"), "QUARREL": re.compile(r"(?i)ссор|поруга|quarrel|beef")}
+LEGEND_ROLE = {"WINNER": "ты был среди победителей", "LOSER": "ты был на проигравшей стороне и обижен", "WITNESS": "ты видел это со стороны",
+               ("HERO", "WINNER"): "это про тебя", ("RECORD", "WINNER"): "это твой рекорд", ("RECORD", "LOSER"): "раньше рекорд был твой",
+               ("QUARREL", "WINNER"): "ты сам ссорился и считаешь себя правым", ("QUARREL", "LOSER"): "ты сам ссорился и считаешь себя правым"}
 LATIN_WORD = re.compile(r"[a-z]{3,}")
 HELP_REASONS = ("healed", "revived", "saved", "gifted", "clan_help", "buffed", "sold")
 
@@ -209,6 +215,28 @@ class WorldTalk:
                                                                       for i in rows[:PRICE_ROWS]) + ".")
         return " ".join(out)
 
+    def legend(self, fpc: str, message: str) -> str:
+        """Громкое событие глазами этого ника (HunterLegends): кем он там был или от кого слышал. Чего он не знает — того в промпте нет."""
+        asked = {kind for kind, words in ASK_ABOUT.items() if words.search(message)}
+        if not asked and not ASK_LEGEND.search(message):
+            return ""
+        data = self._load("L2HubLegends.json")
+        heard = {r.get("legend"): r.get("teller") for r in data.get("rumors") or [] if r.get("name") == fpc}
+        for e in data.get("legends") or []:
+            side = (e.get("folk") or {}).get(fpc, "")
+            role = LEGEND_ROLE.get((e.get("kind"), side), LEGEND_ROLE.get(side))
+            if (asked and e.get("kind") not in asked) or not (role or e.get("id") in heard):
+                continue
+            if role:
+                return f"Ты помнишь: {e.get('title')} — {role}. Итог: {e.get('outcome')}"
+            return f"До тебя дошёл слух от {heard[e['id']]}: {e.get('title')}. Сам ты не видел и подробностей не знаешь, так и скажи."
+        return ""
+
+    def age(self) -> str:
+        """Какой день живёт мир (docs/PHANTOMS.md, раздел 4.187): чтобы пешки не расходились в том, давно ли открылся сервер."""
+        day = (self._load("L2HubHunters.json").get("world") or {}).get("day")
+        return f"Сервер открыт {day}-й день." if isinstance(day, int) and day > 0 else ""
+
     def text(self, fpc: str, clan: str = "", player: str = "", message: str = "", level: int = 0, heard: str = "") -> str:
         """Блок для промпта. Пусто — сервер ещё ничего не написал, и модель об этом не узнает."""
         news = self.news(fpc, clan)
@@ -217,11 +245,13 @@ class WorldTalk:
         parts = [
             self.top() if asked_top else "",
             self.asked(message, level),
+            self.legend(fpc, message),
             self.about(fpc, player),
             heard,
             "Новости: " + "; ".join(news) + "." if news else "",
             self.circle(fpc, player),
             "" if asked_top else self.top(),
+            self.age(),
         ]
         body, room = [], BLOCK_MAX
         for part in parts:

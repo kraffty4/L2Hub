@@ -296,6 +296,14 @@ class Orders {
             assert !PhantomCraftOrders.cancel(a,id);
         }
 
+        // Имя мастера: исполнено — да, срок вышел — разберутся, отмена и выключение — ничего.
+        PhantomRepute.log.clear();
+        reset(6); visit(); tick(); assert PhantomRepute.log.equals(List.of("done")) : PhantomRepute.log;
+        reset(5); visit(); tick(); now += HOUR; tick(); tick(); assert PhantomRepute.log.equals(List.of("done", "watch", "expired")) : PhantomRepute.log;
+        reset(5); visit(); PhantomCraftOrders.cancel(a, token());
+        reset(5); visit(); PhantomHuntersConfig.HUNTER_CRAFT_ORDERS = false; tick();
+        assert a.value.startsWith("CANCELLED:") && PhantomRepute.log.size() == 3 : PhantomRepute.log;
+
         reset(6);
         PhantomHuntersConfig.HUNTER_CRAFT_ORDERS = false;
         visit(); tick(); totals(1000,1000,6,0,30); assert token().isEmpty();
@@ -432,6 +440,20 @@ class Orders {
 class PhantomCraft {
     /* рецепт */
 }
+class PhantomReputeModel {enum Kind {CRAFT, TRADE}}
+class PhantomRepute {
+    static final List<String> log = new ArrayList<>();
+    static List<Player> choose(Player customer, List<Player> makers, PhantomReputeModel.Kind kind) {return makers;}
+    static void watch(UUID order, boolean customerReady, boolean makerHere) {if (!customerReady && makerHere) log.add("watch");}
+    static void crafted(UUID order, Player maker, Player customer, long paid, long usual) {log.add("done");}
+    static void expired(UUID order, int maker, Player customer) {log.add("expired");}
+    static void dealt(Player keeper, Player visitor, int item, long count, long price, boolean buys) {}
+}
+class PhantomMarketDeals {
+    static boolean taken(Player shop, TradeList list, int object, int item, long count) {return false;}
+}
+class PhantomScarcity { static PhantomMarket.Order buyOrder(Player player) { return null; } }
+class PhantomClanTrials { static PhantomClanTrials getInstance() { return new PhantomClanTrials(); } void onDeal(Player player, int itemId, long adena) {} }
 class PhantomHuntersConfig { static boolean HUNTER_CRAFT_ORDERS, HUNTER_LEATHER_COMMAND=true, HUNTER_BUY_STORES=true; }
 class PhantomHunterOutfit {
     record Want(int itemId,long price,long missing) {}

@@ -35,7 +35,7 @@ def source_file(name):
 WORLD = r"""
 class Check {
     static Merchant shop=new Merchant(10), supply=new Merchant(20), gm=new Merchant(50010);
-    static Npc smith=new Npc(30);
+    static Npc smith=new Npc(30), keeper=new Npc(40);
     static Player p;
     static PhantomTownStop.Shopping job;
     static PhantomTownErrands trip;
@@ -83,6 +83,19 @@ class Check {
         // Купленная ранее экипировка всё ещё годится. Прежде похода за улучшением пополняем заряды.
         begin(true);p.worn=new Item();p.worn.grade=1;
         assert trip.next(p)==supply;
+        // Того же грейда, но сильнее (раздел 4.201): покупает, пока цена не больше половины свободного.
+        PhantomEquipment.stronger=true;
+        begin(false);p.worn=new Item();p.worn.grade=1;
+        assert trip.next(p)==shop; p.here=shop; trip.next(p);
+        assert p.money==890 && p.sales==1:p.money;
+        // Запас 200 неприкосновенен, вещь стоит 110: до 420 адены её половина свободного не покрывает.
+        for (int cash : new int[] {418, 420}) {
+            begin(false);p.worn=new Item();p.worn.grade=1;p.money=cash;
+            assert (trip.next(p)==shop)==(cash==420):cash;
+            p.here=shop;trip.next(p);
+            assert p.money==(cash==420?310:418):cash+" "+p.money;
+        }
+        PhantomEquipment.stronger=false;
         PhantomHuntersConfig.HUNTER_CRAFT=true;
         PhantomGemTrip.noForge=true;
         begin(false); assert trip.next(p)==supply;
@@ -112,10 +125,68 @@ class Check {
         assert general.buy(p,9,9,2,500)==null && p.money==982;
         planning();
         crash();
+        detours();
+        poor();
+        warehouse();
         // С HunterTownPlanLater маршруты, покупки и цели те же, сам поход план в базу не пишет.
         PhantomHuntersConfig.HUNTER_TOWN_PLAN_LATER=true;
         planning();
         later();
+    }
+    // Дорога сорвалась: теряем одну цель, а не весь поход, и не платим за то, до чего не дошли.
+    static void detours(){
+        begin(true); PhantomGemTrip.walls.add(shop);
+        assert trip.next(p)==gm && p.money==1000 : "первая точка закрыта — к другому продавцу";
+        PhantomGemTrip.walls.clear();
+        begin(true); assert trip.next(p)==shop && trip.reroute(p);
+        p.here=shop; // Застрял, до прилавка не дошёл: сделки нет, даже если торговец рядом.
+        assert trip.next(p)==gm && p.money==1000 && p.sales==0 && job.receipts().isEmpty();
+        assert trip.reroute(p) && !trip.reroute(p);
+        // Лавка закрылась, пока шёл: остановка в счёт не идёт.
+        begin(true); assert trip.next(p)==shop && visits()==1;
+        shop.dead=true; p.here=shop;
+        assert trip.next(p)==gm && visits()==1 && p.money==1000;
+        shop.dead=false;
+    }
+    static int visits(){
+        try{var f=PhantomTownErrands.class.getDeclaredField("visits");f.setAccessible(true);return f.getInt(trip);}
+        catch(Exception e){throw new RuntimeException(e);}
+    }
+    // Не на что купить даже пачку: в план на следующий визит она всё равно попадает.
+    static void poor(){
+        begin(false); p.money=150;
+        assert trip.next(p)==null && p.money==150 && p.variables.get("L2HubTownPlan").equals("0,2") : p.variables;
+        p.money=1000; trip=new PhantomTownErrands(p,job);
+        assert new PhantomTownPlan(p).carried(2) && trip.next(p)==supply;
+        // Вещь выше уровня не ждёт денег: она ему просто не подходит.
+        begin(true); p.worn=new Item(); p.worn.grade=1; p.money=150;
+        assert trip.next(p)==null && !new PhantomTownPlan(p).carried(1);
+        begin(true); p.money=150;
+        assert trip.next(p)==null && new PhantomTownPlan(p).carried(1);
+    }
+    static void warehouse(){
+        PhantomGates.near=List.of(keeper);
+        PhantomClanStock.gifts=Set.of(77);
+        begin(false); assert trip.next(p)==supply; p.here=supply;
+        assert trip.next(p)==null && p.stockVisits==0 && !p.reserved.contains(77) : "без ключа — как было";
+        PhantomHuntersConfig.HUNTER_TOWN_WAREHOUSE=true;
+        begin(false); assert trip.next(p)==supply; p.here=supply;
+        assert trip.next(p)==keeper && p.stockVisits==0 && p.reserved.contains(77) && !job.stocked();
+        p.here=keeper;
+        assert trip.next(p)==null && p.stockVisits==1 && job.stocked() && job.receipts().contains("stock");
+        assert trip.next(p)==null && p.stockVisits==1;
+        // Продавать, кроме вещей для склада, нечего: к торговцу не идём.
+        PhantomHunterOutfit.junk=List.of(new PhantomHunterOutfit.Offer(77,"Old"));
+        begin(false); p.bag.put(2,100L); assert trip.next(p)==keeper;
+        // Не дошёл: дела нет, до следующего визита. Второй раз за визит не пробуем.
+        assert trip.reroute(p) && trip.next(p)==null && p.stockVisits==0 && !job.stocked();
+        begin(false); p.bag.put(2,100L); PhantomGemTrip.closed.add(keeper);
+        assert trip.next(p)==null && !job.stocked();
+        PhantomGemTrip.closed.clear();
+        begin(false); p.bag.put(2,100L); assert trip.next(p,3000)==null;
+        p.needStock=false; trip=new PhantomTownErrands(p,job); assert trip.next(p)==null;
+        PhantomHunterOutfit.junk=List.of();
+        PhantomHuntersConfig.HUNTER_TOWN_WAREHOUSE=false; PhantomClanStock.gifts=Set.of();
     }
     static void later(){
         PhantomHuntersConfig.HUNTER_POTION_COUNT=0;
@@ -237,16 +308,24 @@ class Check {
     }
 }
 class PhantomHuntersConfig {
-    static boolean HUNTER_TOWN_PLAN_LATER,HUNTER_TOWN_ERRANDS=true,HUNTER_AUGMENT,HUNTER_CRAFT,HUNTER_ENCHANT,HUNTER_ENCHANT_BUY_FROM_STORES;
+    static boolean HUNTER_TOWN_WAREHOUSE,HUNTER_TOWN_PLAN_LATER,HUNTER_TOWN_ERRANDS=true,HUNTER_AUGMENT,HUNTER_CRAFT,HUNTER_ENCHANT,HUNTER_ENCHANT_BUY_FROM_STORES;
     static int HUNTER_AMMO_COUNT=100,HUNTER_SHOT_COUNT=100,HUNTER_POTION_COUNT=0;
 }
 class PhantomTownStop {
-    interface Errand {Location next(Player p); Location next(Player p,long left);}
-    record Shopping(Object template,Map<Integer,Integer> unsold,String buy,String sell,List<String> receipts){void arrived(){}}
+    interface Errand {Location next(Player p); Location next(Player p,long left); boolean reroute(Player p);}
+    record Shopping(Object template,Map<Integer,Integer> unsold,String buy,String sell,List<String> receipts,boolean[] stock){
+        Shopping(Object t,Map<Integer,Integer> u,String b,String s,List<String> r){this(t,u,b,s,r,new boolean[1]);}
+        void arrived(){} void keeper(){assert !stock[0];stock[0]=true;} boolean stocked(){return stock[0];}
+    }
     static boolean safe(Player p){return p.safe;}
 }
 class Location {}
-class Npc extends Location {
+class PhantomRoutes { // своя проверка — test_route_memory.py
+    static void follow(Object player, Object way) {}
+    static void stuck(Object player) {}
+}
+class Creature extends Location {}
+class Npc extends Creature {
     static int INTERACTION_DISTANCE=200;
     int id; boolean dead;
     Npc(int id){this.id=id;}
@@ -264,10 +343,10 @@ class Merchant extends Npc {
     Merchant getCastle(){return this;}
     void addToTreasury(long n){tax+=n;}
 }
-class Player {
+class Player extends Creature {
     Map<String,String> variables=new HashMap<>();
     Player getVariables(){return this;}
-    int flushes,bagWrites;
+    int flushes,bagWrites,stockVisits; boolean needStock=true; Set<Integer> reserved=Set.of();
     boolean dirty,dbDown;
     Map<String,String> durable=new HashMap<>();
     void set(String k,String v){variables.put(k,v);dirty=true;}
@@ -309,6 +388,12 @@ class Item {
     long getCount(){return 6;}
     BodyPart getBodyPart(){return BodyPart.RHAND;}
     boolean checkCondition(Player p,Player q,boolean b){return true;}
+}
+class PhantomEquipment {
+    static boolean stronger;
+    static boolean keeps(Player p,Item worn,Item next){return worn!=null && worn.protectedGear;}
+    static boolean better(Player p,Item worn,Item next){return stronger && worn!=null;}
+    static List<PhantomHunterOutfit.Offer> offers(Player p,Map<Integer,Long> goods,long limit){return stronger && goods.containsKey(1) && goods.get(1)<=limit?List.of(new PhantomHunterOutfit.Offer(1,"Sword")):List.of();}
 }
 enum BodyPart {RHAND,FULL_ARMOR,LR_HAND; static int getPaperdollIndex(BodyPart b){return 1;}}
 class Inventory {static int PAPERDOLL_RHAND=1,PAPERDOLL_LEGS=2,PAPERDOLL_LHAND=3;}
@@ -360,9 +445,12 @@ class PhantomHunterOutfit {
     static List<Offer> buyOffers(Player p,Object t,Map<Integer,Long> g){
         var list=new ArrayList<Offer>(); if(p.gear&&g.containsKey(1))list.add(new Offer(1,"Sword"));return list;
     }
-    static List<Offer> sellOffers(Player p){return List.of();}
+    static List<Offer> junk=List.of();
+    static List<Offer> sellOffers(Player p){return junk;}
+    static boolean clanStockNeeded(Player p,Object t){return p.needStock;}
+    static void clanStock(Player p,Object t,List<String> done){assert p.here==Check.keeper;p.stockVisits++;p.needStock=false;done.add("stock");}
     static String sellNamed(Player p,String s,boolean b,StringBuilder l,Set<Integer> reserved){return null;}
-    static long sellJunk(Player p,Object u,Set<Integer> reserved){p.sales++;p.protectedSkins=reserved.contains(1867);return 0;}
+    static long sellJunk(Player p,Object u,Set<Integer> reserved){p.sales++;p.reserved=reserved;p.protectedSkins=reserved.contains(1867);return 0;}
     static long sellCheapGoods(Player p,Object u,Set<Integer> reserved){return 0;}
     static long count(Player p,int id){return p.bag.getOrDefault(id,0L);}
     static int shotId(Player p){return p.worn==null?2:3;}
@@ -378,7 +466,8 @@ class PhantomHunterOutfit {
 }
 class PhantomSummoner {static Map<Integer,Long> crystalNeeds(Player p){return Map.of();}}
 class PhantomSupport {static boolean extra; static Map<Integer,Long> supplyNeeds(Player p){return extra?Map.of(8,1L):Map.of();}}
-class PhantomClanStock {static boolean isLoan(Player p,Item i){return false;}}
+class PhantomGates {static List<Npc> near=List.of();static List<Npc> keepers(Player p){return near;}}
+class PhantomClanStock {static Set<Integer> gifts=Set.of();static Set<Integer> gifts(Player p){return gifts;}static boolean isLoan(Player p,Item i){return false;}}
 class PhantomLootSell {static boolean on=true; static boolean shopOn(){return on;}}
 class PhantomEnchant {
     static int temper(String n){return 0;}
@@ -388,15 +477,16 @@ class PhantomEnchant {
 }
 class PhantomGemTrip {
     static boolean noForge,block;
+    static Set<Npc> walls=new HashSet<>(),closed=new HashSet<>();
     static List<Npc> smiths(Player p){return noForge?List.of():List.of(Check.smith);}
     static PhantomGemTrip start(Player p,List<PhantomAugment.Plan> plans,long remaining,Set<Npc> unreachable){return block?null:new PhantomGemTrip();}
     boolean done;
     boolean applied(){return done;}
     int targetId(){return 202;}
     Location next(Player p){if(p.here!=Check.smith)return Check.smith;done=true;p.applied++;return null;}
-    static boolean inTown(Player p,Npc n,String t){return true;}
-    static boolean path(Player p,Npc n,boolean b,ArrayDeque<Location> pts){pts.add(n);return true;}
-    static boolean canReach(Player p,Location n){return true;}
+    static boolean inTown(Creature p,Npc n,String t){return true;}
+    static boolean path(Player p,Npc n,boolean b,ArrayDeque<Location> pts){if(closed.contains(n))return false;pts.add(n);return true;}
+    static boolean canReach(Player p,Location n){return !walls.contains(n);}
 }
 class PhantomAugment {
     record Plan(Item target){}
@@ -407,7 +497,7 @@ class PhantomAugment {
 }
 class MapRegionData {
     static MapRegionData getInstance(){return new MapRegionData();}
-    String getClosestTownName(Player p){return "Town";}
+    String getClosestTownName(Creature p){return "Town";}
 }
 class GeoEngine {
     static GeoEngine getInstance(){return new GeoEngine();}

@@ -71,6 +71,8 @@ public final class PhantomTrade
 		/** Адена охотника уже в окне. */
 		long paid;
 		boolean priced;
+		/** Сказал, во что оценил возмещение обиды; поменял вещи — скажет снова. */
+		boolean counted;
 
 		Deal(Player player, Player hunter, PhantomTemplate template)
 		{
@@ -114,7 +116,9 @@ public final class PhantomTrade
 			return "";
 		}
 		final String who = "Игрок " + player.getName() + " зовёт тебя в обмен, ";
-		if (PhantomRelations.getInstance().isEnemy(phantom, player))
+		// Враг с открытой обидой несёт возмещение ({@link PhantomQuarrels}).
+		final boolean amends = PhantomQuarrels.getInstance().compensation(phantom, player);
+		if (!amends && PhantomRelations.getInstance().isEnemy(phantom, player))
 		{
 			return who + "а ты на него в обиде и отказал. Ответь ему коротко.";
 		}
@@ -131,7 +135,7 @@ public final class PhantomTrade
 			return who + "а ты занят — ивент, рейд или бой — и отказал. Ответь ему коротко.";
 		}
 		final boolean known = PhantomRelations.getInstance().isFriend(phantom, player) || phantom.getFriendList().contains(player.getObjectId()) || (phantom.isInParty() && (phantom.getParty() == player.getParty())) || ((phantom.getClan() != null) && (phantom.getClan() == player.getClan()));
-		if (!known && (Rnd.get(100) >= STRANGER_CHANCE))
+		if (!known && !amends && (Rnd.get(100) >= STRANGER_CHANCE))
 		{
 			return who + "а ты его не знаешь и отказал. Ответь ему коротко.";
 		}
@@ -166,6 +170,11 @@ public final class PhantomTrade
 
 		player.startTrade(phantom);
 		LOGGER.info(getClass().getSimpleName() + ": " + phantom.getName() + " opens a trade with " + player.getName() + ".");
+		final String amends = PhantomQuarrels.getInstance().expects(phantom, player);
+		if (amends != null)
+		{
+			PhantomCompanionManager.whisper(phantom, player, amends);
+		}
 		deal.task = ThreadPool.scheduleAtFixedRate(() ->
 		{
 			try
@@ -240,6 +249,7 @@ public final class PhantomTrade
 			deal.seenLines = items.size();
 			deal.seenCount = count;
 			deal.lastChange = now;
+			deal.counted = false;
 			if (deal.priced)
 			{
 				// Вторую адену положить нельзя: пусть кладёт заново и сразу всё.
@@ -255,7 +265,7 @@ public final class PhantomTrade
 			confirm(deal, own, items);
 			return;
 		}
-		if (!items.isEmpty() && !deal.priced && ((now - deal.lastChange) >= OFFER_DELAY))
+		if (!items.isEmpty() && !deal.priced && !deal.counted && ((now - deal.lastChange) >= OFFER_DELAY))
 		{
 			price(deal, own, items);
 			return;
@@ -273,8 +283,22 @@ public final class PhantomTrade
 	 */
 	private void price(Deal deal, TradeList own, Collection<TradeItem> items)
 	{
-		deal.priced = true;
 		final Player hunter = deal.hunter;
+		if (PhantomQuarrels.getInstance().compensation(hunter, deal.player))
+		{
+			// Возмещение обиды: не платит, но говорит, во что оценил; докладывать можно сколько угодно.
+			if (!deal.counted)
+			{
+				deal.counted = true;
+				final String line = PhantomQuarrels.getInstance().counts(hunter, deal.player, worth(deal, items) + adena(items));
+				if (line != null)
+				{
+					PhantomCompanionManager.whisper(hunter, deal.player, line);
+				}
+			}
+			return;
+		}
+		deal.priced = true;
 		final long worth = worth(deal, items);
 		if (worth <= 0)
 		{
@@ -317,11 +341,22 @@ public final class PhantomTrade
 		}
 		if (!deal.priced)
 		{
+			final boolean heard = deal.counted;
 			price(deal, own, items);
+			if (!heard && PhantomQuarrels.getInstance().generous(hunter, player, worth(deal, items) + adena(items)))
+			{
+				// Отдаёт много больше долга и ещё не слышал об этом: оценка только что сказана, пусть решит и положит заново.
+				LOGGER.info(getClass().getSimpleName() + ": " + hunter.getName() + " stops the trade with " + player.getName() + ": worth much more than the grievance.");
+				PhantomCompanionManager.whisper(hunter, player, "если точно отдаёшь, кинь обмен ещё раз и подожди, пока я гляну");
+				hunter.cancelActiveTrade();
+				close(deal);
+				return;
+			}
 		}
 
 		final String what = names(items);
 		final boolean gift = deal.paid <= 0;
+		final long value = gift ? worth(deal, items) + adena(items) : 0;
 		final TradeItem first = items.iterator().next();
 		final int objectId = first.getObjectId();
 		final long before = countOf(player, objectId);
@@ -339,7 +374,12 @@ public final class PhantomTrade
 		}
 
 		LOGGER.info(getClass().getSimpleName() + ": " + hunter.getName() + " traded with " + player.getName() + ": " + what + (gift ? " as a gift." : " for " + deal.paid + " adena."));
-		if (gift)
+		final PhantomQuarrels.Result amends = gift ? PhantomQuarrels.getInstance().paid(hunter, player, value) : null;
+		if (amends != null)
+		{
+			PhantomChat.getInstance().hunterEvent(hunter, player, "QUARREL_PAID", amends.note(), amends.line(), SAY_GAP, true);
+		}
+		else if (gift)
 		{
 			PhantomRelations.getInstance().record(hunter, player, PhantomRelations.Kind.GIFTED);
 			say(deal, "Игрок " + player.getName() + " подарил тебе через обмен: " + what + ". Поблагодари его коротко.");
@@ -347,6 +387,7 @@ public final class PhantomTrade
 		else
 		{
 			PhantomFavors.getInstance().onSold(hunter, player);
+			PhantomClanTrials.getInstance().onDeal(player, first.getItem().getId(), deal.paid);
 			say(deal, "Обмен с игроком " + player.getName() + " прошёл: ты купил " + what + " за " + deal.paid + " адены. Скажи ему коротко.");
 		}
 	}
@@ -372,6 +413,16 @@ public final class PhantomTrade
 			}
 		}
 		return worth;
+	}
+
+	private static long adena(Collection<TradeItem> items)
+	{
+		long count = 0;
+		for (TradeItem item : items)
+		{
+			count += item.getItem().getId() == Inventory.ADENA_ID ? item.getCount() : 0;
+		}
+		return count;
 	}
 
 	private static String names(Collection<TradeItem> items)

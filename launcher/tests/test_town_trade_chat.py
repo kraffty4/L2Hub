@@ -62,6 +62,8 @@ import java.util.concurrent.atomic.*;
 import java.util.function.*;
 import java.util.regex.*;
 public class TownTest {
+    static class PhantomRepute { static boolean onChat(Player p, String t) { return false; } }
+    static class PhantomServices { static boolean onShout(Player p, String t) { return false; } }
     static class PhantomMarketChat { static boolean hear(Player p, String t) { return false; } }
     static class Npc {
         static final int INTERACTION_DISTANCE = 100;

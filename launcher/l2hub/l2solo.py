@@ -1037,7 +1037,7 @@ def diagnostics(p: dict, backups_info: dict) -> list[dict]:
     # ECONNRESET — клиент закрыл соединение с логином, так бывает при каждом входе; это не ошибка сервера.
     errors = [ln for ln in log_tail(p, 2000) if re.search(r"Error:|EADDRINUSE|Unhandled|uncaught", ln) and "ECONNRESET" not in ln]
     add("warn" if errors else "ok", "Ошибки в логе сервера", errors[-1][:160] if errors else f"{log_path(p).name}: ошибок нет",
-        f"Открой лог в Сервисе ({len(errors)} строк)" if errors else "")
+        f"Открой лог на вкладке «Журнал» ({len(errors)} строк)" if errors else "")
 
     saved, last = backups_info["items"], backups_info["last"]
     if "ОШИБКА" in last:

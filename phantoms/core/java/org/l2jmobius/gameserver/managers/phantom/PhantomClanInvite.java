@@ -62,11 +62,11 @@ public final class PhantomClanInvite
 	}
 
 	/**
-	 * @return {@code onInvited} зовётся отсюда: охотника уже подготовили, обычные проверки инвайта не нужны
+	 * @return {@code onInvited} зовётся отсюда или со сбора консты ({@link PhantomConsta}): охотника уже проверили, обычные проверки инвайта не нужны
 	 */
 	boolean dispatching(PhantomTemplate template)
 	{
-		return key(template.getName()).equals(_dispatch.get());
+		return key(template.getName()).equals(_dispatch.get()) || PhantomConsta.calling(template.getName());
 	}
 
 	/**
@@ -84,6 +84,10 @@ public final class PhantomClanInvite
 		if (refusal == null)
 		{
 			refusal = PhantomHunterManager.getInstance().clanInviteRefusal(template, owner);
+		}
+		if (refusal == null)
+		{
+			refusal = PhantomQuarrels.getInstance().inviteTerms(owner, bot, type);
 		}
 		if (refusal != null)
 		{
@@ -155,6 +159,11 @@ public final class PhantomClanInvite
 		if ((refusal == null) && ((now > invite.until()) || !priority(owner, bot)))
 		{
 			refusal = outdated();
+		}
+		// Спор о добыче — до уступок: отказать, уже сняв его с ивента и из пати, поздно.
+		if (refusal == null)
+		{
+			refusal = PhantomQuarrels.getInstance().inviteTerms(owner, bot, invite.type());
 		}
 		if ((refusal == null) && !bot.isInOlympiadMode() && PhantomCompat.olympiadRegistered(bot) && !PhantomCompat.olympiadUnregister(bot))
 		{

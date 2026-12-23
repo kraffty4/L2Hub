@@ -62,6 +62,8 @@ final class PhantomAbsence
 	private static final String AWAY = "L2HubAbsenceAway_";
 	/** Глобальная переменная: о перерыве с такого дня уже сказано. */
 	private static final String SAID = "L2HubAbsenceSaid_";
+	/** Глобальная переменная: об уходе с такого дня сказал не основной, а второй герой человека ({@link PhantomPersons}). */
+	private static final String TWIN = "L2HubAbsenceTwin_";
 	/** Глобальная переменная: о возвращении из перерыва с такого дня уже сказано. */
 	private static final String BACK = "L2HubAbsenceBack_";
 	/** Глобальная переменная: с какого дня ключ включён. */
@@ -121,8 +123,10 @@ final class PhantomAbsence
 		return PhantomDayCycle.day(now);
 	}
 
-	private static Break at(String name, long day)
+	/** У человека с двумя героями перерыв один (раздел 4.188): {@code hero} — любой из них. */
+	private static Break at(String hero, long day)
 	{
+		final String name = PhantomPersons.person(hero);
 		final String[] rage = GlobalVariablesManager.getInstance().getString(AWAY + name, "").split(":");
 		if ((rage.length == 3) && (Long.parseLong(rage[0]) <= day) && (day < Long.parseLong(rage[1])))
 		{
@@ -180,7 +184,7 @@ final class PhantomAbsence
 
 	private static boolean told(String variable, String name, Break item)
 	{
-		return GlobalVariablesManager.getInstance().getLong(variable + name, Long.MIN_VALUE) == item.from();
+		return GlobalVariablesManager.getInstance().getLong(variable + PhantomPersons.person(name), Long.MIN_VALUE) == item.from();
 	}
 
 	private static String span(long days, boolean en)
@@ -210,6 +214,23 @@ final class PhantomAbsence
 		}
 	}
 
+	/** Об уходе объявил другой герой этого человека: возвращение под чужим ником с тем же числом дней выдало бы пару. */
+	private static boolean others(String name, Break item)
+	{
+		return told(SAID, name, item) && (told(TWIN, name, item) == PhantomPersons.person(name).equals(name));
+	}
+
+	/** Об уходе сказано, и сказано под этим ником. */
+	private static void said(String name, long from)
+	{
+		final String person = PhantomPersons.person(name);
+		GlobalVariablesManager.getInstance().set(SAID + person, from);
+		if (!person.equals(name))
+		{
+			GlobalVariablesManager.getInstance().set(TWIN + person, from);
+		}
+	}
+
 	private static void farewell(Player hunter, Break item)
 	{
 		final String name = hunter.getName();
@@ -218,7 +239,7 @@ final class PhantomAbsence
 		final String why = WHY[item.why()][en ? 1 : 0];
 		final String span = span(item.to() - item.from(), en);
 		final String line = String.format(pool[Rnd.get(pool.length)], span, why);
-		GlobalVariablesManager.getInstance().set(SAID + name, item.from());
+		said(name, item.from());
 		PhantomChat.getInstance().hunterShout(hunter, line);
 		PhantomNews.post("gone", en ? "Pawn " + name + " will be away for " + span + ": " + why : name + " (пешка) пропадает на " + span + ": " + why, name, hunter);
 		LOGGER.info(PhantomAbsence.class.getSimpleName() + ": " + name + " says goodbye for " + (item.to() - item.from()) + " days: " + line);
@@ -236,7 +257,7 @@ final class PhantomAbsence
 			return;
 		}
 
-		GlobalVariablesManager.getInstance().set(SAID + name, current.from());
+		said(name, current.from());
 		final long nth = (today - current.from()) + 1;
 		PhantomNews.post("gone", en() ? "Pawn " + name + " has gone missing: day " + nth + " without logging in" : name + " (пешка) пропал" + (female ? "а" : "") + ": не заходит уже " + nth + "-й день", name, null);
 		LOGGER.info(PhantomAbsence.class.getSimpleName() + ": " + name + " went missing " + nth + " days ago, " + (current.to() - today) + " days left.");
@@ -256,8 +277,8 @@ final class PhantomAbsence
 		final long today = day(System.currentTimeMillis());
 		final int days = Rnd.get(RAGE_DAYS_MIN, RAGE_DAYS_MAX);
 		final GlobalVariablesManager variables = GlobalVariablesManager.getInstance();
-		variables.set(AWAY + name, today + ":" + (today + days) + ":" + Rnd.get(WHY.length));
-		variables.set(SAID + name, today);
+		variables.set(AWAY + PhantomPersons.person(name), today + ":" + (today + days) + ":" + Rnd.get(WHY.length));
+		said(name, today);
 		final boolean en = en();
 		PhantomNews.post("gone", en ? "Pawn " + name + " broke " + item + " +" + level + " and quit the game" : name + " (пешка) сломал" + (female(hunter) ? "а " : " ") + item + " +" + level + " и бросил" + (female(hunter) ? "а" : "") + " игру", name, hunter);
 		final String[] pool = en ? RAGE_LINES_EN : RAGE_LINES;
@@ -289,8 +310,12 @@ final class PhantomAbsence
 		{
 			return;
 		}
+		if (others(name, last))
+		{
+			return;
+		}
 
-		GlobalVariablesManager.getInstance().set(BACK + name, last.from());
+		GlobalVariablesManager.getInstance().set(BACK + PhantomPersons.person(name), last.from());
 		final int days = (int) (today - last.from());
 		PhantomNews.post("back", en() ? "Pawn " + name + " is back after " + days + " days" : name + " (пешка) вернул" + (female(hunter) ? "ась" : "ся") + ": не было " + days + " дн.", name, hunter);
 		LOGGER.info(PhantomAbsence.class.getSimpleName() + ": " + name + " is back after " + days + " days.");

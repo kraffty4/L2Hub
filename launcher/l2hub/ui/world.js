@@ -69,8 +69,11 @@
   const PH = { HUNT: 'На каче', TOWN: 'В городе', STORE: 'В лавке', RECRUIT: 'Идёт в пати', PARTY: 'В пати', DEAD: 'Убит' };
   // Занятие поверх фазы — activity в L2HubHunters.json (docs/PHANTOMS.md, «Занятие…» после 4.34): pvp > raid > seasonal.
   const ACT_STAGE = { REGISTERED: 'записан', ARENA: 'на арене', GATHER: 'сбор', FIGHT: 'бой', LOOT: 'лут', GOING: 'идёт к NPC', AT_NPC: 'у NPC' };
+  const FISH_STAGE = { SHOP: 'идёт к рыбаку', SHORE: 'идёт к воде', MONSTER: 'отбивается от монстра', SELL: 'несёт улов' };
   // «TvT: записан» переводчик делит по «: » — название и этап по отдельности; кусок «, убийств…» — только целым вариантом.
   const actText = (a) => !a ? '' : a.kind === 'pvp' ? (a.stage === 'ARENA' ? `${a.title}: на арене, убийств ${a.kills ?? 0}, смертей ${a.deaths ?? 0}` : `${a.title}: ${ACT_STAGE[a.stage] || a.stage}`)
+    : a.kind === 'fishing' ? (a.stage === 'FISH' ? `рыбалка: удит, поймано ${a.caught ?? 0}` : `рыбалка: ${FISH_STAGE[a.stage] || a.stage}`)
+    : a.kind === 'materials' ? `добывает сырьё: ${a.item}`
     : a.kind === 'raid' ? raidText(a, ACT_STAGE[a.stage] || a.stage)
       : a.npc ? `${a.title}: ${ACT_STAGE[a.stage] || a.stage}, ${a.npc}` : `${a.title}: ${ACT_STAGE[a.stage] || a.stage}`;
   // Каждый вариант — целой строкой: шаблон с подстановками вплотную («рейд на {0}{1}{2}») английский переводчик разбирает неверно.
@@ -84,7 +87,7 @@
   const REL_WHY = { killed: 'убил', attacked: 'нападал', healed: 'хилил', revived: 'реснул', saved: 'спас', hunted: 'качались вместе', contested: 'отжал моба', apologized: 'извинился', insulted: 'послал',
     duel_win: 'победил на дуэли', duel_loss: 'проиграл дуэль', clan_harm: 'обидел соклановца', clan_help: 'выручил соклановца',
     friended: 'добавил в друзья', gifted: 'подарил вещь', buffed: 'дал бафф', sold: 'продал, что просили', gift_given: 'получил подарок', loot_fight: 'забрал дроп', scammed: 'кинул в обмене',
-    promise_kept: 'пришёл, как договаривались', promise_broken: 'не пришёл, как договаривались' };
+    promise_kept: 'пришёл, как договаривались', promise_broken: 'не пришёл, как договаривались', reconciled: 'помирились', respected: 'честный соперник' };
   // Клан охотника (docs/PHANTOMS.md, 4.50): свой клан охотников или клан живого игрока; одиночка в кланы не идёт. Война — этапы 3 и 4.
   // Каждый вариант подписи клана — целой строкой: куски «, глава», «, союз …» вплотную английский переводчик не разберёт.
   const clanBits = (x) => {
@@ -222,7 +225,11 @@
     } catch (e) { if (chron === W.chron) W.mindErr = e.message || String(e); }
   }
   async function loadSchema() {
-    try { W.schema = await api.settings_schema(W.chron); W.schemaErr = null; } catch (e) { W.schemaErr = e.message || String(e); }
+    try {
+      const r = await api.settings_schema(W.chron);
+      if (window.L2I18N?.lang === 'en') englishHints([...r.game, ...r.login], window.L2_KEYS_EN || {});
+      W.schema = r; W.schemaErr = null;
+    } catch (e) { W.schemaErr = e.message || String(e); }
   }
   async function loadMap() {
     const chron = W.chron;
@@ -355,6 +362,8 @@
   });
 
   // ---------- Шапка и навигация ----------
+  // День мира и темп — только пока сервер их присылает: у выключенного мира день ещё изменится (docs/PHANTOMS.md, раздел 4.187).
+  const worldDay = () => { const t = W.h?.worldTime; return !t ? [] : [`день мира ${t.day}`, t.tempo === 0 ? 'рост на паузе' : t.tempo !== 100 && `темп ${t.tempo} %`]; };
   function renderHead() {
     const c = byId(W.chron);
     $('worldChron').textContent = c ? `· ${c.name}` : '';
@@ -365,7 +374,7 @@
     else if (running()) {
       const g = window.compsOf(W.chron)?.game || {};
       // Части через « · » — каждая своим узлом (английский переводчик окна): «{0}{1}{2}» вплотную он не разберёт.
-      srv = pill('', '<i class="dot on"></i>' + dotted(['сервер работает', g.uptime_s && fmtUptime(g.uptime_s), g.world && `онлайн ${g.world.total}`, g.online != null && `живых ${g.online}`]));
+      srv = pill('', '<i class="dot on"></i>' + dotted(['сервер работает', g.uptime_s && fmtUptime(g.uptime_s), g.world && `онлайн ${g.world.total}`, g.online != null && `живых ${g.online}`, ...worldDay()]));
     } else srv = pill('', '<i class="dot"></i>сервер выключен — мир стоит');
     setHtml('worldSrv', srv);
     let fresh = '';
@@ -526,7 +535,7 @@
       <div class="card" style="padding:4px 8px"><table class="mt"><tr><th>Хроника</th><th>Данные мира</th><th>Врезки</th><th>В сборке сервера</th><th></th></tr>${rows}</table></div>
       <div class="note" style="margin-top:12px;max-width:820px">Пересборка — тот же <span class="w-cmd">scripts\\server_build.ps1</span>, что из консоли: копирует модуль в исходники, накладывает патчи и собирает Ant. Сервер этой хроники должен быть выключен. Ход — в панели внизу, вывод — <span class="w-cmd">data\\logs\\server_build_&lt;id&gt;.log</span>.</div>`;
     main.querySelectorAll('[data-build]').forEach((b) => (b.onclick = async () => {
-      const name = byId(b.dataset.build)?.name || b.dataset.build;
+      const name = nameOf(b.dataset.build);
       const ok = await ask({ title: `Пересобрать ${esc(name)}?`, ok: 'Пересобрать',
         body: `<p>Сборка скопирует модуль фантомов в исходники ${esc(name)}, наложит патчи и соберёт сервер. Это займёт время; запускать хронику, пока идёт сборка, нельзя.</p>` });
       if (!ok) return;
@@ -564,9 +573,9 @@
   // «Летопись» (Api.world_chronicle, game/log/L2HubChronicle.json, патч 0023 c4-interlude): лента заметных событий,
   // новые сверху, по дням; фильтр по виду. Текст готов к показу — сервер пишет его по-русски.
   const CHRON_KINDS = [['all', 'Всё'], ['boss', 'Боссы', ['raid_killed', 'super_killed', 'epic_killed', 'epic_spawned']], ['pvp', 'PvP', ['pvp_result']],
-    ['events', 'События', ['seasonal_start', 'seasonal_end', 'elpies']], ['growth', 'Рост', ['level', 'profession', 'enchant', 'world_offline']], ['clans', 'Кланы', ['clan', 'clan_war']],
-    ['stories', 'Истории', ['quarrel', 'drop_fight', 'scam', 'left', 'gone', 'back']]];
-  const CHRON_MARK = { raid_killed: '⚔', super_killed: '★', epic_killed: '☠', epic_spawned: '◆', pvp_result: '⚑', seasonal_start: '✦', seasonal_end: '✧', elpies: '❀', level: '▲', profession: '♛', enchant: '✚', clan: '⚜', clan_war: '⚒', world_offline: '☾', quarrel: '✖', drop_fight: '✕', scam: '$', left: '←', gone: '○', back: '●' };
+    ['events', 'События', ['seasonal_start', 'seasonal_end', 'elpies', 'tradition']], ['growth', 'Рост', ['level', 'profession', 'enchant', 'world_offline']], ['clans', 'Кланы', ['clan', 'clan_war']],
+    ['stories', 'Истории', ['quarrel', 'peace', 'rival', 'drop_fight', 'scam', 'left', 'gone', 'back']]];
+  const CHRON_MARK = { raid_killed: '⚔', super_killed: '★', epic_killed: '☠', epic_spawned: '◆', pvp_result: '⚑', seasonal_start: '✦', seasonal_end: '✧', elpies: '❀', tradition: '✿', level: '▲', profession: '♛', enchant: '✚', clan: '⚜', clan_war: '⚒', world_offline: '☾', quarrel: '✖', peace: '☮', rival: '⇄', drop_fight: '✕', scam: '$', left: '←', gone: '○', back: '●' };
   function chronicleView(main) {
     if (W.chronErr) { main.innerHTML = errorView(W.chronErr); return; }
     const r = W.chronicle;
@@ -713,17 +722,37 @@
   // «Мир сейчас» (game/log/L2HubWorld.json, патч 0022 c4-interlude): суперчемпионы, сезонные события, ближайшие ивенты.
   const hhmmDay = (ms) => { const d = new Date(ms); const same = d.toDateString() === new Date().toDateString();
     return `${same ? '' : d.toLocaleDateString(L2I18N.locale, { day: '2-digit', month: '2-digit' }) + ' '}${d.toLocaleTimeString(L2I18N.locale, { hour: '2-digit', minute: '2-digit' })}`; };
+  // Ближайшие ивенты из снимка: [время, имя] по порядку. Их же показывает карточка «Обзора» (app.js).
+  function nextEvents(wn) {
+    const pvp = wn.schedule?.pvp, elp = wn.schedule?.elpies;
+    return [...(pvp?.enabled ? (pvp.events || []) : []).filter((e) => e.next).map((e) => [e.next, e.id]), ...(elp?.enabled && elp.next ? [[elp.next, 'Эльпи']] : []), ...(wn.schedule?.town || []).filter((e) => e.next).map((e) => [e.next, e.title])].sort((a, b) => a[0] - b[0]);
+  }
+  window.nextWorldEvent = (wn) => {
+    const now = Date.now(), oly = wn.h5Olympiad;
+    const seasons = (wn.seasonal || []).filter((e) => !e.active).map((e) => [e.start, e.title.split(':')[0]]);
+    const [at, name] = [...nextEvents(wn), ...(oly?.start ? [[oly.start, 'Олимпиада']] : []), ...seasons].filter(([t]) => t > now).sort((a, b) => a[0] - b[0])[0] || [];
+    return at ? { name, when: hhmmDay(at) } : null;
+  };
   // High Five, серверный снимок раз в минуту. Изменения ini до перезапуска на него не влияют.
   function olympiadForecast(f, now) {
-    if (!f || ![f.start, f.close, f.end, f.observed].every(Number.isSafeInteger)
-        || f.observed > now + 5000 || now - f.observed > 100000 || f.end <= now
-        || f.start >= f.close || f.close > f.end || typeof f.active !== 'boolean') return '';
+    if (!f || !Number.isSafeInteger(f.observed) || f.observed > now + 5000 || now - f.observed > 100000) return '';
     const fmt = (ms) => esc(hhmmDay(ms));
+    const card = (title, body) => `<div class="card w-stat" style="margin-top:12px"><h3>Олимпиада <span class="r w-muted">${title}</span></h3>${body}</div>`;
+    const need = Number.isSafeInteger(f.minMatches) && f.minMatches > 0
+      ? `<div class="kvline"><span>Для геройства боёв за сезон</span><span>${f.minMatches} · <span>и хотя бы одна победа</span></span></div>` : '';
+    if (Number.isSafeInteger(f.validationEnd)) return card('Сезон завершён', `<div class="kvline"><span>Новый сезон</span><span>${fmt(f.validationEnd)}</span></div>
+      <div class="s">Победители забирают геройство у монументов. Запись откроется в новом сезоне.</div>`);
+    const season = Number.isSafeInteger(f.seasonEnd) && f.seasonEnd > now ? `<div class="kvline"><span>Конец сезона</span><span>${fmt(f.seasonEnd)}</span></div>` : '';
+    if (!Number.isSafeInteger(f.start)) {
+      return season ? card('Соревнований больше не будет', season + need) : Number.isSafeInteger(f.seasonEnd) ? card('Подводим итоги сезона', '') : '';
+    }
+    if (![f.start, f.close, f.end].every(Number.isSafeInteger) || f.end <= now
+        || f.start >= f.close || f.close > f.end || typeof f.active !== 'boolean') return '';
     const title = f.active ? (now > f.close ? 'Регистрация закрыта' : 'Идёт регистрация')
       : now >= f.start ? 'Ждём подтверждения старта' : 'Ближайшая регистрация';
     const head = `<div class="card w-stat" style="margin-top:12px"><h3>Олимпиада <span class="r w-muted">${title}</span></h3>`;
     const time = `<div class="kvline"><span>Окно регистрации</span><span>${fmt(f.start)} – ${fmt(f.close)}</span></div>
-      <div class="kvline"><span>Конец соревнований</span><span>${fmt(f.end)}</span></div>`;
+      <div class="kvline"><span>Конец соревнований</span><span>${fmt(f.end)}</span></div>${season}${need}`;
     if (!f.active) return head + time + '</div>';
     const queues = [['Внеклассовые бои', f.open], ['Самая большая очередь одного класса', f.classed], ['Бои 3×3, команд', f.teams]];
     if (!queues.every(([, q]) => Array.isArray(q) && q.length === 2 && q.every(Number.isSafeInteger) && q[0] >= 0 && q[1] >= 0)) return head + time + '</div>';
@@ -745,7 +774,7 @@
     const ddmm = (ms) => new Date(ms).toLocaleDateString(L2I18N.locale, { day: '2-digit', month: '2-digit' });
     const seas = (wn.seasonal || []).map((e) => `${e.active ? '<b>' : ''}${esc(e.title.split(':')[0])}${e.active ? '</b> — идёт' : ''} <span class="w-muted">${e.active ? `до ${ddmm(e.end - 1)}` : `с ${ddmm(e.start)}`}</span>`).join('<br>') || 'нет';
     const pvp = wn.schedule?.pvp, elp = wn.schedule?.elpies;
-    const next = [...(pvp?.enabled ? (pvp.events || []) : []).filter((e) => e.next).map((e) => [e.next, e.id]), ...(elp?.enabled && elp.next ? [[elp.next, 'Эльпи']] : [])].sort((a, b) => a[0] - b[0]);
+    const next = nextEvents(wn);
     const nextTxt = next.length ? next.slice(0, 4).map(([t, n]) => `${esc(n)} <span class="w-muted">${hhmmDay(t)}</span>`).join('<br>') + ((pvp?.onlyWithPlayers || elp?.onlyWithPlayers) ? '<br><span class="w-muted">стартуют при живом игроке</span>' : '')
       : 'ничего не запланировано';
     const rbs = wn.raidBosses || [];
@@ -876,7 +905,7 @@
     const sel = h.items.find((x) => x.name === W.sel) || null;
     const where = (x) => (x.activity ? actText(x.activity) : x.phase === 'TOWN' ? x.town : x.phase === 'STORE' ? `лавка, ${x.town}` : x.phase === 'PARTY' ? partyText(x) : x.phase === 'RECRUIT' ? 'идёт к позвавшему' : x.phase === 'DEAD' ? `убит${x.spot ? `, ${x.spot}` : ''}` : x.spot && x.party ? `${x.spot} · ${partyText(x)}` : x.spot) || 'выбирает спот';
     const tbody = rows.map((x) => `<tr data-n="${esc(x.name)}" class="${x.name === W.sel ? 'sel' : ''}">
-        <td><span class="nm">${esc(x.name)}</span></td><td class="w-n">${x.level ?? '—'}</td><td>${esc(x.cls) || '<span class="w-muted">—</span>'}</td>
+        <td title="${esc(x.name)}"><span class="nm">${esc(x.name)}</span></td><td class="w-n">${x.level ?? '—'}</td><td title="${esc(x.cls)}">${esc(x.cls) || '<span class="w-muted">—</span>'}</td>
         <td title="${x.phase ? `${PH[x.phase]}: ${esc(where(x))}` : ''}">${x.phase ? `<span class="w-phase"><i class="w-sw w-ph-${x.phase}"></i>${esc(where(x))}</span>` : '<span class="w-muted">нет данных</span>'}</td>
         <td class="w-n">${x.adena != null ? money(x.adena) : '—'}</td><td class="w-n">${x.earnedPerHour ? money(x.earnedPerHour) : '—'}</td>
         <td>${x.strategy ? `<span class="w-dec" title="${x.goal ? `цель: ${esc(x.goal)} · ` : ''}«${esc(x.strategy.thought)}»">${esc(decisionText(x.strategy.decision))}</span>${refused(x.strategy)}` : '<span class="w-muted">—</span>'}</td></tr>`).join('')
@@ -933,6 +962,9 @@
       // Цель ставит мозг-стратег («Разум 2.0», шаг 3) — свободный текст модели, переводчик окна его не трогает.
       ['Цель', x.goal ? `<span translate="no">${esc(x.goal)}</span>` : '—'],
       ['Настроение', MOOD[x.mood] || '—'], ['Отношения', relationsText(x.relations)],
+      // Соперник и открытые обиды (ключи HunterRivals и HunterQuarrels): нет — нет и строк.
+      ...(x.rival ? [['Соперник', `<bdi>${esc(x.rival.name)}</bdi>${x.rival.level ? ` <span class="w-muted">${x.rival.level} ур.</span>` : ''} <span class="w-muted">· счёт ${esc(x.rival.score)}</span>`]] : []),
+      ...(x.quarrels ? [['В обиде на', `<bdi>${esc(x.quarrels.name)}</bdi> (<bdi>${REL_WHY[x.quarrels.deed] || esc(x.quarrels.deed)}</bdi>)${x.quarrels.thing ? ` <span class="w-muted">· ${esc(x.quarrels.thing)}</span>` : ''}${x.quarrels.place ? ` <span class="w-muted">· ${esc(x.quarrels.place)}</span>` : ''}${x.quarrels.open > 1 ? ` <span class="w-muted">· всего ${x.quarrels.open}</span>` : ''}`]] : []),
       ['Спот', esc(x.spot) || '—'], ['Ближайший город', esc(x.town) || '—'], ['Пати', esc(partyText(x)) || '—'], ['Клан', clanText(x)],
       ['Адена', x.adena != null ? money(x.adena) : '—'], ['Доход с охоты', x.earnedPerHour ? `~${money(x.earnedPerHour)}/ч` : '—'],
       ['Квест', q], ['На профу', x.professionDue ? `не хватает ${money(x.professionDue)}` : x.phase ? 'не копит' : '—'],
@@ -957,7 +989,7 @@
       // Текст после </b> — свой узел DOM: каждый вариант — целой фразой (английский переводчик окна).
       body: `<p>${name ? `<b>${esc(name)}</b> удалится из базы и начнёт заново с 1 уровня: уровень, профессия, адена, шмот и квесты пропадут.`
         : `<b>Все ${n} пешек</b> удалятся из базы и начнут заново с 1 уровня: уровень, профессия, адена, шмот и квесты пропадут.`}</p>
-        <p class="w-small">Перед сбросом лаунчер сам снимет бэкап базы <span class="w-cmd">before-reset</span> — откат: «Сервис» → «Бэкапы базы», только на остановленном сервере. ${running() ? 'Сервер запущен — сброс за 10 секунд, без рестарта.' : 'Сервер выключен — сброс выполнится при старте.'}</p>`,
+        <p class="w-small">Перед сбросом лаунчер сам снимет бэкап базы <span class="w-cmd">before-reset</span> — откат: вкладка «Бэкапы» у хроники, только на остановленном сервере. ${running() ? 'Сервер запущен — сброс за 10 секунд, без рестарта.' : 'Сервер выключен — сброс выполнится при старте.'}</p>`,
     });
     if (!ok) return;
     const r = await api.reset_hunters(W.chron, name ? [name] : ['ALL']);
@@ -982,18 +1014,18 @@
       const info = COMP_INFO[c.role] || { job: '', can: [] };
       return `<div class="card w-comp"><div class="w-card-h"><span class="big">${esc(c.name)}</span><span class="role">${{ HEALER: 'хилер', BUFFER: 'баффер', TANK: 'танк', DAMAGE: 'дамагер' }[c.role] || esc(c.role)}</span><span class="spacer"></span>
         ${c.online ? '<span class="w-pill"><i class="dot on"></i>в мире</span>' : '<span class="w-pill"><i class="dot"></i>не в мире</span>'}</div>
-        <div class="w-facts"><span>Сейчас</span><span>${c.level ? `${c.level} ур. · ${esc(c.cls)}` : W.comps.db ? 'ещё не создан' : 'база выключена'}</span>
+        <div class="w-facts"><span>Сейчас</span><span>${c.level ? `${c.level} ур. · ${esc(c.cls)}` : W.comps.db ? 'появится сам после «Позвать» в игре: .buddy или Alt+B → «Напарники»' : 'база выключена'}</span>
         <span>Путь класса</span><span>${esc(c.classPath.join(' → ')) || '—'}</span>
         <span>Имена в чате</span><span>${esc([c.name, ...c.aliases].join(', '))}</span></div>
         <div class="w-t2" style="font-size:13px;margin-top:10px;line-height:1.5">${esc(info.job)}</div><ul>${info.can.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
         ${c.traits ? `<div class="w-muted" style="font-size:12.5px;margin-top:8px;line-height:1.5;font-style:italic">«${esc(c.traits)}»</div>` : ''}</div>`;
     }).join('');
-    main.innerHTML = `<div class="w-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">${cards}</div>
-      <div class="card" style="margin-top:12px"><h3>Как с ними играть — всё в игре</h3>
+    main.innerHTML = `<div class="card" style="margin-bottom:12px"><h3>Как с ними играть — всё в игре</h3>
         <div class="w-t2" style="font-size:13.5px;line-height:1.8">Позвать: <span class="w-cmd">.buddy</span> или Alt+B → «Напарники» → «Позвать» — прибежит, подтянется до твоего уровня и вступит в пати.<br>
         Приказы словами в чате пати, шёпотом или в белый чат рядом: <span class="w-cmd">за мной</span> <span class="w-cmd">стой</span> <span class="w-cmd">бафни</span> <span class="w-cmd">хил</span> <span class="w-cmd">рес</span> <span class="w-cmd">сядь</span> <span class="w-cmd">встань</span> <span class="w-cmd">пока</span>. Одному — по имени: <span class="w-cmd">Митяй, бафни</span>.<br>
         Поведение (опыт, лут, дистанции, реплики) — в «Создателе», группа «Поведение напарников».</div>
-        <div class="note" style="margin-top:10px">Из лаунчера напарниками не управляют: они живут только рядом с тобой в игре. Здесь — справка и состояние; уровень и класс — из базы.</div></div>`;
+        <div class="note" style="margin-top:10px">Из лаунчера напарниками не управляют: они живут только рядом с тобой в игре. Здесь — справка и состояние; уровень и класс — из базы.</div></div>
+      <div class="w-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">${cards}</div>`;
   }
 
   // ---------- Разум ----------
@@ -1473,7 +1505,7 @@
     HunterWelcomeLines: ['players', 'Что было без тебя: строк сводки', 'int', [0, null], '0 — без сводки.'],
     HunterWelcomeWhispers: ['players', 'Что было без тебя: сколько знакомых напишут', 'int', [0, null], '0 — никто. Только мозгами.'],
     HunterOfflineWorldShare: ['activity', 'Мир при выключенном сервере: играли от простоя, %', 'int', [0, 100], ''],
-    HunterOfflineWorldMaxDays: ['activity', 'Мир при выключенном сервере: не больше дней за раз', 'int', [1, null], ''],
+    HunterOfflineWorldMaxDays: ['activity', 'Мир при выключенном сервере: не больше дней за раз', 'int', [1, 60], ''],
     HunterSiegeAttackers: ['clans', 'Осады: кланов нападает на замок', 'int', [1, null], ''],
     HunterSiegeMinMembers: ['clans', 'Осады: бойцов клана в сети от 20-го уровня', 'int', [1, null], ''],
     HunterSiegeMinLevel: ['clans', 'Осады: уровень главы от', 'int', [1, null], ''],

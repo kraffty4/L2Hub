@@ -186,7 +186,8 @@ public class PhantomSpotDispute
 			}
 			case FRIEND:
 			{
-				final Player friend = PhantomHunterManager.getInstance().callToSpot(hunter);
+				final Player mate = PhantomSorties.getInstance().onDispute(hunter, living);
+				final Player friend = mate != null ? mate : PhantomHunterManager.getInstance().callToSpot(hunter);
 				if (friend != null)
 				{
 					say(hunter, living, "SPOT_FRIEND", living.getName() + " так и стоит на твоём споте, и ты зовёшь знакомого " + friend.getName() + ". Скажи об этом", FRIEND);

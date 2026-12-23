@@ -136,6 +136,15 @@ class ScrollTest extends PhantomEnchantMarket {
         assert !buy(f, s, old) && f.coins == 1000;
         s.list.line.count = 3;
         assert buy(f, s, shop(f, 200)) && f.coins == 952 && s.inv.scroll.count == 5;
+        // Придержано для живого: пешка берёт только остаток, а всё придержано — ничего.
+        s = seller(6, 15);
+        Player g = new Player(true);
+        old = shop(g, 200);
+        PhantomMarketDeals.held = 6;
+        assert !buy(g, s, old) && g.coins == 1000 && LOGGER.last.contains("held for a player") && find(g, 947, 100, 200) == null;
+        PhantomMarketDeals.held = 4;
+        assert buy(g, s, shop(g, 200)) && g.coins == 970 && s.inv.scroll.count == 4;
+        PhantomMarketDeals.held = 0;
     }
     static void resale() {
         Player s = seller(8, 15), p = new Player(true);
@@ -265,7 +274,7 @@ class PhantomEnchantMarket {
     /* PhantomEnchantMarket */
 }
 class PhantomEnchant {
-    static final int TRIES = 3, BUDGET_DIVIDER = 4;
+    static final int TRIES = 3, BUDGET_DIVIDER = 4, DREAM_BUDGET_DIVIDER = 2;
     static int temper(String name) { return 0; }
     static Item next(Player p, int t) { return new Item(42, 1); }
     static int scrollId(Item i) { return 947; }
@@ -300,6 +309,18 @@ class PhantomMarket {
     static void sold(Player p, TradeList list) {}
     /* PhantomMarket */
 }
+class PhantomReputeModel {enum Kind {CRAFT, TRADE}}
+class PhantomRepute {
+    static boolean enabled() {return false;}
+    static boolean shuns(Player customer, Player worker, PhantomReputeModel.Kind kind) {return false;}
+    static long asking(Player customer, Player seller, long price) {return price;}
+    static void dealt(Player keeper, Player visitor, int item, long count, long price, boolean buys) {}
+}
+class PhantomMarketDeals {
+    static long held;
+    static long spare(int store, int object, int item, long count) {return Math.max(0, count - held);}
+    static boolean taken(Player shop, TradeList list, int object, int item, long count) {return held > 0;}
+}
 class PhantomMarketMemory {
     enum Origin {PLAYER, PHANTOM, SYSTEM}
     static volatile String last;
@@ -308,6 +329,10 @@ class PhantomMarketMemory {
         last = origin + " " + count + " " + price;
     }
 }
+class PhantomScarcity { static long price(int item, long price) { return price; } }
+class PhantomHeroDream { static boolean dreams(Player p) { return false; } }
+class PhantomDreamModel { enum Kind { ENCHANT } }
+class PhantomDreams { static boolean wants(Player p, PhantomDreamModel.Kind kind) { return false; } }
 class PhantomHunterOutfit {
     static long spareAdena(Player p) { return p.spare; }
     static Map<Integer, Long> townGoods(Player p) { return Map.of(947, p.town); }
@@ -326,7 +351,8 @@ class World {
     static List<Player> getPlayers() { return List.of(seller); }
 }
 class LOGGER {
-    static void info(String s) {}
+    static String last = "";
+    static void info(String s) {last = s;}
     static void warning(String s) {}
 }
 enum PrivateStoreType {SELL}

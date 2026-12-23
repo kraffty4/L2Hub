@@ -3,6 +3,7 @@
 Примеры (из папки launcher):
   .venv\\Scripts\\python -m l2hub.cli state ct26_highfive
   .venv\\Scripts\\python -m l2hub.cli world-preview ct26_highfive — настройки и сценарии конструктора без записи
+  .venv\\Scripts\\python -m l2hub.cli changes ct26_highfive     — чем настройки отличаются от умолчаний сборки
   .venv\\Scripts\\python -m l2hub.cli start ct26_highfive --no-client
   .venv\\Scripts\\python -m l2hub.cli check ct26_highfive
   .venv\\Scripts\\python -m l2hub.cli stop ct26_highfive
@@ -18,6 +19,8 @@
   .venv\\Scripts\\python -m l2hub.cli dbinit                      — однократно: данные MariaDB и пароль root
   .venv\\Scripts\\python -m l2hub.cli db-owner                    — чья база на порту 3306: код 0 — наша, 3 — порт свободен,
                                                                   1 — чужая (спрашивают scripts\\*.ps1)
+  .venv\\Scripts\\python -m l2hub.cli worlds                      — «Мои миры»: список; worlds <id> … — создать, клонировать,
+                                                                  сохранить, восстановить, отдать (worlds.py, worlds <id> help)
   .venv\\Scripts\\python -m l2hub.cli wipe interlude              — вайп мира Mobius: без --confirm только предпросмотр (docs/WIPE.md)
   .venv\\Scripts\\python -m l2hub.cli wipe interlude --confirm interlude
   .venv\\Scripts\\python -m l2hub.cli wipe interlude --undo [время] [--confirm interlude] — откат вайпа
@@ -45,7 +48,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import builder, catalog, geodata, geosets, gmshop, servers, wipe
+from . import builder, catalog, geodata, geosets, gmshop, servers, wipe, worlds
 from .api import Api
 
 
@@ -142,7 +145,7 @@ def geodata_command(p: dict, sub: str | None, words: list[str], force: bool, map
             return 0
         if sub == "check":
             from . import geofix
-            default = geodata.chronicle_sets(p["id"])[0]
+            default = geodata.chronicle_sets(catalog.base_id(p))[0]
             reference = geodata.set_dir(p, default) if default else None
             names = sorted(f.stem for f in reference.glob("*.l2j")) if reference and reference.is_dir() else []
             count = geosets.expected(p, default) if default else None
@@ -199,7 +202,7 @@ def db_owner() -> int:
 def main() -> int:
     ap = argparse.ArgumentParser(prog="l2hub.cli")
     ap.add_argument("command", choices=["catalog", "state", "check", "start", "stop", "restart", "log", "backups", "backup", "restore", "pack",
-                                           "fetch", "build", "setup", "dbinit", "db-owner", "deploy-configs", "wipe", "gmshop", "geodata", "world-preview"])
+                                           "fetch", "build", "setup", "dbinit", "db-owner", "deploy-configs", "wipe", "gmshop", "geodata", "world-preview", "changes", "worlds"])
     ap.add_argument("chronicle", nargs="?")
     ap.add_argument("name", nargs="?", help="файл бэкапа для restore, подкоманда gmshop")
     ap.add_argument("rest", nargs="*", help="слова подкоманды gmshop")
@@ -208,11 +211,16 @@ def main() -> int:
     ap.add_argument("--prev", help="deploy-configs: копия архива прошлой сборки, снятая до Ant")
     ap.add_argument("--confirm", help="wipe: повтор имени хроники, без него только предпросмотр")
     ap.add_argument("--undo", nargs="?", const=wipe.LAST, help="wipe: откат; можно указать время вайпа, иначе — последний")
-    ap.add_argument("--force", action="store_true", help="geodata use: включить и неполный набор")
+    ap.add_argument("--force", action="store_true", help="geodata use: включить и неполный набор; worlds: загрузить при другой сборке или картах")
+    ap.add_argument("--at", help="worlds restore: последнее сохранение не позже даты, 2026-12-20 или «2026-12-20 18:30»")
+    ap.add_argument("--as-new", help="worlds restore: в новый мир с этим именем")
+    ap.add_argument("--keep-settings", action="store_true", help="worlds create: с настройками нынешнего мира, а не сборки")
     ap.add_argument("--maps", help="geodata get client: только эти регионы через запятую (проба)")
     args = ap.parse_args()
     if args.command == "db-owner":
         return db_owner()
+    if args.command == "worlds":
+        return worlds.command(args)
     api = Api()
     if args.command == "catalog":
         for c in api.catalog():
@@ -236,6 +244,16 @@ def main() -> int:
             return 1
         print(json.dumps(data, ensure_ascii=False, indent=2))
         return 0
+    if args.command == "changes":
+        r = api.my_changes(args.chronicle)
+        if not r["ok"] or not r["known"]:
+            print(r.get("error") or "Сравнить не с чем: нет записи о прошлой выкладке и архива сборки.")
+            return 1
+        for x in r["items"]:
+            for row in x["keys"]:
+                print(f" {x['part']}/{x['file']}: {row['key'] or 'файл целиком'}  {row['before']} → {row['now']}" + (f"  ({x['title']})" if x["title"] else ""))
+        print(f"всего {len(r['items'])}")
+        return 0
     if args.command == "deploy-configs":
         builder.deploy_built(catalog.profile(args.chronicle), Path(args.prev) if args.prev else None)
         return 0
@@ -246,10 +264,10 @@ def main() -> int:
     if args.command == "geodata":
         return geodata_command(catalog.profile(args.chronicle), args.name, args.rest, args.force, args.maps)
     if args.command in ("build", "setup"):
-        if api.running() == args.chronicle:
+        p = catalog.profile(args.chronicle)
+        if api.running() in [q["id"] for q in catalog.same_build(p)]:
             print("Сначала останови сервер этой хроники: сборка меняет его jar и данные.")
             return 1
-        p = catalog.profile(args.chronicle)
         (builder.server_build if args.command == "build" else builder.server_setup)(p)
         return 0
     if args.command == "state":

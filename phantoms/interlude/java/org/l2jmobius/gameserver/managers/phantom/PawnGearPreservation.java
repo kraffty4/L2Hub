@@ -41,6 +41,15 @@ public final class PawnGearPreservation
         return false;
     }
 
+    /**
+     * Остаётся в сумке, новой экипировке не мешая. Ошейник, флейта, горн: пет привязан к предмету, вместе с вещью сервер удаляет и его строку в базе,
+     * а сборка такого взамен не даёт. Взятое на складе клана — вещь клана: охотник вернёт её на склад в ближайшем городе.
+     */
+    static boolean carried(Player player, Item item)
+    {
+        return item.getTemplate().isPetItem() || PhantomClanStock.isLoan(player, item);
+    }
+
     private static void validate(Player player, Inventory inventory, Item item)
     {
         if (item.getObjectId() <= 0 || item.getOwnerId() != player.getObjectId() || item.getCount() <= 0
@@ -62,7 +71,11 @@ public final class PawnGearPreservation
         List<Kept> kept = new ArrayList<>();
         Set<Item> retained = Collections.newSetFromMap(new IdentityHashMap<>());
         // Unequip before level/class/skills are rebuilt, so old augmentation skills do not remain active.
-        for (Item item : before) if (invested(item)) keep(player, inventory, item, kept, retained);
+        for (Item item : before)
+        {
+            if (invested(item)) keep(player, inventory, item, kept, retained);
+            else if (carried(player, item)) { takeOff(inventory, item); retained.add(item); }
+        }
         for (Item item : before)
         {
             if (retained.contains(item)) continue;
@@ -81,15 +94,19 @@ public final class PawnGearPreservation
     private static void keep(Player player, Inventory inventory, Item item, List<Kept> kept, Set<Item> retained)
     {
         validate(player, inventory, item);
-        boolean worn = item.isEquipped();
-        if (worn)
-        {
-            int slot = item.getLocationSlot();
-            if (inventory.getPaperdollItem(slot) != item) throw new IllegalStateException("Paperdoll identity mismatch before outfit rebuild");
-            inventory.unEquipItemInSlot(slot);
-            if (item.isEquipped()) throw new IllegalStateException("Invested item could not be unequipped");
-        }
+        boolean worn = takeOff(inventory, item);
         retained.add(item);kept.add(new Kept(item, worn, item.getCount()));
+    }
+
+    /** @return вещь была надета */
+    private static boolean takeOff(Inventory inventory, Item item)
+    {
+        if (!item.isEquipped()) return false;
+        int slot = item.getLocationSlot();
+        if (inventory.getPaperdollItem(slot) != item) throw new IllegalStateException("Paperdoll identity mismatch before outfit rebuild");
+        inventory.unEquipItemInSlot(slot);
+        if (item.isEquipped()) throw new IllegalStateException("Retained item could not be unequipped");
+        return true;
     }
 
     static final class Saved

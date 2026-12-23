@@ -140,14 +140,18 @@ class DatabaseFactory {
     }
 }
 class Player {
+    void sendInventoryUpdate(InventoryUpdate u){}
     Item cash=new Item(57,170),gems=new Item(2130,13),ore=new Item(1867,5);
     Player getInventory(){return this;}int getObjectId(){return 42;}
     void updateDatabase(){cash.updateDatabase(true);gems.updateDatabase(true);DatabaseFactory.flushed=true;}
     Item getItemByItemId(int id){return id==57?cash:id==1867?ore:gems;}
+    Item getAdenaInstance(){return cash;}
     Item getItemByObjectId(int id){return getItemByItemId(id-10);}
     Item addItem(ItemProcessType t,Item it,Player p,Object ref){throw new AssertionError();}
     boolean destroyItem(ItemProcessType t,Item it,Player p,boolean b){it.n=0;return true;}
     boolean destroyItem(ItemProcessType t,Item it,int n,Npc npc,boolean b){throw new AssertionError();}
+    boolean destroyItem(ItemProcessType t,Item it,long n,Player p,boolean b){throw new AssertionError();}
+    boolean validateCapacityByItemId(int id,long n){return true;}boolean validateWeightByItemId(int id,long n){return true;}
     void broadcastUserInfo(){}
 }
 class Item {
@@ -168,7 +172,7 @@ class PhantomCompat {
         Item it=p.getItemByItemId(id);it.n+=amount;return it;
     }
 }
-enum ItemProcessType {BUY,SELL,FEE}
+enum ItemProcessType {BUY,SELL,FEE,REWARD,TRANSFER}
 class DatabaseFactoryWait implements AutoCloseable {DatabaseFactoryWait(){} DatabaseFactoryWait(boolean fresh){} public void close(){}}
 class PhantomStoreSafety implements AutoCloseable {
     public void close(){}
@@ -186,6 +190,7 @@ class PhantomTownStop {
 }
 class Npc {}
 class Inventory {static long MAX_ADENA=1000;}
+class InventoryUpdate {void addNewItem(Item i){}void addModifiedItem(Item i){}}
 class World {static void addObject(Item i){throw new AssertionError();}}
 class Augmentation {int getAugmentationId(){return 1;}void applyBonus(Player p){}}
 class IdManager {

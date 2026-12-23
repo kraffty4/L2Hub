@@ -64,7 +64,8 @@ final class PhantomWorldAge
 		if ((key > 0) && (GlobalVariablesManager.getInstance().getInt(WORLD_VARIABLE, 0) <= 0))
 		{
 			GlobalVariablesManager.getInstance().set(WORLD_VARIABLE, key);
-			GlobalVariablesManager.getInstance().storeMe();
+			PhantomGlobals.save(WORLD_VARIABLE);
+			PhantomWorldTime.getInstance().aged(key);
 			LOGGER.info(PhantomWorldAge.class.getSimpleName() + ": The world is " + key + " days old now, hunters rise as they enter. Changing the key does nothing after this; only a reset of all hunters does.");
 		}
 	}
@@ -75,7 +76,8 @@ final class PhantomWorldAge
 	static void forget()
 	{
 		GlobalVariablesManager.getInstance().remove(WORLD_VARIABLE);
-		GlobalVariablesManager.getInstance().storeMe();
+		PhantomGlobals.save(WORLD_VARIABLE);
+		PhantomWorldTime.getInstance().reborn();
 	}
 
 	/**
@@ -83,7 +85,15 @@ final class PhantomWorldAge
 	 */
 	static int days()
 	{
-		return PhantomHuntersConfig.HUNTER_WORLD_AGE_DAYS > 0 ? GlobalVariablesManager.getInstance().getInt(WORLD_VARIABLE, 0) : 0;
+		return PhantomHuntersConfig.HUNTER_WORLD_AGE_DAYS > 0 ? given() : 0;
+	}
+
+	/**
+	 * @return возраст, который мир уже получил, даже если ключ потом сняли
+	 */
+	static int given()
+	{
+		return GlobalVariablesManager.getInstance().getInt(WORLD_VARIABLE, 0);
 	}
 
 	/**

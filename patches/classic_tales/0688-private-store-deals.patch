@@ -1,0 +1,46 @@
+L2Hub: сделка живого в личной лавке охотника идёт в счёт вступительного испытания клана (docs/PHANTOMS.md, 4.195).
+
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestPrivateStoreBuy.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestPrivateStoreBuy.java
+index a292289..3b2a8f5 100644
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestPrivateStoreBuy.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestPrivateStoreBuy.java
+@@ -152,6 +152,7 @@ public class RequestPrivateStoreBuy extends ClientPacket
+ 			return;
+ 		}
+ 		
++		final long adena = player.getAdena(); // L2Hub
+ 		final int result = storeList.privateStoreBuy(player, _items);
+ 		if (result > 0)
+ 		{
+@@ -163,6 +164,9 @@ public class RequestPrivateStoreBuy extends ClientPacket
+ 			return;
+ 		}
+ 		
++		// L2Hub: сделка с охотником — в счёт испытания клана.
++		PhantomStores.onPrivateDeal(player, storePlayer, _items, adena - player.getAdena());
++		
+ 		// Update offline trade record, if realtime saving is enabled.
+ 		if (OfflineTradeConfig.OFFLINE_TRADE_ENABLE && OfflineTradeConfig.STORE_OFFLINE_TRADE_IN_REALTIME && ((storePlayer.getClient() == null) || storePlayer.getClient().isDetached()))
+ 		{
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestPrivateStoreSell.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestPrivateStoreSell.java
+index f2b10fa..d4a0870 100644
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestPrivateStoreSell.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestPrivateStoreSell.java
+@@ -149,6 +149,7 @@ public class RequestPrivateStoreSell extends ClientPacket
+ 			return;
+ 		}
+ 		
++		final long adena = player.getAdena(); // L2Hub
+ 		if (!storeList.privateStoreSell(player, _items))
+ 		{
+ 			player.sendPacket(ActionFailed.STATIC_PACKET);
+@@ -156,6 +157,9 @@ public class RequestPrivateStoreSell extends ClientPacket
+ 			return;
+ 		}
+ 		
++		// L2Hub: сделка с охотником — в счёт испытания клана.
++		PhantomStores.onPrivateDeal(player, storePlayer, java.util.List.of(_items), player.getAdena() - adena);
++		
+ 		// Update offline trade record, if realtime saving is enabled.
+ 		if (OfflineTradeConfig.OFFLINE_TRADE_ENABLE && OfflineTradeConfig.STORE_OFFLINE_TRADE_IN_REALTIME && ((storePlayer.getClient() == null) || storePlayer.getClient().isDetached()))
+ 		{

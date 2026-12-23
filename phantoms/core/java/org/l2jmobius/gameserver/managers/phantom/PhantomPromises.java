@@ -56,6 +56,7 @@ public final class PhantomPromises
 	private static final long SAY_COOLDOWN = 60000;
 
 	private static final String[] PROMISE_LINES = { "хорошо посидели) давай как-нибудь ещё сходим", "спс за пати) в следующий раз опять вместе?", "норм покачались, зови ещё, я в деле" };
+	private static final String[] AGREED_LINES = { "давай, я за. зови как соберёшься", "ок, сходим ещё)", "договорились, кинешь пати" };
 	private static final String[] REMIND_LINES = { "привет) мы ж собирались ещё вместе покачаться — го?", "о, ты тут. помнишь, договаривались ещё сходить? я свободен", "кидай пати, если не передумал, я свободен" };
 	private static final String[] KEPT_LINES = { "о, как и договаривались)", "вот это я понимаю, слово держишь)", "рад, что снова вместе)" };
 	private static final String[] BROKEN_LINES = { "мы ж договаривались. ну ок", "так и не позвал. ну и ладно", "эх, а ведь договаривались..." };
@@ -90,6 +91,11 @@ public final class PhantomPromises
 			resume(System.currentTimeMillis() / 1000);
 		}
 		ThreadPool.scheduleAtFixedRate(this::tick, TICK, TICK);
+	}
+
+	public static boolean enabled()
+	{
+		return PhantomHuntersConfig.HUNTER_PROMISES;
 	}
 
 	private boolean running()
@@ -344,6 +350,38 @@ public final class PhantomPromises
 		PhantomChat.getInstance().hunterEvent(hunter, player, "PROMISE", "вы с игроком " + player.getName() + " " + (seconds / 60) + " мин были в одной пати и только что разошлись по-хорошему. Напиши ему в личку одну короткую реплику: было хорошо, давай как-нибудь ещё сходим вместе. Ты говоришь это всерьёз", PROMISE_LINES[Rnd.get(PROMISE_LINES.length)], SAY_COOLDOWN, true);
 	}
 
+	/**
+	 * Игрок сам предложил сходить ещё (Alt+B, «Недавно играли вместе»): без шанса и без получаса вместе, остальные правила те же.
+	 * @return договорились; {@code false} — уже договаривались недавно, у охотника таких два, он в обиде или ключ выключен
+	 */
+	public boolean propose(Player hunter, Player player)
+	{
+		if (!running() || !PhantomHunterManager.getInstance().isHunter(hunter) || PhantomManager.getInstance().isSecret(hunter) || PhantomManager.getInstance().isPhantom(player))
+		{
+			return false;
+		}
+		final PhantomRelations relations = PhantomRelations.getInstance();
+		if (relations.isEnemy(hunter, player) || (relations.grudge(hunter, player) >= FRESH_GRUDGE))
+		{
+			return false;
+		}
+		final long nowMs = System.currentTimeMillis();
+		final long now = nowMs / 1000;
+		final Map<Integer, Promise> map = promises(hunter);
+		synchronized (map)
+		{
+			if (!PhantomPromiseModel.mayMake(map, player.getObjectId(), now))
+			{
+				return false;
+			}
+			PhantomPromiseModel.make(map, player.getObjectId(), now, _clock.down);
+		}
+		save(hunter, map, now, nowMs, true);
+		LOGGER.info(getClass().getSimpleName() + ": " + hunter.getName() + " agrees with " + player.getName() + " to party again (asked on the board).");
+		PhantomChat.getInstance().hunterEvent(hunter, player, "PROMISE", player.getName() + " предложил тебе ещё раз сходить вместе в пати, и ты согласился. Ответь ему в личку одной короткой репликой, точного времени не называй", AGREED_LINES[Rnd.get(AGREED_LINES.length)], SAY_COOLDOWN, true);
+		return true;
+	}
+
 	private void remind(Player hunter, Player player)
 	{
 		LOGGER.info(getClass().getSimpleName() + ": " + hunter.getName() + " reminds " + player.getName() + " of the promise to party again.");
@@ -381,6 +419,30 @@ public final class PhantomPromises
 			final Promise p = map.get(player.getObjectId());
 			return (p != null) && (p.state == State.OPEN) && !PhantomPromiseModel.overdue(p, System.currentTimeMillis() / 1000, _clock.down);
 		}
+	}
+
+	/**
+	 * @param stored переменная {@value #VARIABLE} охотника, он может быть не в мире
+	 * @param except этого игрока не считать
+	 * @return кто-то, с кем открыт уговор, сейчас в игре
+	 */
+	boolean waitsOnline(String stored, int except)
+	{
+		if (!running() || stored.isEmpty())
+		{
+			return false;
+		}
+		final long now = System.currentTimeMillis() / 1000;
+		for (Map.Entry<Integer, Promise> entry : PhantomPromiseModel.parse(stored).entrySet())
+		{
+			final Promise p = entry.getValue();
+			final Player player = (p.state != State.OPEN) || (entry.getKey() == except) || PhantomPromiseModel.overdue(p, now, _clock.down) ? null : World.getPlayer(entry.getKey());
+			if ((player != null) && player.isOnline() && !player.isInOfflineMode())
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**

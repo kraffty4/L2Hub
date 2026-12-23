@@ -95,8 +95,9 @@ def is_secret(key: str) -> bool:
 
 
 def _continues(line: str) -> bool:
-    """Строка ключа продолжается на следующей, если кончается нечётным числом «\\» (как в Java Properties)."""
-    s = line.rstrip()
+    """Строка ключа продолжается на следующей, если кончается нечётным числом «\\» (как в Java Properties: пробел после
+    черты продолжение отменяет)."""
+    s = line.rstrip("\r\n")
     return (len(s) - len(s.rstrip("\\"))) % 2 == 1
 
 
@@ -104,7 +105,7 @@ def _logical_value(lines: list[str], i: int, first: str) -> tuple[str, int]:
     """Значение ключа со строками-продолжениями и индекс последней строки, которую оно заняло."""
     parts = [first]
     while _continues(parts[-1]) and i + 1 < len(lines):
-        parts[-1] = parts[-1].rstrip()[:-1]
+        parts[-1] = parts[-1].rstrip("\r\n")[:-1]
         i += 1
         parts.append(lines[i].lstrip())
     return "".join(parts), i
@@ -150,7 +151,7 @@ def parse_ini(path: Path) -> dict:
         elif not line.strip():
             comments = []
         elif "=" in line:
-            key, _, value = line.partition("=")
+            key, _, value = lines[i].partition("=")
             key = key.strip()
             value, i = _logical_value(lines, i, value)
             default = None
@@ -352,6 +353,42 @@ def _replace_config(path: Path, data: bytes, *, create: bool = False) -> None:
         tmp.unlink(missing_ok=True)
 
 
+def _text_lines(raw: bytes) -> list[str]:
+    """Строки файла со своими переводами строк. Байты не в UTF-8 (старые комментарии) переживают запись."""
+    lines = re.split(r"(?<=\n)", raw.decode("utf-8-sig", errors="surrogateescape"))
+    return lines if lines[-1] else lines[:-1]
+
+
+def _check_levels(part: str, file: str, text: str) -> None:
+    """Связанные ключи: недельные поручения не раньше ежедневных."""
+    if part == "game" and Path(file).name == "L2HubX10.ini":
+        daily = re.search(r"(?m)^DailyMinLevel\s*=\s*(\d+)", text)
+        weekly = re.search(r"(?m)^WeeklyMinLevel\s*=\s*(\d+)", text)
+        if daily and weekly and int(weekly[1]) < int(daily[1]):
+            raise ValueError("Уровень недельных поручений не может быть ниже уровня ежедневных.")
+
+
+def ini_values(raw: bytes) -> dict[str, str]:
+    """Все ключи .ini с их значениями: повтор ключа — первый, его же правит save_edits."""
+    return {key: value for key, (_, _, value) in _ini_keys([x.rstrip("\r\n") for x in _text_lines(raw)]).items()}
+
+
+def with_base_keys(raw: bytes, base: bytes, keys: list[str], part: str, file: str) -> bytes:
+    """Ключи — как записаны в base, байт в байт, с пробелами и переносами «\\». Остальные строки файла не трогаются."""
+    lines, source = _text_lines(raw), _text_lines(base)
+    for key in keys:
+        now, was = (_ini_keys([x.rstrip("\r\n") for x in rows]).get(key) for rows in (lines, source))
+        if not now or not was:
+            raise KeyError(f"В {part}/{file} нет ключа {key}")
+        ending = lines[now[1]][len(lines[now[1]].rstrip("\r\n")):]
+        rows = [x.rstrip("\r\n") for x in source[was[0]:was[1] + 1]]
+        newline = ending or ("\r\n" if b"\r\n" in raw else "\n")
+        lines[now[0]:now[1] + 1] = [x + newline for x in rows[:-1]] + [rows[-1] + ending]
+    text = "".join(lines)
+    _check_levels(part, file, text)
+    return (BOM if raw.startswith(BOM) else b"") + text.encode("utf-8", errors="surrogateescape")
+
+
 def plan_edits(server: Path, edits: list[dict]) -> dict[Path, tuple[bytes, bytes]]:
     """Проверить весь пакет и подготовить исходные и конечные байты без записи."""
     by_file: dict[tuple[str, str], list[dict]] = {}
@@ -385,10 +422,7 @@ def plan_edits(server: Path, edits: list[dict]) -> dict[Path, tuple[bytes, bytes
         # Сохраняем даже смешанные LF/CRLF и отсутствие последнего перевода строки.
         # U+2028 и другие разделители Unicode в комментариях не начинают новый ключ.
         # Как при переносе настроек, сохраняем исходные байты старых комментариев.
-        text = raw.decode("utf-8-sig", errors="surrogateescape")
-        lines = re.split(r"(?<=\n)", text)
-        if not lines[-1]:
-            lines.pop()
+        lines = _text_lines(raw)
         for e in items:
             value = str(e["value"]).replace("\r", " ").replace("\n", " ").strip()
             pattern = re.compile(rf"^(\s*{re.escape(e['key'])}\s*=[ \t]*)(.*)$")
@@ -403,11 +437,7 @@ def plan_edits(server: Path, edits: list[dict]) -> dict[Path, tuple[bytes, bytes
             else:
                 raise KeyError(f"В {part}/{file} нет ключа {e['key']}")
         result = "".join(lines)
-        if part == "game" and Path(file).name == "L2HubX10.ini":
-            daily = re.search(r"(?m)^DailyMinLevel\s*=\s*(\d+)", result)
-            weekly = re.search(r"(?m)^WeeklyMinLevel\s*=\s*(\d+)", result)
-            if daily and weekly and int(weekly[1]) < int(daily[1]):
-                raise ValueError("Уровень недельных поручений не может быть ниже уровня ежедневных.")
+        _check_levels(part, file, result)
         planned[path] = (raw, (BOM if bom else b"") + result.encode("utf-8", errors="surrogateescape"))
 
     return planned
@@ -427,7 +457,11 @@ def save_edits(server: Path, backup_root: Path, edits: list[dict]) -> dict:
 
 
 def _save_edits(server: Path, backup_root: Path, edits: list[dict]) -> dict:
-    planned = plan_edits(server, edits)
+    return {"saved": len(edits), **write_planned(server, backup_root, plan_edits(server, edits))}
+
+
+def write_planned(server: Path, backup_root: Path, planned: dict[Path, tuple[bytes, bytes]]) -> dict:
+    """Записать подготовленные файлы: сначала копии всех прежних, потом замена. Замок write_lock держит вызывающий."""
     stamp_dir = backup_root / datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     n = 2
     while stamp_dir.exists():  # две записи в одну секунду — вторая не должна затереть бэкап первой
@@ -441,4 +475,4 @@ def _save_edits(server: Path, backup_root: Path, edits: list[dict]) -> dict:
         shutil.copy2(path, target)
     for path, (_, data) in planned.items():
         _replace_config(path, data)
-    return {"saved": len(edits), "files": len(planned), "backup": str(stamp_dir)}
+    return {"files": len(planned), "backup": str(stamp_dir)}

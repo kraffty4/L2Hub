@@ -307,8 +307,8 @@ def _network_check(p: dict, net: dict, st: dict) -> tuple[str, str, str]:
         return "ok", f"{text} · {heard(live)}", ""
     if servers.config_family(p) == "l2j2":
         fix = "Сверь адреса в loginserver.properties и server.properties сборки."
-    elif "game" in wrong and not (paths.PATCHES / p["id"] / "0001-gameserver-bind-hostname.patch").exists():
-        fix = f"В patches/{p['id']} нет 0001-gameserver-bind-hostname: без него Mobius слушает гейм на всех сетях, что бы ни стояло в GameserverHostname."
+    elif "game" in wrong and not (paths.PATCHES / catalog.base_id(p) / "0001-gameserver-bind-hostname.patch").exists():
+        fix = f"В patches/{catalog.base_id(p)} нет 0001-gameserver-bind-hostname: без него Mobius слушает гейм на всех сетях, что бы ни стояло в GameserverHostname."
     else:
         fix = "Режим меняли при работающем сервере? Перезапусти логин и гейм."
     if net["mode"] == "local":
@@ -368,13 +368,13 @@ def _db_port_checks(p: dict, port: int, engine: str) -> list[tuple[str, str, str
     h = None if servers.own_db(p) else servers.foreign_db(port)
     if h and h["name"]:
         engine = h["name"]
-    out = [("warn" if exposed else "ok", f"Порт базы {port}", f"слушает {addr_text(addrs)} · {engine}",
-            "База открыта не только этому ПК: проверь bind-address у базы" if exposed else "")]
+    out = [("warn" if exposed or h else "ok", f"Порт базы {port}", f"слушает {addr_text(addrs)} · {engine}",
+            "База открыта не только этому ПК: проверь bind-address у базы" if exposed else "Порт занят, но не базой L2Hub" if h else "")]
     if h:
         out.append(("bad", f"Чья база на порту {port}", servers.db_holder_text(h),
                     f"L2Hub не запускает свою MariaDB, пока порт {port} занят, и сервер на чужой базе не запустит. Останови ту базу "
                     "или службу (MySQL, XAMPP, OpenServer и т. п.) или освободи порт, затем запусти сервер из L2Hub. Если мир уже "
-                    "работал на той базе, сначала сделай бэкап («Сервис» → «Бэкапы базы»), потом останови ту базу и откати этот бэкап"))
+                    "работал на той базе, сначала сделай бэкап (вкладка «Бэкапы» → «Сделать бэкап»), потом останови ту базу и откати этот бэкап"))
     return out
 
 
@@ -390,6 +390,30 @@ def town_ledger_check(p: dict, facts: dict) -> tuple[str, str, str, str] | None:
     return ("warn", "Сделки пешек в городе", f"выключены при старте: {ledger}",
             "В этом запуске не работают «Аугментация у кузнеца» и «Походы к торговцам и в кузницу», даже если они включены "
             "в настройках, а лавки пешек идут по-старому. Подробности — в java0.log гейма")
+
+
+def companion_ids_check(p: dict) -> tuple[str, str, str, str] | None:
+    """Номера напарников из файла личной пачки против базы (docs/PHANTOMS.md, 4.144). Пропавшие и доставшиеся другому
+    фантому сервер забывает сам при старте; номер у персонажа игрока он не трогает, и напарник не призывается.
+    Пропавшие номера копий (ключ с числом: healer.2) не в счёт: их хозяина в этой базе может не быть."""
+    try:
+        text = (catalog.server_dir(p) / "game" / "data" / "L2HubPersonalCompanions.properties").read_text(encoding="utf-8")
+    except (OSError, ValueError):
+        return None
+    ids = dict(re.findall(r"^([\w.-]+)\.id=(\d+)\s*$", text, re.M))
+    if not ids:
+        return None
+    rows = {i: (name, account) for i, name, account in servers.db_query(
+        p, f"SELECT charId, char_name, account_name FROM characters WHERE charId IN ({','.join(ids.values())})")}
+    taken = [f"{key} — {rows[i][0]}" for key, i in ids.items() if i in rows and rows[i][1].lower() != servers.phantom_account(p).lower()]
+    if taken:
+        return ("warn", "Номера напарников", f"заняты персонажами игроков: {', '.join(taken)}",
+                "Эти напарники не призываются. Останови сервер и убери их строки .id из game\\data\\L2HubPersonalCompanions.properties")
+    names = dict(re.findall(r"^([\w.-]+)\.name=(\w+)\s*$", text, re.M))
+    lost = [key for key, i in ids.items() if i not in rows or rows[i][0].lower() != names.get(key, "").lower()]
+    if own := [key for key in lost if not re.search(r"\.\d+$", key)]:
+        return "na", "Номера напарников", f"от другой базы: {', '.join(own)}", "Сервер разберётся сам при следующем старте"
+    return "ok", "Номера напарников", f"персонажи на месте: {len(ids) - len(lost)}", ""
 
 
 def diagnostics(p: dict) -> list[dict]:
@@ -416,7 +440,7 @@ def diagnostics(p: dict) -> list[dict]:
             other = next((x["name"] for x in catalog.load_catalog() if x["id"] == c["other"]), c["other"])
             add("na", f"Порт {names[part]} {port}", f"сейчас его держит {other}", "Порты у хроник общие: останови ту, чтобы запустить эту")
         elif c["state"] == "bad":
-            add("bad", f"Порт {names[part]} {port}", f"занят чужим процессом: {c.get('holder', '—')}", "Закрой программу, которая заняла порт, или останови её через Сервис")
+            add("bad", f"Порт {names[part]} {port}", f"занят чужим процессом: {c.get('holder', '—')}", "Закрой программу, которая заняла порт, или останови её в диспетчере задач")
         elif c["state"] == "starting":
             add("warn", f"Порт {names[part]} {port}", "процесс запущен, порт ещё не открыт")
         else:
@@ -471,7 +495,7 @@ def diagnostics(p: dict) -> list[dict]:
 
     err = log_path(p, "game", "error")
     if err.exists() and err.stat().st_size > 0:
-        add("warn", "Ошибки в логе гейма", f"{err.name}: {err.stat().st_size} байт", "Открой лог в Сервисе")
+        add("warn", "Ошибки в логе гейма", f"{err.name}: {err.stat().st_size} байт", "Папка логов — на вкладке «Журнал»")
     else:
         add("ok", "Ошибки в логе гейма", f"{err.name} пустой")
 
@@ -516,6 +540,8 @@ def diagnostics(p: dict) -> list[dict]:
         try:
             gms = servers.db_query(p, "SELECT char_name, accesslevel FROM characters WHERE accesslevel > 0 ORDER BY accesslevel DESC")
             add("ok", "Права GM", ", ".join(f"{n} ({lvl})" for n, lvl in gms) or "GM нет")
+            if companions := companion_ids_check(p):
+                add(*companions)
         except RuntimeError as e:
             add("bad", "База персонажей", str(e))
         except subprocess.TimeoutExpired:
@@ -530,5 +556,5 @@ def diagnostics(p: dict) -> list[dict]:
         b = saved[0]
         add("ok", "Бэкапы базы", f"всего {len(saved)}, последний — {b['when']} ({b['labelText']})")
     else:
-        add("warn", "Бэкапы базы", "ни одного", "Сделай бэкап в «Сервисе» или просто запусти сервер — бэкап снимется сам")
+        add("warn", "Бэкапы базы", "ни одного", "Сделай бэкап на вкладке «Бэкапы» или просто запусти сервер — бэкап снимется сам")
     return checks

@@ -722,10 +722,104 @@ index f0e912a24a6f475366c269c51baa56446f345321..08acc1486294c0f0803f871f87f58f58
  				{
  					final String message = fakePlayerInfo.getPrivateStoreMessage();
 diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
-index 28ef6485619e04299565b84ccf7f59c3d14e171d..ecf8b22d307ddb33f693bc9dd3af26173748e6a0 100644
+index 28ef6485619e04299565b84ccf7f59c3d14e171d..b364c8182d8d9d64279cc1d00ffac72d6c9f3cf2 100644
 --- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
 +++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
-@@ -7846,109 +7846,135 @@ public class Player extends Playable
+@@ -3240,9 +3240,14 @@ public class Player extends Playable
+ 			}
+ 			else
+ 			{
+-				final InventoryUpdate iu = new InventoryUpdate();
+-				iu.addModifiedItem(_inventory.getAdenaInstance());
+-				sendInventoryUpdate(iu);
++				// L2Hub: зачисленное мог уже потратить другой поток, о списании он сообщит сам.
++				final Item adena = _inventory.getAdenaInstance();
++				if (adena != null)
++				{
++					final InventoryUpdate iu = new InventoryUpdate();
++					iu.addModifiedItem(adena);
++					sendInventoryUpdate(iu);
++				}
+ 			}
+ 		}
+ 		
+@@ -3330,9 +3335,13 @@ public class Player extends Playable
+ 		
+ 		_inventory.addAncientAdena(process, count, this, reference);
+ 		
+-		final InventoryUpdate iu = new InventoryUpdate();
+-		iu.addItem(_inventory.getAncientAdenaInstance());
+-		sendInventoryUpdate(iu);
++		final Item ancientAdena = _inventory.getAncientAdenaInstance();
++		if (ancientAdena != null) // L2Hub: как в addAdena.
++		{
++			final InventoryUpdate iu = new InventoryUpdate();
++			iu.addItem(ancientAdena);
++			sendInventoryUpdate(iu);
++		}
+ 	}
+ 	
+ 	/**
+@@ -3357,15 +3366,19 @@ public class Player extends Playable
+ 		
+ 		if (count > 0)
+ 		{
++			// L2Hub: берём до списания, как адену в лавке: потраченная целиком стопка уходит из инвентаря.
++			final Item ancientAdenaItem = _inventory.getAncientAdenaInstance();
+ 			if (!_inventory.reduceAncientAdena(process, count, this, reference))
+ 			{
+ 				return false;
+ 			}
+ 			
+-			final Item ancientAdenaItem = _inventory.getAncientAdenaInstance();
+-			final InventoryUpdate iu = new InventoryUpdate();
+-			iu.addItem(ancientAdenaItem);
+-			sendInventoryUpdate(iu);
++			if (ancientAdenaItem != null)
++			{
++				final InventoryUpdate iu = new InventoryUpdate();
++				iu.addItem(ancientAdenaItem);
++				sendInventoryUpdate(iu);
++			}
+ 			
+ 			if (sendMessage)
+ 			{
+@@ -3427,6 +3440,10 @@ public class Player extends Playable
+ 			
+ 			// Add the item to inventory.
+ 			final Item newitem = _inventory.addItem(process, item, this, reference);
++			if (newitem == null)
++			{
++				return; // L2Hub: сумка ждёт перезагрузки после сделки (PhantomStoreSafety).
++			}
+ 			
+ 			// Send inventory update packet.
+ 			final InventoryUpdate playerIU = new InventoryUpdate();
+@@ -3552,6 +3569,10 @@ public class Player extends Playable
+ 			{
+ 				// Add the item to inventory.
+ 				final Item createdItem = _inventory.addItem(process, itemId, count, this, reference);
++				if (createdItem == null)
++				{
++					return null; // L2Hub: сумка ждёт перезагрузки после сделки. Выдача добычи остальным не обрывается.
++				}
+ 				if (enchantLevel > -1)
+ 				{
+ 					createdItem.setEnchantLevel(enchantLevel);
+@@ -6451,6 +6472,12 @@ public class Player extends Playable
+ 		{
+ 			synchronized (arrows)
+ 			{
++				// L2Hub: пока ждали монитор, стрелы могли выбросить, передать или потратить до последней.
++				if ((arrows.getCount() <= 1) || (_inventory.getItemByObjectId(arrows.getObjectId()) != arrows))
++				{
++					return;
++				}
++				
+ 				arrows.changeCount(null, -1, this, null);
+ 				arrows.setLastChange(Item.MODIFIED);
+ 				_inventory.refreshWeight();
+@@ -7846,109 +7873,145 @@ public class Player extends Playable
  		
  		try (Connection con = DatabaseFactory.getConnection())
  		{
@@ -733,12 +827,22 @@ index 28ef6485619e04299565b84ccf7f59c3d14e171d..ecf8b22d307ddb33f693bc9dd3af2617
 -			try (PreparedStatement delete = con.prepareStatement(DELETE_SKILL_SAVE))
 +			// У охотника в городе десятки эффектов. Сохраняем весь список за одну фиксацию.
 +			final boolean group = org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig.HUNTER_TICK_BUDGET && PhantomManager.getInstance().isPhantom(this);
++			// Внутри общей транзакции (DatabaseFactoryShare) уровень уже выставлен, и сменить его на ходу база не даст.
++			final boolean alone = group && con.getAutoCommit();
 +			if (group)
  			{
 -				delete.setInt(1, getObjectId());
 -				delete.setInt(2, _classIndex);
 -				delete.execute();
 +				con.setAutoCommit(false);
++				if (alone)
++				{
++					// Без блокировки промежутков: соседние по номеру персонажи иначе ждут друг друга (Deadlock found).
++					try (java.sql.Statement st = con.createStatement())
++					{
++						st.execute("SET TRANSACTION ISOLATION LEVEL READ COMMITTED");
++					}
++				}
  			}
 -			
 -			int buffIndex = 0;
@@ -810,7 +914,9 @@ index 28ef6485619e04299565b84ccf7f59c3d14e171d..ecf8b22d307ddb33f693bc9dd3af2617
 +			catch (SQLException | RuntimeException failure)
 +			{
 +				if (group)
-+				{
+ 				{
+-					final int hash = ts.getKey();
+-					if (storedSkills.contains(hash))
 +					con.rollback();
 +				}
 +				throw failure;
@@ -843,9 +949,7 @@ index 28ef6485619e04299565b84ccf7f59c3d14e171d..ecf8b22d307ddb33f693bc9dd3af2617
 +			if (storeEffects)
 +			{
 +				for (BuffInfo info : getEffectList().getEffects())
- 				{
--					final int hash = ts.getKey();
--					if (storedSkills.contains(hash))
++				{
 +					if (info == null)
  					{
  						continue;
@@ -871,13 +975,13 @@ index 28ef6485619e04299565b84ccf7f59c3d14e171d..ecf8b22d307ddb33f693bc9dd3af2617
 -						statement.setInt(9, ++buffIndex);
 -						statement.addBatch();
 +						continue;
- 					}
++					}
 +					
 +					// Toggles are skipped, unless they are necessary to be always on.
 +					if (skill.isToggle() && !PlayerConfig.ALT_STORE_TOGGLES)
 +					{
 +						continue;
-+					}
+ 					}
 +					
 +					// Dances and songs are not kept in retail.
 +					if (skill.isDance() && !PlayerConfig.ALT_STORE_DANCES)
@@ -1072,10 +1176,23 @@ index 707b7c7d7377d16bee40fedc893615be6df0cb84..217d0e2f9fff3fe55799acd7b185369d
  	
  	private double calculateExpSpPartyCutoff(Player player, int topLvl, double addExpValue, double addSpValue, boolean vit)
 diff --git a/java/org/l2jmobius/gameserver/entity/item/instance/Item.java b/java/org/l2jmobius/gameserver/entity/item/instance/Item.java
-index 40f2cb753192a80dab0a06a37c2fe73677ac1a99..de3b7d22dcd64ef8b3c945ac6c769ad769a285a3 100644
+index 40f2cb753192a80dab0a06a37c2fe73677ac1a99..3641867228fce61175728430ca033d364075ff87 100644
 --- a/java/org/l2jmobius/gameserver/entity/item/instance/Item.java
 +++ b/java/org/l2jmobius/gameserver/entity/item/instance/Item.java
-@@ -163,7 +163,7 @@ public class Item extends WorldObject
+@@ -109,7 +109,11 @@ public class Item extends WorldObject
+ 	private int _dropperObjectId = 0;
+ 	
+ 	/** Quantity of the item */
+-	private long _count;
++	private volatile long _count;
++	/** L2Hub: замок количества. Под ним только поля стопки, других замков внутри не берём. */
++	private final Object _countLock = new Object();
++	/** L2Hub: стопку списывают целиком, пополнять её уже нельзя. */
++	private boolean _spent;
+ 	/** Initial Quantity of the item */
+ 	private long _initCount;
+ 	/** Remaining time (in miliseconds) */
+@@ -163,7 +167,7 @@ public class Item extends WorldObject
  	
  	private int _lastChange = 2; // 1 ??, 2 modified, 3 removed
  	private boolean _existsInDb; // If a record exists in DB.
@@ -1084,7 +1201,127 @@ index 40f2cb753192a80dab0a06a37c2fe73677ac1a99..de3b7d22dcd64ef8b3c945ac6c769ad7
  	
  	private final ReentrantLock _dbLock = new ReentrantLock();
  	
-@@ -1485,6 +1485,10 @@ public class Item extends WorldObject
+@@ -424,13 +428,16 @@ public class Item extends WorldObject
+ 	 */
+ 	public void setCount(long count)
+ 	{
+-		if (_count == count)
++		synchronized (_countLock)
+ 		{
+-			return;
++			if (_count == count)
++			{
++				return;
++			}
++			
++			_count = count >= -1 ? count : 0;
++			_storedInDb = false;
+ 		}
+-		
+-		_count = count >= -1 ? count : 0;
+-		_storedInDb = false;
+ 	}
+ 	
+ 	/**
+@@ -441,6 +448,26 @@ public class Item extends WorldObject
+ 		return _count;
+ 	}
+ 	
++	/**
++	 * L2Hub: начало полного списания. Вызывать под монитором вещи: его держат все списания, поэтому дальше стопка не уменьшится.
++	 * После {@code true} пополнение этой стопки невозможно, и подобранное одновременно ложится в новую.
++	 * @param count сколько списывают
++	 * @return {@code false}, если в стопке уже другое количество
++	 */
++	public boolean spendAll(long count)
++	{
++		synchronized (_countLock)
++		{
++			if (_count != count)
++			{
++				return false;
++			}
++			
++			_spent = true;
++			return true;
++		}
++	}
++	
+ 	/**
+ 	 * Sets the quantity of the item.<br>
+ 	 * <u><i>Remark :</i></u> If loc and loc_data different from database, say datas not up-to-date
+@@ -448,32 +475,44 @@ public class Item extends WorldObject
+ 	 * @param count : int
+ 	 * @param creator : Player Player requesting the item creation
+ 	 * @param reference : Object Object referencing current action like NPC selling item or previous item in transformation
++	 * @return L2Hub: {@code false}, если стопку уже списывают целиком и пополнение не принято
+ 	 */
+-	public void changeCount(ItemProcessType process, long count, Player creator, Object reference)
++	public boolean changeCount(ItemProcessType process, long count, Player creator, Object reference)
+ 	{
+ 		if (count == 0)
+ 		{
+-			return;
+-		}
+-		
+-		final long old = _count;
+-		final long max = _itemId == ADENA_ID ? MAX_ADENA : Long.MAX_VALUE;
+-		if ((count > 0) && (_count > (max - count)))
+-		{
+-			setCount(max);
+-		}
+-		else
+-		{
+-			setCount(_count + count);
++			return true;
+ 		}
+ 		
+-		if (_count < 0)
++		final long old;
++		// L2Hub: списания держат монитор вещи, а подбор и пополнение при передаче — нет. Без общего замка чтение и запись
++		// количества перемежались, и одно из изменений пропадало.
++		synchronized (_countLock)
+ 		{
+-			setCount(0);
++			if (_spent && (count > 0))
++			{
++				return false;
++			}
++			
++			old = _count;
++			final long max = _itemId == ADENA_ID ? MAX_ADENA : Long.MAX_VALUE;
++			if ((count > 0) && (_count > (max - count)))
++			{
++				setCount(max);
++			}
++			else
++			{
++				setCount(_count + count);
++			}
++			
++			if (_count < 0)
++			{
++				setCount(0);
++			}
++			
++			_storedInDb = false;
+ 		}
+ 		
+-		_storedInDb = false;
+-		
+ 		if ((process != null) && (process != ItemProcessType.NONE))
+ 		{
+ 			if ((GeneralConfig.LOG_ITEMS && ((!GeneralConfig.LOG_ITEMS_SMALL_LOG) && (!GeneralConfig.LOG_ITEMS_IDS_ONLY))) || (GeneralConfig.LOG_ITEMS_SMALL_LOG && (_itemTemplate.isEquipable() || (_itemTemplate.getId() == ADENA_ID))) || (GeneralConfig.LOG_ITEMS_IDS_ONLY && GeneralConfig.LOG_ITEMS_IDS_LIST.contains(_itemTemplate.getId())))
+@@ -504,6 +543,8 @@ public class Item extends WorldObject
+ 				GMAudit.logAction(creator.toString(), StringUtil.concat(String.valueOf(process), "(id: ", String.valueOf(_itemId), " objId: ", String.valueOf(getObjectId()), " name: ", getName(), " count: ", String.valueOf(count), ")"), targetName, StringUtil.concat("Object referencing this action is: ", referenceName));
+ 			}
+ 		}
++		
++		return true;
+ 	}
+ 	
+ 	/**
+@@ -1485,6 +1526,10 @@ public class Item extends WorldObject
  		
  		try
  		{
@@ -1095,7 +1332,7 @@ index 40f2cb753192a80dab0a06a37c2fe73677ac1a99..de3b7d22dcd64ef8b3c945ac6c769ad7
  			if (_existsInDb)
  			{
  				if ((_ownerId == 0) || (_loc == ItemLocation.VOID) || (_loc == ItemLocation.REFUND) || ((_count == 0) && (_loc != ItemLocation.LEASE)))
-@@ -1664,6 +1668,8 @@ public class Item extends WorldObject
+@@ -1664,6 +1709,8 @@ public class Item extends WorldObject
  		try (Connection con = DatabaseFactory.getConnection();
  			PreparedStatement ps = con.prepareStatement("UPDATE items SET owner_id=?,count=?,loc=?,loc_data=?,enchant_level=?,custom_type1=?,custom_type2=?,mana_left=?,time=? WHERE object_id = ?"))
  		{
@@ -1104,7 +1341,7 @@ index 40f2cb753192a80dab0a06a37c2fe73677ac1a99..de3b7d22dcd64ef8b3c945ac6c769ad7
  			ps.setInt(1, _ownerId);
  			ps.setLong(2, _count);
  			ps.setString(3, _loc.name());
-@@ -1676,10 +1682,10 @@ public class Item extends WorldObject
+@@ -1676,10 +1723,10 @@ public class Item extends WorldObject
  			ps.setInt(10, getObjectId());
  			ps.executeUpdate();
  			_existsInDb = true;
@@ -1116,7 +1353,7 @@ index 40f2cb753192a80dab0a06a37c2fe73677ac1a99..de3b7d22dcd64ef8b3c945ac6c769ad7
  			LOGGER.log(Level.SEVERE, "Could not update item " + this + " in DB: Reason: " + e.getMessage(), e);
  		}
  	}
-@@ -1697,6 +1703,7 @@ public class Item extends WorldObject
+@@ -1697,6 +1744,7 @@ public class Item extends WorldObject
  		try (Connection con = DatabaseFactory.getConnection();
  			PreparedStatement ps = con.prepareStatement("INSERT INTO items (owner_id,item_id,count,loc,loc_data,enchant_level,object_id,custom_type1,custom_type2,mana_left,time) VALUES (?,?,?,?,?,?,?,?,?,?,?)"))
  		{
@@ -1124,7 +1361,7 @@ index 40f2cb753192a80dab0a06a37c2fe73677ac1a99..de3b7d22dcd64ef8b3c945ac6c769ad7
  			ps.setInt(1, _ownerId);
  			ps.setInt(2, _itemId);
  			ps.setLong(3, _count);
-@@ -1711,7 +1718,6 @@ public class Item extends WorldObject
+@@ -1711,7 +1759,6 @@ public class Item extends WorldObject
  			
  			ps.executeUpdate();
  			_existsInDb = true;
@@ -1132,7 +1369,7 @@ index 40f2cb753192a80dab0a06a37c2fe73677ac1a99..de3b7d22dcd64ef8b3c945ac6c769ad7
  			
  			if (_augmentation != null)
  			{
-@@ -1725,6 +1731,7 @@ public class Item extends WorldObject
+@@ -1725,6 +1772,7 @@ public class Item extends WorldObject
  		}
  		catch (Exception e)
  		{
@@ -1141,10 +1378,34 @@ index 40f2cb753192a80dab0a06a37c2fe73677ac1a99..de3b7d22dcd64ef8b3c945ac6c769ad7
  		}
  	}
 diff --git a/java/org/l2jmobius/gameserver/entity/itemcontainer/ItemContainer.java b/java/org/l2jmobius/gameserver/entity/itemcontainer/ItemContainer.java
-index 68e833a29f8bb4e6a2d8bf2dea514d0547b8abac..18346f0e4c801db63ca32f969bb0d6ec6940d9a4 100644
+index 68e833a29f8bb4e6a2d8bf2dea514d0547b8abac..0cb162e5d4f971912e6282725d9f26cae92f19f2 100644
 --- a/java/org/l2jmobius/gameserver/entity/itemcontainer/ItemContainer.java
 +++ b/java/org/l2jmobius/gameserver/entity/itemcontainer/ItemContainer.java
-@@ -325,6 +325,45 @@ public abstract class ItemContainer
+@@ -224,10 +224,9 @@ public abstract class ItemContainer
+ 		final Item olditem = getItemByItemId(newItem.getId());
+ 		
+ 		// If stackable item is found in inventory just add to current quantity.
+-		if ((olditem != null) && olditem.isStackable())
++		// L2Hub: если её в этот миг списывают целиком, она пополнения не примет, и новая вещь ляжет отдельно.
++		if ((olditem != null) && olditem.isStackable() && olditem.changeCount(process, newItem.getCount(), actor, reference))
+ 		{
+-			final long count = newItem.getCount();
+-			olditem.changeCount(process, count, actor, reference);
+ 			olditem.setLastChange(Item.MODIFIED);
+ 			
+ 			// And destroys the item
+@@ -263,9 +262,8 @@ public abstract class ItemContainer
+ 		Item item = getItemByItemId(itemId);
+ 		
+ 		// If stackable item is found in inventory just add to current quantity.
+-		if ((item != null) && item.isStackable())
++		if ((item != null) && item.isStackable() && item.changeCount(process, count, actor, reference))
+ 		{
+-			item.changeCount(process, count, actor, reference);
+ 			item.setLastChange(Item.MODIFIED);
+ 		}
+ 		else // If item hasn't be found in inventory, create new one.
+@@ -325,6 +323,45 @@ public abstract class ItemContainer
  	 */
  	public Item transferItem(ItemProcessType process, int objectId, long countValue, ItemContainer target, Player actor, Object reference)
  	{
@@ -1190,8 +1451,61 @@ index 68e833a29f8bb4e6a2d8bf2dea514d0547b8abac..18346f0e4c801db63ca32f969bb0d6ec
  		if (target == null)
  		{
  			return null;
+@@ -361,7 +398,8 @@ public abstract class ItemContainer
+ 			}
+ 			else
+ 			{
+-				if (sourceitem.getCount() > count) // If possible, only update counts.
++				// L2Hub: пополнение монитора вещи не берёт. Остаток вырос после подсчёта — списываем только count.
++				if (!sourceitem.spendAll(count)) // If possible, only update counts.
+ 				{
+ 					sourceitem.changeCount(process, -count, actor, reference);
+ 				}
+@@ -371,11 +409,8 @@ public abstract class ItemContainer
+ 					ItemManager.destroyItem(process, sourceitem, actor, reference);
+ 				}
+ 				
+-				if (targetitem != null) // If possible, only update counts.
+-				{
+-					targetitem.changeCount(process, count, actor, reference);
+-				}
+-				else // Otherwise add new item.
++				// If possible, only update counts. Otherwise add new item.
++				if ((targetitem == null) || !targetitem.changeCount(process, count, actor, reference))
+ 				{
+ 					targetitem = target.addItem(process, sourceitem.getId(), count, actor, reference);
+ 				}
+@@ -426,8 +461,18 @@ public abstract class ItemContainer
+ 	{
+ 		synchronized (item)
+ 		{
++			// L2Hub: пока ждали монитор, вещь могли выбросить или передать, и у неё уже другой хозяин. Его стопку не трогаем.
++			if (!_items.contains(item))
++			{
++				return null;
++			}
++			
++			// L2Hub: подбор монитора вещи не берёт. Списывая остаток, сначала закрываем стопку: дальше пополнение уходит в новую,
++			// а не пропадает вместе с этой. Если успели пополнить раньше, в стопке больше count, и это обычное списание.
++			final boolean last = item.spendAll(count);
++			
+ 			// Adjust item quantity
+-			if (item.getCount() > count)
++			if (!last && (item.getCount() > count))
+ 			{
+ 				item.changeCount(process, -count, actor, reference);
+ 				item.setLastChange(Item.MODIFIED);
+@@ -435,7 +480,7 @@ public abstract class ItemContainer
+ 			}
+ 			else
+ 			{
+-				if (item.getCount() < count)
++				if (!last)
+ 				{
+ 					return null;
+ 				}
 diff --git a/java/org/l2jmobius/gameserver/entity/itemcontainer/PlayerInventory.java b/java/org/l2jmobius/gameserver/entity/itemcontainer/PlayerInventory.java
-index ddddac1fae53d6e903670c5be780f7e2a2c916b3..d4c9045f6dd1c887cd36909deddbefc16663522f 100644
+index ddddac1fae53d6e903670c5be780f7e2a2c916b3..c95806fe2f5c021092b971baaf4b7bca3d6d8d6b 100644
 --- a/java/org/l2jmobius/gameserver/entity/itemcontainer/PlayerInventory.java
 +++ b/java/org/l2jmobius/gameserver/entity/itemcontainer/PlayerInventory.java
 @@ -46,6 +46,8 @@ import org.l2jmobius.gameserver.mechanics.events.holders.actor.player.inventory.
@@ -1217,7 +1531,54 @@ index ddddac1fae53d6e903670c5be780f7e2a2c916b3..d4c9045f6dd1c887cd36909deddbefc1
  	public PlayerInventory(Player owner)
  	{
  		_owner = owner;
-@@ -448,6 +457,24 @@ public class PlayerInventory extends Inventory
+@@ -99,23 +108,42 @@ public class PlayerInventory extends Inventory
+ 	
+ 	public Item getAdenaInstance()
+ 	{
+-		return _adena;
++		// L2Hub: поле — лишь подсказка для getAdena. Его пишут без общего замка, и запоздалая запись другого потока оставляла в нём null
++		// или уже потраченную стопку при живой адене в сумке. Ищем так же, как списание и пополнение, и заодно поправляем поле.
++		final Item adena = getItemByItemId(ADENA_ID);
++		_adena = adena;
++		return adena;
+ 	}
+ 	
+ 	@Override
+ 	public long getAdena()
+ 	{
+-		return _adena != null ? _adena.getCount() : 0;
++		// L2Hub: одно чтение, поле обнуляет и другой поток. Стопки уже нет в сумке — ищем заново.
++		Item adena = _adena;
++		if ((adena == null) || !_items.contains(adena))
++		{
++			adena = getAdenaInstance();
++		}
++		
++		return adena != null ? adena.getCount() : 0;
+ 	}
+ 	
+ 	public Item getAncientAdenaInstance()
+ 	{
+-		return _ancientAdena;
++		final Item ancientAdena = getItemByItemId(ANCIENT_ADENA_ID); // L2Hub: как getAdenaInstance.
++		_ancientAdena = ancientAdena;
++		return ancientAdena;
+ 	}
+ 	
+ 	public long getAncientAdena()
+ 	{
+-		return (_ancientAdena != null) ? _ancientAdena.getCount() : 0;
++		Item ancientAdena = _ancientAdena;
++		if ((ancientAdena == null) || !_items.contains(ancientAdena))
++		{
++			ancientAdena = getAncientAdenaInstance();
++		}
++		
++		return (ancientAdena != null) ? ancientAdena.getCount() : 0;
+ 	}
+ 	
+ 	/**
+@@ -448,6 +476,24 @@ public class PlayerInventory extends Inventory
  	@Override
  	public Item addItem(ItemProcessType process, Item item, Player actor, Object reference)
  	{
@@ -1242,7 +1603,7 @@ index ddddac1fae53d6e903670c5be780f7e2a2c916b3..d4c9045f6dd1c887cd36909deddbefc1
  		final int x10ItemId = item.getId();
  		final long x10Count = item.getCount();
  		final Item addedItem = super.addItem(process, item, actor, reference);
-@@ -488,7 +515,26 @@ public class PlayerInventory extends Inventory
+@@ -488,7 +534,26 @@ public class PlayerInventory extends Inventory
  	@Override
  	public Item addItem(ItemProcessType process, int itemId, long count, Player actor, Object reference)
  	{
@@ -1270,7 +1631,7 @@ index ddddac1fae53d6e903670c5be780f7e2a2c916b3..d4c9045f6dd1c887cd36909deddbefc1
  		if (item != null)
  		{
  			if ((item.getId() == ADENA_ID) && !item.equals(_adena))
-@@ -548,7 +594,15 @@ public class PlayerInventory extends Inventory
+@@ -548,14 +613,24 @@ public class PlayerInventory extends Inventory
  	@Override
  	public Item transferItem(ItemProcessType process, int objectId, long count, ItemContainer target, Player actor, Object reference)
  	{
@@ -1284,9 +1645,20 @@ index ddddac1fae53d6e903670c5be780f7e2a2c916b3..d4c9045f6dd1c887cd36909deddbefc1
 +			return null;
 +		}
  		
- 		if ((_adena != null) && ((_adena.getCount() <= 0) || (_adena.getOwnerId() != getOwnerId())))
+-		if ((_adena != null) && ((_adena.getCount() <= 0) || (_adena.getOwnerId() != getOwnerId())))
++		final Item adena = _adena;
++		if ((adena != null) && ((adena.getCount() <= 0) || (adena.getOwnerId() != getOwnerId())))
  		{
-@@ -594,6 +648,24 @@ public class PlayerInventory extends Inventory
+ 			_adena = null;
+ 		}
+ 		
+-		if ((_ancientAdena != null) && ((_ancientAdena.getCount() <= 0) || (_ancientAdena.getOwnerId() != getOwnerId())))
++		final Item ancientAdena = _ancientAdena;
++		if ((ancientAdena != null) && ((ancientAdena.getCount() <= 0) || (ancientAdena.getOwnerId() != getOwnerId())))
+ 		{
+ 			_ancientAdena = null;
+ 		}
+@@ -594,14 +669,34 @@ public class PlayerInventory extends Inventory
  	@Override
  	public Item destroyItem(ItemProcessType process, Item item, long count, Player actor, Object reference)
  	{
@@ -1310,8 +1682,20 @@ index ddddac1fae53d6e903670c5be780f7e2a2c916b3..d4c9045f6dd1c887cd36909deddbefc1
 +		}
  		final Item destroyedItem = super.destroyItem(process, item, count, actor, reference);
  		
- 		if ((_adena != null) && (_adena.getCount() <= 0))
-@@ -703,6 +775,24 @@ public class PlayerInventory extends Inventory
+-		if ((_adena != null) && (_adena.getCount() <= 0))
++		final Item adena = _adena;
++		if ((adena != null) && (adena.getCount() <= 0))
+ 		{
+ 			_adena = null;
+ 		}
+ 		
+-		if ((_ancientAdena != null) && (_ancientAdena.getCount() <= 0))
++		final Item ancientAdena = _ancientAdena;
++		if ((ancientAdena != null) && (ancientAdena.getCount() <= 0))
+ 		{
+ 			_ancientAdena = null;
+ 		}
+@@ -703,14 +798,34 @@ public class PlayerInventory extends Inventory
  	@Override
  	public Item dropItem(ItemProcessType process, Item item, Player actor, Object reference)
  	{
@@ -1335,8 +1719,20 @@ index ddddac1fae53d6e903670c5be780f7e2a2c916b3..d4c9045f6dd1c887cd36909deddbefc1
 +		}
  		final Item droppedItem = super.dropItem(process, item, actor, reference);
  		
- 		if ((_adena != null) && ((_adena.getCount() <= 0) || (_adena.getOwnerId() != getOwnerId())))
-@@ -736,6 +826,24 @@ public class PlayerInventory extends Inventory
+-		if ((_adena != null) && ((_adena.getCount() <= 0) || (_adena.getOwnerId() != getOwnerId())))
++		final Item adena = _adena;
++		if ((adena != null) && ((adena.getCount() <= 0) || (adena.getOwnerId() != getOwnerId())))
+ 		{
+ 			_adena = null;
+ 		}
+ 		
+-		if ((_ancientAdena != null) && ((_ancientAdena.getCount() <= 0) || (_ancientAdena.getOwnerId() != getOwnerId())))
++		final Item ancientAdena = _ancientAdena;
++		if ((ancientAdena != null) && ((ancientAdena.getCount() <= 0) || (ancientAdena.getOwnerId() != getOwnerId())))
+ 		{
+ 			_ancientAdena = null;
+ 		}
+@@ -736,14 +851,34 @@ public class PlayerInventory extends Inventory
  	@Override
  	public Item dropItem(ItemProcessType process, int objectId, long count, Player actor, Object reference)
  	{
@@ -1360,7 +1756,34 @@ index ddddac1fae53d6e903670c5be780f7e2a2c916b3..d4c9045f6dd1c887cd36909deddbefc1
 +		}
  		final Item item = super.dropItem(process, objectId, count, actor, reference);
  		
- 		if ((_adena != null) && ((_adena.getCount() <= 0) || (_adena.getOwnerId() != getOwnerId())))
+-		if ((_adena != null) && ((_adena.getCount() <= 0) || (_adena.getOwnerId() != getOwnerId())))
++		final Item adena = _adena;
++		if ((adena != null) && ((adena.getCount() <= 0) || (adena.getOwnerId() != getOwnerId())))
+ 		{
+ 			_adena = null;
+ 		}
+ 		
+-		if ((_ancientAdena != null) && ((_ancientAdena.getCount() <= 0) || (_ancientAdena.getOwnerId() != getOwnerId())))
++		final Item ancientAdena = _ancientAdena;
++		if ((ancientAdena != null) && ((ancientAdena.getCount() <= 0) || (ancientAdena.getOwnerId() != getOwnerId())))
+ 		{
+ 			_ancientAdena = null;
+ 		}
+@@ -788,11 +923,12 @@ public class PlayerInventory extends Inventory
+ 			_owner.setActiveEnchantItemId(Player.ID_NONE);
+ 		}
+ 		
+-		if (item.getId() == ADENA_ID)
++		// L2Hub: сравниваем саму стопку: пока списывают последнюю адену, подбор мог уже завести новую.
++		if (item == _adena)
+ 		{
+ 			_adena = null;
+ 		}
+-		else if (item.getId() == ANCIENT_ADENA_ID)
++		else if (item == _ancientAdena)
+ 		{
+ 			_ancientAdena = null;
+ 		}
 diff --git a/java/org/l2jmobius/gameserver/managers/FakePlayerChatManager.java b/java/org/l2jmobius/gameserver/managers/FakePlayerChatManager.java
 index d0ce21d48cfc5c286419c8f2a832cec0e46c1f2e..4c364808ce72b3679ed4bceb943b08e1399839de 100644
 --- a/java/org/l2jmobius/gameserver/managers/FakePlayerChatManager.java
@@ -1884,7 +2307,7 @@ index 3764fff4689dfae194254f7fca01f41d550eeb61..d799e71ac96dd04f48ab834845281ee1
  		{
  			player.sendMessage("You are using refund too fast.");
 diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestSellItem.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestSellItem.java
-index af39806dc866568a6466efcb43f56d7746307fb8..61c559b31da7de0528ef4c4f83d414bf6634a0c7 100644
+index af39806dc866568a6466efcb43f56d7746307fb8..a6272bb2c9403b49c9c84466b222d514a6b28e93 100644
 --- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestSellItem.java
 +++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestSellItem.java
 @@ -91,6 +91,17 @@ public class RequestSellItem extends ClientPacket
@@ -1905,15 +2328,33 @@ index af39806dc866568a6466efcb43f56d7746307fb8..61c559b31da7de0528ef4c4f83d414bf
  		if (!getClient().getFloodProtectors().canPerformTransaction())
  		{
  			player.sendMessage("You are selling too fast.");
-@@ -179,11 +190,15 @@ public class RequestSellItem extends ClientPacket
+@@ -170,20 +181,30 @@ public class RequestSellItem extends ClientPacket
+ 			}
  			
+ 			final long price = item.getReferencePrice() / 2;
+-			totalPrice += price * i.getCount();
+-			if (((MAX_ADENA / i.getCount()) < price) || (totalPrice > MAX_ADENA))
++			// L2Hub: строка не помещается в предел адены вместе с той, что на руках. Её не продаём, а за уже изъятые платим:
++			// Mobius выходил отсюда, не заплатив за них, и молча срезал лишнее при начислении.
++			if (((MAX_ADENA / i.getCount()) < price) || ((totalPrice + (price * i.getCount())) > (MAX_ADENA - player.getAdena())))
+ 			{
+ 				player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
+-				return;
++				break;
+ 			}
+ 			
++			totalPrice += price * i.getCount();
  			if (GeneralConfig.ALLOW_REFUND)
  			{
 -				player.getInventory().transferItem(ItemProcessType.TRANSFER, i.getObjectId(), i.getCount(), player.getRefund(), player, merchant);
-+				// L2Hub: вещь изъять не удалось (ушла из сумки в другом потоке) — за неё не платим.
-+				if (player.getInventory().transferItem(ItemProcessType.TRANSFER, i.getObjectId(), i.getCount(), player.getRefund(), player, merchant) == null)
++				// L2Hub: transferItem молча урезает количество до остатка. Стопку мог уменьшить другой поток, поэтому остаток сверяем
++				// под монитором вещи: его держат все списания. Не хватает или вещь не изъята — строка не продана, за неё не платим.
++				synchronized (item)
 +				{
-+					totalPrice -= price * i.getCount();
++					if ((item.getCount() < i.getCount()) || (player.getInventory().transferItem(ItemProcessType.TRANSFER, i.getObjectId(), i.getCount(), player.getRefund(), player, merchant) == null))
++					{
++						totalPrice -= price * i.getCount();
++					}
 +				}
  			}
 -			else
@@ -2096,10 +2537,18 @@ index d2849599b5d0de22cd98d2ada5d578e29a8ef56d..dbd746b3d2836ecab7e475780fd03bbb
  	}
  }
 diff --git a/java/org/l2jmobius/gameserver/network/holders/TradeList.java b/java/org/l2jmobius/gameserver/network/holders/TradeList.java
-index 5d0bffb22d5fe63e933543f2d67c41f10a37e54c..46cbd940e4532b52fbdc2294bfb32c80346fee5b 100644
+index 5d0bffb22d5fe63e933543f2d67c41f10a37e54c..620d685fdd0d6e85a79c2cf99af4a41eb3cf09fa 100644
 --- a/java/org/l2jmobius/gameserver/network/holders/TradeList.java
 +++ b/java/org/l2jmobius/gameserver/network/holders/TradeList.java
-@@ -35,6 +35,9 @@ import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
+@@ -23,6 +23,7 @@ import java.util.Collection;
+ import java.util.List;
+ import java.util.Set;
+ import java.util.concurrent.ConcurrentHashMap;
++import java.util.logging.Level;
+ import java.util.logging.Logger;
+ 
+ import org.l2jmobius.gameserver.config.GeneralConfig;
+@@ -35,6 +36,9 @@ import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
  import org.l2jmobius.gameserver.entity.item.instance.Item;
  import org.l2jmobius.gameserver.entity.itemcontainer.PlayerInventory;
  import org.l2jmobius.gameserver.managers.PunishmentManager;
@@ -2109,7 +2558,7 @@ index 5d0bffb22d5fe63e933543f2d67c41f10a37e54c..46cbd940e4532b52fbdc2294bfb32c80
  import org.l2jmobius.gameserver.network.SystemMessageId;
  import org.l2jmobius.gameserver.network.serverpackets.InventoryUpdate;
  import org.l2jmobius.gameserver.network.serverpackets.StatusUpdate;
-@@ -388,6 +391,7 @@ public class TradeList
+@@ -388,6 +392,7 @@ public class TradeList
  			}
  			
  			// Synchronization order to avoid deadlock.
@@ -2117,7 +2566,7 @@ index 5d0bffb22d5fe63e933543f2d67c41f10a37e54c..46cbd940e4532b52fbdc2294bfb32c80
  			TradeList sync1;
  			TradeList sync2;
  			if (getOwner().getObjectId() > partnerList.getOwner().getObjectId())
-@@ -405,17 +409,27 @@ public class TradeList
+@@ -405,17 +410,27 @@ public class TradeList
  			{
  				synchronized (sync2)
  				{
@@ -2151,7 +2600,7 @@ index 5d0bffb22d5fe63e933543f2d67c41f10a37e54c..46cbd940e4532b52fbdc2294bfb32c80
  					}
  					else
  					{
-@@ -423,6 +437,11 @@ public class TradeList
+@@ -423,6 +438,11 @@ public class TradeList
  					}
  				}
  			}
@@ -2163,7 +2612,122 @@ index 5d0bffb22d5fe63e933543f2d67c41f10a37e54c..46cbd940e4532b52fbdc2294bfb32c80
  		}
  		else
  		{
-@@ -581,8 +600,9 @@ public class TradeList
+@@ -474,7 +494,7 @@ public class TradeList
+ 	 * @param partnerIU
+ 	 * @return
+ 	 */
+-	private boolean TransferItems(Player partner, InventoryUpdate ownerIU, InventoryUpdate partnerIU)
++	private boolean TransferItems(Player partner, InventoryUpdate ownerIU, InventoryUpdate partnerIU, List<Moved> moved)
+ 	{
+ 		for (TradeItem titem : _items)
+ 		{
+@@ -484,11 +504,31 @@ public class TradeList
+ 				return false;
+ 			}
+ 			
+-			final Item newItem = _owner.getInventory().transferItem(ItemProcessType.TRANSFER, titem.getObjectId(), titem.getCount(), partner.getInventory(), _owner, _partner);
++			// L2Hub: transferItem молча урезает количество до остатка. Стопку мог уменьшить другой поток, поэтому остаток сверяем
++			// под монитором вещи: его держат все списания. Не хватает — обмен срывается, переданное возвращает doExchange.
++			final Item newItem;
++			synchronized (oldItem)
++			{
++				final long stock = oldItem.getCount();
++				try
++				{
++					newItem = stock < titem.getCount() ? null : _owner.getInventory().transferItem(ItemProcessType.TRANSFER, titem.getObjectId(), titem.getCount(), partner.getInventory(), _owner, _partner);
++				}
++				catch (RuntimeException e)
++				{
++					// Сорваться могло и то, что идёт уже после передачи: тогда вещь ушла, и её тоже надо вернуть.
++					if ((oldItem.getCount() < stock) || (_owner.getInventory().getItemByObjectId(titem.getObjectId()) != oldItem))
++					{
++						moved.add(new Moved(_owner, partner, oldItem, titem.getCount()));
++					}
++					throw e;
++				}
++			}
+ 			if (newItem == null)
+ 			{
+ 				return false;
+ 			}
++			moved.add(new Moved(_owner, partner, newItem, titem.getCount()));
+ 			
+ 			// Add changes to inventory update packets.
+ 			if (ownerIU != null)
+@@ -519,6 +559,72 @@ public class TradeList
+ 		return true;
+ 	}
+ 	
++	/** L2Hub: переданное в прямом обмене: от кого, кому, вещь или стопка у получателя и сколько в неё ушло. */
++	private record Moved(Player from, Player to, Item item, long count)
++	{
++	}
++	
++	/**
++	 * L2Hub: обмен сорвался на середине — возвращаем переданное, с конца. Если получатель уже успел потратить часть, возвращаем остаток.
++	 * @param moved
++	 */
++	private static void giveBack(List<Moved> moved)
++	{
++		for (int i = moved.size() - 1; i >= 0; i--)
++		{
++			final Moved move = moved.get(i);
++			final PlayerInventory bag = move.to().getInventory();
++			Item item = bag.getItemByObjectId(move.item().getObjectId());
++			if ((item == null) && move.item().isStackable())
++			{
++				item = bag.getItemByItemId(move.item().getId());
++			}
++			
++			long returned = 0;
++			if (item != null)
++			{
++				synchronized (item)
++				{
++					final long count = Math.min(move.count(), item.getCount());
++					if ((count > 0) && (bag.transferItem(ItemProcessType.TRANSFER, item.getObjectId(), count, move.from().getInventory(), move.to(), move.from()) != null))
++					{
++						returned = count;
++					}
++				}
++			}
++			
++			if (returned != move.count())
++			{
++				LOGGER.warning("Trade between " + move.from().getName() + " and " + move.to().getName() + " failed, returned " + returned + " of " + move.count() + " item " + move.item().getId() + ".");
++			}
++		}
++	}
++	
++	/**
++	 * L2Hub: поместится ли адена из этого списка в кошелёк получателя. Mobius молча срезал лишнее при начислении.
++	 * @param receiver
++	 * @return
++	 */
++	private boolean fitsPurse(Player receiver)
++	{
++		long adena = 0;
++		for (TradeItem titem : _items)
++		{
++			if (titem.getItem().getId() == PlayerInventory.ADENA_ID)
++			{
++				adena += titem.getCount();
++			}
++		}
++		
++		if (adena <= (MAX_ADENA - receiver.getAdena()))
++		{
++			return true;
++		}
++		
++		receiver.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
++		return false;
++	}
++	
+ 	/**
+ 	 * @param partner
+ 	 * @return items slots count
+@@ -581,8 +687,9 @@ public class TradeList
  	 * Proceeds with trade
  	 * @param partnerList
  	 */
@@ -2174,18 +2738,46 @@ index 5d0bffb22d5fe63e933543f2d67c41f10a37e54c..46cbd940e4532b52fbdc2294bfb32c80
  		boolean success = false;
  		
  		// Check weight and slots.
-@@ -603,8 +623,8 @@ public class TradeList
+@@ -596,17 +703,33 @@ public class TradeList
+ 			partnerList.getOwner().sendPacket(SystemMessageId.YOUR_INVENTORY_IS_FULL);
+ 			_owner.sendPacket(SystemMessageId.YOUR_INVENTORY_IS_FULL);
+ 		}
+-		else
++		else if (partnerList.fitsPurse(_owner) && fitsPurse(partnerList.getOwner()))
+ 		{
+ 			// Prepare inventory update packet.
+ 			final InventoryUpdate ownerIU = new InventoryUpdate();
  			final InventoryUpdate partnerIU = new InventoryUpdate();
  			
  			// Transfer items
 -			partnerList.TransferItems(_owner, partnerIU, ownerIU);
 -			TransferItems(partnerList.getOwner(), ownerIU, partnerIU);
-+			success = partnerList.TransferItems(_owner, partnerIU, ownerIU)
-+				&& TransferItems(partnerList.getOwner(), ownerIU, partnerIU);
- 			_owner.sendInventoryUpdate(ownerIU);
- 			_partner.sendInventoryUpdate(partnerIU);
+-			_owner.sendInventoryUpdate(ownerIU);
+-			_partner.sendInventoryUpdate(partnerIU);
++			// L2Hub: всё или ничего. Вещи второй стороны уходят первыми, и срыв на вещах первой оставлял её без обмена и без вещей.
++			final List<Moved> moved = new ArrayList<>();
++			try
++			{
++				success = partnerList.TransferItems(_owner, partnerIU, ownerIU, moved)
++					&& TransferItems(partnerList.getOwner(), ownerIU, partnerIU, moved);
++			}
++			catch (RuntimeException e)
++			{
++				LOGGER.log(Level.SEVERE, "Trade between " + _owner.getName() + " and " + _partner.getName() + " failed.", e);
++			}
++			if (success)
++			{
++				_owner.sendInventoryUpdate(ownerIU);
++				_partner.sendInventoryUpdate(partnerIU);
++			}
++			else
++			{
++				giveBack(moved);
++			}
  			
-@@ -619,13 +639,19 @@ public class TradeList
+ 			// The client drops part of the update when the trade window closes, so the full list is sent as well.
+ 			_owner.sendItemList(false);
+@@ -619,13 +742,19 @@ public class TradeList
  			playerSU = new StatusUpdate(_partner);
  			playerSU.addAttribute(StatusUpdate.CUR_LOAD, _partner.getCurrentLoad());
  			_partner.sendPacket(playerSU);
@@ -2209,7 +2801,7 @@ index 5d0bffb22d5fe63e933543f2d67c41f10a37e54c..46cbd940e4532b52fbdc2294bfb32c80
  	}
  	
  	/**
-@@ -634,7 +660,17 @@ public class TradeList
+@@ -634,7 +763,17 @@ public class TradeList
  	 * @param items
  	 * @return int: result of trading. 0 - ok, 1 - canceled (no adena), 2 - failed (item error)
  	 */
@@ -2228,7 +2820,7 @@ index 5d0bffb22d5fe63e933543f2d67c41f10a37e54c..46cbd940e4532b52fbdc2294bfb32c80
  	{
  		if (_locked)
  		{
-@@ -753,6 +789,24 @@ public class TradeList
+@@ -753,18 +892,67 @@ public class TradeList
  			return 1;
  		}
  		
@@ -2236,6 +2828,12 @@ index 5d0bffb22d5fe63e933543f2d67c41f10a37e54c..46cbd940e4532b52fbdc2294bfb32c80
 +		{
 +			final long payment = totalPrice;
 +			return PhantomPrivateStore.settle(this, player, items, false, payment, () -> finishPurchase(player, items, payment) == 0) ? 0 : 1;
++		}
++		// L2Hub: продавцу с почти полным кошельком Mobius молча срезал выручку. Защищённая лавка проверяет предел сама.
++		if (ownerInventory.getAdena() > (MAX_ADENA - totalPrice))
++		{
++			_owner.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
++			return 1;
 +		}
 +		try (var ticket = PhantomStoreSafety.transfer(player, _owner))
 +		{
@@ -2253,15 +2851,67 @@ index 5d0bffb22d5fe63e933543f2d67c41f10a37e54c..46cbd940e4532b52fbdc2294bfb32c80
  		if (!playerInventory.reduceAdena(ItemProcessType.BUY, totalPrice, player, _owner))
  		{
  			player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
-@@ -762,7 +816,6 @@ public class TradeList
+ 			return 1;
+ 		}
+ 		
++		// L2Hub: деньги взяты. Продавцу платим за переданное, остаток возвращаем покупателю — в том числе при исключении посреди
++		// передачи, например при сборке пакета.
++		final long[] sold = new long[1];
++		try
++		{
++			return handOver(player, items, adenaItem, sold);
++		}
++		finally
++		{
++			ownerInventory.addAdena(ItemProcessType.SELL, sold[0], _owner, player);
++			playerInventory.addAdena(ItemProcessType.REFUND, totalPrice - sold[0], player, _owner);
++		}
++	}
++
++	/** Передача корзины покупателю. sold — сколько причитается продавцу. */
++	private int handOver(Player player, Set<RequestTrade> items, Item adenaItem, long[] sold)
++	{
++		final PlayerInventory ownerInventory = _owner.getInventory();
++		final PlayerInventory playerInventory = player.getInventory();
++		
  		// Prepare inventory update packets.
  		final InventoryUpdate ownerIU = new InventoryUpdate();
  		final InventoryUpdate playerIU = new InventoryUpdate();
 -		final Item adenaItem = playerInventory.getAdenaInstance();
- 		playerIU.addItem(adenaItem);
- 		ownerInventory.addAdena(ItemProcessType.SELL, totalPrice, _owner, player);
+-		playerIU.addItem(adenaItem);
+-		ownerInventory.addAdena(ItemProcessType.SELL, totalPrice, _owner, player);
++		if (adenaItem != null)
++		{
++			playerIU.addItem(adenaItem);
++		}
++		else // Адена пришла в пустой кошелёк между чтением и оплатой.
++		{
++			player.sendItemList(false);
++		}
  		
-@@ -856,13 +909,35 @@ public class TradeList
+ 		// ownerIU.addItem(ownerInventory.getAdenaInstance());
+ 		boolean ok = true;
+@@ -788,9 +976,18 @@ public class TradeList
+ 			}
+ 			
+ 			// Proceed with item transfer.
+-			final Item newItem = ownerInventory.transferItem(ItemProcessType.TRANSFER, item.getObjectId(), item.getCount(), playerInventory, _owner, player);
++			// L2Hub: transferItem молча урезает количество до остатка. Стопку мог уменьшить другой поток, поэтому остаток сверяем
++			// под монитором вещи: его держат все списания. Строка оплачена до передачи: оборвись она исключением, деньги не пропадут.
++			final long rowPrice = item.getCount() * item.getPrice();
++			sold[0] += rowPrice;
++			final Item newItem;
++			synchronized (oldItem)
++			{
++				newItem = oldItem.getCount() < item.getCount() ? null : ownerInventory.transferItem(ItemProcessType.TRANSFER, item.getObjectId(), item.getCount(), playerInventory, _owner, player);
++			}
+ 			if (newItem == null)
+ 			{
++				sold[0] -= rowPrice;
+ 				ok = false;
+ 				break;
+ 			}
+@@ -856,13 +1053,50 @@ public class TradeList
  	 * @param items
  	 * @return : boolean true if success
  	 */
@@ -2295,9 +2945,113 @@ index 5d0bffb22d5fe63e933543f2d67c41f10a37e54c..46cbd940e4532b52fbdc2294bfb32c80
 +
 +	private boolean finishSale(Player player, RequestTrade[] items)
 +	{
++		// L2Hub: взятое у скупщика за переданное уходит продавцу при любом исходе, в том числе при исключении при сборке пакета.
++		final long[] sold = new long[1];
++		try
++		{
++			return handOver(player, items, sold);
++		}
++		finally
++		{
++			player.getInventory().addAdena(ItemProcessType.SELL, sold[0], player, _owner);
++		}
++	}
++
++	/** Передача вещей скупщику с оплатой каждой строки. sold — сколько причитается продавцу. */
++	private boolean handOver(Player player, RequestTrade[] items, long[] sold)
++	{
  		boolean ok = false;
  		
  		final PlayerInventory ownerInventory = _owner.getInventory();
+@@ -871,6 +1105,7 @@ public class TradeList
+ 		// Prepare inventory update packet.
+ 		final InventoryUpdate ownerIU = new InventoryUpdate();
+ 		final InventoryUpdate playerIU = new InventoryUpdate();
++		Item adenaItem = null;
+ 		long totalPrice = 0;
+ 		for (RequestTrade item : items)
+ 		{
+@@ -918,7 +1153,16 @@ public class TradeList
+ 				break;
+ 			}
+ 			
+-			if (ownerInventory.getAdena() < _totalPrice)
++			// L2Hub: выручка не поместится в предел адены продавца. За прежние строки рассчитываемся.
++			if (playerInventory.getAdena() > (MAX_ADENA - _totalPrice))
++			{
++				player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
++				break;
++			}
++			
++			// L2Hub: за прежние строки у скупщика уже взято.
++			final long rowPrice = _totalPrice - totalPrice;
++			if (ownerInventory.getAdena() < rowPrice)
+ 			{
+ 				continue;
+ 			}
+@@ -947,7 +1191,7 @@ public class TradeList
+ 			if (oldItem.getId() != item.getItemId())
+ 			{
+ 				PunishmentManager.handleIllegalPlayerAction(player, player + " is cheating with sell items", GeneralConfig.DEFAULT_PUNISH);
+-				return false;
++				break; // L2Hub: за уже переданные строки рассчитываемся.
+ 			}
+ 			
+ 			if (!oldItem.isTradeable())
+@@ -955,10 +1199,27 @@ public class TradeList
+ 				continue;
+ 			}
+ 			
++			// L2Hub: плату берём у скупщика до передачи: к концу списка его адену мог потратить другой поток. Стопку для пакета
++			// запоминаем до списания: потраченная целиком уходит из инвентаря.
++			adenaItem = ownerInventory.getAdenaInstance();
++			if ((rowPrice > 0) && !ownerInventory.reduceAdena(ItemProcessType.BUY, rowPrice, _owner, player))
++			{
++				continue;
++			}
++			sold[0] = _totalPrice;
++			
+ 			// Proceed with item transfer.
+-			final Item newItem = playerInventory.transferItem(ItemProcessType.TRANSFER, objectId, item.getCount(), ownerInventory, player, _owner);
++			// L2Hub: остаток сверяем под монитором вещи, как при продаже из лавки. Не передали — плату возвращаем.
++			final Item newItem;
++			synchronized (oldItem)
++			{
++				newItem = oldItem.getCount() < item.getCount() ? null : playerInventory.transferItem(ItemProcessType.TRANSFER, objectId, item.getCount(), ownerInventory, player, _owner);
++			}
+ 			if (newItem == null)
+ 			{
++				sold[0] = totalPrice;
++				ownerInventory.addAdena(ItemProcessType.REFUND, rowPrice, _owner, player);
++				_owner.sendItemList(false);
+ 				continue;
+ 			}
+ 			
+@@ -1017,18 +1278,14 @@ public class TradeList
+ 		
+ 		if (totalPrice > 0)
+ 		{
+-			// Transfer adena
+-			if (totalPrice > ownerInventory.getAdena())
++			if (adenaItem != null)
+ 			{
+-				// should not happens, just a precaution
+-				return false;
++				ownerIU.addItem(adenaItem);
++			}
++			else // Адена пришла в пустой кошелёк между чтением и оплатой.
++			{
++				_owner.sendItemList(false);
+ 			}
+-			
+-			final Item adenaItem = ownerInventory.getAdenaInstance();
+-			ownerInventory.reduceAdena(ItemProcessType.BUY, totalPrice, _owner, player);
+-			ownerIU.addItem(adenaItem);
+-			playerInventory.addAdena(ItemProcessType.SELL, totalPrice, player, _owner);
+-			playerIU.addItem(playerInventory.getAdenaInstance());
+ 		}
+ 		
+ 		if (ok)
 diff --git a/java/org/l2jmobius/gameserver/network/serverpackets/FakePlayerInfo.java b/java/org/l2jmobius/gameserver/network/serverpackets/FakePlayerInfo.java
 index ec70981fd41b0f2cf932669be3f5b3e4c9bda50d..814fe369231de1c8217ac688aa6d6bd889506da9 100644
 --- a/java/org/l2jmobius/gameserver/network/serverpackets/FakePlayerInfo.java

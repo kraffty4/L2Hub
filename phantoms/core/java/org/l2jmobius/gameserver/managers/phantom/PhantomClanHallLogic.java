@@ -26,6 +26,14 @@ interface PhantomClanHallLogic
 	void town(Player player, PhantomTemplate template, List<String> done);
 
 	/**
+	 * @return есть что внести в казну: ради этого стоит дойти до кладовщика
+	 */
+	default boolean owes(Player player, PhantomTemplate template)
+	{
+		return false;
+	}
+
+	/**
 	 * @return для {@code .clans}: что с холлом у клана, с запятой впереди; пусто — нечего сказать
 	 */
 	String note(Clan clan);

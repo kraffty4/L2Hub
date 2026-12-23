@@ -222,9 +222,9 @@
         ${p.tuning ? worldCard(ctx, p) + enchantCard(ctx, p) + botsCard(ctx, p) + ratesCard(ctx, p) : ''}
         <div class="card"><h3>Мир</h3><div class="w-kv">
           ${w.exists ? `<span>Игроков</span><span>${w.players ?? '—'}</span><span>Ботов</span><span>${w.bots ?? '—'}</span><span>База мира</span><span>${mb(w.size)}</span>` : '<span>Мир</span><span>ещё не создан</span>'}
-        </div><div class="w-muted" style="font-size:12.5px;margin-top:8px">Сохранения мира — в «Сервисе», лаунчер снимает их сам перед каждым запуском.</div></div>
+        </div><div class="w-muted" style="font-size:12.5px;margin-top:8px">Сохранения мира — во вкладке «Бэкапы», лаунчер снимает их сам перед каждым запуском.</div></div>
         <div class="card"><h3>Вайп</h3>
-          <div class="w-t2" style="font-size:13px;line-height:1.5;margin-bottom:8px">Стереть персонажей и аккаунты — их же кодом, как в их лаунчере. Перед вайпом лаунчер снимет сохранение мира: откатить можно в «Сервисе».</div>
+          <div class="w-t2" style="font-size:13px;line-height:1.5;margin-bottom:8px">Стереть персонажей и аккаунты — их же кодом, как в их лаунчере. Перед вайпом лаунчер снимет сохранение мира: откатить можно во вкладке «Бэкапы».</div>
           <div class="row2">${scopes}</div>
           ${p.wipeBlocker ? `<div class="w-muted" style="font-size:12.5px;margin-top:6px">${esc(p.wipeBlocker)}</div>` : ''}
         </div>
@@ -323,7 +323,7 @@
     $('l2sUpdGo').onclick = async () => {
       const u = U[ctx.chron];
       const ok = await askModal({ title: 'Обновить L2Solo?', ok: 'Обновить',
-        body: `<p>Новых коммитов у авторов: <b>${u.behind}</b>. Перед обновлением лаунчер снимет сохранение мира «перед обновлением» — откатить можно в «Сервисе».</p>` });
+        body: `<p>Новых коммитов у авторов: <b>${u.behind}</b>. Перед обновлением лаунчер снимет сохранение мира «перед обновлением» — откатить можно во вкладке «Бэкапы».</p>` });
       if (!ok) return;
       delete U[ctx.chron];
       await call(api.l2solo_update(ctx.chron));
@@ -358,7 +358,7 @@
       if (!pre.ok) return toast(pre.error, true);
       const ok = await askModal({ title: `Вайп: ${esc(p.wipeScopes[scope])}?`, ok: 'Вайпнуть',
         body: `<p>В ${esc(ctx.name)} сотрутся персонажей <b>${pre.characters}</b> и аккаунтов <b>${pre.accounts}</b>.</p>
-          <p class="w-muted" style="font-size:13px">Перед вайпом лаунчер снимет сохранение мира «перед вайпом» — откатить можно в «Сервисе», только у выключенного сервера.</p>` });
+          <p class="w-muted" style="font-size:13px">Перед вайпом лаунчер снимет сохранение мира «перед вайпом» — откатить можно во вкладке «Бэкапы», только у выключенного сервера.</p>` });
       if (!ok) return;
       await call(api.l2solo_wipe(ctx.chron, scope, scope));
     }));

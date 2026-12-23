@@ -1,5 +1,6 @@
 """Ожидание дел в городе. Настоящий выбор места и фрагменты тика без запущенного сервера."""
 import os
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -46,7 +47,11 @@ class TownStopsTest(unittest.TestCase):
         wake = manager[begin:manager.index("\t\t\t\tif (hunter.entryProtected)", begin)]
         begin = manager.index("\t\tif (!hunter.choresDone)", manager.index("private void town("))
         wait = manager[begin:manager.index("\t\t\thunter.choresDone = true;", begin)]
+        begin = manager.index("\t\t\tfinal boolean stocked =")
+        settle = manager[begin:manager.index("\t\t\ttownTask(hunter, player, now);", begin)]
+        walked, stock = re.search(r"hunter\.unsold, (walked), (.+?)\)\);", manager[begin:]).groups()
         program = (WORLD.replace("/* подъём */", wake).replace("/* ожидание */", wait)
+                   .replace("/* итог похода */", settle + f"return new boolean[] {{ {walked}, {stock} }};")
                    + stops[stops.index("final class PhantomTownStop"):])
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "Check.java"
@@ -59,6 +64,7 @@ WORLD = """
 import java.lang.ref.WeakReference;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BooleanSupplier;
 
 class Check {
     static final long TOWN_TASK_TTL=60000;
@@ -222,12 +228,82 @@ class Check {
         var job=new PhantomTownStop.Shopping(null,Map.of(),"A; sword",null,List.of("bought Sword"));
         assert job.fulfilled();
         assert !new PhantomTownStop.Shopping(null,Map.of(),"A",null,job.receipts()).fulfilled();
+        together();
+        results();
     }
+
+    // HunterTownStops вместе с походом к торговцам: сначала дела, потом остановка, к концу срока охотник стоит на ногах.
+    static void together() {
+        PhantomHuntersConfig.HUNTER_TOWN_STOPS=true;
+        World.npcs=List.of(new Warehouse());
+        int visits=PhantomCompat.visits, payments=PhantomCompat.payments, trips=PhantomCompat.trips;
+        Player p=new Player(); Hunter h=new Hunter(); h.phaseUntil=40000;
+        tick(h,p,0); assert p.to.x==500;
+        p.arrive(); tick(h,p,4000); assert p.to.x==900 && p.wanders==0;
+        p.arrive(); tick(h,p,8000);
+        assert PhantomCompat.visits==visits+1 && p.moves==3 && p.wanders==0 : "после дел — остановка";
+        p.arrive(); tick(h,p,14000); assert p.sitting;
+        tick(h,p,35000); assert !p.sitting && !h.choresDone;
+        tick(h,p,40000); assert h.choresDone && PhantomCompat.payments==payments+1 && PhantomCompat.trips==trips+1;
+        // Поход занял всё отведённое время: отдыха нет, срок не продлевается.
+        p=new Player(); h=new Hunter();
+        tick(h,p,0); p.arrive(); tick(h,p,10000); p.arrive(); tick(h,p,21000); tick(h,p,22000);
+        assert h.choresDone && p.moves==2 && !p.sitting;
+        // Места для остановки нет: обычная прогулка вместо столба. То же без ключа остановок.
+        for (int key=0; key<2; key++) {
+            PhantomHuntersConfig.HUNTER_TOWN_STOPS=key==0;
+            p=new Player(); h=new Hunter(); h.phaseUntil=40000;
+            tick(h,p,0); p.arrive(); tick(h,p,4000); p.arrive(); PhantomCompat.mode=1; tick(h,p,8000); tick(h,p,10000);
+            assert p.wanders>0 && p.moves==2 && !h.choresDone;
+            PhantomCompat.mode=0;
+        }
+        PhantomHuntersConfig.HUNTER_TOWN_STOPS=true;
+        // В пати остановок нет, а прогулка остаётся.
+        p=new Player(); p.party=true; h=new Hunter(); tick(h,p,0);
+        assert h.townStop==null && p.wanders==1;
+        // Бой сорвал поход: дела не оформлены, отдых — когда всё стихло.
+        visits=PhantomCompat.visits;
+        p=new Player(); h=new Hunter(); h.phaseUntil=40000; tick(h,p,0);
+        p.combat=true; tick(h,p,2000); assert !h.townStop.walking(2000);
+        p.combat=false; p.moving=false; tick(h,p,4000);
+        assert p.moves==2 && PhantomCompat.visits==visits && !h.choresDone;
+        // Застрял по дороге: пересчёт с другой целью, а не конец похода. Пересчитывать нечего — конец.
+        PhantomHuntersConfig.HUNTER_TOWN_STOPS=false;
+        for (int spare=0; spare<2; spare++) {
+            PhantomCompat.spare=spare;
+            p=new Player(); h=new Hunter(); tick(h,p,0); p.moving=false;
+            tick(h,p,4000); assert p.moves==1 && h.townStop.walking(4000);
+            tick(h,p,6000); assert p.moves==1+spare && h.townStop.walking(6000)==(spare==1);
+        }
+        PhantomCompat.spare=0;
+    }
+
+    // Что остаётся после похода: сам ли сделал покупки и дела со складом. Второй раз их не делаем.
+    static boolean[] after(boolean stall, boolean keeper, boolean key, String... receipts) {
+        PhantomHuntersConfig.HUNTER_TOWN_WAREHOUSE=key;
+        Hunter hunter=new Hunter(); Player player=new Player();
+        hunter.shopping=new PhantomTownStop.Shopping(null,Map.of(),null,null,new ArrayList<>(List.of(receipts)));
+        if (stall) hunter.shopping.arrived();
+        if (keeper) hunter.shopping.keeper();
+        return new Object() {boolean[] run() {
+            /* итог похода */
+        }}.run();
+    }
+    static void results() {
+        assert Arrays.equals(after(true,false,false,"sale 5"), new boolean[]{true,true});
+        assert Arrays.equals(after(true,false,true,"sale 5"), new boolean[]{true,false}) : "не дошёл до склада — до следующего визита";
+        assert Arrays.equals(after(true,true,true,"sale 5"), new boolean[]{true,false});
+        assert Arrays.equals(after(false,false,false,"Sword"), new boolean[]{false,true}) : "получил набор, а до лавок не дошёл: без расходников не уходит";
+        assert Arrays.equals(after(false,true,true,"склад"), new boolean[]{false,false}) : "взнос второй раз не вносит";
+        assert Arrays.equals(after(false,false,true), new boolean[]{false,true});
+    }
+    static java.util.logging.Logger LOGGER=java.util.logging.Logger.getAnonymousLogger();
 }
 class Rnd {static int get(int n){return 0;}}
-class PhantomHuntersConfig {static boolean HUNTER_TOWN_STOPS, HUNTER_AUGMENT, HUNTER_TOWN_ERRANDS;}
+class PhantomHuntersConfig {static boolean HUNTER_TOWN_STOPS, HUNTER_AUGMENT, HUNTER_TOWN_ERRANDS, HUNTER_TOWN_WAREHOUSE;}
 enum Phase {TOWN, HUNT}
 class PhantomTemplate {}
+class PhantomCraftChain {static PhantomCraftChain getInstance(){return new PhantomCraftChain();}boolean visit(Player p,PhantomTemplate t,long now){return false;}}
 enum Decision {BUY, SELL}
 class Choice {long at; Decision decision; String arg;}
 class Hunter {
@@ -261,7 +337,7 @@ class Merchant extends Npc {Merchant(){super(null);}}
 class Teleporter extends Merchant {}
 class Player extends Location {
     Location to;
-    boolean moving, sitting, combat, danger, casting, teleporting;
+    boolean party, moving, sitting, combat, danger, casting, teleporting;
     int wanders, moves, scans;
     Player(){super(0,0,0);}
     Player getAI(){return this;}
@@ -284,7 +360,8 @@ class Player extends Location {
     boolean isMovementDisabled(){return false;}
     boolean isInDuel(){return false;}
     boolean isInOlympiadMode(){return false;}
-    boolean isInParty(){return false;}
+    boolean isInParty(){return party;}
+    String getName(){return "Hunter";}
     boolean isMounted(){return false;}
 }
 class World {
@@ -300,6 +377,7 @@ class PhantomCompat {
     static int visits;
     static int payments;
     static int trips;
+    static int spare;
     static PhantomTownStop.Errand townErrands(Player p, PhantomTownStop.Shopping job){
         trips++;
         return gemTrip(p);
@@ -307,6 +385,7 @@ class PhantomCompat {
     static PhantomTownStop.Errand gemTrip(Player p){
         return new PhantomTownStop.Errand(){
             int step;
+            public boolean reroute(Player who){if(spare==0)return false;step=0;return true;}
             public Location next(Player who){
                 if(step++==0) return new Location(500,0,0);
                 if(step==2){payments++;return new Location(900,0,0);}

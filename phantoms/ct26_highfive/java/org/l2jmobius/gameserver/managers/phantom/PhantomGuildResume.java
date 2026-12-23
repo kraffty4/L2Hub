@@ -13,7 +13,7 @@ import org.l2jmobius.gameserver.mechanics.script.Quest;
 import org.l2jmobius.gameserver.mechanics.script.QuestState;
 import org.l2jmobius.gameserver.mechanics.script.State;
 
-/** Вход охотника минует EnterWorld. Загружаем только Q216, без событий входа остальных скриптов и без записи в БД. */
+/** Вход охотника минует EnterWorld. Загружаем только один квест (Q216, Q618), без событий входа остальных скриптов и без записи в БД. */
 final class PhantomGuildResume
 {
 	private PhantomGuildResume()
@@ -50,7 +50,7 @@ final class PhantomGuildResume
 		final String name = rows.remove("<state>");
 		if ((name == null) || !name.equals(State.getStateName(State.getStateId(name))))
 		{
-			throw new SQLException("Q216: invalid quest state");
+			throw new SQLException(quest.getName() + ": invalid quest state");
 		}
 		final QuestState result = new QuestState(quest, player, State.getStateId(name));
 		rows.forEach(result::setInternal);

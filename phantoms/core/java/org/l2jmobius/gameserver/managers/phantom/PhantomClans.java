@@ -105,7 +105,7 @@ public final class PhantomClans
 		}
 
 		PhantomCompat.joinClan(requestor, phantom, pledgeType);
-		ThreadPool.execute(phantom::storeMe);
+		ThreadPool.execute(() -> PhantomCompat.store(phantom));
 		// Приветствие — в клан-чат: его видят все соклановцы в сети.
 		PhantomChat.getInstance().clanEvent(phantom, requestor, clan, "CLAN_JOIN", answer.what, answer.fallback, SAY_GAP);
 	}
@@ -127,7 +127,7 @@ public final class PhantomClans
 		{
 			return false;
 		}
-		ThreadPool.execute(phantom::storeMe);
+		ThreadPool.execute(() -> PhantomCompat.store(phantom));
 		PhantomChat.getInstance().clanEvent(phantom, requestor, clan, "CLAN_JOIN", "ты сам подал заявку в клан «" + clan.getName() + "», и " + PhantomHunterManager.describe(requestor) + " тебя принял: поздоровайся с кланом, скажи, что качаться будешь сам, а на рейды пусть зовут", "всем привет) спасибо что взяли. качаюсь сам, на рб зовите", SAY_GAP);
 		return phantom.getClan() == clan;
 	}
@@ -172,7 +172,7 @@ public final class PhantomClans
 			PhantomCompat.leaveClan(phantom);
 			// Уходит к другу — штраф на вступление не нужен.
 			phantom.setClanJoinExpiryTime(0);
-			ThreadPool.execute(phantom::storeMe);
+			ThreadPool.execute(() -> PhantomCompat.store(phantom));
 			LOGGER.info(getClass().getSimpleName() + ": " + phantom.getName() + " leaves hunter clan " + own.getName() + " for " + requestor.getName() + "'s clan " + clan.getName() + String.format(Locale.ROOT, " (gratitude %.1f of %.1f).", gratitude, need));
 			PhantomNews.post("clan", PhantomSpeech.format(template.isFemale() ? "%s ушла из клана пешек «%s» в клан «%s» к %s" : "%s ушёл из клана пешек «%s» в клан «%s» к %s", phantom.getName(), own.getName(), clan.getName(), requestor.getName()), phantom.getName(), phantom);
 			return false;
@@ -255,7 +255,7 @@ public final class PhantomClans
 			}
 			PhantomCompat.leaveClan(hunter);
 		}
-		ThreadPool.execute(hunter::storeMe);
+		ThreadPool.execute(() -> PhantomCompat.store(hunter));
 		LOGGER.info(getClass().getSimpleName() + ": " + hunter.getName() + " leaves clan " + clan.getName() + ": " + player.getName() + " is an enemy now.");
 		PhantomStories.leftClan(hunter, clan, player);
 		PhantomChat.getInstance().clanEvent(hunter, player, clan, "CLAN_LEAVE", PhantomHunterManager.describe(player) + " из твоего клана «" + clan.getName() + "» стал твоим врагом, и ты уходишь из клана — скажи соклановцам коротко, почему", PhantomSpeech.format("всё, я из клана. с %s в одном клане не буду", player.getName()), SAY_GAP);

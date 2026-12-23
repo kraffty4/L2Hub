@@ -164,6 +164,8 @@ public class PhantomTemplate
 	private boolean _reserve;
 	private List<Body> _bodies = List.of();
 	private Profession _profession;
+	/** Основной герой того же человека (раздел 4.188): характер берётся у него. */
+	private volatile PhantomTemplate _person;
 
 	record Profession(String key, String race, String group, String russian, String english)
 	{
@@ -172,6 +174,11 @@ public class PhantomTemplate
 	Profession getProfession()
 	{
 		return _profession;
+	}
+
+	void setPerson(PhantomTemplate person)
+	{
+		_person = person;
 	}
 
 	void setProfession(Profession profession)
@@ -238,7 +245,8 @@ public class PhantomTemplate
 	 */
 	public float getSocial()
 	{
-		return _social;
+		final PhantomTemplate person = _person;
+		return person == null ? _social : person._social;
 	}
 
 	/**
@@ -246,7 +254,8 @@ public class PhantomTemplate
 	 */
 	public float getTemper()
 	{
-		return _temper;
+		final PhantomTemplate person = _person;
+		return person == null ? _temper : person._temper;
 	}
 
 	void setTemper(float temper)
@@ -259,7 +268,8 @@ public class PhantomTemplate
 	 */
 	public float getRisk()
 	{
-		return _risk;
+		final PhantomTemplate person = _person;
+		return person == null ? _risk : person._risk;
 	}
 
 	void setRisk(float risk)
@@ -298,7 +308,7 @@ public class PhantomTemplate
 	 */
 	public boolean isCautious()
 	{
-		return _risk <= 0.75f;
+		return getRisk() <= 0.75f;
 	}
 
 	/**
@@ -306,7 +316,7 @@ public class PhantomTemplate
 	 */
 	public boolean isReckless()
 	{
-		return _risk >= 1.25f;
+		return getRisk() >= 1.25f;
 	}
 
 	/**

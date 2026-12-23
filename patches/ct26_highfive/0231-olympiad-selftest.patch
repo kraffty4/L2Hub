@@ -172,7 +172,7 @@ index 0000000..811156a
 +			pool.remove(player);
 +			player.setNoble(true);
 +			final Fighter fighter = new Fighter(player, kind);
-+			if (PhantomCompat.olympiadRegister(player))
++			if (PhantomCompat.olympiadRegister(player, false))
 +			{
 +				FIGHTERS.add(fighter);
 +				taken++;

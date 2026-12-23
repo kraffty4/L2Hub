@@ -138,7 +138,7 @@ final class PhantomClassCombos
 	 */
 	static List<Skill> order(Player player, List<Skill> attacks)
 	{
-		return PhantomHuntersConfig.HUNTER_CLASS_COMBOS ? order(player, attacks, mastery(player)) : attacks;
+		return PhantomStyle.learned(player, PhantomHuntersConfig.HUNTER_CLASS_COMBOS ? order(player, attacks, mastery(player)) : attacks);
 	}
 
 	static List<Skill> order(Player player, List<Skill> attacks, Mastery mastery)

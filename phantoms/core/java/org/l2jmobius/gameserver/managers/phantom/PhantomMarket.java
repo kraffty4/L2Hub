@@ -14,6 +14,7 @@ import org.l2jmobius.gameserver.entity.World;
 import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.actor.enums.player.PrivateStoreType;
 import org.l2jmobius.gameserver.entity.item.ItemTemplate;
+import org.l2jmobius.gameserver.entity.item.enums.BodyPart;
 import org.l2jmobius.gameserver.entity.item.instance.Item;
 import org.l2jmobius.gameserver.entity.itemcontainer.Inventory;
 import org.l2jmobius.gameserver.network.holders.RequestTrade;
@@ -75,9 +76,14 @@ final class PhantomMarket
 	 * @param price сколько даёт
 	 * @param shopPrice цена в магазине — для лога
 	 * @param name название
+	 * @param count сколько штук
 	 */
-	record Order(int itemId, long price, long shopPrice, String name)
+	record Order(int itemId, long price, long shopPrice, String name, long count)
 	{
+		Order(int itemId, long price, long shopPrice, String name)
+		{
+			this(itemId, price, shopPrice, name, 1);
+		}
 	}
 
 	private PhantomMarket()
@@ -180,9 +186,11 @@ final class PhantomMarket
 		}
 
 		final double rates = rateFactor();
+		final int promised = PhantomCraftChain.promised(buyer); // эту вещь ему делают на заказ
 		Offer best = null;
 		long bestValue = 0;
 		double bestRank = 1;
+		long bestAsking = 0; // цена с поправкой на доброе имя продавца
 		for (Player seller : World.getPlayers())
 		{
 			if ((seller == buyer) || (seller.getPrivateStoreType() != PrivateStoreType.SELL) || (seller.calculateDistance2D(GIRAN_SQUARE) > MARKET_RANGE))
@@ -190,7 +198,7 @@ final class PhantomMarket
 				continue;
 			}
 
-			if (PhantomWallet.careful() && (seller.getSellList().isPackaged() || seller.getSellList().isLocked()))
+			if ((PhantomWallet.careful() && (seller.getSellList().isPackaged() || seller.getSellList().isLocked())) || PhantomRepute.shuns(buyer, seller, PhantomReputeModel.Kind.TRADE))
 			{
 				continue;
 			}
@@ -198,19 +206,20 @@ final class PhantomMarket
 			for (TradeItem trade : seller.getSellList().getItems())
 			{
 				final Item item = seller.getInventory().getItemByObjectId(trade.getObjectId());
-				if ((item == null) || (trade.getPrice() > free) || (trade.getPrice() > priceCeiling(item.getTemplate().getReferencePrice(), phantom, rates)))
+				if ((item == null) || PhantomMarketDeals.taken(seller, seller.getSellList(), trade.getObjectId(), item.getId(), 1) || (trade.getPrice() > free) || (trade.getPrice() > priceCeiling(item.getTemplate().getReferencePrice(), phantom, rates)))
 				{
 					continue;
 				}
-				final double rank = PhantomHunterOutfit.upgradeRank(buyer, item);
+				final double rank = (promised >= 0) && (BodyPart.getPaperdollIndex(item.getTemplate().getBodyPart()) == promised) ? 0 : PhantomHunterOutfit.upgradeRank(buyer, item);
 				if ((rank < bestRank) || !PhantomWallet.fits(buyer, seller, item, trade.getPrice(), free, true))
 				{
 					continue;
 				}
 
 				final long value = item.getTemplate().getReferencePrice();
-				if ((rank > bestRank) || (value > bestValue) || (PhantomWallet.careful() && (value == bestValue) && (best != null) && (trade.getPrice() < best.price())))
+				if ((rank > bestRank) || (value > bestValue) || ((PhantomWallet.careful() || PhantomRepute.enabled()) && (value == bestValue) && (best != null) && (PhantomRepute.asking(buyer, seller, trade.getPrice()) < bestAsking)))
 				{
+					bestAsking = PhantomRepute.asking(buyer, seller, trade.getPrice());
 					best = new Offer(seller.getObjectId(), trade.getObjectId(), item.getId(), 1, trade.getPrice(), item.getName(), false);
 					bestValue = value;
 					bestRank = rank;
@@ -256,7 +265,7 @@ final class PhantomMarket
 						continue;
 					}
 					final long count = Math.min(Math.min(item.getCount(), wanted.getCount()), buyer.getAdena() / price);
-					if ((count > 0) && ((count * price) > bestValue))
+					if ((count > 0) && ((count * price) > bestValue) && !PhantomMarketDeals.taken(buyer, buyer.getBuyList(), 0, item.getId(), count))
 					{
 						best = new Offer(buyer.getObjectId(), item.getObjectId(), item.getId(), count, price, item.getName(), true);
 						bestValue = count * price;
@@ -292,6 +301,10 @@ final class PhantomMarket
 		}
 
 		final TradeList list = buyer.getBuyList();
+		if (PhantomMarketDeals.taken(buyer, list, 0, offer.itemId(), offer.count()))
+		{
+			return false;
+		}
 		final long before = seller.getAdena();
 		if (!list.privateStoreSell(seller, new RequestTrade[] { PhantomCompat.requestTrade(offer.objectId(), offer.itemId(), offer.count(), offer.price()) }))
 		{
@@ -308,6 +321,8 @@ final class PhantomMarket
 			buyer.broadcastUserInfo();
 		}
 		PhantomMarketMemory.deal(offer.itemId(), offer.count(), offer.price(), false);
+		PhantomClanTrials.getInstance().onDeal(buyer, offer.itemId(), offer.count() * offer.price());
+		PhantomRepute.dealt(buyer, seller, offer.itemId(), offer.count(), offer.price(), true);
 		LOGGER.info(PhantomMarket.class.getSimpleName() + ": " + seller.getName() + " sold " + offer.name() + (offer.count() > 1 ? " x" + offer.count() : "") + " to " + buyer.getName() + " for " + (seller.getAdena() - before) + "; " + seller.getAdena() + " adena.");
 		return true;
 	}
@@ -330,6 +345,11 @@ final class PhantomMarket
 		if (skin != null)
 		{
 			return skin;
+		}
+		final Order scarce = PhantomScarcity.buyOrder(player);
+		if (scarce != null)
+		{
+			return scarce;
 		}
 		final PhantomHunterOutfit.Want want = PhantomHunterOutfit.want(player, template);
 		final ItemTemplate item = want == null ? null : ItemData.getInstance().getTemplate(want.itemId());
@@ -390,7 +410,7 @@ final class PhantomMarket
 				return false;
 			}
 
-			if (!PhantomWallet.canBuy(buyer, seller, item, price))
+			if (PhantomMarketDeals.taken(seller, list, objectId, itemId, 1) || !PhantomWallet.canBuy(buyer, seller, item, price))
 			{
 				return false;
 			}
@@ -424,6 +444,8 @@ final class PhantomMarket
 		PhantomHunterOutfit.equipBetterDrops(buyer);
 		final boolean phantom = PhantomManager.getInstance().isPhantom(seller);
 		PhantomMarketMemory.deal(offer.itemId(), 1, offer.price(), true, phantom ? rateFactor() : 1, phantom ? PhantomMarketMemory.Origin.PHANTOM : PhantomMarketMemory.Origin.PLAYER);
+		PhantomClanTrials.getInstance().onDeal(seller, offer.itemId(), offer.price());
+		PhantomRepute.dealt(seller, buyer, offer.itemId(), 1, offer.price(), false);
 		LOGGER.info(PhantomMarket.class.getSimpleName() + ": " + buyer.getName() + " bought " + offer.name() + " from " + seller.getName() + " for " + offer.price() + "; " + buyer.getAdena() + " adena.");
 		return true;
 	}

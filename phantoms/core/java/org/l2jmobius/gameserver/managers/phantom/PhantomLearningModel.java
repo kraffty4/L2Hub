@@ -146,6 +146,12 @@ final class PhantomLearningModel
 		return new Lesson(cut(observation.spot, MAX_KEY), action.attempts, action.successes, action.deaths, action.kills, action.score, action.expPerHour, action.adenaPerHour, action.updated);
 	}
 
+	/** Карты под спотом сменились ({@link PhantomRoutes}): всё, что о нём знали, стоит одного наблюдения. */
+	static Lesson doubt(Lesson lesson)
+	{
+		return new Lesson(lesson.key, 1, Math.min(1, lesson.successes), Math.min(1, lesson.deaths), lesson.kills / lesson.attempts, lesson.score / 2, lesson.expPerHour, lesson.adenaPerHour, lesson.updated);
+	}
+
 	private static double average(double before, double weight, double sample)
 	{
 		return ((before * weight) + sample) / (weight + 1);

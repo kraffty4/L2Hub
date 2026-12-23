@@ -122,7 +122,7 @@ final class X10Economy
 	/** Предметы рюкзака отражают сохранённый кошелёк; повторный вход не создаёт вторую награду. */
 	static void syncInventory(Player player)
 	{
-		if (org.l2jmobius.gameserver.managers.phantom.PhantomManager.getInstance().isPhantom(player)) { return; }
+		if (org.l2jmobius.gameserver.managers.phantom.PhantomManager.isPhantomAccount(player)) { return; }
 		synchronized (player)
 		{
 			final long[] amounts = balance(player);

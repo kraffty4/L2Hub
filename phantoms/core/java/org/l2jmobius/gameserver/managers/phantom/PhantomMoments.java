@@ -19,6 +19,7 @@ import org.l2jmobius.gameserver.entity.Location;
 import org.l2jmobius.gameserver.entity.World;
 import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.actor.holders.player.BlockList;
+import org.l2jmobius.gameserver.entity.groups.PartyDistributionType;
 import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
 import org.l2jmobius.gameserver.entity.item.instance.Item;
 import org.l2jmobius.gameserver.entity.itemcontainer.Inventory;
@@ -103,6 +104,11 @@ final class PhantomMoments
 		{ "кто успел, того и тапки", "first come, first served" },
 		{ "рандом так решил, не ко мне вопрос", "the dice decided, take it up with them" },
 		{ "ну упало и упало, чего ты", "it dropped, what do you want" }
+	};
+	private static final String[][] TOOK_SAY =
+	{
+		{ "хоть бы спросил... мне эта вещь тоже нужна. давай лут по очереди?", "you could have asked... I needed that too. loot by turn next time?" },
+		{ "ну ты быстрый. а делиться?", "that was quick. how about sharing?" }
 	};
 	private static final String[][] LEAVE_SAY =
 	{
@@ -544,6 +550,17 @@ final class PhantomMoments
 		final String what = item.getName();
 		if (PhantomNear.getInstance().isLive(player))
 		{
+			// Живой подобрал сам, без дележа: кому вещь была нужна, может и обидеться ({@link PhantomQuarrels}). Друг и пати с дележом — только шутка.
+			final Player hurt = hunters.get(Rnd.get(hunters.size()));
+			if (PhantomQuarrels.enabled() && (player.getParty().getDistributionType() == PartyDistributionType.FINDERS_KEEPERS) && !PhantomRelations.getInstance().isFriend(hurt, player) && (test || (Rnd.get(100) < (FIGHT_CHANCE / 2))))
+			{
+				_fightNext = now + gap();
+				LOGGER.info(getClass().getSimpleName() + ": " + hurt.getName() + " is hurt that " + player.getName() + " took " + what + ".");
+				PhantomRelations.getInstance().record(hurt, player, Kind.LOOT_FIGHT);
+				PhantomQuarrels.getInstance().about(hurt, player, Kind.LOOT_FIGHT, what, item.getTemplate().getReferencePrice());
+				PhantomChat.getInstance().hunterEvent(hurt, player, "LOOT_FIGHT", "твой сосед по пати " + player.getName() + " молча забрал вещь " + what + ", которая была нужна тебе. Скажи ему об этом коротко, вслух, и что лут лучше делить по очереди", pick(TOOK_SAY), SAY_GAP);
+				return;
+			}
 			if (test || (Rnd.get(100) < JOKE_CHANCE))
 			{
 				_fightNext = now + gap();
@@ -553,8 +570,9 @@ final class PhantomMoments
 			}
 			return;
 		}
-		if (!PhantomRelations.isHunter(player) || !PhantomHunterManager.getInstance().isHunting(player))
+		if (!PhantomRelations.isHunter(player) || !PhantomHunterManager.getInstance().isHunting(player) || (PhantomQuarrels.enabled() && PhantomQuarrels.turns(player.getParty())))
 		{
+			// Лут по кругу делили после прошлого спора: обижаться не на что.
 			return;
 		}
 
@@ -567,13 +585,14 @@ final class PhantomMoments
 		}
 		_fightNext = now + gap();
 		_fights++;
-		fight(player, complainer, what, !living && (test || (Rnd.get(100) < LEAVE_CHANCE)));
+		fight(player, complainer, what, item.getTemplate().getReferencePrice(), !living && (test || (Rnd.get(100) < LEAVE_CHANCE)));
 	}
 
-	private void fight(Player looter, Player complainer, String what, boolean leaves)
+	private void fight(Player looter, Player complainer, String what, long worth, boolean leaves)
 	{
 		LOGGER.info(getClass().getSimpleName() + ": " + complainer.getName() + " fights with " + looter.getName() + " over " + what + (leaves ? " and leaves the party." : "."));
 		PhantomRelations.getInstance().record(complainer, looter, Kind.LOOT_FIGHT);
+		PhantomQuarrels.getInstance().about(complainer, looter, Kind.LOOT_FIGHT, what, worth);
 		final PhantomChat chat = PhantomChat.getInstance();
 		chat.hunterEvent(complainer, looter, "LOOT_FIGHT", "ты качаешься в пати с " + looter.getName() + ", и ему досталась вещь " + what + ", которая была нужна тебе. Предъяви ему коротко, вслух", pick(FIGHT_SAY), SAY_GAP);
 		ThreadPool.schedule(() ->

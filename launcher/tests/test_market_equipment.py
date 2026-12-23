@@ -131,6 +131,14 @@ class PhantomMarket {
     static class PhantomHunterOutfit {
         static void equipBetterDrops(Player p) { equips++; }
     }
+    static class PhantomMarketDeals {
+        static boolean held;
+        static boolean taken(Player shop, TradeList list, int object, int item, long count) { return held; }
+    }
+    static class PhantomRepute {
+        static void dealt(Player keeper, Player visitor, int item, long count, long price, boolean buys) { deals += 10; }
+    }
+    static class PhantomClanTrials { static PhantomClanTrials getInstance() { return new PhantomClanTrials(); } void onDeal(Player player, int itemId, long adena) {} }
     static class PhantomMarketMemory {
         enum Origin { PLAYER, PHANTOM }
         static void deal(int id, long n, long price, boolean demand, double rate, Origin origin) {
@@ -156,7 +164,7 @@ class PhantomMarket {
         list.line = new TradeItem(42, item, 100, 1);
     }
     static void sideEffects(int n) {
-        assert deals == n && logs == n && equips == n && closed == n;
+        assert deals == (n * 11) && logs == n && equips == n && closed == n;
     }
     static void reject(String why) {
         assert !buy(a, offer) : why;
@@ -170,6 +178,7 @@ class PhantomMarket {
     }
     public static void main(String[] args) throws Exception {
         init(false); PhantomWallet.allowed = false; stale("budget"); PhantomWallet.allowed = true;
+        init(false); PhantomMarketDeals.held = true; stale("held for a player"); PhantomMarketDeals.held = false;
         init(false); list.line = null; stale("removed");
         init(false); list.line = new TradeItem(42, store.bag.get(42), 101, 1); stale("repriced");
         init(false); list.line = new TradeItem(43, store.bag.get(42), 100, 1); stale("relisted");

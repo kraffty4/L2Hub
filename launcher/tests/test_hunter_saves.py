@@ -137,7 +137,7 @@ class Player {
         Check.written.add(this);
     }
 }
-class PhantomCompat {static void store(Player p) {p.storeMe();}}
+class PhantomCompat {static void store(Player p) {p.storeMe();} static void storePlanned(Player p) {store(p);}}
 class PhantomManager {
     static PhantomManager getInstance() {return new PhantomManager();}
     boolean isPhantom(Player p) {return p.bot;}
