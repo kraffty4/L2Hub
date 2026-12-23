@@ -1,0 +1,16 @@
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/AutoUseTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/AutoUseTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/AutoUseTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/AutoUseTaskManager.java
+@@ -124,6 +124,12 @@
+ 							break ITEMS;
+ 						}
+ 						
++						// Кормом управляет задача питания стража, проверяющая его голод.
++						if ((pet != null) && pet.canEatFoodId(itemId))
++						{
++							continue ITEMS;
++						}
++						
+ 						final Item item = player.getInventory().getItemByItemId(itemId.intValue());
+ 						if (item == null)
+ 						{

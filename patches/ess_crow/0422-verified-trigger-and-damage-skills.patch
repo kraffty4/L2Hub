@@ -1,0 +1,329 @@
+diff --git a/dist/game/data/scripts/handlers/skill/effects/CancelOutsideCasterRange.java b/dist/game/data/scripts/handlers/skill/effects/CancelOutsideCasterRange.java
+--- a/dist/game/data/scripts/handlers/skill/effects/CancelOutsideCasterRange.java
++++ b/dist/game/data/scripts/handlers/skill/effects/CancelOutsideCasterRange.java
+@@ -21,7 +21,7 @@
+ 	@Override
+ 	public boolean onActionTime(Creature effector, Creature effected, Skill skill, Item item)
+ 	{
+-		if ((effector != effected) && (effector.isAlikeDead() || (effector.getInstanceId() != effected.getInstanceId()) ||
++		if ((effector != effected) && (!effector.isSpawned() || effector.isAlikeDead() || (effector.getInstanceId() != effected.getInstanceId()) ||
+ 			!effector.isInsideRadius3D(effected, _range)))
+ 		{
+ 			final var current = effected.getEffectList().getBuffInfoBySkillId(skill.getId());
+diff --git a/dist/game/data/stats/skills/00500-00599.xml b/dist/game/data/stats/skills/00500-00599.xml
+--- a/dist/game/data/stats/skills/00500-00599.xml
++++ b/dist/game/data/stats/skills/00500-00599.xml
+@@ -156,9 +156,9 @@
+ 		<castRange>40</castRange>
+ 		<coolTime>720</coolTime>
+ 		<effectPoint>
+-			<value level="1">-13000</value>
+-			<value level="2">-15000</value>
+-			<value level="3">-20000</value>
++			<value level="1">-11000</value>
++			<value level="2">-13000</value>
++			<value level="3">-15000</value>
+ 		</effectPoint>
+ 		<effectRange>400</effectRange>
+ 		<fanRange>0;0;80;300</fanRange>
+diff --git a/dist/game/data/stats/skills/01300-01399.xml b/dist/game/data/stats/skills/01300-01399.xml
+--- a/dist/game/data/stats/skills/01300-01399.xml
++++ b/dist/game/data/stats/skills/01300-01399.xml
+@@ -4999,21 +4999,34 @@
+ 		</mpConsume>
+ 		<reuseDelay>8000</reuseDelay>
+ 		<effects>
+-			<effect name="MagicalDamageMp">
++			<effect name="MagicalDamage">
+ 				<power>
+-					<value level="1">117</value>
+-					<value level="2">123</value>
+-					<value level="3">128</value>
+-					<value level="4">133</value>
+-					<value level="5">138</value>
+-					<value level="6">143</value>
+-					<value level="7">148</value>
+-					<value level="8">153</value>
+-					<value level="9">157</value>
+-					<value level="10">162</value>
++					<value level="1">78</value>
++					<value level="2">82</value>
++					<value level="3">86</value>
++					<value level="4">89</value>
++					<value level="5">92</value>
++					<value level="6">96</value>
++					<value level="7">99</value>
++					<value level="8">102</value>
++					<value level="9">105</value>
++					<value level="10">108</value>
+ 				</power>
+-				<critical>true</critical>
+-				<criticalLimit>7000</criticalLimit>
++			</effect>
++			<effect name="Mp">
++				<amount>
++					<value level="1">-200</value>
++					<value level="2">-250</value>
++					<value level="3">-300</value>
++					<value level="4">-350</value>
++					<value level="5">-400</value>
++					<value level="6">-500</value>
++					<value level="7">-600</value>
++					<value level="8">-700</value>
++					<value level="9">-800</value>
++					<value level="10">-1000</value>
++				</amount>
++				<mode>DIFF</mode>
+ 			</effect>
+ 		</effects>
+ 	</skill>
+diff --git a/dist/game/data/stats/skills/01600-01699.xml b/dist/game/data/stats/skills/01600-01699.xml
+--- a/dist/game/data/stats/skills/01600-01699.xml
++++ b/dist/game/data/stats/skills/01600-01699.xml
+@@ -1912,14 +1912,14 @@
+ 		<effects>
+ 			<effect name="PhysicalDamage">
+ 				<power>
+-					<value level="1">3692</value>
+-					<value level="2">3744</value>
+-					<value level="3">3795</value>
+-					<value level="4">3845</value>
+-					<value level="5">3897</value>
+-					<value level="6">3948</value>
+-					<value level="7">3999</value>
+-					<value level="8">4050</value>
++					<value level="1">4615</value>
++					<value level="2">4680</value>
++					<value level="3">4743</value>
++					<value level="4">4805</value>
++					<value level="5">4870</value>
++					<value level="6">4935</value>
++					<value level="7">4998</value>
++					<value level="8">5062</value>
+ 					<value level="9">4101</value>
+ 					<value level="10">4152</value>
+ 					<value level="11">4203</value>
+diff --git a/dist/game/data/stats/skills/01800-01899.xml b/dist/game/data/stats/skills/01800-01899.xml
+--- a/dist/game/data/stats/skills/01800-01899.xml
++++ b/dist/game/data/stats/skills/01800-01899.xml
+@@ -1872,17 +1872,18 @@
+ 			</effect>
+ 			<effect name="PhysicalDamage">
+ 				<power>
+-					<value level="1">2300</value>
+-					<value level="2">2700</value>
+-					<value level="3">3100</value>
+-					<value level="4">3500</value>
+-					<value level="5">3900</value>
+-					<value level="6">4300</value>
+-					<value level="7">4700</value>
+-					<value level="8">5100</value>
+-					<value level="9">5500</value>
++					<value level="1">6075</value>
++					<value level="2">6378</value>
++					<value level="3">6506</value>
++					<value level="4">6636</value>
++					<value level="5">6835</value>
++					<value level="6">7040</value>
++					<value level="7">7251</value>
++					<value level="8">7468</value>
++					<value level="9">7692</value>
+ 				</power>
+ 				<overHit>true</overHit>
++				<pDefMod>0.9</pDefMod>
+ 			</effect>
+ 		</effects>
+ 	</skill>
+diff --git a/dist/game/data/stats/skills/45200-45299.xml b/dist/game/data/stats/skills/45200-45299.xml
+--- a/dist/game/data/stats/skills/45200-45299.xml
++++ b/dist/game/data/stats/skills/45200-45299.xml
+@@ -10174,7 +10174,7 @@
+ 					<value level="1">210</value>
+ 					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001">810</value>
+ 					<value fromLevel="1" toLevel="1" fromSubLevel="1002" toSubLevel="1002">1410</value>
+-					<value fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003">2100</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003">2010</value>
+ 				</amount>
+ 				<mode>DIFF</mode>
+ 			</effect>
+diff --git a/dist/game/data/stats/skills/45300-45399.xml b/dist/game/data/stats/skills/45300-45399.xml
+--- a/dist/game/data/stats/skills/45300-45399.xml
++++ b/dist/game/data/stats/skills/45300-45399.xml
+@@ -228,14 +228,14 @@
+ 			<effect name="PhysicalDamage" fromLevel="16" toLevel="25">
+ 				<power>
+ 					<value level="16">6212</value>
+-					<value level="17">6545</value>
+-					<value level="18">6711</value>
+-					<value level="19">6879</value>
+-					<value level="20">6962</value>
+-					<value level="21">7170</value>
+-					<value level="22">7385</value>
+-					<value level="23">7606</value>
+-					<value level="24">7834</value>
++					<value level="17">8181</value>
++					<value level="18">8389</value>
++					<value level="19">8599</value>
++					<value level="20">8703</value>
++					<value level="21">8963</value>
++					<value level="22">9231</value>
++					<value level="23">9508</value>
++					<value level="24">9793</value>
+ 					<value level="25">8069</value>
+ 				</power>
+ 				<criticalChance>15</criticalChance>
+diff --git a/dist/game/data/stats/skills/45400-45499.xml b/dist/game/data/stats/skills/45400-45499.xml
+--- a/dist/game/data/stats/skills/45400-45499.xml
++++ b/dist/game/data/stats/skills/45400-45499.xml
+@@ -500,13 +500,68 @@
+ 		<operateType>P</operateType>
+ 		<magicCriticalRate>5</magicCriticalRate>
+ 		<effects>
+-			<effect name="MagicLampExpRate">
+-				<amount>
+-					<value level="1">5</value>
+-					<value level="2">20</value>
+-					<value level="3">50</value>
++			<effect name="MaxHp">
++				<amount>
++					<value level="1">20</value>
++					<value level="2">50</value>
++					<value level="3">75</value>
+ 					<value level="4">100</value>
+ 				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="PvePhysicalAttackDamageBonus">
++				<amount>
++					<value level="1">0.25</value>
++					<value level="2">0.5</value>
++					<value level="3">0.75</value>
++					<value level="4">1</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PvePhysicalSkillDamageBonus">
++				<amount>
++					<value level="1">0.25</value>
++					<value level="2">0.5</value>
++					<value level="3">0.75</value>
++					<value level="4">1</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PveMagicalSkillDamageBonus">
++				<amount>
++					<value level="1">0.25</value>
++					<value level="2">0.5</value>
++					<value level="3">0.75</value>
++					<value level="4">1</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PveRaidPhysicalAttackDamageBonus">
++				<amount>
++					<value level="1">0.25</value>
++					<value level="2">0.5</value>
++					<value level="3">0.75</value>
++					<value level="4">1</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PveRaidPhysicalSkillDamageBonus">
++				<amount>
++					<value level="1">0.25</value>
++					<value level="2">0.5</value>
++					<value level="3">0.75</value>
++					<value level="4">1</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PveRaidMagicalSkillDamageBonus">
++				<amount>
++					<value level="1">0.25</value>
++					<value level="2">0.5</value>
++					<value level="3">0.75</value>
++					<value level="4">1</value>
++				</amount>
++				<mode>PER</mode>
+ 			</effect>
+ 		</effects>
+ 	</skill>
+@@ -1515,7 +1570,7 @@
+ 					<value fromLevel="3" toLevel="3" fromSubLevel="1001" toSubLevel="1001">8036</value>
+ 					<value fromLevel="3" toLevel="3" fromSubLevel="1002" toSubLevel="1002">8036</value>
+ 					<value fromLevel="3" toLevel="3" fromSubLevel="1003" toSubLevel="1003">9184</value>
+-					<value level="4">7086</value>
++					<value level="4">7066</value>
+ 					<value fromLevel="4" toLevel="4" fromSubLevel="1001" toSubLevel="1001">8243</value>
+ 					<value fromLevel="4" toLevel="4" fromSubLevel="1002" toSubLevel="1002">8243</value>
+ 					<value fromLevel="4" toLevel="4" fromSubLevel="1003" toSubLevel="1003">9421</value>
+diff --git a/dist/game/data/stats/skills/47400-47499.xml b/dist/game/data/stats/skills/47400-47499.xml
+--- a/dist/game/data/stats/skills/47400-47499.xml
++++ b/dist/game/data/stats/skills/47400-47499.xml
+@@ -1388,11 +1388,6 @@
+ 					<value toLevel="1" fromLevel="1" toSubLevel="1003" fromSubLevel="1003">3047421</value>
+ 				</skillId>
+ 				<skillLevel>1</skillLevel>
+-				<skillSubLevel>
+-					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001">1001</value>
+-					<value fromLevel="1" toLevel="1" fromSubLevel="1002" toSubLevel="1002">1002</value>
+-					<value fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003">1003</value>
+-				</skillSubLevel>
+ 				<min>
+ 					<value level="1">85</value>
+ 					<value toLevel="1" fromLevel="1" toSubLevel="1001" fromSubLevel="1001">85</value>
+@@ -1415,11 +1410,6 @@
+ 					<value toLevel="1" fromLevel="1" toSubLevel="1003" fromSubLevel="1003">3047420</value>
+ 				</skillId>
+ 				<skillLevel>1</skillLevel>
+-				<skillSubLevel>
+-					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001">1001</value>
+-					<value fromLevel="1" toLevel="1" fromSubLevel="1002" toSubLevel="1002">1002</value>
+-					<value fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003">1003</value>
+-				</skillSubLevel>
+ 				<min>
+ 					<value level="1">75</value>
+ 					<value toLevel="1" fromLevel="1" toSubLevel="1001" fromSubLevel="1001">75</value>
+@@ -1442,11 +1432,6 @@
+ 					<value toLevel="1" fromLevel="1" toSubLevel="1003" fromSubLevel="1003">3047419</value>
+ 				</skillId>
+ 				<skillLevel>1</skillLevel>
+-				<skillSubLevel>
+-					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001">1001</value>
+-					<value fromLevel="1" toLevel="1" fromSubLevel="1002" toSubLevel="1002">1002</value>
+-					<value fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003">1003</value>
+-				</skillSubLevel>
+ 				<min>
+ 					<value level="1">65</value>
+ 					<value toLevel="1" fromLevel="1" toSubLevel="1001" fromSubLevel="1001">65</value>
+@@ -1469,11 +1454,6 @@
+ 					<value toLevel="1" fromLevel="1" toSubLevel="1003" fromSubLevel="1003">3047418</value>
+ 				</skillId>
+ 				<skillLevel>1</skillLevel>
+-				<skillSubLevel>
+-					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001">1001</value>
+-					<value fromLevel="1" toLevel="1" fromSubLevel="1002" toSubLevel="1002">1002</value>
+-					<value fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003">1003</value>
+-				</skillSubLevel>
+ 				<min>1</min>
+ 				<max>
+ 					<value level="1">64</value>
+diff --git a/dist/game/data/stats/skills/89100-89199.xml b/dist/game/data/stats/skills/89100-89199.xml
+--- a/dist/game/data/stats/skills/89100-89199.xml
++++ b/dist/game/data/stats/skills/89100-89199.xml
+@@ -2520,10 +2520,10 @@
+ 		<effects>
+ 			<effect name="PhysicalDamage">
+ 				<power>
+-					<value level="1">5740</value>
+-					<value level="2">6487</value>
+-					<value level="3">8110</value>
+-					<value level="4">10317</value>
++					<value level="1">6480</value>
++					<value level="2">6954</value>
++					<value level="3">7240</value>
++					<value level="4">8520</value>
+ 				</power>
+ 				<ignoreShieldDefence>true</ignoreShieldDefence>
+ 				<pDefMod>0.75</pDefMod>

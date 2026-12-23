@@ -1,0 +1,70 @@
+--- a/java/org/l2jmobius/gameserver/entity/groups/Party.java
++++ b/java/org/l2jmobius/gameserver/entity/groups/Party.java
+@@ -92,10 +92,11 @@
+ 	};
+ 	// @formatter:on
+ 	
+-	private static final Duration PARTY_POSITION_BROADCAST_INTERVAL = Duration.ofSeconds(12);
++	private static final Duration PARTY_POSITION_BROADCAST_INTERVAL = Duration.ofSeconds(1);
+ 	private static final Duration PARTY_DISTRIBUTION_TYPE_REQUEST_TIMEOUT = Duration.ofSeconds(15);
+ 	
+ 	private final List<Player> _members = new CopyOnWriteArrayList<>();
++	private volatile long _compositionVersion;
+ 	private PartyRequest _invitation;
+ 	private int _partyLvl = 0;
+ 	private PartyDistributionType _distributionType = PartyDistributionType.FINDERS_KEEPERS;
+@@ -155,6 +156,7 @@
+ 			}
+ 			_disbanding = true;
+ 			_members.clear();
++			_compositionVersion++;
+ 		}
+ 		World.decrementParty();
+ 	}
+@@ -407,6 +409,7 @@
+ 				return false;
+ 			}
+ 			_members.add(player);
++			_compositionVersion++;
+ 			World.incrementPartyMember();
+ 			if (player.getLevel() > _partyLvl)
+ 			{
+@@ -650,6 +653,7 @@
+ 			else
+ 			{
+ 				_members.remove(player);
++				_compositionVersion++;
+ 				broadcastPacket(new PartySmallWindowDelete(player));
+ 				player.sendPacket(PartySmallWindowDeleteAll.STATIC_PACKET);
+ 				player.clearParty(this);
+@@ -784,6 +788,7 @@
+ 				member.clearParty(this);
+ 			}
+ 			_members.clear();
++			_compositionVersion++;
+ 			for (int index = 1; index < members.size(); index++)
+ 			{
+ 				World.decrementPartyMember();
+@@ -1457,6 +1462,11 @@
+ 		_changeDistributionTypeAnswers = null;
+ 	}
+ 	
++	public long getCompositionVersion()
++	{
++		return _compositionVersion;
++	}
++	
+ 	/**
+ 	 * @return a list of all members of this party
+ 	 */
+--- a/java/org/l2jmobius/gameserver/network/serverpackets/PartyMemberPosition.java
++++ b/java/org/l2jmobius/gameserver/network/serverpackets/PartyMemberPosition.java
+@@ -49,7 +49,7 @@
+ 				continue;
+ 			}
+ 			
+-			locations.put(member.getObjectId(), member.getLocation());
++			locations.put(member.getObjectId(), new Location(member));
+ 		}
+ 	}
+ 	

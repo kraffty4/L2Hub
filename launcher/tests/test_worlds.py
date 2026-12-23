@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS `heroes` (`charId` INT, `message` TEXT);
 CREATE TABLE IF NOT EXISTS `items` (`object_id` INT, `loc` TEXT);"""
 SERVER_INI = "# Сервер\r\nGameserverHostname = 0.0.0.0\r\nDatapackRoot = .\r\nMaximumOnlineUsers = 100\r\nWebToken =\r\n"
 # Переменные и служебные имена L2Hub*, в которых о живых людях ничего нет: другу они уходят как есть.
-SHARED_NAMES = frozenset("""L2HubAbsenceAway_ L2HubAbsenceBack_ L2HubAbsenceSaid_ L2HubAbsenceSince L2HubAbsenceTwin_ L2HubAcademyClan L2HubAlly L2HubAutoPotItem_ L2HubAutoPot_
+SHARED_NAMES = frozenset("""L2HubTowerRaid L2HubAbsenceAway_ L2HubAbsenceBack_ L2HubAbsenceSaid_ L2HubAbsenceSince L2HubAbsenceTwin_ L2HubAcademyClan L2HubAlly L2HubAutoPotItem_ L2HubAutoPot_
     L2HubAutoPotions L2HubBoard L2HubBoardYoung L2HubClanCoup_ L2HubClanDramaAt L2HubClanHall_ L2HubClanLoans L2HubClanLonely_ L2HubClanRecruit_
     L2HubClanTruce_ L2HubClanWar_ L2HubConsta_ L2HubDaily L2HubDailyInstancePass L2HubDailyUnlocked L2HubDream_ L2HubFightStyle L2HubFishing L2HubFishingLast L2HubHeroDream_
     L2HubHunterGoal L2HubHunterQuest L2HubHunterQuestTaken L2HubHuntersResetId L2HubHuntersSelfTestId L2HubKamalokaDay L2HubKitBox L2HubKitBox_

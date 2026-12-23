@@ -1,0 +1,88 @@
+--- a/java/org/l2jmobius/gameserver/taskmanagers/CreatureFollowTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/CreatureFollowTaskManager.java
+@@ -159,6 +159,13 @@
+ 						return;
+ 					}
+ 					
++					// Проверяем стену и перепад высоты даже при малом расстоянии до хозяина.
++					if (creature.isPet() && (ai.getIntention() == Intention.FOLLOW) && (creature.asPet().getOwner() == followTarget)
++						&& (creature.getInstanceId() == followTarget.getInstanceId()) && creature.asPet().catchUpToOwner())
++					{
++						return;
++					}
++					
+ 					final int followRange = range == -1 ? Rnd.get(50, 100) : range;
+ 					if (!creature.isInsideRadius3D(followTarget, followRange))
+ 					{
+--- a/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java
+@@ -32,12 +32,14 @@
+ import java.util.Set;
+ import java.util.concurrent.ConcurrentHashMap;
+ import java.util.concurrent.Future;
++import java.util.concurrent.atomic.AtomicLong;
+ import java.util.logging.Level;
+ import java.util.logging.Logger;
+ 
+ import org.l2jmobius.commons.database.DatabaseFactory;
+ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.commons.util.Rnd;
++import org.l2jmobius.gameserver.ai.SummonAI;
+ import org.l2jmobius.gameserver.config.GeneralConfig;
+ import org.l2jmobius.gameserver.config.NpcConfig;
+ import org.l2jmobius.gameserver.config.PlayerConfig;
+@@ -69,6 +71,7 @@
+ import org.l2jmobius.gameserver.entity.itemcontainer.Inventory;
+ import org.l2jmobius.gameserver.entity.itemcontainer.PetInventory;
+ import org.l2jmobius.gameserver.entity.zone.ZoneId;
++import org.l2jmobius.gameserver.geoengine.GeoEngine;
+ import org.l2jmobius.gameserver.handler.IItemHandler;
+ import org.l2jmobius.gameserver.handler.ItemHandler;
+ import org.l2jmobius.gameserver.managers.CursedWeaponsManager;
+@@ -116,6 +119,7 @@
+ 	private PetLevelData _leveldata;
+ 	private EvolveLevel _evolveLevel = EvolveLevel.None;
+ 	private Future<?> _feedTask;
++	private final AtomicLong _lastFollowTeleport = new AtomicLong();
+ 	
+ 	private void deletePetEvolved()
+ 	{
+@@ -854,6 +858,38 @@
+ 		{
+ 			followOwner();
+ 		}
++	}
++	
++	/** Возвращаем отставшего стража к хозяину, когда включено следование. */
++	public boolean catchUpToOwner()
++	{
++		final Player owner = getOwner();
++		if (!getFollowStatus() || (owner == null) || !owner.isOnline() || owner.isAlikeDead() || isAlikeDead() || (owner.getInstanceId() != getInstanceId()))
++		{
++			return false;
++		}
++		if (isTeleporting() || owner.isTeleporting())
++		{
++			return true;
++		}
++		if (isInsideRadius3D(owner, 3000) && (Math.abs(getZ() - owner.getZ()) <= 500) && GeoEngine.getInstance().canSeeTarget(this, owner))
++		{
++			return false;
++		}
++		final long now = System.currentTimeMillis();
++		final long last = _lastFollowTeleport.get();
++		if (((now - last) < 1000) || !_lastFollowTeleport.compareAndSet(last, now))
++		{
++			return true;
++		}
++		// Штатный порядок телепорта питомца при перемещении владельца.
++		setFollowStatus(false);
++		teleToLocation(owner.getLocation(), false);
++		((SummonAI) getAI()).setStartFollowController(true);
++		setFollowStatus(true);
++		updateAndBroadcastStatus(0);
++		owner.sendPacket(new PetSummonInfo(this, 0));
++		return true;
+ 	}
+ 	
+ 	@Override

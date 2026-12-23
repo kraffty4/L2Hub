@@ -1,0 +1,173 @@
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java b/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java
+@@ -902,15 +902,20 @@
+ 	{
+ 		final Player owner = getOwner();
+ 		if ((getKnownSkill(49548) == null) || (owner == null) || !owner.isAutoPlaying() || !owner.getAutoPlaySettings().doPickup()
++			|| !owner.isOnline() || (owner.getPet() != this) || (owner.getActiveTradeList() != null)
+ 			|| !owner.isInventoryUnder90(false) || !isOwnerFollowRequested() || !isSpawned() || isAlikeDead() || owner.isAlikeDead()
+ 			|| isControlBlocked() || isUncontrollable() || isBetrayed() || isTeleporting() || owner.isTeleporting()
+ 			|| (getInstanceId() != owner.getInstanceId()) || !isInsideRadius3D(owner, 900))
+ 		{
+ 			return false;
+ 		}
+-		if (isPickingUpItem() || isCastingNow() || isAttackingNow() || isDisabled() || isMovementDisabled() || (getAI().getIntention() == Intention.CAST))
++		if (isPickingUpItem())
+ 		{
+ 			return true;
++		}
++		if (isCastingNow() || isAttackingNow() || isDisabled() || isMovementDisabled() || (getAI().getIntention() == Intention.CAST))
++		{
++			return false;
+ 		}
+ 		// Ближний радиус автоохоты; страж не уходит за пределы группы.
+ 		final Item item = World.getNearestVisibleObjectInRange(this, Item.class, 600, drop ->
+@@ -931,11 +936,12 @@
+ 				&& (!drop.isProtected() || (ownerId == owner.getObjectId())) && drop.getDropProtection().tryPickUp(this)
+ 				&& GeoEngine.getInstance().canMoveToTarget(getX(), getY(), getZ(), drop.getX(), drop.getY(), drop.getZ(), getInstanceWorld());
+ 		});
+-		if (item != null)
+-		{
+-			getAI().setIntentionPickUp(item);
+-		}
+-		return true;
++		if (item == null)
++		{
++			return false;
++		}
++		getAI().setIntentionPickUp(item);
++		return isPickingUpItem() || !item.isSpawned();
+ 	}
+ 
+ 	/** Автобой возобновляет потерянное после скилла следование, даже когда задача FOLLOW уже снята. */
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
+@@ -94,8 +94,8 @@
+ 				// Следование стража не зависит от того, успел ли хозяин закончить свой каст.
+ 				final Pet guardian = player.getPet();
+ 				final boolean guardianAutoLoot = (guardian != null) && guardian.tryAutoLoot();
+-				final boolean guardianPickingUp = (guardian != null) && guardian.isPickingUpItem();
+-				final boolean recoveringGuardian = (guardian != null) && !guardianPickingUp && guardian.recoverAutoFollow();
++				final boolean recoveringGuardian = (guardian != null) && guardian.recoverAutoFollow();
++				final boolean guardianPickingUp = (guardian != null) && guardian.isPickingUpItem() && guardian.isInsideRadius3D(player, 900);
+ 				
+ 				if (player.isSitting() || player.isCastingNow() || (player.getQueuedSkill() != null))
+ 				{
+diff --git a/dist/game/data/scripts/handlers/skill/effects/CancelOutsideCasterRange.java b/dist/game/data/scripts/handlers/skill/effects/CancelOutsideCasterRange.java
+--- a/dist/game/data/scripts/handlers/skill/effects/CancelOutsideCasterRange.java
++++ b/dist/game/data/scripts/handlers/skill/effects/CancelOutsideCasterRange.java
+@@ -27,7 +27,7 @@
+ 			final var current = effected.getEffectList().getBuffInfoBySkillId(skill.getId());
+ 			if ((current != null) && (current.getEffector() == effector))
+ 			{
+-				effected.stopSkillEffects(SkillFinishType.REMOVED, skill.getId());
++				effected.getEffectList().remove(current, SkillFinishType.REMOVED, true, true);
+ 			}
+ 			return false;
+ 		}
+diff --git a/dist/game/data/scripts/handlers/skill/effects/PeriodicSelfSkill.java b/dist/game/data/scripts/handlers/skill/effects/PeriodicSelfSkill.java
+--- a/dist/game/data/scripts/handlers/skill/effects/PeriodicSelfSkill.java
++++ b/dist/game/data/scripts/handlers/skill/effects/PeriodicSelfSkill.java
+@@ -22,11 +22,14 @@
+ 	@Override
+ 	public boolean onActionTime(Creature effector, Creature effected, Skill skill, Item item)
+ 	{
+-		if (!effected.isAlikeDead())
++		if (effected.isAlikeDead())
++		{
++			return false;
++		}
++		if (effected.isSpawned() && !effected.isTeleporting())
+ 		{
+ 			SkillCaster.triggerCast(effected, effected, _skill.getSkill());
+-			return true;
+ 		}
+-		return false;
++		return true;
+ 	}
+ }
+diff --git a/java/org/l2jmobius/gameserver/entity/zone/type/TimedHuntingZone.java b/java/org/l2jmobius/gameserver/entity/zone/type/TimedHuntingZone.java
+--- a/java/org/l2jmobius/gameserver/entity/zone/type/TimedHuntingZone.java
++++ b/java/org/l2jmobius/gameserver/entity/zone/type/TimedHuntingZone.java
+@@ -28,6 +28,7 @@
+ import org.l2jmobius.gameserver.entity.actor.enums.player.TeleportWhereType;
+ import org.l2jmobius.gameserver.entity.zone.ZoneId;
+ import org.l2jmobius.gameserver.entity.zone.ZoneType;
++import org.l2jmobius.gameserver.managers.ZoneManager;
+ import org.l2jmobius.gameserver.network.SystemMessageId;
+ 
+ /**
+@@ -40,6 +41,13 @@
+ 		super(id);
+ 	}
+ 	
++	/** Геометрия именно той зоны, для которой игрок оплачивает вход. */
++	public static boolean isEntryDestination(Player player, TimedHuntingZoneHolder holder)
++	{
++		final TimedHuntingZone destination = ZoneManager.getInstance().getZone(player, TimedHuntingZone.class);
++		return (destination != null) && (destination == ZoneManager.getInstance().getZone(holder.getEnterLocation(), TimedHuntingZone.class));
++	}
++
+ 	@Override
+ 	protected void onEnter(Creature creature)
+ 	{
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneEnter.java b/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneEnter.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneEnter.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneEnter.java
+@@ -22,6 +22,7 @@
+ 
+ import org.l2jmobius.gameserver.data.holders.TimedHuntingZoneHolder;
+ import org.l2jmobius.gameserver.data.xml.TimedHuntingZoneData;
++import org.l2jmobius.gameserver.entity.Location;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.instancezone.Instance;
+ import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
+@@ -30,7 +31,6 @@
+ import org.l2jmobius.gameserver.entity.zone.type.TimedHuntingZone;
+ import org.l2jmobius.gameserver.managers.InstanceManager;
+ import org.l2jmobius.gameserver.managers.ScriptManager;
+-import org.l2jmobius.gameserver.managers.ZoneManager;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomCompanionManager;
+ import org.l2jmobius.gameserver.mechanics.olympiad.OlympiadManager;
+ import org.l2jmobius.gameserver.mechanics.variables.PlayerVariables;
+@@ -55,7 +55,7 @@
+ 	protected void runImpl()
+ 	{
+ 		final Player player = getPlayer();
+-		if (player == null)
++		if ((player == null) || player.isTeleporting())
+ 		{
+ 			return;
+ 		}
+@@ -214,6 +214,7 @@
+ 			variables.set(PlayerVariables.LAST_HUNTING_ZONE_ID, _zoneId);
+ 			variables.set(timeKey, endTime - currentTime);
+ 			
++			final Location origin = new Location(player);
+ 			if (instanceId == 0)
+ 			{
+ 				player.teleToLocation(holder.getEnterLocation());
+@@ -225,13 +226,19 @@
+ 			
+ 			final Instance entered = player.getInstanceWorld();
+ 			// У подключённого игрока флаг зоны появится после подтверждения телепорта клиентом.
+-			final boolean pendingArrival = player.isTeleporting() && (ZoneManager.getInstance().getZone(player, TimedHuntingZone.class) != null);
+-			final boolean success = (instanceId == 0) ? (entered == null) && (player.isInsideZone(ZoneId.TIMED_HUNTING) || pendingArrival)
++			final boolean success = (instanceId == 0) ? (entered == null) && TimedHuntingZone.isEntryDestination(player, holder)
++				&& (player.isInsideZone(ZoneId.TIMED_HUNTING) || player.isTeleporting())
+ 				: (entered != null) && (entered.getTemplateId() == instanceId) && entered.containsPlayer(player);
+ 			if (!success || (player.getTimedHuntingZone() != holder))
+ 			{
+ 				variables.set(PlayerVariables.LAST_HUNTING_ZONE_ID, previousZone);
+ 				variables.set(timeKey, previousTime);
++				// Плату нельзя возвращать, оставляя уже перенесённого персонажа в чужой зоне.
++				if ((instanceId == 0) && (player.isTeleporting() || (entered != null) || !player.isInsideRadius3D(origin, 32)))
++				{
++					player.stopTimedHuntingZoneTask();
++					player.teleToLocation(origin, false, null);
++				}
+ 				if (holder.getEntryFee() > 0)
+ 				{
+ 					player.addItem(ItemProcessType.REFUND, holder.getEntryItemId(), holder.getEntryFee(), player, false);

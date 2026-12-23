@@ -1,0 +1,194 @@
+--- a/dist/game/data/scripts/instances/WaterTemple/WaterTemple.java
++++ b/dist/game/data/scripts/instances/WaterTemple/WaterTemple.java
+@@ -22,6 +22,7 @@
+ 
+ import java.util.List;
+ 
++import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.commons.util.Rnd;
+ import org.l2jmobius.gameserver.entity.Location;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+@@ -30,6 +31,7 @@
+ import org.l2jmobius.gameserver.entity.instancezone.Instance;
+ import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
+ import org.l2jmobius.gameserver.entity.zone.ZoneType;
++import org.l2jmobius.gameserver.managers.InstanceManager;
+ import org.l2jmobius.gameserver.managers.ZoneManager;
+ import org.l2jmobius.gameserver.mechanics.script.InstanceScript;
+ import org.l2jmobius.gameserver.mechanics.skill.Skill;
+@@ -64,6 +66,9 @@
+ 	
+ 	// Порог 20 сохраняет среднее число убийств исходного шанса 5%, исключая затопление с первого моба.
+ 	private static final int FLOOD_KILLS = 20;
++	// Сильная группа должна провести время в бою на каждом этаже, даже если убивает быстро.
++	private static final long MIN_FLOOD_DURATION_NANOS = 3L * 60 * 1000000000;
++	private static final int BOSS_TIME_MINUTES = 10;
+ 	private static final int PLUS_BOSS_CHANCE = 20;
+ 	
+ 	private static final int FLOOD_STAGE_1 = 22250130;
+@@ -183,31 +188,6 @@
+ 				}
+ 				break;
+ 			}
+-			case "FINAL_BOSS":
+-			{
+-				final Instance world = npc.getInstanceWorld();
+-				if (world != null)
+-				{
+-					int randomChance = Rnd.get(100);
+-					if (randomChance < PLUS_BOSS_CHANCE)
+-					{
+-						world.broadcastPacket(new ExShowScreenMessage(NpcStringId.GODDESS_OF_WATER_ELLE_APPEARS, 2, 10000, true));
+-						
+-						addSpawn(ELLE, 71796, 242611, -6918, 16145, false, 0, false, world.getId());
+-					}
+-					else
+-					{
+-						world.broadcastPacket(new ExShowScreenMessage(NpcStringId.EVA_S_ADEPT_ABER_APPEARS, 2, 10000, true));
+-						
+-						addSpawn(ABER, 71796, 242611, -6918, 16145, false, 0, false, world.getId());
+-					}
+-					
+-					world.broadcastPacket(new OnEventTrigger(FLOOD_STAGE_FINAL_FLOOR_1, true));
+-					world.broadcastPacket(new OnEventTrigger(FLOOD_STAGE_FINAL_FLOOR_2, true));
+-					startQuestTimer("EROSION_SPAWN", 50000, npc, null);
+-				}
+-				break;
+-			}
+ 		}
+ 		
+ 		return null;
+@@ -303,10 +283,7 @@
+ 			case TEMPLE_GUARDIAN_WARRIOR:
+ 			case TEMPLE_GUARDIAN_WIZARD:
+ 			{
+-				if (handleStage(world, 3, FLOOD_STAGE_3, WATER_ZONE_3, "Stage3", null, null))
+-				{
+-					startQuestTimer("FINAL_BOSS", 4000, npc, killer);
+-				}
++				handleStage(world, 3, FLOOD_STAGE_3, WATER_ZONE_3, "Stage3", null, null);
+ 				break;
+ 			}
+ 			case ABER:
+@@ -338,18 +315,47 @@
+ 		// Одновременные убийства не должны повторно переключать этаж.
+ 		synchronized (world)
+ 		{
+-			if (world.getParameters().getInt("stage", 0) != requiredStage)
++			if ((world.getRemainingTime() <= 0) || (world.getParameters().getInt("stage", 0) != requiredStage))
+ 			{
+ 				return false;
+ 			}
+-			final int kills = world.getParameters().getInt("stageKills", 0) + 1;
+-			if (kills < FLOOD_KILLS)
+-			{
+-				world.getParameters().set("stageKills", kills);
++			final int previousKills = world.getParameters().getInt("stageKills", 0);
++			final long now = System.nanoTime();
++			if (previousKills == 0)
++			{
++				world.getParameters().set("stageFirstKillNanos", now);
++			}
++			final int kills = previousKills + 1;
++			world.getParameters().set("stageKills", kills);
++			final long remaining = MIN_FLOOD_DURATION_NANOS - (now - world.getParameters().getLong("stageFirstKillNanos", now));
++			if ((kills == FLOOD_KILLS) && (remaining > 0))
++			{
++				// Если порог достигнут раньше времени, переход сработает и без дополнительного убийства.
++				ThreadPool.schedule(() -> advanceStage(world, requiredStage, floodStage, waterZone, despawnGroup, spawnGroup, message), (remaining / 1000000) + 1);
++			}
++			return advanceStage(world, requiredStage, floodStage, waterZone, despawnGroup, spawnGroup, message);
++		}
++	}
++
++	private boolean advanceStage(Instance world, int requiredStage, int floodStage, ZoneType waterZone, String despawnGroup, String spawnGroup, NpcStringId message)
++	{
++		synchronized (world)
++		{
++			if ((InstanceManager.getInstance().getInstance(world.getId()) != world) || (world.getRemainingTime() <= 0) || (world.getParameters().getInt("stage", 0) != requiredStage))
++			{
+ 				return false;
+ 			}
++			final int kills = world.getParameters().getInt("stageKills", 0);
++			final long now = System.nanoTime();
++			final long elapsed = now - world.getParameters().getLong("stageFirstKillNanos", now);
++			if ((kills < FLOOD_KILLS) || (elapsed < MIN_FLOOD_DURATION_NANOS))
++			{
++				return false;
++			}
+ 			world.getParameters().set("stageKills", 0);
++			world.getParameters().set("stageFirstKillNanos", 0L);
+ 			world.getParameters().set("stage", requiredStage + 1);
++			LOGGER.info("WaterTemple: instance " + world.getId() + ", floor " + requiredStage + ", kills " + kills + ", combat seconds " + (elapsed / 1000000000));
+ 			world.broadcastPacket(new OnEventTrigger(floodStage, true));
+ 			// Физика плавания включается одновременно с настоящим затоплением.
+ 			waterZone.setEnabled(true, world.getId());
+@@ -366,7 +372,39 @@
+ 				world.spawnGroup(spawnGroup);
+ 			}
+ 			sendEarthquake(world);
++			if (requiredStage == 3)
++			{
++				if (world.getRemainingTime() > 5000)
++				{
++					ThreadPool.schedule(() -> spawnFinalBoss(world), 4000);
++				}
++				else
++				{
++					spawnFinalBoss(world);
++				}
++			}
+ 			return true;
++		}
++	}
++	
++	private void spawnFinalBoss(Instance world)
++	{
++		synchronized (world)
++		{
++			if ((InstanceManager.getInstance().getInstance(world.getId()) != world) || (world.getParameters().getInt("stage", 0) != 4) || world.getParameters().getBoolean("finalBossSpawned", false))
++			{
++				return;
++			}
++			world.getParameters().set("finalBossSpawned", true);
++			final boolean elle = Rnd.get(100) < PLUS_BOSS_CHANCE;
++			world.broadcastPacket(new ExShowScreenMessage(elle ? NpcStringId.GODDESS_OF_WATER_ELLE_APPEARS : NpcStringId.EVA_S_ADEPT_ABER_APPEARS, 2, 10000, true));
++			final Npc boss = addSpawn(elle ? ELLE : ABER, 71796, 242611, -6918, 16145, false, 0, false, world.getId());
++			// Отсчёт десяти минут начинается при появлении РБ.
++			world.setDuration(BOSS_TIME_MINUTES);
++			world.getPlayers().forEach(p -> p.sendPacket(new ExSendUIEvent(p, false, false, (int) (world.getRemainingTime() / 1000), 0, NpcStringId.WATER_TEMPLE_S_REMAINING_TIME)));
++			world.broadcastPacket(new OnEventTrigger(FLOOD_STAGE_FINAL_FLOOR_1, true));
++			world.broadcastPacket(new OnEventTrigger(FLOOD_STAGE_FINAL_FLOOR_2, true));
++			startQuestTimer("EROSION_SPAWN", 50000, boss, null);
+ 		}
+ 	}
+ 	
+@@ -399,17 +437,7 @@
+ 	
+ 	private void sendResumeUi(Player player, Instance world)
+ 	{
+-		final boolean isOutside = world.getParameters().getBoolean("isOutside", false);
+-		if (isOutside)
+-		{
+-			sendResumeUi(player, world);
+-			world.getParameters().set("isOutside", false);
+-			player.sendPacket(new ExSendUIEvent(player, false, false, (int) (world.getRemainingTime() / 1000), 0, NpcStringId.WATER_TEMPLE_S_REMAINING_TIME));
+-			if (world.getNpc(AOS) != null)
+-			{
+-				addSpawn(AOS, 69000, 243368, -8734, 0, false, 0, false, world.getId());
+-			}
+-		}
++		player.sendPacket(new ExSendUIEvent(player, false, false, (int) Math.max(0, world.getRemainingTime() / 1000), 0, NpcStringId.WATER_TEMPLE_S_REMAINING_TIME));
+ 	}
+ 	
+ 	public void positionCheck(Player player, Instance world)
+--- a/dist/game/data/instances/WaterTemple.xml
++++ b/dist/game/data/instances/WaterTemple.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="UTF-8"?>
+ <instance id="2008" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../xsd/instance.xsd">
+-	<time duration="30" empty="0" />
++	<time duration="20" empty="0" />
+ 	<locations>
+ 		<enter type="FIXED">
+ 			<location x="68960" y="243667" z="-8728" />

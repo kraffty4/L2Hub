@@ -281,7 +281,7 @@ final class PhantomSummoner
 		{
 			return true;
 		}
-		if (alive && buff(player, servitor, now))
+		if (alive && PhantomSupport.mayBuff(player, now) && buff(player, servitor, now))
 		{
 			return true;
 		}
@@ -364,8 +364,10 @@ final class PhantomSummoner
 		}
 		final int hp = (int) ((servitor.getCurrentHp() * 100) / Math.max(1, servitor.getMaxHp()));
 		final int mp = servitor.getMaxMp() > 0 ? (int) ((servitor.getCurrentMp() * 100) / servitor.getMaxMp()) : 100;
-		final Skill heal = hp < HEAL_BELOW ? player.getKnownSkill(SERVITOR_HEAL) : null;
-		final Skill skill = heal != null ? heal : mp < RECHARGE_BELOW ? player.getKnownSkill(SERVITOR_RECHARGE) : null;
+		final PhantomTemplate template = PhantomData.getInstance().getTemplate(player.getName());
+		final boolean profession = (template != null) && (template.getProfession() != null);
+		final Skill heal = hp < HEAL_BELOW ? player.getKnownSkill(profession ? PhantomCompat.professionSkillId(player, SERVITOR_HEAL) : SERVITOR_HEAL) : null;
+		final Skill skill = heal != null ? heal : mp < RECHARGE_BELOW ? player.getKnownSkill(profession ? PhantomCompat.professionSkillId(player, SERVITOR_RECHARGE) : SERVITOR_RECHARGE) : null;
 		if ((skill == null) || player.isSkillDisabled(skill) || (player.getCurrentMp() < (player.getStat().getMpConsume(skill) + player.getStat().getMpInitialConsume(skill))) || ((skill.getCastRange() > 0) && (player.calculateDistance2D(servitor) > skill.getCastRange())))
 		{
 			return false;

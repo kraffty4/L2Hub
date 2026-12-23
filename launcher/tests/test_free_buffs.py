@@ -96,7 +96,7 @@ p.mp=49;assert !buffSelf(p,1);p.mp=50;p.sit=true;assert !buffSelf(p,1);p.sit=fal
         java("Party", HEAD + """
 public class Party{
 static final int OWN_BUFF_MIN_MP=50;static boolean heal,routine;static int given,buffed;static class State{long refreshUntil;}static final State state=new State();
-static double mpPercent(Player p){return p.mp;}static boolean healNormally(State s,Player p,List<Player> m,long n){return heal;}static boolean routineBuffs(Player p,Object f,long n){return routine;}
+static boolean buffAllowed=true;static boolean mayBuff(Player p,long now){return buffAllowed;}static double mpPercent(Player p){return p.mp;}static boolean healNormally(State s,Player p,List<Player> m,long n){return heal;}static boolean routineBuffs(Player p,Object f,long n){return routine;}
 static boolean giveBuffs(State s,Player p,List<Player> m,long n){given++;return true;}static boolean buff(State s,Player p,List<Player> m,long n){buffed++;return true;}
 """ + method(SUPPORT, "private static boolean healerBuffs(") + """
 static boolean act(Player phantom,PhantomTemplate.Role role,Object profession,boolean danger){final List<Player> members=List.of();final long now=1;
@@ -104,7 +104,7 @@ static boolean act(Player phantom,PhantomTemplate.Role role,Object profession,bo
 public static void main(String[] a){Player p=new Player();var H=PhantomTemplate.Role.HEALER;
 assert act(p,H,null,false)&&given==1;assert !act(p,H,null,true)&&given==1:"опасно";p.mp=49;assert !act(p,H,null,false)&&given==1:"мана на хил";
 state.refreshUntil=2;assert act(p,H,null,true)&&given==2:"попросили — бафает";p.mp=80;heal=true;assert act(p,H,null,true)&&given==2:"сначала хил";heal=false;state.refreshUntil=1;assert !act(p,H,null,true)&&given==2:"просьба кончилась";
-assert !act(p,H,new Object(),false)&&given==2:"у профессии свои бафы";assert act(p,PhantomTemplate.Role.BUFFER,null,true)&&buffed==1;}}
+buffAllowed=false;assert !act(p,H,null,false)&&given==2;buffAllowed=true;assert !act(p,H,new Object(),false)&&given==2:"у профессии свои бафы";assert act(p,PhantomTemplate.Role.BUFFER,null,true)&&buffed==1;}}
 """)
 
 
@@ -183,7 +183,7 @@ static class State{long castSince;int resTarget,healTarget;long resUntil=99999,h
 static boolean walking;static Set<Player> hidden=new HashSet<>();static boolean reachable(State s,Player p,Player t,long now){return !hidden.contains(t);}static List<String> said=new ArrayList<>();static List<Integer> done=new ArrayList<>();static Skill own;
 static boolean cast(State s,Player p,Skill k,Player t,long now){if(k==null)return false;if(walking){s.castSince=0;return true;}s.castSince=now;done.add(k.id);return true;}
 static void partySay(Player p,String t){said.add(t);}static Skill usable(Player p,int id){return own!=null&&own.id==id?own:new Skill(id);}static Skill firstUsable(Player p,int[] ids,Integer skip){return new Skill(1217);}
-static boolean claimRes(Player a,Player b,long n,boolean f){return true;}static double hpPercent(Player p){return p.hp;}static boolean needsBuff(State s,Player m,Skill k,long now){return !s.refreshed.contains(((long)m.id<<32)|k.id);}
+static boolean claimRes(Player a,Player b,long n,boolean f){return true;}static double hpPercent(Player p){return p.hp;}static boolean needsBuff(State s,Player caster,Player m,Skill k,long now){return !s.refreshed.contains(((long)m.id<<32)|k.id);}
 """ + "".join(method(SUPPORT, s) for s in ("private static void sayRes(", "private static boolean selfOnly(", "private static boolean orders(", "private static boolean giveBuffs(")) + """
 public static void main(String[] a){State s=new State();Player h=new Player(1),t=new Player(2);World.all.put(1,h);World.all.put(2,t);
 walking=true;t.dead=true;s.resTarget=2;for(int i=1;i<9;i++)assert orders(s,h,i);assert said.isEmpty()&&s.resTarget==2:said;walking=false;assert orders(s,h,9)&&said.equals(List.of("ресаю P2"))&&s.resTarget==0;

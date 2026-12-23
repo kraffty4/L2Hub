@@ -1,0 +1,13 @@
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/ValidatePosition.java b/java/org/l2jmobius/gameserver/network/clientpackets/ValidatePosition.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/ValidatePosition.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/ValidatePosition.java
+@@ -127,7 +127,8 @@
+ 			}
+ 			else
+ 			{
+-				player.setXYZ(_x, _y, realZ > _z ? GeoEngine.getInstance().getHeight(_x, _y, realZ) : _z);
++				// Принятая координата должна совпадать с началом следующего тика движения.
++				player.setSyncedXYZ(_x, _y, realZ > _z ? GeoEngine.getInstance().getHeight(_x, _y, realZ) : _z);
+ 			}
+ 		}
+ 		

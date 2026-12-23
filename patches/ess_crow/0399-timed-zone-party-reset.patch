@@ -1,0 +1,39 @@
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneEnter.java b/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneEnter.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneEnter.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneEnter.java
+@@ -29,6 +29,7 @@
+ import org.l2jmobius.gameserver.entity.zone.ZoneId;
+ import org.l2jmobius.gameserver.managers.InstanceManager;
+ import org.l2jmobius.gameserver.managers.ScriptManager;
++import org.l2jmobius.gameserver.managers.phantom.PhantomCompanionManager;
+ import org.l2jmobius.gameserver.mechanics.olympiad.OlympiadManager;
+ import org.l2jmobius.gameserver.mechanics.variables.PlayerVariables;
+ import org.l2jmobius.gameserver.network.SystemMessageId;
+@@ -137,6 +138,7 @@
+ 				ScriptManager.getInstance().getScript("TimedHunting").notifyEvent("REENTER_TRAINING", null, player);
+ 				if (player.getInstanceWorld() == training)
+ 				{
++					PhantomCompanionManager.getInstance().leaveForSpecialZone(player);
+ 					variables.set(PlayerVariables.HUNTING_ZONE_TIME + _zoneId, Math.max(0, training.getRemainingTime()));
+ 					player.sendPacket(new TimedHuntingZoneEnter(player, _zoneId));
+ 				}
+@@ -213,6 +215,7 @@
+ 			
+ 			if (instanceId == 0)
+ 			{
++				PhantomCompanionManager.getInstance().leaveForSpecialZone(player);
+ 				player.teleToLocation(holder.getEnterLocation());
+ 				
+ 				// Send time icon.
+@@ -236,6 +239,11 @@
+ 					}
+ 					variables.set(PlayerVariables.HUNTING_ZONE_ENTRY + _zoneId, currentTime);
+ 				}
++				final Instance entered = player.getInstanceWorld();
++				if ((entered != null) && (entered.getTemplateId() == instanceId))
++				{
++					PhantomCompanionManager.getInstance().leaveForSpecialZone(player);
++				}
+ 				player.sendPacket(new TimedHuntingZoneEnter(player, _zoneId));
+ 			}
+ 		}

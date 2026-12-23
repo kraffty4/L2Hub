@@ -40,6 +40,8 @@ final class PhantomTactics
 	private static final int THREAT_RANGE = 400;
 	/** Отбежать на столько; сам быстрее моба хотя бы на столько — иначе догонит. */
 	private static final int KITE_DISTANCE = 400;
+	/** Нанятый напарник сохраняет дистанцию поддержки и доступный проход к лидеру. */
+	private static final int PARTY_KITE_RANGE = 600;
 	private static final int KITE_SPEED_EDGE = 15;
 	/** Бьёт вплотную — ближе этого (соперник на дуэли, {@link #kiteFrom}). */
 	private static final int MELEE_RANGE = 150;
@@ -126,12 +128,19 @@ final class PhantomTactics
 			return false;
 		}
 		final var party = tank.getParty();
-		final Skill skill = usable(tank, PhantomCompat.professionSkillId(tank, AGGRESSION));
-		if ((party == null) || (skill == null) || (skill.getCastRange() <= 0))
+		final Skill aggression = usable(tank, PhantomCompat.professionSkillId(tank, AGGRESSION));
+		// В Essence Божественный Храмовник провоцирует врагов Приманкой (87824 → 87825).
+		final Skill skill = aggression != null ? aggression : usable(tank, 87824);
+		if ((party == null) || (skill == null))
 		{
 			return false;
 		}
-		final int castRange = skill.getCastRange();
+		final boolean decoy = skill.getId() == 87824;
+		final int castRange = decoy ? 300 : skill.getCastRange();
+		if (castRange <= 0)
+		{
+			return false;
+		}
 		for (Monster monster : World.getVisibleObjectsInRange(tank, Monster.class, castRange))
 		{
 			if (monster.isAlikeDead() || monster.isFakePlayer() || monster.isRaid() || (monster.getInstanceId() != tank.getInstanceId()) ||
@@ -143,7 +152,7 @@ final class PhantomTactics
 				continue;
 			}
 			final var previousTarget = tank.getTarget();
-			tank.setTarget(monster);
+			tank.setTarget(decoy ? tank : monster);
 			if (PhantomCompat.useMagic(tank, skill, false, false))
 			{
 				note(tank, "pulls " + monster.getName() + " off " + victim.getName() + " (" + skill.getName() + ")", now);
@@ -165,7 +174,13 @@ final class PhantomTactics
 			return false;
 		}
 		final Monster attacker = PhantomHunterOutfit.meleeAttacker(player);
-		return (attacker != null) && away(player, attacker, now);
+		if (attacker == null)
+		{
+			return false;
+		}
+		final Player leader = player.isInParty() ? player.getParty().getLeader() : null;
+		final PhantomTemplate template = (leader == null) || leader.isFakePlayer() ? null : PhantomData.getInstance().getTemplate(player.getName());
+		return away(player, attacker, now, (template != null) && (template.getProfession() != null) ? leader : null);
 	}
 
 	/**
@@ -182,7 +197,7 @@ final class PhantomTactics
 		{
 			return false;
 		}
-		return away(player, attacker, now);
+		return away(player, attacker, now, null);
 	}
 
 	/**
@@ -209,7 +224,7 @@ final class PhantomTactics
 	/**
 	 * Отбежать от {@code attacker} на {@value #KITE_DISTANCE}, если сам быстрее и есть куда (геодата).
 	 */
-	private static boolean away(Player player, Creature attacker, long now)
+	private static boolean away(Player player, Creature attacker, long now, Player leader)
 	{
 		if ((now - LAST_KITE.getOrDefault(player.getObjectId(), 0L)) < KITE_GAP)
 		{
@@ -227,6 +242,11 @@ final class PhantomTactics
 		final int y = player.getY() + (int) ((dy / length) * KITE_DISTANCE);
 		final int z = GeoEngine.getInstance().getHeight(x, y, player.getZ());
 		if ((Math.abs(z - player.getZ()) > 150) || !PhantomCompat.canMoveToTarget(GeoEngine.getInstance(), player.getX(), player.getY(), player.getZ(), x, y, z, player.getInstanceId()))
+		{
+			return false;
+		}
+		if ((leader != null) && ((Math.hypot(x - leader.getX(), y - leader.getY()) > PARTY_KITE_RANGE) || (Math.abs(z - leader.getZ()) > 150)
+			|| !PhantomCompat.canMoveToTarget(GeoEngine.getInstance(), leader.getX(), leader.getY(), leader.getZ(), x, y, z, player.getInstanceId())))
 		{
 			return false;
 		}

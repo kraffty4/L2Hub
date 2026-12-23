@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from l2hub import clientsys
-from l2hub.essence_names import (encode_name_pool, npc_names, read_name_pool, translate_item_names,
+from l2hub.essence_names import (encode_name_pool, npc_names, read_name_pool, translate_action_names, translate_item_names,
                                  translate_npc_names, translate_zone_texts)
 from l2hub.essence_skill_names import equivalent_skill_names, translate_skill_names
 from l2hub.l2ini import HEADER, dat_key, decode, encode
@@ -186,8 +186,12 @@ class EssenceLocalizationTests(unittest.TestCase):
         foreign = ru / "ZoneName_Classic-ru.dat"
         foreign.write_bytes(b"other mode")
         header, tail = bytes(range(10)), bytes(range(41))
-        map_before = table([(1639087, "Ironheart Fortress"), (100, "Ironheart Fortress")], header, tail)
-        map_after = table([(1639087, "Крепость Железного Сердца"), (100, "Ironheart Fortress")], header, tail)
+        map_before = table([(1639087, "Ironheart Fortress"), (100, "Ironheart Fortress"),
+                            (1441835, "Giran"), (1572941, "Aden"),
+                            (1572930, "Schuttgart Territory"), (1310768, "Changed city")], header, tail)
+        map_after = table([(1639087, "Крепость Железного Сердца"), (100, "Ironheart Fortress"),
+                           (1441835, "Гиран"), (1572941, "Аден"),
+                           (1572930, "Земли Шутгарта"), (1310768, "Changed city")], header, tail)
         instance_before = table([(1032, "Ironheart Fortress"), (2021, "Пользовательское название")])
         instance_after = table([(1032, "Крепость Железного Сердца"), (2021, "Пользовательское название")])
         stock = self.base / "ZoneName_ClassicAden-eu.dat"
@@ -280,6 +284,18 @@ class EssenceLocalizationTests(unittest.TestCase):
         clientsys.sync_essence_npc_names(self.root / "missing", self.root / "game")
         clientsys.sync_essence_npc_names(None, self.root / "game")
         self.assertEqual(notices.read_text(encoding="utf-8"), "npc.1=Страж\n")
+
+    def test_action_names_keep_native_icon_indices(self):
+        def action(action_id, name, description, icon):
+            return (struct.pack("<IiB", action_id, -1, 4) + b"\x01" + struct.pack("<I", 7)
+                    + fstring(name) + struct.pack("<II", icon, 0) + fstring(description)
+                    + b"\x00\x01\x01" + struct.pack("<II", 260, icon + 1))
+
+        base = struct.pack("<I", 1) + action(12, "Greeting", "Say hello", 100) + FOOTER
+        donor = struct.pack("<I", 2) + action(12, "Приветствие", "Поздороваться", 400) + action(55, "Чужое", "Описание", 500) + FOOTER
+        merged = translate_action_names(base, donor)
+        self.assertEqual(merged, struct.pack("<I", 1) + action(12, "Приветствие", "Поздороваться", 100) + FOOTER)
+        self.assertEqual(translate_action_names(base, merged), merged)
 
     def test_item_names_keep_description_stats_and_pool_indices(self):
         def table(index, label, description, fields):
