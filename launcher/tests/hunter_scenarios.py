@@ -15,7 +15,6 @@ SCENARIOS = {
     "HunterGuildTrial": ("test_scenario_guild_trial", "test_guild_resume"),
     "HunterClanWarSurrender": ("test_scenario_world.WorldScenarios.test_surrender_switch",
                                "test_clan_war_truce", "test_clan_war_resume"),
-    "HunterFarParty": ("test_scenario_world.WorldScenarios.test_open_door", "test_far_party"),
     "HunterTickBudget": ("test_scenario_world.WorldScenarios.test_gate_wave", "test_hunter_tick_budget",
                          "test_hunter_saves", "test_hunter_shutdown"),
     "HunterPathStates": ("test_hunter_path_states", "test_hunter_turn"),

@@ -3,6 +3,8 @@ package org.l2jmobius.gameserver.managers.phantom;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
 
 import org.l2jmobius.commons.threads.ThreadPool;
@@ -14,10 +16,11 @@ import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
 import org.l2jmobius.gameserver.entity.itemcontainer.Inventory;
 import org.l2jmobius.gameserver.managers.GlobalVariablesManager;
+import org.l2jmobius.gameserver.managers.phantom.PhantomWorldClock.Start;
 
 /**
  * L2Hub: мир идёт при выключенном сервере (docs/PHANTOMS.md, раздел 4.73; docs/LIVE_SERVER.md, п. 11; ключ {@code HunterOfflineWorld}, по умолчанию выключен).
- * Боёв не считаем: правдоподобный итог. При старте сервера считаем простой с последней отметки «сервер жив» ({@value #ALIVE}, раз в {@value #STAMP} мс), копим его в {@value #DOWN_TOTAL}.
+ * Боёв не считаем: правдоподобный итог. Простой при старте сервера считает {@link PhantomWorldTime} (раздел 4.187) и копит в {@link PhantomWorldTime#DOWN_TOTAL}.
  * Охотник при входе в мир получает то, чего ещё не получил ({@value #PAID}): опыт и адену за долю простоя ({@code HunterOfflineWorldShare}, человек не играет сутками; у каждого своя).
  * Уровни, профессии и снаряжение дальше идут обычным ходом: мир сам увидит новый уровень. Летопись получает общий итог.
  * Отношения здесь не трогаем: не остывают по решению автора ({@link PhantomRelations}). Кланы тоже: их меняет мир на ходу.
@@ -26,47 +29,32 @@ public final class PhantomOfflineWorld
 {
 	private static final Logger LOGGER = Logger.getLogger(PhantomOfflineWorld.class.getName());
 
-	private static final String ALIVE = "L2HubWorldAlive";
-	private static final String DOWN_TOTAL = "L2HubWorldDownMinutes";
-	private static final String PAID = "L2HubWorldDownPaid";
-	private static final long STAMP = 300000;
-	/** Простой короче этого — просто перезапуск. */
-	private static final long MIN_DOWN_MINUTES = 60;
+	/** Сколько минут простоя из {@link PhantomWorldTime#DOWN_TOTAL} охотник уже получил. */
+	static final String PAID = "L2HubWorldDownPaid";
 	/** Итог в летопись: большинство охотников к этому времени уже вошли. */
 	private static final long REPORT_DELAY = 900000;
 	/** Кто вырос сильнее всех — в летопись по именам. */
 	private static final int REPORT_NAMES = 3;
 
 	private final List<Grown> _grown = new ArrayList<>();
+	/** Получили доход, а в базе есть только отметка: до записи убитый сервер отнял бы его. */
+	private final Set<Integer> _unsaved = ConcurrentHashMap.newKeySet();
 	private long _downMinutes;
 
 	private record Grown(String name, int from, int to)
 	{
 	}
 
-	void start()
+	/**
+	 * @param start сколько стоял мир: сам простой считает {@link PhantomWorldTime}
+	 */
+	void start(Start start)
 	{
-		if (!PhantomHuntersConfig.HUNTER_OFFLINE_WORLD)
+		if (start.paid() > 0)
 		{
-			return;
+			_downMinutes = start.down();
+			ThreadPool.schedule(this::report, REPORT_DELAY);
 		}
-
-		final GlobalVariablesManager variables = GlobalVariablesManager.getInstance();
-		final long now = System.currentTimeMillis();
-		final long alive = variables.getLong(ALIVE, 0);
-		if (alive > 0)
-		{
-			final long minutes = Math.min((now - alive) / 60000, PhantomHuntersConfig.HUNTER_OFFLINE_WORLD_MAX_DAYS * 1440L);
-			if (minutes >= MIN_DOWN_MINUTES)
-			{
-				_downMinutes = minutes;
-				variables.set(DOWN_TOTAL, variables.getLong(DOWN_TOTAL, 0) + minutes);
-				LOGGER.info(getClass().getSimpleName() + ": server was down " + minutes + " min.");
-				ThreadPool.schedule(this::report, REPORT_DELAY);
-			}
-		}
-		variables.set(ALIVE, now);
-		ThreadPool.scheduleAtFixedRate(() -> variables.set(ALIVE, System.currentTimeMillis()), STAMP, STAMP);
 	}
 
 	/**
@@ -75,26 +63,49 @@ public final class PhantomOfflineWorld
 	 */
 	void onEnter(Player hunter)
 	{
-		if (!PhantomHuntersConfig.HUNTER_OFFLINE_WORLD || PhantomManager.getInstance().isSecret(hunter))
+		if (!PhantomHuntersConfig.HUNTER_OFFLINE_WORLD)
 		{
 			return;
 		}
 
-		final long total = GlobalVariablesManager.getInstance().getLong(DOWN_TOTAL, 0);
+		final long total = GlobalVariablesManager.getInstance().getLong(PhantomWorldTime.DOWN_TOTAL, 0);
 		final long paid = hunter.getVariables().getLong(PAID, -1);
-		// Первая встреча с ключом: прошлое не оплачиваем.
-		if (paid < 0)
+		// Первая встреча с ключом: прошлое не оплачиваем. Отметка больше общего счёта — его потеряла база: считать заново от нынешнего.
+		if ((paid < 0) || (paid > total))
 		{
 			hunter.getVariables().set(PAID, total);
 			return;
 		}
-		if (paid >= total)
+		if ((paid == total) || PhantomManager.getInstance().isSecret(hunter))
 		{
 			return;
 		}
 
+		// Отметка — в базу, и только потом доход: убитый сервер не выдаст его второй раз. Обычное сохранение Mobius пишет переменные минутой позже опыта и вещей.
 		hunter.getVariables().set(PAID, total);
+		boolean saved = false;
+		try
+		{
+			saved = hunter.getVariables().saveNow();
+		}
+		catch (RuntimeException e)
+		{
+			// Соединения с базой нет: Mobius бросает исключение, а не возвращает false.
+			LOGGER.warning(getClass().getSimpleName() + ": " + hunter.getName() + ": " + e.getMessage());
+		}
+		if (!saved)
+		{
+			hunter.getVariables().set(PAID, paid);
+			return;
+		}
 		catchUp(hunter, total - paid);
+		_unsaved.add(hunter.getObjectId());
+	}
+
+	/** @return надо ли записать охотника первым же тиком; спрашивают один раз за вход */
+	boolean unsaved(Player hunter)
+	{
+		return _unsaved.remove(hunter.getObjectId());
 	}
 
 	/** Сколько часов охотник качает этот уровень: сотни часов до 70-го, как и живьём ({@code tools/fake_players.py}). */
@@ -134,7 +145,9 @@ public final class PhantomOfflineWorld
 
 		if (exp > hunter.getExp())
 		{
-			hunter.addExpAndSp(exp - hunter.getExp(), 0);
+			// Темп мира уже в минутах простоя.
+			final long gained = exp - hunter.getExp();
+			PhantomWorldTime.getInstance().asIs(() -> hunter.addExpAndSp(gained, 0));
 		}
 		final long adena = Math.round(hours * from * from * 20);
 		if (adena > 0)

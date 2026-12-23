@@ -4,6 +4,7 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -90,6 +91,10 @@ public final class PhantomSiege
 	private final Map<Integer, Battle> _battles = new ConcurrentHashMap<>();
 	private final Map<Integer, Fighter> _fighters = new ConcurrentHashMap<>();
 
+	private record Seen(String name, int clan, boolean defender)
+	{
+	}
+
 	private static final class Battle
 	{
 		final Castle castle;
@@ -101,6 +106,9 @@ public final class PhantomSiege
 		final Location rally;
 		int owner;
 		long reportAt;
+		/** Для легенды: кого видели у замка и защищал ли его клан в последний раз. */
+		final int firstOwner;
+		final Map<Integer, Seen> folk = new HashMap<>();
 
 		Battle(Castle castle, Siege siege, Artefact artefact, Location rally, long now)
 		{
@@ -110,6 +118,7 @@ public final class PhantomSiege
 			this.rally = rally;
 			started = now;
 			owner = castle.getOwnerId();
+			firstOwner = owner;
 			reportAt = now + REPORT;
 		}
 	}
@@ -193,6 +202,8 @@ public final class PhantomSiege
 
 		final List<Clan> clans = new ArrayList<>(ClanTable.getInstance().getClans());
 		Collections.shuffle(clans);
+		// Клан, глава которого мечтает о замке (PhantomDreams), записывается раньше остальных.
+		clans.sort(Comparator.comparing(clan -> !PhantomDreams.wants(clan.getLeader() == null ? null : clan.getLeader().getPlayer(), PhantomDreamModel.Kind.CASTLE)));
 		for (Clan clan : clans)
 		{
 			final Player leader = strongLeader(clan);
@@ -420,11 +431,41 @@ public final class PhantomSiege
 	private void watch(Battle battle, long now)
 	{
 		noteOwner(battle, now);
+		if (PhantomLegends.enabled())
+		{
+			see(battle);
+		}
 		if (now >= battle.reportAt)
 		{
 			battle.reportAt = now + REPORT;
 			LOGGER.info(getClass().getSimpleName() + ": " + battle.castle.getName() + ": " + state(battle) + ".");
 		}
+	}
+
+	private void see(Battle battle)
+	{
+		for (Player player : World.getPlayers())
+		{
+			if ((battleOf(player) == battle) && (player.calculateDistance2D(battle.rally) <= FAR) && !PhantomManager.getInstance().isSecret(player))
+			{
+				battle.folk.put(player.getObjectId(), new Seen(player.getName(), player.getClanId(), battle.siege.checkIsDefender(player.getClan())));
+			}
+		}
+	}
+
+	/** Итог осады — в легенды. Стороны — по итогу: у Mobius после взятия печати нападающий становится защитником. */
+	private static void remember(Battle battle, Clan owner, long now)
+	{
+		final boolean held = battle.castle.getOwnerId() == battle.firstOwner;
+		final List<PhantomLegendModel.Folk> folk = new ArrayList<>();
+		battle.folk.forEach((id, seen) ->
+		{
+			final Clan clan = ClanTable.getInstance().getClan(seen.clan());
+			final boolean ours = (owner != null) && (clan != null) && ((clan == owner) || ((clan.getAllyId() > 0) && (clan.getAllyId() == owner.getAllyId())));
+			folk.add(new PhantomLegendModel.Folk(id, seen.name(), ours || (held && seen.defender()) ? PhantomLegendModel.Role.WINNER : PhantomLegendModel.Role.LOSER));
+		});
+		final Clan before = ClanTable.getInstance().getClan(battle.firstOwner);
+		PhantomLegends.getInstance().siege(battle.castle.getResidenceId(), battle.castle.getName(), battle.started, now, before == null ? "" : before.getName(), owner == null ? "" : owner.getName(), held, folk);
 	}
 
 	/** Ход боя строкой: для лога и самопроверки. */
@@ -461,6 +502,10 @@ public final class PhantomSiege
 		final String name = clan == null ? (en() ? "the guards" : "стражи") : clan.getName();
 		LOGGER.info(getClass().getSimpleName() + ": siege of " + battle.castle.getName() + " is over, the castle belongs to " + (clan == null ? "nobody" : clan.getName()) + ".");
 		PhantomNews.post("siege_end", en() ? "The siege of " + battle.castle.getName() + " is over: the castle stays with " + name + "." : "Осада замка " + battle.castle.getName() + " кончилась: замок за кланом " + name + ".", clan == null ? null : clan.getName(), null);
+		if (PhantomLegends.enabled())
+		{
+			remember(battle, clan, System.currentTimeMillis());
+		}
 	}
 
 	private Battle battleOf(Player player)

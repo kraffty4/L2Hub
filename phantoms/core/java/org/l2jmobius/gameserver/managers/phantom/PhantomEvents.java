@@ -108,25 +108,43 @@ public final class PhantomEvents
 	/** CtF: бегун за флагом у команды (команда → objectId охотника) — один, пока он на ивенте. */
 	private final Map<Team, Integer> _runners = new ConcurrentHashMap<>();
 
-	/** Только скрипт TvT High Five задаёт свой предел. Отрицательное значение оставляет общую настройку. */
-	private static volatile int _tvtLimit = -1;
-	private static volatile boolean _tvtForecast;
+	/** Пределы добора, которые задают сами скрипты ивентов High Five. Нет ивента или число отрицательное — общая настройка. */
+	private static final Map<String, Integer> LIMITS = new ConcurrentHashMap<>();
+
+	/**
+	 * Предел добора охотников у ивента.
+	 * @param event имя скрипта: TvT, Deathmatch, CtF
+	 * @param limit предел; отрицательный — общий {@code HunterPvpEventMax}
+	 */
+	public static void setLimit(String event, int limit)
+	{
+		LIMITS.put(event, limit);
+	}
+
+	/**
+	 * Тот же предел для добора и для ручной регистрации в скрипте ивента.
+	 * @param event имя скрипта
+	 * @return предел или -1
+	 */
+	public static int getLimit(String event)
+	{
+		return LIMITS.getOrDefault(event, -1);
+	}
 
 	public static void setTvtLimit(int limit)
 	{
-		_tvtLimit = limit;
-		_tvtForecast = true;
+		setLimit("TvT", limit);
 	}
 
-	/** Тот же предел для добора и ручной регистрации в скрипте TvT. */
 	public static int getTvtLimit()
 	{
-		return _tvtLimit;
+		return getLimit("TvT");
 	}
 
+	/** Свои пределы ставят только сборки, где окно считает прогноз состава. */
 	static boolean forecastEnabled()
 	{
-		return _tvtForecast;
+		return !LIMITS.isEmpty();
 	}
 
 	static boolean available(Player hunter)
@@ -157,7 +175,7 @@ public final class PhantomEvents
 			return;
 		}
 
-		final int limit = "TvT".equals(name) ? _tvtLimit : -1;
+		final int limit = getLimit(name);
 		final int maximum = limit < 0 ? PhantomHuntersConfig.HUNTER_PVP_EVENT_MAX : limit;
 		int registered = 0;
 		for (Player player : World.getPlayers())
@@ -252,7 +270,7 @@ public final class PhantomEvents
 	 */
 	public boolean isBusy(Player player)
 	{
-		return PhantomClanInvite.getInstance().pending(player) || player.isRegisteredOnEvent() || player.isOnEvent() || PhantomSiege.getInstance().inBattle(player);
+		return PhantomClanInvite.getInstance().pending(player) || player.isRegisteredOnEvent() || player.isOnEvent() || PhantomSiege.getInstance().inBattle(player) || PhantomFishing.busy(player);
 	}
 
 	/**
@@ -560,6 +578,7 @@ public final class PhantomEvents
 		if (killerScore != null)
 		{
 			killerScore.kills++;
+			PhantomRivals.getInstance().contest(killer, victim, PhantomRivalModel.Contest.PVP);
 		}
 		LOGGER.info(getClass().getSimpleName() + ": " + (killer != null ? killer.getName() : "?") + " kills " + victim.getName() + " on " + score.event + ".");
 	}

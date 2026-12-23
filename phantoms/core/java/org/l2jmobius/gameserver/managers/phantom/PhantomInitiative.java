@@ -260,6 +260,7 @@ public class PhantomInitiative
 		FakePlayerBrain.field(sb, "kind", "acquaintance").append(',');
 		FakePlayerBrain.field(sb, "fpc", template.getName()).append(',');
 		sb.append("\"player\":{");
+		PhantomPersons.getInstance().json(sb, hunter, player);
 		FakePlayerBrain.field(sb, "name", player.getName());
 		sb.append("}}");
 		FakePlayerBrain.getInstance().send(sb.toString(), reply -> decide(hunter, template, player, reply), () -> _playerNext.remove(playerId));

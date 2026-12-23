@@ -1,6 +1,7 @@
 """Запускаем разбор, отбор лавок и ответы без БД, портов, клиента и внешнего ИИ."""
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -30,10 +31,19 @@ def run_java(test, text):
         test.skipTest("Нужен JDK 21+ в runtime или JAVA_HOME")
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "Check.java"
-        path.write_bytes(("import java.util.*;\nimport java.util.regex.*;\nimport java.util.concurrent.atomic.*;\n" + text).encode())
+        path.write_bytes(("import java.util.*;\nimport java.util.regex.*;\nimport java.util.concurrent.atomic.*;\nimport java.util.logging.*;\n" + text).encode())
         result = subprocess.run([str(java), "-ea", "-Dfile.encoding=UTF-8", str(path)], timeout=60,
                                 encoding="utf-8", errors="replace", capture_output=True)
         test.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
+def deals():
+    """Настоящие PhantomMarketDeals и PhantomMarketPledges для сборки одним файлом."""
+    model = source("MarketPledges")
+    bridge = source("MarketDeals")
+    model = re.sub(r"\bQuote\b", "PhantomMarketQuery.Quote", model[model.index("final class PhantomMarketPledges"):])
+    bridge = re.sub(r"\bQuote\b", "PhantomMarketQuery.Quote", bridge[bridge.index("public final class PhantomMarketDeals"):])
+    return model + re.sub(r"(?<!\.)\b(Pledge|Change)\b", r"PhantomMarketPledges.\1", bridge).replace("public final class", "final class")
 
 
 class MarketChatTest(unittest.TestCase):
@@ -52,7 +62,7 @@ class MarketChatTest(unittest.TestCase):
         # Отложенные ответы выполняются вручную. Между выбором и ответом меняем прилавок.
         run_java(self, MARKET.replace("// NPC", method("Stores", "static void quotes("))
                  + query[query.index("record PhantomMarketQuery("):]
-                 + chat[chat.index("final class PhantomMarketChat"):].replace("Quote", "PhantomMarketQuery.Quote"))
+                 + chat[chat.index("final class PhantomMarketChat"):].replace("Quote", "PhantomMarketQuery.Quote") + deals())
 
     def test_wallet(self):
         wallet = source("Wallet")
@@ -143,15 +153,17 @@ class Check {
         assert me.lines.get(0).contains("selling Coal ×10 at 100 adena");
     }
 }
-class PhantomHuntersConfig {static boolean HUNTER_MARKET_CHAT;}
+class PhantomHuntersConfig {static boolean HUNTER_MARKET_CHAT,HUNTER_MARKET_DEALS;}
 class ThreadPool {
     static Queue<Runnable> tasks=new ArrayDeque<>();
-    static void schedule(Runnable r,int delay){tasks.add(r);}
+    static Runnable watch; // слежение за обещаниями перезапускает само себя: тест зовёт его вручную
+    static void schedule(Runnable r,long delay){if(delay==2000)watch=r;else tasks.add(r);}
     static void step(){tasks.remove().run();}
     static void finish(){while(!tasks.isEmpty())step();}
 }
 class World {
     static List<WorldObject> objects=new ArrayList<>();
+    static Player getPlayer(int id){return findObject(id) instanceof Player p?p:null;}
     static WorldObject findObject(int id){return objects.stream().filter(x->x.id==id).findFirst().orElse(null);}
     static <T> List<T> getVisibleObjectsInRange(Player p,Class<T> type,int d){
         return objects.stream().filter(type::isInstance).map(type::cast).toList();
@@ -159,29 +171,30 @@ class World {
 }
 class WorldObject {
     static int last;
-    int instance,z,id=++last;
+    int instance,z,dist=100,id=++last;
     WorldObject(){World.objects.add(this);}
     int getObjectId(){return id;} int getInstanceId(){return instance;}
     int getX(){return id;} int getY(){return 0;} int getZ(){return z;}
     String getName(){return "shop"+id;}
     boolean isDead(){return false;} boolean isSpawned(){return true;}
-    double calculateDistance2D(WorldObject o){return 100;}
+    double calculateDistance2D(WorldObject o){return Math.max(dist,o.dist);}
 }
 class PhantomMarket {static int MARKET_RANGE=2500;static WorldObject GIRAN_SQUARE=new WorldObject();}
 class Npc extends WorldObject {
     int getId(){return id;} boolean isFakePlayer(){return true;} boolean isInCombat(){return false;}
 }
 class Player extends WorldObject {
-    boolean fake,buy,blocked; long money; int radar;
+    boolean fake,buy,blocked,closed; long money; int radar;
     List<String> lines=new ArrayList<>(); TradeList list=new TradeList(); Item inv=new Item();
     Player(boolean f,long price,long n){fake=f;list.rows.add(new TradeItem(price,n));inv.count=n;}
     boolean isOnline(){return true;} boolean isInOfflineMode(){return false;} boolean isInvisible(){return false;}
     boolean isChatBanned(){return false;} boolean getMessageRefusal(){return false;} boolean isSilenceMode(int id){return false;}
-    boolean isInStoreMode(){return true;} long getAdena(){return money;}
-    PrivateStoreType getPrivateStoreType(){return buy?PrivateStoreType.BUY:PrivateStoreType.SELL;}
+    boolean isInStoreMode(){return !closed;} long getAdena(){return money;}
+    PrivateStoreType getPrivateStoreType(){return closed?PrivateStoreType.NONE:buy?PrivateStoreType.BUY:PrivateStoreType.SELL;}
     TradeList getBuyList(){return list;} TradeList getSellList(){return list;}
     Item getInventory(){return inv;}
-    void sendPacket(CreatureSay s){lines.add(s.line());} void sendPacket(RadarControl r){radar=r.x();}
+    void sendPacket(CreatureSay s){lines.add(s.line());} void sendPacket(RadarControl r){radar=r.show()==1?0:r.x();}
+    void sendMessage(String s){lines.add("sys:"+s);}
 }
 class PhantomManager {
     static PhantomManager getInstance(){return new PhantomManager();}
@@ -195,7 +208,7 @@ class BlockList {
     static boolean isBlocked(Player p,int id){return World.findObject(id) instanceof Player h && h.blocked;}
     static boolean isBlocked(Player p,Player h){return false;}
 }
-enum PrivateStoreType {BUY,SELL}
+enum PrivateStoreType {NONE,BUY,SELL}
 class TradeList {
     List<TradeItem> rows=new ArrayList<>(); boolean pack;
     List<TradeItem> getItems(){return rows;} boolean isPackaged(){return pack;} boolean isLocked(){return false;}
@@ -219,6 +232,7 @@ class PhantomStores {
     static final Map<Integer,Store> STORES=new HashMap<>();
     static class Good {int itemId=1870,objectId=4,enchant; long count=4,price=200;}
     static class Store {boolean buying; List<Good> goods=new ArrayList<>(List.of(new Good())); void refresh(long now){}}
+    static boolean isStore(int id){return STORES.containsKey(id);}
     // NPC
 }
 class PhantomSpeech {static boolean en;static boolean en(){return en;}}
@@ -246,6 +260,19 @@ class Check {
         assert me.reply.contains("Dark Crystal Gloves") && me.reply.contains("500");
         me=new Player(); PhantomWallet.onWhisper(me,h,t,"перчатки");
         assert me.reply.contains("нет грейда выше"):me.reply;
+        // Мечта: сколько отложено, видно в кошельке, и на необязательное остаётся меньше. Покупать нечего — называет настоящую причину, почему деньги лежат.
+        PhantomDreams.saving=7000000; me=new Player(); PhantomWallet.onWhisper(me,h,t,"кошелёк");
+        assert me.reply.contains("на заточку 70000000. На мечту держу 7000000."):me.reply; PhantomDreams.saving=0;
+        PhantomHunterOutfit.wanted=null; me=new Player(); PhantomWallet.onWhisper(me,h,t,"на что копишь?");
+        assert me.reply.contains("Шмота лучше пока не купить. Держу на уровень клана: 20000000."):me.reply;
+        PhantomHunterClans.held=0; PhantomDreams.brief="Остальное держу на мечту: замок."; me=new Player(); PhantomWallet.onWhisper(me,h,t,"на что копишь?");
+        assert me.reply.endsWith("Остальное держу на мечту: замок."):me.reply; PhantomDreams.brief="";
+        PhantomHuntersConfig.HUNTER_ENCHANT=true; PhantomEnchant.next=new Item(100,1); me=new Player(); PhantomWallet.onWhisper(me,h,t,"на что копишь?");
+        assert me.reply.endsWith("Дальше точу Dark Crystal Gloves +1."):me.reply; PhantomEnchant.next=null;
+        PhantomCompat.skills="Дальше точу умение."; me=new Player(); PhantomWallet.onWhisper(me,h,t,"на что копишь?");
+        assert me.reply.endsWith("Дальше точу умение."):me.reply; PhantomCompat.skills="";
+        me=new Player(); PhantomWallet.onWhisper(me,h,t,"на что копишь?"); assert me.reply.contains("пока не намечаются"):me.reply;
+        PhantomHuntersConfig.HUNTER_ENCHANT=false; PhantomHunterClans.held=20000000; PhantomHunterOutfit.wanted=new PhantomHunterOutfit.Want(5767,1000,500);
         Item gloves=new Item(5767,50), wrong=new Item(5766,300);
         assert !PhantomHunterOutfit.isUpgrade(h,gloves);
         PhantomHuntersConfig.HUNTER_MARKET_GEAR=true;
@@ -333,8 +360,13 @@ class Check {
         assert PhantomHunterOutfit.isUpgrade(h,new Item(547,800));
     }
 }
-class PhantomHuntersConfig {static boolean HUNTER_WALLET,HUNTER_MARKET_GEAR;}
+class PhantomHuntersConfig {static boolean HUNTER_WALLET,HUNTER_MARKET_GEAR,HUNTER_GEAR_UPGRADES,HUNTER_ENCHANT;}
+class PhantomEquipment {static boolean keeps(Player p,Item worn,ItemTemplate next){return worn!=null && worn.enchant>0;}}
+class PhantomDreams {static long saving; static String brief="";static long saving(Player p){return saving;} static String brief(Player p,PhantomTemplate t,boolean en){return brief;}}
+class PhantomEnchant {static Item next;static Item next(Player p,int temper){return next;} static int temper(String n){return 0;}}
 class PhantomCompat {
+    static String skills="";static String skillPlan(Player p,PhantomTemplate t,boolean en){return skills;}
+    static boolean keepsGear(Player p,Item worn,ItemTemplate next){return PhantomEquipment.keeps(p,worn,next);}
     static boolean MARKET_GEAR=true;
     static int expertiseLevel(Player p){return 4;}
     static void refreshExpertisePenalty(Player p){}
@@ -367,6 +399,14 @@ enum PrivateStoreType {SELL}
 record TradeItem(Item item,long price) {int getObjectId(){return item.id;} long getPrice(){return price;}}
 record TradeList(TradeItem line){boolean isPackaged(){return false;} boolean isLocked(){return false;} List<TradeItem> getItems(){return List.of(line);}}
 class World {static List<Player> shops; static List<Player> getPlayers(){return shops;}}
+class PhantomReputeModel {enum Kind {CRAFT, TRADE}}
+class PhantomRepute {
+    static boolean enabled() {return false;}
+    static boolean shuns(Player customer, Player worker, PhantomReputeModel.Kind kind) {return false;}
+    static long asking(Player customer, Player seller, long price) {return price;}
+    static void dealt(Player keeper, Player visitor, int item, long count, long price, boolean buys) {}
+}
+class PhantomMarketDeals {static boolean taken(Player s,TradeList l,int object,int item,long n){return false;}}
 class PhantomMarket {
     static final Player GIRAN_SQUARE=null; static int MARKET_RANGE=10000;
     static double rateFactor(){return 1;} static long priceCeiling(long price,boolean phantom,double rates){return price;}
@@ -436,7 +476,7 @@ class PhantomHunterOutfit {
     static boolean jewelUpgrade(Player p,ItemTemplate item){return false;}
     // CHOICE
     record Want(int itemId,long price,long missing){}
-    static Want gearWant(Player p,PhantomTemplate t,long r,List<Want> first){return new Want(5767,1000,500);}
+    static Want wanted=new Want(5767,1000,500); static Want gearWant(Player p,PhantomTemplate t,long r,List<Want> first){return wanted;}
     static long freeAdena(Player p){return 97000000;} static long professionReserve(Player p){return 1000000;}
     static long shotReserve(Player p){return 1900000;} static long travelReserve(Player p){return 100000;}
     static long weaponSupplies(Player p,Item item){return 7000000;}
@@ -450,7 +490,8 @@ class ItemData {
 }
 class HunterShopPrices {static long buyPrice(ItemTemplate i){return 500;}}
 class PhantomClanStock {static boolean isLoan(Player p,Item i){return i.loan;}}
-class PhantomHunterClans {static long levelSaving(Player p){return 20000000;}}
+class PhantomCraftChain {static int promised(Player p){return -1;}}
+class PhantomHunterClans {static long held=20000000;static long levelSaving(Player p){return held;}}
 class GeoEngine {static GeoEngine getInstance(){return new GeoEngine();} boolean canSeeTarget(Player p,Player s){return p.visible;}}
 class PhantomTemplate {static int planned=2407; static class Gear {int chest=planned;}}
 class PhantomData {static PhantomData getInstance(){return new PhantomData();} PhantomTemplate getTemplate(String s){return new PhantomTemplate();}}

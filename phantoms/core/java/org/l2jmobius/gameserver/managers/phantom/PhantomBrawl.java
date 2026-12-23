@@ -106,6 +106,11 @@ public class PhantomBrawl
 		{
 			return false;
 		}
+		// Один из них привёл отряд: вылазка нападает без броска, а «разошлись» закрыло бы ей этого врага на десять минут.
+		if (PhantomSorties.getInstance().leads(angry) || PhantomSorties.getInstance().leads(other))
+		{
+			return false;
+		}
 		final long pair = pair(angry, other);
 		if (now < _pairNext.getOrDefault(pair, 0L))
 		{
@@ -125,6 +130,29 @@ public class PhantomBrawl
 			PhantomHunterManager.getInstance().startWarFight(angry, other, enemyClan);
 		}
 		return yes;
+	}
+
+	/**
+	 * Вылазка клана ({@link PhantomSorties}): отряд пришёл за врагом по войне, поэтому без броска, а враг может уже драться с соклановцем или ходить в пати. Остальное — как у войны:
+	 * уровень, HP, мирная зона, карма, зритель по ключу и пауза пары.
+	 * @return драка началась
+	 */
+	boolean sortie(Player angry, Player other, String enemyClan, long now)
+	{
+		final long pair = pair(angry, other);
+		if (!PhantomRelations.isHunter(angry) || (now < _pairNext.getOrDefault(pair, 0L)))
+		{
+			return false;
+		}
+		final boolean living = PhantomWarTargets.playerClanMember(other);
+		if ((living ? livingRefusal(angry, other) : refusal(angry, other, PhantomHuntersConfig.HUNTER_CLAN_WAR_WITNESS, true)) != null)
+		{
+			return false;
+		}
+		_pairNext.put(pair, now + WAR_PAIR_GAP);
+		LOGGER.info(getClass().getSimpleName() + ": " + angry.getName() + " -> " + other.getName() + " (вылазка, война с кланом " + enemyClan + ") — в бой.");
+		PhantomHunterManager.getInstance().startWarFight(angry, other, enemyClan);
+		return true;
 	}
 
 	/**
@@ -207,11 +235,19 @@ public class PhantomBrawl
 	 */
 	static String refusal(Player angry, Player other, boolean witness)
 	{
+		return refusal(angry, other, witness, false);
+	}
+
+	/**
+	 * @param busy второй может уже драться или ходить в пати охотников
+	 */
+	private static String refusal(Player angry, Player other, boolean witness, boolean busy)
+	{
 		if (witness && (World.getFirstVisibleObject(angry, Player.class, p -> !PhantomManager.getInstance().isPhantom(p) && !p.isInvisible() && (angry.calculateDistance2D(p) < WITNESS)) == null))
 		{
 			return "нет зрителя";
 		}
-		if (!PhantomHunterManager.getInstance().isHunting(angry) || !PhantomHunterManager.getInstance().isHunting(other))
+		if (!PhantomHunterManager.getInstance().isHunting(angry) || !(busy ? !other.isDead() && !other.isOnEvent() && !other.isInOlympiadMode() && !other.isInStoreMode() : PhantomHunterManager.getInstance().isHunting(other)))
 		{
 			return "кто-то не на каче";
 		}

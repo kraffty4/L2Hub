@@ -240,7 +240,7 @@ public final class X10PlayerTools implements IVoicedCommandHandler
 	{
 		for (Player player : World.getPlayers())
 		{
-			if (!player.isOnline() || PhantomManager.getInstance().isPhantom(player)) { continue; }
+			if (!player.isOnline() || PhantomManager.isPhantomAccount(player)) { continue; }
 			try
 			{
 				if (autoPotionsEnabled(player) && player.getLevel() >= AutoPotionsConfig.AUTO_POTION_MIN_LEVEL && !player.isAlikeDead() && !player.isTeleporting() && !player.isControlBlocked() && !player.isInStoreMode() && (AutoPotionsConfig.AUTO_POTIONS_IN_OLYMPIAD || !player.isInOlympiadMode()))

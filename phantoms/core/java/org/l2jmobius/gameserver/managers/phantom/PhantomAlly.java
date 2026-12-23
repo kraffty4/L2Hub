@@ -346,7 +346,7 @@ public final class PhantomAlly
 			{
 				player.setClanJoinExpiryTime(0);
 				player.setClanCreateExpiryTime(0);
-				ThreadPool.execute(player::storeMe);
+				ThreadPool.execute(() -> PhantomCompat.store(player));
 			}
 		}
 	}

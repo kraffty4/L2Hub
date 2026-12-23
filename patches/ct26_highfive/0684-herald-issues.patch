@@ -1,0 +1,43 @@
+diff --git a/dist/game/data/scripts/custom/L2HubChronicle/L2HubChronicle.java b/dist/game/data/scripts/custom/L2HubChronicle/L2HubChronicle.java
+--- a/dist/game/data/scripts/custom/L2HubChronicle/L2HubChronicle.java
++++ b/dist/game/data/scripts/custom/L2HubChronicle/L2HubChronicle.java
+@@ -44,6 +44,8 @@
+ import org.l2jmobius.gameserver.entity.groups.Party;
+ import org.l2jmobius.gameserver.managers.GrandBossManager;
+ import org.l2jmobius.gameserver.managers.ScriptManager;
++import org.l2jmobius.gameserver.managers.phantom.PhantomHerald;
++import org.l2jmobius.gameserver.managers.phantom.PhantomLegends;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomManager;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomNews;
+ import org.l2jmobius.gameserver.mechanics.events.Containers;
+@@ -169,6 +171,8 @@
+ 			ENTRIES.removeFirst();
+ 		}
+ 		write();
++		// «Вестник» с архивом (HunterHerald): здесь живут только последние записи, номера — в базе.
++		PhantomHerald.note(kind, text, who);
+ 	}
+ 
+ 	/** Короткий снимок под тем же монитором, что у add/load. Верстка идёт после освобождения. */
+@@ -346,6 +350,7 @@
+ 		{
+ 			kind = "epic_killed";
+ 			text = tr("Эпик ") + target.getName() + " (" + target.getLevel() + tr(") повержен: ") + by;
++			PhantomLegends.epicKilled(target, killer, text);
+ 		}
+ 		else if (target.isRaid() && !target.isRaidMinion() && !target.isMinion())
+ 		{
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
+@@ -520,7 +520,9 @@
+ 			{
+ 				return false;
+ 			}
+-			html = page(player, L2HUB_ENGLISH ? "Aden Herald" : "Вестник Адена",
++			// Ключ HunterHerald: номера из базы, с архивом. Выключен — газета по летописи.
++			final String issue = org.l2jmobius.gameserver.managers.phantom.PhantomHerald.page(player, args);
++			html = page(player, L2HUB_ENGLISH ? "Aden Herald" : "Вестник Адена", issue != null ? issue :
+ 				L2HubGazette.content(custom.L2HubChronicle.L2HubChronicle.newspaper(), args, L2HUB_ENGLISH, java.time.LocalDate.now()));
+ 		}
+ 		else if (args[0].equalsIgnoreCase(L2HubRaids.COMMAND))

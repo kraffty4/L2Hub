@@ -1,0 +1,20 @@
+L2Hub: личный вопрос торговцу-фейку о его лавке — ответ без модели (docs/PHANTOMS.md, 4.200).
+
+diff --git a/java/org/l2jmobius/gameserver/managers/FakePlayerChatManager.java b/java/org/l2jmobius/gameserver/managers/FakePlayerChatManager.java
+index 4c36480..af3be4b 100644
+--- a/java/org/l2jmobius/gameserver/managers/FakePlayerChatManager.java
++++ b/java/org/l2jmobius/gameserver/managers/FakePlayerChatManager.java
+@@ -103,6 +103,13 @@ public class FakePlayerChatManager implements IXmlReader
+ 			return;
+ 		}
+ 		
++		// L2Hub: торговец отвечает о своей лавке сам, и без сервиса мозгов тоже (docs/PHANTOMS.md, 4.200).
++		final Npc trader = getFakePlayer(fpcName);
++		if ((trader != null) && org.l2jmobius.gameserver.managers.phantom.PhantomMarketDeals.onWhisper(player, trader, message))
++		{
++			return;
++		}
++		
+ 		final String text = message.toLowerCase();
+ 		
+ 		// tricky question

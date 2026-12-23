@@ -432,7 +432,7 @@ final class PhantomSubUnits
 		hunter.setPledgeClass(ClanMember.calculatePledgeClass(hunter));
 		clan.broadcastClanStatus();
 		hunter.broadcastUserInfo();
-		ThreadPool.execute(hunter::storeMe);
+		ThreadPool.execute(() -> PhantomCompat.store(hunter));
 		LOGGER.info(PhantomSubUnits.class.getSimpleName() + ": " + hunter.getName() + " (" + hunter.getLevel() + ") moved to unit " + type + " «" + clan.getSubPledge(type).getName() + "» of clan " + clan.getName() + ".");
 	}
 

@@ -121,7 +121,9 @@ final class PhantomHunterStrategy
 		volatile String reason = "";
 		// «Разум 2.0», шаг 4: что было с охотником от решения до следующего запроса ({@code last.result}). Срез — при решении ({@link #start}), счёт — на тиках менеджера, убийства — из события.
 		int levelFrom;
-		double expFrom;
+		long expFrom;
+		/** {@link PhantomWorldTime#natural} в тот же момент. */
+		long naturalFrom;
 		long adenaFrom;
 		boolean started;
 		/** Охотник выходил из игры после решения: итог неполный, {@code result} не шлётся. */
@@ -162,7 +164,8 @@ final class PhantomHunterStrategy
 		void start(Player player, long now)
 		{
 			levelFrom = player.getLevel();
-			expFrom = levelPercent(player);
+			expFrom = player.getExp();
+			naturalFrom = PhantomWorldTime.natural(player);
 			adenaFrom = player.getAdena();
 			trackedAt = now;
 			started = true;
@@ -422,6 +425,22 @@ final class PhantomHunterStrategy
 		sb.append("\"spotMax\":").append(facts.spot != null ? facts.spot.max : 0).append(',');
 		sb.append("\"spotMinutes\":").append(facts.spotMinutes).append(',');
 		sb.append("\"spotExpPct\":").append(String.format(Locale.ROOT, "%.1f", facts.spotExpPercent)).append(',');
+		// Соперник: «,"rival":{…}», запятую переносим в конец.
+		final StringBuilder rival = new StringBuilder();
+		PhantomRivals.getInstance().status(rival, player);
+		if (!rival.isEmpty())
+		{
+			sb.append(rival, 1, rival.length()).append(',');
+		}
+		final String friend = PhantomPact.held(player);
+		if (friend != null)
+		{
+			FakePlayerBrain.field(sb, "pact", friend).append(',');
+		}
+		else if (PhantomWorldTime.stands(player))
+		{
+			sb.append("\"worldPause\":true,");
+		}
 		sb.append("\"idleMinutes\":").append(facts.idleMinutes).append(',');
 		sb.append("\"roams\":").append(facts.roams).append(',');
 		sb.append("\"deathsHour\":").append(facts.deathsHour).append(',');
@@ -480,7 +499,7 @@ final class PhantomHunterStrategy
 				longest = entry.getValue();
 			}
 		}
-		final double exp = ((player.getLevel() - last.levelFrom) * 100.0) + levelPercent(player) - last.expFrom;
+		final double exp = expGainPercent(player, last);
 		sb.append("\"result\":{\"minutes\":").append(last.tracked / 60000).append(',');
 		sb.append("\"exp\":").append(String.format(Locale.ROOT, "%.1f", exp)).append(',');
 		sb.append("\"level\":").append(player.getLevel()).append(',');
@@ -502,14 +521,43 @@ final class PhantomHunterStrategy
 	}
 
 	/**
-	 * @param since опыт на момент прихода на спот
+	 * @return сколько процентов уровня принесло решение: +100 за уровень, потеря при смерти — минус. Придержанное темпом, паузой и уговором (раздел 4.187) — в счёт
+	 */
+	static double expGainPercent(Player player, Choice choice)
+	{
+		return progress(choice.expFrom + (PhantomWorldTime.natural(player) - choice.naturalFrom)) - progress(choice.expFrom);
+	}
+
+	/**
+	 * @return уровень и доля его полосы одним числом, %: 78-й с половиной — 7850. Так взятые уровни считаются каждый по своей полосе
+	 */
+	private static double progress(long exp)
+	{
+		final ExperienceData table = ExperienceData.getInstance();
+		int level = 1;
+		while ((level < (table.getMaxLevel() - 1)) && (exp >= table.getExpForLevel(level + 1)))
+		{
+			level++;
+		}
+		final long base = table.getExpForLevel(level);
+		final long next = table.getExpForLevel(level + 1);
+		return (level * 100.0) + (next > base ? (Math.clamp(exp - base, 0, next - base) * 100.0) / (next - base) : 0);
+	}
+
+	/**
+	 * @param since {@link PhantomWorldTime#natural} на момент прихода на спот
 	 * @return сколько процентов текущего уровня набрано с тех пор
 	 */
 	static double expGainPercent(Player player, long since)
 	{
+		return bandPercent(player, Math.max(0, PhantomWorldTime.natural(player) - since));
+	}
+
+	private static double bandPercent(Player player, long exp)
+	{
 		final long base = ExperienceData.getInstance().getExpForLevel(player.getLevel());
 		final long next = ExperienceData.getInstance().getExpForLevel(player.getLevel() + 1);
-		return next > base ? (Math.max(0, player.getExp() - since) * 100.0) / (next - base) : 0;
+		return next > base ? (exp * 100.0) / (next - base) : 0;
 	}
 
 	/**

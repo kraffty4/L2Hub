@@ -51,7 +51,7 @@ public final class PhantomTownChat
 			PhantomHunterManager.getInstance().onLfm(player, ChatType.SHOUT, text);
 			return;
 		}
-		if (!PhantomMarketChat.hear(player, text))
+		if (!PhantomServices.onShout(player, text) && !PhantomMarketChat.hear(player, text) && !PhantomRepute.onChat(player, text))
 		{
 			hear(player, text, true);
 		}

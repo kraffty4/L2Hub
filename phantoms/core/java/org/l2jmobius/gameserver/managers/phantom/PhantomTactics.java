@@ -161,7 +161,8 @@ final class PhantomTactics
 	 */
 	private static boolean kite(Player player, long now)
 	{
-		if (!isBow(player) && !PhantomHunterOutfit.isCaster(player))
+		// Когда отходить, пешка могла перенять у живого ({@link PhantomStyle}).
+		if (!PhantomStyle.retreats(player, ranged(player)))
 		{
 			return false;
 		}
@@ -250,7 +251,13 @@ final class PhantomTactics
 		return true;
 	}
 
-	private static boolean isBow(Player player)
+	/** Бьёт издалека: лучник или маг. */
+	static boolean ranged(Player player)
+	{
+		return isBow(player) || PhantomHunterOutfit.isCaster(player);
+	}
+
+	static boolean isBow(Player player)
 	{
 		final Item weapon = player.getInventory().getPaperdollItem(Inventory.PAPERDOLL_RHAND);
 		return (weapon != null) && weapon.isWeapon() && (weapon.getTemplate().getItemType() == WeaponType.BOW);

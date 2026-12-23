@@ -41,6 +41,8 @@ public final class X10World
 	static synchronized void start()
 	{
 		L2HubX10Config.load();
+		// Свои герои под ИИ (раздел 4.198): команды нужны при любых рейтах, внутри свой ключ.
+		org.l2jmobius.gameserver.managers.phantom.PhantomAlts.start();
 		// Общие сервисы доступны при любых рейтах; события, задания и фарм имеют свои флаги.
 		if (enabled || clockStopped || !X10Economy.start()) { return; }
 		savedSeconds = GlobalVariablesManager.getInstance().getLong(CLOCK, 0);

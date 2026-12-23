@@ -22,7 +22,7 @@ class FakeKnowledge:
 
 
 STUBS = {"voice": lambda self, f: "", "life": lambda self, f: "", "world_talk": lambda self, *a, **k: "", "spot_advice": lambda self, r: "",
-         "_met_before": lambda self, f, p: False, "ini_on": lambda self, *a: False, "_past_decisions": lambda self, f: [],
+         "_met_before": lambda self, *a: False, "ini_on": lambda self, *a: False, "_past_decisions": lambda self, f: [],
          "experience": lambda self, f, lv: "", "_lessons": lambda self, f: ("", 0, 0, 0.0), "translit_nick": lambda self, f: False,
          "_log": lambda self, *a: None, "_remember": lambda self, *a: None, "_strategy_rate_ok": lambda self: True, "_think": lambda self, r: False, "_rate_ok": lambda self: True}
 CHAT = {"fpc": "Tink", "npc": {"level": 30, "town": "Gludio"}, "player": {"name": "Bob", "level": 20, "class": "Human_Fighter"}, "channel": "whisper", "message": "hi"}

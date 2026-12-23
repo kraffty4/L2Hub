@@ -297,7 +297,7 @@ final class PhantomClanPower
 	/**
 	 * @return в клане есть живой игрок, хоть и вне игры
 	 */
-	private static boolean hasLiving(Clan clan)
+	static boolean hasLiving(Clan clan)
 	{
 		for (ClanMember member : clan.getMembers())
 		{
@@ -441,6 +441,10 @@ final class PhantomClanPower
 		if (_pairs.containsKey(clan.getId() + ":" + player.getObjectId()))
 		{
 			return "pair gap";
+		}
+		if (PhantomClanTrials.getInstance().pending(clan, player))
+		{
+			return "clan trial";
 		}
 		for (Player mate : onlineHunters(clan))
 		{
@@ -1078,7 +1082,7 @@ final class PhantomClanPower
 			PhantomCompat.leaveClan(mate);
 			mate.setClanJoinExpiryTime(0);
 			clans.join(created, exLeader, mate, true);
-			ThreadPool.execute(mate::storeMe);
+			ThreadPool.execute(() -> PhantomCompat.store(mate));
 		}
 		titles(onlineHunters(created));
 		LOGGER.info(getClass().getSimpleName() + ": split of clan " + clan.getName() + ": " + exLeader.getName() + " founded " + created.getName() + " with " + followers.size() + " followers.");
@@ -1444,7 +1448,7 @@ final class PhantomClanPower
 		{
 			player.setClanJoinExpiryTime(0);
 			player.setClanCreateExpiryTime(0);
-			ThreadPool.execute(player::storeMe);
+			ThreadPool.execute(() -> PhantomCompat.store(player));
 		}
 	}
 

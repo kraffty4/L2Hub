@@ -23,8 +23,8 @@ from pathlib import Path
 
 import psutil
 
-from . import __version__, appsettings, backups, brain, builder, catalog, clients, clientsys, configs, feedback, forum, friendpack, geodata, geosets, gmshop, health, i18n, l2ini, l2solo, live_presets, machine, modes, monitor, network, paths, report, runtimes, servers, society, space, updates, wipe, worldtiles
-from . import event_schedule, population, world_changes, world_recipes
+from . import __version__, alts, appsettings, backups, brain, builder, catalog, clients, clientsys, configs, feedback, forum, friendpack, geodata, geosets, gmshop, health, i18n, l2ini, l2solo, live_presets, machine, modes, monitor, network, paths, report, runtimes, servers, society, space, updates, wipe, worldtiles
+from . import event_schedule, my_changes, population, world_changes, world_recipes
 
 CHAR_NAME_RE = re.compile(r"^[A-Za-z0-9_\-А-Яа-яЁё]{1,35}$")  # кириллица — для имён на La2offline
 ACCESS_LEVELS = {0: "Игрок", 70: "Admin", 100: "Master"}  # Mobius; у другой сборки — "accessLevels" в профиле
@@ -681,7 +681,7 @@ class Api:
         core = hashes(root / "core")
         items = []
         for c in catalog.load_catalog():
-            if not c.get("plan"):
+            if not c.get("plan") or c.get("world"):  # у миров сборка общая: строка хроники уже есть
                 continue
             row = {"id": c["id"], "name": c["name"], "server": c["server"], "build": c.get("build"), "installed": c["installed"]}
             mod = root / c["id"]
@@ -738,7 +738,7 @@ class Api:
         но без PowerShell, 7-Zip и git). Сервер должен быть выключен: сборка меняет его jar и данные.
         Вывод — data/logs/server_build_<id>.log."""
         p = catalog.profile(chronicle_id)
-        if servers.part_process(p, "game") or servers.part_process(p, "login"):
+        if any(servers.part_process(q, "game") or servers.part_process(q, "login") for q in catalog.same_build(p)):
             return {"ok": False, "error": "Сначала останови сервер этой хроники: сборка меняет его jar и данные."}
         log = paths.DATA / "logs" / f"server_build_{chronicle_id}.log"
 
@@ -1186,8 +1186,34 @@ class Api:
             return {"ok": False, "error": f"Персонажа {char_name} нет."}
         if rows[0][0] == "1":
             return {"ok": False, "error": f"{char_name} в игре: сервер затрёт права при сохранении. Выйди персонажем и повтори."}
+        if rows[0][0] != "0":
+            return {"ok": False, "error": f"{char_name} стоит в мире без хозяина — под ИИ или с лавкой: сервер затрёт права при сохранении. Войди этим персонажем, выйди и повтори."}
         servers.db_query(p, f"UPDATE characters SET accesslevel={level} WHERE char_name='{char_name}'")
         return {"ok": True}
+
+    def alts(self, chronicle_id: str) -> dict:
+        """Герои под ИИ: общий режим, аккаунты и персонажи с их исключениями. Не наша хроника — supported: false."""
+        p = catalog.profile(chronicle_id)
+        if l2solo.is_l2solo(p) or (on := alts.switch(p)) is None:
+            return {"ok": True, "supported": False}
+        if reason := _db_refusal(p):
+            return {"ok": False, "error": reason}
+        data = alts.read(p)
+        classes = _class_names(catalog.server_dir(p) / "game")
+        for account in data["accounts"]:
+            for ch in account["chars"]:
+                ch["class"] = classes.get(ch["class"], "")
+        return {"ok": True, "supported": True, "enabled": on, **data}
+
+    def set_alts(self, chronicle_id: str, scope: str, target: str, field: str, value: bool | None) -> dict:
+        """Одно поле одного уровня; None — «как выше». Сервер прочтёт при следующей команде, перезапуск не нужен."""
+        p = catalog.profile(chronicle_id)
+        if l2solo.is_l2solo(p) or alts.switch(p) is None:
+            return {"ok": False, "error": "В этой сборке нет героев под ИИ."}
+        if reason := _db_refusal(p):
+            return {"ok": False, "error": reason}
+        error = alts.save(p, scope, target, field, value)
+        return {"ok": False, "error": error} if error else {"ok": True}
 
     # ---------- Охотники-фантомы ----------
 
@@ -1233,6 +1259,7 @@ class Api:
             item.update(level=h.get("level", item["level"]), cls=classes.get(h.get("classId"), item["cls"]), adena=h.get("adena", 0), phase=h.get("phase", ""),
                         spot=h.get("spot", ""), town=h.get("town", ""), party=h.get("party", ""), partyMembers=h.get("partyMembers") or [], store=h.get("store"),
                         strategy=h.get("strategy"), nextThink=h.get("nextThink"), mood=h.get("mood", ""), relations=h.get("relations") or [],
+                        rival=h.get("rival"), quarrels=h.get("quarrels"),
                         earnedPerHour=h.get("earnedPerHour"), quest=h.get("quest"), professionDue=h.get("professionDue"),
                         activity=h.get("activity"),  # PvP-ивент, рейд, сезонное событие — docs/PHANTOMS.md, после 4.34
                         goal=h.get("goal", ""),  # цель от мозга-стратега, docs/MIND.md, «Шаг 3 — как сделано»
@@ -1255,6 +1282,7 @@ class Api:
                     row.update(name="", secret=True)
         return {"ok": True, "mode": mode, "db": db, "running": running, "live": live is not None,
                 "liveAt": live_at, "players": players, "strategy": _strategy_info(p, game, len(names)), "world": world,
+                "worldTime": (live or {}).get("world"),  # день мира и темп (PhantomWorldTime): модуль старше 1.6.1 их не пишет
                 "items": sorted(items.values(), key=lambda x: (-(x["level"] or 0), x["name"])) + hidden}
 
     def companions(self, chronicle_id: str) -> dict:
@@ -2159,7 +2187,7 @@ class Api:
         except (ValueError, KeyError, TypeError, OSError, OverflowError, ET.ParseError) as exc:
             return {"ok": False, "error": str(exc)}
 
-    def apply_live_preset(self, chronicle_id: str, preset: str, before: dict, keep: list) -> dict:
+    def apply_live_preset(self, chronicle_id: str, preset: str, before: dict, keep: list, values: dict | None = None) -> dict:
         try:
             if not isinstance(chronicle_id, str) or not chronicle_id:
                 raise ValueError("Не выбрана хроника для пресета.")
@@ -2167,7 +2195,7 @@ class Api:
                 p = catalog.profile(chronicle_id)
             except KeyError:
                 return {"ok": False, "error": f"Хроника {chronicle_id} не установлена"}
-            result = live_presets.apply(p, preset, before, keep)
+            result = live_presets.apply(p, preset, before, keep, values)
         except (ValueError, TypeError, KeyError, OSError) as exc:
             return {"ok": False, "error": str(exc)}
         return {"ok": True, **result, "gameRunning": servers.part_process(p, "game") is not None}
@@ -2292,6 +2320,36 @@ class Api:
 
     def gm_shop_reset(self, chronicle_id: str, list_ids: list | None = None) -> dict:
         return self._gm_shop(chronicle_id, lambda p: gmshop.reset(p, list_ids))
+
+    def my_changes(self, chronicle_id: str) -> dict:
+        """«Мои изменения»: чем настройки отличаются от умолчаний сборки (my_changes.py). known=False — сравнить не с чем."""
+        try:
+            rows = my_changes.items(catalog.profile(chronicle_id))
+        except (ValueError, KeyError, OSError, RuntimeError, ET.ParseError) as e:
+            return {"ok": False, "error": str(e)}
+        return {"ok": True, "known": rows is not None, "items": rows or []}
+
+    def revert_change(self, chronicle_id: str, change_id: str, seen: list) -> dict:
+        """Вернуть одну настройку к значению сборки. seen — ключи изменения, какими их видел пользователь."""
+        try:
+            return {"ok": True, **my_changes.revert(catalog.profile(chronicle_id), change_id, seen), "restart": self.running() == chronicle_id}
+        except (ValueError, KeyError, OSError, RuntimeError, ET.ParseError) as e:
+            return {"ok": False, "error": str(e.args[0] if isinstance(e, KeyError) else e)}
+
+    def overview_settings(self, chronicle_id: str) -> dict:
+        """Карточки «Обзора»: действующий режим сервера и сколько настроек изменено. mode None — режимов у сборки нет."""
+        try:
+            p = catalog.profile(chronicle_id)
+            mode = None
+            if not modes.supported(p):
+                rows, _ = modes.mode_list(p, {s["id"]: s for s in modes.switches(p)})
+                # «Живой сервер» рейты не трогает и горит вместе с другим режимом: главным показываем тот, что задаёт рейты.
+                active = sorted((m for m in rows if m["active"]), key=lambda m: m["keepsRates"])
+                mode = {"title": active[0]["title"], "short": active[0]["short"]} if active else {"title": "", "short": ""}
+            changes = my_changes.items(p)
+        except (ValueError, KeyError, OSError, RuntimeError, ET.ParseError) as e:
+            return {"ok": False, "error": str(e)}
+        return {"ok": True, "mode": mode, "changes": None if changes is None else len(changes)}
 
     def save_settings(self, chronicle_id: str, edits: list[dict]) -> dict:
         p = catalog.profile(chronicle_id)

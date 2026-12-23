@@ -97,6 +97,8 @@ public class PhantomManager
 		PhantomOnline.start();
 		PhantomRestartHint.start();
 
+		// Часы мира идут и без фантомов: включат их снова — время работы сервера не сойдёт за простой.
+		final PhantomWorldClock.Start start = PhantomWorldTime.getInstance().start();
 		if (!PhantomsConfig.PHANTOMS_ENABLED)
 		{
 			LOGGER.info(getClass().getSimpleName() + ": Disabled.");
@@ -105,7 +107,7 @@ public class PhantomManager
 
 		PhantomData.getInstance();
 		PhantomClanCrests.refreshOnStartup();
-		PhantomOfflineWorld.getInstance().start();
+		PhantomOfflineWorld.getInstance().start(start);
 		if (PhantomsConfig.PHANTOM_BAN_ACCOUNT_LOGIN)
 		{
 			banLogin();
@@ -134,6 +136,17 @@ public class PhantomManager
 	public boolean isPhantom(Player player)
 	{
 		return (player != null) && _phantoms.containsKey(player.getObjectId());
+	}
+
+	/**
+	 * Персонаж фантомов по аккаунту. В отличие от {@link #isPhantom} верно и во время выгрузки: {@link #despawn} убирает пешку из списка до сохранения,
+	 * а событие об убитом мобе приходит с задержкой — тому, что пишется живому игроку, нужна эта проверка.
+	 * @param player игрок
+	 * @return {@code true}, если живого за ним не бывает
+	 */
+	public static boolean isPhantomAccount(Player player)
+	{
+		return (player != null) && PhantomsConfig.PHANTOM_ACCOUNT.equalsIgnoreCase(player.getAccountNamePlayer());
 	}
 
 	/**
@@ -192,7 +205,7 @@ public class PhantomManager
 			{
 				PhantomCompat.prepareProfessionSummon(phantom, professionOwner);
 			}
-			phantom.storeMe();
+			PhantomCompat.store(phantom);
 			phantom.setHeading(location.getHeading());
 			if (professionOwner != null)
 			{
@@ -225,7 +238,7 @@ public class PhantomManager
 		{
 			PhantomCompat.prepareProfessionSummon(phantom, professionOwner);
 		}
-		phantom.storeMe();
+		PhantomCompat.store(phantom);
 		enterWorld(phantom, template, location);
 		setActive(template.getName(), true);
 		return phantom;
@@ -246,7 +259,7 @@ public class PhantomManager
 		}
 
 		PhantomOutfit.build(phantom, template, Math.max(1, Math.min(requestedLevel, PlayerConfig.PLAYER_MAXIMUM_LEVEL - 1)));
-		phantom.storeMe();
+		PhantomCompat.store(phantom);
 		phantom.broadcastUserInfo();
 		return true;
 	}
@@ -265,6 +278,8 @@ public class PhantomManager
 			return false;
 		}
 
+		// Сорванное сохранение ещё не дописано: последняя попытка, пока сумка в памяти.
+		PhantomTownStop.recover(phantom);
 		_phantoms.remove(phantom.getObjectId());
 		_hunterIds.remove(phantom.getName(), phantom.getObjectId());
 		if (phantom.isAutoPlaying())
@@ -386,7 +401,7 @@ public class PhantomManager
 		}
 		// Призыватель (раздел 4.55): кристаллы на призыв, как после закупки, — иначе слуги нет до первого похода в город.
 		final long crystals = PhantomSummoner.giveCrystals(phantom);
-		phantom.storeMe();
+		PhantomCompat.store(phantom);
 		LOGGER.info(getClass().getSimpleName() + ": " + template.getName() + " is born a veteran: level " + phantom.getLevel() + " " + phantom.getPlayerClass().name() + ", " + adena + " adena" + (crystals > 0 ? ", " + crystals + " crystals to summon" : "") + ".");
 	}
 
@@ -432,6 +447,7 @@ public class PhantomManager
 		{
 			if ((World.getPlayer(player.getObjectId()) != player) || !PhantomTownStop.needsReload(player))
 			{
+				PhantomTownStop.giveUpRecovery(player);
 				return;
 			}
 			try (Connection con = DatabaseFactory.getConnection())
@@ -443,6 +459,15 @@ public class PhantomManager
 				}
 			}
 			catch (Exception e)
+			{
+				reloadAfterDeal(player);
+				return;
+			}
+			if (PhantomTownStop.recover(player))
+			{
+				return;
+			}
+			if (PhantomTownStop.recoverable(player))
 			{
 				reloadAfterDeal(player);
 				return;
@@ -470,6 +495,8 @@ public class PhantomManager
 			return false;
 		}
 
+		// Сорванное сохранение ещё не дописано: последняя попытка, пока сумка в памяти.
+		PhantomTownStop.recover(phantom);
 		_phantoms.remove(phantom.getObjectId());
 		_hunterIds.remove(phantom.getName(), phantom.getObjectId());
 		AutoPlayTaskManager.getInstance().stopAutoPlay(phantom);
@@ -493,6 +520,7 @@ public class PhantomManager
 		}
 
 		GameClient.deleteCharByObjId(charId);
+		PhantomWorldTime.getInstance().forget(charId);
 		LOGGER.info(getClass().getSimpleName() + ": Hunter " + template.getName() + " was reset (character " + charId + " deleted).");
 		return true;
 	}
@@ -536,7 +564,7 @@ public class PhantomManager
 				else
 				{
 					PhantomOutfit.build(phantom, template, PhantomsConfig.PHANTOM_DEFAULT_LEVEL);
-					phantom.storeMe();
+					PhantomCompat.store(phantom);
 					location = template.getHome();
 				}
 				enterWorld(phantom, template, location);
@@ -640,7 +668,7 @@ public class PhantomManager
 		if ((phantom != null) && !phantom.getName().equals(template.getName()))
 		{
 			phantom.setName(template.getName());
-			phantom.storeMe();
+			PhantomCompat.store(phantom);
 			if (findCharId(template.getName()) != charId)
 			{
 				phantom.setName(previousName);
@@ -677,6 +705,11 @@ public class PhantomManager
 		PhantomFriends.getInstance().onEnter(phantom);
 		if (template.isHunter())
 		{
+			// Память о людях — человека, а не героя (раздел 4.188).
+			PhantomPersons.getInstance().onEnter(phantom);
+			// До простоя: опыт за него тоже идёт по темпу мира (раздел 4.187) и по уговору (раздел 4.186).
+			PhantomWorldTime.getInstance().onEnter(phantom);
+			PhantomPact.getInstance().onEnter(phantom);
 			PhantomOfflineWorld.getInstance().onEnter(phantom);
 			PhantomAbsence.onEnter(phantom);
 		}

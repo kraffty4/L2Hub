@@ -45,7 +45,10 @@ class HardSpotsTest(unittest.TestCase):
         manager = (JAVA / "PhantomHunterManager.java").read_text(encoding="utf8")
         start = manager.index("\tprivate HuntSpot nearestFreeSpot(")
         nearest = manager[start:manager.index("\n\t}", start) + 3]
-        source = WORLD.replace("/* выбор */", nearest) + policy[policy.index("final class PhantomHardSpots"):]
+        # Кусок think() про отход, вместе с порядком проверок.
+        start = manager.index("\t\t\tif (PhantomHuntersConfig.HUNTER_HARD_SPOTS && (hunter.enemyId == 0)")
+        retreat = manager[start:manager.index("\n\t\t\t}", start) + 5]
+        source = WORLD.replace("/* выбор */", nearest).replace("/* отход */", retreat) + policy[policy.index("final class PhantomHardSpots"):]
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "Check.java"
             path.write_bytes(source.encode())
@@ -64,6 +67,39 @@ class Check {
     int crowd(HuntSpot s,Player p){return 0;}
     boolean outgrown(HuntSpot s,int level,int shy,PhantomTemplate t){return level > s.max + 3;}
     /* выбор */
+
+    static final java.util.logging.Logger LOGGER = java.util.logging.Logger.getLogger("test");
+    static void stop(Player p) {p.auto = false;}
+    /** Тик охотника: отступает, иначе автобой снова включён. */
+    void think(Hunter hunter, Player player, long now) {
+        /* отход */
+        player.auto = true;
+    }
+
+    /** Отход не обрывается на полпути включённым автобоем. */
+    static void retreat(Check manager) {
+        final Player p = new Player();
+        final Hunter hunter = new Hunter();
+        World.visible = List.of(new Monster(p), new Monster(p));
+        long now = 1000000;
+        manager.think(hunter, p, now);
+        assert !p.auto && p.moving && (p.moves == 1);
+        manager.think(hunter, p, now + 2000);
+        assert !p.auto : "развернулся с полпути";
+        p.moving = false;
+        manager.think(hunter, p, now + 4000);
+        assert p.auto && (p.moves == 1) : "дошёл — бой";
+        p.moving = true;
+        manager.think(hunter, p, now + 4500);
+        assert p.auto : "бежит уже к цели, а не от пачки";
+        manager.think(hunter, p, now + 8000);
+        assert !p.auto && (p.moves == 2);
+        manager.think(hunter, p, now + 14000);
+        assert p.auto : "застрял в пути — хватит ждать";
+        p.auto = false;
+        manager.think(hunter, p, now + 17000);
+        assert p.auto && (p.moves == 2) : "не больше двух отходов";
+    }
 
     public static void main(String[] args) {
         Check manager = new Check();
@@ -118,7 +154,15 @@ class Check {
         assert PhantomHardSpots.escape(p) == null;
         assert PhantomHardSpots.tooMany(68, 5, 61, false);
         assert !PhantomHardSpots.tooMany(60, 1, 65, true);
+        PhantomCompat.blocked = false;
+        retreat(manager);
     }
+}
+class Hunter {
+    int enemyId;
+    long lastActive;
+    HuntSpot spot = new HuntSpot(100, false), gatekeeperSpot;
+    final PhantomHardSpots.Retreat retreat = new PhantomHardSpots.Retreat();
 }
 record Location(int x,int y,int z){int getZ(){return z;}}
 class HuntSpot {
@@ -143,7 +187,13 @@ class Rnd {static int get(int n){return 0;}}
 class PhantomHuntersConfig {static boolean HUNTER_HARD_SPOTS; static int HUNTERS_PER_SPOT=2;}
 class Player {
     int level=62;
-    boolean party;
+    boolean party, auto = true, moving;
+    int moves;
+    boolean isInCombat(){return true;}
+    boolean isMoving(){return moving;}
+    void setRunning(){}
+    Player getAI(){return this;}
+    void setIntentionMoveTo(Location l){moving = true; moves++;}
     String getName(){return "";}
     boolean isInParty(){return party;}
     boolean isInDuel(){return false;}

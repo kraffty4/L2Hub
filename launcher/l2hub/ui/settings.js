@@ -17,6 +17,8 @@
   let eventSection = 'catalog';
   let eventFilter = 'all';
   const opened = new Set(); // раскрытые заметки и свёртки переживают перерисовку после щелчка
+  let changes = null;    // ответ Api.my_changes: чем настройки отличаются от сборки
+  let target = [];       // поля, к которым перешли: draw прокрутит к первому и подсветит все
 
   const norm = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/̈/g, ''); // без точек над ё: ищем и «щелкнуть»
   // В английском окне строки в данных всё равно русские: ищем и по переводу.
@@ -28,7 +30,7 @@
     const placed = new Set();
     const all = r.pages.map((p) => {
       const absent = [];
-      const subs = (p.subs || []).map((x) => {
+      const subs = (p.subs || []).map((x, n) => {
         for (const id of x.ids || []) {
           placed.add(id);
           if (!sw[id]) absent.push(id);
@@ -37,7 +39,7 @@
         const scopedKey = (key) => x.file ? Object.values(KEYS).find((k) => k.part === 'game' && k.key === key && (k.file === x.file || k.file.endsWith('/' + x.file) || k.file.endsWith('\\' + x.file))) : findKey(key);
         const keys = (x.keys || []).map(([key, title, choices, text, meta]) => ({ k: scopedKey(key), title, choices, text: text && scopedKey(text), ...meta }))
           .filter((x2) => x2.k && !coveredBySwitch(x2.k));
-        return { title: x.title || '', note: x.note || x.about, rows: (x.ids || []).filter((id) => sw[id]).map((id) => sw[id]), keys };
+        return { title: x.title || '', note: x.note || x.about, fold: x.rare ? `${p.id}-${n}` : null, rows: (x.ids || []).filter((id) => sw[id]).map((id) => sw[id]), keys };
       }).filter((x) => x.rows.length || x.keys.length);
       return { ...p, subs, absent: absent.map((id) => r.switches.find((s) => s.id === id)?.title).filter(Boolean),
         rates: rateList(p.rates), fine: rateList(p.fine) };
@@ -49,6 +51,11 @@
     if (r.worldBuilder && mode >= 0) {
       pages.splice(mode + 1, 0, { id: 'world-builder', head: pages[mode].head,
         title: 'Конструктор мира', subs: [], rates: [], fine: [] });
+    }
+    if (changes?.ok) {
+      const at = pages.findLastIndex((p) => p.id === 'world-builder' || p.kind === 'mode');
+      pages.splice(at + 1, 0, { id: 'my-changes', head: pages[at]?.head || 'Служебное',
+        title: 'Мои изменения', subs: [], rates: [], fine: [] });
     }
     if (r.livePresets) {
       const first = pages.findIndex(p => p.head === 'Живой мир');
@@ -66,13 +73,46 @@
   const rowsOf = (p) => p.subs.flatMap((x) => x.rows);
   const swOf = (id) => state.switches.find((s) => s.id === id);
 
+  // Адрес поля — id выключателя или «Файл.ini:Ключ»: так поля зовут условия, словарь поиска и «Мои изменения».
+  const refOf = (k) => `${k.file.split(/[\\/]/).pop()}:${k.key}`;
+  const huntersRef = () => (state.huntersMax ? 'PhantomHunters.ini:HuntersMax' : null);
+  function place(ref) {
+    for (const p of pages) {
+      const x = p.subs.find((s) => s.rows.some((r) => r.id === ref) || s.keys.some((r) => refOf(r.k) === ref));
+      if (x) return { p, fold: x.fold };
+      const rate = (list) => list.some(([key]) => refOf(rateKey(key)) === ref);
+      if (rate(p.rates)) return { p };
+      if (rate(p.fine)) return { p, fold: 'fine' };
+      if (p.kind === 'people' && ref === huntersRef()) return { p };
+    }
+    return null;
+  }
+
+  // Переход к полю: его страница, раскрытая свёртка, прокрутка и подсветка. Поля нет в дереве — «Все ключи».
+  function reveal(refs, pageId) {
+    const spots = refs.map(place).filter(Boolean);
+    const id = pages.some((p) => p.id === pageId) ? pageId : spots[0]?.p.id;
+    if (!id) return openKeys(refs[0].split(':').pop());
+    for (const s of spots) if (s.p.id === id && s.fold) opened.add(s.fold);
+    target = refs;
+    openPage(id);
+  }
+
+  function openKeys(text) {
+    const ks = el('keySearch');
+    ks.value = text;
+    ks.oninput({ target: ks });
+    document.querySelector('.tab[data-tab="all"]').click();
+  }
+
   // ---------- Дерево ----------
   function drawNav() {
     const visible = pages.filter((p) => !p.parent);
     const heads = [...new Set(visible.map((p) => p.head)), 'Служебное'];
     el('pnavTree').innerHTML = [...new Set(heads)].map((h) => `<div class="pnav-h">${esc(h)}</div>` + visible.filter((p) => p.head === h).map((p) => {
       const rows = rowsOf(p);
-      const count = rows.length > 1 ? `<span class="c">${rows.filter((s) => s.value).length}/${rows.length}</span>` : '';
+      const count = p.id === 'my-changes' ? `<span class="c">${changes.known ? changes.items.length : ''}</span>`
+        : rows.length > 1 ? `<span class="c">${rows.filter((s) => s.value).length}/${rows.length}</span>` : '';
       const on = activeTab === 'basic' && !query && (p.id === page || pages.find((x) => x.id === page)?.parent === p.id);
       return `<button class="${on ? 'on' : ''}" data-p="${p.id}" title="${esc(p.title)}"${on ? ' aria-current="page"' : ''}><span>${esc(p.short || p.title)}</span>${count}</button>`;
     }).join('')).join('');
@@ -95,19 +135,27 @@
   }
 
   // ---------- Строки ----------
-  function swRow(s) {
+  // Условия поля (modes.requirements). Невыполненное видно всегда. Выполненное — если оно не стоит рядом, в той же группе.
+  function reqHtml(ref, near = []) {
+    const list = (state.requires?.[ref] || []).filter((c) => !c.met || !near.includes(c.id));
+    if (!list.length) return '';
+    return `<div class="prow-req"><span>Требуется:</span>${list.map((c) => `<span class="${c.met ? 'met' : 'unmet'}"><button class="w-link" data-goto="${esc(c.id)}">${esc(c.title)}</button>${c.met ? '' : ' <span>— выключено</span>'}</span>`).join('')}</div>`;
+  }
+  const nearOf = (x) => [...x.rows.map((s) => s.id), ...x.keys.map((r) => refOf(r.k))];
+
+  function swRow(s, near) {
     const open = opened.has(s.id);
     const tags = (s.restart ? `<i title="${s.restart === 'login' ? 'Применится после перезапуска логина' : 'Применится после перезапуска сервера'}">перезапуск</i>` : '')
       + (s.brain ? '<i title="Работает только с мозгами">мозги</i>' : '');
     return `<div class="prow${open ? ' open' : ''}" data-id="${s.id}"><button class="prow-m" aria-expanded="${open}"><span class="prow-t">${esc(s.title)}</span><span class="prow-n" title="${esc(s.note)}">${esc(s.note)}</span>${s.technical === false ? '' : `<span class="prow-k">${esc(s.file)} · ${esc(s.keys.join(', '))}</span>`}</button>
-      <span class="prow-tags">${window.L2Load?.chip(s.id) ?? ''}${tags}</span><button class="switch" role="switch" aria-checked="${s.value}" aria-label="${esc(s.title)}" data-sw="${s.id}"></button></div>`;
+      <span class="prow-tags">${window.L2Load?.chip(s.id) ?? ''}${tags}</span><button class="switch" role="switch" aria-checked="${s.value}" aria-label="${esc(s.title)}" data-sw="${s.id}"></button>${reqHtml(s.id, near)}</div>`;
   }
 
   // Строка ключа: разметка здесь, управление вешает bind — ему нужны обработчики, а не текст.
   const slots = [];
-  function keyRow(x) {
+  function keyRow(x, near) {
     slots.push(x);
-    return `<div class="prow key${x.k.id in edits ? ' edited' : ''}" data-slot="${slots.length - 1}"><div class="prow-m"><span class="prow-t">${esc(x.title)}</span>${x.hint ? `<span class="prow-n">${esc(x.hint)}</span>` : ''}<span class="prow-c" hidden></span></div><span class="prow-ctl"></span></div>${x.text ? `<textarea class="field prow-text" data-text="${slots.length - 1}" spellcheck="false"></textarea>` : ''}`;
+    return `<div class="prow key${x.k.id in edits ? ' edited' : ''}" data-ref="${esc(refOf(x.k))}" data-slot="${slots.length - 1}"><div class="prow-m"><span class="prow-t">${esc(x.title)}</span>${x.hint ? `<span class="prow-n">${esc(x.hint)}</span>` : ''}<span class="prow-c" hidden></span></div><span class="prow-ctl"></span>${reqHtml(refOf(x.k), near)}</div>${x.text ? `<textarea class="field prow-text" data-text="${slots.length - 1}" spellcheck="false"></textarea>` : ''}`;
   }
 
   function fillKey(row, x) {
@@ -155,6 +203,7 @@
     const cur = adena ? (valOf(k).match(/(?:^|;)57,([\d.]+)/) || [])[1] || '1' : valOf(k);
     const cell = document.createElement('div');
     cell.className = 'num';
+    cell.dataset.ref = refOf(k);
     cell.title = adena ? 'DropAmountMultiplierByItemId · 57' : key;
     cell.innerHTML = `<label>${esc(label)}</label><input value="${esc(cur)}" inputmode="decimal">`;
     const inp = cell.querySelector('input');
@@ -172,7 +221,7 @@
     return grid;
   };
 
-  const fold = (id, title) => `<button class="pfold${opened.has(id) ? ' open' : ''}" data-fold="${id}" aria-expanded="${opened.has(id)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg>${esc(title)}</button><div class="pfold-body${opened.has(id) ? ' open' : ''}" id="fold-${id}"></div>`;
+  const fold = (id, title, body = '', count = '') => `<button class="pfold${opened.has(id) ? ' open' : ''}" data-fold="${id}" aria-expanded="${opened.has(id)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg><span>${esc(title)}</span>${count ? `<span class="c">${count}</span>` : ''}</button><div class="pfold-body${opened.has(id) ? ' open' : ''}" id="fold-${id}">${body}</div>`;
 
   // ---------- Страница ----------
   function modeFiles(m) {
@@ -215,15 +264,89 @@
     const selectedCount = hm.configured > 0 ? hm.configured : hm.count;
     const m = hm.machine;
     const room = m ? `На этой машине ОЗУ ${String(m.ramGb).replace('.', ',')} ГБ, ${m.threads} потоков, куча гейма ${hm.heapGb} ГБ: рекомендуем до ${m.recommended}.` : `Куча гейма на этой машине — ${hm.heapGb} ГБ.`;
-    return `<div class="phunters${opened.has('hunters-note') ? ' open' : ''}"><div class="phunters-h"><span class="prow-t">${esc(hm.title)}</span><input class="field knum" id="huntersMax" value="${selectedCount}" inputmode="numeric" aria-label="${esc(hm.title)}"><small>из ${hm.top} в таблице${hm.roster ? ` · <span>всего персонажей ${hm.roster.templates}</span>` : ''}</small></div>
+    return `<div class="phunters${opened.has('hunters-note') ? ' open' : ''}" data-ref="PhantomHunters.ini:HuntersMax"><div class="phunters-h"><span class="prow-t">${esc(hm.title)}</span><input class="field knum" id="huntersMax" value="${selectedCount}" inputmode="numeric" aria-label="${esc(hm.title)}"><small>из ${hm.top} в таблице${hm.roster ? ` · <span>всего персонажей ${hm.roster.templates}</span>` : ''}</small></div>
       <input type="range" id="huntersRange" min="1" max="${hm.top}" value="${hm.count}" aria-label="${esc(hm.title)}">
       ${hm.tableMismatch ? `<div class="note bad-text">Сохранён лимит ${selectedCount}, но в XML доступно ${hm.top} пешек. Настройка сохранена; нужно обновить таблицу персонажей.</div>` : ''}
       <button class="prow-m" id="huntersNote"><span class="prow-n" title="${esc(hm.note)}"><span>${esc(hm.note)}</span> <span>${esc(room)}</span></span></button>
       ${(m?.warnings || []).map((w) => `<div class="note bad-text">${esc(w)}</div>`).join('')}${m && !m.fits ? `<button class="sbtn mini" id="huntersFit">Поставить ${m.recommended}</button>` : ''}</div>`;
   }
 
+  // Частое — сверху и открыто, редкие группы (rare в server_modes.json) — свёртками ниже.
   function subsHtml(p) {
-    return p.subs.map((x) => `${x.title ? `<h4 class="psub">${esc(x.title)}</h4>` : ''}${x.note ? `<p class="phint">${esc(x.note)}</p>` : ''}<div class="pgroup">${x.rows.map(swRow).join('')}${x.keys.map(keyRow).join('')}</div>`).join('');
+    const body = (x) => {
+      const near = nearOf(x);
+      return `${x.note ? `<p class="phint">${esc(x.note)}</p>` : ''}<div class="pgroup">${x.rows.map((s) => swRow(s, near)).join('')}${x.keys.map((k) => keyRow(k, near)).join('')}</div>`;
+    };
+    return p.subs.filter((x) => !x.fold).map((x) => `${x.title ? `<h4 class="psub">${esc(x.title)}</h4>` : ''}${body(x)}`).join('')
+      + p.subs.filter((x) => x.fold).map((x) => fold(x.fold, x.title, body(x), x.rows.length + x.keys.length)).join('');
+  }
+
+  // ---------- Мои изменения ----------
+  const lists = (a, b) => [a, b].every((s) => /^[^;]*\d,[^;]*(;|$)/.test(s)) && (a + b).includes(';');
+  // Длинные списки «id,значение;…» — только разницей.
+  function changeText(row) {
+    if (row.before === null || !lists(row.before, row.now)) return [row.before, row.now];
+    const [a, b] = [row.before, row.now].map((s) => s.split(';').map((x) => x.trim()).filter(Boolean));
+    const only = (x, y) => {
+      const d = x.filter((v) => !y.includes(v)).map((v) => (row.key === 'DropAmountMultiplierByItemId' ? v.replace(/^57,/, '') : v));
+      return d.slice(0, 3).join('; ') + (d.length > 3 ? '; …' : '');
+    };
+    const pair = [only(a, b), only(b, a)];
+    return pair.some(Boolean) ? pair : null;
+  }
+
+  function changeRow(x, n) {
+    const value = (v) => (v === null ? '<span>нет в сборке</span>' : v === '' ? '<span>пусто</span>' : `<code title="${esc(v)}">${esc(v)}</code>`);
+    const line = (key, was, now) => `<span class="chg-v">${key ? `<code>${esc(key)}</code>` : ''}${was} <i>→</i> <b>${now}</b></span>`;
+    const word = (on) => (on ? '<span>включено</span>' : '<span>выключено</span>');
+    const lines = x.whole ? '<span class="chg-v"><span>Файл отличается от сборки</span></span>'
+      : x.on ? line('', word(x.on[0]), word(x.on[1]))
+      : x.keys.map((row) => {
+        const pair = changeText(row);
+        return pair ? line(x.keys.length > 1 ? row.key : '', ...pair.map(value)) : '<span class="chg-v"><span>Другой порядок в списке</span></span>';
+      }).join('');
+    const back = x.keys.every((row) => row.before !== null);
+    const keys = x.whole ? x.file : `${x.file} · ${x.keys.map((row) => row.key).join(', ')}`;
+    return `<div class="prow chg" data-change="${esc(x.id)}"><div class="prow-m"><span class="prow-t">${x.title ? esc(x.title) : `<code>${esc(x.whole ? x.file : x.keys[0].key)}</code>`}</span>${lines}<span class="prow-c">${esc(keys)}</span></div>
+      <button class="w-link" data-chg-go="${n}">Перейти</button>${back ? `<button class="sbtn mini" data-chg-back="${n}">Вернуть</button>` : '<span></span>'}</div>`;
+  }
+
+  function changesPage(box) {
+    const list = changes.items;
+    const shop = el('gmTab') && !el('gmTab').hidden;
+    const unsaved = Object.keys(edits).length;
+    const groups = [...new Set(list.map((x) => x.page))];
+    const body = !changes.known ? '<div class="note">Сравнить не с чем: исходных настроек этой сборки рядом с сервером нет.</div>'
+      : !list.length ? '<div class="empty">Все настройки как в сборке.</div>'
+      : groups.map((id) => {
+        const p = pages.find((x) => x.id === id);
+        return `<h4 class="psub">${p ? esc(p.title) : '<span>Остальные ключи</span>'}</h4><div class="pgroup">${list.map((x, n) => (x.page === id ? changeRow(x, n) : '')).join('')}</div>`;
+      }).join('');
+    box.innerHTML = `<div class="ppage-h"><h2>Мои изменения</h2>${changes.known ? `<span class="c">${list.length}</span>` : ''}</div>
+      <p class="pabout">Чем настройки сервера отличаются от сборки: было в ней и стоит сейчас. «Вернуть» ставит значение сборки, копия конфигов сохраняется.</p>
+      ${unsaved ? `<p class="phint">${`Несохранённые правки сюда не входят: ${unsaved}.`}</p>` : ''}${shop ? '<p class="phint">Цены GM-шопа сравниваются на своей странице.</p>' : ''}${body}`;
+    box.querySelectorAll('[data-chg-go]').forEach((b) => (b.onclick = () => {
+      const x = list[+b.dataset.chgGo];
+      if (x.whole && !x.switch && !x.page) return toast('Этот файл правится только в папке конфигов: «Клиент и сеть» → «Открыть конфиги».');
+      reveal(x.switch ? [x.switch] : x.keys.map((row) => `${x.file}:${row.key}`), x.page);
+    }));
+    box.querySelectorAll('[data-chg-back]').forEach((b) => (b.onclick = () => revertChange(list[+b.dataset.chgBack], b)));
+  }
+
+  async function revertChange(x, button) {
+    const id = selected;
+    const name = x.title || x.keys[0].key || x.file;
+    if (x.whole && !await askModal({ title: 'Вернуть файл целиком?', ok: 'Вернуть',
+      body: `<p><code>${esc(x.file)}</code></p><p>Все правки в этом файле заменятся содержимым сборки. Копия конфигов сохранится.</p>` })) return;
+    if (id !== selected) return;
+    button.disabled = true;
+    const res = await api.revert_change(id, x.id, x.keys).catch((err) => ({ ok: false, error: String(err) }));
+    if (!res.ok) toast(res.error, true);
+    else {
+      if (id === selected) for (const row of x.keys) delete edits[`${x.part}/${x.file}/${row.key}`];
+      toast(`${window.L2I18N?.tr(name) || name} — как в сборке. ${window.L2I18N?.tr(settingsTiming(id, [x])) || settingsTiming(id, [x])}`);
+    }
+    if (id === selected) await loadSchema();
   }
 
   // Один пункт дерева: растущий каталог живёт внутри раздела, карточки используют те же ключи и API.
@@ -263,6 +386,22 @@
   let preview = null;
   const keep = new Set();
   let changesOnly = true;
+  let mine = null; // «Свой»: значение каждой функции, выбранное здесь по одной
+
+  // Условия функции (requires): свои — из этого же списка, внешние живут на других страницах и отсюда не включаются.
+  const liveNeeds = (key, values) => (state.requires?.[key] || []).filter(c => c.id in values).map(c => c.id);
+  const liveBlocked = (key, values) => (state.requires?.[key] || []).filter(c => !(c.id in values) && !c.met)
+    .concat(liveNeeds(key, values).flatMap(parent => liveBlocked(parent, values)))
+    .filter((c, i, all) => all.findIndex(x => x.id === c.id) === i);
+
+  // Включение тянет условия из списка, выключение снимает всё, что без функции не работает.
+  function chooseLive(values, key, on) {
+    values[key] = on;
+    for (const other of on ? liveNeeds(key, values) : Object.keys(values).filter(k => liveNeeds(k, values).includes(key))) {
+      if (values[other] !== on) chooseLive(values, other, on);
+    }
+  }
+
   function livePage(box) {
     const data = state.livePresets;
     const { current, groups, choices, verified, missing } = data;
@@ -270,7 +409,10 @@
     const total = ids.length + missing.length;
     const detail = key => `data-detail="${key}"${opened.has('live-' + key) ? ' open' : ''}`;
     const count = values => Object.values(values).filter(Boolean).length;
-    const selectedMode = choices.find(item => item.id === preview);
+    const custom = preview === 'custom';
+    if (custom && !(mine && ids.length === Object.keys(mine).length && ids.every(key => key in mine))) mine = { ...current };
+    const own = { id: 'custom', title: 'Свой', note: 'Функции по одной. Нужное для них из этого списка включится само.', values: custom ? mine : current };
+    const selectedMode = custom ? own : choices.find(item => item.id === preview);
     const values = selectedMode?.values || current;
     const differs = key => current[key] !== values[key];
     const changed = ids.filter(key => differs(key) && !keep.has(key));
@@ -281,12 +423,11 @@
     const flags = keys => keys.map(key => `<span>${esc(title(key))}</span>`).join(' · ');
     const action = on => on ? 'Включить' : 'Выключить';
     const warnings = [];
-    const needs = {enchantstock: ['enchantstores'], enchantresale: ['enchantstores', 'enchantstock'], regularbuyers: ['enchantstores']};
     const enabled = ids.filter(k => target[k]).concat(performance.filter(s => s.value).map(s => s.id));
     for (const key of enabled) {
-      const parents = (needs[key] || []).filter(k => !target[k]).map(k => swOf(k).keys[0]);
-      const required = [...(data.requirements[key] || []), ...parents];
-      if (required.length) warnings.push(`<div><b>${esc(title(key))}</b> · <span>Требуется</span> ${required.map(esc).join(', ')}</div>`);
+      // Условие из самого набора сверяем с выбранным, остальные — с тем, что стоит на сервере.
+      const required = (state.requires?.[key] || []).filter(c => !(c.id in target ? target[c.id] : c.met));
+      if (required.length) warnings.push(`<div><b>${esc(title(key))}</b> · <span>Требуется</span> ${required.map(c => `<button class="w-link" data-goto="${esc(c.id)}">${esc(c.title)}</button>`).join(', ')}</div>`);
     }
     if (target.pathstates) warnings.push('<div>Повторный поиск пути может замедлить работу сервера.</div>');
     if (missing.length) warnings.push(`<div><b>${`Нет в этой сборке: ${missing.length}`}</b> · ${flags(missing)}</div>`);
@@ -296,6 +437,15 @@
       const item = swOf(key);
       const diff = differs(key);
       const label = diff && !keep.has(key) ? action(values[key]) : current[key] ? 'Включено' : 'Выключено';
+      if (custom) {
+        const blocked = liveBlocked(key, values);
+        return `<div class="prow">
+        <details class="prow-m" ${detail(key)}><summary class="prow-t">${esc(item.title)}</summary>
+          <div class="phint">${esc(item.note)}</div><code>${esc(item.keys[0])}</code></details>
+        <span class="live-result${diff ? ' changed' : ''}">${diff ? `<span>${label}</span> ` : ''}${blocked.length ? `<span>Требуется</span> ${blocked.map(c => `<button class="w-link" data-goto="${esc(c.id)}">${esc(c.title)}</button>`).join(', ')}` : ''}</span>
+        <button class="switch" role="switch" aria-checked="${values[key]}" aria-label="${esc(item.title)}" data-mine="${key}"${blocked.length && !values[key] ? ' disabled' : ''}></button>
+      </div>`;
+      }
       return `<div class="prow">
         <details class="prow-m" ${detail(key)}><summary class="prow-t">${esc(item.title)}</summary>
           <div class="phint">${esc(item.note)}</div><code>${esc(item.keys[0])}</code></details>
@@ -303,22 +453,32 @@
         ${diff ? `<button class="sbtn mini" data-preserve="${key}" aria-pressed="${keep.has(key)}">${keep.has(key) ? 'По пресету' : 'Оставить'}</button>` : '<span></span>'}
       </div>`;
     };
-    const cards = choices.map(item => `<button class="mcard${preview === item.id ? ' on' : ''}" data-live="${item.id}" aria-pressed="${preview === item.id}">
+    const cards = [...choices, own].map(item => `<button class="mcard${preview === item.id ? ' on' : ''}" data-live="${item.id}" aria-pressed="${preview === item.id}">
       <b>${esc(item.title)}</b><span>${esc(item.note)}</span><small>${count(item.values)} / ${total}</small></button>`).join('');
-    const showChanges = selectedMode && changesOnly && ids.some(differs);
+    const showChanges = selectedMode && !custom && changesOnly && ids.some(differs);
+    const allCompatible = custom && ids.every(key => values[key] || liveBlocked(key, values).length);
+    const world = state.worldBuilder;
+    const last = world?.rollback;
+    const canUndo = last && !last.pending && last.source === 'live' && !world.rollbackError;
+    const undo = !last ? '' : `<div class="live-actions">${canUndo ? `<button class="sbtn mini" data-undo${savingPreset ? ' disabled' : ''}>Откатить настройки</button>` : ''}
+      <span class="phint">${window.L2WorldBuilder.lastText(last)}</span>
+      ${last.pending || last.source !== 'live' ? '<button class="w-link" data-open-builder>Откат в конструкторе мира →</button>' : ''}</div>
+      ${world.rollbackError ? `<p class="phint bad-text"><b>Откат недоступен</b> · <span>${esc(world.rollbackError)}</span></p>` : ''}`;
     const list = groups.map(([label, keys]) => {
       const visible = keys.filter(key => key in current && (!showChanges || differs(key)));
       return visible.length ? `<h4 class="psub">${esc(label)}</h4><div class="pgroup">${visible.map(row).join('')}</div>` : '';
     }).join('');
     box.innerHTML = `<div class="ppage-h"><h2>Пресеты живого мира</h2><span class="spacer"></span>
       <span class="c"><span>Сейчас</span> · ${count(current)} / ${total} · <span>${active ? esc(active.title) : 'Свой'}</span></span></div>
-      <p class="pabout">Выбери набор для сравнения. Рейты, население и остальные моды останутся как есть.</p>
+      <p class="pabout">Выбери набор для сравнения или «Свой», чтобы включать функции по одной. Рейты, население и остальные моды останутся как есть.</p>
       <div class="mcards live-cards">${cards}</div>
       <div class="live-actions">${selectedMode ? `<span class="live-count">${`Изменений: ${changed.length}`}</span>
-        <button type="button" class="w-link" data-filter${ids.some(differs) ? '' : ' hidden'}>${showChanges ? 'Все настройки' : 'Только изменения'}</button>
-        <span class="spacer"></span><button class="sbtn mini" data-clear>Сбросить выбор</button>
+        <button type="button" class="w-link" data-filter${ids.some(differs) && !custom ? '' : ' hidden'}>${showChanges ? 'Все настройки' : 'Только изменения'}</button>
+        <span class="spacer"></span>${custom ? `<button class="sbtn mini" data-mine-all="1"${allCompatible ? ' disabled' : ''}>Включить все совместимые</button>
+        <button class="sbtn mini" data-mine-all="0"${count(values) ? '' : ' disabled'}>Выключить все</button>` : ''}<button class="sbtn mini" data-clear>Сбросить выбор</button>
         <button class="sbtn mini primary" data-apply${changed.length && !savingPreset ? '' : ' disabled'}>Применить…</button>` : '<span>Текущие настройки</span>'}</div>
-      ${selectedMode && ids.some(differs) ? '<p class="phint">«Оставить» сохраняет текущее значение. «По пресету» возвращает предложенное.</p>' : ''}
+      ${undo}
+      ${selectedMode && !custom && ids.some(differs) ? '<p class="phint">«Оставить» сохраняет текущее значение. «По пресету» возвращает предложенное.</p>' : ''}
       ${selectedMode && !ids.some(differs) ? '<p class="phint">Настройки уже совпадают.</p>' : ''}
       ${caution ? `<div class="note live-warning">${caution}</div>` : ''}
       ${uncertain.length ? `<details class="phint" ${detail('uncertain')}><summary>${`Без подтверждения в живом мире: ${uncertain.length}`}</summary>${flags(uncertain)}</details>` : ''}
@@ -336,14 +496,35 @@
         window.L2Load?.preview(null);
         if (preview === b.dataset.live) return;
         preview = b.dataset.live;
+        // «Свой» начинается с того, что было на экране: с выбранного пресета или с настроек мира.
+        if (preview === 'custom') mine = { ...target };
         keep.clear();
         changesOnly = true;
         draw();
         box.scrollTop = 0;
       };
-      b.onmouseenter = () => window.L2Load?.preview({switches: choices.find(x => x.id === b.dataset.live).values});
+      b.onmouseenter = () => window.L2Load?.preview({switches: (choices.find(x => x.id === b.dataset.live) || own).values});
       b.onmouseleave = () => window.L2Load?.preview(null);
     });
+    const back = box.querySelector('[data-undo]');
+    if (back) back.onclick = async () => {
+      const id = data.profile;
+      const valid = () => id === selected && state.livePresets === data && page === 'live-presets';
+      if (!valid() || savingPreset) return;
+      if (Object.keys(edits).length) return toast('Сначала сохрани или отмени правки ниже.', true);
+      savingPreset = back.disabled = true;
+      let res = null;
+      try {
+        res = await window.L2WorldBuilder.restoreLast(world, valid);
+        if (res) toast(!res.ok ? res.error : gameOn(id) ? 'Настройки пешек возвращены. Сервер применит их в течение 10 секунд.' : 'Настройки пешек возвращены.', !res.ok);
+      } catch (err) {
+        toast(String(err), true);
+      } finally {
+        savingPreset = back.disabled = false;
+        if (res?.ok) { preview = null; keep.clear(); }
+        if (res && selected === id) await loadSchema();
+      }
+    };
     if (!selectedMode) return;
     box.querySelector('[data-clear]').onclick = () => { preview = null; keep.clear(); draw(); };
     box.querySelector('[data-filter]').onclick = () => { changesOnly = !changesOnly; draw(); };
@@ -352,6 +533,15 @@
       if (keep.has(key)) keep.delete(key); else keep.add(key);
       draw();
       box.querySelector(`[data-preserve="${key}"]`)?.focus({preventScroll: true});
+    });
+    box.querySelectorAll('[data-mine]').forEach(b => b.onclick = () => {
+      chooseLive(mine, b.dataset.mine, !mine[b.dataset.mine]);
+      draw();
+      box.querySelector(`[data-mine="${b.dataset.mine}"]`)?.focus({preventScroll: true});
+    });
+    box.querySelectorAll('[data-mine-all]').forEach(b => b.onclick = () => {
+      for (const key of ids) if (b.dataset.mineAll === '0') mine[key] = false; else if (!liveBlocked(key, mine).length) mine[key] = true;
+      draw();
     });
     const apply = box.querySelector('[data-apply]');
     apply.onclick = async () => {
@@ -362,14 +552,14 @@
         const keys = changed.filter(key => target[key] === on);
         return keys.length ? `<p><b>${action(on)}</b><br>${flags(keys)}</p>` : '';
       }).join('');
-      const body = `<p>${esc(selectedMode.title)}</p>${summary}${caution ? `<div class="note live-warning">${caution}</div>` : ''}
-        <p>Сохраним копию конфигурации.</p><p>${huntersTiming(id)}</p>`;
+      const name = nameOf(id);
+      const body = `<p><b>${esc(name)}</b></p><p>${esc(selectedMode.title)}</p>${summary}${caution ? `<div class="note live-warning">${caution}</div>` : ''}
+        <p>Сохраним копию конфигурации, её можно вернуть кнопкой «Откатить настройки».</p><p>${huntersTiming(id)}</p>`;
       if (!await askModal({title: 'Применить настройки пешек?', body, ok: 'Применить'})) return;
       if (savingPreset || selected !== id || state.livePresets !== data || preview !== selectedMode.id) return;
-      const name = byId(id)?.name || id;
       savingPreset = apply.disabled = true;
       try {
-        const res = await api.apply_live_preset(id, preview, current, [...keep]);
+        const res = await api.apply_live_preset(id, preview, current, [...keep], custom ? { ...mine } : null);
         if (!res.ok) toast(`${name} · ${window.L2I18N?.tr(res.error) || res.error}`, true);
         else toast(res.gameRunning ? `${name} · Настройки пешек сохранены. Сервер применит их в течение 10 секунд.`
           : `${name} · Настройки пешек сохранены. Они вступят в силу при запуске сервера.`);
@@ -388,6 +578,7 @@
     if (!p) { box.innerHTML = `<div class="note">${esc(state.error || 'У этой сборки настроек на страницах нет: всё — в «Все ключи».')}</div>`; return; }
     if (p.id === 'world-builder') { window.L2WorldBuilder.draw(box, state, Object.keys(edits).length); return; }
     if (p.id === 'live-presets') { livePage(box); return; }
+    if (p.id === 'my-changes') { changesPage(box); return; }
     if (p.kind === 'eventHub' || p.parent === 'events') { drawEvents(box, p); return; }
     if (p.kind === 'eventSchedule') {
       slots.length = 0;
@@ -670,46 +861,78 @@
     sync();
   }
 
-  function drawSearch(box) {
-    const words = norm(query).split(/\s+/).filter(Boolean);
-    const hit = (...parts) => { const hay = norm(parts.join(' ')); return words.every((w) => hay.includes(w)); };
-    slots.length = 0;
+  // Чужая раскладка: «cjcrb» — это «соски», «вкщз» — «drop».
+  const relayout = (s, from, to) => s.toLowerCase().replace(/./gu, (c) => (from.includes(c) ? to[from.indexOf(c)] : c));
+
+  // Игровое слово → адреса полей и «page:id» (settings_words.json). Начала слова из трёх букв хватает, окончание не мешает.
+  function wordTargets(w) {
+    const same = (x) => x === w || (w.length > 2 && x.startsWith(w)) || (x.length > 3 && w.startsWith(x) && w.length - x.length < 4);
+    return new Set(state.words.words.filter((row) => [...row.ru, ...row.en].some((x) => same(norm(x)))).flatMap((row) => row.to));
+  }
+
+  function find(text) {
+    const words = norm(text).split(/\s+/).filter(Boolean).map((w) => {
+      const to = wordTargets(w);
+      // У игрового слова текст ищется с начала слова: «боты» не находит «работы», а «ss» — «boss».
+      return { w, to, re: to.size ? new RegExp(`(?<![\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'u') : null };
+    });
+    const hay = (parts) => norm(`${parts.join(' ')} ${parts.join(' ').replace(/(\p{Ll})(?=\p{Lu})/gu, '$1 ')}`);
+    // 2 — поле названо игровым словом, 1 — совпал текст, 0 — мимо.
+    const score = (ref, ...parts) => {
+      const h = hay(parts);
+      let best = 1;
+      for (const { w, to, re } of words) {
+        if (to.has(ref)) best = 2;
+        else if (!(re ? re.test(h) : h.includes(w))) return 0;
+      }
+      return words.length ? best : 0;
+    };
+    const pick = (list, rank) => list.map((x) => [rank(x), x]).filter(([n]) => n).sort((a, b) => b[0] - a[0]);
+    const items = (list) => list.map(([, x]) => x);
+    const top = (...all) => Math.max(0, ...all.flat().map(([n]) => n));
     const shown = new Set(state.switches.filter((s) => s.available).flatMap((s) => s.keys));
-    let total = 0;
     const groups = [];
     for (const p of pages) {
-      if (p.id === 'world-builder' && hit(said(p.title), ...state.worldBuilder.scenarios.map(x => said(x.title)))) {
-        groups.push({p, rateHits: [], html: '<h4 class="psub"><button class="psub-go" data-p="world-builder">Конструктор мира</button></h4>'});
-        total++;
-      }
-      if (p.id === 'live-presets' && hit(said(p.title), ...state.livePresets.choices.map(x => said(x.title)))) {
-        groups.push({p, rateHits: [], html: `<h4 class="psub"><button class="psub-go" data-p="live-presets">Пресеты живого мира</button></h4>`});
-        total++;
-      }
-      const rows = rowsOf(p).filter((s) => hit(said(s.title), said(s.note), s.file, s.keys.join(' ')));
+      const extra = p.id === 'world-builder' ? state.worldBuilder.scenarios : p.id === 'live-presets' ? state.livePresets.choices : [];
+      const own = score(`page:${p.id}`, said(p.title), ...extra.map((x) => said(x.title)));
       const keys = p.subs.flatMap((x) => x.keys);
-      keys.forEach((x) => { shown.add(x.k.key); if (x.text) shown.add(x.text.key); });
-      const keyHits = keys.filter((x) => hit(said(x.title), said(x.hint), x.k.key, x.k.file, x.k.description));
       const rates = [...p.rates, ...p.fine];
+      keys.forEach((x) => { shown.add(x.k.key); if (x.text) shown.add(x.text.key); });
       rates.forEach(([key]) => shown.add(rateKey(key).key));
-      const rateHits = rates.filter(([key, label]) => hit(said(label), rateKey(key).key));
-      if (!rows.length && !keyHits.length && !rateHits.length) continue;
-      total += rows.length + keyHits.length + rateHits.length;
-      groups.push({ p, html: `<h4 class="psub"><button class="psub-go" data-p="${p.id}">${esc(p.title)}</button></h4>${rateHits.length ? `<div data-rates="${p.id}"></div>` : ''}<div class="pgroup">${rows.map(swRow).join('')}${keyHits.map(keyRow).join('')}</div>`, rateHits });
+      const rows = pick(rowsOf(p), (s) => score(s.id, said(s.title), said(s.note), s.file, s.keys.join(' ')));
+      const keyHits = pick(keys, (x) => score(refOf(x.k), said(x.title), said(x.hint), x.k.key, x.k.file, x.k.description));
+      const rateHits = pick(rates, ([key, label]) => score(refOf(rateKey(key)), said(label), rateKey(key).key));
+      const hunters = p.kind === 'people' && huntersRef() ? score(huntersRef(), said(state.huntersMax.title), 'HuntersMax') : 0;
+      const n = rows.length + keyHits.length + rateHits.length + (hunters ? 1 : 0);
+      if (!n && !own) continue;
+      groups.push({ p, n: n || 1, rank: Math.max(top(rows, keyHits, rateHits), hunters, own), hunters, rows: items(rows), keyHits: items(keyHits), rateHits: items(rateHits) });
     }
-    const rest = Object.values(KEYS).filter((k) => !shown.has(k.key) && hit(k.key, k.file, k.description));
-    total += rest.length;
+    if (huntersRef()) shown.add('HuntersMax');
+    groups.sort((a, b) => b.rank - a.rank);
+    const rest = items(pick(Object.values(KEYS).filter((k) => !shown.has(k.key)), (k) => score(refOf(k), k.key, k.file, k.description)));
+    return { text, groups, rest, total: groups.reduce((sum, g) => sum + g.n, rest.length) };
+  }
+
+  function drawSearch(box) {
+    let found = find(query);
+    if (!found.total) {
+      const [en, ru] = state.words.layout;
+      const other = [relayout(query, en, ru), relayout(query, ru, en)].filter((s) => s !== query.toLowerCase()).map(find).find((x) => x.total);
+      if (other) found = other;
+    }
+    const { groups, rest, total } = found;
+    slots.length = 0;
+    const html = (g) => `<h4 class="psub"><button class="psub-go" data-p="${g.p.id}">${esc(g.p.title)}</button></h4>${g.rateHits.length ? `<div data-rates="${g.p.id}"></div>` : ''}<div class="pgroup">${
+      g.hunters ? `<div class="prow key"><span class="prow-t">${esc(state.huntersMax.title)}</span><button class="w-link" data-goto="${huntersRef()}">Перейти</button></div>` : ''}${g.rows.map((s) => swRow(s)).join('')}${g.keyHits.map((x) => keyRow(x)).join('')}</div>`;
     const restHtml = rest.length ? `<h4 class="psub">Все ключи</h4><div class="pgroup">${rest.slice(0, RATE_SHOWN).map((k) => keyRow({ k, title: k.key, plain: true })).join('')}</div>${rest.length > RATE_SHOWN ? `<p class="phint">Показано ${RATE_SHOWN} из ${rest.length}. <button class="w-link" id="openKeys">Открыть в «Все ключи»</button></p>` : ''}` : '';
-    box.innerHTML = `<div class="ppage-h"><h2>Поиск</h2><span class="c">найдено: ${total}</span></div>${groups.map((g) => g.html).join('')}${restHtml}${total ? '' : '<div class="empty">Ничего не нашлось.</div>'}`;
+    box.innerHTML = `<div class="ppage-h"><h2>Поиск</h2><span class="c">найдено: ${total}</span></div>${found.text !== query ? `<p class="phint"><span>Показано по запросу</span> <b>${esc(found.text)}</b></p>` : ''}${groups.map(html).join('')}${restHtml}${total ? '' : '<div class="empty">Ничего не нашлось.</div>'}`;
     for (const g of groups) if (g.rateHits.length) box.querySelector(`[data-rates="${g.p.id}"]`).append(rateGrid(g.rateHits, ''));
-    box.querySelectorAll('.psub-go').forEach((b) => (b.onclick = () => openPage(b.dataset.p)));
+    box.querySelectorAll('.psub-go').forEach((b) => (b.onclick = () => {
+      const g = groups.find((x) => x.p.id === b.dataset.p);
+      reveal([...(g.hunters ? [huntersRef()] : []), ...g.rows.map((s) => s.id), ...g.rateHits.map(([key]) => refOf(rateKey(key))), ...g.keyHits.map((x) => refOf(x.k))], g.p.id);
+    }));
     const more = el('openKeys');
-    if (more) more.onclick = () => {
-      const ks = el('keySearch');
-      ks.value = query;
-      ks.oninput({ target: ks });
-      document.querySelector('.tab[data-tab="all"]').click();
-    };
+    if (more) more.onclick = () => openKeys(found.text);
   }
 
   function draw() {
@@ -722,6 +945,16 @@
     drawnFor = key;
     bind(box);
     drawNav();
+    if (!query && target.length) showTarget(box);
+  }
+
+  function showTarget(box) {
+    const refs = target;
+    target = [];
+    const rows = [...box.querySelectorAll('[data-id], [data-ref]')].filter((row) => refs.includes(row.dataset.id || row.dataset.ref));
+    if (!rows.length) return;
+    rows.forEach((row) => row.classList.add('found'));
+    box.scrollTop += rows[0].getBoundingClientRect().top - box.getBoundingClientRect().top - 60;
   }
 
   // ---------- Действия ----------
@@ -754,6 +987,7 @@
     if (!res.ok) return toast(res.error, true);
     const n = res.changed.length;
     const timing = settingsTiming(id, list.filter(s => res.changed.includes(s.id)));
+    for (const sid of res.changed) if (place(sid)?.fold) opened.add(place(sid).fold); // что переключилось в свёртках, видно
     toast(on ? `Включено: ${n}. ${timing}` : `Выключено: ${n}. ${timing}`);
     if (selected === id) await loadSchema();
   }
@@ -827,6 +1061,7 @@
     box.querySelectorAll('[data-event-open]').forEach((b) => (b.onclick = () => openPage(b.dataset.eventOpen)));
     box.querySelectorAll('[data-event-back]').forEach((b) => (b.onclick = () => { eventSection = 'catalog'; openPage('events'); }));
     box.querySelectorAll('[data-sw]').forEach((b) => (b.onclick = () => toggle(b)));
+    box.querySelectorAll('[data-goto]').forEach((b) => (b.onclick = () => reveal([b.dataset.goto])));
     // Тень на полосках: что изменится от щелчка.
     const shade = (node, switches) => {
       node.onmouseenter = () => window.L2Load?.preview({ switches: switches() });
@@ -878,6 +1113,8 @@
   };
 
   window.setHuntersMax = setHunters;
+  // Карточки «Обзора» ведут на страницу: вкладка может быть ещё не открыта, тогда страницу возьмёт build.
+  window.openSettingsPage = (id) => { page = id; store('setPage', id); clearQuery(); showCtab('set'); document.querySelector('.tab[data-tab="basic"]').click(); };
 
   // Имя прежнее: его зовут loadSchema, вкладка basic и «Отменить правки» в app.js.
   let settingsRequest = 0;
@@ -885,7 +1122,7 @@
     // При повторном открытии вкладки старый ответ не должен заменить уже открытое сравнение.
     const request = ++settingsRequest;
     const id = selected;
-    const [r] = await Promise.all([api.server_modes(id).catch(() => null), window.L2Load?.refresh()]); // цены в строках — из прогноза
+    const [r, diff] = await Promise.all([api.server_modes(id).catch(() => null), api.my_changes(id).catch(() => null), window.L2Load?.refresh()]); // цены в строках — из прогноза
     if (id !== selected || request !== settingsRequest) return;
     if (!r) { el('basic').innerHTML = '<div class="note">Не удалось прочитать настройки сервера.</div>'; return; }
     // После отдельной настройки производительности сохраняем сравнение и ручные исключения.
@@ -893,6 +1130,7 @@
     const same = page === 'live-presets' && prev?.profile === id && r.livePresets?.profile === id
       && JSON.stringify(prev.current) === JSON.stringify(r.livePresets.current);
     state = r;
+    changes = diff;
     if (!same) {
       preview = null;
       keep.clear();

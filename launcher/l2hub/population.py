@@ -10,6 +10,8 @@
   2. переносит на новые имена то, что сервер и мозги хранят по имени: переменные мира и память мозгов;
   3. кладёт серверу data/L2HubPopulation.xml (имена и прозвища, читает PhantomPopulation.java) и
      data/L2HubPopulationPersonas.json (характеры, читает brain.py).
+Тело — раса, класс, пол, стартовый уровень и вещи — набор даёт только пешке, которой в мире ещё нет: какое она получила, помнит таблица
+l2hub_population_body, и дальше оно с ней, какой бы набор ни выбрали. Уже созданные пешки набор не переделывает.
 Гейм в это время выключен; запущен — ничего не делается. Сбой не срывает запуск: мир стартует с прежним набором.
 """
 import json
@@ -29,17 +31,24 @@ AUTO, DEFAULT = "auto", "default"
 # Набор по языку мира для auto. Русский мир — исходные имена.
 AUTO_PACKS = {"en": "western"}
 OVERLAY, PERSONAS = "L2HubPopulation.xml", "L2HubPopulationPersonas.json"
+TOWN_NAMES = "L2HubTownNames.xml"  # английские имена городских фейков (модуль фантомов)
 TABLE = "l2hub_population"
+BODY_TABLE = "l2hub_population_body"  # ключ → тело, с которым пешка создана (JSON)
 NAME_RE = re.compile(r"[A-Za-z][A-Za-z0-9]{2,15}")
 ID_RE = re.compile(r"[a-z][a-z0-9_-]{1,31}")
 YO, YE = chr(0x451), chr(0x435)  # «ё» и «е»: прозвища сверяются без «ё», как в PhantomTemplate
 ALIAS_RE = re.compile(f"[a-z{chr(0x430)}-{chr(0x44F)}{YO}0-9]{{2,16}}")  # латиница, кириллица, цифры
 # Переменные мира с именем пешки в ключе (PhantomAbsence, PhantomLifecycle) и списки имён в значении.
-NAME_VARS = ("L2HubAbsenceAway_", "L2HubAbsenceSaid_", "L2HubAbsenceBack_", "L2HubLife_")
+PERSON_VAR = "L2HubPerson_"  # PhantomPersonModel.encode: «номер:второй герой:…»
+NAME_VARS = ("L2HubAbsenceAway_", "L2HubAbsenceSaid_", "L2HubAbsenceTwin_", "L2HubAbsenceBack_", "L2HubLife_", PERSON_VAR)
 ACTIVE_VAR, TWINKS_VAR = "L2HubPhantomsActive", "L2HubTwinks"
 TWINK_SUFFIXES = ("Shop", "Sell", "Trade", "Tw", "Alt", "Mule")  # PhantomTwinks.NAME_SUFFIXES
 BRAIN_TABLES = ("lines", "summaries", "journal", "lessons", "forgotten")
 PERSONA_FIELDS = ("traits", "style", "bio")
+BODY_FIELDS = {"like": str, "female": bool, "startLevel": int}
+# Стартовые классы, у которых пол выбирают. У камаэля и рас Essence пол задан классом, менять его нельзя.
+FREE_SEX = {"0", "10", "18", "25", "31", "38", "44", "49", "53"}
+MAX_START = 80  # выше таблица пешек старожилов не заводит
 
 
 class PackError(ValueError):
@@ -70,6 +79,9 @@ def load_pack(path: Path) -> dict:
         for field in PERSONA_FIELDS:
             if isinstance(row.get(field), str) and row[field].strip():
                 entry[field] = row[field].strip()
+        body = {field: row[field] for field in BODY_FIELDS if row.get(field) is not None}
+        if body:
+            entry["body"] = body
         pawns[str(key)] = entry
     title = raw.get("title")
     return {"id": pack_id, "title": title if isinstance(title, dict) else {"ru": str(title or pack_id), "en": str(title or pack_id)},
@@ -148,7 +160,8 @@ def roster(game: Path) -> list[dict]:
     data = game / "data" / "L2HubPhantoms.xml"
     if not data.is_file():
         return []
-    return [{"name": el.get("name"), "kind": el.get("kind", "companion"), "aliases": el.get("aliases", ""), "profile": el.get("profile", "")}
+    return [{"name": el.get("name"), "kind": el.get("kind", "companion"), "aliases": el.get("aliases", ""), "profile": el.get("profile", ""),
+             "classes": el.get("classes", "")}
             for el in ET.parse(data).getroot().iter("phantom")]
 
 
@@ -186,6 +199,36 @@ def plan_names(nodes: list[dict], pawns: dict) -> tuple[dict, list[str]]:
             kept.append(alias)
         names[key] = (name, ";".join(kept))
     return names, problems
+
+
+def plan_bodies(nodes: list[dict], pawns: dict) -> tuple[dict, list[str]]:
+    """Какие тела набор даёт новым пешкам: {ключ: {"like", "female", "startLevel"}} и список отказов. like — ключ охотника таблицы, чьи
+    класс, раса, роль, вещи по грейдам и дом берёт пешка: так набор меняет расклад, не выдумывая ни комплектов, ни координат."""
+    hunters = {n["name"]: n for n in nodes if n["kind"] == "hunter" and not n["profile"]}
+    bodies, problems = {}, []
+    for key, row in pawns.items():
+        body = dict(row.get("body") or {})
+        if not body or key not in hunters:
+            continue
+        for field in [f for f, v in body.items() if type(v) is not BODY_FIELDS[f]]:
+            problems.append(f"{key}: {field} — значение {body.pop(field)!r} не того вида")
+        like = body.get("like")
+        if like is not None and (like not in hunters or like == key):
+            problems.append(f"{key}: like {like!r} — нужен ключ другого охотника таблицы")
+            del body["like"]
+        if "startLevel" in body and not 1 <= body["startLevel"] <= MAX_START:
+            problems.append(f"{key}: startLevel {body.pop('startLevel')} — от 1 до {MAX_START}")
+        if "female" in body and hunters[body.get("like", key)].get("classes", "").split(",")[0] not in FREE_SEX:
+            problems.append(f"{key}: female — у этого класса пол не выбирают")
+            del body["female"]
+        if body:
+            bodies[key] = body
+    return bodies, problems
+
+
+def settle_bodies(wanted: dict, stored: dict, found) -> dict:
+    """Тело каждой пешки: у созданной — то, с которым она создана (нет записи — исходное), у новой — из набора."""
+    return {**{key: body for key, body in stored.items() if key in found}, **{key: body for key, body in wanted.items() if key not in found}}
 
 
 # ---------- персонажи в базе ----------
@@ -275,6 +318,9 @@ def plan_variables(variables: dict, moved: dict, taken: set) -> tuple[dict, dict
     for var, value in variables.items():
         prefix = next((x for x in NAME_VARS if var.startswith(x)), None)
         if prefix:
+            if prefix == PERSON_VAR and value.count(":") > 1:
+                index, twin, rest = value.split(":", 2)
+                value = f"{index}:{moved.get(twin, twin)}:{rest}"
             result[prefix + moved.get(var[len(prefix):], var[len(prefix):])] = value
         elif var == ACTIVE_VAR:
             result[var] = ";".join(moved.get(name, name) for name in value.split(";") if name)
@@ -301,12 +347,39 @@ def plan_variables(variables: dict, moved: dict, taken: set) -> tuple[dict, dict
     return result, twins
 
 
-def _migrate_db(p: dict, hunters: list[str], wanted: dict, legacy: list, current: dict) -> tuple[dict, dict]:
-    """Переименования в базе мира одним пакетом. Возвращает (final {ключ: имя}, moved {старое имя: новое})."""
+def _stored_bodies(p: dict) -> dict:
+    from . import servers  # noqa: PLC0415
+    if not servers.db_query(p, f"SHOW TABLES LIKE '{BODY_TABLE}'"):
+        return {}
+    out = {}
+    for key, raw in servers.db_script(p, f"SELECT pop_key, body FROM `{BODY_TABLE}`;"):
+        try:
+            body = json.loads(_unescape(raw))
+        except ValueError:
+            continue
+        if isinstance(body, dict):
+            out[key] = body
+    return out
+
+
+def _save_bodies(p: dict, bodies: dict, stored: dict) -> None:
+    from . import servers  # noqa: PLC0415
+    if bodies == stored:
+        return
+    sql = [f"CREATE TABLE IF NOT EXISTS `{BODY_TABLE}` (`pop_key` VARCHAR(35) NOT NULL, `body` VARCHAR(255) NOT NULL, PRIMARY KEY (`pop_key`)) "
+           "DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;", "START TRANSACTION;", f"DELETE FROM `{BODY_TABLE}`;"]
+    if bodies:
+        sql.append(f"INSERT INTO `{BODY_TABLE}` (pop_key, body) VALUES "
+                   + ",".join(f"({_sql_text(k)},{_sql_text(json.dumps(b, sort_keys=True))})" for k, b in sorted(bodies.items())) + ";")
+    servers.db_script(p, "\n".join([*sql, "COMMIT;"]))
+
+
+def _migrate_db(p: dict, hunters: list[str], wanted: dict, legacy: list, current: dict, new_bodies: dict) -> tuple[dict, dict, dict]:
+    """Переименования в базе мира одним пакетом. Возвращает (final {ключ: имя}, moved {старое имя: новое}, bodies {ключ: тело})."""
     from . import servers  # noqa: PLC0415
     account = servers.phantom_account(p)
-    if not wanted and not (catalog.server_dir(p) / "game" / "data" / OVERLAY).is_file() and not servers.db_query(p, f"SHOW TABLES LIKE '{TABLE}'"):
-        return {key: key for key in hunters}, {}
+    if not wanted and not new_bodies and not (catalog.server_dir(p) / "game" / "data" / OVERLAY).is_file() and not servers.db_query(p, f"SHOW TABLES LIKE '{TABLE}'"):
+        return {key: key for key in hunters}, {}, {}
     servers.db_query(p, f"CREATE TABLE IF NOT EXISTS `{TABLE}` (`pop_key` VARCHAR(35) NOT NULL, `char_id` INT NOT NULL, PRIMARY KEY (`pop_key`)) "
                         "DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci")
     chars = {int(cid): name for cid, name in servers.db_script(p, f"SELECT charId, char_name FROM characters WHERE account_name='{account}';")}
@@ -348,7 +421,10 @@ def _migrate_db(p: dict, hunters: list[str], wanted: dict, legacy: list, current
     sql.append("COMMIT;")
     if len(sql) > 2:
         servers.db_script(p, "\n".join(sql))
-    return final, moved
+    stored = _stored_bodies(p)
+    bodies = settle_bodies(new_bodies, stored, found)
+    _save_bodies(p, bodies, stored)
+    return final, moved, bodies
 
 
 def _migrate_brain(p: dict, moved: dict) -> None:
@@ -381,10 +457,11 @@ def _write(path: Path, data: bytes) -> None:
     os.replace(temp, path)
 
 
-def _write_overlay(game: Path, pack_id: str, final: dict, aliases: dict, personas: dict) -> None:
-    """data/L2HubPopulation.xml и data/L2HubPopulationPersonas.json; пешка под своим ключом и без прозвищ набора — без строки."""
+def _write_overlay(game: Path, pack_id: str, final: dict, aliases: dict, personas: dict, bodies: dict | None = None) -> None:
+    """data/L2HubPopulation.xml и data/L2HubPopulationPersonas.json; пешка под своим ключом, без прозвищ и тела набора — без строки."""
+    bodies = bodies or {}
     data = game / "data"
-    rows = [(key, name, aliases.get(key, "")) for key, name in final.items() if name != key or aliases.get(key) or personas.get(key)]
+    rows = [(key, name, aliases.get(key, "")) for key, name in final.items() if name != key or aliases.get(key) or personas.get(key) or bodies.get(key)]
     if not rows:
         for name in (OVERLAY, PERSONAS):
             (data / name).unlink(missing_ok=True)
@@ -392,11 +469,14 @@ def _write_overlay(game: Path, pack_id: str, final: dict, aliases: dict, persona
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
              "<!-- L2Hub: набор населения. Файл пишет лаунчер перед стартом гейма (launcher/l2hub/population.py), руками не править. -->",
              f"<population pack={quoteattr(pack_id)}>"]
-    lines += [f"\t<pawn key={quoteattr(key)} name={quoteattr(name)} aliases={quoteattr(alias)} />" for key, name, alias in rows]
+    lines += [f"\t<pawn key={quoteattr(key)} name={quoteattr(name)} aliases={quoteattr(alias)}"
+              + "".join(f" {f}={quoteattr(str(v).lower() if isinstance(v, bool) else str(v))}" for f, v in bodies.get(key, {}).items())
+              + " />" for key, name, alias in rows]
     lines.append("</population>")
     _write(data / OVERLAY, ("\n".join(lines) + "\n").encode("utf-8"))
     body = {"version": 1, "pack": pack_id,
-            "pawns": {key: dict({"name": name}, **personas.get(key, {})) for key, name, _alias in rows}}
+            "pawns": {key: dict({"name": name}, **personas.get(key, {}), **({"body": bodies[key]} if bodies.get(key) else {}))
+                      for key, name, _alias in rows}}
     _write(data / PERSONAS, (json.dumps(body, ensure_ascii=False, indent=1) + "\n").encode("utf-8"))
 
 
@@ -411,9 +491,25 @@ def names(game: Path) -> dict:
         return {}
 
 
+def town_personas(personas: dict, game: Path) -> dict:
+    """Характеры городских фейков — ещё и под английскими именами (L2HubTownNames.xml): какое имя в мире, решает сервер по своему
+    языку (PhantomTownNames). Прозвище — само имя, русское к нему не подходит."""
+    path = game / "data" / TOWN_NAMES
+    if not path.is_file():
+        return personas
+    try:
+        names = {el.get("name"): el.get("en") for el in ET.parse(path).getroot().iter("fake")}
+    except (OSError, ET.ParseError):
+        return personas
+    added = {en: {**personas[name], "aliases": en.lower()} for name, en in names.items()
+             if en and en not in personas and personas.get(name, {}).get("townFake")}
+    return {**personas, **added}
+
+
 def apply_personas(personas: dict, game: Path) -> dict:
     """Характеры мозгов под набор: запись ключа переезжает под имя в мире, поля характера набора (traits, style, bio) заменяют
     исходные. Нет файла набора — словарь как есть."""
+    personas = town_personas(personas, game)
     path = game / "data" / PERSONAS
     if not path.is_file():
         return personas
@@ -426,6 +522,12 @@ def apply_personas(personas: dict, game: Path) -> dict:
         if key not in personas or not isinstance(row, dict) or not row.get("name"):
             continue
         persona = dict(personas[key])
+        body = row.get("body") or {}
+        donor = personas.get(body.get("like"))
+        if donor:
+            persona.update({field: donor[field] for field in ("race", "sex", "class") if field in donor})
+        if "female" in body:
+            persona["sex"] = "F" if body["female"] else "M"
         persona.update({field: row[field] for field in PERSONA_FIELDS if row.get(field)})
         persona.pop("aliases", None)
         result[row["name"]] = persona
@@ -464,9 +566,11 @@ def sync(p: dict, lang: str) -> dict:
     chosen = pack(active) if active != DEFAULT else None
     planned, problems = plan_names(nodes, chosen["pawns"]) if chosen else ({}, [])
     hunters = [n["name"] for n in nodes if n["kind"] == "hunter" and not n["profile"]]
+    new_bodies, refused = plan_bodies(nodes, chosen["pawns"]) if chosen else ({}, [])
+    problems += refused
     wanted = {key: name for key, (name, _aliases_) in planned.items()}
     legacy = [{key: row["name"] for key, row in x["pawns"].items() if NAME_RE.fullmatch(row["name"])} for x in packs()]
-    final, moved = _migrate_db(p, hunters, wanted, legacy, names(game))
+    final, moved, bodies = _migrate_db(p, hunters, wanted, legacy, names(game), new_bodies)
     try:
         _migrate_brain(p, moved)
     except sqlite3.Error as e:
@@ -474,5 +578,5 @@ def sync(p: dict, lang: str) -> dict:
     aliases = {key: alias for key, (name, alias) in planned.items() if final.get(key) == name}
     personas = {key: {f: chosen["pawns"][key][f] for f in PERSONA_FIELDS if f in chosen["pawns"][key]}
                 for key in aliases} if chosen else {}
-    _write_overlay(game, active, final, aliases, personas)
+    _write_overlay(game, active, final, aliases, personas, bodies)
     return {"pack": active, "renamed": len(moved), "named": sum(1 for key, name in final.items() if name != key), "problems": problems}

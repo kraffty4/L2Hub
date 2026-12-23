@@ -11,6 +11,11 @@
     python -X utf8 tools/i18n_extract.py --prune      # заодно убрать ключи, которых в коде больше нет
     python -X utf8 tools/i18n_extract.py --seen F     # строки из JSON-списка F — в ui/i18n/seen.json (см. ниже)
     python -X utf8 tools/i18n_extract.py --lint       # ключи, которые i18n.js не сопоставит надёжно (см. «Проверка ключей»)
+    python -X utf8 tools/i18n_extract.py --keys <папка game/config сборки>…  [--todo F | --merge F]
+
+--keys — подсказки страницы «Все ключи»: это комментарии наших ini, абзацами до тысячи знаков, поэтому они не в общем словаре, а в
+ui/i18n/keys_en.js: «Файл.ini:Ключ» (у заголовка раздела — «Файл.ini#Заголовок») → [хеш русского текста, перевод]. --todo пишет без
+перевода и с устаревшим хешем, --merge берёт {адрес: перевод}. Подсказки самого Mobius и так английские.
 
 Текст confirm()/alert() i18n.js переводит построчно — и ключи у него по строкам (js_keys). Из wipe.py и brain.py берутся
 только сообщения для окна (PY_NARROW), из профилей хроник — описание системы клиента и уровни доступа.
@@ -22,6 +27,7 @@
 
 import argparse
 import ast
+import hashlib
 import html
 import json
 import re
@@ -34,6 +40,8 @@ PKG = ROOT / "launcher" / "l2hub"
 UI = PKG / "ui"
 DICT = UI / "i18n" / "en.js"
 SEEN = UI / "i18n" / "seen.json"
+KEYS = UI / "i18n" / "keys_en.js"
+KEYS_HEAD = "// Английские подсказки страницы «Все ключи»: адрес ключа → [хеш русского комментария, перевод]. Ведёт tools/i18n_extract.py --keys.\nwindow.L2_KEYS_EN = "
 PROFILES = ROOT / "profiles"
 HEAD = "// Английский словарь окна L2Hub: ключ — русская строка, {0}, {1} — подстановки. Ключи — tools/i18n_extract.py.\nwindow.L2_EN = "
 JS = ["app.js", "tvt.js", "settings.js", "world_builder.js", "monitor.js", "world.js", "worldmap.js", "l2solo.js", "gmshop.js", "geodata.js"]
@@ -52,7 +60,7 @@ PY_NARROW = {"wipe.py": {"raise": "*", "return": {"blocker"}},
              "essence_names.py": {"raise": "*"},
              "l2ini.py": {"raise": {"with_server_addr"}}}  # «Файл для друга» и починка адреса перед запуском
 # l2solo_ru.json — перевод речи ботов L2Solo, а не окно.
-JSON_SKIP = {"mobius_pins.json", "runtimes.json", "l2solo_pin.json", "updates.json", "feedback.json", "l2solo_ru.json", "gm_shops.json"}
+JSON_SKIP = {"mobius_pins.json", "runtimes.json", "l2solo_pin.json", "updates.json", "feedback.json", "l2solo_ru.json", "gm_shops.json", "settings_words.json"}
 CYR = re.compile(r"[А-Яа-яЁё]")
 PH = re.compile(r"\{\d+\}")
 TAG = re.compile(r"<(?:[^>\"'{]|\"[^\"]*\"|'[^']*'|\{\d+\})*>")
@@ -318,6 +326,62 @@ def js_keys(src: str) -> list[str]:
     return [k for m in meta for line in (m["text"].split("\n") if m["dialog"] else [m["text"]]) for k in pieces(line)]
 
 
+# ---------- Подсказки «Все ключи» ----------
+
+def key_hints(folder: Path) -> dict[str, str]:
+    """Русские комментарии ключей и заголовки разделов ini сборки: адрес → текст, как его показывает окно (configs.parse_ini)."""
+    sys.path.insert(0, str(PKG.parent))
+    from l2hub import configs  # noqa: PLC0415 — разбор ini тот же, что у окна
+
+    out = {}
+    for file in sorted(folder.rglob("*.ini")):
+        if file.name in configs.SKIP_FILES:
+            continue
+        for section in configs.parse_ini(file)["sections"]:
+            if CYR.search(section["title"]):
+                out[f"{file.name}#{section['title']}"] = section["title"]
+            for key in section["keys"]:
+                if CYR.search(key["description"]):
+                    out[f"{file.name}:{key['key']}"] = key["description"]
+    return out
+
+
+def hint_hash(text: str) -> str:
+    return hashlib.sha1(norm(text).encode("utf-8")).hexdigest()[:8]
+
+
+def load_hints() -> dict[str, list]:
+    if not KEYS.is_file():
+        return {}
+    text = KEYS.read_text(encoding="utf-8")
+    return json.loads(text[text.index("{"):text.rindex("}") + 1])
+
+
+def stale_hints(wanted: dict[str, str], have: dict[str, list]) -> dict[str, str]:
+    """Чего нет или что переведено с прежнего текста."""
+    return {ref: text for ref, text in wanted.items() if have.get(ref, [None])[0] != hint_hash(text)}
+
+
+def update_hints(folders: list[str], todo: str | None, merge: str | None) -> None:
+    wanted = {}
+    for folder in folders:
+        for ref, text in key_hints(Path(folder)).items():
+            wanted.setdefault(ref, text)  # у хроник тексты бывают разные: главная — первая папка
+    have = load_hints()
+    if merge:
+        for ref, en in json.loads(Path(merge).read_text(encoding="utf-8")).items():
+            if ref not in wanted or not en.strip() or CYR.search(en):
+                print(f"  ✕ {'нет такого ключа' if ref not in wanted else 'пусто или кириллица'}: {ref}")
+                continue
+            have[ref] = [hint_hash(wanted[ref]), norm(en)]
+        body = ",\n".join(f"{json.dumps(ref, ensure_ascii=False)}: {json.dumps(have[ref], ensure_ascii=False)}" for ref in sorted(have))
+        KEYS.write_bytes((KEYS_HEAD + "{\n" + body + "\n};\n").encode("utf-8"))
+    left = stale_hints(wanted, have)
+    print(f"подсказок {len(wanted)}, без свежего перевода {len(left)}")
+    if todo:
+        Path(todo).write_text(json.dumps(left, ensure_ascii=False, indent=0), encoding="utf-8")
+
+
 def collect() -> list[str]:
     keys = []
     for name in JS:
@@ -473,7 +537,11 @@ def main() -> None:
     ap.add_argument("--prune", action="store_true")
     ap.add_argument("--seen")
     ap.add_argument("--lint", action="store_true", help="ключи, которые переводчик окна не сопоставит надёжно (код 1, если есть)")
+    ap.add_argument("--keys", nargs="+", metavar="ПАПКА", help="подсказки «Все ключи» по ini этих папок")
     a = ap.parse_args()
+    if a.keys:
+        update_hints(a.keys, a.todo, a.merge)
+        return
     if a.lint:
         rep = lint(load())
         print("\n".join(rep))

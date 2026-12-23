@@ -58,7 +58,7 @@ final class PhantomRegulars
 	{
 		final String name = player.getName();
 		HuntSpot chosen = nearLiving(player, fitting, crowd);
-		if ((chosen == null) && (Long.remainderUnsigned(mix(name, "crowd"), 100) < PhantomHuntersConfig.HUNTER_REGULARS_SHARE))
+		if ((chosen == null) && (Long.remainderUnsigned(mix(PhantomPersons.person(name), "crowd"), 100) < PhantomHuntersConfig.HUNTER_REGULARS_SHARE))
 		{
 			chosen = crowded(name, fitting, crowd);
 		}
@@ -112,7 +112,7 @@ final class PhantomRegulars
 	 */
 	static boolean regularOf(String name, String living)
 	{
-		return Long.remainderUnsigned(mix(name, "living:" + living.toLowerCase(Locale.ROOT)), 100) < LIVING_SHARE;
+		return Long.remainderUnsigned(mix(PhantomPersons.person(name), "living:" + living.toLowerCase(Locale.ROOT)), 100) < LIVING_SHARE;
 	}
 
 	private static HuntSpot crowded(String name, List<HuntSpot> fitting, ToIntFunction<HuntSpot> crowd)
@@ -175,8 +175,10 @@ final class PhantomRegulars
 		{
 			return true;
 		}
-		final boolean ordered = a.getName().compareToIgnoreCase(b.getName()) < 0;
-		return Long.remainderUnsigned(mix(ordered ? a.getName() : b.getName(), "pair:" + (ordered ? b.getName() : a.getName()).toLowerCase(Locale.ROOT)), 100) < PAIR_SHARE;
+		final String first = PhantomPersons.person(a.getName());
+		final String second = PhantomPersons.person(b.getName());
+		final boolean ordered = first.compareToIgnoreCase(second) < 0;
+		return Long.remainderUnsigned(mix(ordered ? first : second, "pair:" + (ordered ? second : first).toLowerCase(Locale.ROOT)), 100) < PAIR_SHARE;
 	}
 
 	/**

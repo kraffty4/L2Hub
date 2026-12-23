@@ -29,7 +29,7 @@ from pathlib import Path
 
 import psutil
 
-from . import paths, runtimes, servers
+from . import catalog, paths, runtimes, servers
 
 X_RANGE, Y_RANGE = range(11, 29), range(10, 27)
 SETTINGS = {
@@ -97,7 +97,7 @@ def active_set(p: dict) -> str | None:
     d = servers.geodata_dir(p)
     if not d.is_dir():
         return None
-    return (read_marker(d) or {}).get("set") or chronicle_sets(p["id"])[0]
+    return (read_marker(d) or {}).get("set") or chronicle_sets(catalog.base_id(p))[0]
 
 
 def set_dir(p: dict, name: str) -> Path:
@@ -108,8 +108,8 @@ def set_dir(p: dict, name: str) -> Path:
 def source(p: dict) -> dict | None:
     """Откуда активный набор этой хроники: {"kind": "download", …источник}, {"kind": "client"} или {"kind": "copy", …};
     None — не знаем. Без смены наборов это умолчание из geodata.json, как раньше."""
-    name = active_set(p) or chronicle_sets(p["id"])[0]
-    default, alternatives = chronicle_sets(p["id"])
+    name = active_set(p) or chronicle_sets(catalog.base_id(p))[0]
+    default, alternatives = chronicle_sets(catalog.base_id(p))
     return set_source(name) if name in (default, *alternatives) else None
 
 
@@ -226,7 +226,7 @@ def build(p: dict, note=lambda text, frac=None: None, cancelled=lambda: False, n
         raise RuntimeError("Нужен клиент с картами Maps/*.unr — укажи папку клиента")
     if not EXE.is_file():
         runtimes.install("l2mapconv", out=lambda s: note(s), progress=lambda d, t: note(f"l2mapconv: скачано {d / 2**20:.0f} из {t / 2**20:.0f} МБ"))
-    work = paths.DATA / "geodata_build" / (p["id"] if name in (None, chronicle_sets(p["id"])[0]) else f"{p['id']}-{name}")
+    work = paths.DATA / "geodata_build" / (p["id"] if name in (None, chronicle_sets(catalog.base_id(p))[0]) else f"{p['id']}-{name}")
     try:
         return build_dir(client, set_dir(p, name) if name else servers.geodata_dir(p), work, note, cancelled, maps)
     except IncompleteBuild as exc:

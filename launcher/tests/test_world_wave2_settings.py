@@ -18,7 +18,7 @@ GROUPS = {
     "HunterLearningSourceTrust": ("hunters", "Общение"),
     QUEST: ("hunters", "Задания на профессию"),
     "HunterTickBudget": ("people", "Нагрузка сервера"),
-    "HunterFarParty": ("people", "Нагрузка сервера"),
+    "HunterFarLife": ("people", "Вдали от игроков"),
 }
 
 
@@ -37,7 +37,7 @@ class WorldWaveTwoSettings(unittest.TestCase):
                 rows = modes.switches(profile)
                 for key, section in GROUPS.items():
                     row, = [r for r in rows if key in r["keys"]]
-                    enabled_here = key != QUEST or cid == H5
+                    enabled_here = key not in (QUEST, "HunterFarLife") or cid == H5
                     self.assertEqual(row["available"], enabled_here)
                     self.assertFalse(row["value"])
                     self.assertEqual(row["file"], FILE)

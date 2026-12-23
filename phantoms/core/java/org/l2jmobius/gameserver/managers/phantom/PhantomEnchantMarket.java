@@ -180,9 +180,10 @@ final class PhantomEnchantMarket
 		final double rates = PhantomMarket.rateFactor();
 		PhantomMarket.Offer best = null;
 		boolean bestLiving = false;
+		long bestAsking = 0;
 		for (Player seller : World.getPlayers())
 		{
-			if ((seller == buyer) || (seller.getPrivateStoreType() != PrivateStoreType.SELL) || (seller.calculateDistance2D(PhantomMarket.GIRAN_SQUARE) > PhantomMarket.MARKET_RANGE) || seller.getSellList().isPackaged())
+			if ((seller == buyer) || (seller.getPrivateStoreType() != PrivateStoreType.SELL) || (seller.calculateDistance2D(PhantomMarket.GIRAN_SQUARE) > PhantomMarket.MARKET_RANGE) || seller.getSellList().isPackaged() || PhantomRepute.shuns(buyer, seller, PhantomReputeModel.Kind.TRADE))
 			{
 				continue;
 			}
@@ -197,12 +198,14 @@ final class PhantomEnchantMarket
 					continue;
 				}
 				final Item item = seller.getInventory().getItemByObjectId(trade.getObjectId());
-				if ((item == null) || (item.getId() != scrollId) || !PhantomEnchantMarketModel.acceptable(trade.getPrice(), Math.min(trade.getCount(), item.getCount()), limit, ceiling, travel, marketPrice, buyer.getAdena()))
+				if ((item == null) || (item.getId() != scrollId) || !PhantomEnchantMarketModel.acceptable(trade.getPrice(), Math.min(PhantomMarketDeals.spare(seller.getObjectId(), trade.getObjectId(), scrollId, trade.getCount()), item.getCount()), limit, ceiling, travel, marketPrice, buyer.getAdena()))
 				{
 					continue;
 				}
-				if (PhantomEnchantMarketModel.better(trade.getPrice(), living, best == null ? 0 : best.price(), bestLiving))
+				final long asking = PhantomRepute.asking(buyer, seller, trade.getPrice());
+				if (PhantomEnchantMarketModel.better(asking, living, bestAsking, bestLiving))
 				{
+					bestAsking = asking;
 					best = new PhantomMarket.Offer(seller.getObjectId(), trade.getObjectId(), scrollId, 1, trade.getPrice(), item.getName(), false, true);
 					bestLiving = living;
 				}
@@ -234,7 +237,8 @@ final class PhantomEnchantMarket
 		synchronized (list)
 		{
 			final TradeItem trade = trade(list, offer.objectId());
-			final String why = trade == null ? "the store has no such line" : trade.getItem().getId() != itemId ? "another item in the line" : trade.getPrice() != price ? "the price is " + trade.getPrice() + " now" : trade.getCount() < 1 ? "none left" : list.isPackaged() ? "a package store" : buyer.getAdena() < price ? "not enough adena (" + buyer.getAdena() + ")" : null;
+			final long spare = trade == null ? 0 : PhantomMarketDeals.spare(seller.getObjectId(), offer.objectId(), itemId, trade.getCount());
+			final String why = trade == null ? "the store has no such line" : trade.getItem().getId() != itemId ? "another item in the line" : trade.getPrice() != price ? "the price is " + trade.getPrice() + " now" : trade.getCount() < 1 ? "none left" : spare < 1 ? "held for a player" : list.isPackaged() ? "a package store" : buyer.getAdena() < price ? "not enough adena (" + buyer.getAdena() + ")" : null;
 			if (why != null)
 			{
 				LOGGER.info(PhantomEnchantMarket.class.getSimpleName() + ": " + buyer.getName() + " did not buy " + offer.name() + " from " + seller.getName() + " for " + price + ": " + why + ".");
@@ -246,7 +250,7 @@ final class PhantomEnchantMarket
 			{
 				return false;
 			}
-			order = stockUp ? PhantomScrollStock.order(buyer, seller, need, source, price, trade.getCount(), localPrice) : PhantomScrollStock.Order.SINGLE;
+			order = stockUp ? PhantomScrollStock.order(buyer, seller, need, source, price, spare, localPrice) : PhantomScrollStock.Order.SINGLE;
 			if (order.count() == 0)
 			{
 				return false;
@@ -266,6 +270,10 @@ final class PhantomEnchantMarket
 			{
 				for (int id : order.pieces())
 				{
+					if (PhantomMarketDeals.taken(seller, list, id, itemId, 1))
+					{
+						return false;
+					}
 					request.add(PhantomCompat.requestTrade(id, itemId, 1, price));
 				}
 				if (request.size() != order.count())
@@ -309,6 +317,7 @@ final class PhantomEnchantMarket
 		PhantomMarket.sold(seller, list);
 		final boolean phantom = PhantomManager.getInstance().isPhantom(seller);
 		PhantomMarketMemory.deal(itemId, order.count(), price, true, phantom ? PhantomMarket.rateFactor() : 1, phantom ? PhantomMarketMemory.Origin.PHANTOM : PhantomMarketMemory.Origin.PLAYER);
+		PhantomRepute.dealt(seller, buyer, itemId, order.count(), price, false);
 		LOGGER.info(PhantomEnchantMarket.class.getSimpleName() + ": " + buyer.getName() + " bought " + offer.name() + (order.count() > 1 ? " x" + order.count() : "") + " from " + (phantom ? "" : "player ") + seller.getName() + " for " + price + (order.count() > 1 ? " each" : "") + "; " + buyer.getAdena() + " adena.");
 
 		if (order.count() > 1)

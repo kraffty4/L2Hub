@@ -1,0 +1,19 @@
+diff --git a/dist/game/data/scripts/custom/L2HubChronicle/L2HubChronicle.java b/dist/game/data/scripts/custom/L2HubChronicle/L2HubChronicle.java
+--- a/dist/game/data/scripts/custom/L2HubChronicle/L2HubChronicle.java
++++ b/dist/game/data/scripts/custom/L2HubChronicle/L2HubChronicle.java
+@@ -44,6 +44,7 @@
+ import org.l2jmobius.gameserver.entity.groups.Party;
+ import org.l2jmobius.gameserver.managers.GrandBossManager;
+ import org.l2jmobius.gameserver.managers.ScriptManager;
++import org.l2jmobius.gameserver.managers.phantom.PhantomLegends;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomManager;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomNews;
+ import org.l2jmobius.gameserver.mechanics.events.Containers;
+@@ -340,6 +341,7 @@
+ 		{
+ 			kind = "epic_killed";
+ 			text = tr("Эпик ") + target.getName() + " (" + target.getLevel() + tr(") повержен: ") + by;
++			PhantomLegends.epicKilled(target, killer, text);
+ 		}
+ 		else if (target.isRaid() && !target.isRaidMinion() && !target.isMinion())
+ 		{

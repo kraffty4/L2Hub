@@ -12,6 +12,7 @@ import static org.l2jmobius.gameserver.managers.phantom.PhantomText.tr;
  * <li>.clans — кланы охотников: уровень, члены, сколько в игре, глава, репутация, кто набирает</li>
  * <li>.clans reset — распустить все кланы охотников (только GM)</li>
  * <li>.clans top [страница] — все кланы сервера по силе ({@link PhantomClanPower#topPage})</li>
+ * <li>.clans trial — моё испытание клана: счёт, срок, решение и его причина; .clans trial cancel — отказаться ({@link PhantomClanTrials})</li>
  * </ul>
  * Регистрирует {@link PhantomHunterClans#control} при первом вызове — без врезки в {@code MasterHandler}.
  */
@@ -34,6 +35,15 @@ public class PhantomClansCommand implements IVoicedCommandHandler
 				return true;
 			}
 			player.sendMessage(tr("Распущено кланов пешек: ") + PhantomHunterClans.getInstance().reset() + ".");
+			return true;
+		}
+		if (arg.equals("trial") || arg.equals("trial cancel"))
+		{
+			final String answer = PhantomClanTrials.getInstance().command(player, arg.endsWith("cancel"));
+			if (answer != null)
+			{
+				player.sendMessage(answer);
+			}
 			return true;
 		}
 		if (arg.equals("top") || arg.startsWith("top "))

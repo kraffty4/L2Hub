@@ -4,6 +4,7 @@ import org.l2jmobius.gameserver.entity.actor.Player;import org.l2jmobius.gameser
 /** Persistent selected character profiles, not class requests: group recall never creates replacements. */
 public final class PersonalSavedParty {
  static final Logger LOG=Logger.getLogger(PersonalSavedParty.class.getName());static final Store STORE=new Store(Path.of("data/L2HubSavedPersonalParties.properties"));static final Map<Integer,String> VIEWS=new ConcurrentHashMap<>();
+ static{STORE.park(PersonalWorldCheck.absentPlayers(STORE.owners()));}
  private PersonalSavedParty(){}
  static String key(PhantomTemplate t){var p=t==null?null:PersonalCompanionNames.named(t.getName());return p==null?null:p.key();}
  static PhantomTemplate template(String key){return PhantomData.getInstance().getTemplate(PersonalCompanionNames.name(key));}
@@ -48,8 +49,15 @@ public final class PersonalSavedParty {
  }
  static final class Store {
   final Path path;final Map<Integer,List<String>> rows=new LinkedHashMap<>();Store(Path p){path=p;if(!Files.exists(p))return;Properties props=new Properties();try(var reader=Files.newBufferedReader(p,StandardCharsets.UTF_8)){props.load(reader);}catch(IOException e){throw new IllegalStateException(e);}Set<String> all=new HashSet<>();for(String key:props.stringPropertyNames()){int id=Integer.parseInt(key);List<String> members=props.getProperty(key).isBlank()?List.of():List.of(props.getProperty(key).split(";"));validate(members);if(id<=0||members.stream().anyMatch(x->!all.add(x)))throw new IllegalStateException("Invalid/repeated saved-party reservation");rows.put(id,members);}}
+  /** Составы хозяев, которых нет в этой базе: лежат в файле до её возврата, но никого не держат. */
+  final Map<Integer,List<String>> parked=new LinkedHashMap<>();
+  synchronized Set<Integer> owners(){return Set.copyOf(rows.keySet());}
+  synchronized void park(Set<Integer> owners){for(int owner:owners){List<String> members=rows.remove(owner);if(members==null)continue;parked.put(owner,members);LOG.info("Saved personal party of character number "+owner+" is not used: no such player in this database.");}}
   static void validate(List<String> members){if(members.size()>8||new HashSet<>(members).size()!=members.size()||members.stream().anyMatch(x->!x.matches("[a-z0-9_.-]+")))throw new IllegalArgumentException("Invalid personal party members");}
   synchronized List<String> get(int owner){return rows.getOrDefault(owner,List.of());}synchronized int owner(String key){return rows.entrySet().stream().filter(x->x.getValue().contains(key)).mapToInt(Map.Entry::getKey).findFirst().orElse(0);}
-  synchronized void set(int owner,List<String> members)throws IOException {validate(members);for(String key:members)if(owner(key)>0&&owner(key)!=owner)throw new IOException("Helper already belongs to another saved party");Map<Integer,List<String>> next=new LinkedHashMap<>(rows);next.put(owner,List.copyOf(members));Properties props=new Properties();for(var entry:next.entrySet())props.setProperty(Integer.toString(entry.getKey()),String.join(";",entry.getValue()));Files.createDirectories(path.toAbsolutePath().getParent());Path temp=path.resolveSibling(path.getFileName()+".tmp");try(var out=Files.newBufferedWriter(temp,StandardCharsets.UTF_8)){props.store(out,"Persistent personal party composition; character IDs/clans are stored separately");}try{Files.move(temp,path,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}catch(AtomicMoveNotSupportedException e){Files.move(temp,path,StandardCopyOption.REPLACE_EXISTING);}rows.clear();rows.putAll(next);}
+  synchronized void set(int owner,List<String> members)throws IOException {validate(members);for(String key:members)if(owner(key)>0&&owner(key)!=owner)throw new IOException("Helper already belongs to another saved party");Map<Integer,List<String>> next=new LinkedHashMap<>(rows);next.put(owner,List.copyOf(members));
+   // Помощник бывает только в одном составе: взятый здесь уходит из отложенных.
+   Map<Integer,List<String>> kept=new LinkedHashMap<>(parked);kept.remove(owner);kept.replaceAll((id,old)->old.stream().filter(x->!members.contains(x)).toList());
+   Properties props=new Properties();for(var part:List.of(kept,next))for(var entry:part.entrySet())props.setProperty(Integer.toString(entry.getKey()),String.join(";",entry.getValue()));Files.createDirectories(path.toAbsolutePath().getParent());Path temp=path.resolveSibling(path.getFileName()+".tmp");try(var out=Files.newBufferedWriter(temp,StandardCharsets.UTF_8)){props.store(out,"Persistent personal party composition; character IDs/clans are stored separately");}try{Files.move(temp,path,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}catch(AtomicMoveNotSupportedException e){Files.move(temp,path,StandardCopyOption.REPLACE_EXISTING);}rows.clear();rows.putAll(next);parked.clear();parked.putAll(kept);}
  }
 }

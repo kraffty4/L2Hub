@@ -36,7 +36,8 @@ class WorldRecipesTest(unittest.TestCase):
     def test_recipes_cover_only_selected_keys_and_read_only(self):
         self.write("Rates.ini", "RateXp = 3\nRateQuestRewardXP = 3.0\nRateSp = 3\nRateQuestRewardSP = 3\n"
                    "DropAmountMultiplierByItemId = 100,8;57,2;200,3\nRateQuestRewardAdena = 2\n"
-                   "DeathDropAmountMultiplier = 1.5\nSpoilDropAmountMultiplier = 1.5\n")
+                   "DeathDropAmountMultiplier = 1.5\nSpoilDropAmountMultiplier = 1.5\n"
+                   "DeathDropChanceMultiplier = 2\nSpoilDropChanceMultiplier = 2\nRatePartyXp = 1.5\nRatePartySp = 1.5\n")
         self.write("Player.ini", "AutoLoot = True\nAutoLearnSkills = false\n")
         book = json.loads((paths.PACKAGE / "world_recipes.json").read_bytes())
         files = {}
@@ -49,7 +50,7 @@ class WorldRecipesTest(unittest.TestCase):
             if file.endswith(".xml"):
                 self.write(file, "<classMaster " + " ".join(f'{k}="false"' for k in keys) + " />")
             else:
-                self.write(file, "".join(f"{k} = false\n" for k in keys))
+                self.write(file, "".join(f"{k} = false\n" for k in keys) + ("HunterWorldTempo = 140\n" if file == "PhantomHunters.ini" else ""))
 
         def tree():
             return {p: p.read_bytes() for p in self.home.rglob("*") if p.is_file()}
@@ -61,9 +62,11 @@ class WorldRecipesTest(unittest.TestCase):
         self.assertEqual(set(self.home.rglob("*")), dirs)
         self.assertEqual(tree(), before)
         self.assertEqual(data["profile"], self.p["id"])
-        self.assertEqual(len(data["current"]), 36)
+        self.assertEqual(len(data["current"]), 71)
         self.assertEqual(data["current"]["adena"], 2)
         self.assertEqual(data["current"]["drop"], 1.5)
+        self.assertEqual({k: data["current"][k] for k in book["extras"]}, {"dropchance": 2, "spoilchance": 2, "party": 1.5, "tempo": 140})
+        self.assertEqual((data["fields"]["tempo"]["min"], data["fields"]["tempo"]["max"], data["fields"]["tempo"]["unit"]), (10, 300, "%"))
         self.assertFalse(data["current"]["gmshop"])
         self.assertTrue(data["current"]["AutoLoot"])
         self.assertEqual(len({s["id"] for s in data["scenarios"]}), 8)
@@ -73,7 +76,47 @@ class WorldRecipesTest(unittest.TestCase):
             self.assertFalse(set(values) & set(live_presets.PERFORMANCE))
             self.assertEqual({k for k in live_presets.ALL if values[k]}, set(live_presets.PRESETS[item["live"]][2]))
             self.assertEqual({k for k in values if values[k] is True and k not in live_presets.ALL}, set(item["enabled"]))
-            self.assertEqual({k: values[k] for k in book["rates"]}, item["rates"])
+            # Сценарий задаёт и то, что после режима «x10» осталось бы от него: шансы ×2 и прибавку пати ×1,5.
+            usual = {k: extra["usual"] for k, extra in book["extras"].items()}
+            self.assertEqual({k: values[k] for k in [*book["rates"], *book["extras"]]}, {**usual, **item["rates"]})
+
+    def test_loot_amount_is_whole(self):
+        """Сервер отбрасывает дробь у количества: ×0,8 убрал бы вещи и рецепты, ×1,5 ничего бы не добавил. Доли — только шансом."""
+        for item in json.loads((paths.PACKAGE / "world_recipes.json").read_bytes())["scenarios"]:
+            for key in ("drop", "spoil"):
+                self.assertEqual(item["rates"][key], int(item["rates"][key]), (item["id"], key))
+                self.assertGreaterEqual(item["rates"][key], 1, (item["id"], key))
+
+    def test_scenarios_within_limits(self):
+        book = json.loads((paths.PACKAGE / "world_recipes.json").read_bytes())
+        table = json.loads((paths.PACKAGE / "server_modes.json").read_bytes())["validation"]["PhantomHunters.ini"]["HunterWorldTempo"]
+        tempo = book["extras"]["tempo"]
+        self.assertEqual((tempo["min"], tempo["max"]), (table["min"], table["max"]))
+        for item in book["scenarios"]:
+            self.assertLessEqual(set(item["rates"]), {*book["rates"], *book["extras"]})
+            self.assertTrue(tempo["min"] <= item["rates"].get("tempo", 100) <= 100, item["id"])
+
+    def test_new_program_does_not_touch_world(self):
+        """Обновление программы меняет сценарии, а не мир: файлы прежние, новые числа видны только как предложение."""
+        self.write("Rates.ini", "RateXp = 10\nRateQuestRewardXP = 10\nDeathDropAmountMultiplier = 3\n")
+        self.write("PhantomHunters.ini", "HunterWorldTempo = 100\nHunterHardSpots = True\n")
+        before = {p: p.read_bytes() for p in self.home.rglob("*") if p.is_file()}
+        old = self.snapshot()
+        book = json.loads((paths.PACKAGE / "world_recipes.json").read_bytes())
+        for item in book["scenarios"]:
+            item["rates"].update(xp=77, tempo=33)
+        package = self.home.parent / (self.home.name + "_package")
+        package.mkdir()
+        self.addCleanup(lambda: [f.unlink() for f in package.iterdir()] and package.rmdir())
+        for name in ("server_modes.json", "settings_words.json"):
+            (package / name).write_bytes((paths.PACKAGE / name).read_bytes())
+        (package / "world_recipes.json").write_text(json.dumps(book), encoding="utf-8")
+        with patch.object(paths, "PACKAGE", package):
+            new = world_recipes.describe(self.p, {"ok": True, "switches": modes.switches(self.p), "rates": modes.rates_now(self.p),
+                                                  "livePresets": live_presets.describe(self.p, modes.switches(self.p))})
+        self.assertEqual(new["scenarios"][0]["values"]["xp"], 77)
+        self.assertEqual(new["current"], old["current"])
+        self.assertEqual({p: p.read_bytes() for p in self.home.rglob("*") if p.is_file()}, before)
 
     def test_preserve_mixed_dynamic_missing_and_prices(self):
         self.write("Rates.ini", "RateXp = 3\nRateQuestRewardXP = 4\nRateSp = 3\nRateQuestRewardSP = 3\n"

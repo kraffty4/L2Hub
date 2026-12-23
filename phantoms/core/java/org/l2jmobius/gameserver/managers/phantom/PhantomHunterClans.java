@@ -60,6 +60,8 @@ public final class PhantomHunterClans
 	private static final long FOUND_GAP = 600000;
 	/** Клан основывают с этого уровня (Mobius: createClan — от 10-го). */
 	private static final int FOUND_LEVEL = 10;
+	/** Кто мечтает о своём клане ({@link PhantomDreams}), решается во столько раз охотнее. */
+	private static final int DREAM_FACTOR = 4;
 	/** Друзья и знакомые — не дальше стольких уровней от охотника. */
 	private static final int LEVEL_GAP = 10;
 	/** Знакомых со спота глава зовёт не дальше. */
@@ -169,7 +171,7 @@ public final class PhantomHunterClans
 	{
 	}
 
-	private record Answer(boolean accept, String why, String what, String fallback)
+	record Answer(boolean accept, String why, String what, String fallback)
 	{
 	}
 
@@ -323,6 +325,8 @@ public final class PhantomHunterClans
 		PhantomClanPower.getInstance().control(hunters, now);
 		PhantomClanBoard.getInstance().control(hunters, now);
 		PhantomClanCrests.getInstance().control(now);
+		PhantomClanTrials.getInstance().control(now);
+		PhantomSorties.getInstance().control(now);
 		if (!PhantomHuntersConfig.HUNTER_CLANS)
 		{
 			return;
@@ -427,7 +431,7 @@ public final class PhantomHunterClans
 				}
 			}
 			final double friendFactor = friends >= 2 ? 1 : friends == 1 ? 0.5 : 0.15;
-			final double chance = PhantomHuntersConfig.HUNTER_CLAN_FOUND_CHANCE * traits(hunter).leadership() * share * friendFactor;
+			final double chance = PhantomHuntersConfig.HUNTER_CLAN_FOUND_CHANCE * traits(hunter).leadership() * share * friendFactor * (PhantomDreams.wants(hunter, PhantomDreamModel.Kind.CLAN) ? DREAM_FACTOR : 1);
 			if (Rnd.get(100.0) < chance)
 			{
 				final String why = String.format(Locale.ROOT, "chance %.2f%%: leadership %.2f, without a clan %d of %d, free friends %d", chance, traits(hunter).leadership(), free.size(), eligible.size(), friends);
@@ -463,7 +467,7 @@ public final class PhantomHunterClans
 			LOGGER.warning(getClass().getSimpleName() + ": " + hunter.getName() + " could not create clan " + clanName + ".");
 			return null;
 		}
-		ThreadPool.execute(hunter::storeMe);
+		ThreadPool.execute(() -> PhantomCompat.store(hunter));
 		LOGGER.info(getClass().getSimpleName() + ": " + hunter.getName() + " (" + hunter.getLevel() + ") founded clan " + clanName + (clanName.equals(name) ? "" : " (name from syllables)") + ", appetite " + appetite(clan) + " — " + why + ".");
 		PhantomNews.post("clan", PhantomSpeech.format("%s (пешка, %s) основал%s клан «%s»", hunter.getName(), hunter.getLevel(), female(hunter) ? "а" : "", clanName), hunter.getName(), hunter);
 		if (PhantomHunterManager.getInstance().getRealPlayers() > 0)
@@ -621,6 +625,11 @@ public final class PhantomHunterClans
 			final double chance = force ? 100 : friend ? FRIEND_CHANCE : Math.min(STRANGER_MAX, STRANGER_CHANCE * (template == null ? 1 : template.getSocial()));
 			final boolean yes = Rnd.get(100.0) < chance;
 			LOGGER.info(getClass().getSimpleName() + ": " + leader.getName() + " calls " + other.getName() + " (" + other.getLevel() + ") to clan " + clan.getName() + " (" + (friend ? "friend" : "stranger") + String.format(Locale.ROOT, ", chance %.0f%%", chance) + ") — " + (yes ? "yes" : "no") + ".");
+			// Незнакомый сперва проходит испытание; в академию берут и так — она для новичков.
+			if (yes && !friend && !force && !juniors && PhantomClanTrials.getInstance().begin(clan, leader, other))
+			{
+				return null;
+			}
 			if (PhantomHuntersConfig.HUNTER_CLAN_RECRUIT_REPLY && !force)
 			{
 				return finishRecruit(clan, leader, other, friend, yes);
@@ -718,7 +727,7 @@ public final class PhantomHunterClans
 
 	private void afterJoin(Clan clan, Player leader, Player hunter, boolean friend, int unit)
 	{
-		ThreadPool.execute(hunter::storeMe);
+		ThreadPool.execute(() -> PhantomCompat.store(hunter));
 		LOGGER.info(getClass().getSimpleName() + ": " + hunter.getName() + " joined clan " + clan.getName() + " (" + clan.getMembersCount() + " of " + appetite(clan) + (unit != 0 ? ", unit " + unit : "") + ").");
 		// Клан-чат видят только живые: без них реплику не тратить.
 		if (PhantomClans.getInstance().livingOnline(clan) && (!PhantomHuntersConfig.HUNTER_CLAN_RECRUIT_REPLY || PhantomClans.joined(clan, hunter, unit)))
@@ -759,7 +768,15 @@ public final class PhantomHunterClans
 	public boolean onWhisper(Player speaker, Player phantom, String text)
 	{
 		final Clan clan = phantom.getClan();
-		if (!PhantomHuntersConfig.HUNTER_CLANS || PhantomManager.getInstance().isPhantom(speaker) || !isHunterClan(clan) || !isAsk(text))
+		if (!PhantomHuntersConfig.HUNTER_CLANS || PhantomManager.getInstance().isPhantom(speaker) || !isHunterClan(clan))
+		{
+			return false;
+		}
+		if (PhantomClanTrials.getInstance().onWhisper(speaker, phantom, clan, text))
+		{
+			return true;
+		}
+		if (!isAsk(text))
 		{
 			return false;
 		}
@@ -820,7 +837,9 @@ public final class PhantomHunterClans
 			}
 			friend |= relations.isFriend(mate, player);
 		}
-		if (sated(clan))
+		// Прошедшему испытание место обещано.
+		final boolean passed = PhantomClanTrials.getInstance().passed(player, clan);
+		if (!passed && sated(clan))
 		{
 			return new Answer(false, "full", who + ", но клан уже набран, новых не берёте — откажи по-дружески", "сорян, мы набрались. может позже");
 		}
@@ -829,10 +848,14 @@ public final class PhantomHunterClans
 		final long[] last = _asks.get(key);
 		boolean yes;
 		String why;
-		if (friend)
+		if (friend || passed)
 		{
 			yes = true;
-			why = "friend";
+			why = passed ? "trial passed" : "friend";
+		}
+		else if (invite && PhantomClanTrials.enabled())
+		{
+			return PhantomClanTrials.getInstance().decide(leader, player, clan);
 		}
 		else if ((last != null) && ((now - last[1]) < ASK_MEMORY))
 		{
@@ -1125,6 +1148,8 @@ public final class PhantomHunterClans
 		{
 			sb.append(",\"loner\":true");
 		}
+		PhantomClanTrials.getInstance().status(sb, hunter);
+		PhantomSorties.getInstance().status(sb, hunter);
 	}
 
 	/**
@@ -1336,7 +1361,7 @@ public final class PhantomHunterClans
 			LOGGER.info(tag + "only the leader left for " + (LONELY_HOURS + 1) + " h: " + (dissolved && (ClanTable.getInstance().getClan(clan.getId()) == null) ? "dissolved" : "NOT dissolved") + ".");
 			for (Player hunter : List.of(founder, first, second, outsider, living))
 			{
-				ThreadPool.execute(hunter::storeMe);
+				ThreadPool.execute(() -> PhantomCompat.store(hunter));
 			}
 		}
 		catch (Exception e)

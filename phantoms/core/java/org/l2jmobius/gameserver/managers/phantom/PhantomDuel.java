@@ -216,7 +216,7 @@ public final class PhantomDuel
 			}
 		}
 		Collections.shuffle(candidates);
-		// Сначала враги, потом кто угодно рядом.
+		// Сначала враги и соперники, потом кто угодно рядом.
 		for (int pass = 0; pass < 2; pass++)
 		{
 			for (Player a : candidates)
@@ -227,7 +227,7 @@ public final class PhantomDuel
 					{
 						continue;
 					}
-					if ((pass == 0) && !PhantomRelations.getInstance().isEnemy(a, b))
+					if ((pass == 0) && !PhantomRelations.getInstance().isEnemy(a, b) && !PhantomRivals.getInstance().are(a, b))
 					{
 						continue;
 					}
@@ -549,6 +549,7 @@ public final class PhantomDuel
 		}
 		if (winner != null)
 		{
+			PhantomRivals.getInstance().contest(winner, loser, PhantomRivalModel.Contest.DUEL);
 			PhantomGestures.getInstance().onVictory(winner);
 			PhantomNews.post("pvp_result", PhantomSpeech.format("Дуэль: %s победил%s %s", who(winner, false), winner.getAppearance().isFemale() ? "а" : "", who(loser, true)), winner.getName(), winner);
 		}

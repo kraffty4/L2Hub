@@ -21,6 +21,8 @@ public class PhantomPartyConfig
 	public static int PHANTOM_DEAD_RECALL_SECONDS;
 	public static int PHANTOM_COMPANIONS_PER_PLAYER;
 	public static boolean PHANTOM_COMPANION_AUTO_BUFF;
+	/** Поручения напарнику в чате (раздел 4.203, High Five). */
+	public static boolean PHANTOM_COMPANION_ERRANDS;
 	public static boolean PHANTOM_SUPPORT_SMITE_UNDEAD;
 	public static boolean PHANTOM_BRAIN;
 	public static int PHANTOM_EVENT_COOLDOWN;
@@ -43,6 +45,7 @@ public class PhantomPartyConfig
 		PHANTOM_DEAD_RECALL_SECONDS = config.getInt("PhantomDeadRecallSeconds", 120);
 		PHANTOM_COMPANIONS_PER_PLAYER = config.getInt("PhantomCompanionsPerPlayer", 2);
 		PHANTOM_COMPANION_AUTO_BUFF = config.getBoolean("PhantomCompanionAutoBuff", true);
+		PHANTOM_COMPANION_ERRANDS = config.getBoolean("PhantomCompanionErrands", false);
 		PHANTOM_SUPPORT_SMITE_UNDEAD = config.getBoolean("PhantomSupportSmiteUndead", true);
 		PHANTOM_BRAIN = config.getBoolean("PhantomBrain", true);
 		PHANTOM_EVENT_COOLDOWN = config.getInt("PhantomEventCooldown", 60);

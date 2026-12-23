@@ -23,7 +23,8 @@ def program():
     return ("""import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Logger;
 import java.util.regex.*;
-""" + world.replace("static class PhantomHuntersConfig {", """static class PhantomHuntersConfig {
+""" + world.replace("static class PhantomHuntersConfig {", """static class PhantomSorties {static PhantomSorties getInstance(){return new PhantomSorties();}void onKill(Player victim,Player killer,long war){}}
+    static class PhantomHuntersConfig {
         static int HUNTER_CLAN_WAR_HOURS=6, HUNTER_CLAN_WAR_KILLS=10, HUNTER_CLAN_WAR_TRUCE_HOURS=0;
         static boolean HUNTER_CLAN_WAR_SURRENDER=true;""")
             .replace("static class PhantomCompat {", """static class PhantomCompat {

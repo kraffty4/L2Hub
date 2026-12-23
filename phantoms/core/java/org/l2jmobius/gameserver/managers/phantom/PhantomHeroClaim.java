@@ -212,6 +212,7 @@ public final class PhantomHeroClaim
 				{
 					VISITS.remove(player);
 					LOGGER.info("Olympiad winner " + player.getName() + " claimed hero status at monument " + npc.getId() + ".");
+					PhantomHeroDream.getInstance().fulfilled(player);
 				}
 				else
 				{

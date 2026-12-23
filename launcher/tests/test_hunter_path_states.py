@@ -21,7 +21,7 @@ def stand():
     for signature in ("private static boolean startWalk(", "private static void followRoute(",
                       "private static void failWalk(", "private static void pauseWalk(", "private static void retryWalk(",
                       "private static void walkStep(", "private static final class Route",
-                      "private static boolean runRoute(",
+                      "private static boolean runRoute(", "private static List<Location> findRoute(",
                       "private void leash(", "private static Monster spotMonster("):
         begin = manager.index("\t" + signature)
         blocks.append(manager[begin:manager.index("\n\t}", begin) + 3])
@@ -103,6 +103,10 @@ class Check {
         assert PhantomPath.find(0,0,0,2000,0,0,0,0,2400)==null;
         var throughDoor = PhantomPath.findTown(0,0,0,2000,0,0,0,false);
         assert throughDoor!=null && throughDoor.size()>1;
+        // К гейткиперу — та же мелкая сетка, а времени — по длине дороги.
+        var gate = new Hunter();
+        assert findRoute(p,new Location(2000,0,0),null)==null && gate.gatekeeperUntil==0;
+        assert findRoute(p,new Location(2000,0,0),gate)!=null && gate.gatekeeperUntil>=System.currentTimeMillis()+80000;
         GeoEngine.door = false;
         assert PhantomPath.search(0,0,0,2000,0,0,0,0,1).state()==PhantomPath.State.TEMPORARY;
         assert PhantomPath.find(0,0,0,2000,0,0,0,0,1)==null;
@@ -193,11 +197,17 @@ class Check {
     }
 }
 class PhantomHuntersConfig {static boolean HUNTER_PATH_STATES;}
+class PhantomRoutes { // своя проверка — test_route_memory.py
+    static List<Location> instead(int... way){return null;}
+    static void follow(Player p,List<Location> way){}
+    static void stuck(Player p){}
+}
 class Hunter {
     HuntSpot spot=new HuntSpot(),emptySpot;
     List<Location> walkRoute;
     long walkProgressAt, walkRetryAt, walkBackUntil, lastActive, emptySince;
     double walkProgressDistance, walkLastDistance;
+    long gatekeeperUntil;
     int walkFails, walkTurn, walkReplans, walkRouteIndex, roams;
 }
 record Location(int getX,int getY,int getZ){}

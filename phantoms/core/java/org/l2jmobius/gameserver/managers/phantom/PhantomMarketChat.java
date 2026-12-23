@@ -24,7 +24,7 @@ import org.l2jmobius.gameserver.network.holders.TradeList;
 import org.l2jmobius.gameserver.network.serverpackets.CreatureSay;
 import org.l2jmobius.gameserver.network.serverpackets.RadarControl;
 
-/** Личные ответы на торговый запрос в Гиране. Не бронирует товар, не покупает от лица игрока. */
+/** Личные ответы на торговый запрос в Гиране. Не покупает от лица игрока. Цена на вопрос, личка, бронь и вести о товаре — {@link PhantomMarketDeals}. */
 final class PhantomMarketChat
 {
 	private static final Map<Integer, Long> NEXT = new HashMap<>();
@@ -47,7 +47,13 @@ final class PhantomMarketChat
 
 	private static boolean active(Player player)
 	{
-		return PhantomHuntersConfig.HUNTER_MARKET_CHAT && square(player) && player.isOnline() && !player.isInOfflineMode()
+		return PhantomHuntersConfig.HUNTER_MARKET_CHAT && square(player) && listens(player);
+	}
+
+	/** Живой игрок, которому можно ответить. */
+	static boolean listens(Player player)
+	{
+		return player.isOnline() && !player.isInOfflineMode()
 			&& !player.isDead() && !player.isInvisible() && !player.isChatBanned() && !player.getMessageRefusal()
 			&& !PhantomManager.getInstance().isPhantom(player);
 	}
@@ -60,23 +66,48 @@ final class PhantomMarketChat
 			return false;
 		}
 		final PhantomMarketQuery query = PhantomMarketQuery.parse(text);
-		if ((query == null) || !square(player))
+		if (!square(player))
 		{
 			return false;
 		}
-		if (active(player) && allow(player.getObjectId(), System.currentTimeMillis()))
+		if (query == null)
 		{
-			ThreadPool.schedule(() -> search(player, query), 650);
+			return PhantomMarketDeals.price(player, text);
+		}
+		if (active(player))
+		{
+			if (allow(player.getObjectId(), System.currentTimeMillis()))
+			{
+				ThreadPool.schedule(() -> search(player, query, 0), 650);
+			}
+			else
+			{
+				PhantomMarketDeals.wait(player);
+			}
 		}
 		return true;
 	}
 
-	private static void search(Player player, PhantomMarketQuery query)
+	/** @return ответил хоть кто-то */
+	static boolean search(Player player, PhantomMarketQuery query, int hop)
 	{
 		if (!active(player))
 		{
-			return;
+			return false;
 		}
+		final List<Quote> offers = offers(player, query);
+		if (offers.isEmpty())
+		{
+			PhantomMarketDeals.nobody(player, query, hop);
+			return false;
+		}
+		answer(player, query, offers, hop);
+		return true;
+	}
+
+	/** @return подходящие строки всех лавок площади, лучшие первыми */
+	static List<Quote> offers(Player player, PhantomMarketQuery query)
+	{
 		final List<Quote> offers = new ArrayList<>();
 		for (Player shop : World.getVisibleObjectsInRange(player, Player.class, PhantomMarket.MARKET_RANGE))
 		{
@@ -93,6 +124,11 @@ final class PhantomMarketChat
 			}
 		}
 		offers.sort(query.preference());
+		return offers;
+	}
+
+	static void answer(Player player, PhantomMarketQuery query, List<Quote> offers, int hop)
+	{
 		final Set<Integer> chosen = new HashSet<>();
 		final AtomicBoolean marked = new AtomicBoolean();
 		for (Quote offer : offers)
@@ -100,20 +136,32 @@ final class PhantomMarketChat
 			if (chosen.add(offer.store()))
 			{
 				final WorldObject shop = World.findObject(offer.store());
-				ThreadPool.schedule(() -> reply(player, shop, query, offer, marked), chosen.size() * 750);
+				ThreadPool.schedule(() -> reply(player, shop, query, offer, marked, hop), chosen.size() * 750);
 				if (chosen.size() == 2)
 				{
 					break;
 				}
 			}
 		}
+		if (PhantomMarketDeals.enabled())
+		{
+			// Пока лавки набирали ответ, у всех названных строка успела смениться: игрок не должен остаться без ответа.
+			ThreadPool.schedule(() -> PhantomMarketDeals.missed(player, query, marked.get(), hop), (chosen.size() + 1) * 750);
+		}
 	}
 
 	private static void collect(Player player, WorldObject shop, PhantomMarketQuery query, List<Quote> offers)
 	{
-		if ((shop == player) || !square(shop) || (Math.abs(shop.getZ() - player.getZ()) > 160)
-			|| (player.calculateDistance2D(shop) > PhantomMarket.MARKET_RANGE)
-			|| BlockList.isBlocked(player, shop.getObjectId()) || player.isSilenceMode(shop.getObjectId()))
+		if ((Math.abs(shop.getZ() - player.getZ()) <= 160) && (player.calculateDistance2D(shop) <= PhantomMarket.MARKET_RANGE))
+		{
+			rows(player, shop, query, offers);
+		}
+	}
+
+	/** Строки одной лавки площади. Далеко ли игрок, не важно: на письмо и о своём товаре лавка отвечает и издали. */
+	static void rows(Player player, WorldObject shop, PhantomMarketQuery query, List<Quote> offers)
+	{
+		if ((shop == player) || !square(shop) || BlockList.isBlocked(player, shop.getObjectId()) || player.isSilenceMode(shop.getObjectId()))
 		{
 			return;
 		}
@@ -122,7 +170,9 @@ final class PhantomMarketChat
 		{
 			if (npc.isFakePlayer() && !npc.isDead() && !npc.isInCombat())
 			{
-				PhantomStores.quotes(npc, query, distance, offers);
+				final List<Quote> rows = new ArrayList<>();
+				PhantomStores.quotes(npc, query, distance, rows);
+				rows.forEach(row -> PhantomMarketDeals.add(offers, player, row));
 			}
 			return;
 		}
@@ -168,44 +218,59 @@ final class PhantomMarketChat
 				}
 				if (count > 0)
 				{
-					offers.add(new Quote(shop.getObjectId(), row.getObjectId(), id, name, row.getEnchant(), count, price, distance));
+					PhantomMarketDeals.add(offers, player, new Quote(shop.getObjectId(), row.getObjectId(), id, name, row.getEnchant(), count, price, distance));
 				}
 			}
 		}
 	}
 
-	private static void reply(Player player, WorldObject shop, PhantomMarketQuery query, Quote offer, AtomicBoolean marked)
+	private static void reply(Player player, WorldObject shop, PhantomMarketQuery query, Quote offer, AtomicBoolean marked, int hop)
 	{
-		if (!active(player) || (shop == null) || (World.findObject(offer.store()) != shop))
+		// На письмо лавка отвечает и тому, кто ещё не на площади.
+		if (!(PhantomMarketDeals.enabled() ? listens(player) : active(player)) || (shop == null) || (World.findObject(offer.store()) != shop))
 		{
 			return;
 		}
 		final List<Quote> now = new ArrayList<>();
-		collect(player, shop, query, now);
+		rows(player, shop, query, now);
 		for (Quote current : now)
 		{
 			if ((offer.object() != current.object()) || (offer.item() != current.item()) || (offer.price() != current.price()) || (offer.enchant() != current.enchant()))
 			{
 				continue;
 			}
-			final boolean en = PhantomSpeech.en();
-			final String verb = query.buying() ? (en ? "selling " : "продам ") : (en ? "buying " : "куплю ");
-			final String enchant = current.enchant() > 0 ? "+" + current.enchant() + " " : "";
-			final String line = verb + enchant + current.name() + " ×" + current.stock() + (en ? " at " : " по ") + current.price()
-				+ (en ? " adena, Giran /target " : " аден, Гиран /target ") + shop.getName();
-			if (shop instanceof Player hunter)
-			{
-				PhantomCompanionManager.whisper(hunter, player, line);
-			}
-			else if (shop instanceof Npc npc)
-			{
-				player.sendPacket(new CreatureSay(npc, ChatType.WHISPER, npc.getName(), line));
-			}
+			say(player, shop, line(query, current, shop) + PhantomMarketDeals.promise(player, shop, query, current, hop));
 			if (marked.compareAndSet(false, true))
 			{
 				player.sendPacket(new RadarControl(0, 1, shop.getX(), shop.getY(), shop.getZ()));
 			}
 			return;
+		}
+	}
+
+	/** «продам +3 Меч ×1 по 500 аден, Гиран /target Имя». */
+	static String line(PhantomMarketQuery query, Quote row, WorldObject shop)
+	{
+		final boolean en = PhantomSpeech.en();
+		return (query.buying() ? (en ? "selling " : "продам ") : (en ? "buying " : "куплю ")) + goods(row) + (en ? " adena, Giran /target " : " аден, Гиран /target ") + shop.getName();
+	}
+
+	/** «+3 Меч ×1 по 500». */
+	static String goods(Quote row)
+	{
+		return (row.enchant() > 0 ? "+" + row.enchant() + " " : "") + row.name() + " ×" + row.stock() + (PhantomSpeech.en() ? " at " : " по ") + row.price();
+	}
+
+	/** В личку от хозяина лавки. */
+	static void say(Player player, WorldObject shop, String line)
+	{
+		if (shop instanceof Player hunter)
+		{
+			PhantomCompanionManager.whisper(hunter, player, line);
+		}
+		else if (shop instanceof Npc npc)
+		{
+			player.sendPacket(new CreatureSay(npc, ChatType.WHISPER, npc.getName(), line));
 		}
 	}
 }

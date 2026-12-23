@@ -4,6 +4,8 @@ brain.py, проверка --lint, «Моды L2Hub» кусками, имя с�
 import importlib.util
 import json
 import re
+import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -173,6 +175,48 @@ class SeasonalName(unittest.TestCase):
             (log / health.SELFTEST).write_text(json.dumps({"time": "t", "checks": checks}), encoding="utf-8")
             with patch.object(health.catalog, "server_dir", return_value=Path(tmp)), patch.object(health.servers, "part_process", return_value=None):
                 self.assertEqual(health.selftest({"id": "x"})["seasonal"], "loaded 12, none running now")
+
+
+class KeyHints(unittest.TestCase):
+    """«Все ключи» по-английски: у каждого русского комментария наших ini есть свежий перевод, и окно его показывает."""
+
+    def test_module_configs_are_translated(self):
+        wanted, have = ie.key_hints(ROOT / "phantoms/core/dist/game/config"), ie.load_hints()
+        self.assertGreater(len(wanted), 200)
+        self.assertEqual(sorted(ie.stale_hints(wanted, have)), [], "python -X utf8 tools/i18n_extract.py --keys <папки config> --todo …")
+        own = {ref for folder in (ROOT / "phantoms").glob("*/dist/game/config") for ref in ie.key_hints(folder)}
+        self.assertEqual(sorted(own - set(have)), [])  # у хроники текст может быть своим, перевод — один
+        self.assertEqual([ref for ref, (_, en) in have.items() if ie.CYR.search(en) or not en.strip()], [])
+
+    def test_changed_comment_asks_for_a_new_translation(self):
+        have = {"A.ini:Key": [ie.hint_hash("Старый текст."), "Old text."]}
+        self.assertEqual(ie.stale_hints({"A.ini:Key": "Старый  текст."}, have), {})
+        self.assertEqual(ie.stale_hints({"A.ini:Key": "Новый текст.", "A.ini:Other": "Ещё."}, have), {"A.ini:Key": "Новый текст.", "A.ini:Other": "Ещё."})
+
+    def test_merge_and_todo_round_trip(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "A.ini").write_text(f"# {'-' * 75}\n# Раздел\n# {'-' * 75}\n\n# Что это.\nKey = 1\n\n# Plain.\nOther = 2\n", encoding="utf-8")
+            (root / "in.json").write_text(json.dumps({"A.ini:Key": "What it is.", "A.ini:Missing": "x", "A.ini#Раздел": "Раздел"}), encoding="utf-8")
+            with patch.object(ie, "KEYS", root / "keys.js"):
+                ie.update_hints([str(root)], str(root / "todo.json"), str(root / "in.json"))
+                self.assertEqual(ie.load_hints(), {"A.ini:Key": [ie.hint_hash("Что это."), "What it is."]})
+            self.assertEqual(json.loads((root / "todo.json").read_text("utf-8")), {"A.ini#Раздел": "Раздел"})
+
+    @unittest.skipUnless(shutil.which("node"), "Для проверки окна нужен Node.js")
+    def test_window_shows_the_translation(self):
+        js = (ie.UI / "app.js").read_text("utf-8")
+        code = js[js.index("function englishHints("):js.index("async function loadSchema(")]
+        check = """
+const files = [{ file: 'A.ini', sections: [{ title: 'Раздел', keys: [{ key: 'Key', description: 'Что это.' }, { key: 'Own', description: 'Своё.' }] }] }];
+englishHints(files, { 'A.ini:Key': ['x', 'What it is.'], 'A.ini#Раздел': ['x', 'Section'], 'B.ini:Own': ['x', 'Wrong file'] });
+console.log(JSON.stringify(files[0].sections[0]));"""
+        run = subprocess.run(["node", "-"], input=code + check, capture_output=True, timeout=20, encoding="utf-8")
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual(json.loads(run.stdout), {"title": "Section", "keys": [{"key": "Key", "description": "What it is."}, {"key": "Own", "description": "Своё."}]})
+        self.assertIn("if (window.L2I18N?.lang === 'en') englishHints(FILES, window.L2_KEYS_EN || {});", js)
+        # Пульт мира берёт описания своим запросом.
+        self.assertIn("englishHints([...r.game, ...r.login], window.L2_KEYS_EN || {});", (ie.UI / "world.js").read_text("utf-8"))
 
 
 class GmShopLanguage(unittest.TestCase):

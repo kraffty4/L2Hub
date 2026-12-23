@@ -88,6 +88,9 @@ def make(p: dict, label: str) -> dict:
         _zip_dir(servers.bundle_db_data(p), target)
     else:
         target = d / f"{p['database']}_{stamp}_{label}.sql"
+        if servers.db_running() and (foreign := servers.foreign_db()) and servers.db_silent():
+            raise RuntimeError(f"Бэкап не снят, на порту 3306 не база данных, ответа от неё нет: {servers.db_holder_text(foreign)}. "
+                               "Останови эту программу и повтори бэкап: L2Hub поднимет свою базу сам.")
         try:
             _with_mariadb(lambda: _dump(p, target), foreign_ok=True)
         except RuntimeError as e:
@@ -184,7 +187,8 @@ def _with_mariadb(fn, foreign_ok: bool = False) -> None:
     try:
         fn()
     finally:
-        if not was_on:
+        # За это время мир могли запустить: его база теперь держится на нём, а не на нас.
+        if not was_on and not servers.db_users():
             servers.stop_db()
 
 
@@ -203,7 +207,7 @@ def _dump(p: dict, target: Path) -> None:
 def _import(p: dict, src: Path) -> None:
     # Дамп без CREATE DATABASE: таблицы из него пересоздаются (DROP TABLE IF EXISTS), таблицы, которых в нём нет, остаются.
     with src.open("rb") as inp:
-        r = subprocess.run([str(paths.MARIA_BIN / "mariadb.exe"), f"--defaults-extra-file={paths.CLIENT_CNF}", p["database"]],
+        r = subprocess.run([str(paths.MARIA_BIN / "mariadb.exe"), f"--defaults-extra-file={paths.CLIENT_CNF}", "--default-character-set=utf8mb4", p["database"]],
                            stdin=inp, capture_output=True, timeout=600, creationflags=subprocess.CREATE_NO_WINDOW)
     if r.returncode != 0:
         raise RuntimeError(f"Откат не прошёл: {r.stderr.decode('utf-8', 'replace').strip()}")

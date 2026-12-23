@@ -42,12 +42,20 @@ class Check {
     Olympiad.remain=9000000; Olympiad.active=false;
     json=L2HubOlympiadForecast.snapshot();
     assert json.contains("\"active\":false") && value(json,"start")==value(json,"observed")+1800000;
+    assert value(json,"seasonEnd")==value(json,"observed")+36000000 && value(json,"minMatches")==15;
+    // Сезон кончится раньше следующих соревнований: времени записи нет, конец сезона есть.
     Olympiad.cycle=1500000;
-    assert L2HubOlympiadForecast.snapshot().equals("null");
+    json=L2HubOlympiadForecast.snapshot();
+    assert !json.contains("start") && value(json,"seasonEnd")==value(json,"observed")+1500000 && json.endsWith("}");
     Olympiad.cycle=36000000; Olympiad.validation=true;
-    assert L2HubOlympiadForecast.snapshot().equals("null");
+    json=L2HubOlympiadForecast.snapshot();
+    assert !json.contains("start") && !json.contains("seasonEnd") && value(json,"validationEnd")==value(json,"observed")+500000 && json.endsWith("}");
     Olympiad.validation=false; Olympiad.remain=-1;
-    assert L2HubOlympiadForecast.snapshot().equals("null");
+    assert !L2HubOlympiadForecast.snapshot().contains("start");
+    // Срок прошёл при выключенном сервере.
+    Olympiad.cycle=-1000;
+    json=L2HubOlympiadForecast.snapshot();
+    assert value(json,"seasonEnd")==value(json,"observed")-1000;
  }
  static long value(String json,String key){
     var m=Pattern.compile("\""+key+"\":([0-9]+)").matcher(json);
@@ -58,7 +66,7 @@ class Check {
 class OlympiadConfig {
  static boolean OLYMPIAD_ENABLED;
  static long OLYMPIAD_CPERIOD=7200000;
- static int OLYMPIAD_NONCLASSED=5, OLYMPIAD_CLASSED=6, OLYMPIAD_TEAMS=2;
+ static int OLYMPIAD_MIN_MATCHES=15, OLYMPIAD_NONCLASSED=5, OLYMPIAD_CLASSED=6, OLYMPIAD_TEAMS=2;
 }
 class Olympiad {
  static long remain=3600000,cycle=36000000;
@@ -66,6 +74,7 @@ class Olympiad {
  static Olympiad getInstance(){assert OlympiadConfig.OLYMPIAD_ENABLED;return new Olympiad();}
  long getMillisToCompEnd(){return remain;}
  long getMillisToOlympiadEnd(){return cycle;}
+ long getMillisToValidationEnd(){return 500000;}
  boolean isOlympiadEnd(){return validation;}
  boolean inCompPeriod(){return active;}
 }
@@ -86,6 +95,14 @@ assert.ok(olympiadForecast(f,f.close+1).includes('Регистрация зак�
 assert.equal(olympiadForecast(f,now+100001),'');
 assert.equal(olympiadForecast(f,now-10000),'');
 assert.equal(olympiadForecast(null,now),'');
+const season={...f,seasonEnd:now+9e6,minMatches:15}, all=olympiadForecast(season,now);
+assert.ok(all.includes('Конец сезона') && all.includes('15 · <span>и хотя бы одна победа') && all.includes('4 / 5'));
+const over=olympiadForecast({observed:now,minMatches:15,validationEnd:now+5000},now);
+assert.ok(over.includes('Сезон завершён') && over.includes(String(now+5000)) && over.includes('у монументов'));
+const last=olympiadForecast({observed:now,minMatches:15,seasonEnd:now+5000},now);
+assert.ok(last.includes('Соревнований больше не будет') && last.includes('Конец сезона'));
+assert.ok(olympiadForecast({observed:now,seasonEnd:now-5000},now).includes('Подводим итоги сезона'));
+assert.equal(olympiadForecast({observed:now-200000,validationEnd:now+5000},now),'');
 assert.equal(olympiadForecast({...f,end:now},now),'');
 assert.ok(!olympiadForecast({...f,open:['<img>',2]},now).includes('<img>'));
 const early=olympiadForecast({...f,active:false,start:now+30000},now);

@@ -218,7 +218,7 @@ public final class WorldDaily
 		}
 		for (Player member : members)
 		{
-			if ((member == null) || !member.isOnline() || PhantomManager.getInstance().isPhantom(member) || ((member != killer) && (member.calculateDistance3D(mob) > PARTY_RANGE)))
+			if ((member == null) || !member.isOnline() || PhantomManager.isPhantomAccount(member) || ((member != killer) && (member.calculateDistance3D(mob) > PARTY_RANGE)))
 			{
 				continue;
 			}

@@ -5,6 +5,9 @@
 /downloads/
 *.log
 
+# «Мои миры» (launcher/l2hub/worlds.py): профили миров — данные пользователя
+/profiles/*_w[0-9]*.json
+
 # Python
 __pycache__/
 *.pyc

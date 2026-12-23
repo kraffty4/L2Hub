@@ -18,6 +18,7 @@ import org.l2jmobius.gameserver.entity.item.instance.Item;
 import org.l2jmobius.gameserver.entity.itemcontainer.Inventory;
 import org.l2jmobius.gameserver.managers.IdManager;
 import org.l2jmobius.gameserver.mechanics.options.Augmentation;
+import org.l2jmobius.gameserver.network.serverpackets.InventoryUpdate;
 
 /** Одна операция у NPC или в частной лавке. В памяти меняем сумку лишь после фиксации обеих сторон в InnoDB. */
 final class PhantomTownLedger
@@ -37,10 +38,19 @@ final class PhantomTownLedger
 
 	PhantomTownLedger(Player player, Item debit, long amount)
 	{
+		this(player, debit, debit.getCount(), amount);
+	}
+
+	/**
+	 * @param before остаток, по которому проверена сделка. Второе чтение здесь увидело бы чужое пополнение: из базы ушло бы
+	 *            проверенное количество, а из сумки — вся стопка. Изменился остаток — откажет сверка в {@link #change}.
+	 */
+	private PhantomTownLedger(Player player, Item debit, long before, long amount)
+	{
 		this.player = player;
 		owner = player.getObjectId();
 		this.debit = debit;
-		before = debit.getCount();
+		this.before = before;
 		left = before - amount;
 	}
 
@@ -61,11 +71,12 @@ final class PhantomTownLedger
 			synchronized (player)
 			{
 				final Item cash = player.getInventory().getItemByItemId(57);
-				if ((cash == null) || (cost <= 0) || (cost > cash.getCount()) || (id == 57))
+				final long purse = cash == null ? 0 : cash.getCount();
+				if ((cost <= 0) || (cost > purse) || (id == 57))
 				{
 					return null;
 				}
-				return new PhantomTownLedger(player, cash, cost).exchange(id, count, npc, ItemProcessType.BUY);
+				return new PhantomTownLedger(player, cash, purse, cost).exchange(id, count, npc, ItemProcessType.BUY);
 			}
 		}
 	}
@@ -80,11 +91,12 @@ final class PhantomTownLedger
 			}
 			synchronized (player)
 			{
-				if ((price <= 0) || (item.getId() == 57) || item.isEquipped() || (item.getCount() <= 0))
+				final long count = item.getCount();
+				if ((price <= 0) || (item.getId() == 57) || item.isEquipped() || (count <= 0))
 				{
 					return 0;
 				}
-				final var tx = new PhantomTownLedger(player, item, item.getCount());
+				final var tx = new PhantomTownLedger(player, item, count, count);
 				return tx.exchange(57, price, null, ItemProcessType.SELL) != null ? price : 0;
 			}
 		}
@@ -117,10 +129,107 @@ final class PhantomTownLedger
 						return false;
 					}
 				}
-				final var tx = new PhantomTownLedger(player, items.get(0), counts[0]);
+				final var tx = new PhantomTownLedger(player, items.get(0), counts[0], counts[0]);
 				tx.rest = List.copyOf(items.subList(1, items.size()));
 				tx.counts = java.util.Arrays.copyOfRange(counts, 1, counts.length);
 				return tx.exchange(57, price, null, ItemProcessType.SELL) != null;
+			}
+		}
+	}
+
+	/**
+	 * Только адена, туда или обратно, вместе с чужой записью в базе ({@link PhantomPot}).
+	 * @param delta сколько прибавить к кошельку; меньше нуля — взять
+	 * @param credit запись, которая ложится той же транзакцией
+	 */
+	static boolean purse(Player player, long delta, Credit credit)
+	{
+		try (var ticket = PhantomStoreSafety.reserve(player, null))
+		{
+			if (ticket == null)
+			{
+				return false;
+			}
+			synchronized (player)
+			{
+				final var inv = player.getInventory();
+				final Item cash = inv.getItemByItemId(57);
+				final long purse = cash == null ? 0 : cash.getCount();
+				// По строке адены сверяется исход, поэтому она должна пережить сделку: последнее не берём, пустому кошельку не платим.
+				if ((delta == 0) || (purse <= 0) || ((purse + delta) <= 0) || (delta > (Inventory.MAX_ADENA - purse)))
+				{
+					return false;
+				}
+				return new PhantomTownLedger(player, cash, purse, -delta).execute(null, null, con ->
+				{
+					check(inv.getAdenaInstance() == cash);
+					credit.write(con);
+				}, () ->
+				{
+					if (delta < 0)
+					{
+						require(PhantomCompat.reduceAdena(player, ItemProcessType.FEE, -delta, player, false));
+					}
+					else
+					{
+						require(PhantomCompat.addItem(player, ItemProcessType.REWARD, 57, delta, player) == cash);
+					}
+				});
+			}
+		}
+	}
+
+	/**
+	 * Уже оплаченная вещь из чужой записи ложится в сумку одной фиксацией с нею ({@code PhantomErrand}). Нестопочные — по одной.
+	 * @param record снять вещь с той записи; его отказ отменяет и выдачу
+	 * @return {@code true} — вещь в сумке и в базе; {@code false} — не изменилось ничего или исход неизвестен (тогда владелец ждёт перезагрузки сумки)
+	 */
+	static boolean goods(Player player, int id, long count, Credit record)
+	{
+		try (var ticket = PhantomStoreSafety.reserve(player, null))
+		{
+			if (ticket == null)
+			{
+				return false;
+			}
+			synchronized (player)
+			{
+				final var inv = player.getInventory();
+				final var template = ItemData.getInstance().getTemplate(id);
+				if ((template == null) || (id == 57) || (count <= 0) || (!template.isStackable() && (count != 1)))
+				{
+					return false;
+				}
+				final Item stack = template.isStackable() ? inv.getItemByItemId(id) : null;
+				final long old = stack == null ? 0 : stack.getCount();
+				if (count > (Long.MAX_VALUE - old))
+				{
+					return false;
+				}
+				final var tx = new PhantomTownLedger(player, stack, old, -count);
+				return tx.execute(null, null, con ->
+				{
+					check(!template.isStackable() || (inv.getItemByItemId(id) == stack));
+					if (stack == null)
+					{
+						tx.created = tx.insert(con, tx.owner, id, count);
+					}
+					record.write(con);
+				}, () ->
+				{
+					if (stack == null)
+					{
+						World.addObject(tx.created);
+						require(inv.addItem(ItemProcessType.REWARD, tx.created, player, player) == tx.created);
+						final var update = new InventoryUpdate();
+						update.addNewItem(tx.created);
+						player.sendInventoryUpdate(update);
+					}
+					else
+					{
+						require(PhantomCompat.addItem(player, ItemProcessType.REWARD, id, count, player) == stack);
+					}
+				});
 			}
 		}
 	}
@@ -142,6 +251,10 @@ final class PhantomTownLedger
 		final var ref = npc == null ? player : npc;
 		final boolean ok = execute(stack, null, con ->
 		{
+			// Стопку искали до закрытия сумок. Появилась такая же — купленное влилось бы в неё, а его новая строка ушла бы из базы.
+			check(!template.isStackable() || (inv.getItemByItemId(id) == stack));
+			// Кошелёк должен смотреть на ту же стопку, что записана в базу: по нему reduceAdena решает, хватает ли адены.
+			check((process != ItemProcessType.BUY) || (inv.getAdenaInstance() == debit));
 			if (stack != null)
 			{
 				change(con, stack, old, old + count);
@@ -174,6 +287,153 @@ final class PhantomTownLedger
 			}
 		});
 		return ok ? (stack == null ? created : stack) : null;
+	}
+
+	/**
+	 * Кошелёк и чужая запись одной фиксацией: резерв оплаты ({@link PhantomEscrow}).
+	 * @param delta меньше нуля — снять, больше — зачислить
+	 * @param record что записать в той же транзакции; его отказ отменяет и движение адены
+	 * @return {@code true} — записано и в базе, и в сумке; {@code false} — не записано ничего или исход неизвестен (тогда владелец ждёт перезагрузки сумки)
+	 */
+	static boolean wallet(Player player, long delta, Credit record)
+	{
+		try (var ticket = PhantomStoreSafety.reserve(player, null))
+		{
+			if (ticket == null)
+			{
+				return false;
+			}
+			synchronized (player)
+			{
+				final var inv = player.getInventory();
+				final Item cash = inv.getItemByItemId(57);
+				final long purse = cash == null ? 0 : cash.getCount();
+				if ((delta == 0) || (delta < -purse) || (delta > (Inventory.MAX_ADENA - purse)))
+				{
+					return false;
+				}
+				final var tx = new PhantomTownLedger(player, cash, purse, -delta);
+				return tx.execute(null, null, con ->
+				{
+					check((inv.getItemByItemId(57) == cash) && ((cash == null) || (inv.getAdenaInstance() == cash)));
+					if (cash == null)
+					{
+						tx.created = tx.insert(con, tx.owner, 57, delta);
+					}
+					record.write(con);
+				}, () ->
+				{
+					if (delta < 0)
+					{
+						require(PhantomCompat.reduceAdena(player, ItemProcessType.FEE, -delta, player, false));
+					}
+					else if (cash == null)
+					{
+						World.addObject(tx.created);
+						require(inv.addItem(ItemProcessType.REWARD, tx.created, player, player) == tx.created);
+						// Эта перегрузка клиенту новую стопку не показывает.
+						final var update = new InventoryUpdate();
+						update.addNewItem(tx.created);
+						player.sendInventoryUpdate(update);
+					}
+					else
+					{
+						require(PhantomCompat.addItem(player, ItemProcessType.REWARD, 57, delta, player) == cash);
+					}
+				});
+			}
+		}
+	}
+
+	/**
+	 * Вещи и чужая запись одной фиксацией: производство на заказ ({@link PhantomCraftChain}).
+	 * @param debit своя стопка, из которой берут (бывает и адена); {@code null} — ничего не берут
+	 * @param take сколько взять
+	 * @param id что выдать; 0 — ничего
+	 * @param record что записать в той же транзакции; его отказ отменяет и движение вещей
+	 * @return {@code true} — записано и в базе, и в сумке; {@code false} — не записано ничего или исход неизвестен (тогда владелец ждёт перезагрузки сумки)
+	 */
+	static boolean goods(Player player, Item debit, long take, int id, long count, Credit record)
+	{
+		try (var ticket = PhantomStoreSafety.reserve(player, null))
+		{
+			if (ticket == null)
+			{
+				return false;
+			}
+			synchronized (player)
+			{
+				final var inv = player.getInventory();
+				final long before = debit == null ? 0 : debit.getCount();
+				if (((debit == null) && (id == 0)) || ((debit != null) && (debit.isEquipped() || (debit.getId() == id) || (take <= 0) || (take > before))))
+				{
+					return false;
+				}
+				final var template = id == 0 ? null : ItemData.getInstance().getTemplate(id);
+				if ((id != 0) && ((template == null) || (id == 57) || (template.getTime() != -1) || (template.getDuration() != -1) || (count <= 0) || (!template.isStackable() && (count != 1))
+					|| !inv.validateCapacityByItemId(id, count) || !inv.validateWeightByItemId(id, count)))
+				{
+					return false;
+				}
+				final Item stack = (template != null) && template.isStackable() ? inv.getItemByItemId(id) : null;
+				final long old = stack == null ? 0 : stack.getCount();
+				if (count > (Long.MAX_VALUE - old))
+				{
+					return false;
+				}
+				// Исход при потерянном ответе показывает одна строка: что списали, иначе — куда зачислили.
+				final var tx = debit != null ? new PhantomTownLedger(player, debit, before, take) : stack != null ? new PhantomTownLedger(player, stack, old, -count) : new PhantomTownLedger(player, null, 0, 0);
+				return tx.execute(null, null, con ->
+				{
+					check((debit == null) || (debit.getId() != 57) || (inv.getAdenaInstance() == debit));
+					if (template != null)
+					{
+						if (template.isStackable())
+						{
+							check(inv.getItemByItemId(id) == stack);
+						}
+						if (stack == null)
+						{
+							tx.created = tx.insert(con, tx.owner, id, count);
+						}
+						else if (debit != null)
+						{
+							tx.change(con, stack, old, old + count);
+						}
+					}
+					record.write(con);
+				}, () ->
+				{
+					if (debit != null)
+					{
+						require(debit.getId() == 57 ? PhantomCompat.reduceAdena(player, ItemProcessType.FEE, take, player, false) : player.destroyItem(ItemProcessType.TRANSFER, debit, take, player, false));
+					}
+					if (stack != null)
+					{
+						require(PhantomCompat.addItem(player, ItemProcessType.TRANSFER, id, count, player) == stack);
+					}
+					else if (template != null)
+					{
+						World.addObject(tx.created);
+						require(inv.addItem(ItemProcessType.TRANSFER, tx.created, player, player) == tx.created);
+					}
+					if (template != null)
+					{
+						// Эти перегрузки клиенту вещь не показывают.
+						final var update = new InventoryUpdate();
+						if (stack == null)
+						{
+							update.addNewItem(tx.created);
+						}
+						else
+						{
+							update.addModifiedItem(stack);
+						}
+						player.sendInventoryUpdate(update);
+					}
+				});
+			}
+		}
 	}
 
 	static boolean augment(Player player, Npc npc, Item target, Item stone, Item gems, int count, Augmentation bonus)
@@ -282,7 +542,10 @@ final class PhantomTownLedger
 				con.setAutoCommit(false);
 				try
 				{
-					change(con, debit, before, left);
+					if (debit != null)
+					{
+						change(con, debit, before, left);
+					}
 					credit.write(con);
 					committing = true;
 					con.commit();
@@ -366,10 +629,15 @@ final class PhantomTownLedger
 			con.setAutoCommit(false);
 			try (var ps = con.prepareStatement("SELECT owner_id,item_id,count FROM items WHERE object_id=? FOR UPDATE WAIT 2"))
 			{
-				ps.setInt(1, debit.getObjectId());
+				// Кошелька не было (зачисление с нуля): исход показывает новая строка.
+				ps.setInt(1, (debit != null ? debit : created).getObjectId());
 				ps.setQueryTimeout(2);
 				try (var rs = ps.executeQuery())
 				{
+					if (debit == null)
+					{
+						return rs.next();
+					}
 					if (!rs.next())
 					{
 						check(left == 0);

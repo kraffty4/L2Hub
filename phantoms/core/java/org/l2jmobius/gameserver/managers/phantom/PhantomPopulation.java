@@ -24,6 +24,9 @@ import org.w3c.dom.NodeList;
  * нет файла — таблица как есть. Переименовываются охотники ({@code kind="hunter"}); напарники и личная пачка — по-прежнему
  * {@link PersonalCompanionNames}.
  * <p>
+ * Тело ({@code like}, {@code female}, {@code startLevel}) лаунчер пишет только тем, кого в мире ещё не было, и повторяет, пока персонаж жив:
+ * класс таблицы и класс персонажа не расходятся. {@code like} берёт у другой пешки таблицы класс, роль, вещи по грейдам и дом.
+ * <p>
  * Строка набора, которая сломала бы таблицу (кривое имя, занятое имя, повтор), пропускается с предупреждением: пешка остаётся
  * под своим ключом, остальной набор действует.
  */
@@ -38,9 +41,13 @@ public final class PhantomPopulation
 	{
 	}
 
-	/** Имя и прозвища пешки из набора. */
-	record Entry(String name, String aliases)
+	/** Имя, прозвища и тело пешки из набора; пустая строка — как в таблице. */
+	record Entry(String name, String aliases, String like, String female, String startLevel)
 	{
+		Entry(String name, String aliases)
+		{
+			this(name, aliases, "", "", "");
+		}
 	}
 
 	/**
@@ -88,7 +95,7 @@ public final class PhantomPopulation
 			for (int i = 0; i < rows.getLength(); i++)
 			{
 				final Element row = (Element) rows.item(i);
-				entries.putIfAbsent(row.getAttribute("key"), new Entry(row.getAttribute("name").strip(), row.getAttribute("aliases").strip()));
+				entries.putIfAbsent(row.getAttribute("key"), new Entry(row.getAttribute("name").strip(), row.getAttribute("aliases").strip(), row.getAttribute("like").strip(), row.getAttribute("female").strip(), row.getAttribute("startLevel").strip()));
 			}
 		}
 		catch (Exception e)
@@ -97,9 +104,96 @@ public final class PhantomPopulation
 			return;
 		}
 
+		final int bodies = applyBodies(document, entries); // до имён: like — ключ таблицы
 		_renamed = apply(document, entries);
 		_pack = pack;
-		LOGGER.info("PhantomPopulation: pack " + (pack.isEmpty() ? "?" : pack) + ", renamed " + _renamed + " of " + entries.size() + " pawns.");
+		LOGGER.info("PhantomPopulation: pack " + (pack.isEmpty() ? "?" : pack) + ", renamed " + _renamed + " of " + entries.size() + " pawns" + (bodies > 0 ? ", own bodies " + bodies : "") + ".");
+	}
+
+	private static final String[] BODY =
+	{
+		"role",
+		"female",
+		"face",
+		"hairStyle",
+		"hairColor",
+		"classes",
+		"x",
+		"y",
+		"z"
+	};
+
+	/**
+	 * Тела набора — в узлы таблицы. Доноры снимаются заранее: пешка, с которой берут, сама может получить чужое тело.
+	 * @param document таблица пешек, имена ещё исходные
+	 * @param entries ключ пешки → строка набора
+	 * @return сколько узлов изменено
+	 */
+	static int applyBodies(Document document, Map<String, Entry> entries)
+	{
+		final NodeList nodes = document.getElementsByTagName("phantom");
+		final Map<String, Element> hunters = new HashMap<>();
+		final Map<String, Element> donors = new HashMap<>();
+		for (int i = 0; i < nodes.getLength(); i++)
+		{
+			final Element node = (Element) nodes.item(i);
+			if ("hunter".equals(node.getAttribute("kind")) && node.getAttribute("profile").isEmpty())
+			{
+				hunters.put(node.getAttribute("name"), node);
+			}
+		}
+		for (Entry entry : entries.values())
+		{
+			if (hunters.containsKey(entry.like()))
+			{
+				donors.computeIfAbsent(entry.like(), key -> (Element) hunters.get(key).cloneNode(true));
+			}
+		}
+
+		int changed = 0;
+		for (Map.Entry<String, Entry> row : entries.entrySet())
+		{
+			final Element node = hunters.get(row.getKey());
+			final Entry entry = row.getValue();
+			if ((node == null) || (entry.like().isEmpty() && entry.female().isEmpty() && entry.startLevel().isEmpty()))
+			{
+				continue;
+			}
+			if (!entry.like().isEmpty())
+			{
+				final Element donor = donors.get(entry.like());
+				if (donor == null)
+				{
+					LOGGER.warning("PhantomPopulation: " + row.getKey() + ": no hunter " + entry.like() + " in the roster, the body stays as is.");
+					continue;
+				}
+				for (String attribute : BODY)
+				{
+					node.setAttribute(attribute, donor.getAttribute(attribute));
+				}
+				while (node.getFirstChild() != null)
+				{
+					node.removeChild(node.getFirstChild());
+				}
+				final NodeList children = donor.getChildNodes();
+				for (int i = 0; i < children.getLength(); i++)
+				{
+					node.appendChild(children.item(i).cloneNode(true));
+				}
+			}
+			if (!entry.female().isEmpty() && !entry.female().equals(node.getAttribute("female")))
+			{
+				node.setAttribute("female", entry.female());
+				// У мужчин причёсок меньше: 0–4 против 0–6.
+				node.setAttribute("hairStyle", String.valueOf(Integer.parseInt(node.getAttribute("hairStyle")) % 5));
+			}
+			if (!entry.startLevel().isEmpty())
+			{
+				node.setAttribute("startLevel", entry.startLevel());
+			}
+			changed++;
+		}
+		return changed;
 	}
 
 	/**

@@ -21,6 +21,7 @@
   const LANG_WANT = LANG_ASK.get('lang') || (LANG_ASK.has('dev') ? 'ru' : 'auto');
   if (LANG_WANT === 'en' || (LANG_WANT === 'auto' && !/^ru\b/i.test(navigator.language || ''))) {
     document.write('<script src="i18n/en.js?v=' + UI_VERSION + '"><\/script>');
+    document.write('<script src="i18n/keys_en.js?v=' + UI_VERSION + '"><\/script>');
   }
   document.write('<script src="i18n.js?v=' + UI_VERSION + '"><\/script>');
 </script>
@@ -169,6 +170,7 @@
               <div class="cbox">
                 <div id="chars"></div>
                 <div class="note" style="margin-top:10px">Права меняются, только пока персонаж не в игре — иначе сервер затрёт их при сохранении.</div>
+                <div id="alts"></div>
               </div>
             </div>
 

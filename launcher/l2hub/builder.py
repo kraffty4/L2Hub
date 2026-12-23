@@ -364,27 +364,37 @@ def _build_states(rel: str, data: bytes, parsed: list[list[FilePatch]]) -> list[
 
 
 def deploy_configs(cid: str, archive: Path, srv: Path, patches: list[Path], prev: dict[str, bytes] | None = None,
-                   out: Out = print) -> None:
+                   out: Out = print, world: str | None = None) -> None:
     """Конфиги новой сборки — в развёрнутый сервер, не затирая правок пользователя (окно «Настройки сервера»,
     выключатели, руками). Что выложила прошлая сборка, помнит servers/<id>/.config_base/ — по нему правка пользователя
     отличается от значения сборки. Записи ещё нет (сервер собран до 0.4.237) — вместо неё конфиги прошлого архива
     сборки (prev), которые Ant перезаписал. Устройство — docs/RELEASE.md, «Что мешает сейчас».
 
-    Файла в сервере нет — копируется. Файл как в прошлой сборке (или как после любого из ранних патчей стопки) — его не
-    правили, заменяется целиком. .ini, который правили, — сливается (configs.merge_ini): недостающие ключи
+    Файла в сервере нет — копируется. Файл как в прошлой сборке — его не правили, заменяется целиком. Записи нет — «не
+    правили» и файл как в архиве без значений хроники (phantoms/<id>/config.json) или как после любого из ранних патчей
+    стопки. С записью это не признак: так файл выглядит и тогда, когда пользователь вернул одно наше значение к исходному
+    (PvpEvents = False на High Five), и до 2026-12-22 каждая пересборка включала выключенное обратно.
+    .ini, который правили, — сливается (configs.merge_ini): недостающие ключи
     дописываются, значения, не тронутые в сервере, берутся из сборки, тронутые — остаются. Прочие (.xml, .txt), которые
     правили, а сборка тоже поменяла, — остаются как есть, версия сборки ложится в servers/<id>/.config_new/ для ручного
-    переноса. Перед любой записью — копия файла в data/backups/config/<id>/<время>/. Значения хроники
-    (phantoms/<id>/config.json) — часть сборки: файл как в архиве без них (только что распакованный сервер) тоже не правили."""
+    переноса. Перед любой записью — копия файла в data/backups/config/<id>/<время>/.
+
+    Только что распакованный сервер (все конфиги до одного — как в архиве; у настроенного это не так: server_setup пишет
+    адрес и пароль базы) — новый: запись, оставшаяся от прежнего сервера, к нему не относится и убирается.
+
+    world — id мира на этой сборке (worlds.py): srv, запись о выкладке и копии — его, патчи и архив — хроники."""
     raw = zip_configs(archive)
     new = chronicle_configs(cid, raw)
-    home = paths.SERVERS / cid
+    home = paths.SERVERS / (world or cid)
     record, pending = home / ".config_base", home / ".config_new"
-    backup = paths.BACKUPS / "config" / cid / datetime.now().strftime("%Y-%m-%d_%H-%M-%S_build")
+    backup = paths.BACKUPS / "config" / (world or cid) / datetime.now().strftime("%Y-%m-%d_%H-%M-%S_build")
     n = 2
     while backup.exists():
         backup = backup.with_name(f"{backup.name.split('~')[0]}~{n}")
         n += 1
+    fresh = bool(raw) and all((srv / rel).is_file() and (srv / rel).read_bytes() == data for rel, data in raw.items())
+    if fresh:
+        shutil.rmtree(record, ignore_errors=True)  # до первой замены: оборвётся выкладка — повтор пойдёт как без записи
     parsed = [parse_patch(patch.read_bytes()) for patch in patches]
     ours = {fp.path[5:] for fps in parsed for fp in fps if fp.path.startswith("dist/")}
     for root in (paths.PHANTOMS / "core", paths.PHANTOMS / cid):
@@ -401,7 +411,7 @@ def deploy_configs(cid: str, archive: Path, srv: Path, patches: list[Path], prev
     for rel, data in sorted(new.items()):
         to = srv / rel
         cur = to.read_bytes() if to.is_file() else None
-        recorded = (record / rel).read_bytes() if (record / rel).is_file() else None
+        recorded = (record / rel).read_bytes() if not fresh and (record / rel).is_file() else None
         base = recorded if recorded is not None else (prev or {}).get(rel)
         if cur == data:
             (pending / rel).unlink(missing_ok=True)  # версию сборки перенесли руками — подсказка больше не нужна
@@ -409,7 +419,7 @@ def deploy_configs(cid: str, archive: Path, srv: Path, patches: list[Path], prev
         if cur is None:
             save(rel, data, None)
             out(f"Новый конфиг в сервере: {rel}")
-        elif cur == base or cur == raw.get(rel) or cur in _build_states(rel, data, parsed):
+        elif cur == base or (recorded is None and (cur == raw.get(rel) or cur in _build_states(rel, data, parsed))):
             save(rel, data, cur)
             out(f"Конфиг из сборки (в сервере его не меняли): {rel}")
         elif rel.endswith(INI_SUFFIXES):
@@ -586,6 +596,9 @@ def restore_dropped_data(cid: str, archive: Path, srv: Path, touched: set[str], 
 
 def server_build(p: dict, out: Out = print) -> None:
     """Исходники + модуль фантомов + патчи → Ant → jar-ы, данные и конфиги в развёрнутый сервер (или распаковка целиком)."""
+    p = catalog.base_profile(p)  # миры (worlds.py) своей сборки не имеют: собирается общая, миры догоняют её при запуске
+    if busy := [q["id"] for q in catalog.same_build(p) if q["id"] != p["id"] and (servers.part_process(q, "game") or servers.part_process(q, "login"))]:
+        raise RuntimeError(f"На этой сборке работает мир {busy[0]}. Сначала останови его.")
     cid = p["id"]
     base = paths.SERVERS / cid
     src = source_dir(cid)

@@ -85,6 +85,52 @@ class WorldChangesTest(unittest.TestCase):
         self.assertFalse(self.confirm(undo)["ok"])
         self.assertFalse(self.prepare("restore")["ok"])
 
+    def test_two_variants_side_by_side(self):
+        """Два мира ×10 одной хроники: у каждого свои файлы, копии и откат."""
+        other = {**self.p, "id": "second_h5", "server": "test/second"}
+        cfg = paths.HOME / other["server"] / "game/config"
+        cfg.mkdir(parents=True)
+        for path in self.cfg.iterdir():
+            (cfg / path.name).write_bytes(path.read_bytes().replace(b"XP = 2.0", b"XP = 10").replace(b"RateXp = 2", b"RateXp = 10"))
+        second = {p: p.read_bytes() for p in cfg.iterdir()}
+        worlds = {self.cid: self.p, other["id"]: other}
+        with patch.object(catalog, "profile", side_effect=worlds.__getitem__):
+            def change(cid, **values):
+                d = self.api.server_modes(cid)["worldBuilder"]
+                plan = self.api.preview_world_changes(cid, d["revision"], "apply", {**d["current"], **values})
+                self.assertTrue(plan["ok"], plan)
+                return self.api.confirm_world_changes(cid, plan["token"])
+            self.assertTrue(change(self.cid, xp=10, adena=5)["ok"])
+            self.assertEqual({p: p.read_bytes() for p in cfg.iterdir()}, second)
+            first = self.files()
+            self.assertTrue(change(other["id"], adena=8)["ok"])
+            self.assertEqual(self.files(), first)
+            for cid, adena in ((self.cid, 5), (other["id"], 8)):
+                current = self.api.server_modes(cid)["worldBuilder"]["current"]
+                self.assertEqual((current["xp"], current["adena"]), (10, adena))
+            d = self.api.server_modes(self.cid)["worldBuilder"]
+            undo = self.api.preview_world_changes(self.cid, d["revision"], "restore", {})
+            self.assertFalse(self.api.confirm_world_changes(other["id"], undo["token"])["ok"])
+            self.assertTrue(self.api.confirm_world_changes(self.cid, undo["token"])["ok"])
+            self.assertEqual(self.files(), self.before)
+            self.assertEqual(self.api.server_modes(other["id"])["worldBuilder"]["current"]["adena"], 8)
+
+    def test_tempo_and_chance(self):
+        hunters = self.cfg / "PhantomHunters.ini"
+        hunters.write_bytes(b"HunterWorldTempo = 100\n")
+        self.rates.write_bytes(self.rates.read_bytes() + b"DeathDropChanceMultiplier = 2\r\nRatePartyXp = 1.5\r\nRatePartySp = 1.5\r\n")
+        before = self.files()
+        now = self.state()["current"]
+        self.assertEqual((now["tempo"], now["dropchance"], now["party"]), (100, 2, 1.5))
+        for bad in (9, 301, 50.5, True, "70"):
+            self.assertFalse(self.prepare(target={**now, "tempo": bad})["ok"], bad)
+        self.assertIn("от 10 до 300", self.prepare(target={**now, "tempo": 5})["error"])
+        self.assertTrue(self.confirm(self.prepare(target={**now, "tempo": 70, "dropchance": 0.8, "party": 1}))["ok"])
+        self.assertIn(b"HunterWorldTempo = 70\n", hunters.read_bytes())
+        self.assertIn(b"DeathDropChanceMultiplier = 0.8\r\nRatePartyXp = 1\r\nRatePartySp = 1\r\n", self.rates.read_bytes())
+        self.assertTrue(self.confirm(self.prepare("restore"))["ok"])
+        self.assertEqual(self.files(), before)
+
     def test_reject_invalid_input_or_empty(self):
         for changes in ({"xp": True}, {"xp": "2"}, {"adena": 1.001}, {"AutoLoot": 1}, {"xp": -3},
                         {"xp": float("nan")}, {"xp": 1001}, {"xp": float("inf")}, {"file": "Database.ini"},
@@ -392,3 +438,102 @@ class WorldChangesTest(unittest.TestCase):
         self.api._job = None
         self.assertFalse(self.confirm(plan)["ok"])
         self.assertEqual(self.files(), self.before)
+
+    def test_undo_goes_back_step_by_step(self):
+        states = [self.files()]
+        for xp in (5, 8, 9):
+            self.target = dict(self.state()["current"], xp=xp)
+            self.apply()
+            states.append(self.files())
+        for left in (3, 2, 1):
+            self.api = Api()  # цепочка переживает перезапуск окна
+            self.assertEqual(self.files(), states[left])
+            self.assertEqual(self.state()["rollback"]["steps"], left)
+            self.assertTrue(self.confirm(self.prepare("restore"))["ok"])
+        self.assertEqual(self.files(), self.before)
+        self.assertNotIn("rollback", self.state())
+
+    def test_chain_stops_at_edit_made_outside(self):
+        self.apply()
+        self.rates.write_bytes(self.rates.read_bytes().replace(b"RateXp = 5", b"RateXp = 7").replace(b"RewardXP = 5", b"RewardXP = 7"))
+        manual = self.files()
+        self.target = dict(self.state()["current"], xp=9)
+        self.apply()
+        self.assertEqual(self.state()["rollback"]["steps"], 1)
+        self.assertTrue(self.confirm(self.prepare("restore"))["ok"])
+        self.assertEqual(self.files(), manual)  # правка не затёрта, дальше отката нет
+        self.assertNotIn("rollback", self.state())
+        self.assertFalse(self.prepare("restore")["ok"])
+
+    def test_interrupted_undo_keeps_older_steps(self):
+        self.apply()
+        first = self.files()
+        self.target = dict(self.state()["current"], xp=9, AutoLoot=False)
+        self.apply()
+        undo = self.prepare("restore")
+        real, calls = configs._replace_config, []
+
+        def die(path, content, **kw):
+            if self.server in path.parents:
+                calls.append(path)
+                if len(calls) == 2:
+                    raise SystemExit
+            real(path, content, **kw)
+        with patch.object(configs, "_replace_config", side_effect=die), self.assertRaises(SystemExit):
+            self.confirm(undo)
+        self.api = Api()
+        self.assertTrue(self.state()["rollback"]["pending"])
+        self.assertTrue(self.confirm(self.prepare("restore"))["ok"])
+        self.assertEqual(self.files(), first)
+        self.assertTrue(self.confirm(self.prepare("restore"))["ok"])
+        self.assertEqual(self.files(), self.before)
+
+    def test_chain_length_is_limited(self):
+        with patch.object(world_changes, "KEEP", 3):
+            for xp in (5, 6, 7, 8, 9):
+                self.target = dict(self.state()["current"], xp=xp)
+                self.apply()
+        self.assertEqual(self.state()["rollback"]["steps"], 3)
+        self.assertEqual(len(list(self.root.glob("*/game"))), 5)  # сами копии остаются все
+
+    def test_journal_of_older_version_has_one_step(self):
+        self.apply()
+        path = self.root / "last.json"
+        old = json.loads(path.read_bytes())
+        del old["source"]
+        path.write_text(json.dumps(old), "utf8")
+        point = self.state()["rollback"]
+        self.assertEqual((point["steps"], point["source"]), (1, "builder"))
+        self.assertTrue(self.confirm(self.prepare("restore"))["ok"])
+        self.assertEqual(self.files(), self.before)
+
+    def test_split_rates_change_only_on_request(self):
+        self.rates.write_bytes(self.rates.read_bytes().replace(b"RateXp = 2", b"RateXp = 7.5").replace(b"RewardXP = 2.0", b"RewardXP = 1")
+                               .replace(b"RewardAdena = 1", b"RewardAdena = 3"))
+        before = self.files()
+        d = self.state()
+        self.assertEqual(d["mixed"], ["xp", "adena"])
+        self.assertNotIn("xp", d["current"])
+        evening = next(s for s in d["scenarios"] if s["id"] == "evening")
+        self.assertEqual(evening["mixed"], {"xp": 100, "adena": 20})
+        # Без явного включения сценарий чужие рейты не трогает.
+        res = self.confirm(self.prepare(target=evening["values"]))
+        self.assertTrue(res["ok"], res)
+        self.assertEqual(self.rates.read_bytes(), before[self.rates.relative_to(self.server)])
+        self.assertTrue(self.confirm(self.prepare("restore"))["ok"])
+        plan = self.prepare(target={**d["current"], "xp": 100, "adena": 20})
+        self.assertEqual(plan["changes"][0], {"id": "xp", "before": {"RateXp": 7.5, "RateQuestRewardXP": 1}, "after": 100})
+        self.assertTrue(self.confirm(plan)["ok"])
+        raw = self.rates.read_bytes()
+        for line in (b"RateXp = 100\r\n", b"RateQuestRewardXP = 100\r\n", b"57,20;10,3;99,2", b"RateQuestRewardAdena = 20\r\n"):
+            self.assertIn(line, raw)
+        self.assertEqual(self.state()["mixed"], [])
+        self.assertTrue(self.confirm(self.prepare("restore"))["ok"])
+        self.assertEqual(self.files(), before)
+        for bad in ({"xp": 0}, {"xp": True}, {"xp": {"RateXp": 1}}, {"sp": 5}):
+            self.assertFalse(self.prepare(target={**d["current"], **bad})["ok"], bad)
+
+    def test_split_rate_under_level_table_is_not_offered(self):
+        self.rates.write_bytes(self.rates.read_bytes().replace(b"RewardXP = 2.0", b"RewardXP = 1"))
+        (self.cfg / "DynamicExpRates.xml").write_bytes(b'<dynamic level="1" exp="5" sp="3" />')
+        self.assertEqual(self.state()["mixed"], [])

@@ -67,7 +67,7 @@ public final class PhantomLearning
 		}
 		_observed.put(player.getObjectId(), choice.at);
 
-		final double exp = ((player.getLevel() - choice.levelFrom) * 100.0) + PhantomHunterStrategy.levelPercent(player) - choice.expFrom;
+		final double exp = PhantomHunterStrategy.expGainPercent(player, choice);
 		final String spot = longestSpot(choice);
 		final Observation observation = new Observation(choice.decision.name(), spot, choice.done && choice.ok, choice.tracked, choice.deaths, choice.kills.get(), exp, player.getAdena() - choice.adenaFrom, choice.partyTime);
 		final Memory memory = memory(player);
@@ -299,7 +299,7 @@ public final class PhantomLearning
 
 	private Memory memory(Player player)
 	{
-		return _memories.computeIfAbsent(player.getObjectId(), id ->
+		final Memory known = _memories.computeIfAbsent(player.getObjectId(), id ->
 		{
 			final Memory memory = new Memory();
 			memory.actions.putAll(PhantomLearningModel.decodeLessons(player.getVariables().getString(ACTIONS_VARIABLE, ""), PhantomLearningModel.MAX_ACTIONS));
@@ -311,6 +311,8 @@ public final class PhantomLearning
 			}
 			return memory;
 		});
+		PhantomRoutes.recheck(known.spots);
+		return known;
 	}
 
 	private static void storeLessons(Player player, Memory memory)

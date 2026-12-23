@@ -9,6 +9,11 @@ import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.Lock;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -17,6 +22,7 @@ import org.l2jmobius.commons.database.DatabaseFactory;
 import org.l2jmobius.commons.database.DatabaseFactoryShare;
 import org.l2jmobius.commons.database.DatabaseFactoryWait;
 import org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig;
+import org.l2jmobius.gameserver.entity.World;
 import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.item.enums.ItemLocation;
 import org.l2jmobius.gameserver.entity.item.instance.Item;
@@ -36,6 +42,18 @@ final class PhantomSaveTogether
 {
 	private static final Logger LOG = Logger.getLogger(PhantomSaveTogether.class.getName());
 	private static final Access ACCESS = Access.open();
+
+	/** Фиксации вне тика ({@code HunterSaveCommitLater}). Каждая держит соединение, поэтому их не больше этого числа, следующая идёт в тике. */
+	private static final int LATER = 12;
+	private static final Semaphore SLOTS = new Semaphore(LATER);
+	/** Столько раз пробуем дописать пешку, когда база уже отвечает. Потом перезагружаем. */
+	private static final int ATTEMPTS = 5;
+	private static final ExecutorService COMMITS = Executors.newFixedThreadPool(LATER, task ->
+	{
+		final Thread thread = new Thread(task, "PhantomSaveCommit");
+		thread.setDaemon(true);
+		return thread;
+	});
 
 	/** Закрытые признаки Mobius. Нужны только для возврата пометок «не сохранено». */
 	private record Access(Field exists, Field stored, Field itemLock, Field modified, Field deleted, Field saveLock)
@@ -87,12 +105,28 @@ final class PhantomSaveTogether
 	/** Полное сохранение, как {@code Player.storeMe}. */
 	static void store(Player player)
 	{
+		store(player, false);
+	}
+
+	/** Плановое сохранение. После него никто не ждёт строк в базе, поэтому с {@code HunterSaveCommitLater} фиксация уходит из тика. */
+	static void storePlanned(Player player)
+	{
+		store(player, PhantomHuntersConfig.HUNTER_SAVE_COMMIT_LATER);
+	}
+
+	private static void store(Player player, boolean later)
+	{
+		// Прошлое сохранение сорвалось и ждёт базу. Сейчас легла бы половина: сумка заморожена. Допишет recover.
+		if (PhantomTownStop.recoverable(player))
+		{
+			return;
+		}
 		if (!applies(player))
 		{
 			player.storeMe();
 			return;
 		}
-		run(player, player::storeMe, player.getInventory(), player.getWarehouse(), player.getFreight());
+		run(player, player::storeMe, later, player.getInventory(), player.getWarehouse(), player.getFreight());
 	}
 
 	/** Только изменённые вещи сумки, как {@code getInventory().updateDatabase()}. */
@@ -104,7 +138,7 @@ final class PhantomSaveTogether
 			player.getInventory().updateDatabase();
 			return;
 		}
-		run(player, player.getInventory()::updateDatabase, player.getInventory());
+		run(player, player.getInventory()::updateDatabase, false, player.getInventory());
 	}
 
 	private static boolean applies(Player player)
@@ -132,7 +166,7 @@ final class PhantomSaveTogether
 		return count;
 	}
 
-	private static void run(Player player, Runnable save, ItemContainer... bags)
+	private static void run(Player player, Runnable save, boolean later, ItemContainer... bags)
 	{
 		// Тот же монитор, что у Player.store: второе сохранение этой пешки не начнётся до нашей фиксации.
 		synchronized (player)
@@ -149,7 +183,10 @@ final class PhantomSaveTogether
 			{
 				started = true;
 				save.run();
-				share.commit();
+				if (!later || !hand(share, player, save, marks, removed, bags))
+				{
+					share.commit();
+				}
 				saved = true;
 			}
 			catch (SQLException | RuntimeException e)
@@ -164,9 +201,118 @@ final class PhantomSaveTogether
 			// До первого запроса ничего не менялось. После него пометки вещей уже врут.
 			if (started && !restore(player, marks, removed, bags))
 			{
+				waitForDatabase(player, marks, removed, bags);
 				return;
 			}
 			save.run();
+		}
+	}
+
+	/** @return {@code false} — все места заняты, фиксируем сами */
+	private static boolean hand(DatabaseFactoryShare share, Player player, Runnable save, List<Mark> marks, List<Removed> removed, ItemContainer... bags) throws SQLException
+	{
+		if (!SLOTS.tryAcquire())
+		{
+			return false;
+		}
+		boolean handed = false;
+		try
+		{
+			share.commitLater(COMMITS, failure ->
+			{
+				SLOTS.release();
+				if (failure != null)
+				{
+					repeat(player, save, marks, removed, failure, bags);
+				}
+			});
+			handed = true;
+		}
+		catch (RejectedExecutionException e)
+		{
+			LOG.log(Level.WARNING, "PhantomSaveTogether: commit stays in the tick.", e);
+		}
+		finally
+		{
+			if (!handed)
+			{
+				SLOTS.release();
+			}
+		}
+		return handed;
+	}
+
+	/** Отложенная фиксация сорвалась: пометки сверяем с базой и сохраняем заново уже без отсрочки. */
+	private static void repeat(Player player, Runnable save, List<Mark> marks, List<Removed> removed, Exception failure, ItemContainer... bags)
+	{
+		LOG.log(Level.WARNING, "PhantomSaveTogether: " + player.getName() + " delayed commit failed, will be stored again.", failure);
+		try
+		{
+			synchronized (player)
+			{
+				// Пешку успели выгрузить: в мире мог появиться новый экземпляр, прежний поверх него писать нельзя.
+				if (World.getPlayer(player.getObjectId()) != player)
+				{
+					LOG.warning("PhantomSaveTogether: " + player.getName() + " has left the world before the save was repeated.");
+					return;
+				}
+				if (restore(player, marks, removed, bags))
+				{
+					run(player, save, false, bags);
+				}
+				else
+				{
+					waitForDatabase(player, marks, removed, bags);
+				}
+			}
+		}
+		catch (RuntimeException e)
+		{
+			LOG.log(Level.SEVERE, "PhantomSaveTogether: " + player.getName() + " was not stored again.", e);
+		}
+	}
+
+	/**
+	 * Базы нет, и неизвестно, что успело лечь. Сумка в памяти при этом верна, поэтому пешку не выгружаем: морозим,
+	 * а когда база ответит ({@link PhantomManager#reloadAfterDeal}), сверяем пометки и сохраняем всё одной фиксацией.
+	 */
+	private static void waitForDatabase(Player player, List<Mark> marks, List<Removed> removed, ItemContainer... bags)
+	{
+		// Уже ждёт перезагрузки после сделки: её исход важнее.
+		if (PhantomTownStop.needsReload(player))
+		{
+			return;
+		}
+		PhantomStoreSafety.freeze(player);
+		final AtomicInteger attempts = new AtomicInteger(ATTEMPTS);
+		PhantomTownStop.recoverWith(player, () -> recover(player, marks, removed, attempts, bags));
+	}
+
+	private static boolean recover(Player player, List<Mark> marks, List<Removed> removed, AtomicInteger attempts, ItemContainer... bags)
+	{
+		synchronized (player)
+		{
+			if (!PhantomTownStop.recoverable(player))
+			{
+				return false;
+			}
+			if (!restore(player, marks, removed, bags))
+			{
+				if (attempts.decrementAndGet() <= 0)
+				{
+					LOG.severe("PhantomSaveTogether: " + player.getName() + " will be reloaded, storage does not answer.");
+					PhantomTownStop.giveUpRecovery(player);
+				}
+				return false;
+			}
+			PhantomStoreSafety.release(player);
+			run(player, player::storeMe, false, player.getInventory(), player.getWarehouse(), player.getFreight());
+			// Сорвалось снова — run уже поставил новое ожидание.
+			if (!PhantomTownStop.needsReload(player))
+			{
+				LOG.info("PhantomSaveTogether: " + player.getName() + " is stored after the database came back.");
+			}
+			return true;
 		}
 	}
 
@@ -201,9 +347,21 @@ final class PhantomSaveTogether
 		}
 	}
 
-	/** @return {@code false} — состояние базы неизвестно, пешка перезагружается */
+	/** @return {@code false} — состояние базы неизвестно */
 	private static boolean restore(Player player, List<Mark> marks, List<Removed> removed, ItemContainer... bags)
 	{
+		// До чтения базы: если она не ответит, пешка перезагрузится, а переменные при выходе должны записаться.
+		for (Removed entry : removed)
+		{
+			final AbstractVariables vars = entry.vars();
+			locked(vars, ACCESS.saveLock(), () ->
+			{
+				// Какие из них успели записаться, уже неизвестно. Запись переменной повторять можно.
+				names(ACCESS.modified(), vars).addAll(vars.getSet().keySet());
+				entry.names().stream().filter(name -> !vars.hasVariable(name)).forEach(names(ACCESS.deleted(), vars)::add);
+				vars.compareAndSetChanges(false, true);
+			});
+		}
 		try (var timeout = new DatabaseFactoryWait(true))
 		{
 			// Вместе с тем, что подняли уже во время записи.
@@ -222,23 +380,11 @@ final class PhantomSaveTogether
 					set(ACCESS.stored(), item, false);
 				});
 			}
-			for (Removed entry : removed)
-			{
-				final AbstractVariables vars = entry.vars();
-				locked(vars, ACCESS.saveLock(), () ->
-				{
-					// Какие из них успели записаться, уже неизвестно. Запись переменной повторять можно.
-					names(ACCESS.modified(), vars).addAll(vars.getSet().keySet());
-					entry.names().stream().filter(name -> !vars.hasVariable(name)).forEach(names(ACCESS.deleted(), vars)::add);
-					vars.compareAndSetChanges(false, true);
-				});
-			}
 			return true;
 		}
 		catch (SQLException | RuntimeException unknown)
 		{
-			LOG.log(Level.SEVERE, "PhantomSaveTogether: storage state is unknown, reloading " + player.getName(), unknown);
-			PhantomStoreSafety.freeze(player);
+			LOG.log(Level.SEVERE, "PhantomSaveTogether: storage state of " + player.getName() + " is unknown.", unknown);
 			return false;
 		}
 	}

@@ -17,6 +17,8 @@ import org.l2jmobius.gameserver.data.xml.MapRegionData;
 import org.l2jmobius.gameserver.entity.WorldObject;
 import org.l2jmobius.gameserver.entity.actor.Npc;
 import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.managers.phantom.PhantomMarketDeals;
+import org.l2jmobius.gameserver.managers.phantom.PhantomPersons;
 import org.l2jmobius.gameserver.managers.phantom.PhantomRussianSpeech;
 import org.l2jmobius.gameserver.managers.phantom.PhantomTownChat;
 import org.l2jmobius.gameserver.taskmanagers.GameTimeTaskManager;
@@ -52,6 +54,11 @@ public class FakePlayerBrain
 	 */
 	public void ask(Player player, Npc npc, String channel, String message, Consumer<String> onReply, Runnable onFail)
 	{
+		// Торговец отвечает о своей лавке сам: цену и остаток модель не знает.
+		if ("whisper".equals(channel) && PhantomMarketDeals.onWhisper(player, npc, message))
+		{
+			return;
+		}
 		// В manageSay всех хроник обработчик отказа пуст. У обращения ко всем уже есть свой таймер и запасной ответ.
 		final Runnable fallback = "say".equals(channel) ? PhantomTownChat.namedFallback(player, npc, message, onReply) : onFail;
 		post(buildRequest(player, npc, "call".equals(channel) ? "say" : channel, message), onReply, fallback, false);
@@ -88,7 +95,7 @@ public class FakePlayerBrain
 		final HttpRequest request;
 		try
 		{
-			final String body = withLanguage(PhantomHuntersConfig.HUNTER_SLANG ? PhantomRussianSpeech.enrichRequest(json) : json);
+			final String body = withLanguage(PhantomPersons.enrich(PhantomHuntersConfig.HUNTER_SLANG ? PhantomRussianSpeech.enrichRequest(json) : json));
 			request = HttpRequest.newBuilder(URI.create(FakePlayersConfig.FAKE_PLAYER_BRAIN_URL + "/chat")).timeout(Duration.ofSeconds(timeoutSeconds)).header("Content-Type", "application/json; charset=utf-8").POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8)).build();
 		}
 		catch (Exception e)

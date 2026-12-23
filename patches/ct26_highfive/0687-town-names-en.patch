@@ -1,0 +1,28 @@
+diff --git a/dist/game/data/scripts/custom/L2HubTownFakes/L2HubTownFakes.java b/dist/game/data/scripts/custom/L2HubTownFakes/L2HubTownFakes.java
+--- a/dist/game/data/scripts/custom/L2HubTownFakes/L2HubTownFakes.java
++++ b/dist/game/data/scripts/custom/L2HubTownFakes/L2HubTownFakes.java
+@@ -40,6 +40,7 @@
+ import org.w3c.dom.Element;
+ import org.w3c.dom.Node;
+ 
++import org.l2jmobius.gameserver.managers.phantom.PhantomTownNames;
+ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.commons.util.Rnd;
+ import org.l2jmobius.gameserver.config.custom.FakePlayersConfig;
+@@ -227,7 +228,7 @@
+ 		Fake(Element el, Town town)
+ 		{
+ 			npcId = Integer.parseInt(el.getAttribute("npcId"));
+-			name = el.getAttribute("name");
++			name = PhantomTownNames.of(el.getAttribute("name"));
+ 			role = el.getAttribute("role");
+ 			cls = el.getAttribute("cls");
+ 			store = el.getAttribute("store");
+@@ -516,6 +517,7 @@
+ 			fake.spawn.stopRespawn();
+ 			SpawnTable.getInstance().addSpawn(fake.spawn);
+ 			fake.npc = fake.spawn.doSpawn(false);
++			PhantomTownNames.rename(fake.npc, fake.name);
+ 		}
+ 		catch (Exception e)
+ 		{

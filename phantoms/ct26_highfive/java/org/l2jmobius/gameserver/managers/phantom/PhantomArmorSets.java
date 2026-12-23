@@ -1,5 +1,6 @@
 package org.l2jmobius.gameserver.managers.phantom;
 
+import org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig;
 import org.l2jmobius.gameserver.data.holders.ArmorSet;
 import org.l2jmobius.gameserver.data.xml.ArmorSetData;
 import org.l2jmobius.gameserver.data.xml.ItemData;
@@ -26,9 +27,10 @@ final class PhantomArmorSets
 		return ((set == null) || set.getSkills().isEmpty()) ? null : set;
 	}
 
-	private static boolean protectedItem(Player player, Item item)
+	private static boolean protectedItem(Player player, Item item, Item next)
 	{
-		return (item != null) && (item.isAugmented() || (item.getElementals() != null) || (item.getEnchantLevel() > 0) || PhantomClanStock.isLoan(player, item));
+		return PhantomHuntersConfig.HUNTER_GEAR_UPGRADES ? PhantomEquipment.keeps(player, item, next.getTemplate())
+			: (item != null) && (item.isAugmented() || (item.getElementals() != null) || (item.getEnchantLevel() > 0) || PhantomClanStock.isLoan(player, item));
 	}
 
 	private static int id(Player player, int slot)
@@ -79,7 +81,7 @@ final class PhantomArmorSets
 	{
 		final ItemTemplate drop = next.getTemplate();
 		final int grade = drop.getCrystalType().getLevel();
-		if (next.isShadowItem() || next.isTimeLimitedItem() || PhantomHunterOutfit.blockedSlot(player, slot) || protectedItem(player, current)
+		if (next.isShadowItem() || next.isTimeLimitedItem() || PhantomHunterOutfit.blockedSlot(player, slot) || protectedItem(player, current, next)
 			|| (grade < PhantomHunterOutfit.wornGrade(current)) || ((current != null) && (current.getId() == next.getId()))
 			|| !drop.checkCondition(player, player, false))
 		{
@@ -124,7 +126,7 @@ final class PhantomArmorSets
 				return 0;
 			}
 			final Item legs = player.getInventory().getPaperdollItem(Inventory.PAPERDOLL_LEGS);
-			if ((drop.getBodyPart() == BodyPart.FULL_ARMOR) && (protectedItem(player, legs) || (PhantomHunterOutfit.wornGrade(legs) > grade)))
+			if ((drop.getBodyPart() == BodyPart.FULL_ARMOR) && (protectedItem(player, legs, next) || (PhantomHunterOutfit.wornGrade(legs) > grade)))
 			{
 				return 0;
 			}

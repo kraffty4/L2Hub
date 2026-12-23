@@ -258,6 +258,7 @@ public class PhantomNeighbors
 			}
 
 			PhantomRelations.getInstance().record(hunter, other, Kind.CONTESTED);
+			PhantomQuarrels.getInstance().about(hunter, other, Kind.CONTESTED, target.getName(), 0);
 			if (!otherHunter)
 			{
 				// «Разум 2.0», шаг 6: у охотника в фокусе это ещё и событие SAME_MOB для стратега.

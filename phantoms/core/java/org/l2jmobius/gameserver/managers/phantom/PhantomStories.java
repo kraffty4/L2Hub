@@ -184,6 +184,7 @@ final class PhantomStories
 		final String why = reason(kind, en);
 		final String text = count > 1 ? (en ? "Another quarrel: " + names + ", " + why + " (" + count + " so far)" : "Снова ссора: " + names + " — " + why + " (уже " + count + "-я)") : (en ? "Quarrel: " + names + ", " + why : "Ссора: " + names + " — " + why);
 		PhantomNews.post("quarrel", text, hunter.getName(), hunter);
+		PhantomLegends.quarrel(hunter, other, count, text);
 		LOGGER.info(PhantomStories.class.getSimpleName() + ": " + text + ".");
 		if (Rnd.get(100) < SHOUT_CHANCE)
 		{

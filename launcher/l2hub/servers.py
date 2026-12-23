@@ -11,6 +11,7 @@ import logging
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import time
@@ -81,7 +82,8 @@ def geodata_dir(p: dict) -> Path:
         m = re.search(rf"^\s*{re.escape(spec[1])}\s*=[ \t]*(.*?)\s*$", f.read_text(encoding="utf-8", errors="replace"), re.MULTILINE) if f.is_file() else None
         value = Path((m[1] if m and m[1] else spec[2]))
         return value if value.is_absolute() else catalog.server_dir(p) / "game" / value
-    return catalog.server_dir(p) / "game" / "data" / "geodata"
+    # Геодата у миров одной хроники общая (worlds.py): наборы, замок и смена — всегда в папке сборки.
+    return catalog.server_dir(catalog.base_profile(p)) / "game" / "data" / "geodata"
 
 
 def part_exe(p: dict, part: str) -> Path:
@@ -267,6 +269,30 @@ def our_db_running() -> bool:
     return db_running() and foreign_db(cached=True) is None
 
 
+def db_silent(port: int = 3306, timeout: float = 3) -> bool:
+    """Порт принимает соединение, но это не база: MySQL и MariaDB первыми шлют пакет приветствия (или отказ), а программа,
+    которая молчит, держала бы mariadb-dump до его таймаута в 10 минут. Не соединиться вовсе — False: ошибку назовёт клиент."""
+    try:
+        s = socket.create_connection(("127.0.0.1", port), timeout=timeout)
+    except OSError:
+        return False
+    deadline = time.monotonic() + timeout
+    data = b""
+    with s:
+        try:
+            while len(data) < 5:  # 3 байта длины, номер пакета, вид: 10 — приветствие, 255 — отказ
+                s.settimeout(max(0.05, deadline - time.monotonic()))
+                part = s.recv(5 - len(data))
+                if not part:
+                    return False
+                data += part
+        except TimeoutError:
+            return True
+        except OSError:
+            return False
+    return data[4] not in (0x0A, 0xFF)
+
+
 def db_ready(p: dict) -> bool:
     """База профиля работает и её можно спрашивать: своя у сборки или наша MariaDB. На чужой базе — False: для чтения
     в окне это то же, что выключенная (запись и запуск отказывают с объяснением — require_our_db)."""
@@ -418,7 +444,7 @@ def foreign_db_error(h: dict, port: int = 3306) -> str:
     """Отказ запуска и установки, когда порт нашей MariaDB держит чужая база (foreign_db)."""
     return (f"Порт базы {port} занят: {db_holder_text(h)}. L2Hub при занятом порте свою MariaDB не запускает, а на чужой базе "
             "сервер работать не будет. Останови ту базу или службу (MySQL, XAMPP, OpenServer и т. п.) и запусти снова. "
-            "Если мир уже работал на той базе, сначала сделай бэкап («Сервис» → «Бэкапы базы»), потом останови ту базу и откати этот бэкап.")
+            "Если мир уже работал на той базе, сначала сделай бэкап (вкладка «Бэкапы» → «Сделать бэкап»), потом останови ту базу и откати этот бэкап.")
 
 
 def require_our_db(port: int = 3306) -> None:
@@ -484,6 +510,11 @@ def start_db(p: dict | None = None, note=None) -> None:
     fix_my_ini()
     proc = _hidden_console([paths.MARIA_BIN / "mariadbd.exe", f"--defaults-file={paths.DB_DIR / 'my.ini'}"], paths.DB_DIR)
     _wait_start("db", 3306, paths.DB_DIR / "*.err", lambda: proc.poll() is None, note)
+
+
+def db_users() -> list[str]:
+    """Миры на нашей MariaDB, у которых сейчас работает логин или гейм."""
+    return [p["id"] for p in catalog.load_profiles().values() if not own_db(p) and any(part_process(p, part) for part in ("login", "game"))]
 
 
 def stop_db(p: dict | None = None) -> None:
@@ -641,9 +672,13 @@ def account_companion_pilot(p: dict) -> bool:
 
 
 def start_part(p: dict, part: str, note=None) -> int:
-    from . import geosets, world_changes
-    if part in ("login", "game") and (reason := world_changes.start_blocker(p)):
+    from . import geosets, world_changes, worlds
+    if part in ("login", "game") and (reason := world_changes.start_blocker(p) or worlds.start_blocker(p)):
         raise RuntimeError(reason)
+    if part in ("login", "game") and not part_process(p, part):
+        if not own_db(p) and worlds.working():
+            raise RuntimeError("Идёт работа с мирами: копия, сохранение или восстановление. Дождись её конца.")
+        worlds.prepare(p)
     if part in ("login", "game") and geosets.declared(p):
         with geosets.start_guard(p):
             return _start_part(p, part, note)

@@ -778,7 +778,7 @@ public final class PhantomMentors
 			check(failed, "shots given", (shotId <= 0) || (count(novice, shotId) > shotsBefore), "shot " + shotId + ", before " + shotsBefore + ", now " + count(novice, shotId));
 			if ((template != null) && (template.getRole() == PhantomTemplate.Role.BUFFER))
 			{
-				check(failed, "buffed", PhantomSupport.buffsFrom(teacher, novice) > 0, "buffs from the mentor " + PhantomSupport.buffsFrom(teacher, novice));
+				check(failed, "buffed", !PhantomSupport.buffsFrom(teacher, novice).isEmpty(), "buffs from the mentor " + PhantomSupport.buffsFrom(teacher, novice).size());
 			}
 			final boolean together = teacher.isInParty() && (teacher.getParty() == novice.getParty());
 			check(failed, "in a party, the novice leads", together && teacher.getParty().isLeader(novice), "party " + together);

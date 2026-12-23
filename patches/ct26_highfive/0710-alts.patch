@@ -1,0 +1,259 @@
+L2Hub: настоящий герой под ИИ (docs/PHANTOMS.md, 4.198)
+
+diff --git a/java/org/l2jmobius/gameserver/Shutdown.java b/java/org/l2jmobius/gameserver/Shutdown.java
+index 91eeb0c..bbb0236 100644
+--- a/java/org/l2jmobius/gameserver/Shutdown.java
++++ b/java/org/l2jmobius/gameserver/Shutdown.java
+@@ -560,6 +560,8 @@ public class Shutdown extends Thread
+ 	 */
+ 	private void disconnectAllCharacters()
+ 	{
++		// L2Hub: героев под ИИ — раньше всех, со сверкой (docs/PHANTOMS.md, 4.198).
++		org.l2jmobius.gameserver.managers.phantom.PhantomAlts.shutdown();
+ 		for (Player player : World.getPlayers())
+ 		{
+ 			Disconnection.of(player).storeAndDeleteWith(ServerClose.STATIC_PACKET);
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+index 4a009bb..a2e3cba 100644
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -5431,7 +5431,12 @@ public class Player extends Playable
+ 				final boolean insideSiegeZone = isInsideZone(ZoneId.SIEGE);
+ 				if ((pk == null) || !pk.isCursedWeaponEquipped())
+ 				{
+-					onDieDropItem(killer); // Check if any item should be dropped.
++					// L2Hub: героя вёл ИИ — хозяин за чужую ошибку не платит ни вещами, ни опытом (docs/PHANTOMS.md, 4.198).
++					final boolean driven = org.l2jmobius.gameserver.managers.phantom.PhantomAlts.isDriven(this);
++					if (!driven)
++					{
++						onDieDropItem(killer); // Check if any item should be dropped.
++					}
+ 					if (!insidePvpZone && !insideSiegeZone)
+ 					{
+ 						if ((pk != null) && (pk.getClan() != null) && (getClan() != null) && !isAcademyMember() && !(pk.isAcademyMember()))
+@@ -5457,7 +5462,7 @@ public class Player extends Playable
+ 					}
+ 					
+ 					// Should not penalize player when lucky, in a non siege PvP zone, has advent blessing or is in an event.
+-					if (PlayerConfig.PLAYER_DELEVEL && !isLucky() && (insideSiegeZone || !insidePvpZone) && !_nevitSystem.isAdventBlessingActive() && !isOnEvent())
++					if (!driven && PlayerConfig.PLAYER_DELEVEL && !isLucky() && (insideSiegeZone || !insidePvpZone) && !_nevitSystem.isAdventBlessingActive() && !isOnEvent())
+ 					{
+ 						calculateDeathExpPenalty(killer, isAtWarWith(pk));
+ 					}
+@@ -5494,7 +5499,10 @@ public class Player extends Playable
+ 		}
+ 		
+ 		// calculate death penalty buff
+-		calculateDeathPenaltyBuffLevel(killer);
++		if (!org.l2jmobius.gameserver.managers.phantom.PhantomAlts.isDriven(this))
++		{
++			calculateDeathPenaltyBuffLevel(killer);
++		}
+ 		
+ 		if (hasSummon())
+ 		{
+@@ -7728,7 +7736,9 @@ public class Player extends Playable
+ 			ps.setInt(9, _appearance.getHairStyle());
+ 			ps.setInt(10, _appearance.getHairColor());
+ 			ps.setInt(11, _appearance.isFemale() ? 1 : 0);
+-			ps.setInt(12, getHeading());
++			// L2Hub: пока героя ведёт ИИ, в базе лежит место, где его оставил хозяин (docs/PHANTOMS.md, 4.198).
++			final Location altOrigin = org.l2jmobius.gameserver.managers.phantom.PhantomAlts.origin(this);
++			ps.setInt(12, altOrigin != null ? altOrigin.getHeading() : getHeading());
+ 			// L2Hub: в базе оставляем точку, откуда персонажа забрали на арену.
+ 			// Берём все координаты разом, чтобы выход не обнулил часть точки во время сохранения.
+ 			final int lastX;
+@@ -7741,9 +7751,9 @@ public class Player extends Playable
+ 				lastZ = _lastLoc.getZ();
+ 			}
+ 			final boolean returnToOrigin = _observerMode || (_inOlympiadMode && ((lastX != 0) || (lastY != 0)));
+-			ps.setInt(13, returnToOrigin ? lastX : getX());
+-			ps.setInt(14, returnToOrigin ? lastY : getY());
+-			ps.setInt(15, returnToOrigin ? lastZ : getZ());
++			ps.setInt(13, altOrigin != null ? altOrigin.getX() : returnToOrigin ? lastX : getX());
++			ps.setInt(14, altOrigin != null ? altOrigin.getY() : returnToOrigin ? lastY : getY());
++			ps.setInt(15, altOrigin != null ? altOrigin.getZ() : returnToOrigin ? lastZ : getZ());
+ 			ps.setLong(16, exp);
+ 			ps.setLong(17, _expBeforeDeath);
+ 			ps.setLong(18, sp);
+@@ -7758,7 +7768,8 @@ public class Player extends Playable
+ 			ps.setString(27, getTitle());
+ 			ps.setInt(28, _appearance.getTitleColor());
+ 			ps.setInt(29, getAccessLevel().getLevel());
+-			ps.setInt(30, isOnlineInt());
++			// L2Hub: 2 — в мире без клиента, как автономная лавка.
++			ps.setInt(30, org.l2jmobius.gameserver.managers.phantom.PhantomAlts.isDriven(this) ? 2 : isOnlineInt());
+ 			ps.setInt(31, _isIn7sDungeon ? 1 : 0);
+ 			ps.setInt(32, _clanPrivileges.getMask());
+ 			ps.setInt(33, _wantsPeace);
+diff --git a/java/org/l2jmobius/gameserver/network/Disconnection.java b/java/org/l2jmobius/gameserver/network/Disconnection.java
+index 49620f6..71b9019 100644
+--- a/java/org/l2jmobius/gameserver/network/Disconnection.java
++++ b/java/org/l2jmobius/gameserver/network/Disconnection.java
+@@ -55,6 +55,8 @@ public class Disconnection
+ 		// Stop player tasks.
+ 		if (_player != null)
+ 		{
++			// L2Hub: пока выходящий не записан, под ИИ его не позвать (docs/PHANTOMS.md, 4.198).
++			org.l2jmobius.gameserver.managers.phantom.PhantomAlts.leaving(_player);
+ 			_player.stopAllTasks();
+ 		}
+ 		
+@@ -109,6 +111,7 @@ public class Disconnection
+ 	 */
+ 	public void storeAndDelete()
+ 	{
++		org.l2jmobius.gameserver.managers.phantom.PhantomAlts.leaving(_player);
+ 		try
+ 		{
+ 			if (_player != null)
+@@ -131,6 +134,10 @@ public class Disconnection
+ 		{
+ 			LOGGER.warning(getClass().getSimpleName() + ": Problem with storeAndDelete: " + e.getMessage());
+ 		}
++		finally
++		{
++			org.l2jmobius.gameserver.managers.phantom.PhantomAlts.left(_player);
++		}
+ 	}
+ 	
+ 	/**
+diff --git a/java/org/l2jmobius/gameserver/network/GameClient.java b/java/org/l2jmobius/gameserver/network/GameClient.java
+index fb7329a..2e7b6b5 100644
+--- a/java/org/l2jmobius/gameserver/network/GameClient.java
++++ b/java/org/l2jmobius/gameserver/network/GameClient.java
+@@ -92,7 +92,8 @@ public class GameClient extends Client<org.l2jmobius.commons.network.Connection<
+ 	{
+ 		LOGGER_ACCOUNTING.finer("Client disconnected: " + this);
+ 		LoginServerThread.getInstance().sendLogout(_accountName);
+-		if ((_player == null) || !_player.isInOfflineMode())
++		// L2Hub: связь оборвалась на экране загрузки героя, которого ещё ведёт ИИ, — он остаётся в мире (docs/PHANTOMS.md, 4.198).
++		if (!org.l2jmobius.gameserver.managers.phantom.PhantomAlts.lost(this) && ((_player == null) || !_player.isInOfflineMode()))
+ 		{
+ 			Disconnection.of(this).onDisconnection();
+ 		}
+@@ -257,7 +258,8 @@ public class GameClient extends Client<org.l2jmobius.commons.network.Connection<
+ 	public byte markToDeleteChar(int characterSlot)
+ 	{
+ 		final int objectId = getObjectIdForSlot(characterSlot);
+-		if (objectId < 0)
++		// L2Hub: героя, которого ведёт ИИ, сперва записать и убрать из мира (docs/PHANTOMS.md, 4.198).
++		if ((objectId < 0) || !org.l2jmobius.gameserver.managers.phantom.PhantomAlts.release(objectId))
+ 		{
+ 			return -1;
+ 		}
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/CharacterSelect.java b/java/org/l2jmobius/gameserver/network/clientpackets/CharacterSelect.java
+index 37ff34f..aa9a148 100644
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/CharacterSelect.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/CharacterSelect.java
+@@ -112,6 +112,17 @@ public class CharacterSelect extends ClientPacket
+ 						return;
+ 					}
+ 					
++					// L2Hub: героя может вести ИИ (docs/PHANTOMS.md, 4.198) — сперва закончить и записать.
++					if (org.l2jmobius.gameserver.managers.phantom.PhantomAlts.comesBack(client, info.getObjectId()))
++					{
++						return;
++					}
++					
++					if (!org.l2jmobius.gameserver.managers.phantom.PhantomAlts.beginLogin(client, info.getObjectId()))
++					{
++						return;
++					}
++					
+ 					// Disconnect offline trader.
+ 					final Player player = World.getPlayer(info.getObjectId());
+ 					if (player != null)
+@@ -229,6 +240,12 @@ public class CharacterSelect extends ClientPacket
+ 			}
+ 			finally
+ 			{
++				final CharacterInfoHolder chosen = client.getCharSelection(_charSlot);
++				if (chosen != null)
++				{
++					org.l2jmobius.gameserver.managers.phantom.PhantomAlts.endLogin(client, chosen.getObjectId());
++				}
++				
+ 				client.getPlayerLock().unlock();
+ 			}
+ 			
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java b/java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java
+index c437e18..a86ec29 100644
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java
+@@ -177,6 +177,12 @@ public class EnterWorld extends ClientPacket
+ 		LoginServerThread.getInstance().sendClientTracert(player.getAccountName(), adress);
+ 		client.setClientTracert(_tracert);
+ 		
++		// L2Hub: герой уже в мире под ИИ — принять управление на месте (docs/PHANTOMS.md, 4.198).
++		if (org.l2jmobius.gameserver.managers.phantom.PhantomAlts.entered(client))
++		{
++			return;
++		}
++		
+ 		player.sendPacket(new UserInfo(player));
+ 		
+ 		// Restore to instanced area if enabled.
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/Logout.java b/java/org/l2jmobius/gameserver/network/clientpackets/Logout.java
+index 6b2c026..0c9b50c 100644
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/Logout.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/Logout.java
+@@ -66,6 +66,13 @@ public class Logout extends ClientPacket
+ 			return;
+ 		}
+ 		
++		// L2Hub: спросить, что делать с героем без хозяина; второе нажатие проходит (docs/PHANTOMS.md, 4.198).
++		if (org.l2jmobius.gameserver.managers.phantom.PhantomAlts.asks(player, false))
++		{
++			player.sendPacket(ActionFailed.STATIC_PACKET);
++			return;
++		}
++		
+ 		// Remove player from boss zone.
+ 		player.removeFromBossZone();
+ 		
+@@ -96,7 +103,11 @@ public class Logout extends ClientPacket
+ 			}
+ 		}
+ 		
+-		if (OfflineTraderTable.getInstance().enteredOfflineMode(player))
++		if (org.l2jmobius.gameserver.managers.phantom.PhantomAlts.stays(client, player))
++		{
++			client.close(LeaveWorld.STATIC_PACKET);
++		}
++		else if (OfflineTraderTable.getInstance().enteredOfflineMode(player))
+ 		{
+ 			LOGGER_ACCOUNTING.info("Entered offline mode, " + client);
+ 		}
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestRestart.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestRestart.java
+index b4fe328..7092ec8 100644
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestRestart.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestRestart.java
+@@ -121,6 +121,14 @@ public class RequestRestart extends ClientPacket
+ 			return;
+ 		}
+ 		
++		// L2Hub: спросить, что делать с героем без хозяина; второе нажатие проходит (docs/PHANTOMS.md, 4.198).
++		if (org.l2jmobius.gameserver.managers.phantom.PhantomAlts.asks(player, true))
++		{
++			player.sendPacket(RestartResponse.valueOf(false));
++			player.sendPacket(ActionFailed.STATIC_PACKET);
++			return;
++		}
++		
+ 		// Remove player from boss zone.
+ 		player.removeFromBossZone();
+ 		
+@@ -152,7 +160,11 @@ public class RequestRestart extends ClientPacket
+ 		}
+ 		
+ 		final GameClient client = getClient();
+-		if (OfflineTraderTable.getInstance().enteredOfflineMode(player))
++		if (org.l2jmobius.gameserver.managers.phantom.PhantomAlts.stays(client, player))
++		{
++			LOGGER_ACCOUNTING.info("Stays in the world, " + client);
++		}
++		else if (OfflineTraderTable.getInstance().enteredOfflineMode(player))
+ 		{
+ 			LOGGER_ACCOUNTING.info("Entered offline mode, " + client);
+ 		}

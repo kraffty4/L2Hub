@@ -68,7 +68,7 @@ final class X10Contracts
 
 	private static boolean eligible(Player player)
 	{
-		return X10World.contractsEnabled() && (player != null) && !PhantomManager.getInstance().isPhantom(player);
+		return X10World.contractsEnabled() && (player != null) && !PhantomManager.isPhantomAccount(player);
 	}
 
 	private static boolean unlocked(Player player, boolean weekly)

@@ -1,5 +1,8 @@
 """Запись подтверждённого черновика High Five и восстановление оригиналов.
 
+Конструктор и страница «Пресеты» пишут в один журнал last.json: сверху последнее применение, под ним в previous — прежние.
+Откат снимает их по одному, пока файлы те же, что записал лаунчер.
+
 Пути задаёт только каталог. От окна приходят значения полей и номер сравнения.
 Подготовка и подтверждение идут под общим замком конфигов и запуска (Api).
 """
@@ -17,6 +20,8 @@ from xml.etree import ElementTree
 from . import catalog, configs, live_presets, modes, paths, servers, world_recipes
 
 STALE = "Файлы или состав настроек изменились. Обнови сравнение."
+KEEP = 20  # столько последних применений можно откатить по очереди, копии файлов остаются все
+LIVE_FILE = "PhantomHunters.ini"  # сервер перечитывает его на ходу: пресеты поведения меняются и при запущенном мире
 DAMAGED = "Не удалось проверить журнал или резервную копию конструктора. Запись отменена."
 
 
@@ -85,7 +90,7 @@ def _record(p, journal, phase):
     if path.is_symlink():
         raise ValueError(DAMAGED)
     record = dict(journal, phase=phase)
-    if phase != "pending":
+    if phase in ("restored", "forgotten"):
         record.pop("previous", None)
     configs._replace_config(path, _encode(record), create=True)
 
@@ -141,7 +146,8 @@ def _rollback_info(p, data, allowed, files):
     data["journalPath"] = str(path)
     data["backupPath"] = str(root / journal["id"])
     pending = journal["phase"] == "pending"
-    info = {"id": journal["id"], "when": when.strftime("%d.%m.%Y %H:%M:%S"), "pending": pending}
+    info = {"id": journal["id"], "when": when.strftime("%d.%m.%Y %H:%M:%S"), "pending": pending,
+            "source": "live" if journal.get("source") == "live" else "builder", "steps": _steps(journal, files)}
     if pending:
         states = {}
         for rel, checks in journal["files"].items():
@@ -156,6 +162,19 @@ def _rollback_info(p, data, allowed, files):
         data["rollbackError"] = str(exc) if isinstance(exc, ValueError) else "Не удалось прочитать файлы для отката."
     data["rollback"] = info
     return journal
+
+
+def _steps(journal, files):
+    """Сколько применений подряд можно откатить: файлы после отката каждого должны совпасть с записью предыдущего."""
+    state, count = dict(files), 0
+    while isinstance(journal, dict) and isinstance(journal.get("files"), dict):
+        checks = journal["files"]
+        if not all(isinstance(c, dict) and rel in state and state[rel] == c.get("after") for rel, c in checks.items()):
+            break
+        state.update({rel: c.get("before") for rel, c in checks.items()})
+        count += 1
+        journal = journal.get("previous")
+    return count
 
 
 def annotate(p, data):
@@ -176,10 +195,17 @@ def _check_stopped(p):
         raise ValueError("Сначала останови игровой сервер. Черновик можно сохранить отдельно.")
 
 
-def _snapshot(p, revision):
+def _is_live(journal):
+    """Применение пресета поведения: только файл, который работающий сервер перечитает сам."""
+    return (journal.get("source") == "live" and isinstance(journal.get("files"), dict)
+            and all(rel.rsplit("/", 1)[-1] == LIVE_FILE for rel in journal["files"]))
+
+
+def _snapshot(p, revision, live=False):
     if (p.get("chronicle") or p["id"]) != "ct26_highfive" or modes.supported(p):
         raise ValueError("Конструктор доступен только для High Five.")
-    _check_stopped(p)
+    if not live:
+        _check_stopped(p)
     switches = modes.switches(p)
     state = {"ok": True, "switches": switches, "rates": modes.rates_now(p),
              "livePresets": live_presets.describe(p, switches)}
@@ -189,24 +215,32 @@ def _snapshot(p, revision):
     annotate(p, data)
     if data.get("blocked"):
         raise ValueError(DAMAGED)
-    if revision != data["revision"]:
+    if revision is not None and revision != data["revision"]:
         raise ValueError(STALE)
     return data, {s["id"]: s for s in switches}
 
 
+def _number(field, v):
+    """Число поля: рейт — 0,1–1000 с точностью до сотых, у поля со своими границами (темп мира) — они."""
+    low, high, step = field.get("min", 0.1), field.get("max", 1000), field.get("step", 0.01)
+    return low <= v <= high and abs(v / step - round(v / step)) <= 1e-5
+
+
 def _delta(data, values):
     current = data["current"]
-    if not isinstance(values, dict) or current.keys() != values.keys():
+    if not isinstance(values, dict) or not current.keys() <= values.keys() <= current.keys() | set(data["mixed"]):
         raise ValueError(STALE)
     changes = []
-    for k, old in current.items():
-        v = values[k]
+    for k, v in values.items():
+        # Рейт с разными значениями в группе: прежние — по ключам, новое — одно на всю группу.
+        old = current[k] if k in current else data["fields"][k]["parts"]
         if isinstance(old, bool):
             if type(v) is not bool:
                 raise ValueError("Недопустимое значение переключателя.")
-        elif (type(v) not in (int, float) or not math.isfinite(v)
-              or (v != old and (not 0.1 <= v <= 1000 or abs(v * 100 - round(v * 100)) > 1e-7))):
-            raise ValueError("Введи число от 0,1 до 1000 с точностью до сотых.")
+        elif type(v) not in (int, float) or not math.isfinite(v) or (v != old and not _number(data["fields"][k], v)):
+            f = data["fields"][k]
+            raise ValueError(f"Введи целое число от {f['min']} до {f['max']}." if "min" in f
+                             else "Введи число от 0,1 до 1000 с точностью до сотых.")
         if v != old:
             changes.append({"id": k, "before": old, "after": v})
     return changes
@@ -226,9 +260,10 @@ def _prepare(p, data, switches, changes):
         for key in field["parts"]:
             raw = str(value) if isinstance(value, bool) else f"{value:.2f}".rstrip("0").rstrip(".")
             if key == "DropAmountMultiplierByItemId (57)":
+                was = field["parts"][key]
                 key = "DropAmountMultiplierByItemId"
                 old = world_recipes.item_rates(p, field["file"])
-                if old is None or world_recipes._multiplier(old, True) != change["before"]:
+                if old is None or world_recipes._multiplier(old, True) != was:
                     raise ValueError(STALE)
                 raw = modes._adena(old, raw)
             edits.append({"part": "game", "file": field["file"], "key": key, "value": raw})
@@ -257,6 +292,7 @@ class Plan:
     changes: list
     files: dict[str, tuple[bytes, bytes]]
     token: str
+    live: bool = False  # пресет поведения или его откат: останавливать игровой сервер не нужно
 
     def summary(self):
         return {"token": self.token, "changes": self.changes, "files": list(self.files), "action": self.action}
@@ -286,7 +322,8 @@ def _originals(p, journal, allowed):
 
 
 def preview(p, revision, action, values):
-    data, switches = _snapshot(p, revision)
+    live = action == "restore" and _is_live(_journal(p) or {})
+    data, switches = _snapshot(p, revision, live)
     rollback = data.get("rollback")
     if action == "forget" and rollback and rollback["pending"]:
         files, changes = {}, []
@@ -305,14 +342,24 @@ def preview(p, revision, action, values):
         files = _prepare(p, data, switches, changes)
     else:
         raise ValueError(STALE)
-    return Plan(p["id"], revision, action, changes, files, secrets.token_hex(16))
+    return Plan(p["id"], revision, action, changes, files, secrets.token_hex(16), live)
+
+
+def apply_live(p, delta):
+    """Пресет страницы «Пресеты»: разницу уже подтвердили, запись и откат — те же, что у конструктора."""
+    data, switches = _snapshot(p, None, live=True)
+    if data.get("rollback", {}).get("pending"):
+        raise ValueError("Сначала заверши восстановление после прерванной записи.")
+    changes = [{"id": k, "before": data["current"][k], "after": on} for k, on in delta.items()]
+    plan = Plan(p["id"], data["revision"], "apply", changes, _prepare(p, data, switches, changes), "", True)
+    return commit(p, plan)
 
 
 def _backup(p, plan):
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(8)
     folder = _root(p) / stamp
     folder.mkdir(parents=True)
-    journal = {"profile": p["id"], "id": stamp, "files": {},
+    journal = {"profile": p["id"], "id": stamp, "source": "live" if plan.live else "builder", "files": {},
                "server": _hash(os.fsencode(catalog.server_dir(p).resolve()))}
     for rel, (old, new) in plan.files.items():
         copy = folder / rel
@@ -324,6 +371,17 @@ def _backup(p, plan):
         if copy.read_bytes() != old:
             raise ValueError(DAMAGED)
         journal["files"][rel] = {"before": _hash(old), "after": _hash(new)}
+    return journal
+
+
+def _previous(journal):
+    """Прежние применения под новым, самые старые сверх KEEP отбрасываются."""
+    node = journal
+    for _ in range(KEEP - 2):
+        if not isinstance(node.get("previous"), dict):
+            return journal
+        node = node["previous"]
+    node.pop("previous", None)
     return journal
 
 
@@ -358,7 +416,8 @@ def _compensate(plan, allowed, attempted):
 
 def commit(p, plan):
     """Повторное чтение перед записью. last.json меняется атомарно, pending переживает перезапуск."""
-    data, switches = _snapshot(p, plan.revision)
+    data, switches = _snapshot(p, plan.revision, plan.live)
+    check_stopped = (lambda _p: None) if plan.live else _check_stopped
     allowed = _files(p, data)
     if plan.profile != p["id"] or not plan.files.keys() <= allowed.keys():
         raise ValueError(STALE)
@@ -372,7 +431,7 @@ def commit(p, plan):
         journal = _journal(p)
         if not journal or journal["phase"] not in ("ready", "pending") or _originals(p, journal, allowed) != plan.files:
             raise ValueError(STALE)
-        _check_stopped(p)
+        check_stopped(p)
         _record(p, journal, "pending")
         _write(plan.files, allowed)
         _finish_recovery(p, journal, allowed)
@@ -383,8 +442,8 @@ def commit(p, plan):
             raise ValueError(STALE)
         journal = _backup(p, plan)
         if data.get("rollback"):
-            journal["previous"] = _journal(p)
-        _check_stopped(p)
+            journal["previous"] = _previous(_journal(p))
+        check_stopped(p)
         _record(p, journal, "pending")
         attempted = set()
         try:

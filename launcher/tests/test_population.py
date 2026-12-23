@@ -2,12 +2,14 @@
 
 import json
 import sqlite3
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from l2hub import brain, population
+from l2hub import brain, population, servers
+from tests.test_clan_recruit_result import JAVA, java_command
 
 
 def nodes(*rows):
@@ -169,6 +171,14 @@ class VariablesCheck(unittest.TestCase):
         self.assertEqual(after["L2HubTwinks"], "Tinkerbolt:TinkerboltShop;Vovan:VovanMule;Longestnameever1:LongestnameevAlt")
         self.assertEqual(twins, {"KuzyaShop": "TinkerboltShop", "FreyaAlt": "LongestnameevAlt"})
 
+    def test_two_heroes_stay_one_person(self):
+        """Запись «один человек — два героя» переезжает целиком: и ключ, и второй герой внутри."""
+        moved = {"Kuzya": "Tinkerbolt", "Freya": "Vovan", "Vovan": "Freya"}
+        after, _twins = population.plan_variables({"L2HubPerson_Kuzya": "3:Freya:1:0:120", "L2HubPerson_Vesna": "4:Vovan:0:-1:0", "L2HubPerson_Lone": "junk",
+                                                   "L2HubAbsenceTwin_Kuzya": "50"}, moved, set())
+        self.assertEqual(after, {"L2HubPerson_Tinkerbolt": "3:Vovan:1:0:120", "L2HubPerson_Vesna": "4:Freya:0:-1:0", "L2HubPerson_Lone": "junk",
+                                 "L2HubAbsenceTwin_Tinkerbolt": "50"})
+
     def test_twin_keeps_its_name_when_the_new_one_is_taken(self):
         after, twins = population.plan_variables({"L2HubTwinks": "Kuzya:KuzyaShop"}, {"Kuzya": "Tinkerbolt"}, {"tinkerboltshop"})
         self.assertEqual((after["L2HubTwinks"], twins), ("Tinkerbolt:KuzyaShop", {}))
@@ -221,6 +231,147 @@ class FilesCheck(unittest.TestCase):
             self.assertEqual(dict(db.execute("SELECT fpc, text FROM summaries")), {"Vovan": "старое", "Kuzya": "чужое"})
             self.assertEqual(db.execute("SELECT fpc FROM lessons").fetchall(), [("Vovan",)])
             db.close()
+
+
+BODIES = [dict(n, classes=c) for n, c in zip(nodes(("Vesna", "companion", "", "healer"), ("Kuzya", "hunter", "", ""), ("Vovan", "hunter", "", ""),
+                                                   ("Freya", "hunter", "", ""), ("Kama", "hunter", "", "")),
+                                             ("10,15,16,97", "53,56,57,118", "0,1,2,88", "25,26,27,103", "124,126,130,134"))]
+
+JAVA_BODIES = """
+package org.l2jmobius.gameserver.managers.phantom;
+
+import java.io.ByteArrayInputStream;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import javax.xml.parsers.DocumentBuilderFactory;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
+
+public class Probe
+{
+	private static String row(String name, String kind, String role, String female, String hair, String classes, String x, String gear)
+	{
+		return "<phantom name='" + name + "' kind='" + kind + "' role='" + role + "' female='" + female + "' face='1' hairStyle='" + hair + "' hairColor='2' classes='" + classes + "' social='" + x + "' x='" + x + "' y='0' z='0'><gear grade='" + gear + "'/><gear grade='S'/></phantom>";
+	}
+
+	public static void main(String[] args) throws Exception
+	{
+		final String xml = "<list>" + row("Kuzya", "hunter", "DAMAGE", "false", "0", "53,56,57,118", "1", "A1") + row("Vovan", "hunter", "TANK", "false", "3", "0,4,5,90", "2", "B1") + row("Freya", "hunter", "HEALER", "true", "6", "25,29,30,105", "3", "C1") + row("Vesna", "companion", "HEALER", "true", "6", "10,15,16,97", "4", "D1") + "</list>";
+		final Document document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(new ByteArrayInputStream(xml.getBytes("UTF-8")));
+		final Map<String, PhantomPopulation.Entry> entries = new LinkedHashMap<>();
+		entries.put("Kuzya", new PhantomPopulation.Entry("Tink", "", "Freya", "false", "40")); // класс Фреи, но мужчина
+		entries.put("Freya", new PhantomPopulation.Entry("Freya", "", "Kuzya", "", "")); // берёт исходное тело Кузи, а не новое
+		entries.put("Vovan", new PhantomPopulation.Entry("Vovan", "", "Vesna", "", "")); // напарник донором не бывает
+		System.out.println(PhantomPopulation.applyBodies(document, entries) + " " + PhantomPopulation.apply(document, entries));
+		final NodeList nodes = document.getElementsByTagName("phantom");
+		for (int i = 0; i < nodes.getLength(); i++)
+		{
+			final Element n = (Element) nodes.item(i);
+			final StringBuilder sb = new StringBuilder();
+			for (String a : new String[] {"name", "kind", "role", "female", "hairStyle", "classes", "social", "x", "startLevel"})
+			{
+				sb.append(n.getAttribute(a)).append('|');
+			}
+			System.out.println(sb + ((Element) n.getElementsByTagName("gear").item(0)).getAttribute("grade") + "|" + n.getElementsByTagName("gear").getLength());
+		}
+	}
+}
+"""
+
+
+class BodiesCheck(unittest.TestCase):
+    """Тело набора — только новой пешке: созданные остаются собой при любом наборе."""
+
+    def test_plan_accepts_only_safe_rows(self):
+        rows = {"Kuzya": {"body": {"like": "Freya", "female": False, "startLevel": 40}}, "Vovan": {"body": {"like": "Vesna", "female": True}},
+                "Freya": {"body": {"like": "Freya", "startLevel": 81}}, "Kama": {"body": {"female": False, "startLevel": "9"}},
+                "Vesna": {"body": {"like": "Kuzya"}}, "Ghost": {"body": {"like": "Kuzya"}}}
+        bodies, problems = population.plan_bodies(BODIES, rows)
+        self.assertEqual(bodies, {"Kuzya": {"like": "Freya", "female": False, "startLevel": 40}, "Vovan": {"female": True}})
+        self.assertEqual(sorted(x.split(":")[0] for x in problems), ["Freya", "Freya", "Kama", "Kama", "Vovan"])
+        # Пол донора-камаэля тоже не меняется: он задан классом.
+        self.assertEqual(population.plan_bodies(BODIES, {"Kuzya": {"body": {"like": "Kama", "female": False}}})[0], {"Kuzya": {"like": "Kama"}})
+
+    def test_builtin_packs_and_old_rows_have_no_bodies(self):
+        for pack in population.packs():
+            if pack["builtin"]:
+                self.assertFalse([k for k, row in pack["pawns"].items() if "body" in row], pack["id"])
+
+    def test_existing_pawn_keeps_its_body_under_any_pack(self):
+        first, second = {"Kuzya": {"like": "Freya"}, "Vovan": {"female": True}}, {"Kuzya": {"like": "Vovan"}, "Freya": {"startLevel": 40}}
+        settled = population.settle_bodies(first, {}, {"Vovan"})  # Vovan уже был в мире до набора
+        self.assertEqual(settled, {"Kuzya": {"like": "Freya"}})
+        self.assertEqual(population.settle_bodies(second, settled, {"Vovan", "Kuzya"}), {"Kuzya": {"like": "Freya"}, "Freya": {"startLevel": 40}})
+        self.assertEqual(population.settle_bodies({}, settled, {"Kuzya"}), settled)  # исходные имена вернули — тело прежнее
+        self.assertEqual(population.settle_bodies(second, settled, set())["Kuzya"], {"like": "Vovan"})  # мир начат заново
+
+    def test_sync_remembers_bodies_between_starts(self):
+        """Три запуска: пешка создаётся с телом набора, остаётся с ним под другим набором и без набора. База — заглушка."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            game = root / "server/game"
+            (game / "data").mkdir(parents=True)
+            (game / "data/L2HubPhantoms.xml").write_text("<list>" + "".join(
+                f'<phantom name="{n["name"]}" kind="{n["kind"]}" profile="{n["profile"]}" classes="{n["classes"]}" />' for n in BODIES) + "</list>", encoding="utf-8")
+            chars, tables = {7: "Vovan"}, {}
+
+            def query(_p, sql, **_kw):
+                return [["x"]] if any(t in sql.replace("LIKE '", "").replace("'", "").split() for t in tables) else []
+
+            def script(_p, sql, ragged=False):
+                if sql.startswith("SELECT charId"):
+                    return [[str(i), n] for i, n in chars.items()]
+                if "SELECT pop_key, body" in sql:
+                    return [[k, v] for k, v in tables[population.BODY_TABLE].items()]
+                if population.BODY_TABLE in sql:
+                    pairs = population.re.findall(r"\('(\w+)','((?:[^'\\]|\\.)*)'\)", sql)
+                    tables[population.BODY_TABLE] = {k: v.replace("\\\\", "\\") for k, v in pairs}
+                return []
+
+            def pack(rows):
+                return {"id": "mine", "pawns": {k: {"name": k, "aliases": "", "body": b} for k, b in rows.items()}}
+
+            def start(rows):
+                with patch.object(population, "resolve", return_value="mine" if rows else "default"), patch.object(population, "pack", return_value=pack(rows)), \
+                        patch.object(population, "packs", return_value=[]), patch.object(population, "choice", return_value="mine"), \
+                        patch.object(population.catalog, "server_dir", return_value=root / "server"), patch.object(population, "_migrate_brain"), \
+                        patch.object(servers, "part_process", return_value=None), patch.object(servers, "db_query", side_effect=query), \
+                        patch.object(servers, "db_script", side_effect=script):
+                    population.sync({"id": "h5", "type": "mobius"}, "ru")
+                path = game / "data" / population.OVERLAY
+                return {el.get("key"): {k: v for k, v in el.items() if k in population.BODY_FIELDS} for el in population.ET.parse(path).getroot()} if path.is_file() else {}
+
+            self.assertEqual(start({}), {})
+            self.assertEqual(tables, {})  # мир без тел лишней таблицы не получает
+            self.assertEqual(start({"Kuzya": {"like": "Freya", "female": False}, "Vovan": {"like": "Freya"}}), {"Kuzya": {"like": "Freya", "female": "false"}})
+            chars[8] = "Kuzya"
+            self.assertEqual(start({"Kuzya": {"like": "Vovan"}}), {"Kuzya": {"like": "Freya", "female": "false"}})
+            self.assertEqual(start({}), {"Kuzya": {"like": "Freya", "female": "false"}})
+
+    def test_brain_knows_the_new_body(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            game = Path(temporary)
+            (game / "data").mkdir()
+            population._write_overlay(game, "mine", {"Kuzya": "Kuzya", "Vovan": "Vovan"}, {}, {}, {"Kuzya": {"like": "Freya", "female": False}})
+            self.assertIn('<pawn key="Kuzya" name="Kuzya" aliases="" like="Freya" female="false" />', (game / "data" / population.OVERLAY).read_text("utf-8"))
+            got = population.apply_personas({"Kuzya": {"race": "Гном", "sex": "M", "class": "Maestro", "bio": "своё"},
+                                             "Freya": {"race": "Эльфийка", "sex": "F", "class": "Mystic Muse", "bio": "чужое"}}, game)
+            self.assertEqual(got["Kuzya"], {"race": "Эльфийка", "sex": "M", "class": "Mystic Muse", "bio": "своё"})
+
+    @unittest.skipUnless(java_command(), "Требуется JDK 17+")
+    def test_server_applies_bodies_before_names(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            probe = Path(temporary) / "Probe.java"
+            probe.write_text(JAVA_BODIES, encoding="utf-8")
+            java = java_command()
+            built = subprocess.run([java.with_name(java.name.replace("java", "javac")), "-encoding", "UTF-8", "-d", temporary, JAVA / "PhantomPopulation.java", probe],
+                                   capture_output=True, text=True, errors="replace", timeout=120)
+            self.assertEqual(built.returncode, 0, built.stderr)
+            run = subprocess.run([java, "-cp", temporary, "org.l2jmobius.gameserver.managers.phantom.Probe"], capture_output=True, text=True, errors="replace", timeout=60)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertEqual(run.stdout.split(), ["2", "1", "Tink|hunter|HEALER|false|1|25,29,30,105|1|3|40|C1|2", "Vovan|hunter|TANK|false|3|0,4,5,90|2|2||B1|2",
+                                                  "Freya|hunter|DAMAGE|false|0|53,56,57,118|3|1||A1|2", "Vesna|companion|HEALER|true|6|10,15,16,97|4|4||D1|2"])
 
 
 class EnglishBrainCheck(unittest.TestCase):

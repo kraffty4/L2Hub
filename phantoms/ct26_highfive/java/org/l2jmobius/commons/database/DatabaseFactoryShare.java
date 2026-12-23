@@ -7,6 +7,8 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.concurrent.Executor;
+import java.util.function.Consumer;
 
 /**
  * Одна транзакция на все запросы текущего потока. Пока объект открыт, {@link DatabaseFactory#getConnection()} в этом потоке отдаёт одно и то же
@@ -22,6 +24,7 @@ public final class DatabaseFactoryShare implements AutoCloseable
 	private final Connection view;
 	private SQLException failure;
 	private boolean committed;
+	private boolean handed;
 
 	public DatabaseFactoryShare() throws SQLException
 	{
@@ -74,9 +77,55 @@ public final class DatabaseFactoryShare implements AutoCloseable
 		committed = true;
 	}
 
+	/**
+	 * Фиксация в другом потоке: соединение и блокировки строк переходят к нему, этот поток запись на диск не ждёт. Замков Java фиксация не берёт,
+	 * поэтому ждать ей некого. Кто тронет те же строки раньше, подождёт её в самой базе.
+	 * @param executor не принял задачу — исключение, транзакция остаётся у вызвавшего
+	 * @param done что вышло: {@code null} — записано
+	 */
+	public void commitLater(Executor executor, Consumer<Exception> done) throws SQLException
+	{
+		if (failure != null)
+		{
+			CURRENT.remove();
+			throw failure;
+		}
+		executor.execute(() ->
+		{
+			Exception bad = null;
+			try (real)
+			{
+				try
+				{
+					real.commit();
+				}
+				catch (SQLException | RuntimeException e)
+				{
+					bad = e;
+					real.rollback();
+				}
+			}
+			catch (SQLException | RuntimeException e)
+			{
+				// Записано, но соединение не закрылось: на данные это не влияет.
+				if (bad != null)
+				{
+					bad.addSuppressed(e);
+				}
+			}
+			done.accept(bad);
+		});
+		CURRENT.remove();
+		handed = true;
+	}
+
 	@Override
 	public void close() throws SQLException
 	{
+		if (handed)
+		{
+			return;
+		}
 		CURRENT.remove();
 		try
 		{

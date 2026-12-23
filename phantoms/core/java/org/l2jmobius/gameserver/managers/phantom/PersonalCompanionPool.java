@@ -44,10 +44,14 @@ public final class PersonalCompanionPool {
   throw new IOException("No available companion names");
  }
  static synchronized void restore(PhantomData data){
+  // Хозяина нет в этой базе (откат, вайп, другая база): его помощников не заводим. Запись остаётся в файле — вернётся база, вернутся и они.
+  Set<Integer> owners=new HashSet<>();for(Instance instance:STORE.records())owners.add(instance.owner());owners=PersonalWorldCheck.absentPlayers(owners);
   for(Instance instance:STORE.records()){
-   try{PhantomTemplate source=data.getTemplate(PersonalCompanionNames.name(instance.base()));if(source==null)throw new IllegalArgumentException("Missing base profile "+instance.base());register(data,source,instance);}
+   if(owners.contains(instance.owner())){LOG.info("Personal instance "+instance.key()+" is not used: its owner, character number "+instance.owner()+", is not in this database.");continue;}
+   try{PersonalCompanionNames.giveWay(instance.key());PhantomTemplate source=data.getTemplate(PersonalCompanionNames.name(instance.base()));if(source==null)throw new IllegalArgumentException("Missing base profile "+instance.base());register(data,source,instance);}
    catch(RuntimeException e){LOG.log(Level.WARNING,"Could not restore personal instance "+instance.key()+"; identity retained",e);}
   }
+  var world=PersonalWorldCheck.read(PersonalCompanionNames.storedIds());if(world!=null)PersonalCompanionNames.reconcile(world);
  }
  static PhantomTemplate copy(PhantomTemplate base,String name){
   int[] classes=java.util.stream.IntStream.of(base.getClassId(1),base.getClassId(20),base.getClassId(40),base.getClassId(76)).distinct().toArray();

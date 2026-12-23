@@ -2,6 +2,7 @@ package org.l2jmobius.gameserver.managers.phantom;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +20,7 @@ import org.l2jmobius.gameserver.entity.World;
 import org.l2jmobius.gameserver.entity.WorldObject;
 import org.l2jmobius.gameserver.entity.actor.Npc;
 import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.entity.actor.enums.player.PrivateStoreType;
 import org.l2jmobius.gameserver.entity.item.ItemTemplate;
 import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
 import org.l2jmobius.gameserver.entity.item.instance.Item;
@@ -141,7 +143,7 @@ public final class PhantomStores
 			{
 				return;
 			}
-			goods.removeIf(g -> Rnd.get(100) >= KEEP_CHANCE);
+			goods.removeIf(g -> (Rnd.get(100) >= KEEP_CHANCE) && (PhantomMarketDeals.spare(0, g.objectId, g.itemId, g.count) == g.count)); // обещанное игроку остаётся
 			final int want = Math.min(pool.length, Rnd.get(STOCK_MIN, STOCK_MAX));
 			for (int attempt = 0; (goods.size() < want) && (attempt < (want * 4)); attempt++)
 			{
@@ -294,6 +296,43 @@ public final class PhantomStores
 			player.sendPacket(ActionFailed.STATIC_PACKET);
 		}
 		return true;
+	}
+
+	/**
+	 * Живой купил или продал в личной лавке охотника (врезка в пакеты {@code RequestPrivateStoreBuy} и {@code RequestPrivateStoreSell}): идёт в счёт испытания клана.
+	 * @param items что он просил; невыполненные строки сделки сюда тоже попадают
+	 * @param paid сколько адены прошло на деле — больше не засчитывается
+	 */
+	public static void onPrivateDeal(Player player, Player keeper, Collection<RequestTrade> items, long paid)
+	{
+		if ((paid <= 0) || !PhantomManager.getInstance().isPhantom(keeper))
+		{
+			return;
+		}
+		long left = paid;
+		for (RequestTrade item : items)
+		{
+			final long sum = Math.min(left, item.getCount() * item.getPrice());
+			if (sum > 0)
+			{
+				left -= sum;
+				final int itemId = PhantomMarketDeals.done(player, keeper.getObjectId(), item.getObjectId(), itemOf(player, keeper, item), item.getCount(), item.getPrice());
+				PhantomClanTrials.getInstance().onDeal(player, itemId, sum);
+				PhantomRepute.dealt(keeper, player, itemId, sum / item.getPrice(), item.getPrice(), keeper.getPrivateStoreType() == PrivateStoreType.BUY);
+			}
+		}
+	}
+
+	/** Пакет покупки шаблона не называет (0). Вещь — у покупателя или, если взяли часть стопки, осталась у хозяина. */
+	private static int itemOf(Player player, Player keeper, RequestTrade request)
+	{
+		if (request.getItemId() > 0)
+		{
+			return request.getItemId();
+		}
+		final Item bought = player.getInventory().getItemByObjectId(request.getObjectId());
+		final Item item = bought != null ? bought : keeper.getInventory().getItemByObjectId(request.getObjectId());
+		return item == null ? 0 : item.getId();
 	}
 
 	/**
@@ -492,7 +531,12 @@ public final class PhantomStores
 			}
 
 			final InventoryUpdate update = new InventoryUpdate();
-			update.addItem(player.getInventory().getAdenaInstance());
+			// Покупка на всю адену: стопки в сумке уже нет, о её списании сообщил reduceAdena.
+			final Item adena = player.getInventory().getAdenaInstance();
+			if (adena != null)
+			{
+				update.addItem(adena);
+			}
 			for (int i = 0; i < goods.size(); i++)
 			{
 				final Good good = goods.get(i);
@@ -511,11 +555,21 @@ public final class PhantomStores
 				notice(player, count > 1 ? YOU_BOUGHT_MANY : YOU_BOUGHT_ONE, store.name, good.itemId, count);
 				LOGGER.info(PhantomStores.class.getSimpleName() + ": " + player.getName() + " bought " + ItemData.getInstance().getTemplate(good.itemId).getName() + " x" + count + " from " + store.name + " for " + (count * good.price) + ".");
 				PhantomMarketMemory.deal(good.itemId, count, good.price, true, PhantomMarket.rateFactor());
+				PhantomClanTrials.getInstance().onDeal(player, good.itemId, count * good.price);
+				PhantomMarketDeals.done(player, storeId, good.objectId, good.itemId, count, good.price);
 			}
 			player.sendInventoryUpdate(update);
 			store.spent(System.currentTimeMillis());
 			return true;
 		}
+	}
+
+	/**
+	 * @return в мире стоит хоть одна лавка
+	 */
+	static boolean any()
+	{
+		return !STORES.isEmpty();
 	}
 
 	/**
@@ -569,6 +623,8 @@ public final class PhantomStores
 				notice(player, count > 1 ? YOU_SOLD_MANY : YOU_SOLD_ONE, store.name, good.itemId, count);
 				LOGGER.info(PhantomStores.class.getSimpleName() + ": " + player.getName() + " sold " + item.getName() + " x" + count + " to " + store.name + " for " + (count * good.price) + ".");
 				PhantomMarketMemory.deal(good.itemId, count, good.price, false, 1, PhantomManager.getInstance().isPhantom(player) ? PhantomMarketMemory.Origin.PHANTOM : PhantomMarketMemory.Origin.PLAYER);
+				PhantomClanTrials.getInstance().onDeal(player, good.itemId, count * good.price);
+				PhantomMarketDeals.done(player, storeId, good.objectId, good.itemId, count, good.price);
 			}
 			if (total <= 0)
 			{
@@ -576,7 +632,11 @@ public final class PhantomStores
 				return false;
 			}
 			PhantomCompat.addAdena(player, ItemProcessType.SELL, total, npc, false);
-			update.addItem(player.getInventory().getAdenaInstance());
+			final Item adena = player.getInventory().getAdenaInstance();
+			if (adena != null) // Выручку мог уже потратить другой поток.
+			{
+				update.addItem(adena);
+			}
 			player.sendInventoryUpdate(update);
 			store.spent(System.currentTimeMillis());
 			return true;
@@ -603,7 +663,12 @@ public final class PhantomStores
 				if (!store.goods.isEmpty())
 				{
 					final Good good = store.goods.get(Rnd.get(store.goods.size()));
-					final long count = 1 + Rnd.get(Math.max(1L, good.count / 3));
+					final long spare = PhantomMarketDeals.spare(0, good.objectId, good.itemId, good.count);
+					if (spare < 1)
+					{
+						continue;
+					}
+					final long count = 1 + Rnd.get(Math.max(1L, spare / 3));
 					good.count -= count;
 					trades.add(new Trade(good.itemId, count, good.price, !store.buying));
 					store.spent(now);

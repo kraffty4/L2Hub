@@ -106,7 +106,7 @@ final class PhantomSaveQueue
 		{
 			if ((World.getPlayer(player.getObjectId()) == player) && PhantomManager.getInstance().isPhantom(player) && player.isOnline())
 			{
-				PhantomCompat.store(player);
+				PhantomCompat.storePlanned(player);
 				return true;
 			}
 		}

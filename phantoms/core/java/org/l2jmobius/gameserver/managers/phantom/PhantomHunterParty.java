@@ -14,6 +14,7 @@ import org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig;
 import org.l2jmobius.gameserver.entity.World;
 import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.groups.Party;
+import org.l2jmobius.gameserver.entity.groups.PartyDistributionType;
 import org.l2jmobius.gameserver.managers.phantom.PhantomCompanionManager.Mode;
 
 /**
@@ -50,11 +51,14 @@ public class PhantomHunterParty
 	private static class Group
 	{
 		final long until;
+		/** Вечер консты ({@link PhantomConsta}): чужих не зовёт, живёт до конца вечера. */
+		final boolean consta;
 		final Set<Integer> members = ConcurrentHashMap.newKeySet();
 
-		Group(long until)
+		Group(long until, boolean consta)
 		{
 			this.until = until;
+			this.consta = consta;
 		}
 	}
 
@@ -93,7 +97,9 @@ public class PhantomHunterParty
 			return (member == null) || !member.isInParty() || (member.getParty() != leader.getParty());
 		});
 
-		final String reason = !PhantomHuntersConfig.HUNTER_PARTIES ? "пати пешек выключены" : leader.isDead() ? "лидер погиб" : !hunting ? "лидер ушёл с кача" : !leader.isInParty() || group.members.isEmpty() ? "остался один" : now >= group.until ? "время вышло" : null;
+		// В консте бывают и живые: один на один с живым — тоже пати.
+		final boolean alone = !leader.isInParty() || (group.consta ? leader.getParty().getMemberCount() < 2 : group.members.isEmpty());
+		final String reason = group.consta && !PhantomConsta.enabled() ? "консты выключены" : !group.consta && !PhantomHuntersConfig.HUNTER_PARTIES ? "пати пешек выключены" : leader.isDead() ? "лидер погиб" : !hunting ? "лидер ушёл с кача" : alone ? "остался один" : now >= group.until ? "время вышло" : null;
 		if (reason != null)
 		{
 			disband(leader, group, reason, now);
@@ -145,6 +151,11 @@ public class PhantomHunterParty
 			// Враг хоть с одной стороны — никогда.
 			final PhantomRelations relations = PhantomRelations.getInstance();
 			if (relations.isEnemy(hunter, other) || relations.isEnemy(other, hunter))
+			{
+				continue;
+			}
+			// Недавно не поделили добычу.
+			if (PhantomQuarrels.getInstance().bars(hunter, other))
 			{
 				continue;
 			}
@@ -216,7 +227,8 @@ public class PhantomHunterParty
 	public boolean hasRoom(Player leader)
 	{
 		final Party party = leader.getParty();
-		return _groups.containsKey(leader.getObjectId()) && (party != null) && party.isLeader(leader)
+		final Group group = _groups.get(leader.getObjectId());
+		return (group != null) && !group.consta && (party != null) && party.isLeader(leader)
 			&& (party.getMemberCount() < PhantomHuntersConfig.HUNTER_PARTY_MAX) && (PhantomCompat.availablePartySlots(leader) > 0);
 	}
 
@@ -295,6 +307,10 @@ public class PhantomHunterParty
 		if (relations.isEnemy(asker, other) || relations.isEnemy(other, asker))
 		{
 			return "отказал: вы враги";
+		}
+		if (PhantomQuarrels.getInstance().bars(asker, other))
+		{
+			return "отказал: недавно не поделили добычу";
 		}
 		if (now < _restUntil.getOrDefault(other.getObjectId(), 0L))
 		{
@@ -414,13 +430,25 @@ public class PhantomHunterParty
 		{
 			return;
 		}
+		final int[] minutes = PhantomHuntersConfig.HUNTER_PARTY_MINUTES;
+		final int lo = minutes.length > 0 ? minutes[0] : 20;
+		final int hi = minutes.length > 1 ? Math.max(lo, minutes[1]) : lo;
+		// После спора о добыче — вдвое короче.
+		final int part = PhantomQuarrels.getInstance().byTurn(leader, member) ? 2 : 1;
+		invite(leader, member, existing, now + ((Rnd.get(lo, hi) * 60000L) / part), false);
+	}
+
+	private void invite(Player leader, Player member, Group existing, long until, boolean consta)
+	{
 		final PhantomTemplate memberTemplate = PhantomData.getInstance().getTemplate(member.getName());
 		if (memberTemplate == null)
 		{
 			return;
 		}
 
-		PhantomCompanionManager.getInstance().onInvited(leader, member, null);
+		// После спора о добыче — только лут по кругу.
+		final boolean turn = PhantomQuarrels.getInstance().byTurn(leader, member);
+		PhantomCompanionManager.getInstance().onInvited(leader, member, turn ? PartyDistributionType.BY_TURN : null);
 		if (!member.isInParty() || (member.getParty() != leader.getParty()))
 		{
 			LOGGER.info(getClass().getSimpleName() + ": " + member.getName() + " не вступил в пати " + leader.getName() + ".");
@@ -434,21 +462,104 @@ public class PhantomHunterParty
 		Group group = existing;
 		if (group == null)
 		{
-			final int[] minutes = PhantomHuntersConfig.HUNTER_PARTY_MINUTES;
-			final int lo = minutes.length > 0 ? minutes[0] : 20;
-			final int hi = minutes.length > 1 ? Math.max(lo, minutes[1]) : lo;
-			group = new Group(now + (Rnd.get(lo, hi) * 60000L));
+			group = new Group(until, consta);
 			_groups.put(leader.getObjectId(), group);
 			PhantomHunterManager.getInstance().ledParty(leader);
 		}
 		group.members.add(member.getObjectId());
-		LOGGER.info(getClass().getSimpleName() + ": " + leader.getName() + " собрал пати: " + names(leader, group) + " (" + (!support ? "качается рядом" : memberTemplate.getRole() == PhantomTemplate.Role.HEALER ? "хилит" : "бафает") + ").");
+		LOGGER.info(getClass().getSimpleName() + ": " + leader.getName() + " собрал пати: " + names(leader, group) + " (" + (!support ? "качается рядом" : memberTemplate.getRole() == PhantomTemplate.Role.HEALER ? "хилит" : "бафает") + (turn ? ", лут по кругу: недавно не поделили добычу" : "") + ").");
 
 		// Вслух (патч 0037): лидер зовёт словами, позванный отвечает — если рядом есть кому слышать.
 		final PhantomTemplate leaderTemplate = PhantomData.getInstance().getTemplate(leader.getName());
 		if ((leaderTemplate != null) && PhantomBanter.audience(leader))
 		{
 			PhantomChat.getInstance().banter(leader, member, leaderTemplate, "ты позвал " + PhantomHunterManager.describe(member) + " — такого же игрока, как ты, — к себе в пати качаться вместе на этом споте, и он вступил. Скажи ему это вслух, по-игровому");
+		}
+	}
+
+	// ---------- Вечер консты ({@link PhantomConsta}) ----------
+
+	/**
+	 * Позвать в пати консты: до {@code until} и до полной пати, сколько бы ни стояло в {@link PhantomHuntersConfig#HUNTER_PARTY_MAX}. Кто в случайной пати пешек, сначала выходит из неё
+	 * и встанет сюда следующим проходом. Дальние напарники телепортируются к лидеру сами.
+	 * @return вступил
+	 */
+	boolean gather(Player leader, Player member, long until, long now)
+	{
+		if (spare(leader))
+		{
+			pull(leader, now);
+		}
+		final Group group = _groups.get(leader.getObjectId());
+		if (((group == null) && leader.isInParty()) || ((group != null) && !group.consta) || (PhantomCompat.availablePartySlots(leader) == 0))
+		{
+			return false;
+		}
+		if (member.isInParty())
+		{
+			if (spare(member))
+			{
+				pull(member, now);
+			}
+			return false;
+		}
+		invite(leader, member, group, until, true);
+		return member.isInParty() && (member.getParty() == leader.getParty());
+	}
+
+	/**
+	 * @return он ведёт пати консты
+	 */
+	boolean isConsta(Player player)
+	{
+		final Group group = _groups.get(player.getObjectId());
+		return (group != null) && group.consta;
+	}
+
+	/**
+	 * @return он в обычной пати пешек, без живых: своей консте такая уступает
+	 */
+	boolean spare(Player player)
+	{
+		if (!player.isInParty())
+		{
+			return false;
+		}
+		final Group group = _groups.get(player.getParty().getLeader().getObjectId());
+		if ((group == null) || group.consta)
+		{
+			return false;
+		}
+		for (Player member : player.getParty().getMembers())
+		{
+			if (!PhantomManager.getInstance().isPhantom(member))
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Вывести из пати пешек: лидера — вместе с пати, напарника — одного.
+	 */
+	void pull(Player player, long now)
+	{
+		final Group own = _groups.get(player.getObjectId());
+		if (own != null)
+		{
+			disband(player, own, "собирается конста", now);
+			return;
+		}
+		for (Group group : _groups.values())
+		{
+			group.members.remove(player.getObjectId());
+		}
+		_restUntil.put(player.getObjectId(), now + restAfter(player));
+		final PhantomTemplate template = PhantomData.getInstance().getTemplate(player.getName());
+		if (template != null)
+		{
+			PhantomCompanionManager.getInstance().release(template, true);
 		}
 	}
 

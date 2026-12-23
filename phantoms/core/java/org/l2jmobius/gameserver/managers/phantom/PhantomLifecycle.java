@@ -160,7 +160,8 @@ final class PhantomLifecycle
 
 		final List<String> table = names.get();
 		final int max = maxLevel();
-		final long day = PhantomDayCycle.day(now);
+		// День мира (раздел 4.187): на паузе поколения не сменяются, при темпе 200 % сменяются вдвое быстрее.
+		final long day = PhantomDayCycle.day(PhantomWorldTime.at(now));
 		for (String name : table)
 		{
 			final Player player = World.getPlayer(name);
@@ -224,7 +225,7 @@ final class PhantomLifecycle
 			if (seated)
 			{
 				active++;
-				if ((life != null) && PhantomLifecycleModel.due(life, name))
+				if ((life != null) && PhantomLifecycleModel.due(life, name) && !PhantomPact.waits(name) && !PhantomConsta.waits(name))
 				{
 					due.add(name);
 				}
@@ -335,7 +336,7 @@ final class PhantomLifecycle
 	/**
 	 * @return опыт не идёт: охотник на своём потолке (живой игрок сюда не попадает — слушатель вешается только на охотников)
 	 */
-	private boolean blocked(Player player)
+	boolean blocked(Player player)
 	{
 		if (!live())
 		{
@@ -501,6 +502,10 @@ final class PhantomLifecycle
 		final boolean shadowWas = PhantomHuntersConfig.HUNTER_LIFECYCLE_SHADOW;
 		final int perDayWas = PhantomHuntersConfig.HUNTER_LIFECYCLE_NEW_PER_DAY;
 		final int maxPerDayWas = PhantomHuntersConfig.HUNTER_LIFECYCLE_MAX_NEW_PER_DAY;
+		final int tempoWas = PhantomHuntersConfig.HUNTER_WORLD_TEMPO;
+		final boolean pauseWas = PhantomHuntersConfig.HUNTER_WORLD_PAUSE;
+		final boolean offlineWas = PhantomHuntersConfig.HUNTER_OFFLINE_WORLD;
+		final int offlineDaysWas = PhantomHuntersConfig.HUNTER_OFFLINE_WORLD_MAX_DAYS;
 		final List<String> touched = new ArrayList<>();
 		int failed = 0;
 		try
@@ -510,6 +515,13 @@ final class PhantomLifecycle
 			report.forEach(line -> LOGGER.info(tag + line));
 			LOGGER.info(tag + (model.isEmpty() ? "model OK" : "model FAIL: " + model));
 			failed += model.size();
+
+			// Сжатое время теста идёт по часам мира: день за день.
+			PhantomHuntersConfig.HUNTER_WORLD_TEMPO = 100;
+			PhantomHuntersConfig.HUNTER_WORLD_PAUSE = false;
+			PhantomHuntersConfig.HUNTER_OFFLINE_WORLD = true;
+			PhantomHuntersConfig.HUNTER_OFFLINE_WORLD_MAX_DAYS = Math.max(2, offlineDaysWas);
+			PhantomWorldTime.getInstance().control();
 
 			// Тень: профили по миру, мир не меняется.
 			PhantomHuntersConfig.HUNTER_LIFECYCLE = true;
@@ -530,12 +542,12 @@ final class PhantomLifecycle
 					profiles++;
 				}
 			}
-			final boolean shadowOk = (profiles > 0) && (directedDay() == PhantomDayCycle.day(System.currentTimeMillis()));
+			final boolean shadowOk = (profiles > 0) && (directedDay() == PhantomDayCycle.day(PhantomWorldTime.now()));
 			failed += shadowOk ? 0 : 1;
-			LOGGER.info(tag + (shadowOk ? "" : "WRONG ") + "shadow: " + profiles + " profiles of " + online.get().size() + " in the world, kinds " + kinds + ", directed today " + (directedDay() == PhantomDayCycle.day(System.currentTimeMillis())) + ".");
+			LOGGER.info(tag + (shadowOk ? "" : "WRONG ") + "shadow: " + profiles + " profiles of " + online.get().size() + " in the world, kinds " + kinds + ", directed today " + (directedDay() == PhantomDayCycle.day(PhantomWorldTime.now())) + ".");
 
 			// По-настоящему. Директор сегодня уже «решил»: в тесте уходят и приходят только свои.
-			final long day = PhantomDayCycle.day(System.currentTimeMillis());
+			final long day = PhantomDayCycle.day(PhantomWorldTime.now());
 			GlobalVariablesManager.getInstance().set(DAY_VARIABLE, day);
 			PhantomHuntersConfig.HUNTER_LIFECYCLE_SHADOW = false;
 			final List<Player> world = new ArrayList<>(online.get());
@@ -674,6 +686,10 @@ final class PhantomLifecycle
 			PhantomHuntersConfig.HUNTER_LIFECYCLE_SHADOW = shadowWas;
 			PhantomHuntersConfig.HUNTER_LIFECYCLE_NEW_PER_DAY = perDayWas;
 			PhantomHuntersConfig.HUNTER_LIFECYCLE_MAX_NEW_PER_DAY = maxPerDayWas;
+			PhantomHuntersConfig.HUNTER_WORLD_TEMPO = tempoWas;
+			PhantomHuntersConfig.HUNTER_WORLD_PAUSE = pauseWas;
+			PhantomHuntersConfig.HUNTER_OFFLINE_WORLD = offlineWas;
+			PhantomHuntersConfig.HUNTER_OFFLINE_WORLD_MAX_DAYS = offlineDaysWas;
 			synchronized (this)
 			{
 				// Сжатое время теста сдвинуло отметку в будущее: обычный ход — с нынешней минуты.

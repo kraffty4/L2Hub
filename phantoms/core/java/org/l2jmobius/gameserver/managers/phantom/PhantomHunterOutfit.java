@@ -34,6 +34,7 @@ import org.l2jmobius.gameserver.entity.actor.Creature;
 import org.l2jmobius.gameserver.entity.actor.Npc;
 import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.actor.enums.player.PlayerClass;
+import org.l2jmobius.gameserver.entity.actor.enums.player.PrivateStoreType;
 import org.l2jmobius.gameserver.entity.actor.enums.player.TeleportWhereType;
 import org.l2jmobius.gameserver.entity.actor.holders.player.AutoPlaySettingsHolder;
 import org.l2jmobius.gameserver.entity.actor.holders.player.AutoUseSettingsHolder;
@@ -479,7 +480,13 @@ final class PhantomHunterOutfit
 	 */
 	static boolean bagFull(Player player)
 	{
-		return player.getInventory().getSize() >= (bagLimit(player) * BAG_FULL);
+		return bagFull(player, 0);
+	}
+
+	/** Станет ли сумка полной, если занять ещё столько ячеек. */
+	static boolean bagFull(Player player, int more)
+	{
+		return (player.getInventory().getSize() + more) >= (bagLimit(player) * BAG_FULL);
 	}
 
 	/**
@@ -548,6 +555,15 @@ final class PhantomHunterOutfit
 		return townChores(player, template, unsold, false);
 	}
 
+	/**
+	 * @param walked покупки и сдача уже сделаны ногами ({@code HunterTownErrands})
+	 * @param stock дела со складом клана — здесь; {@code false} — их делают у кладовщика ({@link #clanStock}, {@code HunterTownWarehouse})
+	 */
+	static List<String> townChores(Player player, PhantomTemplate template, Map<Integer, Integer> unsold, boolean walked, boolean stock)
+	{
+		return stock ? townChores(player, template, unsold, walked) : PhantomClanStock.without(player, () -> townChores(player, template, unsold, walked));
+	}
+
 	static List<String> townChores(Player player, PhantomTemplate template, Map<Integer, Integer> unsold, boolean walked)
 	{
 		final List<String> done = new ArrayList<>();
@@ -599,6 +615,10 @@ final class PhantomHunterOutfit
 				update(player, template);
 			}
 		}
+		if (!behind)
+		{
+			done.addAll(PhantomCompat.skillEnchant(player, template));
+		}
 
 		if (walked)
 		{
@@ -622,12 +642,30 @@ final class PhantomHunterOutfit
 
 		// Снятое за этот заход — на склад клана; что осталось сверх своих целей — в казну на холл.
 		PhantomClanStock.settle(player, template, done);
-		PhantomClanHallLogic.INSTANCE.town(player, template, done);
+		if (!PhantomClanStock.closed(player))
+		{
+			PhantomClanHallLogic.INSTANCE.town(player, template, done);
+		}
 
 		// Семь печатей (раздел 4.42): в неделю соревнования — вступить у жреца или сдать найденные камни.
 		PhantomSevenSigns.getInstance().townVisit(player, template, done);
 		syncShots(player);
 		return done;
+	}
+
+	/** Всё, за чем стоит идти к кладовщику: вещи клана и взнос в казну. */
+	static boolean clanStockNeeded(Player player, PhantomTemplate template)
+	{
+		return PhantomClanStock.needed(player, template) || PhantomClanHallLogic.INSTANCE.owes(player, template);
+	}
+
+	/** У кладовщика: вернуть и сдать, взять недостающее, снятое — следом на склад, остаток сверх своих целей — в казну. */
+	static void clanStock(Player player, PhantomTemplate template, List<String> done)
+	{
+		PhantomClanStock.settle(player, template, done);
+		PhantomClanStock.borrow(player, template, done);
+		PhantomClanStock.settle(player, template, done);
+		PhantomClanHallLogic.INSTANCE.town(player, template, done);
 	}
 
 	private static void restockInTown(Player player, long reserve, List<String> done)
@@ -780,6 +818,11 @@ final class PhantomHunterOutfit
 		{
 			worn.append("; уровень клана стоит ").append(PhantomHunterManager.money(clanLevel)).append(" из твоего кармана — копишь: не точишь и не вносишь в казну, шмот покупаешь как обычно");
 		}
+		final long scrolls = PhantomHeroDream.saving(player);
+		if (scrolls > 0)
+		{
+			worn.append("; метишь в герои: на свитки заточки нужно ещё ").append(PhantomHunterManager.money(scrolls)).append(", на казну и сезонные покупки не тратишься");
+		}
 		return worn.toString();
 	}
 
@@ -853,10 +896,11 @@ final class PhantomHunterOutfit
 		}
 
 		final long budget = buyBudget(player);
+		final int promised = PhantomCraftChain.promised(player); // эту вещь ему уже делают на заказ
 		for (int i = 0; i < SLOTS.length; i++)
 		{
 			final int slot = SLOTS[i];
-			if (blockedSlot(player, slot))
+			if ((slot == promised) || blockedSlot(player, slot))
 			{
 				continue;
 			}
@@ -1828,10 +1872,46 @@ final class PhantomHunterOutfit
 		return (current == null) || current.isEtcItem() || npcOnly(current.getTemplate()) ? -1 : current.getTemplate().getCrystalType().getLevel();
 	}
 
+	/** Вещь своего набора уже лежит в сумке, а надето хуже: выдали заказ, когда пешка была в пати с игроком, или сервер перезапустился. Надевает и тот, кто покупает у прилавков ногами. */
+	private static void wearOwn(Player player, List<PhantomTemplate.Gear> grades, boolean onFoot)
+	{
+		if (player.getPrivateStoreType() != PrivateStoreType.NONE)
+		{
+			return;
+		}
+		for (int slot : SLOTS)
+		{
+			if (blockedSlot(player, slot))
+			{
+				continue;
+			}
+			final Item current = player.getInventory().getPaperdollItem(slot);
+			// У прилавка такую вещь ради грейда не снял бы, и здесь тоже. Кто покупает на месте, грейд сравнивает и дальше: пропуск привёл бы к покупке второй.
+			if (onFoot && (current != null) && ((current.getEnchantLevel() > 3) || current.isAugmented() || current.getTemplate().isHeroItem()))
+			{
+				continue;
+			}
+			for (PhantomTemplate.Gear gear : grades)
+			{
+				final int itemId = itemFor(gear, slot);
+				final ItemTemplate item = itemId > 0 ? ItemData.getInstance().getTemplate(itemId) : null;
+				if (item == null)
+				{
+					continue;
+				}
+				if ((item.getCrystalType().getLevel() <= wornGrade(current)) || ((current != null) && (current.getId() == itemId)) || equipBought(player, itemId))
+				{
+					break;
+				}
+			}
+		}
+	}
+
 	static List<String> buyGear(Player player, PhantomTemplate template, long professionReserve, boolean behind, boolean kitOnly)
 	{
 		final List<String> bought = new ArrayList<>();
 		final List<PhantomTemplate.Gear> grades = allowedGrades(player, template);
+		wearOwn(player, grades, kitOnly);
 
 		// Стартовый набор, как у игрока (раздел 4.104): вещи лучшего грейда своего набора, если это NG, D или C, — даром, один раз на грейд; адена остаётся на профу и расходники.
 		final String kit = kitFor(player, grades);
@@ -1841,6 +1921,7 @@ final class PhantomHunterOutfit
 		}
 		boolean kitGiven = false;
 		boolean stopped = false;
+		final int promised = kitOnly ? -1 : PhantomCraftChain.promised(player);
 		for (int slot : SLOTS)
 		{
 			// Штаны к цельному доспеху и щит к двуручу не покупаются: надев их, он снял бы доспех или оружие.
@@ -1868,6 +1949,11 @@ final class PhantomHunterOutfit
 				if ((item == null) || (item.getCrystalType().getLevel() <= currentGrade) || ((current != null) && (current.getId() == itemId)))
 				{
 					break; // надетое не хуже этого грейда, ниже искать нечего
+				}
+				if (slot == promised)
+				{
+					saving = false; // эту вещь ему уже делают на заказ
+					break;
 				}
 				saving = true;
 				final boolean gift = (kit != null) && (gear == grades.get(0));
@@ -2295,7 +2381,7 @@ final class PhantomHunterOutfit
 	 */
 	static long spareAdena(Player player)
 	{
-		return freeAdena(player) - PhantomHunterClans.levelSaving(player);
+		return freeAdena(player) - PhantomHunterClans.levelSaving(player) - PhantomDreams.saving(player);
 	}
 
 	/**
@@ -2350,9 +2436,10 @@ final class PhantomHunterOutfit
 		final List<PhantomTemplate.Gear> grades = allowedGrades(player, template);
 		final String kit = kitFor(player, grades); // вещи из стартового набора — даром, на них не копит
 		long adena = player.getAdena();
+		final int promised = PhantomCraftChain.promised(player);
 		for (int slot : SLOTS)
 		{
-			if (blockedSlot(player, slot))
+			if ((slot == promised) || blockedSlot(player, slot))
 			{
 				continue;
 			}
@@ -2651,7 +2738,7 @@ final class PhantomHunterOutfit
 	static boolean junk(Player player, Item item)
 	{
 		final int id = item.getId();
-		if ((PhantomHuntersConfig.HUNTER_AUGMENT && (item.isAugmented() || PhantomCompat.keepStone(item))) || PhantomScrollStock.keeps(player, item))
+		if ((PhantomHuntersConfig.HUNTER_AUGMENT && (item.isAugmented() || PhantomCompat.keepStone(item))) || PhantomScrollStock.keeps(player, item) || PhantomCompat.keepBook(player, item) || PhantomFishing.keeps(player, item) || PhantomCraftChain.keeps(player, item))
 		{
 			return false;
 		}
@@ -3230,7 +3317,7 @@ final class PhantomHunterOutfit
 		Item best = null;
 		for (Item item : player.getInventory().getItems())
 		{
-			if (item.isWeapon() && !item.isEquipped() && ((best == null) || (item.getTemplate().getCrystalType().getLevel() > best.getTemplate().getCrystalType().getLevel())))
+			if (item.isWeapon() && !item.isEquipped() && !PhantomFishing.isRod(item) && ((best == null) || (item.getTemplate().getCrystalType().getLevel() > best.getTemplate().getCrystalType().getLevel())))
 			{
 				best = item;
 			}

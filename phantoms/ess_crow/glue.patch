@@ -1067,7 +1067,7 @@ index 1cab83b8f6916db855a442d5de59e98cba41a5b6..d82892d08cd783b5a9b584bdecd097c4
  		buffer.writeInt(0); // getCubics().size()
  		// getCubics().keySet().forEach(packet::writeShort);
 diff --git a/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
-index 923b32677c7857546f19a9bf8576cbe781afb2b6..9e8caa3b6f9cdf8e8b2e8909d61ed2190f12e39a 100644
+index 4bfd3aabd1aa5d52509b7c4b118735126e1f3489..0e47b9cb5f39898476131daf4c4691e215025438 100644
 --- a/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
 +++ b/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
 @@ -42,6 +42,7 @@ import org.l2jmobius.gameserver.entity.item.Weapon;
@@ -1078,7 +1078,7 @@ index 923b32677c7857546f19a9bf8576cbe781afb2b6..9e8caa3b6f9cdf8e8b2e8909d61ed219
  import org.l2jmobius.gameserver.mechanics.skill.Skill;
  import org.l2jmobius.gameserver.network.serverpackets.autoplay.ExAutoPlayDoMacro;
  import org.l2jmobius.gameserver.util.LocationUtil;
-@@ -82,7 +83,8 @@ public class AutoPlayTaskManager
+@@ -83,7 +84,8 @@ public class AutoPlayTaskManager
  			
  			PLAY: for (Player player : _players)
  			{
@@ -1088,7 +1088,7 @@ index 923b32677c7857546f19a9bf8576cbe781afb2b6..9e8caa3b6f9cdf8e8b2e8909d61ed219
  				{
  					stopAutoPlay(player);
  					continue PLAY;
-@@ -252,6 +254,13 @@ public class AutoPlayTaskManager
+@@ -293,6 +295,13 @@ public class AutoPlayTaskManager
  							return false;
  						}
  						
@@ -1102,7 +1102,7 @@ index 923b32677c7857546f19a9bf8576cbe781afb2b6..9e8caa3b6f9cdf8e8b2e8909d61ed219
  						// Far item: we can move to it.
  						if (player.calculateDistance2D(item) > 70)
  						{
-@@ -259,7 +268,9 @@ public class AutoPlayTaskManager
+@@ -300,7 +309,9 @@ public class AutoPlayTaskManager
  						}
  						
  						// Close item: must be unprotected or owned by player.

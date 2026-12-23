@@ -1,0 +1,704 @@
+L2Hub: сезон Олимпиады — итог после простоя сервера, бои на границе периода, очки сразу в базу, очереди без гонок; тройки пешек в 3×3 (docs/PHANTOMS.md, 4.196).
+
+diff --git a/dist/game/config/Olympiad.ini b/dist/game/config/Olympiad.ini
+index d508ce8..9735d7a 100644
+--- a/dist/game/config/Olympiad.ini
++++ b/dist/game/config/Olympiad.ini
+@@ -63,7 +63,8 @@ OlympiadNonClassedParticipants = 2
+ 
+ # Required number of participants for the 3x3 teams games
+ # Default: 6
+-OlympiadTeamsParticipants = 6
++# L2Hub (малый мир): было 6 — бой 3×3, как только записались две команды.
++OlympiadTeamsParticipants = 2
+ 
+ # Number used for displaying amount of registered participants, messages "Fewer than ..." or "More than ...".
+ # 0 for displaying digits instead of text phrase (old style).
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+index 28ef648..4a009bb 100644
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -8823,7 +8823,8 @@ public class Player extends Playable
+ 		// Check if the attacker is in olympia and olympia start.
+ 		if (attacker.isPlayer() && attackerPlayer.isInOlympiadMode())
+ 		{
+-			return _inOlympiadMode && _olympiadStart && (attacker.asPlayer().getOlympiadGameId() == getOlympiadGameId());
++			// L2Hub: в 3×3 команда охотников без пати, поэтому своих отличает сторона.
++			return _inOlympiadMode && _olympiadStart && (attacker.asPlayer().getOlympiadGameId() == getOlympiadGameId()) && (attackerPlayer.getOlympiadSide() != getOlympiadSide());
+ 		}
+ 		
+ 		// Check if the attacker is in an event.
+diff --git a/java/org/l2jmobius/gameserver/mechanics/olympiad/Hero.java b/java/org/l2jmobius/gameserver/mechanics/olympiad/Hero.java
+index 8cf6aea..8d34057 100644
+--- a/java/org/l2jmobius/gameserver/mechanics/olympiad/Hero.java
++++ b/java/org/l2jmobius/gameserver/mechanics/olympiad/Hero.java
+@@ -103,6 +103,12 @@ public class Hero
+ 		}
+ 	}
+ 	
++	/** L2Hub: итог сезона не записался — вернуть героев из базы. */
++	synchronized void reload()
++	{
++		init();
++	}
++	
+ 	private void init()
+ 	{
+ 		HEROES.clear();
+diff --git a/java/org/l2jmobius/gameserver/mechanics/olympiad/Olympiad.java b/java/org/l2jmobius/gameserver/mechanics/olympiad/Olympiad.java
+index 18c4893..b7806ae 100644
+--- a/java/org/l2jmobius/gameserver/mechanics/olympiad/Olympiad.java
++++ b/java/org/l2jmobius/gameserver/mechanics/olympiad/Olympiad.java
+@@ -20,6 +20,7 @@ import java.sql.Connection;
+ import java.sql.PreparedStatement;
+ import java.sql.ResultSet;
+ import java.sql.SQLException;
++import java.sql.SQLIntegrityConstraintViolationException;
+ import java.sql.Statement;
+ import java.util.ArrayList;
+ import java.util.Calendar;
+@@ -33,6 +34,7 @@ import java.util.logging.Level;
+ import java.util.logging.Logger;
+ 
+ import org.l2jmobius.commons.database.DatabaseFactory;
++import org.l2jmobius.commons.database.DatabaseFactoryShare;
+ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.gameserver.config.OlympiadConfig;
+ import org.l2jmobius.gameserver.entity.World;
+@@ -156,6 +158,9 @@ public class Olympiad extends ListenersContainer
+ 	protected ScheduledFuture<?> _scheduledCompStart;
+ 	protected ScheduledFuture<?> _scheduledCompEnd;
+ 	protected ScheduledFuture<?> _scheduledOlympiadEnd;
++	/** L2Hub: у дворянина есть несохранённый бой. */
++	static final String CHANGED = "l2hub_changed";
++	private final L2HubOlympiadSeason.Closing _closing = new L2HubOlympiadSeason.Closing();
+ 	protected ScheduledFuture<?> _scheduledWeeklyTask;
+ 	protected ScheduledFuture<?> _scheduledValdationTask;
+ 	protected ScheduledFuture<?> _gameManager = null;
+@@ -216,9 +221,15 @@ public class Olympiad extends ListenersContainer
+ 		{
+ 			case 0:
+ 			{
+-				if ((_olympiadEnd == 0) || (_olympiadEnd < currentTime))
++				if (_olympiadEnd == 0)
+ 				{
+ 					setNewOlympiadEnd();
++					saveOlympiadStatus();
++				}
++				else if (_olympiadEnd <= currentTime)
++				{
++					// L2Hub: сезон кончился при выключенном сервере. Mobius просто назначал новый срок, и герои не появлялись никогда. Итог подведёт init().
++					LOGGER.info("Olympiad System: The period ended while the server was off, heroes will be chosen in a minute.");
+ 				}
+ 				else
+ 				{
+@@ -239,6 +250,7 @@ public class Olympiad extends ListenersContainer
+ 					_period = 0;
+ 					deleteNobles();
+ 					setNewOlympiadEnd();
++					saveOlympiadStatus();
+ 				}
+ 				break;
+ 			}
+@@ -430,6 +442,19 @@ public class Olympiad extends ListenersContainer
+ 			return;
+ 		}
+ 		
++		if (_scheduledOlympiadEnd != null)
++		{
++			_scheduledOlympiadEnd.cancel(false);
++		}
++		
++		final long now = System.currentTimeMillis();
++		_scheduledOlympiadEnd = ThreadPool.schedule(new OlympiadEndTask(HEROS_TO_BE), L2HubOlympiadSeason.endDelay(_olympiadEnd, now));
++		if (L2HubOlympiadSeason.overdue(_olympiadEnd, now))
++		{
++			// Новых соревнований в прошедшем сезоне нет: сначала итог.
++			return;
++		}
++		
+ 		_compStart = Calendar.getInstance();
+ 		if (OlympiadConfig.OLYMPIAD_USE_CUSTOM_PERIOD_SETTINGS)
+ 		{
+@@ -470,19 +495,54 @@ public class Olympiad extends ListenersContainer
+ 		_compStart.set(Calendar.MINUTE, COMP_MIN);
+ 		_compEnd = _compStart.getTimeInMillis() + COMP_PERIOD;
+ 		
+-		if (_scheduledOlympiadEnd != null)
++		updateCompStatus();
++	}
++	
++	/**
++	 * L2Hub: сезон кончился посреди соревнований. Новых боёв и записи нет, начатые доигрываются: иначе их очки не попали бы в итог, а сами соревнования остались бы открытыми.
++	 * @return все бои кончились, можно подводить итог
++	 */
++	private boolean closeCompetition()
++	{
++		if (_inCompPeriod)
+ 		{
+-			_scheduledOlympiadEnd.cancel(true);
++			_inCompPeriod = false;
++			if (_scheduledCompEnd != null)
++			{
++				_scheduledCompEnd.cancel(false);
++			}
++			World.broadcastToAllOnlinePlayers(new SystemMessage(SystemMessageId.MUCH_CARNAGE_HAS_BEEN_LEFT_FOR_THE_CLEANUP_CREW_OF_THE_OLYMPIAD_STADIUM_BATTLES_IN_THE_GRAND_OLYMPIAD_GAMES_ARE_NOW_OVER));
++			LOGGER.info("Olympiad System: The period is over, waiting for the running matches.");
++		}
++		if (!_closing.ready(OlympiadGameManager.getInstance().closeIfFinished(), System.currentTimeMillis()))
++		{
++			return false;
++		}
++		stopGames();
++		return true;
++	}
++	
++	private synchronized void stopGames()
++	{
++		if (_gameManager != null)
++		{
++			_gameManager.cancel(false);
++			_gameManager = null;
+ 		}
+ 		
+-		_scheduledOlympiadEnd = ThreadPool.schedule(new OlympiadEndTask(HEROS_TO_BE), getMillisToOlympiadEnd());
+-		
+-		updateCompStatus();
++		if (_gameAnnouncer != null)
++		{
++			_gameAnnouncer.cancel(false);
++			_gameAnnouncer = null;
++		}
+ 	}
+ 	
+ 	protected class OlympiadEndTask implements Runnable
+ 	{
+ 		private final List<StatSet> _herosToBe;
++		/** L2Hub: начинали записывать итог, чем кончилось — неизвестно. */
++		private boolean _unsure;
++		private long _newValidationEnd;
+ 		
+ 		public OlympiadEndTask(List<StatSet> herosToBe)
+ 		{
+@@ -492,32 +552,114 @@ public class Olympiad extends ListenersContainer
+ 		@Override
+ 		public void run()
+ 		{
++			if (!closeCompetition())
++			{
++				ThreadPool.schedule(this, 5000);
++				return;
++			}
++			synchronized (Olympiad.this)
++			{
++				finish();
++			}
++		}
++		
++		private void finish()
++		{
++			// Второй итог за один сезон не нужен: задачу могли поставить заново.
++			if (_period != 0)
++			{
++				return;
++			}
++			
++			// L2Hub: прошлая попытка сорвалась на записи. Записано ли, скажет сама база; молчит — ждём.
++			final int saved = _unsure ? savedPeriod() : 0;
++			if (saved < 0)
++			{
++				tryLater();
++				return;
++			}
++			if (saved == 0)
++			{
++				// База не отвечает — сезон ещё идёт, итог подведём, когда вернётся. Раньше отказ в эту минуту оставлял сезон без героев.
++				saveNobleData();
++				_period = 1;
++				if (unsavedNobles() || !sortHerosToBe())
++				{
++					_period = 0;
++					tryLater();
++					return;
++				}
++				
++				// Герои, месячная таблица и новый период — одной фиксацией: после сбоя в базе либо всё это есть, либо сезон ещё не закрыт, и второй раз героев не начислят.
++				final long wasValidationEnd = _validationEnd;
++				try (DatabaseFactoryShare share = new DatabaseFactoryShare())
++				{
++					if (_unsure)
++					{
++						// В памяти герои сорвавшейся попытки, в базе прежние.
++						Hero.getInstance().reload();
++					}
++					_unsure = true;
++					Hero.getInstance().resetData();
++					Hero.getInstance().computeNewHeroes(_herosToBe);
++					updateMonthlyData();
++					
++					// Срок проверки — до сохранения. Раньше в базу попадал прежний, и после сбоя сервер начинал новый сезон сразу.
++					_newValidationEnd = System.currentTimeMillis() + VALIDATION_PERIOD;
++					_validationEnd = _newValidationEnd;
++					saveOlympiadStatus();
++					share.commit();
++				}
++				catch (SQLException | RuntimeException e)
++				{
++					LOGGER.log(Level.SEVERE, "Olympiad System: Failed to save the results of the period.", e);
++					_period = 0;
++					_validationEnd = wasValidationEnd;
++					tryLater();
++					return;
++				}
++			}
++			_period = 1;
++			_validationEnd = _newValidationEnd;
++			
+ 			final SystemMessage sm = new SystemMessage(SystemMessageId.ROUND_S1_OF_THE_GRAND_OLYMPIAD_GAMES_HAS_NOW_ENDED);
+ 			sm.addInt(_currentCycle);
+-			
+ 			World.broadcastToAllOnlinePlayers(sm);
+-			
+ 			if (_scheduledWeeklyTask != null)
+ 			{
+ 				_scheduledWeeklyTask.cancel(true);
+ 			}
+ 			
+-			saveNobleData();
+-			
+-			_period = 1;
+-			sortHerosToBe();
+-			Hero.getInstance().resetData();
+-			Hero.getInstance().computeNewHeroes(_herosToBe);
+-			
+-			saveOlympiadStatus();
+-			updateMonthlyData();
+-			
+-			final Calendar validationEnd = Calendar.getInstance();
+-			_validationEnd = validationEnd.getTimeInMillis() + VALIDATION_PERIOD;
+-			
+ 			loadNoblesRank();
+ 			_scheduledValdationTask = ThreadPool.schedule(new ValidationEndTask(), getMillisToValidationEnd());
+ 		}
++		
++		private void tryLater()
++		{
++			LOGGER.warning("Olympiad System: The database does not answer, heroes will be chosen in a minute.");
++			ThreadPool.schedule(this, 60000);
++		}
++	}
++	
++	/** L2Hub: @return период этого сезона в базе; меньше нуля — база не ответила */
++	private int savedPeriod()
++	{
++		try (Connection con = DatabaseFactory.getConnection();
++			Statement s = con.createStatement();
++			ResultSet rset = s.executeQuery(OLYMPIAD_LOAD_DATA))
++		{
++			return rset.next() && (rset.getInt("current_cycle") == _currentCycle) ? rset.getInt("period") : 0;
++		}
++		catch (SQLException e)
++		{
++			return -1;
++		}
++	}
++	
++	/** L2Hub: очки последних боёв ещё не в базе. */
++	private boolean unsavedNobles()
++	{
++		return NOBLES.values().stream().anyMatch(noble -> (noble != null) && noble.getBoolean(CHANGED, false));
+ 	}
+ 	
+ 	protected class ValidationEndTask implements Runnable
+@@ -530,6 +672,8 @@ public class Olympiad extends ListenersContainer
+ 			_currentCycle++;
+ 			deleteNobles();
+ 			setNewOlympiadEnd();
++			// L2Hub: иначе после сбоя сервер прочёл бы прежнюю проверку и ещё раз стёр уже новых дворян.
++			saveOlympiadStatus();
+ 			init();
+ 		}
+ 	}
+@@ -607,21 +751,20 @@ public class Olympiad extends ListenersContainer
+ 					}
+ 				}
+ 				
+-				if (_gameManager != null)
+-				{
+-					_gameManager.cancel(false);
+-					_gameManager = null;
+-				}
+-				
+-				if (_gameAnnouncer != null)
++				synchronized (Olympiad.this)
+ 				{
+-					_gameAnnouncer.cancel(false);
+-					_gameAnnouncer = null;
++					// Пока доигрывали бои, сезон мог кончиться: тогда всё закрыл его итог.
++					if (isOlympiadEnd())
++					{
++						return;
++					}
++					
++					stopGames();
++					
++					saveOlympiadStatus();
++					
++					init();
+ 				}
+-				
+-				saveOlympiadStatus();
+-				
+-				init();
+ 			}, getMillisToCompEnd());
+ 		}, getMillisToCompBegin());
+ 	}
+@@ -854,6 +997,8 @@ public class Olympiad extends ListenersContainer
+ 			LOGGER.info("Olympiad System: Reset weekly matches to nobles");
+ 			
+ 			_nextWeeklyChange = System.currentTimeMillis() + WEEKLY_PERIOD;
++			// L2Hub: очки пишутся после каждого боя, поэтому и недельные — сразу вместе со сроком следующих: сбой не начислит их дважды.
++			saveOlympiadStatus();
+ 		}, getMillisToWeekChange(), WEEKLY_PERIOD);
+ 	}
+ 	
+@@ -907,7 +1052,18 @@ public class Olympiad extends ListenersContainer
+ 	/**
+ 	 * Save noblesse data to database
+ 	 */
+-	protected synchronized void saveNobleData()
++	protected void saveNobleData()
++	{
++		saveNobleData(false);
++	}
++	
++	/** L2Hub: после боя. Раньше очки вечера ждали конца соревнований или выключения, и сбой сервера их терял. */
++	void saveChangedNobles()
++	{
++		saveNobleData(true);
++	}
++	
++	private synchronized void saveNobleData(boolean changedOnly)
+ 	{
+ 		if (NOBLES.isEmpty())
+ 		{
+@@ -920,11 +1076,12 @@ public class Olympiad extends ListenersContainer
+ 			for (Entry<Integer, StatSet> entry : nobleList)
+ 			{
+ 				final StatSet nobleInfo = entry.getValue();
+-				if (nobleInfo == null)
++				if ((nobleInfo == null) || (changedOnly && !nobleInfo.getBoolean(CHANGED, false)))
+ 				{
+ 					continue;
+ 				}
+ 				
++				nobleInfo.set(CHANGED, false);
+ 				final int charId = entry.getKey();
+ 				final int classId = nobleInfo.getInt(CLASS_ID);
+ 				final int points = nobleInfo.getInt(POINTS);
+@@ -953,8 +1110,6 @@ public class Olympiad extends ListenersContainer
+ 						statement.setInt(9, compDoneWeekClassed);
+ 						statement.setInt(10, compDoneWeekNonClassed);
+ 						statement.setInt(11, compDoneWeekTeam);
+-						
+-						nobleInfo.set("to_save", false);
+ 					}
+ 					else
+ 					{
+@@ -972,9 +1127,17 @@ public class Olympiad extends ListenersContainer
+ 					
+ 					statement.execute();
+ 					statement.close();
++					// L2Hub: только после записи. Иначе после отказа базы дворянина обновляли бы, а строки для него нет.
++					nobleInfo.set("to_save", false);
+ 				}
+ 				catch (SQLException e)
+ 				{
++					nobleInfo.set(CHANGED, true);
++					if (e instanceof SQLIntegrityConstraintViolationException)
++					{
++						// Строка уже есть: прошлая запись прошла, потерялся только ответ базы.
++						nobleInfo.set("to_save", false);
++					}
+ 					LOGGER.log(Level.SEVERE, "Olympiad System: Failed to save noble data for charId " + charId, e);
+ 				}
+ 			}
+@@ -1046,13 +1209,17 @@ public class Olympiad extends ListenersContainer
+ 		}
+ 	}
+ 	
+-	protected void sortHerosToBe()
++	/** @return список прочитан целиком */
++	protected boolean sortHerosToBe()
+ 	{
+ 		if (_period != 1)
+ 		{
+-			return;
++			return false;
+ 		}
+ 		
++		// L2Hub: список общий на всю жизнь сервера, и во втором сезоне без перезапуска в нём оставались герои первого.
++		HEROS_TO_BE.clear();
++		
+ 		if (NOBLES != null)
+ 		{
+ 			LOGGER_OLYMPIAD.info("Noble,charid,classid,compDone,points");
+@@ -1097,8 +1264,11 @@ public class Olympiad extends ListenersContainer
+ 						if ((element == 132) || (element == 133)) // Male & Female Soulhounds rank as one hero class
+ 						{
+ 							hero = NOBLES.get(hero.getInt(CHAR_ID));
+-							hero.set(CHAR_ID, rset.getInt(CHAR_ID));
+-							soulHounds.add(hero);
++							if (hero != null)
++							{
++								hero.set(CHAR_ID, rset.getInt(CHAR_ID));
++								soulHounds.add(hero);
++							}
+ 						}
+ 						else
+ 						{
+@@ -1175,7 +1345,9 @@ public class Olympiad extends ListenersContainer
+ 		catch (SQLException e)
+ 		{
+ 			LOGGER.warning("Olympiad System: Could not load heros from DB");
++			return false;
+ 		}
++		return true;
+ 	}
+ 	
+ 	public List<String> getClassLeaderBoard(int classId)
+diff --git a/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadGameManager.java b/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadGameManager.java
+index 332f425..29e509e 100644
+--- a/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadGameManager.java
++++ b/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadGameManager.java
+@@ -103,6 +103,12 @@ public class OlympiadGameManager implements Runnable
+ 			// видит игрока либо в очереди, либо уже в поставленном на арену матче, но не между ними.
+ 			synchronized (OlympiadManager.getInstance())
+ 			{
++				// L2Hub: пока ждали очередь, сезон мог закрыться.
++				if (!Olympiad.getInstance().inCompPeriod())
++				{
++					return;
++				}
++
+ 				OlympiadGameTask task;
+ 				AbstractOlympiadGame newGame;
+ 				List<List<Integer>> readyClassed = OlympiadManager.getInstance().hasEnoughRegisteredClassed();
+@@ -183,6 +189,24 @@ public class OlympiadGameManager implements Runnable
+ 		}
+ 	}
+ 	
++	/**
++	 * L2Hub: конец сезона посреди соревнований. Бои доиграны — очередь снята.
++	 * @return идущих боёв нет
++	 */
++	boolean closeIfFinished()
++	{
++		synchronized (OlympiadManager.getInstance())
++		{
++			if (!isAllTasksFinished())
++			{
++				return false;
++			}
++			OlympiadManager.getInstance().clearRegistered();
++			_battleStarted = false;
++			return true;
++		}
++	}
++	
+ 	public boolean isAllTasksFinished()
+ 	{
+ 		for (OlympiadGameTask task : _tasks)
+diff --git a/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadGameTask.java b/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadGameTask.java
+index 34aae1d..dc9b8d9 100644
+--- a/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadGameTask.java
++++ b/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadGameTask.java
+@@ -457,6 +457,7 @@ public class OlympiadGameTask implements Runnable
+ 		try
+ 		{
+ 			_game.validateWinner(_zone);
++			ThreadPool.execute(Olympiad.getInstance()::saveChangedNobles);
+ 		}
+ 		catch (Exception e)
+ 		{
+diff --git a/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadManager.java b/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadManager.java
+index e1ff88e..3acebe7 100644
+--- a/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadManager.java
++++ b/java/org/l2jmobius/gameserver/mechanics/olympiad/OlympiadManager.java
+@@ -168,11 +168,7 @@ public class OlympiadManager
+ 	
+ 	private boolean isInCompetition(Player noble, Player player, boolean showMessage)
+ 	{
+-		if (!Olympiad._inCompPeriod)
+-		{
+-			return false;
+-		}
+-		
++		// L2Hub: сезон мог закрыться, а подобранные пары ещё доигрывают — они заняты.
+ 		AbstractOlympiadGame game;
+ 		for (int i = OlympiadGameManager.getInstance().getNumberOfStadiums(); --i >= 0;)
+ 		{
+@@ -221,7 +217,8 @@ public class OlympiadManager
+ 		return false;
+ 	}
+ 	
+-	public boolean registerNoble(Player player, CompetitionType type)
++	/** L2Hub: под тем же монитором, что отмена и подбор пар. Иначе две первые записи одного класса заводили две очереди, и одна терялась. */
++	public synchronized boolean registerNoble(Player player, CompetitionType type)
+ 	{
+ 		if (!Olympiad._inCompPeriod)
+ 		{
+@@ -304,58 +301,12 @@ public class OlympiadManager
+ 					return false;
+ 				}
+ 				
+-				int teamPoints = 0;
+-				final List<Integer> team = new ArrayList<>(party.getMemberCount());
+-				for (Player noble : party.getMembers())
+-				{
+-					if (!checkNoble(noble, player))
+-					{
+-						// remove previously registered party members
+-						if (DualboxCheckConfig.DUALBOX_CHECK_MAX_OLYMPIAD_PARTICIPANTS_PER_IP > 0)
+-						{
+-							for (Player unreg : party.getMembers())
+-							{
+-								if (unreg == noble)
+-								{
+-									break;
+-								}
+-								
+-								AntiFeedManager.getInstance().removePlayer(AntiFeedManager.OLYMPIAD_ID, unreg);
+-							}
+-						}
+-						
+-						return false;
+-					}
+-					
+-					if (Olympiad.getInstance().getRemainingWeeklyMatchesTeam(noble.getObjectId()) < 1)
+-					{
+-						player.sendPacket(SystemMessageId.THE_TOTAL_NUMBER_OF_MATCHES_THAT_CAN_BE_ENTERED_IN_1_WEEK_IS_60_CLASS_IRRELEVANT_INDIVIDUAL_MATCHES_30_SPECIFIC_MATCHES_AND_10_TEAM_MATCHES);
+-						return false;
+-					}
+-					
+-					team.add(noble.getObjectId());
+-					teamPoints += Olympiad.getInstance().getNoblePoints(noble.getObjectId());
+-				}
+-				
+-				if (teamPoints < 10)
++				if (!registerTeam(player, party.getMembers()))
+ 				{
+-					// TODO: replace with retail message
+-					player.sendMessage("Your team must have at least 10 points in total.");
+-					
+-					// remove previously registered party members
+-					if (DualboxCheckConfig.DUALBOX_CHECK_MAX_OLYMPIAD_PARTICIPANTS_PER_IP > 0)
+-					{
+-						for (Player unreg : party.getMembers())
+-						{
+-							AntiFeedManager.getInstance().removePlayer(AntiFeedManager.OLYMPIAD_ID, unreg);
+-						}
+-					}
+-					
+ 					return false;
+ 				}
+ 				
+ 				party.broadcastPacket(new SystemMessage(SystemMessageId.YOU_ARE_CURRENTLY_REGISTERED_FOR_A_3_VS_3_CLASS_IRRELEVANT_TEAM_MATCH));
+-				_teamsBasedRegisters.add(team);
+ 				break;
+ 			}
+ 		}
+@@ -366,6 +317,64 @@ public class OlympiadManager
+ 	// Под монитором менеджера: подбор пар в OlympiadGameManager.run() держит его же, пока вынимает участников
+ 	// из очереди и ставит матч на арену. Иначе вынутый, но ещё не поставленный игрок получал «не зарегистрирован»
+ 	// и всё равно уходил на бой, а remove(index) подбора падал, если очередь укоротилась между size() и remove().
++	/**
++	 * L2Hub: команда 3×3 без пати — так записываются охотники. Проверки те же, что у пати.
++	 * @param player кому показывать отказ
++	 * @param members трое
++	 * @return записаны
++	 */
++	public synchronized boolean registerTeam(Player player, List<Player> members)
++	{
++		if (!Olympiad._inCompPeriod || (Olympiad.getInstance().getMillisToCompEnd() < 600000) || (members.size() != 3))
++		{
++			return false;
++		}
++		
++		final List<Integer> team = new ArrayList<>(members.size());
++		int teamPoints = 0;
++		boolean failed = false;
++		for (Player noble : members)
++		{
++			if (!checkNoble(noble, player))
++			{
++				failed = true;
++				break;
++			}
++			
++			team.add(noble.getObjectId());
++			teamPoints += Olympiad.getInstance().getNoblePoints(noble.getObjectId());
++			if ((Olympiad.getInstance().getRemainingWeeklyMatches(noble.getObjectId()) < 1) || (Olympiad.getInstance().getRemainingWeeklyMatchesTeam(noble.getObjectId()) < 1))
++			{
++				player.sendPacket(SystemMessageId.THE_TOTAL_NUMBER_OF_MATCHES_THAT_CAN_BE_ENTERED_IN_1_WEEK_IS_60_CLASS_IRRELEVANT_INDIVIDUAL_MATCHES_30_SPECIFIC_MATCHES_AND_10_TEAM_MATCHES);
++				failed = true;
++				break;
++			}
++		}
++		if (!failed && (teamPoints < 10))
++		{
++			player.sendMessage("Your team must have at least 10 points in total.");
++			failed = true;
++		}
++		if (failed)
++		{
++			// Снять с учёта всех, кого проверка успела учесть: при отказе по боям недели это забывали.
++			if (DualboxCheckConfig.DUALBOX_CHECK_MAX_OLYMPIAD_PARTICIPANTS_PER_IP > 0)
++			{
++				for (Player noble : members)
++				{
++					if (team.contains(noble.getObjectId()))
++					{
++						AntiFeedManager.getInstance().removePlayer(AntiFeedManager.OLYMPIAD_ID, noble);
++					}
++				}
++			}
++			return false;
++		}
++		
++		_teamsBasedRegisters.add(team);
++		return true;
++	}
++	
+ 	public synchronized boolean unRegisterNoble(Player noble)
+ 	{
+ 		if (!Olympiad._inCompPeriod)
+diff --git a/java/org/l2jmobius/gameserver/mechanics/olympiad/Participant.java b/java/org/l2jmobius/gameserver/mechanics/olympiad/Participant.java
+index 2c28d79..91e2c2c 100644
+--- a/java/org/l2jmobius/gameserver/mechanics/olympiad/Participant.java
++++ b/java/org/l2jmobius/gameserver/mechanics/olympiad/Participant.java
+@@ -81,6 +81,7 @@ public class Participant
+ 	public void updateStat(String statName, int increment)
+ 	{
+ 		stats.set(statName, Math.max(stats.getInt(statName) + increment, 0));
++		stats.set(Olympiad.CHANGED, true);
+ 	}
+ 	
+ 	/**
+diff --git a/java/org/l2jmobius/gameserver/mechanics/skill/Skill.java b/java/org/l2jmobius/gameserver/mechanics/skill/Skill.java
+index ea807a4..c0a7f58 100644
+--- a/java/org/l2jmobius/gameserver/mechanics/skill/Skill.java
++++ b/java/org/l2jmobius/gameserver/mechanics/skill/Skill.java
+@@ -1150,6 +1150,12 @@ public class Skill
+ 					}
+ 				}
+ 				
++				// L2Hub: своя сторона на стадионе, даже без пати.
++				if (player.isInOlympiadMode() && targetPlayer.isInOlympiadMode() && (player.getOlympiadGameId() == targetPlayer.getOlympiadGameId()) && (player.getOlympiadSide() == targetPlayer.getOlympiadSide()))
++				{
++					return false;
++				}
++				
+ 				if (player.isOnEvent() && !player.isOnSoloEvent() && targetPlayer.isOnEvent() && (player.getTeam() == target.getTeam()))
+ 				{
+ 					return false;

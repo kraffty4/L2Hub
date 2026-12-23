@@ -554,7 +554,7 @@ public final class PhantomChatFlow
 	 */
 	public void onTrade(Player speaker, String text)
 	{
-		if (tradeChatOn() && PhantomMarketChat.hear(speaker, text))
+		if (tradeChatOn() && (PhantomServices.onShout(speaker, text) || PhantomMarketChat.hear(speaker, text) || PhantomRepute.onChat(speaker, text)))
 		{
 			return;
 		}

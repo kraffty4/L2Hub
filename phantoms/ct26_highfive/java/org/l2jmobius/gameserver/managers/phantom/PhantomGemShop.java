@@ -109,7 +109,7 @@ final class PhantomGemShop
 		}
 		// Перед отдельным переходом в кузницу сохраняем место, кошелёк и сумку,
 		// включая уже существующую стопку самоцветов при LazyItemsUpdate.
-		player.storeMe();
+		PhantomCompat.store(player);
 		LOG.info("PhantomGemShop: " + player.getName() + " seller=" + seller.getId() + " item=" + plan.gem() + " count=" + count + " cost=" + cost);
 		return plan.missing(player) == 0;
 	}

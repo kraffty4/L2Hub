@@ -59,7 +59,7 @@ def _locked(fn):
 
 def spec(p: dict) -> dict | None:
     """Запись хроники в gm_shops.json или None: редактора у неё нет."""
-    return json.loads(CATALOG.read_text(encoding="utf-8"))["chronicles"].get(p["id"])
+    return json.loads(CATALOG.read_text(encoding="utf-8"))["chronicles"].get(catalog.base_id(p))
 
 
 def layer_path(cid: str) -> Path:
@@ -186,7 +186,7 @@ def templates(p: dict, s: dict) -> dict:
 
 def list_files(p: dict, s: dict) -> dict[int, Path]:
     """Номер списка → файл в исходниках: как у MultisellData, позже загруженная папка custom важнее."""
-    src = _source(p["id"]) / "dist"
+    src = _source(catalog.base_id(p)) / "dist"
     files = {}
     for folder in reversed(s["folders"]):
         for f in (src / folder).glob("*.xml"):
@@ -487,7 +487,7 @@ def apply(p: dict, out=print) -> dict:
     layer = read_layer(cid)
     files = list_files(p, s)
     server = catalog.server_dir(p)
-    src = _source(cid) / "dist"
+    src = _source(catalog.base_id(p)) / "dist"
     grades = layer["modeGrades"]
     shop = Shop(p) if grades else None
     items = shop.items if shop else {}

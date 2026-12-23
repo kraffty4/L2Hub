@@ -127,7 +127,7 @@ class FallbackTest(unittest.TestCase):
         code = STUBS + method(bridge, "public void ask(")
         for args in ("boolean replyEmpty)", "boolean replyEmpty, int timeoutSeconds)"):
             code += method(bridge, "private void post(String json, Consumer<String> onReply, Runnable onFail, " + args)
-        code += method(chat, "private static void fallback(")
+        code += method(chat, "private static void fallback(") + method(chat, "private static boolean legend(")
         code += "static class PhantomTownChat {\n"
         code += town[town.index("\tprivate static final int SAY_RANGE"):town.index("\tprivate static final Map")]
         for sig in ("public static Runnable namedFallback(", "private static int region(", "private static boolean available(",
@@ -155,6 +155,7 @@ class Check {
         static int FAKE_PLAYER_BRAIN_TIMEOUT = 20;
     }
     static class PhantomHuntersConfig { static boolean HUNTER_SLANG = false; }
+    static class PhantomPersons { static String enrich(String s){return s;} }
     static class PhantomRussianSpeech { static String enrichRequest(String s){return s;} }
     static class Npc {
         int id=1, instance, distance;
@@ -176,6 +177,8 @@ class Check {
         static MapRegionData getInstance(){return new MapRegionData();}
         int getMapRegionLocId(Npc n){return 1;}
     }
+    static class PhantomLegends { static PhantomLegends getInstance(){return new PhantomLegends();} String answer(Object p,String t){return "про осаду".equals(t)?"legend":null;} }
+    static class PhantomMarketDeals { static boolean onWhisper(Player p, Npc n, String t) { return false; } }
     static class PhantomSpeech {
         static boolean english;
         static boolean en(){return english;}
@@ -257,6 +260,12 @@ CHECKS = r"""
         fallback(player,other,"party",List.of(Order.FOLLOW),null,"?");
         fallback(player,other,"overheard",List.of(),null,"?");
         assert lines.equals(List.of("whisper:ага","party:иду"));
+        lines.clear();
+        // Рассказ о событии мира: один раз, не в ответ на подслушанное и не вместо приказа.
+        fallback(player,other,"whisper",List.of(),null,"про осаду");
+        fallback(player,other,"overheard",List.of(),null,"про осаду");
+        fallback(player,other,"party",List.of(Order.FOLLOW),null,"про осаду");
+        assert lines.equals(List.of("whisper:legend","party:иду")):lines;
     }
 }
 """
