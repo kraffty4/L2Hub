@@ -186,8 +186,12 @@ class EssenceLocalizationTests(unittest.TestCase):
         foreign = ru / "ZoneName_Classic-ru.dat"
         foreign.write_bytes(b"other mode")
         header, tail = bytes(range(10)), bytes(range(41))
-        map_before = table([(1639087, "Ironheart Fortress"), (100, "Ironheart Fortress")], header, tail)
-        map_after = table([(1639087, "Крепость Железного Сердца"), (100, "Ironheart Fortress")], header, tail)
+        map_before = table([(1639087, "Ironheart Fortress"), (100, "Ironheart Fortress"),
+                            (1441835, "Giran"), (1572941, "Aden"),
+                            (1572930, "Schuttgart Territory"), (1310768, "Changed city")], header, tail)
+        map_after = table([(1639087, "Крепость Железного Сердца"), (100, "Ironheart Fortress"),
+                           (1441835, "Гиран"), (1572941, "Аден"),
+                           (1572930, "Земли Шутгарта"), (1310768, "Changed city")], header, tail)
         instance_before = table([(1032, "Ironheart Fortress"), (2021, "Пользовательское название")])
         instance_after = table([(1032, "Крепость Железного Сердца"), (2021, "Пользовательское название")])
         stock = self.base / "ZoneName_ClassicAden-eu.dat"

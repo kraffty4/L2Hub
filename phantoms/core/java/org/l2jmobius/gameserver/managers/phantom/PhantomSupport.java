@@ -54,6 +54,7 @@ final class PhantomSupport
 	static final int PAAGRIO_TOUCH = 45446;
 	private static final int PAAGRIO_BARRIER = 45447;
 	private static final int PAAGRIO_HONOR = 1305;
+	private static final int PAAGRIO_CURE = 45448;
 
 	/** Снятие дебаффов (раздел 4.124): Purify по таблице уровней, Cleanse за воду — всё остальное. */
 	private static final int PURIFY = 1018;
@@ -1453,6 +1454,13 @@ final class PhantomSupport
 			}
 		}
 
+		// В Essence книга Лекарства Паагрио удаляет старое умение из дерева профессии.
+		final Skill cure = usable(phantom, PAAGRIO_CURE);
+		if ((cure != null) && hasSkillSupply(phantom, cure) && needsGroupRecovery(phantom, cure, true)
+			&& cast(state, phantom, cure, phantom, now))
+		{
+			return true;
+		}
 		final Skill honor = usable(phantom, PAAGRIO_HONOR);
 		return (honor != null) && needsGroupRecovery(phantom, honor, false) && cast(state, phantom, honor, phantom, now);
 	}

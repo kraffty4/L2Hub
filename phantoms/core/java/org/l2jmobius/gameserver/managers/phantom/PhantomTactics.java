@@ -128,12 +128,19 @@ final class PhantomTactics
 			return false;
 		}
 		final var party = tank.getParty();
-		final Skill skill = usable(tank, PhantomCompat.professionSkillId(tank, AGGRESSION));
-		if ((party == null) || (skill == null) || (skill.getCastRange() <= 0))
+		final Skill aggression = usable(tank, PhantomCompat.professionSkillId(tank, AGGRESSION));
+		// В Essence Божественный Храмовник провоцирует врагов Приманкой (87824 → 87825).
+		final Skill skill = aggression != null ? aggression : usable(tank, 87824);
+		if ((party == null) || (skill == null))
 		{
 			return false;
 		}
-		final int castRange = skill.getCastRange();
+		final boolean decoy = skill.getId() == 87824;
+		final int castRange = decoy ? 300 : skill.getCastRange();
+		if (castRange <= 0)
+		{
+			return false;
+		}
 		for (Monster monster : World.getVisibleObjectsInRange(tank, Monster.class, castRange))
 		{
 			if (monster.isAlikeDead() || monster.isFakePlayer() || monster.isRaid() || (monster.getInstanceId() != tank.getInstanceId()) ||
@@ -145,7 +152,7 @@ final class PhantomTactics
 				continue;
 			}
 			final var previousTarget = tank.getTarget();
-			tank.setTarget(monster);
+			tank.setTarget(decoy ? tank : monster);
 			if (PhantomCompat.useMagic(tank, skill, false, false))
 			{
 				note(tank, "pulls " + monster.getName() + " off " + victim.getName() + " (" + skill.getName() + ")", now);

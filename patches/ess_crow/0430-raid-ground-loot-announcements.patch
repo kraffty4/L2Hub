@@ -1,0 +1,287 @@
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -3737,6 +3737,16 @@
+ 	 */
+ 	public void addAdena(ItemProcessType process, long count, WorldObject reference, boolean sendMessage)
+ 	{
++		addAdena(process, count, reference, sendMessage, false, null);
++	}
++	
++	public void receiveGroundAdena(ItemProcessType process, long count, WorldObject reference, Party party)
++	{
++		addAdena(process, count, reference, true, true, party);
++	}
++	
++	private void addAdena(ItemProcessType process, long count, WorldObject reference, boolean sendMessage, boolean announceRecipient, Party party)
++	{
+ 		final long currentAdena = _inventory.getAdena();
+ 		final long limitRemaining = PlayerConfig.MAX_ADENA - currentAdena;
+ 		final long amountToAdd = count;
+@@ -3755,7 +3765,7 @@
+ 				sm.addLong(amountToAdd);
+ 				sendPacket(sm);
+ 			}
+-			else
++			else if (!announceRecipient)
+ 			{
+ 				// Inform player how much adena they received.
+ 				final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HAVE_OBTAINED_S1_ADENA_2);
+@@ -3767,6 +3777,13 @@
+ 		if (count > 0)
+ 		{
+ 			_inventory.addAdena(process, count, this, reference);
++			if (announceRecipient)
++			{
++				final SystemMessage receipt = new SystemMessage(SystemMessageId.C1_HAS_OBTAINED_S2_ADENA);
++				receipt.addString(getAppearance().getVisibleName());
++				receipt.addLong(count);
++				sendGroundLootReceipt(receipt, party);
++			}
+ 			
+ 			// Send update packet.
+ 			if (count == getAdena())
+@@ -3984,6 +4001,61 @@
+ 	 */
+ 	public void addItem(ItemProcessType process, Item item, WorldObject reference, boolean sendMessage)
+ 	{
++		addInventoryItem(process, item, reference, sendMessage);
++	}
++	
++	/** Сообщаем об успешном получении предмета тому, кому его выдал подбор или распределение группы. */
++	public boolean receiveGroundLoot(ItemProcessType process, Item item, WorldObject reference, Party party)
++	{
++		// При объединении стека исходный предмет уничтожается: фиксируем параметры до передачи.
++		final long count = item.getCount();
++		final SystemMessage receipt;
++		if (item.getId() == Inventory.ADENA_ID)
++		{
++			receipt = new SystemMessage(SystemMessageId.C1_HAS_OBTAINED_S2_ADENA);
++			receipt.addString(getAppearance().getVisibleName());
++			receipt.addLong(count);
++		}
++		else if (item.isEnchanted())
++		{
++			receipt = new SystemMessage(count > 1 ? SystemMessageId.C1_HAS_OBTAINED_S2_S3_X_S4 : SystemMessageId.C1_HAS_OBTAINED_S2_S3);
++			receipt.addString(getAppearance().getVisibleName());
++			receipt.addInt(item.getEnchantLevel());
++			receipt.addItemName(item);
++			if (count > 1)
++			{
++				receipt.addLong(count);
++			}
++		}
++		else
++		{
++			receipt = new SystemMessage(count > 1 ? SystemMessageId.C1_HAS_OBTAINED_S2_X_S3 : SystemMessageId.C1_HAS_OBTAINED_S2);
++			receipt.addString(getAppearance().getVisibleName());
++			receipt.addItemName(item);
++			if (count > 1)
++			{
++				receipt.addLong(count);
++			}
++		}
++		if (!addInventoryItem(process, item, reference, false))
++		{
++			return false;
++		}
++		sendGroundLootReceipt(receipt, party);
++		return true;
++	}
++	
++	private void sendGroundLootReceipt(SystemMessage receipt, Party party)
++	{
++		sendPacket(receipt);
++		if (party != null)
++		{
++			party.broadcastToPartyMembers(this, receipt);
++		}
++	}
++	
++	private boolean addInventoryItem(ItemProcessType process, Item item, WorldObject reference, boolean sendMessage)
++	{
+ 		if (item.getCount() > 0)
+ 		{
+ 			// Sends message to client if requested.
+@@ -4013,11 +4085,16 @@
+ 			
+ 			// Add the item to inventory.
+ 			final Item newitem = _inventory.addItem(process, item, this, reference);
++			if (newitem == null)
++			{
++				return false;
++			}
+ 			
+ 			// If over capacity, drop the item.
+ 			if (!isGM() && !_inventory.validateCapacity(0, item.isQuestItem()) && newitem.isDropable() && (!newitem.isStackable() || (newitem.getLastChange() != Item.MODIFIED)))
+ 			{
+ 				dropItem(ItemProcessType.DROP, newitem, null, true, true);
++				return false;
+ 			}
+ 			else if (CursedWeaponsManager.getInstance().isCursed(newitem.getId()))
+ 			{
+@@ -4028,7 +4105,9 @@
+ 				final Fort fort = FortManager.getInstance().getFort(this);
+ 				fort.getSiege().announceToPlayer(new SystemMessage(SystemMessageId.C1_HAS_ACQUIRED_THE_FLAG), _name);
+ 			}
+-		}
++			return true;
++		}
++		return false;
+ 	}
+ 	
+ 	/**
+@@ -5282,26 +5361,6 @@
+ 		}
+ 		else
+ 		{
+-			// If item is instance of ArmorType or WeaponType broadcast an "Attention" system message.
+-			if ((target.getItemType() instanceof ArmorType) || (target.getItemType() instanceof WeaponType))
+-			{
+-				if (target.isEnchanted())
+-				{
+-					smsg = new SystemMessage(SystemMessageId.ATTENTION_C1_HAS_PICKED_UP_S2_S3);
+-					smsg.addPcName(this);
+-					smsg.addInt(target.getEnchantLevel());
+-					smsg.addItemName(target.getId());
+-					broadcastPacket(smsg);
+-				}
+-				else
+-				{
+-					smsg = new SystemMessage(SystemMessageId.ATTENTION_C1_HAS_PICKED_UP_S2);
+-					smsg.addPcName(this);
+-					smsg.addItemName(target.getId());
+-					broadcastPacket(smsg);
+-				}
+-			}
+-			
+ 			// Check if a Party is in progress.
+ 			if (isInParty())
+ 			{
+@@ -5309,12 +5368,12 @@
+ 			}
+ 			else if ((target.getId() == Inventory.ADENA_ID) && (_inventory.getAdenaInstance() != null))
+ 			{
+-				addAdena(ItemProcessType.PICKUP, target.getCount(), null, true);
++				receiveGroundAdena(ItemProcessType.PICKUP, target.getCount(), null, null);
+ 				ItemManager.destroyItem(ItemProcessType.PICKUP, target, this, null);
+ 			}
+ 			else
+ 			{
+-				addItem(ItemProcessType.PICKUP, target, null, true);
++				receiveGroundLoot(ItemProcessType.PICKUP, target, null, null);
+ 			}
+ 		}
+ 	}
+diff --git a/java/org/l2jmobius/gameserver/entity/groups/Party.java b/java/org/l2jmobius/gameserver/entity/groups/Party.java
+--- a/java/org/l2jmobius/gameserver/entity/groups/Party.java
++++ b/java/org/l2jmobius/gameserver/entity/groups/Party.java
+@@ -923,30 +923,13 @@
+ 	{
+ 		if (item.getId() == Inventory.ADENA_ID)
+ 		{
+-			distributeAdena(player, item.getCount(), player);
++			distributeAdena(player, item.getCount(), player, true);
+ 			ItemManager.destroyItem(ItemProcessType.LOOT, item, player, null);
+ 			return;
+ 		}
+ 		
+-		final Player target = getActualLooter(player, item.getId(), false, player);
+-		target.addItem(ItemProcessType.LOOT, item, player, true);
+-		
+-		// Send messages to other party members about reward.
+-		if (item.getCount() > 1)
+-		{
+-			final SystemMessage msg = new SystemMessage(SystemMessageId.C1_HAS_OBTAINED_S2_X_S3);
+-			msg.addString(target.getAppearance().getVisibleName());
+-			msg.addItemName(item);
+-			msg.addLong(item.getCount());
+-			broadcastToPartyMembers(target, msg);
+-		}
+-		else
+-		{
+-			final SystemMessage msg = new SystemMessage(SystemMessageId.C1_HAS_OBTAINED_S2);
+-			msg.addString(target.getAppearance().getVisibleName());
+-			msg.addItemName(item);
+-			broadcastToPartyMembers(target, msg);
+-		}
++		final Player recipient = getActualLooter(player, item.getId(), false, player);
++		recipient.receiveGroundLoot(ItemProcessType.LOOT, item, player, this);
+ 	}
+ 	
+ 	/**
+@@ -1006,6 +989,11 @@
+ 	 */
+ 	public void distributeAdena(Player player, long adena, Creature target)
+ 	{
++		distributeAdena(player, adena, target, false);
++	}
++	
++	private void distributeAdena(Player player, long adena, Creature target, boolean groundLoot)
++	{
+ 		// List to collect party members eligible to receive adena.
+ 		final List<Player> toReward = new ArrayList<>();
+ 		
+@@ -1053,7 +1041,14 @@
+ 			if (amount > 0)
+ 			{
+ 				// Add adena to the player's inventory and send message.
+-				entry.getKey().addAdena(ItemProcessType.LOOT, amount, player, true);
++				if (groundLoot)
++				{
++					entry.getKey().receiveGroundAdena(ItemProcessType.LOOT, amount, player, this);
++				}
++				else
++				{
++					entry.getKey().addAdena(ItemProcessType.LOOT, amount, player, true);
++				}
+ 			}
+ 		}
+ 	}
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java b/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java
+@@ -815,33 +815,6 @@
+ 		}
+ 		else
+ 		{
+-			if (target.getId() == Inventory.ADENA_ID)
+-			{
+-				smsg = new SystemMessage(SystemMessageId.YOUR_GUARDIAN_HAS_PICKED_UP_S1_ADENA);
+-				smsg.addLong(target.getCount());
+-				sendPacket(smsg);
+-			}
+-			else if (target.isEnchanted())
+-			{
+-				smsg = new SystemMessage(SystemMessageId.YOUR_GUARDIAN_HAS_PICKED_UP_S1_S2);
+-				smsg.addInt(target.getEnchantLevel());
+-				smsg.addItemName(target);
+-				sendPacket(smsg);
+-			}
+-			else if (target.getCount() > 1)
+-			{
+-				smsg = new SystemMessage(SystemMessageId.YOUR_GUARDIAN_HAS_PICKED_UP_S1_X_S2);
+-				smsg.addLong(target.getCount());
+-				smsg.addItemName(target);
+-				sendPacket(smsg);
+-			}
+-			else
+-			{
+-				smsg = new SystemMessage(SystemMessageId.YOUR_GUARDIAN_HAS_PICKED_UP_S1);
+-				smsg.addItemName(target);
+-				sendPacket(smsg);
+-			}
+-			
+ 			// If owner is in party and it is not finders keepers, distribute the item instead of stealing it -.-
+ 			if (getOwner().isInParty() && (getOwner().getParty().getDistributionType() != PartyDistributionType.FINDERS_KEEPERS))
+ 			{
+@@ -849,8 +822,7 @@
+ 			}
+ 			else
+ 			{
+-				final Item item = getOwner().getInventory().addItem(ItemProcessType.PICKUP, target, getOwner(), this);
+-				if (item != null)
++				if (getOwner().receiveGroundLoot(ItemProcessType.PICKUP, target, this, getOwner().getParty()))
+ 				{
+ 					getOwner().sendPacket(new PetItemList(getInventory().getItems()));
+ 				}

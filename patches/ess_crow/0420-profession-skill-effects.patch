@@ -1,0 +1,391 @@
+diff --git a/dist/game/data/scripts/handlers/EffectMasterHandler.java b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+--- a/dist/game/data/scripts/handlers/EffectMasterHandler.java
++++ b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+@@ -105,6 +105,8 @@
+ 		EffectHandler.getInstance().registerHandler("CallPc", CallPc::new);
+ 		EffectHandler.getInstance().registerHandler("CallRandomSkill", CallRandomSkill::new);
+ 		EffectHandler.getInstance().registerHandler("CallSkill", CallSkill::new);
++		EffectHandler.getInstance().registerHandler("CancelOutsideCasterRange", CancelOutsideCasterRange::new);
++		EffectHandler.getInstance().registerHandler("PeriodicSelfSkill", PeriodicSelfSkill::new);
+ 		EffectHandler.getInstance().registerHandler("CallSkillByEnemyRace", CallSkillByEnemyRace::new);
+ 		EffectHandler.getInstance().registerHandler("CallSkillByKill", CallSkillByKill::new);
+ 		EffectHandler.getInstance().registerHandler("ComboSkill", ComboSkill::new);
+diff --git a/dist/game/data/scripts/handlers/MasterHandler.java b/dist/game/data/scripts/handlers/MasterHandler.java
+--- a/dist/game/data/scripts/handlers/MasterHandler.java
++++ b/dist/game/data/scripts/handlers/MasterHandler.java
+@@ -321,6 +321,7 @@
+ import handlers.skill.targets.affectobject.All;
+ import handlers.skill.targets.affectobject.Clan;
+ import handlers.skill.targets.affectobject.Friend;
++import handlers.skill.targets.affectobject.FriendSameRace;
+ import handlers.skill.targets.affectobject.FriendPc;
+ import handlers.skill.targets.affectobject.HiddenPlace;
+ import handlers.skill.targets.affectobject.Invisible;
+@@ -658,6 +659,7 @@
+ 			All.class,
+ 			Clan.class,
+ 			Friend.class,
++			FriendSameRace.class,
+ 			FriendPc.class,
+ 			HiddenPlace.class,
+ 			Invisible.class,
+diff --git a/dist/game/data/scripts/handlers/skill/effects/CancelOutsideCasterRange.java b/dist/game/data/scripts/handlers/skill/effects/CancelOutsideCasterRange.java
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/scripts/handlers/skill/effects/CancelOutsideCasterRange.java
+@@ -0,0 +1,36 @@
++package handlers.skill.effects;
++
++import org.l2jmobius.gameserver.entity.actor.Creature;
++import org.l2jmobius.gameserver.entity.item.instance.Item;
++import org.l2jmobius.gameserver.mechanics.effects.AbstractEffect;
++import org.l2jmobius.gameserver.mechanics.skill.Skill;
++import org.l2jmobius.gameserver.mechanics.skill.enums.SkillFinishType;
++import org.l2jmobius.gameserver.util.StatSet;
++
++/** Аура прекращает действовать после ухода получателя за пределы радиуса заклинателя. */
++public class CancelOutsideCasterRange extends AbstractEffect
++{
++	private final int _range;
++
++	public CancelOutsideCasterRange(StatSet params)
++	{
++		_range = params.getInt("range");
++		setTicks(1);
++	}
++
++	@Override
++	public boolean onActionTime(Creature effector, Creature effected, Skill skill, Item item)
++	{
++		if ((effector != effected) && (effector.isAlikeDead() || (effector.getInstanceId() != effected.getInstanceId()) ||
++			!effector.isInsideRadius3D(effected, _range)))
++		{
++			final var current = effected.getEffectList().getBuffInfoBySkillId(skill.getId());
++			if ((current != null) && (current.getEffector() == effector))
++			{
++				effected.stopSkillEffects(SkillFinishType.REMOVED, skill.getId());
++			}
++			return false;
++		}
++		return true;
++	}
++}
+diff --git a/dist/game/data/scripts/handlers/skill/effects/GetAgro.java b/dist/game/data/scripts/handlers/skill/effects/GetAgro.java
+--- a/dist/game/data/scripts/handlers/skill/effects/GetAgro.java
++++ b/dist/game/data/scripts/handlers/skill/effects/GetAgro.java
+@@ -59,6 +59,17 @@
+ 	{
+ 		if ((effected != null) && effected.isAttackable())
+ 		{
++			// Приманка должна удерживать внимание монстра и после следующего пересчёта ИИ.
++			if (skill.getId() == 87825)
++			{
++				final Attackable monster = effected.asAttackable();
++				final Creature hated = monster.getMostHated();
++				if (hated != effector)
++				{
++					final long needed = (hated == null ? 0 : monster.getHating(hated)) - monster.getHating(effector);
++					monster.addDamageHate(effector, 0, Math.max(1, needed + 1));
++				}
++			}
+ 			effected.getAI().setIntentionAttack(effector);
+ 			
+ 			// Monsters from the same clan should assist.
+diff --git a/dist/game/data/scripts/handlers/skill/effects/Hp.java b/dist/game/data/scripts/handlers/skill/effects/Hp.java
+--- a/dist/game/data/scripts/handlers/skill/effects/Hp.java
++++ b/dist/game/data/scripts/handlers/skill/effects/Hp.java
+@@ -19,6 +19,7 @@
+ import org.l2jmobius.gameserver.entity.actor.Creature;
+ import org.l2jmobius.gameserver.entity.item.instance.Item;
+ import org.l2jmobius.gameserver.mechanics.effects.AbstractEffect;
++import org.l2jmobius.gameserver.mechanics.effects.EffectType;
+ import org.l2jmobius.gameserver.mechanics.skill.CommonSkill;
+ import org.l2jmobius.gameserver.mechanics.skill.Skill;
+ import org.l2jmobius.gameserver.mechanics.skill.enums.StatModifierType;
+@@ -42,6 +43,22 @@
+ 		_mode = params.getEnum("mode", StatModifierType.class, StatModifierType.DIFF);
+ 	}
+ 	
++	@Override
++	public EffectType getEffectType()
++	{
++		return _amount > 0 ? EffectType.HEAL : EffectType.NONE;
++	}
++
++	@Override
++	public double estimateHpHeal(Creature effector, Creature effected, Skill skill)
++	{
++		if ((_amount <= 0) || effected.isDead() || effected.isDoor() || effected.isHpBlocked() || effected.isRaid())
++		{
++			return 0;
++		}
++		return _mode == StatModifierType.PER ? ((double) effected.getMaxHp() * _amount) / 100 : _amount;
++	}
++
+ 	@Override
+ 	public boolean isInstant()
+ 	{
+diff --git a/dist/game/data/scripts/handlers/skill/effects/PeriodicSelfSkill.java b/dist/game/data/scripts/handlers/skill/effects/PeriodicSelfSkill.java
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/scripts/handlers/skill/effects/PeriodicSelfSkill.java
+@@ -0,0 +1,32 @@
++package handlers.skill.effects;
++
++import org.l2jmobius.gameserver.entity.actor.Creature;
++import org.l2jmobius.gameserver.entity.item.instance.Item;
++import org.l2jmobius.gameserver.mechanics.effects.AbstractEffect;
++import org.l2jmobius.gameserver.mechanics.skill.Skill;
++import org.l2jmobius.gameserver.mechanics.skill.SkillCaster;
++import org.l2jmobius.gameserver.mechanics.skill.holders.SkillHolder;
++import org.l2jmobius.gameserver.util.StatSet;
++
++/** Периодически запускает указанное умение вокруг самого заклинателя. */
++public class PeriodicSelfSkill extends AbstractEffect
++{
++	private final SkillHolder _skill;
++
++	public PeriodicSelfSkill(StatSet params)
++	{
++		_skill = new SkillHolder(params.getInt("skillId"), params.getInt("skillLevel", 1));
++		setTicks(params.getInt("ticks"));
++	}
++
++	@Override
++	public boolean onActionTime(Creature effector, Creature effected, Skill skill, Item item)
++	{
++		if (!effected.isAlikeDead())
++		{
++			SkillCaster.triggerCast(effected, effected, _skill.getSkill());
++			return true;
++		}
++		return false;
++	}
++}
+diff --git a/dist/game/data/scripts/handlers/skill/targets/affectobject/FriendSameRace.java b/dist/game/data/scripts/handlers/skill/targets/affectobject/FriendSameRace.java
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/scripts/handlers/skill/targets/affectobject/FriendSameRace.java
+@@ -0,0 +1,20 @@
++package handlers.skill.targets.affectobject;
++
++import org.l2jmobius.gameserver.entity.actor.Creature;
++import org.l2jmobius.gameserver.mechanics.skill.targets.AffectObject;
++
++/** Расовые усиления бардов действуют на дружественных персонажей той же расы. */
++public class FriendSameRace extends Friend
++{
++	@Override
++	public boolean checkAffectedObject(Creature creature, Creature target)
++	{
++		return target.isPlayer() && (creature.getRace() == target.getRace()) && super.checkAffectedObject(creature, target);
++	}
++
++	@Override
++	public Enum<AffectObject> getAffectObjectType()
++	{
++		return AffectObject.FRIEND_SAME_RACE;
++	}
++}
+diff --git a/dist/game/data/stats/skills/45200-45299.xml b/dist/game/data/stats/skills/45200-45299.xml
+--- a/dist/game/data/stats/skills/45200-45299.xml
++++ b/dist/game/data/stats/skills/45200-45299.xml
+@@ -9131,7 +9131,7 @@
+ 		<icon>icon.s_sound_of_muse</icon>
+ 		<operateType>P</operateType>
+ 		<effects>
+-			<effect name="MagicalDefence">
++			<effect name="MaxHp">
+ 				<amount>
+ 					<value level="1">200</value>
+ 					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001">400</value>
+diff --git a/dist/game/data/stats/skills/45500-45599.xml b/dist/game/data/stats/skills/45500-45599.xml
+--- a/dist/game/data/stats/skills/45500-45599.xml
++++ b/dist/game/data/stats/skills/45500-45599.xml
+@@ -3672,6 +3672,9 @@
+ 				<amount>2000</amount>
+ 				<mode>DIFF</mode>
+ 			</effect>
++			<effect name="CancelOutsideCasterRange">
++				<range>900</range>
++			</effect>
+ 		</effects>
+ 	</skill>
+ 	<skill id="45586" toLevel="1" name="Flamenco: Vivace">
+@@ -3814,6 +3817,9 @@
+ 				<amount>1</amount>
+ 				<mode>PER</mode>
+ 			</effect>
++			<effect name="CancelOutsideCasterRange">
++				<range>900</range>
++			</effect>
+ 		</effects>
+ 	</skill>
+ </list>
+\ No newline at end of file
+diff --git a/dist/game/data/stats/skills/87100-87199.xml b/dist/game/data/stats/skills/87100-87199.xml
+--- a/dist/game/data/stats/skills/87100-87199.xml
++++ b/dist/game/data/stats/skills/87100-87199.xml
+@@ -95,6 +95,9 @@
+ 				<amount>2000</amount>
+ 				<mode>DIFF</mode>
+ 			</effect>
++			<effect name="CancelOutsideCasterRange">
++				<range>900</range>
++			</effect>
+ 		</effects>
+ 	</skill>
+ 	<skill id="87103" toLevel="1" name="Flamenco">
+@@ -207,6 +210,9 @@
+ 			<effect name="AreaOfEffectDamageModify">
+ 				<amount>1</amount>
+ 				<mode>PER</mode>
++			</effect>
++			<effect name="CancelOutsideCasterRange">
++				<range>900</range>
+ 			</effect>
+ 		</effects>
+ 	</skill>
+diff --git a/dist/game/data/stats/skills/87800-87899.xml b/dist/game/data/stats/skills/87800-87899.xml
+--- a/dist/game/data/stats/skills/87800-87899.xml
++++ b/dist/game/data/stats/skills/87800-87899.xml
+@@ -1474,6 +1474,11 @@
+ 				<amount>15</amount>
+ 				<mode>PER</mode>
+ 			</effect>
++			<effect name="PeriodicSelfSkill">
++				<skillId>87825</skillId>
++				<skillLevel>1</skillLevel>
++				<ticks>3</ticks>
++			</effect>
+ 		</effects>
+ 	</skill>
+ 	<skill id="87831" toLevel="25" name="Transcendent Sacral Strike">
+diff --git a/dist/game/data/stats/skills/89000-89099.xml b/dist/game/data/stats/skills/89000-89099.xml
+--- a/dist/game/data/stats/skills/89000-89099.xml
++++ b/dist/game/data/stats/skills/89000-89099.xml
+@@ -656,7 +656,7 @@
+ 		<targetType>SELF</targetType>
+ 		<abnormalTime>10</abnormalTime>
+ 		<affectLimit>10-0</affectLimit>
+-		<affectObject>FRIEND</affectObject>
++		<affectObject>FRIEND_SAME_RACE</affectObject>
+ 		<affectRange>900</affectRange>
+ 		<affectScope>RANGE</affectScope>
+ 		<basicProperty>NONE</basicProperty>
+@@ -780,7 +780,7 @@
+ 				</amount>
+ 				<mode>DIFF</mode>
+ 			</effect>
+-			<effect name="DefencePhysicalSkillCriticalRate">
++			<effect name="PhysicalSkillCriticalRate">
+ 				<amount>
+ 					<value level="1">1</value>
+ 					<value level="2">2</value>
+@@ -928,7 +928,7 @@
+ 					<value level="6">300</value>
+ 					<value level="7">350</value>
+ 					<value level="8">400</value>
+-					<value level="9">4500</value>
++					<value level="9">450</value>
+ 					<value level="10">500</value>
+ 				</amount>
+ 				<mode>DIFF</mode>
+@@ -943,7 +943,7 @@
+ 					<value level="6">300</value>
+ 					<value level="7">350</value>
+ 					<value level="8">400</value>
+-					<value level="9">4500</value>
++					<value level="9">450</value>
+ 					<value level="10">500</value>
+ 				</amount>
+ 				<mode>DIFF</mode>
+@@ -1087,7 +1087,7 @@
+ 		<targetType>SELF</targetType>
+ 		<abnormalTime>10</abnormalTime>
+ 		<affectLimit>10-0</affectLimit>
+-		<affectObject>FRIEND</affectObject>
++		<affectObject>FRIEND_SAME_RACE</affectObject>
+ 		<affectRange>900</affectRange>
+ 		<affectScope>RANGE</affectScope>
+ 		<basicProperty>NONE</basicProperty>
+@@ -1553,6 +1553,21 @@
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
++			<effect name="MagicCriticalRate">
++				<amount>
++					<value level="1">1</value>
++					<value level="2">1</value>
++					<value level="3">2</value>
++					<value level="4">2</value>
++					<value level="5">3</value>
++					<value level="6">3</value>
++					<value level="7">4</value>
++					<value level="8">4</value>
++					<value level="9">5</value>
++					<value level="10">5</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
+ 			<effect name="Speed">
+ 				<amount>
+ 					<value level="1">1</value>
+@@ -1567,6 +1582,9 @@
+ 					<value level="10">15</value>
+ 				</amount>
+ 				<mode>DIFF</mode>
++			</effect>
++			<effect name="CancelOutsideCasterRange">
++				<range>900</range>
+ 			</effect>
+ 		</effects>
+ 	</skill>
+@@ -1634,7 +1652,7 @@
+ 				</amount>
+ 				<mode>DIFF</mode>
+ 			</effect>
+-			<effect name="DefencePhysicalSkillCriticalRate">
++			<effect name="PhysicalSkillCriticalRate">
+ 				<amount>
+ 					<value level="1">1</value>
+ 					<value level="2">2</value>
+@@ -1871,6 +1889,9 @@
+ 				</amount>
+ 				<mode>DIFF</mode>
+ 			</effect>
++			<effect name="CancelOutsideCasterRange">
++				<range>900</range>
++			</effect>
+ 		</effects>
+ 	</skill>
+ 	<skill id="89040" toLevel="10" name="Dance of Warrior: Vivace">
+@@ -1917,7 +1938,7 @@
+ 					<value level="6">300</value>
+ 					<value level="7">350</value>
+ 					<value level="8">400</value>
+-					<value level="9">4500</value>
++					<value level="9">450</value>
+ 					<value level="10">500</value>
+ 				</amount>
+ 				<mode>DIFF</mode>
+@@ -1932,7 +1953,7 @@
+ 					<value level="6">300</value>
+ 					<value level="7">350</value>
+ 					<value level="8">400</value>
+-					<value level="9">4500</value>
++					<value level="9">450</value>
+ 					<value level="10">500</value>
+ 				</amount>
+ 				<mode>DIFF</mode>
+diff --git a/java/org/l2jmobius/gameserver/mechanics/skill/targets/AffectObject.java b/java/org/l2jmobius/gameserver/mechanics/skill/targets/AffectObject.java
+--- a/java/org/l2jmobius/gameserver/mechanics/skill/targets/AffectObject.java
++++ b/java/org/l2jmobius/gameserver/mechanics/skill/targets/AffectObject.java
+@@ -26,6 +26,7 @@
+ 	CLAN,
+ 	FRIEND,
+ 	FRIEND_PC,
++	FRIEND_SAME_RACE,
+ 	HIDDEN_PLACE,
+ 	INVISIBLE,
+ 	NOE,

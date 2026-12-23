@@ -1,0 +1,60 @@
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/stat/CreatureStat.java b/java/org/l2jmobius/gameserver/entity/actor/stat/CreatureStat.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/stat/CreatureStat.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/stat/CreatureStat.java
+@@ -264,34 +264,48 @@
+ 	
+ 	public int getMaxCp()
+ 	{
+-		return (int) getValue(Stat.MAX_CP);
++		return (int) getVitalValue(Stat.MAX_CP, null);
+ 	}
+ 	
+ 	public int getMaxRecoverableCp()
+ 	{
+-		return (int) getValue(Stat.MAX_RECOVERABLE_CP, getMaxCp());
++		return (int) getVitalValue(Stat.MAX_RECOVERABLE_CP, Stat.MAX_CP);
+ 	}
+ 	
+ 	public long getMaxHp()
+ 	{
+-		return (long) getValue(Stat.MAX_HP);
++		return (long) getVitalValue(Stat.MAX_HP, null);
+ 	}
+ 	
+ 	public long getMaxRecoverableHp()
+ 	{
+-		return (long) getValue(Stat.MAX_RECOVERABLE_HP, getMaxHp());
++		return (long) getVitalValue(Stat.MAX_RECOVERABLE_HP, Stat.MAX_HP);
+ 	}
+ 	
+ 	public int getMaxMp()
+ 	{
+-		return (int) getValue(Stat.MAX_MP);
++		return (int) getVitalValue(Stat.MAX_MP, null);
+ 	}
+ 	
+ 	public int getMaxRecoverableMp()
+ 	{
+-		return (int) getValue(Stat.MAX_RECOVERABLE_MP, getMaxMp());
+-	}
+-	
++		return (int) getVitalValue(Stat.MAX_RECOVERABLE_MP, Stat.MAX_MP);
++	}
++	
++	/** Максимум ресурса нельзя читать посреди очистки и повторного применения модификаторов. */
++	private double getVitalValue(Stat stat, Stat maximum)
++	{
++		_lock.readLock().lock();
++		try
++		{
++			return maximum == null ? getValue(stat) : getValue(stat, (long) getValue(maximum));
++		}
++		finally
++		{
++			_lock.readLock().unlock();
++		}
++	}
++
+ 	/**
+ 	 * Return the MAtk (base+modifier) of the Creature.<br>
+ 	 * <br>

@@ -1436,6 +1436,20 @@ public class PhantomCompanionManager
 			return;
 		}
 
+		// В режиме помощи отступление лидера важнее старого боя: нельзя оставить группу отбиваться в другом конце инстанса.
+		if (profession && (companion.mode == Mode.ASSIST) && professionRejoining(phantom, anchor))
+		{
+			stopProfessionAssist(companion, phantom);
+			PACES.remove(phantom.getObjectId());
+			if (phantom.isCastingNow() || (phantom.getAI().getIntention() == Intention.CAST) || (phantom.getAI().getIntention() == Intention.ATTACK))
+			{
+				phantom.abortCast();
+				calmDown(phantom);
+			}
+			follow(companion, phantom, anchor, slotIndex, true, catchUpByTeleport);
+			return;
+		}
+
 		// Охотник в пати живого пришёл с ней в город — свои городские дела, как после захода с кача (раздел 4.146).
 		if (companion.hunter && PhantomHuntersConfig.HUNTER_PARTY_LIFE)
 		{
@@ -1908,11 +1922,17 @@ public class PhantomCompanionManager
 			&& !leader.isTeleporting() && (leader.getInstanceId() == phantom.getInstanceId()) && !leader.isInsideZone(ZoneId.PEACE)) ? leader : null;
 	}
 
+	private static boolean professionRejoining(Player phantom, Player leader)
+	{
+		return (leader != null) && (!phantom.isInsideRadius3D(leader, PhantomPartyConfig.PHANTOM_DEFEND_RANGE)
+			|| (leader.isMoving() && (leader.getAI().getIntention() == Intention.MOVE_TO)));
+	}
+
 	private static boolean canAssistProfessionTarget(Player phantom, Player leader, Monster enemy)
 	{
 		final Party party = phantom.getParty();
 		if ((leader == null) || (party == null) || (leader.getParty() != party) || (enemy.getInstanceId() != phantom.getInstanceId())
-			|| phantom.isInsideZone(ZoneId.PEACE) || !validEnemy(phantom, enemy))
+			|| phantom.isInsideZone(ZoneId.PEACE) || professionRejoining(phantom, leader) || !validEnemy(phantom, enemy))
 		{
 			return false;
 		}
@@ -1930,8 +1950,11 @@ public class PhantomCompanionManager
 		{
 			return attackingParty && (phantom.calculateDistance2D(enemy) <= PhantomPartyConfig.PHANTOM_DEFEND_RANGE);
 		}
+		// Боевой режим сохраняется после последнего удара. Выделение новой цели само по себе не является приказом атаковать.
+		final boolean leaderAttacks = ((leader.getAI().getIntention() == Intention.ATTACK) && (PhantomCompat.attackTarget(leader) == enemy))
+			|| ((leader.getAI().getIntention() == Intention.CAST) && (leader.getAI().getCastTarget() == enemy));
 		return (selected == enemy) && (leader.calculateDistance2D(enemy) <= PhantomPartyConfig.PHANTOM_ASSIST_RANGE)
-			&& (attackingParty || (leader.isInCombat() && !takenByOthers(enemy, phantom)));
+			&& (attackingParty || (leaderAttacks && !takenByOthers(enemy, phantom)));
 	}
 
 	private static Monster chooseProfessionEnemy(Player phantom, Player leader)

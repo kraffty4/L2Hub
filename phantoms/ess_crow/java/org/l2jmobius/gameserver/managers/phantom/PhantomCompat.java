@@ -27,6 +27,7 @@ import org.l2jmobius.gameserver.data.holders.TimedHuntingZoneHolder;
 import org.l2jmobius.gameserver.data.sql.ClanTable;
 import org.l2jmobius.gameserver.data.xml.BuyListData;
 import org.l2jmobius.gameserver.data.xml.EnchantSkillGroupsData;
+import org.l2jmobius.gameserver.data.xml.SkillEnchantData;
 import org.l2jmobius.gameserver.data.xml.MapRegionData;
 import org.l2jmobius.gameserver.data.xml.PlayerTemplateData;
 import org.l2jmobius.gameserver.data.xml.SkillData;
@@ -110,6 +111,7 @@ import org.l2jmobius.gameserver.network.holders.TradeList;
 import org.l2jmobius.gameserver.network.serverpackets.AskJoinPledge;
 import org.l2jmobius.gameserver.network.serverpackets.ExPledgeCount;
 import org.l2jmobius.gameserver.network.serverpackets.ExVoteSystemInfo;
+import org.l2jmobius.gameserver.network.serverpackets.PartySmallWindowUpdate;
 import org.l2jmobius.gameserver.network.serverpackets.PledgeShowInfoUpdate;
 import org.l2jmobius.gameserver.network.serverpackets.PledgeShowMemberListAdd;
 import org.l2jmobius.gameserver.network.serverpackets.PledgeShowMemberListDelete;
@@ -668,7 +670,7 @@ public final class PhantomCompat
 		final Instance instance = player.getInstanceWorld();
 		if (zone.getInstanceId() == 0)
 		{
-			return (instance == null) && player.isInsideZone(ZoneId.TIMED_HUNTING) ? zone : null;
+			return (instance == null) && (player.isInsideZone(ZoneId.TIMED_HUNTING) || (player.isTeleporting() && TimedHuntingZone.isEntryDestination(player, zone))) ? zone : null;
 		}
 		return (instance != null) && (instance.getTemplateId() == zone.getInstanceId()) ? zone : null;
 	}
@@ -1000,6 +1002,7 @@ public final class PhantomCompat
 		}
 		player.getStat().recalculateStats(true);
 		restoreProfessionEnchants(player, previous);
+		maximizeProfessionEnchants(player);
 		ProfessionRelics.refresh(player, true);
 	}
 
@@ -1072,6 +1075,7 @@ public final class PhantomCompat
 			return;
 		}
 		final Player leader = party.getLeader();
+		final List<Summon> guardians = new ArrayList<>();
 		for (Player member : members)
 		{
 			if (!member.isOnline() || member.isAlikeDead() || member.isTeleporting() || member.isInCombat() || member.isAttackingNow() || member.isCastingNow() ||
@@ -1087,6 +1091,16 @@ public final class PhantomCompat
 			{
 				return;
 			}
+			final Summon guardian = member.getPet();
+			if ((guardian != null) && guardian.isSpawned() && !guardian.isAlikeDead() && (guardian.getInstanceId() == leader.getInstanceId())
+				&& guardian.isInsideRadius3D(leader, 900))
+			{
+				if (guardian.isInCombat() || guardian.isAttackingNow() || guardian.isCastingNow())
+				{
+					return;
+				}
+				guardians.add(guardian);
+			}
 		}
 		if (party.getCompositionVersion() != version)
 		{
@@ -1098,6 +1112,15 @@ public final class PhantomCompat
 			member.setCurrentHp(member.getMaxHp());
 			member.setCurrentMp(member.getMaxMp());
 			member.setCurrentCp(member.getMaxCp());
+			party.broadcastToPartyMembers(member, new PartySmallWindowUpdate(member, true));
+		}
+		for (Summon guardian : guardians)
+		{
+			if (guardian.isSpawned() && !guardian.isAlikeDead() && !guardian.isInCombat() && !guardian.isAttackingNow() && !guardian.isCastingNow()
+				&& (guardian.getInstanceId() == leader.getInstanceId()) && guardian.isInsideRadius3D(leader, 900))
+			{
+				guardian.setCurrentHpMp(guardian.getMaxHp(), guardian.getMaxMp());
+			}
 		}
 	}
 
@@ -1105,7 +1128,8 @@ public final class PhantomCompat
 	{
 		final int duration = skill.getBaseAbnormalTime();
 		if (!skill.isActive() || skill.isTransformation() || (skill.getAbnormalType() == AbnormalType.KAMAEL_TRANSFORM) || (duration < 300) || skill.hasNegativeEffect() ||
-			!skill.getBuffType().isBuff() && !skill.getBuffType().isDance() ||
+			!skill.getBuffType().isBuff() && !skill.getBuffType().isDance() &&
+				!(skill.getBuffType().isTrigger() && isSelfTarget(skill) && (skill.getAffectScope() == AffectScope.SINGLE)) ||
 			skill.hasEffectType(EffectType.PHYSICAL_ATTACK, EffectType.PHYSICAL_ATTACK_HP_LINK, EffectType.MAGICAL_ATTACK, EffectType.HP_DRAIN, EffectType.SUMMON, EffectType.SUMMON_NPC, EffectType.SUMMON_PET) ||
 			(SkillTreeData.getInstance().getClassSkill(player.getOriginalSkill(skill.getId()), skill.getLevel(), player.getPlayerClass()) == null))
 		{
@@ -1235,6 +1259,51 @@ public final class PhantomCompat
 			if ((enchanted != null) && (enchanted.getSubLevel() == subLevel))
 			{
 				player.addSkill(enchanted, true);
+			}
+		}
+	}
+
+	/** Заточка изученных классовых умений до предела, доступного в этой версии датапака. */
+	private static void maximizeProfessionEnchants(Player player)
+	{
+		final SkillData skills = SkillData.getInstance();
+		final SkillTreeData trees = SkillTreeData.getInstance();
+		final EnchantSkillGroupsData routes = EnchantSkillGroupsData.getInstance();
+		for (Skill snapshot : List.copyOf(player.getAllSkills()))
+		{
+			final int originalId = player.getOriginalSkill(snapshot.getId());
+			final Skill learned = player.getKnownSkill(player.getReplacementSkill(originalId));
+			if ((learned == null) || (learned.getId() != snapshot.getId()) ||
+				(trees.getClassSkill(originalId, learned.getLevel(), player.getPlayerClass()) == null) ||
+				trees.isRemoveSkill(player.getPlayerClass(), originalId))
+			{
+				continue;
+			}
+			final var enchant = SkillEnchantData.getInstance().getSkillEnchant(originalId);
+			if ((enchant == null) || !routes.getRouteForSkill(originalId, learned.getLevel()).contains(1001) ||
+				!routes.getRouteForSkill(learned.getId(), learned.getLevel()).contains(1001))
+			{
+				continue;
+			}
+			for (int subLevel = 1000 + enchant.getMaxEnchantLevel(); subLevel > learned.getSubLevel() && subLevel > 1000; subLevel--)
+			{
+				final Skill original = skills.getSkillExact(originalId, learned.getLevel(), subLevel);
+				final Skill upgraded = skills.getSkillExact(learned.getId(), learned.getLevel(), subLevel);
+				if ((original == null) || (upgraded == null))
+				{
+					continue;
+				}
+				// В БД хранится исходное умение, временный вариант наследует ту же заточку.
+				player.addSkill(original, true);
+				if (originalId != learned.getId())
+				{
+					player.addSkill(upgraded, false);
+					if (player.getKnownSkill(originalId) != null)
+					{
+						player.removeSkill(original, false, false);
+					}
+				}
+				break;
 			}
 		}
 	}

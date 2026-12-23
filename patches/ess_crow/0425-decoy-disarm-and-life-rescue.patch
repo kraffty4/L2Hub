@@ -1,0 +1,230 @@
+diff --git a/dist/game/data/stats/skills/01600-01699.xml b/dist/game/data/stats/skills/01600-01699.xml
+--- a/dist/game/data/stats/skills/01600-01699.xml
++++ b/dist/game/data/stats/skills/01600-01699.xml
+@@ -747,35 +747,35 @@
+ 		<effects>
+ 			<effect name="HealOverTime">
+ 				<power>
+-					<value level="1">19</value>
+-					<value level="2">24</value>
+-					<value level="3">28</value>
+-					<value level="4">33</value>
+-					<value level="5">36</value>
+-					<value level="6">41</value>
+-					<value level="7">46</value>
+-					<value level="8">49</value>
+-					<value level="9">54</value>
+-					<value level="10">59</value>
+-					<value level="11">62</value>
+-					<value level="12">67</value>
+-					<value level="13">72</value>
+-					<value level="14">75</value>
+-					<value level="15">80</value>
+-					<value level="16">84</value>
+-					<value level="17">89</value>
+-					<value level="18">94</value>
+-					<value level="19">95</value>
+-					<value level="20">99</value>
+-					<value level="21">102</value>
+-					<value level="22">103</value>
+-					<value level="23">105</value>
+-					<value level="24">107</value>
+-					<value level="25">108</value>
+-					<value level="26">110</value>
+-					<value level="27">112</value>
+-					<value level="28">113</value>
+-					<value level="29">115</value>
++					<value level="1">12.7</value>
++					<value level="2">16</value>
++					<value level="3">18.6</value>
++					<value level="4">22</value>
++					<value level="5">24</value>
++					<value level="6">27.3</value>
++					<value level="7">30.6</value>
++					<value level="8">32.6</value>
++					<value level="9">36</value>
++					<value level="10">39.3</value>
++					<value level="11">41.3</value>
++					<value level="12">44.6</value>
++					<value level="13">48</value>
++					<value level="14">50</value>
++					<value level="15">53.3</value>
++					<value level="16">55.9</value>
++					<value level="17">59.3</value>
++					<value level="18">62.6</value>
++					<value level="19">63.3</value>
++					<value level="20">65.9</value>
++					<value level="21">67.9</value>
++					<value level="22">68.6</value>
++					<value level="23">69.9</value>
++					<value level="24">71.3</value>
++					<value level="25">71.9</value>
++					<value level="26">73.3</value>
++					<value level="27">74.6</value>
++					<value level="28">75.3</value>
++					<value level="29">76.6</value>
+ 				</power>
+ 				<ticks>1</ticks>
+ 			</effect>
+diff --git a/dist/game/data/stats/skills/47900-47999.xml b/dist/game/data/stats/skills/47900-47999.xml
+--- a/dist/game/data/stats/skills/47900-47999.xml
++++ b/dist/game/data/stats/skills/47900-47999.xml
+@@ -5012,6 +5012,11 @@
+ 			<value level="10">90</value>
+ 			<value level="11">91</value>
+ 		</magicLevel>
++		<itemConsumeCount>
++			<value fromLevel="1" toLevel="11">0</value>
++			<value fromLevel="1" toLevel="11" fromSubLevel="1001" toSubLevel="1003">2</value>
++		</itemConsumeCount>
++		<itemConsumeId>3031</itemConsumeId>
+ 		<mpConsume>50</mpConsume>
+ 		<reuseDelay>50000</reuseDelay>
+ 		<reuseDelayGroup>485</reuseDelayGroup>
+diff --git a/java/org/l2jmobius/gameserver/mechanics/skill/Skill.java b/java/org/l2jmobius/gameserver/mechanics/skill/Skill.java
+--- a/java/org/l2jmobius/gameserver/mechanics/skill/Skill.java
++++ b/java/org/l2jmobius/gameserver/mechanics/skill/Skill.java
+@@ -41,9 +41,11 @@
+ import org.l2jmobius.gameserver.data.xml.SkillTreeData;
+ import org.l2jmobius.gameserver.entity.WorldObject;
+ import org.l2jmobius.gameserver.entity.actor.Creature;
++import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.actor.enums.creature.AttributeType;
+ import org.l2jmobius.gameserver.entity.item.enums.ShotType;
+ import org.l2jmobius.gameserver.entity.item.instance.Item;
++import org.l2jmobius.gameserver.entity.zone.ZoneId;
+ import org.l2jmobius.gameserver.handler.AffectScopeHandler;
+ import org.l2jmobius.gameserver.handler.IAffectScopeHandler;
+ import org.l2jmobius.gameserver.handler.ITargetTypeHandler;
+@@ -68,6 +70,7 @@
+ public class Skill
+ {
+ 	private static final Logger LOGGER = Logger.getLogger(Skill.class.getName());
++	private static final int DECOY_REDIRECT_RADIUS = 900;
+ 	
+ 	/** Skill ID. */
+ 	private final int _id;
+@@ -1259,6 +1262,11 @@
+ 	 */
+ 	public void applyEffectScope(EffectScope effectScope, BuffInfo info, boolean applyInstantEffects, boolean addContinuousEffects)
+ 	{
++		applyEffectScope(effectScope, info, applyInstantEffects, addContinuousEffects, applyInstantEffects);
++	}
++
++	private void applyEffectScope(EffectScope effectScope, BuffInfo info, boolean applyInstantEffects, boolean addContinuousEffects, boolean applyContinuousInstantEffects)
++	{
+ 		if ((effectScope != null) && hasEffects(effectScope))
+ 		{
+ 			for (AbstractEffect effect : getEffects(effectScope))
+@@ -1272,7 +1280,7 @@
+ 				}
+ 				else if (addContinuousEffects)
+ 				{
+-					if (applyInstantEffects)
++					if (applyContinuousInstantEffects)
+ 					{
+ 						effect.continuousInstant(info.getEffector(), info.getEffected(), this, info.getItem());
+ 					}
+@@ -1329,6 +1337,37 @@
+ 		applyEffects(effector, effected, false, false, instant, abnormalTime, null);
+ 	}
+ 	
++	/** Приманка принимает отрицательное состояние союзника; обычный урон остаётся на исходной цели. */
++	private Creature decoyRecipient(Creature effector, Creature effected)
++	{
++		if (!_isDebuff || !_operateType.isContinuous() || !effected.isPlayer() || (effector == effected) || effected.isAffectedBySkill(87828))
++		{
++			return effected;
++		}
++		final var party = effected.getParty();
++		if (party == null)
++		{
++			return effected;
++		}
++		Creature recipient = effected;
++		double nearestDistance = DECOY_REDIRECT_RADIUS;
++		for (Player member : party.getMembers())
++		{
++			if ((member == effected) || member.isAlikeDead() || !member.isSpawned() || member.isTeleporting() || (member.getInstanceId() != effected.getInstanceId())
++				|| (member.isInsideZone(ZoneId.PEACE) != effected.isInsideZone(ZoneId.PEACE)) || !member.isAffectedBySkill(87828))
++			{
++				continue;
++			}
++			final double distance = member.calculateDistance3D(effected);
++			if (distance <= nearestDistance)
++			{
++				recipient = member;
++				nearestDistance = distance;
++			}
++		}
++		return recipient;
++	}
++
+ 	/**
+ 	 * Applies the effects from this skill to the target.
+ 	 * @param effector the caster of the skill
+@@ -1353,45 +1392,46 @@
+ 		}
+ 		
+ 		final int skillId = effector.isPlayable() ? effector.asPlayable().getReplacementSkill(_id) : _id;
+-		boolean addContinuousEffects = !passive && (_operateType.isToggle() || (_operateType.isContinuous() && Formulas.calcEffectSuccess(effector, effected, this)));
++		final Creature continuousTarget = !self && !passive ? decoyRecipient(effector, effected) : effected;
++		boolean addContinuousEffects = !passive && ((continuousTarget == effected) || !continuousTarget.isIgnoringSkillEffects(_id, _level))
++			&& (_operateType.isToggle() || (_operateType.isContinuous() && Formulas.calcEffectSuccess(effector, continuousTarget, this)));
+ 		if (!self && !passive)
+ 		{
+-			final BuffInfo info;
+-			if (skillId != _id)
+-			{
+-				info = new BuffInfo(effector, effected, SkillData.getInstance().getSkill(skillId, getLevel(), getSubLevel()), !instant, item, null);
+-			}
+-			else
+-			{
+-				info = new BuffInfo(effector, effected, this, !instant, item, null);
+-			}
++			final Skill effectSkill = (skillId != _id) ? SkillData.getInstance().getSkill(skillId, getLevel(), getSubLevel()) : this;
++			final EffectScope pvpOrPveEffectScope = effector.isPlayable() && effected.isAttackable() ? EffectScope.PVE : effector.isPlayable() && effected.isPlayable() ? EffectScope.PVP : null;
++			final boolean redirected = continuousTarget != effected;
++			if (redirected)
++			{
++				final BuffInfo originalInfo = new BuffInfo(effector, effected, effectSkill, !instant, item, null);
++				applyEffectScope(EffectScope.GENERAL, originalInfo, instant, false);
++				applyEffectScope(pvpOrPveEffectScope, originalInfo, instant, false);
++			}
++			final BuffInfo info = new BuffInfo(effector, continuousTarget, effectSkill, !instant, item, null);
+ 			
+ 			if (addContinuousEffects && (abnormalTime > 0))
+ 			{
+ 				info.setAbnormalTime(abnormalTime);
+ 			}
+ 			
+-			applyEffectScope(EffectScope.GENERAL, info, instant, addContinuousEffects);
+-			
+-			final EffectScope pvpOrPveEffectScope = effector.isPlayable() && effected.isAttackable() ? EffectScope.PVE : effector.isPlayable() && effected.isPlayable() ? EffectScope.PVP : null;
+-			applyEffectScope(pvpOrPveEffectScope, info, instant, addContinuousEffects);
++			applyEffectScope(EffectScope.GENERAL, info, instant && !redirected, addContinuousEffects, instant);
++			applyEffectScope(pvpOrPveEffectScope, info, instant && !redirected, addContinuousEffects, instant);
+ 			if (addContinuousEffects)
+ 			{
+ 				// Aura skills reset the abnormal time.
+-				final BuffInfo existingInfo = _operateType.isAura() ? effected.getEffectList().getBuffInfoBySkillId(skillId) : null;
++				final BuffInfo existingInfo = _operateType.isAura() ? continuousTarget.getEffectList().getBuffInfoBySkillId(skillId) : null;
+ 				if (existingInfo != null)
+ 				{
+ 					existingInfo.resetAbnormalTime(info.getAbnormalTime());
+ 				}
+ 				else
+ 				{
+-					effected.getEffectList().add(info);
++					continuousTarget.getEffectList().add(info);
+ 				}
+ 				
+ 				// Check for mesmerizing debuffs and increase resist level.
+-				if (_isDebuff && (_basicProperty != BasicProperty.NONE) && effected.hasBasicPropertyResist())
++				if (_isDebuff && (_basicProperty != BasicProperty.NONE) && continuousTarget.hasBasicPropertyResist())
+ 				{
+-					final BasicPropertyResist resist = effected.getBasicPropertyResist(_basicProperty);
++					final BasicPropertyResist resist = continuousTarget.getBasicPropertyResist(_basicProperty);
+ 					resist.increaseResistLevel();
+ 				}
+ 			}
