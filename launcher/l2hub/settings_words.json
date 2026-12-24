@@ -75,6 +75,8 @@
     {"ru": ["вдвоём", "совместный", "совместные", "квест", "квесты"], "en": ["coop", "quest", "quests", "together"], "to": ["questtogether"]},
     {"ru": ["напарники", "напарник", "помощники", "пати"], "en": ["companions", "buddy", "party"], "to": ["PhantomParty.ini:PhantomCompanionsPerPlayer", "buddyerrands", "hunterpromises", "hunterconsta"]},
     {"ru": ["твинк", "твинки", "альт", "альты", "передача"], "en": ["alt", "alts", "handover"], "to": ["hunteralts", "altshandover"]},
-    {"ru": ["конста", "консты", "кп", "пачка"], "en": ["constparty", "cp", "static"], "to": ["hunterconsta", "PhantomHunters.ini:HunterConstaMax", "PhantomHunters.ini:HunterConstaLiveSeats", "PhantomHunters.ini:HunterConstaHold"]}
+    {"ru": ["конста", "консты", "кп", "пачка"], "en": ["constparty", "cp", "static"], "to": ["hunterconsta", "PhantomHunters.ini:HunterConstaMax", "PhantomHunters.ini:HunterConstaLiveSeats", "PhantomHunters.ini:HunterConstaHold"]},
+    {"ru": ["ветеран", "ветераны", "старожил", "старожилы", "прокачанные", "нуля"], "en": ["veteran", "veterans", "scratch"], "to": ["veterans"]},
+    {"ru": ["патилидер", "патилидеры", "пл", "пачки"], "en": ["leader", "leaders", "packs"], "to": ["packleaders", "packcalls", "packfame", "packspots"]}
   ]
 }
