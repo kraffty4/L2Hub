@@ -4,6 +4,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +26,10 @@ public class PhantomData implements IXmlReader
 
 	private volatile Map<String, PhantomTemplate> _templates = Collections.emptyMap();
 	private Map<String, PhantomTemplate> _loading;
+	/** Танатос в мире с историей ({@link PhantomOutcast}): в списке под его именем бывает и охотник. */
+	private volatile PhantomTemplate _reaper;
+	/** Твинки вторым окном ({@link PhantomSecondWindow}): находятся только по имени, в списки и подсчёты не идут. */
+	private final Map<String, PhantomTemplate> _windows = new java.util.concurrent.ConcurrentHashMap<>();
 
 	protected PhantomData()
 	{
@@ -108,8 +113,16 @@ public class PhantomData implements IXmlReader
 							return;
 						}
 					}
-					bodies.add(new PhantomTemplate.Body(b.getString("kit"), chain, new PhantomTemplate.Gear("body", 1, b.getInt("rhand", 0), b.getInt("lhand", 0), b.getInt("head", 0), b.getInt("chest", 0), b.getInt("legs", 0), b.getInt("gloves", 0), b.getInt("feet", 0), b.getInt("shots", 0), b.getInt("neck", 0), b.getInt("ear", 0), b.getInt("ring", 0), b.getInt("shirt", 0))));
+					// То же тело ещё раз — комплект для старших уровней (S80, S84): номер тела от этого не меняется.
+					final PhantomTemplate.Body same = bodies.stream().filter(body -> body.kit().equals(b.getString("kit"))).findFirst().orElse(null);
+					final PhantomTemplate.Body target = same != null ? same : new PhantomTemplate.Body(b.getString("kit"), chain, new ArrayList<>());
+					target.sets().add(new PhantomTemplate.Gear("body", b.getInt("minLevel", 1), b.getInt("rhand", 0), b.getInt("lhand", 0), b.getInt("head", 0), b.getInt("chest", 0), b.getInt("legs", 0), b.getInt("gloves", 0), b.getInt("feet", 0), b.getInt("shots", 0), b.getInt("neck", 0), b.getInt("ear", 0), b.getInt("ring", 0), b.getInt("shirt", 0)));
+					if (same == null)
+					{
+						bodies.add(target);
+					}
 				});
+				bodies.forEach(body -> body.sets().sort(Comparator.comparingInt(one -> one.minLevel)));
 				template.setBodies(bodies);
 				_loading.put(name.toLowerCase(), template);
 			}
@@ -145,7 +158,18 @@ public class PhantomData implements IXmlReader
 	 */
 	public PhantomTemplate getTemplate(String name)
 	{
-		return name == null ? null : _templates.get(name.toLowerCase());
+		if (name == null)
+		{
+			return null;
+		}
+		final String key = name.toLowerCase();
+		final PhantomTemplate template = _templates.get(key);
+		return template != null ? template : _windows.get(key);
+	}
+
+	void addWindow(PhantomTemplate template)
+	{
+		_windows.put(template.getName().toLowerCase(), template);
 	}
 
 	/**
@@ -177,6 +201,11 @@ public class PhantomData implements IXmlReader
 	 */
 	public PhantomTemplate getReaper()
 	{
+		final PhantomTemplate reaper = _reaper;
+		if (reaper != null)
+		{
+			return reaper;
+		}
 		for (PhantomTemplate template : _templates.values())
 		{
 			if (template.isReaper())
@@ -187,12 +216,23 @@ public class PhantomData implements IXmlReader
 		return null;
 	}
 
+	/**
+	 * История {@link PhantomOutcast}: под его именем в списке — тот, кем он стал к этому акту. В {@link #getHunters} он не попадает и ребёнком.
+	 */
+	synchronized void setReaper(PhantomTemplate reaper, PhantomTemplate shown)
+	{
+		final Map<String, PhantomTemplate> next = new LinkedHashMap<>(_templates);
+		next.put(shown.getName().toLowerCase(), shown);
+		_reaper = reaper;
+		_templates = Collections.unmodifiableMap(next);
+	}
+
 	private List<PhantomTemplate> filter(boolean hunters)
 	{
 		final List<PhantomTemplate> result = new ArrayList<>();
 		for (PhantomTemplate template : _templates.values())
 		{
-			if ((template.isHunter() == hunters) && !template.isReaper() && !ProfessionCompanionCatalog.blueprint(template))
+			if ((template.isHunter() == hunters) && !template.isReaper() && ((_reaper == null) || !template.getName().equals(_reaper.getName())) && !ProfessionCompanionCatalog.blueprint(template))
 			{
 				result.add(template);
 			}

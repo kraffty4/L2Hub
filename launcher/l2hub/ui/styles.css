@@ -654,6 +654,9 @@ button.ocard:hover { border-color: var(--gold); }
 .fb-shot .m { font-size: 12px; color: var(--muted); }
 .fb-shot-img { display: block; max-width: 100%; max-height: 160px; border-radius: 6px; border: 1px solid var(--line, #333); margin-bottom: 10px; }
 .fb-shot-img[hidden] { display: none; }
+.fb-trouble { margin: 8px 0; line-height: 1.6; }
+.fb-inside summary { cursor: pointer; color: var(--text-2); }
+.fb-places { max-height: 180px; overflow: auto; margin: 8px 0 12px; font: 12px var(--mono); color: var(--text-2); }
 .cal-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(120px, 220px) 150px; gap: 12px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--line); }
 .cal-head { border-bottom: 0; padding-bottom: 0; }
 .cal-name { font-size: 13.5px; min-width: 0; }

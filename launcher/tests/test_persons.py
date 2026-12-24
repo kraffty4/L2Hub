@@ -433,6 +433,9 @@ class Check {
             assert until(400,()->in(who)!=null);
             for(int i=0;i<2500;i++){step();assert in(other)==null:"уговор о прокачке — у "+who;}
             PhantomPact.friend.clear();
+            steps(800);PhantomMeetings.soon.add(who);
+            assert until(400,()->in(who)!=null):"скоро встреча — входит тот, с кем договорились";
+            steps(100);assert in(other)==null;PhantomMeetings.soon.clear();
         }
 
         // Занят — остаётся, освободился — перезашёл. В пати с живым просьба ждёт.
@@ -644,6 +647,7 @@ class Player {
     boolean isInParty(){return party!=null;}boolean isTeleporting(){return teleporting;}boolean isInStoreMode(){return store;}boolean isInOlympiadMode(){return olympiad;}
     Player getAppearance(){return this;}boolean isFemale(){return female;}
 }
+class PhantomOutcast {static PhantomOutcast getInstance(){return new PhantomOutcast();}static boolean child(PhantomTemplate t){return false;}boolean mayPlay(long now){return true;}}
 class PhantomHuntersConfig {
     static boolean HUNTER_PERSONS,DAILY_RHYTHM,HUNTER_ABSENCES,HUNTER_RELATIONS=true;static int HUNTER_PERSON_COUNT=6,DAILY_RHYTHM_STRENGTH=100,DAILY_RHYTHM_SHIFT;
     static int HUNTER_ABSENCE_CHANCE=60,HUNTER_ABSENCE_DAYS_MIN=3,HUNTER_ABSENCE_DAYS_MAX=10,HUNTER_RELATION_HALF_LIFE=48,HUNTER_RELATION_ENEMY=3;
@@ -668,6 +672,7 @@ class PhantomData {
 }
 class PhantomLifecycle {static final Set<String> gone=new HashSet<>();static PhantomLifecycle getInstance(){return new PhantomLifecycle();}boolean retired(String n){return gone.contains(n);}}
 class PhantomConsta {static final Set<String> evening=new HashSet<>();static boolean due(String n,long now){return evening.contains(n);}}
+class PhantomMeetings {static final Set<String> soon=new HashSet<>();static boolean due(String n,long now){return soon.contains(n);}}
 class PhantomPact {static final Map<String,Integer> friend=new HashMap<>();static boolean waitsOnline(String n,int except){final Integer id=friend.get(n);return id!=null&&id!=except&&World.getPlayer(id)!=null;}}
 class PhantomQuestTogether {static final String DEAL="L2HubQuestTogether";static final Map<String,Integer> friend=new HashMap<>();static boolean waitsOnline(Player hero,String saved,int except,long now){final Integer id=hero!=null?friend.get(hero.getName()):saved.isEmpty()?null:Integer.valueOf(saved);return id!=null&&id!=except&&World.getPlayer(id)!=null;}}
 class PhantomPromises {

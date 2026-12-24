@@ -16,6 +16,9 @@ import org.l2jmobius.gameserver.entity.itemcontainer.Inventory;
 /** Keep actual invested instances. Does not copy upgrades, create items or alter payments. */
 public final class PawnGearPreservation
 {
+    /** Столько раз сумка перебирается заново, если в неё подкладывают на ходу. */
+    private static final int PASSES = 5;
+
     private PawnGearPreservation() {}
     private record Kept(Item item, boolean worn, long count) {}
 
@@ -76,16 +79,23 @@ public final class PawnGearPreservation
             if (invested(item)) keep(player, inventory, item, kept, retained);
             else if (carried(player, item)) { takeOff(inventory, item); retained.add(item); }
         }
-        for (Item item : before)
+        // Другой поток может подложить банки или соски, пока сумка разбирается: проходим, пока лишнего не останется.
+        boolean clean = false;
+        for (int pass = 0; !clean && (pass < PASSES); pass++)
         {
-            if (retained.contains(item)) continue;
-            // Recheck immediately before native destruction; an observed late upgrade is retained too.
-            if (invested(item)) { keep(player, inventory, item, kept, retained); continue; }
-            if (inventory.destroyItem(ItemProcessType.DESTROY, item, player, null) == null)
-                throw new IllegalStateException("Native inventory destruction rejected; no replacement kit granted");
+            clean = true;
+            for (Item item : new ArrayList<>(inventory.getItems()))
+            {
+                if (retained.contains(item)) continue;
+                clean = false;
+                // Recheck immediately before native destruction; an observed late upgrade is retained too.
+                if (invested(item)) { keep(player, inventory, item, kept, retained); continue; }
+                if (carried(player, item)) { takeOff(inventory, item); retained.add(item); continue; }
+                if ((inventory.destroyItem(ItemProcessType.DESTROY, item, player, null) == null) && (inventory.getItemByObjectId(item.getObjectId()) == item))
+                    throw new IllegalStateException("Native inventory destruction rejected; no replacement kit granted");
+            }
         }
-        for (Item item : inventory.getItems())
-            if (!retained.contains(item)) throw new IllegalStateException("Inventory changed during outfit rebuild");
+        if (!clean) throw new IllegalStateException("Inventory changed during outfit rebuild");
         Saved result = new Saved(player, List.copyOf(kept));
         result.verify(inventory);
         return result;

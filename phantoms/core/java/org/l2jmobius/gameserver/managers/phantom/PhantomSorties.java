@@ -18,6 +18,7 @@ import org.l2jmobius.gameserver.entity.World;
 import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.clan.Clan;
 import org.l2jmobius.gameserver.entity.clan.ClanMember;
+import org.l2jmobius.gameserver.entity.groups.Party;
 import org.l2jmobius.gameserver.entity.zone.ZoneId;
 import org.l2jmobius.gameserver.managers.FakePlayerBrain;
 import org.l2jmobius.gameserver.managers.phantom.HuntSpotData.HuntSpot;
@@ -32,7 +33,9 @@ import org.l2jmobius.gameserver.managers.phantom.PhantomSortieModel.View;
  * L2Hub: клановые вылазки (ключ {@code HunterClanSorties}, по умолчанию выключен). На войне ({@link PhantomClanWars}) соклановец сообщает, где его убили, бьют или где стоит враг;
  * свободные пешки того же клана собирают обычную пати охотников ({@link PhantomHunterParty}), идут на то место и ищут врага. Что дальше, раз в 10 с решает
  * {@link PhantomSortieModel#review}: враг ушёл, усилился, наступило перемирие — расходятся. Бой — только через {@link PhantomBrawl}: ни карму, ни разницу уровней вылазка не отменяет.<br>
- * Живой член клана зовёт сам, в клан-чате: свободные приходят к нему и вступают в его пати. На споре за спот без войны ({@link PhantomSpotDispute}) соклановцы приходят качаться рядом, не нападая.<br>
+ * Живой член клана зовёт сам, в клан-чате: свободные приходят к нему и вступают в его пати. С ключом {@code HunterClanCall} (раздел 4.234) так же зовут на РБ, вылазок для этого не нужно,
+ * а если все заняты, соклановцы бросают ради него свои пати пешек.<br>
+ * Ключ {@code HunterClanWarPacks}: на войну идёт полная пачка по ролям ({@link PhantomClanPack}), а не двое-трое, кто подвернулся. На споре за спот без войны ({@link PhantomSpotDispute}) соклановцы приходят качаться рядом, не нападая.<br>
  * Сообщения и вылазки — только в памяти: после рестарта нападать не по чему. Кончилась вылазка — пати остаётся обычной пати охотников; живого, который её забрал, никто не бросает.
  */
 final class PhantomSorties
@@ -57,6 +60,13 @@ final class PhantomSorties
 	private static final int DISPUTE_HELP = 2;
 	private static final long SAY_GAP = 60000;
 
+	/** Свободных меньше — зовут и занятых. */
+	private static final int WANTED = 2;
+	/** Столько соклановцев бросит свою пати пешек. */
+	private static final int PULL = 3;
+	private static final int FULL_PARTY = 9;
+
+	private static final String[] COMING_RAID = { "иду, на рб я всегда", "я в деле, лечу", "щас буду, без меня не начинай" };
 	private static final String[] COMING = { "иду", "лечу, держись", "ща буду" };
 
 	private static final class Sortie
@@ -83,7 +93,11 @@ final class PhantomSorties
 		}
 	}
 
-	private record Call(int caller, int clan, long until)
+	/**
+	 * @param raid зовёт на РБ
+	 * @param pulled занятых соклановцев уже отозвали из пати пешек
+	 */
+	private record Call(int caller, int clan, long until, boolean raid, boolean pulled)
 	{
 	}
 
@@ -106,6 +120,12 @@ final class PhantomSorties
 	static boolean enabled()
 	{
 		return PhantomHuntersConfig.HUNTER_CLANS && PhantomHuntersConfig.HUNTER_CLAN_SORTIES;
+	}
+
+	/** Соклановцы первыми откликаются живому ({@code HunterClanCall}). */
+	static boolean calls()
+	{
+		return PhantomHuntersConfig.HUNTER_CLANS && PhantomHuntersConfig.HUNTER_CLAN_CALL;
 	}
 
 	// ---------- Сообщения ----------
@@ -201,9 +221,16 @@ final class PhantomSorties
 				finish(sortie, End.OFF);
 			}
 			_reports.clear();
-			_calls.clear();
-			_called.clear();
 			_start = 0;
+			if (calls())
+			{
+				answers(now);
+			}
+			else
+			{
+				_calls.clear();
+				_called.clear();
+			}
 			return;
 		}
 		if (_start == 0)
@@ -221,11 +248,7 @@ final class PhantomSorties
 		{
 			step(sortie, now);
 		}
-		for (Call call : new ArrayList<>(_calls.values()))
-		{
-			answer(call, now);
-		}
-		_called.entrySet().removeIf(entry -> gone(entry.getKey(), entry.getValue()));
+		answers(now);
 		if (!PhantomHuntersConfig.HUNTER_PARTIES || ((now - _start) < WARM_UP))
 		{
 			return;
@@ -247,12 +270,21 @@ final class PhantomSorties
 			{
 				continue;
 			}
-			final boolean war = PhantomClanTrialModel.style(clanId) == PhantomClanTrialModel.Style.WAR;
-			if ((!war && (Rnd.get(100) >= CHANCE)) || !gather(clan, report, now))
+			final int usual = PhantomClanTrialModel.style(clanId) == PhantomClanTrialModel.Style.WAR ? 100 : CHANCE;
+			if ((Rnd.get(100) >= PhantomClanTemper.sortie(PhantomClanTemper.of(clan), report.purpose(), usual)) || !gather(clan, report, now))
 			{
 				_next.put(clanId, now + PASSED);
 			}
 		}
+	}
+
+	private void answers(long now)
+	{
+		for (Call call : new ArrayList<>(_calls.values()))
+		{
+			answer(call, now);
+		}
+		_called.entrySet().removeIf(entry -> gone(entry.getKey(), entry.getValue()));
 	}
 
 	private boolean gather(Clan clan, Report report, long now)
@@ -273,10 +305,11 @@ final class PhantomSorties
 		}
 		// Ведёт тот, кому противник по уровню: драку начинает он. С этим врагом он только что «разошёлся» — на месте отряд простоял бы зря.
 		final Player enemy = World.getPlayer(report.enemy());
+		final boolean pack = PhantomHuntersConfig.HUNTER_CLAN_WAR_PACKS;
 		Player leader = null;
 		for (Player mate : free)
 		{
-			if (!healer(mate) && ((enemy == null) || (PhantomBrawl.getInstance().pairWait(mate, enemy, now) == 0)) && (Math.abs(mate.getLevel() - report.enemyLevel()) <= PhantomHuntersConfig.HUNTER_BRAWL_LEVEL_GAP) && manager.fits(mate, spot) && ((leader == null) || (mate.getLevel() > leader.getLevel())))
+			if ((pack ? PhantomClanPack.leads(PhantomPartyRoster.kindOf(mate)) : !healer(mate)) && ((enemy == null) || (PhantomBrawl.getInstance().pairWait(mate, enemy, now) == 0)) && (Math.abs(mate.getLevel() - report.enemyLevel()) <= PhantomHuntersConfig.HUNTER_BRAWL_LEVEL_GAP) && manager.fits(mate, spot) && ((leader == null) || (mate.getLevel() > leader.getLevel())))
 			{
 				leader = mate;
 			}
@@ -290,12 +323,25 @@ final class PhantomSorties
 		free.remove(head);
 		free.removeIf(mate -> Math.abs(mate.getLevel() - head.getLevel()) > SQUAD_LEVELS);
 		free.sort(Comparator.comparingInt((Player mate) -> healer(mate) ? 0 : 1).thenComparingInt(mate -> -mate.getLevel()));
+		final boolean players = !PhantomHunterClans.isHunterClan(ClanTable.getInstance().getClan(report.enemyClan()));
 		int size = Math.min(PhantomHuntersConfig.HUNTER_CLAN_SORTIE_SIZE, PhantomHuntersConfig.HUNTER_PARTY_MAX);
-		if (!PhantomHunterClans.isHunterClan(ClanTable.getInstance().getClan(report.enemyClan())))
+		if (players)
 		{
 			size = Math.min(size, PhantomHuntersConfig.HUNTER_CLAN_WAR_PLAYER_ATTACKERS);
 		}
 		final List<String> names = new ArrayList<>(List.of(head.getName()));
+		// Полная пачка по ролям. Не набрать — идут вдвоём-втроём, как раньше.
+		if (pack && packUp(head, free, players ? PhantomClanPack.against(PhantomHuntersConfig.HUNTER_CLAN_WAR_PLAYER_ATTACKERS, companions(enemy)) : FULL_PARTY, now))
+		{
+			for (Player mate : head.getParty().getMembers())
+			{
+				if (mate != head)
+				{
+					names.add(mate.getName() + " " + PhantomPartyRoster.kindOf(mate));
+				}
+			}
+			free.clear();
+		}
 		boolean healed = false;
 		for (Player mate : free)
 		{
@@ -325,6 +371,33 @@ final class PhantomSorties
 		final String place = PhantomText.spotName(spot.name);
 		say(head, null, "SORTIE_START", "ты собрал своих на вылазку: " + report.from() + " сообщил про " + report.enemy() + " на споте " + place + ". Скажи клану, куда идёте", PhantomSpeech.format(report.purpose() == Purpose.HELP ? "%s в беде, идём на %s" : report.purpose() == Purpose.REVENGE ? "за %s ответят. идём на %s" : "по словам %s, враги на %s. идём туда", report.from(), place));
 		return true;
+	}
+
+	private static boolean packUp(Player head, List<Player> free, int size, long now)
+	{
+		final List<PhantomPackLeader.Candidate> candidates = new ArrayList<>();
+		for (Player mate : free)
+		{
+			// На войну зовёт клан, а не бросок по дружбе: не идут только враг ведущего, уставший и едва из пати.
+			if (PhantomHunterParty.getInstance().stateRefusal(head, mate, now) == null)
+			{
+				candidates.add(new PhantomPackLeader.Candidate(mate.getObjectId(), PhantomPartyRoster.kindOf(mate), PhantomHunterParty.getInstance().warmth(head, mate), -mate.getLevel()));
+			}
+		}
+		final List<Integer> crew = PhantomClanPack.crew(PhantomPartyRoster.kindOf(head), candidates, Math.min(size, FULL_PARTY), PhantomSupport.townBuffer());
+		if (crew.isEmpty() || !PhantomHunterParty.getInstance().pack(head, crew, now))
+		{
+			return false;
+		}
+		PhantomHunterParty.getInstance().war(head);
+		return true;
+	}
+
+	/** Сколько живых бойцов в пати с этим врагом рядом с ним, он сам в том числе. */
+	private static int companions(Player enemy)
+	{
+		final Party party = enemy == null ? null : enemy.getParty();
+		return party == null ? 1 : (int) party.getMembers().stream().filter(mate -> !mate.isDead() && (mate.getInstanceId() == enemy.getInstanceId()) && (mate.calculateDistance2D(enemy) <= SIGHT)).count();
 	}
 
 	private void step(Sortie sortie, long now)
@@ -382,11 +455,13 @@ final class PhantomSorties
 	private void attack(Sortie sortie, List<Player> enemies, long now)
 	{
 		final PhantomHunterManager manager = PhantomHunterManager.getInstance();
-		// За ведущим бьёт весь отряд: на живого идут, только если отряд не больше разрешённого (в его клане пешек набирали без этого предела).
-		final int squad = sortie.leader.isInParty() ? sortie.leader.getParty().getMemberCount() : 1;
-		final boolean living = PhantomHuntersConfig.HUNTER_CLAN_WARS_PLAYER && (squad <= PhantomHuntersConfig.HUNTER_CLAN_WAR_PLAYER_ATTACKERS);
+		// За ведущим бьёт весь отряд: на живого идут, только если отряд не больше разрешённого (в его клане пешек набирали без этого предела). Лежачие не в счёт, а отставшие в счёт: они догонят посреди боя.
+		final int squad = sortie.leader.isInParty() ? (int) sortie.leader.getParty().getMembers().stream().filter(mate -> !mate.isDead()).count() : 1;
 		for (Player enemy : enemies)
 		{
+			// С ключом HunterClanWarPacks на пачку выходит пачка: предел — для одиночки.
+			final int limit = PhantomHuntersConfig.HUNTER_CLAN_WAR_PACKS ? PhantomClanPack.against(PhantomHuntersConfig.HUNTER_CLAN_WAR_PLAYER_ATTACKERS, companions(enemy)) : PhantomHuntersConfig.HUNTER_CLAN_WAR_PLAYER_ATTACKERS;
+			final boolean living = PhantomHuntersConfig.HUNTER_CLAN_WARS_PLAYER && (squad <= limit);
 			final Clan clan = enemy.getClan();
 			// Живого не бьют толпой: считаются и те, кто уже дерётся с ним.
 			if ((clan == null) || (PhantomClans.getInstance().living(enemy) && (!living || (manager.attackers(enemy) > 0))))
@@ -417,6 +492,7 @@ final class PhantomSorties
 	private void finish(Sortie sortie, End end)
 	{
 		_sorties.remove(sortie.clan, sortie);
+		PhantomHunterParty.getInstance().warOver(sortie.leader);
 		// Повод отработан: по нему второй раз не идут.
 		final Deque<Report> reports = _reports.get(sortie.clan);
 		if (reports != null)
@@ -428,6 +504,11 @@ final class PhantomSorties
 		}
 		final Player leader = sortie.leader;
 		LOGGER.info(getClass().getSimpleName() + ": the sortie of " + leader.getName() + " to " + sortie.spot.name + " is over: " + end + ".");
+		if ((end == End.STRONG) || ((end == End.LEADER) && leader.isDead()))
+		{
+			// Не вышло силой — позовут на честный бой.
+			PhantomClanDuels.getInstance().grievance(sortie.clan, sortie.report.enemyClan(), System.currentTimeMillis());
+		}
 		if ((end == End.LIVING) || (end == End.LEADER))
 		{
 			return;
@@ -440,6 +521,11 @@ final class PhantomSorties
 		if ((sortie.home != null) && (sortie.home != sortie.spot) && (manager.spotOf(leader) == sortie.spot) && manager.fits(leader, sortie.home))
 		{
 			manager.sendTo(leader, sortie.home);
+		}
+		// Девятерым на одном споте тесно: сделали дело — каждый к себе.
+		if (PhantomHuntersConfig.HUNTER_CLAN_WAR_PACKS && leader.isInParty() && (leader.getParty().getMemberCount() > PhantomHuntersConfig.HUNTER_PARTY_MAX))
+		{
+			PhantomHunterParty.getInstance().part(leader, "вылазка кончилась", System.currentTimeMillis());
 		}
 		final String line = end == End.GONE ? "никого не нашли, расходимся" : end == End.STRONG ? "их больше, отходим" : end == End.TRUCE ? "перемирие, отбой" : end == End.OVER ? "всё, хватит с них. возвращаемся" : null;
 		if (line != null)
@@ -456,7 +542,7 @@ final class PhantomSorties
 	 */
 	boolean onClanCall(Player caller, Clan clan, String text)
 	{
-		if (!enabled())
+		if (!enabled() && !calls())
 		{
 			return false;
 		}
@@ -464,7 +550,8 @@ final class PhantomSorties
 		{
 			return dismiss(caller);
 		}
-		if (!PhantomSortieModel.isCall(text) || hunters(clan).isEmpty())
+		final boolean raid = calls() && PhantomHunterManager.raidCall(text);
+		if ((!raid && !PhantomSortieModel.isCall(text)) || hunters(clan).isEmpty())
 		{
 			return false;
 		}
@@ -474,7 +561,7 @@ final class PhantomSorties
 			return false;
 		}
 		// Ответит control: собирать отряд можно только в потоке охотников.
-		_calls.put(caller.getObjectId(), new Call(caller.getObjectId(), clan.getId(), now + CALL_WAIT));
+		_calls.put(caller.getObjectId(), new Call(caller.getObjectId(), clan.getId(), now + CALL_WAIT, raid, false));
 		return true;
 	}
 
@@ -505,6 +592,14 @@ final class PhantomSorties
 				free.add(mate);
 			}
 		}
+		// Отзывают ровно столько, сколько придёт: лишний бросил бы свою пати зря.
+		final int wanted = Math.min(PULL, Math.min(PhantomHuntersConfig.HUNTER_CLAN_SORTIE_SIZE - 1, manager.slots(caller)) - free.size());
+		if ((free.size() < WANTED) && (wanted > 0) && calls() && !call.pulled() && pull(online, caller, wanted, free.stream().anyMatch(PhantomSorties::healer), now))
+		{
+			// Свободны станут своим тиком: ответят на следующем проходе.
+			_calls.put(call.caller(), new Call(call.caller(), call.clan(), now + CALL_WAIT, call.raid(), true));
+			return;
+		}
 		if (free.isEmpty() && (now < call.until()))
 		{
 			return;
@@ -525,22 +620,23 @@ final class PhantomSorties
 				came.add(mate.getName());
 				if (came.size() <= 2)
 				{
-					say(mate, caller, "SORTIE_COMING", caller.getName() + " зовёт клан на вылазку, ты свободен и идёшь к нему. Ответь в клан-чат коротко", COMING[Rnd.get(COMING.length)]);
+					final String[] pool = call.raid() ? COMING_RAID : COMING;
+					say(mate, caller, "SORTIE_COMING", caller.getName() + (call.raid() ? " собирает клан на РБ" : " зовёт клан на вылазку") + ", ты свободен и идёшь к нему. Ответь в клан-чат коротко", pool[Rnd.get(pool.length)]);
 				}
 			}
 		}
-		LOGGER.info(getClass().getSimpleName() + ": " + caller.getName() + " calls clan " + clan.getName() + " to a sortie: " + (came.isEmpty() ? "nobody is free" : String.join(", ", came)) + ".");
+		LOGGER.info(getClass().getSimpleName() + ": " + caller.getName() + " calls clan " + clan.getName() + (call.raid() ? " to a raid: " : " to a sortie: ") + (came.isEmpty() ? "nobody is free" : String.join(", ", came)) + ".");
 		if (came.isEmpty())
 		{
 			final Player voice = online.get(0);
 			final boolean level = online.stream().noneMatch(mate -> Math.abs(mate.getLevel() - caller.getLevel()) <= CALL_LEVELS);
 			final boolean full = manager.slots(caller) == 0;
-			say(voice, caller, "SORTIE_NOBODY", caller.getName() + " зовёт клан на вылазку, но " + (full ? "в его пати нет места или ведёт её не он" : level ? "никого близкого ему уровня в игре нет" : "все заняты") + ". Скажи ему это в клан-чат", full ? "у тебя в пати места нет или лидер не ты" : level ? "наши все не твоего уровня, толку не будет" : "сейчас все заняты, попробуй чуть позже");
+			say(voice, caller, "SORTIE_NOBODY", caller.getName() + (call.raid() ? " собирает клан на РБ, но " : " зовёт клан на вылазку, но ") + (full ? "в его пати нет места или ведёт её не он" : level ? "никого близкого ему уровня в игре нет" : "все заняты") + ". Скажи ему это в клан-чат", full ? "у тебя в пати места нет или лидер не ты" : level ? "наши все не твоего уровня, толку не будет" : "сейчас все заняты, попробуй чуть позже");
 			return;
 		}
 		_nextCall.put(caller.getObjectId(), now + CALL_GAP);
 		_called.put(caller.getObjectId(), came);
-		final Report report = best(clan.getId(), now);
+		final Report report = call.raid() ? null : best(clan.getId(), now);
 		if (report != null)
 		{
 			final Player scout = World.getPlayer(came.iterator().next());
@@ -550,6 +646,29 @@ final class PhantomSorties
 				say(scout, caller, "SORTIE_WHERE", report.from() + " недавно видел врага " + report.enemy() + ", место — " + place + ". Подскажи " + caller.getName() + ", куда идти", PhantomSpeech.format("%s видели на %s, можно туда", report.enemy(), place));
 			}
 		}
+	}
+
+	/**
+	 * Все заняты — кто качается в пати пешек, бросает её ради живого соклана. Консту, рейд и чужого живого не бросают.
+	 * @param healed лекарь уже есть: второго {@link #answer} не возьмёт, и отзывать его незачем
+	 */
+	private static boolean pull(List<Player> online, Player caller, int wanted, boolean healed, long now)
+	{
+		// Рядовые раньше ведущих: без ведущего расходится вся его пати.
+		final List<Player> mates = new ArrayList<>(online);
+		mates.sort(Comparator.comparing(mate -> PhantomHunterParty.getInstance().isLeader(mate)));
+		int pulled = 0;
+		boolean healer = healed;
+		for (Player mate : mates)
+		{
+			if ((pulled < wanted) && !(healer && healer(mate)) && mate.isInParty() && (Math.abs(mate.getLevel() - caller.getLevel()) <= CALL_LEVELS) && PhantomHunterParty.getInstance().spare(mate) && !PhantomHunterManager.engaged(mate) && !PhantomRelations.getInstance().isEnemy(mate, caller))
+			{
+				PhantomHunterParty.getInstance().pull(mate, now);
+				healer |= healer(mate);
+				pulled++;
+			}
+		}
+		return pulled > 0;
 	}
 
 	/** Ушедших забываем: позже живой мог взять ту же пешку в пати сам, и «отбой» её не касается. */
@@ -633,6 +752,12 @@ final class PhantomSorties
 	{
 		final Sortie sortie = _sorties.get(hunter.getClanId());
 		return (sortie != null) && (sortie.leader == hunter);
+	}
+
+	/** Клан сейчас на вылазке. */
+	boolean out(Clan clan)
+	{
+		return _sorties.containsKey(clan.getId());
 	}
 
 	/** Для {@code L2HubHunters.json}: вылазка, которую ведёт этот охотник. */

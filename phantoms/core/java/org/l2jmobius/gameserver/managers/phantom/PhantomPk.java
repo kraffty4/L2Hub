@@ -171,13 +171,13 @@ public final class PhantomPk
 	}
 
 	/**
-	 * @return охотник не слабее ПК больше чем на {@value #FIGHT_LEVEL_GAP} уровня (Танатоса — с {@link PhantomRaid#HUNT_LEVEL}-го), цел больше чем наполовину и не трус
+	 * @return охотник не слабее ПК больше чем на {@value #FIGHT_LEVEL_GAP} уровня (Танатоса — с {@link PhantomThanatos#huntLevel}), цел больше чем наполовину и не трус
 	 */
 	private static boolean strongAndBrave(Player hunter, Player pk)
 	{
 		if (PhantomThanatos.is(pk))
 		{
-			return (hunter.getLevel() >= PhantomRaid.HUNT_LEVEL) && (hunter.getCurrentHp() > (hunter.getMaxHp() / 2)) && brave(hunter, pk) && !barredByCursed(hunter, pk);
+			return (hunter.getLevel() >= PhantomThanatos.huntLevel()) && (hunter.getCurrentHp() > (hunter.getMaxHp() / 2)) && brave(hunter, pk) && !barredByCursed(hunter, pk);
 		}
 		return brave(hunter, pk) && fit(hunter, pk, FIGHT_LEVEL_GAP);
 	}

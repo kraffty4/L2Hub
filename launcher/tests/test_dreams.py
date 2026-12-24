@@ -172,6 +172,12 @@ class Check {
         pine.weapon=new Item(4,10); look(pine); assert PhantomNews.last.equals("dream Pine: мечта сбылась — оружие, заточенное на +10") && PhantomChat.last.contains("столько мечтал"):PhantomNews.last;
         assert ask(pine).equals("Пока ни о чём большом. До этого хотел большую заточку — сбылось."):PhantomCompanionManager.last;
         assert PhantomDreams.enchantGoal(pine,3)==3 && PhantomDreams.saving(pine)==0;
+        // Биография (§4.243) узнаёт о срыве и о сбывшемся, но не о каждом шаге; для старой пешки то же берётся из записей мечты.
+        assert PhantomBiography.log.equals(List.of("Pine DREAM_FAIL оружие, заточенное на +10","Pine DREAM оружие, заточенное на +10")):PhantomBiography.log;
+        final var past=PhantomDreams.getInstance().past(pine); assert past.size()==2 && past.get(0).kind()==PhantomBiographyModel.Kind.DREAM_FAIL && past.get(1).kind()==PhantomBiographyModel.Kind.DREAM && past.get(1).text().equals("большая заточка"):past;
+        assert java.time.Instant.ofEpochMilli(past.get(1).at()).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toEpochDay()==3 && PhantomDreams.getInstance().past(new Player(50,"Nobody")).isEmpty();
+        // Часы мира ушли от календаря — настоящего дня не знаем и не выдумываем.
+        PhantomDayCycle.real=40; assert PhantomDreams.getInstance().past(pine).stream().allMatch(row->row.at()==0) && PhantomDreams.getInstance().past(pine).size()==2; PhantomDayCycle.real=3;
         PhantomWorldTime.day+=9; look(pine); final String next=ask(pine); assert next.startsWith("Мечта — ") && next.endsWith("До этого хотел большую заточку — сбылось.") && !next.contains("заточенное"):next;
         // Свой клан: до основания копит на первые уровни, у главы копит уже клан; позвали в чужой — не сложилось.
         look(oak); assert PhantomDreams.saving(oak)==300 && ask(oak).contains("Надоело самому по себе"):PhantomCompanionManager.last;
@@ -214,7 +220,7 @@ class GlobalVariablesManager { static final Map<String,Object> vars=new HashMap<
 class PhantomGlobals { static int saves;static void save(String... v){saves++;} }
 class ThreadPool { static void execute(Runnable r){r.run();} }
 class Rnd { static int get(int n){return 0;} }
-class PhantomDayCycle { static long day(long ms){return PhantomWorldTime.day;} }
+class PhantomDayCycle { static long real=3;static long day(long ms){return ms==0?PhantomWorldTime.day:real;} }
 class PhantomWorldTime { static int day=3;static long now(){return 0;} }
 class SiegeManager { static SiegeManager getInstance(){return new SiegeManager();}int getSiegeClanMinLevel(){return 5;} }
 class PhantomHunterOutfit { record Want(int itemId,long price,long missing){}static Want want;static Want want(Player p,PhantomTemplate t){return want;}static int wornGrade(Item i){return i.grade;}static boolean gearBehind(Player p){return true;} }
@@ -227,6 +233,8 @@ class PhantomRivalModel { static class Rivalry{int other(int i){return 0;}int wi
 class PhantomRivals { static PhantomRivals getInstance(){return new PhantomRivals();}PhantomRivalModel.Rivalry of(Player p){return null;} }
 class PhantomManager { static PhantomManager getInstance(){return new PhantomManager();}boolean isSecret(Player p){return false;} }
 class PhantomRelations { static boolean isHunter(Player p){return true;} }
+class PhantomBiographyModel { enum Kind{DREAM,DREAM_LOST,DREAM_FAIL} record Row(Kind kind,long at,int day,int who,String name,boolean live,long arg,String text){} }
+class PhantomBiography { static final List<String> log=new ArrayList<>();static boolean enabled(){return true;}static PhantomBiography getInstance(){return new PhantomBiography();}void dream(Player h,PhantomBiographyModel.Kind k,String t,boolean hero){log.add(h.name+" "+k+" "+t+(hero?" hero":""));} }
 class PhantomNews { static String last;static void post(String k,String t,String w,Player p){last=k+" "+t;} }
 class PhantomSpeech { static boolean en;static boolean en(){return en;} }
 class PhantomWallet { static boolean mayAnswer(Player p,Player h){return true;}static String plan(Player p,PhantomTemplate t,boolean en){return "plan";} }

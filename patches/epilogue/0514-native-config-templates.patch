@@ -7,14 +7,3 @@
 +
 +# Epilogue native gameplay options.
 +HunterOlympiadPreparation = False
---- a/dist/game/config/Custom/PhantomParty.ini
-+++ b/dist/game/config/Custom/PhantomParty.ini
-@@ -56,3 +56,8 @@
- # Встревает не чаще раза в столько секунд — один охотник и на одного игрока. Реплики считаются в PhantomEventsPerMinute.
- PhantomOverhearCooldown = 90
- PhantomOverhearPlayerCooldown = 30
-+
-+# Epilogue native gameplay options.
-+PersonalCompanionPotionStock = 10
-+PersonalCompanionSpiritOreStock = 100
-+PersonalCompanionHolyWaterStock = 10

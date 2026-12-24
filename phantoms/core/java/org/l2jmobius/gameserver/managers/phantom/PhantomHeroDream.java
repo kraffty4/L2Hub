@@ -127,11 +127,11 @@ public final class PhantomHeroDream
 	/** Баф арены под соперника. */
 	int[] arenaBuff(Player hunter, Player rival, int[] buff)
 	{
-		if ((buff[0] != BERSERKER) || hunter.isMageClass() || (rival == null) || !dreams(hunter))
+		if ((buff[0] != BERSERKER) || PhantomHunterOutfit.caster(hunter) || (rival == null) || !dreams(hunter))
 		{
 			return buff;
 		}
-		return rival.isMageClass() ? WIND_WALK : (rival.getActiveWeaponItem() != null) && String.valueOf(rival.getActiveWeaponItem().getItemType()).toUpperCase(Locale.ROOT).contains("DAGGER") ? GUIDANCE : buff;
+		return PhantomHunterOutfit.caster(rival) ? WIND_WALK : (rival.getActiveWeaponItem() != null) && String.valueOf(rival.getActiveWeaponItem().getItemType()).toUpperCase(Locale.ROOT).contains("DAGGER") ? GUIDANCE : buff;
 	}
 
 	// ---------- Очередь и бой ----------

@@ -1,0 +1,439 @@
+diff --git a/dist/game/data/lang/ru/data/html/merchant/30004-pk.htm b/dist/game/data/lang/ru/data/html/merchant/30004-pk.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/30004-pk.htm
+@@ -0,0 +1,3 @@
++<html><body>Бакалейщик Катерина:<br>
++Вы совершили тяжкий проступок. Возвращайтесь, когда раскаетесь. Тогда я покажу Вам мои товары.
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/30004.htm b/dist/game/data/lang/ru/data/html/merchant/30004.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/30004.htm
+@@ -0,0 +1,4 @@
++<html><body>Бакалейщик Катерина:<br>
++Пусть богиня удачи будет с Вами! Ищете что-нибудь особенное? Мои товары самые обычные, но всё зависит от того, как Вы ими воспользуетесь. Попробуйте.<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_Buy 3000401">Купить припасы и минералы</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/30063-pk.htm b/dist/game/data/lang/ru/data/html/merchant/30063-pk.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/30063-pk.htm
+@@ -0,0 +1,3 @@
++<html><body>Бакалейщик Ларс:<br>
++Убирайтесь отсюда! Я не торгую с преступниками!!!
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/30063.htm b/dist/game/data/lang/ru/data/html/merchant/30063.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/30063.htm
+@@ -0,0 +1,5 @@
++<html><body>Бакалейщик Ларс:<br>
++Добро пожаловать! Недавно мы многое изменили в нашем магазине...<br>
++Теперь мы продаём всё необходимое для Ваших путешествий. А ещё у нас огромный выбор зелий и волшебных напитков. Опытный искатель приключений найдёт применение всем этим вещам. Я с радостью продам их Вам, если у Вас достаточно денег.<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_Buy 3006301">Купить припасы и минералы</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/30078-pk.htm b/dist/game/data/lang/ru/data/html/merchant/30078-pk.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/30078-pk.htm
+@@ -0,0 +1,3 @@
++<html><body>Торговец Флорана Пано<br>
++В такие смутные времена, пожалуй, законы диктуют те, у кого в руках оружие. Но когда наступит мир и придёт пора строить новый мир, те, кто умеет только сражаться, останутся не у дел. Миру понадобятся люди, знающие законы. Запомните мои слова, друг мой, и пусть Ваше сердце будет открыто миру.
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/30078.htm b/dist/game/data/lang/ru/data/html/merchant/30078.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/30078.htm
+@@ -0,0 +1,4 @@
++<html><body>Торговец Флорана Пано:<br>
++Что Вам нужно? Вы, искатели приключений, постоянно рискуете жизнью, но не забывайте о мелочах, ради которых стоит жить. Такова моя философия!<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_Buy 3007801">Купить припасы и минералы</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/30081-pk.htm b/dist/game/data/lang/ru/data/html/merchant/30081-pk.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/30081-pk.htm
+@@ -0,0 +1,3 @@
++<html><body>Бакалейщик Хельветия:<br>
++Боже мой! Не могу поверить, что такие, как Вы, до сих пор разгуливают по улицам. Чем же занимаются стражники Гирана? Только тратят наши налоги да спят? Позор, просто позор.
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/30081.htm b/dist/game/data/lang/ru/data/html/merchant/30081.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/30081.htm
+@@ -0,0 +1,6 @@
++<html><body>Бакалейщик Хельветия:<br>
++Добро пожаловать в наш магазин! Мы рады предложить Вам широкий ассортимент высококачественных товаров.<br>
++Дайте знать, если что-нибудь привлечёт Ваше внимание.<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_Buy 3008101">Купить припасы и минералы</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_multisell 3008103">Купить высококачественные припасы</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/30082-pk.htm b/dist/game/data/lang/ru/data/html/merchant/30082-pk.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/30082-pk.htm
+@@ -0,0 +1,3 @@
++<html><body>Ювелир Денкус:<br>
++Нечего стоять тут и глазеть на меня. Я не желаю с Вами торговать. Уходите.
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/30137-pk.htm b/dist/game/data/lang/ru/data/html/merchant/30137-pk.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/30137-pk.htm
+@@ -0,0 +1,3 @@
++<html><body>Бакалейщик Воллодос:<br>
++Мне жаль. Вы проделали такой путь, но я не могу Вам ничего продать. Возможно, среди Людей найдутся желающие с Вами торговать.
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/30137.htm b/dist/game/data/lang/ru/data/html/merchant/30137.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/30137.htm
+@@ -0,0 +1,4 @@
++<html><body>Бакалейщик Воллодос:<br>
++Добро пожаловать в мой магазин! Спасибо, что заглянули. Все наши товары свежие и высшего качества. Выбирайте, что Вам по душе. И помните, здесь всё дёшево, очень дёшево!<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_Buy 3013701">Купить припасы и минералы</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/30150-pk.htm b/dist/game/data/lang/ru/data/html/merchant/30150-pk.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/30150-pk.htm
+@@ -0,0 +1,3 @@
++<html><body>Бакалейщик Гербиэль:<br>
++Как Вы сюда попали?! Лучше уходите из деревни со всех ног, пока я не позвал стражей!
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/30150.htm b/dist/game/data/lang/ru/data/html/merchant/30150.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/30150.htm
+@@ -0,0 +1,4 @@
++<html><body>Бакалейщик Гербиэль:<br>
++Добро пожаловать! У меня есть сладкие зелья, которые придадут сил утомлённому телу и вызовут улыбку даже на самом мрачном лице. Осмотритесь не спеша и скажите, если Вам что-нибудь понадобится.<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_Buy 3015001">Купить припасы и минералы</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/30254-pk.htm b/dist/game/data/lang/ru/data/html/merchant/30254-pk.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/30254-pk.htm
+@@ -0,0 +1,4 @@
++<html><body>Бакалейщик Гармония:<br>
++Ой! Ой! Ой! Как я рада с Вами познакомиться! Неужели Вы тот самый знаменитый беглец, о котором судачит вся деревня? Как Вам удалось обвести стражников вокруг пальца? Не верю своим глазам! Хм... С чего бы начать расспросы?<br>И за что же Вас разыскивают деревенские стражи? Вы наказали злых господ и помогли беднякам, правда? Так ведь? Или я слишком много сказок прочитала?<br>
++<a action="bypass npc_%objectId%_Chat 1">Далее</a>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/30254.htm b/dist/game/data/lang/ru/data/html/merchant/30254.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/30254.htm
+@@ -0,0 +1,7 @@
++<html><body>Бакалейщик Гармония:<br>
++Не плачь, оглядываясь назад... Не заставляй меня идти за тобой...<br>
++Ой! Как Вы посмели слушать мою песню без разрешения?! В таком случае купите что-нибудь в возмещение причинённых мне душевных страданий.<br>
++Конечно, Вы не обязаны ничего покупать, но это меня очень обрадует. Ну что скажете? Уже знаете, что Вам нужно?<br>
++Кстати, обмен книг заклинаний пока приостановлен. Теперь Вы можете сами изучать умения с помощью Магической Скрижали.<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_Buy 3025401">Купить припасы и минералы</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/30301-pk.htm b/dist/game/data/lang/ru/data/html/merchant/30301-pk.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/30301-pk.htm
+@@ -0,0 +1,3 @@
++<html><body>Бакалейщик Халли:<br>
++Какая жалость, что в таком юном возрасте Вы стали преступником... Вам надо уйти. И не попадитесь! Все начеку...
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/30301.htm b/dist/game/data/lang/ru/data/html/merchant/30301.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/30301.htm
+@@ -0,0 +1,7 @@
++<html><body>Бакалейщик Халли:<br>
++О... Добро пожаловать! Устали? Можете здесь отдохнуть. Что привело Вас сюда? Впрочем, не отвечайте, если не хотите... Как угодно. Уж я-то знаю, зачем люди приезжают в Деревню Охотников! Они хотят поохотиться... Я права? Правда?<br>
++В этой деревне живут охотники. Не стойте там, подойдите и взгляните на товар. Или Вы решили, что я только и делаю, что болтаю без умолку целыми днями?<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_Buy 3030101">Купить припасы и минералы</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_Buy 3030102">Купить краски</Button>
++<Button ALIGN=LEFT ICON="QUEST" action="bypass Script">Квест</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/30315-pk.htm b/dist/game/data/lang/ru/data/html/merchant/30315-pk.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/30315-pk.htm
+@@ -0,0 +1,3 @@
++<html><body>Бакалейщик Поэзия:<br>
++Убирайтесь отсюда! Я не торгую с преступниками!!!
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/30315.htm b/dist/game/data/lang/ru/data/html/merchant/30315.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/30315.htm
+@@ -0,0 +1,4 @@
++<html><body>Бакалейщик Поэзия:<br>
++Приветствую! Ой, у Вас такой усталый вид. В нашем магазине Вы найдёте средства первой помощи и необходимые припасы, которые помогут восстановить силы. Пожалуйста, осмотритесь.<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_Buy 3031501">Купить припасы и минералы</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/30436-1.htm b/dist/game/data/lang/ru/data/html/merchant/30436-1.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/30436-1.htm
+@@ -0,0 +1,4 @@
++<html><body>Бакалейщик Сариен:<br>
++В магических исследованиях обычно используют восемь основных ингредиентов: красные грибы, зубы дракона, зелёный дикий виноград, корни мандрагоры, мясо глазастых монстров, корни ивы, костяной порошок и осколки нефрита. Знание этих ингредиентов очень помогает в торговле с мистиками Башни Слоновой Кости. Вот и сейчас я приехал сюда, услышав, что в этой местности можно добыть магические ингредиенты.<br>
++<Button ALIGN=LEFT ICON="RETURN" action="bypass npc_%objectId%_Chat 0">Назад</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/30436-pk.htm b/dist/game/data/lang/ru/data/html/merchant/30436-pk.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/30436-pk.htm
+@@ -0,0 +1,4 @@
++<!-- Interlude html -->
++<html><body>Бакалейщик Сариен:<br>
++Я не веду дел с негодяями.
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/30436.htm b/dist/game/data/lang/ru/data/html/merchant/30436.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/30436.htm
+@@ -0,0 +1,5 @@
++<html><body>Бакалейщик Сариен:<br>
++В детстве я учился в Школе Магии Айнховант. Когда понял, что к магии у меня нет таланта, я бросил учёбу и стал торговцем. Но за годы учёбы я многое узнал о своём нынешнем ремесле.<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_Buy 3043601">Купить припасы и минералы</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass npc_%objectId%_Chat 1">Спросить о магических ингредиентах</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/30437-pk.htm b/dist/game/data/lang/ru/data/html/merchant/30437-pk.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/30437-pk.htm
+@@ -0,0 +1,3 @@
++<html><body>Бакалейщик Роленто:<br>
++Я не веду дел с такими, как Вы.
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/30437.htm b/dist/game/data/lang/ru/data/html/merchant/30437.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/30437.htm
+@@ -0,0 +1,4 @@
++<html><body>Бакалейщик Роленто:<br>
++Я Роленто из Гильдии Железных Весов! Меня отправили открыть здесь лавку. Это место между Гираном и Глудином идеально подходит для торговли. Конечно, за него в нашей гильдии разгорелась нешуточная борьба, но в итоге выбрали меня! Итак... Чем могу помочь?<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_Buy 3043701">Купить припасы и минералы</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/30519-pk.htm b/dist/game/data/lang/ru/data/html/merchant/30519-pk.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/30519-pk.htm
+@@ -0,0 +1,4 @@
++<html><body>Бакалейщик Мион:<br>
++Иногда я мечтаю о мире, в котором все ладят друг с другом...<br>
++Как думаете, настанет ли когда-нибудь такое время? Разве это не важнее денег?
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/30519.htm b/dist/game/data/lang/ru/data/html/merchant/30519.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/30519.htm
+@@ -0,0 +1,4 @@
++<html><body>Бакалейщик Мион:<br>
++Пожалуйста, купите что-нибудь!<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_Buy 3051901">Купить припасы и минералы</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/30561-pk.htm b/dist/game/data/lang/ru/data/html/merchant/30561-pk.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/30561-pk.htm
+@@ -0,0 +1,3 @@
++<html><body>Бакалейщик Папума:<br>
++Хо-хо... Да Вы преступник. Ну и мирные настали времена! Вы разгуливаете, будто ничего не случилось... великий преступник! Уходите, пока я не взялся за оружие! Не знаю, что я с Вами сделаю! Хо-хо!
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/30561.htm b/dist/game/data/lang/ru/data/html/merchant/30561.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/30561.htm
+@@ -0,0 +1,5 @@
++<html><body>Бакалейщик Папума:<br>
++Вечная слава Огненному Цветку! Приветствую Вас, последователь Огненного Цветка!<br>
++Вы видели мир за пределами нашей земли? Он гораздо больше, чем можно представить! Хорошо, когда есть стремления, но чтобы обрести мастерство, нужно постоянно тренироваться во славу нашего племени! Не спешите, времени у нас достаточно!<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_Buy 3056101">Купить припасы и минералы</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/30839-pk.htm b/dist/game/data/lang/ru/data/html/merchant/30839-pk.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/30839-pk.htm
+@@ -0,0 +1,3 @@
++<html><body>Бакалейщик Холи:<br>
++На вид Вы не слишком опасны, но Ваше имя в списке. Мне запрещено иметь с Вами дело.
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/30839.htm b/dist/game/data/lang/ru/data/html/merchant/30839.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/30839.htm
+@@ -0,0 +1,7 @@
++<html><body>Бакалейщик Холи:<br>
++Добро пожаловать! Вам понравилось в столице Адене?<br>
++Кажется, жизнь здесь спокойна и безопасна, но на самом деле в городе большие проблемы. Некоторые дворяне и военные сговорились захватить трон. Если мы не избавимся от них поскорее, они навлекут беду на всех нас...<br>
++Эх, что я знаю? Я всего лишь бакалейщик. Забудьте, что я Вам сказала.<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_Buy 3083901">Купить припасы и минералы</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_multisell 3083902">Купить высококачественные припасы</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/34037.htm b/dist/game/data/lang/ru/data/html/merchant/34037.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/34037.htm
+@@ -0,0 +1,8 @@
++<html><body>Бакалейщик Хорте:<br>
++Подходите, подходите! Меня зовут Хорте. Я отправляюсь куда угодно, даже в самые опасные места, если там есть
++покупатели. Постараюсь, чтобы даже здесь, на этом жутком Острове Дьявола, Вы могли
++купить всё необходимое. Выбирайте, спешить нам некуда...<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_Buy 3403701">Купить припасы и минералы</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_Multisell 3403702">Купить Заряды Души и Заряды Духа Зверя</Button>
++<Button ALIGN=LEFT ICON="QUEST" action="bypass Script">Квест</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/34111-pk.htm b/dist/game/data/lang/ru/data/html/merchant/34111-pk.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/34111-pk.htm
+@@ -0,0 +1,3 @@
++<html><body>Торговец Лейгон<br>
++В такие смутные времена, пожалуй, законы диктуют те, у кого в руках оружие. Но когда наступит мир и придёт пора строить новый мир, те, кто умеет только сражаться, останутся не у дел. Миру понадобятся люди, знающие законы. Запомните мои слова, друг мой, и пусть Ваше сердце будет открыто миру.
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/34111.htm b/dist/game/data/lang/ru/data/html/merchant/34111.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/34111.htm
+@@ -0,0 +1,5 @@
++<html><body>Торговец Лейгон<br>
++Что желаете купить? В прошлом я был знаменитым воином, а потом оставил ратное дело и открыл здесь небольшую лавку.<br>
++Хотите взглянуть на мои товары?<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_Buy 3411101">Купить припасы и минералы</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/34139.htm b/dist/game/data/lang/ru/data/html/merchant/34139.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/34139.htm
+@@ -0,0 +1,4 @@
++<html><body>Квартирмейстер Матхорн:<br>
++Вы должны постоянно тренироваться, чтобы не опозорить имя Рыцаря Смерти.<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_Buy 3413901">Купить припасы и минералы</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/34211.htm b/dist/game/data/lang/ru/data/html/merchant/34211.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/34211.htm
+@@ -0,0 +1,6 @@
++<html><body>Бакалейщик Эвия:<br>
++Добро пожаловать! В моей лавке найдётся всё, кроме того, чего вовсе не существует. Товары появляются здесь волшебным образом, без всякого участия внешнего мира.<br>
++Я Эвия, хозяйка этой лавки.<br>
++Ну что, Вы уже определились с выбором? Я Вас слушаю.<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_Buy 3421101">Купить припасы и минералы</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/34402.htm b/dist/game/data/lang/ru/data/html/merchant/34402.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/34402.htm
+@@ -0,0 +1,6 @@
++<html><body>Бакалейщик Сикилро:<br>
++Добро пожаловать! У меня есть всё... кроме того, чего у меня нет.<br>
++Как вышло, что я открыл здесь бакалейную лавку, и чем она так примечательна? Ну... Да ничем, по правде говоря, но ведь кто-то должен торговать, верно? Почему бы и не я? Знаете, я многое перепробовал, но всё никак не мог найти занятие по душе. А потом Фрост предложил открыть тут лавку, и дела пошли в гору!<br>
++Да о чём это я? Лучше взгляните на мои товары! Здесь есть всё необходимое. Ну же, осмотритесь как следует.<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_Buy 3440201">Купить припасы и минералы</button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/34431.htm b/dist/game/data/lang/ru/data/html/merchant/34431.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/34431.htm
+@@ -0,0 +1,4 @@
++<html><body>Бакалейщик Кун:<br>
++Добро пожаловать в мой магазин! Мы рады предложить Вам широкий ассортимент высококачественных товаров. Дайте знать, если Вас что-нибудь заинтересует.
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_Buy 3443101">Купить припасы и минералы</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/34457.htm b/dist/game/data/lang/ru/data/html/merchant/34457.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/34457.htm
+@@ -0,0 +1,7 @@
++<html><body>Бакалейщик Тиари:<br>
++Приветствую! Меня зовут Тиари.<br>
++Я побывала в самых разных местах, но Деревня Древа Жизни, безусловно, лучше всех. Где я была?<br>
++О! Это секрет. У каждой девушки должен быть свой секрет!<br>
++Хе-хе-хе. Кстати! Раз уж Вы здесь, взгляните на мои товары. У меня много полезных вещей, которые стоит посмотреть!<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_Buy 3445701">Купить припасы и минералы</button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/34471.htm b/dist/game/data/lang/ru/data/html/merchant/34471.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/34471.htm
+@@ -0,0 +1,6 @@
++<html><body>Бакалейщик Хельветия:<br>
++Добро пожаловать в наш магазин! Мы рады предложить Вам широкий ассортимент высококачественных товаров.<br>
++Дайте знать, если что-нибудь привлечёт Ваше внимание.<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_Buy 3447101">Купить припасы и минералы</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_multisell 3447102">Купить высококачественные припасы</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/34557-pk.htm b/dist/game/data/lang/ru/data/html/merchant/34557-pk.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/34557-pk.htm
+@@ -0,0 +1,3 @@
++<html><body>Бакалейщик Чинои:<br>
++В такие смутные времена, пожалуй, законы диктуют те, у кого в руках оружие. Но когда наступит мир и придёт пора строить новый мир, те, кто умеет только сражаться, останутся не у дел. Миру понадобятся люди, знающие законы. Запомните мои слова, друг мой, и пусть Ваше сердце будет открыто миру.
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/34557.htm b/dist/game/data/lang/ru/data/html/merchant/34557.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/34557.htm
+@@ -0,0 +1,5 @@
++<html><body>Бакалейщик Чинои:<br>
++Здравствуйте! Я Чинои, торгую разными товарами. Если найдёте что-нибудь, что хотите купить, просто скажите.<br>
++Следить за ассортиментом так сложно, что я просто скупаю всякие вещи, а потом продаю их!<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_Buy 3455701">Купить припасы и минералы</Button>
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/html/merchant/34635.htm b/dist/game/data/lang/ru/data/html/merchant/34635.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/html/merchant/34635.htm
+@@ -0,0 +1,8 @@
++<html><body>Бакалейщик Лиэстра:<br>
++О, привет! Приятно познакомиться. Надеюсь, мы подружимся.<br>
++Меня зовут Лиэстра, я хозяйка бакалейной лавки!<br>
++Кажусь Вам слишком дружелюбной? Просто стараюсь избавиться от старых привычек и стать добрее. Когда я была наёмницей, приходилось быть суровой и немногословной. Бр-р.<br>
++Хе-хе-хе... Так чем могу помочь? Какие товары Вам нужны?<br>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_Buy 3463501">Купить припасы и минералы</Button>
++<Button ALIGN=LEFT ICON="NORMAL" action="bypass -h npc_%objectId%_multisell 3463502">Купить высококачественные припасы</Button>
++</body></html>
+\ No newline at end of file

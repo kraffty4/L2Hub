@@ -37,7 +37,7 @@ final class PhantomCraftChainCommand implements IVoicedCommandHandler
 		{
 			return false;
 		}
-		if (!PhantomCraftChain.enabled())
+		if (!PhantomCraftChain.working())
 		{
 			player.sendMessage(tr("Производство на заказ выключено."));
 			return true;
@@ -45,7 +45,11 @@ final class PhantomCraftChainCommand implements IVoicedCommandHandler
 		final String[] args = (params == null ? "" : params.strip()).split("\\s+");
 		final long id = number(args, 1);
 		final StringBuilder html = new StringBuilder("<html><body><center><font color=\"LEVEL\">").append(tr("Производство на заказ")).append("</font><br>");
-		if (List.of("order", "give", "cancel").contains(args[0]))
+		if (args[0].equals("accept"))
+		{
+			PhantomPlayerCrafter.toggle(player);
+		}
+		if (List.of("order", "give", "cancel", "make", "refuse").contains(args[0]))
 		{
 			final String refusal = PhantomCraftChain.getInstance().ask(player, args[0], id, number(args, 2));
 			html.append(refusal != null ? refusal : tr("Принято, ответ придёт в чат.")).append("<br>");
@@ -85,6 +89,14 @@ final class PhantomCraftChainCommand implements IVoicedCommandHandler
 	{
 		final PhantomCraftChain chain = PhantomCraftChain.getInstance();
 		final long now = System.currentTimeMillis();
+		if (PhantomPlayerCrafter.enabled() && PhantomPlayerCrafter.crafter(player))
+		{
+			workshop(html, player, now);
+		}
+		if (!PhantomCraftChain.enabled())
+		{
+			return;
+		}
 		final Order own = chain.own(player);
 		if (own != null)
 		{
@@ -123,6 +135,20 @@ final class PhantomCraftChainCommand implements IVoicedCommandHandler
 			{
 				html.append(PhantomScarcity.name(good.item)).append("<br1>");
 			}
+		}
+		html.append("<br>");
+	}
+
+	/** Живой — мастер: принимает ли заказы и что ему уже принесли. */
+	private static void workshop(StringBuilder html, Player player, long now)
+	{
+		html.append(tr(PhantomPlayerCrafter.open(player) ? "Ты принимаешь заказы: пешки подойдут сами. Не уходи из города." : "Пешки могут заказывать вещи тебе: сырьё их, тебе плата за работу.")).append("<br1>");
+		html.append(button(tr(PhantomPlayerCrafter.open(player) ? "Не принимать заказы" : "Принимать заказы"), " accept"));
+		for (Order order : PhantomCraftChain.getInstance().taken(player))
+		{
+			html.append("<br><font color=\"LEVEL\">").append(PhantomScarcity.name(order.product())).append(order.amount() > 1 ? " x" + order.amount() : "").append("</font> — ").append(order.name()).append("<br1>");
+			html.append(String.format(tr("Плата %s аден, осталось часов: %s"), money(order.fee()), Math.max(0, (order.expires() - now) / 3600000))).append("<br1>");
+			html.append(button(tr("Сделать"), " make " + order.id())).append(button(tr("Отказаться"), " refuse " + order.id()));
 		}
 		html.append("<br>");
 	}

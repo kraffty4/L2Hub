@@ -9,7 +9,7 @@ L2Hub: английский мир Эпилога — чат пешек как �
 diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomChat.java b/java/org/l2jmobius/gameserver/managers/phantom/PhantomChat.java
 --- a/java/org/l2jmobius/gameserver/managers/phantom/PhantomChat.java
 +++ b/java/org/l2jmobius/gameserver/managers/phantom/PhantomChat.java
-@@ -467,7 +467,8 @@
+@@ -583,7 +583,8 @@
  
  	static boolean mayChooseUnaddressed(boolean othersHuman, boolean brainEnabled, String channel, String text)
  	{
@@ -17,9 +17,9 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomChat.java b/j
 +		// Английский мир: банки молчат — как в ядре, неадресованное берёт случайная пешка.
 +		return !othersHuman && (brainEnabled || !LocalChatBanks.maySpeak() || (LocalReplyBank.response(null, null, channel, text, false) != null));
  	}
- 
  	/**
-@@ -1283,9 +1284,10 @@
+ 	 * Приказ кнопкой из окна .buddy: выполняется и озвучивается в чате пати так же, как сказанный словами.
+@@ -1469,9 +1470,10 @@
  	}
  
  	// Chat must work without cloud models, credentials, or paid requests.

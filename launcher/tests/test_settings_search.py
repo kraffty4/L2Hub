@@ -68,7 +68,7 @@ class RequirementsTableTest(unittest.TestCase):
         for row in TABLE["requires"]:
             for ref in row["fields"]:
                 self.assertTrue(known(ref), ref)
-            for ref in row["needs"]:
+            for ref in (*row["needs"], *row.get("or", ())):
                 self.assertTrue(known(ref) or ref in TABLE["conditions"], ref)
         # Название в conditions нужно только там, где условия нет в дереве.
         for ref, extra in TABLE["conditions"].items():
@@ -286,6 +286,22 @@ class SettingsWindowTest(unittest.TestCase):
         req = self.api.server_modes(self.p["id"])["requires"]
         self.assertEqual([c["met"] for c in req["guildtrial"]], [False, True])
         self.assertTrue(req["clanwarmap"][0]["met"])
+
+    def test_either_condition_is_enough(self):
+        """Каравану нужен спрос: его даёт и дефицит, и производство на заказ. Включено одно — второго не просим."""
+        ini = next(self.home.rglob("PhantomHunters.ini"))
+        text = ini.read_text("utf-8-sig")
+
+        def asked(**on):
+            changed = text
+            for key, value in on.items():
+                changed, n = re.subn(rf"(?m)^{key}\s*=.*$", f"{key} = {value}", changed)
+                self.assertEqual(n, 1, key)
+            ini.write_text(changed, encoding="utf-8", newline="\n")
+            return [(c["id"], c["met"]) for c in self.api.server_modes(self.p["id"])["requires"].get("caravan", [])]
+        self.assertEqual(asked(HunterScarcity=False, HunterCraftChain=False), [("scarcity", False)])
+        self.assertEqual(asked(HunterScarcity=True, HunterCraftChain=False), [("scarcity", True)])
+        self.assertEqual(asked(HunterScarcity=False, HunterCraftChain=True), [])
 
     @unittest.skipUnless(shutil.which("node"), "Для проверки окна нужен Node.js")
     def test_window(self):

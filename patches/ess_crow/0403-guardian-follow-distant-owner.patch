@@ -1,0 +1,154 @@
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/instance/GuardianFollowProgress.java b/java/org/l2jmobius/gameserver/entity/actor/instance/GuardianFollowProgress.java
+new file mode 100644
+--- /dev/null
++++ b/java/org/l2jmobius/gameserver/entity/actor/instance/GuardianFollowProgress.java
+@@ -0,0 +1,48 @@
++package org.l2jmobius.gameserver.entity.actor.instance;
++
++/**
++ * Отличает стража, который обходит препятствие пешком, от застрявшего.<br>
++ * Проверка вызывается, пока хозяина не видно; как только страж снова его видит, отсчёт сбрасывается.
++ */
++public class GuardianFollowProgress
++{
++	/** Столько стоящий на месте страж ищет дорогу сам. */
++	private static final long STUCK_TIME = 4000;
++	/** Столько страж может ходить, не становясь ближе к хозяину. */
++	private static final long LOST_TIME = 15000;
++	/** Проверок не было дольше (бой, подбор, оглушение) — отсчёт начинается заново. */
++	private static final long MAX_GAP = 2500;
++	private static final int MIN_STEP = 60;
++	
++	private boolean _active;
++	private long _checked;
++	private long _movedAt;
++	private long _closerAt;
++	private int _x;
++	private int _y;
++	private double _bestDistance;
++	
++	public synchronized boolean isStuck(long now, int x, int y, double ownerDistance)
++	{
++		final boolean restart = !_active || ((now - _checked) > MAX_GAP);
++		_active = true;
++		_checked = now;
++		if (restart || (Math.hypot(x - _x, y - _y) >= MIN_STEP))
++		{
++			_x = x;
++			_y = y;
++			_movedAt = now;
++		}
++		if (restart || ((_bestDistance - ownerDistance) >= MIN_STEP))
++		{
++			_bestDistance = ownerDistance;
++			_closerAt = now;
++		}
++		return ((now - _movedAt) >= STUCK_TIME) || ((now - _closerAt) >= LOST_TIME);
++	}
++	
++	public synchronized void reset()
++	{
++		_active = false;
++	}
++}
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java b/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java
+@@ -32,12 +32,14 @@
+ import java.util.Set;
+ import java.util.concurrent.ConcurrentHashMap;
+ import java.util.concurrent.Future;
++import java.util.concurrent.atomic.AtomicLong;
+ import java.util.logging.Level;
+ import java.util.logging.Logger;
+ 
+ import org.l2jmobius.commons.database.DatabaseFactory;
+ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.commons.util.Rnd;
++import org.l2jmobius.gameserver.ai.SummonAI;
+ import org.l2jmobius.gameserver.config.GeneralConfig;
+ import org.l2jmobius.gameserver.config.NpcConfig;
+ import org.l2jmobius.gameserver.config.PlayerConfig;
+@@ -69,6 +71,7 @@
+ import org.l2jmobius.gameserver.entity.itemcontainer.Inventory;
+ import org.l2jmobius.gameserver.entity.itemcontainer.PetInventory;
+ import org.l2jmobius.gameserver.entity.zone.ZoneId;
++import org.l2jmobius.gameserver.geoengine.GeoEngine;
+ import org.l2jmobius.gameserver.handler.IItemHandler;
+ import org.l2jmobius.gameserver.handler.ItemHandler;
+ import org.l2jmobius.gameserver.managers.CursedWeaponsManager;
+@@ -116,6 +119,8 @@
+ 	private PetLevelData _leveldata;
+ 	private EvolveLevel _evolveLevel = EvolveLevel.None;
+ 	private Future<?> _feedTask;
++	private final AtomicLong _lastFollowTeleport = new AtomicLong();
++	private final GuardianFollowProgress _followProgress = new GuardianFollowProgress();
+ 	
+ 	private void deletePetEvolved()
+ 	{
+@@ -856,6 +861,48 @@
+ 		}
+ 	}
+ 	
++	/** Возвращаем отставшего стража к хозяину, когда включено следование. */
++	public boolean catchUpToOwner()
++	{
++		final Player owner = getOwner();
++		if (!getFollowStatus() || (owner == null) || !owner.isOnline() || owner.isAlikeDead() || isAlikeDead() || (owner.getInstanceId() != getInstanceId()))
++		{
++			return false;
++		}
++		if (isTeleporting() || owner.isTeleporting())
++		{
++			return true;
++		}
++		final long now = System.currentTimeMillis();
++		if (isInsideRadius3D(owner, 3000))
++		{
++			if ((Math.abs(getZ() - owner.getZ()) <= 500) && GeoEngine.getInstance().canSeeTarget(this, owner))
++			{
++				_followProgress.reset();
++				return false;
++			}
++			// За угол страж идёт сам, телепорт — только застрявшему или отставшему дальше 3000.
++			if (!_followProgress.isStuck(now, getX(), getY(), calculateDistance2D(owner)))
++			{
++				return false;
++			}
++		}
++		final long last = _lastFollowTeleport.get();
++		if (((now - last) < 1000) || !_lastFollowTeleport.compareAndSet(last, now))
++		{
++			return true;
++		}
++		// Штатный порядок телепорта питомца при перемещении владельца.
++		_followProgress.reset();
++		setFollowStatus(false);
++		teleToLocation(owner.getLocation(), false);
++		((SummonAI) getAI()).setStartFollowController(true);
++		setFollowStatus(true);
++		updateAndBroadcastStatus(0);
++		owner.sendPacket(new PetSummonInfo(this, 0));
++		return true;
++	}
++	
+ 	@Override
+ 	public void deleteMe(Player owner)
+ 	{
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/CreatureFollowTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/CreatureFollowTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/CreatureFollowTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/CreatureFollowTaskManager.java
+@@ -159,6 +159,13 @@
+ 						return;
+ 					}
+ 					
++					// Стража, который застрял за стеной или отстал, возвращаем телепортом; остальные идут обычным шагом ниже.
++					if (creature.isPet() && (ai.getIntention() == Intention.FOLLOW) && (creature.asPet().getOwner() == followTarget)
++						&& (creature.getInstanceId() == followTarget.getInstanceId()) && creature.asPet().catchUpToOwner())
++					{
++						return;
++					}
++					
+ 					final int followRange = range == -1 ? Rnd.get(50, 100) : range;
+ 					if (!creature.isInsideRadius3D(followTarget, followRange))
+ 					{

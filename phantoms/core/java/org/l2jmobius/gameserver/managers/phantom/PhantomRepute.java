@@ -198,6 +198,20 @@ final class PhantomRepute
 		}
 	}
 
+	/** Живой исполнитель сорвал дело, и в игре его сейчас может не быть. */
+	static void failed(Kind kind, int worker, String name, Player customer)
+	{
+		failed(kind, worker, name, customer, Outcome.FAILED);
+	}
+
+	static void failed(Kind kind, int worker, String name, Player customer, Outcome outcome)
+	{
+		if (enabled() && (customer != null))
+		{
+			report(kind, worker, name, key("c:" + worker), customer, outcome, 0);
+		}
+	}
+
 	/** Заказ исполнен в срок. */
 	static void crafted(UUID order, Player maker, Player customer, long paid, long usual)
 	{
@@ -391,17 +405,23 @@ final class PhantomRepute
 		}, 1200);
 	}
 
-	/** Кто сейчас работает на площади Гирана. */
+	/** Кто сейчас работает на рынке: сначала в городе спросившего, там пусто — на остальных. */
 	private static List<Player> open(Player asker, Kind kind)
 	{
 		final PrivateStoreType type = kind == Kind.CRAFT ? PrivateStoreType.MANUFACTURE : PrivateStoreType.SELL;
 		final List<Player> open = new ArrayList<>();
 		for (Player worker : World.getPlayers())
 		{
-			if ((worker != asker) && (worker.getPrivateStoreType() == type) && !PhantomManager.getInstance().isSecret(worker) && (worker.calculateDistance2D(PhantomMarket.GIRAN_SQUARE) <= PhantomMarket.MARKET_RANGE))
+			if ((worker != asker) && (worker.getPrivateStoreType() == type) && !PhantomManager.getInstance().isSecret(worker) && (PhantomMarketTowns.of(worker) != null))
 			{
 				open.add(worker);
 			}
+		}
+		if (PhantomMarketTowns.several())
+		{
+			final PhantomMarketTownModel.Town here = PhantomMarketTowns.of(asker);
+			final List<Player> near = open.stream().filter(worker -> PhantomMarketTowns.of(worker) == here).toList();
+			return near.isEmpty() ? open : near;
 		}
 		return open;
 	}
@@ -434,11 +454,12 @@ final class PhantomRepute
 		final boolean en = PhantomSpeech.en();
 		if (best == null)
 		{
-			return kind == Kind.CRAFT ? (en ? "nobody has a workshop open in Giran right now, look in later" : "сейчас в Гиране никто мастерскую не держит, загляни позже") : (en ? "no stores open on the square right now" : "сейчас на площади никто не торгует");
+			return kind == Kind.CRAFT ? (PhantomMarketTowns.several() ? (en ? "nobody has a workshop open right now, look in later: " + PhantomMarketTowns.names(true) : "сейчас никто мастерскую не держит, загляни позже: " + PhantomMarketTowns.names(false)) : en ? "nobody has a workshop open in Giran right now, look in later" : "сейчас в Гиране никто мастерскую не держит, загляни позже") : (en ? "no stores open on the square right now" : "сейчас на площади никто не торгует");
 		}
+		final PhantomMarketTownModel.Town town = PhantomMarketTowns.name(best);
 		if (best == hunter)
 		{
-			return kind == Kind.CRAFT ? (en ? "order from me, I'm sitting on the Giran square" : "да у меня заказывай, сижу на площади Гирана") : (en ? "have a look at my store on the Giran square" : "да у меня глянь, сижу на площади Гирана");
+			return kind == Kind.CRAFT ? (en ? "order from me, I'm sitting on the " + town.en() + " square" : "да у меня заказывай, сижу на площади " + town.of()) : (en ? "have a look at my store on the " + town.en() + " square" : "да у меня глянь, сижу на площади " + town.of());
 		}
 		final Standing s = standing(kind, best);
 		if (s.fresh())
@@ -452,7 +473,7 @@ final class PhantomRepute
 			return en ? "nobody worth recommending now. " + best.getName() + " is open, but " + deals : "сейчас никого не посоветую. Открыто у " + best.getName() + ", но " + deals;
 		}
 		final String mine = (own == null) || (own < 0.7) ? "" : en ? " I dealt there myself, it was fine." : " Сам там бывал, всё нормально.";
-		return en ? best.getName() + ", on the Giran square: " + deals + "." + mine : best.getName() + ", на площади Гирана: " + deals + "." + mine;
+		return en ? best.getName() + ", on the " + town.en() + " square: " + deals + "." + mine : best.getName() + ", на площади " + town.of() + ": " + deals + "." + mine;
 	}
 
 	// ---------- Файл ----------

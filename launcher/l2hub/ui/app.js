@@ -881,6 +881,16 @@ async function fbLoadReplies(refresh) {
   return true;
 }
 
+// Проблемы пешек по местам (Api.pawn_trouble): с компьютера уходят, только если сказать «Да». Нет данных — не спрашиваем.
+async function askPawnTrouble() {
+  const t = await api.pawn_trouble().catch(() => null);
+  if (!t || !t.ok || !t.places) return false;
+  return askModal({ title: 'Приложить проблемы пешек?', ok: 'Да, приложить', no: 'Нет, без них', body: `
+    <p>Сервер записывает места, где пешки застревают, застывают, не находят дорогу и часто гибнут. По этим данным автор L2Hub чинит карты и поведение пешек.</p>
+    <p class="fb-trouble">${t.kinds.map((k) => `<span>${esc(k.title)}</span> <b>${k.count}</b>`).join('<br>')}</p>
+    <details class="fb-inside"><summary>Что внутри</summary><p class="note">Координаты, название спота, уровни пешек, номер моба, счётчики, время первого и последнего случая, хроника, версия L2Hub и метка геодаты. Имён, разговоров и данных о живых игроках там нет.</p><div class="fb-places">${t.sample.map((x) => `<div><span>${esc(x.title)}</span> ×${x.count} · ${esc(x.at)}${x.spot ? ` · ${esc(x.spot)}` : ''}</div>`).join('')}</div></details>
+    <p class="note">Если нажать «Нет», отзыв уйдёт как обычно, без этих данных.</p>` });
+}
 async function feedbackFlow() {
   if (!fbEnabled) return toast('Приём отзывов в этой версии L2Hub не настроен.', true);
   const c = byId(selected);
@@ -943,8 +953,9 @@ async function feedbackFlow() {
   $('uiModalBox').onpaste = null;
   if (!answered) return;
   const attach = $('fbReport').checked;
-  toast(attach ? 'Собираю отчёт и отправляю…' : 'Отправляю…');
-  const r = await api.send_feedback(fbDraft.kind, fbDraft.text, fbDraft.contact, c ? c.id : '', attach, fbDraft.shot);
+  const pawns = await askPawnTrouble();
+  toast(attach || pawns ? 'Собираю отчёт и отправляю…' : 'Отправляю…');
+  const r = await api.send_feedback(fbDraft.kind, fbDraft.text, fbDraft.contact, c ? c.id : '', attach, fbDraft.shot, pawns);
   if (!r.ok) return toast(`${r.error}. Текст сохранён — нажми «Отзыв» ещё раз.`, true);
   fbDraft = { kind: fbDraft.kind, text: '', contact: fbDraft.contact, shot: '' };
   if (r.screenshot === 'lost') return toast(`Отзыв ушёл, а скриншот не дошёл: ${r.screenshot_error}. Пришли его автору другим путём.`, true);
@@ -956,11 +967,11 @@ $('railFeedback').onclick = feedbackFlow;
 $('fbOpen').onclick = feedbackFlow;
 
 // Свой диалог вместо confirm() — как в «Мой мир».
-function askModal({ title, body, ok, cancel = true }) {
+function askModal({ title, body, ok, cancel = true, no = 'Отмена' }) {
   return new Promise((resolve) => {
     const box = $('uiModalBox');
     box.className = 'modal';
-    box.innerHTML = `<h2>${title}</h2>${body}<div class="row2">${cancel ? '<button class="sbtn" data-a="no">Отмена</button>' : ''}<button class="sbtn primary" data-a="yes">${ok}</button></div>`;
+    box.innerHTML = `<h2>${title}</h2>${body}<div class="row2">${cancel ? `<button class="sbtn" data-a="no">${no}</button>` : ''}<button class="sbtn primary" data-a="yes">${ok}</button></div>`;
     $('uiModal').classList.add('on');
     const done = (v) => { $('uiModal').classList.remove('on'); resolve(v); };
     if (cancel) box.querySelector('[data-a="no"]').onclick = () => done(false);

@@ -95,6 +95,10 @@ final class PhantomTraditions
 	private int _foundedDay;
 	private long _nextHeirs;
 
+	/** Копия для окна {@link PhantomTodayCommand}: обновляет проход архива. */
+	private volatile List<Tradition> _shown = List.of();
+	/** Традиция → живые, которые сказали «приду»; до перезапуска. */
+	private final Map<Integer, Map<Integer, Boolean>> _visitors = new ConcurrentHashMap<>();
 	/** Кого позвали на место: читает тик охотника. */
 	private final Map<Integer, Call> _calls = new ConcurrentHashMap<>();
 	private final AtomicBoolean _busy = new AtomicBoolean();
@@ -206,6 +210,7 @@ final class PhantomTraditions
 		if (on)
 		{
 			found(world, now);
+			_shown = List.copyOf(_traditions.values());
 		}
 		else
 		{
@@ -503,6 +508,7 @@ final class PhantomTraditions
 		final Tradition run = tradition.stage(Stage.RUN);
 		save(run);
 		call(run, run.next() + run.kind().length);
+		welcome(run);
 		LOGGER.info("PhantomTraditions: #" + run.id() + " " + title(run) + " begins, " + entrants.size() + " people.");
 	}
 
@@ -567,6 +573,7 @@ final class PhantomTraditions
 		};
 		call(tradition, 0);
 		final boolean done = !result.isEmpty();
+		seen(tradition, done);
 		if (done)
 		{
 			for (Entrant entrant : tradition.kind().fee() ? entrants : present)
@@ -582,6 +589,77 @@ final class PhantomTraditions
 			PhantomHistoryTest.finished(tradition, done, purposes(tradition));
 		}
 		news(tradition, big(title(tradition)) + (en ? " by " : ", собирал" + (female(tradition.organizer()) ? "а " : " ")) + tradition.name() + ": " + (done ? result : (en ? "it fell apart" : "сорвалось") + (tradition.kind().money() ? (en ? ", the money is returned" : ", деньги вернули") : "")) + (en ? ". Next: " : ". Следующая дата: ") + when(next.next()), World.getPlayer(tradition.organizer()));
+	}
+
+	// ---------- Живые гости ----------
+
+	/** Что сегодня у жителей: до конца встречи. */
+	List<Tradition> today(long now)
+	{
+		if (!enabled())
+		{
+			return List.of();
+		}
+		final LocalDate day = Instant.ofEpochMilli(now).atZone(zone()).toLocalDate();
+		return _shown.stream().filter(tradition -> (now < (tradition.next() + tradition.kind().length)) && Instant.ofEpochMilli(tradition.next()).atZone(zone()).toLocalDate().equals(day)).sorted(Comparator.comparingLong(Tradition::next)).toList();
+	}
+
+	/** Живой сказал «приду»: гость, взносов с него не берут и на банк он не претендует. @return {@code false} — такой сегодня нет */
+	boolean visit(int id, Player player, boolean comes, long now)
+	{
+		if (today(now).stream().noneMatch(tradition -> tradition.id() == id))
+		{
+			return false;
+		}
+		final Map<Integer, Boolean> visitors = _visitors.computeIfAbsent(id, key -> new ConcurrentHashMap<>());
+		if (comes)
+		{
+			visitors.put(player.getObjectId(), Boolean.TRUE);
+		}
+		else
+		{
+			visitors.remove(player.getObjectId());
+		}
+		return true;
+	}
+
+	boolean visits(int id, Player player)
+	{
+		return _visitors.getOrDefault(id, Map.of()).containsKey(player.getObjectId());
+	}
+
+	/** Началось: организатор зовёт тех, кто обещал прийти. */
+	private void welcome(Tradition tradition)
+	{
+		final Player organizer = World.getPlayer(tradition.organizer());
+		for (int who : _visitors.getOrDefault(tradition.id(), Map.of()).keySet())
+		{
+			final Player player = World.getPlayer(who);
+			if ((organizer != null) && (player != null) && player.isOnline())
+			{
+				PhantomCompanionManager.whisper(organizer, player, PhantomSpeech.format(tradition.kind() == Kind.TOURNAMENT ? "мы начали, болей за нас)" : "мы начинаем, подходи: %s", tradition.place()));
+			}
+		}
+	}
+
+	/** Кончилось: кто обещал и пришёл, тому организатор рад. Не пришёл — не беда, звал не он один. */
+	private void seen(Tradition tradition, boolean done)
+	{
+		final Map<Integer, Boolean> visitors = _visitors.remove(tradition.id());
+		final Player organizer = World.getPlayer(tradition.organizer());
+		if ((visitors == null) || !done || (organizer == null) || (tradition.kind() == Kind.TOURNAMENT))
+		{
+			return;
+		}
+		for (int who : visitors.keySet())
+		{
+			final Player player = World.getPlayer(who);
+			if ((player != null) && player.isOnline() && (player.getInstanceId() == 0) && (player.calculateDistance2D(new Location(tradition.x(), tradition.y(), tradition.z())) <= PRESENT))
+			{
+				PhantomRelations.getInstance().record(organizer, player, PhantomRelations.Kind.MEETING_KEPT);
+				PhantomCompanionManager.whisper(organizer, player, PhantomSpeech.line("хорошо посидели) приходи ещё"));
+			}
+		}
 	}
 
 	private static boolean female(int who)
@@ -849,6 +927,13 @@ final class PhantomTraditions
 
 	// ---------- Тик охотника ----------
 
+	/** Его позвали на место, и время ещё не вышло. */
+	boolean awaits(Player player)
+	{
+		final Call call = _calls.get(player.getObjectId());
+		return (call != null) && (System.currentTimeMillis() < call.until);
+	}
+
 	/** Приглашённый идёт к месту и стоит там до конца. Пати, рейд, ивенты и драка с персонажем важнее; бой с мобом — только {@value #FIGHT_GRACE} мс. */
 	PhantomEvents.Drive drive(Player player, long now)
 	{
@@ -857,7 +942,7 @@ final class PhantomTraditions
 		{
 			return PhantomEvents.Drive.NONE;
 		}
-		final boolean busy = player.isDead() || player.isInParty() || player.isInStoreMode() || player.isTeleporting() || player.isInDuel() || PhantomEvents.getInstance().isBusy(player) || PhantomOlympiad.getInstance().isBusy(player) || (PhantomRaid.getInstance().raidOf(player) != null)
+		final boolean busy = PhantomMeetings.goes(player.getName(), now) || player.isDead() || player.isInParty() || player.isInStoreMode() || player.isTeleporting() || player.isInDuel() || PhantomOutcast.getInstance().plays(player) || PhantomEvents.getInstance().isBusy(player) || PhantomOlympiad.getInstance().isBusy(player) || (PhantomRaid.getInstance().raidOf(player) != null)
 			|| (player.isInCombat() && ((player.getPvpFlag() > 0) || ((player.getTarget() instanceof Player foe) && (foe != player))));
 		if (now >= call.until)
 		{

@@ -122,10 +122,14 @@ final class PhantomClassCombos
 	}
 
 	/**
-	 * @return мастерство по типу игрока: залётный новичок — {@link Mastery#NOVICE}, казуал — {@link Mastery#LEARNING}, остальные — {@link Mastery#VETERAN}
+	 * @return мастерство: личный напарник знает связку своего класса с первого дня; у охотника — по типу игрока: залётный новичок — {@link Mastery#NOVICE}, казуал — {@link Mastery#LEARNING}, остальные — {@link Mastery#VETERAN}
 	 */
 	static Mastery mastery(Player player)
 	{
+		if (PersonalCompanions.personal(PhantomData.getInstance().getTemplate(player.getName())))
+		{
+			return Mastery.VETERAN;
+		}
 		final Kind kind = PhantomLifecycleModel.create(player.getName(), player.getLevel(), 0, ExperienceData.getInstance().getMaxLevel() - 1, false).kind();
 		return kind == Kind.TOURIST ? Mastery.NOVICE : kind == Kind.CASUAL ? Mastery.LEARNING : Mastery.VETERAN;
 	}
@@ -138,10 +142,24 @@ final class PhantomClassCombos
 	 */
 	static List<Skill> order(Player player, List<Skill> attacks)
 	{
-		return PhantomStyle.learned(player, PhantomHuntersConfig.HUNTER_CLASS_COMBOS ? order(player, attacks, mastery(player)) : attacks);
+		final List<Skill> own = PhantomHunterOutfit.trim(player, attacks);
+		return PhantomStyle.learned(player, PhantomHuntersConfig.HUNTER_CLASS_COMBOS ? sorted(player, own, mastery(player)) : own);
+	}
+
+	/** Очередь автобоя без массового удара, который ставится на пачку мобов. */
+	private static List<Integer> queueNow(Player player)
+	{
+		final List<Integer> queue = new ArrayList<>(player.getAutoUseSettings().getAutoSkills());
+		queue.remove(PhantomAreaSkills.queued(player));
+		return queue;
 	}
 
 	static List<Skill> order(Player player, List<Skill> attacks, Mastery mastery)
+	{
+		return PhantomStyle.learned(player, sorted(player, PhantomHunterOutfit.trim(player, attacks), mastery));
+	}
+
+	private static List<Skill> sorted(Player player, List<Skill> attacks, Mastery mastery)
 	{
 		final List<Integer> combo = mastery == Mastery.NOVICE ? null : combo(player);
 		if ((combo == null) || combo.isEmpty())
@@ -155,7 +173,7 @@ final class PhantomClassCombos
 			{
 				// Под это оружие удар не встанет (щит, кастет): в слоте он только мешал бы. У ударов на зарядах в том же условии и заряды (<and><using/><player Charges/></and>):
 				// проверка зависела бы от зарядов в момент настройки, поэтому их не проверяем — оружие у них и так главное оружие класса.
-				if ((skill.getId() == id) && !first.contains(skill) && ((skill.getChargeConsumeCount() > 0) || skill.checkCondition(player, player, false)))
+				if ((skill.getId() == id) && !first.contains(skill) && ((skill.getChargeConsumeCount() > 0) || (PhantomHunterOutfit.markFor(skill.getId()) != 0) || skill.checkCondition(player, player, false)))
 				{
 					first.add(skill);
 				}
@@ -219,6 +237,7 @@ final class PhantomClassCombos
 				int wrong = 0;
 				int checked = 0;
 				int changed = 0;
+				int waits = 10;
 				LOGGER.info(tag + "key " + PhantomHuntersConfig.HUNTER_CLASS_COMBOS + ", " + combos().size() + " class combos, in the world " + online.get().size() + ".");
 				for (Player player : online.get())
 				{
@@ -230,8 +249,16 @@ final class PhantomClassCombos
 					checked++;
 					final Mastery mastery = mastery(player);
 					count.merge(mastery, 1, Integer::sum);
-					final List<Integer> queue = new ArrayList<>(player.getAutoUseSettings().getAutoSkills());
-					final List<Integer> expected = queueOf.apply(player, PhantomHuntersConfig.HUNTER_CLASS_COMBOS ? mastery : Mastery.NOVICE);
+					final Mastery expects = PhantomHuntersConfig.HUNTER_CLASS_COMBOS ? mastery : Mastery.NOVICE;
+					List<Integer> queue = queueNow(player);
+					List<Integer> expected = queueOf.apply(player, expects);
+					if (!queue.equals(expected) && (waits-- > 0))
+					{
+						// Новый уровень или обновка: очередь пересобирается не в тот же миг.
+						Thread.sleep(10000);
+						queue = queueNow(player);
+						expected = queueOf.apply(player, expects);
+					}
 					final List<Integer> veteran = queueOf.apply(player, Mastery.VETERAN);
 					final List<Integer> novice = queueOf.apply(player, Mastery.NOVICE);
 					final boolean ok = queue.equals(expected);

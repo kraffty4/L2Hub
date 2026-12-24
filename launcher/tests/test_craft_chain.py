@@ -98,11 +98,11 @@ class CraftChainTest(unittest.TestCase):
         self.assertLess(visit, manager.index("hunter.townStop = new PhantomTownStop("))
         self.assertLess(visit, manager.index("PhantomEnchantMarket.townChores("))
         # Нужное сырьё важнее привычного места, но только из подходящих мест.
-        self.assertLess(manager.index("PhantomScarcity.choose(player, fitting"), manager.index("PhantomRegulars.choose(player, fitting"))
+        self.assertLess(manager.index("PhantomScarcity.choose(player, near"), manager.index("PhantomRegulars.choose(player, near"))
         self.assertIn("!PhantomScarcity.leaves(player, hunter.spot)", manager)
         self.assertIn("PhantomScarcity.price(item.getId(), ", manager)
         self.assertIn("addBuyItem(list, order.itemId(), order.count(), order.price())", manager)
-        self.assertIn("PhantomScarcity.buyOrder(player)", source("Market"))
+        self.assertIn("PhantomScarcity.buyOrder(player, spent)", source("Market"))
         # Выдача из воздуха — не сделка.
         memory = source("MarketMemory")
         self.assertRegex(memory, r"if \(origin != Origin\.SYSTEM\)\s*\{[^}]*PhantomScarcity\.traded\(itemId, count\);")
@@ -383,7 +383,7 @@ class PhantomHuntersConfig{static boolean HUNTER_CRAFT_CHAIN=true;static String 
 class Rnd{static int roll=0;static int get(int n){return Math.min(roll,n-1);}}
 class PhantomTemplate{final String name;PhantomTemplate(String n){name=n;}boolean isCautious(){return name.startsWith("Shy");}boolean isReckless(){return false;}}
 class PhantomData{static PhantomData getInstance(){return new PhantomData();}PhantomTemplate getTemplate(String n){return World.players.values().stream().anyMatch(p->p.name.equals(n)&&p.pawn)?new PhantomTemplate(n):null;}}
-class PhantomHunterOutfit {
+class PhantomHunterOutfit {static boolean caster(Player p){return p.isMageClass();}
     /** Вещь из набора пешки; занят ли слот цельным доспехом или двуручем. */
     static int set=5765;static boolean blocked;static final Set<Integer> JEWELS=Set.of(9);
     static List<String> allowedGrades(Player p,PhantomTemplate t){return List.of("A");}static int itemFor(String gear,int slot){return set;}static boolean blockedSlot(Player p,int slot){return blocked;}
@@ -393,6 +393,8 @@ class PhantomHunterOutfit {
 }
 class HunterShopPrices{static long shop=90000;static long buyPrice(int id){return shop;}}
 class PhantomScarcity{static final Map<Integer,Double> lack=new HashMap<>();static long ceiling(int id){return 0;}static double index(int id){return lack.getOrDefault(id,0.0);}static String name(int id){return "item"+id;}}
+/** Живой мастер — в test_player_market.py. */
+class PhantomPlayerCrafter{static boolean enabled(){return false;}static void control(long now){}static void place(Player p,long now){}static void make(Player p,long id,long now){}static void refuse(Player p,long id,long now){}static void step(PhantomCraftChainStore.Order o,PhantomEscrow.Deal d,long now){}}
 class PhantomCraftChainCommand{static int registered;static void register(){registered++;}
 /* окно */
 }
@@ -600,22 +602,22 @@ class Check {
         Logger.getLogger("").setLevel(Level.OFF);
         final Player ann=hunter(1),bob=hunter(2),live=hunter(3);final PhantomHunterManager.Hunter a=new PhantomHunterManager.Hunter(),b=new PhantomHunterManager.Hunter();
         // Спросили дважды, потом другой: место никто не занял.
-        assert PhantomScarcity.buyOrder(ann)!=null&&PhantomScarcity.buyOrder(ann)!=null:"второй запрос отвечает так же";
-        assert PhantomScarcity.buyOrder(bob)!=null:"чужой вопрос места не занимает";
+        assert PhantomScarcity.buyOrder(ann,0)!=null&&PhantomScarcity.buyOrder(ann,0)!=null:"второй запрос отвечает так же";
+        assert PhantomScarcity.buyOrder(bob,0)!=null:"чужой вопрос места не занимает";
         // Живой скупает то же сырьё, лавок пешек ещё нет.
         live.shop.items.add(new TradeItem(ORE,40,50));live.store=PrivateStoreType.BUY;
         assert PhantomScarcity.demand().get(ORE)==140:"спрос живого виден "+PhantomScarcity.demand();
         assert PhantomHunterManager.openBuyStore(a,ann,0)&&ann.store==PrivateStoreType.BUY&&a.buyItemId==ORE:"лавка открылась после вопроса";
         assert PhantomScarcity.demand().get(ORE)==140:"своя лавка уже в заказе, живой — сверх него "+PhantomScarcity.demand();
-        assert PhantomScarcity.buyOrder(bob)==null&&!PhantomHunterManager.openBuyStore(b,bob,0):"на предмет один скупщик";
-        assert PhantomScarcity.buyOrder(ann)!=null:"себе место не закрывает";
+        assert PhantomScarcity.buyOrder(bob,0)==null&&!PhantomHunterManager.openBuyStore(b,bob,0):"на предмет один скупщик";
+        assert PhantomScarcity.buyOrder(ann,0)!=null:"себе место не закрывает";
         // Закрыл — место свободно.
         PhantomHunterManager.closeStore(a,ann);
         assert ann.store==PrivateStoreType.NONE&&PhantomHunterManager.openBuyStore(b,bob,0):"закрытие освобождает место";
-        assert PhantomScarcity.buyOrder(ann)==null;PhantomHunterManager.closeStore(b,bob);
+        assert PhantomScarcity.buyOrder(ann,0)==null;PhantomHunterManager.closeStore(b,bob);
         // Лавка с вещью не для заказа сырьё не занимает.
-        PhantomMarket.gear=new PhantomMarket.Order(9,5,10,"sword",1);assert PhantomHunterManager.openBuyStore(a,ann,0)&&PhantomScarcity.buyOrder(bob)!=null;
-        PhantomScarcity.on=false;assert PhantomScarcity.buyOrder(bob)==null;
+        PhantomMarket.gear=new PhantomMarket.Order(9,5,10,"sword",1);assert PhantomHunterManager.openBuyStore(a,ann,0)&&PhantomScarcity.buyOrder(bob,0)!=null;
+        PhantomScarcity.on=false;assert PhantomScarcity.buyOrder(bob,0)==null;
     }
 }
 class PhantomScarcity {
@@ -629,7 +631,9 @@ class PhantomHunterManager {
 }
 class PhantomTemplate{}
 class PhantomCraftChain{static Map<Integer,Long> missing(){return Map.of(Check.ORE,100L);}static long offer(int id,long now){return 100;}}
-class PhantomMarket{record Order(int itemId,long price,long shopPrice,String name,long count){}static Order gear;static Order buyOrder(Player p,PhantomTemplate t){return gear!=null?gear:PhantomScarcity.buyOrder(p);}}
+class PhantomRequests{static Map<Integer,Long> missing(){return Map.of(Check.ORE+1,7L);}}
+class PhantomMarketTowns{record Town(String en){}static Town name(Player p){return new Town("Giran");}}
+class PhantomMarket{record Order(int itemId,long price,long shopPrice,String name,long count){}static Order gear;static Order buyOrder(Player p,PhantomTemplate t){return gear!=null?gear:PhantomScarcity.buyOrder(p,0);}}
 class PhantomHunterOutfit{static long spareAdena(Player p){return 100000;}static boolean equipBought(Player p,int id){return false;}static List<Item> storeGoods(Player p){return List.of();}}
 class PhantomHuntersConfig{static int HUNTER_STORE_MIN_MINUTES=20,HUNTER_STORE_MAX_MINUTES=40;}
 class PhantomPets{static void leaveSaddle(Player p){}}

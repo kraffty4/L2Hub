@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -74,7 +75,7 @@ import static org.l2jmobius.gameserver.managers.phantom.PhantomText.tr;
  * Закен телепортируется по кораблю — рейд идёт следом ({@link #reRally}); раскиданных телепортом охотников лидер стягивает к себе;</li>
  * <li>провал — эпик измотан ({@code HunterEpicExhaust}, {@link PhantomEpics#exhaust}), следующий заход — через {@value #EPIC_AFTER_FAIL} мс.</li>
  * </ul>
- * Охота на Танатоса (раздел 4.45, {@link #hunt}): его видели — охотники с {@value #HUNT_LEVEL}-го собирают на него рейд той же машиной, сбор — {@value #HUNT_GATHER} мс,
+ * Охота на Танатоса (раздел 4.45, {@link #hunt}): его видели — охотники с {@link PhantomThanatos#huntLevel} собирают на него рейд той же машиной, сбор — {@value #HUNT_GATHER} мс,
  * рейд идёт за ним, пока он не ушёл дальше {@value #HUNT_RERALLIES} раз; живой вступает через {@code .raid}.<br>
  * Сбор, провал и убийство эпика — в «Летопись мира» ({@link PhantomNews}), убийство летопись пишет сама.
  */
@@ -104,6 +105,8 @@ public final class PhantomRaid
 	private static final long FIGHT_REPORT = 30000;
 	/** Не дальше этого от лидера живому игроку засчитано участие (как опыт пати). */
 	private static final int PARTICIPATION_RANGE = 1500;
+	/** Рейд по ролям: на сборе недостающую роль ищут не чаще. */
+	private static final long TOP_UP_GAP = 30000;
 
 	private static final String[] GATHER_SHOUTS =
 	{
@@ -209,8 +212,7 @@ public final class PhantomRaid
 		"на %s пати собрана, у %s, ждём живого, .raid",
 		"%s: стоим у %s, без живых не пойдём — .raid"
 	};
-	/** Охота на Танатоса: с этого уровня; сбор столько; рейд идёт за ним не больше стольких раз; пати — от стольких охотников. */
-	static final int HUNT_LEVEL = 70;
+	/** Охота на Танатоса (с какого уровня — {@link PhantomThanatos#huntLevel}): сбор столько; рейд идёт за ним не больше стольких раз; пати — от стольких охотников. */
 	private static final long HUNT_GATHER = 60000;
 	private static final int HUNT_RERALLIES = 3;
 	private static final int HUNT_MIN = 3;
@@ -300,7 +302,11 @@ public final class PhantomRaid
 		/** Эпик: когда звали живых в последний раз; живой уже пришёл к сбору. */
 		long lastCall;
 		boolean playersArrived;
-		final Set<Integer> members = new LinkedHashSet<>();
+		/** Добор идёт и во время сбора ({@link #topUp}), а читают список из других потоков. */
+		final Set<Integer> members = new CopyOnWriteArraySet<>();
+		long lastTopUp;
+		/** Сколько мест рейд держит живым ({@link PhantomRaid#seats}). */
+		volatile int seats = 1;
 		/** Живые игроки, вступившие через .raid. */
 		final Set<Integer> players = new LinkedHashSet<>();
 		volatile Stage stage = Stage.GATHER;
@@ -381,6 +387,8 @@ public final class PhantomRaid
 	private volatile Raid _rival;
 	/** Пока formParty собирает людей, рейд ещё не попал в _raid, _rival или _watch. */
 	private volatile int _formingLeader;
+	/** Сколько мест он держит живым. */
+	private volatile int _formingSeats = 1;
 	private volatile int _testRivals;
 	private volatile boolean[] _testRivalKeys;
 	private volatile long _testRivalStarted;
@@ -487,14 +495,14 @@ public final class PhantomRaid
 	}
 
 	/**
-	 * @return живые эпики ({@link PhantomEpics#EPICS}), под которых в мире есть живой игрок ({@link #livePlayerFor}): без живого эпика не бьют
+	 * @return живые эпики ({@link PhantomEpics#EPICS}), под которых в мире есть живой игрок ({@link #livePlayersFor}): без живого эпика не бьют
 	 */
 	private static List<Npc> epics()
 	{
 		final List<Npc> epics = new ArrayList<>();
 		for (Npc boss : PhantomEpics.alive())
 		{
-			if (getInstance()._selfTestEpic || livePlayerFor(boss.getLevel()))
+			if (getInstance()._selfTestEpic || (livePlayersFor(boss.getLevel()) > 0))
 			{
 				epics.add(boss);
 			}
@@ -503,18 +511,25 @@ public final class PhantomRaid
 	}
 
 	/**
-	 * @return в мире есть живой игрок (с клиентом), которого возьмут в рейд на босса этого уровня ({@link #join})
+	 * @return сколько в мире живых игроков (с клиентом), которых возьмут в рейд на босса этого уровня ({@link #join})
 	 */
-	private static boolean livePlayerFor(int bossLevel)
+	private static int livePlayersFor(int bossLevel)
 	{
+		int living = 0;
 		for (Player player : World.getPlayers())
 		{
 			if (live(player) && (player.getLevel() >= (bossLevel - PLAYER_LEVEL_GAP)) && (player.getLevel() <= (bossLevel + CURSE_GAP)))
 			{
-				return true;
+				living++;
 			}
 		}
-		return false;
+		return living;
+	}
+
+	/** Эпик ждёт всех живых подходящего уровня, до трёх ({@link PhantomTripModel#seats}); остальные рейды — одного. */
+	private static int seats(boolean epic, int bossLevel)
+	{
+		return epic ? PhantomTripModel.seats(livePlayersFor(bossLevel), PhantomCompat.partyMax(), PhantomHuntersConfig.HUNTER_EPIC_MIN) : 1;
 	}
 
 	private static boolean live(Player player)
@@ -577,7 +592,7 @@ public final class PhantomRaid
 		// Список стратега с прошлого тика: за это время могли вступить в другую пати или уйти на ивент.
 		if (PhantomHuntersConfig.HUNTER_RAID_ADMISSION)
 		{
-			hunting.removeIf(p -> !p.isOnline() || p.isAlikeDead() || p.isInParty() || p.isTeleporting() || PhantomEvents.getInstance().isBusy(p) || PhantomOlympiad.getInstance().isBusy(p) || PhantomDuel.getInstance().isBusy(p));
+			hunting.removeIf(p -> !p.isOnline() || p.isAlikeDead() || p.isInParty() || p.isTeleporting() || PhantomEvents.getInstance().isBusy(p) || PhantomOlympiad.getInstance().isBusy(p) || PhantomDuel.getInstance().isBusy(p) || PhantomHunterManager.booked(p));
 		}
 		return plan(hunting, PhantomCompat.raidBosses(), leader);
 	}
@@ -605,6 +620,11 @@ public final class PhantomRaid
 
 		final List<Player> leaders = new ArrayList<>(hunting);
 		Collections.shuffle(leaders);
+		// Рейдовый клан живёт рейдами: через раз первыми собирают его люди (HunterClanTemper).
+		if (PhantomClanTemper.enabled() && Rnd.nextBoolean())
+		{
+			leaders.sort(Comparator.comparingInt(leader -> PhantomClanTemper.raidRank(PhantomClanTemper.of(leader.getClan()))));
+		}
 		for (Player leader : leaders)
 		{
 			if ((only != null) && (leader != only))
@@ -639,7 +659,7 @@ public final class PhantomRaid
 			// Эпик — пати больше (раздел 4.43).
 			final boolean epic = boss instanceof GrandBoss;
 			final int configuredMin = epic ? PhantomHuntersConfig.HUNTER_EPIC_MIN : PhantomHuntersConfig.HUNTER_RAID_MIN;
-			final int maxSize = hunterLimit(epic ? PhantomHuntersConfig.HUNTER_EPIC_MAX : PhantomHuntersConfig.HUNTER_RAID_MAX);
+			final int maxSize = hunterLimit(epic ? PhantomHuntersConfig.HUNTER_EPIC_MAX : PhantomHuntersConfig.HUNTER_RAID_MAX, seats(epic, boss.getLevel()));
 			final int minSize = PhantomCompat.usesStrictRaidMinimum() ? configuredMin : Math.min(maxSize, configuredMin);
 			if ((maxSize < 2) || (minSize > maxSize))
 			{
@@ -652,18 +672,24 @@ public final class PhantomRaid
 				// За эпической бижутерией мечтатели (PhantomDreams) идут первыми, сразу за хилером.
 				members.sort(Comparator.comparingInt(p -> isHealer(p) ? 0 : PhantomDreams.wants(p, PhantomDreamModel.Kind.EPIC) ? 1 : 2));
 			}
+			byRoles(leader, members);
 			// Без хилера босс кладёт пати — нет свободного хилера, нет и рейда.
 			if (((members.size() + 1) < minSize) || ((_testRivals == 0) && members.stream().noneMatch(PhantomRaid::isHealer)))
 			{
 				continue;
 			}
-			final List<Player> team = members.subList(0, Math.min(members.size(), maxSize - 1));
-
 			final Location rally = rally(boss);
-			if (rally == null)
+			if ((rally == null) || !PhantomFares.covers(leader, rally))
 			{
 				continue;
 			}
+			// Каждый едет за свои (раздел 4.244): кому не хватает на гейткипера, того не зовут.
+			members.removeIf(member -> !PhantomFares.covers(member, rally));
+			if (((members.size() + 1) < minSize) || ((_testRivals == 0) && members.stream().noneMatch(PhantomRaid::isHealer)))
+			{
+				continue;
+			}
+			final List<Player> team = members.subList(0, Math.min(members.size(), maxSize - 1));
 			return new Plan(leader, new ArrayList<>(team), boss, rally);
 		}
 		return null;
@@ -685,6 +711,88 @@ public final class PhantomRaid
 		}
 		members.sort(order(leader, bossLevel));
 		return members;
+	}
+
+	/** Рейд по ролям ({@code HunterRaidRoles}): очередь переставлена по {@link PhantomPartyRoles#team}, лишние бафферы выброшены. */
+	private static void byRoles(Player leader, List<Player> members)
+	{
+		if (PhantomHuntersConfig.HUNTER_RAID_ROLES)
+		{
+			final List<Player> team = PhantomPartyRoles.team(members, PhantomRoles::role, PhantomRoles::seat, leader, PhantomRoles.buffsNeeded());
+			members.clear();
+			members.addAll(team);
+		}
+	}
+
+	/**
+	 * @return роли, которых не хватает пати рейда: TANK, HEALER, BUFFER; живые в счёт по классу. Пусто — все есть, мест нет или ключ выключен
+	 */
+	private static List<String> lacking(Player leader)
+	{
+		if (!PhantomHuntersConfig.HUNTER_RAID_ROLES || (leader == null) || (leader.isInParty() && (PhantomCompat.availablePartySlots(leader) == 0)))
+		{
+			return List.of();
+		}
+		final Set<String> roles = new LinkedHashSet<>();
+		for (Player member : leader.isInParty() ? leader.getParty().getMembers() : List.of(leader))
+		{
+			roles.add(PhantomRoles.role(member));
+		}
+		return PhantomPartyRoles.lacks(roles, PhantomRoles.buffsNeeded());
+	}
+
+	/** «танк и баффер» на языке мира. */
+	private static String told(List<String> roles)
+	{
+		return PhantomPartyRoles.list(roles.stream().map(role -> PhantomSpeech.line(PhantomPartyRoles.word(role, ""))).toList(), PhantomSpeech.line("и"));
+	}
+
+	/** Хвост крика о сборе: «, нужны танк и баффер». */
+	private static String vacancies(Player leader)
+	{
+		final List<String> lacking = lacking(leader);
+		return lacking.isEmpty() ? "" : PhantomSpeech.format(lacking.size() == 1 ? ", нужен %s" : ", нужны %s", told(lacking));
+	}
+
+	/** Живому в сообщении и в окне: кого не хватает и подходит ли он сам. */
+	private static String vacancies(Player leader, Player player)
+	{
+		final List<String> lacking = lacking(leader);
+		return lacking.isEmpty() ? "" : tr("Не хватает: ") + told(lacking) + "." + (lacking.contains(PhantomRoles.role(player)) ? tr(" Твой класс подходит.") : "");
+	}
+
+	/** Роль в списке пати: хилер, а в рейде по ролям — и танк, и саппорт. */
+	private static String roleLabel(Player member)
+	{
+		if (isHealer(member))
+		{
+			return tr(", хилер");
+		}
+		final String role = PhantomHuntersConfig.HUNTER_RAID_ROLES ? PhantomRoles.role(member) : "";
+		return "TANK".equals(role) || "BUFFER".equals(role) || "HEALER".equals(role) ? ", " + PhantomSpeech.line(PhantomPartyRoles.word(role, PhantomRoles.playerClass(member))) : "";
+	}
+
+	/** Идёт сбор, роли не хватает, а свободная пешка её нашлась — в пати. Последние места по-прежнему живым ({@link #reservedForPlayer}). */
+	private void topUp(Raid raid, Player leader, long now)
+	{
+		if (!PhantomHuntersConfig.HUNTER_RAID_ROLES || raid.thanatos || !(raid.boss instanceof Npc) || ((now - raid.lastTopUp) < TOP_UP_GAP))
+		{
+			return;
+		}
+		raid.lastTopUp = now;
+		final List<String> lacking = lacking(leader);
+		if (lacking.isEmpty() || ((raid.members.size() + 1) >= hunterLimit(raid.epic ? PhantomHuntersConfig.HUNTER_EPIC_MAX : PhantomHuntersConfig.HUNTER_RAID_MAX, raid.seats)))
+		{
+			return;
+		}
+		for (Player member : members(leader, _candidates, raid.bossLevel, curseLevel((Npc) raid.boss)))
+		{
+			if (lacking.contains(PhantomRoles.role(member)) && member.isOnline() && (raidOf(member) == null) && PhantomHunterManager.getInstance().freeForRaid(member, now) && PhantomFares.covers(member, raid.rally) && enlist(leader, member, raid.rally, raid.members))
+			{
+				LOGGER.info(getClass().getSimpleName() + ": " + member.getName() + " (" + PhantomRoles.role(member) + ", " + member.getLevel() + ") joins the raid of " + leader.getName() + " as the missing role.");
+				return;
+			}
+		}
 	}
 
 	/** Очередь в рейд лидера: хилер, соклановец, союзник, ближе по уровню к боссу. */
@@ -819,17 +927,23 @@ public final class PhantomRaid
 	/** Вместе с лидером. В короткой пати Эссенса даже обычная нижняя граница эпика может занять все места. */
 	private static int hunterLimit(int configured)
 	{
-		return Math.min(configured, PhantomCompat.partyMax() - 1);
+		return hunterLimit(configured, 1);
+	}
+
+	/** @param seats сколько мест оставить живым */
+	private static int hunterLimit(int configured, int seats)
+	{
+		return Math.min(configured, PhantomCompat.partyMax() - seats);
 	}
 
 	/**
-	 * Последнее место оставляем живому и при доборе через приглашение. onInvited уже держит
+	 * Последние места ({@link #seats}) оставляем живым и при доборе через приглашение. onInvited уже держит
 	 * монитор напарников, поэтому здесь только читаем опубликованные поля, без захвата монитора рейда.
 	 */
 	boolean reservedForPlayer(Player leader)
 	{
 		final var party = leader.getParty();
-		if ((party == null) || (party.getMemberCount() < (PhantomCompat.partyMax() - 1)))
+		if (party == null)
 		{
 			return false;
 		}
@@ -838,7 +952,8 @@ public final class PhantomRaid
 		final boolean gathering = (_formingLeader == leader.getObjectId()) ||
 			((watch != null) && (watch.leaderId == leader.getObjectId()) && (watch.endText == null)) ||
 			((raid != null) && (raid.stage == Stage.GATHER) && (raid.result == null));
-		return gathering && party.getMembers().stream().noneMatch(PhantomRaid::live);
+		final int seats = _formingLeader == leader.getObjectId() ? _formingSeats : raid != null ? raid.seats : 1;
+		return gathering && PhantomTripModel.reserved(PhantomCompat.partyMax() - party.getMemberCount(), seats, (int) party.getMembers().stream().filter(PhantomRaid::live).count());
 	}
 
 	private static boolean checked(Raid raid)
@@ -857,7 +972,8 @@ public final class PhantomRaid
 		return raid.players.contains(player.getObjectId()) && inPartyOf(player, leader);
 	}
 
-	private static Admission admission(Raid raid, Player leader)
+	/** @param visitor кто хочет вступить: живой лекарь закрывает и то место, из-за которого рейд не принимал; {@code null} — никто */
+	private static Admission admission(Raid raid, Player leader, Player visitor)
 	{
 		final int max = curseLevel((Npc) raid.boss);
 		final int min = Math.max(1, raid.bossLevel - PLAYER_LEVEL_GAP);
@@ -869,7 +985,7 @@ public final class PhantomRaid
 		{
 			return new Admission(min, max, leader.getName() + tr(" не может вести рейд. Дождись нового сбора."));
 		}
-		boolean healer = isHealer(leader);
+		boolean healer = isHealer(leader) || ((visitor != null) && !visitor.isAlikeDead() && isHealer(visitor));
 		for (int id : raid.members)
 		{
 			final Player member = World.getPlayer(id);
@@ -882,9 +998,15 @@ public final class PhantomRaid
 				healer |= !member.isAlikeDead() && isHealer(member);
 			}
 		}
+		// Живой лекарь в пати — такой же лекарь.
+		for (int id : raid.players)
+		{
+			final Player player = World.getPlayer(id);
+			healer |= inPartyOf(player, leader) && !player.isAlikeDead() && isHealer(player);
+		}
 		if (!healer)
 		{
-			return new Admission(min, max, tr("Нужен живой хилер из охотников. Проверь сбор позже."));
+			return new Admission(min, max, tr("В рейде некому лечить: нужен хилер, пешка или игрок. Проверь сбор позже."));
 		}
 		final Location at = raid.rally;
 		final GeoEngine geo = GeoEngine.getInstance();
@@ -910,8 +1032,7 @@ public final class PhantomRaid
 
 	private static boolean isHealer(Player player)
 	{
-		final PhantomTemplate template = PhantomData.getInstance().getTemplate(player.getName());
-		return (template != null) && (template.getRole() == PhantomTemplate.Role.HEALER);
+		return PhantomTrip.healer(player);
 	}
 
 	/**
@@ -947,20 +1068,21 @@ public final class PhantomRaid
 	{
 		final Raid raid = new Raid(leader, boss, rally, place(boss), now, thanatos);
 		final String what = raid.thanatos ? "" : raid.epic ? tr("эпика ") : raid.superChampion ? tr("легендарного чемпиона ") : "";
-		formParty(leader, team, rally, raid.members);
+		raid.seats = seats(raid.epic, raid.bossLevel);
+		formParty(leader, team, rally, raid.members, raid.seats);
 		final List<String> names = names(raid);
 		final long gather = (raid.stageUntil - now) / 60000;
 		LOGGER.info(getClass().getSimpleName() + ": " + leader.getName() + " (" + leader.getLevel() + ") leads a raid on " + (raid.thanatos ? "the hunt for " : raid.epic ? "epic " : raid.superChampion ? "super champion " : "") + raid.bossName + " (" + raid.bossLevel + ") at " + raid.place + ": " + String.join(", ", names) + "; fight in " + ((raid.stageUntil - now) / 1000) + " s.");
 
 		if (raid.thanatos)
 		{
-			shout(leader, PhantomSpeech.format(Rnd.nextBoolean() ? "собираем охоту на Танатоса! он у %s, все 70+ — ко мне, .raid" : "Танатос у %s — идём его валить, кто 70+ — .raid, через минуту выходим", PhantomText.spotName(raid.place)));
+			shout(leader, PhantomSpeech.format(Rnd.nextBoolean() ? "собираем охоту на Танатоса! он у %s, все %s+ — ко мне, .raid" : "Танатос у %s — идём его валить, кто %s+ — .raid, через минуту выходим", PhantomText.spotName(raid.place), PhantomThanatos.huntLevel()));
 			PhantomNews.post("thanatos", PhantomSpeech.format("Пешки %s (%s) собирают охоту на Танатоса", leader.getName(), raid.members.size() + 1), leader.getName(), leader);
 		}
 		else
 		{
 			final String[] shouts = raid.epic ? EPIC_GATHER_SHOUTS : raid.superChampion ? SUPER_GATHER_SHOUTS : GATHER_SHOUTS;
-			shout(leader, String.format(PhantomSpeech.line(shouts[Rnd.get(shouts.length)]), raid.bossName, raid.bossLevel, PhantomText.spotName(raid.place), gather));
+			shout(leader, String.format(PhantomSpeech.line(shouts[Rnd.get(shouts.length)]), raid.bossName, raid.bossLevel, PhantomText.spotName(raid.place), gather) + vacancies(leader));
 		}
 		// Самопроверка EPIC: живого играет охотник рейда (не хилер) — он и в пати, и в списке живых.
 		if (raid.epic && _selfTestEpic)
@@ -988,13 +1110,15 @@ public final class PhantomRaid
 	/**
 	 * Лидер — к точке сбора, участники — к нему в пати, бафы.
 	 * @param into кто вступил
+	 * @param seats сколько мест оставить живым
 	 */
-	private void formParty(Player leader, List<Player> team, Location rally, Set<Integer> into)
+	private void formParty(Player leader, List<Player> team, Location rally, Set<Integer> into, int seats)
 	{
+		_formingSeats = seats;
 		_formingLeader = leader.getObjectId();
 		try
 		{
-			inviteTeam(leader, team, rally, into);
+			inviteTeam(leader, team, rally, into, seats);
 		}
 		finally
 		{
@@ -1002,15 +1126,15 @@ public final class PhantomRaid
 		}
 	}
 
-	private static void inviteTeam(Player leader, List<Player> team, Location rally, Set<Integer> into)
+	private static void inviteTeam(Player leader, List<Player> team, Location rally, Set<Integer> into, int seats)
 	{
 		PhantomHunterManager.getInstance().raidStarts(leader);
-		PhantomHunterManager.payTeleportFee(leader);
+		PhantomHunterManager.payTrip(leader, rally);
 		leader.teleToLocation(rally, true);
 		for (Player member : team)
 		{
 			final Party party = leader.getParty();
-			if ((party != null) && (!party.isLeader(leader) || (party.getMemberCount() >= (PhantomCompat.partyMax() - 1)) || (PhantomCompat.availablePartySlots(leader) == 0)))
+			if ((party != null) && (!party.isLeader(leader) || (party.getMemberCount() >= (PhantomCompat.partyMax() - seats)) || (PhantomCompat.availablePartySlots(leader) == 0)))
 			{
 				break;
 			}
@@ -1018,14 +1142,26 @@ public final class PhantomRaid
 			{
 				continue;
 			}
-			PhantomHunterManager.getInstance().prepareForRaid(member);
-			PhantomCompanionManager.getInstance().onInvited(leader, member, PartyDistributionType.RANDOM);
-			if (member.isInParty() && (member.getParty() == leader.getParty()))
-			{
-				into.add(member.getObjectId());
-				PhantomHunterManager.raidBuff(member);
-			}
+			enlist(leader, member, rally, into);
 		}
+	}
+
+	/** @return вступил; до сбора он едет за свои */
+	private static boolean enlist(Player leader, Player member, Location rally, Set<Integer> into)
+	{
+		PhantomHunterManager.getInstance().prepareForRaid(member);
+		PhantomCompanionManager.getInstance().onInvited(leader, member, PartyDistributionType.RANDOM);
+		if (!member.isInParty() || (member.getParty() != leader.getParty()))
+		{
+			return false;
+		}
+		if (PhantomFares.enabled())
+		{
+			PhantomHunterManager.payTrip(member, rally);
+		}
+		into.add(member.getObjectId());
+		PhantomHunterManager.raidBuff(member);
+		return true;
 	}
 
 	/**
@@ -1034,11 +1170,12 @@ public final class PhantomRaid
 	private static void callPlayers(Raid raid, String what)
 	{
 		final int max = checked(raid) ? curseLevel((Npc) raid.boss) : raid.bossLevel + CURSE_GAP;
+		final Player leader = World.getPlayer(raid.leaderId);
 		for (Player player : World.getPlayers())
 		{
 			if (!PhantomManager.getInstance().isPhantom(player) && (player.getLevel() >= (raid.bossLevel - PLAYER_LEVEL_GAP)) && (raid.thanatos || (player.getLevel() <= max)) && !raid.players.contains(player.getObjectId()))
 			{
-				player.sendMessage(raid.thanatos ? tr("Пешки собирают охоту на Танатоса — .raid: вступить и телепорт к сбору.") : tr("Пешки собирают рейд на ") + what + raid.bossName + " (" + raid.bossLevel + tr(" ур.) — .raid: вступить и телепорт к сбору.") + (raid.epic ? tr(" Без живого игрока эпика они не бьют.") : ""));
+				player.sendMessage(raid.thanatos ? tr("Пешки собирают охоту на Танатоса — .raid: вступить и телепорт к сбору.") : tr("Пешки собирают рейд на ") + what + raid.bossName + " (" + raid.bossLevel + tr(" ур.) — .raid: вступить и телепорт к сбору.") + (raid.epic ? tr(" Без живого игрока эпика они не бьют.") : "") + (raid.thanatos ? "" : " " + vacancies(leader, player)).stripTrailing());
 			}
 		}
 	}
@@ -1070,7 +1207,7 @@ public final class PhantomRaid
 	// ---------- Охота на Танатоса ----------
 
 	/**
-	 * Танатоса видели ({@link PhantomThanatos}): охотники с {@value #HUNT_LEVEL}-го (не меньше {@value #HUNT_MIN}, хилер — если есть свободный) собирают на него рейд.
+	 * Танатоса видели ({@link PhantomThanatos}): охотники с {@link PhantomThanatos#huntLevel} (не меньше {@value #HUNT_MIN}, хилер — если есть свободный) собирают на него рейд.
 	 * Лидер — самый сильный не хилер с кача; сбор — {@value #HUNT_GATHER} мс в {@value #RALLY_DISTANCE} от него.
 	 * @return охота началась
 	 */
@@ -1082,9 +1219,10 @@ public final class PhantomRaid
 			return false;
 		}
 		final List<Player> strong = new ArrayList<>();
+		final int level = PhantomThanatos.huntLevel();
 		for (Player player : _candidates)
 		{
-			if ((player.getLevel() >= HUNT_LEVEL) && !player.isDead() && !player.isInParty())
+			if ((player.getLevel() >= level) && !player.isDead() && !player.isInParty())
 			{
 				strong.add(player);
 			}
@@ -1104,11 +1242,12 @@ public final class PhantomRaid
 			}
 		}
 		final Location rally = rally(thanatos);
-		if ((leader == null) || (rally == null))
+		if ((leader == null) || (rally == null) || !PhantomFares.covers(leader, rally))
 		{
 			return false;
 		}
 		strong.remove(leader);
+		strong.removeIf(player -> !PhantomFares.covers(player, rally));
 		strong.sort(Comparator.comparingInt((Player p) -> isHealer(p) ? 0 : 1).thenComparingInt(p -> -p.getLevel()));
 		_raid = start(leader, new ArrayList<>(strong.subList(0, Math.min(strong.size(), maxSize - 1))), thanatos, rally, now, true);
 		return true;
@@ -1240,12 +1379,13 @@ public final class PhantomRaid
 						else if (!raid.playersArrived && ((now - raid.lastCall) >= EPIC_CALL_GAP) && (now < raid.stageUntil))
 						{
 							raid.lastCall = now;
-							shout(player, String.format(PhantomSpeech.line(EPIC_CALL_SHOUTS[Rnd.get(EPIC_CALL_SHOUTS.length)]), raid.bossName, PhantomText.spotName(raid.place)));
+							shout(player, String.format(PhantomSpeech.line(EPIC_CALL_SHOUTS[Rnd.get(EPIC_CALL_SHOUTS.length)]), raid.bossName, PhantomText.spotName(raid.place)) + vacancies(player));
 							callPlayers(raid, tr("эпика "));
 						}
 					}
 					if (now < raid.stageUntil)
 					{
+						topUp(raid, player, now);
 						waitAtRally(player, raid.rally);
 						return Drive.LEADS;
 					}
@@ -1259,7 +1399,7 @@ public final class PhantomRaid
 					// За время сбора могла появиться младшая охрана или уйти хилер. Обычный рейд самостоятелен.
 					if (checked(raid) && (_testRivals == 0))
 					{
-						final Admission access = admission(raid, player);
+						final Admission access = admission(raid, player, null);
 						if (access.problem() != null)
 						{
 							for (int id : raid.players)
@@ -1332,6 +1472,10 @@ public final class PhantomRaid
 							hunters.add(raid.leaderId);
 							PhantomClans.getInstance().raidKilled(raid.boss, raid.bossName, raid.bossLevel, raid.epic, raid.superChampion, hunters, new ArrayList<>(raid.players));
 							PhantomGestures.getInstance().onRaidKilled(hunters);
+							if (!raid.superChampion)
+							{
+								PhantomBiography.getInstance().raid(hunters, List.copyOf(raid.players), raid.bossName, raid.epic);
+							}
 						}
 						final List<String> names = names(raid);
 						shout(player, String.format(PhantomSpeech.line(WIN_SHOUTS[Rnd.get(WIN_SHOUTS.length)]), raid.bossName, names.size() > 1 ? String.join(", ", names.subList(1, names.size())) : PhantomSpeech.line("всем")));
@@ -1650,6 +1794,16 @@ public final class PhantomRaid
 		return best;
 	}
 
+	/** В рейде, карауле у респа, Rift или Камалоке — ведущим или рядовым. Ушедшие остаются в списках: спрашивать о тех, кто ещё в пати. */
+	boolean takesPart(Player player)
+	{
+		final int id = player.getObjectId();
+		final Raid raid = _raid;
+		final Raid rival = _rival;
+		final Watch watch = _watch;
+		return ((raid != null) && inRaid(raid, id)) || ((rival != null) && inRaid(rival, id)) || ((watch != null) && ((watch.leaderId == id) || watch.members.contains(id))) || PhantomRift.getInstance().inRun(player) || PhantomKamaloka.getInstance().inRun(player);
+	}
+
 	private static boolean inRaid(Raid raid, int objectId)
 	{
 		return (objectId == raid.leaderId) || raid.members.contains(objectId) || raid.players.contains(objectId);
@@ -1794,20 +1948,16 @@ public final class PhantomRaid
 	 */
 	private static Player nextLeader(Raid raid, Player leader)
 	{
-		Player best = null;
+		final List<Player> up = new ArrayList<>();
 		for (int id : raid.members)
 		{
 			final Player member = World.getPlayer(id);
-			if ((member == null) || member.isDead() || !member.isInParty() || (member.getParty() != leader.getParty()))
+			if ((member != null) && !member.isDead() && member.isInParty() && (member.getParty() == leader.getParty()))
 			{
-				continue;
-			}
-			if ((best == null) || (isHealer(best) && !isHealer(member)) || ((isHealer(best) == isHealer(member)) && (member.getLevel() > best.getLevel())))
-			{
-				best = member;
+				up.add(member);
 			}
 		}
-		return best;
+		return PhantomTripModel.next(up, PhantomRaid::isHealer, Player::getLevel);
 	}
 
 	/**
@@ -2041,7 +2191,7 @@ public final class PhantomRaid
 		}
 		if (checked(raid))
 		{
-			final String error = admission(raid, leader).refusal(player, raid.bossLevel);
+			final String error = admission(raid, leader, player).refusal(player, raid.bossLevel);
 			if (error != null)
 			{
 				return error;
@@ -2081,7 +2231,7 @@ public final class PhantomRaid
 	}
 
 	/**
-	 * Телепорт к точке сбора ({@code .raid go}): выше {@code MaxFreeTeleportLevel} — за плату, как у охотников.
+	 * Телепорт к точке сбора ({@code .raid go}): выше {@code MaxFreeTeleportLevel} — за плату, как у охотников ({@link PhantomFares}).
 	 * @return ошибка или {@code null}
 	 */
 	synchronized String teleport(Player player)
@@ -2105,10 +2255,10 @@ public final class PhantomRaid
 		{
 			return tr("Пати рейда полная.");
 		}
-		final int fee = player.getLevel() > PlayerConfig.MAX_FREE_TELEPORT_LEVEL ? PhantomHuntersConfig.HUNTER_TELEPORT_FEE : 0;
+		final long fee = PhantomFares.ticket(player, raid.rally);
 		if (checked(raid))
 		{
-			final String error = admission(raid, leader).refusal(player, raid.bossLevel);
+			final String error = admission(raid, leader, player).refusal(player, raid.bossLevel);
 			if (error != null)
 			{
 				return error;
@@ -2159,7 +2309,7 @@ public final class PhantomRaid
 		final boolean full = Admission.fullForVisitor(player, leader);
 		boolean join = !full && !inPartyOf(player, leader);
 		boolean go = !full;
-		final Admission access = checked(raid) && (raid.stage != Stage.LOOT) ? admission(raid, leader) : null;
+		final Admission access = checked(raid) && (raid.stage != Stage.LOOT) ? admission(raid, leader, player) : null;
 		if (access != null)
 		{
 			final boolean joined = joined(raid, player, leader);
@@ -2178,15 +2328,20 @@ public final class PhantomRaid
 		{
 			sb.append(tr("Пати рейда полная.")).append("<br>");
 		}
+		final String vacancies = raid.thanatos || (raid.stage == Stage.LOOT) ? "" : vacancies(leader, player);
+		if (!vacancies.isEmpty())
+		{
+			sb.append("<font color=\"LEVEL\">").append(vacancies).append("</font><br>");
+		}
 		sb.append(tr("<font color=\"B09878\">Пати:</font><br1>"));
 		final Player leaderPlayer = leader;
-		sb.append(leaderPlayer.getName()).append(" (").append(leaderPlayer.getLevel()).append(tr(", лидер")).append(leaderPlayer.isDead() ? tr(", лежит") : "").append(")<br1>");
+		sb.append(leaderPlayer.getName()).append(" (").append(leaderPlayer.getLevel()).append(tr(", лидер")).append(roleLabel(leaderPlayer)).append(leaderPlayer.isDead() ? tr(", лежит") : "").append(")<br1>");
 		for (int id : raid.members)
 		{
 			final Player member = World.getPlayer(id);
 			if ((member != null) && (!checked(raid) || inPartyOf(member, leader)))
 			{
-				sb.append(member.getName()).append(" (").append(member.getLevel()).append(isHealer(member) ? tr(", хилер") : "").append(member.isDead() ? tr(", лежит") : "").append(")<br1>");
+				sb.append(member.getName()).append(" (").append(member.getLevel()).append(roleLabel(member)).append(member.isDead() ? tr(", лежит") : "").append(")<br1>");
 			}
 		}
 		for (int id : raid.players)
@@ -2194,7 +2349,7 @@ public final class PhantomRaid
 			final Player member = World.getPlayer(id);
 			if ((member != null) && (!checked(raid) || inPartyOf(member, leader)))
 			{
-				sb.append("<font color=\"LEVEL\">").append(member.getName()).append("</font> (").append(member.getLevel()).append(")");
+				sb.append("<font color=\"LEVEL\">").append(member.getName()).append("</font> (").append(member.getLevel()).append(roleLabel(member)).append(")");
 				if ((access != null) && ((member.getLevel() < access.min()) || (member.getLevel() > access.max())))
 				{
 					sb.append(tr(" — вне диапазона уровней"));
@@ -2209,7 +2364,7 @@ public final class PhantomRaid
 		}
 		if ((raid.stage != Stage.LOOT) && go)
 		{
-			final int fee = player.getLevel() > PlayerConfig.MAX_FREE_TELEPORT_LEVEL ? PhantomHuntersConfig.HUNTER_TELEPORT_FEE : 0;
+			final long fee = PhantomFares.ticket(player, raid.rally);
 			sb.append(tr("<button value=\"К сбору")).append(fee > 0 ? " (" + fee + ")" : "").append("\" action=\"bypass voice .raid go\" width=120 height=21 back=\"").append(PhantomCompat.BUTTON_BACK).append("\" fore=\"").append(PhantomCompat.BUTTON_FORE).append("\">");
 		}
 		sb.append(tr("</center><br><font color=\"808080\">Лут — по очереди (случайно) на всю пати. Телепорт — из мирной зоны.</font></body></html>"));
@@ -2388,19 +2543,25 @@ public final class PhantomRaid
 					continue;
 				}
 				final List<Player> members = members(leader, hunting, level, level + CURSE_GAP);
+				byRoles(leader, members);
 				if (((members.size() + 1) < minSize) || members.stream().noneMatch(PhantomRaid::isHealer))
 				{
 					continue;
 				}
 				final Location rally = rally(spawn.getX(), spawn.getY(), spawn.getZ());
-				if (rally == null)
+				if ((rally == null) || !PhantomFares.covers(leader, rally))
+				{
+					continue;
+				}
+				members.removeIf(member -> !PhantomFares.covers(member, rally));
+				if (((members.size() + 1) < minSize) || members.stream().noneMatch(PhantomRaid::isHealer))
 				{
 					continue;
 				}
 				final Watch watch = new Watch(leader, spawn, rally, place(spawn.getX(), spawn.getY(), spawn.getTemplate().getName()), respawn.at());
-				formParty(leader, new ArrayList<>(members.subList(0, Math.min(members.size(), maxSize - 1))), rally, watch.members);
+				formParty(leader, new ArrayList<>(members.subList(0, Math.min(members.size(), maxSize - 1))), rally, watch.members, 1);
 				LOGGER.info(getClass().getSimpleName() + ": " + leader.getName() + " (" + leader.getLevel() + ") watches the respawn of " + watch.bossName + " (" + watch.bossLevel + ") at " + watch.place + " with " + watch.members.size() + " hunters, " + ((respawn.at() - now) / 1000) + " s left.");
-				shout(leader, String.format(PhantomSpeech.line(WATCH_SHOUTS[Rnd.get(WATCH_SHOUTS.length)]), watch.bossName, watch.bossLevel, PhantomText.spotName(watch.place)));
+				shout(leader, String.format(PhantomSpeech.line(WATCH_SHOUTS[Rnd.get(WATCH_SHOUTS.length)]), watch.bossName, watch.bossLevel, PhantomText.spotName(watch.place)) + vacancies(leader));
 				PhantomNews.post("raid_killed", PhantomSpeech.format("Пешки %s (%s) караулят респ РБ %s (%s ур.) у %s", leader.getName(), watch.members.size() + 1, watch.bossName, watch.bossLevel, PhantomText.spotName(watch.place)), leader.getName(), leader);
 				return watch;
 			}

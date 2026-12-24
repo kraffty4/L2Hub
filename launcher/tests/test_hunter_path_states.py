@@ -1,6 +1,7 @@
 """Настоящий поиск PhantomPath и переходы менеджера. Карта, время и мир подставные."""
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import unittest
@@ -18,18 +19,41 @@ def stand():
     path = (JAVA / "PhantomPath.java").read_text(encoding="utf8")
     manager = (JAVA / "PhantomHunterManager.java").read_text(encoding="utf8")
     blocks = []
-    for signature in ("private static boolean startWalk(", "private static void followRoute(",
+    for signature in ("private static boolean startWalk(", "private static boolean setOut(", "private static PhantomPath.Result replan(", "private static void followRoute(",
                       "private static void failWalk(", "private static void pauseWalk(", "private static void retryWalk(",
                       "private static void walkStep(", "private static final class Route",
                       "private static boolean runRoute(", "private static List<Location> findRoute(",
-                      "private void leash(", "private static Monster spotMonster("):
+                      "private void leash(", "private static void leap(", "private static void land(", "private static void arrived(", "private static double walkLeft(", "private static boolean roadAttacked(",
+                      "private static boolean roadPause(", "private static boolean backToRoad(", "private static Monster spotMonster("):
         begin = manager.index("\t" + signature)
         blocks.append(manager[begin:manager.index("\n\t}", begin) + 3])
+    # Развилка общего тика: пауза ради своих, бег или бой.
+    begin = manager.index("\t\tfinal boolean road = hunter.leftTown")
+    end = manager.index("\n\t\t}", manager.index("leash(hunter, player, now);", begin)) + 4
+    blocks.append("\tstatic String tick(Check me, Hunter hunter, Player player, long now) { ways = null; me.step(hunter, player, now); return ways; }\n\tvoid step(Hunter hunter, Player player, long now)\n\t{\n"
+                  + manager[begin:end].replace("hunter.lastActive = now;", 'hunter.lastActive = now;\n\t\t\tways = "ждёт";').replace("leash(hunter, player, now);", 'leash(hunter, player, now);\n\t\t\tways = "бежит";') + '\n\t\tways = "дерётся";\n\t}')
+    # Место смерти в дороге.
+    begin = manager.index("\t\t\t\tif (hunter.leftTown && (hunter.walkBackUntil != 0))\n\t\t\t\t{", manager.index("private void died("))
+    first = manager[manager.index("\t\tif (hunter.deadSince == 0)", manager.index("private void died(")):]
+    first = first[:first.index("\n\t\t}")]
+    # Что ещё первый тик смерти делает с дорогой: любая правка этих полей попадёт в проверку сама.
+    touched = re.findall(r"^\t\t\t(hunter\.(?:left|leap|walk)\w+ = .*;)$", first, re.M)
+    blocks.append("\tstatic void dies(Hunter hunter, Player player)\n\t{\n" + manager[begin:manager.index("\n\t\t\t\t}", begin) + 6] + "\n" + "\n".join(touched) + "\n\t}")
+    # Живой тик помнит, в пати ли он.
+    alive, = re.findall(r"^\t\thunter\.deadSince = 0;\n(\t\thunter\.leftPack = .*;)$", manager, re.M)
+    blocks.append("\tstatic void lives(Hunter hunter, Player player)\n\t{\n" + alive + "\n\t}")
     return (WORLD.replace("/* методы */", "\n".join(blocks))
             + path[path.index("public final class PhantomPath"):].replace("public final class", "final class", 1))
 
 
 class HunterPathStatesTest(unittest.TestCase):
+    def test_another_party_ends_the_road(self):
+        """Ушёл в чужую пати или в рейд — долга за перелёт и «пришёл из города» больше нет."""
+        manager = (JAVA / "PhantomHunterManager.java").read_text(encoding="utf8")
+        for head in ("public void joinedParty(", "void raidStarts(", "void prepareForRaid(", "void prepareClanInvite("):
+            body = manager[manager.index("\t" + head):]
+            self.assertIn("hunter.leftTown = false;", body[:body.index("\n\t}")], head)
+
     def test_switch(self):
         with patch.object(modes.catalog, "server_dir", return_value=CORE / "dist"):
             for cid in ("ct26_highfive", "epilogue", "interlude", "classic_tales", "ess_crow"):
@@ -85,8 +109,144 @@ class Check {
     static void runTo(Player p,Location t,int... angle){}
     static void stop(Player p){}
     static void clearGatekeeper(Hunter h){}
+    static int gates;
+    static void toGatekeeper(Hunter h,Player p,HuntSpot s,boolean town){gates++;}
+    static int paid;
+    static String ways;
+    static final long TICK=2000, ROAD_FIGHT=300000;
+    static final int ROAD_DANGER=2000;
+    static boolean fight;
+    static boolean inDanger(Player p){return fight;}
+    static boolean partyAttacked(Player p,int range){assert range==ROAD_DANGER; return fight;}
+    static boolean payTrip(Player p,Location to){paid++;return true;}
+    static void broke(Hunter h,Player p,HuntSpot s,long now){throw new AssertionError();}
+    static final int LEAP_SEEN=2500; static final long LEAP_RETRY=15000, LEAP_WAIT=180000;
     static int walkTime(int distance){return 90000;}
     /* методы */
+
+    // Дорога из города в обход: сперва прочь от спота, потом к нему.
+    static Hunter out(Player p) {
+        Hunter h=new Hunter();
+        h.spot.entry=new Location(8000,0,0);
+        assert setOut(h,p,h.spot,new ArrayList<>(List.of(new Location(-3000,0,0),new Location(-3000,9000,0),new Location(8000,0,0))),true);
+        return h;
+    }
+    static void roads(Check m) {
+        paid=0;
+        // Идёт прочь от спота, но по дороге: время продлевается по остатку пути, а не по прямой.
+        Player p=new Player();
+        Hunter h=out(p);
+        long start=h.walkProgressAt;
+        p.x=-2000;
+        m.leash(h,p,start+80000);
+        assert h.walkBackUntil>=start+110000 : h.walkBackUntil-start;
+        m.leash(h,p,start+100000);
+        assert h.walkTown && p.teleports==0 && h.walkReplans==0;
+
+        // Бой в дороге время не тратит, но не дольше пяти минут.
+        p=new Player();
+        h=out(p);
+        long until=h.walkBackUntil, now=h.walkProgressAt;
+        fight=true;
+        assert tick(m,h,p,now).equals("дерётся") && h.walkBackUntil==until+TICK && h.walkProgressAt==now;
+        for (int i=0;i<1000;i++) tick(m,h,p,now);
+        assert h.walkBackUntil==until+ROAD_FIGHT : h.walkBackUntil-until;
+        fight=false;
+        assert tick(m,h,p,now).equals("бежит");
+
+        // Время вышло: назад на дорогу, трижды. Потом перелёт — с платой: из города он вышел даром.
+        PhantomTownRoads.rest=List.of(new Location(-3000,9000,0),new Location(8000,0,0));
+        for (int i=1;i<=ROUTE_REPLANS;i++) {
+            m.leash(h,p,h.walkBackUntil+1);
+            assert h.walkReplans==i && h.walkRoute==PhantomTownRoads.rest && h.walkBackUntil>0 && p.teleports==0 : i;
+        }
+        h.walkFails=1;
+        m.leash(h,p,h.walkBackUntil+1);
+        assert p.teleports==1 && paid==1 && !h.leftTown;
+        PhantomTownRoads.rest=null;
+
+        // Дошёл: прибытие засчитано месту, как прилёт. Обычный поход не считается.
+        int landed=PhantomLandings.landed;
+        p=new Player();
+        h=out(p);
+        p.x=8000;
+        m.leash(h,p,h.walkProgressAt+1000);
+        assert PhantomLandings.landed==landed+1 && h.landedSpot==h.spot && h.landedAt!=0 && !h.leftTown && h.walkBackUntil==0 && p.teleports==0;
+        m.leash(h,p,h.walkProgressAt+2000);
+        assert PhantomLandings.landed==landed+1;
+        h=new Hunter();
+        p=new Player();
+        assert startWalk(h,p,h.spot);
+        p.x=2000;
+        m.leash(h,p,1);
+        assert PhantomLandings.landed==landed+1 && h.landedSpot==null;
+
+        // Погиб в дороге — место запомнено, с тем, с кем вышел; на споте — нет.
+        p=new Player();
+        lives(h=out(p),p);
+        p.party=true; // пачку собрал уже в дороге
+        lives(h,p);
+        p.party=false; // к разбору смерти пати уже распущена
+        p.x=-1000;
+        dies(h,p);
+        assert PhantomTownRoads.graves.equals(List.of("-1000 true")) : PhantomTownRoads.graves;
+        // Подняли на месте: дорога та же, и правила те же. Пачка разошлась, погиб снова — уже один.
+        lives(h,p);
+        p.x=-1500;
+        dies(h,p);
+        assert PhantomTownRoads.graves.equals(List.of("-1000 true","-1500 false")) : PhantomTownRoads.graves;
+        p.party=true;
+        fight=true;
+        int still=p.moves;
+        assert tick(m,h,p,h.walkProgressAt).equals("дерётся");
+        m.leash(h,p,h.walkProgressAt);
+        assert p.moves==still : "поднялся и убежал от своих";
+        fight=false;
+        paid=0;
+        failWalk(h,h.walkProgressAt);
+        h.walkFails=1;
+        m.leash(h,p,h.walkProgressAt+1000);
+        assert p.teleports==1 && paid==1 : "после реса перелёт тот же, платный";
+        // На споте смерть — не дорога.
+        h=out(p);
+        h.walkBackUntil=0;
+        dies(h,p);
+        assert PhantomTownRoads.graves.size()==2;
+
+        // Пачка: бьют отставшего — ведущий не бежит, а дерётся; отстали, лежат или без маны — стоит, и время стоит.
+        p=new Player();
+        p.party=true;
+        h=out(p);
+        now=h.walkProgressAt;
+        fight=true;
+        int moves=p.moves;
+        assert tick(m,h,p,now).equals("дерётся");
+        m.leash(h,p,now);
+        assert p.moves==moves : "убежал от своих";
+        fight=false;
+        for (int why=0;why<3;why++) {
+            PhantomPartyLead.road=why==0; PhantomPartyMind.holds=why==1; PhantomPartyMind.lags=why==2;
+            until=h.walkBackUntil;
+            p.moving=true;
+            assert tick(m,h,p,now).equals("ждёт") && !p.moving && p.moves==moves && h.walkBackUntil==until+TICK : why;
+        }
+        PhantomPartyMind.lags=false;
+        assert tick(m,h,p,now).equals("бежит") && p.moves==moves+1 && h.walkReplans==0 : "пошёл дальше к той же точке";
+        // Не из города — как раньше: смотрит только на себя.
+        h=new Hunter();
+        p=new Player();
+        p.party=true;
+        PhantomPartyLead.road=true;
+        assert startWalk(h,p,h.spot) && tick(m,h,p,1).equals("бежит");
+        PhantomPartyLead.road=false;
+        // Живой ещё едет на место: на споте его ждут, в дороге — нет.
+        PhantomPartyLead.waits=true;
+        p=new Player();
+        p.party=true;
+        h=out(p);
+        assert tick(m,h,p,h.walkProgressAt).equals("бежит");
+        PhantomPartyLead.waits=false;
+    }
 
     public static void main(String[] args) {
         var m = new Check();
@@ -160,6 +320,29 @@ class Check {
         assert h.walkRetryAt==0 && h.walkReplans==2 && !h.walkRoute.isEmpty();
         assert p.teleports==1;
 
+        // Застрял, не выйдя из города: к гейткиперу с платой, а не перелёт с места. Без ключа — как раньше.
+        PhantomCompat.town=true;
+        for (boolean roads : new boolean[] {false, true}) {
+            PhantomHuntersConfig.HUNTER_TOWN_ROADS=roads;
+            h.walkFails=1;
+            h.walkBackUntil=1;
+            m.leash(h,p,wake+100000);
+            assert gates==(roads?1:0) && p.teleports==2;
+        }
+        PhantomHuntersConfig.HUNTER_TOWN_ROADS=PhantomCompat.town=false;
+
+        // Встал посреди дороги из города: назад на неё, а не новый поиск до спота. Обычный поход ищет заново.
+        List<Location> road=List.of(new Location(500,0,0),new Location(1000,0,0),new Location(1000,5000,0),new Location(2000,0,0));
+        assert setOut(h,p,s,road,true) && h.walkTown;
+        assert replan(h,p,s).points().equals(PhantomTownRoads.rest) && PhantomTownRoads.from==0;
+        PhantomTownRoads.rest=null;
+        assert replan(h,p,s).points().size()==2 : "на дорогу не выйти";
+        PhantomTownRoads.rest=road;
+        assert startWalk(h,p,s) && !h.walkTown && replan(h,p,s).points()!=road;
+
+        PhantomTownRoads.rest=null;
+        roads(m);
+
         var refused=new Route(s.entry,null);
         assert !refused.expired(refused.createdAt+59999);
         assert refused.expired(refused.createdAt+60000);
@@ -196,16 +379,35 @@ class Check {
         assert PhantomPath.State.EMPTY.expired(h.emptySince,240000);
     }
 }
-class PhantomHuntersConfig {static boolean HUNTER_PATH_STATES;}
+class PhantomPartyLead{static boolean waits,road; static boolean waits(Player p){return waits;} static boolean waitsOnRoad(Player p){return road;}}
+class PhantomPartyMind{static boolean holds,lags; static boolean holds(Player p,long now){return holds;} static boolean waitsForPack(Player p,Player o,long now){return lags;}}
+class PhantomHuntersConfig {static boolean HUNTER_PATH_STATES, HUNTER_TOWN_ROADS;}
 class PhantomRoutes { // своя проверка — test_route_memory.py
     static List<Location> instead(int... way){return null;}
     static void follow(Player p,List<Location> way){}
     static void stuck(Player p){}
 }
+class PhantomHunterManager {}
+class PhantomTownRoads { // своя проверка — test_town_roads.py
+    static List<Location> rest=List.of(new Location(7,7,7)); static int from=-1;
+    static final List<String> graves=new ArrayList<>();
+    static void died(int x,int y,int z,int level,boolean pack){graves.add(x+" "+pack);}
+    static int left(int x,int y,List<Location> road,int index){
+        double sum=0;
+        for(Location at:road.subList(index,road.size())){sum+=Math.hypot(at.getX()-x,at.getY()-y); x=at.getX(); y=at.getY();}
+        return (int)sum;
+    }
+    static List<Location> resume(int x,int y,int z,List<Location> road,int index){from=index; return rest;}
+}
+class PhantomPacks { static boolean counted(Player p){ return true; } }
+class PhantomLandings { static int landed; static void landed(HuntSpot s, boolean pack, long now){landed++;} }
+class PhantomTrouble { static void stuck(Player p, Location l, String s){} static void noWay(Player p, Location l, String s){} }
+class PhantomNear { static boolean watched(Location l, int r){ return false; } }
 class Hunter {
     HuntSpot spot=new HuntSpot(),emptySpot;
     List<Location> walkRoute;
-    long walkProgressAt, walkRetryAt, walkBackUntil, lastActive, emptySince;
+    long walkProgressAt, walkRetryAt, walkBackUntil, lastActive, emptySince, leapSince;
+    boolean leapPays, landedPack, walkTown, leftTown, leftPack; long walkFought; long landedAt; HuntSpot landedSpot;
     double walkProgressDistance, walkLastDistance;
     long gatekeeperUntil;
     int walkFails, walkTurn, walkReplans, walkRouteIndex, roams;
@@ -224,21 +426,25 @@ class WorldObject {
     double calculateDistance2D(WorldObject p){return Math.abs(x-p.x);}
 }
 class Player extends WorldObject {
-    boolean rooted; int teleports;
+    boolean rooted, party, moving; int teleports, moves;
+    boolean isAutoPlaying(){return false;}
+    void stopMove(Location at){moving=false;}
+    int getLevel(){return 60;}
     int getObjectId(){return 1;}
     int getInstanceId(){return 0;}
     boolean isMovementDisabled(){return rooted;}
     boolean isAttackingNow(){return false;}
     boolean isCastingNow(){return false;}
     boolean isInCombat(){return false;}
-    boolean isMoving(){return false;}
+    boolean isMoving(){return moving;}
     String getName(){return "";}
     WorldObject getTarget(){return null;}
     void setTarget(WorldObject obj){}
     Player getAI(){return this;}
-    void setIntentionMoveTo(Location l){}
+    void setIntentionMoveTo(Location l){moves++;}
     void setRunning(){}
     void teleToLocation(Location l,boolean b){teleports++;}
+    boolean isInParty(){return party;}
 }
 class Monster extends WorldObject {
     boolean dead,raid;
@@ -260,6 +466,8 @@ class GeoEngine {
     int getHeight(int x,int y,int z){return 0;}
 }
 class PhantomCompat {
+    static boolean town;
+    static boolean isInTown(Player p){return town;}
     static boolean canMoveToTarget(GeoEngine g,int... points){
         if(GeoEngine.door && points[0]<1000 && points[3]>=1000)return points[1]==48 && points[4]==48;
         return !GeoEngine.wall && points[3]<GeoEngine.wallX;

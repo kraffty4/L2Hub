@@ -38,7 +38,7 @@ def stand():
     for a, b in (("System.currentTimeMillis()", "Check.now"), ("private PhantomStyle()", "PhantomStyle()")):
         assert a in style, a
         style = style.replace(a, b)
-    tactics = "\n".join(method("Tactics", s) for s in ("private static boolean kite(", "static boolean peel(", "private static boolean away(", "static boolean ranged("))
+    tactics = "\n".join(method("Tactics", s) for s in ("private static boolean kite(", "static boolean peel(", "private static boolean away(", "static boolean onLeash(", "static void backOff(", "static boolean ranged("))
     support = "\n".join(method("Support", s) for s in ("private static boolean healNormally(", "static void paceHeal(", "private static boolean gaveUp(", "private static boolean cutOff(", "private static boolean reachable(", "private static boolean worse(", "private static void sayRes(", "static boolean singleHeal(", "private static boolean contains(",
                                                        "private static boolean someoneBelow(", "private static double hpPercent("))
     world = (WORLD.replace("/* отход */", tactics).replace("/* хил */", support.replace("private static boolean healNormally(", "static boolean healNormally("))
@@ -573,12 +573,12 @@ class Player extends Creature
 	final String name; final boolean live; boolean mage; Party party; PhantomTemplate.Role role = PhantomTemplate.Role.DD;
 	final Map<Integer, Skill> skills = new TreeMap<>(); final List<Integer> auto = new ArrayList<>(), disabled = new ArrayList<>(); final Map<String, String> vars = new HashMap<>();
 	Player(String name, boolean live) { this.name = name; this.live = live; }
-	String getName() { return name; } Player asPlayer() { return this; } boolean isInParty() { return party != null; } Party getParty() { return party; } boolean isInOlympiadMode() { return false; } boolean isMageClass() { return mage; }
+	String getName() { return name; } Player asPlayer() { return this; } boolean isInParty() { return party != null; } Party getParty() { return party; } boolean isInOlympiadMode() { return false; } boolean isMageClass() { return mage; } boolean isFakePlayer() { return !live; }
 	double getRunSpeed() { return 150; } Skill getKnownSkill(int id) { return skills.get(id); } boolean isSkillDisabled(Skill skill) { return disabled.contains(skill.id); } Player getAutoUseSettings() { return this; } List<Integer> getAutoSkills() { return auto; }
 	boolean isCastingNow() { return false; } boolean isSitting() { return false; } void setRunning() {} void abortAttack() {} Player getAI() { return this; } void setIntentionMoveTo(Location at) {} Player getPlayerClass() { return this; } int getId() { return mage ? 1 : 2; } String name() { return "CLASS"; }
 	boolean isReviveRequested() { return false; } Player getVariables() { return this; } String getString(String key, String none) { return vars.getOrDefault(key, none); } void set(String key, String value) { vars.put(key, value); }
 }
-class Party { final List<Player> members; Party(List<Player> members) { this.members = members; } List<Player> getMembers() { return members; } boolean containsPlayer(Player player) { return members.contains(player); } }
+class Party { final List<Player> members; Party(List<Player> members) { this.members = members; } List<Player> getMembers() { return members; } Player getLeader() { return members.get(0); } boolean containsPlayer(Player player) { return members.contains(player); } }
 record Location(int x, int y, int z) {}
 class World
 {
@@ -590,10 +590,11 @@ class PhantomNear { static PhantomNear getInstance() { return new PhantomNear();
 class PhantomManager { static PhantomManager getInstance() { return new PhantomManager(); } boolean isPhantom(Player player) { return !player.live; } }
 class PhantomTemplate { enum Role { TANK, DD, HEALER, BUFFER } final Role role; PhantomTemplate(Role role) { this.role = role; } Role getRole() { return role; } Object getProfession() { return null; } }
 class PhantomData { static PhantomData getInstance() { return new PhantomData(); } PhantomTemplate getTemplate(String name) { return World.players.stream().filter(one -> one.name.equals(name) && !one.live).map(one -> new PhantomTemplate(one.role)).findFirst().orElse(null); } }
-class PhantomCompanionManager { static final List<String> said = new ArrayList<>(); static void partySay(Player pawn, String line) { said.add(pawn.name + ": " + line); } static PhantomCompanionManager getInstance() { return new PhantomCompanionManager(); } boolean stays(Player pawn) { return false; } static boolean near; static boolean inReach(Player pawn, Creature target, int range) { return near; } }
+class PhantomCompanionManager { static final List<String> said = new ArrayList<>(); static void partySay(Player pawn, String line) { said.add(pawn.name + ": " + line); } static PhantomCompanionManager getInstance() { return new PhantomCompanionManager(); } boolean stays(Player pawn) { return false; } Player professionAnchor(Player pawn) { return null; } static boolean near; static boolean inReach(Player pawn, Creature target, int range) { return near; } }
+class PhantomMageRetreat { static boolean applies(Player player) { return false; } static boolean act(Player player, long now) { throw new AssertionError(); } }
 class PhantomHunterOutfit
 {
-	static WorldObject victimOf(Monster monster) { return monster.victim; } static boolean isCaster(Player player) { return player.mage && !player.auto.isEmpty(); }
+	static WorldObject victimOf(Monster monster) { return monster.victim; } static boolean isCaster(Player player) { return player.mage && !player.auto.isEmpty(); } static boolean caster(Player player) { return player.mage; }
 	static Monster meleeAttacker(Player player) { return World.mobs.stream().filter(mob -> !mob.dead && (mob.victim == player) && (player.calculateDistance2D(mob) <= 150)).findFirst().orElse(null); }
 }
 class GeoEngine { boolean canSeeTarget(Creature from, Creature to) { return true; } static GeoEngine getInstance() { return new GeoEngine(); } int getHeight(int x, int y, int z) { return z; } }
@@ -604,27 +605,32 @@ class PhantomCompat
 	static boolean canMoveToTarget(GeoEngine geo, int... way) { return true; } static boolean isAttackSkillTarget(Skill skill) { return skill.effect != EffectType.HEAL; }
 	static List<WorldObject> skillTargets(OnCreatureSkillUse event) { return List.of(event.getTarget()); } static Object buffByAbnormal(Player player, AbnormalType type) { return null; }
 	static PhantomSupport.PendingRecovery professionPendingRecovery(Player player) { return PhantomSupport.PendingRecovery.NONE; }
+	static int professionSkillId(Player player, int id) { return id; } static boolean professionAttackReady(Player player, Skill skill, Creature target) { return true; }
 }
 class PhantomTactics
 {
-	static final int KITE_DISTANCE = 400, KITE_SPEED_EDGE = 15; static final long KITE_GAP = 4000; static final Map<Integer, Long> LAST_KITE = new HashMap<>();
+	static final int KITE_DISTANCE = 400, PARTY_KITE_RANGE = 600, KITE_SPEED_EDGE = 15; static final long KITE_GAP = 4000; static final Map<Integer, Long> LAST_KITE = new HashMap<>();
 	static void note(Player player, String what, long now) {} static boolean isBow(Player player) { return false; }
 	/* отход */
 }
+class ProfessionDebuffs { static void started(Player player, Skill skill, Creature target, long now) {} }
 class Companions { static boolean inCastRange(Player player, Skill skill, Creature target) { return true; }
 	/* каст */
 }
 enum AbnormalType { LIFE_FORCE_OTHERS }
 class PhantomRaid { static PhantomRaid getInstance() { return new PhantomRaid(); } List<Player> keepAlive(Player player) { return List.of(); } }
 class PhantomPartyNoblesse { static boolean protectParty(Player player, boolean urgent, long now) { return false; } }
+class PersonalMana { static Player target(Player healer, List<Player> members) { return null; } }
+class PersonalRoles { static boolean savesMana(Player player) { return false; } }
 class X10World { static boolean inPveEvent(Player player) { return false; } }
 class PhantomSupport
 {
 	static final long CAST_WATCHDOG = 10000; static class State { long castSince; final Map<Integer, long[]> corners = new HashMap<>(); } record PendingRecovery(Map<Player, Double> hpPercent, Set<Player> unavailableMp) { static final PendingRecovery NONE = new PendingRecovery(Map.of(), Set.of()); }
-	static final int HEAL_REACH = 600, BUFF_REACH = 400, PACE_HEAL_HP = 85, BENEDICTION = 0, EVA_BLESSING = 0, RECHARGE = 0, GREATER_HEAL = 1217; static final int[] STRONG_HEALS = { 1401, 1217, 1011 }, FAST_HEALS = { 1218, 1015, 1011 }, GROUP_HEALS = {};
+	static final int HEAL_REACH = 600, BUFF_REACH = 400, PACE_HEAL_HP = 85, BENEDICTION = 0, EVA_BLESSING = 0, RECHARGE = 0, GREATER_HEAL = 1217, RESTORE_LIFE = 1253; static final int[] PROFESSION_EMERGENCY_GROUP_RECOVERY = {}, PROFESSION_GROUP_RECOVERY = {}; static final int[] STRONG_HEALS = { 1401, 1217, 1011 }, FAST_HEALS = { 1218, 1015, 1011 }, GROUP_HEALS = {};
 	static Player healed; static final Map<Integer, State> STATES = new HashMap<>() { public State get(Object id) { return new State(); } };
 	static boolean isSupport(PhantomTemplate template) { return template.role == PhantomTemplate.Role.HEALER; } static Object professionTemplate(Player player) { return null; }
 	static List<Player> partyNearby(Player player) { return player.party.members; } static List<Player> withoutClaimed(Player player, List<Player> members, long now) { return members; }
+	static boolean professionGroupRecovery(State state, Player phantom, Player worst, PendingRecovery pending, int[] ids, int hp, int min, long now) { return false; }
 	static Skill usable(Player player, int id) { return null; } static boolean cast(State state, Player player, Skill skill, Creature target, long now) { return false; }
 	static boolean castFirst(State state, Player player, int[] ids, Integer skip, Player target, long now) { if (ids.length == 0) return false; healed = target; return true; }
 	static boolean cure(State state, Player player, List<Player> members, boolean urgent, long now) { return false; } static Skill resSkill(Player player, Player dead, long now) { return null; } static void partySay(Player player, String line) {}

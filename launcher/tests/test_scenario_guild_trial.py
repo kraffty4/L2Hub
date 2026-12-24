@@ -261,6 +261,7 @@ class Npc extends Creature {
     int getId(){return id;}
     boolean isSweepActive(){return false;}
 }
+class PhantomHunterOutfit { static Object victimOf(Monster m){return m.getTarget();} }
 class Monster extends Npc {
     boolean dead;
     Monster(int id){super(id);}

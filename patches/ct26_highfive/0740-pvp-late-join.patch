@@ -1,0 +1,651 @@
+L2Hub: опоздавший живой занимает место пешки на TvT и CtF до середины боя, бафы живых после PvP-ивентов возвращаются (docs/PHANTOMS.md, 4.235).
+Сумка и банки на «Голодных играх» — только найденное на арене.
+
+diff --git a/dist/game/config/Custom/L2HubEvents.ini b/dist/game/config/Custom/L2HubEvents.ini
+--- a/dist/game/config/Custom/L2HubEvents.ini
++++ b/dist/game/config/Custom/L2HubEvents.ini
+@@ -87,6 +87,10 @@
+ # Какой предмет: по умолчанию та же медаль, что падает с чемпионов. Заменишь — поправь и список обмена.
+ # Default: 6393
+ PvpRewardMedalItem = 6393
++
++# Опоздал на TvT или CtF — до середины боя можно войти с доски Alt+B вместо пешки своего уровня. Награда — за ту часть боя, которую застал.
++# Default: False
++PvpLateJoin = False
+ 
+ # Размеры и бой TvT действуют, пока PvpEvents = True, иначе как в Mobius.
+ # Сколько участников нужно для старта.
+diff --git a/dist/game/data/scripts/custom/events/CaptureTheFlag/CtF.java b/dist/game/data/scripts/custom/events/CaptureTheFlag/CtF.java
+--- a/dist/game/data/scripts/custom/events/CaptureTheFlag/CtF.java
++++ b/dist/game/data/scripts/custom/events/CaptureTheFlag/CtF.java
+@@ -201,6 +201,7 @@
+ 	private static InstanceWorld PVP_WORLD = null;
+ 	private static Npc MANAGER_NPC_INSTANCE = null;
+ 	private static volatile long L2HUB_CLOSES = 0; // L2Hub: до какого времени запись
++	private static volatile long L2HUB_LATE_UNTIL = 0; // L2Hub: до какого времени живой может занять место пешки
+ 	private static boolean TEAM_FORFEIT = false;
+ 	private final Lock BLUE_LOCK = new ReentrantLock();
+ 	private final Lock RED_LOCK = new ReentrantLock();
+@@ -276,7 +277,7 @@
+ 	{
+ 		if ("L2HubStatus".equals(event)) // L2Hub: что показывает доска Alt+B (PhantomEventBoard): состояние, записано, мест, порог и предел уровня, записан ли этот игрок, до какого времени запись
+ 		{
+-			return _state.name() + " " + PLAYER_LIST.size() + " " + MAXIMUM_PARTICIPANT_COUNT + " " + custom.L2HubPvpEvents.L2HubPvpEvents.bandLow(PLAYER_LIST, MINIMUM_PARTICIPANT_LEVEL, LEVEL_GAP) + " " + custom.L2HubPvpEvents.L2HubPvpEvents.bandHigh(PLAYER_LIST, MAXIMUM_PARTICIPANT_LEVEL, LEVEL_GAP) + " " + ((player != null) && PLAYER_LIST.contains(player) && player.isRegisteredOnEvent()) + " " + L2HUB_CLOSES;
++			return _state.name() + " " + PLAYER_LIST.size() + " " + MAXIMUM_PARTICIPANT_COUNT + " " + custom.L2HubPvpEvents.L2HubPvpEvents.bandLow(PLAYER_LIST, MINIMUM_PARTICIPANT_LEVEL, LEVEL_GAP) + " " + custom.L2HubPvpEvents.L2HubPvpEvents.bandHigh(PLAYER_LIST, MAXIMUM_PARTICIPANT_LEVEL, LEVEL_GAP) + " " + ((player != null) && PLAYER_LIST.contains(player) && player.isRegisteredOnEvent()) + " " + L2HUB_CLOSES + " " + L2HUB_LATE_UNTIL;
+ 		}
+ 		
+ 		// Event not participating, no starting or started return null.
+@@ -313,6 +314,11 @@
+ 						htmltext = "registration-failed.html";
+ 					}
+ 				}
++				break;
++			}
++			case "L2HubLate": // L2Hub: опоздавший вместо пешки
++			{
++				htmltext = joinLate(player);
+ 				break;
+ 			}
+ 			case "CancelParticipation":
+@@ -422,9 +428,11 @@
+ 				PLAYER_LIST.clear();
+ 				PLAYER_LIST.addAll(playerList);
+ 				boolean team = getRandomBoolean(); // If teams are not even, randomize where extra player goes.
++				custom.L2HubPvpEvents.L2HubPvpEvents.lateReset(PLAYER_LIST); // L2Hub: кто здесь с начала, получает всё
+ 				for (Player participant : PLAYER_LIST)
+ 				{
+ 					participant.setOnEvent(true);
++					org.l2jmobius.gameserver.managers.world.X10World.keep(participant); // L2Hub: бафы до боя
+ 					participant.setRegisteredOnEvent(false);
+ 					if (team)
+ 					{
+@@ -540,12 +548,18 @@
+ 				startQuestTimer("2", (WAIT_TIME * 60000) - 2000, null, null);
+ 				startQuestTimer("1", (WAIT_TIME * 60000) - 1000, null, null);
+ 				startQuestTimer("StartFight", WAIT_TIME * 60000, null, null);
++				L2HUB_LATE_UNTIL = custom.L2HubPvpEvents.L2HubPvpEvents.lateUntil((WAIT_TIME * 60000L) + (FIGHT_TIME * 30000L)); // L2Hub
+ 				break;
+ 			}
+ 			case "StartFight":
+ 			{
+ 				// Set state STARTED
+ 				setState(EventState.STARTED);
++				L2HUB_LATE_UNTIL = custom.L2HubPvpEvents.L2HubPvpEvents.lateUntil(FIGHT_TIME * 30000L); // L2Hub
++				if (L2HUB_LATE_UNTIL > 0)
++				{
++					org.l2jmobius.gameserver.managers.world.X10Announcements.broadcast("CtF Event: The fight is on. Late? Take a pawn's place.");
++				}
+ 				
+ 				// Open doors.
+ 				PVP_WORLD.openDoor(BLUE_DOOR_ID);
+@@ -655,7 +669,7 @@
+ 							participant.broadcastSocialAction(3);
+ 							if (REWARD.getCount() > 0)
+ 							{
+-								giveItems(participant, REWARD);
++								giveItems(participant, custom.L2HubPvpEvents.L2HubPvpEvents.latePrize(participant, REWARD));
+ 							}
+ 						}
+ 					}
+@@ -673,7 +687,7 @@
+ 							participant.broadcastSocialAction(3);
+ 							if (REWARD.getCount() > 0)
+ 							{
+-								giveItems(participant, REWARD);
++								giveItems(participant, custom.L2HubPvpEvents.L2HubPvpEvents.latePrize(participant, REWARD));
+ 							}
+ 						}
+ 					}
+@@ -691,7 +705,7 @@
+ 							participant.broadcastSocialAction(3);
+ 							if (REWARD.getCount() > 0)
+ 							{
+-								giveItems(participant, REWARD);
++								giveItems(participant, custom.L2HubPvpEvents.L2HubPvpEvents.latePrize(participant, REWARD));
+ 							}
+ 						}
+ 					}
+@@ -753,6 +767,7 @@
+ 						summon.setImmobilized(false);
+ 						summon.enableAllSkills();
+ 					}
++					org.l2jmobius.gameserver.managers.world.X10World.giveBack(participant); // L2Hub: бафы как до боя
+ 				}
+ 				
+ 				// Set state INACTIVE
+@@ -1075,7 +1090,99 @@
+ 		}
+ 	}
+ 	
++	/**
++	 * L2Hub: опоздавший живой занимает место пешки, пока не началась вторая половина боя (PvpLateJoin, docs/PHANTOMS.md, 4.235).
++	 * @return late-ok, late-closed, late-failed (причина в чате), late-ip или late-no-pawn
++	 */
++	private String joinLate(Player player)
++	{
++		synchronized (PLAYER_LIST)
++		{
++			final long left = L2HUB_LATE_UNTIL - System.currentTimeMillis();
++			if ((left <= 0) || (PVP_WORLD == null) || TEAM_FORFEIT)
++			{
++				return "late-closed";
++			}
++			
++			if (!canRegister(player, true))
++			{
++				return "late-failed";
++			}
++			
++			final Player pawn = custom.L2HubPvpEvents.L2HubPvpEvents.latePawn(BLUE_TEAM, RED_TEAM, PLAYER_SCORES, BLUE_SCORE, RED_SCORE, player, LEVEL_GAP, other -> playerIsCarrier(other));
++			if (pawn == null)
++			{
++				return "late-no-pawn";
++			}
++			
++			if ((DualboxCheckConfig.DUALBOX_CHECK_MAX_L2EVENT_PARTICIPANTS_PER_IP > 0) && !AntiFeedManager.getInstance().tryAddPlayer(AntiFeedManager.L2EVENT_ID, player, DualboxCheckConfig.DUALBOX_CHECK_MAX_L2EVENT_PARTICIPANTS_PER_IP))
++			{
++				return "late-ip";
++			}
++			
++			final boolean blue = BLUE_TEAM.contains(pawn);
++			final Party party = pawn.getParty();
++			
++			// Живой — сразу во все списки: команда ни на миг не остаётся пустой.
++			player.leaveParty();
++			player.setOnEvent(true);
++			org.l2jmobius.gameserver.managers.world.X10World.keep(player);
++			PLAYER_LIST.add(player);
++			PLAYER_SCORES.put(player, 0);
++			(blue ? BLUE_TEAM : RED_TEAM).add(player);
++			PVP_WORLD.addAllowed(player);
++			addLogoutListener(player);
++			addDeathListener(player);
++			player.setTeam(blue ? Team.BLUE : Team.RED);
++			if (party != null)
++			{
++				player.joinParty(party);
++			}
++			
++			// Пешка — домой, как выбывший за бездействие, но без отметок о нём.
++			cancelQuestTimer("KickPlayer" + pawn.getObjectId(), null, pawn);
++			cancelQuestTimer("KickPlayerWarning" + pawn.getObjectId(), null, pawn);
++			cancelQuestTimer("ResurrectPlayer", null, pawn);
++			removeListeners(pawn);
++			PLAYER_LIST.remove(pawn);
++			PLAYER_SCORES.remove(pawn);
++			BLUE_TEAM.remove(pawn);
++			RED_TEAM.remove(pawn);
++			if (pawn.isDead())
++			{
++				pawn.doRevive();
++			}
++			pawn.leaveParty();
++			pawn.setTeam(Team.NONE);
++			PVP_WORLD.ejectPlayer(pawn);
++			PVP_WORLD.removeAllowed(pawn);
++			pawn.setOnEvent(false);
++			
++			player.abortAttack();
++			player.abortCast();
++			player.setTarget(null);
++			player.teleToLocation((blue ? BLUE_SPAWN_LOC : RED_SPAWN_LOC).getRandomPoint(), PVP_WORLD.getInstanceId(), 50);
++			
++			// До конца боя — остаток первой половины и вся вторая.
++			final long rest = left + (FIGHT_TIME * 30000L);
++			custom.L2HubPvpEvents.L2HubPvpEvents.lateShare(player, rest, FIGHT_TIME);
++			player.sendPacket(new ExPVPMatchCCRecord(ExPVPMatchCCRecord.INITIALIZE, MapUtil.sortByValue(PLAYER_SCORES, true)));
++			if (IS_STARTED())
++			{
++				player.sendPacket(new ExSendUIEvent(player, false, false, (int) (rest / 1000), 10, NpcStringId.TIME_REMAINING));
++			}
++			broadcastScreenMessage(player.getName() + (blue ? " joins Team Blue, replacing " : " joins Team Red, replacing ") + pawn.getName(), 7);
++			org.l2jmobius.gameserver.managers.phantom.PhantomEvents.getInstance().replaced(pawn, player, "CtF");
++			return "late-ok";
++		}
++	}
++	
+ 	private boolean canRegister(Player player)
++	{
++		return canRegister(player, false);
++	}
++	
++	private boolean canRegister(Player player, boolean late)
+ 	{
+ 		if (PLAYER_LIST.contains(player))
+ 		{
+@@ -1106,7 +1213,7 @@
+ 			return false;
+ 		}
+ 		
+-		if (custom.L2HubPvpEvents.L2HubPvpEvents.full("CtF", PLAYER_LIST, player, MAXIMUM_PARTICIPANT_COUNT, RESERVED_SLOTS)) // L2Hub: резерв мест и предел добора пешек
++		if (!late && custom.L2HubPvpEvents.L2HubPvpEvents.full("CtF", PLAYER_LIST, player, MAXIMUM_PARTICIPANT_COUNT, RESERVED_SLOTS)) // L2Hub: резерв мест и предел добора пешек
+ 		{
+ 			player.sendMessage("There are too many players registered on the event.");
+ 			return false;
+@@ -1386,6 +1493,7 @@
+ 	private void manageForfeit()
+ 	{
+ 		TEAM_FORFEIT = true;
++		L2HUB_LATE_UNTIL = 0; // L2Hub
+ 		cancelQuestTimer("10", null, null);
+ 		cancelQuestTimer("9", null, null);
+ 		cancelQuestTimer("8", null, null);
+@@ -1564,6 +1672,8 @@
+ 	@Override
+ 	public boolean eventStop()
+ 	{
++		L2HUB_LATE_UNTIL = 0; // L2Hub
++		
+ 		// Despawn event manager.
+ 		MANAGER_NPC_INSTANCE.deleteMe();
+ 		
+diff --git a/dist/game/data/scripts/custom/events/Deathmatch/Deathmatch.java b/dist/game/data/scripts/custom/events/Deathmatch/Deathmatch.java
+--- a/dist/game/data/scripts/custom/events/Deathmatch/Deathmatch.java
++++ b/dist/game/data/scripts/custom/events/Deathmatch/Deathmatch.java
+@@ -347,9 +347,11 @@
+ 				PLAYER_LIST.clear();
+ 				PLAYER_LIST.addAll(playerList);
+ 				
++				custom.L2HubPvpEvents.L2HubPvpEvents.lateReset(PLAYER_LIST); // L2Hub: доля с прошлого опоздания
+ 				for (Player participant : PLAYER_LIST)
+ 				{
+ 					participant.setOnEvent(true);
++					org.l2jmobius.gameserver.managers.world.X10World.keep(participant); // L2Hub: бафы до боя
+ 					participant.setOnSoloEvent(true);
+ 					participant.setRegisteredOnEvent(false);
+ 					PVP_WORLD.addAllowed(participant);
+@@ -536,6 +538,7 @@
+ 						summon.setImmobilized(false);
+ 						summon.enableAllSkills();
+ 					}
++					org.l2jmobius.gameserver.managers.world.X10World.giveBack(participant); // L2Hub: бафы как до боя
+ 				}
+ 				
+ 				EVENT_ACTIVE = false;
+diff --git a/dist/game/data/scripts/custom/events/TeamVsTeam/TvT.java b/dist/game/data/scripts/custom/events/TeamVsTeam/TvT.java
+--- a/dist/game/data/scripts/custom/events/TeamVsTeam/TvT.java
++++ b/dist/game/data/scripts/custom/events/TeamVsTeam/TvT.java
+@@ -163,6 +163,7 @@
+ 	private static InstanceWorld PVP_WORLD = null;
+ 	private static Npc MANAGER_NPC_INSTANCE = null;
+ 	private static volatile long L2HUB_CLOSES = 0; // L2Hub: до какого времени запись
++	private static volatile long L2HUB_LATE_UNTIL = 0; // L2Hub: до какого времени живой может занять место пешки
+ 	private static boolean TEAM_FORFEIT = false;
+ 	
+ 	private TvT()
+@@ -246,7 +247,7 @@
+ 	{ // Event not participating, no starting or started return null.
+ 		if ("L2HubStatus".equals(event)) // L2Hub: что показывает доска Alt+B (PhantomEventBoard): состояние, записано, мест, порог и предел уровня, записан ли этот игрок, до какого времени запись
+ 		{
+-			return _state.name() + " " + PLAYER_LIST.size() + " " + MAXIMUM_PARTICIPANT_COUNT + " " + L2HubPvpEvents.bandLow(PLAYER_LIST, MINIMUM_PARTICIPANT_LEVEL, LEVEL_GAP) + " " + L2HubPvpEvents.bandHigh(PLAYER_LIST, MAXIMUM_PARTICIPANT_LEVEL, LEVEL_GAP) + " " + ((player != null) && PLAYER_LIST.contains(player) && player.isRegisteredOnEvent()) + " " + L2HUB_CLOSES;
++			return _state.name() + " " + PLAYER_LIST.size() + " " + MAXIMUM_PARTICIPANT_COUNT + " " + L2HubPvpEvents.bandLow(PLAYER_LIST, MINIMUM_PARTICIPANT_LEVEL, LEVEL_GAP) + " " + L2HubPvpEvents.bandHigh(PLAYER_LIST, MAXIMUM_PARTICIPANT_LEVEL, LEVEL_GAP) + " " + ((player != null) && PLAYER_LIST.contains(player) && player.isRegisteredOnEvent()) + " " + L2HUB_CLOSES + " " + L2HUB_LATE_UNTIL;
+ 		}
+ 		
+ 		if (!IS_PARTICIPATING() && !IS_STARTING() && !IS_STARTED())
+@@ -282,6 +283,11 @@
+ 						htmltext = "registration-failed.html";
+ 					}
+ 				}
++				break;
++			}
++			case "L2HubLate": // L2Hub: опоздавший вместо пешки
++			{
++				htmltext = joinLate(player);
+ 				break;
+ 			}
+ 			case "CancelParticipation":
+@@ -393,9 +399,11 @@
+ 				PLAYER_LIST.clear();
+ 				PLAYER_LIST.addAll(playerList);
+ 				boolean team = getRandomBoolean(); // If teams are not even, randomize where extra player goes.
++				L2HubPvpEvents.lateReset(PLAYER_LIST); // L2Hub: кто здесь с начала, получает всё
+ 				for (Player participant : PLAYER_LIST)
+ 				{
+ 					participant.setOnEvent(true);
++					org.l2jmobius.gameserver.managers.world.X10World.keep(participant); // L2Hub: бафы до боя
+ 					participant.setRegisteredOnEvent(false);
+ 					if (team)
+ 					{
+@@ -511,12 +519,18 @@
+ 				startQuestTimer("2", (WAIT_TIME * 60000) - 2000, null, null);
+ 				startQuestTimer("1", (WAIT_TIME * 60000) - 1000, null, null);
+ 				startQuestTimer("StartFight", WAIT_TIME * 60000, null, null);
++				L2HUB_LATE_UNTIL = L2HubPvpEvents.lateUntil((WAIT_TIME * 60000L) + (FIGHT_TIME * 30000L)); // L2Hub
+ 				break;
+ 			}
+ 			case "StartFight":
+ 			{
+ 				// Set state STARTED
+ 				setState(EventState.STARTED);
++				L2HUB_LATE_UNTIL = L2HubPvpEvents.lateUntil(FIGHT_TIME * 30000L); // L2Hub
++				if (L2HUB_LATE_UNTIL > 0)
++				{
++					org.l2jmobius.gameserver.managers.world.X10Announcements.broadcast("TvT Event: The fight is on. Late? Take a pawn's place.");
++				}
+ 				
+ 				// Open doors.
+ 				PVP_WORLD.openDoor(BLUE_DOOR_ID);
+@@ -593,7 +607,7 @@
+ 							participant.broadcastSocialAction(3);
+ 							if (REWARD.getCount() > 0)
+ 							{
+-								giveItems(participant, REWARD);
++								giveItems(participant, L2HubPvpEvents.latePrize(participant, REWARD));
+ 							}
+ 						}
+ 					}
+@@ -611,7 +625,7 @@
+ 							participant.broadcastSocialAction(3);
+ 							if (REWARD.getCount() > 0)
+ 							{
+-								giveItems(participant, REWARD);
++								giveItems(participant, L2HubPvpEvents.latePrize(participant, REWARD));
+ 							}
+ 						}
+ 					}
+@@ -629,7 +643,7 @@
+ 							participant.broadcastSocialAction(3);
+ 							if (REWARD.getCount() > 0)
+ 							{
+-								giveItems(participant, REWARD);
++								giveItems(participant, L2HubPvpEvents.latePrize(participant, REWARD));
+ 							}
+ 						}
+ 					}
+@@ -700,6 +714,7 @@
+ 						summon.setImmobilized(false);
+ 						summon.enableAllSkills();
+ 					}
++					org.l2jmobius.gameserver.managers.world.X10World.giveBack(participant); // L2Hub: бафы как до боя
+ 				}
+ 				
+ 				// Set state INACTIVE
+@@ -896,8 +911,100 @@
+ 		}
+ 	}
+ 	
++	/**
++	 * L2Hub: опоздавший живой занимает место пешки, пока не началась вторая половина боя (PvpLateJoin, docs/PHANTOMS.md, 4.235).
++	 * @return late-ok, late-closed, late-failed (причина в чате), late-ip или late-no-pawn
++	 */
++	private String joinLate(Player player)
++	{
++		synchronized (PLAYER_LIST)
++		{
++			final long left = L2HUB_LATE_UNTIL - System.currentTimeMillis();
++			if ((left <= 0) || (PVP_WORLD == null) || TEAM_FORFEIT)
++			{
++				return "late-closed";
++			}
++			
++			if (!canRegister(player, true))
++			{
++				return "late-failed";
++			}
++			
++			final Player pawn = L2HubPvpEvents.latePawn(BLUE_TEAM, RED_TEAM, PLAYER_SCORES, BLUE_SCORE, RED_SCORE, player, LEVEL_GAP, other -> false);
++			if (pawn == null)
++			{
++				return "late-no-pawn";
++			}
++			
++			if ((DualboxCheckConfig.DUALBOX_CHECK_MAX_L2EVENT_PARTICIPANTS_PER_IP > 0) && !AntiFeedManager.getInstance().tryAddPlayer(AntiFeedManager.L2EVENT_ID, player, DualboxCheckConfig.DUALBOX_CHECK_MAX_L2EVENT_PARTICIPANTS_PER_IP))
++			{
++				return "late-ip";
++			}
++			
++			final boolean blue = BLUE_TEAM.contains(pawn);
++			final Party party = pawn.getParty();
++			
++			// Живой — сразу во все списки: команда ни на миг не остаётся пустой.
++			player.leaveParty();
++			player.setOnEvent(true);
++			org.l2jmobius.gameserver.managers.world.X10World.keep(player);
++			PLAYER_LIST.add(player);
++			PLAYER_SCORES.put(player, 0);
++			(blue ? BLUE_TEAM : RED_TEAM).add(player);
++			PVP_WORLD.addAllowed(player);
++			addLogoutListener(player);
++			addDeathListener(player);
++			player.setTeam(blue ? Team.BLUE : Team.RED);
++			if (party != null)
++			{
++				player.joinParty(party);
++			}
++			
++			// Пешка — домой, как выбывший за бездействие, но без отметок о нём.
++			cancelQuestTimer("KickPlayer" + pawn.getObjectId(), null, pawn);
++			cancelQuestTimer("KickPlayerWarning" + pawn.getObjectId(), null, pawn);
++			cancelQuestTimer("ResurrectPlayer", null, pawn);
++			removeListeners(pawn);
++			PLAYER_LIST.remove(pawn);
++			PLAYER_SCORES.remove(pawn);
++			BLUE_TEAM.remove(pawn);
++			RED_TEAM.remove(pawn);
++			if (pawn.isDead())
++			{
++				pawn.doRevive();
++			}
++			pawn.leaveParty();
++			pawn.setTeam(Team.NONE);
++			PVP_WORLD.ejectPlayer(pawn);
++			PVP_WORLD.removeAllowed(pawn);
++			pawn.setOnEvent(false);
++			
++			player.abortAttack();
++			player.abortCast();
++			player.setTarget(null);
++			player.teleToLocation(blue ? BLUE_SPAWN_LOC : RED_SPAWN_LOC, PVP_WORLD.getInstanceId(), 50);
++			
++			// До конца боя — остаток первой половины и вся вторая.
++			final long rest = left + (FIGHT_TIME * 30000L);
++			L2HubPvpEvents.lateShare(player, rest, FIGHT_TIME);
++			player.sendPacket(new ExPVPMatchCCRecord(ExPVPMatchCCRecord.INITIALIZE, MapUtil.sortByValue(PLAYER_SCORES, true)));
++			if (IS_STARTED())
++			{
++				player.sendPacket(new ExSendUIEvent(player, false, false, (int) (rest / 1000), 10, NpcStringId.TIME_REMAINING));
++			}
++			broadcastScreenMessage(player.getName() + (blue ? " joins Team Blue, replacing " : " joins Team Red, replacing ") + pawn.getName(), 7);
++			org.l2jmobius.gameserver.managers.phantom.PhantomEvents.getInstance().replaced(pawn, player, "TvT");
++			return "late-ok";
++		}
++	}
++	
+ 	private boolean canRegister(Player player)
+ 	{
++		return canRegister(player, false);
++	}
++	
++	private boolean canRegister(Player player, boolean late)
++	{
+ 		if (PLAYER_LIST.contains(player))
+ 		{
+ 			player.sendMessage("You are already registered on this event.");
+@@ -928,7 +1035,7 @@
+ 		}
+ 		
+ 		final int limit = org.l2jmobius.gameserver.managers.phantom.PhantomEvents.getTvtLimit();
+-		if (L2HubPvpEvents.full(PLAYER_LIST, player, MAXIMUM_PARTICIPANT_COUNT, limit < 0 ? RESERVED_SLOTS : Math.max(RESERVED_SLOTS, MAXIMUM_PARTICIPANT_COUNT - limit))) // L2Hub: резерв мест
++		if (!late && L2HubPvpEvents.full(PLAYER_LIST, player, MAXIMUM_PARTICIPANT_COUNT, limit < 0 ? RESERVED_SLOTS : Math.max(RESERVED_SLOTS, MAXIMUM_PARTICIPANT_COUNT - limit))) // L2Hub: резерв мест
+ 		{
+ 			player.sendMessage("There are too many players registered on the event.");
+ 			return false;
+@@ -1059,6 +1166,7 @@
+ 	private void manageForfeit()
+ 	{
+ 		TEAM_FORFEIT = true;
++		L2HUB_LATE_UNTIL = 0; // L2Hub
+ 		cancelQuestTimer("10", null, null);
+ 		cancelQuestTimer("9", null, null);
+ 		cancelQuestTimer("8", null, null);
+@@ -1188,6 +1296,8 @@
+ 	@Override
+ 	public boolean eventStop()
+ 	{
++		L2HUB_LATE_UNTIL = 0; // L2Hub
++		
+ 		// Despawn event manager.
+ 		MANAGER_NPC_INSTANCE.deleteMe();
+ 		
+diff --git a/dist/game/data/scripts/custom/L2HubPvpEvents/L2HubPvpEvents.java b/dist/game/data/scripts/custom/L2HubPvpEvents/L2HubPvpEvents.java
+--- a/dist/game/data/scripts/custom/L2HubPvpEvents/L2HubPvpEvents.java
++++ b/dist/game/data/scripts/custom/L2HubPvpEvents/L2HubPvpEvents.java
+@@ -21,11 +21,14 @@
+ import java.nio.file.Files;
+ import java.nio.file.Path;
+ import java.nio.file.Paths;
++import java.util.ArrayList;
+ import java.util.Collection;
++import java.util.List;
+ import java.util.Map;
+ import java.util.Properties;
+ import java.util.Set;
+ import java.util.concurrent.ConcurrentHashMap;
++import java.util.function.Predicate;
+ import java.util.logging.Logger;
+ 
+ import org.l2jmobius.commons.threads.ThreadPool;
+@@ -38,8 +41,10 @@
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
++import org.l2jmobius.gameserver.entity.item.holders.ItemHolder;
+ import org.l2jmobius.gameserver.managers.ScriptManager;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomEvents;
++import org.l2jmobius.gameserver.managers.phantom.PhantomLateSeat;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomManager;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomText;
+ import org.l2jmobius.gameserver.mechanics.script.Event;
+@@ -104,6 +109,11 @@
+ 	/** Самопроверка L2HUBPACK: охотники, которые изображают живых игроков. */
+ 	public static final Set<Player> TEST_LIVE = ConcurrentHashMap.newKeySet();
+ 
++	/** Опоздавший живой занимает место пешки на TvT и CtF, пока не началась вторая половина боя (docs/PHANTOMS.md, 4.235). */
++	private static final boolean LATE_JOIN = "true".equalsIgnoreCase(config().getProperty("PvpLateJoin", "False").trim());
++	/** Доля награды опоздавших: сколько боя застали. */
++	private static final Map<Integer, Double> LATE_SHARES = new ConcurrentHashMap<>();
++
+ 	private final boolean _onlyWithPlayers;
+ 
+ 	private L2HubPvpEvents(Properties config)
+@@ -343,6 +353,74 @@
+ 		return registered.stream().filter(L2HubPvpEvents::live).count();
+ 	}
+ 
++	/**
++	 * @param millis сколько ещё длится первая половина боя вместе с ожиданием
++	 * @return до какого времени живой может занять место пешки; 0 — выключено
++	 */
++	public static long lateUntil(long millis)
++	{
++		return LATE_JOIN ? System.currentTimeMillis() + millis : 0;
++	}
++
++	/**
++	 * Чьё место займёт опоздавший ({@link PhantomLateSeat}).
++	 * @param busy пешка занята: несёт флаг
++	 * @return пешка или null
++	 */
++	public static Player latePawn(Set<Player> blue, Set<Player> red, Map<Player, Integer> scores, int blueScore, int redScore, Player player, int gap, Predicate<Player> busy)
++	{
++		final List<PhantomLateSeat.Seat> seats = new ArrayList<>();
++		for (int team = 0; team < 2; team++)
++		{
++			for (Player other : team == 0 ? blue : red)
++			{
++				seats.add(new PhantomLateSeat.Seat(other.getObjectId(), team, other.getLevel(), scores.getOrDefault(other, 0), live(other), busy.test(other) || other.isTeleporting()));
++			}
++		}
++		final int id = PhantomLateSeat.pick(seats, new int[]
++		{
++			blueScore,
++			redScore
++		}, player.getLevel(), gap);
++		for (Set<Player> team : List.of(blue, red))
++		{
++			for (Player other : team)
++			{
++				if (other.getObjectId() == id)
++				{
++					return other;
++				}
++			}
++		}
++		return null;
++	}
++
++	/**
++	 * Опоздавшему — награда за ту часть боя, которую он застал.
++	 * @param left до конца боя, мс
++	 * @param minutes весь бой
++	 */
++	public static void lateShare(Player player, long left, int minutes)
++	{
++		LATE_SHARES.put(player.getObjectId(), PhantomLateSeat.share(left, minutes * 60000L));
++	}
++
++	/** Приз команде-победителю: опоздавшему — та же доля. */
++	public static ItemHolder latePrize(Player player, ItemHolder prize)
++	{
++		final double share = LATE_SHARES.getOrDefault(player.getObjectId(), 1.0);
++		return share >= 1 ? prize : new ItemHolder(prize.getId(), Math.max(1, (long) (prize.getCount() * share)));
++	}
++
++	/** Бой начинается: доли прошлых опозданий, в том числе на другом ивенте, забыть. */
++	public static void lateReset(Set<Player> participants)
++	{
++		for (Player player : participants)
++		{
++			LATE_SHARES.remove(player.getObjectId());
++		}
++	}
++
+ 	private static boolean live(Player player)
+ 	{
+ 		return !PhantomManager.getInstance().isPhantom(player) || TEST_LIVE.contains(player);
+@@ -640,7 +718,8 @@
+ 			}
+ 			final boolean winner = winners.contains(player);
+ 			final int level = player.getLevel();
+-			final double units = rewards.units(minutes, winner);
++			final double share = LATE_SHARES.getOrDefault(player.getObjectId(), 1.0);
++			final double units = rewards.units(minutes, winner) * share;
+ 			final long adena = rewardAdena(level, units);
+ 			player.addAdena(ItemProcessType.REWARD, adena, player, true);
+ 			if (!live(player))
+@@ -663,7 +742,7 @@
+ 					player.addItem(ItemProcessType.REWARD, weapon, 1, player, true);
+ 				}
+ 			}
+-			final int medals = rewards.medalCount(minutes, winner);
++			final int medals = (int) Math.round(rewards.medalCount(minutes, winner) * share);
+ 			// L2Hub x10: награда за бой — сразу коины в кошелёк, без медалей (у x10 две валюты: коины и жетоны стиля).
+ 			if ((medals > 0) && org.l2jmobius.gameserver.managers.world.X10World.enabled())
+ 			{
+diff --git a/dist/game/data/scripts/handlers/items/ItemSkillsTemplate.java b/dist/game/data/scripts/handlers/items/ItemSkillsTemplate.java
+--- a/dist/game/data/scripts/handlers/items/ItemSkillsTemplate.java
++++ b/dist/game/data/scripts/handlers/items/ItemSkillsTemplate.java
+@@ -41,8 +41,8 @@
+ 		}
+ 		
+ 		// На PvE x10 разрешены банки; остальные предметы и PvP-ивенты сохраняют запрет.
+-		if (playable.isOnEvent() && !((item.isPotion() || item.isElixir())
+-			&& org.l2jmobius.gameserver.managers.world.X10World.inPveEvent(playable.asPlayer())))
++		if ((playable.isOnEvent() || org.l2jmobius.gameserver.managers.world.X10World.hungry(playable.asPlayer())) && !((item.isPotion() || item.isElixir())
++			&& org.l2jmobius.gameserver.managers.world.X10World.eventPotion(playable.asPlayer(), item)))
+ 		{
+ 			playable.sendPacket(ActionFailed.STATIC_PACKET);
+ 			return false;
+diff --git a/java/org/l2jmobius/gameserver/entity/itemcontainer/PlayerInventory.java b/java/org/l2jmobius/gameserver/entity/itemcontainer/PlayerInventory.java
+--- a/java/org/l2jmobius/gameserver/entity/itemcontainer/PlayerInventory.java
++++ b/java/org/l2jmobius/gameserver/entity/itemcontainer/PlayerInventory.java
+@@ -1179,7 +1179,8 @@
+ 	 */
+ 	public boolean canManipulateWithItemId(int itemId)
+ 	{
+-		return ((_blockMode != 0) || !ArrayUtil.contains(_blockItems, itemId)) && ((_blockMode != 1) || ArrayUtil.contains(_blockItems, itemId));
++		// L2Hub: на голодных играх свои вещи только лежат в сумке (docs/PHANTOMS.md, 4.235).
++		return org.l2jmobius.gameserver.managers.world.X10World.mayHandle(_owner, itemId) && ((_blockMode != 0) || !ArrayUtil.contains(_blockItems, itemId)) && ((_blockMode != 1) || ArrayUtil.contains(_blockItems, itemId));
+ 	}
+ 	
+ 	@Override

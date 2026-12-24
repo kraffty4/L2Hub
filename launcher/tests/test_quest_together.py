@@ -46,7 +46,7 @@ class QuestTogetherTest(unittest.TestCase):
         speech = (CORE / "PhantomSpeech.java").read_text(encoding="utf8")
         src = (H5 / "PhantomQuestTogether.java").read_text(encoding="utf8")
         lines = [part for row in src.splitlines() if "_LINES = {" in row for part in row.split('"')[1::2]]
-        self.assertEqual(len(lines), 24)
+        self.assertEqual(len(lines), 26)
         for line in lines:
             self.assertIn(f'EN.put("{line}"', speech)
         text = (CORE / "PhantomText.java").read_text(encoding="utf8")
@@ -223,7 +223,7 @@ class PhantomHuntersConfig { static boolean HUNTER_QUEST_TOGETHER; }
 class Rnd { static final Random R=new Random(5); static int get(int n){return n==100?0:R.nextInt(n);} static int get(int a,int b){return a+R.nextInt(b-a+1);} }
 class WorldObject { int x,y,z; int getObjectId(){return 0;} int getX(){return x;} int getY(){return y;} int getZ(){return z;} double calculateDistance2D(WorldObject o){return Math.hypot(x-o.x,y-o.y);} }
 class Location extends WorldObject { Location(int a,int b,int c){x=a;y=b;z=c;} }
-class Npc extends WorldObject { final int id; Npc(int i,int a,int b){id=i;x=a;y=b;} int getId(){return id;} String getName(){return "Npc"+id;} boolean isSpawned(){return true;} }
+class Npc extends WorldObject { final int id; Npc(int i,int a,int b){id=i;x=a;y=b;} int getId(){return id;} String getName(){return "Npc"+id;} boolean isSpawned(){return true;} Location getLocation(){return new Location(x,y,0);} }
 class Monster extends Npc { double hp=100; Monster(int i){super(i,0,0);} int getObjectId(){return 5000;} boolean isDead(){return false;} double getCurrentHpPercent(){return hp;} }
 class Spawn { final Npc n; Spawn(Npc x){n=x;} Npc getLastSpawn(){return n;} }
 class SpawnTable { static SpawnTable getInstance(){return new SpawnTable();} Spawn getAnySpawn(int id){return id==31540?new Spawn(Check.klein):id==31271?new Spawn(Check.hilda):null;} }
@@ -250,7 +250,7 @@ class ScriptManager { static ScriptManager getInstance(){return new ScriptManage
 class PhantomGuildResume { static boolean broken; static QuestState load(Player p,Quest q) throws Exception{if(broken)throw new Exception("db");return q.getQuestState(p,true);} }
 class PhantomProfessionQuest { static final Pattern LINK=LINK_HERE
     static void talk(Quest q,Npc n,Player p){try{String res=q.onTalk(n,p);final Set<String> seen=new HashSet<>();while(res!=null&&(res.endsWith(".htm")||res.endsWith(".html"))){final Matcher m=LINK.matcher(Files.readString(Path.of("FOLDER_HERE",res)));String next=null;while(m.find()&&next==null)if(m.group(1).equals(q.getName())&&seen.add(m.group(2).strip()))next=m.group(2).strip();if(next==null)return;res=q.onEvent(next,n,p);}}catch(java.io.IOException e){throw new AssertionError(e);}} }
-class PhantomHunterManager { static int fees; static PhantomHunterManager getInstance(){return new PhantomHunterManager();} boolean isHunter(Player p){return p.getName().equals("Pine");} boolean acceptsInvite(Object t,Player p){return true;} static void payTeleportFee(Player p){fees++;} }
+class PhantomHunterManager { static int fees; static PhantomHunterManager getInstance(){return new PhantomHunterManager();} boolean isHunter(Player p){return p.getName().equals("Pine");} boolean acceptsInvite(Object t,Player p){return true;} static boolean broke; static boolean payTrip(Player p,Location to){if(broke)return false;fees++;return true;} }
 class PhantomManager { static PhantomManager getInstance(){return new PhantomManager();} boolean isSecret(Player p){return false;} } class PhantomData { static PhantomData getInstance(){return new PhantomData();} Object getTemplate(String n){return n;} }
 class PhantomCompanionManager { static PhantomCompanionManager getInstance(){return new PhantomCompanionManager();} static Player other; boolean isOwner(Player p,Object t){return p!=other;} void onInvited(Player a,Player b,Object t){a.party=b.party=new Party();} static void calmDown(Player p){p.target=null;} }
 class PhantomClanInvite { static boolean waits; static PhantomClanInvite getInstance(){return new PhantomClanInvite();} boolean pending(Player p){return waits;} }

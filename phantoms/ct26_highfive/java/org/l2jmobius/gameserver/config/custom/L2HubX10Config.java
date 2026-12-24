@@ -22,6 +22,8 @@ public final class L2HubX10Config
 	public static EventOptions FARM_EVENT;
 	public static EventOptions DEFENCE_EVENT;
 	public static EventOptions HUNT_EVENT;
+	public static EventOptions SURVIVAL_EVENT;
+	public static EventOptions HUNGER_EVENT;
 	public static int START_GAP;
 	public static int REGISTRATION;
 	public static int ACTIVITY;
@@ -78,6 +80,27 @@ public final class L2HubX10Config
 	public static int HUNT_BONUS_CAP;
 	public static boolean HUNT_RETREAT;
 	public static int HUNT_RETREAT_PERCENT;
+	/** Бафы живого после любого ивента те же, что до него. */
+	public static boolean KEEP_BUFFS;
+	/** Предел награды новых ивентов: сколько обычных мобов за минуту участия. */
+	public static double EVENT_MOBS_PER_MINUTE;
+	public static int SURVIVAL_WAVES;
+	public static int SURVIVAL_FIRST;
+	public static int SURVIVAL_GROWTH;
+	public static int SURVIVAL_CAP;
+	public static int SURVIVAL_LEVEL_OFFSET;
+	public static int SURVIVAL_HP_PERCENT;
+	public static int SURVIVAL_HP_GROWTH;
+	public static int SURVIVAL_ATTACK_GROWTH;
+	public static int SURVIVAL_BOSS_EVERY;
+	public static double SURVIVAL_BOSS_HP;
+	public static double SURVIVAL_BOSS_ATTACK;
+	public static int SURVIVAL_PAUSE;
+	public static int SURVIVAL_CHOICE;
+	public static int SURVIVAL_REWARD_PERCENT;
+	public static int HUNGER_ROOM;
+	public static double HUNGER_MOBS_PER_MINUTE;
+	public static int HUNGER_WINNER_FACTOR;
 
 	public static void load()
 	{
@@ -156,16 +179,43 @@ public final class L2HubX10Config
 		HUNT_BONUS_CAP = Math.clamp(config.getInt("HuntTargetBonusCap", 25), 0, 100000);
 		HUNT_RETREAT = config.getBoolean("HuntRetreatEnabled", true);
 		HUNT_RETREAT_PERCENT = Math.clamp(config.getInt("HuntRetreatHpPercent", 35), 1, 90);
+		KEEP_BUFFS = config.getBoolean("EventKeepBuffs", false);
+		EVENT_MOBS_PER_MINUTE = Math.clamp(config.getDouble("EventMobsPerMinute", 2), 0, 100);
+		SURVIVAL_EVENT = event(config, "Survival", false, 240, 30, 15, false);
+		SURVIVAL_WAVES = Math.clamp(config.getInt("SurvivalWaveCount", 40), 1, 100);
+		SURVIVAL_FIRST = Math.clamp(config.getInt("SurvivalFirstWaveSize", 6), 1, 50);
+		SURVIVAL_GROWTH = Math.clamp(config.getInt("SurvivalWaveGrowth", 1), 0, 10);
+		SURVIVAL_CAP = Math.clamp(config.getInt("SurvivalWaveCap", 20), 1, 60);
+		SURVIVAL_LEVEL_OFFSET = Math.clamp(config.getInt("SurvivalLevelOffset", 5), 0, 40);
+		SURVIVAL_HP_PERCENT = Math.clamp(config.getInt("SurvivalHpPercent", 50), 5, 1000);
+		SURVIVAL_HP_GROWTH = Math.clamp(config.getInt("SurvivalHpGrowthPercent", 10), 0, 200);
+		SURVIVAL_ATTACK_GROWTH = Math.clamp(config.getInt("SurvivalAttackGrowthPercent", 10), 0, 200);
+		SURVIVAL_BOSS_EVERY = Math.clamp(config.getInt("SurvivalBossEvery", 5), 2, 20);
+		SURVIVAL_BOSS_HP = Math.clamp(config.getDouble("SurvivalBossHpMultiplier", 4), 1, 50);
+		SURVIVAL_BOSS_ATTACK = Math.clamp(config.getDouble("SurvivalBossAttackMultiplier", 2), 1, 10);
+		SURVIVAL_PAUSE = Math.clamp(config.getInt("SurvivalWavePauseSeconds", 8), 3, 60);
+		SURVIVAL_CHOICE = Math.clamp(config.getInt("SurvivalChoiceSeconds", 15), 5, 60);
+		SURVIVAL_REWARD_PERCENT = Math.clamp(config.getInt("SurvivalRewardPercent", 100), 0, 1000);
+		HUNGER_EVENT = event(config, "Hunger", false, 240, 90, 10, false);
+		HUNGER_ROOM = Math.clamp(config.getInt("HungerRoomSize", 16), 4, 36);
+		HUNGER_MOBS_PER_MINUTE = Math.clamp(config.getDouble("HungerMobsPerMinute", 1), 0, 100);
+		HUNGER_WINNER_FACTOR = Math.clamp(config.getInt("HungerWinnerFactor", 2), 1, 10);
 	}
 
 	private static EventOptions event(ConfigReader config, String prefix, int interval, int delay)
 	{
-		return new EventOptions(config.getBoolean(prefix + "Enabled", true),
+		return event(config, prefix, true, interval, delay, EVENT_MINUTES, true);
+	}
+
+	/** @param coins ивент платит коинами x10; без них ключей в файле нет, и читать нечего */
+	private static EventOptions event(ConfigReader config, String prefix, boolean enabled, int interval, int delay, int minutes, boolean coins)
+	{
+		return new EventOptions(config.getBoolean(prefix + "Enabled", enabled),
 			Math.clamp(config.getInt(prefix + "IntervalMinutes", interval), 5, 10080),
 			Math.clamp(config.getInt(prefix + "FirstDelayMinutes", delay), 1, 10080),
-			Math.clamp(config.getInt(prefix + "Minutes", EVENT_MINUTES), 1, 30),
-			Math.clamp(config.getInt(prefix + "Coins", EVENT_COINS), 0, 100000),
-			Math.clamp(config.getInt(prefix + "StyleReward", 1), 0, 1000));
+			Math.clamp(config.getInt(prefix + "Minutes", minutes), 1, 30),
+			coins ? Math.clamp(config.getInt(prefix + "Coins", EVENT_COINS), 0, 100000) : 0,
+			coins ? Math.clamp(config.getInt(prefix + "StyleReward", 1), 0, 1000) : 0);
 	}
 
 	private L2HubX10Config()

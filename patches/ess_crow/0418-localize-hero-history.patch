@@ -1,0 +1,345 @@
+diff --git a/dist/game/data/lang/ru/HeroClassNames.properties b/dist/game/data/lang/ru/HeroClassNames.properties
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/HeroClassNames.properties
+@@ -0,0 +1,147 @@
++0=Воин
++1=Воитель
++2=Гладиатор
++3=Копейщик
++4=Рыцарь
++5=Паладин
++6=Мститель
++7=Разбойник
++8=Искатель Сокровищ
++9=Стрелок
++10=Мистик
++11=Маг
++12=Властитель Огня
++13=Некромант
++14=Колдун
++15=Клерик
++16=Епископ
++17=Проповедник
++18=Светлый Воин
++19=Светлый Рыцарь
++20=Рыцарь Евы
++21=Менестрель
++22=Разведчик
++23=Следопыт
++24=Серебряный Рейнджер
++25=Светлый Мистик
++26=Светлый Маг
++27=Певец Заклинаний
++28=Последователь Стихий
++29=Оракул Евы
++30=Мудрец Евы
++31=Темный Воин
++32=Темный Рыцарь
++33=Рыцарь Шилен
++34=Танцор Смерти
++35=Ассасин
++36=Странник Бездны
++37=Призрачный Рейнджер
++38=Темный Мистик
++39=Темный Маг
++40=Заклинатель Ветра
++41=Последователь Тьмы
++42=Оракул Шилен
++43=Мудрец Шилен
++44=Боец
++45=Налетчик
++46=Разрушитель
++47=Монах
++48=Отшельник
++49=Адепт
++50=Шаман
++51=Верховный Шаман
++52=Вестник Войны
++53=Подмастерье
++54=Собиратель
++55=Охотник за Наградой
++56=Ремесленник
++57=Кузнец
++88=Дуэлист
++89=Полководец
++90=Рыцарь Феникса
++91=Рыцарь Ада
++92=Снайпер
++93=Авантюрист
++94=Архимаг
++95=Пожиратель Душ
++96=Чернокнижник
++97=Кардинал
++98=Апостол
++99=Храмовник Евы
++100=Виртуоз
++101=Странник Ветра
++102=Страж Лунного Света
++103=Магистр Магии
++104=Мастер Стихий
++105=Жрец Евы
++106=Храмовник Шилен
++107=Призрачный Танцор
++108=Призрачный Охотник
++109=Страж Теней
++110=Повелитель Бури
++111=Владыка Теней
++112=Жрец Шилен
++113=Титан
++114=Аватар
++115=Деспот
++116=Глас Судьбы
++117=Кладоискатель
++118=Мастер
++125=Солдат
++126=Надзиратель
++127=Берсерк
++130=Крылатый Рейнджер
++131=Каратель
++134=Диверсант
++192=Грешник
++193=Искатель Душ
++194=Палач
++195=Инквизитор
++196=Странник Смерти (человек)
++197=Клинок Смерти (человек)
++198=Вестник Смерти (человек)
++199=Рыцарь Смерти (человек)
++200=Странник Смерти (эльф)
++201=Клинок Смерти (эльф)
++202=Вестник Смерти (эльф)
++203=Рыцарь Смерти (эльф)
++204=Странник Смерти (тёмный эльф)
++205=Клинок Смерти (тёмный эльф)
++206=Вестник Смерти (тёмный эльф)
++207=Рыцарь Смерти (тёмный эльф)
++208=Сильфид
++209=Вольный Стрелок
++210=Свободный Охотник
++211=Мастер Стрельбы
++217=Копьеносец Орков
++218=Наездник
++219=Кавалерист
++220=Всадник Авангарда
++221=Ассасин (человек)
++222=Ассасин (человек, 1-я проф.)
++223=Ассасин (человек, 2-я проф.)
++224=Ассасин (человек, 3-я проф.)
++225=Ассасин (тёмный эльф)
++226=Ассасин (тёмный эльф, 1-я проф.)
++227=Ассасин (тёмный эльф, 2-я проф.)
++228=Ассасин (тёмный эльф, 3-я проф.)
++236=Повелитель Стихий
++237=Повелитель Стихий (1-я проф.)
++238=Повелитель Стихий (2-я проф.)
++239=Повелитель Стихий (3-я проф.)
++240=Божественный Храмовник
++241=Божественный Храмовник (1-я проф.)
++242=Божественный Храмовник (2-я проф.)
++243=Божественный Храмовник (3-я проф.)
++247=Варг
++248=Варг (1-я проф.)
++249=Варг (2-я проф.)
++250=Варг (3-я проф.)
++251=Кровавая Роза
++252=Кровавая Роза (1-я проф.)
++253=Кровавая Роза (2-я проф.)
++254=Кровавая Роза (3-я проф.)
++260=Асигару
++261=Хатамото
++262=Ронин
++263=Самурай
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/ClientNpcNames.java b/java/org/l2jmobius/gameserver/entity/actor/ClientNpcNames.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/ClientNpcNames.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/ClientNpcNames.java
+@@ -34,7 +34,7 @@
+ 	private static final Logger LOGGER = Logger.getLogger(ClientNpcNames.class.getName());
+ 	private static final Properties NAMES = load();
+ 
+-	static String get(int id, String fallback)
++	public static String get(int id, String fallback)
+ 	{
+ 		return NAMES.getProperty("npc." + id, fallback);
+ 	}
+diff --git a/java/org/l2jmobius/gameserver/mechanics/olympiad/Hero.java b/java/org/l2jmobius/gameserver/mechanics/olympiad/Hero.java
+--- a/java/org/l2jmobius/gameserver/mechanics/olympiad/Hero.java
++++ b/java/org/l2jmobius/gameserver/mechanics/olympiad/Hero.java
+@@ -16,6 +16,10 @@
+  */
+ package org.l2jmobius.gameserver.mechanics.olympiad;
+ 
++import java.io.IOException;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
++import java.nio.file.Path;
+ import java.sql.Connection;
+ import java.sql.PreparedStatement;
+ import java.sql.ResultSet;
+@@ -30,6 +34,8 @@
+ import java.util.List;
+ import java.util.Map;
+ import java.util.Map.Entry;
++import java.util.Locale;
++import java.util.Properties;
+ import java.util.concurrent.ConcurrentHashMap;
+ import java.util.logging.Logger;
+ 
+@@ -42,6 +48,7 @@
+ import org.l2jmobius.gameserver.data.xml.ClassListData;
+ import org.l2jmobius.gameserver.data.xml.NpcData;
+ import org.l2jmobius.gameserver.entity.World;
++import org.l2jmobius.gameserver.entity.actor.ClientNpcNames;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.actor.templates.NpcTemplate;
+ import org.l2jmobius.gameserver.entity.clan.Clan;
+@@ -67,6 +74,23 @@
+ public class Hero
+ {
+ 	private static final Logger LOGGER = Logger.getLogger(Hero.class.getName());
++	private static final Properties RUSSIAN_CLASS_NAMES = loadRussianClassNames();
++	private static final Map<String, String> RUSSIAN_CASTLES = Map.of("gludio", "Глудио", "dion", "Дион", "giran", "Гиран", "oren", "Орен", "aden", "Аден", "innadril", "Иннадрил", "goddard", "Годдард", "rune", "Руна", "schuttgart", "Шутгарт");
++
++	private static Properties loadRussianClassNames()
++	{
++		final Properties names = new Properties();
++		try (var reader = Files.newBufferedReader(Path.of("data/lang/ru/HeroClassNames.properties"), StandardCharsets.UTF_8))
++		{
++			names.load(reader);
++		}
++		catch (IOException e)
++		{
++			LOGGER.warning("Hero System: Cannot load Russian class names: " + e.getMessage());
++		}
++		return names;
++	}
++
+ 	
+ 	private static final DateTimeFormatter DIARY_DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH");
+ 	private static final DateTimeFormatter FIGHT_DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+@@ -252,11 +276,13 @@
+ 						if (template != null)
+ 						{
+ 							diaryEntry.set("action", template.getName() + " was defeated");
++							diaryEntry.set("actionRu", "Повержен рейдовый босс " + ClientNpcNames.get(param, template.getName()));
+ 						}
+ 					}
+ 					else if (action == ACTION_HERO_GAINED)
+ 					{
+ 						diaryEntry.set("action", "Gained Hero status");
++						diaryEntry.set("actionRu", "Получен статус Героя");
+ 					}
+ 					else if (action == ACTION_CASTLE_TAKEN)
+ 					{
+@@ -264,6 +290,7 @@
+ 						if (castle != null)
+ 						{
+ 							diaryEntry.set("action", castle.getName() + " Castle was successfuly taken");
++							diaryEntry.set("actionRu", "Захвачен замок " + RUSSIAN_CASTLES.getOrDefault(castle.getName().toLowerCase(Locale.ROOT), castle.getName()));
+ 						}
+ 					}
+ 					
+@@ -333,6 +360,7 @@
+ 							final StatSet fight = new StatSet();
+ 							fight.set("oponent", name);
+ 							fight.set("oponentclass", cls);
++							fight.set("oponentclassRu", RUSSIAN_CLASS_NAMES.getProperty(String.valueOf(charTwoClass), cls));
+ 							fight.set("time", calcFightTime(time));
+ 							final String date = FIGHT_DATE_FORMAT.format(Instant.ofEpochMilli(start).atZone(ZoneId.systemDefault()));
+ 							fight.set("start", date);
+@@ -366,6 +394,7 @@
+ 							final StatSet fight = new StatSet();
+ 							fight.set("oponent", name);
+ 							fight.set("oponentclass", cls);
++							fight.set("oponentclassRu", RUSSIAN_CLASS_NAMES.getProperty(String.valueOf(charOneClass), cls));
+ 							fight.set("time", calcFightTime(time));
+ 							final String date = FIGHT_DATE_FORMAT.format(Instant.ofEpochMilli(start).atZone(ZoneId.systemDefault()));
+ 							fight.set("start", date);
+@@ -440,6 +469,7 @@
+ 	
+ 	public void showHeroDiary(Player player, int heroclass, int charid, int page)
+ 	{
++		final boolean ru = "data/lang/ru/".equals(player.getHtmlPrefix());
+ 		final int perpage = 10;
+ 		final List<StatSet> mainList = HERO_DIARY.get(charid);
+ 		if (mainList != null)
+@@ -477,7 +507,7 @@
+ 							fList.append("<table width=270>");
+ 						}
+ 						fList.append("<tr><td width=270><font color=\"LEVEL\">" + diaryEntry.getString("date") + ":xx</font></td></tr>");
+-						fList.append("<tr><td width=270>" + diaryEntry.getString("action", "") + "</td></tr>");
++						fList.append("<tr><td width=270>" + (ru ? diaryEntry.getString("actionRu", diaryEntry.getString("action", "")) : diaryEntry.getString("action", "")) + "</td></tr>");
+ 						fList.append("<tr><td>&nbsp;</td></tr></table>");
+ 						fList.append("</td></tr>");
+ 						color = !color;
+@@ -490,7 +520,7 @@
+ 					
+ 					if (breakat < (list.size() - 1))
+ 					{
+-						diaryReply.replace("%buttprev%", "<button value=\"Prev\" action=\"bypass _diary?class=" + heroclass + "&page=" + (page + 1) + "\" width=60 height=25 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\">");
++						diaryReply.replace("%buttprev%", "<button value=\"" + (ru ? "Пред." : "Prev") + "\" action=\"bypass _diary?class=" + heroclass + "&page=" + (page + 1) + "\" width=60 height=25 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\">");
+ 					}
+ 					else
+ 					{
+@@ -499,7 +529,7 @@
+ 					
+ 					if (page > 1)
+ 					{
+-						diaryReply.replace("%buttnext%", "<button value=\"Next\" action=\"bypass _diary?class=" + heroclass + "&page=" + (page - 1) + "\" width=60 height=25 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\">");
++						diaryReply.replace("%buttnext%", "<button value=\"" + (ru ? "След." : "Next") + "\" action=\"bypass _diary?class=" + heroclass + "&page=" + (page - 1) + "\" width=60 height=25 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\">");
+ 					}
+ 					else
+ 					{
+@@ -522,6 +552,7 @@
+ 	
+ 	public void showHeroFights(Player player, int heroclass, int charid, int page)
+ 	{
++		final boolean ru = "data/lang/ru/".equals(player.getHtmlPrefix());
+ 		final int perpage = 20;
+ 		int win = 0;
+ 		int loss = 0;
+@@ -563,8 +594,8 @@
+ 						{
+ 							fList.append("<table width=270>");
+ 						}
+-						fList.append("<tr><td width=220><font color=\"LEVEL\">" + fight.getString("start") + "</font>&nbsp;&nbsp;" + fight.getString("result") + "</td><td width=50 align=right>" + (fight.getInt("classed") > 0 ? "<font color=\"FFFF99\">cls</font>" : "<font color=\"999999\">non-cls<font>") + "</td></tr>");
+-						fList.append("<tr><td width=220>vs " + fight.getString("oponent") + " (" + fight.getString("oponentclass") + ")</td><td width=50 align=right>(" + fight.getString("time") + ")</td></tr>");
++						fList.append("<tr><td width=220><font color=\"LEVEL\">" + fight.getString("start") + "</font>&nbsp;&nbsp;" + (ru ? fight.getString("result").replace(">victory<", ">победа<").replace(">loss<", ">поражение<").replace(">draw<", ">ничья<") : fight.getString("result")) + "</td><td width=50 align=right>" + (fight.getInt("classed") > 0 ? "<font color=\"FFFF99\">" + (ru ? "класс." : "cls") + "</font>" : "<font color=\"999999\">" + (ru ? "откр." : "non-cls") + "</font>") + "</td></tr>");
++						fList.append("<tr><td width=220>" + (ru ? "против " : "vs ") + fight.getString("oponent") + " (" + (ru ? fight.getString("oponentclassRu", fight.getString("oponentclass")) : fight.getString("oponentclass")) + ")</td><td width=50 align=right>(" + fight.getString("time") + ")</td></tr>");
+ 						fList.append("<tr><td colspan=2>&nbsp;</td></tr></table>");
+ 						fList.append("</td></tr>");
+ 						color = !color;
+@@ -577,7 +608,7 @@
+ 					
+ 					if (breakat < (heroFights.size() - 1))
+ 					{
+-						fightReply.replace("%buttprev%", "<button value=\"Prev\" action=\"bypass _match?class=" + heroclass + "&page=" + (page + 1) + "\" width=60 height=25 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\">");
++						fightReply.replace("%buttprev%", "<button value=\"" + (ru ? "Пред." : "Prev") + "\" action=\"bypass _match?class=" + heroclass + "&page=" + (page + 1) + "\" width=60 height=25 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\">");
+ 					}
+ 					else
+ 					{
+@@ -586,7 +617,7 @@
+ 					
+ 					if (page > 1)
+ 					{
+-						fightReply.replace("%buttnext%", "<button value=\"Next\" action=\"bypass _match?class=" + heroclass + "&page=" + (page - 1) + "\" width=60 height=25 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\">");
++						fightReply.replace("%buttnext%", "<button value=\"" + (ru ? "След." : "Next") + "\" action=\"bypass _match?class=" + heroclass + "&page=" + (page - 1) + "\" width=60 height=25 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\">");
+ 					}
+ 					else
+ 					{
+@@ -814,6 +845,7 @@
+ 		final String date = DIARY_DATE_FORMAT.format(Instant.ofEpochMilli(System.currentTimeMillis()).atZone(ZoneId.systemDefault()));
+ 		diaryEntry.set("date", date);
+ 		diaryEntry.set("action", template.getName() + " was defeated");
++		diaryEntry.set("actionRu", "Повержен рейдовый босс " + ClientNpcNames.get(npcId, template.getName()));
+ 		
+ 		// Add to old list.
+ 		list.add(diaryEntry);
+@@ -835,6 +867,7 @@
+ 		final String date = DIARY_DATE_FORMAT.format(Instant.ofEpochMilli(System.currentTimeMillis()).atZone(ZoneId.systemDefault()));
+ 		diaryEntry.set("date", date);
+ 		diaryEntry.set("action", castle.getName() + " Castle was successfuly taken");
++		diaryEntry.set("actionRu", "Захвачен замок " + RUSSIAN_CASTLES.getOrDefault(castle.getName().toLowerCase(Locale.ROOT), castle.getName()));
+ 		
+ 		// Add to old list.
+ 		list.add(diaryEntry);

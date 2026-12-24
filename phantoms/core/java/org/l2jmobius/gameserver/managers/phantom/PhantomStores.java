@@ -14,6 +14,7 @@ import java.util.logging.Logger;
 import org.l2jmobius.commons.network.buffer.WriteBuffer;
 import org.l2jmobius.commons.network.pool.ResourcePool;
 import org.l2jmobius.commons.util.Rnd;
+import org.l2jmobius.gameserver.data.SpawnTable;
 import org.l2jmobius.gameserver.data.xml.ItemData;
 import org.l2jmobius.gameserver.data.xml.NpcData;
 import org.l2jmobius.gameserver.entity.World;
@@ -22,6 +23,7 @@ import org.l2jmobius.gameserver.entity.actor.Npc;
 import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.actor.enums.player.PrivateStoreType;
 import org.l2jmobius.gameserver.entity.item.ItemTemplate;
+import org.l2jmobius.gameserver.entity.spawns.Spawn;
 import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
 import org.l2jmobius.gameserver.entity.item.instance.Item;
 import org.l2jmobius.gameserver.network.GameClient;
@@ -404,6 +406,24 @@ public final class PhantomStores
 			}
 		}
 		return offers;
+	}
+
+	/** Фейки с лавкой, что сейчас стоят в мире: среди {@code World.getPlayers()} их нет, а видимость кончается своим городом. */
+	static List<Npc> keepers()
+	{
+		final List<Npc> keepers = new ArrayList<>();
+		for (int npcId : STORES.keySet())
+		{
+			for (Spawn spawn : SpawnTable.getInstance().getSpawns(npcId))
+			{
+				final Npc npc = spawn.getLastSpawn();
+				if ((npc != null) && npc.isSpawned())
+				{
+					keepers.add(npc);
+				}
+			}
+		}
+		return keepers;
 	}
 
 	/** Остаток из той же лавки, что открывается щелчком. Скупка ограничена остатком заявки. */

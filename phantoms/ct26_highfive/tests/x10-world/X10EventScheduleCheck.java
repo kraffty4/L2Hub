@@ -50,7 +50,7 @@ public final class X10EventScheduleCheck
 		for (int i = 0; i < 30; i++)
 		{
 			var next = plan.next(now);
-			check(next.kind() == Kind.values()[i % 3]);
+			check(next.kind() == Kind.values()[i % Kind.values().length]);
 			check(next.seconds() >= now + (i == 0 ? 300 : 900));
 			now = next.seconds();
 			plan.start(next.kind(), now, false);
@@ -69,6 +69,13 @@ public final class X10EventScheduleCheck
 		specs.put(Kind.FARM, new X10EventSchedule.Spec(true, 180, 60, 20));
 		plan = new X10EventSchedule(specs, 60, 5, 4000, saved);
 		check(plan.nextFor(Kind.FARM, 4000) == 7600);
+		// Строка прежней версии знает три формата: их отсчёт продолжается, у новых начинается.
+		specs = defaults();
+		specs.put(Kind.SURVIVAL, new X10EventSchedule.Spec(true, 240, 30, 15));
+		plan = new X10EventSchedule(specs, 60, 5, 4000, "1|-1|0|true,120,60,9000|true,240,120,7200|true,240,240,14400");
+		check(plan.nextFor(Kind.SURVIVAL, 4000) == 5800);
+		check(plan.encode().contains("|true,240,120,7200|") && plan.encode().split("\\|").length == 3 + Kind.values().length);
+		check(plan.nextFor(Kind.HUNGER, 4000) == -1);
 		// Тестовый старт не заменяет запланированный срок, но соблюдает отдых после боя.
 		plan = new X10EventSchedule(defaults(), 60, 5, 0, "");
 		var test = plan.afterTest(Kind.HUNT, 30);

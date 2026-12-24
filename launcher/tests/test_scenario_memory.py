@@ -347,6 +347,9 @@ class PhantomRaid {
     static PhantomRaid getInstance(){return new PhantomRaid();}
     Object raidOf(Player p){return null;}
 }
+class PhantomRoles {
+    static int inviteGap(Player hunter, Player player, int usual){return usual;}
+}
 class PhantomEvents {
     static PhantomEvents getInstance(){return new PhantomEvents();}
     boolean isBusy(Player p){return false;}

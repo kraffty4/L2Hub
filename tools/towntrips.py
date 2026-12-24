@@ -101,8 +101,12 @@ def measure(lines, start=None, seconds=3600, hunters=None):
         elif name in current:
             if msg.startswith(("opens a store in ", "opens a buy store in ")):
                 current[name]["store"] = True
+            elif msg.startswith("leaves town for "):
+                # HunterTownRoads: на прежний спот, а ногами или от гейткипера — скажет следующая строка.
+                current[name]["home"] = True
             elif msg.startswith(("teleports back to ", "walks back to ", "walks to ", "runs to gatekeeper ", "was killed by ")):
-                current.pop(name)["return"] = msg.startswith("teleports back to ")
+                visit = current.pop(name)
+                visit["return"] = msg.startswith("teleports back to ") or (visit.pop("home", False) and msg.startswith("runs to gatekeeper "))
     if start is None or last is None or last < start:
         raise ValueError("Не найдено начало окна. Укажите --start по времени журнала.")
     complete = last >= start + timedelta(seconds=seconds)

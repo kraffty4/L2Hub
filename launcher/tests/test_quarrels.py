@@ -35,7 +35,7 @@ class QuarrelsTest(unittest.TestCase):
             "Relations": ["PhantomQuarrels.getInstance().start()", "PhantomRivals.getInstance().start()", "PhantomQuarrels.getInstance().onRecord(hunter, player, kind)",
                           "PhantomRivals.getInstance().onRecord(hunter, player, kind)", "PhantomQuarrels.getInstance().json(sb, hunter, player)", "PhantomRivals.getInstance().json(sb, hunter, player)"],
             "Moments": ["PhantomQuarrels.getInstance().about(complainer, looter, Kind.LOOT_FIGHT, what, worth)", "PhantomQuarrels.turns(player.getParty())"],
-            "HunterParty": ["PhantomQuarrels.getInstance().bars(hunter, other)", "PhantomQuarrels.getInstance().bars(asker, other)", "turn ? PartyDistributionType.BY_TURN : null"],
+            "HunterParty": ["PhantomQuarrels.getInstance().bars(hunter, other)", "PhantomQuarrels.getInstance().bars(asker, other)", "turn ? PartyDistributionType.BY_TURN : PartyDistributionType.RANDOM"],
             "HunterManager": ["PhantomQuarrels.getInstance().bars(player, shouter)", "(raid && PhantomQuarrels.getInstance().byTurn(player, shouter))",
                               "PhantomRivals.getInstance().contest(player, enemy, PhantomRivalModel.Contest.PVP)"],
             "CompanionManager": ["PhantomQuarrels.getInstance().inviteTerms(requestor, phantom, type)"],
@@ -535,6 +535,7 @@ class PhantomChat {static PhantomChat getInstance(){return new PhantomChat();}vo
 class PhantomFavors {static PhantomFavors getInstance(){return new PhantomFavors();}void onSold(Player h,Player p){}}
 class PhantomRelations {enum Kind{GIFTED}static PhantomRelations getInstance(){return new PhantomRelations();}void record(Player h,Player p,Kind k){}}
 class PhantomClanTrials{static PhantomClanTrials getInstance(){return new PhantomClanTrials();}void onDeal(Player p,int item,long paid){}}
+class PhantomOutcast{static PhantomOutcast getInstance(){return new PhantomOutcast();}static boolean child(Player p){return false;}void gift(Player h,Player p,long adena){}}
 class PhantomQuarrels {
     record Result(String note,String line){}static boolean on;static long rest,got;static PhantomQuarrels getInstance(){return new PhantomQuarrels();}
     boolean compensation(Player h,Player p){return on;}String counts(Player h,Player p,long v){return "в счёт "+v;}boolean generous(Player h,Player p,long v){return on&&v>rest*5/4;}

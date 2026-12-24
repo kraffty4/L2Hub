@@ -31,6 +31,7 @@ public class PhantomHuntersConfig
 	public static volatile boolean HUNTER_SAVE_COMMIT_LATER;
 	public static volatile boolean HUNTER_PATH_STATES;
 	public static volatile boolean HUNTER_ROUTE_MEMORY;
+	public static volatile boolean HUNTER_TOWN_ROADS;
 	public static boolean DAILY_RHYTHM;
 	public static int DAILY_RHYTHM_STRENGTH;
 	public static int DAILY_RHYTHM_SHIFT;
@@ -58,9 +59,23 @@ public class PhantomHuntersConfig
 	public static int HUNTER_LEGEND_RUMOR_DAYS;
 	public static boolean HUNTER_HERALD;
 	public static int HUNTER_HERALD_DAYS;
+	public static boolean HUNTER_NEW_YEAR;
+	public static boolean HUNTER_TROUBLE_LOG;
 	public static boolean HUNTER_TRADITIONS;
 	public static int HUNTER_TRADITIONS_MAX;
 	public static int HUNTER_TRADITION_BUDGET;
+	public static volatile boolean CARAVAN_ENABLED;
+	public static volatile int CARAVAN_GATHER_MINUTES;
+	public static volatile int CARAVAN_MINUTES;
+	public static volatile int CARAVAN_IDLE_MINUTES;
+	public static volatile int CARAVAN_GUARDS;
+	public static volatile int CARAVAN_AMBUSHES;
+	public static volatile int CARAVAN_ROBBER_CHANCE;
+	public static volatile int CARAVAN_ROBBERS;
+	public static volatile int CARAVAN_GUARD_SHARE;
+	public static volatile int CARAVAN_LOOT_PERCENT;
+	public static volatile double CARAVAN_MOBS_PER_MINUTE;
+	public static volatile long CARAVAN_CARGO_ADENA;
 	public static boolean HUNTER_ABSENCES;
 	public static int HUNTER_ABSENCE_CHANCE;
 	public static int HUNTER_ABSENCE_DAYS_MIN;
@@ -75,6 +90,10 @@ public class PhantomHuntersConfig
 	public static int HUNTER_MOMENT_GAP_MINUTES;
 	public static boolean PETITION_ANSWER;
 	public static boolean HUNTER_HARD_SPOTS;
+	public static volatile boolean HUNTER_PACK_SPOTS;
+	public static volatile boolean HUNTER_SPOT_LOAD;
+	public static boolean HUNTER_MAGE_RETREAT;
+	public static boolean HUNTER_AREA_SKILLS;
 	public static boolean HUNTER_REGULARS;
 	public static int HUNTER_REGULARS_SHARE;
 	public static int HUNTER_REGULARS_PLACES;
@@ -108,6 +127,12 @@ public class PhantomHuntersConfig
 	public static volatile boolean HUNTER_MARKET_DEALS;
 	public static volatile boolean HUNTER_REPUTE;
 	public static volatile boolean HUNTER_SERVICES;
+	public static volatile boolean HUNTER_HIRE_PLAYERS;
+	public static volatile boolean HUNTER_BUY_REQUESTS;
+	public static int HUNTER_BUY_REQUEST_HOURS;
+	public static volatile boolean HUNTER_PLAYER_CRAFTER;
+	public static volatile boolean HUNTER_MARKET_TOWNS;
+	public static volatile boolean HUNTER_REAL_FARES;
 	public static boolean HUNTER_WALLET;
 	public static boolean HUNTER_MARKET_GEAR;
 	// При несовместимой базе перечитывание ini не должно повторно включать сделки.
@@ -158,6 +183,8 @@ public class PhantomHuntersConfig
 	public static int[] HUNTER_RAID_INTERVAL;
 	public static int HUNTER_RAID_GATHER;
 	public static boolean HUNTER_RAID_ADMISSION;
+	/** Рейд добирает людей по ролям: танк и саппорт идут раньше прочих, чего не хватает — в крике и в .raid. */
+	public static volatile boolean HUNTER_RAID_ROLES;
 	public static int HUNTER_RAID_MIN;
 	public static int HUNTER_RAID_MAX;
 	public static int HUNTER_RAID_BOSS_LEVEL_MIN;
@@ -187,6 +214,7 @@ public class PhantomHuntersConfig
 	public static boolean HUNTER_HERO_DREAM;
 	/** Мечты, замена точёных вещей на более сильные и заточка умений (раздел 4.201). */
 	public static boolean HUNTER_DREAMS;
+	public static volatile boolean HUNTER_BIOGRAPHY;
 	public static boolean HUNTER_GEAR_UPGRADES;
 	public static boolean HUNTER_SKILL_ENCHANT;
 	public static int HUNTER_HERO_DREAM_SHARE;
@@ -213,6 +241,7 @@ public class PhantomHuntersConfig
 	public static int HUNTER_SIEGE_MIN_LEVEL;
 	public static int HUNTER_SIEGE_REGISTER_HOURS;
 	public static int HUNTER_SIEGE_GARRISON;
+	public static volatile boolean HUNTER_SIEGE_ASK_LEAVE;
 	public static boolean HUNTER_SEVEN_SIGNS;
 	public static int HUNTER_SEVEN_SIGNS_LEVEL;
 	public static int HUNTER_SEVEN_SIGNS_STONE_CHANCE;
@@ -243,6 +272,7 @@ public class PhantomHuntersConfig
 	public static boolean HUNTER_CLAN_INVITE_PRIORITY;
 	public static boolean HUNTER_PARTY_NOBLESSE;
 	public static boolean HUNTER_SUPPORT_CURES;
+	public static boolean HUNTER_SUPPORT_FULL_BUFFS;
 	public static boolean HUNTER_CHAT_BANK;
 	public static boolean HUNTER_CHAT_BANK_MAT;
 	public static int HUNTER_TICK_LOG_MINUTES;
@@ -270,6 +300,12 @@ public class PhantomHuntersConfig
 	public static int HUNTER_CLAN_SORTIE_SIZE;
 	public static int HUNTER_CLAN_SORTIE_GAP;
 	public static int HUNTER_CLAN_SORTIES_MAX;
+	public static volatile boolean HUNTER_CLAN_WAR_PACKS;
+	public static volatile boolean HUNTER_CLAN_CALL;
+	public static volatile boolean HUNTER_CLAN_TEMPER;
+	public static volatile boolean HUNTER_CLAN_HEIR;
+	public static volatile boolean HUNTER_CLAN_MERGE;
+	public static volatile boolean HUNTER_CLAN_DUELS;
 	public static boolean HUNTER_LFM;
 	public static boolean HUNTER_LEARNING;
 	public static volatile boolean HUNTER_PLAY_STYLE;
@@ -320,6 +356,23 @@ public class PhantomHuntersConfig
 	public static int HUNTER_PROMISE_CHANCE;
 	/** Охотник ждёт живого друга (раздел 4.186). */
 	public static volatile boolean HUNTER_LEVEL_PACTS;
+	/** Друг и тот, с кем договорились, идёт в пати и при большей разнице уровней. */
+	public static volatile boolean HUNTER_FRIEND_INVITES;
+	/** Встреча в назначенный час и уговоры словами (раздел 4.229). */
+	public static volatile boolean HUNTER_MEETINGS;
+	/** Сколько минут пешка ждёт опоздавшего. */
+	public static volatile int HUNTER_MEETING_WAIT;
+	/** Друзья вступаются, когда друга бьёт другой персонаж (раздел 4.229). */
+	public static volatile boolean HUNTER_FRIEND_DEFENCE;
+	public static volatile boolean HUNTER_LEADS_PLAYERS;
+	public static volatile boolean HUNTER_SECOND_WINDOW;
+	public static volatile boolean HUNTER_PACK_LEADERS;
+	/** Патилидер кричит, куда идёт пачка, живой отвечает «+» ({@link org.l2jmobius.gameserver.managers.phantom.PhantomPackCall}). */
+	public static volatile boolean HUNTER_PACK_CALLS;
+	/** Свои места и доброе имя патилидера ({@link org.l2jmobius.gameserver.managers.phantom.PhantomPackFame}). */
+	public static volatile boolean HUNTER_PACK_FAME;
+	/** Пачка ходит в город вся и вместе возвращается ({@link org.l2jmobius.gameserver.managers.phantom.PhantomPackTown}). */
+	public static volatile boolean HUNTER_PACK_TOWN;
 	/** Врозь при замедлении — такая доля опыта, %. */
 	public static int HUNTER_LEVEL_PACT_SHARE;
 	/** Врозь при пределе отрыва — не больше стольких уровней впереди. */
@@ -419,6 +472,8 @@ public class PhantomHuntersConfig
 	public static int HUNTER_PARTY_CHANCE;
 	public static int HUNTER_PARTY_CHANCE_FRIEND;
 	public static int HUNTER_PARTY_CHANCE_HEALER;
+	/** Саппорт без пати сам просится к живому. */
+	public static volatile boolean HUNTER_SUPPORT_CALLS;
 	public static int[] HUNTER_PARTY_MINUTES;
 	public static boolean HUNTER_BRAWLS;
 	public static int HUNTER_BRAWL_GRUDGE;
@@ -456,6 +511,7 @@ public class PhantomHuntersConfig
 		HUNTER_SAVE_COMMIT_LATER = config.getBoolean("HunterSaveCommitLater", false);
 		HUNTER_PATH_STATES = config.getBoolean("HunterPathStates", false);
 		HUNTER_ROUTE_MEMORY = config.getBoolean("HunterRouteMemory", false);
+		HUNTER_TOWN_ROADS = config.getBoolean("HunterTownRoads", false);
 		DAILY_RHYTHM = config.getBoolean("DailyRhythm", false);
 		DAILY_RHYTHM_STRENGTH = Math.max(0, Math.min(100, config.getInt("DailyRhythmStrength", 70)));
 		DAILY_RHYTHM_SHIFT = Math.max(-12, Math.min(12, config.getInt("DailyRhythmShift", 0)));
@@ -481,9 +537,23 @@ public class PhantomHuntersConfig
 		HUNTER_LEGEND_RUMOR_DAYS = Math.max(1, Math.min(60, config.getInt("HunterLegendRumorDays", 7)));
 		HUNTER_HERALD = config.getBoolean("HunterHerald", false);
 		HUNTER_HERALD_DAYS = Math.max(7, Math.min(3650, config.getInt("HunterHeraldDays", 365)));
+		HUNTER_NEW_YEAR = config.getBoolean("HunterNewYear", true);
+		HUNTER_TROUBLE_LOG = config.getBoolean("HunterTroubleLog", true);
 		HUNTER_TRADITIONS = config.getBoolean("HunterTraditions", false);
 		HUNTER_TRADITIONS_MAX = Math.max(1, Math.min(20, config.getInt("HunterTraditionsMax", 4)));
 		HUNTER_TRADITION_BUDGET = Math.max(1, Math.min(25, config.getInt("HunterTraditionBudget", 5)));
+		CARAVAN_ENABLED = config.getBoolean("CaravanEnabled", false);
+		CARAVAN_GATHER_MINUTES = Math.max(3, Math.min(60, config.getInt("CaravanGatherMinutes", 10)));
+		CARAVAN_MINUTES = Math.max(30, Math.min(10080, config.getInt("CaravanMinutes", 180)));
+		CARAVAN_IDLE_MINUTES = Math.max(60, Math.min(10080, config.getInt("CaravanIdleMinutes", 720)));
+		CARAVAN_GUARDS = Math.max(2, Math.min(8, config.getInt("CaravanGuards", 5)));
+		CARAVAN_AMBUSHES = Math.max(0, Math.min(6, config.getInt("CaravanAmbushes", 3)));
+		CARAVAN_ROBBER_CHANCE = Math.max(0, Math.min(100, config.getInt("CaravanRobberChance", 30)));
+		CARAVAN_ROBBERS = Math.max(1, Math.min(8, config.getInt("CaravanRobbers", 4)));
+		CARAVAN_GUARD_SHARE = Math.max(0, Math.min(90, config.getInt("CaravanGuardShare", 40)));
+		CARAVAN_LOOT_PERCENT = Math.max(0, Math.min(100, config.getInt("CaravanLootPercent", 50)));
+		CARAVAN_MOBS_PER_MINUTE = Math.max(0, Math.min(10, config.getDouble("CaravanMobsPerMinute", 2)));
+		CARAVAN_CARGO_ADENA = Math.max(10000, Math.min(1000000000, config.getLong("CaravanCargoAdena", 3000000)));
 		HUNTER_ABSENCES = config.getBoolean("HunterAbsences", false);
 		HUNTER_ABSENCE_CHANCE = Math.max(0, Math.min(100, config.getInt("HunterAbsenceChance", 35)));
 		HUNTER_ABSENCE_DAYS_MIN = Math.max(1, Math.min(28, config.getInt("HunterAbsenceDaysMin", 3)));
@@ -498,6 +568,10 @@ public class PhantomHuntersConfig
 		HUNTER_MOMENT_GAP_MINUTES = Math.max(1, config.getInt("HunterMomentGapMinutes", 30));
 		PETITION_ANSWER = config.getBoolean("PetitionAnswer", false);
 		HUNTER_HARD_SPOTS = config.getBoolean("HunterHardSpots", false);
+		HUNTER_PACK_SPOTS = config.getBoolean("HunterPackSpots", false);
+		HUNTER_SPOT_LOAD = config.getBoolean("HunterSpotLoad", false);
+		HUNTER_MAGE_RETREAT = config.getBoolean("HunterMageRetreat", false);
+		HUNTER_AREA_SKILLS = config.getBoolean("HunterAreaSkills", false);
 		HUNTER_REGULARS = config.getBoolean("HunterRegulars", false);
 		HUNTER_REGULARS_SHARE = Math.max(0, Math.min(100, config.getInt("HunterRegularsShare", 70)));
 		HUNTER_REGULARS_PLACES = Math.max(1, config.getInt("HunterRegularsPlaces", 2));
@@ -534,6 +608,12 @@ public class PhantomHuntersConfig
 		HUNTER_MARKET_DEALS = config.getBoolean("HunterMarketDeals", false);
 		HUNTER_REPUTE = config.getBoolean("HunterRepute", false);
 		HUNTER_SERVICES = config.getBoolean("HunterServices", false);
+		HUNTER_HIRE_PLAYERS = config.getBoolean("HunterHirePlayers", false);
+		HUNTER_BUY_REQUESTS = config.getBoolean("HunterBuyRequests", false);
+		HUNTER_BUY_REQUEST_HOURS = Math.max(1, Math.min(168, config.getInt("HunterBuyRequestHours", 48)));
+		HUNTER_PLAYER_CRAFTER = config.getBoolean("HunterPlayerCrafter", false);
+		HUNTER_MARKET_TOWNS = config.getBoolean("HunterMarketTowns", false);
+		HUNTER_REAL_FARES = config.getBoolean("HunterRealFares", false);
 		HUNTER_WALLET = config.getBoolean("HunterWallet", false);
 		HUNTER_MARKET_GEAR = config.getBoolean("HunterMarketGear", false);
 		HUNTER_AUGMENT = townDealsAllowed && org.l2jmobius.gameserver.managers.phantom.PhantomCompat.MARKET_GEAR && config.getBoolean("HunterAugment", false);
@@ -574,6 +654,7 @@ public class PhantomHuntersConfig
 		HUNTER_RAID_INTERVAL = levels(config.getString("HunterRaidInterval", "60,120"));
 		HUNTER_RAID_GATHER = Math.max(1, config.getInt("HunterRaidGather", 4));
 		HUNTER_RAID_ADMISSION = config.getBoolean("HunterRaidAdmission", false);
+		HUNTER_RAID_ROLES = config.getBoolean("HunterRaidRoles", false);
 		final int partyCapacity = PhantomCompat.partyMax();
 		// В рейде оставляем одно место живому игроку.
 		final int raidCapacity = partyCapacity - 1;
@@ -615,6 +696,7 @@ public class PhantomHuntersConfig
 		HUNTER_HERO_DREAM_SHARE = Math.max(0, Math.min(100, config.getInt("HunterHeroDreamShare", 15)));
 		HUNTER_HERO_DREAM = config.getBoolean("HunterHeroDream", false);
 		HUNTER_DREAMS = config.getBoolean("HunterDreams", false);
+		HUNTER_BIOGRAPHY = config.getBoolean("HunterBiography", false);
 		HUNTER_GEAR_UPGRADES = config.getBoolean("HunterGearUpgrades", false);
 		HUNTER_SKILL_ENCHANT = config.getBoolean("HunterSkillEnchant", false);
 		HUNTER_DUELS = config.getBoolean("HunterDuels", true);
@@ -639,6 +721,7 @@ public class PhantomHuntersConfig
 		HUNTER_SIEGE_MIN_LEVEL = config.getInt("HunterSiegeMinLevel", 60);
 		HUNTER_SIEGE_REGISTER_HOURS = config.getInt("HunterSiegeRegisterHours", 168);
 		HUNTER_SIEGE_GARRISON = Math.max(0, Math.min(100, config.getInt("HunterSiegeGarrison", 15)));
+		HUNTER_SIEGE_ASK_LEAVE = config.getBoolean("HunterSiegeAskLeave", false);
 		HUNTER_SEVEN_SIGNS = config.getBoolean("HunterSevenSigns", true);
 		HUNTER_SEVEN_SIGNS_LEVEL = Math.max(1, config.getInt("HunterSevenSignsLevel", 20));
 		HUNTER_SEVEN_SIGNS_STONE_CHANCE = Math.max(0, Math.min(100, config.getInt("HunterSevenSignsStoneChance", 5)));
@@ -670,6 +753,7 @@ public class PhantomHuntersConfig
 		HUNTER_CLAN_INVITE_PRIORITY = config.getBoolean("HunterClanInvitePriority", false);
 		HUNTER_PARTY_NOBLESSE = config.getBoolean("HunterPartyNoblesse", false);
 		HUNTER_SUPPORT_CURES = config.getBoolean("HunterSupportCures", false);
+		HUNTER_SUPPORT_FULL_BUFFS = config.getBoolean("HunterSupportFullBuffs", false);
 		HUNTER_CHAT_BANK = config.getBoolean("HunterChatBank", false);
 		HUNTER_CHAT_BANK_MAT = config.getBoolean("HunterChatBankMat", false);
 		HUNTER_TICK_LOG_MINUTES = Math.max(0, config.getInt("HunterTickLogMinutes", 0));
@@ -706,6 +790,12 @@ public class PhantomHuntersConfig
 		HUNTER_CLAN_SORTIE_SIZE = Math.max(2, Math.min(6, config.getInt("HunterClanSortieSize", 3)));
 		HUNTER_CLAN_SORTIE_GAP = Math.max(10, config.getInt("HunterClanSortieGap", 60));
 		HUNTER_CLAN_SORTIES_MAX = Math.max(1, config.getInt("HunterClanSortiesMax", 2));
+		HUNTER_CLAN_WAR_PACKS = config.getBoolean("HunterClanWarPacks", false);
+		HUNTER_CLAN_CALL = config.getBoolean("HunterClanCall", false);
+		HUNTER_CLAN_TEMPER = config.getBoolean("HunterClanTemper", false);
+		HUNTER_CLAN_HEIR = config.getBoolean("HunterClanHeir", false);
+		HUNTER_CLAN_MERGE = config.getBoolean("HunterClanMerge", false);
+		HUNTER_CLAN_DUELS = config.getBoolean("HunterClanDuels", false);
 		HUNTER_LFM = config.getBoolean("HunterLfm", true);
 		HUNTER_LEARNING = config.getBoolean("HunterLearning", false);
 		HUNTER_PLAY_STYLE = config.getBoolean("HunterPlayStyle", false);
@@ -758,6 +848,16 @@ public class PhantomHuntersConfig
 		HUNTER_LEVEL_PACT_SHARE = Math.max(1, Math.min(99, config.getInt("HunterLevelPactShare", 25)));
 		HUNTER_LEVEL_PACT_GAP = Math.max(0, Math.min(20, config.getInt("HunterLevelPactGap", 2)));
 		HUNTER_LEVEL_PACTS = config.getBoolean("HunterLevelPacts", false);
+		HUNTER_FRIEND_INVITES = config.getBoolean("HunterFriendInvites", false);
+		HUNTER_MEETING_WAIT = Math.max(3, Math.min(60, config.getInt("HunterMeetingWait", 15)));
+		HUNTER_MEETINGS = config.getBoolean("HunterMeetings", false);
+		HUNTER_FRIEND_DEFENCE = config.getBoolean("HunterFriendDefence", false);
+		HUNTER_LEADS_PLAYERS = config.getBoolean("HunterLeadsPlayers", false);
+		HUNTER_SECOND_WINDOW = config.getBoolean("HunterSecondWindow", false);
+		HUNTER_PACK_LEADERS = config.getBoolean("HunterPackLeaders", false);
+		HUNTER_PACK_CALLS = config.getBoolean("HunterPackCalls", false);
+		HUNTER_PACK_FAME = config.getBoolean("HunterPackFame", false);
+		HUNTER_PACK_TOWN = config.getBoolean("HunterPackTown", false);
 		HUNTER_PERSON_COUNT = Math.max(0, Math.min(200, config.getInt("HunterPersonCount", 10)));
 		HUNTER_PERSONS = config.getBoolean("HunterPersons", false);
 		HUNTER_ALTS = config.getBoolean("HunterAlts", false);
@@ -821,6 +921,7 @@ public class PhantomHuntersConfig
 		HUNTER_PARTY_CHANCE = Math.max(0, Math.min(100, config.getInt("HunterPartyChance", 25)));
 		HUNTER_PARTY_CHANCE_FRIEND = Math.max(0, Math.min(100, config.getInt("HunterPartyChanceFriend", 80)));
 		HUNTER_PARTY_CHANCE_HEALER = Math.max(0, Math.min(100, config.getInt("HunterPartyChanceHealer", 0)));
+		HUNTER_SUPPORT_CALLS = config.getBoolean("HunterSupportCalls", false);
 		HUNTER_PARTY_MINUTES = levels(config.getString("HunterPartyMinutes", "20,60"));
 		HUNTER_BRAWLS = config.getBoolean("HunterBrawls", true);
 		HUNTER_BRAWL_GRUDGE = Math.max(1, config.getInt("HunterBrawlGrudge", 5));

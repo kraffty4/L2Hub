@@ -11,12 +11,17 @@ import java.util.logging.Logger;
 
 import org.l2jmobius.commons.threads.ThreadPool;
 import org.l2jmobius.gameserver.config.PlayerConfig;
+import org.l2jmobius.gameserver.config.RatesConfig;
 import org.l2jmobius.gameserver.config.custom.L2HubWorldConfig;
 import org.l2jmobius.gameserver.config.custom.L2HubX10Config;
 import org.l2jmobius.gameserver.entity.Location;
 import org.l2jmobius.gameserver.entity.World;
+import org.l2jmobius.gameserver.data.xml.NpcData;
 import org.l2jmobius.gameserver.entity.actor.Attackable;
+import org.l2jmobius.gameserver.entity.actor.Creature;
 import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.entity.actor.instance.Monster;
+import org.l2jmobius.gameserver.entity.actor.templates.NpcTemplate;
 import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
 import org.l2jmobius.gameserver.entity.zone.ZoneId;
 import org.l2jmobius.gameserver.handler.IVoicedCommandHandler;
@@ -24,6 +29,8 @@ import org.l2jmobius.gameserver.handler.VoicedCommandHandler;
 import org.l2jmobius.gameserver.managers.GlobalVariablesManager;
 import org.l2jmobius.gameserver.managers.phantom.PhantomCompat;
 import org.l2jmobius.gameserver.managers.phantom.PhantomManager;
+import org.l2jmobius.gameserver.mechanics.stats.Stat;
+import org.l2jmobius.gameserver.mechanics.stats.functions.FuncMul;
 import org.l2jmobius.gameserver.network.serverpackets.NpcHtmlMessage;
 
 /** Общие сервисы High Five при любых рейтах; x10 задаёт начальные настройки отдельных функций. */
@@ -66,12 +73,17 @@ public final class X10World
 			@Override
 			public String[] getCommandList()
 			{
-				return new String[] {"events"};
+				return new String[] {"events", "boon"};
 			}
 
 			@Override
 			public boolean onCommand(String command, Player player, String params)
 			{
+				if (command.equals("boon"))
+				{
+					player.sendMessage(X10FarmEvent.boon(player, params == null ? "" : params));
+					return true;
+				}
 				show(player, params == null ? "" : params);
 				return true;
 			}
@@ -288,7 +300,48 @@ public final class X10World
 		}
 	}
 
-	public static boolean farmHerbPickup(Player player, org.l2jmobius.gameserver.entity.item.instance.Item item) { return X10FarmEvent.pickupHerb(player,item); }
+	public static boolean farmHerbPickup(Player player, org.l2jmobius.gameserver.entity.item.instance.Item item) { return X10FarmEvent.pickupHerb(player,item) || X10FarmEvent.pickupLoot(player, item); }
+
+	/** Перед PvP-ивентом и ивентом x10: запомнить бафы живого (docs/PHANTOMS.md, 4.235). */
+	public static void keep(Player player)
+	{
+		if (enabled) { X10Keep.take(player, false); }
+	}
+
+	/** После ивента: бафы как были. Кто вышел посреди боя, получит их сам после входа. */
+	public static void giveBack(Player player)
+	{
+		if (enabled && player.isOnline() && !player.isOnEvent()) { X10Keep.giveBack(player); }
+	}
+
+	/** Банка разрешена на PvE-площадках; на голодных играх — только найденная. */
+	public static boolean eventPotion(Player player, org.l2jmobius.gameserver.entity.item.instance.Item item)
+	{
+		return inPveEvent(player) && (!hungry(player) || X10Hunger.allowed(item));
+	}
+
+	/** Врезка в сумку: на голодных играх свои вещи нельзя ни надеть, ни снять, ни отдать, ни уничтожить. */
+	public static boolean mayHandle(Player player, int itemId)
+	{
+		return X10HungerRules.isEventItem(itemId) || !hungry(player);
+	}
+
+	public static void selfTest(List<Player> online)
+	{
+		ThreadPool.execute(() -> X10EventSelfTest.run(online));
+	}
+
+	/** Персонаж дерётся на голодных играх. */
+	public static boolean hungry(Player player)
+	{
+		return enabled && X10FarmEvent.hungry(player);
+	}
+
+	/** Дела пешки на голодных играх, кроме драки. */
+	public static boolean forage(Player player)
+	{
+		return X10FarmEvent.forage(player);
+	}
 	public static double farmDamage(org.l2jmobius.gameserver.entity.actor.Creature attacker, org.l2jmobius.gameserver.entity.actor.Creature target, double damage, boolean dot) { return X10FarmEvent.farmDamage(attacker,target,damage,dot); }
 
 	public static boolean defenceEliminated(Player player) { return X10FarmEvent.eliminated(player); }
@@ -369,9 +422,9 @@ public final class X10World
 		{
 			out.append(X10Economy.balances(player)).append("<br><br>").append(X10Economy.help());
 		}
-		else if (action.equals("farm") || action.equals("defence") || action.equals("hunt"))
+		else if (EVENT_PAGES.containsKey(action))
 		{
-			final X10EventRules.Kind requested = action.equals("defence") ? X10EventRules.Kind.DEFENCE : action.equals("hunt") ? X10EventRules.Kind.HUNT : X10EventRules.Kind.FARM;
+			final X10EventRules.Kind requested = EVENT_PAGES.get(action);
 			if (args.length > 1)
 			{
 				out.append("<font color=\"LEVEL\">").append(X10Text.escape(X10FarmEvent.action(player, args[1], requested))).append("</font><br>");
@@ -403,9 +456,11 @@ public final class X10World
 		return out.append("</td></tr></table>").toString();
 	}
 
+	private static final java.util.Map<String, X10EventRules.Kind> EVENT_PAGES = java.util.Arrays.stream(X10EventRules.Kind.values()).collect(java.util.stream.Collectors.toMap(kind -> kind.name().toLowerCase(java.util.Locale.ROOT), kind -> kind));
+
 	private static String navigation(String prefix)
 	{
-		return X10Text.tabs(new String[] {text("Ивенты", "Events"), text("Ежедневные", "Daily"), text("Недельные", "Weekly"), text("Валюты", "Currency"), text("Магазин", "Shop")},
+		return (PhantomManager.caravans() ? "<a action=\"bypass _bbshubcaravan\">" + text("Караван между городами", "Caravan between towns") + "</a><br1>" : "") + X10Text.tabs(new String[] {text("Ивенты", "Events"), text("Ежедневные", "Daily"), text("Недельные", "Weekly"), text("Валюты", "Currency"), text("Магазин", "Shop")},
 			new String[] {prefix, prefix + " daily", prefix + " weekly", prefix + " coins", prefix + " shop"}, 520);
 	}
 
@@ -459,6 +514,76 @@ public final class X10World
 	private static final class SetHolder
 	{
 		static final java.util.Set<String> LEGACY = java.util.Set.of("legacy", "join", "cancel", "medals");
+	}
+
+	// ---------- Засада на караван (docs/PHANTOMS.md, 4.241) ----------
+
+	/** Мобы шаблонов Обороны: ни опыта, ни дропа. Сами ни на кого не бросаются — цель даёт {@link #sic}, поэтому прохожих не трогают. */
+	public static List<Creature> ambush(int x, int y, int z, int level, int count)
+	{
+		final List<Creature> mobs = new ArrayList<>();
+		final int rank = Math.clamp(level, 1, 85);
+		for (int i = 0; i < count; i++)
+		{
+			final NpcTemplate template = NpcData.getInstance().getTemplate(901000 + ((i % 4) == 3 ? 100 : 0) + rank);
+			if (template == null)
+			{
+				return mobs;
+			}
+			final Monster mob = new Monster(template)
+			{
+				@Override
+				public boolean isAggressive()
+				{
+					return false;
+				}
+			};
+			final double angle = (Math.PI * 2 * i) / count;
+			final int toX = x + (int) (Math.cos(angle) * 200);
+			final int toY = y + (int) (Math.sin(angle) * 200);
+			// За стену или в обрыв не ставим.
+			final Location at = org.l2jmobius.gameserver.geoengine.GeoEngine.getInstance().getValidLocation(x, y, z, toX, toY, z, 0);
+			mob.getVariables().set("L2HubX10Event", true);
+			mob.setName(text("Разбойник", "Bandit"));
+			mob.setTitle(text("Засада", "Ambush"));
+			mob.setRandomWalking(false);
+			mob.addStatFunc(new FuncMul(Stat.MAX_HP, 0x70, mob, X10EventPayRules.mob(rank, X10EventPayRules.HP) / Math.max(1, mob.getMaxHp()), null));
+			mob.setCurrentHpMp(mob.getMaxHp(), mob.getMaxMp());
+			mob.spawnMe(at.getX(), at.getY(), at.getZ());
+			mobs.add(mob);
+		}
+		return mobs;
+	}
+
+	/** Прежние цели остаются, но эта важнее: у кого больше ненависти, того моб и бьёт. */
+	public static void sic(Creature mob, Player prey)
+	{
+		if (!(mob instanceof Attackable one) || one.isAlikeDead() || (prey == null) || prey.isAlikeDead())
+		{
+			return;
+		}
+		one.setRunning();
+		one.addDamageHate(prey, 0, 300);
+		if (!one.isInCombat() || (one.getTarget() == null))
+		{
+			one.setTarget(prey);
+			one.getAI().setIntentionAttack(prey);
+		}
+	}
+
+	public static void dismiss(Creature mob)
+	{
+		if ((mob instanceof Attackable one) && !one.isDead())
+		{
+			one.deleteMe();
+		}
+	}
+
+	/** Адена с обычного моба этого уровня при рейтах мира: из неё предел награды живому. */
+	public static long mobAdena(int level)
+	{
+		final Float rate = RatesConfig.RATE_DROP_AMOUNT_BY_ID == null ? null : RatesConfig.RATE_DROP_AMOUNT_BY_ID.get(57);
+		return X10EventPayRules.pay(level, X10EventPayRules.ADENA, 1, rate != null ? rate : RatesConfig.RATE_DEATH_DROP_AMOUNT_MULTIPLIER);
 	}
 
 	private X10World()

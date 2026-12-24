@@ -27,11 +27,13 @@ final class PhantomServiceModel
 		/** Беречь от других игроков, по минутам. */
 		GUARD,
 		/** Помочь убить монстра, плата за каждого. */
-		HUNT;
+		HUNT,
+		/** Побыть саппортом: свс, бд, пп, шаман или хилер в пати, по минутам. */
+		SUPPORT;
 
 		boolean timed()
 		{
-			return (this == BOOST) || (this == ESCORT) || (this == GUARD);
+			return (this == BOOST) || (this == ESCORT) || (this == GUARD) || (this == SUPPORT);
 		}
 	}
 
@@ -46,7 +48,7 @@ final class PhantomServiceModel
 	}
 
 	/**
-	 * @param object куда вести или кого убить; пусто — не сказано
+	 * @param object куда вести, кого убить, кто нужен (имя {@link PhantomPartyRoles.Part}); пусто — не сказано
 	 * @param count сколько монстров
 	 * @param minutes на сколько минут; 0 — не сказано
 	 * @param price сколько предложил; 0 — не сказано
@@ -83,7 +85,19 @@ final class PhantomServiceModel
 	private static final Pattern SELLING = pattern("\\b(?:продам|продаю|продается|wts|selling|sell|свит[а-я]*|scrolls?|книг[а-я]*|books?|spellbooks?)\\b");
 	/** Предлагает своё, а не просит: «бафаю за 100к», «прикрою от пк». */
 	private static final Pattern OFFERING = pattern("\\b(?:(?:за|пере|по|про)?баф+(?:аю|ну|аем|нем)|прикро(?:ю|ем)|(?:по)?охраня(?:ю|ем)|сопрово(?:жу|дим|ждаю|ждаем)|i(?:'ll|\\s+will|\\s+can)\\s+(?:re)?(?:buff|escort|boost|guide|guard|protect))\\b");
+	/** То же, но за деньги и от живого ({@link #offer}). */
+	private static final String I_WILL = "(?:i(?:'ll|\\s+will|\\s+can)\\s+)";
+	private static final Pattern BUFFS = pattern("\\b(?:(?:за|пере|по|про)?баф+(?:аю|ну|аем|нем)|раздаю\\s+баф[а-я]*|buffing|" + I_WILL + "(?:re)?buff)\\b");
+	private static final Pattern GUARDS = pattern("\\b(?:прикро(?:ю|ем)|прикрываю|(?:по)?охраня(?:ю|ем)|защищ(?:у|аю|аем)|" + I_WILL + "(?:guard|protect))\\b");
+	private static final Pattern GUIDES = pattern("\\b(?:(?:про|до|от)вед(?:у|ем)|провожу|проводим|" + I_WILL + "(?:guide|lead|take))\\b");
+	private static final Pattern FOR_MONEY = pattern("\\b(?:недорого|дешево|платно|за\\s+деньги|за\\s+адену|for\\s+adena|cheap)\\b");
+	private static final Pattern GOODS = pattern("\\b(?:свит[а-я]*|scrolls?|книг[а-я]*|books?|spellbooks?)\\b");
 	private static final Pattern PAYING = pattern("\\b(?:куплю|оплачу|заплачу|плачу|платн[а-я]*|за\\s+деньги|за\\s+адену|сколько|почем|pay|paid|paying|buy|wtb|how\\s+much)\\b");
+	// Саппорта нанимают, только когда плата или срок названы прямо: «for 80+ party», «через 5 мин», «опыт 100к за моба» — не про деньги.
+	private static final Pattern WAGE = pattern("\\b(?:плачу|заплачу|оплачу|платно|оплата|за\\s+(?:деньги|адену)|pay|paid|paying)\\b|\\b(?:за|дам|даю|плата|цена|for|offer|offering|give|giving)\\s+(?:тебе\\s+|you\\s+)?\\d[\\d.,]*\\s*(?:кк|kk|к|k|лям[а-я]*|тыс[а-я]*|тыщ[а-я]*|аден[а-я]*|adena)\\b(?!\\s*(?:опыт[а-я]*|exp|xp|хп|hp|сп|sp|урон[а-я]*|dmg)\\b)");
+	private static final Pattern TERM = pattern("\\b(?:на|for)\\s+(?:\\d{1,3}(?:[.,]5)?\\s*-?\\s*(?:минут[а-я]*|мин|час[а-я]*|ч|minutes?|mins?|hours?|h)|полтора\\s+часа|полчас[а-я]*|пол\\s+часа|час(?:ик|ок)?|an?\\s+hour(?:\\s+and\\s+a\\s+half)?|half\\s+an\\s+hour)\\b");
+	private static final Pattern TRADING = pattern("\\b(?:куплю|покупаю|продам|buy|buying|wtb|wts)\\b");
+	private static final Pattern PARTY = pattern("\\b(?:пати|пт|party|pt)\\b");
 	private static final Pattern NOT = pattern("\\b(?:не|not|don'?t|no)\\s+(?:надо\\s+|нужно\\s+|need\\s+)?$");
 
 	private static final Pattern GUIDE = pattern("\\b(?:(?:про|до|от)вед(?:и|ите|ешь|ете|ет|ут)|(?:про|до|от)вести|провод(?:и|ишь|ите|ник[а-я]*|ить)|проводк[а-я]*|guide|lead\\s+me|take\\s+me|walk\\s+me|bring\\s+me|escort\\s+me)\\b");
@@ -151,9 +165,96 @@ final class PhantomServiceModel
 		{
 			return null;
 		}
+		final String whole = line;
 		final boolean hiring = HIRING.matcher(line).find();
 		final boolean paying = PAYING.matcher(line).find();
 
+		final Terms terms = terms(line);
+		final int minutes = terms.minutes;
+		final long price = terms.price;
+		line = terms.line;
+		line = line.replaceAll("[.,'-]+(?=\\s|$)", " ").replaceAll("\\b(?:дам|даю|заплачу|плачу|оплачу|цена|оплата|pay|paying)\\b", " ").replaceAll("\\s+", " ").strip();
+
+		final Matcher guide = GUIDE.matcher(line);
+		if (guide.find() && !NOT.matcher(line.substring(0, guide.start())).find())
+		{
+			final Matcher where = WHERE.matcher(line.substring(guide.end()));
+			if (where.find())
+			{
+				final String place = FILLER.matcher(where.group(1)).replaceAll(" ").replaceAll("\\s+", " ").strip();
+				return place.isEmpty() ? null : new Ask(Kind.GUIDE, place, 1, minutes, price, hiring);
+			}
+		}
+		if (says(GUARD, line))
+		{
+			return new Ask(Kind.GUARD, "", 1, minutes, price, hiring);
+		}
+		if (says(BOOST, line))
+		{
+			return new Ask(Kind.BOOST, "", 1, minutes, price, hiring);
+		}
+		if (says(ESCORT, line))
+		{
+			return new Ask(Kind.ESCORT, "", 1, minutes, price, hiring);
+		}
+		// «Нужен свс на час», «ищу пп, плачу 100к»: саппорт в пати по минутам. Без срока «на …» и платы — обычный сбор пати.
+		final PhantomPartyRoles.Part support = HUNT.matcher(line).find() || TRADING.matcher(whole).find() ? null : PhantomPartyRoles.hired(whole);
+		final boolean paid = paying || (price > 0);
+		final boolean wage = WAGE.matcher(whole).find();
+		final boolean term = TERM.matcher(whole).find();
+		if ((support != null) && (term || (wage && !says(BUFF, line))) && !PhantomPartyRoles.gathers(whole) && (wage || !PARTY.matcher(whole).find()))
+		{
+			return new Ask(Kind.SUPPORT, support.name(), 1, minutes, price, hiring);
+		}
+		// Бесплатный баф просят и так: за услугу берётся, когда говорят о деньгах.
+		if (says(BUFF, line) && paid)
+		{
+			return new Ask(Kind.BUFF, support == null ? "" : support.name(), 1, minutes, price, hiring);
+		}
+		final Matcher hunt = HUNT.matcher(line);
+		if (hunt.find() && !NOT.matcher(line.substring(0, hunt.start())).find())
+		{
+			String target = FILLER.matcher(hunt.group(1)).replaceAll(" ").replaceAll("\\s+", " ").strip();
+			int count = 1;
+			final Matcher first = FIRST.matcher(target);
+			final Matcher last = LAST.matcher(target);
+			if (first.matches())
+			{
+				count = Integer.parseInt(first.group(1));
+				target = first.group(2);
+			}
+			else if (last.matches())
+			{
+				count = Integer.parseInt(last.group(2));
+				target = last.group(1);
+			}
+			else if (target.matches("\\d{1,3}"))
+			{
+				count = Integer.parseInt(target);
+				target = "";
+			}
+			if (THIS.matcher(target).matches())
+			{
+				target = "";
+			}
+			else if (target.isEmpty() && (price == 0) && !hunt.group().matches("(?s)(?:пом|help).*"))
+			{
+				// «Убей себя» — не заказ.
+				return null;
+			}
+			return new Ask(Kind.HUNT, target, Math.clamp(count, 1, MAX_COUNT), minutes, price, hiring);
+		}
+		return null;
+	}
+
+	/** Срок и цена, вынутые из фразы; {@code line} — что осталось. */
+	private record Terms(String line, int minutes, long price)
+	{
+	}
+
+	private static Terms terms(String text)
+	{
+		String line = text;
 		// Время раньше цены: «за 30 минут» — не тридцать аден.
 		int minutes = 0;
 		final Matcher mins = MINUTES.matcher(line);
@@ -192,69 +293,34 @@ final class PhantomServiceModel
 				break;
 			}
 		}
-		line = line.replaceAll("[.,'-]+(?=\\s|$)", " ").replaceAll("\\b(?:дам|даю|заплачу|плачу|оплачу|цена|оплата|pay|paying)\\b", " ").replaceAll("\\s+", " ").strip();
+		return new Terms(line, minutes, price);
+	}
 
-		final Matcher guide = GUIDE.matcher(line);
+	/**
+	 * Живой предлагает своё за адену: «бафаю за 20к», «проведу до Dragon Valley, 50к», «прикрою от пк на час за 100к». Без денег — не предложение, а дружеская помощь.
+	 * @return что умеет, срок и цена, или {@code null}
+	 */
+	static Ask offer(String text, Collection<String> names)
+	{
+		if ((text == null) || (text.length() > 200) || text.contains("?"))
+		{
+			return null;
+		}
+		final String whole = PhantomErrandModel.clean(text, names);
+		final Terms terms = terms(whole);
+		if (((terms.price <= 0) && !FOR_MONEY.matcher(whole).find()) || GOODS.matcher(whole).find())
+		{
+			return null;
+		}
+		final String line = FOR_MONEY.matcher(terms.line).replaceAll(" ").replaceAll("[.,'-]+(?=\\s|$)", " ").replaceAll("\\s+", " ").strip();
+		final Matcher guide = GUIDES.matcher(line);
 		if (guide.find() && !NOT.matcher(line.substring(0, guide.start())).find())
 		{
 			final Matcher where = WHERE.matcher(line.substring(guide.end()));
-			if (where.find())
-			{
-				final String place = FILLER.matcher(where.group(1)).replaceAll(" ").replaceAll("\\s+", " ").strip();
-				return place.isEmpty() ? null : new Ask(Kind.GUIDE, place, 1, minutes, price, hiring);
-			}
+			final String place = where.find() ? FILLER.matcher(where.group(1)).replaceAll(" ").replaceAll("\\s+", " ").strip() : "";
+			return place.isEmpty() ? null : new Ask(Kind.GUIDE, place, 1, terms.minutes, terms.price, false);
 		}
-		if (says(GUARD, line))
-		{
-			return new Ask(Kind.GUARD, "", 1, minutes, price, hiring);
-		}
-		if (says(BOOST, line))
-		{
-			return new Ask(Kind.BOOST, "", 1, minutes, price, hiring);
-		}
-		if (says(ESCORT, line))
-		{
-			return new Ask(Kind.ESCORT, "", 1, minutes, price, hiring);
-		}
-		// Бесплатный баф просят и так: за услугу берётся, когда говорят о деньгах.
-		if (says(BUFF, line) && (paying || (price > 0)))
-		{
-			return new Ask(Kind.BUFF, "", 1, minutes, price, hiring);
-		}
-		final Matcher hunt = HUNT.matcher(line);
-		if (hunt.find() && !NOT.matcher(line.substring(0, hunt.start())).find())
-		{
-			String target = FILLER.matcher(hunt.group(1)).replaceAll(" ").replaceAll("\\s+", " ").strip();
-			int count = 1;
-			final Matcher first = FIRST.matcher(target);
-			final Matcher last = LAST.matcher(target);
-			if (first.matches())
-			{
-				count = Integer.parseInt(first.group(1));
-				target = first.group(2);
-			}
-			else if (last.matches())
-			{
-				count = Integer.parseInt(last.group(2));
-				target = last.group(1);
-			}
-			else if (target.matches("\\d{1,3}"))
-			{
-				count = Integer.parseInt(target);
-				target = "";
-			}
-			if (THIS.matcher(target).matches())
-			{
-				target = "";
-			}
-			else if (target.isEmpty() && (price == 0) && !hunt.group().matches("(?s)(?:пом|help).*"))
-			{
-				// «Убей себя» — не заказ.
-				return null;
-			}
-			return new Ask(Kind.HUNT, target, Math.clamp(count, 1, MAX_COUNT), minutes, price, hiring);
-		}
-		return null;
+		return says(GUARDS, line) ? new Ask(Kind.GUARD, "", 1, terms.minutes, terms.price, false) : says(BUFFS, line) ? new Ask(Kind.BUFF, "", 1, terms.minutes, terms.price, false) : null;
 	}
 
 	private static boolean says(Pattern pattern, String line)
@@ -389,9 +455,55 @@ final class PhantomServiceModel
 			case BUFF -> 1.5;
 			case HUNT -> 2 + (size * 0.7);
 			case BOOST, GUARD -> size;
-			case ESCORT -> size * 0.8;
+			case ESCORT, SUPPORT -> size * 0.8;
 		};
 		return round(minutes * perMinute(level, rate));
+	}
+
+	/**
+	 * Во сколько раз баф и саппорт этой ветки дороже обычного: песни и танцы живут две минуты, их поют без остановки, шамана в мире мало.
+	 * @param seat {@link PhantomPartyRoles#seat}
+	 */
+	static double worth(String seat)
+	{
+		return switch (seat)
+		{
+			case "SINGER", "DANCER" -> 1.3;
+			case "SHAMAN" -> 1.2;
+			case "PROPHET" -> 1.1;
+			default -> 1;
+		};
+	}
+
+	/** Столько новых бафов от живого — вся плата; меньше — по числу. */
+	static final int BUFFS_FULL = 4;
+	/** Дороже стольких обычных цен пешка живого не нанимает и больше такой доли свободной адены не отдаёт. */
+	private static final double DEAREST = 1.5;
+	private static final double PURSE = 0.25;
+
+	/** @return больше этого пешка за услугу живого не даст; 0 — не по карману даже полцены */
+	static long most(long usual, long spare)
+	{
+		final long most = (long) Math.min(usual * DEAREST, spare * PURSE);
+		return most * 2 < usual ? 0 : Math.max(1, round(most) > most ? most : round(most));
+	}
+
+	private static final Pattern LOW = pattern("\\b(?:мало|маловато|too\\s+(?:low|little)|not\\s+enough)\\b");
+
+	/**
+	 * Что ответил живой, которому платит пешка: он торгуется вверх. «Нет, 500 мало» — отказ, «нет, давай 800» — торг, «да, лвл 40» — согласие на предложенное.
+	 * @param offered сколько предлагает пешка
+	 * @return сколько он просит; 0 — цены не назвал; {@code -1} — отказ
+	 */
+	static long asks(PhantomErrandModel.Reply reply, String text, long offered)
+	{
+		final long number = reply.number();
+		if ((reply.word() == PhantomErrandModel.Word.CANCEL) || ((reply.word() == PhantomErrandModel.Word.NO) && (number <= offered)) || ((number > 0) && (number <= offered) && LOW.matcher(text.toLowerCase(Locale.ROOT)).find()))
+		{
+			return -1;
+		}
+		// Число втрое меньше предложенного — не цена, а что-то своё; при «да» меньше предложенного не берут вовсе.
+		return (number > offered) || ((reply.word() == PhantomErrandModel.Word.NONE) && ((number * 3) >= offered)) ? number : 0;
 	}
 
 	/** Круглое число, как называют в чате: две значащие цифры. */

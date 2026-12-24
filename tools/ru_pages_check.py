@@ -1,6 +1,7 @@
 """Сверка русских страниц диалогов с английскими: падает при любом расхождении. Без сервера, дерево только читает.
 
-  python -X utf8 tools/ru_pages_check.py --tree <дерево> [--lang ru] [--list <файл партии>] [--tm <файл>] [--glossary <файл>] [--shared] [-v]
+  python -X utf8 tools/ru_pages_check.py --tree <дерево> [--chronicle <id>] [--lang ru] [--list <файл партии>] [--tm <файл>]
+                                         [--glossary <файл>] [--known <файл>] [--names <файл>] [--shared] [-v]
   python -X utf8 tools/ru_pages_check.py --selftest
 
 Дерево — папка, в которой лежит dist/game/data или game/data (servers/<id>/<сборка>, servers/<id>/server), либо сама data.
@@ -13,12 +14,18 @@
   теги и команды те же и в том же порядке: action, bypass, ширина, картинки. Меняться может только подпись кнопки (value);
   длина после чистки HtmCache не больше 17200: длиннее сервер обрежет (AbstractHtmlPacket.setHtml);
 в каждом куске текста (между блочными тегами и переводами строк; font, b, i, u внутри куска не режут):
-  те же %подстановки%, сущности (&$123;, &nbsp;) и числа;
+  те же %подстановки%, сущности (&$123;, &nbsp;) и числа: 10,000 и 10 000 — одно число, небольшое можно словом (1st — первая);
   нет кириллицы там, где в английском есть слова, или есть латиница не из глоссария: кусок не переведён;
   термин глоссария в английском куске требует основу этого термина в русском;
 по всем страницам:
   разделённые тексты: один английский кусок переведён по-разному, страница-близнец с тем же английским текстом осталась без перевода;
   --tm: кусок не совпадает с памятью переводов: значит, английская страница изменилась после перевода (или страницу правили руками).
+
+У хроники бывают свои имена и свои отступления, их подключает --chronicle ess_crow:
+  docs/RU_GLOSSARY_ESSENCE.md — поверх общего глоссария: строка с тем же английским термином заменяет общую;
+  tools/ru_pages/known_ess_crow.txt — страницы и куски, где расхождение намеренное (строка: страница | вид | причина). Вид «свой текст» —
+  страница пересказана: с английской сверяются только кнопки, подстановки, кодировка и длина. Строка, которой ничего не соответствует, — ошибка.
+--names <ClientNpcNames.properties> — имя NPC на странице <id>.htm то же, что в клиенте (файл пишет лаунчер при запуске гейм-сервера Essence).
 
 --shared печатает, что общего у переведённых страниц с остальными, куда кнопки ведут на английские страницы и фразы, разрезанные между страницами.
 Это не ошибки, а швы перевода: в код возврата не входят.
@@ -40,14 +47,27 @@ BUTTON_VALUE = re.compile(r'(<button\b[^<>]*?\bvalue=")([^"]*)(")', re.I)
 PLACEHOLDER = re.compile(r"%[A-Za-z0-9_]+%")
 ENTITY = re.compile(r"&[$#@]?[A-Za-z0-9]+;")
 NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
+GROUPED = re.compile(r"(?<![\d.,])\d{1,3}(?:([,\u00a0 ])\d{3})(?:\1\d{3})*(?![\d]|[.,]\d)")  # 10,000 и 10 000
+# Небольшие числа в русском тексте бывают словами: 1st — первая, 2-handed — двуручное.
+NUMBER_WORDS = {
+    "1": r"перв|один\b|одн(?:а|о|у|ой|ого|ому|им|ом)\b|одноруч|раз\b", "2": r"втор|два\b|две\b|двух|двум|двое|двуруч|дважды", "3": r"трет|три\b|трех|трем|трое|трижды",
+    "4": r"четверт|четыре|четырех", "5": r"пять|пяти\b|пят(?:ый|ая|ое|ого|ой)\b", "10": r"десят", "100": r"сто\b|сотн",
+}
 LATIN = re.compile(r"[A-Za-z][A-Za-z'\-]*")
 CYRILLIC = re.compile(r"[А-Яа-яЁё]")
+COMMENT = re.compile(r"(?s)<!--.*?-->")  # клиенту не уходит: HtmCache вырезает
+EVENING = re.compile(r"\b(\d{1,2})(:\d\d)\s*p\.?m\b", re.I)  # 8:00 p.m. — 20:00
 INLINE = {"font", "b", "i", "u"}
 # Что клиент точно получит символами, которые мы готовы ставить; остальное — чаще всего битая кодировка.
 ALLOWED = set(map(chr, range(32, 127))) | set("\r\n\t") | {chr(c) for c in range(0x410, 0x450)} | set("Ёё«»—–·…№")
 # Служебные сокращения и буквы грейдов: латиницей в любом тексте.
 ALWAYS_LATIN = {"SP", "XP", "HP", "MP", "CP", "PvP", "PK", "NPC", "A", "B", "C", "D", "S"}
 GLOSSARY = REPO / "docs" / "RU_GLOSSARY.md"
+# Свои имена и отступления хроники: (глоссарий поверх общего, намеренные расхождения).
+CHRONICLES = {"ess_crow": (REPO / "docs" / "RU_GLOSSARY_ESSENCE.md", REPO / "tools" / "ru_pages" / "known_ess_crow.txt")}
+SHARED_PAGE = "(разделённый текст)"
+OWN_TEXT = "свой текст"
+ACTION = re.compile(r'\baction\s*=\s*"([^"]*)"', re.I)
 
 
 # ---------- Разбор страницы ----------
@@ -105,9 +125,21 @@ def norm(block: str) -> str:
     return " ".join(block.split())
 
 
+def numbers_of(text: str) -> Counter:
+    return Counter(NUMBER.findall(GROUPED.sub(lambda m: re.sub(r"[,\u00a0 ]", "", m[0]), text)))
+
+
+def number_diff(en: str, ru: str) -> tuple[list[str], list[str]]:
+    """Числа, которых нет в русском куске, и лишние. Число словом — на месте."""
+    a, b = numbers_of(EVENING.sub(lambda m: str(int(m[1]) % 12 + 12) + m[2], en)), numbers_of(ru)
+    plain = ru.lower().replace("ё", "е")
+    lost = [n for n in (a - b).elements() if n not in NUMBER_WORDS or not re.search(r"\b(?:" + NUMBER_WORDS[n] + ")", plain)]
+    return sorted(lost), sorted((b - a).elements())
+
+
 def cleaned(page: str) -> str:
     """То, что HtmCache держит в памяти и отдаёт клиенту."""
-    return re.sub(r"[\t\n]", "", re.sub(r"(?s)<!--.*?-->", "", page))
+    return re.sub(r"[\t\n]", "", COMMENT.sub("", page))
 
 
 # ---------- Глоссарий ----------
@@ -120,16 +152,27 @@ def term_pattern(term: str) -> re.Pattern:
 class Glossary:
     """Таблицы docs/RU_GLOSSARY.md: | English | Русский | Основа | ... |. Русский «=» — термин остаётся латиницей, с основой «-» — латиница только разрешена. Основа — через запятую, без неё термин не проверяется."""
 
-    def __init__(self, path: Path | None):
+    def __init__(self, path: Path | None, own: Path | None = None):
         self.terms: list[tuple[str, re.Pattern, list[str] | None]] = []
         self.latin = set(ALWAYS_LATIN)
+        self._load(path)
+        if own is not None:
+            common, self.terms = self.terms, []
+            replaced = self._load(own)
+            self.terms += [t for t in common if t[0] not in replaced]
+        self.terms.sort(key=lambda t: -len(t[0]))  # длинный термин закрывает вложенный: Talking Island Village раньше Talking Island
+
+    def _load(self, path: Path | None) -> set[str]:
+        """Дописать термины файла; вернуть все его английские термины, и без основы тоже."""
+        seen = set()
         if path is None or not path.is_file():
-            return
+            return seen
         for line in path.read_text(encoding="utf-8").splitlines():
             cells = [c.strip() for c in line.strip().strip("|").split("|")]
             if not line.lstrip().startswith("|") or len(cells) < 3 or cells[0] in ("English", "") or set(cells[0]) <= {"-", " ", ":"}:
                 continue
             en, ru, stem = cells[0].strip("`"), cells[1], cells[2]
+            seen.add(en)
             if ru == "=":
                 self.latin.update(LATIN.findall(en))
             stems = [s.strip().lower().replace("ё", "е") for s in stem.split(",") if s.strip()]
@@ -140,7 +183,7 @@ class Glossary:
                 stems = [en.lower()]
             if stems:
                 self.terms.append((en, term_pattern(en), stems))
-        self.terms.sort(key=lambda t: -len(t[0]))  # длинный термин закрывает вложенный: Talking Island Village раньше Talking Island
+        return seen
 
     def missing(self, en: str, ru: str) -> list[str]:
         text = strip_markup(en)
@@ -168,12 +211,58 @@ class Report:
         self.kinds[kind] += 1
 
 
+class Known:
+    """Намеренные отступления хроники: страница | вид | причина. Страница «*» — любая. У разделённого текста на месте вида — английский кусок."""
+
+    def __init__(self, path: Path | None = None):
+        self.lines: dict[tuple[str, str], str] = {}
+        self.used: set[tuple[str, str]] = set()
+        for line in path.read_text(encoding="utf-8").splitlines() if path is not None else ():
+            if not line.strip() or line.startswith("#"):
+                continue
+            cells = [c.strip() for c in line.split(" | ")]
+            if len(cells) != 3 or not all(cells):
+                raise SystemExit(f"{path}: нужно «страница | вид | причина»: {line}")
+            self.lines[cells[0], cells[1]] = cells[2]
+
+    def has(self, page: str, kind: str) -> bool:
+        key = next((k for k in ((page, kind), ("*", kind)) if k in self.lines), None)
+        self.used.update({key} - {None})
+        return key is not None
+
+    def filter(self, rep: Report, scope: set[str] | None) -> int:
+        """Убрать из отчёта намеренное, строки без пары — ошибка. scope — страницы партии: про остальные судить нечего."""
+        kept = []
+        for page, what in rep.errors:
+            kind, _, text = what.partition(": ")
+            if self.has(page, kind) or (page == SHARED_PAGE and any(self.has(p, en) for p, en in self.lines if p == page and text.startswith(repr(en[:70])))):
+                continue
+            kept.append((page, what))
+        dropped = len(rep.errors) - len(kept)
+        rep.errors = kept
+        for page, kind in sorted(self.lines.keys() - self.used):
+            if scope is None or page in scope:
+                rep.errors.append((page, f"лишняя строка: в списке отступлений «{kind}», а расхождения нет"))
+        rep.kinds = Counter(what.partition(": ")[0] for _page, what in rep.errors)
+        return dropped
+
+
+def check_own_text(rel: str, en: str, ru: str, rep: Report) -> None:
+    """Пересказанная страница: игрок не должен потерять кнопку или значение."""
+    for kind, pattern in (("теги", ACTION), ("подстановки", PLACEHOLDER)):
+        x, y = pattern.findall(en), pattern.findall(ru)
+        if Counter(x) != Counter(y):
+            rep.add(rel, kind, multiset_diff(x, y))
+    if not CYRILLIC.search(strip_markup(ru)):
+        rep.add(rel, "без перевода", "в пересказе нет русского текста")
+
+
 def multiset_diff(a: list[str], b: list[str]) -> str:
     x, y = Counter(a), Counter(b)
     return f"нет {sorted((x - y).elements())}, лишнее {sorted((y - x).elements())}"
 
 
-def check_page(rel: str, en_raw: bytes, ru_raw: bytes, glossary: Glossary, rep: Report, pairs: dict) -> None:
+def check_page(rel: str, en_raw: bytes, ru_raw: bytes, glossary: Glossary, rep: Report, pairs: dict, own_text: bool = False) -> None:
     if ru_raw.startswith(b"\xef\xbb\xbf"):
         rep.add(rel, "кодировка", "BOM в начале файла: HtmCache отдаст его клиенту")
     try:
@@ -185,13 +274,17 @@ def check_page(rel: str, en_raw: bytes, ru_raw: bytes, glossary: Glossary, rep: 
     bad = sorted({c for c in ru if c not in ALLOWED and c not in en})
     if bad:
         rep.add(rel, "символы", f"вне набора: {bad[:10]}")
+    if len(cleaned(ru)) > PAGE_LIMIT:
+        rep.add(rel, "длина", f"{len(cleaned(ru))} знаков, сервер обрежет на {PAGE_LIMIT}")
+    if own_text:
+        check_own_text(rel, en, ru, rep)
+        return
     if eols_of(en) != eols_of(ru):
         c_en, c_ru = Counter(eols_of(en)), Counter(eols_of(ru))
         rep.add(rel, "переводы строк", f"английская {dict(c_en)}, русская {dict(c_ru)}")
     if bool(re.search(r"[\r\n]$", en)) != bool(re.search(r"[\r\n]$", ru)):
         rep.add(rel, "переводы строк", "разный конец файла")
-    if len(cleaned(ru)) > PAGE_LIMIT:
-        rep.add(rel, "длина", f"{len(cleaned(ru))} знаков, сервер обрежет на {PAGE_LIMIT}")
+    en, ru = COMMENT.sub("", en), COMMENT.sub("", ru)
     t_en, t_ru = tags_of(en), tags_of(ru)
     if t_en != t_ru:
         i = next((i for i, (a, b) in enumerate(zip(t_en, t_ru)) if a != b), min(len(t_en), len(t_ru)))
@@ -212,9 +305,9 @@ def check_page(rel: str, en_raw: bytes, ru_raw: bytes, glossary: Glossary, rep: 
             x, y = pattern.findall(a), pattern.findall(b)
             if Counter(x) != Counter(y):
                 rep.add(rel, kind, f"{multiset_diff(x, y)} в {nb[:60]!r}")
-        x, y = NUMBER.findall(strip_markup(a)), NUMBER.findall(strip_markup(b))
-        if Counter(x) != Counter(y):
-            rep.add(rel, "числа", f"{multiset_diff(x, y)} в {nb[:60]!r}")
+        lost, extra = number_diff(strip_markup(a), strip_markup(b))
+        if lost or extra:
+            rep.add(rel, "числа", f"нет {lost}, лишнее {extra} в {nb[:60]!r}")
         words_en = LATIN.findall(strip_markup(a))
         words_ru = LATIN.findall(strip_markup(b))
         if words_en and not CYRILLIC.search(strip_markup(b)) and not all(w in glossary.latin for w in words_ru):
@@ -243,7 +336,8 @@ def page_key(page: str) -> str:
     return norm(cleaned(page).replace("\r", " "))
 
 
-def check_tree(data: Path, lang: str, listed: list[str] | None, glossary: Glossary, tm: dict[str, str] | None, rep: Report) -> tuple[dict, dict, dict]:
+def check_tree(data: Path, lang: str, listed: list[str] | None, glossary: Glossary, tm: dict[str, str] | None, rep: Report,
+               known: Known | None = None) -> tuple[dict, dict, dict]:
     """Вернёт (английские страницы, русские страницы, куски): для отчёта о швах."""
     ru_root = data / "lang" / lang / "data"
     russian = {}
@@ -263,11 +357,11 @@ def check_tree(data: Path, lang: str, listed: list[str] | None, glossary: Glossa
         if not en.is_file():
             rep.add(rel, "нет пары", "английской страницы нет: сервер такую страницу не покажет")
             continue
-        check_page(rel, en.read_bytes(), f.read_bytes(), glossary, rep, pairs)
+        check_page(rel, en.read_bytes(), f.read_bytes(), glossary, rep, pairs, known is not None and known.has(rel, OWN_TEXT))
     # Разделённые тексты: один английский кусок переведён по-разному
     for en_text, ru_set in sorted(pairs.items()):
         if len(ru_set) > 1:
-            rep.add("(разделённый текст)", "разный перевод", f"{en_text[:70]!r} -> " + " | ".join(repr(s[:60]) for s in sorted(ru_set)))
+            rep.add(SHARED_PAGE, "разный перевод", f"{en_text[:70]!r} -> " + " | ".join(repr(s[:60]) for s in sorted(ru_set)))
     # Страница-близнец: тот же английский текст на другой странице, а там перевода нет
     twins = defaultdict(list)
     for rel, f in english.items():
@@ -291,6 +385,36 @@ def check_tree(data: Path, lang: str, listed: list[str] | None, glossary: Glossa
                     elif tm[na] != nb:
                         rep.add(rel, "разошлось с памятью", f"{nb[:70]!r}, в памяти {tm[na][:70]!r}")
     return english, russian, pairs
+
+
+# ---------- Имена NPC: как над головой в клиенте ----------
+
+def load_names(path: Path) -> dict[str, str]:
+    """ClientNpcNames.properties: npc.<id>=<имя>."""
+    return dict(re.findall(r"(?m)^npc\.(\d+)=(.+?)\r?$", path.read_text(encoding="utf-8")))
+
+
+def check_names(data: Path, english: dict[str, Path], russian: dict[str, Path], names: dict[str, str], rep: Report) -> int:
+    """Строка «Титул Имя:» в начале окна обязана содержать имя этого NPC из клиента. Окна, где имени нет и в английской строке, пропускаются."""
+    server = {}
+    for f in (data / "stats" / "npcs").rglob("*.xml"):
+        server.update(re.findall(r'<npc id="(\d+)"[^>]*? name="([^"]+)"', read(f)))
+
+    def header_of(path: Path) -> str:
+        return next((norm(strip_markup(b)) for b in blocks_of(read(path)) if has_words(b)), "")
+
+    checked = 0
+    for rel, f in sorted(russian.items()):
+        npc = re.match(r"(\d+)", rel.rsplit("/", 1)[1])
+        if not npc or npc[1] not in names or rel not in english:
+            continue
+        header, original = header_of(f), header_of(english[rel])
+        if not header.endswith(":") or not original.endswith(":") or server.get(npc[1], "").lower() not in original.lower():
+            continue
+        checked += 1
+        if names[npc[1]].lower().replace("ё", "е") not in header.lower().replace("ё", "е"):
+            rep.add(rel, "имя NPC", f"на странице {header!r}, в клиенте {names[npc[1]]!r}")
+    return checked
 
 
 # ---------- Швы: что общего с непереведённым ----------
@@ -451,6 +575,46 @@ def selftest() -> int:
     bad += 0 if good else 1
     expect("близнец с переводом проходит", run(tree({en_rel: EN_PAGE, ru_rel: RU_PAGE, other: EN_PAGE, "lang/ru/data/" + other: RU_PAGE})), False)
     expect("нет в памяти: английская страница изменилась", run(tree({en_rel: EN_PAGE, ru_rel: RU_PAGE}), tm={}), True, "нет в памяти")
+    # Числа: разряды запятой и пробелом, небольшое число словом, вечернее время
+    cases = {("10,000,000 Adena", "10 000 000 аден"): True, ("5000", "5 000"): True, ("1st class", "первая профессия"): True, ("2-handed", "двуручный"): True,
+             ("from 8:00 p.m. till 11:40 p.m.", "с 20:00 до 23:40"): True, ("30 Adena", "31 адена"): False, ("10,000", "1 000"): False, ("2 guards", "стражи"): False,
+             ("Lv. 85", "высокий уровень"): False, ("Go", "Ждите 5 минут"): False}
+    good = all((number_diff(a, b) == ([], [])) == ok for (a, b), ok in cases.items())
+    print(("ok    " if good else "WRONG ") + "числа: 10,000 = 10 000, 1st = первая, 8 p.m. = 20:00; другое число - ошибка")
+    bad += 0 if good else 1
+    comment = "<!-- Old menu <br> --></body>"
+    expect("закомментированное меню не сверяется", run(tree({en_rel: EN_PAGE.replace("</body>", comment), ru_rel: RU_PAGE.replace("</body>", comment)})), False)
+
+    # Глоссарий и отступления хроники
+    folder = Path(tempfile.mkdtemp(prefix="ru_pages_check_"))
+    (folder / "common.md").write_text("| Roxxy | Рокси | рокси | |\n| Darin | Дарин | дарин | |\n", encoding="utf-8")
+    (folder / "own.md").write_text("| Roxxy | Роксана | роксан | |\n", encoding="utf-8")
+    g = Glossary(folder / "common.md", folder / "own.md")
+    good = not g.missing("Roxxy", "Роксана") and g.missing("Roxxy", "Рокси") == ["Roxxy -> роксан"] and bool(g.missing("Darin", "Бонни"))
+    print(("ok    " if good else "WRONG ") + "глоссарий хроники заменяет строку общего, остальные остаются")
+    bad += 0 if good else 1
+
+    def with_known(lines: str, pages: dict[str, str]) -> Report:
+        (folder / "known.txt").write_text(lines, encoding="utf-8")
+        rep, known = Report(), Known(folder / "known.txt")
+        check_tree(tree(pages), "ru", None, Glossary(None), None, rep, known)
+        known.filter(rep, None)
+        return rep
+
+    retold = RU_PAGE.replace("Отнесите это <font color=\"LEVEL\">Рокси</font> в деревню Говорящего Острова, %name%. Цена 30 аден &$57;.<br>\r\n", "Дело к Рокси, %name%.<br>")
+    own_line = f"{en_rel} | {OWN_TEXT} | пересказ\n"
+    expect("пересказ без строки в списке - ошибка", with_known("", {en_rel: EN_PAGE, ru_rel: retold}), True, "переводы строк")
+    expect("пересказ по списку проходит", with_known(own_line, {en_rel: EN_PAGE, ru_rel: retold}), False)
+    expect("теги: в пересказе потеряна кнопка", with_known(own_line, {en_rel: EN_PAGE, ru_rel: retold.replace("30048-02.html", "30048-03.html")}), True, "теги")
+    expect("подстановки: в пересказе потеряно имя", with_known(own_line, {en_rel: EN_PAGE, ru_rel: retold.replace("%name%", "друг")}), True, "подстановки")
+    expect("намеренное расхождение по списку проходит", with_known(f"{en_rel} | числа | цена другая\n", {en_rel: EN_PAGE, ru_rel: RU_PAGE.replace("30 аден", "31 аден")}), False)
+    expect("лишняя строка списка: расхождения нет", with_known(f"{en_rel} | числа | цена другая\n", {en_rel: EN_PAGE, ru_rel: RU_PAGE}), True, "лишняя строка")
+    root = tree({en_rel: EN_PAGE, ru_rel: RU_PAGE, "stats/npcs/1.xml": '<npc id="30048" level="70" type="Folk" name="Darin">'})
+    pages = {en_rel: root / en_rel}, {en_rel: root / ru_rel}
+    for name, must_fail in (("Дарин", False), ("Дэрин", True)):
+        rep = Report()
+        check_names(root, *pages, {"30048": name}, rep)
+        expect(f"имя NPC: в клиенте {name}", rep, must_fail)
     print(f"Самопроверка: {'ошибок ' + str(bad) if bad else 'все случаи сработали'}")
     return 1 if bad else 0
 
@@ -479,7 +643,10 @@ def main() -> int:
     ap.add_argument("--lang", default="ru")
     ap.add_argument("--list", type=Path, help="файл партии: страницы относительно data/")
     ap.add_argument("--tm", type=Path, help="память переводов: сверить, что страницы совпадают с ней")
+    ap.add_argument("--chronicle", choices=sorted(CHRONICLES), help="свои имена и намеренные отступления хроники")
     ap.add_argument("--glossary", type=Path, default=GLOSSARY)
+    ap.add_argument("--known", type=Path, help="список намеренных отступлений (по умолчанию — от --chronicle)")
+    ap.add_argument("--names", type=Path, help="ClientNpcNames.properties: сверить имена NPC с клиентом")
     ap.add_argument("--shared", action="store_true", help="показать швы с непереведённым")
     ap.add_argument("-v", action="store_true", help="все ошибки, а не первые 60")
     ap.add_argument("--selftest", action="store_true")
@@ -490,9 +657,18 @@ def main() -> int:
         ap.error("нужен --tree или --selftest")
     data = data_root(args.tree)
     rep = Report()
-    glossary = Glossary(args.glossary)
-    english, russian, pairs = check_tree(data, args.lang, load_list(args.list) if args.list else None, glossary, load_tm(args.tm) if args.tm else None, rep)
+    own_glossary, own_known = CHRONICLES.get(args.chronicle, (None, None))
+    glossary = Glossary(args.glossary, own_glossary)
+    known = Known(args.known or own_known)
+    listed = load_list(args.list) if args.list else None
+    english, russian, pairs = check_tree(data, args.lang, listed, glossary, load_tm(args.tm) if args.tm else None, rep, known)
+    named = check_names(data, english, russian, load_names(args.names), rep) if args.names else None
+    dropped = known.filter(rep, set(listed) if listed is not None else None)
     print(f"Страниц сверено: {len(russian)}, кусков текста: {len(pairs)}, терминов глоссария: {len(glossary.terms)}, ошибок: {len(rep.errors)}")
+    if known.lines:
+        print(f"Намеренных отступлений по списку: {dropped}, страниц со своим текстом: {sum(kind == OWN_TEXT for _page, kind in known.used)}")
+    if named is not None:
+        print(f"Имён NPC сверено с клиентом: {named}")
     for kind, n in rep.kinds.most_common():
         print(f"  {kind}: {n}")
     for page, what in rep.errors if args.v else rep.errors[:60]:

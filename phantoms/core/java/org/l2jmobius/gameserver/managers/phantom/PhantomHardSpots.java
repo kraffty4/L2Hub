@@ -38,11 +38,11 @@ final class PhantomHardSpots
 		DANGER.merge(spot, now + MEMORY, Math::max);
 	}
 
-	/** Метка party — рекомендация гайда. Соло нужен запас над верхом диапазона, в группе выбор прежний. */
+	/** Куда сейчас не идти: стая у входа ({@link PhantomPacks}) или групповой и опасный спот. Метка party — рекомендация гайда: соло нужен запас над верхом диапазона, в группе выбор прежний. */
 	static boolean avoid(Player player, HuntSpot spot, long now)
 	{
-		return PhantomHuntersConfig.HUNTER_HARD_SPOTS && !player.isInParty()
-			&& ((spot.suits("party") && (player.getLevel() < (spot.max + PARTY_MARGIN))) || (DANGER.getOrDefault(spot, 0L) > now));
+		return PhantomPacks.avoid(player, spot) || (PhantomHuntersConfig.HUNTER_HARD_SPOTS && !player.isInParty()
+			&& ((spot.suits("party") && (player.getLevel() < (spot.max + PARTY_MARGIN))) || (DANGER.getOrDefault(spot, 0L) > now)));
 	}
 
 	/** Двое вровень, трое чуть слабее, большая пачка или чемпион с подмогой. */

@@ -39,9 +39,12 @@ import org.l2jmobius.gameserver.managers.phantom.HuntSpotData.HuntSpot;
 import org.l2jmobius.gameserver.mechanics.effects.EffectType;
 import org.l2jmobius.gameserver.mechanics.events.Containers;
 import org.l2jmobius.gameserver.mechanics.events.EventType;
+import org.l2jmobius.gameserver.mechanics.events.holders.IBaseEvent;
 import org.l2jmobius.gameserver.mechanics.events.holders.actor.creature.OnCreatureDamageReceived;
 import org.l2jmobius.gameserver.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import org.l2jmobius.gameserver.mechanics.events.listeners.ConsumerEventListener;
+import org.l2jmobius.gameserver.mechanics.events.listeners.FunctionEventListener;
+import org.l2jmobius.gameserver.mechanics.events.returns.TerminateReturn;
 import org.l2jmobius.gameserver.mechanics.script.Quest;
 import org.l2jmobius.gameserver.mechanics.skill.Skill;
 import org.l2jmobius.gameserver.network.enums.ChatType;
@@ -50,12 +53,12 @@ import org.l2jmobius.gameserver.network.serverpackets.CreatureSay;
 /**
  * L2Hub: Танатос — один ПК на сервер (docs/PHANTOMS.md, раздел 4.45; решения автора 2026-10-23). Заменил ПК-охотников из общего пула.
  * <ul>
- * <li>кто: фантом из L2HubPhantoms.xml ({@code kind="reaper"}, пишет tools/fake_players.py) — орк-кастетчик линии Тирана, всегда {@value #LEVEL}-го уровня
- * (третья профа), в лучшем шмоте хроники для {@value #LEVEL}-го с бижутерией и рубахой: оружие +{@value #WEAPON_ENCHANT}, броня и бижа +{@value #ARMOR_ENCHANT},
+ * <li>кто: фантом из L2HubPhantoms.xml ({@code kind="reaper"}, пишет tools/fake_players.py) — орк-кастетчик линии Тирана, с {@value #MIN_LEVEL}-го уровня
+ * (третья профа) и дальше вместе с миром ({@link #worldLevel}), в лучшем шмоте хроники для своего уровня с бижутерией и рубахой: оружие +{@value #WEAPON_ENCHANT}, броня и бижа +{@value #ARMOR_ENCHANT},
  * рубаха +{@value #SHIRT_ENCHANT}; все бафы схемы баффера (бафы, танцы, песни, чанты, пророчества, резисты) максимального уровня, кроме магических, щитовых
  * и вредных ({@link #NO_BUFFS}), обновляются раз в {@value #REBUFF} мс; карма {@value #KARMA} (решение автора 2026-10-23: «чтобы он был грозой»);</li>
  * <li>часть охотников-фантомов, отдельного выключателя нет: охотники не нужны (HuntersMode) — нет и его;</li>
- * <li>странствует по спотам охотников {@value #SPOT_MIN}–{@value #SPOT_MAX} уровня (в городах гварды, стартовые локации — ниже) по своему маршруту ({@link #nextSpot}):
+ * <li>странствует по спотам охотников от {@value #SPOT_MIN} уровня и почти до своего ({@link #spotFits}; в городах гварды, стартовые локации — ниже) по своему маршруту ({@link #nextSpot}):
  * курс, память спотов, не больше {@value #REGION_STEPS} спотов в одной зоне; по маршруту — только шагом ({@link #travel}), бежит — только за жертвой; где люди,
  * он не знает — жертвы те, кого увидел по пути; бьёт только игроков и охотников, мобов не трогает;
  * мерцает, только когда уходит (решение автора 2026-10-23): убил — телепорт чуть дальше ({@link #blink}), и дальше шагом; ходит только туда, куда дойдёт пешком:
@@ -68,7 +71,7 @@ import org.l2jmobius.gameserver.network.serverpackets.CreatureSay;
  * <li>живого игрока сам выбирает не чаще раза в {@value #PLAYER_GAP} мс (переменная персонажа); за {@value #FORESHADOW_MIN}–{@value #FORESHADOW_MAX} мс до удара — предвестие
  * системным сообщением. Кто бьёт его сам — тот без защиты: отвечает сразу;</li>
  * <li>смерть от него — без потери опыта (опыт возвращается через секунду); его смерть: карма роняет вещи (штатно), сутки без него ({@value #DEATH_ABSENCE} мс);</li>
- * <li>охотники, что его видят: кричат в общий чат, слабые бегут, сильные (с {@link PhantomRaid#HUNT_LEVEL}-го) собирают на него охоту ({@link PhantomRaid#hunt});</li>
+ * <li>охотники, что его видят: кричат в общий чат, слабые бегут, сильные ({@link #huntLevel}) собирают на него охоту ({@link PhantomRaid#hunt});</li>
  * <li>убийства и его смерть — в «Летопись мира» ({@link PhantomNews}, вид {@code thanatos}); в «Мой мир» — строка без данных ({@link #status});</li>
  * <li>фейки в ближайшем городе судачат о нём (скрипт {@code L2HubTownFakes} c4-interlude, если есть: {@link #townFakes}) — появился, убил, убит;</li>
  * <li>голос — мозги ({@code "kind":"reaper"}, {@link #voice}): убил живого — шёпот жертве, охотника — в общий чат; его убили, охота вступила в бой, живой напал сам —
@@ -80,7 +83,12 @@ public final class PhantomThanatos
 {
 	private static final Logger LOGGER = Logger.getLogger(PhantomThanatos.class.getName());
 
-	static final int LEVEL = 76;
+	/** Уровень — по миру (решение автора 2026-12-23: «пусть растёт»): средний у стольких сильнейших охотников, но не ниже этого и не выше потолка хроники. Считается при выходе. */
+	static final int MIN_LEVEL = 76;
+	private static final int WORLD_TOP = 10;
+	/** Охоту собирают охотники не слабее его больше чем на столько; споты — до стольких ниже его: выше сам ляжет от мобов. */
+	private static final int HUNT_BELOW = 6;
+	private static final int SPOT_GAP = 2;
 	private static final int KARMA = 9999;
 	private static final int WEAPON_ENCHANT = 16;
 	private static final int ARMOR_ENCHANT = 10;
@@ -153,9 +161,8 @@ public final class PhantomThanatos
 	private static final String MARK_VARIABLE = "L2HubThanatosNext";
 	private static final long FORESHADOW_MIN = 5000;
 	private static final long FORESHADOW_MAX = 10000;
-	/** Споты: уровень мобов от и до (выше — сам ляжет от мобов). */
+	/** Споты: уровень мобов от этого и до {@link #SPOT_GAP} ниже его самого. */
 	private static final int SPOT_MIN = 20;
-	private static final int SPOT_MAX = 74;
 	/** Жертва — в этом радиусе; погоня — не дольше и не дальше. */
 	private static final int VICTIM_RANGE = 1500;
 	private static final long CHASE = 90000;
@@ -312,12 +319,17 @@ public final class PhantomThanatos
 	/** Сколько раз кастовал какой скилл с выхода — в лог при убийстве и смерти (проверка боя). */
 	private static final Map<String, Integer> CASTS = new ConcurrentHashMap<>();
 	private ConsumerEventListener _damageListener;
+	/** Опыт ему не идёт: задел моба массовым ударом — и Mobius пересчитал бы тело выше предела сабкласса обратно на 80-й. */
+	private FunctionEventListener _expListener;
 	/** Удары тела не Тирана ({@link #attacks}): в бою — первый готовый, с ctrl. У Тирана — свой бой ({@link #ATTACKS}). */
 	private volatile List<Skill> _attacks = List.of();
 	/** Самопроверка THANATOS_BODIES идёт ({@link #selfTestBodies}): тик молчит. */
 	private volatile boolean _bodyTest;
 	/** Когда вышел в мир последний раз. */
 	private long _appearedAt;
+	/** Уровень последнего выхода; уровень для самопроверки тел (0 — по миру). */
+	private volatile int _level = MIN_LEVEL;
+	private int _levelTest;
 	/**
 	 * Самопроверка THANATOS_DEATH ({@link #selfTestDeath}): сколько смертей ещё устроить, сколько раундов прошло и сколько из них в порядке; он мёртв и ждёт
 	 * возвращения — тело до смерти и сколько вещей было при нём.
@@ -364,6 +376,13 @@ public final class PhantomThanatos
 	void disable()
 	{
 		_enabled = false;
+	}
+
+	/** Самопроверка OUTCAST: выйти сразу, как только вырос. */
+	synchronized void arrive()
+	{
+		_firstAppear = 1;
+		GlobalVariablesManager.getInstance().set(BACK_VARIABLE, 0L);
 	}
 
 	/**
@@ -417,8 +436,13 @@ public final class PhantomThanatos
 		final List<PhantomTemplate.Body> bodies = template.getBodies();
 		int ok = 0;
 		int mage = 0;
-		for (int i = 0; i <= bodies.size(); i++)
+		// Каждое тело — на уровне каждого своего комплекта и на потолке хроники.
+		final int[] levels = java.util.stream.IntStream.concat(template.getAllGear().stream().mapToInt(gear -> gear.minLevel).filter(level -> level >= MIN_LEVEL), java.util.stream.IntStream.of(maxLevel())).filter(level -> level <= maxLevel()).sorted().distinct().toArray();
+		final int tests = levels.length * (bodies.size() + 1);
+		for (int n = 0; n < tests; n++)
 		{
+			final int i = n % (bodies.size() + 1);
+			_levelTest = levels[n / (bodies.size() + 1)];
 			final PhantomTemplate.Body body = i == 0 ? null : bodies.get(i - 1);
 			if ((body != null) && "mage".equals(body.kit()))
 			{
@@ -461,28 +485,35 @@ public final class PhantomThanatos
 		synchronized (this)
 		{
 			leave(template, "body test done");
+			_levelTest = 0;
 			GlobalVariablesManager.getInstance().set(BODY_VARIABLE, mage);
 		}
-		LOGGER.info(getClass().getSimpleName() + ": SelfTest THANATOS_BODIES: done, " + ok + " of " + (bodies.size() + 1) + " ok; now as THANATOS in body " + (mage == 0 ? "tyrant" : "mage") + ".");
+		LOGGER.info(getClass().getSimpleName() + ": SelfTest THANATOS_BODIES: done, " + ok + " of " + tests + " ok; now as THANATOS in body " + (mage == 0 ? "tyrant" : "mage") + ".");
 		_bodyTest = false;
 		selfTest();
 	}
 
 	/**
-	 * Самопроверки тел: он такой, каким его делает тело ({@code null} — Тиран): 76-й, класс, раса орка, оружие, удары, стрелы луку.
+	 * Самопроверки тел: он такой, каким его делает тело ({@code null} — Тиран): уровень, класс, экспертиза под свои вещи, раса орка, оружие, удары, стрелы луку.
 	 * @return пусто — в порядке; иначе — что не так
 	 */
 	private String checkBody(Player me, PhantomTemplate template, PhantomTemplate.Body body)
 	{
 		String why = "";
-		final int wantClass = body == null ? template.getClassId(LEVEL) : body.classes()[body.classes().length - 1];
+		final int wantClass = body == null ? template.getClassId(_level) : body.classes()[body.classes().length - 1];
 		final Item weapon = me.getInventory().getPaperdollItem(Inventory.PAPERDOLL_RHAND);
-		final PhantomTemplate.Gear gear = body == null ? template.getGear(LEVEL) : body.gear();
+		final PhantomTemplate.Gear gear = body == null ? template.getGear(_level) : body.gear(_level);
 		final int ammo = PhantomHunterOutfit.ammoId(me);
 		final Item lhand = me.getInventory().getPaperdollItem(Inventory.PAPERDOLL_LHAND);
-		if (me.getLevel() != LEVEL)
+		me.addExpAndSp(1000, 0); // добыча в бою уровень не меняет
+		if (me.getLevel() != _level)
 		{
-			why += " level " + me.getLevel() + ";";
+			why += " level " + me.getLevel() + " instead of " + _level + ";";
+		}
+		final int grade = ItemData.getInstance().getTemplate(gear.rhand).getCrystalType().getLevel();
+		if (grade > PhantomCompat.expertiseLevel(me))
+		{
+			why += " expertise " + PhantomCompat.expertiseLevel(me) + " for grade " + grade + ";";
 		}
 		if (me.getPlayerClass().getId() != wantClass)
 		{
@@ -511,6 +542,11 @@ public final class PhantomThanatos
 		if ((weapon == null) || (weapon.getId() != gear.rhand))
 		{
 			why += " weapon " + (weapon == null ? "none" : weapon.getName()) + " instead of " + gear.rhand + ";";
+		}
+		final Item chest = me.getInventory().getPaperdollItem(Inventory.PAPERDOLL_CHEST);
+		if ((chest == null) || (chest.getId() != gear.chest))
+		{
+			why += " chest " + (chest == null ? "none" : chest.getName()) + " instead of " + gear.chest + ";";
 		}
 		if ((body != null) && _attacks.isEmpty())
 		{
@@ -565,10 +601,10 @@ public final class PhantomThanatos
 		_deathTestBody = bodyIndex(template);
 		_deathTestItems = me.getInventory().getItems().size();
 		LOGGER.info(getClass().getSimpleName() + ": SelfTest THANATOS_DEATH: round " + _deathTestRound + ": " + (killer == null ? "nobody" : killer.getName() + " (" + killer.getLevel() + ", " + (int) nearest + " away)") + " kills him in body " + kitOf(template, _deathTestBody) + " — " + describe(me) + ", karma " + PhantomCompat.karma(me) + ", pk " + me.getPkKills() + ", " + _deathTestItems + " items.");
+		_deathTestDied = true;
 		me.doDie(killer);
 		if (me.isDead())
 		{
-			_deathTestDied = true;
 			// Карма роняет вещи по правилам Mobius: с шансом и только от PvpConfig.KARMA_PK_LIMIT убийств (pk в строке выше) — ноль вещей не провал.
 			LOGGER.info(getClass().getSimpleName() + ": SelfTest THANATOS_DEATH: round " + _deathTestRound + ": dead; " + (_deathTestItems - me.getInventory().getItems().size()) + " items gone with karma; back variable in " + ((GlobalVariablesManager.getInstance().getLong(BACK_VARIABLE, 0) - System.currentTimeMillis()) / 60000) + " min, next body " + kitOf(template, bodyIndex(template)) + ".");
 		}
@@ -631,7 +667,7 @@ public final class PhantomThanatos
 	public static boolean is(Player player)
 	{
 		final PhantomTemplate template = PhantomData.getInstance().getReaper();
-		return (player != null) && (template != null) && template.getName().equalsIgnoreCase(player.getName()) && PhantomManager.getInstance().isPhantom(player);
+		return (player != null) && (template != null) && template.getName().equalsIgnoreCase(player.getName()) && !PhantomOutcast.child(player) && PhantomManager.getInstance().isPhantom(player);
 	}
 
 	/**
@@ -641,7 +677,75 @@ public final class PhantomThanatos
 	{
 		final PhantomTemplate template = PhantomData.getInstance().getReaper();
 		final Player player = template == null ? null : PhantomManager.getInstance().getPhantom(template);
-		return (player != null) && !player.isDead() ? player : null;
+		return is(player) && !player.isDead() ? player : null;
+	}
+
+	// ---------- Вторая проверка (раздел 4.238, PhantomTrial) ----------
+
+	/** @return он в мире и свободен: ни за кем не гонится и никто его не бьёт */
+	boolean idle()
+	{
+		final Player me = get();
+		return (me != null) && (_victimId == 0) && _aggressors.isEmpty() && (_damageListener != null) && !me.isTeleporting();
+	}
+
+	/** Его сейчас бьёт кто-то чужой: проверка подождёт. */
+	boolean attacked()
+	{
+		final Player me = get();
+		return (me != null) && (aggressor(me, System.currentTimeMillis()) != null);
+	}
+
+	/**
+	 * Встреча кончилась: уйти из города и снова бродить.
+	 * @param until раньше этого времени его не будет; 0 — остаётся в мире
+	 */
+	synchronized void resume(long until)
+	{
+		final Player me = get();
+		if (until > 0)
+		{
+			GlobalVariablesManager.getInstance().set(BACK_VARIABLE, until);
+			if (me != null)
+			{
+				leave(PhantomData.getInstance().getReaper(), "rests");
+			}
+			return;
+		}
+		if (me == null)
+		{
+			return;
+		}
+		_victimId = 0;
+		_aggressors.clear();
+		_route = null;
+		_arrivedAt = 0;
+		calm(me);
+		_spot = randomSpot(null);
+		if (_spot != null)
+		{
+			me.teleToLocation(_spot.entry, true);
+		}
+	}
+
+	/** Вступается: появляется рядом и бьёт того, кто напал на слабого. @return пошёл */
+	synchronized boolean rescue(Player attacker)
+	{
+		final Player me = get();
+		if ((me == null) || !idle() || PhantomTrial.getInstance().holds() || !fair(attacker))
+		{
+			return false;
+		}
+		if (me.calculateDistance2D(attacker) > (VICTIM_RANGE / 2))
+		{
+			final Location at = ground(attacker.getX() + Rnd.get(-400, 400), attacker.getY() + Rnd.get(-400, 400), attacker.getZ());
+			calm(me);
+			me.teleToLocation(at != null ? at : attacker.getLocation(), false);
+		}
+		final long now = System.currentTimeMillis();
+		_aggressors.put(attacker.getObjectId(), now);
+		startChase(me, attacker, now, false);
+		return true;
 	}
 
 	private void tick()
@@ -659,7 +763,8 @@ public final class PhantomThanatos
 	private synchronized void think(long now)
 	{
 		final PhantomTemplate template = PhantomData.getInstance().getReaper();
-		if ((template == null) || _bodyTest)
+		// Пока он растёт (PhantomOutcast), под этим именем в мире охотник: выгонять его нельзя.
+		if ((template == null) || _bodyTest || (PhantomOutcast.getInstance().template() != null))
 		{
 			return;
 		}
@@ -684,7 +789,7 @@ public final class PhantomThanatos
 			}
 			return;
 		}
-		// Поднят из базы при старте сервера (PhantomManager.restore) — как был: после смерти он ниже 76-го и без вещей, что уронила карма
+		// Поднят из базы при старте сервера (PhantomManager.restore) — как был: после смерти он ниже своего уровня и без вещей, что уронила карма
 		// (прогон H5 2026-10-23: охота убила такого за 6 секунд). Уйти — и выйти заново полной сборкой, когда придёт его время.
 		if (_damageListener == null)
 		{
@@ -708,17 +813,32 @@ public final class PhantomThanatos
 			deathTestKill(template, me);
 			return;
 		}
-		if (PhantomCompat.karma(me) < KARMA)
+		// Вторая проверка (раздел 4.238): на встрече с другом и после неё он не ПК.
+		final PhantomTrial trial = PhantomTrial.getInstance();
+		final boolean held = trial.holds();
+		final boolean calm = held || trial.calm();
+		if (calm ? PhantomCompat.karma(me) > 0 : PhantomCompat.karma(me) < KARMA)
 		{
-			PhantomCompat.setKarma(me, KARMA);
+			PhantomCompat.setKarma(me, calm ? 0 : KARMA);
 		}
 		if ((now - _buffedAt) >= REBUFF)
 		{
 			_buffedAt = now;
 			buff(me);
 		}
+		if (held)
+		{
+			// Ведёт его проверка; сам — только сдачи тому, кто напал.
+			final Player foe = aggressor(me, now);
+			if (foe != null)
+			{
+				drink(me, now);
+				strike(me, foe);
+			}
+			return;
+		}
 		drink(me, now);
-		if ((now - _lastSeen) >= SEEN_GAP)
+		if (!calm && ((now - _lastSeen) >= SEEN_GAP))
 		{
 			_lastSeen = now;
 			seen(me, now);
@@ -833,6 +953,8 @@ public final class PhantomThanatos
 
 	private void appear(PhantomTemplate template, long now)
 	{
+		// Уровень — до выбора спота: от него зависит, куда ему можно.
+		_level = _levelTest > 0 ? _levelTest : worldLevel(World.getPlayers().stream().filter(PhantomRelations::isHunter).map(Player::getLevel).map(Number::intValue).toList(), PhantomOutcast.getInstance().level(MIN_LEVEL), maxLevel());
 		// Самопроверка — рядом с охотником на каче: странник находит жертв не сразу (прогон 2026-10-23: 14 спотов за полчаса без встреч).
 		final Player near = _selfTest ? huntingHunter() : null;
 		final HuntSpot spot = near != null ? nearestSpot(near) : randomSpot(null);
@@ -843,7 +965,8 @@ public final class PhantomThanatos
 		final Location base = near != null ? near.getLocation() : spot.entry;
 		final int spread = near != null ? SELF_TEST_NEAR : BLINK_MAX;
 		final Location at = ground(base.getX() + Rnd.get(-spread, spread), base.getY() + Rnd.get(-spread, spread), base.getZ());
-		final Player me = PhantomManager.getInstance().spawn(template, (at != null) && !wet(at) ? at : spot.entry, LEVEL);
+		final int level = _level;
+		final Player me = PhantomManager.getInstance().spawn(template, (at != null) && !wet(at) ? at : spot.entry, level);
 		if (me == null)
 		{
 			return;
@@ -853,20 +976,20 @@ public final class PhantomThanatos
 		final PhantomTemplate.Body body = bodyIndex == 0 ? null : template.getBodies().get(bodyIndex - 1);
 		if (body != null)
 		{
-			if (!PhantomOutfit.wearBody(me, body, LEVEL))
+			if (!PhantomOutfit.wearBody(me, body, level))
 			{
 				LOGGER.warning(getClass().getSimpleName() + ": " + me.getName() + " stays a Tyrant: body " + body.kit() + " did not take.");
 			}
 		}
 		else if (me.isSubClassActive())
 		{
-			PhantomOutfit.toBase(me, template, LEVEL);
-			PhantomOutfit.build(me, template, LEVEL);
+			PhantomOutfit.toBase(me, template, level);
+			PhantomOutfit.build(me, template, level);
 		}
 		_attacks = attacks(me);
-		if (me.getLevel() != LEVEL)
+		if (me.getLevel() != level)
 		{
-			LOGGER.warning(getClass().getSimpleName() + ": " + me.getName() + " is level " + me.getLevel() + " instead of " + LEVEL + ".");
+			LOGGER.warning(getClass().getSimpleName() + ": " + me.getName() + " is level " + me.getLevel() + " instead of " + level + ".");
 		}
 		// Заточка: снять, заточить, надеть — бонусы заточки считаются при надевании. Стрелы в левой руке — не точить.
 		for (int slot : SLOTS)
@@ -901,6 +1024,8 @@ public final class PhantomThanatos
 		me.broadcastUserInfo();
 		_damageListener = new ConsumerEventListener(me, EventType.ON_CREATURE_DAMAGE_RECEIVED, (OnCreatureDamageReceived event) -> onDamaged(event), this);
 		me.addListener(_damageListener);
+		_expListener = new FunctionEventListener(me, EventType.ON_PLAYABLE_EXP_CHANGED, (IBaseEvent event) -> new TerminateReturn(true, true, true), this);
+		me.addListener(_expListener);
 		_spot = spot;
 		_appearedAt = now;
 		_arrivedAt = 0;
@@ -923,12 +1048,41 @@ public final class PhantomThanatos
 	}
 
 	/**
-	 * @return номер тела ({@link #BODY_VARIABLE}): 0 — Тиран; номер вне списка тел хроники — тоже 0
+	 * Уровень по миру: одиночка, что ушёл далеко вперёд, его не поднимет — только десяток сильнейших вместе, иначе охоту на него было бы некому собрать.
+	 * @param levels уровни охотников в мире
+	 * @param min с какого уровня он бывает: {@value #MIN_LEVEL}, в мире с историей — с перелома
+	 * @param max потолок хроники: Interlude — 80, High Five и Epilogue — 85, у Classic и Essence — свой
+	 */
+	static int worldLevel(List<Integer> levels, int min, int max)
+	{
+		final double top = levels.stream().sorted(java.util.Comparator.reverseOrder()).limit(WORLD_TOP).mapToInt(Integer::intValue).average().orElse(0);
+		return Math.min(Math.max((int) Math.round(top), min), max);
+	}
+
+	/** Выше этого на сервере не бывает никто ({@code MaximumPlayerLevel} и таблица опыта хроники). */
+	private static int maxLevel()
+	{
+		return org.l2jmobius.gameserver.data.xml.ExperienceData.getInstance().getMaxLevel() - 1;
+	}
+
+	/** С этого уровня охотники не бегут от него, а собирают охоту. */
+	static int huntLevel()
+	{
+		return getInstance()._level - HUNT_BELOW;
+	}
+
+	private static boolean spotFits(HuntSpot spot)
+	{
+		return (spot.level >= SPOT_MIN) && (spot.level <= (getInstance()._level - SPOT_GAP));
+	}
+
+	/**
+	 * @return номер тела ({@link #BODY_VARIABLE}): 0 — Тиран; номер вне списка тел хроники — тоже 0; моложе {@value #MIN_LEVEL}-го комплектов для других тел нет
 	 */
 	private static int bodyIndex(PhantomTemplate template)
 	{
 		final int index = GlobalVariablesManager.getInstance().getInt(BODY_VARIABLE, 0);
-		return (index < 0) || (index > template.getBodies().size()) ? 0 : index;
+		return (index < 0) || (index > template.getBodies().size()) || (getInstance()._level < MIN_LEVEL) ? 0 : index;
 	}
 
 	/**
@@ -975,11 +1129,12 @@ public final class PhantomThanatos
 		if ((me != null) && (_damageListener != null))
 		{
 			me.removeListener(_damageListener);
+			me.removeListener(_expListener);
 		}
 		// В базу — в ней он поднимается и собирается заново при следующем выходе (тело надевается поверх).
 		if (me != null)
 		{
-			PhantomOutfit.toBase(me, template, LEVEL);
+			PhantomOutfit.toBase(me, template, _level);
 		}
 		_damageListener = null;
 		PhantomManager.getInstance().despawn(template);
@@ -1146,7 +1301,7 @@ public final class PhantomThanatos
 		final Map<HuntSpot, Double> scores = new HashMap<>();
 		for (HuntSpot spot : HuntSpotData.getInstance().getSpots())
 		{
-			if ((spot.level < SPOT_MIN) || (spot.level > SPOT_MAX) || _visited.contains(spot))
+			if (!spotFits(spot) || _visited.contains(spot))
 			{
 				continue;
 			}
@@ -1167,14 +1322,14 @@ public final class PhantomThanatos
 	}
 
 	/**
-	 * @return ближайший спот {@value #SPOT_MIN}–{@value #SPOT_MAX} уровня в другой зоне, не дальше {@value #NEXT_WALK_FAR}, не из недавних, до которого есть путь пешком
+	 * @return ближайший спот по уровню ({@link #spotFits}) в другой зоне, не дальше {@value #NEXT_WALK_FAR}, не из недавних, до которого есть путь пешком
 	 */
 	private HuntSpot nearestOtherZone(Player me, String region)
 	{
 		final List<HuntSpot> spots = new ArrayList<>();
 		for (HuntSpot spot : HuntSpotData.getInstance().getSpots())
 		{
-			if ((spot.level >= SPOT_MIN) && (spot.level <= SPOT_MAX) && !spot.region.equals(region) && !_visited.contains(spot) && (me.calculateDistance2D(spot.entry) <= NEXT_WALK_FAR))
+			if (spotFits(spot) && !spot.region.equals(region) && !_visited.contains(spot) && (me.calculateDistance2D(spot.entry) <= NEXT_WALK_FAR))
 			{
 				spots.add(spot);
 			}
@@ -1247,14 +1402,14 @@ public final class PhantomThanatos
 	}
 
 	/**
-	 * @return любой спот {@value #SPOT_MIN}–{@value #SPOT_MAX} уровня не в воде — выход в мир и уход прыжком
+	 * @return любой спот по уровню ({@link #spotFits}) не в воде — выход в мир и уход прыжком
 	 */
 	private static HuntSpot randomSpot(String notRegion)
 	{
 		final List<HuntSpot> all = new ArrayList<>();
 		for (HuntSpot spot : HuntSpotData.getInstance().getSpots())
 		{
-			if ((spot.level >= SPOT_MIN) && (spot.level <= SPOT_MAX) && !spot.region.equals(notRegion) && !wet(spot.entry))
+			if (spotFits(spot) && !spot.region.equals(notRegion) && !wet(spot.entry))
 			{
 				all.add(spot);
 			}
@@ -1263,7 +1418,7 @@ public final class PhantomThanatos
 	}
 
 	/**
-	 * @return случайный охотник на каче (не в городе, не в охоте) — для самопроверки; сильный ({@value PhantomRaid#HUNT_LEVEL}+), если есть: он соберёт охоту
+	 * @return случайный охотник на каче (не в городе, не в охоте) — для самопроверки; сильный ({@link #huntLevel}), если есть: он соберёт охоту
 	 */
 	private static Player huntingHunter()
 	{
@@ -1273,7 +1428,7 @@ public final class PhantomThanatos
 		{
 			if (PhantomManager.getInstance().isPhantom(other) && PhantomRelations.isHunter(other) && fair(other) && !PhantomRaid.getInstance().hunting(other))
 			{
-				(other.getLevel() >= PhantomRaid.HUNT_LEVEL ? strong : hunters).add(other);
+				(other.getLevel() >= huntLevel() ? strong : hunters).add(other);
 			}
 		}
 		final List<Player> from = strong.isEmpty() ? hunters : strong;
@@ -1368,7 +1523,7 @@ public final class PhantomThanatos
 	 * вместо 96 — столько же: это разрывы геодаты, а не грубость сетки.
 	 * @return точки пути (последняя — в 300 от цели) или {@code null} — не дойти
 	 */
-	private static List<Location> plan(int x, int y, int z, Location target, int instanceId)
+	static List<Location> plan(int x, int y, int z, Location target, int instanceId)
 	{
 		final List<Location> path = PhantomPath.find(x, y, z, target.getX(), target.getY(), target.getZ(), 300, instanceId, PATH_NODES);
 		if (path == null)
@@ -1579,11 +1734,15 @@ public final class PhantomThanatos
 	 */
 	private static Player pickVictim(Player me, long now)
 	{
+		if (PhantomTrial.getInstance().calm())
+		{
+			return null;
+		}
 		final List<Player> hunters = new ArrayList<>();
 		final List<Player> players = new ArrayList<>();
 		for (Player other : World.getVisibleObjectsInRange(me, Player.class, VICTIM_RANGE))
 		{
-			if (!fair(other))
+			if (!fair(other) || PhantomOutcast.getInstance().spares(other))
 			{
 				continue;
 			}
@@ -1598,6 +1757,12 @@ public final class PhantomThanatos
 			{
 				players.add(other);
 			}
+		}
+		// Кто его травил — первым.
+		final Player foe = PhantomOutcast.getInstance().first(players.isEmpty() ? hunters : java.util.stream.Stream.concat(players.stream(), hunters.stream()).toList());
+		if (foe != null)
+		{
+			return foe;
 		}
 		if (!players.isEmpty() && (hunters.isEmpty() || Rnd.nextBoolean()))
 		{
@@ -1627,7 +1792,7 @@ public final class PhantomThanatos
 		if (chosen && !PhantomManager.getInstance().isPhantom(victim))
 		{
 			_strikeAt = now + Rnd.get(FORESHADOW_MIN, FORESHADOW_MAX);
-			victim.getVariables().set(MARK_VARIABLE, now + PLAYER_GAP);
+			victim.getVariables().set(MARK_VARIABLE, now + PhantomOutcast.getInstance().gap(victim, PLAYER_GAP));
 			victim.sendMessage(PhantomSpeech.line(OMENS[Rnd.get(OMENS.length)]));
 		}
 		LOGGER.info(getClass().getSimpleName() + ": " + me.getName() + " hunts " + victim.getName() + " (" + victim.getLevel() + (PhantomManager.getInstance().isPhantom(victim) ? "" : ", player") + (chosen ? "" : ", fights back") + ").");
@@ -1659,7 +1824,7 @@ public final class PhantomThanatos
 	 * Силу он копит до {@value #CHARGES_IDLE} заранее, между жертвами ({@link #charge}).
 	 * Сам собран как напарник ({@code PhantomOutfit.build}), AutoUse у него пуст: без этого он бил только рукой (прогон H5 2026-10-23 — охота четверых 70+ брала его за 35 с).
 	 */
-	private void strike(Player me, Player victim)
+	void strike(Player me, Player victim)
 	{
 		if (me.getTarget() != victim)
 		{
@@ -1772,7 +1937,7 @@ public final class PhantomThanatos
 	 * Выпить банку, как игрок (обработчик предмета: эффект и расход).
 	 * @return выпил
 	 */
-	private static boolean quaff(Player me, int itemId)
+	static boolean quaff(Player me, int itemId)
 	{
 		final Item item = me.getInventory().getItemByItemId(itemId);
 		if (item == null)
@@ -1857,6 +2022,15 @@ public final class PhantomThanatos
 		final Player attacker = acting(event.getAttacker());
 		if ((attacker != null) && !is(attacker))
 		{
+			final Player self = get();
+			if ((self != null) && !PhantomManager.getInstance().isPhantom(attacker) && PhantomOutcast.getInstance().forgives(attacker, self, event.isDamageOverTime()))
+			{
+				return;
+			}
+			if (PhantomTrial.getInstance().plays(attacker))
+			{
+				return;
+			}
 			final long now = System.currentTimeMillis();
 			_aggressors.put(attacker.getObjectId(), now);
 			// Голос: живой напал сам, не в охоте — раз на бой.
@@ -1898,7 +2072,7 @@ public final class PhantomThanatos
 			{
 				witness = hunter;
 			}
-			if ((hunter.getLevel() < PhantomRaid.HUNT_LEVEL) && (hunter.getObjectId() != _victimId))
+			if ((hunter.getLevel() < huntLevel()) && (hunter.getObjectId() != _victimId))
 			{
 				PhantomPk.getInstance().fleeFrom(hunter, me);
 			}
@@ -1957,6 +2131,7 @@ public final class PhantomThanatos
 		{
 			voice(me, "kill", victim, "", 0, text -> sayNear(me, text));
 		}
+		PhantomOutcast.getInstance().killed(victim);
 		townFakes("thanatos_kill", victim, victim.getName());
 		ThreadPool.schedule(() -> restoreExp(victim), 1000);
 	}
@@ -1994,6 +2169,16 @@ public final class PhantomThanatos
 		_victimId = 0;
 		// Вернётся другим (решение автора 2026-10-24: «после убийства танатоса меняется его класс и шмотки»).
 		final PhantomTemplate template = PhantomData.getInstance().getReaper();
+		// THANATOS_DEATH: охотники успели раньше самопроверки — это тоже раунд, иначе она ждала бы его сутки.
+		if ((_deathTest > 0) && !_deathTestDied && (template != null))
+		{
+			_deathTestDied = true;
+			_deathTestRound++;
+			_deathTest--;
+			_deathTestBody = bodyIndex(template);
+			_deathTestItems = me.getInventory().getItems().size();
+			LOGGER.info(getClass().getSimpleName() + ": SelfTest THANATOS_DEATH: round " + _deathTestRound + ": killed by the world itself in body " + kitOf(template, _deathTestBody) + ", " + ((now - _appearedAt) / 1000) + " s after he appeared.");
+		}
 		final String body = template == null ? "?" : nextBody(template);
 		final String by = killer == null ? "" : PhantomSpeech.format(PhantomManager.getInstance().isPhantom(killer) ? ": его убил пешка %s (%s)" : ": его убил игрок %s (%s)", killer.getName(), killer.getLevel());
 		LOGGER.info(getClass().getSimpleName() + ": " + me.getName() + " died" + (killer != null ? " (" + killer.getName() + ")" : "") + "; back in 24 h as body " + body + "; casts " + CASTS + ".");
@@ -2056,7 +2241,7 @@ public final class PhantomThanatos
 			return;
 		}
 		_whispered.put(speaker.getObjectId(), now);
-		voice(me, "whisper", speaker, text, 0, reply -> whisper(me, speaker, reply));
+		voice(me, "whisper", speaker, text, 0, reply -> whisper(me, speaker, reply), () -> PhantomOutcast.getInstance().answerFriend(speaker, me));
 	}
 
 	/**
@@ -2069,8 +2254,24 @@ public final class PhantomThanatos
 	 */
 	private static void voice(Player me, String event, Player player, String message, int party, java.util.function.Consumer<String> deliver)
 	{
-		if (!PhantomChat.brainEnabled() || (player == null))
+		voice(me, event, player, message, party, deliver, () ->
 		{
+			// Мозги не ответили — молчит.
+		});
+	}
+
+	/**
+	 * @param silent мозги выключены или не ответили
+	 */
+	static void voice(Player me, String event, Player player, String message, int party, java.util.function.Consumer<String> deliver, Runnable silent)
+	{
+		if (player == null)
+		{
+			return;
+		}
+		if (!PhantomChat.brainEnabled())
+		{
+			silent.run();
 			return;
 		}
 		final StringBuilder sb = new StringBuilder(512);
@@ -2078,6 +2279,8 @@ public final class PhantomThanatos
 		FakePlayerBrain.field(sb, "kind", "reaper").append(',');
 		FakePlayerBrain.field(sb, "fpc", me.getName()).append(',');
 		FakePlayerBrain.field(sb, "event", event).append(',');
+		// История (раздел 4.227): растёт он или вырос и кем ему приходится собеседник; в старых мирах — пусто.
+		FakePlayerBrain.field(sb, "stage", PhantomOutcast.getInstance().stage(player)).append(',');
 		FakePlayerBrain.field(sb, "message", message).append(',');
 		sb.append("\"party\":").append(party).append(',');
 		FakePlayerBrain.field(sb, "lang", L2HubWorldConfig.LANGUAGE != null ? L2HubWorldConfig.LANGUAGE : "ru").append(',');
@@ -2099,10 +2302,7 @@ public final class PhantomThanatos
 				LOGGER.info(PhantomThanatos.class.getSimpleName() + ": [" + event + "] " + player.getName() + " — «" + line + "».");
 				deliver.accept(line);
 			}
-		}, () ->
-		{
-			// Мозги не ответили — молчит.
-		}, VOICE_TIMEOUT);
+		}, silent, VOICE_TIMEOUT);
 	}
 
 	/**
@@ -2158,9 +2358,9 @@ public final class PhantomThanatos
 	void status(StringBuilder sb, boolean first)
 	{
 		final PhantomTemplate template = PhantomData.getInstance().getReaper();
-		if (template != null)
+		if ((template != null) && !PhantomTrial.getInstance().gone())
 		{
-			sb.append(first ? "" : ",").append("{\"name\":\"").append(template.getName()).append("\",\"secret\":true,\"level\":").append(LEVEL).append('}');
+			sb.append(first ? "" : ",").append("{\"name\":\"").append(template.getName()).append("\",\"secret\":true,\"level\":").append(_level).append('}');
 		}
 	}
 

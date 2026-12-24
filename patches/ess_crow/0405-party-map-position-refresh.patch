@@ -1,0 +1,125 @@
+--- a/java/org/l2jmobius/gameserver/entity/groups/Party.java
++++ b/java/org/l2jmobius/gameserver/entity/groups/Party.java
+@@ -91,10 +91,12 @@
+ 	};
+ 	// @formatter:on
+ 	
+-	private static final Duration PARTY_POSITION_BROADCAST_INTERVAL = Duration.ofSeconds(12);
++	private static final Duration PARTY_POSITION_BROADCAST_INTERVAL = Duration.ofSeconds(1);
++	private static final Duration PARTY_POSITION_REPEAT_INTERVAL = Duration.ofSeconds(12);
+ 	private static final Duration PARTY_DISTRIBUTION_TYPE_REQUEST_TIMEOUT = Duration.ofSeconds(15);
+ 	
+ 	private final List<Player> _members = new CopyOnWriteArrayList<>();
++	private volatile long _compositionVersion;
+ 	private PartyRequest _invitation;
+ 	private int _partyLvl = 0;
+ 	private PartyDistributionType _distributionType = PartyDistributionType.FINDERS_KEEPERS;
+@@ -104,6 +106,8 @@
+ 	private int _itemLastLoot = 0;
+ 	private CommandChannel _commandChannel = null;
+ 	private Future<?> _positionBroadcastTask = null;
++	private PartyMemberPosition _sentPositions = null;
++	private long _positionsSentAt = 0;
+ 	private volatile boolean _disbanding;
+ 	private Map<Integer, Creature> _tacticalSigns = null;
+ 	private static final int[] TACTICAL_SYS_STRINGS =
+@@ -154,6 +158,7 @@
+ 			}
+ 			_disbanding = true;
+ 			_members.clear();
++			_compositionVersion++;
+ 		}
+ 		World.decrementParty();
+ 	}
+@@ -404,6 +409,7 @@
+ 				return false;
+ 			}
+ 			_members.add(player);
++			_compositionVersion++;
+ 			World.incrementPartyMember();
+ 			if (player.getLevel() > _partyLvl)
+ 			{
+@@ -513,11 +519,32 @@
+ 	{
+ 		if (_positionBroadcastTask == null)
+ 		{
+-			_positionBroadcastTask = ThreadPool.scheduleAtFixedRate(() -> broadcastPacket(new PartyMemberPosition(this)), PARTY_POSITION_BROADCAST_INTERVAL.toMillis() / 2, PARTY_POSITION_BROADCAST_INTERVAL.toMillis());
+-		}
+-		
+-	}
+-
++			_positionBroadcastTask = ThreadPool.scheduleAtFixedRate(this::broadcastPositions, PARTY_POSITION_BROADCAST_INTERVAL.toMillis() / 2, PARTY_POSITION_BROADCAST_INTERVAL.toMillis());
++		}
++		
++	}
++
++	/** Точки участников на карте клиента. Группе без подключённых клиентов они не нужны, стоящей на месте — повтор раз в {@link #PARTY_POSITION_REPEAT_INTERVAL}. */
++	private void broadcastPositions()
++	{
++		if (_members.stream().allMatch(Player::isInOfflineMode))
++		{
++			_sentPositions = null;
++			return;
++		}
++		
++		final PartyMemberPosition positions = new PartyMemberPosition(this);
++		final long now = System.currentTimeMillis();
++		if ((_sentPositions != null) && positions.samePositions(_sentPositions) && ((now - _positionsSentAt) < PARTY_POSITION_REPEAT_INTERVAL.toMillis()))
++		{
++			return;
++		}
++		
++		_sentPositions = positions;
++		_positionsSentAt = now;
++		broadcastPacket(positions);
++	}
++	
+ 	private Map<Integer, Creature> getTacticalSigns()
+ 	{
+ 		if (_tacticalSigns == null)
+@@ -647,6 +674,7 @@
+ 			else
+ 			{
+ 				_members.remove(player);
++				_compositionVersion++;
+ 				broadcastPacket(new PartySmallWindowDelete(player));
+ 				player.sendPacket(PartySmallWindowDeleteAll.STATIC_PACKET);
+ 				player.clearParty(this);
+@@ -781,6 +809,7 @@
+ 				member.clearParty(this);
+ 			}
+ 			_members.clear();
++			_compositionVersion++;
+ 			for (int index = 1; index < members.size(); index++)
+ 			{
+ 				World.decrementPartyMember();
+@@ -1451,6 +1480,11 @@
+ 		_changeDistributionTypeAnswers = null;
+ 	}
+ 	
++	public long getCompositionVersion()
++	{
++		return _compositionVersion;
++	}
++	
+ 	/**
+ 	 * @return a list of all members of this party
+ 	 */
+--- a/java/org/l2jmobius/gameserver/network/serverpackets/PartyMemberPosition.java
++++ b/java/org/l2jmobius/gameserver/network/serverpackets/PartyMemberPosition.java
+@@ -49,8 +49,14 @@
+ 				continue;
+ 			}
+ 			
+-			locations.put(member.getObjectId(), member.getLocation());
++			locations.put(member.getObjectId(), new Location(member.getX(), member.getY(), member.getZ()));
+ 		}
++	}
++	
++	/** Те же участники на тех же местах; поворот не в счёт, его в пакете нет. */
++	public boolean samePositions(PartyMemberPosition other)
++	{
++		return locations.equals(other.locations);
+ 	}
+ 	
+ 	@Override

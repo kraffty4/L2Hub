@@ -4,7 +4,7 @@ import re
 import unittest
 
 from l2hub import worlds
-from tests.test_hunter_market_chat import ROOT, method, run_java, source
+from tests.test_hunter_market_chat import ROOT, method, one_town, run_java, source
 
 
 def model():
@@ -40,7 +40,7 @@ class ReputeTest(unittest.TestCase):
         run_java(self, MODEL + model())
 
     def test_bridge(self):
-        run_java(self, "import java.io.*;\nimport java.nio.charset.*;\nimport java.nio.file.*;\n" + BRIDGE + model() + bridge())
+        run_java(self, "import java.io.*;\nimport java.nio.charset.*;\nimport java.nio.file.*;\n" + BRIDGE + model() + bridge() + one_town())
 
     def test_deals_are_reported_after_they_settle(self):
         """Оценка ставится, когда деньги и вещь уже перешли, и только в настоящих сделках."""

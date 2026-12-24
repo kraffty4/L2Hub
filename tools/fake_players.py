@@ -31,8 +31,10 @@ from xml.sax.saxutils import quoteattr
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import town_npcs as tn  # noqa: E402
+import fake_companions_h5  # noqa: E402
 from fake_players_w4 import HUNTERS_H5_W4  # noqa: E402
 from fake_players_w5 import HUNTERS_H5_W5  # noqa: E402
+from fake_players_w6 import HUNTERS_H5_W6  # noqa: E402
 
 NPC_ID_BASE = 80100
 
@@ -66,7 +68,30 @@ KITS = {
     "mage": dict(weapon=("BLUNT", "lrhand", True), armor="MAGIC", shield=False, ai="MAGE", atk="BLUNT", aspd=333, range=40),
     "healer": dict(weapon=("BLUNT", "rhand", True), armor="MAGIC", shield=True, ai="HEALER", atk="BLUNT", aspd=333, range=40),
     "fist": dict(weapon=("DUALFIST", "lrhand", False), armor="LIGHT", shield=False, ai="FIGHTER", atk="DUALFIST", aspd=325, range=40),
+    # Шестая волна High Five (docs/POPULATION.md): наборы по пассивкам ветки в датапаке. Все бьют оружием, поэтому оно физическое.
+    # grades — чем грейд отличается от набора (kit_at), any_shield — щит есть и там, где в сете его нет (hunter_shield).
+    # Prophet: Weapon Mastery (249) — на любое, кроме лука и древка; лёгкая броня с 20-го (236), тяжёлая с 40-го (259).
+    "prophet": dict(weapon=("SWORD", "lrhand", False), armor="HEAVY", shield=False, ai="FIGHTER", atk="SWORD", aspd=420, range=40,
+                    grades={"D": dict(armor="LIGHT")}),
+    # Swordsinger: меч или булава (217), щит (153), тяжёлая (232). Как "tank", но роль — баффер.
+    "singer": dict(weapon=("SWORD", "rhand", False), armor="HEAVY", shield=True, any_shield=True, ai="FIGHTER", atk="SWORD", aspd=450, range=40),
+    # Bladedancer: дуалы (144) — без них танцы не включаются; тяжёлая (232).
+    "dancer": dict(weapon=("DUAL", "lrhand", False), armor="HEAVY", shield=False, ai="FIGHTER", atk="DUAL", aspd=520, range=40),
+    # Overlord и Warcryer: Weapon Mastery (250) — как у профета, тяжёлая с 14-го (253). Overlord держит строй со щитом, Warcryer — двуручник.
+    "overlord": dict(weapon=("BLUNT", "rhand", False), armor="HEAVY", shield=True, ai="FIGHTER", atk="BLUNT", aspd=430, range=40,
+                     any_shield=True),
+    "warcryer": dict(weapon=("SWORD", "lrhand", False), armor="HEAVY", shield=False, ai="FIGHTER", atk="SWORD", aspd=420, range=40),
+    # Soul Breaker: рапира (474) и лёгкая (465); щит камаэли не носят.
+    "rapier": dict(weapon=("RAPIER", "rhand", False), armor="LIGHT", shield=False, ai="FIGHTER", atk="RAPIER", aspd=450, range=40),
 }
+# Роль охотника в L2HubPhantoms.xml по набору; кого нет — DAMAGE.
+KIT_ROLES = {"tank": "TANK", "healer": "HEALER", "prophet": "BUFFER", "singer": "BUFFER", "dancer": "BUFFER", "overlord": "BUFFER", "warcryer": "BUFFER"}
+
+
+def kit_at(kit: dict, grade_: str) -> dict:
+    """Набор на грейде: с поправкой grades, если она есть."""
+    return {**kit, **kit.get("grades", {}).get(grade_, {})}
+
 
 RACE_RU = {"HUMAN": ("Человек", "Человек"), "ELF": ("Эльф", "Эльфийка"), "DARK_ELF": ("Тёмный эльф", "Тёмная эльфийка"),
            "ORC": ("Орк", "Орчиха"), "DWARF": ("Гном", "Гномиха"), "KAMAEL": ("Камаэль", "Камаэль")}
@@ -76,10 +101,11 @@ COLLISION = {("HUMAN", "M"): (9, 23), ("HUMAN", "F"): (8, 23.5), ("ELF", "M"): (
 ARMOR_SETS = {"D": "d_grade.xml", "C": "c_grade.xml", "B": "b_grade.xml", "A": "a_grade.xml", "S": "s_grade.xml",
               "S80": "s80_dynasty.xml", "S84": "s84_vesper.xml"}
 SKIP_WEAPON_WORDS = ("Shadow", "Event", "Limited", "Common", "Test", "Retail", "PvP", "Monster", "Sealed", "Infinity",
-                     "Deluxe", "Lord", "Zariche", "Akamanah", "Sample", "Hero", "Olympiad", "Baguette", "Knight's", "Pantomime")
+                     "Deluxe", "Lord", "Zariche", "Akamanah", "Sample", "Hero", "Olympiad", "Baguette", "Knight's", "Pantomime",
+                     "Elrokian Trap")  # ловушка Первобытного Острова: числится булавой A за 250 тыс., физической атаки нет
 # Оружие NPC без флага for_npc и иконки монстра: в клиенте без анимаций игрока, Т-поза (npc_only; в ядре — PhantomHunterOutfit.npcOnly).
 # Список — по хватке из weapongrp клиентов High Five и Эпилога (tools/weapon_grip_check.py, 2026-11-07).
-NPC_WEAPON_NAMES = frozenset({"Lizardspear", "Draconic Peltast Weapon", "Airship Cannon Briquet", "Baguette's Two-handed Hammer"})
+NPC_WEAPON_NAMES = frozenset({"Lizardspear", "Draconic Peltast Weapon", "Airship Cannon Briquet", "Baguette's Two-handed Hammer", "Elrokian Trap", "_"})
 DAMAGE_EFFECTS = ("PhysicalDamage", "MagicalDamage", "EnergyDamage", "SoulDamage", "FatalBlow", "Backstab", "DeathLink", "HpDrain",
                   "PhysicalAttack", "MagicalAttack", "SoulBlow")
 WEAPON_KINDS = {"BOW", "SWORD", "BLUNT", "DUAL", "DUALFIST", "CROSSBOW", "POLE", "DUALDAGGER", "DAGGER", "ANCIENTSWORD",
@@ -1770,7 +1796,8 @@ SQUAD_BLUEPRINTS = [
 ROLE_RU = {"HEALER": "хилер", "BUFFER": "баффер", "TANK": "танк", "DAMAGE": "дамагер"}
 
 # Танатос (решения автора 2026-10-23, docs/PHANTOMS.md, раздел 4.45): единственный ПК сервера — орк-кастетчик линии Тирана,
-# всегда level-го уровня в лучшем шмоте хроники для этого уровня, с бижутерией и рубахой (заточку, бафы и карму ставит ядро, PhantomThanatos).
+# с level-го уровня и дальше вместе с миром (решение автора 2026-12-23), в лучшем шмоте хроники для своего уровня, с бижутерией и рубахой
+# (уровень, заточку, бафы и карму ставит ядро, PhantomThanatos). Комплекты — на каждый старший грейд хроники: S, а где есть — S80 и S84.
 # Лучший — по атаке оружия и защите бижутерии в грейде уровня; не эпическая бижутерия и не именное оружие (REAPER_SKIP_WORDS).
 # Характер для мозгов (запрос "kind": "reaper", launcher/l2hub/brain.py) — в L2HubPhantomPersonas.json с reaper: true;
 # говорит он только по событиям ядра (убил, убит, охота, шёпот ему) и чаще молчит.
@@ -2159,16 +2186,26 @@ class Data:
         return got
 
     def pick_weapon(self, found: list, name: str, who: dict | None, plain: bool) -> int | None:
-        """Оружие из найденного по имени: из бюджета (plain) или из всего. Если выпавшее who не наденет — из того, что наденет (так выбор
-        годного не сдвигается): сначала в том же бюджете, затем в бюджете надеваемого; надеть нечего — None."""
+        """Оружие из найденного по имени: из бюджета (plain) или из всего. Если выпавшее who не наденет или это заготовка без имени (nameless) —
+        из того, что годится (так выбор годного не сдвигается): сначала в том же бюджете, затем в бюджете надеваемого; надеть нечего — None."""
         if not found:
             return None
         seq = self.budget(found) if plain else sorted(found)
         got = pick(seq, name, "weapon")
-        if self.wearable(got, who):
+
+        def fits(i):
+            return self.wearable(i, who) and not self.nameless(self.items[i])
+
+        if fits(got):
             return got
-        fit = [i for i in found if self.wearable(i, who)]
+        fit = [i for i in found if fits(i)]
         return pick([i for i in seq if i in fit] or (self.budget(fit) if plain and fit else sorted(fit)), name, "weapon")
+
+    @staticmethod
+    def nameless(it: dict) -> bool:
+        """Заготовка датапака, а не вещь: вместо имени «_», «0» или пусто. У Interlude такие булавы 163 (B) и 170 (A) — обычная цена и атака,
+        но вес вчетверо больше и 7 кристаллов при разбивке. У Танатоса их отсекает best_weapon."""
+        return (it.get("name") or "").strip(" _0") == ""
 
     @staticmethod
     def npc_only(it: dict) -> bool:
@@ -2184,9 +2221,10 @@ class Data:
         """plain — только обычное оружие: без SA (« - » в имени) и наградного за 0 адены (охотники покупают его по цене предмета).
         who — кто наденет (wearable)."""
         wtype, body, magic = kit["weapon"]
+        skip = SKIP_WEAPON_WORDS
         found = [i for i, it in self.items.items() if it["type"] == "Weapon" and not self.npc_only(it) and it.get("crystal_type", "NONE") == grade_
                  and it.get("weapon_type") == wtype and it.get("bodypart") == body and (it.get("is_magic_weapon") == "true") == magic
-                 and not any(w in (it["name"] or "") for w in SKIP_WEAPON_WORDS) and (not plain or self.plain(it))]
+                 and not any(w in (it["name"] or "") for w in skip) and (not plain or self.plain(it))]
         got = self.pick_weapon(found, name, who, plain)
         if got is None:
             raise ValueError(f"нет оружия {wtype}/{body} грейда {grade_}" + (f", что наденет класс {who['cls']}" if found else ""))
@@ -2243,6 +2281,19 @@ class Data:
                 return got
         raise ValueError(f"нет оружия грейда {grade_} для {name}")
 
+    def hunter_shield(self, grade_: str, name: str, who: dict) -> int:
+        """Щит охотника, когда у сета своего нет (Zubei, Avadon…): из недорогих в грейде, что наденет who."""
+        found = [i for i, it in self.items.items() if it["type"] == "Armor" and not self.npc_only(it) and it.get("crystal_type", "NONE") == grade_
+                 and it.get("bodypart") == "lhand" and self.stat(i, "sDef") > 0 and self.plain(it)
+                 and not any(w in (it["name"] or "") for w in SKIP_WEAPON_WORDS + ("Not In Use",))]
+        first = {}
+        for i in sorted(found):  # у щитов есть двойники с тем же именем (11416 — копия 641): берём первый
+            first.setdefault(self.items[i]["name"], i)
+        got = self.pick_weapon(list(first.values()), name, who, plain=True)
+        if got is None:
+            raise ValueError(f"нет щита грейда {grade_} для {name}")
+        return got
+
     def stat(self, item_id: int, name: str) -> float:
         try:
             return float(self.item_stats.get(item_id, {}).get(name) or 0)
@@ -2254,7 +2305,7 @@ class Data:
         хват набора, если такой в грейде есть (посох мага — в две руки, магпушка со щитом — в одну); нет такого оружия — любого хвата."""
         wtype, body, magic = kit["weapon"]
         found = [i for i, it in self.items.items() if it["type"] == "Weapon" and not self.npc_only(it) and it.get("crystal_type", "NONE") == grade_
-                 and it.get("weapon_type") == wtype and (it.get("is_magic_weapon") == "true") == magic
+                 and not self.nameless(it) and it.get("weapon_type") == wtype and (it.get("is_magic_weapon") == "true") == magic
                  and not any(w in (it["name"] or "") for w in SKIP_WEAPON_WORDS + REAPER_SKIP_WORDS)]
         if not found:
             return self.hunter_weapon(grade_, kit, REAPER["name"])
@@ -2731,6 +2782,17 @@ def hunt_spots_xml(spots: list[dict]) -> bytes:
             + "</list>\n").encode("utf-8")
 
 
+def companion_activity(c: dict, kit: dict) -> str:
+    """Чем напарник занят в пати — для характера мозгов."""
+    if c["role"] == "TANK":
+        return "напарник в пати: держит мобов на себе и ходит следом"
+    if c.get("profile", "").startswith("mana_"):
+        return "напарник в пати: льёт ману магам и хилерам, бафает своих и ходит следом"
+    if c["role"] == "BUFFER" and not kit["weapon"][2]:
+        return "напарник в пати: бафает своих, бьёт цель хозяина и ходит следом"
+    return f"напарник в пати: {'лечит' if c['role'] == 'HEALER' else 'бафает' if c['role'] == 'BUFFER' else 'бьёт цель хозяина'} своих и ходит следом"
+
+
 def stats_xml(mob: ET.Element, kit_key: str, kit: dict, level: int) -> str:
     v = mob.find("stats/vitals")
     a = mob.find("stats/attack")
@@ -2781,7 +2843,8 @@ def main(data: Path, geodata: Path, out: Path | None = None) -> int:
     if HUNTERS and "ct26_highfive" in data.resolve().parts:
         # третья и четвёртая волны — только High Five: на остальных хрониках вывод прежний; так же, в конце. Пятая — запас «следующего
         # поколения» (reserve, раздел 4.155): в мир только новичками жизненного цикла, места в мире — таблица без него.
-        table = table + [dict(h, spot=None) for h in HUNTERS_H5 + HUNTERS_H5_W4 + HUNTERS_H5_W5]
+        # Шестая — шесть недостающих веток (саппорты и Soul Breaker) со своим запасом: за пятой, поэтому прежние дома на месте.
+        table = table + [dict(h, spot=None) for h in HUNTERS_H5 + HUNTERS_H5_W4 + HUNTERS_H5_W5 + HUNTERS_H5_W6]
     # Свой прошлый вывод в датапаке сборки (туда его копирует server_build.ps1 из модуля) — не входные данные.
     own_spawn = data / "spawns/Custom/L2HubFakePlayers.xml"
     out_spawn = out / "spawns/Custom/L2HubFakePlayers.xml"
@@ -2877,6 +2940,7 @@ def main(data: Path, geodata: Path, out: Path | None = None) -> int:
     squad = bool({"ct26_highfive", "epilogue"} & set(data.resolve().parts))  # личная пачка: чертежи и метки profile (SQUAD_BLUEPRINTS)
     companions = [dict(c, profile=SQUAD_PROFILES[c["name"]]) if squad and c["name"] in SQUAD_PROFILES else c for c in COMPANIONS]
     companions += SQUAD_BLUEPRINTS if squad else []
+    companions += fake_companions_h5.companions(data.resolve().parts)  # танк, лучник, кинжал, певец, танцор, орки-бафферы, мана
     for c in companions:
         name, kit = c["name"], KITS[c["kit"]]
         if name in personas or name == "Evi":
@@ -2895,12 +2959,14 @@ def main(data: Path, geodata: Path, out: Path | None = None) -> int:
         gear = []
         for gr, min_level in GRADES:
             who = dict(race=c["race"], sex=c["sex"], level=min_level, cls=c["chain"][min(tier_index(min_level), len(c["chain"]) - 1)])
-            fighter = c["role"] == "DAMAGE" and not kit["weapon"][2]  # воин пачки: броня и оружие по набору, как у охотника
-            armor = d.armor_set(gr, kit["armor"] if c["role"] == "DAMAGE" else "MAGIC", name, who, kit["shield"])
+            fighter = not kit["weapon"][2]  # бьёт оружием (воин, танк, певец, орк-баффер): броня и оружие по набору, как у охотника
+            armor = d.armor_set(gr, kit["armor"] if fighter or c["role"] == "DAMAGE" else "MAGIC", name, who, kit["shield"])
             parts = {"rhand": d.hunter_weapon(gr, kit, name, who) if fighter else d.companion_weapon(gr, kit, name, who)}
             parts.update((slot, armor[slot]) for slot in ("head", "chest", "legs", "gloves", "feet") if slot in armor)
             if kit["shield"] and "shield" in armor:
                 parts["lhand"] = armor["shield"]
+            elif kit["shield"] and fighter and gr != "NONE" and (shield := d.best_shield(gr)) and d.wearable(shield, who):
+                parts["lhand"] = shield  # у сета щита нет (Tallum), а танку без щита нельзя
             attrs = "".join(f' {k}="{v}"' for k, v in parts.items())
             names = ", ".join(d.items[v]["name"] for v in parts.values())
             shots = d.soulshot(gr) if fighter else d.blessed_spiritshot(gr)
@@ -2915,7 +2981,7 @@ def main(data: Path, geodata: Path, out: Path | None = None) -> int:
         race_ru = RACE_RU[c["race"]][1 if c["sex"] == "F" else 0]
         phantom_personas[name] = dict(race=race_ru, sex=c["sex"], **{"class": d.classes[c["chain"][-1]][0]}, role=ROLE_RU[c["role"]], companion=True,
                               place="ходит в пати с напарником по всему миру",
-                              activity=f"напарник в пати: {'лечит' if c['role'] == 'HEALER' else 'бафает' if c['role'] == 'BUFFER' else 'бьёт цель хозяина'} своих и ходит следом",
+                              activity=companion_activity(c, kit),
                               traits=c["traits"], style=c["style"], bio=c["bio"], aliases=c["aliases"])
         phantom_report.append(f"фантом {name:<8} {ROLE_RU[c['role']]:<7} {classes}; дом у гейткипера Гирана {x} {y} {z}")
 
@@ -2946,24 +3012,29 @@ def main(data: Path, geodata: Path, out: Path | None = None) -> int:
                 parts = d.initial_gear(p["chain"][0])
                 parts.setdefault("rhand", d.hunter_weapon(gr, kit, name, who))
             else:
-                armor = d.armor_set(gr, kit["armor"], name, who, kit["shield"])
-                parts = {"rhand": d.hunter_weapon(gr, kit, name, who)}
+                at = kit_at(kit, gr)
+                armor = d.armor_set(gr, at["armor"], name, who, at["shield"])
+                parts = {"rhand": d.hunter_weapon(gr, at, name, who)}
                 parts.update((slot, armor[slot]) for slot in ("head", "chest", "legs", "gloves", "feet") if slot in armor)
-                if kit["shield"] and "shield" in armor:
+                if at["shield"] and "shield" in armor:
                     parts["lhand"] = armor["shield"]
+                elif at.get("any_shield"):
+                    parts["lhand"] = d.hunter_shield(gr, name, who)
             attrs = "".join(f' {k}="{v}"' for k, v in parts.items())
             names = ", ".join(d.items[v]["name"] for v in parts.values())
             shots = d.blessed_spiritshot(gr) if mage else d.soulshot(gr)
             gear.append(f'\t\t<gear grade="{gr}" minLevel="{min_level}"{attrs} shots="{shots}" /> <!-- {names} -->\n')
         classes = ", ".join(d.classes[cid][0] for cid in p["chain"])
-        role = {"tank": "TANK", "healer": "HEALER"}.get(kit_key, "DAMAGE")
+        role = KIT_ROLES.get(kit_key, "DAMAGE")
+        # Черты: у шестой волны — полями записи, у прежних — таблицами SOCIAL, TEMPER, RISK.
+        social, temper, risk = (p.get(key, traits.get(name, 1)) for key, traits in (("social", SOCIAL), ("temper", TEMPER), ("risk", RISK)))
         hair_max = 6 if p["sex"] == "F" else 4
         start = p.get("start_level")
         phantom_xml.append(
             f'\t<!-- {name}: охотник, {classes}{f"; ветеран, приходит {start}-м" if start else ""}{"; запас следующего поколения" if p.get("reserve") else ""} -->\n'
             f'\t<phantom name="{name}" kind="hunter" role="{role}" female="{"true" if p["sex"] == "F" else "false"}" '
             f'face="{rnd(name, "face") % 3}" hairStyle="{rnd(name, "hair") % (hair_max + 1)}" hairColor="{rnd(name, "hc") % 4}" '
-            f'classes="{",".join(map(str, p["chain"]))}" aliases="{p["aliases"]}" social="{SOCIAL.get(name, 1)}" temper="{TEMPER.get(name, 1)}" risk="{RISK.get(name, 1)}"{f' startLevel="{start}"' if start else ""}{' reserve="true"' if p.get("reserve") else ""} x="{x}" y="{y}" z="{z}">\n'
+            f'classes="{",".join(map(str, p["chain"]))}" aliases="{p["aliases"]}" social="{social}" temper="{temper}" risk="{risk}"{f' startLevel="{start}"' if start else ""}{' reserve="true"' if p.get("reserve") else ""} x="{x}" y="{y}" z="{z}">\n'
             + "".join(gear) + '\t</phantom>\n')
         race_ru = RACE_RU[p["race"]][1 if p["sex"] == "F" else 0]
         phantom_personas[name] = dict(race=race_ru, sex=p["sex"], **{"class": d.classes[p["chain"][-1]][0]}, role="охотник", hunter=True,
@@ -2979,13 +3050,15 @@ def main(data: Path, geodata: Path, out: Path | None = None) -> int:
         if name in personas or name in phantom_personas:
             sys.exit(f"{name}: имя Танатоса уже занято")
         d.check_chain(r["chain"])
-        gr = grade(r["level"])
-        jewels = {"neck": d.best_jewel(gr, ("neck",)), "ear": d.best_jewel(gr, ("rear;lear", "lear;rear")), "ring": d.best_jewel(gr, ("rfinger;lfinger", "lfinger;rfinger"))}
-        shirt = d.best_shirt(gr)
+        tiers = [(g_, l_) for g_, l_ in GRADES if l_ >= r["level"]]
 
-        def reaper_parts(kit_: dict, label: str) -> dict:
+        def reaper_parts(kit_: dict, label: str, gr: str, low: int, cls: int) -> dict:
             """Комплект тела: лучшее оружие набора, сет его брони (нет — тяжёлый), щит, если набору он нужен, бижутерия и рубаха."""
-            armor = d.armor_set(gr, kit_["armor"], label) or d.armor_set(gr, "HEAVY", label)
+            jewels = {"neck": d.best_jewel(gr, ("neck",)), "ear": d.best_jewel(gr, ("rear;lear", "lear;rear")), "ring": d.best_jewel(gr, ("rfinger;lfinger", "lfinger;rfinger"))}
+            shirt = d.best_shirt(gr)
+            # У сетов S80 нагрудник — для своей категории класса: чужой сервер снимет.
+            who = dict(race=r["race"], sex=r["sex"], level=low, cls=cls)
+            armor = d.armor_set(gr, kit_["armor"], label, who, kit_["shield"]) or d.armor_set(gr, "HEAVY", label, who, kit_["shield"])
             out_ = {"rhand": d.best_weapon(gr, kit_)}
             if kit_["shield"]:
                 shield = armor.get("shield") or d.best_shield(gr)
@@ -3000,9 +3073,12 @@ def main(data: Path, geodata: Path, out: Path | None = None) -> int:
                 out_["shirt"] = shirt
             return out_
 
-        parts = reaper_parts(kit, name)
-        attrs = "".join(f' {k}="{v}"' for k, v in parts.items())
-        names = ", ".join(d.items[v]["name"] for v in parts.values())
+        gears = []
+        for gr, low in tiers:
+            parts = reaper_parts(kit, name, gr, low, r["chain"][-1])
+            attrs = "".join(f' {k}="{v}"' for k, v in parts.items())
+            names = ", ".join(d.items[v]["name"] for v in parts.values())
+            gears.append(f'\t\t<gear grade="{gr}" minLevel="{low}"{attrs} shots="{d.soulshot(gr)}" /> <!-- {names} -->\n')
         # Тела после смерти (REAPER_BODIES): ветка саба — те её классы, что есть у хроники.
         bodies, body_report = [], []
         for b in REAPER_BODIES:
@@ -3010,29 +3086,30 @@ def main(data: Path, geodata: Path, out: Path | None = None) -> int:
             chain = [c for c in b["chain"] if c in d.classes]
             try:
                 d.check_chain(chain)
-                bparts = reaper_parts(bkit, f"{name}:{b['kit']}") if chain else {}
+                sets = [(gr, low, reaper_parts(bkit, f"{name}:{b['kit']}", gr, low, chain[-1])) for gr, low in tiers] if chain else []
             except ValueError as e:
                 body_report.append(f"Танатос, тело {b['kit']}: пропущено — {e}")
                 continue
             if not chain:
                 body_report.append(f"Танатос, тело {b['kit']}: пропущено — у хроники нет классов {b['chain']}")
                 continue
-            bshots = d.blessed_spiritshot(gr) if bkit["weapon"][2] else d.soulshot(gr)
-            battrs = "".join(f' {k}="{v}"' for k, v in bparts.items())
-            bnames = ", ".join(d.items[v]["name"] for v in bparts.values())
             bclasses = ", ".join(d.classes[c][0] for c in chain)
-            bodies.append(f'\t\t<body kit="{b["kit"]}" classes="{",".join(map(str, chain))}"{battrs} shots="{bshots}" /> <!-- {bclasses}: {bnames} -->\n')
-            body_report.append(f"Танатос, тело {b['kit']}: {bclasses}: {bnames}")
+            for gr, low, bparts in sets:
+                bshots = d.blessed_spiritshot(gr) if bkit["weapon"][2] else d.soulshot(gr)
+                battrs = "".join(f' {k}="{v}"' for k, v in bparts.items())
+                bnames = ", ".join(d.items[v]["name"] for v in bparts.values())
+                blow = f' minLevel="{low}"' if low > r["level"] else ""
+                bodies.append(f'\t\t<body kit="{b["kit"]}"{blow} classes="{",".join(map(str, chain))}"{battrs} shots="{bshots}" /> <!-- {bclasses}: {bnames} -->\n')
+                body_report.append(f"Танатос, тело {b['kit']}, {gr}: {bclasses}: {bnames}")
         g = gk[START_VILLAGE_GK[r["race"]]]
         gz = geo.cell(g["x"], g["y"], g["z"])[0]
         classes = ", ".join(d.classes[cid][0] for cid in r["chain"])
         phantom_xml.append(
-            f'\t<!-- {name}: Танатос, единственный ПК сервера; {classes}, всегда {r["level"]}-й -->\n'
+            f'\t<!-- {name}: Танатос, единственный ПК сервера; {classes}, с {r["level"]}-го и дальше вместе с миром -->\n'
             f'\t<phantom name="{name}" kind="reaper" role="DAMAGE" female="false" face="{rnd(name, "face") % 3}" hairStyle="{rnd(name, "hair") % 5}" '
             f'hairColor="{rnd(name, "hc") % 4}" classes="{",".join(map(str, r["chain"]))}" x="{g["x"]}" y="{g["y"]}" z="{gz}">\n'
-            f'\t\t<gear grade="{gr}" minLevel="{r["level"]}"{attrs} shots="{d.soulshot(gr)}" /> <!-- {names} -->\n'
-            + "".join(bodies) + '\t</phantom>\n')
-        phantom_report.append(f"Танатос {name}: {classes}, {r['level']}-й, {gr}: {names}")
+            + "".join(gears + bodies) + '\t</phantom>\n')
+        phantom_report.append(f"Танатос {name}: {classes}, с {r['level']}-го, {gr}: {names}")
         phantom_report.extend(body_report)
         phantom_personas[name] = dict(race=RACE_RU[r["race"]][0], sex=r["sex"], **{"class": d.classes[r["chain"][-1]][0]}, role="жнец", reaper=True,
                                       traits=r["traits"], style=r["style"], bio=r["bio"])

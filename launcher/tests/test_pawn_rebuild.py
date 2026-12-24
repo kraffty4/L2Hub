@@ -92,11 +92,19 @@ static class Inventory {
     Item getPaperdollItem(int slot) {return items.stream().filter(x -> x.slot == slot).findFirst().orElse(null);}
     void unEquipItemInSlot(int slot) {getPaperdollItem(slot).slot = -1;}
     /** Как ItemManager.destroyItem: с ошейником уходит и строка таблицы pets. */
-    Item destroyItem(ItemProcessType process, Item item, Player player, Object reference) {pets.remove(item.objectId); return items.remove(item) ? item : null;}
+    Item destroyItem(ItemProcessType process, Item item, Player player, Object reference) {
+        pets.remove(item.objectId);
+        // Другой поток: подложил банки или выпил последнюю, пока сумка разбирается.
+        if (gifts > 0) {gifts--; items.add(new Item(100 + gifts, 900));}
+        if (drunk == item.objectId) {items.remove(item); return null;}
+        return !stuck && items.remove(item) ? item : null;
+    }
+    int gifts, drunk; boolean stuck;
 }
 static class Player {final Inventory inventory = new Inventory(); int getObjectId() {return 7;} Inventory getInventory() {return inventory;}}
 static class PhantomClanStock {static final Set<Integer> loans = new HashSet<>(); static boolean isLoan(Player player, Item item) {return loans.contains(item.getObjectId());}}
 
+static boolean refused(Player player) {try {PawnGearPreservation.reset(player); return false;} catch (IllegalStateException e) {return true;}}
 static List<Integer> bag(Player player) {return player.inventory.items.stream().map(Item::getObjectId).toList();}
 public static void main(String[] args) {
     Player hunter = new Player(); Inventory inventory = hunter.inventory;
@@ -115,6 +123,13 @@ public static void main(String[] args) {
     saved = PawnGearPreservation.reset(hunter);
     assert bag(hunter).equals(List.of(3, 4, 6)) && !sharp.isEquipped() && !saved.isEmpty();
     assert saved.takeMatching(inventory, 600) == sharp;
+    // Напарника зовут, а он уже в мире и пьёт банки: переодевание доводится до конца, подложенное тоже убирается.
+    inventory.items.addAll(List.of(new Item(7, 700), new Item(8, 700))); inventory.gifts = 3; inventory.drunk = 8;
+    PawnGearPreservation.reset(hunter);
+    assert bag(hunter).equals(List.of(3, 4, 6)) : bag(hunter);
+    // Подкладывают без конца или вещь не уничтожается — отказ, а не вечный круг и не двойной комплект.
+    inventory.items.add(new Item(9, 700)); inventory.gifts = 1000;
+    assert refused(hunter); inventory.gifts = 0; inventory.stuck = true; inventory.items.add(new Item(10, 700)); assert refused(hunter);
 }}
 """
 

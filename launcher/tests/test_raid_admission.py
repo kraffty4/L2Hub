@@ -128,6 +128,7 @@ class RaidTest {
         static boolean HUNTER_RAID_ADMISSION=true, HUNTER_RAIDS=true;
         static int HUNTER_TELEPORT_FEE=99;
     }
+    static class PhantomFares{static long ticket(Player p,Object to){return p.getLevel()>PlayerConfig.MAX_FREE_TELEPORT_LEVEL?PhantomHuntersConfig.HUNTER_TELEPORT_FEE:0;}}
     static class PlayerConfig { static int MAX_FREE_TELEPORT_LEVEL=30; }
     static class GeoEngine { static GeoEngine getInstance(){return new GeoEngine();} }
     static class PhantomPath { static boolean hasFloor(GeoEngine g,int... xy){return true;} }
@@ -139,7 +140,7 @@ class RaidTest {
         static int partyMax(){return 9;}
         static int availablePartySlots(Player p){return p.party==null?partyMax()-1:Math.max(0,partyMax()-p.party.getMemberCount());}
         static void newParty(Player p,int mode){new Party(p);}
-        static boolean reduceAdena(Player p,int mode,int fee,Player ref,boolean log){p.paid+=fee;return true;}
+        static boolean reduceAdena(Player p,int mode,long fee,Player ref,boolean log){p.paid+=fee;return true;}
     }
     enum ZoneId { PEACE, SIEGE, PVP }
     static class CommunityBoardConfig {
@@ -154,7 +155,10 @@ class RaidTest {
     static class ItemProcessType { static int FEE; }
     static class LOGGER { static void info(String s){} }
     static String tr(String s){return s;}
-    static boolean isHealer(Player p){return p.id==1;}
+    static boolean cleric;
+    static boolean isHealer(Player p){return p.id==1||(cleric&&p.id==2);}
+    static String roleLabel(Player p){return isHealer(p)?", хилер":"";}
+    static String vacancies(Player leader,Player p){return "";}
     static Location near(Location at){return at;}
     static String intervalText(){return "";}
     long _nextRaid;
@@ -176,7 +180,7 @@ SCENARIOS = """
         Player leader=World.team[0], healer=World.team[1], p=World.team[2];
         new Party(leader,healer);
         leader.level=healer.level=54;
-        assert admission(_raid,leader).problem()==null && _raid.players.isEmpty();
+        assert admission(_raid,leader,null).problem()==null && _raid.players.isEmpty();
         p.level=39;
         assert join(p).contains("40–58");
         p.level=40;
@@ -223,6 +227,16 @@ SCENARIOS = """
         healer.level=54;
         healer.dead=true;
         denied(p,"хилер");
+        // Живой игрок сам лекарь: рейду есть кому лечить, и в пати его берут именно поэтому.
+        cleric=true;
+        assert admission(_raid,leader,null).problem()==null;
+        p.party=null;
+        assert admission(_raid,leader,null).problem()!=null;
+        assert join(p)==null;
+        p.dead=true;
+        assert admission(_raid,leader,null).problem()!=null;
+        p.dead=false;
+        cleric=false;
         healer.dead=false;
         PhantomCompat.open=false;
         denied(p,"нет пути");

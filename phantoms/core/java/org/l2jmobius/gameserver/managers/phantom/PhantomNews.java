@@ -36,6 +36,11 @@ public final class PhantomNews
 	 */
 	static void post(String kind, String text, String who, Player at)
 	{
+		// Танатос, пока растёт, — секрет: дуэль, убитый ПК, заказ мастеру с его ником в ленту не идут.
+		if (PhantomOutcast.named(who, text))
+		{
+			return;
+		}
 		String where = null;
 		if (at != null)
 		{

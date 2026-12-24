@@ -121,7 +121,7 @@ public final class OlympiadCombatSkills
             if (!self)
             {
                 if (enemy.isStunned() || enemy.isParalyzed() || enemy.isSleeping()) continue;
-                if (skill.hasEffectType(EffectType.MUTE) && (!enemy.isMageClass() || enemy.isMuted())) continue;
+                if (skill.hasEffectType(EffectType.MUTE) && (!PhantomHunterOutfit.caster(enemy) || enemy.isMuted())) continue;
                 if (skill.hasEffectType(EffectType.ROOT) && enemy.isRooted()) continue;
                 int range = player.getMagicalAttackRange(skill);
                 if ((range >= 0) && !PhantomCompanionManager.inReach(player, enemy, range)) continue;

@@ -461,7 +461,7 @@ public final class PhantomOlympiad
 		// Пять бафов, как даёт баффер арены. Счётчик живого игрока не тратим: к NPC фантом не ходит, а на Classic и Essence счётчика нет.
 		int buffs = 0;
 		final Player rival = opponent(player);
-		for (int[] usual : player.isMageClass() ? MAGE_BUFFS : FIGHTER_BUFFS)
+		for (int[] usual : PhantomHunterOutfit.caster(player) ? MAGE_BUFFS : FIGHTER_BUFFS)
 		{
 			final int[] buff = PhantomHeroDream.getInstance().arenaBuff(player, rival, usual);
 			final Skill skill = SkillData.getInstance().getSkill(buff[0], buff[1]);

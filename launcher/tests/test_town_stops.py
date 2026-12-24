@@ -68,6 +68,8 @@ import java.util.function.BooleanSupplier;
 
 class Check {
     static final long TOWN_TASK_TTL=60000;
+    static class PhantomPackTown {enum Stage {NONE, TOWN}}
+    static PhantomPackTown.Stage pack = PhantomPackTown.Stage.NONE;
     static class Finish {boolean ready=true;boolean allow(int id){return ready;}}
     static final Finish TOWN_FINISH = new Finish();
     static void tick(Hunter hunter, Player player, long now) {
@@ -304,6 +306,8 @@ class PhantomHuntersConfig {static boolean HUNTER_TOWN_STOPS, HUNTER_AUGMENT, HU
 enum Phase {TOWN, HUNT}
 class PhantomTemplate {}
 class PhantomCraftChain {static PhantomCraftChain getInstance(){return new PhantomCraftChain();}boolean visit(Player p,PhantomTemplate t,long now){return false;}}
+class PhantomPlayerCrafter{static boolean visit(Player p,PhantomTemplate t,long now){return false;}}
+class PhantomRequests{static PhantomRequests getInstance(){return new PhantomRequests();}boolean visit(Player p,long now){return false;}}
 enum Decision {BUY, SELL}
 class Choice {long at; Decision decision; String arg;}
 class Hunter {

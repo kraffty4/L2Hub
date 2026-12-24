@@ -14,7 +14,7 @@ import static org.l2jmobius.gameserver.managers.phantom.PhantomText.tr;
  * <li>.buddy summon &lt;имя|роль&gt; — позвать к себе, подтянуть до своего уровня и сразу взять в пати; по роли берёт свободного</li>
  * <li>.buddy invite &lt;имя|роль&gt; — взять в пати позванного (если сразу не вышло: ты не лидер, пати полная)</li>
  * <li>.buddy dismiss &lt;имя|роль&gt; — отпустить (уходит из мира)</li>
- * <li>.buddy assist|follow|stay|sit|stand|buff|heal|res &lt;имя|роль&gt; — приказ, как словами в чате пати: напарник выполнит и ответит</li>
+ * <li>.buddy assist|hunt|lead|follow|stay|sit|stand|buff|heal|res|mana|nomana &lt;имя|роль&gt; — приказ, как словами в чате пати: напарник выполнит и ответит</li>
  * </ul>
  */
 public class Buddy implements IVoicedCommandHandler

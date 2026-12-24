@@ -87,7 +87,7 @@
   const REL_WHY = { killed: 'убил', attacked: 'нападал', healed: 'хилил', revived: 'реснул', saved: 'спас', hunted: 'качались вместе', contested: 'отжал моба', apologized: 'извинился', insulted: 'послал',
     duel_win: 'победил на дуэли', duel_loss: 'проиграл дуэль', clan_harm: 'обидел соклановца', clan_help: 'выручил соклановца',
     friended: 'добавил в друзья', gifted: 'подарил вещь', buffed: 'дал бафф', sold: 'продал, что просили', gift_given: 'получил подарок', loot_fight: 'забрал дроп', scammed: 'кинул в обмене',
-    promise_kept: 'пришёл, как договаривались', promise_broken: 'не пришёл, как договаривались', reconciled: 'помирились', respected: 'честный соперник' };
+    promise_kept: 'пришёл, как договаривались', promise_broken: 'не пришёл, как договаривались', meeting_kept: 'пришёл на встречу', meeting_missed: 'не пришёл на встречу', defended: 'вступился', reconciled: 'помирились', respected: 'честный соперник' };
   // Клан охотника (docs/PHANTOMS.md, 4.50): свой клан охотников или клан живого игрока; одиночка в кланы не идёт. Война — этапы 3 и 4.
   // Каждый вариант подписи клана — целой строкой: куски «, глава», «, союз …» вплотную английский переводчик не разберёт.
   const clanBits = (x) => {
@@ -344,10 +344,12 @@
   window.worldMapReload = async () => { W.map = null; W.mapView = null; await loadMap(); render(); };
   window.worldTick = () => {
     if (!W.open || !W.mods) return; // список миров ещё грузится — выбор мира подождёт
-    // Сборка модуля закончилась — перечитать список и перерисовать экран (один раз на одну сборку).
+    // Сборка модуля закончилась — перечитать список и перерисовать экран (один раз на одну сборку). Любая другая задача держит «Пересобрать» серой — перерисовать, когда она кончилась.
     if (last.job && last.job.action === 'build' && !last.job.done) W.buildWasRunning = true;
     else if (W.buildWasRunning) { W.buildWasRunning = false; loadMods().then(() => W.open && W.screen === 'module' && render()); }
     if (W.chron !== window.worldId()) { reset(window.worldId()); enter(W.screen); return; }
+    const busy = !!(last.job && !last.job.done);
+    if (busy !== W.lastBusy) { W.lastBusy = busy; if (W.screen === 'module') render(true); }
     const now = running();
     if (now !== W.lastRunning) {
       W.lastRunning = now;
@@ -572,10 +574,12 @@
   }
   // «Летопись» (Api.world_chronicle, game/log/L2HubChronicle.json, патч 0023 c4-interlude): лента заметных событий,
   // новые сверху, по дням; фильтр по виду. Текст готов к показу — сервер пишет его по-русски.
-  const CHRON_KINDS = [['all', 'Всё'], ['boss', 'Боссы', ['raid_killed', 'super_killed', 'epic_killed', 'epic_spawned']], ['pvp', 'PvP', ['pvp_result']],
-    ['events', 'События', ['seasonal_start', 'seasonal_end', 'elpies', 'tradition']], ['growth', 'Рост', ['level', 'profession', 'enchant', 'world_offline']], ['clans', 'Кланы', ['clan', 'clan_war']],
+  const CHRON_KINDS = [['all', 'Всё'], ['boss', 'Боссы', ['raid_killed', 'super_killed', 'epic_killed', 'epic_spawned', 'epic_raid']], ['pvp', 'PvP', ['pvp_result', 'pk', 'thanatos', 'olympiad']],
+    ['events', 'События', ['seasonal_start', 'seasonal_end', 'elpies', 'tradition', 'caravan', 'sevensigns']], ['growth', 'Рост', ['level', 'profession', 'enchant', 'dream', 'craft', 'world_offline']],
+    ['clans', 'Кланы', ['clan', 'clan_war', 'siege_register', 'siege_start', 'siege_taken', 'siege_end']],
     ['stories', 'Истории', ['quarrel', 'peace', 'rival', 'drop_fight', 'scam', 'left', 'gone', 'back']]];
-  const CHRON_MARK = { raid_killed: '⚔', super_killed: '★', epic_killed: '☠', epic_spawned: '◆', pvp_result: '⚑', seasonal_start: '✦', seasonal_end: '✧', elpies: '❀', tradition: '✿', level: '▲', profession: '♛', enchant: '✚', clan: '⚜', clan_war: '⚒', world_offline: '☾', quarrel: '✖', peace: '☮', rival: '⇄', drop_fight: '✕', scam: '$', left: '←', gone: '○', back: '●' };
+  const CHRON_MARK = { raid_killed: '⚔', super_killed: '★', epic_killed: '☠', epic_spawned: '◆', pvp_result: '⚑', seasonal_start: '✦', seasonal_end: '✧', elpies: '❀', tradition: '✿', caravan: '⚖', level: '▲', profession: '♛', enchant: '✚', clan: '⚜', clan_war: '⚒', world_offline: '☾', quarrel: '✖', peace: '☮', rival: '⇄', drop_fight: '✕', scam: '$', left: '←', gone: '○', back: '●',
+    epic_raid: '⚔', pk: '†', thanatos: '☠', olympiad: '♕', sevensigns: '☯', dream: '☆', craft: '⚙', siege_register: '♜', siege_start: '♜', siege_taken: '♚', siege_end: '♜' };
   function chronicleView(main) {
     if (W.chronErr) { main.innerHTML = errorView(W.chronErr); return; }
     const r = W.chronicle;
@@ -1003,18 +1007,31 @@
   const COMP_INFO = {
     HEALER: { job: 'Лечит пати, поднимает павших, в драку не лезет; садится на MP.', can: ['хил по просьбе и сам, когда у своих мало HP', 'рес павших', 'идёт следом, ждёт по команде, садится и встаёт', 'реплики на события: твой уровень, смерть, рес, отдых'] },
     BUFFER: { job: 'Держит бафы на всей пати, немного хилит и ресает, в драку не лезет.', can: ['баф пати по просьбе и при вступлении', 'немного хила и рес', 'идёт следом, ждёт по команде, садится и встаёт', 'реплики на события: твой уровень, смерть, рес, отдых'] },
-    TANK: { job: 'Держит мобов на себе.', can: ['бьёт твою цель', 'идёт следом и ждёт по команде'] },
-    DAMAGE: { job: 'Бьёт цель напарника.', can: ['бьёт твою цель', 'идёт следом и ждёт по команде'] },
+    ARMED: { job: 'Держит песни, танцы или чанты на пати, а когда всё висит — дерётся.', can: ['баф пати по просьбе и при вступлении', 'бьёт твою цель, качается рядом или ведёт кач', 'идёт следом, ждёт по команде, садится и встаёт'] },
+    MANA: { job: 'Льёт ману магам и хилерам, а когда кому-то плохо — лечит.', can: ['«лей ману» и «хватит маны»', 'бережёт свою ману на хил', 'бафает своих, ресает павших', 'идёт следом, ждёт по команде, садится и встаёт'] },
+    TANK: { job: 'Держит мобов на себе и снимает их с лекаря, магов и остальных.', can: ['бьёт твою цель, качается рядом или ведёт кач', 'снимает моба, который бьёт своих; чужих и спящих не трогает', 'идёт следом и ждёт по команде'] },
+    DAMAGE: { job: 'Бьёт цель напарника.', can: ['бьёт твою цель, качается рядом или ведёт кач', 'идёт следом и ждёт по команде'] },
   };
+  const COMP_ROLE = { HEALER: 'хилер', BUFFER: 'баффер', TANK: 'танк', DAMAGE: 'дамагер' };
+  // Новые роли High Five — по ключу профиля (tools/fake_companions_h5.py): что за роль и какая справка.
+  const COMP_PROFILE = { silver_ranger: ['лучник'], treasure_hunter: ['кинжальщик'], swordsinger: ['певец', 'ARMED'], bladedancer: ['танцор', 'ARMED'], warcryer: ['чанты', 'ARMED'],
+    overlord: ['бафы орка', 'ARMED'], mana_elven_elder: ['мана', 'MANA'], mana_shillien_elder: ['мана', 'MANA'] };
+  const COMP_MODE = { ASSIST: 'идёт следом и бьёт цель хозяина', FOLLOW: 'идёт следом, только защищается', STAY: 'стоит на месте', HUNT: 'качается рядом с хозяином: сам бьёт мобов вокруг', LEAD: 'ведёт кач: сам выбирает мобов, хозяин идёт за ним' };
+  // Режим словами — те же, что в окне .buddy (PersonalRoles.label): лекарь и баффер с посохом не дерутся.
+  const compMode = (c) => ((c.role === 'HEALER' || c.role === 'BUFFER') && !c.armed
+    ? [c.mode === 'STAY' ? 'стоит на месте' : 'идёт следом', c.mana ? 'льёт ману' : c.role === 'HEALER' ? 'лечит и поднимает' : 'держит бафы на пати']
+    : [c.armed ? 'держит бафы на пати' : '', COMP_MODE[c.mode] || '']).filter(Boolean);
   function compView(main) {
     if (W.compsErr) { main.innerHTML = errorView(W.compsErr); return; }
     if (!W.comps) { main.innerHTML = loadingView(); return; }
     if (!W.comps.ok) { main.innerHTML = `<div class="note">${esc(W.comps.error)}</div>`; return; }
     const cards = W.comps.items.map((c) => {
-      const info = COMP_INFO[c.role] || { job: '', can: [] };
-      return `<div class="card w-comp"><div class="w-card-h"><span class="big">${esc(c.name)}</span><span class="role">${{ HEALER: 'хилер', BUFFER: 'баффер', TANK: 'танк', DAMAGE: 'дамагер' }[c.role] || esc(c.role)}</span><span class="spacer"></span>
+      const [role, kind] = COMP_PROFILE[c.profile] || [COMP_ROLE[c.role] || c.role];
+      const info = COMP_INFO[kind || c.role] || { job: '', can: [] };
+      return `<div class="card w-comp"><div class="w-card-h"><span class="big">${esc(c.name)}</span><span class="role">${esc(role)}</span><span class="spacer"></span>
         ${c.online ? '<span class="w-pill"><i class="dot on"></i>в мире</span>' : '<span class="w-pill"><i class="dot"></i>не в мире</span>'}</div>
         <div class="w-facts"><span>Сейчас</span><span>${c.level ? `${c.level} ур. · ${esc(c.cls)}` : W.comps.db ? 'появится сам после «Позвать» в игре: .buddy или Alt+B → «Напарники»' : 'база выключена'}</span>
+        ${c.owner && c.mode ? `<span>Режим</span><span>${compMode(c).map((t) => `<span>${esc(t)}</span>`).join(', ')}</span><span>Ходит с</span><span>${esc(c.owner)}</span>` : ''}
         <span>Путь класса</span><span>${esc(c.classPath.join(' → ')) || '—'}</span>
         <span>Имена в чате</span><span>${esc([c.name, ...c.aliases].join(', '))}</span></div>
         <div class="w-t2" style="font-size:13px;margin-top:10px;line-height:1.5">${esc(info.job)}</div><ul>${info.can.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
@@ -1022,7 +1039,7 @@
     }).join('');
     main.innerHTML = `<div class="card" style="margin-bottom:12px"><h3>Как с ними играть — всё в игре</h3>
         <div class="w-t2" style="font-size:13.5px;line-height:1.8">Позвать: <span class="w-cmd">.buddy</span> или Alt+B → «Напарники» → «Позвать» — прибежит, подтянется до твоего уровня и вступит в пати.<br>
-        Приказы словами в чате пати, шёпотом или в белый чат рядом: <span class="w-cmd">за мной</span> <span class="w-cmd">стой</span> <span class="w-cmd">бафни</span> <span class="w-cmd">хил</span> <span class="w-cmd">рес</span> <span class="w-cmd">сядь</span> <span class="w-cmd">встань</span> <span class="w-cmd">пока</span>. Одному — по имени: <span class="w-cmd">Митяй, бафни</span>.<br>
+        Приказы словами в чате пати, шёпотом или в белый чат рядом: <span class="w-cmd">за мной</span> <span class="w-cmd">стой</span> <span class="w-cmd">бафни</span> <span class="w-cmd">хил</span> <span class="w-cmd">рес</span> <span class="w-cmd">лей ману</span> <span class="w-cmd">кач тут</span> <span class="w-cmd">веди</span> <span class="w-cmd">сядь</span> <span class="w-cmd">встань</span> <span class="w-cmd">пока</span>. Одному — по имени: <span class="w-cmd">Митяй, бафни</span>.<br>
         Поведение (опыт, лут, дистанции, реплики) — в «Создателе», группа «Поведение напарников».</div>
         <div class="note" style="margin-top:10px">Из лаунчера напарниками не управляют: они живут только рядом с тобой в игре. Здесь — справка и состояние; уровень и класс — из базы.</div></div>
       <div class="w-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">${cards}</div>`;

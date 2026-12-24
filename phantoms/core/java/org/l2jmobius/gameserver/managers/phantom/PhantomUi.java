@@ -46,6 +46,10 @@ public final class PhantomUi
 		SAID.put(Order.BUFF, "бафни");
 		SAID.put(Order.HEAL, "хильни");
 		SAID.put(Order.RES, "рес");
+		SAID.put(Order.HUNT, "кач тут");
+		SAID.put(Order.LEAD, "веди");
+		SAID.put(Order.MANA, "лей ману");
+		SAID.put(Order.NOMANA, "хватит маны");
 	}
 
 	/** Те же приказы в английском мире: фразы, которые {@link PhantomOrders#parse} понимает как тот же приказ, — мозги отвечают по-английски. */
@@ -60,6 +64,10 @@ public final class PhantomUi
 		SAID_EN.put(Order.BUFF, "buff me");
 		SAID_EN.put(Order.HEAL, "heal me");
 		SAID_EN.put(Order.RES, "res me");
+		SAID_EN.put(Order.HUNT, "farm here");
+		SAID_EN.put(Order.LEAD, "lead the way");
+		SAID_EN.put(Order.MANA, "watch the mana");
+		SAID_EN.put(Order.NOMANA, "stop the mana");
 	}
 
 	private PhantomUi()
@@ -171,6 +179,16 @@ public final class PhantomUi
 			case "dismiss":
 			{
 				return companions.dismiss(player, template);
+			}
+			case "hunt", "lead", "mana", "nomana":
+			{
+				if (!companions.isPartiedWith(player, template))
+				{
+					return template.getName() + tr(" не в пати с тобой — нажми «Позвать» или «В пати».");
+				}
+				final Order order = Order.valueOf(action.toUpperCase());
+				PhantomChat.getInstance().command(player, template, order, (PhantomSpeech.en() ? SAID_EN : SAID).get(order));
+				return null;
 			}
 			default:
 			{
@@ -290,14 +308,14 @@ public final class PhantomUi
 				row(sb, player, template, bypass, tr("Отпустить"), "dismiss");
 			}
 		}
-		for (PhantomTemplate template : free)
+		final List<PhantomTemplate> others = new ArrayList<>(free);
+		others.addAll(busy);
+		for (PhantomTemplate template : PersonalBattleCatalog.listed(player, others))
 		{
-			row(sb, player, template, bypass, tr("Позвать"), "summon");
+			final boolean taken = busy.contains(template);
+			row(sb, player, template, bypass, taken ? null : tr("Позвать"), taken ? null : "summon");
 		}
-		for (PhantomTemplate template : busy)
-		{
-			row(sb, player, template, bypass, null, null);
-		}
+		sb.append(PersonalBattleCatalog.listPages(player, bypass, others.size()));
 		sb.append("<br>");
 		sb.append(tr("<table width=280><tr><td width=280><font color=\"808080\">«Позвать» — напарник прибежит, подтянется до твоего уровня и сразу вступит в пати. Идёт следом, отставший телепортируется к тебе. Хилер лечит и поднимает, баффер держит бафы, оба садятся на MP. Опыт и лут — тебе.</font></td></tr>"));
 		sb.append(tr("<tr><td width=280><font color=\"808080\">Кнопки — то же, что словами в чате пати или шёпотом: «за мной», «стой», «бафни», «хил», «рес», «сядь», «встань», «пока». По имени — только одному: «Митяй, бафни». Просто поговорить с ними тоже можно.</font></td></tr></table><br>"));
@@ -337,7 +355,7 @@ public final class PhantomUi
 
 		if (partied)
 		{
-			// Хилер и баффер не дерутся: вместо «Бей мою цель» — их работа по кнопке.
+			// Хилер и баффер с посохом не дерутся: вместо «Бей мою цель» — их работа по кнопке.
 			sb.append("<tr>");
 			switch (template.getRole())
 			{
@@ -350,6 +368,13 @@ public final class PhantomUi
 					cell(sb, bypass, tr("Рес"), "res", name);
 					cell(sb, bypass, tr("Сядь"), "sit", name);
 					cell(sb, bypass, tr("Встань"), "stand", name);
+					if (PersonalMana.able(phantom))
+					{
+						sb.append("</tr><tr>");
+						final boolean mana = PersonalMana.duty(phantom);
+						cell(sb, bypass, mana ? tr("Хватит маны") : tr("Лей ману"), mana ? "nomana" : "mana", name);
+						sb.append("<td></td><td></td>");
+					}
 					break;
 				}
 				case BUFFER:
@@ -361,18 +386,24 @@ public final class PhantomUi
 					cell(sb, bypass, tr("Рес"), "res", name);
 					cell(sb, bypass, tr("Сядь"), "sit", name);
 					cell(sb, bypass, tr("Встань"), "stand", name);
+					if (PersonalRoles.armed(phantom, template))
+					{
+						sb.append("</tr><tr>");
+						fight(sb, bypass, name);
+					}
 					break;
 				}
 				default:
 				{
-					cell(sb, bypass, tr("Бей мою цель"), "assist", name);
 					cell(sb, bypass, tr("За мной"), "follow", name);
 					cell(sb, bypass, tr("Стой"), "stay", name);
+					sb.append("<td></td></tr><tr>");
+					fight(sb, bypass, name);
 					break;
 				}
 			}
 			sb.append("</tr>");
-			if (PhantomCompat.personalPrepareSupported() && PersonalCompanions.personal(template))
+			if ((PhantomCompat.personalPrepareSupported() || (PhantomCompat.usesManualCompanionBuffsInPeace() && PhantomSupport.townBuffer())) && PersonalCompanions.personal(template))
 			{
 				sb.append("<tr>");
 				cell(sb, bypass, tr("Бафы себе"), "selfbuff", name);
@@ -394,6 +425,14 @@ public final class PhantomUi
 			sb.append("</tr>");
 		}
 		sb.append("</table><br>");
+	}
+
+	/** Кнопки боя: чью цель бить. */
+	private static void fight(StringBuilder sb, String bypass, String name)
+	{
+		cell(sb, bypass, tr("Бей мою цель"), "assist", name);
+		cell(sb, bypass, tr("Кач тут"), "hunt", name);
+		cell(sb, bypass, tr("Веди"), "lead", name);
 	}
 
 	/**
@@ -437,6 +476,7 @@ public final class PhantomUi
 		order(sb, tr("веди"), tr("пешка качается, ты идёшь за ней"));
 		order(sb, tr("сядь / встань"), tr("отдых на HP и MP"));
 		order(sb, tr("бафни / хил / рес"), tr("работа баффера и хилера"));
+		order(sb, tr("лей ману / хватит маны"), tr("старейшина следит за маной пати"));
 		order(sb, tr("пока"), tr("уходит из пати"));
 		sb.append(tr("<tr><td width=280><font color=\"808080\">Пешку в пати — подойди и напиши «лфм» в общий чат. Где они сейчас — .hunters.</font></td></tr></table>"));
 	}
@@ -456,7 +496,7 @@ public final class PhantomUi
 	private static PhantomTemplate find(Player player, String key, boolean free)
 	{
 		final PhantomTemplate byName = PhantomData.getInstance().getTemplate(PersonalCompanionNames.canonical(key));
-		if ((byName != null) && !ProfessionCompanionCatalog.blueprint(byName))
+		if ((byName != null) && !role(key) && !ProfessionCompanionCatalog.blueprint(byName))
 		{
 			return byName;
 		}
@@ -477,7 +517,7 @@ public final class PhantomUi
 			{
 				mine = mine == null ? template : mine;
 			}
-			else if ((idle == null) && (companions.busyWith(player, template) == null))
+			else if ((idle == null) && (companions.busyWith(player, template) == null) && (PersonalCompanionClans.access(player, template) == null))
 			{
 				idle = template;
 			}
@@ -492,6 +532,12 @@ public final class PhantomUi
 	private static void cell(StringBuilder sb, String bypass, String label, String action, String name)
 	{
 		sb.append("<td>").append(String.format(BUTTON, label, bypass, action, name)).append("</td>");
+	}
+
+	/** «healer» и «buffer» — ещё и внутренние коды первых личных помощников, а охотника могут звать Buffer: слово-роль всегда означает любого свободного. */
+	private static boolean role(String key)
+	{
+		return PhantomData.getInstance().getCompanions().stream().anyMatch(template -> (template.getProfession() == null) && template.getRole().name().equalsIgnoreCase(key));
 	}
 
 	/** Смены профессии напарника: с каких уровней берётся следующий класс ветки (как в {@code PhantomTemplate}). */
@@ -511,7 +557,7 @@ public final class PhantomUi
 	{
 		final int level = phantom != null ? phantom.getLevel() : player.getLevel();
 		final StringBuilder sb = new StringBuilder(160);
-		sb.append("<font color=\"A3A0A3\">").append(roleJob(template.getRole())).append("</font><br1>");
+		sb.append("<font color=\"A3A0A3\">").append(PersonalRoles.job(template)).append("</font><br1>");
 		sb.append(phantom != null ? tr("Класс: ") : tr("Придёт: ")).append(className(PlayerClass.getPlayerClass(template.getClassId(level))));
 		int last = template.getClassId(level);
 		for (int tier : TIER_LEVELS)
@@ -524,32 +570,6 @@ public final class PhantomUi
 			}
 		}
 		return sb.toString();
-	}
-
-	/**
-	 * @return что напарник делает в пати
-	 */
-	private static String roleJob(PhantomTemplate.Role role)
-	{
-		switch (role)
-		{
-			case HEALER:
-			{
-				return tr("Лечит и поднимает пати, сам не дерётся.");
-			}
-			case BUFFER:
-			{
-				return tr("Держит бафы на пати и поднимает павших, сам не дерётся.");
-			}
-			case TANK:
-			{
-				return tr("Держит мобов на себе и снимает их с пати.");
-			}
-			default:
-			{
-				return tr("Бьёт твою цель или мобов вокруг.");
-			}
-		}
 	}
 
 	private static String roleName(PhantomTemplate.Role role)

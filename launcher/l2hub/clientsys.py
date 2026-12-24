@@ -35,7 +35,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from . import paths
-from .essence_names import (encode_name_pool, equivalent_zone_rules, npc_names, read_name_pool, translate_instance_zone_names,
+from .essence_names import (encode_name_pool, equivalent_zone_rules, npc_names, read_name_pool, translate_action_names, translate_instance_zone_names,
                             translate_item_names, translate_map_zone_names, translate_npc_names, translate_zone_texts)
 from .essence_skill_names import SKILL_NAME_FILES, equivalent_skill_names, translate_skill_names
 from .l2ini import dat_key, decode, encode
@@ -239,14 +239,18 @@ def _essence_dat(source: Path, baseline: Path) -> Path | bytes:
             return source
         return encode(translated)
     skill_names = baseline.name.lower() in SKILL_NAME_FILES
-    if skill_names or _named_table(baseline, "npcname"):
+    action_names = baseline.name.lower() == _ESSENCE_ACTIONS_EU.lower()
+    if skill_names or action_names or _named_table(baseline, "npcname"):
         native = decode(baseline.read_bytes())[1]
-        merge = translate_skill_names if skill_names else translate_npc_names
+        merge = translate_skill_names if skill_names else translate_action_names if action_names else translate_npc_names
         translated = merge(native, plain)
         if translated == native:
             return baseline
         if actual == expected and (translated == plain or (skill_names and expected == "ncsoft"
                                                            and equivalent_skill_names(translated, plain))):
+            return source
+        # Свести подписи со штатными иконками на ключе NCSoft нельзя: берём подлинный русский файл целиком, с его номерами иконок.
+        if action_names and actual == expected == "ncsoft":
             return source
         if expected != "community":
             raise ValueError("для этого клиента нужен совместимый DAT на ключе NCSoft")
@@ -315,6 +319,7 @@ def _update_localization(dst: Path, files: dict[Path, Path | bytes], loc: Path, 
 
 
 _NAME_POOL = "L2GameDataName.dat"
+_ESSENCE_ACTIONS_EU = "ActionName_ClassicAden-eu.dat"
 _ESSENCE_ZONES_EU = "TimeZoneData_ClassicAden-eu.dat"
 _ESSENCE_ZONE_TABLES = {
     _ESSENCE_ZONES_EU: translate_zone_texts,
@@ -325,7 +330,9 @@ _ESSENCE_ZONE_NAMES = {name.lower(): name for name in _ESSENCE_ZONE_TABLES}
 
 
 def ensure_essence_zone_texts(client: Path, backup: Path, out=print) -> bool:
-    """Готовит русские тексты особых зон и названия на карте в системе Essence 542."""
+    """Готовит русские тексты особых зон, названия на карте и подписи действий в системе Essence 542.
+
+    Пишет только в system_ru. Вернёт True, если файлы изменились."""
     dst = client / "system_ru"
     original_system = client / "system"
     if dst.resolve() == original_system.resolve():
@@ -341,6 +348,16 @@ def ensure_essence_zone_texts(client: Path, backup: Path, out=print) -> bool:
     ru_dir = dst / "ru"
     eu_dir = original_system / "eu"
     files = {}
+    action_baseline = eu_dir / _ESSENCE_ACTIONS_EU
+    action_target = ru_dir / "ActionName_ClassicAden-ru.dat"
+    if action_baseline.is_file() and action_target.is_file():
+        try:
+            corrected = _essence_dat(action_target, action_baseline)
+            content = corrected if isinstance(corrected, bytes) else corrected.read_bytes()
+            if content != action_target.read_bytes():
+                files[action_target] = content
+        except (OSError, ValueError) as exc:
+            out(f"{action_target.name}: {exc}")
     for name, translate in _ESSENCE_ZONE_TABLES.items():
         target = ru_dir / (name.removesuffix("-eu.dat") + "-ru.dat")
         baseline = eu_dir / name
@@ -481,6 +498,8 @@ def make_system_ru(client: Path, src: str = "system", dst: str = "system_ru", ru
                     out(f"Проверяю {name}")
                     files[to] = merge(user_file, f)
                     summary["imported"] += 1
+                    if f.name.lower() == _ESSENCE_ACTIONS_EU.lower() and files[to] == user_file and dat_key(f) == "ncsoft":
+                        out(f"{name}: подключён целиком, иконки действий могут отличаться от штатных")
                     continue
                 except (OSError, ValueError) as exc:
                     out(f"Пропущен {name}: {exc}")

@@ -20,7 +20,7 @@ def method(name, signature):
 
 def source():
     floors = (SRC / "PhantomSpotFloors.java").read_text(encoding="utf8")
-    return (STUBS + re.sub(r"(?m)^(package|import) .*;\n", "", floors)
+    return (STUBS.replace("/* соседи */", method("HuntSpotData", "static boolean near(")) + re.sub(r"(?m)^(package|import) .*;\n", "", floors)
             + MANAGER + method("PhantomHunterManager", "private int crowd(")
             + method("PhantomRegulars", "private static HuntSpot nearLiving(") + CHECKS)
 
@@ -76,6 +76,7 @@ class HuntSpotData {
     PhantomSpotFloors index;
     int asked;
     PhantomSpotFloors floors() { asked++; return index; }
+    /* соседи */
 }
 class GeoEngine {
     static GeoEngine getInstance() { return geo; }

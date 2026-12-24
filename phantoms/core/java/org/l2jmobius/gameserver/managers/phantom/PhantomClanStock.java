@@ -134,7 +134,8 @@ final class PhantomClanStock
 	private static boolean hasStock(Player player)
 	{
 		final Clan clan = player.getClan();
-		return PhantomHunterClans.isHunterClan(clan) && (clan.getLevel() >= MIN_CLAN_LEVEL) && PhantomHunterClans.isHunter(player);
+		// Расходящийся клан склада не держит: всё, что туда положат, сгорело бы с роспуском (4.234).
+		return PhantomHunterClans.isHunterClan(clan) && (clan.getLevel() >= MIN_CLAN_LEVEL) && PhantomHunterClans.isHunter(player) && !PhantomClanFate.closing(clan);
 	}
 
 	/**
@@ -177,7 +178,9 @@ final class PhantomClanStock
 				continue;
 			}
 			final boolean left = player.getClanId() != origin.getId();
-			if ((!left && item.isEquipped()) || !origin.getWarehouse().validateCapacity(1))
+			// Клан расходится — долг сразу во второй клан.
+			final Clan home = PhantomClanFate.home(origin);
+			if ((!left && item.isEquipped()) || !home.getWarehouse().validateCapacity(1))
 			{
 				continue;
 			}
@@ -186,12 +189,12 @@ final class PhantomClanStock
 			{
 				player.getInventory().unEquipItemInSlot(item.getLocationSlot());
 			}
-			if (player.getInventory().transferItem(ItemProcessType.TRANSFER, item.getObjectId(), 1, origin.getWarehouse(), player, null) != null)
+			if (player.getInventory().transferItem(ItemProcessType.TRANSFER, item.getObjectId(), 1, home.getWarehouse(), player, null) != null)
 			{
 				loans.remove(entry.getKey());
 				changed = true;
 				done.add("вернул на склад клана: " + name);
-				LOGGER.info(PhantomClanStock.class.getSimpleName() + ": " + player.getName() + " (" + player.getLevel() + ") returned " + name + " to the stock of clan " + origin.getName() + (left ? " (left the clan)" : "") + ".");
+				LOGGER.info(PhantomClanStock.class.getSimpleName() + ": " + player.getName() + " (" + player.getLevel() + ") returned " + name + " to the stock of clan " + home.getName() + (left ? " (left the clan)" : "") + ".");
 			}
 		}
 		if (changed)
@@ -219,7 +222,7 @@ final class PhantomClanStock
 		{
 			final Item item = player.getInventory().getItemByObjectId(entry.getKey());
 			final Clan origin = ClanTable.getInstance().getClan(entry.getValue());
-			if ((item != null) && (origin != null) && (!item.isEquipped() || (player.getClanId() != origin.getId())) && origin.getWarehouse().validateCapacity(1))
+			if ((item != null) && (origin != null) && (!item.isEquipped() || (player.getClanId() != origin.getId())) && PhantomClanFate.home(origin).getWarehouse().validateCapacity(1))
 			{
 				return true;
 			}

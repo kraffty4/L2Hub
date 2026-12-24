@@ -199,6 +199,9 @@ class Check extends PhantomClanTrialModel {
         trials.decide(boss,rain,clan);assert of(rain).attempt()==1;
         rain.clan=first;tick(0.05);assert of(rain).reason()==Reason.OTHER_CLAN;rain.clan=null;
         trials.decide(boss,rain,clan);
+        // Клан расходится: испытание кончается, выполненное тоже не ведёт внутрь.
+        for(int i=0;i<45;i++)kill(new Attackable(41),rain,100);PhantomClanFate.closing=true;final int asked=PhantomCompat.asked;tick(1);
+        assert of(rain).reason()==Reason.CLAN_GONE&&PhantomCompat.asked==asked;PhantomClanFate.closing=false;trials.decide(boss,rain,clan);assert of(rain).state()==State.RUN;
         ClanTable.all.put(clan.id,new Clan(clan.id,"Newborn"));tick(0.05);
         assert of(rain).reason()==Reason.CLAN_GONE&&rain.last().contains("больше нет"):rain.lines;
         // Перенумерованный персонаж чужое испытание не наследует.
@@ -343,6 +346,7 @@ class PhantomRaid {static PhantomRaid getInstance(){return new PhantomRaid();}Ob
 class PhantomTrade {static PhantomTrade getInstance(){return new PhantomTrade();}boolean holds(Player p){return false;}}
 class PhantomConsta {static boolean due(String n,long now){return false;}}
 class PhantomHunterParty {static int asked;static PhantomHunterParty getInstance(){return new PhantomHunterParty();}String ask(Player a,Player b,boolean force,long now){asked++;return "занят";}boolean hasRoom(Player p){return true;}}
+class PhantomClanFate {static boolean closing;static boolean closing(Clan c){return closing;}}
 class PhantomHunterClans {
     record Answer(boolean accept,String why,String what,String fallback){}
     static PhantomHunterClans getInstance(){return new PhantomHunterClans();}static boolean isHunterClan(Clan c){return c!=null;}

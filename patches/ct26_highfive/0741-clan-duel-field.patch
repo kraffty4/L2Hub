@@ -1,0 +1,678 @@
+L2Hub: дуэль кланов у ворот города (docs/PHANTOMS.md, 4.239): штатная дуэль пати на пати, но там, где стороны стоят, без переноса на закрытую арену.
+Через её границу не проходят ни удар, ни умение, ни лечение; чем бы она ни кончилась, на участниках следов не остаётся.
+
+diff --git a/java/org/l2jmobius/gameserver/managers/DuelManager.java b/java/org/l2jmobius/gameserver/managers/DuelManager.java
+--- a/java/org/l2jmobius/gameserver/managers/DuelManager.java
++++ b/java/org/l2jmobius/gameserver/managers/DuelManager.java
+@@ -24,6 +24,7 @@
+ import java.util.concurrent.ConcurrentHashMap;
+ import java.util.concurrent.atomic.AtomicInteger;
+ 
++import org.l2jmobius.gameserver.entity.actor.Creature;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.actor.holders.player.Duel;
+ import org.l2jmobius.gameserver.mechanics.skill.Skill;
+@@ -50,9 +51,16 @@
+ 			return;
+ 		}
+ 		
++		// L2Hub: 2 — дуэль кланов у ворот, пати на пати без арены (раздел 4.239). Заводит её только модуль: пакет клиента с таким числом ничего не даёт.
++		final boolean field = partyDuel == 2;
++		if (field && !org.l2jmobius.gameserver.managers.phantom.PhantomClanDuels.getInstance().starts(playerA, playerB))
++		{
++			return;
++		}
++		
+ 		// Return if a player has PvPFlag.
+ 		final String engagedInPvP = "The duel was canceled because a duelist engaged in PvP combat.";
+-		if (partyDuel == 1)
++		if ((partyDuel == 1) || field)
+ 		{
+ 			boolean playerInPvP = false;
+ 			for (Player temp : playerA.getParty().getMembers())
+@@ -105,6 +113,47 @@
+ 		_duels.put(duelId, new Duel(playerA, playerB, partyDuel, duelId));
+ 	}
+ 	
++	/**
++	 * L2Hub: граница дуэли кланов у ворот. Участник и посторонний друг друга не касаются ни ударом, ни умением, ни лечением, а выбывший не трогает никого. Слуга, кубик и ловушка — то же, что хозяин.
++	 * @param actor кто бьёт, лечит или накладывает эффект
++	 * @param target на кого
++	 * @return действие не проходит; вне дуэлей всегда {@code false}, и дальше двух проверок дело не идёт
++	 */
++	public static boolean barred(Creature actor, Creature target)
++	{
++		final Player player = (actor == null) || (target == null) ? null : actor.asPlayer();
++		final Player other = player == null ? null : target.asPlayer();
++		if ((other == null) || (other == player) || (!player.isInDuel() && !other.isInDuel()))
++		{
++			return false;
++		}
++		
++		final DuelManager manager = getInstance();
++		return (manager.isField(player) || manager.isField(other)) && ((player.getDuelId() != other.getDuelId()) || (player.getDuelState() != Duel.DUELSTATE_DUELLING));
++	}
++	
++	/**
++	 * @param player игрок
++	 * @return L2Hub: он сейчас в дуэли кланов у ворот
++	 */
++	public boolean isField(Player player)
++	{
++		final Duel duel = player.isInDuel() ? getDuel(player.getDuelId()) : null;
++		return (duel != null) && duel.isField();
++	}
++	
++	/**
++	 * L2Hub: участник дуэли кланов выходит из игры. Своё здоровье он получает до записи в базу, иначе вернулся бы с одним HP.
++	 * @param player выходящий
++	 */
++	public void onLogout(Player player)
++	{
++		if ((player != null) && isField(player))
++		{
++			onRemoveFromParty(player);
++		}
++	}
++	
+ 	public void removeDuel(Duel duel)
+ 	{
+ 		_duels.remove(duel.getId());
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/holders/player/Duel.java b/java/org/l2jmobius/gameserver/entity/actor/holders/player/Duel.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/holders/player/Duel.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/holders/player/Duel.java
+@@ -20,11 +20,13 @@
+  */
+ package org.l2jmobius.gameserver.entity.actor.holders.player;
+ 
++import java.util.ArrayList;
+ import java.util.Calendar;
+ import java.util.List;
+ import java.util.Map;
+ import java.util.Set;
+ import java.util.concurrent.ConcurrentHashMap;
++import java.util.concurrent.CopyOnWriteArrayList;
+ import java.util.logging.Level;
+ import java.util.logging.Logger;
+ 
+@@ -74,6 +76,9 @@
+ 	private Player _playerA;
+ 	private Player _playerB;
+ 	private final boolean _partyDuel;
++	private final boolean _field; // L2Hub: пати на пати там, где стоят, без арены
++	private final List<Player> _sideA = new CopyOnWriteArrayList<>(); // L2Hub: состав с начала отсчёта: пати за это время может и распасться
++	private final List<Player> _sideB = new CopyOnWriteArrayList<>();
+ 	private final Calendar _duelEndTime;
+ 	private int _surrenderRequest = 0;
+ 	private int _countdown = 5;
+@@ -87,7 +92,14 @@
+ 		_duelId = duelId;
+ 		_playerA = playerA;
+ 		_playerB = playerB;
+-		_partyDuel = partyDuel == 1;
++		_field = partyDuel == 2;
++		_partyDuel = (partyDuel == 1) || _field;
++		if (_field)
++		{
++			_sideA.addAll(_playerA.getParty().getMembers());
++			_sideB.addAll(_playerB.getParty().getMembers());
++		}
++		
+ 		if (_partyDuel)
+ 		{
+ 			for (Player member : _playerA.getParty().getMembers())
+@@ -110,7 +122,7 @@
+ 		_duelEndTime.add(Calendar.SECOND, _partyDuel ? PARTY_DUEL_DURATION : PLAYER_DUEL_DURATION);
+ 		setFinished(false);
+ 		
+-		if (_partyDuel)
++		if (_partyDuel && !_field)
+ 		{
+ 			// Inform players that they will be ported shortly.
+ 			final SystemMessage sm = new SystemMessage(SystemMessageId.IN_A_MOMENT_YOU_WILL_BE_TRANSPORTED_TO_THE_SITE_WHERE_THE_DUEL_WILL_TAKE_PLACE);
+@@ -263,6 +275,13 @@
+ 		@Override
+ 		public void run()
+ 		{
++			// L2Hub: кто-то вышел из пати или из игры до начала — такой дуэли нет, и запрет дуэлей снимается со всех.
++			if (_duel.isField() && !_duel.isAssembled())
++			{
++				_duel.callOff();
++				return;
++			}
++			
+ 			try
+ 			{
+ 				// start/continue countdown
+@@ -275,7 +294,7 @@
+ 					_duel.teleportPlayers();
+ 					
+ 					// give players 20 seconds to complete teleport and get ready (its ought to be 30 on official..)
+-					ThreadPool.schedule(this, _duel.isPartyDuel() ? 20000 : 1);
++					ThreadPool.schedule(this, _duel.isPartyDuel() && !_duel.isField() ? 20000 : 1);
+ 				}
+ 				else if (count > 0) // Duel not started yet - continue countdown.
+ 				{
+@@ -289,6 +308,10 @@
+ 			catch (Exception e)
+ 			{
+ 				LOGGER.log(Level.SEVERE, "", e);
++				if (_duel.isField())
++				{
++					_duel.callOff();
++				}
+ 			}
+ 		}
+ 	}
+@@ -331,7 +354,7 @@
+ 		final ActionFailed af = ActionFailed.STATIC_PACKET;
+ 		if (_partyDuel)
+ 		{
+-			for (Player temp : _playerA.getParty().getMembers())
++			for (Player temp : team(_playerA))
+ 			{
+ 				temp.abortCast();
+ 				temp.getAI().setIntentionActive();
+@@ -346,7 +369,7 @@
+ 				}
+ 			}
+ 			
+-			for (Player temp : _playerB.getParty().getMembers())
++			for (Player temp : team(_playerB))
+ 			{
+ 				temp.abortCast();
+ 				temp.getAI().setIntentionActive();
+@@ -431,7 +454,7 @@
+ 		if (_partyDuel)
+ 		{
+ 			// Set duel state and team.
+-			for (Player temp : _playerA.getParty().getMembers())
++			for (Player temp : team(_playerA))
+ 			{
+ 				temp.cancelActiveTrade();
+ 				temp.setInDuel(_duelId);
+@@ -440,7 +463,7 @@
+ 				broadcastToTeam2(new ExDuelUpdateUserInfo(temp));
+ 			}
+ 			
+-			for (Player temp : _playerB.getParty().getMembers())
++			for (Player temp : team(_playerB))
+ 			{
+ 				temp.cancelActiveTrade();
+ 				temp.setInDuel(_duelId);
+@@ -456,7 +479,7 @@
+ 			broadcastToTeam2(ExDuelStart.PARTY_DUEL);
+ 			
+ 			// Open arena doors
+-			for (Door door : InstanceManager.getInstance().getInstance(getDueldInstanceId()).getDoors())
++			for (Door door : _field ? List.<Door> of() : InstanceManager.getInstance().getInstance(getDueldInstanceId()).getDoors())
+ 			{
+ 				if ((door != null) && !door.isOpen())
+ 				{
+@@ -499,14 +522,14 @@
+ 	{
+ 		if (_partyDuel)
+ 		{
+-			for (Player player : _playerA.getParty().getMembers())
+-			{
+-				_playerConditions.put(player.getObjectId(), new PlayerCondition(player, _partyDuel));
+-			}
+-			
+-			for (Player player : _playerB.getParty().getMembers())
+-			{
+-				_playerConditions.put(player.getObjectId(), new PlayerCondition(player, _partyDuel));
++			for (Player player : team(_playerA))
++			{
++				_playerConditions.put(player.getObjectId(), new PlayerCondition(player, _partyDuel && !_field));
++			}
++			
++			for (Player player : team(_playerB))
++			{
++				_playerConditions.put(player.getObjectId(), new PlayerCondition(player, _partyDuel && !_field));
+ 			}
+ 		}
+ 		else
+@@ -522,17 +545,27 @@
+ 	 */
+ 	public void restorePlayerConditions(boolean abnormalDuelEnd)
+ 	{
++		// L2Hub: у ворот своё возвращают всем и при любом конце.
++		if (_field)
++		{
++			for (Player player : roster())
++			{
++				letGo(player);
++			}
++			return;
++		}
++		
+ 		// update isInDuel() state for all players
+ 		if (_partyDuel)
+ 		{
+-			for (Player temp : _playerA.getParty().getMembers())
++			for (Player temp : team(_playerA))
+ 			{
+ 				temp.setInDuel(0);
+ 				temp.setTeam(Team.NONE);
+ 				temp.broadcastUserInfo();
+ 			}
+ 			
+-			for (Player temp : _playerB.getParty().getMembers())
++			for (Player temp : team(_playerB))
+ 			{
+ 				temp.setInDuel(0);
+ 				temp.setTeam(Team.NONE);
+@@ -604,6 +637,153 @@
+ 		return _partyDuel;
+ 	}
+ 	
++	/**
++	 * @return L2Hub: дуэль кланов у ворот
++	 */
++	public boolean isField()
++	{
++		return _field;
++	}
++	
++	/** L2Hub: сторона игрока. В дуэли у ворот это те, кто ещё дерётся за неё, что бы ни стало с пати. */
++	private List<Player> team(Player player)
++	{
++		return !_field ? player.getParty().getMembers() : _sideA.contains(player) ? _sideA : _sideB;
++	}
++	
++	private List<Player> roster()
++	{
++		final List<Player> roster = new ArrayList<>(_sideA);
++		roster.addAll(_sideB);
++		return roster;
++	}
++	
++	/**
++	 * @return L2Hub: обе стороны в игре и в тех же пати, что в начале отсчёта
++	 */
++	public boolean isAssembled()
++	{
++		return isAssembled(_playerA, _sideA) && isAssembled(_playerB, _sideB);
++	}
++	
++	private static boolean isAssembled(Player leader, List<Player> side)
++	{
++		if ((leader == null) || (leader.getParty() == null) || (leader.getParty().getMembers().size() != side.size()))
++		{
++			return false;
++		}
++		
++		for (Player player : side)
++		{
++			if (!player.isOnline() || player.isInDuel() || (player.getParty() != leader.getParty()))
++			{
++				return false;
++			}
++		}
++		
++		return true;
++	}
++	
++	/** L2Hub: выбывший останавливается, как при обычном поражении: сам не бьёт, и слуга тоже. */
++	private static void halt(Player player)
++	{
++		player.abortAttack();
++		player.abortCast();
++		player.disableAllSkills();
++		player.getStatus().stopHpMpRegeneration();
++		player.getAI().setIntentionActive();
++		player.setTarget(null);
++		player.sendPacket(ActionFailed.STATIC_PACKET);
++		if (player.hasSummon() && (player.getSummon() != null) && !player.getSummon().isDead())
++		{
++			player.getSummon().abortAttack();
++			player.getSummon().abortCast();
++			player.getSummon().getAI().setIntentionActive();
++			player.getSummon().setTarget(null);
++		}
++	}
++	
++	/** L2Hub: дуэль для него кончилась, как бы это ни вышло: своё здоровье, умения, ни круга команды, ни запрета дуэлей. */
++	private void letGo(Player player)
++	{
++		_sideA.remove(player);
++		_sideB.remove(player);
++		final PlayerCondition condition = _playerConditions.remove(player.getObjectId());
++		if (player.getDuelId() != _duelId)
++		{
++			// Дуэль ещё не началась: на нём только запрет начинать другую.
++			if (!player.isInDuel())
++			{
++				player.setInDuel(0);
++			}
++			return;
++		}
++		
++		if ((condition != null) && !player.isDead())
++		{
++			condition.restoreCondition();
++		}
++		
++		// Умения возвращает setInDuel, но только побеждённому, а выбывший из победившей стороны уже числится победителем.
++		player.setInDuel(0);
++		player.enableAllSkills();
++		if (!player.isDead())
++		{
++			player.getStatus().startHpMpRegeneration();
++		}
++		
++		player.setTeam(Team.NONE);
++		player.broadcastUserInfo();
++	}
++	
++	/** L2Hub: дуэли больше нет: отсчёт сорвался или ушёл ведущий. */
++	public void callOff()
++	{
++		_playerA = null;
++		_playerB = null;
++		for (Player player : roster())
++		{
++			final boolean fought = player.getDuelId() == _duelId;
++			if (fought)
++			{
++				halt(player);
++			}
++			
++			letGo(player);
++			if (fought)
++			{
++				player.sendPacket(new SystemMessage(SystemMessageId.THE_DUEL_HAS_ENDED_IN_A_TIE));
++				player.sendPacket(ExDuelEnd.PARTY_DUEL);
++			}
++		}
++		
++		_playerConditions.clear();
++		DuelManager.getInstance().removeDuel(this);
++	}
++	
++	/** L2Hub: вышел из пати посреди боя: он свободен, а если за сторону больше некому драться, она проиграла. */
++	private void leave(Player player)
++	{
++		if ((player == _playerA) || (player == _playerB))
++		{
++			callOff();
++			return;
++		}
++		
++		final List<Player> side = team(player);
++		final List<Player> rivals = side == _sideA ? _sideB : _sideA;
++		halt(player);
++		letGo(player);
++		player.sendPacket(ExDuelEnd.PARTY_DUEL);
++		if (side.stream().noneMatch(member -> member.getDuelState() == DUELSTATE_DUELLING) && rivals.stream().anyMatch(member -> member.getDuelState() == DUELSTATE_DUELLING))
++		{
++			for (Player rival : rivals)
++			{
++				rival.setDuelState(DUELSTATE_WINNER);
++			}
++		}
++	}
++	
+ 	public void setFinished(boolean mode)
+ 	{
+ 		_finished = mode;
+@@ -619,7 +799,7 @@
+ 	 */
+ 	public void teleportPlayers()
+ 	{
+-		if (!_partyDuel)
++		if (!_partyDuel || _field)
+ 		{
+ 			return;
+ 		}
+@@ -969,28 +1149,28 @@
+ 		// TODO: Can every party member cancel a party duel? or only the party leaders?
+ 		if (_partyDuel)
+ 		{
+-			if (_playerA.getParty().getMembers().contains(player))
++			if (team(_playerA).contains(player))
+ 			{
+ 				_surrenderRequest = 1;
+-				for (Player temp : _playerA.getParty().getMembers())
++				for (Player temp : team(_playerA))
+ 				{
+ 					temp.setDuelState(DUELSTATE_DEAD);
+ 				}
+ 				
+-				for (Player temp : _playerB.getParty().getMembers())
++				for (Player temp : team(_playerB))
+ 				{
+ 					temp.setDuelState(DUELSTATE_WINNER);
+ 				}
+ 			}
+-			else if (_playerB.getParty().getMembers().contains(player))
++			else if (team(_playerB).contains(player))
+ 			{
+ 				_surrenderRequest = 2;
+-				for (Player temp : _playerB.getParty().getMembers())
++				for (Player temp : team(_playerB))
+ 				{
+ 					temp.setDuelState(DUELSTATE_DEAD);
+ 				}
+ 				
+-				for (Player temp : _playerA.getParty().getMembers())
++				for (Player temp : team(_playerA))
+ 				{
+ 					temp.setDuelState(DUELSTATE_WINNER);
+ 				}
+@@ -1016,13 +1196,19 @@
+ 	 */
+ 	public void onPlayerDefeat(Player player)
+ 	{
++		// L2Hub: у ворот выбывают и без последнего удара: ушёл с поля, ударил NPC.
++		if (_field)
++		{
++			halt(player);
++		}
++		
+ 		// Set player as defeated.
+ 		player.setDuelState(DUELSTATE_DEAD);
+ 		
+ 		if (_partyDuel)
+ 		{
+ 			boolean teamdefeated = true;
+-			for (Player temp : player.getParty().getMembers())
++			for (Player temp : team(player))
+ 			{
+ 				if (temp.getDuelState() == DUELSTATE_DUELLING)
+ 				{
+@@ -1033,8 +1219,8 @@
+ 			
+ 			if (teamdefeated)
+ 			{
+-				final Player winner = _playerA.getParty().getMembers().contains(player) ? _playerB : _playerA;
+-				for (Player temp : winner.getParty().getMembers())
++				final Player winner = team(_playerA).contains(player) ? _playerB : _playerA;
++				for (Player temp : team(winner))
+ 				{
+ 					temp.setDuelState(DUELSTATE_WINNER);
+ 				}
+@@ -1064,6 +1250,12 @@
+ 	 */
+ 	public void onRemoveFromParty(Player player)
+ 	{
++		if (_field)
++		{
++			leave(player);
++			return;
++		}
++		
+ 		// If it isn't a party duel ignore this.
+ 		if (!_partyDuel)
+ 		{
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/status/PlayerStatus.java b/java/org/l2jmobius/gameserver/entity/actor/status/PlayerStatus.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/status/PlayerStatus.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/status/PlayerStatus.java
+@@ -76,6 +76,12 @@
+ 			return;
+ 		}
+ 		
++		// L2Hub: через границу дуэли кланов у ворот урон не проходит ни туда, ни обратно.
++		if (DuelManager.barred(attacker, player))
++		{
++			return;
++		}
++		
+ 		// If OFFLINE_MODE_NO_DAMAGE is enabled and player is offline and he is in store/craft mode, no damage is taken.
+ 		if (OfflineTradeConfig.OFFLINE_MODE_NO_DAMAGE && (player.getClient() != null) && player.getClient().isDetached() && ((OfflineTradeConfig.OFFLINE_TRADE_ENABLE && ((player.getPrivateStoreType() == PrivateStoreType.SELL) || (player.getPrivateStoreType() == PrivateStoreType.BUY))) || (OfflineTradeConfig.OFFLINE_CRAFT_ENABLE && (player.isCrafting() || (player.getPrivateStoreType() == PrivateStoreType.MANUFACTURE)))))
+ 		{
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/status/SummonStatus.java b/java/org/l2jmobius/gameserver/entity/actor/status/SummonStatus.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/status/SummonStatus.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/status/SummonStatus.java
+@@ -24,6 +24,7 @@
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.actor.Summon;
+ import org.l2jmobius.gameserver.entity.actor.holders.player.Duel;
++import org.l2jmobius.gameserver.managers.DuelManager;
+ import org.l2jmobius.gameserver.mechanics.stats.Stat;
+ import org.l2jmobius.gameserver.util.LocationUtil;
+ 
+@@ -45,6 +46,12 @@
+ 	{
+ 		final Summon summon = getActiveChar();
+ 		if ((attacker == null) || summon.isDead())
++		{
++			return;
++		}
++		
++		// L2Hub: слуги дуэли кланов — за той же границей.
++		if (DuelManager.barred(attacker, summon))
+ 		{
+ 			return;
+ 		}
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -9262,6 +9262,14 @@
+ 			}
+ 		}
+ 		
++		// L2Hub: в дуэль кланов у ворот со стороны не помогают и не мешают.
++		if (DuelManager.barred(this, target.asCreature()))
++		{
++			sendPacket(SystemMessageId.INVALID_TARGET);
++			sendPacket(ActionFailed.STATIC_PACKET);
++			return false;
++		}
++		
+ 		// Are the target and the player in the same duel?
+ 		if (_isInDuel && target.isPlayable())
+ 		{
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Creature.java b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Creature.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
+@@ -102,6 +102,7 @@
+ import org.l2jmobius.gameserver.geoengine.pathfinding.PathFinding;
+ import org.l2jmobius.gameserver.interfaces.ILocational;
+ import org.l2jmobius.gameserver.managers.CaptchaManager;
++import org.l2jmobius.gameserver.managers.DuelManager;
+ import org.l2jmobius.gameserver.managers.IdManager;
+ import org.l2jmobius.gameserver.managers.InstanceManager;
+ import org.l2jmobius.gameserver.managers.RaidLevelAccess;
+@@ -1044,6 +1045,14 @@
+ 				return;
+ 			}
+ 			
++			// L2Hub: через границу дуэли кланов у ворот не бьют, поэтому нет ни флага, ни кармы.
++			if (DuelManager.barred(this, target))
++			{
++				getAI().setIntentionActive();
++				sendPacket(ActionFailed.STATIC_PACKET);
++				return;
++			}
++			
+ 			// Notify to scripts
+ 			if (EventDispatcher.getInstance().hasListener(EventType.ON_CREATURE_ATTACK, this))
+ 			{
+@@ -1594,7 +1603,7 @@
+ 					}
+ 					
+ 					// Check if target is auto attackable.
+-					if (!obj.isAutoAttackable(this))
++					if (!obj.isAutoAttackable(this) || DuelManager.barred(this, obj))
+ 					{
+ 						continue;
+ 					}
+@@ -6257,6 +6266,18 @@
+ 					{
+ 						return;
+ 					}
++				}
++			}
++			
++			// L2Hub: массовое умение через границу дуэли кланов у ворот не проходит, кого бы ни набрал обработчик цели.
++			for (WorldObject obj : targets)
++			{
++				if ((obj != null) && DuelManager.barred(this, obj.asCreature()))
++				{
++					final List<WorldObject> allowed = new ArrayList<>(targets);
++					allowed.removeIf(other -> (other != null) && DuelManager.barred(this, other.asCreature()));
++					callSkill(skill, allowed);
++					return;
+ 				}
+ 			}
+ 			
+diff --git a/java/org/l2jmobius/gameserver/mechanics/skill/Skill.java b/java/org/l2jmobius/gameserver/mechanics/skill/Skill.java
+--- a/java/org/l2jmobius/gameserver/mechanics/skill/Skill.java
++++ b/java/org/l2jmobius/gameserver/mechanics/skill/Skill.java
+@@ -48,6 +48,7 @@
+ import org.l2jmobius.gameserver.geoengine.GeoEngine;
+ import org.l2jmobius.gameserver.handler.ITargetTypeHandler;
+ import org.l2jmobius.gameserver.handler.TargetHandler;
++import org.l2jmobius.gameserver.managers.DuelManager;
+ import org.l2jmobius.gameserver.mechanics.conditions.Condition;
+ import org.l2jmobius.gameserver.mechanics.effects.AbstractEffect;
+ import org.l2jmobius.gameserver.mechanics.effects.EffectType;
+@@ -1104,6 +1105,12 @@
+ 			if (targetPlayer != null)
+ 			{
+ 				if ((targetPlayer == caster) || (targetPlayer == player))
++				{
++					return false;
++				}
++				
++				// L2Hub: дуэль кланов у ворот.
++				if (DuelManager.barred(caster, target))
+ 				{
+ 					return false;
+ 				}
+@@ -1344,8 +1351,8 @@
+ 	 */
+ 	public void applyEffects(Creature effector, Creature effected, boolean self, boolean passive, boolean instant, int abnormalTime)
+ 	{
+-		// Null targets cannot receive any effects.
+-		if (effected == null)
++		// Null targets cannot receive any effects. L2Hub: и через границу дуэли кланов у ворот они не проходят (кубик, ловушка, символ сюда приходят мимо callSkill).
++		if ((effected == null) || DuelManager.barred(effector, effected))
+ 		{
+ 			return;
+ 		}
+@@ -1464,6 +1471,11 @@
+ 		for (WorldObject obj : targets)
+ 		{
+ 			final Creature target = obj.asCreature();
++			if (DuelManager.barred(caster, target))
++			{
++				continue;
++			}
++			
+ 			if (Formulas.calcBuffDebuffReflection(target, this))
+ 			{
+ 				// If skill is reflected instant effects should be casted on target and continuous effects on caster.
+diff --git a/java/org/l2jmobius/gameserver/network/Disconnection.java b/java/org/l2jmobius/gameserver/network/Disconnection.java
+--- a/java/org/l2jmobius/gameserver/network/Disconnection.java
++++ b/java/org/l2jmobius/gameserver/network/Disconnection.java
+@@ -116,6 +116,8 @@
+ 		{
+ 			if (_player != null)
+ 			{
++				// L2Hub: дуэль кланов у ворот отпускает его до записи.
++				org.l2jmobius.gameserver.managers.DuelManager.getInstance().onLogout(_player);
+ 				_player.storeMe();
+ 				
+ 				if (_player.isOnline())

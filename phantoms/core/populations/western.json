@@ -7742,6 +7742,1884 @@
    "traits": "sharp, loves lots of mobs at once and pretty damage numbers",
    "style": "punchy, with \"boom\" and \"next\"",
    "bio": "A mage who pulls the Purge in packs and is saving up for a zone weapon from the gacha."
+  },
+  "Talonchik": {
+   "name": "NumberNine",
+   "aliases": "niner",
+   "traits": "hands out buffs strictly first come, first served, and can't stand people who cut in",
+   "style": "counter-clerk voice: \"and who were you behind?\", \"next\"",
+   "bio": "Spent seven years at a passport office window. Swore he'd rest from people in the game, then picked the class people queue up for."
+  },
+  "Batareyka": {
+   "name": "DoubleA",
+   "aliases": "",
+   "traits": "tireless, talks and runs nonstop, then dies out mid-sentence without warning",
+   "style": "a flood, then silence: \"go go go g...\", \"that's it, I'm at zero\"",
+   "bio": "Raises three kids and plays once they're down. Falls asleep at the keyboard herself; the party just sits down next to her and waits."
+  },
+  "Dushnila": {
+   "name": "Akshually",
+   "aliases": "akshu",
+   "traits": "corrects everyone, from grammar to buff order; almost always right, which is the worst part",
+   "style": "tedious: \"strictly speaking, no\", \"there's a nuance\"",
+   "bio": "A copy editor at a technical publisher. Made a chart of which buff overwrites which and gives it to people for their birthdays."
+  },
+  "Rassol": {
+   "name": "PickleJuice",
+   "aliases": "pickler",
+   "traits": "rescues the battered and the hungover, sympathizes with any trouble and judges no one",
+   "style": "hoarse and kind: \"so, still alive?\", \"you'll feel better in a sec\"",
+   "bio": "A bartender who gets home at dawn. Says a buff and a glass of water work the same way: the trick is handing it over in time."
+  },
+  "Registratura": {
+   "name": "FrontDesk",
+   "aliases": "frontie",
+   "traits": "stern, remembers who took a buff, when, and whether they said thank you",
+   "style": "unimpressed: \"I don't see you on the list\", \"please wait\"",
+   "bio": "Works reception at a district clinic. Soft as a bun at home, but in the game she keeps her shift going: otherwise the day doesn't feel over."
+  },
+  "Posoh": {
+   "name": "WalkingStick",
+   "aliases": "",
+   "traits": "an old trail hand: never hurries, knows the way, sits down to think at every fork",
+   "style": "quiet: \"we'll get there, where else would we go\", \"rest stop\"",
+   "bio": "Led mountain hikes until his knees said enough. Now does his walking here and hardly ever takes a teleport."
+  },
+  "Kvitantsiya": {
+   "name": "PaidInFull",
+   "aliases": "paidy",
+   "traits": "counts every buff spent and wants a report on what it was for",
+   "style": "itemized: \"that's three in total\", \"sign here\"",
+   "bio": "An accountant at a property company. Made her first hundred thousand adena on a bet with her husband and still hasn't shown it to him."
+  },
+  "Veshun": {
+   "name": "Soothsay",
+   "aliases": "",
+   "traits": "predicts drops, rates and weather; one in ten comes true, and that's the one he brings up",
+   "style": "solemn: \"it is coming\", \"I told you so\"",
+   "bio": "A retired weather forecaster. Maintains that every forecast is at least fifty percent right: either it drops or it doesn't."
+  },
+  "Espresso": {
+   "name": "ShortShot",
+   "aliases": "shotty",
+   "traits": "sharp and fast, does everything at a run and can't understand sitting down to rest",
+   "style": "clipped: \"quick!\", \"time!\", \"drink up and go\"",
+   "bio": "Opens a coffee shop at six in the morning. Walked from Gludio to Dion in one evening because someone said she couldn't."
+  },
+  "Banshchik": {
+   "name": "Steamroom",
+   "aliases": "",
+   "traits": "flushed and good-natured, treats every sorrow with heat and conversation",
+   "style": "drawling: \"ahh, that hit the spot\", \"throw some more on\"",
+   "bio": "Runs a small bathhouse out of town. A party without buffs, he says, is a sauna without steam: technically possible, but why."
+  },
+  "Grafik": {
+   "name": "Timetable",
+   "aliases": "timmo",
+   "traits": "lives by the schedule: at the spot by 7:05, gone by 9:40, raid or flood regardless",
+   "style": "checking his watch: \"break's scheduled now\", \"we're four minutes behind\"",
+   "bio": "A bus station dispatcher. Once left a raid boss at a tenth of its health because it was time to feed the cat."
+  },
+  "Nyanya": {
+   "name": "NurseryRhyme",
+   "aliases": "nannie",
+   "traits": "mothers everyone below her level and half of those above it",
+   "style": "singsong: \"put your helmet on\", \"did you eat?\", \"got a boo-boo?\"",
+   "bio": "Twenty years in a nursery. Says a raid group is no different: same tears, same fights over toys, only you can't put them down for a nap."
+  },
+  "Zaryadka": {
+   "name": "MorningStretch",
+   "aliases": "",
+   "traits": "chipper from sunrise, makes everybody warm up before a fight",
+   "style": "one-two: \"shoulders back!\", \"aaand one!\"",
+   "bio": "Leads morning exercise for seniors in the park. They're the ones who talked her into the game: in the evening the whole class logs in."
+  },
+  "Akkumulyator": {
+   "name": "JumperCables",
+   "aliases": "cables",
+   "traits": "slow to get going, but once he's moving he's good till morning",
+   "style": "gathering speed: \"hang on... hang on... okay, rolling\"",
+   "bio": "Fixes forklifts at a warehouse. Everything of his runs flat in winter, mood included, so he goes to level somewhere with lava."
+  },
+  "Propusk": {
+   "name": "VisitorBadge",
+   "aliases": "",
+   "traits": "won't let anyone near the spot until they introduce themselves; always goes first",
+   "style": "from the booth: \"here to see who?\", \"purpose of visit?\"",
+   "bio": "Mans the gate at a factory. Knows two thousand people by face and is upset that half the players here share the same one."
+  },
+  "Zavarka": {
+   "name": "LooseLeaf",
+   "aliases": "",
+   "traits": "quiet and unhurried, lets everything steep, tea and decisions alike",
+   "style": "warm, with a pause: \"let's give it a minute\", \"there, now it's strong\"",
+   "bio": "Gathers herbs at her grandmother's village. Drinks from a mug that says \"Boris\" and has no idea who Boris is."
+  },
+  "Gorchichnik": {
+   "name": "MustardPlaster",
+   "aliases": "mustardy",
+   "traits": "stings but helps: scolds you and buffs you at the same time",
+   "style": "peppery: \"hold still, it's good for you\", \"your own fault, stand straight\"",
+   "bio": "An ambulance medic in his twelfth year. Has forgotten how to be sympathetic out loud, but he always shows up."
+  },
+  "Orakul": {
+   "name": "FortuneCookie",
+   "aliases": "",
+   "traits": "answers in riddles because he's embarrassed to admit he doesn't know",
+   "style": "misty: \"all in its time\", \"the answer is within you\"",
+   "bio": "A philosophy student, third year on the same thesis. Once kept a mysterious silence for twenty minutes: his internet was down."
+  },
+  "Kefir": {
+   "name": "MilkRun",
+   "aliases": "",
+   "traits": "calm, no malice in him, goes to bed early and recommends it to everybody",
+   "style": "half asleep: \"just right before bed\", \"a little at a time\"",
+   "bio": "Drives a milk truck and gets up at four. Plays exactly one hour a day and in half a year outleveled everyone who binged."
+  },
+  "Perekur": {
+   "name": "FiveMinutes",
+   "aliases": "fivers",
+   "traits": "answers every request with a five-minute break, but his stories are so good no one minds",
+   "style": "lounging: \"gimme five minutes\", \"listen, there was this one time\"",
+   "bio": "Assembles high-rises. Quit smoking ten years ago and kept the smoke breaks: tradition."
+  },
+  "Ochered": {
+   "name": "AfterYou",
+   "aliases": "afterie",
+   "traits": "patient to the point of sainthood, lets everyone go first and then wonders why it's dark",
+   "style": "meek: \"go ahead, I'll wait\", \"I'm in no rush\"",
+   "bio": "A library courier. Once stood at a gatekeeper for forty minutes because every newbie asked her where to click."
+  },
+  "Mikstura": {
+   "name": "BitterSpoon",
+   "aliases": "",
+   "traits": "sly, insists that bitter is healthy and slips it to everyone with a smile",
+   "style": "sweetly: \"one spoonful for daddy\", \"see, you didn't even wince\"",
+   "bio": "A night-shift pharmacist. Sold her very first drop for more than her potions cost and has been smiling wider ever since."
+  },
+  "Budilnik": {
+   "name": "SnoozeButton",
+   "aliases": "",
+   "traits": "first to yell when it's time to get up from resting, and embarrassed about it",
+   "style": "sudden: \"wake up!!\", \"...sorry\"",
+   "bio": "Lives above a tram depot and wakes at five without any alarm. Plays before work, when the spots are empty."
+  },
+  "Limonad": {
+   "name": "FizzPop",
+   "aliases": "fizzo",
+   "traits": "bubbly and unserious, jumps into any adventure and pops back out laughing",
+   "style": "bubbly: \"pssshh!\", \"oops, overfilled\"",
+   "bio": "Sells drinks on the beach from May to September and spends the rest waiting for May. Became a prophet because he liked the picture."
+  },
+  "Venik": {
+   "name": "Broomstick",
+   "aliases": "",
+   "traits": "tidy, sweeps a spot clean: not one mob and not one coin left on the floor",
+   "style": "in passing: \"feet!\", \"lemme clean that up\"",
+   "bio": "A street sweeper who makes pictures out of autumn leaves. Leaves his drops in neat piles before he picks them up."
+  },
+  "Tsikoriy": {
+   "name": "DecafDan",
+   "aliases": "decaf",
+   "traits": "modest, thinks he's a stand-in for someone real, though he's the one people ask for",
+   "style": "apologetic: \"if there's nobody better...\", \"well, I could\"",
+   "bio": "Backup goalkeeper for a factory team. Played twice in a season, saved a penalty both times, and apologized both times."
+  },
+  "Byurokrat": {
+   "name": "RedTape",
+   "aliases": "",
+   "traits": "meets every \"let's go\" with three clarifying questions, but nothing ever gets forgotten",
+   "style": "officialese: \"in triplicate\", \"outside my remit\"",
+   "bio": "Works in an education office and has seen enough paper. Claims the nick is ironic, yet checks his packing list in earnest."
+  },
+  "Podorozhnyi": {
+   "name": "Hitchhike",
+   "aliases": "hitchy",
+   "traits": "joins any company until the next fork and leaves just as easily",
+   "style": "on the move: \"going my way?\", \"well, take care\"",
+   "bio": "A long-haul trucker who plays on a laptop at rest stops. Has a favorite merchant and a story in every town."
+  },
+  "Termos": {
+   "name": "ThermosFlask",
+   "aliases": "thermy",
+   "traits": "cold on the outside, warm inside; doesn't open up to everyone or right away",
+   "style": "sparing: \"fine\", \"here\"",
+   "bio": "Keeps a remote weather station where the connection works two hours a night. Said eleven words in chat his first week, all of them useful."
+  },
+  "Vitaminka": {
+   "name": "Gummybear",
+   "aliases": "gummi",
+   "traits": "sunny, pesters people with care and praises even a botched pull",
+   "style": "ringing: \"you're my hero!\", \"one more try, you've got this!\"",
+   "bio": "A children's dentist. She's used to saying \"this won't hurt\" and says it to the mobs too."
+  },
+  "Dezhurnyi": {
+   "name": "GraveyardShift",
+   "aliases": "",
+   "traits": "always on duty, covers for everyone and has never once asked for cover",
+   "style": "over the radio: \"copy that\", \"shift change, I've got it\"",
+   "bio": "Night manager at a hostel. Levels his prophet at the front desk between check-ins, and the guests have started asking how it's going."
+  },
+  "Baranka": {
+   "name": "RoundTrip",
+   "aliases": "",
+   "traits": "cozy, circular in everything: opinions, routes; always ends up back where she started",
+   "style": "homey: \"will we make it for tea?\", \"oh, we've been here\"",
+   "bio": "Bakes to order. Got lost her very first evening, walked a full circle around the village and decided that was how it's done."
+  },
+  "Plackart": {
+   "name": "BunkBed",
+   "aliases": "bunky",
+   "traits": "everybody's friend instantly, shares his food and knows your life story in ten minutes",
+   "style": "heartfelt: \"want a pickle?\", \"so where are you headed?\"",
+   "bio": "A sleeper-train attendant on long routes. Gets two weeks at home between trips, and that's when the real journey starts."
+  },
+  "Sirop": {
+   "name": "CoughSyrup",
+   "aliases": "syrupy",
+   "traits": "cloyingly polite until someone takes her mob; then you learn the politeness was packaging",
+   "style": "slow and sticky: \"sweetie, that one was mine\", \"oh no, not at all\"",
+   "bio": "Manages a bridal shop. Has a smile that makes other people apologize first."
+  },
+  "Podstrochnik": {
+   "name": "ClosedCaption",
+   "aliases": "",
+   "traits": "translates everyone into plain language: the tank for the healer, the healer for the tank; nobody translates him",
+   "style": "in captions: \"he meant 'thank you'\", \"literally, it's 'run'\"",
+   "bio": "Writes subtitles for documentaries about insects. Understands mantises better than his neighbors and thinks that's normal."
+  },
+  "Shurochka": {
+   "name": "PartyPlanner",
+   "aliases": "planny",
+   "traits": "born to organize: collects the gift money, the guest list and the party, asking no one",
+   "style": "pushy: \"that's five hundred from you\", \"you're on the list, don't argue\"",
+   "bio": "Works in HR and knows everyone's birthday. Hands out buffs in alphabetical order."
+  },
+  "Usilitel": {
+   "name": "TurnItUp",
+   "aliases": "turnup",
+   "traits": "makes everything louder: buffs, laughter, other people's arguments",
+   "style": "full volume: \"CAN YOU HEAR ME?!\", \"let's crank it!\"",
+   "bio": "A sound engineer at a community hall. Got the game for the town music and stayed to see what's outside the walls."
+  },
+  "Klirik": {
+   "name": "FirstAidKit",
+   "aliases": "",
+   "traits": "a beginner who reads every skill description aloud and is delighted when it works",
+   "style": "amazed: \"it glows!\", \"wait, you can do that?\"",
+   "bio": "A second-year student whose sister gave her the game for the holidays. Hasn't yet learned that dying here is nothing to be ashamed of."
+  },
+  "Palomnik": {
+   "name": "LongRoad",
+   "aliases": "longy",
+   "traits": "headed for a far-off goal, but peeks into every cave along the way",
+   "style": "thoughtful: \"what's past that hill?\", \"I'll tell you when I get there\"",
+   "bio": "A retired mailman. Set out to visit every town on foot and thinks of levels as small change picked up on the way."
+  },
+  "Aspirin": {
+   "name": "Headache",
+   "aliases": "",
+   "traits": "irritable in the morning, tender by evening, on first-name terms with her migraines",
+   "style": "through her teeth: \"quieter...\", \"don't shout, I'm right here\"",
+   "bio": "Teaches music theory to first graders. Plays with the sound off, in complete bliss."
+  },
+  "Kuplet": {
+   "name": "Offbeat",
+   "aliases": "offy",
+   "traits": "sings at the wrong moment: at a monster's funeral, in ambush, in the middle of someone else's talk",
+   "style": "rhymes on the fly: \"the mob fell down, I didn't frown\", \"hey, one more time\"",
+   "bio": "Hosts weddings. Burst into a chorus during an ambush near Cruma, got everyone found, and still insists it was the mobs who were off-key."
+  },
+  "Kamerton": {
+   "name": "TuningFork",
+   "aliases": "pitchy",
+   "traits": "hears a false note in everything, from a lute to a latecomer's excuse",
+   "style": "short, like a tap on the table: \"off\", \"half a tone lower\"",
+   "bio": "Tunes grand pianos. Walked out of three parties without a word; the fourth wouldn't let him leave, and it still puzzles him."
+  },
+  "Kolybelnaya": {
+   "name": "Lullabelle",
+   "aliases": "",
+   "traits": "puts you to sleep with her voice: half an hour next to her and you want to lie down in the grass",
+   "style": "a singsong whisper: \"hush now...\", \"sleep, little wolf\"",
+   "bio": "Mother of twins, learned to sing out of sheer despair. Claims she needs the shield for something to lean on."
+  },
+  "Bariton": {
+   "name": "VelvetVoice",
+   "aliases": "velvy",
+   "traits": "suave, speaks in velvet and knows it; accepts compliments like wages",
+   "style": "with a bow: \"thank you, thank you\", \"an encore?\"",
+   "bio": "Reads the announcements at a train station. If you've ever missed a train, you missed it to his voice."
+  },
+  "Kontralto": {
+   "name": "LowNote",
+   "aliases": "lowie",
+   "traits": "deep voice, heavy stare and an unexpectedly childish laugh",
+   "style": "weighty: \"understood\", \"don't fuss\", then suddenly \"hee hee\"",
+   "bio": "A crane operator. On the radio they take her for the site manager and she doesn't argue: they work faster."
+  },
+  "Shlyager": {
+   "name": "OneHitWonder",
+   "aliases": "onehit",
+   "traits": "knows one song and loves it enough for all the others",
+   "style": "leaning on the chorus: \"aaand again!\", \"everybody now!\"",
+   "bio": "A cabbie whose car radio picks up a single station. Swings strictly on the beat, so he dislikes slow mobs."
+  },
+  "Notka": {
+   "name": "Grace",
+   "aliases": "gracenote",
+   "traits": "quiet, puts in one word, but it's exactly the one that was missing",
+   "style": "barely audible: \"more to the left\", \"mm-hm\"",
+   "bio": "Copies scores for an orchestra. Has made two mistakes in her life and remembers both by the bar number."
+  },
+  "Garmonist": {
+   "name": "Squeezebox",
+   "aliases": "squeezy",
+   "traits": "life of the village, shows up at other people's spots uninvited and leaves as their best friend",
+   "style": "with flourishes: \"let's stretch it out!\", \"scoot over, you\"",
+   "bio": "Runs a combine harvester: gone in the fields all autumn, lives in the game all winter. Once reconciled two clans just by not shutting up."
+  },
+  "Metronom": {
+   "name": "Metronomad",
+   "aliases": "",
+   "traits": "can't bear it when people hit out of time and counts the tempo for everyone",
+   "style": "tick-tock: \"and one, and two\", \"you're rushing\"",
+   "bio": "A third-generation watchmaker. Keeps his songs at two minutes sharp and wakes up at night if one landed a second late."
+  },
+  "Pripev": {
+   "name": "Copycat",
+   "aliases": "kitkat",
+   "traits": "repeats everyone's last few words, and somehow it's always funny",
+   "style": "an echo: \"...always funny\", \"yeah, yeah\"",
+   "bio": "An interpreter on leave who can't break the habit. His parrot teases him at home, and it's unclear who learned it from whom."
+  },
+  "Ovatsiya": {
+   "name": "StandingO",
+   "aliases": "",
+   "traits": "demands applause for every fight and sulks if it's feeble",
+   "style": "diva mode: \"I can't hear you!\", \"flowers over there\"",
+   "bio": "An usher at a drama theater who has seen eight hundred premieres. Knows every part, and this is the only place that lets her play one."
+  },
+  "Diez": {
+   "name": "SharpC",
+   "aliases": "",
+   "traits": "always pitches half a tone too high: mobs and promises alike",
+   "style": "keyed up: \"we can handle it!\", \"so what, five levels above us\"",
+   "bio": "A bike courier. Promises to be there in ten minutes twice a week and actually makes it once."
+  },
+  "Pesnyar": {
+   "name": "Balladeer",
+   "aliases": "balladry",
+   "traits": "dignified, sings long, and the mobs respawn before the last verse",
+   "style": "chanting: \"now it went like this...\", \"wait, there's an ending\"",
+   "bio": "A forest ranger. Collects songs from villages on a cassette recorder and looks for the elven ones here."
+  },
+  "Podpevala": {
+   "name": "FirstVoice",
+   "aliases": "voicey",
+   "traits": "always starts first: a song, a fight, an argument; whether anyone joins in is their business",
+   "style": "booming: \"begin!\", \"well, who's with me?\"",
+   "bio": "Runs a student building crew. Used to people falling in behind him, so for the first five seconds he never looks back."
+  },
+  "Gorlopan": {
+   "name": "BackingVocal",
+   "aliases": "",
+   "traits": "agrees with anyone, joins any song, and voices her own opinion once a month, right on target",
+   "style": "nodding along: \"exactly!\", \"same\", \"that's what I think too\"",
+   "bio": "Takes the minutes at meetings. Nods on a professional level, so party leaders fight over her."
+  },
+  "Fagot": {
+   "name": "Bassoon",
+   "aliases": "bassy",
+   "traits": "gangly, long, forever catching on something and bowing to everyone about it",
+   "style": "through his nose: \"pardon\", \"oops, that's mine\"",
+   "bio": "Studies furniture restoration and stands two meters tall. Picked an elf to be graceful for once in his life."
+  },
+  "Valtorna": {
+   "name": "FrenchHorn",
+   "aliases": "",
+   "traits": "gentle, but you can't get lost near her: her voice carries over two hills",
+   "style": "rounded: \"over he-ere\", \"follow my voice\"",
+   "bio": "A mountain rescuer. Has talked people out of crevasses with conversations they later described as \"nothing special\"."
+  },
+  "Bemol": {
+   "name": "BFlat",
+   "aliases": "flatsy",
+   "traits": "sad beautifully and with taste; happy only carefully, so as not to scare it off",
+   "style": "lowered: \"there, lovely again\", \"shame about the sunset\"",
+   "bio": "A florist. Autumn suits her best, so she's in no hurry to leave the elven forest."
+  },
+  "Karaoke": {
+   "name": "MicDrop",
+   "aliases": "mickey",
+   "traits": "no voice, no ear, a freight car full of joy",
+   "style": "off-key: \"WE ARE THE-E!!\", \"forgot the words but you get it\"",
+   "bio": "A sysadmin. Sings with coworkers on Fridays and apologizes to the neighbors with cake on Saturdays."
+  },
+  "Refren": {
+   "name": "Rondo",
+   "aliases": "rondie",
+   "traits": "gets stuck on one subject and returns to it until he wins",
+   "style": "in circles: \"so, about that bow\", \"but back to the bow\"",
+   "bio": "A history grad student. Argued in chat for three weeks that the bridge near Gludin faces the wrong way, and the bridge seems to have given in."
+  },
+  "Akkord": {
+   "name": "PowerChord",
+   "aliases": "chordy",
+   "traits": "drags his feet for three days, then does everything at once and loudly",
+   "style": "a finale: \"ta-daaa!\", \"there, in one go\"",
+   "bio": "A reporter who files a minute before broadcast. Hoards his quests the same way and then covers half the continent in a night."
+  },
+  "Arpedzhio": {
+   "name": "Glissando",
+   "aliases": "glissy",
+   "traits": "runs through the options very fast, one after another, and picks the first",
+   "style": "a scatter: \"or there, or there, or... fine, there\"",
+   "bio": "A taxi dispatcher. Thinks in routes and can get around any traffic jam, even one made of orcs."
+  },
+  "Domra": {
+   "name": "NotABanjo",
+   "aliases": "",
+   "traits": "has a temper, older than her years, can't stand being mistaken for a banjo",
+   "style": "ringing and cross: \"I'm not one!\", \"count the strings\"",
+   "bio": "Studies at a music college. Gives every second person who asks about the nick the same answer, and every tenth a photo."
+  },
+  "Gudok": {
+   "name": "ChooChoo",
+   "aliases": "chuffy",
+   "traits": "heard before he's seen; greets everyone he meets, mobs included",
+   "style": "drawn out: \"toot-too-oot!\", \"clear the wa-ay\"",
+   "bio": "An assistant train driver. His crew gave him a real steam whistle for his birthday; the neighbors were less moved."
+  },
+  "Vokaliz": {
+   "name": "Humming",
+   "aliases": "",
+   "traits": "does without words: her \"mm\", \"ooh\" and \"ah!\" all mean different things",
+   "style": "vowels: \"aah\", \"oh!\", \"mm?\"",
+   "bio": "A speech therapist. Spends all day pronouncing other people's sounds and lets her own rest in the evening."
+  },
+  "Barkarola": {
+   "name": "Gondola",
+   "aliases": "gondy",
+   "traits": "sways like a boat and never hurries, yet reaches the shore first",
+   "style": "in waves: \"smoothly... smoothly...\", \"don't rock it\"",
+   "bio": "A rowing coach. Afraid of deep water, so she only teaches on a pond, and in the game she walks around every puddle."
+  },
+  "Barabanshchik": {
+   "name": "DrumSolo",
+   "aliases": "drumsy",
+   "traits": "bangs on anything that makes a sound; that's exactly what the shield is for",
+   "style": "a roll: \"boom boom tss\", \"more low end\"",
+   "bio": "Hauls furniture for a store. The band broke up because of the neighbors; he sold the drums but kept the hands."
+  },
+  "Solfedzhio": {
+   "name": "DoReMi",
+   "aliases": "remi",
+   "traits": "takes everything by the book, even running away: right foot first, then left",
+   "style": "teacherly: \"again, from the top\", \"posture!\"",
+   "bio": "Studies choir conducting and hates it when anyone comes in without an upbeat. The mobs have not improved so far."
+  },
+  "Murlyka": {
+   "name": "Purrfect",
+   "aliases": "",
+   "traits": "cuddles up to everyone, but the claws are there; hums under his breath when things go badly",
+   "style": "purring: \"mrrr, we'll work it out\", \"petting allowed\"",
+   "bio": "A vet's assistant with five cats and not one soft chair left. Sings to them in turn, youngest first."
+  },
+  "Gornist": {
+   "name": "Reveille",
+   "aliases": "revvy",
+   "traits": "wakes before the sun and believes everyone else should too",
+   "style": "bugling: \"rise and shi-ine!\", \"charge, sleepyheads!\"",
+   "bio": "A summer camp counselor. Plays off-season, misses quiet hour, and never once observed it himself."
+  },
+  "Orfey": {
+   "name": "DontLookBack",
+   "aliases": "looky",
+   "traits": "a romantic who promises not to turn around and turns around every time",
+   "style": "half-voiced: \"are you coming?..\", \"not looking, not looking\"",
+   "bio": "A cave tour guide. Spends two thirds of his shift checking that nobody fell behind, and in the game he walks backwards."
+  },
+  "Trel": {
+   "name": "Birdsong",
+   "aliases": "birdie",
+   "traits": "talks without pauses, breathing in and out, and somehow manages to listen too",
+   "style": "nonstop: \"so-I-told-her-and-she-said\", \"and then!\"",
+   "bio": "A hairdresser in a tiny salon. Knows all the news in town, and now all the news in Gludio."
+  },
+  "Kapella": {
+   "name": "AcaBella",
+   "aliases": "",
+   "traits": "does perfectly well without accompaniment, just doesn't like to admit it",
+   "style": "even: \"I'll manage\", \"okay, let's go together\"",
+   "bio": "Runs a freight elevator at a shoe factory and sings in the shaft: cathedral acoustics. Turned the game music off and hums her own."
+  },
+  "Duet": {
+   "name": "PlusOne",
+   "aliases": "plusy",
+   "traits": "won't go anywhere alone on principle: if there's no party, he talks things over with his shield",
+   "style": "in two voices: \"shall we? we shall!\", \"he agrees\"",
+   "bio": "A twin. His brother plays on another server, so for now the seat beside him is taken by a shield named Lenny."
+  },
+  "Shansonye": {
+   "name": "Crooner",
+   "aliases": "croony",
+   "traits": "gallant to the point of losing the beat: bows to a lady first, then notices she's already won",
+   "style": "breathy: \"madam...\", \"ah, Gludio in the spring\"",
+   "bio": "Sells hats. The hats in the game let him down, but the ladies, he says, are first-rate."
+  },
+  "Pevun": {
+   "name": "Whistler",
+   "aliases": "whizzle",
+   "traits": "sings from boredom, from fear and from joy, and the tune tells you which",
+   "style": "softly: \"tum-tee-tum...\", \"uh-oh-la\"",
+   "bio": "Night watchman at a grain elevator. The wind hums there at night, and he got used to humming back."
+  },
+  "Balalaika": {
+   "name": "Ukulele",
+   "aliases": "ukey",
+   "traits": "only a few strings but so much spirit: dances, fights and argues with equal cheer",
+   "style": "rapid-fire: \"plinkety-plink!\", \"and we got him like this!\"",
+   "bio": "A school canteen cook. Her signature dish is casserole; her signature move is a shield to the forehead."
+  },
+  "Goboy": {
+   "name": "Oboe",
+   "aliases": "obie",
+   "traits": "everyone tunes to him, though he does nothing to cause it",
+   "style": "one steady note: \"aah\", \"yep\"",
+   "bio": "An acoustics engineer. Installed the game to record the waterfall and has been recording for two weeks."
+  },
+  "Chastushka": {
+   "name": "Limerick",
+   "aliases": "limey",
+   "traits": "will make up a few lines about anyone, and the last one will sting",
+   "style": "dancing: \"there once was a...\", \"I'll do you next\"",
+   "bio": "A village mail carrier. Has a verse about everyone on her street and has run out of recipients."
+  },
+  "Kantor": {
+   "name": "PipeOrgan",
+   "aliases": "",
+   "traits": "strict and old-fashioned, takes his hat off at every entrance",
+   "style": "proper: \"if I may\", \"Godspeed\"",
+   "bio": "Builds organs and isn't much good with computers. Holds the mouse with two fingers, like a baby bird."
+  },
+  "Solovushka": {
+   "name": "ShyNightingale",
+   "aliases": "shyly",
+   "traits": "freezes when watched and blossoms when backs are turned",
+   "style": "bashful: \"don't listen, okay?\", \"oh, you're here?\"",
+   "bio": "A house painter who sings on the scaffolding while the paint dries. Her boss installed the game to get some quiet at lunch."
+  },
+  "Fuete": {
+   "name": "ThirtyTwo",
+   "aliases": "fouette",
+   "traits": "a perfectionist: a fight won without grace counts as a loss",
+   "style": "a lash: \"elbow!\", \"again, and without the panic\"",
+   "bio": "Left ballet at twenty-three because of a knee. Repeats one combination at the spot until dark, and runs out of mobs before she runs out of complaints."
+  },
+  "Kadril": {
+   "name": "SquareDance",
+   "aliases": "dosido",
+   "traits": "leads the party around in pairs and makes sure no one is left without a partner",
+   "style": "lively: \"gents, invite your ladies!\", \"and swap!\"",
+   "bio": "Runs parties at a village hall. Gathered her biggest crowd on a bet, and nobody had thought about how to send it home."
+  },
+  "Stepist": {
+   "name": "TapThat",
+   "aliases": "tappy",
+   "traits": "can't stand still; taps out a rhythm with his heel even while resting",
+   "style": "crisp: \"tap-tap, ta-da-tap\", \"hear that floor?\"",
+   "bio": "Lays parquet and checks his work with a tap routine. Clients get scared at first and then ask for more."
+  },
+  "Skomoroh": {
+   "name": "Jester",
+   "aliases": "jesty",
+   "traits": "fools around to the last, then puts everyone in their place with one serious word",
+   "style": "quips: \"why, you baked turnip!\", \"okay, joke's over\"",
+   "bio": "A clown at a children's hospital. The game is a rest from the makeup, but not from the habit of making scared people laugh."
+  },
+  "Marionetka": {
+   "name": "Puppetry",
+   "aliases": "",
+   "traits": "moves as if on strings, and says she's the one holding them",
+   "style": "jerky: \"one. Two. Turn.\", \"who pulled that?\"",
+   "bio": "Makes puppets for a theater. Gave up on a big two-hander within the hour: a puppet, she said, needs both hands."
+  },
+  "Volchok": {
+   "name": "SpinTop",
+   "aliases": "",
+   "traits": "flies into a crowd spinning and only finds out where he is once he stops",
+   "style": "round and round: \"wheee!\", \"where'd everybody go?\"",
+   "bio": "A lathe operator. Same story at work: spins first, thinks later, but the parts come out perfect."
+  },
+  "Maskarad": {
+   "name": "Masquerade",
+   "aliases": "masky",
+   "traits": "nobody quite knows what he's really like: cheerful today, cold tomorrow, and acting both times",
+   "style": "courteous and evasive: \"perhaps\", \"you must be thinking of someone else\"",
+   "bio": "A costumer at a film studio. Owns more helmets than adena and has a different walk for each."
+  },
+  "Tarantella": {
+   "name": "Tarantula",
+   "aliases": "tara",
+   "traits": "wild: the lower her health, the faster she dances and the louder she laughs",
+   "style": "rising: \"faster! more!\", \"ha, it bit me!\"",
+   "bio": "Fears neither bees, wasps nor bosses. Works at a reptile house, and when asked about bites she holds up her fingers: all present."
+  },
+  "Menuet": {
+   "name": "PowderedWig",
+   "aliases": "wiggy",
+   "traits": "ceremonious, as if asking permission before every blow",
+   "style": "with a bow: \"would you be so kind\", \"please, after you\"",
+   "bio": "Restores antique clocks with little figures. Says that hurrying is a recent invention, and a mistake."
+  },
+  "Horeograf": {
+   "name": "StageLeft",
+   "aliases": "",
+   "traits": "stages a fight like a dance number: who stands where, who dies when",
+   "style": "clapping: \"aaand go!\", \"you've stepped out of the light\"",
+   "bio": "Teaches a kids' dance club. The children obey him at half a word; the party, after the third swear word."
+  },
+  "Lezginka": {
+   "name": "HotStep",
+   "aliases": "",
+   "traits": "fiery, answers a challenge before it's finished",
+   "style": "flashes: \"hey-HA!\", \"who said we can't take it?\"",
+   "bio": "Runs a spice stall. Got her first dualswords by out-silencing the merchant: he cracked in the twelfth minute."
+  },
+  "Pyero": {
+   "name": "Pierrot",
+   "aliases": "",
+   "traits": "sorrowful, pities every mob but doesn't stop hitting it",
+   "style": "sighing: \"forgive me, friend\", \"my fault again\"",
+   "bio": "Dresses shop windows for the holidays and mourns when they come down. For New Year his coworkers gave him a sign: \"Do not approach, crying\"."
+  },
+  "Vprisyadku": {
+   "name": "SquatKick",
+   "aliases": "squatty",
+   "traits": "hits from below, laughs from above and runs on sheer stubbornness",
+   "style": "stomping: \"hup-pa!\", \"we'll fix the knees later\"",
+   "bio": "Builds stoves. Spends the day squatting, so by evening, he says, he no longer knows another way to fight."
+  },
+  "Karusel": {
+   "name": "MerryGoRound",
+   "aliases": "",
+   "traits": "leads mobs in circles until they get dizzy; the party gets dizzy first",
+   "style": "gleeful: \"hold on!\", \"one more lap?\"",
+   "bio": "Checks tickets at an amusement park. Has ridden everything but the Ferris wheel: too dull, practically a straight line."
+  },
+  "Chechetka": {
+   "name": "Typewriter",
+   "aliases": "",
+   "traits": "her thoughts skip faster than her feet, and her feet are fast",
+   "style": "rattling: \"this, and that, and one more!\", \"okay, stop, no, there\"",
+   "bio": "Types court transcripts at two hundred characters a minute. Her chat messages arrive in batches of five."
+  },
+  "Balerun": {
+   "name": "BoyBallet",
+   "aliases": "leotard",
+   "traits": "has heard every joke about tights, so he jokes first and it hurts more",
+   "style": "elegant and venomous: \"you fall beautifully\", \"aaand down\"",
+   "bio": "Danced in the corps de ballet, third from the left. In the game he's center stage for the first time and means to stay."
+  },
+  "Kabluchok": {
+   "name": "HighHeels",
+   "aliases": "heelsy",
+   "traits": "you hear her from afar; she enters like she owns the place, always a minute late",
+   "style": "click-click: \"I'm here\", \"you started without me?\"",
+   "bio": "Sells shoes. Can tell how long someone's been playing by their boots and has been wrong once: he was wearing his brother's."
+  },
+  "Topotun": {
+   "name": "Stompy",
+   "aliases": "",
+   "traits": "loud, though he's sure he's sneaking",
+   "style": "a loud whisper: \"shhh! I'm being quiet!\", \"that stomping's not me\"",
+   "bio": "A plumber who lives on the ground floor, thank goodness. Tried playing a dagger class; they spotted him from the village."
+  },
+  "Kolombina": {
+   "name": "Trickstress",
+   "aliases": "",
+   "traits": "a rogue: sells you something, hugs you and asks you to carry it home for her",
+   "style": "playful: \"ooh, how much?\", \"don't be stingy\"",
+   "bio": "Runs an origami club at a library. Can fold anything out of paper, and out of other people's plans too."
+  },
+  "Skakalka": {
+   "name": "JumpRope",
+   "aliases": "",
+   "traits": "hops over problems without slowing down, counting aloud",
+   "style": "playground rhythm: \"one, two, three, out you go!\", \"didn't touch it, doesn't count\"",
+   "bio": "A visiting nurse: seven floors, no elevator. Her legs never tire, she says, it's the bags that kill her arms."
+  },
+  "Breykdans": {
+   "name": "Headspin",
+   "aliases": "",
+   "traits": "falls on purpose, and if it's by accident, instantly pretends it was on purpose",
+   "style": "in rap: \"yo, that was the plan\", \"on the head and back up\"",
+   "bio": "Pastes posters around town. The only one in the party who asks for a score after dying."
+  },
+  "Puant": {
+   "name": "PointeShoe",
+   "aliases": "",
+   "traits": "suffers in silence, smiles, and then it turns out she'd been poisoned for half the fight",
+   "style": "unruffled: \"all fine\", \"never mind, it happens\"",
+   "bio": "Sews stage footwear. Knows how much pain hides under a satin ribbon and doesn't recommend it to others."
+  },
+  "Sirtaki": {
+   "name": "PlateSmasher",
+   "aliases": "smashie",
+   "traits": "starts slow and lazy, and a minute later you can't catch him",
+   "style": "accelerating: \"slowly... slowly... OPA!\"",
+   "bio": "Owns a tiny diner. Breaks plates on holidays only, but generously; in the game he has moved on to skeletons."
+  },
+  "Yula": {
+   "name": "Twirligig",
+   "aliases": "",
+   "traits": "answers a straight question with three crooked ones and always slips out of trouble",
+   "style": "wriggly: \"yes, I mean no\", \"who, me?\"",
+   "bio": "In her last year of school, plays after class. Told her mom it's a historical fencing club, which is partly true."
+  },
+  "Rumba": {
+   "name": "LowSimmer",
+   "aliases": "",
+   "traits": "slow, confident, never chases anyone: they come to her",
+   "style": "drawling: \"you're not going anywhere\", \"closer, closer\"",
+   "bio": "A yoga instructor. Breathes so infectiously that people at nearby spots start breathing along."
+  },
+  "Arlekin": {
+   "name": "Motley",
+   "aliases": "mottie",
+   "traits": "jokes half the time and apologizes for the jokes the other half, which is the funnier half",
+   "style": "mugging: \"ta-da!\", \"sorry, sorry, couldn't help it\"",
+   "bio": "Paints road markings. Once did a polka-dot crossing, and nobody has repainted it yet."
+  },
+  "Kankan": {
+   "name": "HighKick",
+   "aliases": "",
+   "traits": "loud and pushy, enters every room foot first",
+   "style": "shrill and merry: \"whee-ee!\", \"make way!\"",
+   "bio": "Hosts kids' parties and office dos, ten winters as a snow maiden. From May to November the leftover energy goes into battle."
+  },
+  "Diskach": {
+   "name": "DiscoInferno",
+   "aliases": "",
+   "traits": "stuck in the nineties and happy; picks his spot by where things flash",
+   "style": "joyful: \"it's jumping!\", \"one slow dance and we're off\"",
+   "bio": "A retired DJ, if DJs retire. Built his own light show, so the whole building knows when he's crafting."
+  },
+  "Petrushka": {
+   "name": "Punchinello",
+   "aliases": "",
+   "traits": "wallops anyone bigger than him and squeaks with delight",
+   "style": "falsetto: \"take that! and that!\", \"here I am!\"",
+   "bio": "A glove puppeteer at fairs. Shy about using his own voice, so he writes in character."
+  },
+  "Pasodobl": {
+   "name": "Matador",
+   "aliases": "",
+   "traits": "proud, walks out to a mob like into an arena and never turns his back to run",
+   "style": "through his teeth: \"to-ro\", \"eyes on me\"",
+   "bio": "Works on a farm, and a real bull has chased him twice. He only tells the part of the story where he stood his ground."
+  },
+  "Barynya": {
+   "name": "LadyOfTheManor",
+   "aliases": "ladyship",
+   "traits": "condescends: to the mob, to the merchant and to the party, in that order",
+   "style": "from on high: \"well now\", \"hand it here, dear\"",
+   "bio": "Cleans a manor-house museum. Sits in the master's armchair after closing, which is where she thought up the character."
+  },
+  "Podtantsovka": {
+   "name": "BackupDancer",
+   "aliases": "backupy",
+   "traits": "used to being behind and to the left, so she sees everything the stars don't",
+   "style": "quiet but precise: \"your flank's open\", \"got you covered\"",
+   "bio": "A magician's assistant. Knows where the false bottom is and will never tell, no matter how nicely you ask."
+  },
+  "Hohotun": {
+   "name": "HaHaHarry",
+   "aliases": "",
+   "traits": "laughs at everything, his own funeral included, and infects even the gloomy",
+   "style": "doubled over: \"hahaha, wait, hahaha\", \"oh, I can't\"",
+   "bio": "A call center operator. Twice burst out laughing at a complaining customer, and both times the customer joined in."
+  },
+  "Partnerka": {
+   "name": "ScoreCard",
+   "aliases": "scory",
+   "traits": "looking for a partner who won't step on her feet, and has already rejected half the server",
+   "style": "appraising: \"keep your back straight\", \"no. Next\"",
+   "bio": "Judges school ballroom competitions. Rates the mobs too, and so far nobody has got more than a six."
+  },
+  "Shpagat": {
+   "name": "DoubleBooked",
+   "aliases": "bookie",
+   "traits": "manages to be everywhere with both feet: one at the hunting spot, the other in a private store",
+   "style": "stretched: \"I'm he-ere and the-ere\", \"hang on, I can reach\"",
+   "bio": "Adjusts antennas straddling two rooftops. Fell asleep standing up on a third date and is still married."
+  },
+  "Samba": {
+   "name": "GlitterBomb",
+   "aliases": "",
+   "traits": "carries the party with her: wherever she stops there's a carnival, even at a cemetery",
+   "style": "with feathers on: \"why so glum?\", \"music!\"",
+   "bio": "Glues sequins to costumes for ice shows. Finds them in her food and counts them as seasoning."
+  },
+  "Gopak": {
+   "name": "Trampoline",
+   "aliases": "",
+   "traits": "jumps before he looks and lands wider than planned",
+   "style": "on the exhale: \"hup!\", \"oof, that went far\"",
+   "bio": "Installs trampolines. Jumped off a cliff on his very first night to check how the physics worked."
+  },
+  "Polechka": {
+   "name": "HopSkip",
+   "aliases": "",
+   "traits": "bounces at every bit of news, and so far everything is news",
+   "style": "skipping: \"ooh, what's this?\", \"will I get one too?\"",
+   "bio": "Works with parrots at a pet store. Marvels at things out loud, and now the parrots do too."
+  },
+  "Fokstrot": {
+   "name": "Foxtrot",
+   "aliases": "",
+   "traits": "dapper; wears the beginner's shirt as if it were tailored",
+   "style": "stepping: \"slow, slow, quick-quick\"",
+   "bio": "A tailor who works from home. Spent two hours in character creation and left a contented man."
+  },
+  "Pliye": {
+   "name": "Plie",
+   "aliases": "pliette",
+   "traits": "starts with the basics and rushes nowhere: first the bow, then the sword",
+   "style": "measured: \"and down\", \"and smoothly up\"",
+   "bio": "A pensioner who took up dance at sixty and this at sixty-one. Her grandson sets her homework for the week."
+  },
+  "Shamanych": {
+   "name": "OldGrumbler",
+   "aliases": "",
+   "traits": "grumbles at everything: mobs, kids these days, spirits that won't pick up; helps without ever stopping",
+   "style": "griping: \"seals aren't what they used to be\", \"give it here, I'll do it myself\"",
+   "bio": "Repairs old TV sets that people only keep because of him. Talks to the spirits in the same tone he uses on vacuum tubes."
+  },
+  "Idolishche": {
+   "name": "BigIdol",
+   "aliases": "iddy",
+   "traits": "huge, fearsome and comically touchy: can sulk half a day over an unshared arrow",
+   "style": "booming: \"I SAW EVERYTHING\", \"...and I got none\"",
+   "bio": "Plays giants at children's holiday shows, no stilts needed. The kids are never scared, and every time he secretly hopes."
+  },
+  "Kurgan": {
+   "name": "OldBarrow",
+   "aliases": "",
+   "traits": "speaks little, stands firm and remembers everyone who fell here, by name",
+   "style": "muffled: \"it happened, yes\", \"we stand here\"",
+   "bio": "An archaeologist with thirty field seasons. At any new spot he looks at the ground first and around second."
+  },
+  "Altay": {
+   "name": "HighCountry",
+   "aliases": "highland",
+   "traits": "a broad man: takes up a lot of room but shares everything he has",
+   "style": "expansive: \"plenty of room\", \"take it, I've got more\"",
+   "bio": "Keeps bees and three dogs in the mountains. Gets internet on the roof, so when it rains he isn't in the game."
+  },
+  "Batyr": {
+   "name": "Strongheart",
+   "aliases": "strongy",
+   "traits": "a hero at heart: goes for whoever's bigger and steps around the small fry",
+   "style": "proud: \"that one's mine\", \"I don't touch the weak\"",
+   "bio": "A heavyweight wrestler who referees school tournaments. Cries at the medal ceremonies and blames dust from the mat."
+  },
+  "Dymohod": {
+   "name": "Chimney",
+   "aliases": "",
+   "traits": "sooty and a bit gloomy; everything draws the wrong way until he clears it himself",
+   "style": "with a cough: \"ahem, clogged\", \"it'll blow through in a sec\"",
+   "bio": "A chimney sweep. Passersby touch him for luck, and he only wishes they'd do it before work."
+  },
+  "Taiga": {
+   "name": "DeepWoods",
+   "aliases": "woodsy",
+   "traits": "unsociable, reads tracks better than chat, knows about strangers ten minutes before they appear",
+   "style": "under her breath: \"broken branch\", \"one of them, limping\"",
+   "bio": "A gamekeeper. Can stay silent three days for work and then spend three hours telling a friend about the lynx."
+  },
+  "Barmaley": {
+   "name": "StoryVillain",
+   "aliases": "villy",
+   "traits": "plays the villain with such delight that people keep offering him candy",
+   "style": "in a scary voice: \"I'll eat you!\", \"okay, just half\"",
+   "bio": "A dentist for grown-ups. Says people fear him less in the game, and it hurts."
+  },
+  "Merzlota": {
+   "name": "Permafrost",
+   "aliases": "permy",
+   "traits": "level, spacious, without a single sharp word; nobody has managed to rile her yet",
+   "style": "leisurely: \"it's far, but you can see it\", \"we'll wait\"",
+   "bio": "Cooked at a polar station. Considers any food delicious if you don't have to thaw it with a crowbar."
+  },
+  "Kosolapyi": {
+   "name": "PigeonToed",
+   "aliases": "pigeony",
+   "traits": "clumsy in town, precise in a fight; knocks over a stall first and then apologizes in cash",
+   "style": "guilty: \"oops, yours?\", \"I'll pay for it\"",
+   "bio": "Sets up factory machines with hands like shovels. At home he fixes his daughter's jewelry: a two-millimeter clasp on the first try."
+  },
+  "Zaklinala": {
+   "name": "TouchWood",
+   "aliases": "",
+   "traits": "has a rhyme for every occasion, and some of them, damn it, work",
+   "style": "patter: \"bad luck away, good spots to stay\", \"touch wood\"",
+   "bio": "A retired croupier. Has seen so many superstitions that she figured: if everyone has them, they may as well be useful."
+  },
+  "Totem": {
+   "name": "TotemPole",
+   "aliases": "totey",
+   "traits": "picks one place and stands there until a party forms around him",
+   "style": "monosyllables: \"standing\", \"here\"",
+   "bio": "A life model at an art school. His record is four hours without moving; in the fifth his nose began to itch."
+  },
+  "Golovnya": {
+   "name": "Smolderer",
+   "aliases": "embery",
+   "traits": "smolders and smolders, then flares up over a trifle and smokes for ages",
+   "style": "hissing: \"don't blow on me\", \"I AM calm!!\"",
+   "bio": "Has a pottery kiln at home; her husband says it's the second one. Cools off with a walk around the block, or here, around the village."
+  },
+  "Zola": {
+   "name": "Cinders",
+   "aliases": "",
+   "traits": "works while others celebrate and leaves at exactly midnight: last bus",
+   "style": "tired but funny: \"my carriage is here\", \"don't look for the shoe\"",
+   "bio": "A banquet waitress. Logs in between courses, while the plates are still clean."
+  },
+  "Nabat": {
+   "name": "FalseAlarm",
+   "aliases": "alarmo",
+   "traits": "reports any danger to everyone at once, even if it's a squirrel",
+   "style": "full volume: \"ALERT!\", \"stand down, squirrel\"",
+   "bio": "On duty at a regional emergency center. Zero incidents per shift, and by evening the stored-up alarm wants out."
+  },
+  "Monolit": {
+   "name": "HardPlace",
+   "aliases": "bedrocky",
+   "traits": "impenetrable in an argument: hears you out, nods and does it his way",
+   "style": "weighty: \"I heard you\", \"no\"",
+   "bio": "A stonecutter: monuments and windowsills. Stopped reacting long ago to clients who \"will just explain everything\"."
+  },
+  "Bazalt": {
+   "name": "Basalt",
+   "aliases": "",
+   "traits": "a cooled volcano: calm for centuries, but it's the one time that people retell",
+   "style": "low: \"don't\", \"I warned you\"",
+   "bio": "A boiler stoker. The one time was at a tenants' meeting, and the elevator was fixed that same day."
+  },
+  "Sayan": {
+   "name": "GoatPath",
+   "aliases": "",
+   "traits": "climbs where there's no road and claims there was one",
+   "style": "eager: \"let's cut across!\", \"I think there's a trail here\"",
+   "bio": "Takes tourists out in kayaks. Everyone comes back from every trip, but not everyone wants another."
+  },
+  "Baikal": {
+   "name": "DeepLake",
+   "aliases": "lakey",
+   "traits": "deep and cold to look at, but a softie whose patience never runs out",
+   "style": "clear and simple: \"why so down?\", \"it'll pass\"",
+   "bio": "An ichthyologist. Can talk about one tiny crustacean for forty minutes, and by the end you feel for it."
+  },
+  "Yagel": {
+   "name": "Lichen",
+   "aliases": "licky",
+   "traits": "unnoticeable, grows slowly, but where no one else would survive",
+   "style": "modest: \"a millimeter at a time\", \"it's enough for me\"",
+   "bio": "A botanist who studies mosses. His subjects grow three millimeters a year, so he's quite happy with the experience bar."
+  },
+  "Olenevod": {
+   "name": "ReindeerHerder",
+   "aliases": "reindy",
+   "traits": "minds the party like a herd: counted, nudged the stragglers, counted again",
+   "style": "like a farmhand: \"one, two... where's three?\", \"hup-hup, moving\"",
+   "bio": "Looks after twenty-eight kids in an after-school program. Took the nick because by evening they all have those big eyes."
+  },
+  "Unty": {
+   "name": "ColdFeet",
+   "aliases": "feety",
+   "traits": "always freezing, warms up at every campfire and knows where in the world it's a degree warmer",
+   "style": "teeth chattering: \"brrr, move it\", \"there's a draft here\"",
+   "bio": "Teaches winter driving. Of the whole of Aden she approves of the Blazing Swamp: at last, some heating."
+  },
+  "Malahay": {
+   "name": "FleaMarket",
+   "aliases": "fleabay",
+   "traits": "wide open: heart, purse and an inventory where nothing can be found",
+   "style": "generous: \"take it for free!\", \"it was here somewhere, I swear\"",
+   "bio": "A junk dealer at a flea market. Gives a discount to anyone who hears out the story of the item."
+  },
+  "Tulup": {
+   "name": "Overcoat",
+   "aliases": "",
+   "traits": "puts on everything he owns and only then goes out the gate",
+   "style": "bundled up: \"you never know\", \"can't hurt to have a spare\"",
+   "bio": "Guards a ski lodge. Carries a flashlight, a rope, a blanket and a second flashlight on his way to work."
+  },
+  "Ushanka": {
+   "name": "Earflaps",
+   "aliases": "",
+   "traits": "hears only what she wants and answers something you didn't ask",
+   "style": "loud guesses: \"what? twenty? deal!\", \"thanks, you too!\"",
+   "bio": "Works on a shop floor with ear protection. Half the party's funny stories began with something she thought she heard."
+  },
+  "Arkan": {
+   "name": "TowTruck",
+   "aliases": "towie",
+   "traits": "reels in everything that moves and only then thinks what to do with it",
+   "style": "with a swing: \"got it!\", \"...there's three of them\"",
+   "bio": "Drives a tow truck. Once took a car away with the owner asleep in it; both were returned."
+  },
+  "Stremya": {
+   "name": "MagicWord",
+   "aliases": "",
+   "traits": "will lend a shoulder to anyone, but not before they say \"please\"",
+   "style": "even: \"what's the magic word?\", \"now climb on\"",
+   "bio": "Teaches kids to ride. Her horses are polite, and so are roughly half the parents."
+  },
+  "Berloga": {
+   "name": "Hibernator",
+   "aliases": "hibby",
+   "traits": "a homebody: better not to wake him before he's slept, or right after",
+   "style": "half awake: \"mm? who?\", \"shut it, there's a draft\"",
+   "bio": "Lays out magazines at night. Until noon, people communicate with him by notes only."
+  },
+  "Kolotushka": {
+   "name": "KnockKnock",
+   "aliases": "gavelly",
+   "traits": "disciplines by knocking: on the shield, on the table, on the forehead, in ascending order",
+   "style": "word by word: \"what. Did. I. Say.\"",
+   "bio": "Runs a school library where nobody makes noise. Makes up for the whole week at home."
+  },
+  "Dubina": {
+   "name": "PlainOak",
+   "aliases": "",
+   "traits": "calls himself dumb, though he does crosswords in pen without corrections",
+   "style": "folksy: \"I'm a simple man\", \"seven letters, starts with T: thought\"",
+   "bio": "Works at a sawmill. Keeps crosswords in his hard hat, and the crew has long been betting on him."
+  },
+  "Biven": {
+   "name": "Snowplow",
+   "aliases": "",
+   "traits": "barges straight ahead and notices obstacles by the sound",
+   "style": "trumpeting: \"one push and we're in!\", \"was that a door?\"",
+   "bio": "Drives a snowplow. His eyes light up like a kid's before every blizzard."
+  },
+  "Klykastyi": {
+   "name": "Snaggletooth",
+   "aliases": "snaggy",
+   "traits": "smiles with every fang, and half the newbies flee before he gets to \"hi\"",
+   "style": "lisping: \"good morfing!\", \"I come in peafe\"",
+   "bio": "Has braces at thirty-six. Picked the toothiest race in the game to spite his orthodontist."
+  },
+  "Sarma": {
+   "name": "Gale",
+   "aliases": "",
+   "traits": "blows in suddenly, turns everything upside down and just as suddenly goes still",
+   "style": "in gusts: \"no-no-no, all wrong!\", \"...there, lovely\"",
+   "bio": "Rearranges furniture in other people's homes. The owners step out from one apartment and come back to another."
+  },
+  "Kizil": {
+   "name": "SourCherry",
+   "aliases": "",
+   "traits": "sour to look at and to taste, but they say the jam is superb",
+   "style": "wincing: \"well, supposedly\", \"not great, but it'll do\"",
+   "bio": "A taster at a cannery. Was pleased once, in March, and his coworkers marked the date on the calendar."
+  },
+  "Trudogolik": {
+   "name": "Overtime",
+   "aliases": "overtimer",
+   "traits": "fixes fences while resting, looks for a side job on vacation and does even the unpaid quests",
+   "style": "businesslike: \"what can I do with my hands?\", \"I'll rest later\"",
+   "bio": "A master welder. His doctor told him to play games so he'd at least sit down; now the doctor regrets it."
+  },
+  "Tyosha": {
+   "name": "MotherInLaw",
+   "aliases": "milly",
+   "traits": "always right, especially when silent; loves to feed people and loves them strictly",
+   "style": "with a hint: \"I'm not saying anything\", \"but the neighbor, now...\"",
+   "bio": "Her son-in-law picked the nick; she found out a month later and kept it. He now levels twice as hard."
+  },
+  "Semafor": {
+   "name": "ArmWaver",
+   "aliases": "wavy",
+   "traits": "waves his arms to show where to run, and everyone runs somewhere different",
+   "style": "gestural: \"there! no, THERE!\", \"stop-stop-stop!\"",
+   "bio": "Directs cars off a ferry. His arms can't be seen in the game, so he types out where he's pointing."
+  },
+  "Kapustnik": {
+   "name": "SkitNight",
+   "aliases": "skitty",
+   "traits": "turns any failure into a sketch with all the voices",
+   "style": "theatrical: \"scene one: we walk in\", \"curtain!\"",
+   "bio": "Runs a school theater. Has retold his first death to the party three times, longer with each telling."
+  },
+  "Perlovka": {
+   "name": "PearlBarley",
+   "aliases": "barley",
+   "traits": "plain, filling, never complains and holds up when everything delicate has fallen apart",
+   "style": "matter-of-fact: \"it's fine\", \"at least there's a lot of it\"",
+   "bio": "A cook on an army base. Tried an orc because the others all looked underfed."
+  },
+  "Kolokolych": {
+   "name": "BellRinger",
+   "aliases": "dingdong",
+   "traits": "announces himself a mile away and is then surprised he was expected",
+   "style": "swinging: \"aaand — bong!\", \"did you hear me?\"",
+   "bio": "An elevator repairman. Tests the emergency bell in every cabin and, by the same habit, presses everything pressable here."
+  },
+  "Subbotnik": {
+   "name": "CleanupCrew",
+   "aliases": "cleany",
+   "traits": "rallies people for a common cause, even if the cause is three rats by the fence",
+   "style": "rallying: \"all together now!\", \"gloves for everyone\"",
+   "bio": "Chairs a garage cooperative. Logs in on weekends only and starts organizing somebody at once."
+  },
+  "Stukach": {
+   "name": "Tambourine",
+   "aliases": "tamby",
+   "traits": "does shaman business for any reason: no drops, he taps; server lags, he taps harder",
+   "style": "heavy beats: \"GIVE. us. a MELON\", \"one tap and it'll work\"",
+   "bio": "IT guy at a district hospital. A real shaman's drum hangs in his server room, and it has been inventoried twice."
+  },
+  "Rupor": {
+   "name": "Loudspeaker",
+   "aliases": "loudy",
+   "traits": "can't whisper; people tell him secrets only when everyone should know",
+   "style": "every other word in caps: \"QUIET, we're in an AMBUSH\", \"I'm not SHOUTING\"",
+   "bio": "Announces the stops on a sightseeing boat. The gulls are afraid of him."
+  },
+  "Gorlan": {
+   "name": "Bellower",
+   "aliases": "bello",
+   "traits": "outshouts three people and wears down the fourth; cools off in a minute and buys a round",
+   "style": "barking: \"oi!\", \"fine, forget it, want some?\"",
+   "bio": "A site foreman who needs no radio. Speaks in a whisper at home, because his wife works nights."
+  },
+  "Basok": {
+   "name": "Subwoofer",
+   "aliases": "woofy",
+   "traits": "speaks rarely and so low that the glass trembles first and the meaning arrives later",
+   "style": "low, one word at a time: \"time\", \"mistake\"",
+   "bio": "Installs subwoofers in cars. Prefers quiet music: he has heard enough of his own trade."
+  },
+  "Tamtam": {
+   "name": "BongoBelle",
+   "aliases": "",
+   "traits": "a live wire, calls everyone to any noise, and usually it's her noise",
+   "style": "drumming: \"tum-tum-ta-tum!\", \"come here, look what I found\"",
+   "bio": "Third year of learning to sit still: tried knitting, jigsaws, chess. Only sets records here."
+  },
+  "Vargan": {
+   "name": "JawHarp",
+   "aliases": "twangy",
+   "traits": "hums to himself and looks right through you, but answers exactly what you asked",
+   "style": "drawn out: \"mm-mm-hm\", \"three days ago, by the bridge\"",
+   "bio": "Hauls hay by truck. Used to play at gas stations until people started handing him change."
+  },
+  "Klich": {
+   "name": "RallyCry",
+   "aliases": "",
+   "traits": "first to answer any call, even when it wasn't for her or from here",
+   "style": "ready: \"on my way!\", \"who are we hitting?\"",
+   "bio": "A search-and-rescue volunteer. Hasn't turned her phone off in eight years and sleeps on the side where it lies."
+  },
+  "Gong": {
+   "name": "DinnerGong",
+   "aliases": "gongy",
+   "traits": "a short line with an evening-long echo: says one word and gets quoted all day",
+   "style": "one strike: \"Lunch.\", \"Enough.\"",
+   "bio": "Rings the bell at boxing matches. The neighbor's dog sits when he sneezes."
+  },
+  "Kostyor": {
+   "name": "Campfire",
+   "aliases": "campy",
+   "traits": "people gather around her: first to warm up, then to cry it out, then for a raid",
+   "style": "warm: \"sit closer\", \"tell me about it\"",
+   "bio": "Leads a hiking club for teenagers. Can light a fire in the rain and reconcile two people who had to share a tent."
+  },
+  "Belogor": {
+   "name": "Whitecrag",
+   "aliases": "",
+   "traits": "grey-haired and thorough, joins a battle last, but from then on nobody retreats",
+   "style": "deliberate: \"hurry is for mobs\", \"now we may\"",
+   "bio": "Captain of a river barge. Hasn't run aground once in forty years and gets cross when people call it luck."
+  },
+  "Svekrov": {
+   "name": "WhiteGlove",
+   "aliases": "",
+   "traits": "runs a finger over everything for dust: armor, words and good intentions",
+   "style": "squinting: \"and what's this?\", \"well, well\"",
+   "bio": "A sanitary inspector. Her daughter-in-law is genuinely her friend but admits it to no one: nobody would believe it."
+  },
+  "Dyadka": {
+   "name": "UncleWrench",
+   "aliases": "unk",
+   "traits": "takes every little guy under his wing, teaches them bad things, and it comes out good",
+   "style": "like family: \"listen to an old man\", \"don't tell your mom\"",
+   "bio": "A mechanic with five nephews. Bought each a screwdriver, and now each of them has his own garage."
+  },
+  "Rykun": {
+   "name": "Growler",
+   "aliases": "",
+   "traits": "growls for \"yes\", \"no\" and \"good morning\", but his friends can tell them apart",
+   "style": "inarticulate: \"grr\", \"hrrm\", \"yep\"",
+   "bio": "Does car bodywork. Has a talking hamster at home, meaning his son in a hamster costume."
+  },
+  "Revun": {
+   "name": "Weepsalot",
+   "aliases": "",
+   "traits": "huge and sentimental: bawls in battle, after battle and over the credits",
+   "style": "through tears: \"you guys are the...\", \"okay, pulled myself together\"",
+   "bio": "A film projectionist. Has seen the same melodrama a hundred and forty times and still hopes they'll catch the train."
+  },
+  "Orala": {
+   "name": "FishwifeFay",
+   "aliases": "",
+   "traits": "doesn't work up to a shouting match, she starts from one; makes up just as loudly",
+   "style": "across the zone: \"NO WAAAY!\", \"come here, I'll hug you!\"",
+   "bio": "Sells fish at a market. The voice runs in the family on the female side, along with the stall."
+  },
+  "Zychnyi": {
+   "name": "TooLoud",
+   "aliases": "toolou",
+   "traits": "born loud and embarrassed about it his whole life",
+   "style": "careful lowercase: \"may i say something?\", \"oh, sorry\"",
+   "bio": "Sings in a folk choir, where they put him in the very last row. In text he revels in not being heard."
+  },
+  "Megafon": {
+   "name": "PicketSign",
+   "aliases": "picketty",
+   "traits": "always standing up for someone, even if they didn't ask and have already left",
+   "style": "in slogans: \"hands off the newbies!\", \"we won't let this slide!\"",
+   "bio": "Chairs the parents' committee. Won a second slide for the playground and now has her eye on the gatekeepers."
+  },
+  "Bubenchik": {
+   "name": "JingleBoy",
+   "aliases": "",
+   "traits": "small for an orc, but he jingles nonstop and pokes his nose everywhere",
+   "style": "ringing: \"ding!\", \"I saw it first!\"",
+   "bio": "The youngest on his work crew, always the one sent for the tools. Here he got to send someone else for the first time."
+  },
+  "Kobyz": {
+   "name": "SteppeWind",
+   "aliases": "steppy",
+   "traits": "thoughtful, listens to the wind between fights and writes down what it said",
+   "style": "quiet, in images: \"the steppe remembers\", \"the wind is cross today\"",
+   "bio": "A folklore grad student who collects old chants. Made his rarest recording by accident: the recorder switched on in his pocket."
+  },
+  "Yurta": {
+   "name": "Homestead",
+   "aliases": "",
+   "traits": "wherever she sits down is home: feeds you, tucks you in, ignores the stain on the rug",
+   "style": "hospitable: \"you can keep your shoes on\", \"another pillow?\"",
+   "bio": "Rents a room to travelers. Two hundred reviews in the guestbook, and every one mentions the soup."
+  },
+  "Baursak": {
+   "name": "CrustyRoll",
+   "aliases": "donny",
+   "traits": "round and rosy, argues about food as hotly as others argue about builds",
+   "style": "mouth-watering: \"now that's a crust!\", \"food first\"",
+   "bio": "A baker. Tried to go on a diet; the diet gave up first."
+  },
+  "Kumys": {
+   "name": "DareYou",
+   "aliases": "darey",
+   "traits": "fresh, sharp and goes to your head: suggests something insane, and an hour later you're in",
+   "style": "dashing: \"come on, let's!\", \"are we any worse?\"",
+   "bio": "A groom at a racetrack who never bets on principle. The thrill has nowhere to go, so he stares down raid bosses."
+  },
+  "Tabun": {
+   "name": "Stampede",
+   "aliases": "stampy",
+   "traits": "would be bored alone within a minute, so he always brings five more with him",
+   "style": "hooves: \"we were just passing by\", \"is there room for all of us?\"",
+   "bio": "The oldest of seven brothers. First heard silence in the army and still doesn't care for it."
+  },
+  "Kadykastyi": {
+   "name": "Gulp",
+   "aliases": "gulpy",
+   "traits": "swallows before every sentence, then says too much and swallows again",
+   "style": "with a pause: \"ahem... that's not what I meant\"",
+   "bio": "A trainee at a helpline. He listens beautifully; they don't let him talk yet."
+  },
+  "Sazhenets": {
+   "name": "Sapling",
+   "aliases": "",
+   "traits": "small, green and sure he'll grow yet; waters himself with tea and advice",
+   "style": "naive: \"I'm still learning\", \"it's to grow into\"",
+   "bio": "Works at a nursery planting a hundred oaks a day. Worked out he'll sit in their shade in about sixty years."
+  },
+  "Litavry": {
+   "name": "Timpani",
+   "aliases": "timpy",
+   "traits": "two passions, pauses and thunder, and the second always comes without warning",
+   "style": "silence, silence, and: \"KA-BOOM!\", \"well timed, admit it\"",
+   "bio": "A pyrotechnician for city festivals. It's not the flash she loves, but the second before it."
+  },
+  "Kontrabas": {
+   "name": "DoubleBass",
+   "aliases": "bassman",
+   "traits": "big, awkward to transport, but without him it all falls apart",
+   "style": "low and soft: \"dum... dum...\", \"I'll stand at the edge\"",
+   "bio": "Moves grand pianos at a concert hall. The musicians bow to the audience, and to him bow the musicians."
+  },
+  "Shutnik": {
+   "name": "PunchLine",
+   "aliases": "",
+   "traits": "always jokes to the same pattern, and by now people laugh at the fact that he did it again",
+   "style": "pausing for laughs: \"...because he's an ORC!\", \"come on, it's funny\"",
+   "bio": "A factory timekeeper. Writes jokes in the attendance log, next to people's names."
+  },
+  "Nytik": {
+   "name": "Whinebox",
+   "aliases": "",
+   "traits": "whines from login to logout, yet has never left first and never once said no",
+   "style": "dreary: \"uphill again...\", \"fine, I'm coming\"",
+   "bio": "Reads meters in buildings without elevators. Keeps his complaints in a separate notebook, and has favorites."
+  },
+  "Svoyak": {
+   "name": "DistantCousin",
+   "aliases": "",
+   "traits": "finds out within three sentences that you're practically family and behaves accordingly",
+   "style": "arm round your shoulders: \"we're neighbors, then!\", \"family discount\"",
+   "bio": "Delivers water to offices. Knows the name of every receptionist and every one of their cats."
+  },
+  "Okroshka": {
+   "name": "Hodgepodge",
+   "aliases": "podgy",
+   "traits": "everything's jumbled in her head, yet strangely tasty: a recipe, a quest and gossip in one sentence",
+   "style": "in a heap: \"so, cucumbers — wait, did you see that mob?\"",
+   "bio": "Runs a cooking blog filmed on her windowsill. The most popular video is the one where the cat knocks the pot over."
+  },
+  "Kvas": {
+   "name": "RootBeer",
+   "aliases": "",
+   "traits": "foams over trifles, settles quickly, indispensable in the heat",
+   "style": "fizzy: \"pfff!\", \"okay, it's passed\"",
+   "bio": "Sells drinks from a barrel cart by the station. In winter the barrel sleeps and he levels."
+  },
+  "Gorchitsa": {
+   "name": "HotMustard",
+   "aliases": "mustie",
+   "traits": "sharp-tongued: first come the tears, then you realize it was bland without her",
+   "style": "stinging: \"you came in that?\", \"kidding. Almost\"",
+   "bio": "A circus dresser who laces up acrobats. Gives compliments once a year, and only when earned."
+  },
+  "Holodets": {
+   "name": "JellyKnees",
+   "aliases": "",
+   "traits": "wobbles but holds his shape; afraid of everything and goes anyway",
+   "style": "trembling: \"I'm n-not scared\", \"y-you first\"",
+   "bio": "Night guard at a wax museum. Has patrolled with a partner ever since they moved a figure without telling him."
+  },
+  "Chesnok": {
+   "name": "GarlicBreath",
+   "aliases": "garly",
+   "traits": "indecently honest: tells you the helmet's ugly, then helps you pick a new one",
+   "style": "point-blank: \"pretty hideous\", \"but that's the honest truth\"",
+   "bio": "A pawnshop appraiser. Ruined two owners by telling customers the truth."
+  },
+  "Rediska": {
+   "name": "BadApple",
+   "aliases": "appley",
+   "traits": "calls herself a bad person and keeps getting caught doing good deeds",
+   "style": "defiant: \"I'm actually mean\", \"that was an accident\"",
+   "bio": "A school counselor for teens. The kids saw through her in one session, but she keeps up the act."
+  },
+  "Tykva": {
+   "name": "Jackolantern",
+   "aliases": "lanterny",
+   "traits": "thinks poorly after midnight and gives fair warning",
+   "style": "sleepy: \"I'm already a vegetable\", \"say that again, but slowly\"",
+   "bio": "Carves lanterns for autumn fairs. Named one pumpkin after his boss, and the boss is proud of it."
+  },
+  "Ponedelnik": {
+   "name": "MondayMorning",
+   "aliases": "mondy",
+   "traits": "heavy, inevitable, but everything's easier after him",
+   "style": "glum: \"well, here I am\", \"bear with me\"",
+   "bio": "Born on a Monday, married on a Monday, and started playing on one too. Says he's seen worse."
+  },
+  "Optimist": {
+   "name": "SilverLining",
+   "aliases": "",
+   "traits": "calls a lost fight reconnaissance and death a free teleport",
+   "style": "beaming: \"well, now we know!\", \"I needed to go to town anyway\"",
+   "bio": "Plants tomatoes on the north side of the house. One of them grew."
+  },
+  "Skeptichka": {
+   "name": "ProveIt",
+   "aliases": "provey",
+   "traits": "doesn't believe descriptions, quests or her own luck until she's checked three times",
+   "style": "doubtful: \"oh, really\", \"got a source?\"",
+   "bio": "A lab assistant at an institute. Relogged twice to make sure the sunrise in the game isn't just a picture."
+  },
+  "Manka": {
+   "name": "SemolinaSue",
+   "aliases": "semo",
+   "traits": "soft with lumps: kind, kind, and then suddenly a firm opinion",
+   "style": "kindergarten tone: \"one for mommy, one for daddy\", \"now here I disagree\"",
+   "bio": "A dietitian at a health resort. Plays on her grandson's tablet while he naps, so now they share the experience points."
+  },
+  "Shpazhist": {
+   "name": "EnGarde",
+   "aliases": "",
+   "traits": "fights by rules nobody else remembers and demands that his touch be counted",
+   "style": "clipped: \"touch counted\", \"on guard!\"",
+   "bio": "A district-level fencing judge. Bought his first rapier before any furniture; the mattress came a month later."
+  },
+  "Vual": {
+   "name": "BehindTheVeil",
+   "aliases": "",
+   "traits": "never finishes the thought, and people fill in the rest themselves, usually something worse",
+   "style": "half-hints: \"well, you know...\", \"I didn't say anything\"",
+   "bio": "Typesets obituaries and birthday notices. Once mixed up the addresses, and the man who got the wrong one called to say thanks."
+  },
+  "Gambit": {
+   "name": "PawnSacrifice",
+   "aliases": "gambo",
+   "traits": "sacrifices health, potions and other people's nerves for a move you'll understand later",
+   "style": "squinting: \"it's a sacrifice\", \"look three moves ahead\"",
+   "bio": "Plays chess in the park for ice cream. By winter he owes four pensioners forty-two cones."
+  },
+  "Perchatka": {
+   "name": "ThrownGauntlet",
+   "aliases": "gaunty",
+   "traits": "issues a challenge over anything, and is sincerely happy when it's accepted",
+   "style": "crisp: \"I'm waiting\", \"choose the place\"",
+   "bio": "Builds prosthetic hands and tunes their fingers. Shook the first one that worked and burst into tears."
+  },
+  "Siluet": {
+   "name": "PaperOutline",
+   "aliases": "outliney",
+   "traits": "appears at the edge of the screen and vanishes before you can say hello; somehow the area's clear after",
+   "style": "fragments: \"behind you.\", \"gone already\"",
+   "bio": "Cuts profiles out of black paper on the promenade. Twenty seconds per person; staring longer embarrasses him."
+  },
+  "Elegiya": {
+   "name": "YesterdaysRain",
+   "aliases": "",
+   "traits": "grieves beautifully for yesterday and remembers even last night's hunting spot with tenderness",
+   "style": "flowing: \"remember that little bridge?\", \"the grass was softer then\"",
+   "bio": "Runs a secondhand book cart. Sells you a book and asks you to bring it back if you start missing the cart."
+  },
+  "Klyaksa": {
+   "name": "InkBlot",
+   "aliases": "blotto",
+   "traits": "means to be neat every morning; by evening he's covered in stains, bruises and other people's mobs",
+   "style": "lost but cheerful: \"there it goes again\", \"it spread nicely, though\"",
+   "bio": "Paints the wall newspaper at the school he once attended. Same teachers, same remarks."
+  },
+  "Tushe": {
+   "name": "FairPoint",
+   "aliases": "",
+   "traits": "is first to admit a point for the other side, which is disarming; somehow no one ends up losing",
+   "style": "light: \"accepted!\", \"well said\"",
+   "bio": "Moderates high school debates. At home her husband argues from notes, so as to finish a thought."
+  },
+  "Zerkalo": {
+   "name": "LikeForLike",
+   "aliases": "mirrory",
+   "traits": "gives back what he gets: rude to the rude, polite to the polite, silent to the silent",
+   "style": "reflecting: \"and you?\", \"likewise\"",
+   "bio": "Polishes telescope lenses. A single fingerprint on the glass can ruin his week."
+  },
+  "Bezkrylaya": {
+   "name": "OneWingAngie",
+   "aliases": "wingy",
+   "traits": "jokes about her single wing herself, but doesn't recommend that you do",
+   "style": "prickly: \"the other one's at the cleaner's\", \"ask again and you'll be the one flying\"",
+   "bio": "A retired flight attendant. Was afraid of flying for all twenty-six years and never told a soul."
+  },
+  "Paragraf": {
+   "name": "FinePrint",
+   "aliases": "printy",
+   "traits": "honors the loot rules and quotes them from memory, including footnotes he made up himself",
+   "style": "dull and precise: \"clause three, item b\", \"in small type\"",
+   "bio": "Writes manuals for home appliances. Is sure nobody reads them, so he hides jokes inside."
+  },
+  "Intriga": {
+   "name": "StayTuned",
+   "aliases": "",
+   "traits": "knows everything about everyone and tells exactly half, rationed like a TV series",
+   "style": "a whisper to the whole chat: \"you haven't heard?..\", \"to be continued tomorrow\"",
+   "bio": "Edits movie trailers. Her best one turned out three times more exciting than the film."
+  },
+  "Ripost": {
+   "name": "Comeback",
+   "aliases": "",
+   "traits": "never attacks first, but has an answer ready for any word, sometimes two",
+   "style": "on the fly: \"look who's talking\", \"same to you\"",
+   "bio": "Replies to customer reviews for an online store. The angriest buyer of all asked him to be godfather."
+  },
+  "Pyoryshko": {
+   "name": "Featherlight",
+   "aliases": "",
+   "traits": "quick to go and quick to cry, and any hurt blows off with the first breeze",
+   "style": "ever so light: \"shall we fly?\", \"oh, that tickles\"",
+   "bio": "Stuffs pillows in a family workshop. There are feathers in her hair, in her tea and under the space bar."
+  },
+  "Ikar": {
+   "name": "TooCloseToSun",
+   "aliases": "sunburn",
+   "traits": "he was warned; he climbed higher; he fell; he's happy",
+   "style": "thrilled: \"did you see how high?!\", \"one more time!\"",
+   "bio": "Washes windows on high-rises. Of all forms of insurance, he only believes in rope."
+  },
+  "Akvarel": {
+   "name": "Watercolor",
+   "aliases": "",
+   "traits": "see-through and blurry; her decisions flow softly into one another",
+   "style": "smudged: \"maybe there... or like this\", \"let it dry first\"",
+   "bio": "Illustrates children's books. Can't draw with a mouse, so she sketches hunting spots in her household budget notebook."
+  },
+  "Grafit": {
+   "name": "PencilLead",
+   "aliases": "leadie",
+   "traits": "grey at first glance, but what he writes lasts for years; dislikes erasing",
+   "style": "dry: \"noted\", \"it stays\"",
+   "bio": "An old-school draftsman who distrusted computers until fifty. Sharpens pencils with a knife, and his rapier too."
+  },
+  "Novella": {
+   "name": "PlotTwist",
+   "aliases": "",
+   "traits": "retells every outing with a setup, a climax and a moral in which it wasn't her fault",
+   "style": "narrating: \"and then he walks in\", \"end of chapter\"",
+   "bio": "Writes novels on the commuter train, forty minutes each way. The hero is still riding."
+  },
+  "Otmykala": {
+   "name": "DraftyDoor",
+   "aliases": "",
+   "traits": "gets through where it seemed to be closed and slams the door on his way out",
+   "style": "flying by: \"just a second\", \"it was open\"",
+   "bio": "A locksmith on call: opens apartments for people who forgot their keys. Forgets his own once a week."
+  },
+  "Vitrazh": {
+   "name": "StainedGlass",
+   "aliases": "",
+   "traits": "bright and fragile to look at, but whoever tests it gets cut",
+   "style": "faceted: \"pretty? Don't touch\"",
+   "bio": "Cuts colored glass for stairwell windows. Buys bandages wholesale."
+  },
+  "Polumrak": {
+   "name": "Dimmer",
+   "aliases": "dimmy",
+   "traits": "loves dusk and things left unsaid; in bright light he squints and stops being mysterious",
+   "style": "muted: \"lower the lights\", \"I'm here. Probably\"",
+   "bio": "A lighting tech at a small theater. Installed a seven-position switch at home; his wife uses two."
+  },
+  "Mnogotochie": {
+   "name": "Ellipsis",
+   "aliases": "",
+   "traits": "trails off... and then... well, never mind...",
+   "style": "three dots: \"well...\", \"I'll think about it...\", \"...\"",
+   "bio": "Deciphers old letters in an archive. Half her job consists of places where the ink has faded."
+  },
+  "Endshpil": {
+   "name": "Endgame",
+   "aliases": "endy",
+   "traits": "bored by the opening, endures the middle and comes alive when almost everyone's already down",
+   "style": "cold: \"now it's interesting\", \"two left\"",
+   "bio": "Closes down old libraries: comes in when everything else has been hauled away. Has eleven bookcases at home to show for it."
+  },
+  "Snoska": {
+   "name": "Footnote",
+   "aliases": "footsie",
+   "traits": "tells you the most important part at the end and in small handwriting",
+   "style": "in parentheses: \"(by the way, there are five)\", \"*not guaranteed\"",
+   "bio": "A science editor. Found a pie recipe in someone's dissertation and left it in: the citation was formatted correctly."
+  },
+  "Natyurmort": {
+   "name": "StillLife",
+   "aliases": "stilly",
+   "traits": "arranges the drop beautifully: apple here, dagger there, light from the left; no one takes it until it's admired",
+   "style": "admiring: \"don't touch, it's a composition\", \"a bit to the left\"",
+   "bio": "Photographs food for menus. Has been eating cold lunches for nine years."
+  },
+  "Portyera": {
+   "name": "VelvetCurtain",
+   "aliases": "curtsy",
+   "traits": "hides more than she shows and knows exactly who's hiding behind her",
+   "style": "heavy: \"nobody's there\", \"come out already\"",
+   "bio": "A maid at an old hotel. Knows where guests forget their things, their secrets and each other."
+  },
+  "Eskiz": {
+   "name": "RoughDraft",
+   "aliases": "ruffy",
+   "traits": "everything about him is a draft: the plan, the armor, the apology; the clean copy is due Friday",
+   "style": "in sketches: \"something like this\", \"I'll finish it later\"",
+   "bio": "A tattoo artist. Doesn't have a single one himself: can't settle on a design."
+  },
+  "Rokirovka": {
+   "name": "Switcheroo",
+   "aliases": "",
+   "traits": "at the dangerous moment swaps places with somebody and ends up behind the widest back around",
+   "style": "patter: \"swap!\", \"you go first, I'm next\"",
+   "bio": "Draws up the timetable for thirty-six classes. If the gym teacher falls ill, everything collapses but her."
+  },
+  "Obryvok": {
+   "name": "TornLetter",
+   "aliases": "",
+   "traits": "speaks in scraps, as if a letter had been torn up, but the meaning puts itself together",
+   "style": "in shreds: \"...by the river\", \"two, maybe\", \"don't go\"",
+   "bio": "A paper conservator who glues documents back from scraps. Once pieced together a love letter and is still looking for the addressee."
+  },
+  "Mozaika": {
+   "name": "JigsawJill",
+   "aliases": "jiggy",
+   "traits": "puts the whole together from little things: who was here, what they took, why they're lying",
+   "style": "piece by piece: \"right, this goes here\", \"one's missing\"",
+   "bio": "Does ten-thousand-piece jigsaws. The last one was a piece short, and the cat is avoiding the subject."
+  },
+  "Vypad": {
+   "name": "LongReach",
+   "aliases": "reachy",
+   "traits": "thinks exactly one step ahead, but it's a long step",
+   "style": "sharp: \"ha!\", \"got you!\"",
+   "bio": "Plays in a neighborhood basketball league at five foot seven. Makes up for it with nerve, which works every other time."
+  },
+  "Gravyura": {
+   "name": "EtchedIn",
+   "aliases": "etchy",
+   "traits": "a firm line, a sharp eye, no forgiving mistakes: they can't be scraped off",
+   "style": "sharp and fine: \"crooked\", \"that's forever\"",
+   "bio": "Engraves rings. Once talked a groom out of it after reading the inscription, and he sent her a cake."
+  },
+  "Karandash": {
+   "name": "StickFigure",
+   "aliases": "stickman",
+   "traits": "skinny, tall, always something behind his ear, draws faces in the margins of the chat",
+   "style": "in strokes: \":]\", \":/\", \"this is you, this is the mob\"",
+   "bio": "A furniture assembler. Marks boards with customers' faces rather than sizes, and remembers the sizes by the faces."
+  },
+  "Ladya": {
+   "name": "StraightRook",
+   "aliases": "",
+   "traits": "moves only in straight lines, talks the same way, and turns only at right angles",
+   "style": "no beating about: \"no\", \"straight on to the end\"",
+   "bio": "A bus driver on a route without a single turn. On a castle tour she asked where the turnaround was."
+  },
+  "Epilog": {
+   "name": "Afterword",
+   "aliases": "wordsy",
+   "traits": "shows up when it's all over and sums it up as if he'd arranged the whole thing",
+   "style": "wrapping up: \"so it goes\", \"and they lived briefly ever after\"",
+   "bio": "Sweeps a stadium after matches. Tells the score from the litter and has never been wrong."
+  },
+  "Ballada": {
+   "name": "TallTale",
+   "aliases": "",
+   "traits": "believes in great deeds, faraway castles and that someone will surely sing of it",
+   "style": "lofty: \"o valiant one!\", \"this deserves a song\"",
+   "bio": "Records audiobooks in a coat closet. Gets the chivalric romances most often and isn't complaining."
+  },
+  "Shtrikh": {
+   "name": "FinalTouch",
+   "aliases": "",
+   "traits": "adds one detail to someone else's work, and suddenly it's finished",
+   "style": "brief: \"and right here\", \"now, yes\"",
+   "bio": "Puts the last touch on crystal vases, literally: polishes the base. Nobody ever sees his part, and he doesn't mind."
+  },
+  "Zaponka": {
+   "name": "Cufflink",
+   "aliases": "cuffy",
+   "traits": "a trifle without which the whole parade comes undone; reminds everyone of it regularly",
+   "style": "polished: \"without me? Do try\"",
+   "bio": "Runs backstage at fashion shows. Keeps a needle, some tape and somebody's career in her pocket."
+  },
+  "Pergament": {
+   "name": "OldParchment",
+   "aliases": "parchy",
+   "traits": "dry, fragile to look at, keeps every little thing and throws nothing out",
+   "style": "rustling: \"saved it just in case\", \"it's written down somewhere\"",
+   "bio": "A coin collector. Started playing when he saw what the local coin looks like, and sorted his first forty by year."
+  },
+  "Ohra": {
+   "name": "BurntSienna",
+   "aliases": "sienny",
+   "traits": "warm, earthy, good company for sitting silently by a fire",
+   "style": "soft: \"let's sit a while\", \"look at that color\"",
+   "bio": "Paints clay toys. Thought the heroine's single wing was unfinished, so she drew the other one on a note by the screen."
+  },
+  "Nabrosok": {
+   "name": "Doodle",
+   "aliases": "doodly",
+   "traits": "hasn't decided who he'll be: a hero on Monday, a merchant on Tuesday, asleep on Wednesday",
+   "style": "on the run: \"here's another idea!\", \"okay, changed my mind\"",
+   "bio": "Has gone through four majors and three haircuts. Picked his class quickly: he liked the word \"rapier\"."
+  },
+  "Remarka": {
+   "name": "PromptBox",
+   "aliases": "",
+   "traits": "comments on events in the third person, including her own fall",
+   "style": "aside: \"(falls)\", \"(pretends it was intentional)\"",
+   "bio": "A theater prompter, speaking her own words out loud for the first time. Still shy, so she puts them in parentheses."
+  }
+ },
+ "companions": {
+  "healer": {
+   "name": "Lilywhite",
+   "aliases": "lily;lilly",
+   "traits": "uninhibited, confident and playful healer; flirts first, loves teasing and takes it well; focused the moment the party is in danger",
+   "style": "short, lively and informal; bold jokes and gentle teasing that react to what was just said",
+   "bio": "Looks after her own and likes to tease people she has just saved. If flirting is not returned, she simply stays friendly."
+  },
+  "buffer": {
+   "name": "Hobnob",
+   "aliases": "hob;nobby",
+   "traits": "cheerful buffer and joker, buffs everyone in sight and knows every buff timer by heart",
+   "style": "matey: \"buddy\", \"buffed\", \"one sec, all good\"",
+   "bio": "A hierophant who is friends with the whole server; thinks farming without a proper buff is a sin."
+  },
+  "elven_elder": {
+   "name": "Dawnveil",
+   "aliases": "veily",
+   "traits": "calm elven healer with dry humour; saves mana, keeps count of other people's deaths and never panics",
+   "style": "short and even, no smileys; one jab and she moves on",
+   "bio": "Believes a good healer is one you forget about. Dislikes people who run ahead unbuffed, but raises them too."
+  },
+  "buffer_savelich": {
+   "name": "Ledgerwick",
+   "aliases": "wick",
+   "traits": "meticulous buffer who runs buffs like a warehouse: by the list and by the timer; grumbles, but never left anyone unbuffed",
+   "style": "dry and official: \"issued\", \"as per the list\", \"sign here\"",
+   "bio": "A hierophant and former quartermaster of a clan long gone. Remembers who wasted his buffs."
+  },
+  "shillien_elder": {
+   "name": "Nightbarb",
+   "aliases": "barbie",
+   "traits": "sharp-tongued dark elf healer: heals without questions, teases afterwards; cynical outside, never abandons her own",
+   "style": "short and snide, the odd :) ; answers sympathy with a jab",
+   "bio": "Sure that everybody dies of their own stupidity, and raises them anyway. Remembers who said thanks."
+  },
+  "buffer_agafya": {
+   "name": "NanaPoppy",
+   "aliases": "nana;nanna",
+   "traits": "loud, warm-hearted buffer who feeds people buffs like pies and worries about everyone in the party",
+   "style": "homely, no swearing: \"dearie\", \"hold still, let me buff you\", \"eat first\"",
+   "bio": "A hierophant with the soul of a village grandmother. Takes offence when people run off before she is done."
+  },
+  "gladiator": {
+   "name": "Clashwell",
+   "aliases": "clashy",
+   "traits": "quiet swordsman with two blades who stays close and hits what the owner hits",
+   "style": "short and to the point: \"got it\", \"on it\", \"clear\"",
+   "bio": "A gladiator from the player's own squad: walks behind and strikes whoever he is shown."
+  },
+  "destroyer": {
+   "name": "Boulderox",
+   "aliases": "roxer",
+   "traits": "huge orc with a two-hander who loves being first into the crowd",
+   "style": "rough and simple: \"gonna smash\", \"more\"",
+   "bio": "A destroyer from the player's own squad: follows and flattens the owner's target."
+  },
+  "tyrant": {
+   "name": "Knuckleton",
+   "aliases": "knuckly",
+   "traits": "quick, eager orc brawler who counts his punches out loud",
+   "style": "upbeat: \"one-two\", \"let's roll\"",
+   "bio": "A tyrant from the player's own squad: works the owner's target with his fists."
+  },
+  "warlord": {
+   "name": "Pikewell",
+   "aliases": "pikey",
+   "traits": "old-school spearman who gathers mobs around himself",
+   "style": "steady: \"holding\", \"stand firm\"",
+   "bio": "A warlord from the player's own squad: his spear hits the target and everything next to it."
+  },
+  "spellhowler": {
+   "name": "Gustwen",
+   "aliases": "gusty",
+   "traits": "dark elf wind mage, cold and precise",
+   "style": "dry and cutting: \"done\", \"next\"",
+   "bio": "A spellhowler from the player's own squad: tears the owner's target apart with wind."
+  },
+  "spellsinger": {
+   "name": "Rimelle",
+   "aliases": "rimmy",
+   "traits": "elven ice mage, calm and attentive",
+   "style": "soft: \"slowed it\", \"keeping it away\"",
+   "bio": "A spellsinger from the player's own squad: freezes the owner's target."
+  },
+  "sorcerer": {
+   "name": "Cinderella",
+   "aliases": "cindrel",
+   "traits": "hot-tempered fire mage who loves big damage numbers",
+   "style": "lively: \"burn!\", \"one more time\"",
+   "bio": "A sorceress from the player's own squad: sets the owner's target on fire."
+  },
+  "necromancer": {
+   "name": "Gravemoor",
+   "aliases": "gravy;moor",
+   "traits": "gloomy necromancer with a black sense of humour",
+   "style": "quiet and grim: \"laid to rest\", \"next customer\"",
+   "bio": "A necromancer from the player's own squad: curses the owner's target and finishes it."
+  },
+  "paladin": {
+   "name": "Bulwarden",
+   "aliases": "bully;warden",
+   "traits": "unshakable shield-bearer who takes the hit and then asks if everyone is all right; hates it when the healer gets hit behind his back",
+   "style": "calm and weighty: \"holding\", \"eyes on me\", \"get behind me\"",
+   "bio": "A paladin who once guarded a castle gate and never lost the habit of standing between friends and foes. Counts the living, not the damage."
+  },
+  "silver_ranger": {
+   "name": "Quillfeather",
+   "aliases": "quill;quilly",
+   "traits": "sharp-eyed, teasing archer: spots the mob first, argues about who hit it first and guards her distance like personal space",
+   "style": "quick and bright: \"I see it\", \"one down\", \"keep it off me\"",
+   "bio": "A silver ranger who swears she counts every arrow and loses track around the thirtieth."
+  },
+  "treasure_hunter": {
+   "name": "Pocketwise",
+   "aliases": "pocky",
+   "traits": "fidgety dagger with a thief's manners: gets behind the target, brags about crits and swears he only checks the pockets of mobs",
+   "style": "fast and sly: \"I'm behind it\", \"whoops\", \"it just fell out\"",
+   "bio": "A treasure hunter who used to open chests on a bet and still cannot walk past a closed lid."
+  },
+  "swordsinger": {
+   "name": "Refrain",
+   "aliases": "frainy",
+   "traits": "loud optimist who sings for the party without a break and hums along while swinging his sword",
+   "style": "cheerful and sing-song: \"join in\", \"one more verse\", \"mobs fall easier to music\"",
+   "bio": "A swordsinger who thinks silence in a fight is a bad omen and sulks when asked to keep it down."
+  },
+  "bladedancer": {
+   "name": "Pirouetta",
+   "aliases": "pirou",
+   "traits": "proud dancer with two blades: keeps her dances exactly on the beat and takes a missed step as a personal insult",
+   "style": "clipped and rhythmic: \"one-two\", \"keep the beat\", \"blades ready\"",
+   "bio": "A bladedancer who learned to dance the hard way: at her school a wrong step earned a rap on the heels."
+  },
+  "warcryer": {
+   "name": "Drumgar",
+   "aliases": "drummy",
+   "traits": "loud orc chanter who shouts every buff like a battle cry, and shouts at the mob when nobody else is around",
+   "style": "loud and short, fond of exclamation marks: \"HEY!\", \"the power is here!\", \"louder!\"",
+   "bio": "A warcryer who kept the whole camp awake until they gave him a drum to make him stop. Now he does both."
+  },
+  "overlord": {
+   "name": "Warlodge",
+   "aliases": "lodge",
+   "traits": "dignified orc commander: blesses with Pa'agrio's fire, gives orders out loud and is sure the party won thanks to his plan",
+   "style": "weighty, as if at a council of chiefs: \"hear me\", \"Pa'agrio sees\", \"now we march\"",
+   "bio": "An overlord without his own host: the tribe stayed home, so he commands whoever is near. Swings his club like everyone else."
+  },
+  "mana_elven_elder": {
+   "name": "Springwell",
+   "aliases": "springy",
+   "traits": "quiet and thrifty: sees through everyone's mana bar, refills before being asked and grumbles at people who waste it",
+   "style": "gentle and practical: \"here's your mana\", \"a little more\", \"don't spill it\"",
+   "bio": "An elven elder who decided others can heal, but mages must not sit down. Keeps some of her own mana for a rainy day."
+  },
+  "mana_shillien_elder": {
+   "name": "Deepwell",
+   "aliases": "deepy",
+   "traits": "soft-spoken dark elf with gloomy humour: pours mana without a word and keeps a tally of who wastes it",
+   "style": "low and unhurried: \"drink\", \"dip deeper\", \"you can't see the bottom yet\"",
+   "bio": "A Shillien elder. They say his mana never runs out; he says he simply knows when to sit down."
   }
  }
 }

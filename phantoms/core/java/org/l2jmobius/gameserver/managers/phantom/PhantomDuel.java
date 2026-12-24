@@ -150,7 +150,7 @@ public final class PhantomDuel
 	{
 		final PhantomTemplate template = PhantomData.getInstance().getTemplate(phantom.getName());
 		final String ending = (template != null) && template.isFemale() ? "а" : "";
-		if (!PhantomHuntersConfig.HUNTER_DUELS || (template == null) || !template.isHunter())
+		if (!PhantomHuntersConfig.HUNTER_DUELS || (template == null) || !template.isHunter() || PhantomOutcast.child(phantom))
 		{
 			challenger.sendMessage(String.format(PhantomText.tr("%s не принимает вызовов на дуэль."), phantom.getName()));
 			return;
@@ -322,13 +322,17 @@ public final class PhantomDuel
 	private String busy(Player hunter, Player challenger)
 	{
 		final Bout bout = _bouts.get(hunter.getObjectId());
-		if ((bout != null) || hunter.isInDuel())
+		if ((bout != null) || hunter.isInDuel() || PhantomClanDuels.getInstance().holds(hunter))
 		{
 			return (bout != null) && (challenger != null) && (bout.other(hunter) == challenger) ? PhantomText.tr("уже идёт к тебе на дуэль") : PhantomText.tr("уже на дуэли");
 		}
 		if (hunter.isDead())
 		{
 			return PhantomText.tr("лежит");
+		}
+		if (PhantomOutcast.getInstance().plays(hunter))
+		{
+			return PhantomText.tr("занят");
 		}
 		if (PhantomEvents.getInstance().isBusy(hunter))
 		{
@@ -358,7 +362,7 @@ public final class PhantomDuel
 	 */
 	public boolean isBusy(Player player)
 	{
-		return _bouts.containsKey(player.getObjectId()) || player.isInDuel();
+		return _bouts.containsKey(player.getObjectId()) || player.isInDuel() || PhantomClanDuels.getInstance().fights(player);
 	}
 
 	/**
@@ -608,7 +612,7 @@ public final class PhantomDuel
 	/**
 	 * @return моб рядом бьёт охотника
 	 */
-	private static Monster attacker(Player player)
+	static Monster attacker(Player player)
 	{
 		for (Monster monster : World.getVisibleObjectsInRange(player, Monster.class, THREAT_RANGE))
 		{

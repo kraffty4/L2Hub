@@ -59,12 +59,16 @@ class HardSpotsTest(unittest.TestCase):
 WORLD = """
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.ToIntFunction;
 
 class Check {
     static final int SPAWN_LEVEL_UP=3, HOME_LEVEL=15, WALK_TRAVEL=12000, NEAREST_CHOICE=3;
     static final Map<String,String> HOME_REGIONS=Map.of();
     int shy(Player p){return 0;}
+    final Map<String,Hunter> _hunters=Map.of();
+    static long roadCost(Hunter h,Player p,HuntSpot s,long now){return 0;}
     int crowd(HuntSpot s,Player p){return 0;}
+    java.util.function.ToIntFunction<HuntSpot> crowds(Player p){return s->0;}
     boolean outgrown(HuntSpot s,int level,int shy,PhantomTemplate t){return level > s.max + 3;}
     /* выбор */
 
@@ -158,7 +162,7 @@ class Check {
         retreat(manager);
     }
 }
-class Hunter {
+class Hunter { HuntSpot badSpot; long badUntil;
     int enemyId;
     long lastActive;
     HuntSpot spot = new HuntSpot(100, false), gatekeeperSpot;
@@ -184,7 +188,7 @@ class PhantomData {
 }
 class PhantomTemplate {}
 class Rnd {static int get(int n){return 0;}}
-class PhantomHuntersConfig {static boolean HUNTER_HARD_SPOTS; static int HUNTERS_PER_SPOT=2;}
+class PhantomHuntersConfig {static boolean HUNTER_HARD_SPOTS, HUNTER_SPOT_LOAD; static int HUNTERS_PER_SPOT=2;}
 class Player {
     int level=62;
     boolean party, auto = true, moving;
@@ -223,6 +227,7 @@ class Monster {
     Intention getIntention(){return Intention.ATTACK;}
 }
 class PhantomHunterOutfit {static Player victimOf(Monster m){return m.target;}}
+class PhantomPacks {static boolean avoid(Player p,HuntSpot s){return false;}}
 class World {
     static List<Monster> visible;
     static List<Monster> getVisibleObjectsInRange(Player p,Class<?> c,int range){return visible;}

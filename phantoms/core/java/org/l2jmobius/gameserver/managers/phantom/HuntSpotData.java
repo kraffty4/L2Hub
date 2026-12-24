@@ -4,13 +4,16 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
 
 import org.w3c.dom.Document;
 
 import org.l2jmobius.commons.util.IXmlReader;
 import org.l2jmobius.commons.util.Rnd;
+import org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig;
 import org.l2jmobius.gameserver.entity.Location;
 import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.util.StatSet;
@@ -80,6 +83,9 @@ public class HuntSpotData implements IXmlReader
 
 	private volatile List<HuntSpot> _spots = Collections.emptyList();
 	private volatile PhantomSpotFloors _floors;
+	/** Мобы спота вместе с соседними, как их считает {@code crowd}: без этажей и с ними. */
+	private final Map<HuntSpot, Integer> _around = new ConcurrentHashMap<>();
+	private final Map<HuntSpot, Integer> _aroundFloors = new ConcurrentHashMap<>();
 	private List<HuntSpot> _loading;
 
 	protected HuntSpotData()
@@ -95,6 +101,8 @@ public class HuntSpotData implements IXmlReader
 		_spots = Collections.unmodifiableList(_loading);
 		_loading = null;
 		_floors = null;
+		_around.clear();
+		_aroundFloors.clear();
 		LOGGER.info(getClass().getSimpleName() + ": Loaded " + _spots.size() + " hunting spots.");
 	}
 
@@ -125,6 +133,19 @@ public class HuntSpotData implements IXmlReader
 			_floors = new PhantomSpotFloors(_spots);
 		}
 		return _floors;
+	}
+
+	/** Сколько мобов делят охотники этого спота и соседних: столько же, сколько мест входит в счёт толпы. */
+	int mobsAround(HuntSpot spot)
+	{
+		final PhantomSpotFloors floors = PhantomHuntersConfig.HUNTER_SPOT_FLOORS ? floors() : null;
+		return (floors == null ? _around : _aroundFloors).computeIfAbsent(spot, key -> _spots.stream().filter(other -> near(floors, other, key)).mapToInt(other -> other.mobs).sum());
+	}
+
+	/** Места одного поля: ближе {@link PhantomSpotFloors#RANGE}, а с ключом этажей — ещё и на одной высоте. */
+	static boolean near(PhantomSpotFloors floors, HuntSpot a, HuntSpot b)
+	{
+		return (a == b) || (floors == null ? Math.hypot(a.entry.getX() - b.entry.getX(), a.entry.getY() - b.entry.getY()) < PhantomSpotFloors.RANGE : floors.near(a, b));
 	}
 
 	/**

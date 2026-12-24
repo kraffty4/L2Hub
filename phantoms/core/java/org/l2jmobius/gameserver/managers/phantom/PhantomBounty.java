@@ -680,7 +680,9 @@ public final class PhantomBounty
 				}
 			}
 			final Location rally = team.size() < 2 ? null : PhantomRaid.rally(target);
-			if (rally == null)
+			// Едут те, кому хватает на гейткипера (раздел 4.244).
+			team.removeIf(hunter -> (rally != null) && !PhantomFares.covers(hunter, rally));
+			if ((rally == null) || (team.size() < 2))
 			{
 				continue;
 			}
@@ -689,10 +691,10 @@ public final class PhantomBounty
 			final Set<String> names = new HashSet<>();
 			for (Player hunter : team.subList(0, Math.min(POSSE_MAX, team.size())))
 			{
-				if (PhantomHunterManager.getInstance().engagePk(hunter, target))
+				if (PhantomFares.covers(hunter, rally) && PhantomHunterManager.getInstance().engagePk(hunter, target))
 				{
 					PhantomHunterManager.getInstance().raidStarts(hunter);
-					PhantomHunterManager.payTeleportFee(hunter);
+					PhantomHunterManager.payTrip(hunter, rally);
 					hunter.teleToLocation(rally, true);
 					names.add(hunter.getName());
 				}

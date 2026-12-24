@@ -1,0 +1,25 @@
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneEnter.java b/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneEnter.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneEnter.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/huntingzones/ExTimedHuntingZoneEnter.java
+@@ -27,8 +27,10 @@
+ import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
+ import org.l2jmobius.gameserver.entity.itemcontainer.Inventory;
+ import org.l2jmobius.gameserver.entity.zone.ZoneId;
++import org.l2jmobius.gameserver.entity.zone.type.TimedHuntingZone;
+ import org.l2jmobius.gameserver.managers.InstanceManager;
+ import org.l2jmobius.gameserver.managers.ScriptManager;
++import org.l2jmobius.gameserver.managers.ZoneManager;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomCompanionManager;
+ import org.l2jmobius.gameserver.mechanics.olympiad.OlympiadManager;
+ import org.l2jmobius.gameserver.mechanics.variables.PlayerVariables;
+@@ -222,7 +224,9 @@
+ 			}
+ 			
+ 			final Instance entered = player.getInstanceWorld();
+-			final boolean success = (instanceId == 0) ? (entered == null) && player.isInsideZone(ZoneId.TIMED_HUNTING)
++			// У подключённого игрока флаг зоны появится после подтверждения телепорта клиентом.
++			final boolean pendingArrival = player.isTeleporting() && (ZoneManager.getInstance().getZone(player, TimedHuntingZone.class) != null);
++			final boolean success = (instanceId == 0) ? (entered == null) && (player.isInsideZone(ZoneId.TIMED_HUNTING) || pendingArrival)
+ 				: (entered != null) && (entered.getTemplateId() == instanceId) && entered.containsPlayer(player);
+ 			if (!success || (player.getTimedHuntingZone() != holder))
+ 			{

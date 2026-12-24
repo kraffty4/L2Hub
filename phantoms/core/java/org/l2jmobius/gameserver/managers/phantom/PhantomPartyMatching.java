@@ -41,13 +41,11 @@ final class PhantomPartyMatching
 	/** Память об ответах на комнаты живого: 10 минут. */
 	private static final long JOIN_COOLDOWN = 10 * 60000L;
 
-	/** Названия комнат охотников: %d-%d — уровень лидера −3…+3. */
-	private static final String[] ROOM_TITLES =
-	{
-		"кач %d-%d, нужен хил",
-		"пати %d-%d, го к нам",
-		"кач %d-%d, бафер есть"
-	};
+	/** Названия комнат охотников: %d-%d — уровень лидера −3…+3. Про роли — только правду ({@link #roomTitle}). */
+	private static final String ROOM_ANY = "пати %d-%d, го к нам";
+	private static final String ROOM_HEALER = "кач %d-%d, нужен хил";
+	private static final String ROOM_BUFFER = "кач %d-%d, нужен бафер";
+	private static final String ROOM_BUFFED = "кач %d-%d, бафер есть";
 
 	/** Приветствия живому в пати охотников: %s — имя. */
 	private static final String[] WELCOME =
@@ -212,7 +210,7 @@ final class PhantomPartyMatching
 			{
 				continue;
 			}
-			final int roomId = openRoom(leader, roomTitle(leader.getLevel()));
+			final int roomId = openRoom(leader, roomTitle(leader));
 			if (roomId > 0)
 			{
 				_rooms.put(leader.getObjectId(), roomId);
@@ -389,12 +387,15 @@ final class PhantomPartyMatching
 
 	/**
 	 * Название комнаты: уровень лидера −3…+3, не длиннее 29 символов.
-	 * @param level уровень лидера
-	 * @return название комнаты
+	 * @param leader лидер
+	 * @return название комнаты: кого пати не хватает или кто в ней уже есть
 	 */
-	private String roomTitle(int level)
+	private static String roomTitle(Player leader)
 	{
-		String title = String.format(PhantomSpeech.line(ROOM_TITLES[Rnd.get(ROOM_TITLES.length)]), level - 3, level + 3);
+		final int level = leader.getLevel();
+		final Set<String> seats = PhantomRoles.seats(leader);
+		final String line = !seats.contains("HEALER") ? ROOM_HEALER : PhantomRoles.buffed(seats) ? ROOM_BUFFED : PhantomRoles.buffsNeeded() ? ROOM_BUFFER : ROOM_ANY;
+		String title = PhantomSpeech.format(line, level - 3, level + 3);
 		if (title.length() > 29)
 		{
 			title = title.substring(0, 29);

@@ -54,6 +54,12 @@ final class PhantomCraftChainStore
 			return need == null ? 0 : need.count() - have.getOrDefault(item, 0L);
 		}
 
+		/** Сырьё принёс сам заказчик, а делает живой мастер ({@link PhantomPlayerCrafter}): чужого сюда не сдают. */
+		boolean carried()
+		{
+			return needs.values().stream().allMatch(need -> need.top() == 0);
+		}
+
 		boolean full()
 		{
 			return needs.keySet().stream().allMatch(item -> missing(item) <= 0);
@@ -276,6 +282,12 @@ final class PhantomCraftChainStore
 	 */
 	static boolean make(long deal, long job, Player maker, long now) throws SQLException
 	{
+		return make(deal, job, maker, true, now);
+	}
+
+	/** @param made {@code false} — шанс не выпал: сырьё сгорело, работа оплачена, вещи нет */
+	static boolean make(long deal, long job, Player maker, boolean made, long now) throws SQLException
+	{
 		return PhantomEscrow.settle(deal, (con, total) ->
 		{
 			final Map<Integer, Need> needs = lock(con, job);
@@ -290,13 +302,16 @@ final class PhantomCraftChainStore
 				ResultSet rs = ps.executeQuery())
 			{
 				rs.next();
-				due(con, job, rs.getInt(1), rs.getString(2), rs.getString(3), "MADE", rs.getInt(4), rs.getLong(5), now);
+				if (made)
+				{
+					due(con, job, rs.getInt(1), rs.getString(2), rs.getString(3), "MADE", rs.getInt(4), rs.getLong(5), now);
+				}
 				if (rs.getLong(6) > 0)
 				{
 					shares.add(new Share(maker.getObjectId(), maker.getName(), rs.getLong(6)));
 				}
 			}
-			PhantomEscrow.check(PhantomEscrow.update(con, "UPDATE l2hub_craft_order SET state='MADE',maker=?,maker_name=?,closed=? WHERE id=? AND state='OPEN'", maker.getObjectId(), maker.getName(), now, job) == 1, "the order has changed");
+			PhantomEscrow.check(PhantomEscrow.update(con, "UPDATE l2hub_craft_order SET state=?,maker=?,maker_name=?,closed=? WHERE id=? AND state='OPEN'", made ? "MADE" : "BURNT", maker.getObjectId(), maker.getName(), now, job) == 1, "the order has changed");
 			return shares;
 		}, true, now) >= 0;
 	}
@@ -345,7 +360,7 @@ final class PhantomCraftChainStore
 
 	// ---------- Выдача ----------
 
-	private static void due(Connection con, long job, int owner, String name, String born, String reason, int item, long amount, long now) throws SQLException
+	static void due(Connection con, long job, int owner, String name, String born, String reason, int item, long amount, long now) throws SQLException
 	{
 		insert(con, "INSERT INTO l2hub_craft_due (job,owner,owner_name,born,reason,item,amount,rest,created) VALUES (?,?,?,?,?,?,?,?,?)", job, owner, name, born, reason, item, amount, amount, now);
 	}

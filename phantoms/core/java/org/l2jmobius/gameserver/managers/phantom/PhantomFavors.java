@@ -234,10 +234,11 @@ public final class PhantomFavors
 		}
 
 		final boolean town = PhantomCompat.isInTown(hunter);
-		if (PhantomHuntersConfig.HUNTER_TRADE && town && !PhantomHunterManager.teleportFree(hunter) && (hunter.getAdena() < PhantomHuntersConfig.HUNTER_TELEPORT_FEE))
+		final long fare = town && !PhantomHunterManager.teleportFree(hunter) ? PhantomFares.reserve(hunter) : 0;
+		if (PhantomHuntersConfig.HUNTER_TRADE && (hunter.getAdena() < fare))
 		{
 			final HuntSpot spot = PhantomHunterManager.getInstance().huntSpot(hunter);
-			return new Need(Favor.GATE, "у тебя кончилась адена, на телепорт" + (spot != null ? " до " + place(spot) : "") + " не хватает, нужно хотя бы " + PhantomHuntersConfig.HUNTER_TELEPORT_FEE + ". Рядом стоит " + PhantomHunterManager.describe(player) + ". Попроси его подкинуть тебе на гейт, коротко, деньги он может передать через обмен");
+			return new Need(Favor.GATE, "у тебя кончилась адена, на телепорт" + (spot != null ? " до " + place(spot) : "") + " не хватает, нужно хотя бы " + fare + ". Рядом стоит " + PhantomHunterManager.describe(player) + ". Попроси его подкинуть тебе на гейт, коротко, деньги он может передать через обмен");
 		}
 		if (!town && canBuff(player) && (buffs(hunter) < BUFF_NEED))
 		{
@@ -382,6 +383,13 @@ public final class PhantomFavors
 	void freeze(Player player)
 	{
 		_frozen.add(player.getObjectId());
+		// Мысли стоят, а автобой сервера — нет: живьём 2026-12-24 «живой» ушёл бить мобов и на встречу не попал.
+		AutoPlayTaskManager.getInstance().stopAutoPlay(player);
+		// Присел отдохнуть — сам уже не встанет и с места не сойдёт.
+		if (player.isSitting())
+		{
+			player.standUp();
+		}
 	}
 
 	/** Самопроверка: отпустить. */

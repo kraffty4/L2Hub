@@ -1,0 +1,389 @@
+diff --git a/dist/game/data/scripts/handlers/actions/user/PetMove.java b/dist/game/data/scripts/handlers/actions/user/PetMove.java
+--- a/dist/game/data/scripts/handlers/actions/user/PetMove.java
++++ b/dist/game/data/scripts/handlers/actions/user/PetMove.java
+@@ -39,23 +39,24 @@
+ 		
+ 		final Pet pet = player.getPet();
+ 		if (pet.isUncontrollable())
+ 		{
+ 			player.sendPacket(SystemMessageId.WHEN_YOUR_GUARDIAN_S_SATIETY_REACHES_0_YOU_CANNOT_CONTROL_IT);
+ 		}
+ 		else if (pet.isBetrayed())
+ 		{
+ 			player.sendPacket(SystemMessageId.YOUR_SERVITOR_IS_UNRESPONSIVE_AND_WILL_NOT_OBEY_ANY_ORDERS);
+ 		}
+ 		else if ((player.getTarget() != null) && (pet != player.getTarget()) && !pet.isMovementDisabled())
+ 		{
++			pet.setOwnerFollowRequested(false);
+ 			pet.setFollowStatus(false);
+ 			pet.getAI().setIntentionMoveTo(player.getTarget().getLocation());
+ 		}
+ 	}
+ 	
+ 	@Override
+ 	public boolean isPetAction()
+ 	{
+ 		return true;
+ 	}
+ }
+diff --git a/java/org/l2jmobius/gameserver/ai/SummonAI.java b/java/org/l2jmobius/gameserver/ai/SummonAI.java
+--- a/java/org/l2jmobius/gameserver/ai/SummonAI.java
++++ b/java/org/l2jmobius/gameserver/ai/SummonAI.java
+@@ -410,27 +410,35 @@
+ 				final int ownerY = _actor.asSummon().getOwner().getY();
+ 				final double angle = Math.toRadians(Rnd.get(-90, 90)) + Math.atan2(ownerY - _actor.getY(), ownerX - _actor.getX());
+ 				final int targetX = ownerX + (int) (AVOID_RADIUS * Math.cos(angle));
+ 				final int targetY = ownerY + (int) (AVOID_RADIUS * Math.sin(angle));
+ 				if (GeoEngine.getInstance().canMoveToTarget(_actor.getX(), _actor.getY(), _actor.getZ(), targetX, targetY, _actor.getZ(), _actor.getInstanceWorld()))
+ 				{
+ 					moveTo(targetX, targetY, _actor.getZ());
+ 				}
+ 			}
+ 		}
+ 	}
+ 	
+-	public void notifyFollowStatusChange()
++	public synchronized void notifyFollowStatusChange()
+ 	{
+-		_startFollow = !_startFollow;
++		if (_actor.isPet())
++		{
++			_startFollow = !_actor.asPet().isOwnerFollowRequested();
++			_actor.asPet().setOwnerFollowRequested(_startFollow);
++		}
++		else
++		{
++			_startFollow = !_startFollow;
++		}
+ 		switch (getIntention())
+ 		{
+ 			case ACTIVE:
+ 			case FOLLOW:
+ 			case IDLE:
+ 			case MOVE_TO:
+ 			case PICK_UP:
+ 			{
+ 				_actor.asSummon().setFollowStatus(_startFollow);
+ 			}
+ 		}
+ 	}
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -12669,26 +12669,25 @@
+ 		for (TamedBeast tamedBeast : _tamedBeast)
+ 		{
+ 			tamedBeast.deleteMe();
+ 		}
+ 		
+ 		_tamedBeast.clear();
+ 		
+ 		// Modify the position of the pet if necessary.
+ 		if (_pet != null)
+ 		{
+ 			_pet.setFollowStatus(false);
+ 			_pet.teleToLocation(getLocation(), false);
+-			((SummonAI) _pet.getAI()).setStartFollowController(true);
+-			_pet.setFollowStatus(true);
++			_pet.followOwner();
+ 			_pet.setInstance(getInstanceWorld());
+ 			_pet.updateAndBroadcastStatus(0);
+ 			sendPacket(new PetSummonInfo(_pet, 0));
+ 		}
+ 		
+ 		getServitors().values().forEach(s ->
+ 		{
+ 			s.setFollowStatus(false);
+ 			s.teleToLocation(getLocation(), false);
+ 			((SummonAI) s.getAI()).setStartFollowController(true);
+ 			s.setFollowStatus(true);
+ 			s.setInstance(getInstanceWorld());
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java b/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java
+@@ -30,38 +30,40 @@
+ import java.util.HashSet;
+ import java.util.Map;
+ import java.util.Set;
+ import java.util.concurrent.ConcurrentHashMap;
+ import java.util.concurrent.Future;
+ import java.util.concurrent.atomic.AtomicLong;
+ import java.util.logging.Level;
+ import java.util.logging.Logger;
+ 
+ import org.l2jmobius.commons.database.DatabaseFactory;
+ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.commons.util.Rnd;
++import org.l2jmobius.gameserver.ai.Intention;
+ import org.l2jmobius.gameserver.ai.SummonAI;
+ import org.l2jmobius.gameserver.config.GeneralConfig;
+ import org.l2jmobius.gameserver.config.NpcConfig;
+ import org.l2jmobius.gameserver.config.PlayerConfig;
+ import org.l2jmobius.gameserver.config.RatesConfig;
+ import org.l2jmobius.gameserver.data.enums.EvolveLevel;
+ import org.l2jmobius.gameserver.data.holders.PetData;
+ import org.l2jmobius.gameserver.data.holders.PetLevelData;
+ import org.l2jmobius.gameserver.data.sql.CharSummonTable;
+ import org.l2jmobius.gameserver.data.sql.SummonEffectTable;
+ import org.l2jmobius.gameserver.data.sql.SummonEffectTable.SummonEffect;
+ import org.l2jmobius.gameserver.data.xml.ExperienceData;
+ import org.l2jmobius.gameserver.data.xml.PetDataTable;
+ import org.l2jmobius.gameserver.data.xml.SkillData;
++import org.l2jmobius.gameserver.entity.Location;
+ import org.l2jmobius.gameserver.entity.World;
+ import org.l2jmobius.gameserver.entity.WorldObject;
+ import org.l2jmobius.gameserver.entity.actor.Creature;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.actor.Summon;
+ import org.l2jmobius.gameserver.entity.actor.enums.creature.InstanceType;
+ import org.l2jmobius.gameserver.entity.actor.holders.creature.PetEvolveHolder;
+ import org.l2jmobius.gameserver.entity.actor.stat.PetStat;
+ import org.l2jmobius.gameserver.entity.actor.templates.NpcTemplate;
+ import org.l2jmobius.gameserver.entity.groups.PartyDistributionType;
+ import org.l2jmobius.gameserver.entity.item.Weapon;
+ import org.l2jmobius.gameserver.entity.item.enums.BodyPart;
+@@ -110,26 +112,30 @@
+ 	protected int _curFed;
+ 	protected final PetInventory _inventory;
+ 	private final boolean _mountable;
+ 	private final int _controlObjectId;
+ 	private boolean _respawned;
+ 	private int _petType = 0;
+ 	private int _curWeightPenalty = 0;
+ 	private long _expBeforeDeath = 0;
+ 	private PetData _data;
+ 	private PetLevelData _leveldata;
+ 	private EvolveLevel _evolveLevel = EvolveLevel.None;
+ 	private Future<?> _feedTask;
++	/** Автоохота ищет цели до 1400 от хозяина; запас — на моба, который отходит. */
++	private static final int FIGHT_RADIUS = 2000;
++	
+ 	private final AtomicLong _lastFollowTeleport = new AtomicLong();
+ 	private final GuardianFollowProgress _followProgress = new GuardianFollowProgress();
++	private volatile boolean _ownerFollowRequested = true;
+ 	
+ 	private void deletePetEvolved()
+ 	{
+ 		try (Connection con = DatabaseFactory.getConnection();
+ 			PreparedStatement ps1 = con.prepareStatement("DELETE FROM pet_evolves WHERE itemObjId=?"))
+ 		{
+ 			ps1.setInt(1, _controlObjectId);
+ 			ps1.execute();
+ 		}
+ 		catch (Exception e)
+ 		{
+ 			LOGGER.log(Level.SEVERE, "Could not delete pet evolve data " + _controlObjectId, e);
+@@ -852,61 +858,141 @@
+ 				}
+ 			}
+ 		}
+ 		
+ 		getAI().setIntentionIdle();
+ 		
+ 		if (follow)
+ 		{
+ 			followOwner();
+ 		}
+ 	}
+ 	
++	/** Приказ хозяина хранится отдельно от временного следования во время боя и каста. */
++	public boolean isOwnerFollowRequested()
++	{
++		return _ownerFollowRequested;
++	}
++	
++	public void setOwnerFollowRequested(boolean value)
++	{
++		_ownerFollowRequested = value;
++	}
++	
++	@Override
++	public void followOwner()
++	{
++		if (_ownerFollowRequested)
++		{
++			((SummonAI) getAI()).setStartFollowController(true);
++			super.followOwner();
++		}
++	}
++	
++	/** Автобой возобновляет потерянное после скилла следование, даже когда задача FOLLOW уже снята. */
++	public boolean recoverAutoFollow()
++	{
++		final Player owner = getOwner();
++		return (owner != null) && owner.isAutoPlaying() && !isAttackingNow() && !isCastingNow() && !isFightingNearOwner() && catchUpToOwner(true);
++	}
++	
++	/**
++	 * Страж занят живой целью недалеко от хозяина. На подходе и между ударами isAttackingNow ложно, поэтому решает намерение ИИ.
++	 */
++	public boolean isFightingNearOwner()
++	{
++		final Player owner = getOwner();
++		if (!hasAI() || (owner == null) || (owner.getInstanceId() != getInstanceId()) || !isInsideRadius3D(owner, 3000))
++		{
++			return false;
++		}
++		final Intention intention = getAI().getIntention();
++		final WorldObject target = intention == Intention.ATTACK ? getAI().getTarget() : intention == Intention.CAST ? getAI().getCastTarget() : null;
++		return (target != null) && target.isCreature() && target.isSpawned() && !target.asCreature().isAlikeDead()
++			&& (target.getInstanceId() == getInstanceId()) && owner.isInsideRadius3D(target, FIGHT_RADIUS);
++	}
++	
+ 	/** Возвращаем отставшего стража к хозяину, когда включено следование. */
+ 	public boolean catchUpToOwner()
++	{
++		return catchUpToOwner(false);
++	}
++	
++	private boolean catchUpToOwner(boolean autoRecovery)
+ 	{
+ 		final Player owner = getOwner();
+-		if (!getFollowStatus() || (owner == null) || !owner.isOnline() || owner.isAlikeDead() || isAlikeDead() || (owner.getInstanceId() != getInstanceId()))
++		if (!_ownerFollowRequested || (!autoRecovery && !getFollowStatus()) || (owner == null) || (owner.getPet() != this) || !owner.isOnline()
++			|| owner.isAlikeDead() || isAlikeDead() || isUncontrollable() || isBetrayed() || isMovementDisabled() || (owner.getInstanceId() != getInstanceId()))
+ 		{
+ 			return false;
+ 		}
+ 		if (isTeleporting() || owner.isTeleporting())
+ 		{
+ 			return true;
+ 		}
++		final GeoEngine geo = GeoEngine.getInstance();
++		final Location destination = new Location(owner);
++		final int clientZ = destination.getZ();
++		if (!owner.isFlying() && !owner.isInWater() && geo.hasGeo(destination.getX(), destination.getY()))
++		{
++			// Нечётная высота отличает отсутствие этажа от возвращённой геодатой высоты пола.
++			final int probe = destination.getZ() | 1;
++			final int floor = geo.getHeight(destination.getX(), destination.getY(), probe);
++			if (floor == probe)
++			{
++				return true;
++			}
++			destination.setXYZ(destination.getX(), destination.getY(), floor);
++		}
++		final boolean differentFloor = Math.abs(destination.getZ() - clientZ) > 150;
++		final boolean nearby = isInsideRadius3D(destination, 100);
++		final boolean inRange = isInsideRadius3D(destination, 3000);
++		final boolean inSight = isInsideRadius3D(destination, 16) || (inRange && (Math.abs(getZ() - destination.getZ()) <= 500)
++			&& (differentFloor ? geo.canSeeTarget(this, destination) : geo.canSeeTarget(this, owner)));
+ 		final long now = System.currentTimeMillis();
+-		if (isInsideRadius3D(owner, 3000))
++		if (inSight)
+ 		{
+-			if ((Math.abs(getZ() - owner.getZ()) <= 500) && GeoEngine.getInstance().canSeeTarget(this, owner))
++			_followProgress.reset();
++		}
++		// За угол страж идёт сам, телепорт — только застрявшему или отставшему дальше 3000.
++		if (inSight || (inRange && !_followProgress.isStuck(now, getX(), getY(), calculateDistance2D(destination))))
++		{
++			if (differentFloor)
+ 			{
+-				_followProgress.reset();
+-				return false;
++				// Не идём к ошибочной Z-координате клиента и не телепортируемся снова к уже достигнутому полу.
++				if (!nearby && !isMoving() && _ownerFollowRequested)
++				{
++					((SummonAI) getAI()).setStartFollowController(true);
++					getAI().setIntentionMoveTo(destination);
++					return true;
++				}
++				return !autoRecovery || !nearby;
+ 			}
+-			// За угол страж идёт сам, телепорт — только застрявшему или отставшему дальше 3000.
+-			if (!_followProgress.isStuck(now, getX(), getY(), calculateDistance2D(owner)))
++			if (autoRecovery && !getFollowStatus() && !isInsideRadius3D(destination, 150) && _ownerFollowRequested)
+ 			{
+-				return false;
++				followOwner();
++				return true;
+ 			}
++			return false;
+ 		}
+ 		final long last = _lastFollowTeleport.get();
+-		if (((now - last) < 1000) || !_lastFollowTeleport.compareAndSet(last, now))
++		if (((now - last) < 1000) || !_lastFollowTeleport.compareAndSet(last, now) || !_ownerFollowRequested)
+ 		{
+ 			return true;
+ 		}
+-		// Штатный порядок телепорта питомца при перемещении владельца.
++		// Телепорт только в текущем инстансе, на пол рядом с хозяином.
+ 		_followProgress.reset();
+ 		setFollowStatus(false);
+-		teleToLocation(owner.getLocation(), false);
+-		((SummonAI) getAI()).setStartFollowController(true);
+-		setFollowStatus(true);
++		teleToLocation(destination, false, getInstanceWorld());
++		followOwner();
+ 		updateAndBroadcastStatus(0);
+ 		owner.sendPacket(new PetSummonInfo(this, 0));
+ 		return true;
+ 	}
+ 	
+ 	@Override
+ 	public void deleteMe(Player owner)
+ 	{
+ 		// Pet related - Removed on Essence.
+ 		// _inventory.transferItemsToOwner();
+ 		
+ 		super.deleteMe(owner);
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
+@@ -79,24 +79,28 @@
+ 			{
+ 				return;
+ 			}
+ 			
+ 			PLAY: for (Player player : _players)
+ 			{
+ 				if (!player.isOnline() || (player.isInOfflineMode() && !player.isOfflinePlay()) || !GeneralConfig.ENABLE_AUTO_PLAY)
+ 				{
+ 					stopAutoPlay(player);
+ 					continue PLAY;
+ 				}
+ 				
++				// Следование стража не зависит от того, успел ли хозяин закончить свой каст.
++				final Pet guardian = player.getPet();
++				final boolean recoveringGuardian = (guardian != null) && guardian.recoverAutoFollow();
++				
+ 				if (player.isSitting() || player.isCastingNow() || (player.getQueuedSkill() != null))
+ 				{
+ 					continue PLAY;
+ 				}
+ 				
+ 				// Next target mode.
+ 				final int targetMode = player.getAutoPlaySettings().getNextTargetMode();
+ 				
+ 				// Skip thinking.
+ 				final WorldObject target = player.getTarget();
+ 				if ((target != null) && target.isCreature())
+ 				{
+@@ -135,25 +139,25 @@
+ 					}
+ 					else if ((creature.getTarget() == player) || (creature.getTarget() == null))
+ 					{
+ 						// GeoEngine can see target check.
+ 						if (!GeoEngine.getInstance().canSeeTarget(player, creature))
+ 						{
+ 							player.setTarget(null);
+ 							continue PLAY;
+ 						}
+ 						
+ 						// Pet Attack.
+ 						final Pet pet = player.getPet();
+-						if ((pet != null) && (player.isOfflinePlay() || player.getAutoUseSettings().getAutoActions().contains(PET_ATTACK_ACTION)) && pet.hasAI() && !pet.isMoving() && !pet.isDisabled() && (pet.getAI().getIntention() != Intention.ATTACK) && (pet.getAI().getIntention() != Intention.CAST) && creature.isAutoAttackable(player) && GeoEngine.getInstance().canSeeTarget(player, creature))
++						if (!recoveringGuardian && (pet != null) && (player.isOfflinePlay() || player.getAutoUseSettings().getAutoActions().contains(PET_ATTACK_ACTION)) && pet.hasAI() && !pet.isMoving() && !pet.isDisabled() && (pet.getAI().getIntention() != Intention.ATTACK) && (pet.getAI().getIntention() != Intention.CAST) && creature.isAutoAttackable(player) && GeoEngine.getInstance().canSeeTarget(player, creature))
+ 						{
+ 							pet.getAI().setIntentionAttack(creature);
+ 						}
+ 						
+ 						// Summon Attack.
+ 						if (player.hasSummon() && (player.isOfflinePlay() || player.getAutoUseSettings().getAutoActions().contains(SUMMON_ATTACK_ACTION)))
+ 						{
+ 							for (Summon summon : player.getServitors().values())
+ 							{
+ 								if (summon.hasAI() && !summon.isMoving() && !summon.isDisabled() && (summon.getAI().getIntention() != Intention.ATTACK) && (summon.getAI().getIntention() != Intention.CAST) && creature.isAutoAttackable(player) && GeoEngine.getInstance().canSeeTarget(player, creature))
+ 								{
+ 									summon.getAI().setIntentionAttack(creature);

@@ -25,6 +25,11 @@ public final class PhantomPath
 	private static final int MARGIN = 3000;
 	/** Потолок раскрытых узлов: путь не нашёлся — null, охотник идёт по-старому (повороты). */
 	private static final int MAX_EXPANDED = 30000;
+	/** То же для дороги из города: ищет свой поток, а не общий тик. */
+	private static final int FAR_MARGIN = 9000;
+	private static final int FAR_EXPANDED = 90000;
+	/** Между соседними узлами вниз не больше: круче — обрыв. */
+	private static final int FAR_DROP = 250;
 	/** Отрезок пути не длиннее: дальше 3000 Mobius ведёт игрока без геодаты. */
 	private static final int SEGMENT = 1500;
 	/** Цель ближе стольких шагов сетки и видна прямо — путь найден. */
@@ -175,14 +180,14 @@ public final class PhantomPath
 	 */
 	static Result search(int sx, int sy, int sz, int tx, int ty, int tz, int reach, int instanceId, int maxExpanded)
 	{
-		return search(sx, sy, sz, tx, ty, tz, reach, instanceId, maxExpanded, STEP);
+		return search(sx, sy, sz, tx, ty, tz, reach, instanceId, maxExpanded, STEP, MARGIN, Integer.MAX_VALUE, null);
 	}
 
 	/** К гейткиперу: обычная сетка, а не выпустила из тесного угла (прилавок, лестница) — мелкая. */
 	static List<Location> findGate(int sx, int sy, int sz, int tx, int ty, int tz, int instanceId)
 	{
 		final List<Location> path = usual(sx, sy, sz, tx, ty, tz, 0, instanceId).points();
-		return orKnown(path != null ? path : search(sx, sy, sz, tx, ty, tz, 0, instanceId, 5400, 48).points(), sx, sy, sz, tx, ty, tz, instanceId);
+		return orKnown(path != null ? path : search(sx, sy, sz, tx, ty, tz, 0, instanceId, 5400, 48, MARGIN, Integer.MAX_VALUE, null).points(), sx, sy, sz, tx, ty, tz, instanceId);
 	}
 
 	/** В узких дверях магазина сетка с шагом 96 может не попасть в проход. Уточняем только сорванный городской маршрут. */
@@ -190,23 +195,69 @@ public final class PhantomPath
 	{
 		final List<Location> path = find(sx, sy, sz, tx, ty, tz, 0, instanceId, 2400);
 		// На втором круге меняем сетку. Одинаковый шаг с той же позиции может снова пропустить дверь.
-		return orKnown(path != null ? path : search(sx, sy, sz, tx, ty, tz, 0, instanceId, outer ? 7200 : 5400, outer ? 32 : 48).points(), sx, sy, sz, tx, ty, tz, instanceId);
+		return orKnown(path != null ? path : search(sx, sy, sz, tx, ty, tz, 0, instanceId, outer ? 7200 : 5400, outer ? 32 : 48, MARGIN, Integer.MAX_VALUE, null).points(), sx, sy, sz, tx, ty, tz, instanceId);
 	}
 
-	private static Result search(int sx, int sy, int sz, int tx, int ty, int tz, int reach, int instanceId, int maxExpanded, int step)
+	/**
+	 * Дорога из города ({@link PhantomTownRoads}): окно шире, потому что гору у Руны обходят далеко сбоку. Длиннее {@code longest} не нужна, и поиск на этом кончается.
+	 * @param closed куда не ступать или {@code null}
+	 */
+	static Result far(int sx, int sy, int sz, int tx, int ty, int tz, int reach, int instanceId, int longest, Closed closed)
 	{
+		return search(sx, sy, sz, tx, ty, tz, reach, instanceId, FAR_EXPANDED, STEP, FAR_MARGIN, longest, closed);
+	}
+
+	/** Место, куда дороге нельзя. */
+	interface Closed
+	{
+		boolean at(int x, int y, int z);
+	}
+
+	/** Прямая без обрыва и мимо закрытых мест. {@code canMoveToTarget} не видит ни того, ни другого. */
+	static boolean gentle(GeoEngine geo, int x, int y, int z, Location to, int drop, Closed closed)
+	{
+		final int cells = Math.max(1, (int) Math.ceil(Math.hypot(to.getX() - x, to.getY() - y) / 16));
+		int height = z;
+		int before = z;
+		for (int i = 1; i <= cells; i++)
+		{
+			final int px = x + (int) (((long) (to.getX() - x) * i) / cells);
+			final int py = y + (int) (((long) (to.getY() - y) * i) / cells);
+			height = geo.getHeight(px, py, height);
+			if ((before - height) > drop)
+			{
+				return false;
+			}
+			// Как в поиске: спуск меряется на шаг сетки.
+			if (((i % (STEP / 16)) == 0) || (i == cells))
+			{
+				if ((closed != null) && closed.at(px, py, height))
+				{
+					return false;
+				}
+				before = height;
+			}
+		}
+		return true;
+	}
+
+	private static Result search(int sx, int sy, int sz, int tx, int ty, int tz, int reach, int instanceId, int maxExpanded, int step, int margin, int longest, Closed closed)
+	{
+		// Дорога из города — не с обрыва: {@code canMoveToTarget} прыжок вниз разрешает.
+		final boolean careful = longest != Integer.MAX_VALUE;
+		final int drop = FAR_DROP;
 		final GeoEngine geo = GeoEngine.getInstance();
-		final int minI = (Math.min(sx, tx) - MARGIN - sx) / step;
-		final int maxI = (Math.max(sx, tx) + MARGIN - sx) / step;
-		final int minJ = (Math.min(sy, ty) - MARGIN - sy) / step;
-		final int maxJ = (Math.max(sy, ty) + MARGIN - sy) / step;
+		final int minI = (Math.min(sx, tx) - margin - sx) / step;
+		final int maxI = (Math.max(sx, tx) + margin - sx) / step;
+		final int minJ = (Math.min(sy, ty) - margin - sy) / step;
+		final int maxJ = (Math.max(sy, ty) + margin - sy) / step;
 		final int width = (maxI - minI) + 1;
 		final int size = width * ((maxJ - minJ) + 1);
 		final float[] cost = new float[size];
 		Arrays.fill(cost, Float.MAX_VALUE);
 		final int[] parent = new int[size];
 		final int[] heights = new int[size];
-		final boolean[] closed = new boolean[size];
+		final boolean[] done = new boolean[size];
 		final PriorityQueue<float[]> open = new PriorityQueue<>((a, b) -> Float.compare(a[0], b[0]));
 		final int start = (-minJ * width) - minI;
 		cost[start] = 0;
@@ -217,13 +268,19 @@ public final class PhantomPath
 		int expanded = 0;
 		while (!open.isEmpty() && (expanded < maxExpanded))
 		{
-			final int node = (int) open.poll()[1];
-			if (closed[node])
+			final float[] nearest = open.poll();
+			final int node = (int) nearest[1];
+			if (done[node])
 			{
 				continue;
 			}
-			closed[node] = true;
+			done[node] = true;
 			expanded++;
+			if ((nearest[0] - reach) > longest)
+			{
+				// Все остальные ещё длиннее.
+				return new Result(State.NO_PATH, null);
+			}
 			final int ni = (node % width) + minI;
 			final int nj = (node / width) + minJ;
 			final int nx = sx + (ni * step);
@@ -247,14 +304,14 @@ public final class PhantomPath
 					}
 					final int next = ((j - minJ) * width) + (i - minI);
 					final float nextCost = cost[node] + (float) (step * Math.hypot(di, dj));
-					if (closed[next] || (nextCost >= cost[next]))
+					if (done[next] || (nextCost >= cost[next]))
 					{
 						continue;
 					}
 					final int x = sx + (i * step);
 					final int y = sy + (j * step);
 					final int z = geo.getHeight(x, y, nz);
-					if (!PhantomCompat.canMoveToTarget(geo, nx, ny, nz, x, y, z, instanceId))
+					if (!PhantomCompat.canMoveToTarget(geo, nx, ny, nz, x, y, z, instanceId) || (careful && !gentle(geo, nx, ny, nz, new Location(x, y, z), drop, closed)))
 					{
 						continue;
 					}
@@ -277,9 +334,10 @@ public final class PhantomPath
 		}
 		// Сама цель — если видна прямо из последнего узла (или узел один — старт уже в reach).
 		final Location last = raw.get(raw.size() - 1);
-		if ((raw.size() < 2) || PhantomCompat.canMoveToTarget(geo, last.getX(), last.getY(), last.getZ(), tx, ty, tz, instanceId))
+		final Location target = new Location(tx, ty, tz);
+		if ((raw.size() < 2) || (PhantomCompat.canMoveToTarget(geo, last.getX(), last.getY(), last.getZ(), tx, ty, tz, instanceId) && (!careful || gentle(geo, last.getX(), last.getY(), last.getZ(), target, drop, closed))))
 		{
-			raw.add(new Location(tx, ty, tz));
+			raw.add(target);
 		}
 		// Сглаживание: из точки — к самой дальней, что видна прямо и не дальше SEGMENT.
 		final List<Location> path = new ArrayList<>();
@@ -291,7 +349,7 @@ public final class PhantomPath
 			for (int k = raw.size() - 1; k > (current + 1); k--)
 			{
 				final Location to = raw.get(k);
-				if ((Math.hypot(to.getX() - from.getX(), to.getY() - from.getY()) <= SEGMENT) && PhantomCompat.canMoveToTarget(geo, from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ(), instanceId))
+				if ((Math.hypot(to.getX() - from.getX(), to.getY() - from.getY()) <= SEGMENT) && PhantomCompat.canMoveToTarget(geo, from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ(), instanceId) && (!careful || gentle(geo, from.getX(), from.getY(), from.getZ(), to, drop, closed)))
 				{
 					best = k;
 					break;

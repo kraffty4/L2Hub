@@ -72,7 +72,9 @@ class ShopTest {
     void runTo(Player p,Location a){}
     boolean canResell(Hunter h,Player p,long now){return false;}
     boolean takeStorePlace(long t){return false;}
-    void goToStore(Hunter h,Player p){}
+    boolean goToStore(Hunter h,Player p,PhantomStoreTrip trip){return false;}
+    PhantomStoreTrip planStore(Hunter h,Player p,long now){return null;}
+    record PhantomStoreTrip(){}
     boolean inNearTest(Hunter h){return false;}
     /* shop */
     static class Hunter {

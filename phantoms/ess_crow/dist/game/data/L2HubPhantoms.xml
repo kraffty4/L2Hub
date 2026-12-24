@@ -1027,7 +1027,7 @@
 		<gear grade="A" minLevel="61" rhand="5596" head="90478" chest="2409" gloves="5776" feet="5788" shots="91930" /> <!-- Dasparion's Staff, Majestic Circlet (Robe), Majestic Robe, Majestic Gauntlets (Robe), Majestic Boots (Robe) -->
 		<gear grade="S" minLevel="76" rhand="6366" head="6386" chest="6383" gloves="6384" feet="6385" shots="91930" /> <!-- Imperial Staff, Major Arcana Circlet, Major Arcana Robe, Major Arcana Gloves, Major Arcana Boots -->
 	</phantom>
-	<!-- Thanatos: Танатос, единственный ПК сервера; Orc Fighter, Monk, Tyrant, Grand Khavatari, всегда 76-й -->
+	<!-- Thanatos: Танатос, единственный ПК сервера; Orc Fighter, Monk, Tyrant, Grand Khavatari, с 76-го и дальше вместе с миром -->
 	<phantom name="Thanatos" kind="reaper" role="DAMAGE" female="false" face="2" hairStyle="1" hairColor="2" classes="44,47,48,114" x="-45264" y="-112512" z="-240">
 		<gear grade="S" minLevel="76" rhand="6371" head="6382" chest="6379" gloves="6380" feet="6381" neck="95407" ear="95379" ring="95392" shots="91927" /> <!-- Demon Splinter, Draconic Leather Helmet, Draconic Leather Armor, Draconic Leather Gloves, Draconic Leather Boots, Tateossian Necklace, Tateossian Earring, Tateossian Ring -->
 		<body kit="dual" classes="2,88" rhand="6580" head="6378" chest="6373" legs="6374" gloves="6375" feet="6376" neck="95407" ear="95379" ring="95392" shots="91927" /> <!-- Gladiator, Duelist: Tallum Blade*Dark Legion's Edge, Imperial Crusader Helmet, Imperial Crusader Breastplate, Imperial Crusader Gaiters, Imperial Crusader Gauntlets, Imperial Crusader Boots, Tateossian Necklace, Tateossian Earring, Tateossian Ring -->

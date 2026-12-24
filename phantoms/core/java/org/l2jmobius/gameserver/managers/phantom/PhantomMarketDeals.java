@@ -129,6 +129,18 @@ public final class PhantomMarketDeals
 			return;
 		}
 		final boolean en = PhantomSpeech.en();
+		if (PhantomMarketTowns.several())
+		{
+			final String towns = PhantomMarketTowns.names(en);
+			player.sendMessage(hop > 0 ? (en ? "No other store has it: " + towns + "." : "Других таких лавок нет: " + towns + ".")
+				: query.buying() ? (en ? "Nobody is selling this now" + (query.limit() > 0 ? " at that price: " : ": ") + towns + "." : "Сейчас этого никто не продаёт" + (query.limit() > 0 ? " за такую цену: " : ": ") + towns + ".")
+				: (en ? "Nobody is buying this now" + (query.limit() > 0 ? " at that price: " : ": ") + towns + "." : "Сейчас этого никто не скупает" + (query.limit() > 0 ? " за такую цену: " : ": ") + towns + "."));
+			if ((hop == 0) && query.buying())
+			{
+				PhantomRequests.hint(player);
+			}
+			return;
+		}
 		if (hop > 0)
 		{
 			player.sendMessage(en ? "No other store on the square has it." : "Других таких лавок на площади нет.");
@@ -136,6 +148,7 @@ public final class PhantomMarketDeals
 		else if (query.buying())
 		{
 			player.sendMessage(en ? "Nobody on the Giran square is selling this now" + (query.limit() > 0 ? " at that price." : ".") : "На площади Гирана этого сейчас никто не продаёт" + (query.limit() > 0 ? " за такую цену." : "."));
+			PhantomRequests.hint(player);
 		}
 		else
 		{
@@ -263,7 +276,7 @@ public final class PhantomMarketDeals
 		String tail = "";
 		if (distance > PhantomMarket.MARKET_RANGE)
 		{
-			tail = en ? ", on the square by the gatekeeper" : ", на площади у гейткипера";
+			tail = !PhantomMarketTowns.several() ? (en ? ", on the square by the gatekeeper" : ", на площади у гейткипера") : en ? ", on the " + PhantomMarketTowns.name(shop).en() + " square, take the gatekeeper" : ", на площади " + PhantomMarketTowns.name(shop).of() + ", туда возит гейткипер";
 		}
 		else if (distance > 150)
 		{

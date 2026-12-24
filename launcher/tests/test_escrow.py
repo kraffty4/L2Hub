@@ -33,8 +33,11 @@ def nested(src, owner, *names):
 
 
 def money():
-    """Касса и кошелёк — ровно то, что едет на сервер."""
-    return "\n".join((body(source("Escrow")), body(source("EscrowModel")), body(source("TownLedger", "ct26_highfive"))))
+    """Касса и кошелёк — ровно то, что едет на сервер. Кому сказали, что выплата — не доход с охоты, помнит Income."""
+    escrow, call = body(source("Escrow")), "PhantomHunterManager.getInstance().paid(player, amount);"
+    assert escrow.count(call) == 1, "выплата кассы попала в доход с охоты"
+    income = "class Income{static final java.util.Map<Integer,Long> paid=new java.util.concurrent.ConcurrentHashMap<>();static void add(Player player,long amount){paid.merge(player.getObjectId(),amount,Long::sum);}static long of(Player player){return paid.getOrDefault(player.getObjectId(),0L);}}"
+    return "\n".join((escrow.replace(call, "Income.add(player, amount);"), body(source("EscrowModel")), body(source("TownLedger", "ct26_highfive")), income))
 
 
 def bounty():
@@ -264,9 +267,10 @@ class Check {
         PhantomEscrow.hold(ann,300,"test",9,"Pike",5000,now);
         bob.set(Inventory.MAX_ADENA-120);final long before=money();
         PhantomEscrow.settle(deal(),all(bob),true,now);
-        final var part=PhantomEscrow.payOut(now);
+        final long known=Income.of(bob);final var part=PhantomEscrow.payOut(now);
+        assert Income.of(bob)==known+120:"в доход не идёт ровно выданное";
         assert part.size()==1 && part.get(0).amount()==120 && part.get(0).left()==180 && PhantomEscrow.payOut(now).isEmpty() && money()==before;
-        bob.set(1000);assert PhantomEscrow.payOut(now).get(0).amount()==180 && bob.purse()==1180;
+        bob.set(1000);assert PhantomEscrow.payOut(now).get(0).amount()==180 && bob.purse()==1180 && Income.of(bob)==known+300;
         // Номер достался новому персонажу: чужих денег он не получит, а удалённый унёс свои с собой.
         world();
         PhantomEscrow.hold(ann,300,"test",9,"Pike",5000,now);PhantomEscrow.settle(deal(),all(cat),true,now);
@@ -571,9 +575,10 @@ class PhantomRelations {
 class PhantomHunterManager {
     static final List<String> fights=new ArrayList<>();static PhantomHunterManager getInstance(){return new PhantomHunterManager();}
     boolean isHunting(Player p){return true;}
-    boolean engagePk(Player p,Player t){fights.add(p.name+">"+t.name);return true;}void raidStarts(Player p){}static void payTeleportFee(Player p){}
+    boolean engagePk(Player p,Player t){fights.add(p.name+">"+t.name);return true;}void raidStarts(Player p){}static boolean payTrip(Player p,Location to){return true;}
 }
 class PhantomPk{static boolean barredByCursed(Player a,Player b){return false;}}
+class PhantomFares{static boolean covers(Player p,Location to){return true;}}
 class PhantomRaid{static Location rally(Player p){return new Location(p.x);}}
 class PhantomHunterOutfit{static long spareAdena(Player p){return p.getAdena();}}
 class PhantomTemplate{float getTemper(){return 1.2f;}boolean isCautious(){return false;}boolean isReckless(){return true;}}

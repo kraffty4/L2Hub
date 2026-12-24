@@ -329,10 +329,10 @@ PEOPLE = TRADITION + r"""
         // Кто всю встречу провёл в пати с живым или в рейде, того её конец не трогает; кого вели, но потом позвали в пати, — тоже.
         begin(6,PhantomTraditionModel.Kind.MEETING,0);pass();long date=only().next();
         World.getPlayer(2).party=true;PhantomRaid.raid.add("BotC");
-        go(date+5*MIN,MIN);final Player late=World.getPlayer(4);assert live.drive(late,Clock.now)==FIGHTS;late.party=true;assert live.drive(late,Clock.now)==NONE;
+        go(date+5*MIN,MIN);final Player late=World.getPlayer(4);assert live.drive(late,Clock.now)==FIGHTS;PhantomMeetings.gone.add(late.getName());assert live.drive(late,Clock.now)==NONE;PhantomMeetings.gone.clear();PhantomOutcast.on=late.getName();assert live.drive(late,Clock.now)==NONE:"сняли со сцены";PhantomOutcast.on="";assert live.drive(late,Clock.now)==FIGHTS&&live.awaits(late);late.party=true;assert live.drive(late,Clock.now)==NONE;
         Clock.now=date+11*MIN;pass();late.party=false;
         for(int i:new int[]{2,3,4})assert live.drive(World.getPlayer(i),Clock.now)==NONE:i;
-        assert live.drive(World.getPlayer(5),Clock.now)==DONE;PhantomRaid.raid.clear();
+        assert live.drive(World.getPlayer(5),Clock.now)==DONE&&!live.awaits(late);PhantomRaid.raid.clear();
 
         // Застали в бою с мобом: полминуты добивает, потом бросает и уходит, хотя флаг боя ещё висит. Дерётся с персонажем — не трогаем.
         begin(6,PhantomTraditionModel.Kind.MEETING,0);pass();date=only().next();go(date-MIN,MIN);
@@ -366,6 +366,17 @@ PEOPLE = TRADITION + r"""
         final List<Long> came=DatabaseFactory.rows("l2hub_tradition_folk").stream().map(r->(Long)r.get("who")).sorted().toList();
         assert came.size()==9 && came.subList(0,6).equals(List.of(1L,2L,3L,4L,5L,6L)):came;
         PhantomRelations.pals.clear();PhantomRelations.friends=true;
+
+        // Живой сказал «приду»: организатор зовёт к началу и рад пришедшему; кто передумал или не дошёл — тому ни слова.
+        begin(5,PhantomTraditionModel.Kind.MEETING,0);pass();date=only().next();final Player rain=new Player(50,"Rain",10),snow=new Player(51,"Snow",10),lost=new Player(52,"Lost",10);
+        assert !live.visit(only().id(),rain,true,date-3*DAY) && !live.visit(77,rain,true,date-MIN);
+        go(date-100*MIN,MIN);assert live.today(date-MIN).size()==1 && live.visit(only().id(),rain,true,date-MIN) && live.visit(only().id(),snow,true,date-MIN) && live.visit(only().id(),lost,true,date-MIN);
+        live.visit(only().id(),snow,false,date-MIN);assert live.visits(only().id(),rain) && !live.visits(only().id(),snow);
+        rain.x=snow.x=only().x();rain.y=snow.y=only().y();lost.x=only().x()+5000;for(Player p:List.of(rain,snow,lost)){p.exp=10_000;World.put(p);}
+        go(date+12*MIN,MIN);final var told=PhantomCompanionManager.said;
+        assert only().held()==1 && told.stream().filter(s->s.startsWith("BotA -> Rain")).count()==2 && told.stream().filter(s->s.startsWith("BotA -> Lost")).count()==1 && told.stream().noneMatch(s->s.contains("Snow")):told;
+        assert PhantomRelations.kept.equals(List.of("BotA Rain")) && live.today(date+12*MIN).isEmpty():PhantomRelations.kept;
+        for(Player p:List.of(rain,snow,lost))World.drop(p);
 
         // Подарки внесены не все, праздник не объявлен, ключ выключили: деньги назад, проход успокоился.
         begin(5,PhantomTraditionModel.Kind.HOLIDAY,20_000);pass();date=only().next();go(date-125*MIN,30*MIN);

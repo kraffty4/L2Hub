@@ -139,10 +139,14 @@ public class PhantomTemplate
 	 * Тело Танатоса после смерти (раздел 4.45, «Новое тело»; решения автора 2026-10-25): тот же орк, а класс — сабкласс по своей ветке, комплект — свой.
 	 * @param kit вид оружия и брони (набор генератора: dual, mage…) — в лог
 	 * @param classes ветка саба: вторая профа (её даёт сабкласс), дальше — третья
-	 * @param gear комплект
+	 * @param sets комплекты по возрастанию уровня: у хроник с S80 и S84 их несколько
 	 */
-	public record Body(String kit, int[] classes, Gear gear)
+	public record Body(String kit, int[] classes, List<Gear> sets)
 	{
+		Gear gear(int level)
+		{
+			return wearable(sets, level);
+		}
 	}
 
 	private final String _name;
@@ -355,6 +359,12 @@ public class PhantomTemplate
 		return _classes[0];
 	}
 
+	/** Классы ветки по порядку профессий: по ним собирают второе окно ({@link PhantomSecondWindow}). */
+	int[] getClasses()
+	{
+		return _classes.clone();
+	}
+
 	/**
 	 * @param level уровень персонажа
 	 * @return класс ветки, положенный на этом уровне
@@ -375,8 +385,13 @@ public class PhantomTemplate
 	 */
 	public Gear getGear(int level)
 	{
+		return wearable(_gear, level);
+	}
+
+	private static Gear wearable(List<Gear> sets, int level)
+	{
 		Gear result = null;
-		for (Gear gear : _gear)
+		for (Gear gear : sets)
 		{
 			if (gear.minLevel <= level)
 			{
@@ -402,6 +417,28 @@ public class PhantomTemplate
 	void setBodies(List<Body> bodies)
 	{
 		_bodies = List.copyOf(bodies);
+	}
+
+	boolean sameClasses(PhantomTemplate other)
+	{
+		return java.util.Arrays.equals(_classes, other._classes);
+	}
+
+	/** Он же, пока растёт ({@link PhantomOutcast}): обычный охотник, вещи — как у сверстника своего класса. */
+	PhantomTemplate child(PhantomTemplate peer)
+	{
+		return new PhantomTemplate(_name, _role, _female, _face, _hairStyle, _hairColor, _classes, _home, peer._gear, "танатос;танат", "hunter", 1);
+	}
+
+	/** Он же, когда вырос раньше своих комплектов: до уровня {@code own} — вещи сверстника. */
+	PhantomTemplate grown(PhantomTemplate peer, int own)
+	{
+		final List<Gear> gear = new ArrayList<>();
+		peer._gear.stream().filter(one -> one.minLevel < own).forEach(gear::add);
+		_gear.stream().filter(one -> one.minLevel >= own).forEach(gear::add);
+		final PhantomTemplate grown = new PhantomTemplate(_name, _role, _female, _face, _hairStyle, _hairColor, _classes, _home, gear, "", "reaper", _social);
+		grown.setBodies(_bodies);
+		return grown;
 	}
 
 	/**

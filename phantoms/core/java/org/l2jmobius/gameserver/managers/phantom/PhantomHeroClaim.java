@@ -126,7 +126,7 @@ public final class PhantomHeroClaim
 
 	private static boolean eligible(Player player, PhantomTemplate template, Services services)
 	{
-		return (player != null) && (template != null) && template.isHunter() && !template.isReaper() && (player.getClient() == null) && player.isOnline() && services.enabled() && !player.isDead() && !player.isFakeDeath() && !player.isTeleporting() && !player.isInOlympiadMode() && !player.inObserverMode() && !player.isInDuel() && !player.isInSiege() && !player.isOnEvent() && !player.isInParty() && !player.isInStoreMode() && !player.isProcessingTransaction() && (player.getInstanceId() == 0);
+		return (player != null) && (template != null) && template.isHunter() && !template.isReaper() && (player.getClient() == null) && player.isOnline() && services.enabled() && !player.isDead() && !player.isFakeDeath() && !player.isTeleporting() && !player.isInOlympiadMode() && !player.inObserverMode() && !player.isInDuel() && !player.isInSiege() && !player.isOnEvent() && (!player.isInParty() || PhantomPackTown.travels(player)) && !player.isInStoreMode() && !player.isProcessingTransaction() && (player.getInstanceId() == 0);
 	}
 
 	/**

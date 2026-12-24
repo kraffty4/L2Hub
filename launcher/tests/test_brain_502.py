@@ -52,6 +52,24 @@ class ProviderFailure(unittest.TestCase):
         h._send.assert_called_once()
         return h._send.call_args.args
 
+    def test_a_page_in_a_browser_is_refused(self):
+        """Мозги слушают только этот ПК, но страница в браузере — тоже этот ПК: её выдаёт Origin или чужой Host."""
+        def ask(verb, path, **headers):
+            handler = brain.make_handler(self.service)
+            h = handler.__new__(handler)
+            data = json.dumps({"kind": "phantom", "message": "hey", "player": {"name": "A"}, "fpc": "Test"}).encode()
+            h.path, h.rfile, h.headers = path, io.BytesIO(data), {"Content-Length": len(data), **headers}
+            h._send = Mock()
+            getattr(h, "do_" + verb)()
+            return h._send.call_args.args[0]
+        self.http.side_effect = lambda *a, **k: success("ok")
+        for headers in ({"Origin": "https://evil.example"}, {"Origin": "null"}, {"Host": "evil.example:8771"}, {"Host": "127.0.0.1.evil.example"}):
+            self.assertEqual(ask("POST", "/chat", **headers), 403, headers)
+            self.assertEqual(ask("GET", "/health", **headers), 403, headers)
+        self.http.assert_not_called()
+        for host in ("127.0.0.1:8771", "localhost:8771", "[::1]:8771", "127.0.0.1"):
+            self.assertEqual(ask("POST", "/chat", Host=host), 200, host)
+
     def test_failure_and_recovery_in_same_dialog(self):
         self.http.side_effect = [gateway(), success("ok")]
         self.assertEqual(self.post()[0], 502)
@@ -122,7 +140,7 @@ class FallbackTest(unittest.TestCase):
         bridge = (MANAGERS / "FakePlayerBrain.java").read_text(encoding="utf8")
         town = (MANAGERS / "phantom/PhantomTownChat.java").read_text(encoding="utf8")
         chat = (MANAGERS / "phantom/PhantomChat.java").read_text(encoding="utf8")
-        self.assertIn("() -> fallback(speaker, phantom, channel, orders, line, text)", chat)
+        self.assertIn("() -> fallback(speaker, phantom, channel, orders, note, line, text)", chat)
         self.assertIn('shout ? "shout" : "call"', town)
         code = STUBS + method(bridge, "public void ask(")
         for args in ("boolean replyEmpty)", "boolean replyEmpty, int timeoutSeconds)"):
@@ -178,7 +196,8 @@ class Check {
         int getMapRegionLocId(Npc n){return 1;}
     }
     static class PhantomLegends { static PhantomLegends getInstance(){return new PhantomLegends();} String answer(Object p,String t){return "про осаду".equals(t)?"legend":null;} }
-    static class PhantomMarketDeals { static boolean onWhisper(Player p, Npc n, String t) { return false; } }
+    static class PhantomNewYear { static String answer(String t){return "с новым годом!".equals(t)?"и тебя":null;} }
+static class PhantomMarketDeals { static boolean onWhisper(Player p, Npc n, String t) { return false; } }
     static class PhantomSpeech {
         static boolean english;
         static boolean en(){return english;}
@@ -256,16 +275,26 @@ CHECKS = r"""
         ThreadPool.flush();
         assert lines.equals(List.of("B:ok","A:ку :)"));
         lines.clear();
-        fallback(player,other,"whisper",List.of(),null,"?");
-        fallback(player,other,"party",List.of(Order.FOLLOW),null,"?");
-        fallback(player,other,"overheard",List.of(),null,"?");
+        fallback(player,other,"whisper",List.of(),null,null,"?");
+        fallback(player,other,"party",List.of(Order.FOLLOW),null,null,"?");
+        fallback(player,other,"overheard",List.of(),null,null,"?");
         assert lines.equals(List.of("whisper:ага","party:иду"));
         lines.clear();
+        // Приказ не вышел: согласия без дела нет.
+        fallback(player,other,"party",List.of(Order.FOLLOW),"нельзя: тактикой командует другой",null,"?");
+        assert !lines.equals(List.of("party:иду")) && lines.size()==1:lines;
+        lines.clear();
         // Рассказ о событии мира: один раз, не в ответ на подслушанное и не вместо приказа.
-        fallback(player,other,"whisper",List.of(),null,"про осаду");
-        fallback(player,other,"overheard",List.of(),null,"про осаду");
-        fallback(player,other,"party",List.of(Order.FOLLOW),null,"про осаду");
+        fallback(player,other,"whisper",List.of(),null,null,"про осаду");
+        fallback(player,other,"overheard",List.of(),null,null,"про осаду");
+        fallback(player,other,"party",List.of(Order.FOLLOW),null,null,"про осаду");
         assert lines.equals(List.of("whisper:legend","party:иду")):lines;
+        lines.clear();
+        // Новогоднее поздравление: ответ заготовкой, но не вместо готовой строки и не вместо приказа.
+        fallback(player,other,"whisper",List.of(),null,null,"с новым годом!");
+        fallback(player,other,"whisper",List.of(),null,"готово","с новым годом!");
+        fallback(player,other,"party",List.of(Order.FOLLOW),null,null,"с новым годом!");
+        assert lines.equals(List.of("whisper:и тебя","whisper:готово","party:иду")):lines;
     }
 }
 """

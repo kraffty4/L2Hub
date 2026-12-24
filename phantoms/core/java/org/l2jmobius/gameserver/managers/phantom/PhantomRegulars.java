@@ -154,9 +154,7 @@ final class PhantomRegulars
 
 	private static HuntSpot favourite(String name, List<HuntSpot> fitting, ToIntFunction<HuntSpot> crowd)
 	{
-		final List<HuntSpot> ranked = new ArrayList<>(fitting);
-		ranked.sort((a, b) -> Long.compareUnsigned(mix(name, key(a)), mix(name, key(b))));
-		for (HuntSpot spot : ranked.subList(0, Math.min(ranked.size(), FAVOURITES)))
+		for (HuntSpot spot : own(name, fitting, FAVOURITES))
 		{
 			if (crowd.applyAsInt(spot) < PhantomHuntersConfig.HUNTERS_PER_SPOT)
 			{
@@ -164,6 +162,14 @@ final class PhantomRegulars
 			}
 		}
 		return null;
+	}
+
+	/** @return его места среди этих: всегда одни и те же, пока он не перерос */
+	static List<HuntSpot> own(String name, List<HuntSpot> fitting, int count)
+	{
+		final List<HuntSpot> ranked = new ArrayList<>(fitting);
+		ranked.sort((a, b) -> Long.compareUnsigned(mix(name, key(a)), mix(name, key(b))));
+		return ranked.subList(0, Math.min(ranked.size(), count));
 	}
 
 	/**

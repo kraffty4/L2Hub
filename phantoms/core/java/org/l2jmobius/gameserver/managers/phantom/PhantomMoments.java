@@ -508,7 +508,13 @@ final class PhantomMoments
 
 	private long worth(int level)
 	{
-		return _testWorth > 0 ? _testWorth : Math.max(WORTH_MIN, (long) level * level * WORTH_FACTOR);
+		return _testWorth > 0 ? _testWorth : valuable(level);
+	}
+
+	/** @return с какой цены вещь на этом уровне ценная */
+	static long valuable(int level)
+	{
+		return Math.max(WORTH_MIN, (long) level * level * WORTH_FACTOR);
 	}
 
 	private void onItemAdd(Player player, Item item)
@@ -550,9 +556,9 @@ final class PhantomMoments
 		final String what = item.getName();
 		if (PhantomNear.getInstance().isLive(player))
 		{
-			// Живой подобрал сам, без дележа: кому вещь была нужна, может и обидеться ({@link PhantomQuarrels}). Друг и пати с дележом — только шутка.
+			// Досталось по очереди — не на что. Живой подобрал сам, без дележа: кому вещь была нужна, может и обидеться ({@link PhantomQuarrels}). Друг и пати с дележом — только шутка.
 			final Player hurt = hunters.get(Rnd.get(hunters.size()));
-			if (PhantomQuarrels.enabled() && (player.getParty().getDistributionType() == PartyDistributionType.FINDERS_KEEPERS) && !PhantomRelations.getInstance().isFriend(hurt, player) && (test || (Rnd.get(100) < (FIGHT_CHANCE / 2))))
+			if (PhantomQuarrels.enabled() && !PhantomPartyRules.dealt(player.getParty()) && (player.getParty().getDistributionType() == PartyDistributionType.FINDERS_KEEPERS) && !PhantomRelations.getInstance().isFriend(hurt, player) && (test || (Rnd.get(100) < (FIGHT_CHANCE / 2))))
 			{
 				_fightNext = now + gap();
 				LOGGER.info(getClass().getSimpleName() + ": " + hurt.getName() + " is hurt that " + player.getName() + " took " + what + ".");
@@ -629,7 +635,7 @@ final class PhantomMoments
 
 	private boolean canDeal(Player hunter)
 	{
-		return PhantomRelations.isHunter(hunter) && !PhantomNear.getInstance().isLive(hunter) && !holds(hunter) && !PhantomTrade.getInstance().holds(hunter) && free(hunter) && !busy(hunter);
+		return PhantomRelations.isHunter(hunter) && !PhantomNear.getInstance().isLive(hunter) && !holds(hunter) && !PhantomTrade.getInstance().holds(hunter) && free(hunter) && !busy(hunter) && !PhantomManager.getInstance().isSecret(hunter);
 	}
 
 	private void lookForScam(Collection<Player> hunters, long now)

@@ -314,7 +314,7 @@ final class PhantomClanTrials
 		final int id = candidate.getObjectId();
 		final Clan clan = ClanTable.getInstance().getClan(trial.clan());
 		// Имя — тоже: id распущенного клана Mobius после рестарта отдаёт новому.
-		if (!trial.name().equals(candidate.getName()) || (clan == null) || !clan.getName().equals(trial.clanName()) || !PhantomHunterClans.isHunterClan(clan))
+		if (!trial.name().equals(candidate.getName()) || (clan == null) || !clan.getName().equals(trial.clanName()) || !PhantomHunterClans.isHunterClan(clan) || PhantomClanFate.closing(clan))
 		{
 			settle(id, State.REFUSED, Reason.CLAN_GONE, now);
 			return;

@@ -237,6 +237,8 @@ def requirements(p: dict, sw: dict[str, dict]) -> dict[str, list[dict]]:
             rows.append(known[ref])
 
     for row in t["requires"]:
+        if any(condition(ref)["met"] for ref in row.get("or", ())):
+            continue
         for field in row["fields"]:
             for ref in row["needs"]:
                 need(field, ref)
@@ -409,17 +411,17 @@ def hunter_roster(p: dict) -> dict:
     """Только сохранённый XML, без JVM/БД: уникальные имена как в PhantomData.
 
     Это число записей, а не обещание онлайна: штатная загрузка ещё проверяет классы и экипировку.
-    Последняя запись того же имени заменяет предыдущую. Комментарии не считаются персонажами.
+    Последняя запись того же имени заменяет предыдущую. Комментарии не считаются персонажами, запас следующего поколения (reserve) — живущими.
     """
     source = catalog.server_dir(p) / "game" / "data" / "L2HubPhantoms.xml"
     try:
         root = ET.parse(source).getroot()
-        people = {row.get("name", "").lower(): row.get("kind", "companion")
+        people = {row.get("name", "").lower(): "reserve" if row.get("reserve") == "true" else row.get("kind", "companion")
                   for row in root.findall("phantom") if row.get("name")}
     except (OSError, ET.ParseError):
         return {"hunters": 0, "companions": 0, "templates": 0, "readable": False}
     return {"hunters": sum(kind == "hunter" for kind in people.values()),
-            "companions": sum(kind not in ("hunter", "reaper") for kind in people.values()),
+            "companions": sum(kind not in ("hunter", "reaper", "reserve") for kind in people.values()),
             "templates": len(people), "readable": True}
 
 

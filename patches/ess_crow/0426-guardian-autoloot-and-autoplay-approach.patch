@@ -1,0 +1,235 @@
+diff --git a/dist/game/data/stats/skills/49500-49599.xml b/dist/game/data/stats/skills/49500-49599.xml
+--- a/dist/game/data/stats/skills/49500-49599.xml
++++ b/dist/game/data/stats/skills/49500-49599.xml
+@@ -837,7 +837,7 @@
+ 	<skill id="49548" toLevel="1" name="Guardian's Gratitude: Auto-loot">
+ 		<!-- If the auto-loot function is active during the auto-hunt, your guardian collects dropped items. -->
+ 		<icon>icon.s_auto_pickup_high</icon>
+-		<operateType>A2</operateType>
++		<operateType>P</operateType>
+ 	</skill>
+ 	<skill id="49549" toLevel="1" name="Guardian's Dragon Weapon Effect">
+ 		<operateType>A1</operateType>
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java b/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/instance/Pet.java
+@@ -76,8 +76,10 @@
+ import org.l2jmobius.gameserver.geoengine.GeoEngine;
+ import org.l2jmobius.gameserver.handler.IItemHandler;
+ import org.l2jmobius.gameserver.handler.ItemHandler;
++import org.l2jmobius.gameserver.managers.CastleManager;
+ import org.l2jmobius.gameserver.managers.CursedWeaponsManager;
+ import org.l2jmobius.gameserver.managers.FortSiegeManager;
++import org.l2jmobius.gameserver.managers.SiegeGuardManager;
+ import org.l2jmobius.gameserver.managers.ItemManager;
+ import org.l2jmobius.gameserver.managers.ItemsOnGroundManager;
+ import org.l2jmobius.gameserver.mechanics.skill.AbnormalType;
+@@ -733,7 +735,7 @@
+ 			return;
+ 		}
+ 		
+-		final boolean follow = getFollowStatus();
++		final boolean follow = isOwnerFollowRequested();
+ 		SystemMessage smsg = null;
+ 		synchronized (target)
+ 		{
+@@ -888,11 +890,64 @@
+ 		}
+ 	}
+ 	
++	/** Страж выполняет начатый подбор, пока предмет остаётся в мире. */
++	public boolean isPickingUpItem()
++	{
++		if (!hasAI() || (getAI().getIntention() != Intention.PICK_UP))
++		{
++			return false;
++		}
++		final WorldObject target = getAI().getTarget();
++		return (target != null) && target.isItem() && target.isSpawned() && (target.getInstanceId() == getInstanceId());
++	}
++
++	/** Благодарность Стража: автоподбор. При наличии умения хозяин делегирует подбор стражу. */
++	public boolean tryAutoLoot()
++	{
++		final Player owner = getOwner();
++		if ((getKnownSkill(49548) == null) || (owner == null) || !owner.isAutoPlaying() || !owner.getAutoPlaySettings().doPickup()
++			|| !owner.isInventoryUnder90(false) || !isOwnerFollowRequested() || !isSpawned() || isAlikeDead() || owner.isAlikeDead()
++			|| isControlBlocked() || isUncontrollable() || isBetrayed() || isTeleporting() || owner.isTeleporting()
++			|| (getInstanceId() != owner.getInstanceId()) || !isInsideRadius3D(owner, 900))
++		{
++			return false;
++		}
++		if (isPickingUpItem() || isCastingNow() || isAttackingNow() || isDisabled() || isMovementDisabled() || (getAI().getIntention() == Intention.CAST))
++		{
++			return true;
++		}
++		// Ближний радиус автоохоты; страж не уходит за пределы группы.
++		final Item item = World.getNearestVisibleObjectInRange(this, Item.class, 600, drop ->
++		{
++			if (!drop.isSpawned() || (drop.getInstanceId() != getInstanceId()) || !owner.isInsideRadius3D(drop, 900)
++				|| GeneralConfig.IGNORED_AUTO_PICK_ITEMS.contains(drop.getId()) || CursedWeaponsManager.getInstance().isCursed(drop.getId())
++				|| FortSiegeManager.getInstance().isCombat(drop.getId()))
++			{
++				return false;
++			}
++			final var castle = CastleManager.getInstance().getCastle(drop);
++			if ((castle != null) && (SiegeGuardManager.getInstance().getSiegeGuardByItem(castle.getResidenceId(), drop.getId()) != null))
++			{
++				return false;
++			}
++			final int ownerId = drop.getOwnerId();
++			return ((ownerId == 0) || (ownerId == owner.getObjectId()) || owner.isInLooterParty(ownerId))
++				&& (!drop.isProtected() || (ownerId == owner.getObjectId())) && drop.getDropProtection().tryPickUp(this)
++				&& GeoEngine.getInstance().canMoveToTarget(getX(), getY(), getZ(), drop.getX(), drop.getY(), drop.getZ(), getInstanceWorld());
++		});
++		if (item != null)
++		{
++			getAI().setIntentionPickUp(item);
++		}
++		return true;
++	}
++
+ 	/** Автобой возобновляет потерянное после скилла следование, даже когда задача FOLLOW уже снята. */
+ 	public boolean recoverAutoFollow()
+ 	{
+ 		final Player owner = getOwner();
+-		return (owner != null) && owner.isAutoPlaying() && !isAttackingNow() && !isCastingNow() && !isFightingNearOwner() && catchUpToOwner(true);
++		return (owner != null) && owner.isAutoPlaying() && !isAttackingNow() && !isCastingNow() && !isFightingNearOwner()
++			&& !(isPickingUpItem() && isInsideRadius3D(owner, 900)) && catchUpToOwner(true);
+ 	}
+ 	
+ 	/**
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
+@@ -91,7 +91,9 @@
+ 				
+ 				// Следование стража не зависит от того, успел ли хозяин закончить свой каст.
+ 				final Pet guardian = player.getPet();
+-				final boolean recoveringGuardian = (guardian != null) && guardian.recoverAutoFollow();
++				final boolean guardianAutoLoot = (guardian != null) && guardian.tryAutoLoot();
++				final boolean guardianPickingUp = (guardian != null) && guardian.isPickingUpItem();
++				final boolean recoveringGuardian = (guardian != null) && !guardianPickingUp && guardian.recoverAutoFollow();
+ 				
+ 				if (player.isSitting() || player.isCastingNow() || (player.getQueuedSkill() != null))
+ 				{
+@@ -173,9 +175,9 @@
+ 							player.getAI().setIntentionActive();
+ 						}
+ 						
+-						// Pet Attack.
++						// Pet Attack. Возвращаясь к хозяину после своего умения, страж принимает приказ на ходу.
+ 						final Pet pet = player.getPet();
+-						if (!recoveringGuardian && (pet != null) && (player.isOfflinePlay() || player.getAutoUseSettings().getAutoActions().contains(PET_ATTACK_ACTION)) && pet.hasAI() && !pet.isMoving() && !pet.isDisabled() && (pet.getAI().getIntention() != Intention.ATTACK) && (pet.getAI().getIntention() != Intention.CAST) && creature.isAutoAttackable(player) && GeoEngine.getInstance().canSeeTarget(player, creature))
++						if (!recoveringGuardian && !guardianPickingUp && (pet != null) && (player.isOfflinePlay() || player.getAutoUseSettings().getAutoActions().contains(PET_ATTACK_ACTION)) && pet.hasAI() && (!pet.isMoving() || (pet.getAI().getIntention() == Intention.FOLLOW)) && !pet.isDisabled() && (pet.getAI().getIntention() != Intention.ATTACK) && (pet.getAI().getIntention() != Intention.CAST) && creature.isAutoAttackable(player) && GeoEngine.getInstance().canSeeTarget(player, creature))
+ 						{
+ 							pet.getAI().setIntentionAttack(creature);
+ 						}
+@@ -283,7 +285,7 @@
+ 				IDLE_COUNT.remove(player);
+ 				
+ 				// Pickup.
+-				if (player.getAutoPlaySettings().doPickup() && player.isInventoryUnder90(false))
++				if (!guardianAutoLoot && !guardianPickingUp && player.getAutoPlaySettings().doPickup() && player.isInventoryUnder90(false))
+ 				{
+ 					// First item we can act on: either reachable far (move to it) or reachable close + pickup-eligible.
+ 					final Item droppedItem = World.getFirstVisibleObjectInRange(player, Item.class, 200, item ->
+@@ -389,6 +391,11 @@
+ 						continue PLAY;
+ 					}
+ 					
++					// Начинаем обычную атаку в том же тике, в котором нашли цель.
++					if (player.hasAI() && !player.isAttackingNow() && !player.isCastingNow() && !player.isMoving() && !player.isDisabled() && creature.isAutoAttackable(player))
++					{
++						player.getAI().setIntentionAttack(creature);
++					}
+ 					player.sendPacket(ExAutoPlayDoMacro.STATIC_PACKET);
+ 				}
+ 			}
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/AutoUseTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/AutoUseTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/AutoUseTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/AutoUseTaskManager.java
+@@ -26,6 +26,7 @@
+ import java.util.concurrent.ConcurrentHashMap;
+ 
+ import org.l2jmobius.commons.threads.ThreadPool;
++import org.l2jmobius.gameserver.ai.Intention;
+ import org.l2jmobius.gameserver.config.GeneralConfig;
+ import org.l2jmobius.gameserver.data.holders.ActionDataHolder;
+ import org.l2jmobius.gameserver.data.xml.ActionData;
+@@ -269,7 +270,7 @@
+ 						}
+ 						
+ 						// Already casting.
+-						if (player.isCastingNow())
++						if (player.isCastingNow() || approachingCast(player, player.getTarget()))
+ 						{
+ 							break BUFFS;
+ 						}
+@@ -306,6 +307,10 @@
+ 							if ((skill == null) && player.hasPet())
+ 							{
+ 								pet = player.getPet();
++								if (((Pet) pet).isPickingUpItem())
++								{
++									continue BUFFS;
++								}
+ 								skill = ((Pet) pet).getSkillForUse(skillId.intValue());
+ 							}
+ 							
+@@ -371,7 +376,7 @@
+ 					SKILLS: for (int i = 0; i < count; i++)
+ 					{
+ 						// Already casting.
+-						if (player.isCastingNow())
++						if (player.isCastingNow() || approachingCast(player, player.getTarget()))
+ 						{
+ 							break SKILLS;
+ 						}
+@@ -411,16 +416,21 @@
+ 							if ((skill == null) && player.hasPet())
+ 							{
+ 								pet = player.getPet();
++								if (((Pet) pet).isPickingUpItem() || approachingCast(pet, target))
++								{
++									player.getAutoUseSettings().incrementSkillOrder();
++									continue SKILLS;
++								}
+ 								skill = ((Pet) pet).getSkillForUse(skillId);
+ 								if (skill == null)
+ 								{
+ 									skill = PetSkillData.getInstance().getKnownSkill(pet.asSummon(), skillId);
+ 								}
+ 								
+-								if (pet.isSkillDisabled(skill))
++								if ((skill != null) && pet.isSkillDisabled(skill))
+ 								{
+ 									player.getAutoUseSettings().incrementSkillOrder();
+-									break SKILLS;
++									continue SKILLS;
+ 								}
+ 							}
+ 							
+@@ -520,7 +530,7 @@
+ 								else
+ 								{
+ 									final Summon summon = player.getAnyServitor();
+-									if ((summon != null) && !summon.isAlikeDead())
++									if ((summon != null) && !summon.isAlikeDead() && (!(summon instanceof Pet guardian) || !guardian.isPickingUpItem()))
+ 									{
+ 										final Skill skill = summon.getKnownSkill(actionHolder.getOptionId());
+ 										if ((skill != null) && !canSummonCastSkill(player, summon, skill))
+@@ -594,6 +604,13 @@
+ 			return buffInfo == null;
+ 		}
+ 		
++		/** Не подменяем умение каждые 300 мс, пока ИИ уже идёт к той же цели для каста. */
++		private boolean approachingCast(Playable actor, WorldObject target)
++		{
++			return (target != null) && actor.isMoving() && actor.hasAI() && (actor.getAI().getIntention() == Intention.CAST)
++				&& (actor.getAI().getCastTarget() == target);
++		}
++
+ 		private boolean canUseMagic(Playable playable, WorldObject target, Skill skill)
+ 		{
+ 			if ((skill.getItemConsumeCount() > 0) && (playable.getInventory().getInventoryItemCount(skill.getItemConsumeId(), -1) < skill.getItemConsumeCount()))

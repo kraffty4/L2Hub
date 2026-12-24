@@ -124,10 +124,11 @@ def shot_info(data: bytes) -> tuple[str, str]:
 
 
 def send(kind: str, text: str, contact: str = "", chronicle: str = "", attach: bool = False, running: str | None = None,
-         shot: bytes | None = None) -> dict:
+         shot: bytes | None = None, pawns: bool = False) -> dict:
     """Отзыв автору. attach — собрать отчёт (как «Собрать отчёт») и приложить, если он не больше 8 МБ. shot — скриншот
     (png или jpg до 5 МБ). Приёмник до 0.5.223 поле screenshot не знает и молча его пропускает: тогда отзыв всё равно уходит,
-    а в ответе screenshot = "lost" — окно скажет, что скрин не дошёл."""
+    а в ответе screenshot = "lost" — окно скажет, что скрин не дошёл.
+    pawns — приложить проблемы пешек (pawntrouble.py): окно спросило, пользователь согласился. Без attach уходят только они."""
     text = (text or "").strip()
     if kind not in KINDS:
         raise ValueError(f"Нет вида отзыва {kind!r}")
@@ -141,8 +142,8 @@ def send(kind: str, text: str, contact: str = "", chronicle: str = "", attach: b
     if shot:
         mime, ext = shot_info(shot)
         payload["screenshot"] = {"name": f"screenshot.{ext}", "mime": mime, "data": base64.b64encode(shot).decode("ascii")}
-    if attach:
-        path = report.build(running)
+    if attach or pawns:
+        path = report.build(running, pawns=pawns, logs=attach)
         data = path.read_bytes()
         if len(data) > MAX_REPORT:
             raise ValueError(f"Отчёт {len(data) / 2**20:.1f} МБ — больше 8 МБ. Отправь без него, zip лежит в data\\reports ({path.name})")

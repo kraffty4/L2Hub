@@ -8,10 +8,11 @@ public final class X10Announcements
 {
 	public static String translate(String message)
 	{
-		if ("en".equals(L2HubWorldConfig.LANGUAGE)) { return message.replaceAll("You can register at Giran .*?Event Manager\\.", "Sign up in Alt+B → Events → PvP arenas."); }
+		if ("en".equals(L2HubWorldConfig.LANGUAGE)) { return message.replace("Take a pawn's place.", "Take a pawn's place: Alt+B → Events → PvP arenas.").replaceAll("You can register at Giran .*?Event Manager\\.", "Sign up in Alt+B → Events → PvP arenas."); }
 		return message.replace(" Event:", ":")
 			.replace("Registration opened for ", "Запись открыта на ").replace(" minutes.", " мин.")
 			.replaceAll("You can register at Giran .*?Event Manager\\.", "Запись: Alt+B → Ивенты → PvP-арены.")
+			.replace("The fight is on. Late? Take a pawn's place.", "Бой начался. Опоздал? Займи место пешки: Alt+B → Ивенты → PvP-арены.")
 			.replace("Event was canceled, not enough participants.", "Событие отменено: мало участников.")
 			.replace("Event was canceled.", "Событие отменено.");
 	}

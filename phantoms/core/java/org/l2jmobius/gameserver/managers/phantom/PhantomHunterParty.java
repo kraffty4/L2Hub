@@ -28,7 +28,8 @@ import org.l2jmobius.gameserver.managers.phantom.PhantomCompanionManager.Mode;
  * Пати до {@link PhantomHuntersConfig#HUNTER_PARTY_MAX} охотников; живёт {@link PhantomHuntersConfig#HUNTER_PARTY_MINUTES} минут, распускается раньше, если лидер ушёл с кача
  * (город, лавка, смерть, «лфм» живого игрока) или остался один. Отпущенные идут качаться ногами на ближайший спот, как после пати с живым.
  * «Качались вместе» засчитывается и между охотниками — так незнакомцы со временем становятся друзьями.<br>
- * Хилер нарасхват ({@link PhantomHuntersConfig#HUNTER_PARTY_CHANCE_HEALER}, раздел 4.117): шанс выше, зовут его первым, пати он не ведёт, а один и без соседей сам вступает к свободному охотнику своего уровня, где бы тот ни качался.
+ * Хилер нарасхват ({@link PhantomHuntersConfig#HUNTER_PARTY_CHANCE_HEALER}, раздел 4.117): шанс выше, зовут его первым, пати он не ведёт, а один и без соседей сам вступает к свободному охотнику своего уровня, где бы тот ни качался.<br>
+ * Саппорт (пп, свс, бд, шаман) там, где бесплатных бафов нет, нужен так же, как хилер; где есть — зовут его последним, и ходит он бойцом. Второго певца, танцора, шамана и профета в пати не берут ({@link PhantomRoles#seat}).
  */
 public class PhantomHunterParty
 {
@@ -50,9 +51,17 @@ public class PhantomHunterParty
 
 	private static class Group
 	{
-		final long until;
+		volatile long until;
 		/** Вечер консты ({@link PhantomConsta}): чужих не зовёт, живёт до конца вечера. */
 		final boolean consta;
+		/** В пати живой, а ведёт пешка ({@link PhantomPartyLead}). */
+		volatile boolean guest;
+		/** Пачка патилидера ({@link PhantomPackLeader}): собрана по ролям, случайных не добирает. */
+		volatile boolean pack;
+		/** Поход уже засчитан вайпом ({@link PhantomPackFame}). */
+		volatile boolean judged;
+		/** Пачка вылазки ({@link PhantomSorties}): предела патилидеров не занимает. */
+		volatile boolean war;
 		final Set<Integer> members = ConcurrentHashMap.newKeySet();
 
 		Group(long until, boolean consta)
@@ -98,8 +107,8 @@ public class PhantomHunterParty
 		});
 
 		// В консте бывают и живые: один на один с живым — тоже пати.
-		final boolean alone = !leader.isInParty() || (group.consta ? leader.getParty().getMemberCount() < 2 : group.members.isEmpty());
-		final String reason = group.consta && !PhantomConsta.enabled() ? "консты выключены" : !group.consta && !PhantomHuntersConfig.HUNTER_PARTIES ? "пати пешек выключены" : leader.isDead() ? "лидер погиб" : !hunting ? "лидер ушёл с кача" : alone ? "остался один" : now >= group.until ? "время вышло" : null;
+		final boolean alone = !leader.isInParty() || (group.consta || group.guest ? leader.getParty().getMemberCount() < 2 : group.members.isEmpty());
+		final String reason = group.consta && !PhantomConsta.enabled() ? "консты выключены" : !group.consta && !group.guest && !PhantomHuntersConfig.HUNTER_PARTIES ? "пати пешек выключены" : leader.isDead() && !(group.guest && PhantomPartyLead.leads(leader)) ? "лидер погиб" : !hunting ? "лидер ушёл с кача" : alone ? "остался один" : now >= group.until ? "время вышло" : null;
 		if (reason != null)
 		{
 			disband(leader, group, reason, now);
@@ -121,6 +130,10 @@ public class PhantomHunterParty
 			return false;
 		}
 		_nextLook.put(id, now + LOOK_GAP + Rnd.get(10000));
+		if (!hunter.isDead() && (now >= _restUntil.getOrDefault(id, 0L)) && (PhantomHunterManager.getInstance().mood(hunter) != PhantomMood.TIRED) && PhantomPackLeader.gather(hunter, now))
+		{
+			return false;
+		}
 
 		final Group group = _groups.get(id);
 		if (hunter.isDead() || (now < _restUntil.getOrDefault(id, 0L)) || ((group == null) ? hunter.isInParty() : !hasRoom(hunter)))
@@ -133,17 +146,22 @@ public class PhantomHunterParty
 		}
 
 		final boolean priority = PhantomHuntersConfig.HUNTER_PARTY_CHANCE_HEALER > 0;
-		final boolean loneHealer = priority && (group == null) && isHealer(hunter);
-		final boolean wantsHealer = priority && !hasHealer(hunter);
+		final boolean loneSupport = priority && (group == null) && support(hunter);
 
-		// Хилер — первым, пока своего нет; дальше соклановцы (раздел 4.50).
+		// Хилер и нужный саппорт — первыми, пока своего нет; дальше соклановцы (раздел 4.50); баффер, без которого обойдутся, — последним.
 		final List<Player> around = new ArrayList<>(World.getVisibleObjectsInRange(hunter, Player.class, RANGE));
-		around.sort(Comparator.comparingInt(other -> (wantsHealer && isHealer(other) ? 0 : 2) + (PhantomHunterClans.clanmates(hunter, other) ? 0 : 1)));
+		around.sort(Comparator.comparingInt(other -> (support(other) ? priority && !covered(hunter, other) ? 0 : 2 : PhantomRoles.buffSeat(other).isEmpty() ? 2 : 4) + (PhantomHunterClans.clanmates(hunter, other) ? 0 : 1)));
 		for (Player other : around)
 		{
-			// Хилер один идёт и к лидеру пати с местом, где своего хилера нет.
-			final boolean takesLeader = loneHealer && other.isInParty() && hasRoom(other) && !hasHealer(other);
-			if (!PhantomRelations.isHunter(other) || other.isDead() || other.isCursedWeaponEquipped() || (other.isInParty() && !takesLeader) || (loneHealer && isHealer(other)) || (Math.abs(other.getLevel() - hunter.getLevel()) > LEVEL_GAP) || (now < _restUntil.getOrDefault(other.getObjectId(), 0L)) || !PhantomHunterManager.getInstance().isHunting(other))
+			// Хилер один идёт и к лидеру пати с местом, где своего хилера нет; саппорт — так же.
+			final boolean takesLeader = loneSupport && other.isInParty() && hasRoom(other) && !covered(other, hunter);
+			if (!PhantomRelations.isHunter(other) || PhantomOutcast.child(other) || other.isDead() || other.isCursedWeaponEquipped() || (other.isInParty() && !takesLeader) || (loneSupport && support(other)) || (Math.abs(other.getLevel() - hunter.getLevel()) > LEVEL_GAP) || (now < _restUntil.getOrDefault(other.getObjectId(), 0L)) || !PhantomHunterManager.getInstance().isHunting(other) || PhantomEvents.getInstance().isBusy(other) || (PhantomRaid.getInstance().raidOf(other) != null))
+			{
+				continue;
+			}
+
+			// Второй певец, танцор, шаман или профет пати ничего не даст.
+			if (twins(hunter, other))
 			{
 				continue;
 			}
@@ -168,18 +186,18 @@ public class PhantomHunterParty
 			_pairNext.put(pair, now + PAIR_GAP);
 
 			final boolean friend = relations.isFriend(hunter, other) || relations.isFriend(other, hunter) || PhantomHunterClans.clanmates(hunter, other);
-			final boolean deal = healerDeal(hunter, other);
+			final boolean deal = supportDeal(hunter, other);
 			final double usual = friend ? PhantomHuntersConfig.HUNTER_PARTY_CHANCE_FRIEND : Math.min(100, PhantomHuntersConfig.HUNTER_PARTY_CHANCE * template.getSocial());
 			final double chance = deal ? Math.max(usual, PhantomHuntersConfig.HUNTER_PARTY_CHANCE_HEALER) : usual;
 			final boolean yes = Rnd.get(100.0) < chance;
-			LOGGER.info(getClass().getSimpleName() + ": " + hunter.getName() + " -> " + other.getName() + " (" + (deal ? "хилер" : friend ? "друг" : "бросок") + ", шанс " + String.format(Locale.ROOT, "%.0f", chance) + "%) — " + (yes ? "зовёт в пати." : "нет."));
+			LOGGER.info(getClass().getSimpleName() + ": " + hunter.getName() + " -> " + other.getName() + " (" + (deal ? "саппорт" : friend ? "друг" : "бросок") + ", шанс " + String.format(Locale.ROOT, "%.0f", chance) + "%) — " + (yes ? "зовёт в пати." : "нет."));
 			if (!yes)
 			{
 				return false;
 			}
 
-			// Хилер пати не ведёт: идёт к тому, кого нашёл, напарником и лечит.
-			if (loneHealer)
+			// Хилер и саппорт пати не ведут: идут к тому, кого нашли, напарниками, лечат и бафают.
+			if (loneSupport)
 			{
 				invite(other, hunter, _groups.get(other.getObjectId()), now);
 				return hunter.isInParty();
@@ -189,7 +207,7 @@ public class PhantomHunterParty
 		}
 
 		// Рядом звать некого: споты раздаются так, чтобы не толпились, и хилер сидел бы один.
-		if (loneHealer && (hunter.getLevel() >= HEALER_SEEK_LEVEL) && (now >= _nextSeek.getOrDefault(id, 0L)))
+		if (loneSupport && (hunter.getLevel() >= HEALER_SEEK_LEVEL) && (now >= _nextSeek.getOrDefault(id, 0L)))
 		{
 			_nextSeek.put(id, now + HEALER_SEEK_GAP);
 			return seek(hunter, now);
@@ -211,6 +229,16 @@ public class PhantomHunterParty
 		}
 	}
 
+	/** Ведущего зовёт клан или пачка своё сделала: пати расходится, с живым он прощается. */
+	void part(Player leader, String reason, long now)
+	{
+		final Group group = _groups.get(leader.getObjectId());
+		if (group != null)
+		{
+			disband(leader, group, reason, now);
+		}
+	}
+
 	/**
 	 * @param player охотник
 	 * @return он ведёт пати охотников
@@ -228,8 +256,8 @@ public class PhantomHunterParty
 	{
 		final Party party = leader.getParty();
 		final Group group = _groups.get(leader.getObjectId());
-		return (group != null) && !group.consta && (party != null) && party.isLeader(leader)
-			&& (party.getMemberCount() < PhantomHuntersConfig.HUNTER_PARTY_MAX) && (PhantomCompat.availablePartySlots(leader) > 0);
+		return (group != null) && !group.consta && !group.pack && (party != null) && party.isLeader(leader)
+			&& (party.getMembers().stream().filter(member -> !PhantomSecondWindow.isWindow(member.getName())).count() < PhantomHuntersConfig.HUNTER_PARTY_MAX) && (PhantomCompat.availablePartySlots(leader) > 0);
 	}
 
 	/**
@@ -259,6 +287,10 @@ public class PhantomHunterParty
 		{
 			return state;
 		}
+		if (twins(asker, other))
+		{
+			return "отказал: такой саппорт в пати уже есть";
+		}
 		final PhantomRelations relations = PhantomRelations.getInstance();
 		final long pair = pair(asker, other);
 		if (!force && (now < _pairNext.getOrDefault(pair, 0L)))
@@ -268,12 +300,12 @@ public class PhantomHunterParty
 		_pairNext.put(pair, now + PAIR_GAP);
 
 		final boolean friend = relations.isFriend(asker, other) || relations.isFriend(other, asker) || PhantomHunterClans.clanmates(asker, other);
-		final boolean deal = !force && healerDeal(asker, other);
+		final boolean deal = !force && supportDeal(asker, other);
 		final double usual = friend ? PhantomHuntersConfig.HUNTER_PARTY_CHANCE_FRIEND : Math.min(100, PhantomHuntersConfig.HUNTER_PARTY_CHANCE * otherTemplate.getSocial());
 		final double chance = deal ? Math.max(usual, PhantomHuntersConfig.HUNTER_PARTY_CHANCE_HEALER) : usual;
 		final boolean yes = force || (Rnd.get(100.0) < chance);
 		final Group theirs = _groups.get(other.getObjectId());
-		LOGGER.info(getClass().getSimpleName() + ": " + asker.getName() + " -> " + other.getName() + " по имени (" + (force ? "самопроверка" : deal ? "хилер" : friend ? "друг" : "бросок") + ", шанс " + String.format(Locale.ROOT, "%.0f", chance) + "%) — " + (yes ? (theirs != null ? "просится к нему." : "зовёт к себе.") : "отказ."));
+		LOGGER.info(getClass().getSimpleName() + ": " + asker.getName() + " -> " + other.getName() + " по имени (" + (force ? "самопроверка" : deal ? "саппорт" : friend ? "друг" : "бросок") + ", шанс " + String.format(Locale.ROOT, "%.0f", chance) + "%) — " + (yes ? (theirs != null ? "просится к нему." : "зовёт к себе.") : "отказ."));
 		if (!yes)
 		{
 			return "отказал";
@@ -283,7 +315,7 @@ public class PhantomHunterParty
 		{
 			invite(other, asker, theirs, now);
 		}
-		else if (deal && isHealer(asker) && !isLeader(asker))
+		else if (deal && support(asker) && !isLeader(asker))
 		{
 			invite(other, asker, null, now);
 		}
@@ -324,9 +356,9 @@ public class PhantomHunterParty
 	}
 
 	/**
-	 * Хилер один, и рядом звать некого: идёт к свободному охотнику своего уровня или к лидеру пати без хилера, где бы тот ни качался. Сначала клан, потом друзья, потом ближние.
+	 * Хилер или нужный саппорт один, и рядом звать некого: идёт к свободному охотнику своего уровня или к лидеру пати, где такого нет, где бы тот ни качался. Сначала клан, потом друзья, потом ближние.
 	 * Дальше {@code PHANTOM_CATCH_UP_RANGE} напарник телепортируется к лидеру сам.
-	 * @param healer хилер
+	 * @param healer хилер или саппорт
 	 * @param now текущее время
 	 * @return вступил в пати
 	 */
@@ -345,7 +377,7 @@ public class PhantomHunterParty
 		double bestScore = Double.MAX_VALUE;
 		for (Player other : World.getPlayers())
 		{
-			if ((other == healer) || !PhantomRelations.isHunter(other) || isHealer(other) || PhantomThanatos.is(other) || other.isCursedWeaponEquipped() || (Math.abs(other.getLevel() - healer.getLevel()) > LEVEL_GAP) || !manager.isHunting(other) || events.isBusy(other) || (raids.raidOf(other) != null) || (other.isInParty() && (!hasRoom(other) || hasHealer(other))) || PhantomCompat.atWar(healer.getClan(), other.getClan()) || (stateRefusal(healer, other, now) != null) || (now < _pairNext.getOrDefault(pair(healer, other), 0L)))
+			if ((other == healer) || !PhantomRelations.isHunter(other) || support(other) || PhantomManager.getInstance().isSecret(other) || other.isCursedWeaponEquipped() || (Math.abs(other.getLevel() - healer.getLevel()) > LEVEL_GAP) || !manager.isHunting(other) || events.isBusy(other) || (raids.raidOf(other) != null) || (other.isInParty() && (!hasRoom(other) || covered(other, healer))) || PhantomCompat.atWar(healer.getClan(), other.getClan()) || (stateRefusal(healer, other, now) != null) || (now < _pairNext.getOrDefault(pair(healer, other), 0L)))
 			{
 				continue;
 			}
@@ -365,7 +397,7 @@ public class PhantomHunterParty
 
 		_pairNext.put(pair(healer, best), now + PAIR_GAP);
 		final boolean yes = Rnd.get(100.0) < PhantomHuntersConfig.HUNTER_PARTY_CHANCE_HEALER;
-		LOGGER.info(getClass().getSimpleName() + ": " + healer.getName() + " -> " + best.getName() + " издалека (" + (int) healer.calculateDistance2D(best) + ", хилер, шанс " + PhantomHuntersConfig.HUNTER_PARTY_CHANCE_HEALER + "%) — " + (yes ? "идёт к нему в пати." : "нет."));
+		LOGGER.info(getClass().getSimpleName() + ": " + healer.getName() + " -> " + best.getName() + " издалека (" + (int) healer.calculateDistance2D(best) + ", саппорт, шанс " + PhantomHuntersConfig.HUNTER_PARTY_CHANCE_HEALER + "%) — " + (yes ? "идёт к нему в пати." : "нет."));
 		if (!yes)
 		{
 			return false;
@@ -377,24 +409,38 @@ public class PhantomHunterParty
 	/**
 	 * @param first один
 	 * @param second другой
-	 * @return один из них хилер, а в пати второго хилера нет: собираются с шансом {@link PhantomHuntersConfig#HUNTER_PARTY_CHANCE_HEALER}
+	 * @return один из них хилер или нужный саппорт, а в пати второго такого нет: собираются с шансом {@link PhantomHuntersConfig#HUNTER_PARTY_CHANCE_HEALER}
 	 */
-	private boolean healerDeal(Player first, Player second)
+	private boolean supportDeal(Player first, Player second)
 	{
 		if (PhantomHuntersConfig.HUNTER_PARTY_CHANCE_HEALER <= 0)
 		{
 			return false;
 		}
-		return isHealer(first) ? !hasHealer(second) : isHealer(second) && !hasHealer(first);
+		return support(first) ? !covered(second, first) : support(second) && !covered(first, second);
+	}
+
+	/** Его ждут в любой пати: хилер всегда, баффер — когда бесплатных бафов в мире нет. */
+	private static boolean support(Player player)
+	{
+		return isHealer(player) || (PhantomRoles.buffsNeeded() && !PhantomRoles.buffSeat(player).isEmpty());
+	}
+
+	/** Оба бафают одно и то же, или такой баффер уже ходит в пати одного из них. */
+	private boolean twins(Player first, Player second)
+	{
+		return (!PhantomRoles.buffSeat(first).isEmpty() && covered(second, first)) || (!PhantomRoles.buffSeat(second).isEmpty() && covered(first, second));
 	}
 
 	/**
 	 * @param leader охотник
-	 * @return хилер — он сам или кто-то из его пати охотников
+	 * @param who хилер или баффер
+	 * @return место саппорта ({@link PhantomRoles#seat}) занято: таким же — сам лидер или кто-то из его пати охотников
 	 */
-	private boolean hasHealer(Player leader)
+	private boolean covered(Player leader, Player who)
 	{
-		if (isHealer(leader))
+		final String seat = PhantomRoles.seat(who);
+		if (seat.equals(PhantomRoles.seat(leader)))
 		{
 			return true;
 		}
@@ -404,7 +450,7 @@ public class PhantomHunterParty
 			for (int id : group.members)
 			{
 				final Player member = World.getPlayer(id);
-				if ((member != null) && isHealer(member))
+				if ((member != null) && seat.equals(PhantomRoles.seat(member)))
 				{
 					return true;
 				}
@@ -421,7 +467,7 @@ public class PhantomHunterParty
 
 	private static long restAfter(Player player)
 	{
-		return (player != null) && (PhantomHuntersConfig.HUNTER_PARTY_CHANCE_HEALER > 0) && isHealer(player) ? HEALER_REST_AFTER : REST_AFTER;
+		return (player != null) && (PhantomHuntersConfig.HUNTER_PARTY_CHANCE_HEALER > 0) && support(player) ? HEALER_REST_AFTER : REST_AFTER;
 	}
 
 	private void invite(Player leader, Player member, Group existing, long now)
@@ -448,7 +494,7 @@ public class PhantomHunterParty
 
 		// После спора о добыче — только лут по кругу.
 		final boolean turn = PhantomQuarrels.getInstance().byTurn(leader, member);
-		PhantomCompanionManager.getInstance().onInvited(leader, member, turn ? PartyDistributionType.BY_TURN : null);
+		PhantomCompanionManager.getInstance().onInvited(leader, member, turn ? PartyDistributionType.BY_TURN : PartyDistributionType.RANDOM);
 		if (!member.isInParty() || (member.getParty() != leader.getParty()))
 		{
 			LOGGER.info(getClass().getSimpleName() + ": " + member.getName() + " не вступил в пати " + leader.getName() + ".");
@@ -505,6 +551,182 @@ public class PhantomHunterParty
 		}
 		invite(leader, member, group, until, true);
 		return member.isInParty() && (member.getParty() == leader.getParty());
+	}
+
+	/** Сколько ещё ходить пати этой ведущей пешки, мс; ведёт живой — сколько захочет. */
+	long left(Player leader, long now)
+	{
+		final Group group = leader == null ? null : _groups.get(leader.getObjectId());
+		return group == null ? Long.MAX_VALUE : Math.max(0, group.until - now);
+	}
+
+	/** Пачка в городе (раздел 4.242): срок похода стоит. Вечер консты — по часам, её не ждут. */
+	void pause(Player leader, long passed)
+	{
+		final Group group = _groups.get(leader.getObjectId());
+		if ((group != null) && !group.consta)
+		{
+			group.until += passed;
+		}
+	}
+
+	/** Ведёт пати, которой в город ходить вместе. У вылазки клана свой порядок. */
+	boolean staysTogether(Player leader)
+	{
+		final Group group = _groups.get(leader.getObjectId());
+		return (group != null) && !group.war;
+	}
+
+	/** Сколько пачек патилидеров сейчас в мире. */
+	int packs()
+	{
+		return (int) _groups.values().stream().filter(group -> group.pack && !group.war).count();
+	}
+
+	/** Пачка этого ведущего собрана на вылазку. */
+	void war(Player leader)
+	{
+		final Group group = _groups.get(leader.getObjectId());
+		if (group != null)
+		{
+			group.war = true;
+		}
+	}
+
+	/** Вылазка кончилась: дальше это обычная пати пешек, и место в ней снова открыто. */
+	void warOver(Player leader)
+	{
+		final Group group = _groups.get(leader.getObjectId());
+		if ((group != null) && group.war)
+		{
+			group.war = false;
+			group.pack = false;
+		}
+	}
+
+	/** Согласится ли он пойти с этим патилидером: друг почти всегда, чужой — по общительности. Враг, уставший и только что из пати — нет. */
+	boolean wouldJoin(Player leader, Player other, long now)
+	{
+		if ((stateRefusal(leader, other, now) != null) || other.isCursedWeaponEquipped() || PhantomThanatos.is(other))
+		{
+			return false;
+		}
+		final PhantomTemplate template = PhantomData.getInstance().getTemplate(other.getName());
+		return (template != null) && (Rnd.get(100.0) < (warmth(leader, other) < 2 ? PhantomHuntersConfig.HUNTER_PARTY_CHANCE_FRIEND : Math.min(90, 2 * PhantomHuntersConfig.HUNTER_PARTY_CHANCE * template.getSocial())) * PhantomPackFame.pull(leader));
+	}
+
+	/** 0 — друг, 1 — соклан, 2 — остальные. */
+	int warmth(Player leader, Player other)
+	{
+		final PhantomRelations relations = PhantomRelations.getInstance();
+		return relations.isFriend(leader, other) || relations.isFriend(other, leader) ? 0 : PhantomHunterClans.clanmates(leader, other) ? 1 : 2;
+	}
+
+	/** Патилидер зовёт свою пачку. @return вступил хоть кто-то, и пачка пошла */
+	boolean pack(Player leader, List<Integer> crew, long now)
+	{
+		final int[] minutes = PhantomHuntersConfig.HUNTER_PARTY_MINUTES;
+		final int hi = minutes.length > 1 ? Math.max(minutes[0], minutes[1]) : minutes.length > 0 ? minutes[0] : 40;
+		final long until = now + (Rnd.get(hi / 2, hi) * 60000L);
+		for (int id : crew)
+		{
+			final Player member = World.getPlayer(id);
+			if ((member != null) && !member.isInParty())
+			{
+				invite(leader, member, _groups.get(leader.getObjectId()), until, false);
+			}
+		}
+		final Group group = _groups.get(leader.getObjectId());
+		if ((group == null) || !leader.isInParty())
+		{
+			return false;
+		}
+		// Позванные отказались: вдвоём это не пачка, на тяжёлое место с ней не ходят.
+		if (leader.getParty().getMemberCount() < PhantomPackLeader.SMALLEST)
+		{
+			disband(leader, group, "пачка не собралась", now);
+			return false;
+		}
+		group.pack = true;
+		return true;
+	}
+
+	/** Живой вступил в пати к пешке, и ведёт она ({@link PhantomPartyLead}). Своих она зовёт дальше, как обычно. */
+	void guest(Player leader, long now)
+	{
+		final int[] minutes = PhantomHuntersConfig.HUNTER_PARTY_MINUTES;
+		final int hi = minutes.length > 1 ? Math.max(minutes[0], minutes[1]) : minutes.length > 0 ? minutes[0] : 40;
+		final Group group = _groups.computeIfAbsent(leader.getObjectId(), id -> new Group(now + (hi * 60000L), false));
+		group.guest = true;
+		PhantomHunterManager.getInstance().ledParty(leader);
+	}
+
+	/** Ведущая пешка отдала управление живому: пати больше не её, но и не распущена. */
+	void handedOver(Player leader)
+	{
+		_groups.remove(leader.getObjectId());
+		PhantomPackLeader.forget(leader);
+	}
+
+	/** Живых в пати больше нет: дальше это обычная пати пешек. */
+	void guestGone(Player leader)
+	{
+		final Group group = _groups.get(leader.getObjectId());
+		if (group != null)
+		{
+			group.guest = false;
+		}
+	}
+
+	/** Ведущий лёг, и его не подняли. */
+	void fell(Player leader, long now)
+	{
+		final Group group = _groups.get(leader.getObjectId());
+		if ((group != null) && group.pack)
+		{
+			fell(leader, group, now);
+		}
+	}
+
+	/** Убил игрок — пачку никто не заводил на гибель. */
+	private static void fell(Player leader, Group group, long now)
+	{
+		if (!group.judged && !PhantomHunterManager.getInstance().slainByPlayer(leader, now))
+		{
+			group.judged = true;
+			PhantomPackFame.ended(leader, false);
+		}
+	}
+
+	/** Пачка патилидера: из-за потерявшегося живого она не расходится. */
+	boolean goesOn(Player leader)
+	{
+		final Group group = _groups.get(leader.getObjectId());
+		return (group != null) && group.pack && PhantomPackCall.enabled();
+	}
+
+	/** Живой потерялся: ждали долго, дальше пешка идёт без него. */
+	void lostGuest(Player leader, long now)
+	{
+		final Group group = _groups.get(leader.getObjectId());
+		// Пачка патилидера из-за него не расходится: дальше идёт без него. Кто вступил позже, того ещё ждут.
+		if (goesOn(leader))
+		{
+			for (Player member : List.copyOf(leader.getParty().getMembers()))
+			{
+				if (PhantomCompanionManager.living(member) && PhantomPartyLead.overdue(leader, member))
+				{
+					PhantomCompanionManager.whisper(leader, member, "не дождались тебя, идём дальше. увидишь наш крик — ставь +");
+					member.leaveParty();
+				}
+			}
+			group.guest = leader.isInParty() && leader.getParty().getMembers().stream().anyMatch(PhantomCompanionManager::living);
+			return;
+		}
+		if (group != null)
+		{
+			disband(leader, group, "живой не вернулся", now);
+		}
 	}
 
 	/**
@@ -586,6 +808,20 @@ public class PhantomHunterParty
 	{
 		_groups.remove(leader.getObjectId());
 		_restUntil.put(leader.getObjectId(), now + restAfter(leader));
+		PhantomPackLeader.forget(leader);
+		// По имени патилидера (раздел 4.236) судят только о походе, который дошёл до конца или до его смерти: город и выход из мира ни о чём не говорят.
+		if (group.pack && leader.isDead())
+		{
+			fell(leader, group, now);
+		}
+		else if (group.pack && "время вышло".equals(reason))
+		{
+			PhantomPackFame.ended(leader, true);
+		}
+		if (group.guest)
+		{
+			PhantomPartyLead.farewell(leader, reason);
+		}
 
 		// Расстались по-хорошему (время вышло) — лидер прощается вслух, если рядом есть кому слышать (патч 0037).
 		final Player first = group.members.isEmpty() ? null : World.getPlayer(group.members.iterator().next());
@@ -608,6 +844,8 @@ public class PhantomHunterParty
 		}
 		if (leader.isInParty())
 		{
+			// Уходит лидер — сервер распускает всю пати: живых в ней больше одного, пусть остаются вместе.
+			PhantomPartyLead.leaveTo(leader);
 			leader.leaveParty();
 		}
 		LOGGER.info(getClass().getSimpleName() + ": пати " + leader.getName() + (names.isEmpty() ? "" : " с " + String.join(", ", names)) + " распущена: " + reason + ".");

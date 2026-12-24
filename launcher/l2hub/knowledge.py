@@ -39,6 +39,8 @@ ROLE_CLASSES = {
                "SHILLIEN_SAINT", "ORC_SHAMAN", "OVERLORD", "DOMINATOR", "WARCRYER", "DOOMCRYER"},
 }
 ROLE_RU = {"summoner": "саммонера", "tank": "танка", "dagger": "кинжальщика", "archer": "лучника", "healer": "хила", "mage": "мага", "fighter": "воина"}
+# В гайдах саппорты записаны в хилы, но сам себя пп или оверлорд хилом не назовёт.
+BUFFERS = {"PROPHET", "HIEROPHANT", "ORC_SHAMAN", "OVERLORD", "DOMINATOR", "WARCRYER", "DOOMCRYER"}
 # ЧаВо новичков (docs/MIND.md, «ЧаВо новичков»): ответы из базы (ключ faq, tools/hunter_faq/<id>.json), сверенные с датапаком.
 # Подбор по словам: редкие основы весят больше (idf), до трёх ближайших вопросов — какой из них про то, решает модель.
 FAQ_PICK = 3         # вопросов-кандидатов в запрос
@@ -338,7 +340,7 @@ class Knowledge:
         other = [brief(n, s) for t, n, s in picked if t == 1]
         parts = []
         if guided:
-            parts.append(f"игроки в гайдах советуют {ROLE_RU[role]} на {level} ур.: " + "; ".join(guided))
+            parts.append(f"игроки в гайдах советуют {'саппорта' if cls.upper() in BUFFERS else ROLE_RU[role]} на {level} ур.: " + "; ".join(guided))
         if other:
             parts.append(("ещё подходят по уровню: " if guided else f"на {level} ур. подходят: ") + "; ".join(other))
         return ("Если собеседник спрашивает, где качаться: " + ". ".join(parts)

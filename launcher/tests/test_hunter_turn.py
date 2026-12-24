@@ -17,8 +17,7 @@ def program():
     start = source.index("    public static void main(")
     end = source.index("\n}", start)
     return ((source[:start] + CASES + source[end:])
-            .replace("boolean isMoving(){return false;}", "boolean moving; boolean isMoving(){return moving;}")
-            .replace("void setIntentionMoveTo(Location l){}", "Location goal; void setIntentionMoveTo(Location l){goal=l;}")
+            .replace("void setIntentionMoveTo(Location l){moves++;}", "Location goal; void setIntentionMoveTo(Location l){goal=l;}")
             .replace("return !GeoEngine.wall", "Check.checks++; Check.line=points; return !GeoEngine.wall"))
 
 

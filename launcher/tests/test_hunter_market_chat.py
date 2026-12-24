@@ -37,13 +37,28 @@ def run_java(test, text):
         test.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
+def one_town(more=""):
+    """Рынок один, в Гиране: HunterMarketTowns выключен (раздел 4.240)."""
+    model = source("MarketTownModel")
+    return "\n" + model[model.index("final class PhantomMarketTownModel"):] + """
+class PhantomMarketTowns {
+    static boolean enabled(){return false;} static boolean several(){return false;} static long fare(Object buyer,Object shop){return 0;} static long ticket(Object buyer,Object shop){return 0;} static long far,more;static long grows(Object player,Object town,long ticket){return ticket>0?more:0;}
+    static PhantomMarketTownModel.Town of(Object o){return PhantomMarketTownModel.GIRAN;} static PhantomMarketTownModel.Town name(Object o){return PhantomMarketTownModel.GIRAN;}
+    static String names(boolean en){return en?"Giran":"Гиран";}
+    """ + more + "\n}\nclass PhantomFares{static boolean on;static boolean enabled(){return on;}}\n"
+
+
+# Площадь — как было: в мире, не в копии, не дальше радиуса и на её высоте.
+SQUARE = "static boolean square(WorldObject a){return a.isSpawned()&&(a.getInstanceId()==0)&&(Math.abs(a.getZ()-PhantomMarket.GIRAN_SQUARE.getZ())<250)&&(a.calculateDistance2D(PhantomMarket.GIRAN_SQUARE)<=PhantomMarket.MARKET_RANGE);}"
+
+
 def deals():
     """Настоящие PhantomMarketDeals и PhantomMarketPledges для сборки одним файлом."""
     model = source("MarketPledges")
     bridge = source("MarketDeals")
     model = re.sub(r"\bQuote\b", "PhantomMarketQuery.Quote", model[model.index("final class PhantomMarketPledges"):])
     bridge = re.sub(r"\bQuote\b", "PhantomMarketQuery.Quote", bridge[bridge.index("public final class PhantomMarketDeals"):])
-    return model + re.sub(r"(?<!\.)\b(Pledge|Change)\b", r"PhantomMarketPledges.\1", bridge).replace("public final class", "final class")
+    return model + re.sub(r"(?<!\.)\b(Pledge|Change)\b", r"PhantomMarketPledges.\1", bridge).replace("public final class", "final class") + "\nclass PhantomRequests{static void hint(Player p){}}\n"
 
 
 class MarketChatTest(unittest.TestCase):
@@ -62,7 +77,7 @@ class MarketChatTest(unittest.TestCase):
         # Отложенные ответы выполняются вручную. Между выбором и ответом меняем прилавок.
         run_java(self, MARKET.replace("// NPC", method("Stores", "static void quotes("))
                  + query[query.index("record PhantomMarketQuery("):]
-                 + chat[chat.index("final class PhantomMarketChat"):].replace("Quote", "PhantomMarketQuery.Quote") + deals())
+                 + chat[chat.index("final class PhantomMarketChat"):].replace("Quote", "PhantomMarketQuery.Quote") + deals() + one_town(SQUARE))
 
     def test_wallet(self):
         wallet = source("Wallet")
@@ -77,7 +92,8 @@ class MarketChatTest(unittest.TestCase):
                  .replace("// MARKET", method("Market", "static Offer findGear("))
                  + sets[sets.index("final class PhantomArmorSets"):]
                  + wallet[wallet.index("final class PhantomWallet"):].replace("Want", "PhantomHunterOutfit.Want")
-                 .replace("gearPhantomHunterOutfit.Want", "gearWant"))
+                 .replace("gearPhantomHunterOutfit.Want", "gearWant")
+                 + one_town().replace("ticket(Object buyer,Object shop){return 0;}", "ticket(Player buyer,Player shop){return buyer.calculateDistance2D(shop)>PhantomHunterManager.MARKET_WALK?PhantomHunterOutfit.travelReserve(buyer):0;}"))
 
 
 MARKET = r"""
@@ -164,6 +180,7 @@ class ThreadPool {
 class World {
     static List<WorldObject> objects=new ArrayList<>();
     static Player getPlayer(int id){return findObject(id) instanceof Player p?p:null;}
+    static List<Player> getPlayers(){return objects.stream().filter(Player.class::isInstance).map(Player.class::cast).toList();}
     static WorldObject findObject(int id){return objects.stream().filter(x->x.id==id).findFirst().orElse(null);}
     static <T> List<T> getVisibleObjectsInRange(Player p,Class<T> type,int d){
         return objects.stream().filter(type::isInstance).map(type::cast).toList();
@@ -234,6 +251,7 @@ class PhantomStores {
     static class Store {boolean buying; List<Good> goods=new ArrayList<>(List.of(new Good())); void refresh(long now){}}
     static boolean isStore(int id){return STORES.containsKey(id);}
     // NPC
+    static List<Npc> keepers(){return World.objects.stream().filter(o->o instanceof Npc n&&STORES.containsKey(n.id)).map(o->(Npc)o).toList();}
 }
 class PhantomSpeech {static boolean en;static boolean en(){return en;}}
 class PhantomCompanionManager {static void whisper(Player h,Player p,String line){p.lines.add(line);}}

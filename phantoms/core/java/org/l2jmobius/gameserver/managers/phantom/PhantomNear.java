@@ -231,6 +231,29 @@ final class PhantomNear
 	}
 
 	/**
+	 * @return за персонажем кто-то играет: не фантом и не лавка вышедшего из игры; невидимый GM — тоже
+	 */
+	static boolean isHuman(Player player)
+	{
+		return (player != null) && !PhantomManager.getInstance().isPhantom(player) && (player.getClient() != null) && !player.getClient().isDetached();
+	}
+
+	/**
+	 * @return эту точку общего мира видит игрок: он ближе {@code range}
+	 */
+	static boolean watched(Location at, int range)
+	{
+		for (Player player : World.getPlayers())
+		{
+			if (player.isInsideRadius3D(at, range) && (player.getInstanceId() == 0) && isHuman(player))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Живые рядом с охотником, как их видит фокус ({@link PhantomFocus}): в одной пати, говорил с ним или в {@link PhantomFocus#NEAR_RANGE} и в прямой видимости.
 	 * @return ближние первыми, не больше {@value #MAX_PLAYERS}
 	 */
@@ -322,7 +345,7 @@ final class PhantomNear
 		final List<Monster> result = new ArrayList<>();
 		for (Monster monster : World.getVisibleObjectsInRange(player, Monster.class, AGGRO_RANGE))
 		{
-			if (!monster.isDead() && (monster.getTarget() == player) && monster.isInCombat())
+			if (!monster.isDead() && (PhantomHunterOutfit.victimOf(monster) == player) && monster.isInCombat())
 			{
 				result.add(monster);
 			}

@@ -21,8 +21,8 @@ import org.w3c.dom.NodeList;
  * Таблицу пишет {@code tools/fake_players.py}, и имя в ней — постоянный ключ пешки. Набор (docs/POPULATION.md) даёт ключу другое имя:
  * лаунчер перед стартом гейма кладёт {@code data/L2HubPopulation.xml} и в базе переименовывает уже существующих персонажей пешек
  * (launcher/l2hub/population.py), поэтому уровни, вещи, кланы и отношения остаются при пешке. Сервер только читает файл:
- * нет файла — таблица как есть. Переименовываются охотники ({@code kind="hunter"}); напарники и личная пачка — по-прежнему
- * {@link PersonalCompanionNames}.
+ * нет файла — таблица как есть. Напарникам имя из набора достаётся только до первого призыва и пока игрок не назвал их сам (решает лаунчер,
+ * строки {@code companion}); дальше их имена ведёт {@link PersonalCompanionNames}.
  * <p>
  * Тело ({@code like}, {@code female}, {@code startLevel}) лаунчер пишет только тем, кого в мире ещё не было, и повторяет, пока персонаж жив:
  * класс таблицы и класс персонажа не расходятся. {@code like} берёт у другой пешки таблицы класс, роль, вещи по грейдам и дом.
@@ -86,6 +86,7 @@ public final class PhantomPopulation
 		}
 
 		final Map<String, Entry> entries = new HashMap<>();
+		final Map<String, Entry> companions = new HashMap<>();
 		final String pack;
 		try
 		{
@@ -97,6 +98,12 @@ public final class PhantomPopulation
 				final Element row = (Element) rows.item(i);
 				entries.putIfAbsent(row.getAttribute("key"), new Entry(row.getAttribute("name").strip(), row.getAttribute("aliases").strip(), row.getAttribute("like").strip(), row.getAttribute("female").strip(), row.getAttribute("startLevel").strip()));
 			}
+			final NodeList mates = overlay.getDocumentElement().getElementsByTagName("companion");
+			for (int i = 0; i < mates.getLength(); i++)
+			{
+				final Element row = (Element) mates.item(i);
+				companions.putIfAbsent(row.getAttribute("profile").strip(), new Entry(row.getAttribute("name").strip(), row.getAttribute("aliases").strip()));
+			}
 		}
 		catch (Exception e)
 		{
@@ -104,10 +111,51 @@ public final class PhantomPopulation
 			return;
 		}
 
+		applyCompanions(document, companions);
 		final int bodies = applyBodies(document, entries); // до имён: like — ключ таблицы
 		_renamed = apply(document, entries);
 		_pack = pack;
 		LOGGER.info("PhantomPopulation: pack " + (pack.isEmpty() ? "?" : pack) + ", renamed " + _renamed + " of " + entries.size() + " pawns" + (bodies > 0 ? ", own bodies " + bodies : "") + ".");
+	}
+
+	/**
+	 * Напарники с ключом {@code profile}: имя набора вместо исходного, а исходное — в прежние ({@code legacyNames}), чтобы персонаж под ним нашёлся.
+	 * Своё имя из PersonalCompanionNames.ini главнее: его ставит {@link PersonalCompanionNames} следом.
+	 * @param companions ключ профиля → имя и прозвища
+	 * @return сколько узлов переименовано
+	 */
+	static int applyCompanions(Document document, Map<String, Entry> companions)
+	{
+		final NodeList nodes = document.getElementsByTagName("phantom");
+		final Set<String> taken = new HashSet<>();
+		for (int i = 0; i < nodes.getLength(); i++)
+		{
+			taken.add(((Element) nodes.item(i)).getAttribute("name").toLowerCase(Locale.ROOT));
+		}
+		int renamed = 0;
+		for (int i = 0; i < nodes.getLength(); i++)
+		{
+			final Element node = (Element) nodes.item(i);
+			final String key = node.getAttribute("name");
+			final Entry entry = node.getAttribute("profile").isEmpty() ? null : companions.get(node.getAttribute("profile"));
+			if ((entry == null) || entry.name().equals(key))
+			{
+				continue;
+			}
+			if (!validName(entry.name()) || !taken.add(entry.name().toLowerCase(Locale.ROOT)))
+			{
+				LOGGER.warning("PhantomPopulation: companion " + key + ": name \"" + entry.name() + "\" is not valid or already taken, skipped.");
+				continue;
+			}
+			node.setAttribute("name", entry.name());
+			node.setAttribute("legacyNames", node.getAttribute("legacyNames").isBlank() ? key : node.getAttribute("legacyNames") + ";" + key);
+			if (!entry.aliases().isEmpty())
+			{
+				node.setAttribute("aliases", node.getAttribute("aliases").isBlank() ? entry.aliases() : node.getAttribute("aliases") + ";" + entry.aliases());
+			}
+			renamed++;
+		}
+		return renamed;
 	}
 
 	private static final String[] BODY =

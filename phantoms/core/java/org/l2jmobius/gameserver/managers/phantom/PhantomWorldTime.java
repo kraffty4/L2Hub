@@ -200,6 +200,12 @@ public final class PhantomWorldTime
 		return (PhantomDayCycle.day(now()) - PhantomDayCycle.day(_clock.born())) + 1;
 	}
 
+	/** @return день мира, с первого; 0 — часов ещё нет */
+	static int today()
+	{
+		return getInstance()._clock == null ? 0 : (int) getInstance().day();
+	}
+
 	private static String pace()
 	{
 		return tempo() == 0 ? "paused" : "tempo " + tempo() + " %";

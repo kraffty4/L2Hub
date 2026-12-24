@@ -9,6 +9,8 @@ final class X10EventSchedule
 {
 	record Spec(boolean enabled, int intervalMinutes, int delayMinutes, int durationMinutes) { }
 	record Slot(Kind kind, long seconds) { }
+	/** Формата в настройках нет — его и в очереди нет. */
+	private static final Spec OFF = new Spec(false, 5, 1, 1);
 	private final Map<Kind, Spec> specs;
 	private final EnumMap<Kind, Long> due = new EnumMap<>(Kind.class);
 	private final long gap;
@@ -18,14 +20,18 @@ final class X10EventSchedule
 
 	X10EventSchedule(Map<Kind, Spec> specs, int gapMinutes, int registrationMinutes, long now, String saved)
 	{
-		this.specs = Map.copyOf(specs);
+		final Map<Kind, Spec> all = new EnumMap<>(specs);
+		for (Kind kind : Kind.values()) { all.putIfAbsent(kind, OFF); }
+		specs = all;
+		this.specs = Map.copyOf(all);
 		gap = gapMinutes * 60L;
 		registration = registrationMinutes * 60L;
 		for (Kind kind : Kind.values()) { due.put(kind, now + Math.max(registration, specs.get(kind).delayMinutes * 60L)); }
 		try
 		{
 			final String[] fields = saved.split("\\|");
-			if (fields.length == 6 && fields[0].equals("1"))
+			// Строка прежних версий короче на новые форматы: их отсчёт начнётся сейчас, остальные продолжат свой.
+			if (fields.length >= 6 && fields.length <= Kind.values().length + 3 && fields[0].equals("1"))
 			{
 				final long previousStart = Long.parseLong(fields[1]);
 				final long previousNotBefore = Long.parseLong(fields[2]);
@@ -35,6 +41,7 @@ final class X10EventSchedule
 					notBefore = previousNotBefore;
 					for (Kind kind : Kind.values())
 					{
+						if (kind.ordinal() + 3 >= fields.length) { continue; }
 						final String[] row = fields[kind.ordinal() + 3].split(",");
 						final Spec spec = specs.get(kind);
 						if (row.length == 4 && Boolean.parseBoolean(row[0]) == spec.enabled && Integer.parseInt(row[1]) == spec.intervalMinutes && Integer.parseInt(row[2]) == spec.delayMinutes)

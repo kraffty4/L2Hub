@@ -1,0 +1,51 @@
+diff --git a/java/org/l2jmobius/gameserver/data/xml/SkillData.java b/java/org/l2jmobius/gameserver/data/xml/SkillData.java
+--- a/java/org/l2jmobius/gameserver/data/xml/SkillData.java
++++ b/java/org/l2jmobius/gameserver/data/xml/SkillData.java
+@@ -1339,9 +1339,14 @@
+ 	 * @param subLevel The sub-level of the skill.
+ 	 * @return The {@link Skill} object if found, or null if not found.
+ 	 */
++	public Skill getSkillExact(int skillId, int level, int subLevel)
++	{
++		return _skillsByHash.get(getSkillHashCode(skillId, level, subLevel));
++	}
++	
+ 	public Skill getSkill(int skillId, int level, int subLevel)
+ 	{
+-		final Skill result = _skillsByHash.get(getSkillHashCode(skillId, level, subLevel));
++		final Skill result = getSkillExact(skillId, level, subLevel);
+ 		if (result != null)
+ 		{
+ 			return result;
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Creature.java b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Creature.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
+@@ -4789,7 +4789,11 @@
+ 			final Skill existingSkill = _skills.get(newSkill.getId());
+ 			if ((existingSkill != null) && (existingSkill.getSubLevel() > 0) && (newSkill.getSubLevel() == 0) && (existingSkill.getLevel() < newSkill.getLevel()))
+ 			{
+-				newSkill = SkillData.getInstance().getSkill(newSkill.getId(), newSkill.getLevel(), existingSkill.getSubLevel());
++				final Skill enchanted = SkillData.getInstance().getSkillExact(newSkill.getId(), newSkill.getLevel(), existingSkill.getSubLevel());
++				if (enchanted != null)
++				{
++					newSkill = enchanted;
++				}
+ 			}
+ 			
+ 			// Replace oldSkill by newSkill or Add the newSkill.
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -3339,7 +3339,11 @@
+ 			final int skillLevel = skill.getLevel();
+ 			if ((oldSkill != null) && (oldSkill.getSubLevel() > 0) && (skill.getSubLevel() == 0) && (oldSkill.getLevel() < skillLevel))
+ 			{
+-				skill = SkillData.getInstance().getSkill(skillId, skillLevel, oldSkill.getSubLevel());
++				final Skill enchanted = SkillData.getInstance().getSkillExact(skillId, skillLevel, oldSkill.getSubLevel());
++				if (enchanted != null)
++				{
++					skill = enchanted;
++				}
+ 			}
+ 			
+ 			addSkill(skill, false);

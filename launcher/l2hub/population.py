@@ -10,6 +10,8 @@
   2. переносит на новые имена то, что сервер и мозги хранят по имени: переменные мира и память мозгов;
   3. кладёт серверу data/L2HubPopulation.xml (имена и прозвища, читает PhantomPopulation.java) и
      data/L2HubPopulationPersonas.json (характеры, читает brain.py).
+Напарники (раздел companions набора, ключ — profile из таблицы) имя набора получают только до первого призыва и пока игрок не назвал их сам
+в PersonalCompanionNames.ini: созданный остаётся под тем именем, с которым создан.
 Тело — раса, класс, пол, стартовый уровень и вещи — набор даёт только пешке, которой в мире ещё нет: какое она получила, помнит таблица
 l2hub_population_body, и дальше оно с ней, какой бы набор ни выбрали. Уже созданные пешки набор не переделывает.
 Гейм в это время выключен; запущен — ничего не делается. Сбой не срывает запуск: мир стартует с прежним набором.
@@ -38,9 +40,9 @@ NAME_RE = re.compile(r"[A-Za-z][A-Za-z0-9]{2,15}")
 ID_RE = re.compile(r"[a-z][a-z0-9_-]{1,31}")
 YO, YE = chr(0x451), chr(0x435)  # «ё» и «е»: прозвища сверяются без «ё», как в PhantomTemplate
 ALIAS_RE = re.compile(f"[a-z{chr(0x430)}-{chr(0x44F)}{YO}0-9]{{2,16}}")  # латиница, кириллица, цифры
-# Переменные мира с именем пешки в ключе (PhantomAbsence, PhantomLifecycle) и списки имён в значении.
+# Переменные мира с именем пешки в ключе (PhantomAbsence, PhantomLifecycle, PhantomSecondWindow, PhantomMeetings) и списки имён в значении.
 PERSON_VAR = "L2HubPerson_"  # PhantomPersonModel.encode: «номер:второй герой:…»
-NAME_VARS = ("L2HubAbsenceAway_", "L2HubAbsenceSaid_", "L2HubAbsenceTwin_", "L2HubAbsenceBack_", "L2HubLife_", PERSON_VAR)
+NAME_VARS = ("L2HubAbsenceAway_", "L2HubAbsenceSaid_", "L2HubAbsenceTwin_", "L2HubAbsenceBack_", "L2HubLife_", "L2HubWindow_", "L2HubMeet_", PERSON_VAR)
 ACTIVE_VAR, TWINKS_VAR = "L2HubPhantomsActive", "L2HubTwinks"
 TWINK_SUFFIXES = ("Shop", "Sell", "Trade", "Tw", "Alt", "Mule")  # PhantomTwinks.NAME_SUFFIXES
 BRAIN_TABLES = ("lines", "summaries", "journal", "lessons", "forgotten")
@@ -48,6 +50,9 @@ PERSONA_FIELDS = ("traits", "style", "bio")
 BODY_FIELDS = {"like": str, "female": bool, "startLevel": int}
 # Стартовые классы, у которых пол выбирают. У камаэля и рас Essence пол задан классом, менять его нельзя.
 FREE_SEX = {"0", "10", "18", "25", "31", "38", "44", "49", "53"}
+COMPANION_NAMES = "PersonalCompanionNames.ini"  # свои имена напарников: ключ профиля = имя
+COMPANION_IDS = "L2HubPersonalCompanions.properties"  # созданные напарники: <ключ профиля>.id и .name (PersonalCompanionNames)
+COMPANION_COPIES = "L2HubPersonalNameAssignments.properties"  # имена копий напарников: <ключ профиля>.<номер> = имя (PersonalNamePool)
 MAX_START = 80  # выше таблица пешек старожилов не заводит
 
 
@@ -69,8 +74,17 @@ def load_pack(path: Path) -> dict:
     pack_id = str(raw.get("id") or path.stem).strip().lower()
     if not ID_RE.fullmatch(pack_id) or pack_id in (AUTO, DEFAULT):
         raise PackError(f"имя набора {pack_id!r}: латиница, цифры, - и _, с буквы, не auto и не default")
+    pawns = _rows(raw["pawns"], BODY_FIELDS)
+    title = raw.get("title")
+    return {"id": pack_id, "title": title if isinstance(title, dict) else {"ru": str(title or pack_id), "en": str(title or pack_id)},
+            "language": str(raw.get("language") or ""), "pawns": pawns,
+            "companions": _rows(raw["companions"], {}) if isinstance(raw.get("companions"), dict) else {}, "path": path}
+
+
+def _rows(section: dict, bodies: dict) -> dict:
+    """Строки набора: ключ → имя, прозвища, характер и (bodies) тело."""
     pawns = {}
-    for key, row in raw["pawns"].items():
+    for key, row in section.items():
         if isinstance(row, str):
             row = {"name": row}
         if not isinstance(row, dict) or not isinstance(row.get("name", key), str):
@@ -79,13 +93,11 @@ def load_pack(path: Path) -> dict:
         for field in PERSONA_FIELDS:
             if isinstance(row.get(field), str) and row[field].strip():
                 entry[field] = row[field].strip()
-        body = {field: row[field] for field in BODY_FIELDS if row.get(field) is not None}
+        body = {field: row[field] for field in bodies if row.get(field) is not None}
         if body:
             entry["body"] = body
         pawns[str(key)] = entry
-    title = raw.get("title")
-    return {"id": pack_id, "title": title if isinstance(title, dict) else {"ru": str(title or pack_id), "en": str(title or pack_id)},
-            "language": str(raw.get("language") or ""), "pawns": pawns, "path": path}
+    return pawns
 
 
 def _aliases(value) -> str:
@@ -201,6 +213,46 @@ def plan_names(nodes: list[dict], pawns: dict) -> tuple[dict, list[str]]:
     return names, problems
 
 
+def _properties(path: Path) -> dict:
+    """Плоский файл «ключ = значение» (ini имён напарников, properties сервера)."""
+    try:
+        text = path.read_text(encoding="utf-8-sig", errors="replace")
+    except OSError:
+        return {}
+    pairs = (line.split("=", 1) for line in text.splitlines() if "=" in line and not line.lstrip().startswith(("#", "!", ";")))
+    return {key.strip().lower(): value.strip() for key, value in pairs}
+
+
+def plan_companions(nodes: list[dict], wanted: dict, known: list, named: dict, stored: dict, made: set, taken: set,
+                    pawns: set = frozenset()) -> dict:
+    """Имена набора напарникам: {profile: {"key": имя таблицы, "name", "aliases", характер}}. wanted — раздел companions действующего набора;
+    known — разделы companions всех наборов; named — свои имена игрока (PersonalCompanionNames.ini); stored — файл созданных напарников;
+    made — имена персонажей аккаунта фантомов (строчными); taken — занятые имена таблицы и пешек (строчными); pawns — имена пешек во всех
+    наборах (строчными): персонаж с таким именем может быть пешкой, которой в мире сейчас нет, и напарнику его имя не даём.
+
+    Игрок назвал сам — не трогаем. Напарник уже создан — остаётся при своём: имя из набора держим строкой, пока оно за ним, иначе исходное."""
+    result, taken = {}, set(taken)
+    for n in nodes:
+        profile = n["profile"].strip().lower()
+        if n["kind"] != "companion" or not profile or named.get(profile):
+            continue
+        if stored.get(f"{profile}.id"):
+            name = stored.get(f"{profile}.name", "")
+            row = next((x[profile] for x in [wanted, *known] if profile in x and x[profile]["name"].lower() == name.lower()), None)
+        elif n["name"].lower() in made:
+            row = None  # создан до файла номеров
+        else:
+            row = wanted.get(profile)
+            if row and row["name"].lower() in made & pawns:
+                row = None
+        if not row or not NAME_RE.fullmatch(row["name"]) or row["name"].lower() in taken:
+            continue
+        taken.add(row["name"].lower())
+        aliases = ";".join(a for a in row["aliases"].split(";") if a and a not in taken)
+        result[profile] = dict(row, key=n["name"], aliases=aliases)
+    return result
+
+
 def plan_bodies(nodes: list[dict], pawns: dict) -> tuple[dict, list[str]]:
     """Какие тела набор даёт новым пешкам: {ключ: {"like", "female", "startLevel"}} и список отказов. like — ключ охотника таблицы, чьи
     класс, раса, роль, вещи по грейдам и дом берёт пешка: так набор меняет расклад, не выдумывая ни комплектов, ни координат."""
@@ -233,12 +285,30 @@ def settle_bodies(wanted: dict, stored: dict, found) -> dict:
 
 # ---------- персонажи в базе ----------
 
+def companion_characters(nodes: list[dict], chars: dict, ids: dict, current: dict, named: dict, stored: dict, copies: dict) -> set:
+    """charId персонажей напарников: пешкой их не опознавать и не переименовывать — у набора, напарника и копии имена бывают общими.
+    named, stored, copies — PersonalCompanionNames.ini, созданные напарники и имена копий; остальное — как в plan_renames.
+
+    Созданный — по номеру, если имя в базе то, что записано за ним (после отката базы под номером бывает и пешка). Без номера — по имени: исходному,
+    своему из настроек или имени копии; кроме тех, что уже записаны за пешкой или под которыми пешка шла в мир в прошлый запуск."""
+    found = set()
+    for key, value in stored.items():
+        if key.endswith(".id") and value.isdigit() and int(value) in chars:
+            profile = key[:-3]
+            own = [stored.get(f"{profile}.name", ""), *stored.get(f"{profile}.old", "").split(";")]
+            if chars[int(value)].lower() in {x.lower() for x in own if x}:
+                found.add(int(value))
+    pawns = {n["name"].lower() for n in nodes if n["kind"] == "hunter"} | {name.lower() for name in current.values()}
+    names_ = {n["name"].lower() for n in nodes if n["kind"] == "companion"} | {x.lower() for x in (*named.values(), *copies.values()) if x}
+    found |= {cid for cid, name in chars.items() if name.lower() in names_ - pawns}
+    return found - set(ids.values())
+
 def plan_renames(hunters: list[str], wanted: dict, chars: dict, foreign: set, ids: dict, legacy: list,
-                 current: dict | None = None) -> tuple[dict, dict, dict]:
+                 current: dict | None = None, aside: set = frozenset()) -> tuple[dict, dict, dict]:
     """Кого переименовать. hunters — ключи охотников по таблице; wanted — ключ → желаемое имя (нет — сам ключ); chars — персонажи
     аккаунта фантомов {charId: имя}; foreign — имена чужих персонажей (строчными); ids — таблица l2hub_population {ключ: charId};
     legacy — известные наборы, у каждого свой словарь ключ → имя; current — ключ → имя, под которым пешка шла в мир в прошлый
-    запуск (data/L2HubPopulation.xml). Возвращает (renames {charId: новое имя}, final {ключ: имя, под которым пешка будет в
+    запуск (data/L2HubPopulation.xml); aside — персонажи напарников (companion_characters): имя у них занято, но пешкой они не бывают. Возвращает (renames {charId: новое имя}, final {ключ: имя, под которым пешка будет в
     мире}, found {ключ: charId}).
 
     Персонаж пешки — по сохранённому id, иначе по имени, и каждое правило проходит по всем пешкам раньше следующего: имя прошлого
@@ -246,7 +316,7 @@ def plan_renames(hunters: list[str], wanted: dict, chars: dict, foreign: set, id
     Так одно и то же имя у разных пешек в разных наборах не отдаёт персонажа чужой пешке. Желаемое имя занято тем, кто никуда
     не переезжает (игрок, напарник, твинк, пешка, оставшаяся при своём), — пешка остаётся под нынешним именем."""
     by_name = {name.lower(): cid for cid, name in chars.items()}
-    found, claimed = {}, set()
+    found, claimed = {}, set(aside)
     for key in hunters:
         cid = ids.get(key)
         if cid in chars and cid not in claimed:
@@ -374,7 +444,7 @@ def _save_bodies(p: dict, bodies: dict, stored: dict) -> None:
     servers.db_script(p, "\n".join([*sql, "COMMIT;"]))
 
 
-def _migrate_db(p: dict, hunters: list[str], wanted: dict, legacy: list, current: dict, new_bodies: dict) -> tuple[dict, dict, dict]:
+def _migrate_db(p: dict, nodes: list[dict], hunters: list[str], wanted: dict, legacy: list, current: dict, new_bodies: dict) -> tuple[dict, dict, dict]:
     """Переименования в базе мира одним пакетом. Возвращает (final {ключ: имя}, moved {старое имя: новое}, bodies {ключ: тело})."""
     from . import servers  # noqa: PLC0415
     account = servers.phantom_account(p)
@@ -390,7 +460,10 @@ def _migrate_db(p: dict, hunters: list[str], wanted: dict, legacy: list, current
         listed = ",".join(_sql_text(n) for n in names)
         foreign = {row[0].lower() for row in servers.db_script(
             p, f"SELECT char_name FROM characters WHERE account_name<>'{account}' AND LOWER(char_name) IN ({listed});")}
-    renames, final, found = plan_renames(hunters, wanted, chars, foreign, ids, legacy, current)
+    game = catalog.server_dir(p) / "game"
+    aside = companion_characters(nodes, chars, ids, current, _properties(game / "config" / "Custom" / COMPANION_NAMES),
+                                 _properties(game / "data" / COMPANION_IDS), _properties(game / "data" / COMPANION_COPIES))
+    renames, final, found = plan_renames(hunters, wanted, chars, foreign, ids, legacy, current, aside)
     # Имена из базы идут в SQL: только те, что сервер и создал бы, — латиница и цифры.
     renames = {cid: new for cid, new in renames.items() if NAME_RE.fullmatch(new) and re.fullmatch(r"[A-Za-z0-9]{1,16}", chars[cid])}
     moved = {chars[cid]: new for cid, new in renames.items()}
@@ -457,12 +530,12 @@ def _write(path: Path, data: bytes) -> None:
     os.replace(temp, path)
 
 
-def _write_overlay(game: Path, pack_id: str, final: dict, aliases: dict, personas: dict, bodies: dict | None = None) -> None:
+def _write_overlay(game: Path, pack_id: str, final: dict, aliases: dict, personas: dict, bodies: dict | None = None, companions: dict | None = None) -> None:
     """data/L2HubPopulation.xml и data/L2HubPopulationPersonas.json; пешка под своим ключом, без прозвищ и тела набора — без строки."""
-    bodies = bodies or {}
+    bodies, companions = bodies or {}, companions or {}
     data = game / "data"
     rows = [(key, name, aliases.get(key, "")) for key, name in final.items() if name != key or aliases.get(key) or personas.get(key) or bodies.get(key)]
-    if not rows:
+    if not rows and not companions:
         for name in (OVERLAY, PERSONAS):
             (data / name).unlink(missing_ok=True)
         return
@@ -472,23 +545,39 @@ def _write_overlay(game: Path, pack_id: str, final: dict, aliases: dict, persona
     lines += [f"\t<pawn key={quoteattr(key)} name={quoteattr(name)} aliases={quoteattr(alias)}"
               + "".join(f" {f}={quoteattr(str(v).lower() if isinstance(v, bool) else str(v))}" for f, v in bodies.get(key, {}).items())
               + " />" for key, name, alias in rows]
+    lines += [f"\t<companion profile={quoteattr(profile)} key={quoteattr(row['key'])} name={quoteattr(row['name'])} aliases={quoteattr(row['aliases'])} />"
+              for profile, row in companions.items()]
     lines.append("</population>")
     _write(data / OVERLAY, ("\n".join(lines) + "\n").encode("utf-8"))
     body = {"version": 1, "pack": pack_id,
             "pawns": {key: dict({"name": name}, **personas.get(key, {}), **({"body": bodies[key]} if bodies.get(key) else {}))
-                      for key, name, _alias in rows}}
+                      for key, name, _alias in rows},
+            **({"companions": {row["key"]: {f: row[f] for f in ("name", *PERSONA_FIELDS) if f in row} for row in companions.values()}} if companions else {})}
     _write(data / PERSONAS, (json.dumps(body, ensure_ascii=False, indent=1) + "\n").encode("utf-8"))
 
 
 def names(game: Path) -> dict:
-    """Ключ пешки → имя в мире по data/L2HubPopulation.xml (для окон лаунчера: они читают таблицу пешек, а в базе — имена набора)."""
+    """Ключ пешки или напарника → имя в мире по data/L2HubPopulation.xml (для окон лаунчера: они читают таблицу пешек, а в базе — имена набора)."""
     path = game / "data" / OVERLAY
     if not path.is_file():
         return {}
     try:
-        return {el.get("key"): el.get("name") for el in ET.parse(path).getroot().iter("pawn") if el.get("key") and el.get("name")}
+        return {el.get("key"): el.get("name") for el in ET.parse(path).getroot().iter() if el.get("key") and el.get("name")}
     except ET.ParseError:
         return {}
+
+
+def companion_names(game: Path) -> dict:
+    """Ключ профиля → имя напарника в мире: созданного — из файла сервера, ещё не созданного — из настроек игрока или набора."""
+    path, found = game / "data" / OVERLAY, {}
+    if path.is_file():
+        try:
+            found = {el.get("profile"): el.get("name") for el in ET.parse(path).getroot().iter("companion")}
+        except ET.ParseError:
+            pass
+    found.update({key: name for key, name in _properties(game / "config" / "Custom" / COMPANION_NAMES).items() if name})
+    stored = _properties(game / "data" / COMPANION_IDS)
+    return {**found, **{key[:-5]: name for key, name in stored.items() if key.endswith(".name") and stored.get(f"{key[:-5]}.id") and name}}
 
 
 def town_personas(personas: dict, game: Path) -> dict:
@@ -514,7 +603,8 @@ def apply_personas(personas: dict, game: Path) -> dict:
     if not path.is_file():
         return personas
     try:
-        pawns = json.loads(path.read_text(encoding="utf-8"))["pawns"]
+        body = json.loads(path.read_text(encoding="utf-8"))
+        pawns, companions = body["pawns"], body.get("companions") or {}
     except (OSError, ValueError, KeyError):
         return personas
     result = {key: value for key, value in personas.items() if key not in pawns}
@@ -531,10 +621,28 @@ def apply_personas(personas: dict, game: Path) -> dict:
         persona.update({field: row[field] for field in PERSONA_FIELDS if row.get(field)})
         persona.pop("aliases", None)
         result[row["name"]] = persona
+    # Напарник — под именем набора; исходная запись остаётся: сервер мог назвать его иначе (имя занято игроком).
+    for key, row in companions.items():
+        if key in personas and isinstance(row, dict) and row.get("name"):
+            persona = dict(personas[key], **{field: row[field] for field in PERSONA_FIELDS if row.get(field)})
+            persona.pop("aliases", None)
+            result[row["name"]] = persona
     return result
 
 
 # ---------- перед стартом гейма ----------
+
+def _companions(p: dict, game: Path, nodes: list[dict], wanted: dict, known: list, final: set, pawns: set) -> dict:
+    """Имена набора напарникам этого мира (plan_companions). Ни в одном наборе раздела нет — базу не спрашивает."""
+    if not wanted and not any(known):
+        return {}
+    from . import servers  # noqa: PLC0415
+    if not any(n["kind"] == "companion" and n["profile"] for n in nodes):
+        return {}
+    made = {row[0].lower() for row in servers.db_script(p, f"SELECT char_name FROM characters WHERE account_name='{servers.phantom_account(p)}';")}
+    taken = {n["name"].lower() for n in nodes} | {name.lower() for name in final}
+    return plan_companions(nodes, wanted, known, _properties(game / "config" / "Custom" / COMPANION_NAMES), _properties(game / "data" / COMPANION_IDS), made, taken, pawns)
+
 
 def state(p: dict, lang: str) -> dict:
     """Для окна: что выбрано, что действует и какие наборы есть."""
@@ -569,8 +677,9 @@ def sync(p: dict, lang: str) -> dict:
     new_bodies, refused = plan_bodies(nodes, chosen["pawns"]) if chosen else ({}, [])
     problems += refused
     wanted = {key: name for key, (name, _aliases_) in planned.items()}
-    legacy = [{key: row["name"] for key, row in x["pawns"].items() if NAME_RE.fullmatch(row["name"])} for x in packs()]
-    final, moved, bodies = _migrate_db(p, hunters, wanted, legacy, names(game), new_bodies)
+    known = packs()
+    legacy = [{key: row["name"] for key, row in x["pawns"].items() if NAME_RE.fullmatch(row["name"])} for x in known]
+    final, moved, bodies = _migrate_db(p, nodes, hunters, wanted, legacy, names(game), new_bodies)
     try:
         _migrate_brain(p, moved)
     except sqlite3.Error as e:
@@ -578,5 +687,7 @@ def sync(p: dict, lang: str) -> dict:
     aliases = {key: alias for key, (name, alias) in planned.items() if final.get(key) == name}
     personas = {key: {f: chosen["pawns"][key][f] for f in PERSONA_FIELDS if f in chosen["pawns"][key]}
                 for key in aliases} if chosen else {}
-    _write_overlay(game, active, final, aliases, personas, bodies)
+    companions = _companions(p, game, nodes, (chosen or {}).get("companions") or {}, [x.get("companions") or {} for x in known],
+                             set(final.values()), {name.lower() for x in legacy for name in x.values()})
+    _write_overlay(game, active, final, aliases, personas, bodies, companions)
     return {"pack": active, "renamed": len(moved), "named": sum(1 for key, name in final.items() if name != key), "problems": problems}

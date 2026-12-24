@@ -572,7 +572,7 @@ final class PhantomClanHall implements PhantomClanHallLogic
 			return false;
 		}
 		final Clan clan = player.getClan();
-		return PhantomHunterClans.isHunterClan(clan) && (clan.getLevel() >= STOCK_LEVEL) && PhantomHunterClans.isHunter(player) && (PhantomHunterOutfit.want(player, template) == null);
+		return PhantomHunterClans.isHunterClan(clan) && (clan.getLevel() >= STOCK_LEVEL) && !PhantomClanFate.closing(clan) && PhantomHunterClans.isHunter(player) && (PhantomHunterOutfit.want(player, template) == null);
 	}
 
 	private static long gift(Player player, long missing)

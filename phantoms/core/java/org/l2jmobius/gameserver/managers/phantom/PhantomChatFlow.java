@@ -52,8 +52,6 @@ public final class PhantomChatFlow
 	private static final long REPEAT_WINDOW = 3600000;
 	/** Дешевле этого в чат не кричат. */
 	private static final long MIN_PRICE = 1000;
-	/** Лавка дальше этого от площади Гирана — не «в Гиране». */
-	private static final int GIRAN_RANGE = 2500;
 	private static final int STORE_ITEMS = 2;
 	/** Обмен берёт от живого не дороже этой доли кошелька ({@link PhantomTrade}): WTB не обещает больше. */
 	private static final double PURSE_SHARE = 0.8;
@@ -382,7 +380,8 @@ public final class PhantomChatFlow
 
 			final boolean en = en();
 			final String[] pool = sell ? (en ? WTS_EN : WTS_RU) : (en ? WTB_EN : WTB_RU);
-			final String where = (hunter.calculateDistance2D(PhantomMarket.GIRAN_SQUARE) <= GIRAN_RANGE) && Rnd.nextBoolean() ? (en ? ", shop in Giran" : ", лавка в гиране") : "";
+			final PhantomMarketTownModel.Town town = PhantomMarketTowns.of(hunter);
+			final String where = (town != null) && Rnd.nextBoolean() ? (en ? ", shop in " + town.en() : ", лавка в " + town.in().toLowerCase()) : "";
 			final String bank = PhantomChatBank.getInstance().store(hunter, sell, String.join(", ", parts));
 			return new Line(sell ? Kind.WTS : Kind.WTB, hunter, (bank != null ? bank : String.format(pool[Rnd.get(pool.length)], String.join(", ", parts))) + where);
 		}
@@ -554,6 +553,10 @@ public final class PhantomChatFlow
 	 */
 	public void onTrade(Player speaker, String text)
 	{
+		if (PhantomPackCall.onShout(speaker, text, false) || PhantomRequests.onChat(speaker, text) || PhantomPlayerCrafter.onChat(speaker, text))
+		{
+			return;
+		}
 		if (tradeChatOn() && (PhantomServices.onShout(speaker, text) || PhantomMarketChat.hear(speaker, text) || PhantomRepute.onChat(speaker, text)))
 		{
 			return;

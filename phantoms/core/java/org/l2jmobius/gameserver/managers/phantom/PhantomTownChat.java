@@ -46,12 +46,17 @@ public final class PhantomTownChat
 	/** Из ChatShout после проверки канала, запрета чата и защиты от флуда. */
 	public static void onShout(Player player, String text)
 	{
+		// Наём, который начинается, как сбор пати («ищу проводника»), onLfm отдаёт услугам сам.
+		if (PhantomPackCall.onShout(player, text, false))
+		{
+			return;
+		}
 		if (PhantomHunterManager.isLfm(text))
 		{
 			PhantomHunterManager.getInstance().onLfm(player, ChatType.SHOUT, text);
 			return;
 		}
-		if (!PhantomServices.onShout(player, text) && !PhantomMarketChat.hear(player, text) && !PhantomRepute.onChat(player, text))
+		if (!PhantomRequests.onChat(player, text) && !PhantomPlayerCrafter.onChat(player, text) && !PhantomServices.onShout(player, text) && !PhantomMarketChat.hear(player, text) && !PhantomRepute.onChat(player, text))
 		{
 			hear(player, text, true);
 		}

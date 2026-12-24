@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from l2hub import clientsys
-from l2hub.essence_names import (encode_name_pool, npc_names, read_name_pool, translate_item_names,
+from l2hub.essence_names import (encode_name_pool, npc_names, read_name_pool, translate_action_names, translate_item_names,
                                  translate_npc_names, translate_zone_texts)
 from l2hub.essence_skill_names import equivalent_skill_names, translate_skill_names
 from l2hub.l2ini import HEADER, dat_key, decode, encode
@@ -33,6 +33,16 @@ def zones(rows, description="Description", schedule="Every day"):
         records.extend(b"\0" + struct.pack("<I", zone_id) + fstring(name) + fstring(description))
         records.extend(b"\x01" + b"Data" + struct.pack("<I", resource) + b"UI!" + fstring(schedule) + b"AB\0")
     return bytes(records) + b"\x01" + fstring("timezone") + FOOTER
+
+
+def action(action_id, name, description, icon):
+    return (struct.pack("<IiB", action_id, -1, 4) + b"\x01" + struct.pack("<I", 7)
+            + fstring(name) + struct.pack("<II", icon, 0) + fstring(description)
+            + b"\x00\x01\x01" + struct.pack("<II", 260, icon + 1))
+
+
+def actions(*rows):
+    return struct.pack("<I", len(rows)) + b"".join(action(*row) for row in rows) + FOOTER
 
 
 class EssenceLocalizationTests(unittest.TestCase):
@@ -186,8 +196,12 @@ class EssenceLocalizationTests(unittest.TestCase):
         foreign = ru / "ZoneName_Classic-ru.dat"
         foreign.write_bytes(b"other mode")
         header, tail = bytes(range(10)), bytes(range(41))
-        map_before = table([(1639087, "Ironheart Fortress"), (100, "Ironheart Fortress")], header, tail)
-        map_after = table([(1639087, "Крепость Железного Сердца"), (100, "Ironheart Fortress")], header, tail)
+        map_before = table([(1639087, "Ironheart Fortress"), (100, "Ironheart Fortress"),
+                            (1441835, "Giran"), (1572941, "Aden"),
+                            (1572930, "Schuttgart Territory"), (1310768, "Changed city")], header, tail)
+        map_after = table([(1639087, "Крепость Железного Сердца"), (100, "Ironheart Fortress"),
+                           (1441835, "Гиран"), (1572941, "Аден"),
+                           (1572930, "Земли Шутгарта"), (1310768, "Changed city")], header, tail)
         instance_before = table([(1032, "Ironheart Fortress"), (2021, "Пользовательское название")])
         instance_after = table([(1032, "Крепость Железного Сердца"), (2021, "Пользовательское название")])
         stock = self.base / "ZoneName_ClassicAden-eu.dat"
@@ -280,6 +294,80 @@ class EssenceLocalizationTests(unittest.TestCase):
         clientsys.sync_essence_npc_names(self.root / "missing", self.root / "game")
         clientsys.sync_essence_npc_names(None, self.root / "game")
         self.assertEqual(notices.read_text(encoding="utf-8"), "npc.1=Страж\n")
+
+    def test_action_names_keep_native_icon_indices(self):
+        base = actions((12, "Greeting", "Say hello", 100))
+        donor = actions((12, "Приветствие", "Поздороваться", 400), (55, "Чужое", "Описание", 500))
+        merged = translate_action_names(base, donor)
+        self.assertEqual(merged, actions((12, "Приветствие", "Поздороваться", 100)))
+        self.assertEqual(translate_action_names(base, merged), merged)
+
+    def signed_dat(self):
+        """Файл «NC» + таблица читается как DAT на ключе NCSoft: записать такой, не имея ключа, нельзя."""
+        def fake_decode(raw):
+            return ("ncsoft", raw[2:]) if raw.startswith(b"NC") else decode(raw)
+
+        self.enterContext(patch.object(clientsys, "decode", fake_decode))
+        self.enterContext(patch.object(clientsys, "dat_key", lambda path: fake_decode(path.read_bytes())[0]))
+
+    def test_signed_client_keeps_russian_action_names(self):
+        self.signed_dat()
+        english = b"NC" + actions((12, "Greeting", "Say hello", 100))
+        russian = b"NC" + actions((12, "Приветствие", "Поздороваться", 400))
+        (self.base / "ActionName_ClassicAden-eu.dat").write_bytes(english)
+        (self.donor / "ActionName_ClassicAden-ru.dat").write_bytes(russian)
+        results, messages = [], []
+        dst = clientsys.make_system_ru(self.root, ru_files=self.donor, base="Europe", out=messages.append,
+                                       backup=self.backup, report=results.append)
+        target = dst / "ru" / "ActionName_ClassicAden-ru.dat"
+        self.assertEqual(target.read_bytes(), russian)
+        self.assertEqual(results, [{"imported": 1, "skipped": []}])
+        self.assertTrue(any("иконки действий" in m for m in messages))
+        # Запуск клиента русский файл не трогает и не ругается в журнал.
+        messages.clear()
+        self.assertFalse(clientsys.ensure_essence_zone_texts(self.root, self.backup, out=messages.append))
+        self.assertEqual(messages, [])
+        self.assertEqual(target.read_bytes(), russian)
+
+    def test_signed_client_rejects_action_names_on_community_key(self):
+        self.signed_dat()
+        (self.base / "ActionName_ClassicAden-eu.dat").write_bytes(b"NC" + actions((12, "Greeting", "Say hello", 100)))
+        (self.donor / "ActionName_ClassicAden-ru.dat").write_bytes(encode(actions((12, "Приветствие", "Поздороваться", 400))))
+        with self.assertRaisesRegex(ValueError, "нет читаемых русских DAT"):
+            clientsys.make_system_ru(self.root, ru_files=self.donor, base="Europe", out=lambda _: None, backup=self.backup)
+
+    def test_launch_repairs_action_icons_once(self):
+        english = encode(actions((12, "Greeting", "Say hello", 100)))
+        (self.base / "ActionName_ClassicAden-eu.dat").write_bytes(english)
+        dst = self.root / "system_ru"
+        target = dst / "ru" / "ActionName_ClassicAden-ru.dat"
+        target.parent.mkdir(parents=True)
+        (dst / "localization.ini").write_bytes(clientsys.ver111_encode(INI.replace(b"Language=1", b"Language=8"), b""))
+        # Вместо русской таблицы лежит английская: менять нечего.
+        target.write_bytes(english)
+        self.assertFalse(clientsys.ensure_essence_zone_texts(self.root, self.backup))
+        self.assertFalse(self.backup.exists())
+        target.write_bytes(encode(actions((12, "Приветствие", "Поздороваться", 400))))
+        self.assertTrue(clientsys.ensure_essence_zone_texts(self.root, self.backup))
+        self.assertEqual(decode(target.read_bytes())[1], actions((12, "Приветствие", "Поздороваться", 100)))
+        self.assertFalse(clientsys.ensure_essence_zone_texts(self.root, self.backup))
+
+    def test_import_and_launch_write_only_to_system_ru(self):
+        for folder in ("L2text", "L2text_classic"):
+            page = self.root / folder / "eu" / "g_attendance_help001.htm"
+            page.parent.mkdir(parents=True)
+            page.write_bytes(clientsys.ver111_encode("<html><body>Attendance</body></html>".encode("utf-16"), b""))
+        (self.base / "ActionName_ClassicAden-eu.dat").write_bytes(encode(actions((12, "Greeting", "Say hello", 100))))
+        (self.donor / "ActionName_ClassicAden-ru.dat").write_bytes(encode(actions((12, "Приветствие", "Поздороваться", 400))))
+
+        def installed():
+            return {path.relative_to(self.root).as_posix(): path.read_bytes() for path in self.root.rglob("*")
+                    if path.is_file() and path.relative_to(self.root).parts[0] not in ("system_ru", "backup")}
+
+        before = installed()
+        clientsys.make_system_ru(self.root, ru_files=self.donor, base="Europe", out=lambda _: None, backup=self.backup)
+        clientsys.ensure_essence_zone_texts(self.root, self.backup, out=lambda _: None)
+        self.assertEqual(installed(), before)
 
     def test_item_names_keep_description_stats_and_pool_indices(self):
         def table(index, label, description, fields):

@@ -103,6 +103,12 @@ public class PhantomRelations
 		PROMISE_KEPT("promise_kept", 0, 2),
 		/** Договорились, охотник напомнил, шанс был — не пришёл (раздел 4.157): один раз за уговор. */
 		PROMISE_BROKEN("promise_broken", 1, 0),
+		/** Пришёл на встречу в назначенный час (раздел 4.229, {@link PhantomMeetings}). */
+		MEETING_KEPT("meeting_kept", 0, 2),
+		/** Договорились о часе, охотник ждал на месте — не пришёл. */
+		MEETING_MISSED("meeting_missed", 1, 0),
+		/** Вступился, когда на охотника напал другой персонаж (раздел 4.229, {@link PhantomFriendDefence}). */
+		DEFENDED("defended", 0, 2),
 		/** Помирились ({@link PhantomQuarrels}): обида сброшена до {@value PhantomRelations#RECONCILED_GRUDGE}. */
 		RECONCILED("reconciled", 0, 1),
 		/** Долго соперничали честно ({@link PhantomRivals}). */
@@ -207,6 +213,7 @@ public class PhantomRelations
 		{
 			return 0;
 		}
+		PhantomOutcast.getInstance().deed(hunter, player, kind);
 		// Просьбы (раздел 4.78): помог — это ответ, даже если поступок на кулдауне.
 		if (PhantomHuntersConfig.HUNTER_FAVORS && (kind.gratitude > 0))
 		{
@@ -227,9 +234,16 @@ public class PhantomRelations
 		}
 		_cooldowns.put(cooldownKey, now);
 
-		final boolean wasEnemy = PhantomStories.enabled() && isEnemy(hunter, player);
+		final boolean biography = PhantomBiography.enabled();
+		final boolean wasEnemy = (biography || PhantomStories.enabled()) && isEnemy(hunter, player);
+		final boolean wasFriend = biography && isFriend(hunter, player);
+		final long since = biography ? since(hunter, player) : 0;
 		final Relation relation = store(hunter, player, kind, kind.grudge, kind.gratitude, now);
 		LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " " + kind.key + " " + hunter.getName() + " — обида " + format(relation.grudge) + ", благодарность " + format(relation.gratitude) + (relation.kills > 0 ? ", убийств " + relation.kills : "") + ".");
+		if (biography)
+		{
+			PhantomBiography.getInstance().deed(hunter, player, kind, since, wasFriend, wasEnemy);
+		}
 		// Кланы охотников (раздел 4.41): стал врагом живого соклановца — уходит из клана.
 		if (kind.grudge > 0)
 		{
@@ -251,6 +265,7 @@ public class PhantomRelations
 		if (PhantomHuntersConfig.HUNTER_RELATIONS)
 		{
 			store(hunter, player, Kind.RECONCILED, Math.min(0, RECONCILED_GRUDGE - grudge(hunter, player)), Kind.RECONCILED.gratitude, System.currentTimeMillis());
+			PhantomBiography.getInstance().peace(hunter, player);
 		}
 	}
 
@@ -267,7 +282,9 @@ public class PhantomRelations
 			return;
 		}
 
-		final double part = PhantomHuntersConfig.HUNTER_CLAN_SHARE / 100.0;
+		// У каждого клана свой нрав: военный помнит всё, торговый — мало что (HunterClanTemper).
+		final double percent = PhantomClanTemper.share(PhantomClanTemper.of(clan), PhantomHuntersConfig.HUNTER_CLAN_SHARE, kind.grudge <= 0 ? PhantomClanTemper.Cause.HELP : kind == Kind.INSULTED ? PhantomClanTemper.Cause.WORD : PhantomClanTemper.Cause.BLOOD);
+		final double part = percent / 100;
 		final Kind shared = kind.grudge > 0 ? Kind.CLAN_HARM : Kind.CLAN_HELP;
 		int count = 0;
 		for (ClanMember member : clan.getMembers())
@@ -288,7 +305,7 @@ public class PhantomRelations
 		}
 		if (count > 0)
 		{
-			LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " " + kind.key + " " + hunter.getName() + " — clan " + clan.getName() + " (" + count + " in the world) remembers " + PhantomHuntersConfig.HUNTER_CLAN_SHARE + "%.");
+			LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " " + kind.key + " " + hunter.getName() + " — clan " + clan.getName() + " (" + count + " in the world) remembers " + Math.round(percent) + "%.");
 		}
 	}
 
@@ -497,6 +514,47 @@ public class PhantomRelations
 		return (relation == null) || !PhantomHuntersConfig.HUNTER_RELATIONS ? 0 : relation.gratitudeAt(PhantomHunterManager.getInstance().playedHours(hunter));
 	}
 
+	/** Поступок, который ещё помнится. */
+	record Past(int who, Kind kind, long at)
+	{
+	}
+
+	/** Что охотник помнит о ком: для {@link PhantomBiography}. */
+	List<Past> past(Player hunter)
+	{
+		final Map<Integer, Relation> map = relations(hunter);
+		final List<Past> out = new ArrayList<>();
+		synchronized (map)
+		{
+			map.forEach((who, relation) -> relation.reasons.forEach(reason -> out.add(new Past(who, Kind.of((String) reason[0]), (long) reason[1] * 1000))));
+		}
+		return out;
+	}
+
+	/**
+	 * @return самый ранний поступок самого игрока, который охотник ещё помнит, мс; 0 — ничего. Обиды и помощь, разошедшиеся по клану, — не встреча
+	 */
+	long since(Player hunter, Player player)
+	{
+		final Relation relation = get(hunter, player);
+		long first = 0;
+		if (relation != null)
+		{
+			synchronized (relations(hunter))
+			{
+				for (Object[] reason : relation.reasons)
+				{
+					if (Kind.CLAN_HARM.key.equals(reason[0]) || Kind.CLAN_HELP.key.equals(reason[0]))
+					{
+						continue;
+					}
+					first = first == 0 ? (long) reason[1] * 1000 : Math.min(first, (long) reason[1] * 1000);
+				}
+			}
+		}
+		return first;
+	}
+
 	/**
 	 * @return сколько раз игрок убивал охотника
 	 */
@@ -542,11 +600,14 @@ public class PhantomRelations
 	/**
 	 * Для мозгов — в блок игрока: {@code "relation":{"grudge":…,"gratitude":…,"kills":…,"enemy":…,"friend":…,"reasons":[{"type":…,"ago":с},…]},}; нет отношения — ничего.
 	 * Перед ним — договорённость {@code "promise":{…},} ({@link PhantomPromises#json}), если она есть и ключ включён.
+	 * @param channel куда уйдёт ответ: от этого зависит, что в нём можно ({@link PhantomBiography#quiet})
 	 */
-	void json(StringBuilder sb, Player hunter, Player player)
+	void json(StringBuilder sb, Player hunter, Player player, String channel)
 	{
 		// Договорённость «ещё раз вместе» (раздел 4.157): отдельным полем, есть отношение или нет.
 		PhantomPromises.getInstance().json(sb, hunter, player);
+		// Встреча в назначенный час (раздел 4.229).
+		PhantomMeetings.getInstance().json(sb, hunter, player);
 		// Уговор качаться вместе (раздел 4.186).
 		PhantomPact.getInstance().json(sb, hunter, player);
 		// Один человек за двумя героями: можно ли это сказать (раздел 4.188).
@@ -563,6 +624,8 @@ public class PhantomRelations
 		PhantomHeroDream.getInstance().json(sb, hunter, player);
 		// Остальные мечты (HunterDreams, раздел 4.201).
 		PhantomDreams.getInstance().json(sb, hunter, player);
+		// Биография (HunterBiography, раздел 4.243).
+		PhantomBiography.getInstance().json(sb, hunter, player, channel);
 		// Общий квест (HunterQuestTogether): где чей этап.
 		PhantomQuestTogether.json(sb, hunter, player);
 		final Relation relation = get(hunter, player);
@@ -598,7 +661,8 @@ public class PhantomRelations
 		for (Map.Entry<Integer, Relation> entry : list)
 		{
 			final String name = CharInfoTable.getInstance().getNameById(entry.getKey());
-			if ((name == null) || (count >= max))
+			// Секретный (Танатос) в окно не идёт.
+			if ((name == null) || (count >= max) || PhantomManager.isSecret(name))
 			{
 				continue;
 			}

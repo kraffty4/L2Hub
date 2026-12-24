@@ -92,14 +92,21 @@ class Check {
         PhantomSaveTogether.store(p);
         same(p, "off"); assert Db.commits == 11 : Db.commits;
         PhantomHuntersConfig.HUNTER_SAVE_TOGETHER = true;
-        for (String fault : List.of("ok", "statement", "deadlock", "reject", "noAck", "close", "connect")) {
+        for (String fault : List.of("ok", "statement", "deadlock", "reject", "noAck", "close")) {
             Db.reset(fault);
             p = player(8);
             PhantomSaveTogether.store(p);
             same(p, fault);
             if (fault.equals("ok")) assert Db.commits == 1 && p.stores == 1 : Db.commits;
-            else assert p.stores == (Set.of("close", "connect").contains(fault) ? 1 : 2) : fault + p.stores;
+            else assert p.stores == (fault.equals("close") ? 1 : 2) : fault + p.stores;
             assert Db.open == 0 && DatabaseFactoryShare.current() == null && !PhantomStoreSafety.frozen : fault;
+        }
+        // Соединения не дали: ни одной строки, пешка ждёт и дописывается целиком.
+        for (boolean planned : new boolean[]{false, true}) {
+            Db.reset("connect"); p = player(8);
+            if (planned) PhantomSaveTogether.storePlanned(p); else PhantomSaveTogether.store(p);
+            assert p.stores == 0 && Db.commits == 0 && Db.level == 0 && PhantomStoreSafety.frozen && PhantomTownStop.recoverable(p) : "half without a connection " + p.stores;
+            assert PhantomTownStop.recover(p) && !PhantomStoreSafety.frozen && p.stores == 1 && Db.commits == 1; same(p, "connection is back");
         }
         // Живой игрок — как раньше.
         Db.reset("ok"); p = player(8); p.bot = false;
@@ -171,11 +178,11 @@ class Check {
         PhantomSaveTogether.storePlanned(p); quiet();
         same(p, "later");
         // Отказ запроса виден ещё в тике и чинится там же. Отказ и потерянный ответ COMMIT — в потоке фиксации.
-        for (String fault : List.of("statement", "deadlock", "reject", "noAck", "close", "connect")) {
+        for (String fault : List.of("statement", "deadlock", "reject", "noAck", "close")) {
             Db.reset(fault); p = player(8);
             PhantomSaveTogether.storePlanned(p); quiet();
             same(p, "later " + fault);
-            assert p.stores == (Set.of("close", "connect").contains(fault) ? 1 : 2) && !PhantomStoreSafety.frozen : fault + p.stores;
+            assert p.stores == (fault.equals("close") ? 1 : 2) && !PhantomStoreSafety.frozen : fault + p.stores;
         }
         // Сорвалась, а пешку уже выгрузили: прежний экземпляр поверх нового не пишем.
         Db.reset("reject"); p = player(8); World.gone = p;

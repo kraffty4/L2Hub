@@ -683,7 +683,7 @@ public final class PhantomFishing
 		double distance = Double.MAX_VALUE;
 		for (Monster mob : World.getVisibleObjectsInRange(player, Monster.class, THREAT_RANGE))
 		{
-			if (mob.isDead() || (mob.getTarget() != player) || (!caught(mob) && !mob.isInCombat()))
+			if (mob.isDead() || (PhantomHunterOutfit.victimOf(mob) != player) || (!caught(mob) && !mob.isInCombat()))
 			{
 				continue;
 			}
@@ -762,7 +762,11 @@ public final class PhantomFishing
 			}
 			// Далеко или не пройти: в другой город — как все, за плату телепортом.
 			evening.rode = true;
-			PhantomHunterManager.payTeleportFee(player);
+			if (!PhantomHunterManager.payTrip(player, evening.npc.getLocation()))
+			{
+				finish(player, evening, "no money for the gatekeeper");
+				return Drive.DONE;
+			}
 			player.teleToLocation(counter(player, evening.npc), false);
 			return Drive.LEADS;
 		}

@@ -467,6 +467,7 @@ class PhantomHunterOutfit {
 class PhantomSummoner {static Map<Integer,Long> crystalNeeds(Player p){return Map.of();}}
 class PhantomSupport {static boolean extra; static Map<Integer,Long> supplyNeeds(Player p){return extra?Map.of(8,1L):Map.of();}}
 class PhantomGates {static List<Npc> near=List.of();static List<Npc> keepers(Player p){return near;}}
+class PhantomDeathPenalty {static String lift(Player p) {return null;}}
 class PhantomClanStock {static Set<Integer> gifts=Set.of();static Set<Integer> gifts(Player p){return gifts;}static boolean isLoan(Player p,Item i){return false;}}
 class PhantomLootSell {static boolean on=true; static boolean shopOn(){return on;}}
 class PhantomEnchant {

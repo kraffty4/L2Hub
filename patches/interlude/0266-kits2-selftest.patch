@@ -10,7 +10,7 @@ new file mode 100644
 index 00000000..7f421ba6
 --- /dev/null
 +++ b/dist/game/data/scripts/custom/L2HubKits2Test/L2HubKits2Test.java
-@@ -0,0 +1,807 @@
+@@ -0,0 +1,808 @@
 +package custom.L2HubKits2Test;
 +
 +import java.lang.reflect.Field;
@@ -389,8 +389,9 @@ index 00000000..7f421ba6
 +			{
 +				PhantomHuntersConfig.HUNTER_RIFT = false;
 +				set(rift, "_nextAt", 0L);
++				final List<Player> loose = team.stream().filter(player -> !player.isInParty()).toList();
 +				control.invoke(rift, team, System.currentTimeMillis());
-+				check("rift: key off — no run, nobody in a party", (get(rift, "_run") == null) && team.stream().noneMatch(Player::isInParty));
++				check("rift: key off — no run, nobody new in a party", (get(rift, "_run") == null) && loose.stream().noneMatch(Player::isInParty));
 +			}
 +
 +			final Map<Integer, long[]> before = new HashMap<>();
@@ -423,7 +424,7 @@ index 00000000..7f421ba6
 +			final Player leader = World.getPlayer((Integer) get(run, "leaderId"));
 +			@SuppressWarnings("unchecked")
 +			final Set<Integer> members = (Set<Integer>) get(run, "members");
-+			check("rift: leader is the highest hunter on the hunt and leads a party of 3+", (leader != null) && leader.isInParty() && (leader.getParty().getMemberCount() >= 3) && (leader.getLevel() == top));
++			check("rift: a hunter on the hunt within 5 levels of the highest leads a party of 3+", (leader != null) && leader.isInParty() && (leader.getParty().getMemberCount() >= 3) && ((top - leader.getLevel()) <= 5));
 +			if ((leader == null) || !leader.isInParty())
 +			{
 +				return;
@@ -464,9 +465,9 @@ index 00000000..7f421ba6
 +			note("rift: paid" + paid);
 +			check("rift: everyone paid with fragments or adena (or SmallWorldRift)", allPaid);
 +			check("rift: every member fights inside (autoplay or companion)", waitFor(60, () -> party.getMembers().stream().allMatch(p -> p.isAutoPlaying() || (p.getTarget() != null) || p.isInCombat())));
-+			// Лидер лёг внутри — поход кончен (естественный конец по прыжкам проверен прогоном 2026-11-04).
++			// Лидер лёг внутри — ведёт следующий, поход идёт до конца по прыжкам (раздел 4.226).
 +			leader.doDie(null);
-+			check("rift: leader died inside — the run is over", waitFor(60, () -> get(rift, "_run") == null));
++			check("rift: leader died inside — the next hunter leads", waitFor(60, () -> (get(rift, "_run") == run) && ((Integer) get(run, "leaderId") != leader.getObjectId())));
 +			check("rift: everyone left the rift and the party", waitFor(120, () -> team.stream().noneMatch(p -> p.isInParty() || PhantomCompat.inRift(p))));
 +			check("rift: everyone is a hunter again and leaves the waiting room", waitFor(180, () -> team.stream().allMatch(p -> isHunter(p) && !PhantomCompat.inRiftWaitingRoom(p))));
 +			note("rift: where " + where(team) + ", leader dead " + leader.isDead());
@@ -625,9 +626,9 @@ index 00000000..7f421ba6
 +	private static void pending(Object learning, Player hunter, Player player, String spot) throws Exception
 +	{
 +		final Class<?> pendingClass = Class.forName(PKG + "PhantomLearning$Pending");
-+		final java.lang.reflect.Constructor<?> constructor = pendingClass.getDeclaredConstructor(String.class, long.class);
++		final java.lang.reflect.Constructor<?> constructor = pendingClass.getDeclaredConstructor(String.class, long.class, int.class, boolean.class);
 +		constructor.setAccessible(true);
-+		((Map<Long, Object>) get(learning, "_questions")).put(pair(hunter, player), constructor.newInstance(spot, System.currentTimeMillis() + 120000));
++		((Map<Long, Object>) get(learning, "_questions")).put(pair(hunter, player), constructor.newInstance(spot, System.currentTimeMillis() + 120000, hunter.getLevel(), hunter.isInParty()));
 +	}
 +
 +	// ---------- Общее ----------

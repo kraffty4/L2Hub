@@ -225,7 +225,7 @@ final class PhantomLifecycle
 			if (seated)
 			{
 				active++;
-				if ((life != null) && PhantomLifecycleModel.due(life, name) && !PhantomPact.waits(name) && !PhantomConsta.waits(name))
+				if ((life != null) && PhantomLifecycleModel.due(life, name) && !PhantomPact.waits(name) && !PhantomConsta.waits(name) && !PhantomMeetings.waits(name))
 				{
 					due.add(name);
 				}

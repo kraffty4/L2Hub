@@ -806,7 +806,7 @@ public final class PhantomProfessionQuest
 		// Чужой моб напал — отбиться: раньше охотник «в бою» стоял, не шёл к мобам квеста, и квест вставал до застоя (Q403, Q401).
 		for (Monster monster : World.getVisibleObjectsInRange(player, Monster.class, 400))
 		{
-			if (!monster.isAlikeDead() && (monster.getTarget() == player))
+			if (!monster.isAlikeDead() && (PhantomHunterOutfit.victimOf(monster) == player))
 			{
 				st.hunt += ", defends from " + monster.getId();
 				player.setTarget(monster);
@@ -859,7 +859,7 @@ public final class PhantomProfessionQuest
 
 	private static boolean busy(Player player, Monster monster)
 	{
-		final Creature victim = monster.getTarget() instanceof Creature c ? c : null;
+		final Creature victim = PhantomHunterOutfit.victimOf(monster) instanceof Creature c ? c : null;
 		return (victim != null) && (victim != player) && victim.isPlayer();
 	}
 

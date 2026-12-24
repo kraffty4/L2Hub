@@ -1,0 +1,258 @@
+diff --git a/dist/game/data/html/admin/teleports/raid/raid_20.htm b/dist/game/data/html/admin/teleports/raid/raid_20.htm
+--- a/dist/game/data/html/admin/teleports/raid/raid_20.htm
++++ b/dist/game/data/html/admin/teleports/raid/raid_20.htm
+@@ -11,7 +11,7 @@
+ <br>
+ <center>
+ <button action="bypass -h admin_move_to 48000 243376 -6611" value="Discarded Guardian (20)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+-<button action="bypass -h admin_move_to 22500 80300 -2772" value="Zombie Lord Farakelsus (20)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to 22500 80300 -2772" value="Zombie Lord Ferkel (20)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to -54096 84288 -3512" value="Madness Beast (20)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to -13056 215680 -3760" value="Serpent Demon Bifrons (21)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to -3456 112864 -3456" value="Sukar Wererat Chief (21)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+@@ -19,7 +19,7 @@
+ <button action="bypass -h admin_move_to -47367 51548 -5904" value="Kaysha Herald of Icarus (21)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to -54416 146480 -2887" value="Greyclaw Kutus (23)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to -55920 186768 -3336" value="Tracker Leader Sharuk (23)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+-<button action="bypass -h admin_move_to -62368 179440 -3594" value="Kuroboros'Priest (23)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to -62368 179440 -3594" value="Kuroboros' Priest (23)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to -60428 188264 -4512" value="Unrequited Kael (24)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to -47552 219232 -2413" value="Langk Matriarch Rashkos (24)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 7376 169376 -3600" value="Pan Dryad (25)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+diff --git a/dist/game/data/html/admin/teleports/raid/raid_30.htm b/dist/game/data/html/admin/teleports/raid/raid_30.htm
+--- a/dist/game/data/html/admin/teleports/raid/raid_30.htm
++++ b/dist/game/data/html/admin/teleports/raid/raid_30.htm
+@@ -12,9 +12,9 @@
+ <center>
+ <button action="bypass -h admin_move_to -94208 100240 -3520" value="Turek Mercenary Captain (30)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 53712 102656 -1072" value="Cat's Eye Bandit (30)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+-<button action="bypass -h admin_move_to 116128 139392 -3640" value="Agent of Beres, Meana (30)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to 116128 139392 -3640" value="Beleth's Agent, Meana (30)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to -54464 170288 -3136" value="Ragraman (30)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+-<button action="bypass -h admin_move_to 127076 214973 -3100" value="Apepi (30)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to 127544 215264 -2960" value="Apepi (30)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to -16912 174912 -3264" value="Giant Wasteland Basilisk (30)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 48575 -106191 -1568" value="Boss Akata (30)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 29928 107160 -3708" value="Captain of Queen's Royal Guards (32)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+@@ -35,12 +35,12 @@
+ <button action="bypass -h admin_move_to 43152 152352 -2848" value="Soul Collector Acheron (35)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to -16096 184288 -3817" value="Gargoyle Lord Sirocco (35)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 40128 101920 -1241" value="Red Eye Captain Trakia (35)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+-<button action="bypass -h admin_move_to 5000 189000 -3728" value="Eye of Beleth (35)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to 5000 189000 -3728" value="Beleth's Eye (35)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 113456 198118 -3689" value="Sebek (36)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 53600 143472 -3872" value="Evil Spirit Tempest (36)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+-<button action="bypass -h admin_move_to 127900 -160600 -1100" value="Rayito The Looter (37)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to 127900 -160600 -1100" value="Rayito the Looter (37)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 26064 121808 -3738" value="Lizardmen Leader Hellion (38)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+-<button action="bypass -h admin_move_to 129025 219237 -3678" value="Premo Prime (38)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to 129481 219722 -3600" value="Premo Prime (38)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 88512 140576 -3483" value="Leader of Cat Gang (39)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 123000 -141000 -1100" value="Nellis' Vengeful Spirit (39)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ </center></body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/html/admin/teleports/raid/raid_40.htm b/dist/game/data/html/admin/teleports/raid/raid_40.htm
+--- a/dist/game/data/html/admin/teleports/raid/raid_40.htm
++++ b/dist/game/data/html/admin/teleports/raid/raid_40.htm
+@@ -10,11 +10,11 @@
+ <br>
+ <br>
+ <center>
+-<button action="bypass -h admin_move_to 92528 84752 -3703" value="Wizard of Storm Teruk (40)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to 96891 93825 -3720" value="Wizard of Storm Teruk (40)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 125789 207644 -3752" value="Icarus Sample 1 (40)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 87536 75872 -3591" value="Leto Chief Talkin (40)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 73520 66912 -3728" value="Shaman King Selu (40)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+-<button action="bypass -h admin_move_to 109801 213314 -3924" value="Water Couatle Ateka (40)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to 109663 213615 -3624" value="Water Couatle Ateka (40)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 111582 209341 -3687" value="Fafurion's Page Sika (40)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 72192 125424 -3657" value="Road Scavenger Leader (40)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 128352 138464 -3467" value="Nakondas (40)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+@@ -22,11 +22,11 @@
+ <button action="bypass -h admin_move_to 90848 16368 -5296" value="Crazy Mechanic Golem (43)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 125920 190208 -3291" value="Earth Protector Panathen (43)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 66944 67504 -3704" value="Timak Orc Chief Ranger (44)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+-<button action="bypass -h admin_move_to 64048 16048 -3536" value="Rotten Tree Repiro (44)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to 64048 16048 -3536" value="Rotting Tree Repiro (44)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 62416 8096 -3376" value="Dread Avenger Kraven (44)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 79648 18320 -5232" value="Flamestone Golem (44)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 107000 92000 -2272" value="Thief Kelbar (44)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+-<button action="bypass -h admin_move_to 107056 168176 -3456" value="Biconne of Blue Sky (45)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to 107056 168176 -3456" value="Beacon of Blue Sky (45)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 113840 84256 -2480" value="Shacram (45)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 75968 110784 -2512" value="Tiger King Karuta (45)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 93120 19440 -3607" value="Iron Giant Totem (45)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+@@ -37,7 +37,7 @@
+ <button action="bypass -h admin_move_to 107792 27728 -3488" value="Barion (47)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 77104 5408 -3088" value="King Tarlk (48)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 42032 24128 -4704" value="Orfen's Handmaiden (48)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+-<button action="bypass -h admin_move_to 92976 7920 -3914" value="Katu Van Leader Atui (49)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to 92976 7920 -3914" value="Ketra Commander Atis (49)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 116352 27648 -3319" value="Karte (49)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 133632 87072 -3623" value="Mirror of Oblivion (49)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ </center>
+diff --git a/dist/game/data/html/admin/teleports/raid/raid_50.htm b/dist/game/data/html/admin/teleports/raid/raid_50.htm
+--- a/dist/game/data/html/admin/teleports/raid/raid_50.htm
++++ b/dist/game/data/html/admin/teleports/raid/raid_50.htm
+@@ -24,24 +24,23 @@
+ <button action="bypass -h admin_move_to 88300 258000 -10200" value="Fafurion's Envoy Pingolpin (52)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 54941 206705 -3728" value="Atraiban (53)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 53517 205413 -3728" value="Magus Kenishee (53)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+-<button action="bypass -h admin_move_to 124984 43200 -3625" value="Paniel The Unicorn (54)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to 124984 43200 -3625" value="Paniel the Unicorn (54)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 113920 52960 -3735" value="Furious Thieles (55)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 125600 50100 -3600" value="Enchanted Forest Watcher Ruell (55)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 135872 94592 -3735" value="Sorcerer Isirr (55)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+-<button action="bypass -h admin_move_to 125280 102576 -3305" value="Beleth's Seer Sephia (55)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to 125280 102576 -3305" value="Beleth's Seer, Sephia (55)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 165984 88048 -2384" value="Harit Hero Tamash (55)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 42050 208107 -3752" value="Zaken's Butcher Krantz (55)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 85622 88766 -5120" value="Pagan Watcher Cerberon (55)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 104096 -16896 -1803" value="Bandit Leader Barda (55)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 183568 24560 -3184" value="Ghost Knight Kabed (55)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 83174 254428 -10873" value="Eva's Spirit Niniel (55)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+-<button action="bypass -h admin_move_to 86300 -8200 -3000" value="Refugee Hopeful Leo (56)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+-<button action="bypass -h admin_move_to 113600 47120 -4640" value="Fairy Queen Timiniel (56)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to 86290 -8232 -3032" value="Refugee Applicant Leo (56)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 166288 68096 -3264" value="Harit Guardian Garangky (56)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 66672 46704 -3920" value="Timak Seer Ragoth (57)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 88532 245798 -10376" value="Eva's Guardian Millenu (58)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 165424 93776 -2992" value="Soulless Wild Boar (59)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+-<button action="bypass -h admin_move_to 41966 215417 -3728" value="Demon Kurikups (59)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to 41966 215417 -3728" value="Demon Kuri (59)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 155000 85400 -3200" value="Abyss Brukunt (59)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+-<button action="bypass -h admin_move_to 106000 -128000 -3000" value="Captain Of The Ice Queen's Royal Guard (59)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to 106000 -128000 -3000" value="Captain of the Ice Queen's Royal Guard (59)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ </center></body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/html/admin/teleports/raid/raid_60.htm b/dist/game/data/html/admin/teleports/raid/raid_60.htm
+--- a/dist/game/data/html/admin/teleports/raid/raid_60.htm
++++ b/dist/game/data/html/admin/teleports/raid/raid_60.htm
+@@ -13,18 +13,15 @@
+ <button action="bypass -h admin_move_to 76787 245775 -10376" value="The 3rd Underwater Guardian (60)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 167152 53120 -4148" value="Guardian of the Statue of Giant Karum (60)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 170320 42640 -4832" value="Taik High Prefect Arak (60)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+-<button action="bypass -h admin_move_to 113600 47120 -4640" value="Fairy Queen Timiniel (60)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to 173880 -11412 -2880" value="Ghost of the Well Lidia (60)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to 113600 47120 -4640" value="Fairy Queen Timiniel (61)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 104240 -3664 -3392" value="Roaring Lord Kastor (62)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+-<button action="bypass -h admin_move_to 173880 -11412 -2880" value="Ghost of the Well Lidia (63)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+-<button action="bypass -h admin_move_to 88532 245798 -10376" value="Eva's Guardian Millenu (65)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+-<button action="bypass -h admin_move_to 117232 -9476 -3320" value="Rahha (65)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to 117760 -9072 -3264" value="Rahha (65)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 170656 85184 -2000" value="Fierce Tiger King Angel (65)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+-<button action="bypass -h admin_move_to 41966 215417 -3728" value="Demon Kurikups (65)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 170048 -24896 -3440" value="Gargoyle Lord Tiphon (65)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 113232 17456 -4384" value="Enmity Ghost Ramdal (65)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 168288 28368 -3632" value="Shilen's Priest Hisilrome (65)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 93296 -75104 -1824" value="Demon's Agent Falston (66)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+-<button action="bypass -h admin_move_to 155000 85400 -3200" value="Abyss Brukunt (67)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 144400 -28192 -1920" value="Kernon's Faithful Servant Kelone (67)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+-<button action="bypass -h admin_move_to 185800 -26500 -2000" value="Spirit of Andras, The Betrayer (69)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to 185800 -26500 -2000" value="Spirit of Andras, the Betrayer (69)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ </center></body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/html/admin/teleports/raid/raid_70.htm b/dist/game/data/html/admin/teleports/raid/raid_70.htm
+--- a/dist/game/data/html/admin/teleports/raid/raid_70.htm
++++ b/dist/game/data/html/admin/teleports/raid/raid_70.htm
+@@ -31,7 +31,7 @@
+ <button action="bypass -h admin_move_to 113432 16403 3960" value="Kernon (75)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 137568 -19488 -3552" value="Storm Winged Naga (75)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 171880 54868 -5992" value="Last Lesser Giant Olkuth (75)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+-<button action="bypass -h admin_move_to 147104 -20560 -3377" value="Palatanos of Horrific Power (75)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to 147104 -20560 -3377" value="Menacing Palatanos (75)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 188983 13647 -2672" value="Bloody Empress Decarbia (75)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 154088 -14116 -3736" value="Death Lord Ipos (75)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 179311 -7632 -4896" value="Death Lord Shax (75)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+@@ -39,8 +39,8 @@
+ <button action="bypass -h admin_move_to 123808 153408 -3671" value="Ocean Flame Ashakiel (76)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 113102 16002 6992" value="Fire of Wrath Shuriel (78)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 188809 47780 -5968" value="Last Lesser Giant Glaki (78)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+-<button action="bypass -h admin_move_to 134672 -115600 -1216" value="Hestia, Guardian Deity of the Hot Springs (78)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+-<button action="bypass -h admin_move_to 186304 -43744 -3193" value="Daimon The White-Eyed (78)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to 134672 -115600 -1216" value="Hesti Guardian Deity of the Hot Springs (78)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to 186304 -43744 -3193" value="Daimon the White-Eyed (78)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 116263 15916 6992" value="Longhorn Golkonda (79)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 113600 15104 9559" value="Cherub Galaxia (79)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ </center></body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/html/admin/teleports/raid/raid_80.htm b/dist/game/data/html/admin/teleports/raid/raid_80.htm
+--- a/dist/game/data/html/admin/teleports/raid/raid_80.htm
++++ b/dist/game/data/html/admin/teleports/raid/raid_80.htm
+@@ -18,28 +18,36 @@
+ <button action="bypass -h admin_move_to 3776 -6768 -3276" value="Uruka (80)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 145008 -84992 -6240" value="Ketra's Chief Brakki (80)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 105584 -43024 -1728" value="Varka's Chief Horus (80)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+-<button action="bypass -h admin_move_to 142368 -82512 -6487" value="Soul Of Fire Nastron (80)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+-<button action="bypass -h admin_move_to 105452 -36775 -1050" value="Soul Of Water Ashutar (80)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to 142368 -82512 -6487" value="Soul of Fire Nastron (80)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to 105452 -36775 -1050" value="Soul of Water Ashutar (80)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to -16382 -53450 -10432" value="Andreas Van Halter (80)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 27298 -6846 -1970" value="Sailren (80)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 173193 -76299 -7184" value="Shadow of Halisha (80)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 175610 -72453 -7184" value="Shadow of Halisha (80)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 189801 -88965 -7184" value="Shadow of Halisha (80)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 191544 -85575 -7184" value="Shadow of Halisha (80)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to 147408 -43552 -2328" value="Gordon (80)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 152759 145949 -12588" value="Darnel (81)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to -17475 253163 -3432" value="Typhoon (81)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 154069 149525 -12158" value="Kechi (82)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 193902 54135 -4184" value="Giant Marpanak (82)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 186210 61479 -4000" value="Gorgolos (82)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 144298 154420 -11854" value="Tears (83)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to -22195 278232 -7879" value="Demon Prince (83)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to -19013 278621 -8215" value="Ranku (83)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+-<button action="bypass -h admin_move_to -12537 273938 -9013" value="Tully (83)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to -12557 273901 -9000" value="Tully (83)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 86534 216888 -3176" value="Gwindorr (83)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 186919 56297 -4480" value="Last Titan Utenus (83)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 191777 56197 -7624" value="Hekaton Prime (83)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 112798 -76800 -10" value="Anais (84)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 79634 -55428 -6104" value="Queen Shyeed (84)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ <button action="bypass -h admin_move_to 83056 183232 -3616" value="Water Spirit Lian (84)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+-<button action="bypass -h admin_move_to 189400 -105702 -782" value="Wings of Flame Ixion (84)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to 189400 -105702 -782" value="Wings of Flame, Ixion (84)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to -180146 175202 -10287" value="Taklacan (85)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to -174800 186738 -15100" value="Torumba (85)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to -213004 175631 -11978" value="Dopagen (85)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to 152260 110394 -5552" value="Drake Lord (85)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to 145788 120118 -3912" value="Behemoth Leader (85)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
++<button action="bypass -h admin_move_to 148241 117965 -3712" value="Dragon Beast (85)" width=240 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"><br1>
+ </center>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/html/admin/teleports/raid/raid_special.htm b/dist/game/data/html/admin/teleports/raid/raid_special.htm
+--- a/dist/game/data/html/admin/teleports/raid/raid_special.htm
++++ b/dist/game/data/html/admin/teleports/raid/raid_special.htm
+@@ -24,7 +24,7 @@
+ <td align=center><button action="bypass -h admin_move_to 11882 -49216 -3008" value="Benom (75)" width=120 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td>
+ </tr>
+ <tr>
+-<td align=center><button action="bypass -h admin_move_to 55312 219168 -3223" value="Zaken (60)" width=120 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td>
++<td align=center><button action="bypass -h admin_move_to 55312 219168 -3223" value="Zaken (60, 83)" width=120 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td>
+ <td align=center><button action="bypass -h admin_move_to 19897 -9087 -2781" value="Tyrannosaurus (80)" width=120 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td>
+ </tr>
+ <tr>
+@@ -32,7 +32,7 @@
+ <td align=center><button action="bypass -h admin_move_to 22827 -14698 -3080" value="Tyrannosaurus (80)" width=120 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td>
+ </tr>
+ <tr>
+-<td align=center><button action="bypass -h admin_move_to 183409 114824 -8020" value="Antharas (79)" width=120 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td>
++<td align=center><button action="bypass -h admin_move_to 183409 114824 -8020" value="Antharas (85)" width=120 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td>
+ <td align=center><button action="bypass -h admin_move_to 24783 -12466 -2527" value="Tyrannosaurus (80)" width=120 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td>
+ </tr>
+ <tr>
+@@ -40,8 +40,12 @@
+ <td align=center><button action="bypass -h admin_move_to -87767 -154318 -9179" value="Frintezza (85)" width=120 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td>
+ </tr>
+ <tr>
+-<td align=center><button action="bypass -h admin_move_to 20886 244088 11088" value="Darion (84)" width=120 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td>
++<td align=center><button action="bypass -h admin_move_to 20886 244088 11062" value="Darion (84)" width=120 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td>
+ <td align=center><button action="bypass -h admin_move_to 114712 -114811 -11210" value="Freya (85)" width=120 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td>
++</tr>
++<tr>
++<td align=center><button action="bypass -h admin_move_to 184410 -10111 -5488" value="Lilith (80)" width=120 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td>
++<td align=center><button action="bypass -h admin_move_to 185000 -13000 -5488" value="Anakim (80)" width=120 height=21 back="L2UI_CT1.Button_DF_Down" fore="L2UI_CT1.Button_DF"></td>
+ </tr>
+ </table>
+ </center>

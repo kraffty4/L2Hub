@@ -79,9 +79,10 @@ public final class PhantomBufferSets
 		}
 		if (HEALER_CLASSES.contains(name))
 		{
-			return "HEALER";
+			// Prophet, Overlord и Warcryer с оружием в руках — бойцы: набор лекаря им ничего не даёт.
+			return PhantomHunterOutfit.caster(player) ? "HEALER" : "FIGHTER";
 		}
-		return player.isMageClass() ? "MAGE" : "FIGHTER";
+		return PhantomHunterOutfit.caster(player) ? "MAGE" : "FIGHTER";
 	}
 
 	/**
@@ -95,7 +96,7 @@ public final class PhantomBufferSets
 		{
 			return group;
 		}
-		return player.isMageClass() ? "MAGE_GROUP" : "FIGHTER_GROUP";
+		return PhantomHunterOutfit.caster(player) ? "MAGE_GROUP" : "FIGHTER_GROUP";
 	}
 
 	/**

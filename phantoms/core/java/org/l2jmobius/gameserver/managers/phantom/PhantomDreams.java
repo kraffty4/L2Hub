@@ -321,6 +321,11 @@ public final class PhantomDreams
 
 	private static void happened(Player hunter, PhantomTemplate template, Dream before, Turn turn)
 	{
+		final PhantomBiographyModel.Kind page = page(turn.event());
+		if (PhantomBiography.enabled() && (page != null) && (before != null) && (before.kind() != null))
+		{
+			PhantomBiography.getInstance().dream(hunter, page, title(before, hunter, template, PhantomSpeech.en()), before.kind() == Kind.HERO);
+		}
 		final Kind kind = (before != null) && (before.kind() != null) ? before.kind() : turn.dream().kind();
 		LOGGER.info(PhantomDreams.class.getSimpleName() + ": " + hunter.getName() + " (" + hunter.getLevel() + "): " + kind + " " + turn.event().name().toLowerCase(Locale.ROOT) + ".");
 		final boolean en = PhantomSpeech.en();
@@ -337,6 +342,47 @@ public final class PhantomDreams
 		{
 			PhantomChat.getInstance().hunterShout(hunter, en ? "that's it, I give up on it: " + title(before, hunter, template, true) : "всё, забил я на это: " + title(before, hunter, template, false));
 		}
+	}
+
+	private static PhantomBiographyModel.Kind page(Event event)
+	{
+		return event == null ? null : switch (event)
+		{
+			case DONE -> PhantomBiographyModel.Kind.DREAM;
+			case TIRED -> PhantomBiographyModel.Kind.DREAM_LOST;
+			case SETBACK -> PhantomBiographyModel.Kind.DREAM_FAIL;
+			default -> null;
+		};
+	}
+
+	/** Что охотник помнит о мечтах до того, как завели его биографию. */
+	List<PhantomBiographyModel.Row> past(Player hunter)
+	{
+		final Dream dream = _dreams.get(hunter.getName());
+		// Темп, пауза или простой увели часы мира от календаря: настоящего дня уже не узнать.
+		final boolean same = day() == PhantomDayCycle.day(System.currentTimeMillis());
+		final List<PhantomBiographyModel.Row> out = new ArrayList<>();
+		for (Note note : dream == null ? List.<Note> of() : dream.notes())
+		{
+			final PhantomBiographyModel.Kind page = page(note.event());
+			if (page != null)
+			{
+				out.add(new PhantomBiographyModel.Row(page, !same ? 0 : java.time.LocalDate.ofEpochDay(note.day()).atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(), 0, 0, "", false, 0, pageName(note.kind(), PhantomSpeech.en())));
+			}
+		}
+		return out;
+	}
+
+	/** «Мечта сбылась: …» — в отличие от {@link #kindName}, именительный падеж. */
+	private static String pageName(Kind kind, boolean en)
+	{
+		return en ? kindName(kind, true) : switch (kind)
+		{
+			case ENCHANT -> "большая заточка";
+			case EPIC -> "эпическая бижа";
+			case CONSTA -> "своя конста";
+			default -> kindName(kind, false);
+		};
 	}
 
 	private static String gradeName(PhantomTemplate template, long level)

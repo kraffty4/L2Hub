@@ -23,7 +23,7 @@ from pathlib import Path
 
 import psutil
 
-from . import __version__, alts, appsettings, backups, brain, builder, catalog, clients, clientsys, configs, feedback, forum, friendpack, geodata, geosets, gmshop, health, i18n, l2ini, l2solo, live_presets, machine, modes, monitor, network, paths, report, runtimes, servers, society, space, updates, wipe, worldtiles
+from . import __version__, alts, appsettings, backups, brain, builder, catalog, clients, clientsys, configs, feedback, forum, friendpack, geodata, geosets, gmshop, health, i18n, l2ini, l2solo, live_presets, machine, modes, monitor, network, paths, pawntrouble, report, runtimes, servers, society, space, updates, wipe, worldtiles
 from . import event_schedule, my_changes, population, world_changes, world_recipes
 
 CHAR_NAME_RE = re.compile(r"^[A-Za-z0-9_\-А-Яа-яЁё]{1,35}$")  # кириллица — для имён на La2offline
@@ -1303,10 +1303,17 @@ class Api:
             if el.get("kind", "companion") != "companion":  # охотники — в «Населении», секретные (Танатос) — нигде
                 continue
             per = personas.get(el.get("name"), {})
-            items.append({"name": el.get("name"), "role": el.get("role", ""), "aliases": [a for a in el.get("aliases", "").split(";") if a],
+            items.append({"name": el.get("name"), "role": el.get("role", ""), "profile": el.get("profile", ""), "aliases": [a for a in el.get("aliases", "").split(";") if a],
                           "classPath": [classes.get(int(i), i) for i in el.get("classes", "").split(",") if i.strip().isdigit()],
                           "race": per.get("race", ""), "traits": per.get("traits", ""), "activity": per.get("activity", ""),
-                          "level": None, "cls": "", "online": False})
+                          "level": None, "cls": "", "online": False, "owner": "", "mode": "", "armed": False, "mana": False})
+        # С кем ходит и в каком режиме — от работающего сервера (PhantomCompanionManager.mapStatus); модуль старше 1.7.0 режима не пишет.
+        stored = population.companion_names(game)  # имя в мире: набор населения, своё в настройках или данное сервером взамен занятого
+        now = {c.get("name"): c for c in ((_hunters_status(game) if self.running() == chronicle_id else None) or {}).get("companions", [])}
+        for item in items:
+            item["name"] = stored.get(item["profile"]) or item["name"]
+            live = now.get(item["name"]) or {}
+            item.update(owner=live.get("owner") or "", mode=live.get("mode") or "", armed=bool(live.get("armed")), mana=bool(live.get("mana")))
         db = servers.db_ready(p)
         if db and items:
             names = {i["name"]: i for i in items}
@@ -2089,8 +2096,8 @@ class Api:
         except RuntimeError as e:
             return {"ok": False, "error": str(e)}
 
-    def send_feedback(self, kind: str, text: str, contact: str = "", chronicle_id: str = "", attach: bool = False, shot: str = "") -> dict:
-        """shot — скриншот из окна в base64 (можно с префиксом data:image/…;base64,), пусто — без скрина."""
+    def send_feedback(self, kind: str, text: str, contact: str = "", chronicle_id: str = "", attach: bool = False, shot: str = "", pawns: bool = False) -> dict:
+        """shot — скриншот из окна в base64 (можно с префиксом data:image/…;base64,), пусто — без скрина. pawns — на вопрос о проблемах пешек ответили «Да»."""
         try:
             data = None
             if shot:
@@ -2098,9 +2105,16 @@ class Api:
                     data = base64.b64decode(shot.split(",", 1)[1] if shot.startswith("data:") else shot, validate=True)
                 except (ValueError, binascii.Error) as e:
                     raise ValueError("Скриншот не прочитался — выбери файл ещё раз") from e
-            return {"ok": True, **feedback.send(kind, text, contact, chronicle_id, bool(attach), self.running(), data)}
+            return {"ok": True, **feedback.send(kind, text, contact, chronicle_id, bool(attach), self.running(), data, pawns is True)}
         except (ValueError, RuntimeError, OSError) as e:
             return {"ok": False, "error": str(e)}
+
+    def pawn_trouble(self) -> dict:
+        """Сводка проблем пешек для вопроса перед отправкой отзыва (pawntrouble.py); places = 0 — спрашивать не о чем."""
+        try:
+            return {"ok": True, **pawntrouble.summary()}
+        except Exception as e:  # noqa: BLE001 — отзыв важнее приложения к нему
+            return {"ok": False, "error": str(e), "places": 0}
 
     def feedback_replies(self, refresh: bool = False) -> dict:
         """Ответы автора на отзывы этой установки (колонка «Ответ» в таблице приёмника); unseen — сколько новых."""

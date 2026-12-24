@@ -117,6 +117,13 @@ class CompanionIdentityTest(unittest.TestCase):
                 self.assertEqual((answers, chars), (["Vesna 1000"], {50: "Hero", 777: name, 1000: "Vesna"}))
                 self.assertIn(f"777 is another phantom, {name}", self.log)
 
+    def test_pawn_does_not_enter_as_a_companion(self):
+        # Имя копии помощника досталось пешке из новой таблицы: персонаж под этим именем — помощника.
+        db = {50: ("Hero", "me"), 60: ("Pawn", BOT)}
+        answers, chars = self.world(db, ["call:50:Pawn"], {IDS: "gladiator.2.id=60\ngladiator.2.name=Pawn\n"})
+        self.assertEqual((answers, chars), (["Pawn отказ"], {50: "Hero", 60: "Pawn"}))
+        self.assertEqual(self.world(db, ["call:50:Pawn"])[0], ["Pawn 60"])
+
     def test_forgotten_name_of_a_pawn_is_not_searched(self):
         # Прежнее имя напарника теперь носит пешка: поиск по имени не должен её забрать.
         answers, chars = self.world({50: ("Hero", "me"), 60: ("Pawn", BOT)}, ["call:50:Vesna"], {IDS: "healer.id=777\nhealer.name=Pawn\n"})

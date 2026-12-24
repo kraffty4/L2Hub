@@ -124,6 +124,13 @@ public class PhantomChat
 	/** Запросы к мозгам на события за последнюю минуту. */
 	private final Deque<Long> _eventCalls = new ArrayDeque<>();
 
+	static
+	{
+		ORDER_FALLBACK.put(Order.MANA, "лью ману");
+		ORDER_FALLBACK.put(Order.NOMANA, "ок, дальше просто лечу");
+		ORDER_FALLBACK.put(Order.CUBICS, "ща кубики");
+	}
+
 	protected PhantomChat()
 	{
 	}
@@ -142,14 +149,42 @@ public class PhantomChat
 		{
 			return;
 		}
+		// Вторая проверка Танатоса (раздел 4.238): ответ ему на встрече и урок новичку.
+		if (PhantomTrial.getInstance().heard(speaker, text, phantom))
+		{
+			return;
+		}
 		// Танатос (раздел 4.45, «Голос»): отвечает сам, редко.
 		if (template.isReaper())
 		{
 			PhantomThanatos.getInstance().onWhisper(speaker, phantom, text);
 			return;
 		}
+		if (PhantomOutcast.child(phantom))
+		{
+			PhantomOutcast.getInstance().talk(speaker, phantom, "whisper", text);
+			return;
+		}
+
+		// «+» и «возьми» патилидеру, который только что кричал (раздел 4.236).
+		if (template.isHunter() && PhantomPackCall.onWhisper(speaker, phantom, text))
+		{
+			return;
+		}
+
+		// Пешка у живого мастера: ответ на её просьбу и «готово».
+		if (template.isHunter() && PhantomPlayerCrafter.onWhisper(speaker, phantom, text))
+		{
+			return;
+		}
 
 		if (template.isHunter() && (PhantomMarketDeals.onWhisper(speaker, phantom, text) || PhantomRepute.onWhisper(speaker, phantom, text) || PhantomWallet.onWhisper(speaker, phantom, template, text) || PhantomDreams.onWhisper(speaker, phantom, template, text) || PhantomHeroDream.onWhisper(speaker, phantom, text)))
+		{
+			return;
+		}
+
+		// Встреча в назначенный час и уговоры словами (HunterMeetings): «завтра в восемь у Гирана».
+		if (template.isHunter() && PhantomMeetings.getInstance().onChat(speaker, phantom, template, "whisper", text))
 		{
 			return;
 		}
@@ -190,8 +225,20 @@ public class PhantomChat
 			return;
 		}
 
-		final boolean owner = PhantomCompanionManager.getInstance().isOwner(speaker, template);
-		final List<Order> orders = owner ? PhantomOrders.parse(text) : List.of();
+		// Песни, танцы и бафы словами: «танцы магам», «какие у тебя бафы?».
+		if (PhantomBuffTalk.onChat(speaker, Map.of(template, phantom), List.of(template), text, true))
+		{
+			return;
+		}
+
+		final List<Order> asked = PhantomOrders.parse(text);
+		final List<Order> orders = asked.stream().filter(order -> PhantomCompanionManager.getInstance().mayOrder(speaker, template, order)).toList();
+		if (orders.isEmpty() && asked.stream().anyMatch(order -> PhantomCompanionManager.getInstance().obeysAnother(speaker, template, order)))
+		{
+			PhantomCompanionManager.whisper(phantom, speaker, PhantomSpeech.format("тут %s рулит, скажи ему", phantom.getParty().getLeader().getName()));
+			return;
+		}
+		final boolean owner = !orders.isEmpty() || PhantomCompanionManager.getInstance().obeys(speaker, template);
 		final String note = execute(speaker, template, orders);
 		talk(speaker, phantom, template, "whisper", text, orders, note, owner);
 	}
@@ -245,6 +292,11 @@ public class PhantomChat
 			return;
 		}
 
+		// Дуэль кланов: «я в деле», «без меня», «вызываем …».
+		if (PhantomClanDuels.getInstance().onClanChat(speaker, clan, text))
+		{
+			return;
+		}
 		// Зов на вылазку и отбой: отвечают те, кто идёт.
 		if (PhantomSorties.getInstance().onClanCall(speaker, clan, text))
 		{
@@ -287,11 +339,21 @@ public class PhantomChat
 	 */
 	public void onGeneralChat(Player speaker, String text)
 	{
-		if (!PhantomsConfig.PHANTOMS_ENABLED || !PhantomPartyConfig.PHANTOM_GENERAL_CHAT || PhantomManager.getInstance().isPhantom(speaker))
+		if (!PhantomsConfig.PHANTOMS_ENABLED || PhantomManager.getInstance().isPhantom(speaker))
+		{
+			return;
+		}
+		// История Танатоса слышит всегда: выключатель — о болтовне пешек, а не о том, что сказал живой.
+		final boolean heard = PhantomOutcast.getInstance().heard(speaker, text);
+		if (!PhantomPartyConfig.PHANTOM_GENERAL_CHAT)
 		{
 			return;
 		}
 		PhantomChatBank.getInstance().humanSpoke(speaker);
+		if (heard)
+		{
+			return;
+		}
 
 		final Map<PhantomTemplate, Player> mates = new LinkedHashMap<>();
 		final Map<PhantomTemplate, Player> strangers = new LinkedHashMap<>();
@@ -316,6 +378,13 @@ public class PhantomChat
 			{
 				strangers.put(template, player);
 			}
+		}
+
+		// «+» тому, кто рядом кричал (раздел 4.236). Со своими напарниками и посреди разговора с другим это просто слово.
+		final PhantomTemplate listener = recentPartner(speaker, strangers);
+		if (mates.isEmpty() && ((listener == null) || PhantomPackCall.calls(strangers.get(listener))) && PhantomPackCall.onShout(speaker, text, true))
+		{
+			return;
 		}
 
 		// Назван только кто-то чужой — отвечает он, а не напарники.
@@ -393,7 +462,24 @@ public class PhantomChat
 		}
 
 		final List<PhantomTemplate> addressed = PhantomOrders.addressed(text, phantoms.keySet());
+		if ("party".equals(channel) && (PhantomSiege.getInstance().onStay(speaker, text) || PhantomPackTown.onChat(speaker, text) || PhantomPartyLead.onChat(speaker, text)))
+		{
+			return true;
+		}
+		// «Отходим» и «держимся» (раздел 4.236): короткое слово посреди боя, раньше всяких разговоров.
+		if (!"clan".equals(channel) && PhantomPartyRetreat.onChat(speaker, text))
+		{
+			return true;
+		}
 		if (!"clan".equals(channel) && (PhantomErrands.onChat(speaker, phantoms, addressed, text) || PhantomServices.onChat(speaker, phantoms, addressed, text)))
+		{
+			return true;
+		}
+		if (meets(speaker, phantoms, addressed, othersHuman, channel, text))
+		{
+			return true;
+		}
+		if ("party".equals(channel) && PhantomBuffTalk.onChat(speaker, phantoms, addressed, text, false))
 		{
 			return true;
 		}
@@ -401,26 +487,43 @@ public class PhantomChat
 		final List<Order> orders = PhantomOrders.parse(text);
 		if (!orders.isEmpty())
 		{
-			final List<PhantomTemplate> mine = new ArrayList<>();
-			for (PhantomTemplate template : addressed.isEmpty() ? phantoms.keySet() : addressed)
+			// Тактику слушают от того, кто командует, а лечить, бафать и лить ману просит любой живой.
+			final Map<PhantomTemplate, List<Order>> assigned = new LinkedHashMap<>();
+			PhantomTemplate refuses = null;
+			for (Order order : orders)
 			{
-				if (PhantomCompanionManager.getInstance().isOwner(speaker, template))
+				final List<PhantomTemplate> able = new ArrayList<>();
+				for (PhantomTemplate template : addressed.isEmpty() ? phantoms.keySet() : addressed)
 				{
-					mine.add(template);
-				}
-			}
-
-			if (!mine.isEmpty())
-			{
-				final Map<PhantomTemplate, List<Order>> assigned = new LinkedHashMap<>();
-				for (Order order : orders)
-				{
-					for (PhantomTemplate template : addressed.isEmpty() ? executors(order, mine) : mine)
+					if (PhantomCompanionManager.getInstance().mayOrder(speaker, template, order))
 					{
-						assigned.computeIfAbsent(template, t -> new ArrayList<>()).add(order);
+						able.add(template);
+					}
+					else if ((refuses == null) && PhantomCompanionManager.getInstance().obeysAnother(speaker, template, order))
+					{
+						refuses = template;
 					}
 				}
+				for (PhantomTemplate template : able.isEmpty() ? able : addressed.isEmpty() ? executors(order, able) : able)
+				{
+					assigned.computeIfAbsent(template, t -> new ArrayList<>()).add(order);
+				}
+			}
+			if (assigned.isEmpty() && (refuses != null))
+			{
+				final Player phantom = phantoms.get(refuses);
+				PhantomCompanionManager.partySay(phantom, PhantomSpeech.format("тут %s рулит, скажи ему", phantom.getParty().getLeader().getName()));
+				return true;
+			}
 
+			// Ведёт пешка: приказов живого не слушают, но подсказывают, как взять управление.
+			if (assigned.isEmpty() && "party".equals(channel) && orders.stream().anyMatch(PhantomOrders::tactical) && PhantomPartyLead.hint(speaker))
+			{
+				return true;
+			}
+
+			if (!assigned.isEmpty())
+			{
 				boolean replied = false;
 				for (Map.Entry<PhantomTemplate, List<Order>> entry : assigned.entrySet())
 				{
@@ -451,8 +554,23 @@ public class PhantomChat
 			return false;
 		}
 
-		talk(speaker, phantoms.get(replier), replier, channel, text, List.of(), null, PhantomCompanionManager.getInstance().isOwner(speaker, replier));
+		talk(speaker, phantoms.get(replier), replier, channel, text, List.of(), null, PhantomCompanionManager.getInstance().obeys(speaker, replier));
 		return true;
+	}
+
+	/** Встреча и уговоры словами ({@link PhantomMeetings}): отвечает названный, без имени — с кем игрок уже говорит, а в пати без других живых — первый охотник. */
+	private boolean meets(Player speaker, Map<PhantomTemplate, Player> phantoms, List<PhantomTemplate> addressed, boolean othersHuman, String channel, String text)
+	{
+		if (!PhantomMeetings.enabled())
+		{
+			return false;
+		}
+		PhantomTemplate one = addressed.isEmpty() ? recentPartner(speaker, phantoms) : addressed.get(0);
+		if ((one == null) && !othersHuman && !"clan".equals(channel))
+		{
+			one = phantoms.keySet().stream().filter(PhantomTemplate::isHunter).findFirst().orElse(null);
+		}
+		return (one != null) && PhantomMeetings.getInstance().onChat(speaker, phantoms.get(one), one, channel, text);
 	}
 
 	/**
@@ -470,6 +588,11 @@ public class PhantomChat
 			return;
 		}
 
+		if (PhantomCompanionManager.getInstance().obeysAnother(owner, template, order))
+		{
+			PhantomCompanionManager.partySay(phantom, PhantomSpeech.format("тут %s рулит, скажи ему", phantom.getParty().getLeader().getName()));
+			return;
+		}
 		final List<Order> orders = List.of(order);
 		talk(owner, phantom, template, "party", said, orders, execute(owner, template, orders), true);
 	}
@@ -486,6 +609,11 @@ public class PhantomChat
 	{
 		// Пати охотников (патч 0036): лидер — охотник, живых в пати нет — реплику в чат пати никто не услышит, модель не звать.
 		if (PhantomManager.getInstance().isPhantom(owner))
+		{
+			return;
+		}
+		// Мозги знают Танатоса взрослым: пока растёт, говорит только своими строками.
+		if (PhantomOutcast.child(phantom))
 		{
 			return;
 		}
@@ -587,6 +715,10 @@ public class PhantomChat
 		{
 			return;
 		}
+		if (PhantomOutcast.child(hunter))
+		{
+			return;
+		}
 		if (unsolicited && !PhantomQuiet.getInstance().allowed(hunter, kind, now))
 		{
 			return;
@@ -671,6 +803,10 @@ public class PhantomChat
 	 */
 	void initiative(Player hunter, Player player, PhantomTemplate template, String what, Runnable onSaid)
 	{
+		if (PhantomOutcast.child(hunter))
+		{
+			return;
+		}
 		// Пока мозги отвечали «знакомы ли», рядом кто-то заговорил — промолчать (патч 0026).
 		final long now = System.currentTimeMillis();
 		if (!PhantomQuiet.getInstance().allowed(hunter, PhantomQuiet.INITIATIVE, now))
@@ -748,6 +884,14 @@ public class PhantomChat
 	 */
 	private void dialogue(Player first, Player second, PhantomTemplate template, String firstChannel, String what, String secondChannel, Runnable after)
 	{
+		if (PhantomOutcast.child(first) || PhantomOutcast.child(second))
+		{
+			if (after != null)
+			{
+				after.run();
+			}
+			return;
+		}
 		final Runnable done = after == null ? () ->
 		{
 		} : after;
@@ -917,6 +1061,10 @@ public class PhantomChat
 	 */
 	void favor(Player hunter, Player player, PhantomTemplate template, String chat, String what, boolean whisper, Runnable onSaid)
 	{
+		if (PhantomOutcast.child(hunter))
+		{
+			return;
+		}
 		final long now = System.currentTimeMillis();
 		if (!whisper && !PhantomQuiet.getInstance().allowed(hunter, PhantomQuiet.INITIATIVE, now))
 		{
@@ -1006,6 +1154,18 @@ public class PhantomChat
 	 */
 	private static List<PhantomTemplate> executors(Order order, List<PhantomTemplate> mine)
 	{
+		// Кубики — призывателям.
+		if (order == Order.CUBICS)
+		{
+			final List<PhantomTemplate> able = mine.stream().filter(template -> PhantomSummoner.massCubic(PhantomManager.getInstance().getPhantom(template)) != null).toList();
+			return able.isEmpty() ? mine.subList(0, 1) : able;
+		}
+		// «Лей ману» — тем, кто умеет: у Bishop нет Recharge.
+		if ((order == Order.MANA) || (order == Order.NOMANA))
+		{
+			final List<PhantomTemplate> able = mine.stream().filter(template -> PersonalMana.able(PhantomManager.getInstance().getPhantom(template))).toList();
+			return able.isEmpty() ? mine.subList(0, 1) : able;
+		}
 		final PhantomTemplate.Role role = order == Order.BUFF ? PhantomTemplate.Role.BUFFER : (order == Order.HEAL) || (order == Order.RES) ? PhantomTemplate.Role.HEALER : null;
 		if (role == null)
 		{
@@ -1015,7 +1175,8 @@ public class PhantomChat
 		final List<PhantomTemplate> result = new ArrayList<>();
 		for (PhantomTemplate template : mine)
 		{
-			if (template.getRole() == role)
+			final Player phantom = (order == Order.BUFF) && (template.getProfession() != null) ? PhantomManager.getInstance().getPhantom(template) : null;
+			if ((template.getRole() == role) || ((phantom != null) && PhantomSupport.canBuff(phantom)))
 			{
 				result.add(template);
 			}
@@ -1042,6 +1203,37 @@ public class PhantomChat
 
 	private void talk(Player speaker, Player phantom, PhantomTemplate template, String channel, String text, List<Order> orders, String note, boolean owner)
 	{
+		// За твинка отвечает его хозяин: человек за клавиатурой один.
+		final Player main = PhantomSecondWindow.isWindow(template.getName()) ? PhantomSecondWindow.mainOf(phantom) : null;
+		if (main != null)
+		{
+			talk(speaker, main, PhantomData.getInstance().getTemplate(main.getName()), channel, text, orders, note, owner);
+			return;
+		}
+		// Рядом сказал тому, с кем не в пати: встреча и уговоры (HunterMeetings).
+		if (orders.isEmpty() && (note == null) && "say".equals(channel) && PhantomMeetings.getInstance().onChat(speaker, phantom, template, channel, text))
+		{
+			return;
+		}
+		if (PhantomOutcast.child(phantom))
+		{
+			PhantomOutcast.getInstance().talk(speaker, phantom, channel, text);
+			return;
+		}
+		// Спросили о Танатосе (раздел 4.227): пешка рассказывает то, что знает сама.
+		final String gossip = orders.isEmpty() && (note == null) && !"overheard".equals(channel) ? PhantomOutcast.getInstance().answer(speaker, phantom, text) : null;
+		if (gossip != null)
+		{
+			talk(speaker, phantom, template, channel, text, orders, "о том, про кого спросили, ты знаешь только это: «" + gossip + "». Перескажи своими словами, ничего не добавляй", owner, gossip);
+			return;
+		}
+		// Биография (раздел 4.243): «расскажи о себе», «как мы познакомились?».
+		final String story = template.isHunter() && orders.isEmpty() && (note == null) && !"overheard".equals(channel) ? PhantomBiography.getInstance().answer(speaker, phantom, template, text, !PhantomBiography.quiet(phantom, speaker, channel)) : null;
+		if (story != null)
+		{
+			talk(speaker, phantom, template, channel, text, orders, "собеседник спросил о твоей жизни, а правда о ней такая: «" + story + "». Перескажи своими словами, ничего не добавляй", owner, story);
+			return;
+		}
 		// Реки (раздел 4.95): понятную просьбу решает сервер, мозги только отвечают в характере.
 		if (orders.isEmpty() && (note == null) && !"overheard".equals(channel) && PhantomRecs.getInstance().asks(speaker, phantom, template, text))
 		{
@@ -1073,11 +1265,12 @@ public class PhantomChat
 				PhantomGestures.getInstance().heard(phantom, text);
 				// «Разум 2.0»: разговор с живым — повод для фокуса.
 				PhantomFocus.getInstance().talked(phantom, speaker);
+				PhantomBiography.getInstance().talked(phantom, speaker);
 			}
 		}
 		if (!brainEnabled())
 		{
-			fallback(speaker, phantom, channel, orders, line, text);
+			fallback(speaker, phantom, channel, orders, note, line, text);
 			return;
 		}
 
@@ -1111,7 +1304,7 @@ public class PhantomChat
 			{
 				say(phantom, speaker, channel, line);
 			}
-		}, () -> fallback(speaker, phantom, channel, orders, line, text), PhantomFocus.getInstance().of(phantom) != null ? FOCUS_TIMEOUT : 0);
+		}, () -> fallback(speaker, phantom, channel, orders, note, line, text), PhantomFocus.getInstance().of(phantom) != null ? FOCUS_TIMEOUT : 0);
 	}
 
 	/**
@@ -1137,11 +1330,13 @@ public class PhantomChat
 		return told != null;
 	}
 
-	private static void fallback(Player speaker, Player phantom, String channel, List<Order> orders, String line, String text)
+	private static void fallback(Player speaker, Player phantom, String channel, List<Order> orders, String note, String line, String text)
 	{
-		if (line != null)
+		// Новый год (HunterNewYear): на поздравление без мозгов отвечают заготовкой.
+		final String wish = (line == null) && orders.isEmpty() ? PhantomNewYear.answer(text) : line;
+		if (wish != null)
 		{
-			say(phantom, speaker, channel, line);
+			say(phantom, speaker, channel, wish);
 		}
 		else if (orders.isEmpty() && !"overheard".equals(channel) && legend(speaker, phantom, channel, text))
 		{
@@ -1154,7 +1349,8 @@ public class PhantomChat
 		}
 		else if (!orders.isEmpty())
 		{
-			say(phantom, speaker, channel, PhantomSpeech.line(ORDER_FALLBACK.get(orders.get(0))));
+			// Приказ не вышел — не поддакивать.
+			say(phantom, speaker, channel, PhantomSpeech.line((note != null) && note.startsWith("нельзя") ? "не, щас не могу" : ORDER_FALLBACK.get(orders.get(0))));
 		}
 		else
 		{
@@ -1171,11 +1367,24 @@ public class PhantomChat
 		}
 	}
 
+	/** Ответ сервера без мозгов: разговор продолжается с этим же игроком. */
+	void reply(Player phantom, Player speaker, String channel, String text)
+	{
+		_lastReply.put(pair(phantom, speaker), System.currentTimeMillis());
+		PhantomInitiative.getInstance().onSpoke(phantom, speaker);
+		PhantomFocus.getInstance().talked(phantom, speaker);
+		say(phantom, speaker, channel, text);
+	}
+
 	/**
 	 * Ответ туда, откуда спросили: шёпот — шёпотом, общий чат — вслух рядом, клан — в чат клана, пати и события — в чат пати (не в пати — шёпотом).
 	 */
 	private static void say(Player phantom, Player listener, String channel, String text)
 	{
+		if (text == null)
+		{
+			return;
+		}
 		if ("say".equals(channel) || "overheard".equals(channel))
 		{
 			sayNear(phantom, text, channel);
@@ -1262,7 +1471,7 @@ public class PhantomChat
 		if (template.isHunter())
 		{
 			// Отношение охотника к игроку (патч 0032): обида, благодарность, причины.
-			PhantomRelations.getInstance().json(sb, phantom, player);
+			PhantomRelations.getInstance().json(sb, phantom, player, channel);
 		}
 		if (template.isHunter())
 		{
@@ -1287,6 +1496,7 @@ public class PhantomChat
 		FakePlayerBrain.field(sb, "state", PhantomCompanionManager.getInstance().stateForBrain(template)).append(',');
 		sb.append("\"level\":").append(phantom.getLevel()).append(',');
 		FakePlayerBrain.field(sb, "class", phantom.getPlayerClass().name()).append(',');
+		sb.append("\"armed\":").append(PersonalRoles.armed(phantom, template)).append(',');
 		sb.append("\"hpPct\":").append(percent(phantom.getCurrentHp(), phantom.getMaxHp())).append(',');
 		sb.append("\"mpPct\":").append(percent(phantom.getCurrentMp(), phantom.getMaxMp())).append(',');
 		sb.append("\"inCombat\":").append(phantom.isInCombat()).append(',');
@@ -1300,6 +1510,11 @@ public class PhantomChat
 		// Живые кланы (раздел 4.50): глава клана, клан охотников или клан живого игрока.
 		sb.append("\"clanLeader\":").append(phantom.isClanLeader()).append(',');
 		sb.append("\"hunterClan\":").append(PhantomHunterClans.isHunterClan(phantom.getClan())).append(',');
+		final PhantomClanTrialModel.Style clanStyle = PhantomClanTemper.of(phantom.getClan());
+		if (clanStyle != null)
+		{
+			FakePlayerBrain.field(sb, "clanTemper", PhantomClanTemper.word(clanStyle)).append(',');
+		}
 		final String[] clanWar = PhantomClanWars.getInstance().war(phantom.getClan());
 		if (clanWar != null)
 		{

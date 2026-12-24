@@ -40,10 +40,12 @@ class RaidReservationTest(unittest.TestCase):
         self.assertIn("maxSize = hunterLimit(PhantomHuntersConfig.HUNTER_RAID_MAX)", raid)
         self.assertIn("reservedForPlayer(requestor)", method(invites, "public synchronized void onInvited("))
         code = "\n".join(method(raid, signature) for signature in (
-            "private static int hunterLimit(", "boolean reservedForPlayer(", "private Raid ledBy(",
+            "private static int hunterLimit(int configured)", "private static int hunterLimit(int configured, int seats)", "boolean reservedForPlayer(", "private Raid ledBy(",
             "private record Admission(", "private static String joinError(",
             "private static boolean inPartyOf(", "private static boolean joined(", "synchronized String teleport(",
         ))
+        model = (PACKAGE / "PhantomTripModel.java").read_text(encoding="utf-8")
+        code += "\nstatic class PhantomTripModel {" + method(model, "static boolean reserved(") + "}"
         run_java(self, "PhantomRaid", WORLD.replace("// METHODS", code))
 
 
@@ -75,19 +77,20 @@ public class PhantomRaid {
     enum ItemProcessType { FEE }
     static class Watch { int leaderId = 1; String endText; }
     static class Raid {
-        int leaderId = 1, bossLevel, rally;
+        int leaderId = 1, bossLevel, rally, seats = 1;
         Set<Integer> players = new HashSet<>();
         String result, bossName;
         Stage stage = Stage.GATHER;
     }
     static class PhantomRaidCommand { static String teleportError(Player p) { return null; } }
+    static class PhantomFares{static long ticket(Player p,Object to){return p.getLevel()>PlayerConfig.MAX_FREE_TELEPORT_LEVEL?PhantomHuntersConfig.HUNTER_TELEPORT_FEE:0;}}
     static class PlayerConfig { static int MAX_FREE_TELEPORT_LEVEL = 40; }
     static class PhantomHuntersConfig { static int HUNTER_TELEPORT_FEE = 15000; }
     static class PhantomCompat {
         static int limit;
         static int partyMax() { return limit; }
         static int availablePartySlots(Player p) { return p.party == null ? limit - 1 : Math.max(0, limit - p.party.getMemberCount()); }
-        static boolean reduceAdena(Player p, ItemProcessType type, int fee, Player other, boolean notify) {
+        static boolean reduceAdena(Player p, ItemProcessType type, long fee, Player other, boolean notify) {
             p.adena -= fee; return true;
         }
     }
@@ -99,13 +102,13 @@ public class PhantomRaid {
     boolean admission;
     boolean checked(Raid r) { return admission; }
     static final int CURSE_GAP = 8;
-    Admission admission(Raid r, Player p) { return new Admission(1,80,null); }
+    Admission admission(Raid r, Player p, Player visitor) { return new Admission(1,80,null); }
     int near(int where) { return where; }
     static String tr(String text) { return text; }
     static boolean live(Player player) { return player.human; }
     Raid _raid, _rival;
     Watch _watch;
-    int _formingLeader;
+    int _formingLeader, _formingSeats = 1;
     // METHODS
     public static void main(String[] args) {
         for (int n : new int[] {9, 5}) new PhantomRaid().check(n);
@@ -133,6 +136,25 @@ public class PhantomRaid {
         _raid.stage = Stage.FIGHT;
         assert !reservedForPlayer(leader);
         _raid.stage = Stage.GATHER;
+        // Эпик держит несколько мест: каждый вступивший живой занимает своё, остальные ждут следующих.
+        if (n == 9) {
+            _raid.seats = 3;
+            Party epic = new Party();
+            Player boss = World.leader = epic.add(new Player(1));
+            for (int i = 2; i <= hunterLimit(9, 3); i++) { assert !reservedForPlayer(boss); epic.add(new Player(i)); }
+            assert epic.members.size() == 6;
+            for (int i = 0; i < 2; i++) {
+                assert reservedForPlayer(boss) : i;
+                Player friend = new Player(20 + i);
+                friend.human = true;
+                epic.add(friend);
+            }
+            assert reservedForPlayer(boss);
+            _raid.seats = 2;
+            assert !reservedForPlayer(boss); // обещанные места заняты: последнее можно и пешке
+            _raid.seats = 1;
+            World.leader = leader;
+        }
         Player member = party.members.get(1);
         member.human = true;
         assert !reservedForPlayer(leader);

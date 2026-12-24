@@ -40,6 +40,8 @@
 							<xs:element name="body" maxOccurs="unbounded" minOccurs="0">
 								<xs:complexType>
 									<xs:attribute name="kit" type="xs:token" use="required" />
+									<!-- Комплект того же тела для старших уровней: Танатос растёт вместе с миром. -->
+									<xs:attribute name="minLevel" type="xs:positiveInteger" />
 									<xs:attribute name="classes" type="xs:string" use="required" />
 									<xs:attribute name="rhand" type="xs:nonNegativeInteger" />
 									<xs:attribute name="lhand" type="xs:nonNegativeInteger" />

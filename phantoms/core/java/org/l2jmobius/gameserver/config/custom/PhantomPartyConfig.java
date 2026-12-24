@@ -24,6 +24,11 @@ public class PhantomPartyConfig
 	/** Поручения напарнику в чате (раздел 4.203, High Five). */
 	public static boolean PHANTOM_COMPANION_ERRANDS;
 	public static boolean PHANTOM_SUPPORT_SMITE_UNDEAD;
+	/** Напарникам по профессии даром: заточка умений, реликвии и коллекции (Essence). */
+	public static boolean PHANTOM_PROFESSION_BOOSTS;
+	public static boolean PHANTOM_PARTY_MIND;
+	public static boolean PHANTOM_PARTY_TARGETS;
+	public static boolean PHANTOM_PARTY_RETREAT;
 	public static boolean PHANTOM_BRAIN;
 	public static int PHANTOM_EVENT_COOLDOWN;
 	public static int PHANTOM_EVENTS_PER_MINUTE;
@@ -47,6 +52,10 @@ public class PhantomPartyConfig
 		PHANTOM_COMPANION_AUTO_BUFF = config.getBoolean("PhantomCompanionAutoBuff", true);
 		PHANTOM_COMPANION_ERRANDS = config.getBoolean("PhantomCompanionErrands", false);
 		PHANTOM_SUPPORT_SMITE_UNDEAD = config.getBoolean("PhantomSupportSmiteUndead", true);
+		PHANTOM_PROFESSION_BOOSTS = config.getBoolean("PhantomProfessionBoosts", false);
+		PHANTOM_PARTY_MIND = config.getBoolean("PhantomPartyMind", false);
+		PHANTOM_PARTY_TARGETS = config.getBoolean("PhantomPartyTargets", false);
+		PHANTOM_PARTY_RETREAT = config.getBoolean("PhantomPartyRetreat", false);
 		PHANTOM_BRAIN = config.getBoolean("PhantomBrain", true);
 		PHANTOM_EVENT_COOLDOWN = config.getInt("PhantomEventCooldown", 60);
 		PHANTOM_EVENTS_PER_MINUTE = config.getInt("PhantomEventsPerMinute", 6);

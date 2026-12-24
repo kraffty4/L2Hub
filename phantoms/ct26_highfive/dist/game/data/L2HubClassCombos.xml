@@ -11,16 +11,15 @@
 	<class id="95" attacks="1148,1234,1159" /> <!-- Soultaker, b4 -->
 	<class id="96" attacks="1558" /> <!-- Arcana Lord, b5 -->
 	<class id="97" attacks="1398,1028" /> <!-- Cardinal, v2 -->
-	<class id="98" attacks="1398" /> <!-- Hierophant, b5 -->
 	<class id="99" attacks="984" /> <!-- Eva's Templar, b2 -->
-	<class id="100" attacks="986" /> <!-- Sword Muse, b2 -->
+	<class id="100" attacks="986,98" /> <!-- Sword Muse, сверено -->
 	<class id="101" attacks="30,263,344,928,321" /> <!-- Wind Rider, b3 -->
 	<class id="102" attacks="19,343,924,990,369" /> <!-- Moonlight Sentinel, b3 -->
 	<class id="103" attacks="1235,1453,1265,1237,1555" /> <!-- Mystic Muse, b4 -->
 	<class id="104" attacks="1558" /> <!-- Elemental Master, b5 -->
 	<class id="105" attacks="1398,1028" /> <!-- Eva's Saint, b5 -->
 	<class id="106" attacks="984" /> <!-- Shillien Templar, b2 -->
-	<class id="107" attacks="986" /> <!-- Spectral Dancer, b2 -->
+	<class id="107" attacks="986,408" /> <!-- Spectral Dancer, сверено -->
 	<class id="108" attacks="30,263,344,928,321" /> <!-- Ghost Hunter, b3 -->
 	<class id="109" attacks="19,343,924,990,369,314" /> <!-- Ghost Sentinel, b3 -->
 	<class id="110" attacks="1239,1456,1267,1148,1234,1159,1555" /> <!-- Storm Screamer, b4 -->
@@ -28,13 +27,13 @@
 	<class id="112" attacks="1398" /> <!-- Shillien Saint, b5 -->
 	<class id="113" attacks="315" /> <!-- Titan, v2 -->
 	<class id="114" attacks="54,284" /> <!-- Grand Khavatari, b1 -->
-	<class id="115" attacks="927" /> <!-- Dominator, b2 -->
-	<class id="116" attacks="927" /> <!-- Doomcryer, b2 -->
+	<class id="115" attacks="949,927,260" /> <!-- Dominator, сверено -->
+	<class id="116" attacks="927,260" /> <!-- Doomcryer, сверено -->
 	<class id="117" attacks="42,444,348,1560,190,30,263" /> <!-- Fortune Seeker, b1 -->
 	<class id="118" attacks="190" /> <!-- Maestro, b1 -->
 	<class id="131" attacks="477,497,498" /> <!-- Doombringer, b1 -->
-	<class id="132" attacks="1436,1516,1513,506,504,1439" /> <!-- Male Soulhound, b4 -->
-	<class id="133" attacks="1436,1516,1513,506,504,1439" /> <!-- Female Soulhound, b4 -->
+	<class id="132" attacks="506,504,505" /> <!-- Male Soulhound, сверено -->
+	<class id="133" attacks="506,504,505" /> <!-- Female Soulhound, сверено -->
 	<class id="134" attacks="507,990,510" /> <!-- Trickster, b3 -->
 	<class id="136" attacks="504" /> <!-- Judicator, b5 -->
 </list>

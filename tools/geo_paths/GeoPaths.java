@@ -20,6 +20,7 @@ import org.l2jmobius.gameserver.geoengine.GeoEngine;
  * path имя x y z tx ty tz reach — маршрут охотника ({@link PhantomPath}, сетка 96): итог, длина, самая низкая точка;<br>
  * move имя x y z tx ty tz — прямая ({@code canMoveToTarget});<br>
  * flood имя x y z tx ty reach окно потолок [путь] — заливка с клетки на клетку: есть ли дорога вообще, даже если сетка охотника в неё не попадает;<br>
+ * road имя x y z tx ty tz [0 0 места, куда нельзя] — дорога между городами: длина, самый крутой спуск и все точки;<br>
  * steps имя x y z x y z … — какие шаги этой дороги закрыты на наборе, с высотой и маской клеток.
  */
 public class GeoPaths
@@ -54,6 +55,21 @@ public class GeoPaths
 					path(p[1], v);
 					break;
 				}
+				case "far":
+				{
+					final long since = System.nanoTime();
+					final PhantomPath.Result found = PhantomPath.far(v[0], v[1], v[2], v[3], v[4], v[5], v[6], 0, v[7], v.length > 8 ? (x, y, z) -> closed(v, x, y, z) : null);
+					path(p[1], v, found, (System.nanoTime() - since) / 1000000);
+					break;
+				}
+				case "gate":
+				{
+					// Как PhantomGates.stand: точка в 60 от NPC, куда от него можно шагнуть.
+					final long since = System.nanoTime();
+					final java.util.List<Location> found = PhantomPath.findGate(v[0], v[1], v[2], stand(v)[0], stand(v)[1], stand(v)[2], 0);
+					path(p[1], v, new PhantomPath.Result(found == null ? PhantomPath.State.NO_PATH : PhantomPath.State.READY, found), (System.nanoTime() - since) / 1000000);
+					break;
+				}
 				case "move":
 				{
 					System.out.println(p[1] + ";" + _geo.canMoveToTarget(v[0], v[1], v[2], v[3], v[4], _geo.getHeight(v[3], v[4], v[5]), 0));
@@ -69,6 +85,11 @@ public class GeoPaths
 					steps(p[1], v);
 					break;
 				}
+				case "road":
+				{
+					road(p[1], v);
+					break;
+				}
 				default:
 				{
 					throw new IllegalArgumentException(p[0]);
@@ -77,24 +98,106 @@ public class GeoPaths
 		}
 	}
 
+	/** Места стай — тройками после предела дороги, как PhantomTownRoads: ближе 900 и на том же этаже нельзя. */
+	private static boolean closed(int[] v, int x, int y, int z)
+	{
+		for (int i = 8; (i + 2) < v.length; i += 3)
+		{
+			if ((Math.abs(v[i + 2] - z) <= 350) && (Math.hypot(v[i] - x, v[i + 1] - y) < 900))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static int[] stand(int[] v)
+	{
+		final double angle = Math.atan2(v[1] - v[4], v[0] - v[3]);
+		for (int side = 0; side < 8; side++)
+		{
+			final double turn = Math.toRadians(((side + 1) / 2) * 45 * ((side % 2) == 0 ? -1 : 1));
+			final int x = v[3] + (int) (Math.cos(angle + turn) * 60);
+			final int y = v[4] + (int) (Math.sin(angle + turn) * 60);
+			final int z = _geo.getHeight(x, y, v[5]);
+			if (_geo.canMoveToTarget(v[3], v[4], v[5], x, y, z, 0))
+			{
+				return new int[] { x, y, z };
+			}
+		}
+		return new int[] { v[3], v[4], v[5] };
+	}
+
 	private static void path(String name, int[] v)
 	{
-		final PhantomPath.Result result = PhantomPath.search(v[0], v[1], v[2], v[3], v[4], v[5], v[6], 0, EXPANDED);
+		path(name, v, PhantomPath.search(v[0], v[1], v[2], v[3], v[4], v[5], v[6], 0, EXPANDED), 0);
+	}
+
+	private static void path(String name, int[] v, PhantomPath.Result result, long millis)
+	{
 		double length = 0;
 		int lowest = v[2];
+		int end = v[2];
+		int drop = 0;
 		int x = v[0];
 		int y = v[1];
 		if (result.points() != null)
 		{
+			int z = v[2];
 			for (Location point : result.points())
 			{
+				drop = Math.max(drop, drop(x, y, z, point));
+				z = point.getZ();
+				end = z;
 				length += Math.hypot(point.getX() - x, point.getY() - y);
 				x = point.getX();
 				y = point.getY();
 				lowest = Math.min(lowest, point.getZ());
 			}
 		}
-		System.out.println(String.format(Locale.ROOT, "%s;%s;%.0f;%d", name, result.state(), length, lowest));
+		System.out.println(String.format(Locale.ROOT, "%s;%s;%.0f;%d;%d;%d;%d", name, result.state(), length, lowest, millis, drop, end));
+	}
+
+	/** Дорога между городами (tools/caravan_roads.py): поиск PhantomTownRoads без его пределов. Ответ — итог, длина, самый крутой шаг вниз и точки. */
+	private static void road(String name, int[] v) throws Exception
+	{
+		final var search = PhantomPath.class.getDeclaredMethod("search", int.class, int.class, int.class, int.class, int.class, int.class, int.class, int.class, int.class, int.class, int.class, int.class, PhantomPath.Closed.class);
+		search.setAccessible(true);
+		final PhantomPath.Result found = (PhantomPath.Result) search.invoke(null, v[0], v[1], v[2], v[3], v[4], v[5], 0, 0, 5000000, 96, 25000, 400000, v.length > 8 ? (PhantomPath.Closed) (x, y, z) -> closed(v, x, y, z) : null);
+		double length = 0;
+		int drop = 0;
+		final StringBuilder points = new StringBuilder();
+		int x = v[0];
+		int y = v[1];
+		int z = v[2];
+		if (found.points() != null)
+		{
+			for (Location point : found.points())
+			{
+				length += Math.hypot(point.getX() - x, point.getY() - y);
+				drop = Math.max(drop, drop(x, y, z, point));
+				x = point.getX();
+				y = point.getY();
+				z = point.getZ();
+				points.append(x).append(' ').append(y).append(' ').append(z).append(' ');
+			}
+		}
+		System.out.println(String.format(Locale.ROOT, "%s;%s;%.0f;%d;%s", name, found.state(), length, drop, points.toString().trim()));
+	}
+
+	/** Самый крутой шаг вниз на отрезке, на клетку. */
+	private static int drop(int x, int y, int z, Location to)
+	{
+		int worst = 0;
+		final int steps = Math.max(1, (int) (Math.hypot(to.getX() - x, to.getY() - y) / 16));
+		int height = _geo.getHeight(x, y, z);
+		for (int i = 1; i <= steps; i++)
+		{
+			final int below = _geo.getHeight(x + (((to.getX() - x) * i) / steps), y + (((to.getY() - y) * i) / steps), height);
+			worst = Math.max(worst, height - below);
+			height = below;
+		}
+		return worst;
 	}
 
 	private static int mask(int gx, int gy, int z)

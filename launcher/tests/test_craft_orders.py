@@ -32,7 +32,7 @@ def java_source(live=False):
     src = WORLD.replace("/* рецепт */", "\n".join(parts))
     market = (JAVA / "PhantomMarket.java").read_text(encoding="utf-8")
     src = src.replace("/* рынок */", "".join(method(market, signature) for signature in (
-        "record Order(", "record Offer(", "static Player seller(", "static Order buyOrder(", "static boolean sell(",
+        "record Order(", "record Offer(", "static Player seller(", "static Order buyOrder(Player player, PhantomTemplate template)", "static Order buyOrder(Player player, PhantomTemplate template, long", "static boolean sell(",
     )))
     for name in ("PhantomCraftOrders", "PhantomCraftLedger"):
         code = (JAVA / (name + ".java")).read_text(encoding="utf-8")
@@ -337,7 +337,7 @@ class Orders {
             totals(900,1000,5,0,30);
         }
         buySkin();
-        assert PhantomCraftOrders.buyOrder(a) == null;
+        assert PhantomCraftOrders.buyOrder(a, 0) == null;
         totals(824,1000,6,0,30);
         tick(); totals(824,1100,0,1,20);
 
@@ -452,7 +452,7 @@ class PhantomRepute {
 class PhantomMarketDeals {
     static boolean taken(Player shop, TradeList list, int object, int item, long count) {return false;}
 }
-class PhantomScarcity { static PhantomMarket.Order buyOrder(Player player) { return null; } }
+class PhantomScarcity { static PhantomMarket.Order buyOrder(Player player, long spent) { return null; } }
 class PhantomClanTrials { static PhantomClanTrials getInstance() { return new PhantomClanTrials(); } void onDeal(Player player, int itemId, long adena) {} }
 class PhantomHuntersConfig { static boolean HUNTER_CRAFT_ORDERS, HUNTER_LEATHER_COMMAND=true, HUNTER_BUY_STORES=true; }
 class PhantomHunterOutfit {

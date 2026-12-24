@@ -281,7 +281,7 @@ final class PhantomSummoner
 		{
 			return true;
 		}
-		if (alive && buff(player, servitor, now))
+		if (alive && PhantomSupport.mayBuff(player, now) && buff(player, servitor, now))
 		{
 			return true;
 		}
@@ -364,8 +364,10 @@ final class PhantomSummoner
 		}
 		final int hp = (int) ((servitor.getCurrentHp() * 100) / Math.max(1, servitor.getMaxHp()));
 		final int mp = servitor.getMaxMp() > 0 ? (int) ((servitor.getCurrentMp() * 100) / servitor.getMaxMp()) : 100;
-		final Skill heal = hp < HEAL_BELOW ? player.getKnownSkill(SERVITOR_HEAL) : null;
-		final Skill skill = heal != null ? heal : mp < RECHARGE_BELOW ? player.getKnownSkill(SERVITOR_RECHARGE) : null;
+		final PhantomTemplate template = PhantomData.getInstance().getTemplate(player.getName());
+		final boolean profession = (template != null) && (template.getProfession() != null);
+		final Skill heal = hp < HEAL_BELOW ? player.getKnownSkill(profession ? PhantomCompat.professionSkillId(player, SERVITOR_HEAL) : SERVITOR_HEAL) : null;
+		final Skill skill = heal != null ? heal : mp < RECHARGE_BELOW ? player.getKnownSkill(profession ? PhantomCompat.professionSkillId(player, SERVITOR_RECHARGE) : SERVITOR_RECHARGE) : null;
 		if ((skill == null) || player.isSkillDisabled(skill) || (player.getCurrentMp() < (player.getStat().getMpConsume(skill) + player.getStat().getMpInitialConsume(skill))) || ((skill.getCastRange() > 0) && (player.calculateDistance2D(servitor) > skill.getCastRange())))
 		{
 			return false;
@@ -441,6 +443,105 @@ final class PhantomSummoner
 		}
 		LOGGER.info(PhantomSummoner.class.getSimpleName() + ": " + player.getName() + " (" + player.getLevel() + ") summons " + pick.getName() + (gone ? " again (the cubics are gone)" : pickLast > 0 ? " again (refresh)" : "") + ".");
 		return true;
+	}
+
+	/** Кубики всей пати: Mass Summon Storm, Aqua и Phantom Cubic — у каждой ветки своё, с 40-го. */
+	private static final int[] MASS_CUBICS = {1328, 1329, 1330};
+	private static final Map<Integer, Long> CUBICS_UNTIL = new ConcurrentHashMap<>();
+	private static final long CUBICS_ORDER = 30000;
+
+	static Skill massCubic(Player player)
+	{
+		if (player != null)
+		{
+			for (int id : MASS_CUBICS)
+			{
+				final Skill skill = player.getKnownSkill(id);
+				if (skill != null)
+				{
+					return skill;
+				}
+			}
+		}
+		return null;
+	}
+
+	/** «Кубы»: просьба запоминается, ставит их ближайший тик ({@link #partyCubics}). */
+	static String orderCubics(Player player)
+	{
+		final Skill skill = massCubic(player);
+		if (skill == null)
+		{
+			return "нельзя: кубиков на пати у тебя нет";
+		}
+		if (!hasMana(player, skill))
+		{
+			return "нельзя: маны на кубики не хватает";
+		}
+		supplyCubics(player, skill);
+		if (!hasReagent(player, skill))
+		{
+			return "нельзя: на кубики не хватает расходников";
+		}
+		CUBICS_UNTIL.put(player.getObjectId(), System.currentTimeMillis() + CUBICS_ORDER);
+		return "сделано: ставишь кубики всей пати";
+	}
+
+	/** @return ставит кубики пати по просьбе */
+	static boolean partyCubics(Player player, long now)
+	{
+		final Long until = CUBICS_UNTIL.get(player.getObjectId());
+		if (until == null)
+		{
+			return false;
+		}
+		final Skill skill = massCubic(player);
+		if ((skill == null) || (now > until) || player.isDead() || !hasReagent(player, skill))
+		{
+			CUBICS_UNTIL.remove(player.getObjectId());
+			return false;
+		}
+		if (player.isCastingNow())
+		{
+			return true;
+		}
+		// Сперва мана: иначе в общей паузе вставал бы и садился, пока просьба не выйдет.
+		if (!hasMana(player, skill) || (!player.isSitting() && player.isSkillDisabled(skill)))
+		{
+			return false;
+		}
+		if (player.isSitting())
+		{
+			player.standUp();
+			return true;
+		}
+		if (PhantomCompat.useMagic(player, skill, false, false))
+		{
+			CUBICS_UNTIL.remove(player.getObjectId());
+			LOGGER.info(PhantomSummoner.class.getSimpleName() + ": " + player.getName() + " casts " + skill.getName() + " for the party.");
+			return true;
+		}
+		return false;
+	}
+
+	private static boolean hasMana(Player player, Skill skill)
+	{
+		return player.getCurrentMp() >= (player.getStat().getMpConsume(skill) + player.getStat().getMpInitialConsume(skill));
+	}
+
+	private static boolean hasReagent(Player player, Skill skill)
+	{
+		return (skill.getItemConsumeId() <= 0) || (player.getInventory().getInventoryItemCount(skill.getItemConsumeId(), -1) >= skill.getItemConsumeCount());
+	}
+
+	/** Личному напарнику расходники даром, как руда на песни; пешка мира закупает сама. */
+	private static void supplyCubics(Player player, Skill skill)
+	{
+		final PhantomTemplate template = PhantomData.getInstance().getTemplate(player.getName());
+		if ((template != null) && !template.isHunter() && !hasReagent(player, skill))
+		{
+			PhantomCompat.addItem(player, ItemProcessType.REWARD, skill.getItemConsumeId(), skill.getItemConsumeCount() * 5L, null);
+		}
 	}
 
 	private static long cubicKey(Player player, Skill skill)

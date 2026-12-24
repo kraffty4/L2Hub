@@ -195,6 +195,7 @@ class PhantomCompat {
     static void refreshExpertisePenalty(Player p) {}
     static List<String> skillEnchant(Player p, PhantomTemplate t) {return List.of();}
 }
+class PhantomClanFate {static Clan home(Clan c){return c;}static boolean closing(Clan c){return false;}}
 class PhantomHunterClans {
     static boolean isHunterClan(Clan c) {return c != null;}
     static boolean isHunter(Player p) {return true;}
@@ -212,6 +213,7 @@ class PhantomSevenSigns {
     void townVisit(Player p, PhantomTemplate t, List<String> done) {}
 }
 class PhantomClassKits {static List<String> applyDyes(Player p, boolean b, long n) {return List.of();}}
+class PhantomDeathPenalty {static String lift(Player p) {return null;}}
 class PhantomEnchant {
     enum Mode {WALK}
     static List<String> chore(Player p, PhantomTemplate t) {return List.of();}

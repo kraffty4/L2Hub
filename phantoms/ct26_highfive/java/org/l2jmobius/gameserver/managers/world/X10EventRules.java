@@ -3,7 +3,7 @@ package org.l2jmobius.gameserver.managers.world;
 /** Чистые правила расписания, волн и наград: их можно проверить без мира и базы. */
 final class X10EventRules
 {
-	enum Kind { FARM, DEFENCE, HUNT }
+	enum Kind { FARM, DEFENCE, HUNT, SURVIVAL, HUNGER }
 
 	static int invasionLevel(long seconds)
 	{

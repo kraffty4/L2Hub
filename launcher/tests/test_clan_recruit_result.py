@@ -82,7 +82,7 @@ import java.util.logging.*;
 class ClanResult {
  static Logger LOGGER=Logger.getAnonymousLogger();
  static int SAY_GAP=1;
- static String WAR_VARIABLE="W",TRUCE_VARIABLE="T",PLAYER_TRUCE_VARIABLE="P";
+ static String WAR_VARIABLE="W",TRUCE_VARIABLE="T",PLAYER_TRUCE_VARIABLE="P",LOST_VARIABLE="L";
  Map<Long,War> _wars=new ConcurrentHashMap<>();
  static class PhantomSorties { static PhantomSorties getInstance() { return new PhantomSorties(); } void onKill(Player victim, Player killer, long war) {} }
  static class PhantomHuntersConfig {
@@ -174,6 +174,7 @@ class ClanResult {
  }
  static int appetite(Clan c){return 3;}
  static boolean free(Player p,long now){return p.clan==null;}
+ static class PhantomClanFate {static boolean closing(Clan c){return false;}static boolean mayRecruit(Player p){return p.isClanLeader();}}
  static class PhantomClans {
   static PhantomClans self=new PhantomClans();static PhantomClans getInstance(){return self;}
   boolean livingOnline(Clan c){return false;}

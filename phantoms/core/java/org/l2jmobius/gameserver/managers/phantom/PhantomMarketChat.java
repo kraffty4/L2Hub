@@ -41,8 +41,7 @@ final class PhantomMarketChat
 
 	private static boolean square(WorldObject actor)
 	{
-		return actor.isSpawned() && (actor.getInstanceId() == 0) && (Math.abs(actor.getZ() - PhantomMarket.GIRAN_SQUARE.getZ()) < 250)
-			&& (actor.calculateDistance2D(PhantomMarket.GIRAN_SQUARE) <= PhantomMarket.MARKET_RANGE);
+		return PhantomMarketTowns.square(actor);
 	}
 
 	private static boolean active(Player player)
@@ -105,7 +104,7 @@ final class PhantomMarketChat
 		return true;
 	}
 
-	/** @return подходящие строки всех лавок площади, лучшие первыми */
+	/** @return подходящие строки всех лавок площади, лучшие первыми; здесь нет ни одной — лавок на других рынках, охотников и городских фейков (раздел 4.240) */
 	static List<Quote> offers(Player player, PhantomMarketQuery query)
 	{
 		final List<Quote> offers = new ArrayList<>();
@@ -121,6 +120,24 @@ final class PhantomMarketChat
 			if (npc.isFakePlayer())
 			{
 				collect(player, npc, query, offers);
+			}
+		}
+		if (offers.isEmpty() && PhantomMarketTowns.several())
+		{
+			final PhantomMarketTownModel.Town here = PhantomMarketTowns.of(player);
+			for (Player shop : World.getPlayers())
+			{
+				if (shop.isInStoreMode() && (PhantomMarketTowns.of(shop) != here))
+				{
+					rows(player, shop, query, offers);
+				}
+			}
+			for (Npc shop : PhantomStores.keepers())
+			{
+				if (PhantomMarketTowns.of(shop) != here)
+				{
+					rows(player, shop, query, offers);
+				}
 			}
 		}
 		offers.sort(query.preference());
@@ -252,7 +269,7 @@ final class PhantomMarketChat
 	static String line(PhantomMarketQuery query, Quote row, WorldObject shop)
 	{
 		final boolean en = PhantomSpeech.en();
-		return (query.buying() ? (en ? "selling " : "продам ") : (en ? "buying " : "куплю ")) + goods(row) + (en ? " adena, Giran /target " : " аден, Гиран /target ") + shop.getName();
+		return (query.buying() ? (en ? "selling " : "продам ") : (en ? "buying " : "куплю ")) + goods(row) + (en ? " adena, " + PhantomMarketTowns.name(shop).en() : " аден, " + PhantomMarketTowns.name(shop).ru()) + " /target " + shop.getName();
 	}
 
 	/** «+3 Меч ×1 по 500». */

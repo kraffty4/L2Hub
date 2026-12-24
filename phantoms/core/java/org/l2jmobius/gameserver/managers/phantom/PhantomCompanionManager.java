@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.atomic.AtomicReference;
@@ -80,6 +81,7 @@ public class PhantomCompanionManager
 	private static final long LEAVE_DELAY = 8000;
 	/** Дальше этого окно NPC в Interlude обрезается (AbstractHtmlPacket), а клиент может упасть: самопроверка следит за окном .buddy. */
 	private static final int WINDOW_LIMIT = 8192;
+	private static final int PACK_WINDOW_LIMIT = 17200;
 	/** У владельца в бою меньше этого HP (%) — хилер говорит «держись». */
 	private static final int OWNER_LOW_HP = 30;
 	/** Охотник в пати подбирает, что лежит ближе этого (адену, брошенную игроком, и вещи на земле). */
@@ -90,8 +92,8 @@ public class PhantomCompanionManager
 	/** Владелец бежит: только тех, кто у него под ногами. */
 	private static final int HUNT_RUN_RADIUS = 450;
 	/** Дальше этого от владельца — бросить цель и догнать; владелец бежит — короче. */
-	private static final int HUNT_LEASH = 1450;
-	private static final int HUNT_RUN_LEASH = 700;
+	static final int HUNT_LEASH = 1450;
+	static final int HUNT_RUN_LEASH = 700;
 	/** «Кач тут»: моб, которого уже бьёт кто-то из пати, считается дальше на столько — напарники расходятся по разным мобам. */
 	private static final int HUNT_SPREAD = 400;
 	/** Сказали качать, а вокруг столько времени ни одного свободного моба и владелец стоит, мс: дальше ведёт на спот сам, как по «веди». */
@@ -109,6 +111,10 @@ public class PhantomCompanionManager
 	private static final int LEAD_WAIT = 1600;
 	/** Ждёт, пока владелец не подойдёт ближе этого, — потом снова качается. */
 	private static final int LEAD_RESUME = 1000;
+	/** Новое место по «веди» ищут не дальше этого. */
+	private static final int LEAD_SPOT_RANGE = 12000;
+	/** Отдыхают рядом с хозяином. */
+	private static final int REST_NEAR = 400;
 	/** Владелец дальше этого — идти к нему. */
 	private static final int LEAD_RETURN = 2500;
 	/** Владелец дальше этого — телепорт к нему. */
@@ -140,6 +146,8 @@ public class PhantomCompanionManager
 	{
 		final String name;
 		volatile int ownerId;
+		/** Идёт под патилидером, а не под хозяином ({@link #commander}). */
+		volatile boolean led;
 		volatile Mode mode = Mode.ASSIST;
 		final AtomicReference<Monster> assistEnemy = new AtomicReference<>();
 		final AtomicReference<Player> leaderTeleport = new AtomicReference<>();
@@ -151,8 +159,11 @@ public class PhantomCompanionManager
 		long deadSince;
 		volatile Location stayAt;
 		Location lastDestination;
+		/** Где под лидером последний раз был пол геодаты ({@link #follow}). */
+		Location leaderFloor;
 		int lastX;
 		int lastY;
+		int lastZ;
 		int stuckTicks;
 		// События для реплик (этап 4): что было в прошлый тик.
 		int ownerLevel;
@@ -229,7 +240,7 @@ public class PhantomCompanionManager
 			}
 		}
 		final Party currentParty = owner.getParty();
-		if (PersonalCompanions.personal(template) && (currentParty != null) && !isPartiedWith(owner, template) && !currentParty.isLeader(owner))
+		if (PersonalCompanions.personal(template) && (currentParty != null) && !isPartiedWith(owner, template) && (inviter(owner) == null))
 		{
 			return tr("Призвать помощника в пати может её лидер.");
 		}
@@ -247,7 +258,7 @@ public class PhantomCompanionManager
 			return template.getName() + tr(" — не напарник, качается сам.");
 		}
 
-		if (owner.isDead() || owner.isInOlympiadMode() || owner.isJailed() || (owner.getInstanceId() != 0))
+		if (owner.isDead() || owner.isInOlympiadMode() || owner.isJailed() || ((template.getProfession() == null) && (owner.getInstanceId() != 0)))
 		{
 			return tr("Сейчас позвать нельзя: ты мёртв, на олимпиаде, в тюрьме или в инстансе.");
 		}
@@ -285,7 +296,9 @@ public class PhantomCompanionManager
 		companion.huntEmptySince = 0;
 		_companions.put(key(template.getName()), companion);
 
-		final Player phantom = PhantomManager.getInstance().spawn(template, slot(owner, slotIndex(companion)), owner.getLevel());
+		final Location summonSlot = slot(owner, slotIndex(companion));
+		final Location summonLocation = template.getProfession() != null ? PhantomCompat.professionSummonLocation(owner, summonSlot) : summonSlot;
+		final Player phantom = PhantomManager.getInstance().spawn(template, summonLocation, owner.getLevel(), template.getProfession() != null ? owner : null);
 		if (phantom == null)
 		{
 			_companions.remove(key(template.getName()));
@@ -301,6 +314,7 @@ public class PhantomCompanionManager
 		{
 			owner.sendMessage(renamed);
 		}
+		PersonalMana.reset(phantom);
 
 		if ((phantom.getParty() != null) && !isPartiedWith(owner, phantom))
 		{
@@ -317,7 +331,7 @@ public class PhantomCompanionManager
 		{
 			partySay(phantom, "тут, иду за тобой");
 		}
-		else if ((ownerParty == null) || (ownerParty.isLeader(owner) && (PhantomCompat.availablePartySlots(owner) > 0)))
+		else if ((ownerParty == null) || ((template.getProfession() == null ? inviter(owner) != null : ownerParty.isLeader(owner)) && (PhantomCompat.availablePartySlots(owner) > 0)))
 		{
 			// Одним кликом: позвал — сразу в пати.
 			onInvited(owner, phantom, null);
@@ -342,7 +356,7 @@ public class PhantomCompanionManager
 		{
 			return tr("Напарники выключены (EnablePhantoms в Phantoms.ini).");
 		}
-		if (owner.isDead() || owner.isInOlympiadMode() || owner.isJailed() || (owner.getInstanceId() != 0))
+		if (owner.isDead() || owner.isInOlympiadMode() || owner.isJailed() || !PhantomCompat.canSummonProfessionHere(owner))
 		{
 			return tr("Сейчас позвать нельзя: ты мёртв, на олимпиаде, в тюрьме или в инстансе.");
 		}
@@ -407,6 +421,23 @@ public class PhantomCompanionManager
 		return names;
 	}
 
+	/** В особую зону охоты игрок входит один: прежние личные помощники освобождают его квоту сразу. */
+	public synchronized void leaveForSpecialZone(Player owner)
+	{
+		owner.leaveParty();
+		if (PhantomsConfig.PHANTOMS_ENABLED)
+		{
+			for (String name : ownedBy(owner))
+			{
+				final PhantomTemplate template = PhantomData.getInstance().getTemplate(name);
+				if (template != null)
+				{
+					dismiss(owner, template, true);
+				}
+			}
+		}
+	}
+
 	/**
 	 * Отпустить напарника: выходит из пати и уходит из мира (персонаж остаётся в базе).
 	 * @param owner кто отпускает
@@ -440,6 +471,7 @@ public class PhantomCompanionManager
 
 		if ((companion != null) && companion.hunter)
 		{
+			PhantomServices.dropped(PhantomManager.getInstance().getPhantom(template));
 			release(template, quiet);
 			LOGGER.info(getClass().getSimpleName() + ": " + owner.getName() + " released the hunter " + template.getName() + ".");
 			return null;
@@ -494,16 +526,7 @@ public class PhantomCompanionManager
 	 */
 	synchronized void handOver(Player oldOwner, Player newOwner)
 	{
-		_companions.remove(key(newOwner.getName()));
-		for (Companion companion : _companions.values())
-		{
-			if (companion.ownerId == oldOwner.getObjectId())
-			{
-				companion.ownerId = newOwner.getObjectId();
-				companion.ownerAwaySince = 0;
-				companion.stayAt = null;
-			}
-		}
+		handOver(oldOwner.getObjectId(), newOwner);
 		final PhantomTemplate old = PhantomData.getInstance().getTemplate(oldOwner.getName());
 		if ((old != null) && old.isHunter())
 		{
@@ -514,6 +537,21 @@ public class PhantomCompanionManager
 			companion.selfDead = oldOwner.isDead();
 			_companions.put(key(old.getName()), companion);
 			PhantomHunterManager.getInstance().joinedParty(old);
+		}
+	}
+
+	/** То же, когда прежнего лидера в мире или в пати уже нет: в напарники он не идёт. */
+	synchronized void handOver(int oldOwnerId, Player newOwner)
+	{
+		_companions.remove(key(newOwner.getName()));
+		for (Companion companion : _companions.values())
+		{
+			if (companion.ownerId == oldOwnerId)
+			{
+				companion.ownerId = newOwner.getObjectId();
+				companion.ownerAwaySince = 0;
+				companion.stayAt = null;
+			}
 		}
 	}
 
@@ -528,7 +566,7 @@ public class PhantomCompanionManager
 
 	/**
 	 * Для карты мира в лаунчере ({@code L2HubHunters.json}, {@link PhantomHunterManager}): напарники из .buddy в мире — JSON-массив
-	 * {@code [{"name","owner","x","y","z"}]}. Охотников в пати по крику нет: их координаты — в списке охотников. Имена — латиница и цифры, экранировать нечего.
+	 * {@code [{"name","owner","x","y","z","mode","armed","mana"}]} (последние три — кто уже в пати). Охотников в пати по крику нет: их координаты — в списке охотников. Имена — латиница и цифры, экранировать нечего.
 	 */
 	public void mapStatus(StringBuilder sb)
 	{
@@ -544,7 +582,13 @@ public class PhantomCompanionManager
 			}
 			final Player owner = World.getPlayer(companion.ownerId);
 			sb.append(first ? "" : ",").append("{\"name\":\"").append(phantom.getName()).append("\",\"owner\":\"").append(owner == null ? "" : owner.getName());
-			sb.append("\",\"x\":").append(phantom.getX()).append(",\"y\":").append(phantom.getY()).append(",\"z\":").append(phantom.getZ()).append('}');
+			sb.append("\",\"x\":").append(phantom.getX()).append(",\"y\":").append(phantom.getY()).append(",\"z\":").append(phantom.getZ());
+			// Чем занят, если уже в пати: лаунчер подписывает режим своими словами.
+			if ((owner != null) && isPartiedWith(owner, phantom))
+			{
+				sb.append(",\"mode\":\"").append(companion.mode.name()).append("\",\"armed\":").append(PersonalRoles.armed(phantom, template)).append(",\"mana\":").append(PersonalMana.duty(phantom));
+			}
+			sb.append('}');
 			first = false;
 		}
 		sb.append(']');
@@ -586,7 +630,12 @@ public class PhantomCompanionManager
 		{
 			return template.getName() + tr(" не с тобой — сначала позови его.");
 		}
+		changeMode(companion, template, mode);
+		return null;
+	}
 
+	private void changeMode(Companion companion, PhantomTemplate template, Mode mode)
+	{
 		final Mode previous = companion.mode;
 		companion.mode = mode;
 		companion.huntEmptySince = 0;
@@ -607,7 +656,6 @@ public class PhantomCompanionManager
 		{
 			calmDown(phantom);
 		}
-		return null;
 	}
 
 	/**
@@ -618,6 +666,12 @@ public class PhantomCompanionManager
 	 */
 	public synchronized void onInvited(Player requestor, Player phantom, PartyDistributionType type)
 	{
+		final String apart = PhantomOutcast.getInstance().refusesParty(phantom);
+		if (apart != null)
+		{
+			whisper(phantom, requestor, apart);
+			return;
+		}
 		final PhantomTemplate template = PhantomData.getInstance().getTemplate(phantom.getName());
 		if (template == null)
 		{
@@ -641,7 +695,8 @@ public class PhantomCompanionManager
 		}
 		if (hunter && !PhantomClanInvite.getInstance().dispatching(template) && !PhantomHunterManager.getInstance().acceptsInvite(template, requestor))
 		{
-			whisper(phantom, requestor, "сорри, я соло качаюсь)");
+			final String refusal = PhantomHunterManager.getInstance().inviteRefusal(template, requestor);
+			whisper(phantom, requestor, refusal != null ? refusal : "сорри, я соло качаюсь)");
 			return;
 		}
 
@@ -656,6 +711,12 @@ public class PhantomCompanionManager
 		if (terms != null)
 		{
 			whisper(phantom, requestor, terms);
+			return;
+		}
+		// Ждёт другого живого на месте или вот-вот пойдёт к нему (HunterMeetings).
+		if (hunter && PhantomMeetings.due(phantom.getName(), System.currentTimeMillis()) && !PhantomMeetings.with(phantom, requestor))
+		{
+			whisper(phantom, requestor, "у меня уже одна встреча назначена, давай после неё");
 			return;
 		}
 
@@ -680,8 +741,9 @@ public class PhantomCompanionManager
 			return;
 		}
 
-		final Party requestorParty = requestor.getParty();
-		if ((requestorParty != null) && !requestorParty.isLeader(requestor))
+		// Своего напарника приводит и не лидер: пати ведёт друг, а зовёт от его имени сервер. Пешек мира по-прежнему зовёт лидер, как в игре.
+		final Player inviter = PersonalCompanions.personal(template) && (template.getProfession() == null) ? inviter(requestor) : (requestor.getParty() == null) || requestor.getParty().isLeader(requestor) ? requestor : null;
+		if (inviter == null)
 		{
 			requestor.sendPacket(SystemMessageId.ONLY_THE_LEADER_CAN_GIVE_OUT_INVITATIONS);
 			return;
@@ -712,13 +774,63 @@ public class PhantomCompanionManager
 			}
 		}
 
-		final PartyDistributionType distribution = type != null ? type : PartyDistributionType.FINDERS_KEEPERS;
-		if (!PhantomCompat.acceptPartyJoin(requestor, member, distribution) || !isPartiedWith(requestor, member))
+		// По очереди — поровну между живыми и пешками мира (слово автора 2026-12-24). Личный напарник доли не берёт: она пропала бы при следующем призыве.
+		final PartyDistributionType distribution = type != null ? type : PartyDistributionType.BY_TURN;
+		if (!PhantomCompat.acceptPartyJoin(inviter, member, distribution) || !isPartiedWith(requestor, member))
 		{
 			requestor.sendPacket(SystemMessageId.THE_PARTY_IS_FULL);
 			return;
 		}
 		register(requestor, member, template, existing, "тебя только что приняли в пати к " + requestor.getName() + ": поздоровайся и коротко скажи, что будешь делать");
+	}
+
+	/** От чьего имени напарник вступит в пати: сам хозяин, если он лидер или без пати, иначе живой лидер; {@code null} — пати ведёт пешка. */
+	private static Player inviter(Player owner)
+	{
+		final Party party = owner.getParty();
+		if ((party == null) || party.isLeader(owner))
+		{
+			return owner;
+		}
+		final Player leader = party.getLeader();
+		return (leader != null) && leader.isOnline() && living(leader) ? leader : null;
+	}
+
+	/** Самопроверка FRIENDS: эти охотники играют живых. */
+	private static final Set<Integer> PLAYED = ConcurrentHashMap.newKeySet();
+
+	static void playLiving(Player player, boolean on)
+	{
+		if (on)
+		{
+			PLAYED.add(player.getObjectId());
+		}
+		else
+		{
+			PLAYED.remove(player.getObjectId());
+		}
+	}
+
+	/** Самопроверка: этот охотник играет живого. Клиента у него нет, и для сервера он всегда «отошёл». */
+	static boolean played(Player player)
+	{
+		return PLAYED.contains(player.getObjectId());
+	}
+
+	/** @return живой игрок, а не пешка */
+	static boolean living(Player player)
+	{
+		return !PhantomManager.getInstance().isPhantom(player) || PLAYED.contains(player.getObjectId());
+	}
+
+	/** Самопроверка FRIENDS: хозяина «выкинуло», потом он вернулся. */
+	void setOwnerForTest(PhantomTemplate template, int ownerId)
+	{
+		final Companion companion = _companions.get(key(template.getName()));
+		if (companion != null)
+		{
+			companion.ownerId = ownerId;
+		}
 	}
 
 	/**
@@ -750,6 +862,28 @@ public class PhantomCompanionManager
 		return true;
 	}
 
+	/** Пешка-патилидер отдаёт управление живому ({@link PhantomPartyLead}): и она сама, и все, кто шёл за ней, теперь слушают его. */
+	synchronized boolean yieldLead(Player human, Player leader)
+	{
+		final PhantomTemplate template = PhantomData.getInstance().getTemplate(leader.getName());
+		final Party party = leader.getParty();
+		if ((template == null) || (party == null) || !party.isLeader(leader) || (human.getParty() != party) || (PersonalCompanionClans.access(human, template) != null))
+		{
+			return false;
+		}
+		for (Player member : party.getMembers())
+		{
+			final Companion companion = _companions.get(key(member.getName()));
+			if ((companion != null) && (companion.ownerId == leader.getObjectId()))
+			{
+				companion.ownerId = human.getObjectId();
+				companion.ownerAwaySince = 0;
+			}
+		}
+		PhantomHunterParty.getInstance().handedOver(leader);
+		return adopt(human, leader);
+	}
+
 	/**
 	 * Фантом вступил в пати живого игрока: он — напарник владельца, охотник выходит из своих дел ({@link PhantomHunterManager#joinedParty}); приветствие — от мозгов.
 	 */
@@ -757,6 +891,7 @@ public class PhantomCompanionManager
 	{
 		final boolean hunter = template.isHunter();
 		final Companion companion = existing != null ? existing : new Companion(template.getName());
+		PersonalMana.reset(member);
 		stopProfessionAssist(companion, member);
 		companion.leaderTeleport.set(null);
 		companion.waitingForZone = false;
@@ -778,7 +913,11 @@ public class PhantomCompanionManager
 		startTicking();
 		registerProfessionTeleports(template);
 		final String greeting = template.getRole() == PhantomTemplate.Role.HEALER ? "в пати, хилю" : template.getRole() == PhantomTemplate.Role.BUFFER ? "в пати, ща бафну" : "в пати, иду за тобой и бью твою цель";
-		PhantomChat.getInstance().event(member, owner, Event.JOINED, prompt, greeting);
+		// Твинка вторым окном представляет он сам, одной строкой.
+		if (!prompt.isEmpty())
+		{
+			PhantomChat.getInstance().event(member, owner, Event.JOINED, prompt, greeting);
+		}
 		LOGGER.info(getClass().getSimpleName() + ": " + template.getName() + " joined the party of " + owner.getName() + ".");
 	}
 
@@ -811,9 +950,7 @@ public class PhantomCompanionManager
 		{
 			if (isPartiedWith(viewer, phantom))
 			{
-				final boolean profession = template.getProfession() != null;
-				return tr("в пати с тобой: ") + (PhantomSupport.isSupport(template)
-					? supportLabel(template.getRole(), companion.mode, profession) : modeLabel(companion.mode, profession));
+				return tr("в пати с тобой: ") + PersonalRoles.label(template.getRole(), companion.mode, PersonalRoles.armed(phantom, template), PersonalMana.duty(phantom), template.getProfession() != null);
 			}
 			return tr("рядом, ждёт пати: «В пати» или /invite ") + template.getName();
 		}
@@ -893,9 +1030,14 @@ public class PhantomCompanionManager
 	{
 		final Companion companion = _companions.get(key(template.getName()));
 		final Player phantom = PhantomManager.getInstance().getPhantom(template);
-		if ((companion == null) || (companion.ownerId != owner.getObjectId()) || (phantom == null))
+		if ((companion == null) || (phantom == null) || ((companion.ownerId != owner.getObjectId()) && !isPartiedWith(owner, phantom)))
 		{
 			return "нельзя: ты сейчас не ходишь с " + owner.getName();
+		}
+		if (!mayOrder(owner, template, order) && isPartiedWith(owner, phantom))
+		{
+			final Player boss = commanderOf(phantom);
+			return order == Order.LEAVE ? "нельзя: отпустить тебя может только тот, кто позвал" : "нельзя: в пати несколько живых, тактикой командует " + (boss == null ? "патилидер" : boss.getName()) + ", а не " + owner.getName();
 		}
 
 		if (order == Order.LEAVE)
@@ -910,45 +1052,72 @@ public class PhantomCompanionManager
 			return "нельзя: ты ещё не в пати с ним — пусть пригласит: /invite " + template.getName();
 		}
 
-		final boolean support = PhantomSupport.isSupport(template);
-		final String job = template.getRole() == PhantomTemplate.Role.HEALER ? "лечишь" : "бафаешь";
-		final String noFight = PhantomSupport.smitesUndead(phantom) ? "сделано: идёшь следом и " + job + ", из мобов бьёшь только нежить, которая дерётся с пати" : "нельзя: ты саппорт и в драку не лезешь — идёшь следом и " + job;
+		// Певец, танцор и орки-бафферы дерутся: приказы боя — как воину, а песни и бафы держат сами.
+		final boolean armed = PersonalRoles.armed(phantom, template);
+		final boolean support = PhantomSupport.isSupport(template) && !armed;
+		final String job = PersonalMana.duty(phantom) ? "льёшь ману" : template.getRole() == PhantomTemplate.Role.HEALER ? "лечишь" : "бафаешь";
+		final String keep = armed ? ", а песни и бафы на пати держишь сам" : "";
+		// Саппорт по профессии помогает бить цель лидера ({@link PhantomSupport#canAssistAttack}).
+		final boolean helps = support && (template.getProfession() != null);
+		final String noFight = helps ? "сделано: идёшь следом и " + job + ", а когда лечить некого и маны больше половины — помогаешь бить цель лидера пати" : PhantomSupport.smitesUndead(phantom) ? "сделано: идёшь следом и " + job + ", из мобов бьёшь только нежить, которая дерётся с пати" : "нельзя: ты саппорт и в драку не лезешь — идёшь следом и " + job;
 		switch (order)
 		{
 			case FOLLOW:
 			{
 				PhantomSupport.clearSit(phantom);
-				setMode(owner, template, support ? Mode.ASSIST : Mode.FOLLOW);
+				PhantomPartyRetreat.refuse(owner);
+				changeMode(companion, template, support ? Mode.ASSIST : Mode.FOLLOW);
 				final String guide = template.getProfession() != null ? "лидером пати" : "ним";
-				return "сделано: идёшь за " + guide + (support ? " следом и " + job : " следом, только защищаешься");
+				return "сделано: идёшь за " + guide + (support ? " следом и " + job : " следом, только защищаешься" + keep);
 			}
 			case STAY:
 			{
 				PhantomSupport.clearSit(phantom);
-				setMode(owner, template, Mode.STAY);
-				return support ? "сделано: стоишь на месте и " + job + " тех, до кого достаёшь" : "сделано: стоишь на месте";
+				PhantomPartyRetreat.refuse(owner);
+				changeMode(companion, template, Mode.STAY);
+				return support ? "сделано: стоишь на месте и " + job + " тех, до кого достаёшь" : "сделано: стоишь на месте" + keep;
 			}
 			case ASSIST:
 			{
 				PhantomSupport.clearSit(phantom);
-				setMode(owner, template, Mode.ASSIST);
-				return support ? noFight : template.getProfession() != null ? "сделано: бьёшь цель лидера пати" : "сделано: бьёшь его цель";
+				PhantomPartyMind.go(owner);
+				changeMode(companion, template, Mode.ASSIST);
+				return support ? noFight : template.getProfession() != null ? "сделано: бьёшь цель лидера пати" : "сделано: бьёшь его цель" + keep;
 			}
 			case HUNT:
 			{
 				PhantomSupport.clearSit(phantom);
-				setMode(owner, template, support ? Mode.ASSIST : Mode.HUNT);
-				return support ? noFight : "сделано: качаешься рядом с ним — сам бьёшь и добиваешь всех мобов вокруг, держишься недалеко";
+				PhantomPartyMind.go(owner);
+				changeMode(companion, template, support ? Mode.ASSIST : Mode.HUNT);
+				return support ? noFight : "сделано: качаешься рядом с ним — сам бьёшь и добиваешь всех мобов вокруг, держишься недалеко" + keep;
 			}
 			case LEAD:
 			{
 				PhantomSupport.clearSit(phantom);
-				setMode(owner, template, support ? Mode.ASSIST : Mode.LEAD);
-				return support ? "нельзя: ты саппорт и в драку не лезешь — идёшь следом и " + job : "сделано: ведёшь кач сам — качаешься как на своём споте, он идёт за тобой; отстанет — подождёшь";
+				PhantomPartyMind.go(owner);
+				changeMode(companion, template, support ? Mode.ASSIST : Mode.LEAD);
+				return helps ? "нельзя: ты саппорт и кач не ведёшь — идёшь следом, " + job + " и помогаешь бить цель лидера пати" : support ? "нельзя: ты саппорт и в драку не лезешь — идёшь следом и " + job : "сделано: ведёшь кач сам — качаешься как на своём споте, он идёт за тобой; отстанет — подождёшь" + keep;
+			}
+			case MANA:
+			{
+				PhantomSupport.clearSit(phantom);
+				return PersonalMana.order(phantom, owner, true);
+			}
+			case NOMANA:
+			{
+				return PersonalMana.order(phantom, owner, false);
+			}
+			case CUBICS:
+			{
+				return PhantomSummoner.orderCubics(phantom);
 			}
 			default:
 			{
-				if (!support)
+				if ((order == Order.BUFF) && (template.getProfession() != null))
+				{
+					return PhantomSupport.orderBuff(phantom);
+				}
+				if (!PhantomSupport.isSupport(template))
 				{
 					return "нельзя: ты так не умеешь";
 				}
@@ -1020,49 +1189,26 @@ public class PhantomCompanionManager
 		final String where = companion.mode == Mode.STAY ? "по его приказу стоишь на месте" : companion.mode == Mode.LEAD ? "ты впереди, он идёт за тобой"
 			: template.getProfession() != null ? "идёшь за лидером пати" : "идёшь за ним следом";
 		final String doing;
-		if (template.getRole() == PhantomTemplate.Role.HEALER)
+		final boolean armed = PersonalRoles.armed(phantom, template);
+		if ((template.getProfession() != null) && PhantomSupport.isSupport(template))
 		{
-			doing = "лечишь и поднимаешь пати, в драку не лезешь";
+			doing = (template.getRole() == PhantomTemplate.Role.HEALER ? "лечишь и поднимаешь пати" : "держишь бафы на пати") + (companion.mode == Mode.ASSIST ? ", а когда лечить некого и маны больше половины — бьёшь цель лидера" : "");
 		}
-		else if (template.getRole() == PhantomTemplate.Role.BUFFER)
+		else if (template.getRole() == PhantomTemplate.Role.HEALER)
+		{
+			doing = PersonalMana.duty(phantom) ? "льёшь ману магам и хилерам, лечишь, если кому-то плохо, в драку не лезешь" : "лечишь и поднимаешь пати, в драку не лезешь";
+		}
+		else if ((template.getRole() == PhantomTemplate.Role.BUFFER) && !armed)
 		{
 			doing = "держишь бафы на пати, в драку не лезешь";
 		}
 		else
 		{
-			doing = companion.mode == Mode.LEAD ? "ведёшь кач: сам выбираешь мобов и бьёшь, нет рядом — ведёшь его к споту" : companion.mode == Mode.HUNT ? "качаешься рядом с ним: сам бьёшь всех мобов вокруг"
-				: companion.mode == Mode.ASSIST ? (template.getProfession() != null ? "бьёшь цель лидера пати" : "бьёшь его цель") : "только защищаешься";
+			doing = (armed ? "держишь песни и бафы на пати, " : "") + (companion.mode == Mode.LEAD ? "ведёшь кач: сам выбираешь мобов и бьёшь, нет рядом — ведёшь его к споту" : companion.mode == Mode.HUNT ? "качаешься рядом с ним: сам бьёшь всех мобов вокруг"
+				: companion.mode == Mode.ASSIST ? (template.getProfession() != null ? "бьёшь цель лидера пати" : "бьёшь его цель") : "только защищаешься");
 		}
-		return "в пати с " + owner.getName() + ": " + where + ", " + doing + (PhantomSupport.isSitOrdered(phantom) ? ", по его просьбе сидишь отдыхаешь" : "");
-	}
-
-	private static String supportLabel(PhantomTemplate.Role role, Mode mode, boolean profession)
-	{
-		final String job = role == PhantomTemplate.Role.HEALER ? tr("лечит и поднимает") : tr("держит бафы на пати");
-		return tr(mode == Mode.STAY ? "стоит на месте, " : profession ? "идёт за лидером пати, " : "идёт за тобой, ") + job;
-	}
-
-	private static String modeLabel(Mode mode, boolean profession)
-	{
-		switch (mode)
-		{
-			case FOLLOW:
-			{
-				return tr(profession ? "идёт за лидером пати, только защищается" : "идёт за тобой, только защищается");
-			}
-			case STAY:
-			{
-				return tr("стоит на месте");
-			}
-			case ASSIST:
-			{
-				return tr(profession ? "идёт за лидером пати и бьёт его цель" : "идёт за тобой и бьёт твою цель");
-			}
-			default:
-			{
-				return tr("идёт за тобой и бьёт твою цель");
-			}
-		}
+		final Player boss = template.getProfession() != null ? owner : commander(phantom, owner);
+		return "в пати с " + owner.getName() + (boss == owner ? "" : ", командует патилидер " + boss.getName() + ", за ним и ходишь") + ": " + where + ", " + doing + (PhantomSupport.isSitOrdered(phantom) ? ", по его просьбе сидишь отдыхаешь" : "");
 	}
 
 	// ---------- Поведение ----------
@@ -1107,6 +1253,43 @@ public class PhantomCompanionManager
 				LOGGER.log(Level.WARNING, getClass().getSimpleName() + ": " + companion.name + " tick failed.", e);
 			}
 		}
+		PhantomSecondWindow.control(now);
+	}
+
+	/** Охотники в пати, и ведомые, и ведущие: у кого из них есть второе окно, решает {@link PhantomSecondWindow}. */
+	List<Player> huntersInParty()
+	{
+		final Set<Player> hunters = new java.util.LinkedHashSet<>();
+		for (Companion companion : _companions.values())
+		{
+			final Player phantom = companion.hunter ? PhantomManager.getInstance().getPhantom(PhantomData.getInstance().getTemplate(companion.name)) : null;
+			if ((phantom == null) || !phantom.isInParty())
+			{
+				continue;
+			}
+			hunters.add(phantom);
+			final Player leader = phantom.getParty().getLeader();
+			if ((leader != null) && PhantomHunterParty.getInstance().isLeader(leader))
+			{
+				hunters.add(leader);
+			}
+		}
+		return new ArrayList<>(hunters);
+	}
+
+	/** Твинк встаёт в пати к своему хозяину и слушает того же, кого он. */
+	synchronized boolean joinsAsWindow(Player main, Player twin, PhantomTemplate template)
+	{
+		final Party party = main.getParty();
+		final Companion own = _companions.get(key(main.getName()));
+		final Player owner = own == null ? main : World.getPlayer(own.ownerId);
+		final Player leader = party == null ? null : party.getLeader();
+		if ((owner == null) || (leader == null) || !party.containsPlayer(owner) || !PhantomCompat.acceptPartyJoin(leader, twin, PartyDistributionType.BY_TURN))
+		{
+			return false;
+		}
+		register(owner, twin, template, null, "");
+		return true;
 	}
 
 	/**
@@ -1129,6 +1312,10 @@ public class PhantomCompanionManager
 					continue;
 				}
 
+				if (PhantomSecondWindow.busyElsewhere(phantom, now))
+				{
+					continue;
+				}
 				final Companion companion = target == null ? null : getInstance()._companions.get(key(phantom.getName()));
 				final Monster assistTarget = (target instanceof Monster enemy) && (companion != null) && (companion.assistEnemy.get() == enemy) ? enemy : null;
 				if ((assistTarget != null) && !professionAssistCurrent(companion, phantom, assistTarget))
@@ -1163,7 +1350,11 @@ public class PhantomCompanionManager
 				else if ((PACES.get(phantom.getObjectId()) == pace) && target.isAutoAttackable(phantom) && (!org.l2jmobius.gameserver.managers.world.X10World.inPveEvent(phantom)
 					|| org.l2jmobius.gameserver.managers.world.X10World.pveEnemy(phantom, target)))
 				{
-					castSkill(phantom, target);
+					// Каст идёт за кастом: до тика решений очередь лечить у мага не дошла бы никогда.
+					if ((assistTarget != null) || !PhantomSupport.standIn(phantom, now))
+					{
+						castSkill(phantom, target);
+					}
 					if (assistTarget != null)
 					{
 						finishProfessionAssist(companion, phantom, assistTarget);
@@ -1215,7 +1406,7 @@ public class PhantomCompanionManager
 	 */
 	private static void autoBuff(Companion companion, Player phantom, long now)
 	{
-		if (companion.hunter || (now < companion.nextAutoBuff))
+		if (companion.hunter || (now < companion.nextAutoBuff) || !PhantomSupport.canAutoBuff(phantom))
 		{
 			return;
 		}
@@ -1239,6 +1430,8 @@ public class PhantomCompanionManager
 
 		final int ownerId = companion.ownerId;
 		final Player owner = World.getPlayer(ownerId);
+		giveLeadBack(phantom, owner);
+		PhantomCompat.agreeLootChange(phantom);
 		if ((owner == null) || !owner.isOnline())
 		{
 			stopProfessionAssist(companion, phantom);
@@ -1249,7 +1442,9 @@ public class PhantomCompanionManager
 			else if ((now - companion.ownerAwaySince) > (PhantomPartyConfig.PHANTOM_OWNER_LOGOUT_GRACE * 1000L))
 			{
 				cleanupOfflineCompanion(companion, template, phantom, ownerId, now);
+				return;
 			}
+			carryOn(template, phantom, now);
 			return;
 		}
 		if (PersonalCompanionClans.access(owner, template) != null)
@@ -1265,7 +1460,7 @@ public class PhantomCompanionManager
 		}
 		observe(companion, template, phantom, owner);
 		final boolean profession = template.getProfession() != null;
-		final Player anchor = profession ? professionTravelLeader(phantom, owner) : owner;
+		final Player anchor = profession ? professionTravelLeader(phantom, owner) : commander(phantom, owner);
 
 		// Мёртвому фантому рес предлагают окном «воскресить?», ответить некому — соглашаемся за него.
 		if (phantom.isDead())
@@ -1295,6 +1490,18 @@ public class PhantomCompanionManager
 		}
 
 		companion.deadSince = 0;
+
+		// Твинк забежал только обкастовать (раздел 4.232): его ведёт второе окно, даром здесь ни банок, ни руды.
+		if (PhantomSecondWindow.visiting(phantom))
+		{
+			return;
+		}
+
+		// В городе со всей пачкой (раздел 4.242): делает свои дела, вернётся сам.
+		if (PhantomPackTown.travels(phantom))
+		{
+			return;
+		}
 
 		if (PhantomEvents.getInstance().drivePve(phantom, template, owner, now))
 		{
@@ -1376,6 +1583,18 @@ public class PhantomCompanionManager
 			companion.relevelTo = 0;
 		}
 
+		// Бой проигран (раздел 4.236): вся пачка назад, танк последним.
+		if (!profession && retreats(companion, template, phantom, anchor, slotIndex, now))
+		{
+			return;
+		}
+
+		// Человек сейчас во втором окне: основной нового не начинает, только дотыкивает начатое.
+		if (companion.hunter && PhantomSecondWindow.busyElsewhere(phantom, now))
+		{
+			return;
+		}
+
 		// Общий квест с живым (HunterQuestTogether): разговор у NPC, пропущенный этап, уступить добивание.
 		if (companion.hunter && PhantomQuestTogether.drive(phantom, owner, now))
 		{
@@ -1392,7 +1611,7 @@ public class PhantomCompanionManager
 		if (!companion.hunter && !profession && PhantomErrands.drive(phantom, owner, now))
 		{
 			PACES.remove(phantom.getObjectId());
-			resetFollowPosition(companion, phantom.getX(), phantom.getY());
+			resetFollowPosition(companion, phantom.getX(), phantom.getY(), phantom.getZ());
 			return;
 		}
 
@@ -1411,6 +1630,9 @@ public class PhantomCompanionManager
 			}
 			return;
 		}
+
+		// Лидер ушёл дальше поводка: старый бой бросить и догонять. Обрывается только атака по врагу (цели ниже нет — stopProfessionAssist), хил, рес и баф доводятся до конца.
+		final boolean leftBehind = profession && (companion.mode == Mode.ASSIST) && professionLeftBehind(phantom, anchor);
 
 		// Охотник в пати живого пришёл с ней в город — свои городские дела, как после захода с кача (раздел 4.146).
 		if (companion.hunter && PhantomHuntersConfig.HUNTER_PARTY_LIFE)
@@ -1440,7 +1662,14 @@ public class PhantomCompanionManager
 			stopProfessionAssist(companion, phantom);
 		}
 
-		if (PhantomSupport.isSupport(template))
+		// Певец, танцор и шаман поют между ударами (PhantomSupport.combatBuff); баффер с оружием без каталога песен — сперва бафы и отдых, а когда всё висит, дерётся ниже, как воин.
+		final boolean fights = PhantomSupport.fights(phantom, template);
+		final boolean armed = !fights && PersonalRoles.armed(phantom, template);
+		if (armed && PhantomSupport.act(phantom, profession ? owner : anchor, template.getRole(), now))
+		{
+			return;
+		}
+		if (PhantomSupport.isSupport(template) && !fights && !armed)
 		{
 			// Саппорты не дерутся (этап 3): лечат, бафают, отдыхают по MP, бьют только нежить, в остальное время идут следом.
 			if (phantom.getAI().getIntention() == Intention.ATTACK)
@@ -1454,7 +1683,7 @@ public class PhantomCompanionManager
 				return;
 			}
 
-			if (PhantomSupport.act(phantom, owner, template.getRole(), now))
+			if (PhantomSupport.act(phantom, profession ? owner : anchor, template.getRole(), now))
 			{
 				return;
 			}
@@ -1462,7 +1691,9 @@ public class PhantomCompanionManager
 			{
 				if ((assistEnemy != null) && beginProfessionAssist(companion, phantom, assistEnemy))
 				{
-					final boolean acting = supportStigma(phantom, assistEnemy, now) || PhantomSupport.smiteUndead(phantom, true, assistEnemy, now);
+					final boolean acting = supportStigma(phantom, assistEnemy, now) || PhantomSupport.smiteUndead(phantom, true, assistEnemy, now)
+						|| PhantomSupport.combatBuff(phantom, template, assistEnemy, now)
+						|| (PhantomSupport.canAssistAttack(phantom) && castSkill(phantom, assistEnemy));
 					finishProfessionAssist(companion, phantom, assistEnemy);
 					if (acting)
 					{
@@ -1488,6 +1719,22 @@ public class PhantomCompanionManager
 				return;
 			}
 
+			// Напарник-танк: моб бьёт кого-то из пати — перетянуть на себя.
+			if ((companion.mode != Mode.STAY) && PersonalTank.tick(phantom, template, now))
+			{
+				return;
+			}
+
+			if (PhantomSummoner.partyCubics(phantom, now))
+			{
+				return;
+			}
+			// Лекаря нет: лечат профет, шаман, маг новичков.
+			if (!phantom.isCastingNow() && PhantomSupport.standIn(phantom, now))
+			{
+				return;
+			}
+
 			// «Паровозик»: качается сам родным AutoPlay, владелец идёт следом.
 			if (companion.mode == Mode.LEAD)
 			{
@@ -1503,7 +1750,7 @@ public class PhantomCompanionManager
 				return;
 			}
 
-			if ((companion.mode != Mode.STAY) && PhantomTactics.tauntForProfession(phantom, template, now))
+			if ((companion.mode != Mode.STAY) && !leftBehind && PhantomTactics.tauntForProfession(phantom, template, now))
 			{
 				return;
 			}
@@ -1514,7 +1761,7 @@ public class PhantomCompanionManager
 				return;
 			}
 
-			final Creature enemy = professionAssist ? assistEnemy : chooseEnemy(companion, phantom, owner);
+			final Creature enemy = professionAssist ? assistEnemy : chooseEnemy(companion, phantom, profession ? owner : anchor);
 			if (enemy != null)
 			{
 				companion.huntEmptySince = 0;
@@ -1522,7 +1769,8 @@ public class PhantomCompanionManager
 				{
 					if (beginProfessionAssist(companion, phantom, assistEnemy))
 					{
-						if (!PhantomSupport.combatBuff(phantom, template, enemy, now))
+						if (!rejoinForCombat(companion, phantom, anchor, enemy, catchUpByTeleport)
+							&& !PhantomSupport.combatBuff(phantom, template, enemy, now))
 						{
 							attack(phantom, enemy, true);
 						}
@@ -1547,7 +1795,7 @@ public class PhantomCompanionManager
 			}
 
 			// «Покачай меня», а бить некого: стоял бы рядом, пока кто-нибудь не реснётся. Ведёт на спот сам.
-			if (huntEmpty(companion, owner, now))
+			if (huntEmpty(companion, phantom, profession ? owner : anchor, now))
 			{
 				setMode(owner, template, Mode.LEAD);
 				PhantomChat.getInstance().event(phantom, owner, Event.HUNT_EMPTY, "вокруг не осталось свободных мобов — ты говоришь ему, что тут пусто, и ведёшь его за собой на другой спот", "тут пусто, пошли за мной");
@@ -1564,7 +1812,7 @@ public class PhantomCompanionManager
 		// Нанятый проводник идёт впереди заказчика.
 		if (companion.hunter && (companion.mode != Mode.STAY) && PhantomServices.lead(phantom, owner, now))
 		{
-			resetFollowPosition(companion, phantom.getX(), phantom.getY());
+			resetFollowPosition(companion, phantom.getX(), phantom.getY(), phantom.getZ());
 			return;
 		}
 
@@ -1572,9 +1820,80 @@ public class PhantomCompanionManager
 		{
 			hold(companion, phantom);
 		}
+		else if (!PhantomSupport.isSupport(template) && PhantomPartyMind.sits(phantom, profession ? owner : anchor, REST_NEAR, now))
+		{
+			if (!phantom.isSitting())
+			{
+				phantom.sitDown();
+			}
+		}
 		else
 		{
-			follow(companion, phantom, anchor, slotIndex, catchUpByTeleport);
+			follow(companion, phantom, anchor, slotIndex, profession, catchUpByTeleport);
+		}
+	}
+
+	/** На бегу лечат тех, у кого здоровья меньше стольких процентов. */
+	private static final int AWAY_HEAL = 50;
+
+	/** @return напарник отходит вместе с пачкой или отдыхает там, куда отошли ({@link PhantomPartyRetreat}) */
+	private static boolean retreats(Companion companion, PhantomTemplate template, Player phantom, Player boss, int slotIndex, long now)
+	{
+		final PhantomPartyRetreat.Step step = PhantomPartyRetreat.step(phantom, boss, now);
+		if (step == PhantomPartyRetreat.Step.NONE)
+		{
+			return false;
+		}
+		PACES.remove(phantom.getObjectId());
+		companion.huntEmptySince = 0;
+		// Приказы «хил» и «рес» слышны и на бегу, а за живым лекарь бежит и лечит: иначе его добили бы в спину.
+		final boolean support = PhantomSupport.isSupport(template);
+		if (step == PhantomPartyRetreat.Step.FOLLOW)
+		{
+			if (!support || !PhantomSupport.healAway(phantom, template.getRole(), AWAY_HEAL, now))
+			{
+				follow(companion, phantom, boss, slotIndex, false, true);
+			}
+			return true;
+		}
+		resetFollowPosition(companion, phantom.getX(), phantom.getY(), phantom.getZ());
+		if (step == PhantomPartyRetreat.Step.RUN)
+		{
+			if (support)
+			{
+				PhantomSupport.healAway(phantom, template.getRole(), 0, now);
+			}
+			return true;
+		}
+
+		// Добежали: лекарь лечит, боец отбивается от погони, никого нет — сидят.
+		if (support && PhantomSupport.healAway(phantom, template.getRole(), 100, now))
+		{
+			return true;
+		}
+		final Monster attacker = attackerOf(companion, phantom, boss);
+		if ((attacker != null) && (!support || PhantomSupport.fights(phantom, template)))
+		{
+			if (!phantom.isCastingNow())
+			{
+				attack(phantom, attacker);
+			}
+			return true;
+		}
+		if (attacker == null)
+		{
+			PhantomPartyRetreat.settle(phantom, boss);
+		}
+		return true;
+	}
+
+	/** Стоял по приказу, велено отходить: с места снимается и дальше ходит следом. */
+	void leavePost(Player phantom)
+	{
+		final Companion companion = _companions.get(key(phantom.getName()));
+		if ((companion != null) && (companion.mode == Mode.STAY))
+		{
+			changeMode(companion, PhantomData.getInstance().getTemplate(companion.name), Mode.FOLLOW);
 		}
 	}
 
@@ -1611,9 +1930,10 @@ public class PhantomCompanionManager
 	/**
 	 * @return режим HUNT, вокруг пусто и владелец стоит уже {@value #HUNT_EMPTY_WAIT} мс
 	 */
-	private static boolean huntEmpty(Companion companion, Player owner, long now)
+	private static boolean huntEmpty(Companion companion, Player phantom, Player owner, long now)
 	{
-		if ((companion.mode != Mode.HUNT) || owner.isMoving())
+		// Мёртвый хозяин «стоит», а в паузе пусто нарочно: от тела и от хилера не уводить. Танк уже идёт к мобу — не пусто. В пачке пешки место выбирает ведущая.
+		if ((companion.mode != Mode.HUNT) || owner.isMoving() || owner.isDead() || !living(owner) || PhantomPartyMind.holds(owner, now) || PhantomPartyHunt.waits(phantom, owner, now))
 		{
 			companion.huntEmptySince = 0;
 			return false;
@@ -1704,6 +2024,51 @@ public class PhantomCompanionManager
 		}
 	}
 
+	/** Лидер вышел из игры, и пати досталась первому в списке, то есть пешке. Ведомая пешка вести не должна: лидерство — хозяину, а нет его — любому живому. */
+	private static void giveLeadBack(Player phantom, Player owner)
+	{
+		final Party party = phantom.getParty();
+		if ((party == null) || !party.isLeader(phantom))
+		{
+			return;
+		}
+		final Player next = (owner != null) && owner.isOnline() && party.containsPlayer(owner) ? owner : party.getMembers().stream().filter(member -> (member != phantom) && member.isOnline() && living(member)).findFirst().orElse(null);
+		if (next != null)
+		{
+			party.changePartyLeader(next.getName());
+			LOGGER.info(PhantomCompanionManager.class.getSimpleName() + ": " + phantom.getName() + " gives the lead of the party back to " + next.getName() + ".");
+		}
+	}
+
+	/** Хозяина выкинуло, а рядом друг: до его возвращения лекарь лечит и поднимает, боец отбивается. Новых мобов не берут. */
+	private static void carryOn(PhantomTemplate template, Player phantom, long now)
+	{
+		final Party party = phantom.getParty();
+		final Player friend = (party == null) || (template.getProfession() != null) ? null : party.getMembers().stream()
+			.filter(member -> member.isOnline() && living(member) && (member.getInstanceId() == phantom.getInstanceId()) && (member.calculateDistance2D(phantom) <= PhantomSupport.SUPPORT_RANGE)).findFirst().orElse(null);
+		if (friend == null)
+		{
+			return;
+		}
+		if (phantom.isDead())
+		{
+			if (phantom.isReviveRequested())
+			{
+				phantom.reviveAnswer(1);
+			}
+			return;
+		}
+		if (PhantomSupport.isSupport(template) && PhantomSupport.act(phantom, friend, template.getRole(), now))
+		{
+			return;
+		}
+		final Monster attacker = selfAttacker(phantom);
+		if (attacker != null)
+		{
+			attack(phantom, attacker);
+		}
+	}
+
 	private boolean currentCompanion(Companion companion, PhantomTemplate template, Player phantom, int ownerId)
 	{
 		return (_companions.get(key(companion.name)) == companion) && (companion.ownerId == ownerId)
@@ -1720,6 +2085,7 @@ public class PhantomCompanionManager
 		}
 		if (companion.hunter)
 		{
+			PhantomServices.dropped(phantom);
 			release(template, true);
 			LOGGER.info(getClass().getSimpleName() + ": " + companion.name + " goes back to hunting, the party leader is offline.");
 			return;
@@ -1751,6 +2117,7 @@ public class PhantomCompanionManager
 	{
 		if (currentCompanion(companion, template, phantom, owner.getObjectId()) && !isPartiedWith(owner, phantom))
 		{
+			PhantomServices.dropped(phantom);
 			release(template, true);
 		}
 	}
@@ -1775,6 +2142,10 @@ public class PhantomCompanionManager
 	{
 		final Party party = phantom.getParty();
 		final Player leader = party == null ? null : party.getLeader();
+		if (PhantomCompat.professionUsesOwnerAnchor(phantom, owner, leader))
+		{
+			return owner;
+		}
 		return ((leader != null) && leader.isOnline() && !leader.isFakePlayer()) ? leader : owner;
 	}
 
@@ -1792,7 +2163,7 @@ public class PhantomCompanionManager
 		}
 
 		final Party party = player.getParty();
-		if ((party == null) || (party.getLeader() != player))
+		if (party == null)
 		{
 			return;
 		}
@@ -1800,7 +2171,8 @@ public class PhantomCompanionManager
 		{
 			final Companion companion = _companions.get(key(member.getName()));
 			final PhantomTemplate template = companion == null ? null : PhantomData.getInstance().getTemplate(companion.name);
-			if ((template != null) && (template.getProfession() != null))
+			if ((template != null) && (template.getProfession() != null)
+				&& ((party.getLeader() == player) || ((companion.ownerId == player.getObjectId()) && PhantomCompat.professionUsesOwnerAnchor(member, player, party.getLeader()))))
 			{
 				companion.leaderTeleport.set(player);
 				PACES.remove(member.getObjectId());
@@ -1814,7 +2186,8 @@ public class PhantomCompanionManager
 		final boolean differentInstance = phantom.getInstanceId() != leader.getInstanceId();
 		final Player justTeleported = companion.leaderTeleport.getAndSet(null);
 		final boolean stay = companion.mode == Mode.STAY;
-		if (stay && (!differentInstance || (leader.getInstanceId() != 0)))
+		final boolean timedZoneTransition = PhantomCompat.professionTimedZoneTransition(phantom, leader);
+		if (stay && !timedZoneTransition && (!differentInstance || (leader.getInstanceId() != 0)))
 		{
 			return differentInstance;
 		}
@@ -1839,7 +2212,7 @@ public class PhantomCompanionManager
 		}
 		companion.waitingForZone = false;
 
-		if (differentInstance || ((justTeleported == leader) && !phantom.isInsideRadius3D(leader, SLOT_DISTANCE + SETTLED_RANGE)))
+		if (differentInstance || timedZoneTransition || ((justTeleported == leader) && !phantom.isInsideRadius3D(leader, SLOT_DISTANCE + SETTLED_RANGE)))
 		{
 			teleportToPartyLeader(companion, phantom, leader, slotIndex);
 			return true;
@@ -1854,7 +2227,7 @@ public class PhantomCompanionManager
 		PACES.remove(phantom.getObjectId());
 		prepareTeleport(phantom);
 		PhantomCompat.teleportProfessionCompanion(phantom, leader, destination);
-		resetFollowPosition(companion, phantom.getX(), phantom.getY());
+		resetFollowPosition(companion, phantom.getX(), phantom.getY(), phantom.getZ());
 		if (companion.mode == Mode.STAY)
 		{
 			companion.stayAt = new Location(phantom.getX(), phantom.getY(), phantom.getZ());
@@ -1869,20 +2242,47 @@ public class PhantomCompanionManager
 		{
 			return null;
 		}
-		final Player leader = party.getLeader();
+		final Player partyLead = party.getLeader();
+		final Player leader = PhantomCompat.professionUsesOwnerAnchor(phantom, owner, partyLead) ? owner : partyLead;
 		return ((leader != null) && leader.isOnline() && !leader.isFakePlayer() && !leader.isAlikeDead()
 			&& !leader.isTeleporting() && (leader.getInstanceId() == phantom.getInstanceId()) && !leader.isInsideZone(ZoneId.PEACE)) ? leader : null;
+	}
+
+	/** По расстоянию, а не по каждому шагу лидера: он бегает за добычей и отходит от моба почти всё время. */
+	private static boolean professionLeftBehind(Player phantom, Player leader)
+	{
+		return (leader != null) && !phantom.isInsideRadius3D(leader, PhantomPartyConfig.PHANTOM_DEFEND_RANGE);
+	}
+
+	/** Напарник по профессии идёт за лидером и отстал: новых дел на месте не начинает. */
+	boolean leftBehind(Player phantom)
+	{
+		final Companion companion = _companions.get(key(phantom.getName()));
+		return (companion != null) && ((companion.mode == Mode.ASSIST) || (companion.mode == Mode.FOLLOW)) && professionLeftBehind(phantom, professionAnchor(phantom));
+	}
+
+	/** @return за кем ходит напарник по профессии; {@code null} — это не он или хозяина нет */
+	Player professionAnchor(Player phantom)
+	{
+		final Player owner = professionOwner(phantom);
+		return owner == null ? null : professionTravelLeader(phantom, owner);
 	}
 
 	private static boolean canAssistProfessionTarget(Player phantom, Player leader, Monster enemy)
 	{
 		final Party party = phantom.getParty();
 		if ((leader == null) || (party == null) || (leader.getParty() != party) || (enemy.getInstanceId() != phantom.getInstanceId())
-			|| phantom.isInsideZone(ZoneId.PEACE) || !isEnemy(phantom, enemy))
+			|| phantom.isInsideZone(ZoneId.PEACE) || professionLeftBehind(phantom, leader) || !validEnemy(phantom, enemy))
 		{
 			return false;
 		}
 		final WorldObject selected = leader.getTarget();
+		// Приказ лидера остаётся действительным, пока он видит цель, даже если напарнику нужно обойти препятствие.
+		final GeoEngine geo = GeoEngine.getInstance();
+		if (!geo.canSeeTarget(phantom, enemy) && ((selected != enemy) || !geo.canSeeTarget(leader, enemy)))
+		{
+			return false;
+		}
 		final WorldObject victim = PhantomHunterOutfit.victimOf(enemy);
 		final boolean attackingParty = (victim instanceof Player ally) && party.containsPlayer(ally)
 			&& ((enemy.getAI().getIntention() == Intention.ATTACK) || enemy.isInCombat());
@@ -1890,8 +2290,11 @@ public class PhantomCompanionManager
 		{
 			return attackingParty && (phantom.calculateDistance2D(enemy) <= PhantomPartyConfig.PHANTOM_DEFEND_RANGE);
 		}
+		// Боевой режим сохраняется после последнего удара. Выделение новой цели само по себе не является приказом атаковать.
+		final boolean leaderAttacks = ((leader.getAI().getIntention() == Intention.ATTACK) && (PhantomCompat.attackTarget(leader) == enemy))
+			|| ((leader.getAI().getIntention() == Intention.CAST) && (leader.getAI().getCastTarget() == enemy));
 		return (selected == enemy) && (leader.calculateDistance2D(enemy) <= PhantomPartyConfig.PHANTOM_ASSIST_RANGE)
-			&& (attackingParty || (leader.isInCombat() && !takenByOthers(enemy, phantom)));
+			&& (attackingParty || (leaderAttacks && !takenByOthers(enemy, phantom)));
 	}
 
 	private static Monster chooseProfessionEnemy(Player phantom, Player leader)
@@ -1983,6 +2386,13 @@ public class PhantomCompanionManager
 			}
 		}
 
+		// Танк идёт к мобу, который бьёт лекаря или мага, даже если агро ещё в откате.
+		final Monster threat = companion.mode == Mode.STAY ? null : PersonalTank.enemy(phantom);
+		if (threat != null)
+		{
+			return threat;
+		}
+
 		final boolean hunt = companion.mode == Mode.HUNT;
 		final int leash = hunt ? (owner.isMoving() ? HUNT_RUN_LEASH : HUNT_LEASH) : CHASE_LEASH;
 		if (hunt && (phantom.calculateDistance2D(owner) > leash))
@@ -1998,6 +2408,16 @@ public class PhantomCompanionManager
 			if (own != null)
 			{
 				return own;
+			}
+		}
+
+		// Пачка делит мобов одним решением (раздел 4.230): каждому своего, на толстого вместе, товарищу помогают раньше, чем берут нового. Никого не досталось — ниже цель того, кто командует.
+		if (hunt && PhantomPartyHunt.enabled())
+		{
+			final Monster shared = PhantomPartyHunt.target(phantom, owner, System.currentTimeMillis());
+			if ((shared != null) && worthGoing(phantom, shared))
+			{
+				return shared;
 			}
 		}
 
@@ -2030,7 +2450,7 @@ public class PhantomCompanionManager
 
 		// Своего противника держит; в «кач тут» — добивает, даже если моб бьёт не его. Цель владельца — только тот, кому она досталась.
 		final WorldObject current = phantom.getTarget();
-		if ((current instanceof Monster) && (current != ownerTarget) && isEnemy(phantom, (Monster) current) && (hunt ? !takenByOthers((Monster) current, phantom) : attacksUs((Monster) current, companion, phantom, owner)) && (owner.calculateDistance2D(current) <= leash))
+		if ((current instanceof Monster) && (current != ownerTarget) && isEnemy(phantom, (Monster) current) && (hunt && !PhantomPartyHunt.enabled() ? !takenByOthers((Monster) current, phantom) : attacksUs((Monster) current, companion, phantom, owner)) && (owner.calculateDistance2D(current) <= leash))
 		{
 			return (Monster) current;
 		}
@@ -2054,6 +2474,11 @@ public class PhantomCompanionManager
 		if ((nearest != null) || !hunt)
 		{
 			return nearest;
+		}
+		// Кто-то лежит или хилер без маны (раздел 4.220): новых не берём, цель игрока — всегда.
+		if (PhantomPartyHunt.enabled() || PhantomPartyMind.holds(owner, System.currentTimeMillis()))
+		{
+			return ownerTarget;
 		}
 
 		// «Кач тут»: свободный моб вокруг владельца — стоит: HUNT_RADIUS, бежит: HUNT_RUN_RADIUS (только тех, кто у него под ногами).
@@ -2098,7 +2523,7 @@ public class PhantomCompanionManager
 				continue;
 			}
 			final Companion other = getInstance()._companions.get(key(member.getName()));
-			if ((other == null) || (other.ownerId != owner.getObjectId()) || (other.mode != Mode.HUNT))
+			if ((other == null) || (getInstance().commanderOf(member) != owner) || (other.mode != Mode.HUNT))
 			{
 				continue;
 			}
@@ -2157,7 +2582,7 @@ public class PhantomCompanionManager
 		{
 			final WorldObject victim = other.getTarget();
 			final boolean onUs = (victim == phantom) || (protect && ((victim == owner) || ((victim instanceof Player ally) && isPartiedWith(ally, owner))));
-			if (!onUs || (!other.isAttackingNow() && !other.isCastingNow() && (other.getAI().getIntention() != Intention.ATTACK)) || (owner.calculateDistance2D(other) > CHASE_LEASH) || !isPvpEnemy(phantom, owner, other))
+			if (!onUs || (!other.isAttackingNow() && !PhantomCompat.castsHarm(other) && (other.getAI().getIntention() != Intention.ATTACK)) || (owner.calculateDistance2D(other) > CHASE_LEASH) || !isPvpEnemy(phantom, owner, other))
 			{
 				continue;
 			}
@@ -2178,6 +2603,12 @@ public class PhantomCompanionManager
 	private static boolean isPvpEnemy(Player phantom, Player owner, Creature target)
 	{
 		final Player enemy = target instanceof Player ? (Player) target : target instanceof Summon ? ((Summon) target).getOwner() : null;
+		// Из списка друзей — только если хозяин сам его бьёт.
+		if ((enemy != null) && owner.getFriendList().contains(enemy.getObjectId())
+			&& !((owner.getTarget() == target) && (owner.isAttackingNow() || (owner.getAI().getIntention() == Intention.ATTACK) || PhantomCompat.castsHarm(owner))))
+		{
+			return false;
+		}
 		if ((enemy == null) || (enemy == owner) || (enemy == phantom) || target.isAlikeDead() || target.isInvul() || enemy.isInOlympiadMode() || enemy.isInDuel() || enemy.isOnEvent() || enemy.isSpawnProtected())
 		{
 			return false;
@@ -2198,13 +2629,32 @@ public class PhantomCompanionManager
 	 */
 	private static boolean takenByOthers(Monster monster, Player phantom)
 	{
+		// Моб на слуге или питомце дерётся с их хозяином.
 		final WorldObject target = PhantomHunterOutfit.victimOf(monster);
-		return (target instanceof Player player) && (player != phantom) && !isPartiedWith(player, phantom);
+		final Player player = target == null ? null : target.asPlayer();
+		return (player != null) && (player != phantom) && !isPartiedWith(player, phantom);
 	}
 
 	private static boolean isEnemy(Player phantom, Monster monster)
 	{
-		return !monster.isAlikeDead() && !monster.isFakePlayer() && monster.isAutoAttackable(phantom) && !monster.isInsideZone(ZoneId.PEACE) && GeoEngine.getInstance().canSeeTarget(phantom, monster);
+		return validEnemy(phantom, monster) && GeoEngine.getInstance().canSeeTarget(phantom, monster);
+	}
+
+	/** Моб из общего решения пачки: свободного надо видеть, а на помощь идут и за угол. */
+	private static boolean worthGoing(Player phantom, Monster monster)
+	{
+		return validEnemy(phantom, monster) && ((fighting(monster) && (PhantomHunterOutfit.victimOf(monster) != null)) || GeoEngine.getInstance().canSeeTarget(phantom, monster));
+	}
+
+	/** Моб сейчас дерётся: {@code getTarget()} он помнит и после боя. */
+	static boolean fighting(Monster monster)
+	{
+		return monster.isInCombat() || (monster.getAI().getIntention() == Intention.ATTACK);
+	}
+
+	private static boolean validEnemy(Player phantom, Monster monster)
+	{
+		return !monster.isAlikeDead() && !monster.isFakePlayer() && monster.isAutoAttackable(phantom) && !monster.isInsideZone(ZoneId.PEACE);
 	}
 
 	/**
@@ -2218,17 +2668,17 @@ public class PhantomCompanionManager
 		}
 
 		final WorldObject target = PhantomHunterOutfit.victimOf(monster);
-		if (target == phantom)
+		final Player victim = target == null ? null : target.asPlayer();
+		if (victim == phantom)
 		{
 			return true;
 		}
 
-		if ((companion.mode == Mode.STAY) || !(target instanceof Player))
+		if ((companion.mode == Mode.STAY) || (victim == null))
 		{
 			return false;
 		}
 
-		final Player victim = (Player) target;
 		return (victim == owner) || isPartiedWith(victim, phantom);
 	}
 
@@ -2244,6 +2694,7 @@ public class PhantomCompanionManager
 			phantom.standUp();
 			return;
 		}
+		PhantomAreaSkills.against(phantom, enemy);
 
 		// Маг и вплотную кастует, цель — тот, кто его бьёт. Оружием отмахивается только без маны (до 2026-11-01, патч 0028, — и под ударами: в пати это выглядело как «бьёт рукой вместо скиллов»).
 		Creature target = enemy;
@@ -2260,6 +2711,16 @@ public class PhantomCompanionManager
 		if (phantom.getTarget() != target)
 		{
 			phantom.setTarget(target);
+		}
+		// При закрытой видимости штатная атака отменяет намерение. Нужен обычный путь к цели.
+		if ((professionAssist || (PhantomPartyHunt.enabled() && target.isMonster() && !caster)) && !GeoEngine.getInstance().canSeeTarget(phantom, target))
+		{
+			if (!phantom.isMoving())
+			{
+				phantom.setRunning();
+				phantom.getAI().setIntentionMoveTo(target);
+			}
+			return;
 		}
 
 		if (caster && !melee)
@@ -2334,6 +2795,14 @@ public class PhantomCompanionManager
 		{
 			return;
 		}
+		// Сидел в паузе, она кончилась или пора идти: сидя он с места не сдвинется.
+		final long now = System.currentTimeMillis();
+		final boolean rests = PhantomPartyMind.sits(phantom, owner, LEAD_RESUME, now);
+		if (phantom.isSitting() && !rests)
+		{
+			phantom.standUp();
+			return;
+		}
 
 		final double distance = phantom.calculateDistance2D(owner);
 		if (companion.leadWaiting ? (distance > LEAD_RESUME) : (distance > LEAD_WAIT))
@@ -2357,6 +2826,20 @@ public class PhantomCompanionManager
 			return;
 		}
 		companion.leadWaiting = false;
+		// Отстал не хозяин, а кто-то из своих: добить тех, кто бьёт пати, и подождать.
+		if (PhantomPartyMind.waitsForPack(phantom, owner, now))
+		{
+			final Monster attacker = attackerOf(companion, phantom, owner);
+			if (attacker != null)
+			{
+				attack(phantom, attacker);
+			}
+			else if (phantom.getAI().getIntention() == Intention.ATTACK)
+			{
+				calmDown(phantom);
+			}
+			return;
+		}
 
 		final Creature enemy = leadEnemy(companion, phantom, owner);
 		if (enemy != null)
@@ -2372,9 +2855,18 @@ public class PhantomCompanionManager
 		{
 			return;
 		}
+		// Новых не берёт — и вперёд не уходит.
+		if (PhantomPartyMind.holds(owner, now))
+		{
+			if (rests && !phantom.isSitting())
+			{
+				phantom.sitDown();
+			}
+			return;
+		}
 
 		// Мобов рядом нет — к ближайшему споту по силам: там они есть, по дороге — бьёт встречных.
-		final HuntSpot spot = nearestLeadSpot(phantom);
+		final HuntSpot spot = nearestLeadSpot(phantom, owner);
 		if ((spot != null) && (phantom.calculateDistance2D(spot.entry) > (spot.radius / 2)) && !phantom.isMoving())
 		{
 			// К споту — по маршруту (раздел 4.30): игрок идёт следом, застрять у скалы на виду у него хуже, чем у охотника в одиночку.
@@ -2399,6 +2891,13 @@ public class PhantomCompanionManager
 			return own;
 		}
 
+		// Моба ведущему выбирает та же голова, что и пачке (раздел 4.230): за товарища вступится, на чемпиона один не полезет.
+		if (PhantomPartyHunt.enabled())
+		{
+			final Monster shared = PhantomPartyHunt.target(phantom, owner, System.currentTimeMillis());
+			return (shared != null) && worthGoing(phantom, shared) ? shared : attackerOf(companion, phantom, owner);
+		}
+
 		final WorldObject current = phantom.getTarget();
 		if ((current instanceof Monster) && isEnemy(phantom, (Monster) current) && !takenByOthers((Monster) current, phantom) && (owner.calculateDistance2D(current) <= LEAD_TARGET_RANGE))
 		{
@@ -2409,6 +2908,11 @@ public class PhantomCompanionManager
 		if (attacker != null)
 		{
 			return attacker;
+		}
+
+		if (PhantomPartyMind.holds(owner, System.currentTimeMillis()))
+		{
+			return null;
 		}
 
 		Monster nearest = null;
@@ -2499,7 +3003,14 @@ public class PhantomCompanionManager
 	/**
 	 * Ближайший спот по силам охотника: не перерос (как в {@code PhantomHunterManager}: уровень не выше max + 3), мобы не сильнее {@link #LEAD_LEVEL_UP} уровней.
 	 */
-	private static HuntSpot nearestLeadSpot(Player phantom)
+	private static HuntSpot nearestLeadSpot(Player phantom, Player owner)
+	{
+		final HuntSpot safe = nearestLeadSpot(phantom, owner, true);
+		return safe != null ? safe : nearestLeadSpot(phantom, owner, false);
+	}
+
+	/** @param fitting только те, что по силам пачке ({@link PhantomPacks#avoid}), и не через полмира. Место, где хозяин уже стоит, — его выбор: с него не уводим */
+	private static HuntSpot nearestLeadSpot(Player phantom, Player owner, boolean fitting)
 	{
 		final int level = phantom.getLevel();
 		HuntSpot nearest = null;
@@ -2512,7 +3023,7 @@ public class PhantomCompanionManager
 			}
 
 			final double distance = phantom.calculateDistance2D(spot.entry);
-			if (distance < nearestDistance)
+			if ((distance < nearestDistance) && (!fitting || (owner.calculateDistance2D(spot.entry) <= spot.radius) || ((distance <= LEAD_SPOT_RANGE) && !PhantomPacks.avoid(phantom, spot))))
 			{
 				nearest = spot;
 				nearestDistance = distance;
@@ -2529,17 +3040,37 @@ public class PhantomCompanionManager
 	 */
 	private static boolean castSkill(Player phantom, Creature enemy)
 	{
+		// Певец, танцор и орк-баффер берегут ману на песни и бафы: мало — бьют только оружием.
+		if (PersonalRoles.savesMana(phantom))
+		{
+			return false;
+		}
+		final PhantomTemplate template = PhantomData.getInstance().getTemplate(phantom.getName());
+		final boolean profession = (template != null) && (template.getProfession() != null);
+		if (profession && !GeoEngine.getInstance().canSeeTarget(phantom, enemy))
+		{
+			return false;
+		}
 		for (Integer skillId : PhantomStyle.attacks(phantom, phantom.getAutoUseSettings().getAutoSkills()))
 		{
-			final Skill skill = phantom.getKnownSkill(skillId);
-			if ((skill == null) || phantom.isSkillDisabled(skill) || (phantom.getCurrentMp() < (skill.getMpInitialConsume() + skill.getMpConsume())) || !inCastRange(phantom, skill, enemy) || !skill.checkCondition(phantom, enemy, false))
+			final Skill skill = phantom.getKnownSkill(profession ? PhantomCompat.professionSkillId(phantom, skillId) : skillId);
+			if ((skill == null) || (profession ? !PhantomCompat.professionAttackReady(phantom, skill, enemy) :
+				(phantom.isSkillDisabled(skill) || (phantom.getCurrentMp() < (skill.getMpInitialConsume() + skill.getMpConsume())) || !inCastRange(phantom, skill, enemy) || !skill.checkCondition(phantom, enemy, false))))
 			{
 				continue;
 			}
 
 			phantom.setRunning();
-			if (PhantomCompat.useMagic(phantom, skill, true, false))
+			if (profession && (phantom.getTarget() != enemy))
 			{
+				phantom.setTarget(enemy);
+			}
+			if (PhantomCompat.useMagic(phantom, skill, !profession, profession))
+			{
+				if (profession)
+				{
+					ProfessionDebuffs.started(phantom, skill, enemy, System.currentTimeMillis());
+				}
 				return true;
 			}
 		}
@@ -2645,7 +3176,7 @@ public class PhantomCompanionManager
 		phantom.getAI().setIntentionActive();
 	}
 
-	private static void follow(Companion companion, Player phantom, Player owner, int slotIndex, boolean catchUpByTeleport)
+	private static void follow(Companion companion, Player phantom, Player owner, int slotIndex, boolean profession, boolean catchUpByTeleport)
 	{
 		// Сидя не ходят: сначала встать (иначе счётчик «застрял» телепортировал бы его каждые 4 секунды).
 		if (phantom.isSitting())
@@ -2654,15 +3185,76 @@ public class PhantomCompanionManager
 			return;
 		}
 
-		final Location slot = slot(owner, slotIndex);
-		if (phantom.calculateDistance2D(slot) <= SETTLED_RANGE)
+		final boolean swimming = profession && PhantomCompat.professionSwims(phantom);
+		final Location groundSlot = slot(owner, slotIndex);
+		if (profession && !swimming && !PhantomCompat.professionSwims(owner))
+		{
+			final GeoEngine geo = GeoEngine.getInstance();
+			if (!PhantomPath.hasFloor(geo, owner.getX(), owner.getY(), owner.getZ()))
+			{
+				// Под лидером нет пола геодаты: идти туда, где он был последний раз, а оттуда — прямо к нему, как обычный напарник. Телепорт — только на пол.
+				if ((companion.leaderFloor != null) && (phantom.calculateDistance2D(companion.leaderFloor) <= SETTLED_RANGE))
+				{
+					companion.leaderFloor = null;
+				}
+				final Location floored = companion.leaderFloor;
+				moveToPosition(companion, phantom, floored != null ? floored : groundSlot, false, SETTLED_RANGE, catchUpByTeleport && (floored != null));
+				return;
+			}
+			final int floor = geo.getHeight(owner.getX(), owner.getY(), owner.getZ());
+			final boolean validHeight = Math.abs(floor - owner.getZ()) <= 150;
+			companion.leaderFloor = validHeight ? new Location(owner.getX(), owner.getY(), floor, owner.getHeading()) : null;
+			// На обрыве клиент иногда сообщает высоту далеко от геодаты. Идём по доступному слою без телепорта к такой высоте.
+			final Location position = validHeight && (Math.abs(groundSlot.getZ() - floor) <= 150) ? groundSlot : new Location(owner.getX(), owner.getY(), floor, owner.getHeading());
+			moveToPosition(companion, phantom, position, true, SETTLED_RANGE, catchUpByTeleport && validHeight);
+			return;
+		}
+		final Location slot = swimming && PhantomCompat.professionSwims(owner) ? PhantomCompat.professionSwimmingSlot(phantom, owner, groundSlot) : groundSlot;
+		moveToPosition(companion, phantom, slot, swimming, SETTLED_RANGE, catchUpByTeleport);
+	}
+
+	/** Если цель скрыта от напарника рельефом, вернуться туда, откуда лидер видит цель. */
+	private static boolean rejoinForCombat(Companion companion, Player phantom, Player leader, Creature enemy, boolean catchUpByTeleport)
+	{
+		final GeoEngine geo = GeoEngine.getInstance();
+		if (geo.canSeeTarget(phantom, enemy) || !geo.canSeeTarget(leader, enemy))
+		{
+			return false;
+		}
+		final boolean swimming = PhantomCompat.professionSwims(leader);
+		if (!swimming && !PhantomPath.hasFloor(geo, leader.getX(), leader.getY(), leader.getZ()))
+		{
+			return false;
+		}
+		final int z = swimming ? leader.getZ() : geo.getHeight(leader.getX(), leader.getY(), leader.getZ());
+		final Location position = new Location(leader.getX(), leader.getY(), z, leader.getHeading());
+		if (Math.hypot(phantom.calculateDistance2D(position), phantom.getZ() - z) <= 16)
+		{
+			return false;
+		}
+		if (phantom.isSitting())
+		{
+			phantom.standUp();
+			return true;
+		}
+		PACES.remove(phantom.getObjectId());
+		// При несовпадении высоты клиента с полом геодаты допускается движение, но не телепорт на другой слой.
+		moveToPosition(companion, phantom, position, true, 16, catchUpByTeleport && !swimming && (Math.abs(z - leader.getZ()) <= 150));
+		return true;
+	}
+
+	private static void moveToPosition(Companion companion, Player phantom, Location slot, boolean vertical, int settledRange, boolean catchUpByTeleport)
+	{
+		final double distance = phantom.calculateDistance2D(slot);
+		if ((vertical ? Math.hypot(distance, phantom.getZ() - slot.getZ()) : distance) <= settledRange)
 		{
 			companion.stuckTicks = 0;
 			companion.lastDestination = null;
 		}
 		else
 		{
-			final boolean barelyMoved = (Math.abs(phantom.getX() - companion.lastX) + Math.abs(phantom.getY() - companion.lastY)) < 20;
+			final int movement = Math.abs(phantom.getX() - companion.lastX) + Math.abs(phantom.getY() - companion.lastY);
+			final boolean barelyMoved = (movement + (vertical ? Math.abs(phantom.getZ() - companion.lastZ) : 0)) < 20;
 			companion.stuckTicks = barelyMoved ? companion.stuckTicks + 1 : 0;
 			if (companion.stuckTicks >= STUCK_TICKS)
 			{
@@ -2675,7 +3267,10 @@ public class PhantomCompanionManager
 				companion.lastDestination = null;
 			}
 
-			if (!phantom.isMoving() || (companion.lastDestination == null) || (Math.hypot(companion.lastDestination.getX() - slot.getX(), companion.lastDestination.getY() - slot.getY()) > REPATH_DELTA))
+			final Location previous = companion.lastDestination;
+			final double horizontalChange = previous == null ? 0 : Math.hypot(previous.getX() - slot.getX(), previous.getY() - slot.getY());
+			final double destinationChange = vertical && (previous != null) ? Math.hypot(horizontalChange, previous.getZ() - slot.getZ()) : horizontalChange;
+			if (!phantom.isMoving() || (previous == null) || (destinationChange > REPATH_DELTA))
 			{
 				phantom.setRunning();
 				phantom.getAI().setIntentionMoveTo(slot);
@@ -2684,6 +3279,142 @@ public class PhantomCompanionManager
 		}
 		companion.lastX = phantom.getX();
 		companion.lastY = phantom.getY();
+		companion.lastZ = phantom.getZ();
+	}
+
+	/** @return слушается ли он этого человека сейчас: по этому мозги решают, приказ это или болтовня */
+	boolean obeys(Player speaker, PhantomTemplate template)
+	{
+		final Player phantom = template.getProfession() != null ? null : PhantomManager.getInstance().getPhantom(template);
+		final Player boss = phantom == null ? null : commanderOf(phantom);
+		return boss == null ? isOwner(speaker, template) : boss == speaker;
+	}
+
+	/** Тактический приказ не от того: командует другой живой, ему и скажи. */
+	boolean obeysAnother(Player speaker, PhantomTemplate template, Order order)
+	{
+		final Player phantom = PhantomManager.getInstance().getPhantom(template);
+		final Player boss = phantom == null ? null : commanderOf(phantom);
+		return (order != Order.LEAVE) && (boss != null) && (boss != speaker) && living(boss) && isPartiedWith(speaker, phantom) && boss.getParty().isLeader(boss) && !mayOrder(speaker, template, order);
+	}
+
+	/** Сам выбирает мобов вокруг того, кто командует: режим «кач тут» или «веди», дерётся, никуда не послан. Пешка, которая ведёт свою пачку, выбирает и себе. */
+	boolean hunts(Player phantom, Player boss)
+	{
+		if (phantom == boss)
+		{
+			return !living(phantom) && phantom.isAutoPlaying();
+		}
+		final Companion companion = _companions.get(key(phantom.getName()));
+		return (companion != null) && ((companion.mode == Mode.HUNT) || (companion.mode == Mode.LEAD)) && (commanderOf(phantom) == boss) && (PhantomErrands.activity(phantom) == null);
+	}
+
+	/** «Веди»: впереди он. */
+	boolean leads(Player phantom)
+	{
+		final Companion companion = _companions.get(key(phantom.getName()));
+		return (companion != null) && (companion.mode == Mode.LEAD);
+	}
+
+	/** Моб, которого пачка может взять: жив, доступен, не занят чужими и не выше уровня. */
+	static boolean freeFor(Player boss, Monster monster, int maxLevel)
+	{
+		if (monster.isRaid() || (monster.getLevel() > maxLevel) || !validEnemy(boss, monster) || takenByOthers(monster, boss))
+		{
+			return false;
+		}
+		// Кого уже бьём, тот наш и за углом.
+		return worthGoing(boss, monster);
+	}
+
+	/** @return чей это напарник (objectId); 0 — ничей */
+	int ownerId(Player phantom)
+	{
+		final Companion companion = _companions.get(key(phantom.getName()));
+		return companion == null ? 0 : companion.ownerId;
+	}
+
+	/** Ближе этого друзья вместе, и напарники дойдут до патилидера пешком; дальше {@link #APART} — разошлись. Между ними — как было: иначе на границе пачка прыгала бы от одного к другому. */
+	private static final int TOGETHER = 1500;
+	private static final int APART = 3000;
+	/** Лекарь и баффер достают на 900: чужой лекарь дальше уже не поможет, и свой остаётся с хозяином. */
+	private static final int CARE_TOGETHER = 600;
+	private static final int CARE_APART = PhantomSupport.SUPPORT_RANGE;
+	/** Этаж башни над головой — не «рядом». */
+	private static final int FLOOR = 700;
+
+	/** @param was уже под патилидером; @param cares лекарь или баффер */
+	static boolean together(boolean was, double distance, int height, boolean cares)
+	{
+		return (height <= FLOOR) && (distance <= (was ? (cares ? CARE_APART : APART) : (cares ? CARE_TOGETHER : TOGETHER)));
+	}
+
+	/**
+	 * Кто командует напарником (слово автора 2026-12-24): живых в пати двое и больше — патилидер, и чужими личными напарниками тоже. Живой один, патилидер лежит или друзья разошлись — хозяин.
+	 * Нанятый за адену слушает того, кто платит. Лекарь от тела патилидера не уходит, пока может его поднять.
+	 */
+	static Player commander(Player phantom, Player owner)
+	{
+		final Party party = phantom.getParty();
+		final Player leader = party == null ? null : party.getLeader();
+		final Companion companion = getInstance()._companions.get(key(phantom.getName()));
+		if ((companion == null) || (leader == null) || (leader == owner) || (leader == phantom) || !leader.isOnline() || !living(leader) || !living(owner) || !party.containsPlayer(owner) || PhantomServices.hired(phantom))
+		{
+			return owner;
+		}
+		final PhantomTemplate template = PhantomData.getInstance().getTemplate(companion.name);
+		final boolean cares = (template != null) && PhantomSupport.isSupport(template);
+		if (leader.isDead() && !owner.isDead())
+		{
+			return cares && companion.led && (phantom.calculateDistance2D(leader) <= PhantomSupport.SUPPORT_RANGE) && PhantomSupport.raises(phantom) ? leader : owner;
+		}
+		companion.led = (leader.getInstanceId() == owner.getInstanceId()) && together(companion.led, leader.calculateDistance2D(owner), Math.abs(leader.getZ() - owner.getZ()), cares);
+		return companion.led ? leader : owner;
+	}
+
+	/** @return кто командует этим напарником, если хозяин в игре и в одной с ним пати, иначе {@code null} */
+	Player commanderOf(Player phantom)
+	{
+		final Player owner = World.getPlayer(ownerId(phantom));
+		return (owner != null) && owner.isOnline() && isPartiedWith(owner, phantom) ? commander(phantom, owner) : null;
+	}
+
+	/**
+	 * Может ли он отдать этот приказ. Тактика — слово того, кто командует; лечить, поднимать, бафать, лить ману и ставить кубики просит любой живой из пати; отпускает только хозяин.
+	 */
+	boolean mayOrder(Player speaker, PhantomTemplate template, Order order)
+	{
+		final Companion companion = _companions.get(key(template.getName()));
+		final Player phantom = PhantomManager.getInstance().getPhantom(template);
+		if ((companion == null) || (phantom == null))
+		{
+			return false;
+		}
+		final boolean own = companion.ownerId == speaker.getObjectId();
+		// По профессии (Essence) — прежнее правило: слушает хозяина.
+		if ((order == Order.LEAVE) || (template.getProfession() != null) || !isPartiedWith(speaker, phantom))
+		{
+			return own;
+		}
+		return switch (order)
+		{
+			case BUFF, HEAL, RES, MANA, NOMANA, CUBICS -> own || living(speaker);
+			default -> commanderOf(phantom) == speaker;
+		};
+	}
+
+	/** Хозяина выкинуло из игры, напарник ждёт его на месте. */
+	boolean abandoned(Player phantom)
+	{
+		final Companion companion = _companions.get(key(phantom.getName()));
+		return (companion != null) && (companion.ownerAwaySince != 0);
+	}
+
+	/** Идёт следом за этим хозяином: не стоит по приказу, не ведёт сам и никуда не послан. */
+	boolean follows(Player phantom, Player owner)
+	{
+		final Companion companion = _companions.get(key(phantom.getName()));
+		return (companion != null) && (commanderOf(phantom) == owner) && (companion.mode != Mode.STAY) && (companion.mode != Mode.LEAD) && (PhantomErrands.activity(phantom) == null);
 	}
 
 	/** Напарнику велено стоять на месте. */
@@ -2757,7 +3488,7 @@ public class PhantomCompanionManager
 	{
 		prepareTeleport(phantom);
 		phantom.teleToLocation(location, false);
-		resetFollowPosition(companion, location.getX(), location.getY());
+		resetFollowPosition(companion, location.getX(), location.getY(), location.getZ());
 	}
 
 	private static void prepareTeleport(Player phantom)
@@ -2767,12 +3498,14 @@ public class PhantomCompanionManager
 		phantom.setTarget(null);
 	}
 
-	private static void resetFollowPosition(Companion companion, int x, int y)
+	private static void resetFollowPosition(Companion companion, int x, int y, int z)
 	{
 		companion.stuckTicks = 0;
 		companion.lastDestination = null;
+		companion.leaderFloor = null;
 		companion.lastX = x;
 		companion.lastY = y;
+		companion.lastZ = z;
 	}
 
 	/**
@@ -2793,12 +3526,22 @@ public class PhantomCompanionManager
 		return new Location(owner.getX(), owner.getY(), owner.getZ(), owner.getHeading());
 	}
 
+	/** @return objectId того, за кем идёт напарник: у друзей под одним патилидером места в строю общие */
+	private static int boss(Companion companion)
+	{
+		final PhantomTemplate template = PhantomData.getInstance().getTemplate(companion.name);
+		final Player phantom = template == null ? null : PhantomManager.getInstance().getPhantom(template);
+		final Player owner = World.getPlayer(companion.ownerId);
+		return (phantom == null) || (owner == null) || (template.getProfession() != null) ? companion.ownerId : commander(phantom, owner).getObjectId();
+	}
+
 	private int slotIndex(Companion companion)
 	{
+		final int boss = boss(companion);
 		int index = 0;
 		for (Companion other : _companions.values())
 		{
-			if ((other != companion) && (other.ownerId == companion.ownerId) && (other.name.compareTo(companion.name) < 0))
+			if ((other != companion) && (boss(other) == boss) && (other.name.compareTo(companion.name) < 0))
 			{
 				index++;
 			}
@@ -2838,11 +3581,23 @@ public class PhantomCompanionManager
 	}
 
 	/** Реплика в чат пати как есть; заготовку на язык мира переводит {@link #partySay}. */
-	private static void partySayAsIs(Player phantom, String text)
+	static void partySayAsIs(Player phantom, String text)
 	{
 		if (phantom.isInParty())
 		{
 			phantom.getParty().broadcastCreatureSay(new CreatureSay(phantom, ChatType.PARTY, phantom.getName(), text), phantom);
+		}
+	}
+
+	/** Был в городе со всей пачкой (раздел 4.242), закупился и продал сам: пока он ещё там, второй раз это не делает. */
+	void townDone(PhantomTemplate template, long now)
+	{
+		final Companion companion = _companions.get(key(template.getName()));
+		if (companion != null)
+		{
+			companion.inTown = true;
+			companion.choresDue = false;
+			companion.lastChores = now;
 		}
 	}
 
@@ -2869,8 +3624,10 @@ public class PhantomCompanionManager
 		final int wasLimit = PhantomPartyConfig.PHANTOM_COMPANIONS_PER_PLAYER;
 		final boolean wasAutoBuff = PhantomPartyConfig.PHANTOM_COMPANION_AUTO_BUFF;
 		final List<PhantomTemplate> all = PhantomData.getInstance().getCompanions();
-		final long healers = all.stream().filter(template -> template.getRole() == PhantomTemplate.Role.HEALER).count();
-		final long buffers = all.stream().filter(template -> template.getRole() == PhantomTemplate.Role.BUFFER).count();
+		// Личные помощники настоящих игроков охотнику не достанутся: в счёт идут только свободные.
+		final List<PhantomTemplate> open = online.isEmpty() ? List.of() : all.stream().filter(template -> (template.getProfession() == null) && (PersonalCompanionClans.access(online.get(0), template) == null)).toList();
+		final long healers = open.stream().filter(template -> template.getRole() == PhantomTemplate.Role.HEALER).count();
+		final long buffers = open.stream().filter(template -> template.getRole() == PhantomTemplate.Role.BUFFER).count();
 		final List<Player> free = new ArrayList<>();
 		for (Player player : online)
 		{
@@ -2880,9 +3637,9 @@ public class PhantomCompanionManager
 				free.add(player);
 			}
 		}
-		if ((healers != 3) || (buffers != 3) || (free.size() < 3))
+		if ((healers < 3) || (buffers < 3) || (free.size() < 3))
 		{
-			LOGGER.info(tag + "needs three healers, three buffers and three free hunters, has " + healers + ", " + buffers + ", " + free.size() + ".");
+			LOGGER.info(tag + "needs at least three healers, three buffers and three free hunters, has " + healers + ", " + buffers + ", " + free.size() + ".");
 			return;
 		}
 
@@ -2916,10 +3673,16 @@ public class PhantomCompanionManager
 				failed.add("своего заново: " + again + ", с ним " + ownedBy(first));
 			}
 
-			// Третий хилер — другому, четвёртому игроку хилеров уже нет.
-			final String last = PhantomUi.handle(second, "summon", "healer");
+			// Остальные хилеры — другому, третьему игроку хилеров уже нет.
+			PhantomPartyConfig.PHANTOM_COMPANIONS_PER_PLAYER = 0;
+			String last = null;
+			for (long left = healers - 2; (left > 0) && (last == null); left--)
+			{
+				last = PhantomUi.handle(second, "summon", "healer");
+			}
+			PhantomPartyConfig.PHANTOM_COMPANIONS_PER_PLAYER = 2;
 			final List<String> secondOwns = ownedBy(second);
-			if ((last != null) || (secondOwns.size() != 1) || firstOwns.contains(secondOwns.get(0)))
+			if ((last != null) || (secondOwns.size() != (healers - 2)) || secondOwns.stream().anyMatch(firstOwns::contains))
 			{
 				failed.add("третий хилер: " + last + ", у второго " + secondOwns + ", у первого " + firstOwns);
 			}
@@ -2958,7 +3721,8 @@ public class PhantomCompanionManager
 			{
 				final int length = PhantomUi.render(player, "bypass voice .buddy").length();
 				LOGGER.info(tag + player.getName() + " has " + ownedBy(player) + ", window " + length + " chars.");
-				if (length > WINDOW_LIMIT)
+				// Где есть личная пачка (High Five), предел длиннее, а окно больше: свои кнопки пачки и боя.
+				if (length > (PersonalBattleCatalog.available() ? PACK_WINDOW_LIMIT : WINDOW_LIMIT))
 				{
 					failed.add("окно " + player.getName() + ": " + length + " знаков");
 				}
@@ -2966,7 +3730,7 @@ public class PhantomCompanionManager
 
 			// Отпустить по роли — своего, чужой той же роли остаётся.
 			final String dismissed = PhantomUi.handle(first, "dismiss", "healer");
-			if ((dismissed != null) || (ownedBy(first).size() != 3) || (ownedBy(second).size() != 1))
+			if ((dismissed != null) || (ownedBy(first).size() != 3) || (ownedBy(second).size() != (healers - 2)))
 			{
 				failed.add("отпустить по роли: " + dismissed + ", у первого " + ownedBy(first) + ", у второго " + ownedBy(second));
 			}
@@ -3386,6 +4150,12 @@ public class PhantomCompanionManager
 			failed.add(who + "висящее накладывается заново");
 		}
 
+		// Личного помощника готовит к бою ещё и его собственный набор (PersonalCompanions.readyForAction): снятое он возвращает сам, не дожидаясь интервала и ключа.
+		if (PersonalBattleCatalog.available() && PersonalCompanions.personal(template))
+		{
+			return phantom;
+		}
+
 		// Снятое не возвращается до конца интервала.
 		companion.nextAutoBuff = System.currentTimeMillis() + AUTO_BUFF_CHECK;
 		phantom.stopSkillEffects(SkillFinishType.REMOVED, PhantomSupport.selfBuffSet(phantom).get(0).getId());
@@ -3448,6 +4218,40 @@ public class PhantomCompanionManager
 			Thread.sleep(500);
 		}
 		return false;
+	}
+
+	/** В уже допущенную владельцу общую зону переносим только нанятых им профессиональных напарников. */
+	public synchronized void enterSharedSpecialZone(Player owner)
+	{
+		final Party party = owner.getParty();
+		if (party == null)
+		{
+			return;
+		}
+		for (Player member : party.getMembers())
+		{
+			final Companion companion = _companions.get(key(member.getName()));
+			final PhantomTemplate template = companion == null ? null : PhantomData.getInstance().getTemplate(companion.name);
+			if ((template == null) || (template.getProfession() == null) || (companion.ownerId != owner.getObjectId()) || !member.isOnline() || !PhantomManager.getInstance().isPhantom(member))
+			{
+				continue;
+			}
+			PhantomCompat.prepareProfessionSummon(member, owner);
+			if (PhantomCompat.canFollowProfessionTravel(member, owner))
+			{
+				companion.leaderTeleport.set(null);
+				companion.waitingForZone = false;
+				teleportToPartyLeader(companion, member, owner, slotIndex(companion));
+			}
+		}
+	}
+
+	/** Владелец зарегистрированного личного напарника (в том числе во время его появления в мире). */
+	public Player professionOwner(Player phantom)
+	{
+		final Companion companion = _companions.get(key(phantom.getName()));
+		final PhantomTemplate template = companion == null ? null : PhantomData.getInstance().getTemplate(companion.name);
+		return (template != null) && (template.getProfession() != null) ? World.getPlayer(companion.ownerId) : null;
 	}
 
 	public static PhantomCompanionManager getInstance()

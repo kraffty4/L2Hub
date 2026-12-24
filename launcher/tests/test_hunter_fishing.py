@@ -267,7 +267,7 @@ class ThreadPool {
     }
 }
 class Rnd { static int get(int n){return n/2;} static int get(int a,int b){return a;} }
-class WorldObject { int x,y,z; int getX(){return x;} int getY(){return y;} int getZ(){return z;}
+class WorldObject { int x,y,z; Location getLocation(){return new Location(x,y,z);} int getX(){return x;} int getY(){return y;} int getZ(){return z;}
     double calculateDistance2D(WorldObject o){return Math.hypot(x-o.x,y-o.y);} boolean isInsideRadius2D(WorldObject o,int r){return calculateDistance2D(o)<=r;} }
 class Location extends WorldObject { Location(int a,int b,int c){x=a;y=b;z=c;} }
 class Npc extends WorldObject { int id; boolean dead; WorldObject target; int getId(){return id;} String getName(){return "Npc"+id;} int getLevel(){return 60;} boolean isSpawned(){return true;} int getInstanceId(){return 0;}
@@ -324,8 +324,8 @@ class PhantomTownLedger { static Item buy(Player p,Npc n,int id,long c,long cost
 class PhantomTownRetail { record Stall(Merchant npc,List<Integer> lists){ long unit(int id){return id==6529?2000:id==6530?6000:id==6531?40000:id==6532?200000:id==6533||id==6534?0:120;} Item deal(Player p,int id,long price,long count,long budget){return price*count>budget?null:PhantomTownLedger.buy(p,npc,id,count,price*count);} } }
 class PhantomCompat { static long skillAdena(SkillLearn l){return l.lvl*100L;} static boolean reduceAdena(Player p,Object t,long n,Object r,boolean b){return Till.pay(p,n);} static int expertiseLevel(Player p){return 2;} static void refreshExpertisePenalty(Player p){} static void store(Player p){}
     static boolean useMagic(Player p,Skill s,boolean a,boolean b){p.used.add(s.id);if(s.id==1312&&p.bag.doll[1]!=null&&p.bag.doll[1].type==EtcItemType.LURE){p.bag.doll[1].count--;p.fishing=true;}return true;} }
-class PhantomHunterOutfit { static long freeAdena(Player p){return p.adena.count;} static int room=99;static boolean bagFull(Player p){return false;}static boolean bagFull(Player p,int more){return more>room;} static void syncShots(Player p){} static void setupCompanionCombat(Player p){} }
-class PhantomHunterManager { static PhantomMood mood=PhantomMood.FOCUSED; static PhantomHunterManager getInstance(){return new PhantomHunterManager();} PhantomMood mood(Player p){return mood;} static void payTeleportFee(Player p){} }
+class PhantomHunterOutfit { static WorldObject victimOf(Monster m){return m.getTarget();} static long freeAdena(Player p){return p.adena.count;} static int room=99;static boolean bagFull(Player p){return false;}static boolean bagFull(Player p,int more){return more>room;} static void syncShots(Player p){} static void setupCompanionCombat(Player p){} }
+class PhantomHunterManager { static PhantomMood mood=PhantomMood.FOCUSED; static PhantomHunterManager getInstance(){return new PhantomHunterManager();} PhantomMood mood(Player p){return mood;} static boolean payTrip(Player p,Location to){return true;} }
 class PhantomCompanionManager { static Object enemy; static void fight(Player p,Object e){enemy=e;} }
 class PhantomRegulars { static boolean knows(Player a,Player b){return false;} } class PhantomRelations { static PhantomRelations getInstance(){return new PhantomRelations();} boolean isEnemy(Player a,Player b){return false;} }
 class PhantomNear { static PhantomNear getInstance(){return new PhantomNear();} boolean isLive(Player p){return p.live;} } class PhantomQuiet { static PhantomQuiet getInstance(){return new PhantomQuiet();} boolean allowed(Player p,String k,long n){return true;} }

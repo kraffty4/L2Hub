@@ -106,6 +106,8 @@ public class PhantomManager
 		}
 
 		PhantomData.getInstance();
+		// Новый ли это мир — видно только сейчас, пока в базе нет ни одного персонажа.
+		PhantomOutcast.getInstance().start();
 		PhantomClanCrests.refreshOnStartup();
 		PhantomOfflineWorld.getInstance().start(start);
 		if (PhantomsConfig.PHANTOM_BAN_ACCOUNT_LOGIN)
@@ -157,12 +159,19 @@ public class PhantomManager
 	 */
 	public boolean isSecret(Player player)
 	{
-		if ((player != null) && _quiet.contains(player.getName().toLowerCase()))
+		if ((player != null) && (_quiet.contains(player.getName().toLowerCase()) || PhantomTrial.novice(player.getName())))
 		{
 			return true;
 		}
 		final PhantomTemplate reaper = player == null ? null : PhantomData.getInstance().getReaper();
 		return (reaper != null) && reaper.getName().equalsIgnoreCase(player.getName());
+	}
+
+	/** @return ник секретного персонажа: для списков, где под рукой только имя */
+	static boolean isSecret(String name)
+	{
+		final PhantomTemplate reaper = PhantomData.getInstance().getReaper();
+		return (reaper != null) && reaper.getName().equalsIgnoreCase(name);
 	}
 
 	/**
@@ -191,14 +200,30 @@ public class PhantomManager
 	 */
 	public synchronized Player spawn(PhantomTemplate template, Location location, int requestedLevel)
 	{
+		return spawn(template, location, requestedLevel, null);
+	}
+
+	synchronized Player spawn(PhantomTemplate template, Location location, int requestedLevel, Player professionOwner)
+	{
 		final int level = Math.max(1, Math.min(requestedLevel, PlayerConfig.PLAYER_MAXIMUM_LEVEL - 1));
 		Player phantom = getPhantom(template);
 		if (phantom != null)
 		{
 			PhantomOutfit.build(phantom, template, template.getProfession() == null ? level : Math.max(level, phantom.getLevel()));
+			if (professionOwner != null)
+			{
+				PhantomCompat.prepareProfessionSummon(phantom, professionOwner);
+			}
 			PhantomCompat.store(phantom);
 			phantom.setHeading(location.getHeading());
-			phantom.teleToLocation(location, false);
+			if (professionOwner != null)
+			{
+				PhantomCompat.teleportProfessionSummon(phantom, professionOwner, location);
+			}
+			else
+			{
+				phantom.teleToLocation(location, false);
+			}
 			phantom.broadcastUserInfo();
 			setActive(template.getName(), true);
 			return phantom;
@@ -218,6 +243,10 @@ public class PhantomManager
 
 		phantom.setOnlineStatus(true, false);
 		PhantomOutfit.build(phantom, template, template.getProfession() == null ? level : Math.max(level, phantom.getLevel()));
+		if (professionOwner != null)
+		{
+			PhantomCompat.prepareProfessionSummon(phantom, professionOwner);
+		}
 		PhantomCompat.store(phantom);
 		enterWorld(phantom, template, location);
 		setActive(template.getName(), true);
@@ -301,7 +330,7 @@ public class PhantomManager
 		// Стартовый уровень — только новому (раздел 4.52), возраст мира — и тому, кто уже есть (раздел 4.90). Только вверх.
 		final int from = phantom.getLevel();
 		// Новичок на освободившееся место (жизненный цикл, раздел 4.151) — с 1-го, без старта ветерана и возраста мира.
-		final boolean newcomer = PhantomLifecycle.getInstance().newcomer(template.getName());
+		final boolean newcomer = PhantomLifecycle.getInstance().newcomer(template.getName()) || PhantomOutcast.child(template);
 		final int aged = newcomer ? 0 : PhantomWorldAge.levelFor(phantom, template);
 		// Старожилы выключены (HunterVeterans, раздел 4.52) — новый приходит с 1-го, как все; кто уже в базе, тот и так не меняется.
 		final int start = Math.max((existed || newcomer || !org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig.HUNTER_VETERANS) ? 0 : template.getStartLevel(), aged);
@@ -411,6 +440,25 @@ public class PhantomManager
 		}
 
 		phantom.setOnlineStatus(true, false);
+		enterWorld(phantom, template, location);
+		return phantom;
+	}
+
+	/** Твинк вторым окном ({@link PhantomSecondWindow}): собран на уровень хозяина, как напарник, но после перезапуска сам в мир не вернётся. Уходит через {@link #despawnHunter}. */
+	synchronized Player spawnWindow(PhantomTemplate template, Location location, int level)
+	{
+		if ((getPhantom(template) != null) || (World.getPlayer(template.getName()) != null))
+		{
+			return null;
+		}
+		final Player phantom = loadOrCreate(template);
+		if (phantom == null)
+		{
+			return null;
+		}
+		phantom.setOnlineStatus(true, false);
+		PhantomOutfit.build(phantom, template, Math.max(1, Math.min(level, PlayerConfig.PLAYER_MAXIMUM_LEVEL - 1)));
+		PhantomCompat.store(phantom);
 		enterWorld(phantom, template, location);
 		return phantom;
 	}
@@ -636,6 +684,13 @@ public class PhantomManager
 			LOGGER.info(getClass().getSimpleName() + ": Created phantom character " + template.getName() + " (" + charId + ").");
 		}
 
+		// Персонаж напарника под именем пешки (копия с именем из банка): уровень, вещи и клан — его, пешке не отдаём.
+		if (template.isHunter() && PersonalCompanionNames.storedIds().contains(charId))
+		{
+			LOGGER.warning(getClass().getSimpleName() + ": " + template.getName() + " is the character of a companion, the pawn does not enter.");
+			return null;
+		}
+
 		final Player phantom = PhantomCompat.loadPhantom(charId, template);
 		if (phantom == null)
 		{
@@ -779,6 +834,12 @@ public class PhantomManager
 			GlobalVariablesManager.getInstance().set(ACTIVE_VARIABLE, String.join(";", names));
 			GlobalVariablesManager.getInstance().storeMe();
 		}
+	}
+
+	/** Включены ли караваны (раздел 4.241): кнопка на доске ивентов. */
+	public static boolean caravans()
+	{
+		return PhantomCaravan.enabled();
 	}
 
 	public static PhantomManager getInstance()

@@ -15,7 +15,7 @@
 			</speed>
 		</stats>
 		<status talkable="false" undying="true" attackable="false" />
-		<fakePlayer classId="55" hair="0" hairColor="2" face="1" equipRHand="4756" equipHead="547" equipChest="2382" equipGloves="5768" equipFeet="5780" weaponEnchantLevel="7" armorEnchantLevel="6" sitting="true" privateStoreType="1" privateStoreMessage="WTS cheap B grade" />
+		<fakePlayer classId="55" hair="0" hairColor="2" face="1" equipRHand="5602" equipHead="547" equipChest="2382" equipGloves="5768" equipFeet="5780" weaponEnchantLevel="7" armorEnchantLevel="6" sitting="true" privateStoreType="1" privateStoreMessage="WTS cheap B grade" />
 		<collision>
 			<radius normal="9" />
 			<height normal="18" />
@@ -61,7 +61,7 @@
 			</speed>
 		</stats>
 		<status talkable="false" undying="true" attackable="false" />
-		<fakePlayer classId="48" hair="0" hairColor="1" face="1" equipRHand="5604" equipHead="547" equipChest="2382" equipGloves="5768" equipFeet="5780" weaponEnchantLevel="0" armorEnchantLevel="0" sitting="true" />
+		<fakePlayer classId="48" hair="0" hairColor="1" face="1" equipRHand="8680" equipHead="547" equipChest="2382" equipGloves="5768" equipFeet="5780" weaponEnchantLevel="0" armorEnchantLevel="0" sitting="true" />
 		<collision>
 			<radius normal="11" />
 			<height normal="28" />

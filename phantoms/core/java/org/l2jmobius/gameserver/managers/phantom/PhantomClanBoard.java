@@ -439,7 +439,7 @@ public final class PhantomClanBoard
 			return false;
 		}
 		final PhantomTemplate template = PhantomData.getInstance().getTemplate(hunter.getName());
-		if ((template == null) || !template.isHunter() || template.isReaper() || PhantomManager.getInstance().isSecret(hunter) || PhantomHunterClans.getInstance().isLoner(hunter))
+		if ((template == null) || !template.isHunter() || template.isReaper() || PhantomManager.getInstance().isSecret(hunter) || PhantomHunterClans.getInstance().isLoner(hunter) || PhantomClanFate.promised(hunter))
 		{
 			return false;
 		}

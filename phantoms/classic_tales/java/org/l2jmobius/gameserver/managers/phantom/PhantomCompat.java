@@ -477,6 +477,30 @@ public final class PhantomCompat
 		return (type == TargetType.ENEMY) || (type == TargetType.ENEMY_ONLY) || (type == TargetType.SELF);
 	}
 
+	/** Удары по площади ({@link PhantomAreaSkills}) на этой хронике выключены: здесь по площади бьют и обычные удары класса. */
+	static int area(Skill skill)
+	{
+		return 0;
+	}
+
+	/** @return сколько душ у камаэля; -1 — на этой хронике пешка их не набирает */
+	static int souls(Player player)
+	{
+		return -1;
+	}
+
+	/** @return цель спит, оглушена или парализована: ударить не может */
+	static boolean helpless(Creature target)
+	{
+		return target.hasBlockActions();
+	}
+
+	/** @return цель спит: любой удар её разбудит */
+	static boolean asleep(Creature target)
+	{
+		return target.hasAbnormalType(AbnormalType.SLEEP);
+	}
+
 	/** Сила атакующего скилла для выбора лучших: у Classic силы в скилле нет (она в эффекте) — магический уровень, при равных — расход MP. */
 	public static double skillPower(Skill skill)
 	{
@@ -493,6 +517,45 @@ public final class PhantomCompat
 	{
 	}
 
+	static boolean canSummonProfessionHere(Player owner)
+	{
+		return owner.getInstanceId() == 0;
+	}
+
+	static Location professionSummonLocation(Player owner, Location destination)
+	{
+		return destination;
+	}
+
+	static boolean professionUsesOwnerAnchor(Player phantom, Player owner, Player leader)
+	{
+		return false;
+	}
+
+	static boolean professionTimedZoneTransition(Player phantom, Player leader)
+	{
+		return false;
+	}
+
+	static void prepareProfessionSummon(Player phantom, Player owner)
+	{
+	}
+
+	static void teleportProfessionSummon(Player phantom, Player owner, Location destination)
+	{
+		phantom.teleToLocation(destination, false);
+	}
+
+	static boolean professionSwims(Player player)
+	{
+		return false;
+	}
+
+	static Location professionSwimmingSlot(Player phantom, Player leader, Location groundSlot)
+	{
+		return groundSlot;
+	}
+
 	static boolean canFollowProfessionTravel(Player companion, Player leader)
 	{
 		return false;
@@ -507,6 +570,11 @@ public final class PhantomCompat
 		return List.of();
 	}
 
+	static List<Player> professionAreaRecipients(Player caster, Skill skill, Player target)
+	{
+		return List.of();
+	}
+
 	/** Книжные умения профессии и нативные ауры бардов поддерживаются в Essence. */
 	static List<PhantomSupport.PartyAura> professionBardAuras(Player player)
 	{
@@ -515,6 +583,30 @@ public final class PhantomCompat
 
 	static void completeProfessionSkills(Player player)
 	{
+	}
+
+	static void refreshProfessionRelics(Player player)
+	{
+	}
+
+	static List<Integer> professionCombatBuffs(Player player)
+	{
+		return List.of();
+	}
+
+	static Player professionCombatBuffTarget(Player player, Skill skill, Creature enemy)
+	{
+		return null;
+	}
+
+	static boolean professionBuffFits(Player player, Skill skill)
+	{
+		return true;
+	}
+
+	static boolean watchProfessionCasts(Player player, Consumer<Skill> finished)
+	{
+		return false;
 	}
 
 	static PhantomSupport.BuffTarget professionBuffTarget(Player player, Skill skill)
@@ -582,6 +674,9 @@ public final class PhantomCompat
 	 * Expertise (239) у Classic нет ни в одном дереве скиллов, штрафа за грейд Mobius не считает — живой носит любой грейд, на какой хватит адены.
 	 */
 	public static final boolean MARKET_GEAR = false;
+
+	/** История {@link PhantomOutcast}: пока только High Five, остальные хроники — вместе со вторым этапом. */
+	public static final boolean OUTCAST_STORY = false;
 
 	/** Резерв оплаты ({@link PhantomEscrow}): адена и запись сделки одной транзакцией. */
 	static final boolean ESCROW = false;
@@ -686,6 +781,16 @@ public final class PhantomCompat
 	static String setReport(Player player, boolean en)
 	{
 		return "";
+	}
+
+	/** Штрафа смерти на этой хронике нет. */
+	public static int deathPenalty(Player player)
+	{
+		return 0;
+	}
+
+	public static void reduceDeathPenalty(Player player)
+	{
 	}
 
 	public static int expertiseLevel(Player player)
@@ -880,14 +985,31 @@ public final class PhantomCompat
 		{
 			return false;
 		}
-		final Party party = new Party(requestor, PartyDistributionType.FINDERS_KEEPERS);
+		// Зовущий уже в пати: новую сервер не признал бы, и согласие живого пропало бы молча.
+		final Party existing = requestor.getParty();
+		if ((existing != null) && existing.getPendingInvitation() && !existing.isInvitationRequestExpired())
+		{
+			return false;
+		}
+		final Party party = existing == null ? new Party(requestor, PartyDistributionType.FINDERS_KEEPERS) : existing;
 		party.setPendingInvitation(true);
 		final PartyRequest request = new PartyRequest(requestor, target, party);
 		request.scheduleTimeout(30 * 1000);
 		requestor.addRequest(request);
 		target.addRequest(request);
-		target.sendPacket(new AskJoinParty(requestor.getName(), PartyDistributionType.FINDERS_KEEPERS));
+		target.sendPacket(new AskJoinParty(requestor.getName(), party.getDistributionType()));
 		return true;
+	}
+
+	/** Зовущий передумал: ответ живого на это окно больше ничего не сделает. */
+	static void cancelJoinParty(Player requestor, Player target)
+	{
+		final PartyRequest request = target.getRequest(PartyRequest.class);
+		if ((request != null) && (request.getPlayer() == requestor))
+		{
+			request.onTimeout();
+			request.getParty().setPendingInvitation(false);
+		}
 	}
 
 	/** Запрет приглашений в настройках клиента игрока — как RequestJoinParty.checkInviteByIgnoredSettings: от чужих нельзя, от друзей и клана — если разрешено. */
@@ -900,6 +1022,12 @@ public final class PhantomCompat
 		}
 		final boolean clan = (target.getClan() != null) && (target.getClan() == requestor.getClan());
 		return !((!settings.isPartyRequestRestrictedFromFriends() && target.getFriendList().contains(requestor.getObjectId())) || (!settings.isPartyRequestRestrictedFromClan() && clan));
+	}
+
+	/** @return сколько маны прибывает за один шаг восстановления, три секунды */
+	static double mpRegen(Player player)
+	{
+		return player.getStat().getValue(org.l2jmobius.gameserver.mechanics.stats.Stat.REGENERATE_MP_RATE);
 	}
 
 	static boolean accountCompanionPilotEnabled()
@@ -924,6 +1052,21 @@ public final class PhantomCompat
 
 	/** Расширенный запас расходников личных напарников предусмотрен только в Essence. */
 	static boolean usesEnhancedPersonalStock()
+	{
+		return false;
+	}
+
+	static boolean usesManualCompanionBuffsInPeace()
+	{
+		return false;
+	}
+
+	static boolean professionAttackSkill(Player player, Skill skill)
+	{
+		return false;
+	}
+
+	static boolean professionAttackReady(Player player, Skill skill, Creature enemy)
 	{
 		return false;
 	}
@@ -1045,6 +1188,16 @@ public final class PhantomCompat
 		clan.broadcastToOnlineMembers(new ExPledgeCount(clan));
 		phantom.setClanJoinExpiryTime(0);
 		phantom.broadcastUserInfo();
+	}
+
+	/** Дуэли пати на пати без закрытой арены (High Five, патч 0741) у этой хроники нет. */
+	static boolean fieldDuels()
+	{
+		return false;
+	}
+
+	static void fieldDuel(Player first, Player second)
+	{
 	}
 
 	/**
@@ -1286,6 +1439,19 @@ public final class PhantomCompat
 	}
 
 	/**
+	 * Тело Танатоса выше предела сабкласса ({@code MaxSubclassLevel}): уровень и опыт Mobius режет в сеттерах, а дуал-классу разрешает больше.
+	 */
+	static void raiseSubClass(Player player, int classIndex, int level)
+	{
+		final var sub = player.getSubClasses().get(classIndex);
+		final boolean dual = sub.isDualClass();
+		sub.setDualClassActive(true);
+		sub.setLevel(level);
+		sub.setExp(org.l2jmobius.gameserver.data.xml.ExperienceData.getInstance().getExpForLevel(level));
+		sub.setDualClassActive(dual);
+	}
+
+	/**
 	 * Сменить класс сабкласса (стереть прежний и добавить новый на том же месте) — с тем же потолком, что {@link #addSubClass}.
 	 * @return сменён
 	 */
@@ -1513,6 +1679,10 @@ public final class PhantomCompat
 		return false;
 	}
 
+	public static void riftExit(Player player)
+	{
+	}
+
 	public static boolean inRift(Player player)
 	{
 		return false;
@@ -1599,5 +1769,21 @@ public final class PhantomCompat
 	static boolean purse(Player player, long delta, PhantomPot.Entry entry)
 	{
 		return false;
+	}
+
+	/** Кастует во вред: удар или дебафф. Лечение и бафы нападением не считаются. */
+	static boolean castsHarm(Creature creature)
+	{
+		return creature.getSkillCasters().stream().map(caster -> caster.getSkill()).anyMatch(skill -> (skill != null) && (skill.hasNegativeEffect() || skill.isDebuff()));
+	}
+
+	/** Лидер предложил сменить делёж добычи: у пешки окна нет, она согласна. Без её ответа запрос гас по сроку. */
+	static void agreeLootChange(Player phantom)
+	{
+		final Party party = phantom.getParty();
+		if (party != null)
+		{
+			party.answerLootChangeRequest(phantom, true);
+		}
 	}
 }

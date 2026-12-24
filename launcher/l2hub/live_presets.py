@@ -12,21 +12,21 @@ MARKET = VERIFIED + ("enchantstock", "enchantresale", "regularbuyers", "craftord
 WORLD = MARKET + ("hunterpromises", "levelpacts", "hunterpersons", "quarrels", "rivals", "hunterconsta", "learningtrust", "clanwarmap", "clanwarsurrender", "legends", "herald", "traditions", "clantrials", "clansorties", "hunterdreams", "skillenchant")
 # Только ключи PhantomHunters.ini: пресет меняют и при запущенном мире, а другие файлы сервер на ходу не перечитывает.
 # Здесь же то, что на живом мире ещё не измеряли: этажи спотов меняют расселение, повторный поиск пути — нагрузку.
-ALL = WORLD + ("marketdeals", "repute", "services", "bounties", "townwarehouse", "hunterfishing", "questtogether", "herodream", "guildtrial", "spotfloors", "pathstates", "routememory", "playstyle")
+ALL = WORLD + ("marketdeals", "repute", "services", "bounties", "townwarehouse", "hunterfishing", "questtogether", "herodream", "guildtrial", "spotfloors", "pathstates", "routememory", "townroads", "playstyle", "supportbuffs", "mageretreat", "areaskills", "packspots", "spotload")
 # Эти выключатели на странице самостоятельны и никогда не попадают в снимок пресета.
 PERFORMANCE = ("tickbudget", "farlife")
 PRESETS = {
     "verified": ("Проверенное", "Покупки в лавках, набор в клан, рейды и осторожная охота.", VERIFIED),
     "market": ("Город и рынок", "Плюс запасы и перепродажа, заказы гномам, ответы лавок в чате, походы к торговцам и кузнецу.", MARKET),
     "world": ("Живой мир", "Плюс договорённости, мечты, ссоры и соперники, советы об охоте, испытания, войны и вылазки кланов, легенды и традиции.", WORLD),
-    "all": ("Всё включено", "Плюс бронь и доброе имя в торговле, услуги за адену, награды за голову, рыбалка, квест с живым, мечта о геройстве, склад клана пешком, испытание гильдии, этажи на спотах, повторный поиск пути, память маршрутов и обучение стилю боя.", ALL),
+    "all": ("Всё включено", "Плюс бронь и доброе имя в торговле, услуги за адену, награды за голову, рыбалка, квест с живым, мечта о геройстве, склад клана пешком, испытание гильдии, этажи на спотах, повторный поиск пути, память маршрутов, дорога из города ногами, обучение стилю боя, полные бафы лекарей, отход мага от мобов, удары по площади, обход стай одиночками и раскладка по спотам, чтобы не толпились.", ALL),
 }
 CUSTOM = "custom"  # не пресет: значение каждой функции выбрано в окне отдельно
 GROUPS = (
     ("Город и торговля", ("enchantstores", "enchantstock", "enchantresale", "regularbuyers", "marketchat", "marketdeals", "repute", "services", "craftorders", "leathercommand",
                           "marketgear", "gearupgrades", "hunteraugment", "skillenchant", "townerrands", "townwarehouse", "townstops")),
     ("Общение и кланы", ("hunterwallet", "hunterpromises", "levelpacts", "hunterpersons", "quarrels", "rivals", "hunterconsta", "learningtrust", "playstyle", "clanrecruitreply", "clantrials", "clanwarmap", "clanwarsurrender", "legends", "herald", "traditions", "clansorties", "guildtrial", "bounties")),
-    ("Охота и движение", ("raidadmission", "hardspots", "spotfloors", "pathstates", "routememory")),
+    ("Охота и движение", ("raidadmission", "hardspots", "packspots", "spotload", "mageretreat", "areaskills", "supportbuffs", "spotfloors", "pathstates", "routememory", "townroads")),
     ("Занятия", ("hunterfishing", "questtogether", "hunterdreams", "herodream")),
 )
 

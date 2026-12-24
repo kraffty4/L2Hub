@@ -117,11 +117,17 @@ final class PhantomErrandModel
 	};
 	private static final Pattern FIRST = pattern("^" + NUM + "\\s+(.+)$");
 	private static final Pattern LAST = pattern("^(.+?)\\s+[xх]?" + NUM + "$");
-	private static final Pattern NUMBER = pattern("(?<![\\p{L}\\d])" + NUM);
+	/** Число в ответе; время («через 5 минут», «1.5 часа») — не оно. */
+	private static final Pattern NUMBER = pattern("(?<![\\p{L}\\d])" + NUM + "(?![.,]\\d|\\s*(?:минут[а-я]*|мин|час[а-я]*|ч|сек[а-я]*|minutes?|mins?|hours?|h|sec[a-z]*)\\b)");
 	/** Слова между делом: к товару не относятся. */
 	private static final Pattern FILLER = pattern("\\b(?:мне|нам|себе|плиз|плз|пж|пожалуйста|там|тут|еще|и|штук[а-я]*|шт|pls|please|me|us|some|more|there|and|pcs|pieces)\\b");
 	private static final Pattern GRADE = pattern("(?:^|\\s)(ng|no\\s+grade|нг|без\\s+грейда|ноу\\s*грейд|[dд]|[cс]|[bбв]|[aа]|s)(?:[\\s-]*(?:грейд[а-я]*|grade|gr|г))?(?=\\s|$)");
 	private static final Map<Pattern, String> TOWNS = new LinkedHashMap<>();
+	/** Город в любой фразе ({@link #town}): с предлогом и без. */
+	private static final Map<Pattern, String> TOWNS_AT = new LinkedHashMap<>();
+	private static final Map<Pattern, String> TOWNS_BARE = new LinkedHashMap<>();
+	/** Без предлога это чаще адена, год, руна, персонаж или телепорт, а не город. */
+	private static final Pattern VAGUE_TOWN = pattern("аден[а-я]*|год|рун[а-я]*|гном[а-я]*|хантер[а-я]*|hunters?|порт[а-я]*");
 	/** Как город называть вслух: в {@code mapregion} имена английские. */
 	private static final Map<String, String> SPOKEN = Map.ofEntries(Map.entry("giran habor", "порту Гирана"), Map.entry("giran castle", "Гиране"), Map.entry("aden castle", "Адене"), Map.entry("oren castle", "Орене"), Map.entry("dion castle", "Дионе"), Map.entry("gludio castle", "Глудио"), Map.entry("gludin castle", "Глудине"), Map.entry("goddard", "Годдарде"), Map.entry("rune", "Руне"), Map.entry("schuttgart", "Шутгарте"), Map.entry("heine", "Хейне"), Map.entry("hunters", "деревне охотников"), Map.entry("floran", "Флоране"), Map.entry("dwarven", "деревне гномов"));
 	private static final Map<Pattern, Goods> WARES = new LinkedHashMap<>();
@@ -149,6 +155,11 @@ final class PhantomErrandModel
 		TOWNS.put(pattern("хантер[а-я]*|деревн[а-я]*\\s+охотник[а-я]*|hunters?(?:\\s+village)?"), "hunters");
 		TOWNS.put(pattern("флоран[а-я]*|floran"), "floran");
 		TOWNS.put(pattern("гном[а-я]*(?:\\s+деревн[а-я]*)?|деревн[а-я]*\\s+гномов|dwarven(?:\\s+village)?"), "dwarven");
+		TOWNS.forEach((town, name) ->
+		{
+			TOWNS_AT.put(pattern("(?<![\\p{L}\\d])(?:в|во|до|у|к|на|возле|около|рядом\\s+с|to|in|at|near|by)\\s+(?:город[а-я]*\\s+|town\\s+of\\s+)?(?:" + town.pattern() + ")(?![\\p{L}\\d])"), name);
+			TOWNS_BARE.put(pattern("(?<![\\p{L}\\d])(?:" + town.pattern() + ")(?![\\p{L}\\d])"), name);
+		});
 
 		WARES.put(pattern("(?:мана|манн?ых|маны|мп|mana|mp)\\s+(?:бан(?:ок|ки|ка|ку)|зелий|potions?|pots?|drugs?)|(?:бан(?:ок|ки|ка|ку)|зелий)\\s+(?:маны|мп)"), Goods.MANA);
 		WARES.put(pattern("(?:цп|cp)\\s+(?:бан(?:ок|ки|ка|ку)|зелий|potions?|pots?)|(?:бан(?:ок|ки|ка|ку)|зелий)\\s+цп"), Goods.CP);
@@ -326,6 +337,30 @@ final class PhantomErrandModel
 			}
 		}
 		return new Ask(sure, Goods.NAMED, -1, body, count, limit, total, town);
+	}
+
+	/**
+	 * @param line фраза после чистки: строчные, без «ё»
+	 * @return город, о котором речь, — часть его названия в {@code mapregion}; {@code null} — не назван
+	 */
+	static String town(String line)
+	{
+		for (Map.Entry<Pattern, String> entry : TOWNS_AT.entrySet())
+		{
+			if (entry.getKey().matcher(line).find())
+			{
+				return entry.getValue();
+			}
+		}
+		for (Map.Entry<Pattern, String> entry : TOWNS_BARE.entrySet())
+		{
+			final Matcher matcher = entry.getKey().matcher(line);
+			if (matcher.find() && (!VAGUE_TOWN.matcher(matcher.group()).matches() || matcher.group().equals(line)))
+			{
+				return entry.getValue();
+			}
+		}
+		return null;
 	}
 
 	/** @return «Гиране» — после «в»; незнакомый город — как в игре */

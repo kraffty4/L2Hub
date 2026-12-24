@@ -98,6 +98,8 @@ public final class PhantomConsta
 	private static final int SKIP = 10;
 	private static final long SAY_COOLDOWN = 60000;
 
+	/** Мест у бафферов-пешек в мире без бесплатных бафов. */
+	private static final int BUFFER_SEATS = 3;
 	/** Кто из живых умеет только бафать: у {@link PhantomBufferSets#classRole} они «лекари» или бойцы. */
 	private static final Set<String> BUFFERS = Set.of("PROPHET", "HIEROPHANT", "ORC_SHAMAN", "OVERLORD", "DOMINATOR", "WARCRYER", "DOOMCRYER", "SWORDSINGER", "SWORD_MUSE", "BLADEDANCER", "SPECTRAL_DANCER");
 
@@ -226,6 +228,8 @@ public final class PhantomConsta
 		PhantomConstaCommand.register();
 		if ((now - _last) >= GAP)
 		{
+			// Бесплатных бафов в мире нет — в составе и певец, и танцор, и шаман с профетом, но по одному.
+			PhantomConstaModel.supports(PhantomRoles.buffsNeeded() ? BUFFER_SEATS : 1, this::buffSeat);
 			final int seconds = _last == 0 ? 0 : (int) Math.min(90, (now - _last) / 1000);
 			_last = now;
 			synchronized (this)
@@ -484,7 +488,7 @@ public final class PhantomConsta
 			int bestScore = Integer.MIN_VALUE;
 			for (Player player : hunting)
 			{
-				if ((role(player) != gap.getKey()) || (Math.abs(player.getLevel() - leader.getLevel()) > FOUND_GAP_LEVELS) || (player == leader) || taken(player.getName()) || !free(player) || !eligible(player) || !PhantomConstaModel.free(consta, player.getName(), PhantomConsta::person) || hostileToAny(leader, player) || own.stream().anyMatch(live -> hostile(player, live)))
+				if ((role(player) != gap.getKey()) || (Math.abs(player.getLevel() - leader.getLevel()) > FOUND_GAP_LEVELS) || (player == leader) || taken(player.getName()) || !free(player) || !eligible(player) || !PhantomConstaModel.free(consta, player.getName(), PhantomConsta::person) || PhantomConstaModel.twin(consta, player.getName(), gap.getValue()) || hostileToAny(leader, player) || own.stream().anyMatch(live -> hostile(player, live)))
 				{
 					continue;
 				}
@@ -1362,6 +1366,26 @@ public final class PhantomConsta
 		return false;
 	}
 
+
+	/** Живого ищем по месту в консте: поиск по имени того, кого нет в мире, ушёл бы в базу. */
+	private String buffSeat(String name)
+	{
+		final PhantomTemplate template = PhantomData.getInstance().getTemplate(name);
+		if (template != null)
+		{
+			return PhantomRoles.buffSeat(template);
+		}
+		for (Consta consta : _constas.values())
+		{
+			final Seat seat = consta.seat(name);
+			final Player player = (seat != null) && seat.live ? player(seat) : null;
+			if (player != null)
+			{
+				return PhantomRoles.buffSeat(player);
+			}
+		}
+		return "";
+	}
 
 	static Role role(Player player)
 	{

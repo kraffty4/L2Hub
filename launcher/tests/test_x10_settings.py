@@ -83,7 +83,7 @@ class X10SettingsCheck(unittest.TestCase):
         parsed=configs.parse_ini(Path(__file__).resolve().parents[2]/'phantoms/ct26_highfive/dist/game/config/Custom/L2HubX10.ini')
         keys={k['key']:k for section in parsed['sections'] for k in section['keys']}
         pages=[p for p in table['pages'] if p.get('file')=='L2HubX10.ini']
-        self.assertEqual(len(pages),7)
+        self.assertEqual(len(pages),9)
         for page in pages:
             self.assertEqual(page['file'],'L2HubX10.ini')
             for sub in page['subs']:

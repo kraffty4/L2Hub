@@ -118,7 +118,7 @@ public final class PhantomDailyMissions
 		if ((tickets != null) && (tickets.getCount() > 0))
 		{
 			final long count = tickets.getCount();
-			final boolean mage = player.isMageClass();
+			final boolean mage = PhantomHunterOutfit.caster(player);
 			final int shot = PhantomCompat.gradelessShot(mage);
 			final long shots = count * (mage ? TICKET_SPIRITSHOTS : TICKET_SOULSHOTS);
 			if (player.destroyItemByItemId(ItemProcessType.FEE, SOULSHOT_TICKET, count, player, false))

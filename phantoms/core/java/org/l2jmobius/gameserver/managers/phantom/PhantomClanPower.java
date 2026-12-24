@@ -71,16 +71,16 @@ final class PhantomClanPower
 	private static final double INVITE_FRIEND_CHANCE = 50;
 
 	/** С каким числом членов появляются замы; сколько их. */
-	private static final int DEPUTY_MEMBERS = 5;
-	private static final int DEPUTIES = 2;
+	static final int DEPUTY_MEMBERS = 5;
+	static final int DEPUTIES = 2;
 	/** На столько уровней ниже среднего — рекрут. */
 	private static final int ROOKIE_GAP = 10;
 
 	/** Ранги Mobius: 1–4 — старшие (1 — и у бывшего главы), 5–8 — рядовые (новичок вступает в 5-й), 9 — академия. */
-	private static final int OFFICER_RANKS = 4;
+	static final int OFFICER_RANKS = 4;
 	private static final int ACADEMY_RANK = 9;
 	/** Права старших: приём, титулы, склад клана, двери и функции холла и замка. */
-	private static final int RANKS_OFFICER = ClanAccess.INVITE_MEMBER.getMask() | ClanAccess.ASSIGN_TITLE.getMask() | ClanAccess.ACCESS_WAREHOUSE.getMask() | ClanAccess.HALL_OPEN_DOOR.getMask() | ClanAccess.HALL_FUNCTIONS.getMask() | ClanAccess.CASTLE_OPEN_DOOR.getMask() | ClanAccess.CASTLE_FUNCTIONS.getMask();
+	static final int RANKS_OFFICER = ClanAccess.INVITE_MEMBER.getMask() | ClanAccess.ASSIGN_TITLE.getMask() | ClanAccess.ACCESS_WAREHOUSE.getMask() | ClanAccess.HALL_OPEN_DOOR.getMask() | ClanAccess.HALL_FUNCTIONS.getMask() | ClanAccess.CASTLE_OPEN_DOOR.getMask() | ClanAccess.CASTLE_FUNCTIONS.getMask();
 	/** Права рядовых: склад клана, двери и функции холла и замка. */
 	private static final int RANKS_MEMBER = ClanAccess.ACCESS_WAREHOUSE.getMask() | ClanAccess.HALL_OPEN_DOOR.getMask() | ClanAccess.HALL_FUNCTIONS.getMask() | ClanAccess.CASTLE_OPEN_DOOR.getMask() | ClanAccess.CASTLE_FUNCTIONS.getMask();
 	/** Права академии: только двери (Mobius академии разрешает ещё склад, но вещи клана новичкам не раздаём). */
@@ -376,7 +376,7 @@ final class PhantomClanPower
 		for (Clan clan : clans)
 		{
 			final Player leader = leaderOnline(clan);
-			if ((leader == null) || leader.isDead() || (clan.getMembersCount() >= PhantomHunterClans.getInstance().appetite(clan)))
+			if ((leader == null) || leader.isDead() || PhantomClanFate.closing(clan) || (clan.getMembersCount() >= PhantomHunterClans.getInstance().appetite(clan)))
 			{
 				continue;
 			}
@@ -485,7 +485,7 @@ final class PhantomClanPower
 		synchronized (PhantomHunterClans.getInstance())
 		{
 			final long now = System.currentTimeMillis();
-			if (!leader.isOnline() || !leader.isClanLeader() || (leader.getClan() != clan) || !free(player, now) || !clan.checkClanJoinCondition(leader, player, 0))
+			if (!leader.isOnline() || !leader.isClanLeader() || (leader.getClan() != clan) || PhantomClanFate.closing(clan) || !free(player, now) || !clan.checkClanJoinCondition(leader, player, 0))
 			{
 				LOGGER.info(getClass().getSimpleName() + ": no invite window for " + player.getName() + " from clan " + clan.getName() + ": the moment has passed.");
 				return;
@@ -677,7 +677,7 @@ final class PhantomClanPower
 
 	private static boolean canAlly(Clan founder, Clan partner, long now)
 	{
-		if ((partner.getAllyId() != 0) || (partner.getAllyPenaltyExpiryTime() > now) || founder.isAtWarWith(partner.getId()) || partner.isAtWarWith(founder.getId()))
+		if (PhantomClanFate.closing(founder) || PhantomClanFate.closing(partner) || (partner.getAllyId() != 0) || (partner.getAllyPenaltyExpiryTime() > now) || founder.isAtWarWith(partner.getId()) || partner.isAtWarWith(founder.getId()))
 		{
 			return false;
 		}
@@ -875,7 +875,7 @@ final class PhantomClanPower
 
 	private boolean dramaOf(Clan clan, long now)
 	{
-		return !spareHead(clan) && (tryCoup(clan, now) || tryCollapse(clan));
+		return !spareHead(clan) && !PhantomClanFate.closing(clan) && (tryCoup(clan, now) || tryCollapse(clan));
 	}
 
 	/**
@@ -1004,7 +1004,8 @@ final class PhantomClanPower
 		else
 		{
 			final Long since = _absent.get(clan.getId());
-			if ((since != null) && ((now - since) >= ABSENT_TIME))
+			// С преемником (HunterClanHeir) клан без главы не бунтует: дела ведёт зам, а ушедший надолго передаёт клан сам.
+			if ((since != null) && ((now - since) >= ABSENT_TIME) && !PhantomClanFate.heirs())
 			{
 				score += 2;
 				why.add("leader is away");
@@ -1080,8 +1081,16 @@ final class PhantomClanPower
 		for (Player mate : followers)
 		{
 			PhantomCompat.leaveClan(mate);
-			mate.setClanJoinExpiryTime(0);
-			clans.join(created, exLeader, mate, true);
+			if (PhantomClanFate.merges() && !force)
+			{
+				// Как у всех: сутки штрафа, потом к своему вожаку (раздел 4.234).
+				PhantomClanFate.promise(mate, created, System.currentTimeMillis());
+			}
+			else
+			{
+				mate.setClanJoinExpiryTime(0);
+				clans.join(created, exLeader, mate, true);
+			}
 			ThreadPool.execute(() -> PhantomCompat.store(mate));
 		}
 		titles(onlineHunters(created));

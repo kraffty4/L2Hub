@@ -152,8 +152,15 @@ final class PhantomMarket
 	 */
 	static double desperation(Player player, PhantomTemplate template, boolean unsoldBefore)
 	{
-		final long shortfall = PhantomHunterOutfit.shortfall(player, template);
-		final double goal = shortfall + Math.max(0, player.getAdena());
+		return desperation(player, template, unsoldBefore, 0);
+	}
+
+	/** @param spent сколько он ещё отдаст за дорогу до лавки: нужда вырастет на столько же */
+	static double desperation(Player player, PhantomTemplate template, boolean unsoldBefore, long spent)
+	{
+		final long missing = PhantomHunterOutfit.shortfall(player, template);
+		final long shortfall = missing > 0 ? missing + spent : 0; // ни на что не копит — и после билета не начнёт
+		final double goal = shortfall + Math.max(0, player.getAdena() - spent);
 		final double need = goal > 0 ? Math.min(1, shortfall / goal) : 0;
 		return (1 - (DESPERATION * need)) * (unsoldBefore ? UNSOLD_DISCOUNT : 1);
 	}
@@ -193,7 +200,7 @@ final class PhantomMarket
 		long bestAsking = 0; // цена с поправкой на доброе имя продавца
 		for (Player seller : World.getPlayers())
 		{
-			if ((seller == buyer) || (seller.getPrivateStoreType() != PrivateStoreType.SELL) || (seller.calculateDistance2D(GIRAN_SQUARE) > MARKET_RANGE))
+			if ((seller == buyer) || (seller.getPrivateStoreType() != PrivateStoreType.SELL) || (PhantomMarketTowns.of(seller) == null))
 			{
 				continue;
 			}
@@ -203,23 +210,25 @@ final class PhantomMarket
 				continue;
 			}
 			final boolean phantom = PhantomManager.getInstance().isPhantom(seller);
+			final long fare = PhantomMarketTowns.fare(buyer, seller); // лететь за вещью дороже, чем взять её в магазине, незачем
+			final long there = free - PhantomMarketTowns.grows(buyer, PhantomMarketTowns.name(seller), fare); // купить и остаться там без денег на дорогу домой — тоже
 			for (TradeItem trade : seller.getSellList().getItems())
 			{
 				final Item item = seller.getInventory().getItemByObjectId(trade.getObjectId());
-				if ((item == null) || PhantomMarketDeals.taken(seller, seller.getSellList(), trade.getObjectId(), item.getId(), 1) || (trade.getPrice() > free) || (trade.getPrice() > priceCeiling(item.getTemplate().getReferencePrice(), phantom, rates)))
+				if ((item == null) || PhantomMarketDeals.taken(seller, seller.getSellList(), trade.getObjectId(), item.getId(), 1) || ((trade.getPrice() + fare) > there) || ((trade.getPrice() + fare) > priceCeiling(item.getTemplate().getReferencePrice(), phantom, rates)))
 				{
 					continue;
 				}
 				final double rank = (promised >= 0) && (BodyPart.getPaperdollIndex(item.getTemplate().getBodyPart()) == promised) ? 0 : PhantomHunterOutfit.upgradeRank(buyer, item);
-				if ((rank < bestRank) || !PhantomWallet.fits(buyer, seller, item, trade.getPrice(), free, true))
+				if ((rank < bestRank) || !PhantomWallet.fits(buyer, seller, item, trade.getPrice(), there, true))
 				{
 					continue;
 				}
 
 				final long value = item.getTemplate().getReferencePrice();
-				if ((rank > bestRank) || (value > bestValue) || ((PhantomWallet.careful() || PhantomRepute.enabled()) && (value == bestValue) && (best != null) && (PhantomRepute.asking(buyer, seller, trade.getPrice()) < bestAsking)))
+				if ((rank > bestRank) || (value > bestValue) || ((PhantomWallet.careful() || PhantomRepute.enabled() || PhantomMarketTowns.enabled()) && (value == bestValue) && (best != null) && ((PhantomRepute.asking(buyer, seller, trade.getPrice()) + fare) < bestAsking)))
 				{
-					bestAsking = PhantomRepute.asking(buyer, seller, trade.getPrice());
+					bestAsking = PhantomRepute.asking(buyer, seller, trade.getPrice()) + fare;
 					best = new Offer(seller.getObjectId(), trade.getObjectId(), item.getId(), 1, trade.getPrice(), item.getName(), false);
 					bestValue = value;
 					bestRank = rank;
@@ -232,6 +241,7 @@ final class PhantomMarket
 	/**
 	 * Лучшая продажа в лавки скупки на площади Гирана (охотников и живых игроков; {@code HunterBuyStores}): у охотника в сумке лежит то, что там скупают,
 	 * — то, что он и так отдал бы ({@link PhantomHunterOutfit#junk}), — и дают больше, чем NPC (полцены магазина). Из таких — где выручка больше.
+	 * Дальняя скупка, которая не окупит дорогу туда и обратно, в выбор не попадает: иначе она заслонила бы ближнюю.
 	 * @param seller охотник
 	 * @return продажа или {@code null}
 	 */
@@ -246,9 +256,16 @@ final class PhantomMarket
 		long bestValue = 0;
 		for (Player buyer : World.getPlayers())
 		{
-			if ((buyer == seller) || (buyer.getPrivateStoreType() != PrivateStoreType.BUY) || (buyer.calculateDistance2D(GIRAN_SQUARE) > MARKET_RANGE))
+			if ((buyer == seller) || (buyer.getPrivateStoreType() != PrivateStoreType.BUY) || (PhantomMarketTowns.of(buyer) == null))
 			{
 				continue;
+			}
+			final boolean towns = PhantomMarketTowns.enabled();
+			final long ticket = PhantomMarketTowns.ticket(seller, buyer);
+			final long road = PhantomMarketTowns.road(seller, PhantomMarketTowns.name(buyer), ticket);
+			if (towns && (ticket > seller.getAdena()))
+			{
+				continue; // не на что лететь
 			}
 
 			for (TradeItem wanted : buyer.getBuyList().getItems())
@@ -265,10 +282,13 @@ final class PhantomMarket
 						continue;
 					}
 					final long count = Math.min(Math.min(item.getCount(), wanted.getCount()), buyer.getAdena() / price);
-					if ((count > 0) && ((count * price) > bestValue) && !PhantomMarketDeals.taken(buyer, buyer.getBuyList(), 0, item.getId(), count))
+					final long left = (count * price) - road;
+					// За вычетом дороги должно остаться больше, чем дал бы торговец здесь; рынок один — хотя бы сама дорога.
+					final boolean worth = (road == 0) || (towns ? left > (count * (wanted.getItem().getReferencePrice() / 2)) : left >= 0);
+					if ((count > 0) && worth && ((best == null) || (left > bestValue)) && !PhantomMarketDeals.taken(buyer, buyer.getBuyList(), 0, item.getId(), count))
 					{
 						best = new Offer(buyer.getObjectId(), item.getObjectId(), item.getId(), count, price, item.getName(), true);
-						bestValue = count * price;
+						bestValue = left;
 					}
 				}
 			}
@@ -336,17 +356,23 @@ final class PhantomMarket
 	 */
 	static Order buyOrder(Player player, PhantomTemplate template)
 	{
+		return buyOrder(player, template, 0);
+	}
+
+	/** @param spent сколько он сперва отдаст за дорогу: заказ — на то, что останется */
+	static Order buyOrder(Player player, PhantomTemplate template, long spent)
+	{
 		if (!PhantomHuntersConfig.HUNTER_BUY_STORES)
 		{
 			return null;
 		}
 		// Пробный запрос до открытия лавки не оформляет заказ и не списывает денег.
-		final Order skin = PhantomCraftOrders.buyOrder(player);
+		final Order skin = PhantomCraftOrders.buyOrder(player, spent);
 		if (skin != null)
 		{
 			return skin;
 		}
-		final Order scarce = PhantomScarcity.buyOrder(player);
+		final Order scarce = PhantomScarcity.buyOrder(player, spent);
 		if (scarce != null)
 		{
 			return scarce;
@@ -357,7 +383,7 @@ final class PhantomMarket
 		{
 			return null;
 		}
-		final long price = Math.min(Math.round(want.price() * buyFactor(template)), Math.min(want.price() - want.missing(), player.getAdena()));
+		final long price = Math.min(Math.round(want.price() * buyFactor(template)), Math.min(want.price() - want.missing(), player.getAdena()) - spent);
 		return price < (want.price() * MIN_BUY_FACTOR) ? null : new Order(want.itemId(), price, want.price(), item.getName());
 	}
 

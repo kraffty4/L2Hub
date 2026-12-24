@@ -150,6 +150,7 @@ public final class PhantomPersons
 	private final Map<String, State> _states = new HashMap<>();
 	/** Имя любого из двух героев → человек; ключ выключен — пусто. */
 	private volatile Map<String, State> _byName = Map.of();
+	private volatile Set<String> _shared;
 	private final Map<String, Offline> _offline = new ConcurrentHashMap<>();
 	private volatile Roster _roster;
 	private long _pickAt;
@@ -172,6 +173,28 @@ public final class PhantomPersons
 	{
 		final State s = state(name);
 		return s == null ? name : s.person.main();
+	}
+
+	/** Все, кто когда-либо записан в пару: память у них уже могла стать общей, даже если ключ выключили или пары после старта ещё не собраны. */
+	static boolean paired(String name)
+	{
+		return getInstance().shared().contains(name);
+	}
+
+	private Set<String> shared()
+	{
+		Set<String> shared = _shared;
+		if (shared == null)
+		{
+			shared = ConcurrentHashMap.newKeySet();
+			for (Person p : load().values())
+			{
+				shared.add(p.main());
+				shared.add(p.twin());
+			}
+			_shared = shared;
+		}
+		return shared;
 	}
 
 	/**
@@ -360,8 +383,8 @@ public final class PhantomPersons
 		final int asked = now < s.askedUntil ? s.asked : -1;
 		final boolean[] meets =
 		{
-			can[0] && can[1] && ((living && meets(p.main(), in[0], asked < 0 ? 0 : s.askedBy)) || PhantomConsta.due(p.main(), now)),
-			can[0] && can[1] && ((living && meets(p.twin(), in[1], asked < 0 ? 0 : s.askedBy)) || PhantomConsta.due(p.twin(), now))
+			can[0] && can[1] && ((living && meets(p.main(), in[0], asked < 0 ? 0 : s.askedBy)) || PhantomConsta.due(p.main(), now) || PhantomMeetings.due(p.main(), now)),
+			can[0] && can[1] && ((living && meets(p.twin(), in[1], asked < 0 ? 0 : s.askedBy)) || PhantomConsta.due(p.twin(), now) || PhantomMeetings.due(p.twin(), now))
 		};
 		final int want = PhantomPersonModel.choose(p, can, meets, asked, now);
 		if (here >= 0)
@@ -752,6 +775,7 @@ public final class PhantomPersons
 	private void save(Person p)
 	{
 		_all.put(p.main(), p);
+		shared().addAll(List.of(p.main(), p.twin()));
 		GlobalVariablesManager.getInstance().set(VARIABLE + p.main(), PhantomPersonModel.encode(p));
 		PhantomGlobals.save(VARIABLE + p.main());
 	}

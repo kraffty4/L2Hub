@@ -46,9 +46,15 @@ public final class PhantomEventBoard
 		"CtF"
 	};
 
-	/** Что говорит скрипт ивента: состояние, записано, мест, порог уровня, предел уровня, этот игрок записан, когда закроется запись. */
-	private record Status(String state, int count, int max, int minLevel, int maxLevel, boolean registered, long closes)
+	/** Что говорит скрипт ивента: состояние, записано, мест, порог уровня, предел уровня, этот игрок записан, когда закроется запись, до какого времени живой может занять место пешки (0 — никак). */
+	private record Status(String state, int count, int max, int minLevel, int maxLevel, boolean registered, long closes, long lateUntil)
 	{
+		/** Идёт первая половина боя: опоздавший ещё успевает (раздел 4.235). */
+		boolean late()
+		{
+			return running() && (lateUntil > System.currentTimeMillis());
+		}
+
 		boolean open()
 		{
 			return "PARTICIPATING".equals(state);
@@ -116,7 +122,7 @@ public final class PhantomEventBoard
 			return tr("Ты уже записан на этот ивент.");
 		}
 		// Сюда и Deathmatch в бою: его Participate сам состояние прежде не проверял, вся надежда была на менеджера рядом.
-		if (!status.open())
+		if (!status.open() && !status.late())
 		{
 			return closed(status);
 		}
@@ -124,6 +130,10 @@ public final class PhantomEventBoard
 		if (refusal != null)
 		{
 			return refusal;
+		}
+		if (!status.open())
+		{
+			return joinLate(player, name, status);
 		}
 
 		final String result = call(name, "Participate", player);
@@ -138,6 +148,36 @@ public final class PhantomEventBoard
 			return tr("С твоего адреса на ивент уже записано слишком много персонажей.");
 		}
 		final String reason = reason(player, after != null ? after : status);
+		return reason != null ? reason : tr("Ивент не принял запись, причина — в системном чате.");
+	}
+
+	/**
+	 * Опоздавший: на арену сразу, вместо пешки (раздел 4.235). Из боя не пускаем, иначе это побег.
+	 */
+	private static String joinLate(Player player, String name, Status status)
+	{
+		if (player.isInCombat() || (player.getPvpFlag() > 0))
+		{
+			return tr("Сначала закончи бой.");
+		}
+		final String result = call(name, "L2HubLate", player);
+		if ("late-ok".equals(result))
+		{
+			return tr("Ты на арене вместо пешки: ") + eventTitle(name) + ".";
+		}
+		if ("late-no-pawn".equals(result))
+		{
+			return tr("Пешек твоего уровня на арене нет, меняться не с кем. Жди следующего.");
+		}
+		if ("late-ip".equals(result))
+		{
+			return tr("С твоего адреса на ивент уже записано слишком много персонажей.");
+		}
+		if ("late-closed".equals(result))
+		{
+			return tr("Поздно: идёт вторая половина боя. Записаться можно будет на следующий.");
+		}
+		final String reason = reason(player, status, true);
 		return reason != null ? reason : tr("Ивент не принял запись, причина — в системном чате.");
 	}
 
@@ -202,7 +242,7 @@ public final class PhantomEventBoard
 		try
 		{
 			final String[] parts = script.onEvent(STATUS, null, player).split(" ");
-			return new Status(parts[0], Integer.parseInt(parts[1]), Integer.parseInt(parts[2]), Integer.parseInt(parts[3]), Integer.parseInt(parts[4]), Boolean.parseBoolean(parts[5]), Long.parseLong(parts[6]));
+			return new Status(parts[0], Integer.parseInt(parts[1]), Integer.parseInt(parts[2]), Integer.parseInt(parts[3]), Integer.parseInt(parts[4]), Boolean.parseBoolean(parts[5]), Long.parseLong(parts[6]), parts.length > 7 ? Long.parseLong(parts[7]) : 0);
 		}
 		catch (Exception e)
 		{
@@ -242,6 +282,11 @@ public final class PhantomEventBoard
 	 */
 	private static String reason(Player player, Status status)
 	{
+		return reason(player, status, false);
+	}
+
+	private static String reason(Player player, Status status, boolean late)
+	{
 		if (player.getLevel() < status.minLevel())
 		{
 			return tr("Твой уровень ниже порога: нужен ") + status.minLevel() + ".";
@@ -254,7 +299,7 @@ public final class PhantomEventBoard
 		{
 			return tr("Ты уже записан на другой ивент.");
 		}
-		if (status.count() >= status.max())
+		if (!late && (status.count() >= status.max()))
 		{
 			return tr("Мест больше нет: записано ") + status.count() + tr(" из ") + status.max() + ".";
 		}
@@ -330,6 +375,10 @@ public final class PhantomEventBoard
 			{
 				open.append(row(player, name, status));
 			}
+			else if (status.late())
+			{
+				running.append(late(player, name, status));
+			}
 			else if (status.running())
 			{
 				running.append(tr("Идёт бой: ")).append(eventTitle(name)).append(tr(". Запись на него закрыта.")).append("<br1>");
@@ -353,6 +402,15 @@ public final class PhantomEventBoard
 			schedule(out);
 		}
 		return out.append("<font color=\"909090\">").append(tr("Запись — только запись: на арену перенесёт сам ивент, когда она закроется, даже если ты на каче. У менеджера в Гиране записывает то же самое.")).append("</font>").toString();
+	}
+
+	/** Бой идёт, но опоздавший ещё может войти вместо пешки. */
+	private static String late(Player player, String name, Status status)
+	{
+		final String refusal = personal(player);
+		final String blocked = refusal != null ? refusal : reason(player, status, true);
+		return tr("Идёт бой: ") + eventTitle(name) + tr(". Можно войти вместо пешки до ") + new SimpleDateFormat("HH:mm").format(new Date(status.lateUntil())) + ", " + tr("награда — за оставшуюся часть боя.") + "<br1>" //
+			+ (blocked != null ? blocked : button(tr("Войти вместо пешки"), BOARD + " join " + name, 170)) + "<br1>";
 	}
 
 	private static String row(Player player, String name, Status status)
@@ -610,8 +668,8 @@ public final class PhantomEventBoard
 			{
 				LOGGER.info(tag + "nobody below level " + threshold + ", only the calculation is checked: set PvpMinLevel higher to see the script refuse.");
 			}
-			expect(failed, "причина, уровень", reason(third, new Status("PARTICIPATING", 0, 24, third.getLevel() + 1, 200, false, 0)), tr("Твой уровень ниже порога: нужен ") + (third.getLevel() + 1) + ".");
-			expect(failed, "причина, места", reason(third, new Status("PARTICIPATING", 24, 24, 1, 200, false, 0)), tr("Мест больше нет: записано ") + 24 + tr(" из ") + 24 + ".");
+			expect(failed, "причина, уровень", reason(third, new Status("PARTICIPATING", 0, 24, third.getLevel() + 1, 200, false, 0, 0)), tr("Твой уровень ниже порога: нужен ") + (third.getLevel() + 1) + ".");
+			expect(failed, "причина, места", reason(third, new Status("PARTICIPATING", 24, 24, 1, 200, false, 0, 0)), tr("Мест больше нет: записано ") + 24 + tr(" из ") + 24 + ".");
 
 			// Охотники — через менеджера в Гиране, как и раньше.
 			PhantomHuntersConfig.HUNTER_PVP_EVENTS = wasHunters;

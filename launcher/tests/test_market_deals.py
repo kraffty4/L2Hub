@@ -2,7 +2,7 @@
 import json
 import unittest
 
-from tests.test_hunter_market_chat import MARKET, ROOT, deals, method, run_java, source
+from tests.test_hunter_market_chat import MARKET, ROOT, SQUARE, deals, method, one_town, run_java, source
 
 
 class MarketDealsTest(unittest.TestCase):
@@ -11,7 +11,7 @@ class MarketDealsTest(unittest.TestCase):
         chat = source("MarketChat")
         stubs = MARKET[MARKET.index("class PhantomHuntersConfig"):].replace("// NPC", method("Stores", "static void quotes("))
         run_java(self, check + stubs + query[query.index("record PhantomMarketQuery("):]
-                 + chat[chat.index("final class PhantomMarketChat"):].replace("Quote", "PhantomMarketQuery.Quote") + deals())
+                 + chat[chat.index("final class PhantomMarketChat"):].replace("Quote", "PhantomMarketQuery.Quote") + deals() + one_town(SQUARE))
 
     def test_switch(self):
         table = json.loads((ROOT / "launcher/l2hub/server_modes.json").read_bytes())

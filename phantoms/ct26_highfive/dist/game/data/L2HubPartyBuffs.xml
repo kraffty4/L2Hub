@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+	L2Hub: бафы, песни, танцы и чанты для саппортов-пешек. Читает PhantomPartyBuffs, описание — docs/PHANTOMS.md.
+	Порядок строк — приоритет. Цель, радиус, цену, длительность, тип и то, песня это или нет, сервер берёт из самого умения.
+	id     — умение; бафает им тот, кто его выучил, номер класса не важен
+	for    — кому полезно: fighter (бьёт оружием), mage (бьёт умениями), shield (носит щит), all
+	when   — always (по умолчанию), boss (только на рейд-боссе), hurt (когда ранены двое или кто-то при смерти)
+	guard  — защитный: в тяжёлом бою раньше остальных
+	closes — типы эффектов, которые умение снимает и не пускает: простой баф такого типа поверх не ляжет
+	ask    — как это умение просят словами: начала слов, варианты через «|»
+-->
+<list>
+	<!-- Песни Swordsinger -->
+	<buff id="269" name="Song of Hunter" for="fighter" ask="крит|шанс крит|hunter|хантер|охотник|crit" />
+	<buff id="363" name="Song of Meditation" for="mage" ask="медитац|мп|ман|meditation|mp|mana" />
+	<buff id="264" name="Song of Earth" for="all" guard="true" ask="земл|защит|п деф|пдеф|деф|earth|p def|pdef|defence|defense" />
+	<buff id="349" name="Song of Renewal" for="all" ask="откат|реюз|ренева|renewal|reuse|cooldown" />
+	<buff id="304" name="Song of Vitality" for="all" guard="true" ask="хп|здоров|витал|vitality|hp|health" />
+	<buff id="268" name="Song of Wind" for="all" ask="скорост|бег|ветер|ветр|wind|speed|run" />
+	<buff id="267" name="Song of Warding" for="all" guard="true" ask="м деф|мдеф|маг защит|защит от маг|вардинг|warding|m def|mdef|magic def" />
+	<buff id="364" name="Song of Champion" for="fighter" ask="чемпион|champion" />
+	<buff id="914" name="Song of Purification" for="all" when="boss" guard="true" ask="очищ|дебаф|purif|debuff" />
+	<buff id="529" name="Song of Elemental" for="all" when="boss" ask="стихи|элемент|elemental" />
+	<buff id="265" name="Song of Life" for="fighter" ask="реген|жизн|life|regen" />
+	<buff id="305" name="Song of Vengeance" for="shield" ask="отраж|мест|vengeance|reflect" />
+	<buff id="266" name="Song of Water" for="fighter" ask="уворот|уклон|вод|water|evasion" />
+
+	<!-- Танцы Bladedancer: нужны парные мечи в руках -->
+	<buff id="271" name="Dance of the Warrior" for="fighter" ask="воин|атак|урон|п атак|патак|warrior|p atk|patk|attack|damage" />
+	<buff id="273" name="Dance of the Mystic" for="mage" ask="мист|м атак|матак|маг атак|маг урон|mystic|m atk|matk|magic attack|magic damage" />
+	<buff id="275" name="Dance of Fury" for="fighter" ask="ярост|фури|скорост атак|атак спид|аспд|fury|attack speed|atk spd|aspd" />
+	<buff id="276" name="Dance of Concentration" for="mage" ask="концентр|скорост каст|каст спид|каст|concentration|cast speed|casting speed|cast" />
+	<buff id="274" name="Dance of Fire" for="fighter" ask="огн|огон|сил крит|крит урон|урон крит|fire|crit damage|critical damage" />
+	<buff id="365" name="Dance of Siren" for="mage" ask="сирен|маг крит|крит маг|siren|magic crit" />
+	<buff id="310" name="Dance of the Vampire" for="fighter" ask="вампир|вамп|vamp" />
+	<buff id="915" name="Dance of Berserker" for="all" when="boss" ask="берс|berserk" />
+	<buff id="530" name="Dance of Alignment" for="all" when="boss" ask="свят|тьм|alignment|holy|dark" />
+	<buff id="272" name="Dance of Inspiration" for="fighter" ask="точност|вдохнов|inspiration|accuracy" />
+	<buff id="277" name="Dance of Light" for="fighter" ask="свет|light" />
+
+	<!-- Чанты Warcryer и Doomcryer: только пати -->
+	<buff id="1229" name="Chant of Life" for="all" when="hurt" ask="лечен|жизн|life|heal" />
+	<buff id="1517" name="Chant of Combat" for="all" guard="true" closes="PA_UP,PD_UP" ask="комбат|combat" />
+	<buff id="1519" name="Chant of Blood Awakening" for="fighter" closes="VAMPIRIC_ATTACK,ATTACK_TIME_DOWN" ask="вампир|вамп|кров|vamp|blood" />
+	<buff id="1518" name="Chant of Critical Attack" for="fighter" closes="CRITICAL_PROB_UP,CRITICAL_DMG_UP" ask="крит|crit" />
+	<buff id="1535" name="Chant of Movement" for="all" closes="SPEED_UP,AVOID_UP" ask="скорост|бег|speed|movement|run" />
+	<buff id="1002" name="Flame Chant" for="mage" ask="каст|скорост каст|cast|casting speed" />
+	<buff id="1007" name="Chant of Battle" for="fighter" ask="атак|attack|battle" />
+	<buff id="1251" name="Chant of Fury" for="fighter" ask="ярост|фури|скорост атак|аспд|fury|attack speed" />
+	<buff id="1009" name="Chant of Shielding" for="all" guard="true" ask="защит|п деф|пдеф|p def|shielding" />
+	<buff id="1310" name="Chant of Vampire" for="fighter" ask="вампир|вамп|vamp" />
+	<buff id="1308" name="Chant of Predator" for="fighter" ask="крит|предатор|crit|predator" />
+	<buff id="1253" name="Chant of Rage" for="fighter" ask="сил крит|крит урон|rage|crit damage" />
+	<buff id="1390" name="War Chant" for="fighter" ask="вар чант|war" />
+	<buff id="1391" name="Earth Chant" for="mage" guard="true" ask="earth chant" />
+	<buff id="1562" name="Chant of Berserker" for="all" ask="берс|berserk" />
+	<buff id="1006" name="Chant of Fire" for="all" guard="true" ask="м деф|мдеф|маг защит|m def|mdef" />
+	<buff id="1309" name="Chant of Eagle" for="fighter" ask="точност|eagle|accuracy" />
+	<buff id="1363" name="Chant of Victory" for="all" when="boss" ask="побед|кови|ков|victory|cov" />
+	<buff id="1413" name="Magnus' Chant" for="mage" when="boss" ask="магнус|magnus" />
+	<buff id="1461" name="Chant of Protection" for="all" when="boss" guard="true" ask="протекш|protection" />
+	<buff id="1549" name="Chant of Elements" for="all" when="boss" ask="стихи|элемент|elements" />
+	<buff id="1362" name="Chant of Spirit" for="all" when="boss" ask="спирит|дебаф|spirit|debuff" />
+	<buff id="1252" name="Chant of Evasion" for="fighter" ask="уворот|уклон|evasion" />
+	<buff id="1284" name="Chant of Revenge" for="shield" ask="отраж|revenge|reflect" />
+
+	<!-- Pa'agrio Overlord и Dominator: PARTY_CLAN — пати и свой клан -->
+	<buff id="1256" name="The Heart of Pa'agrio" for="all" when="hurt" ask="лечен|heal|heart" />
+	<buff id="1536" name="Combat of Pa'agrio" for="all" guard="true" closes="PA_UP,PD_UP" ask="комбат|combat" />
+	<buff id="1538" name="Condition of Pa'agrio" for="all" guard="true" closes="MAX_HP_UP,MAX_MP_UP" ask="хп|мп|кондишн|hp|mp|condition" />
+	<buff id="1563" name="Fury of Pa'agrio" for="fighter" ask="ярост|фури|скорост атак|аспд|fury|attack speed" />
+	<buff id="1004" name="The Wisdom of Pa'agrio" for="mage" ask="каст|скорост каст|cast|wisdom" />
+	<buff id="1537" name="Critical of Pa'agrio" for="fighter" closes="CRITICAL_PROB_UP,CRITICAL_DMG_UP" ask="крит|crit" />
+	<buff id="1365" name="Soul of Pa'agrio" for="mage" closes="MA_UP,MD_UP" ask="м атак|матак|маг атак|magic attack|soul" />
+	<buff id="1282" name="Pa'agrian Haste" for="all" ask="скорост|бег|speed|run|haste" />
+	<buff id="1003" name="Pa'agrian Gift" for="fighter" ask="атак|attack|gift" />
+	<buff id="1005" name="Blessings of Pa'agrio" for="all" guard="true" ask="защит|п деф|пдеф|p def" />
+	<buff id="1261" name="Rage of Pa'agrio" for="all" ask="берс|berserk|rage" />
+	<buff id="1364" name="Eye of Pa'agrio" for="fighter" closes="HIT_UP" ask="точност|accuracy|eye" />
+	<buff id="1008" name="The Glory of Pa'agrio" for="all" guard="true" ask="м деф|мдеф|маг защит|m def|mdef|glory" />
+	<buff id="1249" name="The Vision of Pa'agrio" for="fighter" ask="точност|accuracy|vision" />
+	<buff id="1414" name="Victory of Pa'agrio" for="all" when="boss" ask="побед|victory" />
+	<buff id="1415" name="Pa'agrio's Emblem" for="all" when="boss" ask="эмблем|дебаф|emblem|debuff" />
+	<buff id="1250" name="Shield of Pa'agrio" for="shield" ask="щит|shield" />
+	<buff id="1260" name="The Tact of Pa'agrio" for="fighter" ask="уворот|уклон|evasion|tact" />
+
+	<!-- Одиночные из старой таблицы PhantomSupport: бафает их она, здесь — кому и как просят -->
+	<buff id="1086" name="Haste" for="fighter" ask="хаст|хейст|скорост атак|аспд|haste|attack speed" />
+	<buff id="1499" name="Improved Combat" for="all" closes="PA_UP,PD_UP" ask="комбат|combat" />
+	<buff id="1068" name="Might" for="fighter" ask="майт|атак|might|attack" />
+	<buff id="1040" name="Shield" for="all" ask="шилд|защит|п деф|пдеф|shield|p def" />
+	<buff id="1388" name="Greater Might" for="fighter" ask="грейтер майт|greater might" />
+	<buff id="1077" name="Focus" for="fighter" ask="фокус|крит|focus|crit" />
+	<buff id="1242" name="Death Whisper" for="fighter" ask="дв|виспер|сил крит|крит урон|whisper|dw|crit damage" />
+	<buff id="1240" name="Guidance" for="fighter" ask="гайд|точност|guidance|accuracy" />
+	<buff id="1085" name="Acumen" for="mage" ask="акумен|каст|скорост каст|acumen|cast" />
+	<buff id="1204" name="Wind Walk" for="all" ask="вв|скорост|бег|ветер|wind walk|ww|speed|run" />
+	<buff id="1389" name="Greater Shield" for="mage" ask="грейтер шилд|greater shield" />
+	<buff id="1078" name="Concentration" for="mage" ask="концентр|concentration" />
+	<buff id="1501" name="Improved Condition" for="all" closes="MAX_HP_UP,MAX_MP_UP" ask="кондишн|condition" />
+	<buff id="1045" name="Bless the Body" for="all" ask="хп|боди|body|hp" />
+	<buff id="1048" name="Bless the Soul" for="all" ask="мп|соул|soul|mp" />
+	<buff id="1036" name="Magic Barrier" for="all" ask="м деф|мдеф|маг защит|барьер|barrier|m def|mdef" />
+	<buff id="1035" name="Mental Shield" for="all" ask="ментал|mental" />
+	<buff id="1044" name="Regeneration" for="all" ask="реген|regen" />
+	<buff id="1352" name="Elemental Protection" for="all" ask="стихи|элемент|elemental" />
+
+	<!-- Одиночные сверх таблицы Prophet: Elven и Shillien Elder, их святые, Hierophant, орки-шаманы -->
+	<buff id="1355" name="Prophecy of Water" for="mage" when="boss" ask="пророчеств|профа|prophecy|pow" />
+	<buff id="1357" name="Prophecy of Wind" for="fighter" when="boss" ask="пророчеств|профа|prophecy" />
+	<buff id="1356" name="Prophecy of Fire" for="fighter" when="boss" ask="пророчеств|профа|prophecy|pof" />
+	<buff id="1500" name="Improved Magic" for="mage" closes="MA_UP,MD_UP" ask="м атак|матак|magic attack" />
+	<buff id="1059" name="Empower" for="mage" ask="эмпауэр|м атак|матак|empower|magic attack" />
+	<buff id="1303" name="Wild Magic" for="mage" ask="маг крит|вайлд|wild|magic crit" />
+	<buff id="1502" name="Improved Critical Attack" for="fighter" closes="CRITICAL_PROB_UP,CRITICAL_DMG_UP" ask="крит|crit" />
+	<buff id="1268" name="Vampiric Rage" for="fighter" ask="вампир|вамп|vamp" />
+	<buff id="1504" name="Improved Movement" for="all" closes="SPEED_UP,AVOID_UP" ask="скорост|бег|speed|run" />
+	<buff id="1062" name="Berserker Spirit" for="all" ask="берс|berserk" />
+	<buff id="1503" name="Improved Shield Defense" for="shield" closes="SHIELD_PROB_UP,SHIELD_DEFENCE_UP" ask="щит|shield" />
+	<buff id="1243" name="Bless Shield" for="shield" ask="щит|shield" />
+	<buff id="1304" name="Advanced Block" for="shield" ask="блок|block" />
+	<buff id="1397" name="Clarity" for="mage" ask="клерити|clarity" />
+	<buff id="1087" name="Agility" for="fighter" ask="уворот|уклон|agility|evasion" />
+	<buff id="1259" name="Resist Shock" for="all" ask="стан|шок|stun|shock" />
+	<buff id="1354" name="Arcane Protection" for="all" when="boss" ask="дебаф|arcane|debuff" />
+	<buff id="1010" name="Soul Shield" for="all" ask="защит|p def" />
+</list>

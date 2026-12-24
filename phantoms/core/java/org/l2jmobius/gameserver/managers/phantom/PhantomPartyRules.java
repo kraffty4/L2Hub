@@ -1,13 +1,18 @@
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 import org.l2jmobius.gameserver.config.PlayerConfig;
 import org.l2jmobius.gameserver.config.custom.PhantomPartyConfig;
+import org.l2jmobius.gameserver.entity.actor.Attackable;
 import org.l2jmobius.gameserver.entity.actor.Creature;
 import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.groups.Party;
+import org.l2jmobius.gameserver.entity.groups.PartyDistributionType;
 import org.l2jmobius.gameserver.util.LocationUtil;
 
 /**
@@ -95,15 +100,77 @@ public final class PhantomPartyRules
 		return (template == null) || !template.isHunter();
 	}
 
+	/** Чья очередь и когда раздали последнее; слабый ключ: пати распалась — счёт забыт. */
+	private static final class Turn
+	{
+		private int next;
+		private long at;
+	}
+
+	private static final Map<Party, Turn> TURNS = Collections.synchronizedMap(new WeakHashMap<>());
+	/** Предмет ложится в сумку сразу после раздачи. */
+	private static final long JUST_NOW = 2000;
+
+	/** @return кому очередной предмет, если в пати есть пешка: живые и пешки мира поровну; {@code null} — одни живые, делёж их дело */
+	private static Player next(Party party, int itemId, Creature target)
+	{
+		final List<Player> takers = new ArrayList<>();
+		boolean pawns = false;
+		for (Player member : party.getMembers())
+		{
+			pawns |= PhantomManager.getInstance().isPhantom(member);
+			// Наставник водит новичка, а не делит с ним добычу.
+			if (takesLoot(member) && !member.isDead() && !PhantomMentors.getInstance().isMentor(member) && member.getInventory().validateCapacityByItemId(itemId) && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, target, member, true))
+			{
+				takers.add(member);
+			}
+		}
+		if (!pawns || takers.isEmpty())
+		{
+			return null;
+		}
+		final Turn turn = TURNS.computeIfAbsent(party, key -> new Turn());
+		synchronized (turn)
+		{
+			turn.at = System.currentTimeMillis();
+			return takers.get(Math.floorMod(turn.next++, takers.size()));
+		}
+	}
+
+	/** @return вещь только что досталась по очереди, а не потому, что кто-то её забрал */
+	static boolean dealt(Party party)
+	{
+		final Turn turn = TURNS.get(party);
+		if (turn == null)
+		{
+			return false;
+		}
+		synchronized (turn)
+		{
+			return (System.currentTimeMillis() - turn.at) < JUST_NOW;
+		}
+	}
+
 	/**
-	 * Лут, который достался бы фантому (например, при «Нашедшему» он сам подобрал или убил), уходит живому участнику рядом.
+	 * Кому отдать предмет (врезка в {@code Party.getActualLooter}). «Нашедшему» с пешками — это лотерея: ядро отдаёт дроп лидеру, а моба, которого пешка добила одна, — ей. Поэтому дроп с моба, кто бы его ни добил,
+	 * идёт по очереди (слово автора 2026-12-24: «всем поровну»), и поднятый пешкой с земли — тоже: так падает добыча рейд-босса. Что живой поднял сам, то его. Споил — споилеру. Чего не может взять личный напарник, уходит живому рядом.
 	 * @param party пати
 	 * @param looter кому выпало по правилам Mobius
-	 * @param target откуда лут (для проверки дистанции)
+	 * @param itemId предмет
+	 * @param spoil свип, а не дроп
+	 * @param target откуда лут (для проверки дистанции); подбор с земли — тот, кто поднял
 	 * @return кому отдать
 	 */
-	public static Player looter(Party party, Player looter, Creature target)
+	public static Player looter(Party party, Player looter, int itemId, boolean spoil, Creature target)
 	{
+		if (!spoil && (target != null) && (party.getDistributionType() == PartyDistributionType.FINDERS_KEEPERS) && ((target instanceof Attackable) || PhantomManager.getInstance().isPhantom(looter)))
+		{
+			final Player next = next(party, itemId, target);
+			if (next != null)
+			{
+				return next;
+			}
+		}
 		if (takesLoot(looter))
 		{
 			return looter;

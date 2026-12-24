@@ -48,7 +48,8 @@ final class PhantomClassKits
 		{
 			return new int[0];
 		}
-		final int[] plan = switch (cls.getId())
+		// Саппорт с оружием бьёт сам: тату поддержки сняли бы с него 8 STR, четверть удара.
+		final int[] plan = PhantomHunterOutfit.armedSupport(player) ? Settings.FIGHTER : switch (cls.getId())
 		{
 			// Танки: Paladin, Dark Avenger, Temple Knight, Shillien Knight и их третьи профы.
 			case 5, 6, 20, 33, 90, 91, 99, 106 -> Settings.TANK;

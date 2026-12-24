@@ -121,7 +121,9 @@ class Check {
     }
 }
 enum Intention { ATTACK, IDLE }
-class Hunter { Object spot; int frozenX, frozenY, frozenResets; long frozenSince, frozenCheck; }
+class HuntSpot { String name; }
+class PhantomTrouble { static void froze(Player p, String spot) {} }
+class Hunter { HuntSpot spot; int frozenX, frozenY, frozenResets; long frozenSince, frozenCheck; }
 class PhantomTemplate { boolean isCautious() { return false; } boolean isReckless() { return false; } }
 class WorldObject { String getName() { return "Mob"; } }
 class Creature extends WorldObject {}

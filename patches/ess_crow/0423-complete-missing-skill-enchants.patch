@@ -1,0 +1,534 @@
+diff --git a/dist/game/data/scripts/handlers/EffectMasterHandler.java b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+--- a/dist/game/data/scripts/handlers/EffectMasterHandler.java
++++ b/dist/game/data/scripts/handlers/EffectMasterHandler.java
+@@ -410,6 +410,7 @@
+ 		EffectHandler.getInstance().registerHandler("SphericBarrier", SphericBarrier::new);
+ 		EffectHandler.getInstance().registerHandler("SpiritExpModify", SpiritExpModify::new);
+ 		EffectHandler.getInstance().registerHandler("SpiritshotResistance", SpiritshotResistance::new);
++		EffectHandler.getInstance().registerHandler("SpiritshotDamageBonus", SpiritshotDamageBonus::new);
+ 		EffectHandler.getInstance().registerHandler("SpModify", SpModify::new);
+ 		EffectHandler.getInstance().registerHandler("Spoil", Spoil::new);
+ 		EffectHandler.getInstance().registerHandler("StatAddForLevel", StatAddForLevel::new);
+diff --git a/dist/game/data/scripts/handlers/skill/effects/ReplaceSkillBySkill.java b/dist/game/data/scripts/handlers/skill/effects/ReplaceSkillBySkill.java
+--- a/dist/game/data/scripts/handlers/skill/effects/ReplaceSkillBySkill.java
++++ b/dist/game/data/scripts/handlers/skill/effects/ReplaceSkillBySkill.java
+@@ -44,11 +44,13 @@
+ {
+ 	private final SkillHolder _existingSkill;
+ 	private final SkillHolder _replacementSkill;
++	private final int _replacementSkillSubLevel;
+ 	
+ 	public ReplaceSkillBySkill(StatSet params)
+ 	{
+ 		_existingSkill = new SkillHolder(params.getInt("existingSkillId"), params.getInt("existingSkillLevel", -1));
+ 		_replacementSkill = new SkillHolder(params.getInt("replacementSkillId"), params.getInt("replacementSkillLevel", -1));
++		_replacementSkillSubLevel = params.getInt("replacementSkillSubLevel", -1);
+ 		
+ 		SkillEnchantData.getInstance().addReplacedSkillEnchant(_existingSkill.getSkillId(), _replacementSkill.getSkillId());
+ 	}
+@@ -102,8 +104,14 @@
+ 			return;
+ 		}
+ 
+-		final Skill addedSkill = SkillData.getInstance().getSkill(_replacementSkill.getSkillId(), _replacementSkill.getSkillLevel() < 1 ? knownSkill.getLevel() : _replacementSkill.getSkillLevel(), knownSkill.getSubLevel());
+-		if ((addedSkill == null) && playable.isPlayer() && isMentorBlessing(skill))
++		final int level = _replacementSkill.getSkillLevel() < 1 ? knownSkill.getLevel() : _replacementSkill.getSkillLevel();
++		final int subLevel = _replacementSkillSubLevel < 0 ? knownSkill.getSubLevel() : _replacementSkillSubLevel;
++		Skill addedSkill = SkillData.getInstance().getSkillExact(replacementId, level, subLevel);
++		if (addedSkill == null)
++		{
++			addedSkill = SkillData.getInstance().getSkill(replacementId, level, 0);
++		}
++		if (addedSkill == null)
+ 		{
+ 			return;
+ 		}
+@@ -149,7 +157,17 @@
+ 			return;
+ 		}
+ 		
+-		final Skill addedSkill = SkillData.getInstance().getSkill(existingSkillId, knownSkill.getLevel(), knownSkill.getSubLevel());
++		final Skill original = playable.getKnownSkill(existingSkillId);
++		final int subLevel = (_replacementSkillSubLevel >= 0) && (original != null) ? original.getSubLevel() : knownSkill.getSubLevel();
++		Skill addedSkill = SkillData.getInstance().getSkillExact(existingSkillId, knownSkill.getLevel(), subLevel);
++		if (addedSkill == null)
++		{
++			addedSkill = SkillData.getInstance().getSkill(existingSkillId, knownSkill.getLevel(), 0);
++		}
++		if (addedSkill == null)
++		{
++			return;
++		}
+ 		if (playable.isPlayer())
+ 		{
+ 			final Player player = effected.asPlayer();
+diff --git a/dist/game/data/scripts/handlers/skill/effects/SpiritshotDamageBonus.java b/dist/game/data/scripts/handlers/skill/effects/SpiritshotDamageBonus.java
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/scripts/handlers/skill/effects/SpiritshotDamageBonus.java
+@@ -0,0 +1,35 @@
++/*
++ * Copyright (c) 2013 L2jMobius
++ * 
++ * Permission is hereby granted, free of charge, to any person obtaining a copy
++ * of this software and associated documentation files (the "Software"), to deal
++ * in the Software without restriction, including without limitation the rights
++ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++ * copies of the Software, and to permit persons to whom the Software is
++ * furnished to do so, subject to the following conditions:
++ * 
++ * The above copyright notice and this permission notice shall be
++ * included in all copies or substantial portions of the Software.
++ * 
++ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
++ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
++ * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
++ */
++package handlers.skill.effects;
++
++import org.l2jmobius.gameserver.mechanics.stats.Stat;
++import org.l2jmobius.gameserver.util.StatSet;
++
++/**
++ * @author Mobius
++ */
++public class SpiritshotDamageBonus extends AbstractStatEffect
++{
++	public SpiritshotDamageBonus(StatSet params)
++	{
++		super(params, Stat.SPIRITSHOT_DAMAGE_BONUS);
++	}
++}
+diff --git a/dist/game/data/stats/skills/45200-45299.xml b/dist/game/data/stats/skills/45200-45299.xml
+--- a/dist/game/data/stats/skills/45200-45299.xml
++++ b/dist/game/data/stats/skills/45200-45299.xml
+@@ -10596,6 +10596,15 @@
+ 				</amount>
+ 				<mode>PER</mode>
+ 			</effect>
++			<effect name="SpiritshotDamageBonus">
++				<amount>
++					<value level="1">0</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001">2</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1002" toSubLevel="1002">5</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003">10</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
+ 		</effects>
+ 	</skill>
+ 	<skill id="45291" toLevel="1" name="Mighty Children of Shillien">
+diff --git a/dist/game/data/stats/skills/45300-45399.xml b/dist/game/data/stats/skills/45300-45399.xml
+--- a/dist/game/data/stats/skills/45300-45399.xml
++++ b/dist/game/data/stats/skills/45300-45399.xml
+@@ -7954,12 +7954,13 @@
+ 		<conditions>
+ 			<condition name="DeathPoints">
+ 				<amount>
+-					<value fromLevel="1" toLevel="2">500</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value fromLevel="1" toLevel="2" fromSubLevel="1001" toSubLevel="1003">0</value> <!-- FIXME: AUTO GENERATED LEVEL -->
++					<value level="1">500</value>
++					<value level="2">180</value> <!-- FIXME: AUTO GENERATED LEVEL -->
++					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1003">0</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+ 				</amount>
+ 				<less>
+ 					<value fromLevel="1" toLevel="2">true</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value fromLevel="1" toLevel="2" fromSubLevel="1001" toSubLevel="1003">false</value> <!-- FIXME: AUTO GENERATED LEVEL -->
++					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1003">false</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+ 				</less>
+ 			</condition>
+ 		</conditions>
+@@ -7967,21 +7968,21 @@
+ 			<effect name="ModifyDeathPoints">
+ 				<amount>
+ 					<value level="1">500</value>
+-					<value level="2">500</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value fromLevel="1" toLevel="2" fromSubLevel="1001" toSubLevel="1001">300</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value fromLevel="1" toLevel="2" fromSubLevel="1002" toSubLevel="1002">400</value> <!-- FIXME: AUTO GENERATED LEVEL -->
+-					<value fromLevel="1" toLevel="2" fromSubLevel="1003" toSubLevel="1003">500</value> <!-- FIXME: AUTO GENERATED LEVEL -->
++					<value level="2">800</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001">300</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1002" toSubLevel="1002">400</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003">500</value>
+ 				</amount>
+ 			</effect>
+-			<effect name="CallSkill" fromLevel="1" toLevel="2" fromSubLevel="1001" toSubLevel="1001"> <!-- FIXME: AUTO GENERATED LEVEL -->
++			<effect name="CallSkill" fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001"> <!-- FIXME: AUTO GENERATED LEVEL -->
+ 				<skillId>1045389</skillId> <!-- Devour -->
+ 				<skillLevel>1</skillLevel>
+ 			</effect>
+-			<effect name="CallSkill" fromLevel="1" toLevel="2" fromSubLevel="1002" toSubLevel="1002"> <!-- FIXME: AUTO GENERATED LEVEL -->
++			<effect name="CallSkill" fromLevel="1" toLevel="1" fromSubLevel="1002" toSubLevel="1002"> <!-- FIXME: AUTO GENERATED LEVEL -->
+ 				<skillId>2045389</skillId> <!-- Devour -->
+ 				<skillLevel>1</skillLevel>
+ 			</effect>
+-			<effect name="CallSkill" fromLevel="1" toLevel="2" fromSubLevel="1003" toSubLevel="1003"> <!-- FIXME: AUTO GENERATED LEVEL -->
++			<effect name="CallSkill" fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003"> <!-- FIXME: AUTO GENERATED LEVEL -->
+ 				<skillId>3045389</skillId> <!-- Devour -->
+ 				<skillLevel>1</skillLevel>
+ 			</effect>
+diff --git a/dist/game/data/stats/skills/45500-45599.xml b/dist/game/data/stats/skills/45500-45599.xml
+--- a/dist/game/data/stats/skills/45500-45599.xml
++++ b/dist/game/data/stats/skills/45500-45599.xml
+@@ -2622,7 +2622,12 @@
+ 				<attackSkillId>344</attackSkillId> <!-- Lethal Blow -->
+ 				<attackerType>Creature</attackerType>
+ 				<minDamage>1</minDamage>
+-				<chance>2</chance>
++				<chance>
++					<value level="1">5</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001">8</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1002" toSubLevel="1002">12</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003">16</value>
++				</chance>
+ 				<targetType>ENEMY</targetType>
+ 				<allowWeapons>DAGGER</allowWeapons>
+ 				<skillId>45562</skillId> <!-- Hidden Dagger -->
+@@ -2632,7 +2637,12 @@
+ 				<attackSkillId>47341</attackSkillId> <!-- Dark Blow -->
+ 				<attackerType>Creature</attackerType>
+ 				<minDamage>1</minDamage>
+-				<chance>4</chance>
++				<chance>
++					<value level="1">10</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001">15</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1002" toSubLevel="1002">20</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003">25</value>
++				</chance>
+ 				<targetType>ENEMY</targetType>
+ 				<allowWeapons>DAGGER</allowWeapons>
+ 				<skillId>45562</skillId> <!-- Hidden Dagger -->
+@@ -2642,12 +2652,71 @@
+ 				<attackSkillId>47334</attackSkillId> <!-- Backstab -->
+ 				<attackerType>Creature</attackerType>
+ 				<minDamage>1</minDamage>
+-				<chance>5</chance>
++				<chance>
++					<value level="1">8</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001">12</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1002" toSubLevel="1002">16</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003">20</value>
++				</chance>
+ 				<targetType>ENEMY</targetType>
+ 				<allowWeapons>DAGGER</allowWeapons>
+ 				<skillId>45562</skillId> <!-- Hidden Dagger -->
+ 				<skillLevel>3</skillLevel>
+ 			</effect>
++			<effect name="PvePhysicalAttackDamageBonus">
++				<amount>
++					<value level="1">0</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001">5</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1002" toSubLevel="1002">10</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003">20</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PvePhysicalSkillDamageBonus">
++				<amount>
++					<value level="1">0</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001">5</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1002" toSubLevel="1002">10</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003">20</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PveMagicalSkillDamageBonus">
++				<amount>
++					<value level="1">0</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001">5</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1002" toSubLevel="1002">10</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003">20</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PveRaidPhysicalAttackDamageBonus">
++				<amount>
++					<value level="1">0</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001">5</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1002" toSubLevel="1002">10</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003">20</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PveRaidPhysicalSkillDamageBonus">
++				<amount>
++					<value level="1">0</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001">5</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1002" toSubLevel="1002">10</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003">20</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PveRaidMagicalSkillDamageBonus">
++				<amount>
++					<value level="1">0</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001">5</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1002" toSubLevel="1002">10</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003">20</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
+ 		</effects>
+ 	</skill>
+ 	<skill id="45562" toLevel="3" name="Hidden Dagger">
+diff --git a/dist/game/data/stats/skills/47600-47699.xml b/dist/game/data/stats/skills/47600-47699.xml
+--- a/dist/game/data/stats/skills/47600-47699.xml
++++ b/dist/game/data/stats/skills/47600-47699.xml
+@@ -2506,7 +2506,10 @@
+ 			<value level="10">94</value>
+ 			<value level="11">95</value>
+ 		</magicLevel>
+-		<reuseDelay>3000</reuseDelay>
++		<reuseDelay>
++			<value fromLevel="1" toLevel="11">3000</value>
++			<value fromLevel="1" toLevel="11" fromSubLevel="1001" toSubLevel="1003">3000</value>
++		</reuseDelay>
+ 		<conditions>
+ 			<condition name="EquipWeapon">
+ 				<weaponType>
+diff --git a/dist/game/data/stats/skills/47900-47999.xml b/dist/game/data/stats/skills/47900-47999.xml
+--- a/dist/game/data/stats/skills/47900-47999.xml
++++ b/dist/game/data/stats/skills/47900-47999.xml
+@@ -5018,6 +5018,45 @@
+ 		<trait>DISARM</trait>
+ 		<effects>
+ 			<effect name="Disarm" />
++			<effect name="PhysicalDamage" fromLevel="1" toLevel="11" fromSubLevel="1001" toSubLevel="1003">
++				<power>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001">4513</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1002" toSubLevel="1002">4963</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003">5413</value>
++					<value fromLevel="2" toLevel="2" fromSubLevel="1001" toSubLevel="1001">4605</value>
++					<value fromLevel="2" toLevel="2" fromSubLevel="1002" toSubLevel="1002">5064</value>
++					<value fromLevel="2" toLevel="2" fromSubLevel="1003" toSubLevel="1003">5523</value>
++					<value fromLevel="3" toLevel="3" fromSubLevel="1001" toSubLevel="1001">4698</value>
++					<value fromLevel="3" toLevel="3" fromSubLevel="1002" toSubLevel="1002">5167</value>
++					<value fromLevel="3" toLevel="3" fromSubLevel="1003" toSubLevel="1003">5635</value>
++					<value fromLevel="4" toLevel="4" fromSubLevel="1001" toSubLevel="1001">4793</value>
++					<value fromLevel="4" toLevel="4" fromSubLevel="1002" toSubLevel="1002">5272</value>
++					<value fromLevel="4" toLevel="4" fromSubLevel="1003" toSubLevel="1003">5750</value>
++					<value fromLevel="5" toLevel="5" fromSubLevel="1001" toSubLevel="1001">4890</value>
++					<value fromLevel="5" toLevel="5" fromSubLevel="1002" toSubLevel="1002">5379</value>
++					<value fromLevel="5" toLevel="5" fromSubLevel="1003" toSubLevel="1003">5867</value>
++					<value fromLevel="6" toLevel="6" fromSubLevel="1001" toSubLevel="1001">4989</value>
++					<value fromLevel="6" toLevel="6" fromSubLevel="1002" toSubLevel="1002">5488</value>
++					<value fromLevel="6" toLevel="6" fromSubLevel="1003" toSubLevel="1003">5986</value>
++					<value fromLevel="7" toLevel="7" fromSubLevel="1001" toSubLevel="1001">5090</value>
++					<value fromLevel="7" toLevel="7" fromSubLevel="1002" toSubLevel="1002">5599</value>
++					<value fromLevel="7" toLevel="7" fromSubLevel="1003" toSubLevel="1003">6108</value>
++					<value fromLevel="8" toLevel="8" fromSubLevel="1001" toSubLevel="1001">5193</value>
++					<value fromLevel="8" toLevel="8" fromSubLevel="1002" toSubLevel="1002">5713</value>
++					<value fromLevel="8" toLevel="8" fromSubLevel="1003" toSubLevel="1003">6232</value>
++					<value fromLevel="9" toLevel="9" fromSubLevel="1001" toSubLevel="1001">5298</value>
++					<value fromLevel="9" toLevel="9" fromSubLevel="1002" toSubLevel="1002">5829</value>
++					<value fromLevel="9" toLevel="9" fromSubLevel="1003" toSubLevel="1003">6359</value>
++					<value fromLevel="10" toLevel="10" fromSubLevel="1001" toSubLevel="1001">5406</value>
++					<value fromLevel="10" toLevel="10" fromSubLevel="1002" toSubLevel="1002">5947</value>
++					<value fromLevel="10" toLevel="10" fromSubLevel="1003" toSubLevel="1003">6488</value>
++					<value fromLevel="11" toLevel="11" fromSubLevel="1001" toSubLevel="1001">5516</value>
++					<value fromLevel="11" toLevel="11" fromSubLevel="1002" toSubLevel="1002">6068</value>
++					<value fromLevel="11" toLevel="11" fromSubLevel="1003" toSubLevel="1003">6620</value>
++				</power>
++				<ignoreShieldDefence>true</ignoreShieldDefence>
++				<pDefMod>0.9</pDefMod>
++			</effect>
+ 		</effects>
+ 	</skill>
+ 	<skill id="47975" toLevel="1" name="Powerful Disarm">
+@@ -5030,6 +5069,12 @@
+ 			<effect name="ReplaceSkillBySkill">
+ 				<existingSkillId>485</existingSkillId> <!-- Disarm -->
+ 				<replacementSkillId>47974</replacementSkillId> <!-- Effective Disarm -->
++				<replacementSkillSubLevel>
++					<value level="1">-1</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001">1001</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1002" toSubLevel="1002">1002</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003">1003</value>
++				</replacementSkillSubLevel>
+ 			</effect>
+ 		</effects>
+ 	</skill>
+diff --git a/dist/game/data/stats/skills/88300-88399.xml b/dist/game/data/stats/skills/88300-88399.xml
+--- a/dist/game/data/stats/skills/88300-88399.xml
++++ b/dist/game/data/stats/skills/88300-88399.xml
+@@ -1671,7 +1671,116 @@
+ 		<!-- Level 1 - SubLevel 1002: HP Recovery Rate +5%. M. Atk. <font color="C270F6">+850</font>. M. Skill Critical Rate <font color="C270F6">+19%</font>. M. Skill Critical Damage <font color="C270F6">+50</font>. <font color="C270F6">Knockback Atk. Rate +10%</font>. PvE damage <font color="C270F6">+10%</font>. Spiritshot damage <font color="C270F6">+10%</font>. <font color="C270F6"><Enchant effect>. Increases M. Atk. Increases M. Skill Critical Rate. Increases M. Skill Critical Damage. Adds Knockback Atk. Rate bonus. Increases PvE damage. Increases Spiritshot damage.</font> -->
+ 		<!-- Level 1 - SubLevel 1003: HP Recovery Rate +5%. M. Atk. <font color="C270F6">+1050</font>. M. Skill Critical Rate <font color="C270F6">+26%</font>. M. Skill Critical Damage <font color="C270F6">+55</font>. Knockback Atk. Rate <font color="C270F6">+20%</font>. PvE damage <font color="C270F6">+15%</font>. Spiritshot damage <font color="C270F6">+10%</font>. <font color="C270F6"><Enchant effect>. Increases M. Atk. Increases M. Skill Critical Rate. Increases M. Skill Critical Damage. Adds Knockback Atk. Rate bonus. Increases PvE damage. Increases Spiritshot damage.</font> -->
+ 		<icon>icon.s_children_of_eva2</icon>
+-		<operateType>A2</operateType>
++		<operateType>P</operateType>
++		<effects>
++			<effect name="HpRegen">
++				<amount>
++					<value level="1">5</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001">5</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1002" toSubLevel="1002">5</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003">5</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="MagicalAttack">
++				<amount>
++					<value level="1">450</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001">650</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1002" toSubLevel="1002">850</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003">1050</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="MagicCriticalRate">
++				<amount>
++					<value level="1">5</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001">12</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1002" toSubLevel="1002">19</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003">26</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="MagicCriticalDamage">
++				<amount>
++					<value level="1">40</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001">45</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1002" toSubLevel="1002">50</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003">55</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++			<effect name="AttackTrait">
++				<KNOCKBACK>
++					<value level="1">0</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001">0</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1002" toSubLevel="1002">10</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003">20</value>
++				</KNOCKBACK>
++			</effect>
++			<effect name="PvePhysicalAttackDamageBonus">
++				<amount>
++					<value level="1">5</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001">7</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1002" toSubLevel="1002">10</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003">15</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PvePhysicalSkillDamageBonus">
++				<amount>
++					<value level="1">5</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001">7</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1002" toSubLevel="1002">10</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003">15</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PveMagicalSkillDamageBonus">
++				<amount>
++					<value level="1">5</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001">7</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1002" toSubLevel="1002">10</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003">15</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PveRaidPhysicalAttackDamageBonus">
++				<amount>
++					<value level="1">5</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001">7</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1002" toSubLevel="1002">10</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003">15</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PveRaidPhysicalSkillDamageBonus">
++				<amount>
++					<value level="1">5</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001">7</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1002" toSubLevel="1002">10</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003">15</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="PveRaidMagicalSkillDamageBonus">
++				<amount>
++					<value level="1">5</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001">7</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1002" toSubLevel="1002">10</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003">15</value>
++				</amount>
++				<mode>PER</mode>
++			</effect>
++			<effect name="SpiritshotDamageBonus">
++				<amount>
++					<value level="1">0</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1001" toSubLevel="1001">2</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1002" toSubLevel="1002">5</value>
++					<value fromLevel="1" toLevel="1" fromSubLevel="1003" toSubLevel="1003">10</value>
++				</amount>
++				<mode>DIFF</mode>
++			</effect>
++		</effects>
+ 	</skill>
+ 	<skill id="88349" toLevel="1" name="Eva's Nocturne">
+ 		<icon>icon.s_nocturn_of_eva</icon>
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -11655,7 +11655,15 @@
+ 					final int originalSkillId = getOriginalSkill(skill.getId());
+ 					if (originalSkillId != skill.getDisplayId())
+ 					{
+-						final Skill originalSkill = SkillData.getInstance().getSkill(originalSkillId, skill.getLevel(), skill.getSubLevel());
++						Skill originalSkill = SkillData.getInstance().getSkillExact(originalSkillId, skill.getLevel(), skill.getSubLevel());
++						if (originalSkill == null)
++						{
++							originalSkill = SkillData.getInstance().getSkill(originalSkillId, skill.getLevel(), 0);
++						}
++						if (originalSkill == null)
++						{
++							continue;
++						}
+ 						skillList.addSkill(originalSkill.getDisplayId(), originalSkill.getReuseDelayGroup(), originalSkill.getDisplayLevel(), originalSkill.getSubLevel(), originalSkill.isPassive(), isDisabled, originalSkill.isEnchantable());
+ 					}
+ 					else
+diff --git a/java/org/l2jmobius/gameserver/mechanics/stats/Formulas.java b/java/org/l2jmobius/gameserver/mechanics/stats/Formulas.java
+--- a/java/org/l2jmobius/gameserver/mechanics/stats/Formulas.java
++++ b/java/org/l2jmobius/gameserver/mechanics/stats/Formulas.java
+@@ -160,11 +160,11 @@
+ 		final double shotsBonus;
+ 		if (bss)
+ 		{
+-			shotsBonus = 4 + ((attacker.getStat().getValue(Stat.SHOTS_BONUS) / 100) - (target.getStat().getValue(Stat.SPIRITSHOT_RESISTANCE, 1) / 100));
++			shotsBonus = 4 + (((attacker.getStat().getValue(Stat.SHOTS_BONUS) + attacker.getStat().getValue(Stat.SPIRITSHOT_DAMAGE_BONUS, 0)) / 100) - (target.getStat().getValue(Stat.SPIRITSHOT_RESISTANCE, 1) / 100));
+ 		}
+ 		else if (sps)
+ 		{
+-			shotsBonus = 2 + ((attacker.getStat().getValue(Stat.SHOTS_BONUS) / 100) - (target.getStat().getValue(Stat.SPIRITSHOT_RESISTANCE, 1) / 100));
++			shotsBonus = 2 + (((attacker.getStat().getValue(Stat.SHOTS_BONUS) + attacker.getStat().getValue(Stat.SPIRITSHOT_DAMAGE_BONUS, 0)) / 100) - (target.getStat().getValue(Stat.SPIRITSHOT_RESISTANCE, 1) / 100));
+ 		}
+ 		else
+ 		{
+diff --git a/java/org/l2jmobius/gameserver/mechanics/stats/Stat.java b/java/org/l2jmobius/gameserver/mechanics/stats/Stat.java
+--- a/java/org/l2jmobius/gameserver/mechanics/stats/Stat.java
++++ b/java/org/l2jmobius/gameserver/mechanics/stats/Stat.java
+@@ -364,6 +364,7 @@
+ 	SHOTS_BONUS("shotBonus", new ShotsBonusFinalizer()),
+ 	SOULSHOT_RESISTANCE("soulshotResistance"),
+ 	SPIRITSHOT_RESISTANCE("spiritshotResistance"),
++	SPIRITSHOT_DAMAGE_BONUS("spiritshotDamageBonus"),
+ 	WORLD_CHAT_POINTS("worldChatPoints"),
+ 	ATTACK_DAMAGE("attackDamage"),
+ 	
+diff --git a/java/org/l2jmobius/gameserver/network/serverpackets/ExUserViewInfoParameter.java b/java/org/l2jmobius/gameserver/network/serverpackets/ExUserViewInfoParameter.java
+--- a/java/org/l2jmobius/gameserver/network/serverpackets/ExUserViewInfoParameter.java
++++ b/java/org/l2jmobius/gameserver/network/serverpackets/ExUserViewInfoParameter.java
+@@ -92,7 +92,7 @@
+ 		
+ 		// Spiritshot Damage - Misc.
+ 		buffer.writeShort(index++);
+-		buffer.writeInt((int) (stat.getValue(Stat.SHOTS_BONUS, 100) - 100) * 100);
++		buffer.writeInt((int) (stat.getValue(Stat.SHOTS_BONUS, 100) - 100 + stat.getValue(Stat.SPIRITSHOT_DAMAGE_BONUS, 0)) * 100);
+ 		
+ 		// Basic PvP Damage
+ 		buffer.writeShort(index++);

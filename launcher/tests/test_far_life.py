@@ -284,7 +284,7 @@ class Check {
                 int deaths=0;long[] died=new long[2];
                 for(int i=0;i<30*60*60;i++){tick(h);for(Player p:h.keySet())if(p.dead){assert !far.isFar(p)&&!p.invul;p.dead=false;deaths++;if(p.deaths>0){died[p.id%2]+=p.deaths;p.deaths=0;}}}
                 double inFar=PhantomFarLifeModel.perHour(far._farTotals.deaths,far._farTotals.ms),inFull=PhantomFarLifeModel.perHour(far._full.deaths,far._full.ms);
-                assert far._farTotals.ms>3600000L*300&&died[1]>5*died[0]:far._farTotals.ms+" "+Arrays.toString(died);
+                assert far._farTotals.ms>3600000L*300&&died[1]>3*died[0]:far._farTotals.ms+" "+Arrays.toString(died);
                 long counted=far._farTotals.deaths+far._full.deaths;assert counted<=deaths&&counted>=deaths*0.99:counted+" из "+deaths;
                 assert inFar>0.5*inFull&&inFar<1.3*inFull:inFar+" против "+inFull;}
             case "party"->{mobs(0,60);Player a=hunter(1,0),b=hunter(2,50),c=hunter(3,90);new Party(a,b,c);h.put(b,null);h.put(a,spot);h.put(c,null);

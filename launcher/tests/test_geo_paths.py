@@ -27,6 +27,26 @@ class GeoPaths(unittest.TestCase):
         self.assertEqual(gp.pairs(spots, {"19_18"}), [(0, 4), (1, 4), (4, 0), (4, 1)])
         self.assertEqual(gp.pairs(spots, {"25_25"}), [])
 
+    def test_towns_and_their_gatekeepers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp)
+            for name, text in {
+                "mapregion/a.xml": '<list><region town="Rune"><respawnPoint X="1" Y="2" Z="3"/><respawnPoint X="9" Y="9" Z="9" isChaotic="true"/></region>'
+                                   '<region town="Arena"><respawnPoint X="1" Y="2" Z="3"/></region></list>',
+                "stats/npcs/a.xml": '<list><npc id="1" type="Teleporter"/><npc id="2" type="Teleporter"/><npc id="3" type="ClanHallManager"/></list>',
+                # 1 — городской, 2 — подъёмник между ярусами, 3 — управляющий кланхолла с дальним списком, 4 — в мире не стоит.
+                "teleporters/a.xml": '<list>' + "".join(f'<npc id="{i}"><teleport type="{t}"><location x="{x}" y="0"/></teleport></npc>'
+                                                        for i, t, x in ((1, "NORMAL", 50000), (2, "NORMAL", 100), (3, "OTHER", 50000), (4, "NORMAL", 50000))) + '</list>',
+                "spawns/a.xml": '<list>' + "".join(f'<npc id="{i}" x="{i}" y="0" z="0"/>' for i in (1, 2, 3)) + '</list>',
+            }.items():
+                (data / name).parent.mkdir(parents=True, exist_ok=True)
+                (data / name).write_text(text, encoding="utf-8")
+            self.assertEqual(gp.town_points(data), {"Rune": [(1, 2, 3)]})
+            self.assertEqual(gp.gatekeepers(data), [(1, 0, 0)])
+        java = (ROOT / "phantoms/core/java/org/l2jmobius/gameserver/managers/phantom")
+        self.assertIn(f"LONGEST = {gp.TOWN_ROAD};", (java / "PhantomTownRoads.java").read_text(encoding="utf-8"))
+        self.assertIn(f"RANGE = {gp.GATE_RANGE};", (java / "PhantomGates.java").read_text(encoding="utf-8"))
+
     def test_verdict_needs_half_of_the_starts(self):
         base = {"a": 1.0, "b": 0.0, "c": 0.5, "d": 1.0, "e": 0.0, "f": 0.9}
         other = {"a": 1.0, "b": 0.5, "c": 0.75, "d": 0.25, "e": 0.0, "f": 0.5}

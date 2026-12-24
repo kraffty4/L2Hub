@@ -191,15 +191,16 @@ final class PhantomSaveTogether
 			}
 			catch (SQLException | RuntimeException e)
 			{
-				LOG.log(Level.WARNING, "PhantomSaveTogether: " + player.getName() + (saved ? " stored, connection was not closed properly." : " will be stored row by row."), e);
+				LOG.log(Level.WARNING, "PhantomSaveTogether: " + player.getName() + (saved ? " stored, connection was not closed properly." : started ? " will be stored row by row." : " waits for a connection."), e);
 			}
 			if (saved)
 			{
 				recheck(marks);
 				return;
 			}
-			// До первого запроса ничего не менялось. После него пометки вещей уже врут.
-			if (started && !restore(player, marks, removed, bags))
+			// Соединения не дали вовсе (диск занят, 2026-12-24 живьём): построчно легла бы половина, ведь каждая строка просит своё. Сумка в памяти верна — ждём базу.
+			// Дали, но запрос сорвался — пометки вещей уже врут, сверяем их.
+			if (!started || !restore(player, marks, removed, bags))
 			{
 				waitForDatabase(player, marks, removed, bags);
 				return;

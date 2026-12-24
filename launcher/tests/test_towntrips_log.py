@@ -46,6 +46,16 @@ class TownLogTest(unittest.TestCase):
         self.assertEqual(pressure["empty_cancelled_gate"], 1)
         self.assertEqual(pressure["empty_return_announced"], 1)
 
+    def test_home_by_road_or_gatekeeper(self):
+        rows = [FIRST]
+        for at, name, then in (("01", "Alpha", "walks to Field (мобы 50-52, 9000, маршрут 9, дорога 12000) from town."),
+                               ("02", "Beta", "runs to gatekeeper Ilyana (900) for Field."), ("03", "Gamma", "runs to gatekeeper Ilyana (900) for Other.")):
+            rows += [line(f"{at}:00", ENTER.replace("Alpha", name) + "."), line(f"{at}:20", EMPTY.replace("Alpha", name))]
+            if name != "Gamma":
+                rows.append(line(f"{at}:30", f"{name} leaves town for Field (9000)."))
+            rows.append(line(f"{at}:32", f"{name} {then}"))
+        self.assertEqual(tool.measure(rows, seconds=300)["all"]["return_announced"], 1)
+
     def test_old_log(self):
         rows = [FIRST, line("00:30", EMPTY), line("01:30", EMPTY), line("02:00", EMPTY)]
         result = tool.measure(rows, seconds=120, hunters=1)

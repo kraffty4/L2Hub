@@ -46,10 +46,14 @@ import java.util.*;
 import java.util.logging.*;
 
 class PhantomHunterManager {
+    static final long STORE_DEAR_GAP = 300000;
     Map<Integer,Hunter> _hunters = new HashMap<>();
     long _storeCheckAt = -1;
     int _freeStores;
     /* методы */
+    static boolean dear;
+    static int plans;
+    Hunter planStore(Hunter h, Player p, long now){plans++; return dear ? null : h;}
 
     public static void main(String[] args) {
         Player p = new Player();
@@ -139,6 +143,14 @@ class PhantomHunterManager {
         h.storeTrip = true;
         h.template = null; // вышел из мира, пока собирался открыть лавку
         assert m.reserveStoreTrip(other, p, 56);
+        // Дорога съест выручку (раздел 4.240): не едет и места не занимает; пересчёт не каждый тик.
+        dear = true;
+        plans = 0;
+        assert !m.reserveStoreTrip(other, p, 1000) && !m.reserveStoreTrip(other, p, 1000 + STORE_DEAR_GAP - 1) && plans == 1;
+        assert m.takeStorePlace(1000 + STORE_DEAR_GAP - 1);
+        dear = false;
+        assert m.reserveStoreTrip(other, p, 1000 + STORE_DEAR_GAP) && plans == 2;
+        other.storeDearUntil = 0;
         // Претендент по решению стратега занимает место раньше обычного обхода.
         assert m.takeStorePlace(57);
         assert !m.reserveStoreTrip(other, p, 57);
@@ -175,7 +187,7 @@ class PhantomHunterManager {
     }
     static class Hunter {
         int slotsAfterTown, bagAfterTown;
-        long loadAfterTown, phaseUntil;
+        long loadAfterTown, phaseUntil, storeDearUntil;
         boolean storeTrip, choresDone;
         Phase phase;
         Player template = new Player();

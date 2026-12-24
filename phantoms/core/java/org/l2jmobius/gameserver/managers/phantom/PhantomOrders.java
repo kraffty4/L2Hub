@@ -39,7 +39,23 @@ public class PhantomOrders
 		/** Качаться тут (патч 0028): бить всех мобов вокруг владельца и добивать, держась рядом с ним. */
 		HUNT,
 		/** «Паровозик» (патч 0029): вести кач самому, как на своём споте, — владелец идёт следом. */
-		LEAD
+		LEAD,
+		/** «Лей ману» ({@link PersonalMana}): Recharge магам и хилерам — главная работа, первым — тому, кто просит. */
+		MANA,
+		/** «Хватит маны»: снова лечить как обычно. */
+		NOMANA,
+		/** «Кубы», «кубани» ({@link PhantomSummoner}): кубики призывателя всей пати. */
+		CUBICS
+	}
+
+	/** Тактика: такое слушают только от того, кто командует. */
+	static boolean tactical(Order order)
+	{
+		return switch (order)
+		{
+			case FOLLOW, STAY, ASSIST, SIT, STAND, HUNT, LEAD -> true;
+			default -> false;
+		};
 	}
 
 	/** Длиннее этого (слов без имён напарников) — уже разговор, его разбирают мозги. */
@@ -67,6 +83,11 @@ public class PhantomOrders
 			"kach tut", "kach zdes", "farm tut", "farm here", "farm zdes", "hunt here", "kill all", "kill everything", "bei vseh", "mochi vseh", "kachai menya", "pokachai"));
 		ANYWHERE.put(Order.LEAD, phrases("веди", "веди меня", "веди на кач", "паровоз*", "паравоз*", "я за тобой", "иду за тобой", "пойду за тобой", "показывай дорогу",
 			"vedi", "vedi menya", "parovoz*", "paravoz*", "lead", "lead me", "lead the way"));
+		ANYWHERE.put(Order.MANA, phrases("лей ману", "лей мне ману", "залей ману", "залей мне ману", "залей маны", "долей ману", "долей маны", "подлей ману", "подлей маны", "влей ману", "дай ману", "дай маны", "дай мне маны", "ману мне", "следи за маной", "держи ману", "держи нам ману",
+			"реч", "речни", "речардж*", "recharge*", "mana me", "give mana", "give me mana", "need mana", "watch mana", "watch the mana", "watch our mana", "keep mana up", "lei manu", "ley manu", "zalei manu", "zaley manu", "dai manu", "day manu", "dai mani", "sledi za manoi", "sledi za manoy"));
+		ANYWHERE.put(Order.NOMANA, phrases("хватит маны", "хватит лить", "хватит лить ману", "хватит речардж*", "лечи как обычно", "stop mana", "stop the mana", "stop recharging", "enough mana", "mana off", "hvatit mani", "hvatit many"));
+		ANYWHERE.put(Order.CUBICS, phrases("куб", "кубы", "кубик*", "кубан*", "cubic*", "kuby", "kubik*", "kubani"));
+		WHOLE.put(Order.MANA, Set.of("мана", "ману", "маны", "mana", "manu", "mp", "мп"));
 		WHOLE.put(Order.FOLLOW, Set.of("го", "пошли", "пойдем", "погнали", "идем", "go", "poshli", "pognali", "idem"));
 		WHOLE.put(Order.LEAVE, Set.of("пока", "бб", "bb", "bye", "bye bye", "poka", "ну пока", "всем пока", "пока пока", "отбой", "otboy"));
 		WHOLE.put(Order.HUNT, Set.of("кач", "фарм", "качаемся", "качемся", "фармим", "kach", "farm", "kachaemsya", "kachemsya", "farmim"));
@@ -157,7 +178,20 @@ public class PhantomOrders
 		{
 			result.remove(Order.HUNT);
 		}
+		// «Хватит лить ману», «stop mana», «лечи как обычно» — один приказ, а не «стой», «хил» и снова «лей ману».
+		if (result.contains(Order.NOMANA))
+		{
+			result.removeAll(List.of(Order.MANA, Order.STAY, Order.HEAL));
+		}
 		return result;
+	}
+
+	/** @return в этих словах есть приказ, пусть фраза и длинная: для приказа её мало, но и на вопрос о месте это не ответ ({@link PhantomMeetings}) */
+	static boolean mentions(String text)
+	{
+		// Без имён, как в parse: «Паровоз, у гирана» — обращение, а не «веди».
+		final String clean = withoutNames(normalize(text));
+		return ANYWHERE.values().stream().anyMatch(pattern -> pattern.matcher(clean).find());
 	}
 
 	/**

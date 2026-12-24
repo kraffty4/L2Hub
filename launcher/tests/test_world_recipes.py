@@ -62,7 +62,7 @@ class WorldRecipesTest(unittest.TestCase):
         self.assertEqual(set(self.home.rglob("*")), dirs)
         self.assertEqual(tree(), before)
         self.assertEqual(data["profile"], self.p["id"])
-        self.assertEqual(len(data["current"]), 71)
+        self.assertEqual(len(data["current"]), 77)
         self.assertEqual(data["current"]["adena"], 2)
         self.assertEqual(data["current"]["drop"], 1.5)
         self.assertEqual({k: data["current"][k] for k in book["extras"]}, {"dropchance": 2, "spoilchance": 2, "party": 1.5, "tempo": 140})

@@ -302,7 +302,7 @@ public final class PhantomHunterClans
 	 */
 	private static boolean free(Player hunter, long now)
 	{
-		return (hunter.getClan() == null) && (hunter.getClanJoinExpiryTime() <= now) && isHunter(hunter);
+		return (hunter.getClan() == null) && (hunter.getClanJoinExpiryTime() <= now) && isHunter(hunter) && !PhantomClanFate.promised(hunter);
 	}
 
 	// ---------- Ход ----------
@@ -327,6 +327,8 @@ public final class PhantomHunterClans
 		PhantomClanCrests.getInstance().control(now);
 		PhantomClanTrials.getInstance().control(now);
 		PhantomSorties.getInstance().control(now);
+		PhantomClanFate.getInstance().control(hunters, now);
+		PhantomClanDuels.getInstance().control(hunters, now);
 		if (!PhantomHuntersConfig.HUNTER_CLANS)
 		{
 			return;
@@ -353,7 +355,8 @@ public final class PhantomHunterClans
 		final boolean living = PhantomHunterManager.getInstance().getRealPlayers() > 0;
 		for (Clan clan : ClanTable.getInstance().getClans())
 		{
-			if (!isHunterClan(clan) || (clan.getId() == _testClanId))
+			// Расходящийся клан живёт только своим слиянием ({@link PhantomClanFate}).
+			if (!isHunterClan(clan) || (clan.getId() == _testClanId) || PhantomClanFate.closing(clan))
 			{
 				continue;
 			}
@@ -367,6 +370,12 @@ public final class PhantomHunterClans
 				final Player leader = head == null ? null : head.getPlayer();
 				if ((leader == null) || !leader.isOnline())
 				{
+					// Главы нет — людей принимает зам. Уровни, скиллы и холл ждут главу: это его право.
+					final Player deputy = PhantomClanFate.acting(clan);
+					if (deputy != null)
+					{
+						recruit(clan, deputy, hunters, now, false);
+					}
 					continue;
 				}
 				levelUp(clan, leader);
@@ -560,6 +569,11 @@ public final class PhantomHunterClans
 		{
 			return null;
 		}
+		// Последние места — за теми, кто обещал прийти и ждёт штраф ({@link PhantomClanFate}).
+		if (!force && !juniors && ((clan.getSubPledgeMembersCount(0) + PhantomClanFate.expected(clan)) >= clan.getMaxNrOfMembers(0)))
+		{
+			return null;
+		}
 		final List<Player> own = new ArrayList<>();
 		for (ClanMember member : clan.getMembers())
 		{
@@ -650,7 +664,7 @@ public final class PhantomHunterClans
 		// Под общим замком только решение и приём. Отправка в чат может начать запись в сокет.
 		synchronized (PhantomClans.getInstance())
 		{
-			if (!free(other, System.currentTimeMillis()) || !other.isOnline() || !leader.isOnline() || (leader.getClan() != clan) || !leader.isClanLeader())
+			if (!free(other, System.currentTimeMillis()) || !other.isOnline() || !leader.isOnline() || (leader.getClan() != clan) || !PhantomClanFate.mayRecruit(leader))
 			{
 				return null;
 			}
@@ -664,7 +678,7 @@ public final class PhantomHunterClans
 		{
 			afterJoin(clan, leader, other, friend, unit);
 		}
-		if (!leader.isOnline() || !other.isOnline() || (leader.getClan() != clan) || !leader.isClanLeader() || (yes ? !PhantomClans.joined(clan, other, unit) : (other.getClan() != null)))
+		if (!leader.isOnline() || !other.isOnline() || (leader.getClan() != clan) || !PhantomClanFate.mayRecruit(leader) || (yes ? !PhantomClans.joined(clan, other, unit) : (other.getClan() != null)))
 		{
 			return null;
 		}
@@ -686,6 +700,10 @@ public final class PhantomHunterClans
 
 	boolean join(Clan clan, Player leader, Player hunter, boolean friend)
 	{
+		if (PhantomClanFate.closing(clan))
+		{
+			return false;
+		}
 		final int unit = PhantomSubUnits.unitFor(clan, hunter);
 		if (!clan.checkClanJoinCondition(leader, hunter, unit))
 		{
@@ -755,7 +773,8 @@ public final class PhantomHunterClans
 			return;
 		}
 		_nextShout.put(clan.getId(), now + SHOUT_GAP + Rnd.get(SHOUT_SPREAD));
-		final String channel = PhantomChat.getInstance().hunterShout(leader, String.format(PhantomSpeech.line(SHOUTS[Rnd.get(SHOUTS.length)]), clan.getName(), clan.getLevel()));
+		final PhantomClanTrialModel.Style style = PhantomClanTemper.of(clan);
+		final String channel = PhantomChat.getInstance().hunterShout(leader, (style != null) && Rnd.nextBoolean() ? PhantomSpeech.format(PhantomClanTemper.recruiting(style), clan.getName()) : String.format(PhantomSpeech.line(SHOUTS[Rnd.get(SHOUTS.length)]), clan.getName(), clan.getLevel()));
 		LOGGER.info(getClass().getSimpleName() + ": " + leader.getName() + " shouts recruitment of clan " + clan.getName() + " to " + channel + " chat.");
 	}
 
@@ -813,6 +832,10 @@ public final class PhantomHunterClans
 		if (player.getClan() != null)
 		{
 			return new Answer(false, "other clan", who + ", но он в другом клане, «" + player.getClan().getName() + "», — пусть сначала выйдет", "у тебя ж свой клан. выйдешь — пиши");
+		}
+		if (PhantomClanFate.closing(clan))
+		{
+			return new Answer(false, "merging", who + ", но клан расходится: вы объединяетесь с другим — откажи по-дружески", "мы сами расходимся, с другими объединяемся. не до набора");
 		}
 		if (player.getClanJoinExpiryTime() > now)
 		{
@@ -1183,8 +1206,9 @@ public final class PhantomHunterClans
 			}
 			final ClanMember head = clan.getLeader();
 			final boolean recruiting = !sated(clan);
+			final PhantomClanTrialModel.Style style = PhantomClanTemper.of(clan);
 			final String[] war = PhantomClanWars.getInstance().war(clan);
-			lines.add("«" + clan.getName() + "» — " + clan.getLevel() + tr(" ур., ") + clan.getMembersCount() + tr(" чел. (в игре ") + online + tr("), глава ") + clan.getLeaderName() + (head != null ? " (" + head.getLevel() + ")" : "") + tr(", репутация ") + clan.getReputationScore() + (recruiting ? tr(", набирает") : "") + PhantomClanHallLogic.INSTANCE.note(clan) + PhantomClanPower.allyNote(clan) + (war != null ? tr(", воюет с ") + (war[2].isEmpty() ? "" : tr("кланом игрока ")) + "«" + war[0] + "» (" + war[1] + ")" : "") + ((viewer.getClan() == clan) ? tr(" — твой клан") : ""));
+			lines.add("«" + clan.getName() + "» — " + clan.getLevel() + tr(" ур., ") + clan.getMembersCount() + tr(" чел. (в игре ") + online + tr("), глава ") + clan.getLeaderName() + (head != null ? " (" + head.getLevel() + ")" : "") + tr(", репутация ") + clan.getReputationScore() + (style != null ? ", " + PhantomSpeech.line(PhantomClanTemper.word(style)) : "") + (PhantomClanFate.closing(clan) ? tr(", расходится") : recruiting ? tr(", набирает") : "") + PhantomClanHallLogic.INSTANCE.note(clan) + PhantomClanPower.allyNote(clan) + (war != null ? tr(", воюет с ") + (war[2].isEmpty() ? "" : tr("кланом игрока ")) + "«" + war[0] + "» (" + war[1] + ")" : "") + ((viewer.getClan() == clan) ? tr(" — твой клан") : ""));
 		}
 		if (clans.size() > max)
 		{

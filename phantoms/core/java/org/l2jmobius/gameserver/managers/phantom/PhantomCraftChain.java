@@ -89,7 +89,11 @@ public final class PhantomCraftChain
 	{
 		ORDER,
 		GIVE,
-		CANCEL
+		CANCEL,
+		/** Живому мастеру ({@link PhantomPlayerCrafter}): заказ пешки, работа, отказ. */
+		CARRY,
+		MAKE,
+		REFUSE
 	}
 
 	/** Просьба из тика или окна, выполняет рабочий поток. {@code id} — рецепт или заказ, {@code most} — сколько человек согласился заплатить. */
@@ -133,6 +137,12 @@ public final class PhantomCraftChain
 		return PhantomHuntersConfig.HUNTER_CRAFT_CHAIN && PhantomEscrow.supported();
 	}
 
+	/** Книгой заказов пользуются и пешки у живого мастера: у них свой ключ. */
+	static boolean working()
+	{
+		return enabled() || PhantomPlayerCrafter.enabled();
+	}
+
 	// ---------- Тик ----------
 
 	/** Раз в 10 с из {@code PhantomHunterManager.control}, и без охотников, и при выключенном ключе, пока есть что вернуть. */
@@ -142,7 +152,8 @@ public final class PhantomCraftChain
 		{
 			return;
 		}
-		if (enabled())
+		PhantomPlayerCrafter.control(now);
+		if (working())
 		{
 			_absent = false;
 			if (!_registered)
@@ -150,6 +161,9 @@ public final class PhantomCraftChain
 				_registered = true;
 				PhantomCraftChainCommand.register();
 			}
+		}
+		if (enabled())
+		{
 			if (!_recipes.equals(PhantomHuntersConfig.HUNTER_CRAFT_CHAIN_RECIPES))
 			{
 				_recipes = PhantomHuntersConfig.HUNTER_CRAFT_CHAIN_RECIPES;
@@ -187,7 +201,7 @@ public final class PhantomCraftChain
 	}
 
 	/** @return сколько MP берёт рецепт; {@code -1} — просит ещё что-то */
-	private static int mp(RecipeList recipe)
+	static int mp(RecipeList recipe)
 	{
 		int mp = 0;
 		for (var use : recipe.getStatUse())
@@ -207,12 +221,16 @@ public final class PhantomCraftChain
 	 */
 	boolean visit(Player player, PhantomTemplate template, long now)
 	{
-		if (!enabled() || !_ready)
+		if (!working() || !_ready)
 		{
 			return false;
 		}
 		final int id = player.getObjectId();
 		dress(player, template);
+		if (!enabled())
+		{
+			return false;
+		}
 		final Long until = _visiting.get(id);
 		if (until != null)
 		{
@@ -256,7 +274,7 @@ public final class PhantomCraftChain
 	/** @return место, для которого пешке делают вещь на заказ или уже сделали: покупать туда не нужно; {@code -1} — нет такого */
 	static int promised(Player player)
 	{
-		if (!enabled())
+		if (!working())
 		{
 			return -1;
 		}
@@ -280,7 +298,7 @@ public final class PhantomCraftChain
 	/** Сделано на заказ и ещё не надето: не товар. */
 	static boolean keeps(Player player, Item item)
 	{
-		final Integer made = enabled() ? getInstance()._made.get(player.getObjectId()) : null;
+		final Integer made = working() ? getInstance()._made.get(player.getObjectId()) : null;
 		return (made != null) && (made == item.getId());
 	}
 
@@ -289,6 +307,10 @@ public final class PhantomCraftChain
 	{
 		for (Order order : _orders)
 		{
+			if (order.carried())
+			{
+				continue;
+			}
 			for (int item : order.needs().keySet())
 			{
 				if ((order.missing(item) > 0) && ((stack(player, item) != null) || (errand(player, order, item, now) > 0)))
@@ -301,7 +323,7 @@ public final class PhantomCraftChain
 	}
 
 	/** Сырьё в сумке, которое не жалко. */
-	private static Item stack(Player player, int item)
+	static Item stack(Player player, int item)
 	{
 		final Item stack = player.getInventory().getItemByItemId(item);
 		return (stack == null) || (stack.getCount() <= 0) || stack.isEquipped() || (PhantomManager.getInstance().isPhantom(player) && !PhantomHunterOutfit.junk(player, stack)) ? null : stack;
@@ -318,11 +340,17 @@ public final class PhantomCraftChain
 		return (price <= 0) || (price > order.needs().get(item).top()) ? 0 : Math.min(order.missing(item), (PhantomHunterOutfit.spareAdena(player) / 2) / price);
 	}
 
+	/** Заказы у живых мастеров места на доске не занимают. */
+	private static long ordinary(List<Order> orders)
+	{
+		return orders.stream().filter(order -> !order.carried()).count();
+	}
+
 	/** Пешке вещь лучше надетой, и заказ с распечаткой не дороже магазина больше чем на {@code HunterCraftChainOverpay}. */
 	private Job wish(Player player, PhantomTemplate template)
 	{
-		if ((template == null) || (Rnd.get(100) >= ORDER_CHANCE) || (_orders.size() >= MAX_ORDERS) || (own(player) != null) || _due.stream().anyMatch(due -> due.owner() == player.getObjectId())
-			|| (_orders.stream().filter(order -> PhantomData.getInstance().getTemplate(order.name()) != null).count() >= PAWN_ORDERS))
+		if ((template == null) || (Rnd.get(100) >= ORDER_CHANCE) || (ordinary(_orders) >= MAX_ORDERS) || (own(player) != null) || _due.stream().anyMatch(due -> due.owner() == player.getObjectId())
+			|| (_orders.stream().filter(order -> !order.carried() && (PhantomData.getInstance().getTemplate(order.name()) != null)).count() >= PAWN_ORDERS))
 		{
 			return null;
 		}
@@ -352,14 +380,14 @@ public final class PhantomCraftChain
 		{
 			case "LIGHT" -> 1;
 			case "MAGIC" -> 2;
-			default -> player.isMageClass() ? 2 : 0;
+			default -> PhantomHunterOutfit.caster(player) ? 2 : 0;
 		};
 	}
 
 	/**
 	 * Вещь лучше надетой, и пешка её наденет: она из набора самой пешки или того же вида, что надето. Корпус и штаны — только из своего набора: чужие разобьют комплект.
 	 */
-	private static boolean better(Player player, PhantomTemplate template, int variant)
+	static boolean better(Player player, PhantomTemplate template, int variant)
 	{
 		final ItemTemplate item = ItemData.getInstance().getTemplate(variant);
 		final int slot = item == null ? -1 : BodyPart.getPaperdollIndex(item.getBodyPart());
@@ -442,10 +470,24 @@ public final class PhantomCraftChain
 		return _orders.stream().filter(order -> order.customer() == player.getObjectId()).findFirst().orElse(null);
 	}
 
+	/** Что пешки заказали этому живому мастеру. */
+	List<Order> taken(Player maker)
+	{
+		return _orders.stream().filter(order -> order.carried() && (order.maker() == maker.getObjectId())).toList();
+	}
+
+	/** Пешка договорилась с живым мастером: оформить ({@link PhantomPlayerCrafter#place}). */
+	void carry(Player pawn)
+	{
+		_jobs.add(new Job(Task.CARRY, pawn, 0, 0));
+		kick();
+	}
+
 	/** @return почему нельзя, или {@code null} — принято, ответ придёт в чат */
 	String ask(Player player, String action, long id, long most)
 	{
-		if (!enabled() || !_ready || !PhantomEscrow.ready() || PhantomManager.getInstance().isPhantom(player) || !PhantomEscrow.present(player))
+		final boolean mine = action.equals("make") || action.equals("refuse");
+		if (!(mine ? PhantomPlayerCrafter.enabled() : enabled()) || !_ready || !PhantomEscrow.ready() || PhantomManager.getInstance().isPhantom(player) || !PhantomEscrow.present(player))
 		{
 			return tr("Заказы сейчас недоступны.");
 		}
@@ -469,6 +511,8 @@ public final class PhantomCraftChain
 			}
 			case "give" -> _jobs.add(new Job(Task.GIVE, player, id, 0));
 			case "cancel" -> _jobs.add(new Job(Task.CANCEL, player, id, 0));
+			case "make" -> _jobs.add(new Job(Task.MAKE, player, id, 0));
+			case "refuse" -> _jobs.add(new Job(Task.REFUSE, player, id, 0));
 			default ->
 			{
 				return null;
@@ -479,6 +523,13 @@ public final class PhantomCraftChain
 	}
 
 	// ---------- Рабочий поток ----------
+
+	/** В общей книге «ждёт» появились вещи каравана ({@link PhantomCaravan}): выдать, даже если заказы выключены. */
+	void wake()
+	{
+		_absent = false;
+		_nextWork = 0;
+	}
 
 	private void kick()
 	{
@@ -514,7 +565,7 @@ public final class PhantomCraftChain
 		{
 			if (!_ready)
 			{
-				if (!enabled() && !PhantomCraftChainStore.exists())
+				if (!working() && !PhantomCraftChainStore.exists())
 				{
 					_absent = true;
 					refuse();
@@ -550,7 +601,7 @@ public final class PhantomCraftChain
 				PhantomCraftChainStore.tidy(now);
 				LOGGER.info(getClass().getSimpleName() + ": " + _orders.size() + " orders open, " + _due.size() + " items wait for their owners.");
 			}
-			if (!enabled() && _orders.isEmpty() && _due.isEmpty())
+			if (!working() && _orders.isEmpty() && _due.isEmpty())
 			{
 				_absent = true;
 			}
@@ -600,12 +651,15 @@ public final class PhantomCraftChain
 
 	private void run(Job job, long now) throws SQLException
 	{
-		if (!enabled() || !PhantomEscrow.present(job.player))
+		if (!(job.task.compareTo(Task.CARRY) >= 0 ? PhantomPlayerCrafter.enabled() : enabled()) || !PhantomEscrow.present(job.player))
 		{
 			return;
 		}
 		switch (job.task)
 		{
+			case CARRY -> PhantomPlayerCrafter.place(job.player, now);
+			case MAKE -> PhantomPlayerCrafter.make(job.player, job.id, now);
+			case REFUSE -> PhantomPlayerCrafter.refuse(job.player, job.id, now);
 			case ORDER -> place(job.player, (int) job.id, job.most, now);
 			case GIVE -> give(job.player, job.id, now);
 			case CANCEL ->
@@ -623,7 +677,7 @@ public final class PhantomCraftChain
 		}
 	}
 
-	private static void giveBack(Order order, long now) throws SQLException
+	static void giveBack(Order order, long now) throws SQLException
 	{
 		final Deal deal = PhantomCraftChainStore.mend(now).get((int) order.id());
 		PhantomCraftChainStore.back(deal == null ? 0 : deal.id(), order.id(), now);
@@ -636,7 +690,7 @@ public final class PhantomCraftChain
 		final List<Order> orders = PhantomCraftChainStore.open();
 		final Offer offer = _offers.get(recipe);
 		final Bill bill = offer == null ? null : bill(player, offer);
-		if ((bill == null) || (orders.size() >= MAX_ORDERS) || orders.stream().anyMatch(order -> order.customer() == player.getObjectId()))
+		if ((bill == null) || (ordinary(orders) >= MAX_ORDERS) || orders.stream().anyMatch(order -> order.customer() == player.getObjectId()))
 		{
 			say(player, tr("Сейчас заказать нельзя: у мастеров хватает работы."));
 			return;
@@ -716,7 +770,7 @@ public final class PhantomCraftChain
 		boolean any = false;
 		for (Order order : PhantomCraftChainStore.open())
 		{
-			if (!order.open() || ((only != 0) && (order.id() != only)) || (now >= order.expires()))
+			if (!order.open() || order.carried() || ((only != 0) && (order.id() != only)) || (now >= order.expires()))
 			{
 				continue;
 			}
@@ -763,6 +817,11 @@ public final class PhantomCraftChain
 	{
 		if (!order.open())
 		{
+			return;
+		}
+		if (order.carried())
+		{
+			PhantomPlayerCrafter.step(order, deal, now);
 			return;
 		}
 		final Player customer = World.getPlayer(order.customer());
@@ -877,15 +936,15 @@ public final class PhantomCraftChain
 				{
 					_made.put(due.owner(), gift);
 				}
-				LOGGER.info(getClass().getSimpleName() + ": order " + due.job() + ": " + player.getName() + (due.back() ? " gets back " : " gets ") + PhantomScarcity.name(gift) + (count > 1 ? " x" + count : "") + (unseal > 0 ? ", unsealed for " + unseal + " adena" : "") + ".");
-				say(player, String.format(tr(due.back() ? "Вернулось по заказу: %s x%s." : "Заказ готов, в сумке: %s x%s."), PhantomScarcity.name(gift), count));
+				LOGGER.info(getClass().getSimpleName() + (due.job() < 0 ? ": caravan lot " + -due.job() : ": order " + due.job()) + ": " + player.getName() + (due.back() ? " gets back " : " gets ") + PhantomScarcity.name(gift) + (count > 1 ? " x" + count : "") + (unseal > 0 ? ", unsealed for " + unseal + " adena" : "") + ".");
+				say(player, String.format(tr(due.job() < 0 ? "Груз каравана, твоя часть: %s x%s." : due.back() ? "Вернулось по заказу: %s x%s." : "Заказ готов, в сумке: %s x%s."), PhantomScarcity.name(gift), count));
 			}
 			else
 			{
 				busy.add(due.owner());
 				if (_told.add(due.id()))
 				{
-					say(player, tr("Вещи по заказу ждут тебя: освободи место и вес в сумке."));
+					say(player, tr(due.job() < 0 ? "Груз каравана ждёт тебя: освободи место и вес в сумке." : "Вещи по заказу ждут тебя: освободи место и вес в сумке."));
 				}
 			}
 		}
@@ -924,7 +983,7 @@ public final class PhantomCraftChain
 	/** Для мозгов: что у охотника за дела с заказами ({@code "craft":{"role":…,"item":…,"with":…},}); нет дел — ничего. */
 	void json(StringBuilder sb, Player hunter)
 	{
-		if (!enabled() || (hunter == null))
+		if (!working() || (hunter == null))
 		{
 			return;
 		}

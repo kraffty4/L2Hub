@@ -53,7 +53,7 @@ class LivePresetsTest(unittest.TestCase):
     def test_preview(self):
         data = self.state()
         choices = [set(k for k, v in c["values"].items() if v) for c in data["choices"]]
-        self.assertEqual([len(c) for c in choices], [4, 16, 32, 45])
+        self.assertEqual([len(c) for c in choices], [4, 16, 32, 51])
         self.assertTrue(choices[0] < choices[1] < choices[2] < choices[3])
         self.assertEqual(choices[0], {"enchantstores", "clanrecruitreply", "raidadmission", "hardspots"})
         grouped = [k for _, items in data["groups"] for k in items]

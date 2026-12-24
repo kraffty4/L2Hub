@@ -23,7 +23,7 @@ import static org.l2jmobius.gameserver.managers.phantom.PhantomText.tr;
  * L2Hub: где охотники — окно ГМ {@code //hunters} и раздел «Охотники» на доске Alt+B.<br>
  * ГМ видит всех: что делает, адену, доход в час, квест, долг за профу, расстояние; «К нему» — телепорт к охотнику, он же становится целью.<br>
  * Игрок видит, кто качается на его уровне (±{@link #NEAR_LEVELS}), кто где и кто сидит в лавке. Кнопка ведёт на спот охотника или к его лавке
- * телепортом по правилам охотников: до {@code MaxFreeTeleportLevel} бесплатно, дальше {@link PhantomHuntersConfig#HUNTER_TELEPORT_FEE}. В пати и на зов — без кнопки.
+ * телепортом по правилам охотников: до {@code MaxFreeTeleportLevel} бесплатно, дальше {@link PhantomFares#ticket}. В пати и на зов — без кнопки.
  */
 public final class PhantomHunterUi
 {
@@ -245,11 +245,11 @@ public final class PhantomHunterUi
 		sortList(list, tab == Tab.STORE ? Sort.NAME : Sort.LEVEL, tab, player);
 		final int pages = Math.max(1, (list.size() + BOARD_PAGE - 1) / BOARD_PAGE);
 		final int current = Math.max(0, Math.min(page, pages - 1));
-		final int fee = fee(player);
+		final boolean paid = !PhantomHunterManager.teleportFree(player);
 
 		final StringBuilder sb = new StringBuilder(12288);
 		sb.append("<table width=" + W + "><tr><td width=" + W + tr("><font color=\"B09878\">Пешки — такие же игроки, только без клиента: качаются сами с 1-го уровня, сидят в лавках в Гиране и идут в пати, если рядом крикнуть «лфм». "));
-		sb.append(tr("Кнопка — телепорт на их спот или к лавке: ")).append(fee > 0 ? tr("за ") + money(fee) + tr(" адены (с ") + (PlayerConfig.MAX_FREE_TELEPORT_LEVEL + 1) + tr("-го уровня, как у них).") : player.getLevel() <= PlayerConfig.MAX_FREE_TELEPORT_LEVEL ? tr("пока бесплатно (до ") + PlayerConfig.MAX_FREE_TELEPORT_LEVEL + tr("-го уровня включительно).") : tr("бесплатно.")).append("</font></td></tr></table><br>");
+		sb.append(tr("Кнопка — телепорт на их спот или к лавке: ")).append(paid && PhantomFares.enabled() ? tr("цена на кнопке, как у гейткипера (с ") + (PlayerConfig.MAX_FREE_TELEPORT_LEVEL + 1) + tr("-го уровня, как у них).") : paid ? tr("за ") + money(PhantomHuntersConfig.HUNTER_TELEPORT_FEE) + tr(" адены (с ") + (PlayerConfig.MAX_FREE_TELEPORT_LEVEL + 1) + tr("-го уровня, как у них).") : player.getLevel() <= PlayerConfig.MAX_FREE_TELEPORT_LEVEL ? tr("пока бесплатно (до ") + PlayerConfig.MAX_FREE_TELEPORT_LEVEL + tr("-го уровня включительно).") : tr("бесплатно.")).append("</font></td></tr></table><br>");
 
 		sb.append("<table width=" + W + "><tr>");
 		for (Tab t : new Tab[]
@@ -267,6 +267,10 @@ public final class PhantomHunterUi
 		{
 			sb.append("<table width=" + W + "><tr><td align=center>").append(boardButton(tr("Топ кланов"), "bypass voice .clans top", px(160))).append("</td></tr></table><br>");
 		}
+		if (PhantomMeetings.enabled())
+		{
+			sb.append("<table width=" + W + "><tr><td align=center>").append(boardButton(tr("Чем заняться сегодня"), "bypass voice .today", px(160))).append("</td></tr></table><br>");
+		}
 		if (PhantomConsta.enabled())
 		{
 			sb.append("<table width=" + W + "><tr><td align=center>").append(boardButton(tr("Консты"), "bypass voice .consta", px(160))).append("</td></tr></table><br>");
@@ -276,7 +280,11 @@ public final class PhantomHunterUi
 		{
 			sb.append("<table width=" + W + "><tr><td align=center>").append(boardButton(tr("Награды за голову"), "bypass " + PhantomBountyBoard.COMMAND, px(160))).append("</td></tr></table><br>");
 		}
-		if (PhantomCraftChain.enabled())
+		if (PhantomRequests.enabled())
+		{
+			sb.append("<table width=" + W + "><tr><td align=center>").append(boardButton(tr("Заявки «куплю»"), "bypass voice .wtb", px(160))).append("</td></tr></table><br>");
+		}
+		if (PhantomCraftChain.working())
 		{
 			sb.append("<table width=" + W + "><tr><td align=center>").append(boardButton(tr("Производство на заказ"), "bypass voice .craft", px(160))).append("</td></tr></table><br>");
 		}
@@ -293,11 +301,11 @@ public final class PhantomHunterUi
 		{
 			final Player hunter = view.player;
 			final Location target = destination(view);
-			sb.append("<table width=" + W + "><tr><td width=" + px(90) + ">").append(hunter.getName()).append("</td><td width=" + px(30) + ">").append(hunter.getLevel()).append("</td><td width=" + px(105) + ">").append(PhantomUi.className(hunter)).append("</td>");
+			sb.append("<table width=" + W + "><tr><td width=" + px(90) + ">").append(PhantomBiography.link(hunter)).append("</td><td width=" + px(30) + ">").append(hunter.getLevel()).append("</td><td width=" + px(105) + ">").append(PhantomUi.className(hunter)).append("</td>");
 			sb.append("<td width=" + px(210) + "><font color=\"").append(phaseColor(view.phase)).append("\">").append(doing(view, true)).append("</font></td><td width=" + px(85) + ">");
 			if (target != null)
 			{
-				sb.append(boardButton(view.phase.equals("STORE") || view.phase.equals("TOWN") ? tr("К нему") : tr("На спот"), bypass + " go " + hunter.getName() + " " + tab.name().toLowerCase() + " " + current, 80));
+				sb.append(boardButton((view.phase.equals("STORE") || view.phase.equals("TOWN") ? tr("К нему") : tr("На спот")) + price(player, target), bypass + " go " + hunter.getName() + " " + tab.name().toLowerCase() + " " + current, 80));
 			}
 			sb.append("</td></tr></table>");
 		}
@@ -337,8 +345,8 @@ public final class PhantomHunterUi
 			return tr("Отсюда телепорт не работает.");
 		}
 
-		final int fee = fee(player);
-		if ((fee > 0) && !player.reduceAdena(ItemProcessType.FEE, fee, player, true))
+		final long fee = PhantomFares.ticket(player, target);
+		if ((fee > 0) && !PhantomCompat.reduceAdena(player, ItemProcessType.FEE, fee, player, true))
 		{
 			return tr("Не хватает адены: телепорт стоит ") + money(fee) + ".";
 		}
@@ -379,9 +387,11 @@ public final class PhantomHunterUi
 		}
 	}
 
-	private static int fee(Player player)
+	/** На кнопке: « 6.8к». Одна цена на всех — она уже в шапке. */
+	private static String price(Player player, Location target)
 	{
-		return player.getLevel() > PlayerConfig.MAX_FREE_TELEPORT_LEVEL ? Math.max(0, PhantomHuntersConfig.HUNTER_TELEPORT_FEE) : 0;
+		final long fee = PhantomFares.enabled() ? PhantomFares.ticket(player, target) : 0;
+		return fee <= 0 ? "" : " " + (fee < 1000 ? fee : (fee % 1000) < 100 ? (fee / 1000) + tr("к") : String.format(java.util.Locale.ROOT, "%.1f", fee / 1000.0) + tr("к"));
 	}
 
 	private static String boardButton(String label, String action, int width)

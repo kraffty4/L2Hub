@@ -1,0 +1,59 @@
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -17656,6 +17656,44 @@
+ 				}
+ 			}
+ 		}
++		restorePetAutoShortcuts(getPet());
++	}
++	
++	/** Восстановление сохранённого автоиспользования умений после призыва стража. */
++	public void restorePetAutoShortcuts(Pet pet)
++	{
++		if ((pet == null) || !GeneralConfig.ENABLE_AUTO_SKILL || !getVariables().contains(PlayerVariables.AUTO_USE_SHORTCUTS))
++		{
++			return;
++		}
++		final List<Integer> positions = getVariables().getIntegerList(PlayerVariables.AUTO_USE_SHORTCUTS);
++		for (Shortcut shortcut : getAllShortcuts())
++		{
++			final int position = shortcut.getSlot() + (shortcut.getPage() * Shortcuts.MAX_SHORTCUTS_PER_BAR);
++			if ((shortcut.getType() != ShortcutType.SKILL) || !positions.contains(position) || (getKnownSkill(getReplacementSkill(shortcut.getId())) != null))
++			{
++				continue;
++			}
++			final Skill skill = pet.getSkillForUse(shortcut.getId());
++			if (skill == null)
++			{
++				continue;
++			}
++			final int id = pet.getOriginalSkill(skill.getId());
++			if (!getAutoUseSettings().isAutoSkill(id))
++			{
++				if (skill.hasNegativeEffect())
++				{
++					AutoUseTaskManager.getInstance().addAutoSkill(this, id);
++				}
++				else
++				{
++					AutoUseTaskManager.getInstance().addAutoBuff(this, id);
++				}
++			}
++			shortcut.setAutoUse(true);
++			sendPacket(new ExActivateAutoShortcut(shortcut, true));
++		}
+ 	}
+ 	
+ 	public synchronized void addAutoShortcut(int slot, int page)
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Summon.java b/java/org/l2jmobius/gameserver/entity/actor/Summon.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Summon.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Summon.java
+@@ -142,6 +142,7 @@
+ 			{
+ 				sendPacket(new PetSummonInfo(this, 1));
+ 				sendPacket(new ExPetSkillList(true, asPet()));
++				_owner.restorePetAutoShortcuts(asPet());
+ 				if (getInventory() != null)
+ 				{
+ 					sendPacket(new PetItemList(getInventory().getItems()));

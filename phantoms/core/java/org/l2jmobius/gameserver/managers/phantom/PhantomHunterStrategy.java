@@ -87,10 +87,6 @@ final class PhantomHunterStrategy
 	 * Блок ответа brain.py: «[[ТЕГ]]», «[[AFK 15]]», «[[SPOT_TO имя спота]]», «[[BUY имя вещи]]», «[[GOAL цель]]». Блоки — в любом порядке, мысль — текст вокруг них.
 	 */
 	private static final Pattern BLOCK = Pattern.compile("\\[\\[\\s*([A-Z_]+)(?:[\\s:]+([^\\]]*?))?\\s*\\]\\]");
-	/** Роль живого игрока по классу (у охотника — по шаблону): имена PlayerClass у всех пяти хроник — заглавные, через «_». */
-	private static final Pattern HEALER_CLASS = Pattern.compile("BISHOP|ELDER|CARDINAL|SAINT|CLERIC|ORACLE");
-	private static final Pattern BUFFER_CLASS = Pattern.compile("PROPHET|HIEROPHANT|WARCRYER|DOOMCRYER|OVERLORD|DOMINATOR|SWORDSINGER|SWORD_SINGER|SWORD_MUSE|BLADEDANCER|BLADE_DANCER|SPECTRAL_DANCER|INSPECTOR|JUDICATOR");
-	private static final Pattern TANK_CLASS = Pattern.compile("KNIGHT|PALADIN|AVENGER|TEMPLAR");
 	private static final int MAX_THOUGHT = 120;
 	/** Выбор у варианта с аргументом (протокол v1): вещей на покупку, вещей на продажу, людей рядом — не больше. */
 	static final int MAX_BUY_CHOICES = 12;
@@ -408,7 +404,7 @@ final class PhantomHunterStrategy
 		{
 			FakePlayerBrain.field(sb, "temper", template.isCautious() ? "осторожный" : "рисковый").append(',');
 		}
-		sb.append("\"mage\":").append(player.isMageClass()).append(',');
+		sb.append("\"mage\":").append(PhantomHunterOutfit.caster(player)).append(',');
 		sb.append("\"adena\":").append(player.getAdena()).append(',');
 		FakePlayerBrain.field(sb, "money", PhantomHunterManager.money(player.getAdena())).append(',');
 		// Платит ли он сейчас за телепорт у гейткипера (MaxFreeTeleportLevel и HunterTeleportFee): мозги не гадают «с 40-го».
@@ -672,10 +668,7 @@ final class PhantomHunterStrategy
 	 */
 	static String role(Player other)
 	{
-		final PhantomTemplate template = PhantomManager.getInstance().isPhantom(other) ? PhantomData.getInstance().getTemplate(other.getName()) : null;
-		final String name = other.getPlayerClass().name();
-		final PhantomTemplate.Role role = template != null ? template.getRole() : HEALER_CLASS.matcher(name).find() ? PhantomTemplate.Role.HEALER : BUFFER_CLASS.matcher(name).find() ? PhantomTemplate.Role.BUFFER : TANK_CLASS.matcher(name).find() ? PhantomTemplate.Role.TANK : PhantomTemplate.Role.DAMAGE;
-		switch (role)
+		switch (PhantomTemplate.Role.valueOf(PhantomRoles.role(other)))
 		{
 			case HEALER:
 			{
@@ -691,7 +684,7 @@ final class PhantomHunterStrategy
 			}
 			default:
 			{
-				return PhantomHunterOutfit.ammoId(other) > 0 ? "лучник" : other.isMageClass() ? "нюкер" : "мили";
+				return PhantomHunterOutfit.ammoId(other) > 0 ? "лучник" : PhantomHunterOutfit.caster(other) ? "нюкер" : "мили";
 			}
 		}
 	}

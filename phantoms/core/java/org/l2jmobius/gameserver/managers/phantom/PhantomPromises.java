@@ -301,7 +301,7 @@ public final class PhantomPromises
 	 */
 	private static boolean invitable(Player hunter, Player player)
 	{
-		return !hunter.isDead() && !hunter.isInParty() && PhantomHunterManager.getInstance().isHunting(hunter) && (Math.abs(hunter.getLevel() - player.getLevel()) <= LEVEL_GAP)
+		return !hunter.isDead() && !hunter.isInParty() && PhantomHunterManager.getInstance().isHunting(hunter) && (Math.abs(hunter.getLevel() - player.getLevel()) <= PhantomRoles.inviteGap(hunter, player, LEVEL_GAP))
 			&& !PhantomRelations.getInstance().isEnemy(hunter, player) && (PhantomRaid.getInstance().raidOf(hunter) == null) && !PhantomEvents.getInstance().isBusy(hunter) && !hunter.isInOlympiadMode();
 	}
 

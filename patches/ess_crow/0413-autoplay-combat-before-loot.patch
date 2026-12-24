@@ -1,0 +1,236 @@
+--- a/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
+@@ -27,6 +27,7 @@
+ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.gameserver.ai.Intention;
+ import org.l2jmobius.gameserver.config.GeneralConfig;
++import org.l2jmobius.gameserver.config.NpcConfig;
+ import org.l2jmobius.gameserver.config.PlayerConfig;
+ import org.l2jmobius.gameserver.entity.Location;
+ import org.l2jmobius.gameserver.entity.World;
+@@ -53,6 +54,7 @@
+ {
+ 	private static final Set<Set<Player>> POOLS = ConcurrentHashMap.newKeySet();
+ 	private static final Map<Player, Integer> IDLE_COUNT = new ConcurrentHashMap<>();
++	private static final Map<Player, Location> PICKUP_MOVES = new ConcurrentHashMap<>();
+ 	private static final int POOL_SIZE = 200;
+ 	private static final int TASK_DELAY = 700;
+ 	private static final Integer AUTO_ATTACK_ACTION = 2;
+@@ -100,8 +102,13 @@
+ 				// Next target mode.
+ 				final int targetMode = player.getAutoPlaySettings().getNextTargetMode();
+ 				
+-				// Skip thinking.
+-				final WorldObject target = player.getTarget();
++				final int searchRange = player.getAutoPlaySettings().isShortRange() && (targetMode != 2 /* Characters */) && (targetMode != 4 /* Counterattack */) ? 600 : 1400;
++				if (!player.isMoving() || (player.getAI().getIntention() != Intention.MOVE_TO))
++				{
++					PICKUP_MOVES.remove(player);
++				}
++				
++				final WorldObject target = chooseTarget(targetMode, player, searchRange);
+ 				if ((target != null) && target.isCreature())
+ 				{
+ 					final Creature creature = target.asCreature();
+@@ -137,13 +144,22 @@
+ 						// Clear target.
+ 						player.setTarget(null);
+ 					}
+-					else if ((creature.getTarget() == player) || (creature.getTarget() == null))
++					else if (isCombatTarget(targetMode, player, creature))
+ 					{
+ 						// GeoEngine can see target check.
+ 						if (!GeoEngine.getInstance().canSeeTarget(player, creature))
+ 						{
+ 							player.setTarget(null);
+ 							continue PLAY;
++						}
++						
++						// Прерываем только движение, которое автоохота начала ради лежащего предмета.
++						final Location pickup = PICKUP_MOVES.remove(player);
++						if ((pickup != null) && player.isMoving() && (player.getAI().getIntention() == Intention.MOVE_TO)
++							&& (player.getXdestination() == pickup.getX()) && (player.getYdestination() == pickup.getY()) && (player.getZdestination() == pickup.getZ()))
++						{
++							player.stopMove(null);
++							player.getAI().setIntentionActive();
+ 						}
+ 						
+ 						// Pet Attack.
+@@ -208,7 +224,14 @@
+ 								if (weapon != null)
+ 								{
+ 									final int idleCount = IDLE_COUNT.getOrDefault(player, 0);
+-									if (idleCount > 10)
++									if ((idleCount > 10) && !canReach(player, creature))
++									{
++										// Цель ушла туда, куда не дойти: берём другую.
++										player.setTarget(null);
++										player.getAI().setIntentionActive();
++										IDLE_COUNT.remove(player);
++									}
++									else if (idleCount > 10)
+ 									{
+ 										final boolean ranged = weapon.getItemType().isRanged();
+ 										final double angle = LocationUtil.calculateHeadingFrom(player, creature);
+@@ -240,6 +263,16 @@
+ 						
+ 						continue PLAY;
+ 					}
++					else
++					{
++						player.setTarget(null);
++					}
++				}
++				
++				// После последнего удара можно подбирать сразу, не дожидаясь конца визуальной боевой стойки.
++				if (player.isAttackingNow())
++				{
++					continue PLAY;
+ 				}
+ 				
+ 				// Reset idle count.
+@@ -273,12 +306,17 @@
+ 							if (!player.isMoving())
+ 							{
+ 								player.getAI().setIntentionMoveTo(droppedItem);
++								if (player.isMoving())
++								{
++									PICKUP_MOVES.put(player, new Location(player.getXdestination(), player.getYdestination(), player.getZdestination()));
++								}
+ 							}
+ 							
+ 							continue PLAY;
+ 						}
+ 						
+ 						// Item is close and pickup-eligible.
++						PICKUP_MOVES.remove(player);
+ 						player.doPickupItem(droppedItem);
+ 						continue PLAY; // Avoid pickup being skipped.
+ 					}
+@@ -305,7 +343,7 @@
+ 				}
+ 				else
+ 				{
+-					creature = World.getNearestVisibleObjectInRange(player, Creature.class, player.getAutoPlaySettings().isShortRange() && (targetMode != 2 /* Characters */) && (targetMode != 4 /* Counterattack */) ? 600 : 1400, nearby ->
++					creature = World.getNearestVisibleObjectInRange(player, Creature.class, searchRange, nearby ->
+ 					{
+ 						// Skip unavailable creatures.
+ 						if (nearby.isAlikeDead())
+@@ -314,7 +352,7 @@
+ 						}
+ 						
+ 						// Check creature target.
+-						if (player.getAutoPlaySettings().isRespectfulHunting() && !nearby.isPlayable() && (nearby.getTarget() != null) && (nearby.getTarget() != player) && !player.getServitors().containsKey(nearby.getTarget().getObjectId()))
++						if (!isRespectfulTarget(player, nearby))
+ 						{
+ 							return false;
+ 						}
+@@ -350,6 +388,100 @@
+ 					player.sendPacket(ExAutoPlayDoMacro.STATIC_PACKET);
+ 				}
+ 			}
++		}
++		
++		/** Противник, который бьёт игрока, его пати или стража, важнее подбора. Свой заспойленный труп важнее противника: свип — один каст, а труп скоро исчезнет. */
++		private WorldObject chooseTarget(int targetMode, Player player, int searchRange)
++		{
++			final WorldObject target = player.getTarget();
++			if (canSweep(player, target) || ((target != null) && target.isCreature() && isCombatTarget(targetMode, player, target.asCreature())
++				&& GeoEngine.getInstance().canSeeTarget(player, target)))
++			{
++				return target;
++			}
++			
++			final Creature attacker = World.getNearestVisibleObjectInRange(player, Creature.class, searchRange, nearby ->
++				isActiveThreat(targetMode, player, nearby) && (Math.abs(player.getZ() - nearby.getZ()) < 800) && GeoEngine.getInstance().canSeeTarget(player, nearby) && canReach(player, nearby));
++			if (attacker == null)
++			{
++				return target;
++			}
++			
++			player.setTarget(attacker);
++			return attacker;
++		}
++		
++		/** Труп ещё можно свипнуть: спойл свой или пати, труп не истлел, до него есть прямой путь, хватает MP и места в сумке. */
++		private boolean canSweep(Player player, WorldObject target)
++		{
++			if ((target == null) || !target.isMonster() || !player.getAutoUseSettings().getAutoSkills().contains(254))
++			{
++				return false;
++			}
++			
++			final Monster monster = target.asMonster();
++			final Skill sweeper = player.getKnownSkill(42);
++			return (sweeper != null) && monster.isDead() && monster.checkSpoilOwner(player, false) //
++				&& !monster.isOldCorpse(player, NpcConfig.CORPSE_CONSUME_SKILL_ALLOWED_TIME_BEFORE_DECAY, false) //
++				&& (player.getCurrentMp() >= (sweeper.getMpConsume() + sweeper.getMpInitialConsume())) //
++				&& player.getInventory().checkInventorySlotsAndWeight(monster.getSpoilLootItems(), false, false) //
++				&& ((player.calculateDistance2D(monster) <= 40) || (!player.isMovementDisabled() && canMoveTo(player, monster)));
++		}
++		
++		/** Цель достаётся с места (магу — 900, порог его подхода ниже) или к ней есть прямой путь. */
++		private boolean canReach(Player player, Creature creature)
++		{
++			final double range = player.isMageClass() && isMageCaster(player) ? 900 : player.getPhysicalAttackRange() + player.getCollisionRadius() + creature.getCollisionRadius();
++			return (player.calculateDistance2D(creature) <= range) || canMoveTo(player, creature);
++		}
++		
++		private boolean canMoveTo(Player player, WorldObject target)
++		{
++			return GeoEngine.getInstance().canMoveToTarget(player.getX(), player.getY(), player.getZ(), target.getX(), target.getY(), target.getZ(), player.getInstanceWorld());
++		}
++		
++		/** У NPC и питомца цель ИИ может отличаться от цели, выбранной персонажем в окне. */
++		private WorldObject combatVictim(Creature creature)
++		{
++			if (creature.hasAI())
++			{
++				final var ai = creature.getAI();
++				if ((ai.getIntention() == Intention.CAST) && (ai.getCastTarget() != null))
++				{
++					return ai.getCastTarget();
++				}
++				if ((ai.getIntention() == Intention.ATTACK) && (ai.getTarget() != null))
++				{
++					return ai.getTarget();
++				}
++			}
++			return creature.getTarget();
++		}
++		
++		private boolean belongsToParty(Player player, WorldObject victim)
++		{
++			// asPlayer() у питомца и слуги возвращает владельца.
++			final Player member = ((victim != null) && victim.isPlayable()) ? victim.asPlayer() : null;
++			final Party party = player.getParty();
++			return (member != null) && ((member == player) || ((party != null) && party.containsPlayer(member)));
++		}
++		
++		private boolean isRespectfulTarget(Player player, Creature creature)
++		{
++			return !player.getAutoPlaySettings().isRespectfulHunting() || creature.isPlayable()
++				|| (combatVictim(creature) == null) || belongsToParty(player, combatVictim(creature));
++		}
++		
++		private boolean isCombatTarget(int targetMode, Player player, Creature creature)
++		{
++			return !creature.isAlikeDead() && (creature.getInstanceId() == player.getInstanceId()) && isTargetModeValid(targetMode, player, creature)
++				&& creature.isAutoAttackable(player) && isRespectfulTarget(player, creature);
++		}
++		
++		private boolean isActiveThreat(int targetMode, Player player, Creature creature)
++		{
++			return isCombatTarget(targetMode, player, creature) && creature.hasAI() && belongsToParty(player, combatVictim(creature))
++				&& ((creature.getAI().getIntention() == Intention.ATTACK) || creature.isAttackingNow() || creature.isCastingNow());
+ 		}
+ 		
+ 		private boolean isMageCaster(Player player)
+@@ -449,6 +581,7 @@
+ 				}
+ 				
+ 				IDLE_COUNT.remove(player);
++				PICKUP_MOVES.remove(player);
+ 				return;
+ 			}
+ 		}

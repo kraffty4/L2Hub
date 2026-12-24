@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
+import org.l2jmobius.gameserver.entity.Location;
 import org.l2jmobius.gameserver.entity.actor.Player;
 
 /**
@@ -30,6 +31,20 @@ public final class PhantomServices
 		return false;
 	}
 
+	static boolean hires(String text)
+	{
+		return false;
+	}
+
+	static boolean hired(Player worker)
+	{
+		return false;
+	}
+
+	static void dropped(Player worker)
+	{
+	}
+
 	static boolean leads(Player worker)
 	{
 		return false;
@@ -48,6 +63,12 @@ public final class PhantomServices
 	{
 	}
 
+	/** Место по названию: спот или куда возит гейткипер. */
+	static Map.Entry<String, Location> place(String said, Player near)
+	{
+		return null;
+	}
+
 	static String activity(Player worker)
 	{
 		return null;
@@ -55,5 +76,10 @@ public final class PhantomServices
 
 	static void selfTest(List<Player> online)
 	{
+	}
+
+	static List<String> sellTest(List<Player> online)
+	{
+		return List.of();
 	}
 }

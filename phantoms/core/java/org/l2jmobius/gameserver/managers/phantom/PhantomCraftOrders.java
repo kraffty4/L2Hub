@@ -154,7 +154,7 @@ final class PhantomCraftOrders
 	}
 
 	/** Только чтение: спрашивают также чат, поручения и предварительный выбор лавки. Лавка скупает одну штуку. */
-	static PhantomMarket.Order buyOrder(Player customer)
+	static PhantomMarket.Order buyOrder(Player customer, long spent)
 	{
 		if (!PhantomHuntersConfig.HUNTER_CRAFT_ORDERS)
 		{
@@ -171,7 +171,7 @@ final class PhantomCraftOrders
 			return null;
 		}
 		final long price = (skin.getReferencePrice() / 2) + 1;
-		return PhantomHunterOutfit.spareAdena(customer) >= price ? new PhantomMarket.Order(SKIN, price, skin.getReferencePrice(), skin.getName()) : null;
+		return (PhantomHunterOutfit.spareAdena(customer) - spent) >= price ? new PhantomMarket.Order(SKIN, price, skin.getReferencePrice(), skin.getName()) : null;
 	}
 
 	private static boolean present(Player player)

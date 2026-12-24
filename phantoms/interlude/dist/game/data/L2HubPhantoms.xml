@@ -60,8 +60,8 @@
 		<gear grade="NONE" minLevel="1" rhand="2370" chest="1146" legs="1147" shots="1835" /> <!-- Guild Member's Club, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="168" head="2411" chest="352" legs="2378" shots="1463" /> <!-- Work Hammer, Brigandine Helmet, Brigandine Tunic, Brigandine Gaiters -->
 		<gear grade="C" minLevel="40" rhand="161" head="2413" chest="354" legs="381" shots="1464" /> <!-- Silver Axe, Chain Hood, Chain Mail Shirt, Chain Gaiters -->
-		<gear grade="B" minLevel="52" rhand="163" head="2415" chest="2376" legs="2379" gloves="5714" feet="5730" shots="1465" /> <!-- _, Avadon Circlet, Avadon Breastplate, Avadon Gaiters, Avadon Gloves - Heavy Armor, Avadon Boots - Heavy Armor -->
-		<gear grade="A" minLevel="61" rhand="8763" head="547" chest="2382" gloves="5768" feet="5780" shots="1466" /> <!-- Elrokian Trap, Tallum Helm, Tallum Plate Armor, Tallum Gloves - Heavy Armor, Tallum Boots - Heavy Armor -->
+		<gear grade="B" minLevel="52" rhand="91" head="2415" chest="2376" legs="2379" gloves="5714" feet="5730" shots="1465" /> <!-- Heavy War Axe, Avadon Circlet, Avadon Breastplate, Avadon Gaiters, Avadon Gloves - Heavy Armor, Avadon Boots - Heavy Armor -->
+		<gear grade="A" minLevel="61" rhand="2504" head="547" chest="2382" gloves="5768" feet="5780" shots="1466" /> <!-- Meteor Shower, Tallum Helm, Tallum Plate Armor, Tallum Gloves - Heavy Armor, Tallum Boots - Heavy Armor -->
 		<gear grade="S" minLevel="76" rhand="165" head="6378" chest="6373" legs="6374" gloves="6375" feet="6376" shots="1467" /> <!-- Yablonski's Hammer, Imperial Crusader Helmet, Imperial Crusader Breastplate, Imperial Crusader Gaiters, Imperial Crusader Gauntlets, Imperial Crusader Boots -->
 	</phantom>
 	<!-- LunaTik: охотник, Elven Mystic, Elven Wizard, Spellsinger, Mystic Muse -->
@@ -177,8 +177,8 @@
 		<gear grade="NONE" minLevel="1" rhand="2370" chest="1146" legs="1147" shots="1835" /> <!-- Guild Member's Club, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="166" head="47" chest="58" legs="59" shots="1463" /> <!-- Heavy Mace, Helmet, Mithril Breastplate, Mithril Gaiters -->
 		<gear grade="C" minLevel="40" rhand="173" head="517" chest="60" shots="1464" /> <!-- Skull Graver, Composite Helmet, Composite Armor -->
-		<gear grade="B" minLevel="52" rhand="163" head="503" chest="357" legs="383" gloves="5710" feet="5726" shots="1465" /> <!-- _, Zubei's Helmet, Zubei's Breastplate, Zubei's Gaiters, Zubei's Gauntlets - Heavy Armor, Zubei's Boots - Heavy Armor -->
-		<gear grade="A" minLevel="61" rhand="8763" head="512" chest="365" legs="388" gloves="5765" feet="5777" shots="1466" /> <!-- Elrokian Trap, Dark Crystal Helmet, Dark Crystal Breastplate, Dark Crystal Gaiters, Dark Crystal Gloves - Heavy Armor, Dark Crystal Boots - Heavy Armor -->
+		<gear grade="B" minLevel="52" rhand="91" head="503" chest="357" legs="383" gloves="5710" feet="5726" shots="1465" /> <!-- Heavy War Axe, Zubei's Helmet, Zubei's Breastplate, Zubei's Gaiters, Zubei's Gauntlets - Heavy Armor, Zubei's Boots - Heavy Armor -->
+		<gear grade="A" minLevel="61" rhand="2504" head="512" chest="365" legs="388" gloves="5765" feet="5777" shots="1466" /> <!-- Meteor Shower, Dark Crystal Helmet, Dark Crystal Breastplate, Dark Crystal Gaiters, Dark Crystal Gloves - Heavy Armor, Dark Crystal Boots - Heavy Armor -->
 		<gear grade="S" minLevel="76" rhand="165" head="6378" chest="6373" legs="6374" gloves="6375" feet="6376" shots="1467" /> <!-- Yablonski's Hammer, Imperial Crusader Helmet, Imperial Crusader Breastplate, Imperial Crusader Gaiters, Imperial Crusader Gauntlets, Imperial Crusader Boots -->
 	</phantom>
 	<!-- Nyusha: охотник, Dark Mystic, Shillien Oracle, Shillien Elder, Shillien Saint -->
@@ -835,7 +835,7 @@
 		<gear grade="D" minLevel="20" rhand="156" head="47" chest="58" legs="59" shots="1463" /> <!-- Hand Axe, Helmet, Mithril Breastplate, Mithril Gaiters -->
 		<gear grade="C" minLevel="40" rhand="173" head="2413" chest="354" legs="381" shots="1464" /> <!-- Skull Graver, Chain Hood, Chain Mail Shirt, Chain Gaiters -->
 		<gear grade="B" minLevel="52" rhand="91" head="2416" chest="358" legs="2380" gloves="5718" feet="5734" shots="1465" /> <!-- Heavy War Axe, Blue Wolf Helmet, Blue Wolf Breastplate, Blue Wolf Gaiters, Blue Wolf Gloves - Heavy Armor, Blue Wolf Boots - Heavy Armor -->
-		<gear grade="A" minLevel="61" rhand="8763" head="2418" chest="374" gloves="5771" feet="5783" shots="1466" /> <!-- Elrokian Trap, Helm of Nightmare, Armor of Nightmare, Gauntlets of Nightmare - Heavy Armor, Boots of Nightmare - Heavy Armor -->
+		<gear grade="A" minLevel="61" rhand="2504" head="2418" chest="374" gloves="5771" feet="5783" shots="1466" /> <!-- Meteor Shower, Helm of Nightmare, Armor of Nightmare, Gauntlets of Nightmare - Heavy Armor, Boots of Nightmare - Heavy Armor -->
 		<gear grade="S" minLevel="76" rhand="165" head="6378" chest="6373" legs="6374" gloves="6375" feet="6376" shots="1467" /> <!-- Yablonski's Hammer, Imperial Crusader Helmet, Imperial Crusader Breastplate, Imperial Crusader Gaiters, Imperial Crusader Gauntlets, Imperial Crusader Boots -->
 	</phantom>
 	<!-- Zhadina: охотник, Dwarf Fighter, Scavenger, Bounty Hunter, Fortune Seeker -->
@@ -844,7 +844,7 @@
 		<gear grade="D" minLevel="20" rhand="167" head="2411" chest="352" legs="2378" shots="1463" /> <!-- Scalpel, Brigandine Helmet, Brigandine Tunic, Brigandine Gaiters -->
 		<gear grade="C" minLevel="40" rhand="160" head="2414" chest="356" shots="1464" /> <!-- Battle Axe, Full Plate Helmet, Full Plate Armor -->
 		<gear grade="B" minLevel="52" rhand="91" head="2415" chest="2376" legs="2379" gloves="5714" feet="5730" shots="1465" /> <!-- Heavy War Axe, Avadon Circlet, Avadon Breastplate, Avadon Gaiters, Avadon Gloves - Heavy Armor, Avadon Boots - Heavy Armor -->
-		<gear grade="A" minLevel="61" rhand="8763" head="547" chest="2382" gloves="5768" feet="5780" shots="1466" /> <!-- Elrokian Trap, Tallum Helm, Tallum Plate Armor, Tallum Gloves - Heavy Armor, Tallum Boots - Heavy Armor -->
+		<gear grade="A" minLevel="61" rhand="2504" head="547" chest="2382" gloves="5768" feet="5780" shots="1466" /> <!-- Meteor Shower, Tallum Helm, Tallum Plate Armor, Tallum Gloves - Heavy Armor, Tallum Boots - Heavy Armor -->
 		<gear grade="S" minLevel="76" rhand="165" head="6378" chest="6373" legs="6374" gloves="6375" feet="6376" shots="1467" /> <!-- Yablonski's Hammer, Imperial Crusader Helmet, Imperial Crusader Breastplate, Imperial Crusader Gaiters, Imperial Crusader Gauntlets, Imperial Crusader Boots -->
 	</phantom>
 	<!-- Gnomych: охотник, Dwarf Fighter, Scavenger, Bounty Hunter, Fortune Seeker -->
@@ -853,7 +853,7 @@
 		<gear grade="D" minLevel="20" rhand="167" head="2411" chest="352" legs="2378" shots="1463" /> <!-- Scalpel, Brigandine Helmet, Brigandine Tunic, Brigandine Gaiters -->
 		<gear grade="C" minLevel="40" rhand="173" head="2413" chest="354" legs="381" shots="1464" /> <!-- Skull Graver, Chain Hood, Chain Mail Shirt, Chain Gaiters -->
 		<gear grade="B" minLevel="52" rhand="91" head="2417" chest="2381" gloves="5722" feet="5738" shots="1465" /> <!-- Heavy War Axe, Doom Helmet, Doom Plate Armor, Doom Gloves - Heavy Armor, Doom Boots - Heavy Armor -->
-		<gear grade="A" minLevel="61" rhand="8763" head="2419" chest="2383" gloves="5774" feet="5786" shots="1466" /> <!-- Elrokian Trap, Majestic Circlet, Majestic Plate Armor, Majestic Gauntlets - Heavy Armor, Majestic Boots - Heavy Armor -->
+		<gear grade="A" minLevel="61" rhand="2504" head="2419" chest="2383" gloves="5774" feet="5786" shots="1466" /> <!-- Meteor Shower, Majestic Circlet, Majestic Plate Armor, Majestic Gauntlets - Heavy Armor, Majestic Boots - Heavy Armor -->
 		<gear grade="S" minLevel="76" rhand="165" head="6378" chest="6373" legs="6374" gloves="6375" feet="6376" shots="1467" /> <!-- Yablonski's Hammer, Imperial Crusader Helmet, Imperial Crusader Breastplate, Imperial Crusader Gaiters, Imperial Crusader Gauntlets, Imperial Crusader Boots -->
 	</phantom>
 	<!-- Shpilka: охотник, Dwarf Fighter, Scavenger, Bounty Hunter, Fortune Seeker -->
@@ -862,7 +862,7 @@
 		<gear grade="D" minLevel="20" rhand="156" head="47" chest="58" legs="59" shots="1463" /> <!-- Hand Axe, Helmet, Mithril Breastplate, Mithril Gaiters -->
 		<gear grade="C" minLevel="40" rhand="173" head="2413" chest="354" legs="381" shots="1464" /> <!-- Skull Graver, Chain Hood, Chain Mail Shirt, Chain Gaiters -->
 		<gear grade="B" minLevel="52" rhand="91" head="2416" chest="358" legs="2380" gloves="5718" feet="5734" shots="1465" /> <!-- Heavy War Axe, Blue Wolf Helmet, Blue Wolf Breastplate, Blue Wolf Gaiters, Blue Wolf Gloves - Heavy Armor, Blue Wolf Boots - Heavy Armor -->
-		<gear grade="A" minLevel="61" rhand="8763" head="2418" chest="374" gloves="5771" feet="5783" shots="1466" /> <!-- Elrokian Trap, Helm of Nightmare, Armor of Nightmare, Gauntlets of Nightmare - Heavy Armor, Boots of Nightmare - Heavy Armor -->
+		<gear grade="A" minLevel="61" rhand="2504" head="2418" chest="374" gloves="5771" feet="5783" shots="1466" /> <!-- Meteor Shower, Helm of Nightmare, Armor of Nightmare, Gauntlets of Nightmare - Heavy Armor, Boots of Nightmare - Heavy Armor -->
 		<gear grade="S" minLevel="76" rhand="165" head="6378" chest="6373" legs="6374" gloves="6375" feet="6376" shots="1467" /> <!-- Yablonski's Hammer, Imperial Crusader Helmet, Imperial Crusader Breastplate, Imperial Crusader Gaiters, Imperial Crusader Gauntlets, Imperial Crusader Boots -->
 	</phantom>
 	<!-- Sundukov: охотник, Dwarf Fighter, Scavenger, Bounty Hunter, Fortune Seeker -->
@@ -871,7 +871,7 @@
 		<gear grade="D" minLevel="20" rhand="167" head="47" chest="58" legs="59" shots="1463" /> <!-- Scalpel, Helmet, Mithril Breastplate, Mithril Gaiters -->
 		<gear grade="C" minLevel="40" rhand="161" head="2413" chest="354" legs="381" shots="1464" /> <!-- Silver Axe, Chain Hood, Chain Mail Shirt, Chain Gaiters -->
 		<gear grade="B" minLevel="52" rhand="91" head="2416" chest="358" legs="2380" gloves="5718" feet="5734" shots="1465" /> <!-- Heavy War Axe, Blue Wolf Helmet, Blue Wolf Breastplate, Blue Wolf Gaiters, Blue Wolf Gloves - Heavy Armor, Blue Wolf Boots - Heavy Armor -->
-		<gear grade="A" minLevel="61" rhand="8763" head="2418" chest="374" gloves="5771" feet="5783" shots="1466" /> <!-- Elrokian Trap, Helm of Nightmare, Armor of Nightmare, Gauntlets of Nightmare - Heavy Armor, Boots of Nightmare - Heavy Armor -->
+		<gear grade="A" minLevel="61" rhand="2504" head="2418" chest="374" gloves="5771" feet="5783" shots="1466" /> <!-- Meteor Shower, Helm of Nightmare, Armor of Nightmare, Gauntlets of Nightmare - Heavy Armor, Boots of Nightmare - Heavy Armor -->
 		<gear grade="S" minLevel="76" rhand="165" head="6378" chest="6373" legs="6374" gloves="6375" feet="6376" shots="1467" /> <!-- Yablonski's Hammer, Imperial Crusader Helmet, Imperial Crusader Breastplate, Imperial Crusader Gaiters, Imperial Crusader Gauntlets, Imperial Crusader Boots -->
 	</phantom>
 	<!-- Inzhener: охотник, Dwarf Fighter, Artisan, Warsmith, Maestro -->
@@ -879,8 +879,8 @@
 		<gear grade="NONE" minLevel="1" rhand="2370" chest="1146" legs="1147" shots="1835" /> <!-- Guild Member's Club, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="166" head="47" chest="58" legs="59" shots="1463" /> <!-- Heavy Mace, Helmet, Mithril Breastplate, Mithril Gaiters -->
 		<gear grade="C" minLevel="40" rhand="89" head="2413" chest="354" legs="381" shots="1464" /> <!-- Big Hammer, Chain Hood, Chain Mail Shirt, Chain Gaiters -->
-		<gear grade="B" minLevel="52" rhand="163" head="2416" chest="358" legs="2380" gloves="5718" feet="5734" shots="1465" /> <!-- _, Blue Wolf Helmet, Blue Wolf Breastplate, Blue Wolf Gaiters, Blue Wolf Gloves - Heavy Armor, Blue Wolf Boots - Heavy Armor -->
-		<gear grade="A" minLevel="61" rhand="8763" head="2418" chest="374" gloves="5771" feet="5783" shots="1466" /> <!-- Elrokian Trap, Helm of Nightmare, Armor of Nightmare, Gauntlets of Nightmare - Heavy Armor, Boots of Nightmare - Heavy Armor -->
+		<gear grade="B" minLevel="52" rhand="91" head="2416" chest="358" legs="2380" gloves="5718" feet="5734" shots="1465" /> <!-- Heavy War Axe, Blue Wolf Helmet, Blue Wolf Breastplate, Blue Wolf Gaiters, Blue Wolf Gloves - Heavy Armor, Blue Wolf Boots - Heavy Armor -->
+		<gear grade="A" minLevel="61" rhand="2504" head="2418" chest="374" gloves="5771" feet="5783" shots="1466" /> <!-- Meteor Shower, Helm of Nightmare, Armor of Nightmare, Gauntlets of Nightmare - Heavy Armor, Boots of Nightmare - Heavy Armor -->
 		<gear grade="S" minLevel="76" rhand="165" head="6378" chest="6373" legs="6374" gloves="6375" feet="6376" shots="1467" /> <!-- Yablonski's Hammer, Imperial Crusader Helmet, Imperial Crusader Breastplate, Imperial Crusader Gaiters, Imperial Crusader Gauntlets, Imperial Crusader Boots -->
 	</phantom>
 	<!-- Zaklepka: охотник, Dwarf Fighter, Artisan, Warsmith, Maestro -->
@@ -888,8 +888,8 @@
 		<gear grade="NONE" minLevel="1" rhand="2370" chest="1146" legs="1147" shots="1835" /> <!-- Guild Member's Club, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="166" head="47" chest="58" legs="59" shots="1463" /> <!-- Heavy Mace, Helmet, Mithril Breastplate, Mithril Gaiters -->
 		<gear grade="C" minLevel="40" rhand="89" head="2414" chest="356" shots="1464" /> <!-- Big Hammer, Full Plate Helmet, Full Plate Armor -->
-		<gear grade="B" minLevel="52" rhand="163" head="2416" chest="358" legs="2380" gloves="5718" feet="5734" shots="1465" /> <!-- _, Blue Wolf Helmet, Blue Wolf Breastplate, Blue Wolf Gaiters, Blue Wolf Gloves - Heavy Armor, Blue Wolf Boots - Heavy Armor -->
-		<gear grade="A" minLevel="61" rhand="8763" head="2418" chest="374" gloves="5771" feet="5783" shots="1466" /> <!-- Elrokian Trap, Helm of Nightmare, Armor of Nightmare, Gauntlets of Nightmare - Heavy Armor, Boots of Nightmare - Heavy Armor -->
+		<gear grade="B" minLevel="52" rhand="91" head="2416" chest="358" legs="2380" gloves="5718" feet="5734" shots="1465" /> <!-- Heavy War Axe, Blue Wolf Helmet, Blue Wolf Breastplate, Blue Wolf Gaiters, Blue Wolf Gloves - Heavy Armor, Blue Wolf Boots - Heavy Armor -->
+		<gear grade="A" minLevel="61" rhand="2504" head="2418" chest="374" gloves="5771" feet="5783" shots="1466" /> <!-- Meteor Shower, Helm of Nightmare, Armor of Nightmare, Gauntlets of Nightmare - Heavy Armor, Boots of Nightmare - Heavy Armor -->
 		<gear grade="S" minLevel="76" rhand="165" head="6378" chest="6373" legs="6374" gloves="6375" feet="6376" shots="1467" /> <!-- Yablonski's Hammer, Imperial Crusader Helmet, Imperial Crusader Breastplate, Imperial Crusader Gaiters, Imperial Crusader Gauntlets, Imperial Crusader Boots -->
 	</phantom>
 	<!-- Gornyak: охотник, Dwarf Fighter, Artisan, Warsmith, Maestro -->
@@ -898,7 +898,7 @@
 		<gear grade="D" minLevel="20" rhand="167" head="47" chest="58" legs="59" shots="1463" /> <!-- Scalpel, Helmet, Mithril Breastplate, Mithril Gaiters -->
 		<gear grade="C" minLevel="40" rhand="173" head="2413" chest="354" legs="381" shots="1464" /> <!-- Skull Graver, Chain Hood, Chain Mail Shirt, Chain Gaiters -->
 		<gear grade="B" minLevel="52" rhand="91" head="2416" chest="358" legs="2380" gloves="5718" feet="5734" shots="1465" /> <!-- Heavy War Axe, Blue Wolf Helmet, Blue Wolf Breastplate, Blue Wolf Gaiters, Blue Wolf Gloves - Heavy Armor, Blue Wolf Boots - Heavy Armor -->
-		<gear grade="A" minLevel="61" rhand="8763" head="2418" chest="374" gloves="5771" feet="5783" shots="1466" /> <!-- Elrokian Trap, Helm of Nightmare, Armor of Nightmare, Gauntlets of Nightmare - Heavy Armor, Boots of Nightmare - Heavy Armor -->
+		<gear grade="A" minLevel="61" rhand="2504" head="2418" chest="374" gloves="5771" feet="5783" shots="1466" /> <!-- Meteor Shower, Helm of Nightmare, Armor of Nightmare, Gauntlets of Nightmare - Heavy Armor, Boots of Nightmare - Heavy Armor -->
 		<gear grade="S" minLevel="76" rhand="165" head="6378" chest="6373" legs="6374" gloves="6375" feet="6376" shots="1467" /> <!-- Yablonski's Hammer, Imperial Crusader Helmet, Imperial Crusader Breastplate, Imperial Crusader Gaiters, Imperial Crusader Gauntlets, Imperial Crusader Boots -->
 	</phantom>
 	<!-- Plavka: охотник, Dwarf Fighter, Artisan, Warsmith, Maestro -->
@@ -906,8 +906,8 @@
 		<gear grade="NONE" minLevel="1" rhand="2370" chest="1146" legs="1147" shots="1835" /> <!-- Guild Member's Club, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="166" head="2411" chest="352" legs="2378" shots="1463" /> <!-- Heavy Mace, Brigandine Helmet, Brigandine Tunic, Brigandine Gaiters -->
 		<gear grade="C" minLevel="40" rhand="173" head="2413" chest="354" legs="381" shots="1464" /> <!-- Skull Graver, Chain Hood, Chain Mail Shirt, Chain Gaiters -->
-		<gear grade="B" minLevel="52" rhand="163" head="2417" chest="2381" gloves="5722" feet="5738" shots="1465" /> <!-- _, Doom Helmet, Doom Plate Armor, Doom Gloves - Heavy Armor, Doom Boots - Heavy Armor -->
-		<gear grade="A" minLevel="61" rhand="8763" head="2419" chest="2383" gloves="5774" feet="5786" shots="1466" /> <!-- Elrokian Trap, Majestic Circlet, Majestic Plate Armor, Majestic Gauntlets - Heavy Armor, Majestic Boots - Heavy Armor -->
+		<gear grade="B" minLevel="52" rhand="91" head="2417" chest="2381" gloves="5722" feet="5738" shots="1465" /> <!-- Heavy War Axe, Doom Helmet, Doom Plate Armor, Doom Gloves - Heavy Armor, Doom Boots - Heavy Armor -->
+		<gear grade="A" minLevel="61" rhand="2504" head="2419" chest="2383" gloves="5774" feet="5786" shots="1466" /> <!-- Meteor Shower, Majestic Circlet, Majestic Plate Armor, Majestic Gauntlets - Heavy Armor, Majestic Boots - Heavy Armor -->
 		<gear grade="S" minLevel="76" rhand="165" head="6378" chest="6373" legs="6374" gloves="6375" feet="6376" shots="1467" /> <!-- Yablonski's Hammer, Imperial Crusader Helmet, Imperial Crusader Breastplate, Imperial Crusader Gaiters, Imperial Crusader Gauntlets, Imperial Crusader Boots -->
 	</phantom>
 	<!-- Yarost: охотник, Human Fighter, Warrior, Warlord, Dreadnought -->
@@ -1915,7 +1915,7 @@
 		<gear grade="D" minLevel="20" rhand="167" head="2411" chest="352" legs="2378" shots="1463" /> <!-- Scalpel, Brigandine Helmet, Brigandine Tunic, Brigandine Gaiters -->
 		<gear grade="C" minLevel="40" rhand="173" head="517" chest="60" shots="1464" /> <!-- Skull Graver, Composite Helmet, Composite Armor -->
 		<gear grade="B" minLevel="52" rhand="91" head="2415" chest="2376" legs="2379" gloves="5714" feet="5730" shots="1465" /> <!-- Heavy War Axe, Avadon Circlet, Avadon Breastplate, Avadon Gaiters, Avadon Gloves - Heavy Armor, Avadon Boots - Heavy Armor -->
-		<gear grade="A" minLevel="61" rhand="8763" head="547" chest="2382" gloves="5768" feet="5780" shots="1466" /> <!-- Elrokian Trap, Tallum Helm, Tallum Plate Armor, Tallum Gloves - Heavy Armor, Tallum Boots - Heavy Armor -->
+		<gear grade="A" minLevel="61" rhand="2504" head="547" chest="2382" gloves="5768" feet="5780" shots="1466" /> <!-- Meteor Shower, Tallum Helm, Tallum Plate Armor, Tallum Gloves - Heavy Armor, Tallum Boots - Heavy Armor -->
 		<gear grade="S" minLevel="76" rhand="165" head="6378" chest="6373" legs="6374" gloves="6375" feet="6376" shots="1467" /> <!-- Yablonski's Hammer, Imperial Crusader Helmet, Imperial Crusader Breastplate, Imperial Crusader Gaiters, Imperial Crusader Gauntlets, Imperial Crusader Boots -->
 	</phantom>
 	<!-- Kopeika: охотник, Dwarf Fighter, Scavenger, Bounty Hunter, Fortune Seeker -->
@@ -1924,7 +1924,7 @@
 		<gear grade="D" minLevel="20" rhand="156" head="47" chest="58" legs="59" shots="1463" /> <!-- Hand Axe, Helmet, Mithril Breastplate, Mithril Gaiters -->
 		<gear grade="C" minLevel="40" rhand="89" head="2413" chest="354" legs="381" shots="1464" /> <!-- Big Hammer, Chain Hood, Chain Mail Shirt, Chain Gaiters -->
 		<gear grade="B" minLevel="52" rhand="91" head="2416" chest="358" legs="2380" gloves="5718" feet="5734" shots="1465" /> <!-- Heavy War Axe, Blue Wolf Helmet, Blue Wolf Breastplate, Blue Wolf Gaiters, Blue Wolf Gloves - Heavy Armor, Blue Wolf Boots - Heavy Armor -->
-		<gear grade="A" minLevel="61" rhand="8763" head="2418" chest="374" gloves="5771" feet="5783" shots="1466" /> <!-- Elrokian Trap, Helm of Nightmare, Armor of Nightmare, Gauntlets of Nightmare - Heavy Armor, Boots of Nightmare - Heavy Armor -->
+		<gear grade="A" minLevel="61" rhand="2504" head="2418" chest="374" gloves="5771" feet="5783" shots="1466" /> <!-- Meteor Shower, Helm of Nightmare, Armor of Nightmare, Gauntlets of Nightmare - Heavy Armor, Boots of Nightmare - Heavy Armor -->
 		<gear grade="S" minLevel="76" rhand="165" head="6378" chest="6373" legs="6374" gloves="6375" feet="6376" shots="1467" /> <!-- Yablonski's Hammer, Imperial Crusader Helmet, Imperial Crusader Breastplate, Imperial Crusader Gaiters, Imperial Crusader Gauntlets, Imperial Crusader Boots -->
 	</phantom>
 	<!-- Schetovod: охотник, Dwarf Fighter, Scavenger, Bounty Hunter, Fortune Seeker -->
@@ -1933,7 +1933,7 @@
 		<gear grade="D" minLevel="20" rhand="167" head="2411" chest="352" legs="2378" shots="1463" /> <!-- Scalpel, Brigandine Helmet, Brigandine Tunic, Brigandine Gaiters -->
 		<gear grade="C" minLevel="40" rhand="161" head="2414" chest="356" shots="1464" /> <!-- Silver Axe, Full Plate Helmet, Full Plate Armor -->
 		<gear grade="B" minLevel="52" rhand="91" head="2415" chest="2376" legs="2379" gloves="5714" feet="5730" shots="1465" /> <!-- Heavy War Axe, Avadon Circlet, Avadon Breastplate, Avadon Gaiters, Avadon Gloves - Heavy Armor, Avadon Boots - Heavy Armor -->
-		<gear grade="A" minLevel="61" rhand="8763" head="547" chest="2382" gloves="5768" feet="5780" shots="1466" /> <!-- Elrokian Trap, Tallum Helm, Tallum Plate Armor, Tallum Gloves - Heavy Armor, Tallum Boots - Heavy Armor -->
+		<gear grade="A" minLevel="61" rhand="2504" head="547" chest="2382" gloves="5768" feet="5780" shots="1466" /> <!-- Meteor Shower, Tallum Helm, Tallum Plate Armor, Tallum Gloves - Heavy Armor, Tallum Boots - Heavy Armor -->
 		<gear grade="S" minLevel="76" rhand="165" head="6378" chest="6373" legs="6374" gloves="6375" feet="6376" shots="1467" /> <!-- Yablonski's Hammer, Imperial Crusader Helmet, Imperial Crusader Breastplate, Imperial Crusader Gaiters, Imperial Crusader Gauntlets, Imperial Crusader Boots -->
 	</phantom>
 	<!-- Okalina: охотник, Dwarf Fighter, Artisan, Warsmith, Maestro -->
@@ -1942,7 +1942,7 @@
 		<gear grade="D" minLevel="20" rhand="167" head="2411" chest="352" legs="2378" shots="1463" /> <!-- Scalpel, Brigandine Helmet, Brigandine Tunic, Brigandine Gaiters -->
 		<gear grade="C" minLevel="40" rhand="161" head="517" chest="60" shots="1464" /> <!-- Silver Axe, Composite Helmet, Composite Armor -->
 		<gear grade="B" minLevel="52" rhand="91" head="2415" chest="2376" legs="2379" gloves="5714" feet="5730" shots="1465" /> <!-- Heavy War Axe, Avadon Circlet, Avadon Breastplate, Avadon Gaiters, Avadon Gloves - Heavy Armor, Avadon Boots - Heavy Armor -->
-		<gear grade="A" minLevel="61" rhand="8763" head="547" chest="2382" gloves="5768" feet="5780" shots="1466" /> <!-- Elrokian Trap, Tallum Helm, Tallum Plate Armor, Tallum Gloves - Heavy Armor, Tallum Boots - Heavy Armor -->
+		<gear grade="A" minLevel="61" rhand="2504" head="547" chest="2382" gloves="5768" feet="5780" shots="1466" /> <!-- Meteor Shower, Tallum Helm, Tallum Plate Armor, Tallum Gloves - Heavy Armor, Tallum Boots - Heavy Armor -->
 		<gear grade="S" minLevel="76" rhand="165" head="6378" chest="6373" legs="6374" gloves="6375" feet="6376" shots="1467" /> <!-- Yablonski's Hammer, Imperial Crusader Helmet, Imperial Crusader Breastplate, Imperial Crusader Gaiters, Imperial Crusader Gauntlets, Imperial Crusader Boots -->
 	</phantom>
 	<!-- Gorn: охотник, Dwarf Fighter, Artisan, Warsmith, Maestro -->
@@ -1950,8 +1950,8 @@
 		<gear grade="NONE" minLevel="1" rhand="2370" chest="1146" legs="1147" shots="1835" /> <!-- Guild Member's Club, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="168" head="47" chest="58" legs="59" shots="1463" /> <!-- Work Hammer, Helmet, Mithril Breastplate, Mithril Gaiters -->
 		<gear grade="C" minLevel="40" rhand="160" head="2413" chest="354" legs="381" shots="1464" /> <!-- Battle Axe, Chain Hood, Chain Mail Shirt, Chain Gaiters -->
-		<gear grade="B" minLevel="52" rhand="163" head="503" chest="357" legs="383" gloves="5710" feet="5726" shots="1465" /> <!-- _, Zubei's Helmet, Zubei's Breastplate, Zubei's Gaiters, Zubei's Gauntlets - Heavy Armor, Zubei's Boots - Heavy Armor -->
-		<gear grade="A" minLevel="61" rhand="8763" head="512" chest="365" legs="388" gloves="5765" feet="5777" shots="1466" /> <!-- Elrokian Trap, Dark Crystal Helmet, Dark Crystal Breastplate, Dark Crystal Gaiters, Dark Crystal Gloves - Heavy Armor, Dark Crystal Boots - Heavy Armor -->
+		<gear grade="B" minLevel="52" rhand="91" head="503" chest="357" legs="383" gloves="5710" feet="5726" shots="1465" /> <!-- Heavy War Axe, Zubei's Helmet, Zubei's Breastplate, Zubei's Gaiters, Zubei's Gauntlets - Heavy Armor, Zubei's Boots - Heavy Armor -->
+		<gear grade="A" minLevel="61" rhand="2504" head="512" chest="365" legs="388" gloves="5765" feet="5777" shots="1466" /> <!-- Meteor Shower, Dark Crystal Helmet, Dark Crystal Breastplate, Dark Crystal Gaiters, Dark Crystal Gloves - Heavy Armor, Dark Crystal Boots - Heavy Armor -->
 		<gear grade="S" minLevel="76" rhand="165" head="6378" chest="6373" legs="6374" gloves="6375" feet="6376" shots="1467" /> <!-- Yablonski's Hammer, Imperial Crusader Helmet, Imperial Crusader Breastplate, Imperial Crusader Gaiters, Imperial Crusader Gauntlets, Imperial Crusader Boots -->
 	</phantom>
 	<!-- Slesar: охотник, Dwarf Fighter, Artisan, Warsmith, Maestro -->
@@ -1959,8 +1959,8 @@
 		<gear grade="NONE" minLevel="1" rhand="2370" chest="1146" legs="1147" shots="1835" /> <!-- Guild Member's Club, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="166" head="47" chest="58" legs="59" shots="1463" /> <!-- Heavy Mace, Helmet, Mithril Breastplate, Mithril Gaiters -->
 		<gear grade="C" minLevel="40" rhand="160" head="2414" chest="356" shots="1464" /> <!-- Battle Axe, Full Plate Helmet, Full Plate Armor -->
-		<gear grade="B" minLevel="52" rhand="163" head="2416" chest="358" legs="2380" gloves="5718" feet="5734" shots="1465" /> <!-- _, Blue Wolf Helmet, Blue Wolf Breastplate, Blue Wolf Gaiters, Blue Wolf Gloves - Heavy Armor, Blue Wolf Boots - Heavy Armor -->
-		<gear grade="A" minLevel="61" rhand="8763" head="2418" chest="374" gloves="5771" feet="5783" shots="1466" /> <!-- Elrokian Trap, Helm of Nightmare, Armor of Nightmare, Gauntlets of Nightmare - Heavy Armor, Boots of Nightmare - Heavy Armor -->
+		<gear grade="B" minLevel="52" rhand="91" head="2416" chest="358" legs="2380" gloves="5718" feet="5734" shots="1465" /> <!-- Heavy War Axe, Blue Wolf Helmet, Blue Wolf Breastplate, Blue Wolf Gaiters, Blue Wolf Gloves - Heavy Armor, Blue Wolf Boots - Heavy Armor -->
+		<gear grade="A" minLevel="61" rhand="2504" head="2418" chest="374" gloves="5771" feet="5783" shots="1466" /> <!-- Meteor Shower, Helm of Nightmare, Armor of Nightmare, Gauntlets of Nightmare - Heavy Armor, Boots of Nightmare - Heavy Armor -->
 		<gear grade="S" minLevel="76" rhand="165" head="6378" chest="6373" legs="6374" gloves="6375" feet="6376" shots="1467" /> <!-- Yablonski's Hammer, Imperial Crusader Helmet, Imperial Crusader Breastplate, Imperial Crusader Gaiters, Imperial Crusader Gauntlets, Imperial Crusader Boots -->
 	</phantom>
 	<!-- Otshelnik: охотник, Orc Fighter, Orc Raider, Destroyer, Titan; ветеран, приходит 80-м -->
@@ -2026,7 +2026,7 @@
 		<gear grade="A" minLevel="61" rhand="288" head="512" chest="2385" legs="2389" gloves="5766" feet="5778" shots="1466" /> <!-- Carnage Bow, Dark Crystal Helmet, Dark Crystal Leather Armor, Dark Crystal Leggings, Dark Crystal Gloves - Light Armor, Dark Crystal Boots - Light Armor -->
 		<gear grade="S" minLevel="76" rhand="290" head="6382" chest="6379" gloves="6380" feet="6381" shots="1467" /> <!-- The Bow, Draconic Leather Helmet, Draconic Leather Armor, Draconic Leather Gloves, Draconic Leather Boots -->
 	</phantom>
-	<!-- Thanatos: Танатос, единственный ПК сервера; Orc Fighter, Monk, Tyrant, Grand Khavatari, всегда 76-й -->
+	<!-- Thanatos: Танатос, единственный ПК сервера; Orc Fighter, Monk, Tyrant, Grand Khavatari, с 76-го и дальше вместе с миром -->
 	<phantom name="Thanatos" kind="reaper" role="DAMAGE" female="false" face="2" hairStyle="1" hairColor="2" classes="44,47,48,114" x="-45264" y="-112512" z="-240">
 		<gear grade="S" minLevel="76" rhand="6602" head="6382" chest="6379" gloves="6380" feet="6381" neck="920" ear="858" ring="889" shirt="491" shots="1467" /> <!-- Demon Splinter - Focus, Draconic Leather Helmet, Draconic Leather Armor, Draconic Leather Gloves, Draconic Leather Boots, Tateossian Necklace, Tateossian Earring, Tateossian Ring, Tattoo of Absolute -->
 		<body kit="dual" classes="2,88" rhand="6580" head="6378" chest="6373" legs="6374" gloves="6375" feet="6376" neck="920" ear="858" ring="889" shirt="491" shots="1467" /> <!-- Gladiator, Duelist: Tallum Blade*Dark Legion's Edge, Imperial Crusader Helmet, Imperial Crusader Breastplate, Imperial Crusader Gaiters, Imperial Crusader Gauntlets, Imperial Crusader Boots, Tateossian Necklace, Tateossian Earring, Tateossian Ring, Tattoo of Absolute -->

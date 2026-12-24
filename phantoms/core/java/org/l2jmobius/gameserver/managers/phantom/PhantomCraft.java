@@ -81,20 +81,8 @@ final class PhantomCraft
 			return false;
 		}
 		final int level = createItemLevel(player);
-
-		// Кандидаты — гномьи рецепты двух верхних ярусов по Create Item: старьё никому не нужно.
-		final List<RecipeList> candidates = new ArrayList<>();
-		for (RecipeList recipe : dwarvenRecipes())
-		{
-			final int recipeLevel = recipeLevel(recipe);
-			if ((recipeLevel <= level) && (recipeLevel >= (level - 1)))
-			{
-				candidates.add(recipe);
-			}
-		}
-		// Дорогие товары первыми: на них больше плата за работу.
-		candidates.sort((a, b) -> Long.compare(productPrice(b), productPrice(a)));
-		final int limit = Math.min(PhantomHuntersConfig.HUNTER_CRAFT_RECIPES, candidates.size());
+		final List<RecipeList> candidates = offered(level);
+		final int limit = candidates.size();
 		if (limit == 0)
 		{
 			return false;
@@ -105,8 +93,7 @@ final class PhantomCraft
 		{
 			final RecipeList recipe = candidates.get(i);
 			learn(player, recipe);
-			final long fee = Math.max(MIN_FEE, (productPrice(recipe) * PhantomHuntersConfig.HUNTER_CRAFT_FEE_PERCENT) / 100);
-			addWorkshopItem(player, recipe, fee);
+			addWorkshopItem(player, recipe, fee(recipe));
 		}
 
 		String title = PhantomSpeech.line(TITLES[Rnd.get(TITLES.length)]);
@@ -123,6 +110,33 @@ final class PhantomCraft
 
 		LOGGER.info(PhantomCraft.class.getSimpleName() + ": " + player.getName() + " opens the workshop; " + limit + " recipes; Create Item " + level + ".");
 		return true;
+	}
+
+	/** Что выставит мастерская: гномьи рецепты двух верхних ярусов по Create Item (старьё никому не нужно), дорогие товары первыми — на них больше плата за работу. */
+	private static List<RecipeList> offered(int level)
+	{
+		final List<RecipeList> candidates = new ArrayList<>();
+		for (RecipeList recipe : dwarvenRecipes())
+		{
+			final int recipeLevel = recipeLevel(recipe);
+			if ((recipeLevel <= level) && (recipeLevel >= (level - 1)))
+			{
+				candidates.add(recipe);
+			}
+		}
+		candidates.sort((a, b) -> Long.compare(productPrice(b), productPrice(a)));
+		return candidates.subList(0, Math.max(0, Math.min(PhantomHuntersConfig.HUNTER_CRAFT_RECIPES, candidates.size())));
+	}
+
+	private static long fee(RecipeList recipe)
+	{
+		return Math.max(MIN_FEE, (productPrice(recipe) * PhantomHuntersConfig.HUNTER_CRAFT_FEE_PERCENT) / 100);
+	}
+
+	/** Средняя плата за одну работу в его мастерской: по ней решает, лететь ли на рынок ({@link PhantomStoreTrip}). */
+	static long averageFee(Player player)
+	{
+		return (long) offered(createItemLevel(player)).stream().mapToLong(PhantomCraft::fee).average().orElse(0);
 	}
 
 	/**

@@ -23,7 +23,9 @@ import org.l2jmobius.gameserver.mechanics.skill.Skill;
  * <ul>
  * <li>танк в пати держит агро — моба, который бьёт товарища, перетягивает Aggression (28) или Aura of Hate (18);</li>
  * <li>лучник и маг держат дистанцию — моб бьёт вплотную, а сам быстрее моба: отбежать на {@value #KITE_DISTANCE} и бить с расстояния (с медленным не бегать — догонит);</li>
- * <li>маг держит ману — садится отдыхать раньше воинов (порог — в {@code PhantomHunterManager.rest}).</li>
+ * <li>маг держит ману — садится отдыхать раньше воинов (порог — в {@code PhantomHunterManager.rest});</li>
+ * <li>Soul Breaker копит души и ставит метку ({@link PhantomSouls}); за ключами — отход мага от пачки ({@link PhantomMageRetreat}) и удары по площади
+ * ({@link PhantomAreaSkills}).</li>
  * </ul>
  */
 final class PhantomTactics
@@ -40,6 +42,8 @@ final class PhantomTactics
 	private static final int THREAT_RANGE = 400;
 	/** Отбежать на столько; сам быстрее моба хотя бы на столько — иначе догонит. */
 	private static final int KITE_DISTANCE = 400;
+	/** Нанятый напарник сохраняет дистанцию поддержки и доступный проход к лидеру. */
+	private static final int PARTY_KITE_RANGE = 600;
 	private static final int KITE_SPEED_EDGE = 15;
 	/** Бьёт вплотную — ближе этого (соперник на дуэли, {@link #kiteFrom}). */
 	private static final int MELEE_RANGE = 150;
@@ -63,9 +67,15 @@ final class PhantomTactics
 	 */
 	static boolean tick(Player player, PhantomTemplate template, long now)
 	{
-		if ((template == null) || player.isDead() || player.isCastingNow() || player.isSitting())
+		if ((template == null) || player.isDead() || player.isSitting())
 		{
 			return false;
+		}
+		// Очередь автобоя меняется и посреди каста; отход с ключом каст может бросить.
+		PhantomAreaSkills.tick(player);
+		if (player.isCastingNow())
+		{
+			return (template.getRole() != PhantomTemplate.Role.TANK) && PhantomMageRetreat.applies(player) && PhantomMageRetreat.act(player, now);
 		}
 		// Спойлер (HunterSpoil): спойл цели и свип своего трупа — раньше прочей тактики.
 		if (PhantomSpoil.tick(player, now))
@@ -76,7 +86,7 @@ final class PhantomTactics
 		{
 			return taunt(player, now);
 		}
-		return kite(player, now);
+		return kite(player, now) || PhantomSouls.tick(player, now);
 	}
 
 	/**
@@ -126,12 +136,19 @@ final class PhantomTactics
 			return false;
 		}
 		final var party = tank.getParty();
-		final Skill skill = usable(tank, PhantomCompat.professionSkillId(tank, AGGRESSION));
-		if ((party == null) || (skill == null) || (skill.getCastRange() <= 0))
+		final Skill aggression = usable(tank, PhantomCompat.professionSkillId(tank, AGGRESSION));
+		// В Essence Божественный Храмовник провоцирует врагов Приманкой (87824 → 87825).
+		final Skill skill = aggression != null ? aggression : usable(tank, 87824);
+		if ((party == null) || (skill == null))
 		{
 			return false;
 		}
-		final int castRange = skill.getCastRange();
+		final boolean decoy = skill.getId() == 87824;
+		final int castRange = decoy ? 300 : skill.getCastRange();
+		if (castRange <= 0)
+		{
+			return false;
+		}
 		for (Monster monster : World.getVisibleObjectsInRange(tank, Monster.class, castRange))
 		{
 			if (monster.isAlikeDead() || monster.isFakePlayer() || monster.isRaid() || (monster.getInstanceId() != tank.getInstanceId()) ||
@@ -143,7 +160,7 @@ final class PhantomTactics
 				continue;
 			}
 			final var previousTarget = tank.getTarget();
-			tank.setTarget(monster);
+			tank.setTarget(decoy ? tank : monster);
 			if (PhantomCompat.useMagic(tank, skill, false, false))
 			{
 				note(tank, "pulls " + monster.getName() + " off " + victim.getName() + " (" + skill.getName() + ")", now);
@@ -159,6 +176,10 @@ final class PhantomTactics
 	 */
 	private static boolean kite(Player player, long now)
 	{
+		if (PhantomMageRetreat.applies(player))
+		{
+			return PhantomMageRetreat.act(player, now);
+		}
 		// Когда отходить, пешка могла перенять у живого ({@link PhantomStyle}).
 		if (!PhantomStyle.retreats(player, ranged(player)))
 		{
@@ -169,11 +190,15 @@ final class PhantomTactics
 	}
 
 	/**
-	 * Лучник или маг на дуэли ({@link PhantomDuel}): соперник-воин бьёт вплотную, а сам быстрее — отбежать.
-	 * @return {@code true} — отбегает
+	 * Лучник или маг на дуэли ({@link PhantomDuel}) и на стадионе: соперник-воин бьёт вплотную, а сам быстрее — отбежать. Soul Breaker здесь же ставит метку.
+	 * @return {@code true} — занят
 	 */
 	static boolean kiteFrom(Player player, Creature attacker, long now)
 	{
+		if (PhantomSouls.mark(player, attacker, now))
+		{
+			return true;
+		}
 		if ((!isBow(player) && !PhantomHunterOutfit.isCaster(player)) || (player.calculateDistance2D(attacker) > MELEE_RANGE))
 		{
 			return false;
@@ -230,12 +255,33 @@ final class PhantomTactics
 		{
 			return false;
 		}
+		if (!onLeash(player, x, y, z))
+		{
+			return false;
+		}
+		backOff(player, new Location(x, y, z), now);
+		note(player, "keeps distance from " + attacker.getName() + " (" + (int) player.getRunSpeed() + " vs " + (int) attacker.getRunSpeed() + ")", now);
+		return true;
+	}
+
+	/**
+	 * Напарник по профессии отходит не дальше {@value #PARTY_KITE_RANGE} от того, за кем ходит, и только туда, откуда к нему есть проход. Остальных это не держит.
+	 * @return в эту точку отходить можно
+	 */
+	static boolean onLeash(Player player, int x, int y, int z)
+	{
+		final Player leader = PhantomCompanionManager.getInstance().professionAnchor(player);
+		return (leader == null) || ((Math.hypot(x - leader.getX(), y - leader.getY()) <= PARTY_KITE_RANGE) && (Math.abs(z - leader.getZ()) <= 150)
+			&& PhantomCompat.canMoveToTarget(GeoEngine.getInstance(), leader.getX(), leader.getY(), leader.getZ(), x, y, z, player.getInstanceId()));
+	}
+
+	/** Отойти в точку; {@link #kiting} знает, что пешка в пути. */
+	static void backOff(Player player, Location to, long now)
+	{
 		LAST_KITE.put(player.getObjectId(), now);
 		player.abortAttack();
 		player.setRunning();
-		player.getAI().setIntentionMoveTo(new Location(x, y, z));
-		note(player, "keeps distance from " + attacker.getName() + " (" + (int) player.getRunSpeed() + " vs " + (int) attacker.getRunSpeed() + ")", now);
-		return true;
+		player.getAI().setIntentionMoveTo(to);
 	}
 
 	/** Бьёт издалека: лучник или маг. */
@@ -250,13 +296,14 @@ final class PhantomTactics
 		return (weapon != null) && weapon.isWeapon() && (weapon.getTemplate().getItemType() == WeaponType.BOW);
 	}
 
-	private static Skill usable(Player player, int skillId)
+	/** @return скилл, если выучен, не на откате и хватает маны */
+	static Skill usable(Player player, int skillId)
 	{
 		final Skill skill = player.getKnownSkill(skillId);
 		return (skill == null) || player.isSkillDisabled(skill) || (player.getCurrentMp() < (player.getStat().getMpConsume(skill) + player.getStat().getMpInitialConsume(skill))) ? null : skill;
 	}
 
-	private static void note(Player player, String what, long now)
+	static void note(Player player, String what, long now)
 	{
 		final Long last = LAST_NOTE.get(player.getObjectId());
 		if ((last == null) || ((now - last) >= NOTE_GAP))

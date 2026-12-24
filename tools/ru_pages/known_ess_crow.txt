@@ -1,0 +1,88 @@
+# Намеренные отступления русских страниц Essence 542 от английских (tools/ru_pages_check.py --chronicle ess_crow).
+# Строка: страница | вид | причина. «*» — любая страница. «свой текст» — страница пересказана, сверяются кнопки, подстановки, кодировка и длина.
+# У разделённого текста на месте вида — английский кусок. Строка, которой ничего не соответствует, — ошибка сверки: её убирают.
+
+* | близнец без перевода | переведена не вся хроника: страница-близнец может стоять среди английских окон того же NPC
+html/default/29025.htm | свой текст | пробуждение Баюма: коротко и по делу
+html/default/31842.htm | свой текст | выход из зала Баюма
+html/default/31842.htm | теги | в русском окне нет кнопки «Quest.»
+scripts/ai/areas/Hellbound/HellboundMessenger/34196-01.htm | свой текст | пересказ без расписания
+scripts/ai/areas/Hellbound/HellboundMessenger/34196-02.htm | свой текст | пересказ без расписания
+scripts/ai/areas/OrcBarracks/Tarba/34134-01.htm | свой текст | пересказ условий входа
+scripts/ai/areas/OrcBarracks/Tarba/34134-02.htm | свой текст | пересказ условий входа
+scripts/ai/bosses/Antharas/34241.html | свой текст | пересказ без расписания
+scripts/ai/bosses/Antharas/34241-NO_ANTHARAS.html | свой текст | пересказ без расписания
+scripts/ai/bosses/Antharas/34241-TELEPORTS.html | свой текст | пересказ
+scripts/ai/bosses/Antharas/34241-WEAK.html | свой текст | пересказ
+scripts/ai/bosses/Baium/31862.html | свой текст | пересказ
+scripts/ai/bosses/Baium/31862-03.html | свой текст | пересказ
+scripts/ai/bosses/Baium/31862-04.html | свой текст | пересказ
+scripts/ai/bosses/Frintezza/31843.htm | свой текст | добавлен вопрос над кнопками
+scripts/ai/bosses/Kuka/34173.html | свой текст | пересказ
+scripts/ai/bosses/Kuka/34173-1.html | свой текст | пересказ
+scripts/ai/bosses/Kuka/34173-2.html | свой текст | пересказ
+scripts/ai/bosses/Vulcan/34445-01.htm | свой текст | пересказ
+scripts/ai/bosses/Vulcan/34445-02.htm | свой текст | пересказ
+scripts/ai/bosses/Vulcan/34445-03.htm | свой текст | пересказ
+scripts/ai/others/CastleWarehouse/warehouse-01.html | свой текст | плату за хранение окно не обещает
+scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer.html | свой текст | правила ставок пересказаны коротко
+scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer-bid1.html | свой текст | правила ставок пересказаны коротко
+scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer-bid2.html | свой текст | правила ставок пересказаны коротко
+scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer-bidInfo.html | свой текст | правила ставок пересказаны коротко
+scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer-cancelBid.html | свой текст | правила ставок пересказаны коротко
+scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-cloakNo.html | свой текст | плащ сервер даёт только за первое место
+scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-reward.html | свой текст | плащ сервер даёт только за первое место
+scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-noNoblesse.html | свой текст | пересказ
+scripts/ai/others/TeleportWithCharm/30540-01.htm | свой текст | пересказ
+scripts/instances/DreamDungeon/DreamPriestess/34304.htm | свой текст | размер группы и сброс — как на сервере
+scripts/instances/DreamDungeon/DreamPriestess/34304-02.htm | свой текст | размер группы — как на сервере
+scripts/instances/DreamDungeon/DreamPriestess/34304-noreq.htm | свой текст | размер группы — как на сервере
+scripts/instances/MonsterArena/30202-02.htm | свой текст | условия и время — как на сервере
+scripts/instances/MonsterArena/30202-05.htm | свой текст | условия и время — как на сервере
+html/guard/30284.htm | числа | в английской странице опечатка «Eva0s»
+scripts/ai/others/OlyManager/OlyManager-rank.html | числа | ступень рыцаря смерти видна по имени профессии
+scripts/events/LegendOfTheWaterTemple/34456.html | переводы строк | лишний перевод строки в конце файла
+scripts/events/LegendOfTheWaterTemple/34456.html | куски | лишний перевод строки в конце файла
+scripts/instances/WaterTemple/34463.html | переводы строк | лишний перевод строки в конце файла
+scripts/instances/WaterTemple/34463.html | куски | лишний перевод строки в конце файла
+scripts/instances/WaterTemple/34464.html | переводы строк | лишний перевод строки в конце файла
+scripts/instances/WaterTemple/34464.html | куски | лишний перевод строки в конце файла
+html/default/30469.htm | глоссарий | «no skill with the sword» — нет таланта к мечу
+html/guard/30355-1.htm | глоссарий | «basic combat skills» — основы боя
+html/teleporter/34181-5.htm | глоссарий | фраза разорвана между строками
+html/villagemaster/31269.htm | глоссарий | склад назван Гильдией Железных Врат
+scripts/ai/others/ClanHallAuctioneer/ClanHallAuctioneer-info.html | глоссарий | подписи строк окна обители без слова «обитель»
+scripts/ai/others/ClanStrongholdDevice/34156.htm | глоссарий | «clan» опущено: устройство захватывает клан
+scripts/ai/others/ClanStrongholdDevice/34156-01.htm | глоссарий | «clan» опущено: устройство захватывает клан
+scripts/ai/others/ClanStrongholdDevice/34156-02.htm | глоссарий | «clan» опущено: устройство захватывает клан
+scripts/ai/others/GameAssistant/cloaks.html | глоссарий | в английской странице обрывок «Sayha's of Protection»
+scripts/ai/others/MonumentOfHeroes/MonumentOfHeroes-heroCertificationSub.html | глоссарий | фраза разорвана между строками
+scripts/ai/others/OlyManager/OlyManager-noPoints.html | глоссарий | фраза разорвана между строками
+(разделённый текст) | <font color="LEVEL">Atk. Type:</font> | в английском окне две строки с одной подписью: вторая — стихия
+(разделённый текст) | <font color="af9878">You can buy pet items in Giran, Aden and the Bee Hive,</font> | продолжение фразы на следующей строке разное
+(разделённый текст) | Blacksmith Pinter: | у 30458 в английской странице чужое имя, NPC зовут Пойтан
+(разделённый текст) | Newbie Guide: | у 30602 в клиенте своё имя — Танаи
+(разделённый текст) | Warehouse Keeper: | в замке — Хранитель Склада
+(разделённый текст) | Buffer | раздел доски и титул NPC
+(разделённый текст) | Home | главная страница доски и начало справки
+(разделённый текст) | Hero Certification | кнопка и заголовок
+(разделённый текст) | I will help you gain incredible strength. | у 34126 вместо фразы название зоны
+(разделённый текст) | Please come back next time as a hero. | разные условия награды
+(разделённый текст) | Quest | в прежних окнах — «Задание»
+(разделённый текст) | Return | в окне управляющего замком — «Назад»
+(разделённый текст) | Bladedancer | в рейтинге Олимпиады имя из клиента, у наставников — прежний перевод
+(разделённый текст) | Bounty Hunter | в рейтинге Олимпиады имя из клиента, у наставников — прежний перевод
+(разделённый текст) | Dark Avenger | в рейтинге Олимпиады имя из клиента, у наставников — прежний перевод
+(разделённый текст) | Elemental Summoner | в рейтинге Олимпиады имя из клиента, у наставников — прежний перевод
+(разделённый текст) | Hawkeye | в рейтинге Олимпиады имя из клиента, у наставников — прежний перевод
+(разделённый текст) | Overlord | в рейтинге Олимпиады имя из клиента, у наставников — прежний перевод
+(разделённый текст) | Phantom Summoner | в рейтинге Олимпиады имя из клиента, у наставников — прежний перевод
+(разделённый текст) | Prophet | в рейтинге Олимпиады имя из клиента, у наставников — прежний перевод
+(разделённый текст) | Shillien Elder | в рейтинге Олимпиады имя из клиента, у наставников — прежний перевод
+(разделённый текст) | Sorcerer | в рейтинге Олимпиады имя из клиента, у наставников — прежний перевод
+(разделённый текст) | Spellhowler | в рейтинге Олимпиады имя из клиента, у наставников — прежний перевод
+(разделённый текст) | Sword Singer | в рейтинге Олимпиады имя из клиента, у наставников — прежний перевод
+(разделённый текст) | Temple Knight | в рейтинге Олимпиады имя из клиента, у наставников — прежний перевод
+(разделённый текст) | Treasure Hunter | в рейтинге Олимпиады имя из клиента, у наставников — прежний перевод
+(разделённый текст) | Tyrant | в рейтинге Олимпиады имя из клиента, у наставников — прежний перевод
+(разделённый текст) | Warlord | в рейтинге Олимпиады имя из клиента, у наставников — прежний перевод

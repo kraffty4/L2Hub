@@ -14,7 +14,7 @@ from pathlib import Path
 
 import psutil
 
-from . import __version__, catalog, health, l2solo, paths, runtimes, servers
+from . import __version__, catalog, health, l2solo, paths, pawntrouble, runtimes, servers
 
 TAIL = 256 * 1024  # с конца каждого лога: свежее — самое нужное, а отчёт должен влезать в issue
 SCRUB = [
@@ -75,12 +75,13 @@ def _db_port() -> dict:
         return {"port": 3306, "error": f"{type(e).__name__}: {e}"}
 
 
-def build(running: str | None = None) -> Path:
+def build(running: str | None = None, pawns: bool = False, logs: bool = True) -> Path:
+    """pawns — положить проблемы пешек (pawntrouble.py): только с согласия пользователя в окне. logs=False — отчёт из них одних, без логов и диагностики."""
     stamp = time.strftime("%Y-%m-%d_%H-%M-%S")
     out = paths.DATA / "reports" / f"L2Hub-report-{stamp}.zip"
     out.parent.mkdir(parents=True, exist_ok=True)
     profiles = catalog.load_profiles()
-    summary = {
+    summary = {"l2hub": __version__, "time": stamp, "pawnsOnly": True} if not logs else {
         "l2hub": __version__, "frozen": paths.FROZEN, "time": stamp, "windows": platform.platform(),
         "ramGB": round(psutil.virtual_memory().total / 2**30, 1),
         "home": str(paths.HOME), "app": str(paths.APP), "freeGB": round(shutil.disk_usage(paths.HOME.anchor).free / 2**30, 1),
@@ -89,6 +90,10 @@ def build(running: str | None = None) -> Path:
     }
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("summary.json", scrub(json.dumps(summary, ensure_ascii=False, indent=2)))
+        for cid, data in (pawntrouble.all_worlds() if pawns else {}).items():
+            z.writestr(f"{cid}/{pawntrouble.FILE}", scrub(json.dumps(data, ensure_ascii=False, indent=1)))
+        if not logs:
+            return out
         for cid, p in profiles.items():
             z.writestr(f"{cid}/profile.json", scrub(json.dumps(p, ensure_ascii=False, indent=2)))
             try:

@@ -23,7 +23,7 @@ class EventHubCheck(unittest.TestCase):
         children=[p for p in pages if p.get('parent')=='events']
         self.assertEqual({p['section'] for p in children},{'catalog','rules','contracts','rewards'})
         self.assertEqual({p['id'] for p in children if p['section']=='catalog'},
-                         {'event-farm','event-defence','event-hunt','event-pvp','event-elpies','event-rabbits','event-race','event-seasonal'})
+                         {'event-farm','event-defence','event-hunt','event-survival','event-hunger','event-pvp','event-elpies','event-rabbits','event-race','event-seasonal','event-caravan'})
         self.assertIsNone(next(p for p in pages if p['id']=='farming').get('parent'))
 
     def test_calendar_separates_rewards_from_annual_dates_and_saves_only_requested(self):

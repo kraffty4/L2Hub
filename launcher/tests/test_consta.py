@@ -124,7 +124,7 @@ class ConstaTest(unittest.TestCase):
         """Настоящий код пати пешек: чужих в консту не пускает, из случайной пати своих забирает, пати с живым не трогает."""
         signatures = ("public void check(", "public boolean hasRoom(", "private void invite(Player leader, Player member, Group existing, long now)",
                       "private void invite(Player leader, Player member, Group existing, long until", "boolean gather(", "boolean isConsta(", "boolean spare(", "void pull(",
-                      "private void disband(", "private static class Group")
+                      "private void disband(", "private static void fell(", "private static class Group")
         run_java(self, PARTY_CHECK.replace("// CODE", "\n".join(method("HunterParty", x) for x in signatures).replace("private ", "")))
 
 
@@ -388,7 +388,11 @@ class Player {
 class World {static Map<Integer,Player> all=new HashMap<>();static Player getPlayer(int id){return all.get(id);}static Player find(String n){return all.values().stream().filter(p->p.name.equals(n)).findFirst().get();}}
 class PhantomCompat {static int availablePartySlots(Player p){return p.party==null?3:4-p.party.size();}}
 class PhantomConsta {static boolean on=true;static boolean enabled(){return on;}}
-enum PartyDistributionType {BY_TURN}
+class PhantomPartyLead {static boolean leads(Player p){return false;}static void leaveTo(Player p){}static void farewell(Player p,String why){}}
+class PhantomPackLeader {static void forget(Player p){}}
+class PhantomPackFame {static void ended(Player p,boolean won){}}
+class PhantomSecondWindow {static boolean isWindow(String n){return false;}}
+enum PartyDistributionType{RANDOM,BY_TURN}
 class PhantomQuarrels {static boolean sore;static PhantomQuarrels getInstance(){return new PhantomQuarrels();}boolean byTurn(Player a,Player b){return sore;}}
 class PhantomHuntersConfig {static boolean HUNTER_PARTIES=true;static int HUNTER_PARTY_MAX=2;static int[] HUNTER_PARTY_MINUTES={20,20};}
 class PhantomManager {static PhantomManager getInstance(){return new PhantomManager();}boolean isPhantom(Player p){return p.bot;}}
@@ -400,7 +404,7 @@ class PhantomCompanionManager {
     void onInvited(Player l,Player m,Object o){if(l.party==null)l.party=new Party(l);l.party.add(m);m.party=l.party;}
     void setMode(Player l,PhantomTemplate t,Mode m){}void release(PhantomTemplate t,boolean b){World.find(t.name).leaveParty();}
 }
-class PhantomHunterManager {static PhantomHunterManager getInstance(){return new PhantomHunterManager();}void ledParty(Player p){}static String describe(Player p){return "";}}
+class PhantomHunterManager {static PhantomHunterManager getInstance(){return new PhantomHunterManager();}boolean slainByPlayer(Player p,long now){return false;}void ledParty(Player p){}static String describe(Player p){return "";}}
 class PhantomSupport {static boolean townBuffer(){return true;}}
 class PhantomBanter {static boolean audience(Player p){return false;}}
 class PhantomChat {static PhantomChat getInstance(){return new PhantomChat();}void banter(Object... o){}void hunterEvent(Object... o){}}
@@ -828,6 +832,7 @@ class PhantomEvents {static PhantomEvents getInstance(){return new PhantomEvents
 class PhantomOlympiad {static PhantomOlympiad getInstance(){return new PhantomOlympiad();}boolean isBusy(Player p){return false;}}
 class PhantomTrade {static PhantomTrade getInstance(){return new PhantomTrade();}boolean holds(Player p){return false;}}
 class PhantomBufferSets {static String classRole(Player p){return "FIGHTER";}}
+class PhantomRoles {static boolean buffsNeeded(){return false;}static String buffSeat(Player p){return "";}static String buffSeat(PhantomTemplate t){return "";}}
 class PhantomRelations {static double grudge;static Player foe;static PhantomRelations getInstance(){return new PhantomRelations();}static String hater="Buff";boolean isEnemy(Player a,Player b){return b==foe&&a.name.equals(hater);}boolean isFriend(Player a,Player b){return false;}double grudge(Player h,Player p){return grudge;}}
 class PhantomCompanionManager {static void partySay(Player p,String s){assert !s.isBlank();}}
 class PhantomConstaCommand {static void register(){}}

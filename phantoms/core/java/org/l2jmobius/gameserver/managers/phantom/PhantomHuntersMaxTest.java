@@ -56,8 +56,8 @@ final class PhantomHuntersMaxTest
 	};
 
 	private final Supplier<List<Player>> _online;
-	/** Таблица без запаса «следующего поколения» (раздел 4.155): тот в мир без жизненного цикла не входит. */
-	private final List<PhantomTemplate> _table = PhantomData.getInstance().getHunters().stream().filter(template -> !template.isReserve()).toList();
+	/** По местам, без запаса «следующего поколения» (раздел 4.155): тот в мир без жизненного цикла не входит. */
+	private final List<PhantomTemplate> _table = PhantomHunterManager.getInstance().tableNames().stream().map(PhantomData.getInstance()::getTemplate).filter(template -> !template.isReserve()).toList();
 	/** Лишние: имя, objectId, клан и уровень до выхода. */
 	private final Map<String, int[]> _spares = new HashMap<>();
 	/** Клан с лишними: кто глава и кто из лишних в нём. */

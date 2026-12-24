@@ -30,7 +30,7 @@ class Skill{final int id;Skill(int i){id=i;}}
 enum Phase{HUNT,PARTY,TOWN}
 class Hunter{boolean needBuff;int buffPeak;long buffCheckAt,rebuffAt;Phase phase=Phase.HUNT;}
 class PhantomTemplate{enum Role{HEALER,BUFFER}}
-class Player{int id=1;double mp=100;boolean sit,move,fight,cast;String getName(){return "Grom";}int getObjectId(){return id;}boolean isSitting(){return sit;}boolean isMoving(){return move;}boolean isInCombat(){return fight;}boolean isCastingNow(){return cast;}}
+class Player{int id=1;double mp=100;boolean sit,move,fight,cast,dead,asked;boolean isDead(){return dead;}boolean isReviveRequested(){return asked;}String getName(){return "Grom";}int getObjectId(){return id;}boolean isSitting(){return sit;}boolean isMoving(){return move;}boolean isInCombat(){return fight;}boolean isCastingNow(){return cast;}}
 class PhantomHunterOutfit{static int armed;static void rearm(Player p){armed++;}}
 """
 
@@ -90,21 +90,22 @@ p.mp=49;assert !buffSelf(p,1);p.mp=50;p.sit=true;assert !buffSelf(p,1);p.sit=fal
 """)
 
     def test_healer_in_party(self):
-        """Хилер бафает пати после хила: по просьбе — сразу, сам — без угрозы и с маной."""
+        """Хилер бафает пати после хила: по просьбе — сразу, сам — пока его не бьют и мана есть."""
         act = method(SUPPORT, "static boolean act(")
         tail = act[act.rindex("if (role == PhantomTemplate.Role.HEALER)"):]
         java("Party", HEAD + """
+class PhantomPartyBuffs{static void supply(Player p){}}
 public class Party{
 static final int OWN_BUFF_MIN_MP=50;static boolean heal,routine;static int given,buffed;static class State{long refreshUntil;}static final State state=new State();
-static double mpPercent(Player p){return p.mp;}static boolean healNormally(State s,Player p,List<Player> m,long n){return heal;}static boolean routineBuffs(Player p,Object f,long n){return routine;}
-static boolean giveBuffs(State s,Player p,List<Player> m,long n){given++;return true;}static boolean buff(State s,Player p,List<Player> m,long n){buffed++;return true;}
+static boolean buffAllowed=true;static boolean mayBuff(Player p,long now){return buffAllowed;}static double mpPercent(Player p){return p.mp;}static boolean healNormally(State s,Player p,List<Player> m,long n){return heal;}static boolean routineBuffs(Player p,Object f,long n){return routine;}
+static boolean giveBuffs(State s,Player p,List<Player> m,long n){given++;return true;}static boolean buff(State s,Player p,List<Player> m,long n){buffed++;return true;}static boolean instead;static boolean standIn(Player p,long n){return instead;}
 """ + method(SUPPORT, "private static boolean healerBuffs(") + """
-static boolean act(Player phantom,PhantomTemplate.Role role,Object profession,boolean danger){final List<Player> members=List.of();final long now=1;
+static boolean act(Player phantom,PhantomTemplate.Role role,Object profession,boolean attacked){final List<Player> members=List.of();final long now=1;
 """ + tail + """
 public static void main(String[] a){Player p=new Player();var H=PhantomTemplate.Role.HEALER;
-assert act(p,H,null,false)&&given==1;assert !act(p,H,null,true)&&given==1:"опасно";p.mp=49;assert !act(p,H,null,false)&&given==1:"мана на хил";
+assert act(p,H,null,false)&&given==1;assert !act(p,H,null,true)&&given==1:"бьют его самого";p.mp=49;assert !act(p,H,null,false)&&given==1:"мана на хил";
 state.refreshUntil=2;assert act(p,H,null,true)&&given==2:"попросили — бафает";p.mp=80;heal=true;assert act(p,H,null,true)&&given==2:"сначала хил";heal=false;state.refreshUntil=1;assert !act(p,H,null,true)&&given==2:"просьба кончилась";
-assert !act(p,H,new Object(),false)&&given==2:"у профессии свои бафы";assert act(p,PhantomTemplate.Role.BUFFER,null,true)&&buffed==1;}}
+buffAllowed=false;assert !act(p,H,null,false)&&given==2;buffAllowed=true;assert !act(p,H,new Object(),false)&&given==2:"у профессии свои бафы";assert act(p,PhantomTemplate.Role.BUFFER,null,true)&&buffed==1;instead=true;assert act(p,PhantomTemplate.Role.BUFFER,null,true)&&buffed==1:"за лекаря — сперва хил";}}
 """)
 
 
@@ -114,11 +115,12 @@ assert !act(p,H,new Object(),false)&&given==2:"у профессии свои б
 class PhantomStyle{static int at;static int healAt(Player p){return at;}}
 public class Rest{
 static final int PACE_HEAL_HP=85;static double hpPercent(Player p){return p.mp;}static Skill heal=new Skill(1217);static Skill usableHeal(Player p){return heal;}
-static boolean someoneBelow(List<Player> m,int percent){return m.stream().anyMatch(p->p.mp<percent);}
-""" + method(SUPPORT, "private static boolean stillHurt(") + """
+static final int RESURRECTION=1016;static Skill res=new Skill(1016);static Skill usable(Player p,int id){return res;}static Skill affordableHeal(Player p){return heal;}
+""" + method(SUPPORT, "private static boolean needsHealer(") + method(SUPPORT, "private static boolean stillHurt(") + """
 public static void main(String[] a){Player h=new Player(),t=new Player();var H=PhantomTemplate.Role.HEALER;List<Player> m=List.of(h,t);
 assert !stillHurt(h,H,m);t.mp=84;assert stillHurt(h,H,m);assert !stillHurt(h,PhantomTemplate.Role.BUFFER,m);heal=null;assert !stillHurt(h,H,m):"лечить нечем — отдыхать";heal=new Skill(1);
-h.sit=true;assert !stillHurt(h,H,m);h.sit=false;PhantomStyle.at=60;assert !stillHurt(h,H,m):"приучен лечить позже";t.mp=59;assert stillHurt(h,H,m);}}
+h.sit=true;assert !stillHurt(h,H,m);h.sit=false;PhantomStyle.at=60;assert !stillHurt(h,H,m):"приучен лечить позже";t.mp=59;assert stillHurt(h,H,m);
+t.mp=100;t.dead=true;assert stillHurt(h,H,m):"поднять";t.asked=true;assert !stillHurt(h,H,m):"рес предложен, друг отошёл";t.asked=false;res=null;assert !stillHurt(h,H,m):"на рес нет маны — копит";}}
 """)
 
     def test_corner(self):
@@ -153,11 +155,11 @@ PhantomCompanionManager.near=true;assert reachable(s,h,t,92000):"подошёл 
     def test_mana(self):
         """Ману держит тому, до кого достаёт: пустой маг за углом не оставляет без неё остальных."""
         java("Mana", """
-import java.util.*;class Skill{}class State{}class Player{final int mp;final boolean mage;boolean dead;Player(int m,boolean g){mp=m;mage=g;}Skill getKnownSkill(int id){return new Skill();}boolean isDead(){return dead;}boolean isMageClass(){return mage;}}
+import java.util.*;class Skill{}class State{}class Player{final int mp;final boolean mage;boolean dead,elder;Player(int m,boolean g){mp=m;mage=g;}Skill getKnownSkill(int id){return mp==5||elder?new Skill():null;}boolean isDead(){return dead;}boolean isMageClass(){return mage;}}
 public class Mana{static final int RECHARGE=1013,RECHARGE_BELOW_MP=50;static final Set<Player> hidden=new HashSet<>();static double mpPercent(Player p){return p.mp;}static boolean reachable(State s,Player p,Player t,long now){return !hidden.contains(t);}
 """ + method(SUPPORT, "private static Player drained(") + """
 public static void main(String[] a){Player h=new Player(5,true),far=new Player(10,true),near=new Player(30,true),sword=new Player(20,false),full=new Player(60,true);List<Player> all=List.of(h,far,near,sword,full);State s=new State();
-assert drained(s,h,all,1)==far;hidden.add(far);assert drained(s,h,all,1)==near;assert drained(s,h,List.of(h,far,sword),1)==sword;assert drained(s,h,List.of(h,far,full),1)==null;}}
+assert drained(s,h,all,1)==far;hidden.add(far);assert drained(s,h,all,1)==near;assert drained(s,h,List.of(h,far,sword),1)==sword;assert drained(s,h,List.of(h,far,full),1)==null;hidden.clear();far.elder=true;assert drained(s,h,all,1)==near:"старейшине Recharge не льют";}}
 """)
 
     def test_who_first(self):
@@ -175,8 +177,9 @@ assert worse(20,true,30,true)&&!worse(40,true,30,true)&&worse(20,false,30,false)
         java("Step", """
 import java.util.*;import java.util.concurrent.*;enum Kind{SELF,TARGET}enum Heal{A}
 class Skill{final int id;Kind kind=Kind.TARGET;Skill(int i){id=i;}Kind getTargetType(){return kind;}int getAffectRange(){return 0;}}
-class Player{final int id;boolean dead,revive;double hp=90;List<String> party=new ArrayList<>();Player(int i){id=i;}int getObjectId(){return id;}boolean isDead(){return dead;}boolean isReviveRequested(){return revive;}boolean isMageClass(){return false;}boolean isSitting(){return false;}String getName(){return "P"+id;}Skill getKnownSkill(int s){return null;}double calculateDistance2D(Player p){return 0;}}
+class Player{final int id;boolean dead,revive;double hp=90;List<String> party=new ArrayList<>();Player(int i){id=i;}boolean isInParty(){return true;}Object getParty(){return "p";}int getObjectId(){return id;}boolean isDead(){return dead;}boolean isReviveRequested(){return revive;}boolean isMageClass(){return false;}boolean isSitting(){return false;}String getName(){return "P"+id;}Skill getKnownSkill(int s){return null;}double calculateDistance2D(Player p){return 0;}}
 class World{static Map<Integer,Player> all=new HashMap<>();static Player getPlayer(int id){return all.get(id);}}
+class PhantomHunterOutfit{static boolean caster(Player p){return p.isMageClass();}}class PhantomPartyBuffs{static int[] singles(Player b,Player m,boolean c,int[] t){return t;}static boolean outclassed(Player b,Player m,int id){return false;}}
 public class Step{
 static final int SUPPORT_RANGE=900,RESURRECTION=1016;static final int[] STRONG_HEALS={},FAST_HEALS={},FIGHTER_BUFFS={1068,1086},MAGE_BUFFS={};static final Map<Integer,Integer> REPLACED_BY=Map.of();static final long BUFF_GIVE_UP=600000,BUFF_SETTLE=8000;
 static class State{long castSince;int resTarget,healTarget;long resUntil=99999,healUntil=99999,refreshUntil=99999;Set<Long> refreshed=new HashSet<>();Map<Long,long[]> buffAttempts=new HashMap<>();}
@@ -184,7 +187,7 @@ static boolean walking;static Set<Player> hidden=new HashSet<>();static boolean 
 static boolean cast(State s,Player p,Skill k,Player t,long now){if(k==null)return false;if(walking){s.castSince=0;return true;}s.castSince=now;done.add(k.id);return true;}
 static void partySay(Player p,String t){said.add(t);}static Skill usable(Player p,int id){return own!=null&&own.id==id?own:new Skill(id);}static Skill firstUsable(Player p,int[] ids,Integer skip){return new Skill(1217);}
 static boolean claimRes(Player a,Player b,long n,boolean f){return true;}static double hpPercent(Player p){return p.hp;}static boolean needsBuff(State s,Player m,Skill k,long now){return !s.refreshed.contains(((long)m.id<<32)|k.id);}
-""" + "".join(method(SUPPORT, s) for s in ("private static void sayRes(", "private static boolean selfOnly(", "private static boolean orders(", "private static boolean giveBuffs(")) + """
+""" + "".join(method(SUPPORT, s) for s in ("private static void sayRes(", "private static boolean selfOnly(", "private static boolean orders(", "private static boolean giveBuffs(", "private static boolean giveInOrder(", "private static boolean reaches(", "private static int[] buffsFor(", "static boolean outclassed(")) + """
 public static void main(String[] a){State s=new State();Player h=new Player(1),t=new Player(2);World.all.put(1,h);World.all.put(2,t);
 walking=true;t.dead=true;s.resTarget=2;for(int i=1;i<9;i++)assert orders(s,h,i);assert said.isEmpty()&&s.resTarget==2:said;walking=false;assert orders(s,h,9)&&said.equals(List.of("ресаю P2"))&&s.resTarget==0;
 t.dead=false;walking=true;s.healTarget=2;assert orders(s,h,10)&&s.healTarget==2;walking=false;assert orders(s,h,11)&&s.healTarget==0;

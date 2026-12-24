@@ -9,6 +9,8 @@ import subprocess
 import tempfile
 import unittest
 
+from tests.test_hunter_market_chat import one_town
+
 if __package__:
     from .test_clan_recruit_result import java_command
     from .test_regular_buyers import method
@@ -56,10 +58,10 @@ class PhantomHunterOutfit {
     void setTitle(String title){}""")
     for name, heads in {
         "EnchantMarket": ("record Need(", "static List<String> townChores(", "static boolean turn(",
-                          "static String defer(", "static PhantomMarket.Offer offer(", "static PhantomMarket.Offer find(",
+                          "static String defer(", "static PhantomMarket.Offer offer(", "static PhantomMarket.Offer find(", "private static long purse(",
                           "static boolean buy(", "static void leftTown(", "private static TradeItem trade(", "private static long count("),
         "HunterManager": ("static double priceFactor(", "private boolean canResell(", "private void shop(",
-                          "private boolean openStore("),
+                          "private boolean openStore(", "static double storeFactor(", "static long storePrice("),
         "Market": ("record Offer(", "static Offer findOffer(", "static Player seller(", "static boolean buy(",
                    "static void sold(", "static double priceCeiling("),
         "Enchant": ("private enum Result", "enum Mode", "static boolean isScroll(",
@@ -73,7 +75,7 @@ class PhantomHunterOutfit {
     for name in ("ScrollStock", "EnchantMarketModel", "RegularBuyer"):
         code = source(name)
         world += "\n" + code[code.index("final class Phantom" + name):]
-    return SCENARIO + world + """
+    return SCENARIO + world + one_town() + """
 class PhantomReputeModel {enum Kind {CRAFT, TRADE}}
 class PhantomRepute {
     static boolean enabled() {return false;}
@@ -313,6 +315,7 @@ class PhantomHunterManager {
         long lastStoreSession, phaseUntil, shopUntil=Long.MAX_VALUE;
         boolean choresDone,storeTrip,wantStore,storeOpen;
         int storeTries;
+        PhantomStoreTrip.Kind storeKind=PhantomStoreTrip.Kind.ANY;
     }
     final Hunter h=new Hunter();
     int STORE_COOLDOWN=1800000, STORE_SPACING=80, STORE_TRIES=6, SHOP_REACH=120;
@@ -335,7 +338,9 @@ class PhantomHunterManager {
     boolean runRoute(Player p,Location a){throw new AssertionError();}
     void runTo(Player p,Location a){throw new AssertionError();}
     boolean takeStorePlace(long t){return true;}
-    void goToStore(Hunter h,Player p){wentToStore=true;}
+    boolean goToStore(Hunter h,Player p,PhantomStoreTrip trip){return wentToStore=true;}
+    PhantomStoreTrip planStore(Hunter h,Player p,long now){return new PhantomStoreTrip();}
+    record PhantomStoreTrip(){enum Kind{ANY; boolean workshop(boolean goods){return !goods;}}}
     boolean openBuyStore(Hunter h,Player p,long t){throw new AssertionError();}
     String randomStoreTitle(){return "B";}
     /* PhantomHunterManager */
@@ -344,7 +349,7 @@ class PhantomMarket {
     static int GIRAN_SQUARE=0, MARKET_RANGE=1500;
     static Offer findGear(Player p){return null;}
     static double rateFactor(){return 1;}
-    static double desperation(Player p,PhantomTemplate t,boolean unsold){return 1;}
+    static double desperation(Player p,PhantomTemplate t,boolean unsold,long spent){return 1;}
     static void sell(Player p,Offer offer){throw new AssertionError();}
     /* PhantomMarket */
 }

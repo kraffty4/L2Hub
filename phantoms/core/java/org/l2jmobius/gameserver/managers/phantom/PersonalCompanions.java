@@ -28,6 +28,7 @@ public final class PersonalCompanions {
  private static final java.util.Set<Integer> PREPARING=java.util.concurrent.ConcurrentHashMap.newKeySet();
  public static void afterRevive(Player p){
   if(p==null||p.isDead()||!owned(p))return;
+  PhantomDeathPenalty.clear(p);
   p.abortAttack();p.abortCast();if(p.hasAI())p.getAI().setIntentionActive();p.setTarget(null);
   PREPARING.add(p.getObjectId());PhantomCompat.personalRequest(p);PhantomCompat.personalClear(p);
  }
@@ -47,7 +48,7 @@ public final class PersonalCompanions {
  public static boolean owned(Player p){
   if(p==null||!PhantomManager.getInstance().isPhantom(p))return false;
   PhantomTemplate t=PhantomData.getInstance().getTemplate(p.getName());
-  return personal(t)&&PhantomCompanionManager.getInstance().isCompanion(t);
+  return personal(t)&&!PhantomSecondWindow.isWindow(t.getName())&&PhantomCompanionManager.getInstance().isCompanion(t);
  }
  static boolean allowedItem(int id){return id>0&&id!=QUICK_HP&&id!=57&&id!=4037&&id!=5575;}
  static Map<Integer,Long> stockFor(Collection<Skill> known,Collection<Integer> selected,Skill summon,int shot,int shotCount){
@@ -64,17 +65,18 @@ public final class PersonalCompanions {
  }
  static void configureCombat(Player p,PhantomTemplate t){
   var use=p.getAutoUseSettings();use.getAutoBuffs().clear();use.getAutoSupplyItems().remove(QUICK_HP);use.setAutoPotionItem(HP);p.getAutoPlaySettings().setAutoPotionPercent(50);
-  if(t.getRole()==PhantomTemplate.Role.HEALER||t.getRole()==PhantomTemplate.Role.BUFFER){use.getAutoSkills().clear();use.getAutoActions().clear();use.resetSkillOrder();}
+  if(t.getProfession()!=null)PhantomHunterOutfit.setupProfessionCombat(p);
+  else if(PhantomSupport.isSupport(t)&&!PersonalRoles.armed(p,t)){use.getAutoSkills().clear();use.getAutoActions().clear();use.resetSkillOrder();}
   else PhantomHunterOutfit.setupCompanionCombat(p);
  }
  /** Called on native build/refresh, after class learning and equipment. Hunters/reaper are untouched. */
  public static void configured(Player p,PhantomTemplate t){
   if(!personal(t))return;
+  PhantomDeathPenalty.clear(p);
   PREPARING.add(p.getObjectId());PhantomCompat.personalRequest(p);
   if (ESSENCE_STOCK) {
    synchronized (p) {
-    configureCombat(p,t);
-    ESSENCE_STOCK_STATE.put(p.getObjectId(), refillEssence(p,t,System.currentTimeMillis()));
+    ESSENCE_STOCK_STATE.put(p.getObjectId(), refillEssence(p,t,System.currentTimeMillis(),true));
    }
   } else {
    configureCombat(p,t);refill(p,t);NEXT_STOCK.remove(p.getObjectId());
@@ -87,14 +89,20 @@ public final class PersonalCompanions {
    long have=p.getInventory().getInventoryItemCount(e.getKey(),-1),missing=e.getValue()-have;
    if(missing>0)PhantomCompat.addItem(p,ItemProcessType.REWARD,e.getKey(),missing,null);
   }
+  // Лучнику — стрелы под его лук: без них он стоял бы с пустыми руками.
+  int ammo=PhantomHunterOutfit.ammoId(p);long arrows=ammo>0?PhantomsConfig.PHANTOM_SHOT_COUNT-PhantomHunterOutfit.count(p,ammo):0;
+  if(arrows>0)PhantomCompat.addItem(p,ItemProcessType.REWARD,ammo,arrows,null);
   p.getAutoUseSettings().getAutoSupplyItems().remove(QUICK_HP);p.getAutoUseSettings().setAutoPotionItem(HP);
   if(shot>0){p.addAutoSoulShot(shot);PhantomCompat.rechargeShots(p);}
  }
- private static StockState refillEssence(Player p,PhantomTemplate t,long now){
+ private static StockState refillEssence(Player p,PhantomTemplate t,long now,boolean configure){
   final StockState previous = ESSENCE_STOCK_STATE.get(p.getObjectId());
-  if ((t.getProfession() != null) && ((previous == null) || (previous.learnedLevel() != p.getLevel()))) {
+  if ((t.getProfession() != null) && (configure || (previous == null) || (previous.learnedLevel() != p.getLevel()))) {
    PhantomCompat.completeProfessionSkills(p);
+   configure = true;
   }
+  // Сначала изучить новые и восстановить книжные умения, затем собрать очередь боевых действий.
+  if (configure) configureCombat(p,t);
   var gear=t.getGear(p.getLevel());int shot=gear==null?0:gear.shots;
   var selected = new ArrayList<>(p.getAutoUseSettings().getAutoSkills());
   if (t.getProfession() != null) {
@@ -110,8 +118,8 @@ public final class PersonalCompanions {
    } else if (t.getRole() == PhantomTemplate.Role.HEALER) {
     selected.add(PhantomSupport.RAPID_RECHARGE);
    }
-   final int combatBuff = PhantomSupport.professionCombatBuff(p, t);
-   if (combatBuff != 0) selected.add(combatBuff);
+   selected.addAll(PhantomCompat.professionCombatBuffs(p));
+   selected.addAll(PhantomSupport.professionRecoverySkills(p));
   }
   final int shotStock = shotStock();
   final int soulshot = PhantomHunterOutfit.shotId(p, false);
@@ -152,9 +160,10 @@ public final class PersonalCompanions {
    synchronized (p) {
     final StockState state = ESSENCE_STOCK_STATE.get(p.getObjectId());
     if (state == null || ((t.getProfession() != null) && (state.learnedLevel() != p.getLevel())) || now >= state.nextRefill() || (now >= state.nextLowRefill() && lowStock(p,state))) {
-     ESSENCE_STOCK_STATE.put(p.getObjectId(), refillEssence(p,t,now));
+     ESSENCE_STOCK_STATE.put(p.getObjectId(), refillEssence(p,t,now,false));
     }
    }
+   if(t.getProfession()!=null)PhantomCompat.refreshProfessionRelics(p);
    AutoUseTaskManager.getInstance().startAutoUseTask(p);
   } else {
    if(now>=NEXT_STOCK.getOrDefault(p.getObjectId(),0L)||(Settings.ORE>=5&&p.getKnownSkill(1323)!=null&&p.getInventory().getInventoryItemCount(3031,-1)<5)){
@@ -167,6 +176,10 @@ public final class PersonalCompanions {
  public static String prepareNow(Player owner,PhantomTemplate t){
   var companions=PhantomCompanionManager.getInstance();if(!personal(t)||!companions.isOwner(owner,t)||!companions.isPartiedWith(owner,t))return PhantomText.tr("Это не твой призванный помощник в пати.");
   Player p=PhantomManager.getInstance().getPhantom(t);if(p==null||p.isDead()||p.isInCombat()||p.isCastingNow()||p.isTeleporting()||p.isInOlympiadMode()||p.isOnEvent()||p.isInDuel())return PhantomText.tr("Подготовиться можно вне боя, каста и телепорта.");
+  if (PhantomCompat.usesManualCompanionBuffsInPeace() && (t.getProfession() == null) && PhantomSupport.townBuffer()) {
+   PhantomSupport.selfBuff(p,true);
+   return null;
+  }
   PhantomCompat.personalRequest(p);PhantomCompat.personalPrepare(p,System.currentTimeMillis());PhantomCompat.personalClear(p);return null;
  }
 }

@@ -15,6 +15,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "data", "knowledge")
 OUT = os.path.join(ROOT, "phantoms", "ct26_highfive", "dist", "game", "data", "L2HubClassCombos.xml")
 ATTACK = "атака"
+# Сверено с датапаком High Five (раздел 1.8 списка работ): в базе знаний у шести веток связки, которых в игре не нажать или нажимать незачем.
+#   98  — Mana Burn снимает у моба ману, а не HP: у Hierophant своих ударов нет, он бьёт оружием;
+#   100, 107 — вторым номером свой удар с дебаффом: Sword Symphony, Demonic Blade Dance (под дуалы);
+#   115, 116 — Hammer Crush под дубину, у Dominator ещё Onslaught of Pa'agrio: с другим оружием автобой их пропустит;
+#   132, 133 — заклинания без BSS с рапирой слабые, Soul Vortex Extinction без Soul Vortex не бьёт: удары рапирой, Checkmate — по Death Mark.
+CHECKED = {98: [], 100: [986, 98], 107: [986, 408], 115: [949, 927, 260], 116: [927, 260], 132: [506, 504, 505], 133: [506, 504, 505]}
 GUESS = "вывод"
 
 
@@ -36,8 +42,10 @@ def build():
             for s in c.get("skills", []):
                 if (s.get("kind") == ATTACK) and (s.get("source") != GUESS) and isinstance(s.get("id"), int) and (s["id"] not in ids):
                     ids.append(s["id"])
+            fixed = CHECKED.get(int(c["id"]))
+            ids = ids if fixed is None else fixed
             if ids:
-                classes[int(c["id"])] = (c["name"].split(" — ")[0].strip(), ids, os.path.basename(f))
+                classes[int(c["id"])] = (c["name"].split(" — ")[0].strip(), ids, os.path.basename(f) if fixed is None else "сверено")
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         "<!-- L2Hub: связки классов для автобоя охотников (docs/PHANTOMS.md, раздел 4.153). Сгенерировано tools/class_combos.py из базы знаний: только id и порядок атак. -->",

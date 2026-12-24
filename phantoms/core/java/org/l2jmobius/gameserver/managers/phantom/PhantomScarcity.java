@@ -267,6 +267,13 @@ final class PhantomScarcity
 	private static Map<Integer, Long> demand()
 	{
 		final Map<Integer, Long> demand = new HashMap<>(PhantomCraftChain.missing());
+		PhantomRequests.missing().forEach((id, count) ->
+		{
+			if (_raw.contains(id))
+			{
+				demand.merge(id, count, Long::sum);
+			}
+		});
 		for (Player player : World.getPlayers())
 		{
 			if (player.getPrivateStoreType() == PrivateStoreType.BUY)
@@ -477,7 +484,7 @@ final class PhantomScarcity
 	}
 
 	/** Торговец скупает дефицитное сырьё, чтобы сдать в заказ: на предмет один скупщик. Только спрашивает: место занимает открытая лавка ({@link #opened}). */
-	static PhantomMarket.Order buyOrder(Player player)
+	static PhantomMarket.Order buyOrder(Player player, long spent)
 	{
 		if (!enabled())
 		{
@@ -494,7 +501,7 @@ final class PhantomScarcity
 			}
 			final long offer = PhantomCraftChain.offer(id, now);
 			final long price = Math.max((item.getReferencePrice() / 2) + 1, Math.round(offer * 0.9));
-			final long count = Math.min(need.getValue(), (PhantomHunterOutfit.spareAdena(player) / 2) / price);
+			final long count = Math.min(need.getValue(), ((PhantomHunterOutfit.spareAdena(player) - spent) / 2) / price);
 			if ((price >= offer) || (count < 1))
 			{
 				continue;

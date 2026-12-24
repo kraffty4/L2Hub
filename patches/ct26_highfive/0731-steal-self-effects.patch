@@ -1,0 +1,29 @@
+L2Hub: украденный баф со своими эффектами на себя работает (№45 свода, жалоба с Эпилога: украденная Vengeance без прибавки защиты).
+Steal Divinity вешал вору только общие эффекты скилла (GENERAL). У Vengeance защита — в эффектах на себя (SELF), а общие провоцируют врагов:
+вор получал значок на 30 секунд без защиты. Теперь берётся тот набор, который и правда висел на жертве. Обычные бафы крадутся как раньше.
+Откат: удалить патч и пересобрать сервер.
+
+diff --git a/dist/game/data/scripts/handlers/skill/effects/StealAbnormal.java b/dist/game/data/scripts/handlers/skill/effects/StealAbnormal.java
+index f56bc96..cf38df2 100644
+--- a/dist/game/data/scripts/handlers/skill/effects/StealAbnormal.java
++++ b/dist/game/data/scripts/handlers/skill/effects/StealAbnormal.java
+@@ -16,6 +16,7 @@
+  */
+ package handlers.skill.effects;
+ 
++import java.util.Collections;
+ import java.util.List;
+ 
+ import org.l2jmobius.gameserver.entity.actor.Creature;
+@@ -78,7 +79,10 @@ public class StealAbnormal extends AbstractEffect
+ 				stolen.setAbnormalTime(infoToSteal.getTime()); // Copy the remaining time.
+ 				
+ 				// To include all the effects, it's required to go through the template rather the buff info.
+-				infoToSteal.getSkill().applyEffectScope(EffectScope.GENERAL, stolen, true, true);
++				// L2Hub: у Vengeance защита лежит в SELF, а GENERAL провоцирует врагов: с GENERAL вор получал значок без защиты и агрил сам себя.
++				final List<AbstractEffect> general = infoToSteal.getSkill().getEffects(EffectScope.GENERAL);
++				final boolean self = infoToSteal.getSkill().hasEffects(EffectScope.SELF) && ((general == null) || Collections.disjoint(infoToSteal.getEffects(), general));
++				infoToSteal.getSkill().applyEffectScope(self ? EffectScope.SELF : EffectScope.GENERAL, stolen, !self, true);
+ 				effected.getEffectList().remove(SkillFinishType.REMOVED, infoToSteal);
+ 				effector.getEffectList().add(stolen);
+ 			}

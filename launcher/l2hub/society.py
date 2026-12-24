@@ -72,7 +72,8 @@ def _live_phantoms(game: Path, status: dict) -> set[str]:
 def _twinks(p: dict) -> set[str]:
     """Гномы-твинки охотников (docs/PHANTOMS.md, 4.91): персонажи аккаунта фантомов, но не напарники и в люди не идут."""
     rows = _rows(p, "SELECT value FROM global_variables WHERE var = 'L2HubTwinks'") or []
-    return {pair.split(":")[-1] for row in rows for pair in row[0].split(";") if ":" in pair}
+    windows = _rows(p, "SELECT value FROM global_variables WHERE var LIKE 'L2HubWindow\\_%'") or []  # твинки вторым окном (4.232): «твинк:кто он»
+    return {pair.split(":")[-1] for row in rows for pair in row[0].split(";") if ":" in pair} | {row[0].split(":")[0] for row in windows if ":" in row[0]}
 
 
 def _from_db(p: dict, classes: dict[int, str], kinds: dict[str, str], live: set[str]) -> dict | None:

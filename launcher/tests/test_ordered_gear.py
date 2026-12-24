@@ -22,7 +22,7 @@ class BodyPart{static int getPaperdollIndex(int p){return p;}}
 class Player{final Inventory inventory=new Inventory();long adena;PrivateStoreType store=PrivateStoreType.NONE;Inventory getInventory(){return inventory;}long getAdena(){return adena;}boolean isMageClass(){return false;}int getLevel(){return 60;}PrivateStoreType getPrivateStoreType(){return store;}void broadcastUserInfo(){}
     Map<String,Boolean> vars=new HashMap<>();Map<String,Boolean> getVariables(){return vars;}Item on(int slot){return inventory.worn.get(slot);}Item bag(int id){final Item i=new Item(id);inventory.bag.add(i);return i;}void wear(int id){inventory.equipItem(bag(id));}}
 class PhantomTemplate{static class Gear{final int rhand,lhand,head;Gear(int r,int l,int h){rhand=r;lhand=l;head=h;}}}
-class PlayerConfig{static int MAX_FREE_TELEPORT_LEVEL=40;}class PhantomHuntersConfig{static long HUNTER_TELEPORT_FEE=0;}
+class PlayerConfig{static int MAX_FREE_TELEPORT_LEVEL=40;}
 class HunterShopPrices{static boolean notForSale(ItemTemplate i){return false;}static long buyPrice(ItemTemplate i){return i.price;}}
 class PhantomCompat{static boolean reduceAdena(Player p,ItemProcessType t,long n,Player r,boolean m){if(p.adena<n)return false;p.adena-=n;return true;}static void refreshExpertisePenalty(Player p){}static int expertiseLevel(Player p){return 5;}static void addItem(Player p,ItemProcessType t,int id,long n,Object r){}}
 class PhantomCraftChain{static int slot=-1;static int promised(Player p){return slot;}}
@@ -34,6 +34,7 @@ class Check{
     record Want(int itemId,long price,long missing){}
     static final List<PhantomTemplate.Gear> grades=List.of(new PhantomTemplate.Gear(100,110,120),new PhantomTemplate.Gear(200,210,220));
     static List<PhantomTemplate.Gear> allowedGrades(Player p,PhantomTemplate t){return grades;}static String kitFor(Player p,List<PhantomTemplate.Gear> g){return null;}static boolean blockedSlot(Player p,int s){return false;}
+    static boolean caster(Player p,PhantomTemplate.Gear g){return false;}static long travelReserve(Player p){return 0;}
     static int itemFor(PhantomTemplate.Gear g,int s){return s==0?g.rhand:s==1?g.lhand:g.head;}static int wornGrade(Item i){return i==null?-1:i.getTemplate().grade;}static int grade(int id){return 0;}static long price(int id){return 0;}static int shotId(boolean m,int g){return 1;}static int ammoId(Player p){return 0;}static boolean isRanged(int id){return false;}
     static void retire(Player p,Item i){}static ItemTemplate spareWeapon(Player p,ItemTemplate t,int g){return null;}static Map<Integer,Long> townGoods(Player p){return Map.of();}static List<String> buyJewels(Player p,int g,long r,boolean k,boolean o){return List.of();}static String gradeName(int g){return "B";}
 /* код */

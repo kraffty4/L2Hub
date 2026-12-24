@@ -7,6 +7,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -27,7 +28,9 @@ import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.actor.instance.Artefact;
 import org.l2jmobius.gameserver.entity.actor.instance.Defender;
 import org.l2jmobius.gameserver.entity.actor.instance.Door;
+import org.l2jmobius.gameserver.entity.actor.instance.Monster;
 import org.l2jmobius.gameserver.entity.clan.Clan;
+import org.l2jmobius.gameserver.entity.groups.Party;
 import org.l2jmobius.gameserver.geoengine.GeoEngine;
 import org.l2jmobius.gameserver.managers.CastleManager;
 import org.l2jmobius.gameserver.managers.SiegeManager;
@@ -49,6 +52,7 @@ import org.l2jmobius.gameserver.taskmanagers.AutoPlayTaskManager;
  * <li>Гарнизон: у замка без владельца сотни стражников рассчитаны на сервер в тысячу человек. Если нападают охотники, остаётся {@code HunterSiegeGarrison} % стражи.</li>
  * <li>Убитый поднимается через {@value #RESPAWN} мс у своей точки: как игрок, что пришёл из города.</li>
  * <li>Начало, взятие и итог — в летописи.</li>
+ * <li>Пешку из пати живого осада не выдёргивает ({@code HunterSiegeAskLeave}, раздел 4.234): она предупреждает, отпрашивается и уходит после боя ({@link PhantomSiegeLeave}).</li>
  * </ul>
  */
 public final class PhantomSiege
@@ -76,6 +80,8 @@ public final class PhantomSiege
 	private static final int SEAL_ZONE = 1000;
 	/** Дальше этого от точки — телепорт: до замка ногами не идут. */
 	private static final int FAR = 6000;
+	/** Живой был у замка и пропал: погиб и встал в городе. Столько ему на обратную дорогу, пешка его ждёт. */
+	private static final long COME_BACK = 300000;
 	/** Столько не сдвинулся — короткий телепорт к цели: застрял. */
 	private static final long STUCK = 30000;
 	/** Столько бьёт цель, а здоровье у неё не падает: её не достать, и столько же она его больше не держит. */
@@ -90,6 +96,14 @@ public final class PhantomSiege
 	/** Идущие осады по id замка. */
 	private final Map<Integer, Battle> _battles = new ConcurrentHashMap<>();
 	private final Map<Integer, Fighter> _fighters = new ConcurrentHashMap<>();
+	/** Пешка в пати живого → когда сказала, что ей пора. */
+	private final Map<Integer, Long> _asked = new ConcurrentHashMap<>();
+	/** Пешка → осада (её начало), о которой живых предупредила. */
+	private final Map<Integer, Long> _warned = new ConcurrentHashMap<>();
+	/** Согласились остаться с живым: пока он рядом, осада их не ждёт. */
+	private final Set<Integer> _staying = ConcurrentHashMap.newKeySet();
+	/** Живой, у которого пешка в пати → когда его последний раз видели у замка. */
+	private final Map<Integer, Long> _present = new ConcurrentHashMap<>();
 
 	private record Seen(String name, int clan, boolean defender)
 	{
@@ -171,7 +185,14 @@ public final class PhantomSiege
 						finish(battle);
 					}
 					register(castle, siege, now);
+					warn(siege, now);
 				}
+			}
+			if (_battles.isEmpty())
+			{
+				_asked.clear();
+				_staying.clear();
+				_present.clear();
 			}
 		}
 		catch (Exception e)
@@ -203,11 +224,12 @@ public final class PhantomSiege
 		final List<Clan> clans = new ArrayList<>(ClanTable.getInstance().getClans());
 		Collections.shuffle(clans);
 		// Клан, глава которого мечтает о замке (PhantomDreams), записывается раньше остальных.
-		clans.sort(Comparator.comparing(clan -> !PhantomDreams.wants(clan.getLeader() == null ? null : clan.getLeader().getPlayer(), PhantomDreamModel.Kind.CASTLE)));
+		// За ним — военные; торговым замок ни к чему (HunterClanTemper).
+		clans.sort(Comparator.comparing((Clan clan) -> !dreams(clan)).thenComparingInt(clan -> PhantomClanTemper.siegeRank(PhantomClanTemper.of(clan))));
 		for (Clan clan : clans)
 		{
 			final Player leader = strongLeader(clan);
-			if ((leader == null) || (clan.getCastleId() > 0) || SiegeManager.getInstance().checkIsRegistered(clan, castle.getResidenceId()) || siege.checkIfAlreadyRegisteredForSameDay(clan))
+			if ((leader == null) || !PhantomClanTemper.besieges(PhantomClanTemper.of(clan), dreams(clan)) || (clan.getCastleId() > 0) || SiegeManager.getInstance().checkIsRegistered(clan, castle.getResidenceId()) || siege.checkIfAlreadyRegisteredForSameDay(clan))
 			{
 				continue;
 			}
@@ -253,10 +275,15 @@ public final class PhantomSiege
 		}
 	}
 
+	private static boolean dreams(Clan clan)
+	{
+		return PhantomDreams.wants(clan.getLeader() == null ? null : clan.getLeader().getPlayer(), PhantomDreamModel.Kind.CASTLE);
+	}
+
 	/** Глава-охотник сильного клана: осада ему по силам, и есть с кем идти. */
 	private static Player strongLeader(Clan clan)
 	{
-		if (!PhantomHunterClans.isHunterClan(clan) || (clan.getLevel() < SiegeManager.getInstance().getSiegeClanMinLevel()))
+		if (!PhantomHunterClans.isHunterClan(clan) || PhantomClanFate.closing(clan) || (clan.getLevel() < SiegeManager.getInstance().getSiegeClanMinLevel()))
 		{
 			return null;
 		}
@@ -431,7 +458,7 @@ public final class PhantomSiege
 	private void watch(Battle battle, long now)
 	{
 		noteOwner(battle, now);
-		if (PhantomLegends.enabled())
+		if (PhantomLegends.enabled() || PhantomBiography.enabled())
 		{
 			see(battle);
 		}
@@ -464,6 +491,11 @@ public final class PhantomSiege
 			final boolean ours = (owner != null) && (clan != null) && ((clan == owner) || ((clan.getAllyId() > 0) && (clan.getAllyId() == owner.getAllyId())));
 			folk.add(new PhantomLegendModel.Folk(id, seen.name(), ours || (held && seen.defender()) ? PhantomLegendModel.Role.WINNER : PhantomLegendModel.Role.LOSER));
 		});
+		if (!PhantomLegends.enabled())
+		{
+			PhantomBiography.getInstance().siege(folk, battle.castle.getName(), held);
+			return;
+		}
 		final Clan before = ClanTable.getInstance().getClan(battle.firstOwner);
 		PhantomLegends.getInstance().siege(battle.castle.getResidenceId(), battle.castle.getName(), battle.started, now, before == null ? "" : before.getName(), owner == null ? "" : owner.getName(), held, folk);
 	}
@@ -502,7 +534,7 @@ public final class PhantomSiege
 		final String name = clan == null ? (en() ? "the guards" : "стражи") : clan.getName();
 		LOGGER.info(getClass().getSimpleName() + ": siege of " + battle.castle.getName() + " is over, the castle belongs to " + (clan == null ? "nobody" : clan.getName()) + ".");
 		PhantomNews.post("siege_end", en() ? "The siege of " + battle.castle.getName() + " is over: the castle stays with " + name + "." : "Осада замка " + battle.castle.getName() + " кончилась: замок за кланом " + name + ".", clan == null ? null : clan.getName(), null);
-		if (PhantomLegends.enabled())
+		if (PhantomLegends.enabled() || PhantomBiography.enabled())
 		{
 			remember(battle, clan, System.currentTimeMillis());
 		}
@@ -531,7 +563,184 @@ public final class PhantomSiege
 	 */
 	boolean inBattle(Player player)
 	{
-		return PhantomHuntersConfig.HUNTER_SIEGES && (player.getLevel() >= MIN_FIGHTER_LEVEL) && !player.isInStoreMode() && (battleOf(player) != null);
+		return PhantomHuntersConfig.HUNTER_SIEGES && (player.getLevel() >= MIN_FIGHTER_LEVEL) && !player.isInStoreMode() && (battleOf(player) != null) && !withLiving(player);
+	}
+
+	/** До осады меньше стольких — клан от дуэлей и прочих затей воздерживается, мс. */
+	private static final long SOON = 3600000;
+
+	/** Клан на осаде, или она вот-вот. */
+	static boolean soon(Clan clan, long now)
+	{
+		for (Castle castle : CastleManager.getInstance().getCastles())
+		{
+			final Siege siege = castle.getSiege();
+			if ((siege != null) && (siege.isInProgress() || ((siege.getSiegeDate().getTimeInMillis() > now) && ((siege.getSiegeDate().getTimeInMillis() - now) < SOON))) && (siege.checkIsAttacker(clan) || siege.checkIsDefender(clan)))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	// ---------- Пешка в пати живого ----------
+
+	/** Пока в пати живой, осада пешку не ведёт: она отпрашивается сама ({@link #askLeave}). */
+	private static boolean withLiving(Player player)
+	{
+		return PhantomHuntersConfig.HUNTER_SIEGE_ASK_LEAVE && (livingMate(player) != null);
+	}
+
+	private static Player livingMate(Player player)
+	{
+		// Пати могут распустить из другого потока: спрашиваем о ней один раз.
+		final Party party = player.getParty();
+		if (party != null)
+		{
+			for (Player member : party.getMembers())
+			{
+				if ((member != player) && member.isOnline() && PhantomCompanionManager.living(member))
+				{
+					return member;
+				}
+			}
+		}
+		return null;
+	}
+
+	/** Скоро осада: пешки обоих кланов говорят об этом живым в своей пати, один раз на осаду. */
+	private void warn(Siege siege, long now)
+	{
+		final long start = siege.getSiegeDate().getTimeInMillis();
+		if (!PhantomHuntersConfig.HUNTER_SIEGE_ASK_LEAVE || !PhantomSiegeLeave.soon(start - now))
+		{
+			return;
+		}
+		for (Clan clan : ClanTable.getInstance().getClans())
+		{
+			if (!siege.checkIsAttacker(clan) && !siege.checkIsDefender(clan))
+			{
+				continue;
+			}
+			for (Player member : clan.getOnlineMembers(0))
+			{
+				final Player mate = livingMate(member);
+				if (!PhantomRelations.isHunter(member) || PhantomCompanionManager.living(member) || (member.getLevel() < MIN_FIGHTER_LEVEL) || (mate == null) || Long.valueOf(start).equals(_warned.put(member.getObjectId(), start)))
+				{
+					continue;
+				}
+				PhantomCompanionManager.partySayAsIs(member, PhantomSpeech.format("у клана осада через %s мин, потом мне надо будет к своим", Math.max(1, Math.round((start - now) / 60000.0))));
+			}
+		}
+	}
+
+	/**
+	 * Осада идёт, а пешка в пати с живым: говорит, что ей пора, и уходит после боя. Из рейда не отпрашивается: его она доводит до конца.
+	 */
+	private void askLeave(Player player, PhantomTemplate template, long now)
+	{
+		final int id = player.getObjectId();
+		final Player mate = PhantomHuntersConfig.HUNTER_SIEGES && PhantomHuntersConfig.HUNTER_SIEGE_ASK_LEAVE && (player.getLevel() >= MIN_FIGHTER_LEVEL) && (template != null) ? livingMate(player) : null;
+		final Battle battle = mate == null ? null : battleOf(player);
+		if (battle == null)
+		{
+			_asked.remove(id);
+			_staying.remove(id);
+			return;
+		}
+		final boolean attacker = battle.siege.checkIsAttacker(player.getClan());
+		// «На той же осаде» — это у замка, а не в списке записавшихся. Главе нападающих к печати в любом случае: кроме него её никто не возьмёт.
+		if ((battle.rally != null) && (mate.calculateDistance2D(battle.rally) <= FAR))
+		{
+			_present.put(mate.getObjectId(), now);
+		}
+		final Long present = _present.get(mate.getObjectId());
+		final boolean near = (present != null) && ((now - present) <= COME_BACK);
+		final boolean sameSide = near && !(attacker && player.isClanLeader()) && (mate.getClan() != null) && (attacker ? battle.siege.checkIsAttacker(mate.getClan()) : battle.siege.checkIsDefender(mate.getClan()));
+		final Long asked = _asked.get(id);
+		final boolean boss = (asked != null) && boss(player);
+		final PhantomSiegeLeave.Step step = PhantomSiegeLeave.step(new PhantomSiegeLeave.View(true, sameSide, _staying.contains(id), asked == null ? -1 : now - asked, (asked != null) && partyFights(player), boss));
+		if (step == PhantomSiegeLeave.Step.ASK)
+		{
+			_asked.put(id, now);
+			PhantomCompanionManager.partySay(player, player.isClanLeader() ? "народ, у нас осада началась, я глава, без меня никак. добьём и я пошёл" : "у нас осада началась, клан зовёт. добьём этих и я пойду, ок?");
+			LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " asks " + mate.getName() + " to let him go to the siege of " + battle.castle.getName() + ".");
+		}
+		else if (step == PhantomSiegeLeave.Step.GO)
+		{
+			_asked.remove(id);
+			LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " leaves the party with " + mate.getName() + " for the siege of " + battle.castle.getName() + ".");
+			if (PhantomHunterParty.getInstance().isLeader(player))
+			{
+				PhantomHunterParty.getInstance().part(player, "осада", now);
+				return;
+			}
+			PhantomCompanionManager.partySay(player, "всё, я на осаду. спасибо за пати, зови потом");
+			PhantomCompanionManager.getInstance().release(template, true);
+		}
+	}
+
+	/** Мобы ещё бьют кого-то из пати, кто-то из неё бьётся с игроком или лежит. */
+	private static boolean partyFights(Player player)
+	{
+		final Party party = player.getParty();
+		if (party == null)
+		{
+			return false;
+		}
+		for (Player member : party.getMembers())
+		{
+			if (member.isDead() || (member.isInCombat() && (member.getTarget() instanceof Player foe) && (foe.getParty() != party) && foe.isInCombat() && !foe.isDead()))
+			{
+				return true;
+			}
+		}
+		return player.isInCombat() && World.getVisibleObjectsInRange(player, Monster.class, ENGAGE_RANGE).stream().anyMatch(monster -> hurts(monster, party));
+	}
+
+	private static boolean hurts(Monster monster, Party party)
+	{
+		final Player victim = PhantomHunterOutfit.victimOf(monster) instanceof Player player ? player : null;
+		return !monster.isAlikeDead() && (victim != null) && (victim.getParty() == party);
+	}
+
+	private static boolean boss(Player player)
+	{
+		final Party party = player.getParty();
+		return (party != null) && World.getVisibleObjectsInRange(player, Monster.class, 2 * ENGAGE_RANGE).stream().anyMatch(monster -> monster.isRaid() && hurts(monster, party));
+	}
+
+	/**
+	 * Живой просит остаться: друг останется, глава клана и остальные — нет. Отвечает один.
+	 * @return {@code true}, если это была просьба к тому, кто отпросился
+	 */
+	boolean onStay(Player speaker, String text)
+	{
+		final Party party = speaker.getParty();
+		if (_asked.isEmpty() || (party == null) || !PhantomSiegeLeave.asksToStay(text))
+		{
+			return false;
+		}
+		boolean answered = false;
+		for (Player member : party.getMembers())
+		{
+			if (!_asked.containsKey(member.getObjectId()) || _staying.contains(member.getObjectId()))
+			{
+				continue;
+			}
+			final boolean stays = !member.isClanLeader() && PhantomRelations.getInstance().isFriend(member, speaker);
+			if (stays)
+			{
+				_staying.add(member.getObjectId());
+				LOGGER.info(getClass().getSimpleName() + ": " + member.getName() + " stays with " + speaker.getName() + " and skips the siege.");
+			}
+			if (!answered || stays)
+			{
+				PhantomCompanionManager.partySay(member, stays ? "ладно, ради тебя останусь. без меня справятся" : member.isClanLeader() ? "не могу, я глава, печать кроме меня никто не возьмёт" : "не, клан ждёт. потом ещё сходим");
+			}
+			answered = true;
+		}
+		return answered;
 	}
 
 	// ---------- Охотник на осаде ----------
@@ -545,6 +754,10 @@ public final class PhantomSiege
 	 */
 	PhantomEvents.Drive drive(Player player, PhantomTemplate template, long now)
 	{
+		if (PhantomRaid.getInstance().raidOf(player) == null)
+		{
+			askLeave(player, template, now);
+		}
 		if (!inBattle(player) || player.isOnEvent() || player.isInOlympiadMode() || (PhantomRaid.getInstance().raidOf(player) != null))
 		{
 			return _fighters.remove(player.getObjectId()) != null ? PhantomEvents.Drive.DONE : PhantomEvents.Drive.NONE;

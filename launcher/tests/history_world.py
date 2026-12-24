@@ -369,6 +369,7 @@ public class Player extends org.l2jmobius.gameserver.entity.WorldObject {
     public int getObjectId(){return id;}public String getName(){return name;}public Inventory getInventory(){return inv;}
     public long getAdena(){return inv.cash.count;}public long getExp(){return exp;}public int getLevel(){return (int)(exp/1000);}
     public int getX(){return x;}public int getY(){return y;}public int getZ(){return 0;}
+    public int getInstanceId(){return 0;}
     public double calculateDistance2D(Location l){return Math.hypot(x-l.getX(),y-l.getY());}
     public boolean isOnline(){return true;}public boolean isDead(){return dead;}public boolean isInCombat(){return combat;}public int pvp;public org.l2jmobius.gameserver.entity.WorldObject target;public int getPvpFlag(){return pvp;}public org.l2jmobius.gameserver.entity.WorldObject getTarget(){return target;}public boolean isInParty(){return party;}public Object getParty(){return party?this:null;}
     public boolean isInStoreMode(){return shop;}public Object getActiveTradeList(){return null;}public boolean isTeleporting(){return false;}public boolean isInDuel(){return false;}
@@ -484,6 +485,10 @@ public class PhantomTemplate {public String getName(){return "Reaper";}}
 //// org/l2jmobius/gameserver/managers/phantom/PhantomData.java
 package org.l2jmobius.gameserver.managers.phantom;
 public class PhantomData {public static PhantomData getInstance(){return new PhantomData();}public PhantomTemplate getReaper(){return new PhantomTemplate();}}
+//// org/l2jmobius/gameserver/managers/phantom/PhantomOutcast.java
+package org.l2jmobius.gameserver.managers.phantom;
+import org.l2jmobius.gameserver.entity.actor.Player;
+class PhantomOutcast {static String on="";static PhantomOutcast getInstance(){return new PhantomOutcast();}boolean plays(Player p){return on.equals(p.getName());}}
 //// org/l2jmobius/gameserver/managers/phantom/PhantomRaid.java
 package org.l2jmobius.gameserver.managers.phantom;
 import org.l2jmobius.gameserver.entity.actor.Player;
@@ -491,7 +496,17 @@ public class PhantomRaid {static final java.util.Set<String> raid=new java.util.
 //// org/l2jmobius/gameserver/managers/phantom/PhantomRelations.java
 package org.l2jmobius.gameserver.managers.phantom;
 import org.l2jmobius.gameserver.entity.actor.Player;
-public class PhantomRelations {static boolean friends=true,enemies;static final java.util.Set<String> pals=new java.util.HashSet<>();public static PhantomRelations getInstance(){return new PhantomRelations();}public boolean isEnemy(Player a,Player b){return enemies;}public boolean isFriend(Player a,Player b){return friends||pals.contains(a.getName());}}
+public class PhantomRelations {static boolean friends=true,enemies;static final java.util.Set<String> pals=new java.util.HashSet<>();public static PhantomRelations getInstance(){return new PhantomRelations();}public boolean isEnemy(Player a,Player b){return enemies;}public boolean isFriend(Player a,Player b){return friends||pals.contains(a.getName());}enum Kind{MEETING_KEPT}static final java.util.List<String> kept=new java.util.ArrayList<>();int record(Player a,Player b,Kind k){kept.add(a.getName()+" "+b.getName());return 0;}}
+//// org/l2jmobius/gameserver/managers/phantom/PhantomCompanionManager.java
+package org.l2jmobius.gameserver.managers.phantom;
+import org.l2jmobius.gameserver.entity.actor.Player;
+class PhantomCompanionManager {static final java.util.List<String> said=new java.util.ArrayList<>();static void whisper(Player a,Player b,String t){said.add(a.getName()+" -> "+b.getName()+": "+t);}}
+//// org/l2jmobius/gameserver/managers/phantom/PhantomMeetings.java
+package org.l2jmobius.gameserver.managers.phantom;
+class PhantomMeetings {static final java.util.Set<String> gone=new java.util.HashSet<>();static boolean goes(String n,long now){return gone.contains(n);}}
+//// org/l2jmobius/gameserver/managers/phantom/PhantomSpeech.java
+package org.l2jmobius.gameserver.managers.phantom;
+class PhantomSpeech {static String line(String t){return t;}static String format(String t,Object... a){return String.format(t,a);}}
 //// org/l2jmobius/gameserver/managers/phantom/PhantomQuiet.java
 package org.l2jmobius.gameserver.managers.phantom;
 public class PhantomQuiet {public static PhantomQuiet getInstance(){return new PhantomQuiet();}public boolean allowed(Object p,String t,long n){return true;}}

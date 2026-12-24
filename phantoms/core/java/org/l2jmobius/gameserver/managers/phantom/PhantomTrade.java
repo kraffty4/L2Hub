@@ -134,7 +134,7 @@ public final class PhantomTrade
 		{
 			return who + "а ты занят — ивент, рейд или бой — и отказал. Ответь ему коротко.";
 		}
-		final boolean known = PhantomRelations.getInstance().isFriend(phantom, player) || phantom.getFriendList().contains(player.getObjectId()) || (phantom.isInParty() && (phantom.getParty() == player.getParty())) || ((phantom.getClan() != null) && (phantom.getClan() == player.getClan()));
+		final boolean known = PhantomOutcast.child(phantom) || PhantomRelations.getInstance().isFriend(phantom, player) || phantom.getFriendList().contains(player.getObjectId()) || (phantom.isInParty() && (phantom.getParty() == player.getParty())) || ((phantom.getClan() != null) && (phantom.getClan() == player.getClan()));
 		if (!known && !amends && (Rnd.get(100) >= STRANGER_CHANCE))
 		{
 			return who + "а ты его не знаешь и отказал. Ответь ему коротко.";
@@ -299,6 +299,11 @@ public final class PhantomTrade
 			return;
 		}
 		deal.priced = true;
+		// Танатос, пока растёт, не торгует: что положили, то и подарок.
+		if (PhantomOutcast.child(hunter))
+		{
+			return;
+		}
 		final long worth = worth(deal, items);
 		if (worth <= 0)
 		{
@@ -382,6 +387,7 @@ public final class PhantomTrade
 		else if (gift)
 		{
 			PhantomRelations.getInstance().record(hunter, player, PhantomRelations.Kind.GIFTED);
+			PhantomOutcast.getInstance().gift(hunter, player, adena(items));
 			say(deal, "Игрок " + player.getName() + " подарил тебе через обмен: " + what + ". Поблагодари его коротко.");
 		}
 		else

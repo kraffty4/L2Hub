@@ -1,0 +1,684 @@
+diff --git a/dist/game/config/Custom/L2HubAggression.ini b/dist/game/config/Custom/L2HubAggression.ini
+new file mode 100644
+--- /dev/null
++++ b/dist/game/config/Custom/L2HubAggression.ini
+@@ -0,0 +1,12 @@
++# ---------------------------------------------------------------------------
++# L2Hub: какие монстры нападают первыми
++# ---------------------------------------------------------------------------
++# Список — data/L2HubMobAggression.xml (собирает tools/mob_aggression.py). 64 моба из него нападают первыми всегда: так они
++# ведут себя на прежних хрониках или так сказано в описаниях обновлений. Остальные — только с ключом ниже.
++
++# Больше агрессивных мобов (предварительно): ещё 442 вида нападают первыми — обычные мобы высоких зон охоты, верхние
++# этажи Башни Дерзости, подземелья. Список собран по зонам и сородичам, с официальным сервером он не сверен.
++# Охота станет заметно опаснее, особенно там, где мобы стоят плотно.
++# Новое значение действует со следующего запуска гейм-сервера или после //reload npc.
++# Default: False
++MobAggressionPreview = False
+diff --git a/dist/game/data/L2HubMobAggression.xml b/dist/game/data/L2HubMobAggression.xml
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/L2HubMobAggression.xml
+@@ -0,0 +1,511 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<!-- L2Hub: мобы, которые нападают первыми, хотя в датапаке они мирные. Пишет tools/mob_aggression.py по таблице соавтора apophuy,
++     руками не править. known — всегда, preview — только с MobAggressionPreview = True (config/Custom/L2HubAggression.ini). -->
++<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="xsd/L2HubMobAggression.xsd">
++	<mob id="18024" range="450" basis="preview" /> <!-- Ant Guardsman, 73 -->
++	<mob id="18634" range="350" basis="preview" /> <!-- Ghost of Trials, 70 -->
++	<mob id="18635" range="350" basis="preview" /> <!-- Elder of Trials, 70 -->
++	<mob id="18636" range="350" basis="preview" /> <!-- Warrior of Trials, 70 -->
++	<mob id="18637" range="350" basis="preview" /> <!-- Archer of Trials, 70 -->
++	<mob id="18639" range="350" basis="preview" /> <!-- Scout of Despair, 77 -->
++	<mob id="18640" range="350" basis="preview" /> <!-- Elder of Despair, 77 -->
++	<mob id="18641" range="350" basis="preview" /> <!-- Dragon Berserker of Despair, 77 -->
++	<mob id="18642" range="350" basis="preview" /> <!-- Shooter of Despair, 77 -->
++	<mob id="18644" range="400" basis="preview" /> <!-- Spirit of Oblivion, 85 -->
++	<mob id="18645" range="400" basis="preview" /> <!-- Priest of Oblivion, 85 -->
++	<mob id="18646" range="400" basis="preview" /> <!-- Assassin of Oblivion, 85 -->
++	<mob id="18647" range="400" basis="preview" /> <!-- Archer of Oblivion, 85 -->
++	<mob id="19108" range="400" basis="preview" /> <!-- Troop Chief, 80 -->
++	<mob id="19109" range="400" basis="preview" /> <!-- Slime, 80 -->
++	<mob id="19110" range="400" basis="preview" /> <!-- Undine, 80 -->
++	<mob id="19111" range="400" basis="preview" /> <!-- Water Breath, 80 -->
++	<mob id="19112" range="400" basis="preview" /> <!-- Temple Guardian Warrior, 80 -->
++	<mob id="19113" range="400" basis="preview" /> <!-- Temple Wizard, 80 -->
++	<mob id="19114" range="400" basis="preview" /> <!-- Erosion Priest, 80 -->
++	<mob id="20036" range="450" basis="known" /> <!-- Lirein, 18 -->
++	<mob id="20063" range="450" basis="preview" /> <!-- Ol Mahum Bowman, 26 -->
++	<mob id="20066" range="450" basis="known" /> <!-- Ol Mahum Officer, 27 -->
++	<mob id="20076" range="450" basis="known" /> <!-- Ol Mahum Commander, 29 -->
++	<mob id="20136" range="450" basis="known" /> <!-- Death Knight, 50 -->
++	<mob id="20142" range="450" basis="known" /> <!-- Blood Queen, 79 -->
++	<mob id="20145" range="450" basis="known" /> <!-- Harpy, 31 -->
++	<mob id="20158" range="450" basis="known" /> <!-- Medusa, 32 -->
++	<mob id="20176" range="450" basis="known" /> <!-- Wyrm, 36 -->
++	<mob id="20215" range="450" basis="known" /> <!-- Mordeo, 42 -->
++	<mob id="20220" range="450" basis="known" /> <!-- Dicor, 47 -->
++	<mob id="20221" range="450" basis="known" /> <!-- Perum, 48 -->
++	<mob id="20241" range="450" basis="preview" /> <!-- Gargoyle Hunter, 79 -->
++	<mob id="20243" range="450" basis="known" /> <!-- Thunder Wyrm, 79 -->
++	<mob id="20249" range="450" basis="known" /> <!-- Turak Bugbear Warrior, 33 -->
++	<mob id="20275" range="450" basis="known" /> <!-- Cave Servant Captain, 80 -->
++	<mob id="20280" range="450" basis="known" /> <!-- Headless Knight, 80 -->
++	<mob id="20335" range="450" basis="known" /> <!-- Grizzly, 17 -->
++	<mob id="20407" range="400" basis="preview" /> <!-- Bloody Banshee, 85 -->
++	<mob id="20424" range="500" basis="known" /> <!-- Akaste Bone Lord, 19 -->
++	<mob id="20439" range="300" basis="preview" /> <!-- Ol Mahum Sergeant, 27 -->
++	<mob id="20466" range="450" basis="known" /> <!-- Pincer Spider, 17 -->
++	<mob id="20565" range="450" basis="preview" /> <!-- Reinforced Stone Golem, 42 -->
++	<mob id="20566" range="450" basis="preview" /> <!-- Reinforced Steel Golem, 43 -->
++	<mob id="20567" range="450" basis="preview" /> <!-- Reinforced Gargoyle, 44 -->
++	<mob id="20620" range="500" basis="preview" /> <!-- Cave Beast, 85 -->
++	<mob id="20621" range="500" basis="preview" /> <!-- Death Wave, 85 -->
++	<mob id="20622" range="500" basis="preview" /> <!-- Maluk Soldier, 85 -->
++	<mob id="20623" range="500" basis="preview" /> <!-- Plando, 85 -->
++	<mob id="20624" range="500" basis="preview" /> <!-- Cave Howler, 85 -->
++	<mob id="20625" range="500" basis="preview" /> <!-- Maluk Knight, 85 -->
++	<mob id="20626" range="500" basis="preview" /> <!-- Maluk Berserker, 85 -->
++	<mob id="20627" range="500" basis="preview" /> <!-- Maluk Lord, 85 -->
++	<mob id="20628" range="500" basis="preview" /> <!-- Limal Karinness, 85 -->
++	<mob id="20629" range="500" basis="preview" /> <!-- Karik, 85 -->
++	<mob id="20674" range="450" basis="known" /> <!-- Doom Knight, 54 -->
++	<mob id="20758" range="500" basis="preview" /> <!-- Bone Horror Chieftain, 81 -->
++	<mob id="20967" range="450" basis="preview" /> <!-- Ancient Creature, 71 -->
++	<mob id="20968" range="450" basis="preview" /> <!-- Forgotten Face, 72 -->
++	<mob id="20969" range="450" basis="preview" /> <!-- Giant's Shadow, 72 -->
++	<mob id="20973" range="450" basis="preview" /> <!-- Forgotten Ancient Dweller, 74 -->
++	<mob id="21001" range="450" basis="preview" /> <!-- Scourge Shooter, 54 -->
++	<mob id="21002" range="450" basis="known" /> <!-- Doom Scout, 54 -->
++	<mob id="21004" range="300" basis="preview" /> <!-- Dismal Oak, 55 -->
++	<mob id="21005" range="500" basis="known" /> <!-- Grave Predator, 55 -->
++	<mob id="21006" range="450" basis="known" /> <!-- Doom Servant, 56 -->
++	<mob id="21007" range="300" basis="preview" /> <!-- Doom Guardian, 56 -->
++	<mob id="21009" range="450" basis="preview" /> <!-- Doom Soldier, 57 -->
++	<mob id="21035" range="450" basis="known" /> <!-- Catherok, 42 -->
++	<mob id="21084" range="500" basis="preview" /> <!-- Bloody Lady, 85 -->
++	<mob id="21085" range="500" basis="preview" /> <!-- Bloody Sniper, 85 -->
++	<mob id="21142" range="500" basis="known" /> <!-- Grave Keeper Spartoi, 29 -->
++	<mob id="21146" range="500" basis="known" /> <!-- Grave Keeper Dark Horror, 40 -->
++	<mob id="21226" range="500" basis="known" /> <!-- Sepulcher Guardian, 65 -->
++	<mob id="21239" range="500" basis="known" /> <!-- Grave Monk, 37 -->
++	<mob id="21245" range="500" basis="known" /> <!-- Crypt Inquisitor, 52 -->
++	<mob id="21246" range="500" basis="known" /> <!-- Tomb Archon, 55 -->
++	<mob id="21247" range="500" basis="known" /> <!-- Tomb Inquisitor, 57 -->
++	<mob id="21249" range="500" basis="known" /> <!-- Crypt Sage, 62 -->
++	<mob id="21251" range="500" basis="known" /> <!-- Tomb Sage, 67 -->
++	<mob id="21617" range="1000" basis="preview" /> <!-- Tomb Keeper, 85 -->
++	<mob id="21618" range="1000" basis="known" /> <!-- Tomb Sage, 85 -->
++	<mob id="21895" range="350" basis="preview" /> <!-- Mausoleum Prophet, 76 -->
++	<mob id="21896" range="350" basis="preview" /> <!-- Ancient Holy Ground's Hermit, 77 -->
++	<mob id="21897" range="350" basis="preview" /> <!-- Ancient Holy Ground's Totem, 77 -->
++	<mob id="21898" range="350" basis="preview" /> <!-- Ancient Holy Ground's Witch, 78 -->
++	<mob id="21899" range="350" basis="preview" /> <!-- Ancient Holy Ground's Watchman, 78 -->
++	<mob id="21900" range="450" basis="preview" /> <!-- Ancient Holy Ground's Deadman, 79 -->
++	<mob id="21901" range="350" basis="preview" /> <!-- Lilim's Slayer, 79 -->
++	<mob id="21902" range="400" basis="preview" /> <!-- Lillim's Shaman, 80 -->
++	<mob id="21903" range="400" basis="preview" /> <!-- Lillim's Troop Knight, 80 -->
++	<mob id="21904" range="350" basis="preview" /> <!-- Crypt Prophet, 76 -->
++	<mob id="21905" range="350" basis="preview" /> <!-- Tomb Gatekeeper, 77 -->
++	<mob id="21906" range="350" basis="preview" /> <!-- Tomb Guide, 77 -->
++	<mob id="21907" range="350" basis="preview" /> <!-- Sepulcher Guardsman, 78 -->
++	<mob id="21908" range="350" basis="preview" /> <!-- Sepulcher Prophet, 78 -->
++	<mob id="21909" range="350" basis="preview" /> <!-- Sepulcher Hermit, 79 -->
++	<mob id="21910" range="350" basis="preview" /> <!-- Nephilim Guardsman, 79 -->
++	<mob id="21911" range="400" basis="preview" /> <!-- Nephilim High Priest, 80 -->
++	<mob id="21912" range="400" basis="preview" /> <!-- Nephilim Praetorian, 80 -->
++	<mob id="21960" range="400" basis="preview" /> <!-- Lord Ishka, 80 -->
++	<mob id="21969" range="400" basis="preview" /> <!-- Deinonychus, 80 -->
++	<mob id="21971" range="400" basis="preview" /> <!-- Velociraptor, 85 -->
++	<mob id="21976" range="400" basis="preview" /> <!-- Deinonychus, 85 -->
++	<mob id="21978" range="400" basis="preview" /> <!-- Tyrannosaurus, 85 -->
++	<mob id="22057" range="400" basis="preview" /> <!-- Dragon, 80 -->
++	<mob id="22059" range="400" basis="preview" /> <!-- Pterosaur, 85 -->
++	<mob id="22135" range="400" basis="known" /> <!-- Turek Orc, 85 -->
++	<mob id="22137" range="400" basis="known" /> <!-- Turek Orc Marksman, 86 -->
++	<mob id="22138" range="400" basis="known" /> <!-- Turek Orc Warrior, 87 -->
++	<mob id="22139" range="400" basis="known" /> <!-- Turek Orc Shaman, 86 -->
++	<mob id="22141" range="400" basis="known" /> <!-- Turek Orc Elite Soldier, 87 -->
++	<mob id="22143" range="400" basis="known" /> <!-- Turek Orc Sniper, 88 -->
++	<mob id="22144" range="400" basis="known" /> <!-- Turek Orc Overlord, 90 -->
++	<mob id="22145" range="400" basis="known" /> <!-- Turek Orc Elder, 88 -->
++	<mob id="22151" range="350" basis="preview" /> <!-- Tanta Lizardman, 77 -->
++	<mob id="22189" range="450" basis="known" /> <!-- Alligator, 78 -->
++	<mob id="22190" range="450" basis="known" /> <!-- Crokian, 78 -->
++	<mob id="22191" range="350" basis="preview" /> <!-- Nos, 78 -->
++	<mob id="22192" range="450" basis="known" /> <!-- Crokian Warrior, 78 -->
++	<mob id="22193" range="350" basis="preview" /> <!-- Caiman, 78 -->
++	<mob id="22194" range="400" basis="preview" /> <!-- Krotania, 88 -->
++	<mob id="22196" range="450" basis="known" /> <!-- Nos Lad, 88 -->
++	<mob id="22197" range="400" basis="preview" /> <!-- Crotian Leader, 88 -->
++	<mob id="22198" range="400" basis="preview" /> <!-- Kropiora, 88 -->
++	<mob id="22199" range="400" basis="preview" /> <!-- Young Caiman, 88 -->
++	<mob id="22202" range="450" basis="known" /> <!-- Mordeo, 76 -->
++	<mob id="22204" range="400" basis="known" /> <!-- Krator, 75 -->
++	<mob id="22205" range="450" basis="known" /> <!-- Catherok, 78 -->
++	<mob id="22208" range="200" basis="known" /> <!-- Dicor, 82 -->
++	<mob id="22209" range="450" basis="known" /> <!-- Perum, 83 -->
++	<mob id="22213" range="450" basis="preview" /> <!-- Artisan, 90 -->
++	<mob id="22214" range="450" basis="preview" /> <!-- Scavenger, 90 -->
++	<mob id="22215" range="450" basis="preview" /> <!-- Dwarven Soldier, 94 -->
++	<mob id="22216" range="450" basis="preview" /> <!-- Dwarven Hunter, 94 -->
++	<mob id="22217" range="450" basis="preview" /> <!-- Dwarven Mage, 95 -->
++	<mob id="22218" range="450" basis="preview" /> <!-- Dwarven Berserker, 95 -->
++	<mob id="22237" range="400" basis="preview" /> <!-- Sel Mahum Sniper, 85 -->
++	<mob id="22238" range="400" basis="preview" /> <!-- Sel Mahum Bandit, 85 -->
++	<mob id="22240" range="400" basis="preview" /> <!-- Sel Mahum Mage, 85 -->
++	<mob id="22242" range="400" basis="preview" /> <!-- Sel Mahum Magus, 85 -->
++	<mob id="22243" range="400" basis="preview" /> <!-- Sel Mahum Knight, 85 -->
++	<mob id="22244" range="400" basis="preview" /> <!-- Sel Mahum Footman, 85 -->
++	<mob id="22245" range="400" basis="preview" /> <!-- Sel Mahum Bowman, 85 -->
++	<mob id="22253" range="400" basis="preview" /> <!-- Sel Mahum Elder, 85 -->
++	<mob id="22254" range="400" basis="preview" /> <!-- Sel Mahum Knight Captain, 85 -->
++	<mob id="22255" range="400" basis="preview" /> <!-- Sel Mahum Footman Captain, 85 -->
++	<mob id="22256" range="400" basis="preview" /> <!-- Sel Mahum Archer, 85 -->
++	<mob id="22258" range="400" basis="preview" /> <!-- Dire Soldier, 80 -->
++	<mob id="22259" range="400" basis="preview" /> <!-- Dire Guard, 80 -->
++	<mob id="22260" range="400" basis="preview" /> <!-- Dire Archer, 80 -->
++	<mob id="22261" range="400" basis="preview" /> <!-- Dire Warrior, 80 -->
++	<mob id="22262" range="400" basis="preview" /> <!-- Dire Spearman, 80 -->
++	<mob id="22263" range="400" basis="preview" /> <!-- Kastia's Soldier, 80 -->
++	<mob id="22264" range="400" basis="preview" /> <!-- Kastia's Warrior, 80 -->
++	<mob id="22265" range="400" basis="preview" /> <!-- Kastia's Mystic, 80 -->
++	<mob id="22266" range="400" basis="preview" /> <!-- Kastia's Chieftain, 80 -->
++	<mob id="22267" range="400" basis="preview" /> <!-- Kastia's Archer, 80 -->
++	<mob id="22269" range="400" basis="preview" /> <!-- Kalix, 80 -->
++	<mob id="22270" range="400" basis="preview" /> <!-- Kastia's Elite Soldier Commander, 80 -->
++	<mob id="22271" range="400" basis="preview" /> <!-- Corrupted Fairy, 80 -->
++	<mob id="22272" range="400" basis="preview" /> <!-- Corrupted Fairy, 80 -->
++	<mob id="22273" range="400" basis="preview" /> <!-- Ruip, 80 -->
++	<mob id="22275" range="400" basis="preview" /> <!-- Sel Mahum Bandit, 85 -->
++	<mob id="22276" range="400" basis="preview" /> <!-- Sel Mahum Footman, 85 -->
++	<mob id="22277" range="400" basis="preview" /> <!-- Sel Mahum Knight, 85 -->
++	<mob id="22293" range="450" basis="known" /> <!-- Bear, 76 -->
++	<mob id="22295" range="350" basis="preview" /> <!-- Kima, 76 -->
++	<mob id="22296" range="350" basis="preview" /> <!-- Honeybee, 76 -->
++	<mob id="22298" range="400" basis="preview" /> <!-- Mighty Bear, 80 -->
++	<mob id="22299" range="400" basis="preview" /> <!-- Stubborn Hog, 80 -->
++	<mob id="22300" range="400" basis="preview" /> <!-- Strong Kima, 80 -->
++	<mob id="22301" range="400" basis="preview" /> <!-- Big Honeybee, 80 -->
++	<mob id="22313" range="400" basis="preview" /> <!-- Twilight Witch, 85 -->
++	<mob id="22314" range="400" basis="preview" /> <!-- Twilight Warrior, 85 -->
++	<mob id="22315" range="400" basis="preview" /> <!-- Demonic Wizard, 85 -->
++	<mob id="22316" range="400" basis="preview" /> <!-- Demonic Warrior, 85 -->
++	<mob id="22317" range="400" basis="preview" /> <!-- Old Vampire, 85 -->
++	<mob id="22318" range="400" basis="preview" /> <!-- Hunting Vampire, 85 -->
++	<mob id="22319" range="400" basis="preview" /> <!-- Bloody Vampire, 85 -->
++	<mob id="22320" range="400" basis="preview" /> <!-- Rueful Vampire, 85 -->
++	<mob id="22331" range="1500" basis="preview" /> <!-- Poison Guard, 45 -->
++	<mob id="22332" range="300" basis="preview" /> <!-- Grave Guard, 55 -->
++	<mob id="22333" range="300" basis="preview" /> <!-- Guard of Honor, 65 -->
++	<mob id="22334" range="350" basis="preview" /> <!-- Fierce Guard, 75 -->
++	<mob id="22335" range="400" basis="preview" /> <!-- Dragon Guardian, 80 -->
++	<mob id="22336" range="400" basis="preview" /> <!-- Steel Fighter, 85 -->
++	<mob id="22337" range="400" basis="preview" /> <!-- Steel Worker, 85 -->
++	<mob id="22338" range="400" basis="preview" /> <!-- Steel Stalker, 85 -->
++	<mob id="22339" range="400" basis="preview" /> <!-- Steel Swordsman, 85 -->
++	<mob id="22340" range="400" basis="preview" /> <!-- Zamad, 85 -->
++	<mob id="22341" range="400" basis="preview" /> <!-- Vegskytt, 85 -->
++	<mob id="22342" range="400" basis="preview" /> <!-- Shisuck, 85 -->
++	<mob id="22344" range="400" basis="preview" /> <!-- Beleth's Eye, 85 -->
++	<mob id="22353" range="400" basis="preview" /> <!-- Steel Chaser, 87 -->
++	<mob id="22354" range="400" basis="preview" /> <!-- Steel Lord, 87 -->
++	<mob id="22355" range="400" basis="preview" /> <!-- Steel Fighter, 87 -->
++	<mob id="22356" range="400" basis="preview" /> <!-- Steel Berserker, 87 -->
++	<mob id="22357" range="450" basis="preview" /> <!-- Dark Chaser, 90 -->
++	<mob id="22358" range="450" basis="preview" /> <!-- Dark Ruler, 90 -->
++	<mob id="22359" range="450" basis="preview" /> <!-- Dark Fighter, 90 -->
++	<mob id="22360" range="450" basis="preview" /> <!-- Dark Berserker, 90 -->
++	<mob id="22361" range="400" basis="preview" /> <!-- Dragon, 80 -->
++	<mob id="22362" range="400" basis="preview" /> <!-- Dragon, 80 -->
++	<mob id="22363" range="400" basis="preview" /> <!-- Dragon, 83 -->
++	<mob id="22364" range="400" basis="preview" /> <!-- Dragon, 80 -->
++	<mob id="22365" range="400" basis="preview" /> <!-- Dragon, 83 -->
++	<mob id="22366" range="400" basis="preview" /> <!-- Dragon, 82 -->
++	<mob id="22367" range="400" basis="preview" /> <!-- Dragon, 82 -->
++	<mob id="22368" range="400" basis="preview" /> <!-- Dragon, 82 -->
++	<mob id="22369" range="300" basis="preview" /> <!-- Giant Mercenary, 85 -->
++	<mob id="22370" range="300" basis="preview" /> <!-- Mutated Fighter, 85 -->
++	<mob id="22375" range="400" basis="preview" /> <!-- Giant Aggregation, 88 -->
++	<mob id="22376" range="400" basis="preview" /> <!-- Lesser Giant Soldier, 88 -->
++	<mob id="22377" range="400" basis="preview" /> <!-- Lesser Giant Archer, 88 -->
++	<mob id="22378" range="400" basis="preview" /> <!-- Lesser Giant Wizard, 88 -->
++	<mob id="22383" range="450" basis="preview" /> <!-- Evolved Lesser Giant Mercenary, 90 -->
++	<mob id="22384" range="450" basis="preview" /> <!-- Evolved Lesser Giant Commander, 90 -->
++	<mob id="22385" range="450" basis="preview" /> <!-- Evolved Lesser Giant Elder, 90 -->
++	<mob id="22386" range="450" basis="preview" /> <!-- Evolved Lesser Giant Bowman, 90 -->
++	<mob id="22391" range="300" basis="known" /> <!-- Mansion Manager, 83 -->
++	<mob id="22392" range="400" basis="preview" /> <!-- Touchy Servant, 83 -->
++	<mob id="22393" range="400" basis="preview" /> <!-- Housekeeper, 83 -->
++	<mob id="22394" range="400" basis="preview" /> <!-- Cursed Girl, 83 -->
++	<mob id="22395" range="400" basis="preview" /> <!-- Guardian Angel of the Holy Grail, 83 -->
++	<mob id="22396" range="400" basis="preview" /> <!-- Guardian Angel of the Holy Grail, 83 -->
++	<mob id="22397" range="400" basis="preview" /> <!-- Guardian Angel of the Holy Grail, 83 -->
++	<mob id="22398" range="400" basis="preview" /> <!-- Guardian Angel of the Holy Grail, 83 -->
++	<mob id="22399" range="400" basis="preview" /> <!-- Ancient Swordsman, 83 -->
++	<mob id="22400" range="400" basis="preview" /> <!-- Ancient Thrower, 83 -->
++	<mob id="22401" range="400" basis="preview" /> <!-- Ancient Guard, 83 -->
++	<mob id="22402" range="400" basis="preview" /> <!-- Ancient Guard Captain, 83 -->
++	<mob id="22403" range="400" basis="preview" /> <!-- Red Draconid Mage, 83 -->
++	<mob id="22404" range="400" basis="preview" /> <!-- Red Draconid Warrior, 83 -->
++	<mob id="22405" range="400" basis="preview" /> <!-- Red Draconid Hero, 83 -->
++	<mob id="22406" range="400" basis="preview" /> <!-- Red Draconid Aide, 83 -->
++	<mob id="22407" range="400" basis="preview" /> <!-- Cat Fighter, 83 -->
++	<mob id="22408" range="400" basis="preview" /> <!-- Cat Mage, 83 -->
++	<mob id="22409" range="400" basis="preview" /> <!-- Cat Warrior, 83 -->
++	<mob id="22410" range="400" basis="preview" /> <!-- Cat Warlock, 83 -->
++	<mob id="22411" range="450" basis="preview" /> <!-- Baron's Overlord, 90 -->
++	<mob id="22412" range="450" basis="preview" /> <!-- Evolved Lesser Giant Lord, 90 -->
++	<mob id="22424" range="450" basis="preview" /> <!-- Giant Guardian, 90 -->
++	<mob id="22426" range="400" basis="preview" /> <!-- Tailed Warrior, 85 -->
++	<mob id="22427" range="400" basis="preview" /> <!-- Tailed Hunter, 85 -->
++	<mob id="22428" range="400" basis="preview" /> <!-- Tailed Berserker, 85 -->
++	<mob id="22429" range="400" basis="preview" /> <!-- Tailed Wizard, 85 -->
++	<mob id="22433" range="400" basis="preview" /> <!-- Gorde Grendel, 87 -->
++	<mob id="22434" range="400" basis="preview" /> <!-- Gorde Antelope, 87 -->
++	<mob id="22435" range="400" basis="preview" /> <!-- Gorde Bandersnatch, 87 -->
++	<mob id="22436" range="400" basis="preview" /> <!-- Gorde Buffalo, 87 -->
++	<mob id="22437" range="400" basis="preview" /> <!-- Eye of Restrainer, 87 -->
++	<mob id="22439" range="400" basis="preview" /> <!-- Gorde Warrior, 87 -->
++	<mob id="22440" range="400" basis="preview" /> <!-- Gorde Soldier, 87 -->
++	<mob id="22441" range="400" basis="preview" /> <!-- Gorde Hunter, 87 -->
++	<mob id="22442" range="400" basis="preview" /> <!-- Gorde Mage, 87 -->
++	<mob id="22443" range="400" basis="preview" /> <!-- Eye of Watchman, 87 -->
++	<mob id="22447" range="450" basis="preview" /> <!-- Morgos' Footman, 90 -->
++	<mob id="22448" range="450" basis="preview" /> <!-- Morgos' Shield Bearer, 90 -->
++	<mob id="22449" range="450" basis="preview" /> <!-- Morgos' Thrower, 90 -->
++	<mob id="22450" range="450" basis="preview" /> <!-- Morgos' Shaman, 90 -->
++	<mob id="22451" range="450" basis="preview" /> <!-- Morgos' Officer, 90 -->
++	<mob id="22453" range="450" basis="preview" /> <!-- Morgos' Guardsman, 90 -->
++	<mob id="22454" range="450" basis="preview" /> <!-- Morgos' Bandit, 90 -->
++	<mob id="22455" range="450" basis="preview" /> <!-- Morgos' Sniper, 90 -->
++	<mob id="22456" range="450" basis="preview" /> <!-- Morgos' Mage, 90 -->
++	<mob id="22457" range="450" basis="preview" /> <!-- Morgos' Commander, 90 -->
++	<mob id="22459" range="450" basis="preview" /> <!-- Morgos' Recruit, 90 -->
++	<mob id="22460" range="450" basis="preview" /> <!-- Morgos' Sergeant, 90 -->
++	<mob id="22461" range="450" basis="preview" /> <!-- Morgos' Training Mentor, 90 -->
++	<mob id="22462" range="450" basis="preview" /> <!-- Morgos' Sentinel, 90 -->
++	<mob id="22463" range="450" basis="preview" /> <!-- Morgos' Elite Watchman, 90 -->
++	<mob id="22464" range="450" basis="preview" /> <!-- Morgos' Commando, 90 -->
++	<mob id="22465" range="450" basis="preview" /> <!-- Bloodhound, 90 -->
++	<mob id="22479" range="450" basis="preview" /> <!-- Xilenos Warrior, 90 -->
++	<mob id="22481" range="450" basis="preview" /> <!-- Xilenos Shooter, 90 -->
++	<mob id="22483" range="450" basis="preview" /> <!-- Xilenos Elder, 90 -->
++	<mob id="22485" range="450" basis="preview" /> <!-- Xilenos Scout, 90 -->
++	<mob id="22487" range="450" basis="preview" /> <!-- Morgos' Messenger, 90 -->
++	<mob id="22490" range="400" basis="preview" /> <!-- Fire Golem, 87 -->
++	<mob id="22491" range="400" basis="preview" /> <!-- Flame Stakato, 87 -->
++	<mob id="22492" range="400" basis="preview" /> <!-- Flame Scorpion, 87 -->
++	<mob id="22493" range="400" basis="preview" /> <!-- Flame Scarab, 87 -->
++	<mob id="22494" range="400" basis="preview" /> <!-- Flame Salamander, 87 -->
++	<mob id="22519" range="400" basis="preview" /> <!-- Delh Lizardman, 80 -->
++	<mob id="22520" range="400" basis="preview" /> <!-- Delh Lizardman Rogue, 80 -->
++	<mob id="22521" range="400" basis="preview" /> <!-- Delh Lizardman Combatant, 80 -->
++	<mob id="22522" range="400" basis="preview" /> <!-- Delh Lizardman Mage, 80 -->
++	<mob id="22523" range="400" basis="preview" /> <!-- Delh Giant, 80 -->
++	<mob id="22524" range="450" basis="preview" /> <!-- Garden Priest, 90 -->
++	<mob id="22525" range="400" basis="preview" /> <!-- Garden Archer, 88 -->
++	<mob id="22526" range="400" basis="preview" /> <!-- Garden Sentry, 88 -->
++	<mob id="22527" range="450" basis="preview" /> <!-- Garden Guard Captain, 90 -->
++	<mob id="22528" range="450" basis="preview" /> <!-- Garden Apostle, 90 -->
++	<mob id="22529" range="400" basis="preview" /> <!-- Nephilim Guardsman, 85 -->
++	<mob id="22530" range="400" basis="preview" /> <!-- Nephilim Cardinal, 85 -->
++	<mob id="22531" range="400" basis="preview" /> <!-- Nephilim Battlemaster, 85 -->
++	<mob id="22535" range="400" basis="preview" /> <!-- Lith Guard, 85 -->
++	<mob id="22536" range="400" basis="preview" /> <!-- Lith Medium, 85 -->
++	<mob id="22537" range="400" basis="preview" /> <!-- Lith Overlord, 85 -->
++	<mob id="22538" range="450" basis="preview" /> <!-- Lilim's Guardian, 90 -->
++	<mob id="22539" range="450" basis="preview" /> <!-- Lilim's Assassin, 90 -->
++	<mob id="22540" range="450" basis="preview" /> <!-- Lilim's Soldier, 90 -->
++	<mob id="22541" range="400" basis="preview" /> <!-- Labyrinth Executioner, 85 -->
++	<mob id="22542" range="400" basis="preview" /> <!-- Labyrinth Watcher, 85 -->
++	<mob id="22543" range="400" basis="preview" /> <!-- Labyrinth Leader, 85 -->
++	<mob id="22544" range="400" basis="preview" /> <!-- Foreman, 85 -->
++	<mob id="22565" range="300" basis="known" /> <!-- Decayed Warrior, 86 -->
++	<mob id="22567" range="300" basis="known" /> <!-- Decayed Guardsman, 86 -->
++	<mob id="22572" range="350" basis="known" /> <!-- Brainwashed Warrior, 87 -->
++	<mob id="22575" range="400" basis="known" /> <!-- Hallate's Warrior, 88 -->
++	<mob id="22576" range="400" basis="known" /> <!-- Hallate's Watcher, 88 -->
++	<mob id="22577" range="400" basis="known" /> <!-- Hallate's Knight, 88 -->
++	<mob id="22580" range="450" basis="preview" /> <!-- Platinum Tribe's Supreme Fighter, 89 -->
++	<mob id="22581" range="450" basis="preview" /> <!-- Platinum Tribe's Supreme Shaman, 89 -->
++	<mob id="22582" range="450" basis="preview" /> <!-- Platinum Tribe's Supreme Protector, 89 -->
++	<mob id="22583" range="450" basis="preview" /> <!-- Platinum Tribe's Supreme Knight, 89 -->
++	<mob id="22585" range="450" basis="preview" /> <!-- Platinum Tribe's Evolved Warrior, 90 -->
++	<mob id="22586" range="450" basis="preview" /> <!-- Platinum Tribe's Evolved Elite Soldier, 90 -->
++	<mob id="22587" range="450" basis="preview" /> <!-- Platinum Tribe's Evolved Shooter, 90 -->
++	<mob id="22588" range="450" basis="preview" /> <!-- Evolved Platinum Tribe Gladiator, 90 -->
++	<mob id="22590" range="450" basis="preview" /> <!-- Heavenly Kin's Warrior, 91 -->
++	<mob id="22591" range="450" basis="preview" /> <!-- Heavenly Kin's Hierarch, 91 -->
++	<mob id="22592" range="450" basis="preview" /> <!-- Heavenly Kin's Troop Knight, 91 -->
++	<mob id="22594" range="450" basis="preview" /> <!-- Mutated Messenger Angel, 92 -->
++	<mob id="22595" range="450" basis="preview" /> <!-- Mutated Prime Messenger, 92 -->
++	<mob id="22596" range="450" basis="preview" /> <!-- Mutated Archer Messenger, 92 -->
++	<mob id="22598" range="450" basis="preview" /> <!-- Dark Warrior, 93 -->
++	<mob id="22599" range="450" basis="preview" /> <!-- Dark Magus, 93 -->
++	<mob id="22600" range="450" basis="preview" /> <!-- Dark Dragon Berserker, 93 -->
++	<mob id="22602" range="450" basis="preview" /> <!-- Divine Pilgrim, 94 -->
++	<mob id="22603" range="450" basis="preview" /> <!-- Divine Caretaker, 94 -->
++	<mob id="22604" range="450" basis="preview" /> <!-- Divine Shooter, 94 -->
++	<mob id="22606" range="450" basis="preview" /> <!-- Celestial Warrior, 95 -->
++	<mob id="22607" range="450" basis="preview" /> <!-- Celestial Witch, 95 -->
++	<mob id="22608" range="450" basis="preview" /> <!-- Celestial Shooter, 95 -->
++	<mob id="22610" range="450" basis="preview" /> <!-- Immortal Elder, 95 -->
++	<mob id="22611" range="450" basis="preview" /> <!-- Immortal Bodyguard, 95 -->
++	<mob id="22612" range="450" basis="preview" /> <!-- Immortal Ruler, 95 -->
++	<mob id="22617" range="450" basis="preview" /> <!-- Fortress Guard Leader, 92 -->
++	<mob id="22618" range="450" basis="preview" /> <!-- Fortress Guard Leader, 92 -->
++	<mob id="22619" range="450" basis="preview" /> <!-- Fortress Guard Leader, 92 -->
++	<mob id="22620" range="450" basis="preview" /> <!-- Fortress Praetorian, 91 -->
++	<mob id="22621" range="450" basis="preview" /> <!-- Fortress Praetorian, 91 -->
++	<mob id="22622" range="450" basis="preview" /> <!-- Fortress Praetorian, 91 -->
++	<mob id="22623" range="450" basis="preview" /> <!-- Fortress Praetorian, 91 -->
++	<mob id="22633" range="400" basis="preview" /> <!-- Elite Fortress Keeper, 88 -->
++	<mob id="22634" range="400" basis="preview" /> <!-- Elite Fortress Keeper, 89 -->
++	<mob id="22635" range="400" basis="preview" /> <!-- Elite Fortress Keeper, 88 -->
++	<mob id="22636" range="400" basis="preview" /> <!-- Elite Fortress Keeper, 89 -->
++	<mob id="22637" range="400" basis="preview" /> <!-- Outer Castle's Guardian, 86 -->
++	<mob id="22638" range="400" basis="preview" /> <!-- Outer Castle's Guardian, 87 -->
++	<mob id="22639" range="400" basis="preview" /> <!-- Outer Castle's Guardian, 86 -->
++	<mob id="22640" range="400" basis="preview" /> <!-- Outer Castle's Guardian, 87 -->
++	<mob id="22641" range="300" basis="known" /> <!-- Old Aristocrat's Soldier, 86 -->
++	<mob id="22642" range="400" basis="preview" /> <!-- Royal Archon, 86 -->
++	<mob id="22643" range="400" basis="preview" /> <!-- Forgotten Sacrifice, 86 -->
++	<mob id="22644" range="400" basis="preview" /> <!-- Ritual Sacrifice, 87 -->
++	<mob id="22645" range="400" basis="preview" /> <!-- Solemn Servitor, 88 -->
++	<mob id="22646" range="400" basis="preview" /> <!-- Ritual Offering, 87 -->
++	<mob id="22647" range="400" basis="preview" /> <!-- Triol's Believer, 89 -->
++	<mob id="22648" range="400" basis="preview" /> <!-- Triol's Believer, 89 -->
++	<mob id="22649" range="400" basis="preview" /> <!-- Triol's Believer, 89 -->
++	<mob id="22650" range="400" basis="preview" /> <!-- Triol's Apostle, 89 -->
++	<mob id="22651" range="400" basis="preview" /> <!-- Triol's Priest, 89 -->
++	<mob id="22652" range="450" basis="preview" /> <!-- Triol's Fanatic, 91 -->
++	<mob id="22653" range="450" basis="preview" /> <!-- Triol's Fanatic, 91 -->
++	<mob id="22654" range="450" basis="preview" /> <!-- Triol's Fanatic, 91 -->
++	<mob id="22655" range="450" basis="preview" /> <!-- Suffering Fanatic, 91 -->
++	<mob id="22656" range="450" basis="preview" /> <!-- Triol's High Priest, 91 -->
++	<mob id="22663" range="400" basis="preview" /> <!-- Harpe, 80 -->
++	<mob id="22664" range="400" basis="preview" /> <!-- Harpe's Warrior, 80 -->
++	<mob id="22665" range="400" basis="preview" /> <!-- Harpe's Mage, 80 -->
++	<mob id="22666" range="400" basis="preview" /> <!-- Harpe's Guard, 80 -->
++	<mob id="22667" range="400" basis="preview" /> <!-- Dark Wizard of Shadows, 85 -->
++	<mob id="22668" range="400" basis="preview" /> <!-- Archer of Shadows, 85 -->
++	<mob id="22669" range="400" basis="preview" /> <!-- Scout of Shadows, 85 -->
++	<mob id="22670" range="400" basis="preview" /> <!-- Apostle of Shadows, 85 -->
++	<mob id="22671" range="400" basis="preview" /> <!-- Judge of Shadows, 85 -->
++	<mob id="22674" range="450" basis="known" /> <!-- Harit Lizardman Archer, 85 -->
++	<mob id="22675" range="450" basis="known" /> <!-- Harit Lizardman Matriarch, 85 -->
++	<mob id="22676" range="400" basis="preview" /> <!-- Ancient Knight, 85 -->
++	<mob id="22680" range="400" basis="preview" /> <!-- Unicorn, 85 -->
++	<mob id="22681" range="400" basis="preview" /> <!-- Satyr, 85 -->
++	<mob id="22682" range="400" basis="preview" /> <!-- Fline, 85 -->
++	<mob id="22684" range="400" basis="preview" /> <!-- Manashen Gargoyle, 85 -->
++	<mob id="22685" range="400" basis="preview" /> <!-- Reinforced Steel Golem, 85 -->
++	<mob id="22686" range="400" basis="preview" /> <!-- Reinforced Monster Eye, 85 -->
++	<mob id="22687" range="400" basis="preview" /> <!-- Reinforced Gargoyle, 85 -->
++	<mob id="22688" range="400" basis="preview" /> <!-- Conjurer Bat, 85 -->
++	<mob id="22690" range="400" basis="preview" /> <!-- Hames Orc Prefect, 85 -->
++	<mob id="22691" range="450" basis="known" /> <!-- Judge of Marsh, 85 -->
++	<mob id="22700" range="300" basis="known" /> <!-- Old Aristocrat's Soldier, 91 -->
++	<mob id="22701" range="450" basis="preview" /> <!-- Royal Archon, 91 -->
++	<mob id="22702" range="450" basis="preview" /> <!-- Forgotten Sacrifice, 91 -->
++	<mob id="22703" range="450" basis="preview" /> <!-- Ritual Sacrifice, 91 -->
++	<mob id="22704" range="450" basis="preview" /> <!-- Solemn Servitor, 91 -->
++	<mob id="22705" range="450" basis="preview" /> <!-- Ritual Offering, 91 -->
++	<mob id="22706" range="400" basis="preview" /> <!-- Melat Lizardman, 86 -->
++	<mob id="22707" range="400" basis="preview" /> <!-- Melat Lizardman Warrior, 86 -->
++	<mob id="22708" range="400" basis="preview" /> <!-- Melat Lizardman Shaman, 86 -->
++	<mob id="22709" range="400" basis="preview" /> <!-- Melat Lizardman Sniper, 86 -->
++	<mob id="22710" range="400" basis="preview" /> <!-- Melat Lizardman Berserker, 86 -->
++	<mob id="22718" range="400" basis="preview" /> <!-- Tayga Knight, 88 -->
++	<mob id="22719" range="400" basis="preview" /> <!-- Tayga Archer, 88 -->
++	<mob id="22720" range="400" basis="preview" /> <!-- Tayga Astrologer, 88 -->
++	<mob id="22721" range="400" basis="preview" /> <!-- Tayga Elite Knight Captain, 88 -->
++	<mob id="22722" range="400" basis="preview" /> <!-- Tayga Elite Knight, 88 -->
++	<mob id="22726" range="350" basis="preview" /> <!-- Billadeo, 76 -->
++	<mob id="22727" range="350" basis="preview" /> <!-- Snerio, 77 -->
++	<mob id="22728" range="350" basis="preview" /> <!-- Giant Soldier, 79 -->
++	<mob id="22732" range="400" basis="preview" /> <!-- Liangma, 83 -->
++	<mob id="22733" range="400" basis="preview" /> <!-- Giant Shaman, 84 -->
++	<mob id="22734" range="400" basis="preview" /> <!-- Susceptor Bayer, 85 -->
++	<mob id="22735" range="400" basis="preview" /> <!-- Harpe's Mercenary, 80 -->
++	<mob id="22740" range="350" basis="preview" /> <!-- Harid Lizardman Berserker, 77 -->
++	<mob id="22741" range="350" basis="preview" /> <!-- Harid Lizardman Warrior, 77 -->
++	<mob id="22742" range="350" basis="preview" /> <!-- Harid Lizardman Shaman, 77 -->
++	<mob id="22743" range="350" basis="preview" /> <!-- Harid Lizardman, 77 -->
++	<mob id="22744" range="350" basis="preview" /> <!-- Tantar Warrior, 77 -->
++	<mob id="22745" range="350" basis="preview" /> <!-- Tantar Herbalist, 77 -->
++	<mob id="22747" range="400" basis="preview" /> <!-- Zenta Lizardman Warrior, 86 -->
++	<mob id="22749" range="400" basis="preview" /> <!-- Zenta Lizardman Archer, 86 -->
++	<mob id="22750" range="400" basis="preview" /> <!-- Tantar Warrior, 86 -->
++	<mob id="22751" range="400" basis="preview" /> <!-- Tantar Herbalist, 86 -->
++	<mob id="22758" range="400" basis="preview" /> <!-- Bruto Warrior, 85 -->
++	<mob id="22759" range="400" basis="preview" /> <!-- Bruto Chief, 85 -->
++	<mob id="22760" range="400" basis="preview" /> <!-- Bruto Shooter, 85 -->
++	<mob id="22761" range="400" basis="preview" /> <!-- Bruto Shaman, 85 -->
++	<mob id="22762" range="400" basis="preview" /> <!-- Pam, 85 -->
++	<mob id="22771" range="400" basis="preview" /> <!-- Divine Forerunner, 88 -->
++	<mob id="22772" range="400" basis="preview" /> <!-- Divine Archer, 88 -->
++	<mob id="22773" range="400" basis="preview" /> <!-- Divine Mage, 88 -->
++	<mob id="22774" range="400" basis="preview" /> <!-- Divine Troop Knight, 88 -->
++	<mob id="22775" range="450" basis="preview" /> <!-- Heaven's Palace Caretaker, 90 -->
++	<mob id="22776" range="450" basis="preview" /> <!-- Heaven's Palace Marksman, 90 -->
++	<mob id="22777" range="450" basis="preview" /> <!-- Heaven's Palace Magus, 90 -->
++	<mob id="22778" range="450" basis="preview" /> <!-- Heaven's Palace Keeper, 90 -->
++	<mob id="22793" range="450" basis="preview" /> <!-- Fairy Archon, 90 -->
++	<mob id="22798" range="450" basis="preview" /> <!-- Elder Fairy Archon, 91 -->
++	<mob id="22806" range="400" basis="preview" /> <!-- Melat Lizardman Foreteller, 86 -->
++	<mob id="22808" range="400" basis="preview" /> <!-- Tayga Elite Spy Commander, 88 -->
++	<mob id="22810" range="400" basis="preview" /> <!-- Dark Saber-toothed Tiger, 88 -->
++	<mob id="22839" range="450" basis="preview" /> <!-- Lava Lavasaurus, 94 -->
++	<mob id="22840" range="450" basis="preview" /> <!-- Lava Scorpion, 94 -->
++	<mob id="22841" range="450" basis="preview" /> <!-- Lava Kerberos, 94 -->
++	<mob id="22842" range="450" basis="preview" /> <!-- Lava Ahrimanes, 95 -->
++	<mob id="22843" range="450" basis="preview" /> <!-- Lava Rampike, 95 -->
++	<mob id="22844" range="450" basis="preview" /> <!-- Lava Demon, 95 -->
++	<mob id="22845" range="450" basis="preview" /> <!-- Lava Slayer, 95 -->
++	<mob id="22873" range="450" basis="preview" /> <!-- Illusory Warrior, 93 -->
++	<mob id="22874" range="450" basis="preview" /> <!-- Illusory Bowman, 93 -->
++	<mob id="22875" range="450" basis="preview" /> <!-- Illusory Priest, 93 -->
++	<mob id="22903" range="400" basis="preview" /> <!-- Apostle, 88 -->
++	<mob id="22905" range="450" basis="preview" /> <!-- Foreteller, 90 -->
++	<mob id="22913" range="400" basis="preview" /> <!-- Element Weaver Silva, 89 -->
++	<mob id="22914" range="450" basis="preview" /> <!-- Element Weaver Ales, 90 -->
++	<mob id="22915" range="450" basis="preview" /> <!-- Element Weaver Saura, 90 -->
++	<mob id="22916" range="400" basis="preview" /> <!-- Element Weaver Cliss, 89 -->
++	<mob id="22918" range="450" basis="preview" /> <!-- Oasis Creature, 88 -->
++	<mob id="22924" range="450" basis="preview" /> <!-- Archon of Darkness, 88 -->
++	<mob id="22925" range="450" basis="preview" /> <!-- Dark Wizard of Gloom, 88 -->
++	<mob id="22926" range="450" basis="preview" /> <!-- Shooter of Darkness, 88 -->
++	<mob id="22927" range="450" basis="preview" /> <!-- Assassin of Darkness, 88 -->
++	<mob id="22931" range="450" basis="known" /> <!-- Ant Soldier, 87 -->
++	<mob id="22932" range="400" basis="preview" /> <!-- Elite Ant, 87 -->
++	<mob id="22934" range="400" basis="preview" /> <!-- Zaken's Soldier, 87 -->
++	<mob id="22940" range="400" basis="preview" /> <!-- Core's Warrior, 87 -->
++	<mob id="22947" range="400" basis="preview" /> <!-- Zaken's Gunner, 87 -->
++	<mob id="23042" range="400" basis="preview" /> <!-- Desert Blade Spider, 87 -->
++	<mob id="23043" range="400" basis="preview" /> <!-- Sand Scorpion, 87 -->
++	<mob id="23044" range="400" basis="preview" /> <!-- Sand Scorpion of Terror, 87 -->
++	<mob id="23045" range="400" basis="preview" /> <!-- Centaur Fighter, 87 -->
++	<mob id="23046" range="400" basis="preview" /> <!-- Centaur Shooter, 87 -->
++	<mob id="23047" range="400" basis="preview" /> <!-- Centaur Wizard, 87 -->
++	<mob id="23048" range="400" basis="preview" /> <!-- Arbako, 87 -->
++	<mob id="23049" range="400" basis="preview" /> <!-- Akbar, 87 -->
++	<mob id="23119" range="450" basis="preview" /> <!-- Crushing Golem, 90 -->
++	<mob id="23120" range="450" basis="preview" /> <!-- Dual Weapon Golem, 90 -->
++	<mob id="23121" range="450" basis="preview" /> <!-- Jackhammer Golem, 90 -->
++	<mob id="23122" range="450" basis="preview" /> <!-- Fist Weapon Golem, 90 -->
++	<mob id="24026" range="350" basis="preview" /> <!-- Clipher, 71 -->
++	<mob id="24027" range="350" basis="preview" /> <!-- Sairon, 72 -->
++	<mob id="24028" range="350" basis="preview" /> <!-- Demon Warrior, 73 -->
++	<mob id="24029" range="350" basis="preview" /> <!-- Valley Master, 74 -->
++	<mob id="24030" range="350" basis="preview" /> <!-- Stone Vanul, 74 -->
++	<mob id="24031" range="350" basis="preview" /> <!-- Death Flyer, 75 -->
++	<mob id="24032" range="350" basis="preview" /> <!-- Prophet, 70 -->
++	<mob id="24033" range="350" basis="preview" /> <!-- Guardian's Spirit, 71 -->
++	<mob id="24034" range="350" basis="preview" /> <!-- Midnight Sairon, 72 -->
++	<mob id="24035" range="350" basis="preview" /> <!-- Daymen, 73 -->
++	<mob id="24036" range="350" basis="preview" /> <!-- Dolores, 74 -->
++	<mob id="24037" range="350" basis="preview" /> <!-- Doll, 74 -->
++	<mob id="24038" range="350" basis="preview" /> <!-- Tor Scorpion, 75 -->
++	<mob id="24039" range="350" basis="preview" /> <!-- Pearl Horror, 75 -->
++	<mob id="24040" range="350" basis="preview" /> <!-- Midnight Nightmare, 75 -->
++	<mob id="24046" range="350" basis="preview" /> <!-- All-seeing Eye, 70 -->
++	<mob id="24047" range="350" basis="preview" /> <!-- All-seeing Eye, 71 -->
++	<mob id="24048" range="350" basis="preview" /> <!-- Immortal Spirit, 71 -->
++	<mob id="24049" range="350" basis="preview" /> <!-- Immortal Spirit, 72 -->
++	<mob id="24050" range="350" basis="preview" /> <!-- Starving Spirit, 71 -->
++	<mob id="24051" range="350" basis="preview" /> <!-- Starving Spirit, 72 -->
++	<mob id="24052" range="350" basis="preview" /> <!-- Starving Fighter, 72 -->
++	<mob id="24053" range="350" basis="preview" /> <!-- Starving Fighter, 73 -->
++	<mob id="24054" range="350" basis="preview" /> <!-- Starving Warrior, 73 -->
++	<mob id="24055" range="350" basis="preview" /> <!-- Starving Warrior, 74 -->
++</list>
+diff --git a/dist/game/data/xsd/L2HubMobAggression.xsd b/dist/game/data/xsd/L2HubMobAggression.xsd
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/xsd/L2HubMobAggression.xsd
+@@ -0,0 +1,26 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<!-- L2Hub: мобы, которые нападают первыми (data/L2HubMobAggression.xml, пишет tools/mob_aggression.py). -->
++<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
++	<xs:element name="list">
++		<xs:complexType>
++			<xs:sequence>
++				<xs:element name="mob" maxOccurs="unbounded" minOccurs="0">
++					<xs:complexType>
++						<xs:attribute name="id" type="xs:positiveInteger" use="required" />
++						<!-- Дальность до множителя MonsterAggroRange. -->
++						<xs:attribute name="range" type="xs:positiveInteger" use="required" />
++						<!-- known — нападает всегда, preview — только с ключом MobAggressionPreview. -->
++						<xs:attribute name="basis" use="required">
++							<xs:simpleType>
++								<xs:restriction base="xs:token">
++									<xs:enumeration value="known" />
++									<xs:enumeration value="preview" />
++								</xs:restriction>
++							</xs:simpleType>
++						</xs:attribute>
++					</xs:complexType>
++				</xs:element>
++			</xs:sequence>
++		</xs:complexType>
++	</xs:element>
++</xs:schema>
+diff --git a/java/org/l2jmobius/gameserver/data/xml/L2HubMobAggression.java b/java/org/l2jmobius/gameserver/data/xml/L2HubMobAggression.java
+new file mode 100644
+--- /dev/null
++++ b/java/org/l2jmobius/gameserver/data/xml/L2HubMobAggression.java
+@@ -0,0 +1,79 @@
++package org.l2jmobius.gameserver.data.xml;
++
++import java.io.File;
++import java.util.Map;
++import java.util.Set;
++import java.util.concurrent.ConcurrentHashMap;
++import java.util.logging.Logger;
++
++import org.w3c.dom.Document;
++
++import org.l2jmobius.commons.util.ConfigReader;
++import org.l2jmobius.commons.util.IXmlReader;
++import org.l2jmobius.gameserver.util.StatSet;
++
++/**
++ * L2Hub: мобы, которые нападают первыми, хотя в датапаке они мирные (data/L2HubMobAggression.xml, docs/ESSENCE.md).
++ * {@link NpcData} отдаёт сюда параметры каждого NPC перед тем, как собрать из них шаблон: дальность проходит те же множители,
++ * что и дальность из датапака, а //reload npc перечитывает и список, и ключ.
++ */
++class L2HubMobAggression implements IXmlReader
++{
++	private static final Logger LOGGER = Logger.getLogger(L2HubMobAggression.class.getName());
++	private static final String CONFIG_FILE = "./config/Custom/L2HubAggression.ini";
++	private static final String DATA_FILE = "data/L2HubMobAggression.xml";
++
++	private record Mob(int range, boolean preview)
++	{
++	}
++
++	private final Map<Integer, Mob> _mobs = new ConcurrentHashMap<>();
++	/** Кто стал агрессивным в этой загрузке. Файлы NPC читают несколько потоков. */
++	private final Set<Integer> _changed = ConcurrentHashMap.newKeySet();
++	private boolean _preview;
++
++	@Override
++	public void load()
++	{
++		_mobs.clear();
++		_changed.clear();
++		_preview = new ConfigReader(CONFIG_FILE).getBoolean("MobAggressionPreview", false);
++		parseDatapackFile(DATA_FILE);
++	}
++
++	@Override
++	public void parseDocument(Document document, File file)
++	{
++		forEach(document, "list", list -> forEach(list, "mob", mob ->
++		{
++			final StatSet set = new StatSet(parseAttributes(mob));
++			_mobs.put(set.getInt("id"), new Mob(set.getInt("range"), !"known".equals(set.getString("basis"))));
++		}));
++	}
++
++	/**
++	 * Меняет только монстров из списка. Агрессия, указанная у NPC явно (в датапаке или в data/stats/npcs/custom), остаётся как есть.
++	 * @param set параметры NPC до сборки шаблона
++	 */
++	void apply(StatSet set)
++	{
++		final int id = set.getInt("id");
++		final Mob mob = _mobs.get(id);
++		if ((mob == null) || (mob.preview() && !_preview) || !"Monster".equals(set.getString("type", "")) || set.contains("isAggressive"))
++		{
++			// Свой NPC с тем же номером читается вторым и мог отменить агрессию.
++			_changed.remove(id);
++			return;
++		}
++
++		set.set("isAggressive", true);
++		set.set("aggroRange", mob.range());
++		_changed.add(id);
++	}
++
++	void report()
++	{
++		final long expected = _mobs.values().stream().filter(mob -> _preview || !mob.preview()).count();
++		LOGGER.info(getClass().getSimpleName() + ": добавлено агрессивных мобов " + _changed.size() + " из " + expected + " (MobAggressionPreview = " + (_preview ? "True" : "False") + ").");
++	}
++}
+diff --git a/java/org/l2jmobius/gameserver/data/xml/NpcData.java b/java/org/l2jmobius/gameserver/data/xml/NpcData.java
+--- a/java/org/l2jmobius/gameserver/data/xml/NpcData.java
++++ b/java/org/l2jmobius/gameserver/data/xml/NpcData.java
+@@ -73,6 +73,8 @@
+ 	private final Map<String, Integer> _clans = new ConcurrentHashMap<>();
+ 	private static final Collection<Integer> _masterMonsterIDs = ConcurrentHashMap.newKeySet();
+ 	private static Integer _genericClanId = null;
++	// L2Hub: мобы, которые нападают первыми (data/L2HubMobAggression.xml).
++	private final L2HubMobAggression _aggression = new L2HubMobAggression();
+ 	
+ 	protected NpcData()
+ 	{
+@@ -83,6 +85,7 @@
+ 	public synchronized void load()
+ 	{
+ 		_masterMonsterIDs.clear();
++		_aggression.load();
+ 		
+ 		parseDatapackDirectory("data/stats/npcs", false);
+ 		LOGGER.info(getClass().getSimpleName() + ": Loaded " + _npcs.size() + " NPCs.");
+@@ -92,6 +95,7 @@
+ 			parseDatapackDirectory("data/stats/npcs/custom", true);
+ 			LOGGER.info(getClass().getSimpleName() + ": Loaded " + (_npcs.size() - npcCount) + " custom NPCs.");
+ 		}
++		_aggression.report();
+ 	}
+ 	
+ 	@Override
+@@ -633,6 +637,7 @@
+ 							continue;
+ 						}
+ 						
++						_aggression.apply(set);
+ 						NpcTemplate template = _npcs.get(npcId);
+ 						if (template == null)
+ 						{

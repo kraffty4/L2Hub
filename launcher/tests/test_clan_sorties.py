@@ -3,9 +3,11 @@ import json
 import unittest
 
 try:
+    from .test_clan_life import pack
     from .test_clan_trials import CORE, ROOT, pair
     from .test_hunter_market_chat import run_java
 except ImportError:
+    from test_clan_life import pack
     from test_clan_trials import CORE, ROOT, pair
     from test_hunter_market_chat import run_java
 
@@ -40,7 +42,7 @@ class ClanSortiesTest(unittest.TestCase):
             self.assertIn(f"\n{line}\n", ini)
 
     def test_rules(self):
-        run_java(self, CHECK + pair("SortieModel", "Sorties"))
+        run_java(self, CHECK + pack() + pair("SortieModel", "Sorties").replace("PhantomPackLeader.Candidate", "Candidate"))
 
 
 CHECK = r"""
@@ -95,7 +97,7 @@ class Check extends PhantomSortieModel {
     static void march(){world();tick(10);sorties.onKill(sword,foe,100);tick(0.2);assert out():"не вышли";}
     public static void main(String[] args){
         Logger.getLogger("PhantomSorties").setLevel(Level.OFF);
-        model();gathering();purpose();war();living();clan();dispute();
+        model();gathering();purpose();war();living();clan();dispute();packs();call();
     }
     static void gathering(){
         // Выключено: сведения не копятся.
@@ -128,7 +130,7 @@ class Check extends PhantomSortieModel {
         // Пришёл, нашёл, подрался, вернулся.
         march();assert sorties.leads(tank)&&!sorties.leads(sword)&&!sorties.leads(foe)&&!sorties.leads(new Player("NoClan",40,true));tank.x=FIELD.entry.x;tick(0.2);assert now(tank).contains("SEARCH")&&PhantomBrawl.fights.size()==1:PhantomBrawl.fights;
         PhantomHunterManager.fighting=true;tick(0.2);assert now(tank).contains("FIGHT")&&PhantomBrawl.fights.size()==1;
-        PhantomHunterManager.fighting=false;foe.dead=true;tick(1);assert !out()&&!sorties.leads(tank)&&PhantomHunterManager.spots.get(tank)==HOME&&PhantomHunterManager.calmed==0;
+        PhantomHunterManager.fighting=false;foe.dead=true;tick(1);assert !out()&&!sorties.leads(tank)&&PhantomHunterManager.spots.get(tank)==HOME&&PhantomHunterManager.calmed==0&&PhantomClanDuels.called==0:"удачная вылазка — не повод";
         // Ушёл — ищут четыре минуты и расходятся.
         march();tank.x=FIELD.entry.x;foe.x=90000;tick(3);assert out();tick(2);assert !out()&&PhantomBrawl.fights.isEmpty()&&PhantomChat.said.contains("никого не нашли, расходимся"):PhantomChat.said;
         // Ушёл, и его видели на другом споте: место меняют один раз.
@@ -138,7 +140,7 @@ class Check extends PhantomSortieModel {
         march();tank.x=FIELD.entry.x;for(int i=0;i<5;i++)place(member(foes,"More"+i,41,true),FIELD);
         tick(0.2);assert !out()&&PhantomBrawl.fights.isEmpty()&&PhantomHunterManager.calmed==1&&PhantomChat.said.contains("их больше, отходим");
         // Ведущий погиб, отряд распался, ключ выключили.
-        march();tank.dead=true;tick(0.2);assert !out();
+        PhantomClanDuels.called=0;march();tank.dead=true;tick(0.2);assert !out()&&PhantomClanDuels.called==1:"ведущий погиб — есть за что вызвать";
         march();sword.dead=priest.dead=priest2.dead=true;tick(0.2);assert !out();
         march();PhantomHuntersConfig.HUNTER_CLAN_SORTIES=false;tick(0.2);assert !out()&&PhantomHunterManager.calmed==1&&PhantomHunterManager.spots.get(tank)==HOME;
     }
@@ -191,6 +193,60 @@ class Check extends PhantomSortieModel {
         // У зовущего нет места — отряд из-за него не распускают.
         march();final Player full=member(ours,"Full",41,false);PhantomHunterManager.slots=0;assert sorties.onClanCall(full,ours,"кто на вылазку?");tick(0.2);assert out()&&PhantomHunterParty.yielded==0;
     }
+    /** HunterClanWarPacks: полная пачка по ролям, на одинокого живого — по-прежнему не толпой. */
+    static void packs(){
+        PhantomHuntersConfig.HUNTER_CLAN_WAR_PACKS=true;march();
+        assert tank.party.members().size()==4&&tank.party.members().containsAll(List.of(priest,priest2,sword))&&!tank.party.members().contains(weak):tank.party;
+        // Живой один: пачка его не трогает; пришёл с пачкой — бой.
+        foe.bot=false;tank.x=FIELD.entry.x;tick(0.2);assert PhantomBrawl.fights.isEmpty();
+        final var gang=new ArrayList<Player>(List.of(foe));for(int i=0;i<3;i++){final Player p=member(foes,"Gang"+i,30,false);p.x=foe.x;p.clan=null;gang.add(p);}foe.party=new Party(gang);
+        tick(0.2);assert PhantomBrawl.fights.size()==1;
+        gang.get(1).x=90000;PhantomBrawl.fights.clear();tick(0.2);assert PhantomBrawl.fights.isEmpty():"против троих — трое";
+        // Лежачий своего отряда не в счёт: втроём на троих можно. Отставший — в счёт, он догонит посреди боя.
+        priest.x=90000;tick(0.2);assert PhantomBrawl.fights.isEmpty():"отставший";priest.x=0;priest.dead=true;tick(0.2);assert PhantomBrawl.fights.size()==1:"лежачий";
+        // Пачка вылазки помечена своей, а с концом вылазки снова обычная пати, чем бы та ни кончилась.
+        march();assert PhantomHunterParty.wars.contains(tank);tank.dead=true;tick(0.2);assert !out()&&PhantomHunterParty.wars.isEmpty();
+        // Против клана живых идут сразу не больше, чем их рядом.
+        world();foes.hunters=false;tick(10);sorties.onKill(sword,foe,100);tick(0.2);assert tank.party.members().size()==3:tank.party;
+        // Не набрать троих — как раньше, вдвоём.
+        world();for(var p:List.of(priest,priest2))p.level=20;tick(10);sorties.onKill(sword,foe,100);tick(0.2);assert out()&&tank.party.members().size()==2:tank.party;
+        // Большая пачка после дела расходится.
+        PhantomHuntersConfig.HUNTER_PARTY_MAX=3;march();foe.x=90000;tank.x=FIELD.entry.x;tick(5);assert !out()&&PhantomHunterParty.parted==1;
+        PhantomHuntersConfig.HUNTER_PARTY_MAX=5;PhantomHuntersConfig.HUNTER_CLAN_WAR_PACKS=false;
+    }
+    /** HunterClanCall: «кто на рб» в клан-чате, и без вылазок; занятые бросают пати пешек. */
+    static void call(){
+        world();final Player man=member(ours,"Man",41,false);place(man,HOME);
+        assert !sorties.onClanCall(man,ours,"кто на рб?");
+        PhantomHuntersConfig.HUNTER_CLAN_CALL=true;PhantomHuntersConfig.HUNTER_CLAN_SORTIES=false;
+        assert !sorties.onClanCall(man,ours,"привет")&&sorties.onClanCall(man,ours,"кто на рб?");tick(0.2);
+        assert PhantomHunterManager.came.size()==2&&PhantomChat.said.contains("иду, на рб я всегда"):PhantomChat.said;
+        assert sorties.onClanCall(man,ours,"отбой")&&PhantomHunterManager.dismissed==2;
+        world();PhantomHuntersConfig.HUNTER_CLAN_SORTIES=false;final Player lone=member(ours,"Lone",41,false);
+        for(var p:List.of(tank,sword,priest,priest2,weak))p.party=new Party(new ArrayList<>(List.of(p)));
+        assert sorties.onClanCall(lone,ours,"помогите");tick(0.2);assert PhantomHunterManager.came.isEmpty()&&PhantomHunterParty.pulled==2&&weak.party!=null:PhantomHunterParty.pulled;
+        tick(0.2);assert PhantomHunterManager.came.size()==2&&PhantomHunterParty.pulled==2;
+        // Один свободен — отзывают одного, и рядового раньше ведущего: пати ведущего разошлась бы вся.
+        world();PhantomHuntersConfig.HUNTER_CLAN_SORTIES=false;final Player near=member(ours,"Near",41,false);final var trio=new Party(new ArrayList<>(List.of(tank,sword,priest)));
+        for(var p:List.of(tank,sword,priest))p.party=trio;priest2.level=70;assert sorties.onClanCall(near,ours,"го на рб");tick(0.2);assert PhantomHunterParty.pulled==2&&tank.party==trio:"ведущий остался";
+        priest2.level=42;world();PhantomHuntersConfig.HUNTER_CLAN_SORTIES=false;final Player one=member(ours,"One",41,false);for(var p:List.of(tank,sword,priest))p.party=new Party(new ArrayList<>(List.of(p)));
+        assert sorties.onClanCall(one,ours,"го на рб");tick(0.2);assert PhantomHunterParty.pulled==1:PhantomHunterParty.pulled;
+        // Место в пати одно — и зовут одного.
+        world();PhantomHuntersConfig.HUNTER_CLAN_SORTIES=false;final Player last=member(ours,"Last",41,false);PhantomHunterManager.slots=1;for(var p:List.of(tank,sword,priest,priest2))p.party=new Party(new ArrayList<>(List.of(p)));
+        assert sorties.onClanCall(last,ours,"го на рб");tick(0.2);assert PhantomHunterParty.pulled==1:PhantomHunterParty.pulled;
+        // Лекарь нужен один: второго не отзывают, хоть оба и рядовые, а при свободном не трогают ни одного.
+        for(boolean spare:new boolean[]{false,true}){
+            world();PhantomHuntersConfig.HUNTER_CLAN_SORTIES=false;final Player sick=member(ours,"Sick",41,false);for(var p:List.of(tank,sword))p.party=new Party(new ArrayList<>(List.of(p)));
+            for(var p:List.of(priest,priest2))p.party=new Party(new ArrayList<>(List.of(new Player("Lead",40,true),p)));if(spare)priest.party=null;
+            assert sorties.onClanCall(sick,ours,"го на рб");tick(0.2);assert PhantomHunterParty.pulled==(spare?1:2)&&(priest.party==null)!=(priest2.party==null):priest.party+" "+priest2.party;
+            tick(0.2);assert PhantomHunterManager.came.size()==2:PhantomHunterManager.came;
+        }
+        // Рейд, конста и чужой живой держат: никого не дёргают, ответ честный.
+        world();PhantomHuntersConfig.HUNTER_CLAN_SORTIES=false;final Player late=member(ours,"Late",41,false);PhantomHunterParty.spare=false;
+        for(var p:List.of(tank,sword,priest,priest2,weak))p.party=new Party(new ArrayList<>(List.of(p)));
+        assert sorties.onClanCall(late,ours,"го на рб");tick(1);assert PhantomHunterParty.pulled==0&&PhantomChat.said.equals(List.of("сейчас все заняты, попробуй чуть позже")):PhantomChat.said;
+        PhantomHunterParty.spare=true;PhantomHuntersConfig.HUNTER_CLAN_CALL=false;
+    }
     static void dispute(){
         world();final Player rival=new Player("Rival",40,false);place(sword,FIELD);
         assert sorties.onDispute(sword,rival)!=null&&PhantomHunterManager.spots.values().stream().filter(s->s==FIELD).count()==4:"двое к хозяину, враг тоже там";
@@ -225,14 +281,19 @@ class World {
 }
 class Rnd {static int get(int n){return 0;}}
 class PhantomHuntersConfig {
-    static boolean HUNTER_CLANS=true,HUNTER_CLAN_SORTIES,HUNTER_PARTIES=true,HUNTER_CLAN_WARS_PLAYER=true;
+    static boolean HUNTER_CLAN_WAR_PACKS,HUNTER_CLAN_CALL,HUNTER_CLANS=true,HUNTER_CLAN_SORTIES,HUNTER_PARTIES=true,HUNTER_CLAN_WARS_PLAYER=true;
     static int HUNTER_CLAN_SORTIE_SIZE=3,HUNTER_CLAN_SORTIE_GAP=60,HUNTER_CLAN_SORTIES_MAX=2,HUNTER_PARTY_MAX=5,HUNTER_BRAWL_LEVEL_GAP=5,HUNTER_CLAN_WAR_PLAYER_ATTACKERS=3;
 }
 class PhantomClanTrialModel {enum Style{WAR,TRADE}static Style style(int clan){return Style.TRADE;}}
+class PhantomClanTemper {static PhantomClanTrialModel.Style of(Clan c){return null;}static int sortie(PhantomClanTrialModel.Style s,Object purpose,int usual){return usual;}}
+class PhantomPartyRoster {static Kind kindOf(Player p){return p.name.startsWith("Priest")?Kind.HEALER:p.name.equals("Tank")?Kind.TANK:Kind.WARRIOR;}}
+class PhantomSupport {static boolean townBuffer(){return true;}}
+/** Проигранная вылазка — повод для дуэли кланов (4.239). */
+class PhantomClanDuels {static int called;static PhantomClanDuels getInstance(){return new PhantomClanDuels();}void grievance(int a,int b,long n){called++;}}
 class PhantomClanWars {static long start;static PhantomClanWars getInstance(){return new PhantomClanWars();}long warStart(int a,int b){return start;}}
 class PhantomHunterClans {static boolean isHunterClan(Clan c){return c!=null&&c.hunters;}}
 class PhantomClans {static PhantomClans getInstance(){return new PhantomClans();}boolean living(Player p){return p!=null&&!p.bot;}boolean isTestPlayer(Player p){return false;}}
-class PhantomRelations {static PhantomRelations getInstance(){return new PhantomRelations();}static boolean isHunter(Player p){return p.bot;}boolean isFriend(Player a,Player b){return false;}}
+class PhantomRelations {static PhantomRelations getInstance(){return new PhantomRelations();}static boolean isHunter(Player p){return p.bot;}boolean isFriend(Player a,Player b){return false;}boolean isEnemy(Player a,Player b){return false;}}
 class PhantomTemplate {enum Role{HEALER,DPS}final String name;PhantomTemplate(String n){name=n;}String getName(){return name;}Role getRole(){return name.startsWith("Priest")?Role.HEALER:Role.DPS;}}
 class PhantomData {static PhantomData getInstance(){return new PhantomData();}PhantomTemplate getTemplate(String n){return new PhantomTemplate(n);}}
 class PhantomCompanionManager {
@@ -245,7 +306,11 @@ class PhantomBrawl {
     boolean sortie(Player a,Player b,String clan,long now){if(!yes||!fights.isEmpty())return false;fights.add(b);return true;}
 }
 class PhantomHunterParty {
-    static int yielded;static PhantomHunterParty getInstance(){return new PhantomHunterParty();}
+    static final Set<Player> wars=new HashSet<>();void war(Player p){wars.add(p);}void warOver(Player p){wars.remove(p);}
+    static int yielded,pulled,parted;static boolean spare=true;String stateRefusal(Player a,Player b,long now){return null;}int warmth(Player a,Player b){return 1;}
+    boolean pack(Player a,List<Integer> crew,long now){a.party=new Party(new ArrayList<>(List.of(a)));for(int id:crew){final Player p=World.getPlayer(id);a.party.members().add(p);p.party=a.party;}return true;}
+    boolean spare(Player p){return spare&&p.party!=null;}void pull(Player p,long now){pulled++;p.party=null;}void part(Player p,String why,long now){parted++;for(Player m:List.copyOf(p.party.members()))m.party=null;}
+    static PhantomHunterParty getInstance(){return new PhantomHunterParty();}
     String ask(Player a,Player b,boolean force,long now){if(a.party==null)a.party=new Party(new ArrayList<>(List.of(a)));a.party.members().add(b);b.party=a.party;return null;}
     boolean isLeader(Player p){return p.party!=null&&p.party.members().get(0)==p;}
     void yieldToClanInvite(Player p,long now){yielded++;for(Player m:List.copyOf(p.party.members()))m.party=null;}
@@ -253,7 +318,8 @@ class PhantomHunterParty {
 class PhantomHunterManager {
     static final Map<Player,HuntSpot> spots=new LinkedHashMap<>();static final List<Player> came=new ArrayList<>();
     static boolean free,fighting,answers;static int calmed,attackers,slots,dismissed;
-    static void reset(){spots.clear();came.clear();way.clear();PhantomBrawl.waits.clear();free=answers=true;fighting=false;calmed=attackers=dismissed=0;slots=5;PhantomHunterParty.yielded=0;PhantomCompanionManager.owned.clear();PhantomCompanionManager.released.clear();}
+    static void reset(){spots.clear();came.clear();way.clear();PhantomBrawl.waits.clear();free=answers=true;fighting=false;calmed=attackers=dismissed=0;slots=5;PhantomHunterParty.wars.clear();PhantomHunterParty.yielded=PhantomHunterParty.pulled=PhantomHunterParty.parted=0;PhantomCompanionManager.owned.clear();PhantomCompanionManager.released.clear();}
+    static boolean raidCall(String s){return s.contains("рб");}static boolean engaged(Player p){return false;}
     static PhantomHunterManager getInstance(){return new PhantomHunterManager();}
     HuntSpot spotOf(Player p){return spots.get(p);}static HuntSpot spotAt(Player p){return spots.get(p);}
     static HuntSpot spotNamed(String n){return n.equals("Field")?Check.FIELD:n.equals("Cave")?Check.CAVE:Check.HOME;}

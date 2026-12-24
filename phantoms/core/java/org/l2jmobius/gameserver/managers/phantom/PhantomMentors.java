@@ -240,7 +240,7 @@ public final class PhantomMentors
 	}
 
 	/**
-	 * Свободный охотник от {@code HunterMentorsMinLevel}: не в пати, не в бою, не на ивенте и не в рейде, не враг новичку, инициатива разрешает.
+	 * Свободный охотник от {@code HunterMentorsMinLevel}: не в пати, не в бою, его не ждёт другое дело (ивент, рейд, дуэль, встреча, праздник), не враг новичку, инициатива разрешает.
 	 */
 	private boolean canTeach(Player hunter, Player novice, long now)
 	{
@@ -257,7 +257,7 @@ public final class PhantomMentors
 		{
 			return false;
 		}
-		if (PhantomEvents.getInstance().isBusy(hunter) || PhantomOlympiad.getInstance().isBusy(hunter) || (PhantomRaid.getInstance().raidOf(hunter) != null) || PhantomMoments.getInstance().holds(hunter) || PhantomTrade.getInstance().holds(hunter))
+		if (PhantomHunterManager.leavesSoon(hunter, now) || PhantomOlympiad.getInstance().isBusy(hunter) || PhantomMoments.getInstance().holds(hunter) || PhantomTrade.getInstance().holds(hunter))
 		{
 			return false;
 		}
@@ -381,7 +381,8 @@ public final class PhantomMentors
 		final HuntSpot spot = spotFor(novice);
 		final int potions = give(mentor, novice, potionId(mentor), POTION_SPARE, POTION_GIVE);
 		final int shots = give(mentor, novice, PhantomHunterOutfit.shotId(novice), SHOT_SPARE, SHOT_GIVE);
-		final boolean buffer = lesson.template.getRole() == PhantomTemplate.Role.BUFFER;
+		// Певец и танцор чужого вне пати не бафают: не обещать, чего не будет.
+		final boolean buffer = (lesson.template.getRole() == PhantomTemplate.Role.BUFFER) && !PhantomSupport.missingBuffs(mentor, novice).isEmpty();
 		final boolean party = PhantomHuntersConfig.HUNTER_MENTORS_PARTY;
 
 		final StringBuilder what = new StringBuilder(256).append("рядом новичок ").append(PhantomHunterManager.describe(novice)).append(", ").append(novice.getLevel()).append("-го уровня, один, без пати. Ты ").append(mentor.getLevel()).append("-го и решил ему помочь. Шепни ему коротко, по-дружески, как в игре");

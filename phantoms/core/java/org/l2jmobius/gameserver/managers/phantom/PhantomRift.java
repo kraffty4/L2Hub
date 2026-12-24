@@ -1,7 +1,6 @@
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,10 +25,11 @@ import static org.l2jmobius.gameserver.managers.phantom.PhantomText.tr;
 /**
  * L2Hub: охотники пати ходят в Dimensional Rift (docs/PHANTOMS.md; ключ {@code HunterRift} в PhantomHunters.ini).<br>
  * Раз в {@code HunterRiftInterval} минут менеджер ищет 3–5 свободных охотников одного яруса Rift
- * (Recruit 20+ … Hero 70+), самый высокий становится лидером: собирает пати (как рейд, но без телепорта к сбору),
+ * (Recruit 20+ … Hero 70+), самый высокий становится лидером (лекарь — только если больше некому): собирает пати (как рейд, но без телепорта к сбору),
  * проверяет у всех Dimensional Fragment (кого не хватает — докупает за свою адену на рынке, не хватило адены — не идёт),
  * кричит о походе в торговый чат, и пати входит в Rift через штатный менеджер Mobius.
  * Внутри охотники бьются родным AutoPlay, комнаты Rift переключает сам Mobius.
+ * Лёг или пропал лидер — ведёт следующий, легли все — живых выводят в зал ожидания ({@link PhantomTrip}, раздел 4.226).
  * Когда пати оказалась вне Rift (выкинуло по таймеру, легли все или пати распалась), лидер кричит итог,
  * пати распускается, охотники возвращаются на кач.<br>
  * Охотник в походе уходит из правил кача: его ведёт {@link #drive} из {@code PhantomHunterManager.think}.
@@ -58,22 +58,27 @@ public class PhantomRift
 	/** Ярус Rift по уровню: для криков. */
 	private static final String[] TYPE_NAMES = { "", "рекрут", "солдат", "офицер", "капитан", "командир", "герой" };
 
-	/** Крик о сборе с живыми (%s — ярус, %d — сколько охотников). */
+	/** Крик о сборе с живыми, в пати есть лекарь (%s — ярус, %d — сколько охотников). */
 	private static final String[] GATHER_SHOUTS =
 	{
 		"рифт %s, нас %d, кто с нами — .rift join",
 		"собираем рифт %s, хил есть, залетайте",
 		"в рифт %s не хватает пары человек, го к нам"
 	};
+	/** То же, а лекаря нет. */
+	private static final String GATHER_NO_HEALER = "рифт %s, нас %d, ищем хила — .rift join";
 
 	/** Шёпот-намёк живому рядом (%s — ярус; строки без %s формат игнорирует). */
 	private static final String[] WHISPER_LINES =
 	{
 		"го с нами в рифт, в соло там делать нечего",
-		"у нас хил, в рифте с пати раза в три быстрее",
 		"рифт %s собираем, пиши .rift join, вместе веселее",
 		"одному в рифт — только фраги жечь. давай к нам"
 	};
+	/** То же, если лекарь в пати правда есть. */
+	private static final String HEALER_WHISPER = "у нас хил, в рифте с пати раза в три быстрее";
+	/** Шёпот живым, которые уже в своей пати. */
+	private static final String PARTY_WHISPER = "вы уже пати? выйдите из неё и по одному .rift join, всех возьмём";
 
 	/** Крик о походе (%s — ярус). */
 	private static final String[] GO_SHOUTS =
@@ -105,11 +110,12 @@ public class PhantomRift
 	/** Поход в Rift: лидер, охотники пати, ярус, когда начался, вошли ли уже внутрь. */
 	private static final class Run
 	{
-		int leaderId;
+		volatile int leaderId;
 		final Set<Integer> members = ConcurrentHashMap.newKeySet();
 		int type;
 		long startedAt;
-		boolean entered;
+		volatile boolean entered;
+		final PhantomTrip.Down down = new PhantomTrip.Down();        // ведущего нет на ногах
 		long gatherUntil;                                            // 0 — сбора нет
 		final Set<Integer> players = ConcurrentHashMap.newKeySet();  // живые игроки похода
 		final Set<Integer> whispered = ConcurrentHashMap.newKeySet(); // кому уже шептали
@@ -171,22 +177,17 @@ public class PhantomRift
 		}
 		final int type = full.get(Rnd.get(full.size())).intValue();
 
-		// Лидер — самый высокий яруса; к нему до HunterRiftSize случайных не ниже его на пять уровней (дальше охотник инвайт не примет).
+		// Лидер — самый высокий не лекарь; к нему лекарь и случайные, никто не ниже старшего на пять уровней (дальше охотник инвайт не примет).
 		final List<Player> group = tiers.get(Integer.valueOf(type));
-		group.sort(Comparator.comparingInt(Player::getLevel).reversed());
-		final Player top = group.remove(0);
-		group.removeIf(player -> (top.getLevel() - player.getLevel()) > LEVEL_GAP);
-		if ((group.size() + 1) < MIN_PARTY)
+		final int top = group.stream().mapToInt(Player::getLevel).max().orElse(0);
+		group.removeIf(player -> (top - player.getLevel()) > LEVEL_GAP);
+		if (group.size() < MIN_PARTY)
 		{
 			return;
 		}
-		final List<Player> team = new ArrayList<>();
-		team.add(top);
-		while (!group.isEmpty() && (team.size() < PhantomHuntersConfig.HUNTER_RIFT_SIZE))
-		{
-			team.add(group.remove(Rnd.get(group.size())));
-		}
-		team.sort(Comparator.comparingInt(Player::getLevel).reversed());
+		// Есть живые этого яруса — им места: сколько их, но не больше трёх.
+		final List<Player> live = livePlayersFor(type);
+		final List<Player> team = PhantomTripModel.pick(group, PhantomTripModel.size(PhantomHuntersConfig.HUNTER_RIFT_SIZE, live.size(), FULL_PARTY, MIN_PARTY), PhantomTrip::healer, Player::getLevel);
 
 		// Фрагменты у каждого; кому не хватило адены — в Rift не идёт.
 		final List<Player> ready = new ArrayList<>();
@@ -203,7 +204,7 @@ public class PhantomRift
 			return;
 		}
 
-		final Player leader = ready.get(0);
+		final Player leader = PhantomTripModel.next(ready, PhantomTrip::healer, Player::getLevel);
 		final Run run = new Run();
 		run.leaderId = leader.getObjectId();
 		run.type = type;
@@ -227,14 +228,13 @@ public class PhantomRift
 		}
 
 		// Есть живой этого яруса — сначала сбор в зале ожидания и зов живых.
-		final List<Player> live = livePlayersFor(type);
 		if (!live.isEmpty())
 		{
 			run.gatherUntil = now + GATHER_TIME;
 			run.entered = false;
 			run.startedAt = now; // страховка по времени считает и сбор; при входе enter() начнёт отсчёт заново
 			_run = run;
-			PhantomChat.getInstance().hunterShout(leader, String.format(PhantomSpeech.line(GATHER_SHOUTS[Rnd.get(GATHER_SHOUTS.length)]), PhantomSpeech.line(TYPE_NAMES[type]), run.members.size() + 1));
+			PhantomChat.getInstance().hunterShout(leader, String.format(PhantomSpeech.line(PhantomTrip.healed(leader) ? GATHER_SHOUTS[Rnd.get(GATHER_SHOUTS.length)] : GATHER_NO_HEALER), PhantomSpeech.line(TYPE_NAMES[type]), run.members.size() + 1));
 			callPlayers(run, live);
 			LOGGER.info(PhantomRift.class.getSimpleName() + ": " + leader.getName() + " gathers for a rift (tier " + type + ", " + (run.members.size() + 1) + " hunters) and calls live players.");
 			return;
@@ -257,24 +257,28 @@ public class PhantomRift
 	 */
 	private boolean enter(Run run, Player leader, long now)
 	{
+		PhantomTrip.takeLead(leader);
 		PhantomChat.getInstance().hunterShout(leader, String.format(PhantomSpeech.line(GO_SHOUTS[Rnd.get(GO_SHOUTS.length)]), PhantomSpeech.line(TYPE_NAMES[run.type])));
-		// Кто не в зале ожидания: охотника — туда; живого (не дошёл) — из пати, иначе Mobius не пустит никого.
+		// Кто не в зале ожидания: охотника — туда; живого (не дошёл или остался без фрагментов) — из пати, иначе Mobius не пустит никого.
 		if (leader.isInParty())
 		{
 			for (Player member : new ArrayList<>(leader.getParty().getMembers()))
 			{
-				if (PhantomCompat.inRiftWaitingRoom(member))
-				{
-					continue;
-				}
+				final boolean waits = PhantomCompat.inRiftWaitingRoom(member);
 				if (PhantomManager.getInstance().isPhantom(member))
 				{
-					PhantomCompat.riftWaitingRoom(member);
+					if (!waits)
+					{
+						PhantomCompat.riftWaitingRoom(member);
+					}
+					continue;
 				}
-				else
+				final String problem = waits ? noFragments(member, run.type) : tr("Ты не в зале ожидания Rift — пати ушла без тебя.");
+				if (problem != null)
 				{
-					member.sendMessage(tr("Ты не в зале ожидания Rift — пати ушла без тебя."));
+					member.sendMessage(problem);
 					member.leaveParty();
+					run.players.remove(member.getObjectId());
 				}
 			}
 		}
@@ -290,7 +294,7 @@ public class PhantomRift
 	}
 
 	/**
-	 * Раз в общий тик ({@code PhantomHunterManager.control}): лидер пропал, страховка по времени или поход кончился.
+	 * Раз в общий тик ({@code PhantomHunterManager.control}): вход, страховка по времени, лидер лёг или пропал, поход кончился.
 	 * @param now текущее время
 	 */
 	synchronized void check(long now)
@@ -300,16 +304,20 @@ public class PhantomRift
 		{
 			return;
 		}
-		final Player leader = World.getPlayer(run.leaderId);
-		if (leader == null)
-		{
-			release(run);
-			_run = null;
-			return;
-		}
 		// Сбор с живыми: ждём в зале ожидания, шепчем намёки, потом — вход.
 		if (!run.entered && (run.gatherUntil > 0))
 		{
+			final Player leader = keepLeader(run, now) ? World.getPlayer(run.leaderId) : null;
+			if (leader == null)
+			{
+				release(run);
+				_run = null;
+				return;
+			}
+			if (leader.isDead())
+			{
+				return;
+			}
 			hint(run, leader);
 			if ((now >= run.gatherUntil) || (leader.isInParty() && (leader.getParty().getMemberCount() >= FULL_PARTY)))
 			{
@@ -320,28 +328,63 @@ public class PhantomRift
 			}
 			return;
 		}
-		// Лидер лёг внутри: после реса он в городе, а пати осталась бы в Rift, и напарники тянулись бы к нему. Поход кончен.
-		if (run.entered && leader.isDead())
-		{
-			LOGGER.info(PhantomRift.class.getSimpleName() + ": rift leader " + leader.getName() + " died, the run is over.");
-			PhantomChat.getInstance().hunterShout(leader, "слились в рифте, лидер лёг");
-			release(run);
-			_run = null;
-			return;
-		}
 		if ((now - run.startedAt) > RIFT_TIME)
 		{
-			LOGGER.info(PhantomRift.class.getSimpleName() + ": rift timeout, leader " + leader.getName() + ".");
+			LOGGER.info(PhantomRift.class.getSimpleName() + ": rift timeout, tier " + run.type + ".");
 			release(run);
 			_run = null;
 			return;
 		}
-		if (run.entered && !PhantomCompat.inRift(leader))
+		if (!run.entered)
 		{
-			PhantomChat.getInstance().hunterShout(leader, DONE_SHOUTS[Rnd.get(DONE_SHOUTS.length)]);
+			return;
+		}
+		final Player any = pawn(run, false);
+		if (pawn(run, true) == null)
+		{
+			// Пешек в Rift больше нет: время вышло, вывели или пати распалась.
+			if (any != null)
+			{
+				PhantomChat.getInstance().hunterShout(any, DONE_SHOUTS[Rnd.get(DONE_SHOUTS.length)]);
+			}
 			release(run);
 			_run = null;
 		}
+		else if (!keepLeader(run, now))
+		{
+			LOGGER.info(PhantomRift.class.getSimpleName() + ": all pawns are down, the rift run is over.");
+			if (any != null)
+			{
+				PhantomCompanionManager.partySay(any, "всё, легли. выходим все, пока живы");
+				PhantomChat.getInstance().hunterShout(any, "слились в рифте, легли все");
+			}
+			release(run);
+			_run = null;
+		}
+	}
+
+	/** @return пешка похода, ведущий первым; {@code inRift} — только та, чья пати ещё в Rift */
+	private static Player pawn(Run run, boolean inRift)
+	{
+		final List<Integer> ids = new ArrayList<>(run.members);
+		ids.add(0, run.leaderId);
+		return ids.stream().map(World::getPlayer).filter(player -> (player != null) && (!inRift || PhantomCompat.inRift(player))).findFirst().orElse(null);
+	}
+
+	/**
+	 * Ведущий на ногах или ему нашлась замена ({@link PhantomTrip#lead}). Кого подняли в зале ожидания, тот уже не в комнатах.
+	 * @return {@code false} — вести некому, поход кончен
+	 */
+	private static boolean keepLeader(Run run, long now)
+	{
+		final int leaderId = PhantomTrip.lead(run.leaderId, run.members, run.players, run.down, player -> !run.entered || (PhantomCompat.inRift(player) && !PhantomCompat.inRiftWaitingRoom(player)), now);
+		if (leaderId == 0)
+		{
+			return false;
+		}
+		run.leaderId = leaderId;
+		run.members.remove(leaderId);
+		return true;
 	}
 
 	/**
@@ -386,7 +429,7 @@ public class PhantomRift
 	}
 
 	/**
-	 * Живые игроки (не фантомы) этого яруса, не в пати и не на олимпиаде: их зовут в поход.
+	 * Живые игроки (не фантомы) этого яруса, не на олимпиаде: их зовут в поход. Кто уже в своей пати — тоже: выйдет и вступит.
 	 * @param type ярус Rift
 	 * @return живые игроки яруса
 	 */
@@ -395,8 +438,7 @@ public class PhantomRift
 		final List<Player> live = new ArrayList<>();
 		for (Player player : World.getPlayers())
 		{
-			// Живой — с клиентом: офлайн-торговцу звать некого.
-			if ((player != null) && !PhantomManager.getInstance().isPhantom(player) && (player.getClient() != null) && !player.getClient().isDetached() && !player.isInOfflineMode() && (riftType(player.getLevel()) == type) && !player.isInParty() && !player.isInOlympiadMode())
+			if ((player != null) && PhantomTrip.living(player) && (riftType(player.getLevel()) == type) && !player.isInOlympiadMode())
 			{
 				live.add(player);
 			}
@@ -413,7 +455,7 @@ public class PhantomRift
 	{
 		for (Player player : live)
 		{
-			player.sendMessage(tr("Пешки идут в Dimensional Rift (") + PhantomSpeech.line(TYPE_NAMES[run.type]) + tr(") — .rift join: вступить, .rift go: телепорт к ним"));
+			player.sendMessage(tr("Пешки идут в Dimensional Rift (") + PhantomSpeech.line(TYPE_NAMES[run.type]) + tr(") — .rift join: вступить, .rift go: телепорт к ним") + (player.isInParty() ? tr(". Вы уже в пати: выйдите из неё и вступайте по одному.") : ""));
 		}
 	}
 
@@ -439,10 +481,11 @@ public class PhantomRift
 			for (Player player : World.getVisibleObjectsInRange(hunter, Player.class, WHISPER_RANGE))
 			{
 				final int id = player.getObjectId();
-				if (!PhantomManager.getInstance().isPhantom(player) && (riftType(player.getLevel()) == run.type) && !player.isInParty() && !run.whispered.contains(Integer.valueOf(id)) && !run.players.contains(Integer.valueOf(id)))
+				if (PhantomTrip.living(player) && (riftType(player.getLevel()) == run.type) && !player.isInOlympiadMode() && !run.whispered.contains(Integer.valueOf(id)) && !run.players.contains(Integer.valueOf(id)))
 				{
 					run.whispered.add(Integer.valueOf(id));
-					PhantomCompanionManager.whisper(hunter, player, String.format(PhantomSpeech.line(WHISPER_LINES[Rnd.get(WHISPER_LINES.length)]), PhantomSpeech.line(TYPE_NAMES[run.type])));
+					final int line = Rnd.get(WHISPER_LINES.length + (PhantomTrip.healed(leader) ? 1 : 0));
+					PhantomCompanionManager.whisper(hunter, player, player.isInParty() ? PARTY_WHISPER : String.format(PhantomSpeech.line(line < WHISPER_LINES.length ? WHISPER_LINES[line] : HEALER_WHISPER), PhantomSpeech.line(TYPE_NAMES[run.type])));
 					return;
 				}
 			}
@@ -457,6 +500,17 @@ public class PhantomRift
 	private static String tierLevels(int type)
 	{
 		return type >= 6 ? "70+" : (((type + 1) * 10) + "–" + (((type + 1) * 10) + 9));
+	}
+
+	/**
+	 * @return чего не хватает живому на вход; {@code null} — фрагментов довольно
+	 */
+	private static String noFragments(Player player, int type)
+	{
+		final Item fragments = player.getInventory().getItemByItemId(FRAGMENT_ID);
+		final long have = fragments == null ? 0 : fragments.getCount();
+		final int need = PhantomCompat.riftFragments(player, type);
+		return have >= need ? null : tr("Нужно ") + need + tr(" Dimensional Fragment, у тебя ") + have + tr(".");
 	}
 
 	/**
@@ -478,18 +532,16 @@ public class PhantomRift
 		}
 		if (player.isInParty())
 		{
-			return player.getParty() == leader.getParty() ? tr("Ты уже с ними.") : tr("Сначала выйди из своей пати.");
+			return player.getParty() == leader.getParty() ? tr("Ты уже с ними.") : tr("Сначала выйди из своей пати.") + tr(" Друзья — так же: вступают по одному.");
 		}
 		if (player.isInOlympiadMode())
 		{
 			return tr("Не с олимпиады.");
 		}
-		final Item fragments = player.getInventory().getItemByItemId(FRAGMENT_ID);
-		final long have = fragments == null ? 0 : fragments.getCount();
-		final int need = PhantomCompat.riftFragments(player, run.type);
-		if (have < need)
+		final String fragments = noFragments(player, run.type);
+		if (fragments != null)
 		{
-			return tr("Нужно ") + need + tr(" Dimensional Fragment, у тебя ") + have + tr(".");
+			return fragments;
 		}
 		if (leader.isInParty() && (leader.getParty().getMemberCount() >= FULL_PARTY))
 		{
@@ -547,27 +599,20 @@ public class PhantomRift
 	}
 
 	/**
-	 * Роспуск похода: слуг и бафов участникам убрать, пати распустить; все id — в «только что вышли».
+	 * Роспуск похода: сначала вся пати — из комнат в зал ожидания, чтобы живые не остались среди мобов; потом пешки уходят из неё. Все id — в «только что вышли».
 	 * @param run поход
 	 */
 	private void release(Run run)
 	{
-		for (int id : run.members)
+		if (run.entered)
 		{
-			final Player member = World.getPlayer(id);
-			final PhantomTemplate template = member == null ? null : PhantomData.getInstance().getTemplate(member.getName());
-			if (template != null)
-			{
-				PhantomCompanionManager.getInstance().release(template, true);
-			}
-			_justLeft.add(Integer.valueOf(id));
+			// Пешек могло уже не остаться, а живые ещё там.
+			final List<Integer> ids = new ArrayList<>(run.members);
+			ids.add(run.leaderId);
+			ids.addAll(run.players);
+			ids.stream().map(World::getPlayer).filter(player -> (player != null) && PhantomCompat.inRift(player)).findFirst().ifPresent(PhantomCompat::riftExit);
 		}
-		final Player leader = World.getPlayer(run.leaderId);
-		if ((leader != null) && leader.isInParty())
-		{
-			leader.leaveParty();
-		}
-		_justLeft.add(Integer.valueOf(run.leaderId));
+		PhantomTrip.release(run.leaderId, run.members, _justLeft);
 	}
 
 	/**

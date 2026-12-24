@@ -58,7 +58,7 @@ SCENARIOS = """
         static final java.io.PrintStream out=java.lang.System.out;
     }
     static final Logger LOGGER=Logger.getAnonymousLogger();
-    static final String WAR_VARIABLE="W", TRUCE_VARIABLE="T", PLAYER_TRUCE_VARIABLE="P";
+    static final String WAR_VARIABLE="W", TRUCE_VARIABLE="T", PLAYER_TRUCE_VARIABLE="P", LOST_VARIABLE="L";
     static final Map<Long,War> _wars=new HashMap<>();
     static int playerClan=2;
     static List<Clan> hunterClans(){

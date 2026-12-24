@@ -26,7 +26,7 @@ def swap(text, *pairs):
 
 
 def model():
-    return body(source("ServiceModel")) + body(source("ErrandModel"))
+    return body(source("ServiceModel")) + body(source("ErrandModel")) + body(source("PartyRoles"))
 
 
 def world():
@@ -58,7 +58,7 @@ def services():
 
 class ServicesTest(unittest.TestCase):
     def test_words(self):
-        run_java(self, "import java.util.regex.*;\n" + WORDS + model())
+        run_java(self, "import java.util.function.*;\n" + WORDS + model())
 
     def test_every_break(self):
         run_java(self, IMPORTS + "import java.io.File;\nimport java.nio.charset.StandardCharsets;\nimport java.nio.file.Files;\nimport java.util.concurrent.atomic.*;\n"
@@ -69,8 +69,8 @@ class ServicesTest(unittest.TestCase):
         # Счёт сделанного — раньше догонялки: иначе заказчика, улетевшего самого, проводник сначала догонит.
         self.assertLess(companion.index("PhantomServices.tick(phantom, owner, now)"), companion.index("// В «паровозике» впереди идёт охотник"))
         # Ведёт, только когда драться не с кем.
-        self.assertLess(companion.index("chooseEnemy(companion, phantom, owner)"), companion.index("PhantomServices.lead(phantom, owner, now)"))
-        self.assertLess(chat.index("PhantomServices.onWhisper("), chat.index("final boolean owner = PhantomCompanionManager.getInstance().isOwner(speaker, template);"))
+        self.assertLess(companion.index("chooseEnemy(companion, phantom, profession ? owner : anchor)"), companion.index("PhantomServices.lead(phantom, owner, now)"))
+        self.assertLess(chat.index("PhantomServices.onWhisper("), chat.index("final List<Order> asked = PhantomOrders.parse(text);"))
         self.assertLess(manager.index("PhantomServices.control(now)"), manager.index("\n\t\tif (_wanted)\n"))
         self.assertIn("PhantomServices.onShout(", source("TownChat"))
         self.assertIn("PhantomServices.onShout(", source("ChatFlow"))
@@ -91,7 +91,7 @@ class ServicesTest(unittest.TestCase):
         src, speech, text = source("Services", H5), source("Speech"), source("Text")
         src = src[:src.index("// ---------- Самопроверка ----------")]
         lines = {line for row in src.splitlines() if re.search(r"\bsay\(|\breturn \"|\? null : \"|\? \"", row) and "LOGGER" not in row for line in re.findall(r'"([^"]*[а-яё][^"]*)"', row)}
-        lines = {line for line in lines if not re.search(r"^ (?:мин|аден, ты )|^он нанял|^ведёшь|^бафаешь|^качаешь|^ходишь|^охраняешь|^помогаешь", line)}
+        lines = {line for line in lines if not re.search(r"^ (?:мин|аден, ты )|^ мин: |^он нанял|^ведёшь|^бафаешь|^качаешь|^ходишь|^охраняешь|^помогаешь|^ты нанял|^ аден, он ", line)}
         self.assertGreater(len(lines), 45)
         for line in sorted(lines):
             pair = re.search(r'EN\.put\("' + re.escape(line) + r'", "((?:[^"\\]|\\.)*)"\)', speech)
@@ -109,7 +109,7 @@ class NpcData{static final Map<String,NpcTemplate> all=new HashMap<>();static Np
 
 # Шаг дороги — сразу до точки, но не дальше шага: проводник доходит за несколько тиков.
 WALKER = r"""
-    int instance;boolean fight,olympiad,casting,stuck;Creature target;
+    int instance;boolean fight,olympiad,casting,stuck;Creature target;final EffectList effects=new EffectList();EffectList getEffectList(){return effects;}
     void stopMove(Location l){}void setRunning(){}boolean isCastingNow(){return casting;}
     Player getAI(){return this;}void setIntentionMoveTo(Location l){if(!stuck)x+=Math.clamp(l.x-x,-300,300);}
     boolean isInOlympiadMode(){return olympiad;}boolean isOnEvent(){return false;}boolean isInSiege(){return false;}boolean isInDuel(){return false;}
@@ -117,7 +117,8 @@ WALKER = r"""
 """
 
 PEOPLE = r"""
-class PhantomHuntersConfig{static boolean HUNTER_SERVICES=true;}
+class PhantomHuntersConfig{static boolean HUNTER_SERVICES=true,HUNTER_HIRE_PLAYERS=false;}
+class PhantomHunterOutfit{static long spareAdena(Player p){return p.getAdena();}}
 class ThreadPool {
     static final Deque<Runnable> tasks=new ArrayDeque<>();
     static void execute(Runnable r){tasks.add(r);}static void schedule(Runnable r,long delay){tasks.add(r);}static void drain(){while(!tasks.isEmpty())tasks.poll().run();}
@@ -127,7 +128,7 @@ class Containers{static final Containers G=new Containers();static Consumer<Obje
 enum EventType{ON_CREATURE_DEATH}
 record OnCreatureDeath(Creature getAttacker,Creature getTarget){}
 class ConsumerEventListener{final Consumer<Object> c;@SuppressWarnings("unchecked") ConsumerEventListener(Object at,EventType t,Consumer<OnCreatureDeath> c,Object owner){this.c=(Consumer<Object>)(Consumer<?>)c;}}
-class PhantomTemplate{final String name;boolean support,hunter=true;PhantomTemplate(String n){name=n;}String getName(){return name;}List<String> getAliases(){return List.of(name.toLowerCase());}boolean isHunter(){return hunter;}}
+class PhantomTemplate{final String name;boolean support,hunter=true;String role="DAMAGE",cls="GLADIATOR";PhantomTemplate(String n){name=n;}String getName(){return name;}List<String> getAliases(){return List.of(name.toLowerCase());}boolean isHunter(){return hunter;}}
 class PhantomData{static final Map<String,PhantomTemplate> all=new LinkedHashMap<>();static PhantomData getInstance(){return new PhantomData();}PhantomTemplate getTemplate(String n){return all.get(n);}List<PhantomTemplate> getHunters(){return new ArrayList<>(all.values());}}
 class PhantomCompanionManager {
     enum Mode{ASSIST,HUNT,STAY,LEAD}
@@ -140,14 +141,17 @@ class PhantomHunterManager {
     static int free=8;static final Map<Integer,Integer> calls=new HashMap<>();static final Set<Integer> busy=new HashSet<>();static PhantomHunterManager getInstance(){return new PhantomHunterManager();}
     boolean isHunter(Player p){return p.pawn;}int slots(Player p){return free;}boolean canAnswer(Player p,Player c){return !busy.contains(p.id)&&!calls.containsKey(p.id)&&!p.isDead();}
     boolean answerCall(Player p,Player c,long now){if(!canAnswer(p,c))return false;calls.put(p.id,c.id);return true;}boolean coming(Player p,Player c){return Objects.equals(calls.get(p.id),c.id);}
-    void dismissCall(PhantomTemplate t,Player c){calls.values().remove(c.id);}
+    void dismissCall(PhantomTemplate t,Player c){calls.values().remove(c.id);}static boolean raidCall(String s){return s.contains("рб");}
 }
 class PhantomQuarrels{static boolean foes;static PhantomQuarrels getInstance(){return new PhantomQuarrels();}boolean bars(Player a,Player b){return foes;}}
-class BuffInfo{}
-class PhantomSupport{static final List<BuffInfo> buffs=new ArrayList<>();static int ordered;static boolean isSupport(PhantomTemplate t){return t.support;}static boolean canBuff(Player p){return true;}static boolean full;static boolean nothingToAdd(Player a,Player b){return full;}static String orderBuff(Player p){ordered++;return "";}static List<BuffInfo> buffsFrom(Player a,Player b){return new ArrayList<>(buffs);}}
+class SkillRef{final int id;SkillRef(int id){this.id=id;}int getId(){return id;}}
+class BuffInfo{final Player from;final int id;BuffInfo(){this(null,0);}BuffInfo(Player from,int id){this.from=from;this.id=id;}Player getEffector(){return from;}SkillRef getSkill(){return new SkillRef(id);}}
+class EffectList{final List<BuffInfo> buffs=new ArrayList<>(),dances=new ArrayList<>();List<BuffInfo> getBuffs(){return buffs;}List<BuffInfo> getDances(){return dances;}}
+class PhantomRoles{static int rank(PhantomPartyRoles.Part want,PhantomTemplate t){return PhantomPartyRoles.rank(want,t.role,t.cls);}static String seat(PhantomTemplate t){return PhantomPartyRoles.seat(t.role,t.cls);}}
+class PhantomSupport{static final List<BuffInfo> buffs=new ArrayList<>();static int ordered;static boolean isSupport(PhantomTemplate t){return t.support;}static boolean can=true;static boolean canBuff(Player p){return can;}static Object knownHeal(Player p){return can?"Heal":null;}static boolean full;static boolean nothingToAdd(Player a,Player b){return full;}static String orderBuff(Player p){ordered++;return "";}static List<BuffInfo> buffsFrom(Player a,Player b){return new ArrayList<>(buffs);}}
 class PhantomMarket{static double rateFactor(){return 1;}}
 class PhantomReputeModel{enum Kind{CRAFT,TRADE,SERVICE}enum Outcome{DONE,LATE,RETURNED,FAILED,CUSTOMER}}
-class PhantomRepute{static final List<String> told=new ArrayList<>();static List<Player> choose(Player c,Collection<Player> w,PhantomReputeModel.Kind k){final List<Player> l=new ArrayList<>(w);l.sort(Comparator.comparing(p->p.name));return l;}
+class PhantomRepute{static final List<String> told=new ArrayList<>();static boolean shuns;static boolean shuns(Player c,Player w,PhantomReputeModel.Kind k){return shuns;}static void failed(PhantomReputeModel.Kind k,int id,String name,Player c,PhantomReputeModel.Outcome o){told.add(name+" "+o+" away");}static List<Player> choose(Player c,Collection<Player> w,PhantomReputeModel.Kind k){final List<Player> l=new ArrayList<>(w);l.sort(Comparator.comparing(p->p.name));return l;}
     static void report(PhantomReputeModel.Kind k,Player w,Player c,PhantomReputeModel.Outcome o,long paid,long usual){told.add(w.name+" "+o+" "+paid);}}
 class PhantomSpeech{static boolean en(){return false;}static String format(String s,Object... a){return String.format(s,a);}}
 class PhantomText{static String tr(String s){return s;}}
@@ -165,7 +169,7 @@ class Check {
     static final NpcTemplate CYCLOPS=new NpcTemplate(700,"Cyclops",42,"Monster"),CORE=new NpcTemplate(701,"Core",50,"GrandBoss"),DRAKE=new NpcTemplate(702,"Drake",80,"Monster");
 
     static void world(){
-        Db.wipe();World.clear();ThreadPool.tasks.clear();PhantomTownStop.blocked.clear();PhantomTownSchema.ok=true;PhantomHuntersConfig.HUNTER_SERVICES=true;PhantomPath.road=true;PhantomSupport.buffs.clear();PhantomQuarrels.foes=false;PhantomHunterManager.free=8;
+        Db.wipe();World.clear();ThreadPool.tasks.clear();PhantomTownStop.blocked.clear();PhantomTownSchema.ok=true;PhantomHuntersConfig.HUNTER_SERVICES=true;PhantomPath.road=true;PhantomSupport.buffs.clear();PhantomSupport.can=true;PhantomQuarrels.foes=false;PhantomHunterManager.free=8;
         PhantomHunterManager.busy.clear();PhantomRepute.told.clear();PhantomData.all.clear();
         boss=new Player(1,"Boss",START);hunter=new Player(2,"Grom",10);hunter.pawn=true;hunter.level=42;mate=new PhantomTemplate("Grom");PhantomData.all.put("Grom",mate);
         forget();
@@ -275,7 +279,7 @@ class Check {
             for(int i=0;i<100&&job()!=null;i++)tick(1000);done("buff again "+lazy,lazy?0:again);
         }
         world();mate.support=true;work("забафай, заплачу");for(int i=0;i<100&&job()!=null;i++)tick(1000);done("no buffs",0);
-        assert say("покачай меня")&&last().contains("лекарь");
+        mate.role="HEALER";assert say("покачай меня")&&last().contains("лекарь");
 
         // Отказы: занят, ссора, пати полная, уровень, инстанс, выключено. Приказ своему напарнику — не заказ.
         world();PhantomHunterManager.busy.add(2);assert say("покачай меня")&&last().contains("занят")&&job()==null;
@@ -304,6 +308,31 @@ class Check {
         for(String own:List.of("бафаю за 100к","бафну всех за 50к","прикрою от пк за 50к","сопровожу за 100к","кто хочет, бафаю за 5к"))assert !PhantomServices.onShout(boss,own)&&job()==null:own;
         world();assert !PhantomServices.onShout(boss,"покачай меня")&&!PhantomServices.onShout(boss,"всем привет");PhantomHunterManager.busy.add(2);assert !PhantomServices.onShout(boss,"ищу проводника до dragon valley");
         assert !PhantomServices.onShout(hunter,"ищу проводника до dragon valley");
+
+        // Саппорт на час: берётся только тот, кто умеет, и только названный; цена по роли, платят по минутам.
+        world();assert say("нужен свс на 30 минут")&&last().contains("не ко мне")&&job()==null:last();
+        mate.support=true;mate.role="BUFFER";mate.cls="HIEROPHANT";assert say("нужен свс на 30 минут")&&last().contains("не ко мне")&&job()==null:last();
+        assert say("нужен пп на 30 минут")&&stage().equals("ASK")&&last().contains("саппортом 30 мин"):last();final long prophet=job().price;say("отмена");
+        mate.cls="SWORD_MUSE";assert say("нужен свс на 30 минут")&&job().price>prophet:last();final long song=job().price;assert say("да");PhantomSupport.ordered=0;
+        come();for(int i=0;i<900;i++)tick(1000);
+        assert stage().equals("WORK")&&PhantomSupport.ordered==1&&PhantomCompanionManager.mode==PhantomCompanionManager.Mode.ASSIST&&job().served>880000:stage()+" "+PhantomSupport.ordered+" "+PhantomCompanionManager.mode+" "+(job()==null?"-":job().served);say("хватит");ThreadPool.drain();
+        final long gone=hunter.purse()-10;assert gone>song*45/100&&gone<song*55/100:gone+" of "+song;done("support half way",gone);
+        world();mate.support=true;mate.role="BUFFER";mate.cls="SWORD_MUSE";assert say("покачай меня")&&last().contains("Я саппорт"):last();
+        // Ничего ещё не умеет (будущий свс до сорокового, хилер без хила) — за саппорт не берётся: платить не за что.
+        for(String[] w:new String[][]{{"BUFFER","SWORD_MUSE","свс"},{"HEALER","CARDINAL","хил"}}){world();mate.support=true;mate.role=w[0];mate.cls=w[1];PhantomSupport.can=false;assert say("нужен "+w[2]+" на час")&&last().contains("Рано мне")&&job()==null&&escrow()==0:last();}
+        // Обещает то, что умеет: певец не лечит.
+        world();mate.support=true;mate.role="BUFFER";mate.cls="SWORD_MUSE";work("нужен свс на час");assert last().contains("бафы на мне"):last();world();mate.support=true;mate.role="HEALER";mate.cls="CARDINAL";work("нужен хил на час");assert last().contains("хил на мне"):last();
+        // Помочь убить «её» или Timak Orc Shaman — охота, кто бы ни откликнулся: саппорт отказывает, боец берётся, без «да» денег никто не взял.
+        NpcData.all.put("timak orc shaman",new NpcTemplate(703,"Timak Orc Shaman",40,"Monster"));
+        for(String text:List.of("помоги убить ее, плачу 100к","помоги убить 10 Timak Orc Shaman, плачу 100к")){
+            for(String[] w:new String[][]{{"HEALER","EVA_SAINT"},{"BUFFER","DOOMCRYER"}}){world();boss.target=new Monster(9,CYCLOPS,boss.x);mate.support=true;mate.role=w[0];mate.cls=w[1];assert say(text)&&last().contains("в драке")&&job()==null&&escrow()==0:text+" "+last();}
+            world();boss.target=new Monster(9,CYCLOPS,boss.x);assert say(text)&&job().kind==PhantomServiceModel.Kind.HUNT:text+" "+last();
+        }
+        // Крик: наём слышат услуги, сбор пати и РБ — нет.
+        for(String yes:List.of("нужен свс на час","ищу пп на полчаса, 100к","ищу проводника до dragon valley","нужен бд, плачу 200к","нужна охрана на час"))assert PhantomServices.hires(yes):yes;
+        for(String no:List.of("нужен свс","лфм свс на час","лфм нужен свс на час","нужен танк и хил","нужны пп и дд на час","собираю на рб, нужен хил","помогите убить рб за 100к","бафаю за 100к","привет",
+            "need healer for 80+ party","нужен хил на рб через 30 минут","собираем пати на рб, нужен хил, сбор через 15 мин","лфм нужен хил, плачу 100к","нужен хил на рб на час, 100к","куплю посох бишопа за 1кк","куплю хилки 100к","нужен хил, через 5 мин выходим","нужна охрана на рб, 100к"))assert !PhantomServices.hires(no):no;
+        PhantomHuntersConfig.HUNTER_SERVICES=false;assert !PhantomServices.hires("нужен свс на час");
 
         // Не пришёл, передумал лететь, вышел из игры, выгнан, ключ выключили.
         world();say("покачай меня");say("да");job().since-=210000;pass();done("did not come",0);
@@ -423,6 +452,21 @@ class Check {
         ask("помоги с квестом убить","HUNT(убить) x1 m0 p0");
         ask("help me kill Elder Tarlk Basilisk","HUNT(elder tarlk basilisk) x1 m0 p0");
         ask("завали Cyclops, 5к","HUNT(cyclops) x1 m0 p5000");
+        ask("нужен свс на час","SUPPORT(SINGER) x1 m60 p0 all");ask("ищу пп на 30 минут за 100к","SUPPORT(PROPHET) x1 m30 p100000 all");ask("нужен бд, плачу 200к","SUPPORT(DANCER) x1 m0 p200000 all");
+        ask("need sws for an hour","SUPPORT(SINGER) x1 m60 p0 all");ask("нужен хилер на полчаса","SUPPORT(HEALER) x1 m30 p0 all");ask("нужен бафер на час","SUPPORT(BUFFER) x1 m60 p0 all");
+        ask("нужен бафер, плачу 50к","BUFF(BUFFER) x1 m0 p50000 all");ask("нужен пп забафать, плачу 50к","BUFF(PROPHET) x1 m0 p50000 all");
+        for(String talk:List.of("нужен свс","лфм свс на час","лфм нужен свс на час","нужен танк на час","нужны пп и дд на час","нужен пп","хил 50 ищу пати на час","свс не нужен, час уже качаемся"))ask(talk,"-");
+        ask("нужен хил на 2 часа","SUPPORT(HEALER) x1 m120 p0 all");ask("найму хорошего пп за 200к","SUPPORT(PROPHET) x1 m0 p200000 all");ask("нужен бафер на час, 100к","SUPPORT(BUFFER) x1 m60 p100000 all");ask("need buffer for 5 min","SUPPORT(BUFFER) x1 m5 p0 all");
+        // Охота на тех, кого зовут, как роль, — прежняя охота.
+        ask("помоги убить ее, плачу 100к","HUNT() x1 m0 p100000");ask("плачу 100к, помоги убить её","HUNT() x1 m0 p100000");ask("кто поможет убить ее, 100к","HUNT() x1 m0 p100000 all");
+        ask("помоги убить 10 Timak Orc Shaman, плачу 50к","HUNT(timak orc shaman) x10 m0 p50000");ask("need help to kill Timak Orc Overlord, 100k","HUNT(timak orc overlord) x1 m0 p100000 all");ask("ищу помощь убить 20 Timak Orc Overlord за 200к","HUNT(timak orc overlord) x20 m0 p200000 all");
+        ask("нужен хил на час, помоги убить Cyclops","HUNT(cyclops) x1 m60 p0 all");ask("need help to kill Vampire Bishop 100k","HUNT(vampire bishop) x1 m0 p100000 all");ask("помоги убить шаманов кетры, плачу 100к","HUNT(шаманов кетры) x1 m0 p100000");
+        // Сбор пати с числом, временем и опытом, торговля и «её» — не наём. До новых ролей разбор молчал на всём этом.
+        for(String talk:List.of("need healer for 80+ party","lfm need healer for 75+ party","need healer for 2 hours party","need bishop for 7 signs","need healer for 4 sepulchers","need pp for 40 lvl spot","нужен хил на рб через 30 минут","нужен хил, через 5 мин выходим",
+            "нужен хил, старт через 10 минут","собираем пати на рб, нужен хил, сбор через 15 мин","нужен хил в пати, качаемся час","нужен хил на 80к опыта","нужен хил, опыт 100к за моба","ищу хила, стою уже полчаса","сколько ждать хила? нужен хил","ищем хила сколько можно",
+            "нужен свс, пп есть, кач 2 часа","ищу бафера, 5 минут","кто хил? через 10 минут рб","need healer, start in 10 min","нужен хил 2 ч","нужен хил за 70","нужно ее убить, дам 100к","нужно убить шаманов 30 штук, кто поможет, 100к","лфм нужен свс, плачу 100к",
+            "куплю хилки 100к","куплю хил поты по 500","wtb healing potions 500 each","wtb Greater Healing Potion 500 each","куплю Greater Healing Potion 100 шт","куплю банки хила","куплю шаманский посох 100к","куплю Shaman's Staff за 100к","куплю бижу бишопа 100к","куплю сет профета 200к",
+            "куплю посох бишопа за 1кк","куплю бп на дуалы 100к","ищу бп 200к","куплю рецепт бп","wtb healer set 1kk","нужен сет на хила 500к","нужна пушка для певца 1кк","нужны хилки за 100к","куплю хил","куплю бижу, нужен хил на час","ищу ее уже час","кто видел ее? ищу час","need support 5 min"))ask(talk,"-");
         // О другом: приказы, трёп, торговля, бесплатный баф, поиск пати.
         for(String talk:List.of("привет","бафни","забафай плиз","го баф","го кач","ищу пл в кп","ищу пати покачаться","продам баф свитки","wts buff scrolls","куплю защитный сет","куплю щит","не надо меня качать",
             "не води меня в крумы","убей себя","where are you","ты где","как дела","куплю soulshot d 5000 по 7","почём уголь","лфм рб 50","нужен танк и хил","за мной","стой тут","помоги","спасибо за баф","веди","проведи","",

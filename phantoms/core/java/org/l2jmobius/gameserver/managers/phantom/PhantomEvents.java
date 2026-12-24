@@ -270,7 +270,7 @@ public final class PhantomEvents
 	 */
 	public boolean isBusy(Player player)
 	{
-		return PhantomClanInvite.getInstance().pending(player) || player.isRegisteredOnEvent() || player.isOnEvent() || PhantomSiege.getInstance().inBattle(player) || PhantomFishing.busy(player);
+		return PhantomClanInvite.getInstance().pending(player) || player.isRegisteredOnEvent() || player.isOnEvent() || PhantomSiege.getInstance().inBattle(player) || PhantomFishing.busy(player) || PhantomCaravan.busy(player);
 	}
 
 	/**
@@ -302,6 +302,18 @@ public final class PhantomEvents
 		player.removeListener(score.listener);
 		_runners.values().remove(player.getObjectId());
 		return true;
+	}
+
+	/**
+	 * Живой занял место охотника посреди боя (раздел 4.235): скрипт ивента уже отпустил охотника, на кач он вернётся своим тиком.
+	 * @param pawn кто ушёл
+	 * @param player кто вошёл
+	 * @param event имя скрипта
+	 */
+	public void replaced(Player pawn, Player player, String event)
+	{
+		LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " (" + player.getLevel() + ") takes the place of " + pawn.getName() + " (" + pawn.getLevel() + ") on " + event + ".");
+		PhantomChat.getInstance().hunterEvent(pawn, player, "EVENT_SEAT", "на ивенте " + event + " уступил своё место живому игроку, он опоздал к началу", Rnd.nextBoolean() ? "держи моё место, не подведи)" : "о, живой. давай вместо меня, я пошёл", 60000, true);
 	}
 
 	/**
@@ -392,6 +404,15 @@ public final class PhantomEvents
 		if (!X10World.inPveEvent(player)) { return false; }
 		if (player.isDead() || player.isTeleporting() || player.isImmobilized()) { return true; }
 		if (player.isAutoPlaying()) { AutoPlayTaskManager.getInstance().stopAutoPlay(player); }
+		// Голодные игры (раздел 4.235): ни своих припасов, ни пати — только найденное и драка.
+		if (X10World.hungry(player))
+		{
+			AutoUseTaskManager.getInstance().stopAutoUseTask(player);
+			if (player.isCastingNow()) { return true; }
+			if (player.isSitting()) { player.standUp(); return true; }
+			if (!X10World.forage(player)) { chase(player, X10World.pveTarget(player)); }
+			return true;
+		}
 		PersonalCompanions.tick(player, now);
 		// Авторасходники используют прежние запасы/покупку и обычные откаты.
 		PhantomHunterOutfit.partySupplies(player, PersonalCompanions.personal(template));
@@ -402,7 +423,12 @@ public final class PhantomEvents
 		if (support && PhantomSupport.pveAct(player, owner, template.getRole(), now)) { return true; }
 		if (player.isCastingNow()) { return true; }
 		if (player.isSitting()) { player.standUp(); }
-		final Creature target = X10World.pveTarget(player);
+		chase(player, X10World.pveTarget(player));
+		return true;
+	}
+
+	private static void chase(Player player, Creature target)
+	{
 		if (target != null)
 		{
 			if (player.calculateDistance3D(target) > ENGAGE_RANGE)
@@ -412,7 +438,6 @@ public final class PhantomEvents
 			}
 			else { PhantomCompanionManager.fight(player, target); }
 		}
-		return true;
 	}
 
 	/** Что охотник делает на арене — в лог, не чаще раза в {@value #NOTE_GAP} мс: без клиента иначе не видно, почему он стоит. */

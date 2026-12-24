@@ -343,7 +343,7 @@ class ThreadPool { static void execute(Runnable r){r.run();} }
 class Rnd { static int get(int n){return 0;} }
 class PhantomTemplate {}
 class PhantomData { static PhantomData getInstance(){return new PhantomData();}PhantomTemplate getTemplate(String n){return new PhantomTemplate();} }
-class PhantomHunterOutfit { static Object want(Player p,PhantomTemplate t){return null;} }
+class PhantomHunterOutfit { static Object want(Player p,PhantomTemplate t){return null;} static boolean caster(Player p){return p.isMageClass();} }
 class PhantomEnchant { static Object next(Player p,int t){return null;}static int temper(String n){return 0;}static long left(Player p){return 500;} }
 class PhantomManager { static PhantomManager getInstance(){return new PhantomManager();}boolean isPhantom(Player p){return p.bot;}boolean isSecret(Player p){return false;} }
 class PhantomRelations { static boolean isHunter(Player p){return p.bot;} }

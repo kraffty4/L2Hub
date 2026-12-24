@@ -2,8 +2,6 @@ package org.l2jmobius.gameserver.managers.phantom;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -11,6 +9,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
 
+import org.l2jmobius.commons.threads.ThreadPool;
 import org.l2jmobius.commons.util.Rnd;
 import org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig;
 import org.l2jmobius.gameserver.entity.World;
@@ -28,10 +27,11 @@ import static org.l2jmobius.gameserver.managers.phantom.PhantomText.tr;
 /**
  * L2Hub: охотники пати ходят в Камалоку (Hall of the Abyss; ключ {@code HunterKamaloka} в PhantomHunters.ini).<br>
  * Раз в {@code HunterKamalokaInterval} минут 3–{@code HunterKamalokaSize} свободных охотников одного зала
- * (войти можно, если уровень каждого в пределах level ± 5) собирают пати, самый высокий — лидер.
+ * (войти можно, если уровень каждого в пределах level ± 5) собирают пати, самый высокий — лидер, лекарь — в составе, если есть.
  * Камалока в High Five открывается заново каждый день: кто сегодня уже был, не идёт.
  * Есть живой под этот зал — сначала сбор 3 минуты у лидера: крик, сообщение живым, шёпот-намёк рядом, {@code .kama join} / {@code .kama go}.
  * Пати входит в Камалоку штатным скриптом Mobius ({@code Kamaloka}, как будто лидер нажал кнопку у Pathfinder Worker).
+ * Лёг или пропал лидер — ведёт следующий, легли все — лидерство живому ({@link PhantomTrip}, раздел 4.226).<br>
  * Внутри охотники бьются родным AutoPlay; когда внутри не осталось никого из участников, лидер кричит итог
  * (успех — лёг босс: у вошедших появился откат инстанса), при успехе ещё один охотник говорит в пати,
  * пати распускается, охотники возвращаются на кач. День похода отмечается только у вошедших.<br>
@@ -63,13 +63,25 @@ final class PhantomKamaloka
 	{
 		23, 26, 29, 33, 36, 39, 43, 46, 49, 53, 56, 59, 63, 66, 69, 73, 78, 81, 83
 	};
+	/** Шаблоны инстансов тех же залов (скрипт {@code Kamaloka}, {@code TEMPLATE_IDS}). */
+	private static final int[] HALL_TEMPLATES =
+	{
+		57, 58, 73, 60, 61, 74, 63, 64, 75, 66, 67, 76, 69, 70, 77, 72, 78, 79, 134
+	};
+	/** Сбор без живых: войти, когда все рядом. */
+	private static final long SHORT_GATHER = 15000;
 
-	/** Крик о сборе с живыми (%d — уровень зала, потом %d — сколько охотников). */
+	/** Крик о сборе с живыми, в пати есть лекарь (%d — уровень зала, потом %d — сколько охотников). */
 	private static final String[] GATHER_SHOUTS =
 	{
 		"кама %d, нас %d, кто с нами — .kama join",
 		"собираем камалоку %d, хил есть"
 	};
+	/** То же, а лекаря нет. */
+	private static final String GATHER_NO_HEALER = "кама %d, нас %d, ищем хила — .kama join";
+
+	/** Шёпот живым, которые уже в своей пати. */
+	private static final String PARTY_WHISPER = "вы уже пати? выйдите из неё и по одному .kama join, всех возьмём";
 
 	/** Шёпот-намёк живому рядом (%d — уровень зала; строки без %d формат игнорирует). */
 	private static final String[] WHISPER_LINES =
@@ -82,7 +94,7 @@ final class PhantomKamaloka
 	/** Крик о походе (%d — уровень зала). */
 	private static final String[] GO_SHOUTS =
 	{
-		"идём в камалоку (%d ур.), зал полный",
+		"идём в камалоку (%d ур.)",
 		"кама %d пати собрана, погнали",
 		"кто в камалоку %d? мы уже идём"
 	};
@@ -98,7 +110,7 @@ final class PhantomKamaloka
 	/** Крик итога, слились (%d — уровень зала). */
 	private static final String[] FAIL_SHOUTS =
 	{
-		"слились в камалоке %d, хил лёг первым",
+		"слились в камалоке %d, не вывезли",
 		"кама %d не зашла, завтра реванш"
 	};
 
@@ -124,14 +136,17 @@ final class PhantomKamaloka
 	/** Поход в Камалоку: лидер, охотники пати, зал, когда начался, вошли ли уже внутрь. */
 	private static final class Run
 	{
-		int leaderId;
+		volatile int leaderId;
 		final Set<Integer> members = ConcurrentHashMap.newKeySet();
 		int hall;
 		long startedAt;
-		boolean entered;
+		volatile boolean entered;
+		int instanceId;                                              // куда вошли: живой мог уйти в другой инстанс
+		final PhantomTrip.Down down = new PhantomTrip.Down();        // ведущего нет на ногах
 		long gatherUntil;                                            // 0 — сбора нет
 		final Set<Integer> players = ConcurrentHashMap.newKeySet();  // живые игроки похода
 		final Set<Integer> whispered = ConcurrentHashMap.newKeySet(); // кому уже шептали
+		final Set<Integer> closed = ConcurrentHashMap.newKeySet();   // живые, кто этот зал сегодня уже закрыл
 		final Map<Integer, Map<?, ?>> before = new ConcurrentHashMap<>(); // откаты инстансов вошедших охотников при входе
 	}
 
@@ -186,13 +201,9 @@ final class PhantomKamaloka
 		}
 		final List<Player> team = team(free, hall);
 
-		// Лидер — самый высокий; к нему до HunterKamalokaSize случайных.
-		final List<Player> group = new ArrayList<>();
-		group.add(team.remove(0));
-		while (!team.isEmpty() && (group.size() < PhantomHuntersConfig.HUNTER_KAMALOKA_SIZE))
-		{
-			group.add(team.remove(Rnd.get(team.size())));
-		}
+		// Есть живые под этот зал — им места: сколько их, но не больше трёх. Лидер — самый высокий не лекарь, к нему лекарь и случайные.
+		final List<Player> live = livePlayersFor(hall);
+		final List<Player> group = PhantomTripModel.pick(team, PhantomTripModel.size(PhantomHuntersConfig.HUNTER_KAMALOKA_SIZE, live.size(), FULL_PARTY, MIN_PARTY), PhantomTrip::healer, Player::getLevel);
 
 		final Player leader = group.get(0);
 		final Run run = new Run();
@@ -216,25 +227,63 @@ final class PhantomKamaloka
 		}
 
 		// Есть живой под этот зал — сначала сбор у лидера и зов живых.
-		final List<Player> live = livePlayersFor(hall);
 		if (!live.isEmpty())
 		{
 			run.gatherUntil = now + GATHER_TIME;
 			run.entered = false;
 			run.startedAt = now; // страховка по времени считает и сбор; при входе enter() начнёт отсчёт заново
 			_run = run;
-			PhantomChat.getInstance().hunterShout(leader, String.format(PhantomSpeech.line(GATHER_SHOUTS[Rnd.get(GATHER_SHOUTS.length)]), HALL_LEVELS[hall], run.members.size() + 1));
-			callPlayers(run, live);
-			LOGGER.info(PhantomKamaloka.class.getSimpleName() + ": " + leader.getName() + " gathers for a kamaloka (hall " + hall + ", " + (run.members.size() + 1) + " hunters) and calls live players.");
+			// Кто из живых зал сегодня уже закрыл, знает база: спрашиваем не в общем тике.
+			ThreadPool.execute(() -> call(run, live));
 			return;
 		}
 
 		// Без живых — короткий сбор у лидера: войти на следующем тике, когда все рядом.
-		run.gatherUntil = now + 15000;
+		run.gatherUntil = now + SHORT_GATHER;
 		run.entered = false;
 		run.startedAt = now;
 		_run = run;
 		LOGGER.info(PhantomKamaloka.class.getSimpleName() + ": " + leader.getName() + " leads a kamaloka party (hall " + hall + ", " + (run.members.size() + 1) + " hunters).");
+	}
+
+	/**
+	 * Позвать живых: крик и сообщение. Кто зал сегодня уже закрыл, того не зовём; звать некого — не ждём.
+	 */
+	private void call(Run run, List<Player> live)
+	{
+		final long now = System.currentTimeMillis();
+		final List<Player> open = new ArrayList<>();
+		for (Player player : live)
+		{
+			if (closedUntil(player, run.hall, now) > 0)
+			{
+				run.closed.add(player.getObjectId());
+			}
+			else
+			{
+				open.add(player);
+			}
+		}
+		synchronized (this)
+		{
+			final Player leader = World.getPlayer(run.leaderId);
+			if ((_run != run) || run.entered || (leader == null))
+			{
+				return;
+			}
+			if (open.isEmpty())
+			{
+				if (run.players.isEmpty())
+				{
+					run.gatherUntil = Math.min(run.gatherUntil, now + SHORT_GATHER);
+				}
+				return;
+			}
+			final String shout = PhantomTrip.healed(leader) ? GATHER_SHOUTS[Rnd.get(GATHER_SHOUTS.length)] : GATHER_NO_HEALER;
+			PhantomChat.getInstance().hunterShout(leader, String.format(PhantomSpeech.line(shout), HALL_LEVELS[run.hall], run.members.size() + 1));
+			callPlayers(run, open);
+			LOGGER.info(PhantomKamaloka.class.getSimpleName() + ": " + leader.getName() + " gathers for a kamaloka (hall " + run.hall + ", " + (run.members.size() + 1) + " hunters) and calls live players.");
+		}
 	}
 
 	/**
@@ -255,7 +304,7 @@ final class PhantomKamaloka
 
 	/**
 	 * Команда зала: кто из свободных проходит по уровню ({@code level ± 5}) и не ниже самого высокого на {@value #LEVEL_GAP} уровней
-	 * (дальше охотник инвайт не примет). Самый высокий — первым.
+	 * (дальше охотник инвайт не примет).
 	 * @return команда зала
 	 */
 	private static List<Player> team(List<Player> free, int hall)
@@ -268,35 +317,40 @@ final class PhantomKamaloka
 				fit.add(player);
 			}
 		}
-		fit.sort(Comparator.comparingInt(Player::getLevel).reversed());
-		if (!fit.isEmpty())
-		{
-			final int top = fit.get(0).getLevel();
-			fit.removeIf(player -> (top - player.getLevel()) > LEVEL_GAP);
-		}
+		final int top = fit.stream().mapToInt(Player::getLevel).max().orElse(0);
+		fit.removeIf(player -> (top - player.getLevel()) > LEVEL_GAP);
 		return fit;
 	}
 
 	private boolean enter(Run run, Player leader, long now)
 	{
-		// Кто дальше 1000 от лидера: охотника — к нему; живого — из пати, иначе скрипт не пустит никого.
+		PhantomTrip.takeLead(leader);
+		// Кто дальше 1000 от лидера: охотника — к нему. Живого, которого скрипт не пустит, — из пати, иначе не пустит никого.
 		if (leader.isInParty())
 		{
 			for (Player member : new ArrayList<>(leader.getParty().getMembers()))
 			{
-				if ((member == leader) || member.isInsideRadius3D(leader, 900))
+				if (member == leader)
 				{
 					continue;
 				}
+				final boolean near = member.isInsideRadius3D(leader, 900);
 				if (PhantomManager.getInstance().isPhantom(member))
 				{
-					member.teleToLocation(leader.getLocation(), false);
+					if (!near)
+					{
+						member.teleToLocation(leader.getLocation(), false);
+					}
+					continue;
 				}
-				else
+				final String problem = refusal(member, run.hall, now);
+				if ((problem == null) && near)
 				{
-					member.sendMessage(tr("Ты далеко от лидера — пати ушла в Камалоку без тебя."));
-					member.leaveParty();
+					continue;
 				}
+				member.sendMessage(problem == null ? tr("Ты далеко от лидера — пати ушла в Камалоку без тебя.") : problem);
+				member.leaveParty();
+				run.players.remove(member.getObjectId());
 			}
 		}
 		PhantomChat.getInstance().hunterShout(leader, String.format(PhantomSpeech.line(GO_SHOUTS[Rnd.get(GO_SHOUTS.length)]), HALL_LEVELS[run.hall]));
@@ -321,13 +375,14 @@ final class PhantomKamaloka
 				}
 			}
 		}
+		run.instanceId = leader.getInstanceId();
 		run.entered = true;
 		run.startedAt = now;
 		return true;
 	}
 
 	/**
-	 * Раз в общий тик ({@code PhantomHunterManager.control}): лидер пропал, страховка по времени или поход кончился.
+	 * Раз в общий тик ({@code PhantomHunterManager.control}): вход, страховка по времени, лидер лёг или пропал, поход кончился.
 	 * @param now текущее время
 	 */
 	synchronized void check(long now)
@@ -337,16 +392,20 @@ final class PhantomKamaloka
 		{
 			return;
 		}
-		final Player leader = World.getPlayer(run.leaderId);
-		if (leader == null)
-		{
-			release(run);
-			_run = null;
-			return;
-		}
 		// Сбор с живыми: ждём у лидера, шепчем намёки, потом — вход.
 		if (!run.entered && (run.gatherUntil > 0))
 		{
+			final Player leader = keepLeader(run, now) ? World.getPlayer(run.leaderId) : null;
+			if (leader == null)
+			{
+				release(run);
+				_run = null;
+				return;
+			}
+			if (leader.isDead())
+			{
+				return;
+			}
 			hint(run, leader);
 			if ((now >= run.gatherUntil) || (leader.isInParty() && (leader.getParty().getMemberCount() >= FULL_PARTY)))
 			{
@@ -359,35 +418,57 @@ final class PhantomKamaloka
 		}
 		if ((now - run.startedAt) > KAMALOKA_TIME)
 		{
-			LOGGER.info(PhantomKamaloka.class.getSimpleName() + ": kamaloka timeout, leader " + leader.getName() + ".");
+			LOGGER.info(PhantomKamaloka.class.getSimpleName() + ": kamaloka timeout, hall " + run.hall + ".");
 			release(run);
 			_run = null;
 			return;
 		}
-		// Поход кончился, когда внутри не осталось никого из участников (лидер мог лечь или выйти раньше пати).
-		if (run.entered && !anyInside(run))
+		// Поход кончился: внутри никого из участников или пешки легли все, и поднять некому.
+		if (run.entered && (!anyInside(run) || !keepLeader(run, now)))
 		{
-			// Успех — лёг босс: скрипт Mobius ставит откат входа только на убийство босса. Нет такого API — по времени похода.
-			final boolean success = run.before.isEmpty() ? (((now - run.startedAt) > MIN_SUCCESS) && !leader.isDead()) : bossDown(run, now);
-			final String[] lines = success ? SUCCESS_SHOUTS : FAIL_SHOUTS;
-			PhantomChat.getInstance().hunterShout(leader, String.format(PhantomSpeech.line(lines[Rnd.get(lines.length)]), HALL_LEVELS[run.hall]));
-			if (success)
-			{
-				final List<Integer> others = new ArrayList<>(run.members);
-				Collections.shuffle(others);
-				for (int id : others)
-				{
-					final Player member = World.getPlayer(id);
-					if (member != null)
-					{
-						PhantomCompanionManager.partySay(member, PARTY_LINES[Rnd.get(PARTY_LINES.length)]);
-						break;
-					}
-				}
-			}
+			finish(run, now);
 			release(run);
 			_run = null;
 		}
+	}
+
+	/** Итог вслух: крик и слово в пати. */
+	private static void finish(Run run, long now)
+	{
+		final List<Player> pawns = hunters(run).stream().map(World::getPlayer).filter(java.util.Objects::nonNull).toList();
+		if (pawns.isEmpty())
+		{
+			return;
+		}
+		final Player speaker = pawns.get(0);
+		// Успех — лёг босс: скрипт Mobius ставит откат входа только на убийство босса. Нет такого API — по времени похода.
+		final boolean success = run.before.isEmpty() ? (((now - run.startedAt) > MIN_SUCCESS) && !speaker.isDead()) : bossDown(run, now);
+		final String[] lines = success ? SUCCESS_SHOUTS : FAIL_SHOUTS;
+		PhantomChat.getInstance().hunterShout(speaker, String.format(PhantomSpeech.line(lines[Rnd.get(lines.length)]), HALL_LEVELS[run.hall]));
+		if (success)
+		{
+			PhantomCompanionManager.partySay(pawns.get(pawns.size() > 1 ? Rnd.get(1, pawns.size() - 1) : 0), PARTY_LINES[Rnd.get(PARTY_LINES.length)]);
+		}
+		else if (anyInside(run))
+		{
+			PhantomCompanionManager.partySay(speaker, "всё, мы отлетались. дальше без нас, сорян");
+		}
+	}
+
+	/**
+	 * Ведущий на ногах или ему нашлась замена ({@link PhantomTrip#lead}).
+	 * @return {@code false} — вести некому, поход кончен
+	 */
+	private static boolean keepLeader(Run run, long now)
+	{
+		final int leaderId = PhantomTrip.lead(run.leaderId, run.members, run.players, run.down, player -> !run.entered || inside(run, player), now);
+		if (leaderId == 0)
+		{
+			return false;
+		}
+		run.leaderId = leaderId;
+		run.members.remove(leaderId);
+		return true;
 	}
 
 	/**
@@ -431,14 +512,8 @@ final class PhantomKamaloka
 		return (run != null) && ((run.leaderId == player.getObjectId()) || run.members.contains(Integer.valueOf(player.getObjectId())));
 	}
 
-	/** Живой — с клиентом: офлайн-торговцу звать и шептать некого. */
-	private static boolean isLive(Player player)
-	{
-		return !PhantomManager.getInstance().isPhantom(player) && (player.getClient() != null) && !player.getClient().isDetached() && !player.isInOfflineMode();
-	}
-
 	/**
-	 * Живые игроки (не фантомы) под этот зал, не в пати и не на олимпиаде: их зовут в поход.
+	 * Живые игроки (не фантомы) под этот зал, не на олимпиаде: их зовут в поход. Кто уже в своей пати — тоже: выйдет и вступит.
 	 * @param hall index зала
 	 * @return живые игроки зала
 	 */
@@ -447,7 +522,7 @@ final class PhantomKamaloka
 		final List<Player> live = new ArrayList<>();
 		for (Player player : World.getPlayers())
 		{
-			if ((player != null) && isLive(player) && (Math.abs(player.getLevel() - HALL_LEVELS[hall]) <= 5) && !player.isInParty() && !player.isInOlympiadMode())
+			if ((player != null) && PhantomTrip.living(player) && (Math.abs(player.getLevel() - HALL_LEVELS[hall]) <= 5) && !player.isInOlympiadMode())
 			{
 				live.add(player);
 			}
@@ -464,7 +539,7 @@ final class PhantomKamaloka
 	{
 		for (Player player : live)
 		{
-			player.sendMessage(tr("Пешки идут в Камалоку (") + HALL_LEVELS[run.hall] + tr(" ур.) — .kama join: вступить, .kama go: телепорт к ним"));
+			player.sendMessage(tr("Пешки идут в Камалоку (") + HALL_LEVELS[run.hall] + tr(" ур.) — .kama join: вступить, .kama go: телепорт к ним") + (player.isInParty() ? tr(". Вы уже в пати: выйдите из неё и вступайте по одному.") : ""));
 		}
 	}
 
@@ -490,10 +565,10 @@ final class PhantomKamaloka
 			for (Player player : World.getVisibleObjectsInRange(hunter, Player.class, WHISPER_RANGE))
 			{
 				final int id = player.getObjectId();
-				if (isLive(player) && (Math.abs(player.getLevel() - HALL_LEVELS[run.hall]) <= 5) && !player.isInParty() && !run.whispered.contains(Integer.valueOf(id)) && !run.players.contains(Integer.valueOf(id)))
+				if (PhantomTrip.living(player) && (Math.abs(player.getLevel() - HALL_LEVELS[run.hall]) <= 5) && !player.isInOlympiadMode() && !run.closed.contains(id) && !run.whispered.contains(Integer.valueOf(id)) && !run.players.contains(Integer.valueOf(id)))
 				{
 					run.whispered.add(Integer.valueOf(id));
-					PhantomCompanionManager.whisper(hunter, player, String.format(PhantomSpeech.line(WHISPER_LINES[Rnd.get(WHISPER_LINES.length)]), HALL_LEVELS[run.hall]));
+					PhantomCompanionManager.whisper(hunter, player, player.isInParty() ? PARTY_WHISPER : String.format(PhantomSpeech.line(WHISPER_LINES[Rnd.get(WHISPER_LINES.length)]), HALL_LEVELS[run.hall]));
 					return;
 				}
 			}
@@ -505,7 +580,27 @@ final class PhantomKamaloka
 	 * @param player живой игрок
 	 * @return ошибка или {@code null}
 	 */
-	synchronized String join(Player player)
+	String join(Player player)
+	{
+		// Откаты читаются из базы один раз — до замка, чтобы общий тик её не ждал.
+		instanceTimes(player.getObjectId());
+		return enlist(player, System.currentTimeMillis());
+	}
+
+	/**
+	 * @return почему скрипт Камалоки не пустит этого живого, а с ним и всю пати; {@code null} — пустит
+	 */
+	private static String refusal(Player player, int hall, long now)
+	{
+		if (Math.abs(player.getLevel() - HALL_LEVELS[hall]) > 5)
+		{
+			return tr("Этот зал Камалоки для уровней ") + (HALL_LEVELS[hall] - 5) + "–" + (HALL_LEVELS[hall] + 5) + tr(".");
+		}
+		final long left = closedUntil(player, hall, now) - now;
+		return left <= 0 ? null : String.format(tr("Ты сегодня в такой Камалоке уже был. Снова пустят через %d ч %d мин."), left / 3600000, (left / 60000) % 60);
+	}
+
+	private synchronized String enlist(Player player, long now)
 	{
 		final Run run = _run;
 		final Player leader = run == null ? null : World.getPlayer(run.leaderId);
@@ -513,13 +608,14 @@ final class PhantomKamaloka
 		{
 			return tr("Сейчас пешки в Камалоку не собираются.");
 		}
-		if (Math.abs(player.getLevel() - HALL_LEVELS[run.hall]) > 5)
+		final String problem = refusal(player, run.hall, now);
+		if (problem != null)
 		{
-			return tr("Этот зал Камалоки для уровней ") + (HALL_LEVELS[run.hall] - 5) + "–" + (HALL_LEVELS[run.hall] + 5) + tr(".");
+			return problem;
 		}
 		if (player.isInParty())
 		{
-			return player.getParty() == leader.getParty() ? tr("Ты уже с ними.") : tr("Сначала выйди из своей пати.");
+			return player.getParty() == leader.getParty() ? tr("Ты уже с ними.") : tr("Сначала выйди из своей пати.") + tr(" Друзья — так же: вступают по одному.");
 		}
 		if (player.isInOlympiadMode())
 		{
@@ -595,22 +691,7 @@ final class PhantomKamaloka
 	 */
 	private void release(Run run)
 	{
-		for (int id : run.members)
-		{
-			final Player member = World.getPlayer(id);
-			final PhantomTemplate template = member == null ? null : PhantomData.getInstance().getTemplate(member.getName());
-			if (template != null)
-			{
-				PhantomCompanionManager.getInstance().release(template, true);
-			}
-			_justLeft.add(Integer.valueOf(id));
-		}
-		final Player leader = World.getPlayer(run.leaderId);
-		if ((leader != null) && leader.isInParty())
-		{
-			leader.leaveParty();
-		}
-		_justLeft.add(Integer.valueOf(run.leaderId));
+		PhantomTrip.release(run.leaderId, run.members, _justLeft);
 	}
 
 	/**
@@ -648,6 +729,12 @@ final class PhantomKamaloka
 		return player.getInstanceId() != 0;
 	}
 
+	/** Внутри того же инстанса, что и поход. */
+	private static boolean inside(Run run, Player player)
+	{
+		return inKamaloka(player) && (player.getInstanceId() == run.instanceId);
+	}
+
 	/**
 	 * Охотники похода: лидер и его пати.
 	 * @param run поход
@@ -671,7 +758,7 @@ final class PhantomKamaloka
 		for (int id : ids)
 		{
 			final Player player = World.getPlayer(id);
-			if ((player != null) && inKamaloka(player))
+			if ((player != null) && inside(run, player))
 			{
 				return true;
 			}
@@ -725,6 +812,29 @@ final class PhantomKamaloka
 			// API другое: успех похода — по времени.
 		}
 		return null;
+	}
+
+	/**
+	 * До какого времени этот зал игроку закрыт.
+	 * @return 0 — открыт или у хроники нет API откатов
+	 */
+	private static long closedUntil(Player player, int hall, long now)
+	{
+		return PhantomTripModel.closedUntil(instanceTimes(player.getObjectId()), zoneName(HALL_TEMPLATES[hall]), PhantomKamaloka::zoneName, now);
+	}
+
+	/** Имя зоны по шаблону инстанса, как его видит скрипт Камалоки; {@code null} — API нет. */
+	private static String zoneName(int templateId)
+	{
+		try
+		{
+			final Class<?> manager = Class.forName("org.l2jmobius.gameserver.managers.InstanceManager");
+			return (String) manager.getMethod("getInstanceIdName", int.class).invoke(manager.getMethod("getInstance").invoke(null), templateId);
+		}
+		catch (Exception e)
+		{
+			return null;
+		}
 	}
 
 	/**

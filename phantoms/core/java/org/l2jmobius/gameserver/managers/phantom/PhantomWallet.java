@@ -73,7 +73,7 @@ final class PhantomWallet
 		{
 			return false;
 		}
-		final long fare = beforeTrip && (buyer.calculateDistance2D(seller) > PhantomHunterManager.MARKET_WALK) ? PhantomHunterOutfit.travelReserve(buyer) : 0;
+		final long fare = beforeTrip ? PhantomMarketTowns.ticket(buyer, seller) : 0;
 		final long extra = item.isWeapon() ? Math.max(0, PhantomHunterOutfit.weaponSupplies(buyer, item)
 			- PhantomHunterOutfit.shotReserve(buyer) - PhantomHunterOutfit.ammoReserve(buyer)) : 0;
 		return price <= (free - fare - extra);

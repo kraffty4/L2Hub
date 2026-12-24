@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from l2hub import modes
+from tests.test_hunter_market_chat import one_town
 
 
 CORE = Path(__file__).resolve().parents[2] / "phantoms/core"
@@ -47,7 +48,7 @@ class ScrollStockTest(unittest.TestCase):
             source += "\n" + text[text.index("final class " + name):]
         for name, methods in {
             "PhantomEnchantMarket": ["record Need(", "static boolean turn(", "static String defer(", "static PhantomMarket.Offer offer(",
-                                     "static PhantomMarket.Offer find(", "static boolean buy(",
+                                     "static PhantomMarket.Offer find(", "private static long purse(", "static boolean buy(",
                                      "private static TradeItem trade(", "private static long count("],
             "PhantomHunterManager": ["static double priceFactor(", "private boolean canResell("],
             "PhantomMarket": ["record Offer("],
@@ -62,6 +63,7 @@ class ScrollStockTest(unittest.TestCase):
             if name == "PhantomEnchant":
                 parts.extend(line for line in text.splitlines() if "_SCROLLS = {" in line)
             source = source.replace("/* " + name + " */", "\n".join(parts))
+        source += one_town().replace("ticket(Object buyer,Object shop){return 0;}", "ticket(Object buyer,Object shop){return far;}")
         with tempfile.TemporaryDirectory() as tmp:
             test = Path(tmp) / "ScrollTest.java"
             test.write_bytes(source.encode())
@@ -145,6 +147,30 @@ class ScrollTest extends PhantomEnchantMarket {
         PhantomMarketDeals.held = 4;
         assert buy(g, s, shop(g, 200)) && g.coins == 970 && s.inv.scroll.count == 4;
         PhantomMarketDeals.held = 0;
+    }
+    /** Свиток на дальнем рынке: деньги на него там те, что останутся после билета и дороги домой уже оттуда. */
+    static void road() {
+        seller(8, 15);
+        Player p = new Player(true);
+        PhantomMarketTowns.far = 50;
+        PhantomFares.on = true;
+        p.spare = 64;
+        assert find(p, 947, 100, 100) == null : "свободных хватит на билет, а на свиток уже нет";
+        p.spare = 65;
+        assert find(p, 947, 100, 100) != null;
+        PhantomMarketTowns.more = 10;
+        assert find(p, 947, 100, 100) == null : "оттуда до спота дороже на десять";
+        p.spare = 75;
+        assert find(p, 947, 100, 100) != null;
+        // Рынок здесь или прежний единый билет — как раньше, по всему кошельку.
+        p.spare = 0;
+        PhantomFares.on = false;
+        assert find(p, 947, 100, 100) != null;
+        PhantomFares.on = true;
+        PhantomMarketTowns.far = 0;
+        assert find(p, 947, 100, 100) != null;
+        PhantomFares.on = false;
+        PhantomMarketTowns.more = 0;
     }
     static void resale() {
         Player s = seller(8, 15), p = new Player(true);
@@ -258,7 +284,7 @@ class ScrollTest extends PhantomEnchantMarket {
         }
     }
     public static void main(String[] args) throws Exception {
-        prices(); limits(); resale(); fiveScrolls(); interlude(); failures(); race();
+        prices(); limits(); road(); resale(); fiveScrolls(); interlude(); failures(); race();
         System.out.println("OK");
     }
 }

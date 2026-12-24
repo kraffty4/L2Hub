@@ -41,8 +41,6 @@ final class PhantomEnchantMarket
 {
 	private static final Logger LOGGER = Logger.getLogger(PhantomEnchantMarket.class.getName());
 
-	/** Дальше этого от продавца охотник едет в Гиран телепортом ({@code PhantomHunterManager.MARKET_WALK}, {@code goShopping}). */
-	private static final int TELEPORT_DISTANCE = 4000;
 	/** Решение идти за свитком живёт столько: поход на рынок ({@code SHOP_TIMEOUT} — 2 минуты) с запасом. Дольше — забыто, без выдачи. */
 	private static final long NEED_TTL = 600000;
 	/** Самопроверка ждёт троих фантомов в мире: проверяет каждые столько и не больше стольких раз. */
@@ -183,14 +181,14 @@ final class PhantomEnchantMarket
 		long bestAsking = 0;
 		for (Player seller : World.getPlayers())
 		{
-			if ((seller == buyer) || (seller.getPrivateStoreType() != PrivateStoreType.SELL) || (seller.calculateDistance2D(PhantomMarket.GIRAN_SQUARE) > PhantomMarket.MARKET_RANGE) || seller.getSellList().isPackaged() || PhantomRepute.shuns(buyer, seller, PhantomReputeModel.Kind.TRADE))
+			if ((seller == buyer) || (seller.getPrivateStoreType() != PrivateStoreType.SELL) || (PhantomMarketTowns.of(seller) == null) || seller.getSellList().isPackaged() || PhantomRepute.shuns(buyer, seller, PhantomReputeModel.Kind.TRADE))
 			{
 				continue;
 			}
 
 			final boolean living = !PhantomManager.getInstance().isPhantom(seller);
 			final double ceiling = PhantomMarket.priceCeiling(scroll.getReferencePrice(), !living, rates);
-			final long travel = (buyer.calculateDistance2D(seller) > TELEPORT_DISTANCE) && !PhantomHunterManager.teleportFree(buyer) ? PhantomHuntersConfig.HUNTER_TELEPORT_FEE : 0;
+			final long travel = PhantomMarketTowns.ticket(buyer, seller);
 			for (TradeItem trade : seller.getSellList().getItems())
 			{
 				if (trade.getItem().getId() != scrollId)
@@ -198,11 +196,11 @@ final class PhantomEnchantMarket
 					continue;
 				}
 				final Item item = seller.getInventory().getItemByObjectId(trade.getObjectId());
-				if ((item == null) || (item.getId() != scrollId) || !PhantomEnchantMarketModel.acceptable(trade.getPrice(), Math.min(PhantomMarketDeals.spare(seller.getObjectId(), trade.getObjectId(), scrollId, trade.getCount()), item.getCount()), limit, ceiling, travel, marketPrice, buyer.getAdena()))
+				if ((item == null) || (item.getId() != scrollId) || !PhantomEnchantMarketModel.acceptable(trade.getPrice(), Math.min(PhantomMarketDeals.spare(seller.getObjectId(), trade.getObjectId(), scrollId, trade.getCount()), item.getCount()), limit, ceiling, travel, marketPrice, purse(buyer, seller, travel)))
 				{
 					continue;
 				}
-				final long asking = PhantomRepute.asking(buyer, seller, trade.getPrice());
+				final long asking = PhantomRepute.asking(buyer, seller, trade.getPrice()) + PhantomMarketTowns.fare(buyer, seller);
 				if (PhantomEnchantMarketModel.better(asking, living, bestAsking, bestLiving))
 				{
 					bestAsking = asking;
@@ -212,6 +210,12 @@ final class PhantomEnchantMarket
 			}
 		}
 		return best;
+	}
+
+	/** Сколько он может отдать за свиток вместе с билетом. На рынке свободные деньги считают заново, с дорогой домой уже оттуда: не хватит — билет оплачен зря. */
+	private static long purse(Player buyer, Player seller, long travel)
+	{
+		return (travel <= 0) || !PhantomFares.enabled() ? buyer.getAdena() : PhantomHunterOutfit.spareAdena(buyer) - PhantomMarketTowns.grows(buyer, PhantomMarketTowns.name(seller), travel);
 	}
 
 	/**
@@ -462,8 +466,9 @@ final class PhantomEnchantMarket
 			PhantomCompat.addTradeItem(list, filler.getObjectId(), 1, Math.max(1, ItemData.getInstance().getTemplate(TEST_FILLER).getReferencePrice() * 10));
 			seller.setPrivateStoreType(PrivateStoreType.SELL);
 			// Покупатель может быть далеко от Гирана и платить за телепорт: сегодняшняя цена в поиске — с запасом на дорогу.
-			final long fee = Math.max(0, PhantomHuntersConfig.HUNTER_TELEPORT_FEE);
-			PhantomCompat.addAdena(buyer, ItemProcessType.REWARD, (price * 3) + fee, buyer, false);
+			final long fee = Math.max(Math.max(0, PhantomHuntersConfig.HUNTER_TELEPORT_FEE), PhantomMarketTowns.ticket(buyer, seller));
+			final long kept = PhantomFares.enabled() ? Math.max(0, -PhantomHunterOutfit.spareAdena(buyer)) + Math.max(0, PhantomMarketTowns.grows(buyer, PhantomMarketTowns.name(seller), PhantomMarketTowns.ticket(buyer, seller))) : 0;
+			PhantomCompat.addAdena(buyer, ItemProcessType.REWARD, (price * 3) + fee + kept, buyer, false);
 			PhantomCompat.addAdena(second, ItemProcessType.REWARD, price * 3, second, false);
 
 			// Поиск: свиток в лавке находится; с потолком ниже её цены — нет.

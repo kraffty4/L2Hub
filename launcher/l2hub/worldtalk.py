@@ -28,6 +28,7 @@ CIRCLE_ROWS = 3     # знакомых в промпте
 ABOUT_NAMES = 3     # имён в одном слухе о собеседнике
 RAID_RANGE = 8      # уровней вокруг своего у живых РБ
 RAID_ROWS = 3
+RAID_STAGE = {"GATHER": "ещё собирает людей", "FIGHT": "уже бьют", "LOOT": "уже убили"}
 PRICE_ROWS = 3
 BLOCK_MAX = 800     # символов в блоке без вступления
 SENTENCE_MAX = 120  # символов в пересказе чужой заметки
@@ -193,6 +194,10 @@ class WorldTalk:
             alive.sort(key=lambda b: abs(int(b.get("level") or 0) - level))
             if alive:
                 out.append("Живые РБ около твоего уровня: " + ", ".join(f"{b['name']} ({b['level']}, {b.get('town', '?')})" for b in alive[:RAID_ROWS]) + ".")
+            raids = [(x["name"], x["activity"]) for x in self._hunters() if (x.get("activity") or {}).get("kind") == "raid" and x["activity"].get("leader") and not x["activity"].get("thanatos")]
+            raids.sort(key=lambda r: (r[1].get("stage") != "GATHER", abs(int(r[1].get("bossLevel") or 0) - level)))
+            if raids:
+                out.append("Рейды людей прямо сейчас: " + "; ".join(f"{a.get('title')} ({a.get('bossLevel')}, {a.get('place') or '?'}) — ведёт {who}, {RAID_STAGE.get(a.get('stage'), 'идёт')}" for who, a in raids[:RAID_ROWS]) + ".")
         if ASK_EVENT.search(message):
             soon = []
             schedule = world.get("schedule") or {}

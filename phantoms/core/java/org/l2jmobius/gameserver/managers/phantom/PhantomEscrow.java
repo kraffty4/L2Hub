@@ -330,6 +330,7 @@ final class PhantomEscrow
 			}
 			if (PhantomCompat.wallet(player, amount, con -> check(update(con, "UPDATE l2hub_escrow_due SET rest=?,paid=? WHERE id=? AND owner=? AND rest=?", due.rest - amount, now, due.id, due.owner, due.rest) == 1, "already paid")))
 			{
+				PhantomHunterManager.getInstance().paid(player, amount);
 				LOGGER.info(PhantomEscrow.class.getSimpleName() + ": deal " + due.deal + (due.back ? ": returned " : ": paid ") + amount + " adena to " + player.getName() + (amount < due.rest ? ", " + (due.rest - amount) + " still waits" : "") + ".");
 				done.add(new Paid(player, subject[0], due.back, subject[1], amount, due.rest - amount));
 			}

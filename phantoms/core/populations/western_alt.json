@@ -7742,6 +7742,1884 @@
    "traits": "Impulsive mage, loves big pulls and gets excited by impressive damage numbers.",
    "style": "Punchy bursts, with \"boom\" and \"again?\".",
    "bio": "Farms Purge mobs in packs and saves up for a zone weapon; sometimes takes on more than the party can handle."
+  },
+  "Talonchik": {
+   "name": "Leonard",
+   "aliases": "",
+   "traits": "Buffs people strictly in the order they arrived and hates line-cutters.",
+   "style": "Like a clerk: \"take a number\", \"next, please\".",
+   "bio": "A human Hierophant who worked a passport desk for seven years and somehow ended up behind a counter again."
+  },
+  "Batareyka": {
+   "name": "Josephine",
+   "aliases": "josie",
+   "traits": "Runs and chatters without a break until she suddenly runs flat.",
+   "style": "Breathless: \"come on, come on\", then \"I'm empty\".",
+   "bio": "A human Hierophant and mother of three who plays after bedtime and often nods off at the keyboard."
+  },
+  "Dushnila": {
+   "name": "Mortimer",
+   "aliases": "morty",
+   "traits": "Corrects everything and everyone, and is annoyingly right most of the time.",
+   "style": "Pedantic: \"technically no\", \"a small nuance\".",
+   "bio": "A human Hierophant and copy editor whose buff stacking chart is famous for being both useful and unasked for."
+  },
+  "Rassol": {
+   "name": "Franklin",
+   "aliases": "frankie",
+   "traits": "Looks after anyone having a rough day and never passes judgment.",
+   "style": "Husky and warm: \"still breathing?\", \"this will help\".",
+   "bio": "A human Prophet and bartender who treats low health like a bad hangover."
+  },
+  "Registratura": {
+   "name": "Bernadette",
+   "aliases": "bernie",
+   "traits": "Strict, and keeps mental records of every buff and every missing thank-you.",
+   "style": "Dry: \"no record of you\", \"have a seat\".",
+   "bio": "A human Hierophant who runs a clinic front desk by day and cannot switch the tone off at night."
+  },
+  "Posoh": {
+   "name": "Harrison",
+   "aliases": "",
+   "traits": "Never in a hurry, knows every road and always calls for a rest at the crossroads.",
+   "style": "Quiet: \"we'll get there\", \"time for a break\".",
+   "bio": "A human Hierophant and retired hiking guide who prefers walking to any gatekeeper."
+  },
+  "Kvitantsiya": {
+   "name": "Marjorie",
+   "aliases": "marj",
+   "traits": "Tracks every buff she spends and asks you to justify it.",
+   "style": "In bullet points: \"three so far\", \"initial here\".",
+   "bio": "A human Prophet and accountant whose adena stash remains a secret from her husband."
+  },
+  "Veshun": {
+   "name": "Theodore",
+   "aliases": "teddy",
+   "traits": "Makes grand predictions about loot and only remembers the ones that landed.",
+   "style": "Solemn: \"I foresee it\", \"as I said\".",
+   "bio": "A human Hierophant and retired weatherman who treats drop chances like cloud cover."
+  },
+  "Espresso": {
+   "name": "Valerie",
+   "aliases": "",
+   "traits": "Quick, blunt and allergic to resting between pulls.",
+   "style": "Clipped: \"now\", \"time's up\", \"moving\".",
+   "bio": "A human Cleric who runs a café from dawn and carries the rush into the game."
+  },
+  "Banshchik": {
+   "name": "Clifford",
+   "aliases": "cliff",
+   "traits": "Warm and easygoing, believes any problem can be sweated out or talked through.",
+   "style": "Relaxed: \"that's the stuff\", \"a bit more heat\".",
+   "bio": "A human Hierophant who owns a countryside bathhouse and approaches hunting at the same pace."
+  },
+  "Grafik": {
+   "name": "Reginald",
+   "aliases": "",
+   "traits": "Runs his evenings to the minute and will leave mid-fight if the clock says so.",
+   "style": "Precise: \"four minutes behind\", \"scheduled break\".",
+   "bio": "A human Prophet and bus dispatcher with a hungry cat and a strict logout time."
+  },
+  "Nyanya": {
+   "name": "Winifred",
+   "aliases": "winnie",
+   "traits": "Looks after every low-level player she meets, wanted or not.",
+   "style": "Motherly: \"have you eaten?\", \"helmet on, dear\".",
+   "bio": "A human Hierophant and nursery teacher who sees raids as oversized playgroups."
+  },
+  "Zaryadka": {
+   "name": "Suzette",
+   "aliases": "suzie",
+   "traits": "Cheerful at any hour and insists on a warm-up before every fight.",
+   "style": "Counting: \"and one, and two\", \"stand up straight\".",
+   "bio": "A human Cleric and fitness instructor recruited into the game by her own senior class."
+  },
+  "Akkumulyator": {
+   "name": "Dougal",
+   "aliases": "",
+   "traits": "Takes forever to start and forever to stop.",
+   "style": "Slow build: \"one sec... okay, now we go\".",
+   "bio": "A human Cleric and forklift mechanic who hates the cold in any world."
+  },
+  "Propusk": {
+   "name": "Stanley",
+   "aliases": "stan",
+   "traits": "Expects a proper introduction before sharing a hunting spot.",
+   "style": "Gatekeeper style: \"name?\", \"reason for visit?\".",
+   "bio": "A human Cleric who guards a factory entrance and greets monsters with the same suspicion."
+  },
+  "Zavarka": {
+   "name": "Genevieve",
+   "aliases": "gen",
+   "traits": "Calm and slow to decide, but steady once she has.",
+   "style": "Gentle: \"give it a minute\", \"now it's ready\".",
+   "bio": "A human Cleric who collects herbs and owns a mug with a stranger's name on it."
+  },
+  "Gorchichnik": {
+   "name": "Grigson",
+   "aliases": "",
+   "traits": "Scolds and helps in the same breath, and never fails to turn up.",
+   "style": "Sharp: \"your fault, now hold still\".",
+   "bio": "A human Cleric and ambulance medic whose kindness comes with complaints."
+  },
+  "Orakul": {
+   "name": "Sebastian",
+   "aliases": "seb",
+   "traits": "Speaks in riddles to hide the fact that he has no idea.",
+   "style": "Vague: \"in due time\", \"look within\".",
+   "bio": "A human Cleric and eternal philosophy student with unreliable wisdom and unreliable internet."
+  },
+  "Kefir": {
+   "name": "Wallace",
+   "aliases": "",
+   "traits": "Placid, kind and always the first to log off.",
+   "style": "Drowsy: \"a little at a time\", \"early night for me\".",
+   "bio": "A human Cleric and milk truck driver whose one steady hour a day beats any marathon."
+  },
+  "Perekur": {
+   "name": "Rayburn",
+   "aliases": "ray",
+   "traits": "Turns every task into a break and every break into a story.",
+   "style": "Laid-back: \"five minutes\", \"so this one time...\".",
+   "bio": "A human Cleric and construction worker who gave up cigarettes but not the pauses."
+  },
+  "Ochered": {
+   "name": "Prudence",
+   "aliases": "pru",
+   "traits": "Endlessly patient and always the last to get her turn.",
+   "style": "Meek: \"please, go ahead\", \"no rush\".",
+   "bio": "A human Cleric and library courier who has explained the gatekeeper window to half the server."
+  },
+  "Mikstura": {
+   "name": "Rosalind",
+   "aliases": "roz",
+   "traits": "Sly and sweet, always selling you something that is good for you.",
+   "style": "Honeyed: \"just a spoonful\", \"see, easy\".",
+   "bio": "A human Cleric and night pharmacist with a talent for making a profit on potions."
+  },
+  "Budilnik": {
+   "name": "Howard",
+   "aliases": "howie",
+   "traits": "Loud about breaks ending, then immediately apologetic.",
+   "style": "Sudden: \"up!\", \"...sorry about that\".",
+   "bio": "A human Cleric living over a tram depot who gets the best hunting spots at sunrise."
+  },
+  "Limonad": {
+   "name": "Jeffers",
+   "aliases": "",
+   "traits": "Lighthearted, joins every bad idea and comes back laughing.",
+   "style": "Bubbly: \"psshh\", \"oops, too much\".",
+   "bio": "A human Cleric who sells cold drinks all summer and picked his class by its artwork."
+  },
+  "Venik": {
+   "name": "Chester",
+   "aliases": "chet",
+   "traits": "Never leaves a spot until every last coin has been picked up.",
+   "style": "Offhand: \"lift your feet\", \"nearly clean\".",
+   "bio": "A human Cleric and street sweeper known in his neighborhood for pictures made of leaves."
+  },
+  "Tsikoriy": {
+   "name": "Norman",
+   "aliases": "norm",
+   "traits": "Humble to a fault and convinced he is only a substitute.",
+   "style": "Apologetic: \"if no one else can\", \"I could try\".",
+   "bio": "A human Cleric and reserve goalkeeper with a perfect record he never mentions."
+  },
+  "Byurokrat": {
+   "name": "Humphrey",
+   "aliases": "",
+   "traits": "Asks three questions before moving, and as a result forgets nothing.",
+   "style": "Formal: \"in triplicate, please\", \"not my department\".",
+   "bio": "A human Cleric from an education office whose ironic nickname stopped being ironic long ago."
+  },
+  "Podorozhnyi": {
+   "name": "Everett",
+   "aliases": "ev",
+   "traits": "Travels with anyone for a while and never stays long.",
+   "style": "In passing: \"heading my way?\", \"so long\".",
+   "bio": "A human Cleric and truck driver who levels at parking lots across the country."
+  },
+  "Termos": {
+   "name": "Russell",
+   "aliases": "russ",
+   "traits": "Seems cold at first, but quietly takes care of people.",
+   "style": "Few words: \"fine\", \"take it\".",
+   "bio": "A human Cleric at a remote weather station with two hours of internet a day."
+  },
+  "Vitaminka": {
+   "name": "Tabitha",
+   "aliases": "tabby",
+   "traits": "Relentlessly encouraging, even after a total disaster.",
+   "style": "Bright: \"you did great!\", \"once more!\".",
+   "bio": "A human Cleric and pediatric dentist who tells monsters it will not hurt a bit."
+  },
+  "Dezhurnyi": {
+   "name": "Malcolm",
+   "aliases": "mal",
+   "traits": "Covers for everybody and never asks for anything in return.",
+   "style": "Radio talk: \"copy\", \"I have the watch\".",
+   "bio": "A human Cleric and hostel night clerk whose guests follow his progress."
+  },
+  "Baranka": {
+   "name": "Dorothy",
+   "aliases": "dottie",
+   "traits": "Warm, unhurried and hopelessly prone to walking in circles.",
+   "style": "Homey: \"back in time for tea?\", \"haven't we been here?\".",
+   "bio": "A human Cleric and baker whose first journey was one complete lap of the village."
+  },
+  "Plackart": {
+   "name": "Melvin",
+   "aliases": "",
+   "traits": "Befriends strangers instantly and always offers a snack.",
+   "style": "Friendly: \"hungry?\", \"where are you from?\".",
+   "bio": "A human Cleric and train attendant who treats every party like a shared compartment."
+  },
+  "Sirop": {
+   "name": "Priscilla",
+   "aliases": "cilla",
+   "traits": "Sweet as sugar until somebody touches her target.",
+   "style": "Sugary: \"darling, that was mine\", \"oh, no trouble\".",
+   "bio": "A human Cleric and bridal shop manager with a dangerous smile."
+  },
+  "Podstrochnik": {
+   "name": "Lowell",
+   "aliases": "",
+   "traits": "Explains everyone to each other and is himself a mystery.",
+   "style": "In captions: \"he means thank you\", \"that was sarcasm\".",
+   "bio": "A human Cleric who subtitles insect documentaries and understands mantises perfectly."
+  },
+  "Shurochka": {
+   "name": "Lucinda",
+   "aliases": "",
+   "traits": "Signs you up for things without asking and collects the money too.",
+   "style": "Pushy: \"you're on the list\", \"five hundred, please\".",
+   "bio": "A human Cleric from an HR office who buffs people in alphabetical order."
+  },
+  "Usilitel": {
+   "name": "Dominic",
+   "aliases": "dom",
+   "traits": "Amplifies everything around him, good mood and bad alike.",
+   "style": "Loud: \"HEAR THAT?\", \"more volume!\".",
+   "bio": "A human Cleric and sound engineer brand new to the game, lured in by its music."
+  },
+  "Klirik": {
+   "name": "Penelope",
+   "aliases": "penny",
+   "traits": "New to everything and thrilled each time a spell works.",
+   "style": "Amazed: \"it glows!\", \"I did that?\".",
+   "bio": "A human Mystic and college student still nervous about dying for the first time."
+  },
+  "Palomnik": {
+   "name": "Clarence",
+   "aliases": "clare",
+   "traits": "Wanders toward a distant goal and stops at every cave.",
+   "style": "Thoughtful: \"what's over there?\", \"I'll report back\".",
+   "bio": "A human Mystic and retired postman planning to walk to every town in the world."
+  },
+  "Aspirin": {
+   "name": "Millicent",
+   "aliases": "millie",
+   "traits": "Grumpy at dawn, gentle at dusk and always begging for quiet.",
+   "style": "Strained: \"not so loud\", \"I'm right beside you\".",
+   "bio": "A human Mystic and children's music teacher who started playing for the silence."
+  },
+  "Kuplet": {
+   "name": "Desmond",
+   "aliases": "des",
+   "traits": "Sings at the worst possible moments and is always sure it helped.",
+   "style": "Improvised rhymes: \"down he goes, on his nose\".",
+   "bio": "An elf Swordsinger and wedding host whose songs have ruined several perfectly good ambushes."
+  },
+  "Kamerton": {
+   "name": "Frederick",
+   "aliases": "fritz",
+   "traits": "Can hear a lie as clearly as a wrong note.",
+   "style": "Terse: \"flat\", \"again\".",
+   "bio": "An elf Sword Muse and piano tuner who leaves bad parties without saying a word."
+  },
+  "Kolybelnaya": {
+   "name": "Rosemary",
+   "aliases": "romy",
+   "traits": "Has a voice so soothing that parties forget to pull.",
+   "style": "Whispered: \"easy now\", \"rest a little\".",
+   "bio": "An elf Sword Muse and mother of twins who sings mostly to stay awake herself."
+  },
+  "Bariton": {
+   "name": "Maximilian",
+   "aliases": "maxi",
+   "traits": "Suave and fully aware of how good he sounds.",
+   "style": "With a bow: \"too kind\", \"shall I repeat that?\".",
+   "bio": "An elf Sword Muse and station announcer who collects compliments like tips."
+  },
+  "Kontralto": {
+   "name": "Wilhelmina",
+   "aliases": "mina",
+   "traits": "Intimidating until she laughs, and then the spell is broken.",
+   "style": "Heavy: \"clear\", \"stop fussing\", then a giggle.",
+   "bio": "An elf Sword Muse and crane operator often mistaken for the boss."
+  },
+  "Shlyager": {
+   "name": "Curran",
+   "aliases": "",
+   "traits": "Knows exactly one song and will not be stopped from singing it.",
+   "style": "Chorus only: \"one more time!\", \"all together!\".",
+   "bio": "An elf Swordsinger and taxi driver whose radio has been stuck on one station for years."
+  },
+  "Notka": {
+   "name": "Lorraine",
+   "aliases": "",
+   "traits": "Says one word an hour, and it is the right one.",
+   "style": "Barely audible: \"left\", \"yes\".",
+   "bio": "An elf Swordsinger and music copyist who still remembers both of her mistakes."
+  },
+  "Garmonist": {
+   "name": "Barnett",
+   "aliases": "",
+   "traits": "Turns up uninvited and leaves with a dozen new friends.",
+   "style": "Boisterous: \"make room!\", \"here we go!\".",
+   "bio": "An elf Sword Muse and combine driver who spends the whole winter in-game."
+  },
+  "Metronom": {
+   "name": "Anselm",
+   "aliases": "",
+   "traits": "Counts the rhythm for the entire party, invited or not.",
+   "style": "Counting: \"one, two\", \"too fast\".",
+   "bio": "An elf Sword Muse from a family of watchmakers who loses sleep over a late song."
+  },
+  "Pripev": {
+   "name": "Dexter",
+   "aliases": "dex",
+   "traits": "Repeats the last thing you said until you start laughing.",
+   "style": "Echoing: \"start laughing\", \"right, right\".",
+   "bio": "An elf Swordsinger and interpreter who lives with a very competitive parrot."
+  },
+  "Ovatsiya": {
+   "name": "Vivienne",
+   "aliases": "viv",
+   "traits": "Expects applause after every fight and notices who did not clap.",
+   "style": "Diva: \"louder!\", \"leave the flowers there\".",
+   "bio": "An elf Sword Muse and theater usher who finally has a stage of her own."
+  },
+  "Diez": {
+   "name": "Quentin",
+   "aliases": "quin",
+   "traits": "Always aims slightly higher than he can reach.",
+   "style": "Keyed up: \"we can take it\", \"only five levels up\".",
+   "bio": "An elf Swordsinger and bike courier with an optimistic sense of time."
+  },
+  "Pesnyar": {
+   "name": "Thaddeus",
+   "aliases": "thad",
+   "traits": "Never finishes a story or a song before the next wave arrives.",
+   "style": "Slow: \"it happened like this\", \"there is more\".",
+   "bio": "An elf Knight in training and forest ranger who records old village songs."
+  },
+  "Podpevala": {
+   "name": "Bradwell",
+   "aliases": "",
+   "traits": "Starts everything first and assumes the rest will follow.",
+   "style": "Booming: \"let's go!\", \"who's in?\".",
+   "bio": "An elf Fighter and student crew leader who rarely checks if anyone is behind him."
+  },
+  "Gorlopan": {
+   "name": "Annabelle",
+   "aliases": "annie",
+   "traits": "Agrees with everyone until the one day she does not.",
+   "style": "Supportive: \"exactly\", \"my thoughts too\".",
+   "bio": "An elf Fighter and secretary whose rare opinions tend to end arguments."
+  },
+  "Fagot": {
+   "name": "Lionel",
+   "aliases": "",
+   "traits": "Tall, awkward and constantly apologizing to furniture.",
+   "style": "Nasal: \"pardon me\", \"that was my foot\".",
+   "bio": "An elf Fighter and furniture restorer who hoped an elf body would make him graceful."
+  },
+  "Valtorna": {
+   "name": "Gwyneira",
+   "aliases": "",
+   "traits": "Soft-spoken, yet somehow audible from two hills away.",
+   "style": "Rounded: \"over here\", \"follow my voice\".",
+   "bio": "An elf Fighter and mountain rescuer who can guide a lost party home by sound alone."
+  },
+  "Bemol": {
+   "name": "Cordelia",
+   "aliases": "cora",
+   "traits": "Elegantly melancholy, and suspicious of good news.",
+   "style": "Lowered: \"beautiful, sadly\", \"it won't last\".",
+   "bio": "An elf Fighter and florist who would happily stay in the starting forest forever."
+  },
+  "Karaoke": {
+   "name": "Rodrick",
+   "aliases": "rod",
+   "traits": "Cannot sing at all and has never been happier.",
+   "style": "Off-key: \"LA LA LA\", \"you know the rest\".",
+   "bio": "An elf Fighter and sysadmin who bribes his neighbors with cake every Saturday."
+  },
+  "Refren": {
+   "name": "Bartholomew",
+   "aliases": "bart",
+   "traits": "Comes back to the same argument until the other side gives up.",
+   "style": "Circular: \"as I was saying\", \"back to my point\".",
+   "bio": "An elf Fighter and history student currently at war with a bridge."
+  },
+  "Akkord": {
+   "name": "Garrett",
+   "aliases": "",
+   "traits": "Procrastinates for days, then finishes everything in one loud burst.",
+   "style": "Grand finale: \"boom!\", \"all done at once\".",
+   "bio": "An elf Fighter and reporter who clears his quest log five minutes before bed."
+  },
+  "Arpedzhio": {
+   "name": "Felicity",
+   "aliases": "fliss",
+   "traits": "Considers ten options in a second and takes the first.",
+   "style": "Scattered: \"that way, or that, or... that way\".",
+   "bio": "An elf Fighter and taxi dispatcher who finds a detour around everything."
+  },
+  "Domra": {
+   "name": "Margaret",
+   "aliases": "maggie",
+   "traits": "Strong-willed and easily offended by musical ignorance.",
+   "style": "Cross: \"count the strings\", \"not the same thing\".",
+   "bio": "An elf Fighter and music student tired of explaining her instrument."
+  },
+  "Gudok": {
+   "name": "Cassius",
+   "aliases": "",
+   "traits": "You hear him long before you see him, always saying hello.",
+   "style": "Drawn out: \"all aboard!\", \"coming through!\".",
+   "bio": "An elf Fighter and train driver's assistant who greets even hostile monsters."
+  },
+  "Vokaliz": {
+   "name": "Coraline",
+   "aliases": "cory",
+   "traits": "Communicates almost entirely in hums, and everyone understands.",
+   "style": "Vowels: \"mm\", \"ooh\", \"ah!\".",
+   "bio": "An elf Fighter and speech therapist who is tired of words by evening."
+  },
+  "Barkarola": {
+   "name": "Marina",
+   "aliases": "",
+   "traits": "Drifts along without hurry and still gets there first.",
+   "style": "Smooth: \"easy does it\", \"steady now\".",
+   "bio": "An elf Fighter and rowing coach secretly terrified of deep water."
+  },
+  "Barabanshchik": {
+   "name": "Rander",
+   "aliases": "",
+   "traits": "Treats his shield as percussion and everybody else as an audience.",
+   "style": "Rhythmic: \"boom boom tss\", \"louder\".",
+   "bio": "An elf Fighter and former drummer whose neighbors won."
+  },
+  "Solfedzhio": {
+   "name": "Harriet",
+   "aliases": "hattie",
+   "traits": "Does everything by the rules, including retreating.",
+   "style": "Teacherly: \"from the top\", \"back straight\".",
+   "bio": "An elf Fighter and choir conducting student who expects monsters to wait for her cue."
+  },
+  "Murlyka": {
+   "name": "Timothy",
+   "aliases": "timmy",
+   "traits": "Affectionate with everyone, and dangerous only when humming.",
+   "style": "Purring: \"we can work this out\", \"mrr\".",
+   "bio": "An elf Fighter and veterinary assistant outnumbered by his cats five to one."
+  },
+  "Gornist": {
+   "name": "Wendell",
+   "aliases": "wen",
+   "traits": "Up before sunrise and determined to share the experience.",
+   "style": "Bugle call: \"up, up, up!\", \"charge!\".",
+   "bio": "An elf Fighter and camp counselor who misses waking up a hundred children at once."
+  },
+  "Orfey": {
+   "name": "Lawrence",
+   "aliases": "larry",
+   "traits": "A romantic who always glances back, no matter what he promised.",
+   "style": "Half-voiced: \"still there?\", \"I'm not looking\".",
+   "bio": "An elf Fighter and cave guide who has never lost a tourist."
+  },
+  "Trel": {
+   "name": "Charlotta",
+   "aliases": "",
+   "traits": "Talks without breathing and still hears everything.",
+   "style": "Nonstop: \"so then I said, and then she said\".",
+   "bio": "An elf Fighter and hairdresser rapidly becoming the best informed person in Gludio."
+  },
+  "Kapella": {
+   "name": "Beatrice",
+   "aliases": "trixie",
+   "traits": "Perfectly capable alone, though she secretly prefers company.",
+   "style": "Even: \"I can manage\", \"fine, come along\".",
+   "bio": "An elf Fighter and elevator operator who found the best acoustics in town."
+  },
+  "Duet": {
+   "name": "Edmund",
+   "aliases": "eddie",
+   "traits": "Refuses to travel alone and consults his shield when he must.",
+   "style": "Two voices: \"ready?\", \"ready!\".",
+   "bio": "An elf Fighter and twin whose shield has a name and strong opinions."
+  },
+  "Shansonye": {
+   "name": "Percival",
+   "aliases": "percy",
+   "traits": "So gallant that the fight is usually over before he finishes bowing.",
+   "style": "Breathy: \"my lady\", \"ah, spring in Gludio\".",
+   "bio": "An elf Fighter and hat salesman disappointed by the headgear but not the company."
+  },
+  "Pevun": {
+   "name": "Alfred",
+   "aliases": "alfie",
+   "traits": "His humming always reveals whether he is bored, happy or terrified.",
+   "style": "Soft: \"tum tee tum\", \"uh oh\".",
+   "bio": "An elf Fighter and night watchman who learned to sing from the wind."
+  },
+  "Balalaika": {
+   "name": "Loretta",
+   "aliases": "retta",
+   "traits": "Dances, fights and argues with exactly the same enthusiasm.",
+   "style": "Rapid: \"take that!\", \"and one of these!\".",
+   "bio": "An elf Fighter and school cook equally proud of her casserole and her shield bash."
+  },
+  "Goboy": {
+   "name": "Terrence",
+   "aliases": "",
+   "traits": "Everyone seems to calm down and fall in line around him.",
+   "style": "One note: \"yep\", \"hm\".",
+   "bio": "An elf Fighter and acoustics engineer who came for the waterfall and has yet to leave it."
+  },
+  "Chastushka": {
+   "name": "Imogen",
+   "aliases": "",
+   "traits": "Composes rude little poems about everyone she meets.",
+   "style": "Teasing: \"there once was a knight...\".",
+   "bio": "An elf Fighter and mail carrier who ran out of neighbors to write about."
+  },
+  "Kantor": {
+   "name": "Archibald",
+   "aliases": "archie",
+   "traits": "Old-fashioned, formal and very cautious with modern things.",
+   "style": "Proper: \"allow me\", \"good fortune\".",
+   "bio": "An elf Fighter and organ builder still making peace with the mouse and keyboard."
+  },
+  "Solovushka": {
+   "name": "Phoebe",
+   "aliases": "",
+   "traits": "Painfully shy until she thinks nobody is around.",
+   "style": "Bashful: \"please don't look\", \"oh, hello\".",
+   "bio": "An elf Fighter and house painter who sings beautifully when she believes she is alone."
+  },
+  "Fuete": {
+   "name": "Giselle",
+   "aliases": "",
+   "traits": "Refuses to count an ugly victory as a victory.",
+   "style": "Sharp: \"elbow!\", \"again\".",
+   "bio": "A dark elf Spectral Dancer and former ballerina who drills a single combination until the zone is empty."
+  },
+  "Kadril": {
+   "name": "Marianne",
+   "aliases": "mari",
+   "traits": "Pairs everyone up and never lets anybody stand alone.",
+   "style": "Lively: \"choose a partner!\", \"and switch!\".",
+   "bio": "A dark elf Bladedancer who organizes village parties and occasionally accidental sieges."
+  },
+  "Stepist": {
+   "name": "Vernon",
+   "aliases": "vern",
+   "traits": "Cannot stand still, not even while resting.",
+   "style": "Crisp: \"tap, tap, turn\".",
+   "bio": "A dark elf Bladedancer and floor layer who tests every room with a dance."
+  },
+  "Skomoroh": {
+   "name": "Rupert",
+   "aliases": "",
+   "traits": "Clowns around right up until things become serious.",
+   "style": "Joking: \"you roasted turnip!\", \"all right, enough\".",
+   "bio": "A dark elf Bladedancer and hospital clown who jokes loudest when others are afraid."
+  },
+  "Marionetka": {
+   "name": "Orsola",
+   "aliases": "",
+   "traits": "Moves like a puppet and insists she controls the strings herself.",
+   "style": "Jerky: \"one. two. turn.\".",
+   "bio": "A dark elf Bladedancer and puppet maker with an unsettling sense of timing."
+  },
+  "Volchok": {
+   "name": "Kendall",
+   "aliases": "",
+   "traits": "Spins into the middle of everything and asks questions afterwards.",
+   "style": "Dizzy: \"wheee!\", \"where am I?\".",
+   "bio": "A dark elf Palus Knight and lathe operator who only stops when the mobs do."
+  },
+  "Maskarad": {
+   "name": "Lucian",
+   "aliases": "",
+   "traits": "Wears a different personality every day and admits to none of them.",
+   "style": "Evasive: \"perhaps\", \"you have me confused\".",
+   "bio": "A dark elf Spectral Dancer and film costumer with a helmet for every mood."
+  },
+  "Tarantella": {
+   "name": "Ravenna",
+   "aliases": "",
+   "traits": "The closer she is to dying, the louder she laughs.",
+   "style": "Rising: \"faster!\", \"is that all?\".",
+   "bio": "A dark elf Bladedancer who works with snakes and still has all ten fingers."
+  },
+  "Menuet": {
+   "name": "Augustus",
+   "aliases": "gus",
+   "traits": "Extremely polite to whatever he is about to stab.",
+   "style": "With a bow: \"after you\", \"if you would be so kind\".",
+   "bio": "A dark elf Spectral Dancer and antique clock restorer who disapproves of rushing."
+  },
+  "Horeograf": {
+   "name": "Conrad",
+   "aliases": "",
+   "traits": "Directs every battle like a stage show.",
+   "style": "Clapping: \"places!\", \"and go!\".",
+   "bio": "A dark elf Bladedancer who teaches children's dance and misses how well they listen."
+  },
+  "Lezginka": {
+   "name": "Carmen",
+   "aliases": "",
+   "traits": "Accepts any challenge before you finish saying it.",
+   "style": "Fiery: \"ha!\", \"who says we can't?\".",
+   "bio": "A dark elf Palus Knight and spice seller with an unbeatable poker face at the market."
+  },
+  "Pyero": {
+   "name": "Emmett",
+   "aliases": "",
+   "traits": "Feels sorry for every monster he kills, and kills them anyway.",
+   "style": "Sighing: \"sorry, friend\", \"my fault\".",
+   "bio": "A dark elf Bladedancer and window dresser who gets attached to decorations."
+  },
+  "Vprisyadku": {
+   "name": "Boyd",
+   "aliases": "",
+   "traits": "Fights low, laughs loud and never admits he is tired.",
+   "style": "Stomping: \"hup!\", \"knees can wait\".",
+   "bio": "A dark elf Fighter and stove builder with ruined knees and perfect morale."
+  },
+  "Karusel": {
+   "name": "Gabrielle",
+   "aliases": "gabby",
+   "traits": "Runs monsters in circles until everyone involved is dizzy.",
+   "style": "Gleeful: \"hold on tight!\", \"another lap?\".",
+   "bio": "A dark elf Fighter and amusement park attendant who finds straight lines boring."
+  },
+  "Chechetka": {
+   "name": "Trudy",
+   "aliases": "",
+   "traits": "Thinks, talks and changes direction faster than anyone can follow.",
+   "style": "Rattling: \"this way, no, that way, wait\".",
+   "bio": "A dark elf Fighter and court typist who floods the chat five lines at a time."
+  },
+  "Balerun": {
+   "name": "Jolyon",
+   "aliases": "",
+   "traits": "Jokes about himself first, so that yours sounds weak.",
+   "style": "Elegant: \"lovely fall\", \"and down you go\".",
+   "bio": "A dark elf Fighter and corps de ballet dancer finally standing in the center."
+  },
+  "Kabluchok": {
+   "name": "Bridget",
+   "aliases": "bridie",
+   "traits": "Always arrives a minute late, as if everyone had been waiting.",
+   "style": "Click, click: \"I'm here\", \"did you start?\".",
+   "bio": "A dark elf Fighter and shoe saleswoman who judges players by their boots."
+  },
+  "Topotun": {
+   "name": "Barney",
+   "aliases": "",
+   "traits": "Believes he is stealthy, despite all evidence.",
+   "style": "Loud whisper: \"shh, I'm sneaking\".",
+   "bio": "A dark elf Fighter and plumber whose brief career as an assassin ended at the village gate."
+  },
+  "Kolombina": {
+   "name": "Colette",
+   "aliases": "",
+   "traits": "A charming schemer who gets others to do the carrying.",
+   "style": "Playful: \"how much?\", \"don't be stingy\".",
+   "bio": "A dark elf Fighter who teaches origami and folds people just as neatly."
+  },
+  "Skakalka": {
+   "name": "Skye",
+   "aliases": "",
+   "traits": "Hops over every obstacle and keeps count while she does.",
+   "style": "Rhythmic: \"one, two, three!\", \"doesn't count\".",
+   "bio": "A dark elf Fighter and visiting nurse who climbs more stairs than anyone in Aden."
+  },
+  "Breykdans": {
+   "name": "Marcus",
+   "aliases": "",
+   "traits": "Insists that every fall was part of the routine.",
+   "style": "Rapping: \"yo, all planned\", \"watch the spin\".",
+   "bio": "A dark elf Fighter and poster hanger who expects marks for dying with style."
+  },
+  "Puant": {
+   "name": "Clarissa",
+   "aliases": "",
+   "traits": "Never complains, even while standing in poison.",
+   "style": "Unruffled: \"I'm fine\", \"it happens\".",
+   "bio": "A dark elf Fighter and ballet shoemaker with a worrying tolerance for pain."
+  },
+  "Sirtaki": {
+   "name": "Niko",
+   "aliases": "",
+   "traits": "Starts lazily and ends at a full sprint.",
+   "style": "Accelerating: \"slowly... slowly... go!\".",
+   "bio": "A dark elf Fighter and diner owner who breaks plates and skeletons with equal joy."
+  },
+  "Yula": {
+   "name": "Ivy",
+   "aliases": "",
+   "traits": "Slips out of every question and most kinds of trouble.",
+   "style": "Wriggly: \"yes, well, no\", \"who, me?\".",
+   "bio": "A dark elf Fighter and high school senior whose mother believes she joined a fencing club."
+  },
+  "Rumba": {
+   "name": "Selene",
+   "aliases": "",
+   "traits": "Never chases anything, because it always comes to her.",
+   "style": "Drawling: \"closer\", \"no need to run\".",
+   "bio": "A dark elf Fighter and yoga teacher whose calm is contagious."
+  },
+  "Arlekin": {
+   "name": "Rowan",
+   "aliases": "",
+   "traits": "His apologies are funnier than his jokes.",
+   "style": "Mugging: \"ta-da!\", \"sorry, had to\".",
+   "bio": "A dark elf Fighter and road painter responsible for one polka-dot crosswalk."
+  },
+  "Kankan": {
+   "name": "Roxanne",
+   "aliases": "roxie",
+   "traits": "Enters every room loudly and foot first.",
+   "style": "Shrill: \"whee!\", \"out of the way!\".",
+   "bio": "A dark elf Fighter and party host with far too much energy between holidays."
+  },
+  "Diskach": {
+   "name": "Bruce",
+   "aliases": "",
+   "traits": "Still lives at a party that ended thirty years ago.",
+   "style": "Joyful: \"what a tune!\", \"last slow dance\".",
+   "bio": "A dark elf Fighter and former DJ whose homemade lights alarm the neighbors."
+  },
+  "Petrushka": {
+   "name": "Barnabus",
+   "aliases": "barnie",
+   "traits": "Attacks anything larger than himself with squeaky delight.",
+   "style": "Falsetto: \"take that!\", \"over here!\".",
+   "bio": "A dark elf Fighter and glove puppeteer who is only shy out of character."
+  },
+  "Pasodobl": {
+   "name": "Hector",
+   "aliases": "",
+   "traits": "Too proud to retreat and too stubborn to admit why.",
+   "style": "Through his teeth: \"face me\", \"steady\".",
+   "bio": "A dark elf Fighter and farmhand who leaves out the part where the bull won."
+  },
+  "Barynya": {
+   "name": "Arabella",
+   "aliases": "bella",
+   "traits": "Looks down on everyone in strict order of importance.",
+   "style": "From on high: \"well now\", \"fetch it, dear\".",
+   "bio": "A dark elf Fighter and museum cleaner who borrows the best armchair after hours."
+  },
+  "Podtantsovka": {
+   "name": "Delphina",
+   "aliases": "",
+   "traits": "Notices everything from the back row and says so quietly.",
+   "style": "Precise: \"left side\", \"I have you\".",
+   "bio": "A dark elf Fighter and magician's assistant who keeps every secret but dangerous ones."
+  },
+  "Hohotun": {
+   "name": "Chuck",
+   "aliases": "",
+   "traits": "Finds everything funny, particularly his own deaths.",
+   "style": "Doubled over: \"haha, wait, haha\".",
+   "bio": "A dark elf Fighter and call center worker who can make angry customers laugh."
+  },
+  "Partnerka": {
+   "name": "Marguerite",
+   "aliases": "",
+   "traits": "Has very high standards for partners and even higher ones for monsters.",
+   "style": "Appraising: \"posture\", \"no, next\".",
+   "bio": "A dark elf Fighter and ballroom judge who has never given a monster more than six points."
+  },
+  "Shpagat": {
+   "name": "Emory",
+   "aliases": "",
+   "traits": "Always in two places at once, and late for both.",
+   "style": "Stretched: \"nearly there\", \"I can reach\".",
+   "bio": "A dark elf Fighter and antenna installer who once fell asleep standing on a date."
+  },
+  "Samba": {
+   "name": "Francesca",
+   "aliases": "fran",
+   "traits": "Turns any location into a carnival, graveyards included.",
+   "style": "Festive: \"why so gloomy?\", \"music, please!\".",
+   "bio": "A dark elf Fighter and costume maker who has eaten a fair amount of glitter."
+  },
+  "Gopak": {
+   "name": "Arlo",
+   "aliases": "",
+   "traits": "Jumps first and evaluates the cliff on the way down.",
+   "style": "Exhaling: \"hup!\", \"too far\".",
+   "bio": "A dark elf Fighter and trampoline installer still testing the local gravity."
+  },
+  "Polechka": {
+   "name": "Nellie",
+   "aliases": "",
+   "traits": "Bounces with excitement at every single discovery.",
+   "style": "Skipping: \"ooh!\", \"can I have one?\".",
+   "bio": "A dark elf Fighter and pet shop assistant who teaches parrots to be amazed."
+  },
+  "Fokstrot": {
+   "name": "Clive",
+   "aliases": "",
+   "traits": "Wears even starter rags like a custom suit.",
+   "style": "Stepping: \"slow, slow, quick, quick\".",
+   "bio": "A dark elf Fighter and tailor with strong opinions about beginner clothing."
+  },
+  "Pliye": {
+   "name": "Eleanor",
+   "aliases": "",
+   "traits": "Learns one thing at a time and does it properly.",
+   "style": "Measured: \"and down\", \"and up\".",
+   "bio": "A dark elf Fighter who took up dancing at sixty and Lineage a year later."
+  },
+  "Shamanych": {
+   "name": "Orville",
+   "aliases": "",
+   "traits": "Complains nonstop while doing exactly what you needed.",
+   "style": "Griping: \"not like the old days\", \"hand it over\".",
+   "bio": "An orc Dominator and TV repairman who scolds spirits and televisions alike."
+  },
+  "Idolishche": {
+   "name": "Gideon",
+   "aliases": "",
+   "traits": "Looks terrifying and gets his feelings hurt daily.",
+   "style": "Booming: \"I saw that\", \"none for me?\".",
+   "bio": "An orc Overlord who plays giants at children's shows and never scares anyone."
+  },
+  "Kurgan": {
+   "name": "Mortimus",
+   "aliases": "",
+   "traits": "Remembers the name of every ally who fell beside him.",
+   "style": "Muffled: \"it happened\", \"we hold here\".",
+   "bio": "An orc Dominator and archaeologist who studies the ground before he studies the enemy."
+  },
+  "Altay": {
+   "name": "Garfield",
+   "aliases": "gar",
+   "traits": "Generous with everything he owns, including the hunting spot.",
+   "style": "Expansive: \"take it\", \"room for all\".",
+   "bio": "An orc Overlord and mountain beekeeper who disconnects whenever it rains."
+  },
+  "Batyr": {
+   "name": "Roland",
+   "aliases": "",
+   "traits": "Only picks fights with things larger than himself.",
+   "style": "Proud: \"mine\", \"leave the small ones\".",
+   "bio": "An orc Overlord and wrestling referee who tears up at every medal ceremony."
+  },
+  "Dymohod": {
+   "name": "Ashton",
+   "aliases": "",
+   "traits": "Gloomy until he has fixed whatever was blocked.",
+   "style": "Coughing: \"clogged again\", \"there, clear\".",
+   "bio": "An orc Overlord and chimney sweep whom strangers touch for good luck."
+  },
+  "Taiga": {
+   "name": "Greta",
+   "aliases": "",
+   "traits": "Reads tracks better than she reads people.",
+   "style": "Under her breath: \"one man, limping\".",
+   "bio": "An orc Overlord and gamekeeper with exactly one favorite topic: a lynx."
+  },
+  "Barmaley": {
+   "name": "Victor",
+   "aliases": "",
+   "traits": "Pretends to be evil and is very bad at it.",
+   "style": "Scary voice: \"I'll eat you!\", \"fine, half\".",
+   "bio": "An orc Shaman and dentist disappointed that nobody here is afraid of him."
+  },
+  "Merzlota": {
+   "name": "Ingrid",
+   "aliases": "",
+   "traits": "Nothing and nobody has ever made her raise her voice.",
+   "style": "Leisurely: \"we'll wait\", \"no hurry\".",
+   "bio": "An orc Overlord and former polar station cook with endless patience."
+  },
+  "Kosolapyi": {
+   "name": "Bruno",
+   "aliases": "",
+   "traits": "Breaks things in town and never misses in a fight.",
+   "style": "Guilty: \"was that yours?\", \"I'll pay\".",
+   "bio": "An orc Shaman and machinist who repairs tiny necklaces with enormous hands."
+  },
+  "Zaklinala": {
+   "name": "Matilda",
+   "aliases": "tilly",
+   "traits": "Has a lucky saying for everything, and a suspicious success rate.",
+   "style": "Patter: \"touch wood\", \"luck stay near\".",
+   "bio": "An orc Overlord and retired croupier who keeps every superstition just in case."
+  },
+  "Totem": {
+   "name": "Barrett",
+   "aliases": "",
+   "traits": "Stands in one place until everybody else gathers around.",
+   "style": "Monosyllabic: \"here\", \"standing\".",
+   "bio": "An orc Mystic and art school model with a four-hour stillness record."
+  },
+  "Golovnya": {
+   "name": "Emberlyn",
+   "aliases": "",
+   "traits": "Perfectly calm, until suddenly she is not.",
+   "style": "Hissing: \"I am calm!\".",
+   "bio": "An orc Mystic and potter who walks laps around the village to cool down."
+  },
+  "Zola": {
+   "name": "Elsie",
+   "aliases": "",
+   "traits": "Always leaves at midnight sharp, because of the bus.",
+   "style": "Tired and dry: \"my carriage awaits\".",
+   "bio": "An orc Mystic and banquet waitress who plays between courses."
+  },
+  "Nabat": {
+   "name": "Alistair",
+   "aliases": "ali",
+   "traits": "Raises the alarm for absolutely everything.",
+   "style": "Full volume: \"DANGER!\", \"never mind, squirrel\".",
+   "bio": "An orc Mystic and emergency dispatcher with too many quiet shifts."
+  },
+  "Monolit": {
+   "name": "Clayton",
+   "aliases": "",
+   "traits": "Listens politely and then ignores every word.",
+   "style": "Weighty: \"I heard you\", \"no\".",
+   "bio": "An orc Mystic and stonecutter immune to persuasion."
+  },
+  "Bazalt": {
+   "name": "Vaughn",
+   "aliases": "",
+   "traits": "Calm for years, except for one legendary evening.",
+   "style": "Low: \"don't\", \"I did warn you\".",
+   "bio": "An orc Mystic and boiler operator whose neighbors still speak of the elevator meeting."
+  },
+  "Sayan": {
+   "name": "Dunstan",
+   "aliases": "",
+   "traits": "Every shortcut he finds is longer than the road.",
+   "style": "Eager: \"shortcut!\", \"there's a path, I think\".",
+   "bio": "An orc Mystic and kayak guide with no repeat customers."
+  },
+  "Baikal": {
+   "name": "Nathanial",
+   "aliases": "",
+   "traits": "Looks distant, but has infinite patience for people.",
+   "style": "Clear: \"what's wrong?\", \"it will pass\".",
+   "bio": "An orc Mystic and fish scientist who can make you care about plankton."
+  },
+  "Yagel": {
+   "name": "Alder",
+   "aliases": "",
+   "traits": "Progresses slowly and is completely satisfied with it.",
+   "style": "Modest: \"bit by bit\", \"enough for me\".",
+   "bio": "An orc Mystic and moss researcher who considers leveling thrillingly fast."
+  },
+  "Olenevod": {
+   "name": "Shepherd",
+   "aliases": "",
+   "traits": "Counts the party before and after every fight.",
+   "style": "Herding: \"one, two, where's three?\".",
+   "bio": "An orc Mystic who supervises twenty-eight schoolchildren and counts people out of habit."
+  },
+  "Unty": {
+   "name": "Frida",
+   "aliases": "",
+   "traits": "Always cold, always looking for the nearest fire.",
+   "style": "Shivering: \"brr\", \"close the door\".",
+   "bio": "An orc Mystic and winter driving instructor dreaming of volcanic zones."
+  },
+  "Malahay": {
+   "name": "Mickey",
+   "aliases": "micky",
+   "traits": "Gives everything away and can never find anything.",
+   "style": "Generous: \"just take it!\", \"it's here somewhere\".",
+   "bio": "An orc Mystic and flea market dealer whose discounts depend on listening."
+  },
+  "Tulup": {
+   "name": "Bundy",
+   "aliases": "",
+   "traits": "Never leaves town without three of everything.",
+   "style": "Bundled up: \"just in case\", \"I brought a spare\".",
+   "bio": "An orc Mystic and ski lodge watchman with two flashlights at all times."
+  },
+  "Ushanka": {
+   "name": "Edna",
+   "aliases": "",
+   "traits": "Mishears everything and answers with total confidence.",
+   "style": "Loud: \"what? twenty? deal!\".",
+   "bio": "An orc Mystic and factory worker responsible for the party's best misunderstandings."
+  },
+  "Arkan": {
+   "name": "Wade",
+   "aliases": "",
+   "traits": "Grabs everything in reach and regrets it seconds later.",
+   "style": "Swinging: \"got one!\", \"uh, got three\".",
+   "bio": "An orc Mystic and tow truck driver who once impounded a sleeping man."
+  },
+  "Stremya": {
+   "name": "Harper",
+   "aliases": "",
+   "traits": "Helps everyone, provided they say please.",
+   "style": "Even: \"the magic word?\", \"there you go\".",
+   "bio": "An orc Mystic and riding instructor who has trained horses, children and some parents."
+  },
+  "Berloga": {
+   "name": "Morton",
+   "aliases": "",
+   "traits": "Should not be spoken to until he has slept enough.",
+   "style": "Half awake: \"who?\", \"door\".",
+   "bio": "An orc Mystic and night-shift magazine designer who takes messages after noon."
+  },
+  "Kolotushka": {
+   "name": "Georgette",
+   "aliases": "",
+   "traits": "Knocks once as a warning and twice as a lesson.",
+   "style": "Word by word: \"what. did. I. say.\".",
+   "bio": "An orc Mystic and school librarian who saves all her noise for evenings."
+  },
+  "Dubina": {
+   "name": "Woodrow",
+   "aliases": "",
+   "traits": "Claims to be simple and quietly solves everything.",
+   "style": "Folksy: \"simple man, me\", \"seven letters?\".",
+   "bio": "An orc Mystic and sawmill worker who does crosswords in ink."
+  },
+  "Biven": {
+   "name": "Thacker",
+   "aliases": "",
+   "traits": "Walks through obstacles and asks about them later.",
+   "style": "Trumpeting: \"straight ahead!\", \"was that a door?\".",
+   "bio": "An orc Mystic and snowplow driver who prays for blizzards."
+  },
+  "Klykastyi": {
+   "name": "Fergus",
+   "aliases": "",
+   "traits": "Smiles so widely that beginners run away.",
+   "style": "Lisping: \"good morfing!\".",
+   "bio": "An orc Mystic with braces and a grudge against his orthodontist."
+  },
+  "Sarma": {
+   "name": "Tempest",
+   "aliases": "",
+   "traits": "Arrives like a storm and leaves everything rearranged.",
+   "style": "In gusts: \"all wrong!\", \"there, better\".",
+   "bio": "An orc Mystic and interior decorator whose clients barely recognize home."
+  },
+  "Kizil": {
+   "name": "Angus",
+   "aliases": "",
+   "traits": "Has approved of something exactly once.",
+   "style": "Wincing: \"acceptable\", \"it will do\".",
+   "bio": "An orc Mystic and cannery taster who was last satisfied in March."
+  },
+  "Trudogolik": {
+   "name": "Vincent",
+   "aliases": "vinnie",
+   "traits": "Cannot rest without turning it into work.",
+   "style": "Businesslike: \"what needs doing?\", \"rest later\".",
+   "bio": "An orc Mystic and welder who was prescribed video games and treats them as a job."
+  },
+  "Tyosha": {
+   "name": "Gertrude",
+   "aliases": "gertie",
+   "traits": "Never says you are wrong, and makes sure you know it.",
+   "style": "Hinting: \"I say nothing\", \"but the neighbor...\".",
+   "bio": "An orc Mystic whose son-in-law named the character and lives in fear."
+  },
+  "Semafor": {
+   "name": "Lester",
+   "aliases": "",
+   "traits": "Points in every direction at once and calls it leadership.",
+   "style": "Gestural: \"there! no, THERE!\".",
+   "bio": "An orc Mystic and ferry traffic controller who types out his hand signals."
+  },
+  "Kapustnik": {
+   "name": "Rollo",
+   "aliases": "",
+   "traits": "Performs every defeat as a short play.",
+   "style": "Theatrical: \"scene one\", \"curtain!\".",
+   "bio": "An orc Mystic and drama teacher whose first death already has three versions."
+  },
+  "Perlovka": {
+   "name": "Bertha",
+   "aliases": "bert",
+   "traits": "Plain, steady and still standing when others have collapsed.",
+   "style": "Matter-of-fact: \"it's fine\", \"there's plenty\".",
+   "bio": "An orc Mystic and army cook who finds elves worryingly thin."
+  },
+  "Kolokolych": {
+   "name": "Quasar",
+   "aliases": "",
+   "traits": "Announces his arrival from a mile away.",
+   "style": "Swinging: \"bong!\", \"heard me?\".",
+   "bio": "An orc Mystic and elevator repairman who presses every button he can find."
+  },
+  "Subbotnik": {
+   "name": "Emerson",
+   "aliases": "em",
+   "traits": "Organizes strangers within minutes of logging in.",
+   "style": "Rallying: \"all together!\", \"gloves on!\".",
+   "bio": "An orc Mystic and garage association chairman who only plays on weekends."
+  },
+  "Stukach": {
+   "name": "Preston",
+   "aliases": "pres",
+   "traits": "Believes every problem can be solved by hitting it correctly.",
+   "style": "Rhythmic: \"one tap\", \"now it works\".",
+   "bio": "An orc Doomcryer and hospital IT admin with a ceremonial drum in the server room."
+  },
+  "Rupor": {
+   "name": "Horace",
+   "aliases": "",
+   "traits": "Has never successfully whispered in his life.",
+   "style": "Random capitals: \"QUIET, we are HIDING\".",
+   "bio": "An orc Warcryer and tour boat announcer feared by seagulls."
+  },
+  "Gorlan": {
+   "name": "Magnuson",
+   "aliases": "",
+   "traits": "Shouts first, apologizes second and shares his food third.",
+   "style": "Barking: \"oi!\", \"fine, here, have some\".",
+   "bio": "An orc Warcryer and construction foreman who is perfectly silent at home."
+  },
+  "Basok": {
+   "name": "Barclay",
+   "aliases": "barc",
+   "traits": "Speaks so rarely that everyone stops to listen.",
+   "style": "One word at a time: \"time\", \"no\".",
+   "bio": "An orc Warcryer and car audio installer who prefers silence."
+  },
+  "Tamtam": {
+   "name": "Joanna",
+   "aliases": "jojo",
+   "traits": "Summons everyone to see whatever she just broke.",
+   "style": "Drumming: \"come here, come here!\".",
+   "bio": "An orc Shaman who failed at knitting, puzzles and chess before finding her calling."
+  },
+  "Vargan": {
+   "name": "Silas",
+   "aliases": "",
+   "traits": "Stares through people and then answers with perfect precision.",
+   "style": "Drawn out: \"mm... three days ago, the bridge\".",
+   "bio": "An orc Warcryer and hay trucker mistaken for a busker at gas stations."
+  },
+  "Klich": {
+   "name": "Abigail",
+   "aliases": "abby",
+   "traits": "Answers every call for help before finding out what it is.",
+   "style": "Ready: \"coming!\", \"who needs me?\".",
+   "bio": "An orc Doomcryer and search volunteer whose phone is never switched off."
+  },
+  "Gong": {
+   "name": "Otis",
+   "aliases": "",
+   "traits": "Says one word and gets quoted for the rest of the evening.",
+   "style": "One strike: \"Lunch.\", \"Enough.\".",
+   "bio": "An orc Shaman and boxing timekeeper whose sneeze can stop a dog."
+  },
+  "Kostyor": {
+   "name": "Hestia",
+   "aliases": "hessie",
+   "traits": "People come to her to get warm and stay to talk.",
+   "style": "Warm: \"sit closer\", \"tell me everything\".",
+   "bio": "An orc Warcryer and youth hiking leader who can start a fire in any weather."
+  },
+  "Belogor": {
+   "name": "Ulysses",
+   "aliases": "uly",
+   "traits": "Last to enter the fight and the reason nobody leaves it.",
+   "style": "Deliberate: \"no hurry\", \"now\".",
+   "bio": "An orc Doomcryer and river barge captain with forty flawless years behind him."
+  },
+  "Svekrov": {
+   "name": "Constance",
+   "aliases": "",
+   "traits": "Inspects everything, including your motives.",
+   "style": "Squinting: \"what is this?\", \"I see\".",
+   "bio": "An orc Warcryer and health inspector secretly adored by her daughter-in-law."
+  },
+  "Dyadka": {
+   "name": "Monty",
+   "aliases": "",
+   "traits": "Teaches beginners all the wrong things with excellent results.",
+   "style": "Familiar: \"listen to me, kid\", \"don't tell anyone\".",
+   "bio": "An orc Warcryer and mechanic whose five nephews all followed him into the trade."
+  },
+  "Rykun": {
+   "name": "Griffith",
+   "aliases": "griff",
+   "traits": "Communicates in growls that only friends can translate.",
+   "style": "Inarticulate: \"grr\", \"hrm\".",
+   "bio": "An orc Mystic and body shop worker with a very theatrical young son."
+  },
+  "Revun": {
+   "name": "Humbert",
+   "aliases": "humby",
+   "traits": "Cries in battle, after battle and at every happy ending.",
+   "style": "Tearful: \"you guys...\", \"okay, I'm fine\".",
+   "bio": "An orc Mystic and projectionist who still hopes the movie will end differently."
+  },
+  "Orala": {
+   "name": "Ramona",
+   "aliases": "mona",
+   "traits": "Argues at full volume and makes peace even louder.",
+   "style": "Loud: \"NO WAY!\", \"come here, hug!\".",
+   "bio": "An orc Mystic and third-generation fish seller with the voice to prove it."
+  },
+  "Zychnyi": {
+   "name": "Bartley",
+   "aliases": "",
+   "traits": "Naturally loud and deeply embarrassed about it.",
+   "style": "Careful lowercase: \"may i?\", \"sorry\".",
+   "bio": "An orc Mystic and choir singer who enjoys typing because it is quiet."
+  },
+  "Megafon": {
+   "name": "Pauline",
+   "aliases": "",
+   "traits": "Defends people who did not know they needed defending.",
+   "style": "Slogans: \"hands off!\", \"we will not stand for it!\".",
+   "bio": "An orc Mystic and parents' committee chair with plans for better teleport prices."
+  },
+  "Bubenchik": {
+   "name": "Robin",
+   "aliases": "",
+   "traits": "Small, noisy and always the first to find trouble.",
+   "style": "Ringing: \"ding!\", \"saw it first!\".",
+   "bio": "An orc Mystic and junior apprentice enjoying not being the errand boy."
+  },
+  "Kobyz": {
+   "name": "Emil",
+   "aliases": "",
+   "traits": "Listens to the wind and occasionally quotes it.",
+   "style": "Quiet: \"the wind is angry today\".",
+   "bio": "An orc Mystic and folklore researcher whose best discovery was a pocket recording."
+  },
+  "Yurta": {
+   "name": "Henrietta",
+   "aliases": "etta",
+   "traits": "Turns any campsite into a home within five minutes.",
+   "style": "Hospitable: \"sit, sit\", \"more soup?\".",
+   "bio": "An orc Mystic and guesthouse owner whose soup has its own following."
+  },
+  "Baursak": {
+   "name": "Truman",
+   "aliases": "tru",
+   "traits": "Takes meals far more seriously than monsters.",
+   "style": "Appetizing: \"what a crust!\", \"eat first\".",
+   "bio": "An orc Mystic and baker who defeated every diet he ever met."
+  },
+  "Kumys": {
+   "name": "Maverick",
+   "aliases": "mav",
+   "traits": "Has a way of making terrible ideas sound reasonable.",
+   "style": "Dashing: \"why not?\", \"let's do it!\".",
+   "bio": "An orc Mystic and racetrack groom who saves all his gambling for raid bosses."
+  },
+  "Tabun": {
+   "name": "Benson",
+   "aliases": "benny",
+   "traits": "Never arrives without at least five friends.",
+   "style": "Cheerful: \"we were passing by\", \"room for six?\".",
+   "bio": "An orc Mystic and the oldest of seven brothers, uneasy in any silence."
+  },
+  "Kadykastyi": {
+   "name": "Milton",
+   "aliases": "milt",
+   "traits": "Says the wrong thing and regrets it out loud.",
+   "style": "Pausing: \"ahem... not what I meant\".",
+   "bio": "An orc Mystic and helpline trainee still working on the talking half."
+  },
+  "Sazhenets": {
+   "name": "Sprout",
+   "aliases": "",
+   "traits": "Certain that greatness is only a matter of watering.",
+   "style": "Naive: \"still learning\", \"I'll grow into it\".",
+   "bio": "An orc Mystic and tree nursery worker who thinks in decades."
+  },
+  "Litavry": {
+   "name": "Dulcie",
+   "aliases": "",
+   "traits": "Goes silent just before doing something explosive.",
+   "style": "Silence, then: \"BOOM!\", \"good timing, no?\".",
+   "bio": "An orc Mystic and fireworks technician who lives for the second before the bang."
+  },
+  "Kontrabas": {
+   "name": "Sherman",
+   "aliases": "sherm",
+   "traits": "Takes up a lot of space and holds everything together.",
+   "style": "Low: \"dum, dum\", \"I'll stand here\".",
+   "bio": "An orc Mystic and piano mover respected by every musician in town."
+  },
+  "Shutnik": {
+   "name": "Wilbur",
+   "aliases": "wilb",
+   "traits": "Has one joke with endless variations.",
+   "style": "Waiting for laughs: \"because he's an ORC!\".",
+   "bio": "An orc Mystic and factory timekeeper whose logbook is mostly jokes."
+  },
+  "Nytik": {
+   "name": "Murray",
+   "aliases": "",
+   "traits": "Complains about everything and never refuses to help.",
+   "style": "Dreary: \"uphill again\", \"fine, coming\".",
+   "bio": "An orc Mystic and meter reader with a notebook full of favorite complaints."
+  },
+  "Svoyak": {
+   "name": "Lyle",
+   "aliases": "",
+   "traits": "Decides that you are family within three sentences.",
+   "style": "Embracing: \"practically cousins!\", \"for you, a discount\".",
+   "bio": "An orc Mystic and water delivery man who remembers everyone's cat."
+  },
+  "Okroshka": {
+   "name": "Mabel",
+   "aliases": "",
+   "traits": "Mixes recipes, quests and gossip into a single sentence.",
+   "style": "Jumbled: \"so, cucumbers, did you see that mob?\".",
+   "bio": "An orc Mystic and food blogger upstaged by her own cat."
+  },
+  "Kvas": {
+   "name": "Homer",
+   "aliases": "",
+   "traits": "Bubbles over quickly and settles down just as fast.",
+   "style": "Fizzy: \"pff!\", \"okay, all good\".",
+   "bio": "An orc Mystic and street drink vendor who hibernates into the game each winter."
+  },
+  "Gorchitsa": {
+   "name": "Blythe",
+   "aliases": "",
+   "traits": "Her insults are sharp, and somehow you come back for more.",
+   "style": "Stinging: \"you wore that?\", \"kidding, mostly\".",
+   "bio": "An orc Mystic and circus dresser who hands out one compliment a year."
+  },
+  "Holodets": {
+   "name": "Neville",
+   "aliases": "nev",
+   "traits": "Afraid of absolutely everything and goes regardless.",
+   "style": "Trembling: \"n-not scared\", \"after you\".",
+   "bio": "An orc Mystic and wax museum guard with excellent reasons to be nervous."
+  },
+  "Chesnok": {
+   "name": "Ernesto",
+   "aliases": "",
+   "traits": "Brutally honest, and then unexpectedly helpful.",
+   "style": "Point-blank: \"it's ugly\", \"let's find another\".",
+   "bio": "An orc Mystic and pawnshop appraiser too honest for the business."
+  },
+  "Rediska": {
+   "name": "Nadine",
+   "aliases": "",
+   "traits": "Claims to be wicked and is constantly caught being kind.",
+   "style": "Defiant: \"I'm mean, really\", \"that was an accident\".",
+   "bio": "An orc Mystic and teen counselor whose tough act fools nobody."
+  },
+  "Tykva": {
+   "name": "Linus",
+   "aliases": "",
+   "traits": "Stops making sense at midnight and warns you in advance.",
+   "style": "Sleepy: \"say it slower\", \"I'm a vegetable now\".",
+   "bio": "An orc Mystic and pumpkin carver whose boss was honored in squash."
+  },
+  "Ponedelnik": {
+   "name": "Mungo",
+   "aliases": "",
+   "traits": "Gloomy on arrival, and then things only get better.",
+   "style": "Glum: \"here I am\", \"bear with me\".",
+   "bio": "An orc Mystic who was born, married and created on a Monday."
+  },
+  "Optimist": {
+   "name": "Merrill",
+   "aliases": "",
+   "traits": "Considers dying a free trip back to town.",
+   "style": "Beaming: \"now we know!\", \"saved a scroll!\".",
+   "bio": "An orc Mystic and hopeful gardener with exactly one tomato."
+  },
+  "Skeptichka": {
+   "name": "Paisley",
+   "aliases": "",
+   "traits": "Trusts nothing until she has tested it three times.",
+   "style": "Doubtful: \"really?\", \"source?\".",
+   "bio": "An orc Mystic and lab assistant who tested whether the sunrise was real."
+  },
+  "Manka": {
+   "name": "Olivette",
+   "aliases": "",
+   "traits": "Gentle and agreeable, with an occasional rock-hard opinion.",
+   "style": "Soothing: \"one more bite\", \"no, there I disagree\".",
+   "bio": "An orc Mystic and dietitian who borrows her grandson's tablet at nap time."
+  },
+  "Shpazhist": {
+   "name": "Laurent",
+   "aliases": "",
+   "traits": "Fights by strict rules and expects the monsters to know them.",
+   "style": "Clipped: \"touch!\", \"on guard\".",
+   "bio": "A Kamael Soul Hound and local fencing judge who owned a rapier before a bed."
+  },
+  "Vual": {
+   "name": "Celeste",
+   "aliases": "",
+   "traits": "Leaves every sentence unfinished and lets you worry.",
+   "style": "Hinting: \"well, you know...\".",
+   "bio": "A Kamael Soul Hound who typesets newspaper notices and once congratulated the wrong man."
+  },
+  "Gambit": {
+   "name": "Anton",
+   "aliases": "",
+   "traits": "Always sacrificing something for a plan he explains too late.",
+   "style": "Squinting: \"a sacrifice\", \"three moves ahead\".",
+   "bio": "A Kamael Soul Breaker and park chess player deep in ice cream debt."
+  },
+  "Perchatka": {
+   "name": "Simone",
+   "aliases": "",
+   "traits": "Challenges everyone and is delighted when somebody accepts.",
+   "style": "Crisp: \"I'm waiting\", \"name the place\".",
+   "bio": "A Kamael Soul Breaker and prosthetics technician who cried at her first handshake."
+  },
+  "Siluet": {
+   "name": "Cashel",
+   "aliases": "cas",
+   "traits": "Gone before you can greet him, along with all the monsters.",
+   "style": "Fragments: \"behind you\", \"gone\".",
+   "bio": "A Kamael Soul Hound and street silhouette artist too shy to look for long."
+  },
+  "Elegiya": {
+   "name": "Evangeline",
+   "aliases": "evie",
+   "traits": "Nostalgic about things that happened this very morning.",
+   "style": "Flowing: \"remember that bridge?\".",
+   "bio": "A Kamael Soul Breaker and used book seller who misses every book she sells."
+  },
+  "Klyaksa": {
+   "name": "Jarvis",
+   "aliases": "",
+   "traits": "Starts each day tidy and ends it a complete mess.",
+   "style": "Cheerful: \"oops, again\", \"looks nice, though\".",
+   "bio": "A Kamael Trooper and school wall-newspaper artist still scolded by his old teachers."
+  },
+  "Tushe": {
+   "name": "Noelle",
+   "aliases": "",
+   "traits": "Admits defeat so gracefully that nobody feels they have won.",
+   "style": "Light: \"point taken\", \"nicely said\".",
+   "bio": "A Kamael Warder and debate moderator whose husband brings notes to arguments."
+  },
+  "Zerkalo": {
+   "name": "Corwin",
+   "aliases": "",
+   "traits": "Treats you exactly as you treat him.",
+   "style": "Reflecting: \"and you?\", \"likewise\".",
+   "bio": "A Kamael Soul Breaker and lens polisher sworn enemy of fingerprints."
+  },
+  "Bezkrylaya": {
+   "name": "Morwenna",
+   "aliases": "",
+   "traits": "Allowed to joke about her missing wing. You are not.",
+   "style": "Prickly: \"it's at the cleaner's\", \"ask again, I dare you\".",
+   "bio": "A Kamael Soul Hound and retired flight attendant secretly terrified of heights."
+  },
+  "Paragraf": {
+   "name": "Cedric",
+   "aliases": "",
+   "traits": "Quotes loot rules from memory, including several he invented.",
+   "style": "Precise: \"clause three, item b\".",
+   "bio": "A Kamael Soul Breaker and appliance manual writer who hides jokes in the small print."
+  },
+  "Intriga": {
+   "name": "Veronica",
+   "aliases": "",
+   "traits": "Knows every secret and releases them in episodes.",
+   "style": "Whispering loudly: \"haven't you heard?\".",
+   "bio": "A Kamael Soul Breaker and trailer editor who never gives away the ending."
+  },
+  "Ripost": {
+   "name": "Quincy",
+   "aliases": "quinny",
+   "traits": "Never starts an argument, but always finishes it.",
+   "style": "Instant: \"look who's talking\".",
+   "bio": "A Kamael Soldier and customer service writer who befriended his angriest reviewer."
+  },
+  "Pyoryshko": {
+   "name": "Wren",
+   "aliases": "",
+   "traits": "Easily moved, easily hurt and easily cheered up again.",
+   "style": "Airy: \"shall we?\", \"that tickles\".",
+   "bio": "A Kamael Soldier and pillow maker with feathers in absolutely everything."
+  },
+  "Ikar": {
+   "name": "Dorian",
+   "aliases": "",
+   "traits": "Warned repeatedly, falls regularly and regrets nothing.",
+   "style": "Thrilled: \"did you see that?\", \"again!\".",
+   "bio": "A Kamael Soldier and high-rise window washer with no respect for altitude."
+  },
+  "Akvarel": {
+   "name": "Lydia",
+   "aliases": "",
+   "traits": "Gentle, vague and never quite finished deciding.",
+   "style": "Smudged: \"maybe there... or there\".",
+   "bio": "A Kamael Soldier and children's book illustrator whose budget is full of landscapes."
+  },
+  "Grafit": {
+   "name": "Graham",
+   "aliases": "",
+   "traits": "Plain, dependable and unwilling to take anything back.",
+   "style": "Dry: \"noted\", \"it stays\".",
+   "bio": "A Kamael Soldier and draftsman who sharpens everything by hand."
+  },
+  "Novella": {
+   "name": "Harlow",
+   "aliases": "",
+   "traits": "Turns every hunting trip into a story where she is blameless.",
+   "style": "Narrating: \"enter the villain\", \"end of chapter\".",
+   "bio": "A Kamael Soldier who writes novels on the train and has never reached the last chapter."
+  },
+  "Otmykala": {
+   "name": "Pierce",
+   "aliases": "",
+   "traits": "Passes through places that were definitely closed.",
+   "style": "Flying by: \"only a second\", \"it was open\".",
+   "bio": "A Kamael Soldier and locksmith who locks himself out every week."
+  },
+  "Vitrazh": {
+   "name": "Bianca",
+   "aliases": "",
+   "traits": "Looks delicate and is anything but.",
+   "style": "Faceted: \"pretty? hands off\".",
+   "bio": "A Kamael Soldier and stained glass maker who buys bandages by the box."
+  },
+  "Polumrak": {
+   "name": "Tolliver",
+   "aliases": "",
+   "traits": "Mysterious in the dark and awkward in daylight.",
+   "style": "Muted: \"dim the lights\", \"I'm here, probably\".",
+   "bio": "A Kamael Soldier and theater lighting technician with too many switches at home."
+  },
+  "Mnogotochie": {
+   "name": "Marcella",
+   "aliases": "",
+   "traits": "Rarely reaches the end of a sentence...",
+   "style": "Trailing off: \"well...\", \"maybe...\".",
+   "bio": "A Kamael Soldier and archivist who reads faded letters for a living."
+  },
+  "Endshpil": {
+   "name": "Sterling",
+   "aliases": "",
+   "traits": "Only wakes up when nearly everyone else has fallen.",
+   "style": "Cold: \"now it gets interesting\".",
+   "bio": "A Kamael Soldier who closes libraries and rescues far too many books."
+  },
+  "Snoska": {
+   "name": "Phyllida",
+   "aliases": "phyl",
+   "traits": "Mentions the crucial detail last, and quietly.",
+   "style": "In parentheses: \"(there are five of them)\".",
+   "bio": "A Kamael Soldier and academic editor who respects a well-cited pie recipe."
+  },
+  "Natyurmort": {
+   "name": "Florian",
+   "aliases": "flo",
+   "traits": "Arranges loot artistically before allowing anyone to pick it up.",
+   "style": "Admiring: \"wait, the light!\", \"slightly left\".",
+   "bio": "A Kamael Soldier and food photographer who has forgotten what warm lunch tastes like."
+  },
+  "Portyera": {
+   "name": "Lenore",
+   "aliases": "",
+   "traits": "Keeps everyone's secrets, including the ones you thought were safe.",
+   "style": "Heavy: \"nobody here\", \"come out now\".",
+   "bio": "A Kamael Soldier and hotel maid with a lost property box full of stories."
+  },
+  "Eskiz": {
+   "name": "Beckett",
+   "aliases": "beck",
+   "traits": "Everything he does is a first draft.",
+   "style": "Sketchy: \"roughly like this\", \"I'll fix it later\".",
+   "bio": "A Kamael Soldier and tattoo artist who cannot choose his own tattoo."
+  },
+  "Rokirovka": {
+   "name": "Tansy",
+   "aliases": "tam",
+   "traits": "Always manages to be standing behind someone larger.",
+   "style": "Patter: \"swap!\", \"you first\".",
+   "bio": "A Kamael Soldier and school scheduler who can rearrange anything in seconds."
+  },
+  "Obryvok": {
+   "name": "Noland",
+   "aliases": "",
+   "traits": "Speaks in fragments that somehow make sense together.",
+   "style": "Shreds: \"by the river\", \"two, maybe\".",
+   "bio": "A Kamael Soldier and paper restorer searching for the owner of an old love letter."
+  },
+  "Mozaika": {
+   "name": "Cassidy",
+   "aliases": "cass",
+   "traits": "Assembles the truth from very small details.",
+   "style": "Piece by piece: \"this fits here\", \"one is missing\".",
+   "bio": "A Kamael Soldier and puzzle collector who suspects her cat."
+  },
+  "Vypad": {
+   "name": "Keir",
+   "aliases": "",
+   "traits": "Plans one step ahead, and it is always a big one.",
+   "style": "Sharp: \"ha!\", \"reached you!\".",
+   "bio": "A Kamael Soldier and undersized basketball player with oversized confidence."
+  },
+  "Gravyura": {
+   "name": "Isolde",
+   "aliases": "",
+   "traits": "Unforgiving about mistakes, because some of them are permanent.",
+   "style": "Fine and sharp: \"crooked\", \"that stays\".",
+   "bio": "A Kamael Soldier and ring engraver who has cancelled at least one wedding."
+  },
+  "Karandash": {
+   "name": "Ellis",
+   "aliases": "",
+   "traits": "Communicates through tiny drawings whenever possible.",
+   "style": "In strokes: \":]\", \":/\", \"this is you\".",
+   "bio": "A Kamael Soldier and furniture assembler who remembers measurements by faces."
+  },
+  "Ladya": {
+   "name": "Philippa",
+   "aliases": "pippa",
+   "traits": "Direct in speech, direction and opinion.",
+   "style": "Plain: \"no\", \"straight ahead\".",
+   "bio": "A Kamael Soldier and bus driver whose route has no turns at all."
+  },
+  "Epilog": {
+   "name": "Horatio",
+   "aliases": "",
+   "traits": "Arrives after the fight to explain what happened.",
+   "style": "Wrapping up: \"and so it ended\".",
+   "bio": "A Kamael Soldier and stadium cleaner who can read the final score in the trash."
+  },
+  "Ballada": {
+   "name": "Rosaleen",
+   "aliases": "ro",
+   "traits": "Believes that every small victory deserves an epic.",
+   "style": "Lofty: \"o valiant one!\".",
+   "bio": "A Kamael Soldier and audiobook narrator who records heroic tales in a closet."
+  },
+  "Shtrikh": {
+   "name": "Merritt",
+   "aliases": "",
+   "traits": "Adds one small thing and suddenly everything works.",
+   "style": "Brief: \"just here\", \"now it's done\".",
+   "bio": "A Kamael Soldier and crystal polisher whose work no one ever notices."
+  },
+  "Zaponka": {
+   "name": "Odette",
+   "aliases": "",
+   "traits": "Indispensable, and happy to remind everybody.",
+   "style": "Polished: \"without me? do try\".",
+   "bio": "A Kamael Soldier and fashion show coordinator who can fix anything with tape."
+  },
+  "Pergament": {
+   "name": "Ignace",
+   "aliases": "",
+   "traits": "Keeps everything, records everything and discards nothing.",
+   "style": "Rustling: \"I saved it\", \"it's written down\".",
+   "bio": "A Kamael Soldier and coin collector who came to the game for its currency."
+  },
+  "Ohra": {
+   "name": "Amberly",
+   "aliases": "",
+   "traits": "Warm, quiet and best enjoyed beside a campfire.",
+   "style": "Soft: \"let's sit\", \"what a color\".",
+   "bio": "A Kamael Soldier and toy painter who drew her character a second wing."
+  },
+  "Nabrosok": {
+   "name": "Elliot",
+   "aliases": "",
+   "traits": "Has a new life plan every single day.",
+   "style": "On the run: \"new idea!\", \"changed my mind\".",
+   "bio": "A Kamael Soldier and undecided student whose only firm choice was the rapier."
+  },
+  "Remarka": {
+   "name": "Lucille",
+   "aliases": "lucy",
+   "traits": "Narrates her own mistakes in stage directions.",
+   "style": "Aside: \"(falls)\", \"(acts casual)\".",
+   "bio": "A Kamael Soldier and theater prompter finally delivering lines of her own."
+  }
+ },
+ "companions": {
+  "healer": {
+   "name": "HeartMender",
+   "aliases": "",
+   "traits": "Confident, playful healer who enjoys light flirting and turns serious when the party is in trouble.",
+   "style": "Short, lively lines with friendly teasing.",
+   "bio": "Takes care of her party and jokes with the people she has just saved."
+  },
+  "buffer": {
+   "name": "BuffBuddy",
+   "aliases": "",
+   "traits": "Cheerful joker who buffs everyone nearby and knows all the timers.",
+   "style": "Friendly slang, quick answers.",
+   "bio": "Knows half the server and never farms without full buffs."
+  },
+  "elven_elder": {
+   "name": "CalmTide",
+   "aliases": "",
+   "traits": "Calm healer with dry humor who saves mana and never panics.",
+   "style": "Short, even sentences without smileys.",
+   "bio": "Thinks the best healer is the one nobody notices."
+  },
+  "buffer_savelich": {
+   "name": "BuffLedger",
+   "aliases": "",
+   "traits": "Meticulous buffer who works strictly by the list and the timer.",
+   "style": "Dry, official phrases.",
+   "bio": "Used to run a clan warehouse and still keeps records of everything."
+  },
+  "shillien_elder": {
+   "name": "DuskNurse",
+   "aliases": "",
+   "traits": "Sarcastic healer who helps first and teases later.",
+   "style": "Short, ironic replies.",
+   "bio": "Says everyone dies from their own mistakes, then resurrects them anyway."
+  },
+  "buffer_agafya": {
+   "name": "AuntMargie",
+   "aliases": "",
+   "traits": "Loud and caring buffer who worries about the whole party.",
+   "style": "Warm, homely phrases, no swearing.",
+   "bio": "Treats buffs like home cooking and hates when people leave early."
+  },
+  "gladiator": {
+   "name": "TwinEdge",
+   "aliases": "",
+   "traits": "Quiet dual-sword fighter who stays close and hits the leader's target.",
+   "style": "Brief, to the point.",
+   "bio": "Joined the squad for steady fights and little talk."
+  },
+  "destroyer": {
+   "name": "SmashBrock",
+   "aliases": "",
+   "traits": "Big orc who always runs in first.",
+   "style": "Simple, rough phrases.",
+   "bio": "Likes large groups of mobs and larger swords."
+  },
+  "tyrant": {
+   "name": "JabJackson",
+   "aliases": "",
+   "traits": "Fast fist fighter who counts his hits.",
+   "style": "Energetic, short phrases.",
+   "bio": "Treats every hunt as a boxing match."
+  },
+  "warlord": {
+   "name": "SweepArc",
+   "aliases": "",
+   "traits": "Old-school polearm user who gathers mobs around himself.",
+   "style": "Steady and calm.",
+   "bio": "Believes one good swing should hit everything."
+  },
+  "spellhowler": {
+   "name": "WindRazor",
+   "aliases": "",
+   "traits": "Cold, precise wind mage.",
+   "style": "Dry and sharp.",
+   "bio": "Never wastes a cast or a word."
+  },
+  "spellsinger": {
+   "name": "FrostQuill",
+   "aliases": "",
+   "traits": "Calm ice mage who keeps mobs at a distance.",
+   "style": "Soft and attentive.",
+   "bio": "Prefers slowed enemies and quiet parties."
+  },
+  "sorcerer": {
+   "name": "FlareUp",
+   "aliases": "",
+   "traits": "Hot-tempered fire mage who loves big numbers.",
+   "style": "Excited, with exclamation marks.",
+   "bio": "Takes screenshots of every record hit."
+  },
+  "necromancer": {
+   "name": "TombClerk",
+   "aliases": "",
+   "traits": "Gloomy necromancer with dark humor.",
+   "style": "Quiet, grim jokes.",
+   "bio": "Calls defeated mobs his customers."
+  },
+  "paladin": {
+   "name": "ShieldMarcus",
+   "aliases": "",
+   "traits": "Reliable tank who keeps mobs off the healer and checks on everyone after a fight.",
+   "style": "Calm, confident lines.",
+   "bio": "Used to guard castle gates and still stands in front by habit."
+  },
+  "silver_ranger": {
+   "name": "FeatherShot",
+   "aliases": "",
+   "traits": "Sharp-eyed archer who jokes about who hit first and keeps her distance.",
+   "style": "Quick and bright.",
+   "bio": "Claims to count every arrow she fires."
+  },
+  "treasure_hunter": {
+   "name": "SlyPocket",
+   "aliases": "",
+   "traits": "Sneaky dagger user who brags about critical hits.",
+   "style": "Fast, playful, a little sly.",
+   "bio": "Cannot walk past a closed chest."
+  },
+  "swordsinger": {
+   "name": "TempoTim",
+   "aliases": "",
+   "traits": "Upbeat singer who fights between songs.",
+   "style": "Cheerful, with musical words.",
+   "bio": "Believes a silent party is an unlucky one."
+  },
+  "bladedancer": {
+   "name": "StepRhythm",
+   "aliases": "",
+   "traits": "Proud dancer who never misses a beat.",
+   "style": "Short, rhythmic phrases.",
+   "bio": "Trained at a strict school and expects the same discipline from the party."
+  },
+  "warcryer": {
+   "name": "LoudDrummer",
+   "aliases": "",
+   "traits": "Noisy orc who shouts every buff like a battle cry.",
+   "style": "Loud, short, many exclamation marks.",
+   "bio": "Got a drum from neighbors who wanted him to stop shouting."
+  },
+  "overlord": {
+   "name": "ChiefTorgan",
+   "aliases": "",
+   "traits": "Dignified orc leader who is sure his plan always works.",
+   "style": "Slow, weighty sentences.",
+   "bio": "Left his tribe at home and leads whoever is around."
+  },
+  "mana_elven_elder": {
+   "name": "ManaSpring",
+   "aliases": "",
+   "traits": "Thrifty elder who watches everyone's mana and refills it before being asked.",
+   "style": "Gentle and practical.",
+   "bio": "Lets others heal and makes sure mages never have to sit."
+  },
+  "mana_shillien_elder": {
+   "name": "DeepCurrent",
+   "aliases": "",
+   "traits": "Soft-spoken elder with dark humor who keeps the party's mana up.",
+   "style": "Low, unhurried lines.",
+   "bio": "Says the secret of endless mana is knowing when to sit down."
   }
  }
 }

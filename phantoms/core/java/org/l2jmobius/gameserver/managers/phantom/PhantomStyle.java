@@ -565,7 +565,7 @@ final class PhantomStyle
 				// Танку отходить нельзя; маг у воина и воин у мага этому не научатся.
 				final boolean ranged = PhantomTactics.ranged(pawn);
 				final int at = Integer.parseInt(value);
-				return (template.getRole() == PhantomTemplate.Role.TANK) || (ranged != (PhantomTactics.isBow(teacher) || teacher.isMageClass())) || (ranged ? at > 85 : at < 15) ? null : value;
+				return (template.getRole() == PhantomTemplate.Role.TANK) || (ranged != (PhantomTactics.isBow(teacher) || PhantomHunterOutfit.caster(teacher))) || (ranged ? at > 85 : at < 15) ? null : value;
 			}
 			case TARGET:
 			{

@@ -53,6 +53,11 @@ final class PhantomConstaModel
 	private static final int BOND_MAX = 20;
 	private static final int BOND_LIMIT = 12;
 
+	/** Сколько мест у бафферов-пешек: без бесплатных бафов в мире одного на пати мало ({@link #supports}). */
+	private static volatile int _buffers = 1;
+	/** Что бафает этот персонаж: два одинаковых места не занимают; пусто — не баффер. */
+	private static volatile UnaryOperator<String> _seat = name -> "";
+
 	enum Role
 	{
 		TANK,
@@ -250,7 +255,28 @@ final class PhantomConstaModel
 	}
 
 	/**
-	 * Есть ли постоянное место: у живых — свои, у пешек по одному танку, лекарю и бафферу, остальное — урон. Живой в этих ролях место пешки тоже закрывает.
+	 * Сколько бафферов нужно пати и чем они отличаются.
+	 * @param buffers мест у бафферов-пешек
+	 * @param seat имя → певец, танцор, шаман, профет; пусто — не баффер
+	 */
+	static void supports(int buffers, UnaryOperator<String> seat)
+	{
+		_buffers = buffers;
+		_seat = seat;
+	}
+
+	/**
+	 * @param instead кого он прикрывает: этот не в счёт
+	 * @return в составе уже есть такой же баффер: второй певец пати ничего не даст
+	 */
+	static boolean twin(Consta consta, String name, String instead)
+	{
+		final String seat = _seat.apply(name);
+		return !seat.isEmpty() && (consta.seats.stream().anyMatch(one -> !one.name.equalsIgnoreCase(instead) && !one.name.equalsIgnoreCase(name) && seat.equals(_seat.apply(one.name))) || consta.guests.values().stream().anyMatch(guest -> guest.here && !guest.name.equalsIgnoreCase(name) && seat.equals(_seat.apply(guest.name))));
+	}
+
+	/**
+	 * Есть ли постоянное место: у живых — свои, у пешек по одному танку и лекарю, бафферов — по {@link #supports}, остальное — урон. Живой в этих ролях место пешки тоже закрывает.
 	 */
 	static boolean room(Consta consta, Role role, boolean live, int partyMax, int liveSeats)
 	{
@@ -268,7 +294,7 @@ final class PhantomConstaModel
 			return false;
 		}
 		final long same = consta.seats.stream().filter(seat -> (seat.role == role) && (!seat.live || (role != Role.DAMAGE))).count();
-		return same < (role == Role.DAMAGE ? Math.max(1, pawns - 3) : 1);
+		return same < (role == Role.DAMAGE ? Math.max(1, pawns - 3) : role == Role.BUFFER ? _buffers : 1);
 	}
 
 	/** @return сколько ещё живых возьмут: и по их местам, и по пределу пати */
@@ -284,7 +310,7 @@ final class PhantomConstaModel
 	 */
 	static Seat admit(Consta consta, Candidate who, boolean live, boolean trial, long day, int partyMax, int liveSeats, UnaryOperator<String> person)
 	{
-		if (!valid(who.name()) || !free(consta, who.name(), person) || !room(consta, who.role(), live, partyMax, liveSeats))
+		if (!valid(who.name()) || !free(consta, who.name(), person) || !room(consta, who.role(), live, partyMax, liveSeats) || (!live && twin(consta, who.name(), "")))
 		{
 			return null;
 		}
@@ -387,7 +413,7 @@ final class PhantomConstaModel
 			int bestScore = 0;
 			for (Candidate candidate : pool)
 			{
-				if ((Math.abs(candidate.level() - core.level()) > levelGap) || !free(draft, candidate.name(), person) || !room(draft, candidate.role(), false, partyMax, liveSeats))
+				if ((Math.abs(candidate.level() - core.level()) > levelGap) || !free(draft, candidate.name(), person) || !room(draft, candidate.role(), false, partyMax, liveSeats) || twin(draft, candidate.name(), ""))
 				{
 					continue;
 				}

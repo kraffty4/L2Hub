@@ -72,6 +72,7 @@ public final class PhantomQuestTogether
 	private static final String[] MINE_FULL_LINES = { "у меня руды уже хватает, добивай ты, а то тебе не падает", "я набрал. последний удар теперь твой" };
 	private static final String[] YOURS_FULL_LINES = { "у тебя уже полный набор, дай мне добивать, а то мне не падает", "мне ещё руда нужна, последний удар за мной ок?" };
 	private static final String[] BOTH_FULL_LINES = { "всё, у обоих полный набор, погнали к Хильде", "набрали) теперь к Хильде в Годдард" };
+	private static final String[] NO_FARE_LINES = { "мне к NPC надо, а на гейт не хватает. накоплю и съезжу", "на телепорт адены нет, к NPC потом сгоняю" };
 	private static final String[] ERRAND_LINES = { "я у NPC не отметился, сбегаю и вернусь", "ща, я быстро до NPC и назад" };
 	private static final String[] DONE_LINES = { "всё, сдал) спасибо за компанию", "готово, камень у меня. вдвоём и правда быстрее" };
 	private static final String[] DROPPED_LINES = { "ну ладно, передумал так передумал", "ок, тогда без квеста" };
@@ -488,8 +489,14 @@ public final class PhantomQuestTogether
 		}
 		walk.behindSince = 0;
 		walk.errandSince = now;
+		if (!ride(hunter, npc))
+		{
+			walk.errandSince = 0;
+			walk.errandAfter = now + ERRAND_PAUSE;
+			say(hunter, owner, "NO_FARE", "тебе надо к NPC вашего общего квеста, а на гейткипера не хватает адены. Скажи, что съездишь, когда накопишь", NO_FARE_LINES);
+			return false;
+		}
 		say(hunter, owner, "ERRAND", "ты пропустил разговор с NPC на вашем общем квесте, сейчас сбегаешь к нему и вернёшься", ERRAND_LINES);
-		ride(hunter, npc);
 		return true;
 	}
 
@@ -538,17 +545,24 @@ public final class PhantomQuestTogether
 		return (hunter.calculateDistance2D(npc) < NEAR) && (Math.abs(hunter.getZ() - npc.getZ()) < LAYER);
 	}
 
-	/** К далёкому NPC — телепортом за плату, как все. */
-	private static void ride(Player hunter, Npc npc)
+	/**
+	 * К далёкому NPC — телепортом за плату, как все.
+	 * @return поехал; {@code false} — на билет не хватает
+	 */
+	private static boolean ride(Player hunter, Npc npc)
 	{
+		if (!PhantomHunterManager.payTrip(hunter, npc.getLocation()))
+		{
+			return false;
+		}
 		AutoPlayTaskManager.getInstance().stopAutoPlay(hunter);
 		hunter.setTarget(null);
 		if (hunter.isSitting())
 		{
 			hunter.standUp();
 		}
-		PhantomHunterManager.payTeleportFee(hunter);
 		hunter.teleToLocation(new Location(npc.getX() + Rnd.get(-80, 80), npc.getY() + Rnd.get(-80, 80), npc.getZ()), false);
+		return true;
 	}
 
 	/**
@@ -658,7 +672,12 @@ public final class PhantomQuestTogether
 		}
 		if (!close(hunter, npc))
 		{
-			ride(hunter, npc);
+			if (!ride(hunter, npc))
+			{
+				walk.errandSince = 0;
+				walk.aloneAt = now + ERRAND_PAUSE;
+				return Drive.NONE;
+			}
 			return Drive.LEADS;
 		}
 		visit(walk, hunter, null, quest, npc, now);

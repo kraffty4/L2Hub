@@ -31,6 +31,23 @@ public final class X10World
 		return false;
 	}
 
+	/** Голодные игры High Five (docs/PHANTOMS.md, 4.235). */
+	public static boolean hungry(Player player)
+	{
+		return false;
+	}
+
+	public static boolean forage(Player player)
+	{
+		return false;
+	}
+
+	/** Самопроверка {@code HuntersSelfTest = EVENTS}: ивенты есть только у High Five. */
+	public static void selfTest(java.util.List<Player> online)
+	{
+		java.util.logging.Logger.getLogger(X10World.class.getName()).info("SelfTest EVENTS: this chronicle has no such events.");
+	}
+
 	public static java.util.List<Player> pveAllies(Player player, int range)
 	{
 		return java.util.List.of();
@@ -44,6 +61,26 @@ public final class X10World
 	public static Creature pveTarget(Player player)
 	{
 		return null;
+	}
+
+	/** Засада на караван (docs/PHANTOMS.md, 4.241): мобы без опыта и дропа; где их нет — засады нет. */
+	public static java.util.List<Creature> ambush(int x, int y, int z, int level, int count)
+	{
+		return java.util.List.of();
+	}
+
+	public static void sic(Creature mob, Player prey)
+	{
+	}
+
+	public static void dismiss(Creature mob)
+	{
+	}
+
+	/** Адена с обычного моба этого уровня при рейтах мира. */
+	public static long mobAdena(int level)
+	{
+		return 0;
 	}
 
 	private X10World()

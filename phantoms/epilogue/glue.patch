@@ -741,7 +741,7 @@ index 71ea5ab7b3450b5752faa6f6e86da1f101a2f716..d7192921d1de821284f7e6447ca9ac4e
  		
 -		return looter != null ? looter : player;
 +		// L2Hub: лут, доставшийся фантому (сам подобрал или убил), уходит живому участнику рядом.
-+		return PhantomPartyRules.looter(this, looter != null ? looter : player, target);
++		return PhantomPartyRules.looter(this, looter != null ? looter : player, itemId, spoil, target);
  	}
  	
  	/**

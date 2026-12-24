@@ -64,6 +64,8 @@ public final class PhantomClanWars
 	private static final String TRUCE_VARIABLE = "L2HubClanTruce_";
 	/** Клан игрока: когда кончилась его последняя война с охотниками. */
 	private static final String PLAYER_TRUCE_VARIABLE = "L2HubClanPlayerTruce_";
+	/** Пара кланов: кто проиграл их прошлую войну. */
+	private static final String LOST_VARIABLE = "L2HubClanLost_";
 	private static final String[] SHOUTS =
 	{
 		"клан %1$s объявляет войну клану %2$s. встретим — ляжете",
@@ -311,7 +313,7 @@ public final class PhantomClanWars
 		final Map<Integer, List<Player>> online = new HashMap<>();
 		for (Clan clan : hunterClans())
 		{
-			if ((clan.getLevel() < PhantomHuntersConfig.HUNTER_CLAN_WAR_LEVEL) || (war(clan) != null))
+			if ((clan.getLevel() < PhantomHuntersConfig.HUNTER_CLAN_WAR_LEVEL) || (war(clan) != null) || PhantomClanFate.closing(clan))
 			{
 				continue;
 			}
@@ -336,9 +338,10 @@ public final class PhantomClanWars
 				}
 				final double ab = grudges(online.get(a.getId()), online.get(b.getId()));
 				final double ba = grudges(online.get(b.getId()), online.get(a.getId()));
-				if ((ab + ba) >= PhantomHuntersConfig.HUNTER_CLAN_WAR_GRUDGE)
+				final Candidate candidate = ab >= ba ? new Candidate(a, b, ab, ba) : new Candidate(b, a, ba, ab);
+				if ((ab + ba) >= patience(candidate.offended(), candidate.other()))
 				{
-					candidates.add(ab >= ba ? new Candidate(a, b, ab, ba) : new Candidate(b, a, ba, ab));
+					candidates.add(candidate);
 				}
 			}
 		}
@@ -367,7 +370,7 @@ public final class PhantomClanWars
 		final int test = PhantomHunterClans.getInstance().testClanId();
 		for (Clan clan : ClanTable.getInstance().getClans())
 		{
-			if ((clan.getId() == test) || (clan.getLevel() < PhantomHuntersConfig.HUNTER_CLAN_WAR_LEVEL) || (war(clan) != null))
+			if ((clan.getId() == test) || (clan.getLevel() < PhantomHuntersConfig.HUNTER_CLAN_WAR_LEVEL) || (war(clan) != null) || PhantomClanFate.closing(clan))
 			{
 				continue;
 			}
@@ -390,7 +393,7 @@ public final class PhantomClanWars
 					continue;
 				}
 				final double grudge = grudges(online.get(hunterClan.getId()), online.get(playerClan.getId()));
-				if ((grudge >= PhantomHuntersConfig.HUNTER_CLAN_WAR_GRUDGE) && ((best == null) || (grudge > best.grudge())))
+				if ((grudge >= patience(hunterClan, playerClan)) && ((best == null) || (grudge > best.grudge())))
 				{
 					best = new Candidate(hunterClan, playerClan, grudge, 0);
 				}
@@ -412,7 +415,7 @@ public final class PhantomClanWars
 		for (Clan hunterClan : hunterClans())
 		{
 			final Player leader = hunterLeader(hunterClan);
-			if ((leader == null) || (hunterClan.getLevel() < PhantomHuntersConfig.HUNTER_CLAN_WAR_LEVEL) || (war(hunterClan) != null))
+			if ((leader == null) || (hunterClan.getLevel() < PhantomHuntersConfig.HUNTER_CLAN_WAR_LEVEL) || (war(hunterClan) != null) || PhantomClanFate.closing(hunterClan))
 			{
 				continue;
 			}
@@ -428,10 +431,16 @@ public final class PhantomClanWars
 		}
 	}
 
+	/** Сколько обид стерпит этот клан от того: по нраву ({@link PhantomClanTemper}) и по тому, чем кончилась их прошлая война. */
+	static double patience(Clan offended, Clan other)
+	{
+		return PhantomClanTemper.patience(PhantomClanTemper.of(offended), PhantomHuntersConfig.HUNTER_CLAN_WAR_GRUDGE, GlobalVariablesManager.getInstance().getInt(variable(LOST_VARIABLE, offended.getId(), other.getId()), 0) == offended.getId());
+	}
+
 	/**
 	 * @return сумма обид охотников из {@code from} на всех из {@code to}
 	 */
-	private static double grudges(List<Player> from, List<Player> to)
+	static double grudges(List<Player> from, List<Player> to)
 	{
 		final PhantomRelations relations = PhantomRelations.getInstance();
 		double sum = 0;
@@ -489,7 +498,7 @@ public final class PhantomClanWars
 			}
 			return war;
 		}
-		LOGGER.info(getClass().getSimpleName() + ": clan " + offended.getName() + " (" + leader.getName() + ") declares war on " + (player ? "the player clan " : "") + other.getName() + (player ? String.format(Locale.ROOT, " — grudges %.1f (needs %d).", candidate.grudge(), PhantomHuntersConfig.HUNTER_CLAN_WAR_GRUDGE) : String.format(Locale.ROOT, " — grudges %.1f, back %.1f (needs %d together).", candidate.grudge(), candidate.back(), PhantomHuntersConfig.HUNTER_CLAN_WAR_GRUDGE)));
+		LOGGER.info(getClass().getSimpleName() + ": clan " + offended.getName() + " (" + leader.getName() + ") declares war on " + (player ? "the player clan " : "") + other.getName() + (player ? String.format(Locale.ROOT, " — grudges %.1f (needs %.0f).", candidate.grudge(), patience(offended, other)) : String.format(Locale.ROOT, " — grudges %.1f, back %.1f (needs %.0f together).", candidate.grudge(), candidate.back(), patience(offended, other))));
 		PhantomNews.post("clan_war", PhantomSpeech.format(player ? "Клан «%s» объявил войну клану игрока «%s»" : "Клан «%s» объявил войну клану «%s»", offended.getName(), other.getName()), leader.getName(), leader);
 		if (PhantomHunterManager.getInstance().getRealPlayers() > 0)
 		{
@@ -783,6 +792,14 @@ public final class PhantomClanWars
 
 		final int killsLow = war.killsLow.get();
 		final int killsHigh = war.killsHigh.get();
+		if (killsLow == killsHigh)
+		{
+			variables.remove(variable(LOST_VARIABLE, war.low, war.high));
+		}
+		else
+		{
+			variables.set(variable(LOST_VARIABLE, war.low, war.high), killsLow < killsHigh ? war.low : war.high);
+		}
 		final String result = killsLow == killsHigh ? PhantomSpeech.format("ничья, %s:%s", killsLow, killsHigh) : PhantomSpeech.format("победил «%s», %s:%s", killsLow > killsHigh ? war.lowName : war.highName, Math.max(killsLow, killsHigh), Math.min(killsLow, killsHigh));
 		LOGGER.info(getClass().getSimpleName() + ": war of " + war.lowName + " and " + war.highName + " is over (" + why + "): " + killsLow + ":" + killsHigh + ".");
 		final String title = war.playerClan == 0 ? PhantomSpeech.format("Война кланов «%s» и «%s»", war.lowName, war.highName) : PhantomSpeech.format("Война клана «%s» с кланом игрока «%s»", war.name(war.enemy(war.playerClan)), war.name(war.playerClan));
@@ -1136,6 +1153,7 @@ public final class PhantomClanWars
 				end(war, System.currentTimeMillis(), "самопроверка", "self-test");
 			}
 			GlobalVariablesManager.getInstance().remove(variable(TRUCE_VARIABLE, clanA.getId(), clanB.getId()));
+			GlobalVariablesManager.getInstance().remove(variable(LOST_VARIABLE, clanA.getId(), clanB.getId()));
 			GlobalVariablesManager.getInstance().remove(PLAYER_TRUCE_VARIABLE + clanA.getId());
 			GlobalVariablesManager.getInstance().remove(PLAYER_TRUCE_VARIABLE + clanB.getId());
 		}

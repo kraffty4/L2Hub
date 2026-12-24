@@ -1,0 +1,93 @@
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/ValidatePosition.java b/java/org/l2jmobius/gameserver/network/clientpackets/ValidatePosition.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/ValidatePosition.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/ValidatePosition.java
+@@ -20,28 +20,31 @@
+  */
+ package org.l2jmobius.gameserver.network.clientpackets;
+ 
+ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.gameserver.data.xml.DoorData;
+ import org.l2jmobius.gameserver.entity.Location;
+ import org.l2jmobius.gameserver.entity.World;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.zone.ZoneId;
+ import org.l2jmobius.gameserver.geoengine.GeoEngine;
+ import org.l2jmobius.gameserver.network.serverpackets.ValidateLocation;
+ 
+ public class ValidatePosition extends ClientPacket
+ {
++	/** Дальше этого координаты клиента не принимаются: запоздавший пакет или изменённый клиент не переносит персонажа. */
++	private static final int MAX_ACCEPTED_DRIFT = 600;
++	
+ 	private int _x;
+ 	private int _y;
+ 	private int _z;
+ 	private int _heading;
+ 	
+ 	@Override
+ 	protected void readImpl()
+ 	{
+ 		_x = readInt();
+ 		_y = readInt();
+ 		_z = readInt();
+ 		_heading = readInt();
+ 		readInt(); // vehicle id
+ 	}
+@@ -108,46 +111,54 @@
+ 			{
+ 				if ((Math.abs(dz) > 200) && (Math.abs(dz) < 1500) && (Math.abs(_z - player.getClientZ()) < 800))
+ 				{
+ 					player.setXYZ(realX, realY, _z);
+ 					realZ = _z;
+ 				}
+ 				else
+ 				{
+ 					player.sendPacket(new ValidateLocation(player));
+ 				}
+ 			}
+ 		}
+ 		
+ 		// Check out of sync.
+-		if (player.calculateDistance3D(_x, _y, _z) > player.getStat().getMoveSpeed())
++		final double moveSpeed = player.getStat().getMoveSpeed();
++		boolean rejected = false;
++		if (player.calculateDistance3D(_x, _y, _z) > moveSpeed)
+ 		{
+ 			if (player.isBlinkActive())
+ 			{
+ 				ThreadPool.schedule(() -> player.setBlinkActive(false), 100);
+ 			}
++			else if (Math.sqrt(diffSq) > Math.max(MAX_ACCEPTED_DRIFT, moveSpeed * 2))
++			{
++				rejected = true;
++				player.sendPacket(new ValidateLocation(player));
++			}
+ 			else
+ 			{
+-				player.setXYZ(_x, _y, realZ > _z ? GeoEngine.getInstance().getHeight(_x, _y, realZ) : _z);
++				// Принятая координата должна совпадать с началом следующего тика движения.
++				player.setSyncedXYZ(_x, _y, realZ > _z ? GeoEngine.getInstance().getHeight(_x, _y, realZ) : _z);
+ 			}
+ 		}
+ 		
+ 		player.setClientX(_x);
+ 		player.setClientY(_y);
+ 		player.setClientZ(_z);
+ 		player.setClientHeading(_heading); // No real need to validate heading.
+ 		
+ 		// Mobius: Check for possible door logout and move over exploit. Also checked at MoveToLocation.
+ 		if (!DoorData.getInstance().checkIfDoorsBetween(realX, realY, realZ, _x, _y, _z, player.getInstanceWorld(), false))
+ 		{
+ 			player.setLastServerPosition(realX, realY, realZ);
+ 		}
+ 		
+-		if (player.isCursorKeyMovement())
++		if (!rejected && player.isCursorKeyMovement())
+ 		{
+ 			// Use setSyncedXYZ so the active MoveData's xAccurate/yAccurate are updated alongside _location.
+ 			// Plain setXYZ would let the next MovementTaskManager tick snap the player back to the stale xAccurate / yAccurate that MovementTaskManager tracks independently of getX() / getY().
+ 			player.setSyncedXYZ(_x, _y, _z);
+ 			player.broadcastPacket(new ValidateLocation(player));
+ 		}
+ 	}
+ }

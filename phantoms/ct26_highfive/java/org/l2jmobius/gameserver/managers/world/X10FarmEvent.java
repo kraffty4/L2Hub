@@ -59,7 +59,7 @@ import org.l2jmobius.gameserver.entity.actor.enums.creature.Team;
 import org.l2jmobius.gameserver.network.serverpackets.ExShowScreenMessage;
 import org.l2jmobius.gameserver.managers.world.X10EventRules.Kind;
 
-/** Общий жизненный цикл трёх форматов x10: запись, копии, группы, активность, награды и возврат. */
+/** Общий жизненный цикл форматов x10: запись, копии, группы, активность, награды и возврат. Волны арены выживания — X10Survival, голодные игры — X10Hunger. */
 final class X10FarmEvent
 {
 	private static final Logger LOGGER = Logger.getLogger(X10FarmEvent.class.getName());
@@ -77,19 +77,19 @@ final class X10FarmEvent
 	private static final Map<Integer, PartyEntry> PARTY_QUEUE = new java.util.HashMap<>();
 	private static final String RETURN = "L2HubX10Return";
 	private static final Map<Integer, Player> QUEUE = new ConcurrentHashMap<>();
-	private static final Map<Integer, Member> MEMBERS = new ConcurrentHashMap<>();
-	private static final Map<Integer, Room> MOBS = new ConcurrentHashMap<>();
-	private static final Map<Integer, Double> HEALTH = new ConcurrentHashMap<>();
-	private static final List<Room> ROOMS = new ArrayList<>();
+	static final Map<Integer, Member> MEMBERS = new ConcurrentHashMap<>();
+	static final Map<Integer, Room> MOBS = new ConcurrentHashMap<>();
+	static final Map<Integer, Double> HEALTH = new ConcurrentHashMap<>();
+	static final List<Room> ROOMS = new ArrayList<>();
 	private static volatile long nextStart;
-	private static long started;
-	private static long sequence;
-	private static volatile boolean running;
+	static long started;
+	static long sequence;
+	static volatile boolean running;
 	private static long announced;
 	private static long warnedStart;
 	private static int warnedSeconds;
 	private static Kind nextKind;
-	private static Kind kind = Kind.FARM;
+	static volatile Kind kind = Kind.FARM;
 	private static X10EventSchedule schedule;
 	private static boolean testStart;
 	private static final String SCHEDULE = "L2HubX10EventSchedule";
@@ -101,10 +101,21 @@ final class X10FarmEvent
 			case FARM -> L2HubX10Config.FARM_EVENT;
 			case DEFENCE -> L2HubX10Config.DEFENCE_EVENT;
 			case HUNT -> L2HubX10Config.HUNT_EVENT;
+			case SURVIVAL -> L2HubX10Config.SURVIVAL_EVENT;
+			case HUNGER -> L2HubX10Config.HUNGER_EVENT;
 		};
 	}
 
-	private static long duration() { return options(kind).minutes() * 60000L; }
+	/** Общий выключатель очереди — у трёх форматов за коины. Арена выживания и голодные игры платят по цене обычных мобов, у них только свой. */
+	private static boolean on(Kind event)
+	{
+		return options(event).enabled() && ((event == Kind.SURVIVAL) || (event == Kind.HUNGER) || L2HubX10Config.EVENTS_ENABLED);
+	}
+
+	/** Забег по волнам: одна пати в копии, смерть — выбывание. */
+	static boolean waves(Kind event) { return (event == Kind.DEFENCE) || (event == Kind.SURVIVAL); }
+
+	static long duration() { return options(kind).minutes() * 60000L; }
 	private static long registration() { return L2HubX10Config.REGISTRATION * 60000L; }
 	private static void saveSchedule()
 	{
@@ -112,7 +123,7 @@ final class X10FarmEvent
 		X10World.saveClock();
 	}
 
-	private static final class Member
+	static final class Member
 	{
 		Player player;
 		final Room room;
@@ -130,6 +141,15 @@ final class X10FarmEvent
 		long nextSplash;
 		long nextScoreAt;
 		final Map<Integer, Set<Integer>> buffs = new java.util.HashMap<>();
+		/** Когда выбыл; 0 — ещё в деле. */
+		long outAt;
+		/** Арена выживания: заработано, в обычных мобах своего уровня; взятые усиления и то, что предложено сейчас. */
+		double earned;
+		final List<X10SurvivalRules.Boon> boons = new ArrayList<>();
+		List<X10SurvivalRules.Boon> offer = List.of();
+		/** Голодные игры: привычное оружие и автососки, которые вернуть. */
+		X10HungerRules.Slot favourite;
+		Set<Integer> shots = Set.of();
 
 		Member(Player player, Room room)
 		{
@@ -138,7 +158,7 @@ final class X10FarmEvent
 		}
 	}
 
-	private static final class Room
+	static final class Room
 	{
 		final Instance instance;
 		int level;
@@ -167,6 +187,15 @@ final class X10FarmEvent
 		boolean bossSpawned;
 		boolean bossKilled;
 		final Map<Integer, Herb> herbs = new LinkedHashMap<>();
+		/** Арена выживания: сколько народу вошло и сколько работы в волне, в обычных мобах. */
+		double waveWork;
+		int entered;
+		boolean choosing;
+		/** Голодные игры: вещи на земле, конец перемирия, следующая раздача, последняя названная ширина круга. */
+		final List<Item> loot = new ArrayList<>();
+		long peaceUntil;
+		long nextLoot;
+		int saidRadius;
 		volatile boolean closed;
 
 		Room(int level)
@@ -174,7 +203,7 @@ final class X10FarmEvent
 			this.level = level;
 			final X10FarmArenas.Arena arena = kind == Kind.FARM ? X10FarmArenas.choose(level) : null;
 			center = arena != null ? arena.center() : kind == Kind.DEFENCE ? (defenceGate == null ? GATES[0] : defenceGate).center() : CENTER;
-			city = kind == Kind.DEFENCE ? text((defenceGate == null ? GATES[0] : defenceGate).ru(), (defenceGate == null ? GATES[0] : defenceGate).en()) : arena != null ? text(arena.ru(), arena.en()) : "";
+			city = kind == Kind.DEFENCE ? text((defenceGate == null ? GATES[0] : defenceGate).ru(), (defenceGate == null ? GATES[0] : defenceGate).en()) : arena != null ? text(arena.ru(), arena.en()) : waves(kind) || (kind == Kind.HUNGER) ? text("Колизей", "Coliseum") : "";
 			nextGolden = System.currentTimeMillis() + goldenDelay();
 			instance = InstanceManager.getInstance().createDynamicInstance(0);
 			instance.setPvP(false);
@@ -207,7 +236,7 @@ final class X10FarmEvent
 		for (Kind event : Kind.values())
 		{
 			final var rule = options(event);
-			specs.put(event, new X10EventSchedule.Spec(L2HubX10Config.EVENTS_ENABLED && rule.enabled(), rule.intervalMinutes(), rule.firstDelayMinutes(), rule.minutes()));
+			specs.put(event, new X10EventSchedule.Spec(on(event), rule.intervalMinutes(), rule.firstDelayMinutes(), rule.minutes()));
 		}
 		schedule = new X10EventSchedule(specs, L2HubX10Config.START_GAP, L2HubX10Config.REGISTRATION, X10World.activeSeconds(), GlobalVariablesManager.getInstance().getString(SCHEDULE, ""));
 		saveSchedule();
@@ -246,7 +275,7 @@ final class X10FarmEvent
 		}
 		if (action.equals("test") && player.isGM())
 		{
-			if ((!L2HubX10Config.EVENTS_ENABLED || !options(requested).enabled())) { return text("Этот ивент выключен в настройках Хаба.", "This event is disabled in Hub settings."); }
+			if (!on(requested)) { return text("Этот ивент выключен в настройках Хаба.", "This event is disabled in Hub settings."); }
 			if (running) { return text("Сначала дождись конца текущего боя или отмени его.", "Wait for the current fight to finish or cancel it first."); }
 			if (!QUEUE.isEmpty() && nextKind != requested) { return text("Сначала отмени записи на другой формат.", "Cancel registrations for the other format first."); }
 			if (!running)
@@ -264,8 +293,9 @@ final class X10FarmEvent
 		}
 		if (action.equals("joinparty"))
 		{
-			if (!player.isInParty() || !player.getParty().isLeader(player)) { return text("Записать пати может её лидер.", "Only the party leader can sign up the party."); }
-			if (running || nextKind != requested || nextStart - System.currentTimeMillis() > registration() || !L2HubX10Config.EVENTS_ENABLED || !options(requested).enabled()) { return text("Запись на этот формат пока закрыта.", "Sign-up for this format is currently closed."); }
+			if (requested == Kind.HUNGER) { return text("На голодных играх каждый сам за себя: запись личная.", "The hunger games are free for all: sign up alone."); }
+			if (!speaksForParty(player)) { return text("Записать пати может её лидер.", "Only the party leader can sign up the party."); }
+			if (running || nextKind != requested || nextStart - System.currentTimeMillis() > registration() || !on(requested)) { return text("Запись на этот формат пока закрыта.", "Sign-up for this format is currently closed."); }
 			final List<Player> people = player.getParty().getMembers().stream().filter(p -> !PhantomManager.getInstance().isPhantom(p)).toList();
 			for (Player member : requested != Kind.HUNT ? player.getParty().getMembers() : people)
 			{
@@ -288,7 +318,7 @@ final class X10FarmEvent
 		{
 			return text("Неизвестное действие.", "Unknown action.");
 		}
-		if ((!L2HubX10Config.EVENTS_ENABLED || !options(requested).enabled())) { return text("Этот ивент выключен в настройках Хаба.", "This event is disabled in Hub settings."); }
+		if (!on(requested)) { return text("Этот ивент выключен в настройках Хаба.", "This event is disabled in Hub settings."); }
 		if (running || (nextKind != requested) || (nextStart - System.currentTimeMillis() > registration()))
 		{
 			final String early = text("Ещё рано: запись на «", "Too early: sign-up for ") + name(requested) + text("» откроется за ", " opens ") + L2HubX10Config.REGISTRATION + text(" мин до старта (", " min before the start (") + startTime(requested) + text("). Дождись объявления.", "). Wait for the announcement.");
@@ -308,6 +338,12 @@ final class X10FarmEvent
 		return text("Запись принята. На старте перенесёт на площадку события. ТП бесплатный.", "Signed up. You will be teleported to the event at the start. Teleport is free.");
 	}
 
+	/** Лидер, а если пачку ведёт пешка — любой живой в ней: пешка сама не запишет. */
+	private static boolean speaksForParty(Player player)
+	{
+		return player.isInParty() && (player.getParty().isLeader(player) || PhantomManager.getInstance().isPhantom(player.getParty().getLeader()));
+	}
+
 	// Допуск на ивент независим от строгих ограничений обычного телепорта.
 	static String entryError(Player player, Kind requested)
 	{
@@ -319,10 +355,12 @@ final class X10FarmEvent
 		if (player.isJailed()) { return text("персонаж в тюрьме", "you are jailed"); }
 		// isInSiege() ставит только вход в зону осады; участник идущей осады вне зоны виден по siegeState.
 		if (player.isInSiege() || (player.getSiegeState() != 0) || player.isInsideZone(org.l2jmobius.gameserver.entity.zone.ZoneId.SIEGE)) { return text("участие в осаде или зона осады", "siege participation or siege zone"); }
-		return "";
+		// Смерть снимает карму, а на ивенте она ничего не стоит: отмываться здесь нельзя.
+		if (((requested == Kind.HUNGER) || (requested == Kind.SURVIVAL)) && (PhantomCompat.karma(player) > 0)) { return text("с кармой нельзя", "not with karma"); }
+		return requested == Kind.HUNGER ? X10Hunger.entryError(player) : "";
 	}
 
-	private static void notice(Player player, String message)
+	static void notice(Player player, String message)
 	{
 		player.sendMessage(message);
 		player.sendPacket(new ExShowScreenMessage(message, ExShowScreenMessage.MIDDLE_CENTER, 8000, 0, false, false));
@@ -350,12 +388,14 @@ final class X10FarmEvent
 		testStart = false;
 	}
 
-	private static String name(Kind event)
+	static String name(Kind event)
 	{
 		return switch (event)
 		{
 			case DEFENCE -> text("Оборона — нашествие у ворот", "Defence — invasion at the gates");
 			case HUNT -> text("Охота на сильнейшего", "Hunt the strongest");
+			case SURVIVAL -> text("Арена выживания", "Survival arena");
+			case HUNGER -> text("Голодные игры", "Hunger games");
 			default -> text("Массовая охота", "Monster rush");
 		};
 	}
@@ -366,9 +406,9 @@ final class X10FarmEvent
 		for (Kind event : Kind.values())
 		{
 			final String command = prefix + " " + event.name().toLowerCase(java.util.Locale.ROOT);
-			final boolean open = L2HubX10Config.EVENTS_ENABLED && options(event).enabled() && !running && nextKind == event && nextStart - System.currentTimeMillis() <= registration();
+			final boolean open = on(event) && !running && nextKind == event && nextStart - System.currentTimeMillis() <= registration();
 			out.append("<table width=520 cellpadding=4><tr><td width=350><font color=\"LEVEL\">").append(name(event)).append("</font><br1>")
-				.append(text("Старт ", "Starts ")).append(startTime(event)).append(" · ").append(options(event).minutes()).append(text(" мин · ", " min · ")).append(event == Kind.DEFENCE ? L2HubX10Config.DEFENCE_WAVE_COINS : options(event).coins()).append(event == Kind.DEFENCE ? text("+ коинов за волну", "+ coins per wave") : text(" коинов", " coins")).append("<br1>")
+				.append(text("Старт ", "Starts ")).append(startTime(event)).append(" · ").append(options(event).minutes()).append(text(" мин · ", " min · ")).append(event == Kind.SURVIVAL ? text("адена и опыт за волны", "adena and experience per wave") : event == Kind.HUNGER ? text("адена и опыт за время и место", "adena and experience for time and place") : event == Kind.DEFENCE ? L2HubX10Config.DEFENCE_WAVE_COINS + text("+ коинов за волну", "+ coins per wave") : options(event).coins() + text(" коинов", " coins")).append("<br1>")
 				.append(open ? text("ЗАПИСЬ ОТКРЫТА — ТП при старте", "SIGN-UP OPEN — teleport at start") : running && kind == event ? text("Сейчас идёт бой", "Fight in progress") : text("Запись за ", "Sign-up opens ") + L2HubX10Config.REGISTRATION + text(" мин до старта", " min before start"))
 				.append("</td><td width=150 valign=top>").append(QUEUE.containsKey(player.getObjectId()) && nextKind == event ? X10Text.button(text("Отменить запись", "Cancel sign-up"), command + " cancel", 140) : X10Text.button(text("Записаться", "Sign up"), command + " join", 140)).append("<br1>").append(X10Text.button(text("Подробнее", "Details"), command, 140)).append("</td></tr></table><br>");
 		}
@@ -393,6 +433,8 @@ final class X10FarmEvent
 			out.append(text("Первая волна: средний уровень пати минус ", "First wave: average party level minus ")).append(L2HubX10Config.DEFENCE_LEVEL_OFFSET).append(text("; шаг уровня ", "; level step ")).append(L2HubX10Config.DEFENCE_LEVEL_STEP).append(text(" (предел 85). Каждая пятая — мини-босс. Следующая волна после полной зачистки; возможны элита, стрелки/маги, быстрые или двойные коины. Умер — выбыл до конца забега. Вайп завершает только вашу копию и возвращает всех вместе.", " (cap 85). Every fifth wave has a mini-boss. Clear a wave to advance; elite, ranged, fast or double-coin modifiers may appear. Death eliminates you until the run ends. A wipe ends only your instance and returns everyone together.")).append("<br1>");
 			out.append(text("Коины за первую волну: ", "First wave coins: ")).append(L2HubX10Config.DEFENCE_WAVE_COINS).append(text("; прибавка за следующую: ", "; increase per wave: ")).append(L2HubX10Config.DEFENCE_COIN_GROWTH).append(text(". Заработанное до смерти сохраняется; начисление при общем возврате. Жетон стиля — за завершение всех волн или лимита времени с пройденной волной.", ". Earnings before death are kept and paid on the group's return. Style reward requires clearing all waves or reaching the time limit with a cleared wave.")).append("<br1>");
 		}
+		else if (requested == Kind.SURVIVAL) { out.append(X10Survival.rules(player)); }
+		else if (requested == Kind.HUNGER) { out.append(X10Hunger.rules(player)); }
 		else
 		{
 			out.append(text("Цель — самый сильный свободный охотник-бот. На время боя его HP умножается на ", "The target is the strongest available hunter bot. Its HP multiplier during this fight is ")).append(L2HubX10Config.HUNT_HP).append(text(". Преследователи на одной стороне, можно играть в пати и помогать саппортом. Бой заканчивается по таймеру либо после смерти цели.", ". Pursuers share a side and may group up or play support. The fight ends when time runs out or the target dies.")).append("<br1>");
@@ -403,16 +445,18 @@ final class X10FarmEvent
 				out.append(text("Цель: ", "Target: ")).append(X10Text.escape(target.getName())).append(" (Lv ").append(target.getLevel()).append("). HP: ").append(Math.round(target.getCurrentHp() * 100.0 / Math.max(1, target.getMaxHp()))).append("%<br1>");
 			}
 		}
-		out.append(text("Длительность, мин: ", "Duration, min: ")).append(rules.minutes()).append(text(". Базовые монеты: ", ". Base coins: ")).append(rules.coins()).append(text(". Жетоны стиля за полный бой: ", ". Style Tokens for a full fight: ")).append(rules.style()).append(".<br1>");
-		if (requested != Kind.DEFENCE) { out.append(text("Полезная активность минимум в ", "Useful activity during at least ")).append(L2HubX10Config.ACTIVITY).append(text("% прошедшего боя. Учитываются урон, полезное лечение и бафы. Обычного опыта и дропа нет; ТП при старте бесплатный, после боя вернёшься обратно.", "% of the elapsed fight. Damage, useful healing and buffs count. No ordinary XP or loot; free teleport at the start and return afterwards.")).append("<br1>"); }
+		final boolean coins = (requested != Kind.SURVIVAL) && (requested != Kind.HUNGER);
+		if (!coins) { out.append(text("Длительность, мин: ", "Duration, min: ")).append(rules.minutes()).append(text(". Обычного дропа нет; ТП при старте бесплатный, после боя вернёшься на прежнее место.", ". No ordinary loot; free teleport at the start and back to where you were afterwards.")).append("<br1>"); }
+		else { out.append(text("Длительность, мин: ", "Duration, min: ")).append(rules.minutes()).append(text(". Базовые монеты: ", ". Base coins: ")).append(rules.coins()).append(text(". Жетоны стиля за полный бой: ", ". Style Tokens for a full fight: ")).append(rules.style()).append(".<br1>"); }
+		if (coins && (requested != Kind.DEFENCE)) { out.append(text("Полезная активность минимум в ", "Useful activity during at least ")).append(L2HubX10Config.ACTIVITY).append(text("% прошедшего боя. Учитываются урон, полезное лечение и бафы. Обычного опыта и дропа нет; ТП при старте бесплатный, после боя вернёшься обратно.", "% of the elapsed fight. Damage, useful healing and buffs count. No ordinary XP or loot; free teleport at the start and return afterwards.")).append("<br1>"); }
 		out.append(text("Период формата, мин: ", "Format interval, min: ")).append(rules.intervalMinutes()).append(text(". Минимум между стартами всех ивентов, мин: ", ". Minimum gap between all event starts, min: ")).append(L2HubX10Config.START_GAP).append(text(". Запись открывается за ", ". Sign-up opens ")).append(L2HubX10Config.REGISTRATION).append(text(" мин. При совпадении сроков события идут по очереди.", " min before the start. Coinciding events are queued.")).append("<br1>");
 		out.append(text("Ближайший старт: ", "Next start: ")).append(startTime(requested)).append("<br1>");
 		if (running && kind == requested) { out.append(text("Сейчас идёт бой.", "Fight in progress.")).append("<br1>"); }
 		else if (nextKind == requested) { out.append(text("Записано на ближайшее событие: ", "Signed up for the next event: ")).append(QUEUE.size()).append("<br1>"); }
 		if (QUEUE.containsKey(player.getObjectId())) { out.append(X10Text.button(text("Отменить", "Cancel"), command + " cancel", 130)); }
-		else if (L2HubX10Config.EVENTS_ENABLED && rules.enabled() && !running && nextKind == requested && nextStart - System.currentTimeMillis() <= registration()) { out.append(X10Text.button(text("Записаться / ТП", "Sign up / teleport"), command + " join", 170)); }
+		else if (on(requested) && !running && nextKind == requested && nextStart - System.currentTimeMillis() <= registration()) { out.append(X10Text.button(text("Записаться / ТП", "Sign up / teleport"), command + " join", 170)); }
 		else if (!running) { out.append(X10Text.button(text("Записаться", "Sign up"), command + " join", 170)).append("<br1><font color=\"AFAFAF\">").append(text("Запись откроется за ", "Sign-up opens ")).append(L2HubX10Config.REGISTRATION).append(text(" мин до старта.", " min before the start.")).append("</font><br1>"); }
-		if (player.isInParty() && player.getParty().isLeader(player) && !running && nextKind == requested && nextStart - System.currentTimeMillis() <= registration()) { out.append("<br1>").append(X10Text.button(text("Записать пати", "Sign up party"), command + " joinparty", 170)); }
+		if ((requested != Kind.HUNGER) && speaksForParty(player) && !running && nextKind == requested && nextStart - System.currentTimeMillis() <= registration()) { out.append("<br1>").append(X10Text.button(text("Записать пати", "Sign up party"), command + " joinparty", 170)); }
 		final Member participant = MEMBERS.get(player.getObjectId());
 		if (running && kind == requested && participant != null)
 		{
@@ -427,7 +471,7 @@ final class X10FarmEvent
 		}
 		if (player.isGM())
 		{
-			if (L2HubX10Config.EVENTS_ENABLED && rules.enabled()) { out.append("<br1>").append(X10Text.button(text("GM: тест", "GM: test"), command + " test", 120)); }
+			if (on(requested)) { out.append("<br1>").append(X10Text.button(text("GM: тест", "GM: test"), command + " test", 120)); }
 			out.append(X10Text.button(text("GM: отменить", "GM: cancel"), command + " stop", 120));
 		}
 		return out.toString();
@@ -435,7 +479,7 @@ final class X10FarmEvent
 
 	private static String startTime(Kind requested)
 	{
-		if ((!L2HubX10Config.EVENTS_ENABLED || !options(requested).enabled())) { return text("выключен", "disabled"); }
+		if (!on(requested)) { return text("выключен", "disabled"); }
 		final long seconds = X10World.activeSeconds();
 		final X10EventSchedule forecast = testStart ? schedule.afterTest(nextKind, seconds + Math.max(0, (nextStart - System.currentTimeMillis() + 999) / 1000)) : schedule;
 		final long planned = forecast.nextFor(requested, seconds);
@@ -499,9 +543,9 @@ final class X10FarmEvent
 			return;
 		}
 		if (kind == Kind.FARM) { for (Room room : ROOMS) { farmTick(room, now); } }
-		if (kind == Kind.DEFENCE)
+		if (waves(kind) || (kind == Kind.HUNGER))
 		{
-			for (Room room : ROOMS) { if (!room.closed) { defenceTick(room, now); } }
+			for (Room room : ROOMS) { if (!room.closed) { if (kind == Kind.DEFENCE) { defenceTick(room, now); } else if (kind == Kind.SURVIVAL) { X10Survival.tick(room, now); } else { X10Hunger.tick(room, now); } } }
 			if (ROOMS.stream().allMatch(room -> room.closed)) { finish(true); return; }
 		}
 		if (kind == Kind.HUNT)
@@ -533,7 +577,7 @@ final class X10FarmEvent
 				player.teleToLocation(member.room.center, member.room.instance.getId(), 80);
 				continue;
 			}
-			if (kind == Kind.DEFENCE && member.eliminated) { continue; }
+			if (((waves(kind) || (kind == Kind.HUNGER)) && member.eliminated) || (kind == Kind.HUNGER)) { continue; }
 			if (player.isDead())
 			{
 				clearBoosts(member);
@@ -566,7 +610,7 @@ final class X10FarmEvent
 			if (kind != Kind.FARM && now / 15000 != (now - 1000) / 15000)
 			{
 				player.sendPacket(new ExShowScreenMessage(name(kind) + ": " + timeLeft(duration() - (now - started)) + text(" мин. Убийств: ", " min. Kills: ") + member.score.kills + text(". Урон: ", ". Damage: ") + Math.round(member.score.damage)
-					+ (kind == Kind.DEFENCE ? text(". Волн: ", ". Waves: ") + member.completedWaves + text(". Коины: ", ". Coins: ") + member.waveCoins : "") + "\n" + leaders(member.room), ExShowScreenMessage.TOP_RIGHT, 15000, 1, false, false));
+					+ (waves(kind) ? text(". Волн: ", ". Waves: ") + member.completedWaves : "") + (kind == Kind.DEFENCE ? text(". Коины: ", ". Coins: ") + member.waveCoins : "") + "\n" + leaders(member.room), ExShowScreenMessage.TOP_RIGHT, 15000, 1, false, false));
 			}
 		}
 	}
@@ -649,7 +693,14 @@ final class X10FarmEvent
 			for (Member member : room.players) { member.squad = member.player.isInParty() ? member.player.getParty().getMembers().stream().mapToInt(Player::getObjectId).min().orElse(member.player.getObjectId()) : member.player.getObjectId(); }
 			return;
 		}
-		if (kind == Kind.DEFENCE)
+		if (kind == Kind.HUNGER)
+		{
+			PARTY_QUEUE.clear();
+			X10Hunger.begin(humans);
+			if (ROOMS.isEmpty()) { running = false; }
+			return;
+		}
+		if (waves(kind))
 		{
 			beginDefence(humans);
 			PARTY_QUEUE.clear();
@@ -735,7 +786,7 @@ final class X10FarmEvent
 		}
 	}
 
-	private static boolean availableHunter(Player player)
+	static boolean availableHunter(Player player)
 	{
 		// Обычную охоту бот вправе прервать ради ивента; занятые рейдом,
 		// осадой, олимпиадой, чужой пати или PvP не забираются. isHunting также
@@ -747,12 +798,16 @@ final class X10FarmEvent
 			&& (PhantomRaid.getInstance().raidOf(player) == null) && (!(player.getTarget() instanceof Attackable target) || !target.isRaid());
 	}
 
-	private static void enter(Player player, Room room)
+	private static void enter(Player player, Room room) { enter(player, room, room.center); }
+
+	static void enter(Player player, Room room, Location arrival)
 	{
 		final int pvpFlag = player.getPvpFlag();
 		final int karma = PhantomCompat.karma(player);
+		// Снимок бафов и вещей — раньше места возврата: без него возврата не бывает.
+		X10Keep.take(player, kind == Kind.HUNGER);
 		player.getVariables().set(RETURN, player.getX() + "," + player.getY() + "," + player.getZ());
-		player.getVariables().storeMe();
+		player.getVariables().saveNow();
 		final Member member = new Member(player, room);
 		MEMBERS.put(player.getObjectId(), member);
 		room.players.add(member);
@@ -777,7 +832,7 @@ final class X10FarmEvent
 		player.setOnEvent(true);
 		player.setTeam(Team.BLUE);
 		if (player.hasSummon()) { player.getSummon().setTeam(Team.BLUE); }
-		player.teleToLocation(room.center, room.instance.getId(), 100);
+		player.teleToLocation(arrival, room.instance.getId(), arrival == room.center ? 100 : 0);
 		// Выход из FlagPvPZone сам сбрасывает флаг: вход на ивент не должен его отмывать.
 		if (player.getPvpFlag() != pvpFlag) { player.updatePvPFlag(pvpFlag); }
 		if (PhantomCompat.karma(player) != karma) { player.setKarma(karma); }
@@ -791,7 +846,7 @@ final class X10FarmEvent
 			final PhantomTemplate template = PhantomData.getInstance().getTemplate(player.getName());
 			return template != null && (template.getRole() == PhantomTemplate.Role.HEALER || template.getRole() == PhantomTemplate.Role.BUFFER) ? 0 : 1;
 		})).toList();
-		if (kind == Kind.DEFENCE)
+		if (waves(kind))
 		{
 			// Один саппорт каждого вида, затем бойцы; не заполняем все места хилерами.
 			for (PhantomTemplate.Role role : new PhantomTemplate.Role[] {PhantomTemplate.Role.HEALER, PhantomTemplate.Role.BUFFER, PhantomTemplate.Role.TANK})
@@ -827,15 +882,7 @@ final class X10FarmEvent
 
 	private static void beginDefence(List<Player> humans) throws Exception
 	{
-		final List<Gate> gates = new ArrayList<>();
-		if (L2HubX10Config.DEFENCE_GIRAN) { gates.add(GATES[0]); }
-		if (L2HubX10Config.DEFENCE_ADEN) { gates.add(GATES[1]); }
-		if (L2HubX10Config.DEFENCE_DION) { gates.add(GATES[2]); }
-		if (gates.isEmpty()) { gates.add(GATES[0]); }
-		final long gateSequence = Math.max(0, GlobalVariablesManager.getInstance().getLong("L2HubX10DefenceGate", 0));
-		defenceGate = gates.get((int) (gateSequence % gates.size()));
-		GlobalVariablesManager.getInstance().set("L2HubX10DefenceGate", gateSequence + 1);
-		GlobalVariablesManager.getInstance().storeMe();
+		if (kind == Kind.DEFENCE) { nextGate(); }
 		final Set<Integer> selected = new HashSet<>();
 		final List<Player> singles = new ArrayList<>();
 		for (Player player : humans)
@@ -846,11 +893,11 @@ final class X10FarmEvent
 			{
 				entry.players().forEach(ally -> selected.add(ally.getObjectId()));
 				final boolean valid = entry.players().stream().allMatch(ally -> ally.isOnline() && ally.getParty() == entry.party()
-					&& ally.getParty().getMemberCount() == entry.players().size() && entryError(ally, Kind.DEFENCE).isEmpty()
+					&& ally.getParty().getMemberCount() == entry.players().size() && entryError(ally, kind).isEmpty()
 					&& (humans.contains(ally) || PhantomManager.getInstance().isPhantom(ally)));
 				if (!valid)
 				{
-					entry.players().forEach(ally -> { if (ally.isOnline()) { notice(ally, text("Оборона: пати изменилась или участник недоступен. Запишитесь снова вместе.", "Defence: the party changed or a member is unavailable. Sign up together again.")); } });
+					entry.players().forEach(ally -> { if (ally.isOnline()) { notice(ally, name(kind) + text(": пати изменилась или участник недоступен. Запишитесь снова вместе.", ": the party changed or a member is unavailable. Sign up together again.")); } });
 					continue;
 				}
 				defenceRoom(entry.players(), true);
@@ -873,6 +920,19 @@ final class X10FarmEvent
 		}
 	}
 
+	private static void nextGate()
+	{
+		final List<Gate> gates = new ArrayList<>();
+		if (L2HubX10Config.DEFENCE_GIRAN) { gates.add(GATES[0]); }
+		if (L2HubX10Config.DEFENCE_ADEN) { gates.add(GATES[1]); }
+		if (L2HubX10Config.DEFENCE_DION) { gates.add(GATES[2]); }
+		if (gates.isEmpty()) { gates.add(GATES[0]); }
+		final long gateSequence = Math.max(0, GlobalVariablesManager.getInstance().getLong("L2HubX10DefenceGate", 0));
+		defenceGate = gates.get((int) (gateSequence % gates.size()));
+		GlobalVariablesManager.getInstance().set("L2HubX10DefenceGate", gateSequence + 1);
+		GlobalVariablesManager.getInstance().storeMe();
+	}
+
 	private static void defenceRoom(List<Player> players, boolean partyEntry) throws Exception
 	{
 		final int level = (int) Math.round(players.stream().mapToInt(Player::getLevel).average().orElse(1));
@@ -883,7 +943,9 @@ final class X10FarmEvent
 		fillHunters(room, 9);
 		room.level = (int) Math.round(room.players.stream().mapToInt(member -> member.player.getLevel()).average().orElse(level));
 		groups(room);
-		prepareWave(room, started);
+		room.entered = room.players.size();
+		if (kind == Kind.SURVIVAL) { X10Survival.prepare(room, started); }
+		else { prepareWave(room, started); }
 	}
 
 	private static void prepareWave(Room room, long now)
@@ -908,36 +970,25 @@ final class X10FarmEvent
 		}
 	}
 
-	private static void eliminate(Member member)
+	static void eliminate(Member member)
 	{
 		if (member.eliminated) { return; }
 		member.eliminated = true;
+		member.outAt = System.currentTimeMillis();
 		member.player.abortAttack(); member.player.abortCast(); member.player.setTarget(null);
 		if (member.player.hasSummon()) { member.player.getSummon().abortAttack(); member.player.getSummon().abortCast(); member.player.getSummon().setTarget(null); }
-		if (member.player.isOnline()) { notice(member.player, text("Ты выбыл. Жди окончания забега пати. Сохранено коинов: ", "Eliminated. Wait for your party's run to end. Coins kept: ") + member.waveCoins); }
+		if (member.player.isOnline()) { notice(member.player, kind == Kind.SURVIVAL ? text("Ты выбыл. Жди окончания забега пати. Заработанное за волны твоё.", "Eliminated. Wait for your party's run to end. What you earned is yours.") : text("Ты выбыл. Жди окончания забега пати. Сохранено коинов: ", "Eliminated. Wait for your party's run to end. Coins kept: ") + member.waveCoins); }
 	}
 
 	static boolean eliminated(Player player)
 	{
 		final Member member = player == null ? null : MEMBERS.get(player.getObjectId());
-		return running && kind == Kind.DEFENCE && member != null && !member.room.closed && (member.eliminated || player.isDead());
+		return running && (waves(kind) || (kind == Kind.HUNGER)) && member != null && !member.room.closed && (member.eliminated || player.isDead());
 	}
 
 	private static void defenceTick(Room room, long now) throws Exception
 	{
-		for (Member member : room.players)
-		{
-			if (member.player.isDead()) { eliminate(member); }
-			if (!member.player.isOnline())
-			{
-				if (member.missingSince == 0) { member.missingSince = now; }
-				if (now - member.missingSince >= 30000) { eliminate(member); }
-			}
-			else { member.missingSince = 0; }
-		}
-		// Награду получают только люди, а выбывший больше не копит волны: когда выбыли все люди, держать копию ради ботов незачем
-		// (иначе человек лежит трупом до гибели последнего бота или до таймера — воскрешение выбывшего закрывает 0413).
-		if (room.players.stream().allMatch(member -> member.eliminated || PhantomManager.getInstance().isPhantom(member.player))) { finishDefenceRoom(room, true, false); return; }
+		if (dropOuts(room, now)) { finishDefenceRoom(room, true, false); return; }
 		if (!room.waveSpawned && now >= room.nextWave)
 		{
 			final int count = Math.min(L2HubX10Config.DEFENCE_MAX_MOBS, X10EventRules.waveSize(room.wave - 1, room.players.size(), L2HubX10Config.DEFENCE_FIRST_WAVE, L2HubX10Config.DEFENCE_WAVE_GROWTH, L2HubX10Config.DEFENCE_WAVE_CAP));
@@ -956,7 +1007,30 @@ final class X10FarmEvent
 			if (room.wave >= L2HubX10Config.DEFENCE_WAVES) { finishDefenceRoom(room, true, true); return; }
 			prepareWave(room, now);
 		}
-		// Враги наступают на живых участников только своей копии, включая дальний бой.
+		advance(room);
+	}
+
+	/** Мёртвые и пропавшие выбывают. @return живых людей в забеге не осталось */
+	static boolean dropOuts(Room room, long now)
+	{
+		for (Member member : room.players)
+		{
+			if (member.player.isDead()) { eliminate(member); }
+			if (!member.player.isOnline())
+			{
+				if (member.missingSince == 0) { member.missingSince = now; }
+				if (now - member.missingSince >= 30000) { eliminate(member); }
+			}
+			else { member.missingSince = 0; }
+		}
+		// Награду получают только люди, а выбывший больше не копит волны: когда выбыли все люди, держать копию ради ботов незачем
+		// (иначе человек лежит трупом до гибели последнего бота или до таймера — воскрешение выбывшего закрывает 0413).
+		return room.players.stream().allMatch(member -> member.eliminated || PhantomManager.getInstance().isPhantom(member.player));
+	}
+
+	/** Враги наступают на живых участников только своей копии, включая дальний бой. */
+	static void advance(Room room)
+	{
 		for (var entry : MOBS.entrySet())
 		{
 			if (entry.getValue() != room || !(World.findObject(entry.getKey()) instanceof Attackable npc) || npc.isAlikeDead()) { continue; }
@@ -997,7 +1071,7 @@ final class X10FarmEvent
 	{
 		if (kind == Kind.FARM) { farmGroups(room); return; }
 		Player leader = room.players.stream().map(member -> member.player).filter(player -> player.isInParty() && player.getParty().getMemberCount() < 9
-			&& (kind != Kind.DEFENCE || room.partyEntry)
+			&& (!waves(kind) || room.partyEntry)
 			&& (kind != Kind.FARM || room.players.stream().filter(m -> m.player.getParty() == player.getParty()).count() == player.getParty().getMemberCount())
 			&& player.getParty().getMembers().stream().allMatch(ally -> MEMBERS.containsKey(ally.getObjectId()) && MEMBERS.get(ally.getObjectId()).room == room)).findFirst().orElse(null);
 		for (Member member : room.players)
@@ -1239,6 +1313,30 @@ final class X10FarmEvent
 		return pickupHerbLocked(player, item);
 	}
 
+	/** По номеру, а не по объекту: переподключившийся ещё не заменён в списке, но свои вещи ему уже нельзя. */
+	static boolean hungry(Player player)
+	{
+		final Member member = player == null ? null : MEMBERS.get(player.getObjectId());
+		return running && (kind == Kind.HUNGER) && (member != null) && !member.room.closed;
+	}
+
+	/** Голодные игры: вещь арены. Обычный подбор дальше проверки номера не идёт. */
+	static boolean pickupLoot(Player player, Item item)
+	{
+		return X10HungerRules.isEventItem(item.getId()) && pickupLootLocked(player, item);
+	}
+
+	private static synchronized boolean pickupLootLocked(Player player, Item item) { return X10Hunger.pickup(player, item); }
+
+	static synchronized boolean forage(Player player) { return contains(player) && kind == Kind.HUNGER && X10Hunger.act(player); }
+
+	/** Выбор усиления на арене выживания. */
+	static synchronized String boon(Player player, String params)
+	{
+		final Member member = MEMBERS.get(player.getObjectId());
+		return running && kind == Kind.SURVIVAL && member != null ? X10Survival.choose(member, params) : text("Усиления выбирают на арене выживания.", "Boons are picked in the survival arena.");
+	}
+
 	private static synchronized boolean pickupHerbLocked(Player player, Item item)
 	{
 		for (Room room : ROOMS)
@@ -1426,7 +1524,8 @@ final class X10FarmEvent
 			if (member != null) { clearBoosts(member); }
 			return;
 		}
-		if (kind == Kind.DEFENCE)
+		if (kind == Kind.HUNGER) { X10Hunger.died(MEMBERS.get(event.getTarget().getObjectId()), owner(event.getAttacker())); return; }
+		if (waves(kind))
 		{
 			final Member member = MEMBERS.get(event.getTarget().getObjectId());
 			if (member != null && event.getTarget().getInstanceId() == member.room.instance.getId()) { eliminate(member); }
@@ -1477,7 +1576,7 @@ final class X10FarmEvent
 			member.score.lastCombat = System.currentTimeMillis();
 			member.score.active(System.currentTimeMillis() - started);
 		}
-		if (kind == Kind.DEFENCE) { return; }
+		if (waves(kind)) { return; }
 		if (kind == Kind.FARM)
 		{
 			if (mob.getObjectId() == room.goldenId)
@@ -1522,7 +1621,7 @@ final class X10FarmEvent
 		if (!contains(player) || eliminated(player)) { return List.of(); }
 		final Member member = MEMBERS.get(player.getObjectId());
 		return member.room.players.stream().filter(other -> contains(other.player) && !eliminated(other.player) && other.player.getInstanceId() == member.room.instance.getId()
-			&& (kind != Kind.HUNT || (other == member.room.quarry) == (member == member.room.quarry)))
+			&& (kind != Kind.HUNT || (other == member.room.quarry) == (member == member.room.quarry)) && (kind != Kind.HUNGER || other == member))
 			.map(other -> other.player).filter(ally -> ally.isOnline() && !ally.isTeleporting()
 				&& player.getInstanceId() == member.room.instance.getId() && player.calculateDistance3D(ally) <= range).toList();
 	}
@@ -1539,6 +1638,7 @@ final class X10FarmEvent
 				&& contains(other.player) && other.player.isOnline() && !other.player.isTeleporting()
 				&& (member == member.room.quarry) != (other == member.room.quarry);
 		}
+		if (kind == Kind.HUNGER) { return X10Hunger.enemies(member, MEMBERS.get(target.getObjectId())); }
 		return target instanceof Attackable npc && MOBS.get(npc.getObjectId()) == member.room
 			&& npc.getVariables().getBoolean("L2HubX10Event", false);
 	}
@@ -1567,6 +1667,7 @@ final class X10FarmEvent
 			}
 			return nearest;
 		}
+		if (kind == Kind.HUNGER) { return member.room.players.stream().filter(other -> enemy(player, other.player)).map(other -> other.player).min(Comparator.comparingDouble(player::calculateDistance3D)).orElse(null); }
 		if (kind == Kind.FARM)
 		{
 			for (int id : new int[] {member.room.goldenId, member.room.bossId})
@@ -1614,10 +1715,12 @@ final class X10FarmEvent
 				member.player.removeStatsOwner(member.room);
 				member.player = player;
 				player.setOnEvent(true);
-				player.setTeam(member == member.room.quarry ? Team.RED : Team.BLUE);
+				player.setTeam(kind == Kind.HUNGER ? Team.NONE : member == member.room.quarry ? Team.RED : Team.BLUE);
 				member.room.instance.addPlayer(player.getObjectId());
 				player.teleToLocation(member.room.center, member.room.instance.getId(), 100);
 				if (member == member.room.quarry) { boostQuarry(member.room); }
+				if (kind == Kind.SURVIVAL) { X10Survival.boost(member); }
+				if (kind == Kind.HUNGER) { X10Hunger.rejoin(member); }
 				if (member.eliminated && !player.isDead()) { player.doDie(null); }
 				if (member.joinedByEvent)
 				{
@@ -1633,6 +1736,7 @@ final class X10FarmEvent
 			{
 				final String[] xyz = saved.split(",");
 				player.setOnEvent(false);
+				player.setOnSoloEvent(false);
 				player.setRegisteredOnEvent(false);
 				player.setTeam(Team.NONE);
 				if (player.hasSummon()) { player.getSummon().setTeam(Team.NONE); }
@@ -1651,7 +1755,9 @@ final class X10FarmEvent
 				LOGGER.log(Level.WARNING, "X10 return failed for " + player.getObjectId(), e);
 			}
 		}
-		if (credit) { retryReward(player); }
+		// После любого ивента, и после TvT, Deathmatch и CtF; на самой арене снимок ждёт.
+		if (!player.isOnEvent()) { X10Keep.giveBack(player); }
+		if (credit) { retryReward(player); X10EventPay.retry(player); }
 	}
 
 	private static void retryReward(Player player)
@@ -1675,7 +1781,7 @@ final class X10FarmEvent
 		X10Contracts.refreshDailyCount(player);
 	}
 
-	private static void finishDefenceRoom(Room room, boolean rewards, boolean completed)
+	static void finishDefenceRoom(Room room, boolean rewards, boolean completed)
 	{
 		if (room.closed) { return; }
 		room.closed = true;
@@ -1697,6 +1803,7 @@ final class X10FarmEvent
 			try
 			{
 				player.abortAttack(); player.abortCast(); player.setTarget(null);
+				if (kind == Kind.SURVIVAL) { X10Survival.settle(member, rewards); continue; }
 				final long coins = rewards ? member.waveCoins : 0;
 				final int style = rewards && completed && !member.eliminated && !player.isDead() && member.completedWaves > 0 ? options(Kind.DEFENCE).style() : 0;
 				if (rewards && !PhantomManager.getInstance().isPhantom(player) && (coins > 0 || style > 0))
@@ -1742,9 +1849,9 @@ final class X10FarmEvent
 			if (schedule != null) { scheduleNext(); }
 			return;
 		}
-		if (kind == Kind.DEFENCE)
+		if (waves(kind) || (kind == Kind.HUNGER))
 		{
-			for (Room room : ROOMS) { finishDefenceRoom(room, rewards, rewards); }
+			for (Room room : ROOMS) { if (kind == Kind.HUNGER) { X10Hunger.close(room, rewards); } else { finishDefenceRoom(room, rewards, rewards); } }
 			running = false; ROOMS.clear(); PARTY_QUEUE.clear();
 			schedule.finish(X10World.activeSeconds()); saveSchedule(); scheduleNext();
 			return;

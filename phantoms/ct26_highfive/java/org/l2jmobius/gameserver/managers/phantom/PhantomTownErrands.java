@@ -59,6 +59,7 @@ final class PhantomTownErrands implements PhantomTownStop.Errand
 	{
 		this.job = job;
 		PhantomHunterOutfit.equipBetterDrops(player);
+		liftPenalty(player);
 		job.receipts().addAll(PhantomHunterOutfit.buyGear(player, job.template(), PhantomHunterOutfit.professionReserve(player), PhantomHunterOutfit.gearBehind(player), true));
 		stalls = PhantomTownRetail.stalls(player);
 		catalog = PhantomTownRetail.catalog(stalls);
@@ -68,6 +69,15 @@ final class PhantomTownErrands implements PhantomTownStop.Errand
 		if (PhantomHuntersConfig.HUNTER_TOWN_WAREHOUSE && !keepers(player).isEmpty())
 		{
 			reserved.addAll(PhantomClanStock.gifts(player));
+		}
+	}
+
+	private void liftPenalty(Player player)
+	{
+		final String penalty = PhantomDeathPenalty.lift(player);
+		if (penalty != null)
+		{
+			job.receipts().add(penalty);
 		}
 	}
 
@@ -544,6 +554,8 @@ final class PhantomTownErrands implements PhantomTownStop.Errand
 			{
 				job.receipts().add("sale " + proceeds);
 			}
+			// До покупок: со штрафом смерти новое оружие бьёт вполсилы (раздел 4.216).
+			liftPenalty(player);
 		}
 		boolean changed = false;
 		for (Offer offer : gear(player))

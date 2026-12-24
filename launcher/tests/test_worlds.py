@@ -33,15 +33,17 @@ CREATE TABLE IF NOT EXISTS `heroes` (`charId` INT, `message` TEXT);
 CREATE TABLE IF NOT EXISTS `items` (`object_id` INT, `loc` TEXT);"""
 SERVER_INI = "# Сервер\r\nGameserverHostname = 0.0.0.0\r\nDatapackRoot = .\r\nMaximumOnlineUsers = 100\r\nWebToken =\r\n"
 # Переменные и служебные имена L2Hub*, в которых о живых людях ничего нет: другу они уходят как есть.
-SHARED_NAMES = frozenset("""L2HubAbsenceAway_ L2HubAbsenceBack_ L2HubAbsenceSaid_ L2HubAbsenceSince L2HubAbsenceTwin_ L2HubAcademyClan L2HubAlly L2HubAutoPotItem_ L2HubAutoPot_
+SHARED_NAMES = frozenset("""L2HubBiographyGap L2HubTowerRaid L2HubClanDuel_ L2HubClanFading_ L2HubClanHeir_ L2HubClanPromise L2HubClanLost_ L2HubClanMergeAt L2HubClanMerges L2HubWindow_ L2HubAbsenceAway_ L2HubAbsenceBack_ L2HubAbsenceSaid_ L2HubAbsenceSince L2HubAbsenceTwin_ L2HubAcademyClan L2HubAlly L2HubAutoPotItem_ L2HubAutoPot_
     L2HubAutoPotions L2HubBoard L2HubBoardYoung L2HubClanCoup_ L2HubClanDramaAt L2HubClanHall_ L2HubClanLoans L2HubClanLonely_ L2HubClanRecruit_
     L2HubClanTruce_ L2HubClanWar_ L2HubConsta_ L2HubDaily L2HubDailyInstancePass L2HubDailyUnlocked L2HubDream_ L2HubFightStyle L2HubFishing L2HubFishingLast L2HubHeroDream_
-    L2HubHunterGoal L2HubHunterQuest L2HubHunterQuestTaken L2HubHuntersResetId L2HubHuntersSelfTestId L2HubKamalokaDay L2HubKitBox L2HubKitBox_
+    L2HubHunterGoal L2HubHunterQuest L2HubHunterQuestTaken L2HubHunterSeats L2HubHuntersResetId L2HubHuntersSelfTestId L2HubKamalokaDay L2HubPenaltyForgiven L2HubLate L2HubKitBox L2HubKitBox_
     L2HubKitBoxes L2HubKit_ L2HubLanguage L2HubLifeDay L2HubLife_ L2HubMacros L2HubMacrosGiven L2HubMentorsSelfTestId L2HubOther L2HubPersonPaidFrom
+    L2HubHunterGoal L2HubHunterQuest L2HubHunterQuestTaken L2HubHunterSeats L2HubHuntersResetId L2HubHuntersSelfTestId L2HubKamalokaDay L2HubPenaltyForgiven L2HubKitBox L2HubKitBox_
+    L2HubKitBoxes L2HubKit_ L2HubLanguage L2HubLifeDay L2HubLife_ L2HubMacros L2HubMacrosGiven L2HubMentorsSelfTestId L2HubOther L2HubPackFame L2HubOutcast L2HubOutcastFoes L2HubOutcastKind L2HubPersonPaidFrom
     L2HubPerson_ L2HubPhantomsActive L2HubPlayed L2HubPlayingGm L2HubProfQTest L2HubProfQuest L2HubProfQuestEnd L2HubProgressHud L2HubQuestTogetherLast
     L2HubSevenSignsReported L2HubSiegeTest L2HubStatus L2HubStyleGlowLevel L2HubStyleNameColor L2HubStyleNameOrig L2HubStyleTitleColor L2HubStyleTitleOrig
     L2HubStyle_ L2HubTeleportNamesEn L2HubTest L2HubThanatosBack L2HubThanatosBody L2HubThanatosNext L2HubTown L2HubTownFakes L2HubTownNpcs L2HubTownPlan
-    L2HubTrackedContract L2HubTwinks L2HubWeeklyUnlocked L2HubWorldAgeDays L2HubWorldAged L2HubWorldAlive L2HubWorldClock L2HubWorldDownMinutes
+    L2HubTrackedContract L2HubMarketTown L2HubTwinks L2HubWeeklyUnlocked L2HubWorldAgeDays L2HubWorldAged L2HubWorldAlive L2HubWorldClock L2HubWorldDownMinutes
     L2HubWorldDownPaid L2HubYogiTarget""".split())
 DB_INI = "URL = jdbc:mysql://localhost/{db}?useUnicode=true\r\nLogin = root\r\nPassword =\r\n"
 
