@@ -1460,7 +1460,8 @@ public class PhantomCompanionManager
 		}
 		observe(companion, template, phantom, owner);
 		final boolean profession = template.getProfession() != null;
-		final Player anchor = profession ? professionTravelLeader(phantom, owner) : commander(phantom, owner);
+		final Player gatheringLeader = CompanionRegroup.leader(phantom);
+		final Player anchor = gatheringLeader != null ? gatheringLeader : profession ? professionTravelLeader(phantom, owner) : commander(phantom, owner);
 
 		// Мёртвому фантому рес предлагают окном «воскресить?», ответить некому — соглашаемся за него.
 		if (phantom.isDead())
@@ -1584,7 +1585,7 @@ public class PhantomCompanionManager
 		}
 
 		// Бой проигран (раздел 4.236): вся пачка назад, танк последним.
-		if (!profession && retreats(companion, template, phantom, anchor, slotIndex, now))
+		if ((!profession || CompanionRegroup.active(phantom)) && retreats(companion, template, phantom, anchor, slotIndex, now))
 		{
 			return;
 		}
@@ -1852,7 +1853,8 @@ public class PhantomCompanionManager
 		{
 			if (!support || !PhantomSupport.healAway(phantom, template.getRole(), AWAY_HEAL, now))
 			{
-				follow(companion, phantom, boss, slotIndex, false, true);
+				final boolean profession = template.getProfession() != null;
+				follow(companion, phantom, boss, slotIndex, profession, !profession || (boss.getInstanceId() == 0));
 			}
 			return true;
 		}
@@ -2286,15 +2288,16 @@ public class PhantomCompanionManager
 		final WorldObject victim = PhantomHunterOutfit.victimOf(enemy);
 		final boolean attackingParty = (victim instanceof Player ally) && party.containsPlayer(ally)
 			&& ((enemy.getAI().getIntention() == Intention.ATTACK) || enemy.isInCombat());
-		if (selected == null)
+		if (attackingParty && (phantom.calculateDistance2D(enemy) <= PhantomPartyConfig.PHANTOM_DEFEND_RANGE) &&
+			(leader.calculateDistance3D(enemy) <= PhantomPartyConfig.PHANTOM_DEFEND_RANGE))
 		{
-			return attackingParty && (phantom.calculateDistance2D(enemy) <= PhantomPartyConfig.PHANTOM_DEFEND_RANGE);
+			return true;
 		}
 		// Боевой режим сохраняется после последнего удара. Выделение новой цели само по себе не является приказом атаковать.
 		final boolean leaderAttacks = ((leader.getAI().getIntention() == Intention.ATTACK) && (PhantomCompat.attackTarget(leader) == enemy))
 			|| ((leader.getAI().getIntention() == Intention.CAST) && (leader.getAI().getCastTarget() == enemy));
 		return (selected == enemy) && (leader.calculateDistance2D(enemy) <= PhantomPartyConfig.PHANTOM_ASSIST_RANGE)
-			&& (attackingParty || (leaderAttacks && !takenByOthers(enemy, phantom)));
+			&& leaderAttacks && !takenByOthers(enemy, phantom);
 	}
 
 	private static Monster chooseProfessionEnemy(Player phantom, Player leader)
@@ -2304,11 +2307,25 @@ public class PhantomCompanionManager
 			return null;
 		}
 		final WorldObject selected = leader.getTarget();
-		if (selected != null)
+		// Танк сохраняет главную цель рейда, ДД перехватывают тех, кто атакует саппорт.
+		if ((PersonalRoles.of(phantom) == PhantomTemplate.Role.TANK) && (selected instanceof Monster boss) && boss.isRaid() && !boss.isRaidMinion() && canAssistProfessionTarget(phantom, leader, boss))
 		{
-			return (selected instanceof Monster enemy) && canAssistProfessionTarget(phantom, leader, enemy) ? enemy : null;
+			return boss;
 		}
-		// Без выбранной цели защищает пати от ближайшего из уже напавших мобов.
+		final Monster danger = PersonalTank.enemy(phantom);
+		if ((danger != null) && canAssistProfessionTarget(phantom, leader, danger))
+		{
+			return danger;
+		}
+		if ((selected instanceof Monster enemy) && canAssistProfessionTarget(phantom, leader, enemy))
+		{
+			return enemy;
+		}
+		if ((phantom.getTarget() instanceof Monster enemy) && canAssistProfessionTarget(phantom, leader, enemy))
+		{
+			return enemy;
+		}
+		// Если лидер не отдаёт приказ атаковать, продолжаем защиту пати от уже напавших мобов.
 		return World.getVisibleObjectsInRange(phantom, Monster.class, PhantomPartyConfig.PHANTOM_DEFEND_RANGE).stream()
 			.filter(enemy -> canAssistProfessionTarget(phantom, leader, enemy))
 			.min(Comparator.comparingDouble(phantom::calculateDistance2D)).orElse(null);
@@ -2386,7 +2403,7 @@ public class PhantomCompanionManager
 			}
 		}
 
-		// Танк идёт к мобу, который бьёт лекаря или мага, даже если агро ещё в откате.
+		// ДД и танк идут к мобу, который бьёт лекаря, бафера или мага.
 		final Monster threat = companion.mode == Mode.STAY ? null : PersonalTank.enemy(phantom);
 		if (threat != null)
 		{
@@ -2395,7 +2412,7 @@ public class PhantomCompanionManager
 
 		final boolean hunt = companion.mode == Mode.HUNT;
 		final int leash = hunt ? (owner.isMoving() ? HUNT_RUN_LEASH : HUNT_LEASH) : CHASE_LEASH;
-		if (hunt && (phantom.calculateDistance2D(owner) > leash))
+		if ((companion.mode != Mode.STAY) && (phantom.calculateDistance2D(owner) > leash))
 		{
 			return null;
 		}
@@ -2405,7 +2422,7 @@ public class PhantomCompanionManager
 		if ((companion.mode == Mode.ASSIST) || hunt)
 		{
 			final Monster own = selfAttacker(phantom);
-			if (own != null)
+			if ((own != null) && (owner.calculateDistance2D(own) <= leash))
 			{
 				return own;
 			}
@@ -2442,7 +2459,7 @@ public class PhantomCompanionManager
 		{
 			final Monster taught = PhantomStyle.pick(phantom, World.getVisibleObjectsInRange(phantom, Monster.class, PhantomPartyConfig.PHANTOM_DEFEND_RANGE).stream()
 				.filter(monster -> isEnemy(phantom, monster) && attacksUs(monster, companion, phantom, owner)).toList());
-			if (taught != null)
+			if ((taught != null) && ((companion.mode == Mode.STAY) || (owner.calculateDistance2D(taught) <= leash)))
 			{
 				return taught;
 			}
@@ -2459,7 +2476,8 @@ public class PhantomCompanionManager
 		double nearestDistance = Double.MAX_VALUE;
 		for (Monster monster : World.getVisibleObjectsInRange(phantom, Monster.class, PhantomPartyConfig.PHANTOM_DEFEND_RANGE))
 		{
-			if ((monster == ownerTarget) || !isEnemy(phantom, monster) || !attacksUs(monster, companion, phantom, owner))
+			if ((monster == ownerTarget) || !isEnemy(phantom, monster) || !attacksUs(monster, companion, phantom, owner) ||
+				((companion.mode != Mode.STAY) && (owner.calculateDistance2D(monster) > leash)))
 			{
 				continue;
 			}
@@ -3053,7 +3071,7 @@ public class PhantomCompanionManager
 		}
 		for (Integer skillId : PhantomStyle.attacks(phantom, phantom.getAutoUseSettings().getAutoSkills()))
 		{
-			final Skill skill = phantom.getKnownSkill(profession ? PhantomCompat.professionSkillId(phantom, skillId) : skillId);
+			final Skill skill = phantom.getKnownSkill(PhantomCompat.professionSkillId(phantom, skillId));
 			if ((skill == null) || (profession ? !PhantomCompat.professionAttackReady(phantom, skill, enemy) :
 				(phantom.isSkillDisabled(skill) || (phantom.getCurrentMp() < (skill.getMpInitialConsume() + skill.getMpConsume())) || !inCastRange(phantom, skill, enemy) || !skill.checkCondition(phantom, enemy, false))))
 			{
@@ -3563,7 +3581,10 @@ public class PhantomCompanionManager
 	{
 		if (org.l2jmobius.gameserver.managers.world.X10World.inPveEvent(phantom)
 			&& !org.l2jmobius.gameserver.managers.world.X10World.pveEnemy(phantom, enemy)) { return; }
-		attack(phantom, enemy);
+		if (!PhantomLowHpCombat.controlledCompanion(phantom) || !PhantomSupport.lowHpCombatBuff(phantom, enemy, System.currentTimeMillis()))
+		{
+			attack(phantom, enemy);
+		}
 	}
 
 	/**

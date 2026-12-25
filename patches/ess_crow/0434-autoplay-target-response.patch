@@ -1,0 +1,30 @@
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
+@@ -57,7 +57,8 @@
+ 	private static final Map<Player, Integer> IDLE_COUNT = new ConcurrentHashMap<>();
+ 	private static final Map<Player, Location> PICKUP_MOVES = new ConcurrentHashMap<>();
+ 	private static final int POOL_SIZE = 200;
+-	private static final int TASK_DELAY = 700;
++	private static final int TASK_DELAY = 350;
++	private static final int IDLE_REPATH_TICKS = 7000 / TASK_DELAY;
+ 	private static final Integer AUTO_ATTACK_ACTION = 2;
+ 	private static final Integer PET_ATTACK_ACTION = 16;
+ 	private static final Integer SUMMON_ATTACK_ACTION = 22;
+@@ -228,14 +229,14 @@
+ 								if (weapon != null)
+ 								{
+ 									final int idleCount = IDLE_COUNT.getOrDefault(player, 0);
+-									if ((idleCount > 10) && !canReach(player, creature))
++									if ((idleCount > IDLE_REPATH_TICKS) && !canReach(player, creature))
+ 									{
+ 										// Цель ушла туда, куда не дойти: берём другую.
+ 										player.setTarget(null);
+ 										player.getAI().setIntentionActive();
+ 										IDLE_COUNT.remove(player);
+ 									}
+-									else if (idleCount > 10)
++									else if (idleCount > IDLE_REPATH_TICKS)
+ 									{
+ 										final boolean ranged = weapon.getItemType().isRanged();
+ 										final double angle = LocationUtil.calculateHeadingFrom(player, creature);

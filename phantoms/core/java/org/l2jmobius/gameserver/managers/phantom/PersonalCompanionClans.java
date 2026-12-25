@@ -46,6 +46,9 @@ public final class PersonalCompanionClans {
   }
  }
  static String enroll(Player owner, Player helper) {
+  return enroll(owner, helper, true);
+ }
+ static String enroll(Player owner, Player helper, boolean announce) {
   Clan clan = owner.getClan();
   if (clan == null) return PhantomText.tr("Сначала вступи в клан.");
   synchronized (clan) {
@@ -55,7 +58,7 @@ public final class PersonalCompanionClans {
    if (!clan.checkClanJoinCondition(owner, helper, 0)) return PhantomText.tr("Приём в клан невозможен: проверь право приглашать, свободные места и штрафы клана.");
    PhantomCompat.joinClan(owner, helper, 0);
    helper.storeMe();
-   owner.sendMessage(helper.getName() + PhantomText.tr(" принят в клан. Членство сохраняется после отзыва."));
+   if (announce) owner.sendMessage(helper.getName() + PhantomText.tr(" принят в клан. Членство сохраняется после отзыва."));
    return null;
   }
  }

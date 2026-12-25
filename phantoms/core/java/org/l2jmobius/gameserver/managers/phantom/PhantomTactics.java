@@ -1,5 +1,7 @@
 package org.l2jmobius.gameserver.managers.phantom;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
@@ -128,18 +130,57 @@ final class PhantomTactics
 		return false;
 	}
 
-	/** Танк из каталога защищает пати штатным одиночным агро с учётом замены умения. */
+	/** Танк и Виртуоз из каталога защищают пати своими короткими умениями. */
 	static boolean tauntForProfession(Player tank, PhantomTemplate template, long now)
 	{
-		if ((template.getProfession() == null) || (template.getRole() != PhantomTemplate.Role.TANK) || tank.isSitting() || tank.isInsideZone(ZoneId.PEACE))
+		return (template.getProfession() != null) && ((template.getRole() == PhantomTemplate.Role.TANK) ||
+			(tank.getPlayerClass().getId() == 100)) && professionTaunt(tank, now);
+	}
+
+	static boolean professionTaunt(Player tank, long now)
+	{
+		if (tank.isSitting() || tank.isCastingNow() || tank.isInsideZone(ZoneId.PEACE))
 		{
 			return false;
 		}
 		final var party = tank.getParty();
-		final Skill aggression = usable(tank, PhantomCompat.professionSkillId(tank, AGGRESSION));
+		if (party == null)
+		{
+			return false;
+		}
+		// Виртуоз заменяет танка, если в пати нет живого танка в том же мире.
+		if (tank.getPlayerClass().getId() == 100)
+		{
+			for (Player ally : party.getMembers())
+			{
+				if ((ally != tank) && !ally.isAlikeDead() && (ally.getInstanceId() == tank.getInstanceId()) &&
+					(ProfessionCompanionCatalog.accountRole(ally) == PhantomTemplate.Role.TANK))
+				{
+					return false;
+				}
+			}
+		}
+		// Сначала короткая защита группы и самого танка по фактическим угрозам.
+		if (PhantomSupport.situationalCombatBuff(tank, null, now))
+		{
+			return true;
+		}
+		if (tank.getCurrentHpPercent() < 75)
+		{
+			for (Monster threat : World.getVisibleObjectsInRange(tank, Monster.class, GUARD_RANGE))
+			{
+				if (!threat.isAlikeDead() && (threat.getInstanceId() == tank.getInstanceId()) &&
+					(PhantomHunterOutfit.victimOf(threat) == tank) && PhantomCompanionManager.fighting(threat) &&
+					PhantomSupport.situationalCombatBuff(tank, threat, now))
+				{
+					return true;
+				}
+			}
+		}
+		final Skill aggression = usable(tank, AGGRESSION);
 		// В Essence Божественный Храмовник провоцирует врагов Приманкой (87824 → 87825).
 		final Skill skill = aggression != null ? aggression : usable(tank, 87824);
-		if ((party == null) || (skill == null))
+		if (skill == null)
 		{
 			return false;
 		}
@@ -149,13 +190,38 @@ final class PhantomTactics
 		{
 			return false;
 		}
-		for (Monster monster : World.getVisibleObjectsInRange(tank, Monster.class, castRange))
+		final Player leader = party.getLeader();
+		// Приоритет — сам РБ, затем его охрана и обычные мобы.
+		final var enemies = new ArrayList<>(World.getVisibleObjectsInRange(tank, Monster.class, castRange));
+		enemies.sort(Comparator.comparing(Monster::isRaid).reversed().thenComparing(Monster::isRaidMinion));
+		final Monster danger = PersonalTank.enemy(tank);
+		if ((danger != null) && enemies.remove(danger))
 		{
-			if (monster.isAlikeDead() || monster.isFakePlayer() || monster.isRaid() || (monster.getInstanceId() != tank.getInstanceId()) ||
+			int index = 0;
+			while ((index < enemies.size()) && enemies.get(index).isRaid() && !enemies.get(index).isRaidMinion())
+			{
+				index++;
+			}
+			enemies.add(index, danger);
+		}
+		for (Monster monster : enemies)
+		{
+			if (monster.isAlikeDead() || monster.isFakePlayer() || (monster.getInstanceId() != tank.getInstanceId()) ||
 				!monster.isAutoAttackable(tank) || monster.isInsideZone(ZoneId.PEACE) || !tank.isInsideRadius3D(monster, castRange) ||
-				(monster.getAI().getIntention() != Intention.ATTACK) || !(PhantomHunterOutfit.victimOf(monster) instanceof Player victim) ||
-				(victim == tank) || victim.isAlikeDead() || !party.containsPlayer(victim) || !GeoEngine.getInstance().canSeeTarget(tank, monster) ||
+				!GeoEngine.getInstance().canSeeTarget(tank, monster) ||
 				(X10World.inPveEvent(tank) && !X10World.pveEnemy(tank, monster)))
+			{
+				continue;
+			}
+			final Player victim = PhantomHunterOutfit.victimOf(monster) instanceof Player ally ? ally : null;
+			// Приказ атаковать босса позволяет танку начать бой провокацией.
+			final boolean opening = monster.isRaid() && !monster.isRaidMinion() && !monster.isInCombat() && (leader != null) && (leader.getTarget() == monster) &&
+				(((leader.getAI().getIntention() == Intention.ATTACK) && (PhantomCompat.attackTarget(leader) == monster)) ||
+				((leader.getAI().getIntention() == Intention.CAST) && (leader.getAI().getCastTarget() == monster)));
+			final boolean threatened = PhantomCompanionManager.fighting(monster) && (victim != null) &&
+				(victim != tank) && !victim.isAlikeDead() && party.containsPlayer(victim) &&
+				((PersonalRoles.of(victim) != PhantomTemplate.Role.TANK) || PersonalTank.rescues(victim.getCurrentHpPercent(), tank.getCurrentHpPercent()));
+			if (!opening && !threatened)
 			{
 				continue;
 			}
@@ -163,7 +229,7 @@ final class PhantomTactics
 			tank.setTarget(decoy ? tank : monster);
 			if (PhantomCompat.useMagic(tank, skill, false, false))
 			{
-				note(tank, "pulls " + monster.getName() + " off " + victim.getName() + " (" + skill.getName() + ")", now);
+				note(tank, (opening ? "opens " + monster.getName() : "pulls " + monster.getName() + " off " + victim.getName()) + " (" + skill.getName() + ")", now);
 				return true;
 			}
 			tank.setTarget(previousTarget);
@@ -299,7 +365,7 @@ final class PhantomTactics
 	/** @return скилл, если выучен, не на откате и хватает маны */
 	static Skill usable(Player player, int skillId)
 	{
-		final Skill skill = player.getKnownSkill(skillId);
+		final Skill skill = player.getKnownSkill(PhantomCompat.professionSkillId(player, skillId));
 		return (skill == null) || player.isSkillDisabled(skill) || (player.getCurrentMp() < (player.getStat().getMpConsume(skill) + player.getStat().getMpInitialConsume(skill))) ? null : skill;
 	}
 

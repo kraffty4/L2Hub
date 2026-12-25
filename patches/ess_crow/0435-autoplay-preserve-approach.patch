@@ -1,0 +1,57 @@
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
+@@ -198,6 +198,23 @@
+ 							continue PLAY;
+ 						}
+ 						
++						// Пока штатный follow ведёт к цели, даём ему продолжить движение и сбрасываем только застрявший маршрут.
++						if (player.isMoving())
++						{
++							IDLE_COUNT.remove(player);
++						}
++						else if (player.hasAI() && player.getAI().isFollowing() && (player.getAI().getTarget() == creature)
++							&& ((player.getAI().getIntention() == Intention.ATTACK) || (player.getAI().getIntention() == Intention.CAST)))
++						{
++							final int idleCount = IDLE_COUNT.getOrDefault(player, 0);
++							if (idleCount <= IDLE_REPATH_TICKS)
++							{
++								IDLE_COUNT.put(player, idleCount + 1);
++								continue PLAY;
++							}
++							player.getAI().stopFollow();
++						}
++						
+ 						// Check if actually attacking.
+ 						if (player.hasAI() && !player.isAttackingNow() && !player.isCastingNow() && !player.isMoving() && !player.isDisabled())
+ 						{
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/AutoUseTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/AutoUseTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/AutoUseTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/AutoUseTaskManager.java
+@@ -485,6 +485,17 @@
+ 							continue SKILLS;
+ 						}
+ 						
++						// Во время подхода к цели не заменяем обычную атаку умением, для которого ещё не хватает дальности.
++						if ((caster == player) && player.hasAI() && (player.getAI().getIntention() == Intention.ATTACK)
++							&& (player.getAI().getTarget() == target) && (player.isMoving() || player.getAI().isFollowing()))
++						{
++							final int range = player.getMagicalAttackRange(skill);
++							if ((range >= 0) && !player.isInsideRadius2D(target, range + player.getTemplate().getCollisionRadius() + target.asCreature().getTemplate().getCollisionRadius()))
++							{
++								continue SKILLS;
++							}
++						}
++						
+ 						// Use the skill.
+ 						caster.useMagic(skill, null, true, false);
+ 						
+@@ -607,7 +618,7 @@
+ 		/** Не подменяем умение каждые 300 мс, пока ИИ уже идёт к той же цели для каста. */
+ 		private boolean approachingCast(Playable actor, WorldObject target)
+ 		{
+-			return (target != null) && actor.isMoving() && actor.hasAI() && (actor.getAI().getIntention() == Intention.CAST)
++			return (target != null) && actor.hasAI() && (actor.isMoving() || (actor.isPlayer() && actor.getAI().isFollowing())) && (actor.getAI().getIntention() == Intention.CAST)
+ 				&& (actor.getAI().getCastTarget() == target);
+ 		}
+ 
