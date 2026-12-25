@@ -20,6 +20,7 @@ import org.l2jmobius.gameserver.config.GeneralConfig;
 import org.l2jmobius.gameserver.config.PlayerConfig;
 import org.l2jmobius.gameserver.data.sql.ClanTable;
 import org.l2jmobius.gameserver.data.xml.BuyListData;
+import org.l2jmobius.gameserver.data.xml.SkillTreeData;
 import org.l2jmobius.gameserver.entity.item.ItemTemplate;
 import org.l2jmobius.gameserver.entity.Location;
 import org.l2jmobius.gameserver.entity.WorldObject;
@@ -508,6 +509,11 @@ public final class PhantomCompat
 	}
 
 	/** Баф кастуется на себя или на пати (у Classic пати — область вокруг себя). */
+	static boolean castingSkill(Player player, Skill skill)
+	{
+		return player.getSkillCasters().stream().anyMatch(caster -> caster.getSkill().getId() == skill.getId());
+	}
+
 	public static boolean isSelfTarget(Skill skill)
 	{
 		return skill.getTargetType() == TargetType.SELF;
@@ -583,6 +589,9 @@ public final class PhantomCompat
 
 	static void completeProfessionSkills(Player player)
 	{
+		ProfessionSkillProgression.learnAvailable(player, player.getReplacedSkills(), player::removeReplacedSkill);
+		ProfessionSkillProgression.advanceReplacements(player, player.getReplacedSkills(), SkillTreeData.getInstance()::isRemoveSkill);
+		player.getStat().recalculateStats(true);
 	}
 
 	static void refreshProfessionRelics(Player player)
@@ -621,7 +630,7 @@ public final class PhantomCompat
 
 	static int professionSkillId(Player player, int skillId)
 	{
-		return skillId;
+		return player.getReplacementSkill(skillId);
 	}
 
 	static void restoreProfessionEnchants(Player player, List<Skill> previous)
@@ -1046,6 +1055,21 @@ public final class PhantomCompat
 	}
 
 	static String recallAccountCompanion(Player player)
+	{
+		return PhantomText.tr("Неверная команда.");
+	}
+
+	static String recallAccountCompanion(Player player, int objectId)
+	{
+		return recallAccountCompanion(player);
+	}
+
+	static String accountCompanionMenu(Player player, String bypass)
+	{
+		return "";
+	}
+
+	static String joinAccountCompanionClan(Player player, int objectId)
 	{
 		return PhantomText.tr("Неверная команда.");
 	}

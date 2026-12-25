@@ -101,6 +101,15 @@ final class PhantomPartyRetreat
 	 */
 	static Step step(Player pawn, Player boss, long now)
 	{
+		if (CompanionRegroup.active(pawn))
+		{
+			if (pawn.isAttackingNow() || (pawn.getAI().getIntention() == Intention.ATTACK) ||
+				((pawn.getTarget() instanceof Monster) && (pawn.isCastingNow() || (pawn.getAI().getIntention() == Intention.CAST))))
+			{
+				breakOff(pawn);
+			}
+			return Step.FOLLOW;
+		}
 		if (!enabled() || !pawn.isInParty() || (boss.getParty() != pawn.getParty()))
 		{
 			return Step.NONE;

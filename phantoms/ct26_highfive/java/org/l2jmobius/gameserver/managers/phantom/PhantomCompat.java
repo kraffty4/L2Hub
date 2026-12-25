@@ -532,6 +532,11 @@ public final class PhantomCompat
 	}
 
 	/** Баф кастуется на себя или на пати. */
+	static boolean castingSkill(Player player, Skill skill)
+	{
+		return player.isCastingNow() && (player.getLastSkillCast() != null) && (player.getLastSkillCast().getId() == skill.getId());
+	}
+
 	public static boolean isSelfTarget(Skill skill)
 	{
 		final TargetType type = skill.getTargetType();
@@ -608,6 +613,7 @@ public final class PhantomCompat
 
 	static void completeProfessionSkills(Player player)
 	{
+		player.giveAvailableSkills(true, true, true);
 	}
 
 	static void refreshProfessionRelics(Player player)
@@ -1097,6 +1103,21 @@ public final class PhantomCompat
 	}
 
 	static String recallAccountCompanion(Player player)
+	{
+		return PhantomText.tr("Неверная команда.");
+	}
+
+	static String recallAccountCompanion(Player player, int objectId)
+	{
+		return recallAccountCompanion(player);
+	}
+
+	static String accountCompanionMenu(Player player, String bypass)
+	{
+		return "";
+	}
+
+	static String joinAccountCompanionClan(Player player, int objectId)
 	{
 		return PhantomText.tr("Неверная команда.");
 	}

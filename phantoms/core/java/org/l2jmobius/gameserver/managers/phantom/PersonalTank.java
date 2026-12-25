@@ -105,13 +105,14 @@ final class PersonalTank
 	}
 
 	/**
-	 * Кого танку бить: моба, который бьёт лекаря, мага или барда. Остальных выбирает обычный напарник.
+	 * Кого ДД или танку бить первым: моба, который бьёт лекаря, бафера или мага.
 	 * @return моб или {@code null}
 	 */
 	static Monster enemy(Player tank)
 	{
-		final PhantomTemplate template = PhantomData.getInstance().getTemplate(tank.getName());
-		if ((template == null) || !guards(tank, template))
+		final PhantomTemplate.Role role = PersonalRoles.of(tank);
+		if (!tank.isInParty() || tank.isInsideZone(ZoneId.PEACE) ||
+			((role != PhantomTemplate.Role.TANK) && (role != PhantomTemplate.Role.DAMAGE) && (tank.getPlayerClass().getId() != 100)))
 		{
 			return null;
 		}
@@ -167,13 +168,19 @@ final class PersonalTank
 		{
 			return threats;
 		}
+		final Player leader = party.getLeader();
+		if ((leader == null) || (leader.getInstanceId() != tank.getInstanceId()) || (tank.calculateDistance3D(leader) > GUARD_RANGE))
+		{
+			return threats;
+		}
 		for (Monster monster : World.getVisibleObjectsInRange(tank, Monster.class, GUARD_RANGE))
 		{
-			if (monster.isAlikeDead() || monster.isFakePlayer() || (monster.getInstanceId() != tank.getInstanceId()) || (monster.getAI().getIntention() != Intention.ATTACK))
+			if (monster.isAlikeDead() || monster.isFakePlayer() || (monster.getInstanceId() != tank.getInstanceId()) ||
+				!PhantomCompanionManager.fighting(monster) || (leader.calculateDistance3D(monster) > GUARD_RANGE))
 			{
 				continue;
 			}
-			final Creature target = PhantomCompat.attackTarget(monster);
+			final WorldObject target = PhantomHunterOutfit.victimOf(monster);
 			if (!(target instanceof Player victim) || (victim == tank) || victim.isAlikeDead() || !party.containsPlayer(victim) || !monster.isAutoAttackable(tank) || monster.isInsideZone(ZoneId.PEACE) || !GeoEngine.getInstance().canSeeTarget(tank, monster))
 			{
 				continue;
@@ -231,8 +238,7 @@ final class PersonalTank
 
 	private static Skill usable(Player player, int skillId)
 	{
-		final Skill skill = player.getKnownSkill(skillId);
-		return (skill == null) || player.isSkillDisabled(skill) || (player.getCurrentMp() < (player.getStat().getMpConsume(skill) + player.getStat().getMpInitialConsume(skill))) ? null : skill;
+		return PhantomTactics.usable(player, skillId);
 	}
 
 	private static void note(Player tank, Monster monster, Skill skill, long now)

@@ -3,9 +3,12 @@ package org.l2jmobius.gameserver.managers.phantom;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -22,7 +25,11 @@ import org.l2jmobius.gameserver.config.custom.PhantomsConfig;
 import org.l2jmobius.gameserver.entity.Location;
 import org.l2jmobius.gameserver.entity.World;
 import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.entity.actor.enums.player.ShortcutType;
+import org.l2jmobius.gameserver.entity.actor.holders.player.Shortcuts;
 import org.l2jmobius.gameserver.entity.actor.instance.Monster;
+import org.l2jmobius.gameserver.data.holders.TimedHuntingZoneHolder;
+import org.l2jmobius.gameserver.entity.clan.Clan;
 import org.l2jmobius.gameserver.entity.groups.Party;
 import org.l2jmobius.gameserver.entity.groups.PartyDistributionType;
 import org.l2jmobius.gameserver.entity.instancezone.Instance;
@@ -31,7 +38,9 @@ import org.l2jmobius.gameserver.entity.item.instance.Item;
 import org.l2jmobius.gameserver.entity.zone.ZoneId;
 import org.l2jmobius.gameserver.entity.zone.type.NoSummonFriendZone;
 import org.l2jmobius.gameserver.entity.zone.type.ResidenceZone;
+import org.l2jmobius.gameserver.entity.zone.type.WaterZone;
 import org.l2jmobius.gameserver.geoengine.GeoEngine;
+import org.l2jmobius.gameserver.geoengine.pathfinding.PathFinding;
 import org.l2jmobius.gameserver.managers.PunishmentManager;
 import org.l2jmobius.gameserver.managers.ZoneManager;
 import org.l2jmobius.gameserver.mechanics.events.EventType;
@@ -39,8 +48,12 @@ import org.l2jmobius.gameserver.mechanics.events.holders.actor.creature.OnCreatu
 import org.l2jmobius.gameserver.mechanics.events.listeners.ConsumerEventListener;
 import org.l2jmobius.gameserver.mechanics.punishment.PunishmentAffect;
 import org.l2jmobius.gameserver.mechanics.punishment.PunishmentType;
+import org.l2jmobius.gameserver.mechanics.skill.Skill;
 import org.l2jmobius.gameserver.mechanics.variables.PlayerVariables;
 import org.l2jmobius.gameserver.network.GameClient;
+import org.l2jmobius.gameserver.network.serverpackets.ExPledgeCount;
+import org.l2jmobius.gameserver.network.serverpackets.PledgeShowMemberListUpdate;
+import org.l2jmobius.gameserver.util.LocationUtil;
 
 /** Изолированный пилот вызова обычного персонажа той же учётной записи в Essence 542. */
 public final class AccountCompanions
@@ -58,7 +71,7 @@ public final class AccountCompanions
 		AND NOT EXISTS (SELECT 1 FROM character_offline_play p WHERE p.charId=c.charId)
 		""";
 	private static final String STORED_CHARACTER = """
-		SELECT x,y,z,heading,classid,exp,sp,curHp,curMp,curCp,online,lastAccess,reputation,expBeforeDeath,deaths,level
+		SELECT x,y,z,heading,classid,exp,sp,curHp,curMp,curCp,online,lastAccess,reputation,expBeforeDeath,deaths,level,clanid,power_grade,subpledge,clan_join_expiry_time
 		FROM characters WHERE charId=? AND account_name=?
 		""";
 	private static final String STORED_ITEMS = """
@@ -68,7 +81,6 @@ public final class AccountCompanions
 
 	// Хуки нативного сохранения вызываются под монитором Player и не берут монитор сервиса.
 	private static final Map<Integer, Entry> ACTORS = new ConcurrentHashMap<>();
-	private static final Map<Integer, Entry> OWNERS = new ConcurrentHashMap<>();
 	private static ScheduledFuture<?> _cleanup;
 	private static boolean _teleportsRegistered;
 	private static boolean _stopping;
@@ -78,7 +90,8 @@ public final class AccountCompanions
 	}
 
 	private record SavedState(int playerClass, long experience, long sp, double hp, double mp, double cp,
-		int reputation, long experienceBeforeDeath, int deaths, int level, Map<Integer, ItemState> items)
+		int reputation, long experienceBeforeDeath, int deaths, int level, int clanId, int powerGrade, int pledgeType,
+		long clanJoinExpiryTime, Map<Integer, ItemState> items)
 	{
 		static SavedState read(Player player)
 		{
@@ -93,7 +106,8 @@ public final class AccountCompanions
 			});
 			return new SavedState(player.getPlayerClass().getId(), player.getStat().getBaseExp(), player.getStat().getBaseSp(),
 				player.getCurrentHp(), player.getCurrentMp(), player.getCurrentCp(), player.getReputation(),
-				player.getExpBeforeDeath(), player.getTotalDeaths(), player.getStat().getBaseLevel(), items);
+				player.getExpBeforeDeath(), player.getTotalDeaths(), player.getStat().getBaseLevel(), player.getClanId(), player.getPowerGrade(),
+				player.getPledgeType(), player.getClanJoinExpiryTime(), items);
 		}
 	}
 
@@ -117,6 +131,9 @@ public final class AccountCompanions
 		volatile boolean died;
 		volatile boolean closing;
 		volatile boolean waitingForZone;
+		volatile int timedZoneId;
+		Location followDestination;
+		Location templeAscentDestination;
 		final AtomicBoolean attackedWhileWaiting = new AtomicBoolean();
 		long retryAt;
 
@@ -147,6 +164,25 @@ public final class AccountCompanions
 		return (entry != null) && (entry.actor == player);
 	}
 
+	/** Время особой зоны принадлежит лидеру; состояние вызова не записывается в персонажа. */
+	public static int timedZoneId(Player actor)
+	{
+		final Entry entry = ACTORS.get(actor.getObjectId());
+		return (entry != null) && (entry.actor == actor) && entry.activated ? entry.timedZoneId : actor.getVariables().getInt(PlayerVariables.LAST_HUNTING_ZONE_ID, 0);
+	}
+
+	static Player timedZoneOwner(Player actor, int zoneId)
+	{
+		final Entry entry = ACTORS.get(actor.getObjectId());
+		if ((entry == null) || (entry.actor != actor) || !active(entry) || (zoneId == 0) || (entry.timedZoneId != zoneId)
+			|| (entry.owner.getParty() != entry.party) || (actor.getParty() != entry.party))
+		{
+			return null;
+		}
+		final TimedHuntingZoneHolder zone = PhantomCompat.activeTimedZone(entry.owner);
+		return (zone != null) && !PhantomCompat.soloTimedZone(zone) && (zone.getZoneId() == zoneId) ? entry.owner : null;
+	}
+
 	static Party joinSummoned(Player owner, Player actor, Party expectedParty, PartyDistributionType distribution)
 	{
 		if (PhantomCompat.partyForRecruitment(owner) != expectedParty)
@@ -172,8 +208,77 @@ public final class AccountCompanions
 
 	public static Player active(Player owner)
 	{
-		final Entry entry = OWNERS.get(owner.getObjectId());
-		return (entry != null) && (entry.owner == owner) && entry.activated && !entry.closing && (World.getPlayer(entry.actor.getObjectId()) == entry.actor) ? entry.actor : null;
+		return owned(owner).stream().filter(AccountCompanions::active).map(entry -> entry.actor).findFirst().orElse(null);
+	}
+
+	/** Список персонажей доступен только подтверждённой сессии своего аккаунта. */
+	static String menu(Player owner, String bypass)
+	{
+		final GameClient client = owner.getClient();
+		if (!ENABLED || !authenticated(owner, client))
+		{
+			return "";
+		}
+		final StringBuilder html = new StringBuilder("<br><font color=LEVEL>").append(text("Мои персонажи", "My characters")).append("</font><br1>");
+		html.append(text("Основные умения: включи автоиспользование на панели каждого персонажа перед выходом из него.", "Enable core skills on each character's shortcut bar before logging out.")).append("<br1>");
+		try (Connection con = DatabaseFactory.getConnection(); var query = con.prepareStatement("SELECT charId,char_name,level,clanid FROM characters WHERE account_name=? AND charId<>? AND deletetime=0 ORDER BY char_name"))
+		{
+			query.setString(1, client.getAccountName());
+			query.setInt(2, owner.getObjectId());
+			try (var rows = query.executeQuery())
+			{
+				while (rows.next())
+				{
+					final int id = rows.getInt("charId");
+					final Entry entry = ACTORS.get(id);
+					final boolean summoned = (entry != null) && (entry.owner == owner);
+					final int clanId = summoned ? entry.actor.getClanId() : rows.getInt("clanid");
+					final String name = rows.getString("char_name").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+					html.append(name).append(" (").append(rows.getInt("level")).append(") ");
+					html.append("<button value=\"").append(PhantomText.tr(summoned ? "Отпустить" : "Позвать"))
+						.append("\" action=\"").append(bypass).append(summoned ? " account-recall " : " account-summon ").append(id)
+						.append("\" width=90 height=21 back=\"").append(PhantomCompat.BUTTON_BACK).append("\" fore=\"").append(PhantomCompat.BUTTON_FORE).append("\">");
+					if (clanId != 0)
+					{
+						html.append(" <font color=LEVEL>").append(clanId == owner.getClanId() ? text("В твоём клане", "In your clan") : text("В другом клане", "In another clan")).append("</font>");
+					}
+					else if (summoned && active(entry) && (owner.getClan() != null))
+					{
+						html.append("<button value=\"").append(text("В клан", "Join clan")).append("\" action=\"").append(bypass).append(" account-clan ").append(id)
+							.append("\" width=90 height=21 back=\"").append(PhantomCompat.BUTTON_BACK).append("\" fore=\"").append(PhantomCompat.BUTTON_FORE).append("\">");
+					}
+					html.append("<br1>");
+				}
+			}
+		}
+		catch (SQLException e)
+		{
+			LOGGER.log(Level.WARNING, "Не удалось прочитать список персонажей аккаунта.", e);
+			html.append(text("Список недоступен.", "Character list unavailable.")).append("<br1>");
+		}
+		return html.toString();
+	}
+
+	private static boolean active(Entry entry)
+	{
+		return entry.activated && !entry.closing && (World.getPlayer(entry.actor.getObjectId()) == entry.actor);
+	}
+
+	private static List<Entry> owned(Player owner)
+	{
+		return ACTORS.values().stream().filter(entry -> entry.owner == owner).sorted(Comparator.comparingInt(entry -> entry.actor.getObjectId())).toList();
+	}
+
+	/** Сохранённые включённые ячейки панели персонажа, в порядке панели. Автоохота игрока не запускается. */
+	static Set<Integer> selectedSkills(Player actor)
+	{
+		final List<Integer> positions = actor.getVariables().getIntegerList(PlayerVariables.AUTO_USE_SHORTCUTS);
+		final Set<Integer> selected = new LinkedHashSet<>();
+		actor.getAllShortcuts().stream().filter(shortcut -> (shortcut.getType() == ShortcutType.SKILL) && (shortcut.getCharacterType() == 1))
+			.sorted(Comparator.comparingInt(shortcut -> shortcut.getSlot() + (shortcut.getPage() * Shortcuts.MAX_SHORTCUTS_PER_BAR)))
+			.filter(shortcut -> positions.contains(shortcut.getSlot() + (shortcut.getPage() * Shortcuts.MAX_SHORTCUTS_PER_BAR)))
+			.map(shortcut -> PhantomCompat.professionSkillId(actor, shortcut.getId())).filter(id -> actor.getKnownSkill(id) != null).forEach(selected::add);
+		return selected;
 	}
 
 	public static Location originalLocation(Player actor)
@@ -222,9 +327,9 @@ public final class AccountCompanions
 			return ineligible();
 		}
 		final String account = client.getAccountName();
-		if (OWNERS.values().stream().anyMatch(entry -> account.equalsIgnoreCase(entry.actor.getAccountName())))
+		if (ACTORS.values().stream().anyMatch(entry -> account.equalsIgnoreCase(entry.actor.getAccountName()) && (entry.owner != owner)))
 		{
-			return text("Персонаж этого аккаунта уже вызван.", "A companion from this account is already summoned.");
+			return text("Аккаунт уже используется другой сессией напарников.", "This account is already used by another companion session.");
 		}
 		final Party ownerParty = PhantomCompat.partyForRecruitment(owner);
 		if ((ownerParty != null) && !ownerParty.isLeader(owner))
@@ -254,7 +359,6 @@ public final class AccountCompanions
 				return ineligible();
 			}
 			entry = new Entry(owner, client, actor, original, lease);
-			OWNERS.put(owner.getObjectId(), entry);
 			ACTORS.put(objectId, entry);
 			ensureCleanup();
 			if (!account.equalsIgnoreCase(actor.getAccountName()) || actor.isGM() || actor.isAlikeDead() || actor.isJailed()
@@ -271,7 +375,8 @@ public final class AccountCompanions
 			actor.setLastLocation();
 			actor.setOnlineStatus(true, false);
 			actor.setHeading(owner.getHeading());
-			actor.spawnMe(owner.getX(), owner.getY(), owner.getZ());
+			final Location position = formationPosition(owner, ownerParty == null ? 0 : ownerParty.getMembers().size() - 1);
+			actor.spawnMe(position.getX(), position.getY(), position.getZ());
 			if ((World.getPlayer(objectId) != actor) || !authenticated(owner, client) || !canSummonHere(owner) || !safeWorld(actor))
 			{
 				return rollback(entry, ineligible());
@@ -287,6 +392,7 @@ public final class AccountCompanions
 				return rollback(entry, unavailable());
 			}
 			entry.activated = true;
+			bindClanMember(actor);
 			final Entry activatedEntry = entry;
 			actor.addListener(new ConsumerEventListener(actor, EventType.ON_CREATURE_DAMAGE_RECEIVED, (OnCreatureDamageReceived event) ->
 			{
@@ -316,12 +422,113 @@ public final class AccountCompanions
 
 	public static synchronized String recall(Player owner)
 	{
-		final Entry entry = OWNERS.get(owner.getObjectId());
-		if ((entry == null) || (entry.owner != owner) || !authenticated(owner, entry.client))
+		return recall(owner, 0);
+	}
+
+	/** Приглашение своего вызванного персонажа в клан через штатную механику. */
+	public static synchronized String joinClan(Player owner, int objectId)
+	{
+		final Entry entry = ACTORS.get(objectId);
+		if (!ENABLED || _stopping || (entry == null) || (entry.owner != owner) || !authenticated(owner, entry.client) || !active(entry)
+			|| entry.died || entry.actor.isAlikeDead() || (entry.party == null) || (owner.getParty() != entry.party) || (entry.actor.getParty() != entry.party)
+			|| !entry.party.containsPlayer(owner) || !entry.party.containsPlayer(entry.actor))
+		{
+			return ineligible();
+		}
+		final Clan clan = owner.getClan();
+		if (clan == null)
+		{
+			return PhantomText.tr("Сначала вступи в клан.");
+		}
+		synchronized (clan)
+		{
+			if (owner.getClan() != clan)
+			{
+				return PhantomText.tr("Клан изменился. Открой меню заново.");
+			}
+			final String error = PersonalCompanionClans.enroll(owner, entry.actor, false);
+			if (error != null)
+			{
+				return error;
+			}
+			for (int attempt = 0; attempt < SAVE_ATTEMPTS; attempt++)
+			{
+				final var member = clan.getClanMember(objectId);
+				if ((entry.actor.getClan() != clan) || (member == null) || (member.getPlayer() != entry.actor))
+				{
+					return PhantomText.tr("Клан изменился. Открой меню заново.");
+				}
+				if (attempt > 0)
+				{
+					entry.actor.storeMe();
+				}
+				if (savedClanMembership(entry.actor, clan.getId()))
+				{
+					owner.sendMessage(entry.actor.getName() + text(" принят в клан. Членство сохраняется после отзыва.", " joined the clan. Membership is retained after dismissal."));
+					return null;
+				}
+			}
+			return text("Персонаж принят в клан, но запись членства не подтверждена.", "The character joined the clan, but saving the membership could not be confirmed.");
+		}
+	}
+
+	private static boolean savedClanMembership(Player actor, int clanId)
+	{
+		try (Connection con = DatabaseFactory.getConnection(); var query = con.prepareStatement("SELECT clanid,power_grade,subpledge,clan_join_expiry_time FROM characters WHERE charId=? AND account_name=?"))
+		{
+			query.setInt(1, actor.getObjectId());
+			query.setString(2, actor.getAccountName());
+			try (var row = query.executeQuery())
+			{
+				return row.next() && (row.getInt("clanid") == clanId) && (actor.getClanId() == clanId) && (row.getInt("power_grade") == actor.getPowerGrade())
+					&& (row.getInt("subpledge") == actor.getPledgeType()) && (row.getLong("clan_join_expiry_time") == actor.getClanJoinExpiryTime());
+			}
+		}
+		catch (SQLException e)
+		{
+			LOGGER.log(Level.WARNING, "Не подтверждено сохранение клана персонажа аккаунта " + actor.getObjectId(), e);
+			return false;
+		}
+	}
+
+	/** Восстановление связи ClanMember с вошедшим в мир персонажем без клиента. */
+	private static void bindClanMember(Player actor)
+	{
+		final Clan clan = actor.getClan();
+		if (clan == null)
+		{
+			return;
+		}
+		synchronized (clan)
+		{
+			final var member = clan.getClanMember(actor.getObjectId());
+			if (member == null)
+			{
+				actor.setClan(null);
+				return;
+			}
+			member.setPlayer(actor);
+			clan.broadcastToOtherOnlineMembers(new PledgeShowMemberListUpdate(actor), actor);
+			clan.broadcastToOnlineMembers(new ExPledgeCount(clan));
+		}
+	}
+
+	public static synchronized String recall(Player owner, int objectId)
+	{
+		final List<Entry> entries = owned(owner).stream().filter(entry -> ((objectId == 0) || (entry.actor.getObjectId() == objectId)) && authenticated(owner, entry.client)).toList();
+		if (entries.isEmpty())
 		{
 			return text("У тебя нет вызванного персонажа аккаунта.", "You have no summoned account companion.");
 		}
-		return close(entry) ? null : closeError(entry);
+		String error = null;
+		for (Entry entry : entries)
+		{
+			if (!close(entry))
+			{
+				error = closeError(entry);
+			}
+		}
+		return error;
 	}
 
 	private static String rollback(Entry entry, String error)
@@ -426,7 +633,6 @@ public final class AccountCompanions
 			return false;
 		}
 		ACTORS.remove(actor.getObjectId(), entry);
-		OWNERS.remove(entry.owner.getObjectId(), entry);
 		entry.terminated = true;
 		if (!entry.closeConfirmed)
 		{
@@ -610,6 +816,8 @@ public final class AccountCompanions
 					|| (Math.abs(row.getDouble("curMp") - expected.mp()) >= 1) || (Math.abs(row.getDouble("curCp") - expected.cp()) >= 1)
 					|| (row.getInt("reputation") != expected.reputation()) || (row.getLong("expBeforeDeath") != expected.experienceBeforeDeath())
 					|| (row.getInt("deaths") != expected.deaths()) || (row.getInt("level") != expected.level())
+					|| (row.getInt("clanid") != expected.clanId()) || (row.getInt("power_grade") != expected.powerGrade()) || (row.getInt("subpledge") != expected.pledgeType())
+					|| (row.getLong("clan_join_expiry_time") != expected.clanJoinExpiryTime())
 					|| (row.getInt("online") != 0) || (row.getLong("lastAccess") < removedAt))
 				{
 					return false;
@@ -708,37 +916,119 @@ public final class AccountCompanions
 
 	private static boolean restrictedTravel(Player player)
 	{
-		return player.isInsideZone(ZoneId.NO_SUMMON_FRIEND) || player.isInsideZone(ZoneId.CASTLE)
+		return restrictedTravel(player, false);
+	}
+
+	private static boolean restrictedTravel(Player player, boolean admitted)
+	{
+		return (!admitted && player.isInsideZone(ZoneId.NO_SUMMON_FRIEND)) || player.isInsideZone(ZoneId.CASTLE)
 			|| player.isInsideZone(ZoneId.CLAN_HALL) || player.isInsideZone(ZoneId.FORT)
-			|| ((player.getInstanceId() == 0) && restrictedOrigin(player.getLocation()));
+			|| (!admitted && (player.getInstanceId() == 0) && restrictedOrigin(player.getLocation()));
 	}
 
 	private static boolean eligibleState(Player player)
 	{
+		final TimedHuntingZoneHolder zone = PhantomCompat.activeTimedZone(player);
+		final boolean sharedCombatZone = (zone != null) && !PhantomCompat.soloTimedZone(zone) && zone.isPvpZone();
 		return !player.isAlikeDead() && (player.getReputation() >= 0) && (player.getPvpFlag() == 0)
-			&& !player.isInStoreMode() && !player.isOfflinePlay() && !player.isAutoPlaying() && !player.isChangingClass()
+			&& !player.isInStoreMode() && !player.isOfflinePlay() && !player.isChangingClass()
 			&& !player.isInOlympiadMode() && !player.isOnEvent() && !player.isInDuel() && !player.inObserverMode()
-			&& !player.isJailed() && !player.isPrisoner() && !player.isInsideZone(ZoneId.PVP) && !player.isInsideZone(ZoneId.SIEGE)
+			&& !player.isJailed() && !player.isPrisoner() && (!player.isInsideZone(ZoneId.PVP) || sharedCombatZone) && !player.isInsideZone(ZoneId.SIEGE)
 			&& !player.isMounted() && !player.isInBoat() && !player.isInAirShip() && !player.isInTraingCamp();
 	}
 
-	/** Нативная помощь в PvE: держаться рядом и атаковать только обычного монстра, которого атакует владелец. */
-	private static void assist(Player owner, Player actor)
+	/** Нативная помощь в PvE: держаться рядом и атаковать монстра или босса, с которым сражается владелец. */
+	private static void assist(Entry entry)
 	{
+		final Player owner = entry.owner;
+		final Player actor = entry.actor;
+		AccountCompanionFollowTrail.remember(owner);
 		final double distance = actor.calculateDistance3D(owner);
-		if ((distance <= ASSIST_DISTANCE) && !actor.isInsideZone(ZoneId.PEACE) && !owner.isInsideZone(ZoneId.PEACE)
-			&& (owner.isAttackingNow() || (owner.getAI().getIntention() == Intention.ATTACK))
-			&& (owner.getTarget() instanceof Monster target) && !target.isAlikeDead() && !target.isRaid() && !target.isRaidMinion()
-			&& !target.isInsideZone(ZoneId.PVP) && !target.isInsideZone(ZoneId.SIEGE) && !target.isInsideZone(ZoneId.PEACE)
-			&& (target.getInstanceId() == actor.getInstanceId()) && (actor.calculateDistance3D(target) <= ASSIST_DISTANCE)
-			&& (owner.calculateDistance3D(target) <= ASSIST_DISTANCE) && target.isAutoAttackable(actor)
-			&& GeoEngine.getInstance().canSeeTarget(actor, target))
+		final long now = System.currentTimeMillis();
+		final PhantomTemplate.Role role = ProfessionCompanionCatalog.accountRole(actor);
+		final Set<Integer> selected = selectedSkills(actor);
+		final boolean regroup = CompanionRegroup.active(actor);
+		if (regroup && (actor.isAttackingNow() || (actor.getAI().getIntention() == Intention.ATTACK) ||
+			((actor.getTarget() instanceof Monster) && (actor.isCastingNow() || (actor.getAI().getIntention() == Intention.CAST)))))
 		{
-			if ((actor.getAI().getIntention() != Intention.ATTACK) || (actor.getTarget() != target))
+			actor.abortAttack();
+			actor.abortCast();
+			actor.setTarget(null);
+			actor.getAI().setIntentionIdle();
+		}
+		if (actor.isCastingNow() || (actor.getAI().getIntention() == Intention.CAST))
+		{
+			// Лечение и баф доводятся до конца, атаку за пределами поводка прекращаем.
+			if ((distance <= ASSIST_DISTANCE) || !(actor.getTarget() instanceof Monster))
 			{
-				actor.setTarget(target);
+				return;
+			}
+			actor.abortCast();
+			actor.getAI().setIntentionIdle();
+		}
+		Monster enemy = null;
+		if (!regroup && (distance <= ASSIST_DISTANCE) && !actor.isInsideZone(ZoneId.PEACE) && !owner.isInsideZone(ZoneId.PEACE))
+		{
+			final Monster danger = PersonalTank.enemy(actor);
+			if ((role == PhantomTemplate.Role.TANK) && (owner.getTarget() instanceof Monster boss) && boss.isRaid() && !boss.isRaidMinion() && commandedCombat(entry, boss))
+			{
+				enemy = boss;
+			}
+			else if ((danger != null) && commandedCombat(entry, danger))
+			{
+				enemy = danger;
+			}
+			else if ((owner.getTarget() instanceof Monster target) && commandedCombat(entry, target))
+			{
+				enemy = target;
+			}
+			else if ((actor.getTarget() instanceof Monster target) && commandedCombat(entry, target))
+			{
+				enemy = target;
+			}
+			else
+			{
+				// Атака в ответ: рядом с группой помогаем против уже напавшего на союзника монстра.
+				for (Monster threat : World.getVisibleObjectsInRange(actor, Monster.class, ASSIST_DISTANCE))
+				{
+					if (commandedCombat(entry, threat) && ((enemy == null) || (actor.calculateDistance3D(threat) < actor.calculateDistance3D(enemy))))
+					{
+						enemy = threat;
+					}
+				}
+			}
+		}
+		final boolean support = (role == PhantomTemplate.Role.HEALER) || (role == PhantomTemplate.Role.BUFFER);
+		if (regroup)
+		{
+			if (support && PhantomSupport.healAway(actor, role, 50, now))
+			{
+				return;
+			}
+		}
+		else if (!actor.isInsideZone(ZoneId.PEACE))
+		{
+			// Лечение ближайших союзников не зависит от цели и расстояния до лидера.
+			if (((distance <= ASSIST_DISTANCE) && ((role == PhantomTemplate.Role.TANK) || (actor.getPlayerClass().getId() == 100)) && PhantomTactics.professionTaunt(actor, now))
+				|| ((support || (distance <= ASSIST_DISTANCE)) && PhantomSupport.accountRecovery(actor, role, now))
+				|| ((distance <= ASSIST_DISTANCE) && (enemy == null) && PhantomSupport.accountBuffs(actor, selected, now)))
+			{
+				return;
+			}
+		}
+		if (enemy != null)
+		{
+			entry.templeAscentDestination = null;
+			if (PhantomSupport.situationalCombatBuff(actor, enemy, now) || ((!support || PhantomSupport.canAssistAttack(actor)) && attackSkill(actor, enemy, selected, now)))
+			{
+				return;
+			}
+			if ((actor.getAI().getIntention() != Intention.ATTACK) || (actor.getTarget() != enemy))
+			{
+				entry.followDestination = null;
+				actor.setTarget(enemy);
 				actor.setRunning();
-				actor.getAI().setIntentionAttack(target);
+				actor.getAI().setIntentionAttack(enemy);
 			}
 			return;
 		}
@@ -749,19 +1039,261 @@ public final class AccountCompanions
 			actor.setTarget(null);
 			actor.getAI().setIntentionIdle();
 		}
-		if (distance > FOLLOW_DISTANCE)
+		final Location slot = formationPosition(owner, formationIndex(entry));
+		final Location destination = followPosition(entry, slot);
+		final int settledRange = entry.templeAscentDestination == null ? 55 : 12;
+		if (regroup && (actor.calculateDistance3D(slot) <= settledRange))
 		{
-			if ((actor.getAI().getIntention() != Intention.FOLLOW) || (actor.getAI().getTarget() != owner))
+			CompanionRegroup.settled(actor, owner, slot);
+		}
+		if (actor.calculateDistance3D(destination) > settledRange)
+		{
+			if (!actor.isMoving() || (entry.followDestination == null) || (LocationUtil.calculateDistance(destination, entry.followDestination, true, false) > 80))
 			{
-				actor.setRunning();
-				actor.getAI().setIntentionFollow(owner);
+				if (owner.isRunning() || (distance > 300))
+				{
+					actor.setRunning();
+				}
+				else
+				{
+					actor.setWalking();
+				}
+				actor.getAI().setIntentionMoveTo(destination);
+				entry.followDestination = destination;
 			}
 		}
-		else if (actor.getAI().getIntention() == Intention.FOLLOW)
+		else if (entry.followDestination != null)
 		{
 			actor.getAI().setIntentionIdle();
 			actor.stopMove(null);
+			entry.followDestination = null;
 		}
+	}
+
+	private static boolean commandedCombat(Entry entry, Monster target)
+	{
+		final Player owner = entry.owner;
+		final Player actor = entry.actor;
+		if (target.isAlikeDead() || target.isFakePlayer() || target.isInsideZone(ZoneId.PVP) || target.isInsideZone(ZoneId.SIEGE) || target.isInsideZone(ZoneId.PEACE)
+			|| (target.getInstanceId() != actor.getInstanceId()) || (actor.calculateDistance3D(target) > ASSIST_DISTANCE)
+			|| (owner.calculateDistance3D(target) > ASSIST_DISTANCE) || !target.isAutoAttackable(actor))
+		{
+			return false;
+		}
+		final var victim = PhantomHunterOutfit.victimOf(target);
+		return (((victim instanceof Player ally) && entry.party.containsPlayer(ally) && PhantomCompanionManager.fighting(target))
+			|| (owner.isAttackingNow() && (owner.getTarget() == target))
+			|| ((owner.getAI().getIntention() == Intention.ATTACK) && (PhantomCompat.attackTarget(owner) == target))
+			|| ((owner.getAI().getIntention() == Intention.CAST) && (owner.getAI().getCastTarget() == target))
+			|| owner.getSkillCasters().stream().anyMatch(caster -> (caster.getTarget() == target) && (caster.getSkill().hasNegativeEffect() || caster.getSkill().isDebuff())))
+			&& GeoEngine.getInstance().canSeeTarget(actor, target);
+	}
+
+	private static Location followPosition(Entry entry, Location slot)
+	{
+		final Player owner = entry.owner;
+		final Player actor = entry.actor;
+		final Instance instance = actor.getInstanceWorld();
+		// На поверхности клиент ещё может считать игрока пловцом, хотя активная водная зона уже позади.
+		boolean ownerSwimming = false;
+		if (PhantomCompat.professionSwims(owner))
+		{
+			for (var zone : ZoneManager.getInstance().getZones(owner.getLocation()))
+			{
+				if ((zone instanceof WaterZone) && zone.isEnabled(owner.getInstanceId()))
+				{
+					ownerSwimming = true;
+					break;
+				}
+			}
+		}
+		final boolean enteringWater = ownerSwimming && !PhantomCompat.professionSwims(actor);
+		if ((instance != null) && (instance.getTemplateId() == 2008) && (owner.getInstanceWorld() == instance) && (enteringWater || ((owner.getZ() - actor.getZ()) > 300)))
+		{
+			// В Храме Воды путь напрямую к следующему этажу упирается в перекрытие, пока персонаж не вошёл в воду.
+			final Location previous = entry.templeAscentDestination;
+			if (actor.isMoving() && (previous != null) && (previous.getZ() <= owner.getZ()) && (actor.calculateDistance3D(previous) > 12))
+			{
+				return previous;
+			}
+			final Location ascent = templeAscent(actor, owner);
+			if (ascent != null)
+			{
+				entry.templeAscentDestination = ascent;
+				return ascent;
+			}
+		}
+		entry.templeAscentDestination = null;
+		return ownerSwimming ? PhantomCompat.professionSwimmingSlot(actor, owner, slot) :
+			PhantomCompat.professionSwims(actor) ? slot : AccountCompanionFollowTrail.destination(actor, owner, slot, entry.followDestination);
+	}
+
+	private static Location templeAscent(Player actor, Player owner)
+	{
+		final int actorZ = actor.getZ();
+		final WaterZone water = ZoneManager.getInstance().getAllZones(WaterZone.class).stream()
+			.filter(zone -> (zone.getName() != null) && zone.getName().startsWith("Water Temple ") && zone.isEnabled(actor.getInstanceId()))
+			.filter(zone -> (actorZ >= zone.getZone().getLowZ()) && (actorZ <= zone.getZone().getHighZ()))
+			.min(Comparator.comparingDouble(zone -> actor.calculateDistance2D(zone.getZone().getCenterPoint()))).orElse(null);
+		if (water == null)
+		{
+			return null;
+		}
+		final Location center = water.getZone().getCenterPoint();
+		final int x = actor.getX();
+		final int y = actor.getY();
+		final double distance = Math.hypot(center.getX() - x, center.getY() - y);
+		if (PhantomCompat.professionSwims(actor))
+		{
+			// Штатный пловец не принимает перемещение с нулевым смещением XY. Поднимаемся короткими отрезками внутри бассейна.
+			final int dx = distance > 80 ? (int) (80 * (center.getX() - x) / distance) : (x <= center.getX() ? 80 : -80);
+			final int dy = distance > 80 ? (int) (80 * (center.getY() - y) / distance) : 0;
+			return new Location(x + dx, y + dy, Math.min(owner.getZ(), actorZ + 500));
+		}
+		// Сначала заходим в бассейн на текущем этаже. Проверяем несколько точек по направлению к его центру.
+		final GeoEngine geo = GeoEngine.getInstance();
+		Location fallback = null;
+		for (double step = Math.min(128, distance); step <= distance; step = Math.min(step + 64, distance))
+		{
+			final double fraction = distance == 0 ? 1 : step / distance;
+			final int px = x + (int) ((center.getX() - x) * fraction);
+			final int py = y + (int) ((center.getY() - y) * fraction);
+			final int pz = geo.getHeight(px, py, actorZ);
+			if (water.isInsideZone(px, py, pz) && (Math.abs(pz - actorZ) <= 150) && (step >= 64))
+			{
+				final Location candidate = new Location(px, py, pz);
+				if (fallback == null)
+				{
+					fallback = candidate;
+				}
+				if (geo.canMoveToTarget(x, y, actorZ, px, py, pz, actor.getInstanceWorld()))
+				{
+					return candidate;
+				}
+			}
+			if (step == distance)
+			{
+				break;
+			}
+		}
+		if (fallback != null)
+		{
+			// Путь к воде может огибать колонну или стену. Нативный MOVE_TO до точки в воде пропускает поиск пути,
+			// поэтому сначала идём к ближайшему узлу штатного поиска пути на суше.
+			final var path = PathFinding.getInstance().findPath(x, y, actorZ, fallback.getX(), fallback.getY(), fallback.getZ(), actor.getInstanceWorld(), true);
+			if (path != null)
+			{
+				for (var node : path)
+				{
+					final Location waypoint = new Location(node.getX(), node.getY(), node.getZ());
+					if ((actor.calculateDistance3D(waypoint) > 12) && geo.canMoveToTarget(x, y, actorZ, waypoint.getX(), waypoint.getY(), waypoint.getZ(), actor.getInstanceWorld()))
+					{
+						return waypoint;
+					}
+				}
+			}
+		}
+		return null;
+	}
+
+	private static int formationIndex(Entry entry)
+	{
+		return Math.max(0, entry.party.getMembers().indexOf(entry.actor) - 1);
+	}
+
+	/** Непересекающиеся места позади лидера, с поправкой на геодату и ширину прохода. */
+	private static Location formationPosition(Player owner, int index)
+	{
+		final double behind = (owner.getHeading() * 2 * Math.PI / 65536) + Math.PI;
+		final GeoEngine geo = GeoEngine.getInstance();
+		WaterZone water = null;
+		if (PhantomCompat.professionSwims(owner))
+		{
+			for (var zone : ZoneManager.getInstance().getZones(owner.getLocation()))
+			{
+				if ((zone instanceof WaterZone pool) && zone.isEnabled(owner.getInstanceId()))
+				{
+					water = pool;
+					break;
+				}
+			}
+		}
+		final List<Location> assigned = new ArrayList<>();
+		for (int member = 0; member <= index; member++)
+		{
+			final int side = (member % 2) == 0 ? 1 : -1;
+			final int radius = 115 + (member / 2 * 45);
+			final double angle = behind + side * Math.toRadians(40 + (member / 2 * 15));
+			Location chosen = null;
+			Location swimmingSlot = null;
+			// Если место за спиной упирается в стену, подбираем другое место вдоль прохода.
+			search:
+			for (int length : new int[]{radius, radius / 2, radius + 70, radius + 140, radius + 210})
+			{
+				for (int offset : new int[]{0, 30, -30, 60, -60, 90, -90, 120, -120, 180})
+				{
+					final double direction = angle + Math.toRadians(offset);
+					final int x = owner.getX() + (int) (Math.cos(direction) * length);
+					final int y = owner.getY() + (int) (Math.sin(direction) * length);
+					final int z = (water != null) || !geo.hasGeo(x, y) ? owner.getZ() : geo.getHeight(x, y, owner.getZ());
+					final Location candidate = new Location(x, y, z, owner.getHeading());
+					if (!PhantomCompat.timedZoneContainsSlot(owner, candidate))
+					{
+						continue;
+					}
+					boolean free = true;
+					for (Location occupied : assigned)
+					{
+						if (LocationUtil.calculateDistance(candidate, occupied, true, false) < 70)
+						{
+							free = false;
+							break;
+						}
+					}
+					if (!free)
+					{
+						continue;
+					}
+					if ((water != null) && water.isInsideZone(x, y, z) && (swimmingSlot == null))
+					{
+						swimmingSlot = candidate;
+					}
+					if ((Math.abs(z - owner.getZ()) <= 150) && geo.canMoveToTarget(owner.getX(), owner.getY(), owner.getZ(), x, y, z, owner.getInstanceWorld()))
+					{
+						chosen = candidate;
+						break search;
+					}
+				}
+			}
+			assigned.add(chosen != null ? chosen : swimmingSlot != null ? swimmingSlot : owner.getLocation());
+		}
+		return assigned.getLast();
+	}
+
+	private static boolean attackSkill(Player actor, Monster enemy, Set<Integer> selected, long now)
+	{
+		// Сначала короткие дебафы, затем включённые владельцем удары по порядку панели.
+		final Set<Integer> skills = new LinkedHashSet<>();
+		actor.getAllSkills().stream().filter(skill -> PhantomCompat.professionSituationalAttack(actor, skill))
+			.sorted(Comparator.comparingInt(Skill::getId)).map(Skill::getId).forEach(skills::add);
+		skills.addAll(selected);
+		for (int id : skills)
+		{
+			final Skill skill = actor.getKnownSkill(id);
+			if ((skill == null) || !PhantomCompat.professionAttackSkill(actor, skill) || !PhantomCompat.professionAttackReady(actor, skill, enemy))
+			{
+				continue;
+			}
+			final var previous = actor.getTarget();
+			actor.setTarget(enemy);
+			if (PhantomCompat.useMagic(actor, skill, false, true))
+			{
+				ProfessionDebuffs.started(actor, skill, enemy, now);
+				return true;
+			}
+			actor.setTarget(previous);
+		}
+		return false;
 	}
 
 	private static void ensureCleanup()
@@ -770,8 +1302,7 @@ public final class AccountCompanions
 		{
 			PhantomCompat.registerProfessionTeleports(AccountCompanions.class, player ->
 			{
-				final Entry entry = OWNERS.get(player.getObjectId());
-				if ((entry != null) && (entry.owner == player))
+				for (Entry entry : owned(player))
 				{
 					entry.ownerTeleported.set(true);
 				}
@@ -786,7 +1317,7 @@ public final class AccountCompanions
 
 	private static synchronized void maintain()
 	{
-		for (Entry entry : new ArrayList<>(OWNERS.values()))
+		for (Entry entry : new ArrayList<>(ACTORS.values()))
 		{
 			try
 			{
@@ -808,7 +1339,7 @@ public final class AccountCompanions
 				}
 			}
 		}
-		if (OWNERS.isEmpty() && (_cleanup != null))
+		if (ACTORS.isEmpty() && (_cleanup != null))
 		{
 			_cleanup.cancel(false);
 			_cleanup = null;
@@ -829,8 +1360,10 @@ public final class AccountCompanions
 			entry.owner.sendMessage(text("Ожидающий персонаж аккаунта атакован и отзывается.", "Your waiting account companion is under attack and is being recalled."));
 		}
 		final Instance actorInstance = entry.actor.getInstanceWorld();
-		if (entry.closing || dangerWaiting || (!entry.actor.isTeleporting() && (restrictedTravel(entry.actor) || ((actorInstance != null) && !actorInstance.isAllowed(entry.actor)))) || (active(entry.owner) != entry.actor) || entry.died || !authenticated(entry.owner, entry.client)
-			|| !eligibleState(entry.owner) || !eligibleState(entry.actor) || entry.actor.isTransformed() || (party == null)
+		final boolean timedAdmission = entry.timedZoneId != 0;
+		final boolean admitted = timedAdmission || ((actorInstance != null) && actorInstance.isAllowed(entry.actor));
+		if (entry.closing || dangerWaiting || (!entry.actor.isTeleporting() && (restrictedTravel(entry.actor, admitted) || ((actorInstance != null) && !admitted))) || !active(entry) || entry.died || !authenticated(entry.owner, entry.client)
+			|| !eligibleState(entry.owner) || !eligibleState(entry.actor) || entry.actor.isAutoPlaying() || entry.actor.isTransformed() || (party == null)
 			|| (entry.owner.getParty() != party) || (entry.actor.getParty() != party) || !party.containsPlayer(entry.owner) || !party.containsPlayer(entry.actor))
 		{
 			final boolean confirmed = close(entry);
@@ -841,7 +1374,7 @@ public final class AccountCompanions
 		}
 		else if (!entry.owner.isTeleporting() && !entry.actor.isTeleporting() && !syncTravel(entry))
 		{
-			assist(entry.owner, entry.actor);
+			assist(entry);
 		}
 	}
 
@@ -851,9 +1384,19 @@ public final class AccountCompanions
 		final Player owner = entry.owner;
 		final Player actor = entry.actor;
 		final Instance destinationInstance = owner.getInstanceWorld();
-		if (restrictedTravel(owner) || ((destinationInstance != null) && !destinationInstance.isAllowed(actor))
+		final TimedHuntingZoneHolder zone = PhantomCompat.activeTimedZone(owner);
+		final boolean sharedTimed = (zone != null) && !PhantomCompat.soloTimedZone(zone) && (owner.getTimedHuntingZoneRemainingTime(zone.getZoneId()) > 0)
+			&& (actor.getLevel() >= zone.getMinLevel()) && (actor.getLevel() <= zone.getMaxLevel()) && (!zone.zonePremiumUserOnly() || owner.hasPremiumStatus());
+		final int previousZone = entry.timedZoneId;
+		if (sharedTimed)
+		{
+			entry.timedZoneId = zone.getZoneId();
+		}
+		final boolean admitted = sharedTimed || ((destinationInstance != null) && destinationInstance.isAllowed(owner) && destinationInstance.isAllowed(actor));
+		if (restrictedTravel(owner, admitted) || ((zone != null) && !sharedTimed) || ((destinationInstance != null) && !admitted)
 			|| !PhantomCompat.canFollowProfessionTravel(actor, owner))
 		{
+			entry.timedZoneId = previousZone;
 			if (!entry.waitingForZone)
 			{
 				entry.waitingForZone = true;
@@ -869,19 +1412,27 @@ public final class AccountCompanions
 		entry.waitingForZone = false;
 		final boolean teleported = entry.ownerTeleported.getAndSet(false);
 		final double distance = actor.calculateDistance3D(owner);
-		if ((actor.getInstanceWorld() != destinationInstance) || (teleported && (distance > FOLLOW_DISTANCE))
+		final boolean timedTransition = sharedTimed ? (previousZone != entry.timedZoneId) || (PhantomCompat.activeTimedZone(actor) != zone) : previousZone != 0;
+		if (timedTransition || (actor.getInstanceWorld() != destinationInstance) || (teleported && (distance > FOLLOW_DISTANCE))
 			|| ((destinationInstance == null) && (distance > PhantomPartyConfig.PHANTOM_CATCH_UP_RANGE)))
 		{
-			final Location destination = owner.getLocation();
-			if (owner.isTeleporting() || restrictedTravel(owner)
-				|| ((destinationInstance == null) && restrictedOrigin(destination))
+			final Location destination = PhantomCompat.timedZoneSlot(owner, formationPosition(owner, formationIndex(entry)));
+			if (owner.isTeleporting() || restrictedTravel(owner, admitted)
+				|| (!admitted && (destinationInstance == null) && restrictedOrigin(destination))
 				|| !PhantomCompat.canFollowProfessionTravel(actor, owner) || (owner.getInstanceWorld() != destinationInstance))
 			{
+				entry.timedZoneId = previousZone;
 				return true;
 			}
 			stopTravelAction(actor);
-			final Location entrance = ((destinationInstance != null) && (actor.getInstanceWorld() != destinationInstance)) ? destinationInstance.getEnterLocation() : null;
+			entry.followDestination = null;
+			entry.templeAscentDestination = null;
+			final Location entrance = (!sharedTimed && (destinationInstance != null) && (actor.getInstanceWorld() != destinationInstance)) ? destinationInstance.getEnterLocation() : null;
 			actor.teleToLocation(entrance == null ? destination : entrance, false, destinationInstance);
+			if (!sharedTimed)
+			{
+				entry.timedZoneId = 0;
+			}
 			return true;
 		}
 		return false;
@@ -899,7 +1450,7 @@ public final class AccountCompanions
 	public static synchronized void shutdown()
 	{
 		_stopping = true;
-		for (Entry entry : new ArrayList<>(OWNERS.values()))
+		for (Entry entry : new ArrayList<>(ACTORS.values()))
 		{
 			try
 			{

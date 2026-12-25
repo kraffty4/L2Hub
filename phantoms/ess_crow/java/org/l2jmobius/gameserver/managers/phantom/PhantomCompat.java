@@ -568,9 +568,20 @@ public final class PhantomCompat
 		Player recipient = player;
 		if (PROFESSION_DEFENSIVE_BUFFS.contains(id))
 		{
-			final Creature victim = attackTarget(enemy);
+			final Creature victim = enemy == null ? null : attackTarget(enemy);
 			if ((id == 341) || (id == 528) || (id == 47307) || (id == 47310))
 			{
+				if (id != 341)
+				{
+					int wounded = 0;
+					for (Player ally : professionAreaRecipients(player, skill))
+					{
+						if ((ally.getCurrentHpPercent() < 70) && (++wounded >= 2))
+						{
+							return skill.checkCondition(player, player, false) ? player : null;
+						}
+					}
+				}
 				if (!(victim instanceof Player ally) || (ally.isAlikeDead()) || (ally.getCurrentHpPercent() >= 50) ||
 					((ally != player) && ((player.getParty() == null) || !player.getParty().containsPlayer(ally))) ||
 					(isSelfTarget(skill) && !professionAreaRecipients(player, skill).contains(ally)))
@@ -587,6 +598,10 @@ public final class PhantomCompat
 		}
 		else
 		{
+			if (enemy == null)
+			{
+				return null;
+			}
 			final PhantomTemplate template = PhantomData.getInstance().getTemplate(player.getName());
 			if (((template != null) && PhantomSupport.isSupport(template) && !PhantomSupport.canAssistAttack(player)) ||
 				((id == 176) && !player.isInsideRadius3D(enemy, 150)))
@@ -594,7 +609,8 @@ public final class PhantomCompat
 				return null;
 			}
 			final boolean inRange = (id == 176) || PhantomCompanionManager.inReach(player, enemy, player.getPhysicalAttackRange()) ||
-				player.getAutoUseSettings().getAutoSkills().stream().map(player::getKnownSkill).anyMatch(attack -> (attack != null) && professionAttackReady(player, attack, enemy));
+				(AccountCompanions.isActiveActor(player) ? AccountCompanions.selectedSkills(player) : player.getAutoUseSettings().getAutoSkills()).stream()
+					.map(player::getKnownSkill).anyMatch(attack -> (attack != null) && professionAttackReady(player, attack, enemy));
 			if (!inRange)
 			{
 				return null;
@@ -641,6 +657,13 @@ public final class PhantomCompat
 		return (active != null) && (player.getOriginalSkill(skill.getId()) != 45455) && !active.isTransformation() && isAttackSkillTarget(active) && !professionHarmful(active)
 			&& (!isSelfTarget(active) || (active.getAffectScope() != AffectScope.SINGLE))
 			&& (active.hasNegativeEffect() || active.isDebuff() || professionDirectDamage(active));
+	}
+
+	/** Дебаф без ударного компонента — ситуационный, если короткий и разрешён тактикой профессии. */
+	static boolean professionSituationalAttack(Player player, Skill skill)
+	{
+		final Skill active = professionEnemySkill(player, skill);
+		return (active != null) && active.isDebuff() && !professionDirectDamage(active) && (active.getBaseAbnormalTime() > 0) && (active.getBaseAbnormalTime() < 300);
 	}
 
 	/** Цель, дальность, состояние и расходники берём из текущей ступени штатного умения. */
@@ -709,6 +732,11 @@ public final class PhantomCompat
 	}
 
 	/** Баф кастуется на себя или на пати (у Classic пати — область вокруг себя). */
+	static boolean castingSkill(Player player, Skill skill)
+	{
+		return player.getSkillCasters().stream().anyMatch(caster -> caster.getSkill().getId() == skill.getId());
+	}
+
 	public static boolean isSelfTarget(Skill skill)
 	{
 		return skill.getTargetType() == TargetType.SELF;
@@ -727,7 +755,7 @@ public final class PhantomCompat
 			}, owner));
 	}
 
-	private static TimedHuntingZoneHolder activeTimedZone(Player player)
+	static TimedHuntingZoneHolder activeTimedZone(Player player)
 	{
 		if (player == null)
 		{
@@ -746,7 +774,7 @@ public final class PhantomCompat
 		return (instance != null) && (instance.getTemplateId() == zone.getInstanceId()) ? zone : null;
 	}
 
-	private static boolean soloTimedZone(TimedHuntingZoneHolder zone)
+	static boolean soloTimedZone(TimedHuntingZoneHolder zone)
 	{
 		return (zone != null) && (zone.getInstanceId() != 0) && zone.isSoloInstance();
 	}
@@ -792,14 +820,16 @@ public final class PhantomCompat
 			.anyMatch(zone -> (zone instanceof PeaceZone) && zone.isEnabled(0));
 	}
 
-	private static Location timedZoneSlot(Player owner, Location destination)
+	static boolean timedZoneContainsSlot(Player owner, Location destination)
 	{
-		if (owner.isInsideZone(ZoneId.TIMED_HUNTING) && ZoneManager.getInstance().getZones(destination.getX(), destination.getY(), destination.getZ()).stream()
-			.noneMatch(zone -> (zone instanceof TimedHuntingZone) && zone.isEnabled(owner.getInstanceId())))
-		{
-			return new Location(owner);
-		}
-		return destination;
+		final TimedHuntingZone current = ZoneManager.getInstance().getZone(owner, TimedHuntingZone.class);
+		final TimedHuntingZone target = ZoneManager.getInstance().getZone(destination, TimedHuntingZone.class);
+		return (current == null || !current.isEnabled(owner.getInstanceId())) ? (target == null || !target.isEnabled(owner.getInstanceId())) : (target == current);
+	}
+
+	static Location timedZoneSlot(Player owner, Location destination)
+	{
+		return timedZoneContainsSlot(owner, destination) ? destination : new Location(owner);
 	}
 
 	static boolean professionUsesOwnerAnchor(Player phantom, Player owner, Player leader)
@@ -815,6 +845,10 @@ public final class PhantomCompat
 	/** Профессиональные напарники используют один таймер владельца, в том числе после продления. */
 	public static Player professionTimedHuntingOwner(Player phantom, int zoneId)
 	{
+		if (phantom.isAccountCompanionActor())
+		{
+			return AccountCompanions.timedZoneOwner(phantom, zoneId);
+		}
 		if (!PhantomManager.getInstance().isPhantom(phantom) || !phantom.isInTimedHuntingZone(zoneId))
 		{
 			return null;
@@ -1009,16 +1043,7 @@ public final class PhantomCompat
 	static void completeProfessionSkills(Player player)
 	{
 		final List<Skill> previous = new ArrayList<>(player.getAllSkills());
-		// При пересборке профессии временный навык может быть снят раньше заменяющей пассивки.
-		// Тогда движок сохраняет ссылку на исчезнувшую замену и пропускает изучение исходного умения.
-		for (int originalId : List.copyOf(player.getReplacedSkills()))
-		{
-			if (player.getKnownSkill(player.getReplacementSkill(originalId)) == null)
-			{
-				player.removeReplacedSkill(originalId);
-			}
-		}
-		player.giveAvailableSkills(true, true, true);
+		ProfessionSkillProgression.learnAvailable(player, player.getReplacedSkills(), player::removeReplacedSkill);
 		// Штатное дерево пропускает замены, не входящие в деревья профессий.
 		// В 542 ReplaceSkillBySkill наследует ступень исходного умения. Изучаем её
 		// по дереву профессии, сохраняем исходный ID и обновляем действующую замену.
@@ -1038,39 +1063,7 @@ public final class PhantomCompat
 		{
 			player.addSkill(skills.getSkill(inspirationId, inspirationLevel), true);
 		}
-		for (int originalId : List.copyOf(player.getReplacedSkills()))
-		{
-			final int replacementId = player.getReplacementSkill(originalId);
-			final Skill replacement = player.getKnownSkill(replacementId);
-			if ((replacement == null) || (replacementId == originalId) || trees.isRemoveSkill(player.getPlayerClass(), originalId))
-			{
-				continue;
-			}
-			int rank = replacement.getLevel();
-			for (SkillLearn next = trees.getClassSkill(originalId, rank + 1, player.getPlayerClass());
-				(next != null) && (next.getGetLevel() <= player.getLevel());
-				next = trees.getClassSkill(originalId, rank + 1, player.getPlayerClass()))
-			{
-				final Skill learned = skills.getSkill(originalId, rank + 1);
-				final Skill advanced = skills.getSkill(replacementId, rank + 1);
-				if ((learned == null) || (advanced == null) || (learned.getLevel() != rank + 1) || (advanced.getLevel() != rank + 1))
-				{
-					break;
-				}
-				rank++;
-			}
-			if (rank > replacement.getLevel())
-			{
-				final Skill learned = skills.getSkill(originalId, rank);
-				player.addSkill(learned, true);
-				player.addSkill(skills.getSkill(replacementId, rank), false);
-				// Сохраняем нативную замену до завершения её пассивного или временного эффекта.
-				if (player.getKnownSkill(originalId) != null)
-				{
-					player.removeSkill(learned, false, false);
-				}
-			}
-		}
+		ProfessionSkillProgression.advanceReplacements(player, player.getReplacedSkills(), trees::isRemoveSkill);
 		player.getStat().recalculateStats(true);
 		if (PhantomPartyConfig.PHANTOM_PROFESSION_BOOSTS)
 		{
@@ -1776,6 +1769,21 @@ public final class PhantomCompat
 	static String recallAccountCompanion(Player player)
 	{
 		return AccountCompanions.recall(player);
+	}
+
+	static String recallAccountCompanion(Player player, int objectId)
+	{
+		return AccountCompanions.recall(player, objectId);
+	}
+
+	static String accountCompanionMenu(Player player, String bypass)
+	{
+		return AccountCompanions.menu(player, bypass);
+	}
+
+	static String joinAccountCompanionClan(Player player, int objectId)
+	{
+		return AccountCompanions.joinClan(player, objectId);
 	}
 
 	/** Расширенный запас расходников личных напарников предусмотрен только в Essence. */

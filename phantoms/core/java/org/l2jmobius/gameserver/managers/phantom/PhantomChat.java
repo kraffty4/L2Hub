@@ -250,7 +250,11 @@ public class PhantomChat
 	 */
 	public void onPartyChat(Player speaker, String text)
 	{
-		if (!PhantomsConfig.PHANTOMS_ENABLED || !speaker.isInParty() || PhantomManager.getInstance().isPhantom(speaker))
+		if (!speaker.isInParty() || PhantomManager.getInstance().isPhantom(speaker))
+		{
+			return;
+		}
+		if (CompanionRegroup.onPartyChat(speaker, text) || !PhantomsConfig.PHANTOMS_ENABLED)
 		{
 			return;
 		}

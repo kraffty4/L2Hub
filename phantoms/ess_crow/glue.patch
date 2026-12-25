@@ -97,7 +97,7 @@ index 2e6cbd0f77d5932109e7a20dd21a00c97f9a56a3..49bf94ec3242165c4e9fa5899fe93bcb
  				{
  					PhantomStores.register(fake.npcId, fake.name, "buyer".equals(fake.role), fake.goods);
 diff --git a/dist/game/data/scripts/handlers/MasterHandler.java b/dist/game/data/scripts/handlers/MasterHandler.java
-index fc57b9e0f538ee2406dd142b35ca2bfe7e8992d4..b264ba396282196b5b09423fea6ec171b9427c76 100644
+index fe5b59e88e8df992a402d9e49df39be9a0f6af6a..c4d87f4c49f91ac6a55342aa28de8cb5739b6da7 100644
 --- a/dist/game/data/scripts/handlers/MasterHandler.java
 +++ b/dist/game/data/scripts/handlers/MasterHandler.java
 @@ -197,6 +197,8 @@ import handlers.chat.commands.admin.AdminPForge;
@@ -121,7 +121,7 @@ index fc57b9e0f538ee2406dd142b35ca2bfe7e8992d4..b264ba396282196b5b09423fea6ec171
  import handlers.chat.commands.voiced.Lang;
  import handlers.chat.commands.voiced.Offline;
  import handlers.chat.commands.voiced.OfflinePlay;
-@@ -452,6 +456,8 @@ public class MasterHandler
+@@ -453,6 +457,8 @@ public class MasterHandler
  			AdminPcCafePoints.class,
  			AdminPetition.class,
  			AdminPForge.class,
@@ -130,7 +130,7 @@ index fc57b9e0f538ee2406dd142b35ca2bfe7e8992d4..b264ba396282196b5b09423fea6ec171
  			AdminPledge.class,
  			AdminPremium.class,
  			AdminPrimePoints.class,
-@@ -607,6 +613,8 @@ public class MasterHandler
+@@ -608,6 +614,8 @@ public class MasterHandler
  			// CastleHandler.class,
  			// ClanHandler.class,
  			ExperienceGain.class,
@@ -550,7 +550,7 @@ index b6232039749567cb456a879ebde0f4b279b558b2..053001259a4d372d1ef1b36e60e9fb0a
  						stm3.setInt(1, pc.getObjectId()); // Char Id
  						stm3.setLong(2, pc.getOfflineStartTime());
 diff --git a/java/org/l2jmobius/gameserver/entity/actor/Creature.java b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
-index 9e878385d7ce381f283dc8e5f75d57955410c970..1678decd5600795d46e10118c31f16d937d8105e 100644
+index 5f10173a01a867e257ef56b3012aeab136768441..c695381ff1273993451e94334890ab977f4a9e23 100644
 --- a/java/org/l2jmobius/gameserver/entity/actor/Creature.java
 +++ b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
 @@ -1056,11 +1056,12 @@ public abstract class Creature extends WorldObject
@@ -619,29 +619,30 @@ index 4802e64edaa74efbc622ddb1824d194503fb70dd..fe098daccbfa68fc5dd40dd3a29c0012
  				
  				// premium chance
 diff --git a/java/org/l2jmobius/gameserver/entity/clan/ClanMember.java b/java/org/l2jmobius/gameserver/entity/clan/ClanMember.java
-index dd5811c90e2fdcb6e0db4e159e9758e72653b1b3..ff51a5ede83b19f2160af57e4219776da059ef47 100644
+index dd5811c90e2fdcb6e0db4e159e9758e72653b1b3..b2c01fc39555d4ab78febca02641de0d3b57a21b 100644
 --- a/java/org/l2jmobius/gameserver/entity/clan/ClanMember.java
 +++ b/java/org/l2jmobius/gameserver/entity/clan/ClanMember.java
-@@ -32,6 +32,7 @@ import org.l2jmobius.gameserver.config.PlayerConfig;
+@@ -32,6 +32,8 @@ import org.l2jmobius.gameserver.config.PlayerConfig;
  import org.l2jmobius.gameserver.entity.actor.Player;
  import org.l2jmobius.gameserver.entity.clan.enums.ClanRewardType;
  import org.l2jmobius.gameserver.managers.SiegeManager;
++import org.l2jmobius.gameserver.managers.phantom.AccountCompanions;
 +import org.l2jmobius.gameserver.managers.phantom.PhantomManager;
  import org.l2jmobius.gameserver.mechanics.variables.PlayerVariables;
  
  /**
-@@ -169,7 +170,8 @@ public class ClanMember
+@@ -169,7 +171,8 @@ public class ClanMember
  			return false;
  		}
  		
 -		if ((_player.getClient() == null) || _player.getClient().isDetached())
 +		// L2Hub: охотник в клане игрока — в сети, хоть клиента у него и нет (docs/PHANTOMS.md 4.41).
-+		if (((_player.getClient() == null) || _player.getClient().isDetached()) && !PhantomManager.getInstance().isPhantom(_player))
++		if (((_player.getClient() == null) || _player.getClient().isDetached()) && !PhantomManager.getInstance().isPhantom(_player) && !AccountCompanions.isActiveActor(_player))
  		{
  			return false;
  		}
 diff --git a/java/org/l2jmobius/gameserver/entity/groups/Party.java b/java/org/l2jmobius/gameserver/entity/groups/Party.java
-index 7c87d1581e751f337c7ec4c221a992ace3ce5197..d2de5e0a3f6611ec29f0ad13867a8a39c90f38cb 100644
+index eeec03410bedb3362cac9504954a16f97a964ca7..b585cb59bd132019e0a04561d40b82f9082f02e7 100644
 --- a/java/org/l2jmobius/gameserver/entity/groups/Party.java
 +++ b/java/org/l2jmobius/gameserver/entity/groups/Party.java
 @@ -55,6 +55,7 @@ import org.l2jmobius.gameserver.managers.DuelManager;
@@ -652,7 +653,7 @@ index 7c87d1581e751f337c7ec4c221a992ace3ce5197..d2de5e0a3f6611ec29f0ad13867a8a39
  import org.l2jmobius.gameserver.mechanics.stats.Stat;
  import org.l2jmobius.gameserver.network.SystemMessageId;
  import org.l2jmobius.gameserver.network.enums.StatusUpdateType;
-@@ -229,7 +230,8 @@ public class Party extends AbstractPlayerGroup
+@@ -232,7 +233,8 @@ public class Party extends AbstractPlayerGroup
  		final List<Player> availableMembers = new ArrayList<>();
  		for (Player member : _members)
  		{
@@ -662,7 +663,7 @@ index 7c87d1581e751f337c7ec4c221a992ace3ce5197..d2de5e0a3f6611ec29f0ad13867a8a39
  			{
  				availableMembers.add(member);
  			}
-@@ -257,7 +259,7 @@ public class Party extends AbstractPlayerGroup
+@@ -260,7 +262,7 @@ public class Party extends AbstractPlayerGroup
  			try
  			{
  				member = _members.get(_itemLastLoot);
@@ -671,7 +672,7 @@ index 7c87d1581e751f337c7ec4c221a992ace3ce5197..d2de5e0a3f6611ec29f0ad13867a8a39
  				{
  					return member;
  				}
-@@ -313,7 +315,8 @@ public class Party extends AbstractPlayerGroup
+@@ -316,7 +318,8 @@ public class Party extends AbstractPlayerGroup
  			}
  		}
  		
@@ -681,7 +682,7 @@ index 7c87d1581e751f337c7ec4c221a992ace3ce5197..d2de5e0a3f6611ec29f0ad13867a8a39
  	}
  	
  	/**
-@@ -1009,7 +1012,8 @@ public class Party extends AbstractPlayerGroup
+@@ -1021,7 +1024,8 @@ public class Party extends AbstractPlayerGroup
  		// Iterate over all party members to find those within the allowed party range of the target.
  		for (Player member : _members)
  		{
@@ -691,7 +692,7 @@ index 7c87d1581e751f337c7ec4c221a992ace3ce5197..d2de5e0a3f6611ec29f0ad13867a8a39
  			{
  				toReward.add(member); // Add eligible member to the reward list.
  			}
-@@ -1067,8 +1071,10 @@ public class Party extends AbstractPlayerGroup
+@@ -1086,8 +1090,10 @@ public class Party extends AbstractPlayerGroup
  	 * @param topLvl
  	 * @param target
  	 */
@@ -1067,10 +1068,10 @@ index 1cab83b8f6916db855a442d5de59e98cba41a5b6..d82892d08cd783b5a9b584bdecd097c4
  		buffer.writeInt(0); // getCubics().size()
  		// getCubics().keySet().forEach(packet::writeShort);
 diff --git a/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
-index 4bfd3aabd1aa5d52509b7c4b118735126e1f3489..0e47b9cb5f39898476131daf4c4691e215025438 100644
+index 2c15944460a3b00959003c1f5080711bc3529006..bdc4225456d83eba9e5a62b09e737cbb1e5116f4 100644
 --- a/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
 +++ b/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
-@@ -42,6 +42,7 @@ import org.l2jmobius.gameserver.entity.item.Weapon;
+@@ -43,6 +43,7 @@ import org.l2jmobius.gameserver.entity.item.Weapon;
  import org.l2jmobius.gameserver.entity.item.instance.Item;
  import org.l2jmobius.gameserver.entity.zone.ZoneId;
  import org.l2jmobius.gameserver.geoengine.GeoEngine;
@@ -1078,7 +1079,7 @@ index 4bfd3aabd1aa5d52509b7c4b118735126e1f3489..0e47b9cb5f39898476131daf4c4691e2
  import org.l2jmobius.gameserver.mechanics.skill.Skill;
  import org.l2jmobius.gameserver.network.serverpackets.autoplay.ExAutoPlayDoMacro;
  import org.l2jmobius.gameserver.util.LocationUtil;
-@@ -83,7 +84,8 @@ public class AutoPlayTaskManager
+@@ -85,7 +86,8 @@ public class AutoPlayTaskManager
  			
  			PLAY: for (Player player : _players)
  			{
@@ -1088,7 +1089,7 @@ index 4bfd3aabd1aa5d52509b7c4b118735126e1f3489..0e47b9cb5f39898476131daf4c4691e2
  				{
  					stopAutoPlay(player);
  					continue PLAY;
-@@ -293,6 +295,13 @@ public class AutoPlayTaskManager
+@@ -309,6 +311,13 @@ public class AutoPlayTaskManager
  							return false;
  						}
  						
@@ -1102,7 +1103,7 @@ index 4bfd3aabd1aa5d52509b7c4b118735126e1f3489..0e47b9cb5f39898476131daf4c4691e2
  						// Far item: we can move to it.
  						if (player.calculateDistance2D(item) > 70)
  						{
-@@ -300,7 +309,9 @@ public class AutoPlayTaskManager
+@@ -316,7 +325,9 @@ public class AutoPlayTaskManager
  						}
  						
  						// Close item: must be unprotected or owned by player.
