@@ -1,0 +1,64 @@
+diff --git a/dist/game/data/scripts/custom/events/TeamVsTeam/TvT.java b/dist/game/data/scripts/custom/events/TeamVsTeam/TvT.java
+--- a/dist/game/data/scripts/custom/events/TeamVsTeam/TvT.java
++++ b/dist/game/data/scripts/custom/events/TeamVsTeam/TvT.java
+@@ -402,6 +402,13 @@
+ 				L2HubPvpEvents.lateReset(PLAYER_LIST); // L2Hub: кто здесь с начала, получает всё
+ 				for (Player participant : PLAYER_LIST)
+ 				{
++					// L2Hub: убитый в поле приезжал на арену трупом, а таймер подъёма знает только смерти на ней.
++					if (participant.isDead())
++					{
++						participant.doRevive();
++						participant.fullRestore();
++					}
++					
+ 					participant.setOnEvent(true);
+ 					org.l2jmobius.gameserver.managers.world.X10World.keep(participant); // L2Hub: бафы до боя
+ 					participant.setRegisteredOnEvent(false);
+@@ -1244,6 +1251,12 @@
+ 	@Override
+ 	public boolean eventStart(Player eventMaker)
+ 	{
++		// L2Hub: второй запуск посреди боя стирал команды и таймеры, а участники оставались на арене.
++		if (!IS_INACTIVE())
++		{
++			return false;
++		}
++		
+ 		// Set state PARTICIPATING
+ 		setState(EventState.PARTICIPATING);
+ 		
+diff --git a/dist/game/data/scripts/custom/events/CaptureTheFlag/CtF.java b/dist/game/data/scripts/custom/events/CaptureTheFlag/CtF.java
+--- a/dist/game/data/scripts/custom/events/CaptureTheFlag/CtF.java
++++ b/dist/game/data/scripts/custom/events/CaptureTheFlag/CtF.java
+@@ -431,6 +431,13 @@
+ 				custom.L2HubPvpEvents.L2HubPvpEvents.lateReset(PLAYER_LIST); // L2Hub: кто здесь с начала, получает всё
+ 				for (Player participant : PLAYER_LIST)
+ 				{
++					// L2Hub: убитый в поле приезжал на арену трупом, а таймер подъёма знает только смерти на ней.
++					if (participant.isDead())
++					{
++						participant.doRevive();
++						participant.fullRestore();
++					}
++					
+ 					participant.setOnEvent(true);
+ 					org.l2jmobius.gameserver.managers.world.X10World.keep(participant); // L2Hub: бафы до боя
+ 					participant.setRegisteredOnEvent(false);
+diff --git a/dist/game/data/scripts/custom/events/Deathmatch/Deathmatch.java b/dist/game/data/scripts/custom/events/Deathmatch/Deathmatch.java
+--- a/dist/game/data/scripts/custom/events/Deathmatch/Deathmatch.java
++++ b/dist/game/data/scripts/custom/events/Deathmatch/Deathmatch.java
+@@ -350,6 +350,13 @@
+ 				custom.L2HubPvpEvents.L2HubPvpEvents.lateReset(PLAYER_LIST); // L2Hub: доля с прошлого опоздания
+ 				for (Player participant : PLAYER_LIST)
+ 				{
++					// L2Hub: убитый в поле приезжал на арену трупом, а таймер подъёма знает только смерти на ней.
++					if (participant.isDead())
++					{
++						participant.doRevive();
++						participant.fullRestore();
++					}
++					
+ 					participant.setOnEvent(true);
+ 					org.l2jmobius.gameserver.managers.world.X10World.keep(participant); // L2Hub: бафы до боя
+ 					participant.setOnSoloEvent(true);

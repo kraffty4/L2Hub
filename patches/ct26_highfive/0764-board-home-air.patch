@@ -1,0 +1,249 @@
+L2Hub: прежние страницы вкладки Home (наборы, «Мир», команды, ивенты) в доске по вкладкам — карточками с воздухом (docs/BOARD.md, «Воздух»; PhantomBoardRows).
+При HunterBoardTabs = False страницы прежние.
+
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
+@@ -28,6 +28,7 @@ import org.l2jmobius.gameserver.handler.IVoicedCommandHandler;
+ import org.l2jmobius.gameserver.handler.VoicedCommandHandler;
+ import org.l2jmobius.gameserver.managers.phantom.HuntSpotData;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomBoard;
++import org.l2jmobius.gameserver.managers.phantom.PhantomBoardRows;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomClanBoard;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomEventBoard;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomBufferSets;
+@@ -536,11 +537,11 @@ public class L2HubBoard implements IParseBoardHandler
+ 		}
+ 		else if (args[0].equalsIgnoreCase(L2HubKarma.COMMAND))
+ 		{
+-			html = page(player, tr("Снять карму"), L2HubKarma.content(player, args));
++			html = page(player, tr("Снять карму"), aired(L2HubKarma.content(player, args)));
+ 		}
+ 		else if (args[0].equalsIgnoreCase(L2HubSkillLevels.COMMAND))
+ 		{
+-			html = page(player, tr("Уровни навыков"), L2HubSkillLevels.content(player, args));
++			html = page(player, tr("Уровни навыков"), aired(L2HubSkillLevels.content(player, args)));
+ 		}
+ 		else if (args[0].equalsIgnoreCase(L2HubHelp.COMMAND))
+ 		{
+@@ -549,7 +550,7 @@ public class L2HubBoard implements IParseBoardHandler
+ 		}
+ 		else if (args[0].equalsIgnoreCase(L2HubYogi.COMMAND))
+ 		{
+-			html = page(player, tr("Мастер заточки"), L2HubYogi.content(player, args));
++			html = page(player, tr("Мастер заточки"), aired(L2HubYogi.content(player, args)));
+ 		}
+ 		else if (args[0].equalsIgnoreCase(EVENTS))
+ 		{
+@@ -565,7 +566,7 @@ public class L2HubBoard implements IParseBoardHandler
+ 					MultisellData.getInstance().separateAndSendFromBoard(MEDAL_SHOP, player);
+ 				}
+ 			}
+-			html = page(player, PhantomEventBoard.title(), canOpen(player) ? PhantomEventBoard.getInstance().page(player, args) + ((args.length > 1 && java.util.Set.of("legacy", "join", "cancel", "medals").contains(args[1])) ? medals(player) : "") + L2HubYogi.card(player) + eventLogoutNote(player) : PhantomClanBoard.busy());
++			html = PhantomBoardRows.on() ? page(player, PhantomEventBoard.title(), canOpen(player) ? events(player, args) : PhantomBoardRows.article(PhantomClanBoard.busy())) : page(player, PhantomEventBoard.title(), canOpen(player) ? PhantomEventBoard.getInstance().page(player, args) + ((args.length > 1 && java.util.Set.of("legacy", "join", "cancel", "medals").contains(args[1])) ? medals(player) : "") + L2HubYogi.card(player) + eventLogoutNote(player) : PhantomClanBoard.busy());
+ 		}
+ 		else
+ 		{
+@@ -579,6 +580,14 @@ public class L2HubBoard implements IParseBoardHandler
+ 		return false;
+ 	}
+ 
++	/** Доска по вкладкам: та же страница ивентов, но куски — в своих карточках. */
++	private static String events(Player player, String[] args)
++	{
++		final boolean arenas = !org.l2jmobius.gameserver.managers.world.X10World.enabled() || ((args.length > 1) && java.util.Set.of("legacy", "join", "cancel", "medals").contains(args[1]));
++		final String content = PhantomEventBoard.getInstance().page(player, args);
++		return (arenas ? PhantomBoardRows.sheet(content) + PhantomBoardRows.article(medals(player)) : content) + L2HubYogi.card(player) + PhantomBoardRows.article(eventLogoutNote(player));
++	}
++
+ 	/**
+ 	 * Медали за ивенты (docs/PHANTOMS.md, 4.115): сколько есть, за что дают и кнопка обмена.
+ 	 * @param player кто смотрит страницу ивентов
+@@ -631,7 +640,7 @@ public class L2HubBoard implements IParseBoardHandler
+ 		final IVoicedCommandHandler handler = VoicedCommandHandler.getInstance().getHandler("play");
+ 		if (handler == null)
+ 		{
+-			return page(player, tr("Автобой"), tr("<br><font color=\"808080\">Автобой выключен в настройках сервера (Custom/AutoPlay.ini, EnableAutoPlay).</font>"));
++			return page(player, tr("Автобой"), aired(tr("<br><font color=\"808080\">Автобой выключен в настройках сервера (Custom/AutoPlay.ini, EnableAutoPlay).</font>")));
+ 		}
+ 		player.sendPacket(new ShowBoard());
+ 		handler.onCommand("play", player, null);
+@@ -1096,7 +1105,7 @@ public class L2HubBoard implements IParseBoardHandler
+ 	 */
+ 	public static String world(Player player)
+ 	{
+-		final StringBuilder sb = new StringBuilder(1024).append("<table width=500>");
++		final StringBuilder sb = new StringBuilder(1024).append(PhantomBoardRows.on() ? "" : "<table width=500>");
+ 		if (CommunityBoardConfig.COMMUNITYBOARD_ENABLE_RECENT)
+ 		{
+ 			worldRow(sb, L2HUB_ENGLISH ? "Played together" : "Недавно играли вместе", L2HubRecent.COMMAND,
+@@ -1121,11 +1130,16 @@ public class L2HubBoard implements IParseBoardHandler
+ 		{
+ 			worldRow(sb, tr("Уровни навыков"), L2HubSkillLevels.COMMAND, tr("Вернуть ранее изученный уровень навыка."));
+ 		}
+-		return page(player, tr("Мир"), sb.append("</table>").toString());
++		return page(player, tr("Мир"), PhantomBoardRows.on() ? PhantomBoardRows.card("", sb.toString()) : sb.append("</table>").toString());
+ 	}
+ 
+ 	private static void worldRow(StringBuilder sb, String label, String action, String note)
+ 	{
++		if (PhantomBoardRows.on())
++		{
++			sb.append(PhantomBoardRows.open(label, note, action));
++			return;
++		}
+ 		sb.append("<tr><td width=170 align=center>").append(button(label, action, 160)).append("</td><td width=330><font color=\"B09878\">").append(note).append("</font></td></tr><tr><td height=8></td></tr>");
+ 	}
+ 
+@@ -1419,6 +1433,12 @@ public class L2HubBoard implements IParseBoardHandler
+ 			+ "</center></td></tr></table></body></html>";
+ 	}
+ 
++	/** Прежнее содержимое для доски по вкладкам: с полями и без пустых строк по краям. */
++	private static String aired(String content)
++	{
++		return PhantomBoardRows.on() ? PhantomBoardRows.sheet(content) : content;
++	}
++
+ 	static String button(String label, String action, int width)
+ 	{
+ 		return "<button value=\"" + label + "\" action=\"bypass " + action + "\" width=" + width + " height=25 back=\"L2UI_CT1.Button_DF_Down\" fore=\"L2UI_CT1.Button_DF\">";
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubHelp.java b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubHelp.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubHelp.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubHelp.java
+@@ -3,6 +3,7 @@ package handlers.bypass.communityboard;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.handler.IVoicedCommandHandler;
+ import org.l2jmobius.gameserver.handler.VoicedCommandHandler;
++import org.l2jmobius.gameserver.managers.phantom.PhantomBoardRows;
+ import org.l2jmobius.gameserver.network.serverpackets.ShowBoard;
+ 
+ /**
+@@ -73,7 +74,9 @@ public final class L2HubHelp
+ 		}
+ 
+ 		final StringBuilder sb = new StringBuilder(6144);
+-		sb.append("<br><font color=\"909090\">").append(L2HubBoard.tr("Команды пишутся в чат с точкой: .play, .help. Кнопка «Выполнить» делает то же без чата.")).append("</font><br>");
++		final boolean tabs = PhantomBoardRows.on();
++		final String intro = L2HubBoard.tr("Команды пишутся в чат с точкой: .play, .help. Кнопка «Выполнить» делает то же без чата.");
++		sb.append(tabs ? PhantomBoardRows.about(intro) : "<br><font color=\"909090\">" + intro + "</font><br>");
+ 		final StringBuilder section = new StringBuilder();
+ 		String title = null;
+ 		for (String[] row : COMMANDS)
+@@ -88,6 +91,11 @@ public final class L2HubHelp
+ 			{
+ 				continue; // выключена в настройках
+ 			}
++			if (tabs)
++			{
++				section.append(PhantomBoardRows.command("." + row[1], L2HubBoard.tr(row[2]), L2HubBoard.tr("Выполнить"), row[3].isEmpty() ? "" : COMMAND + " run " + row[1]));
++				continue;
++			}
+ 			section.append("<tr><td width=110><font color=\"CDB67F\">.").append(row[1]).append("</font></td><td width=310>").append(L2HubBoard.tr(row[2])).append("</td><td width=100 align=center>");
+ 			section.append(row[3].isEmpty() ? "" : L2HubBoard.button(L2HubBoard.tr("Выполнить"), COMMAND + " run " + row[1], 90)).append("</td></tr>");
+ 		}
+@@ -95,6 +103,11 @@ public final class L2HubHelp
+ 
+ 		for (String[] row : CLIENT)
+ 		{
++			if (tabs)
++			{
++				section.append(PhantomBoardRows.command(row[0], L2HubBoard.tr(row[1]), "", ""));
++				continue;
++			}
+ 			section.append("<tr><td width=110><font color=\"CDB67F\">").append(row[0]).append("</font></td><td width=410>").append(L2HubBoard.tr(row[1])).append("</td></tr>");
+ 		}
+ 		flush(sb, L2HubBoard.tr("Клиент"), section);
+@@ -102,16 +115,25 @@ public final class L2HubHelp
+ 		{
+ 			for (String[] row : ADMIN)
+ 			{
++				if (tabs)
++				{
++					section.append(PhantomBoardRows.command(L2HubBoard.tr(row[0]).replace("<", "&lt;").replace(">", "&gt;"), L2HubBoard.tr(row[1]), "", ""));
++					continue;
++				}
+ 				section.append("<tr><td width=150><font color=\"CDB67F\">").append(L2HubBoard.tr(row[0]).replace("<", "&lt;").replace(">", "&gt;")).append("</font></td><td width=370>").append(L2HubBoard.tr(row[1])).append("</td></tr>");
+ 			}
+ 			flush(sb, L2HubBoard.tr("GM"), section);
+ 		}
+-		return sb.append("<font color=\"909090\">").append(L2HubBoard.tr("Остальное — кнопками слева: баффер, GM-шоп, телепорт, ивенты.")).append("</font>").toString();
++		return tabs ? sb.toString() : sb.append("<font color=\"909090\">").append(L2HubBoard.tr("Остальное — кнопками слева: баффер, GM-шоп, телепорт, ивенты.")).append("</font>").toString();
+ 	}
+ 
+ 	private static void flush(StringBuilder sb, String title, StringBuilder section)
+ 	{
+-		if ((title != null) && (section.length() > 0))
++		if ((title != null) && (section.length() > 0) && PhantomBoardRows.on())
++		{
++			sb.append(PhantomBoardRows.card(L2HubBoard.tr(title), section.toString()));
++		}
++		else if ((title != null) && (section.length() > 0))
+ 		{
+ 			sb.append("<br><font color=\"LEVEL\">").append(L2HubBoard.tr(title)).append("</font><br1><table width=520 cellpadding=2 cellspacing=0>").append(section).append("</table>");
+ 		}
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubKits.java b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubKits.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubKits.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubKits.java
+@@ -11,6 +11,7 @@ import org.l2jmobius.gameserver.entity.item.ItemTemplate;
+ import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
+ import org.l2jmobius.gameserver.entity.item.instance.Item;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomManager;
++import org.l2jmobius.gameserver.managers.phantom.PhantomBoardRows;
+ import org.l2jmobius.gameserver.mechanics.variables.PlayerVariables;
+ 
+ /**
+@@ -154,6 +155,10 @@ public final class L2HubKits
+ 		}
+ 
+ 		final String kind = kind(player);
++		if (PhantomBoardRows.on())
++		{
++			return tabbed(player, kind);
++		}
+ 		final StringBuilder sb = new StringBuilder(4096);
+ 		sb.append("<table width=520><tr><td width=520><font color=\"B09878\">").append(L2HubBoard.tr("Бесплатно, один раз на персонажа на каждый грейд. Внутри оружие по классу, броня на выбор, бижутерия и 1000 сосок.")).append("</font></td></tr></table><br>");
+ 		sb.append("<img src=\"L2UI.SquareGray\" width=520 height=1>");
+@@ -180,6 +185,28 @@ public final class L2HubKits
+ 		return sb.toString();
+ 	}
+ 
++	/** Те же наборы для доски по вкладкам: карточка на грейд. */
++	private static String tabbed(Player player, String kind)
++	{
++		final List<PhantomBoardRows.Kit> kits = new ArrayList<>();
++		for (int grade = 0; grade < GRADES.length; grade++)
++		{
++			final String take = COMMAND + " take " + GRADES[grade] + " ";
++			final List<PhantomBoardRows.Act> acts = new ArrayList<>();
++			if (!kamael(kind))
++			{
++				acts.add(new PhantomBoardRows.Act(L2HubBoard.tr("Тяжёлая"), take + "heavy"));
++			}
++			acts.add(new PhantomBoardRows.Act(L2HubBoard.tr("Лёгкая"), take + "light"));
++			if (!kamael(kind))
++			{
++				acts.add(new PhantomBoardRows.Act(L2HubBoard.tr("Роба"), take + "robe"));
++			}
++			kits.add(new PhantomBoardRows.Kit(L2HubBoard.tr(GRADE_TITLES[grade]), grade == 0 ? L2HubBoard.tr("с любого уровня") : L2HubBoard.tr("с ") + MIN_LEVEL[grade] + L2HubBoard.tr("-го уровня"), name(WEAPONS.get(kind)[grade]), name(shots(player, grade)) + " x" + SHOTS_COUNT, taken(player, grade) ? L2HubBoard.tr("Уже получен") : player.getLevel() < MIN_LEVEL[grade] ? L2HubBoard.tr("Рано") : "", acts));
++		}
++		return PhantomBoardRows.about(L2HubBoard.tr("Бесплатно, один раз на персонажа на каждый грейд. Внутри оружие по классу, броня на выбор, бижутерия и 1000 сосок.")) + PhantomBoardRows.kits(kits);
++	}
++
+ 	/**
+ 	 * Выдать набор.
+ 	 * @param player кому
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubYogi.java b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubYogi.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubYogi.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubYogi.java
+@@ -72,6 +72,10 @@ public final class L2HubYogi
+ 		{
+ 			return "";
+ 		}
++		if (org.l2jmobius.gameserver.managers.phantom.PhantomBoardRows.on())
++		{
++			return org.l2jmobius.gameserver.managers.phantom.PhantomBoardRows.card("", org.l2jmobius.gameserver.managers.phantom.PhantomBoardRows.open(L2HubBoard.tr("Мастер заточки"), L2HubBoard.tr("Точи посох Yogi и сдавай за награду. До ") + until(event), COMMAND));
++		}
+ 		final StringBuilder sb = new StringBuilder(512);
+ 		sb.append("<br><br><table width=520 cellpadding=3 cellspacing=0><tr><td width=330><font color=\"CDB67F\">").append(L2HubBoard.tr("Мастер заточки")).append("</font><br1><font color=\"909090\">");
+ 		sb.append(L2HubBoard.tr("Точи посох Yogi и сдавай за награду. До ")).append(until(event)).append("</font></td><td width=190 align=center>");

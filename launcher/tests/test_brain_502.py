@@ -30,6 +30,7 @@ def success(text):
 class ProviderFailure(unittest.TestCase):
     def setUp(self):
         b = self.service = brain.Brain.__new__(brain.Brain)
+        b._server_wait = lambda req: 20
         b.tl, b.locks, b.locks_guard = threading.local(), {}, threading.Lock()
         b.stats, b.calls = Counter(), deque()
         b.echo = False
@@ -145,7 +146,7 @@ class FallbackTest(unittest.TestCase):
         code = STUBS + method(bridge, "public void ask(")
         for args in ("boolean replyEmpty)", "boolean replyEmpty, int timeoutSeconds)"):
             code += method(bridge, "private void post(String json, Consumer<String> onReply, Runnable onFail, " + args)
-        code += method(chat, "private static void fallback(") + method(chat, "private static boolean legend(")
+        code += method(chat, "private static void fallback(") + method(chat, "private static void tell(") + method(chat, "private static boolean legend(")
         code += "static class PhantomTownChat {\n"
         code += town[town.index("\tprivate static final int SAY_RANGE"):town.index("\tprivate static final Map")]
         for sig in ("public static Runnable namedFallback(", "private static int region(", "private static boolean available(",
@@ -231,6 +232,8 @@ static class PhantomMarketDeals { static boolean onWhisper(Player p, Npc n, Stri
         String reply(Player p,String channel,String text){return null;}
     }
     static void say(Player p, Player speaker, String channel,String text){lines.add(channel+":"+text);}
+    /** Каждый запасной ответ запоминается: мозги его не писали. */
+    static class PhantomSaid{static int said;static void said(Player p,Player to,String text){said++;assert lines.get(lines.size()-1).endsWith(":"+text);}}
 """
 
 CHECKS = r"""

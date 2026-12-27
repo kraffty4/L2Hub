@@ -37,6 +37,7 @@ import java.util.logging.Logger;
 class HallCase {
     static final Logger LOGGER = Logger.getAnonymousLogger();
     static class PhantomClanHall {}
+    static class PhantomClanPower { static boolean hasLiving(Clan clan) { return false; } }
     static class Inventory { static final int ADENA_ID = 57; }
     static class PhantomNews {
         static void post(String kind, String text, String author, Player leader) { news++; }

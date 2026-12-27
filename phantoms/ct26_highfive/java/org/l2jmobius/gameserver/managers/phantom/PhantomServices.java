@@ -77,7 +77,8 @@ public final class PhantomServices
 	/** Проводник и охота на монстра дольше этого не длятся. */
 	private static final long LONGEST = 2400000;
 	/** Запас для кассы: сделка закроется сама, если её забыли. */
-	private static final long TERM = 14400000;
+	/** Дольше самого долгого дела: 120 минут с паузами заказчика — до 250 (предел в {@code step}). */
+	private static final long TERM = 21600000;
 	/** Плата за время — частями. */
 	private static final long SLICE = 300000;
 	private static final long RETRY = 10000;
@@ -408,6 +409,25 @@ public final class PhantomServices
 			}
 		}, Rnd.get(1500, 5000));
 		return true;
+	}
+
+	private static final Ask BUFF_ME = new Ask(Kind.BUFF, "", 1, 0, 0, true);
+
+	/** Доска Alt+B: прилетит и забафает, если попросить сейчас. */
+	static boolean willBuff(Player customer, Player hunter)
+	{
+		final PhantomTemplate template = enabled() ? PhantomData.getInstance().getTemplate(hunter.getName()) : null;
+		return (template != null) && (refusal(BUFF_ME, customer, hunter, template) == null);
+	}
+
+	/**
+	 * Доска Alt+B: позвать баффера. Цену он назовёт шёпотом, как на просьбу в чате; деньги — только после согласия.
+	 * @return {@code false} — уже есть договор или пешка успела занять себя
+	 */
+	static boolean callBuffer(Player customer, Player hunter)
+	{
+		final PhantomTemplate template = enabled() && !JOBS.containsKey(customer.getObjectId()) ? PhantomData.getInstance().getTemplate(hunter.getName()) : null;
+		return (template != null) && offer(BUFF_ME, true, customer, hunter, template);
 	}
 
 	/** @return почему этот охотник не возьмётся, или {@code null} — может */
@@ -961,7 +981,8 @@ public final class PhantomServices
 				take(job, customer, hunter);
 				return true;
 			}
-			if ((reply.word() == Word.YES) || reply.any() || PhantomServiceModel.agrees(text, names))
+			// «А сколько стоит?» — вопрос, а не согласие: деньги уходят в кассу только по ясному «да» или числу.
+			if ((reply.word() == Word.YES) || PhantomServiceModel.agrees(text, names))
 			{
 				take(job, customer, hunter);
 				return true;

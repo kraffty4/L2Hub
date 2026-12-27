@@ -1,0 +1,219 @@
+diff --git a/dist/game/config/Custom/L2HubEvents.ini b/dist/game/config/Custom/L2HubEvents.ini
+--- a/dist/game/config/Custom/L2HubEvents.ini
++++ b/dist/game/config/Custom/L2HubEvents.ini
+@@ -200,8 +200,8 @@
+ # ---------------------------------------------------------------------------
+ # Кролики и забег (custom/events: Rabbits, Race) по расписанию — data/scripts/custom/L2HubTownEvents
+ # ---------------------------------------------------------------------------
+-# Кролики: 75 спрятанных сундуков на Острове Грёз. Менеджер превращает в кролика, его умения находят и открывают сундуки
+-# с расходниками. Хватает одного игрока, пешки не участвуют.
++# На Острове Грёз менеджер превращает игрока в кролика. Его умения находят и открывают спрятанные сундуки.
++# В каждом одна награда по уровню и классу открывшего, как за эльпи. Хватает одного игрока, пешки не участвуют.
+ # Default: False
+ Rabbits = False
+ 
+diff --git a/dist/game/data/scripts/custom/events/Elpies/Elpies.java b/dist/game/data/scripts/custom/events/Elpies/Elpies.java
+--- a/dist/game/data/scripts/custom/events/Elpies/Elpies.java
++++ b/dist/game/data/scripts/custom/events/Elpies/Elpies.java
+@@ -252,37 +252,37 @@
+ 		{
+ 			npc.deleteMe();
+ 		}
+ 		
+ 		_elpies.clear();
+ 		
+ 		World.broadcastToAllOnlinePlayers(tr("*Пи-пи-пи!*"));
+ 		World.broadcastToAllOnlinePlayers(tr("Нашествие эльпи окончено!"));
+ 		return true;
+ 	}
+ 	
+ 	@Override
+ 	public void onKill(Npc npc, Player killer, boolean isSummon)
+ 	{
+ 		if (EVENT_ACTIVE)
+ 		{
+ 			_elpies.remove(npc);
+ 			
+-			dropItem(npc, killer);
++			dropSupplies(npc, killer);
+ 			if (_elpies.isEmpty())
+ 			{
+ 				World.broadcastToAllOnlinePlayers(tr("Все эльпи перебиты!"));
+ 				eventStop();
+ 			}
+ 		}
+ 	}
+ 	
+ 	@Override
+ 	public void onSpawn(Npc npc)
+ 	{
+ 		((EventMonster) npc).eventSetDropOnGround(true);
+ 		((EventMonster) npc).eventSetBlockOffensiveSkills(true);
+ 	}
+ 	
+ 	private enum EventLocation
+ 	{
+ 		ADEN("Aden", 146558, 148341, 26622, 28560, -2200),
+@@ -314,38 +314,38 @@
+ 		}
+ 		
+ 		public int getRandomX()
+ 		{
+ 			return getRandom(_minX, _maxX);
+ 		}
+ 		
+ 		public int getRandomY()
+ 		{
+ 			return getRandom(_minY, _maxY);
+ 		}
+ 		
+ 		public int getZ()
+ 		{
+ 			return _z;
+ 		}
+ 	}
+ 	
+-	/** L2Hub: одна вещь с кролика: чаще заряды — воину соулшоты, магу спиритшоты. */
+-	private void dropItem(Npc mob, Player player)
++	/** Одна награда по уровню и классу игрока за эльпи или за открытый сундук на Острове Грёз. */
++	public static void dropSupplies(Npc mob, Player player)
+ 	{
+ 		int tier = 0;
+ 		while (((tier + 1) < LEVELS.length) && (player.getLevel() >= LEVELS[tier + 1]))
+ 		{
+ 			tier++;
+ 		}
+ 		
+ 		final int chance = getRandom(100);
+ 		if (chance >= 98)
+ 		{
+ 			mob.dropItem(player, REVITA_POP, 1);
+ 			return;
+ 		}
+ 		
+ 		final int[] drop = (chance < 65 ? (player.isMageClass() ? SPIRITSHOTS : SOULSHOTS) : chance < 85 ? POTIONS : EXTRAS)[tier];
+ 		mob.dropItem(player, drop[0], getRandom(drop[1], drop[2]));
+ 	}
+ 	
+diff --git a/dist/game/data/scripts/custom/events/Rabbits/Rabbits.java b/dist/game/data/scripts/custom/events/Rabbits/Rabbits.java
+--- a/dist/game/data/scripts/custom/events/Rabbits/Rabbits.java
++++ b/dist/game/data/scripts/custom/events/Rabbits/Rabbits.java
+@@ -54,46 +54,26 @@
+ 	private static final SkillHolder RABBIT_MAGIC_EYE = new SkillHolder(629, 1);
+ 	private static final SkillHolder RABBIT_TORNADO = new SkillHolder(630, 1);
+ 	private static final SkillHolder RABBIT_TRANSFORMATION = new SkillHolder(2428, 1);
+ 	private static final SkillHolder RAID_CURSE = new SkillHolder(4515, 1);
+ 	
+ 	// Misc
+ 	private static final int EVENT_TIME = custom.L2HubTownEvents.L2HubTownEvents.minutes("RabbitsMinutes", 10, 1, 120); // L2Hub: ключ в L2HubEvents.ini
+ 	private static final int TOTAL_CHEST_COUNT = 75;
+ 	private static final int TRANSFORMATION_ID = 105;
+ 	private final Set<Npc> _npcs = ConcurrentHashMap.newKeySet(TOTAL_CHEST_COUNT + 1);
+ 	private final List<Player> _players = new ArrayList<>();
+ 	private boolean _isActive = false;
+ 	
+-	/**
+-	 * Drop data:<br>
+-	 * Higher the chance harder the item.<br>
+-	 * ItemId, chance in percent, min amount, max amount
+-	 */
+-	// @formatter:off
+-	private static final int[][] DROPLIST =
+-	{
+-		{  1540,  80, 10, 15 },	// Quick Healing Potion
+-		{  1538,  60,  5, 10 },	// Blessed Scroll of Escape
+-		{  3936,  40,  5, 10 },	// Blessed Scroll of Ressurection
+-		{  6387,  25,  5, 10 },	// Blessed Scroll of Ressurection Pets
+-		{ 22025,  15,  5, 10 },	// Powerful Healing Potion
+-		{  6622,  10,  1, 1 },	// Giant's Codex
+-		{ 20034,   5,  1, 1 },	// Revita Pop
+-		{ 20004,   1,  1, 1 },	// Energy Ginseng
+-		{ 20004,   0,  1, 1 }	// Energy Ginseng
+-	};
+-	// @formatter:on
+-	
+ 	private Rabbits()
+ 	{
+ 		addFirstTalkId(NPC_MANAGER, CHEST);
+ 		addTalkId(NPC_MANAGER);
+ 		addStartNpc(NPC_MANAGER);
+ 		addSkillSeeId(CHEST);
+ 		addAttackId(CHEST);
+ 		
+ 		loadConfig();
+ 	}
+ 	
+ 	private void loadConfig()
+ 	{
+@@ -269,67 +249,54 @@
+ 	}
+ 	
+ 	@Override
+ 	public String onFirstTalk(Npc npc, Player player)
+ 	{
+ 		return npc.getId() + ".htm";
+ 	}
+ 	
+ 	@Override
+ 	public void onSkillSee(Npc npc, Player caster, Skill skill, List<WorldObject> targets, boolean isSummon)
+ 	{
+ 		if (skill.getId() == RABBIT_TORNADO.getSkillId())
+ 		{
+-			if (!npc.isInvisible() && targets.contains(npc))
+-			{
+-				dropItem(npc, caster, DROPLIST);
++			// Из двух одновременных открытий только одно уберёт сундук из списка.
++			if (_isActive && (caster != null) && (npc.getId() == CHEST) && !npc.isInvisible() && targets.contains(npc) && _npcs.remove(npc))
++			{
++				custom.events.Elpies.Elpies.dropSupplies(npc, caster);
+ 				npc.deleteMe();
+-				_npcs.remove(npc);
+ 				
+ 				if (_npcs.stream().noneMatch(left -> left.getId() == CHEST)) // L2Hub: в списке ещё менеджер, пустым он не бывает
+ 				{
+ 					World.broadcastToAllOnlinePlayers("Rabbits Event: No more chests...");
+ 					eventStop();
+ 				}
+ 			}
+ 		}
+ 		else if ((skill.getId() == RABBIT_MAGIC_EYE.getSkillId()) && npc.isInvisible() && npc.isInsideRadius2D(caster, skill.getAffectRange()))
+ 		{
+ 			npc.setInvisible(false);
+ 		}
+ 	}
+ 	
+ 	@Override
+ 	public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon, Skill skill)
+ 	{
+ 		if (_isActive && ((skill == null) || (skill.getId() != RABBIT_TORNADO.getSkillId())))
+ 		{
+ 			RAID_CURSE.getSkill().applyEffects(npc, attacker);
+ 		}
+ 	}
+ 	
+-	private void dropItem(Npc npc, Player player, int[][] droplist)
+-	{
+-		final int chance = getRandom(100);
+-		for (int[] drop : droplist)
+-		{
+-			if (chance > drop[1])
+-			{
+-				npc.dropItem(player, drop[0], getRandom(drop[2], drop[3]));
+-				return;
+-			}
+-		}
+-	}
+-	
+ 	private void recordSpawn(Set<Npc> npcs, int npcId, int x, int y, int z, int heading, boolean randomOffSet, long despawnDelay)
+ 	{
+ 		final Npc npc = addSpawn(npcId, x, y, z, heading, randomOffSet, despawnDelay);
+ 		if (npc.getId() == CHEST)
+ 		{
+ 			npc.setImmobilized(true);
+ 			npc.disableCoreAI(true);
+ 			npc.setInvisible(true);
+ 		}
+ 		
+ 		npcs.add(npc);
+ 	}
+ 	

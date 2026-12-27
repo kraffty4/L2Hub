@@ -27,8 +27,13 @@ import org.l2jmobius.gameserver.entity.zone.ZoneId;
 import org.l2jmobius.gameserver.handler.IVoicedCommandHandler;
 import org.l2jmobius.gameserver.handler.VoicedCommandHandler;
 import org.l2jmobius.gameserver.managers.GlobalVariablesManager;
+import org.l2jmobius.gameserver.managers.phantom.PhantomBoardRows;
 import org.l2jmobius.gameserver.managers.phantom.PhantomCompat;
 import org.l2jmobius.gameserver.managers.phantom.PhantomManager;
+import org.l2jmobius.gameserver.mechanics.events.Containers;
+import org.l2jmobius.gameserver.mechanics.events.EventType;
+import org.l2jmobius.gameserver.mechanics.events.holders.actor.player.inventory.OnPlayerItemDrop;
+import org.l2jmobius.gameserver.mechanics.events.listeners.ConsumerEventListener;
 import org.l2jmobius.gameserver.mechanics.stats.Stat;
 import org.l2jmobius.gameserver.mechanics.stats.functions.FuncMul;
 import org.l2jmobius.gameserver.network.serverpackets.NpcHtmlMessage;
@@ -66,6 +71,7 @@ public final class X10World
 			return;
 		}
 		PhantomCompat.addAttackableKillListener(X10World.class, X10World::kill);
+		Containers.Global().addListener(new ConsumerEventListener(Containers.Global(), EventType.ON_PLAYER_ITEM_DROP, (OnPlayerItemDrop event) -> X10Contracts.discarded(event.getItem()), X10World.class));
 		X10FarmSpots.start();
 		X10PlayerTools.start();
 		VoicedCommandHandler.getInstance().registerHandler(new IVoicedCommandHandler()
@@ -118,9 +124,15 @@ public final class X10World
 	{
 		if (player == null || medals <= 0) { return; }
 		final long coins = (long) medals * MEDAL_COINS;
-		if (X10Economy.credit(player, coins, 0, "pvp:" + player.getObjectId() + ":" + UUID.randomUUID()) == 1)
+		final String source = "pvp:" + player.getObjectId() + ":" + UUID.randomUUID();
+		final int paid = X10Economy.credit(player, coins, 0, source);
+		if (paid == 1)
 		{
 			player.sendMessage(text("Награда за PvP-бой: +", "PvP fight reward: +") + coins + text(" коинов.", " Coins."));
+		}
+		else if (paid < 0)
+		{
+			X10Economy.owe(player, coins, 0, source);
 		}
 	}
 
@@ -270,10 +282,12 @@ public final class X10World
 	{
 		if (player != null && itemId == 57 && count > 0 && (process == ItemProcessType.LOOT || process == ItemProcessType.SWEEP)) { X10PlayerTools.earnedAdena(player, count); }
 		// Коины с земли (например, награда чемпиона): рюкзак лишь отражает кошелёк, поэтому поднятое сразу зачисляем в кошелёк.
-		if (enabled && player != null && itemId == X10Economy.COIN_ITEM && count > 0 && (process == ItemProcessType.LOOT || process == ItemProcessType.PICKUP) && !PhantomManager.getInstance().isPhantom(player))
+		if (player != null && itemId == X10Economy.COIN_ITEM && count > 0 && (process == ItemProcessType.LOOT || process == ItemProcessType.PICKUP) && !PhantomManager.getInstance().isPhantom(player))
 		{
-			X10Economy.change(player.getObjectId(), count, 0, "pickup:" + UUID.randomUUID(), false);
-			X10PlayerTools.earned(player, count, 0);
+			// Кошелёк молчит или мир поднялся без него: поднятое ждёт зачисления, а не срезается по кошельку.
+			final String source = "pickup:" + UUID.randomUUID();
+			if (!enabled || (X10Economy.change(player.getObjectId(), count, 0, source, false) < 0)) { X10Economy.owe(player, count, 0, source); }
+			else { X10PlayerTools.earned(player, count, 0); } // отложенное посчитает само зачисление
 		}
 		if (!contractsEnabled() || (player == null))
 		{
@@ -285,7 +299,8 @@ public final class X10World
 			{
 				X10Contracts.obtained(player, process, itemId, count);
 			}
-			else if ((process == ItemProcessType.LOOT) || (process == ItemProcessType.SWEEP))
+			// Поднятое с земли: в пати — LOOT, у одиночки — PICKUP.
+			else if ((process == ItemProcessType.SWEEP) || (((process == ItemProcessType.LOOT) || (process == ItemProcessType.PICKUP)) && !X10Contracts.wasDiscarded(itemId, count)))
 			{
 				for (Player member : nearby(player))
 				{
@@ -372,6 +387,14 @@ public final class X10World
 		org.l2jmobius.gameserver.handler.CommunityBoardHandler.getInstance().handleParseCommand("_bbshubevents " + (weekly ? "weekly" : "daily") + (params == null || params.isBlank() ? "" : " " + params), player);
 	}
 
+	/** Ближайший ивент x10: имя страницы ({@code _bbshubevents <id>}), старт, открыта ли запись, записан ли игрок. */
+	public record Upcoming(String id, String title, long start, boolean open, boolean joined) { }
+
+	public static Upcoming upcoming(Player player)
+	{
+		return enabled ? X10FarmEvent.upcoming(player) : null;
+	}
+
 	/** null оставляет существующему обработчику TvT, DM и CtF его команды. */
 	public static String board(Player player, String[] args)
 	{
@@ -390,7 +413,7 @@ public final class X10World
 
 	public static String farmSpots(Player player, String[] args)
 	{
-		return "<table width=520 cellpadding=0 cellspacing=0><tr><td align=left>" + X10FarmSpots.html(player, args.length > 0 && args[0].startsWith("_bbs") ? java.util.Arrays.copyOfRange(args, 1, args.length) : args, "bypass _bbshubfarm", 520) + "</td></tr></table>";
+		return X10FarmSpots.html(player, args.length > 0 && args[0].startsWith("_bbs") ? java.util.Arrays.copyOfRange(args, 1, args.length) : args, "bypass _bbshubfarm", 520);
 	}
 
 	private static void show(Player player, String params)
@@ -398,8 +421,62 @@ public final class X10World
 		org.l2jmobius.gameserver.handler.CommunityBoardHandler.getInstance().handleParseCommand("_bbshubevents" + (params == null || params.isBlank() ? "" : " " + params), player);
 	}
 
+	/** Доска по вкладкам ({@code HunterBoardTabs}): те же страницы, но каждое дело в своей карточке ({@link PhantomBoardRows}). */
+	private static String tabbed(Player player, String[] args, String prefix)
+	{
+		final String action = args.length > 0 ? args[0] : "";
+		final boolean weekly = action.equals("weekly");
+		final StringBuilder out = new StringBuilder(PhantomBoardRows.tabs(List.of(new PhantomBoardRows.Act(text("Ивенты", "Events"), prefix), new PhantomBoardRows.Act(text("На день", "Daily"), prefix + " daily"), new PhantomBoardRows.Act(text("На неделю", "Weekly"), prefix + " weekly"),
+			new PhantomBoardRows.Act(text("Валюты", "Currency"), prefix + " coins"), new PhantomBoardRows.Act(text("Магазин", "Shop"), prefix + " shop")), prefix + (java.util.Set.of("daily", "weekly", "coins", "shop").contains(action) ? " " + action : action.equals("buy") || action.equals("style") ? " shop" : "")));
+		if (action.equals("daily") || weekly)
+		{
+			if (!contractsEnabled())
+			{
+				return out.append(PhantomBoardRows.article(text("Поручения выключены в настройках Хаба.", "Contracts are disabled in Hub settings."))).toString();
+			}
+			return out.append(PhantomBoardRows.said(X10Text.escape(X10Contracts.action(player, weekly, args, 1)))).append(X10Contracts.tabbed(player, weekly, page(args), prefix + " " + action)).toString();
+		}
+		if (action.equals("spots"))
+		{
+			return out.append(PhantomBoardRows.sheet(X10FarmSpots.html(player, args, prefix, 520))).toString();
+		}
+		if (action.equals("coins"))
+		{
+			return out.append(X10Economy.wallet(player)).append(PhantomBoardRows.article(X10Economy.help())).toString();
+		}
+		if (EVENT_PAGES.containsKey(action))
+		{
+			final X10EventRules.Kind requested = EVENT_PAGES.get(action);
+			return out.append(args.length > 1 ? PhantomBoardRows.said(X10Text.escape(X10FarmEvent.action(player, args[1], requested))) : "").append(PhantomBoardRows.article(X10FarmEvent.html(player, prefix, requested))).toString();
+		}
+		if (action.equals("style") && X10Style.known(args))
+		{
+			return out.append(PhantomBoardRows.sheet(X10Style.page(player, args, prefix).replace("<td width=130>", "<td width=125>").replace("cellspacing=4", "cellspacing=2"))).toString();
+		}
+		if (action.equals("shop") || action.equals("buy") || action.equals("style"))
+		{
+			if (action.equals("shop") && args.length > 2 && args[1].equals("open"))
+			{
+				X10Economy.open(player, args[2]);
+			}
+			return out.append(X10Economy.tabbed(player, prefix)).toString();
+		}
+		final List<PhantomBoardRows.Act> more = new ArrayList<>();
+		more.add(new PhantomBoardRows.Act(text("Арены TvT, DM и CtF", "TvT, DM and CtF arenas"), "_bbshubevents legacy"));
+		if (PhantomManager.caravans())
+		{
+			more.add(new PhantomBoardRows.Act(text("Караван между городами", "Caravan between towns"), "_bbshubcaravan"));
+		}
+		final List<PhantomBoardRows.Event> events = X10FarmEvent.cards(player, prefix);
+		return out.append(X10Economy.wallet(player)).append(events.isEmpty() ? PhantomBoardRows.article(text("Ивенты x10 сейчас выключены.", "The x10 events are turned off right now.")) : PhantomBoardRows.events(events)).append(PhantomBoardRows.foot(more, 200)).toString();
+	}
+
 	private static String fragment(Player player, String[] args, String prefix, int width)
 	{
+		if (PhantomBoardRows.on())
+		{
+			return tabbed(player, args, prefix);
+		}
 		final String action = args.length > 0 ? args[0] : "";
 		final StringBuilder out = new StringBuilder("<table width=").append(width).append(" cellpadding=0 cellspacing=0><tr><td align=left>").append(navigation(prefix)).append("<br>");
 		if (action.equals("daily") || action.equals("weekly"))
@@ -416,7 +493,8 @@ public final class X10World
 		}
 		else if (action.equals("spots"))
 		{
-			out.append(X10FarmSpots.html(player, args, prefix, width));
+			// Карточки доски шире столбца этой страницы: свой ряд, а не ячейка.
+			return navigation(prefix) + "<br>" + X10FarmSpots.html(player, args, prefix, width);
 		}
 		else if (action.equals("coins"))
 		{
@@ -466,7 +544,7 @@ public final class X10World
 
 	static String teleportError(Player player)
 	{
-		if (player.isAlikeDead() || player.isInCombat() || player.isCastingNow() || player.isInDuel() || player.isInOlympiadMode() || PhantomCompat.olympiadRegistered(player) || player.isOnEvent() || player.isRegisteredOnEvent() || player.isInStoreMode() || player.isFishing() || player.isInInstance() || player.isInSiege() || player.isInsideZone(ZoneId.SIEGE) || player.isInsideZone(ZoneId.PVP) || (player.getPvpFlag() > 0) || (PhantomCompat.karma(player) > 0) || player.isCursedWeaponEquipped() || player.isJailed())
+		if (player.isAlikeDead() || PhantomCompat.holdsFlag(player) || player.isInCombat() || player.isCastingNow() || player.isInDuel() || player.isInOlympiadMode() || PhantomCompat.olympiadRegistered(player) || player.isOnEvent() || player.isRegisteredOnEvent() || player.isInStoreMode() || player.isFishing() || player.isInInstance() || player.isInSiege() || player.isInsideZone(ZoneId.SIEGE) || player.isInsideZone(ZoneId.PVP) || (player.getPvpFlag() > 0) || (PhantomCompat.karma(player) > 0) || player.isCursedWeaponEquipped() || player.isJailed())
 		{
 			return text("Телепорт сейчас закрыт: закончи бой, событие или другое занятие.", "Teleport is unavailable: finish your combat, event or other activity first.");
 		}

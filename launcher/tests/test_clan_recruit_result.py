@@ -84,6 +84,7 @@ class ClanResult {
  static int SAY_GAP=1;
  static String WAR_VARIABLE="W",TRUCE_VARIABLE="T",PLAYER_TRUCE_VARIABLE="P",LOST_VARIABLE="L";
  Map<Long,War> _wars=new ConcurrentHashMap<>();
+ static final long SAME_DEATH=0; static void store(String... names) {} static class PhantomRelations { static boolean isHunter(Player p) { return true; } }
  static class PhantomSorties { static PhantomSorties getInstance() { return new PhantomSorties(); } void onKill(Player victim, Player killer, long war) {} }
  static class PhantomHuntersConfig {
   static int HUNTER_CLAN_WAR_HOURS=6,HUNTER_CLAN_WAR_KILLS=10,HUNTER_CLAN_WAR_TRUCE_HOURS=24;

@@ -159,6 +159,17 @@ class RulesTest(unittest.TestCase):
             "600 | -/-/- | HEALER 100",                             # всё в откате
             "600 | -/single/- |"), ["2 SINGLE", "0 SINGLE", "1 SINGLE", "0 NONE", "-1 NONE"])
 
+    def test_a_fighter_rescues_the_healer_only_without_a_tank(self):
+        """«роль цель_командира расстояние_до_танка [лежит] | кого бьёт расстояние; …» → до какого моба идти."""
+        self.assertEqual(self.ask(*("rescue " + row for row in (
+            "DAMAGE mob - | BISHOP HEALER 300; BISHOP HEALER 120",
+            "DAMAGE mob - | SPELLSINGER DAMAGE 50; PROPHET BUFFER 200",  # маг сам за себя, бафер — нет
+            "DAMAGE raid - | BISHOP HEALER 120",                         # с босса не уходят
+            "DAMAGE mob 400 | BISHOP HEALER 120",                        # танк рядом — его работа
+            "DAMAGE mob 400 dead | BISHOP HEALER 120",
+            "DAMAGE mob 1500 | BISHOP HEALER 120",                       # танк далеко
+            "BUFFER mob - | BISHOP HEALER 120"))), ["120", "200", "-", "-", "120", "120", "-"])
+
     def test_aura_only_among_mobs_that_already_fight_the_party(self):
         self.assertEqual(self.tank(
             "600 | aura/single/- | HEALER 100; OTHER 150",
@@ -235,20 +246,22 @@ enum Intention { ATTACK, ACTIVE }
 enum ZoneId { PEACE }
 class Stat { int getMpConsume(Skill s) { return 0; } int getMpInitialConsume(Skill s) { return 0; } }
 class Creature extends WorldObject { Player asPlayer() { return this instanceof Player p ? p : null; } boolean isInsideZone(ZoneId z) { return false; } }
-class Monster extends Creature { Player victim; Monster(Player v) { victim = v; } boolean isAlikeDead() { return false; } boolean isFakePlayer() { return false; } int getInstanceId() { return 0; } String getName() { return "M"; }
+class Monster extends Creature { Player victim; double far = 10; boolean raid; Monster(Player v) { victim = v; } Monster(Player v, double f, boolean r) { victim = v; far = f; raid = r; } boolean isRaid() { return raid; } boolean isAlikeDead() { return false; } boolean isFakePlayer() { return false; } int getInstanceId() { return 0; } String getName() { return "M"; }
     Monster getAI() { return this; } Intention getIntention() { return Intention.ATTACK; } boolean isAutoAttackable(Player p) { return true; } }
 class World { static List<Monster> monsters = new ArrayList<>(); @SuppressWarnings("unchecked") static <T> List<T> getVisibleObjectsInRange(WorldObject o, Class<T> c, int range) { return (List<T>) monsters; } }
 class GeoEngine { static GeoEngine getInstance() { return new GeoEngine(); } boolean canSeeTarget(WorldObject a, WorldObject b) { return true; } }
 class PhantomCompat { static Creature attackTarget(Monster m) { return m.victim; } static boolean useMagic(Player p, Skill s, boolean a, boolean b) { return true; } }
 class PersonalCompanions { static boolean personal(PhantomTemplate t) { return true; } }
-class Party { boolean containsPlayer(Player p) { return true; } }
-record PlayerClass(String name) { }
+class Party { boolean containsPlayer(Player p) { return true; } List<Player> getMembers() { return Player.pack; } Player getLeader() { return null; } }
+class PhantomTactics { static Skill usable(Player p, int id) { return p.getKnownSkill(id); } }
+class PhantomCompanionManager { static boolean fighting(Monster m) { return true; } }
+record PlayerClass(String name) { int getId() { return 0; } }
 class Player extends Creature {
-    static int next; final int id = ++next; String cls = "PALADIN", weapon = "sword"; PhantomTemplate.Role role; double hp = 100, mp = 100;
+    static List<Player> pack = List.of(); static int next; final int id = ++next; double far = 10; boolean dead; WorldObject target; String cls = "PALADIN", weapon = "sword"; PhantomTemplate.Role role; double hp = 100, mp = 100;
     /* класс оружие роль|- проценты */
     static Player of(String row) { String[] v = row.strip().split(" "); Player p = new Player(); p.cls = v[0]; p.weapon = v[1]; if (!v[2].equals("-")) { p.role = PhantomTemplate.Role.valueOf(v[2]); } p.hp = p.mp = Double.parseDouble(v[3]); return p; }
-    PlayerClass getPlayerClass() { return new PlayerClass(cls); } boolean isAlikeDead() { return false; } Party getParty() { return new Party(); } boolean isInParty() { return true; } int getInstanceId() { return 0; } double calculateDistance2D(WorldObject o) { return 10; }
-    boolean isSitting() { return false; } boolean isCastingNow() { return false; } int getMagicalAttackRange(Skill s) { return 600; } WorldObject getTarget() { return null; } void setTarget(WorldObject o) { } boolean isSkillDisabled(Skill s) { return false; } Stat getStat() { return new Stat(); }
+    PlayerClass getPlayerClass() { return new PlayerClass(cls); } boolean isAlikeDead() { return dead; } Party getParty() { return new Party(); } boolean isInParty() { return true; } int getInstanceId() { return 0; } double calculateDistance2D(WorldObject o) { return o instanceof Monster m ? m.far : 10; } double calculateDistance3D(WorldObject o) { return far; }
+    boolean isSitting() { return false; } boolean isCastingNow() { return false; } int getMagicalAttackRange(Skill s) { return 600; } WorldObject getTarget() { return target; } void setTarget(WorldObject o) { } boolean isSkillDisabled(Skill s) { return false; } Stat getStat() { return new Stat(); }
     int getObjectId() { return id; } String getName() { return "P" + id; } Skill getKnownSkill(int skill) { return cls.equals("SHILLIEN_ELDER") ? new Skill() : null; } boolean isDead() { return false; }
     double getCurrentHp() { return hp; } double getMaxHp() { return 100; } double getCurrentMp() { return mp; } double getMaxMp() { return 100; }
 }
@@ -261,7 +274,7 @@ class PhantomTemplate {
 class PhantomData { static PhantomData getInstance() { return new PhantomData(); } static final Map<String, PhantomTemplate> KNOWN = new HashMap<>(); PhantomTemplate getTemplate(String name) { return KNOWN.get(name); } List<PhantomTemplate> getTemplates() { return List.of(new PhantomTemplate()); } }
 class PersonalCompanionPool { static String baseKey(PhantomTemplate template) { return null; } }
 class PhantomSupport { static final int RECHARGE = 1013; static Skill knownHeal(Player p) { return null; } static Skill usableHeal(Player p) { return null; } static boolean buffsParty(Player p) { return true; } }
-class PhantomHunterOutfit { static boolean caster(Player p) { return p.weapon.equals("staff"); } }
+class PhantomHunterOutfit { static boolean caster(Player p) { return p.weapon.equals("staff"); } static WorldObject victimOf(Monster m) { return m.victim; } }
 class Rules {
     public static void main(String[] args) {
         for (String line : new Scanner(System.in, "UTF-8").useDelimiter("\\\\n").tokens().map(String::strip).filter(x -> !x.isEmpty()).toList()) {
@@ -270,9 +283,14 @@ class Rules {
                 case "mana" -> mana(w[1]);
                 case "tank" -> tank(w[1]);
                 case "victim" -> { int at = w[1].lastIndexOf(' '); Player tank = new Player(), victim = known(Player.of(w[1].substring(0, at))); tank.hp = Double.parseDouble(w[1].substring(at)); World.monsters = List.of(new Monster(victim));
-                    List<PersonalTank.Threat> t = PersonalTank.threats(tank, new ArrayList<>()); yield t.isEmpty() ? "-" : t.get(0).victim().name(); }
+                    List<PersonalTank.Threat> t = PersonalTank.threats(tank, new ArrayList<>(), false); yield t.isEmpty() ? "-" : t.get(0).victim().name(); }
                 case "pour" -> { Player elder = new Player(); elder.cls = "SHILLIEN_ELDER"; List<Player> party = new ArrayList<>(List.of(elder)); for (String m : w[1].split(";")) { Player p = known(Player.of(m)); p.hp = 100; party.add(p); }
                     PersonalMana.order(elder, elder, true); Player to = PersonalMana.target(elder, party); yield "" + (to == null ? -1 : party.indexOf(to) - 1); }
+                case "rescue" -> { String[] at = w[1].split("\\\\|"), first = at[0].strip().split(" "); Player fighter = known(Player.of("GLADIATOR sword " + first[0] + " 100")), owner = Player.of("GLADIATOR sword - 100"); Player.pack = new ArrayList<>(List.of(fighter, owner));
+                    owner.target = first[1].equals("raid") ? new Monster(null, 0, true) : first[1].equals("mob") ? new Monster(null, 0, false) : null;
+                    if (!first[2].equals("-")) { Player tank = known(Player.of("PALADIN sword TANK 100")); tank.far = Double.parseDouble(first[2]); tank.dead = first.length > 3; Player.pack.add(tank); }
+                    World.monsters = new ArrayList<>(); for (String m : at[1].split(";")) { String[] v = m.strip().split(" "); World.monsters.add(new Monster(known(Player.of(v[0] + " staff " + v[1] + " 100")), Double.parseDouble(v[2]), false)); }
+                    Monster got = PersonalTank.rescue(fighter, owner); Player.pack = List.of(); yield got == null ? "-" : "" + (int) got.far; }
                 case "order" -> { List<PhantomOrders.Order> o = PhantomOrders.parse(w[1]); yield o.isEmpty() ? "-" : o.stream().map(Enum::name).collect(Collectors.joining(",")); }
                 default -> { String[] a = w[1].split(" "); L2HubWorldConfig.LANGUAGE = a[0];
                     yield PersonalRoles.label(PhantomTemplate.Role.valueOf(a[1]), Mode.valueOf(a[4]), a[2].equals("armed"), a[3].equals("mana"), false); }

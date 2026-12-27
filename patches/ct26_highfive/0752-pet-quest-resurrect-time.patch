@@ -1,0 +1,14 @@
+L2Hub: квест 419 «Get a Pet». Питомца можно воскресить за 24 часа: так в строке 1110013 клиента NCSoft и в рассказе Беллы. Верным был ответ «It won't disappear.».
+
+diff --git a/dist/game/data/scripts/quests/Q00419_GetAPet/Q00419_GetAPet.java b/dist/game/data/scripts/quests/Q00419_GetAPet/Q00419_GetAPet.java
+--- a/dist/game/data/scripts/quests/Q00419_GetAPet/Q00419_GetAPet.java
++++ b/dist/game/data/scripts/quests/Q00419_GetAPet/Q00419_GetAPet.java
+@@ -94,7 +94,7 @@ public class Q00419_GetAPet extends Quest
+ 		LINKS.put(1110010, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">None of the above.</a><br>");
+ 		LINKS.put(1110011, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">10 hours</a><br>");
+ 		LINKS.put(1110012, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">15 hours</a><br>");
+-		LINKS.put(1110013, "<a action=\"bypass -h Script Q00419_GetAPet QUESTIONS\">It won't disappear.</a><br>");
++		LINKS.put(1110013, "<a action=\"bypass -h Script Q00419_GetAPet QUESTIONS\">24 hours</a><br>"); // L2Hub: строка 1110013 в клиенте NCSoft, так же говорит Белла
+ 		LINKS.put(1110014, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">25 hours</a><br>");
+ 		LINKS.put(1110015, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">None of the above.</a><br>");
+ 		LINKS.put(1110016, "<a action=\"bypass -h Script Q00419_GetAPet QUESTIONS\">Dire Wolf</a><br>");

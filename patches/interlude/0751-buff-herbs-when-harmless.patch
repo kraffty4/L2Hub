@@ -1,0 +1,180 @@
+L2Hub: бафный херб автоподбор и автобой берут сами, если он ничего не портит: такого бафа нет и в списке есть место. Раньше такие хербы всегда оставались на земле.
+
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Attackable.java b/java/org/l2jmobius/gameserver/entity/actor/Attackable.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Attackable.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Attackable.java
+@@ -1193,7 +1193,7 @@ public class Attackable extends Npc
+ 				final ItemTemplate item = ItemData.getInstance().getTemplate(drop.getId());
+ 				
+ 				// Check if the autoLoot mode is active.
+-				if (PlayerConfig.AUTO_LOOT_ITEM_IDS.contains(item.getId()) || isFlying() || (!item.hasExImmediateEffect() && ((!_isRaid && PlayerConfig.AUTO_LOOT) || (_isRaid && PlayerConfig.AUTO_LOOT_RAIDS))) || (item.hasExImmediateEffect() && PlayerConfig.AUTO_LOOT_HERBS && !PlayerConfig.AUTO_LOOT_HERB_EXCLUDED_IDS.contains(item.getId())))
++				if (PlayerConfig.AUTO_LOOT_ITEM_IDS.contains(item.getId()) || isFlying() || (!item.hasExImmediateEffect() && ((!_isRaid && PlayerConfig.AUTO_LOOT) || (_isRaid && PlayerConfig.AUTO_LOOT_RAIDS))) || (item.hasExImmediateEffect() && PlayerConfig.AUTO_LOOT_HERBS && !BuffHerbs.leave(player, item.getId())))
+ 				{
+ 					player.doAutoLoot(this, drop); // Give the item(s) to the Player that has killed the Attackable.
+ 				}
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
+@@ -31,6 +31,7 @@ import org.l2jmobius.gameserver.config.custom.AutoPlayConfig;
+ import org.l2jmobius.gameserver.entity.Location;
+ import org.l2jmobius.gameserver.entity.World;
+ import org.l2jmobius.gameserver.entity.WorldObject;
++import org.l2jmobius.gameserver.entity.actor.BuffHerbs;
+ import org.l2jmobius.gameserver.entity.actor.Creature;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.actor.Summon;
+@@ -265,7 +266,7 @@ public class AutoPlayTaskManager
+ 					// First item we can act on: either reachable far (move to it) or reachable close + pickup-eligible.
+ 					final Item droppedItem = World.getFirstVisibleObjectInRange(player, Item.class, 200, item ->
+ 					{
+-						if (!item.isSpawned() || (!roomy && (!item.isStackable() || (player.getInventory().getItemByItemId(item.getId()) == null))) || AutoPlayConfig.IGNORED_AUTO_PICK_ITEMS.contains(item.getId()) || !canLoot(player, item) || !GeoEngine.getInstance().canMoveToTarget(player.getX(), player.getY(), player.getZ(), item.getX(), item.getY(), item.getZ(), player.getInstanceId()))
++						if (!item.isSpawned() || (!roomy && (!item.isStackable() || (player.getInventory().getItemByItemId(item.getId()) == null))) || (AutoPlayConfig.IGNORED_AUTO_PICK_ITEMS.contains(item.getId()) && (!PlayerConfig.AUTO_LOOT_HERB_EXCLUDED_IDS.contains(item.getId()) || BuffHerbs.leave(player, item.getId()))) || !canLoot(player, item) || !GeoEngine.getInstance().canMoveToTarget(player.getX(), player.getY(), player.getZ(), item.getX(), item.getY(), item.getZ(), player.getInstanceId()))
+ 						{
+ 							return false;
+ 						}
+diff --git a/dist/game/config/Player.ini b/dist/game/config/Player.ini
+--- a/dist/game/config/Player.ini
++++ b/dist/game/config/Player.ini
+@@ -683,9 +683,9 @@ MaxAdena = 2000000000
+ # Default: False
+ AutoLootHerbs = False
+ 
+-# L2Hub: хербы, которые AutoLootHerbs не подбирает, они падают на землю. Баф-хербы: instant-бафф прячет такой же
+-# настоящий бафф, а в полном списке вытесняет самый старый. Хербы HP и MP сюда не входят.
+-# Пусто — автолут всех хербов, как было.
++# L2Hub: бафные хербы. AutoLootHerbs и автобой берут их, только когда портить нечего: такого бафа на персонаже нет и в списке
++# бафов есть место. Иначе херб остаётся на земле: он прячет такой же настоящий баф, а в полном списке снимает самый старый.
++# Хербы HP и MP сюда не входят. Пусто — автоподбор всех хербов без разбора.
+ AutoLootHerbExcludedIds = 8156,8157,8606,8607,8608,8609,8610,8611,8612,8613,10655,10656,10657,14824,14825,14826,14827
+ 
+ # This option, when set to True, will enable automatically picking up items.
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/BuffHerbs.java b/java/org/l2jmobius/gameserver/entity/actor/BuffHerbs.java
+new file mode 100644
+--- /dev/null
++++ b/java/org/l2jmobius/gameserver/entity/actor/BuffHerbs.java
+@@ -0,0 +1,60 @@
++package org.l2jmobius.gameserver.entity.actor;
++
++import org.l2jmobius.gameserver.config.PlayerConfig;
++import org.l2jmobius.gameserver.data.xml.ItemData;
++import org.l2jmobius.gameserver.entity.actor.holders.creature.EffectList;
++import org.l2jmobius.gameserver.entity.item.ItemTemplate;
++import org.l2jmobius.gameserver.mechanics.skill.AbnormalType;
++import org.l2jmobius.gameserver.mechanics.skill.BuffInfo;
++import org.l2jmobius.gameserver.mechanics.skill.holders.SkillHolder;
++
++/**
++ * L2Hub: бафные хербы (AutoLootHerbExcludedIds). Херб на несколько минут прячет настоящий баф того же рода, а в полном списке снимает самый старый, поэтому автоподбор их не брал совсем —
++ * и у того, на ком бафов нет, каждый второй херб оставался на земле. Теперь берёт, когда портить нечего.
++ */
++public final class BuffHerbs
++{
++	private BuffHerbs()
++	{
++	}
++	
++	/**
++	 * @param player кому достался бы херб
++	 * @param itemId что упало
++	 * @return лучше оставить на земле: такой баф уже есть или в списке бафов нет места
++	 */
++	public static boolean leave(Player player, int itemId)
++	{
++		if (!PlayerConfig.AUTO_LOOT_HERB_EXCLUDED_IDS.contains(itemId))
++		{
++			return false;
++		}
++		final ItemTemplate item = ItemData.getInstance().getTemplate(itemId);
++		return (item == null) || !item.hasExImmediateEffect() || spoils(player, item);
++	}
++	
++	private static boolean spoils(Player player, ItemTemplate item)
++	{
++		final EffectList effects = player.getEffectList();
++		int places = 0;
++		for (SkillHolder holder : item.getSkills())
++		{
++			final AbnormalType type = holder.getSkill().getAbnormalType();
++			int place = 1;
++			// Весь список, а не getBuffInfoByAbnormalType: под хербом, подобранным руками, может лежать спрятанный настоящий баф.
++			for (BuffInfo info : effects.getEffects())
++			{
++				if (!type.isNone() && (info.getSkill().getAbnormalType() == type))
++				{
++					if (!info.getSkill().isAbnormalInstant())
++					{
++						return true;
++					}
++					place = 0; // прежний херб сменится таким же
++				}
++			}
++			places += place;
++		}
++		return (effects.getBuffCount() + places) > player.getStat().getMaxBuffCount();
++	}
++}
+diff --git a/dist/game/data/scripts/custom/L2HubNightTest/L2HubNightTest.java b/dist/game/data/scripts/custom/L2HubNightTest/L2HubNightTest.java
+--- a/dist/game/data/scripts/custom/L2HubNightTest/L2HubNightTest.java
++++ b/dist/game/data/scripts/custom/L2HubNightTest/L2HubNightTest.java
+@@ -42,6 +42,7 @@ import org.l2jmobius.gameserver.data.xml.SkillData;
+ import org.l2jmobius.gameserver.entity.World;
+ import org.l2jmobius.gameserver.entity.WorldObject;
+ import org.l2jmobius.gameserver.entity.actor.Attackable;
++import org.l2jmobius.gameserver.entity.actor.BuffHerbs;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.actor.holders.npc.DropGroupHolder;
+ import org.l2jmobius.gameserver.entity.actor.holders.npc.DropHolder;
+@@ -241,33 +242,43 @@ public class L2HubNightTest
+ 			check("no herb mob near level " + player.getLevel(), false);
+ 			return;
+ 		}
+-		final Attackable mob = spawn(player, mobs.get(0));
++		// Без бафов портить нечего: на земле не остаётся ничего. С настоящим Might лежит только то, что его спрятало бы.
++		player.stopAllEffects();
++		herbs(player, mobs.get(0), false);
++		SkillData.getInstance().getSkill(1068, 3).applyEffects(player, player);
++		herbs(player, mobs.get(0), true);
++		player.stopAllEffects();
++		PlayerConfig.AUTO_LOOT_HERBS = herbs;
++		PlayerConfig.AUTO_LOOT = loot;
++		check("autoplay asks before taking buff herbs", AutoPlayConfig.IGNORED_AUTO_PICK_ITEMS.containsAll(PlayerConfig.AUTO_LOOT_HERB_EXCLUDED_IDS));
++	}
++
++	private static void herbs(Player player, NpcTemplate template, boolean might)
++	{
++		final Attackable mob = spawn(player, template);
+ 		final Set<Integer> before = ground(mob);
+ 		for (int i = 0; i < 400; i++)
+ 		{
+ 			mob.doItemDrop(mob.getTemplate(), player);
+ 		}
+-		int kept = 0;
+-		int eaten = 0;
++		int might3 = 0;
++		int other = 0;
+ 		for (Item item : World.getVisibleObjectsInRange(mob, Item.class, 700))
+ 		{
+ 			if (!before.contains(item.getObjectId()) && item.getTemplate().hasExImmediateEffect())
+ 			{
+-				if (PlayerConfig.AUTO_LOOT_HERB_EXCLUDED_IDS.contains(item.getId()))
++				if (BuffHerbs.leave(player, item.getId()))
+ 				{
+-					kept++;
++					might3++;
+ 				}
+ 				else
+ 				{
+-					eaten++;
++					other++;
+ 				}
+ 			}
+ 		}
+-		PlayerConfig.AUTO_LOOT_HERBS = herbs;
+-		PlayerConfig.AUTO_LOOT = loot;
+ 		mob.deleteMe();
+-		check("herbs of " + mob.getName() + " (level " + mob.getLevel() + ") for level " + player.getLevel() + ": buff herbs on the ground " + kept + ", healing herbs on the ground " + eaten, (kept > 0) && (eaten == 0));
+-		check("autoplay leaves buff herbs alone", AutoPlayConfig.IGNORED_AUTO_PICK_ITEMS.containsAll(PlayerConfig.AUTO_LOOT_HERB_EXCLUDED_IDS));
++		check("herbs of " + mob.getName() + (might ? " with Might" : " without buffs") + ": left on purpose " + might3 + ", left for nothing " + other, (might ? might3 > 0 : might3 == 0) && (other == 0));
+ 	}
+ 
+ 	private static Set<Integer> ground(WorldObject center)

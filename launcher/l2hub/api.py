@@ -24,7 +24,7 @@ from pathlib import Path
 import psutil
 
 from . import __version__, alts, appsettings, backups, brain, builder, catalog, clients, clientsys, configs, feedback, forum, friendpack, geodata, geosets, gmshop, health, i18n, l2ini, l2solo, live_presets, machine, modes, monitor, network, paths, pawntrouble, report, runtimes, servers, society, space, updates, wipe, worldtiles
-from . import event_schedule, my_changes, population, world_changes, world_recipes
+from . import event_schedule, my_changes, population, world_changes, world_recipes, world_temper
 
 CHAR_NAME_RE = re.compile(r"^[A-Za-z0-9_\-А-Яа-яЁё]{1,35}$")  # кириллица — для имён на La2offline
 ACCESS_LEVELS = {0: "Игрок", 70: "Admin", 100: "Master"}  # Mobius; у другой сборки — "accessLevels" в профиле
@@ -113,6 +113,15 @@ def _strategy_info(p: dict, game, hunters: int) -> dict | None:
 def _class_names(game) -> dict[int, str]:
     """classId → имя класса из данных сервера (stats/players/classList.xml)."""
     return {int(c.get("classId")): c.get("name") for c in ET.parse(game / "data" / "stats" / "players" / "classList.xml").getroot().iter("class")}
+
+
+def _prepare_world(p: dict) -> None:
+    """То же, что start_part перед логином; здесь раньше, чтобы набор населения видел новый список пешек."""
+    from . import worlds
+    if reason := worlds.start_blocker(p):
+        raise RuntimeError(reason)
+    if not servers.part_process(p, "game") and not servers.part_process(p, "login") and not worlds.working():
+        worlds.prepare(p)
 
 
 def _sync_world_texts(p: dict) -> None:
@@ -294,6 +303,7 @@ class Api:
         self._install_pins: dict = {}  # хроника → коммит Mobius, который показал install_plan: install ставит его же
         self._clients = None  # найденные на дисках клиенты (find_clients): обход долгий — один раз за сеанс
         self._job: Job | None = None
+        self._closing = False  # окно закрываем сами: on_closing больше не спрашивает
         self._update = None  # updates.check() за сеанс: GitHub не дёргаем на каждое открытие настроек
         self._fresh: dict = {}  # mobius_freshness: хроника → (когда спросили, ответ) — GitLab не чаще раза в час
         self._lock = threading.Lock()
@@ -325,7 +335,16 @@ class Api:
         form = getattr(self._window, "native", None)
         return str(form.WindowState) if form is not None else "Normal"
 
+    # Посреди этих задач окно закрывать можно: сервер и база — отдельные процессы, подложка карты докачается, обновление закрывает окно само.
+    _CLOSE_SAFE = frozenset({"start", "restart", "stop", "stopdb", "maps", "update"})
+
+    def unfinished(self) -> str | None:
+        """Шаг задачи, которую закрытие окна оборвало бы посередине: сборка, база, вайп, откат, установка. None — закрывать можно."""
+        job = self._job
+        return None if job is None or job.done or job.action in self._CLOSE_SAFE else (job.step or "Работаю…")
+
     def close(self):
+        self._closing = True
         self._save_window()
         if self._tray:
             self._tray.dispose()
@@ -453,8 +472,12 @@ class Api:
             # под работающим миром (аудит 2026-11-09).
             if action in ("stop", "restart") and other and other != chronicle_id:
                 return {"ok": False, "error": f"Сейчас работает {other}, а не {chronicle_id}: останавливай и перезапускай её."}
-            if not only_db and action in ("start", "restart") and (reason := world_changes.start_blocker(catalog.profile(chronicle_id))):
-                return {"ok": False, "error": reason}
+            if not only_db and action in ("start", "restart"):
+                # До первого шага: отказ после мозгов оставил бы их работать, а они не дают откатить прерванный вайп.
+                from . import worlds
+                p = catalog.profile(chronicle_id)
+                if reason := world_changes.start_blocker(p) or worlds.start_blocker(p) or wipe.start_blocker(p):
+                    return {"ok": False, "error": reason}
             self._world_plan = None
             self._job = Job(chronicle_id, action, steps, on_error)
             self._job.geo = geo
@@ -480,6 +503,8 @@ class Api:
         if not only_db and servers.brain_port(p) and modes.brains_enabled(p) is not False:
             steps.append(("Будим мозги фейков…", lambda: servers.start_brain(p)))
         if not only_db and p.get("type") == "mobius":
+            # Мир «Моих миров» сначала получает файлы новой сборки: набор населения строится по её списку пешек, а не по прежнему.
+            steps.append(("Готовлю мир…", lambda: _prepare_world(p)))
             # До старта гейма: L2HubLanguage и «Расширенное обдумывание» (HunterMindExtended) — в конфиги модов.
             steps.append(("Язык модов в игре…", lambda: _sync_world_texts(p)))
         if not only_db and network.state(p).get("kind") == "internet":
@@ -492,8 +517,8 @@ class Api:
             steps.append(("Порты на роутере…", router_ports))
         if not only_db:
             steps += [
-                ("Запускаю логин-сервер…", lambda: servers.start_part(p, "login", note=job_note)),
-                ("Гейм-сервер грузит мир…", lambda: servers.start_part(p, "game", note=job_note)),
+                ("Запускаю логин-сервер…", lambda: servers.start_part(p, "login", note=job_note, cancelled=job_cancelled)),
+                ("Гейм-сервер грузит мир…", lambda: servers.start_part(p, "game", note=job_note, cancelled=job_cancelled)),
             ]
         if with_client and not only_db:
             steps.append(("Запускаю клиент…", lambda: servers.start_client(p)))
@@ -536,7 +561,7 @@ class Api:
         return self._start_job(chronicle_id, "restart", [
             ("Сохраняю мир и останавливаю гейм…", lambda: servers.stop_part(p, "game")),
             ("Язык модов в игре…", lambda: _sync_world_texts(p)),
-            ("Гейм-сервер грузит мир…", lambda: servers.start_part(p, "game", note=job_note)),
+            ("Гейм-сервер грузит мир…", lambda: servers.start_part(p, "game", note=job_note, cancelled=job_cancelled)),
         ])
 
     def launch_client(self, chronicle_id: str) -> dict:
@@ -550,6 +575,9 @@ class Api:
 
     def kill(self, chronicle_id: str) -> dict:
         self._stop_requested_at = time.monotonic()
+        # Раньше самих процессов: запуск, который ждёт порт или перезапускает гейм, иначе поднял бы его снова.
+        if self._job and not self._job.done and self._job.action in ("start", "restart"):
+            self._job.cancelled = True
         return {"ok": True, "killed": servers.kill_all(catalog.profile(chronicle_id))}
 
     # ---------- Карта мира ----------
@@ -570,17 +598,21 @@ class Api:
         kinds, secret = {}, set()
         data = game / "data" / "L2HubPhantoms.xml"
         if data.is_file():
+            # В таблице — ключи, в базе и в мире — имена набора населения.
+            pawns, companions = population.names(game), population.companion_names(game)
             # Фантомы не «hunter» и не напарники (kind="reaper" — Танатос, решение автора 2026-10-23) — секретные: на карте их нет.
             for el in ET.parse(data).getroot().iter("phantom"):
                 kind = el.get("kind", "companion")
+                name = (companions.get(el.get("profile")) if kind == "companion" else None) or pawns.get(el.get("name"), el.get("name"))
                 if kind in ("hunter", "companion"):
-                    kinds[el.get("name")] = kind
+                    kinds[name] = kind
                 else:
-                    secret.add(el.get("name"))
+                    secret.add(name)
         points, live = {}, False
         db = servers.db_ready(p)
         if db:
             account = servers.phantom_account(p)
+            secret |= society._twinks(p)  # гномы-твинки пешек: аккаунт фантомов, но не напарники
             where = "" if offline else " WHERE online=1"
             for name, level, cls, x, y, acc, online in servers.db_query(p, f"SELECT char_name, level, classid, x, y, account_name, online FROM characters{where}"):
                 if name in secret:
@@ -721,7 +753,7 @@ class Api:
         """Патчи хроники и врезки (glue.patch), которых нет в последней удачной сборке: новые, изменённые и снятые.
         Список сборки — servers/<id>/.patches_manifest.json (builder.record_patches). Сборка старше него — по времени:
         патч новее архива Ant (без снятых и с ложной тревогой после git checkout — она только зовёт пересобрать).
-        Полная проверка стопкой (builder.applied_patches) на High Five идёт минуты, для окна это долго."""
+        Само дерево исходников окно не читает: его сверяет сборка (builder.lay_tree)."""
         current = builder.chronicle_patches(cid)
         record = paths.SERVERS / cid / builder.PATCH_MANIFEST
         if record.is_file():
@@ -1423,7 +1455,7 @@ class Api:
         tmp.write_text(key + "\n", encoding="utf-8")
         if path.exists() and path.read_text(encoding="utf-8").strip() != key:
             path.replace(path.with_name(path.name + ".prev"))
-        tmp.replace(path)
+        paths.swap_in(tmp, path)
         return {"ok": True, "keyFile": path.name, "keyEnv": bool(os.environ.get("DEEPSEEK_API_KEY"))}
 
     def save_brain_settings(self, chronicle_id: str, settings: dict) -> dict:
@@ -1513,6 +1545,12 @@ class Api:
         v["extNow"] = [x for x in v["extNow"] if x not in secret]
         v["hunters"] = [x for x in v["hunters"] if x["fpc"] not in secret]
         v["talks"] = [x for x in v["talks"] if x["fpc"] not in secret and x["player"] not in secret]
+        # Пешки рассказывают о секретном и другим: строки и заметки с его именем в окно не идут.
+        names = [x.lower() for x in secret]
+        for talk in v["talks"]:
+            talk["recent"] = [x for x in talk["recent"] if not any(n in x["text"].lower() for n in names)]
+            if talk["note"] and any(n in talk["note"]["text"].lower() for n in names):
+                talk["note"] = None
         return {"ok": True, **v}
 
     def mind_forget(self, chronicle_id: str, kind: str, fpc: str, player: str = "") -> dict:
@@ -1684,13 +1722,22 @@ class Api:
 
     def wipe_preview(self, chronicle_id: str) -> dict:
         """Холостой прогон: мир не меняется, чистая база заливается рядом, поэтому ошибка в SQL видна до вайпа."""
-        with self._lock:
-            if self._job and not self._job.done:
-                return {"ok": False, "error": "Подожди: сервер ещё меняет состояние."}  # идёт вайп, откат или бэкап (аудит 2026-11-09)
-        try:
-            return {"ok": True, **wipe.preview(catalog.profile(chronicle_id))}
-        except Exception as e:  # noqa: BLE001
-            return {"ok": False, "error": str(e)}
+        result, ready = {}, threading.Event()
+
+        def count_up():
+            try:
+                result.update(wipe.preview(catalog.profile(chronicle_id)), ok=True)
+            except Exception as e:  # noqa: BLE001 — ошибку покажет сам предпросмотр, а не итог задачи
+                result.update(ok=False, error=str(e))
+            finally:
+                ready.set()
+
+        # Задачей, как сброс пешек: предпросмотр сам поднимает и гасит базу, и «Играть» в это время осталось бы без неё (аудит 2026-12-27).
+        started = self._start_job(chronicle_id, "wipepreview", [("Считаю…", count_up)])
+        if not started["ok"]:
+            return started
+        ready.wait()
+        return result
 
     def wipe_world(self, chronicle_id: str, confirm: str) -> dict:
         """Вайп: confirm должен повторить id хроники — защита от случайного вызова."""
@@ -2160,6 +2207,8 @@ class Api:
         if state.get("ok"):
             if presets := live_presets.describe(p, state["switches"]):
                 state["livePresets"] = presets
+            if temper := world_temper.describe(p):
+                state["worldTemper"] = temper
             try:
                 if recipes := world_recipes.describe(p, state):
                     world_changes.annotate(p, recipes)
@@ -2210,6 +2259,15 @@ class Api:
             except KeyError:
                 return {"ok": False, "error": f"Хроника {chronicle_id} не установлена"}
             result = live_presets.apply(p, preset, before, keep, values)
+        except (ValueError, TypeError, KeyError, OSError) as exc:
+            return {"ok": False, "error": str(exc)}
+        return {"ok": True, **result, "gameRunning": servers.part_process(p, "game") is not None}
+
+    def apply_world_temper(self, chronicle_id: str, mode: str, before: dict, keep: list, cruel: bool = False) -> dict:
+        """«Нрав мира» (world_temper.py): подтверждённая разница одной записью, с копией и общим откатом."""
+        try:
+            p = catalog.profile(chronicle_id)
+            result = world_temper.apply(p, mode, before, keep, cruel)
         except (ValueError, TypeError, KeyError, OSError) as exc:
             return {"ok": False, "error": str(exc)}
         return {"ok": True, **result, "gameRunning": servers.part_process(p, "game") is not None}

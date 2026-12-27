@@ -1,0 +1,193 @@
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/templates/NpcTemplate.java b/java/org/l2jmobius/gameserver/entity/actor/templates/NpcTemplate.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/templates/NpcTemplate.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/templates/NpcTemplate.java
+@@ -671,85 +671,91 @@
+ 	public List<DropHolder> getDropList()
+ 	{
+ 		return _dropListDeath;
+ 	}
+ 	
+ 	public List<DropHolder> getSpoilList()
+ 	{
+ 		return _dropListSpoil;
+ 	}
+ 	
+ 	public List<ItemHolder> calculateDrops(DropType dropType, Creature victim, Creature killer)
+ 	{
+-		if (dropType == DropType.DROP)
+-		{
++		if ((dropType == DropType.DROP) && ((_dropGroups != null) || (_dropListDeath != null)))
++		{
++			final boolean seeded = victim.isMonster() && victim.asMonster().isSeeded();
++
+ 			// calculate group drops
+ 			List<ItemHolder> groupDrops = null;
+ 			if (_dropGroups != null)
+ 			{
+ 				groupDrops = calculateGroupDrops(victim, killer);
+ 				
+-				if ((groupDrops != null) && victim.isMonster() && victim.asMonster().isSeeded())
++				if ((groupDrops != null) && seeded)
+ 				{
+ 					groupDrops.removeIf(i -> (i.getId() != 57 /* Adena */) && (i.getId() != 6361 /* Green Seal Stone */) && (i.getId() != 6362 /* Red Seal Stone */) && (i.getId() != 6360 /* Blue Seal Stone */));
+ 				}
+ 			}
+ 			
+ 			// calculate ungrouped drops
+ 			List<ItemHolder> ungroupedDrops = null;
+ 			if (_dropListDeath != null)
+ 			{
+ 				ungroupedDrops = calculateUngroupedDrops(dropType, victim, killer);
+ 				
+-				if ((ungroupedDrops != null) && victim.isMonster() && victim.asMonster().isSeeded())
++				if ((ungroupedDrops != null) && seeded)
+ 				{
+ 					ungroupedDrops.removeIf(i -> (i.getId() != 57 /* Adena */) && (i.getId() != 6361 /* Green Seal Stone */) && (i.getId() != 6362 /* Red Seal Stone */) && (i.getId() != 6360 /* Blue Seal Stone */));
+ 				}
+ 			}
+ 			
+ 			// H5 x10: меняем только вероятность адены, количество считает штатная функция рейтов.
+ 			if (org.l2jmobius.gameserver.config.custom.L2HubX10Config.ADENA_ALWAYS_DROP && victim.isMonster() && !victim.isRaid()
+ 				&& !victim.asNpc().getVariables().getBoolean("L2HubX10Event", false)
+ 				&& (groupDrops == null || groupDrops.stream().noneMatch(i -> i.getId() == 57)) && (ungroupedDrops == null || ungroupedDrops.stream().noneMatch(i -> i.getId() == 57)))
+ 			{
+ 				DropHolder adena = null;
+ 				if (_dropListDeath != null) { adena = _dropListDeath.stream().filter(d -> d.getItemId() == 57).findFirst().orElse(null); }
+ 				if (adena == null && _dropGroups != null)
+ 				{
+ 					for (DropGroupHolder group : _dropGroups) { adena = group.getDropList().stream().filter(d -> d.getItemId() == 57).findFirst().orElse(null); if (adena != null) { break; } }
+ 				}
+ 				if (adena != null)
+ 				{
+ 					final ItemHolder guaranteed = calculateGroupDrop(null, adena, victim, killer, 100);
+ 					if (guaranteed != null && guaranteed.getCount() > 0) { if (groupDrops == null) { groupDrops = new ArrayList<>(); } groupDrops.add(guaranteed); }
+ 				}
+ 			}
+ 			
+-			// return results
++			// Одно убийство даёт одну попытку независимо от числа списков и спойла.
+ 			if ((groupDrops != null) && (ungroupedDrops != null))
+ 			{
+ 				groupDrops.addAll(ungroupedDrops);
+-				ungroupedDrops.clear();
+-				return groupDrops;
+-			}
+-			
+-			if (groupDrops != null)
+-			{
+-				return groupDrops;
+-			}
+-			
+-			if (ungroupedDrops != null)
+-			{
+-				return ungroupedDrops;
+-			}
++			}
++
++			List<ItemHolder> drops = groupDrops != null ? groupDrops : ungroupedDrops;
++			if (!seeded && victim.isChampion())
++			{
++				final List<ItemHolder> rewards = victim.getChampionTier().rewardItems();
++				final int chance = victim.getLevel() < killer.getLevel() ? ChampionMonstersConfig.CHAMPION_REWARD_LOWER_LEVEL_ITEM_CHANCE : ChampionMonstersConfig.CHAMPION_REWARD_HIGHER_LEVEL_ITEM_CHANCE;
++				if (!rewards.isEmpty() && (Rnd.get(100) < chance))
++				{
++					if (drops == null)
++					{
++						drops = new ArrayList<>();
++					}
++					drops.addAll(rewards);
++				}
++			}
++			return drops;
+ 		}
+ 		else if ((dropType == DropType.SPOIL) && (_dropListSpoil != null))
+ 		{
+ 			return calculateUngroupedDrops(dropType, victim, killer);
+ 		}
+ 		
+ 		// no drops
+ 		return null;
+ 	}
+ 	
+ 	private List<ItemHolder> calculateGroupDrops(Creature victim, Creature killer)
+ 	{
+@@ -915,39 +921,24 @@
+ 			// add temporarily removed item when not replaced
+ 			if ((dropOccurrenceCounter > 0) && (cachedItem != null) && (calculatedDrops != null))
+ 			{
+ 				calculatedDrops.add(cachedItem);
+ 			}
+ 			
+ 			// clear random drops
+ 			if (randomDrops != null)
+ 			{
+ 				randomDrops.clear();
+ 				randomDrops = null;
+ 			}
+-			
+-			// champion extra drop
+-			if (victim.isChampion() && !victim.getChampionTier().rewardItems().isEmpty() && (Rnd.get(100) < (victim.getLevel() < killer.getLevel() ? ChampionMonstersConfig.CHAMPION_REWARD_LOWER_LEVEL_ITEM_CHANCE : ChampionMonstersConfig.CHAMPION_REWARD_HIGHER_LEVEL_ITEM_CHANCE)))
+-			{
+-				// create list
+-				if (calculatedDrops == null)
+-				{
+-					calculatedDrops = new ArrayList<>();
+-				}
+-				
+-				if (!calculatedDrops.containsAll(victim.getChampionTier().rewardItems()))
+-				{
+-					calculatedDrops.addAll(victim.getChampionTier().rewardItems());
+-				}
+-			}
+ 		}
+ 		
+ 		return calculatedDrops;
+ 	}
+ 	
+ 	private List<ItemHolder> calculateUngroupedDrops(DropType dropType, Creature victim, Creature killer)
+ 	{
+ 		final List<DropHolder> dropList = dropType == DropType.SPOIL ? _dropListSpoil : _dropListDeath;
+ 		
+ 		// level difference calculations
+ 		final int levelDifference = RaidLevelAccess.dropLevelDifference(victim, killer.getLevel());
+ 		final double levelGapChanceToDropAdena = MathUtil.scaleToRange(levelDifference, -RatesConfig.DROP_ADENA_MAX_LEVEL_DIFFERENCE, -RatesConfig.DROP_ADENA_MIN_LEVEL_DIFFERENCE, RatesConfig.DROP_ADENA_MIN_LEVEL_GAP_CHANCE, 100d);
+@@ -1017,39 +1008,24 @@
+ 		
+ 		// add temporarily removed item when not replaced
+ 		if ((dropOccurrenceCounter > 0) && (cachedItem != null) && (calculatedDrops != null))
+ 		{
+ 			calculatedDrops.add(cachedItem);
+ 		}
+ 		
+ 		// clear random drops
+ 		if (randomDrops != null)
+ 		{
+ 			randomDrops.clear();
+ 			randomDrops = null;
+-		}
+-		
+-		// champion extra drop
+-		if (victim.isChampion() && !victim.getChampionTier().rewardItems().isEmpty() && (Rnd.get(100) < (victim.getLevel() < killer.getLevel() ? ChampionMonstersConfig.CHAMPION_REWARD_LOWER_LEVEL_ITEM_CHANCE : ChampionMonstersConfig.CHAMPION_REWARD_HIGHER_LEVEL_ITEM_CHANCE)))
+-		{
+-			// create list
+-			if (calculatedDrops == null)
+-			{
+-				calculatedDrops = new ArrayList<>();
+-			}
+-			
+-			if (!calculatedDrops.containsAll(victim.getChampionTier().rewardItems()))
+-			{
+-				calculatedDrops.addAll(victim.getChampionTier().rewardItems());
+-			}
+ 		}
+ 		
+ 		return calculatedDrops;
+ 	}
+ 	
+ 	/**
+ 	 * @param group
+ 	 * @param dropItem
+ 	 * @param victim
+ 	 * @param killer
+ 	 * @param chance
+ 	 * @return ItemHolder

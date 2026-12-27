@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from xml.etree import ElementTree
 
-from . import catalog, configs, live_presets, modes, paths, servers, world_recipes
+from . import catalog, configs, live_presets, modes, paths, servers, world_recipes, world_temper
 
 STALE = "Файлы или состав настроек изменились. Обнови сравнение."
 KEEP = 20  # столько последних применений можно откатить по очереди, копии файлов остаются все
@@ -42,7 +42,7 @@ def _root(p):
 def _files(p, data):
     server = catalog.server_dir(p)
     allowed = {}
-    for name in {f["file"] for f in data["fields"].values()} | {modes.DYNAMIC_EXP_FILE}:
+    for name in {f["file"] for f in data["fields"].values()} | {modes.DYNAMIC_EXP_FILE, *world_temper.FILES}:
         try:
             path = configs._locate(server, "game", name)
         except FileNotFoundError:
@@ -147,7 +147,7 @@ def _rollback_info(p, data, allowed, files):
     data["backupPath"] = str(root / journal["id"])
     pending = journal["phase"] == "pending"
     info = {"id": journal["id"], "when": when.strftime("%d.%m.%Y %H:%M:%S"), "pending": pending,
-            "source": "live" if journal.get("source") == "live" else "builder", "steps": _steps(journal, files)}
+            "source": journal["source"] if journal.get("source") in ("live", "temper") else "builder", "steps": _steps(journal, files)}
     if pending:
         states = {}
         for rel, checks in journal["files"].items():
@@ -196,7 +196,9 @@ def _check_stopped(p):
 
 
 def _is_live(journal):
-    """Применение пресета поведения: только файл, который работающий сервер перечитает сам."""
+    """Применение пресета поведения: только файл, который работающий сервер перечитает сам. «Нрав мира» пишет и другие, но они ждут запуска и работающему не мешают."""
+    if journal.get("source") == "temper":
+        return True
     return (journal.get("source") == "live" and isinstance(journal.get("files"), dict)
             and all(rel.rsplit("/", 1)[-1] == LIVE_FILE for rel in journal["files"]))
 
@@ -293,6 +295,7 @@ class Plan:
     files: dict[str, tuple[bytes, bytes]]
     token: str
     live: bool = False  # пресет поведения или его откат: останавливать игровой сервер не нужно
+    edits: list | None = None  # «Нрав мира»: правки ключей напрямую, а не полей конструктора
 
     def summary(self):
         return {"token": self.token, "changes": self.changes, "files": list(self.files), "action": self.action}
@@ -355,11 +358,24 @@ def apply_live(p, delta):
     return commit(p, plan)
 
 
+def _planned(p, edits):
+    server = catalog.server_dir(p)
+    return {path.relative_to(server).as_posix(): pair for path, pair in configs.plan_edits(server, edits).items()}
+
+
+def apply_temper(p, edits):
+    """«Нрав мира»: разницу подтвердили, ключи и значения берёт ядро (world_temper.py). Запись и откат — общие."""
+    data, _ = _snapshot(p, None, live=True)
+    if data.get("rollback", {}).get("pending"):
+        raise ValueError("Сначала заверши восстановление после прерванной записи.")
+    return commit(p, Plan(p["id"], data["revision"], "apply", [], _planned(p, edits), "", True, edits))
+
+
 def _backup(p, plan):
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(8)
     folder = _root(p) / stamp
     folder.mkdir(parents=True)
-    journal = {"profile": p["id"], "id": stamp, "source": "live" if plan.live else "builder", "files": {},
+    journal = {"profile": p["id"], "id": stamp, "source": "temper" if plan.edits else "live" if plan.live else "builder", "files": {},
                "server": _hash(os.fsencode(catalog.server_dir(p).resolve()))}
     for rel, (old, new) in plan.files.items():
         copy = folder / rel
@@ -436,7 +452,7 @@ def commit(p, plan):
         _write(plan.files, allowed)
         _finish_recovery(p, journal, allowed)
     else:
-        if _prepare(p, data, switches, plan.changes) != plan.files:
+        if (_planned(p, plan.edits) if plan.edits else _prepare(p, data, switches, plan.changes)) != plan.files:
             raise ValueError(STALE)
         if data.get("rollback", {}).get("pending"):
             raise ValueError(STALE)

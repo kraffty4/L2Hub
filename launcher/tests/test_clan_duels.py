@@ -239,6 +239,9 @@ class Check {
         // Окно от прежнего ведущего живой принял, когда ведёт уже другой: пати всё равно наша.
         quarrel();final Player second=live(a,Kind.WARRIOR,60);d.onClanChat(second,a,"я в деле");man=live(a,Kind.MAGE,61);d.onClanChat(man,a,"я в деле");final Player boss=a.list.get(0);assert in(second)&&in(man);
         man.x=second.x=PhantomClanDuelsField.x(d);second.agrees=true;boss.party=new Party();boss.party.list.addAll(List.of(boss,man));man.party=boss.party;minutes(8);assert DuelManager.started==1&&man.duel&&second.duel&&man.party==second.party:DuelManager.started+" "+man.duel+second.duel;
+        // Бывшего ведущего за время дуэли позвал чужой живой: её конец эту пати не трогает.
+        quarrel();run(20);final Player was=a.list.get(0);b.list.get(0).away=true;minutes(8);assert DuelManager.started==1&&!was.duel;final Player guest=new Player("Guest",Kind.MAGE,60,true);
+        was.party=new Party();was.party.list.addAll(List.of(guest,was));guest.party=was.party;DuelManager.win(b);run(60);assert was.party!=null&&was.party==guest.party:"пати живого цела";
         // Не ровня, передумал, уже в составе.
         quarrel();man=live(a,Kind.WARRIOR,80);assert d.onClanChat(man,a,"я в деле")&&!in(man)&&PhantomChat.replies.getLast().contains("ровни");
         quarrel();man=live(a,Kind.HEALER,60);d.onClanChat(man,a,"я в деле");d.onClanChat(man,a,"я в деле");assert PhantomChat.replies.getLast().startsWith("ты уже");assert d.onClanChat(man,a,"я не приду")&&!in(man)&&a.list.stream().filter(p->in(p)).count()==5;
@@ -367,6 +370,7 @@ class PhantomNewYear {static Location arrival(int x,int y,int z,int i){return ne
 class PhantomClans {static PhantomClans getInstance(){return new PhantomClans();}boolean living(Player p){return p.living;}}
 class PhantomNews {static String said="";static void post(String k,String t,String w,Player p){said+=t;}}
 class PhantomSpeech {static String line(String s){return s;}static String format(String s,Object... a){return String.format(s,a);}}
+class PhantomSaid {static void invited(Player a,Player b){}}
 class PhantomChat {static final List<String> said=new ArrayList<>(),near=new ArrayList<>();static final LinkedList<String> replies=new LinkedList<>();static PhantomChat getInstance(){return new PhantomChat();}String hunterShout(Player p,String s){said.add(s);return "";}void hunterSay(Player p,String s,String k){near.add(s);}void reply(Player a,Player b,String c,String s){replies.add(s);}void clanEvent(Player h,Player o,Clan c,String k,String w,String f,long g){}}
 """
 

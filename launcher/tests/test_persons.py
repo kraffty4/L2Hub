@@ -687,6 +687,7 @@ class PhantomInitiative {
 }
 class PhantomCraftOrders {static boolean pending(Player p){return p.order;}}
 class PhantomSiege {static PhantomSiege getInstance(){return new PhantomSiege();}boolean inBattle(Player p){return p.siege;}}
+class PhantomFort {static PhantomFort getInstance(){return new PhantomFort();}boolean expects(String n){return false;}}
 class PhantomSpeech {static String line(String s){return s;}static String format(String s,Object... a){return String.format(s,a);}}
 class PhantomChat {
     static final List<String> said=new ArrayList<>();static PhantomChat getInstance(){return new PhantomChat();}

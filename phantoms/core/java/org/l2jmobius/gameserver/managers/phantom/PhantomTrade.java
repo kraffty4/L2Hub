@@ -73,6 +73,8 @@ public final class PhantomTrade
 		boolean priced;
 		/** Сказал, во что оценил возмещение обиды; поменял вещи — скажет снова. */
 		boolean counted;
+		/** Платить нечем: отказал и закрыл окно. */
+		boolean refused;
 
 		Deal(Player player, Player hunter, PhantomTemplate template)
 		{
@@ -279,7 +281,7 @@ public final class PhantomTrade
 	}
 
 	/**
-	 * Назвать цену: положить адену в окно один раз, за всё сразу.
+	 * Назвать цену: положить адену в окно один раз, за всё сразу. Платить нечем — отказать и закрыть окно.
 	 */
 	private void price(Deal deal, TradeList own, Collection<TradeItem> items)
 	{
@@ -316,12 +318,21 @@ public final class PhantomTrade
 		final String what = names(items);
 		if ((adena == null) || (pay < Math.max(1, worth * MIN_PAY)))
 		{
-			say(deal, "Игрок " + deal.player.getName() + " положил в окно обмена: " + what + ". Ты бы взял за " + worth + " адены, но денег у тебя столько нет. Скажи ему коротко.");
+			// Окно закрыть: иначе ОК игрока отдаст вещи даром, как подарок. Заготовка — чтобы и без мозгов он понял почему.
+			LOGGER.info(getClass().getSimpleName() + ": " + hunter.getName() + " can't afford " + what + " of " + deal.player.getName() + " (worth " + worth + ").");
+			PhantomChat.getInstance().hunterEvent(hunter, deal.player, "TRADE", "Игрок " + deal.player.getName() + " положил в окно обмена: " + what + ". Ты бы взял за " + worth + " адены, но денег у тебя столько нет, и ты закрыл окно. Скажи ему коротко.", "не потяну, у меня столько адены нет. оставь себе", SAY_GAP, true);
+			deal.refused = true;
+			hunter.cancelActiveTrade();
+			close(deal);
 			return;
 		}
 		final TradeItem item = PhantomCompat.addTradeItem(own, adena.getObjectId(), pay, 0);
 		if (item == null)
 		{
+			PhantomChat.getInstance().hunterEvent(hunter, deal.player, "TRADE", "Игрок " + deal.player.getName() + " положил в окно обмена: " + what + ". Ты хотел заплатить, но адена в окно не легла, и ты закрыл его. Скажи ему коротко, пусть откроет заново.", "адена в окно не легла. кинь обмен ещё раз", SAY_GAP, true);
+			deal.refused = true;
+			hunter.cancelActiveTrade();
+			close(deal);
 			return;
 		}
 		deal.paid = pay;
@@ -348,6 +359,10 @@ public final class PhantomTrade
 		{
 			final boolean heard = deal.counted;
 			price(deal, own, items);
+			if (deal.refused)
+			{
+				return;
+			}
 			if (!heard && PhantomQuarrels.getInstance().generous(hunter, player, worth(deal, items) + adena(items)))
 			{
 				// Отдаёт много больше долга и ещё не слышал об этом: оценка только что сказана, пусть решит и положит заново.

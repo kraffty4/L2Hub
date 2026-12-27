@@ -141,6 +141,7 @@ public final class PhantomText
 		EN.put("Сделать", "Craft");
 		EN.put("Сколько дашь за штуку? Торговец даёт за неё %s.", "How much do you pay each? A merchant pays %s.");
 		EN.put("Снять заявку", "Cancel the request");
+		EN.put("Срок вышел: %s для %s. Сырьё и плата вернулись заказчику.", "Time is up: %s for %s. The materials and the fee went back to the customer.");
 		EN.put("Срок вышел: %s для %s. Сырьё и плата вернулись заказчику, в твоё имя это пошло срывом.", "Time is up: %s for %s. The materials and the fee went back to the customer, and it counts against your good name.");
 		EN.put("Такую вещь передать нельзя.", "This item cannot be traded.");
 		EN.put("Тебя ждёт товар по заявкам. Забрать в городе: .wtb", "Goods from your requests are waiting. Pick up in town: .wtb");
@@ -590,6 +591,8 @@ public final class PhantomText
 		EN.put(" не попасть.", " right now.");
 		EN.put("Отсюда телепорт не работает.", "Teleport does not work from here.");
 		EN.put("Не хватает адены: телепорт стоит ", "Not enough adena: the teleport costs ");
+		EN.put("Билет стоит уже ", "The ticket now costs ");
+		EN.put(". Подходит — нажми ещё раз.", ". Press again if that is fine.");
 		EN.put("лежит мёртвый", "lying dead");
 		EN.put("выбирает спот", "choosing a spot");
 		EN.put(", мобы ", ", mobs ");
@@ -659,6 +662,7 @@ public final class PhantomText
 		EN.put("Телепорт к рейду — только из мирной зоны.", "Teleport to the raid works only from a peace zone.");
 		EN.put("Распустить кланы пешек может только GM.", "Only a GM can disband pawn clans.");
 		EN.put("Распущено кланов пешек: ", "Pawn clans disbanded: ");
+		EN.put("Остались, за ними замок, форт, холл, ставка или осада: ", "Kept, they hold a castle, fort, hall, bid or siege: ");
 		EN.put("Охота", "Hunt");
 		EN.put("Место дня", "Spot of the day");
 		EN.put("Чемпион", "Champion");
@@ -1298,6 +1302,11 @@ public final class PhantomText
 		EN.put("%s (Дестро)", "%s");
 		EN.put("Противник: %s — %s", "Opponent: %s — %s");
 		EN.put("Соперник: %s#%s", "Opponent: %s#%s");
+		EN.put("Я красный, сперва отмоюсь.", "I'm red, let me wash off the karma first.");
+		// Патч 0745: магазин закрыт красному
+		EN.put("С убийцами я не торгую. Отмой карму и приходи.", "I don't trade with murderers. Work off your karma and come back.");
+		EN.put("С кармой торговцы дел не имеют.", "Merchants won't deal with you while you have karma.");
+		EN.put("видели: %s, %s мин назад", "seen: %s, %s min ago");
 		EN.put("Мир встретил Новый год", "The world welcomed the New Year");
 		EN.put("Титан", "Titan");
 		EN.put("Сорк", "Sorcerer");

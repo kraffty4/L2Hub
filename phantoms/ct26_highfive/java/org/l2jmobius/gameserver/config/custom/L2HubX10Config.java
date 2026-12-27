@@ -17,6 +17,7 @@ public final class L2HubX10Config
 	public static int EVENT_COINS;
 	public static int EVENT_MINUTES;
 	public static int COIN_ADENA;
+	public static boolean COIN_SHOP_FAIR;
 	public static boolean FARM_SPOTS;
 	public record EventOptions(boolean enabled, int intervalMinutes, int firstDelayMinutes, int minutes, int coins, int style) { }
 	public static EventOptions FARM_EVENT;
@@ -117,6 +118,7 @@ public final class L2HubX10Config
 		EVENT_COINS = Math.clamp(config.getInt("EventCoins", 100), 0, 100000);
 		EVENT_MINUTES = Math.clamp(config.getInt("EventMinutes", 7), 1, 30);
 		COIN_ADENA = Math.max(1, config.getInt("ReferenceAdenaPerCoin", 200000));
+		COIN_SHOP_FAIR = config.getBoolean("CoinShopFairPrice", true);
 		FARM_SPOTS = config.getBoolean("FarmSpotsEnabled", false);
 		FARM_EVENT = event(config, "Farm", 120, 60);
 		DEFENCE_EVENT = event(config, "Defence", 240, 120);

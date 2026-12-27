@@ -1,5 +1,7 @@
 package org.l2jmobius.gameserver.managers.phantom;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -101,6 +103,21 @@ public final class PhantomHeroDream
 		GlobalVariablesManager.getInstance().set(VARIABLE + hunterName, PhantomHeroDreamModel.encode(dream));
 		// Боёв немного, а терять счёт при сбое незачем.
 		ThreadPool.execute(() -> PhantomGlobals.save(VARIABLE + hunterName));
+	}
+
+	/** Охотников сбросили: персонаж новый, счёт и обидчик прежнего к нему не относятся. */
+	void onReset(Collection<String> names)
+	{
+		final List<String> gone = _dreams.keySet().stream().filter(name -> (names == null) || names.stream().anyMatch(name::equalsIgnoreCase)).toList();
+		for (String name : gone)
+		{
+			_dreams.remove(name);
+			GlobalVariablesManager.getInstance().remove(VARIABLE + name);
+		}
+		if (!gone.isEmpty())
+		{
+			PhantomGlobals.save(gone.stream().map(name -> VARIABLE + name).toArray(String[]::new));
+		}
 	}
 
 	// ---------- Подготовка ----------
@@ -230,6 +247,12 @@ public final class PhantomHeroDream
 		return (text != null) && QUESTIONS.contains(text.strip().toLowerCase(Locale.ROOT).replace('ё', 'е').replaceFirst("[?!.]+$", ""));
 	}
 
+	/** Обидчику, от которого ждёт реванша, пишет и сам: ему — как знакомому ({@link PhantomDreams#confides}). */
+	static boolean confides(Player hunter, Player player)
+	{
+		return (getInstance().dream(hunter).rival() == player.getObjectId()) || PhantomDreams.confides(hunter, player);
+	}
+
 	/** «О чём мечтаешь?» — ответ без мозгов. */
 	static boolean onWhisper(Player player, Player hunter, String text)
 	{
@@ -239,7 +262,7 @@ public final class PhantomHeroDream
 		}
 		if (PhantomWallet.mayAnswer(player, hunter))
 		{
-			PhantomCompanionManager.whisper(hunter, player, answer(hunter, player));
+			PhantomCompanionManager.whisper(hunter, player, confides(hunter, player) ? answer(hunter, player) : PhantomDreams.joke());
 		}
 		return true;
 	}
@@ -272,11 +295,16 @@ public final class PhantomHeroDream
 		return sb.toString();
 	}
 
-	/** Для мозгов — в блок игрока ({@link PhantomRelations#json}); не мечтает — ничего. */
+	/** Для мозгов — в блок игрока ({@link PhantomRelations#json}); не мечтает — ничего, чужому — только {@code "dreamSecret":true}. */
 	void json(StringBuilder sb, Player hunter, Player player)
 	{
 		if ((hunter == null) || (player == null) || !dreams(hunter))
 		{
+			return;
+		}
+		if (!confides(hunter, player))
+		{
+			sb.append("\"dreamSecret\":true,");
 			return;
 		}
 		final Dream dream = dream(hunter);

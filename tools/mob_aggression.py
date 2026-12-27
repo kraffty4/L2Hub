@@ -6,6 +6,7 @@
 Берутся мобы, которые в таблице агрессивны (new_direct), а в датапаке хроники — нет. Всегда нападают (basis="known") те, чьё
 основание (evidence) не начинается с «предварительно». Остальные — preview, по ключу MobAggressionPreview. Туда же идут мобы, у
 которых таблица считает агрессию исходной (old_direct), а в нашем датапаке её нет: это прежняя правка самого автора таблицы.
+Исключение — верхние этажи Башни Дерзости (TOWER): они нападают всегда.
 Таблица целиком в репозиторий не кладётся."""
 
 import argparse
@@ -21,6 +22,10 @@ PATCH = ROOT / "patches" / "ess_crow" / "0432-mob-aggression.patch"
 SOURCES = ROOT / "servers" / "ess_crow" / "L2J_Mobius_Essence_10.1_SamuraiCrow"
 DATA = "dist/game/data/L2HubMobAggression.xml"
 PRELIMINARY = "предварительно"
+# Верхние этажи Башни Дерзости нападают всегда (решение автора 2026-12-26): на Interlude, Epilogue, High Five и Classic первой нападает вся Башня,
+# а о перемене на Essence обновления молчат. Прямого замера на официальном сервере нет.
+TOWER = {*range(22580, 22584), *range(22585, 22589), *range(22590, 22593), *range(22594, 22597), *range(22598, 22601), *range(22602, 22605),
+         *range(22606, 22609), *range(22610, 22613)}
 
 
 def datapack(sources: Path) -> dict[int, dict]:
@@ -56,7 +61,7 @@ def choose(rows: list[dict], npcs: dict[int, dict]) -> tuple[list[dict], list[st
         else:
             if npc["range"] and npc["range"] != distance:
                 notes.append(f"{mob_id} {npc['name']}: дальность в датапаке {npc['range']}, в таблице {distance} — взята из таблицы")
-            known = row["old_direct"] == "False" and not row["evidence"].startswith(PRELIMINARY)
+            known = mob_id in TOWER or (row["old_direct"] == "False" and not row["evidence"].startswith(PRELIMINARY))
             mobs[mob_id] = {"id": mob_id, "range": distance, "basis": "known" if known else "preview", "name": npc["name"], "level": npc["level"]}
     return [mobs[i] for i in sorted(mobs)], notes
 

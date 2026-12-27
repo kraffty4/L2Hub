@@ -105,9 +105,13 @@ class PhantomHunterManager {
         p.used--;
         p.load++;
         assert newPressure(h, p);
+        // Один из прошлых лотов купили целиком, второй остался у продавца.
+        h.unsold.put(2, 1);
+        h.unsold.put(1, 1);
         p.used = 171;
         h.storeOpen = true;
         closeStore(h, p);
+        assert h.unsold.equals(Map.of(1, 1)) : h.unsold;
         assert h.bagAfterTown == 139 && h.slotsAfterTown == 139 && h.loadAfterTown == 4999;
         p.scans = 0;
 
@@ -213,6 +217,7 @@ class PhantomHunterManager {
         boolean fail, goods = true;
         int scans;
         Player getInventory(){return this;}
+        Item getItemByObjectId(int id){return id == 1 ? new Item(1) : null;}
         Player getSellList(){return this;}
         Player getBuyList(){throw new AssertionError();}
         int getItemCount(){return 0;}

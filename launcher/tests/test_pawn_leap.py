@@ -15,7 +15,8 @@ class Check {
     static final List<String> log = new ArrayList<>();
     record Location(int x) {}
     static class HuntSpot { String name = "Spot"; Location entry = new Location(9000); }
-    static class Hunter { long leapSince, walkBackUntil, landedAt; boolean leapPays, landedPack, leftTown; HuntSpot landedSpot; }
+    static void redBroken(Hunter h, Player p, HuntSpot s, long now) { }
+    static class Hunter { long red; HuntSpot spot; long leapSince, walkBackUntil, landedAt; boolean leapPays, landedPack, leftTown; HuntSpot landedSpot; }
     static int paid;
     static boolean payTrip(Player p, Location to) { paid++; return true; }
     static void broke(Hunter h, Player p, HuntSpot s, long now) { throw new AssertionError(); }
@@ -64,7 +65,7 @@ class PawnLeap(unittest.TestCase):
     def test_every_way_home_waits(self):
         """Застрял, не дойти ногами, унесло далеко — все три идут через leap; ожидание ведёт поводок и сбрасывает новый спот."""
         leash = method("HunterManager", "private void leash(")
-        walk = method("HunterManager", "private static void walkTo(")
+        walk = method("HunterManager", "private static void walkTo(") + method("HunterManager", "private static void noWalkNearby(")
         self.assertEqual(leash.count("leap(hunter, player, spot, now);"), 3)
         self.assertEqual(walk.count("leap(hunter, player, spot, now);"), 1)
         for body in (leash, walk):

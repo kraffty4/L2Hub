@@ -130,7 +130,7 @@ class QuarrelsTest(unittest.TestCase):
             self.assertIn(code, brain.REASON_RU)
 
     def test_quarrels(self):
-        run_java(self, QUARREL_CHECK + STUBS + flat("QuarrelModel", {}) + flat("Quarrels", QUARREL)
+        run_java(self, QUARREL_CHECK + STUBS + flat("Cooldowns", {}) + flat("QuarrelModel", {}) + flat("Quarrels", QUARREL)
                  + "class PhantomOrders {\n" + method("Orders", "static String normalize(") + "\n}\n")
 
     def test_trade(self):
@@ -144,6 +144,7 @@ class QuarrelsTest(unittest.TestCase):
 
 
 QUARREL_CHECK = r"""
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.*;
 import java.util.logging.*;
 import java.util.concurrent.ConcurrentHashMap;

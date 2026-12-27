@@ -183,7 +183,7 @@ public class PhantomInitiative
 	{
 		final int playerId = player.getObjectId();
 		_hunterNext.put(hunter.getObjectId(), now + (PhantomHuntersConfig.HUNTER_INITIATIVE_HUNTER_COOLDOWN * 1000L));
-		_playerNext.put(playerId, now + (PhantomHuntersConfig.HUNTER_INITIATIVE_PLAYER_GAP * 1000L));
+		_playerNext.put(playerId, playerUntil(now));
 		final Deque<Long> hour = _playerHour.computeIfAbsent(playerId, k -> new ArrayDeque<>());
 		synchronized (hour)
 		{
@@ -228,7 +228,7 @@ public class PhantomInitiative
 	 */
 	private boolean allowed(Player hunter, Player player, long now)
 	{
-		if (player.isInvisible() || player.isDead() || player.isInCombat() || player.isTeleporting() || player.isInOlympiadMode() || player.isInStoreMode())
+		if (player.isInvisible() || player.isDead() || player.isInCombat() || player.isTeleporting() || player.isInOlympiadMode() || player.isInStoreMode() || PhantomChat.ignores(player, hunter))
 		{
 			return false;
 		}
@@ -253,8 +253,9 @@ public class PhantomInitiative
 	private void consider(Player hunter, PhantomTemplate template, Player player, long now)
 	{
 		final int playerId = player.getObjectId();
-		_playerNext.put(playerId, now + RESERVE);
-		_pairRoll.put(pair(hunter, player), now + (PhantomHuntersConfig.HUNTER_INITIATIVE_PLAYER_GAP * 1000L));
+		final long reserved = now + RESERVE;
+		_playerNext.put(playerId, reserved);
+		_pairRoll.put(pair(hunter, player), playerUntil(now));
 
 		final StringBuilder sb = new StringBuilder(128).append('{');
 		FakePlayerBrain.field(sb, "kind", "acquaintance").append(',');
@@ -263,19 +264,25 @@ public class PhantomInitiative
 		PhantomPersons.getInstance().json(sb, hunter, player);
 		FakePlayerBrain.field(sb, "name", player.getName());
 		sb.append("}}");
-		FakePlayerBrain.getInstance().send(sb.toString(), reply -> decide(hunter, template, player, reply), () -> _playerNext.remove(playerId));
+		// Ни отказ, ни старый ответ не должны снять бронь следующего запроса.
+		final Runnable cancel = () -> _playerNext.remove(playerId, reserved);
+		PhantomChat.askPair(hunter, player, sb.toString(), reply -> decide(hunter, template, player, reply, reserved), cancel, cancel, 0);
 	}
 
 	/**
 	 * Ответ мозгов «знакомы ли» пришёл: бросок и, если выпало, реплика.
 	 */
-	private void decide(Player hunter, PhantomTemplate template, Player player, String reply)
+	private void decide(Player hunter, PhantomTemplate template, Player player, String reply, long reserved)
 	{
 		final int playerId = player.getObjectId();
+		if (_playerNext.getOrDefault(playerId, 0L) != reserved)
+		{
+			return;
+		}
 		final Matcher met = MET.matcher(reply);
 		if (!met.find())
 		{
-			_playerNext.remove(playerId);
+			_playerNext.remove(playerId, reserved);
 			return;
 		}
 
@@ -286,7 +293,7 @@ public class PhantomInitiative
 		final String who = getClass().getSimpleName() + ": " + hunter.getName() + " -> " + player.getName() + ": " + (known ? "знаком" : "не знаком");
 		if ((ago >= 0) && (ago < PhantomHuntersConfig.HUNTER_INITIATIVE_RECENT_TALK))
 		{
-			_playerNext.remove(playerId);
+			_playerNext.remove(playerId, reserved);
 			LOGGER.info(who + ", говорили " + (ago / 60) + " мин назад — не заговаривает.");
 			return;
 		}
@@ -301,11 +308,17 @@ public class PhantomInitiative
 		final long now = System.currentTimeMillis();
 		if (!yes || hunter.isDead() || !isLive(player) || player.isInCombat() || player.isDead() || player.isTeleporting() || (hunter.calculateDistance2D(player) > (PhantomHuntersConfig.HUNTER_INITIATIVE_RANGE * 2)))
 		{
-			_playerNext.remove(playerId);
+			_playerNext.remove(playerId, reserved);
 			return;
 		}
 
-		PhantomChat.getInstance().initiative(hunter, player, template, situation(player), book(hunter, player, now));
+		final long until = playerUntil(now);
+		PhantomChat.getInstance().initiative(hunter, player, template, situation(player), book(hunter, player, now), () -> _playerNext.remove(playerId, until));
+	}
+
+	private static long playerUntil(long now)
+	{
+		return now + (PhantomHuntersConfig.HUNTER_INITIATIVE_PLAYER_GAP * 1000L);
 	}
 
 	/**

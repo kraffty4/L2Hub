@@ -1,0 +1,300 @@
+L2Hub 0760-watch-delivery.patch
+
+--- a/java/org/l2jmobius/gameserver/entity/World.java
++++ b/java/org/l2jmobius/gameserver/entity/World.java
+@@ -376,7 +376,7 @@
+ 			return;
+ 		}
+ 		
+-		forEachVisibleObject(object, WorldObject.class, wo ->
++		forEachReceiver(object, WorldObject.class, wo ->
+ 		{
+ 			if (object.isPlayer() && wo.isVisibleFor(object.asPlayer()))
+ 			{
+@@ -387,7 +387,7 @@
+ 					if (ai != null)
+ 					{
+ 						ai.describeStateToPlayer(object.asPlayer());
+-						if (wo.isMonster() && (ai.getIntention() == Intention.IDLE))
++						if (!org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(object) && wo.isMonster() && (ai.getIntention() == Intention.IDLE))
+ 						{
+ 							ai.setIntentionActive();
+ 						}
+@@ -404,7 +404,7 @@
+ 					if (ai != null)
+ 					{
+ 						ai.describeStateToPlayer(wo.asPlayer());
+-						if (object.isMonster() && (ai.getIntention() == Intention.IDLE))
++						if (!org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) && object.isMonster() && (ai.getIntention() == Intention.IDLE))
+ 						{
+ 							ai.setIntentionActive();
+ 						}
+@@ -612,7 +612,7 @@
+ 						if (ai != null)
+ 						{
+ 							ai.describeStateToPlayer(object.asPlayer());
+-							if (wo.isMonster() && (ai.getIntention() == Intention.IDLE))
++							if (!org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(object) && wo.isMonster() && (ai.getIntention() == Intention.IDLE))
+ 							{
+ 								ai.setIntentionActive();
+ 							}
+@@ -629,7 +629,7 @@
+ 						if (ai != null)
+ 						{
+ 							ai.describeStateToPlayer(wo.asPlayer());
+-							if (object.isMonster() && (ai.getIntention() == Intention.IDLE))
++							if (!org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) && object.isMonster() && (ai.getIntention() == Intention.IDLE))
+ 							{
+ 								ai.setIntentionActive();
+ 							}
+@@ -849,29 +849,40 @@
+ 	 */
+ 	public static <T extends WorldObject> void forEachVisibleObject(WorldObject object, Class<T> clazz, Consumer<T> c)
+ 	{
+-		if (object == null)
+-		{
+-			return;
+-		}
+-		
+-		final WorldRegion worldRegion = getRegion(object);
+-		if (worldRegion == null)
+-		{
+-			return;
+-		}
+-		
+-		final WorldRegion[] surroundingRegions = worldRegion.getSurroundingRegions();
+-		for (int i = 0; i < surroundingRegions.length; i++)
+-		{
+-			final Collection<WorldObject> visibleObjects = surroundingRegions[i].getVisibleObjects();
+-			if (visibleObjects.isEmpty())
+-			{
+-				continue;
+-			}
+-			
+-			for (WorldObject wo : visibleObjects)
+-			{
+-				if ((wo == object) || !clazz.isInstance(wo) || org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) || (wo.getInstanceId() != object.getInstanceId()))
++		visit(object, clazz, c, false);
++	}
++
++	/** Адресаты рассылки включают наблюдателей. Из выборки для боя и наград они исключены. */
++	public static <T extends WorldObject> void forEachReceiver(WorldObject object, Class<T> clazz, Consumer<T> c)
++	{
++		visit(object, clazz, c, true);
++	}
++
++	private static <T extends WorldObject> void visit(WorldObject object, Class<T> clazz, Consumer<T> c, boolean packets)
++	{
++		if (object == null)
++		{
++			return;
++		}
++		
++		final WorldRegion worldRegion = getRegion(object);
++		if (worldRegion == null)
++		{
++			return;
++		}
++		
++		final WorldRegion[] surroundingRegions = worldRegion.getSurroundingRegions();
++		for (int i = 0; i < surroundingRegions.length; i++)
++		{
++			final Collection<WorldObject> visibleObjects = surroundingRegions[i].getVisibleObjects();
++			if (visibleObjects.isEmpty())
++			{
++				continue;
++			}
++			
++			for (WorldObject wo : visibleObjects)
++			{
++				if ((wo == object) || !clazz.isInstance(wo) || (!packets && org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo)) || (wo.getInstanceId() != object.getInstanceId()))
+ 				{
+ 					continue;
+ 				}
+--- a/java/org/l2jmobius/gameserver/entity/WorldObject.java
++++ b/java/org/l2jmobius/gameserver/entity/WorldObject.java
+@@ -984,7 +984,7 @@
+ 		if (invisible)
+ 		{
+ 			final DeleteObject deletePacket = new DeleteObject(this);
+-			World.forEachVisibleObject(this, Player.class, player ->
++			World.forEachReceiver(this, Player.class, player ->
+ 			{
+ 				if (!isVisibleFor(player))
+ 				{
+@@ -1011,7 +1011,7 @@
+ 	 */
+ 	public void broadcastInfo()
+ 	{
+-		World.forEachVisibleObject(this, Player.class, player ->
++		World.forEachReceiver(this, Player.class, player ->
+ 		{
+ 			if (isVisibleFor(player))
+ 			{
+--- a/java/org/l2jmobius/gameserver/entity/actor/Creature.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Creature.java
+@@ -613,7 +613,7 @@
+ 	{
+ 		packet.sendInBroadcast();
+ 		
+-		World.forEachVisibleObject(this, Player.class, player ->
++		World.forEachReceiver(this, Player.class, player ->
+ 		{
+ 			if (isVisibleFor(player))
+ 			{
+@@ -3157,7 +3157,7 @@
+ 		}
+ 		else if (isNpc())
+ 		{
+-			World.forEachVisibleObject(this, Player.class, player ->
++			World.forEachReceiver(this, Player.class, player ->
+ 			{
+ 				if (!isVisibleFor(player))
+ 				{
+@@ -4047,7 +4047,7 @@
+ 			{
+ 				if (broadcastFull)
+ 				{
+-					World.forEachVisibleObject(this, Player.class, player ->
++					World.forEachReceiver(this, Player.class, player ->
+ 					{
+ 						if (!isVisibleFor(player))
+ 						{
+--- a/java/org/l2jmobius/gameserver/entity/actor/Npc.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Npc.java
+@@ -408,7 +408,7 @@
+ 	@Override
+ 	public void updateAbnormalEffect()
+ 	{
+-		World.forEachVisibleObject(this, Player.class, player ->
++		World.forEachReceiver(this, Player.class, player ->
+ 		{
+ 			if (!isVisibleFor(player))
+ 			{
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -4362,7 +4362,7 @@
+ 			{
+ 				final CharInfo charInfo = new CharInfo(this, false);
+ 				charInfo.sendInBroadcast();
+-				World.forEachVisibleObject(this, Player.class, player ->
++				World.forEachReceiver(this, Player.class, player ->
+ 				{
+ 					if (isVisibleFor(player))
+ 					{
+@@ -4418,7 +4418,7 @@
+ 			sendPacket(packet);
+ 		}
+ 		
+-		World.forEachVisibleObject(this, Player.class, player ->
++		World.forEachReceiver(this, Player.class, player ->
+ 		{
+ 			if (!isVisibleFor(player))
+ 			{
+@@ -5278,6 +5278,22 @@
+ 	 */
+ 	@Override
+ 	public boolean doDie(Creature killer)
++	{
++		final boolean insured = org.l2jmobius.gameserver.managers.phantom.PhantomPilot.insured(this,killer);
++		try
++		{
++			return dieWithPilot(killer, insured);
++		}
++		finally
++		{
++			if (isDead())
++			{
++				org.l2jmobius.gameserver.managers.phantom.PhantomPilot.passed(this);
++			}
++		}
++	}
++
++	private boolean dieWithPilot(Creature killer, boolean insured)
+ 	{
+ 		// Kill the Player.
+ 		if (!super.doDie(killer))
+@@ -5432,7 +5448,7 @@
+ 				if ((pk == null) || !pk.isCursedWeaponEquipped())
+ 				{
+ 					// L2Hub: героя вёл ИИ — хозяин за чужую ошибку не платит ни вещами, ни опытом (docs/PHANTOMS.md, 4.198).
+-					final boolean driven = org.l2jmobius.gameserver.managers.phantom.PhantomAlts.isDriven(this);
++					final boolean driven = insured || org.l2jmobius.gameserver.managers.phantom.PhantomAlts.isDriven(this);
+ 					if (!driven)
+ 					{
+ 						onDieDropItem(killer); // Check if any item should be dropped.
+@@ -5499,7 +5515,7 @@
+ 		}
+ 		
+ 		// calculate death penalty buff
+-		if (!org.l2jmobius.gameserver.managers.phantom.PhantomAlts.isDriven(this))
++		if (!insured && !org.l2jmobius.gameserver.managers.phantom.PhantomAlts.isDriven(this))
+ 		{
+ 			calculateDeathPenaltyBuffLevel(killer);
+ 		}
+@@ -7057,7 +7073,7 @@
+ 	public void setKarmaFlag()
+ 	{
+ 		updateUserInfo();
+-		World.forEachVisibleObject(this, Player.class, player ->
++		World.forEachReceiver(this, Player.class, player ->
+ 		{
+ 			player.sendPacket(new RelationChanged(this, getRelation(player), isAutoAttackable(player)));
+ 			if (hasSummon())
+@@ -7076,7 +7092,7 @@
+ 		su.addAttribute(StatusUpdate.KARMA, getKarma());
+ 		sendPacket(su);
+ 		
+-		World.forEachVisibleObject(this, Player.class, player ->
++		World.forEachReceiver(this, Player.class, player ->
+ 		{
+ 			player.sendPacket(new RelationChanged(this, getRelation(player), isAutoAttackable(player)));
+ 			if (hasSummon())
+@@ -7737,7 +7753,7 @@
+ 			ps.setInt(10, _appearance.getHairColor());
+ 			ps.setInt(11, _appearance.isFemale() ? 1 : 0);
+ 			// L2Hub: пока героя ведёт ИИ, в базе лежит место, где его оставил хозяин (docs/PHANTOMS.md, 4.198).
+-			final Location altOrigin = org.l2jmobius.gameserver.managers.phantom.PhantomAlts.origin(this);
++			final Location altOrigin = org.l2jmobius.gameserver.managers.phantom.PhantomWatch.origin(this, org.l2jmobius.gameserver.managers.phantom.PhantomAlts.origin(this));
+ 			ps.setInt(12, altOrigin != null ? altOrigin.getHeading() : getHeading());
+ 			// L2Hub: в базе оставляем точку, откуда персонажа забрали на арену.
+ 			// Берём все координаты разом, чтобы выход не обнулил часть точки во время сохранения.
+@@ -10059,7 +10075,7 @@
+ 		
+ 		if (hide && hasEnteredWorld())
+ 		{
+-			World.forEachVisibleObject(this, Player.class, player ->
++			World.forEachReceiver(this, Player.class, player ->
+ 			{
+ 				if (player.getTarget() == this)
+ 				{
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/Logout.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/Logout.java
+@@ -73,6 +73,7 @@
+ 			return;
+ 		}
+ 		
++		org.l2jmobius.gameserver.managers.phantom.PhantomPilot.passed(player);
+ 		// Remove player from boss zone.
+ 		player.removeFromBossZone();
+ 		
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestRestart.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestRestart.java
+@@ -129,6 +129,7 @@
+ 			return;
+ 		}
+ 		
++		org.l2jmobius.gameserver.managers.phantom.PhantomPilot.passed(player);
+ 		// Remove player from boss zone.
+ 		player.removeFromBossZone();
+ 		
+--- a/java/org/l2jmobius/gameserver/network/GameClient.java
++++ b/java/org/l2jmobius/gameserver/network/GameClient.java
+@@ -91,6 +91,7 @@
+ 	public void onDisconnection()
+ 	{
+ 		LOGGER_ACCOUNTING.finer("Client disconnected: " + this);
++		org.l2jmobius.gameserver.managers.phantom.PhantomWatch.disconnected(this);
+ 		org.l2jmobius.gameserver.managers.phantom.PhantomPilot.disconnected(this);
+ 		LoginServerThread.getInstance().sendLogout(_accountName);
+ 		// L2Hub: связь оборвалась на экране загрузки героя, которого ещё ведёт ИИ, — он остаётся в мире (docs/PHANTOMS.md, 4.198).

@@ -1,5 +1,8 @@
 package org.l2jmobius.gameserver.managers.phantom;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig;
 import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.handler.IVoicedCommandHandler;
@@ -34,7 +37,12 @@ public class PhantomClansCommand implements IVoicedCommandHandler
 				player.sendMessage(tr("Распустить кланы пешек может только GM."));
 				return true;
 			}
-			player.sendMessage(tr("Распущено кланов пешек: ") + PhantomHunterClans.getInstance().reset() + ".");
+			final List<String> kept = new ArrayList<>();
+			player.sendMessage(tr("Распущено кланов пешек: ") + PhantomHunterClans.getInstance().reset(kept) + ".");
+			if (!kept.isEmpty())
+			{
+				player.sendMessage(tr("Остались, за ними замок, форт, холл, ставка или осада: ") + String.join(", ", kept) + ".");
+			}
 			return true;
 		}
 		if (arg.equals("trial") || arg.equals("trial cancel"))

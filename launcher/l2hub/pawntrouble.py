@@ -29,6 +29,13 @@ def _place(row: dict) -> dict | None:
     to = row.get("to")
     out["to"] = [_int(v) for v in to] if isinstance(to, list) and len(to) == 3 else None
     out["spot"] = str(row.get("spot") or "")[:80]
+    # Только названия намерений сервера. В старых отчётах снимка не было.
+    if row["kind"] == "FROZE" and row.get("intention") in ("IDLE", "ACTIVE", "REST", "ATTACK", "CAST", "MOVE_TO", "FOLLOW", "PICK_UP", "INTERACT"):
+        out["intention"] = row["intention"]
+        for field in ("skillRange", "targetDistance"):
+            value = row.get(field)
+            out[field] = value if type(value) is int and -1 <= value <= 1_000_000 else -1
+        out["visible"] = row.get("visible") if isinstance(row.get("visible"), bool) else None
     return out
 
 

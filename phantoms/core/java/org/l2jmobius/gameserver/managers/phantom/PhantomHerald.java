@@ -5,7 +5,9 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
@@ -15,6 +17,7 @@ import org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig;
 import org.l2jmobius.gameserver.data.sql.CharInfoTable;
 import org.l2jmobius.gameserver.data.sql.ClanTable;
 import org.l2jmobius.gameserver.data.xml.ItemData;
+import org.l2jmobius.gameserver.data.xml.MapRegionData;
 import org.l2jmobius.gameserver.entity.World;
 import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.clan.Clan;
@@ -23,6 +26,7 @@ import org.l2jmobius.gameserver.managers.CastleManager;
 import org.l2jmobius.gameserver.managers.phantom.PhantomHeraldModel.Good;
 import org.l2jmobius.gameserver.managers.phantom.PhantomHeraldModel.Market;
 import org.l2jmobius.gameserver.managers.phantom.PhantomHeraldModel.Note;
+import org.l2jmobius.gameserver.managers.phantom.PhantomHeraldStory.Story;
 import org.l2jmobius.gameserver.managers.phantom.PhantomLegendModel.Folk;
 import org.l2jmobius.gameserver.managers.phantom.PhantomLegendModel.Legend;
 import org.l2jmobius.gameserver.managers.phantom.PhantomLegendModel.Role;
@@ -32,15 +36,25 @@ import org.l2jmobius.gameserver.mechanics.siege.Castle;
 /**
  * L2Hub: «Вестник Адена» с архивом (docs/PHANTOMS.md, «История мира»; ключ {@code HunterHerald}, по умолчанию выключен). Вёрстка и правила — {@link PhantomHeraldModel}.
  * Заметки ложатся в базу мира отдельно от летописи, где живут только последние 200 записей. Кончился день — номер закрыт: владельцы замков в нём те, что были тогда, опоздавшее не принимается.
- * Страницу показывает доска Alt+B ({@code L2HubBoard}), пока включён {@code CommunityEnableGazette}; ключ выключен — там прежняя газета.
+ * Кончился день — у номера появляются свой порядковый номер и передовица, оба хранятся: старые номера удаляются, и счёт строк соврал бы.
+ * Разворот на бумаге собирает {@code PhantomBoardHerald} (docs/BOARD.md) из {@link Issue}: свежий номер и сегодняшний день лежат в памяти, щелчок базу не трогает.
+ * Прежняя страница доски ({@code L2HubBoard}, {@link #page}) работает, пока доска по вкладкам выключена.
  */
 public final class PhantomHerald
 {
 	private static final Logger LOGGER = Logger.getLogger(PhantomHerald.class.getName());
 	private static final long FLUSH_GAP = 300000;
+	private static final int SHUTDOWN_SECONDS = 5;
 	/** Вещей в итогах закрытого дня, остальные — одной строкой. */
 	private static final int GOODS_KEPT = 50;
 	private static final int HISTORY = 30;
+	/** Столько закрытых номеров держим собранными: страница архива и ещё одна. */
+	private static final int SHELF = 14;
+	/** Рынок считается по базе — не чаще. */
+	private static final long MARKET_GAP = 60000;
+	/** Последний номер, о котором сказали в чат, и последний прочитанный. */
+	private static final String TOLD = "L2HubHeraldTold";
+	private static final String READ = "L2HubHeraldRead";
 
 	private static final class Sales
 	{
@@ -55,8 +69,25 @@ public final class PhantomHerald
 		}
 	}
 
-	private record Paper(int day, long closed, String castles)
+	/** Строка закрытого номера. {@code lead} — заметка передовицы, 0 — заметок в тот день не было. */
+	record Paper(int day, long closed, String castles, int number, int lead)
 	{
+	}
+
+	/**
+	 * Номер, собранный для чтения.
+	 * @param number порядковый; 0 — день ещё идёт
+	 * @param world день мира; 0 — неизвестен
+	 * @param stories заметки словами редакции, новые первыми
+	 * @param front они же для разворота: события одного вида сведены в одну заметку
+	 * @param lead передовица; {@code null} — писать не о чем
+	 */
+	record Issue(int number, int day, int world, String castles, List<Note> notes, List<Story> stories, List<Story> front, Story lead, Market trade)
+	{
+		boolean closed()
+		{
+			return number > 0;
+		}
 	}
 
 	/** День → вещь → продано с прошлой записи в базу. */
@@ -67,6 +98,24 @@ public final class PhantomHerald
 	private int _swept;
 	/** Последний закрытый день; трогает только поток архива. */
 	private int _closed = -1;
+	/** Закрытые номера, свежие первыми. */
+	private volatile List<Paper> _papers = List.of();
+	/** Последний закрытый номер и сегодняшний день; {@code null} — архив ещё не прочитан или номеров нет. */
+	private volatile Issue _fresh;
+	private volatile Issue _now;
+	private final Map<Integer, Issue> _shelf = new LinkedHashMap<>(16, 0.75f, true)
+	{
+		private static final long serialVersionUID = 1L;
+
+		@Override
+		protected boolean removeEldestEntry(Map.Entry<Integer, Issue> eldest)
+		{
+			return size() > SHELF;
+		}
+	};
+	private int _marketDay;
+	private long _marketUntil;
+	private List<Market> _markets = List.of();
 
 	private PhantomHerald()
 	{
@@ -102,9 +151,20 @@ public final class PhantomHerald
 				if (_swept != today)
 				{
 					close(today, now);
+					refresh(today);
 					_swept = today;
 				}
 			});
+		}
+		announce();
+	}
+
+	/** Остановка сервера: сделки после последней записи — в базу, сам поток архива их не допишет. Зовёт {@code Shutdown}, когда новых сделок уже не будет. */
+	public static void shutdown()
+	{
+		if (enabled())
+		{
+			PhantomArchive.finish("herald", SHUTDOWN_SECONDS, getInstance()::flush);
 		}
 	}
 
@@ -117,7 +177,29 @@ public final class PhantomHerald
 			return;
 		}
 		final long now = System.currentTimeMillis();
-		getInstance().put(section, PhantomHeraldModel.grade(kind), now, text, false, who, 0);
+		getInstance().put(kind, section, PhantomHeraldModel.grade(kind), now, text, false, who, 0, place(text, who));
+	}
+
+	/** Где случилось: место знает новость модуля, а у записи самой летописи (уровень, рейд-босс) — город того, о ком она. */
+	private static String place(String text, String who)
+	{
+		final String known = PhantomNews.where(text);
+		if ((known != null) || (who == null) || who.isBlank())
+		{
+			return known == null ? "" : known;
+		}
+		// «пешки Лидера (5)» — лидер вторым словом.
+		final String[] words = who.strip().split(" ");
+		final Player player = World.getPlayer(words[Math.min(1, words.length - 1)]);
+		try
+		{
+			final String town = player == null ? null : MapRegionData.getInstance().getClosestTownName(player);
+			return town == null ? "" : town;
+		}
+		catch (RuntimeException e)
+		{
+			return "";
+		}
 	}
 
 	/** Легенда: заметка с ссылкой и голоса сторон. */
@@ -136,10 +218,10 @@ public final class PhantomHerald
 			default -> PhantomHeraldModel.PEOPLE;
 		};
 		final long now = System.currentTimeMillis();
-		put(section, (legend.kind() == PhantomLegendModel.Kind.SIEGE) || (legend.kind() == PhantomLegendModel.Kind.EPIC) ? PhantomHeraldModel.BIG : 2, now, legend.outcome(), false, "", legend.id());
+		put("legend_" + legend.kind().name().toLowerCase(java.util.Locale.ROOT), section, (legend.kind() == PhantomLegendModel.Kind.SIEGE) || (legend.kind() == PhantomLegendModel.Kind.EPIC) ? PhantomHeraldModel.BIG : 2, now, legend.outcome(), false, "", legend.id(), legend.place());
 		for (Folk speaker : PhantomHeraldModel.speakers(legend))
 		{
-			put(PhantomHeraldModel.TALKS, 1, now, PhantomHeraldModel.interview(legend, speaker, en), false, speaker.name(), legend.id());
+			put("interview", PhantomHeraldModel.TALKS, 1, now, PhantomHeraldModel.interview(legend, speaker, en), false, speaker.name(), legend.id(), legend.place());
 		}
 	}
 
@@ -148,18 +230,18 @@ public final class PhantomHerald
 		if (enabled())
 		{
 			final boolean en = PhantomLegends.en();
-			put(PhantomHeraldModel.RUMORS, 1, System.currentTimeMillis(), rumor.name() + (en ? ", from " : ", со слов ") + rumor.teller() + ": «" + PhantomLegendModel.tell(legend, Role.HEARSAY, rumor.name(), rumor, en) + "»", true, rumor.name(), legend.id());
+			put("rumor", PhantomHeraldModel.RUMORS, 1, System.currentTimeMillis(), rumor.name() + (en ? ", from " : ", со слов ") + rumor.teller() + ": «" + PhantomLegendModel.tell(legend, Role.HEARSAY, rumor.name(), rumor, en) + "»", true, rumor.name(), legend.id(), "");
 		}
 	}
 
-	private void put(int section, int grade, long at, String text, boolean rumor, String who, int legend)
+	private void put(String kind, int section, int grade, long at, String text, boolean rumor, String who, int legend, String place)
 	{
 		// День — по времени события, а не записи: около полуночи очередь могла постоять.
 		final int day = PhantomHeraldModel.day(java.time.Instant.ofEpochMilli(at).atZone(zone()).toLocalDate());
-		PhantomArchive.run("herald note", 2, () -> insert(day, section, grade, at, text, rumor, who, legend));
+		PhantomArchive.run("herald note", 2, () -> insert(kind, day, section, grade, at, text, rumor, who, legend, place));
 	}
 
-	private void insert(int day, int section, int grade, long at, String text, boolean rumor, String who, int legend) throws SQLException
+	private void insert(String kind, int day, int section, int grade, long at, String text, boolean rumor, String who, int legend, String place) throws SQLException
 	{
 		if (day <= closed())
 		{
@@ -173,7 +255,7 @@ public final class PhantomHerald
 		}
 		final Player player = (who == null) || who.isBlank() ? null : World.getPlayer(who);
 		final PhantomTemplate reaper = PhantomData.getInstance().getReaper();
-		if (PhantomManager.getInstance().isSecret(player) || ((reaper != null) && text.contains(reaper.getName())))
+		if (PhantomManager.getInstance().isSecret(player) || PhantomOutcast.named(who, text) || ((reaper != null) && text.contains(reaper.getName())))
 		{
 			return;
 		}
@@ -188,7 +270,11 @@ public final class PhantomHerald
 				clans.add(clan);
 			}
 		}
-		PhantomArchive.update("INSERT INTO l2hub_herald (day, section, grade, at, body, rumor, who, name, clan, clan_name, rival, legend) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", day, section, grade, at, PhantomArchive.cut(text, PhantomHeraldModel.BODY), rumor ? 1 : 0, id, id > 0 ? PhantomArchive.cut(who, 35) : "", clans.isEmpty() ? 0 : clans.get(0).getId(), clans.isEmpty() ? "" : clans.get(0).getName(), clans.size() < 2 ? 0 : clans.get(1).getId(), legend);
+		PhantomArchive.update("INSERT INTO l2hub_herald (day, section, grade, at, body, rumor, who, name, clan, clan_name, rival, legend, kind, place, world) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", day, section, grade, at, PhantomArchive.cut(text, PhantomHeraldModel.BODY), rumor ? 1 : 0, id, id > 0 ? PhantomArchive.cut(who, 35) : "", clans.isEmpty() ? 0 : clans.get(0).getId(), clans.isEmpty() ? "" : clans.get(0).getName(), clans.size() < 2 ? 0 : clans.get(1).getId(), legend, PhantomArchive.cut(kind, 24), PhantomArchive.cut(place, 64), PhantomWorldTime.today());
+		if (day == PhantomHeraldModel.day(LocalDate.now(zone())))
+		{
+			_now = assemble(new Paper(day, 0, "", 0, 0));
+		}
 	}
 
 	/** Сделка рынка ({@link PhantomMarketMemory#deal}): у каждой есть покупатель или продавец из мира, выдачу из воздуха не считаем. */
@@ -271,6 +357,7 @@ public final class PhantomHerald
 	/** Закрыть всё до сегодняшнего дня и убрать номера старше {@code HunterHeraldDays}. */
 	private void close(int today, long now) throws SQLException
 	{
+		number();
 		final List<Integer> days = PhantomArchive.select("SELECT DISTINCT day FROM (SELECT day FROM l2hub_herald UNION SELECT day FROM l2hub_herald_trade) days WHERE day < ? AND day > ? ORDER BY day", rs -> rs.getInt(1), today, closed());
 		for (int day : days)
 		{
@@ -293,15 +380,252 @@ public final class PhantomHerald
 				}
 				PhantomArchive.update("UPDATE l2hub_herald_trade SET item = 0, name = ?, deals = ?, units = ?, adena = ? WHERE day = ? AND item = ?", PhantomLegends.en() ? "Everything else" : "Остальное", deals, units, adena, day, edge.item());
 			}
-			PhantomArchive.update("INSERT INTO l2hub_herald_days (day, closed, castles) VALUES (?, ?, ?)", day, now, PhantomArchive.cut(castles(), 1000));
+			final String topic = _papers.isEmpty() ? "" : topic(_papers.get(0));
+			final Paper paper = new Paper(day, now, PhantomArchive.cut(castles(), 1000), (_papers.isEmpty() ? 0 : _papers.get(0).number()) + 1, lead(day, topic));
+			PhantomArchive.update("INSERT INTO l2hub_herald_days (day, closed, castles, issue, lead_note) VALUES (?, ?, ?, ?, ?)", paper.day(), paper.closed(), paper.castles(), paper.number(), paper.lead());
 			_closed = day;
-			LOGGER.info("PhantomHerald: issue " + day + " is closed.");
+			_papers = papers();
+			LOGGER.info("PhantomHerald: issue " + day + " is closed, number " + paper.number() + ".");
 		}
 		final int oldest = PhantomHeraldModel.day(LocalDate.now(zone()).minusDays(PhantomHuntersConfig.HUNTER_HERALD_DAYS));
-		for (String table : new String[] { "l2hub_herald", "l2hub_herald_trade", "l2hub_herald_days" })
+		for (String table : new String[] { "l2hub_herald", "l2hub_herald_trade" })
 		{
 			PhantomArchive.update("DELETE FROM " + table + " WHERE day < ?", oldest);
 		}
+		// Последний закрытый остаётся всегда: по нему идёт счёт номеров, а сервер мог простоять дольше срока.
+		PhantomArchive.update("DELETE FROM l2hub_herald_days WHERE day < ?", Math.min(oldest, closed()));
+	}
+
+	/** Номера, закрытые до того, как у них появился порядковый: по дням, с первого. */
+	private void number() throws SQLException
+	{
+		_papers = papers();
+		final List<Paper> old = new ArrayList<>(_papers);
+		old.removeIf(paper -> paper.number() > 0);
+		if (old.isEmpty())
+		{
+			return;
+		}
+		int number = _papers.stream().mapToInt(Paper::number).max().orElse(0);
+		String topic = "";
+		old.sort(Comparator.comparingInt(Paper::day));
+		for (Paper paper : old)
+		{
+			final Paper numbered = new Paper(paper.day(), paper.closed(), paper.castles(), ++number, lead(paper.day(), topic));
+			PhantomArchive.update("UPDATE l2hub_herald_days SET issue = ?, lead_note = ? WHERE day = ?", numbered.number(), numbered.lead(), numbered.day());
+			topic = topic(numbered);
+		}
+		_papers = papers();
+		LOGGER.info("PhantomHerald: " + old.size() + " old issues got their numbers.");
+	}
+
+	private static List<Paper> papers() throws SQLException
+	{
+		return List.copyOf(PhantomArchive.select("SELECT day, closed, castles, issue, lead_note FROM l2hub_herald_days ORDER BY day DESC", rs -> new Paper(rs.getInt(1), rs.getLong(2), rs.getString(3), rs.getInt(4), rs.getInt(5))));
+	}
+
+	private static List<Note> notes(int day) throws SQLException
+	{
+		return PhantomArchive.select("SELECT * FROM l2hub_herald WHERE day = ?", PhantomHerald::read, day);
+	}
+
+	private static int lead(int day, String yesterday) throws SQLException
+	{
+		final Story lead = PhantomHeraldStory.lead(PhantomHeraldStory.digest(PhantomHeraldStory.stories(notes(day), PhantomLegends.en()), PhantomLegends.en()), yesterday);
+		return lead == null ? 0 : lead.note().id();
+	}
+
+	private static String topic(Paper paper) throws SQLException
+	{
+		final Story lead = assemble(paper).lead();
+		return lead == null ? "" : lead.art();
+	}
+
+	/** Собрать номер из базы. Передовица закрытого номера выбрана при закрытии и больше не меняется. */
+	private static Issue assemble(Paper paper) throws SQLException
+	{
+		final boolean en = PhantomLegends.en();
+		final List<Note> notes = notes(paper.day());
+		final List<Story> stories = PhantomHeraldStory.stories(notes, en);
+		final List<Story> front = PhantomHeraldStory.digest(stories, en);
+		final Story lead = front.stream().filter(story -> story.from().stream().anyMatch(note -> note.id() == paper.lead())).findFirst().orElseGet(() -> PhantomHeraldStory.lead(front, ""));
+		final List<Good> goods = goods(paper.day(), paper.day());
+		final LocalDate date = PhantomHeraldModel.date(paper.day());
+		return new Issue(paper.number(), paper.day(), notes.stream().mapToInt(Note::world).max().orElse(0), paper.number() > 0 ? paper.castles() : castles(), List.copyOf(notes), stories, front, lead, new Market(date, date, goods.stream().mapToLong(Good::deals).sum(), goods.stream().mapToLong(Good::adena).sum(), goods));
+	}
+
+	private void refresh(int today) throws SQLException
+	{
+		_now = assemble(new Paper(today, 0, "", 0, 0));
+		_fresh = _papers.isEmpty() ? null : assemble(_papers.get(0));
+		synchronized (_shelf)
+		{
+			_shelf.clear();
+		}
+	}
+
+	// ---------- Для доски по вкладкам ----------
+
+	/** Команда страниц газеты. Ключа доски по вкладкам мало: на хронике без вкладки его включают и руками, а {@code _bbspage} там никто не ждёт. */
+	static String command()
+	{
+		return PhantomCompat.heraldPage() ? PhantomHeraldModel.TAB : PhantomHeraldModel.COMMAND;
+	}
+
+	/** @return последний закрытый номер; {@code null} — ещё ни одного или архив не прочитан */
+	Issue fresh()
+	{
+		return _fresh;
+	}
+
+	/** @return сегодняшний день, пока он пишется; {@code null} — архив ещё не прочитан */
+	Issue now()
+	{
+		return _now;
+	}
+
+	/** Закрытые номера, свежие первыми. */
+	List<Paper> closedPapers()
+	{
+		return _papers;
+	}
+
+	/** @return номер этого дня; {@code null} — такого нет */
+	Issue issue(int day) throws SQLException
+	{
+		for (Issue ready : new Issue[] { _fresh, _now })
+		{
+			if ((ready != null) && (ready.day() == day))
+			{
+				return ready;
+			}
+		}
+		synchronized (_shelf)
+		{
+			final Issue kept = _shelf.get(day);
+			if (kept != null)
+			{
+				return kept;
+			}
+		}
+		for (Paper paper : _papers)
+		{
+			if (paper.day() == day)
+			{
+				final Issue issue = assemble(paper);
+				synchronized (_shelf)
+				{
+					_shelf.put(day, issue);
+				}
+				return issue;
+			}
+		}
+		return null;
+	}
+
+	/** Прочитал ли этот персонаж номер. Пробный (0) тоже считается: чужой счёт в новом мире начинается заново, поэтому сравниваем на равенство. */
+	static boolean read(Player player, Issue issue)
+	{
+		return player.getVariables().getInt(READ, -1) == issue.number();
+	}
+
+	static void reading(Player player, Issue issue)
+	{
+		if (!read(player, issue))
+		{
+			player.getVariables().set(READ, issue.number());
+		}
+	}
+
+	/** Вышел номер — одна строка в чат: вошедшему или тем, кто в игре. Один раз на номер, не посреди боя; прочитавшему не напоминаем. */
+	private void announce()
+	{
+		final Issue issue = _fresh;
+		if ((issue == null) || (issue.lead() == null) || !PhantomCompat.heraldPage())
+		{
+			return;
+		}
+		for (Player player : World.getPlayers())
+		{
+			if (!PhantomNear.isHuman(player) || player.isInCombat() || (player.getPvpFlag() > 0) || player.isDead() || (player.getVariables().getInt(TOLD, 0) == issue.number()))
+			{
+				continue;
+			}
+			player.getVariables().set(TOLD, issue.number());
+			if (!read(player, issue))
+			{
+				player.sendMessage(PhantomHeraldModel.announcement(issue.number(), issue.lead().title(), PhantomHeraldStory.about(issue.stories(), player.getName()), PhantomLegends.en()));
+			}
+		}
+	}
+
+	/**
+	 * Человек или клан в газете.
+	 * @param name имя; у клана, которого больше нет, — прежнее; пусто — газета о нём не писала
+	 * @param alive клан ещё есть; у человека всегда {@code true}
+	 */
+	record File(String name, boolean alive, List<Note> notes, List<Legend> legends)
+	{
+	}
+
+	static File person(int id) throws SQLException
+	{
+		final List<Note> notes = PhantomArchive.select("SELECT * FROM l2hub_herald WHERE who = ? ORDER BY at DESC LIMIT 8", PhantomHerald::read, id);
+		final List<Legend> legends = PhantomLegends.getInstance().of(id, 6);
+		String name = notes.isEmpty() ? "" : notes.get(0).name();
+		for (Legend legend : legends)
+		{
+			for (Folk one : legend.folk())
+			{
+				name = one.id() == id ? one.name() : name;
+			}
+		}
+		return new File(name, true, notes, legends);
+	}
+
+	/** История клана — из заметок: имя и замки в них те, что были тогда. */
+	static File clan(int id) throws SQLException
+	{
+		if (id == 0)
+		{
+			return new File("", true, List.of(), List.of());
+		}
+		final List<Note> notes = PhantomArchive.select("SELECT * FROM l2hub_herald WHERE (clan = ? OR rival = ?) AND rumor = 0 ORDER BY grade DESC, at DESC LIMIT " + HISTORY, PhantomHerald::read, id, id);
+		final String name = notes.stream().filter(note -> note.clan() == id).map(Note::clanName).findFirst().orElse("");
+		final Clan clan = ClanTable.getInstance().getClan(id);
+		final List<Note> shown = new ArrayList<>(notes.subList(0, Math.min(12, notes.size())));
+		shown.sort(Comparator.comparingLong(Note::at));
+		return new File(clan != null ? clan.getName() : name, clan != null, shown, List.of());
+	}
+
+	/** Сделки за день и за неделю до него; считаются по базе не чаще раза в минуту. */
+	synchronized List<Market> markets(int asked) throws SQLException
+	{
+		final long now = System.currentTimeMillis();
+		if ((asked != _marketDay) || (now >= _marketUntil))
+		{
+			_markets = trades(asked);
+			_marketDay = asked;
+			_marketUntil = now + MARKET_GAP;
+		}
+		return _markets;
+	}
+
+	private static List<Market> trades(int asked) throws SQLException
+	{
+		final LocalDate today = LocalDate.now(zone());
+		LocalDate date = PhantomHeraldModel.date(asked);
+		if ((date == null) || date.isAfter(today))
+		{
+			date = today;
+		}
+		final List<Market> out = new ArrayList<>();
+		for (LocalDate from : new LocalDate[] { date, date.minusDays(6) })
+		{
+			final List<Good> goods = goods(PhantomHeraldModel.day(from), PhantomHeraldModel.day(date));
+			out.add(new Market(from, date, goods.stream().mapToLong(Good::deals).sum(), goods.stream().mapToLong(Good::adena).sum(), goods));
+		}
+		return List.copyOf(out);
 	}
 
 	private static String castles()
@@ -332,7 +656,7 @@ public final class PhantomHerald
 
 	private static Note read(ResultSet rs) throws SQLException
 	{
-		return new Note(rs.getInt("id"), rs.getInt("day"), rs.getInt("section"), rs.getInt("grade"), rs.getLong("at"), rs.getString("body"), rs.getInt("rumor") != 0, rs.getInt("who"), rs.getString("name"), rs.getInt("clan"), rs.getString("clan_name"), rs.getInt("legend"));
+		return new Note(rs.getInt("id"), rs.getInt("day"), rs.getInt("section"), rs.getInt("grade"), rs.getLong("at"), rs.getString("body"), rs.getInt("rumor") != 0, rs.getInt("who"), rs.getString("name"), rs.getInt("clan"), rs.getString("clan_name"), rs.getInt("legend"), rs.getString("kind"), rs.getString("place"), rs.getInt("world"));
 	}
 
 	// ---------- Страница ----------
@@ -383,7 +707,7 @@ public final class PhantomHerald
 
 	private static Paper paper(int day) throws SQLException
 	{
-		return PhantomArchive.select("SELECT day, closed, castles FROM l2hub_herald_days WHERE day = ?", rs -> new Paper(rs.getInt(1), rs.getLong(2), rs.getString(3)), day).stream().findFirst().orElse(null);
+		return PhantomArchive.select("SELECT day, closed, castles, issue, lead_note FROM l2hub_herald_days WHERE day = ?", rs -> new Paper(rs.getInt(1), rs.getLong(2), rs.getString(3), rs.getInt(4), rs.getInt(5)), day).stream().findFirst().orElse(null);
 	}
 
 	private static String issue(String[] args, boolean en) throws SQLException
@@ -399,7 +723,7 @@ public final class PhantomHerald
 		final int section = Math.min(PhantomHeraldModel.number(args, 2), PhantomHeraldModel.TALKS);
 		final int page = Math.min(PhantomHeraldModel.number(args, 3), PhantomHeraldModel.NOTES_MAX);
 		final Paper paper = paper(day);
-		final List<Note> notes = PhantomArchive.select("SELECT * FROM l2hub_herald WHERE day = ?", PhantomHerald::read, day);
+		final List<Note> notes = notes(day);
 		final StringBuilder out = new StringBuilder(6000).append("<table><tr>");
 		for (int i = 0; i <= PhantomHeraldModel.TALKS; i++)
 		{
@@ -455,7 +779,7 @@ public final class PhantomHerald
 	private static String story(int id, boolean en)
 	{
 		final Legend legend = PhantomLegends.getInstance().legend(id);
-		return (legend == null ? (en ? "Nobody remembers this story any more." : "Эту историю уже никто не помнит.") : PhantomHeraldModel.legend(legend, PhantomLegends.getInstance().rumors(id, 3), zone(), en)) + back(en);
+		return (legend == null ? "<font color=\"D2C7B0\">" + (en ? "Nobody remembers this story any more." : "Эту историю уже никто не помнит.") + "</font>" : PhantomHeraldModel.legend(legend, PhantomLegends.getInstance().rumors(id, 3), zone(), en)) + back(en);
 	}
 
 	private static String history(String title, List<Note> notes, boolean en)
@@ -465,54 +789,32 @@ public final class PhantomHerald
 		{
 			PhantomHeraldModel.row(out, note, false, true, zone(), en);
 		}
-		return out.append("</table>").append(notes.isEmpty() ? (en ? "The paper has not written about them." : "Газета о них ещё не писала.") : "").toString();
+		return out.append("</table>").append(notes.isEmpty() ? "<font color=\"D2C7B0\">" + (en ? "The paper has not written about them." : "Газета о них ещё не писала.") + "</font>" : "").toString();
 	}
 
 	private static String person(int id, boolean en) throws SQLException
 	{
-		final List<Note> notes = PhantomArchive.select("SELECT * FROM l2hub_herald WHERE who = ? ORDER BY at DESC LIMIT 8", PhantomHerald::read, id);
-		final List<Legend> legends = PhantomLegends.getInstance().of(id, 6);
-		String name = notes.isEmpty() ? "" : notes.get(0).name();
+		final File file = person(id);
 		final StringBuilder out = new StringBuilder();
-		for (Legend legend : legends)
+		for (Legend legend : file.legends())
 		{
-			for (Folk one : legend.folk())
-			{
-				name = one.id() == id ? one.name() : name;
-			}
-			out.append("<tr>").append(button(PhantomHeraldModel.dated(legend.at(), zone()), "legend " + legend.id(), 100)).append("<td>").append(PhantomHeraldModel.clean(legend.title())).append("</td></tr>");
+			out.append("<tr>").append(button(PhantomHeraldModel.dated(legend.at(), zone()), "legend " + legend.id(), 100)).append("<td><font color=\"D2C7B0\">").append(PhantomHeraldModel.clean(legend.title())).append("</font></td></tr>");
 		}
-		return history(name, notes, en) + (out.isEmpty() ? "" : "<br>" + (en ? "Was there:" : "Где был:") + "<br><table width=500>" + out + "</table>") + back(en);
+		return history(file.name(), file.notes(), en) + (out.isEmpty() ? "" : "<br><font color=\"D2C7B0\">" + (en ? "Was there:" : "Где был:") + "</font><br><table width=500>" + out + "</table>") + back(en);
 	}
 
-	/** История клана — из заметок: имя и замки в них те, что были тогда. */
 	private static String clan(int id, boolean en) throws SQLException
 	{
-		if (id == 0)
-		{
-			return history("", List.of(), en) + back(en);
-		}
-		final List<Note> notes = PhantomArchive.select("SELECT * FROM l2hub_herald WHERE (clan = ? OR rival = ?) AND rumor = 0 ORDER BY grade DESC, at DESC LIMIT " + HISTORY, PhantomHerald::read, id, id);
-		final String name = notes.stream().filter(note -> note.clan() == id).map(Note::clanName).findFirst().orElse("");
-		final Clan clan = ClanTable.getInstance().getClan(id);
-		final List<Note> shown = new ArrayList<>(notes.subList(0, Math.min(12, notes.size())));
-		shown.sort(java.util.Comparator.comparingLong(Note::at));
-		return history((en ? "Clan " : "Клан ") + (clan != null ? clan.getName() : name) + (clan == null ? (en ? " (no longer exists)" : " (больше нет)") : ""), shown, en) + back(en);
+		final File file = clan(id);
+		return history(file.name().isEmpty() ? "" : (en ? "Clan " : "Клан ") + file.name() + (file.alive() ? "" : en ? " (no longer exists)" : " (больше нет)"), file.notes(), en) + back(en);
 	}
 
-	private String market(int asked, boolean en) throws SQLException
+	private static String market(int asked, boolean en) throws SQLException
 	{
-		final LocalDate today = LocalDate.now(zone());
-		LocalDate date = PhantomHeraldModel.date(asked);
-		if ((date == null) || date.isAfter(today))
-		{
-			date = today;
-		}
 		final StringBuilder out = new StringBuilder(3000);
-		for (LocalDate from : new LocalDate[] { date, date.minusDays(6) })
+		for (Market market : trades(asked))
 		{
-			final List<Good> goods = goods(PhantomHeraldModel.day(from), PhantomHeraldModel.day(date));
-			PhantomHeraldModel.market(out, new Market(from, date, goods.stream().mapToLong(Good::deals).sum(), goods.stream().mapToLong(Good::adena).sum(), goods), date.equals(today), en);
+			PhantomHeraldModel.market(out, market, market.to().equals(LocalDate.now(zone())), en);
 		}
 		out.append("<font color=\"B09878\">").append(en ? "Town stores and buyers, trades with at least one real character." : "Лавки и скупка, сделки, где хотя бы одна сторона — житель или игрок.").append("</font>");
 		return out.append(back(en)).toString();
@@ -524,9 +826,9 @@ public final class PhantomHerald
 		final List<PhantomLegends.Record> records = PhantomLegends.getInstance().records();
 		for (PhantomLegends.Record record : records)
 		{
-			out.append("<tr><td width=90 valign=top><font color=\"B09878\">").append(PhantomHeraldModel.dated(record.at(), zone())).append("</font></td><td width=410>").append(PhantomHeraldModel.clean(record.body())).append("</td></tr><tr><td height=6></td></tr>");
+			out.append("<tr><td width=90 valign=top><font color=\"B09878\">").append(PhantomHeraldModel.dated(record.at(), zone())).append("</font></td><td width=410><font color=\"D2C7B0\">").append(PhantomHeraldModel.clean(record.body())).append("</font></td></tr><tr><td height=6></td></tr>");
 		}
-		return out.append("</table>").append(records.isEmpty() ? (en ? "No records yet." : "Рекордов пока нет.") : "").append(back(en)).toString();
+		return out.append("</table>").append(records.isEmpty() ? "<font color=\"D2C7B0\">" + (en ? "No records yet." : "Рекордов пока нет.") + "</font>" : "").append(back(en)).toString();
 	}
 
 	public static PhantomHerald getInstance()

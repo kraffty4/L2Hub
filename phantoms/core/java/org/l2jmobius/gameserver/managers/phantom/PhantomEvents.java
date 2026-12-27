@@ -274,7 +274,7 @@ public final class PhantomEvents
 	}
 
 	/**
-	 * Зовёт живой соклан ({@link PhantomClanInvite}): снять запись на ивент. С арены не снимает.
+	 * Зовёт живой — соклан ({@link PhantomClanInvite}) или любой, с кем охотник идёт в пати: снять запись на ивент. С арены не снимает.
 	 * @param player охотник
 	 * @return больше не записан
 	 */

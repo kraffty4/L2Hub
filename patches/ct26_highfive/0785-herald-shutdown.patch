@@ -1,0 +1,20 @@
+diff --git a/java/org/l2jmobius/gameserver/Shutdown.java b/java/org/l2jmobius/gameserver/Shutdown.java
+--- a/java/org/l2jmobius/gameserver/Shutdown.java
++++ b/java/org/l2jmobius/gameserver/Shutdown.java
+@@ -418,6 +418,16 @@
+ 			// ignore
+ 		}
+ 		
++		// L2Hub: сделки рынка для газеты пишутся раз в пять минут, остаток — сейчас: пулы стоят, новых сделок не будет.
++		try
++		{
++			org.l2jmobius.gameserver.managers.phantom.PhantomHerald.shutdown();
++		}
++		catch (Throwable t)
++		{
++			LOGGER.log(Level.WARNING, "PhantomHerald: could not save.", t);
++		}
++
+ 		// last byebye, save all data and quit this server
+ 		saveData();
+ 		tc.restartCounter();

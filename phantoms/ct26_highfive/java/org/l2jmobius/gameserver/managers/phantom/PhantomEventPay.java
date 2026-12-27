@@ -19,14 +19,20 @@ public final class PhantomEventPay
 	{
 	}
 
-	/** Касса работает и у игрока есть строка адены, по которой сверяется исход. */
+	/** Касса работает. Пустой кошелёк не помеха: строку адены она создаст сама. */
 	public static boolean ready(Player player)
 	{
-		return PhantomCompat.walletReady() && (player.getAdena() > 0);
+		return PhantomCompat.walletReady();
 	}
 
 	public static boolean adena(Player player, long amount, Entry entry)
 	{
 		return PhantomCompat.wallet(player, amount, entry::write);
+	}
+
+	/** Вещь в сумку и запись о плате одной фиксацией. Нестопочные — по одной. */
+	public static boolean goods(Player player, int id, long count, Entry entry)
+	{
+		return PhantomTownLedger.goods(player, id, count, entry::write);
 	}
 }

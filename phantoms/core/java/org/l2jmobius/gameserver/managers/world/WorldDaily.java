@@ -24,6 +24,7 @@ import org.l2jmobius.gameserver.entity.actor.Attackable;
 import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.groups.Party;
 import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
+import org.l2jmobius.gameserver.entity.zone.ZoneId;
 import org.l2jmobius.gameserver.handler.VoicedCommandHandler;
 import org.l2jmobius.gameserver.managers.phantom.HuntSpotData;
 import org.l2jmobius.gameserver.managers.phantom.HuntSpotData.HuntSpot;
@@ -295,7 +296,8 @@ public final class WorldDaily
 			case SPOT:
 			{
 				final HuntSpot spot = spot(task);
-				return (spot != null) && (Math.hypot(mob.getX() - spot.entry.getX(), mob.getY() - spot.entry.getY()) <= (spot.radius * SPOT_RANGE)) && (Math.abs(mob.getZ() - spot.entry.getZ()) < 1000);
+				// Спота после обновления не стало: засчитываем любого моба, как и обещает окно.
+				return (spot == null) || ((Math.hypot(mob.getX() - spot.entry.getX(), mob.getY() - spot.entry.getY()) <= (spot.radius * SPOT_RANGE)) && (Math.abs(mob.getZ() - spot.entry.getZ()) < 1000));
 			}
 			case CHAMPION:
 			{
@@ -584,7 +586,7 @@ public final class WorldDaily
 				final HuntSpot spot = spot(task);
 				if ((spot != null) && !task.rewarded)
 				{
-					final int fee = level > PlayerConfig.MAX_FREE_TELEPORT_LEVEL ? L2HubWorldConfig.WORLD_DAILY_TELEPORT_FEE : 0;
+					final int fee = fee(player);
 					sb.append(tr("<tr><td colspan=2 align=center><button value=\"Туда")).append(fee > 0 ? " (" + fee + ")" : "").append("\" action=\"bypass voice .daily go\" width=120 height=21 back=\"").append(PhantomCompat.BUTTON_BACK).append("\" fore=\"").append(PhantomCompat.BUTTON_FORE).append("\"></td></tr>");
 				}
 				sb.append("<tr><td colspan=2 height=8></td></tr>");
@@ -627,11 +629,29 @@ public final class WorldDaily
 	}
 
 	/**
+	 * Откуда не улетают ни окном, ни доской. Бой, карму и мирную зону решают настройки доски, их спрашивает тот, кто показал кнопку.
+	 */
+	private static boolean held(Player player)
+	{
+		return player.isJailed() || player.isInInstance() || PhantomCompat.holdsFlag(player) || player.isAlikeDead() || player.isInDuel() || player.isInOlympiadMode() || PhantomCompat.olympiadRegistered(player) || player.isOnEvent() || player.isRegisteredOnEvent() || player.isInStoreMode() || player.isFishing() || player.isInSiege() || player.isInsideZone(ZoneId.SIEGE) || player.isCursedWeaponEquipped();
+	}
+
+	/** @return цена телепорта на «Место дня» для этого уровня; 0 — бесплатно */
+	static int fee(Player player)
+	{
+		return player.getLevel() > PlayerConfig.MAX_FREE_TELEPORT_LEVEL ? L2HubWorldConfig.WORLD_DAILY_TELEPORT_FEE : 0;
+	}
+
+	/**
 	 * Телепорт на «Место дня» (проверки доски — в {@link WorldDailyCommand}): выше {@code MaxFreeTeleportLevel} — за {@code WorldDailyTeleportFee}.
 	 * @return ошибка или {@code null}
 	 */
 	String teleport(Player player)
 	{
+		if (held(player))
+		{
+			return tr("Отсюда телепорт не работает.");
+		}
 		final Day day = day(player);
 		for (Task task : day.tasks)
 		{
@@ -640,7 +660,7 @@ public final class WorldDaily
 			{
 				continue;
 			}
-			final int fee = player.getLevel() > PlayerConfig.MAX_FREE_TELEPORT_LEVEL ? L2HubWorldConfig.WORLD_DAILY_TELEPORT_FEE : 0;
+			final int fee = fee(player);
 			if ((fee > 0) && !PhantomCompat.reduceAdena(player, ItemProcessType.FEE, fee, player, true))
 			{
 				return tr("Не хватает адены на телепорт: ") + fee + ".";

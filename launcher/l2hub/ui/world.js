@@ -5,7 +5,7 @@
 (() => {
   const W = {
     open: false, screen: 'overview', chron: null, lastRunning: null,
-    h: null, hErr: null, hBusy: false, timer: null,       // hunters(): охотники, режим, стратег, свежесть
+    h: null, hErr: null, hBusy: null, timer: null,       // hunters(): охотники, режим, стратег, свежесть
     comps: null, compsErr: null,                           // companions()
     brain: null, brainErr: null, brainEdit: null, models: [], // brain_settings() и правки модели до «Сохранить»
     strat: null,                                           // правки стратега до «Сохранить»
@@ -85,7 +85,7 @@
   // Отношения охотника к живым игрокам (патч 0032): враг, друг или так, и последние поступки.
   const REL_KIND = { enemy: 'враг', friend: 'друг', neutral: 'знакомый' };
   const REL_WHY = { killed: 'убил', attacked: 'нападал', healed: 'хилил', revived: 'реснул', saved: 'спас', hunted: 'качались вместе', contested: 'отжал моба', apologized: 'извинился', insulted: 'послал',
-    duel_win: 'победил на дуэли', duel_loss: 'проиграл дуэль', clan_harm: 'обидел соклановца', clan_help: 'выручил соклановца',
+    duel_win: 'победил на дуэли', duel_loss: 'проиграл дуэль', clan_harm: 'обидел соклановца', friend_killed: 'убил друга', clan_help: 'выручил соклановца',
     friended: 'добавил в друзья', gifted: 'подарил вещь', buffed: 'дал бафф', sold: 'продал, что просили', gift_given: 'получил подарок', loot_fight: 'забрал дроп', scammed: 'кинул в обмене',
     promise_kept: 'пришёл, как договаривались', promise_broken: 'не пришёл, как договаривались', meeting_kept: 'пришёл на встречу', meeting_missed: 'не пришёл на встречу', defended: 'вступился', reconciled: 'помирились', respected: 'честный соперник' };
   // Клан охотника (docs/PHANTOMS.md, 4.50): свой клан охотников или клан живого игрока; одиночка в кланы не идёт. Война — этапы 3 и 4.
@@ -186,25 +186,35 @@
     });
   }
   const modalOpen = () => $('uiModal').classList.contains('on');
+  // Пока висит вопрос, worldTick может сменить мир: согласие относится к тому, что назван в вопросе.
+  const worldLine = (chron) => `<p>Мир: <b>${esc(byId(chron)?.name || chron)}</b></p>`;
+  const sameWorld = (chron) => {
+    if (chron === W.chron) return true;
+    toast('Пока был открыт вопрос, «Мой мир» переключился на другой мир. Ничего не сделано.', true);
+    return false;
+  };
 
   // ---------- Загрузка данных ----------
-  async function loadHunters() {
-    if (W.hBusy) return; // один запрос за раз
-    W.hBusy = true;
+  function loadHunters() {
+    if (W.hBusy) return W.hBusy; // один запрос за раз: кто пришёл позже, ждёт тот же ответ. Смена мира (reset) запрос забывает.
     const chron = W.chron;
-    try {
-      const r = await api.hunters(chron);
-      if (chron !== W.chron) return;
-      // Секретные (Thanatos, решение автора 2026-10-23): ни в списке, ни в счётчиках, ни на карте — только строка-глюк
-      // последней в «Населении» (secretRows).
-      if (r.items) { r.secret = r.items.filter((x) => x.secret); r.items = r.items.filter((x) => !x.secret); }
-      W.h = r; W.hErr = null;
-      if (r.strategy && !W.strat) W.strat = stratFrom(r.strategy);
-    } catch (e) {
-      if (chron === W.chron) W.hErr = e.message || String(e);
-    } finally {
-      W.hBusy = false;
-    }
+    const going = (async () => {
+      try {
+        const r = await api.hunters(chron);
+        if (chron !== W.chron) return;
+        // Секретные (Thanatos, решение автора 2026-10-23): ни в списке, ни в счётчиках, ни на карте — только строка-глюк
+        // последней в «Населении» (secretRows).
+        if (r.items) { r.secret = r.items.filter((x) => x.secret); r.items = r.items.filter((x) => !x.secret); }
+        W.h = r; W.hErr = null;
+        if (r.strategy && !W.strat) W.strat = stratFrom(r.strategy);
+      } catch (e) {
+        if (chron === W.chron) W.hErr = e.message || String(e);
+      } finally {
+        if (W.hBusy === going) W.hBusy = null;
+      }
+    })();
+    W.hBusy = going;
+    return going;
   }
   async function loadComps() {
     try { W.comps = await api.companions(W.chron); W.compsErr = null; } catch (e) { W.compsErr = e.message || String(e); }
@@ -318,8 +328,8 @@
 
   // ---------- Открыть, закрыть, смена хроники и сервера ----------
   function reset(chron) {
-    Object.assign(W, { chron, h: null, hErr: null, comps: null, compsErr: null, brain: null, brainErr: null, brainEdit: null, models: [],
-      mind: null, mindErr: null, mindWho: null, mindPlayer: 'ALL', mindOpen: new Set(), strat: null, schema: null, schemaErr: null, restart: null, sel: null, lastRunning: last.running === chron, map: null, mapErr: null, chronicle: null, chronErr: null, society: null, socErr: null, socAt: 0, forum: null, forumErr: null, forumOpen: null, forumBusy: false, forumDraft: '' });
+    Object.assign(W, { chron, h: null, hErr: null, hBusy: null, comps: null, compsErr: null, brain: null, brainErr: null, brainEdit: null, models: [],
+      mind: null, mindErr: null, mindWho: null, mindPlayer: 'ALL', mindOpen: new Set(), strat: null, schema: null, schemaErr: null, restart: null, sel: null, lastRunning: last.running === chron, map: null, mapErr: null, chronicle: null, chronErr: null, society: null, socErr: null, socAt: 0, forum: null, forumErr: null, forumOpen: null, forumBusy: false, forumSending: null, forumDraft: '' });
   }
   // «Мой мир» — раздел L2Hub, а не вид хроники: чей мир смотреть, решает app.js (window.worldId()).
   window.openWorld = async () => {
@@ -687,13 +697,17 @@
     if (!text || W.forumSending) return;
     const chron = W.chron, id = W.forumOpen;
     W.forumNick = $('worldForumNick').value;
-    W.forumSending = true; render(true);
+    const mine = W.forumSending = {}; // метка этой отправки: смена мира (reset) её снимает, и опоздавший ответ чужой не тронет
+    render(true);
     try {
       const r = await api.world_forum_reply(chron, id, W.forumNick, text, forumLang());
-      if (chron !== W.chron) return;
+      if (mine !== W.forumSending) return;
       if (r.ok) { W.forum = r; W.forumDraft = ''; } else toast(r.error, true);
-    } catch (e) { toast(e.message || String(e), true); }
-    W.forumSending = false;
+    } catch (e) {
+      if (mine !== W.forumSending) return;
+      toast(e.message || String(e), true);
+    }
+    W.forumSending = null;
     if (!W.open || W.screen !== 'society') return;
     render();
     const list = document.querySelector('#worldMain [data-keep="soc"]'); // свой пост и ответы — внизу ветки
@@ -987,16 +1001,16 @@
       ${x.level != null ? `<div class="row2" style="margin-top:12px"><button class="sbtn danger" data-reset="${esc(x.name)}">Сбросить прогресс</button></div>` : ''}`;
   }
   async function resetHunters(name) {
-    const n = W.h.items.length;
+    const n = W.h.items.length, chron = W.chron;
     const ok = await ask({
       title: name ? `Сбросить ${esc(name)}?` : 'Сбросить всех пешек?', danger: true, ok: name ? `Сбросить ${esc(name)}` : 'Сбросить всех',
       // Текст после </b> — свой узел DOM: каждый вариант — целой фразой (английский переводчик окна).
-      body: `<p>${name ? `<b>${esc(name)}</b> удалится из базы и начнёт заново с 1 уровня: уровень, профессия, адена, шмот и квесты пропадут.`
+      body: `${worldLine(chron)}<p>${name ? `<b>${esc(name)}</b> удалится из базы и начнёт заново с 1 уровня: уровень, профессия, адена, шмот и квесты пропадут.`
         : `<b>Все ${n} пешек</b> удалятся из базы и начнут заново с 1 уровня: уровень, профессия, адена, шмот и квесты пропадут.`}</p>
         <p class="w-small">Перед сбросом лаунчер сам снимет бэкап базы <span class="w-cmd">before-reset</span> — откат: вкладка «Бэкапы» у хроники, только на остановленном сервере. ${running() ? 'Сервер запущен — сброс за 10 секунд, без рестарта.' : 'Сервер выключен — сброс выполнится при старте.'}</p>`,
     });
-    if (!ok) return;
-    const r = await api.reset_hunters(W.chron, name ? [name] : ['ALL']);
+    if (!ok || !sameWorld(chron)) return;
+    const r = await api.reset_hunters(chron, name ? [name] : ['ALL']);
     if (!r.ok) return toast(r.error, true);
     toast(running() ? 'Сброс — в течение 10 секунд.' : 'Сброс выполнится при старте сервера.');
     setTimeout(() => tick10(), 11000);
@@ -1372,13 +1386,14 @@
     main.querySelectorAll('details[data-open]').forEach((d) => (d.ontoggle = () => { if (d.open) W.mindOpen.add(d.dataset.open); else W.mindOpen.delete(d.dataset.open); }));
     main.querySelectorAll('[data-forget]').forEach((x) => (x.onclick = async () => {
       const { forget, fpc, pl, n } = x.dataset;
-      const talk = forget === 'talk';
+      const talk = forget === 'talk', chron = W.chron;
       const body = talk
         ? `<p>${esc(fpc)} забудет разговор с ${esc(pl)}: реплики (${n}) и заметку о нём. При следующей встрече — как в первый раз.</p>`
         : `<p>${esc(fpc)} забудет опыт: журнал итогов (${n}) и выводы из него. Опыт начнёт копиться заново.</p>`;
       if (!(await ask({ title: talk ? 'Забыть разговор' : 'Забыть опыт', ok: 'Забыть', danger: true,
-        body: `${body}<p class="w-small">Насовсем не стирается: строки уйдут в архив базы мозгов (таблица forgotten).</p>` }))) return;
-      const r = await api.mind_forget(W.chron, forget, fpc, pl || '');
+        body: `${worldLine(chron)}${body}<p class="w-small">Насовсем не стирается: строки уйдут в архив базы мозгов (таблица forgotten).</p>` }))) return;
+      if (!sameWorld(chron)) return;
+      const r = await api.mind_forget(chron, forget, fpc, pl || '');
       if (!r.ok) return toast(r.error, true);
       toast(r.lines ? `Забыто строк: ${r.lines}.` : 'Забывать было нечего.');
       await loadMind();
@@ -1432,8 +1447,8 @@
     HunterMaxStores: ['economy', 'Лавок одновременно', 'int', [0, null], ''],
     HunterStoreMinMinutes: ['economy', 'Лавка сидит от, мин', 'int', [1, null], ''],
     HunterStoreMaxMinutes: ['economy', 'Лавка сидит до, мин', 'int', [1, null], ''],
-    RateXp: ['progress', 'Опыт (для всех)', 'int', [1, null], 'Rates.ini — касается и живых игроков.'],
-    RateSp: ['progress', 'SP (для всех)', 'int', [1, null], 'Rates.ini.'],
+    RateXp: ['progress', 'Опыт (для всех)', 'float', [0, null], 'Rates.ini — касается и живых игроков.'],
+    RateSp: ['progress', 'SP (для всех)', 'float', [0, null], 'Rates.ini.'],
     DeathDropChanceMultiplier: ['progress', 'Шанс дропа (для всех)', 'float', [0, null], 'Rates.ini.'],
     DeathDropAmountMultiplier: ['progress', 'Количество дропа (для всех)', 'float', [0, null], 'Rates.ini.'],
     HunterQuests: ['progress', 'Квесты-симуляция', 'bool', null, 'На уровнях из списка берёт квест, через 15–25 мин сдаёт в городе.'],

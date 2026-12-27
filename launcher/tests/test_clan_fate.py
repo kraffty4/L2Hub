@@ -40,7 +40,7 @@ class ClanFateTest(unittest.TestCase):
     def test_siege(self):
         """Соклан вдали от замка — отпрашивается; у замка рядовой остаётся с ним и ждёт погибшего, а глава нападающих идёт к печати."""
         run_java(self, SIEGE.replace("//CODE", method("Siege", "private void askLeave(")) + body(source("SiegeLeave")))
-        self.assertNotIn("mate.getClan() == clan", method("Siege", "private void warn("))
+        self.assertNotIn("mate.getClan() == clan", method("Siege", "void warn("))
 
     def test_war_flag(self):
         """Пачка вылазки предела патилидеров не занимает, а после вылазки это обычная пати."""
@@ -57,7 +57,7 @@ class Check {
     static Player man(Clan c,String n){final Player p=new Player(n);p.clan=c;c.list.add(new ClanMember(p));World.all.add(p);return p;}
     static Clan clan(int id,int people){final Clan c=new Clan(id);ClanTable.all.put(id,c);for(int i=0;i<people;i++)man(c,"P"+id+"_"+i);c.leader=c.list.get(0);return c;}
     static void world(){World.all.clear();ClanTable.all.clear();GlobalVariablesManager.map.clear();PhantomGlobals.base.clear();PhantomGlobals.fails=false;VillageMaster.filed=0;PhantomNews.said.clear();PhantomAbsence.left.clear();PhantomClanPower.living.clear();PhantomHuntersConfig.HUNTER_CLAN_MERGE=true;
-        fate=PhantomClanFate.getInstance();try{var f=PhantomClanFate.class.getDeclaredField("_closing");f.setAccessible(true);((Set<?>)f.get(fate)).clear();f=PhantomClanFate.class.getDeclaredField("_expected");f.setAccessible(true);f.set(fate,Map.of());}catch(Exception e){throw new AssertionError(e);}}
+        PhantomFort.forts.clear();fate=PhantomClanFate.getInstance();try{var f=PhantomClanFate.class.getDeclaredField("_closing");f.setAccessible(true);((Set<?>)f.get(fate)).clear();f=PhantomClanFate.class.getDeclaredField("_expected");f.setAccessible(true);f.set(fate,Map.of());}catch(Exception e){throw new AssertionError(e);}}
     static void pass(){Clock.now+=60000;call("pass",new Class<?>[]{List.class,long.class},new ArrayList<>(World.all),Clock.now);}
     static Object call(String n,Class<?>[] t,Object... x){try{var m=PhantomClanFate.class.getDeclaredMethod(n,t);m.setAccessible(true);return m.invoke(fate,x);}catch(java.lang.reflect.InvocationTargetException e){throw new RuntimeException(e.getCause());}catch(Exception e){throw new AssertionError(e);}}
     static String record(){return GlobalVariablesManager.map.getOrDefault("L2HubClanMerges","");}
@@ -66,7 +66,7 @@ class Check {
         GlobalVariablesManager.map.put("L2HubClanFading_1",Long.toString(Clock.now-4*D));pass();assert record().startsWith("1,2,"):record();}
     static void empty(){while(a.list.size()>1){pass();}}
     static void dissolved(){agreed();empty();la.town=true;pass();assert a.dissolving>Clock.now+6*D&&VillageMaster.filed==1:a.dissolving;}
-    public static void main(String[] x){java.util.logging.Logger.getLogger("PhantomClanFate").setLevel(java.util.logging.Level.OFF);saved();expired();gone();doors();chain();seats();parted();places();}
+    public static void main(String[] x){java.util.logging.Logger.getLogger("PhantomClanFate").setLevel(java.util.logging.Level.OFF);saved();expired();gone();doors();chain();seats();parted();places();forts();}
 
     static void saved(){
         // Уговор в базе раньше, чем вышел первый человек.
@@ -92,6 +92,9 @@ class Check {
         // Клан снесён, глава второго в игре: слияние кончается, и все обещавшие вступают.
         dissolved();a.dissolving=0;ClanTable.all.remove(1);la.clan=null;la.expiry=ma.expiry=0;pass();
         assert record().isEmpty()&&!PhantomClanFate.closing(a)&&la.clan==b&&ma.clan==b:record();
+        // Взносы казны переписаны на преемника; база молчит — слияние ждёт и повторяет.
+        assert PhantomEscrow.moved.getLast().startsWith("1>2"):PhantomEscrow.moved;final int moved=PhantomEscrow.moved.size();
+        dissolved();ClanTable.all.remove(1);la.clan=null;PhantomEscrow.down=true;pass();assert !record().isEmpty()&&PhantomEscrow.moved.size()==moved;PhantomEscrow.down=false;pass();assert record().isEmpty()&&PhantomEscrow.moved.size()==moved+1;
         // И когда главы второго в игре нет.
         dissolved();ClanTable.all.remove(1);la.clan=null;lb.online=false;pass();assert record().isEmpty()&&!PhantomClanFate.closing(a);
     }
@@ -122,6 +125,11 @@ class Check {
         // Ушёл посреди слияния — склад всё равно у второго клана.
         agreed();a.stock.items.add(new Item());empty();la.online=false;pass();assert a.stock.items.size()==1:"просто не в игре";
         PhantomAbsence.left.put(a.getLeaderName(),9L);pass();assert a.stock.items.isEmpty()&&b.stock.items.size()==1;
+    }
+    static void forts(){
+        // Клан с фортом сам не расходится, пока форт у него; форт ушёл — всё как обычно. Принять к себе чужих людей форт не мешает.
+        world();a=clan(1,3);b=clan(2,5);a.appetite=b.appetite=20;GlobalVariablesManager.map.put("L2HubClanFading_1",Long.toString(Clock.now-4*D));PhantomFort.forts.add(1);pass();pass();assert record().isEmpty()&&a.list.size()==3;
+        PhantomFort.forts.clear();PhantomFort.forts.add(2);pass();assert record().startsWith("1,2,"):record();
     }
     static void places(){
         // Места держат за обещавшими.
@@ -179,7 +187,10 @@ class PhantomSpeech {static String format(String s,Object... a){return String.fo
 class PhantomCompat {static void store(Player p){}static void leaveClan(Player p){p.clan.list.removeIf(m->m.player==p);p.clan=null;p.expiry=Clock.now+86400000L;}}
 class PhantomHunterManager {static boolean engaged(Player p){return false;}}
 class PhantomSubUnits {static int unitFor(Clan c,Player p){return 0;}}
+class PhantomRed{static boolean is(Object p){return false;}}
+class PhantomEscrow{static boolean down;static final List<String> moved=new ArrayList<>();static boolean inherit(int a,int b,String n){if(!down)moved.add(a+">"+b+n);return !down;}}
 class PhantomSiege {static PhantomSiege getInstance(){return new PhantomSiege();}boolean inBattle(Player p){return false;}}
+class PhantomFort {static final Set<Integer> forts=new HashSet<>();static PhantomFort getInstance(){return new PhantomFort();}boolean holds(Clan c){return forts.contains(c.id);}}
 """
 
 LOANS = r"""
@@ -207,13 +218,13 @@ class PhantomHunterClans{static boolean isHunterClan(Clan c){return true;}static
 SIEGE = r"""
 public class Check{
 static final int FAR=6000,MIN_FIGHTER_LEVEL=20;static final long COME_BACK=300000;final Map<Integer,Long> _present=new HashMap<>();static final Logger LOGGER=Logger.getLogger("t");final Map<Integer,Long> _asked=new HashMap<>();final Set<Integer> _staying=new HashSet<>();
-static class Clan{}static class Siege{boolean checkIsAttacker(Clan c){return c==ours;}boolean checkIsDefender(Clan c){return false;}}static class Castle{String getName(){return "Aden";}}static class Loc{}
-static class Battle{final Siege siege=new Siege();final Castle castle=new Castle();Loc rally=new Loc();}
+static class Clan{}static class Siege{boolean checkIsAttacker(Clan c){return c==ours;}boolean checkIsDefender(Clan c){return false;}}static class Loc{}
+static class Field{final Siege siege=new Siege();final String name="Aden";Loc rally=new Loc();}
 static class Player{final String name;Clan clan=ours;boolean head;double far;Player(String n){name=n;}int getObjectId(){return name.hashCode();}String getName(){return name;}int getLevel(){return 60;}Clan getClan(){return clan;}boolean isClanLeader(){return head;}double calculateDistance2D(Loc l){return far;}}
 static class PhantomTemplate{}static class PhantomHuntersConfig{static boolean HUNTER_SIEGES=true,HUNTER_SIEGE_ASK_LEAVE=true;}
 static class PhantomCompanionManager{static final List<String> said=new ArrayList<>();static int released;static PhantomCompanionManager getInstance(){return new PhantomCompanionManager();}static void partySay(Player p,String s){said.add(s);}void release(PhantomTemplate t,boolean q){released++;}}
 static class PhantomHunterParty{static PhantomHunterParty getInstance(){return new PhantomHunterParty();}boolean isLeader(Player p){return false;}void part(Player p,String s,long n){}}
-static final Clan ours=new Clan();static final Player mate=new Player("Man");final Battle battle=new Battle();Battle battleOf(Player p){return battle;}static Player livingMate(Player p){return mate;}static boolean partyFights(Player p){return false;}static boolean boss(Player p){return false;}
+static final Clan ours=new Clan();static final Player mate=new Player("Man");final Field battle=new Field();Field fieldOf(Player p){return battle;}static Player livingMate(Player p){return mate;}static boolean partyFights(Player p){return false;}static boolean boss(Player p){return false;}
 //CODE
 static int left(boolean head,double far){final Check t=new Check();final Player p=new Player("Pawn");p.head=head;mate.far=far;PhantomCompanionManager.said.clear();PhantomCompanionManager.released=0;for(long now=0;now<=60000;now+=1000)t.askLeave(p,new PhantomTemplate(),now);return PhantomCompanionManager.released>0?PhantomCompanionManager.said.size():0;}
 public static void main(String[] a){LOGGER.setLevel(Level.OFF);assert left(false,50000)>0:"соклан вдали";assert left(false,1000)==0:"вместе у замка";assert left(true,1000)>0:"печать берёт глава";assert left(true,50000)>0;

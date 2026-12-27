@@ -102,6 +102,11 @@ final class PhantomMarketTowns
 		}
 		_nextReview = now + REVIEW_GAP;
 		final List<Person> people = people(hunters);
+		if (hunters.stream().filter(PhantomHunterManager::booked).count() > (hunters.size() / 3))
+		{
+			// Полмира на празднике: где живёт народ, сейчас не видно ни по гостям, ни по оставшимся.
+			return;
+		}
 		final Map<String, Integer> count = PhantomMarketTownModel.count(towns, people);
 		final State before = _state;
 		final State after = PhantomMarketTownModel.review(before, count, people.size(), now);
@@ -121,13 +126,13 @@ final class PhantomMarketTowns
 		_here = count.getOrDefault(after.town(), 0);
 	}
 
-	/** Кто на каче: стоящие в городах и в лавках о том, где живёт народ, не говорят. */
+	/** Кто на каче: стоящие в городах, в лавках и на празднике о том, где живёт народ, не говорят. */
 	private static List<Person> people(Collection<Player> hunters)
 	{
 		final List<Person> people = new ArrayList<>(hunters.size());
 		for (Player player : hunters)
 		{
-			if ((player.getInstanceId() == 0) && !player.isInStoreMode() && !player.isInsideZone(ZoneId.PEACE))
+			if ((player.getInstanceId() == 0) && !player.isInStoreMode() && !player.isInsideZone(ZoneId.PEACE) && !PhantomHunterManager.booked(player))
 			{
 				people.add(new Person(player.getLevel(), player.getX(), player.getY()));
 			}
@@ -206,9 +211,18 @@ final class PhantomMarketTowns
 
 	// ---------- Для лавок и покупателей ----------
 
+	// Во время похода зарезервированную площадь не предлагаем, даже если это основной рынок.
+	static volatile String closed = "";
+	static volatile Location refuge;
+	static boolean blocked(Town town)
+	{
+		return town != null && town.id().equals(closed);
+	}
+
 	private static List<Town> open()
 	{
-		return enabled() ? _open : List.of(PhantomMarketTownModel.GIRAN);
+		final List<Town> towns = enabled() ? _open : List.of(PhantomMarketTownModel.GIRAN);
+		return closed.isEmpty() ? towns : towns.stream().filter(t -> !blocked(t)).toList();
 	}
 
 	/** @return на каком рынке стоит; {@code null} — ни на каком */
@@ -307,7 +321,11 @@ final class PhantomMarketTowns
 	static Town choose(Player player, Map<String, Integer> stores, String was)
 	{
 		final Town second = enabled() ? _second : null;
-		if (second == null)
+		if (blocked(PhantomMarketTownModel.GIRAN))
+		{
+			return second;
+		}
+		if ((second == null) || blocked(second))
 		{
 			return PhantomMarketTownModel.GIRAN;
 		}

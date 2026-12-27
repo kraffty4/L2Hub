@@ -105,6 +105,10 @@ def main() -> None:
             api._geometry = {"x": window.x, "y": window.y, "width": window.width, "height": window.height}
 
     def on_closing():
+        # Alt+F4 и «Закрыть» с панели задач идут мимо крестика: незаконченную задачу не обрываем.
+        if not api._closing and api.unfinished():
+            threading.Thread(target=window.evaluate_js, args=("window.askClose && window.askClose()",), daemon=True).start()
+            return False
         api._save_window()
         if api._tray:
             api._tray.dispose()

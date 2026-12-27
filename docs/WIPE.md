@@ -86,13 +86,14 @@ python -m l2hub.cli wipe ct26_highfive --undo <время> --confirm ct26_highfi
 | `data/brain/<id>.log` | журнал реплик, никто не читает |
 | `game/log/L2HubChronicle.json` | **состояние**: летопись, единственная копия; читают окно, охотники и приветствие |
 | `game/log/L2HubMarket.json` | **состояние**: память цен рынка, читается при старте |
+| `game/log/L2HubLegends.json`, `L2HubRepute.txt`, `L2HubGoods.txt` | **состояние**: легенды, доброе имя в торговле, дефицит сырья |
 | `data/society/<id>_forum.json` | **состояние**: ветки форума охотников |
 | `data/society/<id>.json` | снимок для окна у выключенного мира |
 | `game/data/L2HubPersonal*.properties`, `L2HubSavedPersonalParties.properties` | **состояние**: номера напарников, хозяева их копий, имена копий и сохранённые составы (`docs/PHANTOMS.md`, раздел 4.144) |
 | `game/log/L2HubHunters.json`, `L2HubWorld.json`, `L2HubOnline.json` | снимки для окна и мозгов, перезаписываются на ходу |
 | `game/log/L2HubSelfTest.json`, `L2Hub*.html`, `L2HubPetitions.log`, `olympiad.csv` | отчёты и журналы старого мира |
 
-В `game/log` берётся всё `L2Hub*`, поэтому новый файл с таким именем не потеряется.
+В `game/log` берётся всё `L2Hub*`, поэтому новый файл с таким именем не потеряется. По тому же списку файлы откладываются, когда хронику удаляют без базы (`docs/SPACE.md`).
 
 ### Что не трогается
 

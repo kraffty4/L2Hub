@@ -1,0 +1,25 @@
+L2Hub 0758-pilot.patch
+
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/ClientPacket.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/ClientPacket.java
+@@ -60,6 +60,10 @@
+ 			{
+ 				return;
+ 			}
++			if ((actor != null) && org.l2jmobius.gameserver.managers.phantom.PhantomPilot.consume(actor, this, this instanceof Say2 chat ? chat.l2Text() : ""))
++			{
++				return;
++			}
+ 			runImpl();
+ 		}
+ 		catch (Exception e)
+--- a/java/org/l2jmobius/gameserver/network/GameClient.java
++++ b/java/org/l2jmobius/gameserver/network/GameClient.java
+@@ -91,6 +91,7 @@
+ 	public void onDisconnection()
+ 	{
+ 		LOGGER_ACCOUNTING.finer("Client disconnected: " + this);
++		org.l2jmobius.gameserver.managers.phantom.PhantomPilot.disconnected(this);
+ 		LoginServerThread.getInstance().sendLogout(_accountName);
+ 		// L2Hub: связь оборвалась на экране загрузки героя, которого ещё ведёт ИИ, — он остаётся в мире (docs/PHANTOMS.md, 4.198).
+ 		if (!org.l2jmobius.gameserver.managers.phantom.PhantomAlts.lost(this) && ((_player == null) || !_player.isInOfflineMode()))

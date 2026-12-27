@@ -25,6 +25,8 @@ final class PhantomClanTrialModel
 	static final long PLACE_KEPT = 24 * 3600000L;
 	private static final long HOUR = 3600000L;
 	private static final int FIELDS = 14;
+	/** Длина списка засчитанных товаров: с остальными полями запись обязана влезть в 255 знаков. */
+	private static final int USED_MAX = 110;
 
 	enum Style
 	{
@@ -212,7 +214,18 @@ final class PhantomClanTrialModel
 			return trial;
 		}
 		final Trial next = add(trial, Math.min(adena, (trial.goal() + DEALS - 1) / DEALS), now);
-		return new Trial(next.clan(), next.clanName(), next.name(), next.style(), next.kind(), next.level(), next.goal(), next.done(), next.left(), next.attempt(), next.state(), next.reason(), next.at(), trial.used().isEmpty() ? item : trial.used() + "," + item);
+		return new Trial(next.clan(), next.clanName(), next.name(), next.style(), next.kind(), next.level(), next.goal(), next.done(), next.left(), next.attempt(), next.state(), next.reason(), next.at(), recent(trial.used().isEmpty() ? item : trial.used() + "," + item));
+	}
+
+	/** Вся запись ложится в столбец на 255 знаков, постоянная часть — до 135: самые старые товары забываются. */
+	static String recent(String used)
+	{
+		String kept = used;
+		while (kept.length() > USED_MAX)
+		{
+			kept = kept.substring(kept.indexOf(',') + 1);
+		}
+		return kept;
 	}
 
 	/** Кандидат пробыл в игре ещё {@code ms}: у открытого испытания {@code at} — когда его видели последний раз. Срок вышел — отказ с причиной. */
@@ -243,7 +256,7 @@ final class PhantomClanTrialModel
 
 	static String encode(Trial trial)
 	{
-		return String.join(";", Integer.toString(trial.clan()), trial.clanName(), trial.name(), trial.style().name(), trial.kind().name(), Integer.toString(trial.level()), Long.toString(trial.goal()), Long.toString(trial.done()), Long.toString(trial.left()), Integer.toString(trial.attempt()), trial.state().name(), trial.reason().name(), Long.toString(trial.at()), trial.used());
+		return String.join(";", Integer.toString(trial.clan()), trial.clanName(), trial.name(), trial.style().name(), trial.kind().name(), Integer.toString(trial.level()), Long.toString(trial.goal()), Long.toString(trial.done()), Long.toString(trial.left()), Integer.toString(trial.attempt()), trial.state().name(), trial.reason().name(), Long.toString(trial.at()), recent(trial.used()));
 	}
 
 	/**

@@ -1,0 +1,15 @@
+diff --git a/java/org/l2jmobius/gameserver/data/sql/OfflineTraderTable.java b/java/org/l2jmobius/gameserver/data/sql/OfflineTraderTable.java
+--- a/java/org/l2jmobius/gameserver/data/sql/OfflineTraderTable.java
++++ b/java/org/l2jmobius/gameserver/data/sql/OfflineTraderTable.java
+@@ -347,6 +347,11 @@
+ 	
+ 	public synchronized void onTransaction(Player trader, boolean finished, boolean firstCall)
+ 	{
++		// У фантома тоже нет клиента, но его лавку возобновляет модуль охотников.
++		if (org.l2jmobius.gameserver.managers.phantom.PhantomManager.isPhantomAccount(trader))
++		{
++			return;
++		}
+ 		try (Connection con = DatabaseFactory.getConnection();
+ 			PreparedStatement stm1 = con.prepareStatement(CLEAR_OFFLINE_TABLE_ITEMS_PLAYER);
+ 			PreparedStatement stm2 = con.prepareStatement(CLEAR_OFFLINE_TABLE_PLAYER);

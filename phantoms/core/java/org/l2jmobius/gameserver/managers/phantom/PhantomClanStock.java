@@ -235,6 +235,10 @@ final class PhantomClanStock
 		{
 			return true;
 		}
+		if (PhantomClanPower.hasLiving(player.getClan()))
+		{
+			return false;
+		}
 		for (int slot : PhantomHunterOutfit.SLOTS)
 		{
 			for (Item item : covered(player, slot) ? List.<Item> of() : player.getClan().getWarehouse().getItems())
@@ -404,9 +408,14 @@ final class PhantomClanStock
 		}
 	}
 
+	/** В клане с живым не берёт ничего: чья вещь на складе, не видно, а взятое живому уже не отдать — пешка его носит. */
 	private static void take(Player player, PhantomTemplate template, List<String> done)
 	{
 		final Clan clan = player.getClan();
+		if (PhantomClanPower.hasLiving(clan))
+		{
+			return;
+		}
 		final ItemContainer stock = clan.getWarehouse();
 		boolean wore = false;
 		for (int slot : PhantomHunterOutfit.SLOTS)
@@ -428,13 +437,18 @@ final class PhantomClanStock
 				continue;
 			}
 			final String name = best.getName();
-			final Item taken = stock.transferItem(ItemProcessType.TRANSFER, best.getObjectId(), 1, player.getInventory(), player, null);
+			final int id = best.getObjectId();
+			// Сперва долг и сразу в базу: вещь меняет хозяина там немедленно, и после падения сервера он забыл бы, что она чужая.
+			loans(player).put(id, clan.getId());
+			save(player);
+			player.getVariables().saveNow();
+			final Item taken = stock.transferItem(ItemProcessType.TRANSFER, id, 1, player.getInventory(), player, null);
 			if (taken == null)
 			{
+				loans(player).remove(id);
+				save(player);
 				continue;
 			}
-			loans(player).put(taken.getObjectId(), clan.getId());
-			save(player);
 			PhantomHunterOutfit.wear(player, taken);
 			wore = true;
 			done.add("взял со склада клана: " + name);

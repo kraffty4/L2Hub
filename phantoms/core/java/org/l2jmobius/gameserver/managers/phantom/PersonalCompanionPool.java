@@ -77,8 +77,7 @@ public final class PersonalCompanionPool {
   synchronized Instance get(String key){return instances.get(key);}
   synchronized void put(Instance instance)throws IOException{
    if(instances.containsKey(instance.key()))throw new IOException("Instance already exists: "+instance.key());Properties next=new Properties();for(Instance old:instances.values())next.setProperty(old.key(),Integer.toString(old.owner()));next.setProperty(instance.key(),Integer.toString(instance.owner()));
-   Files.createDirectories(path.toAbsolutePath().getParent());Path temporary=path.resolveSibling(path.getFileName()+".tmp");try(var writer=Files.newBufferedWriter(temporary,StandardCharsets.UTF_8)){next.store(writer,"Persistent personal companion instances; retain across updates");}
-   try{Files.move(temporary,path,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);}catch(AtomicMoveNotSupportedException e){Files.move(temporary,path,StandardCopyOption.REPLACE_EXISTING);}
+   PhantomFiles.replace(path,next,"Persistent personal companion instances; retain across updates");
    instances.put(instance.key(),instance);
   }
  }

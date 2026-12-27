@@ -78,7 +78,7 @@ public final class PhantomQuarrels
 	private final Map<Integer, Set<Integer>> _victims = new ConcurrentHashMap<>();
 	/** «Охотник:игрок» → до какого времени обмен — возмещение, мс. */
 	private final Map<String, Long> _offers = new ConcurrentHashMap<>();
-	private final Map<String, Long> _pairNext = new ConcurrentHashMap<>();
+	private final Map<String, Long> _pairNext = PhantomCooldowns.track(new ConcurrentHashMap<>());
 	/** Пары, которые рассчитываются прямо сейчас: тик и уговоры живого не заплатят дважды. */
 	private final Set<String> _settling = ConcurrentHashMap.newKeySet();
 	/** Охотник в пати живого, с которым спорил о добыче → с какого времени, мс. */

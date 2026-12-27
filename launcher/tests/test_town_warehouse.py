@@ -53,7 +53,9 @@ class Check {
         // Проверка ничего не двигает.
         assert p.bag.size() == 2 && clan.items.isEmpty() && p.variables.isEmpty();
         // С ключом заход без кладовщика к складу не прикасается, вещь остаётся до следующего раза.
-        chores(p, true, false);
+        final Map<Integer, Integer> unsold = new HashMap<>(Map.of(1, 1, 777, 2));
+        PhantomHunterOutfit.townChores(p, t, unsold, true, false);
+        assert unsold.equals(Map.of(1, 1)) : unsold;
         assert p.bag.size() == 2 && clan.items.isEmpty() && PhantomClanHallLogic.gifts == 0 && !PhantomClanStock.closed(p);
         final Player poor = hunter(clan, 5); poor.expertise = 1; clan.items.add(new Item(9, 10, 1));
         chores(poor, true, false);
@@ -155,6 +157,7 @@ class Player {
     void set(String k, String v) {variables.put(k, v);}
     void remove(String k) {variables.remove(k);}
     void storeMe() {}
+    boolean saveNow() {return true;}
 }
 enum PrivateStoreType {NONE}
 enum ItemProcessType {TRANSFER, REWARD}

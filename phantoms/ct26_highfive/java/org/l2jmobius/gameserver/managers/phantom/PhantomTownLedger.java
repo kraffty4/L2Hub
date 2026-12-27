@@ -32,6 +32,8 @@ final class PhantomTownLedger
 	private final List<Integer> inserted = new ArrayList<>();
 	private Player partner;
 	private Item created;
+	private int _race;
+	private int _lane;
 	/** Остальные вещи той же продажи, целиком. Первая — {@link #debit}. */
 	private List<Item> rest = List.of();
 	private long[] counts = {};
@@ -62,6 +64,12 @@ final class PhantomTownLedger
 
 	static Item buy(Player player, Npc npc, int id, long count, long cost)
 	{
+		return buy(player, npc, id, count, cost, 0, 0);
+	}
+
+	/** Номер забега и дорожка должны попасть в базу вместе со списанием адены. */
+	static Item buy(Player player, Npc npc, int id, long count, long cost, int race, int lane)
+	{
 		try (var ticket = PhantomStoreSafety.reserve(player, null))
 		{
 			if (ticket == null)
@@ -76,7 +84,10 @@ final class PhantomTownLedger
 				{
 					return null;
 				}
-				return new PhantomTownLedger(player, cash, purse, cost).exchange(id, count, npc, ItemProcessType.BUY);
+				final PhantomTownLedger ledger = new PhantomTownLedger(player, cash, purse, cost);
+				ledger._race = race;
+				ledger._lane = lane;
+				return ledger.exchange(id, count, npc, ItemProcessType.BUY);
 			}
 		}
 	}
@@ -591,7 +602,8 @@ final class PhantomTownLedger
 		}
 		try
 		{
-			try (var timeout = new DatabaseFactoryWait())
+			// Сделка уже в базе, здесь её повторяют вещи в сумке. Срок свой: прежний мог уйти на поиск дороги к лавке.
+			try (var timeout = new DatabaseFactoryWait(true))
 			{
 				mirror.run();
 			}
@@ -719,6 +731,20 @@ final class PhantomTownLedger
 			check(ps.executeUpdate() == 1);
 			// При конфликте ключа чужой номер освобождать нельзя.
 			inserted.add(objectId);
+		}
+		if (_race > 0)
+		{
+			check((id == 4443) && (count == 1) && (_lane >= 1) && (_lane <= 8));
+			try (var ps = con.prepareStatement("UPDATE items SET enchant_level=?,custom_type1=?,custom_type2=? WHERE object_id=? AND owner_id=?"))
+			{
+				ps.setInt(1, _race);
+				ps.setInt(2, _lane);
+				ps.setInt(3, Math.toIntExact((before - left) / 100));
+				ps.setInt(4, objectId);
+				ps.setInt(5, owner);
+				ps.setQueryTimeout(2);
+				check(ps.executeUpdate() == 1);
+			}
 		}
 		// Та же строка и тот же object_id, что при следующей загрузке. Вторую вещь не создаём.
 		try (var ps = con.prepareStatement("SELECT object_id,item_id,count,loc,loc_data,enchant_level,custom_type1,custom_type2,mana_left,time FROM items WHERE object_id=?"))

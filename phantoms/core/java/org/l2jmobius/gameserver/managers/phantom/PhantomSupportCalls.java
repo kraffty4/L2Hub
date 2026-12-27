@@ -1,8 +1,11 @@
 package org.l2jmobius.gameserver.managers.phantom;
 
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
+import java.util.regex.Pattern;
 
 import org.l2jmobius.commons.util.Rnd;
 import org.l2jmobius.gameserver.config.GeneralConfig;
@@ -30,6 +33,9 @@ final class PhantomSupportCalls
 	private static final int FREE_FACTOR = 3;
 	/** Столько он помнит, что сам напросился. */
 	private static final long OFFER_TTL = 300000;
+	/** Попросился — столько стоит и ждёт ответа; сказали «го» — столько ждёт приглашения. */
+	private static final long ANSWER = 60000;
+	private static final long INVITE = 180000;
 	private static final int RANGE = 1500;
 	private static final int LEVEL_GAP = 5;
 	/** Общий чат слышно отсюда. */
@@ -54,7 +60,18 @@ final class PhantomSupportCalls
 	/** Охотник → к кому попросился ({@link #ANYONE} — криком, к любому) и до какого времени ждёт. */
 	private final Map<Integer, Offer> _offers = new ConcurrentHashMap<>();
 
-	private record Offer(int player, long until)
+	private static final Set<String> YES = Set.of("+", "да", "ага", "угу", "го", "ок", "окей", "ладно", "хорошо", "конечно", "можно", "давай", "возьму", "беру", "кину", "кидаю", "погнали", "пошли", "yes", "yep", "yeah", "ok", "okay", "sure", "go", "lets", "da", "aga", "davai", "poshli", "pognali");
+	private static final Set<String> NO = Set.of("не", "нет", "неа", "сорри", "занят", "занята", "потом", "позже", "no", "nope", "nah", "sorry", "later", "ne", "net");
+	private static final Set<String> SOON = Set.of("ща", "щас", "сейчас", "минуту", "минутку", "подожди", "погоди", "wait", "sec");
+	/** «Не кину», «не сейчас» — отказ; «не, ща кину» — нет. */
+	private static final Pattern REFUSES = Pattern.compile("(?<!\\p{L})не +(?:кину|возьму|беру|надо|нужно|сейчас|щас|ща|го|давай|можно)(?!\\p{L})");
+	private static final Set<String> FILL = Set.of("ну", "в", "пати", "тебя", "ко", "мне", "надо", "нужно", "привет", "прив", "хай", "бро", "брат", "спс", "спасибо", "hi", "party", "to", "the", "thanks", "ty");
+
+	/**
+	 * @param hold до какого времени стоит и ждёт
+	 * @param agreed живой сказал «го»
+	 */
+	private record Offer(int player, long until, long hold, boolean agreed)
 	{
 	}
 
@@ -68,6 +85,7 @@ final class PhantomSupportCalls
 	 */
 	void tick(Player hunter, PhantomTemplate template, boolean heard, long now)
 	{
+		giveUp(hunter, now);
 		if (!PhantomHuntersConfig.HUNTER_SUPPORT_CALLS || !heard || (template.getRole() != PhantomTemplate.Role.BUFFER))
 		{
 			return;
@@ -91,8 +109,9 @@ final class PhantomSupportCalls
 				continue;
 			}
 			_next.put(id, now + rest);
-			_offers.put(id, new Offer(player.getObjectId(), now + OFFER_TTL));
+			_offers.put(id, new Offer(player.getObjectId(), now + OFFER_TTL, now + ANSWER, false));
 			PhantomInitiative.getInstance().book(hunter, player, now);
+			PhantomSaid.did(hunter, player, "ты без пати и первым(ой) написал(а) " + player.getName() + ": предложил(а) свои бафы и попросил(а) взять тебя в пати");
 			PhantomCompanionManager.whisper(hunter, player, PhantomSpeech.format(ASKS[Rnd.get(ASKS.length)], PhantomSpeech.line(PhantomRoles.word(template, hunter)), hunter.getLevel()));
 			LOGGER.info(getClass().getSimpleName() + ": " + hunter.getName() + " asks " + player.getName() + " for a party.");
 			return;
@@ -112,7 +131,7 @@ final class PhantomSupportCalls
 				if (word != null)
 				{
 					_next.put(id, now + rest);
-					_offers.put(id, new Offer(ANYONE, now + OFFER_TTL));
+					_offers.put(id, new Offer(ANYONE, now + OFFER_TTL, 0, false));
 					PhantomChat.getInstance().hunterShout(hunter, PhantomSpeech.format(SHOUTS[Rnd.get(SHOUTS.length)], word, hunter.getLevel()));
 					LOGGER.info(getClass().getSimpleName() + ": " + hunter.getName() + " shouts that he is free.");
 				}
@@ -134,6 +153,137 @@ final class PhantomSupportCalls
 		return PhantomHuntersConfig.HUNTER_SUPPORT_CALLS && (offer != null) && ((offer.player() == player.getObjectId()) || (offer.player() == ANYONE)) && (System.currentTimeMillis() < offer.until()) && !busy(hunter);
 	}
 
+	/** Ждёт приглашения именно от него. */
+	boolean waitsFor(Player hunter, Player player, long now)
+	{
+		final Offer offer = _offers.get(hunter.getObjectId());
+		return (offer != null) && (offer.player() == player.getObjectId()) && waits(hunter, now);
+	}
+
+	/** Попросился к живому сам, не криком: тоже ждёт ответа. */
+	void asked(Player hunter, Player player, long until)
+	{
+		_offers.put(hunter.getObjectId(), new Offer(player.getObjectId(), until, until, false));
+		PhantomSaid.did(hunter, player, "ты первым(ой) написал(а) " + player.getName() + " и попросил(а) взять тебя в пати");
+	}
+
+	/** Попросился и ждёт ответа: не уходит, к другим не идёт. */
+	boolean waits(Player hunter, long now)
+	{
+		final Offer offer = _offers.get(hunter.getObjectId());
+		return (offer != null) && (now < offer.hold()) && !hunter.isInParty() && (World.getPlayer(offer.player()) != null);
+	}
+
+	/**
+	 * Живой ответил на просьбу или на крик: «го» — ждёт приглашения, «нет» — идёт по делам, другие слова — разговор, но и он не уходит на полуслове. Спрашивают последним: «ок» услуге, мастеру или встрече — не сюда.
+	 * @return ответил сам, мозги не нужны
+	 */
+	boolean onChat(Player speaker, Player hunter, PhantomTemplate template, String channel, String text, long now)
+	{
+		final int id = hunter.getObjectId();
+		final Offer offer = _offers.get(id);
+		if ((offer == null) || (now >= offer.until()) || ((offer.player() != ANYONE) && (offer.player() != speaker.getObjectId())) || hunter.isInParty() || busy(hunter))
+		{
+			return false;
+		}
+		final Boolean word = word(text, hunter.getName());
+		if (word == null)
+		{
+			if (offer.player() != ANYONE)
+			{
+				_offers.replace(id, offer, new Offer(offer.player(), Math.max(offer.until(), now + ANSWER), Math.max(offer.hold(), now + ANSWER), offer.agreed()));
+			}
+			return false;
+		}
+		if (word)
+		{
+			_offers.put(id, new Offer(speaker.getObjectId(), now + OFFER_TTL, now + INVITE, true));
+			// Не обещать того, в чём тут же откажет: далёкий уровень, обида, сидит лавкой.
+			if (!PhantomHunterManager.getInstance().acceptsInvite(template, speaker))
+			{
+				_offers.remove(id);
+				PhantomChat.getInstance().reply(hunter, speaker, channel, PhantomSpeech.line("сорри, уже не выйдет. в другой раз"));
+				return true;
+			}
+			PhantomSaid.did(hunter, speaker, speaker.getName() + " согласился(ась) взять тебя в пати");
+			PhantomChat.getInstance().reply(hunter, speaker, channel, PhantomSpeech.format("кидай пати: /invite %s, стою жду", hunter.getName()));
+			return true;
+		}
+		if (offer.player() == ANYONE)
+		{
+			return false;
+		}
+		// Ждать перестал, но приглашение ещё примет: «потом» бывает и через минуту.
+		_offers.put(id, new Offer(offer.player(), Math.max(offer.until(), now + OFFER_TTL), 0, false));
+		PhantomSaid.did(hunter, speaker, speaker.getName() + " пока не берёт тебя в пати, и ты больше не ждёшь");
+		PhantomChat.getInstance().reply(hunter, speaker, channel, PhantomSpeech.line("ок, понадоблюсь — зови"));
+		return true;
+	}
+
+	/** Взяли в пати: просьба исполнена. */
+	void joined(Player hunter, Player player)
+	{
+		if (_offers.remove(hunter.getObjectId()) != null)
+		{
+			PhantomSaid.did(hunter, player, player.getName() + " взял(а) тебя в свою пати");
+		}
+	}
+
+	/** Обещали позвать и не позвали: предупредить и пойти по делам. */
+	private void giveUp(Player hunter, long now)
+	{
+		final int id = hunter.getObjectId();
+		final Offer offer = _offers.get(id);
+		if ((offer == null) || !offer.agreed() || (now < offer.hold()) || !_offers.replace(id, offer, new Offer(offer.player(), offer.until(), 0, false)))
+		{
+			return;
+		}
+		final Player player = World.getPlayer(offer.player());
+		if ((player != null) && !hunter.isInParty() && ((now - offer.hold()) < ANSWER))
+		{
+			PhantomSaid.did(hunter, player, player.getName() + " так и не позвал(а) тебя, и ты больше не ждёшь");
+			PhantomCompanionManager.whisper(hunter, player, "ладно, побегу дальше. понадоблюсь — зови");
+		}
+	}
+
+	/** @return «да», «нет» или {@code null}: сказано что-то другое или и то и другое («сорри, ща кину») */
+	static Boolean word(String text, String name)
+	{
+		final String said = text == null ? "" : text.toLowerCase(Locale.ROOT).replaceAll("(?<![\\p{L}\\d])" + Pattern.quote(name.toLowerCase(Locale.ROOT)) + "(?![\\p{L}\\d])", " ").replace('ё', 'е');
+		final String line = said.replace("+", " + ").replaceAll("[^\\p{L}+]+", " ").strip();
+		if (line.isEmpty() || (line.length() > 40))
+		{
+			return null;
+		}
+		boolean yes = false;
+		boolean no = false;
+		boolean soon = false;
+		for (String token : line.split(" +"))
+		{
+			if (NO.contains(token))
+			{
+				no = true;
+			}
+			else if (YES.contains(token))
+			{
+				yes = true;
+			}
+			else if (SOON.contains(token))
+			{
+				soon = true;
+			}
+			else if (!FILL.contains(token))
+			{
+				return null;
+			}
+		}
+		if (no)
+		{
+			return (!yes && !soon) || REFUSES.matcher(said).find() ? Boolean.FALSE : null;
+		}
+		return yes ? Boolean.TRUE : null;
+	}
+
 	/** Живому он пригодится: близкий уровень, есть место, такого саппорта в пати ещё нет, зла друг на друга не держат. */
 	private static boolean useful(Player hunter, Player player)
 	{
@@ -144,7 +294,7 @@ final class PhantomSupportCalls
 
 	private static boolean busy(Player hunter)
 	{
-		return (PhantomRaid.getInstance().raidOf(hunter) != null) || PhantomEvents.getInstance().isBusy(hunter) || PhantomOlympiad.getInstance().isBusy(hunter) || PhantomDuel.getInstance().isBusy(hunter) || PhantomOutcast.getInstance().plays(hunter) || PhantomTrade.getInstance().holds(hunter) || hunter.isCursedWeaponEquipped();
+		return (PhantomRaid.getInstance().raidOf(hunter) != null) || PhantomEvents.getInstance().isBusy(hunter) || PhantomOlympiad.getInstance().isBusy(hunter) || PhantomDuel.getInstance().isBusy(hunter) || PhantomOutcast.getInstance().plays(hunter) || PhantomTrade.getInstance().holds(hunter) || hunter.isCursedWeaponEquipped() || PhantomRed.is(hunter);
 	}
 
 	/** Крик уйдёт туда же, куда {@link PhantomChat#hunterShout}. */

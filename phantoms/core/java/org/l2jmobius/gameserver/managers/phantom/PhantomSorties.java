@@ -14,12 +14,14 @@ import java.util.logging.Logger;
 import org.l2jmobius.commons.util.Rnd;
 import org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig;
 import org.l2jmobius.gameserver.data.sql.ClanTable;
+import org.l2jmobius.gameserver.entity.Location;
 import org.l2jmobius.gameserver.entity.World;
 import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.clan.Clan;
 import org.l2jmobius.gameserver.entity.clan.ClanMember;
 import org.l2jmobius.gameserver.entity.groups.Party;
 import org.l2jmobius.gameserver.entity.zone.ZoneId;
+import org.l2jmobius.gameserver.geoengine.GeoEngine;
 import org.l2jmobius.gameserver.managers.FakePlayerBrain;
 import org.l2jmobius.gameserver.managers.phantom.HuntSpotData.HuntSpot;
 import org.l2jmobius.gameserver.managers.phantom.PhantomSortieModel.End;
@@ -28,6 +30,7 @@ import org.l2jmobius.gameserver.managers.phantom.PhantomSortieModel.Report;
 import org.l2jmobius.gameserver.managers.phantom.PhantomSortieModel.Step;
 import org.l2jmobius.gameserver.managers.phantom.PhantomSortieModel.Verdict;
 import org.l2jmobius.gameserver.managers.phantom.PhantomSortieModel.View;
+import org.l2jmobius.gameserver.taskmanagers.AutoPlayTaskManager;
 
 /**
  * L2Hub: клановые вылазки (ключ {@code HunterClanSorties}, по умолчанию выключен). На войне ({@link PhantomClanWars}) соклановец сообщает, где его убили, бьют или где стоит враг;
@@ -54,6 +57,14 @@ final class PhantomSorties
 	private static final int SQUAD_LEVELS = 5;
 	private static final int CALL_LEVELS = 9;
 	private static final int SIGHT = 2500;
+	/** Соклановец видит врага отсюда — отряд идёт к нему ногами. */
+	private static final int TRACK = 9000;
+	/** Дальше от входа на спот след не ведёт: за 6000 поводок вернул бы ведущего назад телепортом. */
+	private static final int ROAM = 5000;
+	/** Мобы на месте старше бойца не больше чем на столько: иначе отряд ляжет от них, а не от врага. */
+	private static final int OVER = 3;
+	/** Сколько времени, потраченного на мобов по дороге, не засчитать в поиск, мс. */
+	private static final long FENDED = 5 * 60000L;
 	private static final long CALL_GAP = 5 * 60000L;
 	/** Зов ждёт свободных: отряд клана ещё расходится. */
 	private static final long CALL_WAIT = 40000;
@@ -73,18 +84,32 @@ final class PhantomSorties
 	{
 		final int clan;
 		final Report report;
+		/** По чьему слову ищут сейчас. */
+		Report lead;
 		final Player leader;
 		final HuntSpot home;
 		HuntSpot spot;
 		long seenAt;
 		Step step = Step.GO;
-		long since;
+		volatile long since;
 		int moves;
+		/** Когда ведущего последний раз держали мобы и сколько на них ушло. */
+		long fendAt;
+		long fended;
+		/** Насколько близко за всю вылазку подошли к врагу: для журнала. */
+		int nearest = Integer.MAX_VALUE;
+		/** Куда ведущий идёт искать и до какого времени. */
+		volatile Location trail;
+		/** Куда он уже бежит: след сменился — поворачивает на ходу. */
+		volatile Location headed;
+		volatile long trailUntil;
+		int sweeps;
 
 		Sortie(Report report, Player leader, HuntSpot home, HuntSpot spot, long now)
 		{
 			this.clan = report.clan();
 			this.report = report;
+			lead = report;
 			this.leader = leader;
 			this.home = home;
 			this.spot = spot;
@@ -166,7 +191,7 @@ final class PhantomSorties
 			return;
 		}
 		final long now = System.currentTimeMillis();
-		final Report report = new Report(purpose, from.getClanId(), enemy.getClanId(), war, from.getName(), enemy.getName(), enemy.getLevel(), spot.name, now);
+		final Report report = new Report(purpose, from.getClanId(), enemy.getClanId(), war, from.getName(), enemy.getName(), enemy.getLevel(), spot.name, now, enemy.getX(), enemy.getY(), enemy.getZ());
 		final Deque<Report> reports = _reports.computeIfAbsent(report.clan(), id -> new ArrayDeque<>());
 		synchronized (reports)
 		{
@@ -200,6 +225,44 @@ final class PhantomSorties
 		synchronized (reports)
 		{
 			return new ArrayList<>(reports);
+		}
+	}
+
+	/** Там ли ещё враги: тот самый или другие из его клана, живые, не в мирной зоне и в пределах поиска от этого места. */
+	private static boolean stays(Report report)
+	{
+		final HuntSpot spot = PhantomHunterManager.spotNamed(report.place(), report.x(), report.y());
+		final Clan clan = ClanTable.getInstance().getClan(report.enemyClan());
+		if ((spot == null) || (clan == null))
+		{
+			return false;
+		}
+		for (ClanMember member : clan.getMembers())
+		{
+			final Player enemy = member.getPlayer();
+			if (open(enemy) && (enemy.getInstanceId() == 0) && (enemy.calculateDistance2D(spot.entry) <= ROAM))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Враг, с которым можно встретиться: в игре, жив, виден и не под защитой города. */
+	private static boolean open(Player enemy)
+	{
+		return (enemy != null) && enemy.isOnline() && !enemy.isDead() && !enemy.isInvisible() && !PhantomManager.ownerAway(enemy) && !enemy.isInsideZone(ZoneId.PEACE);
+	}
+
+	private void forget(int clan, Report report)
+	{
+		final Deque<Report> reports = _reports.get(clan);
+		if (reports != null)
+		{
+			synchronized (reports)
+			{
+				reports.remove(report);
+			}
 		}
 	}
 
@@ -270,6 +333,12 @@ final class PhantomSorties
 			{
 				continue;
 			}
+			// Враг пробегал мимо, погиб или ушёл в город: собирать отряд незачем, пусть ждут следующего сообщения.
+			if (!stays(report))
+			{
+				forget(clanId, report);
+				continue;
+			}
 			final int usual = PhantomClanTrialModel.style(clanId) == PhantomClanTrialModel.Style.WAR ? 100 : CHANCE;
 			if ((Rnd.get(100) >= PhantomClanTemper.sortie(PhantomClanTemper.of(clan), report.purpose(), usual)) || !gather(clan, report, now))
 			{
@@ -290,7 +359,7 @@ final class PhantomSorties
 	private boolean gather(Clan clan, Report report, long now)
 	{
 		final PhantomHunterManager manager = PhantomHunterManager.getInstance();
-		final HuntSpot spot = PhantomHunterManager.spotNamed(report.place());
+		final HuntSpot spot = PhantomHunterManager.spotNamed(report.place(), report.x(), report.y());
 		if (spot == null)
 		{
 			return false;
@@ -309,7 +378,7 @@ final class PhantomSorties
 		Player leader = null;
 		for (Player mate : free)
 		{
-			if ((pack ? PhantomClanPack.leads(PhantomPartyRoster.kindOf(mate)) : !healer(mate)) && ((enemy == null) || (PhantomBrawl.getInstance().pairWait(mate, enemy, now) == 0)) && (Math.abs(mate.getLevel() - report.enemyLevel()) <= PhantomHuntersConfig.HUNTER_BRAWL_LEVEL_GAP) && manager.fits(mate, spot) && ((leader == null) || (mate.getLevel() > leader.getLevel())))
+			if ((pack ? PhantomClanPack.leads(PhantomPartyRoster.kindOf(mate)) : !healer(mate)) && ((enemy == null) || (PhantomBrawl.getInstance().pairWait(mate, enemy, now) == 0)) && (Math.abs(mate.getLevel() - report.enemyLevel()) <= PhantomHuntersConfig.HUNTER_BRAWL_LEVEL_GAP) && manager.fits(mate, spot) && bearable(mate, spot) && ((leader == null) || (mate.getLevel() > leader.getLevel())))
 			{
 				leader = mate;
 			}
@@ -321,7 +390,8 @@ final class PhantomSorties
 		}
 		final Player head = leader;
 		free.remove(head);
-		free.removeIf(mate -> Math.abs(mate.getLevel() - head.getLevel()) > SQUAD_LEVELS);
+		// Без денег на билет не полетит никто: гейткипер ждал бы всю пачку, и ведущий вместо вылазки уходил в город.
+		free.removeIf(mate -> (Math.abs(mate.getLevel() - head.getLevel()) > SQUAD_LEVELS) || !bearable(mate, spot) || !PhantomFares.affords(mate, spot.entry));
 		free.sort(Comparator.comparingInt((Player mate) -> healer(mate) ? 0 : 1).thenComparingInt(mate -> -mate.getLevel()));
 		final boolean players = !PhantomHunterClans.isHunterClan(ClanTable.getInstance().getClan(report.enemyClan()));
 		int size = Math.min(PhantomHuntersConfig.HUNTER_CLAN_SORTIE_SIZE, PhantomHuntersConfig.HUNTER_PARTY_MAX);
@@ -373,6 +443,11 @@ final class PhantomSorties
 		return true;
 	}
 
+	private static boolean bearable(Player mate, HuntSpot spot)
+	{
+		return spot.level <= (mate.getLevel() + OVER);
+	}
+
 	private static boolean packUp(Player head, List<Player> free, int size, long now)
 	{
 		final List<PhantomPackLeader.Candidate> candidates = new ArrayList<>();
@@ -420,10 +495,15 @@ final class PhantomSorties
 		final boolean alive = leader.isOnline() && !leader.isDead() && (leader.getClanId() == sortie.clan);
 		final List<Player> enemies = alive ? enemies(leader, sortie.report.enemyClan()) : List.of();
 		final Report fresher = fresher(sortie, now);
-		final HuntSpot next = fresher == null ? null : PhantomHunterManager.spotNamed(fresher.place());
+		final HuntSpot next = fresher == null ? null : PhantomHunterManager.spotNamed(fresher.place(), fresher.x(), fresher.y());
 		final boolean fighting = alive && enemies.stream().anyMatch(enemy -> manager.fights(leader, enemy));
-		final View view = new View(true, living, PhantomClanWars.getInstance().warStart(sortie.clan, sortie.report.enemyClan()) == sortie.report.war(), alive, PhantomHunterParty.getInstance().isLeader(leader) ? squad.size() : 0, !leader.isTeleporting() && (leader.calculateDistance2D(sortie.spot.entry) <= (sortie.spot.radius + 1000)), enemies.size(), PhantomSortieModel.strong(levels(squad), levels(enemies)), fighting, (next != null) && manager.fits(leader, next), sortie.moves, now - sortie.since);
+		final View view = new View(true, living, PhantomClanWars.getInstance().warStart(sortie.clan, sortie.report.enemyClan()) == sortie.report.war(), alive, PhantomHunterParty.getInstance().isLeader(leader) ? squad.size() : 0, !leader.isTeleporting() && (leader.calculateDistance2D(sortie.spot.entry) <= (sortie.spot.radius + 1000)), enemies.size(), PhantomSortieModel.strong(levels(squad), levels(enemies)), fighting, (next != null) && manager.fits(leader, next) && squad.stream().allMatch(mate -> bearable(mate, next)), sortie.moves, now - sortie.since);
 		final Verdict verdict = PhantomSortieModel.review(sortie.step, view);
+		// Мерить с порога города нельзя: на старте враг мог стоять у того же гейткипера.
+		if (alive && (sortie.step != Step.GO))
+		{
+			sortie.nearest = Math.min(sortie.nearest, nearest(leader, sortie.report.enemyClan()));
+		}
 		if (verdict.end() != null)
 		{
 			finish(sortie, verdict.end());
@@ -433,6 +513,9 @@ final class PhantomSorties
 		{
 			sortie.moves++;
 			sortie.spot = next;
+			sortie.lead = fresher;
+			sortie.sweeps = 0;
+			sortie.trail = null;
 			sortie.seenAt = fresher.at();
 			sortie.step = Step.GO;
 			sortie.since = now;
@@ -442,7 +525,7 @@ final class PhantomSorties
 		}
 		if (verdict.step() != sortie.step)
 		{
-			LOGGER.info(getClass().getSimpleName() + ": the sortie of " + leader.getName() + " at " + sortie.spot.name + ": " + sortie.step + " -> " + verdict.step() + ", enemies seen " + enemies.size() + ".");
+			LOGGER.info(getClass().getSimpleName() + ": the sortie of " + leader.getName() + " at " + sortie.spot.name + ": " + sortie.step + " -> " + verdict.step() + ", enemies seen " + enemies.size() + ", " + whereabouts(sortie) + ".");
 			sortie.step = verdict.step();
 			sortie.since = now;
 		}
@@ -450,6 +533,141 @@ final class PhantomSorties
 		{
 			attack(sortie, enemies, now);
 		}
+		track(sortie, !enemies.isEmpty() || fighting, now);
+	}
+
+	/** На месте никого не видно: идут туда, где врага видит соклановец или где видели в последний раз, и обходят это место. */
+	private static void track(Sortie sortie, boolean found, long now)
+	{
+		if ((sortie.step != Step.SEARCH) || found)
+		{
+			sortie.trail = null;
+			return;
+		}
+		final Player seen = sighted(sortie);
+		if (seen != null)
+		{
+			sortie.trail = new Location(seen.getX(), seen.getY(), seen.getZ());
+			sortie.trailUntil = now + PhantomSortieModel.LEG;
+			return;
+		}
+		if ((sortie.trail != null) && (now < sortie.trailUntil))
+		{
+			return;
+		}
+		int[] point = PhantomSortieModel.sweep(sortie.lead, sortie.sweeps++);
+		while ((point != null) && (Math.hypot(point[0] - sortie.spot.entry.getX(), point[1] - sortie.spot.entry.getY()) > ROAM))
+		{
+			point = PhantomSortieModel.sweep(sortie.lead, sortie.sweeps++);
+		}
+		sortie.trail = point == null ? null : new Location(point[0], point[1], GeoEngine.getInstance().getHeight(point[0], point[1], point[2]));
+		sortie.trailUntil = now + PhantomSortieModel.LEG;
+	}
+
+	/** Враг, которого сейчас видит кто-то из своих, не дальше перехода ногами от ведущего. */
+	private static Player sighted(Sortie sortie)
+	{
+		final Clan clan = ClanTable.getInstance().getClan(sortie.clan);
+		Player best = null;
+		for (Player mate : clan == null ? List.<Player> of() : hunters(clan))
+		{
+			if ((mate.getInstanceId() != sortie.leader.getInstanceId()) || (mate.calculateDistance2D(sortie.leader) > (TRACK + SIGHT)))
+			{
+				continue;
+			}
+			for (Player enemy : enemies(mate, sortie.report.enemyClan()))
+			{
+				if ((enemy.calculateDistance2D(sortie.leader) <= TRACK) && (enemy.calculateDistance2D(sortie.spot.entry) <= ROAM) && ((best == null) || (enemy.calculateDistance2D(sortie.leader) < best.calculateDistance2D(sortie.leader))))
+				{
+					best = enemy;
+				}
+			}
+		}
+		return best;
+	}
+
+	/**
+	 * Ведущий идёт по следу. Свой автобой не помеха, а вцепился моб — сперва моб. Сел отдохнуть или пачка отходит — ждут.
+	 * @param danger его сейчас бьют
+	 * @return ведёт вылазка, правила кача этого тика не трогают
+	 */
+	boolean scouts(Player player, boolean danger, long now)
+	{
+		if (_sorties.isEmpty())
+		{
+			return false;
+		}
+		final Sortie sortie = _sorties.get(player.getClanId());
+		if (danger && (sortie != null) && (sortie.leader == player) && (sortie.step == Step.SEARCH))
+		{
+			fends(sortie, now);
+		}
+		if ((sortie == null) || (sortie.leader != player) || (sortie.trail == null) || danger || player.isCastingNow() || player.isTeleporting() || player.isSitting() //
+			|| PhantomPartyRetreat.active(player) || PhantomPartyMind.holds(player, now))
+		{
+			return false;
+		}
+		if ((now >= sortie.trailUntil) || (player.calculateDistance2D(sortie.trail) <= 300))
+		{
+			// Здесь пусто: следующая точка сразу, иначе автобой успел бы завязнуть в мобах.
+			sortie.trailUntil = 0;
+			track(sortie, false, now);
+		}
+		final Location trail = sortie.trail;
+		if (trail == null)
+		{
+			return false;
+		}
+		if (player.isAutoPlaying() || (player.getTarget() != null))
+		{
+			AutoPlayTaskManager.getInstance().stopAutoPlay(player);
+			player.abortAttack();
+			player.setTarget(null);
+			player.getAI().setIntentionActive();
+		}
+		if (!player.isMoving() || (sortie.headed != trail))
+		{
+			sortie.headed = trail;
+			PhantomHunterManager.runTo(player, trail);
+		}
+		return true;
+	}
+
+	/** Отбивается от мобов: поиск в это время стоит. Место, где отбиваются без конца, всё равно бросят. */
+	private static void fends(Sortie sortie, long now)
+	{
+		final long spent = now - sortie.fendAt;
+		sortie.fendAt = now;
+		if ((spent > 0) && (spent <= 5000) && (sortie.fended < FENDED))
+		{
+			sortie.fended += spent;
+			sortie.since += spent;
+			sortie.trailUntil += spent;
+		}
+	}
+
+	/** Где сейчас тот, о ком сообщили: для журнала. */
+	private static String whereabouts(Sortie sortie)
+	{
+		final Player enemy = World.getPlayer(sortie.lead.enemy());
+		final String state = (enemy == null) || !enemy.isOnline() ? "left the world" : enemy.isDead() ? "is dead" : enemy.isInsideZone(ZoneId.PEACE) ? "is in a town" : "is " + (int) enemy.calculateDistance2D(sortie.leader) + " away";
+		return sortie.lead.enemy() + " " + state;
+	}
+
+	/** Насколько далеко ближайший враг, виден он или нет. */
+	private static int nearest(Player leader, int enemyClan)
+	{
+		double best = Integer.MAX_VALUE;
+		final Clan clan = ClanTable.getInstance().getClan(enemyClan);
+		for (ClanMember member : clan == null ? List.<ClanMember> of() : clan.getMembers())
+		{
+			final Player enemy = member.getPlayer();
+			if (open(enemy) && (enemy.getInstanceId() == leader.getInstanceId()))
+			{
+				best = Math.min(best, enemy.calculateDistance2D(leader));
+			}
+		}
+		return (int) best;
 	}
 
 	private void attack(Sortie sortie, List<Player> enemies, long now)
@@ -481,7 +699,7 @@ final class PhantomSorties
 		Report best = null;
 		for (Report report : reports(sortie.clan))
 		{
-			if ((report.enemyClan() == sortie.report.enemyClan()) && (report.at() > sortie.seenAt) && !report.place().equals(sortie.spot.name) && PhantomSortieModel.usable(report, sortie.report.war(), now) && ((best == null) || (report.at() > best.at())))
+			if ((report.enemyClan() == sortie.report.enemyClan()) && (report.at() > sortie.seenAt) && (PhantomHunterManager.spotNamed(report.place(), report.x(), report.y()) != sortie.spot) && PhantomSortieModel.usable(report, sortie.report.war(), now) && ((best == null) || (report.at() > best.at())) && stays(report))
 			{
 				best = report;
 			}
@@ -503,7 +721,7 @@ final class PhantomSorties
 			}
 		}
 		final Player leader = sortie.leader;
-		LOGGER.info(getClass().getSimpleName() + ": the sortie of " + leader.getName() + " to " + sortie.spot.name + " is over: " + end + ".");
+		LOGGER.info(getClass().getSimpleName() + ": the sortie of " + leader.getName() + " to " + sortie.spot.name + " is over: " + end + ", " + whereabouts(sortie) + ", nearest enemy " + (sortie.nearest == Integer.MAX_VALUE ? "not in the world" : sortie.nearest) + ", " + sortie.sweeps + " places searched, " + (sortie.fended / 1000) + " s on mobs.");
 		if ((end == End.STRONG) || ((end == End.LEADER) && leader.isDead()))
 		{
 			// Не вышло силой — позовут на честный бой.
@@ -776,7 +994,7 @@ final class PhantomSorties
 		final List<Player> enemies = new ArrayList<>();
 		for (Player other : World.getVisibleObjectsInRange(leader, Player.class, SIGHT))
 		{
-			if ((other.getClanId() == enemyClan) && !other.isDead() && !other.isInvisible() && !other.isInOfflineMode() && (other.getInstanceId() == leader.getInstanceId()) && !other.isInsideZone(ZoneId.PEACE))
+			if ((other.getClanId() == enemyClan) && open(other) && (other.getInstanceId() == leader.getInstanceId()))
 			{
 				enemies.add(other);
 			}

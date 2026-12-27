@@ -189,9 +189,7 @@ public final class PersonalCompanionNames {
   /** Имя остаётся: по нему напарник находится в базе. */
   synchronized void forget(String key)throws IOException{Properties next=new Properties();next.putAll(values);next.remove(key+".id");save(next);}
   private void save(Properties next)throws IOException{
-   Files.createDirectories(path.toAbsolutePath().getParent());Path temporary=path.resolveSibling(path.getFileName()+".tmp");
-   try(var writer=Files.newBufferedWriter(temporary,StandardCharsets.UTF_8)){next.store(writer,"Stable personal companion identities; retain across updates");}
-   try{Files.move(temporary,path,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);}catch(AtomicMoveNotSupportedException e){Files.move(temporary,path,StandardCopyOption.REPLACE_EXISTING);}
+   PhantomFiles.replace(path,next,"Stable personal companion identities; retain across updates");
    values.clear();values.putAll(next);
   }
  }

@@ -14,7 +14,7 @@ MANAGER = ROOT / "phantoms/core/java/org/l2jmobius/gameserver/managers/phantom/P
 def stand():
     source = MANAGER.read_text(encoding="utf8")
     blocks = re.findall(r"\tprivate static final \w+ (?:FROZEN_\w+|DANGER_RANGE) = \d+;", source)
-    for signature in ("private boolean frozen(", "private static String frozenTarget(", "private static void stop(",
+    for signature in ("private boolean frozen(", "private static Monster anotherTarget(", "private static String frozenTarget(", "private static void stop(",
                       "private static boolean rest(", "static boolean inDanger("):
         begin = source.index("\t" + signature)
         blocks.append(source[begin:source.index("\n\t}", begin) + 3])
@@ -63,6 +63,9 @@ class Check {
         stuck(false);
         stuck(true);
         shortPause();
+        invisible(false, false);
+        invisible(true, false);
+        invisible(false, true);
     }
 
     /** Дрался, просел, минуту сидел, встал; первый же тик застаёт его на том же месте с новой целью. */
@@ -108,6 +111,33 @@ class Check {
         LOG.clear();
     }
 
+    /** За стеной — смена цели с сохранением AutoPlay. «В бою» только потому, что ИИ держит эту цель, не помеха: ударить её он ни разу не смог. Цель видна — старое поведение. */
+    static void invisible(boolean combat, boolean visible) {
+        final Check c = new Check();
+        final Player p = c.player;
+        final Monster mob = new Monster(), busy = new Monster(), hidden = new Monster(), noWalk = new Monster(), valid = new Monster();
+        busy.victim = new Player();
+        hidden.visible = false;
+        noWalk.x = 999;
+        World.mobs=List.of(mob, busy, hidden, noWalk, valid);
+        c.hunter.spot = new HuntSpot();
+        p.combat = combat;
+        p.target = mob;
+        p.intention = Intention.CAST;
+        mob.visible = visible;
+        for (int i=0; i<15; i++) assert !c.tick();
+        assert c.tick();
+        assert PhantomTrouble.snapshot.equals(new PhantomTroubleModel.Freeze("CAST", 640, 50, visible));
+        if (!visible) {
+            assert p.target == valid && !p.stopped && p.active && c.hunter.frozenMob == mob.getObjectId();
+            assert c.hunter.frozenAvoidUntil > c.now;
+        } else {
+            assert p.target == null && p.stopped && !p.active;
+        }
+        World.mobs=List.of();
+        LOG.clear();
+    }
+
     /** Пара тиков мимо сторожа отсчёт не сбрасывает. */
     static void shortPause() {
         final Check c = new Check();
@@ -120,15 +150,35 @@ class Check {
         LOG.clear();
     }
 }
-enum Intention { ATTACK, IDLE }
-class HuntSpot { String name; }
-class PhantomTrouble { static void froze(Player p, String spot) {} }
-class Hunter { HuntSpot spot; int frozenX, frozenY, frozenResets; long frozenSince, frozenCheck; }
+enum Intention { ATTACK, IDLE, CAST }
+class HuntSpot { String name; int min=1, max=80, radius=1500; Object entry; }
+class PhantomTroubleModel { record Freeze(String intention,int skillRange,int targetDistance,Boolean visible){} }
+class PhantomTrouble {
+    static PhantomTroubleModel.Freeze snapshot;
+    static void froze(Player p, String spot, WorldObject target, PhantomTroubleModel.Freeze freeze) {
+        assert p.getTarget()==target;
+        snapshot=freeze;
+    }
+}
+class Skill {}
+class PhantomPartyHunt { static boolean tough(Monster m,Player p){return false;} }
+class GeoEngine {
+    static GeoEngine getInstance(){return new GeoEngine();}
+    boolean canSeeTarget(Player p,Monster m){return m.visible;}
+}
+class Hunter { HuntSpot spot; int frozenMob; long frozenAvoidUntil; int frozenX, frozenY, frozenResets; long frozenSince, frozenCheck; }
 class PhantomTemplate { boolean isCautious() { return false; } boolean isReckless() { return false; } }
 class WorldObject { String getName() { return "Mob"; } }
 class Creature extends WorldObject {}
 class Player extends Creature {
-    boolean sitting, standing, attacking, moving;
+    boolean sitting, standing, attacking, moving, combat, stopped, active;
+    Intention intention=Intention.IDLE;
+    boolean isInCombat(){return combat;}
+    boolean isInParty(){return false;}
+    int getInstanceId(){return 0;}
+    int getZ(){return 0;}
+    Skill getKnownSkill(int id){return id==123 ? new Skill() : null;}
+    int getMagicalAttackRange(Skill s){return 640;}
     double hp = 100;
     WorldObject target;
     String getName() { return "Other"; }
@@ -148,25 +198,41 @@ class Player extends Creature {
     double getCurrentMp() { return 100; } double getMaxMp() { return 100; }
     double calculateDistance2D(Monster m) { return 50; }
     Player getAI() { return this; }
-    Intention getIntention() { return Intention.IDLE; }
-    void setIntentionIdle() {} void setIntentionActive() {}
+    Intention getIntention() { return intention; }
+    void setIntentionIdle() {} void setIntentionActive() {active=true;}
 }
 class Monster extends Creature {
     Player victim;
+    int x=5005;
+    boolean visible=true;
+    int getObjectId(){return 74;}
+    int getLevel(){return 40;}
+    int getX(){return x;} int getY(){return 5000;} int getZ(){return 0;}
+    int calculateDistance2D(Object o){return 50;}
+    boolean isTargetable(){return true;} boolean isInvul(){return false;}
+    boolean isAutoAttackable(Player p){return true;}
+    boolean isChampion(){return false;} boolean isRaid(){return false;}
     boolean isAlikeDead() { return false; }
     boolean isInCombat() { return false; }
     WorldObject getTarget() { return victim; }
     Monster getAI() { return this; }
     Intention getIntention() { return Intention.IDLE; }
 }
-class World { static List<Monster> getVisibleObjectsInRange(Player p, Class<?> c, int r) { return List.of(); } }
-class PhantomCompat { static Creature attackTarget(Monster m) { return m.victim; } }
+class World {
+    static List<Monster> mobs=List.of();
+    static List<Monster> getVisibleObjectsInRange(Player p, Class<?> c, int r) { return mobs; }
+    static Monster getNearestVisibleObjectInRange(Player p, Class<?> c, int r, java.util.function.Predicate<Monster> f){return mobs.stream().filter(f).findFirst().orElse(null);}
+}
+class PhantomCompat {
+    static boolean canMoveToTarget(GeoEngine g,int... a){return a[3]!=999;}
+    static int castingSkillId(Player p){return 123;}
+    static Creature attackTarget(Monster m) { return m.victim; } }
 class PhantomHunterOutfit {
     static WorldObject victimOf(Monster m) { return m.victim; }
     static boolean isCaster(Player p) { return false; }
 }
 class AutoPlayTaskManager {
     static AutoPlayTaskManager getInstance() { return new AutoPlayTaskManager(); }
-    void stopAutoPlay(Player p) {}
+    void stopAutoPlay(Player p) {p.stopped=true;}
 }
 """

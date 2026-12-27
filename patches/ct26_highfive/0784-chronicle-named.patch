@@ -1,0 +1,32 @@
+diff --git a/dist/game/data/scripts/custom/L2HubChronicle/L2HubChronicle.java b/dist/game/data/scripts/custom/L2HubChronicle/L2HubChronicle.java
+--- a/dist/game/data/scripts/custom/L2HubChronicle/L2HubChronicle.java
++++ b/dist/game/data/scripts/custom/L2HubChronicle/L2HubChronicle.java
+@@ -295,10 +295,18 @@
+ 		final Party party = player.getParty();
+ 		if ((party != null) && (party.getMemberCount() > 1))
+ 		{
+-			final Player leader = party.getLeader();
++			final Player leader = named(player);
+ 			return (hunter(leader) ? tr("пешки ") : tr("пати ")) + leader.getName() + " (" + party.getMemberCount() + ")";
+ 		}
+ 		return (hunter(player) ? tr("пешка ") : tr("игрок ")) + player.getName();
++	}
++
++	/** Чьё имя пойдёт в запись: глава пати, а если это скрытый персонаж модуля — тот, кто добил. */
++	private static Player named(Player killer)
++	{
++		final Party party = killer.getParty();
++		final Player leader = (party != null) && (party.getMemberCount() > 1) ? party.getLeader() : killer;
++		return PhantomManager.getInstance().isSecret(leader) ? killer : leader;
+ 	}
+ 
+ 	private static String town(Npc npc)
+@@ -319,7 +327,7 @@
+ 	{
+ 		final Attackable target = event.getTarget();
+ 		final Player killer = event.getAttacker();
+-		if ((target == null) || (killer == null))
++		if ((target == null) || (killer == null) || PhantomManager.getInstance().isSecret(named(killer)))
+ 		{
+ 			return;
+ 		}

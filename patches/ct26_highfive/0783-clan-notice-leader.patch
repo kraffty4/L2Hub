@@ -1,0 +1,21 @@
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/ClanBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/ClanBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/ClanBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/ClanBoard.java
+@@ -136,7 +136,7 @@
+ 		{
+ 			CommunityBoardHandler.getInstance().addBypass(player, "Clan Notice Enable", command);
+ 			final Clan clan = player.getClan();
+-			if (clan != null)
++			if ((clan != null) && player.isClanLeader()) // L2Hub: команду может прислать и рядовой, кнопки у него нет
+ 			{
+ 				clan.setNoticeEnabled(true);
+ 			}
+@@ -147,7 +147,7 @@
+ 		{
+ 			CommunityBoardHandler.getInstance().addBypass(player, "Clan Notice Disable", command);
+ 			final Clan clan = player.getClan();
+-			if (clan != null)
++			if ((clan != null) && player.isClanLeader())
+ 			{
+ 				clan.setNoticeEnabled(false);
+ 			}

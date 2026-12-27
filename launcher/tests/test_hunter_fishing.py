@@ -33,7 +33,7 @@ class HunterFishingTest(unittest.TestCase):
         self.assertEqual((switch["key"], switch["bulk"], switch["chronicles"]), ("HunterFishing", False, ["ct26_highfive"]))
         manager = (CORE / "PhantomHunterManager.java").read_text(encoding="utf8")
         # Удочка раньше правил кача: иначе охотник с удочкой пойдёт бить мобов.
-        self.assertLess(manager.index("PhantomFishing.drive(player, (hunter.phase == Phase.HUNT) && (hunter.enemyId == 0) && !(PhantomFishing.busy(player) && PhantomConsta.due(player.getName(), now)), now)"), manager.index("PhantomRaid.getInstance().drive(player, now)"))
+        self.assertLess(manager.index("PhantomFishing.drive(player, (hunter.phase == Phase.HUNT) && (hunter.enemyId == 0) && !red && !(PhantomFishing.busy(player) && PhantomConsta.due(player.getName(), now)), now)"), manager.index("PhantomRaid.getInstance().drive(player, now)"))
         self.assertIn("PhantomFishing.restored(player, now);", manager)
         # Арена, стадион и осада ведут охотника раньше рыбалки: удочку убирают до них, иначе он не ударит ни разу. Беглец обездвижен леской.
         self.assertLess(manager.index("PhantomFishing.drive(player, false, now);"), manager.index("PhantomEvents.getInstance().drive(player, hunter.template, now)"))
@@ -310,6 +310,11 @@ class Fishing { public int _mode,_deceptiveMode; Fishing(int m){_mode=m;} void d
 class FishingZone extends ZoneType {} class WaterZone extends ZoneType { int getWaterZ(){return -50;} } class ZoneType {}
 class ZoneManager { static ZoneManager getInstance(){return new ZoneManager();} List<ZoneType> getZones(int x,int y){return x>=1200?List.of(new FishingZone(),new WaterZone()):List.of();} Object getZone(int x,int y,int z,Class<?> c){return x>=1200?this:null;} }
 class GeoEngine { static GeoEngine getInstance(){return new GeoEngine();} int getHeight(int x,int y,int z){return 0;} Location getValidLocation(WorldObject from,WorldObject to){return new Location(to.x,to.y,to.z);} }
+class PhantomHobbies {
+ static void control(long now){} static boolean start(Player p,long now){return false;} static boolean busy(Player p){return false;}
+ static PhantomFishing.Drive drive(Player p,boolean free,long now){throw new AssertionError();}
+ static boolean keeps(Item i){return false;} static String state(Player p){return null;} static boolean activity(StringBuilder b,Player p){return false;}
+}
 class PhantomFishingShore { static boolean blind; static List<Location> back(List<Location> w,Location k){final List<Location> l=new ArrayList<>(w.reversed());l.add(k);return l;} static final int NO_WATER=Integer.MIN_VALUE; interface Water{int surface(int x,int y);boolean wet(int x,int y,int z);} record Shore(Location at,int turn,List<Location> way,int length){}
     static List<Shore> scan(Water w,int x,int y,int z){final Location at=new Location(1000,0,0);return List.of(new Shore(at,0,List.of(new Location(500,0,0),at),1000));} static List<Location> way(int x,int y,int z,Location to){return blind?null:List.of(to);} static int turn(Water w,int x,int y,int z){return w.surface(x+220,y)==NO_WATER?-1:0;} static int headingOf(int t){return 0;} }
 class StopMove { StopMove(Object o){} }

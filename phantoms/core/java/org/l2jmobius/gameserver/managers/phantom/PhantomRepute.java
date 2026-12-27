@@ -21,6 +21,7 @@ import java.util.regex.Pattern;
 import org.l2jmobius.commons.threads.ThreadPool;
 import org.l2jmobius.commons.util.Rnd;
 import org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig;
+import org.l2jmobius.gameserver.config.custom.PhantomsConfig;
 import org.l2jmobius.gameserver.data.sql.CharInfoTable;
 import org.l2jmobius.gameserver.data.xml.ItemData;
 import org.l2jmobius.gameserver.entity.World;
@@ -129,19 +130,37 @@ final class PhantomRepute
 		}
 	}
 
+	/** Имя героя у пешки и учётная запись у живого дают тот же голос, что и при личной встрече. */
+	private static long human(String name, String account)
+	{
+		return PhantomsConfig.PHANTOM_ACCOUNT.equalsIgnoreCase(account) ? phantom(name) : key("a:" + account);
+	}
+
+	static boolean ordered(int worker, String name, String account, String customer, String buyerAccount, Outcome outcome, long paid, long usual)
+	{
+		return enabled() && (account != null) && (buyerAccount != null) &&
+			report(Kind.CRAFT, worker, name, human(name, account), customer, human(customer, buyerAccount), outcome, PhantomReputeModel.value(paid, usual));
+	}
+
 	private static void report(Kind kind, int worker, String name, long self, Player customer, Outcome outcome, double quality)
 	{
+		report(kind, worker, name, self, customer.getName(), human(customer), outcome, quality);
+	}
+
+	private static boolean report(Kind kind, int worker, String name, long self, String customer, long voter, Outcome outcome, double quality)
+	{
 		final long now = now();
-		if (!model().report(kind, worker, name, self, human(customer), outcome, quality, now))
+		if (!model().report(kind, worker, name, self, voter, outcome, quality, now))
 		{
-			return;
+			return false;
 		}
 		if ((outcome != Outcome.DONE) || (kind != Kind.TRADE))
 		{
 			final Standing s = MODEL.standing(kind, worker, now);
-			LOGGER.info(PhantomRepute.class.getSimpleName() + ": " + kind + " " + name + " for " + customer.getName() + ": " + outcome + ", standing " + Math.round(s.score() * 100) + " from " + s.people() + ".");
+			LOGGER.info(PhantomRepute.class.getSimpleName() + ": " + kind + " " + name + " for " + customer + ": " + outcome + ", standing " + Math.round(s.score() * 100) + " from " + s.people() + ".");
 		}
 		dirty();
+		return true;
 	}
 
 	/**
@@ -492,10 +511,7 @@ final class PhantomRepute
 		try
 		{
 			MODEL.forget(now());
-			Files.createDirectories(FILE.getParent());
-			final Path tmp = FILE.resolveSibling(FILE.getFileName() + ".tmp");
-			Files.write(tmp, MODEL.save(), StandardCharsets.UTF_8);
-			Files.move(tmp, FILE, StandardCopyOption.REPLACE_EXISTING);
+			PhantomFiles.replace(FILE, MODEL.save());
 		}
 		catch (IOException | RuntimeException e)
 		{

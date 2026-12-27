@@ -1,0 +1,24 @@
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestBuyItem.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestBuyItem.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestBuyItem.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestBuyItem.java
+@@ -109,7 +109,7 @@
+ 		
+ 		final WorldObject target = player.getTarget();
+ 		Creature merchant = null;
+-		if (!player.isGM() && (_listId != CUSTOM_CB_SELL_LIST))
++		if (!player.isGM() && ((_listId != CUSTOM_CB_SELL_LIST) || !org.l2jmobius.gameserver.managers.phantom.PhantomLootSell.canUse(player))) // L2Hub: список доски без торговца — только пока её GM-шоп открыт
+ 		{
+ 			if (!(target instanceof Merchant) || (!player.isInsideRadius3D(target, INTERACTION_DISTANCE)) || (player.getInstanceId() != target.getInstanceId()))
+ 			{
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestSellItem.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestSellItem.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestSellItem.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestSellItem.java
+@@ -121,7 +121,7 @@
+ 
+ 		final WorldObject target = player.getTarget();
+ 		Creature merchant = null;
+-		if (!player.isGM() && !boardSale && (_listId != CUSTOM_CB_SELL_LIST))
++		if (!player.isGM() && !boardSale && ((_listId != CUSTOM_CB_SELL_LIST) || !PhantomLootSell.canUse(player))) // L2Hub: список доски без торговца — только пока её GM-шоп открыт
+ 		{
+ 			if ((target == null) || (!player.isInsideRadius3D(target, INTERACTION_DISTANCE)) || (player.getInstanceId() != target.getInstanceId()))
+ 			{

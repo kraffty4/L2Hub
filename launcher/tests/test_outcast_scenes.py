@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from l2hub import brain
 from tests.test_free_buffs import CORE, JAVA, method
 
 PACKAGE = "org.l2jmobius.gameserver.managers.phantom"
@@ -37,14 +38,14 @@ class Player{static int ids=100;final int id=++ids;final String name;int level;b
  int getObjectId(){return id;}String getName(){return name;}int getLevel(){return level;}Vars getVariables(){return vars;}Calendar getCreateDate(){return created;}boolean isGM(){return gm;}
  boolean isDead(){return hp<=0;}double getCurrentHp(){return hp;}int getMaxHp(){return 100;}void doDie(Player k){hp=0;diedAt=Clock.now;}
  boolean isInParty(){return party!=null;}Party getParty(){return party;}boolean isInCombat(){return combat;}int getInstanceId(){return 0;}boolean isInsideZone(ZoneId z){return false;}
- boolean isInStoreMode(){return false;}boolean isInOlympiadMode(){return false;}boolean inObserverMode(){return false;}boolean isInDuel(){return false;}boolean isOnEvent(){return false;}boolean isTeleporting(){return false;}
+ boolean store;boolean isInStoreMode(){return store;}boolean isInOlympiadMode(){return false;}boolean inObserverMode(){return false;}boolean isInDuel(){return false;}boolean isOnEvent(){return false;}boolean isTeleporting(){return false;}
  boolean isSitting(){return false;}boolean isMoving(){return false;}boolean isCastingNow(){return false;}boolean isAttackingNow(){return foe!=null;}boolean isAutoPlaying(){return auto;}boolean isOnline(){return online;}
  void standUp(){}void setRunning(){}void abortAttack(){foe=null;}Object getTarget(){return target;}void setTarget(Object t){target=t;}AI getAI(){return ai;}void addListener(FunctionEventListener l){}
  void teleToLocation(Location l,boolean r){at=l;}Location getLocation(){return at;}double calculateDistance2D(Location l){return Math.hypot(at.x-l.x,at.y-l.y);}double calculateDistance2D(Player p){return calculateDistance2D(p.at);}double calculateDistance3D(Player p){return calculateDistance2D(p.at);}
  void sendPacket(Object o){if(o instanceof CreatureSay s)heard.add(s.text);}void broadcastPacket(Object o){}}
 class World{static final List<Player> ALL=new ArrayList<>();static Collection<Player> getPlayers(){return List.copyOf(ALL);}static Player getPlayer(int id){return ALL.stream().filter(p->p.id==id).findFirst().orElse(null);}}
 class GeoEngine{static final GeoEngine I=new GeoEngine();static GeoEngine getInstance(){return I;}int getHeight(int x,int y,int z){return z;}}
-class MapRegionData{static final MapRegionData I=new MapRegionData();static MapRegionData getInstance(){return I;}int getMapRegionLocId(Player p){return 1;}}
+class MapRegionData{static final MapRegionData I=new MapRegionData();static MapRegionData getInstance(){return I;}int getMapRegionLocId(Player p){return 1;}String getClosestTownName(Player p){return "Orc Village";}}
 class AutoPlayTaskManager{static final AutoPlayTaskManager I=new AutoPlayTaskManager();static AutoPlayTaskManager getInstance(){return I;}void startAutoPlay(Player p){p.auto=true;}void stopAutoPlay(Player p){p.auto=false;}}
 class PhantomHuntersConfig{static int HUNTERS_IDLE_TIMEOUT=300;}
 class PhantomCompat{static final boolean OUTCAST_STORY=true;static boolean canMoveToTarget(Object g,int a,int b,int c,int d,int e,int f,int i){return true;}static int karma(Player p){return p.karma;}}
@@ -55,12 +56,13 @@ class PhantomEvents{enum Drive{NONE,FIGHTS,DONE}}
 class PhantomDuel{static Object attacker(Player p){return null;}}
 class PhantomRaid{static final PhantomRaid I=new PhantomRaid();static PhantomRaid getInstance(){return I;}String raidOf(Player p){return null;}}
 class PhantomTrade{static final PhantomTrade I=new PhantomTrade();static PhantomTrade getInstance(){return I;}boolean holds(Player p){return false;}}
-class PhantomRelations{enum Kind{KILLED,ATTACKED,HEALED,REVIVED,SAVED,HUNTED,GIFTED,BUFFED,INSULTED}static final PhantomRelations I=new PhantomRelations();static PhantomRelations getInstance(){return I;}static boolean isHunter(Player p){return !p.human&&!(p.name.equals("Thanatos")&&!PhantomOutcast.child(p));}int record(Player a,Player b,Kind k){return 0;}}
-class PhantomNear{static final PhantomNear I=new PhantomNear();static PhantomNear getInstance(){return I;}static Player test;void testPlayer(Player p){test=p;}boolean isTestPlayer(Player p){return p!=null&&p==test;}boolean isLive(Player p){return p.human||p==test;}static boolean watched(Location l,int r){return false;}}
-class PhantomSpeech{static String line(String s){return s;}static String format(String s,Object... a){return String.format(s,a);}}
+class PhantomRelations{boolean isEnemy(Player a,Player b){return false;}enum Kind{KILLED,ATTACKED,HEALED,REVIVED,SAVED,HUNTED,GIFTED,BUFFED,INSULTED}static final PhantomRelations I=new PhantomRelations();static PhantomRelations getInstance(){return I;}static boolean isHunter(Player p){return !p.human&&!(p.name.equals("Thanatos")&&!PhantomOutcast.child(p));}int record(Player a,Player b,Kind k){return 0;}}
+class PhantomNear{static final PhantomNear I=new PhantomNear();static PhantomNear getInstance(){return I;}static Player test;void testPlayer(Player p){test=p;}boolean isTestPlayer(Player p){return p!=null&&p==test;}boolean isLive(Player p){return p.human||p==test;}static boolean watched(Location l,int r){return World.ALL.stream().anyMatch(p->p.human&&p.calculateDistance2D(l)<=r);}}
+class PhantomSpeech{static String line(String s){return s;}static String format(String s,Object... a){return String.format(s,a);}static boolean en(){return false;}}
 class PhantomChat{static final PhantomChat I=new PhantomChat();static PhantomChat getInstance(){return I;}static final List<String> SAID=new ArrayList<>(),SHOUTS=new ArrayList<>();void hunterSay(Player p,String s,String t){SAID.add(p.name+": "+s);}void hunterAlarm(Player p,String s){SHOUTS.add(s);}}
 class PhantomCompanionManager{static void partySay(Player p,String s){}}
-class PhantomHunterManager{static final PhantomHunterManager I=new PhantomHunterManager();static PhantomHunterManager getInstance(){return I;}static PhantomTemplate waits;static void runTo(Player p,Location l){p.at=l;}boolean festive(Player p,long now){return !p.isDead()&&!p.busy&&!p.name.equals("Thanatos");}boolean outcastFree(Player p,long now){return !p.isDead();}void adoptOutcast(PhantomTemplate t){waits=t;}void releaseOutcast(PhantomTemplate t){waits=null;PhantomManager.I.despawn(t);}}
+class PhantomSaid{static int did;static void did(Player a,Player b,String s){did++;}}
+class PhantomHunterManager{static final PhantomHunterManager I=new PhantomHunterManager();static PhantomHunterManager getInstance(){return I;}static PhantomTemplate waits;static void runTo(Player p,Location l){p.at=l;}HuntSpotData.HuntSpot spot;HuntSpotData.HuntSpot huntSpot(Player p){return spot;}boolean festive(Player p,long now){return !p.isDead()&&!p.busy&&!p.name.equals("Thanatos");}boolean outcastFree(Player p,long now){return !p.isDead();}void adoptOutcast(PhantomTemplate t){waits=t;}void releaseOutcast(PhantomTemplate t){waits=null;PhantomManager.I.despawn(t);}}
 class PhantomTrial{static final PhantomTrial I=new PhantomTrial();static PhantomTrial getInstance(){return I;}void load(PhantomOutcastModel.World w){}boolean gone(){return false;}boolean calm(){return false;}boolean guards(){return false;}boolean keeps(Player p){return true;}boolean hit(Player a,Player b){return false;}void killed(Player p){}boolean plays(Player p){return false;}boolean struck(Player a,Player b){return false;}boolean heard(Player p,String s,Player to){return false;}PhantomEvents.Drive drive(Player p,long n,boolean c){return PhantomEvents.Drive.NONE;}void control(List<Player> a,List<Player> b,long n){}}
 class PhantomThanatos{static final int MIN_LEVEL=76;static final PhantomThanatos I=new PhantomThanatos();static PhantomThanatos getInstance(){return I;}static boolean enabled,task,soon;void disable(){enabled=false;}void arrive(){soon=true;}static boolean is(Player p){return p.name.equals("Thanatos")&&!PhantomOutcast.child(p);}
  Player get(){return World.ALL.stream().filter(p->is(p)&&!p.isDead()).findFirst().orElse(null);}static void voice(Player me,String e,Player p,String m,int n,Consumer<String> d,Runnable silent){silent.run();}
@@ -70,6 +72,9 @@ class PhantomThanatos{static final int MIN_LEVEL=76;static final PhantomThanatos
   final Player me=PhantomManager.I.getPhantom(template);if(!enabled){if(me!=null)PhantomManager.I.despawn(template);return;}
   if(me==null&&soon){final Player p=new Player("Thanatos",PhantomOutcast.getInstance().level(76));p.karma=9999;World.ALL.add(p);}}}
 """
+
+# Отдельно: у второй части истории споты свои.
+SPOTS = 'class HuntSpotData{static class HuntSpot{final String name="Orc Starting";}}'
 
 CHECK = r"""package org.l2jmobius.gameserver.managers.phantom;
 import java.util.*;import java.util.logging.*;import org.l2jmobius.gameserver.managers.phantom.PhantomOutcastModel.*;
@@ -92,13 +97,48 @@ static void blows(){for(int i=0;i<8;i++)for(Player p:hunters())if(i<p.blows&&p.f
 static void run(int seconds){for(int i=0;i<seconds/2;i++)step();}
 static void child(Act act){o._world.act(act);o.dress();o.save();PhantomHunterManager.waits=o.template();}
 /** Мир на 20-м: друг, обидчик и сцена, где обидчик уже бьёт. */
-static PhantomOutcast.Scene last(Player hero){child(Act.BEGGAR);o._world.friend("Tihon");o._world.chief("Zloy");for(int i=0;i<600;i++){step();if(o._scene!=null&&o._scene.kind==PhantomOutcast.Kind.LAST&&o._scene.hitter!=0)return o._scene;}throw new AssertionError("сцены нет: "+LOG);}
+static PhantomOutcast.Scene last(Player hero){child(Act.BEGGAR);ready();o._world.friend("Tihon");o._world.chief("Zloy");for(int i=0;i<600;i++){step();if(o._scene!=null&&o._scene.kind==PhantomOutcast.Kind.LAST&&o._scene.hitter!=0)return o._scene;}throw new AssertionError("сцены нет: "+LOG);}
 
 /** Самопроверка на мире, который давно идёт: пешки высокие, взрослый Танатос в мире и его задача тикает. */
 static void selftest(){for(int i=0;i<60;i++){final Player p=pawn("Pawn"+i,i%3==0?1.5:i%3==1?0.5:1,20+i);p.combat=i%2==0;p.damage=15;}
  PhantomThanatos.task=PhantomThanatos.enabled=true;final Player old=new Player("Thanatos",80);World.ALL.add(old);
  o.selfTest(hunters().stream().filter(p->p!=old).toList());for(int i=0;i<1800&&o._test!=null;i++)step();
  final String end=LOG.get(LOG.size()-1);assert end.matches(".*SelfTest OUTCAST: done, (\\d+) of \\1 ok.*"):String.join("\n",LOG);assert LOG.stream().noneMatch(x->x.contains("WRONG")):LOG;}
+/** Четыре часа сыграны, травлю видели дважды: за другом уже могут прийти. */
+static void ready(){o._world.row().put("ct",20000);o._world.row().put("cs",2);}
+static int far(Player a){return (int)a.calculateDistance2D(PhantomOutcast.gate());}
+/** Прохожий: подошёл, рассказал, позвал; злые ждут у ворот, пока живой не придёт. */
+static void tale(){people();for(int i=0;i<6;i++)pawn("Mirny"+i,1,6);final Player hero=live("Hero",6);hero.at=new Location(50000,50000,0);child(Act.BEGGAR);o._nextBeg=Long.MAX_VALUE;run(20);run(700);assert LOG.stream().noneMatch(x->x.contains("goes to")):"рано: "+LOG;PhantomChat.SAID.clear();
+ for(int i=0;i<900&&o.bond(hero).told()==0;i++)step();assert o.bond(hero).told()==1:o.bond(hero).encode()+LOG;final List<String> said=new ArrayList<>(PhantomChat.SAID);final String who=said.get(0).split(":")[0];assert said.stream().filter(x->x.startsWith(who+":")).count()==5&&said.stream().anyMatch(x->x.startsWith(who)&&x.contains("Глудио"))&&said.stream().anyMatch(x->x.startsWith(who)&&x.contains("Thanatos")):said;
+ assert o.answer(hero,o.online(who),"а кто он?")!=null&&PhantomSaid.did==1:"можно расспросить";
+ run(20);final var s=o._scene;assert s!=null&&s.kind==PhantomOutcast.Kind.BEG&&s.called==hero.id:"у ворот никого: "+LOG;run(240);assert s.called==hero.id&&s.actor(PhantomOutcast.Role.EVIL)==null&&o._scene==s&&o._world.seen()==0:"злые не ждут живого";
+ hero.at=PhantomOutcast.gate();run(100);assert s.called==0&&s.actors.values().stream().anyMatch(a->a.role==PhantomOutcast.Role.EVIL&&a.came)&&o._world.seen()==1:o._world.encode()+" "+LOG;assert o.heard(hero,"отстаньте от него")&&o.bond(hero).stood()==1;run(600);assert o._world.seen()==1:"одна сцена — один раз";assert o.bond(hero).told()==1;}
+/** Его уже травят, когда прохожий рассказывает: обидчики не расходятся, пока живой не дойдёт; все разошлись — придут другие. */
+static void already(){people();pawn("Hudoy",1.5,9);final Player hero=live("Hero",6);hero.at=new Location(50000,50000,0);child(Act.BEGGAR);o._nextBeg=Long.MAX_VALUE;run(20);final Player me=him(),z=o.online("Zloy");scene(me,z,hero);final var s=o._scene;s.actors.get(z.id).said=3;s.until=Clock.now+60000;
+ assert o.invites(hero.id,false,Clock.now)&&s.called==hero.id&&!o.invites(hero.id,true,Clock.now);run(330);assert o._scene==s&&!s.actors.get(z.id).leaving&&o._world.seen()==0:"не дождались";hero.at=PhantomOutcast.gate();run(40);assert s.called==0&&o._world.seen()==1:o._world.encode();
+ o._scene=null;o._world.row().put("cs",0);hero.at=new Location(50000,50000,0);final var empty=new PhantomOutcast.Scene(PhantomOutcast.Kind.BEG,0,PhantomOutcast.gate(),Clock.now+500000);final var self=new PhantomOutcast.Actor(PhantomOutcast.Role.SELF,0);self.came=true;empty.actors.put(me.id,self);o._scene=empty;
+ assert o.invites(hero.id,false,Clock.now);run(20);assert empty.actors.values().stream().anyMatch(a->a.role==PhantomOutcast.Role.EVIL&&a.from==Long.MAX_VALUE):"у ворот пусто";hero.at=PhantomOutcast.gate();run(90);assert o._world.seen()==1;}
+/** Обидчик долго занят: друга не убивают без зова, рассказывают, как только он свободен. «Позвал» помнит сам рассказ. */
+static void patient(){people();for(int i=0;i<4;i++)pawn("Mirny"+i,1,20);final Player hero=live("Hero",20);hero.at=new Location(50000,50000,0);child(Act.BEGGAR);ready();o._nextBeg=Long.MAX_VALUE;o._world.friend("Tihon");o._world.chief("Zloy");final Player z=o.online("Zloy");z.busy=true;run(4000);
+ assert o._scene==null&&o._world.fate()==Friend.WITH&&LOG.stream().noneMatch(x->x.contains("LAST")||x.contains("FRIEND")):LOG;z.busy=false;for(int i=0;i<300&&o._scene==null;i++)step();run(30);assert o._scene!=null&&o._scene.kind==PhantomOutcast.Kind.LAST&&o._scene.called==hero.id&&o.bond(hero).told(Story.FRIEND):LOG;
+ // Главный упал, пока ждали: сцена ждёт его, потом откладывается, и живому расскажут ещё раз.
+ z.busy=true;z.party=new Party();hero.at=PhantomOutcast.gate();run(100);assert o._scene.called==hero.id&&o._world.fate()==Friend.WITH;run(900);assert o._world.fate()==Friend.WITH&&!o.bond(hero).told(Story.FRIEND):o.bond(hero).encode();}
+/** Моб задел рассказчика — он отбивается и договаривает; ушёл на полуслове, но суть сказал — рассказал. */
+static void bitten(){people();for(int i=0;i<3;i++)pawn("Mirny"+i,1,6);final Player hero=live("Hero",6);hero.at=new Location(50000,50000,0);child(Act.BEGGAR);o._nextBeg=Long.MAX_VALUE;run(400);o.bond(hero).play(900000);for(int i=0;i<200&&(o._tales._tale==null||o._tales._tale.stage<1);i++)step();assert o._tales._tale!=null:LOG+" "+o.bond(hero).encode();
+ final Player who=World.getPlayer(o._tales._tale.teller);PhantomDuel.mob=who;who.combat=true;final int stage=o._tales._tale.stage;run(20);assert o._tales._tale!=null&&o._tales._tale.stage==stage&&who.auto:"бросил рассказ";PhantomDuel.mob=null;for(int i=0;i<60&&o._tales._tale!=null&&o._tales._tale.stage<3;i++)step();assert !who.auto;
+ who.party=new Party();run(10);assert o._tales._tale==null&&o.bond(hero).told()==1:o.bond(hero).encode();}
+/** Одному рассказать никак не выходит — другой слышит вовремя, а к первому ходят всё реже. */
+static void two(){people();for(int i=0;i<6;i++)pawn("Mirny"+i,1,6);final Player bad=live("Bad",6),good=live("Good",6);bad.at=new Location(50000,50000,0);good.at=new Location(-50000,50000,0);child(Act.BEGGAR);o._nextBeg=Long.MAX_VALUE;run(400);o.bond(bad).play(900000);int tries=0;
+ for(int i=0;i<5400;i++){final var t=o._tales._tale;if(t!=null&&t.live==bad.id&&t.stage>0){World.getPlayer(t.teller).party=new Party();step();tries++;for(Player p:hunters())if(p.name.startsWith("Mirny"))p.party=null;}else step();}
+ assert o.bond(bad).told()==0&&o.bond(good).told()>=2&&tries>=4&&tries<=9:tries+" "+o.bond(good).encode();}
+/** Позвали, а живой не пришёл: восемь минут подождали и начали без него. */
+static void noshow(){people();for(int i=0;i<6;i++)pawn("Mirny"+i,1,6);final Player hero=live("Hero",6);hero.at=new Location(50000,50000,0);child(Act.BEGGAR);o._nextBeg=Long.MAX_VALUE;run(20);for(int i=0;i<2000&&(o._scene==null||o._scene.called==0);i++)step();final var s=o._scene;assert s!=null&&s.called==hero.id;run(470);assert s.called!=0;run(60);assert s.called==0;run(60);assert s.actors.values().stream().anyMatch(a->a.role==PhantomOutcast.Role.EVIL&&a.came)&&o._world.seen()==0;}
+/** Прохожего увели, живой в лавке, на осаде или он сам рядом — рассказа нет; потом попробует снова. */
+static void quiet(){people();final Player hero=live("Hero",6);hero.at=new Location(50000,50000,0);child(Act.BEGGAR);run(20);o.bond(hero).play(3600000);hero.store=true;run(120);assert o._tales._tale==null;hero.store=false;him().at=new Location(50500,50000,0);o._nextBeg=Long.MAX_VALUE;run(60);assert o._tales._tale==null:"он и так рядом";
+ him().at=new Location(0,0,0);for(int i=0;i<200&&o._tales._tale==null;i++)step();final int id=o._tales._tale.teller;assert o.plays(World.getPlayer(id))&&!World.getPlayer(id).name.equals("Tihon")&&!World.getPlayer(id).name.equals("Zloy")||o._world.friend().isEmpty();World.getPlayer(id).busy=true;World.getPlayer(id).party=new Party();run(20);assert o._tales._tale==null&&o.bond(hero).told()==0;}
+/** Уровень убежал на рейтах x3, а детство идёт своим чередом: и доброе дело, и заступничество успеваешь. */
+static void slow(){people();for(int i=0;i<4;i++)pawn("Mirny"+i,1,30);final Player hero=live("Hero",45);child(Act.BEGGAR);run(3600);assert o._world.act()==Act.BEGGAR&&o._world.time()>3000000:o._world.encode();o._world.row().put("ct",21600);o._world.row().put("cs",3);o._world.fate(Friend.SAVED);o._scene=null;him().at=new Location(0,0,0);PhantomHunterManager.I.spot=new HuntSpotData.HuntSpot();run(60);assert o._world.act()==Act.BITTER&&o._world.time()<100000:o._world.encode();run(900);
+ assert LOG.stream().anyMatch(x->x.contains(" SNAP"))&&PhantomChat.SAID.stream().anyMatch(x->x.contains("Orc Starting, ближе всего Orc Village")):LOG+" "+PhantomChat.SAID;run(1200);assert o._world.act()==Act.BITTER:"озлобленный тоже живёт свои часы";o._world.row().put("ct",14400);run(30);assert o._world.act()==Act.REAPER;}
 static void people(){pawn("Tihon",0.5,18);pawn("Zloy",1.5,19);pawn("Vovan",1,20);}
 static void rescue(){people();final Player hero=live("Hero",20);final var s=last(hero);final Player friend=o.online("Tihon"),z=o.online("Zloy");z.damage=25;while(z.foe==null)step();assert z.foe==friend&&!friend.isDead();
  assert o.heard(hero,"отстаньте от него")&&o.bond(hero).stood()==1;assert o.online("Zloy").foe==null:"бьёт дальше";run(90);
@@ -141,7 +181,7 @@ static void veteran(){people();final Player old=live("Veteran",45),fresh=live("F
 /** Новости о нём, пока растёт, в ленту не идут; о взрослом — как раньше. */
 static void news(){people();assert !PhantomOutcast.named("Thanatos","x");child(Act.BEGGAR);assert PhantomOutcast.named("Thanatos","x")&&PhantomOutcast.named("Vovan","Дуэль: игрок Vovan победил Thanatos (пешка, 12)")&&!PhantomOutcast.named("Vovan","Дуэль")&&!PhantomOutcast.named(null,null);}
 public static void main(String[] a)throws Exception{Logger.getLogger("").setUseParentHandlers(false);for(Handler h:Logger.getLogger("").getHandlers())Logger.getLogger("").removeHandler(h);Logger.getLogger("").addHandler(new Handler(){public void publish(LogRecord r){LOG.add(r.getMessage());}public void flush(){}public void close(){}});
- switch(a[0]){case "selftest"->selftest();case "rescue"->rescue();case "blow"->blow();case "order"->order();case "beating"->beating();case "words"->words();case "after"->after();case "poison"->poison();case "gossip"->gossip();case "first"->first();case "veteran"->veteran();case "news"->news();case "revenge"->revenge();default->throw new AssertionError(a[0]);}}
+ switch(a[0]){case "selftest"->selftest();case "rescue"->rescue();case "blow"->blow();case "order"->order();case "beating"->beating();case "words"->words();case "after"->after();case "poison"->poison();case "gossip"->gossip();case "first"->first();case "veteran"->veteran();case "news"->news();case "revenge"->revenge();case "tale"->tale();case "noshow"->noshow();case "quiet"->quiet();case "slow"->slow();case "already"->already();case "patient"->patient();case "bitten"->bitten();case "two"->two();default->throw new AssertionError(a[0]);}}
 }
 """
 
@@ -157,8 +197,10 @@ class OutcastScenes(unittest.TestCase):
         think = method(read("PhantomThanatos"), "private synchronized void think(")
         guard = re.search(r"if \(\(template == null\)[^\n]*\n\s*\{\s*return;\s*\}", think)[0]
         (root / "PhantomOutcast.java").write_text(code.replace("System.currentTimeMillis()", "Clock.now").replace("private ", ""), encoding="utf-8")
+        tale = "\n".join(x for x in read("PhantomOutcastTale").splitlines() if not x.startswith("import org.") or ".PhantomOutcast" in x)
+        (root / "PhantomOutcastTale.java").write_text(tale.replace("System.currentTimeMillis()", "Clock.now").replace("private ", ""), encoding="utf-8")
         (root / "PhantomOutcastModel.java").write_text(read("PhantomOutcastModel"), encoding="utf-8")
-        (root / "Stubs.java").write_text(STUBS.replace("/*GUARD*/", guard), encoding="utf-8")
+        (root / "Stubs.java").write_text(STUBS.replace("/*GUARD*/", guard).replace("static Object attacker(Player p){return null;}", "static Player mob;static Object attacker(Player p){return p==mob?p:null;}") + SPOTS, encoding="utf-8")
         (root / "Check.java").write_text(CHECK, encoding="utf-8")
         run = subprocess.run([str(JAVA / "javac"), "-encoding", "UTF-8", "-nowarn", "-d", ".", *(f.name for f in root.glob("*.java"))], cwd=root, capture_output=True, timeout=120)
         assert run.returncode == 0, (run.stdout + run.stderr).decode("utf-8", "replace")[-4000:]
@@ -180,6 +222,40 @@ class OutcastScenes(unittest.TestCase):
     def test_fighting_back_is_not_a_rescue(self):
         self.play("revenge")
         self.assertIn("((hunter.enemyId != 0) && !PhantomOutcast.getInstance().doomed(player))", read("PhantomHunterManager"))
+
+    def test_passer_by_tells_and_calls(self):
+        """Прохожий рассказывает живому и зовёт к воротам; злые ждут, пока тот придёт (автор, 2026-12-26: «пока я качался я вообще не знал ничего о нём»)."""
+        self.play("tale")
+        self.play("noshow")
+        self.play("quiet")
+        self.play("already")
+
+    def test_nobody_dies_uninvited(self):
+        self.play("patient")
+
+    def test_tale_survives_the_field(self):
+        self.play("bitten")
+        self.play("two")
+
+    def test_window_hides_his_name(self):
+        """Окно «Разум»: пешки рассказывают о нём другим, но в строках и заметках окна его имени нет."""
+        api = (Path(brain.__file__).parent / "api.py").read_text(encoding="utf-8")
+        view = api[api.index("def mind_view("):api.index("def mind_forget(")]
+        self.assertIn('talk["recent"] = [x for x in talk["recent"] if not any(n in x["text"].lower() for n in names)]', view)
+        told = method(read("PhantomOutcast"), "void told(")
+        self.assertNotIn("name()", told, "имя не уходит в память разговора")
+
+    def test_childhood_goes_by_hours(self):
+        self.play("slow")
+
+    def test_every_word_is_translated(self):
+        tale = read("PhantomOutcastTale")
+        words = re.findall(r'"([^"]+)"', tale[tale.index("// ---------- Слова ----------"):tale.index("private static final class Tale")])
+        speech = read("PhantomSpeech")
+        self.assertGreater(len(words), 40)
+        for line in words:
+            self.assertIn(f'EN.put("{line}", ', speech)
+            self.assertEqual(line.count("%s"), re.search(re.escape(f'EN.put("{line}", ') + r'"([^"]*)"', speech)[1].count("%s"), line)
 
     def test_beating_does_not_kill(self):
         self.play("beating")

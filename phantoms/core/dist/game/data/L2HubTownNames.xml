@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Имена городских фейков для английского мира (L2HubLanguage = en): PhantomTownNames, launcher/l2hub/population.py.
      name — имя в таблице (tools/l2hub_town_fakes.py, NAMES), en — имя в мире. Кого здесь нет, тот и так читается по-английски.
+     У двух постоянных лавок Гирана свой источник характеров L2HubFakePersonas.json (source="l2hub_fpc").
      Имя не должно совпадать ни с одной пешкой таблиц и наборов населения: tests/test_town_names.py. -->
 <list>
+	<fake name="Baryga" en="Huckster" source="l2hub_fpc" />
+	<fake name="Skupshik" en="BulkBuyer" source="l2hub_fpc" />
 	<fake name="Sanyok" en="Sandy" />
 	<fake name="Kolyan" en="Colin" />
 	<fake name="Tolik" en="Tolly" />

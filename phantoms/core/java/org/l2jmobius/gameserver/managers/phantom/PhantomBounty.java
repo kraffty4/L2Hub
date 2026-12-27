@@ -23,6 +23,7 @@ import org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig;
 import org.l2jmobius.gameserver.entity.Location;
 import org.l2jmobius.gameserver.entity.World;
 import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.entity.clan.Clan;
 import org.l2jmobius.gameserver.entity.zone.ZoneId;
 import org.l2jmobius.gameserver.managers.phantom.PhantomBountyModel.Tie;
 import org.l2jmobius.gameserver.managers.phantom.PhantomEscrow.Deal;
@@ -94,8 +95,8 @@ public final class PhantomBounty
 	{
 	}
 
-	/** Просьба внести деньги: из тика и с доски, выполняет рабочий поток. */
-	private record Job(Player payer, int target, String name, long amount)
+	/** Просьба внести деньги: из тика и с доски, выполняет рабочий поток. {@code clan} — не из своего кошелька, а из казны этого клана. */
+	private record Job(Player payer, Clan clan, int target, String name, long amount)
 	{
 	}
 
@@ -330,6 +331,7 @@ public final class PhantomBounty
 			_votes.remove(vote);
 			final Wanted wanted = _wanted.get(vote.killer);
 			final Deal deal = _open.get(vote.killer);
+			treasury(victim, vote.killer, wanted, deal);
 			final PhantomTemplate template = PhantomData.getInstance().getTemplate(victim.getName());
 			// Одна награда — один взнос пешки: добитая дважды не разоряется.
 			if ((wanted == null) || (template == null) || ((deal != null) && deal.payers().contains(vote.victim)))
@@ -346,9 +348,37 @@ public final class PhantomBounty
 				template.isCautious(), template.isReckless(), PhantomHuntersConfig.HUNTER_BOUNTY_SHARE, Rnd.nextDouble(), Rnd.nextDouble());
 			if (amount > 0)
 			{
-				_jobs.add(new Job(victim, vote.killer, wanted.name, amount));
+				_jobs.add(new Job(victim, null, vote.killer, wanted.name, amount));
 				kick();
 			}
+		}
+	}
+
+	/** Клан убитой пешки добавляет из казны, не больше десятой части и один раз за награду ({@code HunterPkOutcry}). */
+	private void treasury(Player victim, int killerId, Wanted wanted, Deal deal)
+	{
+		final Clan clan = victim.getClan();
+		if (!PhantomPkOutcry.enabled() || (wanted == null) || (clan == null) || !PhantomHunterClans.isHunterClan(clan) || PhantomClanFate.closing(clan) || ((deal != null) && deal.payers().contains(clan.getId())))
+		{
+			return;
+		}
+		final Player killer = World.getPlayer(killerId);
+		if ((killer != null) && ((killer.getClanId() == clan.getId()) || ((killer.getAllyId() != 0) && (killer.getAllyId() == clan.getAllyId()))))
+		{
+			return;
+		}
+		for (Job job : _jobs)
+		{
+			if ((job.clan == clan) && (job.target == killerId))
+			{
+				return;
+			}
+		}
+		final long amount = PhantomBountyModel.clanStake(clan.getWarehouse().getAdena(), victim.getLevel(), PhantomClanTemper.share(PhantomClanTemper.of(clan), 50, PhantomClanTemper.Cause.BLOOD), Rnd.nextDouble());
+		if (amount > 0)
+		{
+			_jobs.add(new Job(victim, clan, killerId, wanted.name, amount));
+			kick();
 		}
 	}
 
@@ -381,12 +411,12 @@ public final class PhantomBounty
 		}
 		for (Job job : _jobs)
 		{
-			if (job.payer == player)
+			if ((job.payer == player) && (job.clan == null))
 			{
 				return tr("Прошлый взнос ещё оформляется.");
 			}
 		}
-		_jobs.add(new Job(player, target, wanted.name, amount));
+		_jobs.add(new Job(player, null, target, wanted.name, amount));
 		kick();
 		return null;
 	}
@@ -596,7 +626,8 @@ public final class PhantomBounty
 	{
 		for (Job job = _jobs.poll(); job != null; job = _jobs.poll())
 		{
-			final boolean done = enabled() && PhantomEscrow.hold(job.payer, job.amount, KIND, job.target, job.name, now + (PhantomHuntersConfig.HUNTER_BOUNTY_DAYS * DAY), now);
+			final long until = now + (PhantomHuntersConfig.HUNTER_BOUNTY_DAYS * DAY);
+			final boolean done = enabled() && (job.clan != null ? PhantomEscrow.holdClan(job.clan.getId(), job.clan.getName(), job.amount, KIND, job.target, job.name, until, now) : PhantomEscrow.hold(job.payer, job.amount, KIND, job.target, job.name, until, now));
 			answer(job, done);
 			if (done)
 			{
@@ -616,11 +647,12 @@ public final class PhantomBounty
 			}
 			return;
 		}
-		LOGGER.info(getClass().getSimpleName() + ": " + job.payer.getName() + " puts " + job.amount + " adena on the head of " + job.name + ".");
+		final String payer = job.clan != null ? job.clan.getName() : job.payer.getName();
+		LOGGER.info(getClass().getSimpleName() + ": " + (job.clan != null ? "clan " : "") + payer + " puts " + job.amount + " adena on the head of " + job.name + ".");
 		final Player target = World.getPlayer(job.target);
 		if (!_open.containsKey(job.target))
 		{
-			PhantomNews.post("pk", PhantomSpeech.format("За голову ПК %s назначена награда: начал %s, %s аден", job.name, job.payer.getName(), job.amount), job.payer.getName(), job.payer);
+			PhantomNews.post("pk", PhantomSpeech.format("За голову ПК %s назначена награда: начал %s, %s аден", job.name, payer, job.amount), job.payer.getName(), job.payer);
 			if ((target != null) && !PhantomManager.getInstance().isPhantom(target))
 			{
 				target.sendMessage(tr("За твою голову назначена награда. Пока ты с кармой, её может забрать любой."));
@@ -628,7 +660,7 @@ public final class PhantomBounty
 		}
 		if (pawn)
 		{
-			PhantomChat.getInstance().hunterShout(job.payer, PhantomSpeech.format(STAKE_LINES[Rnd.get(STAKE_LINES.length)], job.name));
+			PhantomChat.getInstance().hunterShout(job.payer, job.clan != null ? PhantomSpeech.format("клан %s добавил на голову %s: %s аден", payer, job.name, job.amount) : PhantomSpeech.format(STAKE_LINES[Rnd.get(STAKE_LINES.length)], job.name));
 		}
 		else
 		{
@@ -702,7 +734,8 @@ public final class PhantomBounty
 			if (!names.isEmpty())
 			{
 				LOGGER.info(getClass().getSimpleName() + ": " + String.join(", ", names) + " go for the head of " + target.getName() + " (" + deal.total() + " adena).");
-				PhantomChat.getInstance().hunterShout(team.get(0), PhantomSpeech.format(POSSE_LINES[Rnd.get(POSSE_LINES.length)], target.getName()));
+				final PhantomPkOutcry.Trace trace = PhantomPkOutcry.getInstance().trace(deal.subject(), now);
+				PhantomChat.getInstance().hunterShout(team.get(0), trace == null ? PhantomSpeech.format(POSSE_LINES[Rnd.get(POSSE_LINES.length)], target.getName()) : PhantomSpeech.format("%s видели у %s, за него платят. мы поехали", target.getName(), PhantomText.spotName(trace.spot())));
 			}
 			return;
 		}
@@ -710,7 +743,7 @@ public final class PhantomBounty
 
 	private static boolean prey(Player target)
 	{
-		if (target.isDead() || (PhantomCompat.karma(target) <= 0) || !counts(target, target) || target.isInsideZone(ZoneId.PEACE) || target.isInvisible() || target.isInOfflineMode())
+		if (target.isDead() || (PhantomCompat.karma(target) <= 0) || !counts(target, target) || target.isInsideZone(ZoneId.PEACE) || target.isInvisible() || PhantomManager.ownerAway(target))
 		{
 			return false;
 		}

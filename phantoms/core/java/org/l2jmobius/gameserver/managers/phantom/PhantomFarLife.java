@@ -159,6 +159,8 @@ final class PhantomFarLife
 	private final Totals _full = new Totals();
 	private final Totals _farTotals = new Totals();
 	private final Ticks _ticks = new Ticks();
+	static volatile java.util.function.Predicate<Player> camera = p -> false;
+	static volatile java.util.function.BooleanSupplier filming = () -> false;
 	private volatile List<Player> _live = List.of();
 	private boolean _started;
 	private volatile int _entered;
@@ -370,7 +372,8 @@ final class PhantomFarLife
 	/** Обычный боец: без слуги и пета (у них свой опыт и корм), без спойла (своя добыча), не верхом. */
 	private static boolean plain(Player player)
 	{
-		return PhantomCompat.farPlain(player) && !player.isDead() && !player.isTeleporting() && !player.isInDuel() && !player.isCursedWeaponEquipped() && !(PhantomHuntersConfig.HUNTER_SPOIL && (player.getKnownSkill(SPOIL) != null));
+		// Красный отмывается настоящим боем: карму снимает опыт за мобов, а вокруг него — охота (раздел 4.246).
+		return (PhantomCompat.karma(player) <= 0) && PhantomCompat.farPlain(player) && !player.isDead() && !player.isTeleporting() && !player.isInDuel() && !player.isCursedWeaponEquipped() && !(PhantomHuntersConfig.HUNTER_SPOIL && (player.getKnownSkill(SPOIL) != null));
 	}
 
 	/** @return почему пора в полный режим, {@code null} — рано */
@@ -518,7 +521,7 @@ final class PhantomFarLife
 			}
 		}
 		_live = live;
-		if (live.isEmpty())
+		if (live.isEmpty() && !filming.getAsBoolean())
 		{
 			return;
 		}
@@ -537,6 +540,10 @@ final class PhantomFarLife
 
 	private boolean live(Player player, int range)
 	{
+		if (camera.test(player))
+		{
+			return true;
+		}
 		for (Player live : _live)
 		{
 			if ((live != player) && (live.calculateDistance2D(player) < range))
@@ -781,11 +788,6 @@ final class PhantomFarLife
 		if ((life.mode != mode) || !life.where.equals(where))
 		{
 			close(life);
-			if ((life.mode == Mode.FAR) && (life.farMs >= farMax()))
-			{
-				life.farMs = 0;
-				life.meter.again();
-			}
 			life.mode = mode;
 			life.where = where;
 			life.place = player.isInParty() ? spot.name + "|party" : spot.name;
@@ -892,6 +894,12 @@ final class PhantomFarLife
 	/** Отрезок в одном режиме кончился. Самопроверка сравнивает упрощённый со следующим за ним полным: на его длину и темп вход уже не влиял. */
 	private void close(Life life)
 	{
+		// Последняя проба может довести счётчик до лимита и при смерти или уходе в город.
+		if ((life.mode == Mode.FAR) && (life.farMs >= farMax()))
+		{
+			life.farMs = 0;
+			life.meter.again();
+		}
 		final Totals window = life.window;
 		life.window = new Totals();
 		if (_test == 0)

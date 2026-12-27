@@ -42,8 +42,13 @@ public final class PhantomPopulation
 	}
 
 	/** Имя, прозвища и тело пешки из набора; пустая строка — как в таблице. */
-	record Entry(String name, String aliases, String like, String female, String startLevel)
+	record Entry(String name, String aliases, String like, String female, String startLevel, String gear)
 	{
+		Entry(String name, String aliases, String like, String female, String startLevel)
+		{
+			this(name, aliases, like, female, startLevel, "");
+		}
+
 		Entry(String name, String aliases)
 		{
 			this(name, aliases, "", "", "");
@@ -96,7 +101,7 @@ public final class PhantomPopulation
 			for (int i = 0; i < rows.getLength(); i++)
 			{
 				final Element row = (Element) rows.item(i);
-				entries.putIfAbsent(row.getAttribute("key"), new Entry(row.getAttribute("name").strip(), row.getAttribute("aliases").strip(), row.getAttribute("like").strip(), row.getAttribute("female").strip(), row.getAttribute("startLevel").strip()));
+				entries.putIfAbsent(row.getAttribute("key"), new Entry(row.getAttribute("name").strip(), row.getAttribute("aliases").strip(), row.getAttribute("like").strip(), row.getAttribute("female").strip(), row.getAttribute("startLevel").strip(), row.getAttribute("gear").strip()));
 			}
 			final NodeList mates = overlay.getDocumentElement().getElementsByTagName("companion");
 			for (int i = 0; i < mates.getLength(); i++)
@@ -192,6 +197,14 @@ public final class PhantomPopulation
 		}
 		for (Entry entry : entries.values())
 		{
+			for (String target : entry.gear().split(";"))
+			{
+				final String[] pair = target.split(":", 2);
+				if ((pair.length == 2) && hunters.containsKey(pair[1]))
+				{
+					donors.computeIfAbsent(pair[1], key -> (Element) hunters.get(key).cloneNode(true));
+				}
+			}
 			if (hunters.containsKey(entry.like()))
 			{
 				donors.computeIfAbsent(entry.like(), key -> (Element) hunters.get(key).cloneNode(true));
@@ -203,7 +216,7 @@ public final class PhantomPopulation
 		{
 			final Element node = hunters.get(row.getKey());
 			final Entry entry = row.getValue();
-			if ((node == null) || (entry.like().isEmpty() && entry.female().isEmpty() && entry.startLevel().isEmpty()))
+			if ((node == null) || (entry.like().isEmpty() && entry.female().isEmpty() && entry.startLevel().isEmpty() && entry.gear().isEmpty()))
 			{
 				continue;
 			}
@@ -229,6 +242,10 @@ public final class PhantomPopulation
 					node.appendChild(children.item(i).cloneNode(true));
 				}
 			}
+			if (!entry.gear().isEmpty())
+			{
+				applyGear(node, entry.gear(), donors);
+			}
 			if (!entry.female().isEmpty() && !entry.female().equals(node.getAttribute("female")))
 			{
 				node.setAttribute("female", entry.female());
@@ -242,6 +259,40 @@ public final class PhantomPopulation
 			changed++;
 		}
 		return changed;
+	}
+
+	/** Подменяем целиком одну цель покупки. Остальные грейды и личные вещи не трогаем. */
+	private static void applyGear(Element node, String goals, Map<String, Element> donors)
+	{
+		for (String target : goals.split(";"))
+		{
+			final String[] pair = target.split(":", 2);
+			final Element donor = pair.length == 2 ? donors.get(pair[1]) : null;
+			if ((donor == null) || !node.getAttribute("classes").equals(donor.getAttribute("classes")))
+			{
+				continue;
+			}
+			final Element source = gear(donor, pair[0]);
+			final Element old = gear(node, pair[0]);
+			if ((old != null) && (source != null) && old.getAttribute("minLevel").equals(source.getAttribute("minLevel")))
+			{
+				node.replaceChild(source.cloneNode(true), old);
+			}
+		}
+	}
+
+	private static Element gear(Element owner, String grade)
+	{
+		final NodeList list = owner.getElementsByTagName("gear");
+		for (int i = 0; i < list.getLength(); i++)
+		{
+			final Element item = (Element) list.item(i);
+			if ((item.getParentNode() == owner) && grade.equals(item.getAttribute("grade")))
+			{
+				return item;
+			}
+		}
+		return null;
 	}
 
 	/**

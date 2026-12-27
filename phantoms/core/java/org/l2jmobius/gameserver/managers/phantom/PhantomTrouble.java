@@ -60,9 +60,9 @@ final class PhantomTrouble
 	}
 
 	/** Стоит на месте, хотя идёт или держит моба в цели. */
-	static void froze(Player player, String spot)
+	static void froze(Player player, String spot, WorldObject target, PhantomTroubleModel.Freeze freeze)
 	{
-		note(Kind.FROZE, player, null, spot, player.getTarget());
+		note(Kind.FROZE, player, null, spot, target, freeze);
 	}
 
 	/** Погиб на своём споте от мобов. */
@@ -72,6 +72,11 @@ final class PhantomTrouble
 	}
 
 	private static void note(Kind kind, Player player, Location to, String spot, WorldObject target)
+	{
+		note(kind, player, to, spot, target, null);
+	}
+
+	private static void note(Kind kind, Player player, Location to, String spot, WorldObject target, PhantomTroubleModel.Freeze freeze)
 	{
 		if (!on() || (player.getInstanceId() != 0))
 		{
@@ -87,7 +92,7 @@ final class PhantomTrouble
 				to.getX(),
 				to.getY(),
 				to.getZ()
-			}, spot, mob, player.isInCombat(), System.currentTimeMillis());
+			}, spot, mob, player.isInCombat(), System.currentTimeMillis(), freeze);
 		}
 	}
 

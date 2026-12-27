@@ -64,7 +64,7 @@ PRIVATE_TABLES = frozenset("""accounts account_data accounts_ipauth account_gsda
     character_premium_items character_revenge_history bot_reported_char_data prime_shop_transactions item_transaction_history posts topic
     clan_notices pledge_applicant pledge_recruit pledge_waiting_list party_matching_history l2hub_bounty_kill l2hub_alts""".split())
 # Что наш модуль создаёт на ходу и чего нет в установщике. Новая таблица l2hub_* — сюда или в PRIVATE_TABLES (следит тест).
-OUR_TABLES = frozenset("""l2hub_population l2hub_x10_wallet l2hub_x10_ledger l2hub_legends l2hub_rumors l2hub_records l2hub_herald l2hub_herald_days
+OUR_TABLES = frozenset("""l2hub_population l2hub_population_body l2hub_x10_wallet l2hub_x10_ledger l2hub_legends l2hub_rumors l2hub_records l2hub_herald l2hub_herald_days
     l2hub_herald_trade l2hub_traditions l2hub_tradition_folk l2hub_pot l2hub_escrow l2hub_escrow_part l2hub_escrow_due l2hub_errand
     l2hub_routes l2hub_route_maps l2hub_craft_order l2hub_craft_part l2hub_craft_due l2hub_caravan l2hub_caravan_lot l2hub_caravan_man l2hub_request l2hub_request_part l2hub_profession_relic_progress""".split())
 ACCOUNT_COLUMN = re.compile(r"account_?name", re.I)
@@ -73,7 +73,7 @@ ACCOUNT_COLUMN = re.compile(r"account_?name", re.I)
 PRIVATE_VARIABLES = ("L2HubRelations", "L2HubGrudges", "L2HubSocial", "L2HubPromise%", "L2HubPact_%", "L2HubMeet_%", "L2HubLearnAdvice%", "L2HubLearnVotes%",
                      "L2HubRecsGiven", "L2HubStoryQuarrels", "L2HubStoryBreaks", "L2HubMentorNo", "L2HubQuarrels", "L2HubRival%", "L2HubPersonHi%",
                      "L2HubClanPlayerTruce%", "L2HubQuestTogether", "L2HubConstaBonds", "L2HubConstaNote%", "L2HubClanTrial%",
-                     "L2HubOutcastBond", "L2HubBiography")
+                     "L2HubOutcastBond", "L2HubBiography", "L2HubPk%", "L2HubBoardNote")
 SAFETY_TITLE = "перед восстановлением"
 
 
@@ -1238,7 +1238,9 @@ def _replace(p: dict, folder: Path, manifest: dict, journal: dict, broken: bool,
     if (after := wipe._counts(db)) != want:
         raise WorldError(f"После подмены в базе не те строки. Прежний мир — в {journal['safety']}.")
     _merge_configs(p, out)
+    wipe.settle_commands(p, db)
     wipe._drop_side(old)
+    wipe.release_guards(p)
     _journal(p["id"]).unlink(missing_ok=True)
     return {"rows": sum(after.values()), "files": len(manifest["files"]) - 1, "replaced": str(stash) if stash.is_dir() else ""}
 

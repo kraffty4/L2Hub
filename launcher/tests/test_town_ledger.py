@@ -24,6 +24,15 @@ MODEL = r"""
 class PhantomTownSchema {static boolean enabled(){return true;}}
 class Check {
     public static void main(String[] args) {
+        // Упали между выдачей предмета и записью дорожки — адена цела и пустого билета нет.
+        for(String failure : List.of("lane","reject","ok")){
+            Player spectator=new Player();
+            DatabaseFactory.reset(failure);
+            Item t=PhantomTownLedger.buy(spectator,new Npc(),4443,1,100,123,7);
+            assert (t!=null)==failure.equals("ok") : failure;
+            assert spectator.cash.n==DatabaseFactory.cash && DatabaseFactory.cash==(t==null?170:70);
+            assert spectator.ticket==t;
+        }
         for(String fault : List.of("connect","debit","credit","stale","reject","noAck","unknown","close","ok")){
             Player p = new Player();
             DatabaseFactory.reset(fault);
@@ -81,9 +90,9 @@ class Check {
 }
 class DatabaseFactory {
     static long cash,gems,balance,stock,ore,oreStock;
-    static int attempts;static boolean flushed;
+    static int attempts;static boolean flushed,lane;
     static String fail;
-    static void reset(String f){cash=170;gems=13;ore=5;attempts=0;fail=f;flushed=false;}
+    static void reset(String f){cash=170;gems=13;ore=5;attempts=0;fail=f;flushed=false;lane=false;}
     interface Call {Object run(String name,Object[] args)throws SQLException;}
     static <T> T proxy(Class<T> cl,Call c){
         return cl.cast(Proxy.newProxyInstance(cl.getClassLoader(),new Class<?>[]{cl},
@@ -119,6 +128,15 @@ class DatabaseFactory {
                 default->null;
             });
             if(m.equals("executeUpdate")){
+                if(sql.startsWith("INSERT INTO items")){
+                    assert v.get(1)==42 && v.get(2)==4453 && v.get(3)==4443 && v.get(4)==1;
+                    return 1;
+                }
+                if(sql.startsWith("UPDATE items SET enchant_level")){
+                    assert v.equals(Map.of(1,123L,2,7L,3,1L,4,4453L,5,42L));
+                    if(fail.equals("lane"))throw new SQLException();
+                    lane=true;return 1;
+                }
                 if(sql.startsWith("DELETE FROM item_"))return 0;
                 boolean delete=sql.startsWith("DELETE FROM items");
                 int i=delete?1:2;
@@ -147,7 +165,8 @@ class Player {
     Item getItemByItemId(int id){return id==57?cash:id==1867?ore:gems;}
     Item getAdenaInstance(){return cash;}
     Item getItemByObjectId(int id){return getItemByItemId(id-10);}
-    Item addItem(ItemProcessType t,Item it,Player p,Object ref){throw new AssertionError();}
+    Item ticket;
+    Item addItem(ItemProcessType t,Item it,Player p,Object ref){assert it.id==4443 && DatabaseFactory.cash==70;return ticket=it;}
     boolean destroyItem(ItemProcessType t,Item it,Player p,boolean b){it.n=0;return true;}
     boolean destroyItem(ItemProcessType t,Item it,int n,Npc npc,boolean b){throw new AssertionError();}
     boolean destroyItem(ItemProcessType t,Item it,long n,Player p,boolean b){throw new AssertionError();}
@@ -160,20 +179,29 @@ class Item {
     boolean worn;boolean isStackable(){return true;} boolean isEquipped(){return worn;}boolean isAugmented(){return false;}int getLocationSlot(){return 0;}
     boolean setAugmentation(Augmentation b){throw new AssertionError();}
     void updateDatabase(boolean force){assert force;}
-    static Item restoreFromDb(int owner,ResultSet rs){throw new AssertionError();}
+    static Item restoreFromDb(int owner,ResultSet rs){assert DatabaseFactory.lane;return new Item(4443,1);}
 }
 class PhantomSaveTogether {static void items(Player p){p.getInventory().updateDatabase();}}
 class PhantomCompat {
     static boolean reduceAdena(Player p,ItemProcessType t,long amount,Object ref,boolean b){
         assert DatabaseFactory.cash==p.cash.n-amount;
+        assert DatabaseFactoryWait.own:"повтор сделки в сумке без своего срока";
         p.cash.n-=amount;return true;
     }
     static Item addItem(Player p,ItemProcessType t,int id,long amount,Object ref){
+        assert DatabaseFactoryWait.own:"повтор сделки в сумке без своего срока";
         Item it=p.getItemByItemId(id);it.n+=amount;return it;
     }
 }
 enum ItemProcessType {BUY,SELL,FEE,REWARD,TRANSFER}
-class DatabaseFactoryWait implements AutoCloseable {DatabaseFactoryWait(){} DatabaseFactoryWait(boolean fresh){} public void close(){}}
+// own: срок открыт заново, а не унаследован от похода по городу, где его мог съесть поиск дороги.
+class DatabaseFactoryWait implements AutoCloseable {
+    static boolean own;
+    final boolean was=own;
+    DatabaseFactoryWait(){}
+    DatabaseFactoryWait(boolean fresh){own=fresh;}
+    public void close(){own=was;}
+}
 class PhantomStoreSafety implements AutoCloseable {
     public void close(){}
     static PhantomStoreSafety reserve(Player a,Player b){return new PhantomStoreSafety();}
@@ -191,15 +219,15 @@ class PhantomTownStop {
 class Npc {}
 class Inventory {static long MAX_ADENA=1000;}
 class InventoryUpdate {void addNewItem(Item i){}void addModifiedItem(Item i){}}
-class World {static void addObject(Item i){throw new AssertionError();}}
+class World {static void addObject(Item i){assert i.id==4443;}}
 class Augmentation {int getAugmentationId(){return 1;}void applyBonus(Player p){}}
 class IdManager {
-    static IdManager getInstance(){throw new AssertionError();}
-    int getNextId(){return 0;}void releaseId(int id){}
+    static IdManager getInstance(){return new IdManager();}
+    int getNextId(){return 4453;}void releaseId(int id){}
 }
 class ItemData {
-    static ItemData getInstance(){return new ItemData();}ItemData getTemplate(int id){return this;}
-    boolean isStackable(){return true;}int getDefaultEnchantLevel(){return 0;}
+    int id;static ItemData getInstance(){return new ItemData();}ItemData getTemplate(int id){this.id=id;return this;}
+    boolean isStackable(){return id!=4443;}int getDefaultEnchantLevel(){return 0;}
     int getDuration(){return -1;}int getTime(){return -1;}
 }
 """

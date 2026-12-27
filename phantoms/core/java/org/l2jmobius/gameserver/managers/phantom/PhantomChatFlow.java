@@ -421,14 +421,16 @@ public final class PhantomChatFlow
 
 	private Line lfp(List<Player> hunters, long now)
 	{
+		final PhantomHunterManager manager = PhantomHunterManager.getInstance();
 		for (Player hunter : hunters)
 		{
-			if (hunter.isInParty() || hunter.isInStoreMode())
+			// Кричит только тот, кто на инвайт согласится (PhantomCompanionManager.onInvited): не из города, не красный, без встречи и других дел.
+			if (hunter.isInParty() || hunter.isInStoreMode() || !manager.isHunting(hunter) || PhantomHunterManager.leavesSoon(hunter, now) || PhantomSiege.getInstance().inBattle(hunter))
 			{
 				continue;
 			}
 
-			final String role = PhantomHunterManager.getInstance().lfpShout(hunter, now);
+			final String role = manager.lfpShout(hunter, now);
 			if (role != null)
 			{
 				final String bank = PhantomChatBank.getInstance().lfp(hunter, role);

@@ -275,6 +275,11 @@ public final class PhantomRaid
 		LOOT
 	}
 
+	/** Один итог для обоих рейдов. Нулевой id означает, что ни один не нанёс урона. */
+	private record RaceResult(int leaderId, double damage)
+	{
+	}
+
 	private static final class Raid
 	{
 		/** Лидер: лёг на эпике — ведёт следующий ({@link #handOver}). */
@@ -324,6 +329,7 @@ public final class PhantomRaid
 		boolean rivalTried;
 		/** Сколько рейд нанёс боссу сам, без добавки {@code HunterRaidDamage}: кто больше, у того босс. */
 		volatile double damageDone;
+		RaceResult race;
 		long lastReport;
 		/** На боссе на время боя: удары охотников рейда добираются до {@code HunterRaidDamage}. */
 		ConsumerEventListener damage;
@@ -1367,6 +1373,12 @@ public final class PhantomRaid
 						dismiss(raid, player, "Thanatos is gone", "Танатос ушёл, расходимся");
 						return Drive.DONE;
 					}
+					// Босса могли убить за время сбора, даже когда проверка допуска выключена.
+					if (raid.boss.isAlikeDead() || !raid.boss.isSpawned())
+					{
+						dismiss(raid, player, "the boss is gone before the fight", PhantomSpeech.line("расходимся"));
+						return Drive.DONE;
+					}
 					// Эпик: живой пришёл к сбору — бой через минуту; не зовут давно — позвать снова.
 					if (raid.epic)
 					{
@@ -1458,6 +1470,11 @@ public final class PhantomRaid
 							dismiss(raid, player, "Thanatos left the world", "Танатос исчез... расходимся");
 							return Drive.DONE;
 						}
+						if (!raid.boss.isDead() && !(raid.superChampion && !SuperChampion.isSuper(raid.boss)))
+						{
+							dismiss(raid, player, "the boss left the world", PhantomSpeech.line("расходимся"));
+							return Drive.DONE;
+						}
 						if (lostTheRace(raid, player))
 						{
 							return Drive.DONE;
@@ -1466,16 +1483,14 @@ public final class PhantomRaid
 						raid.stageUntil = now + LOOT_TIME;
 						LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + "'s raid killed " + raid.bossName + " in " + ((now - raid.started) / 1000) + " s; " + participants(raid) + ".");
 						// Кланы охотников (раздел 4.41): босс убит, а не исчез — репутация клану живого игрока рейда и кланам охотников рейда.
-						if (raid.boss.isDead() || (raid.superChampion && !SuperChampion.isSuper(raid.boss)))
+						final List<Integer> hunters = new ArrayList<>(raid.members);
+						hunters.add(raid.leaderId);
+						final List<Integer> players = raid.players.stream().filter(id -> inPartyOf(World.getPlayer(id), player)).toList();
+						PhantomClans.getInstance().raidKilled(raid.boss, raid.bossName, raid.bossLevel, raid.epic, raid.superChampion, hunters, players);
+						PhantomGestures.getInstance().onRaidKilled(hunters);
+						if (!raid.superChampion)
 						{
-							final List<Integer> hunters = new ArrayList<>(raid.members);
-							hunters.add(raid.leaderId);
-							PhantomClans.getInstance().raidKilled(raid.boss, raid.bossName, raid.bossLevel, raid.epic, raid.superChampion, hunters, new ArrayList<>(raid.players));
-							PhantomGestures.getInstance().onRaidKilled(hunters);
-							if (!raid.superChampion)
-							{
-								PhantomBiography.getInstance().raid(hunters, List.copyOf(raid.players), raid.bossName, raid.epic);
-							}
+							PhantomBiography.getInstance().raid(hunters, players, raid.bossName, raid.epic);
 						}
 						final List<String> names = names(raid);
 						shout(player, String.format(PhantomSpeech.line(WIN_SHOUTS[Rnd.get(WIN_SHOUTS.length)]), raid.bossName, names.size() > 1 ? String.join(", ", names.subList(1, names.size())) : PhantomSpeech.line("всем")));
@@ -2071,7 +2086,8 @@ public final class PhantomRaid
 	private static void onBossDamaged(Raid raid, OnCreatureDamageReceived event)
 	{
 		final Creature attacker = event.getAttacker();
-		if ((attacker == null) || !attacker.isPlayer() || event.isDamageOverTime() || (event.getDamage() <= 0) || raid.boss.isAlikeDead())
+		final double damage = event.getDamage();
+		if ((attacker == null) || !attacker.isPlayer() || event.isDamageOverTime() || (damage <= 0))
 		{
 			return;
 		}
@@ -2080,10 +2096,18 @@ public final class PhantomRaid
 		{
 			return;
 		}
-		raid.damageDone += event.getDamage();
-		if (PhantomHuntersConfig.HUNTER_RAID_DAMAGE > 1)
+		// Уведомления приходят из разных потоков, в том числе уже после смертельного удара.
+		synchronized (Raid.class)
 		{
-			raid.boss.reduceCurrentHp(event.getDamage() * (PhantomHuntersConfig.HUNTER_RAID_DAMAGE - 1), attacker, null);
+			if (raid.race != null)
+			{
+				return;
+			}
+			raid.damageDone += damage;
+		}
+		if ((PhantomHuntersConfig.HUNTER_RAID_DAMAGE > 1) && !raid.boss.isAlikeDead())
+		{
+			raid.boss.reduceCurrentHp(damage * (PhantomHuntersConfig.HUNTER_RAID_DAMAGE - 1), attacker, null);
 		}
 	}
 
@@ -2811,12 +2835,35 @@ public final class PhantomRaid
 	 */
 	private boolean lostTheRace(Raid raid, Player leader)
 	{
-		final Raid other = raid == _raid ? _rival : _raid;
-		if ((other == null) || (other.stage == Stage.GATHER) || (other.damageDone <= raid.damageDone) || !raid.boss.isDead())
+		if (!raid.boss.isDead())
 		{
 			return false;
 		}
-		final Player winner = World.getPlayer(other.leaderId);
+		// Обе группы получают один и тот же результат, даже если первая уже ушла к следующему тику второй.
+		synchronized (Raid.class)
+		{
+			if (raid.race == null)
+			{
+				if ((_raid == null) || (_rival == null) || (_raid.stage == Stage.GATHER) || (_rival.stage == Stage.GATHER))
+				{
+					return false;
+				}
+				final Raid best = _raid.damageDone >= _rival.damageDone ? _raid : _rival;
+				final RaceResult result = new RaceResult(best.damageDone > 0 ? best.leaderId : 0, best.damageDone);
+				_raid.race = result;
+				_rival.race = result;
+			}
+		}
+		if (raid.race.leaderId() == raid.leaderId)
+		{
+			return false;
+		}
+		if (raid.race.leaderId() == 0)
+		{
+			dismiss(raid, leader, "neither raid damaged the boss", PhantomSpeech.line("расходимся"));
+			return true;
+		}
+		final Player winner = World.getPlayer(raid.race.leaderId());
 		if (winner != null)
 		{
 			PhantomRelations.getInstance().record(leader, winner, PhantomRelations.Kind.CONTESTED);
@@ -2824,7 +2871,7 @@ public final class PhantomRaid
 			PhantomRivals.getInstance().contest(winner, leader, PhantomRivalModel.Contest.RAID);
 			PhantomNews.post("raid_killed", PhantomSpeech.format("Пешки %s отбили РБ %s (%s ур.) у пешек %s", winner.getName(), raid.bossName, raid.bossLevel, leader.getName()), winner.getName(), winner);
 		}
-		dismiss(raid, leader, "lost the race for the boss: " + (int) raid.damageDone + " damage against " + (int) other.damageDone, String.format(PhantomSpeech.line(RIVAL_LOST_SHOUTS[Rnd.get(RIVAL_LOST_SHOUTS.length)]), raid.bossName));
+		dismiss(raid, leader, "lost the race for the boss: " + (int) raid.damageDone + " damage against " + (int) raid.race.damage(), String.format(PhantomSpeech.line(RIVAL_LOST_SHOUTS[Rnd.get(RIVAL_LOST_SHOUTS.length)]), raid.bossName));
 		return true;
 	}
 

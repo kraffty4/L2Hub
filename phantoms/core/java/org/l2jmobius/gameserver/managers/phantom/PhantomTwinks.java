@@ -185,9 +185,8 @@ public final class PhantomTwinks
 	{
 		final long adena = twink.getAdena();
 		final Player owner = World.getPlayer(ownerName);
-		if ((adena > 0) && PhantomManager.getInstance().isPhantom(owner) && PhantomCompat.reduceAdena(twink, ItemProcessType.TRANSFER, adena, null, false))
+		if ((adena > 0) && PhantomManager.getInstance().isPhantom(owner) && PhantomHandover.pass(twink, owner, Inventory.ADENA_ID, adena))
 		{
-			PhantomCompat.addAdena(owner, ItemProcessType.TRANSFER, adena, null, false);
 			_brought.merge(twink.getName(), adena, Long::sum);
 			LOGGER.info(PhantomTwinks.class.getSimpleName() + ": " + twink.getName() + " brings " + adena + " adena to " + owner.getName() + ".");
 		}

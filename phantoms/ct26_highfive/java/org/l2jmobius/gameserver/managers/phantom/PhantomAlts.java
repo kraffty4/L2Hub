@@ -95,6 +95,7 @@ public final class PhantomAlts
 	private static final Map<Integer, Long> LEAVING = new ConcurrentHashMap<>();
 	/** Что было, пока вёл ИИ: хозяин увидит при следующем входе этим героем. */
 	private static final Map<Integer, String> REPORTS = new ConcurrentHashMap<>();
+	private static final Map<Integer, Away> AWAY = new ConcurrentHashMap<>();
 	private static final Map<Integer, Choice> CHOICES = new ConcurrentHashMap<>();
 	private static final AtomicBoolean TICKING = new AtomicBoolean();
 	private static volatile boolean _stopping;
@@ -520,6 +521,7 @@ public final class PhantomAlts
 		try
 		{
 			report = PhantomAltsCommand.report(session, totals(hero));
+			away(session);
 			PhantomAltsDriver.restore(session);
 			session.incoming = null;
 			hero.setClient(client);
@@ -1140,7 +1142,7 @@ public final class PhantomAlts
 		{
 			for (Player member : hero.getParty().getMembers())
 			{
-				if ((member != hero) && (session.company.size() < 12))
+				if ((member != hero) && (session.company.size() < 12) && !PhantomBiography.hidden(member.getName()))
 				{
 					session.company.add(member.getName());
 				}
@@ -1318,6 +1320,27 @@ public final class PhantomAlts
 			REPORTS.clear();
 		}
 		REPORTS.put(session.id, PhantomAltsCommand.report(session, totals(session.hero)));
+		away(session);
+	}
+
+	/** Как герой жил под ИИ: с какого времени и по какое, уровни на входе и выходе, с кем ходил. */
+	record Away(long since, long until, int from, int to, List<String> company)
+	{
+	}
+
+	private static void away(Session session)
+	{
+		if (AWAY.size() > REPORTS_MAX)
+		{
+			AWAY.clear();
+		}
+		AWAY.put(session.id, new Away(session.since, System.currentTimeMillis(), session.before.level(), session.hero.getLevel(), List.copyOf(session.company)));
+	}
+
+	/** @return последняя такая жизнь героя с запуска сервера или {@code null} */
+	static Away lastAway(int id)
+	{
+		return AWAY.get(id);
 	}
 
 	/**

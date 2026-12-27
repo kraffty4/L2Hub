@@ -156,6 +156,12 @@ public final class PhantomOlympiad
 			// Пара подобрана: Mobius уже убрал её из очереди, а режим стадиона ещё не начался — номер матча держит место до телепорта.
 			if (PhantomManager.getInstance().isPhantom(player) && (PhantomCompat.olympiadRegistered(player) || player.isInOlympiadMode() || (player.getOlympiadGameId() >= 0)))
 			{
+				// Начался бой его клана, а пары ещё нет: матч выдернул бы его прямо со стены.
+				if (PhantomSiege.getInstance().inBattle(player) && leaveQueue(player))
+				{
+					LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " leaves the Olympiad queue for the siege of clan " + player.getClan().getName() + ".");
+					continue;
+				}
 				registered++;
 			}
 		}
@@ -209,7 +215,7 @@ public final class PhantomOlympiad
 	/** Может записаться сейчас. */
 	private static boolean ready(Player hunter, long now)
 	{
-		if (!hunter.isNoble() || hunter.isInOlympiadMode() || PhantomCompat.olympiadRegistered(hunter) || PhantomEvents.getInstance().isBusy(hunter) || (PhantomRaid.getInstance().raidOf(hunter) != null))
+		if (!hunter.isNoble() || hunter.isInOlympiadMode() || PhantomCompat.olympiadRegistered(hunter) || PhantomEvents.getInstance().isBusy(hunter) || (PhantomRaid.getInstance().raidOf(hunter) != null) || ((hunter.getClan() != null) && PhantomSiege.soon(hunter.getClan(), now)))
 		{
 			return false;
 		}
@@ -292,6 +298,20 @@ public final class PhantomOlympiad
 			}
 			return true;
 		});
+	}
+
+	/**
+	 * Снять с очереди того, кому пары ещё не подобрали.
+	 * @return в очереди его больше нет; {@code false} — матч уже его
+	 */
+	boolean leaveQueue(Player player)
+	{
+		if (player.isInOlympiadMode() || (player.getOlympiadGameId() >= 0) || !PhantomCompat.olympiadUnregister(player))
+		{
+			return false;
+		}
+		_queued.remove(player.getObjectId());
+		return true;
 	}
 
 	/**

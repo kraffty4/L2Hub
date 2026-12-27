@@ -547,7 +547,7 @@ public final class PhantomConsta
 		}
 		guest.here = false;
 		guest.cover = "";
-		if (player != null)
+		if ((player != null) && inParty(leader, player))
 		{
 			PhantomCompanionManager.partySay(leader, line(THANKS_LINES));
 			PhantomHunterParty.getInstance().pull(player, now);
@@ -626,6 +626,7 @@ public final class PhantomConsta
 			return false;
 		}
 		LOGGER.info(getClass().getSimpleName() + ": " + title(consta) + ": " + leader.getName() + " invites " + player.getName() + " to his seat.");
+		PhantomSaid.invited(leader, player);
 		say(leader, player, "CONSTA_CALL", "сегодня вечер вашей консты, вы уже собрались, и ты только что кинул приглашение в пати игроку " + player.getName() + " — он в ней свой. Скажи ему это одной короткой репликой", CALL_LINES);
 		return true;
 	}

@@ -180,17 +180,32 @@ def record_usage(mode: str, model: str, usage: dict) -> None:
     """Расход токенов по дням и моделям — data/brain/usage.json (для счётчика в лаунчере)."""
     day = datetime.now().strftime("%Y-%m-%d")
     with _usage_lock:
-        try:
-            data = json.loads(USAGE_FILE.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            data = {"days": {}}
-        row = data.setdefault("days", {}).setdefault(day, {}).setdefault(f"{mode}:{model}", {"requests": 0, "in": 0, "out": 0})
-        row["requests"] += 1
-        row["in"] += int(usage.get("prompt_tokens") or 0)
-        row["out"] += int(usage.get("completion_tokens") or 0)
-        tmp = USAGE_FILE.with_suffix(".tmp")
+        # Файл раз в секунду читает окно, а пишет ещё и процесс окна: на Windows замена и чтение тогда отвечают «Отказано в доступе».
+        for delay in (0.05, 0.1, 0.25, None):
+            try:
+                _add_usage(day, f"{mode}:{model}", usage)
+                return
+            except OSError as e:
+                if delay is None or getattr(e, "winerror", None) not in (5, 32, 33):
+                    raise
+                time.sleep(delay)
+
+
+def _add_usage(day: str, name: str, usage: dict) -> None:
+    try:
+        data = json.loads(USAGE_FILE.read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):  # занятый файл — не пустой: иначе весь счёт начался бы с нуля
+        data = {"days": {}}
+    row = data.setdefault("days", {}).setdefault(day, {}).setdefault(name, {"requests": 0, "in": 0, "out": 0})
+    row["requests"] += 1
+    row["in"] += int(usage.get("prompt_tokens") or 0)
+    row["out"] += int(usage.get("completion_tokens") or 0)
+    tmp = USAGE_FILE.with_suffix(f".{os.getpid()}.tmp")
+    try:
         tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
         tmp.replace(USAGE_FILE)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def usage_summary(settings: dict) -> dict:
@@ -200,7 +215,8 @@ def usage_summary(settings: dict) -> dict:
     except (OSError, ValueError):
         days = {}
     today = datetime.now().strftime("%Y-%m-%d")
-    week = sorted(days)[-7:]
+    since = (datetime.now() - timedelta(days=6)).strftime("%Y-%m-%d")
+    week = [d for d in days if d >= since]  # дни без запросов в файл не попадают: семь последних записей — не неделя
 
     def total(keys):
         out = {"requests": 0, "in": 0, "out": 0, "cost": 0.0}
@@ -284,6 +300,7 @@ RATE_PER_MINUTE = 40    # запросов к модели в минуту на 
 LLM_TIMEOUT = 15
 EXT_TIMEOUT = 45        # с: с размышлением модель думает дольше; сервер ждёт решения охотника рядом с игроком дольше
 EXT_MAX_TOKENS = 2000   # размышление и ответ стратега вместе
+SERVER_WAIT, FOCUS_WAIT = 20, 50  # сколько сервер ждёт мозги: умолчание FakePlayerBrainTimeout и PhantomChat.FOCUS_TIMEOUT
 LOCAL_TIMEOUT = 18      # своя модель на ПК бывает медленнее; сервер ждёт мозги 20 с (FakePlayerBrainTimeout)
 
 # Напарники-фантомы (патч 0010): запрос с "kind": "phantom". Сервер сам выполняет понятные приказы; в остальном
@@ -332,6 +349,7 @@ REASON_RU = {"killed": ("убил тебя", "убила тебя"), "attacked":
              # Кланы охотников (раздел 4.50): доля обиды и благодарности соклановца.
              "clan_harm": ("обидел твоего соклановца", "обидела твоего соклановца"),
              "clan_help": ("выручил твоего соклановца", "выручила твоего соклановца"),
+             "friend_killed": ("убил твоего друга", "убила твоего друга"),
              "promise_kept": ("сдержал слово, снова был с тобой в пати", "сдержала слово, снова была с тобой в пати"),
              "promise_broken": ("не позвал в пати, хотя вы договаривались", "не позвала в пати, хотя вы договаривались"),
              # Встреча в назначенный час и заступничество (раздел 4.229).
@@ -345,7 +363,7 @@ REASON_RU = {"killed": ("убил тебя", "убила тебя"), "attacked":
              "reconciled": ("помирился с тобой", "помирилась с тобой"),
              "respected": ("долго и честно соперничал с тобой", "долго и честно соперничала с тобой")}
 REASON_SHORT = {"killed": "убил", "attacked": "нападал", "contested": "отжал моба", "apologized": "извинился", "insulted": "послал", "healed": "хилил", "revived": "реснул", "saved": "спас", "hunted": "качались вместе", "duel_win": "победил на дуэли", "duel_loss": "проиграл дуэль",
-                "clan_harm": "обидел соклановца", "clan_help": "выручил соклановца", "friended": "добавил в друзья", "gifted": "подарил вещь", "buffed": "дал бафф", "sold": "продал, что просили",
+                "friend_killed": "убил друга", "clan_harm": "обидел соклановца", "clan_help": "выручил соклановца", "friended": "добавил в друзья", "gifted": "подарил вещь", "buffed": "дал бафф", "sold": "продал, что просили",
                 "gift_given": "получил подарок", "loot_fight": "забрал дроп", "scammed": "кинул в обмене",
                 "promise_kept": "сдержал слово, снова в пати", "promise_broken": "не позвал в пати по уговору",
                 "meeting_kept": "пришёл на встречу", "meeting_missed": "не пришёл на встречу", "defended": "вступился",
@@ -856,6 +874,11 @@ def big_dream(text: object) -> str:
     return f"Твоя мечта, твоими словами: «{' '.join(text.split())[:400]}» Перескажи по-своему, если спросят или к слову пришлось; других подробностей не придумывай."
 
 
+def secret_dream(secret: object) -> str:
+    """Мечта есть, но собеседник чужой: какая — ядро не говорит, и пешка отшучивается (решение автора 2026-12-23)."""
+    return "У тебя есть мечта, но с собеседником вы почти не знакомы: спросит о ней — отшутись и не выдумывай никакой." if secret is True else ""
+
+
 def biography_fact(text: object) -> str:
     """Биография (§4.243): две-три настоящие вехи из ядра, уже отобранные для этого собеседника."""
     if not isinstance(text, str) or not text.strip():
@@ -1174,6 +1197,37 @@ class Brain:
         with self._db() as db:
             db.execute("INSERT INTO lines (fpc, player, role, channel, text, ts) VALUES (?, ?, ?, ?, ?, ?)", (fpc, player, role, channel, text, time.time()))
 
+    def _server_wait(self, req: dict) -> float:
+        """Сколько секунд сервер ждёт ответ: FakePlayerBrainTimeout, у пешки в фокусе на разговор — до FOCUS_WAIT (PhantomChat.talk). Пробный
+        запрос никто не бросает."""
+        if self._probe(req):
+            return float("inf")
+        try:
+            m = re.search(r"(?mi)^\s*FakePlayerBrainTimeout\s*=\s*(\d+)", (self.config_dir / "FakePlayers.ini").read_text(encoding="utf-8", errors="replace"))
+        except OSError:
+            m = None
+        wait = int(m[1]) if m else SERVER_WAIT
+        talk = req.get("focus") and not req.get("chat") and req.get("channel") not in ("event", "initiative", "banter", "retort_sorry", "retort_rude")
+        return max(wait, FOCUS_WAIT) if talk else wait
+
+    def _catch_up(self, req: dict) -> None:
+        """Слова и дела пешки, о которых мозги не знали: готовую строку («возьмёшь в пати?») сказал сам сервер. Без них на «зачем звала?»
+        модель отвечала «я тебя не звала» (отчёт 2026-12-26). Сервер шлёт их с каждым запросом, пока свежи; повтор узнаётся по времени."""
+        said = req.get("said") or []
+        if not said:
+            return
+        fpc, player = req["fpc"], req.get("player", {}).get("name", "")
+        with self._db() as db:
+            # Забытое из окна не возвращается.
+            wiped = db.execute("SELECT MAX(ts) FROM forgotten WHERE fpc = ? AND player = ?", (fpc, player)).fetchone()[0] or 0
+            for row in said:
+                text, at = str(row.get("text") or "").strip(), float(row.get("at") or 0) / 1000
+                role = "event" if row.get("event") else "fpc"
+                if not text or at <= wiped or db.execute("SELECT 1 FROM lines WHERE fpc = ? AND player = ? AND role = ? AND text = ? AND abs(ts - ?) < 0.5",
+                                                     (fpc, player, role, text, at)).fetchone():
+                    continue
+                db.execute("INSERT INTO lines (fpc, player, role, channel, text, ts) VALUES (?, ?, ?, ?, ?, ?)", (fpc, player, role, "said", text, at))
+
     def _met_before(self, fpc: str, player: str, other: str = "") -> bool:
         with self._db() as db:
             return db.execute("SELECT 1 FROM lines WHERE fpc IN (?, ?) AND player = ? LIMIT 1", (fpc, other or fpc, player)).fetchone() is not None
@@ -1430,7 +1484,10 @@ class Brain:
             when = "только что наступил Новый год" if now.day == 1 else "новогодние праздники"
         else:
             return ""
-        return f"На дворе {now.day} {VOICE_MONTH[now.month - 1]}: {when}. На поздравление отвечай поздравлением, сам вспоминай о празднике изредка. "
+        party = "В 23:45 народ сходится к замку Аден, а кто из друзей не придёт, к тому прибегут сами; вместе считают последние десять секунд, в полночь залп салютов: спросят, где и когда встречаем, так и скажи. " if (now.month, now.day) == (12, 31) else ""
+        if party and (now.hour, now.minute) >= (23, 45):
+            party = "Народ уже собрался встречать: последние десять секунд считают вслух, в полночь залп салютов. "
+        return f"На дворе {now.day} {VOICE_MONTH[now.month - 1]}: {when}. {party}На поздравление отвечай поздравлением, сам вспоминай о празднике изредка. "
 
     def life(self, fpc: str) -> str:
         """Жизнь вне игры по реальным часам ПК: о ней говорят редко и к слову. Уходить из игры словами нельзя: сервер этого не исполнит."""
@@ -1710,6 +1767,12 @@ class Brain:
             slang = slang_words(req)
             if slang:
                 lines.append(slang)
+            deeds = [str(row.get("text") or "") for row in req.get("said") or [] if row.get("event")]
+            if deeds:
+                lines.append(f"Что было недавно, по порядку: {'; '.join(dict.fromkeys(deeds[-3:]))}. Это правда: не отрицай и не путай, кто кого позвал; "
+                             "спросят зачем — объясни в своём характере.")
+            if req.get("waitsInvite"):
+                lines.append(f"Прямо сейчас ты стоишь и ждёшь, что {name} пригласит тебя в пати командой /invite.")
             tags = phantom_tags(req)
             if req.get("order"):
                 lines.append(f"{he} отдал(а) приказ, и ты его уже выполняешь. Служебная пометка игры о том, что вышло: «{req['order']}». "
@@ -1771,7 +1834,7 @@ class Brain:
         if trial:
             lines.append(trial)
         # Мечта — факт о пешке, а не об отношениях: знакомыми её с собеседником не делает.
-        if dream := dream_fact(player.get("herodream")) or big_dream(player.get("dream")):
+        if dream := dream_fact(player.get("herodream")) or big_dream(player.get("dream")) or secret_dream(player.get("dreamSecret")):
             lines.append(dream)
         if story := biography_fact(player.get("bio")):
             lines.append(story)
@@ -2192,7 +2255,10 @@ class Brain:
                 raise RuntimeError(f"модель ответила HTTP {e.code}: {detail}") from e
             except urllib.error.URLError as e:
                 raise RuntimeError(f"модель недоступна ({self.cfg['baseUrl']}): {e.reason}") from e
-            record_usage(self.cfg["mode"], model + (EXT_SUFFIX if think or ext else ""), data.get("usage") or {})
+            try:
+                record_usage(self.cfg["mode"], model + (EXT_SUFFIX if think or ext else ""), data.get("usage") or {})
+            except OSError as e:
+                self._log(f"[usage] расход не записан: {e}")  # ответ уже получен и оплачен
             msg = data["choices"][0]["message"]
             text = msg.get("content") or ""
             if not local:
@@ -2458,6 +2524,7 @@ class Brain:
             return self.reaper_judge(req)
         if event not in REAPER_EVENTS:
             raise RuntimeError(f"Танатос: неизвестное событие {event!r}")
+        arrived = time.monotonic()
         self.stats["requests"] += 1
         with self.locks_guard:
             lock = self.locks.setdefault((fpc, name), threading.Lock())
@@ -2483,7 +2550,7 @@ class Brain:
             if reply and self.cfg["alphabet"] == "translit" and req.get("lang") != "en":
                 reply = translit(reply)
             if reply:
-                if not probe:
+                if not probe and time.monotonic() - arrived < self._server_wait(req):  # как в chat: чего сервер не дождался, того не было
                     self._remember(fpc, name, "fpc", event, reply)
                 self.stats["replies"] += 1
                 self.stats["lastReplyAt"] = datetime.now().strftime("%H:%M:%S")
@@ -2507,18 +2574,28 @@ class Brain:
             # Охотник решает, заговорить ли первым (патч 0025): только память, без модели, вне лимитов и статистики.
             who = second_hero(req)
             return json.dumps(self.acquaintance(req["fpc"], req.get("player", {}).get("name", ""), who["other"] if who.get("tell") == "friend" else ""))
+        arrived, wait = time.monotonic(), self._server_wait(req)
         fpc, player = req["fpc"], req.get("player", {}).get("name", "")
         self.note_heroes(req)
         self.stats["requests"] += 1
         with self.locks_guard:
             lock = self.locks.setdefault((fpc, player), threading.Lock())
         with lock:  # реплики одному игроку — по очереди, чтобы история не перепуталась
+            if time.monotonic() - arrived >= wait:
+                # Срок вышел в очереди: сервер уже сказал заготовку (придёт полем said), ответ модели никто не услышит.
+                if req.get("channel") not in ("overheard", "initiative", "banter"):
+                    self._remember(fpc, player, "event" if req.get("channel") == "event" else "player", req.get("channel", ""), req.get("message", ""))
+                self.stats["silent"] += 1
+                self._log(f"[{req.get('channel')}] {player} -> {fpc}: {req.get('message', '')!r} — сервер не дождался, модель не зову")
+                return ""
             if not self._rate_ok():
                 raise RateLimited("слишком много запросов в минуту")
             started = time.monotonic()
             # Охотник рядом с игроком в расширенном режиме говорит со знанием игры (база), но без размышления: ответ в чате ждать нельзя.
             ext = (req.get("kind") == "phantom" and bool(req.get("phantom", {}).get("hunter")) and req.get("channel") not in KB_SKIP_CHANNELS
                    and self._think(req))
+            if req.get("kind") == "phantom" and not self._probe(req):
+                self._catch_up(req)
             msgs = self.messages(req, ext)
             raw = self.call_llm(msgs, ext=ext)
             # Тег приказа напарника: первый из разрешённых, остальные теги вырезаются.
@@ -2541,10 +2618,12 @@ class Brain:
                 reply = ""
             event = req.get("channel") in ("event", "initiative", "banter")
             probe = self._probe(req)
+            # Сервер бросил ждать и сказал заготовку: этой реплики никто не слышал, в память она не идёт.
+            heard = "" if time.monotonic() - arrived >= wait else reply
             # Подслушанное и своё молчаливое «заговорить первым» без ответа не запоминаются: иначе фантом «уже общался» бы с тем, кому не сказал ни слова.
-            if not probe and (reply or req.get("channel") not in ("overheard", "initiative", "banter")):
+            if not probe and (heard or req.get("channel") not in ("overheard", "initiative", "banter")):
                 self._remember(fpc, player, "event" if event else "player", req.get("channel", ""), req.get("message", ""))
-            if reply:
+            if heard:
                 if not probe:
                     self._remember(fpc, player, "fpc", req.get("channel", ""), reply)
                 self.stats["replies"] += 1
@@ -2554,7 +2633,8 @@ class Brain:
             order = f" приказ: {req['order']}" if req.get("order") else ""
             mood = f" [{req['phantom']['mood']}]" if req.get("phantom", {}).get("mood") else ""
             self._log(f"[{req.get('channel')}{'+' if ext else ''}] {player} -> {fpc}{mood}: {req.get('message', '')!r}{order} => {reply!r}"
-                      f"{' [[' + tag + ']]' if tag else ''}{f' [[PRICE {price}]]' if price else ''} ({time.monotonic() - started:.1f} с)")
+                      f"{' [[' + tag + ']]' if tag else ''}{f' [[PRICE {price}]]' if price else ''} ({time.monotonic() - started:.1f} с)"
+                      f"{' — сервер не дождался' if reply and not heard else ''}")
         if not self._probe(req):
             self.maybe_summarize(fpc, player)
         out = f"{reply} [[{tag}]]".strip() if tag else reply

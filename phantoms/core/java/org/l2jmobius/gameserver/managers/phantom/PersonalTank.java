@@ -76,7 +76,7 @@ final class PersonalTank
 			return false;
 		}
 		final List<Monster> monsters = new ArrayList<>();
-		final List<Threat> threats = threats(tank, monsters);
+		final List<Threat> threats = threats(tank, monsters, false);
 		if (threats.isEmpty())
 		{
 			return false;
@@ -116,9 +116,64 @@ final class PersonalTank
 			return null;
 		}
 		final List<Monster> monsters = new ArrayList<>();
-		final List<Threat> threats = threats(tank, monsters);
+		final List<Threat> threats = threats(tank, monsters, false);
 		final int first = first(threats, GUARD_RANGE);
 		return (first < 0) || (threats.get(first).victim() == Victim.OTHER) ? null : monsters.get(first);
+	}
+
+	/**
+	 * Кого ДД или танку по профессии бить первым: моба, который бьёт лекаря, бафера или мага.
+	 * @return моб или {@code null}
+	 */
+	static Monster professionEnemy(Player phantom)
+	{
+		final PhantomTemplate.Role role = PersonalRoles.of(phantom);
+		if (!phantom.isInParty() || phantom.isInsideZone(ZoneId.PEACE) || ((role != PhantomTemplate.Role.TANK) && (role != PhantomTemplate.Role.DAMAGE) && (phantom.getPlayerClass().getId() != 100)))
+		{
+			return null;
+		}
+		final List<Monster> monsters = new ArrayList<>();
+		final List<Threat> threats = threats(phantom, monsters, true);
+		final int first = first(threats, GUARD_RANGE);
+		return (first < 0) || (threats.get(first).victim() == Victim.OTHER) ? null : monsters.get(first);
+	}
+
+	/**
+	 * Кого обычному ДД снять с лекаря или бафера, когда танка рядом нет. С рейдового босса ради этого не уходят.
+	 * @param owner кто командует: бьёт он босса — помощи нет
+	 * @return ближайший такой моб или {@code null}
+	 */
+	static Monster rescue(Player fighter, Player owner)
+	{
+		if (!fighter.isInParty() || fighter.isInsideZone(ZoneId.PEACE) || (PersonalRoles.of(fighter) != PhantomTemplate.Role.DAMAGE) || ((owner.getTarget() instanceof Monster target) && target.isRaid()))
+		{
+			return null;
+		}
+		for (Player member : fighter.getParty().getMembers())
+		{
+			if ((member != fighter) && !member.isAlikeDead() && (PersonalRoles.of(member) == PhantomTemplate.Role.TANK) && (member.getInstanceId() == fighter.getInstanceId()) && (member.calculateDistance3D(fighter) <= GUARD_RANGE))
+			{
+				return null;
+			}
+		}
+		final List<Monster> monsters = new ArrayList<>();
+		final List<Threat> threats = threats(fighter, monsters, false);
+		Monster nearest = null;
+		double best = Double.MAX_VALUE;
+		for (int i = 0; i < monsters.size(); i++)
+		{
+			if ((threats.get(i).distance() < best) && (PhantomCompat.attackTarget(monsters.get(i)) instanceof Player victim) && support(PersonalRoles.of(victim)))
+			{
+				nearest = monsters.get(i);
+				best = threats.get(i).distance();
+			}
+		}
+		return nearest;
+	}
+
+	static boolean support(PhantomTemplate.Role role)
+	{
+		return (role == PhantomTemplate.Role.HEALER) || (role == PhantomTemplate.Role.BUFFER);
 	}
 
 	/**
@@ -159,7 +214,10 @@ final class PersonalTank
 		return single && (first >= 0) ? Move.SINGLE : Move.NONE;
 	}
 
-	private static List<Threat> threats(Player tank, List<Monster> monsters)
+	/**
+	 * @param profession напарник по профессии: держится лидера пати и отвечает и на того, кто бьёт умениями; обычному моб нужен именно в атаке — уходящих не трогаем
+	 */
+	private static List<Threat> threats(Player tank, List<Monster> monsters, boolean profession)
 	{
 		final List<Threat> threats = new ArrayList<>();
 		final Party party = tank.getParty();
@@ -167,13 +225,19 @@ final class PersonalTank
 		{
 			return threats;
 		}
+		final Player leader = party.getLeader();
+		if (profession && ((leader == null) || (leader.getInstanceId() != tank.getInstanceId()) || (tank.calculateDistance3D(leader) > GUARD_RANGE)))
+		{
+			return threats;
+		}
 		for (Monster monster : World.getVisibleObjectsInRange(tank, Monster.class, GUARD_RANGE))
 		{
-			if (monster.isAlikeDead() || monster.isFakePlayer() || (monster.getInstanceId() != tank.getInstanceId()) || (monster.getAI().getIntention() != Intention.ATTACK))
+			if (monster.isAlikeDead() || monster.isFakePlayer() || (monster.getInstanceId() != tank.getInstanceId()) ||
+				(profession ? !PhantomCompanionManager.fighting(monster) || (leader.calculateDistance3D(monster) > GUARD_RANGE) : monster.getAI().getIntention() != Intention.ATTACK))
 			{
 				continue;
 			}
-			final Creature target = PhantomCompat.attackTarget(monster);
+			final WorldObject target = profession ? PhantomHunterOutfit.victimOf(monster) : PhantomCompat.attackTarget(monster);
 			if (!(target instanceof Player victim) || (victim == tank) || victim.isAlikeDead() || !party.containsPlayer(victim) || !monster.isAutoAttackable(tank) || monster.isInsideZone(ZoneId.PEACE) || !GeoEngine.getInstance().canSeeTarget(tank, monster))
 			{
 				continue;
@@ -231,8 +295,7 @@ final class PersonalTank
 
 	private static Skill usable(Player player, int skillId)
 	{
-		final Skill skill = player.getKnownSkill(skillId);
-		return (skill == null) || player.isSkillDisabled(skill) || (player.getCurrentMp() < (player.getStat().getMpConsume(skill) + player.getStat().getMpInitialConsume(skill))) ? null : skill;
+		return PhantomTactics.usable(player, skillId);
 	}
 
 	private static void note(Player tank, Monster monster, Skill skill, long now)

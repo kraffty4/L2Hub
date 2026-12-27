@@ -276,7 +276,7 @@ except geowork.Busy:
         log = paths.DATA / "logs" / "server-start.log"
         with patch.object(servers, "_start_part", return_value=42) as start, self.assertLogs(geosets.__name__, "WARNING") as warnings:
             self.assertEqual(servers.start_part(self.p, "game"), 42)
-        start.assert_called_once_with(self.p, "game", None)
+        start.assert_called_once_with(self.p, "game", None, None)
         self.assertEqual(len(warnings.output), 1)
         lines = log.read_text("utf-8").splitlines()
         self.assertEqual(len(lines), 1)

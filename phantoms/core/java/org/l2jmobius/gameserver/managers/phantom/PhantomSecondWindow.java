@@ -570,9 +570,9 @@ final class PhantomSecondWindow
 		}
 		MANA.put(open.known.name(), new Left(twin.getCurrentMp(), now));
 		final long ore = twin.getInventory().getInventoryItemCount(SPIRIT_ORE, -1);
-		if ((ore > 0) && (main != null) && twin.destroyItemByItemId(ItemProcessType.TRANSFER, SPIRIT_ORE, (int) ore, main, false))
+		if ((ore > 0) && (main != null))
 		{
-			PhantomCompat.addItem(main, ItemProcessType.TRANSFER, SPIRIT_ORE, ore, twin);
+			PhantomHandover.pass(twin, main, SPIRIT_ORE, ore);
 		}
 	}
 

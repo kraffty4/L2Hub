@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.EnumMap;
 import java.util.Iterator;
 import java.util.List;
@@ -13,9 +14,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
 
+import org.l2jmobius.commons.threads.ThreadPool;
 import org.l2jmobius.gameserver.config.custom.L2HubWorldConfig;
 import org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig;
 import org.l2jmobius.gameserver.data.sql.CharInfoTable;
@@ -201,6 +204,71 @@ final class PhantomLifecycle
 		saveShadow();
 	}
 
+	/**
+	 * Охотников сбросили ({@code PhantomHunterManager.reset}): персонаж новый, прожитое и уход прежнего к нему не относятся.
+	 * @param names имена в нижнем регистре или {@code null} — все
+	 */
+	synchronized void onReset(Collection<String> names)
+	{
+		final Predicate<String> reset = name -> (names == null) || names.stream().anyMatch(name::equalsIgnoreCase);
+		final GlobalVariablesManager variables = GlobalVariablesManager.getInstance();
+		final List<String> changed = new ArrayList<>();
+		for (String variable : variables.getSet().keySet())
+		{
+			if ((variable.startsWith(VARIABLE) && reset.test(variable.substring(VARIABLE.length()))) || ((names == null) && variable.equals(DAY_VARIABLE)))
+			{
+				changed.add(variable);
+			}
+		}
+		if (!changed.isEmpty())
+		{
+			for (String variable : changed)
+			{
+				final Life fresh = names == null ? null : reborn(variable.substring(VARIABLE.length()), PhantomLifecycleModel.decode(variables.getString(variable, "")));
+				if (fresh == null)
+				{
+					variables.remove(variable);
+				}
+				else
+				{
+					variables.set(variable, PhantomLifecycleModel.encode(fresh));
+				}
+			}
+			PhantomGlobals.save(changed.toArray(new String[0]));
+		}
+		loadShadow();
+		for (String name : List.copyOf(_shadow.keySet()))
+		{
+			if (SHADOW_DAY.equals(name) ? names != null : !reset.test(name))
+			{
+				continue;
+			}
+			final Life fresh = (names == null) || SHADOW_DAY.equals(name) ? null : reborn(name, _shadow.get(name));
+			if (fresh == null)
+			{
+				_shadow.remove(name);
+			}
+			else
+			{
+				_shadow.put(name, fresh);
+			}
+			_shadowDirty = true;
+		}
+		saveShadow();
+		_existing.removeIf(reset);
+		_broken.removeIf(reset);
+		if (names == null)
+		{
+			_capped.clear();
+		}
+	}
+
+	/** Новичок нового поколения занимает место ушедшего: без записи он снова лишний и в мир не войдёт. Сброшенный начинает на том же месте. */
+	private static Life reborn(String name, Life life)
+	{
+		return (life != null) && life.newcomer() && life.active() ? PhantomLifecycleModel.create(name, 1, PhantomDayCycle.day(PhantomWorldTime.now()), maxLevel(), true) : null;
+	}
+
 	private void direct(long day, List<String> table, int max, boolean shadow)
 	{
 		// Места — таблица без запаса «следующего поколения» (раздел 4.155): при HuntersMax = 0 все прежние в мире, сверх них никого; запас ждёт ухода насовсем.
@@ -279,6 +347,14 @@ final class PhantomLifecycle
 			journal("JOINED", name, life, 1, shadow);
 		}
 		setDirectedDay(day);
+		if (!shadow)
+		{
+			// Персонаж новичка ложится в базу сразу, общее сохранение — раз в полчаса: без записи о нём он после сбоя не вошёл бы никогда.
+			final List<String> decided = new ArrayList<>(List.of(DAY_VARIABLE));
+			plan.retire().forEach(name -> decided.add(VARIABLE + name));
+			plan.admit().forEach(name -> decided.add(VARIABLE + name));
+			ThreadPool.execute(() -> PhantomGlobals.save(decided.toArray(new String[0])));
+		}
 
 		final StringBuilder sb = new StringBuilder();
 		sb.append("{\"time\":").append(System.currentTimeMillis()).append(",\"event\":\"POPULATION\",\"shadow\":").append(shadow).append(",\"day\":").append(day);
@@ -492,7 +568,7 @@ final class PhantomLifecycle
 	 */
 	void selfTest(Supplier<List<String>> names, Supplier<List<Player>> online)
 	{
-		org.l2jmobius.commons.threads.ThreadPool.execute(() -> runTest(names, online));
+		ThreadPool.execute(() -> runTest(names, online));
 	}
 
 	private void runTest(Supplier<List<String>> names, Supplier<List<Player>> online)

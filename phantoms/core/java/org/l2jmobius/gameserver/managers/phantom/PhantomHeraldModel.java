@@ -24,6 +24,8 @@ import org.l2jmobius.gameserver.managers.phantom.PhantomLegendModel.Rumor;
 final class PhantomHeraldModel
 {
 	static final String COMMAND = "_bbshubpaper";
+	/** Газета на своей вкладке доски (docs/BOARD.md): её страницы верстает {@code PhantomHeraldPaper}, а вёрстка здесь — для прежней доски. */
+	static final String TAB = "_bbspage herald";
 	static final int FRONT = 0;
 	static final int HUNT = 1;
 	static final int CLANS = 2;
@@ -51,7 +53,12 @@ final class PhantomHeraldModel
 	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
 	private static final Pattern CLAN = Pattern.compile("«([^»]{1,45})»|(?:Клан|клан|клана|клану|кланом|Clan|clan) ([A-Za-z0-9]{2,45})");
 
-	record Note(int id, int day, int section, int grade, long at, String body, boolean rumor, int who, String name, int clan, String clanName, int legend)
+	/**
+	 * @param kind вид события, как у летописи; у легенды — {@code legend_siege} и т. п.; пусто — запись старше этого столбца
+	 * @param place ближайший город или замок, как его зовёт сервер
+	 * @param world день мира; 0 — неизвестен
+	 */
+	record Note(int id, int day, int section, int grade, long at, String body, boolean rumor, int who, String name, int clan, String clanName, int legend, String kind, String place, int world)
 	{
 	}
 
@@ -94,7 +101,7 @@ final class PhantomHeraldModel
 			case "epic_killed", "epic_spawned", "epic_raid", "raid_killed", "super_killed" -> HUNT;
 			case "clan", "clan_war", "siege_taken", "siege_end", "siege_start", "siege_register", "sevensigns" -> CLANS;
 			case "pvp_result", "pk", "elpies", "seasonal_start", "seasonal_end", "tradition" -> EVENTS;
-			case "level", "profession", "enchant", "gone", "left", "back", "world_offline", "quarrel", "drop_fight", "scam", "dream" -> PEOPLE;
+			case "level", "profession", "enchant", "gone", "left", "back", "world_offline", "quarrel", "peace", "drop_fight", "scam", "dream" -> PEOPLE;
 			default -> 0;
 		};
 	}
@@ -191,7 +198,7 @@ final class PhantomHeraldModel
 		return "<button value=\"" + title + "\" action=\"bypass " + COMMAND + (args.isEmpty() ? "" : " " + args) + "\" width=" + width + " height=25 back=\"" + back + "\" fore=\"" + fore + "\">";
 	}
 
-	private static String link(String title, String args)
+	static String link(String title, String args)
 	{
 		return "<a action=\"bypass " + COMMAND + " " + args + "\">" + clean(title) + "</a>";
 	}
@@ -313,7 +320,7 @@ final class PhantomHeraldModel
 			{
 				continue;
 			}
-			out.append("<tr><td>").append(switch (role)
+			out.append("<tr><td><font color=\"D2C7B0\">").append(switch (role)
 			{
 				case WINNER -> en ? "Took part: " : "Участники: ";
 				case LOSER -> legend.kind() == PhantomLegendModel.Kind.QUARREL ? (en ? "Against: " : "Против: ") : en ? "Lost: " : "Проиграли: ";
@@ -323,7 +330,7 @@ final class PhantomHeraldModel
 			{
 				out.append(i > 0 ? ", " : "").append(link(side.get(i).name(), "who " + side.get(i).id()));
 			}
-			out.append(side.size() > (NAMES / 2) ? (en ? " and " : " и ещё ") + (side.size() - (NAMES / 2)) + (en ? " more" : "") : "").append("</td></tr>");
+			out.append(side.size() > (NAMES / 2) ? (en ? " and " : " и ещё ") + (side.size() - (NAMES / 2)) + (en ? " more" : "") : "").append("</font></td></tr>");
 		}
 		out.append("<tr><td height=8></td></tr><tr><td><font color=\"CDB67F\">").append(en ? "How they tell it" : "Как рассказывают").append("</font></td></tr>");
 		for (Folk speaker : speakers(legend))
@@ -338,6 +345,12 @@ final class PhantomHeraldModel
 		return out.append("</table>").toString();
 	}
 
+	/** Строка в чат о вышедшем номере. */
+	static String announcement(int number, String head, int about, boolean en)
+	{
+		return en ? "Aden Herald No. " + number + " is out: " + head + "." + (about > 0 ? " Stories about you: " + about + "." : "") + " Alt+B, Homepage tab." : "Вышел «Вестник Адена», № " + number + ": " + head + "." + (about > 0 ? " Заметок о тебе: " + about + "." : "") + " Alt+B, вкладка Homepage.";
+	}
+
 	static String number(long amount)
 	{
 		return String.format(Locale.ROOT, "%,d", amount).replace(',', ' ');
@@ -346,10 +359,10 @@ final class PhantomHeraldModel
 	static void market(StringBuilder out, Market market, boolean partial, boolean en)
 	{
 		out.append("<font color=\"CDB67F\">").append(en ? "Deals " : "Сделки ").append(market.from().equals(market.to()) ? (en ? "on " : "за ") + market.from().format(DAY) : market.from().format(DAY) + " – " + market.to().format(DAY));
-		out.append(partial ? (en ? ", the day is not over" : ", день ещё идёт") : "").append("</font><br><table width=500><tr><td>").append(en ? "Deals: " : "Сделок: ").append(number(market.deals())).append(en ? ", turnover: " : ", оборот: ").append(number(market.adena())).append(en ? " adena" : " адены").append("</td></tr>");
+		out.append(partial ? (en ? ", the day is not over" : ", день ещё идёт") : "").append("</font><br><table width=500><tr><td><font color=\"D2C7B0\">").append(market.deals() == 0 ? (en ? "No deals" : "Сделок ") + (partial ? (en ? " yet." : "пока не было.") : en ? "." : "не было.") : (en ? "Deals: " : "Сделок: ") + number(market.deals()) + (en ? ", turnover: " : ", оборот: ") + number(market.adena()) + (en ? " adena" : " адены")).append("</font></td></tr>");
 		for (Good good : market.goods().subList(0, Math.min(GOODS, market.goods().size())))
 		{
-			out.append("<tr><td><font color=\"D2C7B0\">").append(clean(good.name())).append("</font> · ").append(number(good.units())).append(en ? " pcs · " : " шт. · ").append(number(good.adena())).append(en ? " · average " : " · в среднем ").append(number(good.units() > 0 ? good.adena() / good.units() : 0)).append("</td></tr>");
+			out.append("<tr><td><font color=\"D2C7B0\">").append(clean(good.name())).append(" · ").append(number(good.units())).append(en ? " pcs · " : " шт. · ").append(number(good.adena())).append(en ? " · average " : " · в среднем ").append(number(good.units() > 0 ? good.adena() / good.units() : 0)).append("</font></td></tr>");
 		}
 		out.append("</table><br>");
 	}

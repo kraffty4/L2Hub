@@ -89,7 +89,7 @@ public final class PhantomBiography implements IVoicedCommandHandler
 		return PhantomManager.isSecret(name) || PhantomOutcast.named(name, null) || PhantomTrial.novice(name);
 	}
 
-	private static boolean hiddenText(String text)
+	static boolean hiddenText(String text)
 	{
 		final PhantomTemplate reaper = PhantomData.getInstance().getReaper();
 		return !text.isEmpty() && (PhantomOutcast.named(null, text) || ((reaper != null) && text.contains(reaper.getName())));
@@ -659,9 +659,9 @@ public final class PhantomBiography implements IVoicedCommandHandler
 		{
 			html.append("<font color=\"808080\">").append(tr("Личное расскажет только другу.")).append("</font><br>");
 		}
-		if (PhantomHerald.enabled())
+		if (PhantomCompat.heraldPage())
 		{
-			html.append("<a action=\"bypass ").append(PhantomHeraldModel.COMMAND).append(" who ").append(hunter.getObjectId()).append("\">").append(tr("Что писала газета")).append("</a>");
+			html.append("<a action=\"bypass ").append(PhantomHerald.command()).append(" who ").append(hunter.getObjectId()).append("\">").append(tr("Что писала газета")).append("</a>");
 		}
 		return html.append("</body></html>").toString();
 	}

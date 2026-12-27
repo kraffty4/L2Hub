@@ -1,0 +1,24 @@
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
+@@ -1406,7 +1406,7 @@
+ 			player.sendMessage(tr("Телепорт доски выключен в настройках сервера (CommunityBoard.ini, CommunityEnableTeleports)."));
+ 			return false;
+ 		}
+-		if (player.isJailed() || (player.getInstanceId() != 0))
++		if (player.isJailed() || (player.getInstanceId() != 0) || player.isCombatFlagEquipped()) // с вардом и флагом не выпускает и свиток
+ 		{
+ 			player.sendMessage(tr("Отсюда телепорт не работает."));
+ 			return false;
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java
+@@ -214,7 +214,7 @@
+ 		else if (command.startsWith("_bbsteleport"))
+ 		{
+ 			final String teleBuypass = command.replace("_bbsteleport;", "");
+-			if (player.isJailed() || (player.getInstanceId() != 0)) // L2Hub: как у спотов доски
++			if (player.isJailed() || (player.getInstanceId() != 0) || player.isCombatFlagEquipped()) // L2Hub: как у спотов доски
+ 			{
+ 				return refused(command, player, "Отсюда телепорт не работает.");
+ 			}

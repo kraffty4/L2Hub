@@ -67,6 +67,17 @@ public class Check
 			fresh.load(bad[0], bad[1], 9000);
 			same(0, fresh.size(), "заново");
 		}
+		// Старые строки без снимка и новый снимок в одном файле. При потере цели старый моб не должен оставаться.
+		final PhantomTroubleModel history = new PhantomTroubleModel();
+		history.load(json, "139-abc", 5000);
+		history.add(Kind.FROZE, 1, 42, 100, 0, 0, null, "spot", 123, false, 6000, new PhantomTroubleModel.Freeze("CAST", 640, 750, false));
+		final PhantomTroubleModel loaded = new PhantomTroubleModel();
+		loaded.load(history.toJson(), "139-abc", 7000);
+		same(5, loaded.size(), "сохранён старый свод");
+		same(true, loaded.toJson().contains("\\"intention\\":\\"CAST\\",\\"skillRange\\":640,\\"targetDistance\\":750,\\"visible\\":false"), "снимок застывшего");
+		loaded.add(Kind.FROZE, 1, 42, 100, 0, 0, null, "spot", 0, false, 8000, new PhantomTroubleModel.Freeze("MOVE_TO", -1, -1, null));
+		same(false, loaded.toJson().contains("\\"mob\\":123"), "старый моб");
+		same(true, loaded.toJson().contains("\\"visible\\":null"), "нет цели");
 		// Предел: уходит самое редкое, частое остаётся.
 		for (int i = 0; i < (PhantomTroubleModel.PLACES * 2); i++)
 		{
@@ -125,6 +136,16 @@ class PawnTrouble(unittest.TestCase):
             self.assertNotIn(secret, text)
         self.assertEqual((d["places"][0]["pawns"], len(d["places"][0]["spot"]), d["places"][0]["to"], d["places"][0]["mob"]), (2, 80, [1, 0, 3], 0))
 
+    def test_freeze_snapshot(self):
+        row = {"kind": "FROZE", "count": 1, "intention": "CAST", "skillRange": 640, "targetDistance": 750, "visible": False}
+        clean = pawntrouble._place(row)
+        self.assertEqual({k: clean[k] for k in row}, row)
+        for bad in ("Имя", ["CAST"], "CAST комментарий"):
+            self.assertNotIn("intention", pawntrouble._place(dict(row, intention=bad)))
+        self.assertNotIn("visible", pawntrouble._place(dict(row, kind="STUCK")))
+        bad = pawntrouble._place(dict(row, visible="Имя", skillRange=True, targetDistance=10**30))
+        self.assertEqual((bad["visible"], bad["skillRange"], bad["targetDistance"]), (None, -1, -1))
+
     def test_broken_or_empty(self):
         for text in ("", "{", "[]", '{"places":5}', '{"places":[]}'):
             with self.subTest(text=text):
@@ -174,11 +195,15 @@ class PawnTrouble(unittest.TestCase):
                 {"kind": k, "x": x, "y": 10, "z": 20, "count": n, "fight": 0, "pawns": p, "to": None, "spot": "", "mob": 0, "minLevel": 5, "maxLevel": 6, "first": 1, "last": last} for k, x, n, p in rows]}
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         for i, data in enumerate([world(1, 100, ("STUCK", 5, 3, 2)), world(1, 200, ("STUCK", 5, 4, 2), ("FROZE", 900, 50, 9)), world(2, 100, ("STUCK", 60, 2, 2)), world(3, 100, ("STUCK", 5, 9, 9), geodata="h")]):
+            if i == 1:
+                data["places"][1].update(intention="ATTACK", skillRange=-1, targetDistance=141, visible=False)
             with zipfile.ZipFile(root / f"{i}.zip", "w") as z:
                 z.writestr(f"x1/{pawntrouble.FILE}", json.dumps(data))
         rows = tool.merge(tool.worlds(tool.sources([root])))
         self.assertEqual([(r["kind"], r["geodata"], r["worlds"], r["count"], r["pawns"]) for r in rows if r["work"]], [("STUCK", "g", 2, 6, 4)])
         self.assertEqual(len(rows), 3)
+        freeze, = [r for r in rows if r["kind"] == "FROZE"]
+        self.assertEqual((freeze["intention"], freeze["skillRange"], freeze["targetDistance"], freeze["visible"]), ("ATTACK", -1, 141, False))
 
 
 if __name__ == "__main__":

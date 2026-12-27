@@ -595,7 +595,7 @@ final class X10Hunger
 			final long lasted = (member.outAt > 0 ? member.outAt : System.currentTimeMillis()) - X10FarmEvent.started;
 			final double mobs = rewards ? X10HungerRules.mobs(lasted, L2HubX10Config.HUNGER_MOBS_PER_MINUTE, winner, L2HubX10Config.HUNGER_WINNER_FACTOR) : 0;
 			final String result = (winner ? text("Голодные игры: ты победил! Убийств: ", "Hunger games: you won! Kills: ") : text("Голодные игры окончены. Убийств: ", "Hunger games are over. Kills: ")) + member.score.kills + ". "
-				+ (rewards ? X10EventPay.grant(player, X10EventPayRules.capped(mobs, lasted, L2HubX10Config.EVENT_MOBS_PER_MINUTE), "event:hunger:" + X10FarmEvent.sequence) : text("Бой отменён без награды.", "The fight was cancelled without a reward."));
+				+ (rewards ? X10EventPay.grant(player, X10EventPayRules.capped(mobs, lasted, L2HubX10Config.EVENT_MOBS_PER_MINUTE), X10FarmEvent.source("hunger")) : text("Бой отменён без награды.", "The fight was cancelled without a reward."));
 			player.getVariables().set("L2HubX10HungerResult", result);
 			player.getVariables().storeMe();
 			if (player.isOnline())
@@ -615,7 +615,7 @@ final class X10Hunger
 				X10FarmEvent.recover(player);
 				for (int shot : member.shots)
 				{
-					if (player.getInventory().getItemByItemId(shot) != null)
+					if (StarterKitItems.shot(player, shot) != null)
 					{
 						player.addAutoSoulShot(shot);
 						player.sendPacket(new ExAutoSoulShot(shot, 1));

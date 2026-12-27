@@ -202,7 +202,7 @@ def db_owner() -> int:
 def main() -> int:
     ap = argparse.ArgumentParser(prog="l2hub.cli")
     ap.add_argument("command", choices=["catalog", "state", "check", "start", "stop", "restart", "log", "backups", "backup", "restore", "pack",
-                                           "fetch", "build", "setup", "dbinit", "db-owner", "deploy-configs", "wipe", "gmshop", "geodata", "world-preview", "changes", "worlds"])
+                                           "fetch", "build", "setup", "dbinit", "db-owner", "deploy-configs", "wipe", "gmshop", "geodata", "world-preview", "changes", "worlds", "population-check"])
     ap.add_argument("chronicle", nargs="?")
     ap.add_argument("name", nargs="?", help="файл бэкапа для restore, подкоманда gmshop")
     ap.add_argument("rest", nargs="*", help="слова подкоманды gmshop")
@@ -217,6 +217,21 @@ def main() -> int:
     ap.add_argument("--keep-settings", action="store_true", help="worlds create: с настройками нынешнего мира, а не сборки")
     ap.add_argument("--maps", help="geodata get client: только эти регионы через запятую (проба)")
     args = ap.parse_args()
+    if args.command == "population-check":
+        from . import paths, population
+        if not args.chronicle or not args.name or args.chronicle not in {p.name for p in paths.PHANTOMS.iterdir() if p.is_dir()}:
+            ap.error("population-check <хроника> <путь к JSON набора>")
+        nodes = population.roster(paths.PHANTOMS / args.chronicle / "dist" / "game")
+        if not nodes:
+            ap.error("У хроники нет таблицы охотников")
+        try:
+            pawns = population.load_pack(Path(args.name))["pawns"]
+        except (OSError, ValueError) as exc:
+            ap.error(str(exc))
+        _, problems = population.plan_names(nodes, pawns)
+        bodies, refused = population.plan_bodies(nodes, pawns)
+        print(json.dumps({"bodies": bodies, "problems": problems + refused}, ensure_ascii=False, indent=2))
+        return int(bool(problems or refused))
     if args.command == "db-owner":
         return db_owner()
     if args.command == "worlds":

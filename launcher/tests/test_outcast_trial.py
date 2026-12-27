@@ -129,6 +129,7 @@ class HuntSpotData{static class HuntSpot{final int level;final String name;final
  static final List<HuntSpot> ALL=List.of(new HuntSpot(68,"a",151883,-61598),new HuntSpot(70,"b",142643,-61022),new HuntSpot(70,"c",140568,-58185),new HuntSpot(70,"d",133106,-55248),new HuntSpot(70,"e",132286,-52519),new HuntSpot(67,"f",157010,-49431),new HuntSpot(78,"g",144247,-72055),new HuntSpot(20,"far",0,0));List<HuntSpot> getSpots(){return ALL;}}
 class PhantomFriendDefence{static boolean fair(Player a,Player b){return true;}}class PhantomSupport{static int selfBuff(Player p,boolean a){return 1;}}class PhantomText{static String spotName(String s){return s;}}
 class PhantomHunterOutfit{static int shotId(Player p){return 1467;}static int potionId(Player p){return 1539;}static long price(int i){return 50;}static void setupCompanionCombat(Player p){}static void giveSupplies(Player p){}}
+class PhantomTownStop{static boolean needsReload(Player p){return false;}}
 class PhantomEscrow{interface Work{void write(java.sql.Connection c)throws java.sql.SQLException;}record Deal(long id,int subject){}record Share(int owner,String name,long amount){}interface Split{List<Share> of(java.sql.Connection c,long t);}static final Object DESK=new Object();static final Map<Integer,Long> HELD=new HashMap<>();static final int SHOP=0;static long paid,shop;static boolean crash;
  static boolean supported(){return true;}static boolean ready(){return true;}static void create(){}static boolean hold(Player p,long n,String k,int s,String name,long e,long now){p.adena-=n;HELD.put(s,n);if(crash){crash=false;throw new IllegalStateException("crash");}return true;}static List<Deal> open(String k){return HELD.keySet().stream().map(s->new Deal(s,s)).toList();}
  static long settle(long id,Split s,boolean c,long now,Work also){for(Share x:s.of(null,HELD.remove((int)id))){if(x.owner==SHOP){shop+=x.amount;continue;}paid+=x.amount;World.getPlayer(x.owner).adena+=x.amount;}return 1;}static List<Object> payOut(long now){return List.of();}static void tell(List<Object> l){}static void warn(String s,Exception e){if(!"crash".equals(e.getMessage()))throw new AssertionError(e);}}
@@ -333,7 +334,7 @@ class TrialScenes(unittest.TestCase):
         think = method(read("PhantomThanatos"), "private synchronized void think(")
         guard = re.search(r"if \(\(template == null\)[^\n]*\n\s*\{\s*return;\s*\}", think)[0]
         (root / "Stubs.java").write_text(stubs().replace("/*GUARD*/", guard), encoding="utf-8")
-        for name in ("PhantomOutcast", "PhantomOutcastModel", "PhantomTrial", "PhantomTrialModel"):
+        for name in ("PhantomOutcast", "PhantomOutcastModel", "PhantomOutcastTale", "PhantomTrial", "PhantomTrialModel"):
             (root / f"{name}.java").write_text(java_file(name), encoding="utf-8")
         (root / "Scenes.java").write_text(SCENES, encoding="utf-8")
         (root / "Rules.java").write_text(MODEL, encoding="utf-8")

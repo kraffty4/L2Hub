@@ -215,7 +215,7 @@ final class PhantomMarket
 			for (TradeItem trade : seller.getSellList().getItems())
 			{
 				final Item item = seller.getInventory().getItemByObjectId(trade.getObjectId());
-				if ((item == null) || PhantomMarketDeals.taken(seller, seller.getSellList(), trade.getObjectId(), item.getId(), 1) || ((trade.getPrice() + fare) > there) || ((trade.getPrice() + fare) > priceCeiling(item.getTemplate().getReferencePrice(), phantom, rates)))
+				if ((item == null) || (trade.getPrice() <= 0) || PhantomMarketDeals.taken(seller, seller.getSellList(), trade.getObjectId(), item.getId(), 1) || ((trade.getPrice() + fare) > there) || ((trade.getPrice() + fare) > priceCeiling(item.getTemplate().getReferencePrice(), phantom, rates)))
 				{
 					continue;
 				}

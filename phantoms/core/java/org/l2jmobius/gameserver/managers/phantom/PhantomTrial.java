@@ -2273,9 +2273,15 @@ final class PhantomTrial
 			}
 			return;
 		}
+		// Сделки нет: либо взнос не дошёл, либо расчёт прошёл, а ответ потерялся. Во втором случае соски уже оплачены.
+		final Boolean owed = stored(live, saved -> saved.gift() == Progress.OWED);
+		if (owed == null)
+		{
+			throw new SQLException("the gift is unknown until the database answers");
+		}
 		synchronized (bond)
 		{
-			progress.gift(0);
+			progress.gift(owed ? Progress.OWED : 0);
 		}
 	}
 
@@ -2346,7 +2352,9 @@ final class PhantomTrial
 			mark.run();
 			paid = bond.encode();
 		}
-		final boolean done = transfer.test(con -> write(con, live, paid)) || stored(live, marked);
+		final Boolean known = transfer.test(con -> write(con, live, paid)) ? Boolean.TRUE : stored(live, marked);
+		// Исход неизвестен, сумка ждёт базу: запись, скорее всего, прошла, и снятая отметка отдала бы второй раз. Точный отказ — ничего не менялось, попробуем позже.
+		final boolean done = PhantomTownStop.needsReload(live) || Boolean.TRUE.equals(known);
 		if (!done)
 		{
 			synchronized (bond)
@@ -2369,8 +2377,8 @@ final class PhantomTrial
 		}
 	}
 
-	/** Отказ бывает и после потерянного ответа базы: правду знает только она. */
-	private static boolean stored(Player live, Predicate<Progress> marked)
+	/** Отказ бывает и после потерянного ответа базы: правду знает только она. {@code null} — не ответила. */
+	private static Boolean stored(Player live, Predicate<Progress> marked)
 	{
 		try (Connection con = DatabaseFactory.getConnection();
 			PreparedStatement ps = con.prepareStatement(READ_BOND))
@@ -2384,8 +2392,8 @@ final class PhantomTrial
 		}
 		catch (Exception e)
 		{
-			LOGGER.log(Level.WARNING, PhantomTrial.class.getSimpleName() + ": could not read whether the gift was given; taken as given.", e);
-			return true;
+			LOGGER.log(Level.WARNING, PhantomTrial.class.getSimpleName() + ": could not read whether the gift was given; will ask again.", e);
+			return null;
 		}
 	}
 

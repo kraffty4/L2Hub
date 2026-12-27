@@ -22,6 +22,7 @@ import org.l2jmobius.gameserver.entity.actor.holders.player.BlockList;
 import org.l2jmobius.gameserver.entity.groups.PartyDistributionType;
 import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
 import org.l2jmobius.gameserver.entity.item.instance.Item;
+import org.l2jmobius.gameserver.entity.item.recipe.RecipeList;
 import org.l2jmobius.gameserver.entity.itemcontainer.Inventory;
 import org.l2jmobius.gameserver.entity.zone.ZoneId;
 import org.l2jmobius.gameserver.managers.phantom.PhantomRelations.Kind;
@@ -524,6 +525,11 @@ final class PhantomMoments
 		{
 			return;
 		}
+		// Обмен: событие называет того, кто отдал, а вещь уже у другого. Своё изделие мастера — тоже не дроп.
+		if ((item.getOwnerId() != player.getObjectId()) || crafts(player.getDwarvenRecipeBook(), item) || crafts(player.getCommonRecipeBook(), item))
+		{
+			return;
+		}
 		final long now = System.currentTimeMillis();
 		if (now < _fightNext)
 		{
@@ -592,6 +598,19 @@ final class PhantomMoments
 		_fightNext = now + gap();
 		_fights++;
 		fight(player, complainer, what, item.getTemplate().getReferencePrice(), !living && (test || (Rnd.get(100) < LEAVE_CHANCE)));
+	}
+
+	/** @return вещь делается по рецепту из этой книги */
+	private static boolean crafts(Collection<RecipeList> book, Item item)
+	{
+		for (RecipeList recipe : book)
+		{
+			if (recipe.getItemId() == item.getId())
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private void fight(Player looter, Player complainer, String what, long worth, boolean leaves)
@@ -685,11 +704,10 @@ final class PhantomMoments
 	private boolean scam(Player victim, Player scammer, long now)
 	{
 		final long amount = Math.max(SCAM_MIN, Math.min(SCAM_MAX, ((long) victim.getAdena()) / SCAM_PART));
-		if (!PhantomCompat.reduceAdena(victim, ItemProcessType.TRANSFER, amount, null, false))
+		if (!PhantomHandover.pass(victim, scammer, 57, amount))
 		{
 			return false;
 		}
-		PhantomCompat.addAdena(scammer, ItemProcessType.TRANSFER, amount, null, false);
 		_scamNext = now + Math.max(SCAM_GAP, gap());
 		LOGGER.info(getClass().getSimpleName() + ": " + scammer.getName() + " scams " + victim.getName() + " out of " + amount + " adena.");
 		PhantomRelations.getInstance().record(victim, scammer, Kind.SCAMMED);

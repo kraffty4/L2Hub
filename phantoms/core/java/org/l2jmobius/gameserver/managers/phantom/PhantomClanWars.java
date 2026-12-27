@@ -54,6 +54,8 @@ public final class PhantomClanWars
 	private static final long DECLARE_GAP = 600000;
 	/** Охотники враждующих кланов ищут друг друга рядом не чаще. */
 	private static final long FIGHT_GAP = 60000;
+	/** Одна смерть живого: за это время её увидят все, кто на него нападал, а встать и лечь снова он не успеет. */
+	private static final long SAME_DEATH = 15000;
 	/** «Рядом» — не дальше. */
 	private static final int FIGHT_RANGE = 1500;
 	/** Реплика о войне в клан-чат — не чаще. */
@@ -99,6 +101,8 @@ public final class PhantomClanWars
 		final int initialPlayerClan;
 		final AtomicInteger killsLow = new AtomicInteger();
 		final AtomicInteger killsHigh = new AtomicInteger();
+		/** Когда засчитана смерть живого: нападают на него до трёх охотников, и лёгшим его видит каждый. */
+		final Map<Integer, Long> fallen = new ConcurrentHashMap<>();
 
 		War(Clan a, Clan b, long start, int declarer)
 		{
@@ -298,7 +302,27 @@ public final class PhantomClanWars
 
 	private static void save(War war)
 	{
-		GlobalVariablesManager.getInstance().set(variable(WAR_VARIABLE, war.low, war.high), war.start + ";" + war.declarer + ";" + war.killsLow + ";" + war.killsHigh + ";" + war.initialPlayerClan);
+		final String name = variable(WAR_VARIABLE, war.low, war.high);
+		GlobalVariablesManager.getInstance().set(name, war.start + ";" + war.declarer + ";" + war.killsLow + ";" + war.killsHigh + ";" + war.initialPlayerClan);
+		store(name);
+	}
+
+	/** Сами переменные Mobius пишет раз в полчаса, а войну в базу — сразу: после падения война с кланом игрока осталась бы без присмотра. */
+	private static void store(String... names)
+	{
+		ThreadPool.execute(() -> PhantomGlobals.save(names));
+	}
+
+	/** Клан сейчас исчезнет: снять его войны у остальных. Сам Mobius чистит только базу, и уцелевший до перезапуска числился бы воюющим. */
+	static void forget(Clan clan)
+	{
+		for (Clan other : ClanTable.getInstance().getClans())
+		{
+			if ((other != clan) && (PhantomCompat.atWar(clan, other) || PhantomCompat.warDeclaredBy(clan, other) || PhantomCompat.warDeclaredBy(other, clan)))
+			{
+				PhantomCompat.endWar(clan, other);
+			}
+		}
 	}
 
 	// ---------- Объявление ----------
@@ -661,6 +685,12 @@ public final class PhantomClanWars
 			{
 				return;
 			}
+			final long now = System.currentTimeMillis();
+			if (!PhantomRelations.isHunter(victim) && ((now - war.fallen.getOrDefault(victim.getObjectId(), 0L)) < SAME_DEATH))
+			{
+				return;
+			}
+			war.fallen.put(victim.getObjectId(), now);
 			(winner == war.low ? war.killsLow : war.killsHigh).incrementAndGet();
 			save(war);
 		}
@@ -800,6 +830,7 @@ public final class PhantomClanWars
 		{
 			variables.set(variable(LOST_VARIABLE, war.low, war.high), killsLow < killsHigh ? war.low : war.high);
 		}
+		store(variable(WAR_VARIABLE, war.low, war.high), variable(TRUCE_VARIABLE, war.low, war.high), variable(LOST_VARIABLE, war.low, war.high), PLAYER_TRUCE_VARIABLE + war.playerClan);
 		final String result = killsLow == killsHigh ? PhantomSpeech.format("ничья, %s:%s", killsLow, killsHigh) : PhantomSpeech.format("победил «%s», %s:%s", killsLow > killsHigh ? war.lowName : war.highName, Math.max(killsLow, killsHigh), Math.min(killsLow, killsHigh));
 		LOGGER.info(getClass().getSimpleName() + ": war of " + war.lowName + " and " + war.highName + " is over (" + why + "): " + killsLow + ":" + killsHigh + ".");
 		final String title = war.playerClan == 0 ? PhantomSpeech.format("Война кланов «%s» и «%s»", war.lowName, war.highName) : PhantomSpeech.format("Война клана «%s» с кланом игрока «%s»", war.name(war.enemy(war.playerClan)), war.name(war.playerClan));
@@ -831,6 +862,7 @@ public final class PhantomClanWars
 			return;
 		}
 		GlobalVariablesManager.getInstance().remove(variable(WAR_VARIABLE, war.low, war.high));
+		store(variable(WAR_VARIABLE, war.low, war.high));
 		if ((low != null) && (high != null) && PhantomCompat.atWar(low, high))
 		{
 			PhantomCompat.endWar(low, high);
@@ -909,6 +941,13 @@ public final class PhantomClanWars
 			}
 		}
 		return null;
+	}
+
+	/** @return счёт этой пары «наши:их» или пусто: война не наша, очков в ней не ведут */
+	String score(Clan clan, int enemy)
+	{
+		final War war = _wars.get(key(clan.getId(), enemy));
+		return war == null ? "" : war.kills(clan.getId()) + ":" + war.kills(enemy);
 	}
 
 	// ---------- Общее ----------

@@ -844,7 +844,7 @@ public final class PhantomCraftChain
 			PhantomCraftChainStore.back(deal.id(), order.id(), now);
 			if (full)
 			{
-				report(maker, customer, Outcome.FAILED, 0, 0);
+				report(order, Outcome.FAILED, 0, 0);
 			}
 			LOGGER.info(getClass().getSimpleName() + ": order " + order.id() + " of " + order.name() + " has expired, " + (full ? "the crafter never came" : "materials are missing") + ": everything goes back.");
 			say(customer, tr("Срок заказа вышел. Сырьё и остаток аванса возвращаются."));
@@ -852,18 +852,18 @@ public final class PhantomCraftChain
 		}
 		if ((step == Step.CRAFT) && (recipe != null) && able(maker, recipe))
 		{
-			craft(order, deal, maker, customer, recipe, now);
+			craft(order, deal, maker, recipe, now);
 			return;
 		}
-		if ((step == Step.CRAFT) && (maker != null) && (now >= (Math.max(order.taken(), order.last()) + PhantomCraftChainModel.MAKER_WAIT)))
+		if (order.maker() == 0)
 		{
-			LOGGER.info(getClass().getSimpleName() + ": order " + order.id() + ": " + order.makerName() + " does not come, looking for another crafter.");
-			report(maker, customer, Outcome.FAILED, 0, 0);
 			hire(order, recipe, customer, now);
 		}
-		else if ((order.maker() == 0) || ((maker == null) && (step == Step.CRAFT) && (now >= (Math.max(order.taken(), order.last()) + PhantomCraftChainModel.MAKER_WAIT))))
+		else if ((step == Step.CRAFT) && (now >= (Math.max(order.taken(), order.last()) + PhantomCraftChainModel.MAKER_WAIT)))
 		{
+			LOGGER.info(getClass().getSimpleName() + ": order " + order.id() + ": " + order.makerName() + " does not come, looking for another crafter.");
 			hire(order, recipe, customer, now);
+			report(order, Outcome.FAILED, 0, 0);
 		}
 	}
 
@@ -887,7 +887,7 @@ public final class PhantomCraftChain
 		return PhantomEscrow.present(maker) && skilled(maker, recipe) && !maker.isDead() && !maker.isInCombat() && maker.isInsideZone(ZoneId.PEACE) && (maker.getCurrentMp() >= mp(recipe));
 	}
 
-	private void craft(Order order, Deal deal, Player maker, Player customer, RecipeList recipe, long now) throws SQLException
+	private void craft(Order order, Deal deal, Player maker, RecipeList recipe, long now) throws SQLException
 	{
 		if (!PhantomCraftChainStore.make(deal.id(), order.id(), maker, now))
 		{
@@ -896,15 +896,26 @@ public final class PhantomCraftChain
 		maker.setCurrentMp(Math.max(0, maker.getCurrentMp() - mp(recipe)));
 		final String name = PhantomScarcity.name(order.product());
 		LOGGER.info(getClass().getSimpleName() + ": order " + order.id() + ": " + maker.getName() + " makes " + name + " for " + order.name() + ", fee " + order.fee() + ".");
-		report(maker, customer, now <= order.expires() ? Outcome.DONE : Outcome.LATE, order.fee(), order.fee());
+		report(order, now <= order.expires() ? Outcome.DONE : Outcome.LATE, order.fee(), order.fee());
 		PhantomNews.post("craft", PhantomSpeech.format("Мастер %s сделал на заказ %s для %s", maker.getName(), name, order.name()), maker.getName(), maker);
 	}
 
-	private static void report(Player maker, Player customer, Outcome outcome, long paid, long usual)
+	/** Только после расчёта или смены мастера. Присутствие в игре требуется для выдачи, но не для оценки. */
+	static boolean report(Order order, Outcome outcome, long paid, long usual)
 	{
-		if ((maker != null) && (customer != null))
+		if (!PhantomRepute.enabled() || (order.maker() == 0))
 		{
-			PhantomRepute.report(Kind.CRAFT, maker, customer, outcome, paid, usual);
+			return false;
+		}
+		try
+		{
+			final Map<Integer, String> accounts = PhantomCraftChainStore.accounts(order);
+			return PhantomRepute.ordered(order.maker(), order.makerName(), accounts.get(order.maker()), order.name(), accounts.get(order.customer()), outcome, paid, usual);
+		}
+		catch (SQLException e)
+		{
+			PhantomEscrow.warn("craft reputation", e);
+			return false;
 		}
 	}
 

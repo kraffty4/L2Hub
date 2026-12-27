@@ -310,6 +310,18 @@ REVIEW = {
         until(start+25*60_000L);
         assert with(spare,"Tank")&&rain.party.leader==rain;
 """,
+    "8б: прежняя замена уже в чужой пати": r"""
+        World.drop(rain);PhantomCompat.max=5;
+        until(start+25*60_000L);
+        assert with(spare,"Tank")&&PhantomCompat.availablePartySlots(tank)==0;
+        // Гость уже у другого игрока, последнее место занято до сверки состава на следующем тике.
+        out(spare);snow.party=new Party(snow);snow.party.members.add(spare);spare.party=snow.party;
+        var alt=add(15,"Alt",true,"DAMAGE",41);alt.party=tank.party;tank.party.members.add(alt);
+        World.put(rain);rain.accepts=true;
+        assert consta.come(rain)==PhantomConsta.Come.NO;
+        assert spare.party==snow.party&&snow.party.members.contains(spare):"consta pulled a guest out of somebody else's party";
+        assert with(alt,"Tank")&&PhantomCompat.availablePartySlots(tank)==0;
+""",
     "9: сброс охотников": r"""
         consta.onReset(List.of("heal"));
         assert one().seat("Heal")==null&&one().seat("Tank")!=null&&one().seat("Rain")!=null;
@@ -832,6 +844,7 @@ class PhantomEvents {static PhantomEvents getInstance(){return new PhantomEvents
 class PhantomOlympiad {static PhantomOlympiad getInstance(){return new PhantomOlympiad();}boolean isBusy(Player p){return false;}}
 class PhantomTrade {static PhantomTrade getInstance(){return new PhantomTrade();}boolean holds(Player p){return false;}}
 class PhantomBufferSets {static String classRole(Player p){return "FIGHTER";}}
+class PhantomSaid {static void invited(Player a,Player b){}}
 class PhantomRoles {static boolean buffsNeeded(){return false;}static String buffSeat(Player p){return "";}static String buffSeat(PhantomTemplate t){return "";}}
 class PhantomRelations {static double grudge;static Player foe;static PhantomRelations getInstance(){return new PhantomRelations();}static String hater="Buff";boolean isEnemy(Player a,Player b){return b==foe&&a.name.equals(hater);}boolean isFriend(Player a,Player b){return false;}double grudge(Player h,Player p){return grudge;}}
 class PhantomCompanionManager {static void partySay(Player p,String s){assert !s.isBlank();}}

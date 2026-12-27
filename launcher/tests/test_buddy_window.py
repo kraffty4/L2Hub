@@ -112,7 +112,7 @@ class PersonalSavedParty { static class Store { List<String> get(int id) { retur
     static String button(String label, String bypass, String action, int width) { return PersonalBattleCatalog.button(label, bypass, "squad", action, width); }
 /*SUMMARY*/
 }
-class PhantomCompat { static final String BUTTON_BACK = "L2UI_CT1.Button_DF_Down", BUTTON_FORE = "L2UI_CT1.Button_DF"; static int partyMax() { return 9; } static int availablePartySlots(Player p) { return 0; } static boolean personalPrepareSupported() { return false; } static boolean usesManualCompanionBuffsInPeace() { return false; } }
+class PhantomCompat { static final String BUTTON_BACK = "L2UI_CT1.Button_DF_Down", BUTTON_FORE = "L2UI_CT1.Button_DF"; static int partyMax() { return 9; } static int availablePartySlots(Player p) { return 0; } static boolean personalPrepareSupported() { return false; } static boolean usesManualCompanionBuffsInPeace() { return false; } static boolean accountCompanionPilotEnabled() { return false; } static String accountCompanionMenu(Player p, String bypass) { throw new AssertionError("пилот выключен"); } }
 public class Stub { public static void main(String[] a) throws Exception {
     L2HubWorldConfig.LANGUAGE = a[2];
     for (String line : java.nio.file.Files.readAllLines(java.nio.file.Path.of(a[0]))) { String[] v = line.split("\t", -1); PhantomTemplate t = new PhantomTemplate(); t.name = v[0]; t.role = PhantomTemplate.Role.valueOf(v[1]); t.classes = Arrays.stream(v[2].split(",")).mapToInt(Integer::parseInt).toArray(); t.profile = v[3]; PhantomData.ALL.add(t); }

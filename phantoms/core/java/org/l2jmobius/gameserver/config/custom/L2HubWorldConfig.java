@@ -28,7 +28,8 @@ public class L2HubWorldConfig
 	public static boolean WORLD_DAILY_BONUS;
 	public static int WORLD_DAILY_TELEPORT_FEE;
 	/** Язык текстов L2Hub в игре: {@code ru} или {@code en} (ключ L2HubLanguage — его пишет лаунчер по языку окна). */
-	public static String LANGUAGE;
+	// Шаблоны NPC и скрипты городов обращаются к языку раньше, чем WorldDaily.start загрузит остальные настройки.
+	public static String LANGUAGE = language(new ConfigReader(L2HUB_WORLD_CONFIG_FILE));
 	/** Кланы малого мира ({@code SmallWorldClans}): меньше членов на 6-й уровень клана и выше ({@code SmallWorldClans.apply}). */
 	public static boolean SMALL_WORLD_CLANS;
 	/** Сколько членов нужно клану на 6, 7, 8… уровень ({@code SmallWorldClanMembers}). */
@@ -37,6 +38,11 @@ public class L2HubWorldConfig
 	public static double PLAYER_PATK_SPEED_MULTIPLIER;
 	/** Множитель скорости каста игроков ({@code PlayerMAtkSpeedMultiplier}, 1 — как в Mobius): до потолка MaxMAtkSpeed. */
 	public static double PLAYER_MATK_SPEED_MULTIPLIER;
+
+	private static String language(ConfigReader config)
+	{
+		return "en".equalsIgnoreCase(config.getString("L2HubLanguage", "ru").strip()) ? "en" : "ru";
+	}
 
 	public static void load()
 	{
@@ -53,7 +59,7 @@ public class L2HubWorldConfig
 		WORLD_DAILY_EXP_PERCENT = Math.max(0, Math.min(100, config.getInt("WorldDailyExpPercent", 2)));
 		WORLD_DAILY_BONUS = config.getBoolean("WorldDailyBonus", true);
 		WORLD_DAILY_TELEPORT_FEE = Math.max(0, config.getInt("WorldDailyTeleportFee", 15000));
-		LANGUAGE = "en".equalsIgnoreCase(config.getString("L2HubLanguage", "ru").strip()) ? "en" : "ru";
+		LANGUAGE = language(config);
 		SMALL_WORLD_CLANS = config.getBoolean("SmallWorldClans", true);
 		SMALL_WORLD_CLAN_MEMBERS = numbers(config.getString("SmallWorldClanMembers", SMALL_WORLD_CLAN_MEMBERS_DEFAULT), SMALL_WORLD_CLAN_MEMBERS_DEFAULT);
 		PLAYER_PATK_SPEED_MULTIPLIER = Math.clamp(config.getDouble("PlayerPAtkSpeedMultiplier", 1), 0.5, 3);

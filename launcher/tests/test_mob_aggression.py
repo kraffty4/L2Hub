@@ -57,15 +57,24 @@ def javac_command():
 
 class MobAggressionListTest(unittest.TestCase):
     def test_counts_and_no_duplicates(self):
-        self.assertEqual(Counter(x["basis"] for x in mobs()), {"known": 64, "preview": 442})
+        self.assertEqual(Counter(x["basis"] for x in mobs()), {"known": 90, "preview": 416})
         self.assertEqual([x for x, n in Counter(x["id"] for x in mobs()).items() if n > 1], [])
         self.assertTrue(all(200 <= int(x["range"]) <= 1500 for x in mobs()))
+
+    def test_upper_floors_of_the_tower_always_attack(self):
+        """Решение автора 2026-12-26: 26 видов верхних этажей Башни Дерзости — всегда, и новая таблица их обратно не переведёт."""
+        basis = {int(x["id"]): x["basis"] for x in mobs()}
+        self.assertEqual((len(tool.TOWER), {basis[x] for x in tool.TOWER}), (26, {"known"}))
+        row = {"npc_id": "22580", "name": "x", "range": "450", "new_direct": "True", "old_direct": "True", "evidence": "предварительно"}
+        npc = {"type": "Monster", "name": "x", "level": 89, "aggressive": False, "range": 0}
+        chosen, _ = tool.choose([row, dict(row, npc_id="22000")], {22580: npc, 22000: npc})
+        self.assertEqual([x["basis"] for x in chosen], ["preview", "known"])
 
     def test_texts_name_the_same_counts(self):
         switch = next(x for x in modes.table()["switches"] if x["id"] == "mobaggression")
         for text in (files()[INI], switch["note"]):
-            self.assertIn("442", text)
-            self.assertIn("64", text)
+            self.assertIn("416", text)
+            self.assertIn("90", text)
             self.assertIn("не сверен", text)
 
     def test_every_mob_is_a_passive_monster_of_the_datapack(self):
@@ -266,7 +275,7 @@ public class Check {
         // Настоящий список читается по своей схеме.
         Files.copy(Path.of("data/real.xml"), DATA, StandardCopyOption.REPLACE_EXISTING);
         A.load();
-        report("0 из 64");
+        report("0 из 90");
         preview(true);
         A.load();
         report("0 из 506");

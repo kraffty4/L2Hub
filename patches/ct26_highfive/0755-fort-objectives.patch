@@ -1,0 +1,285 @@
+L2Hub: капитан наёмников и пункт управления. По умолчанию выключены.
+
+diff --git a/java/org/l2jmobius/gameserver/mechanics/siege/FortSiege.java b/java/org/l2jmobius/gameserver/mechanics/siege/FortSiege.java
+--- a/java/org/l2jmobius/gameserver/mechanics/siege/FortSiege.java
++++ b/java/org/l2jmobius/gameserver/mechanics/siege/FortSiege.java
+@@ -239,6 +239,7 @@
+ 	// Fort setting
+ 	protected Collection<Spawn> _commanders = ConcurrentHashMap.newKeySet();
+ 	protected final Fort _fort;
++	private volatile FortObjectives _objectives;
+ 	boolean _isInProgress = false;
+ 	private FortSiegeGuardManager _siegeGuardManager;
+ 	ScheduledFuture<?> _siegeEnd = null;
+@@ -258,7 +259,7 @@
+ 	 * When siege ends.
+ 	 */
+ 	@Override
+-	public void endSiege()
++	public synchronized void endSiege()
+ 	{
+ 		if (!_isInProgress)
+ 		{
+@@ -266,6 +267,11 @@
+ 		}
+ 		
+ 		_isInProgress = false; // Flag so that siege instance can be started.
++		if (_objectives != null)
++		{
++			_objectives.close();
++			_objectives = null;
++		}
+ 		removeFlags(); // Removes all flags. Note: Remove flag before teleporting players.
+ 		unSpawnFlags();
+ 		
+@@ -342,6 +348,10 @@
+ 		_fort.despawnNpcCommanders(); // Despawn NPC commanders
+ 		spawnCommanders(); // Spawn commanders
+ 		_fort.resetDoors(); // Spawn door
++		if (FortSiegeManager.getInstance().useObjectives())
++		{
++			_objectives = FortObjectives.start(this, this::openHeadquarters);
++		}
+ 		spawnSiegeGuard(); // Spawn siege guard
+ 		_fort.setVisibleFlag(false);
+ 		_fort.getZone().setSiegeInstance(this);
+@@ -615,7 +625,7 @@
+ 	 * Commander was killed
+ 	 * @param instance
+ 	 */
+-	public void killedCommander(FortCommander instance)
++	public synchronized void killedCommander(FortCommander instance)
+ 	{
+ 		if (_commanders.isEmpty() || (_fort == null))
+ 		{
+@@ -662,31 +672,17 @@
+ 				}
+ 			}
+ 			
+-			_commanders.remove(spawn);
+-			if (_commanders.isEmpty())
+-			{
+-				// spawn fort flags
+-				spawnFlag(_fort.getResidenceId());
+-				
+-				// cancel door/commanders respawn
+-				if (_siegeRestore != null)
+-				{
+-					_siegeRestore.cancel(true);
+-				}
+-				
+-				// open doors in main building
+-				for (Door door : _fort.getDoors())
+-				{
+-					if (door.isShowHp())
+-					{
+-						continue;
+-					}
+-					
+-					// TODO this also opens control room door at big fort
+-					door.openMe();
+-				}
+-				
+-				_fort.getSiege().announceToPlayer(new SystemMessage(SystemMessageId.ALL_BARRACKS_ARE_OCCUPIED));
++			if (!_commanders.remove(spawn))
++			{
++				return;
++			}
++			if (_objectives != null)
++			{
++				_objectives.progress();
++			}
++			else if (_commanders.isEmpty())
++			{
++				openHeadquarters();
+ 			}
+ 			else
+ 			{
+@@ -1157,6 +1153,43 @@
+ 		}
+ 	}
+ 	
++	public boolean controlRoomTaken()
++	{
++		final FortObjectives game = _objectives;
++		return (game == null) || game.off();
++	}
++
++	public boolean replacesGuard(Spawn spawn)
++	{
++		final FortObjectives game = _objectives;
++		return (game != null) && game.replaces(spawn);
++	}
++
++	private void openHeadquarters()
++	{
++		// spawn fort flags
++		spawnFlag(_fort.getResidenceId());
++		
++		// cancel door/commanders respawn
++		if (_siegeRestore != null)
++		{
++			_siegeRestore.cancel(true);
++		}
++		
++		// open doors in main building
++		for (Door door : _fort.getDoors())
++		{
++			if (door.isShowHp())
++			{
++				continue;
++			}
++			
++			door.openMe();
++		}
++		
++		_fort.getSiege().announceToPlayer(new SystemMessage(SystemMessageId.ALL_BARRACKS_ARE_OCCUPIED));
++	}
++
+ 	private void spawnFlag(int id)
+ 	{
+ 		for (CombatFlag cf : FortSiegeManager.getInstance().getFlagList(id))
+@@ -1253,8 +1286,12 @@
+ 		return _siegeGuardManager;
+ 	}
+ 	
+-	public void resetSiege()
+-	{
++	public synchronized void resetSiege()
++	{
++		if (_objectives != null)
++		{
++			_objectives.reset();
++		}
+ 		// Reload commanders and repair doors.
+ 		removeCommanders();
+ 		spawnCommanders();
+diff --git a/java/org/l2jmobius/gameserver/managers/FortSiegeManager.java b/java/org/l2jmobius/gameserver/managers/FortSiegeManager.java
+--- a/java/org/l2jmobius/gameserver/managers/FortSiegeManager.java
++++ b/java/org/l2jmobius/gameserver/managers/FortSiegeManager.java
+@@ -59,6 +59,7 @@
+ 	// Fort Siege settings
+ 	private Map<Integer, List<FortSpawnHolder>> _commanderSpawnList;
+ 	private Map<Integer, List<CombatFlag>> _flagList;
++	private boolean _objectives;
+ 	private boolean _justToTerritory = true; // Changeable in fortsiege.properties
+ 	private int _flagMaxCount = 1; // Changeable in fortsiege.properties
+ 	private int _siegeClanMinLevel = 4; // Changeable in fortsiege.properties
+@@ -119,6 +120,11 @@
+ 		character.removeSkill(CommonSkill.BUILD_HEADQUARTERS.getSkill());
+ 	}
+ 	
++	public boolean useObjectives()
++	{
++		return _objectives;
++	}
++
+ 	private void load()
+ 	{
+ 		final Properties siegeSettings = new Properties();
+@@ -133,6 +139,7 @@
+ 		}
+ 		
+ 		// Siege setting
++		_objectives = Boolean.parseBoolean(siegeSettings.getProperty("FortObjectives", "false").trim());
+ 		_justToTerritory = Boolean.parseBoolean(siegeSettings.getProperty("JustToTerritory", "true"));
+ 		_attackerMaxClans = Integer.decode(siegeSettings.getProperty("AttackerMaxClans", "500"));
+ 		_flagMaxCount = Integer.decode(siegeSettings.getProperty("MaxFlags", "1"));
+diff --git a/java/org/l2jmobius/gameserver/managers/FortSiegeGuardManager.java b/java/org/l2jmobius/gameserver/managers/FortSiegeGuardManager.java
+--- a/java/org/l2jmobius/gameserver/managers/FortSiegeGuardManager.java
++++ b/java/org/l2jmobius/gameserver/managers/FortSiegeGuardManager.java
+@@ -58,6 +58,10 @@
+ 			{
+ 				for (Spawn spawnDat : monsterList)
+ 				{
++					if (_fort.getSiege().replacesGuard(spawnDat))
++					{
++						continue;
++					}
+ 					spawnDat.doSpawn(false);
+ 					if (spawnDat.getRespawnDelay() == 0)
+ 					{
+diff --git a/dist/game/config/FortSiege.ini b/dist/game/config/FortSiege.ini
+--- a/dist/game/config/FortSiege.ini
++++ b/dist/game/config/FortSiege.ini
+@@ -11,6 +11,9 @@
+ 
+ # Length of siege before the count down (in minutes).
+ SiegeLength = 60
++
++# L2Hub: капитан наёмников в занятом форте и пункт управления в большом.
++FortObjectives = False
+ 
+ # This defines how long you need to wait until the suspicious merchant will spawn after siege ends (in minutes).
+ # Keep in mind when merchant spawns, the fort can be immediately sieged.
+diff --git a/java/org/l2jmobius/gameserver/network/serverpackets/ExShowFortressMapInfo.java b/java/org/l2jmobius/gameserver/network/serverpackets/ExShowFortressMapInfo.java
+--- a/java/org/l2jmobius/gameserver/network/serverpackets/ExShowFortressMapInfo.java
++++ b/java/org/l2jmobius/gameserver/network/serverpackets/ExShowFortressMapInfo.java
+@@ -77,7 +77,7 @@
+ 						count++;
+ 						if (count == 4)
+ 						{
+-							buffer.writeInt(1); // TODO: control room emulated
++							buffer.writeInt(_siege.controlRoomTaken());
+ 						}
+ 						
+ 						if (isSpawned(spawn.getId()))
+diff --git a/java/org/l2jmobius/gameserver/network/serverpackets/ExShowFortressSiegeInfo.java b/java/org/l2jmobius/gameserver/network/serverpackets/ExShowFortressSiegeInfo.java
+--- a/java/org/l2jmobius/gameserver/network/serverpackets/ExShowFortressSiegeInfo.java
++++ b/java/org/l2jmobius/gameserver/network/serverpackets/ExShowFortressSiegeInfo.java
+@@ -34,6 +34,7 @@
+ 	private final int _size;
+ 	private final int _csize;
+ 	private final int _csize2;
++	private final boolean _control;
+ 	
+ 	/**
+ 	 * @param fort
+@@ -42,6 +43,7 @@
+ 	{
+ 		_fortId = fort.getResidenceId();
+ 		_size = fort.getFortSize();
++		_control = fort.getSiege().controlRoomTaken();
+ 		final List<FortSpawnHolder> commanders = FortSiegeManager.getInstance().getCommanderSpawnList(_fortId);
+ 		_csize = ((commanders == null) ? 0 : commanders.size());
+ 		_csize2 = fort.getSiege().getCommanders().size();
+@@ -84,37 +86,9 @@
+ 					}
+ 					break;
+ 				}
+-				case 4: // TODO: change 4 to 5 once control room supported
++				case 4:
+ 				{
+-					switch (_csize2)
+-					{
+-						// TODO: once control room supported, update writeInt(0x0x) to support 5th room
+-						case 0:
+-						{
+-							buffer.writeInt(5);
+-							break;
+-						}
+-						case 1:
+-						{
+-							buffer.writeInt(4);
+-							break;
+-						}
+-						case 2:
+-						{
+-							buffer.writeInt(3);
+-							break;
+-						}
+-						case 3:
+-						{
+-							buffer.writeInt(2);
+-							break;
+-						}
+-						case 4:
+-						{
+-							buffer.writeInt(1);
+-							break;
+-						}
+-					}
++					buffer.writeInt(4 - _csize2 + (_control ? 1 : 0));
+ 					break;
+ 				}
+ 			}

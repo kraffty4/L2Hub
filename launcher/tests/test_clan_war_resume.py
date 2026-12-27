@@ -27,10 +27,13 @@ class ClanWarResumeTest(unittest.TestCase):
 
 
 WORLD = """
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 class WarResume {
     static final String WAR_VARIABLE="L2HubClanWar_";
+    static void store(String... names){}
     static class PhantomHuntersConfig {static int HUNTER_CLAN_WAR_KILLS=10;}
     static class Clan {
         final int id;

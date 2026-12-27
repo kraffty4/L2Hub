@@ -16,6 +16,7 @@ import org.w3c.dom.Element;
 import org.l2jmobius.gameserver.config.ServerConfig;
 import org.l2jmobius.gameserver.data.sql.CharInfoTable;
 import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.managers.phantom.PhantomBoardRows;
 import org.l2jmobius.gameserver.managers.phantom.PhantomManager;
 
 /**
@@ -160,6 +161,23 @@ final class X10Style
 		return out.append("</table>").toString();
 	}
 
+	/** Те же услуги для доски по вкладкам. */
+	static String tabbed(Player player, String prefix)
+	{
+		final StringBuilder out = new StringBuilder(4096);
+		for (Service s : SERVICES.values())
+		{
+			final String state = left(player, s.key);
+			out.append(PhantomBoardRows.good("", s.text() + ", " + s.price + text(" жетонов", " tokens") + (s.days > 0 ? text(" на ", " for ") + s.days + text(" дн.", " days") : "") + (state.isEmpty() ? "" : " (" + state + ")"), text(s.aboutRu, s.aboutEn), state.isEmpty() ? text("Выбрать", "Choose") : text("Продлить", "Renew"), prefix + " style " + s.key));
+		}
+		return out.toString();
+	}
+
+	static boolean known(String[] args)
+	{
+		return (args.length > 1) && SERVICES.containsKey(args[1]);
+	}
+
 	/** Страницы выбора и подтверждения: style &lt;key&gt; [ask|buy] [цвет|ник]. */
 	static String page(Player player, String[] args, String prefix)
 	{
@@ -289,7 +307,7 @@ final class X10Style
 		catch (Exception e)
 		{
 			LOGGER.log(Level.SEVERE, "X10 style service failed: " + source, e);
-			X10Economy.credit(player, 0, s.price, "refund:" + source);
+			if (X10Economy.credit(player, 0, s.price, "refund:" + source) < 0) { X10Economy.owe(player, 0, s.price, "refund:" + source); }
 			return text("Не получилось, жетоны возвращены.", "It failed; tokens were refunded.");
 		}
 	}
@@ -326,7 +344,8 @@ final class X10Style
 			{
 			}
 		}
-		vars.storeMe();
+		// Жетоны уже списаны в базе, поэтому и купленный срок пишем сразу, а не через минуту.
+		if (!vars.saveNow()) { LOGGER.warning("X10 style: " + player.getName() + " bought " + s.key + ", the database has not stored it yet."); }
 		tick(player);
 		player.broadcastUserInfo();
 		if (player.getClan() != null) { player.getClan().broadcastClanStatus(); }

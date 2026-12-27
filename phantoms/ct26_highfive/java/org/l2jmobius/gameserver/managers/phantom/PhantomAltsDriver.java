@@ -40,6 +40,8 @@ final class PhantomAltsDriver
 	{
 		private long deadSince;
 		private int stuck;
+		boolean pilot;
+		boolean giveBack;
 		private int lastX;
 		private int lastY;
 		private boolean resting;
@@ -115,6 +117,11 @@ final class PhantomAltsDriver
 		}
 		if (hero.calculateDistance3D(owner) > LOST)
 		{
+			if (session.drive.pilot)
+			{
+				session.drive.giveBack = true;
+				return;
+			}
 			halt(hero);
 			hero.teleToLocation(beside(hero, owner), false);
 			return;
@@ -279,6 +286,11 @@ final class PhantomAltsDriver
 			state.deadSince = 0;
 			return false;
 		}
+		if (state.pilot)
+		{
+			state.giveBack = true;
+			return true;
+		}
 		if (state.deadSince == 0)
 		{
 			state.deadSince = now;
@@ -390,6 +402,11 @@ final class PhantomAltsDriver
 		if (state.stuck >= STUCK)
 		{
 			state.stuck = 0;
+			if (state.pilot)
+			{
+				state.giveBack = true;
+				return;
+			}
 			hero.teleToLocation(beside(hero, owner), false);
 			return;
 		}

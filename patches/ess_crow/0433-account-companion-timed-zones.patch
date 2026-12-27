@@ -1,0 +1,55 @@
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -12801,7 +12801,10 @@
+ 			sendPacket(new TimedHuntingZoneExit(holder.getZoneId()));
+ 			stopTimedHuntingZoneTask();
+ 			// Сервер очищает отметку и при отсутствии клиента, оставшийся остаток времени сохраняется.
+-			getVariables().set(PlayerVariables.LAST_HUNTING_ZONE_ID, 0);
++			if (!isAccountCompanionActor())
++			{
++				getVariables().set(PlayerVariables.LAST_HUNTING_ZONE_ID, 0);
++			}
+ 		}
+ 		
+ 		// Stop auto play.
+@@ -17831,26 +17834,26 @@
+ 	
+ 	public boolean isInTimedHuntingZone()
+ 	{
+-		final int zoneId = getVariables().getInt(PlayerVariables.LAST_HUNTING_ZONE_ID, 0);
++		final int zoneId = (isAccountCompanionActor() ? AccountCompanions.timedZoneId(this) : getVariables().getInt(PlayerVariables.LAST_HUNTING_ZONE_ID, 0));
+ 		// Карточки двух инстансов используют эту переменную для выхода. Для смерти и HuntPass действуют правила инстанса.
+ 		return (zoneId > 0) && (zoneId != 108) && (zoneId != 110);
+ 	}
+ 	
+ 	public boolean isInTimedHuntingZone(int zoneId)
+ 	{
+-		return getVariables().getInt(PlayerVariables.LAST_HUNTING_ZONE_ID, 0) == zoneId;
++		return (isAccountCompanionActor() ? AccountCompanions.timedZoneId(this) : getVariables().getInt(PlayerVariables.LAST_HUNTING_ZONE_ID, 0)) == zoneId;
+ 	}
+ 	
+ 	public TimedHuntingZoneHolder getTimedHuntingZone()
+ 	{
+-		return TimedHuntingZoneData.getInstance().getHuntingZone(getVariables().getInt(PlayerVariables.LAST_HUNTING_ZONE_ID, 0));
++		return TimedHuntingZoneData.getInstance().getHuntingZone((isAccountCompanionActor() ? AccountCompanions.timedZoneId(this) : getVariables().getInt(PlayerVariables.LAST_HUNTING_ZONE_ID, 0)));
+ 	}
+ 	
+ 	public void startTimedHuntingZone(int zoneId)
+ 	{
+ 		// Stop previous task.
+ 		stopTimedHuntingZoneTask();
+-		if (PhantomCompat.professionTimedHuntingOwner(this, zoneId) != null)
++		if (isAccountCompanionActor() || (PhantomCompat.professionTimedHuntingOwner(this, zoneId) != null))
+ 		{
+ 			return;
+ 		}
+@@ -17901,7 +17904,7 @@
+ 	public int getTimedHuntingZoneRemainingTime(int zoneId)
+ 	{
+ 		final Player owner = PhantomCompat.professionTimedHuntingOwner(this, zoneId);
+-		return owner != null ? owner.getTimedHuntingZoneRemainingTime(zoneId) : Math.max(getVariables().getInt(PlayerVariables.HUNTING_ZONE_TIME + zoneId, 0), 0);
++		return owner != null ? owner.getTimedHuntingZoneRemainingTime(zoneId) : isAccountCompanionActor() ? 0 : Math.max(getVariables().getInt(PlayerVariables.HUNTING_ZONE_TIME + zoneId, 0), 0);
+ 	}
+ 	
+ 	public long getTimedHuntingZoneInitialEntry(int zoneId)

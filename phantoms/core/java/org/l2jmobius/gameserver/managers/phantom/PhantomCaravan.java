@@ -203,6 +203,18 @@ public final class PhantomCaravan
 	}
 
 	private List<Road> _roads;
+	/** Дороги заняты только на время похода орды High Five. */
+	static volatile java.util.function.Function<Player, PhantomEvents.Drive> defence;
+	static volatile java.util.function.Predicate<Player> defending;
+
+	static volatile java.util.function.Predicate<Road> blocked;
+
+	static boolean onRoad(java.util.function.Predicate<Road> match)
+	{
+		final Run run = getInstance()._run;
+		return (run != null) && match.test(run.road);
+	}
+
 	private volatile Run _run;
 	private volatile Ending _ending;
 	/** Кого отпустили: вернуть на кач его же тиком. */
@@ -375,6 +387,11 @@ public final class PhantomCaravan
 	/** @return занят караваном: в рейд, пати и на ивент не звать */
 	static boolean busy(Player player)
 	{
+		final var duty = defending;
+		if ((player != null) && (duty != null) && duty.test(player))
+		{
+			return true;
+		}
 		final Run run = player == null ? null : getInstance()._run;
 		if (run == null)
 		{
@@ -466,6 +483,15 @@ public final class PhantomCaravan
 	/** Из тика охотника: идёт с караваном, охраняет или грабит. */
 	PhantomEvents.Drive drive(Player player, long now)
 	{
+		final var guard = defence;
+		if (guard != null)
+		{
+			final var duty = guard.apply(player);
+			if (duty != PhantomEvents.Drive.NONE)
+			{
+				return duty;
+			}
+		}
 		final Run run = _run;
 		final boolean driver = (run != null) && (run.driver == player);
 		final Crew one = run == null ? null : run.crew.get(player.getObjectId());
@@ -1311,6 +1337,11 @@ public final class PhantomCaravan
 		List<Offer> goods = List.of();
 		for (Road road : roads)
 		{
+			final var occupied = blocked;
+			if ((occupied != null) && occupied.test(road))
+			{
+				continue;
+			}
 			final List<Offer> offers = offers(sample > 0 ? _people : towns.getOrDefault(road.from(), List.of()), wanted, sample > 0 ? Set.of() : stocked(road.to()));
 			if (worth(offers) > worth(goods))
 			{
@@ -1444,8 +1475,18 @@ public final class PhantomCaravan
 		// По одной партии на вещь и на продавца: иначе весь караван — уголь от одного.
 		final Set<Integer> items = new HashSet<>();
 		final Set<Integer> people = new HashSet<>();
-		offers.removeIf(offer -> !items.add(offer.item) || !people.add(offer.seller.getObjectId()));
-		return offers;
+		final List<Offer> chosen = new ArrayList<>();
+		for (Offer offer : offers)
+		{
+			// Отклонённая строка не занимает место ни за товаром, ни за продавцом.
+			if (!items.contains(offer.item) && !people.contains(offer.seller.getObjectId()))
+			{
+				items.add(offer.item);
+				people.add(offer.seller.getObjectId());
+				chosen.add(offer);
+			}
+		}
+		return chosen;
 	}
 
 	/** Почём штука уйдёт в городе прибытия. */

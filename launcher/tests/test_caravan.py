@@ -61,7 +61,7 @@ def real_world():
         del live[name]
     creature = live["Creature"].replace("class Creature{", "class Creature{Player asPlayer(){return null;}")
     player = base["Player"]
-    for a, b in (("boolean pawn,offline,dead;", "boolean pawn,offline;"), ("int x;boolean isInvisible", "boolean isInvisible"), ("double calculateDistance2D(Player p){return Math.abs(x-p.x);}", ""),
+    for a, b in (("boolean pawn,offline,dead;", "boolean pawn,offline;"), ("Clan home;Clan getClan(){return home;}", ""), ("int x;boolean isInvisible", "boolean isInvisible"), ("double calculateDistance2D(Player p){return Math.abs(x-p.x);}", ""),
                  ("boolean isDead(){return dead;}", ""), ("final String name;", ""), ("void teleToLocation(Location to,boolean r){x=to.x;}", "void teleToLocation(Location l,boolean r){x=l.x;y=l.y;to=null;}"), ("boolean isInCombat(){return false;}", "boolean isInCombat(){return combat;}"),
                  ("boolean isMoving(){return false;}", "boolean isMoving(){return to!=null;}"), ("this.id=id;this.name=name;account", "this.id=id;this.name=name;super.name=name;account")):
         assert player.count(a) == 1, a
@@ -83,6 +83,14 @@ class CaravanTest(unittest.TestCase):
     def test_every_break(self):
         run_java(self, IMPORTS + STORE + ENGINE + WORLD + "class PhantomText{static String tr(String s){return s;}}\n" + money() + craft_store() + store())
 
+    def test_busy_supplier_does_not_claim_other_stock(self):
+        """Первый продаёт уголь. Его запас руды не мешает купить руду у второго."""
+        src = caravan().replace("private record Offer(", "record Offer(").replace(
+            "private static List<Offer> offers(", "static List<Offer> offers(")
+        world = LIVE_WORLD.replace("return p.stock?new Item():null;",
+                                   "if(!p.stock||p.id==2&&i==500)return null;Item s=new Item();s.id=i;return s;")
+        run_java(self, LIVE_IMPORTS + OFFERS + world + src)
+
     def test_road(self):
         run_java(self, LIVE_IMPORTS + LIVE + LIVE_WORLD + caravan())
 
@@ -92,7 +100,7 @@ class CaravanTest(unittest.TestCase):
 
     def test_no_foreign_party(self):
         """Настоящие ответы на приглашение и отбор: участник каравана занят для всех, выбывший — нет."""
-        parts = "\n".join(method("HunterManager", head).replace("private ", "") for head in ("public boolean isHunting(", "String inviteRefusal(", "String clanInviteRefusal(", "Player callToSpot(",
+        parts = "\n".join(method("HunterManager", head).replace("private ", "") for head in ("public boolean isHunting(", "boolean hunts(", "static boolean awaited(", "String inviteRefusal(", "String clanInviteRefusal(", "Player callToSpot(",
                           "static boolean booked(", "static boolean engaged(", "boolean sortieFree(", "boolean festive(", "boolean freeForRaid(", "private boolean freeForGroup(", "boolean canAnswer(", "static boolean leavesSoon("))
         self.assertIn("PhantomHunterManager.leavesSoon(hunter, now)", method("Mentors", "private boolean canTeach("))
         self.assertIn("PhantomHunterManager.booked(p)", method("Raid", "private Plan orderPlan("))
@@ -108,7 +116,7 @@ class CaravanTest(unittest.TestCase):
         self.assertIn("!leavesSoon(player, now) && PhantomHunterParty.getInstance().tick(player, hunter.template, now)", source("HunterManager"))
         self.assertIn("if (leavesSoon(player, now))", method("HunterManager", "private boolean strategy("))
         around = method("HunterParty", "public boolean tick(")
-        self.assertIn("isHunting(other) || PhantomEvents.getInstance().isBusy(other) || (PhantomRaid.getInstance().raidOf(other) != null))", around)
+        self.assertIn("isHunting(other) || PhantomEvents.getInstance().isBusy(other) || PhantomOlympiad.getInstance().isBusy(other) || (PhantomRaid.getInstance().raidOf(other) != null))", around)
 
     def test_long_deal_and_meeting(self):
         """Встреча внутри рейса мешает, до и после него — нет."""
@@ -363,6 +371,27 @@ class Check {
 """
 
 LIVE_IMPORTS = "import java.io.*;import java.sql.SQLException;import java.util.*;import java.util.concurrent.*;import java.util.concurrent.atomic.*;import java.util.function.*;import java.util.logging.*;import javax.xml.parsers.*;import org.w3c.dom.Element;import org.w3c.dom.NodeList;\n"
+
+OFFERS = r"""
+class Check {
+    static final File FILE=new File(".");
+    static PhantomCaravan caravan;
+    static long now;
+    public static void main(String[] args){
+        Player a=new Player(1,"A",0),b=new Player(2,"B",0);
+        a.stock=b.stock=true;
+        var sellers=List.of(a,b);
+        var wanted=Map.of(500,400L,501,300L);
+        var best=PhantomCaravan.offers(sellers,wanted,Set.of());
+        assert best.size()==2:"offers="+best;
+        assert best.get(0).item()==500 && best.get(0).seller()==a;
+        assert best.get(1).item()==501 && best.get(1).seller()==b;
+        assert PhantomCaravan.offers(sellers,wanted,Set.of(500)).size()==1;
+        assert PhantomCaravan.offers(List.of(a),wanted,Set.of()).size()==1;
+        assert PhantomCaravan.offers(List.of(b),wanted,Set.of()).get(0).item()==501;
+    }
+}
+"""
 
 LIVE = r"""
 class Check {
@@ -741,7 +770,10 @@ class Check {
         final PhantomHunterManager.Hunter h=m._hunters.get("ann");final long now=System.currentTimeMillis();PhantomHunterManager.killed(h,ann,null);assert PhantomHunterManager.shies(h,ann,now);
         PhantomCaravan.on=ann;PhantomHunterManager.killed(h,ann,null);assert !PhantomCaravan.busy(ann)&&!PhantomHunterManager.shies(h,ann,now+2000)&&PhantomHunterManager.shies(h,ann,now+3600000):"охранник";
         h.awayAt=0;PhantomOutcast.on=ann;PhantomHunterManager.killed(h,ann,null);PhantomOutcast.on=null;assert !PhantomHunterManager.shies(h,ann,now+2000);h.awayAt=0;
+        // Объявил нападение или услышал угрозу: до удара другие пешки не зовут; живому не отказывает.
+        PhantomPkNature.on=ann;assert !m.isHunting(ann)&&m.hunts(ann)&&!m.freeForRaid(ann,1)&&!m.sortieFree(ann,1)&&!m.festive(ann,1)&&PhantomHunterManager.leavesSoon(ann,1)&&!PhantomHunterManager.awaited(ann,1)&&m.canAnswer(ann,live)&&m.inviteRefusal(a,live)==null&&m.clanInviteRefusal(a,live)==null;PhantomPkNature.on=null;assert m.isHunting(ann);
         // Боец дуэли кланов до выхода ещё качается: сам пати не собирает и к чужим не просится; так же рейд, караван, встреча, праздник и сцена.
+        PhantomSupportCalls.waits=ann;assert PhantomHunterManager.leavesSoon(ann,1)&&!PhantomHunterManager.awaited(ann,1)&&!m.freeForRaid(ann,1)&&!m.sortieFree(ann,1)&&m.inviteRefusal(a,live)==null:"ждёт ответа живого: другим не достаётся, приглашение примет";PhantomSupportCalls.waits=null;
         assert !PhantomHunterManager.leavesSoon(ann,1);PhantomDuel.on=ann;assert PhantomHunterManager.leavesSoon(ann,1)&&open(m)==0&&!m.canAnswer(ann,live);PhantomDuel.on=null;
         PhantomRaid.on=ann;assert PhantomHunterManager.leavesSoon(ann,1);PhantomRaid.on=null;PhantomCaravan.on=ann;assert PhantomHunterManager.leavesSoon(ann,1);PhantomCaravan.on=null;
         PhantomMeetings.on="Ann";assert PhantomHunterManager.leavesSoon(ann,1)&&!m.canAnswer(ann,live);PhantomMeetings.on="";PhantomNewYear.guest=ann;assert PhantomHunterManager.leavesSoon(ann,1);PhantomNewYear.guest=null;PhantomOutcast.on=ann;assert PhantomHunterManager.leavesSoon(ann,1);PhantomOutcast.on=null;
@@ -763,8 +795,10 @@ class PhantomCaravan{static Player on;static boolean busy(Player p){return p==on
 class PhantomManager{static Player secret;static final Map<String,Player> all=new HashMap<>();static PhantomManager getInstance(){return new PhantomManager();}Player getPhantom(PhantomTemplate t){return all.get(t.name);}boolean isPhantom(Player p){return all.containsValue(p);}boolean isSecret(Player p){return p==secret;}}
 class PhantomSpeech{static String line(String s){return s;}static String format(String s,Object... a){return s;}}class PhantomText{static String tr(String s){return s;}}
 class PhantomRelations{static PhantomRelations getInstance(){return new PhantomRelations();}boolean isEnemy(Player a,Player b){return false;}}
-class PhantomDuel{static Player on;static PhantomDuel getInstance(){return new PhantomDuel();}boolean isBusy(Player p){return p==on;}}class PhantomSupportCalls{static PhantomSupportCalls getInstance(){return new PhantomSupportCalls();}boolean offered(Player a,Player b){return false;}}
-class PhantomRoles{static int inviteGap(Player a,Player b,int g){return g;}}class PhantomSiege{static PhantomSiege getInstance(){return new PhantomSiege();}boolean inBattle(Player p){return false;}}class PhantomRaid{static Player on;static PhantomRaid getInstance(){return new PhantomRaid();}Object raidOf(Player p){return p==on?p:null;}boolean justLeft(Player p,long t){return false;}}
+class PhantomRed{static boolean is(Player p){return false;}}
+class PhantomPkNature{static Player on;static PhantomPkNature getInstance(){return new PhantomPkNature();}boolean holds(Player p,long n){return p==on;}}
+class PhantomDuel{static Player on;static PhantomDuel getInstance(){return new PhantomDuel();}boolean isBusy(Player p){return p==on;}}class PhantomSupportCalls{static PhantomSupportCalls getInstance(){return new PhantomSupportCalls();}boolean offered(Player a,Player b){return false;} static Player waits;boolean waits(Player p,long n){return p==waits;}}
+class PhantomRoles{static int inviteGap(Player a,Player b,int g){return g;}}class PhantomSiege{static PhantomSiege getInstance(){return new PhantomSiege();}boolean inBattle(Player p){return false;}}class PhantomRaid{static Player on;static PhantomRaid getInstance(){return new PhantomRaid();}Object raidOf(Player p){return p==on?p:null;}boolean takesPart(Player p){return p==on;}boolean justLeft(Player p,long t){return false;}}
 class PhantomCompanionManager{static PhantomCompanionManager getInstance(){return new PhantomCompanionManager();}boolean ownedByOther(PhantomTemplate t,Player p){return false;}}
 class PhantomMeetings{static PhantomMeetings getInstance(){return new PhantomMeetings();}static String on="";boolean attends(Player p){return false;}static boolean due(String n,long t){return n.equals(on);}static boolean with(Player a,Player b){return false;}}
 class PhantomTrial{static PhantomTrial getInstance(){return new PhantomTrial();}boolean standIn(Player p){return false;}}

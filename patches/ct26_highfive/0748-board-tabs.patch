@@ -1,0 +1,345 @@
+L2Hub: доска Alt+B по вкладкам (ключ HunterBoardTabs, docs/BOARD.md).
+Старые обработчики отдают свою вкладку PhantomBoard только при точном совпадении команды; новая команда _bbspage — PageBoard. Прежние страницы и страницы-файлы берут новое меню и живую строку.
+При HunterBoardTabs = False ветки не срабатывают, доска прежняя.
+
+diff --git a/dist/game/data/scripts/handlers/MasterHandler.java b/dist/game/data/scripts/handlers/MasterHandler.java
+--- a/dist/game/data/scripts/handlers/MasterHandler.java
++++ b/dist/game/data/scripts/handlers/MasterHandler.java
+@@ -72,6 +72,7 @@ import handlers.bypass.communityboard.HomepageBoard;
+ import handlers.bypass.communityboard.L2HubBoard;
+ import handlers.bypass.communityboard.MailBoard;
+ import handlers.bypass.communityboard.MemoBoard;
++import handlers.bypass.communityboard.PageBoard;
+ import handlers.bypass.communityboard.RegionBoard;
+ import handlers.bypass.npc.Augment;
+ import handlers.bypass.npc.Buy;
+@@ -492,6 +493,7 @@ public class MasterHandler
+ 			L2HubBoard.class, // L2Hub: баффер, GM-шоп, напарники на Alt+B
+ 			MailBoard.class,
+ 			MemoBoard.class,
++			PageBoard.class, // L2Hub: доска по вкладкам
+ 			RegionBoard.class,
+ 		},
+ 		{
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/ClanBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/ClanBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/ClanBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/ClanBoard.java
+@@ -28,6 +28,7 @@ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.clan.Clan;
+ import org.l2jmobius.gameserver.handler.CommunityBoardHandler;
+ import org.l2jmobius.gameserver.handler.IWriteBoardHandler;
++import org.l2jmobius.gameserver.managers.phantom.PhantomBoard;
+ import org.l2jmobius.gameserver.network.SystemMessageId;
+ import org.l2jmobius.gameserver.util.HtmlUtil;
+ 
+@@ -54,6 +55,12 @@ public class ClanBoard implements IWriteBoardHandler
+ 	@Override
+ 	public boolean onCommand(String command, Player player)
+ 	{
++		if (PhantomBoard.on() && command.equals("_bbsclan")) // L2Hub: доска по вкладкам (docs/BOARD.md)
++		{
++			PhantomBoard.open(player, "_bbspage clan");
++			return true;
++		}
++
+ 		if (command.equals("_bbsclan"))
+ 		{
+ 			CommunityBoardHandler.getInstance().addBypass(player, "Clan", command);
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/DropSearchBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/DropSearchBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/DropSearchBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/DropSearchBoard.java
+@@ -47,6 +47,7 @@ import org.l2jmobius.gameserver.entity.itemcontainer.Inventory;
+ import org.l2jmobius.gameserver.entity.spawns.Spawn;
+ import org.l2jmobius.gameserver.handler.CommunityBoardHandler;
+ import org.l2jmobius.gameserver.handler.IParseBoardHandler;
++import org.l2jmobius.gameserver.managers.phantom.PhantomBoard;
+ import org.l2jmobius.gameserver.network.serverpackets.RadarControl;
+ import org.l2jmobius.gameserver.network.serverpackets.ShowMiniMap;
+ 
+@@ -353,7 +354,7 @@ public class DropSearchBoard implements IParseBoardHandler
+ 		
+ 		if (html != null)
+ 		{
+-			html = html.replace("%navigation%", navigation);
++			html = PhantomBoard.on() ? PhantomBoard.dress(player, command, html) : html.replace("%navigation%", navigation);
+ 			CommunityBoardHandler.separateAndSend(html, player);
+ 		}
+ 		
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/FavoriteBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/FavoriteBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/FavoriteBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/FavoriteBoard.java
+@@ -28,6 +28,7 @@ import org.l2jmobius.gameserver.cache.HtmCache;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.handler.CommunityBoardHandler;
+ import org.l2jmobius.gameserver.handler.IParseBoardHandler;
++import org.l2jmobius.gameserver.managers.phantom.PhantomBoard;
+ 
+ /**
+  * Favorite board.
+@@ -58,6 +59,18 @@ public class FavoriteBoard implements IParseBoardHandler
+ 	@Override
+ 	public boolean onCommand(String command, Player player)
+ 	{
++		if (PhantomBoard.on() && command.equals("_bbsgetfav")) // L2Hub: доска по вкладкам (docs/BOARD.md)
++		{
++			PhantomBoard.open(player, "_bbspage favorite");
++			return true;
++		}
++
++		if (PhantomBoard.on() && command.startsWith("bbs_add_fav")) // L2Hub: без повторов, и действия вместо страниц не запоминаются
++		{
++			PhantomBoard.open(player, "_bbspage favorite add");
++			return true;
++		}
++
+ 		// None of this commands can be added to favorites.
+ 		if (command.startsWith("_bbsgetfav"))
+ 		{
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/FriendsBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/FriendsBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/FriendsBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/FriendsBoard.java
+@@ -27,6 +27,7 @@ import org.l2jmobius.gameserver.entity.World;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.handler.CommunityBoardHandler;
+ import org.l2jmobius.gameserver.handler.IParseBoardHandler;
++import org.l2jmobius.gameserver.managers.phantom.PhantomBoard;
+ 
+ /**
+  * Friends board.
+@@ -50,6 +51,12 @@ public class FriendsBoard implements IParseBoardHandler
+ 	@Override
+ 	public boolean onCommand(String command, Player player)
+ 	{
++		if (PhantomBoard.on() && (command.equals("_bbsfriends") || command.equals("_friendlist_0_"))) // L2Hub: доска по вкладкам (docs/BOARD.md)
++		{
++			PhantomBoard.open(player, "_bbspage friends");
++			return true;
++		}
++
+ 		if (command.equals("_friendlist") || command.equals("_bbsfriends"))
+ 		{
+ 			CommunityBoardHandler.getInstance().addBypass(player, "Friends List", command);
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java
+@@ -52,6 +52,7 @@ import org.l2jmobius.gameserver.handler.CommunityBoardHandler;
+ import org.l2jmobius.gameserver.handler.IParseBoardHandler;
+ import org.l2jmobius.gameserver.managers.PcCafePointsManager;
+ import org.l2jmobius.gameserver.managers.PremiumManager;
++import org.l2jmobius.gameserver.managers.phantom.PhantomBoard;
+ import org.l2jmobius.gameserver.mechanics.skill.Skill;
+ import org.l2jmobius.gameserver.network.serverpackets.BuyList;
+ import org.l2jmobius.gameserver.network.serverpackets.ExBuySellList;
+@@ -117,6 +118,12 @@ public class HomeBoard implements IParseBoardHandler
+ 	@Override
+ 	public boolean onCommand(String command, Player player)
+ 	{
++		if (PhantomBoard.on() && (command.equals("_bbshome") || command.equals("_bbstop") || command.equals("_bbstop;home.html"))) // L2Hub: доска по вкладкам (docs/BOARD.md), проверки ниже — в open
++		{
++			PhantomBoard.open(player, "_bbspage home");
++			return false;
++		}
++
+ 		// Old custom conditions check move to here.
+ 		if (CommunityBoardConfig.COMMUNITYBOARD_COMBAT_DISABLED && COMBAT_CHECK.test(command, player))
+ 		{
+@@ -334,7 +341,7 @@ public class HomeBoard implements IParseBoardHandler
+ 		{
+ 			if (CommunityBoardConfig.CUSTOM_CB_ENABLED)
+ 			{
+-				returnHtml = returnHtml.replace("%navigation%", navigation);
++				returnHtml = PhantomBoard.on() ? PhantomBoard.dress(player, command, returnHtml) : returnHtml.replace("%navigation%", navigation);
+ 			}
+ 			
+ 			CommunityBoardHandler.separateAndSend(returnHtml, player);
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/HomepageBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/HomepageBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/HomepageBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/HomepageBoard.java
+@@ -20,6 +20,7 @@ import org.l2jmobius.gameserver.cache.HtmCache;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.handler.CommunityBoardHandler;
+ import org.l2jmobius.gameserver.handler.IParseBoardHandler;
++import org.l2jmobius.gameserver.managers.phantom.PhantomBoard;
+ 
+ /**
+  * Homepage board.
+@@ -41,6 +42,12 @@ public class HomepageBoard implements IParseBoardHandler
+ 	@Override
+ 	public boolean onCommand(String command, Player player)
+ 	{
++		if (PhantomBoard.on() && command.equals("_bbslink")) // L2Hub: доска по вкладкам (docs/BOARD.md)
++		{
++			PhantomBoard.open(player, "_bbspage herald");
++			return true;
++		}
++
+ 		CommunityBoardHandler.separateAndSend(HtmCache.getInstance().getHtm(player, "data/html/CommunityBoard/homepage.html"), player);
+ 		return true;
+ 	}
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
+@@ -27,6 +27,7 @@ import org.l2jmobius.gameserver.handler.IParseBoardHandler;
+ import org.l2jmobius.gameserver.handler.IVoicedCommandHandler;
+ import org.l2jmobius.gameserver.handler.VoicedCommandHandler;
+ import org.l2jmobius.gameserver.managers.phantom.HuntSpotData;
++import org.l2jmobius.gameserver.managers.phantom.PhantomBoard;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomClanBoard;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomEventBoard;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomBufferSets;
+@@ -440,6 +441,9 @@ public class L2HubBoard implements IParseBoardHandler
+ 		VoicedCommandHandler.getInstance().registerHandler(new handlers.chat.commands.voiced.Help());
+ 	}
+ 
++	/** Команда, на которую отвечает страница: по ней доска по вкладкам находит меню. */
++	private static final ThreadLocal<String> ASKED = ThreadLocal.withInitial(() -> WORLD);
++
+ 	private static final Pattern NPC_CHAT = Pattern.compile("bypass (?:-h )?npc_%objectId%_Chat (\\d+)");
+ 	private static final Pattern NPC_MULTISELL = Pattern.compile("bypass (?:-h )?npc_%objectId%_multisell (\\d+)");
+ 	private static final Pattern BODY = Pattern.compile("(?is)<body[^>]*>(.*)</body>");
+@@ -455,6 +459,7 @@ public class L2HubBoard implements IParseBoardHandler
+ 	@Override
+ 	public boolean onCommand(String command, Player player)
+ 	{
++		ASKED.set(command.strip());
+ 		final String[] args = command.strip().split("\\s+");
+ 		final String html;
+ 		if (args[0].equalsIgnoreCase(BUFF))
+@@ -1240,6 +1245,10 @@ public class L2HubBoard implements IParseBoardHandler
+ 	{
+ 		final String html = HtmCache.getInstance().getHtm(player, TELEPORT_PATH);
+ 		final String navigation = HtmCache.getInstance().getHtm(player, NAVIGATION_PATH);
++		if ((html != null) && PhantomBoard.on())
++		{
++			return PhantomBoard.dress(player, SPOTS, html).replace("%spot_bands%", spotBands());
++		}
+ 		return html == null ? page(player, tr("Телепорт"), spotBands()) : html.replace("%navigation%", navigation != null ? navigation : "").replace("%spot_bands%", spotBands());
+ 	}
+ 
+@@ -1396,6 +1405,11 @@ public class L2HubBoard implements IParseBoardHandler
+ 	 */
+ 	private static String page(Player player, String title, String content)
+ 	{
++		final String tabs = PhantomBoard.wrap(player, ASKED.get(), title, content);
++		if (tabs != null)
++		{
++			return tabs;
++		}
+ 		final String navigation = HtmCache.getInstance().getHtm(player, NAVIGATION_PATH);
+ 		return "<html><body><table width=700><tr><td height=10></td></tr></table><table width=20><tr><td valign=top>" + (navigation != null ? navigation : "") + "</td><td valign=top><center>" //
+ 			+ "<table border=0 cellpadding=0 cellspacing=0 width=555 background=\"L2UI_CT1.Windows_DF_TooltipBG\">" //
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/MailBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/MailBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/MailBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/MailBoard.java
+@@ -21,6 +21,7 @@ import org.l2jmobius.gameserver.config.GeneralConfig;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.handler.CommunityBoardHandler;
+ import org.l2jmobius.gameserver.handler.IWriteBoardHandler;
++import org.l2jmobius.gameserver.managers.phantom.PhantomBoard;
+ import org.l2jmobius.gameserver.network.serverpackets.ExShowReceivedPostList;
+ 
+ /**
+@@ -44,6 +45,12 @@ public class MailBoard implements IWriteBoardHandler
+ 	@Override
+ 	public boolean onCommand(String command, Player player)
+ 	{
++		if (PhantomBoard.on() && (command.equals("_bbsmail") || command.equals("_maillist_0_1_0_"))) // L2Hub: доска по вкладкам (docs/BOARD.md)
++		{
++			PhantomBoard.open(player, "_bbspage mail");
++			return true;
++		}
++
+ 		// L2Hub: вкладка шлёт _bbsmail, обработчик ждал только _maillist, и нажатие терялось. Письма живут в штатном окне почты: то же, что RequestReceivedPostList.
+ 		if (command.equals("_bbsmail") && GeneralConfig.ALLOW_MAIL)
+ 		{
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/MemoBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/MemoBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/MemoBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/MemoBoard.java
+@@ -20,6 +20,7 @@ import org.l2jmobius.gameserver.cache.HtmCache;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.handler.CommunityBoardHandler;
+ import org.l2jmobius.gameserver.handler.IWriteBoardHandler;
++import org.l2jmobius.gameserver.managers.phantom.PhantomBoard;
+ 
+ /**
+  * Memo board.
+@@ -42,6 +43,12 @@ public class MemoBoard implements IWriteBoardHandler
+ 	@Override
+ 	public boolean onCommand(String command, Player player)
+ 	{
++		if (PhantomBoard.on() && command.equals("_bbsmemo")) // L2Hub: доска по вкладкам (docs/BOARD.md)
++		{
++			PhantomBoard.open(player, "_bbspage day");
++			return true;
++		}
++
+ 		CommunityBoardHandler.getInstance().addBypass(player, "Memo Command", command);
+ 		
+ 		final String html = HtmCache.getInstance().getHtm(player, "data/html/CommunityBoard/memo.html");
+diff --git b/dist/game/data/scripts/handlers/bypass/communityboard/PageBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/PageBoard.java
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/PageBoard.java
+@@ -0,0 +1,38 @@
++package handlers.bypass.communityboard;
++
++import org.l2jmobius.gameserver.entity.actor.Player;
++import org.l2jmobius.gameserver.handler.CommunityBoardHandler;
++import org.l2jmobius.gameserver.handler.IParseBoardHandler;
++import org.l2jmobius.gameserver.managers.phantom.PhantomBoard;
++
++/**
++ * L2Hub: страницы доски по вкладкам (docs/BOARD.md), команда {@code _bbspage <вкладка> [что внутри]}. Содержимое — в модуле фантомов, {@link PhantomBoard}.
++ */
++public class PageBoard implements IParseBoardHandler
++{
++	private static final String[] COMMANDS =
++	{
++		"_bbspage"
++	};
++
++	@Override
++	public String[] getCommandList()
++	{
++		return COMMANDS;
++	}
++
++	@Override
++	public boolean onCommand(String command, Player player)
++	{
++		if (PhantomBoard.on())
++		{
++			PhantomBoard.open(player, command);
++		}
++		else
++		{
++			// Доску по вкладкам выключили, пока страница была открыта, или закладка осталась от неё.
++			CommunityBoardHandler.getInstance().handleParseCommand("_bbshome", player);
++		}
++		return false;
++	}
++}
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/RegionBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/RegionBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/RegionBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/RegionBoard.java
+@@ -39,6 +39,7 @@ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.clan.Clan;
+ import org.l2jmobius.gameserver.handler.CommunityBoardHandler;
+ import org.l2jmobius.gameserver.handler.IWriteBoardHandler;
++import org.l2jmobius.gameserver.managers.phantom.PhantomBoard;
+ import org.l2jmobius.gameserver.managers.CastleManager;
+ import org.l2jmobius.gameserver.mechanics.siege.Castle;
+ 
+@@ -92,6 +93,12 @@ public class RegionBoard implements IWriteBoardHandler
+ 	@Override
+ 	public boolean onCommand(String command, Player player)
+ 	{
++		if (PhantomBoard.on() && command.equals("_bbsloc")) // L2Hub: доска по вкладкам (docs/BOARD.md)
++		{
++			PhantomBoard.open(player, "_bbspage lands");
++			return true;
++		}
++
+ 		if (command.equals("_bbsloc"))
+ 		{
+ 			CommunityBoardHandler.getInstance().addBypass(player, "Region", command);

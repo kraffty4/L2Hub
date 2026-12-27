@@ -108,6 +108,9 @@ final class PhantomMeetings
 	private final Map<Integer, Walk> _walks = new ConcurrentHashMap<>();
 	/** Пешка (objectId) → когда тик видел её занятой делом, которого отсюда не видно. */
 	private final Map<Integer, Long> _called = new ConcurrentHashMap<>();
+	/** Сколько раз пешка сама перенесла встречу из-за кармы. */
+	private final Map<String, Integer> _moved = new ConcurrentHashMap<>();
+	private static final int MOVES = 2;
 	private long _last;
 	/** Самопроверка BONDS: сколько ждать, мс, и кому не дают уйти. */
 	volatile long _testWait;
@@ -453,6 +456,10 @@ final class PhantomMeetings
 			{
 				return PhantomSpeech.line("в это время у меня конста, давай в другой час");
 			}
+			if (PhantomRed.is(hunter) && (at < (System.currentTimeMillis() + PhantomRed.wash(hunter))))
+			{
+				return PhantomSpeech.line("я щас красный, сперва отмоюсь. давай попозже");
+			}
 			if (PhantomCaravan.leads(hunter, at))
 			{
 				return PhantomSpeech.line("я караван веду, раньше не дойду. давай попозже");
@@ -615,6 +622,11 @@ final class PhantomMeetings
 		final Player friend = World.getPlayer(meeting.player);
 		final Player player = (friend != null) && friend.isOnline() && (!friend.isInOfflineMode() || PhantomCompanionManager.played(friend)) ? friend : null;
 		final boolean both = (hunter != null) && (player != null);
+		if (both && PhantomRed.is(hunter) && PhantomMeetingModel.due(meeting, now, patience()) && !(hunter.isInParty() && (hunter.getParty() == player.getParty())))
+		{
+			postpone(name, meeting, hunter, player, now);
+			return;
+		}
 		final State state = meeting.state;
 		final boolean reminded = meeting.reminded;
 		final Act act = PhantomMeetingModel.step(meeting, now, new Facts(hunter != null, (hunter != null) && busy(hunter, meeting, now), player != null, both && (player.getInstanceId() == hunter.getInstanceId()) && (player.calculateDistance3D(hunter) <= NEAR), both && hunter.isInParty() && (hunter.getParty() == player.getParty())), patience());
@@ -685,6 +697,23 @@ final class PhantomMeetings
 		}
 	}
 
+	/** Красной на людях нельзя (раздел 4.246): переносит сама и говорит другу. Не отмылась и к новому часу — просит договориться заново. */
+	private void postpone(String name, Meeting meeting, Player hunter, Player player, long now)
+	{
+		if (_moved.merge(name, 1, Integer::sum) > MOVES)
+		{
+			whisper(hunter, player, "я всё ещё красный, не выходит. отмоюсь — договоримся заново");
+			remove(name, "the hunter is still red");
+			return;
+		}
+		final Meeting later = new Meeting(meeting.player, meeting.name, PhantomRedModel.later(meeting.at, now, PhantomRed.wash(hunter)), meeting.made, meeting.x, meeting.y, meeting.z, meeting.place);
+		_meetings.put(name, later);
+		_walks.remove(hunter.getObjectId());
+		save(name);
+		LOGGER.info(getClass().getSimpleName() + ": " + name + " is red, the meeting with " + meeting.name + " moves to " + PhantomMeetingModel.when(later.at, ZonedDateTime.now(), true) + ".");
+		whisper(hunter, player, PhantomSpeech.format("я красный, на людях мне нельзя. давай %s, там же? не сможешь — напиши", when(later)));
+	}
+
 	private static void whisper(Player hunter, Player player, String text)
 	{
 		PhantomCompanionManager.whisper(hunter, player, text);
@@ -693,7 +722,7 @@ final class PhantomMeetings
 	/** Не отойти: лежит, с другим живым в пати, рейд, ивент, дуэль, осада, обмен, драка с персонажем. */
 	private boolean busy(Player hunter, Meeting meeting, long now)
 	{
-		if ((hunter.getObjectId() == _testBusy) || hunter.isDead() || ((now - _called.getOrDefault(hunter.getObjectId(), 0L)) < 5000) || hunter.isInDuel() || hunter.isInOlympiadMode() || hunter.isOnEvent() || PhantomEvents.getInstance().isBusy(hunter) || PhantomOlympiad.getInstance().isBusy(hunter) || (PhantomRaid.getInstance().raidOf(hunter) != null) || (hunter.isInParty() && PhantomRaid.getInstance().takesPart(hunter)) || PhantomSiege.getInstance().inBattle(hunter) || PhantomTrade.getInstance().holds(hunter))
+		if ((hunter.getObjectId() == _testBusy) || hunter.isDead() || PhantomRed.is(hunter) || ((now - _called.getOrDefault(hunter.getObjectId(), 0L)) < 5000) || hunter.isInDuel() || hunter.isInOlympiadMode() || hunter.isOnEvent() || PhantomEvents.getInstance().isBusy(hunter) || PhantomOlympiad.getInstance().isBusy(hunter) || (PhantomRaid.getInstance().raidOf(hunter) != null) || (hunter.isInParty() && PhantomRaid.getInstance().takesPart(hunter)) || PhantomSiege.getInstance().inBattle(hunter) || PhantomTrade.getInstance().holds(hunter))
 		{
 			return true;
 		}
@@ -872,6 +901,7 @@ final class PhantomMeetings
 
 	private void remove(String name, String why)
 	{
+		_moved.remove(name);
 		if (_meetings.remove(name) != null)
 		{
 			GlobalVariablesManager.getInstance().remove(VARIABLE + name);

@@ -1,0 +1,168 @@
+L2Hub: регион мира трогает мобов, не держа свой монитор.
+Прежний патч 0190 (High Five, Interlude, Эпилог) вынес из-под монитора только телепорт домой; обход мобов оставался под ним, и вожак со свитой ловил регион насмерть. На Classic и Essence под монитором было всё.
+
+diff --git a/java/org/l2jmobius/gameserver/entity/WorldRegion.java b/java/org/l2jmobius/gameserver/entity/WorldRegion.java
+--- a/java/org/l2jmobius/gameserver/entity/WorldRegion.java
++++ b/java/org/l2jmobius/gameserver/entity/WorldRegion.java
+@@ -51,7 +51,7 @@
+ 	private final int _regionX;
+ 	private final int _regionY;
+ 	private final int _regionZ;
+-	private boolean _active = GeneralConfig.GRIDS_ALWAYS_ON;
++	private volatile boolean _active = GeneralConfig.GRIDS_ALWAYS_ON;
+ 	private ScheduledFuture<?> _neighborsTask = null;
+ 	private final AtomicInteger _activeNeighbors = new AtomicInteger();
+ 	
+@@ -77,6 +77,11 @@
+ 		{
+ 			for (WorldObject wo : _visibleObjects)
+ 			{
++				if (_active != isOn)
++				{
++					break;
++				}
++				
+ 				if (wo.isAttackable())
+ 				{
+ 					final Attackable mob = wo.asAttackable();
+@@ -122,6 +127,11 @@
+ 		{
+ 			for (WorldObject wo : _visibleObjects)
+ 			{
++				if (_active != isOn)
++				{
++					break;
++				}
++				
+ 				if (wo.isAttackable())
+ 				{
+ 					// Start HP/MP/CP regeneration task.
+@@ -185,12 +195,14 @@
+ 	}
+ 	
+ 	/**
+-	 * This function turns this region's AI ON or OFF.
++	 * This function turns this region's AI ON or OFF.<br>
++	 * L2Hub: свой монитор регион держит, только пока переключает флаг. Обход мобов берёт их мониторы (getAI, stopAllEffects), а моб под своим монитором берёт монитор региона: вожак, вернувшийся домой,
++	 * тянет за собой свиту. Держать оба — ловить друг друга насмерть: вставали тик охотников, входы и автосохранение (мир 2026-12-27). Телепорт ушедших далеко мобов берёт монитор соседнего региона,
++	 * поэтому и он без своего.
+ 	 * @param value
+ 	 */
+ 	public void setActive(boolean value)
+ 	{
+-		final List<Attackable> strayed;
+ 		synchronized (this)
+ 		{
+ 			if (_active == value)
+@@ -200,34 +212,41 @@
+ 			
+ 			_active = value;
+ 			
+-			if (value)
+-			{
+-				for (int i = 0; i < _surroundingRegions.length; i++)
++			for (int i = 0; i < _surroundingRegions.length; i++)
++			{
++				if (value)
+ 				{
+ 					_surroundingRegions[i].incrementActiveNeighbors();
+ 				}
+-			}
+-			else
+-			{
+-				for (int i = 0; i < _surroundingRegions.length; i++)
++				else
+ 				{
+ 					_surroundingRegions[i].decrementActiveNeighbors();
+ 				}
+ 			}
+-			
+-			// Turn the AI on or off to match the region's activation.
+-			strayed = switchAI(value);
+-		}
+-		
+-		// L2Hub: телепорт кладёт моба в другой регион и берёт его монитор. Под своим монитором два соседних региона, гаснущие разом, ловили друг друга насмерть (массовый выход охотников, DEADLOCK REPORT).
++		}
++		
++		// Turn the AI on or off to match the region's activation.
++		final List<Attackable> strayed = switchAI(value);
+ 		for (Attackable mob : strayed)
+ 		{
++			if (_active)
++			{
++				// Сюда уже пришли: на глазах у игрока моб не исчезает.
++				break;
++			}
++			
+ 			mob.teleToLocation(mob.getSpawn());
+ 			if (mob.hasAI())
+ 			{
+ 				mob.getAI().setIntentionIdle();
+ 				mob.getAI().stopAITask();
+ 			}
++		}
++		
++		if (_active != value)
++		{
++			// Пока обходили, регион переключили обратно: последнему мобу могло достаться от обоих обходов, довести всех до нынешнего состояния.
++			switchAI(!value);
+ 		}
+ 	}
+ 	
+@@ -294,32 +313,39 @@
+ 	 * If WorldObject is a Player, Add the Player in the HashSet(Player) _allPlayable containing Player of all player in game in this WorldRegion
+ 	 * @param object
+ 	 */
+-	public synchronized void addVisibleObject(WorldObject object)
++	public void addVisibleObject(WorldObject object)
+ 	{
+ 		if (object == null)
+ 		{
+ 			return;
+ 		}
+ 		
+-		_visibleObjects.add(object);
+-		
+-		if (object.isDoor())
+-		{
+-			for (int i = 0; i < _surroundingRegions.length; i++)
+-			{
+-				_surroundingRegions[i].addDoor(object.asDoor());
+-			}
+-		}
+-		else if (object.isFence())
+-		{
+-			for (int i = 0; i < _surroundingRegions.length; i++)
+-			{
+-				_surroundingRegions[i].addFence((Fence) object);
+-			}
++		final boolean first;
++		synchronized (this)
++		{
++			_visibleObjects.add(object);
++			
++			if (object.isDoor())
++			{
++				for (int i = 0; i < _surroundingRegions.length; i++)
++				{
++					_surroundingRegions[i].addDoor(object.asDoor());
++				}
++			}
++			else if (object.isFence())
++			{
++				for (int i = 0; i < _surroundingRegions.length; i++)
++				{
++					_surroundingRegions[i].addFence((Fence) object);
++				}
++			}
++			
++			first = object.isPlayable() && !_active && !GeneralConfig.GRIDS_ALWAYS_ON;
+ 		}
+ 		
+ 		// If this is the first player to enter the region, activate self and neighbors.
+-		if (object.isPlayable() && !_active && !GeneralConfig.GRIDS_ALWAYS_ON)
++		// L2Hub: уже без своего монитора, как и setActive.
++		if (first)
+ 		{
+ 			startActivation();
+ 		}

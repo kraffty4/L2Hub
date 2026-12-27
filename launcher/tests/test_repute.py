@@ -18,7 +18,10 @@ def bridge():
     code = re.sub(r"(?<![.\w])(Kind|Outcome|Standing)\b", r"PhantomReputeModel.\1", code)
     path = 'Paths.get("./log/L2HubRepute.txt")'
     assert path in code
-    return code.replace(path, "Check.FILE")
+    # Настоящую запись проверяет test_power_loss.
+    return code.replace(path, "Check.FILE") + """
+class PhantomFiles {static void replace(Path file,Iterable<String> lines)throws IOException{Files.createDirectories(file.toAbsolutePath().getParent());Files.write(file,lines);}}
+"""
 
 
 class ReputeTest(unittest.TestCase):
@@ -199,6 +202,16 @@ class Check {
         PhantomRepute.crafted(UUID.randomUUID(),b,went,100,100);
         assert PhantomRepute.onChat(me,"посоветуй мастера"); line=say(me); assert me.from==went && line.startsWith("Beta") && line.contains("Сам там бывал"):me.from.name+line;
         Clear.asked(); World.players=new ArrayList<>(List.of(me)); assert !PhantomRepute.onChat(me,"посоветуй мастера"); // некому ответить — обычный чат
+        // Тот же голос при выходе любой стороны. Своих не оценивают, пропавшие записи не угадывают.
+        Player offline=hunter("Smith");
+        assert PhantomRepute.ordered(offline.id,offline.name,"pawns",me.name,me.account,PhantomReputeModel.Outcome.FAILED,0,0);
+        assert PhantomRepute.shuns(alt,offline,C)&&!PhantomRepute.shuns(b,offline,C);
+        PhantomRepute.report(C,offline,alt,PhantomReputeModel.Outcome.DONE,100,100);
+        assert PhantomRepute.standing(C,offline).people()==1;
+        assert !PhantomRepute.ordered(b.id,b.name,"Pawns","Beta2","pawns",PhantomReputeModel.Outcome.DONE,100,100);
+        assert !PhantomRepute.ordered(me.id,me.name,me.account,alt.name,alt.account,PhantomReputeModel.Outcome.DONE,100,100);
+        assert !PhantomRepute.ordered(b.id,b.name,"pawns",me.name,null,PhantomReputeModel.Outcome.DONE,100,100);
+        assert !PhantomRepute.ordered(b.id,b.name,null,me.name,me.account,PhantomReputeModel.Outcome.DONE,100,100);
         // Файл: пишется отложенно и без имени живого, читается после перезапуска.
         ThreadPool.saves(); String text=Files.readString(FILE);
         assert text.contains("|Beta|") && !text.contains("Живой") && !text.contains(me.account) && !Files.exists(FILE.resolveSibling("L2HubRepute.txt.tmp"));
@@ -216,6 +229,7 @@ class Clear {
     static void asked(){try{((Map<?,?>)get("ASKED")).clear();}catch(Exception e){throw new AssertionError(e);}}
     static void restart() throws Exception {((PhantomReputeModel)get("MODEL")).load(List.of()); set("loaded",false); set("unread",false);}
 }
+class PhantomsConfig {static final String PHANTOM_ACCOUNT="pawns";}
 class PhantomHuntersConfig {static boolean HUNTER_REPUTE;}
 class PhantomWorldTime {static long now(){return 1766000000000L;}}
 class Rnd {static int next; static int get(int n){return Math.min(next,n-1);}}

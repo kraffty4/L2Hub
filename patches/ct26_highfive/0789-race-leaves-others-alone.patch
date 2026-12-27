@@ -1,0 +1,104 @@
+diff --git a/dist/game/data/scripts/custom/events/Race/Race.java b/dist/game/data/scripts/custom/events/Race/Race.java
+--- a/dist/game/data/scripts/custom/events/Race/Race.java
++++ b/dist/game/data/scripts/custom/events/Race/Race.java
+@@ -35,6 +35,8 @@
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
++import org.l2jmobius.gameserver.entity.zone.ZoneId;
++import org.l2jmobius.gameserver.mechanics.olympiad.OlympiadManager;
+ import org.l2jmobius.gameserver.mechanics.script.Event;
+ import org.l2jmobius.gameserver.mechanics.script.QuestState;
+ import org.l2jmobius.gameserver.mechanics.skill.AbnormalType;
+@@ -251,7 +253,12 @@
+ 		{
+ 			if (player.isOnline())
+ 			{
+-				if (player.isInsideRadius2D(_npc, 500))
++				if (busy(player))
++				{
++					sendMessage(player, busyText());
++					_players.remove(player);
++				}
++				else if (player.isInsideRadius2D(_npc, 500))
+ 				{
+ 					sendMessage(player, "Race started! Go find Finish NPC as fast as you can... He is located near " + _locations[location]);
+ 					transformPlayer(player);
+@@ -295,6 +302,16 @@
+ 		{
+ 			if (player.isOnline())
+ 			{
++				// L2Hub: ушедшего на стадион, арену, в инстанс или на осаду конец забега оттуда не выдёргивает, только снимает лягушку.
++				if (away(player))
++				{
++					if (player.isAffectedBySkill(_skill))
++					{
++						player.untransform();
++					}
++					continue;
++				}
++				
+ 				player.untransform();
+ 				player.teleToLocation(_npc.getX(), _npc.getY(), _npc.getZ(), true);
+ 			}
+@@ -388,6 +405,12 @@
+ 				return "900103-onlist.htm";
+ 			}
+ 			
++			if (busy(player))
++			{
++				player.sendMessage(busyText());
++				return null;
++			}
++			
+ 			_players.add(player);
+ 			return "900103-signup.htm";
+ 		}
+@@ -432,6 +455,23 @@
+ 		return npc.getId() + ".htm";
+ 	}
+ 	
++	/** L2Hub: игрок сейчас там, откуда забег не вправе его уносить. */
++	private static boolean away(Player player)
++	{
++		return player.isInInstance() || player.isInOlympiadMode() || player.isOnEvent() || player.isInSiege() || player.isInsideZone(ZoneId.SIEGE);
++	}
++	
++	/** L2Hub: Олимпиада или PvP-ивент заберут записавшегося посреди забега. */
++	private static boolean busy(Player player)
++	{
++		return away(player) || player.isRegisteredOnEvent() || OlympiadManager.getInstance().isRegistered(player);
++	}
++	
++	private static String busyText()
++	{
++		return "en".equals(org.l2jmobius.gameserver.config.custom.L2HubWorldConfig.LANGUAGE) ? "You cannot race while registered on the Olympiad or another event." : "Нельзя участвовать в забеге, пока ты записан на Олимпиаду или другой ивент.";
++	}
++	
+ 	private int isRacing(Player player)
+ 	{
+ 		return _players.contains(player) ? 1 : 0;
+diff --git a/dist/game/data/scripts/custom/events/Race/900103-started-1.htm b/dist/game/data/scripts/custom/events/Race/900103-started-1.htm
+--- a/dist/game/data/scripts/custom/events/Race/900103-started-1.htm
++++ b/dist/game/data/scripts/custom/events/Race/900103-started-1.htm
+@@ -6,6 +6,6 @@
+ <button value="Transform" action="bypass -h Script Race transform" width=180 height=25 back="L2UI_ct1.button_df" fore="L2UI_ct1.button_df"><br>
+ <button value="Untransform" action="bypass -h Script Race untransform" width=180 height=25 back="L2UI_ct1.button_df" fore="L2UI_ct1.button_df"><br>
+ <button value="Show Finish Point" action="bypass -h Script Race showfinish" width=180 height=25 back="L2UI_ct1.button_df" fore="L2UI_ct1.button_df"><br>
+-<button value="Quit from Race" action="bypass -h Script eventmodRace quit" width=180 height=25 back="L2UI_ct1.button_df" fore="L2UI_ct1.button_df">
++<button value="Quit from Race" action="bypass -h Script Race quit" width=180 height=25 back="L2UI_ct1.button_df" fore="L2UI_ct1.button_df">
+ </center>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/custom/events/Race/900103-started-1.htm b/dist/game/data/lang/ru/data/scripts/custom/events/Race/900103-started-1.htm
+--- a/dist/game/data/lang/ru/data/scripts/custom/events/Race/900103-started-1.htm
++++ b/dist/game/data/lang/ru/data/scripts/custom/events/Race/900103-started-1.htm
+@@ -6,6 +6,6 @@
+ <button value="Превратить" action="bypass -h Script Race transform" width=180 height=25 back="L2UI_ct1.button_df" fore="L2UI_ct1.button_df"><br>
+ <button value="Снять трансформацию" action="bypass -h Script Race untransform" width=180 height=25 back="L2UI_ct1.button_df" fore="L2UI_ct1.button_df"><br>
+ <button value="Показать точку финиша" action="bypass -h Script Race showfinish" width=180 height=25 back="L2UI_ct1.button_df" fore="L2UI_ct1.button_df"><br>
+-<button value="Отказаться от гонки" action="bypass -h Script eventmodRace quit" width=180 height=25 back="L2UI_ct1.button_df" fore="L2UI_ct1.button_df">
++<button value="Отказаться от гонки" action="bypass -h Script Race quit" width=180 height=25 back="L2UI_ct1.button_df" fore="L2UI_ct1.button_df">
+ </center>
+ </body></html>
+\ No newline at end of file

@@ -1,0 +1,121 @@
+diff --git a/java/org/l2jmobius/gameserver/mechanics/variables/AbstractVariables.java b/java/org/l2jmobius/gameserver/mechanics/variables/AbstractVariables.java
+--- a/java/org/l2jmobius/gameserver/mechanics/variables/AbstractVariables.java
++++ b/java/org/l2jmobius/gameserver/mechanics/variables/AbstractVariables.java
+@@ -52,73 +52,63 @@
+ 	
+ 	@Override
+ 	public void set(String name, boolean value)
+ 	{
+-		trackChange(name);
+-		super.set(name, value);
++		setTracked(name, value, true);
+ 	}
+ 	
+ 	@Override
+ 	public void set(String name, byte value)
+ 	{
+-		trackChange(name);
+-		super.set(name, value);
++		setTracked(name, value, true);
+ 	}
+ 	
+ 	@Override
+ 	public void set(String name, short value)
+ 	{
+-		trackChange(name);
+-		super.set(name, value);
++		setTracked(name, value, true);
+ 	}
+ 	
+ 	@Override
+ 	public void set(String name, int value)
+ 	{
+-		trackChange(name);
+-		super.set(name, value);
++		setTracked(name, value, true);
+ 	}
+ 	
+ 	@Override
+ 	public void set(String name, long value)
+ 	{
+-		trackChange(name);
+-		super.set(name, value);
++		setTracked(name, value, true);
+ 	}
+ 	
+ 	@Override
+ 	public void set(String name, float value)
+ 	{
+-		trackChange(name);
+-		super.set(name, value);
++		setTracked(name, value, true);
+ 	}
+ 	
+ 	@Override
+ 	public void set(String name, double value)
+ 	{
+-		trackChange(name);
+-		super.set(name, value);
++		setTracked(name, value, true);
+ 	}
+ 	
+ 	@Override
+ 	public void set(String name, String value)
+ 	{
+-		trackChange(name);
+-		super.set(name, value);
++		setTracked(name, value, true);
+ 	}
+ 	
+ 	@Override
+ 	public void set(String name, Enum<?> value)
+ 	{
+-		trackChange(name);
+-		super.set(name, value);
++		setTracked(name, value, true);
+ 	}
+ 	
+ 	@Override
+ 	public void set(String name, Object value)
+ 	{
+-		trackChange(name);
+-		super.set(name, value);
++		setTracked(name, value, true);
+ 	}
+ 	
+ 	/**
+ 	 * Track variable changes for optimized database operations.
+@@ -155,14 +145,27 @@
+ 	 * @param markAsChanged
+ 	 */
+ 	public void set(String name, String value, boolean markAsChanged)
+ 	{
+-		if (markAsChanged)
+-		{
+-			trackChange(name);
+-		}
+-		
+-		super.set(name, value);
++		setTracked(name, value, markAsChanged);
++	}
++
++	// Запись и отметку о ней нельзя разделять сохранением из другого потока.
++	private void setTracked(String name, Object value, boolean markAsChanged)
++	{
++		_saveLock.lock();
++		try
++		{
++			if (markAsChanged)
++			{
++				trackChange(name);
++			}
++			super.set(name, value);
++		}
++		finally
++		{
++			_saveLock.unlock();
++		}
+ 	}
+ 	
+ 	/**
+ 	 * Return true if there exists a record for the variable name.

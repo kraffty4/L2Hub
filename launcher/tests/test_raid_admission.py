@@ -135,6 +135,7 @@ class RaidTest {
     static class PhantomCompat {
         static boolean open=true;
         static int karma(Player p){return p.karma?1:0;}
+        static boolean holdsFlag(Player p){return false;}
         static String BUTTON_BACK="", BUTTON_FORE="";
         static boolean canMoveToTarget(GeoEngine g,int... coords){return open;}
         static int partyMax(){return 9;}

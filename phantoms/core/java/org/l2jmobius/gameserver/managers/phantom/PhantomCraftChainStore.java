@@ -46,7 +46,7 @@ final class PhantomCraftChainStore
 	private static final long GONE_AFTER = 86400000;
 
 	/** Открытый заказ и что по нему уже сдано. */
-	record Order(long id, int recipe, int product, long amount, int customer, String name, Map<Integer, Need> needs, long fee, boolean open, int maker, String makerName, long taken, long created, long expires, Map<Integer, Long> have, int unpaid, long last)
+	record Order(long id, int recipe, int product, long amount, int customer, String name, Map<Integer, Need> needs, long fee, boolean open, int maker, String makerName, long taken, long created, long expires, Map<Integer, Long> have, int unpaid, long last, String born)
 	{
 		long missing(int item)
 		{
@@ -151,7 +151,7 @@ final class PhantomCraftChainStore
 			orders.clear();
 			for (String state : new String[] { "OPEN", "NEW" })
 			{
-				try (PreparedStatement ps = PhantomEscrow.prepare(con, "SELECT id,recipe,product,amount,customer,customer_name,needs,fee,maker,maker_name,taken,created,expires FROM l2hub_craft_order WHERE state=? ORDER BY id", state);
+				try (PreparedStatement ps = PhantomEscrow.prepare(con, "SELECT id,recipe,product,amount,customer,customer_name,needs,fee,maker,maker_name,taken,created,expires,born FROM l2hub_craft_order WHERE state=? ORDER BY id", state);
 					ResultSet rs = ps.executeQuery())
 				{
 					while (rs.next())
@@ -159,7 +159,7 @@ final class PhantomCraftChainStore
 						final Map<Integer, Long> have = new HashMap<>();
 						final long[] rest = new long[2];
 						parts(con, rs.getLong(1), have, rest);
-						orders.add(new Order(rs.getLong(1), rs.getInt(2), rs.getInt(3), rs.getLong(4), rs.getInt(5), rs.getString(6), PhantomCraftChainModel.unpack(rs.getString(7)), rs.getLong(8), "OPEN".equals(state), rs.getInt(9), rs.getString(10), rs.getLong(11), rs.getLong(12), rs.getLong(13), have, (int) rest[0], rest[1]));
+						orders.add(new Order(rs.getLong(1), rs.getInt(2), rs.getInt(3), rs.getLong(4), rs.getInt(5), rs.getString(6), PhantomCraftChainModel.unpack(rs.getString(7)), rs.getLong(8), "OPEN".equals(state), rs.getInt(9), rs.getString(10), rs.getLong(11), rs.getLong(12), rs.getLong(13), have, (int) rest[0], rest[1], rs.getString(14)));
 					}
 				}
 			}
@@ -180,6 +180,28 @@ final class PhantomCraftChainStore
 				rest[1] = Math.max(rest[1], rs.getLong(4));
 			}
 		}
+	}
+
+	/** Для доброго имени в момент расчёта. Участники могли уйти, а номер удалённого героя мог достаться другому. */
+	static Map<Integer, String> accounts(Order order) throws SQLException
+	{
+		final Map<Integer, String> result = new HashMap<>();
+		PhantomEscrow.run(con ->
+		{
+			for (int id : new int[] { order.maker(), order.customer() })
+			{
+				final boolean buyer = id == order.customer();
+				try (PreparedStatement ps = PhantomEscrow.prepare(con, "SELECT char_name,account_name,createDate FROM characters WHERE charId=?", id);
+					ResultSet rs = ps.executeQuery())
+				{
+					if (rs.next() && (buyer ? order.name() : order.makerName()).equalsIgnoreCase(rs.getString(1)) && (!buyer || order.born().equals(rs.getString(3))))
+					{
+						result.put(id, rs.getString(2));
+					}
+				}
+			}
+		});
+		return result;
 	}
 
 	/** Мастер взялся (или отдал заказ: {@code maker} — {@code null}). */

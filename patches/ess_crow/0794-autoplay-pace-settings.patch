@@ -1,0 +1,59 @@
+L2Hub: такт автобоя — две настройки: AutoPlayDelay у живого игрока и AutoPlayPhantomDelay у пешек. Умолчания прежние, 350 и 700 мс.
+
+diff --git a/java/org/l2jmobius/gameserver/config/GeneralConfig.java b/java/org/l2jmobius/gameserver/config/GeneralConfig.java
+--- a/java/org/l2jmobius/gameserver/config/GeneralConfig.java
++++ b/java/org/l2jmobius/gameserver/config/GeneralConfig.java
+@@ -175,6 +175,8 @@
+ 	public static boolean AUTO_PLAY_ATTACK_ACTION;
+ 	public static boolean RESUME_AUTO_PLAY;
+ 	public static boolean ENABLE_AUTO_ASSIST;
++	public static int AUTO_PLAY_DELAY;
++	public static int AUTO_PLAY_PHANTOM_DELAY;
+ 	public static Set<Integer> IGNORED_AUTO_PICK_ITEMS = new HashSet<>();
+ 	public static AbnormalVisualEffect BLUE_TEAM_ABNORMAL_EFFECT;
+ 	public static AbnormalVisualEffect RED_TEAM_ABNORMAL_EFFECT;
+@@ -343,6 +345,8 @@
+ 		AUTO_PLAY_ATTACK_ACTION = config.getBoolean("AutoPlayAttackAction", true);
+ 		RESUME_AUTO_PLAY = config.getBoolean("ResumeAutoPlay", false);
+ 		ENABLE_AUTO_ASSIST = config.getBoolean("AssistLeader", false);
++		AUTO_PLAY_DELAY = Math.clamp(config.getInt("AutoPlayDelay", 350), 50, 5000);
++		AUTO_PLAY_PHANTOM_DELAY = Math.clamp(config.getInt("AutoPlayPhantomDelay", 700), 100, 5000);
+ 		IGNORED_AUTO_PICK_ITEMS.clear();
+ 		final String ignoredAutoPickItems = config.getString("IgnoredAutoPickItems", "").trim();
+ 		if (!ignoredAutoPickItems.isEmpty())
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
+@@ -56,9 +56,9 @@
+ 	private static final Map<Player, Integer> IDLE_COUNT = new ConcurrentHashMap<>();
+ 	private static final Map<Player, Location> PICKUP_MOVES = new ConcurrentHashMap<>();
+ 	private static final int POOL_SIZE = 200;
+-	private static final int TASK_DELAY = 700;
++	private static final int TASK_DELAY = GeneralConfig.AUTO_PLAY_PHANTOM_DELAY;
+ 	/** L2Hub: такт автобоя живого игрока: на прежних 700 мс он ждал следующего моба до 0,7 с. Пешкам хватает TASK_DELAY, их больше тысячи. */
+-	private static final int LIVE_DELAY = 350;
++	private static final int LIVE_DELAY = GeneralConfig.AUTO_PLAY_DELAY;
+ 	/** L2Hub: очереди живых игроков, у пешек — POOLS. */
+ 	private static final Set<Set<Player>> LIVE_POOLS = ConcurrentHashMap.newKeySet();
+ 	private static final int IDLE_REPATH_TIME = 7000;
+diff --git a/dist/game/config/General.ini b/dist/game/config/General.ini
+--- a/dist/game/config/General.ini
++++ b/dist/game/config/General.ini
+@@ -666,6 +666,17 @@
+ # Retail: False
+ AssistLeader = False
+ 
++# Пауза между проверками автобоя у живого игрока, мс: как часто он ищет следующего моба и поднимает добычу.
++# Меньше — меньше стоит между мобами; сами удары быстрее не становятся, автоумения идут своим тактом (300 мс).
++# От 50 до 5000. Действует после перезапуска сервера.
++# Default: 350
++AutoPlayDelay = 350
++
++# Пауза между проверками автобоя у пешек (охотников и напарников), мс. Пешек бывает больше тысячи: чем меньше пауза, тем больше работы процессору.
++# От 100 до 5000. Действует после перезапуска сервера.
++# Default: 700
++AutoPlayPhantomDelay = 700
++
+ # Items ignored from auto play pickup.
+ # Cursed Weapons: 8190, 8689
+ IgnoredAutoPickItems = 8190, 8689

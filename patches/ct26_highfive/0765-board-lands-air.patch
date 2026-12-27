@@ -1,0 +1,1139 @@
+L2Hub: прежние страницы доски Alt+B в раскладке новой (PhantomBoardSheet, docs/BOARD.md, «Воздух»): телепорт и споты, рейд-боссы, поиск вещи и дропа, недавно вместе, пешки, войны, набор, правка объявления.
+Команды прежние. Замок, чёрный список и дом клана открывают страницы своих вкладок. Телепорт к лавке пешки (_bbshubfind go) берёт не больше цены, что стояла на кнопке.
+
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/ClanBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/ClanBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/ClanBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/ClanBoard.java
+@@ -29,6 +29,7 @@
+ import org.l2jmobius.gameserver.handler.CommunityBoardHandler;
+ import org.l2jmobius.gameserver.handler.IWriteBoardHandler;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomBoard;
++import org.l2jmobius.gameserver.managers.phantom.PhantomBoardSheet;
+ import org.l2jmobius.gameserver.network.SystemMessageId;
+ import org.l2jmobius.gameserver.util.HtmlUtil;
+ 
+@@ -55,6 +56,16 @@
+ 	@Override
+ 	public boolean onCommand(String command, Player player)
+ 	{
++		if (PhantomBoard.on() && command.startsWith("_bbsclan_clanlist")) // L2Hub: список кланов и дом клана — страницы вкладки
++		{
++			PhantomBoard.open(player, "_bbspage clan top");
++			return true;
++		}
++		if (PhantomBoard.on() && command.matches("_bbsclan_clanhome;\\d{1,10}"))
++		{
++			PhantomBoard.open(player, "_bbspage clan of " + command.substring(18));
++			return true;
++		}
+ 		if (PhantomBoard.on() && command.equals("_bbsclan")) // L2Hub: доска по вкладкам (docs/BOARD.md)
+ 		{
+ 			PhantomBoard.open(player, "_bbspage clan");
+@@ -160,6 +171,15 @@
+ 			{
+ 				player.sendPacket(SystemMessageId.THERE_ARE_NO_COMMUNITIES_IN_MY_CLAN_CLAN_COMMUNITIES_ARE_ALLOWED_FOR_CLANS_WITH_SKILL_LEVELS_OF_2_AND_HIGHER);
+ 				onCommand("_bbsclan_clanlist", player);
++			}
++			else if (PhantomBoard.on() && player.isClanLeader())
++			{
++				// L2Hub: та же правка объявления в общей раскладке доски. Поле заполняет пакет 1001, поэтому страница уходит через sendCBHtml.
++				final boolean shown = cl.isNoticeEnabled();
++				HtmlUtil.sendCBHtml(player, L2HubBoard.page(player, "_bbspage clan", PhantomBoardSheet.t("Слово главы", "Word of the leader"), //
++					PhantomBoardSheet.card("", PhantomBoardSheet.deed(shown ? PhantomBoardSheet.good(PhantomBoardSheet.t("Клан видит объявление при входе в игру.", "The clan sees the notice on login.")) : PhantomBoardSheet.gray(PhantomBoardSheet.t("Объявление выключено: его никто не видит.", "The notice is off: nobody sees it.")), PhantomBoardSheet.small(shown ? PhantomBoardSheet.t("Выключить", "Turn off") : PhantomBoardSheet.t("Включить", "Turn on"), shown ? "_bbsclan_clannotice_disable" : "_bbsclan_clannotice_enable", 100), 100)) //
++						+ PhantomBoardSheet.card(PhantomBoardSheet.t("Текст", "Text"), "<MultiEdit var =\"Content\" width=500 height=130>" + PhantomBoardSheet.gap(8) + "<button value=\"" + PhantomBoardSheet.t("Сохранить", "Save") + "\" action=\"Write Notice Set _ Content Content Content\" width=120 height=25 back=\"L2UI_CT1.Button_DF_Down\" fore=\"L2UI_CT1.Button_DF\">") //
++						+ PhantomBoardSheet.buttons(L2HubBoard.button(PhantomBoardSheet.t("К клану", "To the clan"), "_bbspage clan", 120))), cl.getNotice());
+ 			}
+ 			else
+ 			{
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/DropSearchBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/DropSearchBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/DropSearchBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/DropSearchBoard.java
+@@ -30,7 +30,6 @@
+ import java.util.StringJoiner;
+ 
+ import org.l2jmobius.commons.threads.ThreadPool;
+-import org.l2jmobius.gameserver.cache.HtmCache;
+ import org.l2jmobius.gameserver.config.RatesConfig;
+ import org.l2jmobius.gameserver.config.custom.PremiumSystemConfig;
+ import org.l2jmobius.gameserver.data.SpawnTable;
+@@ -47,7 +46,7 @@
+ import org.l2jmobius.gameserver.entity.spawns.Spawn;
+ import org.l2jmobius.gameserver.handler.CommunityBoardHandler;
+ import org.l2jmobius.gameserver.handler.IParseBoardHandler;
+-import org.l2jmobius.gameserver.managers.phantom.PhantomBoard;
++import org.l2jmobius.gameserver.managers.phantom.PhantomBoardSheet;
+ import org.l2jmobius.gameserver.network.serverpackets.RadarControl;
+ import org.l2jmobius.gameserver.network.serverpackets.ShowMiniMap;
+ 
+@@ -56,12 +55,17 @@
+  */
+ public class DropSearchBoard implements IParseBoardHandler
+ {
+-	private static final String NAVIGATION_PATH = "data/html/CommunityBoard/Custom/navigation.html";
++	/** L2Hub: сколько вещей и сколько мобов на странице. */
++	private static final int ITEMS = 12;
++	private static final int DROPS = 10;
++	/** L2Hub: первая страница — форма и подсказка. Прежде это был файл dropsearch/main.html. */
++	static final String MAIN = "_bbs_search_main";
+ 	private static final String[] COMMAND =
+ 	{
+ 		"_bbs_search_item",
+ 		"_bbs_search_drop",
+-		"_bbs_npc_trace"
++		"_bbs_npc_trace",
++		MAIN
+ 	};
+ 	
+ 	private class CBDropHolder
+@@ -162,45 +166,31 @@
+ 	@Override
+ 	public boolean onCommand(String command, Player player)
+ 	{
+-		final String navigation = HtmCache.getInstance().getHtm(player, NAVIGATION_PATH);
+ 		final String[] params = command.split(" ");
+-		String html = HtmCache.getInstance().getHtm(player, "data/html/CommunityBoard/Custom/dropsearch/main.html");
++		String found = "";
+ 		switch (params[0])
+ 		{
+ 			case "_bbs_search_item":
+ 			{
+ 				final String itemName = buildItemName(params);
+-				final String result = buildItemSearchResult(player, itemName);
+-				html = html.replace("%searchResult%", result);
++				found = buildItemSearchResult(player, itemName);
+ 				break;
+ 			}
+ 			case "_bbs_search_drop":
+ 			{
+ 				final DecimalFormat chanceFormat = new DecimalFormat("0.00##");
+ 				final int itemId = Integer.parseInt(params[1]);
+-				int page = Integer.parseInt(params[2]);
+ 				final List<CBDropHolder> list = DROP_INDEX_CACHE.getOrDefault(itemId, List.of()); // L2Hub: вещь может продаваться в GM-шопе и ни с кого не падать
+-				int pages = list.size() / 14;
+-				if (pages == 0)
+-				{
+-					pages++;
+-				}
+-				
+-				final int start = (page - 1) * 14;
+-				final int end = Math.min(list.size() - 1, start + 14);
+-				final StringBuilder builder = new StringBuilder();
+-				if (page == 1)
+-				{
+-					builder.append(L2HubFind.whereToBuy(player, itemId)); // L2Hub: где купить
+-				}
++				final int pages = Math.max(1, (list.size() + DROPS - 1) / DROPS);
++				final int page = Math.max(1, Math.min(Integer.parseInt(params[2]), pages));
++				final List<String> rows = new ArrayList<>();
+ 				final PlayerStat stat = player.getStat();
+ 				final double dropAmountAdenaEffectBonus = stat.getBonusDropAdenaMultiplier();
+ 				final double dropAmountEffectBonus = stat.getBonusDropAmountMultiplier();
+ 				final double dropRateEffectBonus = stat.getBonusDropRateMultiplier();
+ 				final double spoilRateEffectBonus = stat.getBonusSpoilRateMultiplier();
+-				for (int index = start; index <= end; index++)
++				for (CBDropHolder cbDropHolder : list.subList((page - 1) * DROPS, Math.min(list.size(), page * DROPS)))
+ 				{
+-					final CBDropHolder cbDropHolder = list.get(index);
+ 					
+ 					// real time server rate calculations
+ 					double rateChance = 1;
+@@ -310,25 +300,11 @@
+ 						rateChance *= dropRateEffectBonus;
+ 					}
+ 					
+-					builder.append("<tr>");
+-					builder.append("<td width=30>").append(cbDropHolder.npcLevel).append("</td>");
+-					builder.append("<td width=170>").append("<a action=\"bypass _bbs_npc_trace " + cbDropHolder.npcId + "\">").append("&@").append(cbDropHolder.npcId).append(';').append("</a>").append("</td>");
+-					builder.append("<td width=80 align=CENTER>").append(cbDropHolder.min * rateAmount).append('-').append(cbDropHolder.max * rateAmount).append("</td>");
+-					builder.append("<td width=50 align=CENTER>").append(chanceFormat.format(cbDropHolder.chance * rateChance)).append('%').append("</td>");
+-					builder.append("<td width=50 align=CENTER>").append(cbDropHolder.isSpoil ? "Spoil" : "Drop").append("</td>");
+-					builder.append("</tr>");
++					final long min = Math.max(1, Math.round(cbDropHolder.min * rateAmount));
++					final long max = Math.max(min, Math.round(cbDropHolder.max * rateAmount));
++					rows.add(PhantomBoardSheet.row(PhantomBoardSheet.text(35, String.valueOf(cbDropHolder.npcLevel)), PhantomBoardSheet.text(160, "&@" + cbDropHolder.npcId + ";"), PhantomBoardSheet.text(95, "x" + (min == max ? String.valueOf(min) : min + "-" + max)), PhantomBoardSheet.text(65, chanceFormat.format(Math.min(100, cbDropHolder.chance * rateChance)) + "%"), PhantomBoardSheet.text(45, cbDropHolder.isSpoil ? PhantomBoardSheet.gold(PhantomBoardSheet.t("спойл", "spoil")) : PhantomBoardSheet.gray(PhantomBoardSheet.t("дроп", "drop"))), PhantomBoardSheet.act(105, PhantomBoardSheet.small(PhantomBoardSheet.t("На карте", "On map"), "_bbs_npc_trace " + cbDropHolder.npcId + " " + itemId + " " + page, 95))));
+ 				}
+-				
+-				html = html.replace("%searchResult%", builder.toString());
+-				builder.setLength(0);
+-				
+-				builder.append("<tr>");
+-				for (page = 1; page <= pages; page++)
+-				{
+-					builder.append("<td>").append("<a action=\"bypass -h _bbs_search_drop " + itemId + " " + page + " $order $level\">").append(page).append("</a>").append("</td>");
+-				}
+-				builder.append("</tr>");
+-				html = html.replace("%pages%", builder.toString());
++				found = (page == 1 ? L2HubFind.whereToBuy(player, itemId) : "") + PhantomBoardSheet.card("&#" + itemId + ";" + PhantomBoardSheet.t(": с кого падает", ": who drops it"), rows.isEmpty() ? PhantomBoardSheet.gray(PhantomBoardSheet.t("Ни с кого не падает.", "Nobody drops it.")) : PhantomBoardSheet.list(rows) + PhantomBoardSheet.pager(page - 1, pages, "_bbs_search_drop " + itemId + " " + (page - 1), "_bbs_search_drop " + itemId + " " + (page + 1)));
+ 				break;
+ 			}
+ 			case "_bbs_npc_trace":
+@@ -348,19 +324,28 @@
+ 						player.sendPacket(new RadarControl(0, 2, spawn.getX(), spawn.getY(), spawn.getZ()));
+ 					}, 500);
+ 				}
++				// L2Hub: метка на карте не сбрасывает список: страница остаётся той же.
++				if (params.length > 3)
++				{
++					return onCommand("_bbs_search_drop " + params[2] + " " + params[3], player);
++				}
+ 				break;
+ 			}
+ 		}
+ 		
+-		if (html != null)
+-		{
+-			html = PhantomBoard.on() ? PhantomBoard.dress(player, command, html) : html.replace("%navigation%", navigation);
+-			CommunityBoardHandler.separateAndSend(html, player);
+-		}
+-		
++		CommunityBoardHandler.separateAndSend(L2HubBoard.page(player, params[0].equals(MAIN) ? "_bbstop;dropsearch/main.html" : command, PhantomBoardSheet.t("Поиск дропа", "Drop search"), form(params[0].equals(MAIN)) + found), player);
+ 		return false;
+ 	}
+-	
++
++	/**
++	 * L2Hub: поле поиска; на первой странице под ним — что дальше.
++	 */
++	private static String form(boolean first)
++	{
++		return PhantomBoardSheet.card(PhantomBoardSheet.t("Что ищем", "What to look for"), PhantomBoardSheet.row("<td width=385><edit var=\"itemname\" width=370 height=15></td>", PhantomBoardSheet.act(120, PhantomBoardSheet.small(PhantomBoardSheet.t("Найти", "Search"), "_bbs_search_item $itemname", 110))) + PhantomBoardSheet.gap(6) + PhantomBoardSheet.deed(PhantomBoardSheet.gray(PhantomBoardSheet.t("Название вещи или его часть по-английски, как в игре.", "Item name or a part of it, as in the game.")), "", 0)) //
++			+ (first ? PhantomBoardSheet.card("", PhantomBoardSheet.gray(PhantomBoardSheet.t("Выбери вещь: покажем, с кого она падает, шанс и где её купить. У моба есть кнопка «На карте».", "Pick an item to see who drops it, the chance and where to buy it. Every monster has an On map button."))) : "");
++	}
++
+ 	/**
+ 	 * @param player
+ 	 * @param itemName
+@@ -389,7 +374,7 @@
+ 				limit++;
+ 			}
+ 			
+-			if (limit == 14)
++			if (limit == ITEMS)
+ 			{
+ 				break;
+ 			}
+@@ -397,58 +382,23 @@
+ 		
+ 		if (items.isEmpty())
+ 		{
+-			return "<tr><td width=100 align=CENTER>No Match</td></tr>";
++			return PhantomBoardSheet.card("", PhantomBoardSheet.gray(PhantomBoardSheet.t("Ничего не нашлось.", "Nothing found.")));
+ 		}
+ 		
+-		int line = 0;
+-		
+-		final StringBuilder builder = new StringBuilder(items.size() * 28);
+-		int i = 0;
+-		for (ItemTemplate item : items)
++		// L2Hub: по две вещи в ряд, имя — ссылкой рядом со значком.
++		final List<String> rows = new ArrayList<>();
++		for (int i = 0; i < items.size(); i += 2)
+ 		{
+-			i++;
+-			if (i == 1)
+-			{
+-				line++;
+-				builder.append("<tr>");
+-			}
+-			
+-			String icon = item.getIcon();
+-			if (icon == null)
+-			{
+-				icon = "icon.etc_question_mark_i00";
+-			}
+-			
+-			builder.append("<td width=30 background=\"" + icon + "\">");
+-			builder.append("<button value=\" \" action=\"bypass _bbs_search_drop " + item.getId() + " 1 $order $level\" width=30 height=30 back=\"\" fore=\"\">");
+-			builder.append("</td>");
+-			builder.append("<td width=200>");
+-			builder.append("&#").append(item.getId()).append(';');
+-			builder.append("</td>");
+-			
+-			if (i == 2)
+-			{
+-				builder.append("</tr>");
+-				i = 0;
+-			}
++			rows.add(PhantomBoardSheet.row(cell(items.get(i)), (i + 1) < items.size() ? cell(items.get(i + 1)) : PhantomBoardSheet.text(250, "")));
+ 		}
+-		
+-		if ((i % 2) == 1)
+-		{
+-			builder.append("</tr>");
+-		}
+-		
+-		if (line < 7)
+-		{
+-			for (i = 0; i < (7 - line); i++)
+-			{
+-				builder.append("<tr><td height=36></td></tr>");
+-			}
+-		}
+-		
+-		return builder.toString();
++		return PhantomBoardSheet.card(PhantomBoardSheet.t("Найдено", "Found"), PhantomBoardSheet.list(rows));
+ 	}
+-	
++
++	private static String cell(ItemTemplate item)
++	{
++		return L2HubFind.icon(item.getId()) + PhantomBoardSheet.text(210, PhantomBoardSheet.name("&#" + item.getId() + ";", "_bbs_search_drop " + item.getId() + " 1"));
++	}
++
+ 	/**
+ 	 * @param params
+ 	 * @return
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/FriendsBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/FriendsBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/FriendsBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/FriendsBoard.java
+@@ -51,6 +51,11 @@
+ 	@Override
+ 	public boolean onCommand(String command, Player player)
+ 	{
++		if (PhantomBoard.on() && command.equals("_friendblocklist")) // L2Hub: чёрный список — страница вкладки
++		{
++			PhantomBoard.open(player, "_bbspage friends ignore");
++			return true;
++		}
+ 		if (PhantomBoard.on() && (command.equals("_bbsfriends") || command.equals("_friendlist_0_"))) // L2Hub: доска по вкладкам (docs/BOARD.md)
+ 		{
+ 			PhantomBoard.open(player, "_bbspage friends");
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java
+@@ -118,6 +118,11 @@
+ 	@Override
+ 	public boolean onCommand(String command, Player player)
+ 	{
++		if (command.equals("_bbstop;dropsearch/main.html")) // L2Hub: форма поиска — в общей раскладке доски
++		{
++			CommunityBoardHandler.getInstance().handleParseCommand(DropSearchBoard.MAIN, player);
++			return false;
++		}
+ 		if (PhantomBoard.on() && (command.equals("_bbshome") || command.equals("_bbstop") || command.equals("_bbstop;home.html"))) // L2Hub: доска по вкладкам (docs/BOARD.md), проверки ниже — в open
+ 		{
+ 			PhantomBoard.open(player, "_bbspage home");
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
+@@ -28,7 +28,9 @@
+ import org.l2jmobius.gameserver.handler.VoicedCommandHandler;
+ import org.l2jmobius.gameserver.managers.phantom.HuntSpotData;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomBoard;
++import org.l2jmobius.gameserver.managers.phantom.PhantomBoardPawns;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomBoardRows;
++import org.l2jmobius.gameserver.managers.phantom.PhantomBoardSheet;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomClanBoard;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomEventBoard;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomBufferSets;
+@@ -116,6 +118,14 @@
+ 		java.util.Map.entry("Создать клан", "Create a clan"),
+ 		java.util.Map.entry("С 10-го уровня. Имя: от 2 до 16 букв и цифр, без пробелов.", "From level 10. Name: 2 to 16 letters and digits, no spaces."),
+ 		java.util.Map.entry("Споты", "Hunting spots"),
++		java.util.Map.entry("Города", "Towns"),
++		java.util.Map.entry("Где купить", "Where to buy"),
++		java.util.Map.entry("Поискать", "Search"),
++		java.util.Map.entry("Лавки пешек и игроков", "Stores of hunters and players"),
++		java.util.Map.entry("Споты по уровню мобов", "Hunting spots by monster level"),
++		java.util.Map.entry("мобов ", "mobs "),
++		java.util.Map.entry("телепорт ", "teleport "),
++		java.util.Map.entry("Набор в клан", "Clan recruitment"),
+ 		java.util.Map.entry("К телепорту", "Back to Teleport"),
+ 		java.util.Map.entry("Мобы ", "Mobs "),
+ 		java.util.Map.entry("На этих уровнях мест нет.", "No places at these levels."),
+@@ -450,6 +460,8 @@
+ 	private static final Pattern BODY = Pattern.compile("(?is)<body[^>]*>(.*)</body>");
+ 	private static final Pattern TITLE = Pattern.compile("(?is)<title>.*?</title>");
+ 	private static final int ICONS_PER_ROW = 10;
++	/** Кнопки страницы телепорта: города и увеличенные споты. */
++	private static final Pattern TELEPORT = Pattern.compile("<button value=\"([^\"]+)\" action=\"bypass (_bbsteleport;\\w+|_bbshubfarm [^\"]+)\"");
+ 
+ 	@Override
+ 	public String[] getCommandList()
+@@ -481,11 +493,11 @@
+ 		}
+ 		else if (args[0].equalsIgnoreCase(CLAN_WARS))
+ 		{
+-			html = page(player, tr("Клан"), clanTabs(CLAN_WARS) + (canUse(player) ? PhantomClanBoard.getInstance().wars(player, args) : PhantomClanBoard.busy()));
++			html = PhantomBoard.on() ? page(player, PhantomClanBoard.warsTitle(), canUse(player) ? PhantomBoardPawns.wars(player, args) : PhantomBoardSheet.card("", PhantomClanBoard.busy())) : page(player, tr("Клан"), clanTabs(CLAN_WARS) + (canUse(player) ? PhantomClanBoard.getInstance().wars(player, args) : PhantomClanBoard.busy()));
+ 		}
+ 		else if (args[0].equalsIgnoreCase(CLAN_RECRUIT))
+ 		{
+-			html = page(player, tr("Клан"), clanTabs(CLAN_RECRUIT) + clan(player, args));
++			html = PhantomBoard.on() ? page(player, tr("Набор в клан"), clan(player, args)) : page(player, tr("Клан"), clanTabs(CLAN_RECRUIT) + clan(player, args));
+ 		}
+ 		else if (args[0].equalsIgnoreCase("_bbshubfarm"))
+ 		{
+@@ -1093,7 +1105,8 @@
+ 		{
+ 			PhantomUi.reopen(player);
+ 		}
+-		return page(player, tr("Напарники"), PhantomUi.render(player, "bypass " + BUDDY));
++		final String buddies = PhantomUi.render(player, "bypass " + BUDDY);
++		return page(player, tr("Напарники"), PhantomBoard.on() ? PhantomBoardSheet.card("", PhantomBoardSheet.middle(buddies)) : buddies);
+ 	}
+ 
+ 	// ---------- Мир ----------
+@@ -1154,6 +1167,11 @@
+ 		{
+ 			return page(player, tr("Пешки"), tr("Фантомы выключены (EnablePhantoms в Phantoms.ini)."));
+ 		}
++		if (PhantomBoard.on())
++		{
++			final String pawns = PhantomBoardPawns.hunters(player, args);
++			return pawns == null ? null : page(player, tr("Пешки"), pawns); // улетел — доска закрыта
++		}
+ 
+ 		int i = 1;
+ 		if ((args.length > 2) && args[1].equalsIgnoreCase("go"))
+@@ -1199,7 +1217,7 @@
+ 	{
+ 		if (!canUse(player))
+ 		{
+-			return PhantomClanBoard.busy();
++			return PhantomBoard.on() ? PhantomBoardSheet.card("", PhantomClanBoard.busy()) : PhantomClanBoard.busy();
+ 		}
+ 
+ 		String[] rest = args;
+@@ -1223,6 +1241,10 @@
+ 			};
+ 		}
+ 
++		if (PhantomBoard.on())
++		{
++			return PhantomBoardPawns.recruit(player, rest);
++		}
+ 		final String content = PhantomClanBoard.getInstance().recruit(player, rest);
+ 		return player.getClan() != null ? content : clanForm() + content;
+ 	}
+@@ -1255,30 +1277,31 @@
+ 		return args.length > 1 ? page(player, tr("Споты"), spotList(parseInt(args[1]), args.length > 2 ? parseInt(args[2]) : 0)) : teleportPage(player);
+ 	}
+ 
++	/** Города и полосы спотов: кнопки — из страницы gatekeeper/main.html на языке персонажа, раскладка — общая у доски. */
+ 	private static String teleportPage(Player player)
+ 	{
+ 		final String html = HtmCache.getInstance().getHtm(player, TELEPORT_PATH);
+-		final String navigation = HtmCache.getInstance().getHtm(player, NAVIGATION_PATH);
+-		if ((html != null) && PhantomBoard.on())
++		final List<String> towns = new ArrayList<>();
++		final List<String> areas = new ArrayList<>();
++		final Matcher link = TELEPORT.matcher(html == null ? "" : html);
++		while (link.find())
+ 		{
+-			return PhantomBoard.dress(player, SPOTS, html).replace("%spot_bands%", spotBands());
++			final boolean town = link.group(2).startsWith("_bbsteleport");
++			(town ? towns : areas).add(button(link.group(1), link.group(2), PhantomBoardSheet.width(town ? 3 : 2)));
+ 		}
+-		return html == null ? page(player, tr("Телепорт"), spotBands()) : html.replace("%navigation%", navigation != null ? navigation : "").replace("%spot_bands%", spotBands());
++		final int price = CommunityBoardConfig.COMMUNITYBOARD_TELEPORT_PRICE;
++		return page(player, tr("Телепорт"), (towns.isEmpty() ? "" : PhantomBoardSheet.card(tr("Города"), PhantomBoardSheet.grid(towns, 3) + (price > 0 ? PhantomBoardSheet.gap(8) + PhantomBoardSheet.deed(PhantomBoardSheet.gray(tr("Цена телепорта: ") + PhantomBoardSheet.money(price)), "", 0) : ""))) //
++			+ PhantomBoardSheet.card(tr("Споты по уровню мобов"), spotBands()) + (areas.isEmpty() ? "" : PhantomBoardSheet.card("", PhantomBoardSheet.grid(areas, 2))));
+ 	}
+ 
+ 	private static String spotBands()
+ 	{
+-		final StringBuilder sb = new StringBuilder(2048);
+-		sb.append("<table align=center border=\"0\"><tr>");
+-		for (int i = 0; i < SPOT_BANDS.length; i++)
++		final List<String> bands = new ArrayList<>();
++		for (int from : SPOT_BANDS)
+ 		{
+-			if ((i > 0) && ((i % 3) == 0))
+-			{
+-				sb.append("</tr><tr>");
+-			}
+-			sb.append("<td align=center>").append(button(spotBand(SPOT_BANDS[i]) + " (" + spotsOf(SPOT_BANDS[i]).size() + ")", SPOTS + " " + SPOT_BANDS[i], 140)).append("</td>");
++			bands.add(button(spotBand(from) + " (" + spotsOf(from).size() + ")", SPOTS + " " + from, PhantomBoardSheet.width(3)));
+ 		}
+-		return sb.append("</tr></table>").toString();
++		return PhantomBoardSheet.grid(bands, 3);
+ 	}
+ 
+ 	private static String spotBand(int from)
+@@ -1331,33 +1354,15 @@
+ 		final List<Integer> list = spotsOf(from);
+ 		final int pages = Math.max(1, (list.size() + SPOT_PAGE - 1) / SPOT_PAGE);
+ 		final int current = Math.max(0, Math.min(pageNo, pages - 1));
+-		final StringBuilder sb = new StringBuilder(4096);
+-		sb.append(button(tr("К телепорту"), SPOTS, 110)).append("<br><font color=\"LEVEL\">").append(tr("Мобы ")).append(spotBand(from)).append("</font><br>");
+-		if (list.isEmpty())
+-		{
+-			return sb.append("<font color=\"808080\">").append(tr("На этих уровнях мест нет.")).append("</font>").toString();
+-		}
+-
+-		sb.append("<table width=520><tr><td width=320><font color=\"LEVEL\">").append(tr("Место")).append("</font></td><td width=60><font color=\"LEVEL\">").append(tr("Ур.")).append("</font></td><td width=50><font color=\"LEVEL\">").append(tr("Мобов")).append("</font></td><td width=90></td></tr></table>");
+-		sb.append("<img src=\"L2UI.SquareGray\" width=520 height=1>");
++		final int price = CommunityBoardConfig.COMMUNITYBOARD_TELEPORT_PRICE;
++		final List<String> rows = new ArrayList<>();
+ 		for (int index : list.subList(current * SPOT_PAGE, Math.min(list.size(), (current + 1) * SPOT_PAGE)))
+ 		{
+ 			final HuntSpotData.HuntSpot spot = all.get(index);
+-			sb.append("<table width=520><tr><td width=320>").append(spotName(spot.name)).append("</td><td width=60>").append(spot.min).append('-').append(spot.max).append("</td><td width=50>").append(spot.mobs).append("</td><td width=90>");
+-			sb.append(button(tr("Телепорт"), SPOTS + " go " + index + " " + from + " " + current, 80)).append("</td></tr></table>");
++			rows.add(PhantomBoardSheet.row(PhantomBoardSheet.text(255, spotName(spot.name)), PhantomBoardSheet.text(60, spot.min + "-" + spot.max), PhantomBoardSheet.text(80, PhantomBoardSheet.gray(tr("мобов ") + spot.mobs)), PhantomBoardSheet.act(110, PhantomBoardSheet.small(tr("Телепорт"), SPOTS + " go " + index + " " + from + " " + current, 100))));
+ 		}
+-		sb.append("<img src=\"L2UI.SquareGray\" width=520 height=1><br>");
+-		if (pages > 1)
+-		{
+-			sb.append("<table width=300><tr><td width=100>").append(current > 0 ? button(tr("Назад"), SPOTS + " " + from + " " + (current - 1), 60) : "").append("</td>");
+-			sb.append("<td width=100 align=center>").append(current + 1).append(" / ").append(pages).append("</td>");
+-			sb.append("<td width=100 align=right>").append((current + 1) < pages ? button(tr("Дальше"), SPOTS + " " + from + " " + (current + 1), 60) : "").append("</td></tr></table><br>");
+-		}
+-		if (CommunityBoardConfig.COMMUNITYBOARD_TELEPORT_PRICE > 0)
+-		{
+-			sb.append("<font color=\"808080\">").append(tr("Цена телепорта: ")).append(CommunityBoardConfig.COMMUNITYBOARD_TELEPORT_PRICE).append("</font>");
+-		}
+-		return sb.toString();
++		return PhantomBoardSheet.card(tr("Мобы ") + spotBand(from) + (price > 0 ? ", " + tr("телепорт ") + PhantomBoardSheet.money(price) : ""), rows.isEmpty() ? PhantomBoardSheet.gray(tr("На этих уровнях мест нет.")) : PhantomBoardSheet.list(rows) + PhantomBoardSheet.pager(current, pages, SPOTS + " " + from + " " + (current - 1), SPOTS + " " + from + " " + (current + 1))) //
++			+ PhantomBoardSheet.buttons(button(tr("К телепорту"), SPOTS, 130));
+ 	}
+ 
+ 	private static String spotName(String name)
+@@ -1417,6 +1422,12 @@
+ 	/**
+ 	 * Страница доски в общем оформлении: навигация слева, справа заголовок и содержимое.
+ 	 */
++	static String page(Player player, String command, String title, String content)
++	{
++		ASKED.set(command);
++		return page(player, title, content);
++	}
++
+ 	private static String page(Player player, String title, String content)
+ 	{
+ 		final String tabs = PhantomBoard.wrap(player, ASKED.get(), title, content);
+@@ -1425,12 +1436,12 @@
+ 			return tabs;
+ 		}
+ 		final String navigation = HtmCache.getInstance().getHtm(player, NAVIGATION_PATH);
+-		return "<html><body><table width=700><tr><td height=10></td></tr></table><table width=20><tr><td valign=top>" + (navigation != null ? navigation : "") + "</td><td valign=top><center>" //
++		return PhantomBoard.fit("<html><body><table width=700><tr><td height=10></td></tr></table><table width=20><tr><td valign=top>" + (navigation != null ? navigation : "") + "</td><td valign=top><center>" //
+ 			+ "<table border=0 cellpadding=0 cellspacing=0 width=555 background=\"L2UI_CT1.Windows_DF_TooltipBG\">" //
+ 			+ "<tr><td height=15></td></tr><tr><td align=center><font name=\"hs12\" color=\"CDB67F\">" + title + "</font></td></tr>" //
+ 			+ "<tr><td><center><img src=\"L2UI.SquareGray\" width=200 height=1></center></td></tr><tr><td height=10></td></tr>" //
+ 			+ "<tr><td align=center>" + content + "</td></tr><tr><td height=15></td></tr></table>" //
+-			+ "</center></td></tr></table></body></html>";
++			+ "</center></td></tr></table></body></html>");
+ 	}
+ 
+ 	/** Прежнее содержимое для доски по вкладкам: с полями и без пустых строк по краям. */
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubFind.java b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubFind.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubFind.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubFind.java
+@@ -30,8 +30,10 @@
+ import org.l2jmobius.gameserver.entity.item.ItemTemplate;
+ import org.l2jmobius.gameserver.entity.itemcontainer.Inventory;
+ import org.l2jmobius.gameserver.entity.spawns.Spawn;
++import org.l2jmobius.gameserver.managers.phantom.PhantomBoard;
++import org.l2jmobius.gameserver.managers.phantom.PhantomBoardPawns;
++import org.l2jmobius.gameserver.managers.phantom.PhantomBoardSheet;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomHunterManager;
+-import org.l2jmobius.gameserver.managers.phantom.PhantomHunterUi;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomManager;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomStores;
+ import org.l2jmobius.gameserver.mechanics.multisell.Entry;
+@@ -46,7 +48,7 @@
+  * <ul>
+  * <li>_bbshubfind shop &lt;страница&gt; &lt;запрос&gt; — GM-шоп: только списки, у которых есть кнопка на страницах NPC шопа ({@code CommunityShopNpc}); названия разделов берутся с этих страниц на языке персонажа.</li>
+  * <li>_bbshubfind store &lt;страница&gt; &lt;запрос&gt; — кто что продаёт: лавки игроков и охотников, лавки городских фейков ({@link PhantomStores#offers}). Скупка не ищется.</li>
+- * <li>_bbshubfind open &lt;список&gt; &lt;страница&gt; &lt;запрос&gt; — открыть список GM-шопа; go &lt;имя&gt; … — телепорт к лавке охотника ({@link PhantomHunterUi#teleport}); mark &lt;объект&gt; … — метка на карте.</li>
++ * <li>_bbshubfind open &lt;список&gt; &lt;страница&gt; &lt;запрос&gt; — открыть список GM-шопа; go &lt;имя&gt; &lt;цена&gt; … — телепорт к лавке охотника не дороже цены с кнопки ({@link PhantomBoardPawns#fly}); mark &lt;объект&gt; … — метка на карте.</li>
+  * </ul>
+  * Запрос — часть английского названия из базы, как в поиске дропа, или номер вещи. {@link #whereToBuy} добавляет строки «где купить» в поиск дропа.
+  */
+@@ -54,7 +56,7 @@
+ {
+ 	public static final String COMMAND = "_bbshubfind";
+ 
+-	private static final int PER_PAGE = 10;
++	private static final int PER_PAGE = 7;
+ 	private static final int MIN_QUERY = 2;
+ 	private static final int MAX_QUERY = 40;
+ 	private static final String MERCHANT = "data/html/merchant";
+@@ -117,16 +119,16 @@
+ 			}
+ 			case "go":
+ 			{
+-				if ((args.length > 3) && L2HubBoard.canUse(player))
++				if ((args.length > 4) && L2HubBoard.canUse(player))
+ 				{
+-					final String error = PhantomHunterUi.teleport(player, args[2]);
++					final String error = PhantomBoardPawns.fly(player, args[2], number(args, 3));
+ 					if (error == null)
+ 					{
+ 						return null;
+ 					}
+ 					player.sendMessage(error);
+ 				}
+-				return store(player, number(args, 3), query(args, 4));
++				return store(player, number(args, 4), query(args, 5));
+ 			}
+ 			case "mark":
+ 			{
+@@ -147,7 +149,7 @@
+ 		final StringBuilder sb = new StringBuilder(4096).append(form(query));
+ 		if (!L2HubBoard.townOn("TownGmShop"))
+ 		{
+-			return sb.append("<br><font color=\"808080\">").append(L2HubBoard.tr("GM-шоп выключен в настройках сервера (L2HubTown.ini, TownGmShop).")).append("</font>").toString();
++			return sb.append(PhantomBoardSheet.card("", PhantomBoardSheet.gray(L2HubBoard.tr("GM-шоп выключен в настройках сервера (L2HubTown.ini, TownGmShop).")))).toString();
+ 		}
+ 		if (query.length() < MIN_QUERY)
+ 		{
+@@ -169,15 +171,12 @@
+ 
+ 		final int pages = pages(found.size());
+ 		final int current = Math.max(1, Math.min(page, pages));
+-		sb.append("<table width=520><tr><td width=36></td><td width=214><font color=\"B09878\">").append(L2HubBoard.tr("Вещь")).append("</font></td><td width=90 align=right><font color=\"B09878\">").append(L2HubBoard.tr("Цена")).append("</font></td><td width=100 align=center><font color=\"B09878\">").append(L2HubBoard.tr("Раздел")).append("</font></td><td width=80></td></tr>");
++		final List<String> rows = new ArrayList<>();
+ 		for (ShopOffer offer : found.subList((current - 1) * PER_PAGE, Math.min(found.size(), current * PER_PAGE)))
+ 		{
+-			sb.append("<tr><td width=36>").append(icon(offer.itemId)).append("</td><td width=214>").append(name(offer.itemId, 0, offer.count)).append("</td><td width=90 align=right>").append(price(offer.adena)).append("</td><td width=100 align=center>").append(offer.label).append("</td><td width=80 align=center>");
+-			sb.append(L2HubBoard.button(L2HubBoard.tr("Открыть"), COMMAND + " open " + offer.listId + " " + current + " " + query, 70)).append("</td></tr>");
++			rows.add(PhantomBoardSheet.row(icon(offer.itemId), PhantomBoardSheet.text(230, name(offer.itemId, 0, offer.count) + PhantomBoardSheet.under(offer.label)), PhantomBoardSheet.text(125, PhantomBoardSheet.gold(price(offer.adena))), PhantomBoardSheet.act(110, PhantomBoardSheet.small(L2HubBoard.tr("Открыть"), COMMAND + " open " + offer.listId + " " + current + " " + query, 100))));
+ 		}
+-		sb.append("</table>");
+-		pager(sb, "shop", current, pages, query);
+-		return sb.toString();
++		return sb.append(results(L2HubBoard.tr("В GM-шопе"), "shop", rows, current, pages, query)).toString();
+ 	}
+ 
+ 	/**
+@@ -189,10 +188,10 @@
+ 	}
+ 
+ 	/**
+-	 * Строки для таблицы поиска дропа: те же пять колонок, что у мобов.
++	 * Карточка «где купить» над мобами в поиске дропа.
+ 	 * @param player кто смотрит
+ 	 * @param itemId вещь
+-	 * @return строки «где купить» и ссылка на поиск по лавкам
++	 * @return разделы GM-шопа с ценой и поиск по лавкам
+ 	 */
+ 	public static String whereToBuy(Player player, int itemId)
+ 	{
+@@ -202,7 +201,7 @@
+ 			return "";
+ 		}
+ 		final String query = clean(item.getName());
+-		final StringBuilder sb = new StringBuilder(512);
++		final List<String> rows = new ArrayList<>();
+ 		if (L2HubBoard.townOn("TownGmShop"))
+ 		{
+ 			final Set<Integer> shown = new HashSet<>();
+@@ -210,12 +209,12 @@
+ 			{
+ 				if ((offer.itemId == itemId) && shown.add(offer.listId))
+ 				{
+-					sb.append("<tr><td width=30></td><td width=170><a action=\"bypass ").append(COMMAND).append(" open ").append(offer.listId).append(" 1 ").append(query).append("\">").append(L2HubBoard.tr("GM-шоп: ")).append(offer.label).append("</a></td><td width=80 align=CENTER>").append(price(offer.adena)).append("</td><td width=50></td><td width=50 align=CENTER>").append(L2HubBoard.tr("Купить")).append("</td></tr>");
++					rows.add(PhantomBoardSheet.row(PhantomBoardSheet.text(265, L2HubBoard.tr("GM-шоп: ") + offer.label), PhantomBoardSheet.text(120, PhantomBoardSheet.gold(price(offer.adena))), PhantomBoardSheet.act(120, PhantomBoardSheet.small(L2HubBoard.tr("Купить"), COMMAND + " open " + offer.listId + " 1 " + query, 110))));
+ 				}
+ 			}
+ 		}
+-		sb.append("<tr><td width=30></td><td width=170><a action=\"bypass ").append(COMMAND).append(" store 1 ").append(query).append("\">").append(L2HubBoard.tr("Поискать в лавках")).append("</a></td><td width=80></td><td width=50></td><td width=50></td></tr>");
+-		return sb.toString();
++		rows.add(PhantomBoardSheet.deed(PhantomBoardSheet.gray(L2HubBoard.tr("Лавки пешек и игроков")), PhantomBoardSheet.small(L2HubBoard.tr("Поискать"), COMMAND + " store 1 " + query, 110), 110));
++		return PhantomBoardSheet.card(L2HubBoard.tr("Где купить"), PhantomBoardSheet.list(rows));
+ 	}
+ 
+ 	private static boolean listed(Player player, int listId)
+@@ -316,7 +315,7 @@
+ 		final List<StoreOffer> found = new ArrayList<>();
+ 		for (Player seller : World.getPlayers())
+ 		{
+-			if ((seller == player) || !isSelling(seller) || seller.isInvisible() || PhantomManager.getInstance().isSecret(seller))
++			if ((seller == player) || !isSelling(seller) || seller.isInvisible() || !PhantomBoard.shown(seller))
+ 			{
+ 				continue;
+ 			}
+@@ -347,20 +346,16 @@
+ 
+ 		final int pages = pages(found.size());
+ 		final int current = Math.max(1, Math.min(page, pages));
+-		sb.append("<table width=520><tr><td width=36></td><td width=184><font color=\"B09878\">").append(L2HubBoard.tr("Вещь")).append("</font></td><td width=90 align=right><font color=\"B09878\">").append(L2HubBoard.tr("Цена за штуку")).append("</font></td><td width=120 align=center><font color=\"B09878\">").append(L2HubBoard.tr("Продавец")).append("</font></td><td width=90></td></tr>");
++		final List<String> rows = new ArrayList<>();
+ 		for (StoreOffer offer : found.subList((current - 1) * PER_PAGE, Math.min(found.size(), current * PER_PAGE)))
+ 		{
+-			sb.append("<tr><td width=36>").append(icon(offer.itemId)).append("</td><td width=184>").append(name(offer.itemId, offer.enchant, offer.count)).append("</td><td width=90 align=right>").append(price(offer.price));
+-			if (offer.packaged)
+-			{
+-				sb.append("<br1><font color=\"909090\">").append(L2HubBoard.tr("только всё сразу")).append("</font>");
+-			}
+-			sb.append("</td><td width=120 align=center>").append(offer.seller).append("</td><td width=90 align=center>");
+-			sb.append(offer.hunter ? L2HubBoard.button(L2HubBoard.tr("К лавке"), COMMAND + " go " + offer.seller + " " + current + " " + query, 80) : L2HubBoard.button(L2HubBoard.tr("На карте"), COMMAND + " mark " + offer.objectId + " " + current + " " + query, 80)).append("</td></tr>");
++			// К пешке возят за деньги: билет виден на кнопке, и дороже показанного не снимут.
++			final Player seller = offer.hunter ? World.getPlayer(offer.objectId) : null;
++			final long fee = seller == null ? 0 : PhantomBoardPawns.ticket(player, seller);
++			final String road = offer.hunter ? PhantomBoardSheet.small(L2HubBoard.tr("К лавке") + (fee > 0 ? " " + price(fee) : ""), COMMAND + " go " + offer.seller + " " + fee + " " + current + " " + query, 115) : PhantomBoardSheet.small(L2HubBoard.tr("На карте"), COMMAND + " mark " + offer.objectId + " " + current + " " + query, 115);
++			rows.add(PhantomBoardSheet.row(icon(offer.itemId), PhantomBoardSheet.text(155, name(offer.itemId, offer.enchant, offer.count) + (offer.packaged ? PhantomBoardSheet.under(L2HubBoard.tr("только всё сразу")) : "")), PhantomBoardSheet.text(85, PhantomBoardSheet.gold(price(offer.price))), PhantomBoardSheet.text(105, offer.seller), PhantomBoardSheet.act(120, road)));
+ 		}
+-		sb.append("</table>");
+-		pager(sb, "store", current, pages, query);
+-		return sb.toString();
++		return sb.append(results(L2HubBoard.tr("В лавках"), "store", rows, current, pages, query)).toString();
+ 	}
+ 
+ 	private static boolean isSelling(Player seller)
+@@ -372,7 +367,7 @@
+ 	private static void markSeller(Player player, int objectId)
+ 	{
+ 		final WorldObject object = World.findObject(objectId);
+-		final boolean shown = (object instanceof Player seller) ? isSelling(seller) && !PhantomManager.getInstance().isSecret(seller) : (object instanceof Npc) && PhantomStores.isStore(objectId);
++		final boolean shown = (object instanceof Player seller) ? isSelling(seller) && PhantomBoard.shown(seller) : (object instanceof Npc) && PhantomStores.isStore(objectId);
+ 		if (shown)
+ 		{
+ 			mark(player, object.getX(), object.getY(), object.getZ());
+@@ -400,53 +395,40 @@
+ 
+ 	private static String form(String query)
+ 	{
+-		return "<table width=520><tr><td width=70 align=right>" + L2HubBoard.tr("Вещь:") + "</td><td width=210><edit var=\"q\" width=200></td><td width=120>" //
+-			+ L2HubBoard.button(L2HubBoard.tr("В GM-шопе"), COMMAND + " shop 1 $q", 110) + "</td><td width=120>" //
+-			+ L2HubBoard.button(L2HubBoard.tr("В лавках"), COMMAND + " store 1 $q", 110) + "</td></tr></table>" //
+-			+ "<font color=\"909090\">" + L2HubBoard.tr("Название или его часть по-английски, как в базе игры, либо номер вещи.") + "</font><br>" //
+-			+ (query.isEmpty() ? "" : "<font color=\"LEVEL\">" + L2HubBoard.tr("Ищем: ") + query + "</font><br>");
++		return PhantomBoardSheet.card(L2HubBoard.tr("Вещь"), PhantomBoardSheet.row("<td width=265><edit var=\"q\" width=250 height=15></td>", PhantomBoardSheet.act(120, PhantomBoardSheet.small(L2HubBoard.tr("В GM-шопе"), COMMAND + " shop 1 $q", 110)), PhantomBoardSheet.act(120, PhantomBoardSheet.small(L2HubBoard.tr("В лавках"), COMMAND + " store 1 $q", 110))) //
++			+ PhantomBoardSheet.gap(6) + PhantomBoardSheet.deed(PhantomBoardSheet.gray(L2HubBoard.tr("Название или его часть по-английски, как в базе игры, либо номер вещи.")), "", 0)) //
++			+ (query.isEmpty() ? "" : PhantomBoardSheet.card("", L2HubBoard.tr("Ищем: ") + PhantomBoardSheet.gold(query)));
++	}
++
++	/** Найденное: строки со значком вещи и листание. */
++	private static String results(String title, String tab, List<String> rows, int page, int pages, String query)
++	{
++		return PhantomBoardSheet.card(title, PhantomBoardSheet.list(rows) + PhantomBoardSheet.pager(page - 1, pages, COMMAND + " " + tab + " " + (page - 1) + " " + query, COMMAND + " " + tab + " " + (page + 1) + " " + query));
+ 	}
+ 
+ 	private static String tooShort()
+ 	{
+-		return "<br><font color=\"808080\">" + L2HubBoard.tr("Нужно хотя бы две буквы.") + "</font>";
++		return PhantomBoardSheet.card("", PhantomBoardSheet.gray(L2HubBoard.tr("Нужно хотя бы две буквы.")));
+ 	}
+ 
+ 	private static String nothing()
+ 	{
+-		return "<br><font color=\"808080\">" + L2HubBoard.tr("Ничего не нашлось.") + "</font>";
++		return PhantomBoardSheet.card("", PhantomBoardSheet.gray(L2HubBoard.tr("Ничего не нашлось.")));
+ 	}
+ 
+-	private static void pager(StringBuilder sb, String tab, int page, int pages, String query)
+-	{
+-		if (pages <= 1)
+-		{
+-			return;
+-		}
+-		// Подписи — словами: &lt;&lt; в value кнопки клиент пишет как есть.
+-		sb.append("<br><table width=300><tr><td width=100 align=center>");
+-		if (page > 1)
+-		{
+-			sb.append(L2HubBoard.button(L2HubBoard.tr("Пред."), COMMAND + " " + tab + " " + (page - 1) + " " + query, 60));
+-		}
+-		sb.append("</td><td width=100 align=center>").append(page).append(" / ").append(pages).append("</td><td width=100 align=center>");
+-		if (page < pages)
+-		{
+-			sb.append(L2HubBoard.button(L2HubBoard.tr("След."), COMMAND + " " + tab + " " + (page + 1) + " " + query, 60));
+-		}
+-		sb.append("</td></tr></table>");
+-	}
++
+ 
+ 	private static int pages(int size)
+ 	{
+ 		return Math.max(1, (size + PER_PAGE - 1) / PER_PAGE);
+ 	}
+ 
+-	private static String icon(int itemId)
++	/** Ячейка со значком вещи. */
++	static String icon(int itemId)
+ 	{
+ 		final ItemTemplate item = ItemData.getInstance().getTemplate(itemId);
+ 		final String icon = (item != null) ? item.getIcon() : null;
+-		return "<img src=\"" + (icon != null ? icon : "icon.etc_question_mark_i00") + "\" width=32 height=32>";
++		return "<td width=40><img src=\"" + (icon != null ? icon : "icon.etc_question_mark_i00") + "\" width=32 height=32></td>";
+ 	}
+ 
+ 	private static String name(int itemId, int enchant, long count)
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubRaids.java b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubRaids.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubRaids.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubRaids.java
+@@ -11,6 +11,7 @@
+ import org.l2jmobius.gameserver.entity.spawns.Spawn;
+ import org.l2jmobius.gameserver.managers.GrandBossManager;
+ import org.l2jmobius.gameserver.managers.RaidBossSpawnManager;
++import org.l2jmobius.gameserver.managers.phantom.PhantomBoardSheet;
+ import org.l2jmobius.gameserver.util.StatSet;
+ 
+ /**
+@@ -25,7 +26,7 @@
+ {
+ 	public static final String COMMAND = "_bbshubraids";
+ 
+-	private static final int PER_PAGE = 14;
++	private static final int PER_PAGE = 11;
+ 	private static final int ALIVE = 1;
+ 	private static final int DEAD = 0;
+ 	private static final int WAITING = -1;
+@@ -72,53 +73,24 @@
+ 			}
+ 		}
+ 
+-		final StringBuilder sb = new StringBuilder(4096);
+-		sb.append(L2HubBoard.tr("Живых: ")).append(alive).append(L2HubBoard.tr(", мёртвых: ")).append(dead).append("<br><table width=520><tr>");
+-		for (int band : BANDS)
++		final String[] labels = new String[BANDS.length];
++		final String[] links = new String[BANDS.length];
++		int current = 0;
++		for (int i = 0; i < BANDS.length; i++)
+ 		{
+-			final String label = band == 0 ? L2HubBoard.tr("Все") : band == 80 ? "80+" : band + "-" + (band + 9);
+-			sb.append("<td width=65 align=center>");
+-			sb.append(band == from ? "<font color=\"LEVEL\">" + label + "</font>" : L2HubBoard.button(label, COMMAND + " " + band, 60));
+-			sb.append("</td>");
++			labels[i] = BANDS[i] == 0 ? L2HubBoard.tr("Все") : BANDS[i] == 80 ? "80+" : BANDS[i] + "-" + (BANDS[i] + 9);
++			links[i] = COMMAND + " " + BANDS[i];
++			current = BANDS[i] == from ? i : current;
+ 		}
+-		sb.append("</tr></table><br>");
+-		if (shown.isEmpty())
+-		{
+-			return sb.append("<font color=\"808080\">").append(L2HubBoard.tr("Таких здесь нет.")).append("</font><br><br>").append(L2HubBoard.button(L2HubBoard.tr("Назад"), L2HubBoard.WORLD, 80)).toString();
+-		}
+-
+ 		final int pages = Math.max(1, (shown.size() + PER_PAGE - 1) / PER_PAGE);
+ 		final int page = Math.max(1, Math.min(number(args, at + 1, 1), pages));
+-		sb.append("<table width=520><tr><td width=50 align=center><font color=\"B09878\">").append(L2HubBoard.tr("Ур.")).append("</font></td><td width=270><font color=\"B09878\">").append(L2HubBoard.tr("Босс")).append("</font></td><td width=110 align=center><font color=\"B09878\">").append(L2HubBoard.tr("Статус")).append("</font></td><td width=90></td></tr>");
++		final List<String> rows = new ArrayList<>();
+ 		for (Boss boss : shown.subList((page - 1) * PER_PAGE, Math.min(shown.size(), page * PER_PAGE)))
+ 		{
+-			sb.append("<tr><td width=50 align=center>").append(boss.level).append("</td><td width=270>&@").append(boss.npcId).append(';');
+-			if (boss.epic)
+-			{
+-				sb.append(" <font color=\"LEVEL\">").append(L2HubBoard.tr("эпик")).append("</font>");
+-			}
+-			sb.append("</td><td width=110 align=center>").append(state(boss.state)).append("</td><td width=90 align=center>");
+-			sb.append(L2HubBoard.button(L2HubBoard.tr("На карте"), COMMAND + " map " + boss.npcId + " " + from + " " + page, 80)).append("</td></tr>");
++			rows.add(PhantomBoardSheet.row(PhantomBoardSheet.text(40, String.valueOf(boss.level)), PhantomBoardSheet.text(200, "&@" + boss.npcId + ";"), PhantomBoardSheet.text(55, boss.epic ? PhantomBoardSheet.gold(L2HubBoard.tr("эпик")) : ""), PhantomBoardSheet.text(100, state(boss.state)), PhantomBoardSheet.act(110, PhantomBoardSheet.small(L2HubBoard.tr("На карте"), COMMAND + " map " + boss.npcId + " " + from + " " + page, 100))));
+ 		}
+-		sb.append("</table>");
+ 		// Подписи кнопок — словами: сущности вроде &lt;&lt; клиент в value кнопки не расшифровывает и пишет как есть.
+-		sb.append("<br><table width=520><tr><td width=120>").append(L2HubBoard.button(L2HubBoard.tr("Назад"), L2HubBoard.WORLD, 80)).append("</td>");
+-		if (pages > 1)
+-		{
+-			sb.append("<td width=100 align=center>");
+-			if (page > 1)
+-			{
+-				sb.append(L2HubBoard.button(L2HubBoard.tr("Пред."), COMMAND + " " + from + " " + (page - 1), 60));
+-			}
+-			sb.append("</td><td width=100 align=center>").append(page).append(" / ").append(pages).append("</td><td width=100 align=center>");
+-			if (page < pages)
+-			{
+-				sb.append(L2HubBoard.button(L2HubBoard.tr("След."), COMMAND + " " + from + " " + (page + 1), 60));
+-			}
+-			sb.append("</td>");
+-		}
+-		sb.append("<td></td></tr></table>");
+-		return sb.toString();
++		return PhantomBoardSheet.tabs(labels, links, current) + PhantomBoardSheet.card(L2HubBoard.tr("Живых: ") + alive + L2HubBoard.tr(", мёртвых: ") + dead, rows.isEmpty() ? PhantomBoardSheet.gray(L2HubBoard.tr("Таких здесь нет.")) : PhantomBoardSheet.list(rows) + PhantomBoardSheet.pager(page - 1, pages, COMMAND + " " + from + " " + (page - 1), COMMAND + " " + from + " " + (page + 1)));
+ 	}
+ 
+ 	/**
+@@ -173,15 +145,15 @@
+ 		{
+ 			case ALIVE:
+ 			{
+-				return "<font color=\"7CD37C\">" + L2HubBoard.tr("жив") + "</font>";
++				return PhantomBoardSheet.good(L2HubBoard.tr("жив"));
+ 			}
+ 			case DEAD:
+ 			{
+-				return "<font color=\"D37C7C\">" + L2HubBoard.tr("мёртв") + "</font>";
++				return PhantomBoardSheet.gray(L2HubBoard.tr("мёртв"));
+ 			}
+ 			default:
+ 			{
+-				return "<font color=\"909090\">" + L2HubBoard.tr("не появился") + "</font>";
++				return PhantomBoardSheet.gray(L2HubBoard.tr("не появился"));
+ 			}
+ 		}
+ 	}
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubRecent.java b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubRecent.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubRecent.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubRecent.java
+@@ -3,6 +3,7 @@
+ import java.time.Instant;
+ import java.time.ZoneId;
+ import java.time.format.DateTimeFormatter;
++import java.util.ArrayList;
+ import java.util.List;
+ import java.util.Map;
+ import java.util.WeakHashMap;
+@@ -11,6 +12,8 @@
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.groups.PartyDistributionType;
+ import org.l2jmobius.gameserver.handler.ChatHandler;
++import org.l2jmobius.gameserver.managers.phantom.PhantomBoard;
++import org.l2jmobius.gameserver.managers.phantom.PhantomBoardSheet;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomHunterManager;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomManager;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomPact;
+@@ -30,7 +33,7 @@
+ 	private static final String[] RU = {"Все", "Охота", "Рейды", "Торговля", "Лекарь", "Танк", "Воин", "Маг", "Лучник", "Кинжал", "Призыватель", "Дольше вместе"};
+ 	private static final String[] EN = {"All", "Hunts", "Raids", "Trade", "Healer", "Tank", "Fighter", "Mage", "Archer", "Dagger", "Summoner", "Most time"};
+ 	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm").withZone(ZoneId.systemDefault());
+-	private static final int PAGE = 4;
++	private static final int PAGE = 5;
+ 	/** Длина сообщения, как в чате клиента. */
+ 	private static final int MESSAGE = 105;
+ 	private static final Map<Player, Long> LAST = new WeakHashMap<>();
+@@ -53,7 +56,7 @@
+ 
+ 	private static String button(String title, String args, int width)
+ 	{
+-		return "<td>" + L2HubBoard.button(title, COMMAND + " " + args, width) + "</td>";
++		return PhantomBoardSheet.small(title, COMMAND + " " + args, width);
+ 	}
+ 
+ 	private static String label(String key, boolean en)
+@@ -76,15 +79,15 @@
+ 			return "";
+ 		}
+ 		final String hours = minutes >= 60 ? (minutes / 60) + (en ? " h " : " ч ") : "";
+-		return (en ? " · together " : " · вместе ") + hours + (minutes % 60) + (en ? " min" : " мин");
++		return (en ? ", together " : ", вместе ") + hours + (minutes % 60) + (en ? " min" : " мин");
+ 	}
+ 
+ 	private static String summary(Player viewer, PhantomRecentHistory history, Entry row, boolean en)
+ 	{
+ 		final boolean waits = !PhantomPact.getInstance().mode(row.name(), viewer).isEmpty();
+-		return "<font color=\"FFD47A\">" + row.name() + "</font> · " + label(row.role(), en) + " · " + DATE.format(Instant.ofEpochMilli(row.time()))
+-			+ "<br1>" + label(row.kind(), en) + " (" + row.count() + ") · " + row.place() + span(history.together(row.id()), en)
+-			+ (waits ? (en ? "<br1><font color=\"9ACD32\">Waits to level with you</font>" : "<br1><font color=\"9ACD32\">Ждёт вас, чтобы качаться вместе</font>") : "");
++		return PhantomBoardSheet.gold(row.name()) + ", " + label(row.role(), en).toLowerCase(java.util.Locale.ROOT) + ", " + DATE.format(Instant.ofEpochMilli(row.time()))
++			+ PhantomBoardSheet.under(label(row.kind(), en) + " (" + row.count() + "), " + row.place() + span(history.together(row.id()), en))
++			+ (waits ? "<br1>" + PhantomBoardSheet.good(en ? "Waits to level with you" : "Ждёт тебя, чтобы качаться вместе") : "");
+ 	}
+ 
+ 	static String content(Player viewer, String[] args, boolean en)
+@@ -92,7 +95,8 @@
+ 		final int requested = number(args, 1);
+ 		final int filter = requested < FILTERS.length ? requested : 0;
+ 		final PhantomRecentHistory history = PhantomRecent.history(viewer);
+-		final List<Entry> rows = history.select(FILTERS[filter]);
++		final List<Entry> rows = new java.util.ArrayList<>(history.select(FILTERS[filter]));
++		rows.removeIf(row -> PhantomBoard.hidden(row.name()));
+ 		final int last = Math.max(0, (rows.size() - 1) / PAGE);
+ 		final int page = Math.min(last, number(args, 2));
+ 		final int id = number(args, 3);
+@@ -104,42 +108,20 @@
+ 				return detail(viewer, history, row, base, args, en);
+ 			}
+ 		}
+-		final StringBuilder out = new StringBuilder();
+-		out.append("<font color=\"CDB67F\">").append(label(FILTERS[filter], en)).append(" · ").append(page + 1).append(" / ").append(last + 1).append("</font><br>");
++		final List<String> filters = new ArrayList<>();
+ 		for (int i = 0; i < FILTERS.length; i++)
+ 		{
+-			if ((i % 4) == 0)
+-			{
+-				out.append("<table><tr>");
+-			}
+-			out.append(button(en ? EN[i] : RU[i], Integer.toString(i), 116));
+-			if (((i % 4) == 3) || (i == FILTERS.length - 1))
+-			{
+-				out.append("</tr></table>");
+-			}
++			final String button = button(en ? EN[i] : RU[i], Integer.toString(i), PhantomBoardSheet.width(4));
++			filters.add(i == filter ? PhantomBoardSheet.pressed(button) : button);
+ 		}
+-		out.append("<br>");
+-		if (rows.isEmpty())
+-		{
+-			out.append(en ? "No matches yet. Hunt together or finish a trade." : "Здесь пока пусто. Поохотьтесь в группе или завершите сделку.");
+-		}
++		final List<String> found = new ArrayList<>();
+ 		for (int i = page * PAGE; i < Math.min(rows.size(), (page + 1) * PAGE); i++)
+ 		{
+ 			final Entry row = rows.get(i);
+-			out.append("<table width=500><tr><td width=390>").append(summary(viewer, history, row, en)).append("</td>")
+-				.append(button(en ? "Contact" : "Связаться", base + " " + row.id(), 98)).append("</tr></table><br>");
++			found.add(PhantomBoardSheet.deed(summary(viewer, history, row, en), button(en ? "Contact" : "Связаться", base + " " + row.id(), 100), 100));
+ 		}
+-		out.append("<table><tr>");
+-		if (page > 0)
+-		{
+-			out.append(button(en ? "Previous" : "Назад", filter + " " + (page - 1), 98));
+-		}
+-		out.append("<td>").append(L2HubBoard.button(en ? "World" : "Мир", L2HubBoard.WORLD, 90)).append("</td>");
+-		if (page < last)
+-		{
+-			out.append(button(en ? "Next" : "Далее", filter + " " + (page + 1), 98));
+-		}
+-		return out.append("</tr></table>").toString();
++		return PhantomBoardSheet.card("", PhantomBoardSheet.grid(filters, 4)) + PhantomBoardSheet.card(label(FILTERS[filter], en), rows.isEmpty() ? PhantomBoardSheet.gray(en ? "No matches yet. Hunt together or finish a trade." : "Здесь пока пусто. Сходите на охоту в пати или заключите сделку.")
++			: PhantomBoardSheet.list(found) + PhantomBoardSheet.pager(page, last + 1, COMMAND + " " + filter + " " + (page - 1), COMMAND + " " + filter + " " + (page + 1)));
+ 	}
+ 
+ 	private static boolean ready(Player viewer)
+@@ -165,22 +147,24 @@
+ 		{
+ 			return "";
+ 		}
+-		final StringBuilder out = new StringBuilder("<br><font color=\"CDB67F\">").append(en ? "Level together" : "Качаться вместе").append("</font><br1>");
+-		out.append(switch (mode)
++		final String now = switch (mode)
+ 		{
+-			case "pause" -> en ? "Gains no experience without you." : "Без вас опыт не набирает.";
+-			case "slow" -> en ? "Levels slower without you." : "Без вас качается медленнее.";
+-			case "gap" -> en ? "Will not get far ahead of you." : "Далеко вперёд без вас не уйдёт.";
+-			default -> en ? "Ask this friend to hold back while you are away. In your party experience is normal." : "Можно попросить не убегать вперёд, пока вас нет. В вашей группе опыт обычный.";
+-		}).append("<br><table><tr>");
++			case "pause" -> en ? "Gains no experience without you." : "Без тебя опыт не набирает.";
++			case "slow" -> en ? "Levels slower without you." : "Без тебя качается медленнее.";
++			case "gap" -> en ? "Will not get far ahead of you." : "Далеко вперёд без тебя не уйдёт.";
++			default -> en ? "Ask this friend to hold back while you are away. In your party experience is normal." : "Можно попросить не убегать вперёд, пока тебя нет. В твоей пати опыт обычный.";
++		};
++		final List<String> buttons = new ArrayList<>();
++		final int width = PhantomBoardSheet.width(4);
+ 		if (hunter != null)
+ 		{
+-			out.append("pause".equals(mode) ? "" : button(en ? "Wait for me" : "Ждать меня", prefix + " pause", 130));
+-			out.append("slow".equals(mode) ? "" : button(en ? "Slow down" : "Медленнее", prefix + " slow", 130));
+-			out.append("gap".equals(mode) ? "" : button(en ? "Stay close" : "Не отрываться", prefix + " gap", 130));
++			buttons.add("pause".equals(mode) ? "" : button(en ? "Wait for me" : "Ждать меня", prefix + " pause", width));
++			buttons.add("slow".equals(mode) ? "" : button(en ? "Slow down" : "Медленнее", prefix + " slow", width));
++			buttons.add("gap".equals(mode) ? "" : button(en ? "Stay close" : "Не отрываться", prefix + " gap", width));
+ 		}
+-		out.append(mode.isEmpty() ? "" : button(en ? "Own pace" : "Как обычно", prefix + " free", 130));
+-		return out.append("</tr></table>").toString();
++		buttons.add(mode.isEmpty() ? "" : button(en ? "Own pace" : "Как обычно", prefix + " free", width));
++		buttons.removeIf(String::isEmpty);
++		return PhantomBoardSheet.card(en ? "Level together" : "Качаться вместе", PhantomBoardSheet.gray(now) + PhantomBoardSheet.gap(7) + PhantomBoardSheet.grid(buttons, 4));
+ 	}
+ 
+ 	/** Сообщение уходит обычной личкой: запрет чата, чёрный список и ответ пешки — как в самом чате. */
+@@ -191,20 +175,20 @@
+ 		// Точка в начале — голосовая команда, не разговор. «$msg» клиент присылает, если поле пустое.
+ 		if (text.isEmpty() || text.startsWith(".") || text.equals("$msg") || (text.indexOf(8) >= 0) || viewer.isChatBanned())
+ 		{
+-			return en ? "Nothing was sent.<br>" : "Сообщение не отправлено.<br>";
++			return en ? "Nothing was sent." : "Сообщение не отправлено.";
+ 		}
+ 		ChatHandler.getInstance().getHandler(ChatType.WHISPER).onChat(ChatType.WHISPER, viewer, other.getName(), text);
+-		return en ? "Sent, see the chat.<br>" : "Отправлено, смотрите чат.<br>";
++		return en ? "Sent, see the chat." : "Отправлено, ответ придёт в чат.";
+ 	}
+ 
+ 	private static String detail(Player viewer, PhantomRecentHistory history, Entry row, String base, String[] args, boolean en)
+ 	{
+ 		final String action = args.length > 4 ? args[4] : "";
+ 		final String prefix = base + " " + row.id();
+-		final StringBuilder note = new StringBuilder();
++		String said = "";
+ 		if ("free".equals(action) && PhantomPact.getInstance().cancel(row.name(), viewer))
+ 		{
+-			note.append(en ? "Back to the usual pace.<br>" : "Теперь качается как обычно.<br>");
++			said = en ? "Back to the usual pace." : "Теперь качается как обычно.";
+ 		}
+ 		final Player other = World.getPlayer(row.id());
+ 		final StringBuilder out = new StringBuilder();
+@@ -212,15 +196,11 @@
+ 		{
+ 			final boolean hunter = PhantomHunterManager.getInstance().isHunter(other);
+ 			boolean agreed = hunter && PhantomPromises.getInstance().isOpen(other, viewer);
+-			if (agreed)
+-			{
+-				out.append(en ? "You agreed to hunt together again.<br>" : "Вы договорились снова пойти на охоту.<br>");
+-			}
+ 			if (List.of("party", "friend", "say", "again", "pause", "slow", "gap").contains(action))
+ 			{
+ 				if (viewer.isProcessingRequest() || viewer.isInOlympiadMode() || viewer.isInStoreMode() || viewer.isAlikeDead() || !ready(viewer))
+ 				{
+-					out.append(en ? "Try again later.<br>" : "Попробуйте чуть позже.<br>");
++					said = en ? "Try again later." : "Попробуй чуть позже.";
+ 				}
+ 				else if ("party".equals(action))
+ 				{
+@@ -232,42 +212,38 @@
+ 				}
+ 				else if ("say".equals(action))
+ 				{
+-					out.append(whisper(viewer, other, args, en));
++					said = whisper(viewer, other, args, en);
+ 				}
+ 				else if ("again".equals(action))
+ 				{
+ 					agreed = hunter && PhantomPromises.getInstance().propose(other, viewer);
+-					out.append(agreed ? (en ? "Agreed to hunt together again.<br>" : "Договорились сходить ещё раз.<br>") : (en ? "Not this time.<br>" : "Сейчас договориться не вышло.<br>"));
++					said = agreed ? (en ? "Agreed to hunt together again." : "Договорились сходить ещё раз.") : (en ? "Not this time." : "Сейчас договориться не вышло.");
+ 				}
+ 				else
+ 				{
+-					out.append(switch (hunter ? PhantomPact.getInstance().make(other, viewer, action) : PhantomPact.Answer.OFF)
++					said = switch (hunter ? PhantomPact.getInstance().make(other, viewer, action) : PhantomPact.Answer.OFF)
+ 					{
+-						case MADE -> en ? "Agreed.<br>" : "Договорились.<br>";
+-						case TAKEN -> en ? "Already waits for someone else.<br>" : "Уже ждёт другого друга.<br>";
+-						case REFUSED -> en ? "Holds a grudge and refuses.<br>" : "Не хочет: осталась обида.<br>";
+-						case MANY -> en ? "Eight friends already wait for you.<br>" : "Вас уже ждут восемь друзей.<br>";
+-						case OFF -> en ? "Not available.<br>" : "Недоступно.<br>";
+-					});
++						case MADE -> en ? "Agreed." : "Договорились.";
++						case TAKEN -> en ? "Already waits for someone else." : "Уже ждёт другого друга.";
++						case REFUSED -> en ? "Holds a grudge and refuses." : "Не хочет: осталась обида.";
++						case MANY -> en ? "Eight friends already wait for you." : "Тебя уже ждут восемь друзей.";
++						case OFF -> en ? "Not available." : "Так договориться нельзя.";
++					};
+ 				}
+ 			}
+-			out.append("<table><tr>").append(button(en ? "Invite to party" : "Позвать в группу", prefix + " party", 170));
+-			if (!viewer.getFriendList().contains(row.id()))
++			if (agreed)
+ 			{
+-				out.append(button(en ? "Add friend" : "В друзья", prefix + " friend", 130));
++				out.append(PhantomBoardSheet.card("", PhantomBoardSheet.good(en ? "You agreed to hunt together again." : "Вы договорились снова пойти на охоту.")));
+ 			}
+-			if (hunter && !agreed && PhantomPromises.enabled())
+-			{
+-				out.append(button(en ? "Hunt again later" : "Сходить ещё раз", prefix + " again", 150));
+-			}
+-			out.append("</tr></table><br><table><tr><td><edit var=\"msg\" width=330 height=20></td>").append(button(en ? "Send" : "Написать", prefix + " say $msg", 110)).append("</tr></table>");
++			out.append(PhantomBoardSheet.buttons(button(en ? "Invite to party" : "Позвать в пати", prefix + " party", 140), viewer.getFriendList().contains(row.id()) ? "" : button(en ? "Add friend" : "В друзья", prefix + " friend", 120), hunter && !agreed && PhantomPromises.enabled() ? button(en ? "Hunt again later" : "Сходить ещё раз", prefix + " again", 140) : ""));
++			out.append(PhantomBoardSheet.card(en ? "Write" : "Написать", PhantomBoardSheet.row("<td width=395><edit var=\"msg\" width=385 height=15></td>", PhantomBoardSheet.act(110, button(en ? "Send" : "Отправить", prefix + " say $msg", 100)))));
+ 			out.append(hunter ? pact(viewer, row, other, prefix, en) : "");
+ 		}
+ 		else
+ 		{
+-			out.append(en ? "Unavailable right now." : "Сейчас недоступен.").append(pact(viewer, row, null, prefix, en));
++			out.append(PhantomBoardSheet.card("", PhantomBoardSheet.gray(en ? "Unavailable right now." : "Сейчас не в игре."))).append(pact(viewer, row, null, prefix, en));
+ 		}
+ 		// Сводка — после действия: новый уговор в ней уже виден.
+-		return summary(viewer, history, row, en) + "<br><br>" + note + out.append("<br><table><tr>").append(button(en ? "Back" : "К списку", base, 110)).append("</tr></table>");
++		return (said.isEmpty() ? "" : PhantomBoardSheet.card("", PhantomBoardSheet.gold(said))) + PhantomBoardSheet.card("", summary(viewer, history, row, en)) + out + PhantomBoardSheet.buttons(button(en ? "Back" : "К списку", base, 120));
+ 	}
+ }
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/RegionBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/RegionBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/RegionBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/RegionBoard.java
+@@ -93,6 +93,11 @@
+ 	@Override
+ 	public boolean onCommand(String command, Player player)
+ 	{
++		if (PhantomBoard.on() && command.matches("_bbsloc;\\d{1,3}")) // L2Hub: замок и его кланхоллы — страница вкладки
++		{
++			PhantomBoard.open(player, "_bbspage lands castle " + command.substring(8));
++			return true;
++		}
+ 		if (PhantomBoard.on() && command.equals("_bbsloc")) // L2Hub: доска по вкладкам (docs/BOARD.md)
+ 		{
+ 			PhantomBoard.open(player, "_bbspage lands");
+diff --git a/dist/game/data/scripts/custom/L2HubBoardTest/L2HubBoardTest.java b/dist/game/data/scripts/custom/L2HubBoardTest/L2HubBoardTest.java
+--- a/dist/game/data/scripts/custom/L2HubBoardTest/L2HubBoardTest.java
++++ b/dist/game/data/scripts/custom/L2HubBoardTest/L2HubBoardTest.java
+@@ -235,7 +235,7 @@
+ 		Files.writeString(Path.of("./log/L2HubBoardRaids.html"), raids);
+ 		check("raids: " + before[0] + " alive, " + before[1] + " dead, " + before[2] + " not up, page " + raids.length() + " chars", ((before[0] + before[1]) > 50) && (raids.length() < PAGE_LIMIT) && raids.contains(L2HubRaids.COMMAND + " map "));
+ 		// Клиент не расшифровывает сущности в value кнопки: «&lt;&lt;» на кнопке так и было написано.
+-		check("raids: back to the world, page buttons in words", raids.contains("bypass _bbshubworld\"") && raids.contains("bypass " + L2HubRaids.COMMAND + " 0 2\"") && !raids.contains("value=\"&"));
++		check("raids: page buttons in words", raids.contains("bypass " + L2HubRaids.COMMAND + " 0 2\"") && !raids.contains("value=\"&"));
+ 		for (int band : new int[]
+ 		{
+ 			20,

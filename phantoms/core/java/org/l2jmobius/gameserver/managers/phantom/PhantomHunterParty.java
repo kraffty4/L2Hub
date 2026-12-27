@@ -73,13 +73,13 @@ public class PhantomHunterParty
 
 	/** Лидер (objectId) → его пати охотников. */
 	private final Map<Integer, Group> _groups = new ConcurrentHashMap<>();
-	private final Map<Integer, Long> _nextLook = new ConcurrentHashMap<>();
+	private final Map<Integer, Long> _nextLook = PhantomCooldowns.track(new ConcurrentHashMap<>());
 	/** Охотник → не в пати до (отдых после пати). */
-	private final Map<Integer, Long> _restUntil = new ConcurrentHashMap<>();
+	private final Map<Integer, Long> _restUntil = PhantomCooldowns.track(new ConcurrentHashMap<>());
 	/** Пара → не бросать до. */
-	private final Map<Long, Long> _pairNext = new ConcurrentHashMap<>();
+	private final Map<Long, Long> _pairNext = PhantomCooldowns.track(new ConcurrentHashMap<>());
 	/** Хилер → не искать людей по миру до. */
-	private final Map<Integer, Long> _nextSeek = new ConcurrentHashMap<>();
+	private final Map<Integer, Long> _nextSeek = PhantomCooldowns.track(new ConcurrentHashMap<>());
 
 	protected PhantomHunterParty()
 	{
@@ -136,7 +136,7 @@ public class PhantomHunterParty
 		}
 
 		final Group group = _groups.get(id);
-		if (hunter.isDead() || (now < _restUntil.getOrDefault(id, 0L)) || ((group == null) ? hunter.isInParty() : !hasRoom(hunter)))
+		if (hunter.isDead() || (now < _restUntil.getOrDefault(id, 0L)) || ((group == null) ? hunter.isInParty() || PhantomOlympiad.getInstance().isBusy(hunter) : !hasRoom(hunter)))
 		{
 			return false;
 		}
@@ -155,7 +155,7 @@ public class PhantomHunterParty
 		{
 			// Хилер один идёт и к лидеру пати с местом, где своего хилера нет; саппорт — так же.
 			final boolean takesLeader = loneSupport && other.isInParty() && hasRoom(other) && !covered(other, hunter);
-			if (!PhantomRelations.isHunter(other) || PhantomOutcast.child(other) || other.isDead() || other.isCursedWeaponEquipped() || (other.isInParty() && !takesLeader) || (loneSupport && support(other)) || (Math.abs(other.getLevel() - hunter.getLevel()) > LEVEL_GAP) || (now < _restUntil.getOrDefault(other.getObjectId(), 0L)) || !PhantomHunterManager.getInstance().isHunting(other) || PhantomEvents.getInstance().isBusy(other) || (PhantomRaid.getInstance().raidOf(other) != null))
+			if (!PhantomRelations.isHunter(other) || PhantomOutcast.child(other) || other.isDead() || other.isCursedWeaponEquipped() || (other.isInParty() && !takesLeader) || (loneSupport && support(other)) || (Math.abs(other.getLevel() - hunter.getLevel()) > LEVEL_GAP) || (now < _restUntil.getOrDefault(other.getObjectId(), 0L)) || !PhantomHunterManager.getInstance().isHunting(other) || PhantomEvents.getInstance().isBusy(other) || PhantomOlympiad.getInstance().isBusy(other) || (PhantomRaid.getInstance().raidOf(other) != null))
 			{
 				continue;
 			}
@@ -368,7 +368,7 @@ public class PhantomHunterParty
 		final PhantomRelations relations = PhantomRelations.getInstance();
 		final PhantomEvents events = PhantomEvents.getInstance();
 		final PhantomRaid raids = PhantomRaid.getInstance();
-		if (events.isBusy(healer) || (raids.raidOf(healer) != null))
+		if (events.isBusy(healer) || PhantomOlympiad.getInstance().isBusy(healer) || (raids.raidOf(healer) != null))
 		{
 			return false;
 		}
@@ -377,7 +377,7 @@ public class PhantomHunterParty
 		double bestScore = Double.MAX_VALUE;
 		for (Player other : World.getPlayers())
 		{
-			if ((other == healer) || !PhantomRelations.isHunter(other) || support(other) || PhantomManager.getInstance().isSecret(other) || other.isCursedWeaponEquipped() || (Math.abs(other.getLevel() - healer.getLevel()) > LEVEL_GAP) || !manager.isHunting(other) || events.isBusy(other) || (raids.raidOf(other) != null) || (other.isInParty() && (!hasRoom(other) || covered(other, healer))) || PhantomCompat.atWar(healer.getClan(), other.getClan()) || (stateRefusal(healer, other, now) != null) || (now < _pairNext.getOrDefault(pair(healer, other), 0L)))
+			if ((other == healer) || !PhantomRelations.isHunter(other) || support(other) || PhantomManager.getInstance().isSecret(other) || other.isCursedWeaponEquipped() || (Math.abs(other.getLevel() - healer.getLevel()) > LEVEL_GAP) || !manager.isHunting(other) || events.isBusy(other) || PhantomOlympiad.getInstance().isBusy(other) || (raids.raidOf(other) != null) || (other.isInParty() && (!hasRoom(other) || covered(other, healer))) || PhantomCompat.atWar(healer.getClan(), other.getClan()) || (stateRefusal(healer, other, now) != null) || (now < _pairNext.getOrDefault(pair(healer, other), 0L)))
 			{
 				continue;
 			}

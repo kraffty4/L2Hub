@@ -59,7 +59,7 @@ def _online(p: dict) -> int | None:
         return cached[1]
     try:
         value = int(servers.db_query(p, f"SELECT COUNT(*) FROM characters WHERE online=1 AND {servers.not_phantom_sql(p)}")[0][0])
-    except (RuntimeError, IndexError, ValueError, OSError):
+    except (RuntimeError, IndexError, ValueError, OSError, subprocess.TimeoutExpired):  # таймаут — не OSError и не RuntimeError
         value = None
     _online_cache[p["id"]] = (time.monotonic(), value)
     return value
@@ -423,8 +423,9 @@ def diagnostics(p: dict) -> list[dict]:
     st = state(p)
     checks = []
 
-    def add(status, title, detail="", hint="", parts=None):
-        checks.append({"status": status, "title": title, "detail": detail, "hint": hint, **({"parts": parts} if parts else {})})
+    def add(status, title, detail="", hint="", parts=None, report=None):  # report — что писать вместо detail в отчёт (report.py): без ников
+        checks.append({"status": status, "title": title, "detail": detail, "hint": hint, **({"parts": parts} if parts else {}),
+                       **({"report": report} if report else {})})
 
     names = {"db": "базы", "login": "логина", "game": "гейма"}
     net = network.state(p)
@@ -539,7 +540,8 @@ def diagnostics(p: dict) -> list[dict]:
     if st["db"]["state"] == "on":
         try:
             gms = servers.db_query(p, "SELECT char_name, accesslevel FROM characters WHERE accesslevel > 0 ORDER BY accesslevel DESC")
-            add("ok", "Права GM", ", ".join(f"{n} ({lvl})" for n, lvl in gms) or "GM нет")
+            add("ok", "Права GM", ", ".join(f"{n} ({lvl})" for n, lvl in gms) or "GM нет",
+                report=f"персонажей с правами: {len(gms)}" if gms else None)
             if companions := companion_ids_check(p):
                 add(*companions)
         except RuntimeError as e:

@@ -1,0 +1,51 @@
+diff --git a/dist/game/data/scripts/handlers/chat/commands/voiced/AutoPlay.java b/dist/game/data/scripts/handlers/chat/commands/voiced/AutoPlay.java
+--- a/dist/game/data/scripts/handlers/chat/commands/voiced/AutoPlay.java
++++ b/dist/game/data/scripts/handlers/chat/commands/voiced/AutoPlay.java
+@@ -24,7 +24,9 @@
+ import java.util.Comparator;
+ import java.util.HashSet;
+ import java.util.List;
++import java.util.Map;
+ import java.util.Set;
++import java.util.concurrent.ConcurrentHashMap;
+ import java.util.function.Consumer;
+ 
+ import org.l2jmobius.commons.util.StringUtil;
+@@ -79,6 +81,9 @@
+ 		"playmana"
+ 	};
+ 	
++	/** L2Hub: кому настройки прочитаны на входе. Герой под ИИ и автономный торговец входят без этого события, и на выходе пустой список затирал сохранённый. */
++	private static final Map<Integer, Player> LOADED = new ConcurrentHashMap<>();
++	
+ 	private static final Consumer<OnPlayerLogin> ON_PLAYER_LOGIN = event ->
+ 	{
+ 		if (!AutoPlayConfig.ENABLE_AUTO_PLAY)
+@@ -87,6 +92,7 @@
+ 		}
+ 		
+ 		final Player player = event.getPlayer();
++		LOADED.put(player.getObjectId(), player);
+ 		if (!AutoPlayConfig.AUTO_PLAY_LOGIN_MESSAGE.isEmpty())
+ 		{
+ 			player.sendPacket(new CreatureSay(null, ChatType.ANNOUNCEMENT, "AutoPlay", AutoPlayConfig.AUTO_PLAY_LOGIN_MESSAGE));
+@@ -132,12 +138,18 @@
+ 	
+ 	private static final Consumer<OnPlayerLogout> ON_PLAYER_LOGOUT = event ->
+ 	{
++		final Player player = event.getPlayer();
++		if (LOADED.get(player.getObjectId()) != player)
++		{
++			return;
++		}
++		
++		LOADED.remove(player.getObjectId());
+ 		if (!AutoPlayConfig.ENABLE_AUTO_PLAY)
+ 		{
+ 			return;
+ 		}
+ 		
+-		final Player player = event.getPlayer();
+ 		player.getVariables().setIntegerList(PlayerVariables.AUTO_USE_ACTIONS, new ArrayList<>(player.getAutoUseSettings().getAutoActions()));
+ 		player.getVariables().setIntegerList(PlayerVariables.AUTO_USE_BUFFS, new ArrayList<>(player.getAutoUseSettings().getAutoBuffs()));
+ 		player.getVariables().setIntegerList(PlayerVariables.AUTO_USE_SKILLS, new ArrayList<>(player.getAutoUseSettings().getAutoSkills()));

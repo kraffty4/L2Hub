@@ -121,7 +121,7 @@ final class PhantomFriendDefence
 				why(hunter, "leads guests, is in a raid, was asked already or the crowd is full for", foe);
 				continue;
 			}
-			if (relations.isFriend(hunter, foe) || (PhantomManager.getInstance().isPhantom(foe) && (hunter.getClan() != null) && (hunter.getClan() == foe.getClan())))
+			if (relations.isFriend(hunter, foe) || ((hunter.getClan() != null) && (hunter.getClan() == foe.getClan())))
 			{
 				// Оба свои: ни на чью сторону.
 				LOGGER.info(getClass().getSimpleName() + ": " + hunter.getName() + " takes no side, " + foe.getName() + " and " + victim.getName() + " are both friends.");

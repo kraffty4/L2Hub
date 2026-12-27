@@ -329,6 +329,12 @@ public final class PhantomHunterUi
 	 */
 	public static String teleport(Player player, String name)
 	{
+		return teleport(player, name, Long.MAX_VALUE);
+	}
+
+	/** @param most сколько игрок согласен отдать: цена могла вырасти между показом и списанием (кончилась вечерняя скидка), тогда не летим */
+	static String teleport(Player player, String name, long most)
+	{
 		final HunterView view = find(name);
 		if (view == null)
 		{
@@ -340,12 +346,16 @@ public final class PhantomHunterUi
 		{
 			return view.phase.equals("PARTY") || view.phase.equals("RECRUIT") ? view.player.getName() + tr(" сейчас в пати — спроси шёпотом, где он.") : tr("Сейчас к ") + view.player.getName() + tr(" не попасть.");
 		}
-		if (player.isJailed() || (player.getInstanceId() != 0))
+		if (player.isJailed() || (player.getInstanceId() != 0) || PhantomCompat.holdsFlag(player))
 		{
 			return tr("Отсюда телепорт не работает.");
 		}
 
 		final long fee = PhantomFares.ticket(player, target);
+		if (fee > most)
+		{
+			return tr("Билет стоит уже ") + money(fee) + tr(". Подходит — нажми ещё раз.");
+		}
 		if ((fee > 0) && !PhantomCompat.reduceAdena(player, ItemProcessType.FEE, fee, player, true))
 		{
 			return tr("Не хватает адены: телепорт стоит ") + money(fee) + ".";
@@ -355,6 +365,29 @@ public final class PhantomHunterUi
 		PhantomCompat.leave7sDungeon(player);
 		player.teleToLocation(target, true);
 		return null;
+	}
+
+	/** @return сколько снимет {@link #teleport} прямо сейчас; -1 — лететь к этой пешке некуда */
+	static long fee(Player player, String name)
+	{
+		final HunterView view = find(name);
+		final Location target = view == null ? null : destination(view);
+		return target == null ? -1 : PhantomFares.ticket(player, target);
+	}
+
+	/** Цены билетов прямо сейчас до пешек с этими именами, одним проходом по миру; кого нет в ответе — к тем не летают. */
+	static java.util.Map<String, Long> fees(Player player, java.util.Collection<String> names)
+	{
+		final java.util.Map<String, Long> fees = new java.util.HashMap<>();
+		for (HunterView view : PhantomHunterManager.getInstance().views())
+		{
+			final Location target = names.contains(view.player.getName()) ? destination(view) : null;
+			if (target != null)
+			{
+				fees.put(view.player.getName(), PhantomFares.ticket(player, target));
+			}
+		}
+		return fees;
 	}
 
 	/**

@@ -9,6 +9,7 @@
 """
 
 import os
+import shutil
 from pathlib import Path
 
 from . import backups, builder, catalog, configs, paths, servers, wipe, world_changes, worlds
@@ -139,6 +140,20 @@ def _trash_world_files(p: dict, out) -> int:
     return len(files)
 
 
+def _keep_world_files(p: dict, out) -> int:
+    """База остаётся, а сервер уходит в Корзину: летопись, рынок, легенды и хозяева напарников лежат в его папке. Копия ждёт новой
+    установки (builder.server_setup), остальные файлы мира — в data и никуда не деваются."""
+    srv = catalog.server_dir(p)
+    files = [f for f in wipe.world_files(p) if f.is_relative_to(srv)]
+    for f in files:
+        to = builder.kept_world_files(p["id"]) / f.relative_to(srv)
+        to.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(f, to)
+    if files:
+        out(f"Файлы мира отложены до новой установки: {len(files)}")
+    return len(files)
+
+
 def _drop(p: dict, out) -> None:
     db = p["database"]
     if (name := builder.database_name(p["id"])) != db:  # check() уже сверял, но между вызовами конфиг могли поменять
@@ -174,7 +189,7 @@ def reinstall_db(p: dict, confirm: str | None, out=print) -> dict:
 def remove(p: dict, confirm: str | None, with_db: bool, with_backups: bool, out=print) -> dict:
     """Удалить хронику, чтобы освободить место и потом поставить заново: сервер и профиль — в Корзину.
     with_db — и базу мира (перед сносом — бэкап «перед удалением хроники»), with_backups — и бэкапы базы.
-    Без with_db мир остаётся в MariaDB: новая установка его подхватит (server_setup не трогает существующую базу)."""
+    Без with_db мир остаётся в MariaDB, его файлы из папки сервера — в data/backups/world_files: новая установка подхватит и то и другое (server_setup)."""
     check(p)
     if confirm != p["id"]:
         raise ValueError("удаление хроники не подтверждено")
@@ -196,6 +211,8 @@ def remove(p: dict, confirm: str | None, with_db: bool, with_backups: bool, out=
         result["backups"] = trash(p, "backups", out=out)["count"]
     server = _folder(p, "server")
     if server.exists():
+        if not with_db:
+            result["kept"] = _keep_world_files(p, out)
         worlds.unlink_shared(server)  # ссылки мира на общую сборку: в Корзину уходит только своё
         out(f"Сервер в Корзину: {server} — у большой сборки это несколько минут…")
         backups.to_recycle_bin(server)

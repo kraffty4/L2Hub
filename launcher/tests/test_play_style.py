@@ -605,7 +605,7 @@ class PhantomCompat
 	static boolean canMoveToTarget(GeoEngine geo, int... way) { return true; } static boolean isAttackSkillTarget(Skill skill) { return skill.effect != EffectType.HEAL; }
 	static List<WorldObject> skillTargets(OnCreatureSkillUse event) { return List.of(event.getTarget()); } static Object buffByAbnormal(Player player, AbnormalType type) { return null; }
 	static PhantomSupport.PendingRecovery professionPendingRecovery(Player player) { return PhantomSupport.PendingRecovery.NONE; }
-	static int professionSkillId(Player player, int id) { return id; } static boolean professionAttackReady(Player player, Skill skill, Creature target) { return true; }
+	static boolean isAccountCompanion(Player player) { return false; } static int professionSkillId(Player player, int id) { return id; } static boolean professionAttackReady(Player player, Skill skill, Creature target) { return true; }
 }
 class PhantomTactics
 {

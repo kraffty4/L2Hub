@@ -223,7 +223,8 @@ public final class PhantomPromises
 			}
 
 			final Player player = World.getPlayer(p.player);
-			final boolean present = (player != null) && player.isOnline();
+			// Лавка вышедшего из игры — не он сам: ни напомнить, ни ждать от неё нечего.
+			final boolean present = (player != null) && player.isOnline() && !player.isInOfflineMode();
 			final long key = key(hunter.getObjectId(), p.player);
 			if (PhantomPromiseModel.stale(p, now, _clock.down))
 			{
@@ -296,13 +297,13 @@ public final class PhantomPromises
 	}
 
 	/**
-	 * Охотник пошёл бы в пати по инвайту прямо сейчас: на каче и свободен, не в пати, уровень близкий, не враг, не в рейде и не на ивенте.
+	 * Охотник пошёл бы в пати по инвайту прямо сейчас: на каче и свободен, не в пати, уровень близкий, не враг, спор о добыче забыт, не в рейде и не на ивенте; игрок его слышит.
 	 * Иначе шанс прийти не считается: «не пришёл» не на игроке.
 	 */
 	private static boolean invitable(Player hunter, Player player)
 	{
 		return !hunter.isDead() && !hunter.isInParty() && PhantomHunterManager.getInstance().isHunting(hunter) && (Math.abs(hunter.getLevel() - player.getLevel()) <= PhantomRoles.inviteGap(hunter, player, LEVEL_GAP))
-			&& !PhantomRelations.getInstance().isEnemy(hunter, player) && (PhantomRaid.getInstance().raidOf(hunter) == null) && !PhantomEvents.getInstance().isBusy(hunter) && !hunter.isInOlympiadMode();
+			&& !PhantomRelations.getInstance().isEnemy(hunter, player) && !PhantomQuarrels.getInstance().bars(hunter, player) && !PhantomQuarrels.getInstance().byTurn(hunter, player) && !PhantomChat.ignores(player, hunter) && (PhantomRaid.getInstance().raidOf(hunter) == null) && !PhantomEvents.getInstance().isBusy(hunter) && !hunter.isInOlympiadMode();
 	}
 
 	// ---------- События ----------
@@ -315,7 +316,7 @@ public final class PhantomPromises
 		final Player hunter = World.getPlayer(hunterId);
 		final Player player = World.getPlayer(playerId);
 		// Игрок вышел из игры — сказать некому: без уговора.
-		if ((hunter == null) || (player == null) || !player.isOnline() || hunter.isDead() || PhantomManager.getInstance().isSecret(hunter))
+		if ((hunter == null) || (player == null) || !player.isOnline() || player.isInOfflineMode() || hunter.isDead() || PhantomManager.getInstance().isSecret(hunter))
 		{
 			return;
 		}
@@ -374,7 +375,8 @@ public final class PhantomPromises
 			{
 				return false;
 			}
-			PhantomPromiseModel.make(map, player.getObjectId(), now, _clock.down);
+			// Сейчас они не вместе: первая же пати — уже «ещё раз», а не та же встреча.
+			PhantomPromiseModel.make(map, player.getObjectId(), now, _clock.down).fresh = !hunter.isInParty() || (hunter.getParty() != player.getParty());
 		}
 		save(hunter, map, now, nowMs, true);
 		LOGGER.info(getClass().getSimpleName() + ": " + hunter.getName() + " agrees with " + player.getName() + " to party again (asked on the board).");

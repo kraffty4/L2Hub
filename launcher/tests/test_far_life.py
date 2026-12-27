@@ -77,7 +77,7 @@ class FarLifeTest(unittest.TestCase):
         run_java(self, MODEL_CHECK + body(source("FarLifeModel")))
 
     def test_hunt(self):
-        for scenario in ("off", "enter", "live", "neighbour", "event", "empty", "supplies", "death", "party", "race", "relog", "selftest", "wrong"):
+        for scenario in ("off", "enter", "limitTown", "limitDeath", "live", "neighbour", "event", "empty", "supplies", "death", "party", "race", "relog", "selftest", "wrong"):
             with self.subTest(scenario=scenario):
                 run_java(self, WORLD.replace("SCENARIO", scenario) + bridge() + body(source("FarLifeModel")))
 
@@ -170,7 +170,7 @@ class Party {
     List<Player> members=new ArrayList<>();Party(Player... p){for(Player x:p){members.add(x);x.party=this;}}
     List<Player> getMembers(){return members;} Player getLeader(){return members.get(0);} int getMemberCount(){return members.size();}
 }
-class Player extends Creature {
+class Player extends Creature {int karma;
     String name;Party party;Inventory inventory=new Inventory();long exp,sp;boolean auto,use,plain=true,sitting,attacking,engaged,danger,casting,spoiler;Client client;Creature target;double rate,risk;int deaths;
     Player(String n,int id,int x){name=n;this.id=id;this.x=x;inventory.add(1,1);inventory.add(1463,100000);}
     String getName(){return name;} Party getParty(){return party;} boolean isInParty(){return party!=null;} Inventory getInventory(){return inventory;} long getExp(){return exp;} long getSp(){return sp;}
@@ -203,6 +203,7 @@ class PhantomHunterLoot {static long value(Item i){return i.count*10;}}
 class PhantomCompat {
     static final boolean FAR_LIFE=true;static BiConsumer<Player,Attackable> listener;static double bonus=1;
     static void addAttackableKillListener(Object owner,BiConsumer<Player,Attackable> l){assert listener==null;listener=l;}
+    static int karma(Player p){return p.karma;}
     static boolean farPlain(Player p){return p.plain;} static boolean hasAutoMana(){return true;} static int autoManaItem(Player p){return 0;} static Creature attackTarget(Creature c){return c.victim;}
     static boolean canMoveToTarget(GeoEngine g,int a,int b,int c,int d,int e,int f,int i){return GeoEngine.open;}
     static void farMove(Player p,WorldObject to){p.x=to.x;p.y=to.y;}
@@ -243,6 +244,16 @@ class Check {
                 assert !far.isFar(p)&&p.auto&&far._full.ms>50*60000L&&far._full.kills>200&&far._farTotals.ms==0:"выключен — только замер "+far._full.kills;
                 PhantomHuntersConfig.HUNTER_FAR_LIFE_LOG_MINUTES=0;long was=far._full.ms;minutes(5,h);assert far._full.ms==was;
                 PhantomHuntersConfig.HUNTER_FAR_LIFE=true;assert until(p,h,30);PhantomHuntersConfig.HUNTER_FAR_LIFE=false;tick(h);assert !far.isFar(p)&&!p.invul&&p.auto&&wakes("off")==1;}
+            case "limitTown", "limitDeath"->{
+                mobs(0,40);Player p=hunter(1,0);h.put(p,spot);assert until(p,h,30);
+                var life=far._lives.get(p.getObjectId());assert life.mode==PhantomFarLife.Mode.FAR;
+                // Оставшиеся две секунды до лимита проходят в последнем тике перед городом или смертью.
+                life.farMs=PhantomFarLifeModel.FAR_MAX-2000;life.sampledAt=now;
+                if(test.equals("limitTown"))town.add(p);else p.dead=true;
+                tick(h);assert !far.isFar(p)&&!p.invul&&life.mode==null;
+                p.dead=false;town.clear();
+                assert until(p,h,35):"после выхода нет повторного входа, farMs="+life.farMs;
+            }
             case "enter"->{
                 // Сорок охотников на своих спотах, сутки: темп, опыт, адена и расход в двух режимах совпадают, доля упрощённого — большая.
                 for(int i=0;i<40;i++){mobs(i*20000,40);HuntSpot s=new HuntSpot(i*20000);s.name="Спот"+i;Player p=hunter(i+1,i*20000);p.rate=3+i%5;h.put(p,s);}

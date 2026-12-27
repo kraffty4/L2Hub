@@ -1,0 +1,108 @@
+diff --git a/java/org/l2jmobius/gameserver/mechanics/skill/SkillLevelChoice.java b/java/org/l2jmobius/gameserver/mechanics/skill/SkillLevelChoice.java
+--- a/java/org/l2jmobius/gameserver/mechanics/skill/SkillLevelChoice.java
++++ b/java/org/l2jmobius/gameserver/mechanics/skill/SkillLevelChoice.java
+@@ -153,6 +153,23 @@
+ 		return decode(new Context(player).read());
+ 	}
+ 
++	/**
++	 * @param player персонаж
++	 * @param id навык
++	 * @param level уровень, который предлагает тренер
++	 * @return уровень уже изучен, просто навык понижен выбором: второй раз не продаётся и высший уровень в базе не затирает
++	 */
++	public static boolean alreadyEarned(Player player, int id, int level)
++	{
++		final Skill known = player.getKnownSkill(id);
++		if ((known == null) || (level <= known.getLevel()))
++		{
++			return false;
++		}
++		final Choice choice = choices(player).get(id);
++		return (choice != null) && (level <= choice.earned());
++	}
++
+ 	/**
+ 	 * @param player персонаж
+ 	 * @param id навык
+@@ -305,11 +322,14 @@
+ 			}
+ 			final View view = context.view(id);
+ 			int target = 0;
++			boolean store = false;
+ 			if ((view != null) && view.regular())
+ 			{
+ 				final int earned = Math.max(view.known(), previous.earned());
+ 				final Integer allowed = view.available().floor(earned);
+ 				target = allowed == null ? view.known() : Math.max(view.known(), allowed);
++				// С выбором уходит последняя запись о высшем уровне: в базе мог остаться купленный поверх низкий. Урезанный по уровню персонажа не пишется.
++				store = target == earned;
+ 				if (context.cooling(id, earned))
+ 				{
+ 					return Result.COOLDOWN;
+@@ -325,7 +345,7 @@
+ 			{
+ 				if ((view != null) && (target > 0) && (target != view.known()))
+ 				{
+-					context.useLevel(id, target);
++					context.useLevel(id, target, store);
+ 				}
+ 				context.refresh();
+ 				return Result.CHANGED;
+@@ -548,6 +568,12 @@
+ 		}
+ 
+ 		void useLevel(int id, int level)
++		{
++			// В базу не пишется: там остаётся высший изученный уровень и его заточка.
++			useLevel(id, level, false);
++		}
++
++		void useLevel(int id, int level, boolean store)
+ 		{
+ 			if ((player.getClassIndex() != classIndex) || (player.getPlayerClass().getId() != classId) || player.isTransformed())
+ 			{
+@@ -563,8 +589,7 @@
+ 			{
+ 				player.stopSkillEffects(SkillFinishType.REMOVED, id);
+ 			}
+-			// В базу не пишется: там остаётся высший изученный уровень и его заточка.
+-			player.addSkill(skill, false);
++			player.addSkill(skill, store);
+ 			player.updateShortcuts(id, level);
+ 			// Пониженный пассив может срезать максимум; возврат уровня не лечит даром.
+ 			if (player.getCurrentHp() > player.getMaxHp())
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestAcquireSkill.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestAcquireSkill.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestAcquireSkill.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestAcquireSkill.java
+@@ -21,6 +21,7 @@
+ import org.l2jmobius.commons.util.StringUtil;
+ import org.l2jmobius.gameserver.config.GeneralConfig;
+ import org.l2jmobius.gameserver.config.PlayerConfig;
++import org.l2jmobius.gameserver.config.custom.L2HubWorldConfig;
+ import org.l2jmobius.gameserver.data.xml.SkillData;
+ import org.l2jmobius.gameserver.data.xml.SkillTreeData;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+@@ -43,6 +44,7 @@
+ import org.l2jmobius.gameserver.mechanics.script.QuestState;
+ import org.l2jmobius.gameserver.mechanics.skill.CommonSkill;
+ import org.l2jmobius.gameserver.mechanics.skill.Skill;
++import org.l2jmobius.gameserver.mechanics.skill.SkillLevelChoice;
+ import org.l2jmobius.gameserver.mechanics.skill.enums.AcquireSkillType;
+ import org.l2jmobius.gameserver.mechanics.skill.holders.SkillHolder;
+ import org.l2jmobius.gameserver.mechanics.skill.holders.SkillLearn;
+@@ -137,6 +139,14 @@
+ 			}
+ 		}
+ 		
++		// L2Hub: навык понижен выбором на доске — тренер снова брал бы SP и книги за изученное, а база теряла бы высший уровень.
++		if (SkillLevelChoice.alreadyEarned(player, _id, _level))
++		{
++			player.sendMessage("en".equals(L2HubWorldConfig.LANGUAGE) ? "You already know this skill level. Alt+B -> Skill levels: clear the choice to get it back." : "Этот уровень навыка уже изучен. Верни его на доске Alt+B: «Уровни навыков», «Снять выбор».");
++			showSkillList(trainer, player);
++			return;
++		}
++		
+ 		final SkillLearn s = SkillTreeData.getInstance().getSkillLearn(_skillType, _id, _level, player);
+ 		if (s == null)
+ 		{

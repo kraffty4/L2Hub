@@ -16,6 +16,7 @@ import org.l2jmobius.gameserver.entity.World;
 import org.l2jmobius.gameserver.entity.actor.Creature;
 import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.clan.Clan;
+import org.l2jmobius.gameserver.entity.clan.ClanAccess;
 import org.l2jmobius.gameserver.entity.clan.ClanMember;
 
 /**
@@ -166,6 +167,11 @@ public final class PhantomClans
 		else if (clan.getSubPledgeMembersCount(0) >= clan.getMaxNrOfMembers(0))
 		{
 			answer = new Answer(false, "full", who + "; ты бы и ушёл к нему, но у него в клане нет мест — скажи об этом", "я б пошёл, но у вас мест нет)");
+		}
+		else if (!requestor.hasAccess(ClanAccess.INVITE_MEMBER) || (clan.getCharPenaltyExpiryTime() > System.currentTimeMillis()) || ((PhantomHuntersConfig.HUNTER_CLAN_JOIN_MAX > 0) && (hunters(clan) >= PhantomHuntersConfig.HUNTER_CLAN_JOIN_MAX)))
+		{
+			// Mobius или onInvited всё равно откажут: причину скажут они, а он останется в своём клане.
+			return false;
 		}
 		else
 		{

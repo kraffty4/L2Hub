@@ -176,6 +176,16 @@ class LifeTest(unittest.TestCase):
             Player back=Player.load(2); assert back.exp==3000 && back.level==61 && back.items.get(9).count==700 && back.x==100 && Player.live(2)==1;
             String report=PhantomAlts.takeReport(2); assert report.equals("report +2000"):report; assert PhantomAlts.takeReport(2)==null;""")
 
+    def test_company_keeps_the_secret(self):
+        """Скрытый персонаж в пати героя: ни в отчёте при входе, ни на доске его имени нет."""
+        scenario = """PhantomBiography.HIDDEN.add("Friend"); ok(PhantomAlts.summon(me,"Heal")); Player heal=World.getPlayer(2); friend.party=heal.party; var session=PhantomAlts.session(heal);
+            ThreadPool.tick(); assert heal.party.getMembers().contains(friend) && session.company.contains("Hero") && !session.company.contains("Friend") : session.company;
+            ok(PhantomAlts.dismiss(me)); assert PhantomAlts.lastAway(2).company().equals(List.of("Hero"));"""
+        self.run_life(scenario)
+        broken = bridge("Alts").replace(" && !PhantomBiography.hidden(member.getName())", "")
+        with self.assertRaisesRegex(AssertionError, "java.lang.AssertionError"):
+            run_java(self, IMPORTS + LIFE.replace("// SCENARIO", scenario) + body("AltsModel") + "\n" + broken)
+
     def test_lazy_items_are_written(self):
         self.run_life("""ok(PhantomAlts.summon(me,"Heal")); Player heal=World.getPlayer(2); heal.adena(900); heal.storeMe();
             assert Db.items.get(9)[1]==100 : "обычное сохранение ленивые вещи пропускает"; ok(PhantomAlts.dismiss(me)); assert Db.items.get(9)[1]==900;""")
@@ -331,6 +341,7 @@ class PhantomHuntersConfig { static volatile boolean HUNTER_ALTS=true, HUNTER_AL
 class PhantomsConfig { static String PHANTOM_ACCOUNT="bots"; }
 class PlayerConfig { static boolean STORE_SKILL_COOLTIME=true, NEVIT_ENABLED=true; }
 class PhantomText { static String tr(String s){return s;} }
+class PhantomBiography { static final Set<String> HIDDEN=new HashSet<>(); static boolean hidden(String name){return HIDDEN.contains(name);} }
 class PhantomCompat { static int slots=5; static Runnable asked=()->{}; static int availablePartySlots(Player p){asked.run();return slots;} }
 class X10World { static boolean inPveEvent(Player p){return false;} }
 class PhantomAltsCommand { static void register(){} static String last; static void ask(Player p,boolean pet){} static void send(Player p,String s){last=s;} static String report(PhantomAlts.Session s, PhantomAltsModel.Totals after){ return "report +"+(after.exp()-s.before.exp()); } }
@@ -423,6 +434,14 @@ class DriverTest(unittest.TestCase):
             Monster mob=World.mob(300,60); owner.target=mob; owner.ai.intention=Intention.ATTACK; PhantomConsta.role=PhantomConstaModel.Role.HEALER;
             think(); assert log().equals("support"); owner.pvp=1; hero.ai.intention=Intention.CAST; think(); assert log().equals("halt"):hero; owner.pvp=0;
             Player third=new Player("third"); third.karma=10; hero.party=new Party(owner,owner,hero,third); hero.ai.intention=Intention.IDLE; think(); assert log().equals("") : "ПК в пати"; third.karma=0; think(); assert log().equals("support");""")
+
+    def test_pilot_walks_only(self):
+        self.run_driver("""
+            s.owner=null; s.anchor=new Location(0,0,0); hero.party=new Party(owner,owner,hero);
+            s.drive.pilot=true; owner.x=2501; think(); assert s.drive.giveBack && log().isEmpty();
+            s.drive.giveBack=false; owner.x=600;
+            for(int i=0;i<6 && !s.drive.giveBack;i++){think(); assert !log().contains("tele");}
+            assert s.drive.giveBack;""")
 
     def test_keeps_up(self):
         self.run_driver("""

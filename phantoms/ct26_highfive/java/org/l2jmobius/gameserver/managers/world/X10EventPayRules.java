@@ -51,6 +51,18 @@ final class X10EventPayRules
 		return Math.max(0, (long) (mob(level, column) * mobs * rate));
 	}
 
+	/**
+	 * Цена в коинах не ниже той, по которой вещь выгодно сдать NPC: коин стоит столько, сколько адены приносит один обычный моб уровня этой вещи.
+	 * @param coins цена каталога
+	 * @param sale сколько аден даст NPC за штуку; 0 — не берёт
+	 * @param mobAdena адена с обычного моба уровня вещи при рейтах мира
+	 */
+	static long fairCoins(long coins, long sale, long mobAdena)
+	{
+		final long worth = Math.max(1, mobAdena);
+		return Math.max(coins, (sale + worth - 1) / worth);
+	}
+
 	/** Предохранитель: не больше стольких мобов за минуту участия, сколько бы ни набралось. */
 	static double capped(double mobs, long millis, double perMinute)
 	{

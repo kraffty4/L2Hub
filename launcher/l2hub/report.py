@@ -1,7 +1,7 @@
 """«Собрать отчёт» (docs/RELEASE.md): zip для разбора проблемы — версия, система, рантаймы, «Проверить всё» и хвосты
 логов каждой установленной хроники и упавших установок. Без секретов: файлы с ними не берём (data/client.cnf, data/brain/*.key, конфиги
 Database.ini), журналы разговоров ботов — тоже (это переписка игрока), а в собранном вычищаем строки с паролями,
-ключи вида sk-… и имя пользователя Windows в путях. Кладётся в data/reports, никуда не отправляется."""
+ключи вида sk-…, адреса IPv4, реплики пешек и имя пользователя Windows в путях. Кладётся в data/reports, никуда не отправляется."""
 
 import json
 import os
@@ -24,6 +24,10 @@ SCRUB = [
     (re.compile(r"(?i)(\"[\w.-]*pass(?:word)?[\w.-]*\"\s*:\s*\")(?:[^\"\\]|\\.)*(\")"), r"\1***\2"),
     (re.compile(r"sk-[A-Za-z0-9_-]{12,}"), "sk-***"),
     (re.compile(r"(?i)(bearer\s+)[A-Za-z0-9._-]{12,}"), r"\1***"),
+    # Логин пишет в лог все адреса гейма, а при способе «Интернет» среди них внешний адрес роутера. Петля и «все сети» — не личное.
+    (re.compile(r"(?<![\d.])(?!127\.|0\.0\.0\.0(?![\d.]))(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?!\d|\.\d)"), "<ip>"),
+    # Что пешка сказала игроку или другой пешке: лог гейма пишет реплику целиком, окно обещает отчёт без переписки.
+    (re.compile(r"(?m)(\bPhantom(?:Chat|ChatFlow|Banter|Favors|PackCall|Th\w+|BondsTest): [^«\n]*«)[^\n]*"), r"\1…»"),
 ]
 
 
@@ -48,6 +52,8 @@ def _tail(path: Path) -> str | None:
             data = f.read()
     except OSError:
         return None
+    if size > TAIL:
+        data = data.partition(b"\n")[2] or data  # обрубок первой строки: по нему не узнать ни пароля, ни реплики
     text = data.decode("utf-8", errors="replace")
     return (f"[… первые {size - TAIL} байт пропущены …]\n" if size > TAIL else "") + text
 
@@ -97,7 +103,7 @@ def build(running: str | None = None, pawns: bool = False, logs: bool = True) ->
         for cid, p in profiles.items():
             z.writestr(f"{cid}/profile.json", scrub(json.dumps(p, ensure_ascii=False, indent=2)))
             try:
-                lines = [f"{c['status']:<4} {c['title']}: {c['detail']}" + (f"  → {c['hint']}" if c.get("hint") else "")
+                lines = [f"{c['status']:<4} {c['title']}: {c.get('report') or c['detail']}" + (f"  → {c['hint']}" if c.get("hint") else "")
                          for c in health.diagnostics(p)]
             except FileNotFoundError as e:
                 lines = [f"сервер не установлен или неполон: нет файла {e.filename}"]

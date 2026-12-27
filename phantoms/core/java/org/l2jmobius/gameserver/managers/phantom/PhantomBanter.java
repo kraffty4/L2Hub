@@ -31,7 +31,7 @@ public class PhantomBanter
 
 	private final Map<Integer, Long> _nextLook = new ConcurrentHashMap<>();
 	/** Пара охотников (меньший objectId, больший) → не раньше. */
-	private final Map<Long, Long> _pairNext = new ConcurrentHashMap<>();
+	private final Map<Long, Long> _pairNext = PhantomCooldowns.track(new ConcurrentHashMap<>());
 
 	protected PhantomBanter()
 	{
@@ -61,7 +61,7 @@ public class PhantomBanter
 		{
 			return;
 		}
-		if (World.getFirstVisibleObject(hunter, Player.class, p -> !PhantomManager.getInstance().isPhantom(p) && !p.isInvisible() && (hunter.calculateDistance2D(p) < AUDIENCE)) == null)
+		if (!audience(hunter))
 		{
 			return;
 		}
@@ -105,11 +105,11 @@ public class PhantomBanter
 
 	/**
 	 * @param hunter охотник
-	 * @return рядом (в слышимости общего чата) есть живой игрок — есть кому слышать, можно звать модель (патч 0037)
+	 * @return рядом (в слышимости общего чата) есть живой игрок (лавка вышедшего из игры — не он) — есть кому слышать, можно звать модель (патч 0037)
 	 */
 	static boolean audience(Player hunter)
 	{
-		return World.getFirstVisibleObject(hunter, Player.class, p -> !PhantomManager.getInstance().isPhantom(p) && !p.isInvisible() && (hunter.calculateDistance2D(p) < AUDIENCE)) != null;
+		return World.getFirstVisibleObject(hunter, Player.class, p -> PhantomNear.getInstance().isLive(p) && (hunter.calculateDistance2D(p) < AUDIENCE)) != null;
 	}
 
 	private static long pair(Player a, Player b)

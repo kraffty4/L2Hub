@@ -307,7 +307,7 @@ class Player extends Creature {
     final int id;final boolean bot;String name;Clan clan;boolean online=true,shop;long penalty;Party party;final List<String> lines=new ArrayList<>();
     Player(int i,boolean b,int l){id=i;bot=b;level=l;name=(b?"Bot":"Man")+i;}
     @Override Player asPlayer(){return this;}int getObjectId(){return id;}String getName(){return name;}Clan getClan(){return clan;}int getClanId(){return clan==null?0:clan.id;}
-    boolean isOnline(){return online;}boolean isInOfflineMode(){return shop;}boolean event;boolean isInOlympiadMode(){return false;}boolean isOnEvent(){return event;}boolean isInStoreMode(){return false;}boolean isProcessingRequest(){return false;}long getClanJoinExpiryTime(){return penalty;}
+    boolean isOnline(){return online;}boolean isInOfflineMode(){return shop||bot;}boolean event;boolean isInOlympiadMode(){return false;}boolean isOnEvent(){return event;}boolean isInStoreMode(){return false;}boolean isProcessingRequest(){return false;}long getClanJoinExpiryTime(){return penalty;}
     boolean isInParty(){return party!=null;}Party getParty(){return party;}void sendMessage(String s){lines.add(s);}String last(){return lines.get(lines.size()-1);}
 }
 record Party(List<Player> getMembers){}
@@ -335,7 +335,7 @@ class ThreadPool {
     static void later(){final var all=List.copyOf(jobs);jobs.clear();all.forEach(Runnable::run);}
 }
 class PhantomHuntersConfig {static boolean HUNTER_CLANS=true,HUNTER_CLAN_TRIALS,HUNTER_PARTIES=true;static int HUNTER_CLAN_TRIAL_HOURS=6;}
-class PhantomManager {static PhantomManager getInstance(){return new PhantomManager();}boolean isPhantom(Player p){return p.bot;}}
+class PhantomManager {static PhantomManager getInstance(){return new PhantomManager();}boolean isPhantom(Player p){return p.bot;}static boolean ownerAway(Player p){return p.isInOfflineMode()&&!p.bot;}}
 class PhantomData {static PhantomData getInstance(){return new PhantomData();}Object getTemplate(String name){return name.startsWith("Bot")?name:null;}}
 class PhantomRelations {static final Set<Player> enemies=new HashSet<>();static PhantomRelations getInstance(){return new PhantomRelations();}boolean isEnemy(Player a,Player b){return enemies.contains(b);}}
 class PhantomHunterManager {static PhantomHunterManager getInstance(){return new PhantomHunterManager();}static String describe(Player p){return p.name;}boolean isHunting(Player p){return true;}}

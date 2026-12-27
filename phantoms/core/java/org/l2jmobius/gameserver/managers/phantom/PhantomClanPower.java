@@ -1103,11 +1103,11 @@ final class PhantomClanPower
 	}
 
 	/**
-	 * Клан с живым не разваливается: живого из клана за его спиной не выкидываем.
+	 * Клан с живым не разваливается: живого из клана за его спиной не выкидываем. Клан с холлом, замком или ставкой — тоже ({@link PhantomClanFate#holds}).
 	 */
 	private boolean tryCollapse(Clan clan)
 	{
-		if ((clan.getLevel() >= COLLAPSE_MAX_LEVEL) || hasLiving(clan))
+		if ((clan.getLevel() >= COLLAPSE_MAX_LEVEL) || hasLiving(clan) || PhantomClanFate.holds(clan))
 		{
 			return false;
 		}
@@ -1164,6 +1164,7 @@ final class PhantomClanPower
 		}
 		PhantomNews.post("clan", (en() ? "Clan " + name + " fell apart: " : "Клан «" + name + "» развалился: ") + why, head, leader);
 		LOGGER.info(getClass().getSimpleName() + ": clan " + name + " of " + head + " collapsed (" + why + ").");
+		PhantomClanWars.forget(clan);
 		ClanTable.getInstance().destroyClan(clan.getId());
 	}
 

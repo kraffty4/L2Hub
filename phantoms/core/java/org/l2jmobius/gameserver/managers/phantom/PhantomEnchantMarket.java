@@ -262,7 +262,7 @@ final class PhantomEnchantMarket
 			final boolean bulk = order.count() > 1;
 			final long total = price * order.count(); // количество уже ограничено бюджетом, делённым на цену
 			final long stock = bulk ? count(seller, itemId) : 0;
-			final long sellerBefore = bulk ? seller.getAdena() : 0;
+			final long sellerBefore = seller.getAdena();
 			final long have = count(buyer, itemId);
 			final long adena = buyer.getAdena();
 			final Set<RequestTrade> request = new HashSet<>();
@@ -289,13 +289,13 @@ final class PhantomEnchantMarket
 			final long haveAfter = count(buyer, itemId);
 			final long adenaAfter = buyer.getAdena();
 			final long remaining = bulk ? count(seller, itemId) : 0;
-			final boolean credited = bulk && (seller.getAdena() == (sellerBefore + total));
+			final boolean credited = seller.getAdena() == (sellerBefore + total);
 			if ((result != 0) || !PhantomEnchantMarketModel.settled(have, haveAfter, adena, adenaAfter, total, order.count())
 				|| (bulk && (!credited || (remaining != (stock - order.count())) || !order.received(buyer, itemId))))
 			{
 				// Не возвращать деньги за счёт продавца по одному лишь изменению кошелька покупателя.
 				final long refund = bulk ? (credited && (remaining == stock) && (haveAfter == have) && (adenaAfter == (adena - total)) ? total : 0)
-					: PhantomEnchantMarketModel.refund(have, haveAfter, adena, adenaAfter);
+					: credited ? Math.min(total, PhantomEnchantMarketModel.refund(have, haveAfter, adena, adenaAfter)) : 0; // кошелёк мог уменьшить другой расход в тот же миг
 				if (refund > 0)
 				{
 					if (PhantomCompat.reduceAdena(seller, ItemProcessType.TRANSFER, refund, buyer, false))

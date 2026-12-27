@@ -300,6 +300,10 @@ class Check {
         // Молодёжь у Диона — рынок в Дионе; решение записано.
         for(int i=0;i<2;i++){days("dion",30,60);ThreadPool.run();}
         assert PhantomMarketTowns.second()==at("dion")&&PhantomMarketTowns.names(false).equals("Гиран, Дион")&&GlobalVariablesManager.saved.startsWith("dion:")&&PhantomGlobals.names.equals(List.of("L2HubMarketTown")):PhantomMarketTowns.second();
+        // Праздник собрал мир у Адена: рынок за толпой не едет и не закрывается, хоть срок ему и вышел.
+        now+=13*3600000L;field.clear();for(int i=0;i<60;i++){final Player g=new Player(75,at("aden").x()+5000,at("aden").y());field.add(g);if(i<40)PhantomHunterManager.guests.add(g);}// двадцать остались качаться у Адена: по ним о мире судить нельзя
+        for(int i=0;i<5;i++){now+=300000;PhantomMarketTowns.control(field,now);ThreadPool.run();}
+        assert PhantomMarketTowns.second()==at("dion"):"праздник увёл рынок: "+PhantomMarketTowns.second();PhantomHunterManager.guests.clear();days("dion",30,60);ThreadPool.run();
         final var t=at("dion");final Player idle=new Player(30,t.x(),t.y());idle.peace=true;idle.z=t.z();
         assert PhantomMarketTowns.square(idle)&&PhantomMarketTowns.of(idle)==t;idle.z=t.z()+900;assert !PhantomMarketTowns.square(idle);idle.z=t.z();idle.instance=3;assert !PhantomMarketTowns.square(idle);
 
@@ -310,6 +314,8 @@ class Check {
         World.all.remove(near);buyer.adena=500000;far.sale.price=95000;assert PhantomMarket.findGear(buyer)==null;PhantomHunterManager.free=true;assert PhantomMarket.findGear(buyer).storeId()==far.id;PhantomHunterManager.free=false;
         // На дорогу тоже нужны деньги.
         far.sale.price=80000;buyer.adena=86799;assert PhantomMarket.findGear(buyer)==null;buyer.adena=86800;assert PhantomMarket.findGear(buyer)!=null;
+        // Бесплатный лот нельзя купить через PhantomMarket.buy. Не тратим деньги на дорогу к нему.
+        far.sale.price=0;assert PhantomMarket.findGear(buyer)==null:"полетел к бесплатному лоту";
         // Лавка в городе без рынка пешек не собирает.
         reset();shop("aden",7,10,false);assert PhantomMarket.findGear(pawn(60,"aden",0))==null;
 
@@ -438,7 +444,7 @@ class PhantomMarket{
     // MARKET
 }
 class PhantomHunterManager{
-    static final int MARKET_WALK=4000,STORE_SPACING=80;static boolean free;static final Map<Integer,Hunter> _hunters=new HashMap<>();
+    static final int MARKET_WALK=4000,STORE_SPACING=80;static boolean free;static final Set<Player> guests=new HashSet<>();static boolean booked(Player p){return guests.contains(p);}static final Map<Integer,Hunter> _hunters=new HashMap<>();
     enum Phase{TOWN,STORE}
     static class Hunter{Phase phase=Phase.TOWN;boolean storeOpen;int storeTries;String storeTown="giran";PhantomTemplate template;PhantomStoreTrip.Kind storeKind=PhantomStoreTrip.Kind.ANY;final Map<Integer,Integer> unsold=new HashMap<>();}
     static double priceFactor(PhantomTemplate t){return 1;}

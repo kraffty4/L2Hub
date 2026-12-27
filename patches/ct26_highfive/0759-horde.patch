@@ -1,0 +1,74 @@
+L2Hub 0759-horde.patch
+
+--- a/java/org/l2jmobius/gameserver/entity/zone/ZoneType.java
++++ b/java/org/l2jmobius/gameserver/entity/zone/ZoneType.java
+@@ -404,7 +404,7 @@
+ 	public void revalidateInZone(Creature creature)
+ 	{
+ 		// If the object is inside the zone...
+-		if (!org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(creature) && isInsideZone(creature))
++		if (!org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(creature) && (isEnabled() || !org.l2jmobius.gameserver.managers.phantom.PhantomHorde.suppressed(this)) && isInsideZone(creature))
+ 		{
+ 			// If the character can't be affected by this zone return.
+ 			if (_checkAffected && !isAffected(creature))
+--- a/java/org/l2jmobius/gameserver/GameServer.java
++++ b/java/org/l2jmobius/gameserver/GameServer.java
+@@ -477,6 +477,7 @@
+ 		final long totalMem = Runtime.getRuntime().maxMemory() / 1048576;
+ 		LOGGER.info(StringUtil.concat(getClass().getSimpleName(), ": Started, using ", getUsedMemoryMB(), " of ", totalMem, " MB total memory."));
+ 		LOGGER.info(StringUtil.concat(getClass().getSimpleName(), ": Maximum number of connected players is ", ServerConfig.MAXIMUM_ONLINE_USERS, "."));
++		org.l2jmobius.gameserver.managers.phantom.PhantomHorde.start();
+ 		LOGGER.info(StringUtil.concat(getClass().getSimpleName(), ": Server loaded in ", ((System.currentTimeMillis() - START_TIME) / 1000), " seconds."));
+ 		
+ 		new ConnectionManager<>(new InetSocketAddress(ServerConfig.GAMESERVER_HOSTNAME, ServerConfig.PORT_GAME), GameClient::new, new GamePacketHandler());
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java
+@@ -458,6 +458,7 @@
+ 			player.setSpawnProtection(true);
+ 		}
+ 		
++		org.l2jmobius.gameserver.managers.phantom.PhantomHorde.enter(player);
+ 		player.spawnMe(player.getX(), player.getY(), player.getZ());
+ 		player.sendPacket(new ExRotation(player.getObjectId(), player.getHeading()));
+ 		
+--- a/java/org/l2jmobius/gameserver/entity/teleporter/TeleportHolder.java
++++ b/java/org/l2jmobius/gameserver/entity/teleporter/TeleportHolder.java
+@@ -248,6 +248,10 @@
+ 			}
+ 		}
+ 		
++		if (org.l2jmobius.gameserver.managers.phantom.PhantomHorde.closed(player, loc.getX(), loc.getY(), loc.getZ()))
++		{
++			return;
++		}
+ 		// Check if player should pay fee.
+ 		if (shouldPayFee(player, loc) && !player.destroyItemByItemId(ItemProcessType.FEE, loc.getFeeId(), calculateFee(player, loc), npc, true))
+ 		{
+--- a/java/org/l2jmobius/gameserver/data/xml/MapRegionData.java
++++ b/java/org/l2jmobius/gameserver/data/xml/MapRegionData.java
+@@ -424,6 +424,12 @@
+ 	 */
+ 	public Location getTeleToLocation(Creature creature, TeleportWhereType teleportWhere)
+ 	{
++		final Location destination = normalDestination(creature, teleportWhere);
++		return org.l2jmobius.gameserver.managers.phantom.PhantomHorde.respawn(creature, destination);
++	}
++
++	private Location normalDestination(Creature creature, TeleportWhereType teleportWhere)
++	{
+ 		if (creature.isPlayer())
+ 		{
+ 			final Player player = creature.asPlayer();
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/Say2.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/Say2.java
+@@ -127,6 +127,10 @@
+ 			return;
+ 		}
+ 		
++		if (org.l2jmobius.gameserver.managers.phantom.PhantomHorde.command(player, _text))
++		{
++			return;
++		}
+ 		if (_text.isEmpty())
+ 		{
+ 			PacketLogger.warning(player.getName() + ": sending empty text. Possible packet hack!");

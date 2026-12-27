@@ -136,12 +136,15 @@ final class X10EventSelfTest
 
 	private void pay(Player player)
 	{
-		final long before = player.getAdena();
-		final String source = "event:selftest:" + System.nanoTime();
-		X10EventPay.grant(player, 3, source);
-		final long once = player.getAdena() - before;
-		X10EventPay.grant(player, 3, source);
-		check((once > 0) && ((player.getAdena() - before) == once), "выплата одна: " + once + ", после повтора " + (player.getAdena() - before));
+		synchronized (X10FarmEvent.class)
+		{
+			final long before = player.getAdena();
+			final String source = "event:selftest:" + System.nanoTime();
+			X10EventPay.grant(player, 3, source);
+			final long once = player.getAdena() - before;
+			X10EventPay.grant(player, 3, source);
+			check((once > 0) && ((player.getAdena() - before) == once), "выплата одна: " + once + ", после повтора " + (player.getAdena() - before));
+		}
 	}
 
 	private void late(List<Player> free) throws Exception
@@ -200,7 +203,7 @@ final class X10EventSelfTest
 			}
 			X10FarmEvent.kind = X10EventRules.Kind.HUNGER;
 			X10FarmEvent.started = System.currentTimeMillis();
-			X10FarmEvent.sequence = X10FarmEvent.started;
+			X10FarmEvent.beginSequence(X10FarmEvent.started);
 			X10FarmEvent.running = true;
 			X10Hunger.begin(group);
 			if (X10FarmEvent.ROOMS.isEmpty())

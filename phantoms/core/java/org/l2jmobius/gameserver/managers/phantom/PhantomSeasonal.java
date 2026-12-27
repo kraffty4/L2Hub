@@ -457,12 +457,19 @@ final class PhantomSeasonal
 		if (level >= target)
 		{
 			final Item weapon = player.getInventory().getPaperdollItem(Inventory.PAPERDOLL_RHAND);
+			// Посох двуручный: щит с руки слетает и сам не вернётся.
+			final Item left = player.getInventory().getPaperdollItem(Inventory.PAPERDOLL_LHAND);
+			final Item shield = (left != null) && left.isArmor() ? left : null;
 			player.getInventory().equipItem(staff);
 			script.notifyEvent("receive_reward", npc, player);
 			final boolean rewarded = player.getInventory().getItemByObjectId(staff.getObjectId()) == null;
 			if ((weapon != null) && (weapon != staff) && (player.getInventory().getItemByObjectId(weapon.getObjectId()) != null))
 			{
 				player.getInventory().equipItem(weapon);
+			}
+			if ((shield != null) && !shield.isEquipped() && (player.getInventory().getItemByObjectId(shield.getObjectId()) != null))
+			{
+				player.getInventory().equipItem(shield);
 			}
 			player.broadcastUserInfo();
 			if (rewarded)

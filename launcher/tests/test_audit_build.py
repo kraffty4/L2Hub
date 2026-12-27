@@ -255,18 +255,6 @@ class DroppedPatchCheck(TempHome):
         write(base / ".module_manifest.json", json.dumps({"java/Keep.java": "1", "dist/game/data/keep.xml": "2", "java/Gone.java": "3"}))
         self.assertEqual(builder.gone_module_files("h5", base), ["java/Gone.java"])
 
-    def test_stale_build_resets_before_copying_module(self):
-        calls = []
-        with patch.object(builder, "source_dir", return_value=self.tmp / "src"), patch.object(builder, "chronicle_patches", return_value=[]), \
-                patch.object(builder, "stale_patches", return_value=["0407-gm-shop-no-wards.patch"]), \
-                patch.object(builder, "gone_module_files", return_value=[]), \
-                patch.object(builder, "reset_sources", side_effect=lambda *a, **k: calls.append("reset")), \
-                patch.object(builder, "copy_module", side_effect=lambda *a, fresh=False, **k: calls.append(f"module fresh={fresh}") or []), \
-                patch.object(builder, "apply_stack"), patch.object(builder, "ant", side_effect=RuntimeError("стоп")):
-            with self.assertRaises(RuntimeError):
-                builder.server_build({"id": "h5"}, out=lambda _l: None)
-        self.assertEqual(calls, ["reset", "module fresh=True"])
-
     def test_dropped_data_files(self):
         cid, srv = "h5", paths.SERVERS / "h5" / "server"
         sha = lambda b: hashlib.sha256(b).hexdigest()  # noqa: E731

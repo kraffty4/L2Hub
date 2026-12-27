@@ -237,6 +237,7 @@ final class PhantomPackCall
 					return true;
 				}
 				call.invited.put(guest.getObjectId(), System.currentTimeMillis() + INVITE);
+				PhantomSaid.invited(leader, guest);
 				say(leader, guest, "лови пати");
 			}
 			case LEVEL -> PhantomCompanionManager.whisper(leader, guest, PhantomSpeech.format("сорри, у нас %s-%s лвл, опыт с тобой не пойдёт", Math.max(1, leader.getLevel() - PhantomPackCallModel.LEVEL_GAP), leader.getLevel() + PhantomPackCallModel.LEVEL_GAP));

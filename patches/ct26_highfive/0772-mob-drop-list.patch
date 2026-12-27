@@ -1,0 +1,196 @@
+diff --git a/dist/game/config/Rates.ini b/dist/game/config/Rates.ini
+--- a/dist/game/config/Rates.ini
++++ b/dist/game/config/Rates.ini
+@@ -106,6 +106,12 @@
+ DropMaxOccurrencesNormal = 2
+ DropMaxOccurrencesRaidboss = 7
+ 
++# Обычные монстры. Адена и хербы не занимают места в лимите добычи.
++# При множителе шанса 1 для всей группы используется один бросок по весам предметов.
++# Рейдовые боссы и спойл сохраняют прежние правила. При лимите 0 добыча выключена.
++# False сохраняет прежнюю выдачу Mobius.
++DropByMobList = False
++
+ 
+ # ---------------------------------------------------------------------------
+ # Item Drop Level Difference Settings
+diff --git a/java/org/l2jmobius/gameserver/config/RatesConfig.java b/java/org/l2jmobius/gameserver/config/RatesConfig.java
+--- a/java/org/l2jmobius/gameserver/config/RatesConfig.java
++++ b/java/org/l2jmobius/gameserver/config/RatesConfig.java
+@@ -96,6 +96,7 @@
+ 	public static float RATE_RAID_DROP_CHANCE_MULTIPLIER;
+ 	public static Map<Integer, Float> RATE_DROP_AMOUNT_BY_ID;
+ 	public static Map<Integer, Float> RATE_DROP_CHANCE_BY_ID;
++	public static boolean DROP_BY_MOB_LIST;
+ 	public static int DROP_MAX_OCCURRENCES_NORMAL;
+ 	public static int DROP_MAX_OCCURRENCES_RAIDBOSS;
+ 	public static int DROP_ADENA_MIN_LEVEL_DIFFERENCE;
+@@ -223,6 +224,7 @@
+ 				}
+ 			}
+ 		}
++		DROP_BY_MOB_LIST = config.getBoolean("DropByMobList", false);
+ 		DROP_MAX_OCCURRENCES_NORMAL = config.getInt("DropMaxOccurrencesNormal", 2);
+ 		DROP_MAX_OCCURRENCES_RAIDBOSS = config.getInt("DropMaxOccurrencesRaidboss", 7);
+ 		DROP_ADENA_MIN_LEVEL_DIFFERENCE = config.getInt("DropAdenaMinLevelDifference", 8);
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/templates/NpcTemplate.java b/java/org/l2jmobius/gameserver/entity/actor/templates/NpcTemplate.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/templates/NpcTemplate.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/templates/NpcTemplate.java
+@@ -721,7 +721,7 @@
+ 				}
+ 				if (adena != null)
+ 				{
+-					final ItemHolder guaranteed = calculateGroupDrop(null, adena, victim, killer, 100);
++					final ItemHolder guaranteed = calculateGroupDrop(false, adena, victim, killer, 100);
+ 					if (guaranteed != null && guaranteed.getCount() > 0) { if (groupDrops == null) { groupDrops = new ArrayList<>(); } groupDrops.add(guaranteed); }
+ 				}
+ 			}
+@@ -759,6 +759,7 @@
+ 	
+ 	private List<ItemHolder> calculateGroupDrops(Creature victim, Creature killer)
+ 	{
++		final boolean byList = RatesConfig.DROP_BY_MOB_LIST && victim.isMonster() && !victim.isRaid();
+ 		// level difference calculations
+ 		final int levelDifference = RaidLevelAccess.dropLevelDifference(victim, killer.getLevel());
+ 		final double levelGapChanceToDropAdena = MathUtil.scaleToRange(levelDifference, -RatesConfig.DROP_ADENA_MAX_LEVEL_DIFFERENCE, -RatesConfig.DROP_ADENA_MIN_LEVEL_DIFFERENCE, RatesConfig.DROP_ADENA_MIN_LEVEL_GAP_CHANCE, 100d);
+@@ -774,6 +775,7 @@
+ 			double totalChance; // total group chance is 100
+ 			for (DropGroupHolder group : _dropGroups)
+ 			{
++				double groupRoll = -1;
+ 				totalChance = 0;
+ 				GROUP_DROP: for (DropHolder dropItem : group.getDropList())
+ 				{
+@@ -847,10 +849,24 @@
+ 					}
+ 					
+ 					final double groupItemChance = totalChance * (group.getChance() / 100) * rateChance;
++					final boolean selected = byList && (rateChance == 1);
++					if (selected)
++					{
++						// Один бросок на группу. При штрафе за уровень выбранный интервал пропадает.
++						if (groupRoll < 0)
++						{
++							groupRoll = Rnd.nextDouble() * 100;
++						}
++						if ((groupRoll >= groupItemChance) || (groupRoll < ((totalChance - dropItem.getChance()) * (group.getChance() / 100))))
++						{
++							continue GROUP_DROP;
++						}
++					}
++					final boolean outsideLimit = byList && ((itemId == Inventory.ADENA_ID) || item.hasExImmediateEffect());
+ 					
+ 					// check if maximum drop occurrences have been reached
+ 					// items that have 100% drop chance without server rate multipliers drop normally
+-					if ((dropOccurrenceCounter == 0) && (groupItemChance < 100) && (randomDrops != null) && (calculatedDrops != null))
++					if (!outsideLimit && (dropOccurrenceCounter == 0) && (groupItemChance < 100) && (randomDrops != null) && (calculatedDrops != null))
+ 					{
+ 						if ((rateChance == 1) && !randomDrops.isEmpty()) // custom rates break this logic because total chance is more than 100%
+ 						{
+@@ -869,7 +885,7 @@
+ 					}
+ 					
+ 					// calculate chances
+-					final ItemHolder drop = calculateGroupDrop(group, dropItem, victim, killer, groupItemChance);
++					final ItemHolder drop = calculateGroupDrop(selected, dropItem, victim, killer, groupItemChance);
+ 					if (drop == null)
+ 					{
+ 						continue GROUP_DROP;
+@@ -888,26 +904,15 @@
+ 					
+ 					// finally
+ 					final Float itemChance = RatesConfig.RATE_DROP_CHANCE_BY_ID.get(dropItem.getItemId());
+-					if (itemChance != null)
+-					{
+-						if ((groupItemChance * itemChance) < 100)
+-						{
+-							dropOccurrenceCounter--;
+-							if (rateChance == 1) // custom rates break this logic because total chance is more than 100%
+-							{
+-								randomDrops.add(drop);
+-							}
+-						}
+-					}
+-					else if (groupItemChance < 100)
++					if (!outsideLimit && ((groupItemChance * (itemChance == null ? 1 : itemChance)) < 100))
+ 					{
+ 						dropOccurrenceCounter--;
+-						if (rateChance == 1) // custom rates break this logic because total chance is more than 100%
++						if (rateChance == 1)
+ 						{
+ 							randomDrops.add(drop);
+ 						}
+ 					}
+-					
++
+ 					calculatedDrops.add(drop);
+ 					
+ 					// no more drops from this group, only use on x1, custom rates break this logic because total chance is more than 100%
+@@ -939,6 +944,7 @@
+ 	{
+ 		final List<DropHolder> dropList = dropType == DropType.SPOIL ? _dropListSpoil : _dropListDeath;
+ 		
++		final boolean byList = RatesConfig.DROP_BY_MOB_LIST && (dropType == DropType.DROP) && victim.isMonster() && !victim.isRaid();
+ 		// level difference calculations
+ 		final int levelDifference = RaidLevelAccess.dropLevelDifference(victim, killer.getLevel());
+ 		final double levelGapChanceToDropAdena = MathUtil.scaleToRange(levelDifference, -RatesConfig.DROP_ADENA_MAX_LEVEL_DIFFERENCE, -RatesConfig.DROP_ADENA_MIN_LEVEL_DIFFERENCE, RatesConfig.DROP_ADENA_MIN_LEVEL_GAP_CHANCE, 100d);
+@@ -952,9 +958,10 @@
+ 		{
+ 			for (DropHolder dropItem : dropList)
+ 			{
++				final boolean outsideLimit = byList && ((dropItem.getItemId() == Inventory.ADENA_ID) || ItemData.getInstance().getTemplate(dropItem.getItemId()).hasExImmediateEffect());
+ 				// check if maximum drop occurrences have been reached
+ 				// items that have 100% drop chance without server rate multipliers drop normally
+-				if ((dropOccurrenceCounter == 0) && (dropItem.getChance() < 100) && (randomDrops != null) && (calculatedDrops != null))
++				if (!outsideLimit && (dropOccurrenceCounter == 0) && (dropItem.getChance() < 100) && (randomDrops != null) && (calculatedDrops != null))
+ 				{
+ 					// remove highest chance item (temporarily if no other item replaces it)
+ 					cachedItem = randomDrops.remove(0);
+@@ -988,20 +995,12 @@
+ 				
+ 				// finally
+ 				final Float itemChance = RatesConfig.RATE_DROP_CHANCE_BY_ID.get(dropItem.getItemId());
+-				if (itemChance != null)
+-				{
+-					if ((dropItem.getChance() * itemChance) < 100)
+-					{
+-						dropOccurrenceCounter--;
+-						randomDrops.add(drop);
+-					}
+-				}
+-				else if (dropItem.getChance() < 100)
++				if (!outsideLimit && ((dropItem.getChance() * (itemChance == null ? 1 : itemChance)) < 100))
+ 				{
+ 					dropOccurrenceCounter--;
+ 					randomDrops.add(drop);
+ 				}
+-				
++
+ 				calculatedDrops.add(drop);
+ 			}
+ 		}
+@@ -1023,21 +1022,21 @@
+ 	}
+ 	
+ 	/**
+-	 * @param group
++	 * @param selected предмет уже выбран общим броском группы
+ 	 * @param dropItem
+ 	 * @param victim
+ 	 * @param killer
+ 	 * @param chance
+ 	 * @return ItemHolder
+ 	 */
+-	private ItemHolder calculateGroupDrop(DropGroupHolder group, DropHolder dropItem, Creature victim, Creature killer, double chance)
++	private ItemHolder calculateGroupDrop(boolean selected, DropHolder dropItem, Creature victim, Creature killer, double chance)
+ 	{
+ 		final int itemId = dropItem.getItemId();
+ 		final ItemTemplate item = ItemData.getInstance().getTemplate(itemId);
+ 		final boolean champion = victim.isChampion();
+ 		
+ 		// calculate if item will drop
+-		if ((Rnd.nextDouble() * 100) < chance)
++		if (selected || ((Rnd.nextDouble() * 100) < chance))
+ 		{
+ 			// amount is calculated after chance returned success
+ 			double rateAmount = 1;

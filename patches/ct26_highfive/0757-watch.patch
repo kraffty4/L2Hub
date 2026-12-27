@@ -1,0 +1,462 @@
+L2Hub 0757-watch.patch
+
+--- a/java/org/l2jmobius/gameserver/entity/World.java
++++ b/java/org/l2jmobius/gameserver/entity/World.java
+@@ -268,6 +268,12 @@
+ 	
+ 	public static Collection<Player> getPlayers()
+ 	{
++		return org.l2jmobius.gameserver.managers.phantom.PhantomWatch.participants(_allPlayers.values());
++	}
++
++	/** Учёт подключений, сохранение и ежедневный сброс включают зрителя. */
++	public static Collection<Player> getAllConnections()
++	{
+ 		return _allPlayers.values();
+ 	}
+ 	
+@@ -669,7 +675,7 @@
+ 			
+ 			for (WorldObject wo : visibleObjects)
+ 			{
+-				if ((wo == object) || !clazz.isInstance(wo) || (wo.getInstanceId() != object.getInstanceId()))
++				if ((wo == object) || !clazz.isInstance(wo) || org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) || (wo.getInstanceId() != object.getInstanceId()))
+ 				{
+ 					continue;
+ 				}
+@@ -717,7 +723,7 @@
+ 			
+ 			for (WorldObject wo : visibleObjects)
+ 			{
+-				if ((wo == object) || !clazz.isInstance(wo) || (wo.getInstanceId() != object.getInstanceId()) || (wo.calculateDistance3D(object) > range))
++				if ((wo == object) || !clazz.isInstance(wo) || org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) || (wo.getInstanceId() != object.getInstanceId()) || (wo.calculateDistance3D(object) > range))
+ 				{
+ 					continue;
+ 				}
+@@ -765,7 +771,7 @@
+ 			
+ 			for (WorldObject wo : visibleObjects)
+ 			{
+-				if ((wo == object) || !clazz.isInstance(wo) || (wo.getInstanceId() != object.getInstanceId()))
++				if ((wo == object) || !clazz.isInstance(wo) || org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) || (wo.getInstanceId() != object.getInstanceId()))
+ 				{
+ 					continue;
+ 				}
+@@ -818,7 +824,7 @@
+ 			
+ 			for (WorldObject wo : visibleObjects)
+ 			{
+-				if ((wo == object) || !clazz.isInstance(wo) || (wo.getInstanceId() != object.getInstanceId()) || (wo.calculateDistance3D(object) > range))
++				if ((wo == object) || !clazz.isInstance(wo) || org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) || (wo.getInstanceId() != object.getInstanceId()) || (wo.calculateDistance3D(object) > range))
+ 				{
+ 					continue;
+ 				}
+@@ -865,7 +871,7 @@
+ 			
+ 			for (WorldObject wo : visibleObjects)
+ 			{
+-				if ((wo == object) || !clazz.isInstance(wo) || (wo.getInstanceId() != object.getInstanceId()))
++				if ((wo == object) || !clazz.isInstance(wo) || org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) || (wo.getInstanceId() != object.getInstanceId()))
+ 				{
+ 					continue;
+ 				}
+@@ -908,7 +914,7 @@
+ 			
+ 			for (WorldObject wo : visibleObjects)
+ 			{
+-				if ((wo == object) || !clazz.isInstance(wo) || (wo.getInstanceId() != object.getInstanceId()) || (wo.calculateDistance3D(object) > range))
++				if ((wo == object) || !clazz.isInstance(wo) || org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) || (wo.getInstanceId() != object.getInstanceId()) || (wo.calculateDistance3D(object) > range))
+ 				{
+ 					continue;
+ 				}
+@@ -951,7 +957,7 @@
+ 			
+ 			for (WorldObject wo : visibleObjects)
+ 			{
+-				if ((wo == object) || !clazz.isInstance(wo) || (wo.getInstanceId() != object.getInstanceId()))
++				if ((wo == object) || !clazz.isInstance(wo) || org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) || (wo.getInstanceId() != object.getInstanceId()))
+ 				{
+ 					continue;
+ 				}
+@@ -998,7 +1004,7 @@
+ 			
+ 			for (WorldObject wo : visibleObjects)
+ 			{
+-				if ((wo == object) || !clazz.isInstance(wo) || (wo.getInstanceId() != object.getInstanceId()) || (wo.calculateDistance3D(object) > range))
++				if ((wo == object) || !clazz.isInstance(wo) || org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) || (wo.getInstanceId() != object.getInstanceId()) || (wo.calculateDistance3D(object) > range))
+ 				{
+ 					continue;
+ 				}
+@@ -1045,7 +1051,7 @@
+ 			
+ 			for (WorldObject wo : visibleObjects)
+ 			{
+-				if ((wo == object) || !clazz.isInstance(wo) || (wo.getInstanceId() != object.getInstanceId()))
++				if ((wo == object) || !clazz.isInstance(wo) || org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) || (wo.getInstanceId() != object.getInstanceId()))
+ 				{
+ 					continue;
+ 				}
+@@ -1097,7 +1103,7 @@
+ 			
+ 			for (WorldObject wo : visibleObjects)
+ 			{
+-				if ((wo == object) || !clazz.isInstance(wo) || (wo.getInstanceId() != object.getInstanceId()) || (wo.calculateDistance3D(object) > range))
++				if ((wo == object) || !clazz.isInstance(wo) || org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) || (wo.getInstanceId() != object.getInstanceId()) || (wo.calculateDistance3D(object) > range))
+ 				{
+ 					continue;
+ 				}
+@@ -1147,7 +1153,7 @@
+ 			
+ 			for (WorldObject wo : visibleObjects)
+ 			{
+-				if ((wo == object) || !clazz.isInstance(wo) || (wo.getInstanceId() != object.getInstanceId()))
++				if ((wo == object) || !clazz.isInstance(wo) || org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) || (wo.getInstanceId() != object.getInstanceId()))
+ 				{
+ 					continue;
+ 				}
+@@ -1193,7 +1199,7 @@
+ 			
+ 			for (WorldObject wo : visibleObjects)
+ 			{
+-				if ((wo == object) || !clazz.isInstance(wo) || (wo.getInstanceId() != object.getInstanceId()) || (wo.calculateDistance3D(object) > range))
++				if ((wo == object) || !clazz.isInstance(wo) || org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) || (wo.getInstanceId() != object.getInstanceId()) || (wo.calculateDistance3D(object) > range))
+ 				{
+ 					continue;
+ 				}
+@@ -1239,7 +1245,7 @@
+ 			
+ 			for (WorldObject wo : visibleObjects)
+ 			{
+-				if ((wo == object) || !clazz.isInstance(wo) || (wo.getInstanceId() != object.getInstanceId()))
++				if ((wo == object) || !clazz.isInstance(wo) || org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) || (wo.getInstanceId() != object.getInstanceId()))
+ 				{
+ 					continue;
+ 				}
+@@ -1290,7 +1296,7 @@
+ 			
+ 			for (WorldObject wo : visibleObjects)
+ 			{
+-				if ((wo == object) || !clazz.isInstance(wo) || (wo.getInstanceId() != object.getInstanceId()) || (wo.calculateDistance3D(object) > range))
++				if ((wo == object) || !clazz.isInstance(wo) || org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) || (wo.getInstanceId() != object.getInstanceId()) || (wo.calculateDistance3D(object) > range))
+ 				{
+ 					continue;
+ 				}
+@@ -1341,7 +1347,7 @@
+ 			
+ 			for (WorldObject wo : visibleObjects)
+ 			{
+-				if ((wo == object) || !clazz.isInstance(wo) || (wo.getInstanceId() != object.getInstanceId()))
++				if ((wo == object) || !clazz.isInstance(wo) || org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) || (wo.getInstanceId() != object.getInstanceId()))
+ 				{
+ 					continue;
+ 				}
+@@ -1396,7 +1402,7 @@
+ 			
+ 			for (WorldObject wo : visibleObjects)
+ 			{
+-				if ((wo == object) || !clazz.isInstance(wo) || (wo.getInstanceId() != object.getInstanceId()))
++				if ((wo == object) || !clazz.isInstance(wo) || org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) || (wo.getInstanceId() != object.getInstanceId()))
+ 				{
+ 					continue;
+ 				}
+@@ -1451,7 +1457,7 @@
+ 			
+ 			for (WorldObject wo : visibleObjects)
+ 			{
+-				if ((wo == object) || !clazz.isInstance(wo) || (wo.getInstanceId() != object.getInstanceId()))
++				if ((wo == object) || !clazz.isInstance(wo) || org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) || (wo.getInstanceId() != object.getInstanceId()))
+ 				{
+ 					continue;
+ 				}
+@@ -1511,7 +1517,7 @@
+ 			
+ 			for (WorldObject wo : visibleObjects)
+ 			{
+-				if ((wo == object) || !clazz.isInstance(wo) || (wo.getInstanceId() != object.getInstanceId()))
++				if ((wo == object) || !clazz.isInstance(wo) || org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) || (wo.getInstanceId() != object.getInstanceId()))
+ 				{
+ 					continue;
+ 				}
+@@ -1569,7 +1575,7 @@
+ 			
+ 			for (WorldObject wo : visibleObjects)
+ 			{
+-				if ((wo == object) || !clazz.isInstance(wo) || (wo.getInstanceId() != object.getInstanceId()))
++				if ((wo == object) || !clazz.isInstance(wo) || org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) || (wo.getInstanceId() != object.getInstanceId()))
+ 				{
+ 					continue;
+ 				}
+@@ -1627,7 +1633,7 @@
+ 			
+ 			for (WorldObject wo : visibleObjects)
+ 			{
+-				if ((wo == object) || !clazz.isInstance(wo) || (wo.getInstanceId() != object.getInstanceId()))
++				if ((wo == object) || !clazz.isInstance(wo) || org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) || (wo.getInstanceId() != object.getInstanceId()))
+ 				{
+ 					continue;
+ 				}
+@@ -1685,7 +1691,7 @@
+ 			
+ 			for (WorldObject wo : visibleObjects)
+ 			{
+-				if ((wo == object) || !clazz.isInstance(wo) || (wo.getInstanceId() != object.getInstanceId()))
++				if ((wo == object) || !clazz.isInstance(wo) || org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) || (wo.getInstanceId() != object.getInstanceId()))
+ 				{
+ 					continue;
+ 				}
+@@ -1748,7 +1754,7 @@
+ 			
+ 			for (WorldObject wo : visibleObjects)
+ 			{
+-				if ((wo == object) || !clazz.isInstance(wo) || (wo.getInstanceId() != object.getInstanceId()))
++				if ((wo == object) || !clazz.isInstance(wo) || org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) || (wo.getInstanceId() != object.getInstanceId()))
+ 				{
+ 					continue;
+ 				}
+@@ -1808,7 +1814,7 @@
+ 			
+ 			for (WorldObject wo : visibleObjects)
+ 			{
+-				if ((wo == object) || !clazz.isInstance(wo) || (wo.getInstanceId() != object.getInstanceId()))
++				if ((wo == object) || !clazz.isInstance(wo) || org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) || (wo.getInstanceId() != object.getInstanceId()))
+ 				{
+ 					continue;
+ 				}
+@@ -1862,7 +1868,7 @@
+ 			
+ 			for (WorldObject wo : visibleObjects)
+ 			{
+-				if ((wo == object) || !clazz.isInstance(wo) || (wo.getInstanceId() != object.getInstanceId()) || (wo.calculateDistance3D(object) > range))
++				if ((wo == object) || !clazz.isInstance(wo) || org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) || (wo.getInstanceId() != object.getInstanceId()) || (wo.calculateDistance3D(object) > range))
+ 				{
+ 					continue;
+ 				}
+@@ -1917,7 +1923,7 @@
+ 			
+ 			for (WorldObject wo : visibleObjects)
+ 			{
+-				if ((wo == object) || !clazz.isInstance(wo) || (wo.getInstanceId() != object.getInstanceId()))
++				if ((wo == object) || !clazz.isInstance(wo) || org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) || (wo.getInstanceId() != object.getInstanceId()))
+ 				{
+ 					continue;
+ 				}
+@@ -1982,7 +1988,7 @@
+ 			
+ 			for (WorldObject wo : visibleObjects)
+ 			{
+-				if ((wo == object) || !clazz.isInstance(wo) || (wo.getInstanceId() != object.getInstanceId()) || (wo.calculateDistance3D(object) > range))
++				if ((wo == object) || !clazz.isInstance(wo) || org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) || (wo.getInstanceId() != object.getInstanceId()) || (wo.calculateDistance3D(object) > range))
+ 				{
+ 					continue;
+ 				}
+@@ -2045,7 +2051,7 @@
+ 			
+ 			for (WorldObject wo : visibleObjects)
+ 			{
+-				if ((wo == object) || !clazz.isInstance(wo) || (wo.getInstanceId() != object.getInstanceId()))
++				if ((wo == object) || !clazz.isInstance(wo) || org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) || (wo.getInstanceId() != object.getInstanceId()))
+ 				{
+ 					continue;
+ 				}
+@@ -2110,7 +2116,7 @@
+ 			
+ 			for (WorldObject wo : visibleObjects)
+ 			{
+-				if ((wo == object) || !clazz.isInstance(wo) || (wo.getInstanceId() != object.getInstanceId()) || (wo.calculateDistance3D(object) > range))
++				if ((wo == object) || !clazz.isInstance(wo) || org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) || (wo.getInstanceId() != object.getInstanceId()) || (wo.calculateDistance3D(object) > range))
+ 				{
+ 					continue;
+ 				}
+@@ -2175,7 +2181,7 @@
+ 			
+ 			for (WorldObject wo : visibleObjects)
+ 			{
+-				if ((wo == object) || !clazz.isInstance(wo) || (wo.getInstanceId() != object.getInstanceId()))
++				if ((wo == object) || !clazz.isInstance(wo) || org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) || (wo.getInstanceId() != object.getInstanceId()))
+ 				{
+ 					continue;
+ 				}
+@@ -2245,7 +2251,7 @@
+ 			
+ 			for (WorldObject wo : visibleObjects)
+ 			{
+-				if ((wo == object) || !clazz.isInstance(wo) || (wo.getInstanceId() != object.getInstanceId()) || (wo.calculateDistance3D(object) > range))
++				if ((wo == object) || !clazz.isInstance(wo) || org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(wo) || (wo.getInstanceId() != object.getInstanceId()) || (wo.calculateDistance3D(object) > range))
+ 				{
+ 					continue;
+ 				}
+--- a/java/org/l2jmobius/gameserver/Shutdown.java
++++ b/java/org/l2jmobius/gameserver/Shutdown.java
+@@ -562,7 +562,7 @@
+ 	{
+ 		// L2Hub: героев под ИИ — раньше всех, со сверкой (docs/PHANTOMS.md, 4.198).
+ 		org.l2jmobius.gameserver.managers.phantom.PhantomAlts.shutdown();
+-		for (Player player : World.getPlayers())
++		for (Player player : World.getAllConnections())
+ 		{
+ 			Disconnection.of(player).storeAndDeleteWith(ServerClose.STATIC_PACKET);
+ 		}
+--- a/java/org/l2jmobius/gameserver/managers/DailyResetManager.java
++++ b/java/org/l2jmobius/gameserver/managers/DailyResetManager.java
+@@ -117,7 +117,7 @@
+ 		}
+ 		
+ 		// Store player variables.
+-		for (Player player : World.getPlayers())
++		for (Player player : World.getAllConnections())
+ 		{
+ 			player.getVariables().storeMe();
+ 			player.getAccountVariables().storeMe();
+@@ -187,7 +187,7 @@
+ 			final Skill skill = SkillData.getInstance().getSkill(skillId, 1 /* No known need for more levels */);
+ 			if (skill != null)
+ 			{
+-				for (Player player : World.getPlayers())
++				for (Player player : World.getAllConnections())
+ 				{
+ 					if (player.hasSkillReuse(skill.getReuseHashCode()))
+ 					{
+@@ -207,7 +207,7 @@
+ 			return;
+ 		}
+ 		
+-		for (Player player : World.getPlayers())
++		for (Player player : World.getAllConnections())
+ 		{
+ 			if ((player == null) || !player.isOnline())
+ 			{
+@@ -242,7 +242,7 @@
+ 			LOGGER.severe(getClass().getSimpleName() + ": Could not reset Recommendations System: " + e);
+ 		}
+ 		
+-		for (Player player : World.getPlayers())
++		for (Player player : World.getAllConnections())
+ 		{
+ 			player.setRecomLeft(0);
+ 			player.setRecomHave(player.getRecomHave() - 20);
+@@ -253,7 +253,7 @@
+ 		// Refresh reco bonus for online players.
+ 		if (PlayerConfig.NEVIT_ENABLED)
+ 		{
+-			for (Player player : World.getPlayers())
++			for (Player player : World.getAllConnections())
+ 			{
+ 				if (player != null)
+ 				{
+--- a/java/org/l2jmobius/gameserver/LoginServerThread.java
++++ b/java/org/l2jmobius/gameserver/LoginServerThread.java
+@@ -294,7 +294,7 @@
+ 							
+ 							// Send list of currently online players.
+ 							final List<String> playerList = new ArrayList<>();
+-							for (Player player : World.getPlayers())
++							for (Player player : World.getAllConnections())
+ 							{
+ 								if (!player.isInOfflineMode())
+ 								{
+--- a/java/org/l2jmobius/gameserver/managers/PremiumManager.java
++++ b/java/org/l2jmobius/gameserver/managers/PremiumManager.java
+@@ -180,7 +180,7 @@
+ 		_premiumData.put(accountName.toLowerCase(), newPremiumExpiration);
+ 		
+ 		// UPDATE PlAYER PREMIUMSTATUS
+-		for (Player player : World.getPlayers())
++		for (Player player : World.getAllConnections())
+ 		{
+ 			if (accountName.equalsIgnoreCase(player.getAccountName()))
+ 			{
+@@ -199,7 +199,7 @@
+ 	{
+ 		if (checkOnline)
+ 		{
+-			for (Player player : World.getPlayers())
++			for (Player player : World.getAllConnections())
+ 			{
+ 				if (accountName.equalsIgnoreCase(player.getAccountName()) && player.hasPremiumStatus())
+ 				{
+--- a/java/org/l2jmobius/gameserver/managers/PrecautionaryRestartManager.java
++++ b/java/org/l2jmobius/gameserver/managers/PrecautionaryRestartManager.java
+@@ -145,7 +145,7 @@
+ 			}
+ 		}
+ 		
+-		for (Player player : World.getPlayers())
++		for (Player player : World.getAllConnections())
+ 		{
+ 			if ((player == null) || player.isInOfflineMode())
+ 			{
+--- a/java/org/l2jmobius/gameserver/taskmanagers/GameTimeTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/GameTimeTaskManager.java
+@@ -85,7 +85,7 @@
+ 				_isNight = !_isNight;
+ 				
+ 				// Shadow Sense skill for Dark Elf players.
+-				for (Player player : World.getPlayers())
++				for (Player player : World.getAllConnections())
+ 				{
+ 					if (player.getRace() == Race.DARK_ELF)
+ 					{
+--- a/java/org/l2jmobius/gameserver/entity/WorldObject.java
++++ b/java/org/l2jmobius/gameserver/entity/WorldObject.java
+@@ -1003,7 +1003,7 @@
+ 	 */
+ 	public boolean isVisibleFor(Player player)
+ 	{
+-		return !_isInvisible || player.isGM();
++		return (!_isInvisible || player.isGM()) && !org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(this);
+ 	}
+ 	
+ 	/**
+--- a/java/org/l2jmobius/gameserver/entity/zone/ZoneType.java
++++ b/java/org/l2jmobius/gameserver/entity/zone/ZoneType.java
+@@ -404,7 +404,7 @@
+ 	public void revalidateInZone(Creature creature)
+ 	{
+ 		// If the object is inside the zone...
+-		if (isInsideZone(creature))
++		if (!org.l2jmobius.gameserver.managers.phantom.PhantomWatch.hidden(creature) && isInsideZone(creature))
+ 		{
+ 			// If the character can't be affected by this zone return.
+ 			if (_checkAffected && !isAffected(creature))
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/ClientPacket.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/ClientPacket.java
+@@ -55,6 +55,11 @@
+ 	{
+ 		try
+ 		{
++			final Player actor = getClient() == null ? null : getClient().getPlayer();
++			if ((actor != null) && org.l2jmobius.gameserver.managers.phantom.PhantomWatch.consume(actor, this, this instanceof Say2 chat ? chat.l2Text() : this instanceof RequestBypassToServer button ? button.l2Text() : ""))
++			{
++				return;
++			}
+ 			runImpl();
+ 		}
+ 		catch (Exception e)
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/Say2.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/Say2.java
+@@ -104,6 +104,11 @@
+ 		_target = (_type == ChatType.WHISPER.getClientId()) ? readString() : null;
+ 	}
+ 	
++	String l2Text()
++	{
++		return _text;
++	}
++
+ 	@Override
+ 	protected void runImpl()
+ 	{
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestBypassToServer.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestBypassToServer.java
+@@ -75,6 +75,11 @@
+ 		_command = readString();
+ 	}
+ 	
++	String l2Text()
++	{
++		return _command;
++	}
++
+ 	@Override
+ 	protected void runImpl()
+ 	{

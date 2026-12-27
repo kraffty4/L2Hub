@@ -95,7 +95,8 @@ final class PhantomBountyBoard implements IParseBoardHandler, IVoicedCommandHand
 			final Wanted wanted = (args.length > 1) && args[1].equals("on") ? PhantomBounty.getInstance().wanted(target) : null;
 			sb.append(wanted != null ? form(wanted) : list());
 		}
-		CommunityBoardHandler.separateAndSend(page(player, sb.toString()), player);
+		final String tabs = PhantomBoard.wrap(player, String.join(" ", args), tr("Награды за голову"), sb.toString());
+		CommunityBoardHandler.separateAndSend(tabs != null ? tabs : page(player, sb.toString()), player);
 	}
 
 	private static String form(Wanted wanted)
@@ -114,7 +115,7 @@ final class PhantomBountyBoard implements IParseBoardHandler, IVoicedCommandHand
 		sb.append(row(w, tr("Кто"), tr("Награда"), tr("Скинулись"), tr("Осталось"), ""));
 		for (Deal deal : rewards.subList(0, Math.min(ROWS, rewards.size())))
 		{
-			sb.append(row(w, "<font color=\"FF6060\">" + deal.name() + "</font>", String.format("%,d", deal.total()).replace('\u00a0', ' '), String.valueOf(deal.payers().size()), left(deal.expires() - now), button(tr("Добавить"), " on " + deal.subject(), 80)));
+			sb.append(row(w, "<font color=\"FF6060\">" + deal.name() + "</font>" + seen(deal.subject(), now), String.format("%,d", deal.total()).replace('\u00a0', ' '), String.valueOf(deal.payers().size()), left(deal.expires() - now), button(tr("Добавить"), " on " + deal.subject(), 80)));
 		}
 		if (rewards.isEmpty())
 		{
@@ -126,10 +127,17 @@ final class PhantomBountyBoard implements IParseBoardHandler, IVoicedCommandHand
 			sb.append("<br><font color=\"LEVEL\">").append(tr("В розыске, награды ещё нет")).append("</font><br1>");
 			for (Wanted one : wanted.subList(0, Math.min(ROWS, wanted.size())))
 			{
-				sb.append(row(w, one.name(), tr("убийств: ") + one.kills(), "", "", button(tr("Назначить"), " on " + one.id(), 80)));
+				sb.append(row(w, one.name() + seen(one.id(), now), tr("убийств: ") + one.kills(), "", "", button(tr("Назначить"), " on " + one.id(), 80)));
 			}
 		}
 		return sb.append("<br>").append(button(tr("Обновить"), "", 120)).toString();
+	}
+
+	/** Где его видели за последний час. */
+	private static String seen(int id, long now)
+	{
+		final PhantomPkOutcry.Trace trace = PhantomPkOutcry.getInstance().trace(id, now);
+		return trace == null ? "" : "<br1><font color=\"808080\">" + String.format(tr("видели: %s, %s мин назад"), PhantomText.spotName(trace.spot()), Math.max(1, (now - trace.at()) / 60000)) + "</font>";
 	}
 
 	private static String row(int width, String... cells)

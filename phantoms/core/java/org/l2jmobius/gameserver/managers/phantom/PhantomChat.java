@@ -183,8 +183,8 @@ public class PhantomChat
 			return;
 		}
 
-		// Встреча в назначенный час и уговоры словами (HunterMeetings): «завтра в восемь у Гирана».
-		if (template.isHunter() && PhantomMeetings.getInstance().onChat(speaker, phantom, template, "whisper", text))
+		// «Чё красный?» (раздел 4.246). Встреча в назначенный час и уговоры словами (HunterMeetings): «завтра в восемь у Гирана».
+		if (template.isHunter() && (PhantomRed.onChat(speaker, phantom, "whisper", text) || PhantomMeetings.getInstance().onChat(speaker, phantom, template, "whisper", text)))
 		{
 			return;
 		}
@@ -231,6 +231,12 @@ public class PhantomChat
 			return;
 		}
 
+		// Ответ тому, кто сам попросился в пати (HunterSupportCalls): «го», «нет». После всех, кто ждёт своего «ок»: услуги, мастера, встречи, квеста.
+		if (template.isHunter() && PhantomSupportCalls.getInstance().onChat(speaker, phantom, template, "whisper", text, System.currentTimeMillis()))
+		{
+			return;
+		}
+
 		final List<Order> asked = PhantomOrders.parse(text);
 		final List<Order> orders = asked.stream().filter(order -> PhantomCompanionManager.getInstance().mayOrder(speaker, template, order)).toList();
 		if (orders.isEmpty() && asked.stream().anyMatch(order -> PhantomCompanionManager.getInstance().obeysAnother(speaker, template, order)))
@@ -250,7 +256,11 @@ public class PhantomChat
 	 */
 	public void onPartyChat(Player speaker, String text)
 	{
-		if (!PhantomsConfig.PHANTOMS_ENABLED || !speaker.isInParty() || PhantomManager.getInstance().isPhantom(speaker))
+		if (!speaker.isInParty() || PhantomManager.getInstance().isPhantom(speaker))
+		{
+			return;
+		}
+		if (CompanionRegroup.onPartyChat(speaker, text) || !PhantomsConfig.PHANTOMS_ENABLED)
 		{
 			return;
 		}
@@ -287,6 +297,11 @@ public class PhantomChat
 	public void onClanChat(Player speaker, String text)
 	{
 		final Clan clan = speaker.getClan();
+		// Бой за форт: «собрались», «на командира», «отходим», «за мной» от живого главы.
+		if (PhantomsConfig.PHANTOMS_ENABLED && (clan != null) && PhantomFort.getInstance().onClanChat(speaker, clan, text))
+		{
+			return;
+		}
 		if (!PhantomsConfig.PHANTOMS_ENABLED || !PhantomHuntersConfig.HUNTER_CLAN_JOIN || (clan == null) || (PhantomManager.getInstance().isPhantom(speaker) && !PhantomClans.getInstance().isTestPlayer(speaker)))
 		{
 			return;
@@ -593,6 +608,10 @@ public class PhantomChat
 			PhantomCompanionManager.partySay(phantom, PhantomSpeech.format("тут %s рулит, скажи ему", phantom.getParty().getLeader().getName()));
 			return;
 		}
+		if (PhantomOrders.tactical(order))
+		{
+			CompanionRegroup.cancel(owner);
+		}
 		final List<Order> orders = List.of(order);
 		talk(owner, phantom, template, "party", said, orders, execute(owner, template, orders), true);
 	}
@@ -635,7 +654,7 @@ public class PhantomChat
 		}
 
 		final boolean isOwner = PhantomCompanionManager.getInstance().isOwner(owner, template);
-		FakePlayerBrain.getInstance().send(request(owner, phantom, template, "event", what, null, isOwner), reply ->
+		askPair(phantom, owner, request(owner, phantom, template, "event", what, null, isOwner), reply ->
 		{
 			final String text = TAG.matcher(reply).replaceAll("").strip();
 			if (!text.isEmpty())
@@ -683,6 +702,11 @@ public class PhantomChat
 	public void hunterEvent(Player hunter, Player other, String kind, String what, String fallback, long cooldown, boolean whisper)
 	{
 		if ("ATTACKED".equals(kind) && CombatEventPolicy.sanctioned(hunter, other)) return;
+		// Шёпот не дойдёт — и модель звать незачем.
+		if (whisper && ignores(other, hunter))
+		{
+			return;
+		}
 		// Обидчик мимо — непрошеная реплика: вокруг только что говорили — подождать.
 		event(hunter, other, kind, what, fallback, cooldown, !whisper && UNSOLICITED_EVENTS.contains(kind), text -> sayHunter(hunter, other, kind, text, whisper));
 	}
@@ -732,7 +756,7 @@ public class PhantomChat
 			return;
 		}
 
-		FakePlayerBrain.getInstance().send(request(other, hunter, template, "event", what, null, false), reply ->
+		askPair(hunter, other, request(other, hunter, template, "event", what, null, false), reply ->
 		{
 			final String text = TAG.matcher(reply).replaceAll("").strip();
 			if (!text.isEmpty())
@@ -760,7 +784,7 @@ public class PhantomChat
 		if ("ATTACKED".equals(kind) && CombatEventPolicy.sanctioned(hunter, other)) return;
 		if (whisper)
 		{
-			if (other.isOnline())
+			if (other.isOnline() && !ignores(other, hunter))
 			{
 				LOGGER.info(PhantomChat.class.getSimpleName() + ": " + kind + " " + hunter.getName() + " whispers to " + other.getName() + ": «" + text + "»");
 				other.sendPacket(new CreatureSay(hunter, ChatType.WHISPER, hunter.getName(), text));
@@ -768,6 +792,15 @@ public class PhantomChat
 			return;
 		}
 		sayNear(hunter, text, kind);
+	}
+
+	/**
+	 * Как в штатном {@code ChatWhisper}: слова пешки — такие же слова игрока, и глушить их живой вправе.
+	 * @return слушатель занёс говорящего в чёрный список, отказался от всех сообщений или в режиме тишины
+	 */
+	static boolean ignores(Player listener, Player speaker)
+	{
+		return BlockList.isBlocked(listener, speaker) || listener.isSilenceMode(speaker.getObjectId());
 	}
 
 	/**
@@ -779,7 +812,13 @@ public class PhantomChat
 		PhantomChatBank.getInstance().spoke(speaker, topic);
 		PhantomQuiet.getInstance().said(speaker, topic, System.currentTimeMillis());
 		final CreatureSay say = new CreatureSay(speaker, ChatType.GENERAL, speaker.getName(), text);
-		World.forEachVisibleObjectInRange(speaker, Player.class, 1250, player -> player.sendPacket(say));
+		World.forEachVisibleObjectInRange(speaker, Player.class, 1250, player ->
+		{
+			if (!BlockList.isBlocked(player, speaker))
+			{
+				player.sendPacket(say);
+			}
+		});
 		PhantomGestures.getInstance().onSaid(speaker, text);
 	}
 
@@ -800,8 +839,9 @@ public class PhantomChat
 	 * @param template шаблон охотника
 	 * @param what что он видит — для мозгов, от его лица
 	 * @param onSaid охотник что-то сказал: ждать ответа
+	 * @param onLeft освободить место, если кто-то вышел, пока ждали ответ
 	 */
-	void initiative(Player hunter, Player player, PhantomTemplate template, String what, Runnable onSaid)
+	void initiative(Player hunter, Player player, PhantomTemplate template, String what, Runnable onSaid, Runnable onLeft)
 	{
 		if (PhantomOutcast.child(hunter))
 		{
@@ -819,7 +859,7 @@ public class PhantomChat
 			return;
 		}
 
-		FakePlayerBrain.getInstance().send(request(player, hunter, template, "initiative", what, null, false), reply ->
+		askPair(hunter, player, request(player, hunter, template, "initiative", what, null, false), reply ->
 		{
 			final String line = TAG.matcher(reply).replaceAll("").strip();
 			if (line.isEmpty() || hunter.isDead())
@@ -836,7 +876,7 @@ public class PhantomChat
 		}, () ->
 		{
 			// Мозги недоступны — охотник молчит и качается дальше.
-		});
+		}, onLeft, 0);
 	}
 
 	/**
@@ -901,7 +941,7 @@ public class PhantomChat
 			return;
 		}
 
-		FakePlayerBrain.getInstance().send(request(second, first, template, firstChannel, what, null, false), reply ->
+		askPair(first, second, request(second, first, template, firstChannel, what, null, false), reply ->
 		{
 			final String line = TAG.matcher(reply).replaceAll("").strip();
 			final PhantomTemplate secondTemplate = PhantomData.getInstance().getTemplate(second.getName());
@@ -919,13 +959,13 @@ public class PhantomChat
 			LOGGER.info(PhantomBanter.class.getSimpleName() + ": " + first.getName() + " -> " + second.getName() + ": «" + line + "»");
 			ThreadPool.schedule(() ->
 			{
-				if (second.isDead() || (second.calculateDistance2D(first) > SAY_RANGE) || !eventBudget(System.currentTimeMillis()))
+				if (!samePair(first, second) || second.isDead() || (second.calculateDistance2D(first) > SAY_RANGE) || !eventBudget(System.currentTimeMillis()))
 				{
 					done.run();
 					return;
 				}
 
-				FakePlayerBrain.getInstance().send(request(first, second, secondTemplate, secondChannel, line, null, false), answer ->
+				askPair(first, second, request(first, second, secondTemplate, secondChannel, line, null, false), answer ->
 				{
 					final String text = TAG.matcher(answer).replaceAll("").strip();
 					if (!text.isEmpty() && !second.isDead())
@@ -934,9 +974,9 @@ public class PhantomChat
 						LOGGER.info(PhantomBanter.class.getSimpleName() + ": " + second.getName() + " -> " + first.getName() + ": «" + text + "»");
 					}
 					done.run();
-				}, done);
+				}, done, done, 0);
 			}, Rnd.get(2000, 5000));
-		}, done);
+		}, done, done, 0);
 	}
 
 	/**
@@ -1030,7 +1070,7 @@ public class PhantomChat
 
 		// Канал для мозгов: торговый чат видит весь регион, а не только те, кто рядом.
 		final String body = "{\"chat\":\"trade\"," + request(other, hunter, template, channel, what, null, false).substring(1);
-		FakePlayerBrain.getInstance().send(body, reply ->
+		askPair(hunter, other, body, reply ->
 		{
 			final String line = TAG.matcher(reply).replaceAll("").strip();
 			if (!line.isEmpty() && !hunter.isDead() && hunter.isOnline())
@@ -1077,7 +1117,7 @@ public class PhantomChat
 		}
 
 		final String body = "{\"chat\":\"" + chat + "\"," + request(player, hunter, template, "initiative", what, null, false).substring(1);
-		FakePlayerBrain.getInstance().send(body, reply ->
+		askPair(hunter, player, body, reply ->
 		{
 			final String line = TAG.matcher(reply).replaceAll("").strip();
 			if (line.isEmpty() || !hunter.isOnline() || !player.isOnline())
@@ -1211,7 +1251,8 @@ public class PhantomChat
 			return;
 		}
 		// Рядом сказал тому, с кем не в пати: встреча и уговоры (HunterMeetings).
-		if (orders.isEmpty() && (note == null) && "say".equals(channel) && PhantomMeetings.getInstance().onChat(speaker, phantom, template, channel, text))
+		if (orders.isEmpty() && (note == null) && "say".equals(channel) && (PhantomRed.onChat(speaker, phantom, channel, text) || PhantomMeetings.getInstance().onChat(speaker, phantom, template, channel, text)
+			|| (template.isHunter() && PhantomSupportCalls.getInstance().onChat(speaker, phantom, template, channel, text, System.currentTimeMillis()))))
 		{
 			return;
 		}
@@ -1274,13 +1315,13 @@ public class PhantomChat
 			return;
 		}
 
-		FakePlayerBrain.getInstance().send(request(speaker, phantom, template, channel, text, note, owner), reply ->
+		askPair(phantom, speaker, request(speaker, phantom, template, channel, text, note, owner), reply ->
 		{
 			// Тег приказа из ответа мозгов: только от владельца, только если правила приказ не нашли, LEAVE — только при прощании.
 			final Matcher matcher = TAG.matcher(reply);
 			final String tag = matcher.find() ? matcher.group(1) : "";
 			final Order tagged = PhantomOrders.fromTag(tag);
-			if (owner && orders.isEmpty() && (tagged != null) && ((tagged != Order.LEAVE) || PhantomOrders.confirmsLeave(text)))
+			if (owner && orders.isEmpty() && (tagged != null) && PhantomCompanionManager.getInstance().isOwner(speaker, template) && ((tagged != Order.LEAVE) || PhantomOrders.confirmsLeave(text)))
 			{
 				execute(speaker, template, List.of(tagged));
 			}
@@ -1302,9 +1343,9 @@ public class PhantomChat
 			}
 			else if (line != null)
 			{
-				say(phantom, speaker, channel, line);
+				tell(phantom, speaker, channel, line);
 			}
-		}, () -> fallback(speaker, phantom, channel, orders, note, line, text), PhantomFocus.getInstance().of(phantom) != null ? FOCUS_TIMEOUT : 0);
+		}, () -> fallback(speaker, phantom, channel, orders, note, line, text), null, PhantomFocus.getInstance().of(phantom) != null ? FOCUS_TIMEOUT : 0);
 	}
 
 	/**
@@ -1325,7 +1366,7 @@ public class PhantomChat
 		final String told = PhantomLegends.getInstance().answer(phantom, text);
 		if (told != null)
 		{
-			say(phantom, speaker, channel, told);
+			tell(phantom, speaker, channel, told);
 		}
 		return told != null;
 	}
@@ -1336,7 +1377,7 @@ public class PhantomChat
 		final String wish = (line == null) && orders.isEmpty() ? PhantomNewYear.answer(text) : line;
 		if (wish != null)
 		{
-			say(phantom, speaker, channel, wish);
+			tell(phantom, speaker, channel, wish);
 		}
 		else if (orders.isEmpty() && !"overheard".equals(channel) && legend(speaker, phantom, channel, text))
 		{
@@ -1345,12 +1386,12 @@ public class PhantomChat
 		else if (orders.isEmpty() && PhantomSpeech.en() && "whisper".equals(channel))
 		{
 			// Английский мир: банка реплик нет, а шёпот без ответа не остаётся.
-			say(phantom, speaker, channel, PhantomSpeech.line(CHAT_FALLBACK[Rnd.get(CHAT_FALLBACK.length)]));
+			tell(phantom, speaker, channel, PhantomSpeech.line(CHAT_FALLBACK[Rnd.get(CHAT_FALLBACK.length)]));
 		}
 		else if (!orders.isEmpty())
 		{
 			// Приказ не вышел — не поддакивать.
-			say(phantom, speaker, channel, PhantomSpeech.line((note != null) && note.startsWith("нельзя") ? "не, щас не могу" : ORDER_FALLBACK.get(orders.get(0))));
+			tell(phantom, speaker, channel, PhantomSpeech.line((note != null) && note.startsWith("нельзя") ? "не, щас не могу" : ORDER_FALLBACK.get(orders.get(0))));
 		}
 		else
 		{
@@ -1358,13 +1399,20 @@ public class PhantomChat
 			final String bank = PhantomChatBank.getInstance().reply(phantom, channel, text);
 			if (bank != null)
 			{
-				say(phantom, speaker, channel, bank);
+				tell(phantom, speaker, channel, bank);
 			}
 			else if ("whisper".equals(channel))
 			{
-				say(phantom, speaker, channel, PhantomSpeech.line(CHAT_FALLBACK[Rnd.get(CHAT_FALLBACK.length)]));
+				tell(phantom, speaker, channel, PhantomSpeech.line(CHAT_FALLBACK[Rnd.get(CHAT_FALLBACK.length)]));
 			}
 		}
+	}
+
+	/** Сказать готовой строкой: мозги её не писали, поэтому она запоминается ({@link PhantomSaid}). */
+	private static void tell(Player phantom, Player speaker, String channel, String text)
+	{
+		say(phantom, speaker, channel, text);
+		PhantomSaid.said(phantom, speaker, text);
 	}
 
 	/** Ответ сервера без мозгов: разговор продолжается с этим же игроком. */
@@ -1373,7 +1421,7 @@ public class PhantomChat
 		_lastReply.put(pair(phantom, speaker), System.currentTimeMillis());
 		PhantomInitiative.getInstance().onSpoke(phantom, speaker);
 		PhantomFocus.getInstance().talked(phantom, speaker);
-		say(phantom, speaker, channel, text);
+		tell(phantom, speaker, channel, text);
 	}
 
 	/**
@@ -1397,10 +1445,45 @@ public class PhantomChat
 		{
 			phantom.getParty().broadcastCreatureSay(new CreatureSay(phantom, ChatType.PARTY, phantom.getName(), text), phantom);
 		}
-		else if ((listener != null) && listener.isOnline())
+		else if ((listener != null) && listener.isOnline() && !ignores(listener, phantom))
 		{
 			listener.sendPacket(new CreatureSay(phantom, ChatType.WHISPER, phantom.getName(), text));
 		}
+	}
+
+	/** Оба собеседника всё ещё в тех же сессиях. При перезаходе числовой id остаётся прежним. */
+	private static boolean samePair(Player first, Player second)
+	{
+		return (World.getPlayer(first.getObjectId()) == first) && (World.getPlayer(second.getObjectId()) == second);
+	}
+
+	private static void askPair(Player first, Player second, String body, Consumer<String> onReply, Runnable onFail)
+	{
+		askPair(first, second, body, onReply, onFail, null, 0);
+	}
+
+	/** Если один из двоих вышел, только завершаем начатое действие без реплики и команд. */
+	static void askPair(Player first, Player second, String body, Consumer<String> onReply, Runnable onFail, Runnable onLeft, int timeout)
+	{
+		final Runnable left = onLeft == null ? () ->
+		{
+		} : onLeft;
+		if (!samePair(first, second))
+		{
+			left.run();
+			return;
+		}
+		FakePlayerBrain.getInstance().send(body, reply ->
+		{
+			if (samePair(first, second))
+			{
+				onReply.accept(reply);
+			}
+			else
+			{
+				left.run();
+			}
+		}, () -> (samePair(first, second) ? onFail : left).run(), timeout);
 	}
 
 	static boolean brainEnabled()
@@ -1456,6 +1539,10 @@ public class PhantomChat
 		FakePlayerBrain.field(sb, "channel", channel).append(',');
 		FakePlayerBrain.field(sb, "message", message).append(',');
 		FakePlayerBrain.field(sb, "order", note != null ? note : "").append(',');
+		// Что он сам сказал или сделал собеседнику без мозгов: позвал в пати, попросился, предложил.
+		final long now = System.currentTimeMillis();
+		PhantomSaid.json(sb, phantom, player, now);
+		sb.append("\"waitsInvite\":").append(PhantomSupportCalls.getInstance().waitsFor(phantom, player, now)).append(',');
 		sb.append("\"player\":{");
 		FakePlayerBrain.field(sb, "name", player.getName()).append(',');
 		sb.append("\"level\":").append(player.getLevel()).append(',');

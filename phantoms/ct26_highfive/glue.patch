@@ -58,10 +58,18 @@ index ff0bdbc2cc2c8422505998bedc0d942f74c111e6..520ad00a5a08828ac9e2aa60bf6d7965
 +# L2Hub: общая цифра и из кого она: живых, охотников, фантомов (PhantomOnline).
 +EnableOnlineCommand = True
 diff --git a/dist/game/data/scripts/custom/L2HubTownFakes/L2HubTownFakes.java b/dist/game/data/scripts/custom/L2HubTownFakes/L2HubTownFakes.java
-index 4e4aedf563c35989e1fb25faf0e4d57fd73d7722..02a70686bfc6b72bcc36a2a955e73201181c904f 100644
+index 38853ca00c81f603a539c4775b96582336580b5b..723ae687edf73fd9c888778d191616e1f37c8de0 100644
 --- a/dist/game/data/scripts/custom/L2HubTownFakes/L2HubTownFakes.java
 +++ b/dist/game/data/scripts/custom/L2HubTownFakes/L2HubTownFakes.java
-@@ -61,6 +61,7 @@ import org.l2jmobius.gameserver.managers.phantom.PhantomDayCycle;
+@@ -41,6 +41,7 @@ import org.w3c.dom.Element;
+ import org.w3c.dom.Node;
+ 
+ import org.l2jmobius.gameserver.managers.phantom.PhantomTownNames;
++import org.l2jmobius.gameserver.managers.phantom.PhantomTownStage;
+ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.commons.util.Rnd;
+ import org.l2jmobius.gameserver.config.custom.FakePlayersConfig;
+@@ -62,6 +63,7 @@ import org.l2jmobius.gameserver.managers.phantom.PhantomDayCycle;
  import org.l2jmobius.gameserver.managers.phantom.PhantomMarketMemory;
  import org.l2jmobius.gameserver.managers.phantom.PhantomRaid;
  import org.l2jmobius.gameserver.managers.phantom.PhantomStores;
@@ -69,7 +77,7 @@ index 4e4aedf563c35989e1fb25faf0e4d57fd73d7722..02a70686bfc6b72bcc36a2a955e73201
  import org.l2jmobius.gameserver.mechanics.script.LongTimeEvent;
  import org.l2jmobius.gameserver.mechanics.script.Quest;
  import org.l2jmobius.gameserver.mechanics.script.Script;
-@@ -273,6 +274,10 @@ public class L2HubTownFakes extends Script
+@@ -274,6 +276,10 @@ public class L2HubTownFakes extends Script
  		{
  			loadChat();
  			count = loadPopulation();
@@ -80,7 +88,7 @@ index 4e4aedf563c35989e1fb25faf0e4d57fd73d7722..02a70686bfc6b72bcc36a2a955e73201
  		}
  		catch (Exception e)
  		{
-@@ -304,10 +309,14 @@ public class L2HubTownFakes extends Script
+@@ -305,10 +311,14 @@ public class L2HubTownFakes extends Script
  			for (Element fakeEl : children(townEl, "fake"))
  			{
  				final Fake fake = new Fake(fakeEl, town);
@@ -96,6 +104,24 @@ index 4e4aedf563c35989e1fb25faf0e4d57fd73d7722..02a70686bfc6b72bcc36a2a955e73201
  				if (_stores && (fake.goods.length > 0))
  				{
  					PhantomStores.register(fake.npcId, fake.name, "buyer".equals(fake.role), fake.goods);
+@@ -423,7 +433,7 @@ public class L2HubTownFakes extends Script
+ 			{
+ 				for (Fake fake : town.fakes)
+ 				{
+-					final Spot want = fake.spots.get(phase(time - fake.shift));
++					final Spot want = PhantomTownStage.ripe(fake.npcId) ? fake.spots.get(phase(time - fake.shift)) : null;
+ 					if (!fake.placed || (want != fake.spot))
+ 					{
+ 						place(fake, want, now);
+@@ -444,7 +454,7 @@ public class L2HubTownFakes extends Script
+ 				{
+ 					for (Fake fake : town.fakes)
+ 					{
+-						present += fake.spots.containsKey(phase(time - fake.shift)) ? 1 : 0;
++						present += PhantomTownStage.ripe(fake.npcId) && fake.spots.containsKey(phase(time - fake.shift)) ? 1 : 0;
+ 					}
+ 				}
+ 				LOGGER.info("L2HubTownFakes: " + (world == Phase.DAY ? "утро и день" : world == Phase.EVENING ? "вечер" : "ночь") + " — в городах фейков " + present + ".");
 diff --git a/dist/game/data/scripts/handlers/MasterHandler.java b/dist/game/data/scripts/handlers/MasterHandler.java
 index c286ae671e53f937defcc70987a4f0b57710ff7c..ce7861967b6f3d60ff5540d09651973ae014f3b5 100644
 --- a/dist/game/data/scripts/handlers/MasterHandler.java

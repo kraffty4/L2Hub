@@ -52,7 +52,7 @@ import java.util.concurrent.ConcurrentHashMap;
 class Clock {static long now=1_800_000_000_000L;}
 class Check extends PhantomSortieModel {
     static PhantomSorties sorties;static Clan ours,foes;static Player tank,sword,priest,priest2,weak,foe;
-    static final HuntSpot HOME=new HuntSpot("Home",0),FIELD=new HuntSpot("Field",20000),CAVE=new HuntSpot("Cave",50000);
+    static final HuntSpot HOME=new HuntSpot("Home",0),FIELD=new HuntSpot("Field",20000),CAVE=new HuntSpot("Cave",50000),TWIN=new HuntSpot("Field",70000);
     static final long M=60000;
     static View view(int squad,boolean arrived,int seen,boolean strong,boolean fighting,boolean elsewhere,int moves,long inStep){return new View(true,false,true,true,squad,arrived,seen,strong,fighting,elsewhere,moves,inStep);}
     static void model(){
@@ -113,8 +113,14 @@ class Check extends PhantomSortieModel {
         tick(38);sorties.onKill(sword,foe,100);tick(2);assert out();
         // Старое сообщение — не повод.
         world();sorties.onKill(sword,foe,100);PhantomHunterManager.free=false;tick(16);PhantomHunterManager.free=true;tick(20);assert !out();
+        // Врага там уже нет — отряд не собирают, а повод забыт; вернулся и попался снова — идут. Погиб один, но рядом другой из того же клана — тоже идут.
+        world();tick(10);sorties.onKill(sword,foe,100);foe.x=90000;tick(0.2);assert !out():"в пустое место";foe.x=FIELD.entry.x;tick(3);assert !out():"повод не забыт";
+        sorties.onKill(sword,foe,100);tick(0.2);assert out();
+        world();tick(10);sorties.onKill(sword,foe,100);foe.dead=true;tick(0.2);assert !out();sorties.onKill(sword,foe,100);place(member(foes,"Mate",41,true),FIELD);tick(0.2);assert out();
         // Противник ведущему не по уровню — никто не идёт.
         world();tick(10);foe.level=60;sorties.onKill(sword,foe,100);tick(1);assert !out();
+        // Пешка для сервера всегда офлайн, но враг она настоящий; а лавка вышедшего игрока — нет.
+        world();foes.hunters=false;foe.bot=false;foe.away=true;tick(10);sorties.onKill(sword,foe,100);tick(1);assert !out():"пустая лавка";
         // Во всём мире — не больше предела.
         world();PhantomHuntersConfig.HUNTER_CLAN_SORTIES_MAX=0;tick(10);sorties.onKill(sword,foe,100);tick(5);assert !out();PhantomHuntersConfig.HUNTER_CLAN_SORTIES_MAX=2;
         // Мест больше, чем подходящих: мелкий всё равно дома.
@@ -122,6 +128,11 @@ class Check extends PhantomSortieModel {
         // Повод отработан: по тому же сообщению второй раз не идут, даже если пауза короче его срока.
         PhantomHuntersConfig.HUNTER_CLAN_SORTIE_GAP=10;march();place(foe,FIELD);tank.x=FIELD.entry.x;foe.x=90000;tick(4.5);assert !out();
         for(var p:List.of(tank,sword,priest,priest2))p.party=null;tick(8);assert !out();PhantomHuntersConfig.HUNTER_CLAN_SORTIE_GAP=60;
+        // Без денег на билет не берут: гейткипер ждал бы всю пачку, и ведущий вместо вылазки ушёл бы в город.
+        world();tick(10);PhantomFares.poor.add(sword);sorties.onKill(sword,foe,100);tick(1);PhantomFares.poor.clear();assert out()&&!tank.party.members().contains(sword):tank.party;
+        // Туда, где мобы сильнее отряда, не идут: лягут от них, а не от врага.
+        world();tick(10);FIELD.level=tank.level+4;sorties.onKill(sword,foe,100);tick(1);assert !out();FIELD.level=40;
+        march();place(foe,CAVE);CAVE.level=60;sorties.onContact(sword,foe,100);tick(0.2);assert PhantomHunterManager.spots.get(tank)==FIELD:"и по дороге туда не сворачивают";CAVE.level=40;
         // Клан живого — не толпой: предел нападающих.
         world();foes.hunters=false;PhantomHuntersConfig.HUNTER_CLAN_WAR_PLAYER_ATTACKERS=2;tick(10);sorties.onKill(sword,foe,100);tick(1);assert out()&&tank.party.members().size()==2;
         PhantomHuntersConfig.HUNTER_CLAN_WAR_PLAYER_ATTACKERS=3;
@@ -133,6 +144,23 @@ class Check extends PhantomSortieModel {
         PhantomHunterManager.fighting=false;foe.dead=true;tick(1);assert !out()&&!sorties.leads(tank)&&PhantomHunterManager.spots.get(tank)==HOME&&PhantomHunterManager.calmed==0&&PhantomClanDuels.called==0:"удачная вылазка — не повод";
         // Ушёл — ищут четыре минуты и расходятся.
         march();tank.x=FIELD.entry.x;foe.x=90000;tick(3);assert out();tick(2);assert !out()&&PhantomBrawl.fights.isEmpty()&&PhantomChat.said.contains("никого не нашли, расходимся"):PhantomChat.said;
+        // Врага у входа не видно: ведущий бросает мобов и идёт туда, где его видели, потом обходит место кругом.
+        march();tank.x=FIELD.entry.x;final int last=foe.x;foe.x=90000;tick(0.2);assert now(tank).contains("SEARCH");
+        final Set<Integer> been=new TreeSet<>();
+        for(int i=0;i<40&&out();i++){tank.target=foe;tank.auto=true;final boolean led=sorties.scouts(tank,i==1,Clock.now);assert !(led&&i==1)&&!sorties.scouts(sword,false,Clock.now);if(led){been.add(PhantomHunterManager.ran.x);assert !tank.auto&&tank.target==null;}tick(0.1);}
+        assert been.contains(last+PhantomSortieModel.SWEEP)&&been.contains(last-PhantomSortieModel.SWEEP):been+" "+last;
+        // Мобы держат — часы поиска стоят, но не дольше пяти минут.
+        march();tank.x=FIELD.entry.x;foe.x=90000;tick(0.2);
+        for(int i=0;i<150;i++){Clock.now+=2000;sorties.scouts(tank,true,Clock.now);if(i%5==4)sorties.control(Clock.now);}assert out():"отбивался пять минут — ещё ищет";
+        for(int i=0;i<180;i++){Clock.now+=2000;sorties.scouts(tank,true,Clock.now);if(i%5==4)sorties.control(Clock.now);}assert !out():"бесконечно не ищут";
+        // Сел отдохнуть или пачка отходит — поиск ждёт.
+        march();tank.x=FIELD.entry.x;foe.x=90000;tick(0.2);tank.sits=true;assert !sorties.scouts(tank,false,Clock.now);tank.sits=false;PhantomPartyRetreat.on=true;assert !sorties.scouts(tank,false,Clock.now);PhantomPartyRetreat.on=false;
+        // Соклановец стоит рядом с врагом: отряд идёт к нему, а не в пустое место, и бой начинается. Дальше 5000 от спота след не ведёт: там поводок.
+        march();tank.x=FIELD.entry.x;foe.x=FIELD.entry.x+4500;final Player scout=member(ours,"Scout",40,true);scout.x=foe.x+500;tick(0.2);
+        assert sorties.scouts(tank,false,Clock.now)&&PhantomHunterManager.ran.x==foe.x;tick(0.2);assert PhantomBrawl.fights.size()==1:PhantomBrawl.fights;
+        march();tank.x=FIELD.entry.x;foe.x=FIELD.entry.x+7000;member(ours,"Scout",40,true).x=foe.x;tick(0.2);assert !sorties.scouts(tank,false,Clock.now)||PhantomHunterManager.ran.x!=foe.x;
+        // У имени два места: идут на то, где врага видели.
+        world();tick(10);place(foe,TWIN);sorties.onKill(sword,foe,100);tick(0.2);assert PhantomHunterManager.spots.get(tank)==TWIN:PhantomHunterManager.spots;
         // Ушёл, и его видели на другом споте: место меняют один раз.
         march();place(foe,CAVE);sorties.onContact(sword,foe,100);tick(0.2);assert PhantomHunterManager.spots.get(tank)==CAVE&&now(tank).contains("Cave");
         place(foe,FIELD);sorties.onAttack(sword,foe,100);tick(0.2);assert PhantomHunterManager.spots.get(tank)==CAVE:"гоняться по карте не будут";
@@ -255,16 +283,23 @@ class Check extends PhantomSortieModel {
         world();rival.clan=ours;place(sword,FIELD);assert sorties.onDispute(sword,rival)==null;
     }
 }
-class Loc {final int x;Loc(int v){x=v;}}
-class HuntSpot {final String name;final Loc entry;final int radius=2000;HuntSpot(String n,int x){name=n;entry=new Loc(x);}}
+class Loc {final int x;Loc(int v){x=v;}int getX(){return x;}int getY(){return 0;}}
+class Location extends Loc {final int y;Location(int a,int b,int c){super(a);y=b;}}
+class GeoEngine {static GeoEngine getInstance(){return new GeoEngine();}int getHeight(int x,int y,int z){return z;}}
+class PhantomPartyRetreat {static boolean on;static boolean active(Player p){return on;}}
+class PhantomPartyMind {static boolean holds(Player p,long now){return false;}}
+class AutoPlayTaskManager {static int stopped;static AutoPlayTaskManager getInstance(){return new AutoPlayTaskManager();}void stopAutoPlay(Player p){stopped++;p.auto=false;}}
+class PhantomFares {static final Set<Player> poor=new HashSet<>();static boolean affords(Player p,Loc to){return !poor.contains(p);}}
+class HuntSpot {int level=40;final String name;final Loc entry;final int radius=2000;HuntSpot(String n,int x){name=n;entry=new Loc(x);}}
 enum ZoneId {PEACE}
 class Player {
-    static int ids=10;final int id=ids++;final String name;int level,x;boolean bot,dead;Clan clan;Party party;
+    static int ids=10;final int id=ids++;final String name;int level,x;boolean bot,dead,away;Clan clan;Party party;
     Player(String n,int l,boolean b){name=n;level=l;bot=b;}
     int getObjectId(){return id;}String getName(){return name;}int getLevel(){return level;}Clan getClan(){return clan;}int getClanId(){return clan==null?0:clan.id;}
-    boolean isOnline(){return true;}boolean isDead(){return dead;}boolean isTeleporting(){return false;}boolean isInvisible(){return false;}boolean isInOfflineMode(){return false;}
+    boolean isOnline(){return true;}boolean isDead(){return dead;}boolean isTeleporting(){return false;}boolean isInvisible(){return false;}boolean isInOfflineMode(){return bot||away;}
     int getInstanceId(){return 0;}boolean isInsideZone(ZoneId z){return false;}boolean isInParty(){return party!=null;}Party getParty(){return party;}
     double calculateDistance2D(Loc l){return Math.abs(x-l.x);}double calculateDistance2D(Player p){return Math.abs(x-p.x);}
+    boolean auto=true,sits,moving;Object target;boolean isSitting(){return sits;}Object getTarget(){return target;}Player getAI(){return this;}void setIntentionActive(){}void abortAttack(){}int getX(){return x;}int getY(){return 5;}int getZ(){return 0;}boolean isCastingNow(){return false;}boolean isAutoPlaying(){return auto;}boolean isMoving(){return moving;}void setTarget(Object o){target=o;}
     public String toString(){return name;}
 }
 record Party(List<Player> members){List<Player> getMembers(){return members;}int getMemberCount(){return members.size();}}
@@ -300,6 +335,7 @@ class PhantomCompanionManager {
     static final Set<String> owned=new HashSet<>(),released=new HashSet<>();static PhantomCompanionManager getInstance(){return new PhantomCompanionManager();}
     boolean isOwner(Player p,PhantomTemplate t){return owned.contains(t.name);}void release(PhantomTemplate t,boolean x){released.add(t.name);}
 }
+class PhantomManager {static PhantomManager getInstance(){return new PhantomManager();}boolean isPhantom(Player p){return p.bot;}static boolean ownerAway(Player p){return p.isInOfflineMode()&&!getInstance().isPhantom(p);}}
 class PhantomBrawl {
     static final List<Player> fights=new ArrayList<>();static final Map<Player,Long> waits=new HashMap<>();static boolean yes=true;static PhantomBrawl getInstance(){return new PhantomBrawl();}
     long pairWait(Player a,Player b,long now){return waits.getOrDefault(a,0L);}
@@ -322,8 +358,10 @@ class PhantomHunterManager {
     static boolean raidCall(String s){return s.contains("рб");}static boolean engaged(Player p){return false;}
     static PhantomHunterManager getInstance(){return new PhantomHunterManager();}
     HuntSpot spotOf(Player p){return spots.get(p);}static HuntSpot spotAt(Player p){return spots.get(p);}
-    static HuntSpot spotNamed(String n){return n.equals("Field")?Check.FIELD:n.equals("Cave")?Check.CAVE:Check.HOME;}
+    /** Два места с одним именем, как на живых картах: верно то, что ближе к точке. */
+    static HuntSpot spotNamed(String n,int x,int y){if(n.equals("Field")&&x>60000)return Check.TWIN;return n.equals("Field")?Check.FIELD:n.equals("Cave")?Check.CAVE:Check.HOME;}
     boolean sortieFree(Player p,long now){return free;}boolean fits(Player p,HuntSpot s){return true;}void sendTo(Player p,HuntSpot s){spots.put(p,s);}
+    static Loc ran;static void runTo(Player p,Loc to){ran=to;p.x=to.x;}
     void calm(Player p){calmed++;}int slots(Player p){return slots;}boolean fights(Player a,Player b){return fighting;}int attackers(Player p){return attackers;}
     boolean canAnswer(Player p,Player c){return answers&&p.party==null;}boolean answerCall(Player p,Player c,long now){came.add(p);way.add(p);return true;}void dismissCall(PhantomTemplate t,Player c){dismissed++;}
     static final Set<Player> way=new HashSet<>();boolean coming(Player p,Player c){return way.contains(p);}

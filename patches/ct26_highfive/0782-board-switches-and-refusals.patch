@@ -1,0 +1,215 @@
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java
+@@ -129,11 +129,17 @@
+ 			return false;
+ 		}
+ 
++		// L2Hub: прежняя витрина торгует без NPC и из любого места, поэтому выключатель GM-шопа закрывает и её.
++		if ((command.startsWith("_bbsmultisell") || command.startsWith("_bbsexcmultisell") || command.startsWith("_bbssell") || command.startsWith("_bbstop;merchant/")) && !L2HubBoard.townOn("TownGmShop"))
++		{
++			CommunityBoardHandler.getInstance().handleParseCommand("_bbshubshop", player);
++			return false;
++		}
++
+ 		// Old custom conditions check move to here.
+ 		if (CommunityBoardConfig.COMMUNITYBOARD_COMBAT_DISABLED && COMBAT_CHECK.test(command, player))
+ 		{
+-			player.sendMessage("You can't use the Community Board right now.");
+-			return false;
++			return refused(command, player, "Сейчас нельзя: ты в бою, мёртв или на событии.");
+ 		}
+ 		
+ 		if (KARMA_CHECK.test(player))
+@@ -145,8 +151,7 @@
+ 		
+ 		if (CommunityBoardConfig.COMMUNITYBOARD_PEACE_ONLY && !player.isInsideZone(ZoneId.PEACE))
+ 		{
+-			player.sendMessage("Community Board cannot be used out of peace zone.");
+-			return false;
++			return refused(command, player, "Доской можно пользоваться только в мирной зоне.");
+ 		}
+ 		
+ 		String returnHtml = null;
+@@ -211,18 +216,18 @@
+ 			final String teleBuypass = command.replace("_bbsteleport;", "");
+ 			if (player.isJailed() || (player.getInstanceId() != 0)) // L2Hub: как у спотов доски
+ 			{
+-				player.sendMessage(L2HubBoard.tr("Отсюда телепорт не работает."));
++				return refused(command, player, "Отсюда телепорт не работает.");
+ 			}
+ 			else if (player.getInventory().getInventoryItemCount(CommunityBoardConfig.COMMUNITYBOARD_CURRENCY, -1) < CommunityBoardConfig.COMMUNITYBOARD_TELEPORT_PRICE)
+ 			{
+-				player.sendMessage("Not enough currency!");
++				return refused(command, player, "Не хватает денег на телепорт.");
+ 			}
+ 			else if (CommunityBoardConfig.COMMUNITY_AVAILABLE_TELEPORTS.get(teleBuypass) != null)
+ 			{
+ 				final var destination = CommunityBoardConfig.COMMUNITY_AVAILABLE_TELEPORTS.get(teleBuypass);
+ 				if (org.l2jmobius.gameserver.managers.phantom.PhantomHorde.closed(player, destination.getX(), destination.getY(), destination.getZ()))
+ 				{
+-					return false;
++					return refused(command, player, null); // причину уже написала орда
+ 				}
+ 				player.disableAllSkills();
+ 				player.sendPacket(new ShowBoard());
+@@ -364,6 +369,20 @@
+ 		return false;
+ 	}
+ 	
++	/** L2Hub: отказ. Кнопке города возвращаем её страницу: без новой страницы клиент перестаёт отвечать на кнопки доски. */
++	private static boolean refused(String command, Player player, String why)
++	{
++		if (why != null)
++		{
++			player.sendMessage(L2HubBoard.tr(why));
++		}
++		if (command.startsWith("_bbsteleport"))
++		{
++			CommunityBoardHandler.getInstance().handleParseCommand("_bbshubspots", player);
++		}
++		return false;
++	}
++
+ 	/**
+ 	 * Gets the Favorite links for the given player.
+ 	 * @param player the player
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
+@@ -272,6 +272,7 @@
+ 		java.util.Map.entry("Ивенты и мир", "Events and world"),
+ 		java.util.Map.entry("ивенты, поручения, кошелёк и магазин коинов", "events, tasks, wallet and Coin shop"),
+ 		java.util.Map.entry("поручения дня (.weekly — недели)", "daily tasks (.weekly — weekly ones)"),
++		java.util.Map.entry("мир сейчас: суперчемпионы, рейд-боссы, расписание ивентов", "the world now: super champions, raid bosses, event schedule"),
+ 		java.util.Map.entry("рейд охотников: кого бьют, где сбор (.raid join — в пати)", "hunters' raid: target, meeting point (.raid join — join party)"),
+ 		java.util.Map.entry("охотники идут в Камалоку (.kama join — в пати)", "hunters go to Kamaloka (.kama join — join party)"),
+ 		java.util.Map.entry("охотники идут в Rift (.rift join — в пати)", "hunters go to the Rift (.rift join — join party)"),
+@@ -720,7 +721,8 @@
+ 		final String action = args.length > 1 ? args[1].toLowerCase() : "";
+ 		// L2Hub: последнее слово pet — страница для питомца; держится при смене категории, хиле и снятии бафов
+ 		final boolean forPet = (args.length > 2) && args[args.length - 1].equalsIgnoreCase("pet");
+-		if (action.equals("schemes") || action.startsWith("scheme_"))
++		final boolean buffs = CommunityBoardConfig.COMMUNITYBOARD_ENABLE_BUFFS;
++		if (buffs && (action.equals("schemes") || action.startsWith("scheme_")))
+ 		{
+ 			return page(player, PhantomBufferSets.title(), PhantomBufferSets.handle(player, args, !action.equals("scheme_cast") || canUse(player), player.getSummon()));
+ 		}
+@@ -728,7 +730,7 @@
+ 		{
+ 			case "set":
+ 			{
+-				if (canUse(player))
++				if (buffs && canUse(player))
+ 				{
+ 					final boolean pet = (args.length > 3) && args[3].equalsIgnoreCase("pet");
+ 					final String group = roleGroup(player, args.length > 2 ? args[2] : "auto");
+@@ -755,7 +757,7 @@
+ 			case "one":
+ 			{
+ 				category = args.length > 3 ? args[3] : category;
+-				if (canUse(player) && (args.length > 2))
++				if (buffs && canUse(player) && (args.length > 2))
+ 				{
+ 					final boolean pet = (args.length > 4) && args[4].equalsIgnoreCase("pet");
+ 					final Creature target = pet ? player.getSummon() : player;
+@@ -778,7 +780,7 @@
+ 			case "heal":
+ 			{
+ 				category = args.length > 2 ? args[2] : category;
+-				if (canUse(player))
++				if (CommunityBoardConfig.COMMUNITYBOARD_ENABLE_HEAL && canUse(player))
+ 				{
+ 					player.setCurrentHpMp(player.getMaxHp(), player.getMaxMp());
+ 					player.setCurrentCp(player.getMaxCp());
+@@ -836,6 +838,12 @@
+ 
+ 	private static String bufferContent(Player player, SchemeBufferTable table, List<String> types, String category, boolean pet)
+ 	{
++		final boolean heal = CommunityBoardConfig.COMMUNITYBOARD_ENABLE_HEAL;
++		if (!CommunityBoardConfig.COMMUNITYBOARD_ENABLE_BUFFS)
++		{
++			return "<br><font color=\"808080\">" + PhantomBoardSheet.t("Бафы с доски выключены в настройках сервера (CommunityBoard.ini, CommunityEnableBuffs).", "Board buffs are turned off in the server settings (CommunityBoard.ini, CommunityEnableBuffs).") + "</font><br>" //
++				+ (heal ? button(tr("Хил"), BUFF + " heal", 110) + "<br>" : "") + button(tr("Снять бафы"), BUFF + " cancel", 110);
++		}
+ 		// L2Hub: с питомцем — одна сетка иконок для выбранной цели и ряд «Себе | Питомцу» вместо второй сетки «Питомцу»: с ней
+ 		// страница вырастала выше окна доски, клиент давал полосу прокрутки и обрезал кнопки справа. С питомцем страница выше
+ 		// на один ряд, а ряды уже на 40 px, чтобы полосе прокрутки, если клиент её всё же даст, хватало запаса.
+@@ -846,7 +854,10 @@
+ 		sb.append("<table width=").append(width).append("><tr>");
+ 		sb.append("<td align=center>").append(button(tr("Фуллбаф мне"), BUFF + " set auto", summon ? 140 : 150)).append("</td>");
+ 		sb.append("<td align=center>").append(button(PhantomBufferSets.title(), BUFF + " schemes", summon ? 120 : 130)).append("</td>");
+-		sb.append("<td align=center>").append(button(tr("Хил"), BUFF + " heal " + category + suffix, summon ? 100 : 110)).append("</td>");
++		if (heal)
++		{
++			sb.append("<td align=center>").append(button(tr("Хил"), BUFF + " heal " + category + suffix, summon ? 100 : 110)).append("</td>");
++		}
+ 		sb.append("<td align=center>").append(button(tr("Снять бафы"), BUFF + " cancel " + category + suffix, summon ? 100 : 110)).append("</td>");
+ 		sb.append("</tr></table><br><font color=\"B09878\">").append(tr("Фуллбаф по классу")).append("</font><br1><table width=").append(width).append("><tr>");
+ 		for (String[] role : ROLES)
+@@ -1131,9 +1142,10 @@
+ 				L2HUB_ENGLISH ? "Today's news, tavern gossip and back issues." : "Газета дня, слухи из таверны и архив выпусков.");
+ 		}
+ 		worldRow(sb, tr("Пешки"), HUNTERS, tr("Кто где качается и торгует, телепорт к ним."));
+-		worldRow(sb, tr("Поручения дня"), "voice .daily", tr("Задания на сегодня, прогресс, награды и место дня."));
+-		worldRow(sb, tr("Рейд пешек"), "voice .raid", tr("Кто кого собирается бить, где сбор, сколько до боя."));
+-		worldRow(sb, tr("Мир сейчас"), "voice .world", tr("Суперчемпионы, сезонные события и расписание ивентов."));
++		// Эти три открывают окно NPC: доску сперва закрывает L2HubHelp.run, иначе она останется на экране и перестанет отвечать.
++		worldRow(sb, tr("Поручения дня"), L2HubHelp.COMMAND + " run daily", tr("Задания на сегодня, прогресс, награды и место дня."));
++		worldRow(sb, tr("Рейд пешек"), L2HubHelp.COMMAND + " run raid", tr("Кто кого собирается бить, где сбор, сколько до боя."));
++		worldRow(sb, tr("Мир сейчас"), L2HubHelp.COMMAND + " run world", tr("Суперчемпионы, сезонные события и расписание ивентов."));
+ 		worldRow(sb, tr("Рейд-боссы"), L2HubRaids.COMMAND, tr("Кто жив, кто мёртв, метка на карте."));
+ 		worldRow(sb, tr("Поиск вещи"), L2HubFind.COMMAND, tr("Что почём в GM-шопе и кто продаёт в лавках."));
+ 		if (player.getKarma() > 0)
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubHelp.java b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubHelp.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubHelp.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubHelp.java
+@@ -29,6 +29,7 @@
+ 		{ "Ивенты и мир", "", "", "" },
+ 		{ "", "events", "ивенты, поручения, кошелёк и магазин коинов", "run" },
+ 		{ "", "daily", "поручения дня (.weekly — недели)", "run" },
++		{ "", "world", "мир сейчас: суперчемпионы, рейд-боссы, расписание ивентов", "run" },
+ 		{ "", "raid", "рейд охотников: кого бьют, где сбор (.raid join — в пати)", "run" },
+ 		{ "", "kama", "охотники идут в Камалоку (.kama join — в пати)", "run" },
+ 		{ "", "rift", "охотники идут в Rift (.rift join — в пати)", "run" },
+diff --git a/dist/game/data/scripts/custom/L2HubBoardTest/L2HubBoardTest.java b/dist/game/data/scripts/custom/L2HubBoardTest/L2HubBoardTest.java
+--- a/dist/game/data/scripts/custom/L2HubBoardTest/L2HubBoardTest.java
++++ b/dist/game/data/scripts/custom/L2HubBoardTest/L2HubBoardTest.java
+@@ -524,7 +524,7 @@
+ 		final String navigation = HtmCache.getInstance().getHtm(player, "data/html/CommunityBoard/Custom/navigation.html");
+ 		check("navigation: " + (navigation.split("<button").length - 1) + " buttons", ((navigation.split("<button").length - 1) == 11) && navigation.contains("bypass _bbshubhelp\"") && navigation.contains("bypass _bbshubplay\"") && navigation.contains("bypass _bbshubspots\"") && navigation.contains("bypass _bbshubworld\"") && navigation.contains("bypass _bbshubclan\"") && !navigation.contains("_bbshubwars") && !navigation.contains("gatekeeper/main.html") && !navigation.contains("voice ."));
+ 		final String world = L2HubBoard.world(player);
+-		check("world: hunters, daily, raid, world now", world.contains("bypass _bbshubhunters\"") && world.contains("bypass voice .daily\"") && world.contains("bypass voice .raid\"") && world.contains("bypass voice .world\"") && (world.length() < PAGE_LIMIT));
++		check("world: hunters, daily, raid, world now", world.contains("bypass _bbshubhunters\"") && world.contains("bypass _bbshubhelp run daily\"") && world.contains("bypass _bbshubhelp run raid\"") && world.contains("bypass _bbshubhelp run world\"") && !world.contains("bypass voice ") && (world.length() < PAGE_LIMIT));
+ 		final String recruit = L2HubBoard.clanTabs("_bbshubclan");
+ 		final String wars = L2HubBoard.clanTabs("_bbshubwars");
+ 		check("clan tabs: the other tab is a button", recruit.contains("bypass _bbshubwars\"") && !recruit.contains("bypass _bbshubclan\"") && wars.contains("bypass _bbshubclan\"") && !wars.contains("bypass _bbshubwars\""));
+diff --git a/dist/game/data/scripts/custom/L2HubTownBuffer/L2HubTownBuffer.java b/dist/game/data/scripts/custom/L2HubTownBuffer/L2HubTownBuffer.java
+--- a/dist/game/data/scripts/custom/L2HubTownBuffer/L2HubTownBuffer.java
++++ b/dist/game/data/scripts/custom/L2HubTownBuffer/L2HubTownBuffer.java
+@@ -1,6 +1,7 @@
+ package custom.L2HubTownBuffer;
+ 
+ import org.l2jmobius.gameserver.config.GeneralConfig;
++import org.l2jmobius.gameserver.config.custom.CommunityBoardConfig;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.handler.CommunityBoardHandler;
+@@ -9,7 +10,7 @@
+ /**
+  * L2Hub: баффер схем у гейткиперов (NPC 50008, мод 0003) при разговоре открывает баффер доски Alt+B ({@code _bbshubbuff}): он по-русски,
+  * на тех же скиллах SchemeBufferSkills.xml и со своими наборами, а окно самого NPC (data/html/mods/SchemeBuffer) английское.
+- * Без доски — прежнее окно. Отдельным скриптом, а не правкой SchemeBuffer в ядре: файлы Mobius при обновлении сборки остаются нетронутыми.
++ * Без доски, а также с выключенными на ней бафами или хилом — прежнее окно: выключатели доски баффера у гейткипера не касаются. Отдельным скриптом, а не правкой SchemeBuffer в ядре: файлы Mobius при обновлении сборки остаются нетронутыми.
+  * @author L2Hub
+  */
+ public class L2HubTownBuffer extends Script
+@@ -25,7 +26,7 @@
+ 	@Override
+ 	public String onFirstTalk(Npc npc, Player player)
+ 	{
+-		if (GeneralConfig.ENABLE_COMMUNITY_BOARD && CommunityBoardHandler.getInstance().isCommunityBoardCommand(BOARD_BUFFER))
++		if (GeneralConfig.ENABLE_COMMUNITY_BOARD && CommunityBoardConfig.COMMUNITYBOARD_ENABLE_BUFFS && CommunityBoardConfig.COMMUNITYBOARD_ENABLE_HEAL && CommunityBoardHandler.getInstance().isCommunityBoardCommand(BOARD_BUFFER))
+ 		{
+ 			CommunityBoardHandler.getInstance().handleParseCommand(BOARD_BUFFER, player);
+ 		}

@@ -58,12 +58,31 @@
     return res.parts.filter((p) => (p.id === 'client' ? !noClient && !ours('client') : !ours('game')));
   }
 
+  // Та же кусочная прямая, что curve() в machine.py.
+  function curve(points, x, slope) {
+    if (x <= points[0][0]) return points[0][1];
+    for (let i = 1; i < points.length; i++) {
+      const [x0, y0] = points[i - 1], [x1, y1] = points[i];
+      if (x <= x1) return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
+    }
+    const [[x0, y0], [x1, y1]] = points.slice(-2);
+    return y1 + (x - x1) * (slope ?? (y1 - y0) / (x1 - x0));
+  }
+
+  // Что прибавит ползунок «Пешек в мире»: cpu — ядра, heapLiveGb — занятая куча гейма. Хронику без замеров не угадываем.
+  function huntersDelta(key, slopeKey) {
+    const h = budget?.hunters, c = h?.curves;
+    if (preview?.hunters == null || !budget?.mark || !c?.[key]) return 0;
+    return curve(c[key], preview.hunters, c[slopeKey]) - curve(c[key], h.count, c[slopeKey]);
+  }
+
   function delta(r) {
     if (!preview || !budget) return 0;
     let sum = 0;
     if (preview.hunters != null && budget.hunters) {
-      const n = preview.hunters - budget.hunters.count;
-      sum += r === 'disk' ? (n * (budget.hunters.logMbPerHour || 0) * 24) / 1024 : n * (budget.hunters.perHunter?.[r] || 0);
+      // ОЗУ от пешек не растёт: они живут внутри выданной кучи (heapNow).
+      if (r === 'disk') sum += ((preview.hunters - budget.hunters.count) * (budget.hunters.logMbPerHour || 0) * 24) / 1024;
+      else if (r === 'cpu') sum += huntersDelta('cpu', 'cpuSlope');
     }
     for (const [id, on] of Object.entries(preview.switches || {})) {
       const c = budget.switches?.[id];
@@ -187,7 +206,7 @@
   function heapNow() {
     const run = last?.running === selected ? last : (typeof lastRun !== 'undefined' ? lastRun : null);
     const hs = run?.components?.game?.heapState;
-    const hunters = preview?.hunters != null && budget?.hunters ? (preview.hunters - budget.hunters.count) * (budget.hunters.perHunter?.heapLive || 0) : 0;
+    const hunters = huntersDelta('heapLiveGb', 'heapLiveSlope');
     if (ours('game') && hs) return { s: hs.afterGcMb / 1024, g: hunters, have: hs.maxMb / 1024 };
     const h = resOf('ram')?.heap;
     return h?.have && !ours('game') ? { s: 0, d: h.used, g: hunters, have: h.have } : null;

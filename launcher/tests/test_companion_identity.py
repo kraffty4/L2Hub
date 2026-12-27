@@ -65,7 +65,7 @@ class CompanionIdentityTest(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.tmp.cleanup)
         source = STUBS.replace("/* loadOrCreate */", load_or_create()) + saved_party() + "".join(
-            body(text(name)) for name in ("PersonalCompanionNames", "PersonalCompanionPool", "PersonalNamePool", "PersonalWorldCheck", "PhantomTemplate"))
+            body(text(name)) for name in ("PhantomFiles", "PersonalCompanionNames", "PersonalCompanionPool", "PersonalNamePool", "PersonalWorldCheck", "PhantomTemplate"))
         file = Path(cls.tmp.name) / "Check.java"
         file.write_bytes(source.encode())
         r = subprocess.run([str(javac), "-encoding", "UTF-8", "-nowarn", "-d", cls.tmp.name, str(file)], capture_output=True, timeout=120,
@@ -269,7 +269,8 @@ class WipeFilesTest(unittest.TestCase):
                 (wipe, "_installer", lambda p: ([], set())), (wipe, "_build_new", lambda p, game: "new"), (wipe, "_create_side", lambda p, s: s),
                 (wipe, "_drop_side", lambda db: None), (wipe, "_swap", lambda *a: None), (wipe, "_counts", lambda db: {"characters": 1}),
                 (wipe, "_verify_dump", lambda *a: None), (wipe, "blocker", lambda p: None), (wipe.backups, "_import", lambda *a: None),
-                (wipe.backups, "make", lambda p, label: {"name": "before.sql"}), (wipe.backups, "_log", lambda *a: None)):
+                (wipe.backups, "make", lambda p, label: {"name": "before.sql"}), (wipe.backups, "_log", lambda *a: None),
+                (wipe, "settle_commands", lambda *a: None)):
             patcher = patch.object(target, name, value)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -295,6 +296,16 @@ class WipeFilesTest(unittest.TestCase):
             self.assertEqual(path.read_text(encoding="utf-8"), "old " + name)
         kept = Path(undone["folder"]) / "files" / self.old[IDS].relative_to(self.home)
         self.assertEqual(kept.read_text(encoding="utf-8"), "new world")
+
+    def test_broken_undo_blocks_the_start(self):
+        wipe._wipe(self.p, lambda _: None)
+        self.assertIsNone(wipe.start_blocker(self.p))
+        with patch.object(wipe.shutil, "copy2", side_effect=OSError("погас свет")), self.assertRaises(OSError):
+            wipe._undo(self.p, wipe._find(self.p, None), lambda _: None)
+        self.assertIn("Откат вайпа прервался", wipe.start_blocker(self.p))
+        wipe._undo(self.p, wipe._find(self.p, None), lambda _: None)  # повтор доводит до конца
+        self.assertIsNone(wipe.start_blocker(self.p))
+        self.assertEqual(self.old[IDS].read_text(encoding="utf-8"), "old " + IDS)
 
     def test_undo_of_an_older_wipe_keeps_companion_files(self):
         wipe._wipe(self.p, lambda _: None)
@@ -329,6 +340,8 @@ class CompanionIdsCheckTest(unittest.TestCase):
 STUBS = r"""
 import java.io.*;
 import java.lang.reflect.Proxy;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.sql.Connection;

@@ -354,8 +354,13 @@ class PhantomEvents {
     static PhantomEvents getInstance(){return new PhantomEvents();}
     boolean isBusy(Player p){return false;}
 }
+class PhantomQuarrels {
+    static PhantomQuarrels getInstance(){return new PhantomQuarrels();}
+    boolean bars(Player a,Player b){return false;}boolean byTurn(Player a,Player b){return false;}
+}
 class PhantomChat {
     static PhantomChat getInstance(){return new PhantomChat();}
+    static boolean ignores(Player listener,Player speaker){return false;}
     static boolean brainEnabled(){return true;}
     void hunterEvent(Player h,Player p,String kind,String context,String line,long ms,boolean whisper){
         assert h==Scenario.hunter && p==Scenario.source && whisper && !line.isEmpty();

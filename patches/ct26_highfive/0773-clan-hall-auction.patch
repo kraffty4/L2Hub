@@ -1,0 +1,1384 @@
+diff --git a/java/org/l2jmobius/gameserver/entity/residences/ClanHallAuction.java b/java/org/l2jmobius/gameserver/entity/residences/ClanHallAuction.java
+--- a/java/org/l2jmobius/gameserver/entity/residences/ClanHallAuction.java
++++ b/java/org/l2jmobius/gameserver/entity/residences/ClanHallAuction.java
+@@ -27,9 +27,11 @@
+ import java.sql.PreparedStatement;
+ import java.sql.ResultSet;
+ import java.util.Calendar;
+ import java.util.Map;
++import java.util.Map.Entry;
+ import java.util.concurrent.ConcurrentHashMap;
++import java.util.concurrent.ScheduledFuture;
+ import java.util.logging.Level;
+ import java.util.logging.Logger;
+ 
+ import org.l2jmobius.commons.database.DatabaseFactory;
+@@ -48,20 +50,24 @@
+ public class ClanHallAuction
+ {
+ 	protected static final Logger LOGGER = Logger.getLogger(ClanHallAuction.class.getName());
+ 	private int _id = 0;
+-	private long _endDate;
+-	private int _highestBidderId = 0;
+-	private String _highestBidderName = "";
+-	private long _highestBidderMaxBid = 0;
++	private volatile long _endDate;
++	private volatile int _highestBidderId = 0;
++	private volatile String _highestBidderName = "";
++	private volatile long _highestBidderMaxBid = 0;
++	private ScheduledFuture<?> _endTask;
++	private boolean _closed;
++	private boolean _ready;
+ 	private int _itemId = 0;
+ 	private String _itemName = "";
+ 	private int _itemObjectId = 0;
+ 	private final long _itemQuantity = 0;
+ 	private String _itemType = "";
+ 	private int _sellerId = 0;
+ 	private String _sellerClanName = "";
+ 	private String _sellerName = "";
++	// L2Hub: у продажи клана свободная графа currentBid хранит реально взятый залог. У прежних лотов он нулевой.
+ 	private long _currentBid = 0;
+ 	private long _startingBid = 0;
+ 	
+ 	private final Map<Integer, Bidder> _bidders = new ConcurrentHashMap<>();
+@@ -141,10 +147,9 @@
+ 	 */
+ 	public ClanHallAuction(int auctionId)
+ 	{
+ 		_id = auctionId;
+-		load();
+-		startAutoTask();
++		_ready = load();
+ 	}
+ 	
+ 	public ClanHallAuction(int itemId, Clan clan, long delay, long bid, String name)
+ 	{
+@@ -159,17 +164,20 @@
+ 		_startingBid = bid;
+ 	}
+ 	
+ 	/** Load auctions */
+-	private void load()
++	private boolean load()
+ 	{
+ 		try (Connection con = DatabaseFactory.getConnection();
+ 			PreparedStatement ps = con.prepareStatement("Select * from auction where id = ?"))
+ 		{
+ 			ps.setInt(1, _id);
+ 			try (ResultSet rs = ps.executeQuery())
+ 			{
+-				while (rs.next())
++				if (!rs.next())
++				{
++					return false;
++				}
+ 				{
+ 					_currentBid = rs.getLong("currentBid");
+ 					_endDate = rs.getLong("endDate");
+ 					_itemId = rs.getInt("itemId");
+@@ -182,19 +190,21 @@
+ 					_startingBid = rs.getLong("startingBid");
+ 				}
+ 			}
+ 			
+-			loadBid();
+ 		}
+ 		catch (Exception e)
+ 		{
+ 			LOGGER.log(Level.WARNING, "Exception: Auction.load(): " + e.getMessage(), e);
+-		}
++			return false;
++		}
++		return loadBid();
+ 	}
+ 	
+ 	/** Load bidders **/
+-	private void loadBid()
+-	{
++	private boolean loadBid()
++	{
++		_bidders.clear();
+ 		_highestBidderId = 0;
+ 		_highestBidderName = "";
+ 		_highestBidderMaxBid = 0;
+ 		
+@@ -219,27 +229,38 @@
+ 		}
+ 		catch (Exception e)
+ 		{
+ 			LOGGER.log(Level.WARNING, "Exception: Auction.loadBid(): " + e.getMessage(), e);
+-		}
+-	}
+-	
+-	/** Task Manage */
+-	private void startAutoTask()
+-	{
+-		final long currentTime = System.currentTimeMillis();
+-		long taskDelay = 0;
+-		if (_endDate <= currentTime)
+-		{
+-			_endDate = currentTime + (7 * 24 * 3600000);
++			return false;
++		}
++		return true;
++	}
++
++	/** L2Hub: таймер заводим только после включения лота в список. Просроченную продажу или ставку завершаем сразу. */
++	public void startAutoTask()
++	{
++		final long now = System.currentTimeMillis();
++		if (_ready && (_endDate <= now) && (_sellerId == 0) && (_highestBidderId == 0))
++		{
++			_endDate = now + (7 * 24 * 3600000);
+ 			saveAuctionDate();
+ 		}
+-		else
+-		{
+-			taskDelay = _endDate - currentTime;
+-		}
+-		
+-		ThreadPool.schedule(new AutoEndTask(), taskDelay);
++
++		scheduleEnd(_ready ? Math.max(0, _endDate - now) : 3000);
++	}
++
++	private void scheduleEnd(long delay)
++	{
++		if (_endTask != null)
++		{
++			_endTask.cancel(false);
++		}
++		_endTask = ThreadPool.schedule(new AutoEndTask(), delay);
++	}
++
++	private boolean active()
++	{
++		return !_closed && (ClanHallAuctionManager.getInstance().getAuction(_id) == this);
+ 	}
+ 	
+ 	public static String getItemTypeName(AuctionItemType value)
+ 	{
+@@ -266,80 +287,82 @@
+ 	 * Set a bid
+ 	 * @param bidder
+ 	 * @param bid
+ 	 */
+-	public synchronized void setBid(Player bidder, long bid)
+-	{
+-		final long requiredAdena = _highestBidderName.equals(bidder.getClan().getLeaderName()) ? bid - _highestBidderMaxBid : bid;
+-		if ((((_highestBidderId > 0) && (bid > _highestBidderMaxBid)) || ((_highestBidderId == 0) && (bid >= _startingBid))) && takeItem(bidder, requiredAdena))
+-		{
+-			// L2Hub: база ставку не приняла — деньги назад целиком, и клан не считается торгующимся.
+-			if (updateInDB(bidder, bid))
+-			{
+-				bidder.getClan().setAuctionBiddedAt(_id, true);
+-			}
+-			else
+-			{
+-				returnItem(bidder.getClan().getName(), requiredAdena, false);
+-			}
+-			
+-			return;
+-		}
+-		
+-		if ((bid < _startingBid) || (bid <= _highestBidderMaxBid))
+-		{
+-			bidder.sendPacket(SystemMessageId.YOUR_BID_PRICE_MUST_BE_HIGHER_THAN_THE_MINIMUM_PRICE_CURRENTLY_BEING_BID);
++	public void setBid(Player bidder, long bid)
++	{
++		// Общий замок с передачей холла, отзывом лота и арендой. Ссылка на старый лот могла пережить отмену.
++		synchronized (ClanHallTable.getInstance())
++		{
++			final Clan clan = bidder.getClan();
++			if (!active() || !_ready || (_endDate <= System.currentTimeMillis()) || (clan == null) || (clan.getHideoutId() != 0) ||
++				((clan.getAuctionBiddedAt() != 0) && (clan.getAuctionBiddedAt() != _id)))
++			{
++				return;
++			}
++
++			// Уже внесённое остаётся в торгах, даже когда клан перебили или у него сменился глава.
++			final Bidder previous = _bidders.get(clan.getId());
++			if ((bid <= 0) || (bid < _startingBid) || (bid <= _highestBidderMaxBid) || ((previous != null) && (bid <= previous.getBid())))
++			{
++				bidder.sendPacket(SystemMessageId.YOUR_BID_PRICE_MUST_BE_HIGHER_THAN_THE_MINIMUM_PRICE_CURRENTLY_BEING_BID);
++				return;
++			}
++
++			final long requiredAdena = bid - ((previous == null) ? 0 : previous.getBid());
++			if (takeItem(clan, bidder, requiredAdena))
++			{
++				if (updateInDB(clan, bidder, bid))
++				{
++					clan.setAuctionBiddedAt(_id, true);
++				}
++				else
++				{
++					returnItem(clan, requiredAdena, false);
++				}
++			}
+ 		}
+ 	}
+ 	
+ 	/**
+ 	 * Returns the item to the clan warehouse.
+-	 * @param clanName the clan name
++	 * @param clan the clan
+ 	 * @param quantity the Adena value
+ 	 * @param penalty if {@code true} fees are applied
+ 	 */
+-	private void returnItem(String clanName, long quantity, boolean penalty)
++	private void returnItem(Clan clan, long quantity, boolean penalty)
+ 	{
+ 		long amount = quantity;
+ 		if (penalty)
+ 		{
+ 			amount *= 0.9; // take 10% tax fee if needed
+ 		}
+ 		
+-		final Clan clan = ClanTable.getInstance().getClanByName(clanName);
+-		if (clan == null)
+-		{
+-			LOGGER.warning("Clan " + clanName + " doesn't exist!");
+-			return;
+-		}
+-		
+ 		final ItemContainer cwh = clan.getWarehouse();
+ 		if (cwh == null)
+ 		{
+-			LOGGER.warning("There has been a problem with " + clanName + "'s clan warehouse!");
++			LOGGER.warning("Missing warehouse for clan " + clan.getId());
+ 			return;
+ 		}
+ 		
+ 		// avoid overflow on return
+ 		final long limit = MAX_ADENA - cwh.getAdena();
+ 		amount = Math.min(amount, limit);
+-		cwh.addItem(ItemProcessType.REFUND, ADENA_ID, amount, null, null);
+-	}
+-	
+-	/**
+-	 * Take Item in WHC
+-	 * @param bidder
+-	 * @param quantity
+-	 * @return
+-	 */
+-	private boolean takeItem(Player bidder, long quantity)
+-	{
+-		if ((bidder.getClan() != null) && (bidder.getClan().getWarehouse().getAdena() >= quantity))
+-		{
+-			bidder.getClan().getWarehouse().destroyItemByItemId(ItemProcessType.BUY, ADENA_ID, quantity, bidder, bidder);
++		if (amount > 0)
++		{
++			cwh.addItem(ItemProcessType.REFUND, ADENA_ID, amount, null, null);
++		}
++	}
++	
++	private boolean takeItem(Clan clan, Player bidder, long quantity)
++	{
++		final ItemContainer stock = clan.getWarehouse();
++		if ((quantity > 0) && (stock != null) && (stock.getAdena() >= quantity) &&
++			(stock.destroyItemByItemId(ItemProcessType.BUY, ADENA_ID, quantity, bidder, bidder) != null))
++		{
+ 			return true;
+ 		}
+-		
++
+ 		bidder.sendPacket(SystemMessageId.THERE_IS_NOT_ENOUGH_ADENA_IN_THE_CLAN_HALL_WAREHOUSE);
+ 		return false;
+ 	}
+ 	
+@@ -347,39 +370,45 @@
+ 	 * Update auction in DB
+ 	 * @param bidder
+ 	 * @param bid
+ 	 */
+-	private boolean updateInDB(Player bidder, long bid)
++	private boolean updateInDB(Clan clan, Player bidder, long bid)
+ 	{
+ 		try (Connection con = DatabaseFactory.getConnection())
+ 		{
+-			if (_bidders.get(bidder.getClanId()) != null)
++			if (_bidders.get(clan.getId()) != null)
+ 			{
+ 				try (PreparedStatement ps = con.prepareStatement("UPDATE auction_bid SET bidderId=?, bidderName=?, maxBid=?, time_bid=? WHERE auctionId=? AND bidderId=?"))
+ 				{
+-					ps.setInt(1, bidder.getClanId());
+-					ps.setString(2, bidder.getClan().getLeaderName());
++					ps.setInt(1, clan.getId());
++					ps.setString(2, clan.getLeaderName());
+ 					ps.setLong(3, bid);
+ 					ps.setLong(4, System.currentTimeMillis());
+ 					ps.setInt(5, _id);
+-					ps.setInt(6, bidder.getClanId());
+-					ps.execute();
++					ps.setInt(6, clan.getId());
++					if (ps.executeUpdate() != 1)
++					{
++						return false;
++					}
+ 				}
+ 			}
+ 			else
+ 			{
+ 				try (PreparedStatement ps = con.prepareStatement("INSERT INTO auction_bid (id, auctionId, bidderId, bidderName, maxBid, clan_name, time_bid) VALUES (?, ?, ?, ?, ?, ?, ?)"))
+ 				{
+ 					ps.setInt(1, IdManager.getInstance().getNextId());
+ 					ps.setInt(2, _id);
+-					ps.setInt(3, bidder.getClanId());
++					ps.setInt(3, clan.getId());
+ 					ps.setString(4, bidder.getName());
+ 					ps.setLong(5, bid);
+-					ps.setString(6, bidder.getClan().getName());
++					ps.setString(6, clan.getName());
+ 					ps.setLong(7, System.currentTimeMillis());
+-					ps.execute();
+-				}
+-				
++					if (ps.executeUpdate() != 1)
++					{
++						return false;
++					}
++				}
++
+ 				if (World.getPlayer(_highestBidderName) != null)
+ 				{
+ 					World.getPlayer(_highestBidderName).sendMessage("You have been out bidded");
+ 				}
+@@ -387,35 +416,36 @@
+ 		}
+ 		catch (Exception e)
+ 		{
+ 			LOGGER.log(Level.SEVERE, "Exception: Auction.updateInDB(Player bidder, int bid): " + e.getMessage(), e);
+-			
++
+ 			// L2Hub: ответ мог потеряться. Строки точно нет — отказ, деньги назад. Есть или база молчит — ставка сделана: иначе клан лидировал бы бесплатно.
+-			if (bidInDb(bidder.getClanId()) == 0)
++			final long saved = bidInDb(clan.getId());
++			if ((saved != -1) && (saved != bid))
+ 			{
+ 				return false;
+ 			}
+ 		}
+-		
++
+ 		final long currentTime = System.currentTimeMillis();
+-		_highestBidderId = bidder.getClanId();
++		_highestBidderId = clan.getId();
+ 		_highestBidderMaxBid = bid;
+-		_highestBidderName = bidder.getClan().getLeaderName();
++		_highestBidderName = clan.getLeaderName();
+ 		if (_bidders.get(_highestBidderId) == null)
+ 		{
+-			_bidders.put(_highestBidderId, new Bidder(_highestBidderName, bidder.getClan().getName(), bid, currentTime));
++			_bidders.put(_highestBidderId, new Bidder(_highestBidderName, clan.getName(), bid, currentTime));
+ 		}
+ 		else
+ 		{
+ 			_bidders.get(_highestBidderId).setBid(bid);
+ 			_bidders.get(_highestBidderId).setTimeBid(currentTime);
+ 		}
+-		
++
+ 		bidder.sendPacket(SystemMessageId.YOUR_BID_HAS_BEEN_SUCCESSFULLY_PLACED);
+ 		return true;
+ 	}
+ 	
+-	/** @return ставка клана в базе; 0 — её нет или она прежняя; -1 — база не ответила */
++	/** @return ставка клана в базе, 0 при отсутствии, -1 при ошибке чтения. */
+ 	private long bidInDb(int clanId)
+ 	{
+ 		try (Connection con = DatabaseFactory.getConnection();
+ 			PreparedStatement ps = con.prepareStatement("SELECT maxBid FROM auction_bid WHERE auctionId=? AND bidderId=?"))
+@@ -423,11 +453,9 @@
+ 			ps.setInt(1, _id);
+ 			ps.setInt(2, clanId);
+ 			try (ResultSet rs = ps.executeQuery())
+ 			{
+-				final Bidder known = _bidders.get(clanId);
+-				final long stored = rs.next() ? rs.getLong(1) : 0;
+-				return (known != null) && (known.getBid() == stored) ? 0 : stored;
++				return rs.next() ? rs.getLong(1) : 0;
+ 			}
+ 		}
+ 		catch (Exception e)
+ 		{
+@@ -435,142 +463,251 @@
+ 			return -1;
+ 		}
+ 	}
+ 	
+-	/** Remove bids */
+-	private void removeBids()
+-	{
+-		try (Connection con = DatabaseFactory.getConnection();
+-			PreparedStatement ps = con.prepareStatement("DELETE FROM auction_bid WHERE auctionId=?"))
+-		{
+-			ps.setInt(1, _id);
+-			ps.execute();
++	/** Возвращаем по ID клана. Уход или переименование одного клана не мешает остальным. */
++	private void removeBids(boolean penalty)
++	{
++		for (Entry<Integer, Bidder> entry : _bidders.entrySet())
++		{
++			final Clan clan = ClanTable.getInstance().getClan(entry.getKey());
++			if (clan != null)
++			{
++				returnItem(clan, entry.getValue().getBid(), penalty);
++				clan.setAuctionBiddedAt(0, true);
++			}
++		}
++		_bidders.clear();
++		_highestBidderId = 0;
++		_highestBidderName = "";
++		_highestBidderMaxBid = 0;
++	}
++
++	/** Лот и его ставки снимаются вместе. Пока это не удалось, никому не платим и не освобождаем холл. */
++	private boolean closeAuction()
++	{
++		if (!active() || !_ready)
++		{
++			return false;
++		}
++
++		try (Connection con = DatabaseFactory.getConnection())
++		{
++			con.setAutoCommit(false);
++			try (PreparedStatement lot = con.prepareStatement("DELETE FROM auction WHERE id=? AND itemId=?");
++				PreparedStatement bids = con.prepareStatement("DELETE FROM auction_bid WHERE auctionId=?"))
++			{
++				lot.setInt(1, _id);
++				lot.setInt(2, _itemId);
++				if (lot.executeUpdate() != 1)
++				{
++					con.rollback();
++					return false;
++				}
++				bids.setInt(1, _id);
++				bids.executeUpdate();
++				con.commit();
++				_closed = true;
++			}
++			catch (Exception e)
++			{
++				if (!_closed)
++				{
++					con.rollback();
++				}
++				throw e;
++			}
+ 		}
+ 		catch (Exception e)
+ 		{
+-			LOGGER.log(Level.SEVERE, "Exception: Auction.deleteFromDB(): " + e.getMessage(), e);
+-		}
+-		
+-		for (Bidder b : _bidders.values())
+-		{
+-			if (ClanTable.getInstance().getClanByName(b.getClanName()).getHideoutId() == 0)
+-			{
+-				returnItem(b.getClanName(), b.getBid(), true); // 10 % tax
+-			}
+-			else if (World.getPlayer(b.getName()) != null)
+-			{
+-				World.getPlayer(b.getName()).sendMessage("Congratulation you have won ClanHall!");
+-			}
+-			
+-			ClanTable.getInstance().getClanByName(b.getClanName()).setAuctionBiddedAt(0, true);
+-		}
+-		
+-		_bidders.clear();
+-	}
+-	
+-	/** Remove auctions */
++			LOGGER.log(Level.SEVERE, "Auction.closeAuction(): " + _id, e);
++			if (!_closed)
++			{
++				return false;
++			}
++		}
++
++		if (_endTask != null)
++		{
++			_endTask.cancel(false);
++			_endTask = null;
++		}
++		ClanHallAuctionManager.getInstance().getAuctions().remove(this);
++		return true;
++	}
++
++	/** Передача администратором, в том числе когда уже внесены ставки. */
+ 	public void deleteAuctionFromDB()
+ 	{
+-		ClanHallAuctionManager.getInstance().getAuctions().remove(this);
+-		try (Connection con = DatabaseFactory.getConnection();
+-			PreparedStatement ps = con.prepareStatement("DELETE FROM auction WHERE itemId=?"))
+-		{
+-			ps.setInt(1, _itemId);
+-			ps.execute();
+-		}
+-		catch (Exception e)
+-		{
+-			LOGGER.log(Level.SEVERE, "Exception: Auction.deleteFromDB(): " + e.getMessage(), e);
+-		}
+-	}
+-	
+-	/** End of auction */
++		cancelAuction(false);
++	}
++
+ 	public void endAuction()
+ 	{
+-		if (ClanHallTable.getInstance().loaded())
+-		{
+-			if ((_highestBidderId == 0) && (_sellerId == 0))
+-			{
++		final ClanHallTable halls = ClanHallTable.getInstance();
++		synchronized (halls)
++		{
++			if (!active())
++			{
++				return;
++			}
++
++			if (!halls.loaded())
++			{
++				scheduleEnd(3000);
++				return;
++			}
++			if (!_ready)
++			{
++				_ready = load();
+ 				startAutoTask();
+ 				return;
+ 			}
+-			
+-			if ((_highestBidderId == 0) && (_sellerId > 0))
+-			{
+-				/**
+-				 * If seller haven't sell ClanHall, auction removed, THIS MUST BE CONFIRMED
+-				 */
+-				final int aucId = ClanHallAuctionManager.getInstance().getAuctionIndex(_id);
+-				ClanHallAuctionManager.getInstance().getAuctions().remove(aucId);
++
++			if ((_highestBidderId == 0) && (_sellerId == 0))
++			{
++				startAutoTask();
+ 				return;
+ 			}
+-			
+-			if (_sellerId > 0)
+-			{
+-				returnItem(_sellerClanName, _highestBidderMaxBid, true);
+-				returnItem(_sellerClanName, ClanHallTable.getInstance().getAuctionableHallById(_itemId).getLease(), false);
+-			}
+-			
+-			deleteAuctionFromDB();
+-			final Clan clan = ClanTable.getInstance().getClanByName(_bidders.get(_highestBidderId).getClanName());
++
++			final Clan winner = ClanTable.getInstance().getClan(_highestBidderId);
++			final AuctionableHall hall = halls.getAuctionableHallById(_itemId);
++			final Clan seller = (_sellerId == 0) || (hall == null) ? null : ClanTable.getInstance().getClan(hall.getOwnerId());
++			if (!closeAuction())
++			{
++				scheduleEnd(3000);
++				return;
++			}
++
++			if ((winner == null) || (hall == null) || ((_sellerId != 0) && (seller == null)) || (winner.getHideoutId() != 0))
++			{
++				removeBids(false);
++				if ((hall != null) && hall.isFree())
++				{
++					ClanHallAuctionManager.getInstance().initNPC(_itemId);
++				}
++				return;
++			}
++
++			if (seller != null)
++			{
++				returnItem(seller, _highestBidderMaxBid, true);
++				returnItem(seller, _currentBid, false);
++			}
++
+ 			_bidders.remove(_highestBidderId);
+-			clan.setAuctionBiddedAt(0, true);
+-			removeBids();
+-			ClanHallTable.getInstance().setOwner(_itemId, clan);
+-		}
+-		else
+-		{
+-			/** Task waiting ClanHallManager is loaded every 3s */
+-			ThreadPool.schedule(new AutoEndTask(), 3000);
+-		}
+-	}
+-	
+-	/**
+-	 * Cancel bid
+-	 * @param bidder
+-	 */
+-	public synchronized void cancelBid(int bidder)
+-	{
+-		try (Connection con = DatabaseFactory.getConnection();
+-			PreparedStatement ps = con.prepareStatement("DELETE FROM auction_bid WHERE auctionId=? AND bidderId=?"))
+-		{
+-			ps.setInt(1, _id);
+-			ps.setInt(2, bidder);
+-			ps.execute();
+-		}
+-		catch (Exception e)
+-		{
+-			LOGGER.log(Level.SEVERE, "Exception: Auction.cancelBid(String bidder): " + e.getMessage(), e);
+-			return; // L2Hub: строка ставки осталась — вернуть деньги значит отдать холл даром
+-		}
+-		
+-		final Bidder left = _bidders.get(bidder);
+-		if (left != null)
+-		{
+-			returnItem(left.getClanName(), left.getBid(), true);
+-		}
+-		
+-		final Clan clan = ClanTable.getInstance().getClan(bidder);
+-		if (clan != null)
+-		{
+-			clan.setAuctionBiddedAt(0, true);
+-		}
+-		
+-		_bidders.clear();
+-		loadBid();
+-	}
+-	
+-	/** Cancel auction */
+-	public void cancelAuction()
+-	{
+-		deleteAuctionFromDB();
+-		removeBids();
+-	}
+-	
+-	/** Confirm an auction */
+-	public void confirmAuction()
+-	{
+-		ClanHallAuctionManager.getInstance().getAuctions().add(this);
++			winner.setAuctionBiddedAt(0, true);
++			removeBids(true);
++			halls.setOwner(_itemId, winner);
++		}
++	}
++
++	public boolean cancelBid(int bidder)
++	{
++		synchronized (ClanHallTable.getInstance())
++		{
++			final Bidder left = _bidders.get(bidder);
++			if (!active() || !_ready || (left == null))
++			{
++				return false;
++			}
++
++			try (Connection con = DatabaseFactory.getConnection();
++				PreparedStatement ps = con.prepareStatement("DELETE FROM auction_bid WHERE auctionId=? AND bidderId=?"))
++			{
++				ps.setInt(1, _id);
++				ps.setInt(2, bidder);
++				if (ps.executeUpdate() != 1)
++				{
++					return false;
++				}
++			}
++			catch (Exception e)
++			{
++				LOGGER.log(Level.SEVERE, "Auction.cancelBid(): " + bidder, e);
++				if (bidInDb(bidder) != 0)
++				{
++					return false;
++				}
++			}
++
++			// Меняется одна ставка. Остальные уже в памяти, повторное чтение для них не нужно.
++			_bidders.remove(bidder);
++			if (bidder == _highestBidderId)
++			{
++				_highestBidderId = 0;
++				_highestBidderMaxBid = 0;
++				_highestBidderName = "";
++				for (Entry<Integer, Bidder> entry : _bidders.entrySet())
++				{
++					if (entry.getValue().getBid() > _highestBidderMaxBid)
++					{
++						_highestBidderId = entry.getKey();
++						_highestBidderMaxBid = entry.getValue().getBid();
++						_highestBidderName = entry.getValue().getName();
++					}
++				}
++			}
++
++			final Clan clan = ClanTable.getInstance().getClan(bidder);
++			if (clan != null)
++			{
++				returnItem(clan, left.getBid(), true);
++				clan.setAuctionBiddedAt(0, true);
++			}
++			return true;
++		}
++	}
++
++	public boolean cancelAuction(boolean penalty)
++	{
++		synchronized (ClanHallTable.getInstance())
++		{
++			if (!closeAuction())
++			{
++				return false;
++			}
++			removeBids(penalty);
++			return true;
++		}
++	}
++
++	public boolean confirmAuction(Player player)
++	{
++		final ClanHallTable halls = ClanHallTable.getInstance();
++		synchronized (halls)
++		{
++			final Clan clan = player.getClan();
++			final AuctionableHall hall = halls.getAuctionableHallById(_itemId);
++			if (_closed || _ready || (_endDate <= System.currentTimeMillis()) || (_startingBid < 0) ||
++				(clan == null) || (hall == null) || (hall.getOwnerId() != clan.getId()) || (clan.getLeaderId() != _sellerId) ||
++				(ClanHallAuctionManager.getInstance().getAuction(_id) != null))
++			{
++				return false;
++			}
++
++			_currentBid = hall.getLease();
++			if (!takeItem(clan, player, _currentBid))
++			{
++				return false;
++			}
++			if (!insertAuction())
++			{
++				returnItem(clan, _currentBid, false);
++				_currentBid = 0;
++				return false;
++			}
++
++			_ready = true;
++			ClanHallAuctionManager.getInstance().getAuctions().add(this);
++			startAutoTask();
++			return true;
++		}
++	}
++
++	private boolean insertAuction()
++	{
++		boolean created = false;
+ 		try (Connection con = DatabaseFactory.getConnection();
+ 			PreparedStatement ps = con.prepareStatement("INSERT INTO auction (id, sellerId, sellerName, sellerClanName, itemType, itemId, itemObjectId, itemName, itemQuantity, startingBid, currentBid, endDate) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)"))
+ 		{
+ 			ps.setInt(1, _id);
+@@ -584,15 +721,35 @@
+ 			ps.setLong(9, _itemQuantity);
+ 			ps.setLong(10, _startingBid);
+ 			ps.setLong(11, _currentBid);
+ 			ps.setLong(12, _endDate);
+-			ps.execute();
+-			ps.close();
++			created = ps.executeUpdate() == 1;
+ 		}
+ 		catch (Exception e)
+ 		{
+-			LOGGER.log(Level.SEVERE, "Exception: Auction.load(): " + e.getMessage(), e);
+-		}
++			LOGGER.log(Level.SEVERE, "Auction.insertAuction(): " + _id, e);
++			if (!created)
++			{
++				// INSERT мог пройти, а ответ потеряться. Проверяем именно эту продажу.
++				try (Connection con = DatabaseFactory.getConnection();
++					PreparedStatement ps = con.prepareStatement("SELECT 1 FROM auction WHERE id=? AND sellerId=? AND endDate=? AND currentBid=?"))
++				{
++					ps.setInt(1, _id);
++					ps.setInt(2, _sellerId);
++					ps.setLong(3, _endDate);
++					ps.setLong(4, _currentBid);
++					try (ResultSet rs = ps.executeQuery())
++					{
++						return rs.next();
++					}
++				}
++				catch (Exception check)
++				{
++					LOGGER.log(Level.SEVERE, "Auction.insertAuction(): " + _id, check);
++				}
++			}
++		}
++		return created;
+ 	}
+ 	
+ 	/**
+ 	 * Get var auction
+diff --git a/java/org/l2jmobius/gameserver/managers/ClanHallAuctionManager.java b/java/org/l2jmobius/gameserver/managers/ClanHallAuctionManager.java
+--- a/java/org/l2jmobius/gameserver/managers/ClanHallAuctionManager.java
++++ b/java/org/l2jmobius/gameserver/managers/ClanHallAuctionManager.java
+@@ -23,8 +23,8 @@
+ import java.sql.Connection;
+ import java.sql.ResultSet;
+ import java.sql.Statement;
+-import java.util.ArrayList;
+ import java.util.List;
++import java.util.concurrent.CopyOnWriteArrayList;
+ import java.util.logging.Level;
+ import java.util.logging.Logger;
+ 
+@@ -34,7 +34,7 @@
+ public class ClanHallAuctionManager
+ {
+ 	protected static final Logger LOGGER = Logger.getLogger(ClanHallAuctionManager.class.getName());
+-	private final List<ClanHallAuction> _auctions = new ArrayList<>();
++	private final List<ClanHallAuction> _auctions = new CopyOnWriteArrayList<>();
+ 	
+ 	private static final String[] ITEM_INIT_DATA =
+ 	{
+@@ -105,7 +105,7 @@
+ 		{
+ 			while (rs.next())
+ 			{
+-				_auctions.add(new ClanHallAuction(rs.getInt("id")));
++				register(rs.getInt("id"));
+ 			}
+ 			
+ 			LOGGER.info(getClass().getSimpleName() + ": Loaded " + _auctions.size() + " auction(s)");
+@@ -116,30 +116,24 @@
+ 		}
+ 	}
+ 	
++	private void register(int id)
++	{
++		final ClanHallAuction auction = new ClanHallAuction(id);
++		_auctions.add(auction);
++		auction.startAutoTask();
++	}
++
+ 	public ClanHallAuction getAuction(int auctionId)
+ 	{
+-		final int index = getAuctionIndex(auctionId);
+-		if (index >= 0)
++		// Один снимок. Соседний холл может завершить торги прямо сейчас.
++		for (ClanHallAuction auction : _auctions)
+ 		{
+-			return _auctions.get(index);
+-		}
+-		
+-		return null;
+-	}
+-	
+-	public int getAuctionIndex(int auctionId)
+-	{
+-		ClanHallAuction auction;
+-		for (int i = 0; i < _auctions.size(); i++)
+-		{
+-			auction = _auctions.get(i);
+-			if ((auction != null) && (auction.getId() == auctionId))
++			if (auction.getId() == auctionId)
+ 			{
+-				return i;
++				return auction;
+ 			}
+ 		}
+-		
+-		return -1;
++		return null;
+ 	}
+ 	
+ 	public List<ClanHallAuction> getAuctions()
+@@ -172,7 +166,7 @@
+ 			Statement s = con.createStatement())
+ 		{
+ 			s.executeUpdate("INSERT INTO `auction` VALUES " + ITEM_INIT_DATA[i]);
+-			_auctions.add(new ClanHallAuction(id));
++			register(id);
+ 			LOGGER.info(getClass().getSimpleName() + ": Created auction for ClanHall: " + id);
+ 		}
+ 		catch (Exception e)
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/instance/Auctioneer.java b/java/org/l2jmobius/gameserver/entity/actor/instance/Auctioneer.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/instance/Auctioneer.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/instance/Auctioneer.java
+@@ -145,9 +145,11 @@
+ 			{
+ 				try
+ 				{
+-					final ClanHallAuction a = _pendingAuctions.get(clan.getHideoutId());
+-					a.confirmAuction();
+-					_pendingAuctions.remove(clan.getHideoutId());
++					final ClanHallAuction a = _pendingAuctions.remove(clan.getHideoutId());
++					if ((a == null) || !player.hasAccess(ClanAccess.HALL_AUCTION) || !a.confirmAuction(player))
++					{
++						player.sendMessage("Invalid auction");
++					}
+ 				}
+ 				catch (Exception e)
+ 				{
+@@ -509,9 +511,9 @@
+ 			}
+ 			else if (actualCommand.equalsIgnoreCase("doCancelBid"))
+ 			{
+-				if (ClanHallAuctionManager.getInstance().getAuction(clan.getAuctionBiddedAt()) != null)
+-				{
+-					ClanHallAuctionManager.getInstance().getAuction(clan.getAuctionBiddedAt()).cancelBid(player.getClanId());
++				final ClanHallAuction auction = ClanHallAuctionManager.getInstance().getAuction(clan.getAuctionBiddedAt());
++				if ((auction != null) && auction.cancelBid(player.getClanId()))
++				{
+ 					player.sendPacket(SystemMessageId.YOU_HAVE_CANCELED_YOUR_BID);
+ 				}
+ 				return;
+@@ -539,9 +541,9 @@
+ 			}
+ 			else if (actualCommand.equalsIgnoreCase("doCancelAuction"))
+ 			{
+-				if (ClanHallAuctionManager.getInstance().getAuction(clan.getHideoutId()) != null)
+-				{
+-					ClanHallAuctionManager.getInstance().getAuction(clan.getHideoutId()).cancelAuction();
++				final ClanHallAuction auction = ClanHallAuctionManager.getInstance().getAuction(clan.getHideoutId());
++				if ((auction != null) && player.hasAccess(ClanAccess.HALL_AUCTION) && auction.cancelAuction(true))
++				{
+ 					player.sendMessage("Your auction has been canceled");
+ 				}
+ 				return;
+diff --git a/java/org/l2jmobius/gameserver/entity/residences/AuctionableHall.java b/java/org/l2jmobius/gameserver/entity/residences/AuctionableHall.java
+--- a/java/org/l2jmobius/gameserver/entity/residences/AuctionableHall.java
++++ b/java/org/l2jmobius/gameserver/entity/residences/AuctionableHall.java
+@@ -22,6 +22,7 @@
+ 
+ import java.sql.Connection;
+ import java.sql.PreparedStatement;
++import java.util.concurrent.ScheduledFuture;
+ import java.util.logging.Level;
+ import java.util.logging.Logger;
+ 
+@@ -32,7 +33,6 @@
+ import org.l2jmobius.gameserver.entity.clan.Clan;
+ import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
+ import org.l2jmobius.gameserver.entity.itemcontainer.Inventory;
+-import org.l2jmobius.gameserver.managers.ClanHallAuctionManager;
+ import org.l2jmobius.gameserver.network.SystemMessageId;
+ import org.l2jmobius.gameserver.network.serverpackets.SystemMessage;
+ import org.l2jmobius.gameserver.util.StatSet;
+@@ -41,9 +41,11 @@
+ {
+ 	private static final int CH_RATE = 604800000;
+ 	
+-	protected long _paidUntil;
++	private static final long DAY = 24 * 3600000L;
++	private FeeTask _pendingFee;
++	protected volatile long _paidUntil;
+ 	private final int _grade;
+-	protected boolean _paid;
++	protected volatile boolean _paid;
+ 	final int _lease;
+ 	
+ 	public AuctionableHall(StatSet set)
+@@ -56,7 +58,8 @@
+ 		if (getOwnerId() != 0)
+ 		{
+ 			_isFree = false;
+-			initialyzeTask(false);
++			final long left = _paidUntil - System.currentTimeMillis();
++			scheduleFee((left > 0) || _paid ? left : Math.min(DAY, left + CH_RATE));
+ 			loadFunctions();
+ 		}
+ 	}
+@@ -93,133 +96,147 @@
+ 	@Override
+ 	public void free()
+ 	{
+-		super.free();
++		cancelFee();
+ 		_paidUntil = 0;
+ 		_paid = false;
++		super.free();
+ 	}
+ 	
+ 	@Override
+ 	public void setOwner(Clan clan)
+ 	{
++		if ((getOwnerId() > 0) || (clan == null))
++		{
++			return;
++		}
++		_paidUntil = System.currentTimeMillis();
++		_paid = false;
+ 		super.setOwner(clan);
+-		_paidUntil = System.currentTimeMillis();
+-		initialyzeTask(true);
+-	}
+-	
+-	/**
+-	 * Initialize Fee Task
+-	 * @param forced
+-	 */
+-	private void initialyzeTask(boolean forced)
+-	{
+-		final long currentTime = System.currentTimeMillis();
+-		if (_paidUntil > currentTime)
+-		{
+-			ThreadPool.schedule(new FeeTask(), _paidUntil - currentTime);
+-		}
+-		else if (!_paid && !forced)
+-		{
+-			if ((System.currentTimeMillis() + (3600000 * 24)) <= (_paidUntil + CH_RATE))
+-			{
+-				ThreadPool.schedule(new FeeTask(), System.currentTimeMillis() + (3600000 * 24));
+-			}
+-			else
+-			{
+-				ThreadPool.schedule(new FeeTask(), (_paidUntil + CH_RATE) - System.currentTimeMillis());
+-			}
+-		}
+-		else
+-		{
+-			ThreadPool.schedule(new FeeTask(), 0);
+-		}
+-	}
+-	
+-	/**
+-	 * L2Hub: проверка аренды сейчас, та же, что по расписанию. Отложенная проверка долга у FeeTask не срабатывает: задержка считается от начала эпохи. Зовёт только клан охотников (PhantomClanHall, docs/PHANTOMS.md, раздел «Кланхолл»).
+-	 */
++		scheduleFee(0);
++	}
++
++	private void cancelFee()
++	{
++		if (_pendingFee != null)
++		{
++			if (_pendingFee.handle != null)
++			{
++				_pendingFee.handle.cancel(false);
++			}
++			_pendingFee = null;
++		}
++	}
++
++	/** L2Hub: одно напоминание на холл. В планировщик передаём интервал, а не дату следующей проверки. */
++	private void scheduleFee(long delay)
++	{
++		cancelFee();
++		final FeeTask next = new FeeTask();
++		_pendingFee = next;
++		next.handle = ThreadPool.schedule(next, Math.max(0, delay));
++	}
++
++	/** Внеочередная проверка долга охотников. У неё тот же замок и тот же таймер, что у обычной. */
+ 	public void feeNow()
+ 	{
+-		new FeeTask().run();
+-	}
+-	
+-	/** Fee Task */
+-	protected class FeeTask implements Runnable
+-	{
+-		private final Logger LOGGER = Logger.getLogger(FeeTask.class.getName());
+-		
++		synchronized (ClanHallTable.getInstance())
++		{
++			checkFee();
++		}
++	}
++
++	private final class FeeTask implements Runnable
++	{
++		private ScheduledFuture<?> handle;
++
+ 		@Override
+ 		public void run()
+ 		{
+-			try
+-			{
+-				if (isFree())
++			synchronized (ClanHallTable.getInstance())
++			{
++				if (_pendingFee != this)
+ 				{
+ 					return;
+ 				}
+-				
+-				final long _time = System.currentTimeMillis();
+-				if (_paidUntil > _time)
+-				{
+-					ThreadPool.schedule(new FeeTask(), _paidUntil - _time);
++				_pendingFee = null;
++				checkFee();
++			}
++		}
++	}
++
++	private void checkFee()
++	{
++		if (isFree())
++		{
++			return;
++		}
++
++		try
++		{
++			final long now = System.currentTimeMillis();
++			if (_paidUntil > now)
++			{
++				scheduleFee(_paidUntil - now);
++				return;
++			}
++
++			final Clan clan = ClanTable.getInstance().getClan(getOwnerId());
++			if ((clan == null) || !ClanHallTable.getInstance().loaded())
++			{
++				scheduleFee(3000);
++				return;
++			}
++
++			if (clan.getWarehouse().getAdena() >= getLease())
++			{
++				if (clan.getWarehouse().destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, getLease(), null, null) == null)
++				{
++					// Пока ждали склад, стопка могла смениться. Пока не проверим заново, ни оплаты, ни выселения.
++					_paid = false;
++					scheduleFee(3000);
+ 					return;
+ 				}
+-				
+-				final Clan clan = ClanTable.getInstance().getClan(getOwnerId());
+-				if (ClanTable.getInstance().getClan(getOwnerId()).getWarehouse().getAdena() >= getLease())
+-				{
+-					if (_paidUntil != 0)
+-					{
+-						while (_paidUntil <= _time)
+-						{
+-							_paidUntil += CH_RATE;
+-						}
+-					}
+-					else
+-					{
+-						_paidUntil = _time + CH_RATE;
+-					}
+-					
+-					ClanTable.getInstance().getClan(getOwnerId()).getWarehouse().destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, getLease(), null, null);
+-					ThreadPool.schedule(new FeeTask(), _paidUntil - _time);
+-					_paid = true;
+-					updateDb();
+-				}
+-				else
+-				{
+-					_paid = false;
+-					if (_time > (_paidUntil + CH_RATE))
+-					{
+-						if (ClanHallTable.getInstance().loaded())
+-						{
+-							ClanHallAuctionManager.getInstance().initNPC(getId());
+-							ClanHallTable.getInstance().setFree(getId());
+-							clan.broadcastToOnlineMembers(new SystemMessage(SystemMessageId.THE_CLAN_HALL_FEE_IS_ONE_WEEK_OVERDUE_THEREFORE_THE_CLAN_HALL_OWNERSHIP_HAS_BEEN_REVOKED));
+-						}
+-						else
+-						{
+-							ThreadPool.schedule(new FeeTask(), 3000);
+-						}
+-					}
+-					else
+-					{
+-						updateDb();
+-						final SystemMessage sm = new SystemMessage(SystemMessageId.PAYMENT_FOR_YOUR_CLAN_HALL_HAS_NOT_BEEN_MADE_PLEASE_MAKE_PAYMENT_TO_YOUR_CLAN_WAREHOUSE_BY_S1_TOMORROW);
+-						sm.addInt(_lease);
+-						clan.broadcastToOnlineMembers(sm);
+-						if ((_time + (3600000 * 24)) <= (_paidUntil + CH_RATE))
+-						{
+-							ThreadPool.schedule(new FeeTask(), _time + (3600000 * 24));
+-						}
+-						else
+-						{
+-							ThreadPool.schedule(new FeeTask(), (_paidUntil + CH_RATE) - _time);
+-						}
+-					}
+-				}
+-			}
+-			catch (Exception e)
+-			{
+-				LOGGER.log(Level.SEVERE, "", e);
++				if (_paidUntil == 0)
++				{
++					_paidUntil = now;
++				}
++				do
++				{
++					_paidUntil += CH_RATE;
++				}
++				while (_paidUntil <= now);
++
++				_paid = true;
++				updateDb();
++				scheduleFee(_paidUntil - now);
++				return;
++			}
++
++			_paid = false;
++			final long left = (_paidUntil + CH_RATE) - now;
++			if (left <= 0)
++			{
++				if (!ClanHallTable.getInstance().revokeAuctionableHall(clan))
++				{
++					scheduleFee(3000);
++					return;
++				}
++				clan.broadcastToOnlineMembers(new SystemMessage(SystemMessageId.THE_CLAN_HALL_FEE_IS_ONE_WEEK_OVERDUE_THEREFORE_THE_CLAN_HALL_OWNERSHIP_HAS_BEEN_REVOKED));
++				return;
++			}
++
++			updateDb();
++			scheduleFee(Math.min(DAY, left));
++			final SystemMessage sm = new SystemMessage(SystemMessageId.PAYMENT_FOR_YOUR_CLAN_HALL_HAS_NOT_BEEN_MADE_PLEASE_MAKE_PAYMENT_TO_YOUR_CLAN_WAREHOUSE_BY_S1_TOMORROW);
++			sm.addInt(_lease);
++			clan.broadcastToOnlineMembers(sm);
++		}
++		catch (Exception e)
++		{
++			LOGGER.log(Level.SEVERE, "AuctionableHall.checkFee(): " + getId(), e);
++			if (!isFree() && (_pendingFee == null))
++			{
++				scheduleFee(3000);
+ 			}
+ 		}
+ 	}
+diff --git a/java/org/l2jmobius/gameserver/data/sql/ClanHallTable.java b/java/org/l2jmobius/gameserver/data/sql/ClanHallTable.java
+--- a/java/org/l2jmobius/gameserver/data/sql/ClanHallTable.java
++++ b/java/org/l2jmobius/gameserver/data/sql/ClanHallTable.java
+@@ -31,10 +31,12 @@
+ import org.l2jmobius.gameserver.entity.clan.Clan;
+ import org.l2jmobius.gameserver.entity.residences.AuctionableHall;
+ import org.l2jmobius.gameserver.entity.residences.ClanHall;
++import org.l2jmobius.gameserver.entity.residences.ClanHallAuction;
+ import org.l2jmobius.gameserver.entity.zone.type.ClanHallZone;
+ import org.l2jmobius.gameserver.managers.CHSiegeManager;
+ import org.l2jmobius.gameserver.managers.ClanHallAuctionManager;
+ import org.l2jmobius.gameserver.mechanics.siege.clanhalls.SiegableHall;
++import org.l2jmobius.gameserver.network.serverpackets.PledgeShowInfoUpdate;
+ import org.l2jmobius.gameserver.util.StatSet;
+ 
+ /**
+@@ -156,16 +158,42 @@
+ 		return _freeClanHall.containsKey(chId);
+ 	}
+ 	
+-	/**
+-	 * Free a ClanHall
+-	 * @param chId
+-	 */
++	/** L2Hub: при изъятии за долг и роспуске клана на его холл уже могут быть чужие ставки. */
++	public synchronized boolean revokeAuctionableHall(Clan owner)
++	{
++		final int id = owner.getHideoutId();
++		final AuctionableHall hall = _clanHall.get(id);
++		if ((hall == null) || (hall.getOwnerId() != owner.getId()))
++		{
++			return true;
++		}
++
++		final ClanHallAuction sale = ClanHallAuctionManager.getInstance().getAuction(id);
++		if ((sale != null) && !sale.cancelAuction(false))
++		{
++			return false;
++		}
++
++		setFree(id);
++		ClanHallAuctionManager.getInstance().initNPC(id);
++		return true;
++	}
++
+ 	public synchronized void setFree(int chId)
+ 	{
+-		_freeClanHall.put(chId, _clanHall.get(chId));
+-		ClanTable.getInstance().getClan(_freeClanHall.get(chId).getOwnerId()).setHideoutId(0);
+-		_freeClanHall.get(chId).free();
+-		_clanHall.remove(chId);
++		final AuctionableHall hall = _clanHall.remove(chId);
++		if (hall == null)
++		{
++			return;
++		}
++		final Clan previous = ClanTable.getInstance().getClan(hall.getOwnerId());
++		hall.free();
++		_freeClanHall.put(chId, hall);
++		if ((previous != null) && (previous.getHideoutId() == chId))
++		{
++			previous.setHideoutId(0);
++			previous.broadcastToOnlineMembers(new PledgeShowInfoUpdate(previous));
++		}
+ 	}
+ 	
+ 	/**
+@@ -175,18 +203,16 @@
+ 	 */
+ 	public synchronized void setOwner(int chId, Clan clan)
+ 	{
+-		if (!_clanHall.containsKey(chId))
+-		{
+-			_clanHall.put(chId, _freeClanHall.get(chId));
+-			_freeClanHall.remove(chId);
+-		}
+-		else
+-		{
+-			_clanHall.get(chId).free();
+-		}
+-		
+-		ClanTable.getInstance().getClan(clan.getId()).setHideoutId(chId);
+-		_clanHall.get(chId).setOwner(clan);
++		if (_clanHall.containsKey(chId))
++		{
++			setFree(chId);
++		}
++		final AuctionableHall hall = _freeClanHall.remove(chId);
++		if (hall != null)
++		{
++			_clanHall.put(chId, hall);
++			hall.setOwner(clan);
++		}
+ 	}
+ 	
+ 	/**
+diff --git a/java/org/l2jmobius/gameserver/data/sql/ClanTable.java b/java/org/l2jmobius/gameserver/data/sql/ClanTable.java
+--- a/java/org/l2jmobius/gameserver/data/sql/ClanTable.java
++++ b/java/org/l2jmobius/gameserver/data/sql/ClanTable.java
+@@ -245,6 +245,19 @@
+ 			return;
+ 		}
+ 		
++		// L2Hub: снять чужие ставки до уничтожения склада и удаления клана из таблицы.
++		final int hallId = clan.getHideoutId();
++		synchronized (ClanHallTable.getInstance())
++		{
++			final ClanHallAuction auction = ClanHallAuctionManager.getInstance().getAuction(clan.getAuctionBiddedAt());
++			if (((auction != null) && auction.getBidders().containsKey(clanId) && !auction.cancelBid(clanId)) || !ClanHallTable.getInstance().revokeAuctionableHall(clan))
++			{
++				LOGGER.warning("Could not settle clan hall for clan " + clanId);
++				scheduleRemoveClan(clanId);
++				return;
++			}
++		}
++
+ 		clan.broadcastToOnlineMembers(new SystemMessage(SystemMessageId.CLAN_HAS_DISPERSED));
+ 		final int castleId = clan.getCastleId();
+ 		if (castleId == 0)
+@@ -264,19 +277,12 @@
+ 			}
+ 		}
+ 		
+-		final int hallId = clan.getHideoutId();
+ 		if (hallId == 0)
+ 		{
+ 			for (SiegableHall hall : CHSiegeManager.getInstance().getConquerableHalls().values())
+ 			{
+ 				hall.removeAttacker(clan);
+ 			}
+-		}
+-		
+-		final ClanHallAuction auction = ClanHallAuctionManager.getInstance().getAuction(clan.getAuctionBiddedAt());
+-		if (auction != null)
+-		{
+-			auction.cancelBid(clan.getId());
+ 		}
+ 		
+ 		final ClanMember leaderMember = clan.getLeader();

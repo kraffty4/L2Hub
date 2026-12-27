@@ -470,7 +470,7 @@ final class PhantomTraditions
 
 	private static boolean fits(Player player)
 	{
-		return PhantomManager.getInstance().isPhantom(player) && !PhantomManager.getInstance().isSecret(player) && (player.getLevel() >= LEVEL_MIN) && player.isOnline() && !player.isDead();
+		return PhantomManager.getInstance().isPhantom(player) && !PhantomManager.getInstance().isSecret(player) && (player.getLevel() >= LEVEL_MIN) && player.isOnline() && !player.isDead() && !PhantomRed.is(player);
 	}
 
 	private void start(Tradition tradition, long now) throws SQLException
@@ -934,15 +934,19 @@ final class PhantomTraditions
 		return (call != null) && (System.currentTimeMillis() < call.until);
 	}
 
-	/** Приглашённый идёт к месту и стоит там до конца. Пати, рейд, ивенты и драка с персонажем важнее; бой с мобом — только {@value #FIGHT_GRACE} мс. */
-	PhantomEvents.Drive drive(Player player, long now)
+	/**
+	 * Приглашённый идёт к месту и стоит там до конца. Пати, рейд, ивенты и драка с персонажем важнее; бой с мобом — только {@value #FIGHT_GRACE} мс.
+	 * @param called его ждёт живой, у него враг или проклятое оружие
+	 */
+	PhantomEvents.Drive drive(Player player, long now, boolean called)
 	{
 		final Call call = _calls.get(player.getObjectId());
 		if (call == null)
 		{
 			return PhantomEvents.Drive.NONE;
 		}
-		final boolean busy = PhantomMeetings.goes(player.getName(), now) || player.isDead() || player.isInParty() || player.isInStoreMode() || player.isTeleporting() || player.isInDuel() || PhantomOutcast.getInstance().plays(player) || PhantomEvents.getInstance().isBusy(player) || PhantomOlympiad.getInstance().isBusy(player) || (PhantomRaid.getInstance().raidOf(player) != null)
+		// Место встречи — всегда город: красного там убьёт стража.
+		final boolean busy = called || PhantomRed.is(player) || PhantomMeetings.goes(player.getName(), now) || player.isDead() || player.isInParty() || player.isInStoreMode() || player.isTeleporting() || player.isInDuel() || PhantomOutcast.getInstance().plays(player) || PhantomEvents.getInstance().isBusy(player) || PhantomOlympiad.getInstance().isBusy(player) || (PhantomRaid.getInstance().raidOf(player) != null)
 			|| (player.isInCombat() && ((player.getPvpFlag() > 0) || ((player.getTarget() instanceof Player foe) && (foe != player))));
 		if (now >= call.until)
 		{

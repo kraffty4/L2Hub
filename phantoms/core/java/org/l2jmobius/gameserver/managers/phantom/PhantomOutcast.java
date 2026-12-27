@@ -77,6 +77,15 @@ final class PhantomOutcast
 	private static final long VISIT_TIME = 300000;
 	private static final int VISIT_LEVELS = 12;
 	private static final long LAST_TIME = 300000;
+	/** Прохожий позвал живого к воротам: злые ждут его столько и выходят, когда он подошёл. */
+	private static final long CALL_WAIT = 480000;
+	private static final int CALL_NEAR = 1500;
+	private static final long CALL_FRESH = 60000;
+	/** За другом идут, а прохожий живого так и не нашёл: сцена начнётся без зова. */
+	private static final long LAST_CALL = 1200000;
+	/** Живой у ворот, а главного обидчика нет: мёртв или занят. Столько его ещё ждут, потом сцену откладывают. */
+	private static final long CHIEF_WAIT = 300000;
+	private static final long CONTROL_GAP = 10000;
 	/** Сильнейший дорос до щелчка, а сцена с другом не сложилась: ждать её не дольше. */
 	private static final long LAST_PATIENCE = 1800000;
 	private static final int EVIL_MAX = 3;
@@ -368,10 +377,12 @@ final class PhantomOutcast
 	static final class Actor
 	{
 		final Role role;
-		/** Раньше этого не идёт. */
-		final long from;
+		/** Раньше этого не идёт; {@code Long.MAX_VALUE} — ждёт, пока подойдёт позванный. */
+		volatile long from;
 		volatile boolean came;
 		volatile boolean leaving;
+		/** Не догнал — ждёт, а не появляется рядом. */
+		boolean patient;
 		int said;
 		long fight;
 		double best = Double.MAX_VALUE;
@@ -402,6 +413,10 @@ final class PhantomOutcast
 		volatile boolean defended;
 		volatile long asked;
 		boolean mates;
+		/** Кого позвал прохожий и до какого времени его ждать; 0 — никого или уже дождались. */
+		volatile int called;
+		long hold;
+		boolean seen;
 
 		Scene(Kind kind, int live, Location place, long until)
 		{
@@ -458,7 +473,6 @@ final class PhantomOutcast
 	private long _lastBeg;
 	private long _nextBeg;
 	private long _nextGossip;
-	private long _snapSince;
 	private long _lastObit;
 	private boolean _omen;
 	private volatile long _livingAt;
@@ -471,6 +485,13 @@ final class PhantomOutcast
 	/** Удары друга: {сколько, с какого времени}. */
 	private final Map<Integer, long[]> _strays = new ConcurrentHashMap<>();
 	private volatile Test _test;
+	private final PhantomOutcastTale _tales = new PhantomOutcastTale();
+	/** Прохожий позвал: {кого, 1 — к его другу, когда}. */
+	private volatile long[] _invite;
+	/** Сколько ждали, пока о беде друга расскажет прохожий, и сколько живые играют с тех пор, как акт созрел: часы без живых и пока звать некуда не идут. */
+	private long _lastWait;
+	private long _ripeFor;
+	private long _worldSavedAt;
 
 	private PhantomOutcast()
 	{
@@ -698,11 +719,21 @@ final class PhantomOutcast
 		// Ещё не родился — историю двигать некому.
 		if (born)
 		{
-			if (_world.grew(peak))
+			// Часы считаются, пока он растёт: взрослому спешить некуда, и мир зря не пишется.
+			final boolean grows = (_world.act() != Act.REAPER) && !lives.isEmpty();
+			if (grows)
 			{
+				_world.pass(passed);
+			}
+			if (_world.grew(peak) || (grows && (_test == null) && ((now - _worldSavedAt) > SAVE_GAP)))
+			{
+				_worldSavedAt = now;
 				save();
 			}
-			turn(now);
+			if (!lives.isEmpty() || (_test != null))
+			{
+				turn(passed, now);
+			}
 		}
 		if (_world.act() == Act.REAPER)
 		{
@@ -720,6 +751,11 @@ final class PhantomOutcast
 			}
 			gossip(lives, now);
 		}
+		if (born && ((_test == null) || _test.tale))
+		{
+			// Самопроверке не ждать, пока он уйдёт от ворот, где стоит её живой.
+			_tales.control(this, _test != null ? null : _world.act() == Act.REAPER ? PhantomThanatos.getInstance().get() : PhantomManager.getInstance().getPhantom(_child), residents, lives, now);
+		}
 		spread(residents, lives, now);
 		if (_test != null)
 		{
@@ -728,15 +764,16 @@ final class PhantomOutcast
 	}
 
 	/** Смена акта. */
-	private void turn(long now)
+	private void turn(long passed, long now)
 	{
 		final Act act = _world.act();
-		if ((act == Act.BEGGAR) && (_world.peak() >= PhantomOutcastModel.SNAP) && (_snapSince == 0))
+		final boolean ripe = (_test != null) || _world.ripe();
+		if ((act == Act.BEGGAR) && (_world.peak() >= PhantomOutcastModel.SNAP) && ripe)
 		{
-			_snapSince = now;
+			_ripeFor += Math.max(1, passed);
 		}
-		final boolean waits = (_world.fate() == Friend.WITH) && !_world.friend().isEmpty() && !_world.chief().isEmpty() && ((_snapSince == 0) || ((now - _snapSince) < LAST_PATIENCE));
-		final Act next = PhantomOutcastModel.next(act, _world.peak(), _world.fate(), _world.defended(), waits);
+		final boolean waits = (_world.fate() == Friend.WITH) && !_world.friend().isEmpty() && !_world.chief().isEmpty() && (_ripeFor < LAST_PATIENCE);
+		final Act next = PhantomOutcastModel.next(act, _world.peak(), _world.fate(), _world.defended(), waits, ripe);
 		if (next == act)
 		{
 			return;
@@ -812,6 +849,8 @@ final class PhantomOutcast
 		final Scene scene = _scene;
 		if (scene != null)
 		{
+			recruit(me, scene, residents, now);
+			release(scene, now);
 			final boolean gone = scene.actors.values().stream().noneMatch(actor -> actor.role == Role.SELF);
 			if (gone && (scene.until > now))
 			{
@@ -833,8 +872,22 @@ final class PhantomOutcast
 		}
 		if (_world.act() == Act.BEGGAR)
 		{
-			if ((_world.fate() == Friend.WITH) && (_world.peak() >= PhantomOutcastModel.FRIEND_FROM) && last(me, residents, now))
+			final long[] invite = _invite;
+			_invite = null;
+			final int guest = (invite != null) && ((now - invite[2]) < CALL_FRESH) ? (int) invite[0] : 0;
+			final boolean due = _test != null ? _world.peak() >= PhantomOutcastModel.FRIEND_FROM : _world.lastDue();
+			if (due && (_test == null) && callable(true, now))
 			{
+				_lastWait += CONTROL_GAP;
+			}
+			// Живой и так у ворот — сразу. Нет — сперва его позовёт прохожий; не нашёл — сцена начнётся сама.
+			if ((_world.fate() == Friend.WITH) && due && ((_test != null) || ((guest != 0) && (invite[1] != 0)) || (_lastWait > LAST_CALL) || PhantomNear.watched(gate(), CALL_NEAR)) && last(me, residents, guest, now))
+			{
+				return;
+			}
+			if ((guest != 0) && (invite[1] == 0))
+			{
+				beg(me, residents, guest, now);
 				return;
 			}
 			if ((_test != null) && !_test.beg)
@@ -850,7 +903,7 @@ final class PhantomOutcast
 			final boolean watched = PhantomNear.watched(gate(), GATE_NEAR);
 			if ((_test != null) || (now >= _nextBeg) || (watched && ((now - _lastBeg) > BEG_GAP_SEEN)))
 			{
-				beg(me, residents, now);
+				beg(me, residents, 0, now);
 				return;
 			}
 		}
@@ -873,22 +926,196 @@ final class PhantomOutcast
 		}
 	}
 
-	private static boolean visitable(Player live, Player me)
+	/** Живого позвали, а обидчиков у ворот не осталось: разошлись или заняты. Придут другие. */
+	private void recruit(Player me, Scene scene, List<Player> residents, long now)
 	{
-		return !live.isDead() && (live.getInstanceId() == 0) && !live.isInsideZone(ZoneId.PEACE) && !live.isInsideZone(ZoneId.SIEGE) && !live.isInStoreMode() && !live.isInOlympiadMode() && !live.inObserverMode() && !live.isInDuel() && !live.isOnEvent()
-			&& (Math.abs(live.getLevel() - me.getLevel()) <= VISIT_LEVELS);
+		if ((scene.called == 0) || (scene.kind != Kind.BEG) || scene.actors.values().stream().anyMatch(actor -> (actor.role == Role.EVIL) && !actor.leaving))
+		{
+			return;
+		}
+		final List<Player> evil = pick(residents, me, Attitude.EVIL, now);
+		evil.removeIf(player -> scene.actors.containsKey(player.getObjectId()));
+		for (Player player : evil.subList(0, Math.min(evil.size(), Rnd.get(1, EVIL_MAX))))
+		{
+			scene.actors.put(player.getObjectId(), new Actor(Role.EVIL, Long.MAX_VALUE));
+		}
 	}
 
-	private void beg(Player me, List<Player> residents, long now)
+	/** Позванный подошёл или ждать его больше нечего: злые выходят. */
+	private void release(Scene scene, long now)
+	{
+		if (scene.called == 0)
+		{
+			return;
+		}
+		final Player guest = World.getPlayer(scene.called);
+		final boolean here = (guest != null) && (guest.getInstanceId() == 0) && (guest.calculateDistance2D(scene.place) < CALL_NEAR);
+		if (!here && (now < scene.hold))
+		{
+			return;
+		}
+		if (scene.kind == Kind.LAST)
+		{
+			// Без друга и главного обидчика играть нечего: подождать их, а не вышло — отложить, живому расскажут ещё раз.
+			final Player friend = online(_world.friend());
+			final Player chief = online(_world.chief());
+			if ((friend == null) || (chief == null) || busy(friend) || busy(chief))
+			{
+				if (now >= (scene.hold + CHIEF_WAIT))
+				{
+					if (guest != null)
+					{
+						synchronized (bond(guest))
+						{
+							bond(guest).recall();
+						}
+					}
+					_lastWait = 0;
+					scene.called = 0;
+					scene.until = now;
+				}
+				return;
+			}
+		}
+		scene.called = 0;
+		int turn = 0;
+		for (Actor actor : scene.actors.values())
+		{
+			if (actor.from == Long.MAX_VALUE)
+			{
+				actor.from = now + 8000 + (turn++ * 6000L);
+			}
+			// Кто уже стоял и дразнил, начинает сначала: живой только подошёл.
+			actor.said = Math.min(actor.said, 1);
+		}
+		scene.until = now + (scene.kind == Kind.LAST ? LAST_TIME : Rnd.get(BEG_MIN, BEG_MAX));
+	}
+
+	/** @return сцену у ворот можно начать прямо сейчас: он свободен, а для друга — свободны ещё и друг с обидчиком */
+	boolean callable(boolean last, long now)
+	{
+		final Player me = _child == null ? null : PhantomManager.getInstance().getPhantom(_child);
+		if ((_scene != null) || (me == null) || (_test != null) || (now < (_bornAt + 300000)) || !PhantomHunterManager.getInstance().outcastFree(me, now) || busy(me) || PhantomTrade.getInstance().holds(me))
+		{
+			return false;
+		}
+		final Player friend = last ? online(_world.friend()) : null;
+		final Player chief = last ? online(_world.chief()) : null;
+		return !last || ((friend != null) && (chief != null) && ready(friend, now) && ready(chief, now));
+	}
+
+	/**
+	 * Прохожий хочет позвать живого к воротам.
+	 * @param last к его другу, а не просто посмотреть
+	 * @return он там есть или сейчас придёт
+	 */
+	boolean invites(int live, boolean last, long now)
+	{
+		final Scene scene = _scene;
+		if (!last && (scene != null) && (scene.kind == Kind.BEG))
+		{
+			// Он уже у ворот: кто там есть, задержится, пока живой дойдёт, а разошлись — придут другие ({@link #recruit}).
+			scene.hold = now + CALL_WAIT;
+			scene.until = Math.max(scene.until, scene.hold + BEG_MIN);
+			scene.called = live;
+			return true;
+		}
+		if (!callable(last, now))
+		{
+			return false;
+		}
+		_invite = new long[]
+		{
+			live,
+			last ? 1 : 0,
+			now
+		};
+		return true;
+	}
+
+	/**
+	 * Прохожий рассказал: его можно расспросить, а мозги знают, что говорил он сам.
+	 * @param act чья это новость: пока он говорил, акт мог смениться
+	 * @param called к воротам позвали, и туда уже идут
+	 */
+	void told(Player teller, Player live, PhantomOutcastModel.Story story, Act act, boolean called, long now)
+	{
+		final Bond bond = bond(live);
+		synchronized (bond)
+		{
+			bond.tell(story, act, called);
+		}
+		save(live, bond);
+		_tellers.add(teller.getName());
+		_told.put(live.getObjectId(), new long[]
+		{
+			teller.getObjectId(),
+			now
+		});
+		PhantomSaid.did(teller, live, "ты подошёл(ла) к " + live.getName() + " и рассказал(а) про орка, который просил адену у ворот Глудио");
+		LOGGER.info(getClass().getSimpleName() + ": " + teller.getName() + " tells " + live.getName() + " " + story + ": " + bond.encode() + ".");
+	}
+
+	String name()
+	{
+		return _child != null ? _child.getName() : PhantomData.getInstance().getReaper().getName();
+	}
+
+	/** Где он сейчас качается; {@code null} — в дороге, в городе или его нет. */
+	String spot()
+	{
+		final Player me = (_scene != null) || (_child == null) ? null : PhantomManager.getInstance().getPhantom(_child);
+		final HuntSpotData.HuntSpot spot = me == null ? null : PhantomHunterManager.getInstance().huntSpot(me);
+		if (spot == null)
+		{
+			return null;
+		}
+		final int side = spot.name.indexOf(" · ");
+		final String town = MapRegionData.getInstance().getClosestTownName(me);
+		return PhantomSpeech.en() ? (side < 0 ? spot.name : spot.name.substring(0, side)) + ", closest to " + town : spot.name + ", ближе всего " + town;
+	}
+
+	/** Живой видит, как его травят: детство кончится не раньше, чем это увидят. */
+	private void watched(Scene scene, Player me)
+	{
+		if (scene.seen)
+		{
+			return;
+		}
+		for (Player player : World.getPlayers())
+		{
+			if (counts(player) && (player.getInstanceId() == me.getInstanceId()) && (player.calculateDistance3D(me) <= HEAR))
+			{
+				scene.seen = true;
+				_world.saw();
+				save();
+				LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " sees it, " + _world.seen() + " scenes so far.");
+				return;
+			}
+		}
+	}
+
+	/** Пока он просит милостыню, подойдёт и в городе, к живому любого уровня: на чужой спот новичок не дойдёт. */
+	private boolean visitable(Player live, Player me)
+	{
+		final boolean town = live.isInsideZone(ZoneId.PEACE);
+		return !live.isDead() && (live.getInstanceId() == 0) && (!town || (_world.act() == Act.BEGGAR)) && !live.isInsideZone(ZoneId.SIEGE) && !live.isInStoreMode() && !live.isInOlympiadMode() && !live.inObserverMode() && !live.isInDuel() && !live.isOnEvent()
+			&& (town || (Math.abs(live.getLevel() - me.getLevel()) <= VISIT_LEVELS));
+	}
+
+	/** @param guest кого позвал прохожий: злые ждут его; 0 — никого */
+	private void beg(Player me, List<Player> residents, int guest, long now)
 	{
 		final boolean test = _test != null;
 		_lastBeg = now;
-		final Scene scene = new Scene(Kind.BEG, 0, gate(), now + (test ? 150000 : Rnd.get(BEG_MIN, BEG_MAX)));
+		final Scene scene = new Scene(Kind.BEG, 0, gate(), now + (test ? 150000 : (guest == 0 ? 0 : CALL_WAIT) + Rnd.get(BEG_MIN, BEG_MAX)));
+		scene.called = guest;
+		scene.hold = now + CALL_WAIT;
 		scene.actors.put(me.getObjectId(), new Actor(Role.SELF, now));
 		final List<Player> evil = pick(residents, me, Attitude.EVIL, now);
 		for (Player player : evil.subList(0, Math.min(evil.size(), test ? EVIL_MAX : Rnd.get(1, EVIL_MAX))))
 		{
-			scene.actors.put(player.getObjectId(), new Actor(Role.EVIL, now + (test ? 5000 : Rnd.get(60000L, 180000L))));
+			scene.actors.put(player.getObjectId(), new Actor(Role.EVIL, guest != 0 ? Long.MAX_VALUE : now + (test ? 5000 : Rnd.get(60000L, 180000L))));
 		}
 		final Player friend = resident(residents, _world.friend());
 		if ((friend != null) && (_world.fate() != Friend.DEAD) && free(friend, now) && (test || Rnd.nextBoolean()))
@@ -898,14 +1125,18 @@ final class PhantomOutcast
 		final List<Player> kind = pick(residents, me, Attitude.KIND, now);
 		if (!kind.isEmpty() && (test || (Rnd.get(100) < KIND_CHANCE)))
 		{
-			scene.actors.put(kind.get(0).getObjectId(), new Actor(Role.KIND, now + (test ? 5000 : 200000)));
+			scene.actors.put(kind.get(0).getObjectId(), new Actor(Role.KIND, guest != 0 ? Long.MAX_VALUE : now + (test ? 5000 : 200000)));
 		}
 		_scene = scene;
 		LOGGER.info(getClass().getSimpleName() + ": BEG at " + scene.place + ", " + (scene.actors.size() - 1) + " come.");
 	}
 
-	/** Злые приходят за другом. @return сцена началась */
-	private boolean last(Player me, List<Player> residents, long now)
+	/**
+	 * Злые приходят за другом.
+	 * @param guest кого позвал прохожий: они ждут его; 0 — никого
+	 * @return сцена началась
+	 */
+	private boolean last(Player me, List<Player> residents, int guest, long now)
 	{
 		final Player friend = resident(residents, _world.friend());
 		final Player chief = resident(residents, _world.chief());
@@ -913,15 +1144,18 @@ final class PhantomOutcast
 		{
 			return false;
 		}
-		final Scene scene = new Scene(Kind.LAST, 0, gate(), now + LAST_TIME);
+		final Scene scene = new Scene(Kind.LAST, 0, gate(), now + (guest == 0 ? 0 : CALL_WAIT) + LAST_TIME);
+		scene.called = guest;
+		scene.hold = now + CALL_WAIT;
+		final long from = guest == 0 ? now + 10000 : Long.MAX_VALUE;
 		scene.actors.put(me.getObjectId(), new Actor(Role.SELF, now));
 		scene.actors.put(friend.getObjectId(), new Actor(Role.FRIEND, now));
-		scene.actors.put(chief.getObjectId(), new Actor(Role.EVIL, now + 10000));
+		scene.actors.put(chief.getObjectId(), new Actor(Role.EVIL, from));
 		for (Player player : pick(residents, me, Attitude.EVIL, now))
 		{
 			if ((player != chief) && (scene.actors.size() < 5))
 			{
-				scene.actors.put(player.getObjectId(), new Actor(Role.EVIL, now + 10000));
+				scene.actors.put(player.getObjectId(), new Actor(Role.EVIL, from));
 			}
 		}
 		_scene = scene;
@@ -1007,6 +1241,11 @@ final class PhantomOutcast
 	 */
 	PhantomEvents.Drive drive(Player player, long now, boolean called)
 	{
+		final PhantomEvents.Drive tale = _tales.drive(this, player, now, called);
+		if (tale != PhantomEvents.Drive.NONE)
+		{
+			return tale;
+		}
 		if (_world.act() == Act.REAPER)
 		{
 			return PhantomTrial.getInstance().drive(player, now, called);
@@ -1015,7 +1254,7 @@ final class PhantomOutcast
 		if ((test != null) && (player.getObjectId() == test.live))
 		{
 			stopHunting(player);
-			if ((test.step == 5) && (_scene != null) && (_scene.kind == Kind.LAST) && (_scene.hitter != 0))
+			if ((test.step == 6) && (_scene != null) && (_scene.kind == Kind.LAST) && (_scene.hitter != 0))
 			{
 				heard(player, "не трогайте его");
 			}
@@ -1031,6 +1270,11 @@ final class PhantomOutcast
 		final Player live = scene.live == 0 ? null : World.getPlayer(scene.live);
 		final boolean over = (now >= scene.until) || actor.leaving || ((scene.live != 0) && ((live == null) || !visitable(live, player)));
 		final boolean busy = called || busy(player);
+		// Ждёт позванного и живёт своей жизнью: умер, сел в лавку — ещё успеет освободиться.
+		if (!over && (now < actor.from))
+		{
+			return PhantomEvents.Drive.NONE;
+		}
 		if (over || busy)
 		{
 			// Убили между тиками, и его тик раньше, чем у обидчика: отметить здесь, иначе он сойдёт за спасённого.
@@ -1045,10 +1289,6 @@ final class PhantomOutcast
 				stop(player);
 			}
 			return actor.came && !busy ? PhantomEvents.Drive.DONE : PhantomEvents.Drive.NONE;
-		}
-		if (now < actor.from)
-		{
-			return PhantomEvents.Drive.NONE;
 		}
 		// Открыл обмен с живым: стоит.
 		if (PhantomTrade.getInstance().holds(player))
@@ -1137,7 +1377,7 @@ final class PhantomOutcast
 			actor.best = gap;
 			actor.bestAt = now;
 		}
-		else if ((now - actor.bestAt) > LOST)
+		else if (((now - actor.bestAt) > LOST) && !actor.patient)
 		{
 			// Другой этаж, стена: появиться рядом.
 			actor.best = Double.MAX_VALUE;
@@ -1202,7 +1442,7 @@ final class PhantomOutcast
 	boolean plays(Player player)
 	{
 		final Scene scene = _scene;
-		return ((scene != null) && scene.actors.containsKey(player.getObjectId())) || PhantomTrial.getInstance().plays(player);
+		return ((scene != null) && scene.actors.containsKey(player.getObjectId())) || _tales.plays(player) || PhantomTrial.getInstance().plays(player);
 	}
 
 	/** На сцене бьют насмерть его, или бьёт он. Сдача — не повод уйти: иначе друг «спасается» сам, без заступника. */
@@ -1250,6 +1490,7 @@ final class PhantomOutcast
 			gesture(me, SORROW);
 			return;
 		}
+		watched(scene, me);
 		final List<Player> here = new ArrayList<>();
 		for (Map.Entry<Integer, Actor> entry : scene.actors.entrySet())
 		{
@@ -1296,7 +1537,7 @@ final class PhantomOutcast
 				say(speaker, MOCK_LINES);
 				gesture(speaker, LAUGH);
 				// Надоело: расходятся.
-				actor.leaving = (actor.said >= 4) && (_test == null);
+				actor.leaving = (actor.said >= 4) && (_test == null) && (scene.called == 0);
 				break;
 			}
 			case KIND:
@@ -1366,6 +1607,7 @@ final class PhantomOutcast
 		{
 			return;
 		}
+		watched(scene, me);
 		switch (scene.lines++)
 		{
 			case 0, 2 -> say(chief, MOCK_LINES);
@@ -1757,7 +1999,7 @@ final class PhantomOutcast
 		{
 			return;
 		}
-		if (!_omen && (_world.act() == Act.BITTER) && (_world.peak() >= (PhantomOutcastModel.BREAK - 2)))
+		if (!_omen && _world.omen())
 		{
 			_omen = true;
 			_nextGossip = 0;
@@ -1881,6 +2123,11 @@ final class PhantomOutcast
 		final String kind = PhantomOutcastModel.byCount(_kind).stream().filter(name -> !name.equals(teller)).findFirst().orElse(null);
 		final Act act = _world.act();
 		facts.add(PhantomSpeech.format("орк один, ник %s. у ворот Глудио стоял, адену просил", _child != null ? _child.getName() : PhantomData.getInstance().getReaper().getName()));
+		final String spot = act == Act.REAPER ? null : spot();
+		if (spot != null)
+		{
+			facts.add(PhantomSpeech.format("сейчас его видели тут: %s", spot));
+		}
 		if (foe != null)
 		{
 			facts.add(PhantomSpeech.format("%s его гонял больше всех, спроси у него", foe));
@@ -2136,6 +2383,7 @@ final class PhantomOutcast
 		int days;
 		int peak = 1;
 		boolean beg;
+		boolean tale;
 		int done;
 		int ok;
 
@@ -2147,7 +2395,7 @@ final class PhantomOutcast
 
 	/**
 	 * OUTCAST ({@code HuntersSelfTest}, для разработки, только на копии базы): вся первая часть за несколько минут. Его персонаж удаляется и рождается заново, живого играет охотник.
-	 * Шаги: рождение с 1-го уровня, сцена у ворот, заступничество, пять дней добрых дел, расспросы, спасение друга, его гибель, щелчок, запись и чтение счёта, перелом и выход взрослого.
+	 * Шаги: рождение с 1-го уровня, сцена у ворот, заступничество, пять дней добрых дел, прохожий, расспросы, спасение друга, его гибель, щелчок, запись и чтение счёта, перелом и выход взрослого.
 	 */
 	void selfTest(List<Player> residents)
 	{
@@ -2172,7 +2420,9 @@ final class PhantomOutcast
 		_world.act(Act.BEGGAR);
 		_foes.clear();
 		_kind.clear();
-		_snapSince = 0;
+		_lastWait = 0;
+		_ripeFor = 0;
+		_invite = null;
 		_omen = false;
 		_tellers.clear();
 		_told.clear();
@@ -2256,10 +2506,27 @@ final class PhantomOutcast
 			}
 			case 3 ->
 			{
+				// Прохожий сам находит живого и рассказывает.
+				if (!test.tale)
+				{
+					test.tale = true;
+					bond(live).play(PhantomOutcastModel.TALE_FIRST);
+				}
+				else if ((bond(live).told() > 0) || late)
+				{
+					check("a passer-by tells about him " + bond(live).encode(), (bond(live).told() == 1) && (_told.get(test.live) != null));
+					test.tale = false;
+					// Следующий шаг ждёт своего рассказчика, из слуха.
+					_told.remove(test.live);
+					testNext(now);
+				}
+			}
+			case 4 ->
+			{
 				rumor(EARLY_RUMORS, null, now);
 				testNext(now);
 			}
-			case 4 ->
+			case 5 ->
 			{
 				final long[] told = _told.get(test.live);
 				if ((told != null) || late)
@@ -2272,7 +2539,7 @@ final class PhantomOutcast
 					testNext(now);
 				}
 			}
-			case 5 ->
+			case 6 ->
 			{
 				// Живой вступается, когда друга уже бьют (drive): тот должен уйти живым.
 				if (((_world.fate() != Friend.WITH) && (_scene == null)) || late)
@@ -2284,7 +2551,7 @@ final class PhantomOutcast
 					testNext(now);
 				}
 			}
-			case 6 ->
+			case 7 ->
 			{
 				if ((_world.fate() != Friend.WITH) || late)
 				{
@@ -2293,7 +2560,7 @@ final class PhantomOutcast
 					testNext(now);
 				}
 			}
-			case 7 ->
+			case 8 ->
 			{
 				if ((_world.act() == Act.BITTER) || late)
 				{
@@ -2306,7 +2573,7 @@ final class PhantomOutcast
 					testNext(now);
 				}
 			}
-			case 8 ->
+			case 9 ->
 			{
 				final Player grown = PhantomThanatos.getInstance().get();
 				if (((_world.act() == Act.REAPER) && (grown != null) && bond(live).greeted()) || late)

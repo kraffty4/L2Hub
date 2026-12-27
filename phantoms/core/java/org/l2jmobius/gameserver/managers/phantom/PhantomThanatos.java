@@ -2360,7 +2360,9 @@ public final class PhantomThanatos
 		final PhantomTemplate template = PhantomData.getInstance().getReaper();
 		if ((template != null) && !PhantomTrial.getInstance().gone())
 		{
-			sb.append(first ? "" : ",").append("{\"name\":\"").append(template.getName()).append("\",\"secret\":true,\"level\":").append(_level).append('}');
+			// Пока он растёт со всеми, уровень его собственный: в первый день мира строка «??? 76» выдавала бы его.
+			final Player me = World.getPlayer(template.getName());
+			sb.append(first ? "" : ",").append("{\"name\":\"").append(template.getName()).append("\",\"secret\":true,\"level\":").append(me == null ? _level : me.getLevel()).append('}');
 		}
 	}
 

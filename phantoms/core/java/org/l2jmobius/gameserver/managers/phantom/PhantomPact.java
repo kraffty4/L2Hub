@@ -3,7 +3,10 @@ package org.l2jmobius.gameserver.managers.phantom;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -151,6 +154,18 @@ public final class PhantomPact
 		return true;
 	}
 
+	/** Охотников сбросили: уговаривались с прежним персонажем. */
+	synchronized void onReset(Collection<String> names)
+	{
+		for (String name : List.copyOf(_pacts.keySet()))
+		{
+			if ((names == null) || names.stream().anyMatch(name::equalsIgnoreCase))
+			{
+				end(name, "the character was reset");
+			}
+		}
+	}
+
 	/**
 	 * @return что охотник делает врозь с этим игроком ({@code pause}, {@code slow}, {@code gap}) или пустая строка
 	 */
@@ -158,6 +173,23 @@ public final class PhantomPact
 	{
 		final Pact pact = enabled() ? _pacts.get(hunterName) : null;
 		return (pact != null) && (pact.player() == player.getObjectId()) ? pact.mode().code : "";
+	}
+
+	/** @return кто ждёт этого игрока: имя пешки → {@code pause}, {@code slow} или {@code gap}, по имени */
+	Map<String, String> mine(Player player)
+	{
+		final Map<String, String> mine = new TreeMap<>();
+		if (enabled())
+		{
+			_pacts.forEach((name, pact) ->
+			{
+				if (pact.player() == player.getObjectId())
+				{
+					mine.put(name, pact.mode().code);
+				}
+			});
+		}
+		return mine;
 	}
 
 	/** Охотник кого-то ждёт: старение ({@link PhantomLifecycle}) его из мира не уводит. */

@@ -1,0 +1,22 @@
+diff --git a/dist/game/data/scripts/custom/L2HubChronicle/L2HubChronicle.java b/dist/game/data/scripts/custom/L2HubChronicle/L2HubChronicle.java
+--- a/dist/game/data/scripts/custom/L2HubChronicle/L2HubChronicle.java
++++ b/dist/game/data/scripts/custom/L2HubChronicle/L2HubChronicle.java
+@@ -21,7 +21,6 @@
+ import java.nio.file.Files;
+ import java.nio.file.Path;
+ import java.nio.file.Paths;
+-import java.nio.file.StandardCopyOption;
+ import java.util.ArrayDeque;
+ import java.util.ArrayList;
+ import java.util.Collection;
+@@ -193,9 +192,7 @@
+ 		sb.append("\n]}\n");
+ 		try
+ 		{
+-			final Path tmp = FILE.resolveSibling(FILE.getFileName() + ".tmp");
+-			Files.writeString(tmp, sb, StandardCharsets.UTF_8);
+-			Files.move(tmp, FILE, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
++			org.l2jmobius.gameserver.managers.phantom.PhantomFiles.replace(FILE, sb); // L2Hub: летопись в одном экземпляре, сброс на диск до подмены
+ 		}
+ 		catch (Exception e)
+ 		{

@@ -67,6 +67,7 @@ def merge(by_world: dict[tuple, dict]) -> list[dict]:
         pawns = sum(len(r["pawns"]) if isinstance(r["pawns"], list) else r["pawns"] for _, r in rows)
         out.append({"chronicle": chronicle, "geodata": geodata, "kind": kind, "worlds": len({s for s, _ in rows}), "pawns": pawns, "count": count,
                     "fight": round(100 * sum(r["fight"] for _, r in rows) / count), "x": best["x"], "y": best["y"], "z": best["z"], "to": best.get("to"), "spot": best.get("spot", ""),
+                    **{k: best[k] for k in ("intention", "skillRange", "targetDistance", "visible") if k in best},
                     "mob": best.get("mob", 0), "levels": [min(r["minLevel"] for _, r in rows), max(r["maxLevel"] for _, r in rows)]})
     for row in out:
         row["work"] = row["worlds"] >= WORLDS and row["pawns"] >= PAWNS
@@ -86,8 +87,13 @@ def main() -> int:
     print(f"миров {len(by_world)}, мест {len(rows)}, в работу {sum(r['work'] for r in rows)}")
     for r in [r for r in rows if a.all or r["work"]][:a.top]:
         to = f" → {r['to'][0]}, {r['to'][1]}, {r['to'][2]}" if r["to"] else ""
+        freeze = ""
+        if r.get("intention"):
+            sight = "видна" if r.get("visible") is True else "не видна" if r.get("visible") is False else "нет данных"
+            distance, reach = (r[k] if type(r.get(k)) is int else -1 for k in ("targetDistance", "skillRange"))
+            freeze = f" | {r['intention']}, цель {sight}, расстояние {distance if distance >= 0 else '—'}, дальность навыка {reach if reach >= 0 else '—'}"
         print(f"{r['chronicle']} {TITLES.get(r['kind'], r['kind'])}: миров {r['worlds']}, пешек {r['pawns']}, раз {r['count']}, бой {r['fight']} % | {r['x']}, {r['y']}, {r['z']}{to}"
-              f" | {r['spot'] or '—'} | ур. {r['levels'][0]}–{r['levels'][1]}" + (f" | моб {r['mob']}" if r["mob"] else ""))
+              f" | {r['spot'] or '—'} | ур. {r['levels'][0]}–{r['levels'][1]}" + (f" | моб {r['mob']}" if r["mob"] else "") + freeze)
     if a.json:
         a.json.write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
     return 0

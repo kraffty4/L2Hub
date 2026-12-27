@@ -117,6 +117,8 @@ public final class PhantomCompat
 	/** Широкие кнопки (вкладки окон): текстура, которая растягивается. */
 	public static final String WIDE_BUTTON_BACK = "L2UI_CT1.Button_DF_Down";
 	public static final String WIDE_BUTTON_FORE = "L2UI_CT1.Button_DF";
+	/** Рамка кнопки поверх иконки: у самой иконки пары «_Over» нет, и под мышью кнопка чернеет. Пусто — в клиенте хроники не смотрели, иконка остаётся картинкой кнопки. */
+	public static final String ICON_FRAME = "L2UI_CT1.ItemWindow_DF_Frame";
 	/** Ширина таблиц окна охотников на доске Alt+B (поле справа от меню). */
 	public static final int BOARD_WIDTH = 520;
 	
@@ -532,6 +534,11 @@ public final class PhantomCompat
 	}
 
 	/** Баф кастуется на себя или на пати. */
+	static boolean castingSkill(Player player, Skill skill)
+	{
+		return player.isCastingNow() && (player.getLastSkillCast() != null) && (player.getLastSkillCast().getId() == skill.getId());
+	}
+
 	public static boolean isSelfTarget(Skill skill)
 	{
 		final TargetType type = skill.getTargetType();
@@ -608,6 +615,7 @@ public final class PhantomCompat
 
 	static void completeProfessionSkills(Player player)
 	{
+		player.giveAvailableSkills(true, true, true);
 	}
 
 	static void refreshProfessionRelics(Player player)
@@ -716,6 +724,25 @@ public final class PhantomCompat
 	static boolean wallet(Player player, long delta, PhantomEscrow.Work work)
 	{
 		return PhantomTownLedger.wallet(player, delta, work::write);
+	}
+
+	/**
+	 * То же с аденой на складе клана.
+	 * @param clanId номер клана
+	 * @param proof как узнать по базе, что запись состоялась
+	 * @return записано и в базе, и на складе
+	 */
+	static boolean treasury(int clanId, long delta, PhantomEscrow.Work work, PhantomEscrow.Proof proof)
+	{
+		final org.l2jmobius.gameserver.entity.clan.Clan clan = org.l2jmobius.gameserver.data.sql.ClanTable.getInstance().getClan(clanId);
+		// Вернуть расходящемуся — значит сразу его преемнику: старый склад исчезнет вместе с кланом.
+		return (clan != null) && PhantomClanLedger.move((delta > 0 ? PhantomClanFate.home(clan) : clan).getWarehouse(), delta, work, proof);
+	}
+
+	/** Выяснить исходы казны, на которые база не ответила. */
+	static void treasurySettle()
+	{
+		PhantomClanLedger.settle();
 	}
 
 	/**
@@ -1097,6 +1124,21 @@ public final class PhantomCompat
 	}
 
 	static String recallAccountCompanion(Player player)
+	{
+		return PhantomText.tr("Неверная команда.");
+	}
+
+	static String recallAccountCompanion(Player player, int objectId)
+	{
+		return recallAccountCompanion(player);
+	}
+
+	static String accountCompanionMenu(Player player, String bypass)
+	{
+		return "";
+	}
+
+	static String joinAccountCompanionClan(Player player, int objectId)
 	{
 		return PhantomText.tr("Неверная команда.");
 	}
@@ -2019,5 +2061,17 @@ public final class PhantomCompat
 		{
 			party.answerLootChangeRequest(phantom, true);
 		}
+	}
+
+	/** Есть ли где читать «Вестник»: о новом номере говорим, только если его можно открыть. Вкладка газеты есть только на High Five. */
+	static boolean heraldPage()
+	{
+		return PhantomBoardHerald.open();
+	}
+
+	/** В руках вард территории или боевой флаг: с ними телепорта нет ни у свитка, ни у стража. */
+	public static boolean holdsFlag(Player player)
+	{
+		return player.isCombatFlagEquipped();
 	}
 }

@@ -3,7 +3,6 @@
 с бэкапом конфигов, как страница «Все ключи». Только Mobius: у сборок-комбайнов и L2Solo свои конфиги."""
 
 import json
-import os
 import re
 import xml.etree.ElementTree as ET
 from datetime import datetime
@@ -113,7 +112,7 @@ def _save_dynamic_exp(path: Path, bands: list | None, max_level: int | None = No
         return False
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_bytes(new)
-    os.replace(tmp, path)
+    paths.swap_in(tmp, path)
     return True
 
 
@@ -300,6 +299,29 @@ def mode_list(p: dict, sw: dict[str, dict]) -> tuple[list[dict], dict]:
                        for f, keys in _settings(p, m).items() for k, v in keys.items())
         modes.append({"id": m["id"], "title": m["title"], "short": m["short"], "note": m["note"], "active": same_rates and same_sw and same_set, "keepsRates": not m["rates"], "switches": msw})
     return modes, now
+
+
+def carried(p: dict) -> dict[tuple[str, str], str]:
+    """Значения ключей из режима, который сейчас действует в мире: {(файл, ключ): значение}. Новая сборка приносит новые
+    ключи со своим умолчанием, а у режима может быть другое (CoinShopFairPrice в x10): выкладка конфигов ставит режимное.
+    Спрашивать до выкладки: ключей, которых ещё нет, отметка режима не считает. Режимов может быть два (x10 и «Живой
+    сервер»): значения складываются, а о чём они спорят, решает сборка. Свои настройки — пусто."""
+    if supported(p):
+        return {}
+    sw = {s["id"]: s for s in switches(p)}
+    active = {m["id"] for m in mode_list(p, sw)[0] if m["active"]}
+    t = table()
+    out: dict[tuple[str, str], str] = {}
+    torn = set()
+    for mode in (m for m in t["modes"] if m["id"] in active):
+        values = {(file, key): str(value) for file, keys in _settings(p, mode).items() for key, value in keys.items()}
+        for sid, value in _mode_switches(p, mode).items():
+            s = next(x for x in t["switches"] if x["id"] == sid)
+            if _matches(p, s) and s.get("part", "game") == "game":
+                values.update({(s["file"], key): s.get("on", "True") if value else s.get("off", "False") for key in s.get("keys") or [s["key"]]})
+        torn |= {k for k, v in values.items() if out.get(k, v) != v}
+        out.update(values)
+    return {k: v for k, v in out.items() if k not in torn}
 
 
 def _save(p: dict, edits: list[dict]) -> dict:

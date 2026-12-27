@@ -5,7 +5,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -688,10 +687,7 @@ final class PhantomScarcity
 	{
 		try
 		{
-			Files.createDirectories(FILE.getParent());
-			final Path tmp = FILE.resolveSibling(FILE.getFileName() + ".tmp");
-			Files.write(tmp, MODEL.save(), StandardCharsets.UTF_8);
-			Files.move(tmp, FILE, StandardCopyOption.REPLACE_EXISTING);
+			PhantomFiles.replace(FILE, MODEL.save());
 		}
 		catch (IOException e)
 		{

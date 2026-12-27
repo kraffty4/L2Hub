@@ -1,0 +1,101 @@
+L2Hub: автобой живого игрока выбирает следующего моба каждые 350 мс вместо 700. Пешки живут на прежнем такте в своих очередях.
+
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
+@@ -57,7 +57,11 @@
+ 	private static final Map<Player, Location> PICKUP_MOVES = new ConcurrentHashMap<>();
+ 	private static final int POOL_SIZE = 200;
+ 	private static final int TASK_DELAY = 700;
+-	private static final int IDLE_REPATH_TICKS = 7000 / TASK_DELAY;
++	/** L2Hub: такт автобоя живого игрока: на прежних 700 мс он ждал следующего моба до 0,7 с. Пешкам хватает TASK_DELAY, их больше тысячи. */
++	private static final int LIVE_DELAY = 350;
++	/** L2Hub: очереди живых игроков, у пешек — POOLS. */
++	private static final Set<Set<Player>> LIVE_POOLS = ConcurrentHashMap.newKeySet();
++	private static final int IDLE_REPATH_TIME = 7000;
+ 	private static final Integer AUTO_ATTACK_ACTION = 2;
+ 	private static final Integer PET_ATTACK_ACTION = 16;
+ 	private static final Integer SUMMON_ATTACK_ACTION = 22;
+@@ -205,7 +209,7 @@
+ 							&& ((player.getAI().getIntention() == Intention.ATTACK) || (player.getAI().getIntention() == Intention.CAST)))
+ 						{
+ 							final int idleCount = IDLE_COUNT.getOrDefault(player, 0);
+-							if (idleCount <= IDLE_REPATH_TICKS)
++							if (idleCount <= idleTicks(player))
+ 							{
+ 								IDLE_COUNT.put(player, idleCount + 1);
+ 								continue PLAY;
+@@ -244,14 +248,14 @@
+ 								if (weapon != null)
+ 								{
+ 									final int idleCount = IDLE_COUNT.getOrDefault(player, 0);
+-									if ((idleCount > IDLE_REPATH_TICKS) && !canReach(player, creature))
++									if ((idleCount > idleTicks(player)) && !canReach(player, creature))
+ 									{
+ 										// Цель ушла туда, куда не дойти: берём другую.
+ 										player.setTarget(null);
+ 										player.getAI().setIntentionActive();
+ 										IDLE_COUNT.remove(player);
+ 									}
+-									else if (idleCount > IDLE_REPATH_TICKS)
++									else if (idleCount > idleTicks(player))
+ 									{
+ 										final boolean ranged = weapon.getItemType().isRanged();
+ 										final double angle = LocationUtil.calculateHeadingFrom(player, creature);
+@@ -554,9 +558,27 @@
+ 		}
+ 	}
+ 	
++	private static boolean isLive(Player player)
++	{
++		return !org.l2jmobius.gameserver.managers.phantom.PhantomManager.getInstance().isPhantom(player);
++	}
++	
++	/** L2Hub: столько тактов стоять у цели до обхода: семь секунд и у живого, и у пешки. */
++	private static int idleTicks(Player player)
++	{
++		return IDLE_REPATH_TIME / (isLive(player) ? LIVE_DELAY : TASK_DELAY);
++	}
++	
++	private static java.util.List<Set<Player>> allPools()
++	{
++		final java.util.List<Set<Player>> all = new java.util.ArrayList<>(LIVE_POOLS);
++		all.addAll(POOLS);
++		return all;
++	}
++	
+ 	public synchronized void startAutoPlay(Player player)
+ 	{
+-		for (Set<Player> pool : POOLS)
++		for (Set<Player> pool : allPools())
+ 		{
+ 			if (pool.contains(player))
+ 			{
+@@ -566,7 +588,9 @@
+ 		
+ 		player.setAutoPlaying(true);
+ 		
+-		for (Set<Player> pool : POOLS)
++		final boolean live = isLive(player);
++		final Set<Set<Player>> pools = live ? LIVE_POOLS : POOLS;
++		for (Set<Player> pool : pools)
+ 		{
+ 			if (pool.size() < POOL_SIZE)
+ 			{
+@@ -579,13 +603,13 @@
+ 		final Set<Player> pool = ConcurrentHashMap.newKeySet(POOL_SIZE);
+ 		player.onActionRequest();
+ 		pool.add(player);
+-		ThreadPool.schedulePriorityTaskAtFixedRate(new AutoPlay(pool), TASK_DELAY, TASK_DELAY);
+-		POOLS.add(pool);
++		ThreadPool.schedulePriorityTaskAtFixedRate(new AutoPlay(pool), live ? LIVE_DELAY : TASK_DELAY, live ? LIVE_DELAY : TASK_DELAY);
++		pools.add(pool);
+ 	}
+ 	
+ 	public void stopAutoPlay(Player player)
+ 	{
+-		for (Set<Player> pool : POOLS)
++		for (Set<Player> pool : allPools())
+ 		{
+ 			if (pool.remove(player))
+ 			{

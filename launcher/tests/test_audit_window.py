@@ -109,7 +109,7 @@ class JobQueueCheck(unittest.TestCase):
 
     def test_wipe_preview_waits_for_job(self):
         a = bare_api()
-        a._job = SimpleNamespace(done=False)
+        a._job = SimpleNamespace(done=False, action="backup")
         with patch.object(api.wipe, "preview") as preview:
             self.assertFalse(a.wipe_preview("ct26_highfive")["ok"])
         preview.assert_not_called()

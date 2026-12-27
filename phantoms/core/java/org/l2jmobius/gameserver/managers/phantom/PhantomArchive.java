@@ -6,9 +6,11 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -31,12 +33,15 @@ final class PhantomArchive
 		"CREATE TABLE IF NOT EXISTS l2hub_legends (id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, mark VARCHAR(96) NOT NULL UNIQUE, kind VARCHAR(16) NOT NULL, at BIGINT NOT NULL, place VARCHAR(64) NOT NULL, title VARCHAR(160) NOT NULL, outcome VARCHAR(300) NOT NULL, source VARCHAR(80) NOT NULL, folk TEXT NOT NULL)" + TAIL,
 		"CREATE TABLE IF NOT EXISTS l2hub_rumors (legend INT NOT NULL, holder INT NOT NULL, name VARCHAR(35) NOT NULL, teller VARCHAR(35) NOT NULL, hops INT NOT NULL, at BIGINT NOT NULL, PRIMARY KEY (legend, holder), KEY at (at))" + TAIL,
 		"CREATE TABLE IF NOT EXISTS l2hub_records (kind VARCHAR(32) NOT NULL PRIMARY KEY, amount BIGINT NOT NULL, who INT NOT NULL, name VARCHAR(35) NOT NULL, at BIGINT NOT NULL, body VARCHAR(300) NOT NULL)" + TAIL,
-		"CREATE TABLE IF NOT EXISTS l2hub_herald (id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, day INT NOT NULL, section INT NOT NULL, grade INT NOT NULL, at BIGINT NOT NULL, body VARCHAR(300) NOT NULL, rumor INT NOT NULL, who INT NOT NULL, name VARCHAR(35) NOT NULL, clan INT NOT NULL, clan_name VARCHAR(45) NOT NULL, rival INT NOT NULL, legend INT NOT NULL, KEY day (day), KEY who (who), KEY clan (clan), KEY rival (rival))" + TAIL,
-		"CREATE TABLE IF NOT EXISTS l2hub_herald_days (day INT NOT NULL PRIMARY KEY, closed BIGINT NOT NULL, castles VARCHAR(1000) NOT NULL)" + TAIL,
+		"CREATE TABLE IF NOT EXISTS l2hub_herald (id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, day INT NOT NULL, section INT NOT NULL, grade INT NOT NULL, at BIGINT NOT NULL, body VARCHAR(300) NOT NULL, rumor INT NOT NULL, who INT NOT NULL, name VARCHAR(35) NOT NULL, clan INT NOT NULL, clan_name VARCHAR(45) NOT NULL, rival INT NOT NULL, legend INT NOT NULL, kind VARCHAR(24) NOT NULL DEFAULT '', place VARCHAR(64) NOT NULL DEFAULT '', world INT NOT NULL DEFAULT 0, KEY day (day), KEY who (who), KEY clan (clan), KEY rival (rival))" + TAIL,
+		"CREATE TABLE IF NOT EXISTS l2hub_herald_days (day INT NOT NULL PRIMARY KEY, closed BIGINT NOT NULL, castles VARCHAR(1000) NOT NULL, issue INT NOT NULL DEFAULT 0, lead_note INT NOT NULL DEFAULT 0)" + TAIL,
 		"CREATE TABLE IF NOT EXISTS l2hub_herald_trade (day INT NOT NULL, item INT NOT NULL, name VARCHAR(100) NOT NULL, deals BIGINT NOT NULL, units BIGINT NOT NULL, adena BIGINT NOT NULL, PRIMARY KEY (day, item))" + TAIL,
 		"CREATE TABLE IF NOT EXISTS l2hub_traditions (id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, kind VARCHAR(16) NOT NULL, organizer INT NOT NULL, name VARCHAR(35) NOT NULL, place VARCHAR(64) NOT NULL, x INT NOT NULL, y INT NOT NULL, z INT NOT NULL, weekday INT NOT NULL, minute INT NOT NULL, fee BIGINT NOT NULL, prize BIGINT NOT NULL, stage VARCHAR(8) NOT NULL, next_at BIGINT NOT NULL, held INT NOT NULL, missed INT NOT NULL, absent INT NOT NULL)" + TAIL,
 		"CREATE TABLE IF NOT EXISTS l2hub_tradition_folk (tradition INT NOT NULL, who INT NOT NULL, name VARCHAR(35) NOT NULL, visits INT NOT NULL, occurrence BIGINT NOT NULL, start_score BIGINT NOT NULL, score BIGINT NOT NULL, PRIMARY KEY (tradition, who))" + TAIL,
 		"CREATE TABLE IF NOT EXISTS l2hub_pot (id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, purpose VARCHAR(80) NOT NULL, payer INT NOT NULL, amount BIGINT NOT NULL, state VARCHAR(4) NOT NULL, heir INT NOT NULL, at BIGINT NOT NULL, UNIQUE KEY stake (purpose, payer), KEY state (state))" + TAIL,
+		// Газета с номерами и заголовками (2026-12-24): в мире, где она уже выходила, таблицы старые. Прежние записи остаются как есть.
+		"ALTER TABLE l2hub_herald ADD COLUMN IF NOT EXISTS kind VARCHAR(24) NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS place VARCHAR(64) NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS world INT NOT NULL DEFAULT 0",
+		"ALTER TABLE l2hub_herald_days ADD COLUMN IF NOT EXISTS issue INT NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS lead_note INT NOT NULL DEFAULT 0",
 	};
 
 	private static final ScheduledExecutorService WORKER = Executors.newSingleThreadScheduledExecutor(task ->
@@ -77,6 +82,26 @@ final class PhantomArchive
 	static void plain(String what, int tries, Job job)
 	{
 		WORKER.execute(() -> attempt(what, tries, job));
+	}
+
+	/** Последняя работа перед остановкой сервера: ждём её и всё, что стояло в очереди раньше, но не дольше {@code seconds}. */
+	static void finish(String what, int seconds, Job job)
+	{
+		run(what, 1, job);
+		try
+		{
+			WORKER.submit(() ->
+			{
+			}).get(seconds, TimeUnit.SECONDS);
+		}
+		catch (InterruptedException e)
+		{
+			Thread.currentThread().interrupt();
+		}
+		catch (ExecutionException | TimeoutException e)
+		{
+			LOGGER.warning("PhantomArchive: " + what + ": not finished in " + seconds + " s before the shutdown.");
+		}
 	}
 
 	private static void attempt(String what, int tries, Job job)

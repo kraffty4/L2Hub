@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
@@ -123,6 +124,22 @@ public final class PhantomWelcome
 
 	private static List<Note> notes(Player player, long since) throws Exception
 	{
+		return notes(player, since, Long.MAX_VALUE, List.of(), PhantomHuntersConfig.HUNTER_WELCOME_LINES);
+	}
+
+	/**
+	 * Для доски Alt+B.
+	 * @param until записи позже этого времени не нужны: их он видел сам
+	 * @param friends имена друзей: записи о них важнее чужих
+	 * @return самое заметное с этого времени, не больше {@code limit}
+	 */
+	static List<String> lines(Player player, long since, long until, Collection<String> friends, int limit) throws Exception
+	{
+		return notes(player, since, until, friends, limit).stream().map(Note::text).toList();
+	}
+
+	private static List<Note> notes(Player player, long since, long until, Collection<String> friends, int limit) throws Exception
+	{
 		if (!Files.isRegularFile(CHRONICLE))
 		{
 			return List.of();
@@ -140,17 +157,21 @@ public final class PhantomWelcome
 			}
 			final long time = Long.parseLong(m.group(1));
 			final String kind = m.group(2);
-			if ((time < since) || SKIP.contains(kind))
+			if ((time < since) || (time > until) || SKIP.contains(kind))
 			{
 				continue;
 			}
 			final String text = unescape(m.group(3));
+			if (PhantomBiography.hiddenText(text))
+			{
+				continue; // в файле мира записи могли остаться с тех пор, как летопись называла всех
+			}
 			final boolean mine = text.contains(player.getName()) || ((clanName != null) && text.contains(clanName));
 			final boolean stories = PhantomStories.enabled();
-			notes.add(new Note(time, kind, text, mine ? 0 : (stories && PhantomStories.loud(kind)) ? 1 : (MINOR.contains(kind) || (stories && "super_killed".equals(kind))) ? 3 : 2));
+			notes.add(new Note(time, kind, text, mine ? 0 : friends.stream().anyMatch(text::contains) ? 1 : (stories && PhantomStories.loud(kind)) ? 2 : (MINOR.contains(kind) || (stories && "super_killed".equals(kind))) ? 4 : 3));
 		}
 		notes.sort(Comparator.comparingInt(Note::rank).thenComparingLong(note -> -note.time()));
-		return notes.subList(0, Math.min(PhantomHuntersConfig.HUNTER_WELCOME_LINES, notes.size()));
+		return notes.subList(0, Math.min(limit, notes.size()));
 	}
 
 	/**

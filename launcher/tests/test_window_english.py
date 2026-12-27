@@ -3,6 +3,7 @@ brain.py, проверка --lint, «Моды L2Hub» кусками, имя с�
 
 import importlib.util
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -187,6 +188,22 @@ class KeyHints(unittest.TestCase):
         own = {ref for folder in (ROOT / "phantoms").glob("*/dist/game/config") for ref in ie.key_hints(folder)}
         self.assertEqual(sorted(own - set(have)), [])  # у хроники текст может быть своим, перевод — один
         self.assertEqual([ref for ref, (_, en) in have.items() if ie.CYR.search(en) or not en.strip()], [])
+
+    def test_high_five_config_hints(self):
+        """Смотрим и в патчи установленного High Five. Старый перевод после правки комментария устаревает."""
+        have = ie.load_hints()
+        for ref in ("ChampionMonsters.ini:SuperChampionEffects", "L2HubEvents.ini:Rabbits", "L2HubEvents.ini:Race",
+                    "L2HubEvents.ini:PvpLateJoin", "L2HubEvents.ini:CtFMinParticipants", "L2HubEvents.ini:DeathmatchWinnerAdena",
+                    "FortSiege.ini:FortObjectives", "Olympiad.ini:OlympiadTeamsParticipants"):
+            self.assertIn(ref, have)
+        # Полная проверка по свежей сборке при переданном стенде. Установленный мир может быть другой версии.
+        if not os.environ.get("L2HUB_TEST_SERVERS"):
+            return
+        servers = Path(os.environ["L2HUB_TEST_SERVERS"])
+        config = servers / "ct26_highfive/L2J_Mobius_CT_2.6_HighFive/dist/game/config"
+        if (config / "Custom/L2HubEvents.ini").is_file():
+            wanted = ie.key_hints(config)
+            self.assertEqual(sorted(ie.stale_hints(wanted, have)), [])
 
     def test_changed_comment_asks_for_a_new_translation(self):
         have = {"A.ini:Key": [ie.hint_hash("Старый текст."), "Old text."]}

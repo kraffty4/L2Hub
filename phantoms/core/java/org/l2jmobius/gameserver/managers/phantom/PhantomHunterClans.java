@@ -297,6 +297,18 @@ public final class PhantomHunterClans
 		return PhantomSubUnits.sated(clan, appetite(clan), _world);
 	}
 
+	/** @return клан пешек берёт новых: можно проситься к главе */
+	boolean recruiting(Clan clan)
+	{
+		return PhantomHuntersConfig.HUNTER_CLANS && isHunterClan(clan) && !sated(clan) && !PhantomClanFate.closing(clan);
+	}
+
+	/** Кланы жителей, где ещё есть место: глава берёт людей. */
+	List<Clan> recruiting()
+	{
+		return !PhantomHuntersConfig.HUNTER_CLANS ? List.of() : ClanTable.getInstance().getClans().stream().filter(clan -> isHunterClan(clan) && !sated(clan) && !PhantomClanFate.closing(clan)).toList();
+	}
+
 	/**
 	 * @return без клана и без штрафов Mobius на вступление и основание
 	 */
@@ -1080,8 +1092,8 @@ public final class PhantomHunterClans
 	{
 		final GlobalVariablesManager variables = GlobalVariablesManager.getInstance();
 		final String key = LONELY_VARIABLE + clan.getId();
-		// Глава сверх предела HuntersMax (раздел 4.120) не бросал клан: счёт сначала, когда вернётся.
-		if ((clan.getMembersCount() > 1) || PhantomHunterManager.getInstance().isSpare(clan.getLeaderName()))
+		// Глава сверх предела HuntersMax (раздел 4.120) не бросал клан: счёт сначала, когда вернётся. Клан с фортом, холлом, замком или ставкой мастер не распустит: сперва владение уйдёт само.
+		if ((clan.getMembersCount() > 1) || PhantomHunterManager.getInstance().isSpare(clan.getLeaderName()) || PhantomClanFate.holds(clan))
 		{
 			if (variables.hasVariable(key))
 			{
@@ -1111,6 +1123,7 @@ public final class PhantomHunterClans
 		final Player at = clan.getLeader() == null ? null : clan.getLeader().getPlayer();
 		GlobalVariablesManager.getInstance().remove(LONELY_VARIABLE + clan.getId());
 		_nextShout.remove(clan.getId());
+		PhantomClanWars.forget(clan);
 		ClanTable.getInstance().destroyClan(clan.getId());
 		LOGGER.info(getClass().getSimpleName() + ": clan " + name + " of " + leader + " dissolved (" + why + ").");
 		if (text != null)
@@ -1120,16 +1133,22 @@ public final class PhantomHunterClans
 	}
 
 	/**
-	 * {@code .clans reset} (GM): распустить все кланы охотников.
+	 * {@code .clans reset} (GM): распустить кланы охотников. Клан с владением, ставкой или записью на осаду остаётся ({@link PhantomClanFate#holds}).
+	 * @param kept сюда — имена оставшихся
 	 * @return сколько распущено
 	 */
-	synchronized int reset()
+	synchronized int reset(List<String> kept)
 	{
 		int count = 0;
 		for (Clan clan : new ArrayList<>(ClanTable.getInstance().getClans()))
 		{
 			if (isHunterClan(clan))
 			{
+				if (PhantomClanFate.holds(clan))
+				{
+					kept.add(clan.getName());
+					continue;
+				}
 				dissolve(clan, ".clans reset", null);
 				count++;
 			}

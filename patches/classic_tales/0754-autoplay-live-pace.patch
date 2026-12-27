@@ -1,0 +1,82 @@
+L2Hub: автобой живого игрока выбирает следующего моба каждые 350 мс вместо 700. Пешки живут на прежнем такте в своих очередях.
+
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
+@@ -54,6 +54,10 @@
+ 	private static final Map<Player, Integer> IDLE_COUNT = new ConcurrentHashMap<>();
+ 	private static final int POOL_SIZE = 200;
+ 	private static final int TASK_DELAY = 700;
++	/** L2Hub: такт автобоя живого игрока: на прежних 700 мс он ждал следующего моба до 0,7 с. Пешкам хватает TASK_DELAY, их больше тысячи. */
++	private static final int LIVE_DELAY = 350;
++	/** L2Hub: очереди живых игроков, у пешек — POOLS. */
++	private static final Set<Set<Player>> LIVE_POOLS = ConcurrentHashMap.newKeySet();
+ 	private static final Integer AUTO_ATTACK_ACTION = 2;
+ 	
+ 	protected AutoPlayTaskManager()
+@@ -194,7 +198,7 @@
+ 								if (weapon != null)
+ 								{
+ 									final int idleCount = IDLE_COUNT.getOrDefault(player, 0);
+-									if (idleCount > 10)
++									if (idleCount > idleTicks(player))
+ 									{
+ 										final boolean ranged = weapon.getItemType().isRanged();
+ 										final double angle = LocationUtil.calculateHeadingFrom(player, creature);
+@@ -379,9 +383,27 @@
+ 		}
+ 	}
+ 	
++	private static boolean isLive(Player player)
++	{
++		return !org.l2jmobius.gameserver.managers.phantom.PhantomManager.getInstance().isPhantom(player);
++	}
++	
++	/** L2Hub: столько тактов стоять у цели до обхода: семь секунд и у живого, и у пешки. */
++	private static int idleTicks(Player player)
++	{
++		return 7000 / (isLive(player) ? LIVE_DELAY : TASK_DELAY);
++	}
++	
++	private static java.util.List<Set<Player>> allPools()
++	{
++		final java.util.List<Set<Player>> all = new java.util.ArrayList<>(LIVE_POOLS);
++		all.addAll(POOLS);
++		return all;
++	}
++	
+ 	public synchronized void startAutoPlay(Player player)
+ 	{
+-		for (Set<Player> pool : POOLS)
++		for (Set<Player> pool : allPools())
+ 		{
+ 			if (pool.contains(player))
+ 			{
+@@ -391,7 +413,9 @@
+ 		
+ 		player.setAutoPlaying(true);
+ 		
+-		for (Set<Player> pool : POOLS)
++		final boolean live = isLive(player);
++		final Set<Set<Player>> pools = live ? LIVE_POOLS : POOLS;
++		for (Set<Player> pool : pools)
+ 		{
+ 			if (pool.size() < POOL_SIZE)
+ 			{
+@@ -404,13 +428,13 @@
+ 		final Set<Player> pool = ConcurrentHashMap.newKeySet(POOL_SIZE);
+ 		player.onActionRequest();
+ 		pool.add(player);
+-		ThreadPool.schedulePriorityTaskAtFixedRate(new AutoPlay(pool), TASK_DELAY, TASK_DELAY);
+-		POOLS.add(pool);
++		ThreadPool.schedulePriorityTaskAtFixedRate(new AutoPlay(pool), live ? LIVE_DELAY : TASK_DELAY, live ? LIVE_DELAY : TASK_DELAY);
++		pools.add(pool);
+ 	}
+ 	
+ 	public void stopAutoPlay(Player player)
+ 	{
+-		for (Set<Player> pool : POOLS)
++		for (Set<Player> pool : allPools())
+ 		{
+ 			if (pool.remove(player))
+ 			{

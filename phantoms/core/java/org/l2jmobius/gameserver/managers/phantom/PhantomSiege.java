@@ -35,6 +35,7 @@ import org.l2jmobius.gameserver.geoengine.GeoEngine;
 import org.l2jmobius.gameserver.managers.CastleManager;
 import org.l2jmobius.gameserver.managers.SiegeManager;
 import org.l2jmobius.gameserver.mechanics.siege.Castle;
+import org.l2jmobius.gameserver.mechanics.siege.Siegable;
 import org.l2jmobius.gameserver.mechanics.siege.Siege;
 import org.l2jmobius.gameserver.mechanics.siege.SiegeClan;
 import org.l2jmobius.gameserver.mechanics.skill.CommonSkill;
@@ -52,6 +53,7 @@ import org.l2jmobius.gameserver.taskmanagers.AutoPlayTaskManager;
  * <li>Гарнизон: у замка без владельца сотни стражников рассчитаны на сервер в тысячу человек. Если нападают охотники, остаётся {@code HunterSiegeGarrison} % стражи.</li>
  * <li>Убитый поднимается через {@value #RESPAWN} мс у своей точки: как игрок, что пришёл из города.</li>
  * <li>Начало, взятие и итог — в летописи.</li>
+ * <li>Форты ({@code HunterForts}, раздел 4.245) ведёт {@link PhantomFort}; предупреждение, уход из пати живого и вопрос «скоро ли осада» у них общие.</li>
  * <li>Пешку из пати живого осада не выдёргивает ({@code HunterSiegeAskLeave}, раздел 4.234): она предупреждает, отпрашивается и уходит после боя ({@link PhantomSiegeLeave}).</li>
  * </ul>
  */
@@ -98,8 +100,8 @@ public final class PhantomSiege
 	private final Map<Integer, Fighter> _fighters = new ConcurrentHashMap<>();
 	/** Пешка в пати живого → когда сказала, что ей пора. */
 	private final Map<Integer, Long> _asked = new ConcurrentHashMap<>();
-	/** Пешка → осада (её начало), о которой живых предупредила. */
-	private final Map<Integer, Long> _warned = new ConcurrentHashMap<>();
+	/** «Пешка;осада;начало», о которых живых предупредила: у клана в один час бывают и замок, и форт. */
+	private final Set<String> _warned = ConcurrentHashMap.newKeySet();
 	/** Согласились остаться с живым: пока он рядом, осада их не ждёт. */
 	private final Set<Integer> _staying = ConcurrentHashMap.newKeySet();
 	/** Живой, у которого пешка в пати → когда его последний раз видели у замка. */
@@ -109,7 +111,23 @@ public final class PhantomSiege
 	{
 	}
 
-	private static final class Battle
+	/** Поле боя, замок или форт: этого хватает, чтобы пешка отпросилась из пати живого. */
+	static class Field
+	{
+		final String name;
+		final Siegable siege;
+		/** Точка сбора снаружи; {@code null} — сбора нет. */
+		volatile Location rally;
+
+		Field(String name, Siegable siege, Location rally)
+		{
+			this.name = name;
+			this.siege = siege;
+			this.rally = rally;
+		}
+	}
+
+	private static final class Battle extends Field
 	{
 		final Castle castle;
 		final Siege siege;
@@ -117,7 +135,6 @@ public final class PhantomSiege
 		final List<Door> outer = new ArrayList<>();
 		final List<Door> inner = new ArrayList<>();
 		final Artefact artefact;
-		final Location rally;
 		int owner;
 		long reportAt;
 		/** Для легенды: кого видели у замка и защищал ли его клан в последний раз. */
@@ -126,10 +143,10 @@ public final class PhantomSiege
 
 		Battle(Castle castle, Siege siege, Artefact artefact, Location rally, long now)
 		{
+			super(castle.getName(), siege, rally);
 			this.castle = castle;
 			this.siege = siege;
 			this.artefact = artefact;
-			this.rally = rally;
 			started = now;
 			owner = castle.getOwnerId();
 			firstOwner = owner;
@@ -137,7 +154,7 @@ public final class PhantomSiege
 		}
 	}
 
-	private static final class Fighter
+	static final class Fighter
 	{
 		long deadSince;
 		long movedAt;
@@ -155,6 +172,7 @@ public final class PhantomSiege
 	void start()
 	{
 		ThreadPool.scheduleAtFixedRate(this::tick, TICK, TICK);
+		PhantomFort.getInstance().start();
 	}
 
 	private void tick()
@@ -185,10 +203,10 @@ public final class PhantomSiege
 						finish(battle);
 					}
 					register(castle, siege, now);
-					warn(siege, now);
+					warn(siege, MIN_FIGHTER_LEVEL, now);
 				}
 			}
-			if (_battles.isEmpty())
+			if (_battles.isEmpty() && !PhantomFort.getInstance().active())
 			{
 				_asked.clear();
 				_staying.clear();
@@ -563,7 +581,14 @@ public final class PhantomSiege
 	 */
 	boolean inBattle(Player player)
 	{
-		return PhantomHuntersConfig.HUNTER_SIEGES && (player.getLevel() >= MIN_FIGHTER_LEVEL) && !player.isInStoreMode() && (battleOf(player) != null) && !withLiving(player);
+		return ((PhantomHuntersConfig.HUNTER_SIEGES && (player.getLevel() >= MIN_FIGHTER_LEVEL) && !player.isInStoreMode() && (battleOf(player) != null)) || PhantomFort.getInstance().goes(player)) && !withLiving(player);
+	}
+
+	/** Где идёт бой его клана: форт или замок. */
+	private Field fieldOf(Player player)
+	{
+		final Field fort = PhantomFort.getInstance().battleOf(player);
+		return (fort != null) || !PhantomHuntersConfig.HUNTER_SIEGES || (player.getLevel() < MIN_FIGHTER_LEVEL) ? fort : battleOf(player);
 	}
 
 	/** До осады меньше стольких — клан от дуэлей и прочих затей воздерживается, мс. */
@@ -580,13 +605,13 @@ public final class PhantomSiege
 				return true;
 			}
 		}
-		return false;
+		return PhantomFort.getInstance().soon(clan, now);
 	}
 
 	// ---------- Пешка в пати живого ----------
 
 	/** Пока в пати живой, осада пешку не ведёт: она отпрашивается сама ({@link #askLeave}). */
-	private static boolean withLiving(Player player)
+	static boolean withLiving(Player player)
 	{
 		return PhantomHuntersConfig.HUNTER_SIEGE_ASK_LEAVE && (livingMate(player) != null);
 	}
@@ -608,8 +633,11 @@ public final class PhantomSiege
 		return null;
 	}
 
-	/** Скоро осада: пешки обоих кланов говорят об этом живым в своей пати, один раз на осаду. */
-	private void warn(Siege siege, long now)
+	/**
+	 * Скоро осада: пешки обоих кланов говорят об этом живым в своей пати, один раз на осаду.
+	 * @param level младше на неё не идёт
+	 */
+	void warn(Siegable siege, int level, long now)
 	{
 		final long start = siege.getSiegeDate().getTimeInMillis();
 		if (!PhantomHuntersConfig.HUNTER_SIEGE_ASK_LEAVE || !PhantomSiegeLeave.soon(start - now))
@@ -625,7 +653,7 @@ public final class PhantomSiege
 			for (Player member : clan.getOnlineMembers(0))
 			{
 				final Player mate = livingMate(member);
-				if (!PhantomRelations.isHunter(member) || PhantomCompanionManager.living(member) || (member.getLevel() < MIN_FIGHTER_LEVEL) || (mate == null) || Long.valueOf(start).equals(_warned.put(member.getObjectId(), start)))
+				if (!PhantomRelations.isHunter(member) || PhantomCompanionManager.living(member) || (member.getLevel() < level) || (mate == null) || !_warned.add(member.getObjectId() + ";" + System.identityHashCode(siege) + ";" + start))
 				{
 					continue;
 				}
@@ -640,8 +668,8 @@ public final class PhantomSiege
 	private void askLeave(Player player, PhantomTemplate template, long now)
 	{
 		final int id = player.getObjectId();
-		final Player mate = PhantomHuntersConfig.HUNTER_SIEGES && PhantomHuntersConfig.HUNTER_SIEGE_ASK_LEAVE && (player.getLevel() >= MIN_FIGHTER_LEVEL) && (template != null) ? livingMate(player) : null;
-		final Battle battle = mate == null ? null : battleOf(player);
+		final Player mate = PhantomHuntersConfig.HUNTER_SIEGE_ASK_LEAVE && (template != null) ? livingMate(player) : null;
+		final Field battle = mate == null ? null : fieldOf(player);
 		if (battle == null)
 		{
 			_asked.remove(id);
@@ -664,12 +692,12 @@ public final class PhantomSiege
 		{
 			_asked.put(id, now);
 			PhantomCompanionManager.partySay(player, player.isClanLeader() ? "народ, у нас осада началась, я глава, без меня никак. добьём и я пошёл" : "у нас осада началась, клан зовёт. добьём этих и я пойду, ок?");
-			LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " asks " + mate.getName() + " to let him go to the siege of " + battle.castle.getName() + ".");
+			LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " asks " + mate.getName() + " to let him go to the siege of " + battle.name + ".");
 		}
 		else if (step == PhantomSiegeLeave.Step.GO)
 		{
 			_asked.remove(id);
-			LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " leaves the party with " + mate.getName() + " for the siege of " + battle.castle.getName() + ".");
+			LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " leaves the party with " + mate.getName() + " for the siege of " + battle.name + ".");
 			if (PhantomHunterParty.getInstance().isLeader(player))
 			{
 				PhantomHunterParty.getInstance().part(player, "осада", now);
@@ -736,7 +764,7 @@ public final class PhantomSiege
 			}
 			if (!answered || stays)
 			{
-				PhantomCompanionManager.partySay(member, stays ? "ладно, ради тебя останусь. без меня справятся" : member.isClanLeader() ? "не могу, я глава, печать кроме меня никто не возьмёт" : "не, клан ждёт. потом ещё сходим");
+				PhantomCompanionManager.partySay(member, stays ? "ладно, ради тебя останусь. без меня справятся" : member.isClanLeader() ? (PhantomFort.getInstance().battleOf(member) != null ? "не могу, я глава, флаг кроме меня никто не поставит" : "не могу, я глава, печать кроме меня никто не возьмёт") : "не, клан ждёт. потом ещё сходим");
 			}
 			answered = true;
 		}
@@ -757,6 +785,11 @@ public final class PhantomSiege
 		if (PhantomRaid.getInstance().raidOf(player) == null)
 		{
 			askLeave(player, template, now);
+		}
+		final PhantomEvents.Drive fort = PhantomFort.getInstance().drive(player, template, now);
+		if (fort != PhantomEvents.Drive.NONE)
+		{
+			return fort;
 		}
 		if (!inBattle(player) || player.isOnEvent() || player.isInOlympiadMode() || (PhantomRaid.getInstance().raidOf(player) != null))
 		{
@@ -863,7 +896,7 @@ public final class PhantomSiege
 	}
 
 	/** Намерение каста без каста: цель убита или пропала. Его не снимет никто: {@code PhantomSupport} ждёт только свои касты, и боец стоит столбом. */
-	private static void releaseHungCast(Player player, Fighter fighter, long now)
+	static void releaseHungCast(Player player, Fighter fighter, long now)
 	{
 		if ((player.getAI().getIntention() != Intention.CAST) || player.isMoving())
 		{
@@ -940,7 +973,7 @@ public final class PhantomSiege
 	}
 
 	/** Бой без урона: цель, которую не достать, иначе держала бы бойца до конца осады. */
-	private static boolean stalled(Fighter fighter, Creature enemy, long now)
+	static boolean stalled(Fighter fighter, Creature enemy, long now)
 	{
 		if ((fighter.enemyId != enemy.getObjectId()) || (enemy.getCurrentHp() < fighter.enemyHp))
 		{
@@ -1037,7 +1070,7 @@ public final class PhantomSiege
 		}
 	}
 
-	private static boolean en()
+	static boolean en()
 	{
 		return "en".equals(L2HubWorldConfig.LANGUAGE);
 	}

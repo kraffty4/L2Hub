@@ -124,6 +124,7 @@ public final class PhantomStores
 
 	private static final class Store
 	{
+		final int npcId;
 		final String name;
 		final boolean buying;
 		final int[] pool;
@@ -131,8 +132,9 @@ public final class PhantomStores
 		final List<Good> goods = new ArrayList<>();
 		long restockAt;
 
-		Store(String name, boolean buying, int[] pool)
+		Store(int npcId, String name, boolean buying, int[] pool)
 		{
+			this.npcId = npcId;
 			this.name = name;
 			this.buying = buying;
 			this.pool = pool;
@@ -143,6 +145,12 @@ public final class PhantomStores
 		{
 			if (now < restockAt)
 			{
+				return;
+			}
+			// Мир до этого товара не дорос: лавка пуста, её нет ни в окне, ни в поиске на доске, ни в слухах рынка.
+			if (!PhantomTownStage.ripe(npcId))
+			{
+				goods.clear();
 				return;
 			}
 			goods.removeIf(g -> (Rnd.get(100) >= KEEP_CHANCE) && (PhantomMarketDeals.spare(0, g.objectId, g.itemId, g.count) == g.count)); // обещанное игроку остаётся
@@ -218,7 +226,7 @@ public final class PhantomStores
 	{
 		if (pool.length > 0)
 		{
-			STORES.put(npcId, new Store(name, buying, pool));
+			STORES.put(npcId, new Store(npcId, name, buying, pool));
 		}
 	}
 

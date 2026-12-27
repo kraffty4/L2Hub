@@ -12,7 +12,6 @@ apply() собирает файл сервера из списка сборки,
 import functools
 import json
 import math
-import os
 import re
 import threading
 import xml.etree.ElementTree as ET
@@ -81,7 +80,7 @@ def _write_layer(cid: str, layer: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(layer, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8", newline="\n")
-    os.replace(tmp, path)
+    paths.swap_in(tmp, path)
 
 
 def _source(cid: str) -> Path:

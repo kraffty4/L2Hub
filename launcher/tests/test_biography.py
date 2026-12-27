@@ -33,6 +33,13 @@ class BiographyTest(unittest.TestCase):
     def test_engine(self):
         run_java(self, ENGINE + LEGEND + engine() + body(source("BiographyModel")))
 
+    def test_paper_link_needs_a_page(self):
+        """Поломка: одного ключа газеты для ссылки мало."""
+        broken = engine().replace("if (PhantomCompat.heraldPage())", "if (PhantomHerald.enabled())")
+        self.assertNotEqual(broken, engine())
+        with self.assertRaisesRegex(AssertionError, "gazette is closed"):
+            run_java(self, ENGINE + LEGEND + broken + body(source("BiographyModel")))
+
     def test_clan_gossip_is_not_a_meeting(self):
         """Обида и помощь, разошедшиеся по клану, знакомством не считаются."""
         run_java(self, """
@@ -76,7 +83,7 @@ class Check { static final String VARIABLE="P_"; static final Check ONE=new Chec
         """События приходят только отсюда, а базы в проходе нет."""
         for name, text in (("Relations", "PhantomBiography.getInstance().deed(hunter, player, kind, since, wasFriend, wasEnemy);"), ("Relations", "PhantomBiography.getInstance().peace(hunter, player);"),
                            ("Relations", "PhantomBiography.getInstance().json(sb, hunter, player, channel);"), ("Dreams", "PhantomBiography.getInstance().dream(hunter, page, title("),
-                           ("Raid", "PhantomBiography.getInstance().raid(hunters, List.copyOf(raid.players), raid.bossName, raid.epic);"), ("Siege", "PhantomBiography.getInstance().siege(folk, battle.castle.getName(), held);"),
+                           ("Raid", "PhantomBiography.getInstance().raid(hunters, players, raid.bossName, raid.epic);"), ("Siege", "PhantomBiography.getInstance().siege(folk, battle.castle.getName(), held);"),
                            ("HunterManager", "PhantomBiography.getInstance().control(residents);"), ("HunterUi", "PhantomBiography.link(hunter)"), ("Chat", "PhantomBiography.getInstance().answer("), ("Chat", "!PhantomBiography.quiet(phantom, speaker, channel))"), ("Chat", "PhantomRelations.getInstance().json(sb, phantom, player, channel);"), ("HunterManager", "PhantomBiography.getInstance().slain(player, enemy);"),
                            ("Chat", "PhantomBiography.getInstance().talked(phantom, speaker);")):
             self.assertEqual(source(name).count(text), 1, (name, text))
@@ -212,11 +219,11 @@ class PhantomPersons{static Set<String> pairs=new HashSet<>();static boolean pai
 class PhantomLegends{static final int LEGENDS_MAX=1000;static boolean on;static List<PhantomLegendModel.Legend> all=new ArrayList<>();static boolean enabled(){return on;}static PhantomLegends getInstance(){return new PhantomLegends();}List<PhantomLegendModel.Legend> of(int id,int max){return all;}}
 class PhantomWorldTime{static int today(){return 43;}}
 class PhantomUi{static String className(Player p){return "C"+p.cls;}}
-class PhantomCompat{static void addItemAddListener(Object o,BiConsumer<Player,Item> h){}static void addAttackableKillListener(Object o,BiConsumer<Player,Attackable> h){}}
+class PhantomCompat{static boolean paper;static boolean heraldPage(){return paper;}static void addItemAddListener(Object o,BiConsumer<Player,Item> h){}static void addAttackableKillListener(Object o,BiConsumer<Player,Attackable> h){}}
 class PhantomMoments{static long valuable(int level){return 100;}}
 class PhantomOrders{static String normalize(String s){return s.toLowerCase();}static String withoutNames(String s){return s;}}
 class PhantomHeraldModel{static final String COMMAND="_paper";static String clean(String s){return s;}static String dated(long at,java.time.ZoneId z){return java.time.Instant.ofEpochMilli(at).atZone(z).toLocalDate().toString();}}
-class PhantomHerald{static boolean enabled(){return true;}}
+class PhantomHerald{static boolean enabled(){return true;}static String command(){return PhantomHeraldModel.COMMAND;}}
 class PhantomSpeech{static String line(String s){return s;}static String format(String s,Object... a){return String.format(s,a);}}
 class Check {
     static String tr(String s){return s;}
@@ -277,6 +284,8 @@ class Check {
         final Player r=pawn("Raider"); pass(b,r); b.raid(List.of(r.id),List.of(1),"Core",false); b.raid(List.of(r.id),List.of(1),"Core",false); is(List.of(B,PhantomBiographyModel.Kind.RAID,PhantomBiographyModel.Kind.RAID_WITH),kinds(r),"рейд с живым"); PhantomLegends.on=true; b.raid(List.of(r.id),List.of(),"Queen Ant",true); is(3,kinds(r).size(),"эпик есть в летописи"); b.dream(r,PhantomBiographyModel.Kind.DREAM,"стать героем",true); is(3,kinds(r).size(),"геройство — тоже");
         PhantomLegends.all=List.of(new PhantomLegendModel.Legend(1,"siege:3:1",PhantomLegendModel.Kind.SIEGE,now+day,"Giran","t","Замок перешёл","s",List.of(new PhantomLegendModel.Folk(r.id,"Raider",PhantomLegendModel.Role.WINNER)))); is(PhantomBiographyModel.Kind.SIEGE,kinds(r).get(3),"осада из летописи"); is(false,r.v.m.get(PhantomBiography.VARIABLE).contains("SIEGE"),"и не продублирована"); PhantomLegends.on=false;
         b.raid(List.of(r.id),List.of(),"Queen Ant",true); b.siege(List.of(new PhantomLegendModel.Folk(r.id,"Raider",PhantomLegendModel.Role.LOSER)),"Dion",true); is(true,kinds(r).containsAll(List.of(PhantomBiographyModel.Kind.EPIC,PhantomBiographyModel.Kind.SIEGE)),"без летописи пишет сам");
+        // Ссылка на газету — только если её есть где открыть.
+        is(false,PhantomBiography.page(live,h).contains("Что писала газета"),"gazette is closed"); PhantomCompat.paper=true; is(true,PhantomBiography.page(live,h).contains("Что писала газета"),"газета открыта");
         // Дроп: дорогой, в бою и не в городе; один раз.
         final var add=PhantomBiography.class.getDeclaredMethod("onItemAdd",Player.class,Item.class); add.setAccessible(true); final Player d=pawn("Digger"); pass(b,d);
         add.invoke(b,d,new Item(299)); d.peace=true; add.invoke(b,d,new Item(900)); d.peace=false; d.event=true; add.invoke(b,d,new Item(900)); d.event=false; is(1,kinds(d).size(),"дешёвое, покупка и арена — не дроп"); add.invoke(b,d,new Item(900)); add.invoke(b,d,new Item(900)); is(2,kinds(d).size(),"первый большой дроп один"); is(true,PhantomBiography.page(live,d).contains("первый большой дроп"),"и назван первым");

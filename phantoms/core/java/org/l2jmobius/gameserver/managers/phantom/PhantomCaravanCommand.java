@@ -42,10 +42,17 @@ final class PhantomCaravanCommand implements IParseBoardHandler, IVoicedCommandH
 			return false;
 		}
 		final String[] args = command.strip().split("\\s+");
+		final String body = body(player, args.length > 1 ? args[1] : "", "bypass " + COMMAND);
+		final String tabs = PhantomBoard.wrap(player, command, tr("Караван"), body);
+		if (tabs != null)
+		{
+			CommunityBoardHandler.separateAndSend(tabs, player);
+			return true;
+		}
 		final String navigation = HtmCache.getInstance().getHtm(player, NAVIGATION_PATH);
 		CommunityBoardHandler.separateAndSend("<html><body><table width=700><tr><td height=10></td></tr></table><table width=20><tr><td valign=top>" + (navigation != null ? navigation : "") + "</td><td valign=top><center>" //
 			+ "<table border=0 cellpadding=0 cellspacing=0 width=555 background=\"L2UI_CT1.Windows_DF_TooltipBG\"><tr><td height=15></td></tr><tr><td align=center><font name=\"hs12\" color=\"CDB67F\">" + tr("Караван") + "</font></td></tr>" //
-			+ "<tr><td height=10></td></tr><tr><td align=center>" + body(player, args.length > 1 ? args[1] : "", "bypass " + COMMAND) + "</td></tr><tr><td height=15></td></tr></table></center></td></tr></table></body></html>", player);
+			+ "<tr><td height=10></td></tr><tr><td align=center>" + body + "</td></tr><tr><td height=15></td></tr></table></center></td></tr></table></body></html>", player);
 		return true;
 	}
 

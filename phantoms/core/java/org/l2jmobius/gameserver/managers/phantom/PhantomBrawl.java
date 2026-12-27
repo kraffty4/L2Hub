@@ -40,7 +40,7 @@ public class PhantomBrawl
 	private static final int WAR_CHANCE = 50;
 
 	/** Пара (меньший objectId, больший) → не драться до. */
-	private final Map<Long, Long> _pairNext = new ConcurrentHashMap<>();
+	private final Map<Long, Long> _pairNext = PhantomCooldowns.track(new ConcurrentHashMap<>());
 
 	protected PhantomBrawl()
 	{

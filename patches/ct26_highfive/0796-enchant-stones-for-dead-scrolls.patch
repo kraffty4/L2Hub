@@ -1,0 +1,266 @@
+L2Hub: вместо кристальных свитков — камни усиления (High Five).
+Кристальные свитки в этой хронике отключены самой игрой: в EnchantItemData.xml они закомментированы «Not used anymore», окно заточки закрывалось. GM-шоп и обмен медалей их продавали. Камни — по цене штатного multisell 644, купленные свитки меняются на благословенные того же грейда (замечание соавтора 2026-12-27).
+
+diff --git a/dist/game/data/multisell/custom/50039931.xml b/dist/game/data/multisell/custom/50039931.xml
+--- a/dist/game/data/multisell/custom/50039931.xml
++++ b/dist/game/data/multisell/custom/50039931.xml
+@@ -20,12 +20,12 @@
+ 		<production id="6576" count="1" />
+ 	</item>
+ 	<item>
+-		<ingredient id="57" count="1800000" />
+-		<production id="957" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="200000" />
+-		<production id="958" count="1" />
++		<ingredient id="57" count="150000" />
++		<production id="12362" count="1" /> <!-- Weapon-Type Enhance Backup Stone (D-Grade) -->
++	</item>
++	<item>
++		<ingredient id="57" count="18000" />
++		<production id="12367" count="1" /> <!-- Armor-Type Enhance Backup Stone (D-Grade) -->
+ 	</item>
+ 	<item>
+ 		<ingredient id="57" count="110000" />
+@@ -44,12 +44,12 @@
+ 		<production id="6574" count="1" />
+ 	</item>
+ 	<item>
+-		<ingredient id="57" count="6000000" />
+-		<production id="953" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="700000" />
+-		<production id="954" count="1" />
++		<ingredient id="57" count="330000" />
++		<production id="12363" count="1" /> <!-- Weapon-Type Enhance Backup Stone (C-Grade) -->
++	</item>
++	<item>
++		<ingredient id="57" count="45000" />
++		<production id="12368" count="1" /> <!-- Armor-Type Enhance Backup Stone (C-Grade) -->
+ 	</item>
+ 	<item>
+ 		<ingredient id="57" count="500000" />
+@@ -68,12 +68,12 @@
+ 		<production id="6572" count="1" />
+ 	</item>
+ 	<item>
+-		<ingredient id="57" count="14000000" />
+-		<production id="949" count="1" />
+-	</item>
+-	<item>
+ 		<ingredient id="57" count="1500000" />
+-		<production id="950" count="1" />
++		<production id="12364" count="1" /> <!-- Weapon-Type Enhance Backup Stone (B-Grade) -->
++	</item>
++	<item>
++		<ingredient id="57" count="240000" />
++		<production id="12369" count="1" /> <!-- Armor-Type Enhance Backup Stone (B-Grade) -->
+ 	</item>
+ 	<item>
+ 		<ingredient id="57" count="1800000" />
+@@ -92,12 +92,12 @@
+ 		<production id="6570" count="1" />
+ 	</item>
+ 	<item>
+-		<ingredient id="57" count="30000000" />
+-		<production id="731" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="3600000" />
+-		<production id="732" count="1" />
++		<ingredient id="57" count="5400000" />
++		<production id="12365" count="1" /> <!-- Weapon-Type Enhance Backup Stone (A-Grade) -->
++	</item>
++	<item>
++		<ingredient id="57" count="720000" />
++		<production id="12370" count="1" /> <!-- Armor-Type Enhance Backup Stone (A-Grade) -->
+ 	</item>
+ 	<item>
+ 		<ingredient id="57" count="5000000" />
+@@ -116,12 +116,12 @@
+ 		<production id="6578" count="1" />
+ 	</item>
+ 	<item>
+-		<ingredient id="57" count="60000000" />
+-		<production id="961" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="9000000" />
+-		<production id="962" count="1" />
++		<ingredient id="57" count="15000000" />
++		<production id="12366" count="1" /> <!-- Weapon-Type Enhance Backup Stone (S-Grade) -->
++	</item>
++	<item>
++		<ingredient id="57" count="1500000" />
++		<production id="12371" count="1" /> <!-- Armor-Type Enhance Backup Stone (S-Grade) -->
+ 	</item>
+ 	<item>
+ 		<ingredient id="57" count="372000" />
+@@ -203,6 +203,47 @@
+ 		<ingredient id="57" count="75000000" />
+ 		<production id="22019" count="1" />
+ 	</item>
++	<!-- L2Hub: кристальные свитки на High Five не точат (EnchantItemData.xml, «Not used anymore»). Купленные раньше меняются на благословенные. -->
++	<item>
++		<ingredient id="957" count="1" /> <!-- Crystal Scroll: Enchant Weapon (D-Grade) -->
++		<production id="6575" count="1" /> <!-- Blessed Scroll: Enchant Weapon (D-Grade) -->
++	</item>
++	<item>
++		<ingredient id="958" count="1" /> <!-- Crystal Scroll: Enchant Armor (D-Grade) -->
++		<production id="6576" count="1" /> <!-- Blessed Scroll: Enchant Armor (D-Grade) -->
++	</item>
++	<item>
++		<ingredient id="953" count="1" /> <!-- Crystal Scroll: Enchant Weapon (C-Grade) -->
++		<production id="6573" count="1" /> <!-- Blessed Scroll: Enchant Weapon (C-Grade) -->
++	</item>
++	<item>
++		<ingredient id="954" count="1" /> <!-- Crystal Scroll: Enchant Armor (C-Grade) -->
++		<production id="6574" count="1" /> <!-- Blessed Scroll: Enchant Armor (C-Grade) -->
++	</item>
++	<item>
++		<ingredient id="949" count="1" /> <!-- Crystal Scroll: Enchant Weapon (B-Grade) -->
++		<production id="6571" count="1" /> <!-- Blessed Scroll: Enchant Weapon (B-Grade) -->
++	</item>
++	<item>
++		<ingredient id="950" count="1" /> <!-- Crystal Scroll: Enchant Armor (B-Grade) -->
++		<production id="6572" count="1" /> <!-- Blessed Scroll: Enchant Armor (B-Grade) -->
++	</item>
++	<item>
++		<ingredient id="731" count="1" /> <!-- Crystal Scroll: Enchant Weapon (A-Grade) -->
++		<production id="6569" count="1" /> <!-- Blessed Scroll: Enchant Weapon (A-Grade) -->
++	</item>
++	<item>
++		<ingredient id="732" count="1" /> <!-- Crystal Scroll: Enchant Armor (A-Grade) -->
++		<production id="6570" count="1" /> <!-- Blessed Scroll: Enchant Armor (A-Grade) -->
++	</item>
++	<item>
++		<ingredient id="961" count="1" /> <!-- Crystal Scroll: Enchant Weapon (S-Grade) -->
++		<production id="6577" count="1" /> <!-- Blessed Scroll: Enchant Weapon (S-Grade) -->
++	</item>
++	<item>
++		<ingredient id="962" count="1" /> <!-- Crystal Scroll: Enchant Armor (S-Grade) -->
++		<production id="6578" count="1" /> <!-- Blessed Scroll: Enchant Armor (S-Grade) -->
++	</item>
+ 	<item>
+ 		<ingredient id="57" count="3750000" />
+ 		<production id="22020" count="1" />
+diff --git a/dist/game/data/multisell/custom/90003000.xml b/dist/game/data/multisell/custom/90003000.xml
+--- a/dist/game/data/multisell/custom/90003000.xml
++++ b/dist/game/data/multisell/custom/90003000.xml
+@@ -128,43 +128,43 @@
+ 		<production id="6577" count="1" /> <!-- Blessed Scroll: Enchant Weapon (S-Grade) -->
+ 	</item>
+ 	<item>
+-		<ingredient id="6393" count="8" /> <!-- Event - Glittering Medal -->
+-		<production id="958" count="1" /> <!-- Crystal Scroll: Enchant Armor (D-Grade) -->
++		<ingredient id="6393" count="1" /> <!-- Event - Glittering Medal -->
++		<production id="12367" count="1" /> <!-- Armor-Type Enhance Backup Stone (D-Grade) -->
+ 	</item>
+ 	<item>
+-		<ingredient id="6393" count="40" /> <!-- Event - Glittering Medal -->
+-		<production id="957" count="1" /> <!-- Crystal Scroll: Enchant Weapon (D-Grade) -->
++		<ingredient id="6393" count="4" /> <!-- Event - Glittering Medal -->
++		<production id="12362" count="1" /> <!-- Weapon-Type Enhance Backup Stone (D-Grade) -->
++	</item>
++	<item>
++		<ingredient id="6393" count="1" /> <!-- Event - Glittering Medal -->
++		<production id="12368" count="1" /> <!-- Armor-Type Enhance Backup Stone (C-Grade) -->
++	</item>
++	<item>
++		<ingredient id="6393" count="5" /> <!-- Event - Glittering Medal -->
++		<production id="12363" count="1" /> <!-- Weapon-Type Enhance Backup Stone (C-Grade) -->
++	</item>
++	<item>
++		<ingredient id="6393" count="4" /> <!-- Event - Glittering Medal -->
++		<production id="12369" count="1" /> <!-- Armor-Type Enhance Backup Stone (B-Grade) -->
+ 	</item>
+ 	<item>
+ 		<ingredient id="6393" count="15" /> <!-- Event - Glittering Medal -->
+-		<production id="954" count="1" /> <!-- Crystal Scroll: Enchant Armor (C-Grade) -->
++		<production id="12364" count="1" /> <!-- Weapon-Type Enhance Backup Stone (B-Grade) -->
+ 	</item>
+ 	<item>
+-		<ingredient id="6393" count="80" /> <!-- Event - Glittering Medal -->
+-		<production id="953" count="1" /> <!-- Crystal Scroll: Enchant Weapon (C-Grade) -->
++		<ingredient id="6393" count="8" /> <!-- Event - Glittering Medal -->
++		<production id="12370" count="1" /> <!-- Armor-Type Enhance Backup Stone (A-Grade) -->
+ 	</item>
+ 	<item>
+-		<ingredient id="6393" count="25" /> <!-- Event - Glittering Medal -->
+-		<production id="950" count="1" /> <!-- Crystal Scroll: Enchant Armor (B-Grade) -->
++		<ingredient id="6393" count="36" /> <!-- Event - Glittering Medal -->
++		<production id="12365" count="1" /> <!-- Weapon-Type Enhance Backup Stone (A-Grade) -->
+ 	</item>
+ 	<item>
+-		<ingredient id="6393" count="140" /> <!-- Event - Glittering Medal -->
+-		<production id="949" count="1" /> <!-- Crystal Scroll: Enchant Weapon (B-Grade) -->
++		<ingredient id="6393" count="10" /> <!-- Event - Glittering Medal -->
++		<production id="12371" count="1" /> <!-- Armor-Type Enhance Backup Stone (S-Grade) -->
+ 	</item>
+ 	<item>
+-		<ingredient id="6393" count="40" /> <!-- Event - Glittering Medal -->
+-		<production id="732" count="1" /> <!-- Crystal Scroll: Enchant Armor (A-Grade) -->
+-	</item>
+-	<item>
+-		<ingredient id="6393" count="200" /> <!-- Event - Glittering Medal -->
+-		<production id="731" count="1" /> <!-- Crystal Scroll: Enchant Weapon (A-Grade) -->
+-	</item>
+-	<item>
+-		<ingredient id="6393" count="60" /> <!-- Event - Glittering Medal -->
+-		<production id="962" count="1" /> <!-- Crystal Scroll: Enchant Armor (S-Grade) -->
+-	</item>
+-	<item>
+-		<ingredient id="6393" count="300" /> <!-- Event - Glittering Medal -->
+-		<production id="961" count="1" /> <!-- Crystal Scroll: Enchant Weapon (S-Grade) -->
++		<ingredient id="6393" count="75" /> <!-- Event - Glittering Medal -->
++		<production id="12366" count="1" /> <!-- Weapon-Type Enhance Backup Stone (S-Grade) -->
+ 	</item>
+ </list>
+diff --git a/dist/game/data/buylists/0009931.xml b/dist/game/data/buylists/0009931.xml
+--- a/dist/game/data/buylists/0009931.xml
++++ b/dist/game/data/buylists/0009931.xml
+@@ -4,32 +4,32 @@
+ 	<item id="956" price="0" /> <!-- Scroll: Enchant Armor (D-Grade) -->
+ 	<item id="6575" price="0" /> <!-- Blessed Scroll: Enchant Weapon (D-Grade) -->
+ 	<item id="6576" price="0" /> <!-- Blessed Scroll: Enchant Armor (D-Grade) -->
+-	<item id="957" price="0" /> <!-- Crystal Scroll: Enchant Weapon (D-Grade) -->
+-	<item id="958" price="0" /> <!-- Crystal Scroll: Enchant Armor (D-Grade) -->
++	<item id="12362" price="0" /> <!-- Weapon-Type Enhance Backup Stone (D-Grade) -->
++	<item id="12367" price="0" /> <!-- Armor-Type Enhance Backup Stone (D-Grade) -->
+ 	<item id="951" price="0" /> <!-- Scroll: Enchant Weapon (C-Grade) -->
+ 	<item id="952" price="0" /> <!-- Scroll: Enchant Armor (C-Grade) -->
+ 	<item id="6573" price="0" /> <!-- Blessed Scroll: Enchant Weapon (C-Grade) -->
+ 	<item id="6574" price="0" /> <!-- Blessed Scroll: Enchant Armor (C-Grade) -->
+-	<item id="953" price="0" /> <!-- Crystal Scroll: Enchant Weapon (C-Grade) -->
+-	<item id="954" price="0" /> <!-- Crystal Scroll: Enchant Armor (C-Grade) -->
++	<item id="12363" price="0" /> <!-- Weapon-Type Enhance Backup Stone (C-Grade) -->
++	<item id="12368" price="0" /> <!-- Armor-Type Enhance Backup Stone (C-Grade) -->
+ 	<item id="947" price="0" /> <!-- Scroll: Enchant Weapon (B-Grade) -->
+ 	<item id="948" price="0" /> <!-- Scroll: Enchant Armor (B-Grade) -->
+ 	<item id="6571" price="0" /> <!-- Blessed Scroll: Enchant Weapon (B-Grade) -->
+ 	<item id="6572" price="0" /> <!-- Blessed Scroll: Enchant Armor (B-Grade) -->
+-	<item id="949" price="0" /> <!-- Crystal Scroll: Enchant Weapon (B-Grade) -->
+-	<item id="950" price="0" /> <!-- Crystal Scroll: Enchant Armor (B-Grade) -->
++	<item id="12364" price="0" /> <!-- Weapon-Type Enhance Backup Stone (B-Grade) -->
++	<item id="12369" price="0" /> <!-- Armor-Type Enhance Backup Stone (B-Grade) -->
+ 	<item id="729" price="0" /> <!-- Scroll: Enchant Weapon (A-Grade) -->
+ 	<item id="730" price="0" /> <!-- Scroll: Enchant Armor (A-Grade) -->
+ 	<item id="6569" price="0" /> <!-- Blessed Scroll: Enchant Weapon (A-Grade) -->
+ 	<item id="6570" price="0" /> <!-- Blessed Scroll: Enchant Armor (A-Grade) -->
+-	<item id="731" price="0" /> <!-- Crystal Scroll: Enchant Weapon (A-Grade) -->
+-	<item id="732" price="0" /> <!-- Crystal Scroll: Enchant Armor (A-Grade) -->
++	<item id="12365" price="0" /> <!-- Weapon-Type Enhance Backup Stone (A-Grade) -->
++	<item id="12370" price="0" /> <!-- Armor-Type Enhance Backup Stone (A-Grade) -->
+ 	<item id="959" price="0" /> <!-- Scroll: Enchant Weapon (S-Grade) -->
+ 	<item id="960" price="0" /> <!-- Scroll: Enchant Armor (S-Grade) -->
+ 	<item id="6577" price="0" /> <!-- Blessed Scroll: Enchant Weapon (S-Grade) -->
+ 	<item id="6578" price="0" /> <!-- Blessed Scroll: Enchant Armor (S-Grade) -->
+-	<item id="961" price="0" /> <!-- Crystal Scroll: Enchant Weapon (S-Grade) -->
+-	<item id="962" price="0" /> <!-- Crystal Scroll: Enchant Armor (S-Grade) -->
++	<item id="12366" price="0" /> <!-- Weapon-Type Enhance Backup Stone (S-Grade) -->
++	<item id="12371" price="0" /> <!-- Armor-Type Enhance Backup Stone (S-Grade) -->
+ 	<item id="22000" price="0" /> <!-- Small fortuna box -->
+ 	<item id="22001" price="0" /> <!-- Middle fortuna box -->
+ 	<item id="22002" price="0" /> <!-- Large fortuna box -->

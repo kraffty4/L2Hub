@@ -35,8 +35,13 @@ final class PhantomTroubleModel
 	static final int PAWNS = 12;
 	/** 2 — без смертей от игроков и отказов из города (раздел 4.217): старый свод начинается заново. */
 	private static final int VERSION = 2;
-	private static final Pattern ROW = Pattern.compile("\\{\"kind\":\"(\\w+)\",\"x\":(-?\\d+),\"y\":(-?\\d+),\"z\":(-?\\d+),\"count\":(\\d+),\"fight\":(\\d+),\"pawns\":\\[([\\d,]*)\\],\"to\":(null|\\[-?\\d+,-?\\d+,-?\\d+\\]),\"spot\":\"((?:[^\"\\\\]|\\\\.)*)\",\"mob\":(\\d+),\"minLevel\":(\\d+),\"maxLevel\":(\\d+),\"first\":(\\d+),\"last\":(\\d+)\\}");
+	private static final Pattern ROW = Pattern.compile("\\{\"kind\":\"(\\w+)\",\"x\":(-?\\d+),\"y\":(-?\\d+),\"z\":(-?\\d+),\"count\":(\\d+),\"fight\":(\\d+),\"pawns\":\\[([\\d,]*)\\],\"to\":(null|\\[-?\\d+,-?\\d+,-?\\d+\\]),\"spot\":\"((?:[^\"\\\\]|\\\\.)*)\",\"mob\":(\\d+),\"minLevel\":(\\d+),\"maxLevel\":(\\d+),\"first\":(\\d+),\"last\":(\\d+)(?:,\"intention\":\"([A-Z_]+)\",\"skillRange\":(-?\\d+),\"targetDistance\":(-?\\d+),\"visible\":(true|false|null))?\\}");
 	private static final Pattern HEAD = Pattern.compile("^\\{\"version\":(\\d+),\"geodata\":\"([^\"]*)\",\"since\":(\\d+),\"dropped\":(\\d+),");
+
+	/** Последнее замирание в клетке. Дистанции -1 и видимость null означают, что измерять было нечего. */
+	record Freeze(String intention, int skillRange, int targetDistance, Boolean visible)
+	{
+	}
 
 	private static final class Place
 	{
@@ -51,6 +56,7 @@ final class PhantomTroubleModel
 		int[] to;
 		String spot = "";
 		int mob;
+		Freeze freeze;
 		int minLevel = Integer.MAX_VALUE;
 		int maxLevel;
 		long first;
@@ -82,6 +88,11 @@ final class PhantomTroubleModel
 
 	void add(Kind kind, int objectId, int level, int x, int y, int z, int[] to, String spot, int mob, boolean fight, long now)
 	{
+		add(kind, objectId, level, x, y, z, to, spot, mob, fight, now, null);
+	}
+
+	void add(Kind kind, int objectId, int level, int x, int y, int z, int[] to, String spot, int mob, boolean fight, long now, Freeze freeze)
+	{
 		final String key = key(kind, x, y, z);
 		Place place = _places.get(key);
 		if (place == null)
@@ -106,7 +117,8 @@ final class PhantomTroubleModel
 		}
 		place.to = to == null ? place.to : to.clone();
 		place.spot = spot == null ? place.spot : spot;
-		place.mob = mob > 0 ? mob : place.mob;
+		place.mob = (mob > 0) || (freeze != null) ? mob : place.mob;
+		place.freeze = freeze;
 		place.minLevel = Math.min(place.minLevel, level);
 		place.maxLevel = Math.max(place.maxLevel, level);
 		place.last = now;
@@ -182,6 +194,11 @@ final class PhantomTroubleModel
 				place.z = z;
 				place.last = Long.parseLong(row.group(14));
 				place.mob = Integer.parseInt(row.group(10));
+				// Прежние файлы версии 2 не содержали снимка намерения. Остальные сведения не теряем.
+				if ((kind == Kind.FROZE) && (row.group(15) != null))
+				{
+					place.freeze = new Freeze(row.group(15), Integer.parseInt(row.group(16)), Integer.parseInt(row.group(17)), "null".equals(row.group(18)) ? null : Boolean.valueOf(row.group(18)));
+				}
 				place.spot = row.group(9).replaceAll("\\\\(.)", "$1");
 				place.to = "null".equals(row.group(8)) ? null : numbers(row.group(8).substring(1, row.group(8).length() - 1));
 				_places.put(key(kind, x, y, z), place);
@@ -222,7 +239,13 @@ final class PhantomTroubleModel
 			}
 			sb.append("],\"to\":").append(place.to == null ? "null" : "[" + place.to[0] + "," + place.to[1] + "," + place.to[2] + "]");
 			sb.append(",\"spot\":\"").append(place.spot.replace("\\", "\\\\").replace("\"", "\\\"")).append("\",\"mob\":").append(place.mob);
-			sb.append(",\"minLevel\":").append(place.minLevel).append(",\"maxLevel\":").append(place.maxLevel).append(",\"first\":").append(place.first).append(",\"last\":").append(place.last).append('}');
+			sb.append(",\"minLevel\":").append(place.minLevel).append(",\"maxLevel\":").append(place.maxLevel).append(",\"first\":").append(place.first).append(",\"last\":").append(place.last);
+			if (place.freeze != null)
+			{
+				sb.append(",\"intention\":\"").append(place.freeze.intention()).append("\",\"skillRange\":").append(place.freeze.skillRange());
+				sb.append(",\"targetDistance\":").append(place.freeze.targetDistance()).append(",\"visible\":").append(place.freeze.visible());
+			}
+			sb.append('}');
 			comma = ",\n";
 		}
 		return sb.append("\n]}\n").toString();

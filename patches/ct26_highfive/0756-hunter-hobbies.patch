@@ -1,0 +1,118 @@
+L2Hub: манор и скачки для пешек. Та же касса, что у игрока.
+
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestBuySeed.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestBuySeed.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestBuySeed.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestBuySeed.java
+@@ -90,6 +90,23 @@
+ 			return;
+ 		}
+ 		
++		trade(player);
++	}
++
++	/** Покупка пешкой у того же управляющего без сетевого пакета. */
++	public static void buySeed(Player player, int castle, int id, long count)
++	{
++		if (count > 0)
++		{
++			final RequestBuySeed request = new RequestBuySeed();
++			request._manorId = castle;
++			request._items = List.of(new ItemHolder(id, count));
++			request.trade(player);
++		}
++	}
++
++	private void trade(Player player)
++	{
+ 		if (_items == null)
+ 		{
+ 			player.sendPacket(ActionFailed.STATIC_PACKET);
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestProcureCropList.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestProcureCropList.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestProcureCropList.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestProcureCropList.java
+@@ -84,6 +84,22 @@
+ 			return;
+ 		}
+ 		
++		trade(player);
++	}
++
++	/** Урожай пешки. Проверка предмета и списание — как для живого. */
++	public static void sellCrop(Player player, int castle, Item crop, long count)
++	{
++		if (count > 0)
++		{
++			final RequestProcureCropList request = new RequestProcureCropList();
++			request._items = List.of(request.new CropHolder(crop.getObjectId(), crop.getId(), count, castle));
++			request.trade(player);
++		}
++	}
++
++	private void trade(Player player)
++	{
+ 		final CastleManorManager manor = CastleManorManager.getInstance();
+ 		if (manor.isUnderMaintenance())
+ 		{
+diff --git a/java/org/l2jmobius/gameserver/managers/CastleManorManager.java b/java/org/l2jmobius/gameserver/managers/CastleManorManager.java
+--- a/java/org/l2jmobius/gameserver/managers/CastleManorManager.java
++++ b/java/org/l2jmobius/gameserver/managers/CastleManorManager.java
+@@ -97,6 +97,10 @@
+ 			// Load seed data from XML and castle manor data from the database.
+ 			load();
+ 			loadDb();
++			org.l2jmobius.gameserver.managers.phantom.PhantomHobbies.manor(
++				org.l2jmobius.gameserver.network.clientpackets.RequestBuySeed::buySeed,
++				org.l2jmobius.gameserver.network.clientpackets.RequestProcureCropList::sellCrop,
++				(x, y) -> org.l2jmobius.gameserver.data.xml.MapRegionData.getInstance().manorAt(x, y));
+ 			
+ 			// Set the initial manor mode based on the current time.
+ 			final Calendar currentTime = Calendar.getInstance();
+@@ -339,7 +343,7 @@
+ 		ThreadPool.schedule(this::changeMode, delay);
+ 	}
+ 	
+-	public void changeMode()
++	public synchronized void changeMode()
+ 	{
+ 		switch (_mode)
+ 		{
+diff --git a/java/org/l2jmobius/gameserver/data/xml/MapRegionData.java b/java/org/l2jmobius/gameserver/data/xml/MapRegionData.java
+--- a/java/org/l2jmobius/gameserver/data/xml/MapRegionData.java
++++ b/java/org/l2jmobius/gameserver/data/xml/MapRegionData.java
+@@ -411,7 +411,12 @@
+ 	 */
+ 	public int getAreaCastle(Creature creature)
+ 	{
+-		final RegionData region = getMapRegion(creature);
++		return manorAt(creature.getX(), creature.getY());
++	}
++
++	public int manorAt(int x, int y)
++	{
++		final RegionData region = getMapRegion(x, y);
+ 		return region == null ? 0 : region.castle;
+ 	}
+ 	
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/instance/RaceManager.java b/java/org/l2jmobius/gameserver/entity/actor/instance/RaceManager.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/instance/RaceManager.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/instance/RaceManager.java
+@@ -160,6 +160,19 @@
+ 				}
+ 				
+ 				int priceId = player.getRaceTicket(1);
++				// У пешки кошелёк и билет меняются одной транзакцией. Банк дорожки ведёт тот же менеджер.
++				if (org.l2jmobius.gameserver.managers.phantom.PhantomHobbies.atRaces(player))
++				{
++					final int lane = player.getRaceTicket(0);
++					player.setRaceTicket(0, 0);
++					player.setRaceTicket(1, 0);
++					final int price = TICKET_PRICES[priceId - 1];
++					if (org.l2jmobius.gameserver.managers.phantom.PhantomHobbies.ticket(player, this, lane, price))
++					{
++						MonsterRaceManager.getInstance().setBetOnLane(lane, price, true);
++					}
++					return;
++				}
+ 				if (!player.reduceAdena(ItemProcessType.FEE, TICKET_PRICES[priceId - 1], this, true))
+ 				{
+ 					return;

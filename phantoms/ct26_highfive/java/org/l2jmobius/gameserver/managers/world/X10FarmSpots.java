@@ -22,6 +22,7 @@ import org.l2jmobius.gameserver.entity.actor.Npc;
 import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.spawns.Spawn;
 import org.l2jmobius.gameserver.geoengine.GeoEngine;
+import org.l2jmobius.gameserver.managers.phantom.PhantomBoardSheet;
 
 /** Каталог фарма x10 и ограниченные дополнительные пачки поверх обычных спавнов. */
 final class X10FarmSpots
@@ -168,6 +169,8 @@ final class X10FarmSpots
 
 	static String html(Player player, String[] args, String prefix, int width)
 	{
+		// Кнопки доски сами пишут «bypass».
+		final String command = prefix.replaceFirst("^bypass ", "");
 		String category = args.length > 1 && args[1].equals("adena") ? "adena" : "recommended";
 		int page = args.length > 2 ? number(args[2]) : 0;
 		String message = "";
@@ -180,29 +183,24 @@ final class X10FarmSpots
 		}
 		final boolean adena = category.equals("adena");
 		final List<Spot> selected = spots.stream().filter(spot -> spot.adena == adena).sorted(java.util.Comparator.comparingInt(spot -> spot.min)).toList();
-		final int pages = Math.max(1, (selected.size() + 3) / 4);
+		final int pages = Math.max(1, (selected.size() + PAGE - 1) / PAGE);
 		page = Math.clamp(page, 0, pages - 1);
-		final StringBuilder out = new StringBuilder(X10Text.tabs(new String[] {text("Увеличенные споты", "Expanded areas"), text("Усиленные · адена x2", "Stronger · adena x2")}, new String[] {prefix + " spots recommended 0", prefix + " spots adena 0"}, width));
-		if (!message.isEmpty()) { out.append("<font color=\"LEVEL\">").append(X10Text.escape(message)).append("</font><br>"); }
-		out.append(adena ? text("Усиленные мобы: HP ×2, атака ×1,5, количество адены ×2 поверх рейта сервера.", "Stronger monsters: HP ×2, attack ×1.5, adena amount ×2 on top of server rates.") : text("Обычный дроп и рейты; больше монстров по площади локации.", "Ordinary loot and rates; more monsters spread across the area.")).append("<br><br><table width=").append(width).append(" cellpadding=4>");
 		final int fee = player.getLevel() > PlayerConfig.MAX_FREE_TELEPORT_LEVEL ? L2HubWorldConfig.WORLD_DAILY_TELEPORT_FEE : 0;
-		for (Spot spot : selected.subList(page * 4, Math.min(selected.size(), page * 4 + 4)))
+		final List<String> rows = new ArrayList<>();
+		for (Spot spot : selected.subList(page * PAGE, Math.min(selected.size(), (page + 1) * PAGE)))
 		{
-			out.append("<tr><td width=").append(width - 145).append(" height=62 valign=top><font color=\"LEVEL\">").append(X10Text.escape(text(spot.ru, spot.en))).append("</font><br1>")
-				.append(text("Уровни ", "Levels ")).append(spot.min).append(spot.max == spot.min ? "" : "–" + spot.max).append(" · ").append(adena ? text("Адена x2", "Adena x2") : text("Больше мобов", "More monsters"));
-			out.append("<br1>").append(text("Доп. мобов: ", "Extra monsters: ")).append(spot.packs.stream().mapToInt(Pack::count).sum())
-				.append(" · ").append(text("ТП: ", "TP: ")).append(fee).append(text(" адены", " adena"));
-			if (spot.maxPlayer < 85) { out.append("<br1>").append(text("Вход до ", "Entry up to ")).append(spot.maxPlayer); }
-			out.append("</td><td width=140 valign=top>");
-			if (spot.active) { out.append(X10Text.button(text("Телепорт", "Teleport") + (fee > 0 ? " · " + fee + " A" : ""), prefix + " spots go " + spot.id + " " + category + " " + page, 130)); }
-			else { out.append(text("Сейчас закрыто", "Currently closed")); }
-			out.append("</td></tr><tr><td height=8></td></tr>");
+			final String about = text("Уровни ", "Levels ") + spot.min + (spot.max == spot.min ? "" : "–" + spot.max) + text(", доп. мобов: ", ", extra monsters: ") + spot.packs.stream().mapToInt(Pack::count).sum() + (spot.maxPlayer < 85 ? text(", вход до ", ", entry up to ") + spot.maxPlayer : "");
+			final String go = spot.active ? PhantomBoardSheet.small(text("Телепорт", "Teleport") + (fee > 0 ? " " + PhantomBoardSheet.money(fee) : ""), command + " spots go " + spot.id + " " + category + " " + page, 120) : "";
+			rows.add(PhantomBoardSheet.deed(PhantomBoardSheet.gold(X10Text.escape(text(spot.ru, spot.en))) + PhantomBoardSheet.under(spot.active ? about : about + text(", сейчас закрыто", ", closed now")), go, 120));
 		}
-		for (int empty = Math.min(selected.size(), page * 4 + 4) - page * 4; empty < 4; empty++) { out.append("<tr><td height=62>&nbsp;</td><td></td></tr><tr><td height=8></td></tr>"); }
-		out.append("</table>").append(X10Text.pager(page, pages, prefix + " spots " + category + " ", width));
-		if (selected.isEmpty()) { out.append(text("Каталог пока недоступен.", "The catalogue is currently unavailable.")); }
-		return out.toString();
+		return PhantomBoardSheet.tabs(new String[] { text("Увеличенные споты", "Expanded areas"), text("Усиленные: адена x2", "Stronger: adena x2") }, new String[] { command + " spots recommended 0", command + " spots adena 0" }, adena ? 1 : 0) //
+			+ (message.isEmpty() ? "" : PhantomBoardSheet.card("", PhantomBoardSheet.gold(X10Text.escape(message)))) //
+			+ PhantomBoardSheet.card("", PhantomBoardSheet.gray(adena ? text("Мобы сильнее: HP ×2, атака ×1,5. Адены падает вдвое больше, чем по рейту сервера.", "Stronger monsters: HP ×2, attack ×1.5. Twice as much adena as the server rate gives.") : text("Обычный дроп и рейты, но мобов по площади больше.", "Ordinary loot and rates, but more monsters across the area."))) //
+			+ PhantomBoardSheet.card("", rows.isEmpty() ? PhantomBoardSheet.gray(text("Каталог пока недоступен.", "The catalogue is currently unavailable.")) : PhantomBoardSheet.list(rows) + PhantomBoardSheet.pager(page, pages, command + " spots " + category + " " + (page - 1), command + " spots " + category + " " + (page + 1)));
 	}
+
+	/** Мест на странице. */
+	private static final int PAGE = 6;
 
 	private static String tip(String role)
 	{

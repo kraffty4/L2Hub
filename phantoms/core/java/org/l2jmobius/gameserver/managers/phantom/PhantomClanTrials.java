@@ -267,6 +267,13 @@ final class PhantomClanTrials
 		return trial == null ? tr("Испытания у тебя нет. Попросись в клан пешек: шепни его главе.") : explain(trial, System.currentTimeMillis());
 	}
 
+	/** @return рассказ об испытании этого игрока; {@code null} — испытания нет */
+	String mine(Player player)
+	{
+		final Trial trial = enabled() ? of(player) : null;
+		return trial == null ? null : explain(trial, System.currentTimeMillis());
+	}
+
 	// ---------- Ход ----------
 
 	/** Раз в 10 с из {@link PhantomHunterClans#control}. */
@@ -297,7 +304,7 @@ final class PhantomClanTrials
 					forget(id);
 				}
 			}
-			else if (entry.getValue().open() && !candidate.isInOfflineMode())
+			else if (entry.getValue().open() && !PhantomManager.ownerAway(candidate))
 			{
 				step(candidate, entry.getValue(), spent, now);
 			}

@@ -148,6 +148,39 @@ def _installer(p: dict) -> tuple[list[Path], set[str]]:
     return game, keep
 
 
+def settle_commands(p: dict, db: str) -> None:
+    """Мир из бэкапа старше последней одноразовой команды из PhantomHunters.ini: без отметок сервер счёл бы её невыполненной и через
+    десять секунд после старта снова сбросил бы пешек, которых только что вернули."""
+    from . import modes
+    if "global_variables" not in _tables(db):
+        return
+    for name in KEEP_VARIABLES:
+        value = modes._read(p, "PhantomHunters.ini", name.removeprefix("L2Hub")) if p.get("server") else None
+        if value and value.isdigit():
+            _sql(f"REPLACE INTO `global_variables` (`var`, `value`) VALUES ('{name}', '{value}')", db)
+
+
+def start_blocker(p: dict) -> str | None:
+    """Вайп или его откат оборвался между файлами и базой: такой мир не поднимаем — он начал бы писать новую летопись и память поверх потерянных."""
+    if p.get("type") != "mobius":
+        return None
+    # guard — запись этой версии. По прежним судить нельзя: оборванный тогда вайп могли давно разобрать и играть дальше,
+    # а откат вернул бы мир к тому дню.
+    last = next((m for m in list_wipes(p) if m.get("guard") and m.get("state") in ("wiping", "undoing")), None)
+    if last is None:
+        return None
+    what = "Вайп мира" if last["state"] == "wiping" else "Откат вайпа"
+    return f"{what} прервался на середине. Верни мир: «Откатить вайп» в окне или python -m l2hub.cli wipe {p['id']} --undo {last['stamp']} --confirm {p['id']}"
+
+
+def release_guards(p: dict) -> None:
+    """Мир целиком заменён новым вайпом или сохранением: прежний обрыв запуску больше не мешает. Откатить тот вайп по-прежнему можно."""
+    for m in list_wipes(p):
+        if m.get("guard") and m.get("state") in ("wiping", "undoing"):
+            m["guard"] = False
+            _write_manifest(wipe_root(p) / m["stamp"], m)
+
+
 def _build_new(p: dict, game: list[Path], suffix: str = NEW) -> str:
     """Чистая база рядом и отметки одноразовых команд. Мир ещё не тронут: ошибка в SQL здесь ничего не ломает."""
     new = _create_side(p, suffix)
@@ -246,7 +279,7 @@ def _write_manifest(folder: Path, manifest: dict) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     tmp = folder / "manifest.json.tmp"
     tmp.write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
-    tmp.replace(folder / "manifest.json")
+    paths.swap_in(tmp, folder / "manifest.json")
 
 
 def list_wipes(p: dict) -> list[dict]:
@@ -350,10 +383,10 @@ def _wipe(p: dict, out) -> dict:
         out("Проверяю бэкап заливкой рядом…")
         _verify_dump(p, backup, before)
         items = _describe(world_files(p))
-        manifest = {"kind": "wipe", "id": p["id"], "database": db, "stamp": stamp, "state": "wiping", "backup": backup, "keep": sorted(keep), "before": before, "fresh": fresh, "files": items, "companions": True}
-        _write_manifest(folder, manifest)
-        if reason := blocker(p):
+        if reason := blocker(p):  # до записи: отказ здесь мир не трогает, и запуску мешать нечему
             raise RuntimeError(reason)
+        manifest = {"kind": "wipe", "id": p["id"], "database": db, "stamp": stamp, "state": "wiping", "backup": backup, "keep": sorted(keep), "before": before, "fresh": fresh, "files": items, "companions": True, "guard": True}
+        _write_manifest(folder, manifest)
         out(f"Подменяю мир: файлов {len(items)}, таблиц {len(fresh)}…")
         moved: list[tuple[Path, Path]] = []
         try:
@@ -376,6 +409,7 @@ def _wipe(p: dict, out) -> dict:
     _drop_side(old)  # всё это есть в проверенном дампе
     manifest.update(state="done", after=after)
     _write_manifest(folder, manifest)
+    release_guards(p)
     backups._log(p, f"вайп мира {stamp}: бэкап {backup}, файлов в {folder.name}: {len(items)}")
     return {"stamp": stamp, "backup": backup, "folder": str(folder), "files": len(items), "rows": sum(after.values())}
 
@@ -401,9 +435,39 @@ def _check_stash(p: dict, manifest: dict) -> None:
             raise RuntimeError(f"Файл вайпа пропал или изменился: {f}")
 
 
+def _half_stashed(p: dict, manifest: dict) -> bool:
+    """Вайп оборвался, пока уносил файлы: часть ещё на старых местах. База подменяется только после последнего файла, значит она прежняя."""
+    folder = wipe_root(p) / manifest["stamp"] / "files"
+    left = [i["path"] for i in manifest.get("files", []) if not (folder / i["path"]).is_file()]
+    return manifest.get("state") == "wiping" and bool(left) and all((paths.HOME / x).is_file() for x in left)
+
+
+def _put_back(p: dict, manifest: dict) -> dict:
+    """Вернуть унесённое. То, что успело появиться на старом месте, не стирается, а ложится рядом с записью вайпа."""
+    root = wipe_root(p) / manifest["stamp"]
+    count = 0
+    for item in manifest["files"]:
+        src, target, aside = root / "files" / item["path"], paths.HOME / item["path"], root / "replaced" / item["path"]
+        if not src.is_file():
+            continue
+        if target.exists():
+            aside.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(target), str(aside))
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(src), str(target))
+        count += 1
+    manifest["state"] = "failed"
+    _write_manifest(root, manifest)
+    backups._log(p, f"вайп {manifest['stamp']} оборвался до подмены базы: возвращено файлов {count}, база не менялась")
+    return {"stamp": manifest["stamp"], "safety": None, "folder": str(root), "tables": 0, "rows": 0, "files": count}
+
+
 def undo_plan(p: dict, stamp: str | None) -> list[str]:
     check(p)
     m = _find(p, stamp)
+    if _half_stashed(p, m):
+        return [f"Вайп {m['stamp']} ({p['id']}) оборвался до подмены базы: она прежняя. Это предпросмотр: мир не менялся.", "", blocker(p) or "Сервер выключен, откатывать можно.", "",
+                "Вернутся файлы, которые вайп успел унести. База не тронется.", "", f"Выполнить: python -m l2hub.cli wipe {p['id']} --undo {m['stamp']} --confirm {p['id']}"]
     _check_stash(p, m)
     return [f"Откат вайпа {m['stamp']} ({p['id']}, состояние {m['state']}). Это предпросмотр: мир не менялся.", "", blocker(p) or "Сервер выключен, откатывать можно.", "",
             f"База вернётся к {m['backup']}: таблиц {len(m['before'])}, строк {sum(m['before'].values())}.",
@@ -421,6 +485,9 @@ def undo(p: dict, stamp: str | None, confirm: str | None, out=print) -> dict:
     if reason := blocker(p):
         raise RuntimeError(reason)
     manifest = _find(p, stamp)
+    if _half_stashed(p, manifest):
+        out("Вайп оборвался до подмены базы: возвращаю унесённые файлы…")
+        return _put_back(p, manifest)
     _check_stash(p, manifest)
     result: dict = {}
     backups._with_mariadb(lambda: result.update(_undo(p, manifest, out)))
@@ -451,6 +518,9 @@ def _undo(p: dict, manifest: dict, out) -> dict:
             raise RuntimeError(reason)
         out("Возвращаю мир…")
         moved: list[tuple[Path, Path]] = []
+        was = manifest["state"]
+        manifest.update(state="undoing", guard=True)  # обрыв до конца сверки: старт откажет (start_blocker), а этот же откат можно повторить
+        _write_manifest(wipe_root(p) / stamp, manifest)
         try:
             _stash(current, folder, moved)
             _create_side(p, OLD)
@@ -458,6 +528,8 @@ def _undo(p: dict, manifest: dict, out) -> dict:
         except Exception:
             _unstash(moved)
             _drop_empty(old)
+            manifest["state"] = was
+            _write_manifest(wipe_root(p) / stamp, manifest)
             raise
     finally:
         _drop_side(new)
@@ -473,6 +545,9 @@ def _undo(p: dict, manifest: dict, out) -> dict:
         wrong = sorted(t for t in set(after) | set(manifest["before"]) if after.get(t) != manifest["before"].get(t))
         raise RuntimeError(f"Сверка после отката не сошлась по таблицам {', '.join(wrong[:10])}. Новый мир — в {safety}.")
     _drop_side(old)  # новый мир есть в проверенном дампе before-restore
+    settle_commands(p, db)
+    manifest["state"] = "done"
+    _write_manifest(wipe_root(p) / stamp, manifest)
     backups._log(p, f"откат вайпа {stamp}: база {manifest['backup']}; новый мир — {safety}, файлы — {folder.name}")
     return {"stamp": stamp, "safety": safety, "folder": str(folder), "tables": len(after), "rows": sum(after.values()), "files": len(manifest["files"])}
 
@@ -486,6 +561,9 @@ def command(p: dict, confirm: str | None, undo_stamp: str | None) -> int:
             print("\n".join(undo_plan(p, undo_stamp)))
         elif undo_stamp is not None:
             r = undo(p, undo_stamp, confirm)
+            if r["safety"] is None:
+                print(f"Вайп {r['stamp']} оборвался до подмены базы: она прежняя, возвращено файлов {r['files']}.")
+                return 0
             print(f"Откат готов: мир как перед вайпом {r['stamp']}, таблиц {r['tables']}, строк {r['rows']} (сошлось с записью вайпа), файлов {r['files']}.")
             print(f"Новый мир сохранён: база — {r['safety']}, файлы — {r['folder']}")
         elif confirm is None:

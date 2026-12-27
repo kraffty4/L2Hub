@@ -1,0 +1,13 @@
+--- a/dist/game/data/scripts/handlers/skill/effects/GetAgro.java
++++ b/dist/game/data/scripts/handlers/skill/effects/GetAgro.java
+@@ -59,8 +59,8 @@
+ 	{
+ 		if ((effected != null) && effected.isAttackable())
+ 		{
+-			// Приманка должна удерживать внимание монстра и после следующего пересчёта ИИ.
+-			if (skill.getId() == 87825)
++			// Успешная провокация должна сменить цель и после следующего пересчёта ИИ.
++			if ((skill.getId() == 87825) || (skill.getId() == 28) || (skill.getId() == 45244))
+ 			{
+ 				final Attackable monster = effected.asAttackable();
+ 				final Creature hated = monster.getMostHated();

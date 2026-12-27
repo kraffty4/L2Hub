@@ -134,7 +134,7 @@ public final class PhantomDuel
 	private final Map<Integer, Bout> _bouts = new ConcurrentHashMap<>();
 	private final Map<Integer, Long> _lastNote = new ConcurrentHashMap<>();
 	/** Пара охотников ({@link #pair}) — когда снова можно вызвать. */
-	private final Map<Long, Long> _pairUntil = new ConcurrentHashMap<>();
+	private final Map<Long, Long> _pairUntil = PhantomCooldowns.track(new ConcurrentHashMap<>());
 	private long _lastControl;
 
 	private PhantomDuel()

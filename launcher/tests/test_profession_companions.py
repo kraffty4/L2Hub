@@ -65,19 +65,19 @@ class PersonalCompanions{static boolean owned(Player p){return p.owned;}}
 class GeoEngine{static GeoEngine getInstance(){return new GeoEngine();}boolean canSeeTarget(Player a,Player b){return true;}}
 class PhantomCompanionManager{static boolean far;static PhantomCompanionManager getInstance(){return new PhantomCompanionManager();}boolean leftBehind(Player p){return far;}}
 class PhantomPartyBuffs{static void supply(Player p){}static void order(Player p,long until){}static boolean act(Player p,long now){return false;}}
-class PhantomCompat{static boolean essence=true;static boolean usesManualCompanionBuffsInPeace(){return essence;}static int professionSkillId(Player p,int id){return id;}static Buffs.BuffTarget professionBuffTarget(Player p,Skill s){return Buffs.BuffTarget.ALLY;}
+class PhantomCompat{static boolean essence=true;static boolean isAccountCompanion(Player p){return false;}static boolean usesManualCompanionBuffsInPeace(){return essence;}static int professionSkillId(Player p,int id){return id;}static Buffs.BuffTarget professionBuffTarget(Player p,Skill s){return Buffs.BuffTarget.ALLY;}
 static List<Player> professionAreaRecipients(Player p,Skill s){return p.party.m;}static boolean professionBuffFits(Player p,Skill s){return true;}static boolean watchProfessionCasts(Player p,Consumer<Skill> f){if(p.watch==null)p.watch=f;return true;}}
 public class Buffs{enum BuffTarget{NONE,SELF,AREA,ALLY}static long now=1000000;static int casts,given;static boolean profession=true;
 static final int REBUFF_SECONDS=60;static final long BUFF_SETTLE=8000,BUFF_GIVE_UP=600000,REFRESH_TIME=60000;static final Set<Integer> PROFESSION_BUFF_PRIORITY=Set.of();
 static class State{volatile long refreshUntil;final Map<Long,long[]> buffAttempts=new HashMap<>();final Set<Long> refreshed=new HashSet<>();volatile BuffCast buffCast;}
 static final Map<Integer,State> ST=new HashMap<>();static State state(Player p){return ST.computeIfAbsent(p.id,i->new State());}static final PhantomTemplate T=new PhantomTemplate("prophet");
-static PhantomTemplate professionTemplate(Player p){return profession&&p.bot?T:null;}static boolean canBuff(Player p){return true;}static boolean fights(Player p,PhantomTemplate t){return false;}static boolean calmBuffer(Player p,long n){return false;}static boolean bardPartyAura(Player p,PhantomTemplate t,long n){return false;}
+static PhantomTemplate professionTemplate(Player p){return profession&&p.bot?T:null;}static boolean canBuff(Player p){return true;}static boolean fights(Player p,PhantomTemplate t){return false;}static boolean calmBuffer(Player p,long n){return false;}static boolean bardPartyAura(Player p,PhantomTemplate t,long n){return false;}static boolean bardPartyAura(Player p,long n,Set<Integer> only){return false;}
 static boolean raise(State s,Player p,List<Player> m,long n){return false;}static boolean giveBuffs(State s,Player p,List<Player> m,long n){given++;return true;}
 static Skill usable(Player p,int id){return p.reuse.getOrDefault(id,0L)>now?null:p.skills.stream().filter(s->s.id==id).findFirst().orElse(null);}static boolean hasBuff(Player p,Skill s){return p.e.getBuffInfoBySkillId(s.id)!=null;}
 static boolean cast(State s,Player p,Skill k,Player t,long n){p.casting=k;p.castOn=t;p.castEnd=n+1000;p.reuse.put(k.id,n+k.reuse);casts++;return true;}
 """ + cut(SUPPORT, "private record BuffCast(", "\n\t}") + "".join(method(SUPPORT, s).replace("System.currentTimeMillis()", "now") for s in (
     "static String orderBuff(", "static boolean canAutoBuff(", "static boolean mayBuff(", "private static boolean buff(", "private static boolean auraFades(", "private static void buffStarted(", "private static void settleBuff(",
-    "static boolean routineBuffs(", "private static boolean applyRoutineBuff(")) + """
+    "static boolean routineBuffs(", "private static boolean routineBuffs(Player phantom, long now, Set<Integer> selected)", "static boolean accountBuffs(", "private static boolean applyRoutineBuff(")) + """
 static Player[] world(boolean peace,int buffs){ST.clear();casts=0;Party q=new Party();Player l=new Player(1),b=new Player(2);b.bot=true;for(Player p:new Player[]{l,b}){p.party=q;p.peace=peace;q.m.add(p);}for(int i=0;i<buffs;i++)b.skills.add(new Skill(100+i));return new Player[]{l,b};}
 static void tick(Player b,int seconds){for(int i=0;i<seconds;i++){now+=1000;b.step();routineBuffs(b,T,now);}}
 public static void main(String[] a){
@@ -91,6 +91,7 @@ w=world(false,1);w[1].skills.get(0).lands=false;w[1].party.m.remove(w[0]);tick(w
 Skill song=new Skill(1),aura=new Skill(2);aura.time=8;assert auraFades(null,true)&&!auraFades(new BuffInfo(aura,now),false):"восьмисекундную заранее не обновляет";assert !auraFades(new BuffInfo(song,now),false)&&auraFades(new BuffInfo(song,now-1150000),false)&&!auraFades(new BuffInfo(song,now-1150000),true);
 // Обычный баффер: на Essence в мирной зоне — только по приказу, на остальных хрониках — сам.
 profession=false;for(boolean essence:new boolean[]{true,false}){PhantomCompat.essence=essence;w=world(true,1);given=0;assert buff(state(w[1]),w[1],w[1].party.m,now)==!essence&&given==(essence?0:1);orderBuff(w[1]);assert buff(state(w[1]),w[1],w[1].party.m,now)&&given==(essence?1:2);w[1].peace=false;state(w[1]).refreshUntil=0;assert buff(state(w[1]),w[1],w[1].party.m,now);}
+profession=true;w=world(false,3);assert !accountBuffs(w[1],Set.of(),now);for(int i=0;i<20;i++){now+=1000;w[1].step();accountBuffs(w[1],Set.of(101),now);}assert w[0].e.on.keySet().equals(Set.of(101)):"только выбранный владельцем "+w[0].e.on.keySet();profession=false;
 PhantomCompat.essence=true;w=world(true,1);w[1].owned=false;assert canAutoBuff(w[1]):"охотника это не касается";}}
 """
 

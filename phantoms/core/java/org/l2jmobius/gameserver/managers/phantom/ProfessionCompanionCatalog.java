@@ -95,6 +95,14 @@ final class ProfessionCompanionCatalog
 		return PhantomData.getInstance().getTemplates().stream().filter(ProfessionCompanionCatalog::blueprint).toList();
 	}
 
+	/** Роль реального персонажа, включая новые профессии Essence, берётся из того же каталога. */
+	static PhantomTemplate.Role accountRole(Player player)
+	{
+		final var roles = catalog().stream().filter(template -> template.getClassId(player.getLevel()) == player.getPlayerClass().getId())
+			.map(PhantomTemplate::getRole).distinct().toList();
+		return roles.size() == 1 ? roles.get(0) : PhantomTemplate.Role.valueOf(PhantomPartyRoles.role(player.getPlayerClass().name()));
+	}
+
 	static String label(PhantomTemplate template)
 	{
 		final PhantomTemplate.Profession profile = template.getProfession();

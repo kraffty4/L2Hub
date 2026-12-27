@@ -248,6 +248,21 @@ def _ini_keys(lines: list[str]) -> dict[str, tuple[int, int, str]]:
     return out
 
 
+def new_with(cur: bytes, new: bytes, values: dict[str, str]) -> tuple[bytes, list[str]]:
+    """Файл сборки, где ключам, которых в сервере ещё нет, поставлены values (значения действующего режима)."""
+    def bare(data: bytes) -> list[str]:
+        return data.removeprefix(BOM).decode("utf-8", errors="surrogateescape").splitlines()
+
+    have, lines, done = _ini_keys(bare(cur)), new.decode("utf-8", errors="surrogateescape").splitlines(keepends=True), []
+    for key, (first, last, value) in _ini_keys(bare(new)).items():
+        if key in values and key not in have and first == last and value.lower() != values[key].lower():
+            line = lines[first]
+            body = line.rstrip("\r\n")
+            lines[first] = KEY_LINE_RE.match(body.removeprefix("\ufeff")).group(1) + values[key] + line[len(body):]
+            done.append(key)
+    return "".join(lines).encode("utf-8", errors="surrogateescape"), done
+
+
 def merge_ini(cur: bytes, new: bytes, base: bytes | None) -> tuple[bytes, dict]:
     """Слить .ini новой сборки в .ini сервера, где его правили (окно, выключатели, руками). base — что выложила прошлая
     сборка (None — неизвестно). Ключа нет в сервере — дописывается с комментарием над ним из сборки, после соседнего

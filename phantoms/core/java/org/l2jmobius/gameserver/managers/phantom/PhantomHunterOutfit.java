@@ -809,6 +809,7 @@ final class PhantomHunterOutfit
 		}
 
 		PhantomClanStock.settle(player, template, done);
+		unsold.keySet().removeIf(id -> player.getInventory().getItemByObjectId(id) == null);
 		final long sold = walked ? 0 : sellJunk(player, unsold);
 		if (sold > 0)
 		{
@@ -1990,9 +1991,9 @@ final class PhantomHunterOutfit
 				player.getInventory().unEquipItemInSlot(slot);
 			}
 			player.getInventory().equipItem(added);
-			if (!kitOnly && (current != null) && !current.isEquipped())
+			if (!kitOnly)
 			{
-				sell(player, current);
+				retire(player, current);
 			}
 			bought.add(item.getName());
 		}
@@ -2217,7 +2218,7 @@ final class PhantomHunterOutfit
 
 				// Запас на расходники того грейда, под который покупается (новое оружие меняет грейд сосов).
 				final int g = Math.min(7, grade(gear.rhand));
-				final long ammoReserve = (slot == Inventory.PAPERDOLL_RHAND ? isRanged(gear.rhand) : ammoId(player) > 0) ? price(ARROWS[g]) * AMMO_RESERVE : 0;
+				final long ammoReserve = slot == Inventory.PAPERDOLL_RHAND ? ammoReserve(item, g) : ammoReserve(player);
 				final long reserve = (price(shotId(caster(player, gear), g)) * SHOT_RESERVE) + ammoReserve + travelReserve(player) + professionReserve;
 				if (!gift && ((player.getAdena() - reserve) < HunterShopPrices.buyPrice(item)))
 				{
@@ -2271,7 +2272,7 @@ final class PhantomHunterOutfit
 		if ((!stopped || (kit != null)) && !grades.isEmpty())
 		{
 			final int g = Math.min(7, grade(grades.get(0).rhand));
-			final long reserve = (price(shotId(caster(player, grades.get(0)), g)) * SHOT_RESERVE) + (ammoId(player) > 0 ? price(ARROWS[g]) * AMMO_RESERVE : 0) + travelReserve(player) + professionReserve;
+			final long reserve = (price(shotId(caster(player, grades.get(0)), g)) * SHOT_RESERVE) + ammoReserve(player) + travelReserve(player) + professionReserve;
 			final List<String> jewels = buyJewels(player, g, reserve, kit != null, kitOnly);
 			bought.addAll(jewels);
 			kitGiven |= (kit != null) && !jewels.isEmpty();
@@ -2403,8 +2404,7 @@ final class PhantomHunterOutfit
 				continue;
 			}
 
-			final int g = Math.min(7, grade);
-			final long reserve = (price(shotId(caster(player, item), g)) * SHOT_RESERVE) + (ranged ? price(ARROWS[g]) * AMMO_RESERVE : 0) + teleport;
+			final long reserve = weaponSupplies(player, item) + teleport;
 			if ((player.getAdena() - reserve) < entry.getValue())
 			{
 				continue;
@@ -2622,9 +2622,14 @@ final class PhantomHunterOutfit
 	static long weaponSupplies(Player player, ItemTemplate weapon)
 	{
 		final int grade = Math.min(7, weapon.getCrystalType().getLevel());
-		final WeaponType type = (WeaponType) weapon.getItemType();
+		return (price(shotId(caster(player, weapon), grade)) * SHOT_RESERVE) + ammoReserve(weapon, grade);
+	}
+
+	private static long ammoReserve(ItemTemplate weapon, int grade)
+	{
+		final Object type = weapon.getItemType();
 		final int ammo = type == WeaponType.BOW ? ARROWS[grade] : PhantomCompat.isCrossbow(type) ? BOLTS[grade] : 0;
-		return (price(shotId(caster(player, weapon), grade)) * SHOT_RESERVE) + (ammo > 0 ? price(ammo) * AMMO_RESERVE : 0);
+		return ammo > 0 ? price(ammo) * AMMO_RESERVE : 0;
 	}
 
 	static long ammoReserve(Player player)
@@ -2695,6 +2700,7 @@ final class PhantomHunterOutfit
 		final List<PhantomTemplate.Gear> grades = allowedGrades(player, template);
 		final String kit = kitFor(player, grades); // вещи из стартового набора — даром, на них не копит
 		long adena = player.getAdena();
+		long wornAmmo = ammoReserve(player);
 		final int promised = PhantomCraftChain.promised(player);
 		for (int slot : SLOTS)
 		{
@@ -2724,14 +2730,15 @@ final class PhantomHunterOutfit
 				{
 					break;
 				}
+				final int g = Math.min(7, grade(gear.rhand));
+				final long ammoReserve = slot == Inventory.PAPERDOLL_RHAND ? ammoReserve(item, g) : wornAmmo;
 				if ((kit != null) && (gear == grades.get(0)))
 				{
+					wornAmmo = ammoReserve;
 					bought = true;
 					break;
 				}
 
-				final int g = Math.min(7, grade(gear.rhand));
-				final long ammoReserve = (slot == Inventory.PAPERDOLL_RHAND ? isRanged(gear.rhand) : ammoId(player) > 0) ? price(ARROWS[g]) * AMMO_RESERVE : 0;
 				final long reserve = (price(shotId(caster(player, gear), g)) * SHOT_RESERVE) + ammoReserve + travelReserve(player) + professionReserve;
 				if ((adena - reserve) >= HunterShopPrices.buyPrice(item))
 				{
@@ -2740,6 +2747,8 @@ final class PhantomHunterOutfit
 						affordable.add(new Want(itemId, HunterShopPrices.buyPrice(item), 0));
 					}
 					adena -= HunterShopPrices.buyPrice(item);
+					// Для следующих слотов считаем боеприпасы к уже выбранному оружию.
+					wornAmmo = ammoReserve;
 					bought = true;
 					break;
 				}
@@ -3004,15 +3013,16 @@ final class PhantomHunterOutfit
 		long total = 0;
 		for (int i = goods.size() - 1; (i >= player.getPrivateSellStoreLimit()) && (player.getInventory().getSize() >= (bagLimit(player) * BAG_ROOMY)); i--)
 		{
-			if (reserved.contains(goods.get(i).getId()))
+			final Item item = goods.get(i);
+			if (reserved.contains(item.getId()) || PhantomHunterLoot.keep(item) || isUpgrade(player, item))
 			{
 				continue;
 			}
-			final long paid = sell(player, goods.get(i));
+			final long paid = sell(player, item);
 			if ((paid > 0) || (COUNTER.get() == null))
 			{
 				total += paid;
-				unsold.remove(goods.get(i).getObjectId());
+				unsold.remove(item.getObjectId());
 			}
 		}
 		return total;

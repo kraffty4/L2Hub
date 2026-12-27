@@ -17,6 +17,7 @@ import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import org.l2jmobius.commons.threads.ThreadPool;
 import org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig;
 import org.l2jmobius.gameserver.data.sql.ClanTable;
 import org.l2jmobius.gameserver.data.sql.CrestTable;
@@ -48,24 +49,69 @@ public final class PhantomClanCrests
 	{
 	}
 
-	private final List<Asset> _pool = load();
-	private final Set<String> _retired = loadRetired();
-	private final List<Asset> _allyPool = alliancePool(_pool, _retired);
+	// Пустой список означает, что каталог уже проверен. До публикации всех трёх наборов _pool равен null.
+	private List<Asset> _pool;
+	private Set<String> _retired;
+	private List<Asset> _allyPool;
+	private boolean _loading;
 	private long _nextCheck;
 	private boolean _exhausted;
 	private boolean _allyExhausted;
 
 	private PhantomClanCrests()
 	{
-		LOGGER.info(getClass().getSimpleName() + ": loaded " + _pool.size() + " unique crests, " + _retired.size() + " retired, " + _allyPool.size() + " alliance crests.");
+	}
+
+	private void loadPool()
+	{
+		final List<Asset> pool = load();
+		final Set<String> retired = loadRetired();
+		final List<Asset> allies = alliancePool(pool, retired);
+		LOGGER.info(getClass().getSimpleName() + ": loaded " + pool.size() + " unique crests, " + retired.size() + " retired, " + allies.size() + " alliance crests.");
+		synchronized (this)
+		{
+			_pool = pool;
+			_retired = retired;
+			_allyPool = allies;
+		}
+	}
+
+	/** Из тика только ставим чтение в очередь. Кланы и БД остаются на потоке выдачи. */
+	synchronized boolean ready()
+	{
+		if (_pool != null)
+		{
+			return true;
+		}
+		if (!_loading)
+		{
+			_loading = true;
+			ThreadPool.execute(() ->
+			{
+				try
+				{
+					loadPool();
+				}
+				finally
+				{
+					synchronized (this)
+					{
+						_loading = false;
+					}
+				}
+			});
+		}
+		return false;
 	}
 
 	// До восстановления фантомов меняем только ранее выданные рисунки. У каждой замены свой номер для кэша клиента.
 	static void refreshOnStartup()
 	{
-		if (PhantomHuntersConfig.HUNTER_CLAN_CRESTS && PhantomHuntersConfig.HUNTER_CLANS)
+		if (PhantomHuntersConfig.HUNTER_CLAN_CRESTS && PhantomHuntersConfig.HUNTER_CLANS
+			&& ClanTable.getInstance().getClans().stream().anyMatch(c -> (c.getCrestId() != 0) || (c.getAllyCrestId() != 0)))
 		{
 			final PhantomClanCrests crests = getInstance();
+			crests.loadPool();
 			if (!crests._pool.isEmpty() && !crests._retired.isEmpty())
 			{
 				crests.give(true);
@@ -76,7 +122,7 @@ public final class PhantomClanCrests
 
 	synchronized void control(long now)
 	{
-		if (!PhantomHuntersConfig.HUNTER_CLAN_CRESTS || !PhantomHuntersConfig.HUNTER_CLANS || (now < _nextCheck))
+		if (!PhantomHuntersConfig.HUNTER_CLAN_CRESTS || !PhantomHuntersConfig.HUNTER_CLANS || (now < _nextCheck) || !ready())
 		{
 			return;
 		}

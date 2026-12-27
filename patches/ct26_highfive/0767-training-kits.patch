@@ -1,0 +1,437 @@
+diff --git a/dist/game/data/scripts/custom/L2HubBoardTest/L2HubBoardTest.java b/dist/game/data/scripts/custom/L2HubBoardTest/L2HubBoardTest.java
+--- a/dist/game/data/scripts/custom/L2HubBoardTest/L2HubBoardTest.java
++++ b/dist/game/data/scripts/custom/L2HubBoardTest/L2HubBoardTest.java
+@@ -48,6 +48,7 @@
+ import org.l2jmobius.gameserver.handler.CommunityBoardHandler;
+ import org.l2jmobius.gameserver.handler.IItemHandler;
+ import org.l2jmobius.gameserver.handler.ItemHandler;
++import org.l2jmobius.gameserver.managers.world.StarterKitItems;
+ import org.l2jmobius.gameserver.mechanics.events.Containers;
+ import org.l2jmobius.gameserver.mechanics.events.EventType;
+ import org.l2jmobius.gameserver.managers.RaidBossSpawnManager;
+@@ -826,7 +827,7 @@
+ 		{
+ 			startCheck("mage", mage, !AutoPlayConfig.ENABLE_AUTO_SKILL);
+ 			final List<int[]> robe = L2HubKits.goods(mage, 0, "robe");
+-			check("kits: ng robe in two pieces", robe.stream().anyMatch(good -> good[0] == 1102) && robe.stream().anyMatch(good -> good[0] == 1105) && robe.stream().noneMatch(good -> good[0] == 431));
++			check("kits: ng robe in two pieces", robe.stream().anyMatch(good -> StarterKitItems.original(good[0]) == 1102) && robe.stream().anyMatch(good -> StarterKitItems.original(good[0]) == 1105) && robe.stream().noneMatch(good -> StarterKitItems.original(good[0]) == 431));
+ 		}
+ 	}
+ 
+@@ -998,7 +999,7 @@
+ 			final List<int[]> goods = L2HubKits.goods(player, grade, armor);
+ 			for (int[] good : goods)
+ 			{
+-				if (ItemData.getInstance().getTemplate(good[0]) == null)
++				if ((StarterKitItems.original(good[0]) == good[0]) || (ItemData.getInstance().getTemplate(good[0]) == null))
+ 				{
+ 					check(who + "no item " + good[0], false);
+ 				}
+@@ -1039,7 +1040,7 @@
+ 		{
+ 			right &= L2HubKits.goods(player, grade, armor).stream().anyMatch(good -> good[1] == 1000);
+ 			final int want = shots[grade];
+-			right &= L2HubKits.goods(player, grade, armor).stream().anyMatch(good -> (good[0] == want) && (good[1] == 1000));
++			right &= L2HubKits.goods(player, grade, armor).stream().anyMatch(good -> (StarterKitItems.original(good[0]) == want) && (good[1] == 1000));
+ 		}
+ 		check(who + "shots by class", right);
+ 		final String kind = L2HubKits.kind(player);
+@@ -1052,8 +1053,8 @@
+ 			final int wantAmmo = ammo != null ? ammo[grade] : 0;
+ 			final int wantShield = shields[grade];
+ 			gear &= goods.stream().filter(good -> good[1] == 1000).count() == (ammo != null ? 2 : 1);
+-			gear &= (ammo == null) || goods.stream().anyMatch(good -> (good[0] == wantAmmo) && (good[1] == 1000));
+-			gear &= goods.stream().anyMatch(good -> good[0] == wantShield) == (kind.equals("SWORD") || kind.equals("BLUNT"));
++			gear &= (ammo == null) || goods.stream().anyMatch(good -> (StarterKitItems.original(good[0]) == wantAmmo) && (good[1] == 1000));
++			gear &= goods.stream().anyMatch(good -> StarterKitItems.original(good[0]) == wantShield) == (kind.equals("SWORD") || kind.equals("BLUNT"));
+ 		}
+ 		check(who + "ammo and shield by weapon", gear);
+ 		final String after = L2HubKits.content(player, new String[]
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
+@@ -165,7 +165,8 @@
+ 		java.util.Map.entry("<br><font color=\"808080\">Наборы выключены в настройках сервера (L2HubTown.ini, TownStarterKits).</font>", "<br><font color=\"808080\">Starter kits are turned off in the server settings (L2HubTown.ini, TownStarterKits).</font>"),
+ 		java.util.Map.entry("В инвентаре Item Set Box, твой стартовый набор: открой двойным кликом.", "An Item Set Box with your starter kit is in your inventory: double-click to open."),
+ 		java.util.Map.entry("Набор выдан, он в инвентаре.", "Kit given, it is in your inventory."),
+-		java.util.Map.entry("Бесплатно, один раз на персонажа на каждый грейд. Внутри оружие по классу, броня на выбор, бижутерия и 1000 сосок.", "Free, once per character for each grade. Inside: a weapon for your class, armor of your choice, jewelry and 1000 shots."),
++		java.util.Map.entry("Один набор на грейд. Учебные вещи нельзя продать, передать, заточить или разбить на кристаллы.", "One kit per grade. Training items cannot be sold, traded, enchanted or crystallized."),
++		java.util.Map.entry("Учебный набор недоступен. Попробуй позже.", "Training kit unavailable. Please try again later."),
+ 		java.util.Map.entry("Без грейда", "No grade"),
+ 		java.util.Map.entry("D-грейд", "D grade"),
+ 		java.util.Map.entry("C-грейд", "C grade"),
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubKits.java b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubKits.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubKits.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubKits.java
+@@ -12,6 +12,7 @@
+ import org.l2jmobius.gameserver.entity.item.instance.Item;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomManager;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomBoardRows;
++import org.l2jmobius.gameserver.managers.world.StarterKitItems;
+ import org.l2jmobius.gameserver.mechanics.variables.PlayerVariables;
+ 
+ /**
+@@ -160,7 +161,7 @@
+ 			return tabbed(player, kind);
+ 		}
+ 		final StringBuilder sb = new StringBuilder(4096);
+-		sb.append("<table width=520><tr><td width=520><font color=\"B09878\">").append(L2HubBoard.tr("Бесплатно, один раз на персонажа на каждый грейд. Внутри оружие по классу, броня на выбор, бижутерия и 1000 сосок.")).append("</font></td></tr></table><br>");
++		sb.append("<table width=520><tr><td width=520><font color=\"B09878\">").append(L2HubBoard.tr("Один набор на грейд. Учебные вещи нельзя продать, передать, заточить или разбить на кристаллы.")).append("</font></td></tr></table><br>");
+ 		sb.append("<img src=\"L2UI.SquareGray\" width=520 height=1>");
+ 		for (int grade = 0; grade < GRADES.length; grade++)
+ 		{
+@@ -204,7 +205,7 @@
+ 			}
+ 			kits.add(new PhantomBoardRows.Kit(L2HubBoard.tr(GRADE_TITLES[grade]), grade == 0 ? L2HubBoard.tr("с любого уровня") : L2HubBoard.tr("с ") + MIN_LEVEL[grade] + L2HubBoard.tr("-го уровня"), name(WEAPONS.get(kind)[grade]), name(shots(player, grade)) + " x" + SHOTS_COUNT, taken(player, grade) ? L2HubBoard.tr("Уже получен") : player.getLevel() < MIN_LEVEL[grade] ? L2HubBoard.tr("Рано") : "", acts));
+ 		}
+-		return PhantomBoardRows.about(L2HubBoard.tr("Бесплатно, один раз на персонажа на каждый грейд. Внутри оружие по классу, броня на выбор, бижутерия и 1000 сосок.")) + PhantomBoardRows.kits(kits);
++		return PhantomBoardRows.about(L2HubBoard.tr("Один набор на грейд. Учебные вещи нельзя продать, передать, заточить или разбить на кристаллы.")) + PhantomBoardRows.kits(kits);
+ 	}
+ 
+ 	/**
+@@ -234,6 +235,10 @@
+ 		for (int[] good : goods)
+ 		{
+ 			final ItemTemplate template = ItemData.getInstance().getTemplate(good[0]);
++			if ((template == null) || (template.getDisplayId() != StarterKitItems.original(good[0])) || template.isSellable() || template.isTradeable() || template.isDropable() || template.isCrystallizable() || template.isEnchantable())
++			{
++				return L2HubBoard.tr("Учебный набор недоступен. Попробуй позже.");
++			}
+ 			weight += (long) template.getWeight() * good[1];
+ 		}
+ 		if (!player.getInventory().validateCapacity(goods.size()) || !player.getInventory().validateWeight(weight))
+@@ -386,6 +391,11 @@
+ 		else if (kind.equals("CROSSBOW"))
+ 		{
+ 			out.add(new int[] { BOLTS[grade], SHOTS_COUNT });
++		}
++		// Коробка и доска выдают один и тот же комплект. Обычные вещи в сумке не затрагиваем.
++		for (int[] good : out)
++		{
++			good[0] = StarterKitItems.copyOf(good[0]);
+ 		}
+ 		return out;
+ 	}
+diff --git a/dist/game/data/scripts/handlers/items/BlessedSpiritShot.java b/dist/game/data/scripts/handlers/items/BlessedSpiritShot.java
+--- a/dist/game/data/scripts/handlers/items/BlessedSpiritShot.java
++++ b/dist/game/data/scripts/handlers/items/BlessedSpiritShot.java
+@@ -31,6 +31,7 @@
+ import org.l2jmobius.gameserver.entity.item.instance.Item;
+ import org.l2jmobius.gameserver.entity.item.type.ActionType;
+ import org.l2jmobius.gameserver.handler.IItemHandler;
++import org.l2jmobius.gameserver.managers.world.StarterKitItems;
+ import org.l2jmobius.gameserver.mechanics.skill.holders.SkillHolder;
+ import org.l2jmobius.gameserver.network.SystemMessageId;
+ import org.l2jmobius.gameserver.network.serverpackets.MagicSkillUse;
+@@ -64,7 +65,7 @@
+ 		
+ 		final Item weaponInst = player.getActiveWeaponInstance();
+ 		final Weapon weaponItem = player.getActiveWeaponItem();
+-		final int itemId = item.getId();
++		final int itemId = StarterKitItems.shotId(item.getId());
+ 		
+ 		// Check if Blessed SpiritShot can be used.
+ 		if ((weaponInst == null) || (weaponItem == null) || (weaponItem.getSpiritShotCount() == 0))
+diff --git a/dist/game/data/scripts/handlers/items/SoulShots.java b/dist/game/data/scripts/handlers/items/SoulShots.java
+--- a/dist/game/data/scripts/handlers/items/SoulShots.java
++++ b/dist/game/data/scripts/handlers/items/SoulShots.java
+@@ -32,6 +32,7 @@
+ import org.l2jmobius.gameserver.entity.item.instance.Item;
+ import org.l2jmobius.gameserver.entity.item.type.ActionType;
+ import org.l2jmobius.gameserver.handler.IItemHandler;
++import org.l2jmobius.gameserver.managers.world.StarterKitItems;
+ import org.l2jmobius.gameserver.mechanics.skill.holders.SkillHolder;
+ import org.l2jmobius.gameserver.network.SystemMessageId;
+ import org.l2jmobius.gameserver.network.serverpackets.MagicSkillUse;
+@@ -57,7 +58,7 @@
+ 		final Player player = playable.asPlayer();
+ 		final Item weaponInst = player.getActiveWeaponInstance();
+ 		final Weapon weaponItem = player.getActiveWeaponItem();
+-		final int itemId = item.getId();
++		final int itemId = StarterKitItems.shotId(item.getId());
+ 		
+ 		// Check if Soul shot can be used.
+ 		if ((weaponInst == null) || (weaponItem.getSoulShotCount() == 0))
+diff --git a/java/org/l2jmobius/gameserver/data/holders/ArmorSet.java b/java/org/l2jmobius/gameserver/data/holders/ArmorSet.java
+--- a/java/org/l2jmobius/gameserver/data/holders/ArmorSet.java
++++ b/java/org/l2jmobius/gameserver/data/holders/ArmorSet.java
+@@ -19,12 +19,13 @@
+ import java.util.ArrayList;
+ import java.util.List;
+ 
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.item.instance.Item;
+ import org.l2jmobius.gameserver.entity.itemcontainer.Inventory;
++import org.l2jmobius.gameserver.managers.world.StarterKitItems;
+ import org.l2jmobius.gameserver.mechanics.skill.holders.SkillHolder;
+ 
+ /**
+  * @author Luno
+  */
+ public class ArmorSet
+@@ -172,42 +173,43 @@
+ 		
+ 		return containAll(_chestId, legs, head, gloves, feet);
+ 	}
+ 	
+ 	public boolean containAll(int chest, int legs, int head, int gloves, int feet)
+ 	{
+-		if ((_chestId != 0) && (_chestId != chest))
+-		{
+-			return false;
+-		}
+-		
+-		if (!_legs.isEmpty() && !_legs.contains(legs))
+-		{
+-			return false;
+-		}
+-		
+-		if (!_head.isEmpty() && !_head.contains(head))
+-		{
+-			return false;
+-		}
+-		
+-		if (!_gloves.isEmpty() && !_gloves.contains(gloves))
+-		{
+-			return false;
+-		}
+-		
+-		if (!_feet.isEmpty() && !_feet.contains(feet))
++		if ((_chestId != 0) && (_chestId != StarterKitItems.original(chest)))
++		{
++			return false;
++		}
++		
++		if (!_legs.isEmpty() && !_legs.contains(StarterKitItems.original(legs)))
++		{
++			return false;
++		}
++		
++		if (!_head.isEmpty() && !_head.contains(StarterKitItems.original(head)))
++		{
++			return false;
++		}
++		
++		if (!_gloves.isEmpty() && !_gloves.contains(StarterKitItems.original(gloves)))
++		{
++			return false;
++		}
++		
++		if (!_feet.isEmpty() && !_feet.contains(StarterKitItems.original(feet)))
+ 		{
+ 			return false;
+ 		}
+ 		
+ 		return true;
+ 	}
+ 	
+ 	public boolean containItem(int slot, int itemId)
+ 	{
++		itemId = StarterKitItems.original(itemId);
+ 		switch (slot)
+ 		{
+ 			case Inventory.PAPERDOLL_CHEST:
+ 			{
+ 				return _chestId == itemId;
+ 			}
+@@ -245,23 +247,23 @@
+ 	}
+ 	
+ 	public boolean containShield(Player player)
+ 	{
+ 		final Inventory inv = player.getInventory();
+ 		final Item shieldItem = inv.getPaperdollItem(Inventory.PAPERDOLL_LHAND);
+-		return ((shieldItem != null) && _shield.contains(shieldItem.getId()));
++		return ((shieldItem != null) && containShield(shieldItem.getId()));
+ 	}
+ 	
+ 	public boolean containShield(int shieldId)
+ 	{
+ 		if (_shield.isEmpty())
+ 		{
+ 			return false;
+ 		}
+ 		
+-		return _shield.contains(shieldId);
++		return _shield.contains(StarterKitItems.original(shieldId));
+ 	}
+ 	
+ 	public List<SkillHolder> getShieldSkillId()
+ 	{
+ 		return _shieldSkills;
+ 	}
+diff --git a/java/org/l2jmobius/gameserver/data/xml/ArmorSetData.java b/java/org/l2jmobius/gameserver/data/xml/ArmorSetData.java
+--- a/java/org/l2jmobius/gameserver/data/xml/ArmorSetData.java
++++ b/java/org/l2jmobius/gameserver/data/xml/ArmorSetData.java
+@@ -25,12 +25,13 @@
+ import org.w3c.dom.Document;
+ import org.w3c.dom.NamedNodeMap;
+ import org.w3c.dom.Node;
+ 
+ import org.l2jmobius.commons.util.IXmlReader;
+ import org.l2jmobius.gameserver.data.holders.ArmorSet;
++import org.l2jmobius.gameserver.managers.world.StarterKitItems;
+ import org.l2jmobius.gameserver.mechanics.skill.holders.SkillHolder;
+ 
+ /**
+  * Loads armor set bonuses.
+  * @author godson, Luno, UnAfraid
+  */
+@@ -174,23 +175,24 @@
+ 	 * Checks if is armor set.
+ 	 * @param chestId the chest Id to verify.
+ 	 * @return {@code true} if the chest Id belongs to a registered armor set, {@code false} otherwise.
+ 	 */
+ 	public boolean isArmorSet(int chestId)
+ 	{
+-		return (_armorSets.length > chestId) && (_armorSets[chestId] != null);
++		return getSet(chestId) != null;
+ 	}
+ 	
+ 	/**
+ 	 * Gets the sets the.
+ 	 * @param chestId the chest Id identifying the armor set.
+ 	 * @return the armor set associated to the give chest Id.
+ 	 */
+ 	public ArmorSet getSet(int chestId)
+ 	{
+-		if (_armorSets.length > chestId)
++		chestId = StarterKitItems.original(chestId);
++		if ((chestId >= 0) && (_armorSets.length > chestId))
+ 		{
+ 			return _armorSets[chestId];
+ 		}
+ 		
+ 		return null;
+ 	}
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -9876,7 +9876,7 @@
+ 		
+ 		for (int itemId : _activeSoulShots)
+ 		{
+-			item = _inventory.getItemByItemId(itemId);
++			item = org.l2jmobius.gameserver.managers.world.StarterKitItems.shot(this, itemId);
+ 			if (item != null)
+ 			{
+ 				if (magic && (item.getTemplate().getDefaultAction() == ActionType.SPIRITSHOT))
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Summon.java b/java/org/l2jmobius/gameserver/entity/actor/Summon.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Summon.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Summon.java
+@@ -1174,7 +1174,7 @@
+ 		
+ 		for (int itemId : _owner.getAutoSoulShot())
+ 		{
+-			item = _owner.getInventory().getItemByItemId(itemId);
++			item = org.l2jmobius.gameserver.managers.world.StarterKitItems.shot(_owner, itemId);
+ 			if (item != null)
+ 			{
+ 				if (magic && (item.getTemplate().getDefaultAction() == ActionType.SUMMON_SPIRITSHOT))
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/holders/player/Shortcuts.java b/java/org/l2jmobius/gameserver/entity/actor/holders/player/Shortcuts.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/holders/player/Shortcuts.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/holders/player/Shortcuts.java
+@@ -27,20 +27,21 @@
+ import java.util.Map;
+ import java.util.concurrent.ConcurrentHashMap;
+ import java.util.logging.Level;
+ import java.util.logging.Logger;
+ 
+ import org.l2jmobius.commons.database.DatabaseFactory;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.actor.enums.player.ShortcutType;
+ import org.l2jmobius.gameserver.entity.item.instance.Item;
+ import org.l2jmobius.gameserver.entity.item.type.EtcItemType;
++import org.l2jmobius.gameserver.managers.world.StarterKitItems;
+ import org.l2jmobius.gameserver.network.serverpackets.ExAutoSoulShot;
+ import org.l2jmobius.gameserver.network.serverpackets.ShortcutRegister;
+ 
+ public class Shortcuts
+ {
+ 	private static final Logger LOGGER = Logger.getLogger(Shortcuts.class.getName());
+ 	private static final int MAX_SHORTCUTS_PER_BAR = 12;
+ 	private final Player _owner;
+ 	private final Map<Integer, Shortcut> _shortcuts = new ConcurrentHashMap<>();
+ 	
+@@ -105,49 +106,56 @@
+ 			statement.execute();
+ 		}
+ 		catch (Exception e)
+ 		{
+ 			LOGGER.log(Level.WARNING, "Could not store character shortcut: " + e.getMessage(), e);
+ 		}
+ 	}
+ 	
+ 	public void deleteShortcut(int slot, int page)
+ 	{
++		deleteShortcut(slot, page, false);
++	}
++
++	private void deleteShortcut(int slot, int page, boolean itemRemoved)
++	{
+ 		final Shortcut old = _shortcuts.remove(slot + (page * MAX_SHORTCUTS_PER_BAR));
+ 		if ((old == null) || (_owner == null))
+ 		{
+ 			return;
+ 		}
+ 		
+ 		deleteShortcutFromDb(old);
+ 		if (old.getType() == ShortcutType.ITEM)
+ 		{
+ 			final Item item = _owner.getInventory().getItemByObjectId(old.getId());
+-			if ((item != null) && (item.getItemType() == EtcItemType.SHOT) && _owner.removeAutoSoulShot(item.getId()))
+-			{
+-				_owner.sendPacket(new ExAutoSoulShot(item.getId(), 0));
++			if ((item != null) && (item.getItemType() == EtcItemType.SHOT)
++				&& (!itemRemoved || !StarterKitItems.hasOtherShot(_owner, item.getId()))
++				&& _owner.removeAutoSoulShot(StarterKitItems.shotId(item.getId())))
++			{
++				_owner.sendPacket(new ExAutoSoulShot(StarterKitItems.shotId(item.getId()), 0));
+ 			}
+ 		}
+ 		
+ 		org.l2jmobius.gameserver.managers.ShortcutStateSync.send(_owner);
+ 		
+ 		// L2Hub x10: ShortcutInit гасит у клиента всё свечение; ярлык автобоя не заряд и в список выше не входит.
+ 		org.l2jmobius.gameserver.managers.world.X10World.refreshAutoPlayGlow(_owner);
+ 	}
+ 	
+ 	public void deleteShortcutByObjectId(int objectId)
+ 	{
+ 		for (Shortcut shortcut : _shortcuts.values())
+ 		{
+ 			if ((shortcut.getType() == ShortcutType.ITEM) && (shortcut.getId() == objectId))
+ 			{
+-				deleteShortcut(shortcut.getSlot(), shortcut.getPage());
++				deleteShortcut(shortcut.getSlot(), shortcut.getPage(), true);
+ 				break;
+ 			}
+ 		}
+ 	}
+ 	
+ 	private void deleteShortcutFromDb(Shortcut shortcut)
+ 	{
+ 		try (Connection con = DatabaseFactory.getConnection();
+ 			PreparedStatement statement = con.prepareStatement("DELETE FROM character_shortcuts WHERE charId=? AND slot=? AND page=? AND class_index=?"))
+ 		{
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestAutoSoulShot.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestAutoSoulShot.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestAutoSoulShot.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestAutoSoulShot.java
+@@ -24,6 +24,7 @@
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.item.instance.Item;
+ import org.l2jmobius.gameserver.entity.item.type.ActionType;
++import org.l2jmobius.gameserver.managers.world.StarterKitItems;
+ import org.l2jmobius.gameserver.network.SystemMessageId;
+ import org.l2jmobius.gameserver.network.serverpackets.ExAutoSoulShot;
+ import org.l2jmobius.gameserver.network.serverpackets.SystemMessage;
+@@ -62,7 +63,8 @@
+ 
+ 		if (!player.isInStoreMode() && (player.getActiveRequester() == null) && !player.isDead())
+ 		{
+-			final Item item = player.getInventory().getItemByItemId(_itemId);
++			_itemId = StarterKitItems.shotId(_itemId);
++			final Item item = StarterKitItems.shot(player, _itemId);
+ 			if (item == null)
+ 			{
+ 				return;

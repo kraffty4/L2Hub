@@ -1,5 +1,6 @@
 package org.l2jmobius.gameserver.managers.phantom;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -72,18 +73,24 @@ final class PhantomMageRetreat
 
 	private static final class State
 	{
+		private final WeakReference<Player> owner;
 		private int steps;
 		private long lastRun;
 		private long lastControl;
 		private long holdUntil;
 		private long hitSince;
 		private long quietSince;
-		private WorldObject target;
+		private WeakReference<WorldObject> target;
 		/** Умение, которым вяжет: пока кастует именно его, каст не бросает. */
 		private int controlling;
 		/** Порог хилки до боя; 0 — не повышен. */
 		private int potion;
 		private final Map<Integer, Integer> tries = new HashMap<>();
+
+		State(Player player)
+		{
+			owner = new WeakReference<>(player);
+		}
 	}
 
 	/** Моб, который бьёт вплотную. */
@@ -119,7 +126,19 @@ final class PhantomMageRetreat
 		{
 			return false;
 		}
-		final State state = STATES.computeIfAbsent(player.getObjectId(), id -> new State());
+		// При следующем входе id тот же, а персонаж и бой уже другие.
+		final State state = STATES.compute(player.getObjectId(), (id, old) ->
+		{
+			if ((old != null) && (old.owner.get() == player))
+			{
+				return old;
+			}
+			return near.isEmpty() ? null : new State(player);
+		});
+		if (state == null)
+		{
+			return false;
+		}
 		if (state.holdUntil > 0)
 		{
 			if (player.isMoving() && (now < state.holdUntil))
@@ -128,11 +147,13 @@ final class PhantomMageRetreat
 			}
 			// Дошёл: бить того же, кого бил.
 			state.holdUntil = 0;
-			if ((state.target instanceof Monster) && !((Monster) state.target).isAlikeDead())
-			{
-				player.setTarget(state.target);
-			}
+			final WeakReference<WorldObject> previous = state.target;
+			final WorldObject target = previous == null ? null : previous.get();
 			state.target = null;
+			if ((target instanceof Monster) && !((Monster) target).isAlikeDead())
+			{
+				player.setTarget(target);
+			}
 			return false;
 		}
 		if (near.isEmpty())
@@ -145,7 +166,7 @@ final class PhantomMageRetreat
 			}
 			else if ((now - state.quietSince) >= QUIET)
 			{
-				STATES.remove(player.getObjectId());
+				STATES.remove(player.getObjectId(), state);
 			}
 			return false;
 		}
@@ -236,7 +257,7 @@ final class PhantomMageRetreat
 				state.lastRun = now;
 				state.holdUntil = now + HOLD;
 				state.hitSince = 0;
-				state.target = player.getTarget();
+				state.target = new WeakReference<>(player.getTarget());
 				if (player.isCastingNow())
 				{
 					player.abortCast();

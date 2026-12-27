@@ -57,6 +57,8 @@ final class PhantomEscrow
 	};
 	/** Закрытые и полностью выданные сделки хранятся столько: по ним видно, кто кому уже платил. */
 	private static final long KEEP = 60L * 86400000;
+	/** Плательщик — казна клана: стоит вместо дня создания персонажа. */
+	private static final String CLAN = "CLAN";
 	/** Персонажа удалили — его «ждёт» закрывается не раньше, чем через столько. */
 	private static final long GONE_AFTER = 86400000;
 
@@ -72,6 +74,13 @@ final class PhantomEscrow
 	interface Split
 	{
 		List<Share> of(Connection con, long total) throws SQLException;
+	}
+
+	/** Есть ли в базе то, что писала {@link Work}: ответ на COMMIT мог потеряться. */
+	@FunctionalInterface
+	interface Proof
+	{
+		boolean written(Connection con) throws SQLException;
 	}
 
 	@FunctionalInterface
@@ -166,34 +175,78 @@ final class PhantomEscrow
 			return false;
 		}
 		final int id = payer.getObjectId();
-		return PhantomCompat.wallet(payer, -amount, con ->
+		return PhantomCompat.wallet(payer, -amount, con -> stake(con, id, payer.getName(), born(con, id), amount, kind, subject, subjectName, expires, now));
+	}
+
+	/**
+	 * То же из казны клана: деньги снимаются со склада клана, и возврат идёт туда же.
+	 * @param clan номер клана; с номерами персонажей он не совпадает
+	 */
+	static boolean holdClan(int clan, String name, long amount, String kind, int subject, String subjectName, long expires, long now)
+	{
+		return supported() && (amount > 0) && PhantomCompat.treasury(clan, -amount, con -> stake(con, clan, name, CLAN, amount, kind, subject, subjectName, expires, now), //
+			con -> found(con, "SELECT id FROM l2hub_escrow_part WHERE payer=? AND born=? AND amount=? AND created=? FOR UPDATE", clan, CLAN, amount, now));
+	}
+
+	/**
+	 * Клана больше нет, его люди в другом: открытые взносы и невыданные возвраты казны — тому, второму.
+	 * @return переписано или переписывать нечего; {@code false} — база не ответила, повторить
+	 */
+	static boolean inherit(int clan, int heir, String name)
+	{
+		if (!supported())
 		{
-			final String key = kind + ":" + subject;
-			long deal = 0;
-			try (PreparedStatement ps = prepare(con, "SELECT id,expires FROM l2hub_escrow WHERE open_key=? FOR UPDATE", key);
-				ResultSet rs = ps.executeQuery())
+			return true;
+		}
+		synchronized (DESK)
+		{
+			try
 			{
-				if (rs.next())
+				if (exists())
 				{
-					deal = rs.getLong(1);
-					check(rs.getLong(2) > now, "the deal has expired");
+					run(con ->
+					{
+						update(con, "UPDATE l2hub_escrow_part SET payer=?,payer_name=? WHERE payer=? AND born=? AND rest>0", heir, name, clan, CLAN);
+						update(con, "UPDATE l2hub_escrow_due SET owner=?,owner_name=? WHERE owner=? AND born=? AND rest>0", heir, name, clan, CLAN);
+					});
 				}
+				return true;
 			}
-			if (deal == 0)
+			catch (SQLException | RuntimeException e)
 			{
-				check(expires > now, "the term is in the past");
-				deal = insert(con, "INSERT INTO l2hub_escrow (kind,subject,subject_name,open_key,state,created,expires) VALUES (?,?,?,?,?,?,?)", kind, subject, subjectName, key, "OPEN", now, expires);
+				warn("treasury stakes of clan " + clan, e);
+				return false;
 			}
-			long total = amount;
-			for (Part part : parts(con, deal))
+		}
+	}
+
+	/** Запись взноса той же транзакцией, что и движение адены. */
+	private static void stake(Connection con, int payer, String name, String born, long amount, String kind, int subject, String subjectName, long expires, long now) throws SQLException
+	{
+		final String key = kind + ":" + subject;
+		long deal = 0;
+		try (PreparedStatement ps = prepare(con, "SELECT id,expires FROM l2hub_escrow WHERE open_key=? FOR UPDATE", key);
+			ResultSet rs = ps.executeQuery())
+		{
+			if (rs.next())
 			{
-				total = Math.addExact(total, part.rest);
+				deal = rs.getLong(1);
+				check(rs.getLong(2) > now, "the deal has expired");
 			}
-			check(total <= Inventory.MAX_ADENA, "the deal is full");
-			final String born = born(con, id);
-			check(born != null, "no such payer");
-			insert(con, "INSERT INTO l2hub_escrow_part (deal,payer,payer_name,born,amount,rest,created) VALUES (?,?,?,?,?,?,?)", deal, id, payer.getName(), born, amount, amount, now);
-		});
+		}
+		if (deal == 0)
+		{
+			check(expires > now, "the term is in the past");
+			deal = insert(con, "INSERT INTO l2hub_escrow (kind,subject,subject_name,open_key,state,created,expires) VALUES (?,?,?,?,?,?,?)", kind, subject, subjectName, key, "OPEN", now, expires);
+		}
+		long total = amount;
+		for (Part part : parts(con, deal))
+		{
+			total = Math.addExact(total, part.rest);
+		}
+		check(total <= Inventory.MAX_ADENA, "the deal is full");
+		check(born != null, "no such payer");
+		insert(con, "INSERT INTO l2hub_escrow_part (deal,payer,payer_name,born,amount,rest,created) VALUES (?,?,?,?,?,?,?)", deal, payer, name, born, amount, amount, now);
 	}
 
 	// ---------- Расчёт ----------
@@ -287,6 +340,7 @@ final class PhantomEscrow
 	 */
 	static List<Paid> payOut(long now) throws SQLException
 	{
+		PhantomCompat.treasurySettle();
 		final List<Due> waiting = tx(con ->
 		{
 			final List<Due> list = new ArrayList<>();
@@ -317,6 +371,20 @@ final class PhantomEscrow
 		final Set<Integer> busy = new HashSet<>();
 		for (Due due : waiting)
 		{
+			if (CLAN.equals(due.born))
+			{
+				// Казне сказать нечего; не вышло (склад пуст, клан распался) — ждёт следующего прохода.
+				if (!busy.contains(due.owner) && PhantomCompat.treasury(due.owner, due.rest, con -> check(update(con, "UPDATE l2hub_escrow_due SET rest=?,paid=? WHERE id=? AND owner=? AND rest=?", 0L, now, due.id, due.owner, due.rest) == 1, "already paid"), //
+					con -> found(con, "SELECT id FROM l2hub_escrow_due WHERE id=? AND rest=? FOR UPDATE", due.id, 0L)))
+				{
+					LOGGER.info(PhantomEscrow.class.getSimpleName() + ": deal " + due.deal + ": returned " + due.rest + " adena to the treasury of clan " + due.owner + ".");
+				}
+				else
+				{
+					busy.add(due.owner);
+				}
+				continue;
+			}
 			final Player player = World.getPlayer(due.owner);
 			if (!present(player) || busy.contains(due.owner))
 			{
@@ -462,7 +530,7 @@ final class PhantomEscrow
 				try (PreparedStatement ps = prepare(con, "SELECT owner,owner_name,born,rest FROM l2hub_escrow_due WHERE id=? FOR UPDATE", id);
 					ResultSet rs = ps.executeQuery())
 				{
-					if (rs.next() && !rs.getString(3).equals(born(con, rs.getInt(1))))
+					if (rs.next() && !(CLAN.equals(rs.getString(3)) ? clan(con, rs.getInt(1)) : rs.getString(3).equals(born(con, rs.getInt(1)))))
 					{
 						final long rest = rs.getLong(4);
 						update(con, "UPDATE l2hub_escrow_due SET gone=?,rest=0 WHERE id=? AND rest=?", rest, id, rest);
@@ -484,6 +552,21 @@ final class PhantomEscrow
 			ResultSet rs = ps.executeQuery())
 		{
 			return rs.next() ? rs.getString(1) : null;
+		}
+	}
+
+	/** @return такой клан ещё есть; распался — его деньги ушли вместе с его складом */
+	private static boolean clan(Connection con, int id) throws SQLException
+	{
+		return found(con, "SELECT clan_id FROM clan_data WHERE clan_id=?", id);
+	}
+
+	private static boolean found(Connection con, String sql, Object... values) throws SQLException
+	{
+		try (PreparedStatement ps = prepare(con, sql, values);
+			ResultSet rs = ps.executeQuery())
+		{
+			return rs.next();
 		}
 	}
 

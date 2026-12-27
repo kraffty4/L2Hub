@@ -1,0 +1,68 @@
+L2Hub 0762-fort-restore.patch
+
+--- a/java/org/l2jmobius/gameserver/mechanics/siege/FortSiege.java
++++ b/java/org/l2jmobius/gameserver/mechanics/siege/FortSiege.java
+@@ -213,6 +213,7 @@
+ 	
+ 	public class ScheduleSiegeRestore implements Runnable
+ 	{
++		private final int _stamp = _restoreStamp;
+ 		@Override
+ 		public void run()
+ 		{
+@@ -223,9 +224,16 @@
+ 			
+ 			try
+ 			{
+-				_siegeRestore = null;
+-				resetSiege();
+-				announceToPlayer(new SystemMessage(SystemMessageId.THE_BARRACKS_FUNCTION_HAS_BEEN_RESTORED));
++				synchronized (FortSiege.this)
++				{
++					if (!_isInProgress || (_stamp != _restoreStamp) || (_siegeRestore == null) || _commanders.isEmpty())
++					{
++						return;
++					}
++					_siegeRestore = null;
++					resetSiege();
++					announceToPlayer(new SystemMessage(SystemMessageId.THE_BARRACKS_FUNCTION_HAS_BEEN_RESTORED));
++				}
+ 			}
+ 			catch (Exception e)
+ 			{
+@@ -244,6 +252,7 @@
+ 	private FortSiegeGuardManager _siegeGuardManager;
+ 	ScheduledFuture<?> _siegeEnd = null;
+ 	ScheduledFuture<?> _siegeRestore = null;
++	private int _restoreStamp;
+ 	ScheduledFuture<?> _siegeStartTask = null;
+ 	/** L2Hub: номер цепочки задач до начала осады. В {@link #_siegeStartTask} лежит только первая из них, поэтому отмена меняет номер, а не ищет следующую. */
+ 	volatile int _startChain = 0;
+@@ -689,6 +698,7 @@
+ 				_fort.getSiege().announceToPlayer(new SystemMessage(SystemMessageId.THE_BARRACKS_HAVE_BEEN_SEIZED));
+ 				if (_siegeRestore == null)
+ 				{
++					_restoreStamp++;
+ 					_siegeRestore = ThreadPool.schedule(new ScheduleSiegeRestore(), FortSiegeManager.getInstance().getCountDownLength() * 60 * 1000);
+ 				}
+ 			}
+@@ -1173,7 +1183,8 @@
+ 		// cancel door/commanders respawn
+ 		if (_siegeRestore != null)
+ 		{
+-			_siegeRestore.cancel(true);
++			_siegeRestore.cancel(false);
++			_siegeRestore = null;
+ 		}
+ 		
+ 		// open doors in main building
+--- a/java/org/l2jmobius/gameserver/managers/FortSiegeManager.java
++++ b/java/org/l2jmobius/gameserver/managers/FortSiegeManager.java
+@@ -140,6 +140,7 @@
+ 		
+ 		// Siege setting
+ 		_objectives = Boolean.parseBoolean(siegeSettings.getProperty("FortObjectives", "false").trim());
++		org.l2jmobius.gameserver.mechanics.siege.FortObjectives.configure(_objectives);
+ 		_justToTerritory = Boolean.parseBoolean(siegeSettings.getProperty("JustToTerritory", "true"));
+ 		_attackerMaxClans = Integer.decode(siegeSettings.getProperty("AttackerMaxClans", "500"));
+ 		_flagMaxCount = Integer.decode(siegeSettings.getProperty("MaxFlags", "1"));

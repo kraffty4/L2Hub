@@ -109,6 +109,8 @@ public class PhantomRelations
 		MEETING_MISSED("meeting_missed", 1, 0),
 		/** Вступился, когда на охотника напал другой персонаж (раздел 4.229, {@link PhantomFriendDefence}). */
 		DEFENDED("defended", 0, 2),
+		/** Убил его друга (раздел 4.246, {@link PhantomPkOutcry}). */
+		FRIEND_KILLED("friend_killed", 1, 0),
 		/** Помирились ({@link PhantomQuarrels}): обида сброшена до {@value PhantomRelations#RECONCILED_GRUDGE}. */
 		RECONCILED("reconciled", 0, 1),
 		/** Долго соперничали честно ({@link PhantomRivals}). */

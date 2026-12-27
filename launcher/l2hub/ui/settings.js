@@ -252,8 +252,9 @@
     const active = pop.packs.find((x) => x.id === pop.active);
     return `<div class="phunters ppop"><div class="phunters-h"><span class="prow-t">Имена пешек</span><select class="field" id="popChoice" aria-label="Имена пешек">${options.join('')}</select>
       ${active ? `<small><span>В наборе имён для этого мира:</span> <span>${active.covered}</span> <span>из</span> <span>${pop.hunters}</span></small>` : ''}</div>
-      ${pop.choice === 'auto' ? `<div class="note"><span>${auto ? 'Сейчас по языку игры:' : 'Сейчас по языку игры: исходные имена.'}</span>${auto ? ` <span>${esc(auto.title)}</span>` : ''}</div>` : ''}
-      <div class="note">Набор меняет имена, прозвища и характеры пешек. Уровни, вещи, кланы и отношения остаются при них. Имена сменятся с запуска гейма.</div>
+      ${pop.choice === 'auto' && !pop.pinned ? `<div class="note"><span>${auto ? 'Сейчас по языку игры:' : 'Сейчас по языку игры: исходные имена.'}</span>${auto ? ` <span>${esc(auto.title)}</span>` : ''}</div>` : ''}
+      ${pop.choice === 'auto' && pop.pinned ? `<div class="note"><span>${auto ? 'Выбрано по языку игры и закреплено за этим миром:' : 'Выбрано по языку игры и закреплено за этим миром: исходные имена.'}</span>${auto ? ` <span>${esc(auto.title)}</span>.` : ''} <span>Сменишь язык — знакомые пешки останутся при своих именах.</span></div>` : ''}
+      <div class="note">Набор меняет имена, прозвища и характеры пешек, а ещё напарников, которых ты пока не звал и не назвал сам. Уровни, вещи, кланы и отношения остаются при них. Имена сменятся с запуска гейма.</div>
       <div class="note"><span>Свой набор — файл в папке</span> <code>${esc(pop.folder)}</code></div>
       ${broken.map((x) => `<div class="note bad-text"><span>${esc(x.title)}</span>: <span>${esc(x.error)}</span></div>`).join('')}</div>`;
   }
@@ -573,6 +574,107 @@
     };
   }
 
+  // «Нрав мира» (world_temper.py): готовые значения ссор, войн и ПК. Сначала разница, потом подтверждение; откат общий с пресетами.
+  const mood = { profile: null, pick: null, keep: new Set(), cruel: false, saving: false };
+  const same = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+  const moodWord = (v) => (same(v, 'true') ? '<span>вкл</span>' : same(v, 'false') ? '<span>выкл</span>' : esc(v));
+
+  function moodDiff(data) {
+    const choice = data.choices.find((c) => c.id === mood.pick);
+    if (!choice) return [];
+    const values = { ...choice.values, ...(mood.cruel && choice.id === data.cruel.mode ? data.cruel.values : {}) };
+    return Object.keys(values).filter((key) => !same(data.current[key], values[key])).map((key) => ({ key, was: data.current[key], now: values[key] }));
+  }
+
+  function temperBlock() {
+    const data = state.worldTemper;
+    if (!data) return '';
+    if (mood.profile !== data.profile) Object.assign(mood, { profile: data.profile, pick: null, keep: new Set(), cruel: false });
+    const active = data.choices.find((c) => c.id === data.active);
+    const choice = data.choices.find((c) => c.id === mood.pick);
+    const diff = moodDiff(data);
+    const left = diff.filter((x) => !mood.keep.has(x.key));
+    const last = state.worldBuilder?.rollback;
+    const ours = last && !last.pending && last.source === 'temper';
+    const undo = ours && !state.worldBuilder.rollbackError;
+    // Что включил другой режим или ты сам, а этот не трогает: останется.
+    const stays = choice ? Object.keys(data.current).filter((key) => !(key in choice.values) && same(data.current[key], 'true')) : [];
+    // Каравану нужен спрос: режим включает его, а условие — нет.
+    const caravan = diff.some((x) => x.key === 'CaravanEnabled' && same(x.now, 'true') && !mood.keep.has(x.key)) ? (state.requires?.caravan || []).filter((c) => !c.met) : [];
+    const rows = diff.map((x) => `<div class="prow"><span class="prow-t">${esc(data.titles[x.key])}</span>
+        <span class="live-result${mood.keep.has(x.key) ? '' : ' changed'}">${mood.keep.has(x.key) ? moodWord(x.was) : `${moodWord(x.was)} → <b>${moodWord(x.now)}</b>`}</span>
+        <button class="sbtn mini" data-mood-keep="${esc(x.key)}" aria-pressed="${mood.keep.has(x.key)}">${mood.keep.has(x.key) ? 'По режиму' : 'Оставить'}</button></div>`).join('');
+    return `<section data-ref="world-temper"><h4 class="psub">Нрав мира</h4>
+      <div class="live-actions">${data.choices.map((c) => `<button class="sbtn mini${mood.pick === c.id ? ' primary' : ''}" data-mood="${c.id}" aria-pressed="${mood.pick === c.id}" title="${esc(c.note)}">${esc(c.title)}</button>`).join('')}
+        <span class="spacer"></span><span class="live-count"><span>Сейчас</span> · <b>${esc(active ? active.title : 'Свой')}</b></span></div>
+      ${choice ? `<p class="phint">${esc(choice.note)}</p>
+        ${choice.id === data.cruel.mode ? `<div class="prow"><span class="prow-m"><span class="prow-t">Дроп злее официального</span><span class="phint">Не как на официальном сервере: красный теряет вещи уже с трёх убийств и чаще. Действует и на тебя.</span></span>
+          <button class="switch" role="switch" aria-checked="${mood.cruel}" aria-label="Дроп злее официального" data-mood-cruel="1"></button></div>` : ''}
+        ${rows ? `<div class="pgroup">${rows}</div>` : '<p class="phint">Настройки уже совпадают.</p>'}
+        ${stays.length ? `<p class="phint"><span>Останется включённым</span>: ${stays.map((key) => `<span>${esc(data.titles[key])}</span>`).join(', ')}</p>` : ''}
+        ${caravan.length ? `<p class="phint"><b>Караван с грабителями</b> · <span>Требуется</span> ${caravan.map((c) => `<button class="w-link" data-goto="${esc(c.id)}">${esc(c.title)}</button>`).join(', ')}</p>` : ''}
+        ${left.some((x) => data.restart.includes(x.key)) ? '<p class="phint">Магазин для красных и дроп сервер прочитает при следующем запуске, остальное — сразу.</p>' : ''}
+        <div class="live-actions"><span class="live-count">${`Изменений: ${left.length}`}</span><span class="spacer"></span><button class="sbtn mini" data-mood-clear="1">Сбросить выбор</button>
+          <button class="sbtn mini primary" data-mood-apply="1"${left.length && !mood.saving ? '' : ' disabled'}>Применить…</button></div>`
+        : '<p class="phint">Выбери, чтобы увидеть, что изменится. Без твоего подтверждения ничего не пишется, обновления режим не трогают.</p>'}
+      ${undo ? `<div class="live-actions"><button class="sbtn mini" data-mood-undo="1"${mood.saving ? ' disabled' : ''}>Откатить нрав мира</button><span class="phint">${window.L2WorldBuilder.lastText(last)}</span></div>` : ''}
+      ${ours && !undo ? `<p class="phint bad-text"><b>Откат недоступен</b> · <span>${esc(state.worldBuilder.rollbackError)}</span></p>` : ''}</section>`;
+  }
+
+  function wireTemper(box) {
+    const data = state.worldTemper;
+    if (!data) return;
+    const on = (name, act) => box.querySelectorAll(`[data-mood${name}]`).forEach((b) => { b.onclick = () => act(b); });
+    // Галка злого дропа показывает, что стоит сейчас: иначе повторное «Чистилище» молча сняло бы его.
+    on('', (b) => { mood.pick = b.dataset.mood; mood.keep.clear(); mood.cruel = mood.pick === data.cruel.mode && data.cruel.on; draw(); });
+    on('-keep', (b) => { const key = b.dataset.moodKeep; if (!mood.keep.delete(key)) mood.keep.add(key); draw(); });
+    on('-cruel', () => { mood.cruel = !mood.cruel; draw(); });
+    on('-clear', () => { mood.pick = null; mood.keep.clear(); mood.cruel = false; draw(); });
+    on('-undo', async () => {
+      const id = data.profile;
+      const valid = () => id === selected && state.worldTemper === data;
+      if (mood.saving || !valid()) return;
+      if (Object.keys(edits).length) return toast('Сначала сохрани или отмени правки ниже.', true);
+      mood.saving = true;
+      try {
+        const res = await window.L2WorldBuilder.restoreLast(state.worldBuilder, valid);
+        if (res) toast(res.ok ? 'Прежний нрав мира вернулся.' : res.error, !res.ok);
+      } catch (err) {
+        toast(String(err), true);
+      } finally {
+        mood.saving = false;
+        mood.pick = null;
+        if (selected === id) await loadSchema();
+      }
+    });
+    on('-apply', async () => {
+      const id = data.profile;
+      const choice = data.choices.find((c) => c.id === mood.pick);
+      const list = moodDiff(data).filter((x) => !mood.keep.has(x.key));
+      if (id !== selected || mood.saving || !choice || !list.length) return;
+      if (Object.keys(edits).length) return toast('Сначала сохрани или отмени правки ниже.', true);
+      const sent = { pick: mood.pick, keep: [...mood.keep], cruel: mood.cruel };
+      const body = `<p><b>${esc(nameOf(id))}</b></p><p>${esc(choice.title)}</p>
+        ${list.map((x) => `<div><span>${esc(data.titles[x.key])}</span>: ${moodWord(x.was)} → <b>${moodWord(x.now)}</b></div>`).join('')}
+        ${sent.cruel ? '<div class="note live-warning">Дроп злее официального: не как на официальном сервере.</div>' : ''}
+        <p>Сохраним копию конфигурации. Кнопка «Откатить нрав мира» вернёт её, пока эти файлы не меняли другим способом.</p>`;
+      if (!await askModal({ title: 'Сменить нрав мира?', body, ok: 'Применить' })) return;
+      if (mood.saving || selected !== id || state.worldTemper !== data) return;
+      mood.saving = true;
+      try {
+        const res = await api.apply_world_temper(id, sent.pick, data.current, sent.keep, sent.cruel);
+        if (!res.ok) toast(window.L2I18N?.tr(res.error) || res.error, true);
+        else toast(res.gameRunning && res.restart ? 'Нрав мира сохранён. Магазин для красных и дроп — после перезапуска.' : 'Нрав мира сохранён.');
+      } catch (err) {
+        toast(String(err), true);
+      } finally {
+        mood.saving = false;
+        mood.pick = null;
+        if (selected === id) await loadSchema();
+      }
+    });
+  }
+
   function drawPage(box) {
     const p = pages.find((x) => x.id === page);
     if (!p) { box.innerHTML = `<div class="note">${esc(state.error || 'У этой сборки настроек на страницах нет: всё — в «Все ключи».')}</div>`; return; }
@@ -592,10 +694,11 @@
     slots.length = 0;
     box.innerHTML = `<div class="ppage-h"><h2>${esc(p.title)}</h2>${rows.length > 1 && p.bulk !== false ? `<span class="c">${onN} из ${rows.length}</span><span class="spacer"></span><button class="sbtn mini" data-all="1"${canOn ? '' : ' disabled'}>Включить все</button><button class="sbtn mini" data-all="0"${onN ? '' : ' disabled'}>Выключить все</button>` : ''}</div>
       ${p.about && (p.kind !== 'mode' || state.ok) ? `<p class="pabout">${esc(p.about)}</p>` : ''}
-      ${p.kind === 'mode' ? modeBlock() : ''}${p.kind === 'people' ? huntersBlock() + populationBlock() : ''}
+      ${p.kind === 'mode' ? modeBlock() : ''}${p.kind === 'people' ? huntersBlock() + populationBlock() : ''}${p.id === 'hunters' ? temperBlock() : ''}
       <div id="rateMain"></div>${subsHtml(p)}${p.fine.length ? fold('fine', 'Тонкие рейты: группа, шансы, рейды, хербы, квесты, манор') : ''}
       ${p.kind === 'events' ? fold('cal', 'Календарь и расписание PvP') : ''}
       ${p.absent.length ? `<p class="phint pabsent">В этой сборке пока нет: ${esc(p.absent.join(', '))}.</p>` : ''}`;
+    if (p.id === 'hunters') wireTemper(box);
     if (p.rates.length) {
       const main = el('rateMain');
       main.innerHTML = `<h4 class="psub">Рейты</h4>`;
@@ -1124,7 +1227,7 @@
     const id = selected;
     const [r, diff] = await Promise.all([api.server_modes(id).catch(() => null), api.my_changes(id).catch(() => null), window.L2Load?.refresh()]); // цены в строках — из прогноза
     if (id !== selected || request !== settingsRequest) return;
-    if (!r) { el('basic').innerHTML = '<div class="note">Не удалось прочитать настройки сервера.</div>'; return; }
+    if (!r) { el('basic').innerHTML = '<div class="note">Не удалось прочитать настройки сервера.</div>'; window.settingsDrawn?.(id); return; }
     // После отдельной настройки производительности сохраняем сравнение и ручные исключения.
     const prev = state?.livePresets;
     const same = page === 'live-presets' && prev?.profile === id && r.livePresets?.profile === id
@@ -1137,5 +1240,6 @@
     }
     build(r);
     draw();
+    window.settingsDrawn?.(id);
   };
 })();

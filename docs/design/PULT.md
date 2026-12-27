@@ -111,7 +111,7 @@
 
 ## 3. Полоски нагрузки
 
-Окно — `ui/monitor.js` и `ui/monitor.css`. Живое — `launcher/l2hub/monitor.py` и `Api.machine_live`. Прогноз — `machine.budget` и `Api.machine_budget` из сессии High Five (`launcher/l2hub/machine.py`, `machine_costs.json`; на момент записи не закоммичены, без них полоски показывают только живое). Окно считает «а что, если» само, по `perHunter` и `switches[id].cost`.
+Окно — `ui/monitor.js` и `ui/monitor.css`. Живое — `launcher/l2hub/monitor.py` и `Api.machine_live`. Прогноз — `machine.budget` и `Api.machine_budget` из сессии High Five (`launcher/l2hub/machine.py`, `machine_costs.json`; на момент записи не закоммичены, без них полоски показывают только живое). Окно считает «а что, если» само, по `hunters.curves` (те же кривые, что у ядра) и `switches[id].cost`.
 
 | Полоска | Что показывает | Вторая строка |
 |---|---|---|

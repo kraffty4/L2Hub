@@ -380,7 +380,7 @@ class Check {
 }
 class PhantomHuntersConfig {static boolean HUNTER_WALLET,HUNTER_MARKET_GEAR,HUNTER_GEAR_UPGRADES,HUNTER_ENCHANT;}
 class PhantomEquipment {static boolean keeps(Player p,Item worn,ItemTemplate next){return worn!=null && worn.enchant>0;}}
-class PhantomDreams {static long saving; static String brief="";static long saving(Player p){return saving;} static String brief(Player p,PhantomTemplate t,boolean en){return brief;}}
+class PhantomDreams {static boolean confides(Player a,Player b){return true;} static long saving; static String brief="";static long saving(Player p){return saving;} static String brief(Player p,PhantomTemplate t,boolean en){return brief;}}
 class PhantomEnchant {static Item next;static Item next(Player p,int temper){return next;} static int temper(String n){return 0;}}
 class PhantomCompat {
     static String skills="";static String skillPlan(Player p,PhantomTemplate t,boolean en){return skills;}

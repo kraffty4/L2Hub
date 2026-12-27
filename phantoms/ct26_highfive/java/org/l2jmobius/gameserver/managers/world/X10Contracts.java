@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
 
 import org.l2jmobius.gameserver.config.custom.ChampionMonstersConfig;
@@ -17,9 +18,11 @@ import org.l2jmobius.gameserver.entity.Location;
 import org.l2jmobius.gameserver.entity.actor.Attackable;
 import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
+import org.l2jmobius.gameserver.entity.item.instance.Item;
 import org.l2jmobius.gameserver.entity.zone.ZoneId;
 import org.l2jmobius.gameserver.managers.phantom.HuntSpotData;
 import org.l2jmobius.gameserver.managers.phantom.HuntSpotData.HuntSpot;
+import org.l2jmobius.gameserver.managers.phantom.PhantomBoardRows;
 import org.l2jmobius.gameserver.managers.phantom.PhantomCompat;
 import org.l2jmobius.gameserver.managers.phantom.PhantomManager;
 import org.l2jmobius.gameserver.managers.phantom.PhantomText;
@@ -34,6 +37,13 @@ final class X10Contracts
 	private static final String WEEK = "L2HubX10Weekly";
 	private static final Set<Integer> RESOURCES = Set.of(1864, 1865, 1866, 1867, 1868, 1869, 1870, 1871, 1872, 1873, 1874, 1875, 1876, 1877, 1878, 1879, 1880, 1881, 1882, 1883, 1884, 1885, 1886, 1887, 1888, 1889, 1890);
 	private static final Map<String, Integer> MATERIALS = Map.of("coal", 1870, "bones", 1872, "iron", 1869, "skin", 1867, "thread", 1868, "varnish", 1865);
+
+	/** Ресурсы, брошенные игроками на землю (номер вещи → стопка): подобрать их — не добыть. */
+	private static final Map<Integer, Discarded> DISCARDED = new ConcurrentHashMap<>();
+
+	private record Discarded(Item item, int itemId, long count)
+	{
+	}
 
 	private record Definition(String id, Kind kind, int goal, String ru, String en)
 	{
@@ -98,7 +108,7 @@ final class X10Contracts
 		}
 	}
 
-	private static String today()
+	static String today()
 	{
 		return X10TaskState.day(LocalDateTime.now(), L2HubWorldConfig.WORLD_DAILY_RESET_HOUR, L2HubWorldConfig.WORLD_DAILY_RESET_MINUTE);
 	}
@@ -257,11 +267,40 @@ final class X10Contracts
 		}
 	}
 
+	/** Игрок бросил вещь на землю. */
+	static void discarded(Item item)
+	{
+		if (!X10World.contractsEnabled() || !RESOURCES.contains(item.getId()))
+		{
+			return;
+		}
+		// Стопку стёрло с земли или унёс питомец: зачёта по ней уже не спросят.
+		DISCARDED.values().removeIf(old -> !old.item.isSpawned());
+		DISCARDED.put(item.getObjectId(), new Discarded(item, item.getId(), item.getCount()));
+	}
+
+	/**
+	 * До точки зачёта доходят только номер и количество: сама вещь уже слилась со стопкой в сумке. Поэтому ищется стопка, которой на земле больше нет.
+	 * @return поднята стопка, брошенная игроком
+	 */
+	static boolean wasDiscarded(int itemId, long count)
+	{
+		for (Map.Entry<Integer, Discarded> entry : DISCARDED.entrySet())
+		{
+			final Discarded stack = entry.getValue();
+			if ((stack.itemId == itemId) && (stack.count == count) && !stack.item.isSpawned() && DISCARDED.remove(entry.getKey(), stack))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/** Вызывается в точке фактического добавления, а не по общему количеству в стеке. */
 	static void obtained(Player player, ItemProcessType process, int itemId, long count)
 	{
 		if (!L2HubX10Config.CONTRACTS_ENABLED) { return; }
-		if (!eligible(player) || (count <= 0) || ((process != ItemProcessType.LOOT) && (process != ItemProcessType.SWEEP) && (process != ItemProcessType.CRAFT)))
+		if (!eligible(player) || (count <= 0) || ((process != ItemProcessType.LOOT) && (process != ItemProcessType.PICKUP) && (process != ItemProcessType.SWEEP) && (process != ItemProcessType.CRAFT)))
 		{
 			return;
 		}
@@ -540,6 +579,61 @@ final class X10Contracts
 		}
 	}
 
+	/** Поручения для доски по вкладкам: каждое в своей карточке. Взять, сдать и отказаться — теми же командами. */
+	static String tabbed(Player player, boolean weekly, int page, String prefix)
+	{
+		if (!eligible(player) || !unlocked(player, weekly))
+		{
+			return PhantomBoardRows.article(eligible(player) ? locked(player, weekly) : text("Поручения выключены.", "Contracts are disabled."));
+		}
+		synchronized (player)
+		{
+			final X10TaskState state = state(player, weekly);
+			finish(player, state, weekly);
+			final List<Task> tasks = state.tasks.values().stream().filter(task -> !task.id.startsWith("legacy_")).toList();
+			final int pages = Math.max(1, (tasks.size() + 3) / 4);
+			final int current = Math.clamp(page, 0, pages - 1);
+			final StringBuilder out = new StringBuilder(PhantomBoardRows.about(weekly ? text("Пятнадцать сразу, новая неделя в понедельник в ", "Fifteen at once, a new week starts on Monday at ") + WorldDaily.resetTime() : text("Взято сегодня ", "Taken today ") + state.taken() + text(" из 5, новый день в ", " of 5, a new day starts at ") + WorldDaily.resetTime()));
+			for (Task task : tasks.subList(current * 4, Math.min(tasks.size(), (current + 1) * 4)))
+			{
+				final String over = task.abandoned ? text("отменено на сегодня", "abandoned for today") : task.claimed ? text("награда получена", "reward claimed") : !task.accepted && (state.taken() >= X10TaskState.DAILY_LIMIT) ? text("пять уже взято", "five already taken") : "";
+				out.append(PhantomBoardRows.job(new PhantomBoardRows.Job(title(task.id, weekly), task.done, task.goal, description(task), text("Награда: ", "Reward: ") + (weekly ? L2HubX10Config.WEEKLY_COINS : L2HubX10Config.DAILY_COINS) + text(" коинов", " Coins"), over, acts(player, task, weekly, prefix, current))));
+			}
+			final boolean auto = player.getVariables().getBoolean("L2HubX10AutoClaim", true);
+			out.append(PhantomBoardRows.pager(current, pages, prefix + " page "));
+			out.append(PhantomBoardRows.foot(List.of(new PhantomBoardRows.Act(text("Автонаграда: ", "Auto-claim: ") + text(auto ? "вкл." : "выкл.", auto ? "on" : "off"), prefix + " auto"), new PhantomBoardRows.Act(text("Обновить", "Refresh"), prefix + " page " + current)), 170));
+			return out.append(PhantomBoardRows.article("<font color=\"808080\">" + text("В пати убийства рядом засчитываются всем, включая саппортов. Прогресс идёт после взятия. Покупка, обмен, склад и подбор выброшенного сбором не считаются.", "Nearby party kills count for everyone, including support classes. Progress starts after acceptance. Buying, trading, the warehouse and picking up discarded items do not count as gathering.") + "</font>")).toString();
+		}
+	}
+
+	/** Что с поручением можно сделать сейчас: взять, сдать, улететь, следить, отказаться. */
+	private static List<PhantomBoardRows.Act> acts(Player player, Task task, boolean weekly, String prefix, int page)
+	{
+		final String tail = " " + task.id + " " + page;
+		final List<PhantomBoardRows.Act> acts = new ArrayList<>();
+		if (!task.accepted)
+		{
+			acts.add(new PhantomBoardRows.Act(text("Взять", "Accept"), prefix + " take" + tail));
+			return acts;
+		}
+		if (task.done >= task.goal)
+		{
+			acts.add(new PhantomBoardRows.Act(text("Получить", "Claim"), prefix + " claim" + tail));
+			return acts;
+		}
+		if ((task.kind != Kind.RAID) && (task.kind != Kind.DAILY) && (task.kind != Kind.EVENT) && ((task.x != 0) || (task.y != 0)))
+		{
+			final int fee = WorldDaily.fee(player);
+			acts.add(new PhantomBoardRows.Act(fee > 0 ? text("Туда за ", "Go for ") + fee : text("Туда", "Go there"), prefix + " go" + tail));
+		}
+		acts.add(new PhantomBoardRows.Act(text("Следить", "Track"), prefix + " follow" + tail));
+		if (!weekly)
+		{
+			acts.add(new PhantomBoardRows.Act(text("Отказаться", "Abandon"), prefix + " abandon" + tail));
+		}
+		return acts;
+	}
+
 	private static String title(String id, boolean weekly)
 	{
 		for (Definition definition : weekly ? WEEKLY : DAILY)
@@ -550,6 +644,28 @@ final class X10Contracts
 			}
 		}
 		return X10Text.escape(id);
+	}
+
+	/** Поручения дня для доски: взятые сегодня, без отменённых и прежних. */
+	static List<BoardTasks.Row> board(Player player)
+	{
+		synchronized (player)
+		{
+			final List<BoardTasks.Row> rows = new ArrayList<>();
+			for (Task task : state(player, false).tasks.values())
+			{
+				if (task.accepted && !task.abandoned && !task.id.startsWith("legacy_"))
+				{
+					rows.add(new BoardTasks.Row(title(task.id, false), Math.min(task.done, task.goal), task.goal, task.claimed || (task.done >= task.goal), task.claimed));
+				}
+			}
+			return rows;
+		}
+	}
+
+	static boolean open(Player player)
+	{
+		return eligible(player) && unlocked(player, false);
 	}
 
 	static String summary(Player player)

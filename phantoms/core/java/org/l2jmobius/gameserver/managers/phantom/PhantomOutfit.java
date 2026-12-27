@@ -73,6 +73,35 @@ final class PhantomOutfit
 	}
 
 	/**
+	 * Живой игрок на самопроверке ({@code HuntersSelfTest = FORTLIVE}): уровень, профессия и вещи — как у бойца. Своё у него остаётся в сумке; выше уровня не опускается.
+	 * @param template чьи вещи и ветку взять: его класс в ней есть
+	 */
+	static void guest(Player player, PhantomTemplate template, int level)
+	{
+		// Соски и банки весят, а с перегрузом он не побежит.
+		player.setDietMode(true);
+		revive(player);
+		if (player.getLevel() < level)
+		{
+			setLevel(player, level, false);
+		}
+		final int classId = template.getClassId(level);
+		if (player.getPlayerClass().getId() != classId)
+		{
+			player.setPlayerClass(classId);
+			if (!player.isSubClassActive())
+			{
+				player.setBaseClass(classId);
+			}
+		}
+		player.giveAvailableSkills(true, true, true);
+		final PhantomTemplate.Gear gear = template.getGear(player.getLevel());
+		dress(player, gear);
+		refill(player, gear);
+		fullBars(player);
+	}
+
+	/**
 	 * Лёгкое обновление после рестарта: шмот и скиллы уже в базе, а регистрация BSS и вес — только в памяти.
 	 * @param player фантом
 	 * @param template напарник
@@ -147,6 +176,11 @@ final class PhantomOutfit
 		else if (current < wanted)
 		{
 			player.addExpAndSp(wanted - current, 0);
+			// Слуга и питомец забирают свою долю, и призыватель не дорастал до уровня одного-двух. Остаток — напрямую.
+			if (player.getExp() < wanted)
+			{
+				player.getStat().addExp(wanted - player.getExp());
+			}
 		}
 
 		if (player.getLevel() != level)

@@ -1,0 +1,40 @@
+diff --git a/dist/game/data/scripts/events/SavingSanta/SavingSanta.java b/dist/game/data/scripts/events/SavingSanta/SavingSanta.java
+--- a/dist/game/data/scripts/events/SavingSanta/SavingSanta.java
++++ b/dist/game/data/scripts/events/SavingSanta/SavingSanta.java
+@@ -329,7 +329,8 @@
+ 				// for (Player pl : L2World.getAllPlayers().values())
+ 				for (Player pl : World.getPlayers())
+ 				{
+-					if ((pl != null) && pl.isOnline() && (pl.getLevel() >= 20) && pl.isInCombat() && !pl.isInsideZone(ZoneId.PEACE) && !pl.isFlyingMounted())
++					// L2Hub: подарки — живым; таймер раздачи без игрока, и на player обход падал на первом же бойце.
++					if ((pl != null) && (pl.getClient() != null) && pl.isOnline() && (pl.getLevel() >= 20) && pl.isInCombat() && !pl.isInsideZone(ZoneId.PEACE) && !pl.isFlyingMounted())
+ 					{
+ 						if (_rewardedPlayers.containsKey(pl.getAccountName()))
+ 						{
+@@ -341,7 +342,7 @@
+ 						}
+ 						else
+ 						{
+-							final long time = player.getVariables().getLong("LAST_SANTA_REWARD", 0);
++							final long time = pl.getVariables().getLong("LAST_SANTA_REWARD", 0);
+ 							if ((System.currentTimeMillis() - time) < MIN_TIME_BETWEEN_2_REWARDS)
+ 							{
+ 								_rewardedPlayers.put(pl.getAccountName(), time);
+@@ -354,7 +355,7 @@
+ 						final int heading = LocationUtil.calculateHeadingFrom(locx, locy, pl.getX(), pl.getY());
+ 						final Npc santa = addSpawn(HOLIDAY_SANTA_ID, locx, locy, pl.getZ(), heading, false, 30000);
+ 						_rewardedPlayers.put(pl.getAccountName(), System.currentTimeMillis());
+-						player.getVariables().set("LAST_SANTA_REWARD", System.currentTimeMillis());
++						pl.getVariables().set("LAST_SANTA_REWARD", System.currentTimeMillis());
+ 						startQuestTimer("SantaRewarding0", 500, santa, pl);
+ 					}
+ 				}
+@@ -468,7 +469,7 @@
+ 						}
+ 						else
+ 						{
+-							final long time = player.getVariables().getLong("LAST_SANTA_BLESSING", 0);
++							final long time = plb.getVariables().getLong("LAST_SANTA_BLESSING", 0);
+ 							if ((currentTime - time) < MIN_TIME_BETWEEN_2_BLESSINGS)
+ 							{
+ 								_blessedPlayers.put(plb.getAccountName(), time);

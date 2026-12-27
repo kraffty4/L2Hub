@@ -49,7 +49,7 @@ class WorldTimeTest(unittest.TestCase):
         for name in ("Promises", "PromiseModel", "DayCycle", "Absence", "Welcome"):
             self.assertNotIn("PhantomWorldTime", source(name), name)
         life = source("Lifecycle")
-        self.assertEqual(life.count("PhantomDayCycle.day(PhantomWorldTime.now())"), 3)
+        self.assertEqual(life.count("PhantomDayCycle.day(PhantomWorldTime.now())"), 4)
         self.assertEqual(life.count("PhantomDayCycle.day(PhantomWorldTime.at(now))"), 1)
         self.assertNotIn("PhantomDayCycle.day(now)", life)
 

@@ -1,0 +1,49 @@
+L2Hub: магазин закрыт красному (AltKarmaPlayerCanShop = False, «Нрав мира», docs/PRESETS.md) — торговец говорит об этом сам.
+Своя страница отказа есть у 84 торговцев из 214, остальным — общая; окно, открытое раньше, отвечает сообщением. Тексты — PhantomText, русский и английский.
+
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Npc.java b/java/org/l2jmobius/gameserver/entity/actor/Npc.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Npc.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Npc.java
+@@ -856,6 +856,20 @@
+ 		if (html != null)
+ 		{
+ 			insertObjectIdAndShowChatWindow(player, html);
++			player.sendPacket(ActionFailed.STATIC_PACKET);
++			return true;
++		}
++		
++		// L2Hub: рыбак — тоже торговец, а страница у него в своей папке.
++		if (type.equals("merchant") && (this instanceof Fisherman))
++		{
++			return showPkDenyChatWindow(player, "fisherman");
++		}
++		
++		// L2Hub: у большинства торговцев своей страницы отказа нет. Без общей открывался обычный диалог, а покупка и продажа молча не срабатывали.
++		if (getTemplate().isType("Merchant") || getTemplate().isType("Fisherman"))
++		{
++			insertObjectIdAndShowChatWindow(player, "<html><body>" + getName() + ":<br>" + org.l2jmobius.gameserver.managers.phantom.PhantomText.tr("С убийцами я не торгую. Отмой карму и приходи.") + "<br></body></html>");
+ 			player.sendPacket(ActionFailed.STATIC_PACKET);
+ 			return true;
+ 		}
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestBuyItem.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestBuyItem.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestBuyItem.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestBuyItem.java
+@@ -102,6 +102,7 @@
+ 		// Alt game - Karma punishment.
+ 		if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_SHOP && (player.getKarma() > 0))
+ 		{
++			player.sendMessage(org.l2jmobius.gameserver.managers.phantom.PhantomText.tr("С кармой торговцы дел не имеют.")); // L2Hub: окно могло быть открыто раньше
+ 			player.sendPacket(ActionFailed.STATIC_PACKET);
+ 			return;
+ 		}
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestSellItem.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestSellItem.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestSellItem.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestSellItem.java
+@@ -117,6 +117,7 @@
+ 		// Alt game - Karma punishment.
+ 		if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_SHOP && (player.getKarma() > 0))
+ 		{
++			player.sendMessage(org.l2jmobius.gameserver.managers.phantom.PhantomText.tr("С кармой торговцы дел не имеют.")); // L2Hub: окно могло быть открыто раньше
+ 			player.sendPacket(ActionFailed.STATIC_PACKET);
+ 			return;
+ 		}

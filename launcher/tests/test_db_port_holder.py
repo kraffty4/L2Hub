@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest import TestCase
 from unittest.mock import MagicMock, call, patch
 
-from l2hub import api, backups, health, paths, report, servers, space, wipe
+from l2hub import api, backups, health, modes, paths, report, servers, space, wipe
 
 OURS = paths.MARIA_BIN / "mariadbd.exe"
 P = {"id": "example"}
@@ -610,7 +610,7 @@ class RestoreTest(TestCase):
         self.p = {"id": "example", "type": "mobius", "database": "exampledb"}
         self.order = MagicMock()
         mocks = {"make": patch.object(backups, "make", return_value={"name": "exampledb_safety.sql"}),
-                 "_import": patch.object(backups, "_import"), "_log": patch.object(backups, "_log"),
+                 "_replace": patch.object(backups, "_replace"), "_log": patch.object(backups, "_log"),
                  "exists": patch.object(backups.builder, "database_exists"), "create": patch.object(backups.builder, "create_database")}
         for name, m in mocks.items():
             self.order.attach_mock(m.start(), name)
@@ -627,7 +627,7 @@ class RestoreTest(TestCase):
         self.assertEqual(r, {"restored": self.name, "safety": None})
         self.order.make.assert_not_called()  # сохранять нечего
         names = [c[0] for c in self.order.mock_calls]
-        self.assertLess(names.index("create"), names.index("_import"))
+        self.assertLess(names.index("create"), names.index("_replace"))
         self.order.create.assert_called_once_with("exampledb")
         self.assertIn("не было", " ".join(str(c) for c in self.order._log.call_args_list))
 
@@ -638,14 +638,14 @@ class RestoreTest(TestCase):
         self.order.make.assert_called_once_with(self.p, "before-restore")
         self.order.create.assert_not_called()
         names = [c[0] for c in self.order.mock_calls]
-        self.assertLess(names.index("make"), names.index("_import"))
+        self.assertLess(names.index("make"), names.index("_replace"))
 
     def test_foreign_running_refuses(self):
         with patch.object(servers, "foreign_db", return_value=FOREIGN):
             with self.assertRaisesRegex(RuntimeError, "Сначала останови ту базу: откат зальёт мир в MariaDB L2Hub"):
                 backups.restore(self.p, self.name)
         self.order.make.assert_not_called()
-        self.order._import.assert_not_called()
+        self.order._replace.assert_not_called()
         self.order.create.assert_not_called()
 
     def test_window_warns_when_no_safety(self):
@@ -660,6 +660,92 @@ class RestoreTest(TestCase):
         job.run()
         self.assertIsNone(job.error)
         self.assertIn("бэкап «перед откатом» не снимался", job.warning)
+
+
+class ReplaceWorldTest(TestCase):
+    """Откат к бэкапу (1.8.6): дамп — рядом, подмена одним RENAME. Таблиц, которых в дампе нет, после отката не остаётся; сбой заливки мир не трогает."""
+
+    def setUp(self):
+        self.bases = {"exampledb": {"characters", "items", "l2hub_escrow", "_l2hub_filling"}}
+        self.log = []
+        self.fail = False
+
+        def fill(p, src):
+            self.log.append("import " + p["database"])
+            self.bases[p["database"]] = {"characters"} if self.fail else {"characters", "items", "global_variables"}
+            if self.fail:
+                raise RuntimeError("обрыв")
+
+        def create(p, suffix):
+            self.bases[p["database"] + suffix] = set()
+            return p["database"] + suffix
+
+        def swap(db, new, old, keep):
+            self.log.append("swap")
+            self.bases[old], self.bases[db], self.bases[new] = self.bases[db], self.bases[new], set()
+
+        self.p = {"id": "example", "type": "mobius", "database": "exampledb", "server": "x"}
+        for obj, name, value in ((backups, "_import", fill), (backups, "_log", lambda *a: None), (wipe, "_guard_objects", lambda db: None),
+                                 (wipe, "_exists", lambda db: db in self.bases), (wipe, "_tables", lambda db: sorted(self.bases.get(db, ()))),
+                                 (wipe, "_create_side", create), (wipe, "_drop_side", lambda db: self.bases.pop(db, None)), (wipe, "_swap", swap),
+                                 (wipe, "_sql", lambda sql, db=None, timeout=0: self.log.append((db, sql)) or []),
+                                 (modes, "_read", lambda p, f, k, part="game": {"HuntersResetId": "4", "HuntersSelfTestId": ""}.get(k))):
+            m = patch.object(obj, name, value)
+            m.start()
+            self.addCleanup(m.stop)
+
+    def test_only_the_dump_is_left(self):
+        backups._replace(self.p, Path("dump.sql"))
+        self.assertEqual(self.bases, {"exampledb": {"characters", "items", "global_variables"}})
+        self.assertEqual(self.log[0], "import exampledb__wipe_new")
+        # Сброс пешек, записанный в ini после этого бэкапа, не повторится: отметка встаёт до подмены.
+        mark, last = self.log[1], self.log[2]
+        self.assertEqual((mark[0], last), ("exampledb__wipe_new", "swap"))
+        self.assertIn("('L2HubHuntersResetId', '4')", mark[1])
+        self.assertEqual(len(self.log), 3)
+
+    def test_broken_import_leaves_the_world(self):
+        self.fail = True
+        before = set(self.bases["exampledb"])
+        with self.assertRaisesRegex(RuntimeError, "обрыв"):
+            backups._replace(self.p, Path("dump.sql"))
+        self.assertEqual(self.bases, {"exampledb": before})
+        self.assertNotIn("swap", self.log)
+
+    def test_foreign_objects_go_the_old_way(self):
+        with patch.object(wipe, "_guard_objects", side_effect=RuntimeError("есть процедуры")):
+            backups._replace(self.p, Path("dump.sql"))
+        self.assertEqual(self.log, ["import exampledb"])
+
+
+class BrokenWipeTest(TestCase):
+    def test_start_is_blocked_only_by_this_version(self):
+        p = {"id": "example", "type": "mobius"}
+        for wipes, blocked in (([], False), ([{"state": "done", "stamp": "a", "guard": True}], False), ([{"state": "wiping", "stamp": "a"}], False),
+                               ([{"state": "wiping", "stamp": "a", "guard": True}], True), ([{"state": "done", "stamp": "b"}, {"state": "undoing", "stamp": "a", "guard": True}], True)):
+            with patch.object(wipe, "list_wipes", return_value=wipes):
+                self.assertEqual(bool(wipe.start_blocker(p)), blocked, wipes)
+        self.assertIsNone(wipe.start_blocker({"id": "c4", "type": "l2solo"}))
+
+
+class CloseWindowTest(TestCase):
+    def test_unfinished_work_is_named(self):
+        a = api.Api.__new__(api.Api)
+        a._job = None
+        self.assertIsNone(a.unfinished())
+        for action, asks in (("build", True), ("restore", True), ("wipe", True), ("install", True), ("start", False), ("stop", False), ("update", False)):
+            a._job = api.Job("example", action, [])
+            a._job.step = "Собираю…"
+            self.assertEqual(a.unfinished(), "Собираю…" if asks else None, action)
+            a._job.done = True
+            self.assertIsNone(a.unfinished())
+
+    def test_every_way_out_asks(self):
+        js = (Path(api.__file__).parent / "ui/app.js").read_text(encoding="utf-8")
+        self.assertEqual(js.count("if (await unfinishedStays()) return;"), 2)
+        self.assertIn("else if (r) return toast(r.error, true);", js)
+        main = (Path(api.__file__).parent / "__main__.py").read_text(encoding="utf-8")
+        self.assertIn("if not api._closing and api.unfinished():", main)
 
 
 class CreateDatabaseTest(TestCase):

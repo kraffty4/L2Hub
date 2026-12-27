@@ -25,6 +25,14 @@ PORTABLE = APP / "portable.txt"  # метка портативного zip (buil
 HOME_RE = re.compile(r"^[A-Za-z]:\\[A-Za-z0-9_.\\-]*$")
 
 
+def swap_in(tmp: Path, target: Path) -> None:
+    """Готовый временный файл — на место прежнего. Сначала содержимое на диск, потом имя: подмена имени может лечь раньше, и после
+    отключения света под именем файла оказались бы нули."""
+    with tmp.open("r+b") as f:
+        os.fsync(f.fileno())
+    os.replace(tmp, target)
+
+
 def _home() -> Path:
     if os.environ.get("L2HUB_HOME"):
         return Path(os.environ["L2HUB_HOME"])

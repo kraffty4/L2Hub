@@ -55,7 +55,7 @@ public class PhantomRiftCommand implements IVoicedCommandHandler
 		}
 
 		// Бой, олимпиада, осада — всегда: иначе телепорт становится бесплатным побегом из драки (мирная зона — по настройке доски).
-		if ((player.isCastingNow() || player.isInCombat() || player.isInDuel() || player.isInOlympiadMode() || player.isInsideZone(ZoneId.SIEGE) || player.isInsideZone(ZoneId.PVP) || (player.getPvpFlag() > 0) || player.isAlikeDead() || player.isOnEvent() || player.isInStoreMode()))
+		if ((player.isCastingNow() || player.isInCombat() || player.isInDuel() || player.isInOlympiadMode() || player.isInsideZone(ZoneId.SIEGE) || player.isInsideZone(ZoneId.PVP) || (player.getPvpFlag() > 0) || player.isAlikeDead() || PhantomCompat.holdsFlag(player) || player.isOnEvent() || player.isInStoreMode()))
 		{
 			player.sendMessage(tr("Сейчас нельзя: ты в бою, мёртв или на событии."));
 			return false;

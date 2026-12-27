@@ -1,0 +1,133 @@
+L2Hub: отменили запись на форт — отменяется вся цепочка таймеров, а не только первый. Раньше остаток убирал торговца, и до перезапуска на форт было не записаться (docs/PHANTOMS.md, 4.245).
+
+diff --git a/java/org/l2jmobius/gameserver/mechanics/siege/FortSiege.java b/java/org/l2jmobius/gameserver/mechanics/siege/FortSiege.java
+--- a/java/org/l2jmobius/gameserver/mechanics/siege/FortSiege.java
++++ b/java/org/l2jmobius/gameserver/mechanics/siege/FortSiege.java
+@@ -94,17 +94,25 @@ public class FortSiege implements Siegable
+ 	{
+ 		private final Fort _fortInst;
+ 		private final int _time;
++		private final int _chain; // L2Hub: к какой записи на осаду относится задача
+ 		
+ 		public ScheduleStartSiegeTask(int time)
++		{
++			this(time, _startChain);
++		}
++		
++		private ScheduleStartSiegeTask(int time, int chain)
+ 		{
+ 			_fortInst = _fort;
+ 			_time = time;
++			_chain = chain;
+ 		}
+ 		
+ 		@Override
+ 		public void run()
+ 		{
+-			if (_isInProgress)
++			// L2Hub: запись отменили — остаток её цепочки не должен ни убирать торговца, ни начинать чужую осаду.
++			if (_isInProgress || (_chain != _startChain))
+ 			{
+ 				return;
+ 			}
+@@ -114,7 +122,7 @@ public class FortSiege implements Siegable
+ 				final SystemMessage sm;
+ 				if (_time == 3600) // 1hr remains
+ 				{
+-					ThreadPool.schedule(new ScheduleStartSiegeTask(600), 3000000); // Prepare task for 10 minutes left.
++					ThreadPool.schedule(new ScheduleStartSiegeTask(600, _chain), 3000000); // Prepare task for 10 minutes left.
+ 				}
+ 				else if (_time == 600) // 10min remains
+ 				{
+@@ -122,49 +130,49 @@ public class FortSiege implements Siegable
+ 					sm = new SystemMessage(SystemMessageId.S1_MINUTE_S_UNTIL_THE_FORTRESS_BATTLE_STARTS);
+ 					sm.addInt(10);
+ 					announceToPlayer(sm);
+-					ThreadPool.schedule(new ScheduleStartSiegeTask(300), 300000); // Prepare task for 5 minutes left.
++					ThreadPool.schedule(new ScheduleStartSiegeTask(300, _chain), 300000); // Prepare task for 5 minutes left.
+ 				}
+ 				else if (_time == 300) // 5min remains
+ 				{
+ 					sm = new SystemMessage(SystemMessageId.S1_MINUTE_S_UNTIL_THE_FORTRESS_BATTLE_STARTS);
+ 					sm.addInt(5);
+ 					announceToPlayer(sm);
+-					ThreadPool.schedule(new ScheduleStartSiegeTask(60), 240000); // Prepare task for 1 minute left.
++					ThreadPool.schedule(new ScheduleStartSiegeTask(60, _chain), 240000); // Prepare task for 1 minute left.
+ 				}
+ 				else if (_time == 60) // 1min remains
+ 				{
+ 					sm = new SystemMessage(SystemMessageId.S1_MINUTE_S_UNTIL_THE_FORTRESS_BATTLE_STARTS);
+ 					sm.addInt(1);
+ 					announceToPlayer(sm);
+-					ThreadPool.schedule(new ScheduleStartSiegeTask(30), 30000); // Prepare task for 30 seconds left.
++					ThreadPool.schedule(new ScheduleStartSiegeTask(30, _chain), 30000); // Prepare task for 30 seconds left.
+ 				}
+ 				else if (_time == 30) // 30seconds remains
+ 				{
+ 					sm = new SystemMessage(SystemMessageId.S1_SECOND_S_UNTIL_THE_FORTRESS_BATTLE_STARTS);
+ 					sm.addInt(30);
+ 					announceToPlayer(sm);
+-					ThreadPool.schedule(new ScheduleStartSiegeTask(10), 20000); // Prepare task for 10 seconds left.
++					ThreadPool.schedule(new ScheduleStartSiegeTask(10, _chain), 20000); // Prepare task for 10 seconds left.
+ 				}
+ 				else if (_time == 10) // 10seconds remains
+ 				{
+ 					sm = new SystemMessage(SystemMessageId.S1_SECOND_S_UNTIL_THE_FORTRESS_BATTLE_STARTS);
+ 					sm.addInt(10);
+ 					announceToPlayer(sm);
+-					ThreadPool.schedule(new ScheduleStartSiegeTask(5), 5000); // Prepare task for 5 seconds left.
++					ThreadPool.schedule(new ScheduleStartSiegeTask(5, _chain), 5000); // Prepare task for 5 seconds left.
+ 				}
+ 				else if (_time == 5) // 5seconds remains
+ 				{
+ 					sm = new SystemMessage(SystemMessageId.S1_SECOND_S_UNTIL_THE_FORTRESS_BATTLE_STARTS);
+ 					sm.addInt(5);
+ 					announceToPlayer(sm);
+-					ThreadPool.schedule(new ScheduleStartSiegeTask(1), 4000); // Prepare task for 1 seconds left.
++					ThreadPool.schedule(new ScheduleStartSiegeTask(1, _chain), 4000); // Prepare task for 1 seconds left.
+ 				}
+ 				else if (_time == 1) // 1seconds remains
+ 				{
+ 					sm = new SystemMessage(SystemMessageId.S1_SECOND_S_UNTIL_THE_FORTRESS_BATTLE_STARTS);
+ 					sm.addInt(1);
+ 					announceToPlayer(sm);
+-					ThreadPool.schedule(new ScheduleStartSiegeTask(0), 1000); // Prepare task start siege.
++					ThreadPool.schedule(new ScheduleStartSiegeTask(0, _chain), 1000); // Prepare task start siege.
+ 				}
+ 				else if (_time == 0)// start siege
+ 				{
+@@ -236,6 +244,8 @@ public class FortSiege implements Siegable
+ 	ScheduledFuture<?> _siegeEnd = null;
+ 	ScheduledFuture<?> _siegeRestore = null;
+ 	ScheduledFuture<?> _siegeStartTask = null;
++	/** L2Hub: номер цепочки задач до начала осады. В {@link #_siegeStartTask} лежит только первая из них, поэтому отмена меняет номер, а не ищет следующую. */
++	volatile int _startChain = 0;
+ 	
+ 	public FortSiege(Fort fort)
+ 	{
+@@ -319,6 +329,7 @@ public class FortSiege implements Siegable
+ 		}
+ 		
+ 		_siegeStartTask = null;
++		_startChain++; // L2Hub
+ 		if (_attackerClans.isEmpty())
+ 		{
+ 			return;
+@@ -528,6 +539,8 @@ public class FortSiege implements Siegable
+ 			{
+ 				_siegeStartTask.cancel(true);
+ 				_siegeStartTask = null;
++				_startChain++; // L2Hub: и всё, что она успела запланировать
++				_fort.spawnSuspiciousMerchant(); // L2Hub: за десять минут до боя он уходит — на форт снова можно записаться
+ 			}
+ 		}
+ 		catch (Exception e)
+@@ -822,6 +835,8 @@ public class FortSiege implements Siegable
+ 				{
+ 					_siegeStartTask.cancel(true);
+ 					_siegeStartTask = null;
++					_startChain++; // L2Hub: и всё, что она успела запланировать
++					_fort.spawnSuspiciousMerchant(); // L2Hub: за десять минут до боя он уходит — на форт снова можно записаться
+ 				}
+ 			}
+ 		}

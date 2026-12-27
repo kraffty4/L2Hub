@@ -6,11 +6,11 @@ new file mode 100644
 +# ---------------------------------------------------------------------------
 +# L2Hub: какие монстры нападают первыми
 +# ---------------------------------------------------------------------------
-+# Список — data/L2HubMobAggression.xml (собирает tools/mob_aggression.py). 64 моба из него нападают первыми всегда: так они
++# Список — data/L2HubMobAggression.xml (собирает tools/mob_aggression.py). 90 мобов из него нападают первыми всегда: так они
 +# ведут себя на прежних хрониках или так сказано в описаниях обновлений. Остальные — только с ключом ниже.
 +
-+# Больше агрессивных мобов (предварительно): ещё 442 вида нападают первыми — обычные мобы высоких зон охоты, верхние
-+# этажи Башни Дерзости, подземелья. Список собран по зонам и сородичам, с официальным сервером он не сверен.
++# Больше агрессивных мобов (предварительно): ещё 416 видов нападают первыми — обычные мобы высоких зон охоты,
++# подземелья. Список собран по зонам и сородичам, с официальным сервером он не сверен.
 +# Охота станет заметно опаснее, особенно там, где мобы стоят плотно.
 +# Новое значение действует со следующего запуска гейм-сервера или после //reload npc.
 +# Default: False
@@ -337,32 +337,32 @@ new file mode 100644
 +	<mob id="22575" range="400" basis="known" /> <!-- Hallate's Warrior, 88 -->
 +	<mob id="22576" range="400" basis="known" /> <!-- Hallate's Watcher, 88 -->
 +	<mob id="22577" range="400" basis="known" /> <!-- Hallate's Knight, 88 -->
-+	<mob id="22580" range="450" basis="preview" /> <!-- Platinum Tribe's Supreme Fighter, 89 -->
-+	<mob id="22581" range="450" basis="preview" /> <!-- Platinum Tribe's Supreme Shaman, 89 -->
-+	<mob id="22582" range="450" basis="preview" /> <!-- Platinum Tribe's Supreme Protector, 89 -->
-+	<mob id="22583" range="450" basis="preview" /> <!-- Platinum Tribe's Supreme Knight, 89 -->
-+	<mob id="22585" range="450" basis="preview" /> <!-- Platinum Tribe's Evolved Warrior, 90 -->
-+	<mob id="22586" range="450" basis="preview" /> <!-- Platinum Tribe's Evolved Elite Soldier, 90 -->
-+	<mob id="22587" range="450" basis="preview" /> <!-- Platinum Tribe's Evolved Shooter, 90 -->
-+	<mob id="22588" range="450" basis="preview" /> <!-- Evolved Platinum Tribe Gladiator, 90 -->
-+	<mob id="22590" range="450" basis="preview" /> <!-- Heavenly Kin's Warrior, 91 -->
-+	<mob id="22591" range="450" basis="preview" /> <!-- Heavenly Kin's Hierarch, 91 -->
-+	<mob id="22592" range="450" basis="preview" /> <!-- Heavenly Kin's Troop Knight, 91 -->
-+	<mob id="22594" range="450" basis="preview" /> <!-- Mutated Messenger Angel, 92 -->
-+	<mob id="22595" range="450" basis="preview" /> <!-- Mutated Prime Messenger, 92 -->
-+	<mob id="22596" range="450" basis="preview" /> <!-- Mutated Archer Messenger, 92 -->
-+	<mob id="22598" range="450" basis="preview" /> <!-- Dark Warrior, 93 -->
-+	<mob id="22599" range="450" basis="preview" /> <!-- Dark Magus, 93 -->
-+	<mob id="22600" range="450" basis="preview" /> <!-- Dark Dragon Berserker, 93 -->
-+	<mob id="22602" range="450" basis="preview" /> <!-- Divine Pilgrim, 94 -->
-+	<mob id="22603" range="450" basis="preview" /> <!-- Divine Caretaker, 94 -->
-+	<mob id="22604" range="450" basis="preview" /> <!-- Divine Shooter, 94 -->
-+	<mob id="22606" range="450" basis="preview" /> <!-- Celestial Warrior, 95 -->
-+	<mob id="22607" range="450" basis="preview" /> <!-- Celestial Witch, 95 -->
-+	<mob id="22608" range="450" basis="preview" /> <!-- Celestial Shooter, 95 -->
-+	<mob id="22610" range="450" basis="preview" /> <!-- Immortal Elder, 95 -->
-+	<mob id="22611" range="450" basis="preview" /> <!-- Immortal Bodyguard, 95 -->
-+	<mob id="22612" range="450" basis="preview" /> <!-- Immortal Ruler, 95 -->
++	<mob id="22580" range="450" basis="known" /> <!-- Platinum Tribe's Supreme Fighter, 89 -->
++	<mob id="22581" range="450" basis="known" /> <!-- Platinum Tribe's Supreme Shaman, 89 -->
++	<mob id="22582" range="450" basis="known" /> <!-- Platinum Tribe's Supreme Protector, 89 -->
++	<mob id="22583" range="450" basis="known" /> <!-- Platinum Tribe's Supreme Knight, 89 -->
++	<mob id="22585" range="450" basis="known" /> <!-- Platinum Tribe's Evolved Warrior, 90 -->
++	<mob id="22586" range="450" basis="known" /> <!-- Platinum Tribe's Evolved Elite Soldier, 90 -->
++	<mob id="22587" range="450" basis="known" /> <!-- Platinum Tribe's Evolved Shooter, 90 -->
++	<mob id="22588" range="450" basis="known" /> <!-- Evolved Platinum Tribe Gladiator, 90 -->
++	<mob id="22590" range="450" basis="known" /> <!-- Heavenly Kin's Warrior, 91 -->
++	<mob id="22591" range="450" basis="known" /> <!-- Heavenly Kin's Hierarch, 91 -->
++	<mob id="22592" range="450" basis="known" /> <!-- Heavenly Kin's Troop Knight, 91 -->
++	<mob id="22594" range="450" basis="known" /> <!-- Mutated Messenger Angel, 92 -->
++	<mob id="22595" range="450" basis="known" /> <!-- Mutated Prime Messenger, 92 -->
++	<mob id="22596" range="450" basis="known" /> <!-- Mutated Archer Messenger, 92 -->
++	<mob id="22598" range="450" basis="known" /> <!-- Dark Warrior, 93 -->
++	<mob id="22599" range="450" basis="known" /> <!-- Dark Magus, 93 -->
++	<mob id="22600" range="450" basis="known" /> <!-- Dark Dragon Berserker, 93 -->
++	<mob id="22602" range="450" basis="known" /> <!-- Divine Pilgrim, 94 -->
++	<mob id="22603" range="450" basis="known" /> <!-- Divine Caretaker, 94 -->
++	<mob id="22604" range="450" basis="known" /> <!-- Divine Shooter, 94 -->
++	<mob id="22606" range="450" basis="known" /> <!-- Celestial Warrior, 95 -->
++	<mob id="22607" range="450" basis="known" /> <!-- Celestial Witch, 95 -->
++	<mob id="22608" range="450" basis="known" /> <!-- Celestial Shooter, 95 -->
++	<mob id="22610" range="450" basis="known" /> <!-- Immortal Elder, 95 -->
++	<mob id="22611" range="450" basis="known" /> <!-- Immortal Bodyguard, 95 -->
++	<mob id="22612" range="450" basis="known" /> <!-- Immortal Ruler, 95 -->
 +	<mob id="22617" range="450" basis="preview" /> <!-- Fortress Guard Leader, 92 -->
 +	<mob id="22618" range="450" basis="preview" /> <!-- Fortress Guard Leader, 92 -->
 +	<mob id="22619" range="450" basis="preview" /> <!-- Fortress Guard Leader, 92 -->

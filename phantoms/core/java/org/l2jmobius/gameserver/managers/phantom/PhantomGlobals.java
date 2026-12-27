@@ -11,8 +11,8 @@ import org.l2jmobius.commons.database.DatabaseFactory;
 import org.l2jmobius.gameserver.managers.GlobalVariablesManager;
 
 /**
- * L2Hub: сохранить сразу только названные глобальные переменные. {@code GlobalVariablesManager.storeMe} Mobius стирает таблицу и пишет её заново без транзакции:
- * оборванный посередине, он теряет всё, поэтому часто звать его нельзя. Здесь строки, которые должны лечь вместе, пишет один запрос.
+ * L2Hub: сохранить сразу только названные глобальные переменные. В High Five один монитор с полным
+ * сохранением мира. Здесь строки, которые должны лечь вместе, пишет один запрос.
  */
 final class PhantomGlobals
 {
@@ -30,9 +30,26 @@ final class PhantomGlobals
 	 * @param names переменные; той, которой в памяти уже нет, не станет и в базе
 	 * @return база записала
 	 */
-	static synchronized boolean save(String... names)
+	static boolean save(String... names)
 	{
-		final GlobalVariablesManager variables = GlobalVariablesManager.getInstance();
+		final GlobalVariablesManager variables;
+		try
+		{
+			variables = GlobalVariablesManager.getInstance();
+		}
+		catch (IllegalStateException e)
+		{
+			LOGGER.log(Level.WARNING, "PhantomGlobals: таблица мира ещё не загружена, запись отменена.", e);
+			return false;
+		}
+		synchronized (variables)
+		{
+			return saveRows(variables, names);
+		}
+	}
+
+	private static boolean saveRows(GlobalVariablesManager variables, String[] names)
+	{
 		final List<String> rows = new ArrayList<>();
 		final List<String> gone = new ArrayList<>();
 		for (String name : names)

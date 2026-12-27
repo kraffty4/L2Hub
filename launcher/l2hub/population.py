@@ -3,6 +3,7 @@
 Таблица пешек — data/L2HubPhantoms.xml сервера (пишет tools/fake_players.py), имя в ней — постоянный ключ пешки. Набор — JSON
 «ключ → имя, прозвища, характер»: встроенные лежат в phantoms/core/populations, свои — в data/populations. Какой набор у мира —
 ключ L2HubPopulation в L2HubWorld.ini: auto (по языку мира: английский — western, русский — исходные имена), default или имя набора.
+Набор по языку выбирается один раз, при первом запуске мира, и закрепляется за ним: auto:western, auto:default (решение автора 2026-12-23).
 
 Перед стартом гейма sync():
   1. в базе переименовывает уже существующих персонажей пешек на месте — уровни, вещи, кланы и отношения остаются при пешке;
@@ -17,7 +18,6 @@ l2hub_population_body, и дальше оно с ней, какой бы наб�
 Гейм в это время выключен; запущен — ничего не делается. Сбой не срывает запуск: мир стартует с прежним набором.
 """
 import json
-import os
 import re
 import sqlite3
 import xml.etree.ElementTree as ET
@@ -30,6 +30,7 @@ BUILTIN = paths.PHANTOMS / "core" / "populations"
 USER = paths.DATA / "populations"
 CONFIG_FILE, CONFIG_KEY = "L2HubWorld.ini", "L2HubPopulation"
 AUTO, DEFAULT = "auto", "default"
+PIN = AUTO + ":"  # auto:<набор> — выбран по языку и закреплён за этим миром
 # Набор по языку мира для auto. Русский мир — исходные имена.
 AUTO_PACKS = {"en": "western"}
 OVERLAY, PERSONAS = "L2HubPopulation.xml", "L2HubPopulationPersonas.json"
@@ -40,14 +41,21 @@ NAME_RE = re.compile(r"[A-Za-z][A-Za-z0-9]{2,15}")
 ID_RE = re.compile(r"[a-z][a-z0-9_-]{1,31}")
 YO, YE = chr(0x451), chr(0x435)  # «ё» и «е»: прозвища сверяются без «ё», как в PhantomTemplate
 ALIAS_RE = re.compile(f"[a-z{chr(0x430)}-{chr(0x44F)}{YO}0-9]{{2,16}}")  # латиница, кириллица, цифры
-# Переменные мира с именем пешки в ключе (PhantomAbsence, PhantomLifecycle, PhantomSecondWindow, PhantomMeetings) и списки имён в значении.
+# Переменные мира с именем пешки в ключе (PhantomAbsence, PhantomLifecycle, PhantomSecondWindow, PhantomMeetings, PhantomPact, PhantomDreams,
+# PhantomHeroDream) и списки имён в значении.
 PERSON_VAR = "L2HubPerson_"  # PhantomPersonModel.encode: «номер:второй герой:…»
-NAME_VARS = ("L2HubAbsenceAway_", "L2HubAbsenceSaid_", "L2HubAbsenceTwin_", "L2HubAbsenceBack_", "L2HubLife_", "L2HubWindow_", "L2HubMeet_", PERSON_VAR)
+HERO_VAR = "L2HubHeroDream_"  # PhantomHeroDreamModel.encode: десять полей, седьмое — имя обидчика с Олимпиады
+NAME_VARS = ("L2HubAbsenceAway_", "L2HubAbsenceSaid_", "L2HubAbsenceTwin_", "L2HubAbsenceBack_", "L2HubLife_", "L2HubWindow_", "L2HubMeet_",
+             "L2HubPact_", "L2HubDream_", HERO_VAR, PERSON_VAR)
 ACTIVE_VAR, TWINKS_VAR = "L2HubPhantomsActive", "L2HubTwinks"
 TWINK_SUFFIXES = ("Shop", "Sell", "Trade", "Tw", "Alt", "Mule")  # PhantomTwinks.NAME_SUFFIXES
 BRAIN_TABLES = ("lines", "summaries", "journal", "lessons", "forgotten")
 PERSONA_FIELDS = ("traits", "style", "bio")
-BODY_FIELDS = {"like": str, "female": bool, "startLevel": int}
+BODY_FIELDS = {"like": str, "female": bool, "startLevel": int, "race": str, "classId": int, "gear": dict}
+# Первый класс в ветке из L2HubPhantoms.xml. Фактические ветки и вещи — только из этой таблицы.
+RACES = {"0": "human", "10": "human", "18": "elf", "25": "elf", "31": "darkelf", "38": "darkelf",
+         "44": "orc", "49": "orc", "53": "dwarf", "123": "kamael", "124": "kamael"}
+SLOTS = frozenset("rhand lhand head chest legs gloves feet neck ear ring shirt".split())
 # Стартовые классы, у которых пол выбирают. У камаэля и рас Essence пол задан классом, менять его нельзя.
 FREE_SEX = {"0", "10", "18", "25", "31", "38", "44", "49", "53"}
 COMPANION_NAMES = "PersonalCompanionNames.ini"  # свои имена напарников: ключ профиля = имя
@@ -140,6 +148,17 @@ def _ini(p: dict) -> Path:
 
 def choice(p: dict) -> str:
     """Что выбрано у мира: auto, default или имя набора. Нет ключа или файла — auto."""
+    value = _stored(p)
+    return AUTO if value.startswith(PIN) else value
+
+
+def pinned(p: dict) -> str | None:
+    """Набор, который auto уже выбрал этому миру; None — ещё не выбирал или игрок выбрал набор сам."""
+    value = _stored(p)
+    return value[len(PIN):] or None if value.startswith(PIN) else None
+
+
+def _stored(p: dict) -> str:
     try:
         text = _ini(p).read_bytes().decode("utf-8-sig", errors="surrogateescape")  # комментарии бывают не в UTF-8
     except OSError:
@@ -149,13 +168,27 @@ def choice(p: dict) -> str:
 
 
 def set_choice(p: dict, value: str) -> None:
-    from . import configs  # noqa: PLC0415 — мозги берут отсюда только apply_personas, ядро лаунчера им не нужно
     value = value.strip().lower()
     if value not in (AUTO, DEFAULT) and not pack(value):
         raise ValueError(f"Нет такого набора населения: {value}")
+    _store(p, value)
+
+
+def _store(p: dict, value: str) -> None:
+    from . import configs  # noqa: PLC0415 — мозги берут отсюда только apply_personas, ядро лаунчера им не нужно
     configs.ensure_value(catalog.server_dir(p), paths.BACKUPS / "config" / p["id"], "game", CONFIG_FILE, CONFIG_KEY, value,
-                         "Набор населения (docs/POPULATION.md): auto — по языку мира, default — исходные имена, или имя набора. "
+                         "Набор населения (docs/POPULATION.md): auto — по языку мира при первом запуске (дальше auto:набор), default — исходные имена, или имя набора. "
                          "Применяется с запуска: лаунчер переименовывает пешек на месте.")
+
+
+def _settled(p: dict, lang: str) -> str:
+    """Набор для auto. Мир, где пешки уже живут, держит закреплённый: смена языка не переименует знакомых. Пустой — новый или после
+    вайпа — выбирает по языку заново."""
+    from . import servers  # noqa: PLC0415
+    pin = pinned(p)
+    if pin and servers.db_script(p, f"SELECT 1 FROM characters WHERE account_name='{servers.phantom_account(p)}' LIMIT 1;"):
+        return resolve(pin, lang)
+    return resolve(AUTO, lang)
 
 
 def resolve(value: str, lang: str) -> str:
@@ -173,7 +206,8 @@ def roster(game: Path) -> list[dict]:
     if not data.is_file():
         return []
     return [{"name": el.get("name"), "kind": el.get("kind", "companion"), "aliases": el.get("aliases", ""), "profile": el.get("profile", ""),
-             "classes": el.get("classes", "")}
+             "classes": el.get("classes", ""), "role": el.get("role", ""),
+             "gear": {g.get("grade"): g.attrib for g in el.findall("gear")}}
             for el in ET.parse(data).getroot().iter("phantom")]
 
 
@@ -253,8 +287,71 @@ def plan_companions(nodes: list[dict], wanted: dict, known: list, named: dict, s
     return result
 
 
+def _lineage(hunters: dict, key: str, body: dict, problems: list[str]) -> bool:
+    """Разрешить расу и профессию в ключ неизменённого донора. Противоречие не заменяет тело на случайное."""
+    race = body.pop("race", None)
+    job = body.pop("classId", None)
+    if race is None and job is None:
+        return True
+    if race is not None:
+        race = race.casefold().replace("_", "").replace("-", "")
+    origin = body.get("like", key)
+    seed = hunters[origin]
+    candidates = []
+    for name, row in hunters.items():
+        chain = row.get("classes", "").split(",")
+        if race is not None and RACES.get(chain[0]) != race:
+            continue
+        if job is not None and str(job) not in chain:
+            continue
+        candidates.append(name)
+    if not candidates or ("like" in body and origin not in candidates):
+        problems.append(f"{key}: race={race}, classId={job} — такой ветки нет или она противоречит like")
+        return False
+    # Если задана одна раса или общая ступень, по возможности сохраняем исходную ветку и роль.
+    donor = min(candidates, key=lambda n: (n != origin, hunters[n].get("role") != seed.get("role"), n))
+    if donor != key:
+        body["like"] = donor
+    return True
+
+
+def _goals(hunters: dict, key: str, body: dict, wanted: dict, problems: list[str]) -> None:
+    """Сохраняем ключ образца на грейд, а не инвентарь. Комплект согласован и включает заряды для оружия."""
+    owner = body.get("like", key)
+    base = hunters[owner]
+    choices = {k: row["gear"] for k, row in hunters.items()
+               if row.get("classes") == base.get("classes") and row.get("gear")}
+    goals = []
+    for grade, spec in wanted.items():
+        target = base.get("gear", {}).get(grade)
+        if not target:
+            problems.append(f"{key}: gear — нет грейда {grade!r} у этой ветки")
+            continue
+        valid = isinstance(spec, dict) and bool(spec) and all(
+            slot in SLOTS and type(item) is int and item > 0 for slot, item in spec.items())
+        donor = None
+        for name, outfits in choices.items():
+            item = outfits.get(grade)
+            if not item or item.get("minLevel") != target.get("minLevel"):
+                continue
+            if name == spec or (valid and all(item.get(k) == str(v) for k, v in spec.items())):
+                donor = name
+                break
+        if donor is None or not NAME_RE.fullmatch(donor):
+            problems.append(f"{key}: gear {grade} — нужен комплект той же ветки и грейда из таблицы")
+            continue
+        # Собственный ключ тоже нужен, если основное тело взято от другого охотника.
+        if donor != owner:
+            goals.append(f"{grade}:{donor}")
+    if goals:
+        body["gear"] = ";".join(goals)
+        if len(json.dumps(body, sort_keys=True)) > 255:
+            del body["gear"]
+            problems.append(f"{key}: gear — запись длиннее 255 знаков, сократи число грейдов")
+
+
 def plan_bodies(nodes: list[dict], pawns: dict) -> tuple[dict, list[str]]:
-    """Какие тела набор даёт новым пешкам: {ключ: {"like", "female", "startLevel"}} и список отказов. like — ключ охотника таблицы, чьи
+    """Какие тела набор даёт новым пешкам: {ключ: {"like", "female", "startLevel", "gear"}} и список отказов. like — ключ охотника таблицы, чьи
     класс, раса, роль, вещи по грейдам и дом берёт пешка: так набор меняет расклад, не выдумывая ни комплектов, ни координат."""
     hunters = {n["name"]: n for n in nodes if n["kind"] == "hunter" and not n["profile"]}
     bodies, problems = {}, []
@@ -262,17 +359,26 @@ def plan_bodies(nodes: list[dict], pawns: dict) -> tuple[dict, list[str]]:
         body = dict(row.get("body") or {})
         if not body or key not in hunters:
             continue
-        for field in [f for f, v in body.items() if type(v) is not BODY_FIELDS[f]]:
+        malformed = any(field in body and type(body[field]) is not BODY_FIELDS[field] for field in ("race", "classId", "like"))
+        for field in [f for f, v in body.items() if type(v) is not BODY_FIELDS.get(f)]:
             problems.append(f"{key}: {field} — значение {body.pop(field)!r} не того вида")
         like = body.get("like")
         if like is not None and (like not in hunters or like == key):
             problems.append(f"{key}: like {like!r} — нужен ключ другого охотника таблицы")
             del body["like"]
+            malformed = True
+        gear = body.pop("gear", {})
+        if malformed or not _lineage(hunters, key, body, problems):
+            for selector in ("race", "classId", "like"):
+                body.pop(selector, None)
+            gear = {}
         if "startLevel" in body and not 1 <= body["startLevel"] <= MAX_START:
             problems.append(f"{key}: startLevel {body.pop('startLevel')} — от 1 до {MAX_START}")
         if "female" in body and hunters[body.get("like", key)].get("classes", "").split(",")[0] not in FREE_SEX:
             problems.append(f"{key}: female — у этого класса пол не выбирают")
             del body["female"]
+        if gear:
+            _goals(hunters, key, body, gear, problems)
         if body:
             bodies[key] = body
     return bodies, problems
@@ -391,6 +497,10 @@ def plan_variables(variables: dict, moved: dict, taken: set) -> tuple[dict, dict
             if prefix == PERSON_VAR and value.count(":") > 1:
                 index, twin, rest = value.split(":", 2)
                 value = f"{index}:{moved.get(twin, twin)}:{rest}"
+            elif prefix == HERO_VAR and value.count(":") == 9:
+                fields = value.split(":")
+                fields[6] = moved.get(fields[6], fields[6])
+                value = ":".join(fields)
             result[prefix + moved.get(var[len(prefix):], var[len(prefix):])] = value
         elif var == ACTIVE_VAR:
             result[var] = ";".join(moved.get(name, name) for name in value.split(";") if name)
@@ -527,7 +637,7 @@ def _write(path: Path, data: bytes) -> None:
         return
     temp = path.with_name(path.name + ".tmp")
     temp.write_bytes(data)
-    os.replace(temp, path)
+    paths.swap_in(temp, path)
 
 
 def _write_overlay(game: Path, pack_id: str, final: dict, aliases: dict, personas: dict, bodies: dict | None = None, companions: dict | None = None) -> None:
@@ -587,11 +697,12 @@ def town_personas(personas: dict, game: Path) -> dict:
     if not path.is_file():
         return personas
     try:
-        names = {el.get("name"): el.get("en") for el in ET.parse(path).getroot().iter("fake")}
+        names = {el.get("name"): (el.get("en"), el.get("source")) for el in ET.parse(path).getroot().iter("fake")}
     except (OSError, ET.ParseError):
         return personas
-    added = {en: {**personas[name], "aliases": en.lower()} for name, en in names.items()
-             if en and en not in personas and personas.get(name, {}).get("townFake")}
+    # Постоянные лавки Гирана входят в исходный набор NPC, у них нет признака townFake.
+    added = {en: {**personas[name], "aliases": en.lower()} for name, (en, source) in names.items()
+             if en and en not in personas and name in personas and (personas[name].get("townFake") or source == "l2hub_fpc")}
     return {**personas, **added}
 
 
@@ -648,13 +759,13 @@ def state(p: dict, lang: str) -> dict:
     """Для окна: что выбрано, что действует и какие наборы есть."""
     game = catalog.server_dir(p) / "game"
     nodes = roster(game)
-    value = choice(p)
+    value, pin = choice(p), pinned(p)
     listed = []
     for x in packs():
         covered = len(plan_names(nodes, x["pawns"])[0]) if nodes and not x.get("error") else 0
         listed.append({"id": x["id"], "title": x["title"], "builtin": x["builtin"], "pawns": len(x["pawns"]), "covered": covered,
                        "error": x.get("error", "")})
-    return {"available": bool(nodes), "choice": value, "active": resolve(value, lang), "auto": AUTO_PACKS.get(lang, DEFAULT),
+    return {"available": bool(nodes), "choice": value, "active": resolve(pin or value, lang), "auto": resolve(pin or AUTO, lang), "pinned": bool(pin),
             "hunters": sum(1 for n in nodes if n["kind"] == "hunter"), "packs": listed, "folder": str(USER)}
 
 
@@ -670,7 +781,8 @@ def sync(p: dict, lang: str) -> dict:
         return {"skipped": "нет таблицы пешек"}
     if servers.part_process(p, "game"):
         return {"skipped": "гейм запущен"}
-    active = resolve(choice(p), lang)
+    value = choice(p)
+    active = _settled(p, lang) if value == AUTO else resolve(value, lang)
     chosen = pack(active) if active != DEFAULT else None
     planned, problems = plan_names(nodes, chosen["pawns"]) if chosen else ({}, [])
     hunters = [n["name"] for n in nodes if n["kind"] == "hunter" and not n["profile"]]
@@ -690,4 +802,6 @@ def sync(p: dict, lang: str) -> dict:
     companions = _companions(p, game, nodes, (chosen or {}).get("companions") or {}, [x.get("companions") or {} for x in known],
                              set(final.values()), {name.lower() for x in legacy for name in x.values()})
     _write_overlay(game, active, final, aliases, personas, bodies, companions)
+    if value == AUTO and pinned(p) != active:
+        _store(p, PIN + active)
     return {"pack": active, "renamed": len(moved), "named": sum(1 for key, name in final.items() if name != key), "problems": problems}

@@ -147,7 +147,7 @@ class Tray:
                 self.notify("Не остановить", r.get("error", ""), warn=True)
 
     def _quit(self) -> None:
-        if self._api.running() or self._api.db_alone():
+        if self._api.unfinished() or self._api.running() or self._api.db_alone():
             self._js("window.askClose && window.askClose()")  # окно спросит, что делать с сервером
         else:
             self._api.close()

@@ -1,0 +1,251 @@
+diff --git a/java/org/l2jmobius/gameserver/managers/GlobalVariablesManager.java b/java/org/l2jmobius/gameserver/managers/GlobalVariablesManager.java
+--- a/java/org/l2jmobius/gameserver/managers/GlobalVariablesManager.java
++++ b/java/org/l2jmobius/gameserver/managers/GlobalVariablesManager.java
+@@ -24,13 +24,20 @@
+ import java.sql.PreparedStatement;
+ import java.sql.ResultSet;
+ import java.sql.SQLException;
+ import java.sql.Statement;
++import java.util.HashMap;
++import java.util.Map;
+ import java.util.Map.Entry;
++import java.util.concurrent.ExecutionException;
++import java.util.concurrent.FutureTask;
++import java.util.concurrent.TimeUnit;
++import java.util.concurrent.TimeoutException;
+ import java.util.logging.Level;
+ import java.util.logging.Logger;
+ 
+ import org.l2jmobius.commons.database.DatabaseFactory;
++import org.l2jmobius.commons.database.DatabaseFactoryWait;
+ import org.l2jmobius.gameserver.mechanics.variables.AbstractVariables;
+ 
+ public class GlobalVariablesManager extends AbstractVariables
+ {
+@@ -43,66 +50,146 @@
+ 	
+ 	// Public variable names
+ 	public static final String DAILY_TASK_RESET = "DAILY_TASK_RESET";
+ 	
++	private final boolean _loaded;
++
+ 	protected GlobalVariablesManager()
+ 	{
+-		restoreMe();
+-	}
+-	
+-	public boolean restoreMe()
+-	{
+-		// Restore previous variables.
+-		try (Connection con = DatabaseFactory.getConnection();
+-			Statement st = con.createStatement();
+-			ResultSet rset = st.executeQuery(SELECT_QUERY))
+-		{
+-			while (rset.next())
+-			{
+-				set(rset.getString("var"), rset.getString("value"));
+-			}
+-		}
+-		catch (SQLException e)
+-		{
+-			LOGGER.warning(getClass().getSimpleName() + ": Couldn't restore global variables.");
+-			return false;
+-		}
+-		
+-		LOGGER.info(getClass().getSimpleName() + ": Loaded " + getSet().size() + " variables.");
+-		return true;
+-	}
+-	
+-	public boolean storeMe()
+-	{
++		_loaded = restoreMe();
++	}
++
++	public static boolean isReady()
++	{
++		return SingletonHolder.INSTANCE._loaded;
++	}
++
++	// Читаем во временную карту. Даже зависший JDBC не сможет опубликовать часть мира после отказа запуска.
++	private static Map<String, String> readAll() throws InterruptedException
++	{
++		for (int attempt = 1; attempt <= 12; attempt++)
++		{
++			final Map<String, String> rows = new HashMap<>();
++			try (var wait = new DatabaseFactoryWait(true);
++				Connection con = DatabaseFactory.getConnection();
++				Statement st = con.createStatement())
++			{
++				st.setQueryTimeout(5);
++				try (ResultSet rset = st.executeQuery(SELECT_QUERY))
++				{
++					while (rset.next())
++					{
++						rows.put(rset.getString("var"), rset.getString("value"));
++					}
++				}
++				return rows;
++			}
++			catch (SQLException | RuntimeException e)
++			{
++				LOGGER.log(Level.WARNING, "GlobalVariablesManager: не удалось прочитать global_variables, попытка " + attempt + " из 12.", e);
++			}
++			if (attempt < 12)
++			{
++				Thread.sleep(5000);
++			}
++		}
++		return null;
++	}
++
++	public synchronized boolean restoreMe()
++	{
++		final FutureTask<Map<String, String>> read = new FutureTask<>(GlobalVariablesManager::readAll);
++		Thread.ofPlatform().daemon().name("GlobalVariablesLoader").start(read);
++		try
++		{
++			final Map<String, String> rows = read.get(60, TimeUnit.SECONDS);
++			if (rows == null)
++			{
++				return false;
++			}
++			rows.forEach((key, value) -> set(key, value, false));
++			LOGGER.info("GlobalVariablesManager: Loaded " + rows.size() + " variables.");
++			return true;
++		}
++		catch (InterruptedException e)
++		{
++			Thread.currentThread().interrupt();
++			return false;
++		}
++		catch (ExecutionException | TimeoutException e)
++		{
++			LOGGER.log(Level.SEVERE, "GlobalVariablesManager: чтение global_variables не завершено.", e);
++			return false;
++		}
++		finally
++		{
++			read.cancel(true);
++		}
++	}
++
++	// Один монитор с PhantomGlobals.save. Снимок тоже снимаем под ним, иначе поздняя запись вернёт старые значения.
++	public synchronized boolean storeMe()
++	{
++		if (!_loaded)
++		{
++			return false;
++		}
++		final Map<String, Object> rows;
++		_saveLock.lock();
++		try
++		{
++			rows = new HashMap<>(getSet());
++		}
++		finally
++		{
++			_saveLock.unlock();
++		}
+ 		try (Connection con = DatabaseFactory.getConnection();
+ 			Statement del = con.createStatement();
+ 			PreparedStatement st = con.prepareStatement(INSERT_QUERY))
+ 		{
+-			// Clear previous entries.
+-			del.execute(DELETE_QUERY);
+-			
+-			// Insert all variables.
+-			for (Entry<String, Object> entry : getSet().entrySet())
+-			{
+-				st.setString(1, entry.getKey());
+-				st.setString(2, String.valueOf(entry.getValue()));
+-				st.addBatch();
+-			}
+-			
+-			st.executeBatch();
+-		}
+-		catch (SQLException e)
+-		{
+-			LOGGER.log(Level.WARNING, getClass().getSimpleName() + ": Couldn't save global variables to database.", e);
+-			return false;
+-		}
+-		
+-		LOGGER.info(getClass().getSimpleName() + ": Stored " + getSet().size() + " variables.");
++			con.setAutoCommit(false);
++			try
++			{
++				del.execute(DELETE_QUERY);
++				for (Entry<String, Object> entry : rows.entrySet())
++				{
++					st.setString(1, entry.getKey());
++					st.setString(2, String.valueOf(entry.getValue()));
++					st.addBatch();
++				}
++				st.executeBatch();
++				con.commit();
++			}
++			catch (SQLException | RuntimeException e)
++			{
++				try
++				{
++					con.rollback();
++				}
++				catch (SQLException rollback)
++				{
++					e.addSuppressed(rollback);
++				}
++				throw e;
++			}
++		}
++		catch (SQLException | RuntimeException e)
++		{
++			LOGGER.log(Level.WARNING, "GlobalVariablesManager: не удалось сохранить global_variables.", e);
++			return false;
++		}
++
++		LOGGER.info("GlobalVariablesManager: Stored " + rows.size() + " variables.");
+ 		return true;
+ 	}
+ 	
+-	public boolean deleteMe()
+-	{
++	public synchronized boolean deleteMe()
++	{
++		if (!_loaded)
++		{
++			return false;
++		}
+ 		try (Connection con = DatabaseFactory.getConnection();
+ 			Statement del = con.createStatement())
+ 		{
+ 			del.execute(DELETE_QUERY);
+@@ -121,8 +208,12 @@
+ 	 * @return single instance of {@code GlobalVariablesManager}
+ 	 */
+ 	public static GlobalVariablesManager getInstance()
+ 	{
++		if (!isReady())
++		{
++			throw new IllegalStateException("GlobalVariablesManager: глобальные переменные не загружены.");
++		}
+ 		return SingletonHolder.INSTANCE;
+ 	}
+ 	
+ 	private static class SingletonHolder
+diff --git a/java/org/l2jmobius/gameserver/GameServer.java b/java/org/l2jmobius/gameserver/GameServer.java
+--- a/java/org/l2jmobius/gameserver/GameServer.java
++++ b/java/org/l2jmobius/gameserver/GameServer.java
+@@ -230,7 +230,13 @@
+ 		World.init();
+ 		MapRegionData.getInstance();
+ 		AnnouncementsTable.getInstance();
+-		GlobalVariablesManager.getInstance();
++		if (!GlobalVariablesManager.isReady())
++		{
++			// До установки Shutdown: пустое состояние не должно попасть в базу.
++			LOGGER.severe("GlobalVariablesManager: не удалось загрузить global_variables. Запуск сервера остановлен, чтобы сохранить данные мира. Проверьте журнал и подключение к базе.");
++			System.exit(1);
++			return;
++		}
+ 		
+ 		printSection("Data");
+ 		CategoryData.getInstance();

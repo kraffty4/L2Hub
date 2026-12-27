@@ -20,10 +20,12 @@ def program():
     )
     # Берём мир, рендеринг обеих локалей и слушателя урона из проверки карты.
     world = board.program().split("public static void main(", 1)[0]
-    return ("""import java.util.concurrent.atomic.AtomicInteger;
+    return ("""import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Logger;
 import java.util.regex.*;
-""" + world.replace("static class PhantomHuntersConfig {", """static class PhantomSorties {static PhantomSorties getInstance(){return new PhantomSorties();}void onKill(Player victim,Player killer,long war){}}
+""" + world.replace("static class PhantomHuntersConfig {", """static final long SAME_DEATH=0;static void store(String... names){}static class PhantomRelations{static boolean isHunter(Player p){return true;}}
+    static class PhantomSorties {static PhantomSorties getInstance(){return new PhantomSorties();}void onKill(Player victim,Player killer,long war){}}
     static class PhantomHuntersConfig {
         static int HUNTER_CLAN_WAR_HOURS=6, HUNTER_CLAN_WAR_KILLS=10, HUNTER_CLAN_WAR_TRUCE_HOURS=0;
         static boolean HUNTER_CLAN_WAR_SURRENDER=true;""")

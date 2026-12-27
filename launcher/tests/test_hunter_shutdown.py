@@ -58,6 +58,7 @@ class ShutdownTick {
     static class PhantomPersons { static boolean mayEnter(String name) { return true; } }
     static class Player {}
     static class Hunter {
+        Object question;
         boolean scheduled = true;
         long retryAt;
         Hunter template = this;

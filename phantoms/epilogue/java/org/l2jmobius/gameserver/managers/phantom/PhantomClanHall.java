@@ -202,7 +202,7 @@ final class PhantomClanHall implements PhantomClanHallLogic
 	 */
 	private void functions(Clan clan, Player leader, AuctionableHall hall, long now)
 	{
-		if (!hall.getPaid() || (now < _nextFunction.getOrDefault(clan.getId(), 0L)))
+		if (!hall.getPaid() || (now < _nextFunction.getOrDefault(clan.getId(), 0L)) || PhantomClanPower.hasLiving(clan))
 		{
 			return;
 		}
@@ -502,9 +502,10 @@ final class PhantomClanHall implements PhantomClanHallLogic
 		return best.isEmpty() ? null : best.get(clan.getId() % best.size());
 	}
 
+	/** В клане с живым на казну не торгуемся и функций не берём: чья там адена, не видно, а выигранная ставка не возвращается. */
 	private static void bid(Clan clan, Player leader)
 	{
-		if (shareTaken())
+		if (shareTaken() || PhantomClanPower.hasLiving(clan))
 		{
 			return;
 		}
@@ -540,7 +541,7 @@ final class PhantomClanHall implements PhantomClanHallLogic
 		final AuctionableHall own = ClanHallTable.getInstance().getClanHallByOwner(clan);
 		if (own != null)
 		{
-			final Upgrade next = next(own);
+			final Upgrade next = PhantomClanPower.hasLiving(clan) ? null : next(own);
 			return (RESERVE_WEEKS * (burn(own) + (next == null ? 0 : next.added))) + (next == null ? 0 : next.fee);
 		}
 		if (clan.getAuctionBiddedAt() > 0)
@@ -550,6 +551,10 @@ final class PhantomClanHall implements PhantomClanHallLogic
 			return hall == null ? 0 : RESERVE_WEEKS * (long) hall.getLease();
 		}
 		long goal = 0;
+		if (PhantomClanPower.hasLiving(clan))
+		{
+			return goal;
+		}
 		for (ClanHallAuction auction : open())
 		{
 			final AuctionableHall hall = ClanHallTable.getInstance().getAuctionableHallById(auction.getItemId());

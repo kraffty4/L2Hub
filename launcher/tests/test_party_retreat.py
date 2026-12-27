@@ -135,7 +135,7 @@ for(int i=0;i<50;i++)t.add(i*300,0,0);check(t.points().size()==16&&t.points().ge
         self.assertLess(think.index("owner.getInstanceId() != phantom.getInstanceId()"), think.index("retreats(companion, template"))
         self.assertLess(think.index("retreats(companion, template"), think.index("PhantomSecondWindow.busyElsewhere("))
         self.assertLess(think.index("retreats(companion, template"), think.index("chooseEnemy("))
-        self.assertIn("if (!profession && retreats(", think)
+        self.assertIn("if ((!profession || CompanionRegroup.active(phantom)) && retreats(", think)
         hunter = method("HunterManager", "private void think(")
         self.assertLess(hunter.index("retreats(player, now)"), hunter.index("PhantomTactics.tick("))
         self.assertLess(hunter.index("PhantomPartyRetreat.running(player)"), hunter.index("PhantomFarLife.getInstance().isFar(player) && PhantomTactics.tick("))
@@ -191,21 +191,21 @@ st.resTarget=3;st.resUntil=70000;body.x=2000;for(long now=60000;now<120000;now+=
             self.assertIn('EN.put("' + line + '"', speech)
 
 
-WORLD = r"""import java.util.*;import java.util.regex.*;import java.util.concurrent.*;
+WORLD = r"""import java.lang.ref.WeakReference;import java.util.*;import java.util.regex.*;import java.util.concurrent.*;
 public class Check{
 enum Intention{ACTIVE,ATTACK,MOVE_TO,CAST}enum ZoneId{SIEGE}enum Kind{TANK,WARRIOR,HEALER,ELDER,BUFFER,SHAMAN,BARD,MAGE}
 record Location(int x,int y,int z){int getX(){return x;}int getY(){return y;}int getZ(){return z;}}
 static class WorldObject{static int ids;final int id=++ids;double x,y;int getObjectId(){return id;}int getX(){return (int)x;}int getY(){return (int)y;}int getZ(){return 0;}Player asPlayer(){return null;}double calculateDistance2D(WorldObject o){return Math.hypot(x-o.x,y-o.y);}}
 static class AI{Intention intention=Intention.ACTIVE;Location to;Intention getIntention(){return intention;}}
 static class Player extends WorldObject{final String name="p"+id;final Kind kind;final boolean alive;boolean dead,sits,fights,moves;double hp=100,mp=100;int inst;Party party;Player boss;boolean stays;final AI ai=new AI();Player(Kind k,boolean living,int at){kind=k;alive=living;x=at;}
-Player asPlayer(){return this;}String getName(){return name;}Party getParty(){return party;}boolean isInParty(){return party!=null;}boolean isDead(){return dead;}int getInstanceId(){return inst;}boolean isTeleporting(){return false;}int getLevel(){return 60;}double getCurrentHp(){return hp;}double getMaxHp(){return 100;}double getCurrentMp(){return mp;}double getMaxMp(){return 100;}boolean isMoving(){return moves||ai.to!=null;}boolean isInCombat(){return fights;}boolean isOnEvent(){return false;}boolean isInOlympiadMode(){return false;}boolean isInDuel(){return false;}boolean isInsideZone(ZoneId z){return false;}boolean isCastingNow(){return false;}boolean isAttackingNow(){return false;}void abortCast(){}void stopMove(Object o){ai.to=null;}boolean isSitting(){return sits;}boolean isReviveRequested(){return false;}void sitDown(){sits=true;}void standUp(){sits=false;}void setRunning(){}AI getAI(){return ai;}
+Player asPlayer(){return this;}String getName(){return name;}WorldObject getTarget(){return null;}Party getParty(){return party;}boolean isInParty(){return party!=null;}boolean isDead(){return dead;}int getInstanceId(){return inst;}boolean isTeleporting(){return false;}int getLevel(){return 60;}double getCurrentHp(){return hp;}double getMaxHp(){return 100;}double getCurrentMp(){return mp;}double getMaxMp(){return 100;}boolean isMoving(){return moves||ai.to!=null;}boolean isInCombat(){return fights;}boolean isOnEvent(){return false;}boolean isInOlympiadMode(){return false;}boolean isInDuel(){return false;}boolean isInsideZone(ZoneId z){return false;}boolean isCastingNow(){return false;}boolean isAttackingNow(){return false;}void abortCast(){}void stopMove(Object o){ai.to=null;}boolean isSitting(){return sits;}boolean isReviveRequested(){return false;}void sitDown(){sits=true;}void standUp(){sits=false;}void setRunning(){}AI getAI(){return ai;}
 void go(double step){if(ai.to==null)return;double d=Math.hypot(ai.to.x-x,ai.to.y-y);if(d<=step){x=ai.to.x;y=ai.to.y;ai.to=null;return;}x+=(ai.to.x-x)/d*step;y+=(ai.to.y-y)/d*step;}}
 static class Monster extends WorldObject{Player victim;double hp=100;Monster(int at,Player v){x=at;victim=v;}boolean isAlikeDead(){return hp<=0;}boolean isRaid(){return false;}boolean isRaidMinion(){return false;}boolean isChampion(){return false;}boolean isAggressive(){return true;}int getLevel(){return 60;}double getCurrentHp(){return hp;}double getMaxHp(){return 100;}}
 static class Party{final List<Player> all=new ArrayList<>();List<Player> getMembers(){return all;}boolean containsPlayer(Player p){return all.contains(p);}}
 static class World{static final List<Monster> mobs=new ArrayList<>();static <T> List<T> getVisibleObjectsInRange(WorldObject p,Class<T> c,int r){return (List<T>)mobs.stream().filter(m->m.calculateDistance2D(p)<=r).toList();}}
 static class GeoEngine{static GeoEngine getInstance(){return new GeoEngine();}int getHeight(int x,int y,int z){return z;}}
 static class PhantomTemplate{Object getProfession(){return null;}}static class PhantomData{static PhantomData getInstance(){return new PhantomData();}PhantomTemplate getTemplate(String n){return new PhantomTemplate();}}
-static class PhantomPartyConfig{static boolean PHANTOM_PARTY_RETREAT=true;static int PHANTOM_CATCH_UP_RANGE=2000;}
+static class CompanionRegroup{static boolean active(Player p){return false;}}static class PhantomPartyConfig{static boolean PHANTOM_PARTY_RETREAT=true;static int PHANTOM_CATCH_UP_RANGE=2000;}
 static class PhantomCompanionManager{static final List<String> said=new ArrayList<>();static PhantomCompanionManager getInstance(){return new PhantomCompanionManager();}static boolean living(Player p){return p.alive;}Player commanderOf(Player p){return p.boss;}boolean stays(Player p){return p.stays;}void leavePost(Player p){p.stays=false;}static boolean fighting(Monster m){return true;}static void calmDown(Player p){p.ai.intention=Intention.ACTIVE;}static void partySay(Player p,String s){said.add(s);}}
 static class PhantomSecondWindow{static boolean visiting(Player p){return false;}}static class PhantomPartyRoster{static Kind kindOf(Player p){return p.kind;}}static class PhantomErrands{static String activity(Player p){return null;}}static class PhantomRaid{static PhantomRaid getInstance(){return new PhantomRaid();}String raidOf(Player p){return null;}}static class PhantomEvents{static PhantomEvents getInstance(){return new PhantomEvents();}boolean isBusy(Player p){return false;}}
 static class PhantomPartyMind{static final int WELL=80,HEALER_READY=60;}static class PhantomSupport{static boolean isSupport(PhantomTemplate t){return false;}static boolean raises(Player p){return p.kind==Kind.HEALER;}static boolean attacked(Player p){return World.mobs.stream().anyMatch(m->m.victim==p);}}
@@ -254,7 +254,20 @@ boolean went=false;for(int i=0;i<90;i++){second(chief);if(PhantomPartyRetreat.re
 // 5. Живой бежит вместе с пачкой: отдых, а не бег за ним. Потом «отходим» ещё раз — дальше.
 now=System.currentTimeMillis()+5000000;party=new Party();me=man(Kind.WARRIOR,true,null);one=man(Kind.MAGE,false,me);two=man(Kind.WARRIOR,false,me);for(int x=0;x<=3600;x+=150){for(Player p:party.all)p.x=x;World.mobs.clear();second(me);}for(int i=0;i<5;i++)World.mobs.add(new Monster(3600,one));party.all.forEach(p->p.fights=true);check(PhantomPartyRetreat.onChat(me,"отходим"),"велел");
 for(int i=0;i<25&&steps.get(one)!=REST;i++){steps=second(me);if(me.x>2150){me.x-=180;me.moves=true;}else me.moves=false;check(steps.get(one)!=PhantomPartyRetreat.Step.FOLLOW,"бежит туда же: "+me.x);}check(steps.get(one)==REST,"отдыхают вместе: "+one.x);double first=one.x;check(PhantomPartyRetreat.onChat(me,"отходим"),"ещё раз");steps=second(me);check(steps.get(one)==RUN&&one.ai.to!=null&&one.ai.to.x()<first-500,"дальше прежнего: "+one.ai.to);
-// 6. Выключено.
+// 6. Та же хозяйка распустила старую группу на бегу и тут же позвала новых.
+check(PhantomPartyRetreat.active(me),"старая группа отходит");
+party.all.clear();me.party=null;
+check(!PhantomPartyRetreat.active(me),"после распада пати");World.mobs.clear();me.fights=false;
+party=new Party();me.party=party;party.all.add(me);
+one=man(Kind.MAGE,false,me);one.x=me.x;
+check(!PhantomPartyRetreat.active(me)&&!PhantomPartyRetreat.asks(me),"состояние до первого шага");
+check(second(me).get(one)==NONE && one.ai.to==null,"новая группа побежала к прежнему укрытию");
+check(!PhantomPartyRetreat.active(me)&&!PhantomPartyRetreat.asks(me),"активен старый отход");
+one.fights=true;check(PhantomPartyRetreat.onChat(me,"отходим"),"приказ старой группе");one.fights=false;
+party=new Party();me.party=party;party.all.add(me);one=man(Kind.MAGE,false,me);
+check(!PhantomPartyRetreat.onChat(me,"держимся"),"новая пати не получала приказа об отходе");
+check(second(me).get(one)==NONE && !PhantomPartyRetreat.active(me),"приказ не перенесён через чат");
+// 7. Выключено.
 PhantomPartyConfig.PHANTOM_PARTY_RETREAT=false;check(PhantomPartyRetreat.step(one,me,now)==NONE&&!PhantomPartyRetreat.onChat(me,"отходим")&&!PhantomPartyRetreat.active(me),"ключ выключен");}}"""
 
 

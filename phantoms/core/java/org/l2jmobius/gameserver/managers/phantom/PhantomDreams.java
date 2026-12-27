@@ -48,6 +48,9 @@ public final class PhantomDreams
 	private static final long REVIEW = 1_200_000;
 	private static final Set<Integer> EPIC_JEWELS = Set.of(6656, 6657, 6658, 6659, 6660, 6661, 6662, 8191, 10170, 10314, 16025, 16026);
 
+	private static final String[] JOKES = { "мечтаю, чтобы мобы сами в сумку прыгали)", "много будешь знать — скоро состаришься)", "мы ещё не так знакомы)" };
+	private static final String[] JOKES_EN = { "I dream of mobs jumping into my bag by themselves)", "curiosity killed the cat)", "we don't know each other that well yet)" };
+
 	private final Map<String, Dream> _dreams = new ConcurrentHashMap<>();
 	private final Map<String, Long> _next = new ConcurrentHashMap<>();
 	/** Сколько держит на мечту: считается при осмотре, чтобы не примерять покупки на каждую трату. */
@@ -113,7 +116,7 @@ public final class PhantomDreams
 		final List<Player> due = new ArrayList<>(SLICE);
 		for (Player hunter : residents)
 		{
-			if ((_next.getOrDefault(hunter.getName(), 0L) <= now) && PhantomRelations.isHunter(hunter) && !PhantomManager.getInstance().isSecret(hunter))
+			if ((_next.getOrDefault(hunter.getName(), 0L) <= now) && PhantomRelations.isHunter(hunter) && !PhantomManager.getInstance().isSecret(hunter) && !borrowed(hunter))
 			{
 				_next.put(hunter.getName(), now + REVIEW + Rnd.get(300000));
 				due.add(hunter);
@@ -137,7 +140,7 @@ public final class PhantomDreams
 			try
 			{
 				final PhantomTemplate template = PhantomData.getInstance().getTemplate(hunter.getName());
-				if ((template != null) && review(hunter, template))
+				if ((template != null) && !borrowed(hunter) && review(hunter, template))
 				{
 					changed.add(VARIABLE + hunter.getName());
 				}
@@ -225,10 +228,11 @@ public final class PhantomDreams
 	/** Охотников сбросили: персонаж новый, мечта прежнего к нему не относится. */
 	synchronized void onReset(Collection<String> names)
 	{
-		final List<String> gone = new ArrayList<>(names == null ? _dreams.keySet() : names);
-		gone.removeIf(name -> _dreams.remove(name) == null);
+		// Имена сброса — в нижнем регистре.
+		final List<String> gone = _dreams.keySet().stream().filter(name -> (names == null) || names.stream().anyMatch(name::equalsIgnoreCase)).toList();
 		for (String name : gone)
 		{
+			_dreams.remove(name);
 			_next.remove(name);
 			_saving.remove(name);
 			GlobalVariablesManager.getInstance().remove(VARIABLE + name);
@@ -237,6 +241,12 @@ public final class PhantomDreams
 		{
 			PhantomGlobals.save(gone.stream().map(name -> VARIABLE + name).toArray(String[]::new));
 		}
+	}
+
+	/** В руках не своё оружие: удочка, запасное красного лучника или проклятое. О грейде и заточке по нему не судят — осмотр подождёт. */
+	private static boolean borrowed(Player hunter)
+	{
+		return PhantomFishing.busy(hunter) || PhantomFishing.isRod(weapon(hunter)) || hunter.isCursedWeaponEquipped() || (hunter.getVariables().getInt(PhantomRed.BOW, 0) != 0);
 	}
 
 	private static Item weapon(Player hunter)
@@ -572,16 +582,44 @@ public final class PhantomDreams
 		return dream == null ? "" : (en ? "The rest I keep for my dream: " : "Остальное держу на мечту: ") + title(dream, hunter, template, en) + ".";
 	}
 
+	/** Мечту рассказывает знакомому: другу, тому, кто помогал, своим по пати, клану и консте. Чужому и врагу — отшучивается. */
+	static boolean confides(Player hunter, Player player)
+	{
+		final PhantomRelations relations = PhantomRelations.getInstance();
+		if (relations.isEnemy(hunter, player))
+		{
+			return false;
+		}
+		if (relations.isFriend(hunter, player) || (relations.gratitude(hunter, player) >= 1) || (hunter.isInParty() && (hunter.getParty() == player.getParty())) || PhantomHunterClans.clanmates(hunter, player))
+		{
+			return true;
+		}
+		final PhantomConstaModel.Consta consta = PhantomConsta.enabled() ? PhantomConsta.getInstance().of(hunter.getName()) : null;
+		return (consta != null) && (consta.seat(player.getName(), player.getObjectId()) != null);
+	}
+
+	private static boolean confides(Dream dream, Player hunter, Player player)
+	{
+		return dream.kind() == Kind.HERO ? PhantomHeroDream.confides(hunter, player) : confides(hunter, player);
+	}
+
+	/** Чужому вместо мечты. */
+	static String joke()
+	{
+		return (PhantomSpeech.en() ? JOKES_EN : JOKES)[Rnd.get(JOKES.length)];
+	}
+
 	/** «О чём мечтаешь?» — ответ без мозгов. */
 	static boolean onWhisper(Player player, Player hunter, PhantomTemplate template, String text)
 	{
-		if (!enabled() || !PhantomHeroDream.asks(text) || !getInstance()._dreams.containsKey(hunter.getName()))
+		final Dream dream = enabled() && PhantomHeroDream.asks(text) ? getInstance()._dreams.get(hunter.getName()) : null;
+		if (dream == null)
 		{
 			return false;
 		}
 		if (PhantomWallet.mayAnswer(player, hunter))
 		{
-			PhantomCompanionManager.whisper(hunter, player, answer(hunter, template, player));
+			PhantomCompanionManager.whisper(hunter, player, confides(dream, hunter, player) ? answer(hunter, template, player) : joke());
 		}
 		return true;
 	}
@@ -602,12 +640,16 @@ public final class PhantomDreams
 		return ((en ? "I dream of this: " : "Мечта — ") + title(dream, hunter, template, en) + ". " + why(dream.kind(), hunter, template, en) + " " + step(dream, hunter, template, en) + " " + past(dream, en)).strip().replaceAll(" {2,}", " ");
 	}
 
-	/** Для мозгов — в блок игрока ({@link PhantomRelations#json}): готовый рассказ. О геройстве пишет {@link PhantomHeroDream}. */
+	/** Для мозгов — в блок игрока ({@link PhantomRelations#json}): готовый рассказ, чужому — только {@code "dreamSecret":true}. О геройстве пишет {@link PhantomHeroDream}. */
 	void json(StringBuilder sb, Player hunter, Player player)
 	{
 		final Dream dream = (hunter == null) || (player == null) ? null : of(hunter);
 		final PhantomTemplate template = (dream == null) || (dream.kind() == Kind.HERO) ? null : PhantomData.getInstance().getTemplate(hunter.getName());
-		if (template != null)
+		if ((template != null) && !confides(hunter, player))
+		{
+			sb.append("\"dreamSecret\":true,");
+		}
+		else if (template != null)
 		{
 			FakePlayerBrain.field(sb, "dream", answer(hunter, template, player)).append(',');
 		}

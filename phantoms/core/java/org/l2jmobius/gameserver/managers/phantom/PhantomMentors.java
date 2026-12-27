@@ -302,7 +302,8 @@ public final class PhantomMentors
 		final Player mentor = lesson.mentor;
 		final Player novice = lesson.novice;
 		final long now = System.currentTimeMillis();
-		if (!mentor.isOnline() || !novice.isOnline() || mentor.isDead())
+		// В пати убитого могут поднять: урок и срок ждут его, иначе он остался бы в ней навсегда и поднял её уровень.
+		if (!mentor.isOnline() || !novice.isOnline() || (mentor.isDead() && (lesson.stage != Stage.PARTY)))
 		{
 			end(lesson, "one of them is gone");
 			return;
@@ -360,7 +361,7 @@ public final class PhantomMentors
 				{
 					end(lesson, "the party is over");
 				}
-				else if ((now >= lesson.until) || (novice.getLevel() > (PhantomHuntersConfig.HUNTER_MENTORS_NOVICE_LEVEL + 5)))
+				else if (!mentor.isDead() && ((now >= lesson.until) || (novice.getLevel() > (PhantomHuntersConfig.HUNTER_MENTORS_NOVICE_LEVEL + 5))))
 				{
 					// «ладно, я дальше качаться, удачи» — заготовка ухода из пати.
 					PhantomCompanionManager.getInstance().release(lesson.template, false);
@@ -482,6 +483,7 @@ public final class PhantomMentors
 				end(lesson, novice.getName() + " is busy with another request");
 				return;
 			}
+			PhantomSaid.invited(mentor, novice);
 			lesson.asked = true;
 			lesson.since = now;
 			LOGGER.info(getClass().getSimpleName() + ": " + mentor.getName() + " invites " + novice.getName() + " to his party.");
@@ -535,6 +537,11 @@ public final class PhantomMentors
 			lesson.task.cancel(false);
 		}
 		PhantomFavors.getInstance().unfreeze(lesson.mentor);
+		// Урока нет, а напарник остался (новичок вылетел, сбой): без урока его уровень снова отнял бы у новичка опыт.
+		if ((lesson.stage == Stage.PARTY) && (PhantomCompanionManager.getInstance().ownerId(lesson.mentor) == lesson.novice.getObjectId()))
+		{
+			PhantomCompanionManager.getInstance().release(lesson.template, true);
+		}
 		LOGGER.info(getClass().getSimpleName() + ": lesson of " + lesson.mentor.getName() + " for " + lesson.novice.getName() + " ended: " + why + ".");
 	}
 
@@ -601,7 +608,7 @@ public final class PhantomMentors
 			return 0;
 		}
 		final int count = (int) Math.min(most, item.getCount() / 3);
-		if ((count <= 0) || !mentor.destroyItemByItemId(ItemProcessType.TRANSFER, itemId, count, novice, false))
+		if ((count <= 0) || PhantomHandover.busy(mentor, novice) || !mentor.destroyItemByItemId(ItemProcessType.TRANSFER, itemId, count, novice, false))
 		{
 			return 0;
 		}

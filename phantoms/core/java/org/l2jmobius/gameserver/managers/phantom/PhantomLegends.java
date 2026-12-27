@@ -1,9 +1,7 @@
 package org.l2jmobius.gameserver.managers.phantom;
 
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -657,10 +655,7 @@ public final class PhantomLegends
 	{
 		try
 		{
-			final Path file = Path.of(FILE);
-			final Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
-			Files.writeString(tmp, json, StandardCharsets.UTF_8);
-			Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+			PhantomFiles.replace(Path.of(FILE), json);
 		}
 		catch (Exception e)
 		{

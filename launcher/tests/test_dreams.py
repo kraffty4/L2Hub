@@ -205,10 +205,11 @@ class Check {
 class Player {
     final int id;final String name;Clan clan;boolean leader;long adena=5000;Item weapon=new Item(4,0);final List<Item> bag=new ArrayList<>();
     Player(int i,String n){id=i;name=n;} int getObjectId(){return id;}String getName(){return name;}int getLevel(){return 60;}long getAdena(){return adena;}Clan getClan(){return clan;}boolean isClanLeader(){return leader;}
+    boolean cursed;int bow;Object party;boolean isCursedWeaponEquipped(){return cursed;}Player getVariables(){return this;}int getInt(String k,int d){return bow;}boolean isInParty(){return party!=null;}Object getParty(){return party;}
     boolean isNoble(){return false;}boolean isHero(){return false;}Player getInventory(){return this;}Item getPaperdollItem(int s){return weapon;}List<Item> getItems(){return bag;}
 }
 record Clan(int getLevel){int getCastleId(){return 0;}}
-class Item { int grade,enchant;Item(int g,int e){grade=g;enchant=e;}int getId(){return grade*10;}String getName(){return "item"+getId();}int getEnchantLevel(){return enchant;} }
+class Item { boolean rod;int grade,enchant;Item(int g,int e){grade=g;enchant=e;}int getId(){return grade*10;}String getName(){return "item"+getId();}int getEnchantLevel(){return enchant;} }
 class ItemTemplate { final int id;ItemTemplate(int i){id=i;}ItemTemplate getCrystalType(){return this;}int getLevel(){return id/10;}String name(){return "G"+(id/10);}boolean isWeapon(){return true;}String getName(){return "Item "+id;} }
 class ItemData { static ItemData getInstance(){return new ItemData();}ItemTemplate getTemplate(int id){return new ItemTemplate(id);} }
 class Inventory { static final int PAPERDOLL_RHAND=0; }
@@ -224,15 +225,17 @@ class PhantomDayCycle { static long real=3;static long day(long ms){return ms==0
 class PhantomWorldTime { static int day=3;static long now(){return 0;} }
 class SiegeManager { static SiegeManager getInstance(){return new SiegeManager();}int getSiegeClanMinLevel(){return 5;} }
 class PhantomHunterOutfit { record Want(int itemId,long price,long missing){}static Want want;static Want want(Player p,PhantomTemplate t){return want;}static int wornGrade(Item i){return i.grade;}static boolean gearBehind(Player p){return true;} }
-class PhantomHunterClans { static PhantomHunterClans getInstance(){return new PhantomHunterClans();}boolean isLoner(Player p){return false;}static boolean isHunterClan(Clan c){return true;} }
+class PhantomHunterClans { static PhantomHunterClans getInstance(){return new PhantomHunterClans();}boolean isLoner(Player p){return false;}static boolean isHunterClan(Clan c){return true;}static boolean clanmates(Player a,Player b){return a.clan!=null&&a.clan==b.clan;} }
 class PhantomCompat { static long clanLevelAdena(int n){return n*100;} }
-class PhantomHeroDream { static boolean on;static boolean enabled(){return on;}static boolean dreams(Player p){return on;}static boolean asks(String t){return t.startsWith("О чём")||t.equals("мечта");}static String answer(Player h,Player p){return "Хочу стать героем.";} }
-class PhantomConstaModel { static class Seat{int evenings;}static class Consta{Seat seat(String n){return null;}} }
-class PhantomConsta { static boolean enabled(){return true;}static PhantomConsta getInstance(){return new PhantomConsta();}PhantomConstaModel.Consta of(String n){return null;} }
+class PhantomHeroDream { static boolean on;static boolean enabled(){return on;}static boolean dreams(Player p){return on;}static boolean asks(String t){return t.startsWith("О чём")||t.equals("мечта");}static String answer(Player h,Player p){return "Хочу стать героем.";}static boolean confides(Player h,Player p){return PhantomDreams.confides(h,p);} }
+class PhantomConstaModel { static class Seat{int evenings;}static class Consta{int with;Seat seat(String n){return null;}Seat seat(String n,int id){return id==with?new Seat():null;}} }
+class PhantomConsta { static boolean enabled(){return true;}static PhantomConsta getInstance(){return new PhantomConsta();}static PhantomConstaModel.Consta one;PhantomConstaModel.Consta of(String n){return one;} }
 class PhantomRivalModel { static class Rivalry{int other(int i){return 0;}int wins(int i){return 0;}String otherName(int i){return "Rain";}} }
 class PhantomRivals { static PhantomRivals getInstance(){return new PhantomRivals();}PhantomRivalModel.Rivalry of(Player p){return null;} }
 class PhantomManager { static PhantomManager getInstance(){return new PhantomManager();}boolean isSecret(Player p){return false;} }
-class PhantomRelations { static boolean isHunter(Player p){return true;} }
+class PhantomRelations { static boolean enemy,friend=true;static double good;static PhantomRelations getInstance(){return new PhantomRelations();}boolean isEnemy(Player a,Player b){return enemy;}boolean isFriend(Player a,Player b){return friend;}double gratitude(Player a,Player b){return good;}static boolean isHunter(Player p){return true;} }
+class PhantomFishing { static boolean busy;static boolean busy(Player p){return busy;}static boolean isRod(Item i){return i!=null&&i.rod;} }
+class PhantomRed { static final String BOW="L2HubRedBow"; }
 class PhantomBiographyModel { enum Kind{DREAM,DREAM_LOST,DREAM_FAIL} record Row(Kind kind,long at,int day,int who,String name,boolean live,long arg,String text){} }
 class PhantomBiography { static final List<String> log=new ArrayList<>();static boolean enabled(){return true;}static PhantomBiography getInstance(){return new PhantomBiography();}void dream(Player h,PhantomBiographyModel.Kind k,String t,boolean hero){log.add(h.name+" "+k+" "+t+(hero?" hero":""));} }
 class PhantomNews { static String last;static void post(String k,String t,String w,Player p){last=k+" "+t;} }

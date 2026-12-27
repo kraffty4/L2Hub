@@ -202,6 +202,12 @@ public final class PhantomRequests
 		return _requests.stream().filter(request -> request.owner() == player.getObjectId()).toList();
 	}
 
+	/** Заявки мира, по которым ещё ждут вещь, свежие первыми. */
+	List<Request> wanted()
+	{
+		return !enabled() ? List.of() : _requests.stream().filter(request -> request.missing() > 0).sorted(Comparator.comparingLong(Request::created).reversed()).toList();
+	}
+
 	/** @return вещь → сколько её ждёт этого человека */
 	Map<Integer, Long> waits(Player player)
 	{

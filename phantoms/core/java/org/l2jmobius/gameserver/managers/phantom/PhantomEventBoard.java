@@ -454,6 +454,76 @@ public final class PhantomEventBoard
 		out.append("<font color=\"909090\">").append(tr("Старт пропускается, если в этот момент идёт другой ивент.")).append("</font><br><br>");
 	}
 
+	/**
+	 * PvP-ивент для доски по вкладкам.
+	 * @param start ближайший старт по расписанию, 0 — запись уже идёт, а следующего в расписании нет
+	 * @param open запись открыта прямо сейчас
+	 */
+	record Soon(String name, String title, long start, boolean open, boolean joined)
+	{
+	}
+
+	/** @param player для кого; {@code null} — только расписание, без вопросов скриптам */
+	static List<Soon> soon(Player player)
+	{
+		final Properties config = config();
+		final List<Soon> events = new ArrayList<>();
+		if ("true".equalsIgnoreCase(config.getProperty("PvpEvents", "False").trim()))
+		{
+			for (String name : EVENTS)
+			{
+				final long start = next(config.getProperty(name, ""));
+				final Status status = player == null ? null : status(name, player);
+				final boolean open = (status != null) && status.open();
+				if (open || (start > 0))
+				{
+					events.add(new Soon(name, eventTitle(name), start, open, open && status.registered()));
+				}
+			}
+		}
+		return events;
+	}
+
+	/** Ближайший ивент для объявления: открыта запись — до какого часа, иначе когда старт. */
+	record Near(String name, String title, boolean open, long at)
+	{
+	}
+
+	private static long _nearUntil;
+	private static Near _near;
+
+	/** Расписание читается из файла, поэтому не чаще раза в минуту; открытую запись говорит сам скрипт. {@code null} — ивенты выключены или не запланированы. */
+	static synchronized Near near(Player player)
+	{
+		final long now = System.currentTimeMillis();
+		if ((now >= _nearUntil) || ((_near != null) && (_near.at() <= now)))
+		{
+			_nearUntil = now + 60000;
+			_near = null;
+			final Properties config = config();
+			if ("true".equalsIgnoreCase(config.getProperty("PvpEvents", "False").trim()))
+			{
+				for (String name : EVENTS)
+				{
+					final long next = next(config.getProperty(name, ""));
+					if ((next > now) && ((_near == null) || (next < _near.at())))
+					{
+						_near = new Near(name, eventTitle(name), false, next);
+					}
+				}
+			}
+		}
+		for (String name : EVENTS)
+		{
+			final Status status = status(name, player);
+			if ((status != null) && status.open())
+			{
+				return new Near(name, eventTitle(name), true, status.closes());
+			}
+		}
+		return _near;
+	}
+
 	private static Properties config()
 	{
 		final Properties properties = new Properties();

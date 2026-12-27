@@ -11,8 +11,8 @@ import java.util.Map;
  * {@link PhantomPromiseModelTest}. Игроки, пати, речь и переменные — в {@link PhantomPromises}.<br>
  * Время — секунды Unix. Срок идёт по часам, но без простоя сервера: {@code down} — сколько всего секунд сервер был выключен (копится в глобальной переменной),
  * у договорённости запомнено, сколько было при уговоре, и разница в срок не идёт. Сдержал — только по событию сервера: снова в одной пати
- * {@value #KEEP} с, не раньше чем через {@value #KEEP_AFTER} с после уговора. Не пришёл — только если был шанс: охотник уже напомнил, и после напоминания
- * оба были в мире, а охотник был свободен и пошёл бы в пати, суммарно {@value #CHANCE} с. Иначе срок кончается молча, без обиды.
+ * {@value #KEEP} с, не раньше чем через {@value #KEEP_AFTER} с после уговора (договорились не в пати — сразу). Не пришёл — только если был шанс: охотник уже напомнил, и после напоминания
+ * оба были в мире, а охотник был свободен и пошёл бы в пати, суммарно {@value #CHANCE} с, и вместе они так и не ходили. Иначе срок кончается молча, без обиды.
  */
 final class PhantomPromiseModel
 {
@@ -88,6 +88,8 @@ final class PhantomPromiseModel
 		long reminded;
 		/** Когда решилось, с; 0 — открыта. */
 		long resolved;
+		/** Договорились, когда были не вместе: пати считается сразу, без {@link PhantomPromiseModel#KEEP_AFTER}. */
+		boolean fresh;
 
 		Promise(int player)
 		{
@@ -102,7 +104,7 @@ final class PhantomPromiseModel
 				return false;
 			}
 			final Promise p = (Promise) o;
-			return (player == p.player) && (state == p.state) && (made == p.made) && (down == p.down) && (party == p.party) && (joint == p.joint) && (reminded == p.reminded) && (resolved == p.resolved);
+			return (player == p.player) && (state == p.state) && (made == p.made) && (down == p.down) && (party == p.party) && (joint == p.joint) && (reminded == p.reminded) && (resolved == p.resolved) && (fresh == p.fresh);
 		}
 
 		@Override
@@ -222,12 +224,12 @@ final class PhantomPromiseModel
 	// ---------- Ход времени ----------
 
 	/**
-	 * Снова вместе в пати {@code seconds} с. Пока не прошло {@value #KEEP_AFTER} с после уговора или срок вышел — не в счёт.
+	 * Снова вместе в пати {@code seconds} с. Пока не прошло {@value #KEEP_AFTER} с после уговора в пати или срок вышел — не в счёт.
 	 * @return слово только что сдержано: благодарность и тёплая реплика — один раз
 	 */
 	static boolean partied(Promise p, long now, long down, long seconds)
 	{
-		if ((p.state != State.OPEN) || (seconds <= 0) || overdue(p, now, down) || (elapsed(p, now, down) < KEEP_AFTER))
+		if ((p.state != State.OPEN) || (seconds <= 0) || overdue(p, now, down) || (!p.fresh && (elapsed(p, now, down) < KEEP_AFTER)))
 		{
 			return false;
 		}
@@ -266,11 +268,11 @@ final class PhantomPromiseModel
 	}
 
 	/**
-	 * Итог по сроку: «не пришёл» — только если охотник напомнил и шанс был ({@value #CHANCE} с); иначе истекла молча.
+	 * Итог по сроку: «не пришёл» — только если охотник напомнил и шанс был ({@value #CHANCE} с); иначе истекла молча. Сходили, но недолго — позвать-то он позвал.
 	 */
 	static State verdict(Promise p)
 	{
-		return (p.reminded > 0) && (p.joint >= CHANCE) ? State.BROKEN : State.EXPIRED;
+		return (p.reminded > 0) && (p.joint >= CHANCE) && (p.party <= 0) ? State.BROKEN : State.EXPIRED;
 	}
 
 	static void resolve(Promise p, State state, long now)
@@ -300,7 +302,7 @@ final class PhantomPromiseModel
 	}
 
 	/**
-	 * «игрок:состояние:уговор:простой:пати:шанс:напомнил:итог;…» — кривые записи пропускаются, пустая строка — пусто.
+	 * «игрок:состояние:уговор:простой:пати:шанс:напомнил:итог[:1 — договорились не в пати];…» — кривые записи пропускаются, пустая строка — пусто.
 	 */
 	static Map<Integer, Promise> parse(String stored)
 	{
@@ -312,7 +314,7 @@ final class PhantomPromiseModel
 		for (String entry : stored.split(";"))
 		{
 			final String[] parts = entry.split(":");
-			if (parts.length != 8)
+			if ((parts.length != 8) && (parts.length != 9))
 			{
 				continue;
 			}
@@ -331,6 +333,7 @@ final class PhantomPromiseModel
 				p.joint = Long.parseLong(parts[5]);
 				p.reminded = Long.parseLong(parts[6]);
 				p.resolved = Long.parseLong(parts[7]);
+				p.fresh = parts.length == 9;
 				map.put(p.player, p);
 			}
 			catch (NumberFormatException e)
@@ -347,7 +350,7 @@ final class PhantomPromiseModel
 		for (Promise p : promises)
 		{
 			sb.append(sb.length() > 0 ? ";" : "").append(p.player).append(':').append(p.state.code).append(':').append(p.made).append(':').append(p.down);
-			sb.append(':').append(p.party).append(':').append(p.joint).append(':').append(p.reminded).append(':').append(p.resolved);
+			sb.append(':').append(p.party).append(':').append(p.joint).append(':').append(p.reminded).append(':').append(p.resolved).append(p.fresh ? ":1" : "");
 		}
 		return sb.toString();
 	}

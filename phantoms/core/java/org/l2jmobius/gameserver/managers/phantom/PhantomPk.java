@@ -7,6 +7,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
 
 import org.l2jmobius.commons.util.Rnd;
+import org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig;
 import org.l2jmobius.gameserver.entity.Location;
 import org.l2jmobius.gameserver.entity.World;
 import org.l2jmobius.gameserver.entity.actor.Player;
@@ -71,28 +72,42 @@ public final class PhantomPk
 	 */
 	synchronized void control(List<Player> onSpots, long now)
 	{
-		react(now);
-		revenge(onSpots, now);
+		final List<Player> reds = react(now);
+		if (PhantomHuntersConfig.HUNTER_REVENGE)
+		{
+			revenge(onSpots, now);
+		}
+		// Пешки с ПК-нравом (раздел 4.246).
+		PhantomPkNature.getInstance().control(onSpots, reds, now);
 	}
 
 	/**
 	 * Охотники вокруг ПК (карма у живого игрока или охотника; не Танатос): бить или бежать — по силе, характеру и толпе (раздел 4.138).
 	 * Толпа — смелые и целые охотники в {@value #HELP_RANGE}, не слабее ПК больше чем на {@value #CROWD_MAX_GAP} уровней, вместе с теми, кто уже бьёт этого ПК.
 	 */
-	private void react(long now)
+	private List<Player> react(long now)
 	{
 		final PhantomHunterManager manager = PhantomHunterManager.getInstance();
+		final List<Player> reds = new ArrayList<>();
 		for (Player pk : World.getPlayers())
 		{
+			if (PhantomRed.is(pk))
+			{
+				reds.add(pk);
+			}
 			if ((PhantomCompat.karma(pk) <= 0) || pk.isDead() || pk.isInsideZone(ZoneId.PEACE) || PhantomThanatos.is(pk))
 			{
 				continue;
+			}
+			if (PhantomRed.is(pk))
+			{
+				PhantomRed.getInstance().watch(pk, now);
 			}
 			final List<Player> around = new ArrayList<>();
 			int crowd = 0;
 			for (Player hunter : World.getVisibleObjectsInRange(pk, Player.class, HELP_RANGE))
 			{
-				if ((hunter == pk) || hunter.isDead() || !PhantomRelations.isHunter(hunter) || !manager.isHunting(hunter))
+				if ((hunter == pk) || hunter.isDead() || !PhantomRelations.isHunter(hunter) || !manager.isHunting(hunter) || mates(hunter, pk) || (own(hunter, pk) && !manager.fights(hunter, pk)))
 				{
 					continue;
 				}
@@ -105,6 +120,11 @@ public final class PhantomPk
 			if (around.isEmpty())
 			{
 				continue;
+			}
+			// Проклятое оружие красит на время: никого он не убивал.
+			if (!pk.isCursedWeaponEquipped())
+			{
+				PhantomPkOutcry.getInstance().seen(pk, around, now);
 			}
 
 			final int gap = Math.min(CROWD_MAX_GAP, FIGHT_LEVEL_GAP + (CROWD_STEP * Math.max(0, crowd - 1)));
@@ -150,6 +170,7 @@ public final class PhantomPk
 				PhantomChat.getInstance().hunterShout(voice, PhantomSpeech.format("ПК %s %s лвл тут, кто рядом — помогите", pk.getName(), pk.getLevel()));
 			}
 		}
+		return reds;
 	}
 
 	/**
@@ -160,6 +181,30 @@ public final class PhantomPk
 		final PhantomTemplate template = PhantomData.getInstance().getTemplate(hunter.getName());
 		final float temper = template != null ? template.getTemper() : 1;
 		return (temper >= BRAVE_TEMPER) || PhantomRelations.getInstance().isEnemy(hunter, pk) || PhantomBounty.getInstance().tempts(hunter, pk);
+	}
+
+	/** Соклан, союзник или друг: на красного своего не бросается и от него не бежит. */
+	private static boolean own(Player hunter, Player pk)
+	{
+		return ((hunter.getClanId() != 0) && (hunter.getClanId() == pk.getClanId())) || ((hunter.getAllyId() != 0) && (hunter.getAllyId() == pk.getAllyId())) || PhantomRelations.getInstance().isFriend(hunter, pk);
+	}
+
+	/** В одной пати: ведущая пачки охотится как все, но красный в её пати — не ПК со стороны, и начатую драку это тоже отменяет. */
+	private static boolean mates(Player hunter, Player pk)
+	{
+		return hunter.isInParty() && (hunter.getParty() == pk.getParty());
+	}
+
+	/** @return эта пешка на каче и бросилась бы на ПК, хотя бы толпой: красному она опасна ({@link PhantomRed}) */
+	static boolean dares(Player hunter, Player pk)
+	{
+		return !mates(hunter, pk) && (PhantomHunterManager.getInstance().fights(hunter, pk) || (PhantomHunterManager.getInstance().isHunting(hunter) && !own(hunter, pk) && brave(hunter, pk) && fit(hunter, pk, CROWD_MAX_GAP)));
+	}
+
+	/** Красный или жертва убегает молча ({@link PhantomRed}, {@link PhantomPkNature}). */
+	static void run(Player hunter, Player from)
+	{
+		flee(hunter, from, false);
 	}
 
 	/**
@@ -292,6 +337,11 @@ public final class PhantomPk
 	{
 		// Рыбак с леской в воде обездвижен: сперва бросить удочку.
 		PhantomFishing.drive(hunter, false, System.currentTimeMillis());
+		// Замерший в самопроверке стоит: ни бега, ни строки в журнале.
+		if (PhantomFavors.getInstance().frozen(hunter))
+		{
+			return;
+		}
 		final double dx = hunter.getX() - pk.getX();
 		final double dy = hunter.getY() - pk.getY();
 		final double length = Math.max(1, Math.hypot(dx, dy));

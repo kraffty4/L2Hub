@@ -11,15 +11,16 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 JAVA = Path("java/org/l2jmobius/gameserver/managers/phantom")
 PHANTOM = "org/l2jmobius/gameserver/managers/phantom/"
-REAL = ("Archive", "Pot", "LegendModel", "Legends", "HeraldModel", "Herald", "TraditionModel", "Traditions")
+REAL = ("Files", "Archive", "Pot", "LegendModel", "Legends", "HeraldModel", "HeraldStory", "Herald", "TraditionModel", "Traditions")
 
 
 def real(name, cid="core"):
     return (ROOT / "phantoms" / cid / JAVA / f"Phantom{name}.java").read_text(encoding="utf-8")
 
 
-def run_world(test, check, broken=()):
-    """check — тело main. broken — намеренные поломки: (класс без Phantom, было, стало); без них проверка обязана пройти."""
+def run_world(test, check, broken=(), own=(), stubs=""):
+    """check — тело main. broken — намеренные поломки: (класс без Phantom, было, стало); без них проверка обязана пройти.
+    own — классы слоя High Five, stubs — заглушки к ним."""
     roots = list((ROOT / "runtime").glob("jdk-*"))
     if os.environ.get("JAVA_HOME"):
         roots.insert(0, Path(os.environ["JAVA_HOME"]))
@@ -28,10 +29,10 @@ def run_world(test, check, broken=()):
     if java is None:
         test.skipTest("Нужен JDK 22+ в runtime или JAVA_HOME")
     files = {}
-    for part in re.split(r"(?m)^//// ", STUBS)[1:]:
+    for part in re.split(r"(?m)^//// ", STUBS + stubs)[1:]:
         name, text = part.split("\n", 1)
         files[name.strip()] = text
-    sources = {name: real(name) for name in REAL} | {"TownLedger": real("TownLedger", "ct26_highfive")}
+    sources = {name: real(name) for name in REAL} | {name: real(name, "ct26_highfive") for name in ("TownLedger", *own)}
     for name, old, new in broken:
         test.assertIn(old, sources[name])
         sources[name] = sources[name].replace(old, new)
@@ -69,6 +70,8 @@ import org.l2jmobius.gameserver.entity.clan.Clan;
 import org.l2jmobius.gameserver.mechanics.siege.Castle;
 import org.l2jmobius.gameserver.mechanics.olympiad.Hero;
 import org.l2jmobius.gameserver.managers.phantom.PhantomLegendModel.*;
+import org.l2jmobius.gameserver.managers.phantom.PhantomHeraldModel.Note;
+import org.l2jmobius.gameserver.managers.phantom.PhantomHeraldStory.Story;
 
 class Check {
     static final long MIN=60000,DAY=86400000;
@@ -193,6 +196,7 @@ public class DatabaseFactory {
         Object run()throws SQLException{
             final String w=t.get(i).toUpperCase();
             if(w.equals("CREATE"))return create();
+            if(w.equals("ALTER"))return alter();
             if(w.equals("SELECT"))return select();
             if(w.equals("INSERT")||w.equals("REPLACE"))return insert();
             if(w.equals("UPDATE")){
@@ -215,6 +219,16 @@ public class DatabaseFactory {
                 while(!is(",")&&!is(")")){if(eat("AUTO_INCREMENT"))x.auto=col;else if(eat("PRIMARY")){need("KEY");x.unique.add(List.of(col));}else if(eat("UNIQUE"))x.unique.add(List.of(col));else i++;}
             }while(eat(","));
             need(")");on.put(name,x);if(on!=db)db.put(name,x);return 0;
+        }
+        Object alter()throws SQLException{
+            i+=2;final Table x=at(t.get(i++));
+            do{
+                need("ADD");need("COLUMN");need("IF");need("NOT");need("EXISTS");final String col=t.get(i++),type=t.get(i++).toUpperCase();int max=99;
+                if(type.equals("VARCHAR")){need("(");max=Integer.parseInt(t.get(i++));need(")");}
+                need("NOT");need("NULL");need("DEFAULT");final Object value=prim().of(null,null,null);
+                if(!x.cols.containsKey(col)){x.cols.put(col,max);for(var r:x.rows)r.put(col,value);}
+            }while(eat(","));
+            end();return 0;
         }
         Object insert()throws SQLException{
             final boolean replace=t.get(i++).equalsIgnoreCase("REPLACE"),ignore=eat("IGNORE");need("INTO");final Table x=at(t.get(i++));need("(");
@@ -290,7 +304,7 @@ public class L2HubWorldConfig {public static String LANGUAGE="ru";}
 //// org/l2jmobius/gameserver/config/custom/PhantomHuntersConfig.java
 package org.l2jmobius.gameserver.config.custom;
 public class PhantomHuntersConfig {
-    public static boolean HUNTER_LEGENDS=true,HUNTER_HERALD=true,HUNTER_TRADITIONS=true;
+    public static boolean HUNTER_LEGENDS=true,HUNTER_HERALD=true,HUNTER_TRADITIONS=true,HUNTER_BOARD_TABS,HUNTER_CLAN_TOP;
     public static int HUNTER_LEGEND_RUMOR_DAYS=7,HUNTER_HERALD_DAYS=365,HUNTER_TRADITIONS_MAX=4,HUNTER_TRADITION_BUDGET=5;
     public static void disableTownDeals(){}
 }
@@ -325,7 +339,7 @@ public class ClanTable {
 }
 //// org/l2jmobius/gameserver/entity/clan/Clan.java
 package org.l2jmobius.gameserver.entity.clan;
-public class Clan {final int id;public String name;public Clan(int i,String n){id=i;name=n;}public int getId(){return id;}public String getName(){return name;}}
+public class Clan {final int id;public String name;public Clan(int i,String n){id=i;name=n;}public int getLevel(){return 4;}public String getLeaderName(){return "Boss";}public int getId(){return id;}public String getName(){return name;}}
 //// org/l2jmobius/gameserver/entity/WorldObject.java
 package org.l2jmobius.gameserver.entity;
 public class WorldObject {public String getName(){return "Antharas";}}
@@ -344,6 +358,7 @@ public class World {
     public static void put(Player p){ALL.put(p.getObjectId(),p);CharInfoTable.NAMES.put(p.getObjectId(),p.getName());}
     public static void drop(Player p){ALL.remove(p.getObjectId());}
     public static List<Player> list(){return new ArrayList<>(ALL.values());}
+    public static Collection<Player> getPlayers(){return ALL.values();}
     public static Player getPlayer(int id){return ALL.get(id);}
     public static Player getPlayer(String name){return ALL.values().stream().filter(p->p.getName().equals(name)).findFirst().orElse(null);}
     public static void addObject(Object o){throw new AssertionError();}
@@ -381,6 +396,11 @@ public class Player extends org.l2jmobius.gameserver.entity.WorldObject {
     public boolean destroyItem(ItemProcessType t,Item i,int n,Npc p,boolean b){throw new AssertionError();}
     public boolean destroyItem(ItemProcessType t,Item i,long n,Player p,boolean b){throw new AssertionError();}
     public void broadcastUserInfo(){}
+    public static class Variables {final java.util.Map<String,Integer> all=new java.util.HashMap<>();public int getInt(String k,int d){return all.getOrDefault(k,d);}public void set(String k,int v){all.put(k,v);}}
+    public final Variables vars=new Variables();public final java.util.List<String> got=new java.util.ArrayList<>();public org.l2jmobius.gameserver.entity.clan.Clan clan;
+    public int getKarma(){return 0;}public boolean isInsideZone(org.l2jmobius.gameserver.entity.zone.ZoneId z){return true;}public boolean isCastingNow(){return false;}public boolean isCastingSimultaneouslyNow(){return false;}public boolean isInOlympiadMode(){return false;}public boolean isAlikeDead(){return dead;}public boolean isOnEvent(){return false;}
+    public Object client;public int packets;public org.l2jmobius.gameserver.network.GameClient getClient(){return (org.l2jmobius.gameserver.network.GameClient)client;}public void sendPacket(Object p){packets++;}
+    public Variables getVariables(){return vars;}public void sendMessage(String t){got.add(t);}public org.l2jmobius.gameserver.entity.clan.Clan getClan(){return clan;}
 }
 //// org/l2jmobius/gameserver/entity/item/ItemTemplate.java
 package org.l2jmobius.gameserver.entity.item;
@@ -411,6 +431,12 @@ public class Inventory {
 //// org/l2jmobius/gameserver/network/serverpackets/InventoryUpdate.java
 package org.l2jmobius.gameserver.network.serverpackets;
 public class InventoryUpdate {public void addNewItem(org.l2jmobius.gameserver.entity.item.instance.Item i){}public void addModifiedItem(org.l2jmobius.gameserver.entity.item.instance.Item i){}}
+//// org/l2jmobius/gameserver/entity/zone/ZoneId.java
+package org.l2jmobius.gameserver.entity.zone;
+public enum ZoneId {PEACE,SIEGE,PVP}
+//// org/l2jmobius/gameserver/network/GameClient.java
+package org.l2jmobius.gameserver.network;
+public class GameClient {}
 //// org/l2jmobius/gameserver/mechanics/options/Augmentation.java
 package org.l2jmobius.gameserver.mechanics.options;
 public class Augmentation {public int getAugmentationId(){return 0;}public void applyBonus(Object p){}}
@@ -448,7 +474,7 @@ import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
 import org.l2jmobius.gameserver.entity.item.instance.Item;
 class PhantomCompat {
-    static final String BUTTON_BACK="B",BUTTON_FORE="F";static boolean money=true;
+    static final String BUTTON_BACK="B",BUTTON_FORE="F";static boolean money=true,paper;static boolean heraldPage(){return paper;}
     static boolean isInTown(Player p){return p.town;}
     static boolean purseReady(){return money;}
     static boolean purse(Player p,long delta,PhantomPot.Entry e){return PhantomTownLedger.purse(p,delta,e::write);}
@@ -488,7 +514,7 @@ public class PhantomData {public static PhantomData getInstance(){return new Pha
 //// org/l2jmobius/gameserver/managers/phantom/PhantomOutcast.java
 package org.l2jmobius.gameserver.managers.phantom;
 import org.l2jmobius.gameserver.entity.actor.Player;
-class PhantomOutcast {static String on="";static PhantomOutcast getInstance(){return new PhantomOutcast();}boolean plays(Player p){return on.equals(p.getName());}}
+class PhantomOutcast {static String child="Kid";static boolean named(String w,String t){return child.equals(w)||(t!=null&&t.contains(child));}static String on="";static PhantomOutcast getInstance(){return new PhantomOutcast();}boolean plays(Player p){return on.equals(p.getName());}}
 //// org/l2jmobius/gameserver/managers/phantom/PhantomRaid.java
 package org.l2jmobius.gameserver.managers.phantom;
 import org.l2jmobius.gameserver.entity.actor.Player;
@@ -501,12 +527,15 @@ public class PhantomRelations {static boolean friends=true,enemies;static final 
 package org.l2jmobius.gameserver.managers.phantom;
 import org.l2jmobius.gameserver.entity.actor.Player;
 class PhantomCompanionManager {static final java.util.List<String> said=new java.util.ArrayList<>();static void whisper(Player a,Player b,String t){said.add(a.getName()+" -> "+b.getName()+": "+t);}}
+//// org/l2jmobius/gameserver/managers/phantom/PhantomRed.java
+package org.l2jmobius.gameserver.managers.phantom;
+class PhantomRed {static final java.util.Set<String> on=new java.util.HashSet<>();static boolean is(org.l2jmobius.gameserver.entity.actor.Player p){return p!=null&&on.contains(p.getName());}}
 //// org/l2jmobius/gameserver/managers/phantom/PhantomMeetings.java
 package org.l2jmobius.gameserver.managers.phantom;
 class PhantomMeetings {static final java.util.Set<String> gone=new java.util.HashSet<>();static boolean goes(String n,long now){return gone.contains(n);}}
 //// org/l2jmobius/gameserver/managers/phantom/PhantomSpeech.java
 package org.l2jmobius.gameserver.managers.phantom;
-class PhantomSpeech {static String line(String t){return t;}static String format(String t,Object... a){return String.format(t,a);}}
+class PhantomSpeech {static boolean en(){return "en".equals(org.l2jmobius.gameserver.config.custom.L2HubWorldConfig.LANGUAGE);}static String line(String t){return t;}static String format(String t,Object... a){return String.format(t,a);}}
 //// org/l2jmobius/gameserver/managers/phantom/PhantomQuiet.java
 package org.l2jmobius.gameserver.managers.phantom;
 public class PhantomQuiet {public static PhantomQuiet getInstance(){return new PhantomQuiet();}public boolean allowed(Object p,String t,long n){return true;}}
@@ -523,7 +552,14 @@ class PhantomLifecycle {static final java.util.Set<String> gone=new java.util.Ha
 //// org/l2jmobius/gameserver/managers/phantom/PhantomNews.java
 package org.l2jmobius.gameserver.managers.phantom;
 import org.l2jmobius.gameserver.entity.actor.Player;
-class PhantomNews {static final java.util.List<String> posted=new java.util.concurrent.CopyOnWriteArrayList<>();static void post(String kind,String text,String who,Player at){posted.add(kind+": "+text);}}
+class PhantomNews {static final java.util.Map<String,String> places=new java.util.HashMap<>();static String where(String t){return places.get(t);}static final java.util.List<String> posted=new java.util.concurrent.CopyOnWriteArrayList<>();static void post(String kind,String text,String who,Player at){posted.add(kind+": "+text);}}
+//// org/l2jmobius/gameserver/managers/phantom/PhantomWorldTime.java
+package org.l2jmobius.gameserver.managers.phantom;
+class PhantomWorldTime {static int today=1;static int today(){return today;}}
+//// org/l2jmobius/gameserver/managers/phantom/PhantomNear.java
+package org.l2jmobius.gameserver.managers.phantom;
+import org.l2jmobius.gameserver.entity.actor.Player;
+class PhantomNear {static boolean isHuman(Player p){return !PhantomManager.getInstance().isPhantom(p);}}
 //// org/l2jmobius/gameserver/managers/phantom/PhantomEvents.java
 package org.l2jmobius.gameserver.managers.phantom;
 public class PhantomEvents {public enum Drive {NONE,FIGHTS,DONE}public static PhantomEvents getInstance(){return new PhantomEvents();}public boolean isBusy(Object p){return false;}}

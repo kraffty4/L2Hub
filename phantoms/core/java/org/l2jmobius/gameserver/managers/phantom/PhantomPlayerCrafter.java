@@ -566,10 +566,10 @@ final class PhantomPlayerCrafter
 		final String name = PhantomScarcity.name(order.product());
 		LOGGER.info(PhantomPlayerCrafter.class.getSimpleName() + ": order " + id + ": the player " + maker.getName() + (made ? " makes " : " burns ") + name + " for " + order.name() + ", fee " + order.fee() + ".");
 		maker.sendMessage(String.format(tr(made ? "Готово: %s для %s." : "Не вышло, сырьё сгорело: %s для %s. Работа всё равно оплачена."), name, order.name()));
+		PhantomCraftChain.report(order, Outcome.DONE, order.fee(), usual(recipe));
 		final Player pawn = World.getPlayer(order.customer());
 		if (pawn != null)
 		{
-			PhantomRepute.report(Kind.CRAFT, maker, pawn, Outcome.DONE, order.fee(), usual(recipe));
 			say(pawn, maker, made ? "Огонь, спасибо! Буду знать, к кому идти." : "Эх, сгорело. Ну бывает, спасибо за работу.");
 			if (made)
 			{
@@ -590,10 +590,10 @@ final class PhantomPlayerCrafter
 		PhantomCraftChain.giveBack(order, now);
 		LOGGER.info(PhantomPlayerCrafter.class.getSimpleName() + ": order " + id + ": the player " + maker.getName() + " gives up, everything goes back to " + order.name() + ".");
 		maker.sendMessage(tr("Заказ отдан обратно: сырьё и плата вернулись заказчику."));
+		PhantomCraftChain.report(order, Outcome.RETURNED, 0, 0);
 		final Player pawn = World.getPlayer(order.customer());
 		if (pawn != null)
 		{
-			PhantomRepute.report(Kind.CRAFT, maker, pawn, Outcome.RETURNED, 0, 0);
 			say(pawn, maker, "Ладно, поищу другого мастера.");
 		}
 	}
@@ -611,11 +611,10 @@ final class PhantomPlayerCrafter
 		if (enabled() && late && order.full())
 		{
 			final Player maker = World.getPlayer(order.maker());
-			final Player pawn = World.getPlayer(order.customer());
-			PhantomRepute.failed(Kind.CRAFT, order.maker(), order.makerName(), pawn);
+			final boolean reported = PhantomCraftChain.report(order, Outcome.FAILED, 0, 0);
 			if (maker != null)
 			{
-				maker.sendMessage(String.format(tr("Срок вышел: %s для %s. Сырьё и плата вернулись заказчику, в твоё имя это пошло срывом."), PhantomScarcity.name(order.product()), order.name()));
+				maker.sendMessage(String.format(reported ? tr("Срок вышел: %s для %s. Сырьё и плата вернулись заказчику, в твоё имя это пошло срывом.") : tr("Срок вышел: %s для %s. Сырьё и плата вернулись заказчику."), PhantomScarcity.name(order.product()), order.name()));
 			}
 		}
 	}

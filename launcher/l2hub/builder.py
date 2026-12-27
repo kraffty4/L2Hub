@@ -17,7 +17,9 @@ import subprocess
 import time
 import uuid
 import zipfile
-from collections.abc import Callable
+import zlib
+from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 
@@ -32,72 +34,67 @@ Out = Callable[[str], None]
 from .patching import HUNK_RE, FilePatch, PatchError, apply_file, apply_patch, parse_patch, patch_files  # noqa: E402,F401
 
 
-def applied_patches(patches: list[Path], src: Path, work: Path) -> set[str]:
-    """Какие патчи уже наложены — проверка стопкой, как в server_build.ps1: копия задетых файлов, патчи снимаются
-    с конца, и каждый проверяется против состояния сразу после себя (поздний патч может менять строки раннего)."""
-    tmp = work / f".patchcheck_{uuid.uuid4().hex}"
-    try:
-        for rel in set().union(*(patch_files(p) for p in patches)):
-            if (src / rel).is_file():
-                (tmp / rel).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(src / rel, tmp / rel)
-        tmp.mkdir(parents=True, exist_ok=True)
-        applied = set()
-        for patch in reversed(patches):
-            try:
-                apply_patch(tmp, patch, reverse=True)
-                applied.add(patch.name)
-            except PatchError:
-                pass
-        return applied
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-
-
 # ---------- Модуль фантомов ----------
 
+MODULE_MANIFEST = ".module_manifest.json"
+
+
+def _digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest().upper()  # как Get-FileHash: манифест общий со scripts/
+
+
 def _sha(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest().upper()  # как Get-FileHash: манифест общий со scripts/
+    return _digest(path.read_bytes())
+
+
+def module_files(cid: str) -> dict[str, Path]:
+    """Файлы модуля хроники: путь в дереве Mobius → файл в phantoms/core или phantoms/<id> (java/, dist/). Перекрытие
+    хроники идёт вместо общего файла. У хроники без phantoms/<id> модуля нет."""
+    core, own = paths.PHANTOMS / "core", paths.PHANTOMS / cid
+    if not own.is_dir():
+        return {}
+    found = [(f.relative_to(root).as_posix(), f) for root in (core, own) for top in ("java", "dist") if (root / top).is_dir()
+             for f in sorted((root / top).rglob("*")) if f.is_file()]
+    return dict({rel.lower(): (rel, f) for rel, f in found}.values())  # регистр букв Windows не различает: файл один
+
+
+def _edited(base: Path, stamp: str, rel: str, data: bytes, out: Out, module: bool, broken: bool = False) -> None:
+    """Непонятное содержимое файла, который сборка сейчас перезапишет, — копией в .module_overwritten/<время>: это правка
+    человека, а после оборванной сборки (broken) — может быть, и наш недописанный файл."""
+    keep = base / ".module_overwritten" / stamp / rel
+    keep.parent.mkdir(parents=True, exist_ok=True)
+    keep.write_bytes(data)
+    if broken or not data.strip(b"\0"):
+        out(f"Прошлая сборка оборвалась: {rel} недописан или правлен — записан заново, копия: {keep}")
+    elif module:
+        out(f"ВНИМАНИЕ: {rel} правили в исходниках, а не в phantoms\\ — правка перезаписана модулем, копия: {keep}")
+    else:
+        out(f"ВНИМАНИЕ: {rel} правили в исходниках, а не в патчах — правка перезаписана сборкой, копия: {keep}")
 
 
 def copy_module(cid: str, src: Path, base: Path, out: Out, fresh: bool = False) -> list[str]:
-    """phantoms/core и phantoms/<id> (java/, dist/) — в исходники, байт в байт. Файл в исходниках правили мимо модуля
-    (не совпадает ни с модулем, ни с прошлой копией из .module_manifest.json) — его копия уходит в .module_overwritten.
-    fresh — дерево только что из архива (reset_sources): сверять не с чем, старое уже в бэкапе."""
-    module = paths.PHANTOMS / cid
-    if not module.is_dir():
+    """Только модуль, без патчей, — в исходники, байт в байт: для проверочных сборок (сама сборка — lay_tree). Файл
+    в исходниках правили мимо модуля (не совпадает ни с модулем, ни с прошлой копией из .module_manifest.json) — его
+    копия уходит в .module_overwritten. fresh — дерево только что из архива: сверять не с чем."""
+    module = module_files(cid)
+    if not module:
         return []
-    manifest_path = base / ".module_manifest.json"
+    manifest_path = base / MODULE_MANIFEST
     manifest = json.loads(manifest_path.read_text(encoding="utf-8-sig")) if manifest_path.is_file() else {}
     stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    new_manifest, keys = {}, []
-    for root in (paths.PHANTOMS / "core", module):
-        for top in ("java", "dist"):
-            for f in sorted((root / top).rglob("*")) if (root / top).is_dir() else ():
-                if not f.is_file():
-                    continue
-                rel = f.relative_to(root)
-                # Сначала разрешаем перекрытие хроники, чтобы общий файл не
-                # затирал её версию и не создавал ложный .module_overwritten.
-                if root != module and (module / rel).is_file():
-                    continue
-                key = rel.as_posix()
-                to = src / rel
-                digest = _sha(f)
-                if to.is_file() and not fresh:
-                    tree = _sha(to)
-                    if tree != digest and key in manifest and tree != manifest[key]:
-                        keep = base / ".module_overwritten" / stamp / rel
-                        keep.parent.mkdir(parents=True, exist_ok=True)
-                        shutil.copy2(to, keep)
-                        out(f"ВНИМАНИЕ: {key} правили в исходниках, а не в phantoms\\ — правка перезаписана модулем, копия: {keep}")
-                to.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(f, to)
-                keys.append(key)
-                new_manifest[key] = digest
-    manifest_path.write_text(json.dumps(new_manifest, indent=4), encoding="utf-8")
-    out(f"Модуль фантомов в исходниках: файлов {len(keys)}")
-    return keys
+    digests = {}
+    for key, f in module.items():
+        to = src / key
+        digests[key] = _sha(f)
+        if to.is_file() and not fresh:
+            tree = _sha(to)
+            if tree != digests[key] and key in manifest and tree != manifest[key]:
+                _edited(base, stamp, key, to.read_bytes(), out, module=True)
+        to.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(f, to)
+    manifest_path.write_text(json.dumps(digests, indent=4), encoding="utf-8")
+    out(f"Модуль фантомов в исходниках: файлов {len(module)}")
+    return list(module)
 
 
 # ---------- Исходники Mobius на закреплённом коммите ----------
@@ -144,16 +141,44 @@ def source_archive(pin: dict) -> tuple[str, Path]:
     return url, paths.HOME / "downloads" / f"{pin['build']}_{pin['commit'][:8]}.zip"
 
 
+BAD_ZIP = (zipfile.BadZipFile, zlib.error, EOFError)
+
+
+def _archive_fault(archive: Path, pin: dict, whole: bool = False) -> str:
+    """Чем архив исходников негоден, или пусто. whole — прочитать и сверить каждый файл в нём (секунды)."""
+    try:
+        with zipfile.ZipFile(archive) as z:
+            commit = z.comment.decode("ascii", "replace").strip()
+            if commit != pin["commit"]:
+                return f"коммит {commit or '(нет)'}, а нужен {pin['commit']}"
+            return f"битый файл {name}" if whole and (name := z.testzip()) else ""
+    except BAD_ZIP as e:
+        return str(e)
+
+
+def _set_aside(archive: Path, fault: str, out: Out) -> None:
+    bad = archive.with_suffix(".bad")
+    os.replace(archive, bad)
+    out(f"Архив исходников негоден ({fault}), отложен как {bad} — скачиваю заново")
+
+
 def _source_zip(pin: dict, out: Out, progress=None) -> Path:
-    """Архив исходников на коммите: скачать, если его ещё нет."""
+    """Архив исходников на коммите: скачать, если его ещё нет или готовый негоден. Под готовым именем он появляется
+    только проверенным и дописанным на диск."""
+    import http.client  # noqa: PLC0415
     import urllib.request  # noqa: PLC0415 — сеть нужна только мастеру
 
     url, archive = source_archive(pin)
-    if not archive.is_file():
-        archive.parent.mkdir(parents=True, exist_ok=True)
-        part = archive.with_suffix(".part")
-        out(f"Скачиваю исходники {pin['build']} ({pin['commit'][:8]}, {pin['date']})…")
-        req = urllib.request.Request(url, headers={"User-Agent": "L2Hub"})
+    if archive.is_file():
+        fault = _archive_fault(archive, pin)
+        if not fault:
+            return archive
+        _set_aside(archive, fault, out)
+    archive.parent.mkdir(parents=True, exist_ok=True)
+    part = archive.with_suffix(".part")
+    out(f"Скачиваю исходники {pin['build']} ({pin['commit'][:8]}, {pin['date']})…")
+    req = urllib.request.Request(url, headers={"User-Agent": "L2Hub"})
+    try:
         with urllib.request.urlopen(req, timeout=60) as r, part.open("wb") as f:
             total, done = int(r.headers.get("Content-Length") or 0), 0
             while chunk := r.read(1 << 20):
@@ -161,8 +186,26 @@ def _source_zip(pin: dict, out: Out, progress=None) -> Path:
                 done += len(chunk)
                 if progress:
                     progress(done, total)
-        part.replace(archive)
+            f.flush()
+            os.fsync(f.fileno())
+        fault = _archive_fault(part, pin, whole=True)
+    except (OSError, http.client.HTTPException) as e:  # URLError и TimeoutError — тоже OSError, обрыв посреди ответа — нет
+        fault = str(e) or type(e).__name__
+    if fault:
+        raise RuntimeError(f"Исходники {pin['build']} не скачались ({fault}), а без них сборку не обновить. "
+                           f"Проверь интернет или положи архив сам: {archive}")
+    part.replace(archive)
     return archive
+
+
+def _with_source(pin: dict, out: Out, work: Callable[[], "object"]):
+    """Работа с архивом исходников. Он битый внутри (оглавление цело, а файл не читается) — архив в сторону и всё
+    ещё раз со скачанным заново."""
+    try:
+        return work()
+    except BAD_ZIP as e:
+        _set_aside(source_archive(pin)[1], str(e), out)
+        return work()
 
 
 def _source_members(z: zipfile.ZipFile, archive: Path, pin: dict) -> dict[str, str]:
@@ -183,14 +226,20 @@ def fetch_sources(cid: str, out: Out = print, progress=None, pin: dict | None = 
     dst = paths.SERVERS / cid / pin["build"]
     if dst.exists():
         raise RuntimeError(f"Исходники уже разложены: {dst}")
-    archive = _source_zip(pin, out, progress)
-    tmp = _staging(dst)
-    with zipfile.ZipFile(archive) as z:
-        for rel, name in _source_members(z, archive, pin).items():
-            to = tmp / rel
-            to.parent.mkdir(parents=True, exist_ok=True)
-            to.write_bytes(z.read(name))
+
+    def unpack() -> Path:
+        archive = _source_zip(pin, out, progress)
+        tmp = _staging(dst)
+        with zipfile.ZipFile(archive) as z:
+            for rel, name in _source_members(z, archive, pin).items():
+                _put(tmp / rel, z.read(name))
+        return tmp
+
+    tmp = _with_source(pin, out, unpack)
+    (dst.parent / TREE_RECORD).unlink(missing_ok=True)  # запись о прежнем дереве к этому не относится
     _publish(tmp, dst)
+    # Файлы могут быть ещё в кэше, а запись ляжет на диск сразу, поэтому checked — нет: сборка прочитает дерево целиком.
+    _write_record(dst.parent, pin["commit"], {})
     out(f"Исходники на месте: {dst}")
     return dst
 
@@ -215,39 +264,46 @@ def _publish(tmp: Path, final: Path) -> None:
         pass
 
 
-def reset_sources(p: dict, src: Path, base: Path, out: Out = print) -> None:
-    """Дерево исходников снова как в архиве на закреплённом коммите. Нужно, когда стопка патчей не ложится: после
-    обновления программы патч или врезки изменились, а в дереве лежит их прошлая версия, которую снять нечем. Своего в
-    дереве быть не должно (AGENTS.md: правки — в patches/ и phantoms/), но всё, что отличается от архива, сначала
-    уходит копией в .module_overwritten/<время>_before_reset. Файл без копии в архиве — наш прошлый, он убирается."""
+def _tree_pin(p: dict, src: Path) -> dict:
+    """На каком коммите разложено дерево исходников."""
     pin = pins()["chronicles"].get(p["id"]) or p.get("source") or {}
     if not pin.get("commit"):
         raise RuntimeError(f"Неизвестно, на каком коммите собран {p['id']}: заново разложить исходники неоткуда")
     pin = {"build": src.name, **pin}
     if pin["build"] != src.name:
         raise RuntimeError(f"Сборка в профиле — {pin['build']}, а на диске — {src.name}")
+    return pin
+
+
+def reset_sources(p: dict, src: Path, base: Path, out: Out = print) -> None:
+    """Дерево исходников целиком снова как в архиве на закреплённом коммите — запасной путь lay_tree: когда неизвестно,
+    что в дереве наше (нет записи TREE_RECORD). Читает все файлы дерева, это минуты. Своего в дереве быть не должно
+    (AGENTS.md: правки — в patches/ и phantoms/), но всё, что отличается от архива, сначала уходит копией в
+    .module_overwritten/<время>_before_reset. Файл, которого в архиве нет, — наш прошлый, он убирается."""
+    pin = _tree_pin(p, src)
     archive = _source_zip(pin, out)
+    (base / TREE_RECORD).unlink(missing_ok=True)  # оборвётся посреди — следующая сборка начнёт сброс заново
     keep = base / ".module_overwritten" / f"{datetime.now():%Y-%m-%d_%H-%M-%S}_before_reset"
-    saved = 0
+    saved, files = 0, {}
     with zipfile.ZipFile(archive) as z:
         members = _source_members(z, archive, pin)
-        for f in [x for x in src.rglob("*") if x.is_file()]:
+        tree = [x for x in src.rglob("*") if x.is_file()]
+        for f, data in zip(tree, _read_all(tree)):
             rel = f.relative_to(src).as_posix()
-            data = f.read_bytes()
             clean = z.read(members[rel]) if rel in members else None
             if data == clean:
                 continue
             (keep / rel).parent.mkdir(parents=True, exist_ok=True)
             (keep / rel).write_bytes(data)
             saved += 1
-            if clean is None:
-                f.unlink()
-            else:
-                f.write_bytes(clean)
+            _put(f, clean)
+            files[rel] = _state(clean)
         for rel, name in members.items():
             if not (src / rel).is_file():
-                (src / rel).parent.mkdir(parents=True, exist_ok=True)
-                (src / rel).write_bytes(z.read(name))
+                clean = z.read(name)
+                _put(src / rel, clean)
+                files[rel] = _state(clean)
+    _write_record(base, pin["commit"], files, checked=True)
     out(f"Исходники заново из {archive.name}; файлов, отличавшихся от архива, — {saved}, их копии: {keep}")
 
 
@@ -267,7 +323,10 @@ PATCH_MANIFEST = ".patches_manifest.json"
 def record_patches(base: Path, patches: list[Path]) -> None:
     """После удачной сборки — какие патчи и врезки (glue.patch) в ней стоят, с SHA-256 как у Get-FileHash. По этому списку
     «Мой мир» → модуль (Api.phantoms_status) видит патч, добавленный или изменённый после сборки. Пишет и server_build.ps1."""
+    record = _read_record(base)
     (base / PATCH_MANIFEST).write_text(json.dumps({p.name: _sha(p) for p in patches}, indent=4), encoding="utf-8")
+    if record:  # запись о дереве сверяется с этим списком — обновить и её
+        _write_record(base, record["commit"], record["files"], record["stack"], checked=True)
 
 
 def stale_patches(base: Path, patches: list[Path]) -> list[str]:
@@ -282,12 +341,10 @@ def stale_patches(base: Path, patches: list[Path]) -> list[str]:
 
 def gone_module_files(cid: str, base: Path) -> list[str]:
     """Файлы прошлой копии модуля (.module_manifest.json), которых в phantoms/core и phantoms/<id> больше нет."""
-    f = base / ".module_manifest.json"
+    f = base / MODULE_MANIFEST
     if not f.is_file() or not (paths.PHANTOMS / cid).is_dir():
         return []
-    now = {x.relative_to(root).as_posix() for root in (paths.PHANTOMS / "core", paths.PHANTOMS / cid)
-           for top in ("java", "dist") if (root / top).is_dir() for x in (root / top).rglob("*") if x.is_file()}
-    return sorted(set(json.loads(f.read_text(encoding="utf-8-sig"))) - now)
+    return sorted(set(json.loads(f.read_text(encoding="utf-8-sig"))) - set(module_files(cid)))
 
 
 def chronicle_patches(cid: str) -> list[Path]:
@@ -317,7 +374,7 @@ LIST_MAX = 8
 
 def zip_configs(archive: Path) -> dict[str, bytes]:
     """Конфиги частей из архива сборки: путь в сервере (game/config/…, login/config/…) → содержимое."""
-    if not archive.is_file():
+    if not zipfile.is_zipfile(archive):  # нет или недописан: Ant прервали на упаковке
         return {}
     with zipfile.ZipFile(archive) as z:
         return {n: z.read(n) for n in z.namelist()
@@ -347,7 +404,7 @@ def _names(keys: list[str]) -> str:
 
 
 def _build_states(rel: str, data: bytes, parsed: list[list[FilePatch]]) -> list[bytes]:
-    """Каким конфиг был после каждого из ранних патчей стопки: патчи снимаются с конца, как в applied_patches."""
+    """Каким конфиг был после каждого из ранних патчей стопки: патчи снимаются с конца."""
     states = []
     for fps in reversed(parsed):
         for fp in fps:
@@ -361,6 +418,14 @@ def _build_states(rel: str, data: bytes, parsed: list[list[FilePatch]]) -> list[
                 return states
             states.append(data)
     return states
+
+
+def _mode_values(pid: str) -> dict[tuple[str, str], str]:
+    from . import modes
+    try:
+        return modes.carried(catalog.profile(pid))
+    except (OSError, ValueError, KeyError, StopIteration):
+        return {}  # профиля или конфигов ещё нет — у новых ключей останется умолчание сборки
 
 
 def deploy_configs(cid: str, archive: Path, srv: Path, patches: list[Path], prev: dict[str, bytes] | None = None,
@@ -400,6 +465,9 @@ def deploy_configs(cid: str, archive: Path, srv: Path, patches: list[Path], prev
     for root in (paths.PHANTOMS / "core", paths.PHANTOMS / cid):
         ours |= {f.relative_to(root / "dist").as_posix() for f in (root / "dist").rglob("*") if f.is_file()} if (root / "dist").is_dir() else set()
 
+    # У действующего режима для нового ключа может быть своё значение, не то, что у сборки (modes.carried).
+    ours_mode = {} if fresh else _mode_values(world or cid)
+
     def save(rel: str, data: bytes, cur: bytes | None) -> None:
         to = srv / rel
         if cur is not None:
@@ -416,6 +484,10 @@ def deploy_configs(cid: str, archive: Path, srv: Path, patches: list[Path], prev
         if cur == data:
             (pending / rel).unlink(missing_ok=True)  # версию сборки перенесли руками — подсказка больше не нужна
             continue
+        if cur is not None and rel.endswith(INI_SUFFIXES) and (values := {k: v for (f, k), v in ours_mode.items() if f == rel.rsplit("/", 1)[-1]}):
+            data, taken = configs.new_with(cur, data, values)
+            if taken:
+                out(f"{rel}: новые ключи — со значением твоего режима: {_names(taken)}")
         if cur is None:
             save(rel, data, None)
             out(f"Новый конфиг в сервере: {rel}")
@@ -469,27 +541,225 @@ def deploy_built(p: dict, prev_archive: Path | None = None, out: Out = print) ->
     deploy_configs(cid, archive, catalog.server_dir(p), chronicle_patches(cid), zip_configs(prev_archive) if prev_archive else None, out)
 
 
-def apply_stack(patches: list[Path], src: Path, base: Path, out: Out) -> None:
-    """Стопка на дерево: что уже наложено, пропускается. Не лёг патч — PatchError с его именем."""
-    if not patches:
-        return
-    applied = applied_patches(patches, src, base)
-    for patch in patches:
-        if patch.name in applied:
-            out(f"{patch.name}: уже наложен")
-            continue
+# Что в дереве исходников трогали мы (servers/<id>/.tree_manifest.json): commit — на каком коммите дерево; files — все
+# файлы, которые сборки меняли или возвращали к чистым: путь → SHA-256, каким файл оставлен (пусто — убран). Их сборка
+# каждый раз сверяет по содержимому. Остальное дерево — как в архиве: каждый раз сверяется, на месте ли файл и того ли
+# он размера, а если checked — нет, то и содержимое. checked ставится после удачного Ant, снимается раскладкой: упал
+# Ant, убили программу, выключили свет — следующая сборка перечитает дерево целиком. stack — из чего разложено
+# (_stack_id); пусто — раскладка не закончена, и у файла может быть несколько наших состояний. manifests — отпечатки
+# списков модуля и патчей. Списки пишут и server_build.ps1, и прежние версии программы, а эту запись — нет: списки
+# другие — значит, дерево после нас меняли, и записи верить нельзя.
+TREE_RECORD = ".tree_manifest.json"
+
+
+def _manifests(base: Path) -> list[str]:
+    return [_sha(base / name) if (base / name).is_file() else "" for name in (MODULE_MANIFEST, PATCH_MANIFEST)]
+
+
+def _write_record(base: Path, commit: str, files: dict[str, list[str]], stack: str = "", checked: bool = False) -> None:
+    data = {"commit": commit, "stack": stack, "checked": checked, "manifests": _manifests(base), "files": files}
+    tmp = base / (TREE_RECORD + ".tmp")
+    with tmp.open("w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False)
+        f.flush()
+        os.fsync(f.fileno())  # запись ложится на диск раньше файлов дерева: выключат свет — она уже знает, что тронуто
+    os.replace(tmp, base / TREE_RECORD)
+
+
+def _read_record(base: Path) -> dict | None:
+    """Запись о дереве или None: её нет, она битая или дерево после неё меняла не эта программа."""
+    try:
+        record = json.loads((base / TREE_RECORD).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    whole = isinstance(record, dict) and {"commit", "stack", "checked", "files", "manifests"} <= record.keys()
+    return record if whole and record["manifests"] == _manifests(base) else None
+
+
+def _stack_id(commit: str, module: dict[str, bytes], stack: list[tuple[str, bytes]]) -> str:
+    parts = [commit, *(f"{name} {_digest(data)}" for name, data in stack), "", *(f"{rel} {_digest(data)}" for rel, data in module.items())]
+    return _digest("\n".join(parts).encode("utf-8"))
+
+
+def _stack_result(module: dict[str, bytes], stack: list[tuple[str, bytes]], clean: Callable[[str], bytes | None], title: dict[str, str]) -> dict[str, bytes | None]:
+    """Каким должен быть каждый файл модуля и патчей: чистый файл архива (clean) или файл модуля, на него — вся стопка
+    по порядку. Дерево не читается: у снятия патчей назад кусок, подходящий к двум местам файла, снимался не там.
+    Ключи — пути строчными буквами, как и везде в раскладке: Windows регистр не различает; title — настоящие имена."""
+    result: dict[str, bytes | None] = {rel.lower(): data for rel, data in module.items()}
+    for name, data in stack:
         try:
-            apply_patch(src, patch)
+            for fp in parse_patch(data):
+                key = fp.path.lower()
+                title.setdefault(key, fp.path)
+                result[key] = apply_file(result[key] if key in result else clean(key), fp)
         except PatchError as e:
-            raise PatchError(f"{patch.name} — {e}") from None
-        out(f"{patch.name}: наложен")
+            raise RuntimeError(f"Патч не наложился на чистые исходники: {name} — {e}") from None
+    return result
+
+
+def _bytes(path: Path) -> bytes | None:
+    try:
+        return path.read_bytes()
+    except FileNotFoundError:
+        return None
+
+
+def _read_all(files: list[Path]) -> Iterator[bytes | None]:
+    """Содержимое файлов по порядку. В несколько потоков: файл, который давно не читали, антивирус проверяет миллисекунды,
+    а файлов — десятки тысяч (22 тысячи High Five: 65 с в один поток, 13 с в восемь)."""
+    with ThreadPoolExecutor(8) as pool:
+        for i in range(0, len(files), 512):  # порциями, чтобы не держать в памяти всё дерево
+            yield from pool.map(_bytes, files[i:i + 512])
+
+
+def _state(data: bytes | None) -> list[str]:
+    return [] if data is None else [_digest(data)]
+
+
+def _walk(root: Path) -> dict[str, tuple[str, int]]:
+    """Файлы папки без чтения: путь строчными буквами → (путь, как он на диске, размер). Размер — из самой папки."""
+    found, stack = {}, [""]
+    while stack:
+        top = stack.pop()
+        with os.scandir(root / top) as it:
+            for e in it:
+                rel = f"{top}{e.name}"
+                if e.is_dir(follow_symlinks=False):
+                    stack.append(rel + "/")
+                else:
+                    found[rel.lower()] = (rel, e.stat(follow_symlinks=False).st_size)
+    return found
+
+
+def _recase(root: Path, was: str, rel: str) -> None:
+    """Имя на диске, которое отличается только регистром букв, — как в источнике: javac сверяет его с именем класса."""
+    old, new = was.split("/"), rel.split("/")
+    for i in range(1, len(new) + 1):
+        if old[i - 1] != new[i - 1]:
+            os.rename(root.joinpath(*new[: i - 1], old[i - 1]), root.joinpath(*new[:i]))
+
+
+def _put(path: Path, data: bytes | None) -> None:
+    if data is None:
+        path.unlink(missing_ok=True)
+    else:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+
+
+def lay_tree(p: dict, src: Path, base: Path, patches: list[Path], out: Out) -> list[str]:
+    """Модуль фантомов и стопка патчей в дереве исходников; на выходе — пути файлов модуля. Итог считается вперёд от
+    архива, на диск идёт только то, что отличается, а файл, который трогала прошлая сборка, но не эта, возвращается
+    к чистому. Что было нашим, помнит TREE_RECORD; записи нет — сначала reset_sources. Файлы, которых сборка не касается,
+    сверяются с архивом (TREE_RECORD, checked), разошедшийся берётся из архива. Правка человека перед перезаписью уходит
+    копией в .module_overwritten."""
+    module = {rel: f.read_bytes() for rel, f in module_files(p["id"]).items()}
+    stack = [(f.name, f.read_bytes()) for f in patches]
+    if module or stack or stale_patches(base, patches) or gone_module_files(p["id"], base):
+        pin = _tree_pin(p, src)
+        _with_source(pin, out, lambda: _lay(p, pin, src, base, module, stack, out))
+    return list(module)
+
+
+def _lay(p: dict, pin: dict, src: Path, base: Path, module: dict[str, bytes], stack: list[tuple[str, bytes]], out: Out) -> None:
+    commit = pin["commit"]
+    record = _read_record(base)
+    if not record or record["commit"] != commit:
+        out("Не записано, что в исходниках поменяла прошлая сборка, — исходники заново с закреплённого коммита")
+        reset_sources(p, src, base, out)
+        record = _read_record(base)
+    files, stack_id = record["files"], _stack_id(commit, module, stack)
+    known: dict[str, set[str]] = {}
+    for rel, states in files.items():
+        known.setdefault(rel.lower(), set()).update(states)
+    disk = _walk(src)
+
+    def states(keys: list[str]) -> dict[str, set[str]]:
+        return {key: set(_state(data)) for key, data in zip(keys, _read_all([src / disk[key][0] if key in disk else src / key for key in keys]))}
+
+    now = states(list(known))
+    same = stack_id == record["stack"] and now == known
+    changed: list[str] = []
+    try:
+        archive = _source_zip(pin, out)
+    except RuntimeError as e:
+        if not same:
+            raise
+        out(f"Остальные файлы исходников не сверены с архивом: {e}")
+    else:
+        with zipfile.ZipFile(archive) as z:
+            members = _source_members(z, archive, pin)
+            canon = {rel.lower(): rel for rel in members}
+            info = {key: z.getinfo(members[rel]) for key, rel in canon.items()}
+
+            def clean(key: str) -> bytes | None:
+                return z.read(info[key]) if key in info else None
+
+            own = {rel.lower(): rel for rel in module}
+            spoiled = _spoiled(src, disk, {key: i for key, i in info.items() if key not in known}, not record["checked"])
+            if not record["checked"]:  # лишний файл: убранный у нас раньше архив не вернёт, а Ant скомпилирует
+                spoiled += [key for key in disk if key not in info and key not in known and key not in own]
+            title = {**canon, **own}
+            if same and not spoiled:
+                title = {rel.lower(): rel for rel in files} | title
+            else:
+                result = _stack_result(module, stack, clean, title)
+                spoiled = [key for key in spoiled if key not in result]
+                result |= {key: clean(key) for key in [*known, *spoiled] if key not in result}
+                title = {rel.lower(): rel for rel in files} | {key: disk[key][0] for key in spoiled if key in disk} | title
+                files = {title[key]: _state(data) for key, data in result.items()}
+                now |= states([key for key in result if key not in now])
+                changed = [key for key, data in result.items() if now[key] != set(_state(data))]
+                _keep_edits(base, src, changed, {key: title[key] for key in spoiled}, now, known, title, module, clean, not record["stack"], out)
+            for key, (rel, _size) in disk.items():
+                if title.get(key, rel) != rel:
+                    _recase(src, rel, title[key])
+            if changed:
+                _write_record(base, commit, {title[key]: sorted(known.get(key, set()) | set(_state(data))) for key, data in result.items()})
+                for key in changed:
+                    _put(src / title[key], result[key])
+    if module:
+        (base / MODULE_MANIFEST).write_text(json.dumps({rel: _digest(data) for rel, data in module.items()}, indent=4), encoding="utf-8")
+        out(f"Модуль фантомов в исходниках: файлов {len(module)}")
+    _write_record(base, commit, files, stack_id)
+    out(f"Патчей в исходниках: {len(stack)}, файлов переписано: {len(changed)}")
+
+
+def _spoiled(src: Path, disk: dict[str, tuple[str, int]], info: dict[str, zipfile.ZipInfo], whole: bool) -> list[str]:
+    """Файлы архива, которых в дереве нет или у которых другой размер; whole — и другое содержимое (CRC из оглавления)."""
+    bad = [key for key, i in info.items() if key not in disk or disk[key][1] != i.file_size]
+    if whole:
+        rest = sorted(info.keys() - set(bad))
+        bad += [key for key, data in zip(rest, _read_all([src / disk[key][0] for key in rest])) if data is None or zlib.crc32(data) != info[key].CRC]
+    return bad
+
+
+def _keep_edits(base: Path, src: Path, changed: list[str], spoiled: dict[str, str], now: dict[str, set[str]], known: dict[str, set[str]],
+                title: dict[str, str], module: dict[str, bytes], clean: Callable[[str], bytes | None], broken: bool, out: Out) -> None:
+    """Перед записью: содержимое, которого ни одна наша сборка не оставляла, — копией в .module_overwritten."""
+    stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    for key in changed:
+        rel = title[key]
+        if now[key] <= known.get(key, set()):
+            continue  # файла нет или он такой, каким его оставила прошлая сборка
+        cur = _bytes(src / rel)
+        if key in spoiled:
+            _put(base / ".module_overwritten" / stamp / rel, cur)
+        elif cur != module.get(rel) and cur != clean(key):
+            _edited(base, stamp, rel, cur, out, rel in module, broken)
+    if spoiled:
+        gone, bad = [sorted(rel for key, rel in spoiled.items() if bool(now[key]) == there) for there in (False, True)]
+        if gone:
+            out(f"Пропавшие файлы исходников взяты из архива: {_names(gone)}")
+        if bad:
+            out(f"Файлы исходников не как в архиве (испорчены или правлены): {_names(bad)} — возвращены к архиву, копии прежних: {base / '.module_overwritten' / stamp}")
 
 
 def prev_data_shas(archive: Path, touched: set[str]) -> dict[str, str]:
     """SHA-256 файлов данных в прошлом архиве сборки (до Ant): с чем сервер был выложен в прошлый раз. Нужны
     deploy_data_files на первой пересборке, пока у хроники нет индекса .data_base: файл, равный прошлой сборке,
     пользователь не правил — его можно обновить; иначе новая версия уходит в .data_new."""
-    if not archive.is_file():
+    if not zipfile.is_zipfile(archive):
         return {}
     shas = {}
     with zipfile.ZipFile(archive) as z:
@@ -500,7 +770,8 @@ def prev_data_shas(archive: Path, touched: set[str]) -> dict[str, str]:
     return shas
 
 
-def deploy_data_files(cid: str, src: Path, srv: Path, touched: set[str], out: Out = print, prev: dict[str, str] | None = None) -> None:
+def deploy_data_files(cid: str, src: Path, srv: Path, touched: set[str], out: Out = print, prev: dict[str, str] | None = None,
+                      was: dict[str, list[int]] | None = None) -> None:
     """Preserve edited server data across native rebuilds.
 
     The last distributed bytes are a baseline, not the current user choices. A
@@ -511,8 +782,10 @@ def deploy_data_files(cid: str, src: Path, srv: Path, touched: set[str], out: Ou
 
     Для всех хроник. Базу ищем так: индекс .data_base, иначе байты прошлого архива сборки (prev, prev_data_shas);
     без того и другого — бережно, как у сопровождающего Эпилога: отличающийся файл не трогаем, новая версия — в .data_new.
+    was — чем сервер выложен на самом деле (_deployed_data). После обрыва между Ant и выкладкой архив уже новый, и prev
+    описывает его, а не файл в сервере: без was первый патч к старому файлу пропадал бы молча (проверка 2026-12-26).
     """
-    prev = prev or {}
+    prev, was = prev or {}, was or {}
     home = paths.SERVERS / cid
     record, pending = home / ".data_base", home / ".data_new"
     index_file = record / "index.json"
@@ -529,7 +802,7 @@ def deploy_data_files(cid: str, src: Path, srv: Path, touched: set[str], out: Ou
         new_sha = hashlib.sha256(data).hexdigest()
         if cur == data:
             (pending / rel).unlink(missing_ok=True)
-        elif cur is None or (before_sha is not None and hashlib.sha256(cur).hexdigest() == before_sha):
+        elif cur is None or (before_sha is not None and hashlib.sha256(cur).hexdigest() == before_sha) or [zlib.crc32(cur), len(cur)] == was.get(rel):
             if cur is not None:
                 saved = backup / rel
                 saved.parent.mkdir(parents=True, exist_ok=True)
@@ -564,8 +837,12 @@ def restore_dropped_data(cid: str, archive: Path, srv: Path, touched: set[str], 
     if not index_file.is_file():
         return
     index = json.loads(index_file.read_text(encoding="utf-8"))
+    live = {rel.lower() for rel in touched}
+    renamed = [rel for rel in index if rel not in touched and rel.lower() in live]  # тот же файл, другой регистр букв
+    for rel in renamed:
+        del index[rel]
     dropped = sorted(set(index) - touched)
-    if not dropped:
+    if not dropped and not renamed:
         return
     backup = paths.BACKUPS / "data" / cid / datetime.now().strftime("%Y-%m-%d_%H-%M-%S_%f_dropped")
     with zipfile.ZipFile(archive) as z:
@@ -594,6 +871,77 @@ def restore_dropped_data(cid: str, archive: Path, srv: Path, touched: set[str], 
         temp.unlink(missing_ok=True)
 
 
+FOLLOW_RE = re.compile(r"^((game|login)/data|db_installer/sql)/")
+
+
+def _archive_data(archive: Path) -> dict[str, list[int]]:
+    """Данные в архиве сборки: путь → CRC и размер, из оглавления."""
+    if not zipfile.is_zipfile(archive):
+        return {}
+    with zipfile.ZipFile(archive) as z:
+        return {i.filename: [i.CRC, i.file_size] for i in z.infolist() if FOLLOW_RE.match(i.filename) and not i.is_dir()}
+
+
+def _deployed_data(base: Path, archive: Path) -> dict[str, list[int]]:
+    """Из какого архива выложены данные сервера. Архив Ant сейчас перезапишет, поэтому список ложится рядом и живёт до
+    конца выкладки: оборвётся между Ant и ней — повтор сравнит с тем, что в сервере на самом деле."""
+    f = base / DEPLOYED
+    try:
+        return json.loads(f.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = _archive_data(archive)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    tmp = f.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data), encoding="utf-8")
+    os.replace(tmp, f)
+    return data
+
+
+DEPLOYED = ".data_base/deployed.json"
+
+
+def follow_sources(cid: str, archive: Path, srv: Path, was: dict[str, list[int]], handled: set[str], out: Out = print) -> None:
+    """Данные, которых не касаются ни патчи, ни модуль (handled — их выкладывают deploy_data_files и restore_dropped_data),
+    но которые в новом архиве сборки другие, чем в прошлом (was): сменился закреплённый коммит Mobius, вернулся пропавший
+    файл. Иначе скрипты старого коммита компилировались бы против нового ядра. Не правленое — обновляется, убранное
+    в новом коммите — убирается, копии — в бэкап данных; правленое остаётся, новая версия — в .data_new."""
+    if not was:  # прошлого архива не было: что в сервере правили, неизвестно
+        return
+    now = _archive_data(archive)
+    before = {rel.lower(): rel for rel in was}
+    skip = {rel.lower() for rel in handled}
+    pending = paths.SERVERS / cid / ".data_new"
+    backup = paths.BACKUPS / "data" / cid / datetime.now().strftime("%Y-%m-%d_%H-%M-%S_%f_sources")
+    with zipfile.ZipFile(archive) as z:
+        for rel in sorted(now):
+            old = before.pop(rel.lower(), None)
+            if old and old != rel and (srv / old).is_file():
+                _recase(srv, old, rel)
+            if rel.lower() in skip or (old and was[old] == now[rel]):
+                continue
+            cur, data = _bytes(srv / rel), z.read(rel)
+            if cur == data:
+                continue
+            if cur is not None and [zlib.crc32(cur), len(cur)] != was.get(old):
+                _put(pending / rel, data)
+                out(f"{rel}: свои правки сохранены, новая версия сборки — {pending / rel}")
+                continue
+            if cur is not None:
+                _put(backup / rel, cur)
+            _put(srv / rel, data)
+            out(f"Данные обновлены: {rel}")
+    for key, rel in sorted(before.items()):
+        cur = _bytes(srv / rel)
+        if key in skip or cur is None:
+            continue
+        if [zlib.crc32(cur), len(cur)] != was[rel]:
+            out(f"{rel}: в новых исходниках такого файла нет, но в сервере его правили — оставлен как есть")
+            continue
+        _put(backup / rel, cur)
+        _put(srv / rel, None)
+        out(f"Файла больше нет в исходниках, убран из сервера (копия — {backup / rel})")
+
+
 def server_build(p: dict, out: Out = print) -> None:
     """Исходники + модуль фантомов + патчи → Ant → jar-ы, данные и конфиги в развёрнутый сервер (или распаковка целиком)."""
     p = catalog.base_profile(p)  # миры (worlds.py) своей сборки не имеют: собирается общая, миры догоняют её при запуске
@@ -603,28 +951,7 @@ def server_build(p: dict, out: Out = print) -> None:
     base = paths.SERVERS / cid
     src = source_dir(cid)
     patches = chronicle_patches(cid)
-    # Снятый или изменённый патч стопкой не снять, а убранный из модуля файл copy_module не уберёт: их строки остались бы
-    # в дереве и компилировались дальше (аудит 2026-11-09, build.md 3). Лечится чистым деревом — сверять до copy_module.
-    stale = stale_patches(base, patches) + gone_module_files(cid, base)
-    if stale:
-        # Оба варианта — целыми строками: «{0}{1}» вплотную английский переводчик окна не разберёт.
-        names = ", ".join(stale[:5])
-        out(f"После прошлой сборки сняты или изменены: {names} и ещё {len(stale) - 5} — исходники заново с закреплённого коммита" if len(stale) > 5
-            else f"После прошлой сборки сняты или изменены: {names} — исходники заново с закреплённого коммита")
-        reset_sources(p, src, base, out)
-        module = copy_module(cid, src, base, out, fresh=True)
-    else:
-        module = copy_module(cid, src, base, out)
-    try:
-        apply_stack(patches, src, base, out)
-    except PatchError as e:
-        out(f"Патчи не легли на прошлую сборку: {e}")
-        reset_sources(p, src, base, out)
-        module = copy_module(cid, src, base, out, fresh=True)
-        try:
-            apply_stack(patches, src, base, out)
-        except PatchError as e2:
-            raise RuntimeError(f"Патч не наложился и на чистые исходники: {e2}") from None
+    module = lay_tree(p, src, base, patches, out)
 
     archive = base / "build" / f"{src.name}.zip"
     prev = zip_configs(archive)  # прошлый архив Ant перезапишет — его конфиги нужны выкладке
@@ -632,9 +959,17 @@ def server_build(p: dict, out: Out = print) -> None:
     touched = {rel[5:] for patch in patches for rel in patch_files(patch) if rel.startswith("dist/")}
     touched |= {key[5:] for key in module if key.startswith("dist/")}
     prev_data = prev_data_shas(archive, touched)
-    ant(src, base / "build.log")
     srv = base / "server"
+    index = base / ".data_base" / "index.json"
+    handled = {rel for rel in touched if rel.startswith(("game/data/", "login/data/"))} | (set(json.loads(index.read_text(encoding="utf-8"))) if index.is_file() else set())
+    was = _deployed_data(base, archive) if srv.is_dir() else {}
+    if was:
+        # Прошлая выкладка оборвалась после Ant: архив уже новый и о том, что лежит в сервере, не говорит.
+        built = _archive_data(archive)
+        prev_data = {rel: sha for rel, sha in prev_data.items() if built.get(rel) == was.get(rel)}
+    ant(src, base / "build.log")
     if not srv.is_dir():
+        (base / DEPLOYED).unlink(missing_ok=True)
         tmp = _staging(srv)
         with zipfile.ZipFile(archive) as z:
             z.extractall(tmp)
@@ -651,8 +986,10 @@ def server_build(p: dict, out: Out = print) -> None:
     out(f"Сборка готова, jar-ы обновлены в {srv / 'libs'} ({len(jars)})")
 
     # Данные из патчей и модуля Ant кладёт только в архив — копируем в развёрнутый сервер; конфиги — deploy_configs.
-    deploy_data_files(cid, src, srv, touched, out, prev_data)
+    deploy_data_files(cid, src, srv, touched, out, prev_data, was)
     restore_dropped_data(cid, archive, srv, touched, out)
+    follow_sources(cid, archive, srv, was, handled, out)
+    (base / DEPLOYED).unlink(missing_ok=True)
     deploy_configs(cid, archive, srv, patches, prev, out)
     record_patches(base, patches)
 
@@ -772,6 +1109,21 @@ def _db_state(db: str) -> str:
         return "none"
     tables = {t.strip() for t in _query(f"SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = '{name}'")}
     return "partial" if not tables or FILLING in tables else "ready"
+
+
+def _alive(db: str, files: list[Path], out: Out) -> bool:
+    """Отметка заливки могла попасть в бэкап живого мира и вернуться с ним (до 1.8.6). Персонажей в недолитой базе не бывает: есть они и все
+    таблицы установщика — мир цел, отметка снимается, базу не сносим."""
+    from . import wipe  # wipe импортирует builder
+    tables = {t.strip().lower() for t in _query(f"SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = '{db}'")}
+    if "characters" not in tables or not _query(f"SELECT 1 FROM `{db}`.`characters` LIMIT 1"):
+        return False
+    lost = {m[1].lower() for f in files for m in wipe.CREATE_RE.finditer(f.read_text(encoding="utf-8", errors="replace"))} - tables
+    if lost:
+        raise RuntimeError(f"База {db} помечена как недолитая, но в ней есть персонажи: не трогаю. Не хватает таблиц: {', '.join(sorted(lost)[:10])}.")
+    _filled(db)
+    out(f"База {db}: мир на месте, старая отметка заливки снята")
+    return True
 
 
 def _drop_partial(db: str, out: Out) -> None:
@@ -913,13 +1265,13 @@ def setup_rules(p: dict, out: Out = print) -> None:
         raise RuntimeError("MariaDB не запущена")
     servers.require_our_db()  # как в server_setup: в чужую базу не заливаем и конфиги сборки на неё не настраиваем
     state = _db_state(db)
-    if state == "ready":
+    files = sorted((srv / spec["sql"]).glob("*.sql"), key=lambda f: f.name)
+    if state == "ready" or (state == "partial" and _alive(db, files, out)):
         out(f"База {db} уже есть — заливку пропускаю")
     else:
         if state == "partial":
             _drop_partial(db, out)
         _create_filling(db)
-        files = sorted((srv / spec["sql"]).glob("*.sql"), key=lambda f: f.name)
         for sql in files:
             r = _mysql(*SOURCE_ABORT, db, "-e", f"source {sql.as_posix()}")
             if r.returncode:
@@ -987,6 +1339,30 @@ def fill_database(p: dict, srv: Path, db: str, out: Out = print) -> None:
     machine.fresh_default({**p, "server": p.get("server") or str(srv)}, out)
 
 
+def kept_world_files(cid: str) -> Path:
+    """Файлы мира из папки сервера, отложенные при удалении хроники без базы (space.remove): мир ждёт новой установки."""
+    return paths.BACKUPS / "world_files" / cid
+
+
+def _return_world_files(cid: str, srv: Path, alive: bool, out: Out) -> None:
+    """База на месте — мир прежний, его файлы возвращаются. Базы нет — мир новый: старые файлы ему не нужны. Папка уходит в Корзину сразу,
+    иначе повторная настройка вернула бы летопись прежнего мира в уже вайпнутый."""
+    from . import backups  # backups импортирует builder
+    kept = kept_world_files(cid)
+    if not kept.is_dir():
+        return
+    count = 0
+    for f in sorted(x for x in kept.rglob("*") if x.is_file()) if alive else ():
+        to = srv / f.relative_to(kept)
+        if not to.exists():
+            to.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(f, to)
+            count += 1
+    if count:
+        out(f"Файлы прежнего мира возвращены: {count}")
+    backups.to_recycle_bin(kept)
+
+
 def server_setup(p: dict, out: Out = print) -> None:
     """База и SQL установщика (только если базы ещё нет), доступ к базе, локальный режим и запуск без GUI.
     Повторно — безопасно: существующая база не трогается, конфиги перезаписываются."""
@@ -1002,11 +1378,13 @@ def server_setup(p: dict, out: Out = print) -> None:
         raise RuntimeError(f"Не нашёл имя базы в {db_configs[0]}")
     db = m[1]
     state = _db_state(db)
-    if state == "ready":
+    if state == "ready" or (state == "partial" and _alive(db, sorted((srv / "db_installer" / "sql").glob("*/*.sql")), out)):
         out(f"База {db} уже есть — заливку пропускаю")  # часть SQL установщика делает DROP TABLE
+        _return_world_files(p["id"], srv, True, out)
     else:
         if state == "partial":
             _drop_partial(db, out)
+        _return_world_files(p["id"], srv, False, out)
         fill_database(p, srv, db, out)
 
     # Доступ к базе: 127.0.0.1 вместо localhost (MariaDB слушает только IPv4) и пароль из data/client.cnf.

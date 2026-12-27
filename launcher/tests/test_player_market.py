@@ -92,7 +92,6 @@ def crafter_world():
         ("boolean isCautious()", "List<String> getAliases(){return List.of(name.toLowerCase());}boolean isCautious()"),
         ("static boolean equipBought(", "static int shot=0;static int shotId(Player p){return shot;}static long count(Player p,int id){return p.has(id);}static boolean equipBought("),
         ("enum Outcome{DONE,LATE,FAILED}", "enum Outcome{DONE,LATE,FAILED,RETURNED}"),
-        ("class PhantomRepute{", "class PhantomRepute{static void failed(PhantomReputeModel.Kind k,int id,String name,Player c){said.add(name+\">\"+(c==null?\"?\":c.name)+\" FAILED\");}"),
         ("class RecipeList{final int rate;", "class RecipeList{int getId(){return 546;}final int rate;"),
     )
     return world + people() + extra + """
@@ -523,6 +522,9 @@ class Check {
         world();deal();World.players.remove(1);later(9*HOUR);assert Db.sum("l2hub_escrow_part","rest")==100;later(2*HOUR);assert ann.has(STEEL)==12&&ann.has(GEM)==5&&ann.purse()==4700&&PhantomRepute.said.equals(List.of("Liv>Ann FAILED")):PhantomRepute.said;
         // Заказ пережил перезапуск, пешки в игре нет: плата мастеру, вещь ждёт её.
         world();deal();reboot();assert chain.taken(liv).size()==1;World.players.remove(2);assert ask("make",chain.taken(liv).get(0).id())==null&&liv.purse()==600&&Db.sum("l2hub_craft_due","rest")==1;ann=ann.reload();ann.zones.add(ZoneId.PEACE);later(60000);assert ann.has(THING)==1;
+        assert PhantomRepute.said.equals(List.of("Liv>Ann DONE")):PhantomRepute.said;
+        world();deal();World.players.remove(2);assert ask("refuse",chain.taken(liv).get(0).id())==null&&PhantomRepute.said.equals(List.of("Liv>Ann RETURNED"));
+        world();deal();World.players.remove(2);World.players.remove(1);later(11*HOUR);assert PhantomRepute.said.equals(List.of("Liv>Ann FAILED"));
         // Ключ выключили: всё назад.
         world();deal();PhantomHuntersConfig.HUNTER_PLAYER_CRAFTER=false;later(60000);assert ann.has(STEEL)==12&&ann.purse()==4700&&liv.purse()==500&&PhantomRepute.said.isEmpty();
         // Обычные заказы чужого сырья не видят: никто сюда не сдаёт.

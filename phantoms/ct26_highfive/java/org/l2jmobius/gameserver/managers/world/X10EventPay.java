@@ -10,6 +10,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import org.l2jmobius.commons.database.DatabaseFactory;
+import org.l2jmobius.gameserver.config.PlayerConfig;
 import org.l2jmobius.gameserver.config.RatesConfig;
 import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
@@ -97,38 +98,57 @@ final class X10EventPay
 			player.getVariables().set(PENDING, left.toString());
 		}
 		player.getVariables().storeMe();
+		X10Contracts.refreshDailyCount(player);
 	}
 
 	/** @return выдано сейчас или раньше */
 	private static boolean settle(Player player, String source, long adena, long exp, long sp) throws SQLException
 	{
 		final int id = player.getObjectId();
-		if (paid(id, source))
+		if (!paid(id, source))
 		{
-			return true;
-		}
-		if ((adena > 0) && PhantomEventPay.ready(player))
-		{
-			if (!PhantomEventPay.adena(player, adena, con -> record(con, id, source)))
+			if ((adena > 0) && PhantomEventPay.ready(player))
 			{
-				return false;
+				if (!PhantomEventPay.adena(player, adena, con -> record(con, id, source)))
+				{
+					return false;
+				}
+			}
+			else
+			{
+				// Без кассы сначала пишется журнал. Не помечаем долг, пока сумма не помещается целиком.
+				synchronized (player)
+				{
+					if ((adena > 0) && (adena > (PlayerConfig.MAX_ADENA - player.getAdena())))
+					{
+						return false;
+					}
+					// Обрыв между записью и выдачей всё ещё возможен на запасном пути.
+					if (X10Economy.change(id, 0, 0, source, false) != 1)
+					{
+						return false;
+					}
+					if (adena > 0)
+					{
+						player.addAdena(ItemProcessType.REWARD, adena, player, true);
+					}
+				}
 			}
 		}
-		else
-		{
-			// Кассы нет или кошелёк пуст: сперва запись, потом адена — при обрыве между ними выплата пропадёт, но не удвоится.
-			if (X10Economy.change(id, 0, 0, source, false) != 1)
-			{
-				return false;
-			}
-			if (adena > 0)
-			{
-				player.addAdena(ItemProcessType.REWARD, adena, player, true);
-			}
-		}
+		// Опыт отмечен отдельно: ответ о выплате мог потеряться, тогда адена уже есть, а опыта ещё нет.
 		if ((exp > 0) || (sp > 0))
 		{
-			player.addExpAndSp(exp, sp);
+			final int once = X10Economy.change(id, 0, 0, source + ":exp", false);
+			// Ответ потерялся: строка есть — записала её эта попытка, а опыта ещё никто не давал. База молчит — исключение, повторим.
+			final boolean mine = (once == 1) || ((once < 0) && paid(id, source + ":exp"));
+			if (!mine && (once < 0))
+			{
+				return false;
+			}
+			if (mine)
+			{
+				player.addExpAndSp(exp, sp);
+			}
 		}
 		return true;
 	}

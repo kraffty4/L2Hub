@@ -1,0 +1,36 @@
+L2Hub 0761-horde-town.patch
+
+--- a/java/org/l2jmobius/gameserver/mechanics/siege/Siege.java
++++ b/java/org/l2jmobius/gameserver/mechanics/siege/Siege.java
+@@ -503,6 +503,7 @@
+ 				return;
+ 			}
+ 			
++			org.l2jmobius.gameserver.managers.phantom.PhantomHorde.beforeSiege(getCastle().getName(), null);
+ 			_isNormalSide = true; // Atk is now atk.
+ 			_isInProgress = true; // Flag so that same siege instance cannot be started again.
+ 			loadSiegeClan(); // Load siege clan from db.
+--- a/java/org/l2jmobius/gameserver/mechanics/siege/FortSiege.java
++++ b/java/org/l2jmobius/gameserver/mechanics/siege/FortSiege.java
+@@ -335,6 +335,7 @@
+ 			return;
+ 		}
+ 		
++		org.l2jmobius.gameserver.managers.phantom.PhantomHorde.beforeSiege(null, getFort().getZone());
+ 		_isInProgress = true; // Flag so that same siege instance cannot be started again.
+ 		loadSiegeClan(); // Load siege clan from db.
+ 		updatePlayerSiegeStateFlags(false);
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java
+@@ -214,6 +214,11 @@
+ 			}
+ 			else if (CommunityBoardConfig.COMMUNITY_AVAILABLE_TELEPORTS.get(teleBuypass) != null)
+ 			{
++				final var destination = CommunityBoardConfig.COMMUNITY_AVAILABLE_TELEPORTS.get(teleBuypass);
++				if (org.l2jmobius.gameserver.managers.phantom.PhantomHorde.closed(player, destination.getX(), destination.getY(), destination.getZ()))
++				{
++					return false;
++				}
+ 				player.disableAllSkills();
+ 				player.sendPacket(new ShowBoard());
+ 				player.destroyItemByItemId(ItemProcessType.FEE, CommunityBoardConfig.COMMUNITYBOARD_CURRENCY, CommunityBoardConfig.COMMUNITYBOARD_TELEPORT_PRICE, player, true);

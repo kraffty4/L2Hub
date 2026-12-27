@@ -836,15 +836,31 @@ final class PhantomPartyBuffs
 
 	// ---------- Общее ----------
 
+	static void resetOrders(Player phantom)
+	{
+		final Mood mood = MOODS.get(phantom.getObjectId());
+		if (mood != null)
+		{
+			clearOrders(mood);
+		}
+	}
+
+	private static void clearOrders(Mood mood)
+	{
+		mood.only = Aim.ALL;
+		mood.silent = false;
+		mood.wishes.clear();
+		mood.refreshUntil = 0;
+		mood.refreshed.clear();
+	}
+
 	private static Mood mood(Player phantom)
 	{
 		final Mood mood = MOODS.computeIfAbsent(phantom.getObjectId(), id -> new Mood());
 		if (mood.party != phantom.getParty())
 		{
 			mood.party = phantom.getParty();
-			mood.only = Aim.ALL;
-			mood.silent = false;
-			mood.wishes.clear();
+			clearOrders(mood);
 		}
 		return mood;
 	}

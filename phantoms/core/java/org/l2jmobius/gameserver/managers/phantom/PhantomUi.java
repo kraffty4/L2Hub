@@ -83,7 +83,7 @@ public final class PhantomUi
 	 */
 	public static String handle(Player player, String action, String key)
 	{
-		if ("account-summon".equalsIgnoreCase(action))
+		if ("account-summon".equalsIgnoreCase(action) || "account-clan".equalsIgnoreCase(action))
 		{
 			if (PhantomCompat.accountCompanionPilotEnabled() && (key != null))
 			{
@@ -96,13 +96,29 @@ public final class PhantomUi
 				{
 					return tr("Неверная команда.");
 				}
-				return PhantomCompat.summonAccountCompanion(player, objectId);
+				return "account-clan".equalsIgnoreCase(action) ? PhantomCompat.joinAccountCompanionClan(player, objectId) : PhantomCompat.summonAccountCompanion(player, objectId);
 			}
 			return tr("Неверная команда.");
 		}
 		if ("account-recall".equalsIgnoreCase(action))
 		{
-			return PhantomCompat.accountCompanionPilotEnabled() ? PhantomCompat.recallAccountCompanion(player) : tr("Неверная команда.");
+			if (!PhantomCompat.accountCompanionPilotEnabled())
+			{
+				return tr("Неверная команда.");
+			}
+			if (key == null)
+			{
+				return PhantomCompat.recallAccountCompanion(player);
+			}
+			try
+			{
+				final int id = Integer.parseInt(key);
+				return id > 0 ? PhantomCompat.recallAccountCompanion(player, id) : tr("Неверная команда.");
+			}
+			catch (NumberFormatException e)
+			{
+				return tr("Неверная команда.");
+			}
 		}
 		if ("profession".equalsIgnoreCase(action))
 		{
@@ -246,6 +262,10 @@ public final class PhantomUi
 		final PhantomCompanionManager companions = PhantomCompanionManager.getInstance();
 		final StringBuilder sb = new StringBuilder(6144);
 		sb.append(ProfessionCompanionCatalog.menu(player, bypass));
+		if (PhantomCompat.accountCompanionPilotEnabled())
+		{
+			sb.append(PhantomCompat.accountCompanionMenu(player, bypass));
+		}
 		if (PersonalBattleCatalog.available())
 		{
 			sb.append(PersonalSavedParty.summary(player, bypass));

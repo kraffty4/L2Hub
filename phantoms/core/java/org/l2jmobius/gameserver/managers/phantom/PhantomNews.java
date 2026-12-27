@@ -16,6 +16,8 @@ public final class PhantomNews
 {
 	private static final int MAX = 50;
 	private static final Deque<Item> ITEMS = new ArrayDeque<>();
+	/** Что летопись забрала последним: газета спрашивает у неё место, скрипт его не передаёт. */
+	private static volatile List<Item> _taken = List.of();
 
 	/**
 	 * Запись летописи: вид (как у летописи: {@code pvp_result} и т. п.), текст, кто, где (ближайший город), координаты.
@@ -73,7 +75,24 @@ public final class PhantomNews
 		{
 			final List<Item> items = new ArrayList<>(ITEMS);
 			ITEMS.clear();
+			if (!items.isEmpty())
+			{
+				_taken = items;
+			}
 			return items;
 		}
+	}
+
+	/** @return ближайший к событию город; {@code null} — запись не отсюда или без места */
+	static String where(String text)
+	{
+		for (Item item : _taken)
+		{
+			if (item.text().equals(text))
+			{
+				return item.where();
+			}
+		}
+		return null;
 	}
 }

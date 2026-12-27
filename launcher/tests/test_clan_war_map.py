@@ -13,7 +13,7 @@ SOURCE = next(CORE.rglob("PhantomClanBoard.java")).parent
 
 
 def method(source, name):
-    start = source.index("\tprivate static String " + name + "(")
+    start = re.search(r"\t(?:private )?static String " + name + r"\(", source).start()
     return source[start:source.index("\n\t}", start) + 3] + "\n"
 
 

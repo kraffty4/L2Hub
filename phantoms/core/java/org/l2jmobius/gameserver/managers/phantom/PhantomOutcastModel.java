@@ -19,6 +19,24 @@ final class PhantomOutcastModel
 	static final int FRIEND_FROM = 20;
 	/** Первая проверка: столько дней с добрым поступком и хотя бы одно заступничество. */
 	static final int GOOD_DAYS = 5;
+	/**
+	 * Одного уровня мало: на рейтах x3 25-й берут за час, и подружиться было бы не с кем (автор, 2026-12-26). Детство длится не меньше стольких часов игры живых и пока его травлю
+	 * не увидели столько раз; кто к воротам так и не пришёл, того ждут до {@link #CHILD_MAX}.
+	 */
+	static final long CHILD_TIME = 21600000;
+	static final long CHILD_MAX = 54000000;
+	static final int SCENES = 3;
+	/** За его другом приходят не раньше: к этому времени о нём уже знают. */
+	static final long LAST_TIME = 14400000;
+	/** Озлобленный живёт не меньше стольких часов игры. */
+	static final long BITTER_TIME = 14400000;
+	/** Доброе дело считается раз в календарный день или раз в час игры. */
+	static final long GOOD_GAP = 3600000;
+	/** Прохожий: первый раз — через четверть часа игры, потом через столько; кто уже ходил к воротам — реже. О беде друга — почти сразу. */
+	static final long TALE_FIRST = 900000;
+	static final long TALE_GAP = 2400000;
+	static final long TALE_RARE = 5400000;
+	static final long TALE_SOON = 300000;
 	/** К одному живому на спот — не чаще раза в столько его игры; первый раз — через час. */
 	static final long VISIT_GAP = 10800000;
 	private static final long VISIT_FIRST = 3600000;
@@ -40,6 +58,25 @@ final class PhantomOutcastModel
 		WITH,
 		SAVED,
 		DEAD
+	}
+
+	/** Что расскажет живому прохожий ({@link PhantomOutcastTale}). */
+	enum Story
+	{
+		/** У ворот стоит орк-новичок. */
+		NEWS,
+		/** Его опять травят. */
+		AGAIN,
+		/** Идут за его другом. */
+		FRIEND,
+		/** Он больше не приходит. */
+		SNAP,
+		/** Где его видели озлобленным. */
+		TRAIL,
+		/** Спрашивает о людях по именам. */
+		OMEN,
+		/** Вернулся. */
+		RETURN
 	}
 
 	enum Attitude
@@ -135,6 +172,7 @@ final class PhantomOutcastModel
 	static final class World
 	{
 		private final Row _row;
+		private long _rest;
 
 		World(String stored)
 		{
@@ -148,7 +186,61 @@ final class PhantomOutcastModel
 
 		void act(Act act)
 		{
+			if (act != act())
+			{
+				_row.put("ct", 0);
+			}
 			_row.put("a", act);
+		}
+
+		/** Сколько живые играют в этом акте, мс. */
+		long time()
+		{
+			return _row.number("ct") * 1000;
+		}
+
+		void pass(long ms)
+		{
+			_rest += Math.max(0, ms);
+			if (_rest >= 1000)
+			{
+				_row.put("ct", _row.number("ct") + (_rest / 1000));
+				_rest %= 1000;
+			}
+		}
+
+		/** Сколько раз живые видели, как его травят. */
+		int seen()
+		{
+			return (int) _row.number("cs");
+		}
+
+		void saw()
+		{
+			_row.put("cs", seen() + 1);
+		}
+
+		/** Акт прожит: следующему пора, как только сильнейший дорастёт. */
+		boolean ripe()
+		{
+			return switch (act())
+			{
+				case BEGGAR -> ((time() >= CHILD_TIME) && (seen() >= SCENES)) || (time() >= CHILD_MAX);
+				case BITTER -> time() >= BITTER_TIME;
+				default -> true;
+			};
+		}
+
+		/** Пора прийти за его другом. */
+		boolean lastDue()
+		{
+			return (act() == Act.BEGGAR) && (peak() >= FRIEND_FROM) && (((time() >= LAST_TIME) && (seen() >= (SCENES - 1))) || (time() >= ((CHILD_MAX * 2) / 3)));
+		}
+
+		/** Перелом близко: слухи тревожнее. */
+		boolean omen()
+		{
+			return (act() == Act.BITTER) && (peak() >= (BREAK - 2)) && (time() >= ((BITTER_TIME * 3) / 4));
 		}
 
 		int peak()
@@ -279,17 +371,18 @@ final class PhantomOutcastModel
 		}
 
 		/**
-		 * Доброе дело: в один день считается одно, купить дружбу за раз нельзя.
+		 * Доброе дело: одно в день или одно в час игры, купить дружбу за раз нельзя.
 		 * @param day день календаря
 		 * @return засчитано
 		 */
 		boolean good(long day)
 		{
-			if (_row.number("gd") == day)
+			if ((_row.number("gd") == day) && ((played() - _row.number("gp")) < GOOD_GAP))
 			{
 				return false;
 			}
 			_row.put("gd", day);
+			_row.put("gp", played());
 			_row.put("g", good() + 1);
 			return true;
 		}
@@ -346,6 +439,46 @@ final class PhantomOutcastModel
 			_row.put("t", played() + Math.max(0, ms));
 		}
 
+		/** Сколько раз прохожий рассказывал ему о нём. */
+		int told()
+		{
+			return (int) _row.number("tn");
+		}
+
+		/** Сколько он играет с последнего рассказа. */
+		long sinceTold()
+		{
+			return played() - _row.number("tp");
+		}
+
+		/** @param settled о беде друга рассказали и позвали: второй раз не нужно */
+		void tell(Story story, Act act, boolean settled)
+		{
+			_row.put("tn", told() + 1);
+			_row.put("tp", played());
+			_row.put("ta", act);
+			if ((story == Story.OMEN) || ((story == Story.FRIEND) && settled))
+			{
+				_row.put(story == Story.OMEN ? "to" : "tf", 1);
+			}
+		}
+
+		/** Позвали, а сцена не сложилась: рассказать ещё раз. */
+		void recall()
+		{
+			_row.put("tf", 0);
+		}
+
+		Act toldAct()
+		{
+			return _row.one("ta", Act.class, Act.NONE);
+		}
+
+		boolean told(Story story)
+		{
+			return _row.number(story == Story.OMEN ? "to" : "tf") > 0;
+		}
+
 		boolean visitDue()
 		{
 			final long last = _row.number("v");
@@ -400,16 +533,54 @@ final class PhantomOutcastModel
 		}
 	}
 
+	/** @return что пора рассказать этому живому; {@code null} — пока нечего */
+	static Story story(World world, Bond bond)
+	{
+		switch (world.act())
+		{
+			case BEGGAR:
+			{
+				if (world.lastDue() && (world.fate() == Friend.WITH) && !world.friend().isEmpty() && !world.chief().isEmpty())
+				{
+					return !bond.told(Story.FRIEND) && ((bond.told() == 0) || (bond.sinceTold() >= TALE_SOON)) ? Story.FRIEND : null;
+				}
+				if (bond.told() == 0)
+				{
+					return bond.played() >= TALE_FIRST ? Story.NEWS : null;
+				}
+				return bond.sinceTold() >= (world.seen() >= SCENES ? TALE_RARE : TALE_GAP) ? Story.AGAIN : null;
+			}
+			case BITTER:
+			{
+				if (bond.toldAct() != Act.BITTER)
+				{
+					return bond.sinceTold() >= (bond.told() == 0 ? TALE_FIRST : TALE_SOON) ? Story.SNAP : null;
+				}
+				return world.omen() && !bond.told(Story.OMEN) && (bond.sinceTold() >= TALE_SOON) ? Story.OMEN : bond.sinceTold() >= TALE_RARE ? Story.TRAIL : null;
+			}
+			case REAPER:
+			{
+				// Кто истории не застал, тому о возвращении знать неоткуда.
+				return (bond.told() > 0) && (bond.toldAct() != Act.REAPER) && (bond.sinceTold() >= TALE_SOON) ? Story.RETURN : null;
+			}
+			default:
+			{
+				return null;
+			}
+		}
+	}
+
 	/**
 	 * Следующий акт; назад история не идёт.
 	 * @param sceneDue сцена с другом ещё впереди: щелчок её ждёт
+	 * @param ripe акт прожит ({@link World#ripe})
 	 */
-	static Act next(Act act, int peak, Friend fate, boolean defended, boolean sceneDue)
+	static Act next(Act act, int peak, Friend fate, boolean defended, boolean sceneDue, boolean ripe)
 	{
 		return switch (act)
 		{
-			case BEGGAR -> ((peak >= SNAP) && !sceneDue) || ((fate == Friend.DEAD) && !defended) ? Act.BITTER : act;
-			case BITTER -> peak >= BREAK ? Act.REAPER : act;
+			case BEGGAR -> ((peak >= SNAP) && ripe && !sceneDue) || ((fate == Friend.DEAD) && !defended) ? Act.BITTER : act;
+			case BITTER -> (peak >= BREAK) && ripe ? Act.REAPER : act;
 			default -> act;
 		};
 	}

@@ -287,6 +287,7 @@ public final class PhantomFishing
 	/** Раз в 10 с. Берега ищутся один раз и вне тика. */
 	static void control(long now)
 	{
+		PhantomHobbies.control(now);
 		if (PhantomHuntersConfig.HUNTER_FISHING && !_scanStarted)
 		{
 			_scanStarted = true;
@@ -407,6 +408,11 @@ public final class PhantomFishing
 	 */
 	static boolean start(Player player, PhantomTemplate template, long now)
 	{
+		// Тот же свободный вечер и те же причины отозвать пешку с занятия.
+		if (PhantomHobbies.start(player, now))
+		{
+			return true;
+		}
 		if (!PhantomHuntersConfig.HUNTER_FISHING || !_scanned || (EVENINGS.size() >= PhantomHuntersConfig.HUNTER_FISHING_MAX) || !PhantomFishingModel.fisher(PhantomPersons.person(template.getName()), template.isReckless()) || !PhantomFishingModel.due(player.getVariables().getLong(LAST, 0), now))
 		{
 			return false;
@@ -613,6 +619,10 @@ public final class PhantomFishing
 	 */
 	static Drive drive(Player player, boolean free, long now)
 	{
+		if (PhantomHobbies.busy(player))
+		{
+			return PhantomHobbies.drive(player, free, now);
+		}
 		final Evening evening = EVENINGS.get(player.getObjectId());
 		if (evening == null)
 		{
@@ -677,7 +687,7 @@ public final class PhantomFishing
 	}
 
 	/** Кто на него напал. Вытащенный монстр бросается сам через две секунды, ждать удара незачем. */
-	private static Monster threat(Player player)
+	static Monster threat(Player player)
 	{
 		Monster nearest = null;
 		double distance = Double.MAX_VALUE;
@@ -782,8 +792,31 @@ public final class PhantomFishing
 		return Drive.LEADS;
 	}
 
+	/** Вечер кончен: улов — рыбаку, без улова сразу по домам. */
+	private static Drive pack(Player player, Evening evening, String why, long now)
+	{
+		if (catches(player).isEmpty())
+		{
+			finish(player, evening, why);
+			return Drive.DONE;
+		}
+		stage(player, evening, Stage.SELL, now);
+		prepare(player, evening);
+		return Drive.LEADS;
+	}
+
+	/** Срок вечера был назначен и вышел: пока отбивался от монстра, новый не назначаем. */
+	private static boolean timeUp(Evening evening, long now)
+	{
+		return (evening.trip.until() > 0) && (now >= evening.trip.until());
+	}
+
 	private static Drive shore(Player player, Evening evening, long now)
 	{
+		if (timeUp(evening, now))
+		{
+			return pack(player, evening, "time is up", now);
+		}
 		final int way = walk(player, evening, now);
 		if ((way < 0) || ((now - evening.stageSince) > STAGE_TIME))
 		{
@@ -815,14 +848,7 @@ public final class PhantomFishing
 			reelIn(player);
 			arm(player, evening);
 			LOGGER.info("PhantomFishing: " + player.getName() + " packs up: " + why + ", " + evening.trip.caught() + " caught.");
-			if (catches(player).isEmpty())
-			{
-				finish(player, evening, why);
-				return Drive.DONE;
-			}
-			stage(player, evening, Stage.SELL, now);
-			prepare(player, evening);
-			return Drive.LEADS;
+			return pack(player, evening, why, now);
 		}
 		if (evening.pole == null)
 		{
@@ -1082,7 +1108,7 @@ public final class PhantomFishing
 	/** Рыбацкое снаряжение — не хлам: удочка и остатки наживки ждут следующего вечера. */
 	static boolean keeps(Player player, Item item)
 	{
-		return PhantomHuntersConfig.HUNTER_FISHING && (player.getSkillLevel(FISHING) > 0) && (isRod(item) || isLure(item) || ((item.getId() >= FIRST_SHOT) && (item.getId() < (FIRST_SHOT + GRADES))));
+		return PhantomHobbies.keeps(item) || PhantomHuntersConfig.HUNTER_FISHING && (player.getSkillLevel(FISHING) > 0) && (isRod(item) || isLure(item) || ((item.getId() >= FIRST_SHOT) && (item.getId() < (FIRST_SHOT + GRADES))));
 	}
 
 	private static Item lure(Player player, boolean night)
@@ -1369,12 +1395,16 @@ public final class PhantomFishing
 	/** Уже договорился с рыбаком: рейды, пати охотников и чужие затеи подождут. */
 	static boolean busy(Player player)
 	{
-		return EVENINGS.containsKey(player.getObjectId());
+		return PhantomHobbies.busy(player) || EVENINGS.containsKey(player.getObjectId());
 	}
 
 	/** @return чем он занят, от его лица; не рыбачит — {@code null} */
 	static String stateForBrain(Player player)
 	{
+		if (PhantomHobbies.busy(player))
+		{
+			return PhantomHobbies.state(player);
+		}
 		final Evening evening = EVENINGS.get(player.getObjectId());
 		if (evening == null)
 		{
@@ -1393,6 +1423,10 @@ public final class PhantomFishing
 
 	static boolean activity(StringBuilder sb, Player player)
 	{
+		if (PhantomHobbies.busy(player))
+		{
+			return PhantomHobbies.activity(sb, player);
+		}
 		final Evening evening = EVENINGS.get(player.getObjectId());
 		if (evening == null)
 		{

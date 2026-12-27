@@ -16,10 +16,11 @@ JAVA = CORE / "java/org/l2jmobius/gameserver/managers/phantom"
 
 
 def stand():
+    paths = (JAVA / "PhantomSpotPaths.java").read_text(encoding="utf8")
     path = (JAVA / "PhantomPath.java").read_text(encoding="utf8")
     manager = (JAVA / "PhantomHunterManager.java").read_text(encoding="utf8")
     blocks = []
-    for signature in ("private static boolean startWalk(", "private static boolean setOut(", "private static PhantomPath.Result replan(", "private static void followRoute(",
+    for signature in ("private static boolean startWalk(", "private static PhantomSpotPaths.Way spotWay(", "private static void finishDetour(", "private static boolean setOut(", "private static PhantomPath.Result replan(", "private static void followRoute(",
                       "private static void failWalk(", "private static void pauseWalk(", "private static void retryWalk(",
                       "private static void walkStep(", "private static final class Route",
                       "private static boolean runRoute(", "private static List<Location> findRoute(",
@@ -43,6 +44,7 @@ def stand():
     alive, = re.findall(r"^\t\thunter\.deadSince = 0;\n(\t\thunter\.leftPack = .*;)$", manager, re.M)
     blocks.append("\tstatic void lives(Hunter hunter, Player player)\n\t{\n" + alive + "\n\t}")
     return (WORLD.replace("/* методы */", "\n".join(blocks))
+            + paths[paths.index("final class PhantomSpotPaths"):]
             + path[path.index("public final class PhantomPath"):].replace("public final class", "final class", 1))
 
 
@@ -91,9 +93,11 @@ class HunterPathStatesTest(unittest.TestCase):
 
 WORLD = """
 import java.util.*;
-import java.util.logging.Logger;
+import java.util.logging.*;
+import java.util.concurrent.*;
 
 class Check {
+    static void redBroken(Hunter h, Player p, HuntSpot s, long now) { }
     static final Logger LOGGER = Logger.getLogger("test");
     static final int WALK_RANGE=6000, ROUTE_REPLANS=3, ROUTE_REACH=150, WALK_PROGRESS_MIN=300;
     static final int[] WALK_TURNS={0,40,-40};
@@ -108,7 +112,11 @@ class Check {
     static boolean runRoute(Player p,Location l){probes++;return true;}
     static void runTo(Player p,Location t,int... angle){}
     static void stop(Player p){}
-    static void clearGatekeeper(Hunter h){}
+    static final long ROAD_WAIT = 20000;
+    static void clearGatekeeper(Hunter h){h.gatekeeperSpot=null; h.detour=null; h.gatekeeperUntil=0;}
+    static int nearby, fresh;
+    static void noWalkNearby(Hunter h,Player p,HuntSpot s,long now){nearby++;}
+    static void travel(Hunter h,Player p,HuntSpot s){fresh++;}
     static int gates;
     static void toGatekeeper(Hunter h,Player p,HuntSpot s,boolean town){gates++;}
     static int paid;
@@ -176,7 +184,7 @@ class Check {
         assert PhantomLandings.landed==landed+1;
         h=new Hunter();
         p=new Player();
-        assert startWalk(h,p,h.spot);
+        assert startWalk(h,p,h.spot,false);
         p.x=2000;
         m.leash(h,p,1);
         assert PhantomLandings.landed==landed+1 && h.landedSpot==null;
@@ -237,7 +245,7 @@ class Check {
         p=new Player();
         p.party=true;
         PhantomPartyLead.road=true;
-        assert startWalk(h,p,h.spot) && tick(m,h,p,1).equals("бежит");
+        assert startWalk(h,p,h.spot,false) && tick(m,h,p,1).equals("бежит");
         PhantomPartyLead.road=false;
         // Живой ещё едет на место: на споте его ждут, в дороге — нет.
         PhantomPartyLead.waits=true;
@@ -248,7 +256,69 @@ class Check {
         PhantomPartyLead.waits=false;
     }
 
-    public static void main(String[] args) {
+    static void detours() throws Exception {
+        var p = new Player();
+        var h = new Hunter();
+        HuntSpot s = h.spot;
+        s.entry = new Location(2600,0,0);
+        var w=spotWay(p,s);
+        for(var state:List.of(PhantomPath.State.READY, PhantomPath.State.TEMPORARY, PhantomPath.State.EMPTY))
+            assert PhantomSpotPaths.ask(w,state,0,false)==null;
+        assert PhantomSpotPaths.ask(w,PhantomPath.State.NO_PATH,1,false)==null;
+        GeoEngine.corner=true;
+        GeoEngine.release=new CountDownLatch(1);
+        assert startWalk(h,p,s,true) && h.walkRoute==null && h.detour!=null;
+        var ticket=h.detour;
+        var second=PhantomSpotPaths.ask(w,PhantomPath.State.NO_PATH,0,false);
+        assert second.result()==ticket.result() && !second.nearby();
+        finishDetour(h,p,1);
+        assert h.detour!=null && nearby==0 && p.moves==0;
+        GeoEngine.release.countDown();
+        var wide=ticket.result().get(5,TimeUnit.SECONDS);
+        assert GeoEngine.worker && wide.state()==PhantomPath.State.READY && wide.expanded()<=30000;
+        var cached=PhantomSpotPaths.ask(w,PhantomPath.State.NO_PATH,0,true);
+        assert cached.result()==ticket.result() && ticket.points().get(0)!=cached.points().get(0);
+        finishDetour(h,p,2);
+        assert h.detour==null && h.gatekeeperSpot==null && h.walkRoute!=null && p.moves==1 && nearby==0;
+        assert h.walkRoute.stream().anyMatch(q -> Math.abs(q.getY())>3400);
+        assert startWalk(h,p,s,false);
+        p.x=72;
+        finishDetour(h,p,3);
+        assert fresh==1 && p.moves==1 : "устаревший старт";
+        p.x=0;
+        assert startWalk(h,p,s,false);
+        h.spot=new HuntSpot();
+        finishDetour(h,p,4);
+        assert fresh==1 && p.moves==1 : "другой спот";
+        GeoEngine.corner=false;
+        h.spot=s;
+        h.gatekeeperSpot=s;
+        h.gatekeeperUntil=8;
+        var late=new CompletableFuture<PhantomPath.Result>();
+        h.detour=new PhantomSpotPaths.Ticket(w,false,late);
+        finishDetour(h,p,8);
+        assert h.detour==null && h.gatekeeperSpot==null && gates==1 && p.moves==1;
+        late.complete(wide);
+        assert !late.isCancelled() && p.moves==1 : "просроченный ответ не двигает пешку";
+        gates=0;
+        assert PhantomPath.wide(0,0,0,2000,0,900,500).state()!=PhantomPath.State.READY : "вход этажом выше";
+        h=new Hunter();
+        p=new Player();
+        s=h.spot;
+        assert startWalk(h,p,s,false) && h.detour==null && p.moves==1;
+        for(int mode=0;mode<3;mode++){
+            p.combat=mode==0; p.attacking=mode==1; p.casting=mode==2;
+            long now=h.walkBackUntil+1;
+            new Check().leash(h,p,now);
+            assert h.walkBackUntil==now+WALK_PROGRESS_CHECK && h.walkFails==0 && p.teleports==0 && h.walkRoute!=null;
+        }
+        p.casting=false;
+        new Check().leash(h,p,h.walkBackUntil+1);
+        assert p.teleports==1 : "бой окончен, стоять вечно нельзя";
+    }
+
+    public static void main(String[] args) throws Exception {
+        detours();
         var m = new Check();
         var h = new Hunter();
         var p = new Player();
@@ -256,7 +326,13 @@ class Check {
         GeoEngine.wall = true;
         assert PhantomPath.plan(0,0,0,2000,0,0,0,0).state()==PhantomPath.State.NO_PATH;
         assert PhantomPath.find(0,0,0,2000,0,0,0,0)==null;
-        assert !startWalk(h,p,s);
+        assert startWalk(h,p,s,true) && h.detour!=null;
+        assert h.detour.result().get(5,TimeUnit.SECONDS).state()==PhantomPath.State.NO_PATH;
+        finishDetour(h,p,1);
+        assert nearby==1 && h.walkBackUntil==0 && h.detour==null;
+        PhantomCompat.town=true;
+        assert !startWalk(h,p,s,false) && h.detour==null;
+        PhantomCompat.town=false;
         GeoEngine.wall = false;
         // Дверь между рядами крупной сетки. На охоте сохраняется прежний шаг.
         GeoEngine.door = true;
@@ -270,7 +346,7 @@ class Check {
         GeoEngine.door = false;
         assert PhantomPath.search(0,0,0,2000,0,0,0,0,1).state()==PhantomPath.State.TEMPORARY;
         assert PhantomPath.find(0,0,0,2000,0,0,0,0,1)==null;
-        assert startWalk(h,p,s) && !h.walkRoute.isEmpty();
+        assert startWalk(h,p,s,false) && !h.walkRoute.isEmpty();
         walkStep(h,p,s,2000);
         assert h.walkReplans==1 && h.walkRetryAt==0; // прежняя немедленная попытка
 
@@ -280,16 +356,16 @@ class Check {
         far.entry=new Location(19200,19200,0);
         GeoEngine.wallX=18000;
         assert PhantomPath.plan(0,0,0,19200,19200,0,far.radius,0).state()==PhantomPath.State.TEMPORARY;
-        assert !startWalk(h,p,far) && h.walkRetryAt==0 && h.walkBackUntil==0;
+        assert !startWalk(h,p,far,false) && h.walkRetryAt==0 && h.walkBackUntil==0;
         GeoEngine.wallX=Integer.MAX_VALUE;
-        assert startWalk(h,p,far);
+        assert startWalk(h,p,far,false);
         pauseWalk(h,100);
         GeoEngine.wallX=18000;
         retryWalk(h,p,far,4100);
         assert h.walkReplans==1 && h.walkRetryAt==0 && h.walkRoute==null && h.walkBackUntil==1;
         GeoEngine.wallX=Integer.MAX_VALUE;
 
-        assert startWalk(h,p,s);
+        assert startWalk(h,p,s,false);
         walkStep(h,p,s,2000);
         long wake = h.walkRetryAt;
         assert wake!=0 && h.walkReplans==0;
@@ -310,7 +386,7 @@ class Check {
         assert p.teleports==1 && h.walkBackUntil==0 && h.emptySpot==null;
 
         GeoEngine.wall=false;
-        assert startWalk(h,p,s);
+        assert startWalk(h,p,s,false);
         pauseWalk(h,100);
         assert h.walkRetryAt==4100;
         GeoEngine.wall=true;
@@ -338,7 +414,7 @@ class Check {
         PhantomTownRoads.rest=null;
         assert replan(h,p,s).points().size()==2 : "на дорогу не выйти";
         PhantomTownRoads.rest=road;
-        assert startWalk(h,p,s) && !h.walkTown && replan(h,p,s).points()!=road;
+        assert startWalk(h,p,s,false) && !h.walkTown && replan(h,p,s).points()!=road;
 
         PhantomTownRoads.rest=null;
         roads(m);
@@ -404,12 +480,12 @@ class PhantomLandings { static int landed; static void landed(HuntSpot s, boolea
 class PhantomTrouble { static void stuck(Player p, Location l, String s){} static void noWay(Player p, Location l, String s){} }
 class PhantomNear { static boolean watched(Location l, int r){ return false; } }
 class Hunter {
-    HuntSpot spot=new HuntSpot(),emptySpot;
+    HuntSpot spot=new HuntSpot(),emptySpot;long red;boolean redMove;final Map<HuntSpot,Long> noWay=new HashMap<>();
     List<Location> walkRoute;
     long walkProgressAt, walkRetryAt, walkBackUntil, lastActive, emptySince, leapSince;
     boolean leapPays, landedPack, walkTown, leftTown, leftPack; long walkFought; long landedAt; HuntSpot landedSpot;
     double walkProgressDistance, walkLastDistance;
-    long gatekeeperUntil;
+    long gatekeeperUntil; HuntSpot gatekeeperSpot; PhantomSpotPaths.Ticket detour;
     int walkFails, walkTurn, walkReplans, walkRouteIndex, roams;
 }
 record Location(int getX,int getY,int getZ){}
@@ -426,16 +502,16 @@ class WorldObject {
     double calculateDistance2D(WorldObject p){return Math.abs(x-p.x);}
 }
 class Player extends WorldObject {
-    boolean rooted, party, moving; int teleports, moves;
+    boolean rooted, party, moving, combat, casting, attacking; int teleports, moves;
     boolean isAutoPlaying(){return false;}
     void stopMove(Location at){moving=false;}
     int getLevel(){return 60;}
     int getObjectId(){return 1;}
     int getInstanceId(){return 0;}
     boolean isMovementDisabled(){return rooted;}
-    boolean isAttackingNow(){return false;}
-    boolean isCastingNow(){return false;}
-    boolean isInCombat(){return false;}
+    boolean isAttackingNow(){return attacking;}
+    boolean isCastingNow(){return casting;}
+    boolean isInCombat(){return combat;}
     boolean isMoving(){return moving;}
     String getName(){return "";}
     WorldObject getTarget(){return null;}
@@ -459,7 +535,9 @@ class World {
 }
 class Rnd {static int get(int a,int b){return a;} static double nextDouble(){return 0.5;}}
 class GeoEngine {
-    static boolean wall,door;
+    static boolean wall,door,corner;
+    static volatile boolean worker;
+    static CountDownLatch release;
     static int wallX=Integer.MAX_VALUE;
     static GeoEngine getInstance(){return new GeoEngine();}
     boolean hasGeo(int x,int y){return true;}
@@ -469,6 +547,15 @@ class PhantomCompat {
     static boolean town;
     static boolean isInTown(Player p){return town;}
     static boolean canMoveToTarget(GeoEngine g,int... points){
+        if (GeoEngine.corner){
+            if (Math.abs(points[4])>3100){
+                if (!Thread.currentThread().getName().equals("PhantomSpotPaths")) throw new AssertionError("поиск попал на тик");
+                GeoEngine.worker=true;
+                try { if(!GeoEngine.release.await(5,TimeUnit.SECONDS))throw new AssertionError("тик ждёт поиск"); }
+                catch(InterruptedException e){throw new AssertionError(e);}
+            }
+            if(points[0]<1000 && points[3]>=1000 && Math.abs(points[4])<=3400)return false;
+        }
         if(GeoEngine.door && points[0]<1000 && points[3]>=1000)return points[1]==48 && points[4]==48;
         return !GeoEngine.wall && points[3]<GeoEngine.wallX;
     }

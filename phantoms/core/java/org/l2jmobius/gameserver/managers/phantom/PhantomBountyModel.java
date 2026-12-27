@@ -46,6 +46,28 @@ final class PhantomBountyModel
 		return amount < MIN_STAKE ? 0 : (amount / round) * round;
 	}
 
+	/** Казна даёт не больше стольких процентов: решение автора, десятая часть. */
+	static final int TREASURY_PART = 10;
+
+	/**
+	 * Скинется ли клан убитой пешки: обидчивый чаще, и всегда из того, что есть.
+	 * @param treasury адена в казне
+	 * @param level уровень убитого: потолок взноса
+	 * @param care сколько процентов чужой обиды этот клан принимает близко
+	 * @param chance бросок 0–1
+	 * @return взнос или 0
+	 */
+	static long clanStake(long treasury, int level, double care, double chance)
+	{
+		if ((chance * 100) >= care)
+		{
+			return 0;
+		}
+		final long amount = Math.min((treasury / 100) * TREASURY_PART, 500L * level * level);
+		final long round = amount >= 100000 ? 10000 : 1000;
+		return amount < MIN_STAKE ? 0 : (amount / round) * round;
+	}
+
 	/**
 	 * Возьмётся ли охотник за голову ради денег: чем выше уровень, тем дороже он себя ценит; вспыльчивому хватит меньшего.
 	 */

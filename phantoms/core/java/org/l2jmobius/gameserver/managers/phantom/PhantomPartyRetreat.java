@@ -1,5 +1,6 @@
 package org.l2jmobius.gameserver.managers.phantom;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -65,6 +66,7 @@ final class PhantomPartyRetreat
 
 	private static final class State
 	{
+		final WeakReference<Party> party;
 		final Retreat retreat = new Retreat();
 		final Trail trail = new Trail();
 		long nextAt;
@@ -81,10 +83,35 @@ final class PhantomPartyRetreat
 		int tank;
 		/** Кто уже бросил бой. */
 		final Set<Integer> started = new HashSet<>();
+
+		State(Party party)
+		{
+			this.party = new WeakReference<>(party);
+		}
 	}
 
 	/** Кто командует → отход его пачки. */
 	private static final Map<Player, State> STATES = Collections.synchronizedMap(new WeakHashMap<>());
+
+	/** У того же командира в другой пати нет старого маршрута и приказа об отходе. */
+	private static State current(Player boss)
+	{
+		final State state = STATES.get(boss);
+		final Party party = state == null ? null : boss.getParty();
+		return ((party != null) && (state.party.get() == party)) ? state : null;
+	}
+
+	private static State forParty(Player boss, Party party)
+	{
+		synchronized (STATES)
+		{
+			if (boss.getParty() != party)
+			{
+				return null;
+			}
+			return STATES.compute(boss, (key, old) -> ((old != null) && (old.party.get() == party)) ? old : new State(party));
+		}
+	}
 
 	private PhantomPartyRetreat()
 	{
@@ -101,17 +128,35 @@ final class PhantomPartyRetreat
 	 */
 	static Step step(Player pawn, Player boss, long now)
 	{
-		if (!enabled() || !pawn.isInParty() || (boss.getParty() != pawn.getParty()))
+		if (CompanionRegroup.active(pawn))
+		{
+			if (pawn.isAttackingNow() || (pawn.getAI().getIntention() == Intention.ATTACK) ||
+				((pawn.getTarget() instanceof Monster) && (pawn.isCastingNow() || (pawn.getAI().getIntention() == Intention.CAST))))
+			{
+				breakOff(pawn);
+			}
+			return Step.FOLLOW;
+		}
+		final Party party = pawn.getParty();
+		if (!enabled() || (party == null))
 		{
 			return Step.NONE;
 		}
-		final State state = STATES.computeIfAbsent(boss, key -> new State());
+		final State state = forParty(boss, party);
+		if (state == null)
+		{
+			return Step.NONE;
+		}
 		synchronized (state)
 		{
 			if (now >= state.nextAt)
 			{
 				state.nextAt = now + STEP;
 				update(state, boss, now);
+			}
+			if ((boss.getParty() != party) || (pawn.getParty() != party))
+			{
+				return Step.NONE;
 			}
 			final Stage stage = state.retreat.stage;
 			if ((stage == Stage.NONE) || (stage == Stage.ASK) || !runs(pawn, boss))
@@ -140,7 +185,7 @@ final class PhantomPartyRetreat
 				}
 				return Step.FOLLOW;
 			}
-			if ((pawn.getObjectId() == state.tank) && PhantomRetreatModel.covers(percent(pawn.getCurrentHp(), pawn.getMaxHp()), nearestOther(pawn, boss), now - state.retreat.since))
+			if ((pawn.getObjectId() == state.tank) && PhantomRetreatModel.covers(percent(pawn.getCurrentHp(), pawn.getMaxHp()), nearestOther(pawn, boss, party), now - state.retreat.since))
 			{
 				return Step.NONE;
 			}
@@ -152,7 +197,7 @@ final class PhantomPartyRetreat
 	/** Пачка этого человека сейчас отходит или отдыхает после отхода. */
 	static boolean active(Player boss)
 	{
-		final State state = enabled() ? STATES.get(boss) : null;
+		final State state = enabled() ? current(boss) : null;
 		return (state != null) && (state.retreat.stage != Stage.NONE) && (state.retreat.stage != Stage.ASK);
 	}
 
@@ -166,14 +211,14 @@ final class PhantomPartyRetreat
 	/** Его спросили «отходим?», и он ещё не ответил. */
 	static boolean asks(Player boss)
 	{
-		final State state = enabled() ? STATES.get(boss) : null;
+		final State state = enabled() ? current(boss) : null;
 		return (state != null) && (state.retreat.stage == Stage.ASK);
 	}
 
 	/** Пачка идёт назад к своим лежачим: чужих мобов не трогает. */
 	static boolean returns(Player boss)
 	{
-		final State state = enabled() ? STATES.get(boss) : null;
+		final State state = enabled() ? current(boss) : null;
 		return (state != null) && (state.retreat.stage == Stage.RETURN);
 	}
 
@@ -185,7 +230,7 @@ final class PhantomPartyRetreat
 			return false;
 		}
 		final Player boss = PhantomCompanionManager.getInstance().commanderOf(pawn);
-		final State state = boss == null ? null : STATES.get(boss);
+		final State state = boss == null ? null : current(boss);
 		if (state == null)
 		{
 			return false;
@@ -199,7 +244,7 @@ final class PhantomPartyRetreat
 	/** Живой велел драться, стоять или идти за ним: отхода нет и две минуты сами не бегут. */
 	static void refuse(Player boss)
 	{
-		final State state = enabled() ? STATES.get(boss) : null;
+		final State state = enabled() ? current(boss) : null;
 		if (state != null)
 		{
 			synchronized (state)
@@ -225,13 +270,17 @@ final class PhantomPartyRetreat
 		{
 			return false;
 		}
-		final List<Player> pawns = pawns(speaker);
+		final List<Player> pawns = pawns(speaker, party);
 		if (pawns.isEmpty())
 		{
 			// Командует не он: что ответить на чужую тактику, решено в 4.225 и 4.231.
 			return (word == Word.RUN) && party.getMembers().stream().anyMatch(Player::isInCombat) && PhantomPartyLead.hint(speaker);
 		}
-		final State state = STATES.computeIfAbsent(speaker, key -> new State());
+		final State state = forParty(speaker, party);
+		if (state == null)
+		{
+			return false;
+		}
 		final boolean asked;
 		final boolean troubled;
 		synchronized (state)
@@ -263,10 +312,10 @@ final class PhantomPartyRetreat
 	}
 
 	/** Пешки на ногах, которыми он командует. Кому велено стоять, того просят отойти только словом. */
-	private static List<Player> pawns(Player boss)
+	private static List<Player> pawns(Player boss, Party party)
 	{
 		final List<Player> pawns = new ArrayList<>();
-		for (Player member : boss.getParty().getMembers())
+		for (Player member : party.getMembers())
 		{
 			if (!member.isDead() && commands(boss, member))
 			{
@@ -296,6 +345,10 @@ final class PhantomPartyRetreat
 	private static void update(State state, Player boss, long now)
 	{
 		final Party party = boss.getParty();
+		if ((party == null) || (state.party.get() != party))
+		{
+			return;
+		}
 		final Retreat retreat = state.retreat;
 		final List<Player> near = new ArrayList<>();
 		for (Player member : party.getMembers())
@@ -540,9 +593,9 @@ final class PhantomPartyRetreat
 
 	// ---------- Ходы ----------
 
-	private static double nearestOther(Player tank, Player boss)
+	private static double nearestOther(Player tank, Player boss, Party party)
 	{
-		return pawns(boss).stream().filter(other -> (other != tank) && runs(other, boss)).mapToDouble(tank::calculateDistance2D).min().orElse(Double.MAX_VALUE);
+		return pawns(boss, party).stream().filter(other -> (other != tank) && runs(other, boss)).mapToDouble(tank::calculateDistance2D).min().orElse(Double.MAX_VALUE);
 	}
 
 	/** Бросить бой: недобитая цель и начатый каст разворачивали бы его обратно. */
@@ -600,8 +653,12 @@ final class PhantomPartyRetreat
 	/** Отдышаться, пока никто не бьёт. Погнался за обидчиком далеко — сперва назад, к своим. */
 	static void settle(Player pawn, Player boss)
 	{
-		final State state = STATES.get(boss);
-		final Point to = state == null ? null : state.to;
+		final State state = current(boss);
+		if ((state == null) || (pawn.getParty() != state.party.get()))
+		{
+			return;
+		}
+		final Point to = state.to;
 		if ((to != null) && (to.distance(pawn.getX(), pawn.getY()) > GATHERED))
 		{
 			run(pawn, to, false);
@@ -631,7 +688,7 @@ final class PhantomPartyRetreat
 	/** Самопроверка PACKCALLS: что сейчас с отходом. */
 	static Stage stageOf(Player boss)
 	{
-		final State state = STATES.get(boss);
+		final State state = current(boss);
 		return state == null ? Stage.NONE : state.retreat.stage;
 	}
 }

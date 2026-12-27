@@ -63,7 +63,7 @@ def stand():
     body = "\n".join([
         block("\t/** Prophet, Overlord, Warcryer и их третьи ступени", "\tstatic int shotId(Player player, boolean mage)"),
         *(method(s) for s in ("static int shotId(Player player, boolean mage)", "private static int shotId(boolean mage", "private static int weaponId(", "private static int weaponGrade(",
-                              "static void syncShots(", "private static ItemTemplate spareWeapon(", "static void partySupplies(", "private static boolean profession(", "private static void setupCombat(Player player)", "private static void setupCombat(Player player, boolean profession)", "private static List<Skill> attackList(",
+                              "static void syncShots(", "private static boolean isRanged(", "private static ItemTemplate spareWeapon(", "static long weaponSupplies(Player player, ItemTemplate weapon)", "private static long ammoReserve(ItemTemplate weapon,", "static void partySupplies(", "private static boolean profession(", "private static void setupCombat(Player player)", "private static void setupCombat(Player player, boolean profession)", "private static List<Skill> attackList(",
                               "private static List<Skill> autoAttacks(", "static boolean isCaster(", "static void rearm(", "private static boolean preferred(", "static int wornGrade(", "static boolean npcOnly(")),
         "\n".join(re.findall(r"\tprivate static final java\.util\.\S+ (?:NPC_WEAPON_NAMES|MON_ICON) = .*", OUTFIT)),
         "\n".join(re.findall(r"\tprivate static final int (?:MANA_STOCK_CASTER|MANA_STOCK_OTHER|LONG_REUSE|CHARGED_SLOTS|SHOT_RESERVE|AMMO_RESERVE) = \d+;", OUTFIT)),
@@ -142,7 +142,7 @@ import java.util.stream.*;
 class Check
 {
 	/* снаряжение */
-	static final int[] SOULSHOTS = {1835,1463,1464,1465,1466,1467,1467,1467}, SPIRITSHOTS = {3947,3948,3949,3950,3951,3952,3952,3952}, ARROWS = new int[8];
+	static final int[] SOULSHOTS = {1835,1463,1464,1465,1466,1467,1467,1467}, SPIRITSHOTS = {3947,3948,3949,3950,3951,3952,3952,3952}, ARROWS = new int[8], BOLTS = {9632,9633,9634,9635,9636,9637,9637,9637};
 	static final Integer AUTO_ATTACK_ACTION = 2;
 	static final java.util.regex.Pattern JEWEL_SKIP = java.util.regex.Pattern.compile("Event");
 	static int mana;
@@ -152,10 +152,9 @@ class Check
 	static void syncPotion(Player p) {}
 	static void syncMana(Player p) {}
 	static long count(Player p, int id) { return 100; }
-	static long price(int id) { return 1; }
+	static long price(int id) { return id == 9634 ? 20 : 1; }
 	static long travelReserve(Player p) { return 0; }
 	static Skill focusSkill(Player p) { return null; }
-	static boolean isRanged(int id) { return false; }
 	static Map<Integer, Long> goods = new LinkedHashMap<>();
 	static Map<Integer, Long> townGoods(Player p) { return goods; }
 
@@ -260,6 +259,13 @@ class Check
 		assert spareWeapon(player(2, "SWORD"), new ItemTemplate("DUAL", 5, 90), 0).id == 4 : "гладиатору — как раньше";
 		assert spareWeapon(player(100, "SWORD"), new ItemTemplate("SWORD", 5, 90), 0).id == 1;
 		assert spareWeapon(player(20, "SWORD"), new ItemTemplate("SWORD", 5, 90), 0).id == 4 : "прежнему танку — как раньше";
+		// Заряды и болты к запасному арбалету обойдутся в 10 300. Стрелы в этой лавке дешевле.
+		shop(5, "CROSSBOW", 2);
+		ItemData.items.put(90, new ItemTemplate("CROSSBOW", 5, 90));
+		goods.put(5, 990000L);
+		assert spareWeapon(player(134, "CROSSBOW"), new ItemTemplate("CROSSBOW", 5, 90), 0) == null;
+		goods.put(5, 989700L);
+		assert spareWeapon(player(134, "CROSSBOW"), new ItemTemplate("CROSSBOW", 5, 90), 0).id == 5;
 
 		// Ловушка Первобытного Острова хуже любой покупки, хоть и грейда A; обычная булава — своего грейда.
 		final Item trap = new Item("BLUNT", 4, 8763); trap.template.name = "Elrokian Trap"; assert wornGrade(trap) == -1; assert wornGrade(new Item("BLUNT", 4, 170)) == 4; assert wornGrade(null) == -1;
@@ -327,7 +333,7 @@ class PhantomFishing { static boolean isRod(Item i) { return i.rod; } }
 class PhantomAreaSkills { static void split(Player p, List<Skill> attacks) {} }
 class PhantomClassCombos { static List<Skill> order(Player p, List<Skill> attacks) { return Check.trim(p, attacks); } }
 class Jewel { }
-class PhantomCompat { static int gradelessShot(boolean m) { return 0; } static void rechargeShots(Player p) {} static boolean isAttackSkillTarget(Skill s) { return true; } static double skillPower(Skill s) { return s.power; } static boolean professionAttackSkill(Player p, Skill s) { return true; } static int expertiseLevel(Player p) { return 5; } }
+class PhantomCompat { static boolean isCrossbow(Object t) { return t == WeaponType.CROSSBOW; } static int gradelessShot(boolean m) { return 0; } static void rechargeShots(Player p) {} static boolean isAttackSkillTarget(Skill s) { return true; } static double skillPower(Skill s) { return s.power; } static boolean professionAttackSkill(Player p, Skill s) { return true; } static int expertiseLevel(Player p) { return 5; } }
 """
 
 

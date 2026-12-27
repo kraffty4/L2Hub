@@ -27,6 +27,11 @@ STOP_TIMEOUT = {"game": 120, "login": 30}
 # Сколько секунд без изменений лога ждать порт и когда показать счётчик долгого запуска.
 START_IDLE = {"game": 180, "login": 180, "db": 60}
 START_SLOW = {"game": 90, "login": 15, "db": 15}
+# Mobius пишет эту строку прямо перед открытием порта. Порт не открылся за GAME_PORT_GRACE с — значит, уже не откроется:
+# ошибка привязки уходит в stderr, а мир живёт дальше и пишет в лог, так что тишины в логе не дождаться.
+GAME_LOADED = b"Server loaded in"
+GAME_PORT_GRACE = 20
+PORT_FREE_TIMEOUT = 60
 
 # Сборки-комбайны (своя база и своя Java внутри, например La2offline) — профиль с "type": "bundle" и видом
 # "bundle": "<вид>" из bundles.json. Работаем с копией сервера в servers/<id>/server и поднимаем части напрямую,
@@ -126,6 +131,46 @@ def wait_port(port: int, timeout: float, closed: bool = False, alive=None) -> bo
     return False
 
 
+class PortLost(RuntimeError):
+    """Гейм загрузил мир, а порт не открыл: войти на такой сервер нельзя, сам он порт уже не займёт."""
+
+
+def port_borrower(port: int) -> str | None:
+    """Чьё исходящее соединение заняло наш порт: «имя.exe (PID)». Windows сама раздаёт таким соединениям порты из
+    динамического диапазона, а он бывает сдвинут (1024–15000 вместо 49152–65535) и накрывает порты сервера.
+    TIME_WAIT и записи без процесса не мешают: они остаются от прежних игроков после перезапуска."""
+    for c in psutil.net_connections("tcp"):
+        if c.laddr and c.laddr.port == port and c.pid and c.status not in (psutil.CONN_LISTEN, psutil.CONN_TIME_WAIT):
+            try:
+                return f"{psutil.Process(c.pid).name()} ({c.pid})"
+            except psutil.Error:
+                continue
+    return None
+
+
+def _stop_if_cancelled(cancelled) -> None:
+    if cancelled and cancelled():
+        raise RuntimeError("Запуск остановлен.")
+
+
+def _wait_port_free(port: int, note=None, cancelled=None) -> None:
+    deadline = time.monotonic() + PORT_FREE_TIMEOUT
+    while who := port_borrower(port):
+        _stop_if_cancelled(cancelled)
+        if time.monotonic() >= deadline:
+            raise RuntimeError(f"Порт {port} занят: его держит {who}. Закрой эту программу и запусти сервер снова.")
+        if note:
+            note(f"· порт {port} занят программой {who}, жду")
+        time.sleep(0.5)
+
+
+def _game_loaded(log: Path) -> bool:
+    try:
+        return GAME_LOADED in log.read_bytes()
+    except OSError:
+        return False  # лог ещё не создан или временно недоступен
+
+
 def _start_log_stamp(log: Path) -> dict:
     """У Java известен текущий файл, у базы имя *.err зависит от имени ПК. Ротация тоже считается."""
     stamp = {}
@@ -143,6 +188,7 @@ def _wait_start(part: str, port: int, log: Path, alive, note=None) -> None:
     """На медленном диске запуск может идти несколько минут. Ограничиваем только паузу в логе."""
     started = last_change = time.monotonic()
     stamp = _start_log_stamp(log)
+    loaded = None
     while True:
         if not alive():
             raise RuntimeError(f"{part}: процесс завершился до открытия порта {port}. Смотри {log}")
@@ -152,6 +198,11 @@ def _wait_start(part: str, port: int, log: Path, alive, note=None) -> None:
         now = time.monotonic()
         if current and current != stamp:
             stamp, last_change = current, now
+            # Только после перемены в логе: до неё там строка прошлого запуска.
+            if part == "game" and loaded is None and _game_loaded(log):
+                loaded = now
+        if loaded is not None and now - loaded >= GAME_PORT_GRACE:
+            raise PortLost(f"{part}: мир загрузился, но порт {port} не открылся: его успело занять другое соединение. Запусти сервер ещё раз.")
         idle = int(now - last_change)
         if idle >= START_IDLE[part]:
             raise RuntimeError(f"{part}: порт {port} не открыт, в логе нет изменений {idle} с. Смотри {log}")
@@ -671,9 +722,10 @@ def account_companion_pilot(p: dict) -> bool:
     return p["id"] == "ess_crow" and p.get("accountCompanionPilot") is True and not bundle(p)
 
 
-def start_part(p: dict, part: str, note=None) -> int:
-    from . import geosets, world_changes, worlds
-    if part in ("login", "game") and (reason := world_changes.start_blocker(p) or worlds.start_blocker(p)):
+def start_part(p: dict, part: str, note=None, cancelled=None) -> int:
+    """cancelled — просили ли аварийно остановить: между ожиданиями порта и повторным стартом гейм сам не поднимаем."""
+    from . import geosets, wipe, world_changes, worlds
+    if part in ("login", "game") and (reason := world_changes.start_blocker(p) or worlds.start_blocker(p) or wipe.start_blocker(p)):
         raise RuntimeError(reason)
     if part in ("login", "game") and not part_process(p, part):
         if not own_db(p) and worlds.working():
@@ -681,16 +733,19 @@ def start_part(p: dict, part: str, note=None) -> int:
         worlds.prepare(p)
     if part in ("login", "game") and geosets.declared(p):
         with geosets.start_guard(p):
-            return _start_part(p, part, note)
-    return _start_part(p, part, note)
+            return _start_part(p, part, note, cancelled)
+    return _start_part(p, part, note, cancelled)
 
 
-def _start_part(p: dict, part: str, note=None) -> int:
+def _start_part(p: dict, part: str, note=None, cancelled=None) -> int:
     port, log = p["ports"][part], log_file(p, part)
     if existing := part_process(p, part):
         # Повторный запуск после ошибки или перезапуска окна: живой PID ещё не означает готовность.
-        _wait_start(part, port, log, existing.is_running, note)
-        return existing.pid
+        try:
+            _wait_start(part, port, log, existing.is_running, note)
+            return existing.pid
+        except PortLost:
+            _stop_portless(p, port, note)
     if part in ("login", "game") and not own_db(p) and not l2solo.is_l2solo(p):
         require_our_db()  # перезапуск гейма идёт мимо start_db: на чужой базе сервер не поднимаем и так
     d = catalog.server_dir(p) / part
@@ -705,6 +760,30 @@ def _start_part(p: dict, part: str, note=None) -> int:
                 clientsys.sync_essence_npc_names(Path(client) if client else None, d)
             except OSError as e:
                 print(f"Не получилось обновить имена NPC для объявлений: {e}")
+    _wait_port_free(port, note, cancelled)
+    _stop_if_cancelled(cancelled)
+    try:
+        return _spawn_part(p, part, d, note)
+    except PortLost:
+        # Порт перехватили, пока грузился мир. Второй раз подряд это почти невозможно, поэтому поднимаем сами.
+        _stop_if_cancelled(cancelled)
+        _stop_portless(p, port, note)
+        _wait_port_free(port, note, cancelled)
+    _stop_if_cancelled(cancelled)
+    try:
+        return _spawn_part(p, part, d, note)
+    except PortLost:
+        _stop_portless(p, port, note)
+        raise
+
+
+def _stop_portless(p: dict, port: int, note=None) -> None:
+    if note:
+        note(f"· порт {port} успело занять другое соединение, перезапускаю гейм")
+    stop_part(p, "game")
+
+
+def _spawn_part(p: dict, part: str, d: Path, note=None) -> int:
     if part == "game":
         env = dict(os.environ)
         env.pop(ACCOUNT_COMPANION_PILOT, None)
@@ -716,7 +795,7 @@ def _start_part(p: dict, part: str, note=None) -> int:
     pids = read_pids(p["id"])
     pids[part] = proc.pid
     _write_pids(p["id"], pids)
-    _wait_start(part, port, log, lambda: proc.poll() is None, note)
+    _wait_start(part, p["ports"][part], log_file(p, part), lambda: proc.poll() is None, note)
     return proc.pid
 
 

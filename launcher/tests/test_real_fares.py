@@ -68,8 +68,8 @@ class RealFaresTest(unittest.TestCase):
         # Живой платит столько же, и отказ — словами.
         self.assertIn("PhantomFares.ticket(player, raid.rally)", method("Raid", "synchronized String teleport("))
         self.assertIn("Не хватает адены на телепорт", method("Raid", "synchronized String teleport("))
-        self.assertIn("PhantomFares.ticket(player, target)", method("HunterUi", "public static String teleport("))
-        self.assertIn("Не хватает адены: телепорт стоит", method("HunterUi", "public static String teleport("))
+        self.assertIn("PhantomFares.ticket(player, target)", method("HunterUi", "static String teleport(Player player, String name, long most)"))
+        self.assertIn("Не хватает адены: телепорт стоит", method("HunterUi", "static String teleport(Player player, String name, long most)"))
         # В рейд зовут тех, кому хватает, и лидер — тоже.
         self.assertIn("PhantomFares.covers(leader, rally)", manager + source("Raid"))
         self.assertIn("PhantomFares.covers(member, rally)", source("Raid"))
@@ -218,6 +218,15 @@ class Check {
         reset();own=spot("own",50,50000,false);final HuntSpot cheap=spot("cheap",49,80000,false);final Player boss=pawn(50,30000),mate=pawn(50,6000),poor=pawn(50,350);new Party(boss,mate,poor);PhantomHunterParty.leaders.add(boss);
         assert M.affordable(boss,HuntSpotData.spots).equals(List.of(cheap));think(boss);assert at(boss).equals("cheap")&&boss.adena==29700&&mate.adena==5700&&poor.adena==50:boss.adena+" "+mate.adena+" "+poor.adena;
         for(Player one:List.of(boss,mate,poor))one.x=0;PhantomRelations.friends.add(poor);boss.hunter.spot=null;assert M.affordable(boss,HuntSpotData.spots).size()==2;assert PhantomHunterManager.payTrip(boss,own.entry)&&boss.adena==29700-5000-4950&&mate.adena==700&&poor.adena==0;
+        // Денег хватало, списание у одного спутника не прошло. Остальные летят, повторного списания нет.
+        final Player payLeader=pawn(50,8100), denied=pawn(50,7200), paid=pawn(50,6200);
+        new Party(payLeader,denied,paid);
+        PhantomHunterParty.leaders.add(payLeader);
+        PhantomCompat.denied=denied;
+        assert PhantomHunterManager.payTrip(payLeader,own.entry);
+        assert payLeader.adena==3100 && paid.adena==1200 && denied.adena==7200;
+        assert denied.party==null && paid.party==payLeader.party && payLeader.party!=null;
+        PhantomCompat.denied=null;
         // Не хватает и на друга — не платит никто.
         boss.adena=9000;mate.adena=5000;assert !PhantomHunterManager.payTrip(boss,own.entry)&&boss.adena==9000&&mate.adena==5000;
         // Кто ещё в общем походе по городу, платит сам, когда полетит следом; ведущий добавляет ему сейчас.
@@ -289,7 +298,7 @@ class Player extends Location{
     double calculateDistance2D(Location l){return Math.abs(l.x-x);}Player getInventory(){return this;}Item getAdenaInstance(){final Item i=new Item(57,1,false);i.count=adena;return i;}boolean isProcessingTransaction(){return false;}
 }
 enum ItemProcessType{FEE}
-class PhantomCompat{static boolean isInTown(Player p){return Math.abs(p.x)<2000;}static boolean reduceAdena(Player p,ItemProcessType t,long n,Player by,boolean m){assert n<=p.adena;p.adena-=n;return true;}static boolean keepStone(Item i){return false;}static boolean keepBook(Player p,Item i){return i.id==95;}static Object transferItem(Player a,int id,long n,Player b){assert n<=a.adena;a.adena-=n;b.adena+=n;return b;}}
+class PhantomCompat{static Player denied;static boolean isInTown(Player p){return Math.abs(p.x)<2000;}static boolean reduceAdena(Player p,ItemProcessType t,long n,Player by,boolean m){if(p==denied)return false;assert n<=p.adena;p.adena-=n;return true;}static boolean keepStone(Item i){return false;}static boolean keepBook(Player p,Item i){return i.id==95;}static Object transferItem(Player a,int id,long n,Player b){assert n<=a.adena;a.adena-=n;b.adena+=n;return b;}}
 class PhantomRelations{static final Set<Player> friends=new HashSet<>();static PhantomRelations getInstance(){return new PhantomRelations();}boolean isFriend(Player a,Player b){return friends.contains(b);}}
 class PhantomHardSpots{static boolean avoid(Player p,HuntSpot s,long now){return false;}}
 class PhantomScarcity{static HuntSpot choose(Player p,List<HuntSpot> all,ToIntFunction<HuntSpot> crowd){return null;}}
@@ -308,7 +317,8 @@ class PhantomHunterOutfit{
 class PhantomHunterManager{
     static final int MARKET_WALK=4000,WALK_TRAVEL=12000,WALK_RANGE=6000,HOME_LEVEL=15,SPAWN_LEVEL_UP=0,NEAREST_CHOICE=3,LEAP_SEEN=2500;static final long NO_WAY=1800000,EARN_CHECK=60000,POOR_SAY=300000,LEAP_RETRY=15000,LEAP_WAIT=180000;
     static final String NO_FARE="на гейткипера не хватает адены";static final int PACK_OWN_PLACES=3,PACK_OWN_PLACE=75;static final Logger LOGGER=Logger.getLogger("manager");static final Map<String,String> HOME_REGIONS=Map.of();static int towns,flights;final Map<String,Hunter> _hunters=new HashMap<>();
-    static class Hunter{HuntSpot spot,earnSpot,emptySpot,badSpot,guestSpot;long lastAdena,badUntil,poorSaid,emptySince,earnCheckAt,poorUntil,haul=-1,walkBackUntil,leapSince;boolean leapPays,leftTown;final Map<HuntSpot,Long> noWay=new ConcurrentHashMap<>();final Map<Integer,Integer> unsold=new HashMap<>();PhantomTemplate template=new PhantomTemplate("pawn");}
+    static void redBroken(Hunter h, Player p, HuntSpot s, long now) { }
+    static class Hunter{long red;boolean redMove;HuntSpot spot,earnSpot,emptySpot,badSpot,guestSpot;long lastAdena,badUntil,poorSaid,emptySince,earnCheckAt,poorUntil,haul=-1,walkBackUntil,leapSince;boolean leapPays,leftTown;final Map<HuntSpot,Long> noWay=new ConcurrentHashMap<>();final Map<Integer,Integer> unsold=new HashMap<>();PhantomTemplate template=new PhantomTemplate("pawn");}
     static PhantomHunterManager getInstance(){return Check.M;}boolean isHunter(Player p){return !p.live;}HuntSpot huntSpot(Player p){return p.hunter.spot;}
     static int shy(Hunter h,long now){return 0;}int shy(Player p){return 0;}static boolean outgrown(HuntSpot s,int level,int shy,PhantomTemplate t){return level>s.max+3||level<s.min-4;}ToIntFunction<HuntSpot> crowds(Player p){return s->(int)World.all.stream().filter(o->o!=p&&o.hunter.spot==s).count();}HuntSpot leastLoaded(Player p,HuntSpot a,ToIntFunction<HuntSpot> c){return null;}static boolean onSpot(Hunter h){return true;}
     static void stop(Player p){}static void clearGatekeeper(Hunter h){}static void goToTown(Hunter h,Player p,long now,String why){towns++;p.x=0;}
@@ -350,14 +360,23 @@ class Check{
         // Самому не доехать — не собирает; место рядом — зовёт и бедных.
         PhantomHunterParty.crew=null;boss.adena=4999;assert !assemble(boss,1)&&PhantomHunterParty.crew==null;
         PhantomHunterManager.fare=0;World.all.remove(fighter);assert assemble(boss,1)&&PhantomHunterParty.crew.contains(3);
+        // Лекарь в лавке или по делам в городе отказал бы. Берём второго, который сейчас на охоте.
+        final Player active=new Player(6,Kind.HEALER,50,9000);
+        World.all.add(active);
+        healer.hunting=false;
+        assert assemble(boss,2)&&PhantomHunterParty.crew.contains(6)&&!PhantomHunterParty.crew.contains(2):PhantomHunterParty.crew;
+        // Если нет доступного лекаря, подмена профетом, без принудительного закрытия лавки.
+        active.hunting=false;
+        World.all.add(new Player(7,Kind.BUFFER,50,9000));
+        assert assemble(boss,3)&&PhantomHunterParty.crew.contains(7)&&!PhantomHunterParty.crew.contains(2):PhantomHunterParty.crew;
     }
 }
 class Party{int getMemberCount(){return 4;}}
-class Player{final int id,level;final Check.Kind kind;long adena;boolean free;Player(int id,Check.Kind kind,int level,long adena){this.id=id;this.kind=kind;this.level=level;this.adena=adena;}int getObjectId(){return id;}int getLevel(){return level;}String getName(){return "p"+id;}long getAdena(){return adena;}Party getParty(){return new Party();}double calculateDistance2D(Player p){return id;}}
+class Player{final int id,level;final Check.Kind kind;long adena;boolean free,hunting=true;Player(int id,Check.Kind kind,int level,long adena){this.id=id;this.kind=kind;this.level=level;this.adena=adena;}int getObjectId(){return id;}int getLevel(){return level;}String getName(){return "p"+id;}long getAdena(){return adena;}Party getParty(){return new Party();}double calculateDistance2D(Player p){return id;}}
 class World{static final List<Player> all=new ArrayList<>();static List<Player> getPlayers(){return all;}}
 class PhantomPartyRoster{static Check.Kind kindOf(Player p){return p.kind;}}class PhantomRelations{static boolean isHunter(Player p){return true;}}class PhantomDayCycle{static int mix(String s,int a,int b,int c){return 1;}}class PhantomSupport{static boolean townBuffer(){return true;}}class PhantomPackLeader{}
 class PhantomHunterParty{static List<Integer> crew;static PhantomHunterParty getInstance(){return new PhantomHunterParty();}boolean wouldJoin(Player a,Player b,long now){return true;}int warmth(Player a,Player b){return 0;}boolean pack(Player p,List<Integer> all,long now){crew=all;return true;}}
-class PhantomHunterManager{static long fare;static PhantomHunterManager getInstance(){return new PhantomHunterManager();}long packFare(Player p){return fare;}boolean freeForRaid(Player p,long now){return true;}static boolean teleportFree(Player p){return p.free;}}
+class PhantomHunterManager{static long fare;static PhantomHunterManager getInstance(){return new PhantomHunterManager();}long packFare(Player p){return fare;}boolean isHunting(Player p){return p.hunting;}boolean freeForRaid(Player p,long now){return true;}static boolean teleportFree(Player p){return p.free;}}
 """
 
 MEETING = r"""

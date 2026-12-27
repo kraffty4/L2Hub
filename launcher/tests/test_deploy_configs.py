@@ -57,6 +57,21 @@ class DeployConfigs(unittest.TestCase):
         self.build(self.raw)
         self.log: list[str] = []
 
+    def test_new_key_takes_the_value_of_the_active_mode(self):
+        """Мир в режиме x10, а сборка принесла ключ, который в x10 выключен: умолчание сборки его не включает."""
+        self.install()
+        self.user(EVENTS, "PvpMinLevel", "40")
+        self.build({**self.raw, EVENTS: ini(PvpEvents="False", PvpMinLevel="1", FairPrice="True", Other="True"), HUNTERS: ini(HunterSaveTogether="False", HunterMaxStores="4", FairPrice="True")})
+        with patch.object(builder, "_mode_values", return_value={("L2HubEvents.ini", "FairPrice"): "False", ("L2HubEvents.ini", "PvpMinLevel"): "7"}):
+            self.deploy()
+        self.assertEqual([self.value(EVENTS, k) for k in ("FairPrice", "Other", "PvpMinLevel", "PvpEvents")], ["False", "True", "40", "True"])
+        self.assertEqual(self.value(HUNTERS, "FairPrice"), "True")
+        self.assertTrue(any("режима" in line and "FairPrice" in line for line in self.log), self.log)
+        self.user(EVENTS, "FairPrice", "True")
+        with patch.object(builder, "_mode_values", return_value={("L2HubEvents.ini", "FairPrice"): "False"}):
+            self.deploy()
+        self.assertEqual(self.value(EVENTS, "FairPrice"), "True", "включил сам — остаётся")
+
     # ---------- Сборка, сервер, пользователь ----------
 
     def overlay(self, keys: dict) -> None:

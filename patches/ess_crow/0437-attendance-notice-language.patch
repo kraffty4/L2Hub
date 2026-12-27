@@ -1,0 +1,25 @@
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java
+@@ -38,6 +38,7 @@
+ import org.l2jmobius.gameserver.config.RelicSystemConfig;
+ import org.l2jmobius.gameserver.config.ServerConfig;
+ import org.l2jmobius.gameserver.config.custom.FactionSystemConfig;
++import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;
+ import org.l2jmobius.gameserver.config.custom.OfflineTradeConfig;
+ import org.l2jmobius.gameserver.config.custom.PremiumSystemConfig;
+ import org.l2jmobius.gameserver.config.custom.ScreenWelcomeMessageConfig;
+@@ -899,9 +900,11 @@
+ 				if (attendanceInfo.isRewardAvailable())
+ 				{
+ 					final int lastRewardIndex = attendanceInfo.getRewardIndex() + 1;
+-					player.sendPacket(new ExShowScreenMessage("Your attendance day " + lastRewardIndex + " reward is ready.", ExShowScreenMessage.TOP_CENTER, 7000, 0, true, true));
+-					player.sendMessage("Your attendance day " + lastRewardIndex + " reward is ready.");
+-					player.sendMessage("Click on General Menu -> Attendance Check.");
++					final boolean russian = MultilingualSupportConfig.MULTILANG_ENABLE && "ru".equalsIgnoreCase(player.getLang());
++					final String notice = russian ? "Доступен подарок за " + lastRewardIndex + "-й день." : "Your attendance day " + lastRewardIndex + " reward is ready.";
++					player.sendPacket(new ExShowScreenMessage(notice, ExShowScreenMessage.TOP_CENTER, 7000, 0, true, true));
++					player.sendMessage(notice);
++					player.sendMessage(russian ? "Откройте главное меню и выберите «Календарь подарков»." : "Click on General Menu -> Attendance Check.");
+ 					if (AttendanceRewardsConfig.ATTENDANCE_POPUP_WINDOW)
+ 					{
+ 						player.sendPacket(new ExVipAttendanceList(player));

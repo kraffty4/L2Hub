@@ -1,0 +1,17 @@
+diff --git a/java/org/l2jmobius/gameserver/entity/zone/type/NpcSpawnTerritory.java b/java/org/l2jmobius/gameserver/entity/zone/type/NpcSpawnTerritory.java
+--- a/java/org/l2jmobius/gameserver/entity/zone/type/NpcSpawnTerritory.java
++++ b/java/org/l2jmobius/gameserver/entity/zone/type/NpcSpawnTerritory.java
+@@ -58,6 +58,13 @@
+ 		return _name;
+ 	}
+ 	
++	/** Центр основной фигуры для оценки расстояния. Точка может лежать вне разрешённой части территории. */
++	public Location getCenterPoint()
++	{
++		final Location center = _territory.getCenterPoint();
++		return new Location(center.getX(), center.getY(), center.getZ());
++	}
++
+ 	public Location getRandomPoint()
+ 	{
+ 		int count = 0; // Prevent infinite loop.

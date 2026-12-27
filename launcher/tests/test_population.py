@@ -264,6 +264,19 @@ public class Probe
 		entries.put("Freya", new PhantomPopulation.Entry("Freya", "", "Kuzya", "", "")); // берёт исходное тело Кузи, а не новое
 		entries.put("Vovan", new PhantomPopulation.Entry("Vovan", "", "Vesna", "", "")); // напарник донором не бывает
 		System.out.println(PhantomPopulation.applyBodies(document, entries) + " " + PhantomPopulation.apply(document, entries));
+		final Document kit = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(new ByteArrayInputStream(("<list>"
+			+ row("Aaa","hunter","TANK","true","1","0,4,5,90","1","A").replace("grade='A'", "grade='A' rhand='10'")
+			+ row("Bbb","hunter","TANK","true","1","0,4,5,90","2","A").replace("grade='A'", "grade='A' rhand='20'")
+			+ row("Ccc","hunter","HEALER","true","1","25,29,30,105","3","A").replace("grade='A'", "grade='A' rhand='30'")
+			+ "</list>").getBytes("UTF-8")));
+		final Map<String, PhantomPopulation.Entry> choices = new LinkedHashMap<>();
+		choices.put("Bbb", new PhantomPopulation.Entry("Bbb","","Ccc","",""));
+		choices.put("Aaa", new PhantomPopulation.Entry("Aaa","","","","","A:Bbb;A:Ccc"));
+		PhantomPopulation.applyBodies(kit, choices);
+		if (!"20".equals(((Element) kit.getElementsByTagName("gear").item(0)).getAttribute("rhand")))
+		{
+			throw new AssertionError("Нужен исходный образец той же ветки");
+		}
 		final NodeList nodes = document.getElementsByTagName("phantom");
 		for (int i = 0; i < nodes.getLength(); i++)
 		{
@@ -297,6 +310,32 @@ class BodiesCheck(unittest.TestCase):
         for pack in population.packs():
             if pack["builtin"]:
                 self.assertFalse([k for k, row in pack["pawns"].items() if "body" in row], pack["id"])
+
+    def test_race_branch_and_purchases(self):
+        nodes = population.roster(population.paths.PHANTOMS / "ct26_highfive/dist/game")
+        rows = {n["name"]: n for n in nodes}
+        bodies, bad = population.plan_bodies(nodes, {
+            "Kuzya": {"body": {"race": "elf", "classId": 105, "female": True, "startLevel": 40}},
+            "Vovan": {"body": {"race": "Dwarf", "classId": 118, "gear": {"A": "Kuzya", "S": {"rhand": 6365}}}},
+        })
+        self.assertFalse(bad)
+        self.assertEqual(rows[bodies["Kuzya"]["like"]]["classes"], "25,29,30,105")
+        self.assertTrue(bodies["Kuzya"]["female"])
+        self.assertEqual(bodies["Kuzya"]["startLevel"], 40)
+        self.assertIn("A:Kuzya", bodies["Vovan"]["gear"])
+        sample = bodies["Vovan"]["gear"].split("S:")[-1]
+        self.assertEqual(rows[sample]["gear"]["S"]["rhand"], "6365")
+        self.assertEqual(population.settle_bodies({}, bodies, {"Vovan"}), {"Vovan": bodies["Vovan"]})
+
+    def test_refuse_wrong_race_gear_or_branch(self):
+        nodes = population.roster(population.paths.PHANTOMS / "ct26_highfive/dist/game")
+        for bad in ({"race":"human","classId":118}, {"classId": True}, {"race":"ogre"}, {"gear":{"S":"Vovan"}},
+                    {"gear":{"A":{"chest":True}}}, {"gear":{"B":{"chest":9999999}}}, {"gear":{"Z":"Kuzya"}}):
+            bodies, errors = population.plan_bodies(nodes, {"Kuzya":{"body":bad}})
+            self.assertTrue(errors, bad)
+            self.assertFalse(bodies)
+        old = population.roster(population.paths.PHANTOMS / "interlude/dist/game")
+        self.assertTrue(population.plan_bodies(old, {"Kuzya":{"body":{"race":"kamael"}}})[1])
 
     def test_existing_pawn_keeps_its_body_under_any_pack(self):
         first, second = {"Kuzya": {"like": "Freya"}, "Vovan": {"female": True}}, {"Kuzya": {"like": "Vovan"}, "Freya": {"startLevel": 40}}
@@ -348,6 +387,50 @@ class BodiesCheck(unittest.TestCase):
             chars[8] = "Kuzya"
             self.assertEqual(start({"Kuzya": {"like": "Vovan"}}), {"Kuzya": {"like": "Freya", "female": "false"}})
             self.assertEqual(start({}), {"Kuzya": {"like": "Freya", "female": "false"}})
+
+    def test_language_picks_a_set_once_per_world(self):
+        """Решение автора 2026-12-23: набор по языку выбирается при первом запуске мира и закрепляется; пустой после вайпа мир выбирает заново."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root, world = Path(temporary), {"id": "h5", "type": "mobius"}
+            game, chars = root / "server/game", {}
+            (game / "data").mkdir(parents=True)
+            (game / "config/Custom").mkdir(parents=True)
+            ini = game / "config/Custom/L2HubWorld.ini"
+            ini.write_bytes(b"L2HubLanguage = ru\r\n")
+            (game / "data/L2HubPhantoms.xml").write_text('<list><phantom name="Kuzya" kind="hunter" /></list>', encoding="utf-8")
+            sets = [{"id": x, "title": {}, "builtin": True, "pawns": {"Kuzya": {"name": name, "aliases": ""}}} for x, name in (("western", "Tink"), ("western_alt", "Copper"))]
+
+            def script(_p, sql, ragged=False):
+                if sql.startswith("SELECT 1 FROM characters"):
+                    return [["1"]] if chars else []
+                if sql.startswith("SELECT charId"):
+                    return [[str(i), n] for i, n in chars.items()]
+                for cid, name in population.re.findall(r"SET char_name='(\w+)' WHERE charId=(\d+)", sql):
+                    chars[int(name)] = cid
+                return []
+
+            def start(lang):
+                result = population.sync(world, lang)
+                chars.setdefault(7, population.names(game).get("Kuzya", "Kuzya"))  # сервер создал пешку
+                return result["pack"], chars[7], population._stored(world)
+
+            with patch.object(population, "packs", return_value=sets), patch.object(population.catalog, "server_dir", return_value=root / "server"), \
+                    patch.object(population.paths, "BACKUPS", root / "backups"), patch.object(population, "_migrate_brain"), \
+                    patch.object(servers, "phantom_account", return_value="ph"), patch.object(servers, "part_process", return_value=None), \
+                    patch.object(servers, "db_query", return_value=[]), patch.object(servers, "db_script", side_effect=script):
+                self.assertEqual(start("ru"), ("default", "Kuzya", "auto:default"))
+                self.assertEqual(start("en"), ("default", "Kuzya", "auto:default"))  # сменили язык окна — знакомый остался собой
+                state = population.state(world, "en")
+                self.assertEqual((state["choice"], state["active"], state["auto"], state["pinned"]), ("auto", "default", "default", True))
+                population.set_choice(world, "western_alt")
+                self.assertEqual(start("en"), ("western_alt", "Copper", "western_alt"))
+                self.assertFalse(population.state(world, "en")["pinned"])
+                population.set_choice(world, "auto")  # игрок сам вернул «по языку» — выбирается заново
+                self.assertEqual(start("en"), ("western", "Tink", "auto:western"))
+                self.assertEqual(start("ru"), ("western", "Tink", "auto:western"))
+                chars.clear()  # вайп: пешек в базе нет
+                self.assertEqual(start("ru"), ("default", "Kuzya", "auto:default"))
+            self.assertIn(b"L2HubLanguage = ru\r\n", ini.read_bytes())
 
     def test_brain_knows_the_new_body(self):
         with tempfile.TemporaryDirectory() as temporary:

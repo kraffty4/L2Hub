@@ -28,7 +28,7 @@ HEAD = """
 import java.io.*;import java.util.*;import java.util.concurrent.*;import java.util.logging.*;
 class Skill{final int id;Skill(int i){id=i;}}
 enum Phase{HUNT,PARTY,TOWN}
-class Hunter{boolean needBuff;int buffPeak;long buffCheckAt,rebuffAt;Phase phase=Phase.HUNT;}
+class Hunter{long red;boolean needBuff;int buffPeak;long buffCheckAt,rebuffAt;Phase phase=Phase.HUNT;}
 class PhantomTemplate{enum Role{HEALER,BUFFER}}
 class Player{int id=1;double mp=100;boolean sit,move,fight,cast,dead,asked;boolean isDead(){return dead;}boolean isReviveRequested(){return asked;}String getName(){return "Grom";}int getObjectId(){return id;}boolean isSitting(){return sit;}boolean isMoving(){return move;}boolean isInCombat(){return fight;}boolean isCastingNow(){return cast;}}
 class PhantomHunterOutfit{static int armed;static void rearm(Player p){armed++;}}

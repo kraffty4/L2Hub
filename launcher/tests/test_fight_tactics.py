@@ -7,7 +7,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 from l2hub import modes
-from tests.test_class_combat import run
+try:
+    from .test_class_combat import run
+except ImportError:
+    from test_class_combat import run
 
 ROOT = Path(__file__).resolve().parents[2]
 CORE = ROOT / "phantoms/core"
@@ -97,6 +100,7 @@ record Skill(List<AbstractEffect> general, List<AbstractEffect> self)
 
 
 WORLD = r"""
+import java.lang.ref.WeakReference;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -117,12 +121,23 @@ class Check
 	public static void main(String[] args)
 	{
 		retreat();
+		reload();
 		control();
 		tank();
 		healer();
 		area();
 		whole();
 		souls();
+	}
+
+	static void reload()
+	{
+		// Другой объект персонажа с тем же id не должен получить прежнюю цель и чужой порог банки.
+		Player old = mage(0); old.objectId = 8700; old.potion = 50;
+		Monster left = mob(old, 100, 0); old.target = left; assert PhantomMageRetreat.act(old, now);
+		Player back = mage(0); back.objectId = old.objectId;
+		assert !PhantomMageRetreat.act(back, now) && (back.target == null) : "после нового входа выбрал старую цель";
+		assert !PhantomMageRetreat.act(back, now + 1000) && (back.potion == 40) : back.potion;
 	}
 
 	static void retreat()
@@ -385,13 +400,14 @@ class Skill
 record Party(List<Player> members) { List<Player> getMembers() { return members; } }
 class Player extends Creature
 {
+	int objectId = System.identityHashCode(this);
 	boolean mage = true, bow, auto = true, moving, casting, combat, rapier; int moves, potion = 40, cast, reset, souls, flag, karma; double mp = 100; Location dest; Object castAt; WorldObject target; Party party; String role = "MAGE";
 	boolean slow, duel, stadium; int castSpeed = 333; PhantomTemplate template; static final Map<String, PhantomTemplate> names = new HashMap<>(); final Set<Integer> actions = new HashSet<>();
 	String getName() { final String name = "p" + getObjectId(); names.put(name, template); return name; } int getMAtkSpd() { return castSpeed; } double getPAtkSpd() { return 333; } boolean isInDuel() { return duel; } boolean isInOlympiadMode() { return stadium; } Set<Integer> getAutoActions() { return actions; }
 	Player getAutoPlaySettings() { return this; } int getAutoPotionPercent() { return potion; } void setAutoPotionPercent(int percent) { potion = percent; }
 	final Map<Integer, Skill> learned = new LinkedHashMap<>(); final List<Integer> skills = new ArrayList<>(); final Set<Integer> disabled = new HashSet<>();
 	void learn(int id, String type, int range) { learned.put(id, new Skill(id, type, range, 0, 0)); }
-	Player asPlayer() { return this; } boolean isPlayable() { return true; } int getObjectId() { return System.identityHashCode(this); } boolean isMoving() { return moving; } boolean isCastingNow() { return casting; } void abortCast() { casting = false; } boolean isInCombat() { return combat; }
+	Player asPlayer() { return this; } boolean isPlayable() { return true; } int getObjectId() { return objectId; } boolean isMoving() { return moving; } boolean isCastingNow() { return casting; } void abortCast() { casting = false; } boolean isInCombat() { return combat; }
 	boolean isAutoPlaying() { return auto; } double getRunSpeed() { return 130; } WorldObject getTarget() { return target; } void setTarget(WorldObject t) { target = t; } Collection<Skill> getAllSkills() { return learned.values(); } Skill getKnownSkill(int id) { return learned.get(id); }
 	boolean isInParty() { return party != null; } Party getParty() { return party; } int getInstanceId() { return 0; } Player getAutoUseSettings() { return this; } List<Integer> getAutoSkills() { return skills; } void resetSkillOrder() { reset++; }
 	boolean isSkillDisabled(Skill s) { return disabled.contains(s.id); } double getCurrentMp() { return mp; } double getMaxMp() { return 100; } Player getStat() { return this; } int getMpConsume(Skill s) { return 8; } int getMpInitialConsume(Skill s) { return 2; }

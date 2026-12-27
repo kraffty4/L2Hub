@@ -156,7 +156,7 @@ def restore(p: dict, name: str) -> dict:
             else:
                 builder.create_database(p["database"])
                 _log(p, f"базы {p['database']} в MariaDB L2Hub не было: создана пустая, бэкап «перед откатом» не снимался")
-            _import(p, src)
+            _replace(p, src)
         _with_mariadb(run)
     _log(p, f"откат к {name}; прежняя база — {safety}" if safety else f"откат к {name}; прежней базы не было")
     return {"restored": name, "safety": safety}
@@ -201,11 +201,40 @@ def _dump(p: dict, target: Path) -> None:
     if r.returncode != 0:
         tmp.unlink(missing_ok=True)  # недописанный дамп
         raise RuntimeError(f"mariadb-dump: {r.stderr.decode('utf-8', 'replace').strip()}")
-    tmp.replace(target)
+    paths.swap_in(tmp, target)
+
+
+def _replace(p: dict, src: Path) -> None:
+    """Мир из дампа целиком. Дамп заливается рядом и встаёт на место одним RENAME: обрыв не оставит смесь двух миров, а таблицы,
+    которых в дампе нет (касса сделок, караван, отметка недолитой базы), не переживут откат — иначе взнос вернулся бы второй раз."""
+    from . import wipe  # wipe сам импортирует backups
+    db, old = p["database"], wipe._side(p, wipe.OLD)
+    try:
+        wipe._guard_objects(db)
+    except RuntimeError as e:  # процедуры и события RENAME не переносит: такая база — чужая сборка, заливаем по-старому
+        _log(p, f"откат заливкой на месте: {e}")
+        return _import(p, src)
+    if wipe._exists(old) and wipe._tables(old):
+        raise RuntimeError(f"Осталась база {old} от прерванного вайпа: сначала откати вайп, мир не тронут.")
+    new = wipe._create_side(p, wipe.NEW)
+    try:
+        _import({"database": new}, src)
+        if not wipe._tables(new):
+            raise RuntimeError(f"В бэкапе {src.name} нет ни одной таблицы: мир не тронут.")
+        wipe.settle_commands(p, new)
+        wipe._create_side(p, wipe.OLD)
+        try:
+            wipe._swap(db, new, old, set())
+        except Exception:
+            wipe._drop_empty(old)
+            raise
+    finally:
+        wipe._drop_side(new)
+    wipe._drop_side(old)  # прежний мир — в бэкапе before-restore
 
 
 def _import(p: dict, src: Path) -> None:
-    # Дамп без CREATE DATABASE: таблицы из него пересоздаются (DROP TABLE IF EXISTS), таблицы, которых в нём нет, остаются.
+    # Дамп без CREATE DATABASE: таблицы из него пересоздаются (DROP TABLE IF EXISTS), таблицы, которых в нём нет, остаются. Для мира — _replace.
     with src.open("rb") as inp:
         r = subprocess.run([str(paths.MARIA_BIN / "mariadb.exe"), f"--defaults-extra-file={paths.CLIENT_CNF}", "--default-character-set=utf8mb4", p["database"]],
                            stdin=inp, capture_output=True, timeout=600, creationflags=subprocess.CREATE_NO_WINDOW)
@@ -223,7 +252,7 @@ def _zip_dir(src: Path, target: Path) -> None:
         for f in sorted(src.rglob("*")):
             if f.is_file() and f.suffix != ".pid":  # PID-файлы — от прошлого запуска, в бэкапе не нужны
                 z.write(f, f.relative_to(src).as_posix())
-    tmp.replace(target)
+    paths.swap_in(tmp, target)
 
 
 def _restore_dir(p: dict, src: Path) -> None:

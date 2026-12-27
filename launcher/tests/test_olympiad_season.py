@@ -45,6 +45,18 @@ class Check { public static void main(String[] a){
 }}
 """ + body(SEASON.read_text(encoding="utf8")))
 
+    def test_monthly_snapshot_stays_in_transaction(self):
+        """TRUNCATE в MariaDB фиксирует героя даже при откате последующей смены периода."""
+        change = PATCH.with_name("0776-olympiad-month-transaction.patch").read_text(encoding="utf8")
+        statements = re.findall(r'^\+\s*private static final String OLYMPIAD_MONTH_CLEAR = "([^"]+)";$', change, re.M)
+        self.assertEqual(statements, ["DELETE FROM olympiad_nobles_eom"])
+        closing = PATCH.read_text(encoding="utf8")
+        start = closing.index("try (DatabaseFactoryShare share = new DatabaseFactoryShare())")
+        end = closing.index("share.commit();", start)
+        block = closing[start:end]
+        self.assertLess(block.index("computeNewHeroes("), block.index("updateMonthlyData();"))
+        self.assertLess(block.index("updateMonthlyData();"), block.index("saveOlympiadStatus();"))
+
     def test_patch_order(self):
         """Порядок записи в патче: за ним — потерянные герои, очки и сезон после сбоя."""
         added = [line[1:].strip() for line in PATCH.read_text(encoding="utf8").splitlines() if line.startswith("+") and not line.startswith("+++")]
@@ -71,6 +83,8 @@ class QueueTest(unittest.TestCase):
         """Настоящий PhantomOlympiad: записи, команды и выход из пустой очереди."""
         src = source("Olympiad")
         cut = src[src.index("\tsynchronized void control("):src.index("\t/**", src.index("private void leaveStaleQueues("))]
+        leave = src.index("\tboolean leaveQueue(")
+        cut += src[leave:src.index("\n\t}", leave) + 3] + "\n"
         self.assertIn("PhantomHeroDream.dreams(hunter)", cut)
         run_java(self, CONTROL + "class PhantomOlympiad {\n" + CONTROL_HEAD + cut + "}\n" + body(source("OlympiadQueueModel")))
 
@@ -207,7 +221,7 @@ class Check {
 class Player {
     final int id,base;int queue;boolean dream,healer;Player rival;
     Player(int i,int b){id=i;base=b;}
-    int getObjectId(){return id;}String getName(){return "P"+id;}int getLevel(){return 80;}int getBaseClass(){return base;}boolean isNoble(){return true;}void setNoble(boolean b){}int getOlympiadGameId(){return -1;}
+    int getObjectId(){return id;}String getName(){return "P"+id;}int getLevel(){return 80;}int getBaseClass(){return base;}boolean isNoble(){return true;}void setNoble(boolean b){}int getOlympiadGameId(){return -1;}Player getClan(){return null;}
     boolean isInOlympiadMode(){return false;}Player getPlayerClass(){return this;}int level(){return 3;}Object getActiveWeaponInstance(){return this;}
 }
 class World { static final Map<Integer,Player> map=new HashMap<>();static Player getPlayer(int id){return map.get(id);}static Collection<Player> getPlayers(){return map.values();} }
@@ -230,6 +244,7 @@ class PhantomHeroDream {
 class PhantomHeroClaim { static boolean wantsTown(Player p,PhantomTemplate t,long now){return false;} }
 class PhantomEvents { static PhantomEvents getInstance(){return new PhantomEvents();}boolean isBusy(Player p){return false;} }
 class PhantomRaid { static PhantomRaid getInstance(){return new PhantomRaid();}Object raidOf(Player p){return null;} }
+class PhantomSiege { static PhantomSiege getInstance(){return new PhantomSiege();}boolean inBattle(Player p){return false;}static boolean soon(Object clan,long now){return false;} }
 class PhantomTemplate { enum Role{HEALER,OTHER} final Role role;PhantomTemplate(Role r){role=r;}Role getRole(){return role;}double getTemper(){return 1;}boolean isHunter(){return true;} }
 class PhantomData { static PhantomData getInstance(){return new PhantomData();}PhantomTemplate getTemplate(String n){return new PhantomTemplate(World.getPlayer(Integer.parseInt(n.substring(1))).healer?PhantomTemplate.Role.HEALER:PhantomTemplate.Role.OTHER);} }
 class PhantomManager { static PhantomManager getInstance(){return new PhantomManager();}boolean isPhantom(Player p){return true;} }
@@ -337,8 +352,9 @@ class Olympiad {
     int getCompetitionWon(int i){return won.getOrDefault(i,0);}int getCompetitionLost(int i){return lost.getOrDefault(i,0);}int getCompetitionDone(int i){return done;}
 }
 class PhantomHuntersConfig { static boolean HUNTER_HERO_DREAM,HUNTER_OLYMPIAD=true,HUNTER_ENCHANT=true;static int HUNTER_HERO_DREAM_SHARE=100; }
-class GlobalVariablesManager { static final Map<String,Object> vars=new HashMap<>();static GlobalVariablesManager getInstance(){return new GlobalVariablesManager();}Map<String,Object> getSet(){return vars;}void set(String k,Object v){vars.put(k,v);} }
-class PhantomGlobals { static void save(String v){} }
+class GlobalVariablesManager { static final Map<String,Object> vars=new HashMap<>();static GlobalVariablesManager getInstance(){return new GlobalVariablesManager();}Map<String,Object> getSet(){return vars;}void set(String k,Object v){vars.put(k,v);}void remove(String k){vars.remove(k);} }
+class PhantomGlobals { static void save(String... v){} }
+class PhantomDreams { static boolean known=true;static boolean confides(Player h,Player p){return known;}static String joke(){return "шутка";} }
 class ThreadPool { static void execute(Runnable r){r.run();} }
 class Rnd { static int get(int n){return 0;} }
 class PhantomTemplate {}

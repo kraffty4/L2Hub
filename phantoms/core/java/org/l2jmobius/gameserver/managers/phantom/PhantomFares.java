@@ -381,7 +381,13 @@ final class PhantomFares
 		{
 			return false;
 		}
-		riders.stream().filter(rider -> !PhantomPackTown.travels(rider)).forEach(rider -> charge(rider, ticket(rider, to)));
+		for (Player rider : riders)
+		{
+			if (!PhantomPackTown.travels(rider) && !charge(rider, ticket(rider, to)))
+			{
+				late.add(rider);
+			}
+		}
 		if (!late.isEmpty())
 		{
 			PhantomHunterManager.getInstance().leaveBehind(player, late, false);

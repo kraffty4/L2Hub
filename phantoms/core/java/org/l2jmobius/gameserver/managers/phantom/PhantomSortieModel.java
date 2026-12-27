@@ -20,6 +20,10 @@ final class PhantomSortieModel
 	static final long FIGHT_MAX = 3 * 60000L;
 	/** Врага рядом нет столько — бой кончился. */
 	static final long CALM = 30000;
+	/** Обходя место, отходят от него настолько: враг бьёт мобов рядом, а не там же. */
+	static final int SWEEP = 1800;
+	/** На одну точку обхода — не дольше: не дошли, идут к следующей. */
+	static final long LEG = 40000;
 	/** Сколько раз за вылазку можно сменить место. */
 	static final int MOVES = 1;
 	/** Враги сильнее отряда больше чем во столько раз — отходят. */
@@ -77,9 +81,26 @@ final class PhantomSortieModel
 	 * @param enemy о ком
 	 * @param place где: имя спота
 	 * @param at когда, мс
+	 * @param x где именно стоял враг; все нули — неизвестно
 	 */
-	record Report(Purpose purpose, int clan, int enemyClan, long war, String from, String enemy, int enemyLevel, String place, long at)
+	record Report(Purpose purpose, int clan, int enemyClan, long war, String from, String enemy, int enemyLevel, String place, long at, int x, int y, int z)
 	{
+		Report(Purpose purpose, int clan, int enemyClan, long war, String from, String enemy, int enemyLevel, String place, long at)
+		{
+			this(purpose, clan, enemyClan, war, from, enemy, enemyLevel, place, at, 0, 0, 0);
+		}
+	}
+
+	/** Куда идти искать дальше: сперва место, где врага видели, потом четыре стороны вокруг него. {@code null} — обошли. */
+	static int[] sweep(Report report, int turn)
+	{
+		if (((report.x() == 0) && (report.y() == 0)) || (turn > 4))
+		{
+			return null;
+		}
+		final double angle = Math.PI * turn / 2;
+		final int far = turn == 0 ? 0 : SWEEP;
+		return new int[] { report.x() + (int) Math.round(Math.cos(angle) * far), report.y() + (int) Math.round(Math.sin(angle) * far), report.z() };
 	}
 
 	/**

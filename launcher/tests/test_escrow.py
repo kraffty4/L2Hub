@@ -448,6 +448,8 @@ class DatabaseFactoryWait implements AutoCloseable{DatabaseFactoryWait(){}Databa
 
 WORLD = r"""
 enum ItemProcessType{BUY,SELL,FEE,REWARD,TRANSFER}
+class Stock{Item cash;long getAdena(){return cash==null?0:cash.n;}}
+class Clan{final int id;final Stock stock=new Stock();Clan(int id){this.id=id;}int getId(){return id;}String getName(){return "Clan"+id;}int getAllyId(){return 0;}Stock getWarehouse(){return stock;}}
 class Augmentation{int getAugmentationId(){return 1;}void applyBonus(Player p){}}
 class Npc{}
 class Item {
@@ -481,7 +483,7 @@ class Player extends Creature {
     static int serial=1000;
     Player(int id,String name,long purse){
         this.id=id;this.name=name;account=name;ip="10.0.0."+id;World.players.put(id,this);
-        final Map<String,Object> row=new HashMap<>();row.put("charId",(long)id);row.put("createDate","2026-01-0"+id);Db.rows("characters").add(row);
+        final Map<String,Object> row=new HashMap<>();row.put("charId",(long)id);row.put("char_name",name);row.put("account_name",account);row.put("createDate","2026-01-0"+id);Db.rows("characters").add(row);
         if(purse>0){bag.cash=new Item(++serial,57,purse);Db.rows("items").add(new HashMap<>(Map.of("owner_id",(long)id,"object_id",(long)serial,"item_id",57L,"count",purse,"loc","INVENTORY")));}
     }
     private Player(Player old){
@@ -507,7 +509,7 @@ class Player extends Creature {
     void broadcastUserInfo(){}
     int getPkKills(){return pk;}int getPvpFlag(){return flag;}boolean isDead(){return dead;}int getLevel(){return level;}
     String getAccountName(){return account;}String getIPAddress(){return ip;}Party getParty(){return party;}int getClanId(){return clan;}int getAllyId(){return ally;}
-    Collection<Integer> getFriendList(){return friends;}int getInstanceId(){return 0;}boolean isInsideZone(ZoneId z){return zones.contains(z);}final Set<ZoneId> zones=new HashSet<>();
+    Collection<Integer> getFriendList(){return friends;}Clan home;Clan getClan(){return home;}int getInstanceId(){return 0;}boolean isInsideZone(ZoneId z){return zones.contains(z);}final Set<ZoneId> zones=new HashSet<>();
     double calculateDistance2D(Player p){return Math.abs(x-p.x);}int x;boolean isInvisible(){return false;}double getCurrentHp(){return 100;}double getMaxHp(){return 100;}
     void teleToLocation(Location to,boolean r){x=to.x;}void sendMessage(String s){said.add(s);}
     int craft,grade;double mp;Item worn;double getCurrentMp(){return mp;}void setCurrentMp(double v){mp=v;}boolean isInCombat(){return false;}boolean isMageClass(){return false;}boolean isMoving(){return false;}
@@ -520,7 +522,7 @@ class World {
     static Player getPlayer(int id){return players.get(id);}static void addObject(Item i){}
     static <T> List<Player> getVisibleObjectsInRange(Player p,Class<T> c,int range){final List<Player> l=new ArrayList<>();for(Player o:players.values())if(o!=p&&o.calculateDistance2D(p)<=range)l.add(o);return l;}
 }
-class PhantomManager{static PhantomManager getInstance(){return new PhantomManager();}boolean isPhantom(Player p){return p!=null&&p.pawn;}boolean isSecret(Player p){return false;}}
+class PhantomManager{static PhantomManager getInstance(){return new PhantomManager();}static boolean ownerAway(Player p){return p.isInOfflineMode()&&!p.pawn;}boolean isPhantom(Player p){return p!=null&&p.pawn;}boolean isSecret(Player p){return false;}}
 class PhantomSaveTogether{static void items(Player p){p.updateDatabase();}}
 class PhantomTownSchema{static boolean ok=true;static boolean enabled(){return ok;}}
 class PhantomTownStop{static final Set<Player> blocked=new HashSet<>();static boolean needsReload(Player p){return blocked.contains(p);}}
@@ -535,6 +537,9 @@ class PhantomCompat {
     static boolean walletReady(){return PhantomTownSchema.enabled();}
     static int karma(Player p){return p.karma;}static int expertiseLevel(Player p){return p.grade;}
     static boolean wallet(Player player,long delta,PhantomEscrow.Work work){return PhantomTownLedger.wallet(player,delta,work::write);}
+    /** Казна клана: чей-то склад, если тест его завёл. */
+    interface Treasury{boolean move(int clan,long delta,PhantomEscrow.Work work,PhantomEscrow.Proof proof);}static Treasury treasury=(clan,delta,work,proof)->false;static Runnable settle=()->{};static void treasurySettle(){settle.run();}
+    static boolean treasury(int clan,long delta,PhantomEscrow.Work work,PhantomEscrow.Proof proof){return treasury.move(clan,delta,work,proof);}
     static boolean goods(Player player,Item debit,long take,int id,long count,PhantomEscrow.Work work){return PhantomTownLedger.goods(player,debit,take,id,count,work::write);}
     static boolean reduceAdena(Player p,ItemProcessType t,long amount,Object ref,boolean b){
         if(p.purse()<amount)return false;p.bag.cash.n-=amount;if(p.bag.cash.n==0)p.bag.cash=null;return true;
@@ -580,13 +585,16 @@ class PhantomHunterManager {
 class PhantomPk{static boolean barredByCursed(Player a,Player b){return false;}}
 class PhantomFares{static boolean covers(Player p,Location to){return true;}}
 class PhantomRaid{static Location rally(Player p){return new Location(p.x);}}
+class PhantomHunterClans{static boolean isHunterClan(Clan c){return true;}}class PhantomClanFate{static boolean closing(Clan c){return false;}}
+class PhantomClanTemper{enum Cause{BLOOD}static double share(Object style,int base,Cause c){return base;}static Object of(Clan c){return null;}}
+class PhantomPkOutcry{static boolean on;static Trace seen;record Trace(String spot,long at){}static boolean enabled(){return on;}static PhantomPkOutcry getInstance(){return new PhantomPkOutcry();}Trace trace(int id,long now){return seen;}}
 class PhantomHunterOutfit{static long spareAdena(Player p){return p.getAdena();}}
 class PhantomTemplate{float getTemper(){return 1.2f;}boolean isCautious(){return false;}boolean isReckless(){return true;}}
 class PhantomData{static PhantomData getInstance(){return new PhantomData();}PhantomTemplate getTemplate(String n){return new PhantomTemplate();}}
 class PhantomChat{static final List<String> lines=new ArrayList<>();static PhantomChat getInstance(){return new PhantomChat();}void hunterShout(Player p,String s){lines.add(s);}}
 class PhantomNews{static final List<String> news=new ArrayList<>();static void post(String kind,String text,String who,Player at){news.add(text);}}
 class PhantomSpeech{static String format(String s,Object... a){return String.format(s,a);}}
-class PhantomText{static String tr(String s){return s;}}
+class PhantomText{static String tr(String s){return s;}static String spotName(String s){return s;}}
 """
 
 BOUNTY = r"""
@@ -640,6 +648,20 @@ class Check {
         world();pk.cursed=true;murder(ann,pk);murder(pine,pk);assert bounty.wanted(6)==null && Db.count("l2hub_bounty_kill")==0;pk.cursed=false;
         // Ловушка добила — награда хозяину. Моб добил — никому.
         world();funded();kill(new Creature());assert open()==10000;later();kill(new Trap(hero));assert hero.purse()==10000 && open()==0;
+        // Клан убитой добавляет из казны: не больше десятой части, один раз за награду, не на своего и не с выключенным ключом.
+        final PhantomCompat.Treasury none=PhantomCompat.treasury;final Clan wolves=new Clan(77);
+        for(int i=0;i<4;i++){
+            world();final List<Long> took=new ArrayList<>();wolves.stock.cash=new Item(900,57,30000);
+            PhantomCompat.treasury=(clan,delta,work,proof)->{took.add(delta);wolves.stock.cash.n+=delta;return false;};
+            pine.home=wolves;pine.clan=77;PhantomPkOutcry.on=i!=1;if(i==2)pk.clan=77;if(i==3)PhantomHuntersConfig.HUNTER_BOUNTIES=false;
+            murder(pine,pk);bounty.control(System.currentTimeMillis()+61000);ThreadPool.drain();
+            assert took.equals(i==0?List.of(-3000L):List.of()):i+" "+took;
+        }
+        world();pine.home=wolves;pine.clan=77;PhantomPkOutcry.on=true;wolves.stock.cash=new Item(900,57,30000);final int[] stakes={0};
+        PhantomCompat.treasury=(clan,delta,work,proof)->{try(Connection con=DatabaseFactory.getConnection()){con.setAutoCommit(false);work.write(con);con.commit();stakes[0]++;return true;}catch(SQLException e){throw new AssertionError(e);}};
+        for(int i=0;i<2;i++){murder(pine,pk);bounty.control(System.currentTimeMillis()+61000);ThreadPool.drain();}
+        assert stakes[0]==1&&PhantomEscrow.open("bounty").get(0).payers().contains(77)&&PhantomChat.lines.stream().anyMatch(s->s.contains("Clan77")):stakes[0]+" "+PhantomChat.lines;
+        PhantomCompat.treasury=none;PhantomPkOutcry.on=false;
         world();murder(ann,pk);
         // Живой внёс, пешка скинулась сама, награда — поровну пати рядом; дальний и напарник без доли.
         funded();assert ann.purse()==40000;

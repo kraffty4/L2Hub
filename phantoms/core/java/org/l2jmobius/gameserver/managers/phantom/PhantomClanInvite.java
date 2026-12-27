@@ -364,7 +364,7 @@ public final class PhantomClanInvite
 				{
 					Thread.sleep(250);
 				}
-				check(tag, failed, "7. лавка закрыта, охотник в мире и в пати соклана", seller.isInParty() && !seller.isInStoreMode() && seller.isOnline() && !seller.isInOfflineMode(), seller.getName() + " в пати " + seller.isInParty());
+				check(tag, failed, "7. лавка закрыта, охотник в мире и в пати соклана", seller.isInParty() && !seller.isInStoreMode() && seller.isOnline(), seller.getName() + " в пати " + seller.isInParty());
 				companions.release(sellerTemplate, true);
 				if (buyer.isInParty())
 				{

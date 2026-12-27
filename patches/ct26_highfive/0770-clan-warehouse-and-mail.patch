@@ -1,0 +1,185 @@
+diff --git a/java/org/l2jmobius/gameserver/entity/itemcontainer/ClanWarehouse.java b/java/org/l2jmobius/gameserver/entity/itemcontainer/ClanWarehouse.java
+--- a/java/org/l2jmobius/gameserver/entity/itemcontainer/ClanWarehouse.java
++++ b/java/org/l2jmobius/gameserver/entity/itemcontainer/ClanWarehouse.java
+@@ -88,7 +88,7 @@ public class ClanWarehouse extends Warehouse
+ 	@Override
+ 	public Item addItem(ItemProcessType process, int itemId, long count, Player actor, Object reference)
+ 	{
+-		final Item item = super.addItem(process, itemId, count, actor, reference);
++		final Item item = keep(super.addItem(process, itemId, count, actor, reference));
+ 		
+ 		// Notify to scripts
+ 		if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_CLAN_WH_ITEM_ADD, item.getTemplate()))
+@@ -108,7 +108,7 @@ public class ClanWarehouse extends Warehouse
+ 			EventDispatcher.getInstance().notifyEventAsync(new OnPlayerClanWHItemAdd(actor, item, this), item.getTemplate());
+ 		}
+ 		
+-		return super.addItem(process, item, actor, reference);
++		return keep(super.addItem(process, item, actor, reference));
+ 	}
+ 	
+ 	@Override
+@@ -120,7 +120,19 @@ public class ClanWarehouse extends Warehouse
+ 			EventDispatcher.getInstance().notifyEventAsync(new OnPlayerClanWHItemDestroy(actor, item, count, this), item.getTemplate());
+ 		}
+ 		
+-		return super.destroyItem(process, item, count, actor, reference);
++		final Item left = super.destroyItem(process, item, count, actor, reference);
++		return (left != null) && (left.getCount() > 0) ? keep(left) : left;
++	}
++	
++	/** L2Hub: склад клана, в отличие от сумки, никто не сохраняет ни по часам, ни при остановке: возврат ставки, урожай и аренда жили только в памяти. */
++	private static Item keep(Item item)
++	{
++		if (item != null)
++		{
++			item.updateDatabase(true);
++		}
++		
++		return item;
+ 	}
+ 	
+ 	@Override
+diff --git a/java/org/l2jmobius/gameserver/entity/residences/ClanHallAuction.java b/java/org/l2jmobius/gameserver/entity/residences/ClanHallAuction.java
+--- a/java/org/l2jmobius/gameserver/entity/residences/ClanHallAuction.java
++++ b/java/org/l2jmobius/gameserver/entity/residences/ClanHallAuction.java
+@@ -272,8 +272,16 @@ public class ClanHallAuction
+ 		final long requiredAdena = _highestBidderName.equals(bidder.getClan().getLeaderName()) ? bid - _highestBidderMaxBid : bid;
+ 		if ((((_highestBidderId > 0) && (bid > _highestBidderMaxBid)) || ((_highestBidderId == 0) && (bid >= _startingBid))) && takeItem(bidder, requiredAdena))
+ 		{
+-			updateInDB(bidder, bid);
+-			bidder.getClan().setAuctionBiddedAt(_id, true);
++			// L2Hub: база ставку не приняла — деньги назад целиком, и клан не считается торгующимся.
++			if (updateInDB(bidder, bid))
++			{
++				bidder.getClan().setAuctionBiddedAt(_id, true);
++			}
++			else
++			{
++				returnItem(bidder.getClan().getName(), requiredAdena, false);
++			}
++			
+ 			return;
+ 		}
+ 		
+@@ -340,7 +348,7 @@ public class ClanHallAuction
+ 	 * @param bidder
+ 	 * @param bid
+ 	 */
+-	private void updateInDB(Player bidder, long bid)
++	private boolean updateInDB(Player bidder, long bid)
+ 	{
+ 		try (Connection con = DatabaseFactory.getConnection())
+ 		{
+@@ -376,26 +384,55 @@ public class ClanHallAuction
+ 					World.getPlayer(_highestBidderName).sendMessage("You have been out bidded");
+ 				}
+ 			}
++		}
++		catch (Exception e)
++		{
++			LOGGER.log(Level.SEVERE, "Exception: Auction.updateInDB(Player bidder, int bid): " + e.getMessage(), e);
+ 			
+-			final long currentTime = System.currentTimeMillis();
+-			_highestBidderId = bidder.getClanId();
+-			_highestBidderMaxBid = bid;
+-			_highestBidderName = bidder.getClan().getLeaderName();
+-			if (_bidders.get(_highestBidderId) == null)
++			// L2Hub: ответ мог потеряться. Строки точно нет — отказ, деньги назад. Есть или база молчит — ставка сделана: иначе клан лидировал бы бесплатно.
++			if (bidInDb(bidder.getClanId()) == 0)
+ 			{
+-				_bidders.put(_highestBidderId, new Bidder(_highestBidderName, bidder.getClan().getName(), bid, currentTime));
++				return false;
+ 			}
+-			else
++		}
++		
++		final long currentTime = System.currentTimeMillis();
++		_highestBidderId = bidder.getClanId();
++		_highestBidderMaxBid = bid;
++		_highestBidderName = bidder.getClan().getLeaderName();
++		if (_bidders.get(_highestBidderId) == null)
++		{
++			_bidders.put(_highestBidderId, new Bidder(_highestBidderName, bidder.getClan().getName(), bid, currentTime));
++		}
++		else
++		{
++			_bidders.get(_highestBidderId).setBid(bid);
++			_bidders.get(_highestBidderId).setTimeBid(currentTime);
++		}
++		
++		bidder.sendPacket(SystemMessageId.YOUR_BID_HAS_BEEN_SUCCESSFULLY_PLACED);
++		return true;
++	}
++	
++	/** @return ставка клана в базе; 0 — её нет или она прежняя; -1 — база не ответила */
++	private long bidInDb(int clanId)
++	{
++		try (Connection con = DatabaseFactory.getConnection();
++			PreparedStatement ps = con.prepareStatement("SELECT maxBid FROM auction_bid WHERE auctionId=? AND bidderId=?"))
++		{
++			ps.setInt(1, _id);
++			ps.setInt(2, clanId);
++			try (ResultSet rs = ps.executeQuery())
+ 			{
+-				_bidders.get(_highestBidderId).setBid(bid);
+-				_bidders.get(_highestBidderId).setTimeBid(currentTime);
++				final Bidder known = _bidders.get(clanId);
++				final long stored = rs.next() ? rs.getLong(1) : 0;
++				return (known != null) && (known.getBid() == stored) ? 0 : stored;
+ 			}
+-			
+-			bidder.sendPacket(SystemMessageId.YOUR_BID_HAS_BEEN_SUCCESSFULLY_PLACED);
+ 		}
+ 		catch (Exception e)
+ 		{
+-			LOGGER.log(Level.SEVERE, "Exception: Auction.updateInDB(Player bidder, int bid): " + e.getMessage(), e);
++			LOGGER.log(Level.SEVERE, "Exception: Auction.bidInDb(int clanId): " + e.getMessage(), e);
++			return -1;
+ 		}
+ 	}
+ 	
+@@ -503,10 +540,21 @@ public class ClanHallAuction
+ 		catch (Exception e)
+ 		{
+ 			LOGGER.log(Level.SEVERE, "Exception: Auction.cancelBid(String bidder): " + e.getMessage(), e);
++			return; // L2Hub: строка ставки осталась — вернуть деньги значит отдать холл даром
++		}
++		
++		final Bidder left = _bidders.get(bidder);
++		if (left != null)
++		{
++			returnItem(left.getClanName(), left.getBid(), true);
++		}
++		
++		final Clan clan = ClanTable.getInstance().getClan(bidder);
++		if (clan != null)
++		{
++			clan.setAuctionBiddedAt(0, true);
+ 		}
+ 		
+-		returnItem(_bidders.get(bidder).getClanName(), _bidders.get(bidder).getBid(), true);
+-		ClanTable.getInstance().getClanByName(_bidders.get(bidder).getClanName()).setAuctionBiddedAt(0, true);
+ 		_bidders.clear();
+ 		loadBid();
+ 	}
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/MessageDeletionTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/MessageDeletionTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/MessageDeletionTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/MessageDeletionTaskManager.java
+@@ -92,6 +92,16 @@ public class MessageDeletionTaskManager implements Runnable
+ 							{
+ 								message.getAttachments().returnToWh(receiver.getWarehouse());
+ 							}
++							else
++							{
++								// L2Hub: получатель вне игры — вложение ждёт на его складе, а не пропадает вместе с письмом.
++								for (var item : message.getAttachments().getItems())
++								{
++									item.setOwnerId(message.getReceiverId());
++								}
++								
++								message.getAttachments().returnToWh(null);
++							}
+ 						}
+ 						else
+ 						{

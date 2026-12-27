@@ -25,13 +25,31 @@ public class Check{
 static Bond days(int n){final Bond b=new Bond("");for(int i=1;i<=n;i++)b.good(i);return b;}
 public static void main(String[] a){
 // Акты: щелчок на 25-м, раньше — только если друга убили, а никто из живых не вступился; перелом на 40-м.
-assert next(Act.BEGGAR,24,Friend.WITH,false,true)==Act.BEGGAR&&next(Act.BEGGAR,25,Friend.WITH,false,false)==Act.BITTER;
-assert next(Act.BEGGAR,25,Friend.WITH,false,true)==Act.BEGGAR:"сцена с другом ещё впереди";
-assert next(Act.BEGGAR,20,Friend.DEAD,false,false)==Act.BITTER&&next(Act.BEGGAR,20,Friend.DEAD,true,false)==Act.BEGGAR;
-assert next(Act.BEGGAR,20,Friend.SAVED,false,false)==Act.BEGGAR;
-assert next(Act.BITTER,39,Friend.DEAD,false,false)==Act.BITTER&&next(Act.BITTER,40,Friend.WITH,true,false)==Act.REAPER;
-assert next(Act.BEGGAR,85,Friend.WITH,false,false)==Act.BITTER:"через акт не прыгает";
-assert next(Act.NONE,85,Friend.DEAD,false,false)==Act.NONE&&next(Act.REAPER,1,Friend.WITH,false,false)==Act.REAPER;
+assert next(Act.BEGGAR,24,Friend.WITH,false,true,true)==Act.BEGGAR&&next(Act.BEGGAR,25,Friend.WITH,false,false,true)==Act.BITTER;
+assert next(Act.BEGGAR,25,Friend.WITH,false,true,true)==Act.BEGGAR:"сцена с другом ещё впереди";
+assert next(Act.BEGGAR,20,Friend.DEAD,false,false,true)==Act.BITTER&&next(Act.BEGGAR,20,Friend.DEAD,true,false,true)==Act.BEGGAR;
+assert next(Act.BEGGAR,20,Friend.SAVED,false,false,true)==Act.BEGGAR;
+assert next(Act.BITTER,39,Friend.DEAD,false,false,true)==Act.BITTER&&next(Act.BITTER,40,Friend.WITH,true,false,true)==Act.REAPER;
+assert next(Act.BEGGAR,85,Friend.WITH,false,false,true)==Act.BITTER:"через акт не прыгает";
+assert next(Act.BEGGAR,60,Friend.SAVED,false,false,false)==Act.BEGGAR&&next(Act.BITTER,60,Friend.DEAD,false,false,false)==Act.BITTER:"на высоких рейтах уровень убегает, история ждёт";
+assert next(Act.BEGGAR,20,Friend.DEAD,false,false,false)==Act.BITTER:"смерть друга ждать не заставляет";
+// Акт прожит по часам игры и по увиденному, а не по уровню.
+final World slow=new World("a=BEGGAR,p=60");assert !slow.ripe()&&!slow.lastDue();slow.pass(CHILD_TIME-1500);slow.pass(1000);assert !slow.ripe()&&slow.lastDue()==false;slow.pass(500);assert slow.time()==CHILD_TIME&&!slow.ripe():"сцен ещё не видели";
+slow.saw();slow.saw();assert !slow.ripe()&&slow.lastDue();slow.saw();assert slow.ripe()&&slow.seen()==3;
+final World alone=new World("a=BEGGAR,p=60");alone.pass(CHILD_MAX-1000);assert !alone.ripe()&&alone.lastDue();alone.pass(1000);assert alone.ripe():"к воротам так и не пришли";
+assert new World("a=BEGGAR,p=19,ct=99999,cs=9").lastDue()==false;slow.act(Act.BEGGAR);assert slow.ripe();slow.act(Act.BITTER);assert slow.time()==0&&!slow.ripe()&&!slow.omen();slow.pass(BITTER_TIME*3/4);assert slow.omen()&&!slow.ripe();slow.pass(BITTER_TIME/4);assert slow.ripe();
+assert new World(slow.encode()).time()==BITTER_TIME;
+// Доброе дело: раз в день или раз в час игры.
+final Bond hourly=new Bond("");assert hourly.good(7)&&!hourly.good(7);hourly.play(GOOD_GAP-1);assert !hourly.good(7);hourly.play(1);assert hourly.good(7)&&!hourly.good(7)&&hourly.good(8)&&hourly.good()==3;
+// Что расскажет прохожий.
+final World tw=new World("a=BEGGAR,p=5");Bond tb=new Bond("");tb.play(TALE_FIRST-1);assert story(tw,tb)==null;tb.play(1);assert story(tw,tb)==Story.NEWS;tb.tell(Story.NEWS,Act.BEGGAR,true);assert story(tw,tb)==null;tb.play(TALE_GAP);assert story(tw,tb)==Story.AGAIN;
+for(int i=0;i<SCENES;i++)tw.saw();assert story(tw,tb)==null:"кто сам ходит к воротам, тому реже";tb.play(TALE_RARE-TALE_GAP);assert story(tw,tb)==Story.AGAIN;tb.tell(Story.AGAIN,Act.BEGGAR,false);
+tw.pass(LAST_TIME);tw.grew(20);assert story(tw,tb)==null:"друга ещё не выбрали";tw.friend("Tihon");tw.chief("Zloy");assert story(tw,tb)==null;tb.play(TALE_SOON);assert story(tw,tb)==Story.FRIEND;
+tb.tell(Story.FRIEND,Act.BEGGAR,false);tb.play(TALE_SOON);assert story(tw,tb)==Story.FRIEND:"не позвал — расскажет ещё раз";tb.tell(Story.FRIEND,Act.BEGGAR,true);tb.play(TALE_RARE);assert story(tw,tb)==null:"позвал — ждём сцену";tb.recall();assert story(tw,tb)==Story.FRIEND:"сцена не сложилась";tb.tell(Story.FRIEND,Act.BEGGAR,true);tb.play(TALE_RARE);final Bond fresh=new Bond("");final World sour=new World("a=BITTER,p=30");assert story(sour,fresh)==null;fresh.play(TALE_FIRST);assert story(sour,fresh)==Story.SNAP;
+tw.fate(Friend.DEAD);assert story(tw,tb)==Story.AGAIN;tw.act(Act.BITTER);assert story(tw,tb)==Story.SNAP;tb.tell(Story.SNAP,Act.BITTER,false);tb.play(TALE_RARE-1);assert story(tw,tb)==null;tb.play(1);assert story(tw,tb)==Story.TRAIL;tb.tell(Story.TRAIL,Act.BITTER,false);
+tw.grew(38);tw.pass(BITTER_TIME*3/4);tb.play(TALE_SOON);assert story(tw,tb)==Story.OMEN;tb.tell(Story.OMEN,Act.BITTER,false);tb.play(TALE_SOON);assert story(tw,tb)==null;tb=new Bond(tb.encode());tw.act(Act.REAPER);assert story(tw,tb)==Story.RETURN;tb.tell(Story.RETURN,Act.REAPER,false);tb.play(TALE_RARE*9);assert story(tw,tb)==null;
+assert story(new World("a=REAPER"),new Bond("t=99999999"))==null&&story(new World(""),new Bond("t=99999999"))==null;
+assert next(Act.NONE,85,Friend.DEAD,false,false,true)==Act.NONE&&next(Act.REAPER,1,Friend.WITH,false,false,true)==Act.REAPER;
 assert cap(Act.BEGGAR)==19&&cap(Act.BITTER)==39&&cap(Act.REAPER)>85;
 // Мир: назад не идёт, запись переживает перезапуск, чужие ключи следующей версии целы.
 final World w=new World("");assert w.act()==Act.NONE&&w.fate()==Friend.WITH;w.act(Act.BEGGAR);assert w.grew(23)&&!w.grew(23)&&!w.grew(5)&&w.peak()==23;
@@ -112,8 +130,9 @@ DB.clear();PhantomCompat.OUTCAST_STORY=false;assert boot(0)==Act.NONE&&DB.isEmpt
         self.assertLess(start.index("PhantomOutcast.getInstance().start()"), start.index("restore();"))
         hunters = read("PhantomHunterManager")
         # Ни окна, ни таблицы мест: лаунчер о нём не узнаёт, предел охотников его не касается.
-        for signature in ("private void writeStatus(", "List<String> tableNames()", "public boolean isHunting("):
+        for signature in ("private void writeStatus(", "List<String> tableNames()", "boolean hunts("):
             self.assertIn("PhantomOutcast.child(", method(hunters, signature), signature)
+        self.assertIn("return hunts(player) && ", method(hunters, "public boolean isHunting("))
         self.assertIn("new Hunter(template, -1)", hunters)
         self.assertIn("!template.getName().equals(_reaper.getName())", method(read("PhantomData"), "private List<PhantomTemplate> filter("))
         # Пока растёт, взрослый не выходит, а сам он не «жнец» ни для кого.

@@ -148,7 +148,7 @@ final class PhantomWallet
 			case -5 -> PhantomCompat.augmentReport(hunter, en);
 			case -4 -> PhantomCompat.setReport(hunter, en);
 			case -1 -> summary(b, PhantomDreams.saving(hunter), en);
-			case -2 -> goal(hunter, template, b, en);
+			case -2 -> goal(hunter, template, b, en, PhantomDreams.confides(hunter, player));
 			default -> explain(hunter, template, slot, en);
 		};
 		PhantomCompanionManager.whisper(hunter, player, answer);
@@ -166,10 +166,11 @@ final class PhantomWallet
 	/** «На что копишь?» без шёпота — для самопроверки. */
 	static String plan(Player hunter, PhantomTemplate template, boolean en)
 	{
-		return goal(hunter, template, budget(hunter), en);
+		return goal(hunter, template, budget(hunter), en, true);
 	}
 
-	private static String goal(Player hunter, PhantomTemplate template, Budget b, boolean en)
+	/** @param trusted спрашивает знакомый: про мечту — только ему */
+	private static String goal(Player hunter, PhantomTemplate template, Budget b, boolean en, boolean trusted)
 	{
 		if (b.profession() > b.cash())
 		{
@@ -187,19 +188,19 @@ final class PhantomWallet
 			return (en ? "Saving for " : "Коплю на ") + ItemData.getInstance().getTemplate(missing.itemId()).getName()
 				+ (en ? ". Price " : ". Цена ") + missing.price() + (en ? ", still need " : ", не хватает ") + missing.missing();
 		}
-		final String rest = rest(hunter, template, b, en);
+		final String rest = rest(hunter, template, b, en, trusted);
 		return rest.isEmpty() ? (en ? "No paid grade upgrade planned. Ask about a slot, e.g. gloves." : "Покупки на грейд выше пока не намечаются. Спроси про слот, например «перчатки».")
 			: (en ? "Nothing better to buy for now. " : "Шмота лучше пока не купить. ") + rest;
 	}
 
 	/** На что ушли бы деньги, раз шмот уже по уровню; пусто — ни на что. */
-	private static String rest(Player hunter, PhantomTemplate template, Budget b, boolean en)
+	private static String rest(Player hunter, PhantomTemplate template, Budget b, boolean en, boolean trusted)
 	{
 		if (b.clan() > 0)
 		{
 			return (en ? "Holding for the clan level: " : "Держу на уровень клана: ") + b.clan() + ".";
 		}
-		final String dream = PhantomDreams.brief(hunter, template, en);
+		final String dream = trusted ? PhantomDreams.brief(hunter, template, en) : "";
 		if (!dream.isEmpty())
 		{
 			return dream;

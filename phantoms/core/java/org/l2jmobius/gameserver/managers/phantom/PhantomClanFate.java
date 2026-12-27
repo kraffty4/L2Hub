@@ -509,10 +509,16 @@ final class PhantomClanFate
 		return new Side(clan.getMembersCount(), clan.getMaxNrOfMembers(0), PhantomHunterClans.getInstance().appetite(clan), clan.getLevel(), PhantomClanTrialModel.style(clan.getId()), PhantomClanPower.hasLiving(clan), bound(clan), closing(clan) || (clan.getDissolvingExpiryTime() != 0), (leader(clan) != null) && !parted(clan, now), now - since);
 	}
 
-	/** Что не даст распустить клан у мастера: союз, война, замок, холл, запись на осаду. Фортов у пешек не бывает. Ставка на холл сгорела бы вместе с кланом. */
+	/** Что не даст распустить клан у мастера: союз, война, замок, форт, холл, запись на осаду. Ставка на холл сгорела бы вместе с кланом. */
 	private static boolean bound(Clan clan)
 	{
-		if ((clan.getAllyId() != 0) || clan.isAtWar() || (clan.getCastleId() != 0) || (clan.getHideoutId() != 0) || (clan.getAuctionBiddedAt() != 0))
+		return (clan.getAllyId() != 0) || clan.isAtWar() || holds(clan);
+	}
+
+	/** За кланом замок, форт, холл, ставка на холл или запись на осаду. Такой клан не распускаем никаким путём: владение осталось бы за кланом, которого нет, а ставка сгорела бы вместе со складом. */
+	static boolean holds(Clan clan)
+	{
+		if ((clan.getCastleId() != 0) || (clan.getHideoutId() != 0) || (clan.getAuctionBiddedAt() != 0) || PhantomFort.getInstance().holds(clan))
 		{
 			return true;
 		}
@@ -604,6 +610,11 @@ final class PhantomClanFate
 			}
 			case DONE ->
 			{
+				// Взносы казны за голову ещё могут вернуться: теперь — преемнику. База не ответила — слияние подождёт следующего прохода.
+				if ((into != null) && !PhantomEscrow.inherit(merge.from(), into.getId(), into.getName()))
+				{
+					return false;
+				}
 				_closing.remove(merge.from());
 				GlobalVariablesManager.getInstance().remove(FADING_VARIABLE + merge.from());
 				GlobalVariablesManager.getInstance().remove(HEIR_VARIABLE + merge.from());
@@ -620,7 +631,7 @@ final class PhantomClanFate
 	/** Из клана не выходят в бою и из пати с живым, на рейде и на ивенте тоже. */
 	private static boolean mayLeave(Player mate)
 	{
-		return !mate.isDead() && !mate.isInCombat() && !mate.isTeleporting() && !mate.isInStoreMode() && !mate.isInParty() && !PhantomHunterManager.engaged(mate) && !PhantomSiege.getInstance().inBattle(mate);
+		return !mate.isDead() && !mate.isInCombat() && !mate.isTeleporting() && !mate.isInStoreMode() && !mate.isInParty() && !PhantomRed.is(mate) && !PhantomHunterManager.engaged(mate) && !PhantomSiege.getInstance().inBattle(mate);
 	}
 
 	/** Главы встретились: казна и вещи сразу ложатся на склад второго клана. Вещь всегда на одном из двух складов; не влезло — ждёт там, где лежит. */

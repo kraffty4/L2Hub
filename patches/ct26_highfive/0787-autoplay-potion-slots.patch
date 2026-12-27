@@ -1,0 +1,66 @@
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/AutoUseTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/AutoUseTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/AutoUseTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/AutoUseTaskManager.java
+@@ -96,7 +96,7 @@
+ 				{
+ 					ITEMS: for (Integer itemId : player.getAutoUseSettings().getAutoSupplyItems())
+ 					{
+-						if (org.l2jmobius.gameserver.managers.world.X10PlayerTools.managesPotions(player) && org.l2jmobius.gameserver.managers.world.X10PlayerTools.isManagedPotion(itemId)) { continue ITEMS; }
++						if (separatePotions(player) && org.l2jmobius.gameserver.managers.world.X10PlayerTools.isManagedPotion(itemId)) { continue ITEMS; }
+ 						if (player.isTeleporting())
+ 						{
+ 							break ITEMS;
+@@ -151,7 +151,7 @@
+ 					}
+ 				}
+ 				
+-				if (!org.l2jmobius.gameserver.managers.world.X10PlayerTools.managesPotions(player) && AutoPlayConfig.ENABLE_AUTO_POTION && !isInPeaceZone && (player.getCurrentHpPercent() < player.getAutoPlaySettings().getAutoPotionPercent()))
++				if (!separatePotions(player) && AutoPlayConfig.ENABLE_AUTO_POTION && !isInPeaceZone && (player.getCurrentHpPercent() < player.getAutoPlaySettings().getAutoPotionPercent()))
+ 				{
+ 					final int itemId = player.getAutoUseSettings().getAutoPotionItem();
+ 					if (itemId > 0)
+@@ -178,7 +178,7 @@
+ 				}
+ 				
+ 				// L2Hub: второй слот, мана со своим порогом. Кончились банки — слот остаётся: докупил, и снова пьёт.
+-				if (!org.l2jmobius.gameserver.managers.world.X10PlayerTools.managesPotions(player) && AutoPlayConfig.ENABLE_AUTO_POTION && !isInPeaceZone && (player.getCurrentMpPercent() < player.getAutoPlaySettings().getAutoManaPercent()))
++				if (!separatePotions(player) && AutoPlayConfig.ENABLE_AUTO_POTION && !isInPeaceZone && (player.getCurrentMpPercent() < player.getAutoPlaySettings().getAutoManaPercent()))
+ 				{
+ 					final int itemId = player.getAutoUseSettings().getAutoManaItem();
+ 					final Item item = itemId > 0 ? player.getInventory().getItemByItemId(itemId) : null;
+@@ -524,6 +524,12 @@
+ 		return (item.getReuseDelay() <= 0) || (player.getItemRemainingReuseTime(item.getObjectId()) <= 0);
+ 	}
+ 	
++	/** L2Hub: банки живого пьют отдельные автопоты (.apon). Владелец их выключил — снова работают слоты автобоя, иначе не пьёт никто. */
++	public static boolean separatePotions(Player player)
++	{
++		return org.l2jmobius.gameserver.config.custom.AutoPotionsConfig.AUTO_POTIONS_ENABLED && org.l2jmobius.gameserver.managers.world.X10PlayerTools.managesPotions(player);
++	}
++	
+ 	public synchronized void startAutoUseTask(Player player)
+ 	{
+ 		for (Set<Player> pool : POOLS)
+diff --git a/dist/game/data/scripts/handlers/chat/commands/voiced/AutoPlay.java b/dist/game/data/scripts/handlers/chat/commands/voiced/AutoPlay.java
+--- a/dist/game/data/scripts/handlers/chat/commands/voiced/AutoPlay.java
++++ b/dist/game/data/scripts/handlers/chat/commands/voiced/AutoPlay.java
+@@ -196,7 +196,7 @@
+ 	@Override
+ 	public boolean onCommand(String command, Player player, String params)
+ 	{
+-		if ((command.equals("playpotion") || command.equals("playmana")) && org.l2jmobius.gameserver.managers.world.X10PlayerTools.managesPotions(player))
++		if ((command.equals("playpotion") || command.equals("playmana")) && AutoUseTaskManager.separatePotions(player))
+ 		{
+ 			return org.l2jmobius.gameserver.managers.world.X10PlayerTools.potions(player, null);
+ 		}
+@@ -328,8 +328,8 @@
+ 				content = content.replace("%skill_button%", AutoPlayConfig.ENABLE_AUTO_SKILL ? "<br><table width=295><tr><td height=31><center><button action=\"bypass voice .playskills\" value=\"" + tr(player, "Select Skills", "Выбрать умения") + "\" width=200 height=31 back=\"L2UI_CT1.Button_DF_Down\" fore=\"L2UI_CT1.Button_DF\"></center></td></tr></table>" : "");
+ 				content = content.replace("%item_button%", AutoPlayConfig.ENABLE_AUTO_ITEM ? "<br><table width=295><tr><td height=31><center><button action=\"bypass voice .playitems\" value=\"" + tr(player, "Select Supply Items", "Выбрать расходники") + "\" width=200 height=31 back=\"L2UI_CT1.Button_DF_Down\" fore=\"L2UI_CT1.Button_DF\"></center></td></tr></table>" : "");
+ 				content = content.replace("%potion_button%", AutoPlayConfig.ENABLE_AUTO_POTION ? "<br><table width=295><tr><td width=147 height=31><center><button action=\"bypass voice .playpotion\" value=\"" + tr(player, "Healing Potion", "Зелье HP") + "\" width=140 height=31 back=\"L2UI_CT1.Button_DF_Down\" fore=\"L2UI_CT1.Button_DF\"></center></td><td width=148><center><button action=\"bypass voice .playmana\" value=\"" + tr(player, "Mana Potion", "Зелье MP") + "\" width=140 height=31 back=\"L2UI_CT1.Button_DF_Down\" fore=\"L2UI_CT1.Button_DF\"></center></td></tr><tr><td height=31><center><table width=140><tr><td width=55><font color=\"CDB67F\">HP (%percent%)</font></td><td><edit var=\"percentbox\" width=30 height=15></td><td><button value=\"" + tr(player, "Set", "ОК") + "\" action=\"bypass voice .play percent $percentbox\" width=40 height=21 back=\"L2UI_CT1.Button_DF_Down\" fore=\"L2UI_CT1.Button_DF\"></td></tr></table></center></td><td><center><table width=140><tr><td width=55><font color=\"CDB67F\">MP (%manapercent%)</font></td><td><edit var=\"manabox\" width=30 height=15></td><td><button value=\"" + tr(player, "Set", "ОК") + "\" action=\"bypass voice .play manapercent $manabox\" width=40 height=21 back=\"L2UI_CT1.Button_DF_Down\" fore=\"L2UI_CT1.Button_DF\"></td></tr></table></center></td></tr></table>" : "");
+-				content = content.replace("%percent%", String.valueOf(org.l2jmobius.gameserver.managers.world.X10PlayerTools.managesPotions(player) ? org.l2jmobius.gameserver.managers.world.X10PlayerTools.threshold(player, "hp") : player.getAutoPlaySettings().getAutoPotionPercent()));
+-				content = content.replace("%manapercent%", String.valueOf(org.l2jmobius.gameserver.managers.world.X10PlayerTools.managesPotions(player) ? org.l2jmobius.gameserver.managers.world.X10PlayerTools.threshold(player, "mp") : player.getAutoPlaySettings().getAutoManaPercent()));
++				content = content.replace("%percent%", String.valueOf(AutoUseTaskManager.separatePotions(player) ? org.l2jmobius.gameserver.managers.world.X10PlayerTools.threshold(player, "hp") : player.getAutoPlaySettings().getAutoPotionPercent()));
++				content = content.replace("%manapercent%", String.valueOf(AutoUseTaskManager.separatePotions(player) ? org.l2jmobius.gameserver.managers.world.X10PlayerTools.threshold(player, "mp") : player.getAutoPlaySettings().getAutoManaPercent()));
+ 				
+ 				if (player.isAutoPlaying())
+ 				{

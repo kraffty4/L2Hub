@@ -60,6 +60,7 @@ public class PhantomHuntersConfig
 	public static boolean HUNTER_HERALD;
 	public static int HUNTER_HERALD_DAYS;
 	public static boolean HUNTER_NEW_YEAR;
+	public static int HUNTER_NEW_YEAR_CROWD;
 	public static boolean HUNTER_TROUBLE_LOG;
 	public static boolean HUNTER_TRADITIONS;
 	public static int HUNTER_TRADITIONS_MAX;
@@ -162,6 +163,9 @@ public class PhantomHuntersConfig
 	public static boolean HUNTER_FISHING;
 	public static int HUNTER_FISHING_MAX;
 	public static int HUNTER_FISHING_MINUTES;
+	public static volatile boolean HUNTER_MANOR;
+	public static volatile boolean HUNTER_RACES;
+	public static volatile int HUNTER_HOBBIES_MAX;
 	public static boolean HUNTER_CRAFT;
 	public static boolean HUNTER_CRAFT_ORDERS;
 	public static volatile boolean HUNTER_LEATHER_COMMAND;
@@ -242,6 +246,20 @@ public class PhantomHuntersConfig
 	public static int HUNTER_SIEGE_REGISTER_HOURS;
 	public static int HUNTER_SIEGE_GARRISON;
 	public static volatile boolean HUNTER_SIEGE_ASK_LEAVE;
+	/** Доска Alt+B по вкладкам клиента (docs/BOARD.md), только High Five. */
+	public static volatile boolean HUNTER_BOARD_TABS;
+	public static volatile boolean HORDE_ENABLED, HORDE_MILITIA;
+	public static volatile int HORDE_MIN, HORDE_PER_WAVE, HORDE_GAP, HORDE_BOSS_HP, HORDE_BOSS_ATTACK, HORDE_SIEGE_HP;
+	public static volatile int HORDE_REST, HORDE_LEASH, HORDE_GROWTH, HORDE_GUARD_LIMIT;
+	public static volatile String HORDE_TOWNS;
+	public static volatile int HORDE_INTERVAL, HORDE_COUNT, HORDE_PRICE, HORDE_DAYS, HORDE_POINTS, HORDE_WARNING, HORDE_WAVE, HORDE_SIZE;
+	public static volatile boolean HUNTER_PILOT;
+	public static volatile boolean HUNTER_THREADS;
+	public static volatile int HUNTER_THREADS_COUNT, HUNTER_THREADS_DELAY, HUNTER_THREADS_RADIUS;
+	public static volatile boolean HUNTER_WATCH;
+	public static volatile boolean HUNTER_WATCH_GM;
+	public static volatile boolean HUNTER_FORTS;
+	public static volatile boolean HUNTER_FORTS_PLAYER_OWNED;
 	public static boolean HUNTER_SEVEN_SIGNS;
 	public static int HUNTER_SEVEN_SIGNS_LEVEL;
 	public static int HUNTER_SEVEN_SIGNS_STONE_CHANCE;
@@ -484,6 +502,13 @@ public class PhantomHuntersConfig
 	public static boolean HUNTER_BOUNTIES;
 	public static int HUNTER_BOUNTY_DAYS;
 	public static int HUNTER_BOUNTY_SHARE;
+	public static volatile boolean HUNTER_REVENGE = true;
+	public static volatile int HUNTER_PK_SHARE;
+	public static volatile int HUNTER_PK_MAX;
+	public static volatile int HUNTER_PK_GAP_HOURS;
+	public static volatile int HUNTER_PK_VICTIM_LEVEL;
+	public static volatile boolean HUNTER_PK_PLAYERS;
+	public static volatile boolean HUNTER_PK_OUTCRY;
 	public static int HUNTER_CONTEST_RUDE_CHANCE;
 
 	private static volatile Runnable _warMapChange;
@@ -538,6 +563,7 @@ public class PhantomHuntersConfig
 		HUNTER_HERALD = config.getBoolean("HunterHerald", false);
 		HUNTER_HERALD_DAYS = Math.max(7, Math.min(3650, config.getInt("HunterHeraldDays", 365)));
 		HUNTER_NEW_YEAR = config.getBoolean("HunterNewYear", true);
+		HUNTER_NEW_YEAR_CROWD = Math.max(10, Math.min(1000, config.getInt("HunterNewYearCrowd", 200)));
 		HUNTER_TROUBLE_LOG = config.getBoolean("HunterTroubleLog", true);
 		HUNTER_TRADITIONS = config.getBoolean("HunterTraditions", false);
 		HUNTER_TRADITIONS_MAX = Math.max(1, Math.min(20, config.getInt("HunterTraditionsMax", 4)));
@@ -631,6 +657,9 @@ public class PhantomHuntersConfig
 		HUNTER_KAMALOKA_INTERVAL = Math.max(5, config.getInt("HunterKamalokaInterval", 30));
 		HUNTER_KAMALOKA_SIZE = Math.max(2, Math.min(6, config.getInt("HunterKamalokaSize", 4)));
 		HUNTER_FISHING = config.getBoolean("HunterFishing", false);
+		HUNTER_MANOR = config.getBoolean("HunterManor", false);
+		HUNTER_RACES = config.getBoolean("HunterRaces", false);
+		HUNTER_HOBBIES_MAX = Math.clamp(config.getInt("HunterHobbiesMax", 3), 1, 20);
 		HUNTER_FISHING_MAX = Math.max(1, Math.min(20, config.getInt("HunterFishingMax", 3)));
 		HUNTER_FISHING_MINUTES = Math.max(10, Math.min(180, config.getInt("HunterFishingMinutes", 40)));
 		HUNTER_CRAFT = config.getBoolean("HunterCraft", false);
@@ -722,6 +751,37 @@ public class PhantomHuntersConfig
 		HUNTER_SIEGE_REGISTER_HOURS = config.getInt("HunterSiegeRegisterHours", 168);
 		HUNTER_SIEGE_GARRISON = Math.max(0, Math.min(100, config.getInt("HunterSiegeGarrison", 15)));
 		HUNTER_SIEGE_ASK_LEAVE = config.getBoolean("HunterSiegeAskLeave", false);
+		HUNTER_BOARD_TABS = config.getBoolean("HunterBoardTabs", false);
+		HORDE_TOWNS = config.getString("HordeTowns", "dion");
+		HORDE_INTERVAL = Math.clamp(config.getInt("HordeIntervalMinutes", 360), 1, 43200);
+		HORDE_COUNT = Math.clamp(config.getInt("HordeCount", 60), 3, 60);
+		HORDE_MIN = Math.clamp(config.getInt("HordeMin", 24), 3, HORDE_COUNT);
+		HORDE_PER_WAVE = Math.clamp(config.getInt("HordePerWave", 6), 1, 60);
+		HORDE_GAP = Math.clamp(config.getInt("HordeLevelGap", 5), 1, 20);
+		HORDE_BOSS_HP = Math.clamp(config.getInt("HordeWarlordHp", 8), 1, 50);
+		HORDE_BOSS_ATTACK = Math.clamp(config.getInt("HordeWarlordAttack", 2), 1, 10);
+		HORDE_SIEGE_HP = Math.clamp(config.getInt("HordeSiegeHp", 3), 1, 20);
+		HORDE_REST = Math.clamp(config.getInt("HordeRestSeconds", 180), 1, 7200);
+		HORDE_LEASH = Math.clamp(config.getInt("HordeLeash", 2400), 500, 12000);
+		HORDE_GROWTH = Math.clamp(config.getInt("HordeWaveGrowth", 2), 1, 10);
+		HORDE_GUARD_LIMIT = Math.clamp(config.getInt("HordeGuardLimit", 24), 1, 60);
+		HORDE_MILITIA = config.getBoolean("HordeMilitia", false);
+		HORDE_PRICE = Math.max(1, config.getInt("HordeGuardPrice", 10000));
+		HORDE_DAYS = Math.clamp(config.getInt("HordeDays", 0), 0, 365);
+		HORDE_POINTS = Math.clamp(config.getInt("HordeRoadPoints", 12), 3, 30);
+		HORDE_WARNING = Math.clamp(config.getInt("HordeWarningSeconds", 120), 5, 3600);
+		HORDE_WAVE = Math.clamp(config.getInt("HordeWaveSeconds", 90), 10, 1800);
+		HORDE_SIZE = Math.clamp(config.getInt("HordeWaveSize", 5), 1, 20);
+		HORDE_ENABLED = config.getBoolean("HordeEnabled", false);
+		HUNTER_PILOT = config.getBoolean("HunterPilot", false);
+		HUNTER_THREADS_COUNT = Math.clamp(config.getInt("HunterThreadsCount", 6), 1, 12);
+		HUNTER_THREADS_DELAY = Math.clamp(config.getInt("HunterThreadsDelayMs", 2400), 1500, 10000);
+		HUNTER_THREADS_RADIUS = Math.clamp(config.getInt("HunterThreadsRadius", 1200), 150, 1500);
+		HUNTER_THREADS = config.getBoolean("HunterThreads", false);
+		HUNTER_WATCH = config.getBoolean("HunterWatch", false);
+		HUNTER_WATCH_GM = config.getBoolean("HunterWatchGmOnly", true);
+		HUNTER_FORTS = config.getBoolean("HunterForts", false);
+		HUNTER_FORTS_PLAYER_OWNED = config.getBoolean("HunterFortsPlayerOwned", false);
 		HUNTER_SEVEN_SIGNS = config.getBoolean("HunterSevenSigns", true);
 		HUNTER_SEVEN_SIGNS_LEVEL = Math.max(1, config.getInt("HunterSevenSignsLevel", 20));
 		HUNTER_SEVEN_SIGNS_STONE_CHANCE = Math.max(0, Math.min(100, config.getInt("HunterSevenSignsStoneChance", 5)));
@@ -932,6 +992,13 @@ public class PhantomHuntersConfig
 		HUNTER_BOUNTIES = config.getBoolean("HunterBounties", false);
 		HUNTER_BOUNTY_DAYS = Math.max(1, Math.min(30, config.getInt("HunterBountyDays", 3)));
 		HUNTER_BOUNTY_SHARE = Math.max(1, Math.min(50, config.getInt("HunterBountyShare", 10)));
+		HUNTER_REVENGE = config.getBoolean("HunterRevenge", true);
+		HUNTER_PK_SHARE = Math.max(0, Math.min(100, config.getInt("HunterPkShare", 0)));
+		HUNTER_PK_MAX = Math.max(1, Math.min(50, config.getInt("HunterPkMax", 3)));
+		HUNTER_PK_GAP_HOURS = Math.max(1, Math.min(1000, config.getInt("HunterPkGapHours", 12)));
+		HUNTER_PK_VICTIM_LEVEL = Math.max(1, Math.min(85, config.getInt("HunterPkVictimLevel", 20)));
+		HUNTER_PK_PLAYERS = config.getBoolean("HunterPkPlayers", false);
+		HUNTER_PK_OUTCRY = config.getBoolean("HunterPkOutcry", false);
 		HUNTER_CONTEST_RUDE_CHANCE = Math.max(0, Math.min(100, config.getInt("HunterContestRudeChance", 40)));
 	}
 

@@ -1,0 +1,18 @@
+L2Hub: одна пачка в сумке рисовалась дважды. Кристаллы сорванной заточки сервер отправлял «новым предметом» два раза, а отложенное обновление могло прийти после полного списка.
+
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -16781,6 +16781,12 @@ public class Player extends Playable
+ 		
+ 		_itemListTask = ThreadPool.schedule(() ->
+ 		{
++			// L2Hub: отложенное «новый предмет» уходит раньше списка. После него клиент нарисовал бы ту же вещь второй раз.
++			if (!_inventoryUpdate.getItems().isEmpty())
++			{
++				flushInventoryUpdate();
++			}
++			
+ 			sendPacket(new ItemList(1, this));
+ 			sendPacket(new ItemList(2, this));
+ 			sendPacket(new ExQuestItemList(1, this));

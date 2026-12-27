@@ -22,7 +22,9 @@ import org.l2jmobius.gameserver.config.custom.L2HubX10Config;
 import org.l2jmobius.gameserver.data.xml.ItemData;
 import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
+import org.l2jmobius.gameserver.managers.phantom.PhantomBoardRows;
 import org.l2jmobius.gameserver.managers.phantom.PhantomCompat;
+import org.l2jmobius.gameserver.managers.phantom.PhantomEventPay;
 
 /** Личный кошелёк: начисление и уникальная причина записываются одной транзакцией. */
 final class X10Economy
@@ -45,6 +47,8 @@ final class X10Economy
 	static final int LIST_PRESTIGE = 90004005;
 	static final int LIST_AGATHION = 90004006;
 	private static final int[] LISTS = {LIST_GEAR, LIST_SUPPLIES, LIST_STYLE, LIST_ENHANCE, LIST_PRESTIGE, LIST_AGATHION};
+
+	private static final String PENDING = "L2HubX10PendingRewards";
 
 	static boolean start()
 	{
@@ -88,12 +92,19 @@ final class X10Economy
 			final Element row = (Element) rows.item(i);
 			final int id = Integer.parseInt(row.getAttribute("id"));
 			final long adena = Long.parseLong(row.getAttribute("adena"));
-			final long coins = Math.max(1, (adena + L2HubX10Config.COIN_ADENA - 1) / L2HubX10Config.COIN_ADENA);
-			if ((ItemData.getInstance().getTemplate(id) == null) || (adena <= 0) || (reference <= 0) || SHOP.containsKey(id))
+			final int level = Integer.parseInt(row.getAttribute("level"));
+			long coins = Math.max(1, (adena + L2HubX10Config.COIN_ADENA - 1) / L2HubX10Config.COIN_ADENA);
+			final var template = ItemData.getInstance().getTemplate(id);
+			if (L2HubX10Config.COIN_SHOP_FAIR && (template != null) && template.isSellable())
+			{
+				// Одна красная победа над чемпионом давала 25 коинов, а купленное на них сдавалось NPC за 2,5 млн аден (docs/X10_EVENTS.md).
+				coins = X10EventPayRules.fairCoins(coins, template.getReferencePrice() / 2L, X10World.mobAdena(level));
+			}
+			if ((template == null) || (adena <= 0) || (reference <= 0) || SHOP.containsKey(id))
 			{
 				throw new IllegalArgumentException("Invalid X10 shop item " + id);
 			}
-			SHOP.put(id, new Goods(id, row.getAttribute("name"), row.getAttribute("category"), Integer.parseInt(row.getAttribute("level")), coins, 0));
+			SHOP.put(id, new Goods(id, row.getAttribute("name"), row.getAttribute("category"), level, coins, 0));
 		}
 		X10Style.load(Path.of("./data/L2HubX10StyleShop.xml"));
 		final var styles = factory.newDocumentBuilder().parse(Path.of("./data/L2HubX10StyleShop.xml").toFile()).getDocumentElement().getElementsByTagName("item");
@@ -125,6 +136,8 @@ final class X10Economy
 		if (org.l2jmobius.gameserver.managers.phantom.PhantomManager.isPhantomAccount(player)) { return; }
 		synchronized (player)
 		{
+			// Есть незачисленное: сумка богаче кошелька по праву, срезать её нельзя.
+			if (!player.getVariables().getString(PENDING, "").isEmpty()) { return; }
 			final long[] amounts = balance(player);
 			if (amounts == null) { return; }
 			boolean changed = false;
@@ -140,7 +153,12 @@ final class X10Economy
 					changed = true;
 				}
 			}
-			if (changed) { player.sendPacket(new org.l2jmobius.gameserver.network.serverpackets.ItemList(player, false)); }
+			if (changed)
+			{
+				// Сначала отложенное «новый предмет»: придя после списка, оно нарисует ту же вещь второй раз.
+				player.flushInventoryUpdate();
+				player.sendPacket(new org.l2jmobius.gameserver.network.serverpackets.ItemList(player, false));
+			}
 		}
 	}
 
@@ -151,41 +169,10 @@ final class X10Economy
 			con.setAutoCommit(false);
 			try
 			{
-				// Сначала исключительный замок кошелька; INSERT IGNORE оставлял общий замок
-				// и приводил к взаимной блокировке одновременных списаний при UPDATE.
-				try (PreparedStatement st = con.prepareStatement("INSERT INTO l2hub_x10_wallet(char_id) VALUES(?) ON DUPLICATE KEY UPDATE char_id=VALUES(char_id)"))
+				if (!write(con, charId, coins, style, source, debit))
 				{
-					st.setInt(1, charId);
-					st.executeUpdate();
-				}
-				try (PreparedStatement st = con.prepareStatement("INSERT IGNORE INTO l2hub_x10_ledger(char_id,source,coins,style) VALUES(?,?,?,?)"))
-				{
-					st.setInt(1, charId);
-					st.setString(2, source);
-					st.setLong(3, coins);
-					st.setLong(4, style);
-					if (st.executeUpdate() == 0)
-					{
-						con.rollback();
-						return 0;
-					}
-				}
-				final String sql = "UPDATE l2hub_x10_wallet SET coins=coins+?,style=style+? WHERE char_id=?" + (debit ? " AND coins>=? AND style>=?" : "");
-				try (PreparedStatement st = con.prepareStatement(sql))
-				{
-					st.setLong(1, coins);
-					st.setLong(2, style);
-					st.setInt(3, charId);
-					if (debit)
-					{
-						st.setLong(4, -coins);
-						st.setLong(5, -style);
-					}
-					if ((st.executeUpdate() == 0) && debit)
-					{
-						con.rollback();
-						return 0;
-					}
+					con.rollback();
+					return 0;
 				}
 				con.commit();
 				return 1;
@@ -200,6 +187,53 @@ final class X10Economy
 		{
 			LOGGER.log(Level.WARNING, "X10 wallet transaction failed for " + charId, e);
 			return -1;
+		}
+	}
+
+	/** @return строки записаны; {@code false} — эта причина уже была или не хватает. Фиксирует и отменяет вызывающий. */
+	private static boolean write(Connection con, int charId, long coins, long style, String source, boolean debit) throws SQLException
+	{
+		// Сначала исключительный замок кошелька; INSERT IGNORE оставлял общий замок
+		// и приводил к взаимной блокировке одновременных списаний при UPDATE.
+		try (PreparedStatement st = con.prepareStatement("INSERT INTO l2hub_x10_wallet(char_id) VALUES(?) ON DUPLICATE KEY UPDATE char_id=VALUES(char_id)"))
+		{
+			st.setInt(1, charId);
+			st.executeUpdate();
+		}
+		try (PreparedStatement st = con.prepareStatement("INSERT IGNORE INTO l2hub_x10_ledger(char_id,source,coins,style) VALUES(?,?,?,?)"))
+		{
+			st.setInt(1, charId);
+			st.setString(2, source);
+			st.setLong(3, coins);
+			st.setLong(4, style);
+			if (st.executeUpdate() == 0)
+			{
+				return false;
+			}
+		}
+		final String sql = "UPDATE l2hub_x10_wallet SET coins=coins+?,style=style+? WHERE char_id=?" + (debit ? " AND coins>=? AND style>=?" : "");
+		try (PreparedStatement st = con.prepareStatement(sql))
+		{
+			st.setLong(1, coins);
+			st.setLong(2, style);
+			st.setInt(3, charId);
+			if (debit)
+			{
+				st.setLong(4, -coins);
+				st.setLong(5, -style);
+			}
+			return (st.executeUpdate() > 0) || !debit;
+		}
+	}
+
+	/** База не приняла начисление: сумма ждёт в переменных персонажа, раз в десять секунд его повторяет {@code X10FarmEvent.retryReward}. */
+	static void owe(Player player, long coins, long style, String source)
+	{
+		synchronized (player)
+		{
+			final var vars = player.getVariables();
+			vars.set(PENDING, vars.getString(PENDING, "") + source + "," + coins + "," + style + "|");
+			vars.saveNow();
 		}
 	}
 
@@ -235,9 +269,10 @@ final class X10Economy
 		return claims(player.getObjectId(), week, prefix);
 	}
 
+	/** Опыт арены и голодных игр отмечен своей строкой ({@code X10EventPay}, хвост {@code :exp}): это то же событие, а не второе. */
 	static int claims(int charId, String week, String prefix)
 	{
-		try (Connection con = DatabaseFactory.getConnection(); PreparedStatement st = con.prepareStatement("SELECT COUNT(*) FROM l2hub_x10_ledger WHERE char_id=? AND source>=? AND source<?"))
+		try (Connection con = DatabaseFactory.getConnection(); PreparedStatement st = con.prepareStatement("SELECT COUNT(*) FROM l2hub_x10_ledger WHERE char_id=? AND source>=? AND source<? AND source NOT LIKE '%:exp'"))
 		{
 			st.setInt(1, charId);
 			st.setString(2, prefix + week);
@@ -259,6 +294,13 @@ final class X10Economy
 		final long[] wallet = balance(player);
 		return wallet == null ? text("Валюты временно недоступны.", "Currency temporarily unavailable.") : "<table width=480><tr><td width=24><img src=\"icon.etc_coins_gold_i00\" width=24 height=24></td><td>" + text("Коины: ", "Coins: ") + wallet[0]
 			+ "</td><td width=24><img src=\"icon.etc_event_medal_i00\" width=24 height=24></td><td>" + text("Жетоны стиля: ", "Style Tokens: ") + wallet[1] + "</td></tr></table>";
+	}
+
+	/** Кошелёк для доски по вкладкам. */
+	static String wallet(Player player)
+	{
+		final long[] wallet = balance(player);
+		return wallet == null ? PhantomBoardRows.article(text("Валюты временно недоступны.", "Currency temporarily unavailable.")) : PhantomBoardRows.wallet(text("Коины: ", "Coins: ") + wallet[0], text("Жетоны стиля: ", "Style Tokens: ") + wallet[1]);
 	}
 
 	static String help()
@@ -324,19 +366,37 @@ final class X10Economy
 	{
 		final StringBuilder out = new StringBuilder(balances(player)).append("<br>");
 		out.append("<table width=520 cellpadding=0 cellspacing=4>");
+		shelves(out, prefix);
+		out.append("</table><font color=\"AFAFAF\">").append(text("«Открыть» — обычное окно обмена, как в GM-шопе: выбери товар и нажми «Обменять».", "Open shows the regular exchange window, like the GM shop: pick an item and press Exchange.")).append("</font><br><br>");
+		out.append(X10Style.services(player, prefix));
+		return out.toString();
+	}
+
+	private static void shelves(StringBuilder out, String prefix)
+	{
 		shopRow(out, "icon.weapon_dynasty_ancient_sword_i01", text("S-снаряжение", "S-grade gear"), text("Оружие и броня S с 76-го уровня. Цена — коины.", "S-grade weapons and armour from level 76. Paid in Coins."), prefix + " shop open gear");
 		shopRow(out, "icon.etc_scroll_of_enchant_weapon_i05", text("Расходники", "Supplies"), text("Свитки модификации S и руны опыта/SP. Цена — коины.", "S-grade enchant scrolls and XP/SP runes. Paid in Coins."), prefix + " shop open supplies");
 		shopRow(out, "icon.etc_scroll_of_enchant_weapon_i04", text("Улучшения", "Upgrades"), text("Благословенные и кристальные свитки D–S, топовые камни жизни, камни и кристаллы атрибута. Сюда же переехали товары арены.", "Blessed and crystal enchant scrolls D–S, top-grade life stones, attribute stones and crystals. Arena goods live here too."), prefix + " shop open enhance");
 		shopRow(out, "icon.weapon_dynasty_magic_sword_i01", text("Престиж", "Prestige"), text("Икар (S80), Веспер (S84) и эпическая бижутерия. Дорого, на вырост.", "Icarus (S80), Vesper (S84) and epic jewellery. Expensive, for the long run."), prefix + " shop open prestige");
 		shopRow(out, "icon.etc_crystal_ball_gold_i00", text("Агатионы", "Agathions"), text("Спутники-питомцы с небольшими умениями. Носятся в слоте браслета.", "Companion pets with small skills. Worn in the bracelet slot."), prefix + " shop open agathion");
 		shopRow(out, "icon.etc_event_medal_i00", text("Украшения стиля", "Style accessories"), text("Маски и украшения без боевых характеристик. Цена — жетоны стиля.", "Masks and accessories without combat stats. Paid in Style Tokens."), prefix + " shop open style");
-		out.append("</table><font color=\"AFAFAF\">").append(text("«Открыть» — обычное окно обмена, как в GM-шопе: выбери товар и нажми «Обменять».", "Open shows the regular exchange window, like the GM shop: pick an item and press Exchange.")).append("</font><br><br>");
-		out.append(X10Style.services(player, prefix));
-		return out.toString();
+	}
+
+	/** Витрины и услуги для доски по вкладкам. */
+	static String tabbed(Player player, String prefix)
+	{
+		final StringBuilder rows = new StringBuilder(4096);
+		shelves(rows, prefix);
+		return wallet(player) + PhantomBoardRows.card(text("Витрины", "Shelves"), rows.toString()) + PhantomBoardRows.card(text("Услуги стиля", "Style services"), X10Style.tabbed(player, prefix));
 	}
 
 	private static void shopRow(StringBuilder out, String icon, String title, String about, String bypass)
 	{
+		if (PhantomBoardRows.on())
+		{
+			out.append(PhantomBoardRows.good(icon, title, about, text("Открыть", "Open"), bypass));
+			return;
+		}
 		out.append("<tr><td width=36 valign=top><img src=\"").append(icon).append("\" width=32 height=32></td><td width=300 valign=top><font color=\"LEVEL\">").append(title).append("</font><br1><font color=\"AFAFAF\">").append(about)
 			.append("</font></td><td width=170 align=right valign=top>").append(X10Text.button(text("Открыть", "Open"), bypass, 140)).append("</td></tr><tr><td height=6></td></tr>");
 	}
@@ -364,6 +424,31 @@ final class X10Economy
 		}
 		final long coins = goods.coins * amount;
 		final long style = goods.style * amount;
+		// Вещи со сроком касса не создаёт: им нужен штатный таймер.
+		if (PhantomEventPay.ready(player) && (template.getTime() == -1) && (template.getDuration() == -1))
+		{
+			final long[] balance = balance(player);
+			if (balance == null) { return text("Покупка временно недоступна.", "Purchases temporarily unavailable."); }
+			if (balance[1] < style) { return text("Не хватает жетонов стиля.", "Not enough Style Tokens."); }
+			if (balance[0] < coins) { return text("Не хватает коинов.", "Not enough Coins."); }
+			final long portion = template.isStackable() ? amount : 1;
+			long done = 0;
+			while (done < amount)
+			{
+				final String reason = "buy:" + itemId + "x" + portion + ":" + UUID.randomUUID();
+				// Плата и вещь одной фиксацией: обрыв оставляет либо коины, либо покупку.
+				if (!PhantomEventPay.goods(player, itemId, portion, con ->
+				{
+					if (!write(con, player.getObjectId(), -goods.coins * portion, -goods.style * portion, reason, true)) { throw new SQLException("X10 wallet refused " + reason); }
+				}))
+				{
+					break;
+				}
+				done += portion;
+			}
+			syncInventory(player);
+			return done == 0 ? text("Покупка временно недоступна, коины у тебя.", "Purchases temporarily unavailable, your coins are safe.") : text("Покупка в рюкзаке: ", "Added to your inventory: ") + goods.name + (done > 1 ? " ×" + done : "") + (done < amount ? text(". Остальное не купилось, коины за него у тебя.", ". The rest was not bought, its coins are safe.") : "");
+		}
 		final String source = "buy:" + itemId + "x" + amount + ":" + UUID.randomUUID();
 		final int result = change(player.getObjectId(), -coins, -style, source, true);
 		if (result != 1)
@@ -398,8 +483,7 @@ final class X10Economy
 			{
 				return text("Предмет не выдан; выполнен возврат монет. Обнови кошелёк.", "Item delivery failed; coins were refunded. Refresh your wallet.");
 			}
-			player.getVariables().set("L2HubX10PendingRewards", player.getVariables().getString("L2HubX10PendingRewards", "") + "refund:" + source + "," + coins + "," + style + "|");
-			player.getVariables().storeMe();
+			owe(player, coins, style, "refund:" + source);
 			return text("Предмет не выдан. Возврат сохранён и будет повторён автоматически.", "Item delivery failed. The refund is saved and will be retried automatically.");
 		}
 	}

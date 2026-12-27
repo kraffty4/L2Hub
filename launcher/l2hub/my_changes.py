@@ -98,6 +98,8 @@ def items(p: dict) -> list[dict] | None:
         for key, value in configs.ini_values(now).items():
             if key in SERVICE_KEYS or configs.is_secret(key) or (key in before and _same(before[key], value)):
                 continue
+            if key == population.CONFIG_KEY and value.startswith(population.PIN):  # закрепил лаунчер, а не игрок
+                continue
             changed[part, name, key] = {"key": key, "before": before.get(key), "now": value}
 
     places = _places(p)

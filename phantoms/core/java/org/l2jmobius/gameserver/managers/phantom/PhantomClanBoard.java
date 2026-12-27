@@ -111,6 +111,21 @@ public final class PhantomClanBoard
 	{
 	}
 
+	/** Что решил шаг страницы войн. {@code target} — просят подтвердить войну с этим кланом. */
+	record Step(String tab, int page, String message, Clan target, String token)
+	{
+	}
+
+	/** Кто просится в клан. */
+	record Hopeful(int id, String name, int level, String profession, boolean picked)
+	{
+	}
+
+	/** Набор клана глазами смотрящего; {@code roles} — первой та, что выбрана. */
+	record Recruiting(boolean open, int room, int min, int max, List<String> roles, List<Hopeful> hopefuls, int most, String message, boolean leader, boolean recruiter)
+	{
+	}
+
 	private record Applicant(int id, String name, int level, String profession, long created)
 	{
 	}
@@ -180,6 +195,13 @@ public final class PhantomClanBoard
 	 */
 	public String wars(Player player, String[] args)
 	{
+		final Step step = step(player, args);
+		return step.target != null ? confirmation(player.getClan(), step) : warList(player, step.tab, step.page, step.message);
+	}
+
+	/** Разобрать команду страницы и сделать, о чём просят: подтверждение или само объявление. */
+	Step step(Player player, String[] args)
+	{
 		synchronized (PhantomHunterClans.getInstance())
 		{
 			final String action = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "all";
@@ -187,39 +209,35 @@ public final class PhantomClanBoard
 			final int shift = request ? 3 : 1;
 			final String tab = tab(args.length > shift ? args[shift] : "all");
 			final int page = number(args.length > (shift + 1) ? args[shift + 1] : "0");
-			String message = "";
-			if (request)
+			if (!request)
 			{
-				final Clan own = player.getClan();
-				final Clan target = ClanTable.getInstance().getClan(number(args.length > 2 ? args[2] : "0"));
-				final String refusal = refusal(player, own, target);
-				if (refusal != null)
-				{
-					message = refusal;
-				}
-				else if (action.equals("confirm"))
-				{
-					return confirmation(player, own, target, tab, page);
-				}
-				else if (!takeToken(player, own, target, args.length > 5 ? args[5] : ""))
-				{
-					message = tr("Подтверждение устарело. Выбери клан и подтверди войну заново.");
-				}
-				else
-				{
-					PhantomCompat.declareWar(own, target);
-					LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " declares war of " + own.getName() + " on " + target.getName() + " from the board.");
-					message = tr("Объявлена война клану «") + target.getName() + tr("». Взаимной она станет, когда другая сторона ответит.");
-				}
+				return new Step(tab, page, "", null, "");
 			}
-			return warList(player, tab, page, message);
+			final Clan own = player.getClan();
+			final Clan target = ClanTable.getInstance().getClan(number(args.length > 2 ? args[2] : "0"));
+			final String refusal = refusal(player, own, target);
+			if (refusal != null)
+			{
+				return new Step(tab, page, refusal, null, "");
+			}
+			if (action.equals("confirm"))
+			{
+				return new Step(tab, page, "", target, token(player, own, target));
+			}
+			if (!takeToken(player, own, target, args.length > 5 ? args[5] : ""))
+			{
+				return new Step(tab, page, tr("Подтверждение устарело. Выбери клан и подтверди войну заново."), null, "");
+			}
+			PhantomCompat.declareWar(own, target);
+			LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " declares war of " + own.getName() + " on " + target.getName() + " from the board.");
+			return new Step(tab, page, tr("Объявлена война клану «") + target.getName() + tr("». Взаимной она станет, когда другая сторона ответит."), null, "");
 		}
 	}
 
 	/**
 	 * @return почему объявить нельзя или {@code null}
 	 */
-	private static String refusal(Player player, Clan own, Clan target)
+	static String refusal(Player player, Clan own, Clan target)
 	{
 		if (target == null)
 		{
@@ -252,16 +270,22 @@ public final class PhantomClanBoard
 		return PhantomCompat.warDeclaredBy(own, target) ? tr("Война уже объявлена") : null;
 	}
 
-	private String confirmation(Player player, Clan own, Clan target, String tab, int page)
+	private String token(Player player, Clan own, Clan target)
 	{
 		final long now = System.currentTimeMillis();
 		_pending.values().removeIf(pending -> pending.expires() <= now);
 		final String token = UUID.randomUUID().toString();
 		_pending.put(player.getObjectId(), new Pending(own.getId(), target.getId(), now + CONFIRM_TIME, token));
+		return token;
+	}
+
+	private static String confirmation(Clan own, Step step)
+	{
+		final Clan target = step.target;
 		return "<br>" + tr("Объявить войну клану ") + "<font color=\"LEVEL\">" + escape(target.getName()) + "</font>?<br><br>" //
 			+ tr("Уровень: ") + target.getLevel() + tr("; участников: ") + target.getMembersCount() + tr("; в сети: ") + target.getOnlineMembers(0).size() + ".<br>" //
 			+ tr("Твой клан: ") + escape(own.getName()) + ".<br><br>" + tr("Взаимной война станет, когда другая сторона ответит.") + "<br><br>" //
-			+ button(tr("Подтвердить войну"), WARS + " declare " + target.getId() + " " + tab + " " + page + " " + token, 180) + "<br>" + button(tr("Отмена"), WARS + " " + tab + " " + page, 130);
+			+ button(tr("Подтвердить войну"), WARS + " declare " + target.getId() + " " + step.tab + " " + step.page + " " + step.token, 180) + "<br>" + button(tr("Отмена"), WARS + " " + step.tab + " " + step.page, 130);
 	}
 
 	private boolean takeToken(Player player, Clan own, Clan target, String token)
@@ -524,6 +548,34 @@ public final class PhantomClanBoard
 		{
 			return recruitOff();
 		}
+		return act(player, clan, args, PhantomClanBoard::recruitPage);
+	}
+
+	/** Чем показать набор: окном ядра или страницей хроники. */
+	private interface Show<T>
+	{
+		T show(Recruit recruit, Clan clan, String message, boolean leader, boolean recruiter, Set<Integer> picked);
+	}
+
+	/** То же, что {@link #recruit}, без разметки: для доски High Five. @return {@code null} — набор выключен */
+	Recruiting recruiting(Player player, String[] args)
+	{
+		return !enabled() ? null : act(player, player.getClan(), args, (recruit, clan, message, leader, recruiter, picked) ->
+		{
+			final List<String> roles = new ArrayList<>(List.of(recruit.wanted.label()));
+			for (Wanted wanted : Wanted.values())
+			{
+				if (wanted != recruit.wanted)
+				{
+					roles.add(wanted.label());
+				}
+			}
+			return new Recruiting(recruit.open, room(clan), recruit.min, recruit.max, roles, recruit.applicants.values().stream().map(one -> new Hopeful(one.id(), one.name(), one.level(), one.profession(), picked.contains(one.id()))).toList(), PhantomHuntersConfig.HUNTER_CLAN_RECRUIT_MAX, message, leader, recruiter);
+		});
+	}
+
+	private <T> T act(Player player, Clan clan, String[] args, Show<T> page)
+	{
 		synchronized (PhantomHunterClans.getInstance())
 		{
 			final Recruit recruit = _recruits.computeIfAbsent(clan.getId(), Recruit::new);
@@ -543,7 +595,22 @@ public final class PhantomClanBoard
 				message = recruiter ? applications(recruit, clan, player, picked, args, action, now) : tr("Для работы с заявками нужно право приглашать в клан.");
 			}
 			picked.retainAll(recruit.applicants.keySet());
-			return recruitPage(recruit, clan, message, leader, recruiter, picked);
+			return page.show(recruit, clan, message, leader, recruiter, picked);
+		}
+	}
+
+	/** @return сколько заявок ждёт ответа этого человека; -1 — отвечать не ему или набор выключен */
+	int waiting(Player player)
+	{
+		final Clan clan = player.getClan();
+		if ((clan == null) || !enabled() || !player.hasAccess(ClanAccess.INVITE_MEMBER))
+		{
+			return -1;
+		}
+		synchronized (PhantomHunterClans.getInstance())
+		{
+			final Recruit recruit = _recruits.get(clan.getId());
+			return recruit == null ? 0 : recruit.applicants.size();
 		}
 	}
 
@@ -717,7 +784,7 @@ public final class PhantomClanBoard
 		return out.append("</table><br><font color=\"909090\">").append(tr("Заявки подают свободные пешки, пока глава в игре. Заявка действует час; после отказа пешка час не подаёт снова. В клане пешка качается сама.")).append("</font>").toString();
 	}
 
-	private static String levelCombo(String variable, int current)
+	static String levelCombo(String variable, int current)
 	{
 		final StringBuilder list = new StringBuilder(Integer.toString(current));
 		for (int value : new int[]

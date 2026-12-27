@@ -41,6 +41,7 @@ import org.l2jmobius.gameserver.managers.InstanceManager;
 import org.l2jmobius.gameserver.managers.phantom.PhantomCompat;
 import org.l2jmobius.gameserver.managers.phantom.PhantomHunterManager;
 import org.l2jmobius.gameserver.managers.phantom.PhantomManager;
+import org.l2jmobius.gameserver.managers.phantom.PhantomBoardRows;
 import org.l2jmobius.gameserver.managers.phantom.PhantomData;
 import org.l2jmobius.gameserver.managers.phantom.PhantomEvents;
 import org.l2jmobius.gameserver.managers.phantom.PhantomOlympiad;
@@ -83,7 +84,8 @@ final class X10FarmEvent
 	static final List<Room> ROOMS = new ArrayList<>();
 	private static volatile long nextStart;
 	static long started;
-	static long sequence;
+	private static long sequence;
+	private static String eventDay;
 	static volatile boolean running;
 	private static long announced;
 	private static long warnedStart;
@@ -388,6 +390,16 @@ final class X10FarmEvent
 		testStart = false;
 	}
 
+	/** Ближайший старт для доски; {@code null} — расписания нет, ивент выключен или бой уже идёт. */
+	static synchronized X10World.Upcoming upcoming(Player player)
+	{
+		if (running || (nextKind == null) || (nextStart == Long.MAX_VALUE) || !on(nextKind))
+		{
+			return null;
+		}
+		return new X10World.Upcoming(nextKind.name().toLowerCase(java.util.Locale.ROOT), name(nextKind), nextStart, (nextStart - System.currentTimeMillis()) <= registration(), (player != null) && QUEUE.containsKey(player.getObjectId()));
+	}
+
 	static String name(Kind event)
 	{
 		return switch (event)
@@ -398,6 +410,32 @@ final class X10FarmEvent
 			case HUNGER -> text("Голодные игры", "Hunger games");
 			default -> text("Массовая охота", "Monster rush");
 		};
+	}
+
+	/** Включённые ивенты для доски по вкладкам. */
+	static synchronized List<PhantomBoardRows.Event> cards(Player player, String prefix)
+	{
+		final List<PhantomBoardRows.Event> cards = new ArrayList<>();
+		for (Kind event : Kind.values())
+		{
+			if (!on(event))
+			{
+				continue;
+			}
+			final String command = prefix + " " + event.name().toLowerCase(java.util.Locale.ROOT);
+			final boolean open = !running && (nextKind == event) && ((nextStart - System.currentTimeMillis()) <= registration());
+			final boolean joined = QUEUE.containsKey(player.getObjectId()) && (nextKind == event);
+			final List<PhantomBoardRows.Act> acts = new ArrayList<>();
+			if (open || joined)
+			{
+				acts.add(new PhantomBoardRows.Act(joined ? text("Отменить", "Cancel") : text("Записаться", "Sign up"), command + (joined ? " cancel" : " join")));
+			}
+			acts.add(new PhantomBoardRows.Act(text("Подробнее", "Details"), command));
+			final String pays = event == Kind.SURVIVAL ? text("адена и опыт за волны", "adena and experience per wave") : event == Kind.HUNGER ? text("адена и опыт за время и место", "adena and experience for time and place") : event == Kind.DEFENCE ? text("коинов за волну: от ", "coins per wave: from ") + L2HubX10Config.DEFENCE_WAVE_COINS : text("коинов: ", "coins: ") + options(event).coins();
+			final String state = joined ? text("Ты записан, перенесёт само при старте", "You are in, the start takes you there") : open ? text("Запись открыта", "Sign-up is open") : running && (kind == event) ? text("Сейчас идёт бой", "Fight in progress") : text("Запись откроется за ", "Sign-up opens ") + L2HubX10Config.REGISTRATION + text(" мин до старта", " min before the start");
+			cards.add(new PhantomBoardRows.Event(name(event), text("Старт ", "Starts ") + startTime(event) + ", " + options(event).minutes() + text(" мин, ", " min, ") + pays, state, open || joined, acts));
+		}
+		return cards;
 	}
 
 	static synchronized String html(Player player, String prefix)
@@ -668,7 +706,7 @@ final class X10FarmEvent
 			}
 		}
 		humans.addAll(companions);
-		sequence = GlobalVariablesManager.getInstance().getLong("L2HubX10EventSequence", 0) + 1;
+		beginSequence(GlobalVariablesManager.getInstance().getLong("L2HubX10EventSequence", 0) + 1);
 		GlobalVariablesManager.getInstance().set("L2HubX10EventSequence", sequence);
 		GlobalVariablesManager.getInstance().storeMe();
 		started = System.currentTimeMillis();
@@ -1203,8 +1241,7 @@ final class X10FarmEvent
 	private static void creditFarm(Player player, long coins, String source)
 	{
 		if (coins <= 0 || PhantomManager.getInstance().isPhantom(player)) { return; }
-		player.getVariables().set("L2HubX10PendingRewards", player.getVariables().getString("L2HubX10PendingRewards", "") + source + "," + coins + ",0|");
-		player.getVariables().storeMe();
+		X10Economy.owe(player, coins, 0, source);
 		try { retryReward(player); }
 		catch (RuntimeException e) { LOGGER.log(Level.WARNING, "X10 farm credit deferred: " + player.getObjectId(), e); }
 	}
@@ -1762,11 +1799,18 @@ final class X10FarmEvent
 
 	private static void retryReward(Player player)
 	{
-		final String pending = player.getVariables().getString("L2HubX10PendingRewards", "");
-		if (pending.isEmpty())
+		if (!player.getVariables().getString("L2HubX10PendingRewards", "").isEmpty())
 		{
-			return;
+			synchronized (player) // новое отложенное (X10Economy.owe) не должно пропасть под перезаписью списка
+			{
+				retryAll(player);
+			}
 		}
+	}
+
+	private static void retryAll(Player player)
+	{
+		final String pending = player.getVariables().getString("L2HubX10PendingRewards", "");
 		final StringBuilder remaining = new StringBuilder();
 		for (String entry : pending.split("\\|"))
 		{
@@ -1779,6 +1823,19 @@ final class X10FarmEvent
 		player.getVariables().set("L2HubX10PendingRewards", remaining.toString());
 		player.getVariables().storeMe();
 		X10Contracts.refreshDailyCount(player);
+	}
+
+	/** Единый ключ награды для всех выплат этого события, даже если между ними начались новые игровые сутки. */
+	static void beginSequence(long number)
+	{
+		sequence = number;
+		eventDay = X10Contracts.today();
+	}
+
+	/** Дата в начале нужна недельному поручению. У охоты и зачистки сохраняем прежний ключ без вида события. */
+	static String source(String event)
+	{
+		return "event:" + eventDay + ":" + (event.isEmpty() ? "" : event + ":") + sequence;
 	}
 
 	static void finishDefenceRoom(Room room, boolean rewards, boolean completed)
@@ -1808,10 +1865,8 @@ final class X10FarmEvent
 				final int style = rewards && completed && !member.eliminated && !player.isDead() && member.completedWaves > 0 ? options(Kind.DEFENCE).style() : 0;
 				if (rewards && !PhantomManager.getInstance().isPhantom(player) && (coins > 0 || style > 0))
 				{
-					final String source = "event:defence:" + sequence;
-					final String pending = player.getVariables().getString("L2HubX10PendingRewards", "");
-					player.getVariables().set("L2HubX10PendingRewards", pending + source + "," + coins + "," + style + "|");
-					player.getVariables().storeMe();
+					final String source = source("defence");
+					X10Economy.owe(player, coins, style, source);
 					try { retryReward(player); }
 					catch (RuntimeException e) { LOGGER.log(Level.WARNING, "X10 defence credit deferred: " + player.getObjectId(), e); }
 				}
@@ -1876,7 +1931,6 @@ final class X10FarmEvent
 		MEMBERS.clear();
 		MOBS.clear();
 		HEALTH.clear();
-		final String day = X10TaskState.day(java.time.LocalDateTime.now(), org.l2jmobius.gameserver.config.custom.L2HubWorldConfig.WORLD_DAILY_RESET_HOUR, org.l2jmobius.gameserver.config.custom.L2HubWorldConfig.WORLD_DAILY_RESET_MINUTE);
 		for (Member member : members)
 		{
 			// Завершение может попасть между входом игрока и очередным tick:
@@ -1897,10 +1951,8 @@ final class X10FarmEvent
 				{
 					final long coins = kind == Kind.FARM ? farmRewards.get(player.getObjectId()) : kind == Kind.HUNT ? X10EventRules.huntCoins(options(kind).coins(), elapsed, duration, member == member.room.quarry ? member.room.slain.coins(L2HubX10Config.HUNT_KILL_BONUS, L2HubX10Config.HUNT_BONUS_CAP) : member.room.winningSquad.contains(player.getObjectId()) ? L2HubX10Config.HUNT_GROUP_BONUS : 0) : options(kind).coins();
 					final int style = elapsed >= duration && member.score.eligible(elapsed, L2HubX10Config.ACTIVITY) ? options(kind).style() : 0;
-					final String source = "event:" + day + ":" + sequence;
-					final String pending = player.getVariables().getString("L2HubX10PendingRewards", "");
-					player.getVariables().set("L2HubX10PendingRewards", pending + source + "," + coins + "," + style + "|");
-					player.getVariables().storeMe();
+					final String source = source("");
+					X10Economy.owe(player, coins, style, source);
 					try { retryReward(player); }
 					catch (RuntimeException e) { LOGGER.log(Level.WARNING, "X10 final credit deferred: " + player.getObjectId(), e); }
 					if (kind == Kind.FARM) { player.getVariables().set("L2HubX10FarmResult", farmScore(member, started + elapsed) + text(". Награда: ", ". Reward: ") + coins); player.getVariables().storeMe(); }

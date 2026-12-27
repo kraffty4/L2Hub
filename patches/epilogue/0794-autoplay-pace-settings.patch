@@ -1,0 +1,59 @@
+L2Hub: такт автобоя — две настройки: AutoPlayDelay у живого игрока и AutoPlayPhantomDelay у пешек. Умолчания прежние, 350 и 700 мс.
+
+diff --git a/java/org/l2jmobius/gameserver/config/custom/AutoPlayConfig.java b/java/org/l2jmobius/gameserver/config/custom/AutoPlayConfig.java
+--- a/java/org/l2jmobius/gameserver/config/custom/AutoPlayConfig.java
++++ b/java/org/l2jmobius/gameserver/config/custom/AutoPlayConfig.java
+@@ -41,6 +41,8 @@
+ 	public static boolean ENABLE_AUTO_ITEM;
+ 	public static boolean RESUME_AUTO_PLAY;
+ 	public static boolean ENABLE_AUTO_ASSIST;
++	public static int AUTO_PLAY_DELAY;
++	public static int AUTO_PLAY_PHANTOM_DELAY;
+ 	public static int AUTO_PLAY_SHORT_RANGE;
+ 	public static int AUTO_PLAY_LONG_RANGE;
+ 	public static int AUTO_PLAY_STUCK_TARGET_SECONDS;
+@@ -59,6 +61,8 @@
+ 		ENABLE_AUTO_ITEM = config.getBoolean("EnableAutoItem", true);
+ 		RESUME_AUTO_PLAY = config.getBoolean("ResumeAutoPlay", false);
+ 		ENABLE_AUTO_ASSIST = config.getBoolean("AssistLeader", false);
++		AUTO_PLAY_DELAY = Math.clamp(config.getInt("AutoPlayDelay", 350), 50, 5000);
++		AUTO_PLAY_PHANTOM_DELAY = Math.clamp(config.getInt("AutoPlayPhantomDelay", 700), 100, 5000);
+ 		AUTO_PLAY_SHORT_RANGE = config.getInt("ShortRange", 600);
+ 		AUTO_PLAY_LONG_RANGE = config.getInt("LongRange", 1400);
+ 		AUTO_PLAY_STUCK_TARGET_SECONDS = Math.clamp(config.getInt("AutoPlayStuckTargetSeconds", 20), 0, 3600);
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
+@@ -59,9 +59,9 @@
+ 	/** L2Hub: моба выше или ниже этого не обходит: он на другом ярусе, а не за деревом. */
+ 	private static final int DETOUR_MAX_DZ = 400;
+ 	private static final int POOL_SIZE = 200;
+-	private static final int TASK_DELAY = 700;
++	private static final int TASK_DELAY = AutoPlayConfig.AUTO_PLAY_PHANTOM_DELAY;
+ 	/** L2Hub: такт автобоя живого игрока: на прежних 700 мс он ждал следующего моба до 0,7 с. Пешкам хватает TASK_DELAY, их больше тысячи. */
+-	private static final int LIVE_DELAY = 350;
++	private static final int LIVE_DELAY = AutoPlayConfig.AUTO_PLAY_DELAY;
+ 	/** L2Hub: очереди живых игроков, у пешек — POOLS. */
+ 	private static final Set<Set<Player>> LIVE_POOLS = ConcurrentHashMap.newKeySet();
+ 	private static final Integer AUTO_ATTACK_ACTION = 2;
+diff --git a/dist/game/config/Custom/AutoPlay.ini b/dist/game/config/Custom/AutoPlay.ini
+--- a/dist/game/config/Custom/AutoPlay.ini
++++ b/dist/game/config/Custom/AutoPlay.ini
+@@ -23,6 +23,17 @@
+ # When in party, target what the leader is targeting.
+ # Retail: False
+ AssistLeader = False
++
++# Пауза между проверками автобоя у живого игрока, мс: как часто он ищет следующего моба и поднимает добычу.
++# Меньше — меньше стоит между мобами; сами удары быстрее не становятся, автоумения идут своим тактом (300 мс).
++# От 50 до 5000. Действует после перезапуска сервера.
++# Default: 350
++AutoPlayDelay = 350
++
++# Пауза между проверками автобоя у пешек (охотников и напарников), мс. Пешек бывает больше тысячи: чем меньше пауза, тем больше работы процессору.
++# От 100 до 5000. Действует после перезапуска сервера.
++# Default: 700
++AutoPlayPhantomDelay = 700
+ 
+ # Range Targeting.
+ # Default: ShortRange 600

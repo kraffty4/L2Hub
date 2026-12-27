@@ -401,7 +401,11 @@ class PhantomCraftChainCommand{static int registered;static void register(){regi
 class PhantomCraft{static boolean isCrafter(Player p){return p.craft>0;}static int createItemLevel(Player p){return p.craft;}}
 class PhantomReputeModel{enum Kind{CRAFT}enum Outcome{DONE,LATE,FAILED}}
 class PhantomRepute{static final List<String> said=new ArrayList<>();static String favourite="";
-    static void report(PhantomReputeModel.Kind k,Player w,Player c,PhantomReputeModel.Outcome o,long paid,long usual){said.add(w.name+">"+c.name+" "+o);}
+    static boolean enabled(){return true;}
+    static boolean ordered(int id,String name,String account,String customer,String buyer,PhantomReputeModel.Outcome o,long paid,long usual){
+        if(account==null||buyer==null)return false;
+        assert account.equals(name)&&buyer.equals(customer);
+        said.add(name+">"+customer+" "+o);return true;}
     static List<Player> choose(Player c,Collection<Player> l,PhantomReputeModel.Kind k){final List<Player> all=new ArrayList<>(l);all.sort(Comparator.comparing((Player p)->!p.name.equals(favourite)).thenComparing(p->p.id));return all;}}
 class BodyPart{static int getPaperdollIndex(int part){return part;}}
 class FakePlayerBrain{static StringBuilder field(StringBuilder sb,String k,String v){return sb.append('"').append(k).append("\":\"").append(v).append('"');}}
@@ -497,6 +501,20 @@ class Check {
         world();ask(liv,"order",546,total);bob.put(STEEL,10);bob.put(GEM,5);dan.zones.clear();eve.zones.clear();visit(bob);
         later(HOUR);assert order().maker()==4;later(HOUR+60000);assert order().maker()==5&&PhantomRepute.said.equals(List.of("Dan>Liv FAILED")):order().maker();
         eve.zones.add(ZoneId.PEACE);later(60000);assert order()==null&&liv.has(5290)==1&&eve.purse()==110;
+        // Покупатель вышел. Готовность и оплата учтены до выдачи, повторный проход не даёт второго голоса.
+        world();ask(liv,"order",546,total);World.players.remove(6);bob.put(STEEL,10);bob.put(GEM,5);visit(bob);later(60000);
+        assert order()==null&&Db.sum("l2hub_craft_due","rest")==1&&PhantomRepute.said.equals(List.of("Dan>Liv DONE")):PhantomRepute.said;
+        liv=liv.reload();later(60000);assert liv.has(5290)==1&&PhantomRepute.said.size()==1;
+        // Мастера выгрузили. После замены срыв принадлежит прежнему, успех — следующему.
+        world();ask(liv,"order",546,total);World.players.remove(4);bob.put(STEEL,10);bob.put(GEM,5);visit(bob);later(2*HOUR+60000);
+        assert order().maker()==5&&PhantomRepute.said.equals(List.of("Dan>Liv FAILED"));
+        later(60000);assert order()==null&&PhantomRepute.said.equals(List.of("Dan>Liv FAILED","Eve>Liv DONE"));
+        // Некого поставить на замену. Второго штрафа за сам возврат нет.
+        world();ask(liv,"order",546,total);World.players.remove(4);World.players.remove(5);bob.put(STEEL,10);bob.put(GEM,5);visit(bob);later(2*HOUR+60000);
+        assert order().maker()==0;later(13*HOUR);assert order()==null&&PhantomRepute.said.equals(List.of("Dan>Liv FAILED"));
+        // Заказчик удалён. Новый герой с тем же номером и именем не участвует даже заочно.
+        world();ask(liv,"order",546,total);World.players.remove(6);Db.set("characters","charId",6,"createDate","2026-02-02");
+        bob.put(STEEL,10);bob.put(GEM,5);visit(bob);assert order()==null&&PhantomRepute.said.isEmpty();
         // Имя решает, к кому идти.
         world();PhantomRepute.favourite="Eve";ask(liv,"order",546,total);assert order().maker()==5;
 
@@ -648,7 +666,7 @@ class ItemData{static ItemData getInstance(){return new ItemData();}ItemTemplate
 class Item{int getObjectId(){return 0;}}
 class TradeItem{final int id;final long n,price;TradeItem(int id,long n,long price){this.id=id;this.n=n;this.price=price;}ItemTemplate getItem(){return new ItemTemplate(id);}long getCount(){return n;}int getObjectId(){return 0;}}
 class TradeList{final List<TradeItem> items=new ArrayList<>();List<TradeItem> getItems(){return items;}int getItemCount(){return items.size();}void clear(){items.clear();}void setTitle(String s){}}
-class Bag{int getSize(){return 0;}int getNonQuestSize(){return 0;}}
+class Bag{int getSize(){return 0;}int getNonQuestSize(){return 0;}Item getItemByObjectId(int id){return null;}}
 class Player{
     final int id;final TradeList shop=new TradeList();PrivateStoreType store=PrivateStoreType.NONE;Player(int id){this.id=id;}int getObjectId(){return id;}String getName(){return "P"+id;}long getAdena(){return 100000;}
     TradeList getBuyList(){return shop;}TradeList getSellList(){return shop;}PrivateStoreType getPrivateStoreType(){return store;}void setPrivateStoreType(PrivateStoreType t){store=t;}void broadcastUserInfo(){}void broadcastPacket(Object o){}

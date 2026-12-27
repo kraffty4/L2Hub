@@ -131,6 +131,8 @@ async function select(id) {
     if (!ok) return;
     edits = {};
   }
+  // Страница настроек ещё от прежнего мира, а писать стала бы уже в новый: закрыта, пока не нарисуется своя (settingsDrawn).
+  if (id !== selected) $('viewSettings').inert = true;
   selected = id;
   store('selected', id);
   closeMenu();
@@ -195,6 +197,7 @@ $('panelBtn').onclick = () => openPanel();
 
 function renderPlay() {
   const c = byId(selected);
+  if (!c) return;
   $('panelBtn').hidden = !(c?.installed && window.worldEntry?.(c.id));
   // Хроники нет, а база работает — пункт меню гасит базу (Api.stop_db). Текст меняем только при смене: его переводит i18n.js.
   const dbOnly = String(!last.running && !!last.dbAlone);
@@ -237,6 +240,7 @@ function tile(name, s, lines) {
 
 function renderHealth() {
   const c = byId(selected);
+  if (!c) return renderDock();
   const job = last.job && last.job.chronicle === selected ? last.job : null;
   $('bar').style.width = job && !job.done ? Math.round(job.progress * 100) + '%' : '0';
   $('dbNote').hidden = true;
@@ -408,8 +412,8 @@ async function call(promise) {
 }
 
 $('play').onclick = () => {
-  if (busy()) return;
   const c = byId(selected);
+  if (busy() || !c) return;
   if (!c.installed) {
     return installFlow(c);
   }
@@ -1507,9 +1511,16 @@ async function askRemove(r) {
 }
 
 async function afterRemove(id) {
+  const base = byId(id)?.base;
   catalog = await api.catalog();
   delete profiles[id];
-  if (selected === id) { renderList(); renderMain(); }
+  if (selected !== id) return;
+  if (!byId(id)) { // свой мир и вариант есть в каталоге только через профиль: строки больше нет, стоять не на чем
+    edits = {};
+    return select(byId(base) ? base : 'ct26_highfive');
+  }
+  renderList();
+  renderMain();
 }
 
 // Вайп мира Mobius (wipe.py, docs/WIPE.md): сначала холостой прогон, в окне подтверждения — что уйдёт и что останется.
@@ -1536,13 +1547,15 @@ async function renderWipe() {
 }
 
 async function askWipe() {
-  const name = nameOf(selected);
+  const id = selected; // пока идёт предпросмотр, в списке можно щёлкнуть другой мир
+  const name = nameOf(id);
   const b = $('wipeWorld');
   b.disabled = true;
   b.textContent = 'Считаю…';
-  const pre = await api.wipe_preview(selected);
+  const pre = await api.wipe_preview(id);
   b.disabled = false;
   b.textContent = 'Вайпнуть мир…';
+  if (id !== selected) return;
   if (!pre.ok) return toast(pre.error, true);
   if (pre.blocker) return toast(pre.blocker, true);
   if (pre.leftover) return toast('Остался прерванный вайп: сначала откати его.', true);
@@ -1554,7 +1567,7 @@ async function askWipe() {
       <label style="display:block;margin:10px 0"><input type="checkbox" id="wipeSure"> Понимаю, что мир начнётся с нуля</label>` });
   if (!ok) return;
   if (!$('wipeSure').checked) return toast('Вайп отменён: галочка не поставлена.', true);
-  await call(api.wipe_world(selected, selected));
+  await call(api.wipe_world(id, id));
 }
 
 async function askWipeUndo(m) {
@@ -1593,7 +1606,9 @@ function englishHints(files, hints) {
 }
 
 async function loadSchema() {
-  const schema = await api.settings_schema(selected);
+  const id = selected;
+  const schema = await api.settings_schema(id);
+  if (id !== selected) return;
   FILES = [...schema.game.map((f) => ({ ...f, part: 'game' })), ...schema.login.map((f) => ({ ...f, part: 'login' }))];
   if (window.L2I18N?.lang === 'en') englishHints(FILES, window.L2_KEYS_EN || {});
   KEYS = {};
@@ -1601,6 +1616,7 @@ async function loadSchema() {
     const id = `${f.part}/${f.file}/${k.key}`;
     KEYS[id] = { ...k, id, file: f.file, part: f.part, section: s.title, group: f.group };
   }
+  schemaFor = id;
   // Файл рейтов у сборок называется по-разному (Rates.ini, rates.properties): нет выбранного — открываем рейты или первый.
   if (!FILES.some((f) => `${f.part}/${f.file}` === curFile)) {
     const f = FILES.find((x) => x.part === 'game' && /^rates\./i.test(x.file)) || FILES[0];
@@ -1611,6 +1627,10 @@ async function loadSchema() {
   renderBasic(); renderFiles(); renderKeys(); renderNet(); updatePending();
   if (typeof gmShopRefresh === 'function') gmShopRefresh();
 }
+
+let schemaFor = null; // чьи ключи в KEYS
+// Страница настроек нарисована (settings.js): её мир — выбранный, и ключи уже его — можно щёлкать.
+window.settingsDrawn = (id) => { if (id === selected && id === schemaFor) $('viewSettings').inert = false; };
 
 function setVal(k, v) {
   if (String(v) === String(k.value)) delete edits[k.id]; else edits[k.id] = String(v);
@@ -1946,13 +1966,24 @@ document.querySelectorAll('.rz').forEach((el) => (el.onpointerdown = (e) => {
 // Крестик: что делать — из настроек L2Hub (closeRunning / closeIdle); «ask» — окно с выбором.
 // База без хроники («Только база», упавшая установка) — тоже «работает»: молча выйти значило бы бросить MariaDB.
 $('wClose').onclick = async () => {
+  if (await unfinishedStays()) return;
   const running = (await api.running()) || (await api.db_alone());
   if (!running) return appSet.closeIdle === 'tray' ? closeAs('tray') : closeAs('exit');
   if (appSet.closeRunning === 'ask') return askClose();
   closeAs(appSet.closeRunning);
 };
+// Сборка, база, вайп, откат, установка: закрытое окно оборвало бы их посередине. Вернёт true — окно остаётся.
+async function unfinishedStays() {
+  const step = await api.unfinished();
+  if (!step) return false;
+  const yes = await askModal({ title: 'Работа ещё идёт', ok: 'Всё равно закрыть', no: 'Подождать',
+    body: `<p>${esc(step)}</p><p>Закроешь сейчас — она оборвётся посередине, и сервер может не запуститься, пока не повторишь. Лучше подождать.</p>` });
+  if (yes) api.close();
+  return true;
+}
 // Окно выбора — и из трея («Выйти»), где спрашиваем всегда, что бы ни стояло в настройках.
 async function askClose() {
+  if (await unfinishedStays()) return;
   const running = await api.running();
   const alone = running ? null : await api.db_alone();
   if (!running && !alone) return closeAs('exit');
@@ -1975,7 +2006,7 @@ async function closeAs(kind) {
     if (r?.ok) {
       const id = running || selected;
       while (true) { await new Promise((r) => setTimeout(r, 700)); const s = await api.state(id); last = s; renderHealth(); if (!s.job || s.job.done) break; }
-    }
+    } else if (r) return toast(r.error, true);
   }
   api.close();
 }

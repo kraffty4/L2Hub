@@ -252,7 +252,7 @@ final class X10Survival
 		final long lasted = (member.outAt > 0 ? member.outAt : System.currentTimeMillis()) - X10FarmEvent.started;
 		final double mobs = rewards ? X10EventPayRules.capped((member.earned * L2HubX10Config.SURVIVAL_REWARD_PERCENT) / 100.0, lasted, L2HubX10Config.EVENT_MOBS_PER_MINUTE) : 0;
 		final String result = text("Арена выживания. Волн пройдено: ", "Survival arena. Waves cleared: ") + member.completedWaves + ". "
-			+ (rewards ? X10EventPay.grant(player, mobs, "event:survival:" + X10FarmEvent.sequence) : text("Забег отменён без награды.", "The run was cancelled without a reward."));
+			+ (rewards ? X10EventPay.grant(player, mobs, X10FarmEvent.source("survival")) : text("Забег отменён без награды.", "The run was cancelled without a reward."));
 		player.getVariables().set("L2HubX10SurvivalResult", result);
 		player.getVariables().storeMe();
 		if (player.isOnline())

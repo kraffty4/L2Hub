@@ -118,6 +118,7 @@ class InviteTest {
     static class PhantomCaravan { static boolean busy(Player p) { return false; } }
     static class PhantomOutcast { static PhantomOutcast getInstance() { return new PhantomOutcast(); } boolean plays(Player p) { return false; } static boolean child(PhantomTemplate t) { return false; } }
     static class PhantomDuel { static PhantomDuel getInstance() { return new PhantomDuel(); } boolean isBusy(Player p) { return false; } }
+    static class PhantomSiege { static boolean fight; static PhantomSiege getInstance() { return new PhantomSiege(); } boolean inBattle(Player p) { return fight; } }
     static class PhantomSupportCalls { static boolean offered; static PhantomSupportCalls getInstance() { return new PhantomSupportCalls(); } boolean offered(Player a, Player b) { return offered; } }
     static class PhantomHuntersConfig { static boolean HUNTER_FRIEND_INVITES; }
     static class PhantomSpeech { static String line(String s) { return s; } static String format(String s, Object... a) { return String.format(s, a); } }
@@ -143,6 +144,7 @@ class InviteTest {
         PhantomMeetings.set = true; ok(t.acceptsInvite(grom, far) && !t.acceptsInvite(grom, alien), "назначена встреча"); PhantomMeetings.set = false;
         PhantomRelations.enemy = true; ok(!t.acceptsInvite(grom, near), "враг"); PhantomRelations.enemy = false;
         h.enemyId = 7; ok(t.inviteRefusal(grom, near).contains("дерусь"), "в драке"); h.enemyId = 0;
+        PhantomSiege.fight = true; ok(!t.acceptsInvite(grom, near), "с осады не уходит"); PhantomSiege.fight = false;
         h.phase = Phase.TOWN; ok(t.inviteRefusal(grom, near).contains("в городе"), "в городе");
         PhantomSupportCalls.offered = true; ok(t.acceptsInvite(grom, near) && !t.acceptsInvite(grom, alien), "сам попросился — бросает дела");
         h.phase = Phase.STORE; ok(!t.acceptsInvite(grom, near), "лавку не бросает");
@@ -201,6 +203,7 @@ class ShoutTest {
     static class PhantomQuarrels { static PhantomQuarrels getInstance() { return new PhantomQuarrels(); } boolean bars(Player a, Player b) { return false; } boolean byTurn(Player a, Player b) { return false; } }
     static class PhantomRaid { static PhantomRaid getInstance() { return new PhantomRaid(); } String raidOf(Player p) { return null; } }
     static class PhantomEvents { static PhantomEvents getInstance() { return new PhantomEvents(); } boolean isBusy(Player p) { return false; } }
+    static class PhantomRed { static String on = ""; static boolean is(Player p) { return p.name.equals(on); } }
     static class PhantomOutcast { static String on = ""; static PhantomOutcast getInstance() { return new PhantomOutcast(); } boolean plays(Player p) { return p.name.equals(on); } static boolean child(PhantomTemplate t) { return false; } }
     static class PhantomDuel { static String on = ""; static PhantomDuel getInstance() { return new PhantomDuel(); } boolean isBusy(Player p) { return p.name.equals(on); } }
     static class PhantomMeetings { static String on = ""; static boolean friend; static boolean due(String n, long t) { return n.equals(on); } static boolean with(Player a, Player b) { return friend; } }

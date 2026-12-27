@@ -1,0 +1,18 @@
+L2Hub: городской телепорт доски Alt+B (_bbsteleport) не выпускает из тюрьмы и инстанса, как и телепорт к спотам: Mobius этого не проверял и сам обнулял инстанс.
+
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java
+@@ -197,7 +197,11 @@ public class HomeBoard implements IParseBoardHandler
+ 		else if (command.startsWith("_bbsteleport"))
+ 		{
+ 			final String teleBuypass = command.replace("_bbsteleport;", "");
+-			if (player.getInventory().getInventoryItemCount(CommunityBoardConfig.COMMUNITYBOARD_CURRENCY, -1) < CommunityBoardConfig.COMMUNITYBOARD_TELEPORT_PRICE)
++			if (player.isJailed() || player.isInInstance()) // L2Hub: как у спотов доски
++			{
++				player.sendMessage("You cannot teleport from here.");
++			}
++			else if (player.getInventory().getInventoryItemCount(CommunityBoardConfig.COMMUNITYBOARD_CURRENCY, -1) < CommunityBoardConfig.COMMUNITYBOARD_TELEPORT_PRICE)
+ 			{
+ 				player.sendMessage("Not enough currency!");
+ 			}

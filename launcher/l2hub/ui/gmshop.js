@@ -139,11 +139,17 @@ function gmRenderPreview() {
     ${p.total > shown.length ? `<div class="gm-more">и ещё ${p.total - shown.length}</div>` : ''}
     ${p.newWarnings.slice(0, 5).map((w) => `<div class="hint">${esc(w.name)} · ${esc(w.section)}: ${esc(w.text)}</div>`).join('')}
     ${p.newWarningsTotal > 5 ? `<div class="gm-more">и ещё предупреждений: ${p.newWarningsTotal - 5}</div>` : ''}
-    <div class="row2"><button class="sbtn primary" id="gmApply"${p.total ? '' : ' disabled'}>Применить</button><button class="sbtn" id="gmCancel">Отмена</button></div>`;
+    <div class="row2"><button class="sbtn primary" id="gmApply"${p.total && !p.sent ? '' : ' disabled'}>Применить</button><button class="sbtn" id="gmCancel">Отмена</button></div>`;
   $('gmCancel').onclick = () => { GM.preview = null; gmRenderPreview(); };
   $('gmApply').onclick = async () => {
-    const r = await api.gm_shop_multiply(GM.id, p.lists, p.factor, false, L2I18N.lang);
-    if (!r.ok) return toast(r.error, true);
+    if (p.sent) return;
+    p.sent = $('gmApply').disabled = true; // множитель берётся от текущей цены: второй щелчок до ответа умножил бы ещё раз
+    const r = await api.gm_shop_multiply(GM.id, p.lists, p.factor, false, L2I18N.lang).catch((e) => ({ ok: false, error: e.message || String(e) }));
+    if (!r.ok) {
+      p.sent = false;
+      if (GM.preview === p) gmRenderPreview();
+      return toast(r.error, true);
+    }
     GM.preview = null;
     toast(`Цены изменены: ${r.total}.`);
     await gmReload(r.restart);

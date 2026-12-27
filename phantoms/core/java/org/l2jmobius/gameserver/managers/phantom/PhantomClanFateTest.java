@@ -101,8 +101,10 @@ final class PhantomClanFateTest
 				PhantomClanFate.promise(mate, into, now);
 				note(mate.getClanJoinExpiryTime() > (now + (PhantomClanFateModel.DAY / 2)), mate.getName() + " has the penalty for leaving");
 			}
+			// Новый клан набирает людей сам: считаем от того, сколько их сейчас.
+			final int members = into.getMembersCount();
 			fate.promises(team, now);
-			note((into.getMembersCount() == 3) && !PhantomHunterClans.canFound(team.get(1), now), "nobody joins before the penalty is over, and nobody else takes them");
+			note((into.getMembersCount() == members) && !PhantomHunterClans.canFound(team.get(1), now), "nobody joins before the penalty is over, and nobody else takes them");
 			team.get(1).setClanJoinExpiryTime(0);
 			fate.promises(team, now);
 			note((team.get(1).getClan() == into) && (team.get(2).getClan() == null), "one joins after the penalty, the other waits");
@@ -110,6 +112,10 @@ final class PhantomClanFateTest
 			fate.step(merge, now);
 			note((from.getWarehouse().getSize() == 0) && (into.getWarehouse().getInventoryItemCount(ADENA, -1) >= 12345), "the treasury is in the other warehouse");
 			fate.step(merge, now);
+			if (from.getDissolvingExpiryTime() == 0)
+			{
+				LOGGER.info(TAG + "not dissolved: war " + from.isAtWar() + ", ally " + from.getAllyId() + ", level " + from.getLevel() + ", leader at " + leader.getX() + " " + leader.getY() + " " + leader.getZ() + ", store " + leader.isInStoreMode() + ", fights " + leader.isInCombat() + ".");
+			}
 			note(from.getDissolvingExpiryTime() > (System.currentTimeMillis() + (6 * PhantomClanFateModel.DAY)), "the clan master dissolves the clan in a week");
 			final Player guest = team.get(2);
 			guest.setClanJoinExpiryTime(0);

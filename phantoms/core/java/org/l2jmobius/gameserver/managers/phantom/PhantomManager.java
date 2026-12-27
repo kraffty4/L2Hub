@@ -131,6 +131,12 @@ public class PhantomManager
 		PhantomGestures.getInstance().start();
 	}
 
+	/** Хозяин вышел, а персонаж остался в мире. У пешки клиента нет никогда, и {@code isInOfflineMode} отвечает о ней «да»: живую пешку так принимали за пустую лавку. */
+	public static boolean ownerAway(Player player)
+	{
+		return player.isInOfflineMode() && !getInstance().isPhantom(player);
+	}
+
 	/**
 	 * @param player игрок
 	 * @return {@code true}, если это фантом в мире

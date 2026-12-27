@@ -22,6 +22,7 @@ def hunter():
     service.translit_nick = service._met_before = service._think = lambda *args: False
     service.ini_on = lambda file, key: key == "HunterPromises"
     service._rate_ok = lambda: True
+    service._server_wait = lambda req: 20
     service.acquaintance = lambda *args: {"met": False}
     service._history_messages = lambda *args: []
     service._summary = lambda *args: ("", 0)

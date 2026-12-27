@@ -23,7 +23,7 @@ public final class PhantomPath
 	private static final int STEP = 96;
 	/** Окно поиска: прямоугольник старта и цели плюс столько с каждой стороны — обход стены уходит вбок. */
 	private static final int MARGIN = 3000;
-	/** Потолок раскрытых узлов: путь не нашёлся — null, охотник идёт по-старому (повороты). */
+	/** Потолок раскрытых узлов за поиск. Исчерпанный бюджет ещё не означает, что дорога закрыта. */
 	private static final int MAX_EXPANDED = 30000;
 	/** То же для дороги из города: ищет свой поток, а не общий тик. */
 	private static final int FAR_MARGIN = 9000;
@@ -75,8 +75,12 @@ public final class PhantomPath
 	}
 
 	/** EMPTY устанавливается уже на месте. Поиск пути ничего не знает о мобах на точке. */
-	record Result(State state, List<Location> points)
+	record Result(State state, List<Location> points, int expanded)
 	{
+		Result(State state, List<Location> points)
+		{
+			this(state, points, 0);
+		}
 	}
 
 	static synchronized State idle(boolean seenMob)
@@ -190,6 +194,15 @@ public final class PhantomPath
 		return orKnown(path != null ? path : search(sx, sy, sz, tx, ty, tz, 0, instanceId, 5400, 48, MARGIN, Integer.MAX_VALUE, null).points(), sx, sy, sz, tx, ty, tz, instanceId);
 	}
 
+	/** Только для фонового повтора к входу на спот. Бережём тот же бюджет, обходим обрывы и не заканчиваем этажом ниже. */
+	static Result wide(int sx, int sy, int sz, int tx, int ty, int tz, int reach)
+	{
+		final long start = System.nanoTime();
+		final Result path = search(sx, sy, sz, tx, ty, tz, reach, 0, MAX_EXPANDED, STEP, FAR_MARGIN, Integer.MAX_VALUE, null, true);
+		LOGGER.info("PhantomPath: spot " + tx + "," + ty + "," + tz + ", margin " + FAR_MARGIN + ", " + path.state() + ", nodes " + path.expanded() + "/" + MAX_EXPANDED + ", " + String.format(Locale.ROOT, "%.1f", (System.nanoTime() - start) / 1e6) + " ms.");
+		return path;
+	}
+
 	/** В узких дверях магазина сетка с шагом 96 может не попасть в проход. Уточняем только сорванный городской маршрут. */
 	static List<Location> findTown(int sx, int sy, int sz, int tx, int ty, int tz, int instanceId, boolean outer)
 	{
@@ -243,8 +256,13 @@ public final class PhantomPath
 
 	private static Result search(int sx, int sy, int sz, int tx, int ty, int tz, int reach, int instanceId, int maxExpanded, int step, int margin, int longest, Closed closed)
 	{
-		// Дорога из города — не с обрыва: {@code canMoveToTarget} прыжок вниз разрешает.
-		final boolean careful = longest != Integer.MAX_VALUE;
+		return search(sx, sy, sz, tx, ty, tz, reach, instanceId, maxExpanded, step, margin, longest, closed, false);
+	}
+
+	private static Result search(int sx, int sy, int sz, int tx, int ty, int tz, int reach, int instanceId, int maxExpanded, int step, int margin, int longest, Closed closed, boolean spot)
+	{
+		// Дорога из города и дальний обход — без прыжка с обрыва.
+		final boolean careful = spot || (longest != Integer.MAX_VALUE);
 		final int drop = FAR_DROP;
 		final GeoEngine geo = GeoEngine.getInstance();
 		final int minI = (Math.min(sx, tx) - margin - sx) / step;
@@ -279,7 +297,7 @@ public final class PhantomPath
 			if ((nearest[0] - reach) > longest)
 			{
 				// Все остальные ещё длиннее.
-				return new Result(State.NO_PATH, null);
+				return new Result(State.NO_PATH, null, expanded);
 			}
 			final int ni = (node % width) + minI;
 			final int nj = (node / width) + minJ;
@@ -287,7 +305,7 @@ public final class PhantomPath
 			final int ny = sy + (nj * step);
 			final int nz = heights[node];
 			final double toTarget = Math.hypot(tx - nx, ty - ny);
-			if ((toTarget <= reach) || ((toTarget <= (step * GOAL_STEPS)) && PhantomCompat.canMoveToTarget(geo, nx, ny, nz, tx, ty, tz, instanceId)))
+			if ((!spot || (Math.abs(nz - tz) <= drop)) && ((toTarget <= reach) || ((toTarget <= (step * GOAL_STEPS)) && PhantomCompat.canMoveToTarget(geo, nx, ny, nz, tx, ty, tz, instanceId))))
 			{
 				goal = node;
 				break;
@@ -324,7 +342,7 @@ public final class PhantomPath
 		}
 		if (goal < 0)
 		{
-			return new Result(open.isEmpty() ? State.NO_PATH : State.TEMPORARY, null);
+			return new Result(open.isEmpty() ? State.NO_PATH : State.TEMPORARY, null, expanded);
 		}
 
 		final List<Location> raw = new ArrayList<>();
@@ -335,9 +353,13 @@ public final class PhantomPath
 		// Сама цель — если видна прямо из последнего узла (или узел один — старт уже в reach).
 		final Location last = raw.get(raw.size() - 1);
 		final Location target = new Location(tx, ty, tz);
-		if ((raw.size() < 2) || (PhantomCompat.canMoveToTarget(geo, last.getX(), last.getY(), last.getZ(), tx, ty, tz, instanceId) && (!careful || gentle(geo, last.getX(), last.getY(), last.getZ(), target, drop, closed))))
+		if (((raw.size() < 2) && !spot) || (PhantomCompat.canMoveToTarget(geo, last.getX(), last.getY(), last.getZ(), tx, ty, tz, instanceId) && (!careful || gentle(geo, last.getX(), last.getY(), last.getZ(), target, drop, closed))))
 		{
 			raw.add(target);
+		}
+		if (spot && ((raw.size() < 2) || (Math.hypot(raw.get(raw.size() - 1).getX() - tx, raw.get(raw.size() - 1).getY() - ty) > reach)))
+		{
+			return new Result(State.NO_PATH, null, expanded);
 		}
 		// Сглаживание: из точки — к самой дальней, что видна прямо и не дальше SEGMENT.
 		final List<Location> path = new ArrayList<>();
@@ -358,6 +380,6 @@ public final class PhantomPath
 			path.add(raw.get(best));
 			current = best;
 		}
-		return new Result(State.READY, path);
+		return new Result(State.READY, path, expanded);
 	}
 }

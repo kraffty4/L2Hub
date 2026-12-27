@@ -21,11 +21,11 @@ def stand(manager, loot):
         "private static void gatekeeper(", "private static void turnToGate(", "private static void payTeleport(", "static boolean payTrip(",
         "static boolean teleportFree(", "private void backToHunt(", "private static void goToTown(",
         "private static void enterTown(", "private static void clearGatekeeper(",
-        "private static void leap(", "private static void land(", "private static void arrived(", "private static boolean closedMeanwhile(", "private static boolean newPressure(", "private static boolean pressureGrew(", "private static void walkTo(",
+        "private static void leap(", "private static void land(", "private static void arrived(", "private static boolean closedMeanwhile(", "private static boolean newPressure(", "private static boolean pressureGrew(", "private static void walkTo(", "private static void noWalkNearby(",
     )]
     # В боевом тике проверка перегруза идёт до продолжения пути к гейткиперу.
-    start = manager.index("\t\t\tif ((hunter.enemyId == 0) && ((now - hunter.lastTown) >= TOWN_COOLDOWN)")
-    emergency = manager[start:manager.index("\n\t\t\t}", start) + 5]
+    start = manager.index("\t\t\tif (!red && (hunter.enemyId == 0) && ((now - hunter.lastTown) >= TOWN_COOLDOWN)")
+    emergency = manager[start:manager.index("\n\t\t\t}", start) + 5].replace("!red && ", "")  # красный — в test_pk_nature.py
     pressure = block(loot, "public static boolean pressured(int") + block(loot, "public static boolean pressured(Player")
     # Вошёл в мир с полной сумкой: дела раньше перелёта.
     start = manager.index("\t\tif ((hunter.spot == null) && PhantomCompat.isInTown(player) && (bagNeedsTown(")
@@ -344,7 +344,7 @@ class PhantomHunterManager {
     static void closeStore(Hunter h,Player p){}
     static boolean path;
     static HuntSpot lastWalk;
-    static boolean startWalk(Hunter h,Player p,HuntSpot s){if(path)lastWalk=s; return path;}
+    static boolean startWalk(Hunter h,Player p,HuntSpot s,boolean nearby){if(path)lastWalk=s; return path;}
     static boolean setOut(Hunter h,Player p,HuntSpot s,List<Location> way,boolean town){assert town; lastWalk=s; return true;}
     static final long ROAD_WAIT=20000;
     static class PhantomTownRoads {
@@ -391,8 +391,11 @@ class PhantomHunterManager {
         static final List<String> lines = new ArrayList<>();
         static void info(String text){lines.add(text); System.out.println(text);}
     }
+    static void redBroken(Hunter h, Player p, HuntSpot s, long now) { }
+    static void finishDetour(Hunter h,Player p,long now){throw new AssertionError();}
     static class Hunter {
-        long haul=-1, earned, earnedInTown; final Map<Integer,Integer> unsold=new HashMap<>();
+        Object detour;
+        long red; final Map<HuntSpot,Long> noWay=new HashMap<>(); long haul=-1, earned, earnedInTown; final Map<Integer,Integer> unsold=new HashMap<>();
         Object shopping;
         HuntSpot gatekeeperSpot, landedSpot, spot=new HuntSpot();
         boolean gatekeeperRisky;

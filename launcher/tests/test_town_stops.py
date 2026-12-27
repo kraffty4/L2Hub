@@ -79,6 +79,7 @@ class Check {
             hunter.choresDone = true;
         }
     }
+    static void acceptAnswer(Hunter h, Player p, long now){}
     static void wander(Player p, int min, int max){p.wanders++;}
     static boolean inDanger(Player p){p.scans++; return p.danger;}
 

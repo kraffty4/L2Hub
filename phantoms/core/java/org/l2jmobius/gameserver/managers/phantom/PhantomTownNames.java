@@ -16,7 +16,7 @@ import org.l2jmobius.gameserver.data.xml.FakePlayerData;
 import org.l2jmobius.gameserver.entity.actor.Npc;
 
 /**
- * Имена городских фейков в английском мире (data/L2HubTownNames.xml): «Kolyan» → «Colin». Зовёт скрипт L2HubTownFakes. Характер под новым именем
+ * Имена городских фейков в английском мире (data/L2HubTownNames.xml): «Kolyan» → «Colin». В High Five вызывают NpcData и скрипт L2HubTownFakes. Характер под новым именем
  * мозги берут из того же файла (launcher/l2hub/population.py). В русском мире и без файла имена прежние.
  */
 public final class PhantomTownNames

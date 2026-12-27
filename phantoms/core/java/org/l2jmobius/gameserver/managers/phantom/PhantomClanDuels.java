@@ -991,6 +991,7 @@ public final class PhantomClanDuels
 					final long[] asked = bout.asked.computeIfAbsent(fighter.id(), id -> new long[2]);
 					if ((asked[0] < ASKS) && (now >= asked[1]) && PhantomCompat.askJoinParty(captain, player))
 					{
+						PhantomSaid.invited(captain, player);
 						asked[0]++;
 						asked[1] = now + ASK_GAP;
 					}
@@ -1246,10 +1247,12 @@ public final class PhantomClanDuels
 	{
 		_bout = null;
 		_nextLook = System.currentTimeMillis() + REST;
+		final Set<Integer> ids = new HashSet<>();
 		for (Side side : List.of(bout.a, bout.b))
 		{
 			for (Fighter fighter : bout.of(side))
 			{
+				ids.add(fighter.id());
 				final Player player = World.getPlayer(fighter.id());
 				if ((player != null) && !PhantomCompanionManager.living(player) && player.isInParty())
 				{
@@ -1260,7 +1263,8 @@ public final class PhantomClanDuels
 		for (int id : bout.led)
 		{
 			final Player player = World.getPlayer(id);
-			if ((player != null) && player.isInParty())
+			// Бывшего ведущего за время дуэли мог позвать живой: чужую пати её конец не трогает.
+			if ((player != null) && player.isInParty() && ours(bout, ids, player.getParty()))
 			{
 				player.leaveParty();
 			}

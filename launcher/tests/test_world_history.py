@@ -194,7 +194,7 @@ TRADITION = r"""
     @SuppressWarnings("unchecked") static PhantomTraditionModel.Tradition only(){final var m=(Map<Integer,PhantomTraditionModel.Tradition>)get("_traditions");return m.isEmpty()?null:m.values().iterator().next();}
     static void restart(){sync();DatabaseFactory.down=false;PhantomTownStop.blocked.clear();for(Player p:World.list()){final Player q=new Player(p.getObjectId(),p.getName());q.exp=p.exp;World.put(q);}live=new PhantomTraditions();}
     static void pass(){live.control(World.list(),Clock.now);sync();for(Player p:World.list())if(PhantomTownStop.needsReload(p)){PhantomTownStop.blocked.remove(p);World.put(new Player(p.getObjectId(),p.getName()));}}
-    static void go(long until,long step){while(Clock.now<until){Clock.now+=Math.min(step,until-Clock.now);pass();for(Player p:World.list())live.drive(p,Clock.now);}}
+    static void go(long until,long step){while(Clock.now<until){Clock.now+=Math.min(step,until-Clock.now);pass();for(Player p:World.list())live.drive(p,Clock.now,false);}}
     static void begin(int count,PhantomTraditionModel.Kind kind,long prize){
         world(count,1_000_000);PhantomLifecycle.gone.clear();PhantomNews.posted.clear();PhantomHuntersConfig.HUNTER_TRADITIONS=true;PhantomHuntersConfig.HUNTER_TRADITIONS_MAX=1;PhantomRelations.friends=true;
         DatabaseFactory.fault(0,false,false);DatabaseFactory.down=false;PhantomTownStop.blocked.clear();
@@ -213,7 +213,7 @@ CRASHES = TRADITION + r"""
             final long date=only().next();
             Clock.now=date-90*MIN;
             DatabaseFactory.fault(step,late==1,true);
-            for(int i=0;i<30&&!DatabaseFactory.down;i++){Clock.now+=5*MIN;pass();for(Player p:World.list()){live.drive(p,Clock.now);if(p.getObjectId()==2)p.exp+=300;}}
+            for(int i=0;i<30&&!DatabaseFactory.down;i++){Clock.now+=5*MIN;pass();for(Player p:World.list()){live.drive(p,Clock.now,false);if(p.getObjectId()==2)p.exp+=300;}}
             final boolean hit=DatabaseFactory.failAt==0;total+=hit?1:0;
             DatabaseFactory.fault(0,false,false);
             // Решение, принятое до падения, видно в базе; после него победитель другим не станет.
@@ -221,7 +221,7 @@ CRASHES = TRADITION + r"""
             assert bags()+pots()==5_000_000:kind+" "+late+"/"+step+": "+bags()+"+"+pots();
             if(hit)restart();
             org.l2jmobius.commons.util.Rnd.random=new Random(~step*0x9E3779B97F4A7C15L);
-            for(int i=0;i<8;i++){Clock.now+=5*MIN;pass();for(Player p:World.list())live.drive(p,Clock.now);}
+            for(int i=0;i<8;i++){Clock.now+=5*MIN;pass();for(Player p:World.list())live.drive(p,Clock.now,false);}
             go(date+3*60*MIN,30*MIN);
             assert pots()==0 && bags()==5_000_000:kind+" "+late+"/"+step+": "+DatabaseFactory.rows("l2hub_pot");
             for(Player p:World.list())assert p.getAdena()==DatabaseFactory.bag(p.getObjectId());
@@ -255,12 +255,12 @@ RULES = TRADITION + r"""
         assert only().held()==1 && only().missed()==0 && only().next()==ZonedDateTime.ofInstant(Instant.ofEpochMilli(date),ZoneId.systemDefault()).plusWeeks(1).toInstant().toEpochMilli();
         assert pots()==0 && World.list().stream().filter(p->p.getAdena()>1_000_000).count()==1 && World.getPlayer(1).getAdena()==950_000;
         assert news("банк 70000 адены"):PhantomNews.posted;
-        for(Player p:World.list())assert live.drive(p,Clock.now)==PhantomEvents.Drive.NONE;
+        for(Player p:World.list())assert live.drive(p,Clock.now,false)==PhantomEvents.Drive.NONE;
         // Отстоял — назад на кач один раз; кто так и не пришёл или занят, того не трогаем.
         begin(5,PhantomTraditionModel.Kind.MEETING,0);pass();date=only().next();go(date+3*MIN,MIN);
         final Player fighter=World.getPlayer(2);fighter.party=true;
-        assert live.drive(World.getPlayer(3),date+20*MIN)==PhantomEvents.Drive.DONE && live.drive(World.getPlayer(3),date+20*MIN)==PhantomEvents.Drive.NONE;
-        assert live.drive(fighter,date+20*MIN)==PhantomEvents.Drive.NONE;
+        assert live.drive(World.getPlayer(3),date+20*MIN,false)==PhantomEvents.Drive.DONE && live.drive(World.getPlayer(3),date+20*MIN,false)==PhantomEvents.Drive.NONE;
+        assert live.drive(fighter,date+20*MIN,false)==PhantomEvents.Drive.NONE;
 
         // Сервер выключен с самого сбора и до послезавтра: взносы назад, дата — следующая неделя, а не прошедшая.
         begin(5,PhantomTraditionModel.Kind.RAFFLE,20_000);pass();date=only().next();
@@ -329,19 +329,26 @@ PEOPLE = TRADITION + r"""
         // Кто всю встречу провёл в пати с живым или в рейде, того её конец не трогает; кого вели, но потом позвали в пати, — тоже.
         begin(6,PhantomTraditionModel.Kind.MEETING,0);pass();long date=only().next();
         World.getPlayer(2).party=true;PhantomRaid.raid.add("BotC");
-        go(date+5*MIN,MIN);final Player late=World.getPlayer(4);assert live.drive(late,Clock.now)==FIGHTS;PhantomMeetings.gone.add(late.getName());assert live.drive(late,Clock.now)==NONE;PhantomMeetings.gone.clear();PhantomOutcast.on=late.getName();assert live.drive(late,Clock.now)==NONE:"сняли со сцены";PhantomOutcast.on="";assert live.drive(late,Clock.now)==FIGHTS&&live.awaits(late);late.party=true;assert live.drive(late,Clock.now)==NONE;
+        go(date+5*MIN,MIN);final Player late=World.getPlayer(4);assert live.drive(late,Clock.now,false)==FIGHTS;PhantomMeetings.gone.add(late.getName());assert live.drive(late,Clock.now,false)==NONE;PhantomMeetings.gone.clear();PhantomOutcast.on=late.getName();assert live.drive(late,Clock.now,false)==NONE:"сняли со сцены";PhantomOutcast.on="";assert live.drive(late,Clock.now,false)==FIGHTS&&live.awaits(late);late.party=true;assert live.drive(late,Clock.now,false)==NONE;
         Clock.now=date+11*MIN;pass();late.party=false;
-        for(int i:new int[]{2,3,4})assert live.drive(World.getPlayer(i),Clock.now)==NONE:i;
-        assert live.drive(World.getPlayer(5),Clock.now)==DONE&&!live.awaits(late);PhantomRaid.raid.clear();
+        for(int i:new int[]{2,3,4})assert live.drive(World.getPlayer(i),Clock.now,false)==NONE:i;
+        assert live.drive(World.getPlayer(5),Clock.now,false)==DONE&&!live.awaits(late);PhantomRaid.raid.clear();
+
+        // Красного в город не ведём и в новую дату не берём; ждёт живой, враг или проклятое оружие — тоже не до встречи.
+        begin(6,PhantomTraditionModel.Kind.MEETING,0);pass();date=only().next();PhantomRed.on.add("BotF");
+        go(date+5*MIN,MIN);final Player red=World.getPlayer(2),called=World.getPlayer(3);
+        assert DatabaseFactory.rows("l2hub_tradition_folk").stream().noneMatch(r->r.get("name").equals("BotF")):DatabaseFactory.rows("l2hub_tradition_folk");
+        assert live.drive(red,Clock.now,false)==FIGHTS;PhantomRed.on.add("BotB");assert live.drive(red,Clock.now,false)==NONE&&live.drive(called,Clock.now,true)==NONE;
+        Clock.now=date+11*MIN;pass();assert live.drive(red,Clock.now,false)==NONE&&live.drive(called,Clock.now,false)==NONE;PhantomRed.on.clear();
 
         // Застали в бою с мобом: полминуты добивает, потом бросает и уходит, хотя флаг боя ещё висит. Дерётся с персонажем — не трогаем.
         begin(6,PhantomTraditionModel.Kind.MEETING,0);pass();date=only().next();go(date-MIN,MIN);
         final Player mob=World.getPlayer(2),duel=World.getPlayer(3),flagged=World.getPlayer(4);
         mob.combat=duel.combat=flagged.combat=true;mob.target=new org.l2jmobius.gameserver.entity.WorldObject();duel.target=mob;flagged.pvp=1;
         Clock.now=date+1000;pass();
-        assert live.drive(mob,Clock.now)==NONE && live.drive(mob,Clock.now+20_000)==NONE && mob.x==0;
-        assert live.drive(mob,Clock.now+31_000)==FIGHTS && mob.teleported && live.drive(mob,Clock.now+33_000)==FIGHTS && mob.x==5000;
-        assert live.drive(duel,Clock.now)==NONE && live.drive(duel,Clock.now+60_000)==NONE && live.drive(flagged,Clock.now+60_000)==NONE;
+        assert live.drive(mob,Clock.now,false)==NONE && live.drive(mob,Clock.now+20_000,false)==NONE && mob.x==0;
+        assert live.drive(mob,Clock.now+31_000,false)==FIGHTS && mob.teleported && live.drive(mob,Clock.now+33_000,false)==FIGHTS && mob.x==5000;
+        assert live.drive(duel,Clock.now,false)==NONE && live.drive(duel,Clock.now+60_000,false)==NONE && live.drive(flagged,Clock.now+60_000,false)==NONE;
 
         // Организатор ушёл насовсем, а сервер только поднялся и в мире никого: традиция жива, роль у самого частого.
         begin(5,PhantomTraditionModel.Kind.MEETING,0);pass();visited(3,1);visited(4,6);restart();PhantomLifecycle.gone.add("BotA");
