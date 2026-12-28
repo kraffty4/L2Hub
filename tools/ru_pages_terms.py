@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Сведение терминов облачного перевода: правки памяти переводов и строки глоссария.
 
 Зовёт ru_pages_cloud.py collect сразу после сбора ответов: collect переписывает память и таблицу облачного

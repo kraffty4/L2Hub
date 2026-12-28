@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.world;
 
 import static org.l2jmobius.gameserver.managers.world.X10Text.text;
@@ -49,12 +51,19 @@ public final class X10World
 	private static long lastSave;
 	private static boolean clockStopped;
 	private static volatile boolean hasPlayers;
+	private static boolean dropsWatched;
 
 	static synchronized void start()
 	{
 		L2HubX10Config.load();
 		// Свои герои под ИИ (раздел 4.198): команды нужны при любых рейтах, внутри свой ключ.
 		org.l2jmobius.gameserver.managers.phantom.PhantomAlts.start();
+		if (!dropsWatched)
+		{
+			// Брошенное живым на землю — подарок герою, а не добыча ИИ (раздел 4.250).
+			dropsWatched = true;
+			Containers.Global().addListener(new ConsumerEventListener(Containers.Global(), EventType.ON_PLAYER_ITEM_DROP, (OnPlayerItemDrop event) -> org.l2jmobius.gameserver.managers.phantom.PhantomGuests.dropped(event.getPlayer(), event.getItem()), org.l2jmobius.gameserver.managers.phantom.PhantomGuests.class));
+		}
 		// Общие сервисы доступны при любых рейтах; события, задания и фарм имеют свои флаги.
 		if (enabled || clockStopped || !X10Economy.start()) { return; }
 		savedSeconds = GlobalVariablesManager.getInstance().getLong(CLOCK, 0);
@@ -280,6 +289,7 @@ public final class X10World
 	/** Врезка H5 передаёт точный прирост стека; покупки и склад поручения не продвигают. */
 	public static void itemObtained(Player player, ItemProcessType process, int itemId, long count)
 	{
+		org.l2jmobius.gameserver.managers.phantom.PhantomGuests.received(player, process, itemId, count);
 		if (player != null && itemId == 57 && count > 0 && (process == ItemProcessType.LOOT || process == ItemProcessType.SWEEP)) { X10PlayerTools.earnedAdena(player, count); }
 		// Коины с земли (например, награда чемпиона): рюкзак лишь отражает кошелёк, поэтому поднятое сразу зачисляем в кошелёк.
 		if (player != null && itemId == X10Economy.COIN_ITEM && count > 0 && (process == ItemProcessType.LOOT || process == ItemProcessType.PICKUP) && !PhantomManager.getInstance().isPhantom(player))

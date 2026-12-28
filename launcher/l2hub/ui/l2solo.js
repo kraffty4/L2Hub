@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 'use strict';
 // «Мой мир» для L2Solo (C4): их карта мира (WorldObserver) во фрейме и пульт — рейты, LLM, вайп. То же, что в их
 // веб-лаунчере (`npm start`) и на карте, но из окна L2Hub. Регистрация — window.worldKinds.l2solo, контракт — в начале

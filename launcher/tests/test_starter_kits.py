@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Стартовые наборы H5. Берём обе версии скрипта из патчей и даём им одинаковых игроков."""
 import importlib.util
 import re
@@ -21,6 +23,8 @@ JAVA = H5 / "java/org/l2jmobius/gameserver/managers/world/StarterKitItems.java"
 XML = H5 / "dist/game/data/stats/items/custom/L2HubStarterKits.xml"
 PATCHES = ROOT / "patches/ct26_highfive"
 PATCH = PATCHES / "0767-training-kits.patch"
+UPDATE = PATCHES / "0804-starter-displays.patch"
+STOCK = JAVA.parent.parent / "phantom/PhantomShotStock.java"
 DATA = SERVERS / "ct26_highfive/server/game/data"
 
 
@@ -28,14 +32,15 @@ def versions():
     """L2HubKits создан патчем. Сборка сервера для проверки выдачи не нужна."""
     data = None
     for patch in sorted(PATCHES.glob("*.patch")):
-        if patch.name > PATCH.name:
+        if patch.name > UPDATE.name:
             break
         raw = patch.read_bytes()
         if b"/L2HubKits.java" not in raw:
             continue
         for part in parse_patch(raw):
             if part.path.endswith("/L2HubKits.java"):
-                old = data
+                if patch == PATCH:
+                    old = data
                 data = apply_file(data, part)
     return (s.decode().replace("\r\n", "\n") for s in (old, data))
 
@@ -110,7 +115,8 @@ class StarterKitsTest(unittest.TestCase):
             del node.attrib["id"]
             return ET.canonicalize(ET.tostring(node), strip_text=True)
 
-        by_id = {int(values(n)["displayId"]): stats(n) for n in ET.parse(XML).getroot().findall("item")}
+        originals = self.generator().numbers()
+        by_id = {originals[int(n.get("id"))]: stats(n) for n in ET.parse(XML).getroot().findall("item")}
         for file in (DATA / "stats/items").glob("*.xml"):
             for source in ET.parse(file).getroot().findall("item"):
                 num = int(source.get("id"))
@@ -118,10 +124,36 @@ class StarterKitsTest(unittest.TestCase):
                     self.assertEqual(stats(source), by_id.pop(num), num)
         self.assertFalse(by_id)
 
+    def test_displays(self):
+        # Сверенные с обеими системами клиента пары. Без пары у одной части не меняем весь комплект.
+        chosen = (
+            21845, 21846, 21847, 21851, 21852, 21853, 17, 1341, 1342, 9633, 9634,
+            68, 11733, 11853, 5284, 11736, 11843, 11719, 11846,
+            87, 11727, 11856, 16, 11725, 11858, 219, 11726, 11863,
+            273, 11728, 11857, 257, 11730, 11839, 177, 11737, 11855,
+            11734, 11849, 11724, 11854, 11735, 11844,
+            625, 12063, 12143, 909, 846, 878, 12324, 12325, 12323, 919, 857, 888,
+            26, 34, 1148, 51, 39, 12059, 12060, 12064, 12061, 12062, 12144, 12145, 12141, 12142,
+            27, 33, 12054, 12052, 12053, 12055, 12135, 12136, 12134,
+            1102, 1105, 12057, 12058, 12065, 442, 473, 2463, 603,
+        )
+        self.assertEqual(copies(), dict(enumerate(chosen, 40300)))
+        self.assertEqual(self.generator().numbers("DISPLAY"), copies())
+        self.assertEqual(sum(v != copies()[k] for k, v in self.generator().numbers().items()), 54)
+        first = ET.fromstring('<item id="1" type="Armor"><set name="icon" val="a"/><stats><stat type="pDef">40</stat></stats></item>')
+        second = ET.fromstring('<item id="2" name="Common Item - A" type="Armor"><set name="icon" val="a"/>'
+                               '<stats><stat type="pDef">41</stat></stats></item>')
+        with self.assertRaisesRegex(ValueError, "1 .*2"):
+            self.generator().check_pair(first, second)
+
     def test_delivery_and_shots(self):
         before, after = versions()
         source = plain(JAVA.read_text(encoding="utf-8")).replace("public final class", "final class")
-        mapping = ", ".join(f"Map.entry({new}, {old})" for new, old in copies().items())
+        source += plain(STOCK.read_text(encoding="utf-8")).replace("public final class", "final class")
+
+        def mapping(table):
+            return ", ".join(f"Map.entry({new}, {old})" for new, old in table.items())
+
         h5 = (JAVA.parent / "X10Hunger.java").read_text(encoding="utf-8")
         start = h5.index("for (int shot : member.shots)")
         restore = h5[start:h5.index("\n\t\t\t\t}", start) + 6]
@@ -133,18 +165,24 @@ class StarterKitsTest(unittest.TestCase):
 
         sets = group("public boolean containAll(int", "public boolean containShield(int")
         lookup = group("public ArmorSet getSet", "public boolean isArmorSet")
-        shortcuts = group("public void deleteShortcut(", "private void deleteShortcut(", "public void deleteShortcutByObjectId(")
+        patch = "\n".join(line[1:] for line in UPDATE.read_text(encoding="utf-8").splitlines()
+                          if line.startswith((" ", "+")) and not line.startswith("+++"))
+        shortcuts = group("public void deleteShortcut(", "public void deleteShortcutByObjectId(")
+        restore = restore.replace("org.l2jmobius.gameserver.managers.phantom.", "")
         shortcuts = re.sub(r"org\.l2jmobius\.gameserver\.managers\.(world\.)?", "", shortcuts)
-        world = (WORLD.replace("COPIES", mapping).replace("/*SETS*/", sets).replace("/*LOOKUP*/", lookup)
+        world = (WORLD.replace("COPIES", mapping(self.generator().numbers())).replace("SHOWN", mapping(copies()))
+                 .replace("/*SETS*/", sets).replace("/*LOOKUP*/", lookup)
                  .replace("/*SHORTCUTS*/", shortcuts).replace("/*RESTORE*/", restore))
         world += source + kits(before, True) + kits(after)
         run_java(self, "Check", world)
         for old, broken in (("StarterKitItems.copyOf(good[0])", "good[0]"),
-                            ("training.getCount() >= need", "training.getCount() > need"),
+                            ("free(player, training) >= need", "free(player, training) > need"),
+                            ("template.getDisplayId() != StarterKitItems.display", "template.getDisplayId() != StarterKitItems.original"),
                             (" || template.isTradeable()", ""),
                             ("StarterKitItems.original(legs)", "legs"),
-                            ("!itemRemoved || !StarterKitItems.hasOtherShot", "true || !StarterKitItems.hasOtherShot"),
-                            ("StarterKitItems.shot(player, shot)", "player.getInventory().getItemByItemId(shot)")):
+                            ("next.getObjectId(), shortcut.getLevel()", "objectId, shortcut.getLevel()"),
+                            ("PhantomShotStock.restoreId(player, shot)", "shot"),
+                            ("player.sendPacket(new ExAutoSoulShot(old, 0))", "player.sendPacket(new ExAutoSoulShot(old, 1))")):
             self.assertEqual(world.count(old), 1)
             with self.subTest(old=old), self.assertRaisesRegex(AssertionError, "java.lang.AssertionError"):
                 run_java(self, "Check", world.replace(old, broken))
@@ -155,6 +193,7 @@ import java.util.*;
 
 class Check {
     static final Map<Integer, Integer> original = Map.ofEntries(COPIES);
+    static final Map<Integer, Integer> display = Map.ofEntries(SHOWN);
     static final int[] levels = { 1, 20, 40 };
     public static void main(String[] args) {
         Set<Integer> seen = new HashSet<>();
@@ -208,33 +247,85 @@ class Check {
         assert L2HubKits.offerBox(p) && L2HubKits.take(p, 0, "heavy") == null;
         int n = p.bag.added.size();
         assert L2HubKits.openBox(p, p.bag.items.get(8966)) && p.bag.added.size() == n;
-        for (int id : new int[]{1835,1463,1464,3947,3948,3949,1465,6645}) {
+        int[] visible = {21845,21846,21847,21851,21852,21853};
+        int allBits = 0;
+        for (int id : new int[]{1835,1463,1464,3947,3948,3949}) {
+            int copy = StarterKitItems.copyOf(id), shown = visible[copy - 40300];
+            assert StarterKitItems.otherShot(copy) == id && StarterKitItems.otherShot(id) == copy;
+            assert StarterKitItems.display(copy) == shown && StarterKitItems.otherShot(shown) == 0;
+            int need = id >= 3947 ? 3 : 2;
+            allBits |= StarterKitItems.shotBit(id) | StarterKitItems.shotBit(copy);
             p = new Player(0, 40);
-            assert StarterKitItems.shot(p, id) == null;
-            Item normal = new Item(id, 1000);
+            Item normal = new Item(id, 1000), training = new Item(copy, need);
             p.bag.items.put(id, normal);
-            assert StarterKitItems.shot(p, id) == normal;
-            if (id == 1465 || id == 6645) continue;
-            int copy = StarterKitItems.copyOf(id);
-            assert StarterKitItems.shotId(copy) == id && StarterKitItems.shotId(id) == id;
-            Item training = new Item(copy, id >= 3947 ? 3 : 2);
+            assert PhantomShotStock.extra(p, id) == 0 && PhantomShotStock.prefer(p, id) == id;
+            assert PhantomShotStock.request(p, shown, true) == shown;
             p.bag.items.put(copy, training);
-            assert StarterKitItems.shot(p, id) == training;
-            training.count--;
-            assert StarterKitItems.shot(p, id) == normal;
-            Shortcuts sc = new Shortcuts(p, copy);
+            assert PhantomShotStock.request(p, shown, true) == copy;
+            assert PhantomShotStock.request(p, id, true) == id && PhantomShotStock.request(p, copy, false) == copy;
+            assert PhantomShotStock.extra(p, id) == need && PhantomShotStock.extra(p, copy) == 0;
+            assert PhantomShotStock.prefer(p, id) == copy;
             p.addAutoSoulShot(id);
-            sc.deleteShortcutByObjectId(copy);
-            assert p.active.contains(id);
-            sc = new Shortcuts(p, copy);
-            sc.deleteShortcut(0, 0);
-            assert p.active.isEmpty();
+            assert PhantomShotStock.active(p, id) == normal;
+            p.addAutoSoulShot(copy);
+            assert PhantomShotStock.active(p, id) == training && PhantomShotStock.active(p, copy) == training;
+            PhantomShotStock.remember(p, copy);
+            assert p.vars.mask == (StarterKitItems.shotBit(id) | StarterKitItems.shotBit(copy));
+            p.active.clear();
+            PhantomShotStock.restore(p);
+            assert p.active.equals(Set.of(id, copy));
+            p.driven = true;
+            p.removeAutoSoulShot(copy);
+            PhantomShotStock.remember(p, id);
+            p.driven = false;
+            p.pilot = true;
+            PhantomShotStock.remember(p, id);
+            p.pilot = false;
+            PhantomShotStock.restore(p);
+            assert p.active.equals(Set.of(id, copy));
+            p.protectedId = copy;
+            assert PhantomShotStock.extra(p, id) == 0 && PhantomShotStock.prefer(p, id) == id;
+            assert PhantomShotStock.active(p, id) == normal;
+            p.protectedId = 0;
+            training.count--;
+            p.weapon.grade = 1;
+            assert PhantomShotStock.active(p, copy) == training && p.packets.isEmpty();
+            p.weapon.grade = 0;
+            assert PhantomShotStock.active(p, copy) == normal;
+            assert p.active.equals(Set.of(id)) && p.packets.equals(List.of(shown + ":0", id + ":1"));
+            assert p.vars.mask == StarterKitItems.shotBit(id);
+            p.packets.clear();
+            training.count = 50;
+            Shortcuts sc = new Shortcuts(p, id);
+            sc._shortcuts.put(13, new Shortcut(1, 1, ShortcutType.ITEM, id, 4, 2));
+            sc.deleteShortcutByObjectId(id);
+            assert sc._shortcuts.get(0).getId() == copy && sc._shortcuts.get(13).getId() == copy;
+            assert sc._shortcuts.get(13).getCharacterType() == 2 && sc._shortcuts.get(13).getLevel() == 4;
+            assert p.active.equals(Set.of(copy)) && p.packets.equals(List.of(id + ":0", shown + ":1"));
             p.bag.items.remove(id);
-            assert StarterKitItems.shot(p, id) == training;
+            p.active.clear();
+            PhantomShotStock.restore(p);
+            assert p.active.equals(Set.of(copy));
+            sc.deleteShortcut(0, 0);
+            assert p.active.isEmpty() && p.vars.mask == 0;
             p.restore(p, new Member(Set.of(id, 6646)));
-            assert p.active.equals(Set.of(id));
-            new Shortcuts(p, copy).deleteShortcutByObjectId(copy);
-            assert p.active.isEmpty();
+            assert p.active.equals(Set.of(copy));
+            p.bag.items.put(id, normal);
+            p.packets.clear();
+            sc._shortcuts.clear();
+            sc.deleteShortcutByObjectId(copy);
+            assert p.active.equals(Set.of(id)) && p.packets.equals(List.of(shown + ":0", id + ":1"));
+            p.bag.items.remove(copy);
+            p.bag.items.put(shown, new Item(shown, 1));
+            assert PhantomShotStock.request(p, shown, true) == shown && PhantomShotStock.restoreId(p, copy) == id;
+            assert PhantomShotStock.prefer(p, id) == id && PhantomShotStock.active(p, id) == normal;
+            sc.deleteShortcutByObjectId(id);
+            assert p.active.isEmpty() && p.vars.mask == 0;
+        }
+        assert Integer.bitCount(allBits) == 12 && new HashSet<>(StarterKitItems.savedShots(allBits)).size() == 12;
+        for (int other : new int[]{1465, 6645, 0, 40306, 21846, 2509, 5790}) {
+            assert StarterKitItems.otherShot(other) == 0;
+            assert StarterKitItems.shotBit(other) == 0;
         }
         ArmorSetData sets = new ArmorSetData();
         var set = sets.getSet(352);
@@ -247,7 +338,7 @@ class Check {
             assert set.containAll(c, l, h, 0, 0) && set.containShield(s);
             assert !set.containAll(c, 0, h, 0, 0) && !set.containShield(2497);
         }
-        assert StarterKitItems.shotId(40306) == 40306;
+        assert StarterKitItems.display(40306) == 17;
         assert StarterKitItems.original(40299) == 40299 && StarterKitItems.original(40387) == 40387;
     }
 }
@@ -263,10 +354,8 @@ class ArmorSet {
 }
 enum EtcItemType { SHOT }
 enum ShortcutType { ITEM }
-record Shortcut(int getId) {
-    int getSlot() { return 0; }
-    int getPage() { return 0; }
-    ShortcutType getType() { return ShortcutType.ITEM; }
+record Shortcut(int getSlot, int getPage, ShortcutType getType, int getId, int getLevel, int getCharacterType) {
+    Shortcut(int id) { this(0, 0, ShortcutType.ITEM, id, 0, 1); }
 }
 class Shortcuts {
     Player _owner;
@@ -274,6 +363,7 @@ class Shortcuts {
     Map<Integer, Shortcut> _shortcuts = new HashMap<>();
     Shortcuts(Player p, int id) { _owner = p; _shortcuts.put(0, new Shortcut(id)); }
     void deleteShortcutFromDb(Shortcut sc) {}
+    void registerShortcut(Shortcut sc) { _shortcuts.put(sc.getSlot() + sc.getPage() * 12, sc); }
     /*SHORTCUTS*/
 }
 class X10World { static void refreshAutoPlayGlow(Player p) {} }
@@ -286,14 +376,15 @@ class Member {
 enum ActionType { SPIRITSHOT, SOULSHOT }
 enum ItemProcessType { REWARD, FEE }
 record ItemTemplate(int id) {
-    int getDisplayId() { return ItemData.problem == 2 ? 0 : Check.original.getOrDefault(id, id); }
+    int getDisplayId() { return ItemData.problem == 2 ? 0 : Check.display.getOrDefault(id, id); }
     boolean isSellable() { return ItemData.problem == 3; }
     boolean isTradeable() { return ItemData.problem == 4; }
     boolean isDropable() { return ItemData.problem == 5; }
     boolean isCrystallizable() { return ItemData.problem == 6; }
     boolean isEnchantable() { return ItemData.problem == 7; }
     int getWeight() { return 1; }
-    ActionType getDefaultAction() { return id >= 40303 ? ActionType.SPIRITSHOT : ActionType.SOULSHOT; }
+    int getCrystalType() { return 0; }
+    ActionType getDefaultAction() { return StarterKitItems.original(id) >= 3947 ? ActionType.SPIRITSHOT : ActionType.SOULSHOT; }
 }
 class ItemData {
     static int problem;
@@ -311,6 +402,7 @@ class Item {
 }
 class Bag {
     boolean room = true;
+    boolean canManipulateWithItemId(int id) { return true; }
     Map<Integer, Item> items = new HashMap<>();
     List<Integer> added = new ArrayList<>();
     boolean validateCapacity(int n) { return room; }
@@ -318,11 +410,23 @@ class Bag {
     Item getItemByObjectId(int id) { return items.get(id); }
     Item getItemByItemId(int id) { return items.get(id); }
 }
+class PhantomPilot { static boolean active(Player p) { return p.pilot; } }
+class PhantomAlts { static boolean isDriven(Player p) { return p.driven; } }
+class PhantomManager {
+    static PhantomManager getInstance() { return new PhantomManager(); }
+    boolean isPhantom(Player p) { return false; }
+}
+class PhantomGuests { static long free(Player p, int id, long n) { return id == p.protectedId ? 0 : n; } }
 class Weapon {
+    int grade;
+    int getCrystalTypePlus() { return grade; }
     int getSoulShotCount() { return 2; }
     int getSpiritShotCount() { return 3; }
 }
 class PlayerVariables {
+    int mask;
+    void set(String key, int n) { mask = n; }
+    int getInt(String key, int fallback) { return mask; }
     Set<String> flags = new HashSet<>();
     void set(String key, boolean value) { assert value; flags.add(key); }
     boolean getBoolean(String key, boolean fallback) { return flags.contains(key); }
@@ -333,7 +437,12 @@ class Player {
     Set<Integer> active = new HashSet<>();
     void addAutoSoulShot(int id) { active.add(id); }
     boolean removeAutoSoulShot(int id) { return active.remove(id); }
-    void sendPacket(ExAutoSoulShot p) { assert p.item() < 40300; }
+    List<String> packets = new ArrayList<>();
+    boolean driven, pilot;
+    int protectedId;
+    Set<Integer> getAutoSoulShot() { return active; }
+    boolean isOfflinePlay() { return false; }
+    void sendPacket(ExAutoSoulShot p) { packets.add(StarterKitItems.display(p.item()) + ":" + p.type()); }
     void restore(Player player, Member member) { /*RESTORE*/ }
     PlayerVariables vars = new PlayerVariables();
     int id, level;
@@ -343,7 +452,8 @@ class Player {
     boolean isMageClass() { return id == 10; }
     int getLevel() { return level; }
     Bag getInventory() { return bag; }
-    Weapon getActiveWeaponItem() { return new Weapon(); }
+    Weapon weapon = new Weapon();
+    Weapon getActiveWeaponItem() { return weapon; }
     PlayerVariables getVariables() { return vars; }
     void sendMessage(String msg) {}
     void addItem(ItemProcessType type, int id, int n, Player p, boolean msg) {

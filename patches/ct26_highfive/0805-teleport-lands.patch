@@ -1,0 +1,282 @@
+diff --git a/dist/game/data/scripts/custom/L2HubBoardTest/L2HubBoardTest.java b/dist/game/data/scripts/custom/L2HubBoardTest/L2HubBoardTest.java
+--- a/dist/game/data/scripts/custom/L2HubBoardTest/L2HubBoardTest.java
++++ b/dist/game/data/scripts/custom/L2HubBoardTest/L2HubBoardTest.java
+@@ -425,13 +425,20 @@
+ 			return;
+ 		}
+ 		park(player);
+-		final String bands = L2HubBoard.spots(player, new String[]
+-		{
+-			"_bbshubspots"
+-		});
+-		Files.writeString(Path.of("./log/L2HubBoardSpots.html"), bands);
++		final String root = L2HubBoard.spots(player, new String[] { "_bbshubspots" });
++		Files.writeString(Path.of("./log/L2HubBoardSpots.html"), root);
++		check("teleport: lands, towns and levels", (root.length() < PAGE_LIMIT) && root.contains("_bbshubspots towns") && root.contains("_bbshubspots levels")
++			&& root.contains("_bbshubspots land NeutralZone 0") && !root.contains("%spot_bands%") && !root.contains("%navigation%"));
++		final String towns = L2HubBoard.spots(player, "_bbshubspots towns".split(" "));
++		final String giran = L2HubBoard.spots(player, "_bbshubspots land Giran 0".split(" "));
++		check("teleport: same Giran in both lists", towns.contains("_bbsteleport;Giran") && giran.contains("_bbsteleport;Giran"));
++		final String neutral = L2HubBoard.spots(player, "_bbshubspots land NeutralZone 0".split(" "));
++		Files.writeString(Path.of("./log/L2HubBoardNeutral.html"), neutral);
++		final Matcher route = Pattern.compile("_bbshubspots go ([0-9]+) [0-9]+ 0 NeutralZone").matcher(neutral);
++		final String landTrip = route.find() ? route.group() : "";
++		check("teleport: Neutral Zone and monster levels", !landTrip.isEmpty() && neutral.contains("17-20") && neutral.contains("15-19"));
++		final String bands = L2HubBoard.spots(player, "_bbshubspots levels".split(" "));
+ 		check("spots: bands page " + bands.length() + " chars", (bands.length() < PAGE_LIMIT) && bands.contains("_bbshubspots 20") && bands.contains("80+"));
+-		check("teleport: towns and bands on one page", bands.contains("_bbsteleport;Giran") && !bands.contains("%spot_bands%") && !bands.contains("%navigation%"));
+ 		sections(player);
+ 
+ 		int rows = 0;
+@@ -490,6 +497,8 @@
+ 		};
+ 
+ 		player.setKarma(100);
++		final String back = L2HubBoard.spots(player, landTrip.split(" "));
++		check("teleport: refused on same land", (back != null) && !landTrip.isEmpty() && back.contains(landTrip) && (player.calculateDistance3D(GIRAN) < 500));
+ 		final String refused = L2HubBoard.spots(player, go);
+ 		check("spots: karma keeps you here", (refused != null) && (player.calculateDistance3D(GIRAN) < 500));
+ 		player.setKarma(0);
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java
+@@ -174,6 +174,12 @@
+ 				returnHtml = returnHtml.replace("%clan_count%", Integer.toString(ClanTable.getInstance().getClanCount()));
+ 			}
+ 		}
++		else if (CommunityBoardConfig.CUSTOM_CB_ENABLED && command.equals("_bbstop;gatekeeper/main.html"))
++		{
++			// Старая закладка открывает тот же каталог, что и пункт «Телепорт».
++			CommunityBoardHandler.getInstance().handleParseCommand("_bbshubspots", player);
++			return false;
++		}
+ 		else if (command.startsWith("_bbstop;"))
+ 		{
+ 			final String customPath = CommunityBoardConfig.CUSTOM_CB_ENABLED ? "Custom/" : "";
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
+@@ -1,8 +1,5 @@
+ package handlers.bypass.communityboard;
+ 
+-import java.util.ArrayList;
+-import java.util.Comparator;
+-import java.util.HashMap;
+ import java.util.List;
+ import java.util.Map;
+ import java.util.regex.Matcher;
+@@ -37,6 +34,9 @@
+ import org.l2jmobius.gameserver.managers.phantom.PhantomHunterUi;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomLootSell;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomUi;
++import org.l2jmobius.gameserver.managers.phantom.PhantomTeleportBook;
++import org.l2jmobius.gameserver.managers.phantom.PhantomTeleportFrame;
++import org.l2jmobius.gameserver.managers.phantom.PhantomTeleportPage;
+ import org.l2jmobius.gameserver.mechanics.buylist.BuyListHolder;
+ import org.l2jmobius.gameserver.mechanics.skill.Skill;
+ import org.l2jmobius.gameserver.network.SystemMessageId;
+@@ -53,7 +53,7 @@
+  * <li>_bbshubworld — раздел «Мир»: охотники, поручения дня, рейд охотников, мир сейчас ({@link #world})</li>
+  * <li>_bbshubhunters [near|all|store] [страница] | go &lt;имя&gt; … — кто из охотников где и телепорт на их спот или к лавке ({@link PhantomHunterUi})</li>
+  * <li>раздел «Клан», вкладки {@link #clanTabs}: _bbshubclan … — создание клана ({@link #clan}) и набор в клан ({@link PhantomClanBoard}), _bbshubwars [all|hunters|players] [страница] … — кланы и объявление войны</li>
+- * <li>_bbshubspots [от [страница]] | go &lt;номер&gt; &lt;от&gt; &lt;страница&gt; — раздел «Телепорт»: города и полосы уровней, затем список спотов ({@link #spots})</li>
++ * <li>_bbshubspots [от [страница]] | go &lt;номер&gt; &lt;от&gt; &lt;страница&gt; — раздел «Телепорт»: земли, города, уровни и места охоты ({@link #spots})</li>
+  * <li>_bbshubkits [take &lt;грейд&gt; &lt;броня&gt;] — стартовые наборы ({@link L2HubKits})</li>
+  * <li>_bbshubevents [join|cancel &lt;ивент&gt;|medals] — запись на TvT, Deathmatch и CtF ({@link PhantomEventBoard}), обмен медалей ({@link #medals})</li>
+  * <li>_bbshubplay — окно автобоя мимо чата ({@link #play})</li>
+@@ -399,31 +399,6 @@
+ 	private static final String SPOTS = "_bbshubspots";
+ 	static final String WORLD = "_bbshubworld"; // и кнопка «Назад» страниц раздела (L2HubRaids)
+ 	private static final String PLAY = "_bbshubplay";
+-	private static final int SPOT_PAGE = 10;
+-	private static final int[] SPOT_BANDS =
+-	{
+-		1,
+-		10,
+-		20,
+-		30,
+-		40,
+-		50,
+-		60,
+-		70,
+-		80
+-	};
+-	// В имени спота сторона света по-русски (COMPASS в tools/fake_players.py); длинные раньше коротких.
+-	private static final String[][] COMPASS_EN =
+-	{
+-		{ "юго-восток", "south-east" },
+-		{ "юго-запад", "south-west" },
+-		{ "северо-запад", "north-west" },
+-		{ "северо-восток", "north-east" },
+-		{ "восток", "east" },
+-		{ "запад", "west" },
+-		{ "север", "north" },
+-		{ "юг", "south" }
+-	};
+ 	private static final String[] COMMANDS =
+ 	{
+ 		BUFF,
+@@ -462,8 +437,6 @@
+ 	private static final Pattern BODY = Pattern.compile("(?is)<body[^>]*>(.*)</body>");
+ 	private static final Pattern TITLE = Pattern.compile("(?is)<title>.*?</title>");
+ 	private static final int ICONS_PER_ROW = 10;
+-	/** Кнопки страницы телепорта: города и увеличенные споты. */
+-	private static final Pattern TELEPORT = Pattern.compile("<button value=\"([^\"]+)\" action=\"bypass (_bbsteleport;\\w+|_bbshubfarm [^\"]+)\"");
+ 
+ 	@Override
+ 	public String[] getCommandList()
+@@ -503,7 +476,9 @@
+ 		}
+ 		else if (args[0].equalsIgnoreCase("_bbshubfarm"))
+ 		{
+-			html = page(player, tr("Телепорт"), org.l2jmobius.gameserver.managers.world.X10World.farmSpots(player, args));
++			html = org.l2jmobius.gameserver.config.custom.L2HubX10Config.FARM_SPOTS
++				? page(player, tr("Телепорт"), org.l2jmobius.gameserver.managers.world.X10World.farmSpots(player, args))
++				: spots(player, new String[] { SPOTS });
+ 		}
+ 		else if (args[0].equalsIgnoreCase(SPOTS))
+ 		{
+@@ -1271,124 +1246,17 @@
+ 
+ 	// ---------- Споты ----------
+ 
+-	/**
+-	 * _bbshubspots [от [страница]] | go &lt;номер&gt; &lt;от&gt; &lt;страница&gt; — без аргументов страница «Телепорт»: города и полосы уровней; дальше телепорт к спотам охотников (data/L2HubHuntSpots.xml) по уровню мобов.
+-	 * @param player кто открыл
+-	 * @param args команда доски
+-	 * @return страница или null, если улетел: доска закрыта
+-	 */
++	/** Земли, города и прежние полосы уровней. При отказе остаёмся на той же странице. */
+ 	public static String spots(Player player, String[] args)
+ 	{
+-		if ((args.length > 4) && args[1].equalsIgnoreCase("go"))
+-		{
+-			if (spotTeleport(player, parseInt(args[2])))
+-			{
+-				return null;
+-			}
+-			return page(player, tr("Споты"), spotList(parseInt(args[3]), parseInt(args[4])));
+-		}
+-		return args.length > 1 ? page(player, tr("Споты"), spotList(parseInt(args[1]), args.length > 2 ? parseInt(args[2]) : 0)) : teleportPage(player);
+-	}
+-
+-	/** Города и полосы спотов: кнопки — из страницы gatekeeper/main.html на языке персонажа, раскладка — общая у доски. */
+-	private static String teleportPage(Player player)
+-	{
++		if ((args.length > 4) && args[1].equalsIgnoreCase("go") && args[2].matches("[0-9]{1,9}") && spotTeleport(player, parseInt(args[2])))
++		{
++			return null;
++		}
+ 		final String html = HtmCache.getInstance().getHtm(player, TELEPORT_PATH);
+-		final List<String> towns = new ArrayList<>();
+-		final List<String> areas = new ArrayList<>();
+-		final Matcher link = TELEPORT.matcher(html == null ? "" : html);
+-		while (link.find())
+-		{
+-			final boolean town = link.group(2).startsWith("_bbsteleport");
+-			(town ? towns : areas).add(button(link.group(1), link.group(2), PhantomBoardSheet.width(town ? 3 : 2)));
+-		}
+-		final int price = CommunityBoardConfig.COMMUNITYBOARD_TELEPORT_PRICE;
+-		return page(player, tr("Телепорт"), (towns.isEmpty() ? "" : PhantomBoardSheet.card(tr("Города"), PhantomBoardSheet.grid(towns, 3) + (price > 0 ? PhantomBoardSheet.gap(8) + PhantomBoardSheet.deed(PhantomBoardSheet.gray(tr("Цена телепорта: ") + PhantomBoardSheet.money(price)), "", 0) : ""))) //
+-			+ PhantomBoardSheet.card(tr("Споты по уровню мобов"), spotBands()) + (areas.isEmpty() ? "" : PhantomBoardSheet.card("", PhantomBoardSheet.grid(areas, 2))));
+-	}
+-
+-	private static String spotBands()
+-	{
+-		final List<String> bands = new ArrayList<>();
+-		for (int from : SPOT_BANDS)
+-		{
+-			bands.add(button(spotBand(from) + " (" + spotsOf(from).size() + ")", SPOTS + " " + from, PhantomBoardSheet.width(3)));
+-		}
+-		return PhantomBoardSheet.grid(bands, 3);
+-	}
+-
+-	private static String spotBand(int from)
+-	{
+-		final int to = spotBandEnd(from);
+-		return to == Integer.MAX_VALUE ? from + "+" : from + "-" + to;
+-	}
+-
+-	private static int spotBandEnd(int from)
+-	{
+-		for (int band : SPOT_BANDS)
+-		{
+-			if (band > from)
+-			{
+-				return band;
+-			}
+-		}
+-		return Integer.MAX_VALUE;
+-	}
+-
+-	/**
+-	 * Споты полосы уровней, номера в {@link HuntSpotData#getSpots}: одно имя и один разброс уровней — одна строка, самая людная по мобам (в файле таких групп спавна сотни).
+-	 */
+-	private static List<Integer> spotsOf(int from)
+-	{
+-		final List<HuntSpotData.HuntSpot> all = HuntSpotData.getInstance().getSpots();
+-		final int to = spotBandEnd(from);
+-		final Map<String, Integer> best = new HashMap<>();
+-		for (int i = 0; i < all.size(); i++)
+-		{
+-			final HuntSpotData.HuntSpot spot = all.get(i);
+-			if ((spot.level >= from) && (spot.level < to))
+-			{
+-				final String key = spot.name + "|" + spot.min + "|" + spot.max;
+-				final Integer old = best.get(key);
+-				if ((old == null) || (spot.mobs > all.get(old).mobs))
+-				{
+-					best.put(key, i);
+-				}
+-			}
+-		}
+-		final List<Integer> list = new ArrayList<>(best.values());
+-		list.sort(Comparator.<Integer> comparingInt(i -> all.get(i).level).thenComparing(i -> all.get(i).name).thenComparingInt(i -> i));
+-		return list;
+-	}
+-
+-	private static String spotList(int from, int pageNo)
+-	{
+-		final List<HuntSpotData.HuntSpot> all = HuntSpotData.getInstance().getSpots();
+-		final List<Integer> list = spotsOf(from);
+-		final int pages = Math.max(1, (list.size() + SPOT_PAGE - 1) / SPOT_PAGE);
+-		final int current = Math.max(0, Math.min(pageNo, pages - 1));
+-		final int price = CommunityBoardConfig.COMMUNITYBOARD_TELEPORT_PRICE;
+-		final List<String> rows = new ArrayList<>();
+-		for (int index : list.subList(current * SPOT_PAGE, Math.min(list.size(), (current + 1) * SPOT_PAGE)))
+-		{
+-			final HuntSpotData.HuntSpot spot = all.get(index);
+-			rows.add(PhantomBoardSheet.row(PhantomBoardSheet.text(255, spotName(spot.name)), PhantomBoardSheet.text(60, spot.min + "-" + spot.max), PhantomBoardSheet.text(80, PhantomBoardSheet.gray(tr("мобов ") + spot.mobs)), PhantomBoardSheet.act(110, PhantomBoardSheet.small(tr("Телепорт"), SPOTS + " go " + index + " " + from + " " + current, 100))));
+-		}
+-		return PhantomBoardSheet.card(tr("Мобы ") + spotBand(from) + (price > 0 ? ", " + tr("телепорт ") + PhantomBoardSheet.money(price) : ""), rows.isEmpty() ? PhantomBoardSheet.gray(tr("На этих уровнях мест нет.")) : PhantomBoardSheet.list(rows) + PhantomBoardSheet.pager(current, pages, SPOTS + " " + from + " " + (current - 1), SPOTS + " " + from + " " + (current + 1))) //
+-			+ PhantomBoardSheet.buttons(button(tr("К телепорту"), SPOTS, 130));
+-	}
+-
+-	private static String spotName(String name)
+-	{
+-		String result = name;
+-		if (L2HUB_ENGLISH)
+-		{
+-			for (String[] side : COMPASS_EN)
+-			{
+-				result = result.replace(side[0], side[1]);
+-			}
+-		}
+-		return result;
++		final var catalog = PhantomTeleportBook.open(HuntSpotData.getInstance().getSpots(), html, L2HUB_ENGLISH, CommunityBoardConfig.COMMUNITYBOARD_TELEPORT_PRICE,
++			org.l2jmobius.gameserver.config.custom.L2HubX10Config.FARM_SPOTS ? PhantomTeleportBook.Farm.ON : PhantomTeleportBook.Farm.OFF, args);
++		return page(player, catalog.title(), PhantomTeleportPage.render(catalog));
+ 	}
+ 
+ 	/**
+@@ -1449,6 +1317,10 @@
+ 			return tabs;
+ 		}
+ 		final String navigation = HtmCache.getInstance().getHtm(player, NAVIGATION_PATH);
++		if (ASKED.get().startsWith(SPOTS) || ASKED.get().startsWith("_bbshubfarm"))
++		{
++			return PhantomBoard.fit(PhantomTeleportFrame.render(navigation, title, content, false));
++		}
+ 		return PhantomBoard.fit("<html><body><table width=700><tr><td height=10></td></tr></table><table width=20><tr><td valign=top>" + (navigation != null ? navigation : "") + "</td><td valign=top><center>" //
+ 			+ "<table border=0 cellpadding=0 cellspacing=0 width=555 background=\"L2UI_CT1.Windows_DF_TooltipBG\">" //
+ 			+ "<tr><td height=15></td></tr><tr><td align=center><font name=\"hs12\" color=\"CDB67F\">" + title + "</font></td></tr>" //

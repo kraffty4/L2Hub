@@ -1,0 +1,38 @@
+L2Hub. У клетки карты один город: восток острова Душ возвращает в деревню камаэлей, а не к тёмным эльфам. Двойные записи на западе острова и у Языческого храма сняты.
+
+diff --git a/dist/game/data/mapregion/darkelf_town.xml b/dist/game/data/mapregion/darkelf_town.xml
+index 2f56ee0e4809..c398669eaff8 100644
+--- a/dist/game/data/mapregion/darkelf_town.xml
++++ b/dist/game/data/mapregion/darkelf_town.xml
+@@ -35,7 +35,6 @@
+ 		<map X="18" Y="19" />
+ 		<map X="18" Y="18" />
+ 		<map X="18" Y="20" />
+-		<map X="17" Y="19" />
+ 		<banned race="ELF" point="elf_town" />
+ 	</region>
+ 	<!-- Temple Of Shilen -->
+diff --git a/dist/game/data/mapregion/gludin_town.xml b/dist/game/data/mapregion/gludin_town.xml
+index 0af62da8a091..07376c63a8fa 100644
+--- a/dist/game/data/mapregion/gludin_town.xml
++++ b/dist/game/data/mapregion/gludin_town.xml
+@@ -37,7 +37,6 @@
+ 		<respawnPoint X="-80448" Y="161488" Z="-3420" isChaotic="true" />
+ 		<respawnPoint X="-75440" Y="162672" Z="-3350" isChaotic="true" />
+ 		<respawnPoint X="-81760" Y="161248" Z="-3200" isChaotic="true" />
+-		<map X="16" Y="20" />
+ 		<map X="16" Y="21" />
+ 		<map X="16" Y="22" />
+ 		<map X="17" Y="20" />
+diff --git a/dist/game/data/mapregion/orc_town.xml b/dist/game/data/mapregion/orc_town.xml
+index 24f14e5f23c3..a259cb758738 100644
+--- a/dist/game/data/mapregion/orc_town.xml
++++ b/dist/game/data/mapregion/orc_town.xml
+@@ -35,7 +35,6 @@
+ 		<map X="19" Y="13" />
+ 		<map X="19" Y="14" />
+ 		<map X="19" Y="15" />
+-		<map X="19" Y="16" />
+ 		<map X="20" Y="13" />
+ 		<map X="20" Y="14" />
+ 		<map X="20" Y="15" />

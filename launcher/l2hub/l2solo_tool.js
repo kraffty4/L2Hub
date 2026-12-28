@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 'use strict';
 // Действия с L2Solo их же кодом — для лаунчера L2Hub (l2hub/l2solo.py): сохранения мира (scripts/saved-games.js),
 // вайп (scripts/world-wipe.js) и пробный запрос к LLM их шлюзом (OpenRouterGateway). Сохранения и вайп — только у

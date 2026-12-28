@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 /** Human clan invitations override ordinary autonomous activity; they do not override another human or a running match. */
 public final class ClanPartyInvitePolicy {

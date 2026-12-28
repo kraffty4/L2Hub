@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Квест вдвоём (HunterQuestTogether): настоящие код модуля, скрипт и диалоги Q618, остальной мир — заглушки.
 
 Скрипт квеста берётся из исходников Mobius на этой машине; L2HUB_H5_DATA — путь к их dist/game/data. Без них сценарий пропускается.
@@ -70,8 +72,7 @@ class QuestTogetherTest(unittest.TestCase):
             self.skipTest("Для Q618 задайте L2HUB_H5_DATA — dist/game/data исходников High Five")
         bridge = body(source("QuestTogether", "ct26_highfive"))
         bridge = re.sub(r"(?<![\w.])Deal(?=[ (])", "PhantomQuestTogetherModel.Deal", bridge).replace("System.currentTimeMillis()", "Clock.now").replace(" tr(", " Text.tr(").replace("(tr(", "(Text.tr(")
-        link = re.search(r"Pattern\.compile\(.*\);", source("ProfessionQuest", "ct26_highfive"))[0]
-        run_java(self, SCENARIO.replace("LINK_HERE", link).replace("FOLDER_HERE", folder.as_posix()) + body(source("QuestTogetherModel")) + bridge
+        run_java(self, SCENARIO.replace("FOLDER_HERE", folder.as_posix()) + body(source("QuestTogetherModel")) + bridge + body(source("QuestTalk", "ct26_highfive"))
                  + body(script.read_text(encoding="utf8")).replace("public class", "class"))
 
 
@@ -110,7 +111,7 @@ class Check {
     static void ticks(int n){for(int i=0;i<n;i++)tick();}
     static void both(int x){pine.x=x;rain.x=x;}
     static void together(boolean on){pine.party=rain.party=on?new Party():null;}
-    static void talk(Player p,Npc n){PhantomProfessionQuest.talk(quest,n,p);}
+    static void talk(Player p,Npc n){PhantomQuestTalk.talk(quest,n,p);}
     static void kill(Player killer,int times){for(int i=0;i<times;i++){quest.last=null;quest.onKill(new Npc(21274,0,0),killer,false);}}
     static boolean said(String kind){return PhantomChat.said.contains("QUEST_"+kind);}
     static void fresh(){
@@ -235,12 +236,12 @@ class Vars { final Map<String,Object> m; Vars(Map<String,Object> x){m=x;} void s
 class AI { final Player p; AI(Player x){p=x;} void setIntentionMoveTo(WorldObject o){p.x=o.x;p.y=o.y;} }
 class Player extends WorldObject { final int id; final String name; int level; Party party; boolean combat; WorldObject target; final Map<Integer,Long> bag=new HashMap<>(); final Map<String,Object> vars=new HashMap<>(); final Map<String,QuestState> quests=new HashMap<>();
     Player(int i,String n,int l){id=i;name=n;level=l;} int getObjectId(){return id;} String getName(){return name;} int getLevel(){return level;} boolean isInParty(){return party!=null;} Party getParty(){return party;} boolean isOnline(){return true;} boolean isInOfflineMode(){return false;} int getClanId(){return 0;} boolean isInCombat(){return combat;} boolean isDead(){return false;} boolean isCastingNow(){return false;} boolean isSitting(){return false;} void standUp(){} boolean isMoving(){return false;} void setRunning(){} AI getAI(){return new AI(this);} int getInstanceId(){return 0;}
-    WorldObject getTarget(){return target;} void setTarget(WorldObject o){target=o;} double getCurrentHpPercent(){return 100;} Vars getVariables(){return new Vars(vars);} Player getInventory(){return this;} long getInventoryItemCount(int i,int e){return count(i);} long count(int i){return bag.getOrDefault(i,0L);} void add(int i,long n){bag.merge(i,n,Long::sum);}
+    WorldObject getTarget(){return target;} void setTarget(WorldObject o){target=o;} double getCurrentHpPercent(){return 100;} Vars getVariables(){return new Vars(vars);} Player getInventory(){return this;} Item getItemByItemId(int i){return count(i)>0?new Item(count(i)):null;} long getInventoryItemCount(int i,int e){return count(i);} long count(int i){return bag.getOrDefault(i,0L);} void add(int i,long n){bag.merge(i,n,Long::sum);}
     void addItem(Object t,int i,long n,Object r,boolean b){add(i,n);} void destroyItemByItemId(Object t,int i,long n,Object r,boolean b){add(i,-n);} void teleToLocation(WorldObject o,boolean b){x=o.x;y=o.y;} void sendMessage(String s){} QuestState getQuestState(String n){return quests.get(n);} }
-class QuestState { final Quest q; final Player p; int cond; boolean started; QuestState(Quest a,Player b){q=a;p=b;} boolean isStarted(){return started;} boolean isCreated(){return !started;} int getCond(){return cond;} boolean isCond(int c){return cond==c;} void setCond(int c){cond=c;} void setCond(int c,boolean s){cond=c;} void startQuest(){started=true;cond=1;}
+class QuestState { final Quest q; final Player p; int cond; boolean started; QuestState(Quest a,Player b){q=a;p=b;} boolean isStarted(){return started;} boolean isCompleted(){return false;} int getMemoState(){return 0;} boolean isCreated(){return !started;} int getCond(){return cond;} boolean isCond(int c){return cond==c;} void setCond(int c){cond=c;} void setCond(int c,boolean s){cond=c;} void startQuest(){started=true;cond=1;}
     void exitQuest(boolean r){for(int i:q.items)p.bag.remove(i);p.quests.remove(q.getName());} void exitQuest(boolean r,boolean s){exitQuest(r);} }
 enum QuestSound { ITEMSOUND_QUEST_ITEMGET }
-abstract class Quest { int[] items={}; Object last; Quest(int id){} void addStartNpc(int i){} void addTalkId(int... i){} void addKillId(Set<Integer> s){} void registerQuestItems(int... i){items=i;} String getName(){return "Q00618_IntoTheFlame";} String getNoQuestMsg(Player p){return "";}
+abstract class Quest { int[] items={}; Object last; Quest(int id){} int getId(){return 618;} int[] getRegisteredItemIds(){return items;} String getHtm(Player p,String f){try{return Files.readString(Path.of("FOLDER_HERE",f));}catch(java.io.IOException e){throw new AssertionError(e);}} void addStartNpc(int i){} void addTalkId(int... i){} void addKillId(Set<Integer> s){} void registerQuestItems(int... i){items=i;} String getName(){return "Q00618_IntoTheFlame";} String getNoQuestMsg(Player p){return "";}
     QuestState getQuestState(Player p,boolean init){if(init&&!p.quests.containsKey(getName()))p.quests.put(getName(),new QuestState(this,p));return p.quests.get(getName());} void set(Player p,int c){final QuestState q=getQuestState(p,true);q.started=true;q.cond=c;}
     boolean hasQuestItems(Player p,int i){return p.count(i)>0;} long getQuestItemsCount(Player p,int i){return p.count(i);} void giveItems(Player p,int i,long n){p.add(i,n);} void takeItems(Player p,int i,long n){p.bag.remove(i);} void playSound(Player p,Object s){} int getRandom(int n){return Rnd.R.nextInt(n);}
     // Как Mobius: случайный из пати, у кого этот этап.
@@ -248,8 +249,8 @@ abstract class Quest { int[] items={}; Object last; Quest(int id){} void addStar
     public abstract String onEvent(String e,Npc n,Player p); public abstract String onTalk(Npc n,Player p); public abstract void onKill(Npc n,Player p,boolean b); }
 class ScriptManager { static ScriptManager getInstance(){return new ScriptManager();} Quest getQuest(int i){return Check.quest;} }
 class PhantomGuildResume { static boolean broken; static QuestState load(Player p,Quest q) throws Exception{if(broken)throw new Exception("db");return q.getQuestState(p,true);} }
-class PhantomProfessionQuest { static final Pattern LINK=LINK_HERE
-    static void talk(Quest q,Npc n,Player p){try{String res=q.onTalk(n,p);final Set<String> seen=new HashSet<>();while(res!=null&&(res.endsWith(".htm")||res.endsWith(".html"))){final Matcher m=LINK.matcher(Files.readString(Path.of("FOLDER_HERE",res)));String next=null;while(m.find()&&next==null)if(m.group(1).equals(q.getName())&&seen.add(m.group(2).strip()))next=m.group(2).strip();if(next==null)return;res=q.onEvent(next,n,p);}}catch(java.io.IOException e){throw new AssertionError(e);}} }
+record Item(long getCount) {}
+class PhantomRealQuestModel { interface Dialog { void start(); String next(String page,List<String> links); boolean again(boolean moved); } }
 class PhantomHunterManager { static int fees; static PhantomHunterManager getInstance(){return new PhantomHunterManager();} boolean isHunter(Player p){return p.getName().equals("Pine");} boolean acceptsInvite(Object t,Player p){return true;} static boolean broke; static boolean payTrip(Player p,Location to){if(broke)return false;fees++;return true;} }
 class PhantomManager { static PhantomManager getInstance(){return new PhantomManager();} boolean isSecret(Player p){return false;} } class PhantomData { static PhantomData getInstance(){return new PhantomData();} Object getTemplate(String n){return n;} }
 class PhantomCompanionManager { static PhantomCompanionManager getInstance(){return new PhantomCompanionManager();} static Player other; boolean isOwner(Player p,Object t){return p!=other;} void onInvited(Player a,Player b,Object t){a.party=b.party=new Party();} static void calmDown(Player p){p.target=null;} }

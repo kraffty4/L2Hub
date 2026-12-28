@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Четвёртая волна пешек High Five: ещё 500 к таблице на 500 (docs/PHANTOMS.md; план 2026-11-07, «1000 пешек с замерами»).
 
 Только данные: tools/fake_players.py дописывает их в конец таблицы High Five после третьей волны (HUNTERS_H5),

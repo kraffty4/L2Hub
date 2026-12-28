@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Память рынка с продавцами (docs/PHANTOMS.md, раздел 4.158): сервер пишет в log/L2HubMarket.json у каждой вещи поле origin
 (сделки живых, фантомов и выдачи из воздуха) после прежних полей. Слухи мира (worldtalk.py) читают файл как раньше:
 и новый, и старый без origin."""

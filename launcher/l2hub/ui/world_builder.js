@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Конструктор не пользуется общей очередью edits. У него свой черновик на профиль.
 // Запись возможна только после отдельного сравнения и подтверждения в ядре.
 window.L2WorldBuilder = (() => {

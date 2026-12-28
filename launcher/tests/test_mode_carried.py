@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Новый ключ конфига берёт значение действующего режима, даже когда режимов два: x10 вместе с «Живым сервером» — пара,
 которую программа сама предлагает. До 1.8.13 при двух режимах ключ вставал с умолчанием сборки, и магазин за коины в x10 дорожал."""
 import unittest

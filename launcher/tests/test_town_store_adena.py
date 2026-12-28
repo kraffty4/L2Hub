@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Лавка городского фейка: покупка ровно на всю адену и скупка, выручку которой тут же потратил другой поток.
 
 PhantomStores общий для пяти хроник. Сумка и кошелёк — чистый Mobius (так у четырёх хроник) и High Five с врезками."""

@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Очередь маршрутов на тике, поиск онлайн и обработка уже запущенного маршрута."""
 import os
 from pathlib import Path
@@ -5,6 +7,8 @@ import re
 import subprocess
 import tempfile
 import unittest
+
+from tests.guest_stub import with_guests
 
 ROOT = Path(__file__).resolve().parents[2]
 CORE = ROOT / "phantoms/core"
@@ -46,7 +50,7 @@ class TickBudgetTest(unittest.TestCase):
             code += method("PhantomHunterManager", signature)
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "Check.java"
-            path.write_text("import java.util.*;\n" + code + CHECKS + queue[queue.index("/**"):], encoding="utf8")
+            path.write_text(with_guests("import java.util.*;\n" + code + CHECKS + queue[queue.index("/**"):]), encoding="utf8")
             r = subprocess.run([java, "-Dfile.encoding=UTF-8", "-ea", path], capture_output=True, timeout=55)
             self.assertEqual(r.returncode, 0, r.stderr.decode("utf8", "replace"))
 

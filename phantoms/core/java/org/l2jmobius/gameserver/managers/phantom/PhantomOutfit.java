@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -412,12 +414,12 @@ final class PhantomOutfit
 		}
 
 		final Item shots = player.getInventory().getItemByItemId(gear.shots);
-		final long have = shots == null ? 0 : shots.getCount();
+		final long have = (shots == null ? 0 : shots.getCount()) + PhantomShotStock.extra(player, gear.shots);
 		if (have < PhantomsConfig.PHANTOM_SHOT_COUNT)
 		{
 			PhantomCompat.addItem(player, ItemProcessType.REWARD, gear.shots, PhantomsConfig.PHANTOM_SHOT_COUNT - have, null);
 		}
-		player.addAutoSoulShot(gear.shots);
+		player.addAutoSoulShot(PhantomShotStock.prefer(player, gear.shots));
 		PhantomCompat.rechargeShots(player);
 	}
 

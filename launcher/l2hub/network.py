@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Сеть хроники: как друзья доходят до сервера на этом ПК.
 
 Способы (KINDS): local — только этот ПК (всё на 127.0.0.1); radmin, tailscale, zerotier — VPN-сети; lan — локальная

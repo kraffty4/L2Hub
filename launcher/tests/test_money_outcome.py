@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """У каждой удержанной суммы один исход (проверка 2026-12-27, data: review_money): передачи одним действием, покупка за коины одной фиксацией, склад клана и просроченная почта не теряют вещей."""
 import re
 import unittest

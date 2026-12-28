@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -65,6 +67,8 @@ final class PhantomPartyHunt
 		private final Map<Integer, Long> since = new HashMap<>();
 		/** Мобы, до которых не дойти: objectId → до какого времени не трогать. */
 		private final Map<Integer, Long> skipped = new HashMap<>();
+		/** Ведущий отказался сам. Остальные могут продолжить бой или заступиться за лекаря. */
+		private final Map<Integer, Long> closed = new HashMap<>();
 		/** Сколько раз такие мобы (npcId) оказывались не по зубам одному. */
 		private final Map<Integer, Integer> tough = new HashMap<>();
 	}
@@ -197,7 +201,9 @@ final class PhantomPartyHunt
 			{
 				continue;
 			}
-			if (unreachable(hunt, monster, hitters.getOrDefault(monster.getObjectId(), 0), hp, ours, now))
+			// Если кроме ведущего идти некому, такой моб не должен мешать ему брать других.
+			final boolean walled = hunt.closed.containsKey(monster.getObjectId()) && pawns.contains(owner.getObjectId()) && !PhantomHunterManager.open(owner, monster);
+			if ((walled && (pawns.size() == 1)) || unreachable(hunt, monster, hitters.getOrDefault(monster.getObjectId(), 0), hp, ours, now))
 			{
 				continue;
 			}
@@ -206,7 +212,7 @@ final class PhantomPartyHunt
 			final int above = monster.getLevel() - level;
 			usual.add(PhantomPartyTargets.need(health, above, false, false, 0));
 			final int need = PhantomPartyTargets.need(health, above, monster.isChampion(), monster.isRaid(), hunt.tough.getOrDefault(monster.getId(), 0));
-			final PhantomPartyTargets.Mob mob = new PhantomPartyTargets.Mob(monster.getObjectId(), monster.getX(), monster.getY(), need, hp, ours ? victim.getObjectId() : 0, engaged ? 0 : relatives(monster, near), PhantomCompat.asleep(monster));
+			final PhantomPartyTargets.Mob mob = new PhantomPartyTargets.Mob(monster.getObjectId(), monster.getX(), monster.getY(), need, hp, ours ? victim.getObjectId() : 0, engaged ? 0 : relatives(monster, near), PhantomCompat.asleep(monster), walled ? owner.getObjectId() : 0);
 			mobs.add(mob);
 			if (monster.isChampion() && !engaged && !mob.asleep())
 			{
@@ -214,6 +220,7 @@ final class PhantomPartyHunt
 			}
 		}
 		hunt.skipped.values().removeIf(until -> now >= until);
+		hunt.closed.values().removeIf(until -> now >= until);
 		hunt.since.keySet().removeIf(id -> near.stream().noneMatch(monster -> monster.getObjectId() == id));
 		final boolean mayPull = !PhantomPartyMind.holds(owner, now);
 		final int cx = led ? center.getX() : PhantomPartyTargets.middle(fighters, true);
@@ -296,6 +303,22 @@ final class PhantomPartyHunt
 			hunt.since.remove(id);
 		}
 		return hunt.skipped.containsKey(id);
+	}
+
+	/** Ведущий проверил: прямо к этому мобу не пройти, а в обход он не ходит. До {@value #FORGET} мс проверяем прямую только для него. */
+	static void skip(Player owner, Monster monster, long now)
+	{
+		final Hunt hunt = hunt(owner, now);
+		if (hunt != null)
+		{
+			synchronized (hunt)
+			{
+				hunt.closed.put(monster.getObjectId(), now + FORGET);
+				hunt.since.remove(monster.getObjectId());
+				// Решение пересмотреть сразу: до следующего шага он держал бы того же.
+				hunt.nextAt = 0;
+			}
+		}
 	}
 
 	/** Один возится слишком долго: в другой раз на такого сразу позовут второго. */

@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Порт базы держит не наша MariaDB: «Проверить всё» и отчёт это называют (1.3.8); запуск, установка и разрушающие действия
 с базой отказывают, «Стоп» её не гасит, откат создаёт базу хроники в нашей MariaDB, если её там нет (1.3.9). Окно не выдаёт
 чужую базу за свою, права GM и прочие записи в неё не идут, а MariaDB из нашей папки с другой папкой данных — тоже чужая."""
@@ -739,6 +741,35 @@ class CloseWindowTest(TestCase):
             self.assertEqual(a.unfinished(), "Собираю…" if asks else None, action)
             a._job.done = True
             self.assertIsNone(a.unfinished())
+
+    def test_exit_waits_for_the_last_step(self):
+        """«Стоп», следом «выйти»: окно прячется, а программа уходит, когда остановлены и логин, и база."""
+        a = api.Api.__new__(api.Api)
+        a._job = None
+        a._window, gone = MagicMock(), []
+        self.assertFalse(a.finishing())
+        with patch.object(api.Api, "_leave", lambda self: gone.append(1)):
+            for action in ("start", "restart", "stop", "stopdb"):
+                a._job = job = api.Job("example", action, [])
+                self.assertTrue(a.finishing(), action)
+                with patch.object(api.threading, "Thread") as thread:
+                    a.close()
+                self.assertEqual(gone, [], action)
+                a._window.hide.assert_called_once_with()
+                a._window.hide.reset_mock()
+                job.done = True
+                thread.call_args.kwargs["target"](*thread.call_args.kwargs["args"])
+                self.assertEqual(gone, [1], action)
+                gone.clear()
+            # Пока останавливалось, программу открыли снова: не закрывать её у человека перед носом.
+            a._job = job = api.Job("example", "stop", [])
+            with patch.object(api.threading, "Thread"):
+                a.close()
+            a._leaving, job.done = None, True
+            a._leave_after(job)
+            self.assertEqual(gone, [])
+            a.close()
+            self.assertEqual(gone, [1], "шагов нет — выход сразу")
 
     def test_every_way_out_asks(self):
         js = (Path(api.__file__).parent / "ui/app.js").read_text(encoding="utf-8")

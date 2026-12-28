@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Аудит 2026-12-27: обмен без денег, крик «ищу пати», упрёк за отданную вещь, уговоры, игнор живого и зрители перепалок. Настоящие методы на маленьком мире."""
 import unittest
 
@@ -163,7 +165,10 @@ class World{static Player only;static Player getFirstVisibleObject(Player p,Clas
 class Banter{""" + consts("Banter", "AUDIENCE") + method(text("Banter"), "static boolean audience(") + """}
 public class Audience{public static void main(String[] a){Player pawn=new Player(false);World.only=new Player(false);assert !Banter.audience(pawn):"лавка вышедшего из игры";World.only=new Player(true);assert Banter.audience(pawn);World.only.far=1300;assert !Banter.audience(pawn);}}
 """)
-        self.assertIn("!player.getClient().isDetached()", method(text("Near"), "boolean isLive("))
+        # Публика — по цепочке isLive → isVisibleHuman → isHuman: последняя и отсеивает лавку вышедшего из игры.
+        for name, needs in (("boolean isLive(", "isVisibleHuman(player)"), ("static boolean isVisibleHuman(", "isHuman(player)"),
+                            ("static boolean isHuman(", "!player.getClient().isDetached()")):
+            self.assertIn(needs, method(text("Near"), name))
         tick = method(text("Banter"), "public void tick(")
         self.assertIn("if (!audience(hunter))", tick)
         self.assertNotIn("getFirstVisibleObject", tick)

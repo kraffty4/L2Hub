@@ -1,4 +1,6 @@
-﻿# Корректно останавливает логин и гейм сборки: Ctrl+C в консоль процесса, гейм при этом
+﻿# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Корректно останавливает логин и гейм сборки: Ctrl+C в консоль процесса, гейм при этом
 # через свой shutdown-хук сохраняет персонажей и отключает клиентов. Если процесс не вышел
 # за отведённое время, он завершается жёстко, и скрипт об этом пишет.
 # Пример: .\server_stop.ps1 -Id ct26_highfive

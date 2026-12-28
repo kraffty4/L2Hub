@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -381,7 +383,7 @@ public final class PhantomMentors
 		final Player novice = lesson.novice;
 		final HuntSpot spot = spotFor(novice);
 		final int potions = give(mentor, novice, potionId(mentor), POTION_SPARE, POTION_GIVE);
-		final int shots = give(mentor, novice, PhantomHunterOutfit.shotId(novice), SHOT_SPARE, SHOT_GIVE);
+		final int shots = give(mentor, novice, PhantomHunterOutfit.ordinaryShot(novice), SHOT_SPARE, SHOT_GIVE);
 		// Певец и танцор чужого вне пати не бафают: не обещать, чего не будет.
 		final boolean buffer = (lesson.template.getRole() == PhantomTemplate.Role.BUFFER) && !PhantomSupport.missingBuffs(mentor, novice).isEmpty();
 		final boolean party = PhantomHuntersConfig.HUNTER_MENTORS_PARTY;
@@ -734,7 +736,7 @@ public final class PhantomMentors
 		_next.remove(novice.getObjectId());
 
 		// Своих банок и шотов грейда новичка у старшего обычно нет: для проверки передачи кладём ему запас.
-		final int shotId = PhantomHunterOutfit.shotId(novice);
+		final int shotId = PhantomHunterOutfit.ordinaryShot(novice);
 		if (count(teacher, potionId(teacher)) < (POTION_SPARE * 3))
 		{
 			teacher.addItem(ItemProcessType.REWARD, potionId(teacher), 60, null, false);

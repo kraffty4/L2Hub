@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Отход мага от мобов (HunterMageRetreat), удары по площади (HunterAreaSkills), души и метка Soul Breaker, украденная Vengeance.
 
 Настоящие PhantomMageRetreat, PhantomAreaSkills и PhantomSouls на подставном мире: мобы, геодата, вода и часы задаёт проверка."""
@@ -48,8 +50,10 @@ class FightTacticsTest(unittest.TestCase):
     def test_order_in_tactics(self):
         """Очередь ударов правится и посреди каста; новый отход бросает каст сам, танк не отходит никогда."""
         tick = method("PhantomTactics", "static boolean tick(")
-        places = [tick.index(s) for s in ("PhantomAreaSkills.tick(player);", "if (player.isCastingNow())", "Role.TANK) && PhantomMageRetreat.applies(player)", "PhantomSpoil.tick", "return taunt(player, now);", "return kite(player, now) || PhantomSouls.tick")]
+        places = [tick.index(s) for s in ("PhantomAreaSkills.tick(player);", "if (player.isCastingNow())", "Role.TANK) && PhantomMageRetreat.applies(player)", "PhantomSpoil.tick", "|| taunt(player, now)", "return kite(player, now) || PhantomSouls.tick")]
         self.assertEqual(places, sorted(places))
+        self.assertLess(tick.index("PhantomClassCards.lastStand(player)"), tick.index("|| taunt(player, now)"), "танк при смерти сперва спасает себя")
+        self.assertLess(tick.index("PhantomClassCards.tick(player, now);"), tick.index("if (player.isCastingNow())"), "карточка меняет очередь и посреди каста")
         kite = method("PhantomTactics", "private static boolean kite(")
         self.assertLess(kite.index("PhantomMageRetreat.applies(player)"), kite.index("PhantomStyle.retreats"))
 
@@ -242,6 +246,10 @@ class Check
 		assert PhantomMageRetreat.act(p, now) && (p.dest.x() == 450) : "к танку, хоть он и за мобом";
 		p = mage(0); mob(p, 100, 0); t.x = 200; p.party = new Party(List.of(p, t)); assert !PhantomMageRetreat.act(p, now) : "танк рядом";
 		p = mage(0); mob(p, 100, 0); t.x = 700; t.dead = true; p.party = new Party(List.of(p, t)); assert PhantomMageRetreat.act(p, now) && (p.dest.x() == -450) : "танк лежит";
+		// Мирный сородич погони: она зовёт своих оттуда, где стоит, на каждый удар. Чужой и далёкий не прибежит.
+		p = mage(0); Monster foe = mob(p, 100, 0), kin; foe.clan = 7; kin = mob(null, -800, 0); kin.clan = 7; assert PhantomMageRetreat.act(p, now) && (p.dest.y() != 0) : "привёл моба к сородичу: " + p.dest;
+		p = mage(0); foe = mob(p, 100, 0); foe.clan = 7; kin = mob(null, -800, 0); kin.clan = 8; assert PhantomMageRetreat.act(p, now) && (p.dest.x() == -450); p = mage(0); foe = mob(p, 100, 0); foe.clan = 7; kin = mob(null, -900, 0); kin.clan = 7; assert PhantomMageRetreat.act(p, now) && (p.dest.x() == -450) : "не услышит";
+		p = mage(0); mob(p, 100, 0).clan = 7; mob(p, 120, 0).clan = 7; assert PhantomMageRetreat.act(p, now) && (p.dest.x() == -450) : "сородич уже гонится сам";
 		p = mage(0); mob(p, 100, 0); t.dead = false; t.x = 700; mob(null, 450, 0).aggro = 200; p.party = new Party(List.of(p, t)); assert !PhantomMageRetreat.act(p, now) : "к танку через чужую пачку не бежит";
 		// Пачку танк уже держит: она никого не заметит.
 		p = mage(0); mob(p, 100, 0); p.party = new Party(List.of(p, t)); for (int i = 0; i < 3; i++) { mob(t, 740, i * 30).aggro = 1000; } assert PhantomMageRetreat.act(p, now) && (p.dest.x() == 450);
@@ -304,6 +312,11 @@ class Check
 		final Monster c = mob(p, -100, 0);
 		PhantomAreaSkills.tick(p); assert p.skills.equals(List.of(12, 11)) && (p.reset == 1) : p.skills;
 		PhantomAreaSkills.tick(p); assert p.skills.equals(List.of(12, 11)) && (p.reset == 1) : "второй раз не ставит";
+		// Карточка класса ставит свой порог, а форму удара и посторонних смотрит здесь же.
+		assert (PhantomAreaSkills.pack(p, a, aura) == 3) && (PhantomAreaSkills.pack(p, a, front) == 2) && (PhantomAreaSkills.pack(p, a, null) == 0) : "третий за спиной";
+		final Monster calm = mob(null, 60, 60); assert PhantomAreaSkills.pack(p, a, aura) == 0 : "разбудит мирного"; assert (PhantomAreaSkills.pack(p, a, aura, 1) == 4) && (PhantomAreaSkills.pack(p, a, aura, 0) == 0) : "а в пачку его берёт и сам"; final Monster second = mob(null, 60, -60); assert PhantomAreaSkills.pack(p, a, aura, 1) == 0 : "двух лишних — уже нет"; World.mobs.remove(second);
+		assert !PhantomAreaSkills.clean(p, a, aura) : "рядом мирный"; World.mobs.remove(calm); assert PhantomAreaSkills.clean(p, a, aura); final Monster lonely = mob(null, 900, 0); assert PhantomAreaSkills.clean(p, lonely, aura) : "сам он ещё не дерётся, а лишних вокруг нет"; World.mobs.remove(lonely); // лишние мешают, свой — нет
+		 final Monster alien = mob(new Player(), 60, 60); assert PhantomAreaSkills.pack(p, a, aura) == 0 : "чужой моб"; World.mobs.remove(alien);
 		c.dead = true; PhantomAreaSkills.tick(p); assert p.skills.equals(List.of(11)) : "пачка кончилась"; c.dead = false;
 		p.combat = false; PhantomAreaSkills.tick(p); assert p.skills.equals(List.of(11)); p.combat = true;
 
@@ -352,19 +365,20 @@ class Check
 		p.learn(502, "NONE", 0); p.learn(1435, "DEATH_MARK", 600); p.learn(506, "NONE", 40);
 		p.souls = 3;
 		assert !PhantomSouls.tick(p, now) : "без рапиры"; p.rapier = true;
-		assert PhantomSouls.tick(p, now) && (p.cast == 502); p.cast = 0;
+		p.learned.get(502).level = 3; assert !PhantomSouls.tick(p, now) : "двести HP за три души — дорого"; p.learned.get(502).level = 4; assert PhantomSouls.tick(p, now) && (p.cast == 502); p.cast = 0;
 		p.hp = 70; assert !PhantomSouls.tick(p, now) : "души стоят HP"; p.hp = 100;
 		p.souls = 10; assert !PhantomSouls.tick(p, now) : "хватает"; p.souls = -1; assert !PhantomSouls.tick(p, now) : "хроника без душ"; p.souls = 3;
 		final Monster a = mob(p, 100, 0); p.target = a; p.combat = true;
 		assert !PhantomSouls.tick(p, now) : "обычный моб ляжет раньше метки, а души — не в бою";
-		a.hp = a.max = 500; assert PhantomSouls.tick(p, now) && (p.cast == 1435) && (p.castAt == a); p.cast = 0;
+		a.tough = true; a.hp = a.max = 500; assert PhantomSouls.tick(p, now) && (p.cast == 1435) && (p.castAt == a); p.cast = 0;
 		assert !PhantomSouls.tick(p, now + 5000) : "метка могла не встать, но не каждую секунду"; assert PhantomSouls.tick(p, now + 12000); p.cast = 0;
 		a.affected.add(1435); assert !PhantomSouls.tick(p, now + 30000) : "метка висит"; a.affected.clear();
-		a.hp = 150; assert !PhantomSouls.tick(p, now + 30000) : "почти убит"; a.max = 90; a.hp = 80; assert !PhantomSouls.tick(p, now + 30000); a.raid = true; assert PhantomSouls.tick(p, now + 30000) : "рейд"; a.x = 900;
+		a.hp = 150; assert !PhantomSouls.tick(p, now + 30000) : "почти убит"; a.tough = false; a.max = 90; a.hp = 80; assert !PhantomSouls.tick(p, now + 30000); a.raid = true; assert PhantomSouls.tick(p, now + 30000) : "рейд"; a.x = 900;
 		assert !PhantomSouls.tick(p, now + 60000) : "далеко"; a.x = 100; p.learned.remove(506); assert !PhantomSouls.tick(p, now + 60000) : "Checkmate не выучен";
-		p.learn(506, "NONE", 40); final Player rival = new Player(); assert PhantomSouls.mark(p, rival, now + 90000) && (p.castAt == rival) : "дуэль";
+		p.learn(506, "NONE", 40); a.x = 900; a.victim = null; p.rapier = false; p.staff = true; p.souls = 3; p.combat = false; p.target = null; assert PhantomSouls.tick(p, now + 80000) && (p.cast == 502) : "души нужны и с посохом"; p.staff = false; p.rapier = true; p.combat = true; a.x = 100; a.victim = p; p.cast = 0; final Player rival = new Player(); assert PhantomSouls.mark(p, rival, now + 90000) && (p.castAt == rival) : "дуэль";
 	}
 }
+class PhantomSummoner { static boolean covers(Player p, Monster m, int reach) { return false; } }
 enum Intention { ATTACK, ACTIVE }
 enum ZoneId { PEACE }
 enum AbnormalType { NONE, SLEEP, SPEED_DOWN, MIGHT, DEATH_MARK, ROOT_MAGICALLY }
@@ -383,15 +397,15 @@ class Creature extends WorldObject
 	boolean isMonster() { return false; } boolean isPlayable() { return false; } double calculateDistance2D(WorldObject o) { return Math.hypot(o.x - x, o.y - y); } boolean isInsideRadius2D(WorldObject o, int r) { return calculateDistance2D(o) <= r; }
 }
 class Monster extends Creature
-{
+{ boolean tough; int clan; record Body(double getCollisionRadius, Set<Integer> getClans, int getClanHelpRange) { boolean isClan(Set<Integer> other) { return getClans.stream().anyMatch(other::contains); } } Body getTemplate() { return clan == 0 ? new Body(10, Set.of(), 300) : new Body(10, Set.of(clan), 300); }
 	int getObjectId() { return System.identityHashCode(this); }
-	Player victim; boolean combat, held, asleep, fake; int aggro; double speed = 100;
+	String getName() { return "mob"; } Player victim; boolean combat, held, asleep, fake; int aggro; double speed = 100;
 	boolean isMonster() { return true; } boolean isInCombat() { return combat; } Monster getAI() { return this; } Intention getIntention() { return victim != null ? Intention.ATTACK : Intention.ACTIVE; }
 	double getRunSpeed() { return speed; } boolean isMovementDisabled() { return held; } boolean isAggressive() { return aggro > 0; } int getAggroRange() { return aggro; } boolean isFakePlayer() { return fake; }
 }
 class Skill
 {
-	int hitTime = 1000; int getHitTime() { return hitTime; } boolean isMagic() { return true; }
+	String getName() { return "skill" + id; } int level = 4; int getLevel() { return level; } int hitTime = 1000; int getHitTime() { return hitTime; } boolean isMagic() { return true; }
 	final int id, castRange, affect, shape; final AbnormalType type;
 	Skill(int id, String type, int castRange, int affect, int shape) { this.id = id; this.type = AbnormalType.valueOf(type.equals("ROOT") ? "ROOT_MAGICALLY" : type); this.castRange = castRange; this.affect = affect; this.shape = shape; }
 	int getId() { return id; } boolean isActive() { return true; } boolean isToggle() { return false; } int getCastRange() { return castRange; } int getAffectRange() { return affect; } int getItemConsumeCount() { return 0; } AbnormalType getAbnormalType() { return type; }
@@ -401,7 +415,7 @@ record Party(List<Player> members) { List<Player> getMembers() { return members;
 class Player extends Creature
 {
 	int objectId = System.identityHashCode(this);
-	boolean mage = true, bow, auto = true, moving, casting, combat, rapier; int moves, potion = 40, cast, reset, souls, flag, karma; double mp = 100; Location dest; Object castAt; WorldObject target; Party party; String role = "MAGE";
+	boolean staff, mage = true, bow, auto = true, moving, casting, combat, rapier; int moves, potion = 40, cast, reset, souls, flag, karma; double mp = 100; Location dest; Object castAt; WorldObject target; Party party; String role = "MAGE";
 	boolean slow, duel, stadium; int castSpeed = 333; PhantomTemplate template; static final Map<String, PhantomTemplate> names = new HashMap<>(); final Set<Integer> actions = new HashSet<>();
 	String getName() { final String name = "p" + getObjectId(); names.put(name, template); return name; } int getMAtkSpd() { return castSpeed; } double getPAtkSpd() { return 333; } boolean isInDuel() { return duel; } boolean isInOlympiadMode() { return stadium; } Set<Integer> getAutoActions() { return actions; }
 	Player getAutoPlaySettings() { return this; } int getAutoPotionPercent() { return potion; } void setAutoPotionPercent(int percent) { potion = percent; }
@@ -416,6 +430,7 @@ class Player extends Creature
 class World
 {
 	static final List<Monster> mobs = new ArrayList<>(); static final List<Player> players = new ArrayList<>();
+	static Object findObject(int id) { return mobs.stream().filter(m -> m.getObjectId() == id).findFirst().orElse(null); }
 	@SuppressWarnings("unchecked") static <T extends WorldObject> List<T> getVisibleObjectsInRange(WorldObject from, Class<T> type, int range)
 	{
 		final List<T> found = new ArrayList<>();
@@ -434,14 +449,14 @@ class PhantomCompanionManager { static boolean inReach(Player p, Creature t, int
 class PhantomTactics
 {
 	static int leash = 9999; static boolean onLeash(Player p, int x, int y, int z) { return Math.max(Math.abs(x), Math.abs(y)) <= leash; }
-	static boolean isBow(Player p) { return p.bow; }
+	static boolean kiting(Player p, long now) { return p.moving; } static boolean isBow(Player p) { return p.bow; }
 	static Skill usable(Player p, int id) { return p.mp < 10 ? null : p.learned.get(id); }
 	static void backOff(Player p, Location to, long now) { p.dest = to; p.moving = true; p.moves++; }
 	static void note(Player p, String what, long now) {}
 }
 class PhantomHunterOutfit
 {
-	static boolean caster(Player p) { return p.mage; } static boolean isRapier(Player p) { return p.rapier; } static int markFor(int id) { return id == 506 ? 1435 : 0; } static WorldObject victimOf(Monster m) { return m.victim; }
+	static boolean caster(Player p) { return p.mage; } static boolean isRapier(Player p) { return p.rapier; } static boolean usesSouls(Player p) { return p.rapier || p.staff; } static int markFor(int id) { return id == 506 ? 1435 : 0; } static WorldObject victimOf(Monster m) { return m.victim; }
 	static int potionInDanger(Player p) { final int usual = p.potion; p.potion = 65; return usual; }
 	static List<Skill> attacks; static int setups;
 	static void setupCompanionCombat(Player p) { setups++; final List<Skill> list = new ArrayList<>(attacks); PhantomAreaSkills.split(p, list); p.skills.clear(); list.forEach(s -> p.skills.add(s.id)); }

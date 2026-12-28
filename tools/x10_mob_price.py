@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Сколько стоит обычный моб High Five без рейтов: медианы датапака по десяткам уровней. Таблица лежит в X10EventPayRules.MOBS,
 по ней платят арена выживания и голодные игры (docs/PHANTOMS.md, 4.235).
 

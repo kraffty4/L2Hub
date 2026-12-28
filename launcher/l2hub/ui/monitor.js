@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Полоски нагрузки (docs/design/PULT.md, раздел 3): колонка на вкладке настроек и четыре маленькие в нижней панели.
 // Серое — другие программы, сплошное — наши процессы (Api.machine_live, monitor.py, раз в секунду), штрих — прогноз того,
 // чего ещё нет (Api.machine_budget, machine.py), тень — что изменится от щелчка. Прогноза может не быть: у хроники нет замеров

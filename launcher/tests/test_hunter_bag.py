@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Разгрузка полной сумки охотника. Настоящие отбор, порядок, продажа и хранение."""
 import unittest
 
@@ -107,7 +109,7 @@ class PhantomHunterOutfit {
     static final ThreadLocal<Sale> COUNTER=new ThreadLocal<>();
     static boolean bound(Player p,Item i){return false;}
     static boolean isUpgrade(Player p,Item i){return i.id()==20104;}
-    static int shotId(Player p){return 0;} static int ammoId(Player p){return 0;}
+    static int shotId(Player p){return 0;} static boolean ownShot(Player p,int id){return id==shotId(p);} static int ammoId(Player p){return 0;}
     // KIT
 }
 """

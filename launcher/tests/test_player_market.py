@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Рынок для игрока (раздел 4.228): заявка «куплю» ждёт без него, живой мастер, живой продаёт услуги.
 
 Настоящий код книг, кассы и кошелька High Five; база — маленький SQL в памяти. Обрыв ставится перед каждым обращением к базе и после него, всех видов:
@@ -90,7 +92,7 @@ def crafter_world():
         extra,
         ("class PhantomHuntersConfig{static boolean HUNTER_CRAFT_CHAIN=true;", "class PhantomHuntersConfig{static boolean HUNTER_PLAYER_CRAFTER=true;static boolean HUNTER_CRAFT_CHAIN=false;"),
         ("boolean isCautious()", "List<String> getAliases(){return List.of(name.toLowerCase());}boolean isCautious()"),
-        ("static boolean equipBought(", "static int shot=0;static int shotId(Player p){return shot;}static long count(Player p,int id){return p.has(id);}static boolean equipBought("),
+        ("static boolean equipBought(", "static int shot=0;static int shotId(Player p){return shot;}static int ordinaryShot(Player p){return shot;}static long count(Player p,int id){return p.has(id);}static boolean equipBought("),
         ("enum Outcome{DONE,LATE,FAILED}", "enum Outcome{DONE,LATE,FAILED,RETURNED}"),
         ("class RecipeList{final int rate;", "class RecipeList{int getId(){return 546;}final int rate;"),
     )

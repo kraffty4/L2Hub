@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Настоящие страницы земель, клана, почты и друзей (docs/BOARD.md) на заглушках мира: пустой мир, полный, без клана, рядовой, глава. Для test_board_lands."""
 import re
 
@@ -37,6 +39,7 @@ def pages(*broken):
                 assert text.count(old) == 1, (name, old)
                 text = text.replace(old, new)
         code[name] = nested(text).replace("public final class", "final class").replace("java.time.ZoneId.systemDefault()", 'java.time.ZoneId.of("UTC")')
+    code["TeleportLands"] = body(source("TeleportLands"))
     model = body(source("ConstaModel"))
     order = source("CraftChainStore")
     order = order[order.index("\trecord Order("):]
@@ -228,7 +231,8 @@ class CastleManager { static final List<Castle> all = Stream.of("Gludio", "Dion"
 class Fort { final String name; Clan owner; Fort(String name) { this.name = name; } String getName() { return name; } Clan getOwnerClan() { return owner; } }
 class FortManager { static final List<Fort> all = Stream.of("Shanty,Southern,Hive,Valley,Ivory,Narsell,Bayou,White Sands,Borderland,Swamp,Archaic,Floran,Cloud Mountain,Tanor,Dragonspine,Antharas,Western,Hunters,Aaru,Demon,Monastic".split(",")).map(Fort::new).toList(); static final FortManager I = new FortManager(); static FortManager getInstance() { return I; } List<Fort> getForts() { return all; } }
 class Location { final int x, y, z; Location(int x, int y, int z) { this.x = x; this.y = y; this.z = z; } int getX() { return x; } int getY() { return y; } int getZ() { return z; } }
-class HuntSpotData { static class HuntSpot { final String name; final int min, max, level, mobs = 40, radius = 1500; final String foes = "", roles = ""; final Location entry = new Location(9000, 9000, 0); boolean suits(String role) { return false; } boolean against(String role) { return false; } HuntSpot(String name, int min, int max) { this.name = name; this.min = min; this.max = max; level = min; } }
+class HuntSpotData { static class HuntSpot { final String name, region; final int min, max, level, mobs, radius = 1500; final String foes = "", roles = ""; final Location entry = new Location(9000, 9000, 0); boolean suits(String role) { return false; } boolean against(String role) { return false; } HuntSpot(String name, int min, int max) { this(name, "Gludio", min, max, min, 40); }
+        HuntSpot(String name, String region, int min, int max, int level, int mobs) { this.name = name; this.region = region; this.min = min; this.max = max; this.level = level; this.mobs = mobs; } }
     static final List<HuntSpot> spots = List.of(new HuntSpot("Baraq Orc", 10, 13), new HuntSpot("Forest of the Dead · northwest", 74, 78), new HuntSpot("Garden of Wild Beasts · southeast", 76, 79)); static final HuntSpotData I = new HuntSpotData(); static HuntSpotData getInstance() { return I; } List<HuntSpot> getSpots() { return spots; } int mobsAround(HuntSpot s) { return 40; } static String role(Object p) { return ""; } }
 class PhantomPacks { static boolean deadly(Object... o) { return false; } static boolean needsPack(Object... o) { return false; } }
 class PhantomText { static String spotName(String s) { return s; } }

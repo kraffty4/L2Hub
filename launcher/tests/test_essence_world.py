@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Мир Essence (патчи 0405, 0406, 0407, 0413): срок Баюма, выбор цели автоохоты, карта пати, подсказки ключей.
 
 Методы берутся прямо из патчей и запускаются на заглушках Mobius, сервер не нужен."""

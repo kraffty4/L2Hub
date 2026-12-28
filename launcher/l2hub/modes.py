@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Режимы сервера («Хардкор», «x10», «PvP-крафт», «PvP», «Живой сервер») и выключатели модов — задачи
 автора 2026-10-21 (docs/PLAN.md, «Настройки сервера в окне»). Таблица — server_modes.json; пишет configs.save_edits
 с бэкапом конфигов, как страница «Все ключи». Только Mobius: у сборок-комбайнов и L2Solo свои конфиги."""

@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Покупка партии, одна попытка заточки и выставление излишка. Запуск без базы, клиента и портов."""
 import os
 from pathlib import Path
@@ -8,6 +10,8 @@ from unittest.mock import patch
 
 from l2hub import modes
 from tests.test_hunter_market_chat import one_town
+
+from tests.guest_stub import with_guests
 
 
 CORE = Path(__file__).resolve().parents[2] / "phantoms/core"
@@ -66,7 +70,7 @@ class ScrollStockTest(unittest.TestCase):
         source += one_town().replace("ticket(Object buyer,Object shop){return 0;}", "ticket(Object buyer,Object shop){return far;}")
         with tempfile.TemporaryDirectory() as tmp:
             test = Path(tmp) / "ScrollTest.java"
-            test.write_bytes(source.encode())
+            test.write_bytes(with_guests(source).encode())
             run = subprocess.run([str(java), "-ea", "-Dfile.encoding=UTF-8", str(test)], timeout=60,
                                  capture_output=True, encoding="utf-8", errors="replace")
             self.assertEqual(run.returncode, 0, run.stderr)

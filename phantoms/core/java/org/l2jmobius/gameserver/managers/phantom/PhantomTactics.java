@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -65,9 +67,10 @@ final class PhantomTactics
 
 	/**
 	 * Тик охотника в бою.
+	 * @param brawl дерётся с игроком
 	 * @return {@code true} — взял управление на этот тик (кастует агро, отбегает)
 	 */
-	static boolean tick(Player player, PhantomTemplate template, long now)
+	static boolean tick(Player player, PhantomTemplate template, long now, boolean brawl)
 	{
 		if ((template == null) || player.isDead() || player.isSitting())
 		{
@@ -75,9 +78,18 @@ final class PhantomTactics
 		}
 		// Очередь автобоя меняется и посреди каста; отход с ключом каст может бросить.
 		PhantomAreaSkills.tick(player);
+		PhantomClassCards.tick(player, now);
+		if (PhantomClassCards.stance(player, now, brawl))
+		{
+			return true;
+		}
+		if (PhantomClassCards.escapes(player, now))
+		{
+			return true;
+		}
 		if (player.isCastingNow())
 		{
-			return (template.getRole() != PhantomTemplate.Role.TANK) && PhantomMageRetreat.applies(player) && PhantomMageRetreat.act(player, now);
+			return PhantomClassCards.buffing(player) || (template.getRole() != PhantomTemplate.Role.TANK) && PhantomMageRetreat.applies(player) && PhantomMageRetreat.act(player, now);
 		}
 		// Спойлер (HunterSpoil): спойл цели и свип своего трупа — раньше прочей тактики.
 		if (PhantomSpoil.tick(player, now))
@@ -86,9 +98,14 @@ final class PhantomTactics
 		}
 		if (template.getRole() == PhantomTemplate.Role.TANK)
 		{
-			return taunt(player, now);
+			return PhantomClassCards.lastStand(player) || taunt(player, now) || PhantomClassCards.act(player, now, brawl);
 		}
-		return kite(player, now) || PhantomSouls.tick(player, now);
+		return kite(player, now) || PhantomSouls.tick(player, now) || PhantomClassCards.act(player, now, brawl);
+	}
+
+	static boolean tick(Player player, PhantomTemplate template, long now)
+	{
+		return tick(player, template, now, false);
 	}
 
 	/**

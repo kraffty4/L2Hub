@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Изолированный verifier final GameServer.jar: компилирует ТОЛЬКО fixtures, не product sources."""
 from __future__ import annotations
 import argparse

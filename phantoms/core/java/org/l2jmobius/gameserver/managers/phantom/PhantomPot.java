@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.sql.Connection;
@@ -50,7 +52,7 @@ final class PhantomPot
 	 */
 	static boolean take(Player payer, String purpose, long amount) throws SQLException
 	{
-		if ((amount <= 0) || !ready())
+		if ((amount <= 0) || !ready() || PhantomGuests.is(payer))
 		{
 			return false;
 		}

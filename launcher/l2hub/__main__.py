@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Окно лаунчера: python -m l2hub (или run.cmd). С --debug открываются инструменты разработчика.
 
 L2Hub живёт одной копией: повторный запуск не открывает второе окно, а показывает первое — в том числе из трея.
@@ -47,6 +49,7 @@ def single_instance(hidden: bool = False):
 def wait_show(show_event, api) -> None:
     while True:
         k32.WaitForSingleObject(show_event, 0xFFFFFFFF)
+        api._leaving = None
         if api._tray:
             api._tray.show_window()
 
@@ -108,6 +111,9 @@ def main() -> None:
         # Alt+F4 и «Закрыть» с панели задач идут мимо крестика: незаконченную задачу не обрываем.
         if not api._closing and api.unfinished():
             threading.Thread(target=window.evaluate_js, args=("window.askClose && window.askClose()",), daemon=True).start()
+            return False
+        if not api._closing and api.finishing():
+            threading.Thread(target=api.close, daemon=True).start()
             return False
         api._save_window()
         if api._tray:

@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.world;
 
 import java.time.LocalDate;
@@ -8,7 +10,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
 
@@ -65,8 +66,7 @@ public final class WorldDaily
 	/** «Место дня»: убит не дальше радиуса спота × это от точки входа. */
 	private static final double SPOT_RANGE = 1.5;
 	/** «Место дня» с этого уровня — не в стартовых зонах рас. */
-	private static final int LEAVE_HOME_LEVEL = 20;
-	private static final Set<String> HOME_REGIONS = Set.of("TalkingIsland", "ElvenTerritory", "DarkElfTerritory", "OrcTerritory", "DwarvenTerritory", "Kamael");
+	private static final int LEAVE_HOME_LEVEL = HuntSpotData.STARTER_LIMIT;
 	/** Бонус за три задания: свиток заточки брони по грейду — D, C, B, A, S (у S80 и S84 — S). */
 	private static final int[] ARMOR_SCROLLS =
 	{
@@ -436,7 +436,7 @@ public final class WorldDaily
 			for (int i = 0; i < spots.size(); i++)
 			{
 				final HuntSpot spot = spots.get(i);
-				if ((spot.level >= (level - 4 - gap)) && (spot.level <= (level + 1)) && (spot.max <= (level + 3 + gap)) && ((level < LEAVE_HOME_LEVEL) || !HOME_REGIONS.contains(spot.region)))
+				if ((spot.level >= (level - 4 - gap)) && (spot.level <= (level + 1)) && (spot.max <= (level + 3 + gap)) && ((level < LEAVE_HOME_LEVEL) || !spot.isStarter()))
 				{
 					fitting.add(i);
 				}

@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Настройки сборки: схема из .ini (Mobius) или .properties (L2J 2.0.6 La2offline) и запись правок с бэкапом.
 
 Схема — файл -> разделы -> ключи с описанием, значением и умолчанием. Описание ключа — блок

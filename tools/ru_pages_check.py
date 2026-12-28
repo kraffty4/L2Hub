@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Сверка русских страниц диалогов с английскими: падает при любом расхождении. Без сервера, дерево только читает.
 
   python -X utf8 tools/ru_pages_check.py --tree <дерево> [--chronicle <id>] [--lang ru] [--list <файл партии>] [--tm <файл>]

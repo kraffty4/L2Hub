@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Патч «Окна L2Hub по языку» для хроники Mobius: patches/<id>/0030-l2hub-lang-html.patch.
 
 Наши русские окна-html — переводы окон Mobius (окно моба по Shift+клику из 0014, диалоги сезонных событий из 0016) —

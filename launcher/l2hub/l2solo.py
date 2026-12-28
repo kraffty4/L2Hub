@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """L2Solo — эмулятор C4 (протокол 656) на Node.js, github.com/pmbstyle/L2Solo; профиль с "type": "l2solo".
 
 Их код не патчим и в наш репозиторий не кладём: servers/<id> — git-клон, обновление — git pull и npm install

@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.sql.Connection;
@@ -80,6 +82,7 @@ import org.l2jmobius.gameserver.managers.WorldExchangeManager;
 import org.l2jmobius.gameserver.managers.ZoneManager;
 import org.l2jmobius.gameserver.mechanics.buylist.Product;
 import org.l2jmobius.gameserver.mechanics.buylist.ProductList;
+import org.l2jmobius.gameserver.mechanics.effects.EffectFlag;
 import org.l2jmobius.gameserver.mechanics.events.Containers;
 import org.l2jmobius.gameserver.mechanics.events.EventType;
 import org.l2jmobius.gameserver.mechanics.events.holders.actor.creature.OnCreatureSkillFinishCast;
@@ -93,6 +96,8 @@ import org.l2jmobius.gameserver.mechanics.effects.AbstractEffect;
 import org.l2jmobius.gameserver.mechanics.effects.EffectType;
 import org.l2jmobius.gameserver.mechanics.olympiad.CompetitionType;
 import org.l2jmobius.gameserver.mechanics.olympiad.OlympiadManager;
+import org.l2jmobius.gameserver.mechanics.skill.ISkillCondition;
+import org.l2jmobius.gameserver.mechanics.skill.SkillConditionScope;
 import org.l2jmobius.gameserver.mechanics.variables.PlayerVariables;
 import org.l2jmobius.gameserver.mechanics.siege.Castle;
 import org.l2jmobius.gameserver.mechanics.siege.Fort;
@@ -498,6 +503,69 @@ public final class PhantomCompat
 	{
 		final WorldObject target = npc.getAI().getTarget();
 		return (target != null) && target.isCreature() ? target.asCreature() : null;
+	}
+
+	/** Требования умения к вещам Mobius держит вместе с остальными условиями и наружу не отдаёт. */
+	private static final java.lang.reflect.Field CONDITIONS = skillField("_conditionLists");
+	/** Условия про вещи в руках; сами классы — в скриптах сервера, ядру видны только их имена. */
+	private static final Set<String> HELD = Set.of("EquipWeaponSkillCondition", "EquipShieldSkillCondition", "EquipSigilSkillCondition", "Op1hWeaponSkillCondition", "Op2hWeaponSkillCondition", "OpMagicWeaponSkillCondition", "OpNonMagicWeaponSkillCondition");
+
+	private static java.lang.reflect.Field skillField(String name)
+	{
+		try
+		{
+			final java.lang.reflect.Field field = Skill.class.getDeclaredField(name);
+			field.setAccessible(true);
+			return field;
+		}
+		catch (ReflectiveOperationException | RuntimeException e)
+		{
+			LOGGER.warning("PhantomCompat: no Skill." + name + ", weapon requirements are unknown: " + e);
+			return null;
+		}
+	}
+
+	/** @return сколько маны возьмёт выстрел из лука, который по карточке предмета стоит столько: бесплатная стрельба уже в счёте */
+	static double shotMana(Player player, double cost)
+	{
+		return player.isAffected(EffectFlag.CHEAPSHOT) ? 0 : cost;
+	}
+
+	/** Боевые стойки по карточкам пока только у High Five. */
+	static int formId(Player player)
+	{
+		return 0;
+	}
+
+	/** Снять превращение сразу, без каста. */
+	static void dropForm(Player player)
+	{
+		// Боевых форм карточки здесь не знают.
+	}
+
+	static Skill formSkill(Player player, int id)
+	{
+		return null;
+	}
+
+	/**
+	 * @return оружие и щит в руках те, что требует умение. Остальные условия (заряды, HP, цель) здесь не в счёт: они меняются по ходу боя
+	 */
+	static boolean weaponFits(Player player, Skill skill)
+	{
+		if (CONDITIONS == null)
+		{
+			return true;
+		}
+		try
+		{
+			final List<?> conditions = (List<?>) ((Map<?, ?>) CONDITIONS.get(skill)).get(SkillConditionScope.GENERAL);
+			return (conditions == null) || conditions.stream().noneMatch(condition -> HELD.contains(condition.getClass().getSimpleName()) && !((ISkillCondition) condition).canUse(player, skill, player));
+		}
+		catch (IllegalAccessException e)
+		{
+			return true;
+		}
 	}
 
 	/**
@@ -1479,6 +1547,12 @@ public final class PhantomCompat
 		return false;
 	}
 
+	/** Надетое хозяином героя, чего ни грейд, ни цена не покажут: атрибут и собранный комплект. Героев под ИИ на этой хронике нет. */
+	static boolean treasured(Player player, Item worn)
+	{
+		return false;
+	}
+
 	/** Надетое ценнее вещи с прилавка (раздел 4.201). */
 	static boolean keepsGear(Player player, Item worn, ItemTemplate next)
 	{
@@ -2321,8 +2395,9 @@ public final class PhantomCompat
 	// ---------- Охота без боя вдали от игроков (раздел 4.202): пока только High Five ----------
 
 	static final boolean FAR_LIFE = false;
+	static final boolean BABY_PETS = false;
 
-	static boolean farPlain(Player player)
+	static boolean farPlain(Player player, boolean entering)
 	{
 		return false;
 	}

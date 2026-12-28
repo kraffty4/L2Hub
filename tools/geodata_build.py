@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Геодата L2J из карт клиента: l2mapconv (runtime/l2mapconv, MIT, github.com/m49n/l2mapconv-public) по регионам, в несколько процессов.
 
 У Mobius для Classic и Essence геодаты нет; l2mapconv строит её из Maps/*.unr клиента (проверен автором утилиты на

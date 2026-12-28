@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """tools/geo_paths.py: отбор маршрутов, двери, приговор и поиск изменившихся регионов — без Java и без геодаты."""
 
 import importlib.util

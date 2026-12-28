@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """История Танатоса в движении (docs/PHANTOMS.md, 4.227): настоящие PhantomOutcast и PhantomOutcastModel, мир вокруг — заглушки.
 Тик охотника, удары между тиками и раз в 10 с — control, как на сервере. Каждый случай — в своей JVM: у классов есть статика."""
 import re

@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Аудит 2026-12-27, «Мой мир», цены GM-шопа, прогноз нагрузки, карта, мозги, удаление хроники без базы: согласие относится к названному миру,
 множитель ложится один раз, файлы мира ждут новой установки, несказанное в память не идёт."""
 import json

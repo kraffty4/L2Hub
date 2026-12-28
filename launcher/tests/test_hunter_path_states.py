@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Настоящий поиск PhantomPath и переходы менеджера. Карта, время и мир подставные."""
 import os
 from pathlib import Path
@@ -24,6 +26,7 @@ def stand():
                       "private static void failWalk(", "private static void pauseWalk(", "private static void retryWalk(",
                       "private static void walkStep(", "private static final class Route",
                       "private static boolean runRoute(", "private static List<Location> findRoute(",
+                      "private static boolean waitingForLeap(", "private static void retryLeap(",
                       "private void leash(", "private static void leap(", "private static void land(", "private static void arrived(", "private static double walkLeft(", "private static boolean roadAttacked(",
                       "private static boolean roadPause(", "private static boolean backToRoad(", "private static Monster spotMonster("):
         begin = manager.index("\t" + signature)
@@ -43,7 +46,13 @@ def stand():
     # Живой тик помнит, в пати ли он.
     alive, = re.findall(r"^\t\thunter\.deadSince = 0;\n(\t\thunter\.leftPack = .*;)$", manager, re.M)
     blocks.append("\tstatic void lives(Hunter hunter, Player player)\n\t{\n" + alive + "\n\t}")
+    def methods(file, *signatures):
+        text = (JAVA / ("Phantom" + file + ".java")).read_text(encoding="utf8")
+        return "\n".join(text[i:text.index("\n\t}", i) + 3] for i in (text.index("\t" + s) for s in signatures))
+
     return (WORLD.replace("/* методы */", "\n".join(blocks))
+            .replace("/* остановка */", methods("Detour", "static void haltWalk(", "static void halt("))
+            .replace("/* жест */", methods("Gestures", "boolean farewell(", "boolean holds("))
             + paths[paths.index("final class PhantomSpotPaths"):]
             + path[path.index("public final class PhantomPath"):].replace("public final class", "final class", 1))
 
@@ -106,11 +115,13 @@ class Check {
     static final int MOVE_STEP=1500;
     static final Map<Integer,Route> ROUTES=new HashMap<>();
     static boolean waitForGate(Hunter gate,Player p){return false;}
+    static void questShun(Hunter h,long now){}
     static void goToSpot(Hunter h,Player p,HuntSpot s){changes++;}
     static HuntSpot nearestSpot(Player p,HuntSpot s){return null;}
     static void walkTo(Hunter h,Player p,HuntSpot s){}
     static boolean runRoute(Player p,Location l){probes++;return true;}
-    static void runTo(Player p,Location t,int... angle){}
+    static void runTo(Player p,Location t,int... angle){p.runs++;}
+    static void goToTown(Hunter h, Player p, long now, String why){p.towns++;}
     static void stop(Player p){}
     static final long ROAD_WAIT = 20000;
     static void clearGatekeeper(Hunter h){h.gatekeeperSpot=null; h.detour=null; h.gatekeeperUntil=0;}
@@ -317,7 +328,111 @@ class Check {
         assert p.teleports==1 : "бой окончен, стоять вечно нельзя";
     }
 
+    static void watchedDeparture(boolean states) {
+        PhantomHuntersConfig.HUNTER_PATH_STATES = states;
+        long t=900000;
+        int before=paid;
+        var me=new Check();
+        var h=new Hunter();
+        var p=new Player();
+        // Дальняя цель после выхода из пати. Зритель у старта, нет ни маршрута, ни повода бежать.
+        h.spot.entry=new Location(30000,0,0);
+        h.leapPays=true;
+        PhantomNear.viewer=0;
+        leap(h,p,h.spot,t);
+        me.leash(h,p,t+TICK);
+        assert p.runs==0 && p.moves==0 && p.teleports==0 && paid==before : "ожидание стало пешей дорогой";
+        assert h.leapSince==t && h.walkBackUntil==t+LEAP_RETRY;
+        // Даже если от старой дороги остались поворот, большой запас и стрелка к прошлой цели.
+        h.walkProgressDistance=60000;
+        h.walkProgressAt=t-WALK_PROGRESS_CHECK;
+        h.walkRoute=List.of(new Location(9000,0,0));
+        h.walkLastDistance=15000;
+        p.moving=true;
+        assert tick(me,h,p,t+2*TICK).equals("бежит");
+        assert !p.moving && p.runs==0 && p.moves==0 && h.walkBackUntil==t+LEAP_RETRY : "продлил таймер по старой дороге";
+        fight=true;
+        assert tick(me,h,p,t+LEAP_RETRY).equals("дерётся");
+        me.leash(h,p,t+LEAP_RETRY);
+        fight=false;
+        p.casting=true;
+        me.leash(h,p,t+LEAP_RETRY);
+        p.casting=false;
+        assert p.waves==0 && p.towns==0 && p.teleports==0;
+        // Всё ещё смотрят. Показали жест, после паузы ушли в город. Билет гейткипера не куплен.
+        assert tick(me,h,p,t+LEAP_RETRY).equals("бежит");
+        assert p.waves==1 && p.towns==0 && p.moves==0 && p.runs==0;
+        assert PhantomGestures.getInstance().holds(p,t+LEAP_RETRY+TICK);
+        assert !PhantomGestures.getInstance().holds(p,t+LEAP_RETRY+2*TICK);
+        tick(me,h,p,t+LEAP_RETRY+2*TICK);
+        assert p.waves==1 && p.towns==1 && p.teleports==0 && paid==before;
+        assert h.leapSince==0 && h.walkBackUntil==0 && !h.leapPays && h.walkRoute==null;
+        // Зритель уходит до повтора. Выполнен ровно один платный перелёт.
+        h=new Hunter(); p=new Player();
+        h.spot.entry=new Location(30000,0,0);
+        h.leapPays=true;
+        p.moving=true;
+        leap(h,p,h.spot,t);
+        assert !p.moving : "не остановил прежний бег";
+        PhantomNear.viewer=null;
+        tick(me,h,p,t+LEAP_RETRY-1);
+        assert paid==before && p.runs==0 && p.moves==0;
+        tick(me,h,p,t+LEAP_RETRY);
+        assert paid==before+1 && p.teleports==1 && !h.leapPays && p.towns==0 && h.walkBackUntil==0;
+        // Смотрят на пункт назначения или провожают ведущего пати. Прогресс и повторы не отодвигают предел.
+        for (boolean party : new boolean[]{false,true}) {
+            h=new Hunter(); p=new Player();
+            h.spot.entry=new Location(30000,0,0);
+            p.party=party;
+            PhantomNear.viewer=party?0:30000;
+            leap(h,p,h.spot,t);
+            for(long now=t+TICK;now<t+LEAP_WAIT;now+=TICK) {
+                tick(me,h,p,now);
+                assert h.leapSince==t && p.runs==0 && p.moves==0 && p.teleports==0 && p.towns==0 && p.waves==0;
+            }
+            tick(me,h,p,t+LEAP_WAIT);
+            assert p.teleports==1 && h.walkBackUntil==0 && h.leapSince==0;
+        }
+        // Подопечного игрока в город за его счёт не отправляем.
+        p=new Player(); h=new Hunter(); h.guest=true;
+        h.spot.entry=new Location(30000,0,0);
+        PhantomNear.viewer=0;
+        leap(h,p,h.spot,t);
+        tick(me,h,p,t+LEAP_RETRY);
+        assert h.leapSince==t && p.waves==0 && p.towns==0 && p.moves==0 && p.runs==0;
+        PhantomNear.viewer=null;
+        tick(me,h,p,t+LEAP_RETRY*2);
+        assert p.teleports==1 && p.towns==0 && h.walkBackUntil==0;
+        // Жеста нет — без лишней паузы. Если уже в городе, идёт к гейткиперу.
+        PhantomHuntersConfig.HUNTER_GESTURES=false;
+        int gateCount=gates;
+        for(boolean inTown : new boolean[]{true,false}) {
+            p=new Player(); h=new Hunter();
+            h.spot.entry=new Location(30000,0,0);
+            PhantomNear.viewer=0;
+            PhantomCompat.town=inTown;
+            p.moving=p.attacking=true;
+            leap(h,p,h.spot,t);
+            assert p.moving : "остановил сближение в бою";
+            p.attacking=false;
+            tick(me,h,p,t+LEAP_RETRY);
+            assert !p.moving && p.waves==0 && p.teleports==0 && gates==gateCount+1 && p.towns==(inTown?0:1);
+        }
+        gates=gateCount;
+        PhantomHuntersConfig.HUNTER_GESTURES=true;
+        // Привели на место до повтора. Перелёт больше не нужен.
+        p=new Player(); h=new Hunter();
+        PhantomNear.viewer=0;
+        leap(h,p,h.spot,t);
+        p.x=h.spot.entry.getX();
+        me.leash(h,p,t+TICK);
+        assert p.teleports==0 && p.towns==0 && h.walkBackUntil==0 && h.leapSince==0;
+        PhantomNear.viewer=null;
+        paid=before;
+    }
     public static void main(String[] args) throws Exception {
+        watchedDeparture(true);
+        watchedDeparture(false);
         detours();
         var m = new Check();
         var h = new Hunter();
@@ -457,7 +572,7 @@ class Check {
 }
 class PhantomPartyLead{static boolean waits,road; static boolean waits(Player p){return waits;} static boolean waitsOnRoad(Player p){return road;}}
 class PhantomPartyMind{static boolean holds,lags; static boolean holds(Player p,long now){return holds;} static boolean waitsForPack(Player p,Player o,long now){return lags;}}
-class PhantomHuntersConfig {static boolean HUNTER_PATH_STATES, HUNTER_TOWN_ROADS;}
+class PhantomHuntersConfig {static boolean HUNTER_PATH_STATES, HUNTER_TOWN_ROADS, HUNTER_GESTURES=true;}
 class PhantomRoutes { // своя проверка — test_route_memory.py
     static List<Location> instead(int... way){return null;}
     static void follow(Player p,List<Location> way){}
@@ -478,11 +593,28 @@ class PhantomTownRoads { // своя проверка — test_town_roads.py
 class PhantomPacks { static boolean counted(Player p){ return true; } }
 class PhantomLandings { static int landed; static void landed(HuntSpot s, boolean pack, long now){landed++;} }
 class PhantomTrouble { static void stuck(Player p, Location l, String s){} static void noWay(Player p, Location l, String s){} }
-class PhantomNear { static boolean watched(Location l, int r){ return false; } }
-class Hunter {
+class PhantomNear { static Integer viewer; static boolean watched(Location l,int r){return viewer!=null && Math.abs(viewer-l.getX())<=r;} }
+class PhantomGestures {
+    static final PhantomGestures instance=new PhantomGestures();
+    static PhantomGestures getInstance(){return instance;}
+    static final long HOLD=3000; static final int GREETING=2;
+    final Map<Integer,Long> _holdUntil=new HashMap<>();
+    boolean counts(Player p){return true;}
+    boolean busy(Player p){return p.casting || p.combat;}
+    Player nearestLive(Player p){return PhantomNear.viewer==null?null:new Player();}
+    void face(Player p,Player viewer){assert !p.moving;}
+    void send(Player p,int id,String why,Player viewer){assert id==GREETING;p.waves++;}
+    /* жест */
+}
+class PhantomDetour {
+    /* остановка */
+    void arrived(Player p) { } void leads(Location at) { }
+}
+class Hunter { final PhantomDetour around = new PhantomDetour();
     HuntSpot spot=new HuntSpot(),emptySpot;long red;boolean redMove;final Map<HuntSpot,Long> noWay=new HashMap<>();
     List<Location> walkRoute;
-    long walkProgressAt, walkRetryAt, walkBackUntil, lastActive, emptySince, leapSince;
+    long walkProgressAt, walkRetryAt, walkBackUntil, lastActive, emptySince, leapSince, wavedForLeap;
+    boolean guest;
     boolean leapPays, landedPack, walkTown, leftTown, leftPack; long walkFought; long landedAt; HuntSpot landedSpot;
     double walkProgressDistance, walkLastDistance;
     long gatekeeperUntil; HuntSpot gatekeeperSpot; PhantomSpotPaths.Ticket detour;
@@ -494,6 +626,7 @@ class HuntSpot {
     int radius=500,min=60,max=62;
     String name="area";
 }
+enum Intention { IDLE, ACTIVE, ATTACK, MOVE_TO }
 class WorldObject {
     int x;
     int getX(){return x;} int getY(){return 0;} int getZ(){return 0;}
@@ -502,7 +635,7 @@ class WorldObject {
     double calculateDistance2D(WorldObject p){return Math.abs(x-p.x);}
 }
 class Player extends WorldObject {
-    boolean rooted, party, moving, combat, casting, attacking; int teleports, moves;
+    boolean rooted, party, moving, combat, casting, attacking; int teleports, moves, runs, towns, waves;
     boolean isAutoPlaying(){return false;}
     void stopMove(Location at){moving=false;}
     int getLevel(){return 60;}
@@ -512,7 +645,8 @@ class Player extends WorldObject {
     boolean isAttackingNow(){return attacking;}
     boolean isCastingNow(){return casting;}
     boolean isInCombat(){return combat;}
-    boolean isMoving(){return moving;}
+    boolean isMoving(){return moving;} Intention getIntention(){return attacking?Intention.ATTACK:moving?Intention.MOVE_TO:Intention.ACTIVE;}
+    void setIntentionActive(){assert !moving;}
     String getName(){return "";}
     WorldObject getTarget(){return null;}
     void setTarget(WorldObject obj){}

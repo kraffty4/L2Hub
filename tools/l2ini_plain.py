@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Открытый ini для клиентов 4game (Essence, Classic): штатный L2.exe запускается с -INI=<файл>.
 
 Сам код — launcher/l2hub/clientsys.py (лаунчер делает L2Hub.ini сам, когда указывают клиент); здесь — то же

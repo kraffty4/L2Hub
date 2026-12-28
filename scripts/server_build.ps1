@@ -1,4 +1,6 @@
-﻿# Собирает сборку Mobius из исходников: накладывает патчи из patches\<Id>\ (уже наложенные
+﻿# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Собирает сборку Mobius из исходников: накладывает патчи из patches\<Id>\ (уже наложенные
 # пропускает), копирует модуль фантомов (phantoms\core и phantoms\<Id>) и накладывает его врезки
 # (phantoms\<Id>\glue.patch), запускает Ant и обновляет jar-ы в servers\<Id>\server\libs, а также файлы данных
 # (game/data, login/data) из патчей и модуля. Геодату развёрнутого сервера не трогает. Конфиги выкладывает

@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 import java.nio.file.*;import java.util.*;import java.util.concurrent.ConcurrentHashMap;import java.util.logging.*;import java.util.regex.*;import javax.xml.parsers.DocumentBuilderFactory;import org.w3c.dom.*;
 import org.l2jmobius.commons.util.ConfigReader;import org.l2jmobius.gameserver.managers.FakePlayerBrain;import org.l2jmobius.gameserver.data.xml.MapRegionData;import org.l2jmobius.gameserver.entity.World;import org.l2jmobius.gameserver.entity.actor.instance.Monster;import org.l2jmobius.gameserver.entity.actor.*;import org.l2jmobius.gameserver.entity.zone.ZoneId;import org.l2jmobius.gameserver.network.enums.ChatType;import org.l2jmobius.gameserver.network.serverpackets.CreatureSay;

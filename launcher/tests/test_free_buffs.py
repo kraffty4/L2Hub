@@ -1,9 +1,13 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Бафы пешек слушают выключатели: нет ни баффера в городе, ни бафов доски — нет и бесплатного набора (docs/PHANTOMS.md, 4.206)."""
 import os
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+
+from tests.guest_stub import with_guests
 
 ROOT = Path(__file__).resolve().parents[2]
 CORE = ROOT / "phantoms/core/java/org/l2jmobius/gameserver/managers/phantom"
@@ -37,7 +41,7 @@ class PhantomHunterOutfit{static int armed;static void rearm(Player p){armed++;}
 
 def java(name, code):
     with tempfile.TemporaryDirectory() as tmp:
-        Path(tmp, name + ".java").write_text(code, encoding="utf-8")
+        Path(tmp, name + ".java").write_text(with_guests(code), encoding="utf-8")
         for args in ([str(JAVA / "javac"), "-encoding", "UTF-8", name + ".java"], [str(JAVA / "java"), "-ea", name]):
             run = subprocess.run(args, cwd=tmp, capture_output=True, timeout=120)
             if run.returncode:
@@ -84,7 +88,7 @@ can=true;h.phase=Phase.PARTY;k.keepBuffs(h,p,47000);assert own==1&&h.buffCheckAt
 public class Self{
 static final int OWN_BUFF_MIN_MP=50;static class State{}static final Map<Integer,State> STATES=new ConcurrentHashMap<>();static List<Skill> missing=new ArrayList<>();static List<Integer> cast=new ArrayList<>();
 static double mpPercent(Player p){return p.mp;}static List<Skill> missingBuffs(Player a,Player b){assert a==b;return missing;}static boolean cast(State s,Player p,Skill k,Player t,long now){assert t==p;cast.add(k.id);return true;}
-""" + method(SUPPORT, "static boolean buffSelf(") + """
+""" + method(SUPPORT, "private static State state(") + method(SUPPORT, "static boolean buffSelf(") + """
 public static void main(String[] a){Player p=new Player();assert !buffSelf(p,1);missing.add(new Skill(1204));missing.add(new Skill(1040));assert buffSelf(p,1)&&cast.equals(List.of(1204));
 p.mp=49;assert !buffSelf(p,1);p.mp=50;p.sit=true;assert !buffSelf(p,1);p.sit=false;p.move=true;assert !buffSelf(p,1);assert cast.size()==1;}}
 """)

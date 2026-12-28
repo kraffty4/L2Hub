@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -155,7 +157,7 @@ public class PhantomHunterParty
 		{
 			// Хилер один идёт и к лидеру пати с местом, где своего хилера нет; саппорт — так же.
 			final boolean takesLeader = loneSupport && other.isInParty() && hasRoom(other) && !covered(other, hunter);
-			if (!PhantomRelations.isHunter(other) || PhantomOutcast.child(other) || other.isDead() || other.isCursedWeaponEquipped() || (other.isInParty() && !takesLeader) || (loneSupport && support(other)) || (Math.abs(other.getLevel() - hunter.getLevel()) > LEVEL_GAP) || (now < _restUntil.getOrDefault(other.getObjectId(), 0L)) || !PhantomHunterManager.getInstance().isHunting(other) || PhantomEvents.getInstance().isBusy(other) || PhantomOlympiad.getInstance().isBusy(other) || (PhantomRaid.getInstance().raidOf(other) != null))
+			if ((!PhantomRelations.isHunter(other) && !PhantomGuests.is(other)) || PhantomOutcast.child(other) || other.isDead() || other.isCursedWeaponEquipped() || (other.isInParty() && !takesLeader) || (loneSupport && support(other)) || (Math.abs(other.getLevel() - hunter.getLevel()) > LEVEL_GAP) || (now < _restUntil.getOrDefault(other.getObjectId(), 0L)) || !PhantomHunterManager.getInstance().isHunting(other) || PhantomEvents.getInstance().isBusy(other) || PhantomOlympiad.getInstance().isBusy(other) || (PhantomRaid.getInstance().raidOf(other) != null))
 			{
 				continue;
 			}
@@ -377,7 +379,7 @@ public class PhantomHunterParty
 		double bestScore = Double.MAX_VALUE;
 		for (Player other : World.getPlayers())
 		{
-			if ((other == healer) || !PhantomRelations.isHunter(other) || support(other) || PhantomManager.getInstance().isSecret(other) || other.isCursedWeaponEquipped() || (Math.abs(other.getLevel() - healer.getLevel()) > LEVEL_GAP) || !manager.isHunting(other) || events.isBusy(other) || PhantomOlympiad.getInstance().isBusy(other) || (raids.raidOf(other) != null) || (other.isInParty() && (!hasRoom(other) || covered(other, healer))) || PhantomCompat.atWar(healer.getClan(), other.getClan()) || (stateRefusal(healer, other, now) != null) || (now < _pairNext.getOrDefault(pair(healer, other), 0L)))
+			if ((other == healer) || (!PhantomRelations.isHunter(other) && !PhantomGuests.is(other)) || support(other) || PhantomManager.getInstance().isSecret(other) || other.isCursedWeaponEquipped() || (Math.abs(other.getLevel() - healer.getLevel()) > LEVEL_GAP) || !manager.isHunting(other) || events.isBusy(other) || PhantomOlympiad.getInstance().isBusy(other) || (raids.raidOf(other) != null) || (other.isInParty() && (!hasRoom(other) || covered(other, healer))) || PhantomCompat.atWar(healer.getClan(), other.getClan()) || (stateRefusal(healer, other, now) != null) || (now < _pairNext.getOrDefault(pair(healer, other), 0L)))
 			{
 				continue;
 			}

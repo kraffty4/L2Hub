@@ -1,0 +1,408 @@
+Где обменять знаки второй профессии. Сборка — tools/profession_hints.py.
+
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00060_GoodWorksReward/31092-25.html b/dist/game/data/lang/ru/data/scripts/quests/Q00060_GoodWorksReward/31092-25.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00060_GoodWorksReward/31092-25.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00060_GoodWorksReward/31092-25.html
+@@ -3 +3,2 @@
++<br><font color="98D8FF">Вторая профессия с 40-го уровня. Нужны три знака.<br1>Гиран, Великий Мастер Ханнавальт — Гладиатор, Полководец, Паладин, Темный Мститель, Кладоискатель, Соколиный Глаз, Храмовый Рыцарь, Певец Мечей, Странник Равнин, Серебряный Рейнджер<br1>Гиран, Великий Магистр Юрек — Чародей, Некромант, Колдун, Певец Заклинаний, Призыватель Стихий<br1>Гиран, Верховный Жрец Максимилиан — Епископ, Пророк, Старейшина<br1>Гиран, Великий Мастер Ангус — Рыцарь Шилен, Танцор Клинков, Странник Бездны, Призрачный Рейнджер, Темный Заклинатель, Призыватель Фантомов, Старейшина Шилен<br1>Гиран, Верховный Префект Пенатус — Разрушитель, Тиран, Властелин, Вестник Войны<br1>Гиран, Начальник Склада Гесто — Охотник за Головами<br1>Гиран, Главный Кузнец Кусто — Оружейник</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00064_CertifiedBerserker/32207-11.html b/dist/game/data/lang/ru/data/scripts/quests/Q00064_CertifiedBerserker/32207-11.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00064_CertifiedBerserker/32207-11.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00064_CertifiedBerserker/32207-11.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Вторая профессия с 40-го уровня.<br1>Орен, Великий Мастер Этоник — Берсерк</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00065_CertifiedSoulBreaker/32213-10.html b/dist/game/data/lang/ru/data/scripts/quests/Q00065_CertifiedSoulBreaker/32213-10.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00065_CertifiedSoulBreaker/32213-10.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00065_CertifiedSoulBreaker/32213-10.html
+@@ -3 +3,2 @@
++<br><font color="98D8FF">Вторая профессия с 40-го уровня.<br1>Гиран, Великий Мастер Витус — Крушитель Душ (мужчина)<br1>Гиран, Великий Мастер Мелдина — Крушитель Душ (женщина)</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00066_CertifiedArbalester/32220-28.html b/dist/game/data/lang/ru/data/scripts/quests/Q00066_CertifiedArbalester/32220-28.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00066_CertifiedArbalester/32220-28.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00066_CertifiedArbalester/32220-28.html
+@@ -9 +9,2 @@
++<br><font color="98D8FF">Вторая профессия с 40-го уровня.<br1>Деревня Охотников, Великий Мастер Мия — Арбалетчик</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00211_TrialOfTheChallenger/30646-07.html b/dist/game/data/lang/ru/data/scripts/quests/Q00211_TrialOfTheChallenger/30646-07.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00211_TrialOfTheChallenger/30646-07.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00211_TrialOfTheChallenger/30646-07.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Вторая профессия с 40-го уровня. Нужны три знака.<br1>Шутгарт, Великий Мастер Гектор — Гладиатор, Полководец, Певец Мечей<br1>Шутгарт, Великий Мастер Хельминтер — Танцор Клинков<br1>Шутгарт, Верховный Префект Шака — Разрушитель, Тиран</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00212_TrialOfDuty/30109-05.html b/dist/game/data/lang/ru/data/scripts/quests/Q00212_TrialOfDuty/30109-05.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00212_TrialOfDuty/30109-05.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00212_TrialOfDuty/30109-05.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Вторая профессия с 40-го уровня. Нужны три знака.<br1>Гиран, Великий Мастер Ханнавальт — Паладин, Темный Мститель, Храмовый Рыцарь<br1>Гиран, Великий Мастер Ангус — Рыцарь Шилен</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00213_TrialOfTheSeeker/30106-08.html b/dist/game/data/lang/ru/data/scripts/quests/Q00213_TrialOfTheSeeker/30106-08.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00213_TrialOfTheSeeker/30106-08.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00213_TrialOfTheSeeker/30106-08.html
+@@ -5 +5,2 @@
++<br><font color="98D8FF">Вторая профессия с 40-го уровня. Нужны три знака.<br1>Гиран, Великий Мастер Ханнавальт — Кладоискатель, Соколиный Глаз, Странник Равнин, Серебряный Рейнджер<br1>Гиран, Великий Мастер Ангус — Странник Бездны, Призрачный Рейнджер</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00214_TrialOfTheScholar/30461-14.html b/dist/game/data/lang/ru/data/scripts/quests/Q00214_TrialOfTheScholar/30461-14.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00214_TrialOfTheScholar/30461-14.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00214_TrialOfTheScholar/30461-14.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Вторая профессия с 40-го уровня. Нужны три знака.<br1>Гиран, Великий Магистр Юрек — Чародей, Некромант, Колдун, Певец Заклинаний, Призыватель Стихий<br1>Гиран, Великий Мастер Ангус — Темный Заклинатель, Призыватель Фантомов</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00215_TrialOfThePilgrim/30648-10.html b/dist/game/data/lang/ru/data/scripts/quests/Q00215_TrialOfThePilgrim/30648-10.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00215_TrialOfThePilgrim/30648-10.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00215_TrialOfThePilgrim/30648-10.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Вторая профессия с 40-го уровня. Нужны три знака.<br1>Орен, Верховный Жрец Холлинт — Епископ, Пророк, Старейшина<br1>Гиран, Великий Мастер Ангус — Старейшина Шилен<br1>Гиран, Верховный Префект Пенатус — Властелин, Вестник Войны</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00216_TrialOfTheGuildsman/30103-09a.html b/dist/game/data/lang/ru/data/scripts/quests/Q00216_TrialOfTheGuildsman/30103-09a.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00216_TrialOfTheGuildsman/30103-09a.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00216_TrialOfTheGuildsman/30103-09a.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Вторая профессия с 40-го уровня. Нужны три знака.<br1>Гиран, Начальник Склада Гесто — Охотник за Головами<br1>Гиран, Главный Кузнец Кусто — Оружейник</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00216_TrialOfTheGuildsman/30103-09b.html b/dist/game/data/lang/ru/data/scripts/quests/Q00216_TrialOfTheGuildsman/30103-09b.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00216_TrialOfTheGuildsman/30103-09b.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00216_TrialOfTheGuildsman/30103-09b.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Вторая профессия с 40-го уровня. Нужны три знака.<br1>Гиран, Начальник Склада Гесто — Охотник за Головами<br1>Гиран, Главный Кузнец Кусто — Оружейник</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00217_TestimonyOfTrust/30031-01.html b/dist/game/data/lang/ru/data/scripts/quests/Q00217_TestimonyOfTrust/30031-01.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00217_TestimonyOfTrust/30031-01.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00217_TestimonyOfTrust/30031-01.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Вторая профессия с 40-го уровня. Нужны три знака.<br1>Гиран, Великий Мастер Ханнавальт — Гладиатор, Полководец, Паладин, Темный Мститель, Кладоискатель, Соколиный Глаз<br1>Гиран, Великий Магистр Юрек — Чародей, Некромант, Колдун<br1>Гиран, Верховный Жрец Максимилиан — Епископ, Пророк</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00218_TestimonyOfLife/30460-07.html b/dist/game/data/lang/ru/data/scripts/quests/Q00218_TestimonyOfLife/30460-07.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00218_TestimonyOfLife/30460-07.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00218_TestimonyOfLife/30460-07.html
+@@ -5 +5,2 @@
++<br><font color="98D8FF">Вторая профессия с 40-го уровня. Нужны три знака.<br1>Гиран, Великий Мастер Ханнавальт — Храмовый Рыцарь, Певец Мечей, Странник Равнин, Серебряный Рейнджер<br1>Гиран, Великий Магистр Юрек — Певец Заклинаний, Призыватель Стихий<br1>Гиран, Верховный Жрец Максимилиан — Старейшина</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00219_TestimonyOfFate/30358-04.html b/dist/game/data/lang/ru/data/scripts/quests/Q00219_TestimonyOfFate/30358-04.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00219_TestimonyOfFate/30358-04.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00219_TestimonyOfFate/30358-04.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Вторая профессия с 40-го уровня. Нужны три знака.<br1>Руна, Великий Мастер Андромеда — Рыцарь Шилен, Танцор Клинков, Странник Бездны, Призрачный Рейнджер, Темный Заклинатель, Призыватель Фантомов, Старейшина Шилен</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00220_TestimonyOfGlory/30565-02.html b/dist/game/data/lang/ru/data/scripts/quests/Q00220_TestimonyOfGlory/30565-02.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00220_TestimonyOfGlory/30565-02.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00220_TestimonyOfGlory/30565-02.html
+@@ -6 +6,2 @@
++<br><font color="98D8FF">Вторая профессия с 40-го уровня. Нужны три знака.<br1>Руна, Великий Провидец Рахоракти — Разрушитель, Тиран, Властелин, Вестник Войны</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00221_TestimonyOfProsperity/30104-13.html b/dist/game/data/lang/ru/data/scripts/quests/Q00221_TestimonyOfProsperity/30104-13.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00221_TestimonyOfProsperity/30104-13.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00221_TestimonyOfProsperity/30104-13.html
+@@ -5 +5,2 @@
++<br><font color="98D8FF">Вторая профессия с 40-го уровня. Нужны три знака.<br1>Гиран, Начальник Склада Гесто — Охотник за Головами<br1>Гиран, Главный Кузнец Кусто — Оружейник</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00222_TestOfTheDuelist/30623-18.html b/dist/game/data/lang/ru/data/scripts/quests/Q00222_TestOfTheDuelist/30623-18.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00222_TestOfTheDuelist/30623-18.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00222_TestOfTheDuelist/30623-18.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Вторая профессия с 40-го уровня. Нужны три знака.<br1>Орен, Великий Мастер Клаус Блэкберд — Гладиатор, Певец Мечей<br1>Орен, Великий Мастер Брексон — Танцор Клинков<br1>Орен, Верховный Префект Кария — Тиран</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00223_TestOfTheChampion/30624-17.html b/dist/game/data/lang/ru/data/scripts/quests/Q00223_TestOfTheChampion/30624-17.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00223_TestOfTheChampion/30624-17.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00223_TestOfTheChampion/30624-17.html
+@@ -3 +3,2 @@
++<br><font color="98D8FF">Вторая профессия с 40-го уровня. Нужны три знака.<br1>Гиран, Великий Мастер Ханнавальт — Полководец<br1>Гиран, Верховный Префект Пенатус — Разрушитель</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00224_TestOfSagittarius/30626-13.html b/dist/game/data/lang/ru/data/scripts/quests/Q00224_TestOfSagittarius/30626-13.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00224_TestOfSagittarius/30626-13.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00224_TestOfSagittarius/30626-13.html
+@@ -6 +6,2 @@
++<br><font color="98D8FF">Вторая профессия с 40-го уровня. Нужны три знака.<br1>Гиран, Великий Мастер Ханнавальт — Соколиный Глаз, Серебряный Рейнджер<br1>Гиран, Великий Мастер Ангус — Призрачный Рейнджер</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00225_TestOfTheSearcher/30690-08.html b/dist/game/data/lang/ru/data/scripts/quests/Q00225_TestOfTheSearcher/30690-08.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00225_TestOfTheSearcher/30690-08.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00225_TestOfTheSearcher/30690-08.html
+@@ -5 +5,2 @@
++<br><font color="98D8FF">Вторая профессия с 40-го уровня. Нужны три знака.<br1>Деревня Охотников, Великий Мастер Сирия — Кладоискатель, Странник Равнин<br1>Деревня Охотников, Великий Мастер Медоун — Странник Бездны<br1>Деревня Охотников, Начальник Склада Бакст — Охотник за Головами</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00226_TestOfTheHealer/30473-06.html b/dist/game/data/lang/ru/data/scripts/quests/Q00226_TestOfTheHealer/30473-06.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00226_TestOfTheHealer/30473-06.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00226_TestOfTheHealer/30473-06.html
+@@ -5 +5,2 @@
++<br><font color="98D8FF">Вторая профессия с 40-го уровня. Нужны три знака.<br1>Гиран, Великий Мастер Ханнавальт — Паладин, Храмовый Рыцарь<br1>Гиран, Верховный Жрец Максимилиан — Епископ, Старейшина</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00226_TestOfTheHealer/30473-09.html b/dist/game/data/lang/ru/data/scripts/quests/Q00226_TestOfTheHealer/30473-09.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00226_TestOfTheHealer/30473-09.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00226_TestOfTheHealer/30473-09.html
+@@ -3 +3,2 @@
++<br><font color="98D8FF">Вторая профессия с 40-го уровня. Нужны три знака.<br1>Гиран, Великий Мастер Ханнавальт — Паладин, Храмовый Рыцарь<br1>Гиран, Верховный Жрец Максимилиан — Епископ, Старейшина</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00227_TestOfTheReformer/30666-07.html b/dist/game/data/lang/ru/data/scripts/quests/Q00227_TestOfTheReformer/30666-07.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00227_TestOfTheReformer/30666-07.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00227_TestOfTheReformer/30666-07.html
+@@ -3 +3,2 @@
++<br><font color="98D8FF">Вторая профессия с 40-го уровня. Нужны три знака.<br1>Гиран, Верховный Жрец Максимилиан — Пророк<br1>Гиран, Великий Мастер Ангус — Старейшина Шилен</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00228_TestOfMagus/30629-12.html b/dist/game/data/lang/ru/data/scripts/quests/Q00228_TestOfMagus/30629-12.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00228_TestOfMagus/30629-12.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00228_TestOfMagus/30629-12.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Вторая профессия с 40-го уровня. Нужны три знака.<br1>Гиран, Великий Магистр Юрек — Чародей, Певец Заклинаний<br1>Гиран, Великий Мастер Ангус — Темный Заклинатель</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00229_TestOfWitchcraft/30630-22.htm b/dist/game/data/lang/ru/data/scripts/quests/Q00229_TestOfWitchcraft/30630-22.htm
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00229_TestOfWitchcraft/30630-22.htm
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00229_TestOfWitchcraft/30630-22.htm
+@@ -5 +5,2 @@
++<br><font color="98D8FF">Вторая профессия с 40-го уровня. Нужны три знака.<br1>Гиран, Великий Мастер Ханнавальт — Темный Мститель<br1>Гиран, Великий Магистр Юрек — Некромант<br1>Гиран, Великий Мастер Ангус — Рыцарь Шилен</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00230_TestOfTheSummoner/30634-12.html b/dist/game/data/lang/ru/data/scripts/quests/Q00230_TestOfTheSummoner/30634-12.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00230_TestOfTheSummoner/30634-12.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00230_TestOfTheSummoner/30634-12.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Вторая профессия с 40-го уровня. Нужны три знака.<br1>Гиран, Великий Магистр Юрек — Колдун, Призыватель Стихий<br1>Гиран, Великий Мастер Ангус — Призыватель Фантомов</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00231_TestOfTheMaestro/30531-06.html b/dist/game/data/lang/ru/data/scripts/quests/Q00231_TestOfTheMaestro/30531-06.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00231_TestOfTheMaestro/30531-06.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00231_TestOfTheMaestro/30531-06.html
+@@ -3 +3,2 @@
++<br><font color="98D8FF">Вторая профессия с 40-го уровня. Нужны три знака.<br1>Шутгарт, Главный Кузнец Ньюир — Оружейник</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00232_TestOfTheLord/30565-11.html b/dist/game/data/lang/ru/data/scripts/quests/Q00232_TestOfTheLord/30565-11.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00232_TestOfTheLord/30565-11.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00232_TestOfTheLord/30565-11.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Вторая профессия с 40-го уровня. Нужны три знака.<br1>Руна, Великий Провидец Рахоракти — Властелин</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00233_TestOfTheWarSpirit/30649-03.html b/dist/game/data/lang/ru/data/scripts/quests/Q00233_TestOfTheWarSpirit/30649-03.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00233_TestOfTheWarSpirit/30649-03.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00233_TestOfTheWarSpirit/30649-03.html
+@@ -10 +10,2 @@
++<br><font color="98D8FF">Вторая профессия с 40-го уровня. Нужны три знака.<br1>Руна, Великий Провидец Рахоракти — Вестник Войны</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00060_GoodWorksReward/31092-25.html b/dist/game/data/scripts/quests/Q00060_GoodWorksReward/31092-25.html
+--- a/dist/game/data/scripts/quests/Q00060_GoodWorksReward/31092-25.html
++++ b/dist/game/data/scripts/quests/Q00060_GoodWorksReward/31092-25.html
+@@ -3 +3,2 @@
++<br><font color="98D8FF">Second class transfer from level 40. All three marks required.<br1>Giran, Grand Master Hannavalt - Gladiator, Warlord, Paladin, Dark Avenger, Treasure Hunter, Hawkeye, Temple Knight, Sword Singer, Plains Walker, Silver Ranger<br1>Giran, Grand Magister Jurek - Sorcerer, Necromancer, Warlock, Spellsinger, Elemental Summoner<br1>Giran, High Priest Maximilian - Bishop, Prophet, Elder<br1>Giran, Grand Master Angus - Shillien Knight, Bladedancer, Abyss Walker, Phantom Ranger, Spellhowler, Phantom Summoner, Shillien Elder<br1>Giran, High Prefect Penatus - Destroyer, Tyrant, Overlord, Warcryer<br1>Giran, Warehouse Chief Gesto - Bounty Hunter<br1>Giran, Head Blacksmith Kusto - Warsmith</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00064_CertifiedBerserker/32207-11.html b/dist/game/data/scripts/quests/Q00064_CertifiedBerserker/32207-11.html
+--- a/dist/game/data/scripts/quests/Q00064_CertifiedBerserker/32207-11.html
++++ b/dist/game/data/scripts/quests/Q00064_CertifiedBerserker/32207-11.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Second class transfer from level 40.<br1>Oren, Grand Master Aetonic - Berserker</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00065_CertifiedSoulBreaker/32213-10.html b/dist/game/data/scripts/quests/Q00065_CertifiedSoulBreaker/32213-10.html
+--- a/dist/game/data/scripts/quests/Q00065_CertifiedSoulBreaker/32213-10.html
++++ b/dist/game/data/scripts/quests/Q00065_CertifiedSoulBreaker/32213-10.html
+@@ -3 +3,2 @@
++<br><font color="98D8FF">Second class transfer from level 40.<br1>Giran, Grand Master Vitus - Soul Breaker (male)<br1>Giran, Grand Master Meldina - Soul Breaker (female)</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00066_CertifiedArbalester/32220-28.html b/dist/game/data/scripts/quests/Q00066_CertifiedArbalester/32220-28.html
+--- a/dist/game/data/scripts/quests/Q00066_CertifiedArbalester/32220-28.html
++++ b/dist/game/data/scripts/quests/Q00066_CertifiedArbalester/32220-28.html
+@@ -9 +9,2 @@
++<br><font color="98D8FF">Second class transfer from level 40.<br1>Hunters Village, Grand Master Miya - Arbalester</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00211_TrialOfTheChallenger/30646-07.html b/dist/game/data/scripts/quests/Q00211_TrialOfTheChallenger/30646-07.html
+--- a/dist/game/data/scripts/quests/Q00211_TrialOfTheChallenger/30646-07.html
++++ b/dist/game/data/scripts/quests/Q00211_TrialOfTheChallenger/30646-07.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Second class transfer from level 40. All three marks required.<br1>Schuttgart, Grand Master Hector - Gladiator, Warlord, Sword Singer<br1>Schuttgart, Grand Master Helminter - Bladedancer<br1>Schuttgart, High Prefect Shaka - Destroyer, Tyrant</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00212_TrialOfDuty/30109-05.html b/dist/game/data/scripts/quests/Q00212_TrialOfDuty/30109-05.html
+--- a/dist/game/data/scripts/quests/Q00212_TrialOfDuty/30109-05.html
++++ b/dist/game/data/scripts/quests/Q00212_TrialOfDuty/30109-05.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Second class transfer from level 40. All three marks required.<br1>Giran, Grand Master Hannavalt - Paladin, Dark Avenger, Temple Knight<br1>Giran, Grand Master Angus - Shillien Knight</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00213_TrialOfTheSeeker/30106-08.html b/dist/game/data/scripts/quests/Q00213_TrialOfTheSeeker/30106-08.html
+--- a/dist/game/data/scripts/quests/Q00213_TrialOfTheSeeker/30106-08.html
++++ b/dist/game/data/scripts/quests/Q00213_TrialOfTheSeeker/30106-08.html
+@@ -5 +5,2 @@
++<br><font color="98D8FF">Second class transfer from level 40. All three marks required.<br1>Giran, Grand Master Hannavalt - Treasure Hunter, Hawkeye, Plains Walker, Silver Ranger<br1>Giran, Grand Master Angus - Abyss Walker, Phantom Ranger</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00214_TrialOfTheScholar/30461-14.html b/dist/game/data/scripts/quests/Q00214_TrialOfTheScholar/30461-14.html
+--- a/dist/game/data/scripts/quests/Q00214_TrialOfTheScholar/30461-14.html
++++ b/dist/game/data/scripts/quests/Q00214_TrialOfTheScholar/30461-14.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Second class transfer from level 40. All three marks required.<br1>Giran, Grand Magister Jurek - Sorcerer, Necromancer, Warlock, Spellsinger, Elemental Summoner<br1>Giran, Grand Master Angus - Spellhowler, Phantom Summoner</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00215_TrialOfThePilgrim/30648-10.html b/dist/game/data/scripts/quests/Q00215_TrialOfThePilgrim/30648-10.html
+--- a/dist/game/data/scripts/quests/Q00215_TrialOfThePilgrim/30648-10.html
++++ b/dist/game/data/scripts/quests/Q00215_TrialOfThePilgrim/30648-10.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Second class transfer from level 40. All three marks required.<br1>Oren, High Priest Hollint - Bishop, Prophet, Elder<br1>Giran, Grand Master Angus - Shillien Elder<br1>Giran, High Prefect Penatus - Overlord, Warcryer</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00216_TrialOfTheGuildsman/30103-09a.html b/dist/game/data/scripts/quests/Q00216_TrialOfTheGuildsman/30103-09a.html
+--- a/dist/game/data/scripts/quests/Q00216_TrialOfTheGuildsman/30103-09a.html
++++ b/dist/game/data/scripts/quests/Q00216_TrialOfTheGuildsman/30103-09a.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Second class transfer from level 40. All three marks required.<br1>Giran, Warehouse Chief Gesto - Bounty Hunter<br1>Giran, Head Blacksmith Kusto - Warsmith</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00216_TrialOfTheGuildsman/30103-09b.html b/dist/game/data/scripts/quests/Q00216_TrialOfTheGuildsman/30103-09b.html
+--- a/dist/game/data/scripts/quests/Q00216_TrialOfTheGuildsman/30103-09b.html
++++ b/dist/game/data/scripts/quests/Q00216_TrialOfTheGuildsman/30103-09b.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Second class transfer from level 40. All three marks required.<br1>Giran, Warehouse Chief Gesto - Bounty Hunter<br1>Giran, Head Blacksmith Kusto - Warsmith</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00217_TestimonyOfTrust/30031-01.html b/dist/game/data/scripts/quests/Q00217_TestimonyOfTrust/30031-01.html
+--- a/dist/game/data/scripts/quests/Q00217_TestimonyOfTrust/30031-01.html
++++ b/dist/game/data/scripts/quests/Q00217_TestimonyOfTrust/30031-01.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Second class transfer from level 40. All three marks required.<br1>Giran, Grand Master Hannavalt - Gladiator, Warlord, Paladin, Dark Avenger, Treasure Hunter, Hawkeye<br1>Giran, Grand Magister Jurek - Sorcerer, Necromancer, Warlock<br1>Giran, High Priest Maximilian - Bishop, Prophet</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00218_TestimonyOfLife/30460-07.html b/dist/game/data/scripts/quests/Q00218_TestimonyOfLife/30460-07.html
+--- a/dist/game/data/scripts/quests/Q00218_TestimonyOfLife/30460-07.html
++++ b/dist/game/data/scripts/quests/Q00218_TestimonyOfLife/30460-07.html
+@@ -5 +5,2 @@
++<br><font color="98D8FF">Second class transfer from level 40. All three marks required.<br1>Giran, Grand Master Hannavalt - Temple Knight, Sword Singer, Plains Walker, Silver Ranger<br1>Giran, Grand Magister Jurek - Spellsinger, Elemental Summoner<br1>Giran, High Priest Maximilian - Elder</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00219_TestimonyOfFate/30358-04.html b/dist/game/data/scripts/quests/Q00219_TestimonyOfFate/30358-04.html
+--- a/dist/game/data/scripts/quests/Q00219_TestimonyOfFate/30358-04.html
++++ b/dist/game/data/scripts/quests/Q00219_TestimonyOfFate/30358-04.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Second class transfer from level 40. All three marks required.<br1>Rune, Grand Master Andromeda - Shillien Knight, Bladedancer, Abyss Walker, Phantom Ranger, Spellhowler, Phantom Summoner, Shillien Elder</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00220_TestimonyOfGlory/30565-02.html b/dist/game/data/scripts/quests/Q00220_TestimonyOfGlory/30565-02.html
+--- a/dist/game/data/scripts/quests/Q00220_TestimonyOfGlory/30565-02.html
++++ b/dist/game/data/scripts/quests/Q00220_TestimonyOfGlory/30565-02.html
+@@ -6 +6,2 @@
++<br><font color="98D8FF">Second class transfer from level 40. All three marks required.<br1>Rune, Grand Seer Rahorakti - Destroyer, Tyrant, Overlord, Warcryer</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00221_TestimonyOfProsperity/30104-13.html b/dist/game/data/scripts/quests/Q00221_TestimonyOfProsperity/30104-13.html
+--- a/dist/game/data/scripts/quests/Q00221_TestimonyOfProsperity/30104-13.html
++++ b/dist/game/data/scripts/quests/Q00221_TestimonyOfProsperity/30104-13.html
+@@ -5 +5,2 @@
++<br><font color="98D8FF">Second class transfer from level 40. All three marks required.<br1>Giran, Warehouse Chief Gesto - Bounty Hunter<br1>Giran, Head Blacksmith Kusto - Warsmith</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00222_TestOfTheDuelist/30623-18.html b/dist/game/data/scripts/quests/Q00222_TestOfTheDuelist/30623-18.html
+--- a/dist/game/data/scripts/quests/Q00222_TestOfTheDuelist/30623-18.html
++++ b/dist/game/data/scripts/quests/Q00222_TestOfTheDuelist/30623-18.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Second class transfer from level 40. All three marks required.<br1>Oren, Grand Master Klaus Blackbird - Gladiator, Sword Singer<br1>Oren, Grand Master Brecson - Bladedancer<br1>Oren, High Prefect Karia - Tyrant</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00223_TestOfTheChampion/30624-17.html b/dist/game/data/scripts/quests/Q00223_TestOfTheChampion/30624-17.html
+--- a/dist/game/data/scripts/quests/Q00223_TestOfTheChampion/30624-17.html
++++ b/dist/game/data/scripts/quests/Q00223_TestOfTheChampion/30624-17.html
+@@ -3 +3,2 @@
++<br><font color="98D8FF">Second class transfer from level 40. All three marks required.<br1>Giran, Grand Master Hannavalt - Warlord<br1>Giran, High Prefect Penatus - Destroyer</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00224_TestOfSagittarius/30626-13.html b/dist/game/data/scripts/quests/Q00224_TestOfSagittarius/30626-13.html
+--- a/dist/game/data/scripts/quests/Q00224_TestOfSagittarius/30626-13.html
++++ b/dist/game/data/scripts/quests/Q00224_TestOfSagittarius/30626-13.html
+@@ -6 +6,2 @@
++<br><font color="98D8FF">Second class transfer from level 40. All three marks required.<br1>Giran, Grand Master Hannavalt - Hawkeye, Silver Ranger<br1>Giran, Grand Master Angus - Phantom Ranger</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00225_TestOfTheSearcher/30690-08.html b/dist/game/data/scripts/quests/Q00225_TestOfTheSearcher/30690-08.html
+--- a/dist/game/data/scripts/quests/Q00225_TestOfTheSearcher/30690-08.html
++++ b/dist/game/data/scripts/quests/Q00225_TestOfTheSearcher/30690-08.html
+@@ -5 +5,2 @@
++<br><font color="98D8FF">Second class transfer from level 40. All three marks required.<br1>Hunters Village, Grand Master Siria - Treasure Hunter, Plains Walker<br1>Hunters Village, Grand Master Medown - Abyss Walker<br1>Hunters Village, Warehouse Chief Baxt - Bounty Hunter</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00226_TestOfTheHealer/30473-06.html b/dist/game/data/scripts/quests/Q00226_TestOfTheHealer/30473-06.html
+--- a/dist/game/data/scripts/quests/Q00226_TestOfTheHealer/30473-06.html
++++ b/dist/game/data/scripts/quests/Q00226_TestOfTheHealer/30473-06.html
+@@ -5 +5,2 @@
++<br><font color="98D8FF">Second class transfer from level 40. All three marks required.<br1>Giran, Grand Master Hannavalt - Paladin, Temple Knight<br1>Giran, High Priest Maximilian - Bishop, Elder</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00226_TestOfTheHealer/30473-09.html b/dist/game/data/scripts/quests/Q00226_TestOfTheHealer/30473-09.html
+--- a/dist/game/data/scripts/quests/Q00226_TestOfTheHealer/30473-09.html
++++ b/dist/game/data/scripts/quests/Q00226_TestOfTheHealer/30473-09.html
+@@ -3 +3,2 @@
++<br><font color="98D8FF">Second class transfer from level 40. All three marks required.<br1>Giran, Grand Master Hannavalt - Paladin, Temple Knight<br1>Giran, High Priest Maximilian - Bishop, Elder</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00227_TestOfTheReformer/30666-07.html b/dist/game/data/scripts/quests/Q00227_TestOfTheReformer/30666-07.html
+--- a/dist/game/data/scripts/quests/Q00227_TestOfTheReformer/30666-07.html
++++ b/dist/game/data/scripts/quests/Q00227_TestOfTheReformer/30666-07.html
+@@ -3 +3,2 @@
++<br><font color="98D8FF">Second class transfer from level 40. All three marks required.<br1>Giran, High Priest Maximilian - Prophet<br1>Giran, Grand Master Angus - Shillien Elder</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00228_TestOfMagus/30629-12.html b/dist/game/data/scripts/quests/Q00228_TestOfMagus/30629-12.html
+--- a/dist/game/data/scripts/quests/Q00228_TestOfMagus/30629-12.html
++++ b/dist/game/data/scripts/quests/Q00228_TestOfMagus/30629-12.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Second class transfer from level 40. All three marks required.<br1>Giran, Grand Magister Jurek - Sorcerer, Spellsinger<br1>Giran, Grand Master Angus - Spellhowler</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00229_TestOfWitchcraft/30630-22.htm b/dist/game/data/scripts/quests/Q00229_TestOfWitchcraft/30630-22.htm
+--- a/dist/game/data/scripts/quests/Q00229_TestOfWitchcraft/30630-22.htm
++++ b/dist/game/data/scripts/quests/Q00229_TestOfWitchcraft/30630-22.htm
+@@ -5 +5,2 @@
++<br><font color="98D8FF">Second class transfer from level 40. All three marks required.<br1>Giran, Grand Master Hannavalt - Dark Avenger<br1>Giran, Grand Magister Jurek - Necromancer<br1>Giran, Grand Master Angus - Shillien Knight</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00230_TestOfTheSummoner/30634-12.html b/dist/game/data/scripts/quests/Q00230_TestOfTheSummoner/30634-12.html
+--- a/dist/game/data/scripts/quests/Q00230_TestOfTheSummoner/30634-12.html
++++ b/dist/game/data/scripts/quests/Q00230_TestOfTheSummoner/30634-12.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Second class transfer from level 40. All three marks required.<br1>Giran, Grand Magister Jurek - Warlock, Elemental Summoner<br1>Giran, Grand Master Angus - Phantom Summoner</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00231_TestOfTheMaestro/30531-06.html b/dist/game/data/scripts/quests/Q00231_TestOfTheMaestro/30531-06.html
+--- a/dist/game/data/scripts/quests/Q00231_TestOfTheMaestro/30531-06.html
++++ b/dist/game/data/scripts/quests/Q00231_TestOfTheMaestro/30531-06.html
+@@ -3 +3,2 @@
++<br><font color="98D8FF">Second class transfer from level 40. All three marks required.<br1>Schuttgart, Head Blacksmith Newyear - Warsmith</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00232_TestOfTheLord/30565-11.html b/dist/game/data/scripts/quests/Q00232_TestOfTheLord/30565-11.html
+--- a/dist/game/data/scripts/quests/Q00232_TestOfTheLord/30565-11.html
++++ b/dist/game/data/scripts/quests/Q00232_TestOfTheLord/30565-11.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Second class transfer from level 40. All three marks required.<br1>Rune, Grand Seer Rahorakti - Overlord</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00233_TestOfTheWarSpirit/30649-03.html b/dist/game/data/scripts/quests/Q00233_TestOfTheWarSpirit/30649-03.html
+--- a/dist/game/data/scripts/quests/Q00233_TestOfTheWarSpirit/30649-03.html
++++ b/dist/game/data/scripts/quests/Q00233_TestOfTheWarSpirit/30649-03.html
+@@ -10 +10,2 @@
++<br><font color="98D8FF">Second class transfer from level 40. All three marks required.<br1>Rune, Grand Seer Rahorakti - Warcryer</font>
+ </body></html>
+\ No newline at end of file

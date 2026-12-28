@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Пешки с ПК-нравом, честный красный и ответ мира (раздел 4.246): решения чистыми классами, обвязка на заглушках, взнос казны — на базе в памяти с обрывом на каждом шаге."""
 import json
 from pathlib import Path
@@ -112,7 +114,7 @@ class PkNatureTest(unittest.TestCase):
         """Красный не доходит до городских поводов: каждая ветка тика, что ведёт в город или к гейткиперу, закрыта."""
         think = method("HunterManager", "private void think(")
         self.assertLess(think.index("if (red(hunter, player, now))"), think.index("PhantomProfessionQuest.tick("))
-        for line in ("if (!red && PhantomProfessionQuest.tick(", "&& (hunter.enemyId == 0) && !red && !(PhantomFishing.busy", "if (!red && (hunter.enemyId == 0) && ((now - hunter.lastTown) >= TOWN_COOLDOWN)", "if (!red && ((now - hunter.lastTown) >= TOWN_COOLDOWN) && PhantomHunterLoot.pressured(player)",
+        for line in ("if (!red && !hunter.guest && PhantomProfessionQuest.tick(", "&& (hunter.enemyId == 0) && !red && !(PhantomFishing.busy", "if (!red && (hunter.enemyId == 0) && ((now - hunter.lastTown) >= TOWN_COOLDOWN)", "if (!red && ((now - hunter.lastTown) >= TOWN_COOLDOWN) && PhantomHunterLoot.pressured(player)",
                      "if (!red && ((hunter.spot == null) ||", "if (!red && PhantomPackTown.handles(player) && packToTown(", "if (!red && quest(hunter, player, now))", "if (!red && cautiousRetreat(", "final String reason = red || PhantomSupportCalls.getInstance().waits(player, now) || PhantomPackTown.handles(player) ? null : townReason("):
             self.assertIn(line, think)
         manager = source("HunterManager")
@@ -164,6 +166,7 @@ class PkNatureTest(unittest.TestCase):
             for line in [part for row in rows for part in row.split('"')[1::2]] + re.findall(r'hunterSay\(\w+, "([^"]+)"', src) + re.findall(r'PhantomSpeech\.format\("([^"]+)"', src):
                 self.assertIn(f'EN.put("{line}"', speech)
 
+    @unittest.skipUnless((ROOT / "docs/PHANTOMS.md").is_file(), "внутренний документ: в публичной копии его нет")
     def test_nobody_else_is_named(self):
         """О персонаже со своими правилами новое не рассказывает: ни словами, ни настройками."""
         table = json.loads((ROOT / "launcher/l2hub/server_modes.json").read_bytes())
@@ -266,6 +269,7 @@ class Summon extends Playable{boolean follows;Summon(Player p){owner=p;}void fol
 class Monster extends Creature{Object victim;}
 class Skill{final int id,range,affect;int area;boolean blocked,off;double mp=100;Skill(int i,int r,int a){id=i;range=r;affect=a;area=a>0?r>0?2:1:0;}boolean checkCondition(Object a,Object b,boolean c){return !blocked;}int getAffectRange(){return affect;}int getEffectRange(){return affect;}String getName(){return "s"+id;}}
 class Stat{double getMpConsume(Skill s){return s.mp;}double getMpInitialConsume(Skill s){return s.mp/4;}}
+class PhantomClassCards{static boolean may(Player p,Object s,Object t){return true;}static List<Integer> full(Player p){return p.getAutoUseSettings().getAutoSkills();}}
 class Use{final List<Integer> s=new ArrayList<>();List<Integer> getAutoSkills(){return s;}}
 class Player extends Playable{static int ids;final int id=++ids;double mp=1000;boolean auto,casting,caster=true;final Use use=new Use();final Map<Integer,Skill> known=new HashMap<>();Summon pet;Player(){owner=this;}int getObjectId(){return id;}Use getAutoUseSettings(){return use;}Skill getKnownSkill(int i){return known.get(i);}boolean isSkillDisabled(Skill s){return s.off;}double getCurrentMp(){return mp;}Stat getStat(){return new Stat();}boolean isAutoPlaying(){return auto;}boolean isCastingNow(){return casting;}void setRunning(){}Skill add(Skill s){known.put(s.id,s);use.s.add(s.id);return s;}}
 class World{static final List<Creature> all=new ArrayList<>();static <T> List<T> getVisibleObjectsInRange(Creature c,Class<T> k,int r){return all.stream().filter(o->o!=c&&k.isInstance(o)&&Math.abs(o.x-c.x)<=r).map(k::cast).toList();}}
@@ -517,7 +521,7 @@ TICK = r"""
 enum ZoneId{PEACE}
 enum TeleportWhereType{TOWN}
 class Location{int x,y,z;Location(int x,int y){this.x=x;this.y=y;}int getX(){return x;}int getY(){return y;}int getZ(){return z;}}
-class HuntSpot{final String name;String region="wild";final int level,min,max,radius=1000;final Location entry;boolean road=true;HuntSpot(String n,int l,int x){name=n;level=min=max=l;entry=new Location(x,0);HuntSpotData.all.add(this);}}
+class HuntSpot{boolean isStarter(){return level<20&&region.equals("home");}final String name;String region="wild";final int level,min,max,radius=1000;final Location entry;boolean road=true;HuntSpot(String n,int l,int x){name=n;level=min=max=l;entry=new Location(x,0);HuntSpotData.all.add(this);}}
 class HuntSpotData{static final List<HuntSpot> all=new ArrayList<>();static HuntSpotData getInstance(){return new HuntSpotData();}List<HuntSpot> getSpots(){return List.copyOf(all);}}
 class Player{int karma,x,level=50;long adena;final String name;boolean living,party,human,peace,dead,casting,sitting,auto,moving;Player(String n){name=n;World.all.add(this);}String getName(){return name;}int getLevel(){return level;}int getX(){return x;}int getY(){return 0;}int getZ(){return 0;}long getAdena(){return adena;}boolean isInParty(){return party;}boolean isInsideZone(ZoneId z){return peace;}boolean isCastingNow(){return casting;}boolean isSitting(){return sitting;}boolean isMoving(){return moving;}boolean isAutoPlaying(){return auto;}void standUp(){sitting=false;}double calculateDistance2D(Location l){return Math.abs(x-l.x);}double calculateDistance2D(Player l){return Math.abs(x-l.x);}Location getLocation(){return new Location(x,0);}void teleToLocation(Location l,boolean r){x=l.x;peace=Check.gatePeace;Check.log.add("tele");}}
 class World{static final List<Player> all=new ArrayList<>();static List<Player> getPlayers(){return all;}}
@@ -531,6 +535,7 @@ class PhantomHunterParty{static PhantomHunterParty getInstance(){return new Phan
 class PhantomCompanionManager{static PhantomCompanionManager getInstance(){return new PhantomCompanionManager();}static boolean living(Player p){return p.living;}void release(Object t,boolean q){Check.log.add("release");}}
 class PhantomHardSpots{static final Set<HuntSpot> hard=new HashSet<>();static boolean avoid(Player p,HuntSpot s,long n){return hard.contains(s);}}
 class PhantomPacks{static final Set<HuntSpot> packs=new HashSet<>();static Predicate<HuntSpot> closed(Player p){return packs::contains;}}
+class PhantomDetour{static void haltWalk(Player p){}}
 class PhantomNear{static Location eye;static boolean watched(Location l,int r){return eye!=null&&Math.abs(eye.x-l.x)<=r;}}
 class PhantomWorldTime{static long natural(Player p){return 0;}}
 class PhantomFares{static long price=9000;static boolean enabled(){return true;}static long ticket(Player p,Location l){return price;}}
@@ -545,7 +550,7 @@ class Check {
     enum Phase{HUNT,TOWN,STORE,RECRUIT,PARTY}
     static class Hunter{Object template;HuntSpot spot,redAvoid,redFrom,redFly,gatekeeperSpot,packSpot,badSpot;long red,redLegUntil,redWaitUntil,redFlewAt,walkBackUntil,leapSince,spotSince,spotExp,badUntil,gatekeeperUntil;double walkLastDistance;int walkTurn;Location gatekeeperAt;boolean redOut,redMove,yieldRequested,needBuff,leapPays,leftTown,gatekeeperRisky;int recruiterId,enemyId,roams,walkFails;Phase phase=Phase.HUNT;Choice choice;CompletableFuture<PhantomRedRoads.Route> redPlan;CompletableFuture<List<Location>> redLeg;final Deque<HuntSpot> redRoad=new ArrayDeque<>();}
     final Map<String,Hunter> _hunters=new HashMap<>();static final Map<HuntSpot,Integer> people=new HashMap<>();
-    static int shy(Hunter h,long n){return 0;}int crowd(HuntSpot s,Player p){return people.getOrDefault(s,0);}ToIntFunction<HuntSpot> crowds(Player p){return s->people.getOrDefault(s,0);}static boolean homeland(HuntSpot s){return s.region.equals("home");}
+    static int shy(Hunter h,long n){return 0;}int crowd(HuntSpot s,Player p){return people.getOrDefault(s,0);}ToIntFunction<HuntSpot> crowds(Player p){return s->people.getOrDefault(s,0);}
     static boolean rests;static boolean rest(Player p,Object t){return rests;}
     void prepareClanInvite(Object t,Player p){hunter.gatekeeperSpot=null;log.add("drop");}static void endFight(Hunter h,Player p){h.enemyId=0;}static void stop(Player p){}static void clearGatekeeper(Hunter h){h.gatekeeperSpot=null;}
     static void land(Hunter h,Player p,HuntSpot s,long n){log.add("land");p.x=s.entry.x;}

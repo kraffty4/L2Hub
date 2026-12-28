@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Аудит 2026-12-27, окно и ядро лаунчера: вайп не того мира, предпросмотр в очереди задач, отчёт без адресов и реплик, зависшая база,
 удалённый мир на экране, настройки прежнего мира, смена набора имён."""
 import os

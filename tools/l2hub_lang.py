@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Патч «Язык текстов L2Hub» для хроники Mobius: patches/<id>/0099-l2hub-language.patch.
 
 Наши моды пишут игроку и лаунчеру по-русски: окно .world («Мир сейчас»), «Летопись» (log/L2HubChronicle.json), объявления

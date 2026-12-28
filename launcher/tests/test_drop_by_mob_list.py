@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """High Five. Выбор предмета в группе и оба места учёта лимита, без установки сервера."""
 import json
 import tempfile

@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Английский интерфейс (docs/RELEASE.md, «Английский»). Исходные строки окна и ядра — русские, прямо в коде;
 // перевод — словарь i18n/en.js (ключ — русская строка, {0}, {1} — подстановки; ключи выгружает tools/i18n_extract.py).
 // Переводчик сидит поверх DOM: MutationObserver меняет русские текстовые узлы и подсказки на английские, поэтому код

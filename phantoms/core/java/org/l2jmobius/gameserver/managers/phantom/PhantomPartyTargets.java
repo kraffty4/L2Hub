@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -30,7 +32,7 @@ final class PhantomPartyTargets
 
 		boolean reaches(Mob mob)
 		{
-			return (leash == Integer.MAX_VALUE) || (mob.victim() != 0) || (distance(ax, ay, mob.x(), mob.y()) <= leash);
+			return (mob.closedTo() != id) && ((leash == Integer.MAX_VALUE) || (mob.victim() != 0) || (distance(ax, ay, mob.x(), mob.y()) <= leash));
 		}
 	}
 
@@ -40,9 +42,15 @@ final class PhantomPartyTargets
 	 * @param victim кого из пати он бьёт, 0 — никого
 	 * @param friends сколько родни прибежит вместе с ним
 	 * @param asleep усыплён: не трогать
+	 * @param closedTo кому из бойцов преграждён путь к мобу, 0 — никому
 	 */
-	record Mob(int id, int x, int y, int need, int hp, int victim, int friends, boolean asleep)
+	record Mob(int id, int x, int y, int need, int hp, int victim, int friends, boolean asleep, int closedTo)
 	{
+		Mob(int id, int x, int y, int need, int hp, int victim, int friends, boolean asleep)
+		{
+			this(id, x, y, need, hp, victim, friends, asleep, 0);
+		}
+
 		boolean engaged(Map<Integer, Integer> hitters)
 		{
 			return (victim != 0) || hitters.containsKey(id);
@@ -123,7 +131,7 @@ final class PhantomPartyTargets
 		// Кого бьют самого, тот отбивается первым делом.
 		for (Fighter fighter : List.copyOf(free))
 		{
-			final Mob attacker = nearest(fighter, mobs.stream().filter(mob -> !mob.asleep() && (mob.victim() == fighter.id())).toList());
+			final Mob attacker = nearest(fighter, mobs.stream().filter(mob -> !mob.asleep() && (mob.victim() == fighter.id()) && fighter.reaches(mob)).toList());
 			if (attacker != null)
 			{
 				take(result, hitters, fighter, attacker);

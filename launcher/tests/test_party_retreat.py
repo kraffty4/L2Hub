@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Отход пачкой (docs/PHANTOMS.md, 4.236): когда бросать бой, куда бежать и когда хватит."""
 import json
 import re
@@ -138,7 +140,7 @@ for(int i=0;i<50;i++)t.add(i*300,0,0);check(t.points().size()==16&&t.points().ge
         self.assertIn("if ((!profession || CompanionRegroup.active(phantom)) && retreats(", think)
         hunter = method("HunterManager", "private void think(")
         self.assertLess(hunter.index("retreats(player, now)"), hunter.index("PhantomTactics.tick("))
-        self.assertLess(hunter.index("PhantomPartyRetreat.running(player)"), hunter.index("PhantomFarLife.getInstance().isFar(player) && PhantomTactics.tick("))
+        self.assertLess(hunter.index("PhantomPartyRetreat.running(player)"), hunter.index("PhantomFarLife.getInstance().isFar(player) && PhantomTactics.tick(player, hunter.template, now))"))
         order = method("CompanionManager", "public String order(")
         self.assertEqual(order.count("PhantomPartyRetreat.refuse(owner);"), 2)
         self.assertIn("PhantomPartyRetreat.refuse(owner);", method("PartyMind", "static void go("))

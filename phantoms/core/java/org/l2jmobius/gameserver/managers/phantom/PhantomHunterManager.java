@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.io.File;
@@ -7,6 +9,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Deque;
@@ -21,6 +24,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.concurrent.ScheduledFuture;
 import java.util.function.ToIntFunction;
 import java.util.logging.Level;
@@ -35,6 +39,7 @@ import org.l2jmobius.gameserver.ai.Intention;
 import org.l2jmobius.gameserver.config.PlayerConfig;
 import org.l2jmobius.gameserver.config.custom.L2HubWorldConfig;
 import org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig;
+import org.l2jmobius.gameserver.config.custom.PhantomsConfig;
 import org.l2jmobius.gameserver.data.SchemeBufferTable;
 import org.l2jmobius.gameserver.data.xml.ExperienceData;
 import org.l2jmobius.gameserver.data.xml.ItemData;
@@ -118,7 +123,24 @@ public class PhantomHunterManager
 	private static final int ROAMS_BEFORE_SWITCH = 3;
 	/** Застыл (раздел 4.83): координаты не менялись больше чем на столько столько мс, а он бежит или держит моба в цели и не бьёт. */
 	private static final int FROZEN_MOVE = 20;
+	/** Отдохнул: с таким HP встаёт. */
+	private static final double RESTED_HP = 0.95;
 	private static final long FROZEN_TIME = 30000;
+	/** Поисков дороги к мобу на всех охотников за такт: один — от доли миллисекунды до трёх десятков. Не досталось — бежит по-старому, прямо. */
+	private static final int DETOUR_SEARCHES = 12;
+	/** Столько узлов на один поиск: моб рядом, длинный обход всё равно не нужен. */
+	private static final int DETOUR_NODES = 2400;
+	/** Обход не длиннее двух расстояний до моба и ещё столько: иначе проще взять другого. */
+	private static final int DETOUR_EXTRA = 800;
+	private static final int DETOUR_MAX = 2500;
+	/** Тот же запас к дальности удара, что у напарников. */
+	private static final int DETOUR_SLACK = 50;
+	private static final long REFUSED = 10000;
+	/** Сверх времени самой дороги: точки маршрута меняются раз в такт. */
+	private static final long DETOUR_SPARE = 10000;
+	/** Столько тактов подряд некого бить, кроме мобов за препятствием, — на другой спот. Столько же закрытых ведущий перебирает за такт. */
+	private static final int POCKET = 4;
+	private static final long DETOUR_STATS = 600000;
 	/** Сторож не смотрел на охотника дольше этого (сидел, лечил, отступал): прежняя отметка не годится, отсчёт заново. */
 	private static final long FROZEN_GAP = 10000;
 	private static final int DANGER_RANGE = 900;
@@ -221,6 +243,10 @@ public class PhantomHunterManager
 	/** Между походами в город не меньше этого; по сосам и ценному дропу — не чаще {@link #TOWN_SOFT_COOLDOWN}. */
 	private static final long TOWN_COOLDOWN = 60000;
 	private static final long TOWN_SOFT_COOLDOWN = 600000;
+	/** За настоящим квестом с охоты — не чаще. */
+	private static final long REAL_QUEST_TRIP = 300000;
+	/** Свиток вернёт не дальше этого — он никуда не денется с места. */
+	private static final int SAME_PLACE = 1500;
 	/** По сумке в город — когда с прошлого города она выросла на столько от лимита слотов (не больше половины того, что тогда оставалось свободным). */
 	private static final double TOWN_BAG_GROWTH = 0.1;
 	/** С прошлой лавки прошло столько — ценный дроп снова повод идти в город. */
@@ -447,6 +473,8 @@ public class PhantomHunterManager
 		final int order;
 		/** По настоящим суткам сейчас в сети; выключены — всегда. */
 		volatile boolean scheduled = true;
+		/** Герой живого хозяина (раздел 4.250): клан, ПК, осады, свои лавки и прочее необратимое — не для него. */
+		boolean guest;
 		/** Человек выходит, чтобы зайти вторым героем (раздел 4.188): прощаться незачем. */
 		boolean switching;
 		long lastStore;
@@ -461,14 +489,18 @@ public class PhantomHunterManager
 		/** Пачка ещё помнит прежнюю цель за стеной. Пока она не видна, её сразу обратно не ставим. */
 		int frozenMob;
 		long frozenAvoidUntil;
+		/** Обход к мобу за препятствием и всё, что о нём помнит. */
+		final PhantomDetour around = new PhantomDetour();
 		long retryAt;
 		/** Войти не вышло. Второй герой того же человека до этого времени играет вместо него ({@link PhantomPersons}). */
 		volatile long stuckUntil;
 		/** С какого времени ждёт, пока игрок отойдёт, чтобы улететь на спот; 0 — не ждёт. */
 		long leapSince;
+		/** Начало того ожидания, в котором уже попрощался с живым. */
+		long wavedForLeap;
 		/** За этот перелёт он платит, как у гейткипера. */
 		boolean leapPays;
-		/** Идёт на спот ногами до этого времени; не дошёл — другой спот рядом или телепорт. 0 — не идёт. */
+		/** Срок пешей дороги, при ненулевом leapSince — срок повтора перелёта. 0 — не в пути. */
 		long walkBackUntil;
 		/** Сколько раз подряд не дошёл до спота ногами (застрял в геодате). */
 		int walkFails;
@@ -509,6 +541,11 @@ public class PhantomHunterManager
 		/** Обход вне города. С гейткипером общий только режим ожидания ответа. */
 		PhantomSpotPaths.Ticket detour;
 		// Квесты-симуляция: какой взял (уровень, 0 — никакого), когда сделает, сделал — несёт сдавать.
+		/** Место, куда квест его пока не зовёт. */
+		HuntSpot questShun;
+		long questShunUntil;
+		/** В этот заход в город ходил по настоящему квесту. */
+		boolean questWalk;
 		int questLevel;
 		long questUntil;
 		boolean questReady;
@@ -589,6 +626,7 @@ public class PhantomHunterManager
 		long spotSince;
 		/** {@link PhantomWorldTime#natural} на приходе. */
 		long spotExp;
+		final PhantomSpotPace pace = new PhantomSpotPace();
 		long afkUntil;
 		long lfpUntil;
 		long lastLfp;
@@ -679,7 +717,27 @@ public class PhantomHunterManager
 		}
 	}
 
-	private final Map<String, Hunter> _hunters = new ConcurrentHashMap<>();
+	private final Roster _hunters = new Roster();
+	
+	/** Герой-гость ({@link PhantomGuests}) находится по имени, а в обходах, подсчётах и {@link #isHunter} его нет: то, что решают за всех сразу, его не касается. */
+	private static final class Roster extends ConcurrentHashMap<String, Hunter>
+	{
+		private static final long serialVersionUID = 1L;
+		final transient Map<String, Hunter> guests = new ConcurrentHashMap<>();
+		
+		@Override
+		public Hunter get(Object name)
+		{
+			final Hunter hunter = super.get(name);
+			return (hunter != null) || guests.isEmpty() ? hunter : guests.get(name);
+		}
+		
+		@Override
+		public boolean containsKey(Object name)
+		{
+			return super.get(name) != null;
+		}
+	}
 	private final Map<Integer, Long> _lfmCooldowns = new ConcurrentHashMap<>();
 	private volatile boolean _wanted;
 	// Камеры поддерживают жизнь мира, но не входят в список покупателей, целей и участников событий.
@@ -1058,12 +1116,17 @@ public class PhantomHunterManager
 					player.setSpawnProtection(false);
 				}
 				think(hunter, player, now);
+				PhantomClassCards.settle(player, now);
 				PhantomFarLife.getInstance().after(player, onSpot(hunter) && !booked(player) ? hunter.spot : null, hunter.phase.name(), now);
 			}
 			catch (Exception e)
 			{
 				LOGGER.log(Level.WARNING, getClass().getSimpleName() + ": " + hunter.template.getName() + " tick failed.", e);
 			}
+		}
+		for (Hunter hunter : _hunters.guests.values())
+		{
+			guest(hunter, now);
 		}
 		TOWN_FINISH.end();
 		TOWN_RETURN.end();
@@ -1241,7 +1304,7 @@ public class PhantomHunterManager
 		return nearest;
 	}
 
-	/** Стартовая зона расы. */
+	/** Земля расы целиком, включая старшие места. Для защиты от PK важна земля, для охоты — {@link HuntSpot#isStarter()}. */
 	static boolean homeland(HuntSpot spot)
 	{
 		return (spot != null) && HOME_REGIONS.containsValue(spot.region);
@@ -1367,7 +1430,7 @@ public class PhantomHunterManager
 		int realPlayers = 0;
 		for (Player player : World.getPlayers())
 		{
-			if (!PhantomManager.getInstance().isPhantom(player) && (player.getClient() != null) && !player.getClient().isDetached())
+			if (PhantomGuests.watched(player) || (!PhantomManager.getInstance().isPhantom(player) && (player.getClient() != null) && !player.getClient().isDetached()))
 			{
 				realPlayers++;
 				PhantomLeatherCommand.check(player, now);
@@ -1792,6 +1855,12 @@ public class PhantomHunterManager
 				{
 					sb.append(",\"quest\":{\"level\":").append(hunter.questLevel).append(",\"until\":").append(hunter.questUntil).append(",\"ready\":").append(hunter.questReady).append('}');
 				}
+				final String realQuest = PhantomRealQuests.note(player);
+				if (!realQuest.isEmpty())
+				{
+					sb.append(',');
+					FakePlayerBrain.field(sb, "realQuest", realQuest);
+				}
 				final long due = PhantomHunterOutfit.professionDue(player);
 				if (due > 0)
 				{
@@ -1826,7 +1895,7 @@ public class PhantomHunterManager
 		first = true;
 		for (Player player : World.getPlayers())
 		{
-			if (PhantomManager.getInstance().isPhantom(player) || !player.isOnline())
+			if ((PhantomManager.getInstance().isPhantom(player) && !PhantomGuests.is(player)) || !player.isOnline())
 			{
 				continue;
 			}
@@ -1996,6 +2065,7 @@ public class PhantomHunterManager
 		clearGatekeeper(hunter);
 		forgetRoad(hunter);
 		ROUTES.remove(player.getObjectId());
+		hunter.around.forget(player);
 		hunter.walkBackUntil = 0;
 		hunter.walkRoute = null;
 		hunter.walkRetryAt = 0;
@@ -2017,6 +2087,221 @@ public class PhantomHunterManager
 		hunter.townTask = null;
 	}
 
+	private void listen(Hunter hunter, Player player)
+	{
+		// ПвП: кто ударил и кто убил — события приходят от сервера (асинхронно).
+		player.addListener(new ConsumerEventListener(player, EventType.ON_CREATURE_DAMAGE_RECEIVED, (OnCreatureDamageReceived event) ->
+		{
+			// На встрече Танатоса яд — не новый удар: по ударам судят живого.
+			if (!event.isDamageOverTime() || !PhantomTrial.getInstance().plays(player))
+			{
+				onDamaged(hunter, player, event.getAttacker());
+			}
+		}, this));
+		player.addListener(new ConsumerEventListener(player, EventType.ON_CREATURE_DEATH, (OnCreatureDeath event) -> onKilled(hunter, player, event.getAttacker()), this));
+	}
+	
+	// ---------- Герой живого хозяина (раздел 4.250) ----------
+	
+	/** Включили под стенами города — сперва в город. */
+	private static final int NEAR_TOWN = 5000;
+	private static final int ESCAPE_SCROLL = 736;
+	
+	/**
+	 * Герой начинает жить как пешка: сам выбирает споты, ходит в город, закупается, вступает в пати. Замок сеанса уже взят.
+	 * @return {@code false} — мир пешек не идёт или его имя носит пешка: герой остаётся как был
+	 */
+	public boolean adoptGuest(Player player, ReentrantLock lock)
+	{
+		final String name = player.getName().toLowerCase();
+		if (!PhantomsConfig.PHANTOMS_ENABLED || (_task == null) || _task.isDone() || PhantomManager.getInstance().isPhantom(player) || (PhantomData.getInstance().getTemplate(name) != null) || PhantomTownStop.needsReload(player))
+		{
+			return false;
+		}
+		
+		final long now = System.currentTimeMillis();
+		final Hunter hunter = new Hunter(PhantomGuests.open(player, lock), -1);
+		try
+		{
+			settle(hunter, player, now);
+			_hunters.guests.put(name, hunter);
+		}
+		catch (RuntimeException e)
+		{
+			// Запись без мозга держала бы героя столбом.
+			player.removeListenerIf(listener -> listener.getOwner() == this);
+			PhantomGuests.close(player);
+			LOGGER.log(Level.WARNING, getClass().getSimpleName() + ": " + player.getName() + " could not start living as a pawn.", e);
+			return false;
+		}
+		LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " (" + player.getLevel() + ") lives as a pawn for the owner.");
+		return true;
+	}
+	
+	private void settle(Hunter hunter, Player player, long now)
+	{
+		hunter.guest = true;
+		// Иначе первый же такт счёл бы его выросшим и переучил.
+		hunter.level = player.getLevel();
+		hunter.lastStore = now;
+		hunter.lastActive = now;
+		hunter.lastTown = now;
+		hunter.lastAdena = player.getAdena();
+		hunter.earnedSince = now;
+		hunter.nextThink = now + Rnd.get(60000L, Math.max(60000L, PhantomHunterStrategy.nextDelay()));
+		// С чем пришёл — не повод для города.
+		rememberBag(hunter, player);
+		PhantomHunterOutfit.tune(player);
+		listen(hunter, player);
+		// Включили в городе — сперва дела: на спот без банок и сосок не ходят. Окраины зона города не накрывает, а мирная — да.
+		if (PhantomCompat.isInTown(player) || player.isInsideZone(org.l2jmobius.gameserver.entity.zone.ZoneId.PEACE))
+		{
+			enterTown(hunter, player, now, "guest");
+		}
+		else if (player.calculateDistance2D(MapRegionData.getInstance().getTeleToLocation(player, TeleportWhereType.TOWN)) < NEAR_TOWN)
+		{
+			goToTown(hunter, player, now, "guest");
+		}
+	}
+	
+	/** Хозяин забирает героя: дела пешки кончены, он стоит на месте. Замок сеанса уже взят, поэтому такт сейчас не думает. */
+	public void releaseGuest(Player player)
+	{
+		final Hunter hunter = PhantomGuests.is(player) ? _hunters.guests.remove(player.getName().toLowerCase()) : null;
+		if (hunter == null)
+		{
+			return;
+		}
+		
+		final long now = System.currentTimeMillis();
+		hunter.question = null;
+		hunter.choice = null;
+		hunter.partyAsk = null;
+		hunter.enemyId = 0;
+		try
+		{
+			if (hunter.townStop != null)
+			{
+				hunter.townStop.finish(player, false, now);
+				hunter.townStop = null;
+			}
+			PhantomHunterParty.getInstance().leaderLeaves(player, now);
+			if (hunter.phase == Phase.PARTY)
+			{
+				PhantomCompanionManager.getInstance().forget(hunter.template, player);
+			}
+			PhantomNear.getInstance().drop(player);
+			clearJourney(hunter, player);
+		}
+		catch (RuntimeException e)
+		{
+			LOGGER.log(Level.WARNING, getClass().getSimpleName() + ": could not finish the errands of " + player.getName() + ".", e);
+		}
+		finally
+		{
+			PhantomRealQuests.released(player);
+			stop(player);
+			AutoUseTaskManager.getInstance().stopAutoUseTask(player);
+			player.stopMove(null);
+			player.removeListenerIf(listener -> listener.getOwner() == this);
+			PhantomGuests.close(player);
+		}
+		LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " (" + player.getLevel() + ") is back with the owner.");
+	}
+	
+	/**
+	 * Чем герой занят — строкой для хозяина, который за ним смотрит. Меняется вместе с делом, а не с каждым шагом.
+	 * @return {@code null} — героя ведёт не пешка
+	 */
+	String guestDoing(Player player)
+	{
+		final Hunter hunter = PhantomGuests.is(player) ? _hunters.guests.get(player.getName().toLowerCase()) : null;
+		if (hunter == null)
+		{
+			return null;
+		}
+		
+		final boolean en = PhantomSpeech.en();
+		if (player.isDead())
+		{
+			return en ? "Killed. Waiting for a resurrection, then back to town." : "Убили. Подожду воскрешения, потом встану в городе.";
+		}
+		final String quest = (hunter.phase == Phase.TOWN ? !hunter.questWalk : (hunter.phase != Phase.HUNT) || (hunter.spot == null) || (hunter.walkBackUntil != 0) || (hunter.gatekeeperSpot != null)) ? "" : PhantomRealQuests.doing(player, hunter.phase == Phase.TOWN ? null : hunter.spot);
+		if (!quest.isEmpty())
+		{
+			return quest;
+		}
+		if (hunter.phase == Phase.TOWN)
+		{
+			final String town = MapRegionData.getInstance().getClosestTownName(player);
+			return hunter.choresDone ? (en ? "Done in town, heading out." : "В городе всё, собираюсь на кач.") : (en ? "In " + town + ": selling loot, buying supplies." : "В городе " + town + ": сдаю добычу и закупаюсь.");
+		}
+		if (hunter.phase == Phase.PARTY)
+		{
+			return en ? "In a party." : "Качаюсь в пати.";
+		}
+		if (hunter.gatekeeperSpot != null)
+		{
+			return (en ? "Running to the gatekeeper, going to " : "Бегу к гейткиперу, дальше — ") + hunter.gatekeeperSpot.name + ".";
+		}
+		if (hunter.spot == null)
+		{
+			return System.currentTimeMillis() < hunter.poorUntil ? (en ? "No money for the trip." : "На дорогу не хватает.") : (en ? "Choosing where to hunt." : "Выбираю, где качаться.");
+		}
+		final String place = hunter.spot.name + " (" + hunter.spot.min + "-" + hunter.spot.max + ")";
+		if (waitingForLeap(hunter))
+		{
+			return (en ? "Waiting to travel to " : "Жду отправления на ") + place + ".";
+		}
+		return hunter.walkBackUntil > System.currentTimeMillis() ? (en ? "Walking to " : "Иду на ") + place + "." : (en ? "Hunting at " : "Качаюсь: ") + place + ".";
+	}
+	
+	/** Такт героя — здесь же, в общем потоке пешек: их дела рассчитаны на один поток. Занят замок — хозяин как раз его забирает. */
+	private void guest(Hunter hunter, long now)
+	{
+		final Player player = PhantomGuests.player(hunter.template);
+		if (player == null)
+		{
+			// Из мира его сняли без нас (обрыв, кик): второй раз тем же номером войдёт уже хозяин.
+			_hunters.guests.values().remove(hunter);
+			PhantomGuests.drop(hunter.template);
+			return;
+		}
+		
+		final ReentrantLock lock = PhantomGuests.lock(player);
+		if ((lock == null) || !lock.tryLock())
+		{
+			return;
+		}
+		try
+		{
+			if (!PhantomGuests.is(player) || PhantomTownStop.needsReload(player))
+			{
+				return;
+			}
+			// Отвечает только тому, кто сам на него напал и ещё с флагом: ни кармы, ни погони хозяину не нажить.
+			final Player enemy = hunter.enemyId == 0 ? null : World.getPlayer(hunter.enemyId);
+			if ((hunter.enemyId != 0) && ((enemy == null) || ((enemy.getPvpFlag() == 0) && (PhantomCompat.karma(enemy) <= 0))))
+			{
+				// Вместе с целью автобоя «персонажи»: иначе на мобов он больше не посмотрит.
+				endFight(hunter, player);
+				stop(player);
+			}
+			acceptAnswer(hunter, player, now);
+			PhantomHunterOutfit.spareGifts(player);
+			think(hunter, player, now);
+			PhantomClassCards.settle(player, now);
+		}
+		catch (Exception e)
+		{
+			LOGGER.log(Level.WARNING, getClass().getSimpleName() + ": " + hunter.template.getName() + " (guest) tick failed.", e);
+		}
+		finally
+		{
+			lock.unlock();
+		}
+	}
+	
 	private void spawn(Hunter hunter, long now)
 	{
 		final Player player = PhantomManager.getInstance().spawnHunter(hunter.template);
@@ -2027,6 +2312,7 @@ public class PhantomHunterManager
 			return;
 		}
 
+		PhantomRealQuests.entered(player);
 		hunter.level = player.getLevel();
 		hunter.spot = null;
 		clearJourney(hunter, player);
@@ -2038,16 +2324,7 @@ public class PhantomHunterManager
 		hunter.phase = Phase.HUNT;
 		hunter.storeOpen = false;
 		PhantomNear.getInstance().drop(player);
-		// ПвП: кто ударил и кто убил — события приходят от сервера (асинхронно).
-		player.addListener(new ConsumerEventListener(player, EventType.ON_CREATURE_DAMAGE_RECEIVED, (OnCreatureDamageReceived event) ->
-		{
-			// На встрече Танатоса яд — не новый удар: по ударам судят живого.
-			if (!event.isDamageOverTime() || !PhantomTrial.getInstance().plays(player))
-			{
-				onDamaged(hunter, player, event.getAttacker());
-			}
-		}, this));
-		player.addListener(new ConsumerEventListener(player, EventType.ON_CREATURE_DEATH, (OnCreatureDeath event) -> onKilled(hunter, player, event.getAttacker()), this));
+		listen(hunter, player);
 		// Первая запись в базу — в случайный момент своих 5 минут: при быстром входе (HunterSpawnTickMs) иначе все пишутся в одном тике и он встаёт на секунды.
 		PhantomOutcast.getInstance().onEnter(player);
 		// Доход за простой — сразу: отметка «выдано» уже в базе, а сам он ещё нет (раздел 4.187).
@@ -2090,26 +2367,31 @@ public class PhantomHunterManager
 		played(hunter, player, now);
 		track(hunter, player, now);
 		// Зовёт живой соклан (раздел 4.123): ответ только здесь, чтобы старое дело в городе не доехало уже в пати.
-		if (PhantomClanInvite.getInstance().process(hunter.template, player, now))
+		if (!hunter.guest && PhantomClanInvite.getInstance().process(hunter.template, player, now))
 		{
 			hunter.lastActive = now;
 			return;
 		}
-		PhantomCraftOrders.tick(player, now);
+		// Раньше всех решений: сменилось, к чему обход относился, — забыть.
+		hunter.around.tick(player, hunter.spot, (hunter.phase == Phase.HUNT) && (hunter.walkBackUntil == 0) && (hunter.gatekeeperSpot == null), now);
+		if (!hunter.guest)
+		{
+			PhantomCraftOrders.tick(player, now);
+		}
 		// Арена, стадион и осада забирают рыбака раньше, чем он сам уберёт удочку, а с ней в руке он не ударит ни разу.
 		if (PhantomFishing.busy(player) && (player.isOnEvent() || player.isInOlympiadMode() || (player.getOlympiadGameId() >= 0) || PhantomSiege.getInstance().inBattle(player)))
 		{
 			PhantomFishing.drive(player, false, now);
 		}
 		// PvP-ивент (раздел 4.33): на арене охотника ведёт бой ивента, убитого поднимает сам ивент — до обработки смерти; кончился — назад на кач.
-		final PhantomEvents.Drive event = PhantomEvents.getInstance().drive(player, hunter.template, now);
+		final PhantomEvents.Drive event = hunter.guest ? PhantomEvents.Drive.NONE : PhantomEvents.getInstance().drive(player, hunter.template, now);
 		if (event == PhantomEvents.Drive.FIGHTS)
 		{
 			hunter.lastActive = now;
 			return;
 		}
 		// Олимпиада (раздел 4.39): на стадионе — бой матча, матч ведёт Mobius.
-		final PhantomEvents.Drive olympiad = PhantomOlympiad.getInstance().drive(player, hunter.template, now);
+		final PhantomEvents.Drive olympiad = hunter.guest ? PhantomEvents.Drive.NONE : PhantomOlympiad.getInstance().drive(player, hunter.template, now);
 		if (olympiad == PhantomEvents.Drive.FIGHTS)
 		{
 			hunter.lastActive = now;
@@ -2122,13 +2404,13 @@ public class PhantomHunterManager
 			return;
 		}
 		// Дуэль (раздел 4.40): вызов принят — ждёт готовности и дерётся по правилам дуэли Mobius.
-		if (PhantomDuel.getInstance().drive(player, hunter.template, now))
+		if (!hunter.guest && PhantomDuel.getInstance().drive(player, hunter.template, now))
 		{
 			hunter.lastActive = now;
 			return;
 		}
 		// Дуэль кланов у ворот (HunterClanDuels): собирается, дерётся или смотрит.
-		final PhantomEvents.Drive clanDuel = PhantomClanDuels.getInstance().drive(player, hunter.template, now, (hunter.phase == Phase.RECRUIT) || (hunter.phase == Phase.CURSED) || (hunter.enemyId != 0));
+		final PhantomEvents.Drive clanDuel = hunter.guest ? PhantomEvents.Drive.NONE : PhantomClanDuels.getInstance().drive(player, hunter.template, now, (hunter.phase == Phase.RECRUIT) || (hunter.phase == Phase.CURSED) || (hunter.enemyId != 0));
 		if (clanDuel == PhantomEvents.Drive.FIGHTS)
 		{
 			hunter.lastActive = now;
@@ -2139,6 +2421,12 @@ public class PhantomHunterManager
 			backToHunt(hunter, player);
 			return;
 		}
+		// Самопроверка настоящих квестов (раздел 4.252): ведёт она.
+		if (PhantomRealQuests.testing(player, now))
+		{
+			hunter.lastActive = now;
+			return;
+		}
 		// Самопроверка просьб (раздел 4.78): «живой» стоит и ждёт.
 		if (PhantomFavors.getInstance().frozen(player))
 		{
@@ -2146,13 +2434,13 @@ public class PhantomHunterManager
 			return;
 		}
 		// Осада (раздел 4.74): клан на идущей осаде — бой ведёт она.
-		if (PhantomSiege.getInstance().drive(player, hunter.template, now) == PhantomEvents.Drive.FIGHTS)
+		if (!hunter.guest && PhantomSiege.getInstance().drive(player, hunter.template, now) == PhantomEvents.Drive.FIGHTS)
 		{
 			hunter.lastActive = now;
 			return;
 		}
 		// Караван (CaravanEnabled): возница, охрана и грабители.
-		final PhantomEvents.Drive caravan = PhantomCaravan.getInstance().drive(player, now);
+		final PhantomEvents.Drive caravan = hunter.guest ? PhantomEvents.Drive.NONE : PhantomCaravan.getInstance().drive(player, now);
 		if (caravan == PhantomEvents.Drive.FIGHTS)
 		{
 			hunter.lastActive = now;
@@ -2164,7 +2452,7 @@ public class PhantomHunterManager
 			return;
 		}
 		// Традиция (HunterTraditions): позвали — идёт на встречу и стоит до конца.
-		final PhantomEvents.Drive tradition = PhantomTraditions.getInstance().drive(player, now, (hunter.phase == Phase.RECRUIT) || (hunter.phase == Phase.CURSED) || (hunter.enemyId != 0));
+		final PhantomEvents.Drive tradition = hunter.guest ? PhantomEvents.Drive.NONE : PhantomTraditions.getInstance().drive(player, now, (hunter.phase == Phase.RECRUIT) || (hunter.phase == Phase.CURSED) || (hunter.enemyId != 0));
 		if (tradition == PhantomEvents.Drive.FIGHTS)
 		{
 			hunter.lastActive = now;
@@ -2176,7 +2464,7 @@ public class PhantomHunterManager
 			return;
 		}
 		// Новый год (HunterNewYear): гость идёт к живому и стоит рядом до конца праздника.
-		final PhantomEvents.Drive newYear = PhantomNewYear.getInstance().drive(player, now, (hunter.phase == Phase.RECRUIT) || (hunter.phase == Phase.CURSED) || (hunter.enemyId != 0) || PhantomMeetings.goes(player.getName(), now));
+		final PhantomEvents.Drive newYear = hunter.guest ? PhantomEvents.Drive.NONE : PhantomNewYear.getInstance().drive(player, now, (hunter.phase == Phase.RECRUIT) || (hunter.phase == Phase.CURSED) || (hunter.enemyId != 0) || PhantomMeetings.goes(player.getName(), now));
 		if (newYear == PhantomEvents.Drive.FIGHTS)
 		{
 			hunter.lastActive = now;
@@ -2188,7 +2476,7 @@ public class PhantomHunterManager
 			return;
 		}
 		// Сцены истории Танатоса (раздел 4.227): у ворот и на споте живого.
-		final PhantomEvents.Drive outcast = PhantomOutcast.getInstance().drive(player, now, (hunter.phase == Phase.RECRUIT) || (hunter.phase == Phase.CURSED) || ((hunter.enemyId != 0) && !PhantomOutcast.getInstance().doomed(player)));
+		final PhantomEvents.Drive outcast = hunter.guest ? PhantomEvents.Drive.NONE : PhantomOutcast.getInstance().drive(player, now, (hunter.phase == Phase.RECRUIT) || (hunter.phase == Phase.CURSED) || ((hunter.enemyId != 0) && !PhantomOutcast.getInstance().doomed(player)));
 		if (outcast == PhantomEvents.Drive.FIGHTS)
 		{
 			hunter.lastActive = now;
@@ -2200,7 +2488,7 @@ public class PhantomHunterManager
 			return;
 		}
 		// Встреча с живым (HunterMeetings): идёт к месту и ждёт там.
-		final PhantomEvents.Drive meeting = PhantomMeetings.getInstance().drive(player, now, (hunter.phase == Phase.RECRUIT) || (hunter.phase == Phase.CURSED) || (hunter.enemyId != 0));
+		final PhantomEvents.Drive meeting = hunter.guest ? PhantomEvents.Drive.NONE : PhantomMeetings.getInstance().drive(player, now, (hunter.phase == Phase.RECRUIT) || (hunter.phase == Phase.CURSED) || (hunter.enemyId != 0));
 		if (meeting == PhantomEvents.Drive.FIGHTS)
 		{
 			hunter.lastActive = now;
@@ -2281,7 +2569,10 @@ public class PhantomHunterManager
 		{
 			hunter.lastStore = now;
 			player.getVariables().set(PLAYED_VARIABLE, hunter.played / 1000);
-			SAVES.request(player);
+			if (!hunter.guest)
+			{
+				SAVES.request(player);
+			}
 		}
 
 		// Красный (раздел 4.246): из города и чужой пати уходит, место ищет сам и ногами.
@@ -2300,7 +2591,7 @@ public class PhantomHunterManager
 		}
 
 		// Первая профа квестом (раздел 4.152): пока идёт квест, тик его.
-		if (!red && PhantomProfessionQuest.tick(player, hunter.template, now))
+		if (!red && !hunter.guest && PhantomProfessionQuest.tick(player, hunter.template, now))
 		{
 			hunter.lastActive = now;
 			return;
@@ -2346,9 +2637,13 @@ public class PhantomHunterManager
 		{
 			PhantomInitiative.getInstance().look(player, hunter.template, hunter.enemyId != 0, _realPlayers > 0, now);
 			// Пет (HunterPets): волк, хетчлинг, страйдер — купить, призвать, кормить; в городе на страйдере верхом.
-			if (!PhantomPackTown.travels(player))
+			if (!hunter.guest && !PhantomPackTown.travels(player))
 			{
 				PhantomPets.tick(player, hunter.phase == Phase.TOWN, now);
+			}
+			else if (!hunter.guest && (hunter.phase == Phase.TOWN) && PhantomCompat.BABY_PETS && (PhantomPackTown.stage(player) == PhantomPackTown.Stage.TOWN))
+			{
+				PhantomPets.tick(player, true, now, true);
 			}
 			// Опыт (HunterLearning): спросить живого о споте — только на самом споте и не в драке.
 			if ((hunter.phase == Phase.HUNT) && (hunter.spot != null) && (hunter.enemyId == 0) && (hunter.walkBackUntil == 0) && (hunter.gatekeeperSpot == null) && !PhantomOutcast.child(player))
@@ -2367,7 +2662,7 @@ public class PhantomHunterManager
 		}
 
 		// Вылазка клана ищет врага по следу: мобы по дороге подождут.
-		if ((hunter.phase == Phase.HUNT) && (hunter.enemyId == 0) && (hunter.walkBackUntil == 0) && (hunter.gatekeeperSpot == null) && (hunter.gatekeeperAt == null) && PhantomSorties.getInstance().scouts(player, inDanger(player), now))
+		if (!hunter.guest && (hunter.phase == Phase.HUNT) && (hunter.enemyId == 0) && (hunter.walkBackUntil == 0) && (hunter.gatekeeperSpot == null) && (hunter.gatekeeperAt == null) && PhantomSorties.getInstance().scouts(player, inDanger(player), now))
 		{
 			hunter.lastActive = now;
 			return;
@@ -2451,12 +2746,14 @@ public class PhantomHunterManager
 				if (hunter.retreat.holds(player.isMoving(), now))
 				{
 					hunter.lastActive = now;
+					PhantomClassCards.hunts(player, now);
 					return;
 				}
 				final Location away = hunter.retreat.step(player, player.isInCombat(), now);
 				if (away != null)
 				{
 					hunter.lastActive = now;
+					PhantomClassCards.hunts(player, now);
 					stop(player);
 					player.setRunning();
 					player.getAI().setIntentionMoveTo(away);
@@ -2477,11 +2774,12 @@ public class PhantomHunterManager
 			// Призыватель (раздел 4.37): на споте держит слугу, слуга бьёт его цель.
 			if ((hunter.walkBackUntil == 0) && (hunter.gatekeeperSpot == null) && (hunter.spot != null) && PhantomSummoner.tick(player, now))
 			{
+				PhantomClassCards.hunts(player, now);
 				hunter.lastActive = now;
 				return;
 			}
 			// Тактика по классу (раздел 4.38): танк перетягивает агро с товарищей, лучник и маг держат дистанцию.
-			if ((hunter.walkBackUntil == 0) && (hunter.gatekeeperSpot == null) && (hunter.spot != null) && PhantomTactics.tick(player, hunter.template, now))
+			if ((hunter.walkBackUntil == 0) && (hunter.gatekeeperSpot == null) && (hunter.spot != null) && !PhantomFarLife.getInstance().isFar(player) && PhantomTactics.tick(player, hunter.template, now, hunter.enemyId != 0))
 			{
 				hunter.lastActive = now;
 				return;
@@ -2544,7 +2842,18 @@ public class PhantomHunterManager
 					hunter.lastActive = now;
 					return;
 				}
+				if (!hunter.guest && PhantomCompat.BABY_PETS && !PhantomPackTown.travels(player))
+				{
+					PhantomPets.tick(player, PhantomCompat.isInTown(player), now, true);
+				}
 				// Тактика по классу и в чужой пати (раздел 4.38): танк держит агро, лучник и маг — дистанцию.
+				// Слуга и в пати бьёт цель хозяина, а хозяин его лечит.
+				if (PhantomSummoner.inParty(player) && !PhantomFarLife.getInstance().isFar(player) && PhantomSummoner.tick(player, now))
+				{
+					PhantomClassCards.hunts(player, now);
+					hunter.lastActive = now;
+					return;
+				}
 				if (!PhantomFarLife.getInstance().isFar(player) && PhantomTactics.tick(player, hunter.template, now))
 				{
 					hunter.lastActive = now;
@@ -2612,6 +2921,19 @@ public class PhantomHunterManager
 			{
 				return;
 			}
+			final HuntSpot quest = questSpot(hunter, player, hunter.spot);
+			if (quest != null)
+			{
+				LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " (" + player.getLevel() + ") goes to " + quest.name + " for the quest.");
+				moveToSpot(hunter, player, quest);
+				return;
+			}
+			// Уезжает отсюда: что набрал по квесту, сперва сдаст.
+			if ((hunter.spot != null) && ((now - hunter.lastTown) >= REAL_QUEST_TRIP) && (hunter.enemyId == 0) && PhantomRealQuests.parting(player, now))
+			{
+				goToTown(hunter, player, now, "a quest before leaving");
+				return;
+			}
 			// Вошёл в мир или перерос спот (патч 0030): ближайший подходящий — ногами; рядом нет — выбрать и телепорт, как раньше.
 			final HuntSpot near = nearestFreeSpot(player);
 			if (near != null)
@@ -2633,10 +2955,13 @@ public class PhantomHunterManager
 		{
 			return; // красный отбился, место выберет на следующем тике
 		}
-		noticeGrudges(player);
+		if (!hunter.guest)
+		{
+			noticeGrudges(player);
+		}
 
 		// «Разум 2.0», шаг 6: помощь живому и лавка для него по решению стратега, делёж спота; событие с живым рядом — думать сейчас.
-		if (near(hunter, player, now))
+		if (!hunter.guest && near(hunter, player, now))
 		{
 			hunter.lastActive = now;
 			return;
@@ -2650,7 +2975,7 @@ public class PhantomHunterManager
 		}
 
 		// Споры за спот (раздел 4.64): отжимает моба у живого — остальное ждёт.
-		if (PhantomSpotDispute.getInstance().tick(player, hunter.template, hunter.spotSince, hunter.enemyId != 0, now))
+		if (!hunter.guest && PhantomSpotDispute.getInstance().tick(player, hunter.template, hunter.spotSince, hunter.enemyId != 0, now))
 		{
 			hunter.lastActive = now;
 			return;
@@ -2691,6 +3016,24 @@ public class PhantomHunterManager
 			return;
 		}
 
+		// Настоящий квест (HunterRealQuests): в деревне ждут — взять, продолжить или сдать.
+		if (!red && !PhantomOutcast.child(player) && ((now - hunter.lastTown) >= REAL_QUEST_TRIP) && !player.isAttackingNow() && !player.isCastingNow() && (hunter.enemyId == 0) && PhantomRealQuests.wantsTown(player, now))
+		{
+			goToTown(hunter, player, now, "a quest in the village");
+			return;
+		}
+		// Ему нужны мобы, которых здесь нет.
+		if (!red && onSpot(hunter) && PhantomRealQuests.hunts(player, hunter.spot, now))
+		{
+			final HuntSpot place = questSpot(hunter, player, hunter.spot);
+			if (place != null)
+			{
+				LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " (" + player.getLevel() + ") leaves " + hunter.spot.name + " for " + place.name + " for the quest.");
+				moveToSpot(hunter, player, place);
+				return;
+			}
+		}
+
 		// Квест сделан — в город сдавать.
 		if (!red && quest(hunter, player, now))
 		{
@@ -2720,10 +3063,15 @@ public class PhantomHunterManager
 		}
 
 		// Ни живых, ни чужих пешек давно нет (HunterFarLife, раздел 4.202): охота без боя, на споте тех же настоящих мобов.
-		if (onSpot(hunter) && PhantomFarLife.getInstance().tick(player, hunter.spot, now))
+		if (!hunter.guest && onSpot(hunter) && PhantomFarLife.getInstance().tick(player, hunter.spot, now))
 		{
 			hunter.lastActive = now;
 			hunter.roams = 0;
+			return;
+		}
+
+		if (leavePoorSpot(hunter, player, now))
+		{
 			return;
 		}
 
@@ -2742,12 +3090,12 @@ public class PhantomHunterManager
 		// В дороге на спот — бежит, а не охотится по пути (патч 0043): AutoPlay цеплял мобов вокруг и гонялся за ними, и охотник,
 		// вошедший в мир посреди чужого поля, не уходил с места. Бьёт, только если бьют его.
 		final boolean road = hunter.leftTown && (hunter.walkBackUntil > now);
-		if (road && roadPause(hunter, player, now))
+		if (road && !waitingForLeap(hunter) && roadPause(hunter, player, now))
 		{
 			hunter.lastActive = now;
 			return;
 		}
-		if ((hunter.walkBackUntil > now) && !(road ? roadAttacked(player) : inDanger(player)))
+		if (((hunter.walkBackUntil > now) || waitingForLeap(hunter)) && !(road ? roadAttacked(player) : inDanger(player)))
 		{
 			if (player.isAutoPlaying())
 			{
@@ -2764,6 +3112,16 @@ public class PhantomHunterManager
 			{
 				stop(player);
 			}
+			// Привал объявлен раньше, чем карточка велит садиться самому: маг копил бы ману стоя.
+			else if (PhantomClassCards.enabled() && PhantomPartyMind.sits(player, player, 0, now))
+			{
+				// Только если rest() тут же не поднимет: воину с целым HP мана ни к чему, и он весь привал садился бы и вставал.
+				final PhantomClassCards.Mana mana = PhantomClassCards.mana(player);
+				if ((player.getCurrentHp() < (player.getMaxHp() * RESTED_HP)) || ((mana != null) && (player.getCurrentMp() < (player.getMaxMp() * mana.stand()))))
+				{
+					player.sitDown();
+				}
+			}
 			hunter.lastActive = now;
 			return;
 		}
@@ -2779,19 +3137,31 @@ public class PhantomHunterManager
 			return;
 		}
 
+		// Идёт к своему мобу в обход: автобой вернул бы его на прямую, и он снова упёрся бы.
+		if (detours(hunter, player, now))
+		{
+			hunter.lastActive = now;
+			return;
+		}
+
 		if (!player.isAutoPlaying())
 		{
 			AutoPlayTaskManager.getInstance().startAutoPlay(player);
 			AutoUseTaskManager.getInstance().startAutoUseTask(player);
 		}
 		// Моба ему выбирает та же голова, что и остальным: за товарища вступится, на чемпиона один не полезет.
-		final Monster shared = player.isInParty() ? PhantomPartyHunt.target(player, player, now) : null;
-		if ((shared != null) && (shared != player.getTarget()) && ((shared.getObjectId() != hunter.frozenMob) || (now >= hunter.frozenAvoidUntil) || inDanger(player) || GeoEngine.getInstance().canSeeTarget(player, shared)))
+		if (player.isInParty())
 		{
-			player.setTarget(shared);
+			leads(hunter, player, now);
 		}
 		// Маг под ударами вплотную или без маны — отмахивается оружием (патч 0028).
 		PhantomHunterOutfit.syncMelee(player);
+
+		if (blocked(hunter, player, now) || pocketed(hunter, player))
+		{
+			hunter.lastActive = now;
+			return;
+		}
 
 		if (frozen(hunter, player, now))
 		{
@@ -3238,7 +3608,7 @@ public class PhantomHunterManager
 			try
 			{
 				route = PhantomRedRoads.route(player, level, avoid, spot -> crowd.applyAsInt(spot) + (int) living.stream().filter(other -> other.calculateDistance2D(spot.entry) < (spot.radius + LEAP_SEEN)).count(), //
-					spot -> ((level >= HOME_LEVEL) && homeland(spot)) || PhantomHardSpots.avoid(player, spot, now), now);
+					spot -> ((level >= HOME_LEVEL) && (spot != null) && spot.isStarter()) || PhantomHardSpots.avoid(player, spot, now), now);
 			}
 			catch (Exception e)
 			{
@@ -3356,11 +3726,19 @@ public class PhantomHunterManager
 		final boolean up = (hunter.level > 0) && (player.getLevel() > hunter.level);
 		hunter.level = player.getLevel();
 		// С проклятым оружием шмот не перебирает: снял бы его из рук.
-		if (!player.isCursedWeaponEquipped())
+		if (hunter.guest)
 		{
-			PhantomHunterOutfit.update(player, hunter.template);
+			// Профессию и умения выбирает хозяин.
+			PhantomHunterOutfit.tune(player);
 		}
-		SAVES.request(player);
+		else
+		{
+			if (!player.isCursedWeaponEquipped())
+			{
+				PhantomHunterOutfit.update(player, hunter.template);
+			}
+			SAVES.request(player);
+		}
 		if (up)
 		{
 			LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " reached level " + player.getLevel() + " (" + player.getPlayerClass().name() + ", " + player.getAdena() + " adena).");
@@ -3462,6 +3840,53 @@ public class PhantomHunterManager
 	}
 
 	// ---------- Дорога по карману (раздел 4.244) ----------
+
+	/** Мобы спота для квеста ему сейчас по силам: не перерос и не рано. */
+	static boolean questSuits(Player player, HuntSpot spot)
+	{
+		final int shy = getInstance().shy(player);
+		final PhantomTemplate template = PhantomData.getInstance().getTemplate(player.getName());
+		return !outgrown(spot, player.getLevel(), shy, template) && (spot.level <= ((player.getLevel() - shy) + ((template != null) && template.isReckless() ? 2 : 1)));
+	}
+
+	/**
+	 * Место под охоту его настоящего квеста (раздел 4.252): по силам, свободное и по карману, из таких — ближнее.
+	 * @param current где он качается
+	 * @return {@code null} — квеста нет, он уже на месте или идти некуда
+	 */
+	private HuntSpot questSpot(Hunter hunter, Player player, HuntSpot current)
+	{
+		final long now = System.currentTimeMillis();
+		final List<HuntSpot> places = PhantomRealQuests.places(player, now);
+		if (places.isEmpty() || ((current != null) && places.contains(current)))
+		{
+			return null;
+		}
+		return questFree(hunter, player, places, now).stream().min(Comparator.comparingDouble(spot -> player.calculateDistance2D(spot.entry))).orElse(null);
+	}
+
+	/** Из мест квеста — куда он правда может пойти сейчас. Уступленное и пустое полчаса не предлагать. */
+	private List<HuntSpot> questFree(Hunter hunter, Player player, Collection<HuntSpot> places, long now)
+	{
+		final ToIntFunction<HuntSpot> crowd = crowds(player);
+		final List<HuntSpot> fitting = new ArrayList<>(places);
+		fitting.removeIf(spot -> !questSuits(player, spot) || PhantomHardSpots.avoid(player, spot, now) || ((spot == hunter.badSpot) && (now < hunter.badUntil)) || ((spot == hunter.questShun) && (now < hunter.questShunUntil)) || (crowd.applyAsInt(spot) >= PhantomHuntersConfig.HUNTERS_PER_SPOT));
+		return affordable(player, fitting);
+	}
+
+	/** Прежде чем взять квест: есть ли где бить его мобов. */
+	boolean questOpen(Player player, Collection<HuntSpot> places, long now)
+	{
+		final Hunter hunter = _hunters.get(player.getName().toLowerCase());
+		return (hunter != null) && (((hunter.spot != null) && places.contains(hunter.spot) && questSuits(player, hunter.spot)) || !questFree(hunter, player, places, now).isEmpty());
+	}
+
+	/** С этого места ушёл не по своей воле или впустую: ради квеста сюда полчаса не возвращаться. */
+	private static void questShun(Hunter hunter, long now)
+	{
+		hunter.questShun = hunter.spot;
+		hunter.questShunUntil = now + NO_WAY;
+	}
 
 	/** Дойдёт ли ногами: близко, и ещё не проверено, что дороги нет. */
 	private static boolean walks(Hunter hunter, Player player, HuntSpot spot, long now)
@@ -3618,7 +4043,7 @@ public class PhantomHunterManager
 				continue;
 			}
 			low.add(spot);
-			if (!outgrown(spot, player.getLevel(), shy, hunter.template) && !HOME_REGIONS.containsValue(spot.region))
+			if (!outgrown(spot, player.getLevel(), shy, hunter.template) && !spot.isStarter())
 			{
 				final long ticket = PhantomFares.ticket(player, spot.entry);
 				if (ticket < need)
@@ -3666,6 +4091,12 @@ public class PhantomHunterManager
 		{
 			forsake(hunter, player, now);
 			return null;
+		}
+		if (hunter.guest && ((now - hunter.poorSaid) >= POOR_SAY))
+		{
+			hunter.poorSaid = now;
+			LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " (" + player.getLevel() + ", guest) cannot pay the gatekeeper with " + PhantomGuests.purse(player) + " of " + player.getAdena() + " adena, waits.");
+			player.sendMessage(PhantomSpeech.en() ? "Your character cannot afford the gatekeeper: the money you allowed it to spend is gone. It waits in town. Raise the limit or take control with .pilot." : "Герою не на что лететь дальше: деньги, которые ему можно тратить, кончились. Он ждёт в городе. Подними долю в настройках или возьми управление: .pilot.");
 		}
 		// Ни дойти, ни продать: просит у прохожих (PhantomFavors) и пробует снова.
 		hunter.poorUntil = now + EARN_CHECK;
@@ -4078,7 +4509,7 @@ public class PhantomHunterManager
 	{
 		if (!teleportFree(player))
 		{
-			final long fee = Math.min(player.getAdena(), PhantomHuntersConfig.HUNTER_TELEPORT_FEE);
+			final long fee = Math.min(PhantomGuests.purse(player), PhantomHuntersConfig.HUNTER_TELEPORT_FEE);
 			if ((fee > 0) && PhantomCompat.reduceAdena(player, ItemProcessType.FEE, fee, player, false))
 			{
 				// Для замеров расходов можно включить только этот журнал, без остальных сообщений FINE.
@@ -4123,21 +4554,26 @@ public class PhantomHunterManager
 	/**
 	 * Свободных мест своего уровня нет ({@link PhantomSpotLoad}): туда, где на охотника остаётся больше мобов.
 	 */
-	private HuntSpot leastLoaded(Player player, HuntSpot avoid, ToIntFunction<HuntSpot> crowd)
+	private HuntSpot leastLoaded(Player player, HuntSpot avoid, ToIntFunction<HuntSpot> crowd, Hunter leaving, long now)
 	{
-		final long now = System.currentTimeMillis();
 		final int shy = shy(player);
 		final int level = player.getLevel() - shy;
 		final PhantomTemplate template = PhantomData.getInstance().getTemplate(player.getName());
 		final int below = template == null ? 3 : template.isCautious() ? 4 : template.isReckless() ? 2 : 3;
 		final int above = template == null ? 0 : template.isCautious() ? -1 : template.isReckless() ? 2 : 0;
 		final String role = HuntSpotData.role(player);
+		// У новичка выбор только в той же зоне. Остальные, как при обычной раскладке, уже ушли из стартовых зон.
+		final boolean local = (leaving != null) && (player.getLevel() < HOME_LEVEL);
 		final List<HuntSpot> fitting = new ArrayList<>();
 		final List<HuntSpot> fair = new ArrayList<>();
 		for (HuntSpot spot : HuntSpotData.getInstance().getSpots())
 		{
-			if ((spot != avoid) && !outgrown(spot, player.getLevel(), shy, template) && !HOME_REGIONS.containsValue(spot.region) && (spot.level >= (level - below - LOAD_TOLERANCE)) && (spot.level <= (level + above + LOAD_TOLERANCE)) && !PhantomHardSpots.avoid(player, spot, now) && !PhantomPacks.deadly(player, spot))
+			if ((spot != avoid) && !outgrown(spot, player.getLevel(), shy, template) && (local ? spot.region.equals(avoid.region) : !spot.isStarter()) && (spot.level >= (level - below - LOAD_TOLERANCE)) && (spot.level <= (level + above + LOAD_TOLERANCE)) && !PhantomHardSpots.avoid(player, spot, now) && !PhantomPacks.deadly(player, spot))
 			{
+				if ((leaving != null) && !freshPlace(leaving, spot, now))
+				{
+					continue;
+				}
 				fitting.add(spot);
 				if (!spot.against(role))
 				{
@@ -4145,7 +4581,88 @@ public class PhantomHunterManager
 				}
 			}
 		}
-		return PhantomSpotLoad.choose(affordable(player, fair.isEmpty() ? fitting : fair), spot -> HuntSpotData.getInstance().mobsAround(spot) / (crowd.applyAsInt(spot) + 1.0), Rnd::get);
+		return PhantomSpotLoad.choose(affordable(player, fair.isEmpty() ? fitting : fair), spot -> share(spot, crowd), Rnd::get);
+	}
+
+	/** Сколько мобов вокруг места достанется ему, если делить на всех. */
+	private static double share(HuntSpot spot, ToIntFunction<HuntSpot> crowd)
+	{
+		return HuntSpotData.getInstance().mobsAround(spot) / (crowd.applyAsInt(spot) + 1.0);
+	}
+
+	private HuntSpot leastLoaded(Player player, HuntSpot avoid, ToIntFunction<HuntSpot> crowd)
+	{
+		return leastLoaded(player, avoid, crowd, null, System.currentTimeMillis());
+	}
+
+	/** Соседний вход в ту же толпу не поможет. Не возвращаемся на предыдущий пустой спот и туда, откуда едва ушли живыми. */
+	private static boolean freshPlace(Hunter hunter, HuntSpot spot, long now)
+	{
+		if (((spot == hunter.badSpot) && (now < hunter.badUntil)) || ((spot == hunter.questShun) && (now < hunter.questShunUntil)))
+		{
+			return false;
+		}
+		final HuntSpot previous = hunter.pace.previous(now);
+		final PhantomSpotFloors floors = PhantomHuntersConfig.HUNTER_SPOT_FLOORS ? HuntSpotData.getInstance().floors() : null;
+		return !HuntSpotData.near(floors, hunter.spot, spot) && ((previous == null) || !HuntSpotData.near(floors, previous, spot));
+	}
+
+	/** Перехватывают мобов у самого входа: охотник без дела не стоит, но опыта почти нет. Место меняет одиночка или лидер пати пешек. */
+	private boolean leavePoorSpot(Hunter hunter, Player player, long now)
+	{
+		final PhantomSpotPace pace = hunter.pace;
+		if (!PhantomHuntersConfig.HUNTER_SPOT_LOAD || !onSpot(hunter) || hunter.guest || (hunter.red != 0) || (hunter.spot == hunter.earnSpot)
+			|| (player.getInstanceId() != 0) || PhantomSpotDispute.getInstance().busy(player)
+			|| (player.isInParty() && (!PhantomHunterParty.getInstance().isLeader(player) || PhantomHunterLoot.hasHumanParty(player))))
+		{
+			pace.pause();
+			return false;
+		}
+		// Выскочил за мобом за край: счёт стоит, а не начинается заново. На малых местах такое каждую минуту. Ушёл надолго — счёт сбросится сам.
+		if (player.calculateDistance2D(hunter.spot.entry) > (hunter.spot.radius * 1.3))
+		{
+			return false;
+		}
+		final long exp = PhantomWorldTime.natural(player);
+		final double usual = PhantomSpotWeights.usual(hunter.spot, player.getLevel());
+		if (!pace.poor(hunter.spot, hunter.spotSince, player.getLevel(), player.isInParty(), exp, usual, now, hunter.order))
+		{
+			return false;
+		}
+		if (player.isSitting() || player.isInCombat() || player.isAttackingNow() || player.isCastingNow() || partyAttacked(player))
+		{
+			return false;
+		}
+		final Party party = player.getParty();
+		if ((party != null) && (!party.isLeader(player) || party.getMembers().stream().anyMatch(member -> member.isDead() || member.isInCombat() || member.isAttackingNow() || member.isCastingNow())))
+		{
+			return false;
+		}
+		pace.tried(now);
+		final ExperienceData levels = ExperienceData.getInstance();
+		if ((player.getExp() >= (levels.getExpForLevel(levels.getMaxLevel()) - 1)) || PhantomLifecycle.getInstance().blocked(player) || PhantomPact.waits(player.getName())
+			|| PhantomOutcast.child(player) || leavesSoon(player, now) || engaged(player) || PhantomPartyLead.waits(player) || PhantomPackTown.travels(player)
+			|| PhantomSorties.getInstance().leads(player) || !PhantomRealQuests.places(player, now).isEmpty())
+		{
+			return false;
+		}
+		final ToIntFunction<HuntSpot> crowd = crowds(player);
+		final HuntSpot next = leastLoaded(player, hunter.spot, crowd, hunter, now);
+		// Тесно везде: менять своё место на такое же или худшее незачем.
+		if ((next == null) || ((share(next, crowd) < PhantomSpotLoad.ENOUGH) && (share(next, crowd) <= share(hunter.spot, crowd))))
+		{
+			return false;
+		}
+		// Уезжает отсюда: что набрал по квесту, сперва сдаст. Вернётся — место пересмотрит заново.
+		if (((now - hunter.lastTown) >= REAL_QUEST_TRIP) && PhantomRealQuests.parting(player, now))
+		{
+			goToTown(hunter, player, now, "a quest before leaving");
+			return true;
+		}
+		LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " leaves " + hunter.spot.name + " for " + next.name + ": low yield, " + pace.gained(exp) + " exp in " + pace.minutes() + " min, a mob here " + Math.round(usual) + ".");
+		pace.left(now);
+		moveToSpot(hunter, player, next);
+		return true;
 	}
 
 	/** Стратегу: почему не поехал. */
@@ -4165,7 +4682,7 @@ public class PhantomHunterManager
 		final List<HuntSpot> places = new ArrayList<>();
 		for (HuntSpot spot : HuntSpotData.getInstance().getSpots())
 		{
-			if ((spot.level >= (level - 5)) && (spot.level <= (level + 3)) && !HOME_REGIONS.containsValue(spot.region) && PhantomPacks.needsPack(spot))
+			if ((spot.level >= (level - 5)) && (spot.level <= (level + 3)) && !spot.isStarter() && PhantomPacks.needsPack(spot))
 			{
 				known.add(spot);
 				if ((spot != hunter.spot) && !PhantomPacks.deadly(player, spot) && !PhantomHardSpots.avoid(player, spot, now) && (crowd.applyAsInt(spot) == 0))
@@ -4216,7 +4733,7 @@ public class PhantomHunterManager
 		long least = Long.MAX_VALUE;
 		for (HuntSpot spot : PhantomFares.enabled() ? HuntSpotData.getInstance().getSpots() : List.<HuntSpot> of())
 		{
-			if ((spot.level >= (leader.getLevel() - 5)) && (spot.level <= (leader.getLevel() + 3)) && !HOME_REGIONS.containsValue(spot.region) && PhantomPacks.needsPack(spot))
+			if ((spot.level >= (leader.getLevel() - 5)) && (spot.level <= (leader.getLevel() + 3)) && !spot.isStarter() && PhantomPacks.needsPack(spot))
 			{
 				least = Math.min(least, leader.calculateDistance2D(spot.entry) <= WALK_TRAVEL ? 0 : PhantomFares.price(leader.getX(), leader.getY(), spot.entry));
 			}
@@ -4237,7 +4754,7 @@ public class PhantomHunterManager
 		HuntSpot best = null;
 		for (HuntSpot spot : HuntSpotData.getInstance().getSpots())
 		{
-			if ((spot != avoid) && !outgrown(spot, player.getLevel(), shy, template) && !HOME_REGIONS.containsValue(spot.region) && (Math.abs(spot.level - level) <= 6) && ((best == null) || (PhantomPacks.risk(player, spot) < PhantomPacks.risk(player, best))) && ((hunter == null) || (roadCost(hunter, player, spot, now) >= 0)))
+			if ((spot != avoid) && !outgrown(spot, player.getLevel(), shy, template) && !spot.isStarter() && (Math.abs(spot.level - level) <= 6) && ((best == null) || (PhantomPacks.risk(player, spot) < PhantomPacks.risk(player, best))) && ((hunter == null) || (roadCost(hunter, player, spot, now) >= 0)))
 			{
 				best = spot;
 			}
@@ -4248,7 +4765,7 @@ public class PhantomHunterManager
 	/**
 	 * @param region только эта зона или {@code null} — любая
 	 * @param maxTolerance насколько расширять разброс уровня мобов
-	 * @param skipHomes не брать стартовые зоны рас ({@link #HOME_REGIONS}) и занятые места: {@code null}, если свободного вне стартовых зон нет
+	 * @param skipHomes не брать места новичков ({@link HuntSpot#isStarter()}) и занятые места: {@code null}, если свободного вне стартовых зон нет
 	 */
 	private HuntSpot pickSpot(Player player, HuntSpot avoid, String region, int maxTolerance, boolean skipHomes, ToIntFunction<HuntSpot> crowd)
 	{
@@ -4265,7 +4782,7 @@ public class PhantomHunterManager
 			for (HuntSpot spot : HuntSpotData.getInstance().getSpots())
 			{
 				// Перерос — не брать: иначе каждый тик телепорт на тот же спот (у тёмных эльфов дома споты только до 11-го).
-				if ((spot != avoid) && !outgrown(spot, player.getLevel(), shy, template) && ((region == null) || spot.region.equals(region)) && (!skipHomes || !HOME_REGIONS.containsValue(spot.region)) && (spot.level >= (level - below - tolerance)) && (spot.level <= (level + above + tolerance))
+				if ((spot != avoid) && !outgrown(spot, player.getLevel(), shy, template) && ((region == null) || spot.region.equals(region)) && (!skipHomes || !spot.isStarter()) && (spot.level >= (level - below - tolerance)) && (spot.level <= (level + above + tolerance))
 					&& !PhantomHardSpots.avoid(player, spot, now))
 				{
 					fitting.add(spot);
@@ -4293,21 +4810,6 @@ public class PhantomHunterManager
 				continue;
 			}
 
-			final HuntSpot materials = PhantomScarcity.choose(player, near, crowd);
-			if (materials != null)
-			{
-				return materials;
-			}
-
-			if (PhantomRegulars.enabled())
-			{
-				final HuntSpot regular = PhantomRegulars.choose(player, near, crowd);
-				if (regular != null)
-				{
-					return regular;
-				}
-			}
-
 			// Свободные споты — в первую очередь.
 			final List<HuntSpot> free = new ArrayList<>();
 			for (HuntSpot spot : near)
@@ -4317,11 +4819,29 @@ public class PhantomHunterManager
 					free.add(spot);
 				}
 			}
+			// Одинокому лекарю милее нежить — но из свободных: заняты все такие места, идёт на обычное.
+			final List<HuntSpot> open = free.isEmpty() ? near : free;
+			final List<HuntSpot> choice = PhantomClassCards.places(player, open);
+			final List<HuntSpot> fit = choice.size() < open.size() ? choice : near;
+
+			final HuntSpot materials = PhantomScarcity.choose(player, fit, crowd);
+			if (materials != null)
+			{
+				return materials;
+			}
+
+			if (PhantomRegulars.enabled())
+			{
+				final HuntSpot regular = PhantomRegulars.choose(player, fit, crowd);
+				if (regular != null)
+				{
+					return regular;
+				}
+			}
 			if (free.isEmpty() && skipHomes)
 			{
 				continue;
 			}
-			final List<HuntSpot> choice = free.isEmpty() ? near : free;
 			return HuntSpotData.choose(player, choice); // по роли из гайдов (docs/PHANTOMS.md, 4.147)
 		}
 		return null;
@@ -4432,7 +4952,7 @@ public class PhantomHunterManager
 	private void keepBuffs(Hunter hunter, Player player, long now)
 	{
 		// С кармой доска закрыта и баффер не поможет: только свои бафы.
-		final boolean free = PhantomSupport.freeBuffs() && (hunter.red == 0);
+		final boolean free = PhantomSupport.freeBuffs() && (hunter.red == 0) && !hunter.guest;
 		if (hunter.needBuff)
 		{
 			hunter.needBuff = false;
@@ -4511,7 +5031,7 @@ public class PhantomHunterManager
 			return "hero claim";
 		}
 
-		if (PhantomHunterOutfit.outOfAmmo(player))
+		if (PhantomHunterOutfit.outOfAmmo(player) && (!hunter.guest || PhantomHunterOutfit.canRestock(player)))
 		{
 			return "out of ammo";
 		}
@@ -4589,6 +5109,10 @@ public class PhantomHunterManager
 
 	private boolean reserveStoreTrip(Hunter hunter, Player player, long now)
 	{
+		if (hunter.guest)
+		{
+			return false;
+		}
 		// При полном рынке даже не обходим инвентарь каждого претендента.
 		if ((freeStoreTrips(now) <= 0) || (now < hunter.storeDearUntil) || PhantomHunterOutfit.storeGoods(player).isEmpty() || !PhantomMarket.needsStore(player, hunter.template))
 		{
@@ -4639,6 +5163,12 @@ public class PhantomHunterManager
 	 */
 	private static boolean bagNeedsTown(Hunter hunter, Player player)
 	{
+		if (hunter.guest)
+		{
+			// Вещи хозяина не продать: считается только нажитое, а ячеек у героя столько, сколько у живого.
+			final int slots = player.getInventoryLimit();
+			return ((player.getInventory().getSize() * 10) >= (slots * 7)) && ((player.getInventory().getSize() - hunter.bagAfterTown) >= Math.max(8, (int) (slots * TOWN_BAG_GROWTH)));
+		}
 		final int limit = PhantomHunterOutfit.bagLimit(player);
 		final int growth = Math.max(1, Math.min((int) (limit * TOWN_BAG_GROWTH), (limit - hunter.bagAfterTown) / 2));
 		return PhantomHunterOutfit.bagFull(player) && (player.getInventory().getSize() >= (hunter.bagAfterTown + growth));
@@ -4653,7 +5183,15 @@ public class PhantomHunterManager
 			player.standUp();
 		}
 
-		// Как свиток возврата: в ближайший город.
+		// Как свиток возврата: в ближайший город. Герой хозяина за него платит, как в лавке.
+		if (hunter.guest)
+		{
+			final long scroll = Math.min(PhantomGuests.purse(player), PhantomHunterOutfit.price(ESCAPE_SCROLL));
+			if ((scroll > 0) && PhantomCompat.reduceAdena(player, ItemProcessType.FEE, scroll, player, false))
+			{
+				hunter.lastAdena = player.getAdena();
+			}
+		}
 		player.teleToLocation(MapRegionData.getInstance().getTeleToLocation(player, TeleportWhereType.TOWN), true);
 		enterTown(hunter, player, now, reason);
 	}
@@ -4964,7 +5502,13 @@ public class PhantomHunterManager
 	 */
 	private static int nextQuest(Player player)
 	{
-		final int done = player.getVariables().getInt(QUEST_VARIABLE, 0);
+		// Квесты пешек — условность с наградой из воздуха: герою хозяина она вышла бы читом.
+		if (PhantomGuests.is(player))
+		{
+			return 0;
+		}
+		// Ступень, на которой он сдал настоящий квест, уже оплачена.
+		final int done = Math.max(player.getVariables().getInt(QUEST_VARIABLE, 0), PhantomRealQuests.paid(player));
 		int best = 0;
 		for (int level : PhantomHuntersConfig.HUNTER_QUEST_LEVELS)
 		{
@@ -5054,6 +5598,7 @@ public class PhantomHunterManager
 			hunter.earnedInTown = hunter.earned;
 		}
 		hunter.leftTown = false;
+		hunter.questWalk = false;
 		clearGatekeeper(hunter);
 		LOGGER.info(PhantomHunterManager.class.getSimpleName() + ": " + player.getName() + " enters town: " + reason
 			+ ", slots " + player.getInventory().getNonQuestSize() + "/" + player.getInventoryLimit()
@@ -5063,7 +5608,8 @@ public class PhantomHunterManager
 		hunter.shopping = null;
 		hunter.storeTrip = "goods to sell".equals(reason) || "strategy store".equals(reason);
 		hunter.choresDone = false;
-		hunter.phaseUntil = now + Rnd.get(20000, 45000);
+		// За героем хозяина смотрят: топтаться полминуты у прилавка ему незачем.
+		hunter.phaseUntil = now + (hunter.guest ? Rnd.get(4000, 9000) : Rnd.get(20000, 45000));
 		hunter.lastTown = now;
 		hunter.recruitArrived = false;
 		hunter.shop = null;
@@ -5123,7 +5669,7 @@ public class PhantomHunterManager
 			return;
 		}
 		// Геройство: подойти к настоящему монументу и забрать только штатную запись победителя.
-		if (PhantomHeroClaim.tick(player, hunter.template, now))
+		if (!hunter.guest && PhantomHeroClaim.tick(player, hunter.template, now))
 		{
 			hunter.phaseUntil = Math.max(hunter.phaseUntil, now + 5000);
 			return;
@@ -5141,13 +5687,59 @@ public class PhantomHunterManager
 			return;
 		}
 
+		// Настоящий квест (HunterRealQuests): к NPC — раньше прилавков, а начатый поход по лавкам сперва кончится. Срок походов считается от захода в город, поэтому он сдвигается.
+		if (!PhantomOutcast.child(player) && (pack == PhantomPackTown.Stage.NONE) && ((hunter.townStop == null) || hunter.townStop.idle()) && (hunter.shopping == null) && (hunter.enemyId == 0) && (hunter.afkUntil <= now) && !PhantomPetVisit.busy(player, hunter.lastTown, now) && PhantomRealQuests.town(player, now))
+		{
+			hunter.questWalk = true;
+			hunter.lastTown = now;
+			hunter.lastActive = now;
+			hunter.phaseUntil = Math.max(hunter.phaseUntil, now + 8000);
+			return;
+		}
+		// Между NPC бывает и поле, а в поле — обидчик: дерётся, как на охоте, а не исчезает у него на глазах. Драка кончится — квест продолжит.
+		if (hunter.questWalk && (hunter.enemyId != 0))
+		{
+			hunter.lastActive = now;
+			hunter.phaseUntil = Math.max(hunter.phaseUntil, now + 8000);
+			// Обидчик ушёл в деревню: за ним по улицам не гоняется.
+			final boolean home = PhantomCompat.isInTown(player);
+			if (home)
+			{
+				endFight(hunter, player);
+				player.getAI().setIntentionActive();
+			}
+			if (home || !fight(hunter, player, now))
+			{
+				stop(player);
+				AutoUseTaskManager.getInstance().stopAutoUseTask(player);
+			}
+			return;
+		}
+		if (hunter.questWalk)
+		{
+			hunter.questWalk = false;
+			// Квест увёл за ворота, а покупки и склад — только в городе. Из пещеры острова Душ свиток вернул бы в неё же: герой платил бы за шаг на месте.
+			final Location shops = hunter.choresDone || PhantomCompat.isInTown(player) ? null : PhantomReturnTown.landing(player, player);
+			if ((shops != null) && (player.calculateDistance2D(shops) > SAME_PLACE))
+			{
+				goToTown(hunter, player, now, "back from the quest");
+				return;
+			}
+		}
+
 		if (!hunter.choresDone)
 		{
-			if ((pack == PhantomPackTown.Stage.NONE) && (hunter.townStop == null) && (PhantomCraftChain.getInstance().visit(player, hunter.template, now) || PhantomPlayerCrafter.visit(player, hunter.template, now) || PhantomRequests.getInstance().visit(player, now)))
+			if (!hunter.guest && (pack == PhantomPackTown.Stage.NONE) && (hunter.townStop == null) && (PhantomCraftChain.getInstance().visit(player, hunter.template, now) || PhantomPlayerCrafter.visit(player, hunter.template, now) || PhantomRequests.getInstance().visit(player, now)))
 			{
 				return;
 			}
-			if (PhantomTownStop.enabled())
+			if (!hunter.guest && (pack != PhantomPackTown.Stage.BACK) && (hunter.townStop == null) && (hunter.enemyId == 0) && PhantomPets.babies() && !inDanger(player)
+				&& PhantomPetVisit.tick(player, hunter.lastTown, now))
+			{
+				hunter.phaseUntil = Math.max(hunter.phaseUntil, now + 5000);
+				return;
+			}
+			if (!hunter.guest && PhantomTownStop.enabled())
 			{
 				// Только начатый поход по делам может пережить обычную паузу.
 				if (((now < hunter.phaseUntil) || ((hunter.townStop != null) && hunter.townStop.walking(now))) && (hunter.enemyId == 0) && !player.isMoving() && !player.isSitting()
@@ -5201,6 +5793,24 @@ public class PhantomHunterManager
 			}
 			final boolean walked = hunter.shopping != null;
 			townTask(hunter, player, now);
+			if (hunter.guest)
+			{
+				final List<String> errands = PhantomHunterOutfit.guestChores(player, hunter.template, hunter.unsold);
+				relaxShy(hunter, player);
+				rememberBag(hunter, player);
+				PhantomCompat.store(player);
+				LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " (" + player.getLevel() + ", guest) in " + MapRegionData.getInstance().getClosestTownName(player) + ": " + (errands.isEmpty() ? "nothing to do" : String.join(", ", errands)) + "; " + player.getAdena() + " adena.");
+				hunter.wantStore = false;
+				hunter.storeTrip = false;
+				if (pack != PhantomPackTown.Stage.NONE)
+				{
+					return;
+				}
+				// Ни посиделок с пешками, ни «отошёл»: хозяин смотрит, как герой качается, а не как он стоит.
+				hunter.afkUntil = 0;
+				hunter.phaseUntil = now + Rnd.get(2000, 5000);
+				return;
+			}
 			// Мировая биржа (раздел 4.51, Essence): выручка, покупка за L-Coin, выставить лишнее — до сдачи хлама NPC.
 			PhantomExchange.visit(player);
 			PhantomCraftOrders.visit(player, now);
@@ -5327,7 +5937,7 @@ public class PhantomHunterManager
 		hunter.leapPays = false;
 		closeStore(hunter, player);
 		PhantomHunterOutfit.clearMana(player);
-		if ((hunter.spot != null) && (toGuest(hunter, player) || (!outgrown(hunter.spot, player.getLevel(), shy(hunter, now), null) && !PhantomHardSpots.avoid(player, hunter.spot, now) && !PhantomScarcity.leaves(player, hunter.spot) && returns(hunter, player, hunter.spot, now))))
+		if ((hunter.spot != null) && (toGuest(hunter, player) || (!outgrown(hunter.spot, player.getLevel(), shy(hunter, now), null) && !PhantomHardSpots.avoid(player, hunter.spot, now) && !PhantomScarcity.leaves(player, hunter.spot) && (questSpot(hunter, player, hunter.spot) == null) && returns(hunter, player, hunter.spot, now))))
 		{
 			stop(player);
 			if (player.isSitting())
@@ -5437,7 +6047,7 @@ public class PhantomHunterManager
 		double anyDistance = Double.MAX_VALUE;
 		for (HuntSpot spot : HuntSpotData.getInstance().getSpots())
 		{
-			if (outgrown(spot, player.getLevel(), shy, template) || (spot.level > (level + (shy > 0 ? 0 : SPAWN_LEVEL_UP))) || (spot.level < (level - 9)) || (leftHome && HOME_REGIONS.containsValue(spot.region)))
+			if (outgrown(spot, player.getLevel(), shy, template) || (spot.level > (level + (shy > 0 ? 0 : SPAWN_LEVEL_UP))) || (spot.level < (level - 9)) || (leftHome && spot.isStarter()))
 			{
 				continue;
 			}
@@ -5572,6 +6182,7 @@ public class PhantomHunterManager
 				hunter.leapSince = now;
 				LOGGER.info(PhantomHunterManager.class.getSimpleName() + ": " + player.getName() + " waits for a player to look away before teleporting to " + spot.name + ".");
 			}
+			PhantomDetour.haltWalk(player);
 			hunter.walkBackUntil = now + LEAP_RETRY;
 			return;
 		}
@@ -6056,6 +6667,30 @@ public class PhantomHunterManager
 		return runRoute(player, target, null);
 	}
 
+	/** Свиток возврата вне похода в город: пешке — даром, герою хозяина — по цене и только на то, что можно тратить. */
+	static boolean payScroll(Player player)
+	{
+		if (!PhantomGuests.is(player))
+		{
+			return true;
+		}
+		final long price = PhantomHunterOutfit.price(ESCAPE_SCROLL);
+		return (price <= 0) || ((PhantomGuests.purse(player) >= price) && PhantomCompat.reduceAdena(player, ItemProcessType.FEE, price, player, false));
+	}
+
+	/** Дорогу ему уже нашли ({@code PhantomQuestRoad}): дальше его ведёт {@link #runRoute(Player, Location)} к последней её точке. */
+	static void giveRoute(Player player, List<Location> road)
+	{
+		ROUTES.put(player.getObjectId(), new Route(road.get(road.size() - 1), new ArrayList<>(road)));
+		PhantomRoutes.follow(player, road);
+	}
+
+	/** Забег к этой точке кончен или больше не нужен. Дорогу в другое место не трогает: к гейткиперу и к продавцу ведут другие. */
+	static void dropRoute(Player player, Location target)
+	{
+		ROUTES.computeIfPresent(player.getObjectId(), (id, route) -> Math.hypot(route.target.getX() - target.getX(), route.target.getY() - target.getY()) <= ROUTE_REACH ? null : route);
+	}
+
 	private static boolean waitForGate(Hunter gate, Player player)
 	{
 		if ((gate == null) || GATE_QUEUE.allow(player.getObjectId()))
@@ -6421,12 +7056,20 @@ public class PhantomHunterManager
 	/** Партия для перепродажи сама даёт повод сесть в лавку. Лимит мест и перерыв между лавками прежние. */
 	private boolean canResell(Hunter hunter, Player player, long now)
 	{
+		if (hunter.guest)
+		{
+			return false;
+		}
 		return ((now - hunter.lastStoreSession) >= STORE_COOLDOWN) && (PhantomScrollStock.offer(player, now) != null)
 			&& (stores() < PhantomHuntersConfig.HUNTER_MAX_STORES);
 	}
 
 	private boolean wantsStore(Hunter hunter, Player player, long now)
 	{
+		if (hunter.guest)
+		{
+			return false;
+		}
 		// Пара самопроверки NEAR в Гиран лавкой не садится: шаги сценария ждут, пока проверяемый не в лавке (прогон H5 2026-10-26 — встал на 20 минут).
 		if (inNearTest(hunter))
 		{
@@ -7649,7 +8292,7 @@ public class PhantomHunterManager
 			return;
 		}
 		// Тату нужны пешки с 40-го и второй профой, совместному квесту — с 60-го: ждём большинство в мире.
-		if (("KITS".equalsIgnoreCase(PhantomHuntersConfig.HUNTERS_SELF_TEST) || "QUESTTOGETHER".equalsIgnoreCase(PhantomHuntersConfig.HUNTERS_SELF_TEST)) && (inWorld().size() < Math.min(80, worldSize())))
+		if (("KITS".equalsIgnoreCase(PhantomHuntersConfig.HUNTERS_SELF_TEST) || "QUESTTOGETHER".equalsIgnoreCase(PhantomHuntersConfig.HUNTERS_SELF_TEST) || "REALQUESTS".equalsIgnoreCase(PhantomHuntersConfig.HUNTERS_SELF_TEST)) && (inWorld().size() < Math.min(80, worldSize())))
 		{
 			return;
 		}
@@ -7785,6 +8428,11 @@ public class PhantomHunterManager
 			PhantomQuestTogether.selfTest(inWorld());
 			return;
 		}
+		if ("REALQUESTS".equalsIgnoreCase(PhantomHuntersConfig.HUNTERS_SELF_TEST))
+		{
+			PhantomRealQuests.selfTest(inWorld());
+			return;
+		}
 		if ("SIEGE".equalsIgnoreCase(PhantomHuntersConfig.HUNTERS_SELF_TEST))
 		{
 			PhantomSiege.getInstance().selfTest(inWorld());
@@ -7813,6 +8461,16 @@ public class PhantomHunterManager
 		if (bonds)
 		{
 			PhantomBondsTest.start(inWorld());
+			return;
+		}
+		if ("CLASSCARDS".equalsIgnoreCase(PhantomHuntersConfig.HUNTERS_SELF_TEST))
+		{
+			PhantomClassCardsTest.start(this::inWorld);
+			return;
+		}
+		if (PhantomHuntersConfig.HUNTERS_SELF_TEST.toUpperCase().startsWith("PILOT"))
+		{
+			PhantomPilotTest.start(PhantomHuntersConfig.HUNTERS_SELF_TEST);
 			return;
 		}
 		if (PhantomHuntersConfig.HUNTERS_SELF_TEST.toUpperCase().startsWith("NEWYEAR"))
@@ -8943,7 +9601,7 @@ public class PhantomHunterManager
 		final PhantomNear.Trigger trigger = hunter.trigger;
 		hunter.trigger = null;
 		facts.trigger = (trigger != null) && ((now - trigger.at()) <= TRIGGER_TTL) ? trigger : null;
-		facts.players = nearTest || (PhantomFocus.getInstance().of(player) != null) ? PhantomNear.getInstance().players(player) : List.of();
+		facts.players = nearTest || (!hunter.guest && (PhantomFocus.getInstance().of(player) != null)) ? PhantomNear.getInstance().players(player) : List.of();
 		if (nearTest)
 		{
 			// Мозги видят пометку и не пишут решения самопроверки ни в журнал, ни в память охотника.
@@ -8981,9 +9639,9 @@ public class PhantomHunterManager
 		{
 			options.put(Decision.SPOT_TO, "имя спота из базы знаний; подойдёт, если мобы примерно от " + Math.max(1, player.getLevel() - 3) + " до " + (player.getLevel() + early(hunter.template)) + " ур.");
 		}
-		options.put(Decision.TOWN, MapRegionData.getInstance().getClosestTownName(player));
+		options.put(Decision.TOWN, PhantomReturnTown.name(player));
 		final String drop = PhantomHunterStrategy.drop(player);
-		if (!drop.isEmpty() && (freeStoreTrips(now) > 0))
+		if (!hunter.guest && !drop.isEmpty() && (freeStoreTrips(now) > 0))
 		{
 			options.put(Decision.STORE, drop);
 		}
@@ -8993,7 +9651,7 @@ public class PhantomHunterManager
 		final String buy = PhantomHunterStrategy.buyChoices(offers);
 		if (buy != null)
 		{
-			options.put(Decision.BUY, "купить в " + MapRegionData.getInstance().getClosestTownName(player) + " у торговцев и надеть, по их цене; можно списком через «;» — купит по порядку, сколько хватит; свободно " + money(Math.max(0, PhantomHunterOutfit.buyBudget(player))) + " (остальное — на сосы и телепорт)");
+			options.put(Decision.BUY, "купить в " + PhantomReturnTown.name(player) + " у торговцев и надеть, по их цене; можно списком через «;» — купит по порядку, сколько хватит; свободно " + money(Math.max(0, PhantomHunterOutfit.buyBudget(player))) + " (остальное — на сосы и телепорт)");
 			facts.choices.put(Decision.BUY, buy);
 		}
 		facts.buyEmpty = offers.isEmpty();
@@ -9017,9 +9675,12 @@ public class PhantomHunterManager
 				facts.choices.put(Decision.PARTY, party);
 			}
 		}
-		options.put(Decision.AFK, "");
+		if (!hunter.guest)
+		{
+			options.put(Decision.AFK, "");
+		}
 		// Рейд по решению стратега (раздел 4.32): рейда нет, под него есть свободный РБ и команда с хилером.
-		final String raid = PhantomRaid.getInstance().offer(player, now);
+		final String raid = hunter.guest ? null : PhantomRaid.getInstance().offer(player, now);
 		if (raid != null)
 		{
 			options.put(Decision.RAID, raid);
@@ -9089,7 +9750,7 @@ public class PhantomHunterManager
 			}
 
 			// Меньше — лучше: занятое место, чужая зона до HOME_LEVEL или стартовая зона после, дальше по уровню от нынешнего.
-			final boolean offRoute = (home != null) ? !home.equals(spot.region) : HOME_REGIONS.containsValue(spot.region);
+			final boolean offRoute = (home != null) ? !home.equals(spot.region) : spot.isStarter();
 			final int score = (crowd(spot, player) >= PhantomHuntersConfig.HUNTERS_PER_SPOT ? 1000 : 0) + (offRoute ? 100 : 0) + Math.abs(spot.level - current.level);
 			if (score < bestScore)
 			{
@@ -9144,6 +9805,7 @@ public class PhantomHunterManager
 
 				LOGGER.info(who + ": " + spotLabel(hunter.spot) + " -> " + spotLabel(target) + ".");
 				choice.result(true, "");
+				PhantomRealQuests.ordered(player, target, now);
 				moveToSpot(hunter, player, target);
 				return true;
 			}
@@ -9159,6 +9821,7 @@ public class PhantomHunterManager
 
 				LOGGER.info(who + ": " + spotLabel(hunter.spot) + " -> " + spotLabel(target) + " (" + (int) player.calculateDistance2D(target.entry) + ").");
 				choice.result(true, "");
+				PhantomRealQuests.ordered(player, target, now);
 				moveToSpot(hunter, player, target);
 				return true;
 			}
@@ -9202,7 +9865,7 @@ public class PhantomHunterManager
 					return false;
 				}
 
-				LOGGER.info(who + ": goes to " + MapRegionData.getInstance().getClosestTownName(player) + " to " + (choice.decision == Decision.BUY ? "buy" : "sell") + " it.");
+				LOGGER.info(who + ": goes to " + PhantomReturnTown.name(player) + " to " + (choice.decision == Decision.BUY ? "buy" : "sell") + " it.");
 				goToTown(hunter, player, now, "strategy " + choice.decision);
 				hunter.townTask = choice;
 				return true;
@@ -9276,6 +9939,7 @@ public class PhantomHunterManager
 				}
 				LOGGER.info(who + ": yields " + spotLabel(hunter.spot) + " to " + other.getName() + ", goes to " + spotLabel(target) + ".");
 				choice.result(true, "");
+				questShun(hunter, now);
 				moveToSpot(hunter, player, target);
 				return true;
 			}
@@ -10454,6 +11118,16 @@ public class PhantomHunterManager
 		{
 			return;
 		}
+		if (hunter.guest)
+		{
+			if ((enemy != null) && (enemy != player) && !player.isDead() && (hunter.phase != Phase.PARTY) && !player.isInDuel() && (hunter.enemyId == 0) && ((enemy.getPvpFlag() != 0) || (PhantomCompat.karma(enemy) > 0)))
+			{
+				hunter.enemyId = enemy.getObjectId();
+				hunter.enemySeen = System.currentTimeMillis();
+			}
+			return;
+		}
+		
 		// Моб добивает охотника — убьёт его живой игрок, значит «спас» (патч 0032).
 		PhantomRelations.getInstance().threat(attacker, player);
 		// Напал живой игрок или охотник (махач, патч 0037); напарники из .buddy — нет.
@@ -10551,6 +11225,7 @@ public class PhantomHunterManager
 			LOGGER.info(PhantomHunterManager.class.getSimpleName() + ": " + player.getName() + " has no other spot nearby to yield to.");
 			return;
 		}
+		questShun(hunter, System.currentTimeMillis());
 		walkTo(hunter, player, other);
 	}
 
@@ -10641,7 +11316,7 @@ public class PhantomHunterManager
 	private void engage(Player player, Player enemy, String kind, String what, String fallback, String why)
 	{
 		final Hunter hunter = _hunters.get(player.getName().toLowerCase());
-		if (hunter == null)
+		if ((hunter == null) || hunter.guest)
 		{
 			return;
 		}
@@ -10673,6 +11348,10 @@ public class PhantomHunterManager
 	 */
 	void startRevenge(Player player, Player victim)
 	{
+		if (PhantomGuests.is(player))
+		{
+			return;
+		}
 		final Hunter hunter = _hunters.get(player.getName().toLowerCase());
 		if (hunter == null)
 		{
@@ -10710,6 +11389,10 @@ public class PhantomHunterManager
 	 */
 	boolean startPk(Player player, Player victim)
 	{
+		if (PhantomGuests.is(player))
+		{
+			return false;
+		}
 		final Hunter hunter = _hunters.get(player.getName().toLowerCase());
 		if ((hunter == null) || (hunter.enemyId != 0) || !hunts(player))
 		{
@@ -10727,7 +11410,7 @@ public class PhantomHunterManager
 	{
 		final Hunter hunter = _hunters.get(player.getName().toLowerCase());
 		// Своя пати: в Rift и Камалоке до сброса драки дело не доходит, враг висел бы до конца похода.
-		if ((hunter == null) || (hunter.phase != Phase.HUNT) || (hunter.enemyId != 0) || player.isDead() || (player.isInParty() && (player.getParty() == pk.getParty())))
+		if ((hunter == null) || hunter.guest || (hunter.phase != Phase.HUNT) || (hunter.enemyId != 0) || player.isDead() || (player.isInParty() && (player.getParty() == pk.getParty())))
 		{
 			return false;
 		}
@@ -10902,9 +11585,11 @@ public class PhantomHunterManager
 		if (player.calculateDistance2D(weapon) <= CURSED_PICKUP)
 		{
 			// Защита дропа первые секунды держит его за убившим моба: тогда не выйдет, следующий тик попробует снова.
+			final Item own = player.getInventory().getPaperdollItem(Inventory.PAPERDOLL_RHAND);
 			player.doPickupItem(weapon);
 			if (player.isCursedWeaponEquipped())
 			{
+				PhantomHunterOutfit.keepOwn(player, own);
 				hunter.cursedItem = null;
 				hunter.cursedHeld = true;
 				LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " (" + player.getLevel() + ") picked up the cursed weapon.");
@@ -11315,7 +12000,7 @@ public class PhantomHunterManager
 		for (Player member : player.getParty().getMembers())
 		{
 			// С живыми и с охотниками (патч 0036: пати охотников); напарники из .buddy — нет.
-			if ((member == player) || (PhantomManager.getInstance().isPhantom(member) && !PhantomRelations.isHunter(member)) || !member.isOnline() || member.isDead() || (player.calculateDistance2D(member) > TOGETHER_RANGE))
+			if ((member == player) || (PhantomManager.getInstance().isPhantom(member) && !PhantomRelations.isHunter(member) && !PhantomGuests.is(member)) || !member.isOnline() || member.isDead() || (player.calculateDistance2D(member) > TOGETHER_RANGE))
 			{
 				continue;
 			}
@@ -11354,32 +12039,60 @@ public class PhantomHunterManager
 
 	// ---------- На споте ----------
 
+	/** @return доля HP, ниже которой он отдыхает: характер важнее карточки, кроме лекаря, которому надо вернуться в стойку. {@code template} бывает и {@code null} */
+	static double restHp(Player player, PhantomTemplate template)
+	{
+		if ((template != null) && (template.isCautious() || template.isReckless()) && !PhantomClassCards.needsForm(player))
+		{
+			return template.isCautious() ? CAUTIOUS_REST_HP : RECKLESS_REST_HP;
+		}
+		return PhantomClassCards.restHp(player, 0.45);
+	}
+
 	/**
-	 * Отдых сидя: HP ниже 45 % (осторожный — ниже 60 %, рисковый — ниже 25 %, «Разум 2.0», шаг 6) или MP ниже 15 % (маг — ниже 30 %: держит ману на бой, раздел 4.38),
-	 * рядом никто не бьёт — сесть; встать при 95 % HP и 90 % MP или при опасности.
+	 * Отдых сидя: HP ниже 45 % (осторожный — ниже 60 %, рисковый — ниже 25 %, «Разум 2.0», шаг 6; у карточки класса может быть свой порог) или мало маны, а она ему нужна
+	 * ({@link PhantomClassCards#mana}); рядом никто не бьёт — сесть; встать при 95 % HP и 90 % MP или при опасности. Умеет лечить себя — сперва лечится.
 	 * @return {@code true}, если отдыхает
 	 */
 	private static boolean rest(Player player, PhantomTemplate template)
 	{
-		final double restHp = template.isCautious() ? CAUTIOUS_REST_HP : template.isReckless() ? RECKLESS_REST_HP : 0.45;
+		final PhantomClassCards.Mana mana = PhantomClassCards.mana(player);
+		final double restHp = restHp(player, template);
 		final double hp = player.getCurrentHp() / Math.max(1, player.getMaxHp());
 		final double mp = player.getCurrentMp() / Math.max(1, player.getMaxMp());
 		final boolean danger = inDanger(player);
 		if (player.isSitting())
 		{
-			if (danger || ((hp >= 0.95) && (mp >= 0.9)))
+			if (danger || ((hp >= RESTED_HP) && ((mana == null) || (mp >= mana.stand()))))
 			{
 				player.standUp();
 			}
 			return true;
 		}
 
-		if (((hp < restHp) || (mp < (PhantomHunterOutfit.isCaster(player) ? 0.3 : 0.15))) && !danger && !player.isAttackingNow() && !player.isCastingNow())
+		final boolean hurt = hp < restHp;
+		if (!danger && !player.isAttackingNow() && PhantomClassCards.heals(player, hurt, System.currentTimeMillis()))
+		{
+			return true;
+		}
+
+		final boolean tired = (mana != null) && PhantomClassCards.tired(player, mana);
+		if (!danger && !hurt && PhantomClassCards.converts(player, tired))
+		{
+			return true;
+		}
+
+		if ((hurt || tired) && !danger && (player.isAttackingNow() || player.isCastingNow()) && !player.isAutoPlaying() && !((player.getTarget() instanceof Creature target) && !target.isAlikeDead()))
+		{
+			// Добил, а замах или заряд ещё идёт: сесть сервер не даст. Автобой уже остановлен ({@link PhantomClassCards}), сядет на следующем такте.
+			return true;
+		}
+		if ((hurt || tired) && !danger && !player.isAttackingNow() && !player.isCastingNow())
 		{
 			player.setTarget(null);
 			player.abortAttack();
 			player.getAI().setIntentionActive();
-			player.sitDown();
+			PhantomClassCards.sit(player, hurt);
 			return true;
 		}
 		return false;
@@ -11405,6 +12118,8 @@ public class PhantomHunterManager
 
 	static boolean inDanger(Player player)
 	{
+		// Питомец, а не слуга: тот за хозяина и дерётся, а бычок с птичкой сами не бьют, и моб их добил бы у сидящего хозяина на глазах.
+		final Summon pet = PhantomCompat.pet(player);
 		for (Monster monster : World.getVisibleObjectsInRange(player, Monster.class, DANGER_RANGE))
 		{
 			if (monster.isAlikeDead())
@@ -11416,12 +12131,59 @@ public class PhantomHunterManager
 			final Creature attackTarget = PhantomCompat.attackTarget(monster);
 			final boolean attacking = monster.getAI().getIntention() == Intention.ATTACK;
 			final WorldObject victim = (attackTarget != null) && attacking ? attackTarget : monster.getTarget();
-			if ((victim == player) && (monster.isInCombat() || attacking))
+			if (((victim == player) || ((pet != null) && (victim == pet))) && (monster.isInCombat() || attacking))
 			{
 				return true;
 			}
 		}
 		return false;
+	}
+
+	/** Отдельно от пешей дороги — ждёт повтора перелёта, а не бежит к точке назначения. */
+	private static boolean waitingForLeap(Hunter hunter)
+	{
+		return (hunter.leapSince != 0) && (hunter.walkBackUntil != 0);
+	}
+
+	/** Повтор полёта после ожидания у зрителя. Если бьют, сначала отбивается. */
+	private static void retryLeap(Hunter hunter, Player player, HuntSpot spot, long now)
+	{
+		if (player.isAttackingNow() || player.isCastingNow() || player.isInCombat() || inDanger(player))
+		{
+			return;
+		}
+		PhantomDetour.haltWalk(player);
+		if ((now < hunter.walkBackUntil) && ((now - hunter.leapSince) < LEAP_WAIT))
+		{
+			return;
+		}
+
+		// За одиночкой всё ещё идут. Вместо побега или исчезновения на глазах — попрощаться и вернуться
+		// в город как свитком. Группа остаётся вместе, за героя хозяина новый расход не выбираем.
+		if ((hunter.red == 0) && !hunter.guest && !player.isInParty() && PhantomNear.watched(player.getLocation(), LEAP_SEEN))
+		{
+			if ((hunter.wavedForLeap != hunter.leapSince) && PhantomGestures.getInstance().farewell(player, now))
+			{
+				hunter.wavedForLeap = hunter.leapSince;
+				return;
+			}
+			hunter.leapSince = 0;
+			hunter.leapPays = false;
+			hunter.walkBackUntil = 0;
+			hunter.walkRoute = null;
+			hunter.walkRetryAt = 0;
+			hunter.leftTown = false;
+			if (PhantomCompat.isInTown(player))
+			{
+				toGatekeeper(hunter, player, spot, true);
+			}
+			else
+			{
+				goToTown(hunter, player, now, "watched departure");
+			}
+			return;
+		}
+		leap(hunter, player, spot, now);
 	}
 
 	/**
@@ -11431,6 +12193,13 @@ public class PhantomHunterManager
 	{
 		final HuntSpot spot = hunter.spot;
 		final double distance = player.calculateDistance2D(spot.entry);
+		// Ожидание не даёт шага по старому маршруту и не продлевается от приближения к цели.
+		// Если уже на месте, ниже закроем дорогу как обычно.
+		if (waitingForLeap(hunter) && (distance > (spot.radius * 1.3)))
+		{
+			retryLeap(hunter, player, spot, now);
+			return;
+		}
 		// Идёт и приближается — не застрял, даже если обход по геодате и драки по дороге дольше расчёта по прямой (патч 0044).
 		if ((hunter.walkBackUntil != 0) && ((now - hunter.walkProgressAt) >= WALK_PROGRESS_CHECK))
 		{
@@ -11449,6 +12218,8 @@ public class PhantomHunterManager
 		}
 		if (distance <= (spot.radius * 1.3))
 		{
+			// Вернулся: дорога назад больше не нужна.
+			hunter.around.arrived(player);
 			if (hunter.leftTown)
 			{
 				arrived(hunter, player, spot, now);
@@ -11465,7 +12236,7 @@ public class PhantomHunterManager
 		}
 		else if ((hunter.walkBackUntil != 0) && (now > hunter.walkBackUntil))
 		{
-			if ((hunter.leapSince == 0) && (hunter.walkFought < ROAD_FIGHT) && (player.isInCombat() || player.isAttackingNow() || player.isCastingNow()))
+			if ((hunter.walkFought < ROAD_FIGHT) && (player.isInCombat() || player.isAttackingNow() || player.isCastingNow()))
 			{
 				hunter.walkFought += WALK_PROGRESS_CHECK;
 				// Срок вышел под ударами. Даём после боя ещё один интервал на движение по прежней дороге.
@@ -11475,12 +12246,6 @@ public class PhantomHunterManager
 				return;
 			}
 			hunter.walkBackUntil = 0; // шёл и не дошёл — застрял в геодате
-			// Уже решил улететь и ждал, пока игрок отойдёт.
-			if (hunter.leapSince != 0)
-			{
-				leap(hunter, player, spot, now);
-				return;
-			}
 			if (backToRoad(hunter, player, spot, now))
 			{
 				return;
@@ -11534,9 +12299,15 @@ public class PhantomHunterManager
 				{
 					walkStep(hunter, player, spot, distance);
 				}
-				else
+				// Назад тоже в обход: он ушёл за мобом за препятствие, и прямая к центру упиралась в то же самое. Идущему команду не повторять, иначе он тратил бы перестройки маршрута.
+				else if (!player.isMoving() || (player.getAI().getIntention() != Intention.MOVE_TO))
 				{
-					runTo(player, spot.entry);
+					player.setRunning();
+					hunter.around.leads(spot.entry);
+					if (!runRoute(player, spot.entry))
+					{
+						runTo(player, spot.entry);
+					}
 				}
 			}
 			return;
@@ -11573,6 +12344,7 @@ public class PhantomHunterManager
 					}
 					hunter.roams = 0;
 				}
+				questShun(hunter, now);
 				goToSpot(hunter, player, spot);
 				return;
 			}
@@ -11611,6 +12383,231 @@ public class PhantomHunterManager
 		return closest;
 	}
 
+	// ---------- К мобу в обход (раздел 4.83) ----------
+
+	private static long _detourTick;
+	private static int _detourSearches;
+	private static long _detourSince = System.currentTimeMillis();
+	private static int _detoured;
+	private static int _refused;
+	private static int _pockets;
+
+	/** Моб, которого бьёт; {@code null} — не моб или уже мёртв. */
+	private static Monster prey(Player player)
+	{
+		return (player.getTarget() instanceof Monster monster) && !monster.isAlikeDead() ? monster : null;
+	}
+
+	/** Дотянется отсюда или добежит по прямой: одна линия по геодате. */
+	static boolean open(Player player, Monster mob)
+	{
+		final GeoEngine geo = GeoEngine.getInstance();
+		return (PhantomCompanionManager.inReach(player, mob, player.getPhysicalAttackRange() + DETOUR_SLACK) && geo.canSeeTarget(player, mob)) || PhantomCompat.canMoveToTarget(geo, player.getX(), player.getY(), player.getZ(), mob.getX(), mob.getY(), mob.getZ(), player.getInstanceId());
+	}
+
+	/** Одиночку бьёт кто-то другой: тут не до обхода. */
+	private static boolean pressed(Player player, Monster mob)
+	{
+		return inDanger(player) && (PhantomHunterOutfit.victimOf(mob) != player);
+	}
+
+	/** Моба видно, а прямо к нему не пройти: намерение ATTACK ведёт игрока по прямой, без поиска дороги, и он упирался и стоял от полуминуты. Смотрит раз на моба и когда встал. */
+	private static boolean walled(Hunter hunter, Player player, Monster mob)
+	{
+		final PhantomDetour around = hunter.around;
+		if ((mob == null) || PhantomHunterOutfit.isCaster(player) || player.isSitting() || player.isMovementDisabled() || player.isAttackingNow() || player.isCastingNow() || ((around.clearMob == mob.getObjectId()) && player.isMoving())
+			|| (hunter.spot == null) || (player.calculateDistance2D(hunter.spot.entry) > (hunter.spot.radius * 1.3)))
+		{
+			return false;
+		}
+		if (!open(player, mob))
+		{
+			around.clearMob = 0;
+			return true;
+		}
+		around.clearMob = mob.getObjectId();
+		around.refusedMob = 0;
+		return false;
+	}
+
+	/**
+	 * Ведущий в обход не ходит. Если прямая закрыта, он запрашивает другую цель, а товарищи могут продолжать бой.
+	 */
+	private void leads(Hunter hunter, Player player, long now)
+	{
+		for (int i = 0; i < POCKET; i++)
+		{
+			final Monster shared = PhantomPartyHunt.target(player, player, now);
+			if ((shared != null) && (shared != player.getTarget()) && ((shared.getObjectId() != hunter.frozenMob) || (now >= hunter.frozenAvoidUntil) || inDanger(player) || GeoEngine.getInstance().canSeeTarget(player, shared)))
+			{
+				player.setTarget(shared);
+			}
+			final Monster mob = prey(player);
+			if (!walled(hunter, player, mob))
+			{
+				return;
+			}
+			PhantomPartyHunt.skip(player, mob, now);
+			refuse(hunter, player, mob, now);
+		}
+	}
+
+	/**
+	 * Одиночка застрял за препятствием и не нашёл другой цели. Пачка меняет спот по прежним признакам простоя и пустого места.
+	 * @return ушёл на другой спот: тик кончился
+	 */
+	private boolean pocketed(Hunter hunter, Player player)
+	{
+		final PhantomDetour around = hunter.around;
+		around.empty = player.isInParty() || (around.refusedMob == 0) || (prey(player) != null) ? 0 : around.empty + 1;
+		if (around.empty < POCKET)
+		{
+			return false;
+		}
+		_pockets++;
+		around.forget(player);
+		LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " is walled in at " + player.getX() + ", " + player.getY() + ", tries another spot.");
+		goToSpot(hunter, player, hunter.spot);
+		return true;
+	}
+
+	/**
+	 * Одиночке моб мог отойти за угол. Он идёт в обход, а не пройти или далеко — берёт другого. Дорогу ищут не чаще {@value #DETOUR_SEARCHES} раз за такт на всех.
+	 * @return пошёл в обход или отказался от моба: тик кончился
+	 */
+	private boolean blocked(Hunter hunter, Player player, long now)
+	{
+		final Monster mob = prey(player);
+		final PhantomDetour around = hunter.around;
+		if ((mob == null) || player.isInParty() || ((around.refusedMob == mob.getObjectId()) && (now < around.refusedUntil)) || !walled(hunter, player, mob))
+		{
+			return false;
+		}
+		if (pressed(player, mob))
+		{
+			around.forget(player);
+			return false;
+		}
+		if (!maySearch(now))
+		{
+			return false;
+		}
+		final List<Location> road = PhantomPath.find(player.getX(), player.getY(), player.getZ(), mob.getX(), mob.getY(), mob.getZ(), 0, player.getInstanceId(), DETOUR_NODES);
+		final double length = road == null ? Double.MAX_VALUE : length(player, road);
+		final boolean far = length > Math.min(DETOUR_MAX, (player.calculateDistance2D(mob) * 2) + DETOUR_EXTRA);
+		if (!far && ((around.lastMob != mob.getObjectId()) || (now >= (around.until + REFUSED))))
+		{
+			around.lastMob = mob.getObjectId();
+			around.until = now + (((long) length * 1000) / WALK_SPEED) + DETOUR_SPARE;
+		}
+		if (far || (now >= around.until))
+		{
+			refuse(hunter, player, mob, now);
+			return true;
+		}
+		_detoured++;
+		around.mob = mob.getObjectId();
+		around.to = road.get(road.size() - 1);
+		AutoPlayTaskManager.getInstance().stopAutoPlay(player);
+		player.abortAttack();
+		giveRoute(player, road);
+		around.leads(around.to);
+		return detours(hunter, player, now);
+	}
+
+	/** @return идёт в обход: автобой пока не нужен */
+	private boolean detours(Hunter hunter, Player player, long now)
+	{
+		final PhantomDetour around = hunter.around;
+		around.tick(player, hunter.spot, true, now);
+		if (around.mob == 0)
+		{
+			return false;
+		}
+		final Monster mob = World.findObject(around.mob) instanceof Monster monster && !monster.isAlikeDead() ? monster : null;
+		if ((mob == null) || pressed(player, mob))
+		{
+			// Моба не стало или напали: дальше не бежит, автобой в атаку посылает только стоящего. Обидчика целью могли уже поставить, его не трогать.
+			around.forget(player);
+			PhantomDetour.halt(player);
+			if (player.getTarget() == mob)
+			{
+				player.setTarget(null);
+			}
+			return false;
+		}
+		if (player.isMovementDisabled() || open(player, mob))
+		{
+			// Дошёл: дальше как обычно.
+			around.arrived(player);
+			player.setTarget(mob);
+			return false;
+		}
+		// Срок вышел и на ходу: ход Mobius умеет повиснуть, а до frozen() этот тик не доходит.
+		if ((now < around.until) && player.isMoving())
+		{
+			return true;
+		}
+		if ((now < around.until) && (player.calculateDistance2D(around.to) <= FROZEN_MOVE))
+		{
+			// Пришёл, а моб уже не тут: новая дорога, срок прежний.
+			around.arrived(player);
+			player.setTarget(mob);
+			return false;
+		}
+		player.setRunning();
+		if ((now >= around.until) || !runRoute(player, around.to))
+		{
+			PhantomDetour.halt(player);
+			refuse(hunter, player, mob, now);
+		}
+		return true;
+	}
+
+	/** К этому мобу не дойти: возьмёт другого. */
+	private static void refuse(Hunter hunter, Player player, Monster mob, long now)
+	{
+		_refused++;
+		hunter.around.arrived(player);
+		hunter.around.refusedMob = mob.getObjectId();
+		hunter.around.refusedUntil = now + REFUSED;
+		player.setTarget(null);
+		player.abortAttack();
+		player.getAI().setIntentionActive();
+	}
+
+	private static double length(Player player, List<Location> road)
+	{
+		double length = 0;
+		int x = player.getX();
+		int y = player.getY();
+		for (Location point : road)
+		{
+			length += Math.hypot(point.getX() - x, point.getY() - y);
+			x = point.getX();
+			y = point.getY();
+		}
+		return length;
+	}
+
+	/** Поиски делят все охотники: тик у них общий. Заодно раз в десять минут — сводка в журнал. */
+	private static boolean maySearch(long now)
+	{
+		if ((now - _detourSince) >= DETOUR_STATS)
+		{
+			LOGGER.info(PhantomHunterManager.class.getSimpleName() + ": mobs behind obstacles in " + ((now - _detourSince) / 60000) + " min: went around " + _detoured + ", took another " + _refused + ", walled in " + _pockets + ".");
+			_detourSince = now;
+			_detoured = _refused = _pockets = 0;
+		}
+		// Время у всех пешек такта одно. По разнице считать нельзя: такт приходит и через 1999 мс.
+		if (now != _detourTick)
+		{
+			_detourTick = now;
+			_detourSearches = 0;
+		}
+		return _detourSearches++ < DETOUR_SEARCHES;
+	}
+
 	/**
 	 * Застыл на споте (раздел 4.83): бежит на месте с повисшим ходом Mobius или держит моба, до которого не дойти. AutoPlay такого не будит, а поводок считает занятым.
 	 * Первый раз — сброс цели, хода и намерения, второй раз подряд на том же месте — другой спот.
@@ -11621,7 +12618,7 @@ public class PhantomHunterManager
 	private boolean frozen(Hunter hunter, Player player, long now)
 	{
 		final WorldObject target = player.getTarget();
-		final boolean working = player.isAttackingNow() || player.isCastingNow();
+		final boolean working = player.isAttackingNow() || player.isCastingNow() || PhantomClassCards.servitorFights(player);
 		final boolean unseen = (now - hunter.frozenCheck) > FROZEN_GAP;
 		hunter.frozenCheck = now;
 		final boolean moved = unseen || (Math.abs(player.getX() - hunter.frozenX) > FROZEN_MOVE) || (Math.abs(player.getY() - hunter.frozenY) > FROZEN_MOVE);

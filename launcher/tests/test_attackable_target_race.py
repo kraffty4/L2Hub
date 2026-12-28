@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Патч 0660: чужой поток обнуляет цель моба или питомца между проверкой и вторым чтением. Код из патча, заглушки Mobius.
 
 Гонка воспроизводится без потоков: getTarget() заглушки обнуляет цель сразу после чтения с заданным номером.

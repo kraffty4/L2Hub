@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Билет по цене гейткипера, и в долг не возят (раздел 4.244): цены по датапаку, мягкий выбор места, плата пачки и дорога тех, кому не хватает."""
 import json
 import os
@@ -128,7 +130,7 @@ class Location{int getX(){return 0;}int getY(){return 0;}}
 class HuntSpot{Location entry;}
 class Party{Player getLeader(){return null;}List<Player> getMembers(){return null;}boolean isLeader(Player p){return false;}}
 class Item{long getCount(){return 0;}int getObjectId(){return 0;}}
-class Player extends Location{Player getInventory(){return this;}Item getAdenaInstance(){return null;}boolean isProcessingTransaction(){return false;}int getObjectId(){return 0;}String getName(){return "";}int getLevel(){return 50;}long getAdena(){return 0;}boolean isDead(){return false;}boolean isInParty(){return false;}Party getParty(){return null;}double calculateDistance2D(Location l){return 0;}}
+class Player extends Location{void sendMessage(String text){}Player getInventory(){return this;}Item getAdenaInstance(){return null;}boolean isProcessingTransaction(){return false;}int getObjectId(){return 0;}String getName(){return "";}int getLevel(){return 50;}long getAdena(){return 0;}boolean isDead(){return false;}boolean isInParty(){return false;}Party getParty(){return null;}double calculateDistance2D(Location l){return 0;}}
 enum ItemProcessType{FEE}
 class PhantomCompat{static boolean reduceAdena(Player p,ItemProcessType t,long n,Player by,boolean m){return true;}static Object transferItem(Player a,int id,long n,Player b){return null;}}
 class PhantomRelations{static PhantomRelations getInstance(){return null;}boolean isFriend(Player a,Player b){return false;}}
@@ -276,23 +278,24 @@ class Rnd{static int get(int n){return 0;}}
 /** Дневной час: вечерняя скидка гейткиперов в счёт не вмешивается. */
 class Calendar{static final int DAY_OF_WEEK=0,HOUR_OF_DAY=1,MONDAY=2,TUESDAY=3;static Calendar getInstance(){return new Calendar();}int get(int what){return 12;}}
 class PhantomCompanionManager{static final List<String> said=new ArrayList<>();static void partySay(Player p,String s){if(p.party!=null)said.add(s);}static void partySayAsIs(Player p,String s){partySay(p,s);}}
-class PhantomSpeech{static String format(String s,Object... a){return String.format(s,a);}}
+class PhantomSpeech{static boolean en(){return false;}static String format(String s,Object... a){return String.format(s,a);}}
 class PhantomPackTown{static final Set<Player> out=new HashSet<>();static boolean travels(Player p){return out.contains(p);}static void returned(Player p){out.remove(p);}static boolean guestAlone(Player p){return p.party!=null&&p.x<40000;}}
 class PhantomPackFame{static boolean enabled(){return false;}}class PhantomSpotWeights{static PhantomSpotWeights of(HuntSpot s){return new PhantomSpotWeights();}double total(){return 1;}}
 class PhantomScrollStock{static boolean keeps(Player p,Item i){return i.id==90;}}class PhantomFishing{static boolean keeps(Player p,Item i){return i.id==91;}}class PhantomCraftChain{static boolean keeps(Player p,Item i){return i.id==92;}}
+class PhantomCardGear{static boolean keeps(Player p,Item i){return false;}}
 class PhantomCraftOrders{static final int SKIN=93;static boolean keepsSkins(Player p){return true;}}class PhantomPets{static boolean isPetItem(int id){return id==94;}}
 class World{static final List<Player> all=new ArrayList<>();}
 class PlayerConfig{static int MAX_FREE_TELEPORT_LEVEL=40;}
 class PhantomHuntersConfig{static int HUNTER_TELEPORT_FEE=15000,HUNTERS_PER_SPOT=2;static boolean HUNTER_REAL_FARES,HUNTER_TOWN_ROADS=true,HUNTER_PATH_STATES,HUNTER_SPOT_LOAD,HUNTER_AUGMENT;}
 class Location{int x;Location(int x){this.x=x;}int getX(){return x;}int getY(){return 0;}int getZ(){return 0;}}
-class HuntSpot{final String name,region="World";final int level,min,max,radius=1500;final Location entry;final boolean road;boolean pack;int mobs=10;HuntSpot(String name,int level,int x,boolean road){this.name=name;this.level=min=max=level;entry=new Location(x);this.road=road;}}
+class HuntSpot{boolean isStarter(){return false;}final String name,region="World";final int level,min,max,radius=1500;final Location entry;final boolean road;boolean pack;int mobs=10;HuntSpot(String name,int level,int x,boolean road){this.name=name;this.level=min=max=level;entry=new Location(x);this.road=road;}}
 class HuntSpotData{static final List<HuntSpot> spots=new ArrayList<>();static HuntSpotData getInstance(){return new HuntSpotData();}List<HuntSpot> getSpots(){return spots;}static HuntSpot choose(Player p,List<HuntSpot> all){return all.get(0);}int mobsAround(HuntSpot s){return s.mobs;}}
 class PhantomTemplate{final String name;PhantomTemplate(String name){this.name=name;}String getName(){return name;}boolean isCautious(){return false;}boolean isReckless(){return false;}}
 class PhantomData{static PhantomData getInstance(){return new PhantomData();}PhantomTemplate getTemplate(String name){return null;}}
 class ItemTemplate{final long price;final boolean armor;ItemTemplate(long price,boolean armor){this.price=price;this.armor=armor;}long getReferencePrice(){return price;}boolean isArmor(){return armor;}}
 class Item{final int id;final long price;final boolean worn;boolean weapon;long count=1;Item(int id,long price,boolean worn){this.id=id;this.price=price;this.worn=worn;}int getObjectId(){return id;}long getCount(){return count;}boolean isEquipped(){return worn;}int getId(){return id;}boolean isAugmented(){return false;}boolean isSellable(){return true;}boolean isQuestItem(){return false;}ItemTemplate getTemplate(){return new ItemTemplate(price,!weapon);}}
 class Party{final List<Player> members;Party(Player... all){members=new ArrayList<>(List.of(all));for(Player p:all)p.party=this;}List<Player> getMembers(){return members;}Player getLeader(){return members.get(0);}boolean isLeader(Player p){return members.get(0)==p;}}
-class Player extends Location{
+class Player extends Location{void sendMessage(String text){}
     static int last;final int id=++last,level;long adena;boolean dead,live;Party party;final List<Item> bag=new ArrayList<>();final PhantomHunterManager.Hunter hunter=new PhantomHunterManager.Hunter();Player(int level,long adena){super(0);this.level=level;this.adena=adena;}
     int getObjectId(){return id;}int getLevel(){return level;}String getName(){return "Pawn"+id;}String getRace(){return "";}long getAdena(){return adena;}boolean isDead(){return dead;}boolean isInCombat(){return false;}boolean isInParty(){return party!=null;}Party getParty(){return party;}Location getLocation(){return this;}
     double calculateDistance2D(Location l){return Math.abs(l.x-x);}Player getInventory(){return this;}Item getAdenaInstance(){final Item i=new Item(57,1,false);i.count=adena;return i;}boolean isProcessingTransaction(){return false;}
@@ -301,10 +304,12 @@ enum ItemProcessType{FEE}
 class PhantomCompat{static Player denied;static boolean isInTown(Player p){return Math.abs(p.x)<2000;}static boolean reduceAdena(Player p,ItemProcessType t,long n,Player by,boolean m){if(p==denied)return false;assert n<=p.adena;p.adena-=n;return true;}static boolean keepStone(Item i){return false;}static boolean keepBook(Player p,Item i){return i.id==95;}static Object transferItem(Player a,int id,long n,Player b){assert n<=a.adena;a.adena-=n;b.adena+=n;return b;}}
 class PhantomRelations{static final Set<Player> friends=new HashSet<>();static PhantomRelations getInstance(){return new PhantomRelations();}boolean isFriend(Player a,Player b){return friends.contains(b);}}
 class PhantomHardSpots{static boolean avoid(Player p,HuntSpot s,long now){return false;}}
+class PhantomRealQuests{static boolean keeps(Player p,Item item){return false;}static List<HuntSpot> places(Player p,long now){return List.of();}}
 class PhantomScarcity{static HuntSpot choose(Player p,List<HuntSpot> all,ToIntFunction<HuntSpot> crowd){return null;}}
 class PhantomRegulars{static boolean enabled(){return false;}static HuntSpot choose(Player p,List<HuntSpot> all,ToIntFunction<HuntSpot> crowd){return null;}static List<HuntSpot> own(String n,List<HuntSpot> known,int count){return List.of();}}
 class PhantomPacks{static double risk(Player p,HuntSpot s){return 0;}static boolean needsPack(HuntSpot s){return s.pack;}static boolean deadly(Player p,HuntSpot s){return false;}}
 class PhantomPath{enum State{EMPTY;boolean expired(long since,long now){return true;}}}
+class PhantomDetour{static void haltWalk(Player p){}}
 class PhantomNear{static boolean watched(Location at,int range){return false;}}
 class PhantomTownRoads{static final Set<HuntSpot> none=new HashSet<>();static boolean closed(Player p,HuntSpot s){return none.contains(s);}}
 class PhantomHunterParty{static final Set<Player> leaders=new HashSet<>();static PhantomHunterParty getInstance(){return new PhantomHunterParty();}boolean isLeader(Player p){return leaders.contains(p);}void part(Player p,String why,long now){leaders.remove(p);for(Player m:p.party.members)m.party=null;}void pull(Player p,long now){p.party.members.remove(p);p.party=null;}}
@@ -399,9 +404,9 @@ class Check{
     }
 }
 class Location{int x;Location(int x,int y,int z){this.x=x;}}
-class Player extends Location{final int id;long adena;Player(int id){super(0,0,0);this.id=id;}int getObjectId(){return id;}String getName(){return "p"+id;}int getZ(){return 0;}int getX(){return x;}int getY(){return 0;}Object getParty(){return null;}boolean isInParty(){return false;}boolean isDead(){return false;}boolean isTeleporting(){return false;}boolean isInCombat(){return false;}boolean isInsideZone(ZoneId z){return true;}boolean isAutoPlaying(){return false;}boolean isOnline(){return true;}boolean isMoving(){return false;}Player getAI(){return this;}void setIntentionActive(){}double calculateDistance2D(Location l){return Math.abs(l.x-x);}double calculateDistance3D(Location l){return calculateDistance2D(l);}void teleToLocation(Location l,boolean r){x=l.x;}}
+class Player extends Location{void sendMessage(String text){}final int id;long adena;Player(int id){super(0,0,0);this.id=id;}int getObjectId(){return id;}String getName(){return "p"+id;}int getZ(){return 0;}int getX(){return x;}int getY(){return 0;}Object getParty(){return null;}boolean isInParty(){return false;}boolean isDead(){return false;}boolean isTeleporting(){return false;}boolean isInCombat(){return false;}boolean isInsideZone(ZoneId z){return true;}boolean isAutoPlaying(){return false;}boolean isOnline(){return true;}boolean isMoving(){return false;}Player getAI(){return this;}void setIntentionActive(){}double calculateDistance2D(Location l){return Math.abs(l.x-x);}double calculateDistance3D(Location l){return calculateDistance2D(l);}void teleToLocation(Location l,boolean r){x=l.x;}}
 enum ZoneId{PEACE}class World{static final Map<Integer,Player> all=new HashMap<>();static Player getPlayer(int id){return all.get(id);}}class PhantomDuel{static Object attacker(Player p){return null;}}class PhantomMeetingModel{static boolean goes(Object m,long now,long p){return true;}}
-class AutoPlayTaskManager{static AutoPlayTaskManager getInstance(){return null;}void startAutoPlay(Player p){}void stopAutoPlay(Player p){}}class PhantomNewYear{static Location arrival(int x,int y,int z,int id){return new Location(x,y,z);}}class PhantomSpeech{static String format(String s,Object... a){return String.format(s,a);}}
+class AutoPlayTaskManager{static AutoPlayTaskManager getInstance(){return null;}void startAutoPlay(Player p){}void stopAutoPlay(Player p){}}class PhantomNewYear{static Location arrival(int x,int y,int z,int id){return new Location(x,y,z);}}class PhantomSpeech{static boolean en(){return false;}static String format(String s,Object... a){return String.format(s,a);}}
 class PhantomFares{static boolean on=true;static long price;static boolean enabled(){return on;}static boolean affords(Player p,Location to){return !on||p.adena>=price;}}
 class PhantomHunterManager{static int left;static PhantomHunterManager getInstance(){return new PhantomHunterManager();}void leaveForMeeting(Player p,long now){left++;}static boolean payTrip(Player p,Location to){if(p.adena<PhantomFares.price)return false;p.adena-=PhantomFares.price;return true;}}
 """

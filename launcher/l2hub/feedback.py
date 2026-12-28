@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Голоса «Хочу эту хронику» и отзывы автору (docs/FEEDBACK.md). Приёмник — веб-приложение Google Apps Script автора
 с таблицей (tools/feedback/Code.gs); адрес — feedback.json рядом, для проверок — переменная L2HUB_FEEDBACK_URL.
 

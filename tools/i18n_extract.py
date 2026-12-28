@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Словарь английского интерфейса L2Hub: выгрузка русских строк окна и ядра, слияние переводов.
 
 Исходные строки — русские, прямо в коде (app.js, world.js, index.html, сообщения l2hub/*.py, подписи из *.json).

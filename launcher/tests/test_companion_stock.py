@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Запас расходников призывных помощников (PersonalCompanion*Stock): ключи — в общем ini модуля, а не в патчах хроник; настройка игрока после пересборки на месте."""
 import re
 import unittest

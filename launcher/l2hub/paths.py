@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Пути L2Hub: программа и данные раздельно (docs/RELEASE.md, «Программа и установщик»).
 
 APP  — ресурсы программы, только чтение: патчи, модуль фантомов, скрипты сборки, шаблоны профилей, доки.

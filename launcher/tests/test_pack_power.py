@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Место по силам пачки (docs/PHANTOMS.md, 4.223)."""
 import re
 import unittest
@@ -85,8 +87,9 @@ class SpotWeights(unittest.TestCase):
         cut = text.index("\tprivate static volatile Map<HuntSpot, Weight> _weights")
         code = text[:cut] + text[text.index("\t/** Самое частое отношение"):]
         code = re.sub(r"\tprivate static final Logger LOGGER[^\n]*\n", "", code)
+        code = code.replace("final class PhantomSpotWeights\n{\n", "final class PhantomSpotWeights\n{\n\trecord Pay(Map<Integer, Double> exp, int mobs) {}\n", 1)
         run_java(self, HEAD + code + PLAIN + """
-static PhantomSpotWeights.Mob mob(int x,int y,int z,int level,double health,int range,Integer... clans){return new PhantomSpotWeights.Mob(x,y,z,level,health,range,Set.of(clans),Set.of(clans).contains(99),level==61);}
+static PhantomSpotWeights.Mob mob(int x,int y,int z,int level,double health,int range,Integer... clans){return new PhantomSpotWeights.Mob(x,y,z,level,health,range,Set.of(clans),Set.of(clans).contains(99),level==61,0);}
 public static void main(String[] a){
 var ratios=new ArrayList<Double>();for(int i=0;i<70;i++)ratios.add(1.58);for(int i=0;i<30;i++)ratios.add(3.16);for(int i=0;i<20;i++)ratios.add(6.32);
 is(Math.round(ratios.get(80)/PhantomSpotWeights.usual(ratios)*10),20L,"вдвое здоровее");is(PhantomSpotWeights.usual(List.of()),1.0,"мир пуст");

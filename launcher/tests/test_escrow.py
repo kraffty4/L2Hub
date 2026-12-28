@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Резерв оплаты и награда за голову ПК. Настоящий код кассы, кошелька High Five и наград; база — маленький SQL в памяти.
 
 Проверка денег одна на все сценарии: обрыв перед каждым обращением к базе и после него, всех видов, и сумма аден до и после сходится.

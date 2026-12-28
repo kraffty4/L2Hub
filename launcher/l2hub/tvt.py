@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Правила PvP-ивентов High Five: TvT, Deathmatch, CtF. Пустые поля следуют за общими ключами при каждом запуске."""
 from __future__ import annotations
 

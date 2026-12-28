@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 // L2Hub: копия кода сопровождающего Эпилога (phantoms/epilogue, итог после patches/epilogue/0512) для High Five, docs/PHANTOMS.md, раздел 4.149.
 // В общее ядро не ложится: у Classic и Essence другой API эффектов. Правки сопровождающего переносить сюда вручную.
 package org.l2jmobius.gameserver.managers.phantom;

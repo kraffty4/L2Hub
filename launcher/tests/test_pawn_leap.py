@@ -1,4 +1,6 @@
-"""Застрявшая пешка не улетает на спот на глазах у игрока: ждёт, пробует снова и через три минуты всё же улетает."""
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+"""Повторы перелёта и приглашение на охоту. Такты ожидания проверяет test_hunter_path_states."""
 import unittest
 
 if __package__:
@@ -24,6 +26,7 @@ class Check {
     static class PhantomLandings { static int landed, packs; static void landed(HuntSpot s, boolean pack, long now) { if (pack) packs++; else landed++; } }
     static class Player { int x; boolean party; boolean isInParty() { return party; } String getName() { return "Pawn"; } Location getLocation() { return new Location(x); } void teleToLocation(Location to, boolean random) { x = to.x(); leaps++; } }
     static class PhantomHunterManager {}
+    static class PhantomDetour { static void haltWalk(Player p) {} }
     static class PhantomNear { static boolean watched(Location at, int range) { return live != null && Math.abs(live - at.x()) < range; } }
     static Integer live; static int leaps;
     static void stop(Player p) {}
@@ -58,7 +61,64 @@ METHOD
 """
 
 
+SHARE = r"""
+import java.util.*;
+class Check {
+    static final long INVITE_GAP=600000, INVITE_WAIT=600000;
+    static final double SPOT_MARGIN=1.3;
+    static final java.util.logging.Logger LOGGER=java.util.logging.Logger.getLogger("test");
+    record Player(int getObjectId,int x) {
+        double calculateDistance2D(int at){return Math.abs(x-at);}
+        boolean isInParty(){return false;} Object getParty(){return null;} String getName(){return "pawn";}
+    }
+    static class HuntSpot {int entry=30000,radius=1000,min=15,max=19;String name="spot";}
+    static class HuntSpotData {
+        static HuntSpotData getInstance(){return new HuntSpotData();}
+        List<HuntSpot> getSpots(){return List.of();}
+    }
+    static class Choice {String arg="", thought=""; void result(boolean ok,String why){assert ok;}}
+    static class PhantomRelations {static Check getInstance(){return instance;}}
+    static class PhantomSpeech {static String format(String s,Object... args){return String.format(s,args);}}
+    static class PhantomText {static String spotName(String s){return s;}}
+    static class PhantomCompanionManager {static void whisper(Player p, Player o,String s){messages++;}}
+    static class FakePlayerBrain {static StringBuilder field(StringBuilder b,String key,String v){return b.append(v);}}
+    record Invite(Choice choice,int playerId,HuntSpot spot,long until){}
+    final Map<Integer,Long> _inviteNext=new HashMap<>();
+    final Map<Integer,Invite> _invites=new HashMap<>();
+    boolean shared(Player p,Player o,long now){return false;}
+    boolean isEnemy(Player p,Player o){return false;}
+    void shareNow(Player p,Player o,long now){shares++;}
+    void say(Player p,Choice c){}
+    static int messages, shares;
+    static final Check instance=new Check();
+    static final Player viewer=new Player(2,0);
+    Player find(Player p,String arg){return viewer;}
+    METHODS
+    public static void main(String[] args) {
+        var spot=new HuntSpot();
+        var here=new Player(1,28700);
+        var away=new Player(1,0);
+        var options=List.of(viewer);
+        var choice=new Choice();
+        assert instance.shareChoices(away,spot,options,1)==null : "наш спот — пока лишь цель";
+        assert instance.shareChoices(here,spot,options,2)!=null;
+        // Пока думал, ушёл с места. Старый ответ не шлёт приглашения, не отнимает и попытку.
+        assert instance.share(away,spot,choice,3)!=null;
+        assert messages==0 && shares==0 && instance._invites.isEmpty() && instance._inviteNext.isEmpty();
+        assert instance.share(here,spot,choice,4)==null;
+        assert messages==1 && instance._invites.size()==1;
+        spot.entry=0;
+        assert instance.share(away,spot,choice,5)==null && shares==1;
+    }
+}
+"""
+
+
 class PawnLeap(unittest.TestCase):
+    def test_share_from_current_spot(self):
+        run_java(self, SHARE.replace("METHODS", "".join(method("Near", head) for head in (
+            "static HuntSpot spotOf(", "String shareChoices(", "String share("))))
+
     def test_leap(self):
         run_java(self, WORLD.replace("METHOD", method("HunterManager", "private static void leap(") + method("HunterManager", "private static void land(") + method("HunterManager", "private static void arrived(")))
 
@@ -66,12 +126,13 @@ class PawnLeap(unittest.TestCase):
         """Застрял, не дойти ногами, унесло далеко — все три идут через leap; ожидание ведёт поводок и сбрасывает новый спот."""
         leash = method("HunterManager", "private void leash(")
         walk = method("HunterManager", "private static void walkTo(") + method("HunterManager", "private static void noWalkNearby(")
-        self.assertEqual(leash.count("leap(hunter, player, spot, now);"), 3)
+        retry = method("HunterManager", "private static void retryLeap(")
+        self.assertEqual((leash + retry).count("leap(hunter, player, spot, now);"), 3)
         self.assertEqual(walk.count("leap(hunter, player, spot, now);"), 1)
-        for body in (leash, walk):
+        for body in (leash, retry, walk):
             self.assertNotIn("teleToLocation", body)
         self.assertIn("hunter.leapSince = 0;", walk)
-        self.assertLess(leash.index("if (hunter.leapSince != 0)"), leash.index("PhantomTrouble.stuck("))
+        self.assertLess(leash.index("waitingForLeap(hunter)"), leash.index("walkLeft("))
         # Дальний перелёт с места — тоже; в городе у гейткипера и без него — как раньше, сразу.
         travel = method("HunterManager", "private static void toGatekeeper(")
         self.assertIn("hunter.leapPays = true;\n\t\t\tleap(hunter, player, spot, System.currentTimeMillis());", travel.replace("\r\n", "\n"))

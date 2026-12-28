@@ -1,0 +1,42 @@
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java
+@@ -157,6 +157,10 @@
+ 				returnHtml = returnHtml.replace("%clan_count%", Integer.toString(ClanTable.getInstance().getClanCount()));
+ 			}
+ 		}
++		else if (CommunityBoardConfig.CUSTOM_CB_ENABLED && command.equals("_bbstop;gatekeeper/main.html"))
++		{
++			returnHtml = L2HubBoard.teleportPage(player);
++		}
+ 		else if (command.startsWith("_bbstop;"))
+ 		{
+ 			final String customPath = CommunityBoardConfig.CUSTOM_CB_ENABLED ? "Custom/" : "";
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
+@@ -27,6 +27,9 @@
+ import org.l2jmobius.gameserver.managers.phantom.PhantomHunterUi;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomLootSell;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomUi;
++import org.l2jmobius.gameserver.managers.phantom.PhantomTeleportBook;
++import org.l2jmobius.gameserver.managers.phantom.PhantomTeleportFrame;
++import org.l2jmobius.gameserver.managers.phantom.PhantomTeleportPage;
+ import org.l2jmobius.gameserver.mechanics.buylist.ProductList;
+ import org.l2jmobius.gameserver.mechanics.skill.Skill;
+ import org.l2jmobius.gameserver.network.serverpackets.ExBuySellList;
+@@ -713,6 +716,14 @@
+ 
+ 	// ---------- Общее ----------
+ 
++	/** У этой хроники только городские маршруты из gatekeeper/main.html. */
++	static String teleportPage(Player player)
++	{
++		final String html = HtmCache.getInstance().getHtm(player, "data/html/CommunityBoard/Custom/gatekeeper/main.html");
++		final var catalog = PhantomTeleportBook.towns(html, L2HUB_ENGLISH, CommunityBoardConfig.COMMUNITYBOARD_TELEPORT_PRICE);
++		return PhantomTeleportFrame.render(HtmCache.getInstance().getHtm(player, NAVIGATION_PATH), catalog.title(), PhantomTeleportPage.render(catalog, L2HubBoard::button, L2HUB_ENGLISH), false);
++	}
++
+ 	/**
+ 	 * Страница доски в общем оформлении: навигация слева, справа заголовок и содержимое.
+ 	 */

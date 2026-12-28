@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.Collection;
@@ -121,7 +123,8 @@ final class PhantomAltsModel
 	 */
 	static boolean rests(boolean resting, int hp, int mp, boolean caster)
 	{
-		return resting ? (hp < 85) || (mp < (caster ? 80 : 30)) : (hp < 50) || (mp < (caster ? 30 : 5));
+		// Воину ради маны сидеть незачем: бьёт и без неё.
+		return resting ? (hp < 85) || (caster && (mp < 80)) : (hp < 50) || (caster && (mp < 30));
 	}
 
 	/**

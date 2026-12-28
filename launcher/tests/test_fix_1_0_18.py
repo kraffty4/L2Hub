@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Отчёт пользователя на 1.0.15 (2026-12-09), две вещи.
 
 1. «Разум» со своей моделью в Ollama (qwen3.5:4b, deepseek-r1:8b): «Проверить» — «пустой ответ», замер — «пустые ответы».

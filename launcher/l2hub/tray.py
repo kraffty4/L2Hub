@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Значок L2Hub в трее: окно прячется туда и возвращается, меню и уведомление «гейм-сервер остановился сам».
 
 WinForms NotifyIcon через pythonnet: на WinForms и так работает окно pywebview, лишних зависимостей нет.

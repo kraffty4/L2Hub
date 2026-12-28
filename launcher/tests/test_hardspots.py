@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Выбор одиночки и отход по геодате. Никаких подключений к игровому миру."""
 import os
 from pathlib import Path
@@ -63,7 +65,6 @@ import java.util.function.ToIntFunction;
 
 class Check {
     static final int SPAWN_LEVEL_UP=3, HOME_LEVEL=15, WALK_TRAVEL=12000, NEAREST_CHOICE=3;
-    static final Map<String,String> HOME_REGIONS=Map.of();
     int shy(Player p){return 0;}
     final Map<String,Hunter> _hunters=Map.of();
     static long roadCost(Hunter h,Player p,HuntSpot s,long now){return 0;}
@@ -88,7 +89,9 @@ class Check {
         long now = 1000000;
         manager.think(hunter, p, now);
         assert !p.auto && p.moving && (p.moves == 1);
+        assert PhantomClassCards.tickedAt == now : "при начале отхода потерял стойку";
         manager.think(hunter, p, now + 2000);
+        assert PhantomClassCards.tickedAt == now + 2000 : "в пути забыл про охоту";
         assert !p.auto : "развернулся с полпути";
         p.moving = false;
         manager.think(hunter, p, now + 4000);
@@ -172,6 +175,7 @@ record Location(int x,int y,int z){int getZ(){return z;}}
 class HuntSpot {
     int level=62, max=63, radius=1000;
     String region="Aden";
+    boolean isStarter(){return false;}
     Location entry;
     boolean group;
     HuntSpot(int x,boolean group){entry=new Location(x,0,0); this.group=group;}
@@ -189,6 +193,10 @@ class PhantomData {
 class PhantomTemplate {}
 class Rnd {static int get(int n){return 0;}}
 class PhantomHuntersConfig {static boolean HUNTER_HARD_SPOTS, HUNTER_SPOT_LOAD; static int HUNTERS_PER_SPOT=2;}
+class PhantomClassCards {
+    static long tickedAt;
+    static void hunts(Player player, long now) { tickedAt = now; }
+}
 class Player {
     int level=62;
     boolean party, auto = true, moving;

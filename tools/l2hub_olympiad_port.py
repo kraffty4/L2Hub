@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Патч «режим олимпиады до телепорта» для хроники Mobius со старой олимпиадой: patches/<id>/0027-olympiad-mode-before-port.patch.
 
 Старая олимпиада Mobius (Interlude, Epilogue: OlympiadGame.portPlayersToArena) сначала телепортирует бойцов на стадион, а

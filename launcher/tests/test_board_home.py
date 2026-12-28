@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Доска Alt+B по вкладкам (docs/BOARD.md): рамка, «Add Fav.», главная, закладки, «Мой день», живая строка и врезка патча 0748."""
 import json
 import os
@@ -248,6 +250,11 @@ BOOKMARKS = r"""
         final String[][] pages = {
             { "_bbspage home", "_bbspage home" }, { "_bbspage herald archive 2", "_bbspage herald archive 2" }, { "_bbshubraids 40 1", "_bbshubraids 40 1" }, { "_bbshubpaper 20261224 1", "_bbshubpaper 20261224 1" },
             { "_bbshubspots  20 1", "_bbshubspots 20 1" }, { "_bbshubevents weekly", "_bbshubevents weekly" }, { "_bbspage home buffers", "_bbspage home buffers" },
+            { "_bbshubspots land NeutralZone 0", "_bbshubspots land NeutralZone 0" },
+            { "_bbshubspots land Giran 2", "_bbshubspots land Giran 2" },
+            { "_bbshubspots levels", "_bbshubspots levels" }, { "_bbshubspots towns", "_bbshubspots towns" },
+            { "_bbshubspots land ghost 2", "_bbshubspots" }, { "_bbshubspots land Giran go", "_bbshubspots" },
+            { "_bbshubspots go 10 20 2 Giran", "_bbshubspots" },
             // Действия: закладка ведёт на страницу, а не летит и не покупает.
             { "_bbshubspots go 5 20 1", "_bbshubspots" }, { "_bbshubshop ms 5 3", "_bbshubshop" }, { "_bbshubshop sell", "_bbshubshop" }, { "_bbshubevents join TvT", "_bbshubevents" }, { "_bbshubevents hunt join", "_bbshubevents" },
             { "_bbshubbuff set auto", "_bbshubbuff" }, { "_bbshubbounty add 5 1000", "_bbshubbounty" }, { "_bbshubkits take ng heavy", "_bbshubkits" }, { "_bbspage day save докупить соски", "_bbspage day" }, { "_bbspage day meetings cancel Kozodoy", "_bbspage day meetings" },
@@ -256,6 +263,8 @@ BOOKMARKS = r"""
         yes(PhantomBoard.name("_bbspage lands castle 2").contains("Гиран") && !PhantomBoard.name("_bbspage lands castle 2").contains("стр."), "замок по имени: " + PhantomBoard.name("_bbspage lands castle 2"));
         is(null, PhantomBoard.bookmark("_bbspage favorite ready"), "закладки сами себя не помнят");
         is(null, PhantomBoard.bookmark("_bbshubkarma pay all"), "снятие кармы — не страница");
+        is("Нейтральная Зона", PhantomBoard.name("_bbshubspots land NeutralZone 0"), "первая страница земли");
+        is("Земли Гирана, стр. 3", PhantomBoard.name("_bbshubspots land Giran 2"), "не перепутать номер страницы с уровнем");
         is("Рейд-боссы: с 40 уровня, стр. 2", PhantomBoard.name("_bbshubraids 40 1"), "имя с уровнем");
         is("Вестник Адена: 24.12.2026", PhantomBoard.name("_bbshubpaper 20261224 1"), "имя номера");
         is("Архив: стр. 3", PhantomBoard.name("_bbspage herald archive 2"), "имя страницы");

@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Файлы клиента формата Lineage2Ver413 (l2.ini, .dat): RSA-блоки + zlib.
 
 Известны два публичных ключа: оригинальный NCSoft и ключ комьюнити (l2encdec), который вшивают

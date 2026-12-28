@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Кто кого бьёт на обычном каче (docs/PHANTOMS.md, 4.222)."""
 import unittest
 
@@ -28,6 +30,18 @@ class PartyTargets(unittest.TestCase):
         run_java(self, HEAD + core() + HELP + """
 public static void main(String[] a){is(PhantomPartyTargets.need(1,0,false,false,0),1,"обычный");is(PhantomPartyTargets.need(2,0,false,false,0),2,"x2");is(PhantomPartyTargets.need(4,0,false,false,0),3,"x4");is(PhantomPartyTargets.need(6,0,false,false,0),4,"x6");
 is(PhantomPartyTargets.need(1,4,false,false,0),2,"выше на 4");is(PhantomPartyTargets.need(1,0,true,false,0),3,"чемпион");is(PhantomPartyTargets.need(1,0,false,false,1),2,"уже знают");is(PhantomPartyTargets.need(1,0,false,false,9),3,"не бесконечно");is(PhantomPartyTargets.need(1,0,false,true,0),Integer.MAX_VALUE,"рб");}}""")
+
+    def test_closed_to_one(self):
+        """За стеной для одного бойца. Даже если стреляет по нему, помогают другие."""
+        run_java(self, HEAD + core() + HELP + """
+public static void main(String[] a){
+var lead=f(1,50,7);var dd=f(2,70,0);var fs=List.of(lead,dd);
+var arrow=new PhantomPartyTargets.Mob(7,50,0,1,100,1,0,false,1);
+var mobs=List.of(arrow,mob(8,200,1));
+is(PhantomPartyTargets.assign(fs,mobs,2,true),Map.of(1,8,2,7),"стрелок не возвращается через самозащиту");
+is(PhantomPartyTargets.together(fs,mobs,1,true,true),Map.of(2,7),"вместе добивают те, кто может подойти");
+var quiet=new PhantomPartyTargets.Mob(7,50,0,1,100,0,0,false,1);
+is(PhantomPartyTargets.assign(fs,List.of(quiet),2,true),Map.of(2,7),"до спокойного второй доберётся");}}""")
 
     def test_the_authors_cases(self):
         """Слова автора 2026-12-24: разные мобы, не толпой за полуживым, помочь тому, кто нарвался, на сильного — сразу вместе."""

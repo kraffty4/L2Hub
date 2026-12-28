@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayDeque;
@@ -294,10 +296,17 @@ final class PhantomTownErrands implements PhantomTownStop.Errand
 	{
 		final Map<Integer, Long> needs = new LinkedHashMap<>();
 		needs.put(PhantomHunterOutfit.ammoId(player), (long) PhantomHuntersConfig.HUNTER_AMMO_COUNT);
-		needs.put(PhantomHunterOutfit.shotId(player), (long) PhantomHuntersConfig.HUNTER_SHOT_COUNT);
+		final int shots = PhantomHunterOutfit.shotToBuy(player);
+		final int second = PhantomHunterOutfit.secondShot(player);
+		needs.put(shots, (long) PhantomHunterOutfit.shotStock(player));
+		if (second > 0)
+		{
+			needs.put(second, (long) PhantomHuntersConfig.HUNTER_SHOT_COUNT);
+		}
 		needs.put(PhantomHunterOutfit.potionId(player), (long) PhantomHuntersConfig.HUNTER_POTION_COUNT);
 		PhantomSummoner.crystalNeeds(player).forEach((id, count) -> needs.merge(id, count, Math::max));
 		PhantomSupport.supplyNeeds(player).forEach((id, count) -> needs.merge(id, count, Math::max));
+		PhantomClassCards.stock(player).forEach(pick -> needs.merge(pick.id(), (long) pick.least(), Math::max));
 		if (PhantomHuntersConfig.HUNTER_ENCHANT && !PhantomHuntersConfig.HUNTER_ENCHANT_BUY_FROM_STORES && !PhantomHunterOutfit.gearBehind(player))
 		{
 			final Item target = PhantomEnchant.next(player, PhantomEnchant.temper(player.getName()));
@@ -306,7 +315,6 @@ final class PhantomTownErrands implements PhantomTownStop.Errand
 				needs.put(PhantomEnchant.scrollId(target), 1L);
 			}
 		}
-		final int shots = PhantomHunterOutfit.shotId(player);
 		needs.entrySet().removeIf(e ->
 		{
 			if (e.getKey() <= 0)
@@ -315,7 +323,7 @@ final class PhantomTownErrands implements PhantomTownStop.Errand
 			}
 			final long have = PhantomHunterOutfit.count(player, e.getKey());
 			// После автовключения зарядов часто недостаёт всего пары штук. Ради них не возвращаемся в лавку.
-			return (have >= e.getValue()) || ((e.getKey() == shots) && (have >= 300) && (e.getValue() - have < PhantomHunterOutfit.RESTOCK_MIN));
+			return (have >= e.getValue()) || (((e.getKey() == shots) || (e.getKey() == second)) && (have >= 300) && (e.getValue() - have < PhantomHunterOutfit.RESTOCK_MIN));
 		});
 		return needs;
 	}
@@ -349,7 +357,7 @@ final class PhantomTownErrands implements PhantomTownStop.Errand
 			{
 				return UNFIT;
 			}
-			upgrade |= PhantomHunterOutfit.wornGrade(old) < item.getCrystalType().getLevel();
+			upgrade |= PhantomHunterOutfit.outranks(player, old, item);
 			better |= PhantomEquipment.better(player, old, item);
 		}
 		if (!upgrade && !better)
@@ -372,16 +380,42 @@ final class PhantomTownErrands implements PhantomTownStop.Errand
 		return slot == Inventory.PAPERDOLL_RHAND ? Math.max(0, limit - Math.max(0, PhantomHunterOutfit.weaponSupplies(player, item) - wallet.shots() - wallet.ammo())) : limit;
 	}
 
+	private static boolean shot(Player player, int id)
+	{
+		return (id > 0) && ((id == PhantomHunterOutfit.shotToBuy(player)) || (id == PhantomHunterOutfit.secondShot(player)));
+	}
+
+	private static long unitLimit(boolean shots, long budget)
+	{
+		return shots ? budget / PhantomHunterOutfit.RESTOCK_MIN : budget;
+	}
+
+	private static long free(PhantomWallet.Budget b)
+	{
+		return Math.max(0, b.cash() - b.profession() - b.travel() - b.clan());
+	}
+
 	private static long funds(Player player, int id, PhantomWallet.Budget b)
 	{
-		final long free = Math.max(0, b.cash() - b.profession() - b.travel() - b.clan());
+		final long free = free(b);
 		if (id == PhantomHunterOutfit.ammoId(player))
 		{
 			return free;
 		}
-		if (id == PhantomHunterOutfit.shotId(player))
+		if (shot(player, id))
 		{
-			return Math.min(free, PhantomHunterOutfit.shotBudget(player, b.profession()));
+			final long budget = PhantomHunterOutfit.shotBudget(player, b.profession());
+			final long share = PhantomHunterOutfit.shotShare(player, budget);
+			// На оба вида не хватает — всё на соулшоты.
+			return (share == budget) && (id == PhantomHunterOutfit.secondShot(player)) ? 0 : Math.min(free, share);
+		}
+		if (PhantomSummoner.crystalNeeds(player).containsKey(id))
+		{
+			return PhantomHunterOutfit.crystalBudget(player);
+		}
+		if (PhantomClassCards.stock(player).stream().anyMatch(pick -> pick.id() == id))
+		{
+			return free / 10;
 		}
 		return PhantomEnchant.isScroll(id) ? b.market(true) / 4 : free / 4;
 	}
@@ -427,7 +461,7 @@ final class PhantomTownErrands implements PhantomTownStop.Errand
 		final var stock = needs(player);
 		for (int id : stock.keySet())
 		{
-			if (((id == PhantomHunterOutfit.ammoId(player)) || (id == PhantomHunterOutfit.shotId(player)))
+			if (((id == PhantomHunterOutfit.ammoId(player)) || shot(player, id))
 				&& (PhantomHunterOutfit.count(player, id) < Math.min(300, stock.get(id))))
 			{
 				limits.put(id, funds(player, id, wallet));
@@ -469,7 +503,7 @@ final class PhantomTownErrands implements PhantomTownStop.Errand
 				for (var need : limits.entrySet())
 				{
 					final int id = need.getKey();
-					final long maxPrice = id == PhantomHunterOutfit.shotId(player) ? need.getValue() / PhantomHunterOutfit.RESTOCK_MIN : need.getValue();
+					final long maxPrice = unitLimit(shot(player, id), need.getValue());
 					final Stall counter = seller(id, maxPrice);
 					if (counter != null)
 					{
@@ -520,7 +554,7 @@ final class PhantomTownErrands implements PhantomTownStop.Errand
 				for (int id : limits.keySet())
 				{
 					final long price = shop.unit(id);
-					if ((price > 0) && !preferOther(id, price, limits.get(id)))
+					if ((price > 0) && !preferOther(id, price, unitLimit(shot(player, id), limits.get(id))))
 					{
 						quotes.put(id, price);
 					}
@@ -579,18 +613,24 @@ final class PhantomTownErrands implements PhantomTownStop.Errand
 			player.broadcastUserInfo();
 		}
 		// Новое оружие могло поменять и заряды, и стрелы. Вчерашний список здесь уже неверен.
+		final int second = PhantomHunterOutfit.secondShot(player);
+		// Замеряем долю до обеих покупок. После первой в кошельке уже меньше, но на вторую её половина ещё отложена.
+		final long share = second > 0 ? funds(player, PhantomHunterOutfit.shotToBuy(player), PhantomWallet.budget(player)) : 0;
+		final long spirits = second > 0 ? funds(player, second, PhantomWallet.budget(player)) : 0;
 		for (var need : needs(player).entrySet())
 		{
 			final int id = need.getKey();
 			// Для новой потребности цену спрашиваем на месте. Старую договорённость не меняем.
 			final long price = quotes.containsKey(id) ? quotes.get(id) : changed ? shop.unit(id) : 0;
-			final long budget = funds(player, id, PhantomWallet.budget(player));
-			if ((price <= 0) || (!quotes.containsKey(id) && preferOther(id, price, budget)))
+			final var wallet = PhantomWallet.budget(player);
+			final boolean shots = (id == second) || shot(player, id);
+			final long budget = shots && (second > 0) ? Math.min(id == second ? spirits : share, free(wallet)) : funds(player, id, wallet);
+			if ((price <= 0) || (!quotes.containsKey(id) && preferOther(id, price, unitLimit(shots, budget))))
 			{
 				continue;
 			}
 			final long count = Math.min(need.getValue() - PhantomHunterOutfit.count(player, id), budget / price);
-			if ((id == PhantomHunterOutfit.shotId(player)) && (budget / price < PhantomHunterOutfit.RESTOCK_MIN))
+			if (shots && (budget / price < PhantomHunterOutfit.RESTOCK_MIN))
 			{
 				continue;
 			}

@@ -1,4 +1,6 @@
-"""При отключении HunterQuests таймер взятого квеста стоит до следующего включения."""
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+"""Квесты-симуляция: при отключении HunterQuests таймер взятого стоит до следующего включения, а ступень, на которой сдан настоящий квест, второй раз не оплачивается."""
 import unittest
 
 from tests.test_hunter_market_chat import method, run_java
@@ -9,6 +11,28 @@ class HunterQuestsTest(unittest.TestCase):
         run_java(self, TEST + method("HunterManager", "private void restoreQuest(")
                  + method("HunterManager", "private static void saveQuest(") + "\n}")
 
+    def test_real_quest_pays_the_step_once(self):
+        run_java(self, STEPS + method("HunterManager", "private static int nextQuest(") + "\n}")
+
+
+STEPS = """
+class Check {
+    static final String QUEST_VARIABLE = "done";
+    static class PhantomHuntersConfig { static int[] HUNTER_QUEST_LEVELS = { 6, 10, 14, 17, 20, 23 }; }
+    static class PhantomGuests { static Player guest; static boolean is(Player p) { return p == guest; } }
+    static class PhantomRealQuests { static int paid; static int paid(Player p) { return paid; } }
+    static class Player { int level, done; Player(int l, int d) { level = l; done = d; } Player getVariables() { return this; } int getInt(String key, int def) { return done; } int getLevel() { return level; } }
+    public static void main(String[] args) {
+        // Настоящего не досталось — условный как был, ступени пропускаются до самой высокой.
+        assert nextQuest(new Player(5, 0)) == 0 && nextQuest(new Player(6, 0)) == 6 && nextQuest(new Player(15, 6)) == 14 && nextQuest(new Player(15, 14)) == 0;
+        // Сдал настоящий на 3-м: ступень 6 оплачена, 10 — ещё нет.
+        PhantomRealQuests.paid = 6;
+        assert nextQuest(new Player(6, 0)) == 0 && nextQuest(new Player(9, 0)) == 0 && nextQuest(new Player(10, 0)) == 10;
+        // Условного на ступени выше это не касается.
+        assert nextQuest(new Player(23, 14)) == 23;
+        PhantomGuests.guest = new Player(30, 0); assert nextQuest(PhantomGuests.guest) == 0;
+    }
+"""
 
 TEST = """
 class Check {

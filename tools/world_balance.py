@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Баланс сценариев «Конструктора мира» High Five: часы до 40, 61, 76 и 85, адена на снаряжение и соски, дроп, спойл и соседи-пешки.
 
 Считает по датапаку сборки и launcher/l2hub/world_recipes.json, серверу и базе не нужен. Игрок — один воин в оружии своего грейда,

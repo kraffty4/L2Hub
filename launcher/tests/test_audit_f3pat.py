@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Аудит 2026-12-27, файлы сборки High Five: банки в автобое, повторный старт TvT и мёртвые на арене, конец забега, навык у тренера,
 телепорт доски с вардом. Куски патчей — настоящие, мир вокруг — заглушки."""
 import re

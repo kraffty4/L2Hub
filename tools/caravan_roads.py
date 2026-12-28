@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Дороги каравана (docs/PHANTOMS.md, 4.241): пеший путь между городами по геодате High Five классами самого сервера, без запуска мира.
 
     python -X utf8 tools/caravan_roads.py [--home <корень с servers/ и runtime/>] [--check] [--horde]

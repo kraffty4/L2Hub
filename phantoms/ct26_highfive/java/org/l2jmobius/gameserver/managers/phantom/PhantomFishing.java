@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.lang.reflect.Field;
@@ -140,6 +142,8 @@ public final class PhantomFishing
 	/** С берега к рыбаку — всегда ногами. */
 	private static final int BACK = 6000;
 	private static final int NEAR = 150;
+	/** Радиус, в котором уже можно идти к следующему повороту. */
+	private static final int POINT = 24;
 	private static final int THREAT_RANGE = 900;
 	private static final int COMPANY_RANGE = 300;
 	private static final int FREE_SLOTS = 6;
@@ -199,6 +203,7 @@ public final class PhantomFishing
 		final ArrayDeque<Location> route = new ArrayDeque<>();
 		long stageSince;
 		long stepSince;
+		double stepDistance;
 		boolean routed;
 		boolean rode;
 		volatile ScheduledFuture<?> pole;
@@ -218,7 +223,13 @@ public final class PhantomFishing
 			this.trip = trip;
 			this.npc = npc;
 			stageSince = now;
+			resetStep(now);
+		}
+
+		void resetStep(long now)
+		{
 			stepSince = now;
+			stepDistance = Double.POSITIVE_INFINITY;
 		}
 	}
 
@@ -509,14 +520,16 @@ public final class PhantomFishing
 					final Shore shore = evening.shore != null ? evening.shore : pick(player, evening);
 					if (shore != null)
 					{
-						evening.planned = player.isInsideRadius2D(evening.npc, NEAR * 2) ? shore.way() : PhantomFishingShore.way(player.getX(), player.getY(), player.getZ(), shore.at());
+						evening.planned = PhantomFishingShore.outward(player.getX(), player.getY(), player.getZ(), shore, player.isInsideRadius2D(evening.npc, NEAR * 2));
 					}
 				}
 				else if (player.calculateDistance2D(evening.npc) <= (stage == Stage.SELL ? BACK : WALK))
 				{
-					// К самому рыбаку: точка у прилавка бывает в стене, а останавливаемся всё равно за NEAR до него.
+					// У возвращающегося после перезапуска нет прежней дороги. Для продажи достаточно дойти до прилавка.
 					final Location keeper = new Location(evening.npc.getX(), evening.npc.getY(), evening.npc.getZ());
-					final List<Location> way = PhantomFishingShore.way(player.getX(), player.getY(), player.getZ(), keeper);
+					final List<Location> way = stage == Stage.SELL
+						? PhantomFishingShore.home(player.getX(), player.getY(), player.getZ(), keeper, NEAR - POINT)
+						: PhantomFishingShore.way(player.getX(), player.getY(), player.getZ(), keeper);
 					// Обратной дороги поиск не нашёл — той же, какой пришёл.
 					evening.planned = (way == null) && (stage == Stage.SELL) && (evening.shore != null) ? PhantomFishingShore.back(evening.shore.way(), keeper) : way;
 				}
@@ -547,7 +560,7 @@ public final class PhantomFishing
 	{
 		evening.trip = evening.trip.to(next);
 		evening.stageSince = now;
-		evening.stepSince = now;
+		evening.resetStep(now);
 		evening.route.clear();
 		evening.routed = false;
 		save(player, evening);
@@ -661,9 +674,10 @@ public final class PhantomFishing
 				talk(player, "FISHING_MONSTER", "ты рыбачил и вытащил на берег монстра " + enemy.getName() + ", сейчас отбиваешься. Скажи одну короткую реплику", MONSTER_LINES, 600000, now);
 			}
 			AutoUseTaskManager.getInstance().startAutoUseTask(player);
+			// Поворот мог быть пройден как раз к началу боя. Остаток дороги понадобится после драки.
+			advance(player, evening, now);
 			PhantomCompanionManager.fight(player, enemy);
-			evening.stepSince = now;
-			evening.routed = false;
+			evening.resetStep(now);
 			if ((now - evening.stageSince) > (stage == Stage.MONSTER ? FIGHT_TIME : STAGE_TIME))
 			{
 				finish(player, evening, "cannot shake off " + enemy.getName());
@@ -707,6 +721,27 @@ public final class PhantomFishing
 		return nearest;
 	}
 
+	/** На длинном заплыве один отрезок может занять больше {@value #STUCK_TIME} мс. Засекаем, сколько не приближался к повороту. */
+	private static void advance(Player player, Evening evening, long now)
+	{
+		while (!evening.route.isEmpty())
+		{
+			final double distance = player.calculateDistance2D(evening.route.peekFirst());
+			if (distance > POINT)
+			{
+				// Шаги туда-сюда у препятствия не должны продлевать ожидание.
+				if ((distance + POINT) <= evening.stepDistance)
+				{
+					evening.stepDistance = distance;
+					evening.stepSince = now;
+				}
+				return;
+			}
+			evening.route.removeFirst();
+			evening.resetStep(now);
+		}
+	}
+
 	/**
 	 * Идти по посчитанной дороге.
 	 * @return 1 — пришёл, 0 — идёт, -1 — застрял или дороги нет
@@ -724,21 +759,12 @@ public final class PhantomFishing
 				return -1;
 			}
 			evening.route.clear();
+			// На петле ближайшая точка бывает за стеной или на другом берегу.
 			evening.route.addAll(evening.planned);
-			// После драки дорога та же: начинаем с ближайшей точки, а не с начала.
-			final Location nearest = evening.planned.stream().min(Comparator.comparingDouble(point -> player.calculateDistance2D(point))).orElse(null);
-			while ((evening.route.size() > 1) && (evening.route.peekFirst() != nearest))
-			{
-				evening.route.removeFirst();
-			}
 			evening.routed = true;
-			evening.stepSince = now;
+			evening.resetStep(now);
 		}
-		while (!evening.route.isEmpty() && (player.calculateDistance2D(evening.route.peekFirst()) <= 24))
-		{
-			evening.route.removeFirst();
-			evening.stepSince = now;
-		}
+		advance(player, evening, now);
 		final Location next = evening.route.peekFirst();
 		if (next == null)
 		{

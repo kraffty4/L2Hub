@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Мир-заглушка для истории мира: маленькая база в памяти со сбоями на любом шаге, часы и персонажи.
 
 Код модуля берётся как есть, в своих пакетах: Java сама собирает дерево исходников вокруг запускаемого файла (JDK 22+).
@@ -43,6 +45,9 @@ def run_world(test, check, broken=(), own=(), stubs=""):
         text = text.replace(f"protected static final Phantom{name} INSTANCE", f"static Phantom{name} INSTANCE")
         files[PHANTOM + f"Phantom{name}.java"] = text.replace("RETRY = 30;", "RETRY = 0;")
     files[PHANTOM + "Check.java"] = HEAD + check + "\n}\n"
+    # Герой хозяина под ИИ (раздел 4.250) в этих стендах не участвует.
+    files.setdefault(PHANTOM + "PhantomGuests.java", "package org.l2jmobius.gameserver.managers.phantom;\npublic final class PhantomGuests{public static boolean is(Object p){return false;}"
+                     "public static boolean named(String n){return false;}public static boolean watched(Object p){return false;}static boolean keeps(Object p,Object i){return false;}}\n")
     with tempfile.TemporaryDirectory() as tmp:
         for name, text in files.items():
             path = Path(tmp) / name

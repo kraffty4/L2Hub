@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Патч «Фейки в городах» для хроники Mobius: patches/<id>/0031-town-fakes.patch.
 
 Игроки-NPC Mobius (шаблоны с fakePlayer, как Evi у гейткипера Гирана) во всех городах и деревнях хроники. Только новые файлы:

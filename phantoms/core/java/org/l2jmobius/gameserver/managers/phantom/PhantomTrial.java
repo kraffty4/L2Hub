@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.sql.Connection;
@@ -2191,7 +2193,7 @@ final class PhantomTrial
 		{
 			return;
 		}
-		final int shot = PhantomHunterOutfit.shotId(live);
+		final int shot = PhantomHunterOutfit.ordinaryShot(live);
 		final long price = PhantomHunterOutfit.price(shot);
 		final long count = PhantomTrialModel.shots(purse - amount, price, SHOTS, PACK);
 		synchronized (s.bond)

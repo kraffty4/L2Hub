@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Магазины High Five не продают свитки, которые в этой хронике ничего не точат: кристальные отключены самой игрой, а GM-шоп, медали и коины их продавали (замечание соавтора, 2026-12-27)."""
 import os
 import re

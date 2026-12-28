@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Q216 с настоящими Java, XML и диалогами High Five, без сервера и БД.
 
 L2HUB_H5_DATA — путь к dist/game/data локальных исходников Mobius. Скрипт
@@ -27,14 +29,17 @@ def program(script):
     source = (JAVA / "PhantomProfessionQuest.java").read_text(encoding="utf-8")
     trial = (JAVA / "PhantomGuildTrial.java").read_text(encoding="utf-8")
     resume = (JAVA / "PhantomGuildResume.java").read_text(encoding="utf-8")
+    talk = (JAVA / "PhantomQuestTalk.java").read_text(encoding="utf-8")
     # Оставляем код от загрузки таблицы и tick до выбора цели включительно.
     # Фактический бой заменяем вызовом штатного onKill по выбранному мобу.
     start = source.index("final class PhantomProfessionQuest")
-    end = source.index("\n\tprivate static void attack(")
+    end = source.index("\n\tstatic void attack(")
     return "\n".join((
         IMPORTS, source[start:end], SCENARIOS, WORLD,
         trial[trial.index("final class PhantomGuildTrial"):],
         resume[resume.index("final class PhantomGuildResume"):],
+        # Подпись и разговор — настоящие; дорога к NPC здесь не нужна.
+        talk[talk.index("final class PhantomQuestTalk"):talk.index("\n\t/** @return NPC, который")] + "\n}",
         STUB[STUB.index("class State {"):].replace("Check.class", "DatabaseFactory.class"),
         script[script.index(f"class {QUEST} extends Quest"):],
     ))
@@ -261,6 +266,8 @@ class Npc extends Creature {
     int getId(){return id;}
     boolean isSweepActive(){return false;}
 }
+class PhantomRealQuestModel { interface Dialog { void start(); String next(String page,List<String> links); boolean again(boolean moved); } }
+class PhantomQuestStates { static boolean broken(Player p){return false;} }
 class PhantomHunterOutfit { static Object victimOf(Monster m){return m.getTarget();} }
 class Monster extends Npc {
     boolean dead;
@@ -367,8 +374,9 @@ abstract class Quest {
         if(p.state==null && create)new QuestState(this,p,(byte)0);
         return p.state;
     }
-    String getHtm(Player p,String name) throws IOException {
-        return java.nio.file.Files.readString(new File(html,name).toPath());
+    String getHtm(Player p,String name) {
+        try {return java.nio.file.Files.readString(new File(html,name).toPath());}
+        catch(IOException e) {throw new UncheckedIOException(e);}
     }
     int getQuestItemsCount(Player p,int id){return p.count(id);}
     boolean hasQuestItems(Player p,int... ids){return Arrays.stream(ids).allMatch(id->p.count(id)>0);}

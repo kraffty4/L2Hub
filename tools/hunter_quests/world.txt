@@ -1,0 +1,421 @@
+# Мир для сценариев квестов: ровно то, что они зовут у сервера. Файлы разделены строками «//// путь»; рядом кладутся настоящие State, QuestState, Race, PlayerClass и держатели вещей Mobius.
+//// org/l2jmobius/gameserver/entity/actor/Creature.java
+package org.l2jmobius.gameserver.entity.actor;
+public class Creature extends org.l2jmobius.gameserver.entity.WorldObject
+{
+	public boolean isPlayer() { return this instanceof Player; }
+	public Player asPlayer() { return (Player) this; }
+	private org.l2jmobius.gameserver.entity.WorldObject _target;
+	public org.l2jmobius.gameserver.entity.WorldObject getTarget() { return _target; }
+	public void setTarget(org.l2jmobius.gameserver.entity.WorldObject target) { _target = target; }
+	public int getLevel() { return 1; }
+}
+//// org/l2jmobius/gameserver/entity/WorldObject.java
+package org.l2jmobius.gameserver.entity;
+public class WorldObject
+{
+	public int id, x, y, z;
+	public int getObjectId() { return id; }
+	public int getX() { return x; }
+	public int getY() { return y; }
+	public int getZ() { return z; }
+	public int getInstanceId() { return 0; }
+	public double calculateDistance2D(WorldObject o) { return Math.hypot(x - o.x, y - o.y); }
+}
+//// org/l2jmobius/gameserver/entity/actor/instance/Monster.java
+package org.l2jmobius.gameserver.entity.actor.instance;
+public class Monster extends org.l2jmobius.gameserver.entity.actor.Npc
+{
+	public boolean dead;
+	public Object victim;
+	public Monster(int id, int x, int y) { super(id, x, y); }
+	public boolean isAlikeDead() { return dead; }
+}
+//// org/l2jmobius/gameserver/entity/Location.java
+package org.l2jmobius.gameserver.entity;
+public class Location extends WorldObject
+{
+	public Location(int x, int y, int z) { this.x = x; this.y = y; this.z = z; }
+}
+//// org/l2jmobius/gameserver/entity/World.java
+package org.l2jmobius.gameserver.entity;
+public class World
+{
+	public static final java.util.Map<Integer, org.l2jmobius.gameserver.entity.actor.Player> PLAYERS = new java.util.LinkedHashMap<>();
+	public static final java.util.List<WorldObject> VISIBLE = new java.util.ArrayList<>();
+	public static org.l2jmobius.gameserver.entity.actor.Player getPlayer(int id) { return PLAYERS.get(id); }
+	public static <T extends WorldObject> java.util.List<T> getVisibleObjectsInRange(WorldObject from, Class<T> type, int range) { return VISIBLE.stream().filter(type::isInstance).map(type::cast).filter(o -> from.calculateDistance2D(o) <= range).toList(); }
+}
+//// org/l2jmobius/gameserver/entity/actor/Npc.java
+package org.l2jmobius.gameserver.entity.actor;
+public class Npc extends Creature
+{
+	public Npc(int id) { this.id = id; }
+	public Npc(int id, int x, int y) { this.id = id; this.x = x; this.y = y; }
+	/** Менеджер петов: билет на пета, как PetManager.exchange. */
+	public void onBypassFeedback(Player player, String command)
+	{
+		final int[] change = command.equals("exchange 1") ? new int[] { 7585, 6650 } : command.equals("exchange 2") ? new int[] { 7583, 6648 } : null;
+		if ((change != null) && (player.bag.remove(change[0]) != null)) { player.bag.merge(change[1], 1L, Long::sum); }
+	}
+	public int getId() { return id; }
+	public String getName() { return "Npc" + id; }
+	public boolean isSpawned() { return true; }
+	public boolean isSweepActive() { return false; }
+	public void doCast(Object skill) { }
+	public void broadcastPacket(Object packet) { }
+	public void broadcastSay(Object type, Object text, Object... more) { }
+	public org.l2jmobius.gameserver.entity.Location getLocation() { return new org.l2jmobius.gameserver.entity.Location(x, y, z); }
+}
+//// org/l2jmobius/gameserver/entity/actor/Player.java
+package org.l2jmobius.gameserver.entity.actor;
+
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+import org.l2jmobius.gameserver.entity.Location;
+import org.l2jmobius.gameserver.entity.actor.enums.creature.Race;
+import org.l2jmobius.gameserver.entity.actor.enums.player.PlayerClass;
+import org.l2jmobius.gameserver.entity.itemcontainer.Inventory;
+import org.l2jmobius.gameserver.mechanics.script.QuestState;
+
+public class Player extends Creature
+{
+	public String name = "Pine";
+	public int level;
+	public PlayerClass job;
+	public long exp, sp;
+	public int weight;
+	public boolean crowded, sitting, combat, stuck, party;
+	/** Оружие в руках: 1 — своё, по грейду; 0 — пусто. */
+	public int worn = 1;
+	/** Дорога, которую ему дали, точками. */
+	public List<Location> route = new java.util.ArrayList<>();
+	public final Map<Integer, Long> bag = new TreeMap<>();
+	public final Map<String, QuestState> quests = new TreeMap<>();
+	public final Map<String, Object> vars = new TreeMap<>();
+	public Player(int level, int classId) { id = 91; this.level = level; job = PlayerClass.getPlayerClass(classId); }
+	public String getName() { return name; }
+	@Override public int getLevel() { return level; }
+	public Race getRace() { return job.getRace(); }
+	public PlayerClass getPlayerClass() { return job; }
+	public int getBaseClass() { return job.getId(); }
+	public boolean isMageClass() { return job.isMage(); }
+	public long getAdena() { return bag.getOrDefault(Inventory.ADENA_ID, 0L); }
+	public Inventory getInventory() { return new Inventory(this); }
+	public QuestState getQuestState(String quest) { return quests.get(quest); }
+	public boolean hasQuestState(String quest) { return quests.containsKey(quest); }
+	public void setQuestState(QuestState state) { quests.put(state.getQuestName(), state); }
+	public void delQuestState(String quest) { quests.remove(quest); }
+	public List<QuestState> getAllActiveQuests() { return quests.values().stream().filter(QuestState::isStarted).toList(); }
+	public void addNotifyQuestOfDeath(QuestState state) { }
+	public void removeNotifyQuestOfDeath(QuestState state) { }
+	public void sendPacket(Object packet) { }
+	public final List<String> told = new java.util.ArrayList<>();
+	public void sendMessage(String text) { told.add(text); }
+	public boolean isInParty() { return party; }
+	public Object getParty() { return null; }
+	public int getPledgeType() { return 0; }
+	public int getApprentice() { return 0; }
+	public int getSponsor() { return 0; }
+	public int getWeightPenalty() { return weight; }
+	public boolean isInventoryUnder90(boolean quest) { return !crowded; }
+	/** Куда бежит: 250 за такт, и бежит, пока не добежал, — даже если команды больше не давали. */
+	public Location goal;
+	public void step()
+	{
+		if (goal == null) { return; }
+		final double d = calculateDistance2D(goal);
+		x = d <= 250 ? goal.x : x + (int) (((goal.x - x) * 250) / d);
+		y = d <= 250 ? goal.y : y + (int) (((goal.y - y) * 250) / d);
+		z = goal.z;
+		if (d <= 250) { goal = null; }
+	}
+	/** Что легло в базу раньше сохранения персонажа. */
+	public final Map<String, Object> saved = new TreeMap<>();
+	public boolean isSitting() { return sitting; }
+	public void standUp() { sitting = false; }
+	public boolean isMoving() { return goal != null; }
+	public void setRunning() { }
+	public boolean isInCombat() { return combat; }
+	public boolean isDead() { return false; }
+	public boolean isSubClassActive() { return false; }
+	public boolean isInStoreMode() { return false; }
+	public boolean isTeleporting() { return false; }
+	public boolean isInOlympiadMode() { return false; }
+	public long getExp() { return exp; }
+	public void teleToLocation(Location to, boolean random) { x = to.x; y = to.y; z = to.z; goal = null; }
+	public Ai getAI() { return new Ai(); }
+	public Vars getVariables() { return new Vars(); }
+	public class Ai { public void setIntentionMoveTo(Location to) { if (!stuck) { x = to.x; y = to.y; z = to.z; } } }
+	public class Vars
+	{
+		public void set(String key, Object value) { vars.put(key, value); }
+		public void remove(String key) { vars.remove(key); }
+		public boolean saveNow() { saved.clear(); saved.putAll(vars); return true; }
+		public String getString(String key, String fallback) { return String.valueOf(vars.getOrDefault(key, fallback)); }
+		public int getInt(String key, int fallback) { return vars.containsKey(key) ? Integer.parseInt(String.valueOf(vars.get(key))) : fallback; }
+	}
+}
+//// org/l2jmobius/gameserver/entity/item/instance/Item.java
+package org.l2jmobius.gameserver.entity.item.instance;
+public record Item(int id, long count, boolean isEquipped, int getEnchantLevel)
+{
+	public boolean isAugmented() { return false; }
+	/** Вещь с одним номером у игрока одна: номер экземпляра — от номера вещи. */
+	public int getObjectId() { return 1000000 + id; }
+	public long getCount() { return count; }
+	public int getId() { return id; }
+}
+//// org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java
+package org.l2jmobius.gameserver.entity.itemcontainer;
+
+import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.entity.item.instance.Item;
+
+public class Inventory
+{
+	public static final int ADENA_ID = 57;
+	public static final int PAPERDOLL_RHAND = 5;
+	private final Player _owner;
+	public Inventory(Player owner) { _owner = owner; }
+	public Item getItemByItemId(int id) { return _owner.bag.containsKey(id) ? new Item(id, _owner.bag.get(id), _owner.worn == id, 0) : null; }
+	public java.util.List<Item> getAllItemsByItemId(int id) { return _owner.bag.containsKey(id) ? java.util.List.of(getItemByItemId(id)) : java.util.List.of(); }
+	public java.util.Collection<Item> getItems() { return _owner.bag.keySet().stream().map(this::getItemByItemId).toList(); }
+	public Item getPaperdollItem(int slot) { return _owner.worn == 0 ? null : new Item(_owner.worn, 1, true, 0); }
+	public int getSize() { return _owner.bag.size(); }
+	public long getInventoryItemCount(int id, int enchant) { return _owner.bag.getOrDefault(id, 0L); }
+}
+//// org/l2jmobius/gameserver/entity/spawns/Spawn.java
+package org.l2jmobius.gameserver.entity.spawns;
+public record Spawn(org.l2jmobius.gameserver.entity.actor.Npc npc)
+{
+	public org.l2jmobius.gameserver.entity.actor.Npc getLastSpawn() { return npc; }
+	public int getX() { return npc.x; }
+	public int getY() { return npc.y; }
+	public int getZ() { return npc.z; }
+}
+//// org/l2jmobius/gameserver/data/SpawnTable.java
+package org.l2jmobius.gameserver.data;
+public class SpawnTable
+{
+	public static final java.util.Map<Integer, org.l2jmobius.gameserver.entity.actor.Npc> NPCS = new java.util.TreeMap<>();
+	public static SpawnTable getInstance() { return new SpawnTable(); }
+	public static final java.util.Map<Integer, java.util.Set<org.l2jmobius.gameserver.entity.spawns.Spawn>> SPAWNS = new java.util.HashMap<>();
+	public java.util.Set<org.l2jmobius.gameserver.entity.spawns.Spawn> getSpawns(int id) { return SPAWNS.getOrDefault(id, java.util.Set.of()); }
+	public org.l2jmobius.gameserver.entity.spawns.Spawn getAnySpawn(int id) { return NPCS.containsKey(id) ? new org.l2jmobius.gameserver.entity.spawns.Spawn(NPCS.get(id)) : null; }
+}
+//// org/l2jmobius/commons/util/Rnd.java
+package org.l2jmobius.commons.util;
+public class Rnd
+{
+	public static int get(int n) { return 0; }
+	public static int get(int a, int b) { return a; }
+}
+//// org/l2jmobius/gameserver/config/PlayerConfig.java
+package org.l2jmobius.gameserver.config;
+public class PlayerConfig { public static int ALT_PARTY_RANGE = 1500; }
+//// org/l2jmobius/gameserver/util/LocationUtil.java
+package org.l2jmobius.gameserver.util;
+public class LocationUtil { public static boolean checkIfInRange(int range, Object a, Object b, boolean z) { return true; } }
+//// org/l2jmobius/gameserver/managers/ScriptManager.java
+package org.l2jmobius.gameserver.managers;
+
+import java.util.Map;
+import java.util.TreeMap;
+
+import org.l2jmobius.gameserver.mechanics.script.Quest;
+
+public class ScriptManager
+{
+	public static final Map<String, Quest> SCRIPTS = new TreeMap<>();
+	public static ScriptManager getInstance() { return new ScriptManager(); }
+	public Map<String, Quest> getQuests() { return SCRIPTS; }
+	public Map<String, Quest> getScripts() { return SCRIPTS; }
+	public Quest getScript(String name) { return SCRIPTS.get(name); }
+	public Quest getQuest(int id) { return SCRIPTS.values().stream().filter(quest -> quest.getId() == id).findFirst().orElse(null); }
+}
+//// ai/others/NewbieGuide/NewbieGuide.java
+package ai.others.NewbieGuide;
+public class NewbieGuide extends org.l2jmobius.gameserver.mechanics.script.Quest { public NewbieGuide() { super(255); } }
+//// quests/Dummy/Q00057_NewbieShots.java
+package quests.Dummy;
+public class Q00057_NewbieShots extends org.l2jmobius.gameserver.mechanics.script.Quest { public Q00057_NewbieShots() { super(57); } }
+//// org/l2jmobius/gameserver/mechanics/skill/holders/SkillHolder.java
+package org.l2jmobius.gameserver.mechanics.skill.holders;
+public class SkillHolder
+{
+	public SkillHolder(int id, int level) { }
+	public Object getSkill() { return null; }
+}
+//// org/l2jmobius/gameserver/network/enums/ChatType.java
+package org.l2jmobius.gameserver.network.enums;
+public enum ChatType { GENERAL, NPC_GENERAL, NPC_SHOUT, WHISPER, SHOUT }
+//// org/l2jmobius/gameserver/network/serverpackets/NpcSay.java
+package org.l2jmobius.gameserver.network.serverpackets;
+public class NpcSay { public NpcSay(Object npc, Object type, Object text) { } }
+//// org/l2jmobius/gameserver/network/serverpackets/SocialAction.java
+package org.l2jmobius.gameserver.network.serverpackets;
+public record SocialAction(int id, int action) { }
+//// org/l2jmobius/gameserver/network/serverpackets/PlaySound.java
+package org.l2jmobius.gameserver.network.serverpackets;
+public class PlaySound { public String getSoundName() { return ""; } public PlaySound(String file) { } public PlaySound(int a, String b, int c, int d, int e, int f, int g) { } }
+//// org/l2jmobius/gameserver/network/serverpackets/ExShowQuestMark.java
+package org.l2jmobius.gameserver.network.serverpackets;
+public record ExShowQuestMark(int id) { }
+//// org/l2jmobius/gameserver/network/serverpackets/QuestList.java
+package org.l2jmobius.gameserver.network.serverpackets;
+public record QuestList(Object player) { }
+//// org/l2jmobius/gameserver/network/serverpackets/TutorialShowQuestionMark.java
+package org.l2jmobius.gameserver.network.serverpackets;
+public record TutorialShowQuestionMark(int id) { }
+//// org/l2jmobius/gameserver/mechanics/script/Quest.java
+package org.l2jmobius.gameserver.mechanics.script;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Map;
+import java.util.Random;
+import java.util.TreeMap;
+import java.util.TreeSet;
+
+import org.l2jmobius.gameserver.entity.actor.Npc;
+import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.entity.item.holders.ItemHolder;
+import org.l2jmobius.gameserver.entity.itemcontainer.Inventory;
+import org.l2jmobius.gameserver.network.NpcStringId;
+
+/** Как в Mobius, но без мира: сумка и опыт — в {@link Player}, таблица character_quests — в {@link #DB}. */
+public class Quest
+{
+	/** Квест → переменная → значение; «<state>» — состояние. */
+	public static final Map<String, Map<String, String>> DB = new TreeMap<>();
+	/** Зерно постоянное: стенд обязан повторяться слово в слово. */
+	public static final Random RND = new Random(1);
+	public static Path pages;
+	public final TreeSet<Integer> starts = new TreeSet<>(), talks = new TreeSet<>(), kills = new TreeSet<>();
+	private final int _id;
+	private int[] _items;
+
+	public Quest(int id) { _id = id; }
+	public int getId() { return _id; }
+	public String getName() { return getClass().getSimpleName(); }
+	public boolean isCustomQuest() { return false; }
+
+	public void addStartNpc(int... ids) { Arrays.stream(ids).forEach(starts::add); }
+	public void addStartNpc(Collection<Integer> ids) { starts.addAll(ids); }
+	public void addTalkId(int... ids) { Arrays.stream(ids).forEach(talks::add); }
+	public void addTalkId(Collection<Integer> ids) { talks.addAll(ids); }
+	public void addKillId(int... ids) { Arrays.stream(ids).forEach(kills::add); }
+	public void addKillId(Collection<Integer> ids) { kills.addAll(ids); }
+	public void addCreatureSeeId(int... ids) { }
+	public void registerQuestItems(int... ids) { _items = ids; }
+	public void registerQuestItems(Collection<Integer> ids) { _items = ids.stream().mapToInt(Integer::intValue).toArray(); }
+	public int[] getRegisteredItemIds() { return _items; }
+	public void removeRegisteredQuestItems(Player player) { if (_items != null) { Arrays.stream(_items).forEach(player.bag::remove); } }
+
+	public String onEvent(String event, Npc npc, Player player) { return null; }
+	public String onTalk(Npc npc, Player player) { return null; }
+	public void onKill(Npc npc, Player killer, boolean summon) { }
+
+	public String getHtm(Player player, String page)
+	{
+		final Path file = pages.resolve(getName()).resolve(page);
+		try { return Files.isRegularFile(file) ? Files.readString(file) : null; }
+		catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+	}
+	public static String getNoQuestMsg(Player player) { return "<html>no quest</html>"; }
+	public static String getAlreadyCompletedMsg(Player player) { return "<html>completed</html>"; }
+
+	public QuestState getQuestState(Player player, boolean create)
+	{
+		final QuestState state = player.getQuestState(getName());
+		return (state != null) || !create ? state : new QuestState(this, player, State.CREATED);
+	}
+
+	// character_quests
+	private static Map<String, String> row(QuestState qs) { return DB.computeIfAbsent(qs.getQuestName(), name -> new TreeMap<>()); }
+	public static void createQuestVarInDb(QuestState qs, String var, String value) { row(qs).put(var, value); }
+	public static void updateQuestVarInDb(QuestState qs, String var, String value) { row(qs).replace(var, value); }
+	public static void deleteQuestVarInDb(QuestState qs, String var) { row(qs).remove(var); }
+	public static void deleteQuestInDb(QuestState qs, boolean repeatable) { if (repeatable) { DB.remove(qs.getQuestName()); } else { row(qs).keySet().removeIf(var -> !var.equals("<state>")); } }
+	public static void createQuestInDb(QuestState qs) { createQuestVarInDb(qs, "<state>", State.getStateName(qs.getState())); }
+	public static void updateQuestInDb(QuestState qs) { updateQuestVarInDb(qs, "<state>", State.getStateName(qs.getState())); }
+
+	// Вещи и награды
+	public static long getQuestItemsCount(Player player, int id) { return player.bag.getOrDefault(id, 0L); }
+	public long getQuestItemsCount(Player player, int... ids) { return Arrays.stream(ids).mapToLong(id -> player.bag.getOrDefault(id, 0L)).sum(); }
+	public static boolean hasQuestItems(Player player, int id) { return player.bag.containsKey(id); }
+	public static boolean hasQuestItems(Player player, int... ids) { return (ids != null) && (ids.length > 0) && Arrays.stream(ids).allMatch(player.bag::containsKey); }
+	public boolean hasAtLeastOneQuestItem(Player player, int... ids) { return Arrays.stream(ids).anyMatch(player.bag::containsKey); }
+	public static boolean hasItem(Player player, ItemHolder item) { return hasItem(player, item, true); }
+	public static boolean hasItem(Player player, ItemHolder item, boolean count) { return getQuestItemsCount(player, item.getId()) >= (count ? item.getCount() : 1); }
+	public static boolean hasAllItems(Player player, boolean count, ItemHolder... items) { return Arrays.stream(items).allMatch(item -> hasItem(player, item, count)); }
+	public static void giveItems(Player player, int id, long count) { if (count > 0) { player.bag.merge(id, count, Long::sum); } }
+	public static void giveItems(Player player, int id, long count, int enchant) { giveItems(player, id, count); }
+	public static void giveItems(Player player, ItemHolder item) { giveItems(player, item.getId(), item.getCount()); }
+	public static void rewardItems(Player player, int id, long count) { giveItems(player, id, count); }
+	public static void rewardItems(Player player, ItemHolder item) { giveItems(player, item); }
+	public static void giveAdena(Player player, long count, boolean rates) { giveItems(player, Inventory.ADENA_ID, count); }
+	public static void addExpAndSp(Player player, long exp, int sp) { player.exp += exp; player.sp += sp; }
+	public static boolean takeItems(Player player, int id, long count)
+	{
+		final long had = getQuestItemsCount(player, id);
+		if (had == 0) { return false; }
+		if ((count < 0) || (count >= had)) { player.bag.remove(id); } else { player.bag.put(id, had - count); }
+		return true;
+	}
+	public static boolean takeItems(Player player, int count, int... ids) { boolean all = true; for (int id : ids) { all &= takeItems(player, id, (long) count); } return all; }
+	public static boolean takeItem(Player player, ItemHolder item) { return takeItems(player, item.getId(), item.getCount()); }
+	public static boolean takeAllItems(Player player, ItemHolder... items) { boolean all = true; for (ItemHolder item : items) { all &= takeItem(player, item); } return all; }
+	public static boolean giveItemRandomly(Player player, int id, long count, long limit, double chance, boolean sound) { return giveItemRandomly(player, null, id, count, count, limit, chance, sound); }
+	public static boolean giveItemRandomly(Player player, Npc npc, int id, long count, long limit, double chance, boolean sound) { return giveItemRandomly(player, npc, id, count, count, limit, chance, sound); }
+	public static boolean giveItemRandomly(Player player, Npc npc, int id, long min, long max, long limit, double chance, boolean sound)
+	{
+		final long had = getQuestItemsCount(player, id);
+		if ((limit > 0) && (had >= limit)) { return true; }
+		if (chance < RND.nextDouble()) { return false; }
+		final long count = min == max ? min : min + RND.nextInt((int) ((max - min) + 1));
+		giveItems(player, id, limit > 0 ? Math.min(count, limit - had) : count);
+		return (limit > 0) && ((had + count) >= limit);
+	}
+	public static int getItemEquipped(Player player, int slot) { return 0; }
+	public static int getRandom(int n) { return n > 0 ? RND.nextInt(n) : 0; }
+	public static int getRandom(int a, int b) { return a + RND.nextInt((b - a) + 1); }
+	public static boolean getRandomBoolean() { return RND.nextBoolean(); }
+
+	// Пати в проверке нет: засчитывается самому.
+	public boolean checkPartyMember(Player player, Npc npc) { return true; }
+	public boolean checkPartyMember(QuestState qs, Npc npc) { return true; }
+	public Player getRandomPartyMember(Player player, int cond) { final QuestState qs = getQuestState(player, false); return (qs != null) && qs.isCond(cond) ? player : null; }
+	public Player getRandomPartyMember(Player player, Npc npc) { return checkPartyMember(player, npc) ? player : null; }
+	public Player getRandomPartyMemberState(Player player, byte state) { final QuestState qs = getQuestState(player, false); return (qs != null) && (qs.getState() == state) ? player : null; }
+	public QuestState getRandomPartyMemberState(Player player, int cond, int chance, Npc npc)
+	{
+		final QuestState qs = getQuestState(player, false);
+		return (qs != null) && (cond == -1 ? qs.isStarted() : qs.isCond(cond)) && checkPartyMember(qs, npc) ? qs : null;
+	}
+
+	public static void playSound(Player player, QuestSound sound) { }
+	public static void playSound(Player player, String sound) { }
+	public static void showOnScreenMsg(Player player, NpcStringId text, int position, int time, String... params) { }
+
+	// Задания гида новичков и одноразовые отметки
+	public void setNRMemo(QuestState qs, int value) { qs.set("NRmemo", String.valueOf(value)); }
+	public void setNRMemoState(QuestState qs, int slot, int value) { qs.set("NRmemoState" + slot, String.valueOf(value)); }
+	public int getNRMemoState(QuestState qs, int slot) { return qs.getInt("NRmemoState" + slot); }
+	public boolean haveNRMemo(QuestState qs, int slot) { return qs.getInt("NRmemo") == slot; }
+	public int getOneTimeQuestFlag(Player player, int id)
+	{
+		final Quest quest = org.l2jmobius.gameserver.managers.ScriptManager.getInstance().getQuest(id);
+		return (quest != null) && quest.getQuestState(player, true).isCompleted() ? 1 : 0;
+	}
+	public void setOneTimeQuestFlag(Player player, int id, int flag)
+	{
+		final Quest quest = org.l2jmobius.gameserver.managers.ScriptManager.getInstance().getQuest(id);
+		if (quest != null) { quest.getQuestState(player, true).setState(flag == 1 ? State.COMPLETED : State.STARTED); }
+	}
+}

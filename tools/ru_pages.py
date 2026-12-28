@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Перевод страниц диалогов по памяти переводов: куски текста — в память, русские страницы — из английских подстановкой кусков.
 
   python -X utf8 tools/ru_pages.py dump  --tree <дерево> --list <партия> [--tm <память>] --out <файл>   куски без перевода, с контекстом и номерами

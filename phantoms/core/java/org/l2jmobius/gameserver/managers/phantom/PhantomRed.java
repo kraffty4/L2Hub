@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -129,7 +131,7 @@ final class PhantomRed
 	/** Лучнику без стрел в город нельзя: берёт другое оружие из сумки по своему грейду, а нет его — бьёт руками. */
 	void arm(Player red)
 	{
-		if (!PhantomHunterOutfit.outOfAmmo(red))
+		if (!PhantomHunterOutfit.outOfAmmo(red) || PhantomGuests.is(red))
 		{
 			return;
 		}

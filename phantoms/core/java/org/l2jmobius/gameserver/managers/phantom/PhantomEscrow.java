@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.sql.Connection;
@@ -170,7 +172,7 @@ final class PhantomEscrow
 	 */
 	static boolean hold(Player payer, long amount, String kind, int subject, String subjectName, long expires, long now)
 	{
-		if (!supported() || (amount <= 0) || !present(payer))
+		if (!supported() || (amount <= 0) || !present(payer) || PhantomGuests.is(payer))
 		{
 			return false;
 		}

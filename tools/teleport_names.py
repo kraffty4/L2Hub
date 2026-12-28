@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Русские названия точек телепорта: таблица, сверка и файл для сервера (docs/RU_PAGES.md, «Список телепортов»).
 
 Список телепортов у хранителя врат (и у всех NPC со списком из data/teleporters) сервер строит в Java

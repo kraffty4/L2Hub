@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.*;
@@ -15,7 +17,7 @@ public final class CombatResources {
  static int needed(Collection<Skill> attacks){return Math.min(8,attacks.stream().mapToInt(Skill::getChargeConsumeCount).max().orElse(0));}
  static boolean charge(Player p,long now){
   if(!Settings.ENABLED||p.isDead()||p.isSitting()||p.isCastingNow()||p.isTeleporting()||p.isInOlympiadMode()||p.isOnEvent()||p.isInDuel()||p.isInStoreMode()||p.isInsideZone(ZoneId.PEACE)||p.isControlBlocked()||p.getCurrentHpPercent()<50)return false;
-  List<Skill> selected=new ArrayList<>();for(int id:p.getAutoUseSettings().getAutoSkills()){Skill s=p.getKnownSkill(id);if(s!=null)selected.add(s);}
+  List<Skill> selected=new ArrayList<>();for(int id:PhantomClassCards.full(p)){Skill s=p.getKnownSkill(id);if(s!=null)selected.add(s);}
   int desired=needed(selected);if(desired<=p.getCharges())return false;
   Skill focus=p.getKnownSkill(8);if(focus==null)focus=p.getKnownSkill(50);
   if(focus==null||p.isSkillDisabled(focus)||p.getCurrentMp()<focus.getMpConsume()+focus.getMpInitialConsume()||!SupportSupplies.hasReagents(p,focus))return false;

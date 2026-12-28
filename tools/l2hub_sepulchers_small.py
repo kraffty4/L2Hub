@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Патч «Четыре гробницы малого мира» для хроники Mobius: patches/<id>/0033-sepulchers-small-world.patch.
 
 Четыре гробницы (Imperial Tomb, квест 620 Four Goblets, с 74-го уровня) у Mobius рассчитаны на сервер, где пати

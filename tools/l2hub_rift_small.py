@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Патч «Разлом малого мира» для хроники Mobius: patches/<id>/0035-rift-small-world.patch.
 
 Разлом измерений (Dimensional Rift) у Mobius пускает пати от RiftMinPartySize (у Interlude — от двоих), но за вход

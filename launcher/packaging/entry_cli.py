@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """l2hub-cli.exe — консольный вход собранного L2Hub: служебные процессы окна и cli.
 
   l2hub-cli ctrlc <pid>   — Ctrl+C в консоль сервера (servers.graceful_stop, l2solo.stop)

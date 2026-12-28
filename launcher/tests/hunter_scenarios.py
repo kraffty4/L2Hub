@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Выбор проверок по ключам PhantomHunters.ini. Запуск из корня описан в docs/HUNTER_SCENARIOS.md."""
 import argparse
 from pathlib import Path

@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Обучение стилю боя (HunterPlayStyle): настоящие PhantomStyle и PhantomStyleModel, отход из PhantomTactics, каст напарника и хил саппорта. Мир, часы и урон подставные.
 
 Главная проверка (split): два напарника одной профессии с разными наставниками в одинаковом бою ведут себя по-разному."""
@@ -41,6 +43,9 @@ def stand():
     tactics = "\n".join(method("Tactics", s) for s in ("private static boolean kite(", "static boolean peel(", "private static boolean away(", "static boolean onLeash(", "static void backOff(", "static boolean ranged("))
     support = "\n".join(method("Support", s) for s in ("private static boolean healNormally(", "static void paceHeal(", "private static boolean gaveUp(", "private static boolean cutOff(", "private static boolean reachable(", "private static boolean worse(", "private static void sayRes(", "static boolean singleHeal(", "private static boolean contains(",
                                                        "private static boolean someoneBelow(", "private static double hpPercent("))
+    support += method("Support", "private static boolean castingOn(")
+    if "boolean healedByOther(" in source("Support"):
+        support += method("Support", "private static boolean healedByOther(")
     world = (WORLD.replace("/* отход */", tactics).replace("/* хил */", support.replace("private static boolean healNormally(", "static boolean healNormally("))
              .replace("/* каст */", method("CompanionManager", "private static boolean castSkill(").replace("private static", "static")))
     return f"package {PACKAGE};\n" + "\n".join(sorted(imports)) + world + style + bodies[1]
@@ -206,10 +211,33 @@ class Check
 		passedOn();
 		solo();
 		rotation();
+		card();
 		retreat();
 		heal();
 		target();
 		model();
+		selfTestActor();
+	}
+
+	/** Актёр самопроверки не открывает урок в группе одних пешек. При подключении игрока передача от товарища работает. */
+	static void selfTestActor()
+	{
+		final Player actor = mage("Actor", false);
+		actor.vars.put(PhantomStyle.VARIABLE, "ORDER|12,13,11|1|9|3.2|0.1|9|2.9|0.1");
+		final Player novice = mage("New", false);
+		PhantomNear.actor = actor;
+		party(actor, novice);
+		rest(actor, novice);
+		assert saved(novice).isEmpty() : saved(novice);
+		PhantomNear.actor = null;
+		final Player live = mage("Player", true);
+		live.hidden = true;
+		party(live, actor, novice);
+		rest(live, actor, novice);
+		assert saved(novice).isEmpty();
+		live.hidden = false;
+		rest(live, actor, novice);
+		assert saved(novice).startsWith("ORDER|12,13,11|0|") : saved(novice);
 	}
 
 	static void off()
@@ -360,6 +388,29 @@ class Check
 		assert counted(pawn) == (before + 1) : saved(pawn);
 	}
 
+	/** Чем можно бить, решает карточка класса; приём — только в каком порядке. */
+	static void card()
+	{
+		final Player leader = mage("Leader", true), pawn = mage("Carded", false);
+		given(pawn, "ORDER|13,12"); party(leader, pawn); second(); pawn.target = new Monster(1000); PhantomClassCards.all = List.of(11, 12, 13);
+		assert PhantomStyle.attacks(pawn, List.of()).isEmpty() : "бережёт ману или ждёт, а жмёт выученное";
+		assert PhantomStyle.attacks(pawn, List.of(11)).equals(List.of(11)) : PhantomStyle.attacks(pawn, List.of(11)); assert PhantomStyle.attacks(pawn, List.of(11, 12)).equals(List.of(12, 11));
+		assert PhantomStyle.attacks(pawn, List.of(11, 12, 13)).equals(List.of(13, 12, 11)) : "ничего не придержала — порядок выученный";
+		// Удар, которого в автобое не было вовсе, ему по-прежнему можно.
+		PhantomClassCards.all = List.of(11, 12); assert PhantomStyle.attacks(pawn, List.of(11)).equals(List.of(13, 11)); assert PhantomStyle.attacks(pawn, List.of()).isEmpty() : "но не когда карточка велит ждать"; PhantomClassCards.all = null;
+		// Контрольный бой, без приёма: прежний порядок, но из того же, что оставила карточка, а не «первый по силе».
+		PhantomStyle.learned(pawn, List.of(pawn.getKnownSkill(11), pawn.getKnownSkill(12), pawn.getKnownSkill(13)));
+		boolean control = false;
+		for (int i = 0; (i < 12) && !control; i++)
+		{
+			fight(pawn, leader); pawn.target = new Monster(1000);
+			if (PhantomStyle.attacks(pawn, pawn.auto).get(0) != 11) continue;
+			control = true; PhantomClassCards.all = List.of(11, 12, 13);
+			assert PhantomStyle.attacks(pawn, List.of(13)).equals(List.of(13)) : PhantomStyle.attacks(pawn, List.of(13)); assert PhantomStyle.attacks(pawn, List.of(13, 12)).equals(List.of(12, 13)); PhantomClassCards.all = null;
+		}
+		assert control;
+	}
+
 	static void given(Player pawn, String trick) { pawn.vars.put(PhantomStyle.VARIABLE, trick + "|1|9|5|0|9|1|0"); }
 
 	/** Маг с двумя учителями: один отбегает при 40 %, другой не отбегает вовсе. Тот же моб, те же раны. */
@@ -433,6 +484,22 @@ class Check
 			assert line.equals(heals.get(heals.size() - 1)) : line;
 		}
 		assert heals.equals(List.of("..++", "++++", ".+++")) : heals;
+		final Player other = new Player("Other", false);
+		party(teacher, usual, tank, other);
+		teacher.target = tank; teacher.casting = 1217; other.hp = 770;
+		for (int hp : List.of(600, 590, 640))
+		{
+			tank.hp = hp;
+			if (hp == 640) teacher.casting = 1085; // На танке баф, лечение свободно.
+			PhantomSupport.healed = null;
+			PhantomSupport.healNormally(new PhantomSupport.State(), usual, usual.party.members, now);
+			assert PhantomSupport.healed == (hp == 600 ? other : tank) : "перекрыли лечение или оставили раненого на " + hp;
+			PhantomRaid.priority = List.of(tank);
+			PhantomSupport.healed = null;
+			PhantomSupport.healNormally(new PhantomSupport.State(), usual, usual.party.members, now);
+			assert PhantomSupport.healed == (hp == 600 ? other : tank) : "хил танка рейда на " + hp;
+			PhantomRaid.priority = List.of();
+		}
 	}
 
 	static void target()
@@ -552,13 +619,13 @@ class Skill
 {
 	final int id; final EffectType effect; Skill(int id, EffectType effect) { this.id = id; this.effect = effect; }
 	int getId() { return id; } String getName() { return "" + id; } boolean isActive() { return true; } boolean isToggle() { return false; } int getItemConsumeCount() { return 0; }
-	int getMpInitialConsume() { return 1; } int getMpConsume() { return 4; } boolean hasEffectType(EffectType... types) { return List.of(types).contains(effect); }
+	int getMpInitialConsume() { return 1; } int getMpConsume() { return 4; } int getCastRange() { return 40; } boolean hasEffectType(EffectType... types) { return List.of(types).contains(effect); }
 	boolean checkCondition(Creature caster, Creature target, boolean item) { return true; }
 }
 class WorldObject { final int oid = Check.ids++; int getObjectId() { return oid; } }
 class Creature extends WorldObject
 {
-	double hp = 1000, max = 1000, mp = 1000; int x; boolean combat, dead, moving; WorldObject target;
+	double hp = 1000, max = 1000, mp = 1000; int x; boolean combat, dead, moving; WorldObject target; boolean isPlayable() { return this instanceof Player; }
 	int getX() { return x; } int getY() { return 0; } int getZ() { return 0; } int getInstanceId() { return 0; } int getMaxHp() { return (int) max; } int getMaxMp() { return 1000; }
 	double getCurrentHp() { return hp; } double getCurrentMp() { return mp; } boolean isDead() { return dead; } boolean isAlikeDead() { return dead; } boolean isInCombat() { return combat; } boolean isMoving() { return moving; }
 	double getRunSpeed() { return 100; } String getName() { return "Mob"; } WorldObject getTarget() { return target; } void setTarget(WorldObject target) { this.target = target; } Player asPlayer() { return null; }
@@ -570,14 +637,16 @@ class Monster extends Creature
 }
 class Player extends Creature
 {
-	final String name; final boolean live; boolean mage; Party party; PhantomTemplate.Role role = PhantomTemplate.Role.DD;
+	final String name; final boolean live; boolean mage, hidden; Party party; PhantomTemplate.Role role = PhantomTemplate.Role.DD;
 	final Map<Integer, Skill> skills = new TreeMap<>(); final List<Integer> auto = new ArrayList<>(), disabled = new ArrayList<>(); final Map<String, String> vars = new HashMap<>();
 	Player(String name, boolean live) { this.name = name; this.live = live; }
 	String getName() { return name; } Player asPlayer() { return this; } boolean isInParty() { return party != null; } Party getParty() { return party; } boolean isInOlympiadMode() { return false; } boolean isMageClass() { return mage; } boolean isFakePlayer() { return !live; }
 	double getRunSpeed() { return 150; } Skill getKnownSkill(int id) { return skills.get(id); } boolean isSkillDisabled(Skill skill) { return disabled.contains(skill.id); } Player getAutoUseSettings() { return this; } List<Integer> getAutoSkills() { return auto; }
-	boolean isCastingNow() { return false; } boolean isSitting() { return false; } void setRunning() {} void abortAttack() {} Player getAI() { return this; } void setIntentionMoveTo(Location at) {} Player getPlayerClass() { return this; } int getId() { return mage ? 1 : 2; } String name() { return "CLASS"; }
+	int casting; boolean isCastingNow() { return casting != 0; } Intention getIntention() { return isCastingNow() ? Intention.CAST : Intention.IDLE; }
+	boolean isSitting() { return false; } void setRunning() {} void abortAttack() {} Player getAI() { return this; } void setIntentionMoveTo(Location at) {} Player getPlayerClass() { return this; } int getId() { return mage ? 1 : 2; } String name() { return "CLASS"; }
 	boolean isReviveRequested() { return false; } Player getVariables() { return this; } String getString(String key, String none) { return vars.getOrDefault(key, none); } void set(String key, String value) { vars.put(key, value); }
 }
+class PhantomClassCards { static boolean may(Player p, Skill s, Creature t) { return true; } static List<Integer> all; static List<Integer> full(Player p) { return all == null ? p.getAutoSkills() : all; } }
 class Party { final List<Player> members; Party(List<Player> members) { this.members = members; } List<Player> getMembers() { return members; } Player getLeader() { return members.get(0); } boolean containsPlayer(Player player) { return members.contains(player); } }
 record Location(int x, int y, int z) {}
 class World
@@ -586,7 +655,13 @@ class World
 	static List<Player> getPlayers() { return players; }
 	static List<Monster> getVisibleObjectsInRange(Creature center, Class<Monster> type, int range) { return mobs.stream().filter(mob -> center.calculateDistance2D(mob) <= range).toList(); }
 }
-class PhantomNear { static PhantomNear getInstance() { return new PhantomNear(); } boolean isLive(Player player) { return player.live; } }
+class PhantomNear
+{
+	static Player actor;
+	static PhantomNear getInstance() { return new PhantomNear(); }
+	boolean isLive(Player player) { return (player == actor) || isVisibleHuman(player); }
+	static boolean isVisibleHuman(Player player) { return player.live && !player.hidden; }
+}
 class PhantomManager { static PhantomManager getInstance() { return new PhantomManager(); } boolean isPhantom(Player player) { return !player.live; } }
 class PhantomTemplate { enum Role { TANK, DD, HEALER, BUFFER } final Role role; PhantomTemplate(Role role) { this.role = role; } Role getRole() { return role; } Object getProfession() { return null; } }
 class PhantomData { static PhantomData getInstance() { return new PhantomData(); } PhantomTemplate getTemplate(String name) { return World.players.stream().filter(one -> one.name.equals(name) && !one.live).map(one -> new PhantomTemplate(one.role)).findFirst().orElse(null); } }
@@ -598,8 +673,10 @@ class PhantomHunterOutfit
 	static Monster meleeAttacker(Player player) { return World.mobs.stream().filter(mob -> !mob.dead && (mob.victim == player) && (player.calculateDistance2D(mob) <= 150)).findFirst().orElse(null); }
 }
 class GeoEngine { boolean canSeeTarget(Creature from, Creature to) { return true; } static GeoEngine getInstance() { return new GeoEngine(); } int getHeight(int x, int y, int z) { return z; } }
+enum Intention { IDLE, ACTIVE, CAST }
 class PhantomCompat
 {
+	static int castingSkillId(Player p) { return p.casting; }
 	static int cast;
 	static boolean useMagic(Player player, Skill skill, boolean force, boolean stay) { cast = skill.id; return true; }
 	static boolean canMoveToTarget(GeoEngine geo, int... way) { return true; } static boolean isAttackSkillTarget(Skill skill) { return skill.effect != EffectType.HEAL; }
@@ -618,7 +695,7 @@ class Companions { static boolean inCastRange(Player player, Skill skill, Creatu
 	/* каст */
 }
 enum AbnormalType { LIFE_FORCE_OTHERS }
-class PhantomRaid { static PhantomRaid getInstance() { return new PhantomRaid(); } List<Player> keepAlive(Player player) { return List.of(); } }
+class PhantomRaid { static List<Player> priority = List.of(); static PhantomRaid getInstance() { return new PhantomRaid(); } List<Player> keepAlive(Player player) { return priority; } }
 class PhantomPartyNoblesse { static boolean protectParty(Player player, boolean urgent, long now) { return false; } }
 class PersonalMana { static Player target(Player healer, List<Player> members) { return null; } }
 class PersonalRoles { static boolean savesMana(Player player) { return false; } }

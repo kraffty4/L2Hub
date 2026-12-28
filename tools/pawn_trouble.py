@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """pawn_trouble.py — разбор проблем пешек из отчётов пользователей (docs/PHANTOMS.md, «Проблемы пешек»).
 
     python -X utf8 tools/pawn_trouble.py <отчёт.zip | свод.json | папка>… [--chronicle ct26_highfive] [--top 30] [--all] [--json файл]

@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Проходимость двух наборов геодаты классами самого сервера, без запуска мира (docs/GEODATA_H5.md, «Критерий включения в рецепт»).
 
     python -X utf8 tools/geo_paths.py <основа> <кандидат> [--home <корень>] [--regions 22_16,…] [--explain] [--threads 1]

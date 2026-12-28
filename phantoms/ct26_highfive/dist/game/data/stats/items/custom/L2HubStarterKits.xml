@@ -9,7 +9,7 @@
 		<set name="weight" val="4" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="SoulShots" />
-		<set name="displayId" val="1835" />
+		<set name="displayId" val="21845" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -31,7 +31,7 @@
 		<set name="weight" val="3" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="SoulShots" />
-		<set name="displayId" val="1463" />
+		<set name="displayId" val="21846" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -53,7 +53,7 @@
 		<set name="weight" val="3" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="SoulShots" />
-		<set name="displayId" val="1464" />
+		<set name="displayId" val="21847" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -74,7 +74,7 @@
 		<set name="weight" val="5" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="BlessedSpiritShot" />
-		<set name="displayId" val="3947" />
+		<set name="displayId" val="21851" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -96,7 +96,7 @@
 		<set name="weight" val="5" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="BlessedSpiritShot" />
-		<set name="displayId" val="3948" />
+		<set name="displayId" val="21852" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -118,7 +118,7 @@
 		<set name="weight" val="3" />
 		<set name="is_stackable" val="true" />
 		<set name="handler" val="BlessedSpiritShot" />
-		<set name="displayId" val="3949" />
+		<set name="displayId" val="21853" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -271,7 +271,7 @@
 		<set name="weight" val="1440" />
 		<set name="soulshots" val="3" />
 		<set name="spiritshots" val="3" />
-		<set name="displayId" val="2499" />
+		<set name="displayId" val="11733" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -301,7 +301,7 @@
 		<set name="weight" val="1380" />
 		<set name="soulshots" val="3" />
 		<set name="spiritshots" val="3" />
-		<set name="displayId" val="135" />
+		<set name="displayId" val="11853" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -360,7 +360,7 @@
 		<set name="weight" val="2090" />
 		<set name="soulshots" val="3" />
 		<set name="spiritshots" val="3" />
-		<set name="displayId" val="70" />
+		<set name="displayId" val="11736" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -390,7 +390,7 @@
 		<set name="weight" val="1380" />
 		<set name="soulshots" val="3" />
 		<set name="spiritshots" val="3" />
-		<set name="displayId" val="5286" />
+		<set name="displayId" val="11843" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -420,7 +420,7 @@
 		<set name="weight" val="2470" />
 		<set name="soulshots" val="3" />
 		<set name="spiritshots" val="3" />
-		<set name="displayId" val="2529" />
+		<set name="displayId" val="11719" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -450,7 +450,7 @@
 		<set name="weight" val="2330" />
 		<set name="soulshots" val="3" />
 		<set name="spiritshots" val="3" />
-		<set name="displayId" val="2572" />
+		<set name="displayId" val="11846" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -513,7 +513,7 @@
 		<set name="weight" val="1720" />
 		<set name="soulshots" val="3" />
 		<set name="spiritshots" val="3" />
-		<set name="displayId" val="159" />
+		<set name="displayId" val="11727" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -544,7 +544,7 @@
 		<set name="weight" val="1640" />
 		<set name="soulshots" val="3" />
 		<set name="spiritshots" val="3" />
-		<set name="displayId" val="2503" />
+		<set name="displayId" val="11856" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -608,7 +608,7 @@
 		<set name="weight" val="2050" />
 		<set name="soulshots" val="3" />
 		<set name="spiritshots" val="3" />
-		<set name="displayId" val="297" />
+		<set name="displayId" val="11725" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -642,7 +642,7 @@
 		<set name="weight" val="1950" />
 		<set name="soulshots" val="3" />
 		<set name="spiritshots" val="3" />
-		<set name="displayId" val="299" />
+		<set name="displayId" val="11858" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -706,7 +706,7 @@
 		<set name="weight" val="1060" />
 		<set name="soulshots" val="3" />
 		<set name="spiritshots" val="3" />
-		<set name="displayId" val="225" />
+		<set name="displayId" val="11726" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -737,7 +737,7 @@
 		<set name="weight" val="1000" />
 		<set name="soulshots" val="3" />
 		<set name="spiritshots" val="3" />
-		<set name="displayId" val="228" />
+		<set name="displayId" val="11863" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -802,7 +802,7 @@
 		<set name="spiritshots" val="3" />
 		<set name="mp_consume" val="2" />
 		<set name="reuse_delay" val="1500" />
-		<set name="displayId" val="280" />
+		<set name="displayId" val="11728" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -835,7 +835,7 @@
 		<set name="spiritshots" val="3" />
 		<set name="mp_consume" val="3" />
 		<set name="reuse_delay" val="1500" />
-		<set name="displayId" val="286" />
+		<set name="displayId" val="11857" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -896,7 +896,7 @@
 		<set name="weight" val="1520" />
 		<set name="soulshots" val="3" />
 		<set name="spiritshots" val="3" />
-		<set name="displayId" val="262" />
+		<set name="displayId" val="11730" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -927,7 +927,7 @@
 		<set name="weight" val="1460" />
 		<set name="soulshots" val="3" />
 		<set name="spiritshots" val="3" />
-		<set name="displayId" val="266" />
+		<set name="displayId" val="11839" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -990,7 +990,7 @@
 		<set name="soulshots" val="3" />
 		<set name="spiritshots" val="3" />
 		<set name="is_magic_weapon" val="true" />
-		<set name="displayId" val="188" />
+		<set name="displayId" val="11737" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -1022,7 +1022,7 @@
 		<set name="soulshots" val="3" />
 		<set name="spiritshots" val="3" />
 		<set name="is_magic_weapon" val="true" />
-		<set name="displayId" val="206" />
+		<set name="displayId" val="11855" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -1053,7 +1053,7 @@
 		<set name="weight" val="2010" />
 		<set name="soulshots" val="3" />
 		<set name="spiritshots" val="3" />
-		<set name="displayId" val="9226" />
+		<set name="displayId" val="11734" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -1087,7 +1087,7 @@
 		<set name="weight" val="1950" />
 		<set name="soulshots" val="3" />
 		<set name="spiritshots" val="3" />
-		<set name="displayId" val="9296" />
+		<set name="displayId" val="11849" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -1121,7 +1121,7 @@
 		<set name="weight" val="1440" />
 		<set name="soulshots" val="3" />
 		<set name="spiritshots" val="3" />
-		<set name="displayId" val="9225" />
+		<set name="displayId" val="11724" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -1158,7 +1158,7 @@
 		<set name="weight" val="1380" />
 		<set name="soulshots" val="3" />
 		<set name="spiritshots" val="3" />
-		<set name="displayId" val="9292" />
+		<set name="displayId" val="11854" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -1196,7 +1196,7 @@
 		<set name="soulshots" val="6" />
 		<set name="spiritshots" val="3" />
 		<set name="reuse_delay" val="400" />
-		<set name="displayId" val="9227" />
+		<set name="displayId" val="11735" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -1231,7 +1231,7 @@
 		<set name="soulshots" val="6" />
 		<set name="spiritshots" val="3" />
 		<set name="reuse_delay" val="400" />
-		<set name="displayId" val="9300" />
+		<set name="displayId" val="11844" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -1286,7 +1286,7 @@
 		<set name="crystal_type" val="D" />
 		<set name="material" val="LEATHER" />
 		<set name="weight" val="1320" />
-		<set name="displayId" val="2493" />
+		<set name="displayId" val="12063" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -1312,7 +1312,7 @@
 		<set name="crystal_type" val="C" />
 		<set name="material" val="LEATHER" />
 		<set name="weight" val="1220" />
-		<set name="displayId" val="2497" />
+		<set name="displayId" val="12143" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -1398,7 +1398,7 @@
 		<set name="crystal_type" val="D" />
 		<set name="material" val="SILVER" />
 		<set name="weight" val="150" />
-		<set name="displayId" val="914" />
+		<set name="displayId" val="12324" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -1419,7 +1419,7 @@
 		<set name="crystal_type" val="D" />
 		<set name="material" val="SILVER" />
 		<set name="weight" val="150" />
-		<set name="displayId" val="851" />
+		<set name="displayId" val="12325" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -1440,7 +1440,7 @@
 		<set name="crystal_type" val="D" />
 		<set name="material" val="GOLD" />
 		<set name="weight" val="150" />
-		<set name="displayId" val="882" />
+		<set name="displayId" val="12323" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -1633,7 +1633,7 @@
 		<set name="crystal_type" val="D" />
 		<set name="material" val="FINE_STEEL" />
 		<set name="weight" val="8320" />
-		<set name="displayId" val="352" />
+		<set name="displayId" val="12059" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -1658,7 +1658,7 @@
 		<set name="crystal_type" val="D" />
 		<set name="material" val="LEATHER" />
 		<set name="weight" val="3820" />
-		<set name="displayId" val="2378" />
+		<set name="displayId" val="12060" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -1682,7 +1682,7 @@
 		<set name="crystal_type" val="D" />
 		<set name="material" val="LEATHER" />
 		<set name="weight" val="630" />
-		<set name="displayId" val="2411" />
+		<set name="displayId" val="12064" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -1703,7 +1703,7 @@
 		<set name="crystal_type" val="D" />
 		<set name="material" val="LEATHER" />
 		<set name="weight" val="630" />
-		<set name="displayId" val="2449" />
+		<set name="displayId" val="12061" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -1724,7 +1724,7 @@
 		<set name="crystal_type" val="D" />
 		<set name="material" val="LEATHER" />
 		<set name="weight" val="1250" />
-		<set name="displayId" val="2425" />
+		<set name="displayId" val="12062" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -1746,7 +1746,7 @@
 		<set name="crystal_type" val="C" />
 		<set name="material" val="FINE_STEEL" />
 		<set name="weight" val="10480" />
-		<set name="displayId" val="356" />
+		<set name="displayId" val="12144" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -1770,7 +1770,7 @@
 		<set name="crystal_type" val="C" />
 		<set name="material" val="LEATHER" />
 		<set name="weight" val="600" />
-		<set name="displayId" val="2414" />
+		<set name="displayId" val="12145" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -1791,7 +1791,7 @@
 		<set name="crystal_type" val="C" />
 		<set name="material" val="LEATHER" />
 		<set name="weight" val="600" />
-		<set name="displayId" val="2462" />
+		<set name="displayId" val="12141" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -1812,7 +1812,7 @@
 		<set name="crystal_type" val="C" />
 		<set name="material" val="LEATHER" />
 		<set name="weight" val="1200" />
-		<set name="displayId" val="2438" />
+		<set name="displayId" val="12142" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -1876,7 +1876,7 @@
 		<set name="crystal_type" val="D" />
 		<set name="material" val="LEATHER" />
 		<set name="weight" val="4520" />
-		<set name="displayId" val="395" />
+		<set name="displayId" val="12054" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -1898,7 +1898,7 @@
 		<set name="crystal_type" val="D" />
 		<set name="material" val="LEATHER" />
 		<set name="weight" val="1550" />
-		<set name="displayId" val="417" />
+		<set name="displayId" val="12052" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -1919,7 +1919,7 @@
 		<set name="crystal_type" val="D" />
 		<set name="material" val="LEATHER" />
 		<set name="weight" val="1260" />
-		<set name="displayId" val="2424" />
+		<set name="displayId" val="12053" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -1940,7 +1940,7 @@
 		<set name="crystal_type" val="D" />
 		<set name="material" val="LEATHER" />
 		<set name="weight" val="630" />
-		<set name="displayId" val="2448" />
+		<set name="displayId" val="12055" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -1962,7 +1962,7 @@
 		<set name="crystal_type" val="C" />
 		<set name="material" val="LEATHER" />
 		<set name="weight" val="5800" />
-		<set name="displayId" val="401" />
+		<set name="displayId" val="12135" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -1983,7 +1983,7 @@
 		<set name="crystal_type" val="C" />
 		<set name="material" val="LEATHER" />
 		<set name="weight" val="1210" />
-		<set name="displayId" val="2437" />
+		<set name="displayId" val="12136" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -2004,7 +2004,7 @@
 		<set name="crystal_type" val="C" />
 		<set name="material" val="LEATHER" />
 		<set name="weight" val="600" />
-		<set name="displayId" val="2461" />
+		<set name="displayId" val="12134" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -2076,7 +2076,7 @@
 		<set name="crystal_type" val="D" />
 		<set name="material" val="MITHRIL" />
 		<set name="weight" val="2010" />
-		<set name="displayId" val="437" />
+		<set name="displayId" val="12057" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -2102,7 +2102,7 @@
 		<set name="crystal_type" val="D" />
 		<set name="material" val="MITHRIL" />
 		<set name="weight" val="980" />
-		<set name="displayId" val="470" />
+		<set name="displayId" val="12058" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />
@@ -2127,7 +2127,7 @@
 		<set name="crystal_type" val="D" />
 		<set name="material" val="LEATHER" />
 		<set name="weight" val="640" />
-		<set name="displayId" val="2450" />
+		<set name="displayId" val="12065" />
 		<set name="price" val="0" />
 		<set name="is_tradable" val="false" />
 		<set name="is_dropable" val="false" />

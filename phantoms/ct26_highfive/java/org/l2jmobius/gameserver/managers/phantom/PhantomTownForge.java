@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.HashSet;
@@ -25,7 +27,7 @@ final class PhantomTownForge
 		{
 			return null;
 		}
-		final int shots = PhantomHunterOutfit.shotId(player);
+		final int shots = PhantomHunterOutfit.ordinaryShot(player);
 		final int ammo = PhantomHunterOutfit.ammoId(player);
 		final int level = PhantomCraft.createItemLevel(player);
 		RecipeList material = null;
@@ -39,7 +41,7 @@ final class PhantomTownForge
 			{
 				continue;
 			}
-			final long limit = id == shots ? PhantomHuntersConfig.HUNTER_SHOT_COUNT : id == ammo ? PhantomHuntersConfig.HUNTER_AMMO_COUNT : 10;
+			final long limit = id == shots ? PhantomHunterOutfit.shotStock(player) : id == ammo ? PhantomHuntersConfig.HUNTER_AMMO_COUNT : 10;
 			if ((PhantomHunterOutfit.count(player, id) >= limit) || !ingredients(player, r))
 			{
 				continue;

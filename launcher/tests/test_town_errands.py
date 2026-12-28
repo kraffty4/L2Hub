@@ -1,17 +1,19 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Городской маршрут High Five. Исполняем Java модуля, подменяем только мир и службы Mobius."""
 import re
 import unittest
 from pathlib import Path
 
 try:
-    from .test_hunter_market_chat import run_java, source
+    from .test_hunter_market_chat import method, run_java, source
 except ImportError:
-    from test_hunter_market_chat import run_java, source
+    from test_hunter_market_chat import method, run_java, source
 
 
 class TownErrandsTest(unittest.TestCase):
     def test_trip(self):
-        program = "import java.util.logging.Logger;\n" + WORLD
+        program = "import java.util.logging.Logger;\n" + WORLD.replace("/* доля */", method("HunterOutfit", "static long shotShare("))
         for name in ("TownRetail", "TownForge", "TownPlan", "TownErrands"):
             src = source(name, "ct26_highfive")
             src = src[src.index("final class Phantom" + name):]
@@ -44,7 +46,34 @@ class Check {
         job=new PhantomTownStop.Shopping(null,new HashMap<>(),"Sword",null,new ArrayList<>());
         trip=new PhantomTownErrands(p,job);
     }
+    static long funds(Player p,int id,PhantomWallet.Budget b){try{final var m=PhantomTownErrands.class.getDeclaredMethod("funds",Player.class,int.class,PhantomWallet.Budget.class);m.setAccessible(true);return (long)m.invoke(null,p,id,b);}catch(ReflectiveOperationException e){throw new AssertionError(e);}}
+    static void bothShots() {
+        begin(false); p.rapier=true;
+        assert trip.next(p)==supply;
+        p.here=supply;
+        assert trip.next(p)==null && p.money==600 && p.bag.get(2)==100 && p.bag.get(3)==100 : "рапира "+p.bag;
+        assert funds(p,2,PhantomWallet.budget(p))==250 && funds(p,3,PhantomWallet.budget(p))==250;
+        begin(false); p.rapier=true; p.money=299;
+        assert trip.next(p)==null && p.money==299 : "и на один вид нет минимальной пачки";
+        begin(false); p.rapier=true; p.money=499;
+        assert trip.next(p)==supply;
+        p.here=supply;
+        assert trip.next(p)==null && p.money==299 && p.bag.get(2)==100 && !p.bag.containsKey(3) : "на оба вида не хватает — всё на соулшоты: "+p.bag;
+        begin(false); p.rapier=true; p.money=600;
+        assert trip.next(p)==supply;
+        p.here=supply;
+        assert trip.next(p)==null && p.money==200 && p.bag.get(2)==100 && p.bag.get(3)==100 : p.bag;
+        begin(false); p.rapier=true; p.bag.put(2,100L);
+        assert trip.next(p)==supply;
+        p.here=supply;
+        assert trip.next(p)==null && p.money==800 && p.bag.get(3)==100 : "закончились только спиритшоты";
+        PhantomHuntersConfig.HUNTER_SHOT_COUNT=500;
+        begin(false); p.rapier=true; p.bag.put(2,500L); p.bag.put(3,498L);
+        assert trip.next(p)==null && p.money==1000;
+        PhantomHuntersConfig.HUNTER_SHOT_COUNT=100;
+    }
     public static void main(String[] args) {
+        bothShots();
         begin(true);
         assert trip.next(p)==shop && p.money==1000 && p.sales==0;
         p.here=shop;
@@ -280,6 +309,19 @@ class Check {
         trip=new PhantomTownErrands(p,job);
         assert trip.next(p)==gm;
         PhantomSupport.extra=false;
+        // За расходником карточки идёт к прилавку, берёт только недостающее.
+        PhantomClassCards.materials=List.of(new PhantomClassCardModel.Pick(8,4));
+        begin(false); p.bag.put(2,900L); p.bag.put(8,1L); p.distance=30;
+        trip=new PhantomTownErrands(p,job);
+        assert trip.next(p)==gm : "расходник из карточки пропал из списка покупок";
+        p.here=gm; trip.next(p);
+        assert p.bag.get(8)==4 && job.receipts().contains("stock 8 x3") : job.receipts();
+        PhantomClassCards.materials=List.of();
+        begin(false); p.bag.put(2,900L);p.distance=30;
+        // Руда на слугу: покупает на те же деньги, по которым за ней пошёл, даже когда копит на профессию.
+        final long money=p.money;p.money=5000;PhantomSummoner.needs=Map.of(3031,270L);
+        assert funds(p,3031,new PhantomWallet.Budget(5000,0,0,0,10000000,0))==PhantomHunterOutfit.crystalBudget(p) && PhantomHunterOutfit.crystalBudget(p)==500;
+        PhantomSummoner.needs=Map.of();p.money=money;
         // Если в прошлый раз не дошёл до кузнеца, посещаем его перед прочими покупками.
         PhantomHuntersConfig.HUNTER_AUGMENT=true;
         p.set("L2HubTownPlan","202,9"); p.here=null;
@@ -356,7 +398,7 @@ class Player extends Creature {
     void updateDatabase(){bagWrites++;}
     String getString(String k,String d){return variables.getOrDefault(k,d);}
     int getRunSpeed(){return 125;}
-    long money=1000; int sales,refunds; boolean gear,fail,full,safe=true;
+    long money=1000; int sales,refunds; boolean rapier,gear,fail,full,safe=true;
     Npc here; boolean protectedSkins;
     Item worn;
     Map<Integer,Long> bag=new HashMap<>(Map.of(1867,6L));
@@ -453,18 +495,24 @@ class PhantomHunterOutfit {
     static long sellJunk(Player p,Object u,Set<Integer> reserved){p.sales++;p.reserved=reserved;p.protectedSkins=reserved.contains(1867);return 0;}
     static long sellCheapGoods(Player p,Object u,Set<Integer> reserved){return 0;}
     static long count(Player p,int id){return p.bag.getOrDefault(id,0L);}
-    static int shotId(Player p){return p.worn==null?2:3;}
+    static int secondShot(Player p){return p.rapier?3:0;} static long price(int id){return 2;}
+/* доля */
+    static int shotId(Player p){return p.worn==null?2:3;}static int shotToBuy(Player p){return shotId(p);}static int ordinaryShot(Player p){return shotId(p);}static int shotStock(Player p){return PhantomHuntersConfig.HUNTER_SHOT_COUNT;}
     static int ammoId(Player p){return 0;}
     static int potionId(Player p){return 9;}
-    static long shotBudget(Player p,long reserve){return p.money-reserve;}
+    static long shotBudget(Player p,long reserve){return p.money-reserve;}static long crystalBudget(Player p){return p.money/10;}
     static void wear(Player p,Item item){p.worn=item;}
-    static int wornGrade(Item item){return item==null?-1:item.grade;}
+    static int wornGrade(Item item){return item==null?-1:item.grade;}static boolean outranks(Player p,Item old,Item wanted){return wornGrade(old)<wanted.getCrystalType().getLevel();}
     static long weaponSupplies(Player p,Item item){return 20;}
     static void syncShots(Player p){}
     static boolean blockedSlot(Player p,int slot){return false;}
     static int[] jewelSlots(BodyPart b){return new int[0];}
 }
-class PhantomSummoner {static Map<Integer,Long> crystalNeeds(Player p){return Map.of();}}
+class PhantomSummoner {static Map<Integer,Long> needs=Map.of();static Map<Integer,Long> crystalNeeds(Player p){return needs;}}
+class PhantomClassCards {
+    static List<PhantomClassCardModel.Pick> materials=List.of();
+    static List<PhantomClassCardModel.Pick> stock(Player p){return materials;}
+}
 class PhantomSupport {static boolean extra; static Map<Integer,Long> supplyNeeds(Player p){return extra?Map.of(8,1L):Map.of();}}
 class PhantomGates {static List<Npc> near=List.of();static List<Npc> keepers(Player p){return near;}}
 class PhantomDeathPenalty {static String lift(Player p) {return null;}}

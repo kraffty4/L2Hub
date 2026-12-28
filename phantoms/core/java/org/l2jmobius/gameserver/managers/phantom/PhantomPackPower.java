@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.List;
@@ -39,7 +41,7 @@ final class PhantomPackPower
 	private static final int WEAK = 5;
 	private static final int USELESS = 10;
 	/** С этого веса нужен тот, кто держит или лечит. */
-	private static final double HEAVY = 3;
+	static final double HEAVY = 3;
 	/** Тяжелее — только полной пачке. */
 	private static final double FULL_ONLY = 8;
 	/** Столько бойцов справятся и без того, кто держит, если мобы не толще {@link #MANY_ENOUGH}. */

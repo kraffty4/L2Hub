@@ -1,5 +1,8 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Шестая волна пешек High Five: шесть недостающих веток (docs/POPULATION.md, «Шестая волна»), их вещи, роли и английские наборы."""
 import collections
+import copy
 import hashlib
 import json
 import os
@@ -38,7 +41,7 @@ BRANCHES = {
 }
 # Записи первых 1100 охотников (дом, внешность, вещи, черты): живые миры созданы по ним. Меняешь их намеренно — обнови сумму (2026-12-23: Elrokian Trap у булавочников заменена настоящей булавой).
 BEFORE = 1100
-BEFORE_SHA = "ea946ea8fe26517353ceb6e93304e185156b367d0e450bfe17d0a65d198068cd"
+BEFORE_SHA = "6a3f49e0730486afcc12fe846d392555113a9b08fde3b04a2ac5e546c3b87280"
 
 
 def table(chronicle):
@@ -51,13 +54,30 @@ def chain(node):
 
 
 HUNTERS = table("ct26_highfive")
+# Оружие под карточки классов с 40-го (раздел 4.251, card_kit): ветка → грейды, где у части пешек оно теперь другое. В сумму прежних эти грейды не входят.
+CARD_GRADES = {"44,45,46,113": ("C", "B", "A", "S", "S84"), "0,7,8,93": ("S84",), "18,22,23,101": ("S84",), "31,35,36,108": ("S84",)}
+
+
+def untouched(hunters):
+    """Записи прежних пешек без грейдов, которые менялись намеренно."""
+    earlier = [copy.deepcopy(p) for p in hunters]
+    for p in earlier:
+        # С 2026-12-27 у Warrior на D двуручный меч, а не дуалы (раздел 4.251).
+        changed = ("D",) if p.get("classes") == "0,1,2,88" else CARD_GRADES.get(p.get("classes"), ())
+        for gear in p.findall("gear"):
+            if gear.get("grade") in changed:
+                p.remove(gear)
+    return b"".join(ET.tostring(p) for p in earlier)
 
 
 class Roster(unittest.TestCase):
     def test_wave_is_the_tail_and_earlier_pawns_did_not_move(self):
         names = [p.get("name") for p in HUNTERS]
         self.assertEqual(names[BEFORE:], [p["name"] for p in WAVE])
-        before = b"".join(ET.tostring(p) for p in HUNTERS[:BEFORE])
+        before = untouched(HUNTERS[:BEFORE])
+        # С 2026-12-27 лучник начинает с лука (раздел 4.251), а не с меча новичка; больше у прежних пешек не изменилось ничего.
+        before, bows = re.subn(rb'(grade="NONE" minLevel="1" rhand=)"13"', rb'\1"2369"', before)
+        self.assertGreater(bows, 100)
         self.assertEqual(hashlib.sha256(re.sub(rb"\s+", b" ", before)).hexdigest(), BEFORE_SHA)
 
     def test_other_chronicles_have_no_wave(self):
@@ -158,9 +178,10 @@ class Packs(unittest.TestCase):
 
 
 class Kits(unittest.TestCase):
-    def test_prophet_wears_light_until_his_heavy_mastery(self):
+    def test_prophet_is_a_mage_until_his_heavy_mastery(self):
         kit = fp.KITS["prophet"]
-        self.assertEqual([fp.kit_at(kit, g)["armor"] for g in ("D", "C", "S84")], ["LIGHT", "HEAVY", "HEAVY"])
+        self.assertEqual([fp.kit_at(kit, g)["armor"] for g in ("D", "C", "S84")], ["MAGIC", "HEAVY", "HEAVY"])
+        self.assertEqual([fp.kit_at(kit, g)["weapon"][2] for g in ("D", "C", "S84")], [True, False, False], "до 40-го он бьёт магией (docs/CLASSES.md)")
         self.assertEqual(fp.kit_at(fp.KITS["tank"], "D"), fp.KITS["tank"])
 
     def test_blanks_without_a_name_are_nobodys_weapon(self):
@@ -186,8 +207,11 @@ class Kits(unittest.TestCase):
         for node in HUNTERS[BEFORE:]:
             name, classes = node.get("name"), chain(node)
             _role, weapon, hand, armor, shield = BRANCHES[classes]
+            staff = classes[2] in (128, 129) and fp.rnd(name, "staff") % 3 == 0
             gears = node.findall("gear")
-            self.assertEqual([g.get("grade") for g in gears], [g for g, _ in fp.GRADE_LEVELS], name)
+            # Орк-мистику кастет получше с 15-го — вторая строка без грейда (раздел 4.251).
+            claws = ["NONE"] * (classes[0] == 49)
+            self.assertEqual([g.get("grade") for g in gears], claws + [g for g, _ in fp.GRADE_LEVELS], name)
             for gear in gears:
                 grade, level = gear.get("grade"), int(gear.get("minLevel"))
                 where = f"{name} {grade}"
@@ -200,14 +224,38 @@ class Kits(unittest.TestCase):
                 if grade == "NONE":
                     continue  # новичок одет как только что созданный персонаж
                 got = data.items[pieces["rhand"]]
-                self.assertEqual((got["weapon_type"], got["bodypart"], got["crystal_type"]), (weapon, hand, grade), where)
-                self.assertNotEqual(got.get("is_magic_weapon"), "true", where)
+                cleric = (classes[2], grade) == (17, "D")  # до второй профессии профет — лекарь с посохом
+                mage = staff and grade in ("A", "S", "S80", "S84")  # чистый маг с 61-го, броня та же лёгкая
+                club = (classes[2], grade) == (52, "D")  # будущий Warcryer до 40-го — с дубиной под Stun Attack
+                if mage and grade == "S80":
+                    self.assertEqual((got["bodypart"], got["crystal_type"]), ("rhand", grade), where)  # посохов на S80 нет: магическое в одной руке
+                else:
+                    self.assertEqual((got["weapon_type"], got["bodypart"], got["crystal_type"]), ("BLUNT", "lrhand", grade) if mage else ("BLUNT" if cleric or club else weapon, "rhand" if club else hand, grade), where)
+                self.assertEqual(got.get("is_magic_weapon") == "true", cleric or mage, where)
                 self.assertGreater(data.stat(pieces["rhand"], "pAtk"), 0, f"{where}: {got['name']}")
                 chest = data.items[pieces["chest"]]
                 self.assertIn(chest["crystal_type"], (grade, "S") if grade == "S80" else (grade,), where)  # Dynasty — кристаллы S
-                self.assertEqual(chest["armor_type"], "LIGHT" if (classes[2], grade) == (17, "D") else armor, where)
+                self.assertEqual(chest["armor_type"], "MAGIC" if cleric else armor, where)
                 self.assertEqual("lhand" in pieces, shield, where)
-                self.assertEqual(int(gear.get("shots")), data.soulshot(grade), where)
+                self.assertEqual(int(gear.get("shots")), data.blessed_spiritshot(grade) if cleric or mage else data.soulshot(grade), where)
+
+    @unittest.skipUnless(DATAPACK.is_dir(), "нет датапака High Five (servers/ не в git)")
+    def test_weapons_for_the_class_cards(self):
+        """Оружие под карточки с 40-го: вид тот, под который удары, у каждого, кому обещано, и только у него."""
+        items = fp.Data(DATAPACK).items
+        kinds = collections.Counter()
+        for node in HUNTERS:
+            name, classes = node.get("name"), chain(node)
+            for gear in node.findall("gear"):
+                grade, got = gear.get("grade"), items[int(gear.get("rhand"))]
+                kind = (got["weapon_type"], got["bodypart"], got.get("is_magic_weapon") == "true")
+                if classes[2] == 46 and grade not in ("NONE", "D"):
+                    hammer = fp.rnd(name, "club") % 2 == 1 and grade != "S80"
+                    self.assertEqual(kind, ("BLUNT" if hammer else "SWORD", "lrhand", False), f"{name} {grade}: {got['name']}")
+                    kinds["hammer" if hammer else "sword"] += 1
+                elif classes[2] in (8, 23, 36) and grade not in ("NONE", "D"):
+                    self.assertEqual(kind, ("DUALDAGGER", "lrhand", False) if grade == "S84" else ("DAGGER", "rhand", False), f"{name} {grade}: {got['name']}")
+        self.assertGreater(kinds["hammer"], 50)
 
     def test_window_counts_living(self):
         """Окно показывает, сколько пешек живёт в мире: запас следующего поколения — не живущие и не напарники."""

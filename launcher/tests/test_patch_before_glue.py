@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Патчи Mobius ложатся раньше врезок модуля (phantoms/<хроника>/glue.patch), поэтому опираться на строки врезок им нельзя.
 
 2026-12-26: патч 0751 для Interlude был снят с уже собранного дерева и содержал условие, которое появляется только из glue.patch. Быстрая

@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Караван между городами (раздел 4.241). Книга — настоящая, с настоящей кассой и кошельком High Five: обрыв перед каждым обращением к базе и после него. Ход каравана — настоящий класс на маленьком мире."""
 import json
 import math

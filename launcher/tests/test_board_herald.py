@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """«Вестник» на вкладке доски Alt+B (docs/BOARD.md, «Газета»): заметки, передовица, номер, разворот, объявления и рисунки. Настоящий код модуля на базе в памяти."""
 from concurrent.futures import ThreadPoolExecutor
 import importlib.util
@@ -25,7 +27,7 @@ ART = ROOT / "phantoms/ct26_highfive/dist/game/data/L2HubBoardArt"
 def pages():
     """Остальные вкладки и мелочи каркаса: сама рамка с меню — настоящая."""
     head = "package org.l2jmobius.gameserver.managers.phantom;\nimport org.l2jmobius.gameserver.entity.actor.Player;\n"
-    out = []
+    out = [f'//// org/l2jmobius/gameserver/managers/phantom/PhantomTeleportLands.java\n{real("TeleportLands")}\n']
     for tab in ("Home", "Favorite", "Lands", "Clan", "Day", "Mail", "Friends"):
         out.append(f"//// org/l2jmobius/gameserver/managers/phantom/PhantomBoard{tab}.java\n{head}class PhantomBoard{tab} implements PhantomBoard.Page {{static final PhantomBoard{tab} INSTANCE=new PhantomBoard{tab}();static boolean probing(){{return false;}}static String castleName(int i,boolean en){{return \"\";}}public String html(Player p,String[] a){{return \"\";}}}}\n")
     ids = {}

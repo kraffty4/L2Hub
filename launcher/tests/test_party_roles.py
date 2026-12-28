@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Роли в пати словами: кого просит крик, кто подходит, чего не слышать. Настоящий PhantomPartyRoles без сервера."""
 import os
 from pathlib import Path
@@ -5,6 +7,8 @@ import re
 import subprocess
 import tempfile
 import unittest
+
+from tests.guest_stub import with_guests
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -34,7 +38,7 @@ def run_java(test, name, source):
         test.skipTest("Нужен JDK 21+ в runtime или JAVA_HOME")
     with tempfile.TemporaryDirectory() as tmp:
         file = Path(tmp) / (name + ".java")
-        file.write_text(source, encoding="utf-8")
+        file.write_text(with_guests(source), encoding="utf-8")
         result = subprocess.run([str(java), "-ea", "-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8", str(file)],
                                 timeout=90, capture_output=True, encoding="utf-8", errors="replace")
         test.assertEqual(result.returncode, 0, result.stdout + result.stderr)

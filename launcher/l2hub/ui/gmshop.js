@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Цены GM-шопа — вкладка в настройках хроники (Api.gm_shop*, l2hub/gmshop.py, docs/GM_SHOP_PRICES.md, раздел «Редактор»).
 // Правки лежат слоем в data/gmshop, переживают «Пересобрать» и сразу пишутся в файлы сервера; гейм читает их при старте.
 // Вкладка есть только у хроник с записью в gm_shops.json.

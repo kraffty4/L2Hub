@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Дела со складом клана у кладовщика (HunterTownWarehouse, §4.189). Настоящие PhantomClanStock и townChores, мир — заглушки."""
 import re
 import unittest
@@ -55,6 +57,7 @@ class Check {
         // С ключом заход без кладовщика к складу не прикасается, вещь остаётся до следующего раза.
         final Map<Integer, Integer> unsold = new HashMap<>(Map.of(1, 1, 777, 2));
         PhantomHunterOutfit.townChores(p, t, unsold, true, false);
+        assert PhantomCardGear.calls == 1 : "после похода к прилавку рыцарь тоже выбирает второе оружие";
         assert unsold.equals(Map.of(1, 1)) : unsold;
         assert p.bag.size() == 2 && clan.items.isEmpty() && PhantomClanHallLogic.gifts == 0 && !PhantomClanStock.closed(p);
         final Player poor = hunter(clan, 5); poor.expertise = 1; clan.items.add(new Item(9, 10, 1));
@@ -215,6 +218,7 @@ class PhantomSevenSigns {
     static PhantomSevenSigns getInstance() {return new PhantomSevenSigns();}
     void townVisit(Player p, PhantomTemplate t, List<String> done) {}
 }
+class PhantomCardGear { static int calls; static void restore(Player p) {} static void buy(Player p, List<String> done) {calls++;} }
 class PhantomClassKits {static List<String> applyDyes(Player p, boolean b, long n) {return List.of();}}
 class PhantomDeathPenalty {static String lift(Player p) {return null;}}
 class PhantomEnchant {

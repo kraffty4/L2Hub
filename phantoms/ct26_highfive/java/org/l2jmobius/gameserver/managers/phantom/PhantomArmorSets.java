@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig;
@@ -25,6 +27,14 @@ final class PhantomArmorSets
 	{
 		final ArmorSet set = chest == null ? null : ArmorSetData.getInstance().getSet(chest.getId());
 		return ((set == null) || set.getSkills().isEmpty()) ? null : set;
+	}
+
+	/** Собран весь комплект с бонусом, и эта вещь — его часть. */
+	static boolean whole(Player player, Item worn)
+	{
+		final ArmorSet set = set(player.getInventory().getPaperdollItem(Inventory.PAPERDOLL_CHEST));
+		final BodyPart part = worn.getTemplate().getBodyPart();
+		return (set != null) && worn.isArmor() && !PhantomHunterOutfit.JEWELS.contains(part) && set.containAll(player) && ((part != BodyPart.L_HAND) || set.containShield(player));
 	}
 
 	private static boolean protectedItem(Player player, Item item, Item next)

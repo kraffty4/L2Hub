@@ -29,7 +29,7 @@
 	<class id="114" attacks="54,284" /> <!-- Grand Khavatari, b1 -->
 	<class id="115" attacks="949,927,260" /> <!-- Dominator, сверено -->
 	<class id="116" attacks="927,260" /> <!-- Doomcryer, сверено -->
-	<class id="117" attacks="42,444,348,1560,190,30,263" /> <!-- Fortune Seeker, b1 -->
+	<class id="117" attacks="947,997,190" /> <!-- Fortune Seeker, сверено -->
 	<class id="118" attacks="190" /> <!-- Maestro, b1 -->
 	<class id="131" attacks="477,497,498" /> <!-- Doombringer, b1 -->
 	<class id="132" attacks="506,504,505" /> <!-- Male Soulhound, сверено -->

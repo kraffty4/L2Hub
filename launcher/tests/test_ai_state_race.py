@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Патч 0659: чужой поток обнуляет цель слежения, пока движение показывают игроку. Код из патча, заглушки Mobius.
 
 Гонка воспроизводится без потоков: заглушка обнуляет поле ИИ из вызова, который стоит между проверкой и вторым чтением.

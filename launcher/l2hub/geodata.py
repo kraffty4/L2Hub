@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Геодата хроник (docs/RELEASE.md, «Ненаш контент»): скачать архив проекта L2J Geodata на закреплённом коммите или
 построить из карт клиента пользователя утилитой l2mapconv (MIT, runtimes.json). Источники — geodata.json. Без геодаты
 сервер работает, но мобы ходят сквозь стены. В релиз геодату не кладём: её берут у источника или строят у себя.

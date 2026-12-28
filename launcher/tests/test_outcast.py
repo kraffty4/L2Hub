@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """История Танатоса, первая часть (docs/PHANTOMS.md, 4.227): новый мир, акты, счёт каждого живого, приговор, слова, реплики."""
 import json
 import re
@@ -148,7 +150,8 @@ DB.clear();PhantomCompat.OUTCAST_STORY=false;assert boot(0)==Act.NONE&&DB.isEmpt
             self.assertNotRegex(ini.read_text(encoding="utf-8", errors="replace"), r"(?i)outcast", ini.name)
         for name in ("server_modes.json", "ui/i18n/keys_en.js", "ui/world.js", "ui/settings.js"):
             self.assertNotRegex((ROOT / "launcher/l2hub" / name).read_text(encoding="utf-8"), r"(?i)outcast", name)
-        for text in re.findall(r"^#+ 4\.227.*$", (ROOT / "docs/PHANTOMS.md").read_text(encoding="utf-8"), re.M):
+        doc = ROOT / "docs/PHANTOMS.md"  # внутренний: в публичной копии его нет
+        for text in re.findall(r"^#+ 4\.227.*$", doc.read_text(encoding="utf-8") if doc.is_file() else "", re.M):
             self.assertIn("Танатос", text)
 
     def test_lines_have_english(self):

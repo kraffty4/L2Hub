@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Патчи по вкладу пользователя: правки Mobius, что не входят в модуль фантомов. Код свой, java-агент вклада не берём.
 
   observer — наблюдатель Олимпиады и обзорных кристаллов: Mobius при входе ставит невидимость и неуязвимость, а при выходе снимает их

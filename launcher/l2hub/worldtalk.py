@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Что слышно на сервере: мозги знают то, что правда случилось в мире (docs/MIND.md, «Слухи мира»).
 
 Источник — файлы, которые пишет сам сервер в game/log: летопись, охотники, мир, рынок. Только чтение.

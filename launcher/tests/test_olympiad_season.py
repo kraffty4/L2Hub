@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Сезон Олимпиады High Five, очереди пешек и мечта о геройстве (docs/PHANTOMS.md, §4.196). Настоящий код модуля, сервер — заглушки."""
 import json
 from pathlib import Path
@@ -182,12 +184,26 @@ class Check {
         // Новые ключи выключены — всё как раньше: общая очередь, не больше предела.
         oly.control(hunters,now);
         assert count(1)==5 && count(2)==0 && count(3)==0 : count(1);
+        // Один записался сразу, лучник ждёт покупки стрел в городе.
+        hunters=all(2); hunters.get(0).empty=true; oly=new PhantomOlympiad();
+        oly.control(hunters,now+=120000);
+        assert hunters.get(0).queue==0 && hunters.get(1).queue==1;
+        hunters.get(0).empty=false;
+        oly.control(hunters,now+=120000);
+        assert count(1)==2;
         // Живая команда ждёт соперников: одна тройка, без второго хилера.
         PhantomHuntersConfig.HUNTER_OLYMPIAD_TEAMS=true; PhantomHuntersConfig.HUNTER_OLYMPIAD_CHANCE=0;
         hunters=all(8); hunters.forEach(p->p.healer=p.id<=4); PhantomCompat.teams=1; oly=new PhantomOlympiad();
         oly.control(hunters,now+=120000);
         assert count(3)==3 : count(3);
         assert World.map.values().stream().filter(p->p.queue==3&&p.healer).count()<=1;
+        // Без болтов тройку не собрать, после покупки идёт вся команда.
+        hunters=all(3); hunters.get(0).empty=true; PhantomCompat.teams=1; oly=new PhantomOlympiad();
+        oly.control(hunters,now+=120000);
+        assert count(3)==0;
+        hunters.get(0).empty=false;
+        oly.control(hunters,now+=120000);
+        assert count(3)==3;
         // Мечтатели без очков стоят в списке первыми, но тройку не срывают: её набирают из годных.
         hunters=all(8); for(int i=0;i<4;i++){hunters.get(i).dream=true;PhantomCompat.spent.add(hunters.get(i).id);} PhantomCompat.teams=1; oly=new PhantomOlympiad();
         oly.control(hunters,now+=120000);
@@ -219,7 +235,7 @@ class Check {
     }
 }
 class Player {
-    final int id,base;int queue;boolean dream,healer;Player rival;
+    final int id,base;int queue;boolean dream,healer,empty;Player rival;
     Player(int i,int b){id=i;base=b;}
     int getObjectId(){return id;}String getName(){return "P"+id;}int getLevel(){return 80;}int getBaseClass(){return base;}boolean isNoble(){return true;}void setNoble(boolean b){}int getOlympiadGameId(){return -1;}Player getClan(){return null;}
     boolean isInOlympiadMode(){return false;}Player getPlayerClass(){return this;}int level(){return 3;}Object getActiveWeaponInstance(){return this;}
@@ -241,6 +257,7 @@ class PhantomHeroDream {
     static boolean dreams(Player p){return p.dream;}static PhantomHeroDream getInstance(){return new PhantomHeroDream();}
     Player rival(Player p){return p.dream?p.rival:null;}int rivalQueue(Player p){final Player r=rival(p);return r==null?0:r.queue;}
 }
+class PhantomHunterOutfit { static boolean outOfAmmo(Player p){return p.empty;} }
 class PhantomHeroClaim { static boolean wantsTown(Player p,PhantomTemplate t,long now){return false;} }
 class PhantomEvents { static PhantomEvents getInstance(){return new PhantomEvents();}boolean isBusy(Player p){return false;} }
 class PhantomRaid { static PhantomRaid getInstance(){return new PhantomRaid();}Object raidOf(Player p){return null;} }

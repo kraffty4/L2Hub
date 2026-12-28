@@ -264,7 +264,6 @@
 	<spot level="15" min="14" max="16" region="ElvenTerritory" name="Elven Starting · Elven Forest" x="12663" y="59901" z="-3432" radius="1500" mobs="24" />
 	<spot level="15" min="14" max="15" region="ElvenTerritory" name="Elven Starting · Elven Forest" x="16090" y="52230" z="-3544" radius="1500" mobs="10" />
 	<spot level="15" min="15" max="15" region="ElvenTerritory" name="Elven Starting · Elven Forest" x="17881" y="57101" z="-3472" radius="1500" mobs="10" />
-	<spot level="15" min="13" max="16" region="Gludio" name="Gludio Monster Spawns · юго-восток" x="42598" y="246958" z="-6464" radius="1068" mobs="9" />
 	<spot level="15" min="15" max="16" region="Kamael" name="Golden Hills · запад" x="-111384" y="46742" z="-1024" radius="1343" mobs="23" />
 	<spot level="15" min="15" max="16" region="Kamael" name="Golden Hills · юго-запад" x="-108515" y="51183" z="-984" radius="1277" mobs="23" />
 	<spot level="15" min="15" max="17" region="MotherTreeVillage" name="Mother Tree Village Starting Zones · Lands of Light: 4th Area" x="14905" y="58360" z="-12856" radius="963" mobs="97" />
@@ -288,6 +287,7 @@
 	<spot level="15" min="15" max="17" region="SylphVillage" name="Sylph Village · Whispering Woods" x="122280" y="53334" z="-4632" radius="1097" mobs="28" />
 	<spot level="15" min="15" max="17" region="SylphVillage" name="Sylph Village · Whispering Woods" x="112034" y="61445" z="-4576" radius="645" mobs="28" />
 	<spot level="15" min="15" max="17" region="SylphVillage" name="Sylph Village · восток" x="126029" y="51928" z="-4576" radius="681" mobs="30" />
+	<spot level="15" min="13" max="16" region="TalkingIsland" name="Elven Ruins" x="42598" y="246958" z="-6464" radius="1068" mobs="9" interior="true" />
 	<spot level="15" min="14" max="15" region="TalkingIsland" name="Talking Island Monsters · северо-запад" x="-114508" y="220188" z="-3160" radius="1500" mobs="18" />
 	<spot level="15" min="15" max="16" region="TalkingIsland" name="Talking Island Monsters · северо-запад" x="-116629" y="224523" z="-3272" radius="1500" mobs="18" />
 	<spot level="16" min="15" max="17" region="Dion" name="Execution Grounds · 1st Training Grounds" x="43916" y="140622" z="-3024" radius="758" mobs="40" />
@@ -308,8 +308,6 @@
 	<spot level="16" min="15" max="18" region="Gludio" name="Gludio Monster Spawns · север" x="-24807" y="149530" z="-3072" radius="1191" mobs="10" />
 	<spot level="16" min="15" max="18" region="Gludio" name="Gludio Monster Spawns · северо-восток" x="-20742" y="149460" z="-3080" radius="1309" mobs="10" />
 	<spot level="16" min="15" max="17" region="Gludio" name="Gludio Monster Spawns · северо-восток" x="-17744" y="147532" z="-3608" radius="1137" mobs="9" />
-	<spot level="16" min="14" max="19" region="Gludio" name="Gludio Monster Spawns · юго-восток" x="44668" y="245842" z="-6472" radius="892" mobs="11" />
-	<spot level="16" min="14" max="16" region="Gludio" name="Gludio Monster Spawns · юго-восток" x="43238" y="245083" z="-6464" radius="875" mobs="8" />
 	<spot level="16" min="15" max="17" region="JinKamaelVillage" name="Mountain Fungus · Golden Hills" x="-107778" y="48685" z="-1408" radius="966" mobs="8" />
 	<spot level="16" min="15" max="17" region="JinKamaelVillage" name="Mountain Werewolf · Golden Hills" x="-108492" y="46710" z="-1392" radius="1185" mobs="38" />
 	<spot level="16" min="15" max="17" region="JinKamaelVillage" name="Mountain Werewolf · Golden Hills" x="-109955" y="47926" z="-1128" radius="1185" mobs="27" />
@@ -326,6 +324,8 @@
 	<spot level="16" min="15" max="16" region="Oren" name="Oren Monster Spawns · Swampland" x="-16555" y="46488" z="-3768" radius="1218" mobs="12" />
 	<spot level="16" min="14" max="17" region="Oren" name="Oren Monster Spawns · юг" x="15996" y="76766" z="-4384" radius="1500" mobs="10" />
 	<spot level="16" min="15" max="17" region="Schuttgart" name="Schuttgart Monster Spawns · запад" x="149343" y="-170141" z="368" radius="1158" mobs="11" />
+	<spot level="16" min="14" max="19" region="TalkingIsland" name="Elven Ruins" x="44668" y="245842" z="-6472" radius="892" mobs="11" interior="true" />
+	<spot level="16" min="14" max="16" region="TalkingIsland" name="Elven Ruins" x="43238" y="245083" z="-6464" radius="875" mobs="8" interior="true" />
 	<spot level="16" min="16" max="17" region="TalkingIsland" name="Talking Island Monsters · запад" x="-117815" y="240271" z="-2744" radius="1500" mobs="30" />
 	<spot level="16" min="15" max="16" region="TalkingIsland" name="Talking Island Monsters · запад" x="-118782" y="231006" z="-2880" radius="1500" mobs="15" />
 	<spot level="17" min="15" max="17" region="AssassinHideout" name="Assassin Hideout · Combat Training Zone" x="83555" y="-84810" z="-3488" radius="1334" mobs="27" />
@@ -347,7 +347,6 @@
 	<spot level="17" min="17" max="19" region="ElvenTerritory" name="Elven Starting · юго-запад" x="4864" y="77212" z="-3616" radius="1500" mobs="18" />
 	<spot level="17" min="15" max="19" region="Gludio" name="Gludio Monster Spawns · север" x="-18369" y="78645" z="-3640" radius="1207" mobs="16" />
 	<spot level="17" min="17" max="20" region="Gludio" name="Gludio Monster Spawns · северо-восток" x="-5178" y="112244" z="-3304" radius="1080" mobs="8" />
-	<spot level="17" min="17" max="18" region="Gludio" name="Gludio Monster Spawns · юго-восток" x="45492" y="243250" z="-6464" radius="1172" mobs="9" />
 	<spot level="17" min="15" max="18" region="JinKamaelVillage" name="Muertos Fighter · Golden Hills" x="-105225" y="47912" z="-1472" radius="1227" mobs="17" />
 	<spot level="17" min="16" max="18" region="Kamael" name="Golden Hills · восток" x="-102835" y="46919" z="-1152" radius="1350" mobs="35" />
 	<spot level="17" min="17" max="18" region="Kamael" name="Golden Hills · север" x="-104749" y="40564" z="-1800" radius="1128" mobs="23" />
@@ -359,6 +358,7 @@
 	<spot level="17" min="16" max="17" region="Oren" name="Oren Monster Spawns · юго-запад" x="-42448" y="62230" z="-3400" radius="1099" mobs="9" />
 	<spot level="17" min="14" max="17" region="Schuttgart" name="Schuttgart Monster Spawns · запад" x="143360" y="-169995" z="-1776" radius="1209" mobs="8" />
 	<spot level="17" min="17" max="19" region="Schuttgart" name="Schuttgart Monster Spawns · северо-запад" x="147506" y="-173564" z="2248" radius="1174" mobs="13" />
+	<spot level="17" min="17" max="18" region="TalkingIsland" name="Elven Ruins" x="45492" y="243250" z="-6464" radius="1172" mobs="9" interior="true" />
 	<spot level="18" min="17" max="19" region="ElvenTerritory" name="Elven Starting · запад" x="2650" y="66981" z="-3712" radius="1500" mobs="38" />
 	<spot level="18" min="17" max="19" region="ElvenTerritory" name="Elven Starting · юго-запад" x="1991" y="72849" z="-3600" radius="1500" mobs="31" />
 	<spot level="18" min="16" max="18" region="Gludio" name="Gludio Monster Spawns · север" x="-4027" y="101194" z="-3440" radius="1184" mobs="10" />
@@ -393,7 +393,7 @@
 	<spot level="19" min="19" max="19" region="Schuttgart" name="Schuttgart Monster Spawns · юго-запад" x="21398" y="-108105" z="-3040" radius="1432" mobs="16" />
 	<spot level="19" min="19" max="21" region="Schuttgart" name="Schuttgart Monster Spawns · юго-запад" x="21228" y="-110891" z="-3296" radius="1103" mobs="8" />
 	<spot level="20" min="18" max="20" region="Gludio" name="Gludio Monster Spawns · северо-восток" x="-5993" y="110904" z="-3112" radius="1121" mobs="15" />
-	<spot level="20" min="19" max="20" region="Gludio" name="Gludio Monster Spawns · юго-восток" x="46770" y="246202" z="-6664" radius="1243" mobs="13" />
+	<spot level="20" min="19" max="20" region="TalkingIsland" name="Elven Ruins" x="46770" y="246202" z="-6664" radius="1243" mobs="13" interior="true" />
 	<spot level="21" min="19" max="21" region="Schuttgart" name="Schuttgart Monster Spawns · восток" x="174148" y="-177043" z="2320" radius="1222" mobs="15" />
 	<spot level="21" min="19" max="21" region="Schuttgart" name="Schuttgart Monster Spawns · восток" x="179214" y="-180326" z="248" radius="1081" mobs="15" />
 	<spot level="21" min="19" max="21" region="Schuttgart" name="Schuttgart Monster Spawns · восток" x="176275" y="-176088" z="2880" radius="1084" mobs="12" />
@@ -632,7 +632,7 @@
 	<spot level="34" min="33" max="35" region="Giran" name="Breka Orc · Dragon Valley" x="78825" y="120887" z="-2256" radius="855" mobs="11" />
 	<spot level="34" min="33" max="35" region="Giran" name="Breka Orc · Dragon Valley" x="77042" y="123260" z="-2768" radius="749" mobs="10" />
 	<spot level="34" min="33" max="35" region="Giran" name="Breka Orc · Dragon Valley" x="84950" y="125796" z="-2608" radius="963" mobs="9" />
-	<spot level="34" min="33" max="35" region="Giran" name="Breka Orc · северо-запад" x="80840" y="123030" z="-2264" radius="1160" mobs="13" />
+	<spot level="34" min="33" max="35" region="Giran" name="Breka Orc · Dragon Valley · северо-запад" x="80840" y="123030" z="-2264" radius="1160" mobs="13" />
 	<spot level="34" min="32" max="34" region="Giran" name="Death Pass · Gorgon Flower Garden" x="100435" y="138522" z="-3456" radius="1500" mobs="62" />
 	<spot level="34" min="30" max="36" region="Gludio" name="Wastland Ant Nest · Shifting Mirage" x="-42599" y="184879" z="-3464" radius="1145" mobs="12" />
 	<spot level="35" min="35" max="35" region="Dion" name="Dion Monster Spawns · север" x="44656" y="108497" z="-2040" radius="1096" mobs="19" />

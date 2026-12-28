@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -93,13 +95,13 @@ final class PhantomForceAttack
 		final List<Skill> skills = new ArrayList<>();
 		final List<Shot> shots = new ArrayList<>();
 		final boolean seen = GeoEngine.getInstance().canSeeTarget(player, enemy);
-		for (Integer id : player.getAutoUseSettings().getAutoSkills())
+		for (Integer id : PhantomClassCards.full(player))
 		{
 			final Skill skill = player.getKnownSkill(id);
 			if (skill != null)
 			{
 				skills.add(skill);
-				shots.add(new Shot(!player.isSkillDisabled(skill) && skill.checkCondition(player, enemy, false), player.getCurrentMp() >= (player.getStat().getMpInitialConsume(skill) + player.getStat().getMpConsume(skill)), //
+				shots.add(new Shot(!player.isSkillDisabled(skill) && PhantomClassCards.may(player, skill, enemy) && skill.checkCondition(player, enemy, false), player.getCurrentMp() >= (player.getStat().getMpInitialConsume(skill) + player.getStat().getMpConsume(skill)), //
 					seen && PhantomCompanionManager.inCastRange(player, skill, enemy), strangers(player, enemy, skill)));
 			}
 		}

@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Русский ввод в клиенте без чужих бинарников: копия system -> system_ru с языком Russia.
 
 Сам код — launcher/l2hub/clientsys.py (лаунчер делает system_ru сам, когда в «Клиент и сеть» выбирают русский);

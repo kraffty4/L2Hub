@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Транзакции у NPC High Five. Настоящий код расчёта, модель JDBC с разрывом в заданной точке."""
 import unittest
 

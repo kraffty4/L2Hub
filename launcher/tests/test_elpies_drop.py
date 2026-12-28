@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Нашествие эльпи: с кролика — столько же, сколько с обычного моба уровня убийцы (автор, 2026-12-26: «очень много дают ништяков и на первых уровнях подняться по баблу очень быстро»).
 Было 57 млн аден за нашествие, если сдать всё NPC. Таблица и код — из самого патча; цены — из датапака L2HUB_TEST_SERVERS или servers."""
 import os

@@ -1,4 +1,6 @@
-﻿# Запускает логин и гейм сборки в фоне и ждёт их порты. Логи — log\java0.log папок login и game.
+﻿# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Запускает логин и гейм сборки в фоне и ждёт их порты. Логи — log\java0.log папок login и game.
 # Вывод не перенаправляется намеренно: так у каждого процесса своя скрытая консоль,
 # и server_stop.ps1 может послать ему Ctrl+C для корректной остановки.
 # Пример: .\server_start.ps1 -Id ct26_highfive

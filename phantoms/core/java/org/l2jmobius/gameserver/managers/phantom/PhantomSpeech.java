@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.HashMap;
@@ -1699,6 +1701,15 @@ public final class PhantomSpeech
 		EN.put("кто искал %s? он у %s", "anyone looking for %s? they're at %s");
 		EN.put("%s видели у %s, за него платят. мы поехали", "%s was seen at %s, there's a bounty. we're off");
 		EN.put("клан %s добавил на голову %s: %s аден", "clan %s added to the bounty on %s: %s adena");
+		EN.put("взял %s, погнали", "took %s, let's go");
+		EN.put("опять бегать по деревне... %s", "running around the village again... %s");
+		EN.put("кто делал %s? там долго?", "anyone done %s? is it long?");
+		EN.put("на %s осталось собрать %s", "%s: %s left to collect");
+		EN.put("%s, осталось %s. туго падает", "%s, %s to go. bad drop rate");
+		EN.put("добью %s, ещё %s, и в город", "finishing %s, %s more, then town");
+		EN.put("всё, %s сдал", "done, turned in %s");
+		EN.put("%s сдал, награда так себе", "turned in %s, meh reward");
+		EN.put("наконец-то закрыл %s", "finally finished %s");
 	}
 
 	private PhantomSpeech()

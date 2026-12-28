@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.lang.ref.WeakReference;
@@ -168,7 +170,7 @@ public final class PhantomStoreSafety
 		{
 			ITEMS.put(item.getObjectId(), new WeakReference<>(item));
 		}
-		if (PhantomManager.getInstance().isPhantom(player))
+		if (PhantomManager.getInstance().isPhantom(player) && !PhantomGuests.is(player))
 		{
 			PhantomManager.getInstance().reloadAfterDeal(player);
 			return;

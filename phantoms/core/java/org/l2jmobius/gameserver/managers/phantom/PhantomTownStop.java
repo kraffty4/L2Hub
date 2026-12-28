@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.lang.ref.WeakReference;
@@ -304,9 +306,15 @@ final class PhantomTownStop
 
 	static boolean safe(Player player)
 	{
+		return safe(player, false);
+	}
+
+	/** Вместе с пачкой разрешён только отдельный заход к менеджеру петов до сбора у гейткипера. */
+	static boolean safe(Player player, boolean withPack)
+	{
 		return !player.isDead() && !player.isTeleporting() && !player.isInCombat() && !player.isAttackingNow()
 			&& !player.isCastingNow() && !player.isInStoreMode() && !player.isInDuel() && !player.isInOlympiadMode()
-			&& !player.isInParty() && !player.isMounted() && (player.getInstanceId() == 0)
+			&& (withPack || !player.isInParty()) && !player.isMounted() && (player.getInstanceId() == 0)
 			&& player.isInsideZone(ZoneId.PEACE) && PhantomCompat.isInTown(player);
 	}
 

@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Смена персонажа и память охотника. Исполняем инициализацию после spawn и регистрацию смертей."""
 import unittest
 
@@ -35,6 +37,7 @@ class Check {
     static class Retreat {void reset(){}}
     static class Hunter {
         int level=78,enemyId=5,eventNpcId=6,walkFails=3,walkRouteIndex=3,walkReplans=1,recruiterId=7;
+        /** Обход к мобу: прошлый вход в мир и его забывает. */ static class Around {boolean kept=true;void forget(Player p){kept=false;}} final Around around=new Around();
         long walkRetryAt=5,redWaitUntil=5,deadSince=5,walkBackUntil=5,gatekeeperUntil=5,shopUntil=5,eventStandUntil=5,leapSince=5;
         boolean entryProtected,needBuff,storeOpen=true,leftTown=true,storeTrip=true,leapPays=true,walkTown=true;
         Object guestSpot=1,redFrom=1,redFly=1,redPlan=1,spot=1,gatekeeperSpot=1,gatekeeperAt=1,detour=1,walkRoute=1,shop=1,shopping=1,townTask=1,packSpot=1,earnSpot=1;
@@ -63,7 +66,7 @@ class Check {
             assert h.road==null && h.detour==null && (pending==null||pending.isCancelled()):"old road";
             assert h.redRoad.isEmpty() && leg.isCancelled() && h.redPlan==null && h.walkRetryAt==0;
             assert h.guestSpot==null && h.packSpot==null && h.earnSpot==null && h.recruiterId==0;
-            assert h.walkBackUntil==0 && h.walkRoute==null && !h.leftTown && !h.leapPays:"old walk";
+            assert !h.around.kept && h.walkBackUntil==0 && h.walkRoute==null && !h.leftTown && !h.leapPays:"old walk";
             assert h.shop==null && h.shopping==null && h.townTask==null && h.eventNpcId==0:"old shop";
             assert h.townStop==reservation:"townStop.finish must release the reservation";
             assert !ROUTES.containsKey(7) && ROUTES.containsKey(8);

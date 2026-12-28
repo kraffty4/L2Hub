@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayDeque;
@@ -16,7 +18,6 @@ import java.util.regex.Pattern;
 import org.l2jmobius.commons.util.Rnd;
 import org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig;
 import org.l2jmobius.gameserver.data.xml.ExperienceData;
-import org.l2jmobius.gameserver.data.xml.MapRegionData;
 import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.item.instance.Item;
 import org.l2jmobius.gameserver.managers.FakePlayerBrain;
@@ -442,7 +443,7 @@ final class PhantomHunterStrategy
 		sb.append("\"deathsHour\":").append(facts.deathsHour).append(',');
 		sb.append("\"townMinutes\":").append(facts.townMinutes).append(',');
 		sb.append("\"storeMinutes\":").append(facts.storeMinutes).append(',');
-		FakePlayerBrain.field(sb, "town", MapRegionData.getInstance().getClosestTownName(player)).append(',');
+		FakePlayerBrain.field(sb, "town", PhantomReturnTown.name(player)).append(',');
 		if (facts.buyEmpty)
 		{
 			sb.append("\"buy_empty\":true,");

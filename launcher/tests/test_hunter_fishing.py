@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Вечер рыбака (HunterFishing): настоящий код модуля, мир, предметы, рыбалка Mobius и касса — заглушки."""
 import json
 from pathlib import Path
@@ -89,10 +91,18 @@ class Location { final int x,y,z; Location(int a,int b,int c){x=a;y=b;z=c;} int 
 class GeoEngine {
     static final GeoEngine I=new GeoEngine(); static GeoEngine getInstance(){return I;}
     boolean hasGeo(int x,int y){return true;}
+    boolean canMoveToTarget(int x,int y,int z,int tx,int ty,int tz,int i){return ty!=40;}
     int getHeight(int x,int y,int z){return x>=1500?400:x>=500?-200:0;}
     boolean canSeeTarget(int x,int y,int z,int tx,int ty,int tz,int i){return y>-300;}
 }
-class PhantomPath { static int calls; static List<Location> find(int x,int y,int z,int tx,int ty,int tz,int reach,int inst){calls++; return ty>1000?null:List.of(new Location((x+tx)/2,(y+ty)/2,0));} }
+class PhantomPath {
+    static int calls;
+    record Result(List<Location> points) {}
+    static Result near(int x,int y,int z,int tx,int ty,int tz,int reach,int i,int nodes,int step,int floor){
+        assert reach>=100 && reach<=126 && floor>0 && nodes<=30000;
+        return new Result(ty==0?List.of(new Location(tx+reach,ty,tz)):null);
+    }
+    static List<Location> find(int x,int y,int z,int tx,int ty,int tz,int reach,int inst){calls++; return ty>1000?null:List.of(new Location((x+tx)/2,(y+ty)/2,0));} }
 class Check {
     public static void main(String[] a){
         final var water=new PhantomFishingShore.Water(){
@@ -105,6 +115,7 @@ class Check {
             // Стоит на суше, до воды достаёт, смотрит на неё, воду видно, дорога доходит до самого места.
             assert s.at().x<500 && s.at().x>=250:s.at().x;
             assert s.at().y>-300 && s.at().y<=1000;
+            assert s.at().y!=40:"цель в радиусе поиска, но последний шаг закрыт";
             assert s.turn()<=3||s.turn()>=13:s.turn();
             final Location last=s.way().get(s.way().size()-1); assert last.x==s.at().x && last.y==s.at().y;
             for(var o:shores)assert o==s||Math.hypot(o.at().x-s.at().x,o.at().y-s.at().y)>=140;
@@ -115,6 +126,15 @@ class Check {
         assert PhantomFishingShore.turn(water,400,0,0)==0 && PhantomFishingShore.turn(water,100,0,0)==-1;
         assert PhantomFishingShore.turn(water,400,-500,0)==-1:"за стеной воды не видно";
         assert PhantomFishingShore.headingOf(4)==16384;
+        // До первого поворота от прилавка можно пройти только с одной стороны.
+        final var bank=new Location(400,0,0);
+        final var blocked=new PhantomFishingShore.Shore(bank,0,List.of(new Location(150,40,0),bank),700);
+        assert PhantomFishingShore.outward(20,0,0,blocked,true).getFirst().x==210:"не пересчитан подход от кассы";
+        assert PhantomFishingShore.outward(0,0,0,shores.get(0),true)==shores.get(0).way():"пропал готовый путь";
+        final var close=PhantomFishingShore.home(1000,0,0,new Location(0,0,0),126);
+        assert close.size()==1 && close.getFirst().x==126:"клетка самого рыбака не нужна";
+        assert PhantomFishingShore.home(1000,0,0,new Location(0,20,0),126).getLast().y==20:"обычный поиск про запас";
+        assert PhantomFishingShore.home(1000,0,0,new Location(0,1500,0),126)==null;
     }
 }
 """
@@ -180,6 +200,14 @@ class Check {
         check(trip().split(";")[7].equals(""+spent),"counts what it spent "+trip()+" "+spent);
         check(pine.count(6529+PhantomFishingModel.rod(-1,2,new long[]{2000,6000,40000,200000,0,0},rich/4))==1,"rod");
         check(pine.getSkillLevel(1312)==1&&pine.getSkillLevel(1313)>=1&&pine.getSkillLevel(1313)<=27,"skills");
+        // Длинный заплыв в Руне. Остаток до одного поворота каждые две секунды по журналу сервера.
+        pine.moving=true;
+        for(int left:new int[]{1440,1335,1234,1128,1015,907,792,740,640,529,422,321,212,92}){
+            pine.x=1500-left;
+            check(tick()==PhantomFishing.Drive.LEADS && trip().startsWith("SHORE"),"плывёт к берегу, осталось "+left);
+        }
+        pine.moving=false;
+        tick();check(pine.x==1500,"срезал обход на пути к воде: "+pine.x);
         until("FISH");
         check(Math.hypot(pine.x-1000,pine.y)<30,"at the water "+pine.x);
         // Оружие в сохранении раньше, чем удочка в руках.
@@ -227,6 +255,40 @@ class Check {
         check(pine.hand(0)==pine.sword&&trip().isEmpty()&&!PhantomFishing.busy(pine),"home");PhantomFishingShore.blind=false;
         check(PhantomFishing.keeps(pine,pine.bag.items.stream().filter(PhantomFishing::isRod).findFirst().get()),"keeps the rod");
         check(!PhantomFishing.start(pine,fisher,clock),"once a day");
+
+        // В сохранении нет старого маршрута. Сам NPC недоступен, но можно подойти к нему со стороны дороги.
+        pine.x=1000;pine.y=0;pine.bag.add(new Item(6411,19));
+        final long previous=pine.adena.count;
+        pine.vars.put("L2HubFishing","FISH;31569;0;0;"+(clock-900000)+";"+(clock-1000)+";19;0;0");
+        PhantomFishingShore.blind=true;PhantomFishingShore.detour=true;
+        PhantomFishing.restored(pine,clock);
+        check(trip().startsWith("SELL;"),trip());
+        check(tick()==PhantomFishing.Drive.LEADS && pine.x==1600 && pine.count(6411)==19,"пропустил первый поворот после перезапуска");
+        final Monster guard=new Monster(18323,pine.x+40,pine.y);guard.target=pine;World.objects.add(guard);
+        check(tick()==PhantomFishing.Drive.LEADS && PhantomCompanionManager.enemy==guard && trip().startsWith("SELL;"),"напали по дороге");
+        guard.dead=true;World.objects.remove(guard);
+        pine.x=200; // После погони последняя точка ближе, но за оградой.
+        check(tick()==PhantomFishing.Drive.LEADS && pine.x==900 && pine.adena.count==previous,"пропустил поворот после драки");
+        check(tick()==PhantomFishing.Drive.LEADS && pine.x==110,"не дошёл к прилавку");
+        check(tick()==PhantomFishing.Drive.DONE && pine.count(6411)==0 && trip().isEmpty(),"продажа после перезапуска");
+        check(tick()==PhantomFishing.Drive.NONE && pine.adena.count==previous+19*50,"неверная выплата");
+        PhantomFishingShore.detour=false;
+        pine.x=1000;pine.bag.add(new Item(6411,3));
+        pine.vars.put("L2HubFishing","SELL;31569;0;0;"+clock+";0;3;0;0");
+        PhantomFishing.restored(pine,clock);
+        check(tick()==PhantomFishing.Drive.DONE && pine.x==1000 && pine.count(6411)==3 && pine.adena.count==previous+19*50,"нет пути, улов должен остаться в сумке");
+        PhantomFishingShore.blind=false;
+
+        // ИИ считает, что идёт, но по одним и тем же местам. На 26-й секунде после лучшей отметки сдаётся.
+        pine.vars.put("L2HubFishing","SELL;31569;0;0;"+clock+";0;3;0;0");
+        PhantomFishing.restored(pine,clock);
+        pine.moving=true;
+        for(int i=0;i<14;i++){
+            pine.x=i%2==0?1000:940;
+            check(tick()==PhantomFishing.Drive.LEADS,"ранний отказ у поворота "+i);
+        }
+        check(tick()==PhantomFishing.Drive.DONE && pine.count(6411)==3 && pine.adena.count==previous+19*50,"ходит по кругу у прилавка");
+        pine.moving=false;
 
         // Позвали в пати, напал игрок, ключ выключили — удочка не остаётся в руках.
         for(int how=0;how<2;how++){
@@ -296,10 +358,10 @@ class Inventory { static final int PAPERDOLL_RHAND=0,PAPERDOLL_LHAND=1,ADENA_ID=
 class Vars { final Player p; Vars(Player x){p=x;} long getLong(String k,long d){return p.vars.containsKey(k)?(Long)p.vars.get(k):d;} String getString(String k,String d){return p.vars.getOrDefault(k,d).toString();} void set(String k,Object v){p.vars.put(k,v);} void remove(String k){p.vars.remove(k);} }
 class AI { final Player p; AI(Player x){p=x;} void setIntentionMoveTo(WorldObject o){p.x=o.x;p.y=o.y;} }
 class Player extends WorldObject { int getOlympiadGameId(){return -1;} final int id; final String name; final Map<String,Object> vars=new HashMap<>(); final Inventory bag=new Inventory(); final Item adena=new Item(57,0); Item sword,shield; final Map<Integer,Skill> skills=new HashMap<>(); final List<Integer> used=new ArrayList<>();
-    boolean party,fishing,live,sitting; Fishing fishCombat;
+    boolean party,fishing,live,sitting,moving; Fishing fishCombat;
     Player(int i,String n){id=i;name=n;bag.adena=adena;} int getObjectId(){return id;} String getName(){return name;} int getLevel(){return 60;} Vars getVariables(){return new Vars(this);} Inventory getInventory(){return bag;} Item hand(int s){return bag.doll[s];} long count(int t){return bag.getInventoryItemCount(t,-1);}
     boolean isInParty(){return party;} boolean isDead(){return false;} boolean isInCombat(){return false;} boolean isInStoreMode(){return false;} boolean isMounted(){return false;} int getInstanceId(){return 0;} boolean isCursedWeaponEquipped(){return false;} boolean isSitting(){return sitting;} void standUp(){}
-    int getSkillLevel(int s){return skills.containsKey(s)?skills.get(s).level:0;} void addSkill(Skill s,boolean b){skills.put(s.id,s);} Map<Integer,Skill> getSkills(){return skills;} boolean isFishing(){return fishing;} Fishing getFishCombat(){return fishCombat;} void endFishing(boolean w){fishing=false;fishCombat=null;} boolean isMoving(){return false;} void setRunning(){} AI getAI(){return new AI(this);} void stopMove(Object o){} void setTarget(Object o){}
+    int getSkillLevel(int s){return skills.containsKey(s)?skills.get(s).level:0;} void addSkill(Skill s,boolean b){skills.put(s.id,s);} Map<Integer,Skill> getSkills(){return skills;} boolean isFishing(){return fishing;} Fishing getFishCombat(){return fishCombat;} void endFishing(boolean w){fishing=false;fishCombat=null;} boolean isMoving(){return moving;} void setRunning(){} AI getAI(){return new AI(this);} void stopMove(Object o){} void setTarget(Object o){}
     void teleToLocation(WorldObject l,boolean b){x=l.x;y=l.y;} void setHeading(int h){} void broadcastPacket(Object o){} void broadcastUserInfo(){} boolean isCastingNow(){return false;} Item getActiveWeaponInstance(){return bag.doll[0];} }
 class Skill { final int id,level; Skill(int i,int l){id=i;level=l;} }
 class SkillData { static SkillData getInstance(){return new SkillData();} Skill getSkill(int i,int l){return new Skill(i,l);} }
@@ -315,8 +377,13 @@ class PhantomHobbies {
  static PhantomFishing.Drive drive(Player p,boolean free,long now){throw new AssertionError();}
  static boolean keeps(Item i){return false;} static String state(Player p){return null;} static boolean activity(StringBuilder b,Player p){return false;}
 }
-class PhantomFishingShore { static boolean blind; static List<Location> back(List<Location> w,Location k){final List<Location> l=new ArrayList<>(w.reversed());l.add(k);return l;} static final int NO_WATER=Integer.MIN_VALUE; interface Water{int surface(int x,int y);boolean wet(int x,int y,int z);} record Shore(Location at,int turn,List<Location> way,int length){}
-    static List<Shore> scan(Water w,int x,int y,int z){final Location at=new Location(1000,0,0);return List.of(new Shore(at,0,List.of(new Location(500,0,0),at),1000));} static List<Location> way(int x,int y,int z,Location to){return blind?null:List.of(to);} static int turn(Water w,int x,int y,int z){return w.surface(x+220,y)==NO_WATER?-1:0;} static int headingOf(int t){return 0;} }
+class PhantomFishingShore { static boolean blind,detour;
+    static List<Location> outward(int x,int y,int z,Shore s,boolean atShop){return atShop?s.way():way(x,y,z,s.at());}
+    static List<Location> home(int x,int y,int z,Location k,int reach){
+        return detour?List.of(new Location(1600,0,0),new Location(900,0,0),new Location(110,0,0)):way(x,y,z,k);
+    }
+    static List<Location> back(List<Location> w,Location k){final List<Location> l=new ArrayList<>(w.reversed());l.add(k);return l;} static final int NO_WATER=Integer.MIN_VALUE; interface Water{int surface(int x,int y);boolean wet(int x,int y,int z);} record Shore(Location at,int turn,List<Location> way,int length){}
+    static List<Shore> scan(Water w,int x,int y,int z){final Location at=new Location(1000,0,0);return List.of(new Shore(at,0,List.of(new Location(1500,0,0),new Location(850,0,0),at),2300));} static List<Location> way(int x,int y,int z,Location to){return blind?null:List.of(to);} static int turn(Water w,int x,int y,int z){return w.surface(x+220,y)==NO_WATER?-1:0;} static int headingOf(int t){return 0;} }
 class StopMove { StopMove(Object o){} }
 interface IItemHandler { boolean onItemUse(Player p,Item i,boolean f); } class ItemHandler { static ItemHandler getInstance(){return new ItemHandler();} IItemHandler getHandler(Object o){return null;} }
 class AutoPlayTaskManager { static AutoPlayTaskManager getInstance(){return new AutoPlayTaskManager();} void stopAutoPlay(Player p){} } class AutoUseTaskManager { static AutoUseTaskManager getInstance(){return new AutoUseTaskManager();} void startAutoUseTask(Player p){} void stopAutoUseTask(Player p){} }

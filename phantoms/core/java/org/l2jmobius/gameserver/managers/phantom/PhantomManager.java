@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.security.SecureRandom;
@@ -143,7 +145,7 @@ public class PhantomManager
 	 */
 	public boolean isPhantom(Player player)
 	{
-		return (player != null) && _phantoms.containsKey(player.getObjectId());
+		return (player != null) && (_phantoms.containsKey(player.getObjectId()) || PhantomGuests.is(player));
 	}
 
 	/**
@@ -186,6 +188,11 @@ public class PhantomManager
 	 */
 	public Player getPhantom(PhantomTemplate template)
 	{
+		final Player guest = PhantomGuests.player(template);
+		if (guest != null)
+		{
+			return guest;
+		}
 		if (PhantomHuntersConfig.HUNTER_TICK_BUDGET && template.isHunter())
 		{
 			// World.getPlayer(String) перебирает имена, а для ещё не созданной пешки идёт в базу.
@@ -286,6 +293,10 @@ public class PhantomManager
 	 */
 	public synchronized boolean despawn(PhantomTemplate template)
 	{
+		if (PhantomGuests.named(template.getName()))
+		{
+			return false;
+		}
 		setActive(template.getName(), false);
 		final Player phantom = getPhantom(template);
 		if (phantom == null)
@@ -523,6 +534,11 @@ public class PhantomManager
 	 */
 	public synchronized boolean despawnHunter(PhantomTemplate template)
 	{
+		// Герой живого хозяина (раздел 4.250): из мира его выводит только хозяин.
+		if (PhantomGuests.named(template.getName()))
+		{
+			return false;
+		}
 		final Player phantom = getPhantom(template);
 		if (phantom == null)
 		{
@@ -546,6 +562,10 @@ public class PhantomManager
 	 */
 	public synchronized boolean resetHunter(PhantomTemplate template)
 	{
+		if (PhantomGuests.named(template.getName()))
+		{
+			return false;
+		}
 		despawnHunter(template);
 		final int charId = findCharId(template.getName());
 		if (charId <= 0)

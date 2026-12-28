@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Совмещение кнопочного меню Alt+B при переносе локальных ресурсов Epilogue.
 
 0146 заменил ссылку gatekeeper/main.html единым _bbshubspots: города и споты.

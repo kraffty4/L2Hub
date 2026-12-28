@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.io.File;
@@ -410,7 +412,8 @@ final class PhantomPartyBuffs
 			}
 		}
 
-		final Step step = PhantomBuffPlan.next(known, self, members, scene);
+		final int songs = PhantomClassCards.songs(phantom, asked, boss || (fight && (low > 0)), scene.mp());
+		final Step step = PhantomBuffPlan.next(known, self, members, scene, songs);
 		if (step.what() == Do.WAIT)
 		{
 			if ((mood.waitSince == 0) || ((now - mood.waitedAt) > SETTLE))

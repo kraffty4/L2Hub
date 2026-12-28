@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Поиск клиентов Lineage II по дискам (docs/RELEASE.md, главный принцип: пользователь только достаёт клиент, остальное
 делает лаунчер). Клиент — папка, в которой есть система: подпапка с L2.exe или L2.bin (system, system_ru, La2system…).
 Обходятся только локальные диски, на несколько уровней вглубь, без системных и облачных папок; на всё — предел времени.

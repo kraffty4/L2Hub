@@ -1,18 +1,30 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import org.l2jmobius.gameserver.ai.Intention;
 import org.l2jmobius.gameserver.entity.Location;
 import org.l2jmobius.gameserver.entity.World;
 import org.l2jmobius.gameserver.entity.WorldObject;
 import org.l2jmobius.gameserver.entity.actor.Player;
+import org.l2jmobius.gameserver.entity.actor.holders.player.AutoPlaySettingsHolder;
+import org.l2jmobius.gameserver.entity.actor.holders.player.AutoUseSettingsHolder;
 import org.l2jmobius.gameserver.entity.actor.instance.Monster;
 import org.l2jmobius.gameserver.entity.zone.ZoneId;
 import org.l2jmobius.gameserver.geoengine.GeoEngine;
 import org.l2jmobius.gameserver.managers.phantom.PhantomAlts.Session;
 import org.l2jmobius.gameserver.managers.phantom.PhantomAltsModel.Right;
+import org.l2jmobius.gameserver.mechanics.effects.EffectType;
+import org.l2jmobius.gameserver.mechanics.skill.AbnormalType;
+import org.l2jmobius.gameserver.mechanics.skill.BuffInfo;
+import org.l2jmobius.gameserver.mechanics.skill.Skill;
+import org.l2jmobius.gameserver.mechanics.skill.enums.SkillFinishType;
+import org.l2jmobius.gameserver.network.serverpackets.ExAutoSoulShot;
 
 /**
  * L2Hub: поведение настоящего героя под ИИ (docs/PHANTOMS.md, раздел 4.198). Своего боя нет: бьёт как напарник ({@link PhantomCompanionManager#fight}), лечит и бафает как саппорт
@@ -33,6 +45,8 @@ final class PhantomAltsDriver
 	/** Один дальше этого от своей стоянки не уходит. */
 	private static final int ROAM = 1200;
 	private static final long DEATH_WAIT = 120000;
+	/** Пешкой он не стал (мир пешек выключен) — попробовать снова через столько. */
+	private static final long PAWN_RETRY = 60000;
 	/** Столько мёртвых герой прощает: дальше место ему не по силам. */
 	static final int DEATHS_MAX = 3;
 
@@ -45,8 +59,117 @@ final class PhantomAltsDriver
 		private int lastX;
 		private int lastY;
 		private boolean resting;
+		/** Настройки хозяина, пока героя ведёт мозг пешки. */
+		private Keep keep;
+		/** Умирал под ИИ: включённые умения и стойку сняла смерть. */
+		private boolean died;
+		private long pawnAt;
 	}
 
+	/** Автобой, соски, режим груза, включённые умения и боевая стойка, какими их оставил хозяин: пешка ставит свои. */
+	private record Keep(List<Integer> skills, List<Integer> actions, List<Integer> buffs, List<Integer> supplies, int potion, int mana, int potionPercent, int manaPercent, int options, int target, boolean pickup, boolean shortRange, boolean respectful, Set<Integer> shots, boolean diet, boolean offlinePlay, Set<Integer> toggles, Skill stance, long stanceUntil)
+	{
+		static Keep of(Player hero)
+		{
+			final AutoUseSettingsHolder use = hero.getAutoUseSettings();
+			final AutoPlaySettingsHolder play = hero.getAutoPlaySettings();
+			final Set<Integer> toggles = new HashSet<>();
+			Skill stance = null;
+			long left = 0;
+			for (BuffInfo info : hero.getEffectList().getEffects())
+			{
+				if (info.getSkill().isToggle())
+				{
+					toggles.add(info.getSkill().getId());
+				}
+				else if (hero.isInStance() && (info.getSkill().getAbnormalType() == AbnormalType.TRANSFORM))
+				{
+					stance = info.getSkill();
+					left = info.getTime() * 1000L;
+				}
+			}
+			return new Keep(List.copyOf(use.getAutoSkills()), List.copyOf(use.getAutoActions()), List.copyOf(use.getAutoBuffs()), List.copyOf(use.getAutoSupplyItems()), use.getAutoPotionItem(), use.getAutoManaItem(), play.getAutoPotionPercent(), play.getAutoManaPercent(), play.getOptions(), play.getNextTargetMode(), play.doPickup(), play.isShortRange(), play.isRespectfulHunting(), Set.copyOf(hero.getAutoSoulShot()), hero.getDietMode(), hero.isOfflinePlay(), toggles, stance, System.currentTimeMillis() + left);
+		}
+		
+		void giveBack(Player hero, boolean died)
+		{
+			final AutoUseSettingsHolder use = hero.getAutoUseSettings();
+			final AutoPlaySettingsHolder play = hero.getAutoPlaySettings();
+			use.getAutoSkills().clear();
+			use.getAutoSkills().addAll(skills);
+			use.getAutoActions().clear();
+			use.getAutoActions().addAll(actions);
+			use.getAutoBuffs().clear();
+			use.getAutoBuffs().addAll(buffs);
+			use.getAutoSupplyItems().clear();
+			use.getAutoSupplyItems().addAll(supplies);
+			use.resetSkillOrder();
+			use.setAutoPotionItem(potion);
+			use.setAutoManaItem(mana);
+			play.setAutoPotionPercent(potionPercent);
+			play.setAutoManaPercent(manaPercent);
+			play.setOptions(options);
+			play.setNextTargetMode(target);
+			play.setPickup(pickup);
+			play.setShortRange(shortRange);
+			play.setRespectfulHunting(respectful);
+			for (Integer shot : List.copyOf(hero.getAutoSoulShot()))
+			{
+				if (!shots.contains(shot))
+				{
+					hero.removeAutoSoulShot(shot);
+					hero.sendPacket(new ExAutoSoulShot(shot, 0));
+				}
+			}
+			for (Integer shot : shots)
+			{
+				// Кончились, пока вёл ИИ: включать нечего.
+				final int available = PhantomShotStock.restoreId(hero, shot);
+				if (available > 0)
+				{
+					hero.addAutoSoulShot(available);
+					hero.sendPacket(new ExAutoSoulShot(available, 1));
+				}
+			}
+			hero.setDietMode(diet);
+			hero.setOfflinePlay(offlinePlay);
+			if (!hero.isDead())
+			{
+				skills(hero, died);
+			}
+		}
+		/** Включённое ИИ гаснет, погашенное им зажигается снова, без каста и платы: хозяин за это уже платил. Снятое смертью не возвращается, а уцелевшее хозяйское (Noblesse Blessing, Salvation) остаётся. */
+		private void skills(Player hero, boolean died)
+		{
+			if (hero.isInStance() && ((stance == null) || !hero.isAffectedBySkill(stance.getId())))
+			{
+				hero.stopTransformation(true);
+			}
+			final int left = (int) ((stanceUntil - System.currentTimeMillis()) / 1000);
+			if (!died && (stance != null) && (left > 0) && (hero.getTransformation() == null))
+			{
+				stance.applyEffects(hero, hero, false, left);
+			}
+			for (BuffInfo info : List.copyOf(hero.getEffectList().getEffects()))
+			{
+				if (info.getSkill().isToggle() && !toggles.contains(info.getSkill().getId()))
+				{
+					hero.stopSkillEffects(SkillFinishType.REMOVED, info.getSkill().getId());
+				}
+			}
+			for (int id : died ? Set.<Integer> of() : toggles)
+			{
+				final Skill skill = hero.getKnownSkill(id);
+				// Relax и Chameleon Rest посадили бы его на пять секунд, хоть посреди драки.
+				if ((skill != null) && !skill.hasEffectType(EffectType.RELAXING) && !hero.isAffectedBySkill(id))
+				{
+					skill.applyEffects(hero, hero);
+				}
+			}
+		}
+
+	}
+	
 	private PhantomAltsDriver()
 	{
 	}
@@ -87,6 +210,85 @@ final class PhantomAltsDriver
 		}
 	}
 
+	/**
+	 * Вести героя, за которым нет хозяина: {@code .pilot} и «оставить с ИИ» (раздел 4.250). Один он живёт как пешка: споты, город, закупка, пати. В пати, куда его привёл хозяин, и пока хозяин
+	 * возвращается, помогает по-прежнему ({@link #think}): уйти от своих на другой конец мира он не должен. Под замком сеанса.
+	 */
+	static void live(Session session, long now)
+	{
+		final Player hero = session.hero;
+		final State state = session.drive;
+		if (PhantomGuests.is(hero))
+		{
+			// Думает общий такт пешек; здесь — только счёт смертей для отчёта.
+			if (!hero.isDead())
+			{
+				state.deadSince = 0;
+			}
+			else if (state.deadSince == 0)
+			{
+				state.deadSince = now;
+				session.deaths++;
+				state.died = true;
+			}
+			return;
+		}
+		
+		if ((session.incoming == null) && (now >= state.pawnAt) && !hero.isInParty() && !hero.isDead() && !hero.isTeleporting())
+		{
+			state.pawnAt = now + PAWN_RETRY;
+			remember(state, hero);
+			// Без клиента автобой Mobius ведёт только тех, кто остался играть офлайн.
+			hero.setOfflinePlay(state.keep.offlinePlay() || (hero.getClient() == null));
+			if (PhantomHunterManager.getInstance().adoptGuest(hero, session.lock))
+			{
+				return;
+			}
+			state.keep.giveBack(hero, state.died);
+		}
+		think(session, now);
+	}
+	
+	/** С первого же такта, кто бы героя ни вёл: и в пати его бой меняет автобой хозяина. */
+	private static void remember(State state, Player hero)
+	{
+		if (state.keep == null)
+		{
+			state.keep = Keep.of(hero);
+		}
+	}
+
+	/** Мозг пешки отпускает героя, настройки — какими их оставил хозяин. Под замком сеанса. */
+	static void release(Session session)
+	{
+		final Player hero = session.hero;
+		if (hero == null)
+		{
+			return;
+		}
+		final boolean guest = PhantomGuests.is(hero);
+		PhantomHunterManager.getInstance().releaseGuest(hero);
+		final Keep keep = session.drive.keep;
+		if (keep != null)
+		{
+			session.drive.keep = null;
+			if (!guest)
+			{
+				halt(hero);
+			}
+			// В пати его вёл прежний мозг, и темп кастов идёт сам по себе, раз в 200 мс.
+			PhantomCompanionManager.forgetPace(hero);
+			// Раньше настроек: иначе порог пешки лёг бы поверх хозяйского.
+			PhantomMageRetreat.forget(hero);
+			keep.giveBack(hero, session.drive.died);
+			session.drive.died = false;
+			if (guest)
+			{
+				session.anchor = new Location(hero.getX(), hero.getY(), hero.getZ(), hero.getHeading());
+			}
+		}
+	}
+	
 	static void think(Session session, long now)
 	{
 		final Player hero = session.hero;
@@ -94,6 +296,7 @@ final class PhantomAltsDriver
 		{
 			return;
 		}
+		remember(session.drive, hero);
 		final Player owner = session.owner != null ? session.owner : guide(hero);
 		if (owner == null)
 		{
@@ -295,6 +498,7 @@ final class PhantomAltsDriver
 		{
 			state.deadSince = now;
 			session.deaths++;
+			state.died = true;
 		}
 		if (hero.isReviveRequested() && !hero.isRevivingPet())
 		{

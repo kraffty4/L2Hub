@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Лавка двух игроков, скупка, прямой обмен, расчёт пешки у NPC и счёт стопок High Five: другой поток меняет стопку или адену посреди сделки.
 
 Код Mobius и врезки — mobius_deals.py. Чужой поток настоящий, вклинивается в названную точку, и ждём мы его по состоянию

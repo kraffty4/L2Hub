@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Напарники High Five за роли, которых не было: танк, лучник, кинжальщик, певец, танцор, орки-бафферы и две «маны».
 
 Продолжение таблицы SQUAD_BLUEPRINTS из fake_players.py (docs/PHANTOMS.md, «Напарники всех ролей»): у каждого — ключ profile личной пачки

@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Мёртвые кнопки доски Alt+B и GM-шопа, без сервера: куда ведёт каждый bypass и action в страницах и в коде доски.
 
   python -X utf8 tools/board_links.py [<id>]                  по умолчанию ct26_highfive; код возврата 1, если есть DEAD

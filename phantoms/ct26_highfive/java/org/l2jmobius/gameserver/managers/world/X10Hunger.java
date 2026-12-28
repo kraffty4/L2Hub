@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.world;
 
 import static org.l2jmobius.gameserver.managers.world.X10Text.text;
@@ -615,10 +617,11 @@ final class X10Hunger
 				X10FarmEvent.recover(player);
 				for (int shot : member.shots)
 				{
-					if (StarterKitItems.shot(player, shot) != null)
+					final int available = org.l2jmobius.gameserver.managers.phantom.PhantomShotStock.restoreId(player, shot);
+					if (available > 0)
 					{
-						player.addAutoSoulShot(shot);
-						player.sendPacket(new ExAutoSoulShot(shot, 1));
+						player.addAutoSoulShot(available);
+						player.sendPacket(new ExAutoSoulShot(available, 1));
 					}
 				}
 			}

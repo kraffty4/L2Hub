@@ -59,7 +59,7 @@ Start with “Check everything”: it names what is broken and suggests how to f
 
 ## From source
 
-Python 3.12 and [uv](https://docs.astral.sh/uv/): `cd launcher`, `uv sync`, `uv run python -m l2hub`. Project layout and rules (in Russian): [AGENTS.md](AGENTS.md); the plan: [docs/PLAN.md](docs/PLAN.md); building the exe and the installer: [docs/RELEASE.md](docs/RELEASE.md).
+Python 3.12 and [uv](https://docs.astral.sh/uv/): `cd launcher`, `uv sync`, `uv run python -m l2hub`. Project layout, tests, building the exe and how to contribute: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Authors
 

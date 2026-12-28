@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -41,7 +43,7 @@ final class PhantomWallet
 
 	static Budget budget(Player player)
 	{
-		return new Budget(player.getAdena(), PhantomHunterOutfit.professionReserve(player), PhantomHunterOutfit.shotReserve(player),
+		return new Budget(PhantomGuests.purse(player), PhantomHunterOutfit.professionReserve(player), PhantomHunterOutfit.shotReserve(player),
 			PhantomHunterOutfit.travelReserve(player), PhantomHunterOutfit.ammoReserve(player), PhantomHunterClans.levelSaving(player));
 	}
 
@@ -233,7 +235,7 @@ final class PhantomWallet
 			{
 				return prefix + item.getName() + (en ? " is not sold for adena in the shop." : " в магазине за адену не продают.");
 			}
-			if (item.getCrystalType().getLevel() <= PhantomHunterOutfit.wornGrade(worn))
+			if (!PhantomHunterOutfit.outranks(player, worn, item))
 			{
 				return prefix + (en ? "The shop loadout has no higher grade for this slot." : "В моём наборе для магазина нет грейда выше для этого слота.");
 			}

@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Русские описания и расписания особых зон Essence для исходных строк версии 542."""
 
 # Ключ — первые 8 байт SHA-256 исходной строки UTF-8. Если текст изменится, оставляем его как есть.

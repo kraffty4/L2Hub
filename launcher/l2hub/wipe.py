@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Вайп мира хроники Mobius: мир с нуля, учётки и настройки остаются (docs/WIPE.md).
 
 Мир живёт в базе и в нескольких файлах рядом с ней. База не чистится по списку таблиц: рядом заливается чистая из SQL

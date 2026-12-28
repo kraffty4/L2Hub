@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Сборка и установка: находки аудита 2026-11-09 — недолитая база, распаковка прямо в итоговую папку, снятый патч и файл
 модуля, упавший npm install у L2Solo, пароль root в командной строке. Без сети, без MariaDB и без общих портов."""
 import hashlib

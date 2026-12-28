@@ -1,0 +1,625 @@
+Пять заданий. Диалоги при обмене, незаконченной охоте и сдаче. Реорин называет полученное оружие.
+
+diff --git a/dist/game/data/scripts/quests/Q00184_ArtOfPersuasion/Q00184_ArtOfPersuasion.java b/dist/game/data/scripts/quests/Q00184_ArtOfPersuasion/Q00184_ArtOfPersuasion.java
+--- a/dist/game/data/scripts/quests/Q00184_ArtOfPersuasion/Q00184_ArtOfPersuasion.java
++++ b/dist/game/data/scripts/quests/Q00184_ArtOfPersuasion/Q00184_ArtOfPersuasion.java
+@@ -140,5 +140,5 @@
+ 					else
+ 					{
+-						htmltext = "30673-10.htm";
++						htmltext = "30673-10.html";
+ 						qs.exitQuest(false, true);
+ 					}
+diff --git a/dist/game/data/scripts/quests/Q00234_FatesWhisper/Q00234_FatesWhisper.java b/dist/game/data/scripts/quests/Q00234_FatesWhisper/Q00234_FatesWhisper.java
+--- a/dist/game/data/scripts/quests/Q00234_FatesWhisper/Q00234_FatesWhisper.java
++++ b/dist/game/data/scripts/quests/Q00234_FatesWhisper/Q00234_FatesWhisper.java
+@@ -1001,7 +1001,7 @@
+ 					{
+ 						if (calculateReward(qs, player, CARNIUM_BOW))
+ 						{
+-							return "31002-44.html";
++							return "31002-45.html";
+ 						}
+ 						break;
+ 					}
+@@ -1009,7 +1009,7 @@
+ 					{
+ 						if (calculateReward(qs, player, HALBARD))
+ 						{
+-							return "31002-44.html";
++							return "31002-46.html";
+ 						}
+ 						break;
+ 					}
+@@ -1017,7 +1017,7 @@
+ 					{
+ 						if (calculateReward(qs, player, ELEMENTAL_SWORD))
+ 						{
+-							return "31002-44.html";
++							return "31002-47.html";
+ 						}
+ 						break;
+ 					}
+@@ -1025,7 +1025,7 @@
+ 					{
+ 						if (calculateReward(qs, player, DASPARIONS_STAFF))
+ 						{
+-							return "31002-44.html";
++							return "31002-48.html";
+ 						}
+ 						break;
+ 					}
+@@ -1033,7 +1033,7 @@
+ 					{
+ 						if (calculateReward(qs, player, BLOODY_ORCHID))
+ 						{
+-							return "31002-44.html";
++							return "31002-49.html";
+ 						}
+ 						break;
+ 					}
+@@ -1041,7 +1041,7 @@
+ 					{
+ 						if (calculateReward(qs, player, BLOOD_TORNADO))
+ 						{
+-							return "31002-44.html";
++							return "31002-50.html";
+ 						}
+ 						break;
+ 					}
+@@ -1049,7 +1049,7 @@
+ 					{
+ 						if (calculateReward(qs, player, METEOR_SHOWER))
+ 						{
+-							return "31002-44.html";
++							return "31002-51.html";
+ 						}
+ 						break;
+ 					}
+@@ -1057,7 +1057,7 @@
+ 					{
+ 						if (calculateReward(qs, player, KSHANBERK_KSHANBERK))
+ 						{
+-							return "31002-44.html";
++							return "31002-52.html";
+ 						}
+ 						break;
+ 					}
+@@ -1065,7 +1065,7 @@
+ 					{
+ 						if (calculateReward(qs, player, INFERNO_MASTER))
+ 						{
+-							return "31002-44.html";
++							return "31002-53.html";
+ 						}
+ 						break;
+ 					}
+@@ -1073,7 +1073,7 @@
+ 					{
+ 						if (calculateReward(qs, player, EYE_OF_SOUL))
+ 						{
+-							return "31002-44.html";
++							return "31002-54.html";
+ 						}
+ 						break;
+ 					}
+@@ -1081,7 +1081,7 @@
+ 					{
+ 						if (calculateReward(qs, player, HAMMER_OF_DESTROYER))
+ 						{
+-							return "31002-44.html";
++							return "31002-55.html";
+ 						}
+ 						break;
+ 					}
+diff --git a/dist/game/data/scripts/quests/Q00275_DarkWingedSpies/Q00275_DarkWingedSpies.java b/dist/game/data/scripts/quests/Q00275_DarkWingedSpies/Q00275_DarkWingedSpies.java
+--- a/dist/game/data/scripts/quests/Q00275_DarkWingedSpies/Q00275_DarkWingedSpies.java
++++ b/dist/game/data/scripts/quests/Q00275_DarkWingedSpies/Q00275_DarkWingedSpies.java
+@@ -141,7 +141,7 @@
+ 				{
+ 					case 1:
+ 					{
+-						htmltext = "30567-05.html";
++						htmltext = "30567-04.html";
+ 						break;
+ 					}
+ 					case 2:
+diff --git a/dist/game/data/scripts/quests/Q00309_ForAGoodCause/Q00309_ForAGoodCause.java b/dist/game/data/scripts/quests/Q00309_ForAGoodCause/Q00309_ForAGoodCause.java
+--- a/dist/game/data/scripts/quests/Q00309_ForAGoodCause/Q00309_ForAGoodCause.java
++++ b/dist/game/data/scripts/quests/Q00309_ForAGoodCause/Q00309_ForAGoodCause.java
+@@ -232,3 +232,3 @@
+ 			playSound(player, QuestSound.ITEMSOUND_QUEST_FINISH);
+-			htmltext = "32646-16.htm";
++			htmltext = "32647-16.html";
+ 		}
+@@ -236,3 +236,3 @@
+ 		{
+-			htmltext = "32646-15.htm";
++			htmltext = "32647-15.html";
+ 		}
+diff --git a/dist/game/data/scripts/quests/Q10279_MutatedKaneusOren/Q10279_MutatedKaneusOren.java b/dist/game/data/scripts/quests/Q10279_MutatedKaneusOren/Q10279_MutatedKaneusOren.java
+--- a/dist/game/data/scripts/quests/Q10279_MutatedKaneusOren/Q10279_MutatedKaneusOren.java
++++ b/dist/game/data/scripts/quests/Q10279_MutatedKaneusOren/Q10279_MutatedKaneusOren.java
+@@ -139,7 +139,7 @@
+ 					}
+ 					case State.COMPLETED:
+ 					{
+-						htmltext = "30916-06.htm";
++						htmltext = "30196-06.htm";
+ 						break;
+ 					}
+ 				}
+diff --git a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-35.html b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-35.html
+--- a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-35.html
++++ b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-35.html
+@@ -9,8 +9,8 @@
+ <a action="bypass -h Script Q00234_FatesWhisper 26">Bloody Orchid</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 27">Blood Tornado</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 28">Meteor Shower</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk Dual-sword</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk*Keshanberk</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 30">Infernal Master</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 31">Eye of Soul</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer's Hammer</a>
++<a action="bypass -h Script Q00234_FatesWhisper 31">Spiritual Eye</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer Hammer</a>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-36.html b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-36.html
+--- a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-36.html
++++ b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-36.html
+@@ -9,8 +9,8 @@
+ <a action="bypass -h Script Q00234_FatesWhisper 26">Bloody Orchid</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 27">Blood Tornado</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 28">Meteor Shower</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk Dual-sword</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk*Keshanberk</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 30">Infernal Master</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 31">Eye of Soul</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer's Hammer</a>
++<a action="bypass -h Script Q00234_FatesWhisper 31">Spiritual Eye</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer Hammer</a>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-37.html b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-37.html
+--- a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-37.html
++++ b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-37.html
+@@ -9,8 +9,8 @@
+ <a action="bypass -h Script Q00234_FatesWhisper 26">Bloody Orchid</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 27">Blood Tornado</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 28">Meteor Shower</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk Dual-sword</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk*Keshanberk</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 30">Infernal Master</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 31">Eye of Soul</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer's Hammer</a>
++<a action="bypass -h Script Q00234_FatesWhisper 31">Spiritual Eye</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer Hammer</a>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-38.html b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-38.html
+--- a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-38.html
++++ b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-38.html
+@@ -9,8 +9,8 @@
+ <a action="bypass -h Script Q00234_FatesWhisper 26">Bloody Orchid</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 27">Blood Tornado</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 28">Meteor Shower</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk Dual-sword</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk*Keshanberk</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 30">Infernal Master</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 31">Eye of Soul</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer's Hammer</a>
++<a action="bypass -h Script Q00234_FatesWhisper 31">Spiritual Eye</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer Hammer</a>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-39.html b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-39.html
+--- a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-39.html
++++ b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-39.html
+@@ -9,8 +9,8 @@
+ <a action="bypass -h Script Q00234_FatesWhisper 26">Bloody Orchid</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 27">Blood Tornado</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 28">Meteor Shower</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk Dual-sword</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk*Keshanberk</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 30">Infernal Master</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 31">Eye of Soul</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer's Hammer</a>
++<a action="bypass -h Script Q00234_FatesWhisper 31">Spiritual Eye</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer Hammer</a>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-40.html b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-40.html
+--- a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-40.html
++++ b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-40.html
+@@ -9,8 +9,8 @@
+ <a action="bypass -h Script Q00234_FatesWhisper 26">Bloody Orchid</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 27">Blood Tornado</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 28">Meteor Shower</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk Dual-sword</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk*Keshanberk</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 30">Infernal Master</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 31">Eye of Soul</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer's Hammer</a>
++<a action="bypass -h Script Q00234_FatesWhisper 31">Spiritual Eye</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer Hammer</a>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-41.html b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-41.html
+--- a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-41.html
++++ b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-41.html
+@@ -9,8 +9,8 @@
+ <a action="bypass -h Script Q00234_FatesWhisper 26">Bloody Orchid</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 27">Blood Tornado</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 28">Meteor Shower</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk Dual-sword</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk*Keshanberk</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 30">Infernal Master</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 31">Eye of Soul</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer's Hammer</a>
++<a action="bypass -h Script Q00234_FatesWhisper 31">Spiritual Eye</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer Hammer</a>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-42.html b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-42.html
+--- a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-42.html
++++ b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-42.html
+@@ -9,8 +9,8 @@
+ <a action="bypass -h Script Q00234_FatesWhisper 26">Bloody Orchid</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 27">Blood Tornado</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 28">Meteor Shower</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk Dual-sword</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk*Keshanberk</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 30">Infernal Master</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 31">Eye of Soul</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer's Hammer</a>
++<a action="bypass -h Script Q00234_FatesWhisper 31">Spiritual Eye</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer Hammer</a>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-43.html b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-43.html
+--- a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-43.html
++++ b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-43.html
+@@ -9,8 +9,8 @@
+ <a action="bypass -h Script Q00234_FatesWhisper 26">Bloody Orchid</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 27">Blood Tornado</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 28">Meteor Shower</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk Dual-sword</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk*Keshanberk</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 30">Infernal Master</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 31">Eye of Soul</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer's Hammer</a>
++<a action="bypass -h Script Q00234_FatesWhisper 31">Spiritual Eye</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer Hammer</a>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-43b.html b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-43b.html
+--- a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-43b.html
++++ b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-43b.html
+@@ -9,8 +9,8 @@
+ <a action="bypass -h Script Q00234_FatesWhisper 26">Bloody Orchid</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 27">Blood Tornado</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 28">Meteor Shower</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk Dual-sword</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk*Keshanberk</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 30">Infernal Master</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 31">Spiritual Eye</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer's Hammer</a>
++<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer Hammer</a>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-43d.html b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-43d.html
+--- a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-43d.html
++++ b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-43d.html
+@@ -9,8 +9,8 @@
+ <a action="bypass -h Script Q00234_FatesWhisper 26">Bloody Orchid</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 27">Blood Tornado</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 28">Meteor Shower</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk Dual-sword</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk*Keshanberk</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 30">Infernal Master</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 31">Spiritual Eye</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer's Hammer</a>
++<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer Hammer</a>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-43f.html b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-43f.html
+--- a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-43f.html
++++ b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-43f.html
+@@ -9,8 +9,8 @@
+ <a action="bypass -h Script Q00234_FatesWhisper 26">Bloody Orchid</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 27">Blood Tornado</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 28">Meteor Shower</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk Dual-sword</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk*Keshanberk</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 30">Infernal Master</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 31">Spiritual Eye</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer's Hammer</a>
++<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer Hammer</a>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-43h.html b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-43h.html
+--- a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-43h.html
++++ b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-43h.html
+@@ -9,8 +9,8 @@
+ <a action="bypass -h Script Q00234_FatesWhisper 26">Bloody Orchid</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 27">Blood Tornado</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 28">Meteor Shower</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk Dual-sword</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk*Keshanberk</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 30">Infernal Master</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 31">Spiritual Eye</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer's Hammer</a>
++<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer Hammer</a>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-46.html b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-46.html
+--- a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-46.html
++++ b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-46.html
+@@ -5,6 +5,6 @@
+ Bang bang!  Immersed in the water of Eva! Clang! Clang! Splash!<br>
+ Bang! Bang! Cooled with the wind of Sayha! I hear her laughing in my ear!  Bang! Bang!<br>
+ Clang! Clang! The flames of passion heat the metal to the core! Such is the love in my heart! Clang! Clang!<br>
+-...Voila! It is finished! Not to toot my own horn, but I'm one of only a handful of Dwarves capable of creating A-Grade weapons on this continent! I, Maestro Reorin, present you with this <font color="LEVEL">halberd</font>! Also, take this mark engraved with the Phoenix of Revolution or the Messenger of Dawn. The mysterious woman who foretold your coming asked me to give it to you...<br>
++...Voila! It is finished! Not to toot my own horn, but I'm one of only a handful of Dwarves capable of creating A-Grade weapons on this continent! I, Maestro Reorin, present you with this <font color="LEVEL">Halberd</font>! Also, take this mark engraved with the Phoenix of Revolution or the Messenger of Dawn. The mysterious woman who foretold your coming asked me to give it to you...<br>
+ I suppose our time together is over. Thank you for your help. If you see that mysterious woman again, give her my regards!
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-54.html b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-54.html
+--- a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-54.html
++++ b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-54.html
+@@ -1,5 +1,4 @@
+ <html> <body>Maestro Reorin:<br>
+-Maestro Reorin:<br>
+ Young man, just wait for a bit while I work on it, and I'll make you a weapon that'll shock the world.  You can count on it!<br>
+ Clang! Clang! Hit it with Maphr's hammer! Just like tapping on her window! Clang! Clang!<br>
+ Clang! Clang! Heat it up with the flames of Pa'agrio! Just like whispering sweet nothings into her ear! Clang! Clang!<br>
+diff --git a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-55.html b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-55.html
+--- a/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-55.html
++++ b/dist/game/data/scripts/quests/Q00234_FatesWhisper/31002-55.html
+@@ -1,12 +1,11 @@
+ <html> <body>Maestro Reorin:<br>
+-Maestro Reorin:<br>
+ Young man, just wait for a bit while I work on it, and I'll make you a weapon that'll shock the world.  You can count on it!<br>
+ Clang! Clang! Hit it with Maphr's hammer! Just like tapping on her window! Clang! Clang!<br>
+ Clang! Clang! Heat it up with the flames of Pa'agrio! Just like whispering sweet nothings into her ear! Clang! Clang!<br>
+ Clang! Clang! Now immerse it into Eva's water! Just like wiping her tears! Clang! Clang!<br>
+ Clang! Clang! Cool it with Saiha's wind! Just like her laughter echoes in my ears! Clang! Clang!<br>
+ Clang! Clang! The passion of the flames is burning in that cold metal! Just as love  blooms in a maiden's heart! Clang! Clang!<br>
+-...There, finished! Hahaha! I really don't mean to brag, but there are only a few dwarves who can make A-grade weapons. And I, Maestro Reorin, am one of them.  Now I give you this <font color="LEVEL">Destroyer's Hammer</font>.<br>
++...There, finished! Hahaha! I really don't mean to brag, but there are only a few dwarves who can make A-grade weapons. And I, Maestro Reorin, am one of them.  Now I give you this <font color="LEVEL">Destroyer Hammer</font>.<br>
+ You'll want this as well.  This is a proof of authenticity, certifying that the weapon was made based upon the theme of the two great constellations: the Phoenix of Revolution and the Dawn Messenger.  A woman who came to meet me a while ago asked me to draw this up for you and to give it to you along with the new weapon. <br>
+ Well then, it's time for us to say good-bye. Thank you so much; I enjoy exerting my abilities to their fullest and the opportunities grow fewer every year. And if you chance to meet that woman again, please give her my regards.
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-35.html b/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-35.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-35.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-35.html
+@@ -9,8 +9,8 @@
+ <a action="bypass -h Script Q00234_FatesWhisper 26">Bloody Orchid</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 27">Blood Tornado</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 28">Meteor Shower</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk Dual-sword</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk*Keshanberk</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 30">Infernal Master</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 31">Eye of Soul</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer's Hammer</a>
++<a action="bypass -h Script Q00234_FatesWhisper 31">Spiritual Eye</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer Hammer</a>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-36.html b/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-36.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-36.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-36.html
+@@ -9,8 +9,8 @@
+ <a action="bypass -h Script Q00234_FatesWhisper 26">Bloody Orchid</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 27">Blood Tornado</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 28">Meteor Shower</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk Dual-sword</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk*Keshanberk</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 30">Infernal Master</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 31">Eye of Soul</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer's Hammer</a>
++<a action="bypass -h Script Q00234_FatesWhisper 31">Spiritual Eye</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer Hammer</a>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-37.html b/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-37.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-37.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-37.html
+@@ -9,8 +9,8 @@
+ <a action="bypass -h Script Q00234_FatesWhisper 26">Bloody Orchid</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 27">Blood Tornado</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 28">Meteor Shower</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk Dual-sword</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk*Keshanberk</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 30">Infernal Master</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 31">Eye of Soul</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer's Hammer</a>
++<a action="bypass -h Script Q00234_FatesWhisper 31">Spiritual Eye</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer Hammer</a>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-38.html b/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-38.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-38.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-38.html
+@@ -9,8 +9,8 @@
+ <a action="bypass -h Script Q00234_FatesWhisper 26">Bloody Orchid</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 27">Blood Tornado</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 28">Meteor Shower</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk Dual-sword</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk*Keshanberk</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 30">Infernal Master</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 31">Eye of Soul</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer's Hammer</a>
++<a action="bypass -h Script Q00234_FatesWhisper 31">Spiritual Eye</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer Hammer</a>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-39.html b/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-39.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-39.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-39.html
+@@ -9,8 +9,8 @@
+ <a action="bypass -h Script Q00234_FatesWhisper 26">Bloody Orchid</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 27">Blood Tornado</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 28">Meteor Shower</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk Dual-sword</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk*Keshanberk</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 30">Infernal Master</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 31">Eye of Soul</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer's Hammer</a>
++<a action="bypass -h Script Q00234_FatesWhisper 31">Spiritual Eye</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer Hammer</a>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-40.html b/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-40.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-40.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-40.html
+@@ -9,8 +9,8 @@
+ <a action="bypass -h Script Q00234_FatesWhisper 26">Bloody Orchid</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 27">Blood Tornado</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 28">Meteor Shower</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk Dual-sword</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk*Keshanberk</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 30">Infernal Master</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 31">Eye of Soul</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer's Hammer</a>
++<a action="bypass -h Script Q00234_FatesWhisper 31">Spiritual Eye</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer Hammer</a>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-41.html b/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-41.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-41.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-41.html
+@@ -9,8 +9,8 @@
+ <a action="bypass -h Script Q00234_FatesWhisper 26">Bloody Orchid</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 27">Blood Tornado</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 28">Meteor Shower</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk Dual-sword</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk*Keshanberk</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 30">Infernal Master</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 31">Eye of Soul</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer's Hammer</a>
++<a action="bypass -h Script Q00234_FatesWhisper 31">Spiritual Eye</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer Hammer</a>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-42.html b/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-42.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-42.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-42.html
+@@ -9,8 +9,8 @@
+ <a action="bypass -h Script Q00234_FatesWhisper 26">Bloody Orchid</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 27">Blood Tornado</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 28">Meteor Shower</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk Dual-sword</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk*Keshanberk</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 30">Infernal Master</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 31">Eye of Soul</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer's Hammer</a>
++<a action="bypass -h Script Q00234_FatesWhisper 31">Spiritual Eye</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer Hammer</a>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-43.html b/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-43.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-43.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-43.html
+@@ -9,8 +9,8 @@
+ <a action="bypass -h Script Q00234_FatesWhisper 26">Bloody Orchid</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 27">Blood Tornado</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 28">Meteor Shower</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk Dual-sword</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk*Keshanberk</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 30">Infernal Master</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 31">Eye of Soul</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer's Hammer</a>
++<a action="bypass -h Script Q00234_FatesWhisper 31">Spiritual Eye</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer Hammer</a>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-43b.html b/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-43b.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-43b.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-43b.html
+@@ -9,8 +9,8 @@
+ <a action="bypass -h Script Q00234_FatesWhisper 26">Bloody Orchid</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 27">Blood Tornado</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 28">Meteor Shower</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk Dual-sword</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk*Keshanberk</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 30">Infernal Master</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 31">Spiritual Eye</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer's Hammer</a>
++<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer Hammer</a>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-43d.html b/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-43d.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-43d.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-43d.html
+@@ -9,8 +9,8 @@
+ <a action="bypass -h Script Q00234_FatesWhisper 26">Bloody Orchid</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 27">Blood Tornado</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 28">Meteor Shower</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk Dual-sword</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk*Keshanberk</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 30">Infernal Master</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 31">Spiritual Eye</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer's Hammer</a>
++<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer Hammer</a>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-43f.html b/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-43f.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-43f.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-43f.html
+@@ -9,8 +9,8 @@
+ <a action="bypass -h Script Q00234_FatesWhisper 26">Bloody Orchid</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 27">Blood Tornado</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 28">Meteor Shower</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk Dual-sword</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk*Keshanberk</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 30">Infernal Master</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 31">Spiritual Eye</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer's Hammer</a>
++<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer Hammer</a>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-43h.html b/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-43h.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-43h.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-43h.html
+@@ -9,8 +9,8 @@
+ <a action="bypass -h Script Q00234_FatesWhisper 26">Bloody Orchid</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 27">Blood Tornado</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 28">Meteor Shower</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk Dual-sword</a><br>
++<a action="bypass -h Script Q00234_FatesWhisper 29">Keshanberk*Keshanberk</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 30">Infernal Master</a><br>
+ <a action="bypass -h Script Q00234_FatesWhisper 31">Spiritual Eye</a><br>
+-<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer's Hammer</a>
++<a action="bypass -h Script Q00234_FatesWhisper 32">Destroyer Hammer</a>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-54.html b/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-54.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-54.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-54.html
+@@ -1,5 +1,4 @@
+ <html> <body>Маэстро Реорин:<br>
+-Маэстро Реорин:<br>
+ Юноша, подождите немного, пока я работаю, и я сделаю оружие, которое потрясет мир. Можете на меня рассчитывать!<br>
+ Дзынь! Дзынь! Бьем молотом Мафра! Словно стучим в ее окно! Дзынь! Дзынь!<br>
+ Дзынь! Дзынь! Греем в пламени Паагрио! Словно шепчем ей на ушко нежные слова! Дзынь! Дзынь!<br>
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-55.html b/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-55.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-55.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00234_FatesWhisper/31002-55.html
+@@ -1,12 +1,11 @@
+ <html> <body>Маэстро Реорин:<br>
+-Маэстро Реорин:<br>
+ Юноша, подождите немного, пока я работаю, и я сделаю оружие, которое потрясет мир. Можете на меня рассчитывать!<br>
+ Дзынь! Дзынь! Бьем молотом Мафра! Словно стучим в ее окно! Дзынь! Дзынь!<br>
+ Дзынь! Дзынь! Греем в пламени Паагрио! Словно шепчем ей на ушко нежные слова! Дзынь! Дзынь!<br>
+ Дзынь! Дзынь! Теперь опускаем в воду Евы! Словно вытираем ее слезы! Дзынь! Дзынь!<br>
+ Дзынь! Дзынь! Охлаждаем ветром Сайхи! Словно ее смех звенит у меня в ушах! Дзынь! Дзынь!<br>
+ Дзынь! Дзынь! Страсть пламени горит в холодном металле! Словно любовь расцветает в сердце девушки! Дзынь! Дзынь!<br>
+-...Вот, готово! Ха-ха-ха! Я вовсе не хвастаюсь, но оружие грейда A умеют делать лишь немногие гномы. И я, Маэстро Реорин, один из них. А теперь вручаю вам этот <font color="LEVEL">Destroyer's Hammer</font>.<br>
++...Вот, готово! Ха-ха-ха! Я вовсе не хвастаюсь, но оружие грейда A умеют делать лишь немногие гномы. И я, Маэстро Реорин, один из них. А теперь вручаю вам этот <font color="LEVEL">Destroyer Hammer</font>.<br>
+ Это вам тоже пригодится. Это свидетельство подлинности, удостоверяющее, что оружие создано на основе темы двух великих созвездий: Феникса Революции и Вестника Рассвета. Женщина, приходившая ко мне некоторое время назад, попросила составить его для вас и передать вместе с новым оружием. <br>
+ Что ж, пора прощаться. Большое спасибо; я люблю в полной мере применять свои способности, а возможностей с каждым годом все меньше. И если вам доведется снова встретить ту женщину, передайте ей мой привет.
+ </body></html>
+\ No newline at end of file

@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -86,6 +88,12 @@ public class PhantomTemplate
 			_enchant = enchant;
 			_weaponEnchant = weaponEnchant;
 			_extras = List.copyOf(extras);
+		}
+
+		/** Замена оружия того же грейда для охотника. Общий набор не меняется. */
+		Gear withWeapon(int id)
+		{
+			return new Gear(grade, minLevel, id, lhand, head, chest, legs, gloves, feet, shots, neck, ear, ring, shirt, _enchant, _weaponEnchant, _extras);
 		}
 
 		public int[] items()
@@ -424,6 +432,12 @@ public class PhantomTemplate
 		return java.util.Arrays.equals(_classes, other._classes);
 	}
 
+	/** @return эта профессия — на его пути */
+	boolean plays(int classId)
+	{
+		return java.util.Arrays.stream(_classes).anyMatch(own -> own == classId);
+	}
+	
 	/** Он же, пока растёт ({@link PhantomOutcast}): обычный охотник, вещи — как у сверстника своего класса. */
 	PhantomTemplate child(PhantomTemplate peer)
 	{

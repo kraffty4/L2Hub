@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Место на диске хроники Mobius и удаление (решение автора 2026-11-06, просьба пользователя; docs/SPACE.md).
 
 Что хроника занимает: сервер (исходники, сборка, папка server), база мира в MariaDB, бэкапы базы, копии настроек,

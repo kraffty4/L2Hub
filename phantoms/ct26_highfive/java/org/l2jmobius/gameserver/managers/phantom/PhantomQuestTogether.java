@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -9,7 +11,6 @@ import java.util.logging.Logger;
 
 import org.l2jmobius.commons.util.Rnd;
 import org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig;
-import org.l2jmobius.gameserver.data.SpawnTable;
 import org.l2jmobius.gameserver.entity.Location;
 import org.l2jmobius.gameserver.entity.World;
 import org.l2jmobius.gameserver.entity.WorldObject;
@@ -18,7 +19,6 @@ import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.actor.instance.Monster;
 import org.l2jmobius.gameserver.entity.groups.PartyDistributionType;
 import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
-import org.l2jmobius.gameserver.entity.spawns.Spawn;
 import org.l2jmobius.gameserver.handler.IVoicedCommandHandler;
 import org.l2jmobius.gameserver.handler.VoicedCommandHandler;
 import org.l2jmobius.gameserver.managers.ScriptManager;
@@ -44,7 +44,6 @@ public final class PhantomQuestTogether
 	/** NPC, к которому пришла пати: дальше пешка подходит сама. */
 	private static final int NEAR = 900;
 	private static final int LAYER = 300;
-	private static final int TALK_RANGE = 120;
 	private static final int OFFER_RANGE = 1200;
 	/** Обида сильнее этой — не пойдёт. */
 	private static final double FRESH_GRUDGE = 1;
@@ -89,7 +88,7 @@ public final class PhantomQuestTogether
 	private static final class Walk
 	{
 		Deal deal;
-		long talkAt;
+		final PhantomQuestTalk.Visit visit = new PhantomQuestTalk.Visit();
 		long behindSince;
 		long errandSince;
 		long errandAfter;
@@ -446,7 +445,7 @@ public final class PhantomQuestTogether
 		}
 
 		final int id = PhantomQuestTogetherModel.npc(mine);
-		final Npc npc = id == 0 ? null : npc(id);
+		final Npc npc = id == 0 ? null : PhantomQuestTalk.npc(id);
 		if (npc == null)
 		{
 			walk.behindSince = 0;
@@ -533,13 +532,6 @@ public final class PhantomQuestTogether
 
 	// ---------- К NPC ----------
 
-	private static Npc npc(int id)
-	{
-		final Spawn spawn = SpawnTable.getInstance().getAnySpawn(id);
-		final Npc npc = spawn == null ? null : spawn.getLastSpawn();
-		return (npc != null) && npc.isSpawned() ? npc : null;
-	}
-
 	private static boolean close(Player hunter, Npc npc)
 	{
 		return (hunter.calculateDistance2D(npc) < NEAR) && (Math.abs(hunter.getZ() - npc.getZ()) < LAYER);
@@ -571,34 +563,13 @@ public final class PhantomQuestTogether
 	 */
 	private static void visit(Walk walk, Player hunter, Player owner, Quest quest, Npc npc, long now)
 	{
-		if (hunter.calculateDistance2D(npc) > TALK_RANGE)
-		{
-			walk.talkAt = 0;
-			if (hunter.isSitting())
-			{
-				hunter.standUp();
-			}
-			else if (!hunter.isMoving())
-			{
-				hunter.setRunning();
-				hunter.getAI().setIntentionMoveTo(new Location(npc.getX() + Rnd.get(-60, 60), npc.getY() + Rnd.get(-60, 60), npc.getZ()));
-			}
-			return;
-		}
-		if (walk.talkAt == 0)
-		{
-			// Живой диалог тоже читает.
-			walk.talkAt = now + Rnd.get(2500, 6000);
-			return;
-		}
-		if (now < walk.talkAt)
+		if (!PhantomQuestTalk.ready(hunter, npc, walk.visit, now))
 		{
 			return;
 		}
-		walk.talkAt = 0;
 		final int before = cond(hunter, quest);
 		final long stones = count(hunter, PhantomQuestTogetherModel.STONE);
-		PhantomProfessionQuest.talk(quest, npc, hunter);
+		PhantomQuestTalk.talk(quest, npc, hunter);
 		final int after = cond(hunter, quest);
 		if ((before == 4) && (after == 0) && (count(hunter, PhantomQuestTogetherModel.STONE) > stones))
 		{
@@ -654,7 +625,7 @@ public final class PhantomQuestTogether
 		{
 			return Drive.NONE;
 		}
-		final Npc npc = npc(PhantomQuestTogetherModel.npc(mine));
+		final Npc npc = PhantomQuestTalk.npc(PhantomQuestTogetherModel.npc(mine));
 		if (npc == null)
 		{
 			return Drive.NONE;
@@ -803,8 +774,8 @@ public final class PhantomQuestTogether
 	static void selfTest(List<Player> world)
 	{
 		final Quest quest = quest();
-		final Npc klein = npc(PhantomQuestTogetherModel.KLEIN);
-		final Npc hilda = npc(PhantomQuestTogetherModel.HILDA);
+		final Npc klein = PhantomQuestTalk.npc(PhantomQuestTogetherModel.KLEIN);
+		final Npc hilda = PhantomQuestTalk.npc(PhantomQuestTogetherModel.HILDA);
 		final Player hunter = world.stream().filter(player -> (player.getLevel() >= PhantomQuestTogetherModel.MIN_LEVEL) && !player.isDead() && !player.isInParty() && !WALKS.containsKey(player.getObjectId())).findFirst().orElse(null);
 		if ((quest == null) || (klein == null) || (hilda == null) || (hunter == null) || !load(hunter, quest) || (cond(hunter, quest) != 0))
 		{
@@ -813,23 +784,23 @@ public final class PhantomQuestTogether
 		}
 		final long stones = count(hunter, PhantomQuestTogetherModel.STONE);
 		final List<Integer> steps = new ArrayList<>();
-		PhantomProfessionQuest.talk(quest, klein, hunter);
+		PhantomQuestTalk.talk(quest, klein, hunter);
 		steps.add(cond(hunter, quest));
-		PhantomProfessionQuest.talk(quest, hilda, hunter);
+		PhantomQuestTalk.talk(quest, hilda, hunter);
 		steps.add(cond(hunter, quest));
 		// Без руды Хильда камень не отдаёт.
-		PhantomProfessionQuest.talk(quest, hilda, hunter);
+		PhantomQuestTalk.talk(quest, hilda, hunter);
 		steps.add(cond(hunter, quest));
 		hunter.addItem(ItemProcessType.QUEST, PhantomQuestTogetherModel.ORE, PhantomQuestTogetherModel.ORE_NEEDED, hunter, false);
 		load(hunter, quest);
 		steps.add(cond(hunter, quest));
-		PhantomProfessionQuest.talk(quest, hilda, hunter);
+		PhantomQuestTalk.talk(quest, hilda, hunter);
 		steps.add(cond(hunter, quest));
-		PhantomProfessionQuest.talk(quest, klein, hunter);
+		PhantomQuestTalk.talk(quest, klein, hunter);
 		steps.add(cond(hunter, quest));
 		final long reward = count(hunter, PhantomQuestTogetherModel.STONE) - stones;
 		// Второй раз камень не дают.
-		PhantomProfessionQuest.talk(quest, hilda, hunter);
+		PhantomQuestTalk.talk(quest, hilda, hunter);
 		final long again = count(hunter, PhantomQuestTogetherModel.STONE) - stones;
 		if (reward > 0)
 		{

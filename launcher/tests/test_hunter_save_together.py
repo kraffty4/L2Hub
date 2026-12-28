@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Сохранение пешки одной фиксацией (HunterSaveTogether), продажа хлама одной сделкой (HunterSellTogether), выбор бижи без лишних регулярок.
 
 Настоящие классы модуля на модели базы: транзакции, взаимная блокировка, отказ и потерянный ответ COMMIT."""

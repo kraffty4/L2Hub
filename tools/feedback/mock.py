@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Заглушка приёмника L2Hub (tools/feedback/Code.gs) для проверки лаунчера: как Apps Script — POST отвечает 302 на /echo,
 ответ забирается GET-ом. Голоса — в памяти, запросы и присланные отчёты — data/feedback_mock. Запуск:
 `python -X utf8 tools/feedback/mock.py [порт]`, окно с ней — l2hub-devserver-fb в .claude/launch.json (docs/FEEDBACK.md).

@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Проверка сведённых починок аудита 2026-12-27: сорванный вайп, порядок отказа при запуске, отметка недолитой базы, сброс новичка нового поколения,
 роспуск кланов с владением, вард в остальных телепортах."""
 import json

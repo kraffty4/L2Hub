@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.Collection;
@@ -344,6 +346,11 @@ public final class PhantomWatch
 			sb.append(escape(text(mood.getWord(), mood.getKey()))).append("<br1>");
 		}
 		sb.append(escape(plan.substring(0, Math.min(500, plan.length())))).append("<br>");
+		final String quest = PhantomRealQuests.note(_pawn);
+		if (!quest.isEmpty())
+		{
+			sb.append(text("Квест ", "Quest ")).append(escape(quest)).append("<br>");
+		}
 		if (v.professionDue > 0)
 		{
 			sb.append(text("До профессии ", "Class change shortfall ")).append(v.professionDue).append("<br>");

@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Продажа торговцу NPC на High Five: другой поток уменьшает стопку, пока идёт продажа, и предел адены посреди корзины.
 
 Код Mobius, врезки и заглушки — mobius_deals.py.

@@ -1,0 +1,35 @@
+Дженна благодарит за два старых меча. С одним мечом награды нет даже при рассинхронизации шага и сумки.
+
+diff --git a/dist/game/data/scripts/quests/Q00168_DeliverSupplies/Q00168_DeliverSupplies.java b/dist/game/data/scripts/quests/Q00168_DeliverSupplies/Q00168_DeliverSupplies.java
+--- a/dist/game/data/scripts/quests/Q00168_DeliverSupplies/Q00168_DeliverSupplies.java
++++ b/dist/game/data/scripts/quests/Q00168_DeliverSupplies/Q00168_DeliverSupplies.java
+@@ -110,7 +110,7 @@
+ 							st.setCond(3, true);
+ 							takeItems(player, SENTRY_BLADE_1, 1);
+ 						}
+-						else if (cond == 3)
++						else if ((cond == 3) || ((cond == 4) && (getQuestItemsCount(player, OLD_BRONZE_SWORD) < 2)))
+ 						{
+ 							htmltext = "30349-07.htm";
+ 						}
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00168_DeliverSupplies/30349-06.htm b/dist/game/data/lang/ru/data/scripts/quests/Q00168_DeliverSupplies/30349-06.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00168_DeliverSupplies/30349-06.htm
+@@ -0,0 +1,5 @@
++<html><body>Стражник Дженна:<br>
++Хорошая работа. Я должна собрать наши Старые Бронзовые Мечи и отправить их Кузнецу Карроду. Из них сделают полезные вещи, например доспехи или щиты.<br>
++Наш девиз - вознаграждать даже самые мелкие дела. Пожалуйста, примите это в оплату за ваш труд ради меня и моих сестер.<br>
++Да пребудет с вами благословение Шилен до нашей новой встречи.
++</body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00168_DeliverSupplies/30349-07.htm b/dist/game/data/lang/ru/data/scripts/quests/Q00168_DeliverSupplies/30349-07.htm
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00168_DeliverSupplies/30349-07.htm
+@@ -0,0 +1,4 @@
++<html><body>Стражник Дженна:<br>
++Вижу, вы еще не доставили <font color="LEVEL">мечи</font> моим сестрам. Пожалуйста, доставьте оружие Стражникам Розлин и Кристин и принесите Старые Бронзовые Мечи, которыми они пользовались.<br>
++Розлин стоит на страже у входа в деревню. Вы можете добраться до нее через пещеру за мной. А Кристин дежурит у входа в деревню напротив Розлин.
++</body></html>
+\ No newline at end of file

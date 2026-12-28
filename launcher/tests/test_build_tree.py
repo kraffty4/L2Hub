@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Раскладка исходников перед сборкой (builder.lay_tree): итог всегда тот же, что у чистой сборки, пишется только
 отличающееся, правка человека не теряется, обрыв и старый сервер без записи не проходят за готовое дерево.
 Дерево выдуманное, без сети, Ant и настоящих серверов."""

@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -245,7 +247,7 @@ public final class PhantomHunterClans
 	 */
 	static boolean isHunterClan(Clan clan)
 	{
-		if ((clan == null) || clan.getName().startsWith(PhantomClans.TEST_CLAN))
+		if ((clan == null) || clan.getName().startsWith(PhantomClans.TEST_CLAN) || PhantomGuests.named(clan.getLeaderName()))
 		{
 			return false;
 		}
@@ -286,7 +288,7 @@ public final class PhantomHunterClans
 	static boolean isHunter(Player player)
 	{
 		final PhantomTemplate template = PhantomData.getInstance().getTemplate(player.getName());
-		return (template != null) && template.isHunter() && !template.isReaper() && !PhantomManager.getInstance().isSecret(player);
+		return (template != null) && template.isHunter() && !template.isReaper() && !PhantomManager.getInstance().isSecret(player) && !PhantomGuests.is(player);
 	}
 
 	/**

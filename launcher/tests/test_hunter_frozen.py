@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Сторож застывших (раздел 4.83): отдых не простой. Настоящие методы менеджера, мир и часы подставные."""
 import os
 from pathlib import Path
@@ -13,9 +15,9 @@ MANAGER = ROOT / "phantoms/core/java/org/l2jmobius/gameserver/managers/phantom/P
 
 def stand():
     source = MANAGER.read_text(encoding="utf8")
-    blocks = re.findall(r"\tprivate static final \w+ (?:FROZEN_\w+|DANGER_RANGE) = \d+;", source)
+    blocks = re.findall(r"\tprivate static final \w+ (?:FROZEN_\w+|RESTED_HP|DANGER_RANGE) = [\d.]+;", source)
     for signature in ("private boolean frozen(", "private static Monster anotherTarget(", "private static String frozenTarget(", "private static void stop(",
-                      "private static boolean rest(", "static boolean inDanger("):
+                      "private static boolean rest(", "static double restHp(", "static boolean inDanger("):
         begin = source.index("\t" + signature)
         blocks.append(source[begin:source.index("\n\t}", begin) + 3])
     return WORLD.replace("/* методы */", "\n".join(blocks))
@@ -59,6 +61,7 @@ class Check {
     }
 
     public static void main(String[] args) {
+        mana();
         rested();
         stuck(false);
         stuck(true);
@@ -66,6 +69,65 @@ class Check {
         invisible(false, false);
         invisible(true, false);
         invisible(false, true);
+    }
+
+    /** Воин с полным здоровьем и пустой маной бьёт дальше (автор, 2026-12-27: до уровня три моба, а он сидит); маг копит. Кому мана нужна, решает {@code PhantomClassCards.mana}. */
+    static void mana() {
+        final Check c = new Check();
+        c.player.mp = 7;
+        assert !rest(c.player, new PhantomTemplate()) && !c.player.sitting : "воин";
+        c.player.hp = 40;
+        assert rest(c.player, new PhantomTemplate()) && c.player.sitting : "побитый воин садится";
+        c.player.hp = 100;
+        rest(c.player, new PhantomTemplate());
+        assert c.player.standing : "вылечился — встал, хоть маны и нет";
+        final Check mage = new Check();
+        mage.player.mp = 7;
+        PhantomClassCards.need = new PhantomClassCards.Mana(0.3, 0.9);
+        assert rest(mage.player, new PhantomTemplate()) && mage.player.sitting : "маг";
+        mage.player.mp = 50;
+        rest(mage.player, new PhantomTemplate());
+        assert !mage.player.standing : "маг сидит до запаса";
+        final Check spoiler = new Check();
+        spoiler.player.mp = 20;
+        PhantomClassCards.need = new PhantomClassCards.Mana(0.25, 0.5);
+        assert rest(spoiler.player, new PhantomTemplate()) && spoiler.player.sitting;
+        spoiler.player.mp = 50;
+        rest(spoiler.player, new PhantomTemplate());
+        assert spoiler.player.standing : "спойлеру полная мана не нужна";
+        PhantomClassCards.need = null;
+        // Побит, а лечиться умеет: сперва хил, и порог у карточки свой.
+        final Check elf = new Check();
+        elf.player.hp = 55;
+        assert !rest(elf.player, new PhantomTemplate());
+        PhantomClassCards.restHp = 0.6;
+        PhantomClassCards.heals = 2;
+        assert rest(elf.player, new PhantomTemplate()) && rest(elf.player, new PhantomTemplate()) && !elf.player.sitting : "лечится";
+        assert rest(elf.player, new PhantomTemplate()) && elf.player.sitting : "лечить больше нечем — сел";
+        // Добил побитым, автобой уже остановлен, а замах или заряд ещё идёт: ждёт его конца, а не идёт за новым мобом. Живую цель — бьёт.
+        for (int i = 0; i < 2; i++) {
+            final Check worn = new Check(); worn.player.hp = 40; worn.player.auto = false; worn.player.casting = i == 0; worn.player.attacking = i == 1; worn.player.target = null;
+            assert rest(worn.player, new PhantomTemplate()) && !worn.player.sitting : i == 0 ? "заряд" : "замах"; worn.player.casting = worn.player.attacking = false; assert rest(worn.player, new PhantomTemplate()) && worn.player.sitting;
+        }
+        PhantomClassCards.restHp = 0;
+        // Маны мало, а HP полно: переливает и не садится; побитый — садится.
+        final Check wizard = new Check();
+        wizard.player.mp = 10;
+        PhantomClassCards.need = new PhantomClassCards.Mana(0.3, 0.9);
+        PhantomClassCards.converts = true;
+        assert rest(wizard.player, new PhantomTemplate()) && !wizard.player.sitting;
+        wizard.player.hp = 40;
+        assert rest(wizard.player, new PhantomTemplate()) && wizard.player.sitting;
+        PhantomClassCards.converts = false;
+        PhantomClassCards.need = null;
+        // Моба бьёт слуга, хозяин стоит и ждёт — он не застыл.
+        final Check summoner = new Check();
+        PhantomClassCards.servitor = true;
+        summoner.player.target = new Monster();
+        for (int i = 0; i < 40; i++) assert !summoner.tick();
+        PhantomClassCards.servitor = false;
+        LOG.clear();
+        switches = 0;
     }
 
     /** Дрался, просел, минуту сидел, встал; первый же тик застаёт его на том же месте с новой целью. */
@@ -169,12 +231,12 @@ class GeoEngine {
 class Hunter { HuntSpot spot; int frozenMob; long frozenAvoidUntil; int frozenX, frozenY, frozenResets; long frozenSince, frozenCheck; }
 class PhantomTemplate { boolean isCautious() { return false; } boolean isReckless() { return false; } }
 class WorldObject { String getName() { return "Mob"; } }
-class Creature extends WorldObject {}
+class Creature extends WorldObject { boolean isAlikeDead() { return false; } }
 class Player extends Creature {
     boolean sitting, standing, attacking, moving, combat, stopped, active;
     Intention intention=Intention.IDLE;
     boolean isInCombat(){return combat;}
-    boolean isInParty(){return false;}
+    double mp = 100; boolean party; boolean isInParty(){return party;}
     int getInstanceId(){return 0;}
     int getZ(){return 0;}
     Skill getKnownSkill(int id){return id==123 ? new Skill() : null;}
@@ -184,8 +246,8 @@ class Player extends Creature {
     String getName() { return "Other"; }
     WorldObject getTarget() { return target; }
     void setTarget(WorldObject t) { target = t; }
-    boolean isAttackingNow() { return attacking; }
-    boolean isCastingNow() { return false; }
+    Summon pet; boolean auto = true, casting; boolean isAttackingNow() { return attacking; } boolean isAutoPlaying() { return auto; }
+    boolean isCastingNow() { return casting; }
     boolean isSitting() { return sitting; }
     boolean isMovementDisabled() { return sitting; }
     boolean isMoving() { return moving; }
@@ -195,7 +257,7 @@ class Player extends Creature {
     void standUp() { standing = true; }
     int getX() { return 5000; } int getY() { return 5000; }
     double getCurrentHp() { return hp; } double getMaxHp() { return 100; }
-    double getCurrentMp() { return 100; } double getMaxMp() { return 100; }
+    double getCurrentMp() { return mp; } double getMaxMp() { return 100; }
     double calculateDistance2D(Monster m) { return 50; }
     Player getAI() { return this; }
     Intention getIntention() { return intention; }
@@ -223,13 +285,29 @@ class World {
     static List<Monster> getVisibleObjectsInRange(Player p, Class<?> c, int r) { return mobs; }
     static Monster getNearestVisibleObjectInRange(Player p, Class<?> c, int r, java.util.function.Predicate<Monster> f){return mobs.stream().filter(f).findFirst().orElse(null);}
 }
+class Summon extends Creature { }
 class PhantomCompat {
+    static Summon pet(Player p) { return p.pet; }
     static boolean canMoveToTarget(GeoEngine g,int... a){return a[3]!=999;}
     static int castingSkillId(Player p){return 123;}
     static Creature attackTarget(Monster m) { return m.victim; } }
+class PhantomClassCards {
+    record Mana(double sit, double stand) {}
+    static Mana need;
+    static double restHp;
+    static int heals;
+    static Mana mana(Player p) { return need; }
+    static boolean tired(Player p, Mana m) { return p.mp / 100 < m.sit(); }
+    static boolean needsForm(Player p) { return false; }
+    static double restHp(Player p, double usual) { return Math.max(usual, restHp); }
+    static boolean heals(Player p, boolean hurt, long now) { return hurt && (heals-- > 0); }
+    static void sit(Player p, boolean hurt) { p.sitDown(); }
+    static boolean converts, servitor;
+    static boolean converts(Player p, boolean tired) { return tired && converts; }
+    static boolean servitorFights(Player p) { return servitor; }
+}
 class PhantomHunterOutfit {
     static WorldObject victimOf(Monster m) { return m.victim; }
-    static boolean isCaster(Player p) { return false; }
 }
 class AutoPlayTaskManager {
     static AutoPlayTaskManager getInstance() { return new AutoPlayTaskManager(); }

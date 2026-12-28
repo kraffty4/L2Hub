@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.*;
@@ -46,7 +48,7 @@ public final class SupportSupplies {
   private static boolean needsOre(Player p){if(PhantomHuntersConfig.HUNTER_OLYMPIAD_PREPARATION&&p.getKnownSkill(625)!=null)return true;for(int id:ORE_SKILLS)if(p.getKnownSkill(id)!=null)return true;return false;}
   public static boolean protect(Player p,int id){
     if(id==728||(id==3031&&needsOre(p))||(id==8874&&p.getKnownSkill(1409)!=null))return true;
-    for(int skillId:p.getAutoUseSettings().getAutoSkills()){Skill skill=p.getKnownSkill(skillId);if(skill!=null&&skill.getItemConsumeId()==id&&skill.getItemConsumeCount()>0)return true;}
+    for(int skillId:PhantomClassCards.full(p)){Skill skill=p.getKnownSkill(skillId);if(skill!=null&&skill.getItemConsumeId()==id&&skill.getItemConsumeCount()>0)return true;}
     return false;
   }
   public static void restock(Player p){
@@ -57,7 +59,7 @@ public final class SupportSupplies {
       if(p.getKnownSkill(1409)!=null)buy(p,8874,Settings.WATER,reserve);
       if(Settings.MANA&&p.getLevel()>=20)buy(p,728,Settings.COUNT,reserve);
       Map<Integer,Long> ingredients=new HashMap<>();
-      for(int skillId:p.getAutoUseSettings().getAutoSkills()){
+      for(int skillId:PhantomClassCards.full(p)){
         Skill skill=p.getKnownSkill(skillId);
         if(skill!=null&&skill.getItemConsumeId()>0&&skill.getItemConsumeId()!=57&&skill.getItemConsumeCount()>0)
           ingredients.merge(skill.getItemConsumeId(),Math.min(2000L,(long)Settings.OFFENSIVE*skill.getItemConsumeCount()),Math::max);

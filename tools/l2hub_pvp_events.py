@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Патч «PvP-ивенты по расписанию» для хроники Mobius: patches/<id>/0019-l2hub-pvp-events.patch.
 
 Хронико-независимо (Interlude, Gracia Epilogue, High Five): эталон скрипта расписания — tools/l2hub_pvp_events/

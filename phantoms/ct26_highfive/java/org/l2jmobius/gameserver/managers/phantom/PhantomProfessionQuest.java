@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.io.File;
@@ -12,8 +14,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import javax.xml.parsers.DocumentBuilderFactory;
 
@@ -63,7 +63,6 @@ public final class PhantomProfessionQuest
 	private static final String VAR_STATE = "L2HubProfQuest";
 	private static final String VAR_END = "L2HubProfQuestEnd";
 	private static final String VAR_TEST = "L2HubProfQTest";
-	private static final Pattern LINK = Pattern.compile("bypass (?:-h )?(?:npc_%objectId%_)?(?:Script|Quest) (\\S+) ([^\"]+)\"");
 	/** Скрипты мастеров смены класса по ступеням: [0] — 1-я профа, [1] — 2-я. */
 	private static final String[][] MASTERS =
 	{
@@ -162,7 +161,7 @@ public final class PhantomProfessionQuest
 		if ((now - st.traceAt) >= 120000)
 		{
 			st.traceAt = now;
-			LOGGER.info(TAG + player.getName() + " Q" + st.def.quest + " trace: step " + st.pointer + ", at " + player.getX() + " " + player.getY() + " " + player.getZ() + ", target " + (player.getTarget() == null ? "-" : player.getTarget().getName()) + ", autoplay " + player.isAutoPlaying() + ", combat " + player.isInCombat() + ", " + st.hunt + ", quest " + signature(player, quest) + ".");
+			LOGGER.info(TAG + player.getName() + " Q" + st.def.quest + " trace: step " + st.pointer + ", at " + player.getX() + " " + player.getY() + " " + player.getZ() + ", target " + (player.getTarget() == null ? "-" : player.getTarget().getName()) + ", autoplay " + player.isAutoPlaying() + ", combat " + player.isInCombat() + ", " + st.hunt + ", quest " + PhantomQuestTalk.signature(player, quest) + ".");
 		}
 	}
 
@@ -330,6 +329,10 @@ public final class PhantomProfessionQuest
 			STATES.remove(player.getObjectId());
 			return false;
 		}
+		if (PhantomQuestStates.broken(player))
+		{
+			return false; // что уже сдано, неизвестно: до следующего входа ни одного шага
+		}
 		final Def def = current(player, path);
 		if (def == null)
 		{
@@ -383,7 +386,7 @@ public final class PhantomProfessionQuest
 				return giveUp(player, st, "no start npc " + def.start);
 			}
 			come(player, npc);
-			talk(quest, npc, player);
+			PhantomQuestTalk.talk(quest, npc, player);
 			final QuestState taken = quest.getQuestState(player, false);
 			if ((taken != null) && taken.isStarted())
 			{
@@ -398,7 +401,7 @@ public final class PhantomProfessionQuest
 		}
 
 		// Диалоги: шаг сдан, если у квеста что-то сдвинулось.
-		if (((now - st.talkAt) >= TALK_EVERY) || !st.sig.equals(signature(player, quest)))
+		if (((now - st.talkAt) >= TALK_EVERY) || !st.sig.equals(PhantomQuestTalk.signature(player, quest)))
 		{
 			st.talkAt = now;
 			for (int npcId : candidates(def, st.pointer))
@@ -408,9 +411,9 @@ public final class PhantomProfessionQuest
 				{
 					continue;
 				}
-				final String before = signature(player, quest);
-				talk(quest, npc, player);
-				if (!before.equals(signature(player, quest)))
+				final String before = PhantomQuestTalk.signature(player, quest);
+				PhantomQuestTalk.talk(quest, npc, player);
+				if (!before.equals(PhantomQuestTalk.signature(player, quest)))
 				{
 					come(player, npc);
 					progressed(player, st, quest, npcId, now);
@@ -419,7 +422,7 @@ public final class PhantomProfessionQuest
 					return true;
 				}
 			}
-			st.sig = signature(player, quest);
+			st.sig = PhantomQuestTalk.signature(player, quest);
 		}
 
 		hunt(player, st, quest, now);
@@ -546,7 +549,7 @@ public final class PhantomProfessionQuest
 			}
 			return true;
 		}
-		talk(quest, target, player, st, goal);
+		PhantomQuestTalk.talk(quest, target, player, event -> pays(event, quest, target, player, st, goal));
 		final Goal after = PhantomGuildTrial.read(player.getVariables().getString(PhantomGuildTrial.VARIABLE, ""));
 		if (after.step() == goal.step())
 		{
@@ -608,7 +611,7 @@ public final class PhantomProfessionQuest
 		}
 		st.progressAt = now;
 		st.fails = 0;
-		st.sig = signature(player, quest);
+		st.sig = PhantomQuestTalk.signature(player, quest);
 		save(player, st);
 	}
 
@@ -634,93 +637,33 @@ public final class PhantomProfessionQuest
 	}
 
 	/**
-	 * Состояние квеста для «сдвинулось ли»: шаг, память и предметы квеста.
+	 * Оба события Q216 расходуют ресурсы. Сначала синхронно фиксируем попытку, после вызова проверим фактические предметы на следующем тике даже при исключении или потере ответа.
+	 * @return событие было из этих двух: дальше разговор не идёт
 	 */
-	private static String signature(Player player, Quest quest)
+	private static boolean pays(String event, Quest quest, Npc npc, Player player, State st, Goal goal)
 	{
+		final boolean pay = "ACCEPT".equals(event);
+		if (!pay && !"30283-03.html".equals(event))
+		{
+			return false;
+		}
 		final QuestState qs = quest.getQuestState(player, false);
-		final StringBuilder sb = new StringBuilder();
-		sb.append(qs == null ? "-" : (qs.isStarted() ? "s" : (qs.isCompleted() ? "c" : "n")) + qs.getCond() + "/" + qs.getMemoState());
-		final int[] items = quest.getRegisteredItemIds();
-		if (items != null)
+		if (player.isTeleporting() || guildBusy(player) || (qs == null) || (pay ? ((goal.step() != Step.START) || !qs.isCreated() || (player.getAdena() < PhantomGuildTrial.FEE))
+			: ((goal.step() != Step.DELIVERY) || !qs.isStarted() || !has(player, 3120) || !has(player, 3121) || has(player, 3122))))
 		{
-			for (int id : items)
-			{
-				final Item item = player.getInventory().getItemByItemId(id);
-				if (item != null)
-				{
-					sb.append(' ').append(id).append(':').append(item.getCount());
-				}
-			}
+			return true;
 		}
-		return sb.toString();
-	}
-
-	/**
-	 * Разговор, как у игрока: {@code onTalk}, потом ссылки этого квеста из html по очереди, пока они есть.
-	 */
-	static void talk(Quest quest, Npc npc, Player player)
-	{
-		talk(quest, npc, player, null, null);
-	}
-
-	private static void talk(Quest quest, Npc npc, Player player, State st, Goal goal)
-	{
-		try
+		remember(player, st, new Goal(pay ? Step.PAYING : Step.EXCHANGING, Pause.NONE, 0));
+		if (player.getVariables().saveNow())
 		{
-			String res = quest.onTalk(npc, player);
-			final Set<String> seen = new HashSet<>();
-			for (int i = 0; (i < 8) && (res != null); i++)
-			{
-				final String html = (res.endsWith(".htm") || res.endsWith(".html")) ? quest.getHtm(player, res) : res;
-				if (html == null)
-				{
-					return;
-				}
-				String next = null;
-				final Matcher m = LINK.matcher(html);
-				while (m.find() && (next == null))
-				{
-					final String event = m.group(2).strip();
-					if (m.group(1).equals(quest.getName()) && seen.add(event))
-					{
-						next = event;
-					}
-				}
-				if (next == null)
-				{
-					return;
-				}
-				// Оба события Q216 расходуют ресурсы. Сначала синхронно фиксируем попытку, после вызова
-				// проверим фактические предметы на следующем тике даже при исключении или потере ответа.
-				if ((goal != null) && ("ACCEPT".equals(next) || "30283-03.html".equals(next)))
-				{
-					final boolean pay = "ACCEPT".equals(next);
-					final QuestState qs = quest.getQuestState(player, false);
-					if (player.isTeleporting() || guildBusy(player) || (qs == null) || (pay ? ((goal.step() != Step.START) || !qs.isCreated() || (player.getAdena() < PhantomGuildTrial.FEE))
-						: ((goal.step() != Step.DELIVERY) || !qs.isStarted() || !has(player, 3120) || !has(player, 3121) || has(player, 3122))))
-					{
-						return;
-					}
-					remember(player, st, new Goal(pay ? Step.PAYING : Step.EXCHANGING, Pause.NONE, 0));
-					if (player.getVariables().saveNow())
-					{
-						quest.onEvent(next, npc, player);
-					}
-					else
-					{
-						// Вызова не было, повтор безопасен.
-						remember(player, st, goal);
-					}
-					return;
-				}
-				res = quest.onEvent(next, npc, player);
-			}
+			quest.onEvent(event, npc, player);
 		}
-		catch (Exception e)
+		else
 		{
-			LOGGER.warning(TAG + player.getName() + " Q" + quest.getId() + " at " + npc.getId() + ": " + e);
+			// Вызова не было, повтор безопасен.
+			remember(player, st, goal);
 		}
+		return true;
 	}
 
 	/**
@@ -867,7 +810,7 @@ public final class PhantomProfessionQuest
 	 * Бой по цели квеста сам, как у напарника ({@code PhantomCompanionManager}): автобой Mobius цель квеста часто не бьёт (свои проверки «занят другим»,
 	 * «не видно», пауза «не пройти» в обходе) — гном Q418 так простоял у Boogle Ratman Leader 40 минут. Автобой на время квеста выключен, автоскиллы и банки работают.
 	 */
-	private static void attack(Player player, Monster target)
+	static void attack(Player player, Monster target)
 	{
 		if (player.isAutoPlaying())
 		{

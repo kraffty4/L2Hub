@@ -1,0 +1,390 @@
+Где обменять знак первой профессии. Сборка — tools/profession_hints.py.
+
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00062_PathOfTheTrooper/32197-10.html b/dist/game/data/lang/ru/data/scripts/quests/Q00062_PathOfTheTrooper/32197-10.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00062_PathOfTheTrooper/32197-10.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00062_PathOfTheTrooper/32197-10.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Смена профессии с 20-го уровня<br1>Глудио — Великий Мастер Гершвин<br1>Дион — Великий Мастер Холст<br1>Глудин — Великий Мастер Йениче<br1>Шутгарт — Великий Мастер Кхадава</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00063_PathOfTheWarder/32198-19.html b/dist/game/data/lang/ru/data/scripts/quests/Q00063_PathOfTheWarder/32198-19.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00063_PathOfTheWarder/32198-19.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00063_PathOfTheWarder/32198-19.html
+@@ -8 +8,2 @@
++<br><font color="98D8FF">Смена профессии с 20-го уровня<br1>Глудио — Великий Мастер Гершвин<br1>Дион — Великий Мастер Холст<br1>Глудин — Великий Мастер Йениче<br1>Шутгарт — Великий Мастер Кхадава</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00401_PathOfTheWarrior/30010-13.html b/dist/game/data/lang/ru/data/scripts/quests/Q00401_PathOfTheWarrior/30010-13.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00401_PathOfTheWarrior/30010-13.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00401_PathOfTheWarrior/30010-13.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Смена профессии с 20-го уровня<br1>Глудин — Великий Мастер Рамос<br1>Глудио — Великий Мастер Рейнс<br1>Дион — Великий Мастер Пабрис<br1>Шутгарт — Великий Мастер Шуле</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00402_PathOfTheHumanKnight/30417-12.html b/dist/game/data/lang/ru/data/scripts/quests/Q00402_PathOfTheHumanKnight/30417-12.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00402_PathOfTheHumanKnight/30417-12.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00402_PathOfTheHumanKnight/30417-12.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Смена профессии с 20-го уровня<br1>Глудин — Великий Мастер Рамос<br1>Глудио — Великий Мастер Рейнс<br1>Дион — Великий Мастер Пабрис<br1>Шутгарт — Великий Мастер Шуле</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00402_PathOfTheHumanKnight/30417-13.html b/dist/game/data/lang/ru/data/scripts/quests/Q00402_PathOfTheHumanKnight/30417-13.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00402_PathOfTheHumanKnight/30417-13.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00402_PathOfTheHumanKnight/30417-13.html
+@@ -5 +5,2 @@
++<br><font color="98D8FF">Смена профессии с 20-го уровня<br1>Глудин — Великий Мастер Рамос<br1>Глудио — Великий Мастер Рейнс<br1>Дион — Великий Мастер Пабрис<br1>Шутгарт — Великий Мастер Шуле</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00402_PathOfTheHumanKnight/30417-14.html b/dist/game/data/lang/ru/data/scripts/quests/Q00402_PathOfTheHumanKnight/30417-14.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00402_PathOfTheHumanKnight/30417-14.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00402_PathOfTheHumanKnight/30417-14.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Смена профессии с 20-го уровня<br1>Глудин — Великий Мастер Рамос<br1>Глудио — Великий Мастер Рейнс<br1>Дион — Великий Мастер Пабрис<br1>Шутгарт — Великий Мастер Шуле</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00403_PathOfTheRogue/30379-09.html b/dist/game/data/lang/ru/data/scripts/quests/Q00403_PathOfTheRogue/30379-09.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00403_PathOfTheRogue/30379-09.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00403_PathOfTheRogue/30379-09.html
+@@ -5 +5,2 @@
++<br><font color="98D8FF">Смена профессии с 20-го уровня<br1>Глудин — Великий Мастер Рамос<br1>Глудио — Великий Мастер Рейнс<br1>Дион — Великий Мастер Пабрис<br1>Шутгарт — Великий Мастер Шуле</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00404_PathOfTheHumanWizard/30391-06.html b/dist/game/data/lang/ru/data/scripts/quests/Q00404_PathOfTheHumanWizard/30391-06.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00404_PathOfTheHumanWizard/30391-06.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00404_PathOfTheHumanWizard/30391-06.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Смена профессии с 20-го уровня<br1>Глудин — Верховная Жрица Левиан<br1>Глудио — Верховный Жрец Раймонд<br1>Дион — Верховный Жрец Сильвейн<br1>Шутгарт — Великий Магистр Селес<br1>Шутгарт — Верховная Жрица Мари</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00405_PathOfTheCleric/30022-09.html b/dist/game/data/lang/ru/data/scripts/quests/Q00405_PathOfTheCleric/30022-09.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00405_PathOfTheCleric/30022-09.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00405_PathOfTheCleric/30022-09.html
+@@ -5 +5,2 @@
++<br><font color="98D8FF">Смена профессии с 20-го уровня<br1>Глудин — Верховная Жрица Левиан<br1>Глудио — Верховный Жрец Раймонд<br1>Дион — Верховный Жрец Сильвейн<br1>Шутгарт — Великий Магистр Селес<br1>Шутгарт — Верховная Жрица Мари</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00406_PathOfTheElvenKnight/30327-10.html b/dist/game/data/lang/ru/data/scripts/quests/Q00406_PathOfTheElvenKnight/30327-10.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00406_PathOfTheElvenKnight/30327-10.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00406_PathOfTheElvenKnight/30327-10.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Смена профессии с 20-го уровня<br1>Глудио — Великий Мастер Рейнс<br1>Дион — Великий Мастер Пабрис<br1>Глудин — Великий Мастер Рамос<br1>Шутгарт — Великий Мастер Шуле</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00407_PathOfTheElvenScout/30328-07.html b/dist/game/data/lang/ru/data/scripts/quests/Q00407_PathOfTheElvenScout/30328-07.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00407_PathOfTheElvenScout/30328-07.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00407_PathOfTheElvenScout/30328-07.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Смена профессии с 20-го уровня<br1>Глудио — Великий Мастер Рейнс<br1>Дион — Великий Мастер Пабрис<br1>Глудин — Великий Мастер Рамос<br1>Шутгарт — Великий Мастер Шуле</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00409_PathOfTheElvenOracle/30293-08.html b/dist/game/data/lang/ru/data/scripts/quests/Q00409_PathOfTheElvenOracle/30293-08.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00409_PathOfTheElvenOracle/30293-08.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00409_PathOfTheElvenOracle/30293-08.html
+@@ -5 +5,2 @@
++<br><font color="98D8FF">Смена профессии с 20-го уровня<br1>Глудио — Верховный Жрец Раймонд<br1>Дион — Верховный Жрец Сильвейн<br1>Глудин — Верховная Жрица Левиан<br1>Шутгарт — Великий Магистр Селес<br1>Шутгарт — Верховная Жрица Мари</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00410_PathOfThePalusKnight/30329-11.html b/dist/game/data/lang/ru/data/scripts/quests/Q00410_PathOfThePalusKnight/30329-11.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00410_PathOfThePalusKnight/30329-11.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00410_PathOfThePalusKnight/30329-11.html
+@@ -5 +5,2 @@
++<br><font color="98D8FF">Смена профессии с 20-го уровня<br1>Глудио — Великий Мастер Тобиас<br1>Дион — Великий Мастер Троникс<br1>Глудин — Великий Мастер Ксенос</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00411_PathOfTheAssassin/30416-06.html b/dist/game/data/lang/ru/data/scripts/quests/Q00411_PathOfTheAssassin/30416-06.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00411_PathOfTheAssassin/30416-06.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00411_PathOfTheAssassin/30416-06.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Смена профессии с 20-го уровня<br1>Глудио — Великий Мастер Тобиас<br1>Дион — Великий Мастер Троникс<br1>Глудин — Великий Мастер Ксенос</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00413_PathOfTheShillienOracle/30330-10.html b/dist/game/data/lang/ru/data/scripts/quests/Q00413_PathOfTheShillienOracle/30330-10.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00413_PathOfTheShillienOracle/30330-10.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00413_PathOfTheShillienOracle/30330-10.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Смена профессии с 20-го уровня<br1>Глудио — Великий Мастер Тобиас<br1>Дион — Великий Мастер Троникс<br1>Глудин — Великий Мастер Ксенос</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00414_PathOfTheOrcRaider/30501-03.html b/dist/game/data/lang/ru/data/scripts/quests/Q00414_PathOfTheOrcRaider/30501-03.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00414_PathOfTheOrcRaider/30501-03.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00414_PathOfTheOrcRaider/30501-03.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Смена профессии с 20-го уровня<br1>Глудин — Верховный Префект Осборн<br1>Глудио — Верховный Префект Дрикус<br1>Дион — Верховный Префект Кастор<br1>Шутгарт — Верховный Префект Финкер</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00414_PathOfTheOrcRaider/31978-05.html b/dist/game/data/lang/ru/data/scripts/quests/Q00414_PathOfTheOrcRaider/31978-05.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00414_PathOfTheOrcRaider/31978-05.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00414_PathOfTheOrcRaider/31978-05.html
+@@ -5 +5,2 @@
++<br><font color="98D8FF">Смена профессии с 20-го уровня<br1>Шутгарт — Верховный Префект Финкер<br1>Глудио — Верховный Префект Дрикус<br1>Дион — Верховный Префект Кастор<br1>Глудин — Верховный Префект Осборн</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00415_PathOfTheOrcMonk/30501-04.html b/dist/game/data/lang/ru/data/scripts/quests/Q00415_PathOfTheOrcMonk/30501-04.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00415_PathOfTheOrcMonk/30501-04.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00415_PathOfTheOrcMonk/30501-04.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Смена профессии с 20-го уровня<br1>Глудин — Верховный Префект Осборн<br1>Глудио — Верховный Префект Дрикус<br1>Дион — Верховный Префект Кастор<br1>Шутгарт — Верховный Префект Финкер</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00415_PathOfTheOrcMonk/31979-03.html b/dist/game/data/lang/ru/data/scripts/quests/Q00415_PathOfTheOrcMonk/31979-03.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00415_PathOfTheOrcMonk/31979-03.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00415_PathOfTheOrcMonk/31979-03.html
+@@ -3 +3,2 @@
++<br><font color="98D8FF">Смена профессии с 20-го уровня<br1>Шутгарт — Верховный Префект Финкер<br1>Глудио — Верховный Префект Дрикус<br1>Дион — Верховный Префект Кастор<br1>Глудин — Верховный Префект Осборн</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00416_PathOfTheOrcShaman/30502-07.html b/dist/game/data/lang/ru/data/scripts/quests/Q00416_PathOfTheOrcShaman/30502-07.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00416_PathOfTheOrcShaman/30502-07.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00416_PathOfTheOrcShaman/30502-07.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Смена профессии с 20-го уровня<br1>Глудин — Верховный Префект Осборн<br1>Глудио — Верховный Префект Дрикус<br1>Дион — Верховный Префект Кастор<br1>Шутгарт — Верховный Префект Финкер</font>
+ </body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00416_PathOfTheOrcShaman/31979-03.html b/dist/game/data/lang/ru/data/scripts/quests/Q00416_PathOfTheOrcShaman/31979-03.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00416_PathOfTheOrcShaman/31979-03.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00416_PathOfTheOrcShaman/31979-03.html
+@@ -6 +6,2 @@
++<br><font color="98D8FF">Смена профессии с 20-го уровня<br1>Шутгарт — Верховный Префект Финкер<br1>Глудио — Верховный Префект Дрикус<br1>Дион — Верховный Префект Кастор<br1>Глудин — Верховный Префект Осборн</font>
+ </body></html>
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00417_PathOfTheScavenger/30316-05.html b/dist/game/data/lang/ru/data/scripts/quests/Q00417_PathOfTheScavenger/30316-05.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00417_PathOfTheScavenger/30316-05.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00417_PathOfTheScavenger/30316-05.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Смена профессии с 20-го уровня<br1>Глудин — Начальник Склада Мок<br1>Глудио — Начальник Склада Рикадио<br1>Дион — Начальник Склада Ранспо<br1>Шутгарт — Начальник Склада Альдер</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00417_PathOfTheScavenger/31958-02.html b/dist/game/data/lang/ru/data/scripts/quests/Q00417_PathOfTheScavenger/31958-02.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00417_PathOfTheScavenger/31958-02.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00417_PathOfTheScavenger/31958-02.html
+@@ -6 +6,2 @@
++<br><font color="98D8FF">Смена профессии с 20-го уровня<br1>Шутгарт — Начальник Склада Альдер<br1>Глудио — Начальник Склада Рикадио<br1>Дион — Начальник Склада Ранспо<br1>Глудин — Начальник Склада Мок</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00418_PathOfTheArtisan/30317-10.html b/dist/game/data/lang/ru/data/scripts/quests/Q00418_PathOfTheArtisan/30317-10.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00418_PathOfTheArtisan/30317-10.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00418_PathOfTheArtisan/30317-10.html
+@@ -6 +6,2 @@
++<br><font color="98D8FF">Смена профессии с 20-го уровня<br1>Глудин — Главный Кузнец Тапой<br1>Глудио — Главный Кузнец Мендио<br1>Дион — Главный Кузнец Опикс<br1>Шутгарт — Главный Кузнец Болин</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00418_PathOfTheArtisan/30317-12.html b/dist/game/data/lang/ru/data/scripts/quests/Q00418_PathOfTheArtisan/30317-12.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00418_PathOfTheArtisan/30317-12.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00418_PathOfTheArtisan/30317-12.html
+@@ -7 +7,2 @@
++<br><font color="98D8FF">Смена профессии с 20-го уровня<br1>Глудин — Главный Кузнец Тапой<br1>Глудио — Главный Кузнец Мендио<br1>Дион — Главный Кузнец Опикс<br1>Шутгарт — Главный Кузнец Болин</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00418_PathOfTheArtisan/30531-05.html b/dist/game/data/lang/ru/data/scripts/quests/Q00418_PathOfTheArtisan/30531-05.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00418_PathOfTheArtisan/30531-05.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00418_PathOfTheArtisan/30531-05.html
+@@ -3 +3,2 @@
++<br><font color="98D8FF">Смена профессии с 20-го уровня<br1>Шутгарт — Главный Кузнец Болин<br1>Глудио — Главный Кузнец Мендио<br1>Дион — Главный Кузнец Опикс<br1>Глудин — Главный Кузнец Тапой</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00418_PathOfTheArtisan/31963-10.html b/dist/game/data/lang/ru/data/scripts/quests/Q00418_PathOfTheArtisan/31963-10.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00418_PathOfTheArtisan/31963-10.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00418_PathOfTheArtisan/31963-10.html
+@@ -7 +7,2 @@
++<br><font color="98D8FF">Смена профессии с 20-го уровня<br1>Шутгарт — Главный Кузнец Болин<br1>Глудио — Главный Кузнец Мендио<br1>Дион — Главный Кузнец Опикс<br1>Глудин — Главный Кузнец Тапой</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/lang/ru/data/scripts/quests/Q00418_PathOfTheArtisan/32052-13.html b/dist/game/data/lang/ru/data/scripts/quests/Q00418_PathOfTheArtisan/32052-13.html
+--- a/dist/game/data/lang/ru/data/scripts/quests/Q00418_PathOfTheArtisan/32052-13.html
++++ b/dist/game/data/lang/ru/data/scripts/quests/Q00418_PathOfTheArtisan/32052-13.html
+@@ -5 +5,2 @@
++<br><font color="98D8FF">Смена профессии с 20-го уровня<br1>Шутгарт — Главный Кузнец Болин<br1>Глудио — Главный Кузнец Мендио<br1>Дион — Главный Кузнец Опикс<br1>Глудин — Главный Кузнец Тапой</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00062_PathOfTheTrooper/32197-10.html b/dist/game/data/scripts/quests/Q00062_PathOfTheTrooper/32197-10.html
+--- a/dist/game/data/scripts/quests/Q00062_PathOfTheTrooper/32197-10.html
++++ b/dist/game/data/scripts/quests/Q00062_PathOfTheTrooper/32197-10.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Class transfer from level 20<br1>Gludio - Grand Master Gershwin<br1>Dion - Grand Master Holst<br1>Gludin - Grand Master Yeniche<br1>Schuttgart - Grand Master Khadava</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00063_PathOfTheWarder/32198-19.html b/dist/game/data/scripts/quests/Q00063_PathOfTheWarder/32198-19.html
+--- a/dist/game/data/scripts/quests/Q00063_PathOfTheWarder/32198-19.html
++++ b/dist/game/data/scripts/quests/Q00063_PathOfTheWarder/32198-19.html
+@@ -8 +8,2 @@
++<br><font color="98D8FF">Class transfer from level 20<br1>Gludio - Grand Master Gershwin<br1>Dion - Grand Master Holst<br1>Gludin - Grand Master Yeniche<br1>Schuttgart - Grand Master Khadava</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00401_PathOfTheWarrior/30010-13.html b/dist/game/data/scripts/quests/Q00401_PathOfTheWarrior/30010-13.html
+--- a/dist/game/data/scripts/quests/Q00401_PathOfTheWarrior/30010-13.html
++++ b/dist/game/data/scripts/quests/Q00401_PathOfTheWarrior/30010-13.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Class transfer from level 20<br1>Gludin - Grand Master Ramos<br1>Gludio - Grand Master Rains<br1>Dion - Grand Master Pabris<br1>Schuttgart - Grand Master Schule</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00402_PathOfTheHumanKnight/30417-12.html b/dist/game/data/scripts/quests/Q00402_PathOfTheHumanKnight/30417-12.html
+--- a/dist/game/data/scripts/quests/Q00402_PathOfTheHumanKnight/30417-12.html
++++ b/dist/game/data/scripts/quests/Q00402_PathOfTheHumanKnight/30417-12.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Class transfer from level 20<br1>Gludin - Grand Master Ramos<br1>Gludio - Grand Master Rains<br1>Dion - Grand Master Pabris<br1>Schuttgart - Grand Master Schule</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00402_PathOfTheHumanKnight/30417-13.html b/dist/game/data/scripts/quests/Q00402_PathOfTheHumanKnight/30417-13.html
+--- a/dist/game/data/scripts/quests/Q00402_PathOfTheHumanKnight/30417-13.html
++++ b/dist/game/data/scripts/quests/Q00402_PathOfTheHumanKnight/30417-13.html
+@@ -5 +5,2 @@
++<br><font color="98D8FF">Class transfer from level 20<br1>Gludin - Grand Master Ramos<br1>Gludio - Grand Master Rains<br1>Dion - Grand Master Pabris<br1>Schuttgart - Grand Master Schule</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00402_PathOfTheHumanKnight/30417-14.html b/dist/game/data/scripts/quests/Q00402_PathOfTheHumanKnight/30417-14.html
+--- a/dist/game/data/scripts/quests/Q00402_PathOfTheHumanKnight/30417-14.html
++++ b/dist/game/data/scripts/quests/Q00402_PathOfTheHumanKnight/30417-14.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Class transfer from level 20<br1>Gludin - Grand Master Ramos<br1>Gludio - Grand Master Rains<br1>Dion - Grand Master Pabris<br1>Schuttgart - Grand Master Schule</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00403_PathOfTheRogue/30379-09.html b/dist/game/data/scripts/quests/Q00403_PathOfTheRogue/30379-09.html
+--- a/dist/game/data/scripts/quests/Q00403_PathOfTheRogue/30379-09.html
++++ b/dist/game/data/scripts/quests/Q00403_PathOfTheRogue/30379-09.html
+@@ -5 +5,2 @@
++<br><font color="98D8FF">Class transfer from level 20<br1>Gludin - Grand Master Ramos<br1>Gludio - Grand Master Rains<br1>Dion - Grand Master Pabris<br1>Schuttgart - Grand Master Schule</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00404_PathOfTheHumanWizard/30391-06.html b/dist/game/data/scripts/quests/Q00404_PathOfTheHumanWizard/30391-06.html
+--- a/dist/game/data/scripts/quests/Q00404_PathOfTheHumanWizard/30391-06.html
++++ b/dist/game/data/scripts/quests/Q00404_PathOfTheHumanWizard/30391-06.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Class transfer from level 20<br1>Gludin - High Priestess Levian<br1>Gludio - High Priest Raymond<br1>Dion - High Priest Sylvain<br1>Schuttgart - Grand Magister Celes<br1>Schuttgart - High Priest Marie</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00405_PathOfTheCleric/30022-09.html b/dist/game/data/scripts/quests/Q00405_PathOfTheCleric/30022-09.html
+--- a/dist/game/data/scripts/quests/Q00405_PathOfTheCleric/30022-09.html
++++ b/dist/game/data/scripts/quests/Q00405_PathOfTheCleric/30022-09.html
+@@ -5 +5,2 @@
++<br><font color="98D8FF">Class transfer from level 20<br1>Gludin - High Priestess Levian<br1>Gludio - High Priest Raymond<br1>Dion - High Priest Sylvain<br1>Schuttgart - Grand Magister Celes<br1>Schuttgart - High Priest Marie</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00406_PathOfTheElvenKnight/30327-10.html b/dist/game/data/scripts/quests/Q00406_PathOfTheElvenKnight/30327-10.html
+--- a/dist/game/data/scripts/quests/Q00406_PathOfTheElvenKnight/30327-10.html
++++ b/dist/game/data/scripts/quests/Q00406_PathOfTheElvenKnight/30327-10.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Class transfer from level 20<br1>Gludio - Grand Master Rains<br1>Dion - Grand Master Pabris<br1>Gludin - Grand Master Ramos<br1>Schuttgart - Grand Master Schule</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00407_PathOfTheElvenScout/30328-07.html b/dist/game/data/scripts/quests/Q00407_PathOfTheElvenScout/30328-07.html
+--- a/dist/game/data/scripts/quests/Q00407_PathOfTheElvenScout/30328-07.html
++++ b/dist/game/data/scripts/quests/Q00407_PathOfTheElvenScout/30328-07.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Class transfer from level 20<br1>Gludio - Grand Master Rains<br1>Dion - Grand Master Pabris<br1>Gludin - Grand Master Ramos<br1>Schuttgart - Grand Master Schule</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00409_PathOfTheElvenOracle/30293-08.html b/dist/game/data/scripts/quests/Q00409_PathOfTheElvenOracle/30293-08.html
+--- a/dist/game/data/scripts/quests/Q00409_PathOfTheElvenOracle/30293-08.html
++++ b/dist/game/data/scripts/quests/Q00409_PathOfTheElvenOracle/30293-08.html
+@@ -5 +5,2 @@
++<br><font color="98D8FF">Class transfer from level 20<br1>Gludio - High Priest Raymond<br1>Dion - High Priest Sylvain<br1>Gludin - High Priestess Levian<br1>Schuttgart - Grand Magister Celes<br1>Schuttgart - High Priest Marie</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00410_PathOfThePalusKnight/30329-11.html b/dist/game/data/scripts/quests/Q00410_PathOfThePalusKnight/30329-11.html
+--- a/dist/game/data/scripts/quests/Q00410_PathOfThePalusKnight/30329-11.html
++++ b/dist/game/data/scripts/quests/Q00410_PathOfThePalusKnight/30329-11.html
+@@ -5 +5,2 @@
++<br><font color="98D8FF">Class transfer from level 20<br1>Gludio - Grand Master Tobias<br1>Dion - Grand Master Tronix<br1>Gludin - Grand Master Xenos</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00411_PathOfTheAssassin/30416-06.html b/dist/game/data/scripts/quests/Q00411_PathOfTheAssassin/30416-06.html
+--- a/dist/game/data/scripts/quests/Q00411_PathOfTheAssassin/30416-06.html
++++ b/dist/game/data/scripts/quests/Q00411_PathOfTheAssassin/30416-06.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Class transfer from level 20<br1>Gludio - Grand Master Tobias<br1>Dion - Grand Master Tronix<br1>Gludin - Grand Master Xenos</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00413_PathOfTheShillienOracle/30330-10.html b/dist/game/data/scripts/quests/Q00413_PathOfTheShillienOracle/30330-10.html
+--- a/dist/game/data/scripts/quests/Q00413_PathOfTheShillienOracle/30330-10.html
++++ b/dist/game/data/scripts/quests/Q00413_PathOfTheShillienOracle/30330-10.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Class transfer from level 20<br1>Gludio - Grand Master Tobias<br1>Dion - Grand Master Tronix<br1>Gludin - Grand Master Xenos</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00414_PathOfTheOrcRaider/30501-03.html b/dist/game/data/scripts/quests/Q00414_PathOfTheOrcRaider/30501-03.html
+--- a/dist/game/data/scripts/quests/Q00414_PathOfTheOrcRaider/30501-03.html
++++ b/dist/game/data/scripts/quests/Q00414_PathOfTheOrcRaider/30501-03.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Class transfer from level 20<br1>Gludin - High Prefect Osborn<br1>Gludio - High Prefect Drikus<br1>Dion - High Prefect Castor<br1>Schuttgart - High Prefect Finker</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00414_PathOfTheOrcRaider/31978-05.html b/dist/game/data/scripts/quests/Q00414_PathOfTheOrcRaider/31978-05.html
+--- a/dist/game/data/scripts/quests/Q00414_PathOfTheOrcRaider/31978-05.html
++++ b/dist/game/data/scripts/quests/Q00414_PathOfTheOrcRaider/31978-05.html
+@@ -5 +5,2 @@
++<br><font color="98D8FF">Class transfer from level 20<br1>Schuttgart - High Prefect Finker<br1>Gludio - High Prefect Drikus<br1>Dion - High Prefect Castor<br1>Gludin - High Prefect Osborn</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00415_PathOfTheOrcMonk/30501-04.html b/dist/game/data/scripts/quests/Q00415_PathOfTheOrcMonk/30501-04.html
+--- a/dist/game/data/scripts/quests/Q00415_PathOfTheOrcMonk/30501-04.html
++++ b/dist/game/data/scripts/quests/Q00415_PathOfTheOrcMonk/30501-04.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Class transfer from level 20<br1>Gludin - High Prefect Osborn<br1>Gludio - High Prefect Drikus<br1>Dion - High Prefect Castor<br1>Schuttgart - High Prefect Finker</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00415_PathOfTheOrcMonk/31979-03.html b/dist/game/data/scripts/quests/Q00415_PathOfTheOrcMonk/31979-03.html
+--- a/dist/game/data/scripts/quests/Q00415_PathOfTheOrcMonk/31979-03.html
++++ b/dist/game/data/scripts/quests/Q00415_PathOfTheOrcMonk/31979-03.html
+@@ -3 +3,2 @@
++<br><font color="98D8FF">Class transfer from level 20<br1>Schuttgart - High Prefect Finker<br1>Gludio - High Prefect Drikus<br1>Dion - High Prefect Castor<br1>Gludin - High Prefect Osborn</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00416_PathOfTheOrcShaman/30502-07.html b/dist/game/data/scripts/quests/Q00416_PathOfTheOrcShaman/30502-07.html
+--- a/dist/game/data/scripts/quests/Q00416_PathOfTheOrcShaman/30502-07.html
++++ b/dist/game/data/scripts/quests/Q00416_PathOfTheOrcShaman/30502-07.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Class transfer from level 20<br1>Gludin - High Prefect Osborn<br1>Gludio - High Prefect Drikus<br1>Dion - High Prefect Castor<br1>Schuttgart - High Prefect Finker</font>
+ </body></html>
+diff --git a/dist/game/data/scripts/quests/Q00416_PathOfTheOrcShaman/31979-03.html b/dist/game/data/scripts/quests/Q00416_PathOfTheOrcShaman/31979-03.html
+--- a/dist/game/data/scripts/quests/Q00416_PathOfTheOrcShaman/31979-03.html
++++ b/dist/game/data/scripts/quests/Q00416_PathOfTheOrcShaman/31979-03.html
+@@ -6 +6,2 @@
++<br><font color="98D8FF">Class transfer from level 20<br1>Schuttgart - High Prefect Finker<br1>Gludio - High Prefect Drikus<br1>Dion - High Prefect Castor<br1>Gludin - High Prefect Osborn</font>
+ </body></html>
+diff --git a/dist/game/data/scripts/quests/Q00417_PathOfTheScavenger/30316-05.html b/dist/game/data/scripts/quests/Q00417_PathOfTheScavenger/30316-05.html
+--- a/dist/game/data/scripts/quests/Q00417_PathOfTheScavenger/30316-05.html
++++ b/dist/game/data/scripts/quests/Q00417_PathOfTheScavenger/30316-05.html
+@@ -4 +4,2 @@
++<br><font color="98D8FF">Class transfer from level 20<br1>Gludin - Warehouse Chief Moke<br1>Gludio - Warehouse Chief Rikadio<br1>Dion - Warehouse Chief Ranspo<br1>Schuttgart - Warehouse Chief Alder</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00417_PathOfTheScavenger/31958-02.html b/dist/game/data/scripts/quests/Q00417_PathOfTheScavenger/31958-02.html
+--- a/dist/game/data/scripts/quests/Q00417_PathOfTheScavenger/31958-02.html
++++ b/dist/game/data/scripts/quests/Q00417_PathOfTheScavenger/31958-02.html
+@@ -6 +6,2 @@
++<br><font color="98D8FF">Class transfer from level 20<br1>Schuttgart - Warehouse Chief Alder<br1>Gludio - Warehouse Chief Rikadio<br1>Dion - Warehouse Chief Ranspo<br1>Gludin - Warehouse Chief Moke</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00418_PathOfTheArtisan/30317-10.html b/dist/game/data/scripts/quests/Q00418_PathOfTheArtisan/30317-10.html
+--- a/dist/game/data/scripts/quests/Q00418_PathOfTheArtisan/30317-10.html
++++ b/dist/game/data/scripts/quests/Q00418_PathOfTheArtisan/30317-10.html
+@@ -6 +6,2 @@
++<br><font color="98D8FF">Class transfer from level 20<br1>Gludin - Head Blacksmith Tapoy<br1>Gludio - Head Blacksmith Mendio<br1>Dion - Head Blacksmith Opix<br1>Schuttgart - Head Blacksmith Bolin</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00418_PathOfTheArtisan/30317-12.html b/dist/game/data/scripts/quests/Q00418_PathOfTheArtisan/30317-12.html
+--- a/dist/game/data/scripts/quests/Q00418_PathOfTheArtisan/30317-12.html
++++ b/dist/game/data/scripts/quests/Q00418_PathOfTheArtisan/30317-12.html
+@@ -7 +7,2 @@
++<br><font color="98D8FF">Class transfer from level 20<br1>Gludin - Head Blacksmith Tapoy<br1>Gludio - Head Blacksmith Mendio<br1>Dion - Head Blacksmith Opix<br1>Schuttgart - Head Blacksmith Bolin</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00418_PathOfTheArtisan/30531-05.html b/dist/game/data/scripts/quests/Q00418_PathOfTheArtisan/30531-05.html
+--- a/dist/game/data/scripts/quests/Q00418_PathOfTheArtisan/30531-05.html
++++ b/dist/game/data/scripts/quests/Q00418_PathOfTheArtisan/30531-05.html
+@@ -3 +3,2 @@
++<br><font color="98D8FF">Class transfer from level 20<br1>Schuttgart - Head Blacksmith Bolin<br1>Gludio - Head Blacksmith Mendio<br1>Dion - Head Blacksmith Opix<br1>Gludin - Head Blacksmith Tapoy</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00418_PathOfTheArtisan/31963-10.html b/dist/game/data/scripts/quests/Q00418_PathOfTheArtisan/31963-10.html
+--- a/dist/game/data/scripts/quests/Q00418_PathOfTheArtisan/31963-10.html
++++ b/dist/game/data/scripts/quests/Q00418_PathOfTheArtisan/31963-10.html
+@@ -7 +7,2 @@
++<br><font color="98D8FF">Class transfer from level 20<br1>Schuttgart - Head Blacksmith Bolin<br1>Gludio - Head Blacksmith Mendio<br1>Dion - Head Blacksmith Opix<br1>Gludin - Head Blacksmith Tapoy</font>
+ </body></html>
+\ No newline at end of file
+diff --git a/dist/game/data/scripts/quests/Q00418_PathOfTheArtisan/32052-13.html b/dist/game/data/scripts/quests/Q00418_PathOfTheArtisan/32052-13.html
+--- a/dist/game/data/scripts/quests/Q00418_PathOfTheArtisan/32052-13.html
++++ b/dist/game/data/scripts/quests/Q00418_PathOfTheArtisan/32052-13.html
+@@ -5 +5,2 @@
++<br><font color="98D8FF">Class transfer from level 20<br1>Schuttgart - Head Blacksmith Bolin<br1>Gludio - Head Blacksmith Mendio<br1>Dion - Head Blacksmith Opix<br1>Gludin - Head Blacksmith Tapoy</font>
+ </body></html>
+\ No newline at end of file

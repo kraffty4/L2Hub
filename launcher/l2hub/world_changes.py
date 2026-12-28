@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Запись подтверждённого черновика High Five и восстановление оригиналов.
 
 Конструктор и страница «Пресеты» пишут в один журнал last.json: сверху последнее применение, под ним в previous — прежние.

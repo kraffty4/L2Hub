@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Мечты пешек и улучшения по кошельку (docs/PHANTOMS.md, §4.201). Настоящий код модуля, сервер — заглушки."""
 import json
 from pathlib import Path
@@ -279,6 +281,7 @@ class Check {
 record Skill(int id,int level){
     int getId(){return id;}int getLevel(){return level;}String getName(){return "Skill "+id;}boolean isDamage(){return id!=3;}
 }
+class PhantomClassCards { static List<Integer> full(Player p) { return p.getAutoSkills(); } }
 class Player {
     final Map<Integer,Integer> skills=new TreeMap<>();int level=78,tier=3,book;long sp=100000,adena=1_000_000;boolean busy;List<String> log=new ArrayList<>();
     Player getPlayerClass(){return this;}int level(){return tier;}int getLevel(){return level;}Player getAutoUseSettings(){return this;}List<Integer> getAutoSkills(){return List.of(1,2,3);}

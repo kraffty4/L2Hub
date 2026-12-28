@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Настоящие герои под ИИ: кого из персонажей мира можно звать и чем ему можно заниматься (docs/PHANTOMS.md, 4.198).
 
 Три уровня: сервер, аккаунт, персонаж; действует ближайший, где ответ задан. Лежит в базе мира, таблица l2hub_alts: её же

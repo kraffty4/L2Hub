@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayDeque;
@@ -141,8 +143,23 @@ public class PhantomChat
 	 * @param phantom напарник
 	 * @param text что написал
 	 */
+	/** Герою хозяина велено молчать ({@code HunterPilotTalk}). */
+	private static boolean mute(Player phantom)
+	{
+		return !PhantomHuntersConfig.HUNTER_PILOT_TALK && PhantomGuests.is(phantom);
+	}
+	
 	public void onWhisper(Player speaker, Player phantom, String text)
 	{
+		// Хозяин смотрит за своим героем: шёпот ему виден, как всегда.
+		if (PhantomGuests.watched(phantom))
+		{
+			phantom.sendPacket(new CreatureSay(speaker, ChatType.WHISPER, speaker.getName(), text));
+		}
+		if (mute(phantom))
+		{
+			return;
+		}
 		PhantomFarLife.getInstance().wake(phantom, "whisper");
 		final PhantomTemplate template = PhantomData.getInstance().getTemplate(phantom.getName());
 		if (template == null)
@@ -732,6 +749,10 @@ public class PhantomChat
 	 */
 	private void event(Player hunter, Player other, String kind, String what, String fallback, long cooldown, boolean unsolicited, Consumer<String> out)
 	{
+		if (mute(hunter))
+		{
+			return;
+		}
 		final long now = System.currentTimeMillis();
 		final String key = CombatEventPolicy.key(hunter.getObjectId(), other.getObjectId(), kind);
 		final Long until = _eventCooldowns.get(key);
@@ -828,6 +849,10 @@ public class PhantomChat
 	 */
 	void hunterSay(Player hunter, String text, String topic)
 	{
+		if (mute(hunter))
+		{
+			return;
+		}
 		sayNear(hunter, PhantomSpeech.line(text), topic);
 	}
 
@@ -843,6 +868,10 @@ public class PhantomChat
 	 */
 	void initiative(Player hunter, Player player, PhantomTemplate template, String what, Runnable onSaid, Runnable onLeft)
 	{
+		if (mute(hunter))
+		{
+			return;
+		}
 		if (PhantomOutcast.child(hunter))
 		{
 			return;
@@ -1005,6 +1034,10 @@ public class PhantomChat
 	 */
 	public boolean hunterSay(Player hunter, String text)
 	{
+		if (mute(hunter))
+		{
+			return false;
+		}
 		if (!PhantomQuiet.getInstance().allowed(hunter, PhantomQuiet.THOUGHT, System.currentTimeMillis()))
 		{
 			return false;
@@ -1297,6 +1330,10 @@ public class PhantomChat
 	 */
 	private void talk(Player speaker, Player phantom, PhantomTemplate template, String channel, String text, List<Order> orders, String note, boolean owner, String line)
 	{
+		if (mute(phantom))
+		{
+			return;
+		}
 		if (!"overheard".equals(channel))
 		{
 			_lastReply.put(pair(phantom, speaker), System.currentTimeMillis());
@@ -1473,9 +1510,11 @@ public class PhantomChat
 			left.run();
 			return;
 		}
+		// Пока думали, хозяин мог забрать своего героя: чужими словами тот уже не говорит.
+		final boolean guest = PhantomGuests.is(first);
 		FakePlayerBrain.getInstance().send(body, reply ->
 		{
-			if (samePair(first, second))
+			if (samePair(first, second) && (!guest || PhantomGuests.is(first)))
 			{
 				onReply.accept(reply);
 			}
@@ -1483,7 +1522,7 @@ public class PhantomChat
 			{
 				left.run();
 			}
-		}, () -> (samePair(first, second) ? onFail : left).run(), timeout);
+		}, () -> (samePair(first, second) && (!guest || PhantomGuests.is(first)) ? onFail : left).run(), timeout);
 	}
 
 	static boolean brainEnabled()
@@ -1591,7 +1630,7 @@ public class PhantomChat
 		sb.append("\"dead\":").append(phantom.isDead()).append(',');
 		final WorldObject target = phantom.getTarget();
 		FakePlayerBrain.field(sb, "target", (target instanceof Creature) && (target != phantom) && !(target instanceof Player) ? target.getName() : "").append(',');
-		FakePlayerBrain.field(sb, "town", MapRegionData.getInstance().getClosestTownName(phantom)).append(',');
+		FakePlayerBrain.field(sb, "town", PhantomReturnTown.name(phantom)).append(',');
 		// Клан охотника (раздел 4.41): он в клане игрока — свой.
 		FakePlayerBrain.field(sb, "clan", phantom.getClan() != null ? phantom.getClan().getName() : "").append(',');
 		// Живые кланы (раздел 4.50): глава клана, клан охотников или клан живого игрока.

@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Рантаймы серверов Mobius — Java, MariaDB, Ant: скачать официальный ZIP, сверить контрольную сумму, разложить
 в paths.RUNTIME без верхней папки архива (docs/RELEASE.md, мастер первого запуска). Список и суммы — runtimes.json."""
 

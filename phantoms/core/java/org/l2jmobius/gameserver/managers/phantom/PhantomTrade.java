@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.Collection;
@@ -113,7 +115,7 @@ public final class PhantomTrade
 	 */
 	private static String refusal(Player player, Player phantom, PhantomTemplate template)
 	{
-		if (!PhantomHuntersConfig.HUNTER_TRADE || (template == null) || !template.isHunter())
+		if (!PhantomHuntersConfig.HUNTER_TRADE || (template == null) || !template.isHunter() || PhantomGuests.is(phantom))
 		{
 			return "";
 		}

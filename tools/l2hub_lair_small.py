@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Патч «напарник в логово эпика» для хроники Mobius: patches/<id>/0036-lair-companion-small-world.patch.
 
 Логово эпика типа BossZone (Валакас; у Interlude и Epilogue ещё Фринтеза, у Epilogue и H5 — Белет) пускает только тех, кого

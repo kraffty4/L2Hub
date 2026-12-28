@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.HashMap;
@@ -239,6 +241,7 @@ public final class PhantomText
 		EN.put("Пока тебя не было, героя вёл ИИ, минут: ", "The AI played this character while you were away, minutes: ");
 		EN.put("Группа: ", "Party: ");
 		EN.put("Смертей: ", "Deaths: ");
+		EN.put("Квест ", "Quest ");
 		EN.put(" (опыт и вещи целы)", " (experience and items are safe)");
 		EN.put("Опыт: ", "Experience: ");
 		EN.put("Адена: ", "Adena: ");

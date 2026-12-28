@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -654,7 +656,7 @@ final class PhantomMoments
 
 	private boolean canDeal(Player hunter)
 	{
-		return PhantomRelations.isHunter(hunter) && !PhantomNear.getInstance().isLive(hunter) && !holds(hunter) && !PhantomTrade.getInstance().holds(hunter) && free(hunter) && !busy(hunter) && !PhantomManager.getInstance().isSecret(hunter);
+		return PhantomRelations.isHunter(hunter) && !PhantomGuests.is(hunter) && !PhantomNear.getInstance().isLive(hunter) && !holds(hunter) && !PhantomTrade.getInstance().holds(hunter) && free(hunter) && !busy(hunter) && !PhantomManager.getInstance().isSecret(hunter);
 	}
 
 	private void lookForScam(Collection<Player> hunters, long now)

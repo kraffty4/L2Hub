@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Конструктор мира в окне: world_builder.js на заглушке страницы — что сценарий обходит, закрепления после применения, имя варианта."""
 
 import json

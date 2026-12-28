@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Сводка по охотникам High Five: что они наделали за период и где кто сейчас.
 
 Читает логи гейм-сервера (game/log/java*.log) и живое состояние охотников (game/log/L2HubHunters.json, сервер пишет его раз в 10 с)

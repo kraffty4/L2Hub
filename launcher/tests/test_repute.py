@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Доброе имя мастеров и торговцев (раздел 4.200): расчёт без сервера, сделки, выбор, совет и файл. Мир — заглушки."""
 import json
 import re

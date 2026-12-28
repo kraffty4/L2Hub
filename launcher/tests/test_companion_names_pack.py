@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Напарники в наборах населения (docs/POPULATION.md): имя набора — только пока напарник не создан и игрок не назвал его сам.
 Заодно вкладка «Напарники» (имя в мире и режим) и теги приказов у мозгов."""
 import json

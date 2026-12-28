@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -177,6 +179,10 @@ final class PhantomEquipment
 	/** Эпик, особое свойство, аугментацию и клановый заём нельзя оценить одним числом. */
 	private static boolean replaceable(Player player, Item worn, Item next)
 	{
+		if (!PhantomGuests.mayReplace(player, worn, next))
+		{
+			return false;
+		}
 		if (PhantomHuntersConfig.HUNTER_GEAR_UPGRADES)
 		{
 			return !keeps(player, worn, next.getTemplate(), stat(player, next, main(next.getTemplate())));

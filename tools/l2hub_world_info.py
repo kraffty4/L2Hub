@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Патч «Мир сейчас» для хроники Mobius: patches/<id>/0022-l2hub-world-info.patch.
 
 Скрипт data/scripts/custom/L2HubWorldInfo (эталон — tools/l2hub_world_info/L2HubWorldInfo.java): команда .world — окно

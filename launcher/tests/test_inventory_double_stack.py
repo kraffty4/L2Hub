@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Одна вещь — одна пачка в окне сумки (патч 0753) и ответ квеста 419 о сроке воскрешения (0752).
 
 Клиент на «новый предмет» добавляет ячейку, не глядя, есть ли уже такая вещь, а «удалить» стирает только первую ячейку: так написано

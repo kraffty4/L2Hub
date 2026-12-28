@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -99,10 +101,16 @@ final class PhantomBuffPlan
 	 */
 	static Step next(List<Buff> known, Member self, List<Member> others, Scene scene)
 	{
+		return next(known, self, others, scene, Integer.MAX_VALUE);
+	}
+
+	/** Карточка барда может уменьшить число песен, но не поднять его выше доступного по мане. */
+	static Step next(List<Buff> known, Member self, List<Member> others, Scene scene, int maxSongs)
+	{
 		final List<Member> all = new ArrayList<>(others);
 		all.add(self);
 		final boolean dying = all.stream().anyMatch(member -> member.hp() < DYING_HP);
-		int songs = songs(scene, others.isEmpty());
+		int songs = Math.min(maxSongs, songs(scene, others.isEmpty()));
 		for (Buff buff : order(known, all, scene))
 		{
 			final boolean wished = scene.wishes().contains(buff.id());

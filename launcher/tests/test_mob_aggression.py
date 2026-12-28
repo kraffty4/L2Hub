@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Патч 0432: какие мобы Essence нападают первыми — список, ключ и применение при загрузке NPC.
 
 Список и код берутся из самого патча, сервер не нужен. Сверка с датапаком — по исходникам из L2HUB_TEST_SERVERS или servers."""

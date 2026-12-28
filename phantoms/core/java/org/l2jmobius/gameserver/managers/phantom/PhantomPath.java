@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -198,9 +200,18 @@ public final class PhantomPath
 	static Result wide(int sx, int sy, int sz, int tx, int ty, int tz, int reach)
 	{
 		final long start = System.nanoTime();
-		final Result path = search(sx, sy, sz, tx, ty, tz, reach, 0, MAX_EXPANDED, STEP, FAR_MARGIN, Integer.MAX_VALUE, null, true);
+		final Result path = search(sx, sy, sz, tx, ty, tz, reach, 0, MAX_EXPANDED, STEP, FAR_MARGIN, Integer.MAX_VALUE, null, FAR_DROP);
 		LOGGER.info("PhantomPath: spot " + tx + "," + ty + "," + tz + ", margin " + FAR_MARGIN + ", " + path.state() + ", nodes " + path.expanded() + "/" + MAX_EXPANDED + ", " + String.format(Locale.ROOT, "%.1f", (System.nanoTime() - start) / 1e6) + " ms.");
 		return path;
+	}
+
+	/**
+	 * К месту у NPC: не дальше {@code reach} от него и без прыжка с обрыва. Шаг сетки даёт вызывающий: в узкую дверь крупная не попадает.
+	 * @param floor насколько выше или ниже места можно кончить: под помостом — уже не у NPC
+	 */
+	static Result near(int sx, int sy, int sz, int tx, int ty, int tz, int reach, int instanceId, int maxExpanded, int step, int floor)
+	{
+		return search(sx, sy, sz, tx, ty, tz, reach, instanceId, maxExpanded, step, MARGIN, Integer.MAX_VALUE, null, floor);
 	}
 
 	/** В узких дверях магазина сетка с шагом 96 может не попасть в проход. Уточняем только сорванный городской маршрут. */
@@ -256,11 +267,13 @@ public final class PhantomPath
 
 	private static Result search(int sx, int sy, int sz, int tx, int ty, int tz, int reach, int instanceId, int maxExpanded, int step, int margin, int longest, Closed closed)
 	{
-		return search(sx, sy, sz, tx, ty, tz, reach, instanceId, maxExpanded, step, margin, longest, closed, false);
+		return search(sx, sy, sz, tx, ty, tz, reach, instanceId, maxExpanded, step, margin, longest, closed, 0);
 	}
 
-	private static Result search(int sx, int sy, int sz, int tx, int ty, int tz, int reach, int instanceId, int maxExpanded, int step, int margin, int longest, Closed closed, boolean spot)
+	private static Result search(int sx, int sy, int sz, int tx, int ty, int tz, int reach, int instanceId, int maxExpanded, int step, int margin, int longest, Closed closed, int floor)
 	{
+		// Кончить надо у самой цели и на её этаже.
+		final boolean spot = floor > 0;
 		// Дорога из города и дальний обход — без прыжка с обрыва.
 		final boolean careful = spot || (longest != Integer.MAX_VALUE);
 		final int drop = FAR_DROP;
@@ -305,7 +318,8 @@ public final class PhantomPath
 			final int ny = sy + (nj * step);
 			final int nz = heights[node];
 			final double toTarget = Math.hypot(tx - nx, ty - ny);
-			if ((!spot || (Math.abs(nz - tz) <= drop)) && ((toTarget <= reach) || ((toTarget <= (step * GOAL_STEPS)) && PhantomCompat.canMoveToTarget(geo, nx, ny, nz, tx, ty, tz, instanceId))))
+			final int rise = Math.abs(nz - tz);
+			if (((toTarget <= reach) && (!spot || (rise <= floor))) || ((toTarget <= (step * GOAL_STEPS)) && (!spot || (rise <= Math.max(floor, drop))) && PhantomCompat.canMoveToTarget(geo, nx, ny, nz, tx, ty, tz, instanceId)))
 			{
 				goal = node;
 				break;

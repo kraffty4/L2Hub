@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Плата нанятым орды: у каждой сделки один исход — после гибели, победы, осады, рестарта, потерянного ответа и отказа базы."""
 import unittest
 from tests.test_hunter_fishing import body, source, run_java

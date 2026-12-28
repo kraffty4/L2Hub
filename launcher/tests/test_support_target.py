@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Кого бьёт моб и что из-за этого делает саппорт (docs/PHANTOMS.md, 4.219)."""
 import re
 import unittest

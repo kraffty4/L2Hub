@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 'use strict';
 // Русский оверлей L2Solo для L2Hub. Лаунчер подгружает его в процессы сервера (NODE_OPTIONS=--require, l2hub/l2solo.py),
 // когда в профиле "botLanguage": "ru". Их файлы не меняем — подменяем в памяти:

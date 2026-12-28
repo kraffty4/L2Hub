@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -313,14 +315,14 @@ final class PhantomFares
 	/** Хватает на свой билет, без пачки. */
 	static boolean affords(Player player, Location to)
 	{
-		return !enabled() || (player.getAdena() >= ticket(player, to));
+		return !enabled() || (PhantomGuests.purse(player) >= ticket(player, to));
 	}
 
 	/** Хватает и туда, и оттуда на свой спот: на праздник, с которого не вернёшься, не едут. Место рядом или возят даром — 0. */
 	static boolean bothWays(Player player, Location to)
 	{
 		final long ticket = enabled() ? ticket(player, to) : 0;
-		return (ticket <= 0) || (player.getAdena() >= (ticket + back(player, to.getX(), to.getY())));
+		return (ticket <= 0) || (PhantomGuests.purse(player) >= (ticket + back(player, to.getX(), to.getY())));
 	}
 
 	/**
@@ -329,10 +331,10 @@ final class PhantomFares
 	static List<Player> late(Player leader, Location to)
 	{
 		final List<Player> late = new ArrayList<>();
-		long left = Math.max(0, leader.getAdena() - ticket(leader, to));
+		long left = Math.max(0, PhantomGuests.purse(leader) - ticket(leader, to));
 		for (Player rider : riders(leader))
 		{
-			final long lack = ticket(rider, to) - rider.getAdena();
+			final long lack = ticket(rider, to) - PhantomGuests.purse(rider);
 			if (lack <= 0)
 			{
 				continue;
@@ -352,7 +354,7 @@ final class PhantomFares
 	/** @return можно лететь: ему хватает, и пачка пешек летит вся; с живым в пати ждать бедных не станут */
 	static boolean covers(Player player, Location to)
 	{
-		return !enabled() || ((player.getAdena() >= ticket(player, to)) && (PhantomHunterLoot.hasHumanParty(player) || late(player, to).isEmpty()));
+		return !enabled() || ((PhantomGuests.purse(player) >= ticket(player, to)) && (PhantomHunterLoot.hasHumanParty(player) || late(player, to).isEmpty()));
 	}
 
 	/**
@@ -370,7 +372,7 @@ final class PhantomFares
 		riders.removeAll(late);
 		for (Player rider : List.copyOf(riders))
 		{
-			final long lack = ticket(rider, to) - rider.getAdena();
+			final long lack = ticket(rider, to) - PhantomGuests.purse(rider);
 			if ((lack > 0) && !lend(player, rider, lack))
 			{
 				riders.remove(rider);
@@ -401,14 +403,14 @@ final class PhantomFares
 	 */
 	static boolean borrow(Player leader, Location to)
 	{
-		final long lack = ticket(leader, to) - leader.getAdena();
+		final long lack = ticket(leader, to) - PhantomGuests.purse(leader);
 		if ((lack <= 0) || !PhantomHunterLoot.hasHumanParty(leader))
 		{
 			return lack <= 0;
 		}
 		for (Player rider : riders(leader))
 		{
-			if (((rider.getAdena() - ticket(rider, to)) >= lack) && lend(rider, leader, lack))
+			if (((PhantomGuests.purse(rider) - ticket(rider, to)) >= lack) && lend(rider, leader, lack))
 			{
 				return true;
 			}
@@ -422,7 +424,7 @@ final class PhantomFares
 		{
 			return true;
 		}
-		if ((player.getAdena() < price) || !PhantomCompat.reduceAdena(player, ItemProcessType.FEE, price, player, false))
+		if ((PhantomGuests.purse(player) < price) || !PhantomCompat.reduceAdena(player, ItemProcessType.FEE, price, player, false))
 		{
 			return false;
 		}
@@ -448,6 +450,7 @@ final class PhantomFares
 		final boolean done = PhantomCompat.transferItem(from, adena.getObjectId(), amount, to) != null;
 		if (done)
 		{
+			PhantomGuests.lent(to, amount);
 			PhantomHunterManager.getInstance().lent(to);
 			java.util.logging.Logger.getLogger(PhantomFares.class.getName()).info("PhantomFares: " + from.getName() + " gives " + to.getName() + " " + amount + " adena for the gatekeeper.");
 		}

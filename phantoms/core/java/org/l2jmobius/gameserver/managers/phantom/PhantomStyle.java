@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -9,6 +11,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.stream.Stream;
 
 import org.l2jmobius.commons.threads.ThreadPool;
 import org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig;
@@ -140,18 +143,29 @@ final class PhantomStyle
 		return pupil == null ? null : pupil.learner.active(kind);
 	}
 
-	/** Чем бить сейчас. @param own удары пешки по её порядку */
+	/** Чем бить сейчас. Чем можно, решает карточка класса ({@link PhantomClassCards}), приём — только в каком порядке. @param own удары пешки по её порядку */
 	static List<Integer> attacks(Player pawn, List<Integer> own)
 	{
+		final List<Integer> allowed = List.copyOf(own);
+		if (allowed.isEmpty())
+		{
+			return own;
+		}
+		// Что карточка сейчас убрала; пусто — убирать нечего, всё как без неё.
+		final List<Integer> held = PhantomClassCards.full(pawn).stream().filter(id -> !allowed.contains(id)).toList();
 		final String order = active(pawn, Kind.ORDER);
 		final Pupil pupil = enabled() ? getInstance()._pupils.get(pawn.getObjectId()) : null;
 		if (order == null)
 		{
 			final List<Integer> usual = pupil == null ? null : getInstance()._usual.get(pawn.getObjectId());
-			return usual == null ? own : usual.subList(0, Math.min(own.size(), usual.size()));
+			if ((usual == null) || held.isEmpty())
+			{
+				return usual == null ? own : usual.subList(0, Math.min(own.size(), usual.size()));
+			}
+			return Stream.concat(usual.stream().filter(allowed::contains), allowed.stream().filter(id -> !usual.contains(id))).toList();
 		}
 		final int target = pawn.getTarget() == null ? 0 : pawn.getTarget().getObjectId();
-		final List<Integer> ids = PhantomStyleModel.split(order);
+		final List<Integer> ids = PhantomStyleModel.split(order).stream().filter(id -> !held.contains(id)).toList();
 		if ((pupil == null) || (pupil.target != target) || pupil.used.containsAll(ids))
 		{
 			if (pupil != null)
@@ -332,7 +346,7 @@ final class PhantomStyle
 			final Set<Integer> pupils = new HashSet<>();
 			for (Player live : World.getPlayers())
 			{
-				if (!live.isInParty() || !PhantomNear.getInstance().isLive(live) || live.isInOlympiadMode())
+				if (!live.isInParty() || !PhantomNear.isVisibleHuman(live) || live.isInOlympiadMode())
 				{
 					continue;
 				}
@@ -552,7 +566,7 @@ final class PhantomStyle
 			{
 				final List<Integer> shown = PhantomStyleModel.split(value);
 				final List<Integer> known = shown.stream().filter(id -> (pawn.getKnownSkill(id) != null) && attack(pawn.getKnownSkill(id))).toList();
-				final List<Integer> own = new ArrayList<>(pawn.getAutoUseSettings().getAutoSkills());
+				final List<Integer> own = new ArrayList<>(PhantomClassCards.full(pawn));
 				return support || ((known.size() * 2) < shown.size()) || known.isEmpty() || own.isEmpty() || known.equals(own.subList(0, Math.min(known.size(), own.size()))) ? null : PhantomStyleModel.join(known);
 			}
 			case HEAL:

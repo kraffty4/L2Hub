@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.Locale;
@@ -93,6 +95,13 @@ public class PhantomSpotDispute
 
 	protected PhantomSpotDispute()
 	{
+	}
+
+	/** Между шагами спора тоже остаёмся на своём месте. */
+	boolean busy(Player hunter)
+	{
+		final int id = hunter.getObjectId();
+		return _disputes.containsKey(id) || _stealing.containsKey(id);
 	}
 
 	/**

@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.config.custom;
 
 import java.util.Arrays;
@@ -153,6 +155,7 @@ public class PhantomHuntersConfig
 	public static boolean HUNTER_SPOIL;
 	public static boolean HUNTER_PETS;
 	public static int HUNTER_PETS_SHARE;
+	public static boolean HUNTER_BABY_PETS;
 	public static boolean HUNTER_PARTY_MATCHING;
 	public static boolean HUNTER_RIFT;
 	public static int HUNTER_RIFT_INTERVAL;
@@ -254,6 +257,13 @@ public class PhantomHuntersConfig
 	public static volatile String HORDE_TOWNS;
 	public static volatile int HORDE_INTERVAL, HORDE_COUNT, HORDE_PRICE, HORDE_DAYS, HORDE_POINTS, HORDE_WARNING, HORDE_WAVE, HORDE_SIZE;
 	public static volatile boolean HUNTER_PILOT;
+	/** Сколько процентов своих денег герой под ИИ может тратить; заработанное под ИИ — сверх того. */
+	public static volatile int HUNTER_PILOT_SPEND = 50;
+	/** Герой под ИИ разговаривает сам. */
+	public static volatile boolean HUNTER_PILOT_TALK = true;
+	/** Герой доводит квесты, которые взял хозяин; берёт новые. Оба — только с HunterRealQuests. */
+	public static volatile boolean HUNTER_PILOT_QUESTS = true;
+	public static volatile boolean HUNTER_PILOT_NEW_QUESTS;
 	public static volatile boolean HUNTER_THREADS;
 	public static volatile int HUNTER_THREADS_COUNT, HUNTER_THREADS_DELAY, HUNTER_THREADS_RADIUS;
 	public static volatile boolean HUNTER_WATCH;
@@ -459,6 +469,8 @@ public class PhantomHuntersConfig
 	public static int HUNTER_LIFECYCLE_MAX_NEW_PER_DAY;
 	/** Мастерство по связкам классов, раздел 4.153: ветеран жмёт атаки по связке своего класса, новичок — хуже. */
 	public static boolean HUNTER_CLASS_COMBOS;
+	/** Пешка дерётся, лечится и отдыхает по карточке своего класса (раздел 4.251, {@code PhantomClassCards}). */
+	public static boolean HUNTER_CLASS_CARDS;
 	/** С проклятым оружием сам нападает на живых игроков и охотников рядом, раздел 4.114. */
 	public static boolean HUNTER_CURSED_ATTACKS;
 	/** Правки боя из вклада пользователя, раздел 4.119. */
@@ -471,6 +483,8 @@ public class PhantomHuntersConfig
 	public static boolean HUNTER_PROFESSION_QUESTS;
 	public static boolean HUNTER_GUILD_TRIAL;
 	public static boolean HUNTER_QUEST_TOGETHER;
+	public static boolean HUNTER_REAL_QUESTS;
+	public static boolean HUNTER_PET_QUESTS;
 	/** Какие ступени профы квестом: 1 — первая, 2 — вторая. */
 	public static java.util.Set<Integer> HUNTER_PROFESSION_QUEST_TIERS = java.util.Set.of(1);
 	/** Жесты охотников (раздел 4.80). */
@@ -648,6 +662,7 @@ public class PhantomHuntersConfig
 		HUNTER_REGULAR_BUYERS = config.getBoolean("HunterRegularBuyers", false);
 		HUNTER_SPOIL = config.getBoolean("HunterSpoil", false);
 		HUNTER_PETS = config.getBoolean("HunterPets", false);
+		HUNTER_BABY_PETS = config.getBoolean("HunterBabyPets", false);
 		HUNTER_PETS_SHARE = Math.max(0, Math.min(100, config.getInt("HunterPetsShare", 25)));
 		HUNTER_PARTY_MATCHING = config.getBoolean("HunterPartyMatching", false);
 		HUNTER_RIFT = config.getBoolean("HunterRift", false);
@@ -774,6 +789,10 @@ public class PhantomHuntersConfig
 		HORDE_SIZE = Math.clamp(config.getInt("HordeWaveSize", 5), 1, 20);
 		HORDE_ENABLED = config.getBoolean("HordeEnabled", false);
 		HUNTER_PILOT = config.getBoolean("HunterPilot", false);
+		HUNTER_PILOT_SPEND = Math.clamp(config.getInt("HunterPilotSpend", 50), 0, 100);
+		HUNTER_PILOT_TALK = config.getBoolean("HunterPilotTalk", true);
+		HUNTER_PILOT_QUESTS = config.getBoolean("HunterPilotQuests", true);
+		HUNTER_PILOT_NEW_QUESTS = config.getBoolean("HunterPilotNewQuests", false);
 		HUNTER_THREADS_COUNT = Math.clamp(config.getInt("HunterThreadsCount", 6), 1, 12);
 		HUNTER_THREADS_DELAY = Math.clamp(config.getInt("HunterThreadsDelayMs", 2400), 1500, 10000);
 		HUNTER_THREADS_RADIUS = Math.clamp(config.getInt("HunterThreadsRadius", 1200), 150, 1500);
@@ -951,6 +970,7 @@ public class PhantomHuntersConfig
 		HUNTER_LIFECYCLE_MAX_NEW_PER_DAY = Math.max(0, config.getInt("HunterLifecycleMaxNewPerDay", 4));
 		HUNTER_LIFECYCLE_NEW_PER_DAY = Math.max(0, Math.min(HUNTER_LIFECYCLE_MAX_NEW_PER_DAY, config.getInt("HunterLifecycleNewPerDay", 2)));
 		HUNTER_CLASS_COMBOS = config.getBoolean("HunterClassCombos", true);
+		HUNTER_CLASS_CARDS = config.getBoolean("HunterClassCards", true);
 		HUNTER_CURSED_ATTACKS = config.getBoolean("HunterCursedAttacks", true);
 		HUNTER_COMBAT_FIXES = config.getBoolean("HunterCombatFixes", false);
 		HUNTER_PARTY_LIFE = config.getBoolean("HunterPartyLife", false);
@@ -958,6 +978,8 @@ public class PhantomHuntersConfig
 		HUNTER_PROFESSION_QUESTS = config.getBoolean("HunterProfessionQuests", false);
 		HUNTER_GUILD_TRIAL = config.getBoolean("HunterGuildTrial", false);
 		HUNTER_QUEST_TOGETHER = config.getBoolean("HunterQuestTogether", false);
+		HUNTER_REAL_QUESTS = config.getBoolean("HunterRealQuests", false);
+		HUNTER_PET_QUESTS = config.getBoolean("HunterPetQuests", false);
 		final java.util.Set<Integer> professionTiers = new java.util.HashSet<>();
 		for (String tier : config.getString("HunterProfessionQuestTiers", "1").split(","))
 		{

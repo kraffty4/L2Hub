@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Запуск с медленным диском: часы, процессы и таблица сокетов подставные, журналы настоящие. Что слушает порты на самом
 компьютере (живой мир автора, чужая база), на итог не влияет."""
 

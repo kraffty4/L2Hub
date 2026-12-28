@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -75,7 +77,8 @@ public final class PhantomClanInvite
 	 */
 	boolean defer(Player owner, Player bot, PhantomTemplate template, PartyDistributionType type)
 	{
-		if (!template.isHunter() || !priority(owner, bot) || dispatching(template))
+		// Герой хозяина отвечает сразу, обычным путём: отложенного ответа в его такте нет.
+		if (!template.isHunter() || PhantomGuests.is(bot) || !priority(owner, bot) || dispatching(template))
 		{
 			return false;
 		}

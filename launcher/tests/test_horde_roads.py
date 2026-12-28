@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Отдельные дороги орды и стыки на мостах. Саму геодату проверяет caravan_roads.py --horde --check."""
 import contextlib
 import io

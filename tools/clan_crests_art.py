@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Рисунки живых эмблем кланов охотников (docs/PHANTOMS.md, раздел 4.61): теги, значки, сигилы, шары и огонь. Всё нарисовано здесь, ничего чужого.
 
 Детерминировано: кости на SHA-256, из плавающей арифметики только +, -, *, / и sqrt, они одинаковы на любой машине; sin, cos и atan из libm не зовём.

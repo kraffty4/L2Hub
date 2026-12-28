@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Эмблемы кланов охотников (docs/PHANTOMS.md, раздел 4.61): картинки свои, ничего чужого.
 
 Два стиля. Живой (рисунки — clan_crests_art.py: теги, значки, сигилы, шары, огонь) у хроник из LIVING: выглядит как эмблемы настоящих кланов, а не как каталог флагов.

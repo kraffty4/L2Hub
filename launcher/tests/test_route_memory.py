@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Память маршрутов (HunterRouteMemory): настоящие PhantomRoutes, PhantomRouteModel, PhantomPath и PhantomLearningModel. Карта, мир, база и часы подставные."""
 import os
 import re
@@ -139,12 +141,17 @@ class Check
 
 	static void teach()
 	{
-		put(LIVE, 0, 0);
-		LIVE.folk = null;
-		run(LIVE, 0, 100, 1900, 5600, 2100, 5600, 3950, 0);
-		LIVE.folk = SMITH;
+		teach(LIVE);
+	}
+
+	static void teach(Player teacher)
+	{
+		put(teacher, 0, 0);
+		teacher.folk = null;
+		run(teacher, 0, 100, 1900, 5600, 2100, 5600, 3950, 0);
+		teacher.folk = SMITH;
 		seconds(2);
-		LIVE.folk = null;
+		teacher.folk = null;
 	}
 
 	/** Откуда начинается записанная дорога. */
@@ -195,6 +202,7 @@ class Check
 		GeoEngineConfig.GEODATA_PATH = Path.of(args[0]);
 		maps("20_18", "maps");
 		off();
+		selfTestActor();
 		gives();
 		notRoads();
 		wallNow();
@@ -212,6 +220,25 @@ class Check
 		assert ThreadPool.tick == null && PhantomArchive.writes == 0;
 		assert ask() == null;
 		PhantomHuntersConfig.HUNTER_ROUTE_MEMORY = true;
+	}
+
+	/** Самопроверка переодела пешку в живого. Проходить она может, пополнять книгу дорог за игрока — нет. */
+	static void selfTestActor() throws Exception
+	{
+		forget();
+		maze();
+		final Player actor = new Player(pawns++, false);
+		World.players.add(actor);
+		PhantomNear.actor = actor;
+		teach(actor);
+		PhantomNear.actor = null;
+		LIVE.hidden = true;
+		teach();
+		LIVE.hidden = false;
+		seconds(61);
+		assert ask() == null && PhantomArchive.routes.isEmpty();
+		teach();
+		assert ask() != null;
 	}
 
 	static void gives() throws Exception
@@ -535,7 +562,7 @@ class Npc
 class Player
 {
 	final int id; final boolean live; int x, y, z, instance; Npc folk;
-	boolean dead, flying, vehicle, teleporting, combat, rooted;
+	boolean dead, flying, vehicle, teleporting, combat, rooted, hidden;
 	Player(int id, boolean live) { this.id = id; this.live = live; }
 	int getObjectId() { return id; } String getName() { return live ? "Live" : "Pawn" + id; }
 	int getX() { return x; } int getY() { return y; } int getZ() { return z; }
@@ -554,8 +581,10 @@ class World
 }
 class PhantomNear
 {
+	static Player actor;
 	static PhantomNear getInstance() { return new PhantomNear(); }
-	boolean isLive(Player player) { return player.live; }
+	boolean isLive(Player player) { return (player == actor) || isVisibleHuman(player); }
+	static boolean isVisibleHuman(Player player) { return player.live && !player.hidden; }
 }
 class HuntSpotData
 {

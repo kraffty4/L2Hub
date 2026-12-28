@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Безрамочное окно — как обычное: растяжение за края и углы, сворачивание по значку на панели задач, Win+стрелки,
 развёрнутое окно — по рабочей области, а не поверх панели задач.
 

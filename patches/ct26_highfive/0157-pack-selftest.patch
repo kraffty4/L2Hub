@@ -2238,7 +2238,7 @@ index 0000000..07a608b
 +		// Время вышло: оружие ушло, охотник вооружён своим и снова качается.
 +		chased.endOfLife();
 +		check("cursed: gone at the end of life", !chased.isActive() && !holder.isCursedWeaponEquipped());
-+		final boolean rearmed = waitFor(60, () -> (holder.getActiveWeaponItem() != null) && !"CURSED".equals(phase(holder)));
++		final boolean rearmed = waitFor(60, () -> (holder.getActiveWeaponInstance() != null) && !"CURSED".equals(phase(holder)));
 +		check("cursed: back to own weapon, phase " + phase(holder) + ", weapon " + (holder.getActiveWeaponItem() == null ? null : holder.getActiveWeaponItem().getName()), rearmed);
 +		holder.setInvul(false);
 +

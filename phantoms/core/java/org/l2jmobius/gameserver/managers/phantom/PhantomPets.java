@@ -1,10 +1,15 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
+import java.util.stream.Stream;
 
 import org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig;
+import org.l2jmobius.gameserver.data.sql.CharSummonTable;
 import org.l2jmobius.gameserver.data.xml.ItemData;
 import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.actor.Summon;
@@ -14,13 +19,22 @@ import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
 import org.l2jmobius.gameserver.entity.item.instance.Item;
 
 /**
- * L2Hub: петы у части охотников (ключ {@code HunterPets}). Волк с 15-го, хетчлинг с 35-го, страйдер с 55-го; вид (ветер, звезда, сумерки) стабилен по имени.
+ * Кукабарра и буйвол по своей дудочке ({@code HunterBabyPets}) или обычные петы у части охотников ({@code HunterPets}). Волк с 15-го, хетчлинг с 35-го, страйдер с 55-го; вид (ветер, звезда, сумерки) стабилен по имени.
  * Ошейник или флейта покупается один раз за адену охотника, корм — тоже (пачкой в городе). Пет голоден — хозяин тратит корм. Страйдер ходит рядом, как другие петы:
  * верхом охотник не ездит, посадка снимает оружие. Мёртвого пета охотник поднимает и отзывает. Призыватели пета не заводят: слот занят слугой.
  */
-final class PhantomPets
+public final class PhantomPets
 {
 	private static final Logger LOGGER = Logger.getLogger(PhantomPets.class.getName());
+
+	/** Дудочки малышей и улучшенных питомцев в High Five. */
+	static final int BIRD = 6650;
+	static final int BUFFALO = 6648;
+	static final int ADULT_BIRD = 10313;
+	static final int ADULT_BUFFALO = 10311;
+	private static final int BABY_FOOD = 7582;
+	private static final int ADULT_FOOD = 10425;
+	private static final Set<Integer> NO_FOOD = ConcurrentHashMap.newKeySet();
 
 	/** Wolf Collar (волк). */
 	private static final int WOLF_COLLAR = 2375;
@@ -73,20 +87,46 @@ final class PhantomPets
 	 */
 	static void tick(Player player, boolean inTown, long now)
 	{
-		if (!PhantomHuntersConfig.HUNTER_PETS)
-		{
-			return;
-		}
-		final Long last = LAST.get(player.getObjectId());
-		if ((last != null) && ((now - last) < TICK_GAP))
-		{
-			return;
-		}
-		if (player.isDead() || player.isSitting() || player.isInStoreMode() || player.isTeleporting())
-		{
-			return;
-		}
+		tick(player, inTown, now, false);
+	}
+
+	/** В группе обслуживаем только помощников с дудочкой. */
+	static void tick(Player player, boolean inTown, long now, boolean babiesOnly)
+	{
 		final Summon current = pet(player);
+		final boolean helper = PhantomCompat.BABY_PETS && (current instanceof Pet pet) && pet.getTemplate().isType("BabyPet");
+		// После перечитывания конфига отозвать уже вызванного помощника, даже если оба ключа погашены.
+		if ((!helper && !babies() && (babiesOnly || !PhantomHuntersConfig.HUNTER_PETS)) || PhantomFarLife.getInstance().isFar(player))
+		{
+			return;
+		}
+		final int id = player.getObjectId();
+		final Long last = LAST.get(id);
+		if ((last != null) && ((now - last) < TICK_GAP) && !(helper && !babies()))
+		{
+			return;
+		}
+		if (player.isDead() || player.isTeleporting())
+		{
+			return;
+		}
+		// Пока с магом вместо голодной птицы ходит слуга, обычный выбор пета вернул бы 0.
+		if (babies() && (current == null) && NO_FOOD.contains(id) && !restock(player, inTown))
+		{
+			LAST.put(id, now);
+			return;
+		}
+		final int baby = babyCollar(player);
+		if ((baby != 0) || helper)
+		{
+			LAST.put(player.getObjectId(), now);
+			care(player, current, baby, inTown, now);
+			return;
+		}
+		if (babiesOnly || !PhantomHuntersConfig.HUNTER_PETS || player.isSitting() || player.isInStoreMode())
+		{
+			return;
+		}
 		if (!wantsPet(player))
 		{
 			// Пет остался с уровней до призыва (призыватель выучил слугу) или доля петов урезана: отозвать, иначе слот занят и слуга не встанет.
@@ -134,7 +174,8 @@ final class PhantomPets
 		// Ошейника нет: покупаем один раз, только в городе.
 		if (player.getInventory().getItemByItemId(collarId) == null)
 		{
-			if (!inTown || !buy(player, collarId, 1))
+			// Идёт за птичкой или бычком — копит на них, а место пета одно.
+			if (!inTown || PhantomRealQuests.awaitsPet(player) || !buy(player, collarId, 1))
 			{
 				return;
 			}
@@ -172,12 +213,226 @@ final class PhantomPets
 		}
 	}
 
+	static boolean babies()
+	{
+		return PhantomCompat.BABY_PETS && PhantomHuntersConfig.HUNTER_BABY_PETS;
+	}
+
+	/** Автобой пешки или героя под управлением ИИ не посылает помощника драться. */
+	public static boolean supportOnly(Player player, Summon summon)
+	{
+		return babies() && (summon instanceof Pet pet) && pet.getTemplate().isType("BabyPet") && PhantomManager.getInstance().isPhantom(player);
+	}
+
+	/** Изученный до 40-го призыв кота, единорога или тени остаётся и у стихийных магов. Дудочка занимает тот же слот. */
+	static boolean prefersBird(Player player, int skillId)
+	{
+		if (!babies())
+		{
+			return false;
+		}
+		return switch (skillId)
+		{
+			case 1111, 1225, 1226, 1227, 1128, 1228 -> switch (player.getPlayerClass().getId())
+			{
+				case 11, 26, 39, 12, 27, 40, 94, 103, 110 -> !NO_FOOD.contains(player.getObjectId()) && ((countOf(player, BIRD) > 0) || (countOf(player, ADULT_BIRD) > 0)) && PhantomRelations.isHunter(player);
+				default -> false;
+			};
+			default -> false;
+		};
+	}
+
+	/** Только настоящая дудочка. Билет или деньги сами по себе питомца не дают. */
+	static int babyCollar(Player player)
+	{
+		final int collar = whistle(player);
+		return ((collar != 0) && (PhantomSummoner.summonSkill(player) == null)) ? collar : 0;
+	}
+
+	private static int whistle(Player player)
+	{
+		if (!babies() || summoner(player))
+		{
+			return 0;
+		}
+		// Баферу с физическим оружием тоже нужна мана. Выбор дудочки от смены оружия не меняется.
+		final boolean mage = player.isMageClass();
+		final int adult = mage ? ADULT_BIRD : ADULT_BUFFALO;
+		final int young = mage ? BIRD : BUFFALO;
+		return (countOf(player, adult) > 0) ? adult : ((countOf(player, young) > 0) ? young : 0);
+	}
+
+	/**
+	 * Только перед настоящим призывом слуги, когда в мире ни питомца, ни слуги. У пешки нет клиентского действия, которое сняло бы отметку восстановления, а с ней призыв запрещён навсегда.
+	 * Отметку снимает о любом питомце; сам он и его ошейник целы.
+	 */
+	static void beforeServitor(Player player)
+	{
+		if (!PhantomCompat.BABY_PETS || (pet(player) != null) || (PhantomCompat.servitor(player) != null))
+		{
+			return;
+		}
+		final int id = player.getObjectId();
+		final Map<Integer, Integer> saved = CharSummonTable.getInstance().getPets();
+		final Integer objectId = saved.get(id);
+		if ((objectId != null) && PhantomRelations.isHunter(player))
+		{
+			saved.remove(id, objectId);
+		}
+	}
+
+	/** @return птичка или бычок у него уже есть, любого возраста */
+	static boolean owned(Player player)
+	{
+		return Stream.of(BIRD, BUFFALO, ADULT_BIRD, ADULT_BUFFALO).anyMatch(id -> countOf(player, id) > 0);
+	}
+
+	/** На пути есть профессия, которая выучит слугу: Dark Avenger, Necromancer, призыватели, Artisan. Дудочка у него потом лежала бы без дела. */
+	static boolean servitorAhead(PhantomTemplate template)
+	{
+		return (template != null) && Stream.of(6, 13, 14, 28, 41, 56).anyMatch(template::plays);
+	}
+
+	private static boolean summoner(Player player)
+	{
+		return switch (player.getPlayerClass().getId())
+		{
+			case 14, 28, 41, 96, 104, 111 -> true;
+			default -> false;
+		};
+	}
+
+	/** Переходить на более дорогой корм только с запасом или деньгами на него. */
+	static boolean canFeedAdult(Player player)
+	{
+		final long price = marketPrice(ADULT_FOOD);
+		return (countOf(player, ADULT_FOOD) > 0) || ((price > 0) && (PhantomHunterOutfit.freeAdena(player) >= (price * FOOD_PACK)));
+	}
+
+	/** Дудочка новая: улучшена или только что получена за билет. В городе может оставаться меньше десяти секунд, а корм нужен свой. */
+	static void improved(Player player)
+	{
+		LAST.remove(player.getObjectId());
+		NO_FOOD.remove(player.getObjectId());
+	}
+
+	private static boolean babyItem(int id)
+	{
+		return (id == BIRD) || (id == BUFFALO) || (id == ADULT_BIRD) || (id == ADULT_BUFFALO);
+	}
+
+	private static int control(Summon summon)
+	{
+		final Item item = summon instanceof Pet pet ? pet.getControlItem() : null;
+		return item == null ? 0 : item.getId();
+	}
+
+	private static int helperFood(int collar)
+	{
+		return ((collar == ADULT_BIRD) || (collar == ADULT_BUFFALO)) ? ADULT_FOOD : BABY_FOOD;
+	}
+
+	private static boolean restock(Player player, boolean inTown)
+	{
+		final int collar = whistle(player);
+		final int food = helperFood(collar);
+		if ((collar == 0) || (countOf(player, food) > 0) || (inTown && !player.isInStoreMode() && buy(player, food, FOOD_PACK)))
+		{
+			NO_FOOD.remove(player.getObjectId());
+			return true;
+		}
+		return false;
+	}
+
+	private static void care(Player player, Summon current, int collar, boolean inTown, long now)
+	{
+		if ((current != null) && (current.isDead() || player.isInStoreMode() || (collar == 0) || (control(current) != collar)))
+		{
+			putAway(player, current);
+			return;
+		}
+		if ((collar == 0) || player.isInStoreMode() || (player.isSitting() && (current == null)) || (PhantomCompat.servitor(player) != null))
+		{
+			return;
+		}
+		if (player.isMounted())
+		{
+			dismount(player);
+			return;
+		}
+
+		final int foodId = helperFood(collar);
+		if (inTown && (countOf(player, foodId) < 3))
+		{
+			buy(player, foodId, FOOD_PACK);
+		}
+		final int id = player.getObjectId();
+		final Item food = player.getInventory().getItemByItemId(foodId);
+		if (food != null)
+		{
+			NO_FOOD.remove(id);
+		}
+		if (current == null)
+		{
+			if (!NO_FOOD.contains(id))
+			{
+				summon(player, player.getInventory().getItemByItemId(collar));
+			}
+			return;
+		}
+
+		if (!inTown)
+		{
+			PhantomPetNeed.observe(player, collar, now);
+		}
+		// Реальная порция в сумке питомца. Когда и сколько съесть, решают Pet.FeedTask и PetFood с учётом рейтов.
+		final Pet pet = (Pet) current;
+		if (pet.getInventory().getItemByItemId(foodId) != null)
+		{
+			return;
+		}
+		if ((food != null) && pet.getInventory().validateCapacity(food) && pet.getInventory().validateWeight(food, 1)
+			&& (player.getInventory().transferItem(ItemProcessType.TRANSFER, food.getObjectId(), 1, pet.getInventory(), player, pet) != null))
+		{
+			return;
+		}
+		if (fed(pet) < 0.25)
+		{
+			NO_FOOD.add(id);
+			putAway(player, pet);
+			note(player, "puts the hungry pet away", now);
+		}
+	}
+
+	/** Отзываем только малыша. У взрослого ускоренный темп охоты нельзя переносить на полный опыт без расхода корма. */
+	static boolean canRecall(Player player)
+	{
+		return canRecall(player, pet(player));
+	}
+
+	private static boolean canRecall(Player player, Summon current)
+	{
+		final int collar = control(current);
+		return babies() && (current != null) && !current.isDead() && ((collar == BIRD) || (collar == BUFFALO)) && PhantomRelations.isHunter(player);
+	}
+
+	static boolean recallForFar(Player player)
+	{
+		final Summon current = pet(player);
+		if (canRecall(player, current))
+		{
+			unsummon(player, current);
+		}
+		return PhantomCompat.farPlain(player, false);
+	}
+
 	/**
 	 * @return ошейник, флейта, горн или корм пета: в хлам и в лавку не идут, иначе охотник продавал бы их в каждом городе и покупал снова
 	 */
 	static boolean isPetItem(int itemId)
 	{
-		return (itemId == WOLF_COLLAR) || (itemId == WOLF_FOOD) || (itemId == HATCHLING_FOOD) || (itemId == STRIDER_FOOD) || isQuestCollar(itemId);
+		return (itemId == WOLF_COLLAR) || (itemId == WOLF_FOOD) || (itemId == HATCHLING_FOOD) || (itemId == STRIDER_FOOD) || isQuestCollar(itemId)
+			|| (PhantomCompat.BABY_PETS && (babyItem(itemId) || (itemId == BABY_FOOD) || (itemId == ADULT_FOOD) || (itemId == 7583) || (itemId == 7585)));
 	}
 
 	/**
@@ -208,7 +463,7 @@ final class PhantomPets
 	 */
 	static boolean wantsPet(Player player)
 	{
-		if (PhantomSummoner.summonSkill(player) != null)
+		if ((babies() && summoner(player)) || PhantomSummoner.hasServitor(player))
 		{
 			return false;
 		}

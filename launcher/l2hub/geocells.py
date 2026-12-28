@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Регион Mobius .l2j. Нумерация блока и клетки с нуля, сначала X, затем Y.
 
 Полная проверка структуры при чтении. Файл на диске не меняем, в том числе

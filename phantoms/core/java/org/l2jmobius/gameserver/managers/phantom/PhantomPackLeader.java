@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -206,7 +208,7 @@ final class PhantomPackLeader
 		final List<Candidate> candidates = new ArrayList<>();
 		for (Player other : World.getPlayers())
 		{
-			if ((other != leader) && PhantomRelations.isHunter(other) && (Math.abs(other.getLevel() - leader.getLevel()) <= LEVEL_GAP) && PhantomHunterManager.getInstance().freeForRaid(other, now) && PhantomHunterManager.getInstance().isHunting(other) && pays(other, fare) && parties.wouldJoin(leader, other, now))
+			if ((other != leader) && (PhantomRelations.isHunter(other) || PhantomGuests.is(other)) && (Math.abs(other.getLevel() - leader.getLevel()) <= LEVEL_GAP) && PhantomHunterManager.getInstance().freeForRaid(other, now) && PhantomHunterManager.getInstance().isHunting(other) && pays(other, fare) && parties.wouldJoin(leader, other, now))
 			{
 				candidates.add(new Candidate(other.getObjectId(), PhantomPartyRoster.kindOf(other), parties.warmth(leader, other), leader.calculateDistance2D(other)));
 			}

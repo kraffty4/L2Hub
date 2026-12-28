@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Окно .buddy с большим кланом личных помощников: сервер режет страницу на 17200 знаках, и нижние кнопки пропадали (находка 32 ревью 1.7.0).
 
 Настоящие PhantomUi.render, PersonalBattleCatalog, PersonalRoles и PhantomText на заглушках Mobius; стенд — из независимого ревью."""

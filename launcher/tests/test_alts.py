@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Настоящие герои под ИИ: настройки по персонажам, наследование и связки (docs/PHANTOMS.md, 4.198)."""
 import json
 import re
@@ -141,7 +143,13 @@ class AltsTest(unittest.TestCase):
 
 def bridge(name):
     """Настоящий класс одним файлом с заглушками: без пакетов, часы — тестовые."""
-    code = re.sub(r"(?<![\w.])tr\(", "PhantomText.tr(", body(name).replace("System.currentTimeMillis()", "Clock.now"))
+    text = body(name)
+    # Герой-пешка (раздел 4.250) — в test_phantom_pilot, здесь прежний помощник и сеансы.
+    for first, last in {"Alts": [("\t/** Самопроверка PILOT", "\t/** Следующий вход — в ближайшем городе")],
+                        "AltsDriver": [("\t/** Автобой, соски, режим груза", "\tprivate PhantomAltsDriver()"),
+                                       ("\t/**\n\t * Вести героя, за которым нет хозяина", "\tstatic void think(")]}.get(name, []):
+        text = text[:text.index(first)] + text[text.index(last, text.index(first)):]
+    code = re.sub(r"(?<![\w.])tr\(", "PhantomText.tr(", text.replace("System.currentTimeMillis()", "Clock.now").replace("private Keep keep;", "").replace("remember(session.drive, hero);", ""))
     for nested in ("Right", "Row", "Totals"):
         code = re.sub(rf"(?<![\w.]){nested}(?=[\s>.\[(,]|::)(?!\s*=)", f"PhantomAltsModel.{nested}", code)
     for nested in ("Session",) if name != "Alts" else ():
@@ -345,10 +353,11 @@ class PhantomBiography { static final Set<String> HIDDEN=new HashSet<>(); static
 class PhantomCompat { static int slots=5; static Runnable asked=()->{}; static int availablePartySlots(Player p){asked.run();return slots;} }
 class X10World { static boolean inPveEvent(Player p){return false;} }
 class PhantomAltsCommand { static void register(){} static String last; static void ask(Player p,boolean pet){} static void send(Player p,String s){last=s;} static String report(PhantomAlts.Session s, PhantomAltsModel.Totals after){ return "report +"+(after.exp()-s.before.exp()); } }
+class PhantomPilot { static void leaving(Player p){} }
 class PhantomAltsDriver { static boolean dying; static class State{}
     static String auto(Player p){return p.auto.toString();}
     static void prepare(PhantomAlts.Session s){ s.hero.auto=new ArrayList<>(List.of("ai")); } static void restore(PhantomAlts.Session s){ s.hero.auto=new ArrayList<>(List.of("owner")); }
-    static void halt(Player p){} static void think(PhantomAlts.Session s,long now){ s.dying=dying; } }
+    static void halt(Player p){} static void think(PhantomAlts.Session s,long now){ s.dying=dying; } static void live(PhantomAlts.Session s,long now){ think(s,now); } static void release(PhantomAlts.Session s){} }
 class ThreadPool { static Runnable every; static void scheduleAtFixedRate(Runnable r,long a,long b){every=r;} static void execute(Runnable r){r.run();} static void tick(){every.run();} }
 class NpcHtmlMessage { NpcHtmlMessage(String s){} }
 class PledgeShowMemberListUpdate { PledgeShowMemberListUpdate(Player p){} }

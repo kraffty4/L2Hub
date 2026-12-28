@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Модель экономики охотников по данным датапака High Five: новые правила (патч 0021) против старых (0017–0020).
 
 Опыт и доход считаются на одно убийство: на каждом уровне охотник бьёт мобов спота своего уровня (уровень моба L-3..L, как pickSpot),

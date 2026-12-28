@@ -1,0 +1,561 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- L2Hub: настоящие квесты охотников до 20-го (docs/PHANTOMS.md, раздел 4.252). Пишет tools/hunter_quests.py: каждый квест пройден от старта до награды на сценарии Mobius. Руками не править. -->
+<!-- quest: level — с какого уровня даёт сценарий, top — до какого, who — базовые классы, leg — самый длинный переход между NPC, exits — ссылки, которые бросают квест, costly — забирают вещи. for, needs, shop, ticket, pet, change — квест ради пета: магу или воину, что купить и у кого, билет, пет и обмен у менеджера петов. -->
+<!-- step: at — состояние перед шагом (cond/memoState и предметы квеста в сумке), npc — с кем говорить, mobs — кого бить, пока не наберёт count предметов items (вместе) или квест не сдвинется сам. clear — доказано, что исход у разговора один, какая бы добыча из items ни была в сумке: для героя, у которого есть хозяин; pays — просят адены, gives — забирают вещь не из квестовых. -->
+<!-- pick: на этой странице нужна не первая ссылка. refused: в игру не идёт, причина. -->
+<list>
+	<!-- Letters of Love: 5672 опыта, 2466 адены, вещи 906x1; одни разговоры -->
+	<quest id="1" script="Q00001_LettersOfLove" name="Letters of Love" level="2" once="true" who="0,10,18,25,31,38,44,49,53,123,124" leg="2227">
+		<step at="0/0" npc="30048" clear="1"/> <!-- Darin -->
+		<step at="1/0 687" npc="30006" clear="1"/> <!-- Roxxy -->
+		<step at="2/0 688" npc="30048" clear="1"/> <!-- Darin -->
+		<step at="3/0 1079" npc="30033" clear="1"/> <!-- Baulro -->
+		<step at="4/0 1080" npc="30048" clear="1"/> <!-- Darin -->
+	</quest>
+	<!-- What Women Want: 4254 опыта, 1850 адены, вещи 113x1; одни разговоры -->
+	<quest id="2" script="Q00002_WhatWomenWant" name="What Women Want" level="2" once="true" who="0,10,18,25" leg="4618" costly="30223-08.html;30223-09.html">
+		<step at="0/0" npc="30223" clear="1"/> <!-- Arujien -->
+		<step at="1/0 1092" npc="30146" clear="1"/> <!-- Mirabel -->
+		<step at="2/0 1093" npc="30150" clear="1"/> <!-- Herbiel -->
+		<step at="3/0 1094" npc="30223"/> <!-- Arujien -->
+		<step at="4/0 689" npc="30157" clear="1"/> <!-- Greenis -->
+		<step at="5/0 693" npc="30223" clear="1"/> <!-- Arujien -->
+	</quest>
+	<!-- Will the Seal Be Broken: 0 опыта, 0 адены, вещи 956x1; убийств 3 -->
+	<quest id="3" script="Q00003_WillTheSealBeBroken" name="Will the Seal Be Broken" level="16" once="true" who="31,38" leg="0">
+		<step at="0/0" npc="30141" clear="1"/> <!-- Talloth -->
+		<step at="1/0" mobs="20041,20046" items="1082" count="1"/>
+		<step at="1/0 1082" mobs="20031" items="1081" count="1"/>
+		<step at="1/0 1081 1082" mobs="20048,20052,20057"/>
+		<step at="2/0 1081 1082 1083" npc="30141" clear="1"/> <!-- Talloth -->
+	</quest>
+	<!-- Long Live the Paagrio Lord: 4254 опыта, 1850 адены, вещи 4x1; одни разговоры -->
+	<quest id="4" script="Q00004_LongLiveThePaagrioLord" name="Long Live the Paagrio Lord" level="2" once="true" who="44,49" leg="3341">
+		<step at="0/0" npc="30578" clear="1"/> <!-- Nakusin -->
+		<step at="1/0" npc="30587" clear="1"/> <!-- Gantaki Zu Urutu -->
+		<step at="1/0 1546" npc="30559" clear="1"/> <!-- Kunai -->
+		<step at="1/0 1545 1546" npc="30562" clear="1"/> <!-- Grookin -->
+		<step at="1/0 1543 1545 1546" npc="30560" clear="1"/> <!-- Uska -->
+		<step at="1/0 1543 1544 1545 1546" npc="30585" clear="1"/> <!-- Tataru Zu Hestui -->
+		<step at="1/0 1542 1543 1544 1545 1546" npc="30566" clear="1"/> <!-- Varkees -->
+		<step at="2/0 1541 1542 1543 1544 1545 1546" npc="30578" clear="1"/> <!-- Nakusin -->
+	</quest>
+	<!-- Miners Favor: 5672 опыта, 2466 адены, вещи 906x1; одни разговоры -->
+	<quest id="5" script="Q00005_MinersFavor" name="Miners Favor" level="2" once="true" who="0,10,18,25,31,38,44,49,53,123,124" leg="5755" costly="30526-02.html">
+		<step at="0/0" npc="30554" clear="1"/> <!-- Bolter -->
+		<step at="1/0 1547 1552" npc="30518" clear="1"/> <!-- Garita -->
+		<step at="1/0 1547 1548 1552" npc="30517" clear="1"/> <!-- Shari -->
+		<step at="1/0 1547 1548 1550 1552" npc="30526" clear="1"/> <!-- Brunon -->
+		<step at="1/0 1547 1548 1549 1550" npc="30520" clear="1"/> <!-- Reed -->
+		<step at="2/0 1547 1548 1549 1550 1551" npc="30554" clear="1"/> <!-- Bolter -->
+	</quest>
+	<!-- A Trip Begins: 0 опыта, 0 адены, вещи 7559x1,7570x1; одни разговоры -->
+	<quest id="7" script="Q00007_ATripBegins" name="A Trip Begins" level="3" once="true" who="18,25" leg="5309" costly="30154-02.html">
+		<step at="0/0" npc="30146" clear="1"/> <!-- Mirabel -->
+		<step at="1/0" npc="30148" clear="1"/> <!-- Ariel -->
+		<step at="2/0 7572" npc="30154" clear="1"/> <!-- Asterios -->
+		<step at="3/0" npc="30146" clear="1"/> <!-- Mirabel -->
+	</quest>
+	<!-- An Adventure Begins: 0 опыта, 0 адены, вещи 7559x1,7570x1; одни разговоры -->
+	<quest id="8" script="Q00008_AnAdventureBegins" name="An Adventure Begins" level="3" once="true" who="31,38" leg="5655" costly="30144-02.html">
+		<step at="0/0" npc="30134" clear="1"/> <!-- Jasmine -->
+		<step at="1/0" npc="30355" clear="1"/> <!-- Roselyn -->
+		<step at="2/0 7573" npc="30144" clear="1"/> <!-- Harne -->
+		<step at="3/0" npc="30134" clear="1"/> <!-- Jasmine -->
+	</quest>
+	<!-- Into the City of Humans: 0 опыта, 0 адены, вещи 7559x1,7570x1; одни разговоры -->
+	<quest id="9" script="Q00009_IntoTheCityOfHumans" name="Into the City of Humans" level="3" once="true" who="44,49" leg="1230">
+		<step at="0/0" npc="30583" clear="1"/> <!-- Petukai -->
+		<step at="1/0" npc="30571" clear="1"/> <!-- Tanapi -->
+		<step at="2/0" npc="30576" clear="1"/> <!-- Tamil -->
+	</quest>
+	<!-- Into the World: 0 опыта, 0 адены, вещи 7559x1,7570x1; одни разговоры -->
+	<quest id="10" script="Q00010_IntoTheWorld" name="Into the World" level="3" once="true" who="53" leg="2738" costly="30650-02.html">
+		<step at="0/0" npc="30533" clear="1"/> <!-- Balanki -->
+		<step at="1/0" npc="30520" clear="1"/> <!-- Reed -->
+		<step at="2/0 7574" npc="30650" clear="1"/> <!-- Gerald -->
+		<step at="3/0" npc="30520" clear="1"/> <!-- Reed -->
+		<step at="4/0" npc="30533" clear="1"/> <!-- Balanki -->
+	</quest>
+	<!-- Help the Uncle: 0 опыта, 0 адены, вещи 7583x1; убийств 30 -->
+	<quest id="42" script="Q00042_HelpTheUncle" name="Help the Uncle" level="25" once="true" who="0,10,18,25,31,38,44,49,53,123,124" leg="1808" costly="30735-02.html;30828-03.html;30828-06.html" for="fighter" needs="291" shop="30060" ticket="7583" pet="6648" change="exchange 2">
+		<step at="0/0" npc="30828" clear="1"/> <!-- Waters -->
+		<step at="1/0" npc="30828" clear="1" gives="291"/> <!-- Waters -->
+		<step at="2/0" mobs="20068,20266"/>
+		<step at="3/0 7548" npc="30828" clear="1" items="7548"/> <!-- Waters -->
+		<step at="4/0 7549" npc="30735" clear="1"/> <!-- Sophya -->
+		<step at="5/0" npc="30828" clear="1"/> <!-- Waters -->
+	</quest>
+	<!-- Help the Son: 0 опыта, 0 адены, вещи 7585x1; убийств 30 -->
+	<quest id="44" script="Q00044_HelpTheSon" name="Help the Son" level="24" once="true" who="0,10,18,25,31,38,44,49,53,123,124" leg="1904" costly="30505-02.html;30827-03.html;30827-06.html" for="mage" needs="168" shop="30321" ticket="7585" pet="6650" change="exchange 1">
+		<step at="0/0" npc="30827" clear="1"/> <!-- Lundy -->
+		<step at="1/0" npc="30827" clear="1" gives="168"/> <!-- Lundy -->
+		<step at="2/0" mobs="20919,20920,20921"/>
+		<step at="3/0 7552" npc="30827" clear="1" items="7552"/> <!-- Lundy -->
+		<step at="4/0 7553" npc="30505" clear="1"/> <!-- Drikus -->
+		<step at="5/0" npc="30827" clear="1"/> <!-- Lundy -->
+	</quest>
+	<!-- Sea of Spores Fever: 30202 опыта, 6331 адены, вещи 743x1,1060x100,1835x500,4412x10,4413x10,4414x10,4415x10,4416x10; убийств 19 -->
+	<quest id="102" script="Q00102_SeaOfSporesFever" name="Sea of Spores Fever" level="12" once="true" who="18,25" leg="5590">
+		<step at="0/0" npc="30284" clear="1"/> <!-- Alberius -->
+		<step at="1/0 964" npc="30156" clear="1"/> <!-- Cobendell -->
+		<step at="2/0 965" mobs="20013,20019"/>
+		<step at="3/0 965 966" npc="30156" clear="1" items="966"/> <!-- Cobendell -->
+		<step at="4/0 1130 1131 1132 1133 1134" npc="30284" clear="1"/> <!-- Alberius -->
+		<step at="5/0 746 1131 1132 1133 1134" npc="30285" clear="1"/> <!-- Gartrandell -->
+		<step at="5/0 746 1131 1132 1133" npc="30221" clear="1"/> <!-- Rayen -->
+		<step at="5/0 746 1131 1132" npc="30219" clear="1"/> <!-- Veltress -->
+		<step at="5/0 746 1131" npc="30217" clear="1"/> <!-- Berros -->
+		<step at="6/0 746" npc="30284" clear="1"/> <!-- Alberius -->
+	</quest>
+	<!-- Skirmish with Orcs: 41478 опыта, 17599 адены, вещи 981x1,1060x100,1835x1000,1845x1,4412x10,4413x10,4414x10,4415x10,4416x10,5789x7000; убийств 2 -->
+	<quest id="105" script="Q00105_SkirmishWithOrcs" name="Skirmish with Orcs" level="10" once="true" who="18,25" leg="0">
+		<step at="0/0" npc="30218" clear="1"/> <!-- Kendell -->
+		<step at="1/0 1838" mobs="27061"/>
+		<step at="2/0 1838" npc="30218" clear="1" gives="1844"/> <!-- Kendell -->
+		<step at="3/0 1842" mobs="27067"/>
+		<step at="4/0 1842" npc="30218" clear="1"/> <!-- Kendell -->
+	</quest>
+	<!-- Merciless Punishment: 34565 опыта, 14666 адены, вещи 1060x100,1510x1,4412x10,4413x10,4414x10,4415x10,4416x10,5789x7000; убийств 3 -->
+	<quest id="107" script="Q00107_MercilessPunishment" name="Merciless Punishment" level="10" once="true" who="44,49" leg="4120" exits="30568-07.html" costly="30568-08.html;30568-10.html">
+		<step at="0/0" npc="30568" clear="1"/> <!-- Hatos -->
+		<step at="1/0 1553" npc="30580" clear="1"/> <!-- Parugon -->
+		<step at="2/0 1553" mobs="27041"/>
+		<step at="3/0 1553 1557" npc="30568"/> <!-- Hatos -->
+		<step at="4/0 1554 1557" mobs="27041"/>
+		<step at="5/0 1554 1556 1557" npc="30568"/> <!-- Hatos -->
+		<step at="6/0 1555 1556 1557" mobs="27041"/>
+		<step at="7/0 1555 1556 1557 1558" npc="30568" clear="1"/> <!-- Hatos -->
+	</quest>
+	<!-- Jumble Tumble Diamond Fuss: 34565 опыта, 14666 адены, вещи 1060x100,1511x1,4412x10,4413x10,4414x10,4415x10,4416x10,5789x7000; убийств 18 -->
+	<quest id="108" script="Q00108_JumbleTumbleDiamondFuss" name="Jumble Tumble Diamond Fuss" level="10" once="true" who="53" leg="9303" costly="30526-02.html;30555-02.html">
+		<step at="0/0" npc="30523" clear="1"/> <!-- Gouph -->
+		<step at="1/0 1559" npc="30516" clear="1"/> <!-- Reep -->
+		<step at="2/0 1560" npc="30555" clear="1"/> <!-- Torocco -->
+		<step at="3/0 1561" npc="30529" clear="1"/> <!-- Maron -->
+		<step at="4/0 1562" npc="30526" clear="1"/> <!-- Brunon -->
+		<step at="5/0 1563" mobs="20323,20324"/>
+		<step at="6/0 1563 1564 1565" npc="30526" clear="1" items="1564,1565"/> <!-- Brunon -->
+		<step at="7/0 1566" npc="30523" clear="1"/> <!-- Gouph -->
+		<step at="8/0 1567" npc="30526" clear="1"/> <!-- Brunon -->
+		<step at="9/0 1568" npc="30521" clear="1"/> <!-- Murdoc -->
+		<step at="10/0 1569" npc="30522" clear="1"/> <!-- Airy -->
+		<step at="11/0 1570" mobs="20480"/>
+		<step at="12/0 1571" npc="30523" clear="1"/> <!-- Gouph -->
+	</quest>
+	<!-- Cure for Fever: 13106 опыта, 0 адены, вещи 102x1; убийств 1 -->
+	<quest id="151" script="Q00151_CureForFever" name="Cure for Fever" level="15" once="true" who="0,10,18,25,31,38,44,49,53,123,124" leg="2141">
+		<step at="0/0" npc="30050" clear="1"/> <!-- Elias -->
+		<step at="1/0" mobs="20103,20106,20108"/>
+		<step at="2/0 703" npc="30032" clear="1"/> <!-- Yohanes -->
+		<step at="3/0 704" npc="30050" clear="1"/> <!-- Elias -->
+	</quest>
+	<!-- Shards of Golem: 5000 опыта, 0 адены, вещи 23x1; убийств 18 -->
+	<quest id="152" script="Q00152_ShardsOfGolem" name="Shards of Golem" level="10" once="true" who="0,10,18,25,31,38,44,49,53,123,124" leg="2533" costly="30283-02.html">
+		<step at="0/0" npc="30035" clear="1"/> <!-- Harrys -->
+		<step at="1/0 1008" npc="30283" clear="1"/> <!-- Altran -->
+		<step at="2/0 1009" mobs="20016"/>
+		<step at="3/0 1009 1010" npc="30283" clear="1" items="1010"/> <!-- Altran -->
+		<step at="4/0 1009 1011" npc="30035" clear="1"/> <!-- Harrys -->
+	</quest>
+	<!-- Sacrifice to the Sea: 0 опыта, 0 адены, вещи 113x1; убийств 27 -->
+	<quest id="154" script="Q00154_SacrificeToTheSea" name="Sacrifice to the Sea" level="2" once="true" who="0,10,18,25,31,38,44,49,53,123,124" leg="4340">
+		<step at="0/0" npc="30312" clear="1"/> <!-- Rockswell -->
+		<step at="1/0" mobs="20481,20544,20545"/>
+		<step at="2/0 1032" npc="30051" clear="1" items="1032"/> <!-- Cristel -->
+		<step at="3/0 1033" npc="30055" clear="1"/> <!-- Rolfe -->
+		<step at="4/0 1034" npc="30312" clear="1"/> <!-- Rockswell -->
+	</quest>
+	<!-- Recover Smuggled Goods: 0 опыта, 0 адены, вещи 20x1; убийств 50 -->
+	<quest id="157" script="Q00157_RecoverSmuggledGoods" name="Recover Smuggled Goods" level="5" once="true" who="0,10,18,25,31,38,44,49,53,123,124" leg="0">
+		<step at="0/0" npc="30005" clear="1"/> <!-- Wilford -->
+		<step at="1/0" mobs="20121"/>
+		<step at="2/0 1024" npc="30005" clear="1" items="1024"/> <!-- Wilford -->
+	</quest>
+	<!-- Protect the Water Source: 0 опыта, 18250 адены; убийств 25 -->
+	<quest id="159" script="Q00159_ProtectTheWaterSource" name="Protect the Water Source" level="12" once="true" who="18,25" leg="0">
+		<step at="0/0" npc="30154" clear="1"/> <!-- Asterios -->
+		<step at="1/0 1071" mobs="27017"/>
+		<step at="2/0 1035 1071" npc="30154" clear="1"/> <!-- Asterios -->
+		<step at="3/0 1072" mobs="27017"/>
+		<step at="4/0 1035 1072" npc="30154" clear="1" items="1035"/> <!-- Asterios -->
+	</quest>
+	<!-- Nerupas Request: 1000 опыта, 0 адены, вещи 1060x5; одни разговоры -->
+	<quest id="160" script="Q00160_NerupasRequest" name="Nerupas Request" level="3" once="true" who="18,25" leg="9161">
+		<step at="0/0" npc="30370" clear="1"/> <!-- Nerupa -->
+		<step at="1/0 1026" npc="30147" clear="1"/> <!-- Unoren -->
+		<step at="2/0 1027" npc="30149" clear="1"/> <!-- Creamees -->
+		<step at="3/0 1028" npc="30152" clear="1"/> <!-- Julia -->
+		<step at="4/0 1029" npc="30370" clear="1"/> <!-- Nerupa -->
+	</quest>
+	<!-- Curse of the Underground Fortress: 22652 опыта, 24000 адены, вещи 625x1; убийств 36 -->
+	<quest id="162" script="Q00162_CurseOfTheUndergroundFortress" name="Curse of the Underground Fortress" level="12" once="true" who="0,10,18,25,44,49,53,123,124" leg="0">
+		<step at="0/0" npc="30147" clear="1"/> <!-- Unoren -->
+		<step at="1/0" mobs="20463,20464,20504" items="1158" count="10"/>
+		<step at="1/0 1158" mobs="20033,20345,20371"/>
+		<step at="2/0 1158 1159" npc="30147" clear="1" items="1158,1159"/> <!-- Unoren -->
+	</quest>
+	<!-- Legacy of the Poet: 21643 опыта, 13890 адены; убийств 8 -->
+	<quest id="163" script="Q00163_LegacyOfThePoet" name="Legacy of the Poet" level="11" once="true" who="0,10,18,25,44,49,53,123,124" leg="0">
+		<step at="0/0" npc="30220" clear="1"/> <!-- Starden -->
+		<step at="1/0" mobs="20372,20373"/>
+		<step at="2/0 1038 1039 1040 1041" npc="30220" clear="1"/> <!-- Starden -->
+	</quest>
+	<!-- Shilens Hunt: 1000 опыта, 0 адены, вещи 1060x5; убийств 13 -->
+	<quest id="165" script="Q00165_ShilensHunt" name="Shilens Hunt" level="3" once="true" who="31,38" leg="0">
+		<step at="0/0" npc="30348" clear="1"/> <!-- Nelsya -->
+		<step at="1/0" mobs="20456,20529,20532,20536"/>
+		<step at="2/0 1160" npc="30348" clear="1" items="1160"/> <!-- Nelsya -->
+	</quest>
+	<!-- Deliver Supplies: 0 опыта, 820 адены; одни разговоры -->
+	<quest id="168" script="Q00168_DeliverSupplies" name="Deliver Supplies" level="3" once="true" who="31,38" leg="10719">
+		<step at="0/0" npc="30349" clear="1"/> <!-- Jenna -->
+		<step at="1/0 1153" npc="30360" clear="1"/> <!-- Harant -->
+		<step at="2/0 1154 1155 1156" npc="30349" clear="1"/> <!-- Jenna -->
+		<step at="3/0 1155 1156" npc="30355" clear="1"/> <!-- Roselyn -->
+		<step at="3/0 1156 1157" npc="30357" clear="1"/> <!-- Kristin -->
+		<step at="4/0 1157" npc="30349" clear="1" items="1157"/> <!-- Jenna -->
+	</quest>
+	<!-- Offspring of Nightmares: 17475 опыта, 17150 адены, вещи 31x1; убийств 21 -->
+	<quest id="169" script="Q00169_OffspringOfNightmares" name="Offspring of Nightmares" level="15" once="true" who="31,38" leg="0" costly="30145-07.html">
+		<step at="0/0" npc="30145" clear="1"/> <!-- Vlasty -->
+		<step at="1/0" mobs="20025,20105"/>
+		<step at="2/0 1030 1031" mobs="20025,20105" items="1030" count="12"/>
+		<step at="2/0 1030 1031" npc="30145" clear="1" items="1030"/> <!-- Vlasty -->
+	</quest>
+	<!-- New Horizons: 0 опыта, 0 адены, вещи 7559x1,7570x1; одни разговоры -->
+	<quest id="172" script="Q00172_NewHorizons" name="New Horizons" level="3" once="true" who="123,124" leg="3982">
+		<step at="0/0" npc="32140" clear="1"/> <!-- Zenya -->
+		<step at="1/0" npc="32163" clear="1"/> <!-- Ragara -->
+	</quest>
+	<!-- Supply Check: 5672 опыта, 2466 адены, вещи 23x1,37x1,43x1,49x1,2386x1; одни разговоры -->
+	<quest id="174" script="Q00174_SupplyCheck" name="Supply Check" level="2" once="true" who="0,10,18,25,31,38,44,49,53,123,124" leg="6356">
+		<step at="0/0" npc="32173" clear="1"/> <!-- Marcela -->
+		<step at="1/0" npc="32170" clear="1"/> <!-- Benis -->
+		<step at="2/0 9792" npc="32173" clear="1"/> <!-- Marcela -->
+		<step at="3/0" npc="32167" clear="1"/> <!-- Nika -->
+		<step at="4/0 9793" npc="32173" clear="1"/> <!-- Marcela -->
+	</quest>
+	<!-- The Way of the Warrior: 20739 опыта, 8799 адены, вещи 1060x100,4412x10,4413x10,4414x10,4415x10,4416x10,5789x7000,9720x1; убийств 19 -->
+	<quest id="175" script="Q00175_TheWayOfTheWarrior" name="The Way of the Warrior" level="10" once="true" who="123,124" leg="9062" costly="32138-13.html">
+		<step at="0/0" npc="32138" clear="1"/> <!-- Kekropus -->
+		<step at="1/1" npc="32133" clear="1"/> <!-- Perwan -->
+		<step at="2/2" mobs="22235"/>
+		<step at="3/2 9807" npc="32133" clear="1" items="9807"/> <!-- Perwan -->
+		<step at="4/3" npc="32138" clear="1"/> <!-- Kekropus -->
+		<step at="5/4" npc="32133" clear="1"/> <!-- Perwan -->
+		<step at="6/5" npc="32138" clear="1"/> <!-- Kekropus -->
+		<step at="7/6" mobs="22236,22239,22240,22242,22243,22245,22246"/>
+		<step at="8/6 9808" npc="32138" clear="1" items="9808"/> <!-- Kekropus -->
+	</quest>
+	<!-- The Guard Is Busy: 0 опыта, 1200 адены, вещи 5789x6000; убийств 10 -->
+	<quest id="257" script="Q00257_TheGuardIsBusy" name="The Guard Is Busy" level="6" once="false" who="0,10,18,25,31,38,44,49,53,123,124" leg="0" exits="30039-05.html">
+		<step at="0/0" npc="30039" clear="1"/> <!-- Gilbert -->
+		<step at="1/0 1084" mobs="20006,20093,20096,20098,20130,20131,20132,20342,20343" items="752,1085,1086" count="10"/>
+		<step at="1/0 1084 1085" npc="30039" clear="1" items="752,1085,1086"/> <!-- Gilbert -->
+		<pick page="30039-07.html" event="30039-05.html"/>
+	</quest>
+	<!-- Bring Wolf Pelts: 0 опыта, 0 адены, вещи 22x1; убийств 40 -->
+	<quest id="258" script="Q00258_BringWolfPelts" name="Bring Wolf Pelts" level="3" once="false" who="0,10,18,25,31,38,44,49,53,123,124" leg="0">
+		<step at="0/0" npc="30001" clear="1"/> <!-- Lector -->
+		<step at="1/0" mobs="20120,20442"/>
+		<step at="2/0 702" npc="30001" clear="1" items="702"/> <!-- Lector -->
+	</quest>
+	<!-- Request From the Farm Owner: 0 опыта, 500 адены; убийств 10 -->
+	<quest id="259" script="Q00259_RequestFromTheFarmOwner" name="Request From the Farm Owner" level="15" once="false" who="0,10,18,25,31,38,44,49,53,123,124" leg="0" exits="30497-06.html" costly="30405-04.html;30405-05.html;30405-05a.html;30405-05c.html">
+		<step at="0/0" npc="30497" clear="1"/> <!-- Edmond -->
+		<step at="1/0" mobs="20103,20106,20108" items="1495" count="10"/>
+		<step at="1/0 1495" npc="30497"/> <!-- Edmond -->
+		<pick page="30497-05.html" event="30497-06.html"/>
+	</quest>
+	<!-- Orc Hunting: 0 опыта, 1300 адены, вещи 5789x6000; убийств 17 -->
+	<quest id="260" script="Q00260_OrcHunting" name="Orc Hunting" level="6" once="false" who="18,25" leg="0" exits="30221-07.html">
+		<step at="0/0" npc="30221" clear="1"/> <!-- Rayen -->
+		<step at="1/0" mobs="20468,20469,20470,20471,20472,20473" items="1114,1115" count="10"/>
+		<step at="1/0 1115" npc="30221" clear="1" items="1114,1115"/> <!-- Rayen -->
+		<pick page="30221-06.html" event="30221-07.html"/>
+	</quest>
+	<!-- Collectors Dream: 2000 опыта, 1000 адены; убийств 8 -->
+	<quest id="261" script="Q00261_CollectorsDream" name="Collectors Dream" level="15" once="false" who="0,10,18,25,31,38,44,49,53,123,124" leg="0">
+		<step at="0/0" npc="30222" clear="1"/> <!-- Alshupes -->
+		<step at="1/0" mobs="20308,20460,20466"/>
+		<step at="2/0 1087" npc="30222" clear="1" items="1087"/> <!-- Alshupes -->
+	</quest>
+	<!-- Trade with the Ivory Tower: 0 опыта, 3000 адены; убийств 24 -->
+	<quest id="262" script="Q00262_TradeWithTheIvoryTower" name="Trade with the Ivory Tower" level="8" once="false" who="0,10,18,25,31,38,44,49,53,123,124" leg="0">
+		<step at="0/0" npc="30137" clear="1"/> <!-- Vollodos -->
+		<step at="1/0" mobs="20007,20400"/>
+		<step at="2/0 707" npc="30137" clear="1" items="707"/> <!-- Vollodos -->
+	</quest>
+	<!-- Orc Subjugation: 0 опыта, 1400 адены; убийств 19 -->
+	<quest id="263" script="Q00263_OrcSubjugation" name="Orc Subjugation" level="8" once="false" who="31,38" leg="0" exits="30346-07.html">
+		<step at="0/0" npc="30346" clear="1"/> <!-- Kayleen -->
+		<step at="1/0" mobs="20385,20386,20387,20388" items="1116,1117" count="10"/>
+		<step at="1/0 1117" npc="30346" clear="1" items="1116,1117"/> <!-- Kayleen -->
+		<pick page="30346-06.html" event="30346-07.html"/>
+	</quest>
+	<!-- Keen Claws: 0 опыта, 50 адены, вещи 35x1; убийств 12 -->
+	<quest id="264" script="Q00264_KeenClaws" name="Keen Claws" level="3" once="false" who="0,10,18,25,31,38,44,49,53,123,124" leg="0">
+		<step at="0/0" npc="30136" clear="1"/> <!-- Payne -->
+		<step at="1/0" mobs="20003,20456"/>
+		<step at="2/0 1367" npc="30136" clear="1" items="1367"/> <!-- Payne -->
+	</quest>
+	<!-- Bonds of Slavery: 0 опыта, 620 адены, вещи 5789x6000; убийств 17 -->
+	<quest id="265" script="Q00265_BondsOfSlavery" name="Bonds of Slavery" level="6" once="false" who="31,38" leg="0" exits="30357-07.html">
+		<step at="0/0" npc="30357" clear="1"/> <!-- Kristin -->
+		<step at="1/0" mobs="20004,20005" items="1368" count="10"/>
+		<step at="1/0 1368" npc="30357" clear="1" items="1368"/> <!-- Kristin -->
+		<pick page="30357-06.html" event="30357-07.html"/>
+	</quest>
+	<!-- Pleas of Pixies: 0 опыта, 0 адены, вещи 1061x1,1339x1; убийств 39 -->
+	<quest id="266" script="Q00266_PleasOfPixies" name="Pleas of Pixies" level="3" once="false" who="18,25" leg="0">
+		<step at="0/0" npc="31852" clear="1"/> <!-- Pixy Murika -->
+		<step at="1/0" mobs="20525,20530,20534,20537"/>
+		<step at="2/0 1334" npc="31852" clear="1" items="1334"/> <!-- Pixy Murika -->
+	</quest>
+	<!-- Wrath of Verdure: 0 опыта, 600 адены, вещи 1340x10; убийств 14 -->
+	<quest id="267" script="Q00267_WrathOfVerdure" name="Wrath of Verdure" level="4" once="false" who="18,25" leg="0" exits="31853-07.html">
+		<step at="0/0" npc="31853" clear="1"/> <!-- Treant Bremec -->
+		<step at="1/0" mobs="20325" items="1335" count="10"/>
+		<step at="1/0 1335" npc="31853" clear="1" items="1335"/> <!-- Treant Bremec -->
+		<pick page="31853-06.html" event="31853-07.html"/>
+	</quest>
+	<!-- Traces of Evil: 8738 опыта, 2474 адены; убийств 30 -->
+	<quest id="268" script="Q00268_TracesOfEvil" name="Traces of Evil" level="15" once="false" who="0,10,18,25,31,38,44,49,53,123,124" leg="0">
+		<step at="0/0" npc="30559" clear="1"/> <!-- Kunai -->
+		<step at="1/0" mobs="20474,20476,20478"/>
+		<step at="2/0 10869" npc="30559" clear="1" items="10869"/> <!-- Kunai -->
+	</quest>
+	<!-- Invention Ambition: 0 опыта, 2544 адены; убийств 11 -->
+	<quest id="269" script="Q00269_InventionAmbition" name="Invention Ambition" level="18" once="false" who="0,10,18,25,31,38,44,49,53,123,124" leg="0" exits="32486-07.html">
+		<step at="0/0" npc="32486" clear="1"/> <!-- Inventor Maru -->
+		<step at="1/0" mobs="21124,21125,21126,21127,21128,21129,21130,21131" items="10866" count="10"/>
+		<step at="1/0 10866" npc="32486" clear="1" items="10866"/> <!-- Inventor Maru -->
+		<pick page="32486-06.html" event="32486-07.html"/>
+	</quest>
+	<!-- Proof of Valor: 0 опыта, 0 адены, вещи 1506x1; убийств 40 -->
+	<quest id="271" script="Q00271_ProofOfValor" name="Proof of Valor" level="4" once="false" who="44,49" leg="0">
+		<step at="0/0" npc="30577" clear="1"/> <!-- Rukain -->
+		<step at="1/0" mobs="20475"/>
+		<step at="2/0 1473" npc="30577" clear="1" items="1473"/> <!-- Rukain -->
+	</quest>
+	<!-- Wrath of Ancestors: 0 опыта, 1500 адены; убийств 50 -->
+	<quest id="272" script="Q00272_WrathOfAncestors" name="Wrath of Ancestors" level="5" once="false" who="44,49" leg="0">
+		<step at="0/0" npc="30572" clear="1"/> <!-- Livina -->
+		<step at="1/0" mobs="20319,20320"/>
+		<step at="2/0 1474" npc="30572" clear="1" items="1474"/> <!-- Livina -->
+	</quest>
+	<!-- Invaders of the Holy Land: 0 опыта, 1840 адены, вещи 5789x6000; убийств 11 -->
+	<quest id="273" script="Q00273_InvadersOfTheHolyLand" name="Invaders of the Holy Land" level="6" once="false" who="44,49" leg="0" exits="30566-08.html">
+		<step at="0/0" npc="30566" clear="1"/> <!-- Varkees -->
+		<step at="1/0" mobs="20311,20312,20313" items="1475" count="10"/>
+		<step at="1/0 1475 1476" npc="30566" clear="1" items="1475,1476"/> <!-- Varkees -->
+		<pick page="30566-07.html" event="30566-08.html"/>
+	</quest>
+	<!-- Gatekeepers Offering: 0 опыта, 0 адены, вещи 1658x2; убийств 20 -->
+	<quest id="277" script="Q00277_GatekeepersOffering" name="Gatekeepers Offering" level="15" once="false" who="0,10,18,25,31,38,44,49,53,123,124" leg="0">
+		<step at="0/0" npc="30576" clear="1"/> <!-- Tamil -->
+		<step at="1/0" mobs="20333"/>
+		<step at="2/0 1572" npc="30576" clear="1" items="1572"/> <!-- Tamil -->
+	</quest>
+	<!-- The Food Chain: 0 опыта, 46 адены; убийств 11 -->
+	<quest id="280" script="Q00280_TheFoodChain" name="The Food Chain" level="3" once="false" who="0,10,18,25,31,38,44,49,53,123,124" leg="0" exits="32175-09.html" costly="32175-06.html">
+		<step at="0/0" npc="32175" clear="1"/> <!-- Bixon -->
+		<step at="1/0" mobs="22232,22233" items="9810" count="10"/>
+		<step at="1/0 9810" mobs="22229,22230,22231,22232,22233" items="9809,9810" count="10"/>
+		<step at="1/0 9809 9810" npc="32175"/> <!-- Bixon -->
+		<pick page="32175-06.html" event="32175-09.html"/>
+	</quest>
+	<!-- Head for the Hills: 0 опыта, 630 адены, вещи 5789x6000; убийств 10 -->
+	<quest id="281" script="Q00281_HeadForTheHills" name="Head for the Hills" level="6" once="false" who="0,10,18,25,31,38,44,49,53,123,124" leg="0" exits="32173-09.html" costly="32173-06.html">
+		<step at="0/0" npc="32173" clear="1"/> <!-- Marcela -->
+		<step at="1/0" mobs="22234,22235,22236,22237,22238,22239" items="9796" count="10"/>
+		<step at="1/0 9796" npc="32173"/> <!-- Marcela -->
+		<pick page="32173-06.html" event="32173-09.html"/>
+	</quest>
+	<!-- The Few the Proud the Brave: 0 опыта, 2637 адены; убийств 19 -->
+	<quest id="283" script="Q00283_TheFewTheProudTheBrave" name="The Few the Proud the Brave" level="15" once="false" who="0,10,18,25,31,38,44,49,53,123,124" leg="0" exits="32133-09.html" costly="32133-08.html">
+		<step at="0/0" npc="32133" clear="1"/> <!-- Perwan -->
+		<step at="1/0" mobs="22244" items="9747" count="10"/>
+		<step at="1/0 9747" npc="32133" clear="1" items="9747"/> <!-- Perwan -->
+		<pick page="32133-08.html" event="32133-09.html"/>
+	</quest>
+	<!-- Muertos Feather: 0 опыта, 450 адены; убийств 12 -->
+	<quest id="284" script="Q00284_MuertosFeather" name="Muertos Feather" level="11" once="false" who="0,10,18,25,31,38,44,49,53,123,124" leg="0" exits="32166-09.html" costly="32166-08.html">
+		<step at="0/0" npc="32166" clear="1"/> <!-- Trevor -->
+		<step at="1/0" mobs="22239,22240,22242,22243,22245,22246" items="9748" count="10"/>
+		<step at="1/0 9748" npc="32166" clear="1" items="9748"/> <!-- Trevor -->
+		<pick page="32166-08.html" event="32166-09.html"/>
+	</quest>
+	<!-- Fabulous Feathers: 0 опыта, 4160 адены; убийств 83 -->
+	<quest id="286" script="Q00286_FabulousFeathers" name="Fabulous Feathers" level="17" once="false" who="0,10,18,25,31,38,44,49,53,123,124" leg="0" costly="32164-06.html">
+		<step at="0/0" npc="32164" clear="1"/> <!-- Erinu -->
+		<step at="1/0" mobs="22251,22253,22254,22255,22256"/>
+		<step at="2/0 9746" npc="32164" clear="1" items="9746"/> <!-- Erinu -->
+	</quest>
+	<!-- Revenge of the Redbonnet: 0 опыта, 0 адены, вещи 736x1,1505x1; убийств 40 -->
+	<quest id="291" script="Q00291_RevengeOfTheRedbonnet" name="Revenge of the Redbonnet" level="4" once="false" who="0,10,18,25,31,38,44,49,53,123,124" leg="0">
+		<step at="0/0" npc="30553" clear="1"/> <!-- Maryse Redbonnet -->
+		<step at="1/0" mobs="20317"/>
+		<step at="2/0 1482" npc="30553" clear="1" items="1482"/> <!-- Maryse Redbonnet -->
+	</quest>
+	<!-- Brigands Sweep: 0 опыта, 2648 адены; убийств 39 -->
+	<quest id="292" script="Q00292_BrigandsSweep" name="Brigands Sweep" level="5" once="false" who="53" leg="0" exits="30532-06.html">
+		<step at="0/0" npc="30532" clear="1"/> <!-- Spiron -->
+		<step at="1/0" mobs="20322,20323,20324,20327,20528"/>
+		<step at="2/0 1487" npc="30532"/> <!-- Spiron -->
+		<pick page="30532-10.html" event="30532-06.html"/>
+	</quest>
+	<!-- The Hidden Veins: 0 опыта, 2050 адены, вещи 5789x6000; убийств 16 -->
+	<quest id="293" script="Q00293_TheHiddenVeins" name="The Hidden Veins" level="6" once="false" who="53" leg="0" exits="30535-07.html">
+		<step at="0/0" npc="30535" clear="1"/> <!-- Filaur -->
+		<step at="1/0" mobs="20446,20447,20448" items="1488" count="10"/>
+		<step at="1/0 1488 1489" npc="30535" clear="1" items="1488,1489"/> <!-- Filaur -->
+		<pick page="30535-06.html" event="30535-07.html"/>
+	</quest>
+	<!-- Covert Business: 0 опыта, 0 адены, вещи 1508x1; убийств 47 -->
+	<quest id="294" script="Q00294_CovertBusiness" name="Covert Business" level="10" once="false" who="53" leg="0">
+		<step at="0/0" npc="30534" clear="1"/> <!-- Keef -->
+		<step at="1/0" mobs="20370,20480"/>
+		<step at="2/0 1491" npc="30534" clear="1" items="1491"/> <!-- Keef -->
+	</quest>
+	<!-- Dreaming of the Skies: 0 опыта, 0 адены, вещи 1509x1; убийств 43 -->
+	<quest id="295" script="Q00295_DreamingOfTheSkies" name="Dreaming of the Skies" level="11" once="false" who="0,10,18,25,31,38,44,49,53,123,124" leg="0">
+		<step at="0/0" npc="30536" clear="1"/> <!-- Arin -->
+		<step at="1/0" mobs="20153"/>
+		<step at="2/0 1492" npc="30536" clear="1" items="1492"/> <!-- Arin -->
+	</quest>
+	<!-- Tarantulas Spider Silk: 0 опыта, 3920 адены; убийств 18 -->
+	<quest id="296" script="Q00296_TarantulasSpiderSilk" name="Tarantulas Spider Silk" level="15" once="false" who="0,10,18,25,31,38,44,49,53,123,124" leg="1778" exits="30519-06.html" costly="30548-03.html">
+		<step at="0/0" npc="30519" clear="1"/> <!-- Mion -->
+		<step at="1/0" mobs="20394,20403,20508" items="1493,1494" count="10"/>
+		<step at="1/0 1493 1494" npc="30548"/> <!-- Nathan -->
+		<step at="1/0 1493" npc="30519" clear="1" items="1493,1494"/> <!-- Mion -->
+		<pick page="30519-05.html" event="30519-06.html"/>
+	</quest>
+	<!-- Gatekeepers Favor: 0 опыта, 0 адены, вещи 1659x2; убийств 20 -->
+	<quest id="297" script="Q00297_GatekeepersFavor" name="Gatekeepers Favor" level="15" once="false" who="0,10,18,25,31,38,44,49,53,123,124" leg="0">
+		<step at="0/0" npc="30540" clear="1"/> <!-- Wirphy -->
+		<step at="1/0" mobs="20521"/>
+		<step at="2/0 1573" npc="30540" clear="1" items="1573"/> <!-- Wirphy -->
+	</quest>
+	<!-- Collect Arrowheads: 2000 опыта, 1000 адены; убийств 27 -->
+	<quest id="303" script="Q00303_CollectArrowheads" name="Collect Arrowheads" level="10" once="false" who="0,10,18,25,31,38,44,49,53,123,124" leg="0">
+		<step at="0/0" npc="30029" clear="1"/> <!-- Minia -->
+		<step at="1/0" mobs="20361"/>
+		<step at="2/0 963" npc="30029" clear="1" items="963"/> <!-- Minia -->
+	</quest>
+	<!-- Crystal of Fire and Ice: 0 опыта, 5400 адены; убийств 10 -->
+	<quest id="306" script="Q00306_CrystalOfFireAndIce" name="Crystal of Fire and Ice" level="17" once="false" who="0,10,18,25,31,38,44,49,53,123,124" leg="0" exits="30004-08.html">
+		<step at="0/0" npc="30004" clear="1"/> <!-- Katerina -->
+		<step at="1/0" mobs="20109,20110,20112,20113,20114,20115" items="1020,1021" count="10"/>
+		<step at="1/0 1020" npc="30004" clear="1" items="1020,1021"/> <!-- Katerina -->
+		<pick page="30004-07.html" event="30004-08.html"/>
+	</quest>
+	<!-- Collect Spores: 0 опыта, 3500 адены; убийств 21 -->
+	<quest id="313" script="Q00313_CollectSpores" name="Collect Spores" level="8" once="false" who="0,10,18,25,31,38,44,49,53,123,124" leg="0">
+		<step at="0/0" npc="30150" clear="1"/> <!-- Herbiel -->
+		<step at="1/0" mobs="20509"/>
+		<step at="2/0 1118" npc="30150" clear="1" items="1118"/> <!-- Herbiel -->
+	</quest>
+	<!-- Catch the Wind: 0 опыта, 3388 адены; убийств 23 -->
+	<quest id="317" script="Q00317_CatchTheWind" name="Catch the Wind" level="18" once="false" who="0,10,18,25,31,38,44,49,53,123,124" leg="0" costly="30361-08.html;30361-09.html">
+		<step at="0/0" npc="30361" clear="1"/> <!-- Rizraell -->
+		<step at="1/0" mobs="20036,20044" items="1078" count="10"/>
+		<step at="1/0 1078" npc="30361"/> <!-- Rizraell -->
+	</quest>
+	<!-- Scent of Death: 0 опыта, 3350 адены, вещи 1060x1; убийств 17 -->
+	<quest id="319" script="Q00319_ScentOfDeath" name="Scent of Death" level="11" once="false" who="0,10,18,25,31,38,44,49,53,123,124" leg="0">
+		<step at="0/0" npc="30138" clear="1"/> <!-- Minaless -->
+		<step at="1/0" mobs="20015,20020"/>
+		<step at="2/0 1045" npc="30138" clear="1" items="1045"/> <!-- Minaless -->
+	</quest>
+	<!-- Bones Tell the Future: 0 опыта, 8470 адены; убийств 38 -->
+	<quest id="320" script="Q00320_BonesTellTheFuture" name="Bones Tell the Future" level="10" once="false" who="31,38" leg="0">
+		<step at="0/0" npc="30359" clear="1"/> <!-- Kaitar -->
+		<step at="1/0" mobs="20517,20518"/>
+		<step at="2/0 809" npc="30359" clear="1" items="809"/> <!-- Kaitar -->
+	</quest>
+	<!-- Sweetest Venom: 0 опыта, 5810 адены; убийств 35 -->
+	<quest id="324" script="Q00324_SweetestVenom" name="Sweetest Venom" level="18" once="false" who="0,10,18,25,31,38,44,49,53,123,124" leg="0">
+		<step at="0/0" npc="30351" clear="1"/> <!-- Astaron -->
+		<step at="1/0" mobs="20034,20038,20043"/>
+		<step at="2/0 1077" npc="30351" clear="1" items="1077"/> <!-- Astaron -->
+	</quest>
+	<!-- Grim Collector: 0 опыта, 2213 адены; убийств 17 -->
+	<quest id="325" script="Q00325_GrimCollector" name="Grim Collector" level="15" once="false" who="0,10,18,25,31,38,44,49,53,123,124" leg="1096" costly="30434-06.html;30434-07.html;30434-09.html;assembleSkeleton">
+		<step at="0/0" npc="30336" clear="1"/> <!-- Curtis -->
+		<step at="1/0" npc="30434" clear="1"/> <!-- Samed -->
+		<step at="1/0 1349" mobs="20026,20029,20035,20042,20045,20051,20457,20458,20514,20515" items="1350,1351,1352,1354,1355,1356,1357" count="10"/>
+		<step at="1/0 1349 1353 1354 1355 1356" npc="30434"/> <!-- Samed -->
+		<pick page="30434-05.html" event="30434-06.html"/>
+	</quest>
+	<!-- Hunting for Wild Beasts: 0 опыта, 3710 адены; убийств 20 -->
+	<quest id="341" script="Q00341_HuntingForWildBeasts" name="Hunting for Wild Beasts" level="20" once="false" who="0,10,18,25,31,38,44,49,53,123,124" leg="0">
+		<step at="0/0" npc="30078" clear="1"/> <!-- Pano -->
+		<step at="1/0" mobs="20021,20203,20310,20335"/>
+		<step at="2/0 4259" npc="30078" clear="1" items="4259"/> <!-- Pano -->
+	</quest>
+	<!-- Go Get the Calculator: 0 опыта, 1400 адены; убийств 17 -->
+	<quest id="347" script="Q00347_GoGetTheCalculator" name="Go Get the Calculator" level="12" once="false" who="0,10,18,25,31,38,44,49,53,123,124" leg="4144" exits="30526-10.html" costly="30526-11.html;30533-02.html">
+		<step at="0/0" npc="30526" clear="1"/> <!-- Brunon -->
+		<step at="1/0" npc="30532" clear="1"/> <!-- Spiron -->
+		<step at="2/0" npc="30533" clear="1" pays="100"/> <!-- Balanki -->
+		<step at="3/0" npc="30527" clear="1"/> <!-- Silvera -->
+		<step at="4/0" mobs="20540"/>
+		<step at="5/0 4286" npc="30527" clear="1" items="4286"/> <!-- Silvera -->
+		<step at="6/0 4285" npc="30526"/> <!-- Brunon -->
+		<pick page="30526-03.htm" event="30526-06.htm"/>
+	</quest>
+	<!-- Yoke of the Past: 0 опыта, 0 адены, вещи 5965x10; убийств 10 -->
+	<quest id="385" script="Q00385_YokeOfThePast" name="Yoke of the Past" level="20" once="false" who="0,10,18,25,31,38,44,49,53,123,124" leg="0" exits="ziggurat-10.html">
+		<step at="0/0" npc="31095" clear="1"/> <!-- Gatekeeper Ziggurat -->
+		<step at="1/0" mobs="21144,21156,21208,21209,21210,21211,21213,21214,21215,21217,21218,21219,21221,21222,21223,21224,21225,21226,21227,21228,21229,21230,21231,21236,21237,21238,21239,21240,21241,21242,21243,21244,21245,21246,21247,21248,21249,21250,21251,21252,21253,21254,21255" items="5902" count="10"/>
+		<step at="1/0 5902" npc="31095"/> <!-- Gatekeeper Ziggurat -->
+		<pick page="ziggurat-09.html" event="ziggurat-10.html"/>
+	</quest>
+	<!-- Grave Robber Annihilation: 0 опыта, 0 адены, вещи 1870x30; убийств 140 -->
+	<quest id="644" script="Q00644_GraveRobberAnnihilation" name="Grave Robber Annihilation" level="20" once="false" who="0,10,18,25,31,38,44,49,53,123,124" leg="0" costly="animalbone;animalskin;charcoal;coal;ironore;varnish">
+		<step at="0/0" npc="32017" clear="1"/> <!-- Karuda -->
+		<step at="1/0" mobs="22003,22004,22005,22006,22008"/>
+		<step at="2/0 8088" npc="32017"/> <!-- Karuda -->
+		<pick page="32017-06.html" event="coal"/>
+	</quest>
+	<refused id="6" script="Q00006_StepIntoTheFuture" why="между NPC 17509, пешком далеко"/>
+	<refused id="38" script="Q00038_DragonFangs" why="между NPC 72404, пешком далеко"/>
+	<refused id="39" script="Q00039_RedEyedInvaders" why="до награды дороги не нашлось"/>
+	<refused id="45" script="Q00045_ToTalkingIsland" why="не начать ни одной расой до 21-го: нужен другой квест"/>
+	<refused id="46" script="Q00046_OnceMoreInTheArmsOfTheMotherTree" why="не начать ни одной расой до 21-го: нужен другой квест"/>
+	<refused id="47" script="Q00047_IntoTheDarkElvenForest" why="не начать ни одной расой до 21-го: нужен другой квест"/>
+	<refused id="48" script="Q00048_ToTheImmortalPlateau" why="не начать ни одной расой до 21-го: нужен другой квест"/>
+	<refused id="49" script="Q00049_TheRoadHome" why="не начать ни одной расой до 21-го: нужен другой квест"/>
+	<refused id="62" script="Q00062_PathOfTheTrooper" why="квест профессии"/>
+	<refused id="63" script="Q00063_PathOfTheWarder" why="сценарий зовёт то, чего в проверке нет: cannot find symbol symbol: method addSpawn(int,org.l2jmobius.gameserver.entity.actor.Npc,boolean,int,boolean) location: class quests.Q00063_PathOfTheWarder.Q00063_PathOfTheWarder"/>
+	<refused id="101" script="Q00101_SwordOfSolidarity" why="между NPC 20734, пешком далеко"/>
+	<refused id="103" script="Q00103_SpiritOfCraftsman" why="между NPC 18228, пешком далеко"/>
+	<refused id="104" script="Q00104_SpiritOfMirrors" why="до награды дороги не нашлось"/>
+	<refused id="106" script="Q00106_ForgottenTruth" why="между NPC 17187, пешком далеко"/>
+	<refused id="112" script="Q00112_WalkOfFate" why="между NPC 93599, пешком далеко"/>
+	<refused id="118" script="Q00118_ToLeadAndBeLed" why="нужны академия клана и спонсор"/>
+	<refused id="123" script="Q00123_TheLeaderAndTheFollower" why="нужны академия клана и спонсор"/>
+	<refused id="155" script="Q00155_FindSirWindawood" why="между NPC 18998, пешком далеко"/>
+	<refused id="156" script="Q00156_MillenniumLove" why="между NPC 95147, пешком далеко"/>
+	<refused id="161" script="Q00161_FruitOfTheMotherTree" why="между NPC 32327, пешком далеко"/>
+	<refused id="166" script="Q00166_MassOfDarkness" why="между NPC 14963, пешком далеко"/>
+	<refused id="167" script="Q00167_DwarvenKinship" why="между NPC 110800, пешком далеко"/>
+	<refused id="178" script="Q00178_IconicTrinity" why="до награды дороги не нашлось"/>
+	<refused id="179" script="Q00179_IntoTheLargeCavern" why="не начать ни одной расой до 21-го: нужен другой квест"/>
+	<refused id="274" script="Q00274_SkirmishWithTheWerewolves" why="не начать ни одной расой до 21-го"/>
+	<refused id="275" script="Q00275_DarkWingedSpies" why="сценарий зовёт то, чего в проверке нет: cannot find symbol symbol: method addSpawn(int,org.l2jmobius.gameserver.entity.actor.Player) location: class quests.Q00275_DarkWingedSpies.Q00275_DarkWingedSpies"/>
+	<refused id="276" script="Q00276_TotemOfTheHestui" why="сценарий зовёт то, чего в проверке нет: cannot find symbol symbol: method addSpawn(int,org.l2jmobius.gameserver.entity.actor.Player) location: class quests.Q00276_TotemOfTheHestui.Q00276_TotemOfTheHestui"/>
+	<refused id="316" script="Q00316_DestroyPlagueCarriers" why="сценарий зовёт то, чего в проверке нет: cannot find symbol symbol: method addAttackId(int) location: class quests.Q00316_DestroyPlagueCarriers.Q00316_DestroyPlagueCarriers"/>
+	<refused id="340" script="Q00340_SubjugationOfLizardmen" why="сценарий зовёт то, чего в проверке нет: cannot find symbol symbol: method addSpawn(int,org.l2jmobius.gameserver.entity.actor.Npc,boolean,int) location: class quests.Q00340_SubjugationOfLizardmen.Q00340_SubjugationOfLizardmen"/>
+	<refused id="362" script="Q00362_BardsMandolin" why="между NPC 193543, пешком далеко"/>
+	<refused id="363" script="Q00363_SorrowfulSoundOfFlute" why="правила не довели до награды: класс 0: шаг 2 у 30458 не сдвинулся"/>
+	<refused id="364" script="Q00364_JovialAccordion" why="исход случаен, награда — эхо-кристалл"/>
+	<refused id="378" script="Q00378_GrandFeast" why="до награды дороги не нашлось"/>
+	<refused id="379" script="Q00379_FantasyWine" why="до награды дороги не нашлось"/>
+	<refused id="419" script="Q00419_GetAPet" why="до награды дороги не нашлось"/>
+	<refused id="501" script="Q00501_ProofOfClanAlliance" why="сценарий зовёт то, чего в проверке нет: package org.l2jmobius.gameserver.entity.clan does not exist"/>
+	<refused id="634" script="Q00634_InSearchOfFragmentsOfDimension" why="сбор без конца и сдачи"/>
+</list>

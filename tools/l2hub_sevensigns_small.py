@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Патч «Семь печатей малого мира» для хроники Mobius: patches/<id>/0026-sevensigns-small-world.patch.
 
 Семь печатей у Mobius рассчитаны на сервер, где за Рассвет и Закат голосуют сотни игроков. Одиночке они закрывают

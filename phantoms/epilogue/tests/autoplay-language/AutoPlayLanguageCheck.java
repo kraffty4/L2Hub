@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package autoplay.tests;
 import java.io.*;import java.lang.classfile.*;import java.lang.classfile.instruction.*;import java.lang.reflect.*;import java.nio.charset.StandardCharsets;import java.nio.file.*;import java.sql.DriverManager;import java.util.*;import java.util.regex.*;
 import org.l2jmobius.gameserver.cache.HtmCache;import org.l2jmobius.gameserver.config.*;import org.l2jmobius.gameserver.config.custom.MultilingualSupportConfig;import org.l2jmobius.gameserver.data.holders.AccessLevel;import org.l2jmobius.gameserver.entity.actor.Player;

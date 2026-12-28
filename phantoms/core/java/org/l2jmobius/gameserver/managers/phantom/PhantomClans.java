@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -79,7 +81,7 @@ public final class PhantomClans
 			return;
 		}
 		// Напарники из .buddy и секретный персонаж в кланы не вступают.
-		if (!template.isHunter() || PhantomManager.getInstance().isSecret(phantom))
+		if (!template.isHunter() || PhantomManager.getInstance().isSecret(phantom) || PhantomGuests.is(phantom))
 		{
 			requestor.sendMessage(String.format(PhantomText.tr("%s в кланы не вступает."), phantom.getName()));
 			return;
@@ -146,7 +148,7 @@ public final class PhantomClans
 		final Clan own = phantom.getClan();
 		final Clan clan = requestor.getClan();
 		final PhantomTemplate template = PhantomData.getInstance().getTemplate(phantom.getName());
-		if ((own == null) || (clan == null) || (own == clan) || (template == null) || !template.isHunter() || !PhantomHuntersConfig.HUNTER_CLAN_JOIN || !PhantomHunterClans.isHunterClan(own))
+		if ((own == null) || (clan == null) || (own == clan) || (template == null) || !template.isHunter() || PhantomGuests.is(phantom) || !PhantomHuntersConfig.HUNTER_CLAN_JOIN || !PhantomHunterClans.isHunterClan(own))
 		{
 			return false;
 		}

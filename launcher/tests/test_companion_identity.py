@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Номера напарников после отката бэкапа, вайпа или смены базы (docs/PHANTOMS.md, 4.144).
 
 Настоящие классы личной пачки и PhantomManager.loadOrCreate на модели таблицы characters: файлы data/*.properties остались

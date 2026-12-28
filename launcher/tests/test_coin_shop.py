@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Магазин за коины не печатает адену: купленное на коины и сданное NPC не дороже адены со стольких же обычных мобов (автор, 2026-12-26: «на первых уровнях подняться по баблу очень быстро»)."""
 import json
 import os

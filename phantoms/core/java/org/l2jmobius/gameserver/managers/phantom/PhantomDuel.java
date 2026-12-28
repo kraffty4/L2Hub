@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -150,7 +152,7 @@ public final class PhantomDuel
 	{
 		final PhantomTemplate template = PhantomData.getInstance().getTemplate(phantom.getName());
 		final String ending = (template != null) && template.isFemale() ? "а" : "";
-		if (!PhantomHuntersConfig.HUNTER_DUELS || (template == null) || !template.isHunter() || PhantomOutcast.child(phantom))
+		if (!PhantomHuntersConfig.HUNTER_DUELS || (template == null) || !template.isHunter() || PhantomOutcast.child(phantom) || PhantomGuests.is(phantom))
 		{
 			challenger.sendMessage(String.format(PhantomText.tr("%s не принимает вызовов на дуэль."), phantom.getName()));
 			return;

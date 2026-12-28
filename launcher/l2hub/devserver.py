@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Дев-режим: тот же интерфейс и тот же Api в обычном браузере — http://127.0.0.1:8770/?dev
 Другой порт — аргументом (`python -m l2hub.devserver 8772`): так две сессии смотрят интерфейс параллельно.
 

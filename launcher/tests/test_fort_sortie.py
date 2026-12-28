@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Вылазка и возврат. Контур форта 101, координаты капитана 35686, тестовая поверхность с воротами."""
 import unittest
 from tests.test_hunter_market_chat import method, source, run_java

@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.Map;
@@ -15,6 +17,7 @@ import org.l2jmobius.gameserver.entity.actor.Creature;
 import org.l2jmobius.gameserver.entity.zone.ZoneId;
 import org.l2jmobius.gameserver.mechanics.olympiad.OlympiadManager;
 import org.l2jmobius.gameserver.network.serverpackets.ActionFailed;
+import org.l2jmobius.gameserver.network.serverpackets.ValidateLocation;
 import org.l2jmobius.gameserver.managers.phantom.PhantomAlts.Hero;
 import org.l2jmobius.gameserver.managers.phantom.PhantomAlts.Session;
 import org.l2jmobius.gameserver.managers.phantom.PhantomAltsModel.Right;
@@ -26,8 +29,18 @@ public final class PhantomPilot
 {
 	private static final Logger LOG = Logger.getLogger(PhantomPilot.class.getName());
 	private static final Map<Player, PhantomPilot> ACTIVE = new ConcurrentHashMap<>();
+	/** Клиент не подтвердил прилёт (завис, свёрнут на загрузке): дальше ждать нечего. */
+	private static final long TELEPORT_WAIT = 60000L;
+	/** Дольше этого — с отчётом: что нажил и потратил. */
+	private static final long REPORT_AFTER = 120000L;
 	private final GameClient _client;
 	private final Session _session;
+	private long _teleport;
+	private boolean _moved;
+	private String _doing = "";
+	private long _told;
+	/** Сменился только счёт (мобы, трофеи) — напоминать не чаще этого. */
+	private static final long TELL_COUNT = 300000L;
 
 	private PhantomPilot(Player p)
 	{
@@ -39,6 +52,7 @@ public final class PhantomPilot
 		_session.drive.pilot = true;
 		_session.anchor = anchor;
 		_session.since = System.currentTimeMillis();
+		_session.before = PhantomAlts.totals(p);
 	}
 
 	static boolean active(Player p)
@@ -52,24 +66,25 @@ public final class PhantomPilot
 		final PhantomPilot pilot = ACTIVE.isEmpty() ? null : ACTIVE.get(p);
 		return (pilot != null) && (pilot._client != null) && (pilot._client == p.getClient()) && !pilot._client.isDetached()
 			&& ((System.currentTimeMillis() - pilot._session.since) >= 30000L)
-			&& (killer != null) && killer.isMonster() && !killer.isPlayable() && holds(p);
+			&& (killer != null) && killer.isMonster() && !killer.isPlayable();
 	}
 
+	/** Смерть управления не возвращает: герой встанет в городе и пойдёт дальше сам, хозяин мог и отойти. */
 	public static void passed(Player hero)
 	{
 		final PhantomPilot pilot = ACTIVE.isEmpty() ? null : ACTIVE.get(hero);
-		if (pilot != null)
+		if ((pilot != null) && !hero.isDead())
 		{
 			pilot.stop(true);
 		}
 	}
-
+	
 	private static boolean fits(Player p)
 	{
 		return holds(p) && !p.isProcessingTransaction();
 	}
 
-	/** Чужое приглашение в пати, обмен или дружбу управление не снимает: ответить хозяин всё равно не может, запрос истечёт. */
+	/** Включать можно, пока герой ничем не занят. Уже включённый пилот своих дел сам не пугается ({@link #mine}). Чужое приглашение в пати, обмен или дружбу управление не снимает: ответить хозяин всё равно не может, запрос истечёт. */
 	private static boolean holds(Player p)
 	{
 		return PhantomHuntersConfig.HUNTER_PILOT && (p.getPvpFlag() == 0) && (p.getKarma() == 0) && !p.isCursedWeaponEquipped()
@@ -77,6 +92,23 @@ public final class PhantomPilot
 			&& !PhantomAlts.isDriven(p) && !PhantomWatch.hidden(p) && p.isOnline() && !p.isAlikeDead() && !p.isAutoPlaying() && !p.isInOfflineMode() && !p.isInStoreMode() && (p.getActiveTradeList() == null) && !p.isFishing() && !p.isInDuel() && !p.isInSiege() && !p.isMounted() && !p.isRegisteredOnEvent() && !PhantomAlts.unfit(p);
 	}
 
+	/** Героя сейчас запишут и уберут из мира, кто бы это ни решил. */
+	static void leaving(Player hero)
+	{
+		final PhantomPilot pilot = ACTIVE.isEmpty() ? null : ACTIVE.get(hero);
+		if (pilot != null)
+		{
+			pilot.stop(false);
+		}
+	}
+	
+	/** Герой цел, и смотрит за ним тот же хозяин. */
+	private boolean mine(Player p)
+	{
+		return PhantomHuntersConfig.HUNTER_PILOT && (_client != null) && (_client == p.getClient()) && !_client.isDetached() && (_client.getPlayer() == p) && (World.getPlayer(_session.id) == p) && p.isOnline()
+			&& (p.getKarma() == 0) && !p.isCursedWeaponEquipped() && !OlympiadManager.getInstance().isRegistered(p) && !PhantomAlts.isDriven(p) && !PhantomWatch.hidden(p);
+	}
+	
 	public static void disconnected(GameClient client)
 	{
 		final Player hero = client.getPlayer();
@@ -114,12 +146,8 @@ public final class PhantomPilot
 		{
 			return false;
 		}
-		if ((packet instanceof Logout) || (packet instanceof RequestRestart))
-		{
-			// Команду ещё может отклонить canLogout. Принятый выход вызовет passed.
-			return false;
-		}
-		if (hero.isDead() || !PhantomHuntersConfig.HUNTER_PILOT)
+		// Выход и «в деревню» решает хозяин: управление сперва возвращается ему, и вопрос «продолжить с ИИ» задаётся как обычно.
+		if ((packet instanceof Logout) || (packet instanceof RequestRestart) || (hero.isDead() && (packet instanceof RequestRestartPoint)) || !PhantomHuntersConfig.HUNTER_PILOT)
 		{
 			running.stop(true);
 			return false;
@@ -130,12 +158,26 @@ public final class PhantomPilot
 			final String line = text == null ? "" : text.stripLeading();
 			return line.isEmpty() || line.startsWith(".") || line.startsWith("/") || line.startsWith("!");
 		}
-		final boolean block = !((packet instanceof Appearing) || (packet instanceof RequestNetPing) || (packet instanceof GameGuardReply) || (packet instanceof RequestItemList) || (packet instanceof RequestSkillList) || (packet instanceof RequestSkillCoolTime) || (packet instanceof RequestQuestList) || (packet instanceof RequestShowMiniMap));
-		if (block)
+		if (looks(packet))
+		{
+			return false;
+		}
+		// Своё место клиент знает хуже сервера: принять его — сдёрнуть героя назад.
+		if (!((packet instanceof ValidatePosition) || (packet instanceof CannotMoveAnymore) || (packet instanceof StartRotating) || (packet instanceof FinishRotating)))
 		{
 			hero.sendPacket(ActionFailed.STATIC_PACKET);
 		}
-		return block;
+		return true;
+	}
+	
+	/** Окна, в которых можно только смотреть, и то, без чего клиент зависнет. */
+	private static boolean looks(ClientPacket packet)
+	{
+		return (packet instanceof Appearing) || (packet instanceof EndScenePlayer) || (packet instanceof RequestNetPing) || (packet instanceof GameGuardReply) || (packet instanceof RequestItemList) || (packet instanceof RequestSkillList) || (packet instanceof RequestSkillCoolTime)
+			|| (packet instanceof RequestQuestList) || (packet instanceof RequestShowMiniMap) || (packet instanceof RequestPledgeInfo) || (packet instanceof RequestPledgeMemberList) || (packet instanceof RequestPledgeMemberInfo) || (packet instanceof RequestPledgeCrest)
+			|| (packet instanceof RequestAllCastleInfo) || (packet instanceof RequestCursedWeaponLocation) || (packet instanceof RequestFriendList) || (packet instanceof RequestAllyInfo) || (packet instanceof RequestSSQStatus) || (packet instanceof RequestRecipeBookOpen)
+			|| (packet instanceof RequestRecipeItemMakeInfo) || (packet instanceof RequestExEnchantSkillInfo) || (packet instanceof RequestExRqItemLink) || (packet instanceof RequestRecordInfo) || (packet instanceof RequestKeyMapping) || (packet instanceof RequestHennaItemList)
+			|| (packet instanceof RequestReceivedPostList);
 	}
 
 	private synchronized void start()
@@ -148,7 +190,7 @@ public final class PhantomPilot
 		try
 		{
 			PhantomAltsDriver.halt(hero);
-			hero.sendMessage(PhantomSpeech.en() ? "AI is playing. Type .pilot to take control." : "Героем управляет ИИ. Введи .pilot, чтобы взять управление.");
+			hero.sendMessage(PhantomSpeech.en() ? "Your character now lives on its own: hunts, goes to town, buys supplies. Type .pilot to take control." : "Герой живёт сам: качается, ходит в город, закупается. Введи .pilot, чтобы взять управление.");
 			ThreadPool.schedule(this::step, 100);
 		}
 		catch (RuntimeException e)
@@ -158,7 +200,7 @@ public final class PhantomPilot
 		}
 	}
 
-	private synchronized void step()
+	private void step()
 	{
 		final Player hero = _session.hero;
 		if (ACTIVE.get(hero) != this)
@@ -167,17 +209,54 @@ public final class PhantomPilot
 		}
 		try
 		{
-			if ((_client == null) || (_client != hero.getClient()) || _client.isDetached() || (_client.getPlayer() != hero) || (World.getPlayer(_session.id) != hero) || !holds(hero))
+			if (!mine(hero))
 			{
 				stop(true);
 				return;
 			}
-			// Список умений автобоя хозяина не переписываем даже временно.
-			PhantomAltsDriver.think(_session, System.currentTimeMillis());
-			if (_session.drive.giveBack)
+			final long now = System.currentTimeMillis();
+			if (hero.isTeleporting())
 			{
-				stop(true);
-				return;
+				if (_teleport == 0)
+				{
+					_teleport = now;
+				}
+				else if ((now - _teleport) >= TELEPORT_WAIT)
+				{
+					_teleport = 0;
+					hero.onTeleported();
+				}
+			}
+			else
+			{
+				_teleport = 0;
+				if (_session.lock.tryLock())
+				{
+					try
+					{
+						if (ACTIVE.get(hero) == this)
+						{
+							PhantomAltsDriver.live(_session, now);
+						}
+					}
+					finally
+					{
+						_session.lock.unlock();
+					}
+				}
+				if (_session.drive.giveBack)
+				{
+					stop(true);
+					return;
+				}
+				tell(hero);
+				// Встал — поправить картинку: сам клиент о своём месте серверу сейчас не говорит.
+				final boolean moving = hero.isMoving();
+				if (_moved && !moving)
+				{
+					hero.sendPacket(new ValidateLocation(hero));
+				}
+				_moved = moving;
 			}
 			ThreadPool.schedule(this::step, 1000);
 		}
@@ -187,22 +266,33 @@ public final class PhantomPilot
 			stop(true);
 		}
 	}
-
-	private synchronized void stop(boolean notify)
+	
+	/** Дело сменилось — сказать хозяину: иначе стоящий герой не отличается от зависшего. */
+	private void tell(Player hero)
+	{
+		final String doing = PhantomHunterManager.getInstance().guestDoing(hero);
+		final long now = System.currentTimeMillis();
+		if ((doing != null) && !doing.equals(_doing) && (!doing.replaceAll("\\d+", "").equals(_doing.replaceAll("\\d+", "")) || ((now - _told) >= TELL_COUNT)))
+		{
+			_told = now;
+			_doing = doing;
+			hero.sendMessage(doing);
+		}
+	}
+	
+	private void stop(boolean notify)
 	{
 		final Player hero = _session.hero;
-		if (ACTIVE.get(hero) != this)
+		if (!ACTIVE.remove(hero, this))
 		{
 			return;
 		}
+		// Начатая мысль доводится до конца: после замка пешка его уже не тронет.
+		_session.lock.lock();
 		try
 		{
+			PhantomAltsDriver.release(_session);
 			PhantomAltsDriver.halt(hero);
-			if (notify && (_client != null) && (_client == hero.getClient()) && !_client.isDetached())
-			{
-				hero.sendPacket(ActionFailed.STATIC_PACKET);
-				hero.sendMessage(PhantomSpeech.en() ? "You are in control." : "Ты снова управляешь героем.");
-			}
 		}
 		catch (RuntimeException e)
 		{
@@ -210,7 +300,17 @@ public final class PhantomPilot
 		}
 		finally
 		{
-			ACTIVE.remove(hero, this);
+			_session.lock.unlock();
+		}
+		if (notify && (_client != null) && (_client == hero.getClient()) && !_client.isDetached())
+		{
+			hero.sendPacket(ActionFailed.STATIC_PACKET);
+			hero.sendPacket(new ValidateLocation(hero));
+			hero.sendMessage(PhantomSpeech.en() ? "You are in control." : "Ты снова управляешь героем.");
+			if (((System.currentTimeMillis() - _session.since) >= REPORT_AFTER) || PhantomRealQuests.moved(hero, _session.lock))
+			{
+				PhantomAltsCommand.send(hero, PhantomAltsCommand.report(_session, PhantomAlts.totals(hero)));
+			}
 		}
 	}
 }

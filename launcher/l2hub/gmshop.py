@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Редактор цен GM-шопа: правки цен поверх сборки отдельным слоем (docs/GM_SHOP_PRICES.md, раздел «Редактор»).
 
 Списки сборки лежат в исходниках (servers/<id>/<сборка>/dist/...), их перезаписывает «Пересобрать». Правки — в data/gmshop/<id>.json, вне git:

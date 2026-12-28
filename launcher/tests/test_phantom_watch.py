@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Зритель H5. Код камеры, выборка мира, параметры сохранения и публичный план с подставным окружением."""
 import unittest
 from tests.test_hunter_market_chat import ROOT, method, source, run_java
@@ -117,6 +119,7 @@ class PhantomSpeech{static boolean en(){return false;}}
 class PhantomThreads{static void show(Player p,String s){}}
 class PhantomRaid{static PhantomRaid getInstance(){return new PhantomRaid();}Object raidOf(Player p){return null;}}
 class PhantomRelations{static PhantomRelations getInstance(){return new PhantomRelations();}boolean isEnemy(Player a,Player b){return false;}}
+class PhantomRealQuests { static String note(Player p) { return ""; } }
 class PhantomBiography{static boolean hidden(String s){return s.equals("Hidden");}static boolean hiddenText(String s){return s.contains("Hidden");}}
 class PhantomManager{static PhantomManager getInstance(){return new PhantomManager();}boolean isSecret(Player p){return p==Check.secret;}}
 class PhantomFarLife{

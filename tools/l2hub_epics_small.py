@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Патч «Эпики малого мира» для хроники Mobius: patches/<id>/0028-epics-small-world.patch.
 
 Эпики Mobius рассчитаны на сервер, где на Антараса идут командным каналом раз в 11 дней. В одиночной игре с охотниками

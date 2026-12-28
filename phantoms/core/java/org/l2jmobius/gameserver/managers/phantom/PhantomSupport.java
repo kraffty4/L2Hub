@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.io.FileInputStream;
@@ -345,8 +347,36 @@ final class PhantomSupport
 		{
 			return false;
 		}
-		final List<Skill> missing = missingBuffs(phantom, phantom);
-		return !missing.isEmpty() && cast(STATES.computeIfAbsent(phantom.getObjectId(), id -> new State()), phantom, missing.get(0), phantom, now);
+		final Skill missing = missingBuffs(phantom, phantom).stream().filter(skill -> !PhantomClassCards.formBlocks(phantom, skill)).findFirst().orElse(null);
+		return (missing != null) && cast(state(phantom), phantom, missing, phantom, now);
+	}
+
+	/** Свои бафы по карточке класса ({@link PhantomClassCards#buffs}): первый, которого не хватает, настоящим кастом. */
+	static boolean buffSelf(Player phantom, List<Integer> skillIds, long now)
+	{
+		for (int skillId : skillIds)
+		{
+			final Skill skill = usable(phantom, skillId);
+			if ((skill != null) && skill.isActive() && !PhantomClassCards.formBlocks(phantom, skill) && !covered(phantom, skill))
+			{
+				return cast(state(phantom), phantom, skill, phantom, now);
+			}
+		}
+		return false;
+	}
+
+	/** Лечит себя первым из хилов, который умеет и может кастовать сейчас ({@link PhantomClassCards#heals}). */
+	static boolean healSelf(Player phantom, List<Integer> skillIds, long now)
+	{
+		for (int skillId : skillIds)
+		{
+			final Skill skill = usable(phantom, skillId);
+			if ((skill != null) && skill.isActive() && cast(state(phantom), phantom, skill, phantom, now))
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -1251,6 +1281,13 @@ final class PhantomSupport
 		static final PendingRecovery NONE = new PendingRecovery(Map.of(), Set.of());
 	}
 
+	/** Лёгкую рану уже лечит другой. При низком HP оставляем оба хила. */
+	private static boolean healedByOther(Player phantom, Player member, double hp)
+	{
+		return (hp >= 60) && (hp < 95) && phantom.isInParty() && phantom.getParty().getMembers().stream().anyMatch(other ->
+			(other != phantom) && (other != member) && !other.isDead() && castingOn(other, member) && singleHeal(PhantomCompat.castingSkillId(other)));
+	}
+
 	private static boolean healNormally(State state, Player phantom, List<Player> members, long now)
 	{
 		final boolean profession = ((professionTemplate(phantom) != null) || PhantomCompat.isAccountCompanion(phantom)) && !X10World.inPveEvent(phantom);
@@ -1291,7 +1328,7 @@ final class PhantomSupport
 				below40++;
 			}
 			final boolean hidden = (hp < 95) && (member != phantom) && !GeoEngine.getInstance().canSeeTarget(phantom, member);
-			if (!(hidden && (stays || gaveUp(state, member, now))) && !cutOff(state, phantom, member, HEAL_REACH, now) && worse(hp, hidden, worstHp, worstHidden))
+			if (!healedByOther(phantom, member, hp) && !(hidden && (stays || gaveUp(state, member, now))) && !cutOff(state, phantom, member, HEAL_REACH, now) && worse(hp, hidden, worstHp, worstHidden))
 			{
 				worst = member;
 				worstHp = hp;
@@ -1308,7 +1345,7 @@ final class PhantomSupport
 		// Рейд на эпика, охота на Танатоса (разделы 4.43, 4.45): танк (кого бьёт босс) и лидер — первыми.
 		for (Player vip : PhantomRaid.getInstance().keepAlive(phantom))
 		{
-			if (vip.isDead() || !members.contains(vip))
+			if (vip.isDead() || !members.contains(vip) || healedByOther(phantom, vip, pending.hpPercent().getOrDefault(vip, hpPercent(vip))))
 			{
 				continue;
 			}
@@ -2370,7 +2407,7 @@ final class PhantomSupport
 	/**
 	 * Баф этого типа уже висит: свой — пока не подходит к концу, чужой (другой скилл того же типа, например с баффера в городе) — пока не спадёт. Improved Combat и Improved Condition закрывают свои слоты.
 	 */
-	private static boolean covered(Player member, Skill skill)
+	static boolean covered(Player member, Skill skill)
 	{
 		return covered(member, skill, 0);
 	}

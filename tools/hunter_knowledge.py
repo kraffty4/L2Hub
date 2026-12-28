@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """База знаний охотников для мозгов («Разум 2.0», docs/MIND.md, раздел 3): факты своей сборки, без выдумок.
 
 Пишет в модуль фантомов L2HubHunterKnowledge.json — его читает launcher/l2hub/brain.py и кладёт охотнику рядом с игроком

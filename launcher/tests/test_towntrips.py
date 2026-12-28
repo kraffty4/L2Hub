@@ -1,9 +1,13 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Городские визиты охотников. Действующие ветки Java на подставном инвентаре и рынке."""
 import os
 from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+
+from tests.guest_stub import with_guests
 
 ROOT = Path(__file__).resolve().parents[2]
 CORE = ROOT / "phantoms/core/java/org/l2jmobius/gameserver/managers/phantom"
@@ -35,7 +39,7 @@ class TownTripsTest(unittest.TestCase):
         source = WORLD.replace("/* методы */", methods).replace("/* порог */", method(loot, "public static boolean pressured(int"))
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "PhantomHunterManager.java"
-            path.write_text(source, encoding="utf8")
+            path.write_text(with_guests(source), encoding="utf8")
             result = subprocess.run([java, "-Dfile.encoding=UTF-8", "-ea", path], timeout=60,
                                     capture_output=True, encoding="utf8", errors="replace")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

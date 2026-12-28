@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Слои патчей хроники для генераторов (tools/l2hub_pvp_events.py, tools/l2hub_super_champion.py).
 
 Генератор пересобирает свой патч patches/<id>/<name> поверх дерева, где он уже наложен. Если после него наложены патчи

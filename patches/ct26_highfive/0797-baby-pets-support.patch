@@ -1,0 +1,12 @@
+L2Hub. Под управлением ИИ птичка и бычок помогают хозяину и остаются рядом. Автобой самого игрока не меняется.
+
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
+@@ -177,5 +177,5 @@
+ 						// Logic adjustment for summons not attacking.
+ 						final Summon summon = player.getSummon();
+-						if ((summon != null) && summon.hasAI() && !summon.isMoving() && !summon.isDisabled() && (summon.getAI().getIntention() != Intention.ATTACK) && (summon.getAI().getIntention() != Intention.CAST) && creature.isAutoAttackable(player) && GeoEngine.getInstance().canSeeTarget(player, creature))
++						if ((summon != null) && !org.l2jmobius.gameserver.managers.phantom.PhantomPets.supportOnly(player, summon) && summon.hasAI() && !summon.isMoving() && !summon.isDisabled() && (summon.getAI().getIntention() != Intention.ATTACK) && (summon.getAI().getIntention() != Intention.CAST) && creature.isAutoAttackable(player) && GeoEngine.getInstance().canSeeTarget(player, creature))
+ 						{
+ 							summon.getAI().setIntentionAttack(creature);

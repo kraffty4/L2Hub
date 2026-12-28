@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Наборы геодаты (geodata.py, geosets.py): запись geodata.json прежнего и нового вида, установка до наборов — набор по
 умолчанию, смена набора и возврат на временной папке, отказ при запущенном сервере, копия набора другой хроники."""
 

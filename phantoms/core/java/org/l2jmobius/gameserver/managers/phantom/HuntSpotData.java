@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.io.File;
@@ -26,10 +28,13 @@ public class HuntSpotData implements IXmlReader
 	private static final Logger LOGGER = Logger.getLogger(HuntSpotData.class.getName());
 	/** Шанс взять спот, который гайды советуют роли пешки, когда такой есть среди подходящих: остальное — разнообразие. */
 	public static final int GUIDE_CHANCE = 75;
+	/** Граница по уровню мобов. В родной земле бывают и шахты для взрослых. */
+	public static final int STARTER_LIMIT = 20;
+	private static final Set<String> HOME_REGIONS = Set.of("TalkingIsland", "ElvenTerritory", "DarkElfTerritory", "OrcTerritory", "DwarvenTerritory", "Kamael");
 	private static final Set<String> SUMMONER_CLASSES = Set.of("WARLOCK", "ARCANA_LORD", "ELEMENTAL_SUMMONER", "ELEMENTAL_MASTER", "PHANTOM_SUMMONER", "SPECTRAL_MASTER");
 
 	/**
-	 * Спот: уровень мобов (медиана и разброс), регион (папка спавнов), точка входа по геодате и радиус охоты.
+	 * Спот: уровень мобов (медиана и разброс), регион (у подземелья — земля входа), точка входа по геодате и радиус охоты.
 	 */
 	public static class HuntSpot
 	{
@@ -41,6 +46,8 @@ public class HuntSpotData implements IXmlReader
 		public final Location entry;
 		public final int radius;
 		public final int mobs;
+		/** Внутренний зал с отдельным переходом. */
+		public final boolean interior;
 		/** Кому этот спот советуют гайды ({@link #role}; party — зовут пачкой); пусто — гайды о нём молчат. */
 		public final Set<String> guide;
 
@@ -54,8 +61,15 @@ public class HuntSpotData implements IXmlReader
 			entry = new Location(set.getInt("x"), set.getInt("y"), set.getInt("z"));
 			radius = set.getInt("radius");
 			mobs = set.getInt("mobs");
+			interior = set.getBoolean("interior", false);
 			final String roles = set.getString("guide", "").trim();
 			guide = roles.isEmpty() ? Collections.emptySet() : Set.of(roles.split("\\s+"));
+		}
+
+		/** Место для новичков при выборе охоты, места дня и контрактов. */
+		public boolean isStarter()
+		{
+			return (level < STARTER_LIMIT) && HOME_REGIONS.contains(region);
 		}
 
 		/**

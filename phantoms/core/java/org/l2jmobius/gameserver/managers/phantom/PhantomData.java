@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.io.File;
@@ -164,7 +166,12 @@ public class PhantomData implements IXmlReader
 		}
 		final String key = name.toLowerCase();
 		final PhantomTemplate template = _templates.get(key);
-		return template != null ? template : _windows.get(key);
+		if (template != null)
+		{
+			return template;
+		}
+		final PhantomTemplate guest = PhantomGuests.template(key);
+		return guest != null ? guest : _windows.get(key);
 	}
 
 	void addWindow(PhantomTemplate template)

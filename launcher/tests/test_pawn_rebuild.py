@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Пешка под выгрузкой и вещи, которых сборка не выдаёт взамен (docs/PHANTOMS.md, 4.52 и 4.144).
 
 Настоящий код модуля вокруг заглушек: учёт поручений живых по аккаунту и сброс сумки в PawnGearPreservation трёх хроник."""

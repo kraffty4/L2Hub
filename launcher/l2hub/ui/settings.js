@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Вкладка «Настройки сервера» (docs/design/PULT.md, разделы 1 и 2): дерево страниц слева, по центру страница или результаты
 // поиска, справа нагрузка (monitor.js; на прежних панелях её нет, им нужна ширина). Страницы — данные: pages в server_modes.json (Api.server_modes, l2hub/modes.py). Ключи, рейты и «Сохранить» —
 // общие с app.js (KEYS, edits, setVal, control). «Клиент и сеть», «Все ключи» и «Цены GM-шопа» — прежние панели,

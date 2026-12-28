@@ -1,0 +1,141 @@
+// Стенд для tools/profession_hints.py. Код смены класса подставляется из скриптов данной хроники.
+// На вход идут только кнопки, найденные в окнах. Вводить номер класса вместо отсутствующей кнопки нельзя.
+import java.util.*;
+
+class Transfers
+{
+	public static void main(String[] args) throws Exception
+	{
+		// SIGNUP
+		for (String row : new String(System.in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\\R"))
+		{
+			final String[] fields = row.split("\t", -1);
+			final Script script = Script.handlers.get(fields[0]);
+			if (fields[1].equals("page"))
+			{
+				script.buttons.put(fields[2], Arrays.asList(fields).subList(3, fields.length));
+				continue;
+			}
+			final Npc npc = new Npc(Integer.parseInt(fields[2]));
+			if (!script.start.contains(npc.getId()) || !script.talk.contains(npc.getId()))
+			{
+				continue;
+			}
+			final int goal = Integer.parseInt(fields[4]);
+			final Player player = new Player(PlayerClass.valueOf(fields[3]), fields[5], fields[6]);
+			final String route = route(script, npc, player, goal);
+			if (route != null)
+			{
+				System.out.println(fields[1] + "\t" + npc.getId() + "\t" + goal + "\t" + route);
+			}
+		}
+	}
+
+	// Перебираем ответы на диалог и на каждую доступную кнопку. Для каждой попытки начинаем с исходного класса.
+	static String route(Script script, Npc npc, Player player, int goal)
+	{
+		final Map<String, String> path = new LinkedHashMap<>();
+		final Deque<String> next = new ArrayDeque<>();
+		path.put("", "");
+		next.add("");
+		while (!next.isEmpty())
+		{
+			final String event = next.removeFirst();
+			player.reset();
+			final String page = event.isEmpty() ? script.onTalk(npc, player) : script.onEvent(event, npc, player);
+			if ((player.changed == goal) && (player.base == goal) && player.paid.equals(player.marks))
+			{
+				return path.get(event) + event;
+			}
+			if ((page == null) || (player.changed != -1))
+			{
+				continue;
+			}
+			for (String button : script.buttons.getOrDefault(page, List.of()))
+			{
+				if (path.putIfAbsent(button, path.get(event) + page + " ") == null)
+				{
+					next.addLast(button);
+				}
+			}
+		}
+		return null;
+	}
+}
+
+abstract class Script
+{
+	static final Map<String, Script> handlers = new HashMap<>();
+	final Set<Integer> start = new HashSet<>(), talk = new HashSet<>();
+	final Map<String, List<String>> buttons = new HashMap<>();
+
+	Script() { handlers.put(getClass().getSimpleName(), this); }
+	abstract String onTalk(Npc npc, Player player);
+	abstract String onEvent(String event, Npc npc, Player player);
+	void addStartNpc(int... ids) { Arrays.stream(ids).forEach(start::add); }
+	void addTalkId(int... ids) { Arrays.stream(ids).forEach(talk::add); }
+	String getNoQuestMsg(Player player) { return null; }
+	boolean hasQuestItems(Player player, int... ids) { return Arrays.stream(ids).allMatch(player.marks::contains); }
+	void takeItems(Player player, int id, int count) { if ((count == -1) || (count == 1)) player.paid.add(id); }
+	void takeItems(Player player, int count, int... ids) { Arrays.stream(ids).forEach(id -> takeItems(player, id, count)); }
+	void giveItems(Player player, int id, int count) {}
+	void playSound(Player player, QuestSound sound) {}
+}
+
+record Npc(int getId) {}
+class QuestState { boolean isCompleted() { return true; } }
+enum QuestSound { ITEMSOUND_QUEST_FANFARE_2 }
+class StringUtil { static boolean isNumeric(String text) { return text.matches("[0-9]+"); } }
+enum Race { HUMAN, ELF, DARK_ELF, ORC, DWARF, KAMAEL }
+enum PlayerClass
+{
+	// PLAYER_CLASSES
+	;
+	private final int id;
+	private final Race race;
+	private final PlayerClass parent;
+	PlayerClass(int id, Race race, PlayerClass parent) { this.id = id; this.race = race; this.parent = parent; }
+	int getId() { return id; }
+	Race getRace() { return race; }
+	int level() { return parent == null ? 0 : 1 + parent.level(); }
+}
+
+enum CategoryType
+{
+	// CATEGORIES
+	;
+	final int[] ids;
+	CategoryType(int... ids) { this.ids = ids; }
+}
+class CategoryData
+{
+	static CategoryData getInstance() { return new CategoryData(); }
+	boolean isInCategory(CategoryType type, int id) { return Arrays.stream(type.ids).anyMatch(value -> value == id); }
+}
+class Player
+{
+	final PlayerClass before;
+	final String quest;
+	final Set<Integer> marks = new HashSet<>(), paid = new HashSet<>();
+	int changed, base;
+
+	Player(PlayerClass before, String quest, String mark)
+	{
+		this.before = before;
+		this.quest = quest;
+		Arrays.stream(mark.split(",")).mapToInt(Integer::parseInt).forEach(marks::add);
+	}
+
+	void reset() { changed = -1; base = -1; paid.clear(); }
+	int getLevel() { return (before.level() + 1) * 20; }
+	boolean isSubClassActive() { return false; }
+	PlayerClass getPlayerClass() { return before; }
+	Race getRace() { return before.getRace(); }
+	QuestState getQuestState(String name) { return quest.equals(name) ? new QuestState() : null; }
+	boolean isInCategory(CategoryType type) { return CategoryData.getInstance().isInCategory(type, before.getId()); }
+	void setPlayerClass(int id) { changed = id; }
+	void setBaseClass(int id) { base = id; }
+	void broadcastUserInfo() {}
+}
+
+class ArrayUtil { static boolean contains(int[] items, int id) { return Arrays.stream(items).anyMatch(x -> x == id); } }

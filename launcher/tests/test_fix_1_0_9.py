@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Отзывы пользователей на 1.0.8 (2026-11-22).
 
 1. «Не устанавливается C4», а в отчёте ни строчки о причине: у неустановленной хроники профиля нет, и запись упавшей

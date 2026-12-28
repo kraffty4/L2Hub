@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import static org.l2jmobius.gameserver.managers.phantom.PhantomText.tr;
@@ -256,7 +258,7 @@ final class PhantomPlayerCrafter
 	private static boolean wants(Player pawn, PhantomTemplate template, RecipeList recipe)
 	{
 		final int product = recipe.getItemId();
-		return product == PhantomHunterOutfit.shotId(pawn) ? PhantomHunterOutfit.count(pawn, product) < SHOTS : PhantomCraftChain.better(pawn, template, product);
+		return product == PhantomHunterOutfit.ordinaryShot(pawn) ? PhantomHunterOutfit.count(pawn, product) < SHOTS : PhantomCraftChain.better(pawn, template, product);
 	}
 
 	private static long usual(RecipeList recipe)

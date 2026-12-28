@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Пачка делит мобов в живом мире (docs/PHANTOMS.md, 4.230)."""
 import json
 import re
@@ -31,7 +33,7 @@ class Party{final List<Player> all=new ArrayList<>();List<Player> getMembers(){r
 class World{static final List<Monster> mobs=new ArrayList<>();static WorldObject findObject(int id){return mobs.stream().filter(m->m.id==id).findFirst().orElse(null);}static <T> List<T> getVisibleObjectsInRange(Player p,Class<T> c,int r){return (List<T>)mobs.stream().filter(m->!m.isAlikeDead()&&m.calculateDistance2D(p)<=r).toList();}}
 class PhantomPartyConfig{static boolean PHANTOM_PARTY_TARGETS=true;}class PhantomHunterOutfit{static WorldObject victimOf(Monster m){return m.victim;}static boolean isCaster(Player p){return false;}}
 class PhantomCompanionManager{static PhantomCompanionManager getInstance(){return new PhantomCompanionManager();}boolean hunts(Player p,Player boss){return p.hunt;}boolean leads(Player p){return p.leads;}static final int HUNT_LEASH=1450,HUNT_RUN_LEASH=700;static boolean freeFor(Player p,Monster m,int level){return true;}static boolean fighting(Monster m){return !m.calm;}}
-class PhantomPartyMind{static boolean pause;static boolean holds(Player p,long now){return pause;}}class PhantomSpotWeights{static double health(Monster m){return m.npc==4?4:1;}}class PhantomCompat{static boolean asleep(Monster m){return m.sleeps;}}
+class PhantomHunterManager{/** Прямо к мобу: за 5000 — обрыв. */ static boolean open(Player p,Monster m){return m.x<5000;}}class PhantomPartyMind{static boolean pause;static boolean holds(Player p,long now){return pause;}}class PhantomSpotWeights{static double health(Monster m){return m.npc==4?4:1;}}class PhantomCompat{static boolean asleep(Monster m){return m.sleeps;}}
 enum PhantomPartyPlanKind{TANK,WARRIOR,MAGE}
 public class Check{""" + core() + plan() + code + """
 static class PhantomPartyRoster{static List<PhantomPartyPlan.Mate> near(Player p,long now){return p.party.all.stream().map(m->new PhantomPartyPlan.Mate(m.id,PhantomPartyPlan.Kind.valueOf(m.kind==null?"WARRIOR":m.kind.name()),60,!m.hunt,true,m.kind==PhantomPartyPlanKind.TANK,false,false,false,false,false)).toList();}}
@@ -60,6 +62,19 @@ two.target=t1;t1.victim=two;now+=1000;check(of(one,boss)==t1&&of(two,boss)==t1&&
 World.mobs.clear();two.target=null;mob(1,60);mob(1,120);mob(1,180);now+=5000;check(of(one,boss)==null,"стиль не скачет");now+=20000;check(new HashSet<>(List.of(of(one,boss),of(two,boss),of(three,boss))).size()==3,"снова врассыпную");
 // «Веди»: мобов видят от ведущей пешки, далеко от хозяина не уходят.
 World.mobs.clear();three.leads=true;three.x=1500;Monster ahead=mob(1,2700),behind=mob(1,3600);now+=60000;check(of(three,boss)==ahead,"вокруг ведущего");three.leads=false;three.x=150;now+=60000;check(of(three,boss)==null,"от хозяина его не видно");
+// Помощь лекарю и начатый бой. К обрыву не может подойти только ведущий.
+World.mobs.clear();now+=60000;Party q=new Party();Player lead=man(q,4800,true),dd=man(q,4950,true),heal=man(q,4900,false);
+Monster danger=mob(1,5100);danger.victim=heal;PhantomPartyHunt.skip(lead,danger,now);Monster easy=mob(1,4700);
+check(of(dd,lead)==danger&&of(lead,lead)==easy,"лекаря прикрывает свободный, ведущий берёт доступного");
+now+=1000;check(of(dd,lead)==danger&&of(lead,lead)==easy,"лекаря не оставляют на следующем такте");
+World.mobs.clear();now+=60000;Player extra=man(q,4990,true);Monster strong=mob(5,5100);strong.champion=true;strong.victim=dd;
+check(of(lead,lead)==strong&&of(dd,lead)==strong&&of(extra,lead)==strong,"втроём взялись за чемпиона");
+PhantomPartyHunt.skip(lead,strong,now);check(of(lead,lead)==null&&of(dd,lead)==strong&&of(extra,lead)==strong,"двое продолжают, ведущий не застрянет");
+World.mobs.clear();now+=60000;dd.hunt=extra.hunt=false;Monster archer=mob(1,5100);archer.victim=lead;PhantomPartyHunt.skip(lead,archer,now);easy=mob(1,4700);
+check(of(lead,lead)==easy,"единственный боец не идёт к лучнику за стеной");
+World.mobs.clear();now+=60000;dd.hunt=true;Monster obstacle=mob(1,5100);PhantomPartyHunt.skip(lead,obstacle,now);
+check(of(lead,lead)==null&&of(dd,lead)==obstacle,"даже спокойный закрыт только ведущему");
+dd.hunt=false;obstacle.x=4800;now+=1000;check(of(lead,lead)==obstacle,"проход открылся раньше минуты");
 check(PhantomPartyHunt.target(new Player(),new Player(),now)==null&&!PhantomPartyHunt.waits(one,new Player(),now),"без пати");PhantomPartyConfig.PHANTOM_PARTY_TARGETS=false;check(of(one,boss)==null&&!PhantomPartyHunt.waits(one,boss,now),"выключено");}}""")
 
     def test_wiring_and_key(self):

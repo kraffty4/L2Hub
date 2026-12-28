@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 /**
  * Приёмник голосов «Хочу эту хронику» и отзывов из лаунчера L2Hub (docs/FEEDBACK.md, клиент — launcher/l2hub/feedback.py).
  * Google Apps Script, привязанный к таблице автора: листы «Голоса» и «Отзывы» создаёт сам, об отзыве пишет письмо

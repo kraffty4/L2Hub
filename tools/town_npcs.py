@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Расстановка кастомных NPC (баффер, GM-шоп) рядом с гейткиперами городов Mobius.
 
 Точки подбираются по геодате .l2j (тот же формат и та же математика, что в GeoEngine Mobius):

@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Скачки и манор. Оба занятия целиком, мир заменён кассой, одним замком и одним монстром."""
 import unittest
 from tests.test_hunter_market_chat import ROOT, source, run_java, method

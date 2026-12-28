@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Свитки H5. Покупка, перезапуск JVM, перепродажа и повторная встреча с живым продавцом.
 
 Торговое решение, обе покупки, открытие лавки и тексты настоящие. Сумки, список
@@ -10,6 +12,8 @@ import tempfile
 import unittest
 
 from tests.test_hunter_market_chat import one_town
+
+from tests.guest_stub import with_guests
 
 if __package__:
     from .test_clan_recruit_result import java_command
@@ -98,7 +102,7 @@ class ScrollMarketScenarioTest(unittest.TestCase):
             self.skipTest("Требуется JDK 17+ в runtime или JAVA_HOME")
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "ScrollScenario.java"
-            path.write_bytes(program().encode())
+            path.write_bytes(with_guests(program()).encode())
             cmd = [java, "-ea", "-XX:ActiveProcessorCount=2", "-Xmx128m", "-Dfile.encoding=UTF-8", path]
             state = ""
             for phase in ("buy", "resell", "check"):

@@ -24,8 +24,8 @@
 	<spot level="3" min="2" max="3" region="DwarvenTerritory" name="Dwarven Starting · Dwarven Village" x="116057" y="-175091" z="-1008" radius="1500" mobs="14" />
 	<spot level="3" min="1" max="3" region="JinKamaelVillage" name="Black Wolf · Hill of Hope" x="-119993" y="56010" z="-1616" radius="1323" mobs="57" />
 	<spot level="3" min="3" max="5" region="JinKamaelVillage" name="Black Wolf · юго-запад" x="-125217" y="61929" z="-2712" radius="1500" mobs="13" />
-	<spot level="3" min="1" max="3" region="JinKamaelVillage" name="Elder Grey Keltir" x="-120515" y="58559" z="-1976" radius="1239" mobs="52" />
 	<spot level="3" min="1" max="5" region="JinKamaelVillage" name="Elder Grey Keltir" x="-121845" y="60802" z="-2352" radius="1325" mobs="20" />
+	<spot level="3" min="1" max="3" region="JinKamaelVillage" name="Elder Grey Keltir · Hill of Hope" x="-120515" y="58559" z="-1976" radius="1239" mobs="52" />
 	<spot level="3" min="1" max="3" region="JinKamaelVillage" name="Grey Keltir · Hill of Hope" x="-123007" y="55395" z="-1744" radius="1325" mobs="35" />
 	<spot level="3" min="1" max="3" region="Kamael" name="Hill Of Hope · Kamael Village" x="-117134" y="50186" z="-816" radius="1021" mobs="23" />
 	<spot level="3" min="1" max="3" region="Kamael" name="Hill Of Hope · север" x="-123969" y="51892" z="-544" radius="1354" mobs="19" />
@@ -187,7 +187,6 @@
 	<spot level="15" min="15" max="15" region="DarkElfTerritory" name="Lesser Dark Horror · юго-восток" x="-14310" y="53890" z="-3704" radius="1166" mobs="11" />
 	<spot level="15" min="14" max="16" region="ElvenTerritory" name="Elven Starting · запад" x="11150" y="56050" z="-3448" radius="1500" mobs="19" />
 	<spot level="15" min="14" max="16" region="ElvenTerritory" name="Elven Starting · запад" x="12663" y="59901" z="-3432" radius="1500" mobs="10" />
-	<spot level="15" min="13" max="16" region="Gludio" name="Gludio Monster Spawns · юго-восток" x="42598" y="246958" z="-6464" radius="1068" mobs="9" />
 	<spot level="15" min="15" max="16" region="Kamael" name="Golden Hills · Hills of Gold" x="-111384" y="46742" z="-1016" radius="1343" mobs="23" />
 	<spot level="15" min="15" max="16" region="Kamael" name="Golden Hills · Hills of Gold" x="-108515" y="51183" z="-984" radius="1277" mobs="23" />
 	<spot level="15" min="14" max="17" region="OrcTerritory" name="Kasha Blade Spider" x="10322" y="-131895" z="-1896" radius="1500" mobs="15" />
@@ -199,6 +198,7 @@
 	<spot level="15" min="14" max="17" region="Schuttgart" name="Schuttgart Monster Spawns · Abandoned Coal Mines" x="144888" y="-175433" z="-1520" radius="1129" mobs="9" />
 	<spot level="15" min="14" max="17" region="Schuttgart" name="Schuttgart Monster Spawns · северо-запад" x="142020" y="-172376" z="352" radius="818" mobs="10" />
 	<spot level="15" min="13" max="17" region="Schuttgart" name="Schuttgart Monster Spawns · юго-запад" x="19237" y="-113082" z="-3232" radius="956" mobs="10" />
+	<spot level="15" min="13" max="16" region="TalkingIsland" name="Elven Ruins" x="42598" y="246958" z="-6464" radius="1068" mobs="9" interior="true" />
 	<spot level="16" min="15" max="17" region="DwarvenTerritory" name="Dwarven Starting · север" x="143906" y="-209225" z="-3664" radius="1500" mobs="10" />
 	<spot level="16" min="15" max="17" region="DwarvenTerritory" name="Dwarven Starting · север" x="140022" y="-212653" z="-3560" radius="1500" mobs="10" />
 	<spot level="16" min="15" max="17" region="DwarvenTerritory" name="Dwarven Starting · северо-восток" x="149781" y="-216906" z="-3480" radius="1500" mobs="14" />
@@ -211,8 +211,6 @@
 	<spot level="16" min="15" max="18" region="Gludio" name="Gludio Monster Spawns · восток" x="-20742" y="149460" z="-3080" radius="1309" mobs="10" />
 	<spot level="16" min="15" max="18" region="Gludio" name="Gludio Monster Spawns · северо-восток" x="-24807" y="149530" z="-3072" radius="1191" mobs="10" />
 	<spot level="16" min="15" max="17" region="Gludio" name="Gludio Monster Spawns · северо-восток" x="-17744" y="147532" z="-3608" radius="1137" mobs="9" />
-	<spot level="16" min="14" max="19" region="Gludio" name="Gludio Monster Spawns · юго-восток" x="44668" y="245842" z="-6472" radius="892" mobs="11" />
-	<spot level="16" min="14" max="16" region="Gludio" name="Gludio Monster Spawns · юго-восток" x="43238" y="245083" z="-6464" radius="875" mobs="8" />
 	<spot level="16" min="15" max="17" region="JinKamaelVillage" name="Mountain Fungus · Hills of Gold" x="-107778" y="48685" z="-1408" radius="966" mobs="8" />
 	<spot level="16" min="15" max="17" region="JinKamaelVillage" name="Mountain Werewolf · Hills of Gold" x="-108492" y="46710" z="-1392" radius="1185" mobs="38" />
 	<spot level="16" min="15" max="17" region="JinKamaelVillage" name="Mountain Werewolf · Hills of Gold" x="-109955" y="47926" z="-1128" radius="1185" mobs="27" />
@@ -229,8 +227,10 @@
 	<spot level="16" min="14" max="17" region="Oren" name="Oren Monster Spawns · юг" x="15996" y="76766" z="-4384" radius="1500" mobs="10" />
 	<spot level="16" min="15" max="16" region="Oren" name="Oren Monster Spawns · юго-запад" x="-16555" y="46488" z="-3768" radius="1218" mobs="12" />
 	<spot level="16" min="15" max="17" region="Schuttgart" name="Schuttgart Monster Spawns · север" x="149343" y="-170141" z="368" radius="1158" mobs="11" />
-	<spot level="16" min="16" max="16" region="TalkingIsland" name="Giant Fang Spider" x="-118027" y="230978" z="-3064" radius="1500" mobs="15" />
-	<spot level="16" min="16" max="16" region="TalkingIsland" name="Giant Fang Spider" x="-116284" y="227966" z="-2696" radius="1183" mobs="10" />
+	<spot level="16" min="14" max="19" region="TalkingIsland" name="Elven Ruins" x="44668" y="245842" z="-6472" radius="892" mobs="11" interior="true" />
+	<spot level="16" min="14" max="16" region="TalkingIsland" name="Elven Ruins" x="43238" y="245083" z="-6464" radius="875" mobs="8" interior="true" />
+	<spot level="16" min="16" max="16" region="TalkingIsland" name="Giant Fang Spider · Elven Ruins" x="-118027" y="230978" z="-3064" radius="1500" mobs="15" />
+	<spot level="16" min="16" max="16" region="TalkingIsland" name="Giant Fang Spider · Elven Ruins" x="-116284" y="227966" z="-2696" radius="1183" mobs="10" />
 	<spot level="16" min="16" max="17" region="TalkingIsland" name="Talking Island Monsters · юго-запад" x="-117815" y="240271" z="-2744" radius="1500" mobs="12" />
 	<spot level="17" min="15" max="17" region="DwarvenTerritory" name="Plunder Tarantula · северо-запад" x="136366" y="-210356" z="-3488" radius="1018" mobs="15" />
 	<spot level="17" min="17" max="17" region="DwarvenTerritory" name="Plunder Tarantula · северо-запад" x="139704" y="-209339" z="-3320" radius="1251" mobs="9" />
@@ -241,7 +241,6 @@
 	<spot level="17" min="16" max="18" region="ElvenTerritory" name="Elven Starting · юго-запад" x="4513" y="74434" z="-3696" radius="1500" mobs="9" />
 	<spot level="17" min="15" max="19" region="Gludio" name="Gludio Monster Spawns · Patriot's Necropolis" x="-18369" y="78645" z="-3640" radius="1207" mobs="16" />
 	<spot level="17" min="17" max="20" region="Gludio" name="Gludio Monster Spawns · северо-восток" x="-5178" y="112244" z="-3304" radius="1080" mobs="8" />
-	<spot level="17" min="17" max="18" region="Gludio" name="Gludio Monster Spawns · юго-восток" x="45492" y="243250" z="-6464" radius="1172" mobs="9" />
 	<spot level="17" min="15" max="18" region="JinKamaelVillage" name="Muertos Warrior · Hills of Gold" x="-105225" y="47912" z="-1472" radius="1227" mobs="17" />
 	<spot level="17" min="16" max="18" region="Kamael" name="Golden Hills · Hills of Gold" x="-102835" y="46919" z="-1152" radius="1350" mobs="35" />
 	<spot level="17" min="16" max="18" region="Kamael" name="Golden Hills · Hills of Gold" x="-103534" y="44322" z="-1448" radius="1386" mobs="31" />
@@ -252,6 +251,7 @@
 	<spot level="17" min="16" max="17" region="Oren" name="Oren Monster Spawns · юго-запад" x="-42448" y="62230" z="-3400" radius="1099" mobs="9" />
 	<spot level="17" min="14" max="17" region="Schuttgart" name="Schuttgart Monster Spawns · запад" x="143360" y="-169995" z="-1776" radius="1209" mobs="8" />
 	<spot level="17" min="17" max="19" region="Schuttgart" name="Schuttgart Monster Spawns · север" x="147506" y="-173564" z="2248" radius="1174" mobs="13" />
+	<spot level="17" min="17" max="18" region="TalkingIsland" name="Elven Ruins" x="45492" y="243250" z="-6464" radius="1172" mobs="9" interior="true" />
 	<spot level="18" min="17" max="19" region="ElvenTerritory" name="Elven Starting · запад" x="2650" y="66981" z="-3712" radius="1500" mobs="17" />
 	<spot level="18" min="17" max="19" region="ElvenTerritory" name="Elven Starting · юго-запад" x="1991" y="72849" z="-3600" radius="1500" mobs="14" />
 	<spot level="18" min="17" max="19" region="ElvenTerritory" name="Elven Starting · юго-запад" x="4864" y="77212" z="-3616" radius="1500" mobs="8" />
@@ -288,7 +288,7 @@
 	<spot level="19" min="19" max="19" region="Schuttgart" name="Schuttgart Monster Spawns · юго-запад" x="21350" y="-108105" z="-3040" radius="1432" mobs="16" />
 	<spot level="19" min="19" max="21" region="Schuttgart" name="Schuttgart Monster Spawns · юго-запад" x="21276" y="-110891" z="-3296" radius="1103" mobs="8" />
 	<spot level="20" min="18" max="20" region="Gludio" name="Gludio Monster Spawns · северо-восток" x="-5993" y="110904" z="-3112" radius="1121" mobs="15" />
-	<spot level="20" min="19" max="20" region="Gludio" name="Gludio Monster Spawns · юго-восток" x="46770" y="246202" z="-6664" radius="1243" mobs="13" />
+	<spot level="20" min="19" max="20" region="TalkingIsland" name="Elven Ruins" x="46770" y="246202" z="-6664" radius="1243" mobs="13" interior="true" />
 	<spot level="21" min="21" max="24" region="Gludin" name="Ol Mahum · Abandoned Camp" x="-43736" y="142520" z="-2976" radius="1161" mobs="11" />
 	<spot level="21" min="21" max="24" region="Gludin" name="Ol Mahum · Abandoned Camp" x="-48725" y="141473" z="-2512" radius="1051" mobs="8" />
 	<spot level="21" min="20" max="22" region="Gludio" name="Raging Spartoi · Ruins of Agony" x="-43819" y="116757" z="-3576" radius="829" mobs="13" />
@@ -300,11 +300,11 @@
 	<spot level="21" min="20" max="22" region="Gludio" name="Skeleton Bowman · Ruins of Agony" x="-43147" y="118419" z="-3560" radius="728" mobs="13" />
 	<spot level="21" min="20" max="24" region="Gludio" name="Skeleton Bowman · запад" x="-50206" y="114511" z="-3576" radius="1238" mobs="31" />
 	<spot level="21" min="20" max="23" region="Gludio" name="Skeleton Bowman · север" x="-44931" y="111595" z="-3808" radius="1245" mobs="24" />
+	<spot level="21" min="20" max="24" region="Gludio" name="Spartoi · Ruins of Agony · юго-восток" x="-45911" y="116999" z="-3560" radius="932" mobs="20" />
 	<spot level="21" min="20" max="22" region="Gludio" name="Spartoi · восток" x="-42946" y="114072" z="-3520" radius="1172" mobs="19" />
 	<spot level="21" min="20" max="24" region="Gludio" name="Spartoi · запад" x="-52584" y="111084" z="-3584" radius="1225" mobs="30" />
 	<spot level="21" min="20" max="24" region="Gludio" name="Spartoi · северо-запад" x="-54659" y="107907" z="-3744" radius="1004" mobs="27" />
 	<spot level="21" min="20" max="23" region="Gludio" name="Spartoi · северо-запад" x="-53024" y="109403" z="-3576" radius="1329" mobs="14" />
-	<spot level="21" min="20" max="24" region="Gludio" name="Spartoi · юго-восток" x="-45911" y="116999" z="-3560" radius="932" mobs="20" />
 	<spot level="21" min="20" max="24" region="Gludio" name="Spartoi · юго-восток" x="-45195" y="115353" z="-3624" radius="561" mobs="12" />
 	<spot level="21" min="19" max="21" region="Schuttgart" name="Schuttgart Monster Spawns · Mithril Mines" x="174148" y="-177043" z="2320" radius="1222" mobs="15" />
 	<spot level="21" min="19" max="21" region="Schuttgart" name="Schuttgart Monster Spawns · Mithril Mines" x="176275" y="-176088" z="2880" radius="1084" mobs="12" />
@@ -477,6 +477,7 @@
 	<spot level="32" min="31" max="35" region="Giran" name="Turak Bugbear · Gorgon Flower Garden" x="98860" y="132179" z="-3464" radius="1305" mobs="12" />
 	<spot level="32" min="31" max="35" region="Giran" name="Turak Bugbear · Gorgon Flower Garden" x="104143" y="132126" z="-3336" radius="1098" mobs="11" />
 	<spot level="32" min="31" max="33" region="Giran" name="Turak Bugbear · Gorgon Flower Garden" x="101331" y="130825" z="-3008" radius="1013" mobs="8" />
+	<spot level="32" min="31" max="35" region="Giran" name="Turak Bugbear · Gorgon Flower Garden · юго-восток" x="108876" y="133837" z="-3536" radius="1003" mobs="11" />
 	<spot level="32" min="31" max="35" region="Giran" name="Turak Bugbear · восток" x="117313" y="134772" z="-3520" radius="1302" mobs="23" />
 	<spot level="32" min="31" max="35" region="Giran" name="Turak Bugbear · восток" x="115517" y="131678" z="-3184" radius="1266" mobs="19" />
 	<spot level="32" min="31" max="35" region="Giran" name="Turak Bugbear · восток" x="125396" y="136868" z="-3664" radius="964" mobs="10" />
@@ -485,7 +486,6 @@
 	<spot level="32" min="31" max="35" region="Giran" name="Turak Bugbear · северо-восток" x="112194" y="130983" z="-2880" radius="1082" mobs="10" />
 	<spot level="32" min="31" max="35" region="Giran" name="Turak Bugbear · северо-восток" x="109488" y="132435" z="-3320" radius="577" mobs="8" />
 	<spot level="32" min="31" max="35" region="Giran" name="Turak Bugbear · юго-восток" x="122902" y="139687" z="-3288" radius="1200" mobs="15" />
-	<spot level="32" min="31" max="35" region="Giran" name="Turak Bugbear · юго-восток" x="108876" y="133837" z="-3536" radius="1003" mobs="11" />
 	<spot level="32" min="31" max="35" region="Giran" name="Turak Bugbear · юго-восток" x="112227" y="134822" z="-3608" radius="1242" mobs="10" />
 	<spot level="32" min="28" max="33" region="Gludin" name="Ant · Southern Entrance of Wasteland" x="-17894" y="205249" z="-3664" radius="1200" mobs="12" />
 	<spot level="32" min="29" max="33" region="Gludio" name="Ant · Windawood Manor" x="-24100" y="172683" z="-4008" radius="948" mobs="8" />
@@ -509,9 +509,9 @@
 	<spot level="33" min="31" max="35" region="Giran" name="Turak Bugbear · Gorgon Flower Garden" x="101240" y="134826" z="-3624" radius="1130" mobs="23" />
 	<spot level="33" min="31" max="35" region="Giran" name="Turak Bugbear · Gorgon Flower Garden" x="97307" y="133362" z="-3568" radius="1500" mobs="17" />
 	<spot level="33" min="31" max="35" region="Giran" name="Turak Bugbear · Gorgon Flower Garden" x="104028" y="136553" z="-3600" radius="1338" mobs="17" />
+	<spot level="33" min="31" max="35" region="Giran" name="Turak Bugbear · Gorgon Flower Garden · запад" x="99756" y="130272" z="-2952" radius="982" mobs="8" />
 	<spot level="33" min="31" max="35" region="Giran" name="Turak Bugbear · восток" x="118444" y="132590" z="-3432" radius="978" mobs="13" />
 	<spot level="33" min="31" max="35" region="Giran" name="Turak Bugbear · восток" x="117123" y="136587" z="-3488" radius="1363" mobs="13" />
-	<spot level="33" min="31" max="35" region="Giran" name="Turak Bugbear · запад" x="99756" y="130272" z="-2952" radius="982" mobs="8" />
 	<spot level="33" min="31" max="35" region="Giran" name="Turak Bugbear · север" x="107660" y="130949" z="-3216" radius="1134" mobs="19" />
 	<spot level="33" min="31" max="35" region="Giran" name="Wyrm · восток" x="109384" y="130864" z="-3152" radius="898" mobs="9" />
 	<spot level="33" min="31" max="35" region="Giran" name="Wyrm · восток" x="116827" y="132118" z="-3392" radius="1258" mobs="9" />
@@ -541,7 +541,7 @@
 	<spot level="33" min="30" max="35" region="Gludin" name="Ant · юго-восток" x="-21115" y="199502" z="-4160" radius="1115" mobs="8" />
 	<spot level="33" min="30" max="35" region="Gludin" name="Ant · юго-восток" x="-23615" y="202552" z="-3776" radius="1331" mobs="8" />
 	<spot level="33" min="30" max="35" region="Gludin" name="Ant · юго-запад" x="-33111" y="193251" z="-3632" radius="941" mobs="9" />
-	<spot level="33" min="30" max="36" region="Gludio" name="Ant Recruit · север" x="-23311" y="176534" z="-4120" radius="1050" mobs="11" />
+	<spot level="33" min="30" max="36" region="Gludio" name="Ant Recruit · Windawood Manor · север" x="-23311" y="176534" z="-4120" radius="1050" mobs="11" />
 	<spot level="33" min="29" max="33" region="Gludio" name="Ant Recruit · юго-запад" x="-30031" y="191420" z="-3560" radius="1109" mobs="9" />
 	<spot level="33" min="30" max="36" region="Gludio" name="Ant · Ant Nest" x="-13091" y="182111" z="-4152" radius="1205" mobs="27" />
 	<spot level="33" min="30" max="36" region="Gludio" name="Ant · Ant Nest" x="-9682" y="178265" z="-3984" radius="1213" mobs="25" />
@@ -554,13 +554,13 @@
 	<spot level="33" min="30" max="36" region="Gludio" name="Ant · Ant Nest" x="-12080" y="180736" z="-4128" radius="940" mobs="9" />
 	<spot level="33" min="30" max="35" region="Gludio" name="Ant · Ant Nest" x="-13220" y="173462" z="-4040" radius="1036" mobs="9" />
 	<spot level="33" min="30" max="35" region="Gludio" name="Ant · Ant Nest" x="-14489" y="181032" z="-4152" radius="662" mobs="8" />
+	<spot level="33" min="30" max="35" region="Gludio" name="Ant · Ant Nest · восток" x="-12057" y="183515" z="-4056" radius="1025" mobs="8" />
 	<spot level="33" min="30" max="35" region="Gludio" name="Ant · Windawood Manor" x="-25688" y="172068" z="-4032" radius="1159" mobs="17" />
 	<spot level="33" min="30" max="35" region="Gludio" name="Ant · Windawood Manor" x="-22085" y="175051" z="-4160" radius="1192" mobs="15" />
 	<spot level="33" min="30" max="35" region="Gludio" name="Ant · Windawood Manor" x="-19915" y="174795" z="-4056" radius="1067" mobs="14" />
 	<spot level="33" min="30" max="36" region="Gludio" name="Ant · Windawood Manor" x="-29306" y="171634" z="-4256" radius="1174" mobs="12" />
 	<spot level="33" min="30" max="36" region="Gludio" name="Ant · восток" x="-9307" y="184160" z="-3744" radius="1459" mobs="34" />
 	<spot level="33" min="30" max="35" region="Gludio" name="Ant · восток" x="-6234" y="182926" z="-3624" radius="1259" mobs="17" />
-	<spot level="33" min="30" max="35" region="Gludio" name="Ant · восток" x="-12057" y="183515" z="-4056" radius="1025" mobs="8" />
 	<spot level="33" min="30" max="35" region="Gludio" name="Ant · запад" x="-22194" y="184608" z="-4064" radius="1164" mobs="19" />
 	<spot level="33" min="30" max="36" region="Gludio" name="Ant · запад" x="-31749" y="178668" z="-4200" radius="1205" mobs="13" />
 	<spot level="33" min="30" max="35" region="Gludio" name="Ant · запад" x="-32488" y="183382" z="-4208" radius="1067" mobs="9" />
@@ -598,9 +598,9 @@
 	<spot level="33" min="30" max="35" region="Gludio" name="Granite Golem · юго-восток" x="-21071" y="194685" z="-4176" radius="1181" mobs="18" />
 	<spot level="34" min="34" max="34" region="Dion" name="Bee Hive · запад" x="20495" y="182925" z="-2968" radius="1500" mobs="11" />
 	<spot level="34" min="33" max="35" region="Dion" name="Execution Grounds · северо-восток" x="46833" y="143459" z="-3736" radius="1088" mobs="11" />
-	<spot level="34" min="33" max="35" region="Giran" name="Breka Orc · запад" x="77021" y="123369" z="-2792" radius="861" mobs="12" />
+	<spot level="34" min="33" max="35" region="Giran" name="Breka Orc · Dragon Valley · запад" x="77021" y="123369" z="-2792" radius="861" mobs="12" />
+	<spot level="34" min="33" max="35" region="Giran" name="Breka Orc · Dragon Valley · северо-запад" x="78825" y="120887" z="-2256" radius="855" mobs="11" />
 	<spot level="34" min="33" max="35" region="Giran" name="Breka Orc · северо-запад" x="80840" y="123030" z="-2264" radius="1160" mobs="13" />
-	<spot level="34" min="33" max="35" region="Giran" name="Breka Orc · северо-запад" x="78825" y="120887" z="-2256" radius="855" mobs="11" />
 	<spot level="34" min="33" max="35" region="Giran" name="Breka Orc · юго-восток" x="84950" y="125796" z="-2608" radius="963" mobs="9" />
 	<spot level="34" min="33" max="35" region="Giran" name="Giran Monster Spawns · северо-запад" x="124028" y="133238" z="-3544" radius="626" mobs="8" />
 	<spot level="34" min="33" max="35" region="Giran" name="Giran Monster Spawns · юго-восток" x="127662" y="135127" z="-3504" radius="1014" mobs="8" />
@@ -610,8 +610,8 @@
 	<spot level="34" min="33" max="35" region="Giran" name="Gorgon Flower Garden · северо-восток" x="120987" y="132483" z="-3568" radius="1500" mobs="9" />
 	<spot level="34" min="32" max="35" region="Giran" name="Hardin Academy · юг" x="123405" y="129066" z="-3200" radius="1500" mobs="14" />
 	<spot level="34" min="32" max="35" region="Giran" name="Hardin Academy · юго-запад" x="103682" y="128205" z="-2128" radius="1500" mobs="8" />
+	<spot level="34" min="30" max="36" region="Gludin" name="Ant · Southern Entrance of Wasteland · юго-восток" x="-18129" y="201924" z="-3944" radius="1279" mobs="8" />
 	<spot level="34" min="30" max="36" region="Gludin" name="Ant · северо-запад" x="-42599" y="184879" z="-3464" radius="1145" mobs="12" />
-	<spot level="34" min="30" max="36" region="Gludin" name="Ant · юго-восток" x="-18129" y="201924" z="-3944" radius="1279" mobs="8" />
 	<spot level="34" min="30" max="36" region="Gludio" name="Ant Recruit · восток" x="-19076" y="186212" z="-4616" radius="1257" mobs="40" />
 	<spot level="34" min="30" max="36" region="Gludio" name="Ant · Ant Nest" x="-9274" y="176381" z="-4192" radius="1284" mobs="14" />
 	<spot level="34" min="31" max="35" region="Gludio" name="Gludio Monster Spawns · Windawood Manor" x="-27428" y="174282" z="-4344" radius="815" mobs="10" />
@@ -662,7 +662,7 @@
 	<spot level="37" min="35" max="40" region="Dion" name="Bee Hive · северо-восток" x="30564" y="182157" z="-3288" radius="1500" mobs="21" />
 	<spot level="37" min="35" max="40" region="Dion" name="Bee Hive · юго-восток" x="28534" y="186991" z="-3656" radius="1500" mobs="27" />
 	<spot level="37" min="35" max="39" region="Dion" name="Wyrm" x="62214" y="104691" z="-3464" radius="1033" mobs="8" />
-	<spot level="37" min="35" max="39" region="Giran" name="Fettered Soul · восток" x="101765" y="103372" z="-3480" radius="1251" mobs="18" />
+	<spot level="37" min="35" max="39" region="Giran" name="Fettered Soul · Hardin's Academy · восток" x="101765" y="103372" z="-3480" radius="1251" mobs="18" />
 	<spot level="37" min="35" max="39" region="Giran" name="Guardian Basilisk · Death Pass" x="67944" y="120663" z="-3728" radius="1402" mobs="33" />
 	<spot level="37" min="35" max="39" region="Giran" name="Guardian Basilisk · Death Pass" x="69832" y="113300" z="-3728" radius="1233" mobs="26" />
 	<spot level="37" min="35" max="39" region="Giran" name="Guardian Basilisk · Death Pass" x="67671" y="117303" z="-3592" radius="1152" mobs="25" />

@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Стая у входа и штраф смерти (docs/PHANTOMS.md, 4.216 и 4.217)."""
 import os
 import re
@@ -7,6 +9,8 @@ import unittest
 from pathlib import Path
 
 from l2hub import paths
+
+from tests.guest_stub import with_guests
 
 ROOT = Path(__file__).resolve().parents[2]
 CORE = ROOT / "phantoms" / "core" / "java" / "org" / "l2jmobius" / "gameserver" / "managers" / "phantom"
@@ -22,8 +26,8 @@ def java():
 def run(source):
     with tempfile.TemporaryDirectory() as folder:
         file = Path(folder) / "Check.java"
-        file.write_text(source, encoding="utf-8")
-        return subprocess.run([java(), "-Dfile.encoding=UTF-8", str(file)], capture_output=True, text=True, encoding="utf-8")
+        file.write_text(with_guests(source), encoding="utf-8")
+        return subprocess.run([java(), "-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8", str(file)], capture_output=True, text=True, encoding="utf-8")
 
 
 def method(text, head):
@@ -62,16 +66,19 @@ public static void main(String[] a){
     def test_who_avoids_a_pack(self):
         """Правило целиком: ключ, пати, порог, половина охотников."""
         text = (CORE / "PhantomPacks.java").read_text(encoding="utf-8")
-        body = constants(text, "SOLO") + re.search(r"static final double PACK_WEIGHT = [\d.]+;", text).group() + "\n".join(method(text, head) for head in ("static boolean avoid(", "static boolean deadly(Player", "private static boolean beyond(", "static boolean deadly(HuntSpot", "static double risk(Player", "private static double risk(HuntSpot", "static double pack(", "static boolean inHalf(", "static Predicate<HuntSpot> closed("))
+        body = constants(text, "SOLO", "HEIGHT") + re.search(r"static final double PACK_WEIGHT = [\d.]+;", text).group() + "\n".join(method(text, head) for head in ("static boolean avoid(", "static boolean deadly(Player", "private static boolean beyond(", "private static boolean heavyRoom(", "private static boolean raidRoom(", "static boolean deadly(HuntSpot", "static double risk(Player", "private static double risk(HuntSpot", "static double pack(", "static boolean inHalf(", "static Predicate<HuntSpot> closed("))
         result = run("""import java.util.*;import java.util.function.*;
-class HuntSpot{}class Mate{}
+class Point{int getZ(){return -1000;}}
+class HuntSpot{boolean interior;Point entry=new Point();int radius=450;}class Mate{}
+record Monster(int d,int z){int getZ(){return z;}double calculateDistance2D(Point p){return d;}}
+class PhantomPackPower{static final double HEAVY=3;}
 class PhantomSpotWeights{static HuntSpot heavy;record Weight(double total){}static Weight of(HuntSpot s){return new Weight(s==heavy?79:1);}}
 class PhantomPartyRoster{static int asked;static List<Mate> near(Player p,long now){asked++;return List.of(new Mate());}}
 class PhantomHuntersConfig{static boolean HUNTER_PACK_SPOTS=true,HUNTER_SPOT_LOAD;}
 class PhantomLandings{static HuntSpot bad;static HuntSpot packs;static boolean deadly(HuntSpot s,boolean pack,long now){return s==(pack?packs:bad);}}
 class Player{final String name;boolean party;Player(String n){name=n;}String getName(){return name;}boolean isInParty(){return party;}}
 class Verdict{final boolean fits;Verdict(boolean f){fits=f;}boolean fits(){return fits;}}
-class Check{static Map<HuntSpot,Double> _packs=new HashMap<>();static boolean _half,_strong;static Verdict judge(Player p,HuntSpot s){return new Verdict(_strong);}static Verdict judge(List<Mate> m,HuntSpot s){return new Verdict(_strong);}
+class Check{static Map<HuntSpot,Double> _packs=new HashMap<>();static Set<HuntSpot> _raidRooms=new HashSet<>();static boolean _half,_strong;static Verdict judge(Player p,HuntSpot s){return new Verdict(_strong);}static Verdict judge(List<Mate> m,HuntSpot s){return new Verdict(_strong);}
 /** Дорога из города решает так же, а о пати спрашивает один раз и сразу: поиск идёт в другом потоке. */
 static boolean same(Player p,HuntSpot... spots){int was=PhantomPartyRoster.asked;var far=closed(p);boolean party=p.party;p.party=false;boolean ok=PhantomPartyRoster.asked-was<=1;for(var s:spots){boolean a=far.test(s);p.party=party;ok&=a==avoid(p,s);p.party=false;}p.party=party;return ok;}
 """ + body + """
@@ -82,7 +89,15 @@ public static void main(String[] a){
  check(avoid(hunter,pair)&&!avoid(hunter,one)&&!avoid(hunter,unknown)&&same(hunter,one,pair,unknown),"от двух мобов");
  PhantomLandings.bad=one;check(avoid(hunter,one)&&risk(hunter,one)>risk(hunter,pair)&&risk(hunter,unknown)==0,"мобов мало, но прилетевшие гибнут");PhantomLandings.bad=null;
  hunter.party=true;check(avoid(hunter,pair),"слабая пати тоже обходит");_strong=true;check(!avoid(hunter,pair)&&risk(hunter,pair)==0&&same(hunter,one,pair),"сильная ходит");PhantomLandings.packs=pair;check(avoid(hunter,pair)&&same(hunter,one,pair),"но не туда, где пачки ложатся");PhantomLandings.packs=null;check(deadly(pair),"сама опасность от пати не зависит");hunter.party=false;check(avoid(hunter,pair),"сила — только в пати");_strong=false;
- PhantomSpotWeights.heavy=one;hunter.party=true;check(avoid(hunter,one)&&risk(hunter,one)>=79&&risk(hunter,one)>risk(hunter,pair),"злых у входа нет, но мобы пачке не по силам");_strong=true;check(!avoid(hunter,one)&&risk(hunter,one)==0,"по силам — ходит");hunter.party=false;_strong=false;check(!avoid(hunter,one),"одиночке — по прежним правилам");PhantomSpotWeights.heavy=null;
+ PhantomSpotWeights.heavy=one;hunter.party=true;check(avoid(hunter,one)&&risk(hunter,one)>=79&&risk(hunter,one)>risk(hunter,pair),"злых у входа нет, но мобы пачке не по силам");_strong=true;check(!avoid(hunter,one)&&risk(hunter,one)==0,"по силам — ходит");hunter.party=false;_strong=false;check(!avoid(hunter,one),"на поверхности по-прежнему можно");
+ one.interior=true;check(avoid(hunter,one)&&same(hunter,one)&&risk(hunter,one)>=79,"тяжёлый зал, даже без стаи");
+ hunter.party=true;check(avoid(hunter,one)&&same(hunter,one),"тесный зал не для слабой группы");
+ _strong=true;check(!avoid(hunter,one)&&same(hunter,one)&&risk(hunter,one)==0,"сильной группе по силам");
+ check(!raidRoom(pair,List.of(new Monster(0,-1000)))&&!raidRoom(one,List.of(new Monster(10,-300),new Monster(451,-1000))),"поле, другой ярус, за границей");
+ check(raidRoom(one,List.of(new Monster(450,-1008))),"босс в зале");_raidRooms.add(one);
+ check(avoid(hunter,one)&&same(hunter,one)&&Double.isInfinite(risk(hunter,one)),"обычная пачка не летит к рейду");_raidRooms.clear();
+ check(!avoid(hunter,one),"босса уже нет");
+ hunter.party=false;_strong=false;PhantomSpotWeights.heavy=null;check(!avoid(hunter,one)&&same(hunter,one),"лёгкий зал не закрыт");
  _half=true;check(inHalf("aa")!=inHalf("ab"),"имена в разных половинах");check(avoid(hunter,pair)!=avoid(other,pair),"правило только у половины");
  _half=false;PhantomHuntersConfig.HUNTER_PACK_SPOTS=false;check(!avoid(hunter,pair)&&deadly(pair)&&same(hunter,one,pair),"ключ выключен");PhantomHuntersConfig.HUNTER_SPOT_LOAD=true;check(avoid(hunter,pair),"раскладка без защиты не ходит");}}
 """)

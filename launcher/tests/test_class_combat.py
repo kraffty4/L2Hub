@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Кто бьёт умениями, а кто оружием (PhantomHunterOutfit.caster), и сборка автобоя новых веток (раздел 1.8 списка работ).
 
 Главная проверка (table): у прежних 28 веток на каждой ступени класса заряд, запас маны, автоатака и очередь ударов те же, что были при isMageClass()."""
@@ -7,6 +9,8 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+
+from tests.guest_stub import with_guests
 
 ROOT = Path(__file__).resolve().parents[2]
 JAVA = ROOT / "phantoms/core/java/org/l2jmobius/gameserver/managers/phantom"
@@ -53,7 +57,7 @@ def run(source):
         raise unittest.SkipTest("Нужен JDK 21+ в runtime или JAVA_HOME")
     with tempfile.TemporaryDirectory() as tmp:
         file = Path(tmp) / "Check.java"
-        file.write_bytes(source.encode())
+        file.write_bytes(with_guests(source).encode())
         done = subprocess.run([str(java), "-ea", "-Dfile.encoding=UTF-8", "-Dstderr.encoding=UTF-8", str(file)], timeout=120, encoding="utf8", errors="replace", capture_output=True)
     if done.returncode:
         raise AssertionError((done.stdout + done.stderr)[-4000:])
@@ -63,8 +67,8 @@ def stand():
     body = "\n".join([
         block("\t/** Prophet, Overlord, Warcryer и их третьи ступени", "\tstatic int shotId(Player player, boolean mage)"),
         *(method(s) for s in ("static int shotId(Player player, boolean mage)", "private static int shotId(boolean mage", "private static int weaponId(", "private static int weaponGrade(",
-                              "static void syncShots(", "private static boolean isRanged(", "private static ItemTemplate spareWeapon(", "static long weaponSupplies(Player player, ItemTemplate weapon)", "private static long ammoReserve(ItemTemplate weapon,", "static void partySupplies(", "private static boolean profession(", "private static void setupCombat(Player player)", "private static void setupCombat(Player player, boolean profession)", "private static List<Skill> attackList(",
-                              "private static List<Skill> autoAttacks(", "static boolean isCaster(", "static void rearm(", "private static boolean preferred(", "static int wornGrade(", "static boolean npcOnly(")),
+                              "static void syncShots(", "static void retune(", "private static void swapShots(", "private static int perCast(", "private static boolean isRanged(", "private static ItemTemplate spareWeapon(", "static long weaponSupplies(Player player, ItemTemplate weapon)", "private static long ammoReserve(ItemTemplate weapon,", "static void partySupplies(", "static void giveSupplies(", "private static boolean profession(", "private static void setupCombat(Player player)", "private static void setupCombat(Player player, boolean profession)", "private static List<Skill> attackList(",
+                              "private static List<Skill> autoAttacks(", "static boolean isCaster(", "static void keepOwn(", "static void rearm(", "private static boolean kit(", "private static boolean preferred(", "static int wornGrade(", "static boolean npcOnly(")),
         "\n".join(re.findall(r"\tprivate static final java\.util\.\S+ (?:NPC_WEAPON_NAMES|MON_ICON) = .*", OUTFIT)),
         "\n".join(re.findall(r"\tprivate static final int (?:MANA_STOCK_CASTER|MANA_STOCK_OTHER|LONG_REUSE|CHARGED_SLOTS|SHOT_RESERVE|AMMO_RESERVE) = \d+;", OUTFIT)),
     ])
@@ -74,9 +78,22 @@ def stand():
 
 
 class ClassCombatTest(unittest.TestCase):
+    def test_own_weapon_is_remembered(self):
+        """Проклятое в руку, своё в сумку: номер своего берётся до подбора, а пишется только после удачного."""
+        manager = (Path(__file__).resolve().parents[2] / "phantoms/core/java/org/l2jmobius/gameserver/managers/phantom/PhantomHunterManager.java").read_text(encoding="utf-8")
+        cursed = manager[manager.index("\tprivate void cursed(Hunter hunter, Player player, long now)"):]
+        cursed = cursed[:cursed.index("\n\t}\n")]
+        order = [cursed.index(part) for part in ("final Item own = player.getInventory().getPaperdollItem(Inventory.PAPERDOLL_RHAND);", "player.doPickupItem(weapon);\n\t\t\tif (player.isCursedWeaponEquipped())\n\t\t\t{\n\t\t\t\tPhantomHunterOutfit.keepOwn(player, own);")]
+        self.assertEqual(order, sorted(order))
+
     def test_branches(self):
         self.assertEqual(len(OLD), 28)
         run(stand())
+
+    def test_weapon_in_hand(self):
+        """С карточками классов (раздел 4.251) удары не под то, что в руках, и заклинания воину в очередь не встают — у любой ветки; сменил оружие — очередь новая."""
+        run(stand().replace("public static void main(", "public static void before(").replace("static void fresh(", CARDS + "\n\tstatic void fresh(", 1)
+            .replace("static boolean on;", "static boolean on = true;"))
 
     def test_dyes(self):
         """Саппорту с оружием — тату воина: набор поддержки снимает 8 STR. С посохом — прежний."""
@@ -97,7 +114,11 @@ class ClassCombatTest(unittest.TestCase):
         """isMageClass() остаётся только там, где речь о теле или бафах, а не о способе боя."""
         allowed = {"PhantomBufferSets.java", "PhantomSupport.java", "PhantomNear.java", "PhantomThanatos.java", "PhantomHunterOutfit.java"}
         found = {p.name for p in JAVA.glob("*.java") if "isMageClass()" in p.read_text(encoding="utf8")}
-        self.assertLessEqual(found, allowed)
+        # Для дудочки важна профессия. Бафер с молотком зовёт ту же птицу, что и с посохом.
+        pets = (JAVA / "PhantomPets.java").read_text(encoding="utf8")
+        self.assertEqual(pets.count("isMageClass()"), 1)
+        self.assertIn("isMageClass()", pets[pets.index("static int babyCollar("):pets.index("private static boolean summoner(")])
+        self.assertLessEqual(found, allowed | {"PhantomPets.java"})
         code = [line.strip() for line in OUTFIT.splitlines() if "isMageClass()" in line and "*" not in line.split("isMageClass")[0]]
         self.assertEqual(len(code), 3, code)  # сам caster, «саппорт с оружием» и «заклинание ему не удар»
 
@@ -106,7 +127,7 @@ class ClassCombatTest(unittest.TestCase):
         combos = dict(re.findall(r'<class id="(\d+)" attacks="([\d,]+)"', COMBOS.read_text(encoding="utf8")))
         tool = (ROOT / "tools/class_combos.py").read_text(encoding="utf8")
         fixed = eval(re.search(r"^CHECKED = (\{.*\})$", tool, re.M)[1])
-        self.assertEqual(set(fixed), {98, 100, 107, 115, 116, 132, 133})
+        self.assertEqual(set(fixed), {98, 100, 107, 115, 116, 117, 132, 133})
         for cid, ids in fixed.items():
             self.assertEqual(combos.get(str(cid)), ",".join(map(str, ids)) or None)
         self.assertEqual(len(combos), 35)
@@ -135,23 +156,111 @@ class PhantomCompat { static boolean hennaAllowed(Player p, int id) { return tru
 """
 
 
+CARDS = r"""
+	static List<Integer> queue(int classId, String weapon, int... more)
+	{
+		final Player p = player(classId, weapon);
+		p.learn(70, 5000, null, true); p.learn(29, 60, "DUALFIST", false);
+		setupCombat(p);
+		return p.use.skills;
+	}
+
+	public static void main(String[] args)
+	{
+		assert queue(0, "SWORD").equals(List.of(3)) && queue(0, "BOW").equals(List.of(56)) && queue(0, "DAGGER").equals(List.of(16)) : queue(0, "SWORD");
+		assert queue(44, "DUALFIST").equals(List.of(29)) && queue(1, "POLE").isEmpty() : "нечем — бьёт рукой";
+		assert queue(31, "SWORD").equals(List.of(3)) : "Drain Health воину ни к чему";
+		assert queue(11, "*BLUNT").contains(1031) && queue(11, "*BLUNT").contains(70) : "магу заклинания остаются";
+		Player p = player(128, "RAPIER"); setupCombat(p); assert p.use.skills.equals(List.of(505, 506, 504)) : "у веток со своим оружием всё по-прежнему";
+		p = player(34, "DUAL"); setupCombat(p); assert p.use.skills.equals(List.of(986, 408)) : p.use.skills;
+		p = player(7, "SWORD"); setupCombat(p); p.weapon = new Item("BOW", 1, 90); retune(p); assert p.use.skills.equals(List.of(56)) : p.use.skills;
+		p.use.skills.add(9); retune(p); assert p.use.skills.contains(9) : "то же оружие";
+		p = player(98, "BLUNT"); p.learn(1230, 50, "BOW", true); p.learn(16, 40, "DAGGER", false); p.profession = "bishop"; setupCombat(p); retune(p); assert p.use.skills.equals(List.of(1031, 1230, 16)) : "напарник по профессии";
+
+		// Благословенные не по карману — обычные; что лежит в сумке, то и бьёт.
+		p = player(10, "*BLUNT"); bag = new HashMap<>(); budget = 100000; assert shotId(p) == SPIRITSHOTS[3];
+		budget = 50; assert shotId(p) == PLAIN_SPIRITSHOTS[3]; bag.put(SPIRITSHOTS[3], 7L); assert shotId(p) == SPIRITSHOTS[3] : "сперва своё";
+		bag.clear(); budget = 100000; bag.put(PLAIN_SPIRITSHOTS[3], 300L); assert shotId(p) == PLAIN_SPIRITSHOTS[3] : "добивает то, что есть"; assert shotToBuy(p) == SPIRITSHOTS[3] : "но докупает уже благословенные"; bag.put(PLAIN_SPIRITSHOTS[3], 20L); assert shotId(p) == SPIRITSHOTS[3];
+		budget = 50; assert shotToBuy(p) == PLAIN_SPIRITSHOTS[3]; assert ownShot(p, SPIRITSHOTS[3]) && ownShot(p, PLAIN_SPIRITSHOTS[3]) && !ownShot(p, SPIRITSHOTS[2]) && !ownShot(p, SOULSHOTS[3]) : "второй вид своего грейда — не хлам";
+		// Посох тратит по два: одного благословенного на заряд не хватит, и держаться за него незачем.
+		p.perShot = 2; bag.clear(); bag.put(SPIRITSHOTS[3], 1L); assert shotId(p) == PLAIN_SPIRITSHOTS[3]; bag.put(SPIRITSHOTS[3], 2L); assert shotId(p) == SPIRITSHOTS[3]; p.perShot = 1; bag.put(SPIRITSHOTS[3], 1L); assert shotId(p) == SPIRITSHOTS[3];
+		// Благословенные кончились посреди спота: дальше бьёт обычными, если их хватает на заряд, и туда-сюда не щёлкает.
+		p.perShot = 2; bag.clear(); bag.put(PLAIN_SPIRITSHOTS[3], 200L); p.shots.clear(); p.shots.add(SPIRITSHOTS[3]); bag.put(SPIRITSHOTS[3], 2L); retune(p); assert p.shots.equals(Set.of(SPIRITSHOTS[3])); bag.put(SPIRITSHOTS[3], 1L); p.shots.clear(); retune(p); assert p.shots.equals(Set.of(PLAIN_SPIRITSHOTS[3])) : p.shots;
+		bag.put(PLAIN_SPIRITSHOTS[3], 1L); p.shots.clear(); retune(p); assert p.shots.isEmpty() : "на заряд не хватит — и включать незачем"; p.perShot = 1;
+		assert shotToBuy(player(0, "SWORD")) == SOULSHOTS[3] && !ownShot(player(0, "SWORD"), SPIRITSHOTS[3]);
+		assert shotId(player(0, "SWORD")) == SOULSHOTS[3];
+		final Map<Integer, Long> kept = bag; final long purse = budget;
+		// Соски новичка: в оружие без грейда — первыми, свои не хлам и докупаются только на недостачу; с грейдом их не зарядить.
+		for (boolean mage : new boolean[] { false, true }) {
+			final int novice = mage ? NOVICE_SPIRITSHOT : NOVICE_SOULSHOT, own = (mage ? SPIRITSHOTS : SOULSHOTS)[0];
+			final Player rookie = player(mage ? 10 : 0, ""); budget = 100000; bag = new HashMap<>(); bag.put(own, 300L); assert shotId(rookie) == own && shotStock(rookie) == PhantomHuntersConfig.HUNTER_SHOT_COUNT;
+			bag.put(novice, 6000L); assert shotId(rookie) == novice && ordinaryShot(rookie) == own && shotToBuy(rookie) == own && ownShot(rookie, own) && shotStock(rookie) == 0 && shotsHeld(rookie) == 6300;
+			rookie.shots.clear(); rookie.shots.add(own); retune(rookie); assert rookie.shots.equals(Set.of(novice)) : "награду заметил сам: " + rookie.shots;
+			bag.put(novice, 500L); assert shotStock(rookie) == PhantomHuntersConfig.HUNTER_SHOT_COUNT - 500; bag.put(novice, (long) PhantomHuntersConfig.HUNTER_SHOT_COUNT - 50); assert shotStock(rookie) == 0 : "ради полусотни в лавку не идёт";
+			// Кончились посреди спота: сервер снял автозаряд, дальше — свои.
+			bag.remove(novice); rookie.shots.clear(); retune(rookie); assert rookie.shots.equals(Set.of(own)) : rookie.shots;
+			final Player armed = player(mage ? 10 : 0, mage ? "*BLUNT" : "SWORD"); bag.put(novice, 6000L); assert shotId(armed) != novice && shotStock(armed) == PhantomHuntersConfig.HUNTER_SHOT_COUNT;
+		}
+		bag = kept; budget = purse;
+
+		// Soul Breaker с посохом — чистый маг: заклинания, спиритшоты, без автоатаки. С рапирой — воин, и к соулшотам ему нужны спиритшоты.
+		budget = 100000; bag.clear(); bag.put(SPIRITSHOTS[3], 500L); bag.put(SOULSHOTS[3], 500L); p = player(128, "*BLUNT"); setupCombat(p); syncShots(p);
+		assert caster(p) && weaponKind(p).equals("STAFF") && p.use.skills.equals(List.of(1436)) && p.use.actions.isEmpty() && p.shots.equals(Set.of(SPIRITSHOTS[3])) : p.use.skills + " " + p.use.actions + " " + p.shots;
+		p = player(128, "RAPIER"); PhantomClassCards.both = true; syncShots(p); assert !caster(p) && weaponKind(p).equals("RAPIER") && usesSouls(p) && p.shots.equals(Set.of(SOULSHOTS[3], SPIRITSHOTS[3])) : p.shots; assert ownShot(p, SPIRITSHOTS[3]) && ownShot(p, PLAIN_SPIRITSHOTS[3]) && ownShot(p, SOULSHOTS[3]) : "второй вид — не хлам";
+		bag.clear(); giveSupplies(p);
+		assert count(p, SPIRITSHOTS[3]) == PhantomHuntersConfig.HUNTER_SHOT_COUNT && count(p, SOULSHOTS[3]) == PhantomHuntersConfig.HUNTER_SHOT_COUNT : "вторые заряды при подъёме";
+		bag.clear(); budget = 150; giveSupplies(p);
+		assert count(p, PLAIN_SPIRITSHOTS[3]) == PhantomHuntersConfig.HUNTER_SHOT_COUNT && count(p, SPIRITSHOTS[3]) == 0 : "половины на благословенные не хватает";
+		bag.clear(); budget = 100000; giveSupplies(p);
+		bag.remove(SPIRITSHOTS[3]); p.shots.clear(); syncShots(p); assert p.shots.equals(Set.of(SOULSHOTS[3])); bag.put(PLAIN_SPIRITSHOTS[3], 300L); p.shots.clear(); syncShots(p); assert p.shots.contains(PLAIN_SPIRITSHOTS[3]) : "какие есть"; PhantomClassCards.both = false; p.shots.clear(); syncShots(p); assert p.shots.equals(Set.of(SOULSHOTS[3])) && !ownShot(p, SPIRITSHOTS[3]);
+		// Проклятое истекло. Кинжальщик берёт своё, а не добычу того же грейда или старше, как бы она ни лежала в сумке; не знает, какое было, — вид из набора.
+		for (int turn = 0; turn < 4; turn++) for (boolean known : new boolean[] {true, false})
+		{
+			p = player(8, ""); final Item mine = new Item("DAGGER", 4, 1); p.bag.addAll(List.of(mine, new Item("SWORD", 4, 2), new Item("BOW", 5, 3), new Item("*BLUNT", 4, 4))); Collections.rotate(p.bag, turn);
+			final PhantomTemplate.Gear gear = new PhantomTemplate.Gear(); gear.rhand = 9001; ItemData.items.put(9001, new ItemTemplate("DAGGER", 3, 9001)); p.kit = List.of(gear);
+			if (known) { p.kit = List.of(); keepOwn(p, mine); assert p.vars.saved == 1 : "перезапуск забудет"; }
+			rearm(p); assert (p.weapon == mine) && p.vars.isEmpty() : known + " " + turn + ": взял " + (p.weapon == null ? null : p.weapon.template.kind);
+		}
+		// Своё выпало или стало не по грейду — вид из набора; взятое в клане, с которым и ходил, — своё.
+		p = player(8, ""); final Item lent = new Item("DAGGER", 4, 1).loan(); p.bag.addAll(List.of(new Item("SWORD", 5, 2), lent)); keepOwn(p, lent); rearm(p); assert p.weapon == lent : "клановое, но носил его";
+		p = player(8, ""); keepOwn(p, new Item("DAGGER", 4, 1)); p.bag.add(new Item("SWORD", 5, 2)); rearm(p); assert (p.weapon.getId() == 2) && p.vars.isEmpty() : "своего больше нет";
+		// Номер живёт, пока проклятое в руках, и не всплывает потом; удочка — не оружие.
+		p = player(8, ""); p.bag.add(lent); keepOwn(p, lent); p.cursed = true; rearm(p); assert (p.weapon == null) && !p.vars.isEmpty(); p.cursed = false; p.weapon = new Item("SWORD", 4, 2); rearm(p); assert (p.weapon.getId() == 2) && p.vars.isEmpty(); final Item rod = new Item("SWORD", 1, 9); rod.rod = true; keepOwn(p, rod); keepOwn(p, null); assert p.vars.isEmpty();
+		assert weaponKind(player(128, "")).isEmpty() && !caster(player(0, "*BLUNT")) : "воину с посохом заклинания ни к чему"; PhantomClassCards.on = false; p = player(128, "*BLUNT"); setupCombat(p); assert caster(p) && p.use.actions.isEmpty() && (shotId(p) == SPIRITSHOTS[3]) && (fightProblem(p) == null) : "посох ему даёт набор, и с выключенными карточками он маг: " + fightProblem(p); p = player(128, ""); p.bag.addAll(List.of(new Item("*BLUNT", 5, 1), new Item("RAPIER", 2, 2))); rearm(p); assert p.weapon.template.kind.equals("RAPIER") : "а из сумки без карточек — рапиру"; PhantomClassCards.on = true;
+		// Безоружный Soul Breaker берёт своё, а кастетчику вместо кастета меч не предлагают: без него у него нет ударов.
+		p = player(129, ""); p.bag.addAll(List.of(new Item("SWORD", 5, 1), new Item("*BLUNT", 2, 2))); rearm(p); assert p.weapon.template.magic;
+		// Не по грейду, взятое в клане и то, что надеть нельзя, — не замена.
+		p = player(2, ""); p.bag.addAll(List.of(new Item("DUAL", 6, 1), new Item("DUAL", 5, 2).loan(), new Item("DUAL", 5, 3).broken(), new Item("SWORD", 3, 4))); rearm(p); assert (p.weapon != null) && (p.weapon.getId() == 4) : "взял " + (p.weapon == null ? null : p.weapon.getId());
+		goods.clear(); bag = null; final ItemTemplate sword = new ItemTemplate("SWORD", 4, 7001), fist = new ItemTemplate("DUALFIST", 3, 7002), wanted = new ItemTemplate("DUALFIST", 5, 7003); fist.part = wanted.part = BodyPart.LR_HAND; ItemData.items.put(7001, sword); ItemData.items.put(7002, fist); goods.put(7001, 10L); assert spareWeapon(player(48, "DUALFIST"), wanted, 2) == null; goods.put(7002, 10L); assert spareWeapon(player(48, "DUALFIST"), wanted, 2) == fist;
+	}
+"""
+
+
 WORLD = r"""
 import java.util.*;
 import java.util.stream.*;
 
 class Check
 {
-	/* снаряжение */
+	static final String OWN_WEAPON = "L2HubOwnWeapon"; static List<PhantomTemplate.Gear> allowedGrades(Player p, PhantomTemplate t) { return p.kit; }
+/* снаряжение */
 	static final int[] SOULSHOTS = {1835,1463,1464,1465,1466,1467,1467,1467}, SPIRITSHOTS = {3947,3948,3949,3950,3951,3952,3952,3952}, ARROWS = new int[8], BOLTS = {9632,9633,9634,9635,9636,9637,9637,9637};
 	static final Integer AUTO_ATTACK_ACTION = 2;
 	static final java.util.regex.Pattern JEWEL_SKIP = java.util.regex.Pattern.compile("Event");
 	static int mana;
 	static void restock(Player p, int id, int stock, boolean free) { if (id == 726) mana = stock; }
+	static int ammoId(Player p) { return 0; }
+	static void topUp(Player p, int id, int stock) { if (id > 0) bag.merge(id, (long) stock, Math::max); }
 	static int potionId(Player p) { return 1060; }
 	static int manaId(Player p) { return 726; }
 	static void syncPotion(Player p) {}
 	static void syncMana(Player p) {}
-	static long count(Player p, int id) { return 100; }
+	static Map<Integer, Long> bag;
+	static long budget, RESTOCK_MIN = 100;
+	static final int[] PLAIN_SPIRITSHOTS = {2509,2510,2511,2512,2513,2514,2514,2514};
+	static long shotBudget(Player p) { return budget; }
+	static final int NOVICE_SOULSHOT = 5789, NOVICE_SPIRITSHOT = 5790;
+	static long count(Player p, int id) { return bag == null ? (id <= 0) || (id == NOVICE_SOULSHOT) || (id == NOVICE_SPIRITSHOT) ? 0 : 100 : bag.getOrDefault(id, 0L); }
 	static long price(int id) { return id == 9634 ? 20 : 1; }
 	static long travelReserve(Player p) { return 0; }
 	static Skill focusSkill(Player p) { return null; }
@@ -294,9 +403,9 @@ class ItemTemplate
 }
 class Item
 {
-	final ItemTemplate template; boolean rod;
+	final ItemTemplate template; boolean rod, loan, broken; Item loan() { loan = true; return this; } Item broken() { broken = true; return this; } boolean isEquipable() { return !broken; }
 	Item(String kind, int grade, int id) { template = new ItemTemplate(kind, grade, id); }
-	ItemTemplate getTemplate() { return template; } boolean isEtcItem() { return false; } boolean isWeapon() { return true; } boolean isEquipped() { return false; } int getId() { return template.id; }
+	ItemTemplate getTemplate() { return template; } boolean isEtcItem() { return false; } boolean isWeapon() { return true; } boolean isEquipped() { return false; } int getId() { return template.id; } int getObjectId() { return System.identityHashCode(this); }
 }
 class Skill
 {
@@ -309,31 +418,38 @@ class Skill
 class Use { final List<Integer> skills = new ArrayList<>(); final Set<Integer> actions = new HashSet<>(), buffs = new HashSet<>(); List<Integer> getAutoSkills() { return skills; } Set<Integer> getAutoActions() { return actions; } Set<Integer> getAutoBuffs() { return buffs; } void resetSkillOrder() {} }
 class AutoUseSettingsHolder extends Use {}
 class AutoPlaySettingsHolder { void setNextTargetMode(int i) {} void setShortRange(boolean b) {} void setRespectfulHunting(boolean b) {} void setPickup(boolean b) {} }
+class Vars extends HashMap<String, Integer> { int saved; void set(String k, int v) { put(k, v); } int getInt(String k, int d) { return getOrDefault(k, d); } void storeMe() { saved++; } }
+class ThreadPool { static void execute(Runnable r) { r.run(); } }
 class Inventory
 {
 	static final int PAPERDOLL_RHAND = 5;
-	final Player p; Inventory(Player p) { this.p = p; } Item getPaperdollItem(int s) { return p.weapon; } List<Item> getItems() { return p.bag; } void equipItem(Item i) { p.weapon = i; }
+	final Player p; Inventory(Player p) { this.p = p; } Item getPaperdollItem(int s) { return p.weapon; } List<Item> getItems() { return p.bag; } Item getItemByObjectId(int id) { return p.bag.stream().filter(i -> i.getObjectId() == id).findFirst().orElse(null); } void equipItem(Item i) { p.weapon = i; }
 }
 class Player
 {
 	static final Set<Integer> MAGES = Set.of(10,11,12,13,14,15,16,17,25,26,27,28,29,30,38,39,40,41,42,43,49,50,51,52,94,95,96,97,98,103,104,105,110,111,112,115,116);
-	static Player asked; Object profession; String getName() { asked = this; return "P"; } final int classId; Item weapon; boolean cursed; final List<Item> bag = new ArrayList<>(); final Map<Integer, Skill> skills = new LinkedHashMap<>(); final AutoUseSettingsHolder use = new AutoUseSettingsHolder();
+	final Vars vars = new Vars(); Vars getVariables() { return vars; } List<PhantomTemplate.Gear> kit = List.of(); static Player asked; Object profession; String getName() { asked = this; return "P"; } final int classId; Item weapon; boolean cursed; final List<Item> bag = new ArrayList<>(); final Map<Integer, Skill> skills = new LinkedHashMap<>(); final AutoUseSettingsHolder use = new AutoUseSettingsHolder();
+	int perShot = 1; /** Как у сервера: в пустой руке кулаки. */ Weapon getActiveWeaponItem() { return new Weapon(weapon == null ? 1 : perShot); }
 	Player(int id) { classId = id; }
 	void learn(int id, double power, String need, boolean magic) { skills.put(id, new Skill(id, power, need, magic)); }
 	boolean mage() { return MAGES.contains(classId); } boolean isMageClass() { return mage(); } Player getPlayerClass() { return this; } int getId() { return classId; } int getObjectId() { return System.identityHashCode(this); }
 	Inventory getInventory() { return new Inventory(this); } boolean isCursedWeaponEquipped() { return cursed; } Collection<Skill> getAllSkills() { return new ArrayList<>(skills.values()); } Skill getKnownSkill(int id) { return skills.get(id); }
-	AutoUseSettingsHolder getAutoUseSettings() { return use; } AutoPlaySettingsHolder getAutoPlaySettings() { return new AutoPlaySettingsHolder(); } final Set<Integer> shots = new HashSet<>(); Set<Integer> getAutoSoulShot() { return shots; } void addAutoSoulShot(int id) { shots.add(id); } int getLevel() { return 85; } long getAdena() { return 1_000_000; } Object getActiveWeaponItem() { return weapon; }
+	AutoUseSettingsHolder getAutoUseSettings() { return use; } AutoPlaySettingsHolder getAutoPlaySettings() { return new AutoPlaySettingsHolder(); } final Set<Integer> shots = new HashSet<>(); Set<Integer> getAutoSoulShot() { return shots; } void addAutoSoulShot(int id) { shots.add(id); } int getLevel() { return 85; } long getAdena() { return 1_000_000; }
 }
+record Weapon(int getSpiritShotCount) { int getSoulShotCount() { return getSpiritShotCount; } }
 class ItemData { static final Map<Integer, ItemTemplate> items = new HashMap<>(); static ItemData getInstance() { return new ItemData(); } ItemTemplate getTemplate(int id) { return items.get(id); } }
 class PlayerConfig { static final int MAX_FREE_TELEPORT_LEVEL = 40; }
-class PhantomHuntersConfig { static final boolean HUNTER_COMBAT_FIXES = true; static final int HUNTER_TELEPORT_FEE = 0, HUNTER_POTION_COUNT = 1; }
+class PhantomHuntersConfig { static int HUNTER_SHOT_COUNT = 2000; static final boolean HUNTER_COMBAT_FIXES = true; static final int HUNTER_TELEPORT_FEE = 0, HUNTER_POTION_COUNT = 1, HUNTER_AMMO_COUNT = 30; }
 class PhantomTemplate { static class Gear { int rhand; } Object profession; Object getProfession() { return profession; } }
 class PhantomData { static PhantomData getInstance() { return new PhantomData(); } PhantomTemplate getTemplate(String name) { final PhantomTemplate t = new PhantomTemplate(); t.profession = Player.asked.profession; return t; } }
+class PhantomClassCards { static boolean on; static boolean enabled() { return on; } static boolean names(Player p, int id) { return id == 1245; } static boolean both; static boolean spiritshots(Player p) { return both; } static void setup(Player p, List<Integer> slots) {} static boolean waits(Player p) { return waiting; } static boolean waiting; static void release(Player p) { released++; } static int released; }
 class PhantomFishing { static boolean isRod(Item i) { return i.rod; } }
+class PhantomClanStock { static boolean isLoan(Player p, Item i) { return i.loan; } }
+class PhantomCardGear { static boolean knight(Player p) { return false; } static void rearmShield(Player p, Item i) {} }
 class PhantomAreaSkills { static void split(Player p, List<Skill> attacks) {} }
 class PhantomClassCombos { static List<Skill> order(Player p, List<Skill> attacks) { return Check.trim(p, attacks); } }
 class Jewel { }
-class PhantomCompat { static boolean isCrossbow(Object t) { return t == WeaponType.CROSSBOW; } static int gradelessShot(boolean m) { return 0; } static void rechargeShots(Player p) {} static boolean isAttackSkillTarget(Skill s) { return true; } static double skillPower(Skill s) { return s.power; } static boolean professionAttackSkill(Player p, Skill s) { return true; } static int expertiseLevel(Player p) { return 5; } }
+class PhantomCompat { static boolean weaponFits(Player p, Skill s) { return (s.need == null) || ((p.weapon != null) && List.of(s.need.split(",")).contains(p.weapon.template.kind)); } static boolean isCrossbow(Object t) { return t == WeaponType.CROSSBOW; } static int gradelessShot(boolean m) { return 0; } static void rechargeShots(Player p) {} static boolean isAttackSkillTarget(Skill s) { return true; } static double skillPower(Skill s) { return s.power; } static boolean professionAttackSkill(Player p, Skill s) { return true; } static int expertiseLevel(Player p) { return 5; } }
 """
 
 

@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Окно, отчёт, очередь задач: находки аудита 2026-11-09 — db_query, сброс пешек мимо очереди, scrub, стоп не той хроники, база предпросмотра вайпа."""
 import json
 import os

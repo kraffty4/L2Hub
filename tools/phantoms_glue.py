@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Пересобирает phantoms/<id>/glue.patch — врезки модуля фантомов в файлы Mobius — из рабочего дерева исходников.
 
 Врезки правятся прямо в servers/<id>/<сборка>/ (файлы Mobius), потом этот инструмент считает патч. Порядок — как у

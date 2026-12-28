@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """«Мои миры» (worlds.py): создание, копия, сохранение, восстановление, перенос и файл для друга. Настоящие папки и ссылки
 во временном каталоге, а вместо MariaDB — sqlite в памяти: по базе на каждое имя. Без сети, портов и процессов."""
 import hashlib
@@ -34,16 +36,16 @@ CREATE TABLE IF NOT EXISTS `items` (`object_id` INT, `loc` TEXT);"""
 SERVER_INI = "# Сервер\r\nGameserverHostname = 0.0.0.0\r\nDatapackRoot = .\r\nMaximumOnlineUsers = 100\r\nWebToken =\r\n"
 # Переменные и служебные имена L2Hub*, в которых о живых людях ничего нет: другу они уходят как есть.
 SHARED_NAMES = frozenset("""L2HubManorPaid L2HubBiographyGap L2HubHobbyLast L2HubBoardArt L2HubHeraldRead L2HubHeraldTold L2HubRedBow L2HubTowerRaid L2HubClanDuel_ L2HubClanFading_ L2HubClanHeir_ L2HubClanPromise L2HubClanLost_ L2HubClanMergeAt L2HubClanMerges L2HubWindow_ L2HubAbsenceAway_ L2HubAbsenceBack_ L2HubAbsenceSaid_ L2HubAbsenceSince L2HubAbsenceTwin_ L2HubAcademyClan L2HubAlly L2HubAutoPotItem_ L2HubAutoPot_
-    L2HubAutoPotions L2HubBoard L2HubBoardYoung L2HubClanCoup_ L2HubClanDramaAt L2HubClanHall_ L2HubClanLoans L2HubClanLonely_ L2HubClanRecruit_
+    L2HubAutoPotions L2HubKitAutoShots L2HubBoard L2HubBoardYoung L2HubClanCoup_ L2HubClanDramaAt L2HubClanHall_ L2HubClanLoans L2HubClanLonely_ L2HubClanRecruit_
     L2HubClanTruce_ L2HubClanWar_ L2HubConsta_ L2HubDaily L2HubDailyInstancePass L2HubDailyUnlocked L2HubDream_ L2HubFightStyle L2HubFishing L2HubFishingLast L2HubFortArms L2HubFortLast_ L2HubFortNext L2HubFortTest L2HubHeroDream_
     L2HubHunterGoal L2HubHunterQuest L2HubHunterQuestTaken L2HubHunterSeats L2HubHuntersResetId L2HubHuntersSelfTestId L2HubKamalokaDay L2HubPenaltyForgiven L2HubLate L2HubKitBox L2HubKitBox_
-    L2HubKitBoxes L2HubKit_ L2HubLanguage L2HubLifeDay L2HubLife_ L2HubMacros L2HubMacrosGiven L2HubMentorsSelfTestId L2HubOther L2HubPersonPaidFrom
+    L2HubKitBoxes L2HubKit_ L2HubLanguage L2HubLifeDay L2HubLife_ L2HubMacros L2HubMacrosGiven L2HubMentorsSelfTestId L2HubOther L2HubOwnWeapon L2HubPersonPaidFrom
     L2HubHunterGoal L2HubHunterQuest L2HubHunterQuestTaken L2HubHunterSeats L2HubHuntersResetId L2HubHuntersSelfTestId L2HubKamalokaDay L2HubPenaltyForgiven L2HubKitBox L2HubKitBox_
     L2HubKitBoxes L2HubKit_ L2HubLanguage L2HubLifeDay L2HubLife_ L2HubMacros L2HubMacrosGiven L2HubMentorsSelfTestId L2HubOther L2HubPackFame L2HubOutcast L2HubOutcastFoes L2HubOutcastKind L2HubPersonPaidFrom
-    L2HubPerson_ L2HubPhantomsActive L2HubPlayed L2HubPlayingGm L2HubProfQTest L2HubProfQuest L2HubProfQuestEnd L2HubProgressHud L2HubQuestTogetherLast
+    L2HubPerson_ L2HubPhantomsActive L2HubPlayed L2HubPlayingGm L2HubProfQTest L2HubProfQuest L2HubProfQuestEnd L2HubProgressHud L2HubQuestTogetherLast L2HubRealQuest L2HubRealQuestAside L2HubRealQuestItem L2HubRealQuestLater L2HubRealQuestPaid
     L2HubSevenSignsReported L2HubSiegeTest L2HubStatus L2HubStyleGlowLevel L2HubStyleNameColor L2HubStyleNameOrig L2HubStyleTitleColor L2HubStyleTitleOrig
     L2HubStyle_ L2HubTeleportNamesEn L2HubTest L2HubThanatosBack L2HubThanatosBody L2HubThanatosNext L2HubTown L2HubTownFakes L2HubTownNpcs L2HubTownPlan L2HubTownStage
-    L2HubTrackedContract L2HubMarketTown L2HubTwinks L2HubWeeklyUnlocked L2HubWorldAgeDays L2HubWorldAged L2HubWorldAlive L2HubWorldClock L2HubWorldDownMinutes
+    L2HubTrackedContract L2HubMarketTown L2HubTwinks L2HubVanguardHand L2HubVanguardSecond L2HubVanguardShield L2HubWeeklyUnlocked L2HubWorldAgeDays L2HubWorldAged L2HubWorldAlive L2HubWorldClock L2HubWorldDownMinutes
     L2HubWorldDownPaid L2HubYogiTarget""".split())
 DB_INI = "URL = jdbc:mysql://localhost/{db}?useUnicode=true\r\nLogin = root\r\nPassword =\r\n"
 
@@ -687,6 +689,20 @@ SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
         private = re.compile("|".join(v.replace("%", ".*") for v in worlds.PRIVATE_VARIABLES))
         self.assertEqual({n for n in names if not private.fullmatch(n)} - SHARED_NAMES, set(), "новая L2Hub*: о живых людях — в worlds.PRIVATE_VARIABLES, прочее — в SHARED_NAMES")
         self.assertFalse({n for n in SHARED_NAMES if private.fullmatch(n)})
+
+    def test_marks_travel_with_what_they_point_to(self):
+        """Метка-ссылка уходит другу вместе с тем, на что указывает. Без неё начатый квест висел бы в журнале пешки навсегда, а своё оружие ушло бы в продажу; без квеста или вещи пуста и сама метка."""
+        private = re.compile("|".join(v.replace("%", ".*") for v in worlds.PRIVATE_VARIABLES))
+        for table, marks in {
+            # Номера квестов из журнала пешки: взятый, отложенный с трофеями, до какого срока не пробовать.
+            "character_quests": ("L2HubRealQuest", "L2HubRealQuestAside", "L2HubRealQuestLater"),
+            # Номера экземпляров вещей: купленная для квеста, оружие до проклятого, меч и щит рыцаря в стойке. Номера вещей при переносе не меняются.
+            "items": ("L2HubRealQuestItem", "L2HubOwnWeapon", "L2HubVanguardHand", "L2HubVanguardShield", "L2HubVanguardSecond"),
+        }.items():
+            self.assertNotIn(table, worlds.PRIVATE_TABLES)
+            for mark in marks:
+                self.assertIn(mark, SHARED_NAMES)
+                self.assertIsNone(private.fullmatch(mark), mark)
 
 
 class SharedBuildTest(WorldsCase):

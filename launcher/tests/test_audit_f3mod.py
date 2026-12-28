@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Аудит 2026-12-27, третья волна, модуль пешек: ведущая и красный в её пати, приглашение записанного на ивент, поручения x10
 (брошенные ресурсы, события с датой). Настоящие методы на маленьком мире."""
 import re
@@ -84,7 +86,7 @@ class X10Contracts{static long got;static void obtained(Player p,ItemProcessType
              + method(contracts, "static void discarded(") + method(contracts, "static boolean wasDiscarded(") + """
 }
 class X10World{static final Logger LOGGER=Logger.getLogger("t");static boolean enabled=true;static boolean contractsEnabled(){return true;}static List<Player> nearby(Player p){return List.of(p);}
-""" + method(world, "public static void itemObtained(").replace("player.getObjectId()", "0") + """
+""" + method(world, "public static void itemObtained(").replace("player.getObjectId()", "0").replace("org.l2jmobius.gameserver.managers.phantom.PhantomGuests.received(player, process, itemId, count);", "") + """
 }
 public class Discard{static long take(ItemProcessType how,int id,long n){X10Contracts.got=0;X10World.itemObtained(new Player(),how,id,n);return X10Contracts.got;}
 public static void main(String[] a){Item coal=new Item(1,1870,400);X10Contracts.discarded(coal);

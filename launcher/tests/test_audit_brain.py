@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Мозги: находки аудита 2026-11-09 — тег стратега с одной скобкой, порт мозгов, пробные запросы, ключ на чужой адрес."""
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer

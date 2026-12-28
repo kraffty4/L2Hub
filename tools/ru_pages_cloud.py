@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Пакет перевода для облачных сессий и обратный сбор ответов. Порядок и цены — docs/RU_PAGES.md, «Перевод в облаке».
 
   python -X utf8 tools/ru_pages_cloud.py build --base <база с модами> --archive <архив Mobius> --tm <память> --glossary docs/RU_GLOSSARY.md --out <папка пакета>

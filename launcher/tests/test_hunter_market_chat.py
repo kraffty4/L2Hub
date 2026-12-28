@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Запускаем разбор, отбор лавок и ответы без БД, портов, клиента и внешнего ИИ."""
 import json
 import os
@@ -6,6 +8,8 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+
+from tests.guest_stub import with_guests
 
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = Path("java/org/l2jmobius/gameserver/managers/phantom")
@@ -31,7 +35,7 @@ def run_java(test, text):
         test.skipTest("Нужен JDK 21+ в runtime или JAVA_HOME")
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "Check.java"
-        path.write_bytes(("import java.util.*;\nimport java.util.regex.*;\nimport java.util.concurrent.atomic.*;\nimport java.util.logging.*;\n" + text).encode())
+        path.write_bytes(("import java.util.*;\nimport java.util.regex.*;\nimport java.util.concurrent.atomic.*;\nimport java.util.logging.*;\n" + with_guests(text)).encode())
         result = subprocess.run([str(java), "-ea", "-Dfile.encoding=UTF-8", str(path)], timeout=60,
                                 encoding="utf-8", errors="replace", capture_output=True)
         test.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -278,6 +282,8 @@ class Check {
         assert me.reply.contains("Dark Crystal Gloves") && me.reply.contains("500");
         me=new Player(); PhantomWallet.onWhisper(me,h,t,"перчатки");
         assert me.reply.contains("нет грейда выше"):me.reply;
+        PhantomHunterOutfit.needed=true; me=new Player(); PhantomWallet.onWhisper(me,h,t,"перчатки"); PhantomHunterOutfit.needed=false;
+        assert me.reply.contains("Дальше по плану"):"копит на вещь того же грейда, а говорит, что лучше ничего нет: "+me.reply;
         // Мечта: сколько отложено, видно в кошельке, и на необязательное остаётся меньше. Покупать нечего — называет настоящую причину, почему деньги лежат.
         PhantomDreams.saving=7000000; me=new Player(); PhantomWallet.onWhisper(me,h,t,"кошелёк");
         assert me.reply.contains("на заточку 70000000. На мечту держу 7000000."):me.reply; PhantomDreams.saving=0;
@@ -351,6 +357,9 @@ class Check {
         h.inv.bag=List.of(new Item(641,1),new Item(11417,1),new Item(5777,5),new Item(388,1));
         assert PhantomHunterOutfit.equipBetterDrops(h)==4;
         assert PhantomArmorSets.report(h,true).contains("Shield bonus active");
+        // Комплект собран: любая его часть, и щит с бонусом. Без перчаток это просто вещи.
+        for(int slot=1;slot<7;slot++)assert PhantomArmorSets.whole(h,h.inv.slots[slot]):slot;assert !PhantomArmorSets.whole(h,h.inv.slots[0]==null?new Item(101,1):h.inv.slots[0]):"оружие не часть";
+        {Item part=h.inv.slots[4];h.inv.slots[4]=null;assert !PhantomArmorSets.whole(h,h.inv.slots[1]);h.inv.slots[4]=part;}
         assert PhantomHunterOutfit.equipBetterDrops(h)==0;
         // Цельный доспех снимает поножи. Проверяем побочный слот и смену типа брони.
         h.inv.slots[1]=new Item(361,1); h.inv.slots[2].loan=true;
@@ -489,6 +498,8 @@ class Item extends ItemTemplate {
 }
 class PhantomHunterOutfit {
     static boolean npcOnly(ItemTemplate item){return false;}
+    /** Лук лучнику с мечом нужнее и того же грейда. */
+    static boolean needed;static boolean outranks(Player p,Item worn,ItemTemplate item){return needed||(item.getCrystalType().getLevel()>wornGrade(worn));}
     static final Set<BodyPart> JEWELS=Set.of();
     static boolean equipJewel(Player p,Item item){return false;}
     static boolean jewelUpgrade(Player p,ItemTemplate item){return false;}

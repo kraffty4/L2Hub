@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 'use strict';
 
 // ---------- Мост к Python ----------
@@ -1967,6 +1969,7 @@ document.querySelectorAll('.rz').forEach((el) => (el.onpointerdown = (e) => {
 // База без хроники («Только база», упавшая установка) — тоже «работает»: молча выйти значило бы бросить MariaDB.
 $('wClose').onclick = async () => {
   if (await unfinishedStays()) return;
+  if (await api.finishing()) return closeAs('exit');
   const running = (await api.running()) || (await api.db_alone());
   if (!running) return appSet.closeIdle === 'tray' ? closeAs('tray') : closeAs('exit');
   if (appSet.closeRunning === 'ask') return askClose();
@@ -1984,6 +1987,7 @@ async function unfinishedStays() {
 // Окно выбора — и из трея («Выйти»), где спрашиваем всегда, что бы ни стояло в настройках.
 async function askClose() {
   if (await unfinishedStays()) return;
+  if (await api.finishing()) return closeAs('exit');
   const running = await api.running();
   const alone = running ? null : await api.db_alone();
   if (!running && !alone) return closeAs('exit');

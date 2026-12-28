@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Рыночные площади High Five кроме Гирана: места для лавок охотников (раздел 4.240, PhantomMarketTowns).
 
 python -X utf8 tools/market_towns.py <каталог data сервера> <геодата> <выходной xml>

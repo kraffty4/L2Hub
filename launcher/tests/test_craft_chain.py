@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Производство на заказ и дефицит сырья (раздел 4.204). Настоящий код книги заказов, кассы, кошелька High Five и моста; база — маленький SQL в памяти.
 
 Главная проверка: обрыв перед каждым обращением к базе и после него, всех видов, на всей цепочке. После него ни одна вещь и ни одна адена не пропали и не раздвоились.
@@ -98,7 +100,7 @@ class CraftChainTest(unittest.TestCase):
         self.assertLess(visit, manager.index("hunter.townStop = new PhantomTownStop("))
         self.assertLess(visit, manager.index("PhantomEnchantMarket.townChores("))
         # Нужное сырьё важнее привычного места, но только из подходящих мест.
-        self.assertLess(manager.index("PhantomScarcity.choose(player, near"), manager.index("PhantomRegulars.choose(player, near"))
+        self.assertLess(manager.index("PhantomScarcity.choose(player, fit"), manager.index("PhantomRegulars.choose(player, fit"))
         self.assertIn("!PhantomScarcity.leaves(player, hunter.spot)", manager)
         self.assertIn("PhantomScarcity.price(item.getId(), ", manager)
         self.assertIn("addBuyItem(list, order.itemId(), order.count(), order.price())", manager)

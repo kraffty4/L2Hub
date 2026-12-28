@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Патч 0661: плата живому мастеру и символ ценой во всю адену. Код «было» и «стало» — из самих патчей, вокруг заглушки.
 
 Чужой поток изображён вызовом: адена и материалы заказчика меняются за время изготовления, до расчёта. Прежний код

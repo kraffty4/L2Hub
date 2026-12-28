@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Пешка помнит, что сама позвала: готовые строки и приглашения доходят до мозгов. «Зачем звала?» — «я тебя не звала» (отчёт 2026-12-26)."""
 import re
 import tempfile

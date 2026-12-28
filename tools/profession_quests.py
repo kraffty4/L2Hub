@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Данные профы квестом для охотников High Five (docs/PHANTOMS.md, раздел 4.152): 1-я и 2-я профа.
 
 Берёт базы знаний квестов (вне git, по умолчанию data/knowledge/h5_quests_prof_1.json и h5_quests_prof_2.json), сверяет каждый номер с Java квеста

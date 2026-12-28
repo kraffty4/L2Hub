@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Патч 0795: регион мира трогает мобов, не держа свой монитор. Под ним вожак со свитой и гаснущий регион ловили друг друга насмерть (docs/PHANTOMS.md, «Дедлок регионов»).
 
 Исходники Mobius не в репозитории, поэтому здесь сверяется сам патч: что под монитором, а что после. Прогон настоящего кода в восемь потоков — 2026-12-27:

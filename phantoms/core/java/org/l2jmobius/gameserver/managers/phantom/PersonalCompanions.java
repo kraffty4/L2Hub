@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 import org.l2jmobius.gameserver.managers.world.X10World;
 import java.util.*;import java.util.concurrent.ConcurrentHashMap;
@@ -86,14 +88,14 @@ public final class PersonalCompanions {
  static void refill(Player p,PhantomTemplate t){
   var gear=t.getGear(p.getLevel());int shot=gear==null?0:gear.shots;
   for(var e:stockFor(p.getAllSkills(),p.getAutoUseSettings().getAutoSkills(),PhantomSummoner.summonSkill(p),shot,PhantomsConfig.PHANTOM_SHOT_COUNT).entrySet()){
-   long have=p.getInventory().getInventoryItemCount(e.getKey(),-1),missing=e.getValue()-have;
+   long have=PhantomHunterOutfit.count(p,e.getKey()),missing=e.getValue()-have;
    if(missing>0)PhantomCompat.addItem(p,ItemProcessType.REWARD,e.getKey(),missing,null);
   }
   // Лучнику — стрелы под его лук: без них он стоял бы с пустыми руками.
   int ammo=PhantomHunterOutfit.ammoId(p);long arrows=ammo>0?PhantomsConfig.PHANTOM_SHOT_COUNT-PhantomHunterOutfit.count(p,ammo):0;
   if(arrows>0)PhantomCompat.addItem(p,ItemProcessType.REWARD,ammo,arrows,null);
   p.getAutoUseSettings().getAutoSupplyItems().remove(QUICK_HP);p.getAutoUseSettings().setAutoPotionItem(HP);
-  if(shot>0){p.addAutoSoulShot(shot);PhantomCompat.rechargeShots(p);}
+  if(shot>0){p.addAutoSoulShot(PhantomShotStock.prefer(p,shot));PhantomCompat.rechargeShots(p);}
  }
  private static StockState refillEssence(Player p,PhantomTemplate t,long now,boolean configure){
   final StockState previous = ESSENCE_STOCK_STATE.get(p.getObjectId());

@@ -1,4 +1,6 @@
-﻿# Поднимает MariaDB в фоне и ждёт порт 3306. Журнал ошибок — data\mariadb\*.err.
+﻿# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Поднимает MariaDB в фоне и ждёт порт 3306. Журнал ошибок — data\mariadb\*.err.
 
 . "$PSScriptRoot\_common.ps1"
 $ErrorActionPreference = 'Stop'

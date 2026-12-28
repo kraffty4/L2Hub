@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -379,6 +381,11 @@ public final class PhantomBoard
 		{
 			return base;
 		}
+		// Разрешаем только страницы из каталога. Переход по go, как и раньше, не сохраняется.
+		if (PhantomTeleportLands.bookmark(asked, false) != null)
+		{
+			return asked;
+		}
 		for (String word : asked.substring(base.length()).strip().split(" "))
 		{
 			if (!word.isEmpty() && !WORDS.containsKey(word) && !word.matches("\\d{1,9}"))
@@ -393,6 +400,11 @@ public final class PhantomBoard
 	static String name(String page)
 	{
 		final boolean en = PhantomSpeech.en();
+		final String destination = PhantomTeleportLands.bookmark(page, en);
+		if (destination != null)
+		{
+			return destination;
+		}
 		final Item item = active(page);
 		final String first = page.split(" ")[0];
 		final boolean menu = page.startsWith(item.bypass());

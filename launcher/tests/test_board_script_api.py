@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Скрипты датапака зовут классы доски из модуля, а собирает их сервер при старте, все разом: пропал метод — не загрузится ни один скрипт.
 Поэтому всё, что зовут патчи High Five, должно быть в классах доски и открыто наружу."""
 import re

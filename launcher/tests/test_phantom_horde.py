@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Состав орды. Смерти не дублируются, история не воскресает, бессрочность и срок независимы."""
 import unittest
 from tests.test_hunter_fishing import body, source, run_java, ROOT

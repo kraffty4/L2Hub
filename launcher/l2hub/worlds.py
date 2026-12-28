@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """«Мои миры»: несколько независимых миров одной хроники Mobius, их сохранения, перенос и копия для друга.
 
 Мир — обычный профиль profiles/<хроника>_wN.json с "chronicle" и "world": true. Прежний профиль хроники остаётся как был:

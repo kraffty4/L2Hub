@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -22,6 +24,10 @@ final class PhantomFishingShore
 	/** Дальше этого пешком к воде не ходят. */
 	private static final int LONGEST = 4500;
 	private static final int DROP = 500;
+	/** Бюджет поиска обратного пути и допустимая разница высот у прилавка. */
+	private static final int HOME_NODES = 12000;
+	private static final int HOME_STEP = 96;
+	private static final int HOME_FLOOR = 100;
 	static final int TURNS = 16;
 	/** Куда может лечь поплавок. */
 	private static final int[] CASTS =
@@ -161,7 +167,12 @@ final class PhantomFishingShore
 			final int length = way == null ? Integer.MAX_VALUE : length(x, y, way);
 			if (length <= LONGEST)
 			{
-				shores.add(new Shore(at, turn, way, length));
+				// Поиск мог закончиться в 32 от края, за оградой. С последней доступной клетки поплавок до воды уже не достанет.
+				final Location from = way.size() > 1 ? way.get(way.size() - 2) : new Location(x, y, z);
+				if (geo.canMoveToTarget(from.getX(), from.getY(), from.getZ(), at.getX(), at.getY(), at.getZ(), 0))
+				{
+					shores.add(new Shore(at, turn, way, length));
+				}
 			}
 		}
 		shores.sort((a, b) -> Integer.compare(a.length(), b.length()));
@@ -178,6 +189,28 @@ final class PhantomFishingShore
 			y = point.getY();
 		}
 		return (int) length;
+	}
+
+	/** Дорога посчитана от NPC. С того места, где стоит покупатель, до первого поворота может не быть прохода. */
+	static List<Location> outward(int x, int y, int z, Shore shore, boolean atShop)
+	{
+		if (atShop && !shore.way().isEmpty())
+		{
+			final Location first = shore.way().getFirst();
+			if (GeoEngine.getInstance().canMoveToTarget(x, y, z, first.getX(), first.getY(), first.getZ(), 0))
+			{
+				return shore.way();
+			}
+		}
+		return way(x, y, z, shore.at());
+	}
+
+	/** Обратно можно встать рядом с торговцем, на его этаже. Точная клетка у прилавка бывает закрыта. */
+	static List<Location> home(int x, int y, int z, Location keeper, int reach)
+	{
+		final List<Location> road = PhantomPath.near(x, y, z, keeper.getX(), keeper.getY(), keeper.getZ(), reach, 0, HOME_NODES, HOME_STEP, HOME_FLOOR).points();
+		// Обычный поиск умеет ещё и подхватить дорогу, которой здесь ходил игрок.
+		return road != null ? road : way(x, y, z, keeper);
 	}
 
 	/** @return та же дорога от берега к торговцу */

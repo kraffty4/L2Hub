@@ -1,0 +1,16 @@
+Дженна благодарит за два старых меча. С одним мечом награды нет даже при рассинхронизации шага и сумки.
+
+diff --git a/dist/game/data/scripts/quests/Q00168_DeliverSupplies/Q00168_DeliverSupplies.java b/dist/game/data/scripts/quests/Q00168_DeliverSupplies/Q00168_DeliverSupplies.java
+--- a/dist/game/data/scripts/quests/Q00168_DeliverSupplies/Q00168_DeliverSupplies.java
++++ b/dist/game/data/scripts/quests/Q00168_DeliverSupplies/Q00168_DeliverSupplies.java
+@@ -128,6 +128,10 @@
+ 								{
+ 									giveAdena(player, 820, true);
+ 									qs.exitQuest(false, true);
++									htmltext = "30349-06.html";
++								}
++								else
++								{
+ 									htmltext = "30349-07.html";
+ 								}
+ 								break;

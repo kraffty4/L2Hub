@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.io.File;
@@ -149,7 +151,7 @@ final class PhantomClassCombos
 	/** Очередь автобоя без массового удара, который ставится на пачку мобов. */
 	private static List<Integer> queueNow(Player player)
 	{
-		final List<Integer> queue = new ArrayList<>(player.getAutoUseSettings().getAutoSkills());
+		final List<Integer> queue = new ArrayList<>(PhantomClassCards.full(player));
 		queue.remove(PhantomAreaSkills.queued(player));
 		return queue;
 	}
@@ -171,9 +173,8 @@ final class PhantomClassCombos
 		{
 			for (Skill skill : attacks)
 			{
-				// Под это оружие удар не встанет (щит, кастет): в слоте он только мешал бы. У ударов на зарядах в том же условии и заряды (<and><using/><player Charges/></and>):
-				// проверка зависела бы от зарядов в момент настройки, поэтому их не проверяем — оружие у них и так главное оружие класса.
-				if ((skill.getId() == id) && !first.contains(skill) && ((skill.getChargeConsumeCount() > 0) || (PhantomHunterOutfit.markFor(skill.getId()) != 0) || skill.checkCondition(player, player, false)))
+				// Под это оружие удар не встанет (щит, кастет): в слоте он только мешал бы.
+				if ((skill.getId() == id) && !first.contains(skill) && ((PhantomHunterOutfit.markFor(skill.getId()) != 0) || PhantomHunterOutfit.armed(player, skill)))
 				{
 					first.add(skill);
 				}
@@ -242,8 +243,9 @@ final class PhantomClassCombos
 				for (Player player : online.get())
 				{
 					final List<Integer> combo = combo(player);
-					if (combo == null)
+					if ((combo == null) || (PhantomClassCards.card(player) != null))
 					{
+						// До первой профессии очередью правит карточка класса (раздел 4.251), и меняется она посреди боя.
 						continue;
 					}
 					checked++;

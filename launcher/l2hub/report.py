@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """«Собрать отчёт» (docs/RELEASE.md): zip для разбора проблемы — версия, система, рантаймы, «Проверить всё» и хвосты
 логов каждой установленной хроники и упавших установок. Без секретов: файлы с ними не берём (data/client.cnf, data/brain/*.key, конфиги
 Database.ini), журналы разговоров ботов — тоже (это переписка игрока), а в собранном вычищаем строки с паролями,

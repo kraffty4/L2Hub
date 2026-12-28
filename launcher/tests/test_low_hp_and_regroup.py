@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Боевое усиление на низком HP и сбор группы (вклад соавтора, docs/PHANTOMS.md).
 
 Настоящие PhantomLowHpCombat, CompanionRegroup и PhantomOrders на заглушках Mobius. Главное: лекарь ради «Бешенства» не ждёт, а обычные

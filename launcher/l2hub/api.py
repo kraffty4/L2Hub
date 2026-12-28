@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Мост интерфейса и Python: всё, что вызывает окно через window.pywebview.api.
 
 Долгие действия (запуск, остановка) идут фоновой задачей; интерфейс раз в секунду спрашивает
@@ -343,7 +345,31 @@ class Api:
         job = self._job
         return None if job is None or job.done or job.action in self._CLOSE_SAFE else (job.step or "Работаю…")
 
+    # Эти шаги идут один за другим: гейм, логин, база. Закрыть программу посреди них — бросить половину мира висеть
+    # (2026-12-27: «стоп», следом «выйти» — гейм погас, логин и база остались). Окно прячется, выходим после последнего шага.
+    _FINISH_FIRST = frozenset({"start", "restart", "stop", "stopdb"})
+    _leaving = None  # задача, после которой программа закроется сама
+
+    def finishing(self) -> bool:
+        """Мир как раз запускается или останавливается: спрашивать «куда деть» незачем, выход подождёт сам."""
+        job = self._job
+        return job is not None and not job.done and job.action in self._FINISH_FIRST
+
     def close(self):
+        if self.finishing():
+            self._leaving = self._job
+            self._window.hide()
+            threading.Thread(target=self._leave_after, args=(self._job,), daemon=True).start()
+            return
+        self._leave()
+
+    def _leave_after(self, job, pause: float = 0.3) -> None:
+        while not job.done:
+            time.sleep(pause)
+        if self._leaving is job:  # программу за это время открыли снова — остаётся
+            self._leave()
+
+    def _leave(self) -> None:
         self._closing = True
         self._save_window()
         if self._tray:
@@ -1292,7 +1318,7 @@ class Api:
                         spot=h.get("spot", ""), town=h.get("town", ""), party=h.get("party", ""), partyMembers=h.get("partyMembers") or [], store=h.get("store"),
                         strategy=h.get("strategy"), nextThink=h.get("nextThink"), mood=h.get("mood", ""), relations=h.get("relations") or [],
                         rival=h.get("rival"), quarrels=h.get("quarrels"),
-                        earnedPerHour=h.get("earnedPerHour"), quest=h.get("quest"), professionDue=h.get("professionDue"),
+                        earnedPerHour=h.get("earnedPerHour"), quest=h.get("quest"), realQuest=h.get("realQuest", ""), professionDue=h.get("professionDue"),
                         activity=h.get("activity"),  # PvP-ивент, рейд, сезонное событие — docs/PHANTOMS.md, после 4.34
                         goal=h.get("goal", ""),  # цель от мозга-стратега, docs/MIND.md, «Шаг 3 — как сделано»
                         # клан и одиночка — docs/PHANTOMS.md, 4.50

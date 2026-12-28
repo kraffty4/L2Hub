@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Патч «Олимпиада малого мира» для хроники Mobius: patches/<id>/0025-olympiad-small-world.patch.
 
 Олимпиада у Mobius рассчитана на сервер с сотнями игроков: матчи начинаются при 5 (по классу) и 9 (без класса)

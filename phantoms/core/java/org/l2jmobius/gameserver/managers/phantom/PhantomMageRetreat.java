@@ -1,8 +1,11 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -44,7 +47,7 @@ final class PhantomMageRetreat
 	private static final double LOW_HP = 0.6;
 	/** Дольше вплотную не докастовать: собьют. Sleep (10 секунд) сюда проходит лишь у очень быстрых, поэтому лишнего чаще замедляет. */
 	private static final int CONTROL_CAST = 3000;
-	/** Кто-то в пати ниже — лекарь лечит, а не вяжет и каста не бросает; товарищ при смерти — и не бежит. */
+	/** Ниже этого порога призыватель даже со слугой отходит, а лекарь при таком HP товарища бережёт каст лечения. */
 	private static final double HURT = 0.75;
 	private static final double DYING = 0.5;
 	private static final int HEAL_RANGE = 1000;
@@ -70,6 +73,8 @@ final class PhantomMageRetreat
 	private static final Set<String> HOLDS = Set.of("ROOT_MAGICALLY", "ROOT_PHYSICALLY", "SPEED_DOWN", "STUN", "PARALYZE");
 
 	private static final Map<Integer, State> STATES = new ConcurrentHashMap<>();
+	/** Когда последний раз связывал издалека: и до боя вплотную, когда {@link State} ещё нет. */
+	private static final Map<Integer, Long> LAST_HOLD = new ConcurrentHashMap<>();
 
 	private static final class State
 	{
@@ -86,6 +91,8 @@ final class PhantomMageRetreat
 		/** Порог хилки до боя; 0 — не повышен. */
 		private int potion;
 		private final Map<Integer, Integer> tries = new HashMap<>();
+		/** От кого отходил: перебил их — счёт отходов новый. */
+		private final Set<Integer> foes = new HashSet<>();
 
 		State(Player player)
 		{
@@ -109,10 +116,10 @@ final class PhantomMageRetreat
 	{
 	}
 
-	/** @return этой пешкой правит новый отход: ключ включён, а она бьёт издалека или лечит */
+	/** @return этой пешкой правит новый отход: ключ включён, а она бьёт издалека или лечит; либо дистанцию держит карточка её класса ({@link PhantomClassCards}) */
 	static boolean applies(Player player)
 	{
-		return PhantomHuntersConfig.HUNTER_MAGE_RETREAT && (PhantomTactics.isBow(player) || PhantomHunterOutfit.caster(player));
+		return (PhantomHuntersConfig.HUNTER_MAGE_RETREAT && !PhantomClassCards.closes(player) && (PhantomTactics.isBow(player) || PhantomHunterOutfit.caster(player))) || (PhantomClassCards.keepAway(player) > 0);
 	}
 
 	/**
@@ -121,8 +128,14 @@ final class PhantomMageRetreat
 	 */
 	static boolean act(Player player, long now)
 	{
-		final List<Monster> near = attackers(player);
-		if (near.isEmpty() && !STATES.containsKey(player.getObjectId()))
+		final int keep = PhantomClassCards.keepAway(player);
+		if (!PhantomTactics.kiting(player, now) && hold(player, now))
+		{
+			return true;
+		}
+		final List<Monster> coming = attackers(player, Math.max(MELEE, keep));
+		final List<Monster> near = keep <= MELEE ? coming : coming.stream().filter(mob -> player.calculateDistance2D(mob) <= MELEE).toList();
+		if (coming.isEmpty() && !STATES.containsKey(player.getObjectId()))
 		{
 			return false;
 		}
@@ -133,11 +146,19 @@ final class PhantomMageRetreat
 			{
 				return old;
 			}
-			return near.isEmpty() ? null : new State(player);
+			return coming.isEmpty() ? null : new State(player);
 		});
 		if (state == null)
 		{
 			return false;
+		}
+		if (state.steps > 0)
+		{
+			state.foes.removeIf(id -> !(World.findObject(id) instanceof Monster mob) || mob.isAlikeDead() || !fights(mob) || (PhantomHunterOutfit.victimOf(mob) != player));
+			if (state.foes.isEmpty())
+			{
+				state.steps = 0;
+			}
 		}
 		if (state.holdUntil > 0)
 		{
@@ -160,6 +181,12 @@ final class PhantomMageRetreat
 		{
 			state.hitSince = 0;
 			calm(player, state);
+			// Карточка мага: моб ещё бежит к нему — отойти заранее, пока каст не сбили.
+			if (!coming.isEmpty())
+			{
+				state.quietSince = 0;
+				return !player.isCastingNow() && mayRun(player, state, coming, 1, now) && (state.steps < LIMIT) && PhantomClassCards.stepsBack(player, coming, state.steps) && run(player, state, coming, now);
+			}
 			if (state.quietSince == 0)
 			{
 				state.quietSince = now;
@@ -171,6 +198,7 @@ final class PhantomMageRetreat
 			return false;
 		}
 		state.quietSince = 0;
+		final boolean beaten = PhantomClassCards.beaten(player);
 		// Спящий и оглушённый рядом, но не бьёт.
 		final int hitting = (int) near.stream().filter(mob -> !PhantomCompat.helpless(mob)).count();
 		if (hitting == 0)
@@ -187,6 +215,10 @@ final class PhantomMageRetreat
 			if (state.potion == 0)
 			{
 				state.potion = PhantomHunterOutfit.potionInDanger(player);
+			}
+			if (beaten)
+			{
+				player.getAutoPlaySettings().setAutoPotionPercent(PhantomClassCards.potionBeaten(player, player.getAutoPlaySettings().getAutoPotionPercent()));
 			}
 		}
 
@@ -220,12 +252,12 @@ final class PhantomMageRetreat
 				if (!hitters.get(i).held() && (state.tries.getOrDefault(near.get(i).getObjectId(), 0) < TRIES))
 				{
 					victim = near.get(i);
-					control = control(player, victim, (near.size() > 1) && (victim != player.getTarget()));
+					control = control(player, victim, (near.size() > 1) && (victim != player.getTarget()), CONTROL_CAST);
 				}
 			}
 		}
-		final boolean allowed = (friend >= DYING) && PhantomStyle.retreats(player, true) && ((now - state.lastRun) >= RUN_GAP);
-		switch (decide(hitters, player.getRunSpeed(), control != null, allowed ? state.steps : LIMIT))
+		final boolean canRun = mayRun(player, state, coming, friend, now);
+		switch (decide(hitters, player.getRunSpeed(), control != null, canRun ? state.steps : LIMIT, beaten ? PhantomClassCards.hitEdge(player) : Math.max(SPEED_EDGE, PhantomClassCards.edge(player))))
 		{
 			case CONTROL:
 			{
@@ -248,38 +280,127 @@ final class PhantomMageRetreat
 			}
 			case RUN:
 			{
-				final Location away = place(player, near);
-				if (away == null)
-				{
-					return false;
-				}
-				state.steps++;
-				state.lastRun = now;
-				state.holdUntil = now + HOLD;
-				state.hitSince = 0;
-				state.target = new WeakReference<>(player.getTarget());
-				if (player.isCastingNow())
-				{
-					player.abortCast();
-				}
-				// Автобой кастом по цели разворачивал отход; охота включит его снова, когда пешка дойдёт.
-				if (player.isAutoPlaying())
-				{
-					AutoPlayTaskManager.getInstance().stopAutoPlay(player);
-				}
-				PhantomTactics.backOff(player, away, now);
-				PhantomTactics.note(player, "steps back from " + near.size() + " attacker(s), " + state.steps + " of " + LIMIT, now);
-				return true;
+				return run(player, state, near, now);
 			}
 			default:
 			{
-				return false;
+				// Моб не медленнее, но ускорение ещё в запасе: отойдёт со следующего тика.
+				return !player.isCastingNow() && !heals && (state.steps < LIMIT) && canRun && PhantomClassCards.sprint(player);
 			}
 		}
 	}
 
-	/** Что делать. Связать моба дешевле, чем бегать; бежать есть смысл, только если никто из бьющих не догонит. */
+	/**
+	 * Карточка мага: на него бежит лишний моб — усыпить или связать, пока он далеко, и бить своего дальше. Только если каст успеет раньше, чем моб добежит: сон на High Five
+	 * кастуется десять секунд, и на него времени почти никогда нет.
+	 * @return кастует
+	 */
+	private static boolean hold(Player player, long now)
+	{
+		final int range = PhantomClassCards.hold(player);
+		if ((range == 0) || !(player.getTarget() instanceof Monster current) || current.isAlikeDead())
+		{
+			return false;
+		}
+		final Long last = LAST_HOLD.get(player.getObjectId());
+		if ((last != null) && ((now - last) < CONTROL_GAP))
+		{
+			return false;
+		}
+		for (Monster mob : attackers(player, range))
+		{
+			final double distance = player.calculateDistance2D(mob);
+			if ((mob == current) || (distance <= MELEE) || mob.isMovementDisabled() || PhantomCompat.helpless(mob))
+			{
+				continue;
+			}
+			final Skill skill = control(player, mob, true, (int) (((distance - MELEE) * 1000) / Math.max(1, mob.getRunSpeed())));
+			if (skill == null)
+			{
+				continue;
+			}
+			LAST_HOLD.put(player.getObjectId(), now);
+			if (player.isCastingNow())
+			{
+				player.abortCast();
+			}
+			player.setTarget(mob);
+			final boolean cast = PhantomCompat.useMagic(player, skill, false, false);
+			player.setTarget(current);
+			if (cast)
+			{
+				PhantomTactics.note(player, "holds " + mob.getName() + " with " + skill.getName(), now);
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Уходит от всех, кто за ним гонится, без счёта отходов ({@link PhantomClassCards#escapes}).
+	 * @return побежал; {@code false} — некуда или не от кого
+	 */
+	static boolean flee(Player player, long now)
+	{
+		final List<Monster> from = attackers(player, SIGHT);
+		final Location away = from.isEmpty() ? null : place(player, from);
+		if (away == null)
+		{
+			return false;
+		}
+		PhantomTactics.backOff(player, away, now);
+		return true;
+	}
+
+	private static boolean mayRun(Player player, State state, List<Monster> coming, double friend, long now)
+	{
+		if ((friend < DYING) || !PhantomStyle.retreats(player, true) || ((now - state.lastRun) < RUN_GAP))
+		{
+			return false;
+		}
+		// Не уводить моба из-под удара слуги. При подсчёте нападающих учитываем и тех, кто ещё подбегает.
+		return (coming.size() != 1) || (share(player) < HURT) || !PhantomSummoner.covers(player, coming.get(0), MELEE);
+	}
+
+	/** @return побежал; {@code false} — некуда */
+	private static boolean run(Player player, State state, List<Monster> from, long now)
+	{
+		final Location away = place(player, from);
+		if (away == null)
+		{
+			return false;
+		}
+		state.steps++;
+		from.forEach(mob -> state.foes.add(mob.getObjectId()));
+		state.lastRun = now;
+		state.holdUntil = now + HOLD;
+		state.hitSince = 0;
+		state.target = new WeakReference<>(player.getTarget());
+		PhantomClassCards.stepped(player);
+		if (player.isCastingNow())
+		{
+			player.abortCast();
+		}
+		// Автобой кастом по цели разворачивал отход; охота включит его снова, когда пешка дойдёт.
+		if (player.isAutoPlaying())
+		{
+			AutoPlayTaskManager.getInstance().stopAutoPlay(player);
+		}
+		PhantomTactics.backOff(player, away, now);
+		PhantomTactics.note(player, "steps back from " + from.size() + " attacker(s), " + state.steps + " of " + LIMIT, now);
+		return true;
+	}
+
 	static Act decide(List<Hitter> hitters, double speed, boolean control, int steps)
+	{
+		return decide(hitters, speed, control, steps, SPEED_EDGE);
+	}
+
+	/**
+	 * Что делать. Связать моба дешевле, чем бегать; бежать есть смысл, только если никто из бьющих не догонит.
+	 * @param edge насколько быстрее моба надо быть
+	 */
+	static Act decide(List<Hitter> hitters, double speed, boolean control, int steps, int edge)
 	{
 		if (hitters.isEmpty())
 		{
@@ -289,13 +410,24 @@ final class PhantomMageRetreat
 		{
 			return Act.CONTROL;
 		}
-		return (steps < LIMIT) && hitters.stream().allMatch(mob -> mob.held() || ((mob.speed() + SPEED_EDGE) <= speed)) ? Act.RUN : Act.NONE;
+		return (steps < LIMIT) && hitters.stream().allMatch(mob -> mob.held() || ((mob.speed() + edge) <= speed)) ? Act.RUN : Act.NONE;
 	}
 
 	/** Начатый каст бросает, когда ждать конца хуже: бьют двое, мало HP или бьют давно. */
 	static boolean dropsCast(int attackers, double hp, long hitFor)
 	{
 		return (attackers > 1) || (hp < LOW_HP) || (hitFor >= PATIENCE);
+	}
+
+	/** Героя забирает хозяин: порог хилки — прежний, счёт отходов — новый. */
+	static void forget(Player player)
+	{
+		final State state = STATES.remove(player.getObjectId());
+		if ((state != null) && (state.owner.get() == player))
+		{
+			calm(player, state);
+		}
+		LAST_HOLD.remove(player.getObjectId());
 	}
 
 	/** Порог хилки — прежний. */
@@ -337,15 +469,15 @@ final class PhantomMageRetreat
 	}
 
 	/** Успеет ли связать, пока каст не сбили: по скорости каста, без скидки за заряд. */
-	static boolean quick(Player player, Skill skill)
+	static boolean quick(Player player, Skill skill, int time)
 	{
-		return ((skill.getHitTime() * 333.0) / Math.max(1, skill.isMagic() ? player.getMAtkSpd() : player.getPAtkSpd())) <= CONTROL_CAST;
+		return ((skill.getHitTime() * 333.0) / Math.max(1, skill.isMagic() ? player.getMAtkSpd() : player.getPAtkSpd())) <= time;
 	}
 
-	private static List<Monster> attackers(Player player)
+	private static List<Monster> attackers(Player player, int range)
 	{
 		final List<Monster> near = new ArrayList<>();
-		for (Monster mob : World.getVisibleObjectsInRange(player, Monster.class, MELEE))
+		for (Monster mob : World.getVisibleObjectsInRange(player, Monster.class, range))
 		{
 			if (!mob.isAlikeDead() && fights(mob) && (PhantomHunterOutfit.victimOf(mob) == player))
 			{
@@ -360,8 +492,11 @@ final class PhantomMageRetreat
 		return mob.isInCombat() || (mob.getAI().getIntention() == Intention.ATTACK);
 	}
 
-	/** @param spare лишний моб, не тот, кого бьёт сам: его можно и усыпить */
-	private static Skill control(Player player, Monster mob, boolean spare)
+	/**
+	 * @param spare лишний моб, не тот, кого бьёт сам: его можно и усыпить
+	 * @param time дольше этого, мс, не докастовать
+	 */
+	private static Skill control(Player player, Monster mob, boolean spare, int time)
 	{
 		if (mob.isRaid())
 		{
@@ -376,7 +511,7 @@ final class PhantomMageRetreat
 			}
 			final String type = skill.getAbnormalType().name();
 			final boolean sleep = SLEEP.equals(type);
-			if ((!sleep && !HOLDS.contains(type)) || (sleep && !spare) || mob.isAffectedBySkill(skill.getId()) || !quick(player, skill) || (PhantomTactics.usable(player, skill.getId()) == null) || !skill.checkCondition(player, mob, false))
+			if ((!sleep && !HOLDS.contains(type)) || (sleep && !spare) || mob.isAffectedBySkill(skill.getId()) || !quick(player, skill, time) || (PhantomTactics.usable(player, skill.getId()) == null) || !PhantomClassCards.mayHold(player, mob, skill) || !PhantomClassCards.may(player, skill, mob) || !skill.checkCondition(player, mob, false))
 			{
 				continue;
 			}
@@ -425,7 +560,7 @@ final class PhantomMageRetreat
 			final int x = px + (int) (Math.cos(direction + TURNS[i]) * step);
 			final int y = py + (int) (Math.sin(direction + TURNS[i]) * step);
 			final int z = geo.getHeight(x, y, pz);
-			if ((Math.abs(z - pz) <= 150) && PhantomTactics.onLeash(player, x, y, z) && !wakes(player, around, x, y) && !wakes(player, around, (px + x) / 2, (py + y) / 2) && (ZoneManager.getInstance().getZone(x, y, z + 16, WaterZone.class) == null)
+			if ((Math.abs(z - pz) <= 150) && PhantomTactics.onLeash(player, x, y, z) && !wakes(player, near, around, x, y) && !wakes(player, near, around, (px + x) / 2, (py + y) / 2) && (ZoneManager.getInstance().getZone(x, y, z + 16, WaterZone.class) == null)
 				&& PhantomCompat.canMoveToTarget(geo, px, py, pz, x, y, z, player.getInstanceId()))
 			{
 				return new Location(x, y, z);
@@ -459,16 +594,32 @@ final class PhantomMageRetreat
 		return (whose != null) && player.getParty().getMembers().contains(whose);
 	}
 
-	/** В этой точке пешку заметит чужой агрессивный моб. */
-	private static boolean wakes(Player player, List<Monster> around, int x, int y)
+	/**
+	 * В этой точке пешку заметит чужой агрессивный моб, либо погоня позовёт сородича: битый моб зовёт их оттуда, где стоит сам, на каждый удар, а прибежит он сюда же.
+	 * @param near от кого отходит
+	 */
+	private static boolean wakes(Player player, List<Monster> near, List<Monster> around, int x, int y)
 	{
 		for (Monster mob : around)
 		{
-			if (!mob.isAlikeDead() && mob.isAggressive() && (PhantomHunterOutfit.victimOf(mob) != player) && !busy(player, mob) && (Math.hypot(mob.getX() - x, mob.getY() - y) < (mob.getAggroRange() + AGGRO_MARGIN)))
+			if (mob.isAlikeDead() || (PhantomHunterOutfit.victimOf(mob) == player) || busy(player, mob))
+			{
+				continue;
+			}
+			final double distance = Math.hypot(mob.getX() - x, mob.getY() - y);
+			if ((mob.isAggressive() && (distance < (mob.getAggroRange() + AGGRO_MARGIN))) || near.stream().anyMatch(foe -> kin(foe, mob) && (distance < (foe.getTemplate().getClanHelpRange() + AGGRO_MARGIN))))
 			{
 				return true;
 			}
 		}
 		return false;
 	}
+
+	/** Прибежит на его зов. */
+	private static boolean kin(Monster foe, Monster mob)
+	{
+		final Set<Integer> clans = foe.getTemplate().getClans();
+		return (clans != null) && !clans.isEmpty() && (foe.getTemplate().getClanHelpRange() > 0) && foe.getTemplate().isClan(mob.getTemplate().getClans());
+	}
+
 }

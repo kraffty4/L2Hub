@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Связки классов для охотников (docs/PHANTOMS.md, раздел 4.153): из базы знаний data/knowledge/h5_class_playbooks_*.json (вне git)
 в данные модуля phantoms/ct26_highfive/dist/game/data/L2HubClassCombos.xml. В файл идут только id классов и скиллов и их порядок,
 текста гайдов там нет. Берутся скиллы вида «атака» в порядке связки; пункты с "source": "вывод" — догадка модели, не знание, они
@@ -19,8 +21,9 @@ ATTACK = "атака"
 #   98  — Mana Burn снимает у моба ману, а не HP: у Hierophant своих ударов нет, он бьёт оружием;
 #   100, 107 — вторым номером свой удар с дебаффом: Sword Symphony, Demonic Blade Dance (под дуалы);
 #   115, 116 — Hammer Crush под дубину, у Dominator ещё Onslaught of Pa'agrio: с другим оружием автобой их пропустит;
+#   117 — Sweeper и Spoil Crush не удары: спойл и свип ведёт PhantomSpoil, а кинжальных ударов гном не знает (раздел 4.251);
 #   132, 133 — заклинания без BSS с рапирой слабые, Soul Vortex Extinction без Soul Vortex не бьёт: удары рапирой, Checkmate — по Death Mark.
-CHECKED = {98: [], 100: [986, 98], 107: [986, 408], 115: [949, 927, 260], 116: [927, 260], 132: [506, 504, 505], 133: [506, 504, 505]}
+CHECKED = {98: [], 100: [986, 98], 107: [986, 408], 115: [949, 927, 260], 116: [927, 260], 117: [947, 997, 190], 132: [506, 504, 505], 133: [506, 504, 505]}
 GUESS = "вывод"
 
 

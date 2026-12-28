@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Настоящие страницы доски Alt+B (рамка, главная, закладки, «Мой день», живая строка) на заглушках мира: для test_board_home."""
 import re
 
@@ -25,6 +27,7 @@ def page(name):
 def run_pages(test, check, broken=()):
     """check — тело main. broken — намеренные поломки: (класс без Phantom, было, стало); без них проверка обязана пройти."""
     code = {name: page(name) for name in PAGES}
+    code["TeleportLands"] = re.sub(r"(?m)^(package|import) .*\n", "", source("TeleportLands"))
     for name, old, new in broken:
         test.assertEqual(code[name].count(old), 1, f"{name}: {old}")
         code[name] = code[name].replace(old, new)

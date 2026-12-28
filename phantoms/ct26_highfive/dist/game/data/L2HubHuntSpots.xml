@@ -132,7 +132,7 @@
 	<spot level="10" min="9" max="12" region="TalkingIsland" name="Talking Island Monsters · Obelisk of Victory" x="-105844" y="238206" z="-3680" radius="1500" mobs="9" guide="mage fighter tank archer dagger summoner healer" />
 	<spot level="10" min="8" max="11" region="TalkingIsland" name="Talking Island Monsters · юг" x="-100366" y="252981" z="-3480" radius="1500" mobs="11" guide="mage fighter tank archer dagger summoner healer" />
 	<spot level="11" min="8" max="12" region="DarkElfTerritory" name="Dark Elf Starting · Dark Forest" x="-17544" y="10660" z="-3400" radius="1500" mobs="23" />
-	<spot level="11" min="10" max="13" region="DarkElfTerritory" name="Vaiss Orc Warrior Leader" x="-48920" y="55405" z="-4888" radius="936" mobs="10" />
+	<spot level="11" min="10" max="13" region="DarkElfTerritory" name="Vaiss Orc Warrior Leader · School of Dark Arts" x="-48920" y="55405" z="-4888" radius="936" mobs="10" />
 	<spot level="11" min="10" max="13" region="ElvenTerritory" name="Baraq Orc" x="24605" y="76289" z="-4096" radius="1269" mobs="10" />
 	<spot level="11" min="9" max="12" region="ElvenTerritory" name="Elven Starting · северо-запад" x="20272" y="40344" z="-3640" radius="1500" mobs="12" guide="mage fighter tank archer dagger summoner healer" />
 	<spot level="11" min="11" max="12" region="ElvenTerritory" name="Elven Starting · юго-запад" x="26697" y="63398" z="-3552" radius="1500" mobs="11" guide="mage fighter tank archer dagger summoner healer" />
@@ -165,7 +165,7 @@
 	<spot level="12" min="11" max="12" region="OrcTerritory" name="Orc Starting · юг" x="-5818" y="-94262" z="-2440" radius="1500" mobs="24" />
 	<spot level="12" min="11" max="12" region="OrcTerritory" name="Orc Starting · юго-запад" x="-27248" y="-94305" z="-2808" radius="1500" mobs="9" />
 	<spot level="12" min="10" max="15" region="OrcTerritory" name="Slave Skeleton · Cave of Trials" x="13564" y="-110395" z="-3480" radius="1037" mobs="11" />
-	<spot level="12" min="10" max="13" region="OrcTerritory" name="Slave Skeleton · северо-восток" x="16817" y="-114839" z="-3112" radius="877" mobs="9" />
+	<spot level="12" min="10" max="13" region="OrcTerritory" name="Slave Skeleton · Cave of Trials · северо-восток" x="16817" y="-114839" z="-3112" radius="877" mobs="9" />
 	<spot level="12" min="10" max="13" region="TalkingIsland" name="Talking Island Monsters · Elven Ruins" x="-105530" y="232914" z="-3696" radius="1500" mobs="9" guide="mage fighter tank archer dagger summoner healer" />
 	<spot level="12" min="10" max="13" region="TalkingIsland" name="Talking Island Monsters · Obelisk of Victory" x="-101799" y="231053" z="-3584" radius="1500" mobs="8" guide="mage fighter tank archer dagger summoner healer" />
 	<spot level="12" min="12" max="13" region="TalkingIsland" name="Talking Island Monsters · север" x="-101804" y="223237" z="-3456" radius="1500" mobs="11" guide="mage fighter tank archer dagger summoner healer" />
@@ -191,9 +191,9 @@
 	<spot level="14" min="13" max="15" region="DarkElfTerritory" name="Doom Soldier · School of Dark Arts" x="-45702" y="52760" z="-4888" radius="987" mobs="9" />
 	<spot level="14" min="13" max="14" region="DarkElfTerritory" name="Marsh Zombie Lord · Swampland" x="-27575" y="42227" z="-3504" radius="1163" mobs="9" />
 	<spot level="14" min="13" max="14" region="DarkElfTerritory" name="Marsh Zombie Lord · Swampland" x="-19332" y="40415" z="-3640" radius="1007" mobs="8" />
-	<spot level="14" min="13" max="15" region="DarkElfTerritory" name="Marsh Zombie Lord · запад" x="-28030" y="44464" z="-3632" radius="1234" mobs="9" />
+	<spot level="14" min="13" max="15" region="DarkElfTerritory" name="Marsh Zombie Lord · Swampland · запад" x="-28030" y="44464" z="-3632" radius="1234" mobs="9" />
 	<spot level="14" min="14" max="15" region="DarkElfTerritory" name="Marsh Zombie Lord · юго-запад" x="-26187" y="50979" z="-3760" radius="1041" mobs="10" />
-	<spot level="14" min="13" max="15" region="DarkElfTerritory" name="Stone Soldier · север" x="-14229" y="40844" z="-3736" radius="1428" mobs="8" />
+	<spot level="14" min="13" max="15" region="DarkElfTerritory" name="Stone Soldier · Swampland · север" x="-14229" y="40844" z="-3736" radius="1428" mobs="8" />
 	<spot level="14" min="13" max="16" region="DarkElfTerritory" name="Stone Soldier · юг" x="-16034" y="46557" z="-3776" radius="1200" mobs="13" />
 	<spot level="14" min="14" max="14" region="DwarvenTerritory" name="Dwarven Starting · Western Mining Zone" x="137311" y="-198794" z="-3640" radius="1500" mobs="14" />
 	<spot level="14" min="14" max="15" region="DwarvenTerritory" name="Dwarven Starting · юг" x="138971" y="-194366" z="-3208" radius="1500" mobs="8" />
@@ -203,7 +203,6 @@
 	<spot level="14" min="14" max="15" region="DwarvenTerritory" name="Dwarven Starting · юго-запад" x="129036" y="-188769" z="-3216" radius="1500" mobs="9" />
 	<spot level="14" min="13" max="15" region="ElvenTerritory" name="Elven Starting · запад" x="9730" y="49233" z="-3640" radius="1500" mobs="12" />
 	<spot level="14" min="14" max="16" region="ElvenTerritory" name="Elven Starting · запад" x="6545" y="52429" z="-3512" radius="1500" mobs="10" />
-	<spot level="14" min="13" max="16" region="Giran" name="Silent Horror · Elven Ruins" x="42617" y="246942" z="-6456" radius="1215" mobs="10" guide="mage fighter tank archer dagger summoner party" />
 	<spot level="14" min="14" max="16" region="Gludio" name="Vuku Orc" x="-11868" y="98843" z="-3160" radius="1153" mobs="8" />
 	<spot level="14" min="13" max="15" region="Kamael" name="Isle Of Souls · Stronghold III" x="-82374" y="39977" z="-2544" radius="1206" mobs="19" guide="mage fighter tank archer dagger summoner healer" />
 	<spot level="14" min="13" max="15" region="Kamael" name="Isle Of Souls · Stronghold III" x="-89539" y="37540" z="-2264" radius="1500" mobs="10" guide="mage fighter tank archer dagger summoner healer" />
@@ -214,6 +213,7 @@
 	<spot level="14" min="14" max="15" region="OrcTerritory" name="Orc Starting · северо-восток" x="4537" y="-129387" z="-3312" radius="1500" mobs="12" />
 	<spot level="14" min="13" max="14" region="OrcTerritory" name="Orc Starting · юго-запад" x="-23443" y="-93268" z="-3576" radius="1500" mobs="15" />
 	<spot level="14" min="14" max="15" region="OrcTerritory" name="Orc Starting · юго-запад" x="-26267" y="-88856" z="-3232" radius="1500" mobs="14" />
+	<spot level="14" min="13" max="16" region="TalkingIsland" name="Silent Horror · Elven Ruins" x="42617" y="246942" z="-6456" radius="1215" mobs="10" interior="true" guide="mage fighter tank archer dagger summoner party" />
 	<spot level="14" min="14" max="15" region="TalkingIsland" name="Talking Island Monsters · северо-запад" x="-111946" y="217751" z="-3032" radius="1500" mobs="8" />
 	<spot level="15" min="14" max="16" region="DarkElfTerritory" name="Lesser Dark Horror" x="-12233" y="51460" z="-3760" radius="1266" mobs="8" />
 	<spot level="15" min="14" max="16" region="DarkElfTerritory" name="Marsh Zombie Lord · восток" x="-10142" y="49720" z="-3688" radius="1298" mobs="11" />
@@ -243,8 +243,6 @@
 	<spot level="16" min="15" max="17" region="DwarvenTerritory" name="Dwarven Starting · Western Mining Zone" x="140525" y="-210118" z="-3200" radius="1500" mobs="8" />
 	<spot level="16" min="15" max="17" region="DwarvenTerritory" name="Dwarven Starting · северо-восток" x="149781" y="-216906" z="-3480" radius="1500" mobs="10" />
 	<spot level="16" min="14" max="17" region="ElvenTerritory" name="Terror · северо-запад" x="15970" y="76697" z="-4384" radius="1500" mobs="11" />
-	<spot level="16" min="14" max="16" region="Giran" name="Silent Horror · Elven Ruins" x="43194" y="245103" z="-6456" radius="894" mobs="8" guide="mage fighter tank archer dagger summoner party" />
-	<spot level="16" min="13" max="19" region="Giran" name="Undine Noble · Elven Ruins" x="44689" y="245917" z="-6496" radius="977" mobs="13" guide="mage fighter tank archer dagger summoner party" />
 	<spot level="16" min="15" max="17" region="Gludio" name="Ruin Imp · запад" x="-17744" y="147532" z="-3608" radius="1137" mobs="9" />
 	<spot level="16" min="15" max="18" region="Gludio" name="Scavenger Bat" x="-20742" y="149460" z="-3080" radius="1309" mobs="10" />
 	<spot level="16" min="15" max="18" region="Gludio" name="Skeleton Infantryman · Windawood Manor" x="-24807" y="149530" z="-3072" radius="1191" mobs="10" />
@@ -258,21 +256,23 @@
 	<spot level="16" min="15" max="17" region="OrcTerritory" name="Orc Starting · северо-восток" x="-2276" y="-121532" z="-2704" radius="1500" mobs="14" />
 	<spot level="16" min="15" max="17" region="OrcTerritory" name="Orc Starting · северо-восток" x="13260" y="-125127" z="-1216" radius="1500" mobs="12" />
 	<spot level="16" min="15" max="17" region="OrcTerritory" name="Orc Starting · юго-запад" x="-21159" y="-89646" z="-2744" radius="1500" mobs="12" />
+	<spot level="16" min="14" max="16" region="TalkingIsland" name="Silent Horror · Elven Ruins" x="43194" y="245103" z="-6456" radius="894" mobs="8" interior="true" guide="mage fighter tank archer dagger summoner party" />
 	<spot level="16" min="14" max="17" region="TalkingIsland" name="Talking Island Monsters · Singing Waterfall" x="-115895" y="244947" z="-3248" radius="1500" mobs="11" />
 	<spot level="16" min="16" max="17" region="TalkingIsland" name="Talking Island Monsters · Singing Waterfall" x="-117815" y="240271" z="-3120" radius="1500" mobs="10" />
+	<spot level="16" min="13" max="19" region="TalkingIsland" name="Undine Noble · Elven Ruins" x="44689" y="245917" z="-6496" radius="977" mobs="13" interior="true" guide="mage fighter tank archer dagger summoner party" />
 	<spot level="17" min="16" max="20" region="DarkElfTerritory" name="Omen Beast · School of Dark Arts" x="-44587" y="44637" z="-5400" radius="1256" mobs="12" />
 	<spot level="17" min="14" max="17" region="DwarvenTerritory" name="Akaste Bone Warlord · Abandoned Coal Mines" x="143360" y="-169995" z="-1776" radius="1209" mobs="8" />
-	<spot level="17" min="17" max="19" region="DwarvenTerritory" name="Corpse Candle · северо-запад" x="147506" y="-173564" z="2248" radius="1174" mobs="13" />
+	<spot level="17" min="17" max="19" region="DwarvenTerritory" name="Corpse Candle · Abandoned Coal Mines · северо-запад" x="147506" y="-173564" z="2248" radius="1174" mobs="13" />
 	<spot level="17" min="17" max="19" region="DwarvenTerritory" name="Ore Bat · Abandoned Coal Mines" x="142882" y="-177901" z="360" radius="931" mobs="13" />
 	<spot level="17" min="16" max="18" region="ElvenTerritory" name="Elven Starting · запад" x="3587" y="56415" z="-3512" radius="1500" mobs="11" />
 	<spot level="17" min="16" max="18" region="ElvenTerritory" name="Elven Starting · юго-запад" x="6900" y="71100" z="-3384" radius="1500" mobs="11" />
-	<spot level="17" min="17" max="18" region="Giran" name="Undine · Elven Ruins" x="45928" y="243009" z="-6456" radius="1179" mobs="11" guide="mage fighter tank archer dagger summoner party" />
 	<spot level="17" min="16" max="19" region="Gludio" name="Ratman · Evil Hunting Grounds" x="-4618" y="104630" z="-3032" radius="1206" mobs="14" />
 	<spot level="17" min="16" max="18" region="Gludio" name="Ruin Imp · восток" x="-12153" y="148932" z="-3224" radius="1053" mobs="10" />
 	<spot level="17" min="16" max="17" region="Kamael" name="Isle Of Souls · восток" x="-81523" y="53878" z="-4704" radius="1112" mobs="12" guide="mage fighter tank archer dagger summoner healer" />
 	<spot level="17" min="16" max="17" region="Kamael" name="Isle Of Souls · восток" x="-84947" y="53760" z="-4664" radius="1080" mobs="10" guide="mage fighter tank archer dagger summoner healer" />
 	<spot level="17" min="17" max="18" region="Kamael" name="Isle Of Souls · северо-восток" x="-86950" y="52434" z="-4352" radius="1074" mobs="12" guide="mage fighter tank archer dagger summoner healer" />
 	<spot level="17" min="16" max="17" region="TalkingIsland" name="Talking Island Monsters · Singing Waterfall" x="-114942" y="249410" z="-3232" radius="1500" mobs="10" />
+	<spot level="17" min="17" max="18" region="TalkingIsland" name="Undine · Elven Ruins" x="45928" y="243009" z="-6456" radius="1179" mobs="11" interior="true" guide="mage fighter tank archer dagger summoner party" />
 	<spot level="18" min="17" max="18" region="DarkElfTerritory" name="Crystalline Beast · Spider Nest" x="-64342" y="76960" z="-3288" radius="1149" mobs="9" />
 	<spot level="18" min="17" max="19" region="DarkElfTerritory" name="Prowler · юго-запад" x="-64286" y="85363" z="-3640" radius="1000" mobs="8" />
 	<spot level="18" min="17" max="20" region="DarkElfTerritory" name="Tainted Zombie · School of Dark Arts" x="-50030" y="44760" z="-5400" radius="1198" mobs="14" />
@@ -280,7 +280,7 @@
 	<spot level="18" min="17" max="18" region="DarkElfTerritory" name="Venomous Spider · Spider Nest" x="-59640" y="78153" z="-3480" radius="1254" mobs="8" />
 	<spot level="18" min="17" max="19" region="DwarvenTerritory" name="Boogle Ratman Leader" x="147520" y="-171573" z="2248" radius="886" mobs="8" />
 	<spot level="18" min="17" max="19" region="DwarvenTerritory" name="Corpse Candle · Abandoned Coal Mines" x="151553" y="-174856" z="-1776" radius="707" mobs="10" />
-	<spot level="18" min="17" max="19" region="DwarvenTerritory" name="Corpse Candle · юг" x="148134" y="-169595" z="2088" radius="1139" mobs="12" />
+	<spot level="18" min="17" max="19" region="DwarvenTerritory" name="Corpse Candle · Abandoned Coal Mines · юг" x="148134" y="-169595" z="2088" radius="1139" mobs="12" />
 	<spot level="18" min="17" max="19" region="DwarvenTerritory" name="Pitchstone Golem" x="148050" y="-177181" z="104" radius="811" mobs="10" />
 	<spot level="18" min="17" max="20" region="ElvenTerritory" name="Dre Vanul Tracker" x="12861" y="76315" z="-4224" radius="1112" mobs="18" />
 	<spot level="18" min="17" max="19" region="ElvenTerritory" name="Elven Starting · юго-запад" x="2650" y="66981" z="-3712" radius="1500" mobs="12" />
@@ -297,7 +297,7 @@
 	<spot level="18" min="17" max="19" region="NeutralZone" name="Arachnid Tracker" x="-6294" y="83443" z="-3560" radius="1041" mobs="8" />
 	<spot level="18" min="17" max="20" region="NeutralZone" name="Lycanthrope · Neutral Zone" x="-15322" y="76310" z="-3368" radius="1089" mobs="8" />
 	<spot level="18" min="15" max="19" region="NeutralZone" name="Scavenger · Neutral Zone" x="-18620" y="81804" z="-3576" radius="1131" mobs="10" />
-	<spot level="18" min="17" max="18" region="OrcTerritory" name="Scarlet Salamander" x="16678" y="-112566" z="-3184" radius="737" mobs="8" />
+	<spot level="18" min="17" max="18" region="OrcTerritory" name="Scarlet Salamander · Cave of Trials" x="16678" y="-112566" z="-3184" radius="737" mobs="8" />
 	<spot level="19" min="17" max="20" region="DarkElfTerritory" name="Stink Zombie · School of Dark Arts" x="-47419" y="43588" z="-5400" radius="1436" mobs="9" />
 	<spot level="19" min="18" max="20" region="DwarvenTerritory" name="Dwarven Starting · Eastern Mining Zone" x="172072" y="-214053" z="-3584" radius="1500" mobs="9" />
 	<spot level="19" min="18" max="20" region="DwarvenTerritory" name="Dwarven Starting · Eastern Mining Zone" x="170946" y="-210393" z="-3600" radius="1500" mobs="9" />
@@ -318,9 +318,9 @@
 	<spot level="19" min="18" max="20" region="OrcTerritory" name="Orc Starting · юго-запад" x="-23950" y="-81258" z="-3168" radius="1500" mobs="8" />
 	<spot level="19" min="19" max="21" region="OrcTerritory" name="Skeleton Longbowman" x="21402" y="-110854" z="-3296" radius="1108" mobs="8" />
 	<spot level="19" min="19" max="19" region="OrcTerritory" name="Undead Slave" x="21352" y="-108087" z="-3040" radius="1449" mobs="16" />
-	<spot level="20" min="19" max="22" region="Giran" name="Dre Vanul · Elven Ruins" x="47206" y="246250" z="-6656" radius="1318" mobs="15" guide="mage fighter tank archer dagger summoner party" />
 	<spot level="20" min="18" max="20" region="Gludio" name="Ratman · Evil Hunting Grounds" x="-5441" y="110123" z="-3280" radius="1234" mobs="16" />
 	<spot level="20" min="17" max="20" region="Gludio" name="Ratman · Evil Hunting Grounds" x="-6241" y="111519" z="-3256" radius="1081" mobs="8" />
+	<spot level="20" min="19" max="22" region="TalkingIsland" name="Dre Vanul · Elven Ruins" x="47206" y="246250" z="-6656" radius="1318" mobs="15" interior="true" guide="mage fighter tank archer dagger summoner party" />
 	<spot level="21" min="18" max="24" region="Gludio" name="Skeleton Scout" x="-54650" y="107879" z="-3744" radius="951" mobs="10" />
 	<spot level="22" min="21" max="22" region="DarkElfTerritory" name="Lesser Succubus · School of Dark Arts" x="-47547" y="47941" z="-5912" radius="1294" mobs="8" />
 	<spot level="22" min="21" max="23" region="DwarvenTerritory" name="Dwarven Starting · Eastern Mining Zone" x="174866" y="-211396" z="-3712" radius="1500" mobs="9" />
@@ -328,8 +328,8 @@
 	<spot level="22" min="21" max="23" region="DwarvenTerritory" name="Dwarven Starting · восток" x="173099" y="-199169" z="-3464" radius="1500" mobs="9" />
 	<spot level="22" min="21" max="24" region="Gludin" name="Giant Poison Bee" x="-76559" y="117077" z="-2648" radius="772" mobs="8" />
 	<spot level="22" min="22" max="22" region="Gludin" name="Langk Lizardman Lieutenant" x="-27082" y="211380" z="-3720" radius="780" mobs="9" />
-	<spot level="22" min="22" max="25" region="Gludin" name="Langk Lizardman · восток" x="-42078" y="211012" z="-3496" radius="1105" mobs="16" />
-	<spot level="22" min="21" max="23" region="Gludin" name="Ol Mahum" x="-49966" y="147520" z="-2776" radius="1500" mobs="24" guide="mage fighter tank archer dagger summoner" />
+	<spot level="22" min="22" max="25" region="Gludin" name="Langk Lizardman · Langk Lizardman Dwelling · восток" x="-42078" y="211012" z="-3496" radius="1105" mobs="16" />
+	<spot level="22" min="21" max="23" region="Gludin" name="Ol Mahum · Abandoned Camp" x="-49966" y="147520" z="-2776" radius="1500" mobs="24" guide="mage fighter tank archer dagger summoner" />
 	<spot level="22" min="22" max="24" region="Gludio" name="Hungry Eye · Windawood Manor" x="-30446" y="158055" z="-3344" radius="934" mobs="17" />
 	<spot level="22" min="20" max="22" region="Gludio" name="Hungry Eye · северо-запад" x="-31382" y="141519" z="-3904" radius="1422" mobs="11" />
 	<spot level="22" min="22" max="24" region="Gludio" name="Hungry Eye · юго-восток" x="-15388" y="156774" z="-2528" radius="785" mobs="10" />
@@ -355,7 +355,7 @@
 	<spot level="24" min="23" max="26" region="Dion" name="Ol Mahum · юго-запад" x="41109" y="126166" z="-1864" radius="1089" mobs="12" />
 	<spot level="24" min="23" max="26" region="Dion" name="Ol Mahum · юго-запад" x="37630" y="124366" z="-1968" radius="1244" mobs="8" />
 	<spot level="24" min="24" max="25" region="Dion" name="Plains Of Dion · запад" x="1298" y="169876" z="-3504" radius="1500" mobs="12" />
-	<spot level="24" min="22" max="25" region="Gludin" name="Hungry Eye" x="-11857" y="202324" z="-2792" radius="829" mobs="12" />
+	<spot level="24" min="22" max="25" region="Gludin" name="Hungry Eye · Wastelands" x="-11857" y="202324" z="-2792" radius="829" mobs="12" />
 	<spot level="24" min="23" max="25" region="Gludin" name="Langk Lizardman · запад" x="-46539" y="211521" z="-3384" radius="1301" mobs="9" />
 	<spot level="24" min="22" max="25" region="Gludio" name="Maille Lizardman Guard · восток" x="-27221" y="113787" z="-3520" radius="1197" mobs="12" />
 	<spot level="24" min="24" max="27" region="Gludio" name="Maille Lizardman · запад" x="-29804" y="107978" z="-3624" radius="1150" mobs="16" />
@@ -400,7 +400,7 @@
 	<spot level="27" min="26" max="28" region="Dion" name="Ol Mahum · запад" x="40190" y="117082" z="-1624" radius="1155" mobs="12" />
 	<spot level="27" min="27" max="29" region="Dion" name="Ol Mahum · запад" x="39881" y="113886" z="-2072" radius="701" mobs="8" />
 	<spot level="27" min="26" max="28" region="Dion" name="Plains Of Dion · запад" x="5545" y="168980" z="-3448" radius="1500" mobs="18" />
-	<spot level="27" min="27" max="29" region="Gludin" name="Babbling Wind" x="-82723" y="87012" z="-3544" radius="1059" mobs="9" />
+	<spot level="27" min="27" max="29" region="Gludin" name="Babbling Wind · Windy Hill" x="-82723" y="87012" z="-3544" radius="1059" mobs="9" />
 	<spot level="27" min="27" max="29" region="Gludin" name="Kuran Kobold · Forgotten Temple" x="-55175" y="186536" z="-4808" radius="1116" mobs="8" />
 	<spot level="27" min="26" max="28" region="Gludin" name="Sobbing Wind" x="-80320" y="88645" z="-3560" radius="1435" mobs="11" />
 	<spot level="27" min="25" max="28" region="Gludin" name="Turek Orcs · Orc Barracks" x="-90509" y="110186" z="-3424" radius="1500" mobs="15" />
@@ -441,7 +441,7 @@
 	<spot level="29" min="28" max="30" region="Gludio" name="Wasteland · Ant Nest" x="-9480" y="182704" z="-4184" radius="1500" mobs="8" />
 	<spot level="29" min="27" max="30" region="Gludio" name="Wasteland · север" x="-23756" y="171649" z="-3632" radius="1500" mobs="15" />
 	<spot level="29" min="28" max="30" region="Gludio" name="Wasteland · северо-запад" x="-29970" y="169332" z="-3928" radius="1500" mobs="15" />
-	<spot level="29" min="27" max="30" region="Schuttgart" name="Grave Robber · юго-запад" x="47106" y="-108135" z="-1824" radius="930" mobs="12" />
+	<spot level="29" min="27" max="30" region="Schuttgart" name="Grave Robber · Grave Robber Hideout · юго-запад" x="47106" y="-108135" z="-1824" radius="930" mobs="12" />
 	<spot level="30" min="29" max="31" region="Dion" name="Cruma Marshlands · северо-запад" x="13830" y="104934" z="-3568" radius="1500" mobs="25" guide="mage summoner" />
 	<spot level="30" min="27" max="30" region="Dion" name="Ol Mahum Captain" x="47134" y="106474" z="-912" radius="1296" mobs="16" />
 	<spot level="30" min="29" max="30" region="Dion" name="Plains Of Dion · юг" x="10928" y="179276" z="-3312" radius="1500" mobs="11" />
@@ -576,7 +576,7 @@
 	<spot level="44" min="43" max="44" region="Giran" name="Devils Isle · северо-запад" x="45728" y="207494" z="-3696" radius="757" mobs="11" />
 	<spot level="44" min="43" max="44" region="Giran" name="Devils Isle · северо-запад" x="41280" y="199917" z="-4632" radius="703" mobs="8" />
 	<spot level="44" min="43" max="45" region="Hunters" name="Lakin" x="123256" y="91500" z="-2352" radius="930" mobs="12" />
-	<spot level="44" min="43" max="45" region="Hunters" name="Taik Orc Shaman" x="142785" y="73374" z="-3240" radius="882" mobs="9" />
+	<spot level="44" min="43" max="45" region="Hunters" name="Taik Orc Shaman · Forest of Mirrors" x="142785" y="73374" z="-3240" radius="882" mobs="9" />
 	<spot level="44" min="43" max="45" region="Hunters" name="Taik Orc · Forest of Mirrors" x="143961" y="77749" z="-2536" radius="525" mobs="9" />
 	<spot level="44" min="43" max="45" region="Hunters" name="Taik Orc · северо-восток" x="151948" y="65937" z="-3360" radius="657" mobs="9" />
 	<spot level="44" min="43" max="45" region="Innadril" name="Alligator Island · север" x="116268" y="168761" z="-3344" radius="1500" mobs="15" guide="fighter tank dagger summoner" />
@@ -697,7 +697,7 @@
 	<spot level="51" min="50" max="52" region="Hunters" name="Enchanted Valley · запад" x="103560" y="48898" z="-3536" radius="1500" mobs="14" guide="mage summoner" />
 	<spot level="51" min="50" max="52" region="Hunters" name="Enchanted Valley · север" x="118977" y="38789" z="-3488" radius="1500" mobs="11" guide="mage summoner" />
 	<spot level="51" min="50" max="52" region="Hunters" name="Enchanted Valley · север" x="113816" y="42271" z="-3840" radius="1500" mobs="8" guide="mage summoner" />
-	<spot level="51" min="50" max="52" region="Hunters" name="Harit Lizardman" x="148771" y="80753" z="-3776" radius="1429" mobs="9" />
+	<spot level="51" min="50" max="52" region="Hunters" name="Harit Lizardman · Forest of Mirrors" x="148771" y="80753" z="-3776" radius="1429" mobs="9" />
 	<spot level="51" min="50" max="52" region="Oren" name="Ivory Tower · север" x="91047" y="1137" z="-3720" radius="1500" mobs="10" />
 	<spot level="51" min="50" max="52" region="Oren" name="Ivory Tower · северо-восток" x="95792" y="2623" z="-3720" radius="1500" mobs="12" />
 	<spot level="51" min="50" max="52" region="Oren" name="Outlaw Forest · запад" x="77604" y="-1766" z="-3640" radius="1500" mobs="10" />
@@ -742,7 +742,7 @@
 	<spot level="54" min="50" max="55" region="Oren" name="Outlaw Forest · восток" x="100947" y="-9411" z="-3296" radius="400" mobs="9" />
 	<spot level="54" min="50" max="55" region="Oren" name="Outlaw Forest · северо-восток" x="99878" y="-19419" z="-3096" radius="1500" mobs="11" />
 	<spot level="54" min="52" max="55" region="Oren" name="Outlaw Forest · северо-восток" x="96686" y="-10325" z="-3312" radius="1500" mobs="8" />
-	<spot level="54" min="53" max="56" region="Schuttgart" name="Lost Watcher · северо-восток" x="121421" y="-106635" z="-2144" radius="602" mobs="14" />
+	<spot level="54" min="53" max="56" region="Schuttgart" name="Lost Watcher · Iceman's Hut · северо-восток" x="121421" y="-106635" z="-2144" radius="602" mobs="14" />
 	<spot level="54" min="53" max="56" region="Schuttgart" name="Lost Watcher · юго-восток" x="114633" y="-100750" z="-3640" radius="1286" mobs="11" />
 	<spot level="54" min="53" max="56" region="Schuttgart" name="Lost Watcher · юго-запад" x="112214" y="-100762" z="-3640" radius="1170" mobs="15" />
 	<spot level="54" min="53" max="54" region="Schuttgart" name="Massive Lost Bandersnatch · Frost Lake" x="107916" y="-116252" z="-2768" radius="939" mobs="10" guide="fighter summoner party" />
@@ -757,8 +757,8 @@
 	<spot level="56" min="55" max="57" region="Aden" name="Fields Of Massacre · юго-запад" x="165436" y="-5930" z="-2944" radius="1500" mobs="17" />
 	<spot level="56" min="55" max="57" region="Aden" name="Fields Of Massacre · юго-запад" x="168092" y="-8636" z="-2936" radius="1500" mobs="17" />
 	<spot level="56" min="55" max="57" region="Aden" name="Fields Of Massacre · юго-запад" x="168508" y="-6023" z="-2784" radius="1500" mobs="13" />
-	<spot level="56" min="55" max="59" region="Aden" name="Yintzu" x="171926" y="43268" z="-4960" radius="1192" mobs="8" guide="mage fighter archer dagger summoner" />
 	<spot level="56" min="54" max="59" region="Aden" name="Yintzu · Forsaken Plains" x="171023" y="42190" z="-4904" radius="1328" mobs="29" guide="mage fighter archer dagger summoner" />
+	<spot level="56" min="55" max="59" region="Aden" name="Yintzu · Forsaken Plains" x="171926" y="43268" z="-4960" radius="1192" mobs="8" guide="mage fighter archer dagger summoner" />
 	<spot level="56" min="54" max="57" region="Giran" name="Death Pass · юго-запад" x="65002" y="115864" z="-3640" radius="1500" mobs="8" />
 	<spot level="56" min="55" max="57" region="Schuttgart" name="Lost Gargoyle · восток" x="120700" y="-113601" z="-2312" radius="1157" mobs="9" />
 	<spot level="56" min="55" max="56" region="Schuttgart" name="Lost Gargoyle · север" x="118064" y="-121217" z="-2888" radius="1135" mobs="12" />
@@ -826,7 +826,7 @@
 	<spot level="65" min="64" max="66" region="Rune" name="Corrupted Guard · Forest of the Dead" x="53034" y="-59997" z="-3024" radius="1500" mobs="21" guide="mage fighter summoner healer party" />
 	<spot level="65" min="64" max="66" region="Rune" name="Corrupted Guard · Forest of the Dead" x="51038" y="-58760" z="-2856" radius="1500" mobs="21" guide="mage fighter summoner healer party" />
 	<spot level="65" min="64" max="66" region="Rune" name="Corrupted Guard · Forest of the Dead" x="55192" y="-58762" z="-3448" radius="1500" mobs="16" guide="mage fighter summoner healer party" />
-	<spot level="65" min="64" max="66" region="Rune" name="Corrupted Guard · северо-запад" x="50376" y="-61053" z="-2624" radius="1500" mobs="18" guide="mage fighter summoner healer party" />
+	<spot level="65" min="64" max="66" region="Rune" name="Corrupted Guard · Forest of the Dead · северо-запад" x="50376" y="-61053" z="-2624" radius="1500" mobs="18" guide="mage fighter summoner healer party" />
 	<spot level="65" min="64" max="67" region="Rune" name="Valley Of Saints · восток" x="85972" y="-80126" z="-3680" radius="1500" mobs="16" guide="mage summoner" />
 	<spot level="65" min="64" max="67" region="Rune" name="Valley Of Saints · восток" x="87652" y="-84177" z="-3680" radius="1500" mobs="11" guide="mage summoner" />
 	<spot level="65" min="64" max="67" region="Rune" name="Valley Of Saints · юго-восток" x="89531" y="-77805" z="-3792" radius="1500" mobs="11" guide="mage summoner" />
@@ -853,11 +853,11 @@
 	<spot level="68" min="67" max="69" region="Aden" name="Tower Of Insolence" x="115926" y="15866" z="928" radius="1500" mobs="9" guide="fighter tank summoner healer party" />
 	<spot level="68" min="67" max="69" region="Aden" name="Tower Of Insolence" x="114658" y="16066" z="1944" radius="810" mobs="8" guide="fighter tank summoner healer party" />
 	<spot level="68" min="68" max="69" region="Goddard" name="Garden Of Beasts · северо-восток" x="151883" y="-61598" z="-3120" radius="681" mobs="9" guide="fighter tank archer dagger summoner" />
-	<spot level="68" min="66" max="70" region="Hunters" name="Maluk · запад" x="75251" y="110956" z="-2456" radius="1216" mobs="8" />
+	<spot level="68" min="66" max="70" region="Hunters" name="Maluk · Dragon Valley · запад" x="75251" y="110956" z="-2456" radius="1216" mobs="8" />
 	<spot level="68" min="67" max="68" region="Rune" name="Bone Collector" x="60298" y="-51121" z="-2872" radius="1500" mobs="19" />
 	<spot level="68" min="67" max="69" region="Rune" name="Devil Bat · Forest of the Dead" x="54541" y="-55552" z="-3200" radius="1500" mobs="39" guide="mage fighter summoner healer party" />
 	<spot level="68" min="67" max="69" region="Rune" name="Devil Bat · Forest of the Dead" x="56840" y="-52513" z="-3200" radius="1500" mobs="35" guide="mage fighter summoner healer party" />
-	<spot level="68" min="67" max="68" region="Rune" name="Sacrificed Man" x="59995" y="-53157" z="-3048" radius="1409" mobs="18" />
+	<spot level="68" min="67" max="68" region="Rune" name="Sacrificed Man · Forest of the Dead" x="59995" y="-53157" z="-3048" radius="1409" mobs="18" />
 	<spot level="68" min="66" max="70" region="Rune" name="Swamp Of Screams · юг" x="81798" y="-45072" z="-3232" radius="1138" mobs="14" guide="fighter tank healer party" />
 	<spot level="68" min="66" max="70" region="Rune" name="Swamp Of Screams · юг" x="82456" y="-41493" z="-3240" radius="400" mobs="12" guide="fighter tank healer party" />
 	<spot level="68" min="66" max="70" region="Rune" name="Swamp Of Screams · юго-запад" x="76432" y="-43354" z="-3224" radius="530" mobs="14" guide="fighter tank healer party" />
@@ -887,7 +887,7 @@
 	<spot level="72" min="71" max="72" region="Aden" name="Tower Of Insolence" x="115228" y="15238" z="3960" radius="1004" mobs="9" guide="fighter tank summoner healer party" />
 	<spot level="72" min="71" max="72" region="Goddard" name="Wall Of Argos · северо-запад" x="177298" y="-50602" z="-3336" radius="1500" mobs="13" />
 	<spot level="72" min="71" max="72" region="Goddard" name="Wall Of Argos · юго-запад" x="176556" y="-37572" z="-3384" radius="1500" mobs="8" />
-	<spot level="72" min="71" max="73" region="Rune" name="Behemoth Zombie" x="47077" y="-39344" z="-1816" radius="1500" mobs="18" />
+	<spot level="72" min="71" max="73" region="Rune" name="Behemoth Zombie · Forest of the Dead" x="47077" y="-39344" z="-1816" radius="1500" mobs="18" />
 	<spot level="72" min="70" max="74" region="Rune" name="Swamp Of Screams · восток" x="89433" y="-52104" z="-2616" radius="1140" mobs="18" guide="fighter tank healer party" />
 	<spot level="72" min="70" max="73" region="Rune" name="Swamp Of Screams · восток" x="93953" y="-51553" z="-2584" radius="951" mobs="11" guide="fighter tank healer party" />
 	<spot level="72" min="70" max="74" region="Rune" name="Swamp Of Screams · восток" x="94728" y="-52727" z="-2624" radius="640" mobs="11" guide="fighter tank healer party" />
@@ -904,12 +904,12 @@
 	<spot level="72" min="70" max="73" region="Rune" name="Swamp Of Screams · юго-восток" x="82329" y="-52562" z="-2328" radius="528" mobs="8" guide="fighter tank healer party" />
 	<spot level="72" min="71" max="73" region="Rune" name="Vampire Warlord" x="46706" y="-36850" z="-1632" radius="1500" mobs="20" />
 	<spot level="72" min="71" max="73" region="Rune" name="Vampire · Forest of the Dead" x="56283" y="-45098" z="-2968" radius="1500" mobs="53" />
-	<spot level="72" min="71" max="73" region="Rune" name="Vampire · юго-запад" x="49748" y="-36392" z="-1608" radius="1500" mobs="27" />
+	<spot level="72" min="71" max="73" region="Rune" name="Vampire · Forest of the Dead · юго-запад" x="49748" y="-36392" z="-1608" radius="1500" mobs="27" />
 	<spot level="72" min="72" max="73" region="Schuttgart" name="Golem · Pavel Ruins" x="86598" y="-121321" z="-4392" radius="1168" mobs="22" guide="mage fighter summoner healer party" />
 	<spot level="72" min="72" max="73" region="Schuttgart" name="Golem · Pavel Ruins" x="90339" y="-113736" z="-3384" radius="1157" mobs="14" guide="mage fighter summoner healer party" />
 	<spot level="72" min="72" max="73" region="Schuttgart" name="Golem · Pavel Ruins" x="88163" y="-114452" z="-3272" radius="664" mobs="9" guide="mage fighter summoner healer party" />
+	<spot level="72" min="72" max="73" region="Schuttgart" name="Golem · Pavel Ruins · северо-восток" x="90751" y="-110244" z="-3328" radius="1180" mobs="38" />
 	<spot level="72" min="72" max="73" region="Schuttgart" name="Golem · восток" x="95630" y="-107539" z="-3320" radius="1199" mobs="12" />
-	<spot level="72" min="72" max="73" region="Schuttgart" name="Golem · северо-восток" x="90751" y="-110244" z="-3328" radius="1180" mobs="38" />
 	<spot level="72" min="72" max="73" region="Schuttgart" name="Golem · юго-восток" x="92915" y="-105019" z="-3320" radius="1220" mobs="19" />
 	<spot level="72" min="72" max="73" region="Schuttgart" name="Golem · юго-восток" x="95417" y="-104953" z="-3320" radius="1382" mobs="18" />
 	<spot level="72" min="72" max="73" region="Schuttgart" name="Golem · юго-запад" x="85807" y="-106418" z="-3320" radius="1104" mobs="18" />
@@ -979,7 +979,7 @@
 	<spot level="78" min="78" max="78" region="Goddard" name="Assassin Beetle · юго-восток" x="189554" y="-116785" z="-3280" radius="1350" mobs="17" />
 	<spot level="78" min="78" max="78" region="Goddard" name="Blazing Ifrit · Forge of the Gods" x="181939" y="-106740" z="-6000" radius="1131" mobs="24" />
 	<spot level="78" min="78" max="78" region="Goddard" name="Blazing Ifrit · Forge of the Gods" x="178560" y="-110119" z="-5816" radius="1500" mobs="22" guide="mage fighter tank summoner healer party" />
-	<spot level="78" min="78" max="78" region="Goddard" name="Blazing Ifrit · северо-восток" x="191672" y="-117358" z="-1848" radius="426" mobs="10" />
+	<spot level="78" min="78" max="78" region="Goddard" name="Blazing Ifrit · Forge of the Gods · северо-восток" x="191672" y="-117358" z="-1848" radius="426" mobs="10" />
 	<spot level="78" min="78" max="78" region="Goddard" name="Destruction · Forge of the Gods" x="180192" y="-115988" z="-6104" radius="1092" mobs="21" guide="mage fighter tank summoner healer party" />
 	<spot level="78" min="78" max="78" region="Goddard" name="Destruction · Forge of the Gods" x="182109" y="-112304" z="-3664" radius="1428" mobs="20" guide="mage fighter tank summoner healer party" />
 	<spot level="78" min="78" max="78" region="Goddard" name="Destruction · Forge of the Gods" x="176090" y="-113058" z="-3488" radius="966" mobs="16" guide="mage fighter tank summoner healer party" />
@@ -988,9 +988,9 @@
 	<spot level="78" min="78" max="78" region="Goddard" name="Destruction · Forge of the Gods" x="179905" y="-112940" z="-3648" radius="820" mobs="15" guide="mage fighter tank summoner healer party" />
 	<spot level="78" min="78" max="78" region="Goddard" name="Destruction · Forge of the Gods" x="178808" y="-108855" z="-3656" radius="943" mobs="15" />
 	<spot level="78" min="78" max="78" region="Goddard" name="Destruction · Forge of the Gods" x="183622" y="-111343" z="-3648" radius="603" mobs="12" />
-	<spot level="78" min="78" max="78" region="Goddard" name="Destruction · восток" x="189552" y="-113165" z="-3288" radius="1209" mobs="20" />
-	<spot level="78" min="78" max="78" region="Goddard" name="Destruction · восток" x="187785" y="-112847" z="-3288" radius="1352" mobs="13" />
-	<spot level="78" min="78" max="78" region="Goddard" name="Destruction · юго-восток" x="185459" y="-110062" z="-3288" radius="948" mobs="14" />
+	<spot level="78" min="78" max="78" region="Goddard" name="Destruction · Forge of the Gods · восток" x="189552" y="-113165" z="-3288" radius="1209" mobs="20" />
+	<spot level="78" min="78" max="78" region="Goddard" name="Destruction · Forge of the Gods · восток" x="187785" y="-112847" z="-3288" radius="1352" mobs="13" />
+	<spot level="78" min="78" max="78" region="Goddard" name="Destruction · Forge of the Gods · юго-восток" x="185459" y="-110062" z="-3288" radius="948" mobs="14" />
 	<spot level="78" min="78" max="78" region="Goddard" name="Elder Lavasaurus" x="193022" y="-114005" z="-1392" radius="672" mobs="8" />
 	<spot level="78" min="78" max="78" region="Goddard" name="Golem · Forge of the Gods" x="185129" y="-109582" z="-5888" radius="1162" mobs="28" />
 	<spot level="78" min="78" max="78" region="Goddard" name="Golem · Forge of the Gods" x="186321" y="-110722" z="-5888" radius="1306" mobs="22" />
@@ -1047,10 +1047,10 @@
 	<spot level="78" min="78" max="78" region="Goddard" name="Mercenary of Destruction" x="185048" y="-113121" z="-3272" radius="894" mobs="14" guide="mage fighter tank summoner healer party" />
 	<spot level="78" min="78" max="78" region="Goddard" name="Scarlet Stakato · Forge of the Gods" x="179714" y="-115950" z="-3608" radius="1166" mobs="24" guide="mage fighter tank summoner healer party" />
 	<spot level="78" min="78" max="78" region="Goddard" name="Scarlet Stakato · Forge of the Gods" x="179187" y="-117148" z="-3600" radius="400" mobs="8" guide="mage fighter tank summoner healer party" />
-	<spot level="78" min="78" max="78" region="Goddard" name="Scarlet Stakato · восток" x="182035" y="-117923" z="-3320" radius="410" mobs="16" guide="mage fighter tank summoner healer party" />
-	<spot level="78" min="78" max="78" region="Goddard" name="Scarlet Stakato · северо-восток" x="181147" y="-120301" z="-3664" radius="400" mobs="15" guide="mage fighter tank summoner healer party" />
-	<spot level="78" min="78" max="78" region="Goddard" name="Scarlet Stakato · северо-запад" x="177045" y="-120605" z="-4112" radius="1306" mobs="21" guide="mage fighter tank summoner healer party" />
-	<spot level="78" min="78" max="78" region="Goddard" name="Scarlet Stakato · северо-запад" x="178290" y="-119587" z="-4104" radius="601" mobs="11" guide="mage fighter tank summoner healer party" />
+	<spot level="78" min="78" max="78" region="Goddard" name="Scarlet Stakato · Forge of the Gods · восток" x="182035" y="-117923" z="-3320" radius="410" mobs="16" guide="mage fighter tank summoner healer party" />
+	<spot level="78" min="78" max="78" region="Goddard" name="Scarlet Stakato · Forge of the Gods · северо-восток" x="181147" y="-120301" z="-3664" radius="400" mobs="15" guide="mage fighter tank summoner healer party" />
+	<spot level="78" min="78" max="78" region="Goddard" name="Scarlet Stakato · Forge of the Gods · северо-запад" x="177045" y="-120605" z="-4112" radius="1306" mobs="21" guide="mage fighter tank summoner healer party" />
+	<spot level="78" min="78" max="78" region="Goddard" name="Scarlet Stakato · Forge of the Gods · северо-запад" x="178290" y="-119587" z="-4104" radius="601" mobs="11" guide="mage fighter tank summoner healer party" />
 	<spot level="78" min="78" max="78" region="Goddard" name="Tepra Scarab" x="188416" y="-119235" z="-3280" radius="1500" mobs="17" />
 	<spot level="78" min="78" max="78" region="Goddard" name="Tepra · северо-восток" x="189798" y="-120593" z="-3088" radius="550" mobs="10" />
 	<spot level="78" min="78" max="78" region="Goddard" name="Tepra · юго-запад" x="187663" y="-115703" z="-3288" radius="767" mobs="12" />
@@ -1071,35 +1071,35 @@
 	<spot level="78" min="78" max="78" region="Goddard" name="Varka Slenos Outpost · северо-восток" x="123780" y="-52457" z="-2464" radius="1500" mobs="11" guide="mage fighter dagger summoner healer party" />
 	<spot level="78" min="78" max="78" region="Goddard" name="Varka Slenos Outpost · северо-восток" x="125129" y="-50599" z="-2456" radius="1500" mobs="10" guide="mage fighter dagger summoner healer party" />
 	<spot level="78" min="78" max="78" region="Goddard" name="Varka Slenos Outpost · северо-запад" x="117609" y="-52130" z="-2528" radius="1500" mobs="14" guide="mage fighter dagger summoner healer party" />
-	<spot level="78" min="78" max="78" region="OrcTerritory" name="Andreas'" x="-16829" y="-53177" z="-10448" radius="1205" mobs="16" />
-	<spot level="78" min="78" max="78" region="OrcTerritory" name="Andreas' Royal Guards" x="-15858" y="-47050" z="-10816" radius="1157" mobs="16" guide="fighter tank dagger summoner healer party" />
-	<spot level="78" min="78" max="78" region="OrcTerritory" name="Chapel Guard · восток" x="-14624" y="-47517" z="-10816" radius="1303" mobs="11" guide="fighter tank dagger summoner healer party" />
-	<spot level="78" min="78" max="78" region="OrcTerritory" name="Chapel Guard · север" x="-16510" y="-49107" z="-10912" radius="1276" mobs="22" guide="fighter tank dagger summoner healer party" />
-	<spot level="78" min="78" max="78" region="OrcTerritory" name="Chapel Guard · северо-запад" x="-17949" y="-49686" z="-10912" radius="1127" mobs="8" guide="fighter tank dagger summoner healer party" />
-	<spot level="78" min="78" max="78" region="OrcTerritory" name="Chapel Guard · юг" x="-16905" y="-45453" z="-10720" radius="1041" mobs="15" guide="fighter tank dagger summoner healer party" />
-	<spot level="78" min="78" max="78" region="OrcTerritory" name="Chapel Guard · юго-запад" x="-18238" y="-45242" z="-10720" radius="1398" mobs="12" guide="fighter tank dagger summoner healer party" />
-	<spot level="78" min="78" max="78" region="OrcTerritory" name="Old Aristocrat's Soldier" x="-20330" y="-38864" z="-10720" radius="1228" mobs="13" guide="fighter tank dagger summoner healer party" />
-	<spot level="78" min="78" max="78" region="OrcTerritory" name="Penance Guard · восток" x="-13027" y="-41323" z="-10720" radius="681" mobs="8" guide="fighter tank dagger summoner healer party" />
-	<spot level="78" min="78" max="78" region="OrcTerritory" name="Penance Guard · восток" x="-9839" y="-40206" z="-10912" radius="716" mobs="8" guide="fighter tank dagger summoner healer party" />
-	<spot level="78" min="78" max="78" region="OrcTerritory" name="Penance Guard · запад" x="-20463" y="-43431" z="-10728" radius="1135" mobs="14" guide="fighter tank dagger summoner healer party" />
-	<spot level="78" min="78" max="78" region="OrcTerritory" name="Resurrected Temple Knight" x="-23084" y="-38891" z="-10912" radius="1199" mobs="13" guide="fighter tank dagger summoner healer party" />
-	<spot level="78" min="78" max="78" region="OrcTerritory" name="Ritual Sacrifice" x="-19994" y="-49289" z="-10912" radius="952" mobs="14" guide="fighter tank dagger summoner healer party" />
-	<spot level="78" min="78" max="78" region="OrcTerritory" name="Temple Guard Captain" x="-14592" y="-49203" z="-10912" radius="965" mobs="8" guide="fighter tank dagger summoner healer party" />
-	<spot level="78" min="78" max="78" region="OrcTerritory" name="Triol's" x="-16885" y="-56741" z="-10848" radius="1218" mobs="24" />
-	<spot level="78" min="78" max="78" region="OrcTerritory" name="Triol's" x="-16393" y="-53674" z="-11560" radius="1003" mobs="20" />
-	<spot level="78" min="78" max="78" region="OrcTerritory" name="Triol's" x="-15150" y="-56767" z="-10848" radius="429" mobs="9" />
-	<spot level="78" min="78" max="78" region="OrcTerritory" name="Triol's Believer" x="-14384" y="-45066" z="-10720" radius="1067" mobs="15" guide="fighter tank dagger summoner healer party" />
-	<spot level="78" min="78" max="78" region="OrcTerritory" name="Triol's Believer" x="-13180" y="-47216" z="-10816" radius="937" mobs="12" guide="fighter tank dagger summoner healer party" />
-	<spot level="78" min="78" max="78" region="OrcTerritory" name="Triol's Layperson · восток" x="-9555" y="-42549" z="-10912" radius="1137" mobs="14" guide="fighter tank dagger summoner healer party" />
-	<spot level="78" min="78" max="78" region="OrcTerritory" name="Triol's Layperson · запад" x="-23172" y="-42608" z="-10912" radius="1190" mobs="13" guide="fighter tank dagger summoner healer party" />
-	<spot level="78" min="78" max="78" region="OrcTerritory" name="Triol's Layperson · северо-восток" x="-12573" y="-45275" z="-10720" radius="914" mobs="9" guide="fighter tank dagger summoner healer party" />
-	<spot level="78" min="78" max="78" region="OrcTerritory" name="Triol's Priest · восток" x="-13119" y="-51636" z="-11008" radius="1205" mobs="20" />
-	<spot level="78" min="78" max="78" region="OrcTerritory" name="Triol's Priest · северо-запад" x="-20011" y="-51683" z="-11008" radius="1192" mobs="17" guide="fighter tank dagger summoner healer party" />
-	<spot level="78" min="78" max="78" region="OrcTerritory" name="Triol's Priest · юго-запад" x="-19754" y="-47291" z="-10816" radius="1004" mobs="13" guide="fighter tank dagger summoner healer party" />
-	<spot level="78" min="78" max="78" region="OrcTerritory" name="Zombie Worker · запад" x="-19610" y="-41200" z="-10720" radius="1285" mobs="9" guide="fighter tank dagger summoner healer party" />
-	<spot level="78" min="78" max="78" region="OrcTerritory" name="Zombie Worker · северо-восток" x="-12443" y="-42886" z="-10720" radius="1172" mobs="9" guide="fighter tank dagger summoner healer party" />
-	<spot level="78" min="78" max="78" region="OrcTerritory" name="Zombie Worker · северо-запад" x="-16777" y="-41840" z="-10720" radius="1499" mobs="9" guide="fighter tank dagger summoner healer party" />
-	<spot level="78" min="78" max="78" region="OrcTerritory" name="Zombie Worker · юго-восток" x="-12393" y="-38937" z="-10720" radius="1161" mobs="16" guide="fighter tank dagger summoner healer party" />
+	<spot level="78" min="78" max="78" region="Rune" name="Andreas' Royal Guards · Pagan Temple" x="-15858" y="-47050" z="-10816" radius="1157" mobs="16" interior="true" guide="fighter tank dagger summoner healer party" />
+	<spot level="78" min="78" max="78" region="Rune" name="Andreas' · Pagan Temple" x="-16829" y="-53177" z="-10448" radius="1205" mobs="16" interior="true" />
+	<spot level="78" min="78" max="78" region="Rune" name="Chapel Guard · Pagan Temple · восток" x="-14624" y="-47517" z="-10816" radius="1303" mobs="11" interior="true" guide="fighter tank dagger summoner healer party" />
+	<spot level="78" min="78" max="78" region="Rune" name="Chapel Guard · Pagan Temple · север" x="-16510" y="-49107" z="-10912" radius="1276" mobs="22" interior="true" guide="fighter tank dagger summoner healer party" />
+	<spot level="78" min="78" max="78" region="Rune" name="Chapel Guard · Pagan Temple · северо-запад" x="-17949" y="-49686" z="-10912" radius="1127" mobs="8" interior="true" guide="fighter tank dagger summoner healer party" />
+	<spot level="78" min="78" max="78" region="Rune" name="Chapel Guard · Pagan Temple · юг" x="-16905" y="-45453" z="-10720" radius="1041" mobs="15" interior="true" guide="fighter tank dagger summoner healer party" />
+	<spot level="78" min="78" max="78" region="Rune" name="Chapel Guard · Pagan Temple · юго-запад" x="-18238" y="-45242" z="-10720" radius="1398" mobs="12" interior="true" guide="fighter tank dagger summoner healer party" />
+	<spot level="78" min="78" max="78" region="Rune" name="Old Aristocrat's Soldier · Pagan Temple" x="-20330" y="-38864" z="-10720" radius="1228" mobs="13" interior="true" guide="fighter tank dagger summoner healer party" />
+	<spot level="78" min="78" max="78" region="Rune" name="Penance Guard · Pagan Temple · восток" x="-13027" y="-41323" z="-10720" radius="681" mobs="8" interior="true" guide="fighter tank dagger summoner healer party" />
+	<spot level="78" min="78" max="78" region="Rune" name="Penance Guard · Pagan Temple · восток" x="-9839" y="-40206" z="-10912" radius="716" mobs="8" interior="true" guide="fighter tank dagger summoner healer party" />
+	<spot level="78" min="78" max="78" region="Rune" name="Penance Guard · Pagan Temple · запад" x="-20463" y="-43431" z="-10728" radius="1135" mobs="14" interior="true" guide="fighter tank dagger summoner healer party" />
+	<spot level="78" min="78" max="78" region="Rune" name="Resurrected Temple Knight · Pagan Temple" x="-23084" y="-38891" z="-10912" radius="1199" mobs="13" interior="true" guide="fighter tank dagger summoner healer party" />
+	<spot level="78" min="78" max="78" region="Rune" name="Ritual Sacrifice · Pagan Temple" x="-19994" y="-49289" z="-10912" radius="952" mobs="14" interior="true" guide="fighter tank dagger summoner healer party" />
+	<spot level="78" min="78" max="78" region="Rune" name="Temple Guard Captain · Pagan Temple" x="-14592" y="-49203" z="-10912" radius="965" mobs="8" interior="true" guide="fighter tank dagger summoner healer party" />
+	<spot level="78" min="78" max="78" region="Rune" name="Triol's Believer · Pagan Temple" x="-14384" y="-45066" z="-10720" radius="1067" mobs="15" interior="true" guide="fighter tank dagger summoner healer party" />
+	<spot level="78" min="78" max="78" region="Rune" name="Triol's Believer · Pagan Temple" x="-13180" y="-47216" z="-10816" radius="937" mobs="12" interior="true" guide="fighter tank dagger summoner healer party" />
+	<spot level="78" min="78" max="78" region="Rune" name="Triol's Layperson · Pagan Temple · восток" x="-9555" y="-42549" z="-10912" radius="1137" mobs="14" interior="true" guide="fighter tank dagger summoner healer party" />
+	<spot level="78" min="78" max="78" region="Rune" name="Triol's Layperson · Pagan Temple · запад" x="-23172" y="-42608" z="-10912" radius="1190" mobs="13" interior="true" guide="fighter tank dagger summoner healer party" />
+	<spot level="78" min="78" max="78" region="Rune" name="Triol's Layperson · Pagan Temple · северо-восток" x="-12573" y="-45275" z="-10720" radius="914" mobs="9" interior="true" guide="fighter tank dagger summoner healer party" />
+	<spot level="78" min="78" max="78" region="Rune" name="Triol's Priest · Pagan Temple · восток" x="-13119" y="-51636" z="-11008" radius="1205" mobs="20" interior="true" />
+	<spot level="78" min="78" max="78" region="Rune" name="Triol's Priest · Pagan Temple · северо-запад" x="-20011" y="-51683" z="-11008" radius="1192" mobs="17" interior="true" guide="fighter tank dagger summoner healer party" />
+	<spot level="78" min="78" max="78" region="Rune" name="Triol's Priest · Pagan Temple · юго-запад" x="-19754" y="-47291" z="-10816" radius="1004" mobs="13" interior="true" guide="fighter tank dagger summoner healer party" />
+	<spot level="78" min="78" max="78" region="Rune" name="Triol's · Pagan Temple" x="-16885" y="-56741" z="-10848" radius="1218" mobs="24" interior="true" />
+	<spot level="78" min="78" max="78" region="Rune" name="Triol's · Pagan Temple" x="-16393" y="-53674" z="-11560" radius="1003" mobs="20" interior="true" />
+	<spot level="78" min="78" max="78" region="Rune" name="Triol's · Pagan Temple" x="-15150" y="-56767" z="-10848" radius="429" mobs="9" interior="true" />
+	<spot level="78" min="78" max="78" region="Rune" name="Zombie Worker · Pagan Temple · запад" x="-19610" y="-41200" z="-10720" radius="1285" mobs="9" interior="true" guide="fighter tank dagger summoner healer party" />
+	<spot level="78" min="78" max="78" region="Rune" name="Zombie Worker · Pagan Temple · северо-восток" x="-12443" y="-42886" z="-10720" radius="1172" mobs="9" interior="true" guide="fighter tank dagger summoner healer party" />
+	<spot level="78" min="78" max="78" region="Rune" name="Zombie Worker · Pagan Temple · северо-запад" x="-16777" y="-41840" z="-10720" radius="1499" mobs="9" interior="true" guide="fighter tank dagger summoner healer party" />
+	<spot level="78" min="78" max="78" region="Rune" name="Zombie Worker · Pagan Temple · юго-восток" x="-12393" y="-38937" z="-10720" radius="1161" mobs="16" interior="true" guide="fighter tank dagger summoner healer party" />
 	<spot level="79" min="78" max="80" region="Innadril" name="Island Guardian · восток" x="149871" y="185200" z="-3728" radius="1247" mobs="9" guide="fighter dagger summoner" />
 	<spot level="80" min="80" max="80" region="Aden" name="Giants Cave · Giant's Cave Upper Layer" x="180671" y="59518" z="-3992" radius="1500" mobs="25" guide="fighter tank summoner healer party" />
 	<spot level="80" min="80" max="80" region="Aden" name="Giants Cave · Giant's Cave Upper Layer" x="182134" y="61959" z="-3992" radius="1140" mobs="15" guide="fighter tank summoner healer party" />
@@ -1179,20 +1179,20 @@
 	<spot level="82" min="82" max="82" region="DwarvenTerritory" name="Grave Robber Magician · Mithril Mines" x="177208" y="-178077" z="-512" radius="1074" mobs="9" guide="fighter archer summoner" />
 	<spot level="82" min="82" max="82" region="DwarvenTerritory" name="Grave Robber · Mithril Mines" x="174240" y="-178919" z="1040" radius="1246" mobs="13" guide="fighter archer summoner" />
 	<spot level="82" min="81" max="82" region="DwarvenTerritory" name="Grave Robber · Mithril Mines" x="182382" y="-178655" z="-784" radius="1357" mobs="9" guide="fighter archer summoner" />
-	<spot level="82" min="82" max="82" region="DwarvenTerritory" name="Grave Robber · запад" x="174198" y="-176295" z="736" radius="560" mobs="9" guide="fighter archer summoner" />
-	<spot level="82" min="82" max="82" region="DwarvenTerritory" name="Grave Robber · юг" x="177057" y="-176413" z="432" radius="766" mobs="8" guide="fighter archer summoner" />
+	<spot level="82" min="82" max="82" region="DwarvenTerritory" name="Grave Robber · Mithril Mines · запад" x="174198" y="-176295" z="736" radius="560" mobs="9" guide="fighter archer summoner" />
+	<spot level="82" min="82" max="82" region="DwarvenTerritory" name="Grave Robber · Mithril Mines · юг" x="177057" y="-176413" z="432" radius="766" mobs="8" guide="fighter archer summoner" />
 	<spot level="82" min="82" max="82" region="DwarvenTerritory" name="Mine Bug · Mithril Mines" x="178963" y="-180609" z="-1896" radius="1109" mobs="14" guide="fighter archer summoner" />
 	<spot level="82" min="81" max="82" region="DwarvenTerritory" name="Mine Bug · Mithril Mines" x="176597" y="-173056" z="3176" radius="1113" mobs="12" guide="fighter archer summoner" />
 	<spot level="82" min="81" max="82" region="DwarvenTerritory" name="Mine Bug · Mithril Mines" x="173988" y="-176668" z="2320" radius="1121" mobs="11" guide="fighter archer summoner" />
 	<spot level="82" min="82" max="82" region="DwarvenTerritory" name="Mine Bug · Mithril Mines" x="177440" y="-178192" z="-2072" radius="1157" mobs="11" guide="fighter archer summoner" />
 	<spot level="82" min="82" max="82" region="DwarvenTerritory" name="Mine Bug · Mithril Mines Eastern Entrance" x="179682" y="-183356" z="-1896" radius="1139" mobs="13" guide="fighter archer summoner" />
 	<spot level="82" min="81" max="82" region="DwarvenTerritory" name="Mine Bug · Mithril Mines Eastern Entrance" x="179401" y="-179349" z="248" radius="1174" mobs="10" guide="fighter archer summoner" />
-	<spot level="82" min="82" max="82" region="DwarvenTerritory" name="Mine Bug · северо-восток" x="183032" y="-181523" z="-1656" radius="1497" mobs="12" guide="fighter archer summoner" />
-	<spot level="82" min="81" max="82" region="DwarvenTerritory" name="Mine Bug · северо-запад" x="176994" y="-179158" z="2016" radius="1163" mobs="12" guide="fighter archer summoner" />
-	<spot level="82" min="81" max="82" region="DwarvenTerritory" name="Mine Bug · юг" x="177288" y="-174816" z="1344" radius="790" mobs="10" guide="fighter archer summoner" />
-	<spot level="82" min="81" max="82" region="DwarvenTerritory" name="Mine Bug · юг" x="179480" y="-173536" z="-232" radius="1143" mobs="10" guide="fighter archer summoner" />
-	<spot level="82" min="82" max="82" region="DwarvenTerritory" name="Mine Bug · юго-восток" x="181098" y="-174998" z="-3568" radius="895" mobs="19" guide="fighter archer summoner" />
-	<spot level="82" min="82" max="82" region="DwarvenTerritory" name="Mine Bug · юго-запад" x="176269" y="-173780" z="-232" radius="1278" mobs="11" guide="fighter archer summoner" />
+	<spot level="82" min="82" max="82" region="DwarvenTerritory" name="Mine Bug · Mithril Mines · северо-восток" x="183032" y="-181523" z="-1656" radius="1497" mobs="12" guide="fighter archer summoner" />
+	<spot level="82" min="81" max="82" region="DwarvenTerritory" name="Mine Bug · Mithril Mines · северо-запад" x="176994" y="-179158" z="2016" radius="1163" mobs="12" guide="fighter archer summoner" />
+	<spot level="82" min="81" max="82" region="DwarvenTerritory" name="Mine Bug · Mithril Mines · юг" x="177288" y="-174816" z="1344" radius="790" mobs="10" guide="fighter archer summoner" />
+	<spot level="82" min="81" max="82" region="DwarvenTerritory" name="Mine Bug · Mithril Mines · юг" x="179480" y="-173536" z="-232" radius="1143" mobs="10" guide="fighter archer summoner" />
+	<spot level="82" min="82" max="82" region="DwarvenTerritory" name="Mine Bug · Mithril Mines · юго-восток" x="181098" y="-174998" z="-3568" radius="895" mobs="19" guide="fighter archer summoner" />
+	<spot level="82" min="82" max="82" region="DwarvenTerritory" name="Mine Bug · Mithril Mines · юго-запад" x="176269" y="-173780" z="-232" radius="1278" mobs="11" guide="fighter archer summoner" />
 	<spot level="82" min="82" max="82" region="Hunters" name="Hungry Parasitic Leech · восток" x="117879" y="118363" z="-3688" radius="1500" mobs="20" guide="fighter dagger summoner party" />
 	<spot level="82" min="82" max="84" region="Hunters" name="Hungry Parasitic Leech · восток" x="122822" y="115738" z="-3632" radius="1123" mobs="16" />
 	<spot level="82" min="82" max="82" region="Hunters" name="Hungry Parasitic Leech · запад" x="90315" y="113086" z="-2992" radius="850" mobs="10" />
@@ -1215,15 +1215,15 @@
 	<spot level="82" min="81" max="82" region="Schuttgart" name="Turka Follower's Ghost" x="49209" y="-125093" z="-3672" radius="1069" mobs="10" guide="fighter party" />
 	<spot level="82" min="81" max="82" region="Schuttgart" name="Varangka's" x="75979" y="-127864" z="-3144" radius="1174" mobs="13" />
 	<spot level="82" min="81" max="82" region="Schuttgart" name="Varangka's Destroyer · Den of Evil" x="67776" y="-107632" z="-1160" radius="1149" mobs="13" />
+	<spot level="83" min="83" max="83" region="Hunters" name="Drakos · Antharas's Lair · восток" x="124955" y="110249" z="-3104" radius="974" mobs="11" />
 	<spot level="83" min="83" max="84" region="Hunters" name="Drakos · восток" x="116824" y="110489" z="-2992" radius="1359" mobs="15" guide="fighter dagger summoner party" />
-	<spot level="83" min="83" max="83" region="Hunters" name="Drakos · восток" x="124955" y="110249" z="-3104" radius="974" mobs="11" />
 	<spot level="83" min="83" max="83" region="Hunters" name="Drakos · восток" x="119551" y="110029" z="-3048" radius="1272" mobs="9" guide="fighter dagger summoner party" />
 	<spot level="83" min="83" max="84" region="Hunters" name="Drakos · юго-восток" x="108819" y="117597" z="-3024" radius="852" mobs="11" guide="fighter dagger summoner party" />
 	<spot level="83" min="83" max="83" region="Hunters" name="Gem Dragon · запад" x="90869" y="107918" z="-3056" radius="1250" mobs="12" />
 	<spot level="83" min="83" max="84" region="Hunters" name="Gem Dragon · северо-запад" x="88390" y="106190" z="-3176" radius="1309" mobs="16" />
 	<spot level="83" min="83" max="83" region="Hunters" name="Gem Dragon · юго-восток" x="95866" y="109960" z="-3640" radius="1050" mobs="12" />
 	<spot level="83" min="83" max="83" region="Hunters" name="Parasitic Leech · Antharas's Lair" x="125605" y="114997" z="-3720" radius="672" mobs="10" />
-	<spot level="83" min="83" max="83" region="Hunters" name="Parasitic Leech · юго-запад" x="117952" y="122818" z="-3080" radius="1194" mobs="11" />
+	<spot level="83" min="83" max="83" region="Hunters" name="Parasitic Leech · Antharas's Lair · юго-запад" x="117952" y="122818" z="-3080" radius="1194" mobs="11" />
 	<spot level="83" min="83" max="83" region="Hunters" name="Scorpion Bones · Hardins Private Academy" x="101729" y="113480" z="-3688" radius="1245" mobs="10" guide="fighter dagger summoner party" />
 	<spot level="83" min="83" max="83" region="Hunters" name="Scorpion Bones · северо-запад" x="101229" y="116955" z="-3688" radius="1180" mobs="8" guide="fighter dagger summoner party" />
 	<spot level="83" min="83" max="83" region="Hunters" name="Scorpion Bones · юго-восток" x="106382" y="120637" z="-3688" radius="1304" mobs="20" guide="fighter dagger summoner party" />
@@ -1304,10 +1304,10 @@
 	<spot level="83" min="82" max="84" region="Oren" name="Tanta Lizardman · Plains of the Lizardmen" x="91139" y="79199" z="-3240" radius="908" mobs="10" guide="archer" />
 	<spot level="83" min="82" max="84" region="Oren" name="Tanta Lizardman · Plains of the Lizardmen" x="84825" y="80214" z="-3712" radius="1159" mobs="8" guide="archer" />
 	<spot level="83" min="83" max="84" region="Oren" name="Tanta Lizardman · Plains of the Lizardmen" x="91850" y="81520" z="-3472" radius="1225" mobs="8" guide="archer" />
+	<spot level="83" min="82" max="84" region="Oren" name="Tanta Lizardman · Plains of the Lizardmen · северо-запад" x="85956" y="77941" z="-3544" radius="1141" mobs="9" guide="archer" />
 	<spot level="83" min="82" max="84" region="Oren" name="Tanta Lizardman · Sel Mahum Training Grounds" x="86541" y="73697" z="-3520" radius="1281" mobs="12" guide="archer" />
 	<spot level="83" min="82" max="84" region="Oren" name="Tanta Lizardman · север" x="90343" y="75505" z="-3272" radius="1111" mobs="9" guide="archer" />
 	<spot level="83" min="83" max="84" region="Oren" name="Tanta Lizardman · северо-восток" x="92640" y="75599" z="-3304" radius="1192" mobs="8" />
-	<spot level="83" min="82" max="84" region="Oren" name="Tanta Lizardman · северо-запад" x="85956" y="77941" z="-3544" radius="1141" mobs="9" guide="archer" />
 	<spot level="83" min="82" max="84" region="Oren" name="Tanta Lizardman · юг" x="84560" y="94313" z="-3464" radius="1206" mobs="19" />
 	<spot level="83" min="82" max="83" region="Others" name="Castalia · восток" x="158114" y="155355" z="-3752" radius="927" mobs="10" />
 	<spot level="83" min="82" max="83" region="Others" name="Chrysocolla · восток" x="158232" y="152705" z="-3496" radius="1141" mobs="13" />
@@ -1388,38 +1388,38 @@
 	<spot level="84" min="84" max="84" region="Rune" name="Divinity · север" x="111903" y="-79425" z="-1624" radius="1172" mobs="8" guide="fighter tank dagger summoner healer party" />
 	<spot level="84" min="84" max="84" region="Rune" name="Divinity · северо-восток" x="114338" y="-79728" z="-1600" radius="1078" mobs="8" guide="fighter tank dagger summoner healer party" />
 	<spot level="84" min="84" max="84" region="Rune" name="Divinity · юг" x="113163" y="-72447" z="-560" radius="1216" mobs="15" guide="fighter tank dagger summoner healer party" />
-	<spot level="84" min="84" max="84" region="Rune" name="Farm Bandit" x="48152" y="-83561" z="-3096" radius="1500" mobs="16" guide="fighter dagger summoner" />
+	<spot level="84" min="84" max="84" region="Rune" name="Farm Bandit · Wild Beast Pastures" x="48152" y="-83561" z="-3096" radius="1500" mobs="16" guide="fighter dagger summoner" />
+	<spot level="85" min="85" max="85" region="Hunters" name="Dragon · Antharas's Lair · северо-запад" x="146627" y="118127" z="-3928" radius="400" mobs="10" />
+	<spot level="85" min="85" max="86" region="Hunters" name="Dragon · Antharas's Lair · юго-запад" x="147617" y="121197" z="-4784" radius="887" mobs="16" />
 	<spot level="85" min="85" max="85" region="Hunters" name="Dragon · Heart of Antharas's Lair" x="151626" y="117560" z="-5216" radius="754" mobs="20" />
-	<spot level="85" min="85" max="85" region="Hunters" name="Dragon · северо-запад" x="146627" y="118127" z="-3928" radius="400" mobs="10" />
-	<spot level="85" min="85" max="86" region="Hunters" name="Dragon · юго-запад" x="147617" y="121197" z="-4784" radius="887" mobs="16" />
 	<spot level="85" min="85" max="85" region="Hunters" name="Drake" x="146508" y="112726" z="-3720" radius="818" mobs="72" />
 	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · Antharas's Lair" x="135771" y="114121" z="-3720" radius="860" mobs="11" />
+	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · Antharas's Lair · восток" x="150530" y="111687" z="-5512" radius="1021" mobs="22" />
+	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · Antharas's Lair · восток" x="153903" y="111983" z="-5496" radius="814" mobs="15" />
+	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · Antharas's Lair · запад" x="141092" y="113162" z="-3720" radius="1372" mobs="19" />
+	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · Antharas's Lair · запад" x="140496" y="114699" z="-3720" radius="1323" mobs="9" />
+	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · Antharas's Lair · север" x="145135" y="108806" z="-3944" radius="1116" mobs="17" />
+	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · Antharas's Lair · север" x="143799" y="112751" z="-3944" radius="1286" mobs="13" />
+	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · Antharas's Lair · север" x="143718" y="110010" z="-3944" radius="1176" mobs="9" />
+	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · Antharas's Lair · север" x="142435" y="107311" z="-3944" radius="469" mobs="8" />
+	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · Antharas's Lair · северо-восток" x="153616" y="108417" z="-5152" radius="1291" mobs="34" />
+	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · Antharas's Lair · северо-восток" x="147471" y="110128" z="-3944" radius="680" mobs="13" />
+	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · Antharas's Lair · северо-восток" x="148987" y="108086" z="-4336" radius="1327" mobs="11" />
+	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · Antharas's Lair · северо-восток" x="150861" y="109408" z="-5144" radius="1106" mobs="9" />
+	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · Antharas's Lair · северо-запад" x="140892" y="109716" z="-3944" radius="1031" mobs="8" />
+	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · Antharas's Lair · юг" x="142964" y="117161" z="-3912" radius="1137" mobs="21" />
+	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · Antharas's Lair · юг" x="143420" y="121004" z="-3912" radius="1305" mobs="18" />
+	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · Antharas's Lair · юг" x="145016" y="118071" z="-3912" radius="1129" mobs="17" />
+	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · Antharas's Lair · юг" x="141126" y="121366" z="-3912" radius="803" mobs="11" />
+	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · Antharas's Lair · юго-запад" x="140344" y="119226" z="-3912" radius="1423" mobs="21" />
 	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · Heart of Antharas's Lair" x="152499" y="119516" z="-3784" radius="1231" mobs="47" />
 	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · Heart of Antharas's Lair" x="152132" y="121442" z="-3792" radius="788" mobs="16" />
 	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · Heart of Antharas's Lair" x="154026" y="118651" z="-3808" radius="500" mobs="12" />
 	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · Heart of Antharas's Lair" x="151604" y="118528" z="-3896" radius="400" mobs="10" />
 	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · Heart of Antharas's Lair" x="150378" y="117336" z="-3696" radius="729" mobs="10" />
-	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · восток" x="150530" y="111687" z="-5512" radius="1021" mobs="22" />
-	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · восток" x="153903" y="111983" z="-5496" radius="814" mobs="15" />
-	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · запад" x="141092" y="113162" z="-3720" radius="1372" mobs="19" />
-	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · запад" x="140496" y="114699" z="-3720" radius="1323" mobs="9" />
-	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · север" x="145135" y="108806" z="-3944" radius="1116" mobs="17" />
-	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · север" x="143799" y="112751" z="-3944" radius="1286" mobs="13" />
-	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · север" x="143718" y="110010" z="-3944" radius="1176" mobs="9" />
-	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · север" x="142435" y="107311" z="-3944" radius="469" mobs="8" />
-	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · северо-восток" x="153616" y="108417" z="-5152" radius="1291" mobs="34" />
-	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · северо-восток" x="147471" y="110128" z="-3944" radius="680" mobs="13" />
-	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · северо-восток" x="148987" y="108086" z="-4336" radius="1327" mobs="11" />
-	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · северо-восток" x="150861" y="109408" z="-5144" radius="1106" mobs="9" />
-	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · северо-запад" x="140892" y="109716" z="-3944" radius="1031" mobs="8" />
-	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · юг" x="142964" y="117161" z="-3912" radius="1137" mobs="21" />
-	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · юг" x="143420" y="121004" z="-3912" radius="1305" mobs="18" />
-	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · юг" x="145016" y="118071" z="-3912" radius="1129" mobs="17" />
-	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · юг" x="141126" y="121366" z="-3912" radius="803" mobs="11" />
-	<spot level="85" min="85" max="85" region="Hunters" name="Maluk · юго-запад" x="140344" y="119226" z="-3912" radius="1423" mobs="21" />
+	<spot level="86" min="86" max="86" region="Hunters" name="Bloody · Antharas's Lair · восток" x="153987" y="114974" z="-5248" radius="1294" mobs="31" />
+	<spot level="86" min="85" max="86" region="Hunters" name="Bloody · Antharas's Lair · северо-восток" x="151338" y="114794" z="-5472" radius="1274" mobs="45" />
+	<spot level="86" min="86" max="86" region="Hunters" name="Bloody · Antharas's Lair · северо-запад" x="148911" y="115055" z="-5472" radius="593" mobs="11" />
+	<spot level="86" min="86" max="86" region="Hunters" name="Bloody · Antharas's Lair · северо-запад" x="149916" y="115349" z="-5472" radius="1218" mobs="10" />
 	<spot level="86" min="85" max="86" region="Hunters" name="Bloody · Heart of Antharas's Lair" x="149184" y="120539" z="-4864" radius="1266" mobs="40" />
-	<spot level="86" min="86" max="86" region="Hunters" name="Bloody · восток" x="153987" y="114974" z="-5248" radius="1294" mobs="31" />
-	<spot level="86" min="85" max="86" region="Hunters" name="Bloody · северо-восток" x="151338" y="114794" z="-5472" radius="1274" mobs="45" />
-	<spot level="86" min="86" max="86" region="Hunters" name="Bloody · северо-запад" x="148911" y="115055" z="-5472" radius="593" mobs="11" />
-	<spot level="86" min="86" max="86" region="Hunters" name="Bloody · северо-запад" x="149916" y="115349" z="-5472" radius="1218" mobs="10" />
 </list>

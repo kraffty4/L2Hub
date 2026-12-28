@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Визиты охотников и плата за все их перелёты по одному java-логу. Без имён.
 
 python -X utf8 tools/towntrips.py java0.log --seconds 735 --hunters 1000

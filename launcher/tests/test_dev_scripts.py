@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Скрипты разработчика (scripts/*.ps1) и чужая база на порту 3306. Скрипты настоящие, но в копии репозитория без базы и сервера,
 ответ ядра (l2hub.cli db-owner) подставной. Что слушает порт на этом компьютере, на тест не влияет."""
 import io

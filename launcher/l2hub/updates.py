@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Обновления L2Hub (docs/RELEASE.md, «Обновления»): последняя версия — GitHub Releases репозитория из updates.json
 (для проверок — L2HUB_UPDATES_API, полный адрес ответа releases/latest). Установщик скачивается в downloads/updates,
 сверяется с SHA256SUMS.txt того же релиза (его пишет .github/workflows/release.yml) и запускается тихо, а L2Hub

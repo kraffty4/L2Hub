@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Рисунки «Вестника Адена» для доски Alt+B (docs/BOARD.md, «Рисунки»): гравюры под бумагу газеты, всё нарисовано кодом, чужих картинок нет.
 
 Рисунок 256×128 режется на две полосы 256×64: крупнее в пакете эмблемы High Five никто не слал. Полоса — DDS DXT1, заголовок как у DDSConverter Mobius.

@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.lang.reflect.Field;
@@ -90,7 +92,7 @@ public final class OlympiadPreparationPlan {
       result.add(new Action(group,s.getId(),kind,0,late,s.getHitTime()));
     }
     int desired=0;
-    for(int id:p.getAutoUseSettings().getAutoSkills()){Skill s=p.getKnownSkill(id);if(s!=null)desired=Math.max(desired,s.getChargeConsumeCount());}
+    for(int id:PhantomClassCards.full(p)){Skill s=p.getKnownSkill(id);if(s!=null)desired=Math.max(desired,s.getChargeConsumeCount());}
     Skill focus=p.getKnownSkill(8);if(focus==null)focus=p.getKnownSkill(50);
     if(focus!=null){desired=desired>0?Math.min(8,focus.getLevel()):0;if(p.getCharges()<desired)result.add(new Action("charge:"+p.getCharges(),focus.getId(),Kind.CHARGE,p.getCharges()+1,0,focus.getHitTime()));}
     Skill souls=p.getKnownSkill(625);

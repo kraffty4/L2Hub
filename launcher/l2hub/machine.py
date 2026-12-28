@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Что потянет эта машина: сколько есть ЦПУ, ОЗУ, диска и кто сколько из них берёт, сколько охотников рекомендовать, пора ли перезапускать сервер (docs/PHANTOMS.md, раздел 4.132).
 Ядро без окна. Стоимость — machine_costs.json, из замеров на копии мира High Five: куча и ядра ограничивались, а не угадывались. Ничего не запрещает: только советует.
 """

@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import static org.l2jmobius.gameserver.managers.phantom.PhantomText.tr;
@@ -57,6 +59,11 @@ public final class PhantomAlly
 	 */
 	public void onInvited(Player player, Player phantom)
 	{
+		// Глава — герой под ИИ (раздел 4.250): союз решает хозяин. Без ответа запрос истечёт сам.
+		if (PhantomGuests.is(phantom))
+		{
+			return;
+		}
 		ThreadPool.schedule(() -> answer(player, phantom), Rnd.get(ANSWER_MIN, ANSWER_MAX));
 	}
 

@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Уговоры охотников. Входы как в PhantomPromiseModel.json, без сервера, настоящей памяти и внешних запросов."""
 from collections import Counter
 from copy import deepcopy

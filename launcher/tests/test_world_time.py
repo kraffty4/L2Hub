@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Время мира (docs/PHANTOMS.md, §4.187). Настоящий код модуля: часы, уговор, доход за простой; сервер, база и компьютерные часы — заглушки."""
 import json
 from pathlib import Path

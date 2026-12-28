@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Вторая проверка Танатоса (docs/PHANTOMS.md, 4.238): правила и слова, потом сами встречи — настоящие PhantomTrial и PhantomOutcast, мир вокруг — заглушки.
 Свой тик встречи раз в секунду, тик пешек раз в две, control раз в десять. Каждый случай — в своей JVM: у классов есть статика."""
 import re
@@ -128,7 +130,7 @@ class ConsumerEventListener{ConsumerEventListener(Containers c,EventType t,Consu
 class HuntSpotData{static class HuntSpot{final int level;final String name;final Location entry;HuntSpot(int l,String n,int x,int y){level=l;name=n;entry=new Location(x,y,0);}}static HuntSpotData getInstance(){return new HuntSpotData();}
  static final List<HuntSpot> ALL=List.of(new HuntSpot(68,"a",151883,-61598),new HuntSpot(70,"b",142643,-61022),new HuntSpot(70,"c",140568,-58185),new HuntSpot(70,"d",133106,-55248),new HuntSpot(70,"e",132286,-52519),new HuntSpot(67,"f",157010,-49431),new HuntSpot(78,"g",144247,-72055),new HuntSpot(20,"far",0,0));List<HuntSpot> getSpots(){return ALL;}}
 class PhantomFriendDefence{static boolean fair(Player a,Player b){return true;}}class PhantomSupport{static int selfBuff(Player p,boolean a){return 1;}}class PhantomText{static String spotName(String s){return s;}}
-class PhantomHunterOutfit{static int shotId(Player p){return 1467;}static int potionId(Player p){return 1539;}static long price(int i){return 50;}static void setupCompanionCombat(Player p){}static void giveSupplies(Player p){}}
+class PhantomHunterOutfit{static int shotId(Player p){return 1467;}static int ordinaryShot(Player p){return 1467;}static int potionId(Player p){return 1539;}static long price(int i){return 50;}static void setupCompanionCombat(Player p){}static void giveSupplies(Player p){}}
 class PhantomTownStop{static boolean needsReload(Player p){return false;}}
 class PhantomEscrow{interface Work{void write(java.sql.Connection c)throws java.sql.SQLException;}record Deal(long id,int subject){}record Share(int owner,String name,long amount){}interface Split{List<Share> of(java.sql.Connection c,long t);}static final Object DESK=new Object();static final Map<Integer,Long> HELD=new HashMap<>();static final int SHOP=0;static long paid,shop;static boolean crash;
  static boolean supported(){return true;}static boolean ready(){return true;}static void create(){}static boolean hold(Player p,long n,String k,int s,String name,long e,long now){p.adena-=n;HELD.put(s,n);if(crash){crash=false;throw new IllegalStateException("crash");}return true;}static List<Deal> open(String k){return HELD.keySet().stream().map(s->new Deal(s,s)).toList();}
@@ -425,6 +427,7 @@ class TrialText(unittest.TestCase):
             self.assertTrue(found, line)
             self.assertEqual(line.count("%s"), found[1].count("%s"), line)
 
+    @unittest.skipUnless((ROOT / "docs/PHANTOMS.md").is_file(), "внутренний документ: в публичной копии его нет")
     def test_secret(self):
         """Секрет автора: ни ключа, ни строки в окне; раздел и самопроверка — только в докe, который вырезают из публичного снимка."""
         for ini in (ROOT / "phantoms").glob("*/dist/game/config/**/*.ini"):

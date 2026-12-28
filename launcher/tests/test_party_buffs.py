@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Бафы всех классов: что держит бард и шаман, кому, сколько при этой мане и как его об этом просят (docs/PHANTOMS.md, «Бафы всех классов»)."""
 import unittest
 import xml.etree.ElementTree as ET
@@ -59,9 +61,9 @@ public class Check extends PhantomBuffPlan2 {
 static class Man{final int id;boolean mage,shield,party=true,clan,songSlot=true,buffSlot=true;double far,hp=100;Set<Integer> on=new HashSet<>(),has=new HashSet<>(),loses=new HashSet<>();Man(int i,boolean m){id=i;mage=m;}
 PhantomBuffPlan.Member see(){Set<Integer> h=new HashSet<>(on);h.addAll(has);return new PhantomBuffPlan.Member(id,mage,shield,party,clan,far,hp,Set.copyOf(on),h,Set.copyOf(loses),songSlot,buffSlot);}}
 static Man f(int id){return new Man(id,false);}static Man m(int id){return new Man(id,true);}
-static class Fight{boolean fight=true,hard,boss,asked,waited;double mp=100;int max=1500;PhantomBuffPlan.Aim only=PhantomBuffPlan.Aim.ALL;Set<Integer> wishes=Set.of();
+static class Fight{int songs=Integer.MAX_VALUE;boolean fight=true,hard,boss,asked,waited;double mp=100;int max=1500;PhantomBuffPlan.Aim only=PhantomBuffPlan.Aim.ALL;Set<Integer> wishes=Set.of();
 PhantomBuffPlan.Scene see(){return new PhantomBuffPlan.Scene(fight,hard,boss,asked,waited,mp,(int)(max*mp/100),max,only,wishes);}}
-static PhantomBuffPlan.Step step(List<PhantomBuffPlan.Buff> book,Fight s,Man self,Man... mates){return PhantomBuffPlan.next(book,self.see(),Arrays.stream(mates).map(Man::see).toList(),s.see());}
+static PhantomBuffPlan.Step step(List<PhantomBuffPlan.Buff> book,Fight s,Man self,Man... mates){return PhantomBuffPlan.next(book,self.see(),Arrays.stream(mates).map(Man::see).toList(),s.see(),s.songs);}
 /** Бафает, пока есть что; каст ложится на всех в радиусе. Возвращает порядок. */
 static List<Integer> all(List<PhantomBuffPlan.Buff> book,Fight s,Man self,Man... mates){List<Integer> done=new ArrayList<>();List<PhantomBuffPlan.Buff> now=new ArrayList<>(book);
 for(int i=0;i<40;i++){var step=step(now,s,self,mates);if(step.what()!=PhantomBuffPlan.Do.CAST)return done;done.add(step.buff());
@@ -87,6 +89,11 @@ class Choice(unittest.TestCase):
     def test_bards(self):
         """Воинам — воинские, магам — магические, вперемешку — по очереди; больше, чем тянет мана, не держит."""
         check(self, book("BD", BD) + book("SWS", SWS), """
+Fight limited=new Fight();limited.songs=2;
+eq(List.of(271,275),all(BD,limited,f(1),f(2),f(3)));
+eq(List.of(269,264),all(SWS,limited,f(1),f(2),f(3)));
+limited.songs=3;eq(List.of(271,275,274),all(BD,limited,f(1),f(2),f(3)));
+limited.mp=29;eq(List.of(),all(BD,limited,f(1),f(2),f(3)));
 eq(List.of(271,275,274,310,272),all(BD,new Fight(),f(1),f(2),f(3),f(4)));
 eq(List.of(273,276,365),all(BD,new Fight(),f(1),m(2),m(3),m(4)));
 eq(List.of(271,273,275,276,274),all(BD,new Fight(),f(1),f(2),m(3),f(4)));
@@ -185,6 +192,7 @@ class Player extends Creature{static int ids;final int id=++ids;final String nam
 String getName(){return name;}int getObjectId(){return id;}boolean isDead(){return dead;}boolean isCastingNow(){return cast;}boolean isSitting(){return sit;}void standUp(){sit=false;}boolean isMoving(){return moving;}void setRunning(){}Ai getAI(){return ai;}boolean isInCombat(){return fight;}boolean isInParty(){return party!=null;}Party getParty(){return party;}boolean isOnline(){return true;}int getInstanceId(){return 0;}
 double calculateDistance2D(Creature c){return c instanceof Player?Math.abs(x-((Player)c).x):100;}double calculateDistance3D(Creature c){return calculateDistance2D(c);}double getCurrentMp(){return mp;}int getMaxMp(){return 1500;}double getCurrentHp(){return hp;}int getMaxHp(){return 100;}int getClanId(){return clan;}Creature getTarget(){return target;}Skill getKnownSkill(int i){return known.get(i);}boolean isSkillDisabled(Skill s){return s.off;}Stat getStat(){return new Stat();}EffectList getEffectList(){return effects;}Bag getInventory(){return bag;}int getBuffCount(){return buffs;}int getDanceCount(){return dances;}}
 class World{static final List<Player> all=new ArrayList<>();static List<Player> getVisibleObjectsInRange(Player p,Class<?> c,int r){return all.stream().filter(x->x!=p&&p.calculateDistance2D(x)<=r).toList();}}class ServerConfig{static java.io.File DATAPACK_ROOT;}class PhantomHuntersConfig{static boolean HUNTER_SUPPORT_FULL_BUFFS;}class X10World{static boolean inPveEvent(Player p){return false;}}class PhantomHunterOutfit{static boolean caster(Player p){return p.mage;}}
+class PhantomClassCards{static int songs(Player p,boolean asked,boolean danger,double mp){return Integer.MAX_VALUE;}}
 class PhantomFarLife{static boolean far;static PhantomFarLife getInstance(){return new PhantomFarLife();}boolean isFar(Player p){return far;}}
 class PhantomTemplate{enum Role{HEALER,BUFFER,DAMAGE}final Role role;final boolean hunter;PhantomTemplate(Role r,boolean h){role=r;hunter=h;}Role getRole(){return role;}boolean isHunter(){return hunter;}}
 class PhantomData{static Map<String,PhantomTemplate> all=new HashMap<>();static PhantomData getInstance(){return new PhantomData();}PhantomTemplate getTemplate(String n){return all.get(n);}}

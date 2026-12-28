@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Арена выживания, голодные игры и опоздавший вместо пешки (docs/PHANTOMS.md, 4.235): правила, снимок бафов и вещей, цена награды."""
 import json
 import os

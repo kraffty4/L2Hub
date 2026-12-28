@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """tools/geodata_regen.py: сравнение спотов, точек и патча на маленьких синтетических данных, перевод строк при записи."""
 
 import importlib.util

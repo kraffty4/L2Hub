@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.sql.Connection;
@@ -62,6 +64,11 @@ import org.l2jmobius.gameserver.managers.FortManager;
 import org.l2jmobius.gameserver.managers.RaidBossSpawnManager;
 import org.l2jmobius.gameserver.mechanics.buylist.BuyListHolder;
 import org.l2jmobius.gameserver.mechanics.buylist.Product;
+import org.l2jmobius.gameserver.mechanics.conditions.Condition;
+import org.l2jmobius.gameserver.mechanics.conditions.ConditionLogicAnd;
+import org.l2jmobius.gameserver.mechanics.conditions.ConditionLogicOr;
+import org.l2jmobius.gameserver.mechanics.conditions.ConditionUsingItemType;
+import org.l2jmobius.gameserver.mechanics.conditions.ConditionUsingSlotType;
 import org.l2jmobius.gameserver.mechanics.events.Containers;
 import org.l2jmobius.gameserver.mechanics.events.EventType;
 import org.l2jmobius.gameserver.mechanics.events.holders.actor.creature.OnCreatureSkillUse;
@@ -78,6 +85,7 @@ import org.l2jmobius.gameserver.mechanics.skill.Skill;
 import org.l2jmobius.gameserver.mechanics.skill.holders.SkillHolder;
 import org.l2jmobius.gameserver.mechanics.skill.holders.SkillLearn;
 import org.l2jmobius.gameserver.mechanics.skill.targets.TargetType;
+import org.l2jmobius.gameserver.mechanics.stats.Stat;
 import org.l2jmobius.gameserver.network.SystemMessageId;
 import org.l2jmobius.gameserver.network.clientpackets.RequestJoinPledge;
 import org.l2jmobius.gameserver.network.holders.RequestTrade;
@@ -461,6 +469,104 @@ public final class PhantomCompat
 		return npc.getAI().getAttackTarget();
 	}
 
+	/** Требования умения к вещам Mobius держит вместе с остальными условиями и наружу не отдаёт. */
+	private static final java.lang.reflect.Field PRE_CONDITION = skillField("_preCondition");
+
+	private static java.lang.reflect.Field skillField(String name)
+	{
+		try
+		{
+			final java.lang.reflect.Field field = Skill.class.getDeclaredField(name);
+			field.setAccessible(true);
+			return field;
+		}
+		catch (ReflectiveOperationException | RuntimeException e)
+		{
+			LOGGER.warning("PhantomCompat: no Skill." + name + ", weapon requirements are unknown: " + e);
+			return null;
+		}
+	}
+
+	/** @return сколько маны возьмёт выстрел из лука, который по карточке предмета стоит столько: бафы и Silent Mind уже в счёте */
+	static double shotMana(Player player, double cost)
+	{
+		return player.calcStat(Stat.BOW_MP_CONSUME_RATE, cost, null, null);
+	}
+
+	/** Боевые стойки по карточкам пока только у High Five. */
+	static int formId(Player player)
+	{
+		return 0;
+	}
+
+	/** Снять превращение сразу, без каста. */
+	static void dropForm(Player player)
+	{
+		// Боевых форм карточки здесь не знают.
+	}
+
+	static Skill formSkill(Player player, int id)
+	{
+		return null;
+	}
+
+	/**
+	 * @return оружие и щит в руках те, что требует умение. Остальные условия (заряды, HP, цель) здесь не в счёт: они меняются по ходу боя
+	 */
+	static boolean weaponFits(Player player, Skill skill)
+	{
+		if (PRE_CONDITION == null)
+		{
+			return true;
+		}
+		try
+		{
+			final List<?> conditions = (List<?>) PRE_CONDITION.get(skill);
+			return (conditions == null) || conditions.stream().noneMatch(condition -> Boolean.FALSE.equals(held(player, skill, condition)));
+		}
+		catch (IllegalAccessException e)
+		{
+			return true;
+		}
+	}
+
+	/** @return {@code null} — условие не про вещи */
+	private static Boolean held(Player player, Skill skill, Object condition)
+	{
+		if ((condition instanceof ConditionUsingItemType) || (condition instanceof ConditionUsingSlotType))
+		{
+			return ((Condition) condition).test(player, player, skill);
+		}
+		if (condition instanceof ConditionLogicAnd and)
+		{
+			Boolean fits = null;
+			for (Condition part : and.conditions)
+			{
+				final Boolean held = held(player, skill, part);
+				if (Boolean.FALSE.equals(held))
+				{
+					return false;
+				}
+				fits = held == null ? fits : held;
+			}
+			return fits;
+		}
+		if (condition instanceof ConditionLogicOr or)
+		{
+			// Одна из ветвей не про вещи — может сработать и она.
+			for (Condition part : or.conditions)
+			{
+				final Boolean held = held(player, skill, part);
+				if (!Boolean.FALSE.equals(held))
+				{
+					return held;
+				}
+			}
+			return or.conditions.length == 0 ? null : false;
+		}
+		return null;
+	}
+
 	/** Скилл бьёт врага по одной цели или по области; что это атака, а не баф, общий код проверяет по эффектам урона. */
 	public static boolean isAttackSkillTarget(Skill skill)
 	{
@@ -749,6 +855,12 @@ public final class PhantomCompat
 	}
 
 	static boolean keepBook(Player player, Item item)
+	{
+		return false;
+	}
+
+	/** Надетое хозяином героя, чего ни грейд, ни цена не покажут: атрибут и собранный комплект. Героев под ИИ на этой хронике нет. */
+	static boolean treasured(Player player, Item worn)
 	{
 		return false;
 	}
@@ -1607,8 +1719,9 @@ public final class PhantomCompat
 	// ---------- Охота без боя вдали от игроков (раздел 4.202): пока только High Five ----------
 
 	static final boolean FAR_LIFE = false;
+	static final boolean BABY_PETS = false;
 
-	static boolean farPlain(Player player)
+	static boolean farPlain(Player player, boolean entering)
 	{
 		return false;
 	}

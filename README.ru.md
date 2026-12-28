@@ -59,7 +59,7 @@
 
 ## Из исходников
 
-Python 3.12 и [uv](https://docs.astral.sh/uv/): `cd launcher`, `uv sync`, `uv run python -m l2hub`. Устройство проекта и правила — [AGENTS.md](AGENTS.md), план — [docs/PLAN.md](docs/PLAN.md), сборка exe и установщика — [docs/RELEASE.md](docs/RELEASE.md).
+Python 3.12 и [uv](https://docs.astral.sh/uv/): `cd launcher`, `uv sync`, `uv run python -m l2hub`. Что где лежит, тесты, сборка exe и как предложить правку — [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Авторы
 

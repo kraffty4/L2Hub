@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -107,6 +109,7 @@ public final class PhantomOlympiad
 	};
 
 	private long _lastControl;
+	private final PhantomOlympiadWalk _walk = new PhantomOlympiadWalk();
 	private final Map<Integer, Long> _lastNote = new ConcurrentHashMap<>();
 	/** Кто на стадионе: с какого времени, {@link #PREPARED} — подготовился. */
 	private final Map<Integer, Long> _stadium = new ConcurrentHashMap<>();
@@ -219,8 +222,8 @@ public final class PhantomOlympiad
 		{
 			return false;
 		}
-		// Дворянство даётся по уровню, а профу охотник покупает сам: без неё и без оружия на стадион незачем.
-		if (PhantomHuntersConfig.HUNTER_COMBAT_FIXES && ((hunter.getPlayerClass().level() < 3) || (hunter.getActiveWeaponInstance() == null)))
+		// Профессию и оружие охотник покупает сам. Если кончились стрелы или болты, сначала сходит за ними в город.
+		if (PhantomHuntersConfig.HUNTER_COMBAT_FIXES && ((hunter.getPlayerClass().level() < 3) || (hunter.getActiveWeaponInstance() == null) || PhantomHunterOutfit.outOfAmmo(hunter)))
 		{
 			return false;
 		}
@@ -353,6 +356,7 @@ public final class PhantomOlympiad
 				awaitMatch(player, now);
 				return PhantomEvents.Drive.FIGHTS;
 			}
+			_walk.clear(player);
 			_awaiting.remove(player.getObjectId());
 			if (_stadium.remove(player.getObjectId()) == null)
 			{
@@ -411,12 +415,18 @@ public final class PhantomOlympiad
 		final int distance = (int) player.calculateDistance2D(opponent);
 		if (distance > ENGAGE_RANGE)
 		{
+			_walk.clear(player);
 			if (!player.isMoving())
 			{
 				player.setRunning();
 				player.getAI().setIntentionMoveTo(new Location(opponent.getX(), opponent.getY(), opponent.getZ()));
 			}
 			note(player, "runs to " + opponent.getName() + " on the Olympiad stadium (" + distance + ")", now);
+			return PhantomEvents.Drive.FIGHTS;
+		}
+		if (fixes && _walk.around(player, opponent, now))
+		{
+			note(player, "goes around an obstacle on the Olympiad stadium (" + distance + ")", now);
 			return PhantomEvents.Drive.FIGHTS;
 		}
 		if (fixes && PhantomTactics.kiteFrom(player, opponent, now))

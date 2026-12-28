@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Русские страницы Essence: сама сверка tools/ru_pages_check.py и имена профессий в истории героев (патч 0418)."""
 
 import contextlib

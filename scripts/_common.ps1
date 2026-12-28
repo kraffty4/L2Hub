@@ -1,4 +1,6 @@
-﻿# Общие пути и помощники для скриптов L2Hub. Подключается через точку: . "$PSScriptRoot\_common.ps1"
+﻿# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Общие пути и помощники для скриптов L2Hub. Подключается через точку: . "$PSScriptRoot\_common.ps1"
 
 $Root      = Split-Path -Parent $PSScriptRoot
 $Runtime   = Join-Path $Root 'runtime'

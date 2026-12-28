@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import static org.l2jmobius.gameserver.managers.phantom.PhantomText.tr;
@@ -185,6 +187,10 @@ final class PhantomAltsCommand implements IVoicedCommandHandler
 			html.append(tr("Уровень: ")).append(before.level()).append(" → ").append(after.level()).append("<br1>");
 		}
 		html.append(tr("Опыт: ")).append(signed(after.exp() - before.exp())).append("<br1>");
+		for (String line : PhantomRealQuests.report(session.hero, session.lock))
+		{
+			html.append(tr("Квест ")).append(line).append("<br1>");
+		}
 		final Map<Integer, Long> changed = PhantomAltsModel.changes(before, after);
 		html.append(tr("Адена: ")).append(signed(changed.getOrDefault(PhantomAltsModel.ADENA, 0L))).append("<br1>");
 		changed.remove(PhantomAltsModel.ADENA);

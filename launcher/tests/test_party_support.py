@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Состав по ролям: рейд, пати пешек, конста, приём друзей. Настоящие методы, мир из заглушек."""
 import json
 from pathlib import Path

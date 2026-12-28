@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Патч «Суперчемпион» для хроники Mobius: patches/<id>/0020-super-champion.patch.
 
 Третий уровень чемпионов над красными и синими (патч 0002, record ChampionMonstersConfig.Tier) — мини-РБ: ключи SuperChampion*

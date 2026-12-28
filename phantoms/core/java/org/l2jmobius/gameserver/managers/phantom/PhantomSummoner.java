@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -16,8 +18,12 @@ import org.l2jmobius.gameserver.entity.WorldObject;
 import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.actor.Summon;
 import org.l2jmobius.gameserver.entity.actor.instance.Monster;
+import org.l2jmobius.gameserver.entity.actor.instance.Servitor;
 import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
+import org.l2jmobius.gameserver.entity.zone.ZoneId;
+import org.l2jmobius.gameserver.geoengine.GeoEngine;
 import org.l2jmobius.gameserver.mechanics.skill.Skill;
+import org.l2jmobius.gameserver.mechanics.skill.enums.SkillFinishType;
 
 /**
  * L2Hub: охотники-призыватели (мозги под класс, docs/PHANTOMS.md, раздел 4.37). Призыв слуги учат Human, Elven и Dark Wizard (с 20-го уровня), Warlock, Elemental и
@@ -32,6 +38,7 @@ final class PhantomSummoner
 {
 	private static final Logger LOGGER = Logger.getLogger(PhantomSummoner.class.getName());
 
+	private static final int GOLEM = 25;
 	/**
 	 * Призывы по убыванию ценности: третья профа, вторая, первая; из пары Wizard — боец, а не бафер (Kat раньше Mew, Boxer раньше Mirage, Shadow раньше Silhouette).
 	 * Осадных големов и пушек Warsmith нет: они для осад. У Essence третья профа призывает Cat Emperor и Lord Raise; Elemental Unicorn Essence (эффект
@@ -60,7 +67,7 @@ final class PhantomSummoner
 		1227, // Summon Mirage the Unicorn
 		1228, // Summon Silhouette
 		283, // Summon Dark Panther
-		25 // Summon Mechanic Golem
+		GOLEM // Summon Mechanic Golem
 	};
 	/** Призыв не удался (нет кристаллов, маны, откат) — следующая попытка не раньше. */
 	private static final long RETRY = 30000;
@@ -95,6 +102,17 @@ final class PhantomSummoner
 	private static final int RECHARGE_BELOW = 30;
 	/** Хил или речардж слуги — не чаще раза в столько на охотника (каст 4 с). */
 	private static final long SUPPORT_GAP = 6000;
+	/** Transfer Pain: включает при мане не ниже, снимает ниже; у слуги HP меньше — тоже снимает. */
+	private static final int PAIN_MP_ON = 40;
+	private static final int PAIN_MP_OFF = 35;
+	private static final int PAIN_OFF = 40;
+	/** Пока хозяин сидит, слуга берёт мобов не дальше этого от него: лечить придётся. */
+	private static final int LEAD_RANGE = 500;
+	/** Запас кристаллов у того, за кого дерётся слуга, — на столько часов его содержания; осталось на полчаса — в город. */
+	private static final int UPKEEP_HOURS = 3;
+	private static final double UPKEEP_LOW = 0.5;
+	/** Сколько кристаллов в час ест слуга этого умения и уровня: один раз увидели живого — знают все. По хозяину считать нельзя: с новым уровнем слуга ест вдвое больше прежнего. */
+	private static final Map<Long, Double> UPKEEP = new ConcurrentHashMap<>();
 	private static final Map<Integer, Long> NEXT_SUPPORT = new ConcurrentHashMap<>();
 	/** Строка лога «лечит слугу» — не чаще раза в столько на охотника, со счётом кастов за это время. */
 	private static final long SUPPORT_NOTE_GAP = 60000;
@@ -188,7 +206,8 @@ final class PhantomSummoner
 	}
 
 	/**
-	 * @return призыватель без слуги и без кристаллов хоть на один призыв, а адены хватит на {@value #CRYSTAL_TRIP_MIN} — пора в город ({@link PhantomHunterManager})
+	 * @return призыватель без слуги и без кристаллов хоть на один призыв, а адены хватит на {@value #CRYSTAL_TRIP_MIN} — пора в город ({@link PhantomHunterManager}); у того, за кого дерётся слуга, —
+	 *         и пока слуга жив, но кристаллов осталось на полчаса
 	 */
 	static boolean needsCrystals(Player player)
 	{
@@ -198,11 +217,44 @@ final class PhantomSummoner
 			return false;
 		}
 		final Summon servitor = PhantomCompat.servitor(player);
-		if (((servitor != null) && !servitor.isDead()) || (player.getInventory().getInventoryItemCount(skill.getItemConsumeId(), -1) >= skill.getItemConsumeCount()))
+		final long have = player.getInventory().getInventoryItemCount(skill.getItemConsumeId(), -1);
+		final double upkeep = upkeep(player, skill);
+		if ((upkeep > 0) && (have < (upkeep * UPKEEP_LOW)) && (PhantomHunterOutfit.crystalBudget(player) >= (PhantomHunterOutfit.price(skill.getItemConsumeId()) * upkeep)))
+		{
+			// Слуга ещё жив, но скоро уйдёт: без него призывателю на споте делать нечего.
+			return true;
+		}
+		if (((servitor != null) && !servitor.isDead()) || (have >= skill.getItemConsumeCount()))
 		{
 			return false;
 		}
-		return player.getAdena() >= (PhantomHunterOutfit.price(skill.getItemConsumeId()) * Math.max(1, skill.getItemConsumeCount()) * CRYSTAL_TRIP_MIN);
+		return PhantomHunterOutfit.crystalBudget(player) >= (PhantomHunterOutfit.price(skill.getItemConsumeId()) * Math.max(1, skill.getItemConsumeCount()) * CRYSTAL_TRIP_MIN);
+	}
+
+	/** В чужой пати слугу ведут призыватель и визард, и не в городе: там он ел бы кристаллы впустую. Рыцарю и мастеру каст в пятнадцать секунд посреди боя дороже пантеры и голема. */
+	static boolean inParty(Player player)
+	{
+		return PhantomHunterOutfit.caster(player) && !player.isInsideZone(ZoneId.PEACE);
+	}
+
+	/** @return сколько маны стоит призыв голема; 0 — он его не знает */
+	static double golem(Player player)
+	{
+		final Skill skill = player.getKnownSkill(GOLEM);
+		return skill == null ? 0 : player.getStat().getMpConsume(skill) + player.getStat().getMpInitialConsume(skill);
+	}
+
+	/** @return сколько маны нужно на призыв, которого он ждёт: слуги нет, а кристаллы есть; 0 — не ждёт */
+	static double cost(Player player)
+	{
+		final Skill skill = summonSkill(player);
+		final Summon servitor = skill == null ? null : PhantomCompat.servitor(player);
+		if ((skill == null) || ((servitor != null) && !servitor.isDead())
+			|| ((skill.getItemConsumeId() > 0) && (player.getInventory().getInventoryItemCount(skill.getItemConsumeId(), -1) < skill.getItemConsumeCount())))
+		{
+			return 0;
+		}
+		return player.getStat().getMpConsume(skill) + player.getStat().getMpInitialConsume(skill);
 	}
 
 	/**
@@ -210,15 +262,43 @@ final class PhantomSummoner
 	 */
 	static Skill summonSkill(Player player)
 	{
+		if (PhantomGuests.is(player) && (PhantomCompat.pet(player) != null))
+		{
+			// Место занято питомцем хозяина: отзывать его ИИ не вправе, а призыв сервер не даст. Кристаллы на него тоже ни к чему.
+			return null;
+		}
+		final PhantomClassCardModel.Card card = PhantomClassCards.card(player);
+		if ((card != null) && !card.list("summon").isEmpty())
+		{
+			final int id = card.summon(player.getLevel(), n -> player.getKnownSkill(n) != null);
+			return id == 0 ? null : player.getKnownSkill(id);
+		}
 		for (int id : SUMMONS)
 		{
 			final Skill skill = player.getKnownSkill(id);
-			if (skill != null)
+			if ((skill != null) && !PhantomPets.prefersBird(player, id))
 			{
 				return skill;
 			}
 		}
 		return null;
+	}
+
+	/** Слуга у него бывает, даже если карточка сейчас его не зовёт: некромант до 44-го бережёт опыт. */
+	static boolean hasServitor(Player player)
+	{
+		if (summonSkill(player) != null)
+		{
+			return true;
+		}
+		for (int id : SUMMONS)
+		{
+			if ((player.getKnownSkill(id) != null) && !PhantomPets.prefersBird(player, id))
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -250,21 +330,43 @@ final class PhantomSummoner
 			HAD.add(player.getObjectId());
 			LOST_AT.remove(player.getObjectId());
 			STANDING_UP.remove(player.getObjectId());
-			if (support(player, servitor, now))
+			final int healAt = player.isInParty() ? 0 : PhantomClassCards.servitorHeal(player);
+			final boolean leads = healAt > 0;
+			// Пока встаёт, слуга успевает восстановить последний процент. В таком случае хозяин сразу сел бы обратно без лечения.
+			if (leads && player.isSitting() && (health(servitor) < Math.max(HEAL_BELOW, healAt - 1)) && (healing(player, servitor) != null))
+			{
+				// Сидел, пока слуга дрался, а тому плохо.
+				player.standUp();
+				return true;
+			}
+			if (support(player, servitor, now) || pain(player, servitor))
 			{
 				return true;
 			}
 			if (!guard(player, servitor, now))
 			{
-				assist(player, servitor, now);
+				if (leads)
+				{
+					lead(player, servitor, now);
+				}
+				else
+				{
+					assist(player, servitor, now);
+				}
 			}
 		}
 		else
 		{
+			unpain(player);
 			// И до первого призыва: Fialka на Epilogue 2026-10-29 одиннадцать минут кастовала без перерыва и без слуги — срочность считалась только после потери.
 			LOST_AT.putIfAbsent(player.getObjectId(), now);
 		}
 
+		final Skill saved = alive ? null : summonSkill(player);
+		if ((saved != null) && PhantomClassCards.savesServitor(player, saved))
+		{
+			return false;
+		}
 		// Не «вне боя» (isInCombat): на споте с AutoPlay охотник из него почти не выходит — прогон H5 2026-10-22, ни одного призыва за 15 минут.
 		// Призывает слугу и кубики, бафает слугу, когда его никто не бьёт и сам не бьёт и не кастует — между мобами. Слуга погиб давно — призывает и посреди
 		// своего боя (раздел 4.55): у мага на AutoPlay каст идёт за кастом, и Sumrak в прогоне 2026-10-28 три минуты не нашёл окна. Так же — первый призыв.
@@ -301,7 +403,7 @@ final class PhantomSummoner
 			return false;
 		}
 		final Skill skill = summonSkill(player);
-		if (skill == null)
+		if ((skill == null) || PhantomClassCards.formBlocks(player, skill))
 		{
 			return false;
 		}
@@ -341,6 +443,7 @@ final class PhantomSummoner
 		STANDING_UP.remove(player.getObjectId());
 		NEXT_TRY.put(player.getObjectId(), now + RETRY);
 		// Посреди своего каста Mobius ставит призыв в очередь (setQueuedSkill) и кастует его следом — useMagic при этом вернёт false.
+		PhantomPets.beforeServitor(player);
 		final boolean queued = player.isCastingNow();
 		if (!PhantomCompat.useMagic(player, skill, false, false) && !queued)
 		{
@@ -362,15 +465,29 @@ final class PhantomSummoner
 		{
 			return false;
 		}
-		final int hp = (int) ((servitor.getCurrentHp() * 100) / Math.max(1, servitor.getMaxHp()));
+		final int hp = health(servitor);
 		final int mp = servitor.getMaxMp() > 0 ? (int) ((servitor.getCurrentMp() * 100) / servitor.getMaxMp()) : 100;
 		final PhantomTemplate template = PhantomData.getInstance().getTemplate(player.getName());
 		final boolean profession = (template != null) && (template.getProfession() != null);
-		final Skill heal = hp < HEAL_BELOW ? player.getKnownSkill(profession ? PhantomCompat.professionSkillId(player, SERVITOR_HEAL) : SERVITOR_HEAL) : null;
+		final Skill heal = hp < Math.max(HEAL_BELOW, PhantomClassCards.servitorHeal(player)) ? player.getKnownSkill(profession ? PhantomCompat.professionSkillId(player, SERVITOR_HEAL) : SERVITOR_HEAL) : null;
 		final Skill skill = heal != null ? heal : mp < RECHARGE_BELOW ? player.getKnownSkill(profession ? PhantomCompat.professionSkillId(player, SERVITOR_RECHARGE) : SERVITOR_RECHARGE) : null;
-		if ((skill == null) || player.isSkillDisabled(skill) || (player.getCurrentMp() < (player.getStat().getMpConsume(skill) + player.getStat().getMpInitialConsume(skill))) || ((skill.getCastRange() > 0) && (player.calculateDistance2D(servitor) > skill.getCastRange())))
+		if ((skill == null) || player.isSkillDisabled(skill) || (player.getCurrentMp() < (player.getStat().getMpConsume(skill) + player.getStat().getMpInitialConsume(skill))))
 		{
 			return false;
+		}
+		if ((skill.getCastRange() > 0) && (player.calculateDistance2D(servitor) > skill.getCastRange()))
+		{
+			if ((heal == null) || player.isInParty() || (PhantomClassCards.servitorHeal(player) == 0) || player.isAttackingNow())
+			{
+				return false;
+			}
+			// Бой ведёт слуга, и ему плохо: подойти. Иначе хозяин, вставший ради него, сел бы снова.
+			if (!player.isMoving())
+			{
+				player.setRunning();
+				player.getAI().setIntentionMoveTo(servitor);
+			}
+			return true;
 		}
 		NEXT_SUPPORT.put(player.getObjectId(), now + SUPPORT_GAP);
 		if (!PhantomCompat.useMagic(player, skill, false, false))
@@ -388,6 +505,100 @@ final class PhantomSummoner
 		return true;
 	}
 
+	private static int health(Summon servitor)
+	{
+		return (int) ((servitor.getCurrentHp() * 100) / Math.max(1, servitor.getMaxHp()));
+	}
+
+	/** @return чем лечить слугу прямо сейчас; {@code null} — он здоров или нечем */
+	private static Skill healing(Player player, Summon servitor)
+	{
+		final Skill heal = health(servitor) < PhantomClassCards.servitorHeal(player) ? player.getKnownSkill(SERVITOR_HEAL) : null;
+		return (heal != null) && !player.hasSkillReuse(heal.getReuseHashCode()) && hasMana(player, heal) ? heal : null;
+	}
+
+	/** Transfer Pain: держит, пока слуга здоров, а мана есть, — часть урона по хозяину уходит слуге. Слуга сдал или хозяин сидит без маны — снимает. */
+	private static boolean pain(Player player, Summon servitor)
+	{
+		if (PhantomClassCards.servitorPain(player) == 0)
+		{
+			// Карточки больше нет: ключ выключили на ходу.
+			unpain(player);
+			return false;
+		}
+		final Skill skill = player.getKnownSkill(PhantomClassCards.servitorPain(player));
+		if ((skill == null) || !skill.isToggle())
+		{
+			return false;
+		}
+		final double mp = (player.getCurrentMp() * 100) / Math.max(1, player.getMaxMp());
+		if (player.isAffectedBySkill(skill.getId()))
+		{
+			if (player.isSitting() || (health(servitor) < PAIN_OFF) || (mp < PAIN_MP_OFF))
+			{
+				unpain(player);
+			}
+			return false;
+		}
+		return !player.isSitting() && !player.isCastingNow() && (health(servitor) >= PhantomClassCards.painHp(player)) && (mp >= PAIN_MP_ON) && PhantomCompat.useMagic(player, skill, false, false);
+	}
+
+	/** Умение только ело бы ману. Снимаем без каста: сидящему повторное нажатие сервер не засчитает. */
+	private static void unpain(Player player)
+	{
+		final int id = PhantomClassCards.painSkill(player);
+		if ((id > 0) && player.isAffectedBySkill(id))
+		{
+			player.stopSkillEffects(SkillFinishType.REMOVED, id);
+		}
+	}
+
+	/**
+	 * Бой ведёт слуга (карточка призывателя): бьёт цель хозяина раньше его самого, а пока тот сидит и копит ману, сам берёт ближнего свободного моба. Своего недобитого не бросает.
+	 */
+	private static void lead(Player player, Summon servitor, long now)
+	{
+		if ((servitor.getTarget() instanceof Monster busy) && !busy.isAlikeDead() && (servitor.getAI().getIntention() == Intention.ATTACK))
+		{
+			return;
+		}
+		Monster next = (player.getTarget() instanceof Monster mob) && !mob.isAlikeDead() && mob.isAutoAttackable(player) ? mob : null;
+		if ((next == null) && player.isSitting() && (health(servitor) >= PhantomClassCards.servitorHeal(player)))
+		{
+			next = spare(player, servitor);
+		}
+		if (next == null)
+		{
+			return;
+		}
+		servitor.setTarget(next);
+		servitor.setRunning();
+		servitor.getAI().setIntentionAttack(next);
+		final Long last = LAST_ASSIST_NOTE.get(player.getObjectId());
+		if ((last == null) || ((now - last) >= ASSIST_NOTE_GAP))
+		{
+			LAST_ASSIST_NOTE.put(player.getObjectId(), now);
+			LOGGER.info(PhantomSummoner.class.getSimpleName() + ": " + player.getName() + "'s " + servitor.getName() + " opens on " + next.getName() + (player.isSitting() ? ", his master sits" : "") + ".");
+		}
+	}
+
+	private static Monster spare(Player player, Summon servitor)
+	{
+		Monster next = null;
+		double nearest = Double.MAX_VALUE;
+		for (Monster mob : World.getVisibleObjectsInRange(player, Monster.class, LEAD_RANGE))
+		{
+			final double distance = servitor.calculateDistance2D(mob);
+			if (!mob.isAlikeDead() && !mob.isRaid() && !mob.isInCombat() && mob.isAutoAttackable(player) && (mob.getLevel() <= (player.getLevel() + 2)) && (distance < nearest)
+				&& PhantomCompat.canMoveToTarget(GeoEngine.getInstance(), servitor.getX(), servitor.getY(), servitor.getZ(), mob.getX(), mob.getY(), mob.getZ(), player.getInstanceId()))
+			{
+				next = mob;
+				nearest = distance;
+			}
+		}
+		return next;
+	}
+
 	/**
 	 * Кубики (Shillien и Temple Knight, Warlock, Elemental и Phantom Summoner — с 40-го, Smart Cubic третьей профы — с 80-го): держит свои, каст — между мобами.
 	 * Каждый свой — заново раз в {@value #CUBIC_REFRESH} мс, к концу его 15 минут; кубиков нет, а последний каст был раньше {@value #CUBIC_RETRY} мс — все заново.
@@ -402,7 +613,7 @@ final class PhantomSummoner
 		{
 			// Нечем кастовать — не пробовать: у Interlude и Epilogue кубики едят D-кристаллы, а призыв — C (прогон Epilogue 2026-10-29: без D-кристаллов
 			// каст молча не проходил и повторялся раз в 30 с, 22–24 раза за 14 минут).
-			if ((skill.getItemConsumeId() > 0) && (player.getInventory().getInventoryItemCount(skill.getItemConsumeId(), -1) < skill.getItemConsumeCount()))
+			if (PhantomClassCards.formBlocks(player, skill) || ((skill.getItemConsumeId() > 0) && (player.getInventory().getInventoryItemCount(skill.getItemConsumeId(), -1) < skill.getItemConsumeCount())))
 			{
 				continue;
 			}
@@ -565,6 +776,23 @@ final class PhantomSummoner
 		return cubics;
 	}
 
+	/** @return сколько кристаллов призыва слуга ест в час: по нему самому, а пока его нет — по карточке; не призыватель — 0 */
+	private static double upkeep(Player player, Skill summon)
+	{
+		if (PhantomClassCards.servitorHeal(player) == 0)
+		{
+			return 0;
+		}
+		final long key = ((long) summon.getId() << 16) | summon.getLevel();
+		final Summon now = PhantomCompat.servitor(player);
+		if ((now instanceof Servitor servitor) && !servitor.isDead() && (servitor.getReferenceSkill() == summon.getId()))
+		{
+			final boolean eats = (servitor.getItemConsume() != null) && (servitor.getItemConsume().getId() == summon.getItemConsumeId()) && (servitor.getItemConsumeInterval() > 0);
+			UPKEEP.put(key, eats ? (servitor.getItemConsume().getCount() * 3600000.0) / servitor.getItemConsumeInterval() : 0.0);
+		}
+		return UPKEEP.getOrDefault(key, (double) PhantomClassCards.servitorOre(player));
+	}
+
 	/**
 	 * Что едят призыв слуги и свои кубики и сколько держать: на {@value #CRYSTAL_STOCK} призывов и {@value #CUBIC_STOCK} кастов каждого кубика. Это охотник
 	 * не сдаёт и докупает в городе ({@link PhantomHunterOutfit}), с этим рождается ветеран ({@link #giveCrystals}).
@@ -576,7 +804,7 @@ final class PhantomSummoner
 		final Skill summon = summonSkill(player);
 		if ((summon != null) && (summon.getItemConsumeId() > 0))
 		{
-			needs.merge(summon.getItemConsumeId(), CRYSTAL_STOCK * (long) Math.max(1, summon.getItemConsumeCount()), Long::sum);
+			needs.merge(summon.getItemConsumeId(), Math.max(CRYSTAL_STOCK * (long) Math.max(1, summon.getItemConsumeCount()), Math.round(upkeep(player, summon) * UPKEEP_HOURS)), Long::sum);
 		}
 		for (Skill cubic : cubicSkills(player))
 		{
@@ -622,7 +850,7 @@ final class PhantomSummoner
 		Skill pick = null;
 		for (Skill skill : servitorBuffs(player))
 		{
-			if ((PhantomCompat.buffByAbnormal(servitor, skill.getAbnormalType()) != null) || player.isSkillDisabled(skill) || (player.getCurrentMp() < (player.getStat().getMpConsume(skill) + player.getStat().getMpInitialConsume(skill))) || ((skill.getCastRange() > 0) && (player.calculateDistance2D(servitor) > skill.getCastRange())))
+			if (PhantomClassCards.formBlocks(player, skill) || (PhantomCompat.buffByAbnormal(servitor, skill.getAbnormalType()) != null) || player.isSkillDisabled(skill) || (player.getCurrentMp() < (player.getStat().getMpConsume(skill) + player.getStat().getMpInitialConsume(skill))) || ((skill.getCastRange() > 0) && (player.calculateDistance2D(servitor) > skill.getCastRange())))
 			{
 				continue;
 			}
@@ -669,6 +897,21 @@ final class PhantomSummoner
 			(PhantomCompat.buffByAbnormal(servitor, skill.getAbnormalType()) != null ? on : off).add(skill.getName());
 		}
 		return (on.isEmpty() ? "none" : String.join(", ", on)) + (off.isEmpty() ? "" : "; missing: " + String.join(", ", off));
+	}
+
+	/** Слуга уже бьёт напавшего на хозяина моба. Одной команды атаковать издалека недостаточно. */
+	static boolean covers(Player player, Monster mob, int reach)
+	{
+		final int heal = PhantomClassCards.servitorHeal(player);
+		if ((heal <= 0) || player.isInParty())
+		{
+			return false;
+		}
+
+		final Summon servitor = PhantomCompat.servitor(player);
+		return (servitor != null) && !servitor.isDead() && (health(servitor) >= Math.max(HEAL_BELOW, heal)) && !PhantomCompat.helpless(servitor)
+			&& (servitor.getAI().getIntention() == Intention.ATTACK) && (PhantomCompat.attackTarget(servitor) == mob)
+			&& servitor.isInsideRadius3D(mob, reach) && PhantomClassCards.light(player, mob);
 	}
 
 	/**

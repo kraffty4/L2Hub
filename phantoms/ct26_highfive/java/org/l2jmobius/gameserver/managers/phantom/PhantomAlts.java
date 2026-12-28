@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import static org.l2jmobius.gameserver.managers.phantom.PhantomText.tr;
@@ -226,6 +228,8 @@ public final class PhantomAlts
 	{
 		if (player != null)
 		{
+			// Выключение сервера, кик, второе окно: настройки хозяина вернуть до записи.
+			PhantomPilot.leaving(player);
 			LEAVING.put(player.getObjectId(), System.currentTimeMillis());
 		}
 	}
@@ -377,6 +381,55 @@ public final class PhantomAlts
 		return !player.hasSummon() && hold(client, player);
 	}
 
+	/** Самопроверка PILOT ({@link PhantomPilotTest}), только на копии мира: герой загружен в точку и сразу оставлен с ИИ, будто хозяин вышел. */
+	static Session selfTest(String name, Location place) throws Exception
+	{
+		String wanted = name;
+		if (wanted == null)
+		{
+			try (Connection con = DatabaseFactory.getConnection();
+				PreparedStatement ps = con.prepareStatement("SELECT char_name FROM characters WHERE account_name <> ? AND online = 0 AND accesslevel = 0 AND deletetime = 0 AND karma = 0 AND level BETWEEN 15 AND 60 ORDER BY lastAccess DESC LIMIT 1"))
+			{
+				ps.setString(1, org.l2jmobius.gameserver.config.custom.PhantomsConfig.PHANTOM_ACCOUNT);
+				try (ResultSet rs = ps.executeQuery())
+				{
+					wanted = rs.next() ? rs.getString(1) : null;
+				}
+			}
+		}
+		final Hero row = wanted == null ? null : heroes(wanted).stream().findFirst().orElse(null);
+		if (row == null)
+		{
+			return null;
+		}
+		final Session session = new Session(row, null, rights(settings(), row));
+		session.lock.lock();
+		try
+		{
+			if ((busy(session.id) != null) || (SESSIONS.putIfAbsent(session.id, session) != null))
+			{
+				return null;
+			}
+			final Player hero = Player.load(session.id);
+			session.hero = hero;
+			session.since = System.currentTimeMillis();
+			session.rightsAt = session.since;
+			session.before = totals(hero);
+			hero.setOnlineStatus(true, true);
+			hero.spawnMe(place.getX(), place.getY(), place.getZ());
+			hero.setCurrentHpMp(hero.getMaxHp(), hero.getMaxMp());
+			hero.setRunning();
+			hero.setEnteredWorld();
+			session.anchor = new Location(hero.getX(), hero.getY(), hero.getZ(), hero.getHeading());
+			startTicking();
+			return session;
+		}
+		finally
+		{
+			session.lock.unlock();
+		}
+	}
+	
 	/** Следующий вход — в ближайшем городе: так же Mobius выводит из инстанса. */
 	private static void toTown(Player player)
 	{
@@ -467,6 +520,8 @@ public final class PhantomAlts
 				return false;
 			}
 			forget(session);
+			// Пока клиент грузится, герой никуда не уходит: только отбивается.
+			PhantomAltsDriver.release(session);
 			session.loading = new Location(hero.getX(), hero.getY(), hero.getZ(), hero.getHeading());
 			session.incomingAt = System.currentTimeMillis();
 			session.incoming = client;
@@ -522,6 +577,7 @@ public final class PhantomAlts
 		{
 			report = PhantomAltsCommand.report(session, totals(hero));
 			away(session);
+			PhantomAltsDriver.release(session);
 			PhantomAltsDriver.restore(session);
 			session.incoming = null;
 			hero.setClient(client);
@@ -895,6 +951,7 @@ public final class PhantomAlts
 				finish(session, reason);
 				return true;
 			}
+			PhantomAltsDriver.release(session);
 			PhantomAltsDriver.halt(hero);
 			if (hero.isDead())
 			{
@@ -1112,7 +1169,14 @@ public final class PhantomAlts
 				close(session, end);
 				return;
 			}
-			PhantomAltsDriver.think(session, now);
+			if (session.owner == null)
+			{
+				PhantomAltsDriver.live(session, now);
+			}
+			else
+			{
+				PhantomAltsDriver.think(session, now);
+			}
 			if (session.dying && (session.incoming == null))
 			{
 				close(session, tr("погиб, никто не поднял. Опыт и вещи целы"));

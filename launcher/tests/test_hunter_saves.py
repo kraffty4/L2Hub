@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Проверка очереди сохранений на времени стенда, с повторным входом и дорогой базой."""
 import os
 from pathlib import Path
@@ -17,7 +19,7 @@ class SaveQueueTest(unittest.TestCase):
         self.assertEqual(source.count("SAVES.saveNow(player);"), 2)
         self.assertIn("SAVES.begin(budget);", source)
         self.assertIn("GATE_QUEUE.end();\n\t\tSAVES.end();", source)
-        self.assertIn("hunter.played / 1000);\n\t\t\tSAVES.request(player);", source)
+        self.assertIn("hunter.played / 1000);\n\t\t\tif (!hunter.guest)\n\t\t\t{\n\t\t\t\tSAVES.request(player);", source)
 
     def test_delays(self):
         paths = list((ROOT / "runtime").glob("jdk-*"))

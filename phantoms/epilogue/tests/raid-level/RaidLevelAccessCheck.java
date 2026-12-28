@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers;
 import java.lang.classfile.*;import java.lang.constant.*;import java.lang.invoke.MethodHandles;import java.lang.reflect.*;import java.nio.file.*;import java.sql.DriverManager;import java.util.*;
 import org.l2jmobius.gameserver.config.RatesConfig;import org.l2jmobius.gameserver.entity.actor.*;import org.l2jmobius.gameserver.entity.actor.instance.*;import org.l2jmobius.gameserver.entity.zone.ZoneType;import org.l2jmobius.gameserver.entity.zone.type.EffectZone;

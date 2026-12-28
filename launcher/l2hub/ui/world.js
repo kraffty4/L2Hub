@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 'use strict';
 
 // «Мой мир» (docs/WORLD_CONTROL.md): обзор, население, напарники, разум и правила мира — поверх тех же методов Api.
@@ -883,7 +885,7 @@
         <div class="card"><h3>Экономика</h3><div class="w-kv">
           <span>Адены у всех</span><span>${money(items.reduce((s, x) => s + (x.adena || 0), 0))}</span>
           <span>Доход с охоты, медиана</span><span>${earned.length ? `~${money(median(earned))}/ч` : '—'}</span>
-          <span>Квестов в работе</span><span>${items.filter((x) => x.quest).length}</span>
+          <span>Квестов в работе</span><span>${items.filter((x) => x.quest || x.realQuest).length}</span>
           <span>Копят на профу</span><span>${items.filter((x) => x.professionDue).length}</span>
           <span>Лавок в Гиране</span><span>${items.filter((x) => x.store).length}</span></div></div>
       </div>
@@ -965,7 +967,8 @@
   }), 140);
   function hunterCard(x, h) {
     const st = h.strategy;
-    const q = x.quest ? (x.quest.ready ? `${x.quest.level} ур. — сделан, несёт сдавать` : `${x.quest.level} ур. — до ${hhmm(x.quest.until)}`) : '—';
+    // Настоящий квест (HunterRealQuests): «Orc Hunting 7/10», имя — как в игре.
+    const q = x.realQuest ? `<span translate="no">${esc(x.realQuest)}</span>` : x.quest ? (x.quest.ready ? `${x.quest.level} ур. — сделан, несёт сдавать` : `${x.quest.level} ур. — до ${hhmm(x.quest.until)}`) : '—';
     let next = '—';
     if (x.nextThink && st && st.when !== 'OFF') {
       const m = Math.ceil((x.nextThink - Date.now()) / 60000);

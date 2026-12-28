@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // PvP-ивенты High Five: TvT, Deathmatch, CtF. Для прогноза достаточно полей формы и последнего снимка охотников.
 // Правила у трёх скриптов одни, ключи отличаются приставкой. wait — сколько минут стоят на арене до боя.
 const PVP_EVENTS = {

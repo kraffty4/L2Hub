@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Подложка карты мира для лаунчера: тайлы npetrovski/l2-world-map → launcher/l2hub/ui/maps (webp, в .gitignore).
 
 Источник — github.com/npetrovski/l2-world-map (те же тайлы, что у карты L2Solo): лицензии у репозитория нет, по сути

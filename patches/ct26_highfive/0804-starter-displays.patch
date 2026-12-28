@@ -1,0 +1,295 @@
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubKits.java b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubKits.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubKits.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubKits.java
+@@ -235,7 +235,7 @@
+ 		for (int[] good : goods)
+ 		{
+ 			final ItemTemplate template = ItemData.getInstance().getTemplate(good[0]);
+-			if ((template == null) || (template.getDisplayId() != StarterKitItems.original(good[0])) || template.isSellable() || template.isTradeable() || template.isDropable() || template.isCrystallizable() || template.isEnchantable())
++			if ((template == null) || (template.getDisplayId() != StarterKitItems.display(good[0])) || template.isSellable() || template.isTradeable() || template.isDropable() || template.isCrystallizable() || template.isEnchantable())
+ 			{
+ 				return L2HubBoard.tr("Учебный набор недоступен. Попробуй позже.");
+ 			}
+diff --git a/dist/game/data/scripts/handlers/items/BlessedSpiritShot.java b/dist/game/data/scripts/handlers/items/BlessedSpiritShot.java
+--- a/dist/game/data/scripts/handlers/items/BlessedSpiritShot.java
++++ b/dist/game/data/scripts/handlers/items/BlessedSpiritShot.java
+@@ -31,7 +31,6 @@
+ import org.l2jmobius.gameserver.entity.item.instance.Item;
+ import org.l2jmobius.gameserver.entity.item.type.ActionType;
+ import org.l2jmobius.gameserver.handler.IItemHandler;
+-import org.l2jmobius.gameserver.managers.world.StarterKitItems;
+ import org.l2jmobius.gameserver.mechanics.skill.holders.SkillHolder;
+ import org.l2jmobius.gameserver.network.SystemMessageId;
+ import org.l2jmobius.gameserver.network.serverpackets.MagicSkillUse;
+@@ -65,7 +64,7 @@
+ 		
+ 		final Item weaponInst = player.getActiveWeaponInstance();
+ 		final Weapon weaponItem = player.getActiveWeaponItem();
+-		final int itemId = StarterKitItems.shotId(item.getId());
++		final int itemId = item.getId();
+ 		
+ 		// Check if Blessed SpiritShot can be used.
+ 		if ((weaponInst == null) || (weaponItem == null) || (weaponItem.getSpiritShotCount() == 0))
+diff --git a/dist/game/data/scripts/handlers/items/SoulShots.java b/dist/game/data/scripts/handlers/items/SoulShots.java
+--- a/dist/game/data/scripts/handlers/items/SoulShots.java
++++ b/dist/game/data/scripts/handlers/items/SoulShots.java
+@@ -32,7 +32,6 @@
+ import org.l2jmobius.gameserver.entity.item.instance.Item;
+ import org.l2jmobius.gameserver.entity.item.type.ActionType;
+ import org.l2jmobius.gameserver.handler.IItemHandler;
+-import org.l2jmobius.gameserver.managers.world.StarterKitItems;
+ import org.l2jmobius.gameserver.mechanics.skill.holders.SkillHolder;
+ import org.l2jmobius.gameserver.network.SystemMessageId;
+ import org.l2jmobius.gameserver.network.serverpackets.MagicSkillUse;
+@@ -58,7 +57,7 @@
+ 		final Player player = playable.asPlayer();
+ 		final Item weaponInst = player.getActiveWeaponInstance();
+ 		final Weapon weaponItem = player.getActiveWeaponItem();
+-		final int itemId = StarterKitItems.shotId(item.getId());
++		final int itemId = item.getId();
+ 		
+ 		// Check if Soul shot can be used.
+ 		if ((weaponInst == null) || (weaponItem.getSoulShotCount() == 0))
+diff --git a/java/org/l2jmobius/gameserver/data/sql/OfflinePlayTable.java b/java/org/l2jmobius/gameserver/data/sql/OfflinePlayTable.java
+--- a/java/org/l2jmobius/gameserver/data/sql/OfflinePlayTable.java
++++ b/java/org/l2jmobius/gameserver/data/sql/OfflinePlayTable.java
+@@ -112,7 +112,11 @@
+ 								{
+ 									case TYPE_ACTIVE_SOULSHOT:
+ 									{
+-										player.addAutoSoulShot(id);
++										final int available = org.l2jmobius.gameserver.managers.phantom.PhantomShotStock.restoreId(player, id);
++										if (available > 0)
++										{
++											player.addAutoSoulShot(available);
++										}
+ 										break;
+ 									}
+ 									case TYPE_AUTO_SUPPLY_ITEM:
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -9876,7 +9876,7 @@
+ 		
+ 		for (int itemId : _activeSoulShots)
+ 		{
+-			item = org.l2jmobius.gameserver.managers.world.StarterKitItems.shot(this, itemId);
++			item = org.l2jmobius.gameserver.managers.phantom.PhantomShotStock.active(this, itemId);
+ 			if (item != null)
+ 			{
+ 				if (magic && (item.getTemplate().getDefaultAction() == ActionType.SPIRITSHOT))
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Summon.java b/java/org/l2jmobius/gameserver/entity/actor/Summon.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Summon.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Summon.java
+@@ -1174,7 +1174,7 @@
+ 		
+ 		for (int itemId : _owner.getAutoSoulShot())
+ 		{
+-			item = org.l2jmobius.gameserver.managers.world.StarterKitItems.shot(_owner, itemId);
++			item = _owner.getInventory().getItemByItemId(itemId);
+ 			if (item != null)
+ 			{
+ 				if (magic && (item.getTemplate().getDefaultAction() == ActionType.SUMMON_SPIRITSHOT))
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/holders/player/Shortcuts.java b/java/org/l2jmobius/gameserver/entity/actor/holders/player/Shortcuts.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/holders/player/Shortcuts.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/holders/player/Shortcuts.java
+@@ -29,17 +29,17 @@
+ import java.util.logging.Level;
+ import java.util.logging.Logger;
+ 
+ import org.l2jmobius.commons.database.DatabaseFactory;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.actor.enums.player.ShortcutType;
+ import org.l2jmobius.gameserver.entity.item.instance.Item;
+ import org.l2jmobius.gameserver.entity.item.type.EtcItemType;
+-import org.l2jmobius.gameserver.managers.world.StarterKitItems;
++import org.l2jmobius.gameserver.managers.phantom.PhantomShotStock;
+ import org.l2jmobius.gameserver.network.serverpackets.ExAutoSoulShot;
+ import org.l2jmobius.gameserver.network.serverpackets.ShortcutRegister;
+ 
+ public class Shortcuts
+ {
+ 	private static final Logger LOGGER = Logger.getLogger(Shortcuts.class.getName());
+ 	private static final int MAX_SHORTCUTS_PER_BAR = 12;
+ 	private final Player _owner;
+@@ -108,54 +108,63 @@
+ 		catch (Exception e)
+ 		{
+ 			LOGGER.log(Level.WARNING, "Could not store character shortcut: " + e.getMessage(), e);
+ 		}
+ 	}
+ 	
+ 	public void deleteShortcut(int slot, int page)
+ 	{
+-		deleteShortcut(slot, page, false);
+-	}
+-
+-	private void deleteShortcut(int slot, int page, boolean itemRemoved)
+-	{
+ 		final Shortcut old = _shortcuts.remove(slot + (page * MAX_SHORTCUTS_PER_BAR));
+ 		if ((old == null) || (_owner == null))
+ 		{
+ 			return;
+ 		}
+ 		
+ 		deleteShortcutFromDb(old);
+ 		if (old.getType() == ShortcutType.ITEM)
+ 		{
+ 			final Item item = _owner.getInventory().getItemByObjectId(old.getId());
+-			if ((item != null) && (item.getItemType() == EtcItemType.SHOT)
+-				&& (!itemRemoved || !StarterKitItems.hasOtherShot(_owner, item.getId()))
+-				&& _owner.removeAutoSoulShot(StarterKitItems.shotId(item.getId())))
+-			{
+-				_owner.sendPacket(new ExAutoSoulShot(StarterKitItems.shotId(item.getId()), 0));
++			if ((item != null) && (item.getItemType() == EtcItemType.SHOT) && _owner.removeAutoSoulShot(item.getId()))
++			{
++				_owner.sendPacket(new ExAutoSoulShot(item.getId(), 0));
++				PhantomShotStock.remember(_owner, item.getId());
+ 			}
+ 		}
+ 		
+ 		org.l2jmobius.gameserver.managers.ShortcutStateSync.send(_owner);
+ 		
+ 		// L2Hub x10: ShortcutInit гасит у клиента всё свечение; ярлык автобоя не заряд и в список выше не входит.
+ 		org.l2jmobius.gameserver.managers.world.X10World.refreshAutoPlayGlow(_owner);
+ 	}
+ 	
+ 	public void deleteShortcutByObjectId(int objectId)
+ 	{
++		// Здесь предмет ещё в сумке. Автозаряд может быть включён и без единого ярлыка.
++		final Item next = PhantomShotStock.removed(_owner, _owner.getInventory().getItemByObjectId(objectId));
++		boolean replaced = false;
+ 		for (Shortcut shortcut : _shortcuts.values())
+ 		{
+ 			if ((shortcut.getType() == ShortcutType.ITEM) && (shortcut.getId() == objectId))
+ 			{
+-				deleteShortcut(shortcut.getSlot(), shortcut.getPage(), true);
+-				break;
+-			}
++				if (next == null)
++				{
++					deleteShortcut(shortcut.getSlot(), shortcut.getPage());
++				}
++				else
++				{
++					registerShortcut(new Shortcut(shortcut.getSlot(), shortcut.getPage(), ShortcutType.ITEM, next.getObjectId(), shortcut.getLevel(), shortcut.getCharacterType()));
++					replaced = true;
++				}
++			}
++		}
++		if (replaced)
++		{
++			org.l2jmobius.gameserver.managers.ShortcutStateSync.send(_owner);
++			org.l2jmobius.gameserver.managers.world.X10World.refreshAutoPlayGlow(_owner);
+ 		}
+ 	}
+ 	
+ 	private void deleteShortcutFromDb(Shortcut shortcut)
+ 	{
+ 		try (Connection con = DatabaseFactory.getConnection();
+ 			PreparedStatement statement = con.prepareStatement("DELETE FROM character_shortcuts WHERE charId=? AND slot=? AND page=? AND class_index=?"))
+ 		{
+diff --git a/java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java b/java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java
+--- a/java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java
++++ b/java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java
+@@ -1018,7 +1018,9 @@
+ 				}
+ 			}
+ 			
+-			return item.getDisplayId();
++			// Внешность экипировки не зависит от названия в сумке. Трансмог выше имеет приоритет.
++			final int original = org.l2jmobius.gameserver.managers.world.StarterKitItems.original(item.getId());
++			return original == item.getId() ? item.getDisplayId() : original;
+ 		}
+ 		
+ 		return 0;
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java b/java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java
+@@ -420,7 +420,8 @@
+ 		// Send Teleport Bookmark List.
+ 		player.sendPacket(new ExGetBookMarkInfoPacket(player));
+ 		
+-		// Send Shortcuts
++		// До ShortcutInit вернуть выбор хозяина. Клиент получит панель и подсветку одним проходом.
++		org.l2jmobius.gameserver.managers.phantom.PhantomShotStock.restore(player);
+ 		org.l2jmobius.gameserver.managers.ShortcutStateSync.send(player);
+ 		
+ 		// Send Action list
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestAutoSoulShot.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestAutoSoulShot.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestAutoSoulShot.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestAutoSoulShot.java
+@@ -24,7 +24,7 @@
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.item.instance.Item;
+ import org.l2jmobius.gameserver.entity.item.type.ActionType;
+-import org.l2jmobius.gameserver.managers.world.StarterKitItems;
++import org.l2jmobius.gameserver.managers.phantom.PhantomShotStock;
+ import org.l2jmobius.gameserver.network.SystemMessageId;
+ import org.l2jmobius.gameserver.network.serverpackets.ExAutoSoulShot;
+ import org.l2jmobius.gameserver.network.serverpackets.SystemMessage;
+@@ -63,9 +63,9 @@
+ 
+ 		if (!player.isInStoreMode() && (player.getActiveRequester() == null) && !player.isDead())
+ 		{
+-			_itemId = StarterKitItems.shotId(_itemId);
+-			final Item item = StarterKitItems.shot(player, _itemId);
+-			if (item == null)
++			_itemId = PhantomShotStock.request(player, _itemId, _type == 1);
++			final Item item = player.getInventory().getItemByItemId(_itemId);
++			if ((item == null) || !item.isEtcItem())
+ 			{
+ 				return;
+ 			}
+@@ -135,7 +135,7 @@
+ 						}
+ 						else
+ 						{
+-							if (((_itemId >= 2509) && (_itemId <= 2514)) || ((_itemId >= 3947) && (_itemId <= 3952)) || (_itemId == 5790) || ((_itemId >= 22072) && (_itemId <= 22081)))
++							if (((_itemId >= 2509) && (_itemId <= 2514)) || ((_itemId >= 3947) && (_itemId <= 3952)) || (item.getEtcItem().getDefaultAction() == ActionType.SPIRITSHOT) || (_itemId == 5790) || ((_itemId >= 22072) && (_itemId <= 22081)))
+ 							{
+ 								player.sendPacket(SystemMessageId.YOUR_SPIRITSHOT_DOES_NOT_MATCH_THE_WEAPON_S_GRADE);
+ 							}
+@@ -148,6 +148,7 @@
+ 							player.sendPacket(new ExAutoSoulShot(_itemId, _type));
+ 						}
+ 						
++						PhantomShotStock.remember(player, _itemId);
+ 						// start the auto soulshot use
+ 						final SystemMessage sm = new SystemMessage(SystemMessageId.THE_AUTOMATIC_USE_OF_S1_HAS_BEEN_ACTIVATED);
+ 						sm.addItemName(item);
+@@ -160,6 +161,7 @@
+ 			else if (_type == 0)
+ 			{
+ 				player.removeAutoSoulShot(_itemId);
++				PhantomShotStock.remember(player, _itemId);
+ 				player.sendPacket(new ExAutoSoulShot(_itemId, _type));
+ 				
+ 				// cancel the auto soulshot use
+diff --git a/java/org/l2jmobius/gameserver/network/serverpackets/ExAutoSoulShot.java b/java/org/l2jmobius/gameserver/network/serverpackets/ExAutoSoulShot.java
+--- a/java/org/l2jmobius/gameserver/network/serverpackets/ExAutoSoulShot.java
++++ b/java/org/l2jmobius/gameserver/network/serverpackets/ExAutoSoulShot.java
+@@ -39,7 +39,7 @@
+ 	public void writeImpl(GameClient client, WriteBuffer buffer)
+ 	{
+ 		ServerPackets.EX_AUTO_SOULSHOT.writeId(this, buffer);
+-		buffer.writeInt(_itemId);
++		buffer.writeInt(org.l2jmobius.gameserver.managers.world.StarterKitItems.display(_itemId));
+ 		buffer.writeInt(_type);
+ 	}
+ }
+diff --git a/java/org/l2jmobius/gameserver/network/serverpackets/SystemMessage.java b/java/org/l2jmobius/gameserver/network/serverpackets/SystemMessage.java
+--- a/java/org/l2jmobius/gameserver/network/serverpackets/SystemMessage.java
++++ b/java/org/l2jmobius/gameserver/network/serverpackets/SystemMessage.java
+@@ -257,6 +257,11 @@
+ 	public SystemMessage addItemName(int id)
+ 	{
+ 		final ItemTemplate item = ItemData.getInstance().getTemplate(id);
++		if (org.l2jmobius.gameserver.managers.world.StarterKitItems.original(id) != id)
++		{
++			append(new SMParam(TYPE_ITEM_NAME, item.getDisplayId()));
++			return this;
++		}
+ 		if (item.getDisplayId() != id)
+ 		{
+ 			return addString(item.getName());

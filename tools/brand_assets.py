@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Собирает логотип L2Hub «Врата»: SVG знака и надписи, PNG, ICO и превью репозитория.
 
 Запуск (из корня репо; шрифт Cinzel лежит в downloads/fonts/cinzel, см. docs/design/BRAND.md):

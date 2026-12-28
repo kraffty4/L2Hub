@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.nio.charset.StandardCharsets;
@@ -205,6 +207,25 @@ final class PhantomFarLife
 		ThreadPool.scheduleAtFixedRate(this::watch, 0, WATCH_INTERVAL);
 	}
 
+	/**
+	 * Далёкая жизнь взяла бы его прямо сейчас, мешает только стойка.
+	 * @param caster кастер ждёт в стойке, пока его и правда готовы взять: вне её ему нечем бить. Рыцарю хватает того, что рядом никого: смена оружия обнулила бы замер темпа, и так по кругу
+	 */
+	boolean awaits(Player player, boolean caster, long now)
+	{
+		if (!enabled() || PhantomGuests.is(player) || PhantomHunterParty.getInstance().isConsta(player) || live(player, PhantomFarLifeModel.LIVE_ENTER) || stranger(player, List.of(player), PhantomFarLifeModel.NEIGHBOUR_ENTER))
+		{
+			return false;
+		}
+		if (!caster)
+		{
+			return true;
+		}
+		final Life life = _lives.get(player.getObjectId());
+		return _started && _risk.known() && (PhantomCompat.karma(player) <= 0) && (life != null) && (life.mode == Mode.FULL) && life.meter.ready() && (life.farMs < farMax()) && ((now - life.crowdedAt) >= PhantomFarLifeModel.QUIET);
+	}
+
+
 	boolean isFar(Player player)
 	{
 		return _far.containsKey(player.getObjectId());
@@ -337,13 +358,21 @@ final class PhantomFarLife
 		for (Player member : members)
 		{
 			// Только в паузе между мобами: недобитый моб не должен вылечиться или остаться без хозяина.
-			if (!plain(member) || member.isSitting() || member.isAttackingNow() || member.isCastingNow() || ((member.getTarget() instanceof Creature target) && !target.isAlikeDead() && target.isMonster()) || (member.calculateDistance2D(player) > PARTY_RANGE)
+			if (!plain(member, true) || member.isSitting() || member.isAttackingNow() || member.isCastingNow() || ((member.getTarget() instanceof Creature target) && !target.isAlikeDead() && target.isMonster()) || (member.calculateDistance2D(player) > PARTY_RANGE)
 				|| PhantomHunterManager.inDanger(member) || PhantomHunterManager.engaged(member) || live(member, PhantomFarLifeModel.LIVE_ENTER) || stranger(member, members, PhantomFarLifeModel.NEIGHBOUR_ENTER))
 			{
 				return false;
 			}
 		}
 
+		// Вся пати может уйти. Сначала отзываем помощников, затем проверяем, что место питомца действительно свободно.
+		for (Player member : members)
+		{
+			if (!PhantomPets.recallForFar(member))
+			{
+				return false;
+			}
+		}
 		final Group group = new Group(player, members, spot, now);
 		for (Player member : members)
 		{
@@ -370,10 +399,10 @@ final class PhantomFarLife
 	}
 
 	/** Обычный боец: без слуги и пета (у них свой опыт и корм), без спойла (своя добыча), не верхом. */
-	private static boolean plain(Player player)
+	private static boolean plain(Player player, boolean entering)
 	{
 		// Красный отмывается настоящим боем: карму снимает опыт за мобов, а вокруг него — охота (раздел 4.246).
-		return (PhantomCompat.karma(player) <= 0) && PhantomCompat.farPlain(player) && !player.isDead() && !player.isTeleporting() && !player.isInDuel() && !player.isCursedWeaponEquipped() && !(PhantomHuntersConfig.HUNTER_SPOIL && (player.getKnownSkill(SPOIL) != null));
+		return (PhantomCompat.karma(player) <= 0) && PhantomCompat.farPlain(player, entering) && !player.isDead() && !player.isTeleporting() && !player.isInDuel() && !player.isCursedWeaponEquipped() && !(PhantomHuntersConfig.HUNTER_SPOIL && (player.getKnownSkill(SPOIL) != null));
 	}
 
 	/** @return почему пора в полный режим, {@code null} — рано */
@@ -402,7 +431,7 @@ final class PhantomFarLife
 		}
 		for (Player member : group.members)
 		{
-			if (!plain(member))
+			if (!plain(member, false))
 			{
 				return member.isDead() ? "death" : "changed";
 			}
@@ -515,7 +544,7 @@ final class PhantomFarLife
 		for (Player player : World.getPlayers())
 		{
 			// Невидимый ГМ тоже смотрит.
-			if (PhantomNear.getInstance().isTestPlayer(player) || (!PhantomManager.getInstance().isPhantom(player) && (player.getClient() != null) && !player.getClient().isDetached()))
+			if (PhantomNear.getInstance().isTestPlayer(player) || PhantomGuests.watched(player) || (!PhantomManager.getInstance().isPhantom(player) && (player.getClient() != null) && !player.getClient().isDetached()))
 			{
 				live.add(player);
 			}

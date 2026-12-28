@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Новый год: настоящий PhantomNewYear на заглушках мира и своих часах. День 31 декабря, сбор в 23:45, счёт и залп по секундам, кого зовут и кого отпускают."""
 import subprocess
 import tempfile
@@ -245,7 +247,7 @@ class NewYearGuests(unittest.TestCase):
             package, name = full.rsplit(".", 1)
             path = root / "src" / package.replace(".", "/")
             path.mkdir(parents=True, exist_ok=True)
-            (path / f"{name}.java").write_text(body if body.startswith("package ") else f"package {package};\n{body}\n", encoding="utf8")
+            (path / f"{name}.java").write_text(body if "\npackage " in "\n" + body else f"package {package};\n{body}\n", encoding="utf8")
         for full, body in STUBS.items():
             put(full, body)
         for name, body in SINGLES.items():

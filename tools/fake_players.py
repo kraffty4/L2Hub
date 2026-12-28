@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Население мира фейковыми игроками Mobius (FakePlayers), напарники-фантомы и их характеры для мозгов.
 
 Пишет в датапак сборки:
@@ -56,7 +58,9 @@ SPOTS = [
 
 # Снаряжение и AI по типу бойца: оружие (weapon_type, bodypart, магическое), броня, щит, AI, скорость атаки.
 KITS = {
-    "dual": dict(weapon=("DUAL", "lrhand", False), armor="HEAVY", shield=False, ai="FIGHTER", atk="DUAL", aspd=520, range=40),
+    # На D у Warrior мастерство на меч и дубину (257), а под дуалы до 40-го нет ни его, ни одного удара (docs/CLASSES.md): двуручный меч, дуалы — с C.
+    "dual": dict(weapon=("DUAL", "lrhand", False), armor="HEAVY", shield=False, ai="FIGHTER", atk="DUAL", aspd=520, range=40,
+                 grades={"D": dict(weapon=("SWORD", "lrhand", False))}),
     "pole": dict(weapon=("POLE", "lrhand", False), armor="HEAVY", shield=False, ai="FIGHTER", atk="POLE", aspd=420, range=80),
     "bigsword": dict(weapon=("SWORD", "lrhand", False), armor="HEAVY", shield=False, ai="FIGHTER", atk="SWORD", aspd=420, range=40),
     "blunt": dict(weapon=("BLUNT", "rhand", False), armor="HEAVY", shield=False, ai="FIGHTER", atk="BLUNT", aspd=430, range=40),
@@ -70,9 +74,9 @@ KITS = {
     "fist": dict(weapon=("DUALFIST", "lrhand", False), armor="LIGHT", shield=False, ai="FIGHTER", atk="DUALFIST", aspd=325, range=40),
     # Шестая волна High Five (docs/POPULATION.md): наборы по пассивкам ветки в датапаке. Все бьют оружием, поэтому оно физическое.
     # grades — чем грейд отличается от набора (kit_at), any_shield — щит есть и там, где в сете его нет (hunter_shield).
-    # Prophet: Weapon Mastery (249) — на любое, кроме лука и древка; лёгкая броня с 20-го (236), тяжёлая с 40-го (259).
+    # Prophet: Weapon Mastery (249) — на любое, кроме лука и древка; тяжёлая с 40-го (259). До 40-го он лекарь и бьёт магией (docs/CLASSES.md): посох и роба.
     "prophet": dict(weapon=("SWORD", "lrhand", False), armor="HEAVY", shield=False, ai="FIGHTER", atk="SWORD", aspd=420, range=40,
-                    grades={"D": dict(armor="LIGHT")}),
+                    grades={"D": dict(weapon=("BLUNT", "lrhand", True), armor="MAGIC")}),
     # Swordsinger: меч или булава (217), щит (153), тяжёлая (232). Как "tank", но роль — баффер.
     "singer": dict(weapon=("SWORD", "rhand", False), armor="HEAVY", shield=True, any_shield=True, ai="FIGHTER", atk="SWORD", aspd=450, range=40),
     # Bladedancer: дуалы (144) — без них танцы не включаются; тяжёлая (232).
@@ -86,6 +90,26 @@ KITS = {
 }
 # Роль охотника в L2HubPhantoms.xml по набору; кого нет — DAMAGE.
 KIT_ROLES = {"tank": "TANK", "healer": "HEALER", "prophet": "BUFFER", "singer": "BUFFER", "dancer": "BUFFER", "overlord": "BUFFER", "warcryer": "BUFFER"}
+
+
+def card_kit(kit_key: str, kit: dict, name: str, chain: list) -> dict:
+    """Оружие охотника High Five под карточки классов с 40-го (docs/PHANTOMS.md, раздел 4.251): половина дестров — с двуручной дубиной (Hammer Crush),
+    кинжал с S84 — с парными кинжалами (Dual Blow), каждый третий Soul Breaker с A — чистый маг с посохом, в той же лёгкой броне.
+    Кто уже одет, при своём и остаётся: оружие того же грейда пешка не меняет, новое возьмёт со следующим."""
+    grades = dict(kit.get("grades", {}))
+    if kit_key == "bigsword" and 46 in chain and rnd(name, "club") % 2:
+        # На S80 двуручных дубин нет: там, как и у остальных, двуручный меч.
+        grades.update({g: dict(weapon=("BLUNT", "lrhand", False)) for g in ("C", "B", "A", "S", "S84")})
+    elif kit_key == "dagger":
+        grades["S84"] = dict(weapon=("DUALDAGGER", "lrhand", False))
+    elif kit_key == "rapier" and rnd(name, "staff") % 3 == 0:
+        grades.update({g: dict(weapon=("BLUNT", "lrhand", True)) for g in ("A", "S", "S80", "S84")})
+    elif kit_key == "warcryer":
+        # Orc Shaman до 40-го: дубина открывает Stun Attack и бьёт чаще меча.
+        grades["D"] = dict(weapon=("BLUNT", "rhand", False))
+    if 49 in chain:
+        kit = dict(kit, claws=(15, 255))  # Fox Claw Gloves
+    return dict(kit, grades=grades)
 
 
 def kit_at(kit: dict, grade_: str) -> dict:
@@ -2492,6 +2516,15 @@ def spot_place(tiles: dict, rel: str, names: list[str], x: int, y: int) -> tuple
     return tile_region(tiles, x, y), camel_words(place) if place else mob_family(names), not place
 
 
+def landmark_name(raw: str) -> str:
+    name = re.split(r",| \(| - ", raw)[0].strip()
+    name = re.sub(r"^(The )?Center of (the )?|^Entrance to (the )?|^Inside (the )?|^The ", "", name, flags=re.I)
+    name = re.sub(r"^(Town|Village|Township) of ", "", name)
+    name = re.sub(r" Center$", "", name)
+    name = name[:1].upper() + name[1:]
+    return name
+
+
 def landmarks(data: Path) -> list[tuple[str, int, int, int]]:
     """Ориентиры — точки телепорта гейткиперов: имя без «The Center of», «Town of», уточнений после запятой, скобки и тире
     (The Center of the Abandoned Coal Mines → Abandoned Coal Mines, Sel Mahum Training Grounds (Center) → Sel Mahum Training Grounds)."""
@@ -2502,16 +2535,67 @@ def landmarks(data: Path) -> list[tuple[str, int, int, int]]:
                 raw = loc.get("name") or ""
                 if not raw or any(w in raw for w in LANDMARK_SKIP):
                     continue
-                name = re.split(r",| \(| - ", raw)[0].strip()
-                name = re.sub(r"^(The )?Center of (the )?|^Entrance to (the )?|^Inside (the )?|^The ", "", name, flags=re.I)
-                name = re.sub(r"^(Town|Village|Township) of ", "", name)
-                name = re.sub(r" Center$", "", name)
-                name = name[:1].upper() + name[1:]
+                name = landmark_name(raw)
                 found.setdefault((name, int(loc.get("x")), int(loc.get("y"))), int(loc.get("z")))
     return [(name, x, y, z) for (name, x, y), z in sorted(found.items())]
 
 
-def add_landmarks(spots: list[dict], marks: list[tuple[str, int, int, int]]) -> None:
+def dungeon_gates(data: Path, marks: list[tuple[str, int, int, int]]) -> list[tuple[str, tuple, tuple]]:
+    """Имя, переход внутри и точка снаружи. Разные квадраты на расстоянии больше стороны квадрата,
+    нижний ярус отделён по высоте. Обычные наземные ориентиры, даже тёзки, землю не меняют."""
+    pairs = set()
+    for sub in LANDMARK_DIRS:
+        for f in sorted((data / "teleporters" / sub).glob("*.xml")):
+            locs = list(ET.parse(f).iter("location"))
+            # В Classic и Essence у парного прохода в others имя места — имя файла, обе точки без названий.
+            if len(locs) == 2 and f.stem.isalpha() and not any(loc.get("name") for loc in locs):
+                points = [tuple(int(loc.get(k)) for k in "xyz") for loc in locs]
+                low, high = sorted(points, key=lambda p: p[2])
+                pairs.add((camel_words(f.stem), low, high))
+            for loc in locs:
+                raw = loc.get("name") or ""
+                if not re.match(r"^(?:The )?Center of |^Inside ", raw, flags=re.I):
+                    continue
+                name = landmark_name(raw)
+                inside = tuple(int(loc.get(k)) for k in "xyz")
+                entries = [m[1:] for m in marks if m[0] == name and m[1:3] != inside[:2] and m[3] > inside[2]]
+                if entries:
+                    pairs.add((name, inside, min(entries, key=lambda p: math.dist(inside, p))))
+    # Часть переходов обслуживает сценарий местности, а не городской гейткипер.
+    # У зеркала по одной точке в каждую сторону. Группы из трёх и более точек не угадываем.
+    for f in sorted((data / "scripts/ai/areas").glob("*/*/*Teleporters.java")):
+        script = f.read_text(encoding="utf-8-sig")
+        targets = re.findall(r"^\s*\w+\.put\(\w+,\s*new Location\((-?\d+),\s*(-?\d+),\s*(-?\d+)\)\);", script, re.M)
+        if len(targets) == 2:
+            low, high = sorted((tuple(map(int, t)) for t in targets), key=lambda p: p[2])
+            pairs.add((camel_words(f.parent.parent.name), low, high))
+    return sorted((name, low, high) for name, low, high in pairs
+                  if math.dist(low[:2], high[:2]) > 32768 and high[2] - low[2] >= 1500)
+
+
+def dungeon_places(spots: list[dict], tiles: dict, gates: list[tuple[str, tuple, tuple]]) -> None:
+    """Подземелье живёт на отдельном квадрате. На поверхность над ним его имя и земля не переходят."""
+    for s in spots:
+        x, y, z = s["x"], s["y"], s["z"]
+        nearby = [(math.dist((x, y, z), low), name, high) for name, low, high in gates
+                  if (x >> 15, y >> 15) == (low[0] >> 15, low[1] >> 15) and abs(z - low[2]) <= 1500]
+        if nearby:
+            _, place, high = min(nearby)
+            region = tile_region(tiles, *high[:2])
+            if region != "Others":
+                s["region"] = region
+            s["interior"] = True
+            base = s["name"].split(" · ")[0]
+            s["name"] = place if base.endswith("Monster Spawns") or place == base else with_place(s["name"], place)
+
+
+def with_place(name: str, place: str) -> str:
+    """Сохраняем сторону света. Иначе доска склеит разные маршруты с одной подписью и уровнем."""
+    base, _, side = name.partition(" · ")
+    return f"{base} · {place}" + (f" · {side}" if side in COMPASS else "")
+
+
+def add_landmarks(spots: list[dict], marks: list[tuple[str, int, int, int]], tiles: dict) -> None:
     """Споту с именем по мобам и тёзкам в разных местах — ближайший ориентир в имя (по высоте разница считается вдвое: ярусы пещер, плато),
     если он ближе LANDMARK_NEAR; нет такого — тёзке сторона света от середины тёзок, споту по мобам без тёзок — ничего."""
     groups = collections.defaultdict(list)
@@ -2519,7 +2603,7 @@ def add_landmarks(spots: list[dict], marks: list[tuple[str, int, int, int]]) -> 
         groups[(s["region"], s["name"])].append((s["x"], s["y"]))
     names = {}
     for s in spots:
-        by_mobs = s.pop("by_mobs")
+        by_mobs = s["by_mobs"]
         twins = groups[(s["region"], s["name"])]
         spread = any(math.dist((s["x"], s["y"]), p) > LANDMARK_SPREAD for p in twins)
         if not (by_mobs or spread):
@@ -2533,6 +2617,35 @@ def add_landmarks(spots: list[dict], marks: list[tuple[str, int, int, int]]) -> 
             cx, cy = statistics.mean(p[0] for p in twins), statistics.mean(p[1] for p in twins)
             side = COMPASS[round(math.atan2(s["y"] - cy, s["x"] - cx) / (math.pi / 4)) % 8]
             names[id(s)] = f'{s["name"]} · {side}'
+
+    # У названных по мобам мест на склоне ближайший телепорт может быть выше или ниже.
+    # В пределах обычного радиуса по прямой берём только единственный ориентир на том же ярусе.
+    # В протяжённом подземелье между несколькими входами проверяем соседей той же семьи и уровня.
+    def place(name):
+        return re.sub(r" (?:Eastern|Western|Southern|Northern) Entrance$", "", name.removeprefix("Heart of "))
+
+    bounds = collections.defaultdict(list)
+    for name, x, y, z in marks:
+        bounds[place(name)].append((x, y))
+    wide = {k for k, pts in bounds.items() if any(math.dist(a, b) > LANDMARK_SPREAD for a in pts for b in pts)}
+    known = collections.defaultdict(list)
+    for s in spots:
+        label = names.get(id(s), "").partition(" · ")[2]
+        if s["by_mobs"] and label and label not in COMPASS:
+            known[(s["name"], s["region"], s["x"] >> 15, s["y"] >> 15)].append((s["level"], place(label)))
+    for s in spots:
+        if not s.pop("by_mobs") or names.get(id(s), "").partition(" · ")[2] not in ("", *COMPASS):
+            continue
+        x, y, z = s["x"], s["y"], s["z"]
+        family = known[(s["name"], s["region"], x >> 15, y >> 15)]
+        choices = {label for level, label in family if abs(s["level"] - level) <= 3}
+        if len(choices) == 1 and choices <= wide:
+            choices = {label for label in choices if min(math.dist((x, y), p) for p in bounds[label]) <= 2 * LANDMARK_NEAR}
+        else:
+            choices = {name for name, u, v, h in marks if abs(z - h) <= 1500 and math.dist((x, y, z), (u, v, h)) <= LANDMARK_NEAR
+                       and tile_region(tiles, u, v) == s["region"]}
+        if len(choices) == 1 and (label := choices.pop()) != s["name"]:
+            names[id(s)] = with_place(names.get(id(s), s["name"]), label)
     for s in spots:
         s["name"] = names.get(id(s), s["name"])
 
@@ -2700,10 +2813,14 @@ def hunt_spots(d: Data, geo: tn.Geo, guides: bool = True) -> list[dict]:
             twin["mobs"] += s["mobs"]
             twin["min"], twin["max"] = min(twin["min"], s["min"]), max(twin["max"], s["max"])
             twin["files"] = sorted(set(spot_files(twin)) | set(spot_files(s)))
-    add_landmarks(spots, landmarks(d.data))
+    marks = landmarks(d.data)
+    add_landmarks(spots, marks, tiles)
     if guides:
         matched = mark_guides(spots)
-        spots += guide_fill(d, geo, tiles, [row for i, row in enumerate(GUIDE_SPOTS) if i not in matched])
+        extra = guide_fill(d, geo, tiles, [row for i, row in enumerate(GUIDE_SPOTS) if i not in matched])
+        add_landmarks(extra, marks, tiles)
+        spots += extra
+    dungeon_places(spots, tiles, dungeon_gates(d.data, marks))
     spots.sort(key=lambda s: (s["level"], s["region"], s["name"]))
     return spots
 
@@ -2778,6 +2895,7 @@ def hunt_spots_xml(spots: list[dict]) -> bytes:
             "Сгенерировано tools/fake_players.py. -->\n"
             + "".join(f'\t<spot level="{s["level"]}" min="{s["min"]}" max="{s["max"]}" region="{s["region"]}" name={quoteattr(s["name"])} '
                       f'x="{s["x"]}" y="{s["y"]}" z="{s["z"]}" radius="{s["radius"]}" mobs="{s["mobs"]}"'
+                      + (' interior="true"' if s.get("interior") else "")
                       + (f' guide="{s["guide"]}"' if s.get("guide") else "") + " />\n" for s in spots)
             + "</list>\n").encode("utf-8")
 
@@ -2991,6 +3109,8 @@ def main(data: Path, geodata: Path, out: Path | None = None) -> int:
         kit = dict(KITS[kit_key])
         if p["race"] == "KAMAEL":
             kit["armor"] = "LIGHT"
+        if "ct26_highfive" in data.resolve().parts:
+            kit = card_kit(kit_key, kit, name, p["chain"])
         d.check_chain(p["chain"])
         g = gk[START_VILLAGE_GK[p["race"]]]
         gz = geo.cell(g["x"], g["y"], g["z"])[0]
@@ -3010,7 +3130,11 @@ def main(data: Path, geodata: Path, out: Path | None = None) -> int:
             if gr == "NONE":
                 # Новичок одет как только что созданный персонаж своего класса.
                 parts = d.initial_gear(p["chain"][0])
-                parts.setdefault("rhand", d.hunter_weapon(gr, kit, name, who))
+                bow = kit["weapon"][0] == "BOW"  # лучнику — лук с первого уровня (docs/CLASSES.md): меч ему ни к чему и до 20-го
+                if bow or "rhand" not in parts:
+                    parts["rhand"] = d.hunter_weapon(gr, kit, name, who)
+                if bow:
+                    parts.pop("lhand", None)  # на Essence новичку дают ещё и щит: с луком он не наденется, а лук снимет
             else:
                 at = kit_at(kit, gr)
                 armor = d.armor_set(gr, at["armor"], name, who, at["shield"])
@@ -3022,8 +3146,13 @@ def main(data: Path, geodata: Path, out: Path | None = None) -> int:
                     parts["lhand"] = d.hunter_shield(gr, name, who)
             attrs = "".join(f' {k}="{v}"' for k, v in parts.items())
             names = ", ".join(d.items[v]["name"] for v in parts.values())
-            shots = d.blessed_spiritshot(gr) if mage else d.soulshot(gr)
+            shots = d.blessed_spiritshot(gr) if mage or kit_at(kit, gr)["weapon"][2] else d.soulshot(gr)
             gear.append(f'\t\t<gear grade="{gr}" minLevel="{min_level}"{attrs} shots="{shots}" /> <!-- {names} -->\n')
+            if gr == "NONE" and kit.get("claws"):
+                # Орк-мистик бьёт рукой: к 15-му стартового кастета мало, а D-грейд только с 20-го.
+                at_level, claws = kit["claws"]
+                gear.append(f'\t\t<gear grade="{gr}" minLevel="{at_level}"' + "".join(f' {k}="{claws if k == "rhand" else v}"' for k, v in parts.items())
+                            + f' shots="{shots}" /> <!-- {", ".join(d.items[claws if k == "rhand" else v]["name"] for k, v in parts.items())} -->\n')
         classes = ", ".join(d.classes[cid][0] for cid in p["chain"])
         role = KIT_ROLES.get(kit_key, "DAMAGE")
         # Черты: у шестой волны — полями записи, у прежних — таблицами SOCIAL, TEMPER, RISK.

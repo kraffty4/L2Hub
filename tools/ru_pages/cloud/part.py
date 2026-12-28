@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Очередь и проверка перевода одной части. Только стандартная библиотека Python 3.10+, дерево сервера не нужно.
 
   python tools/part.py next <часть>           следующий файл части с его текстом, или СТОП, если часть готова

@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Консты: постоянные пати пешек с местом для живого. Настоящий код модуля, мир, пати и чат — заглушки, время двигает тест."""
 import json
 from pathlib import Path

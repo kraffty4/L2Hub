@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Отзыв пользователя на 1.0.12 (2026-12-01): Windows с кодировкой CP1250 — установка High Five падала с
 UnicodeEncodeError на русской строке прогресса (out=print в runtimes.install и builder.fetch_sources). Пакет при
 импорте переводит stdout и stderr на UTF-8 с заменой непечатаемого (l2hub._utf8_stdio)."""

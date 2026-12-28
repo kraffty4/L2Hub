@@ -1,7 +1,10 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -20,6 +23,7 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
+import org.l2jmobius.commons.threads.ThreadPool;
 import org.l2jmobius.gameserver.ai.Intention;
 import org.l2jmobius.gameserver.config.PlayerConfig;
 import org.l2jmobius.gameserver.config.ServerConfig;
@@ -40,6 +44,7 @@ import org.l2jmobius.gameserver.entity.actor.holders.player.AutoPlaySettingsHold
 import org.l2jmobius.gameserver.entity.actor.holders.player.AutoUseSettingsHolder;
 import org.l2jmobius.gameserver.entity.actor.instance.Monster;
 import org.l2jmobius.gameserver.entity.item.ItemTemplate;
+import org.l2jmobius.gameserver.entity.item.Weapon;
 import org.l2jmobius.gameserver.entity.item.enums.BodyPart;
 import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
 import org.l2jmobius.gameserver.entity.item.instance.Item;
@@ -86,6 +91,21 @@ final class PhantomHunterOutfit
 		3952,
 		3952
 	};
+	/** Обычные: вдвое дешевле и слабее благословенных. */
+	private static final int[] PLAIN_SPIRITSHOTS =
+	{
+		2509,
+		2510,
+		2511,
+		2512,
+		2513,
+		2514,
+		2514,
+		2514
+	};
+	/** Соски новичка — подарок стартовых квестов: без грейда, не продать и не отдать, только выстрелить. */
+	private static final int NOVICE_SOULSHOT = 5789;
+	private static final int NOVICE_SPIRITSHOT = 5790;
 	private static final int[] ARROWS =
 	{
 		17,
@@ -212,6 +232,8 @@ final class PhantomHunterOutfit
 			if (!all.isEmpty() && (all.get(0).minLevel <= 1))
 			{
 				PhantomOutfit.dress(player, all.get(0));
+				// Новичку-лучнику — пачка стрел, как в долг в городе ({@link #restockInTown}): без них он ушёл бы с первого же спота.
+				topUp(player, ammoId(player), AMMO_LOAN);
 			}
 		}
 
@@ -298,9 +320,9 @@ final class PhantomHunterOutfit
 		long price;
 		while (((price = professionDue(player)) > 0) && !PhantomProfessionQuest.holds(player, template))
 		{
-			if (player.getAdena() < price)
+			if (PhantomGuests.purse(player) < price)
 			{
-				done.add("копит на профу: " + PhantomHunterManager.money(player.getAdena()) + " из " + PhantomHunterManager.money(price));
+				done.add("копит на профу: " + PhantomHunterManager.money(PhantomGuests.purse(player)) + " из " + PhantomHunterManager.money(price));
 				break;
 			}
 
@@ -354,11 +376,12 @@ final class PhantomHunterOutfit
 	/** То же с оружием, которое ещё только купит: от него зависят заряды в запасе. Без оружия ({@code null}) решает класс. */
 	static boolean caster(Player player, ItemTemplate weapon)
 	{
+		final int classId = player.getPlayerClass().getId();
 		if (!player.isMageClass())
 		{
-			return false;
+			// Soul Breaker с посохом — чистый маг, хоть камаэль для сервера и воин. Посох ему даёт набор, поэтому и с выключенными карточками.
+			return SOUL_BREAKERS.contains(classId) && (weapon != null) && weapon.isMagicWeapon();
 		}
-		final int classId = player.getPlayerClass().getId();
 		final boolean support = WEAPON_SUPPORTS.contains(classId);
 		if (!support && !SUPPORT_NOVICES.contains(classId))
 		{
@@ -367,10 +390,12 @@ final class PhantomHunterOutfit
 		return weapon == null ? !support : weapon.isMagicWeapon();
 	}
 
-	/** Soul Breaker: удары у него под рапиру. */
+	/** Soul Breaker: удары у него под рапиру, а магии хватает и посоха. */
 	private static final Set<Integer> SOUL_BREAKERS = Set.of(128, 129, 132, 133);
 	/** Bladedancer: без дуалов нет ни танцев, ни ударов вокруг себя. */
 	private static final Set<Integer> BLADEDANCERS = Set.of(34, 107);
+	private static final int WARRIOR = 1;
+	private static final int ORC_MYSTIC = 49;
 	private static final Set<Integer> SWORDSINGERS = Set.of(21, 100);
 	/** Удар, который бьёт только по своей метке: Checkmate — по Death Mark. Метку ставит {@link PhantomSouls}, без метки автобой удар пропускает. */
 	private static final Map<Integer, Integer> MARKED = Map.of(506, 1435);
@@ -381,6 +406,19 @@ final class PhantomHunterOutfit
 	{
 		final Item weapon = player.getInventory().getPaperdollItem(Inventory.PAPERDOLL_RHAND);
 		return (weapon != null) && isRapier(weapon.getTemplate());
+	}
+
+	/** @return вид оружия в руках для карточки класса: магическое — {@code STAFF}, остальное — как в датапаке; пусто — безоружен */
+	static String weaponKind(Player player)
+	{
+		final Item weapon = player.getInventory().getPaperdollItem(Inventory.PAPERDOLL_RHAND);
+		return (weapon == null) || !weapon.isWeapon() ? "" : weapon.getTemplate().isMagicWeapon() ? PhantomClassCardModel.STAFF : ((WeaponType) weapon.getTemplate().getItemType()).name();
+	}
+
+	/** Души нужны ему и с рапирой, и с посохом. */
+	static boolean usesSouls(Player player)
+	{
+		return isRapier(player) || (SOUL_BREAKERS.contains(player.getPlayerClass().getId()) && caster(player));
 	}
 
 	/** По имени вида: у Interlude рапир нет и в перечислении. */
@@ -399,17 +437,29 @@ final class PhantomHunterOutfit
 		return SOUL_BREAKERS.contains(classId) || BLADEDANCERS.contains(classId) || SWORDSINGERS.contains(classId) || isRapier(player) || (player.isMageClass() && !caster(player));
 	}
 
-	/** Оружие из набора, которому замены другого вида нет: рапира, дуалы танцора, меч певца в одной руке. */
+	/** Оружие из набора, которому замены другого вида нет: рапира, кастет, дуалы танцора, меч певца в одной руке. */
 	private static boolean own(Player player, ItemTemplate wanted)
 	{
 		final int classId = player.getPlayerClass().getId();
-		return isRapier(wanted) || (BLADEDANCERS.contains(classId) && (wanted.getItemType() == WeaponType.DUAL)) || SWORDSINGERS.contains(classId);
+		return isRapier(wanted) || (wanted.getItemType() == WeaponType.DUALFIST) || (BLADEDANCERS.contains(classId) && (wanted.getItemType() == WeaponType.DUAL)) || SWORDSINGERS.contains(classId);
 	}
 
 	/** @return этот вид оружия ветке нужнее других, даже грейдом выше */
 	private static boolean ownKind(int classId, ItemTemplate weapon)
 	{
-		return SOUL_BREAKERS.contains(classId) ? isRapier(weapon) : BLADEDANCERS.contains(classId) ? weapon.getItemType() == WeaponType.DUAL : WEAPON_SUPPORTS.contains(classId) && !weapon.isMagicWeapon();
+		return SOUL_BREAKERS.contains(classId) ? isRapier(weapon) || (weapon.isMagicWeapon() && PhantomClassCards.enabled()) : BLADEDANCERS.contains(classId) ? weapon.getItemType() == WeaponType.DUAL : WEAPON_SUPPORTS.contains(classId) && !weapon.isMagicWeapon();
+	}
+
+	/** Удар под то, что в руках. Без карточек классов сверялись все условия умения, кроме ударов на зарядах: их число в минуту настройки случайно. */
+	static boolean armed(Player player, Skill skill)
+	{
+		return PhantomClassCards.enabled() ? PhantomCompat.weaponFits(player, skill) : (skill.getChargeConsumeCount() > 0) || skill.checkCondition(player, player, false);
+	}
+
+	/** Умение наносит урон, а не только оглушает или ослабляет. */
+	static boolean strikes(Skill skill)
+	{
+		return skill.hasEffectType(EffectType.PHYSICAL_ATTACK, EffectType.MAGICAL_ATTACK, EffectType.HP_DRAIN, EffectType.DEATH_LINK, EffectType.PHYSICAL_ATTACK_HP_LINK);
 	}
 
 	/** Удар ветки со своим оружием встанет: оружие подходит, воин не тратит слот на заклинание, а удару по метке есть чем её поставить. */
@@ -424,11 +474,12 @@ final class PhantomHunterOutfit
 		{
 			return isRapier(player) && (player.getKnownSkill(mark) != null);
 		}
-		return (skill.getChargeConsumeCount() > 0) || skill.checkCondition(player, player, false);
+		return armed(player, skill);
 	}
 
 	/**
-	 * Из атак класса убирает то, что в очереди только мешало бы: у веток со своим оружием — удары не под него, с ключом {@code HunterAreaSkills} — массовые.
+	 * Из атак класса убирает то, что в очереди только мешало бы: удары не под оружие в руках (без ключа {@code HunterClassCards} — только у веток со своим оружием), у воина заклинания,
+	 * с ключом {@code HunterAreaSkills} — массовые. Оружие — раньше массовых: одиночный удар, который не встанет, не повод убирать массовый.
 	 * @param attacks атаки по убыванию силы ({@link #attackList}); список меняется
 	 * @return он же
 	 */
@@ -437,6 +488,15 @@ final class PhantomHunterOutfit
 		if (ownWeapon(player))
 		{
 			attacks.removeIf(skill -> !fits(player, skill));
+			TUNED.put(player.getObjectId(), weaponId(player));
+		}
+		else if (PhantomClassCards.enabled() || PhantomGuests.is(player))
+		{
+			final boolean guest = PhantomGuests.is(player);
+			final boolean fighter = PhantomClassCards.enabled() && !caster(player);
+			attacks.removeIf(skill -> !armed(player, skill) || (fighter && skill.isMagic() && !PhantomClassCards.names(player, skill.getId()))
+				// Герою хозяина — ещё и остальные условия: клиенту каждая неудачная попытка — строка в чат.
+				|| (guest && (skill.getChargeConsumeCount() == 0) && !skill.checkCondition(player, player, false)));
 			TUNED.put(player.getObjectId(), weaponId(player));
 		}
 		else
@@ -466,7 +526,7 @@ final class PhantomHunterOutfit
 			return weapon == null ? "no weapon" : null;
 		}
 		final int classId = player.getPlayerClass().getId();
-		if ((SOUL_BREAKERS.contains(classId) || BLADEDANCERS.contains(classId)) && !ownKind(classId, weapon.getTemplate()))
+		if ((SOUL_BREAKERS.contains(classId) || BLADEDANCERS.contains(classId)) && !ownKind(classId, weapon.getTemplate()) && !caster(player))
 		{
 			return "holds " + weapon.getTemplate().getName() + ", not a weapon of its class";
 		}
@@ -506,11 +566,17 @@ final class PhantomHunterOutfit
 		return WEAPON_SUPPORTS.contains(player.getPlayerClass().getId()) && !caster(player);
 	}
 
-	/** Саппорту и барду мана нужна на бафы, хоть он и бьёт оружием. */
-	private static boolean manaHungry(Player player)
+	/** Певец или танцор. */
+	static boolean bard(Player player)
 	{
 		final int classId = player.getPlayerClass().getId();
-		return caster(player) || WEAPON_SUPPORTS.contains(classId) || BLADEDANCERS.contains(classId) || SWORDSINGERS.contains(classId);
+		return BLADEDANCERS.contains(classId) || SWORDSINGERS.contains(classId);
+	}
+
+	/** Саппорту и барду мана нужна на бафы, хоть он и бьёт оружием. */
+	static boolean manaHungry(Player player)
+	{
+		return caster(player) || WEAPON_SUPPORTS.contains(player.getPlayerClass().getId()) || bard(player);
 	}
 
 	private static boolean caster(Player player, PhantomTemplate.Gear gear)
@@ -519,12 +585,107 @@ final class PhantomHunterOutfit
 	}
 
 	/**
-	 * @return id сосов под надетое оружие: BSS у кастеров, соулшоты у тех, кто бьёт оружием ({@link #caster})
+	 * @return id сосов под надетое оружие: сперва соски новичка, пока есть, потом свои ({@link #ordinaryShot})
 	 */
 	static int shotId(Player player)
 	{
-		return shotId(caster(player), weaponGrade(player));
+		return noviceShots(player) >= perCast(player) ? noviceShot(player) : PhantomShotStock.prefer(player, ordinaryShot(player));
 	}
+
+	/** @return какие соски новичка заряжаются в его оружие; 0 — никакие: оружие с грейдом или сосы там все без грейда */
+	private static int noviceShot(Player player)
+	{
+		final boolean mage = caster(player);
+		return (weaponGrade(player) > 0) || (PhantomCompat.gradelessShot(mage) > 0) ? 0 : mage ? NOVICE_SPIRITSHOT : NOVICE_SOULSHOT;
+	}
+
+	private static long noviceShots(Player player)
+	{
+		return count(player, noviceShot(player));
+	}
+
+	/** Сосы под его оружие, какими он сейчас бил бы: и соски новичка, и свои. */
+	private static long shotsHeld(Player player)
+	{
+		return noviceShots(player) + count(player, ordinaryShot(player));
+	}
+
+	/** Сколько своих сосов держать: пока есть соски новичка, докупать столько же незачем. */
+	static int shotStock(Player player)
+	{
+		final long need = PhantomHuntersConfig.HUNTER_SHOT_COUNT - noviceShots(player);
+		return need < Math.min(RESTOCK_MIN, PhantomHuntersConfig.HUNTER_SHOT_COUNT) ? 0 : (int) need;
+	}
+
+	/**
+	 * @return id сосов, которые продают: BSS у кастеров, соулшоты у тех, кто бьёт оружием ({@link #caster}). Кастер, которому BSS не по карману, берёт обычные спиритшоты.
+	 */
+	static int ordinaryShot(Player player)
+	{
+		final boolean mage = caster(player);
+		final int grade = weaponGrade(player);
+		final int shot = shotId(mage, grade);
+		return plainShots(player) ? spiritshot(player, shot, PLAIN_SPIRITSHOTS[grade]) : shot;
+	}
+
+	/** Сперва добивает то, что лежит в сумке, лишь бы хватило на один заряд; пусто — те, что купил бы сейчас. */
+	private static int spiritshot(Player player, int blessed, int plain)
+	{
+		if (count(player, blessed) >= perCast(player))
+		{
+			return blessed;
+		}
+		return count(player, plain) >= RESTOCK_MIN ? plain : cheaper(player, blessed, plain);
+	}
+
+	/** BSS, если на них хватает бюджета, иначе обычные. */
+	private static int cheaper(Player player, int blessed, int plain)
+	{
+		final long budget = shotBudget(player) / (spiritToo(player) ? 2 : 1);
+		return (price(plain) <= 0) || (budget >= (price(blessed) * RESTOCK_MIN)) ? blessed : plain;
+	}
+
+	/**
+	 * Какие сосы покупать. Не то же, что {@link #ordinaryShot}: обычные спиритшоты в сумке он добьёт, а докупать их, когда по карману благословенные, незачем.
+	 */
+	static int shotToBuy(Player player)
+	{
+		final int grade = weaponGrade(player);
+		return plainShots(player) ? cheaper(player, shotId(true, grade), PLAIN_SPIRITSHOTS[grade]) : ordinaryShot(player);
+	}
+
+	/** Бьёт и оружием, и магией ({@link PhantomClassCards#spiritshots}): к соулшотам — спиритшоты. */
+	private static boolean spiritToo(Player player)
+	{
+		return PhantomClassCards.spiritshots(player) && !caster(player) && (PhantomCompat.gradelessShot(true) <= 0);
+	}
+
+	/** @return спиритшоты к его соулшотам: какие есть в сумке, а нет — какие по карману */
+	private static int spiritToo(Player player, boolean buying)
+	{
+		final int grade = weaponGrade(player);
+		return buying ? cheaper(player, SPIRITSHOTS[grade], PLAIN_SPIRITSHOTS[grade]) : spiritshot(player, SPIRITSHOTS[grade], PLAIN_SPIRITSHOTS[grade]);
+	}
+
+	/** Второй вид зарядов при закупке. У чистого кастера и обычного воина его нет. */
+	static int secondShot(Player player)
+	{
+		return spiritToo(player) ? spiritToo(player, true) : 0;
+	}
+
+	/** Кастер, у которого есть выбор между благословенными и обычными. */
+	private static boolean plainShots(Player player)
+	{
+		return PhantomClassCards.enabled() && caster(player) && (PhantomCompat.gradelessShot(true) <= 0);
+	}
+
+	/** Сосы своего грейда, которыми он ещё будет бить: и те, что заряжены, и второй вид. */
+	private static boolean ownShot(Player player, int itemId)
+	{
+		final int grade = weaponGrade(player);
+		return (itemId == ordinaryShot(player)) || ((plainShots(player) || spiritToo(player)) && ((itemId == shotId(true, grade)) || (itemId == PLAIN_SPIRITSHOTS[grade])));
+	}
+
 	static int shotId(Player player, boolean mage)
 	{
 		return shotId(mage, weaponGrade(player));
@@ -557,15 +718,35 @@ final class PhantomHunterOutfit
 	static long count(Player player, int itemId)
 	{
 		final Item item = itemId > 0 ? player.getInventory().getItemByItemId(itemId) : null;
-		return item == null ? 0 : item.getCount();
+		return (item == null ? 0 : PhantomGuests.free(player, itemId, item.getCount())) + PhantomShotStock.extra(player, itemId);
+	}
+
+	/** Свои соски и банки героя кончились, остались подаренные под ИИ: автобой их не трогает, дальше — своими другими или без них. */
+	static void spareGifts(Player player)
+	{
+		if (!PhantomGuests.gifted(player))
+		{
+			return;
+		}
+		final int potion = player.getAutoUseSettings().getAutoPotionItem();
+		if (player.getAutoSoulShot().stream().anyMatch(shot -> count(player, shot) <= 0) || ((potion > 0) && (count(player, potion) <= 0)))
+		{
+			syncShots(player);
+		}
 	}
 
 	/**
-	 * @return доля запаса сосов (и стрел у лучника), что ещё осталась: 0…1 — по меньшему из двух
+	 * @return оставшаяся доля запаса зарядов и стрел, от 0 до 1 по самому малому остатку
 	 */
 	static double suppliesLeft(Player player)
 	{
-		double left = Math.min(1, count(player, shotId(player)) / (double) Math.max(1, PhantomHuntersConfig.HUNTER_SHOT_COUNT));
+		double left = Math.min(1, shotsHeld(player) / (double) Math.max(1, PhantomHuntersConfig.HUNTER_SHOT_COUNT));
+		final int second = secondShot(player);
+		// Не уходить с охоты за дорогой добавкой, если не купить даже минимальную пачку.
+		if ((second > 0) && (price(second) > 0) && (shotBudget(player) / 2 >= price(second) * RESTOCK_MIN))
+		{
+			left = Math.min(left, count(player, spiritToo(player, false)) / (double) Math.max(1, PhantomHuntersConfig.HUNTER_SHOT_COUNT));
+		}
 		final int ammo = ammoId(player);
 		if (ammo > 0)
 		{
@@ -581,8 +762,12 @@ final class PhantomHunterOutfit
 	static boolean restockHelps(Player player, double low)
 	{
 		final int ammo = ammoId(player);
-		final int shot = shotId(player);
-		return affords(count(player, ammo), PhantomHuntersConfig.HUNTER_AMMO_COUNT, low, ammo, player.getAdena()) || affords(count(player, shot), PhantomHuntersConfig.HUNTER_SHOT_COUNT, low, shot, shotBudget(player));
+		final int second = secondShot(player);
+		final long all = shotBudget(player);
+		final long budget = shotShare(player, all);
+		return affords(count(player, ammo), PhantomHuntersConfig.HUNTER_AMMO_COUNT, low, ammo, PhantomGuests.purse(player))
+			|| affords(shotsHeld(player), PhantomHuntersConfig.HUNTER_SHOT_COUNT, low, shotToBuy(player), budget)
+			|| ((second > 0) && (budget < all) && affords(count(player, spiritToo(player, false)), PhantomHuntersConfig.HUNTER_SHOT_COUNT, low, second, budget));
 	}
 
 	private static boolean affords(long have, int stock, double low, int itemId, long budget)
@@ -593,10 +778,17 @@ final class PhantomHunterOutfit
 	/** Самопроверка: сосов нет, а денег на новые хватает. */
 	static void dropShotsForTest(Player player)
 	{
-		final Item shots = shotId(player) > 0 ? player.getInventory().getItemByItemId(shotId(player)) : null;
-		if (shots != null)
+		for (int id : new int[]
 		{
-			player.destroyItem(ItemProcessType.NONE, shots, player, false);
+			noviceShot(player),
+			ordinaryShot(player)
+		})
+		{
+			final Item shots = id > 0 ? player.getInventory().getItemByItemId(id) : null;
+			if (shots != null)
+			{
+				player.destroyItem(ItemProcessType.NONE, shots, player, false);
+			}
 		}
 		PhantomCompat.addAdena(player, ItemProcessType.NONE, 10000000, player, false);
 	}
@@ -606,8 +798,8 @@ final class PhantomHunterOutfit
 	 */
 	static boolean canRestock(Player player)
 	{
-		final long need = Math.min(price(shotId(player)), ammoId(player) > 0 ? price(ammoId(player)) : Long.MAX_VALUE);
-		return shotBudget(player) >= (need * RESTOCK_MIN);
+		final long need = Math.min(price(shotToBuy(player)), ammoId(player) > 0 ? price(ammoId(player)) : Long.MAX_VALUE);
+		return shotShare(player, shotBudget(player)) >= (need * RESTOCK_MIN);
 	}
 
 	/**
@@ -618,7 +810,12 @@ final class PhantomHunterOutfit
 	{
 		topUp(player, potionId(player), PhantomHuntersConfig.HUNTER_POTION_COUNT);
 		topUp(player, ammoId(player), PhantomHuntersConfig.HUNTER_AMMO_COUNT);
-		topUp(player, shotId(player), PhantomHuntersConfig.HUNTER_SHOT_COUNT);
+		topUp(player, ordinaryShot(player), shotStock(player));
+		final int spirit = secondShot(player);
+		if (spirit > 0)
+		{
+			topUp(player, spirit, PhantomHuntersConfig.HUNTER_SHOT_COUNT);
+		}
 	}
 
 	/**
@@ -648,7 +845,7 @@ final class PhantomHunterOutfit
 		}
 		else
 		{
-			buy(player, itemId, stock, Math.max(0, player.getAdena() - professionReserve(player)) / 4);
+			buy(player, itemId, stock, Math.max(0, PhantomGuests.purse(player) - professionReserve(player)) / 4);
 		}
 	}
 
@@ -671,7 +868,17 @@ final class PhantomHunterOutfit
 
 	static long shotBudget(Player player, long reserve)
 	{
-		return (Math.max(0, player.getAdena() - reserve) * PhantomHuntersConfig.HUNTER_SHOT_BUDGET) / 100;
+		return (Math.max(0, PhantomGuests.purse(player) - reserve) * PhantomHuntersConfig.HUNTER_SHOT_BUDGET) / 100;
+	}
+
+	/**
+	 * Сколько из бюджета на сосы идёт на один вид. Пополам с вторым видом ({@link #secondShot}) — только если половины хватает и на его минимальную пачку:
+	 * иначе новичок оставался и без спиритшотов, и без соулшотов.
+	 */
+	static long shotShare(Player player, long budget)
+	{
+		final int second = secondShot(player);
+		return (second > 0) && ((budget / 2) >= (price(second) * RESTOCK_MIN)) ? budget / 2 : budget;
 	}
 
 	/**
@@ -715,12 +922,55 @@ final class PhantomHunterOutfit
 		return (template != null) && (template.getProfession() != null);
 	}
 
+	/** Ключ карточек сменили на ходу: автобой собирается заново. Напарника по профессии и саппорта с пустым автобоем не трогаем. */
+	static void rebuild(Player player)
+	{
+		if (!profession(player) && !(player.getAutoUseSettings().getAutoActions().isEmpty() && player.getAutoUseSettings().getAutoSkills().isEmpty()))
+		{
+			setupCombat(player);
+		}
+	}
+
+	/** Благословенные спиритшоты или соски новичка кончились посреди спота, а другие в сумке есть: дальше бьёт ими. */
+	private static void swapShots(Player player)
+	{
+		if (!plainShots(player) && (noviceShot(player) == 0))
+		{
+			return;
+		}
+		final int shot = shotId(player);
+		if (!player.getAutoSoulShot().contains(shot) && (count(player, shot) >= perCast(player)))
+		{
+			syncShots(player);
+		}
+	}
+
+	/** Сколько его сосов уходит на один заряд: часть посохов тратит по два. */
+	private static int perCast(Player player)
+	{
+		final Weapon weapon = player.getActiveWeaponItem();
+		return Math.max(1, weapon == null ? 1 : caster(player) ? weapon.getSpiritShotCount() : weapon.getSoulShotCount());
+	}
+
+	/** Оружие сменилось мимо {@link #syncShots} — собрать автобой под новое. Кончились соски одного вида — перейти на другой. */
+	static void retune(Player player)
+	{
+		swapShots(player);
+		final Integer tuned = TUNED.get(player.getObjectId());
+		if ((tuned != null) && (tuned != weaponId(player)))
+		{
+			syncShots(player);
+			// Пустой автобой саппорта не собирается заново — запомнить оружие и так, чтобы не возвращаться к нему каждый такт.
+			TUNED.put(player.getObjectId(), weaponId(player));
+		}
+	}
+
 	/**
 	 * Автососки — на сосы своего грейда, если они есть.
 	 */
 	static void syncShots(Player player)
 	{
-		// Рапира или дуалы сменили меч: удары под новое оружие другие. У напарника-саппорта автобой пуст, его не трогаем.
+		// Сменил оружие: удары под новое другие. У напарника-саппорта автобой пуст, его не трогаем.
 		final Integer tuned = TUNED.get(player.getObjectId());
 		// У напарника по профессии в очереди все его удары, оружие проверяется перед каждым: пересобирать нечего.
 		if (!profession(player) && (tuned == null ? ownWeapon(player) : tuned != weaponId(player)) && !(player.getAutoUseSettings().getAutoActions().isEmpty() && player.getAutoUseSettings().getAutoSkills().isEmpty()))
@@ -734,6 +984,11 @@ final class PhantomHunterOutfit
 			player.addAutoSoulShot(shotId);
 			PhantomCompat.rechargeShots(player);
 		}
+		if (spiritToo(player) && (count(player, spiritToo(player, false)) > 0))
+		{
+			player.addAutoSoulShot(PhantomShotStock.prefer(player, spiritToo(player, false)));
+			PhantomCompat.rechargeShots(player);
+		}
 		syncPotion(player);
 	}
 
@@ -742,7 +997,8 @@ final class PhantomHunterOutfit
 	 */
 	static void olympiadSetup(Player player)
 	{
-		// До перестановки: полная очередь собирается заново.
+		// До перестановки: карточка отдаёт очередь целиком, массовые удары возвращаются на свои места.
+		PhantomClassCards.release(player);
 		PhantomAreaSkills.whole(player, true);
 		syncShots(player);
 		final List<Integer> skills = player.getAutoUseSettings().getAutoSkills();
@@ -801,6 +1057,14 @@ final class PhantomHunterOutfit
 
 	static List<String> townChores(Player player, PhantomTemplate template, Map<Integer, Integer> unsold, boolean walked)
 	{
+		// Герой хозяина бывает в городе и с чужой пати: заточка, тату и печати не для него и там.
+		if (PhantomGuests.is(player))
+		{
+			return guestChores(player, template, unsold);
+		}
+		
+		// Пришёл прямо из стойки Vanguard: сперва свои меч и щит в руки, иначе купит вторые.
+		PhantomCardGear.restore(player);
 		final List<String> done = new ArrayList<>();
 		final int equipped = equipBetterDrops(player);
 		if (equipped > 0)
@@ -865,7 +1129,7 @@ final class PhantomHunterOutfit
 		if (walked)
 		{
 			// Без стрел охотник не может заработать на следующую пачку. Выручаем только тех, кому не на что купить даже одну.
-			if (outOfAmmo(player) && (player.getAdena() < Math.max(1, price(ammoId(player)))))
+			if (outOfAmmo(player) && (PhantomGuests.purse(player) < Math.max(1, price(ammoId(player)))))
 			{
 				player.getInventory().addItem(ItemProcessType.REWARD, ammoId(player), AMMO_LOAN, player, null);
 				done.add("взял стрел в долг: " + AMMO_LOAN);
@@ -875,11 +1139,16 @@ final class PhantomHunterOutfit
 		{
 			restockInTown(player, reserve, done);
 		}
+		if (!behind)
+		{
+			// Второе оружие покупает на остаток и после обхода прилавков.
+			PhantomCardGear.buy(player, done);
+		}
 
 		final long clanLevel = PhantomHunterClans.levelSaving(player);
 		if (clanLevel > 0)
 		{
-			done.add("копит на уровень клана: " + PhantomHunterManager.money(player.getAdena()) + " из " + PhantomHunterManager.money(clanLevel));
+			done.add("копит на уровень клана: " + PhantomHunterManager.money(PhantomGuests.purse(player)) + " из " + PhantomHunterManager.money(clanLevel));
 		}
 
 		// Снятое за этот заход — на склад клана; что осталось сверх своих целей — в казну на холл.
@@ -913,12 +1182,12 @@ final class PhantomHunterOutfit
 	private static void restockInTown(Player player, long reserve, List<String> done)
 	{
 		// Стрелы — первыми: без них лук не стреляет. На сосы — не больше половины того, что осталось.
-		final long arrows = buy(player, ammoId(player), PhantomHuntersConfig.HUNTER_AMMO_COUNT, player.getAdena());
+		final long arrows = buy(player, ammoId(player), PhantomHuntersConfig.HUNTER_AMMO_COUNT, PhantomGuests.purse(player));
 		if (arrows > 0)
 		{
 			done.add("купил стрел: " + arrows);
 		}
-		else if (outOfAmmo(player))
+		else if (outOfAmmo(player) && !PhantomGuests.is(player))
 		{
 			// Совсем без денег и без стрел лучник стоял бы столбом: пачка стрел в долг (единственная поблажка экономики).
 			player.getInventory().addItem(ItemProcessType.REWARD, ammoId(player), AMMO_LOAN, player, null);
@@ -926,36 +1195,57 @@ final class PhantomHunterOutfit
 		}
 
 		// Банки — на четверть свободной адены (копит на профу — на десятую всей: без банок помрёт): хилка своего уровня, AutoUse пьёт её на 40 % HP.
-		final long free = Math.max(0, player.getAdena() - reserve);
-		final long potions = buy(player, potionId(player), PhantomHuntersConfig.HUNTER_POTION_COUNT, free > 0 ? free / 4 : player.getAdena() / 10);
+		final long free = Math.max(0, PhantomGuests.purse(player) - reserve);
+		final long potions = buy(player, potionId(player), PhantomHuntersConfig.HUNTER_POTION_COUNT, free > 0 ? free / 4 : PhantomGuests.purse(player) / 10);
 		if (potions > 0)
 		{
 			done.add("купил банок: " + potions);
 		}
 
 		// Сосы с умом: бюджет — HunterShotBudget % свободной адены; меньше чем на RESTOCK_MIN — не берёт вовсе, бьёт без них.
-		final long budget = shotBudget(player, reserve);
-		final long shots = budget >= (price(shotId(player)) * RESTOCK_MIN) ? buy(player, shotId(player), PhantomHuntersConfig.HUNTER_SHOT_COUNT, budget) : 0;
+		final int spirit = secondShot(player);
+		final long all = shotBudget(player, reserve);
+		final long budget = shotShare(player, all);
+		final int shot = shotToBuy(player);
+		final long shots = budget >= (price(shot) * RESTOCK_MIN) ? buy(player, shot, shotStock(player), budget) : 0;
 		if (shots > 0)
 		{
 			done.add("купил сосов: " + shots);
 		}
+		if ((spirit > 0) && (budget < all))
+		{
+			final long spirits = budget >= (price(spirit) * RESTOCK_MIN) ? buy(player, spirit, PhantomHuntersConfig.HUNTER_SHOT_COUNT, budget) : 0;
+			if (spirits > 0)
+			{
+				done.add("купил спиритшотов: " + spirits);
+			}
+		}
+
 
 		// Призыватель и рыцари с кубиками (разделы 4.37, 4.55): кристаллы, которые едят призыв и свои кубики, — запас на CRYSTAL_STOCK призывов и CUBIC_STOCK
 		// кастов кубика, на четверть свободной адены. У Interlude и Epilogue кубики едят D-кристаллы, а призыв со второй профы — C.
 		for (Map.Entry<Integer, Long> need : PhantomSummoner.crystalNeeds(player).entrySet())
 		{
-			final long crystals = buy(player, need.getKey(), need.getValue().intValue(), free > 0 ? free / 4 : player.getAdena() / 10);
+			final long crystals = buy(player, need.getKey(), need.getValue().intValue(), crystalBudget(player));
 			if (crystals > 0)
 			{
 				done.add("купил на призыв " + ItemData.getInstance().getTemplate(need.getKey()).getName() + ": " + crystals);
 			}
 		}
 
+		// Камни и руда для умений карточки (раздел 4.251): на десятую свободной адены, так что без денег не берёт.
+		for (PhantomClassCardModel.Pick need : PhantomClassCards.stock(player))
+		{
+			final long stones = buy(player, need.id(), need.least(), free / 10);
+			if (stones > 0)
+			{
+				done.add("купил " + ItemData.getInstance().getTemplate(need.id()).getName() + ": " + stones);
+			}
+		}
 		// Вода на Cleanse и руда на благословение (раздел 4.124): на четверть свободной адены.
 		for (Map.Entry<Integer, Long> need : PhantomSupport.supplyNeeds(player).entrySet())
 		{
-			final long supplies = buy(player, need.getKey(), need.getValue().intValue(), free > 0 ? free / 4 : player.getAdena() / 10);
+			final long supplies = buy(player, need.getKey(), need.getValue().intValue(), free > 0 ? free / 4 : PhantomGuests.purse(player) / 10);
 			if (supplies > 0)
 			{
 				done.add("купил реагент " + ItemData.getInstance().getTemplate(need.getKey()).getName() + ": " + supplies);
@@ -988,7 +1278,7 @@ final class PhantomHunterOutfit
 		{
 			if ((gear.minLevel <= player.getLevel()) && (grade(gear.rhand) <= PhantomCompat.expertiseLevel(player)))
 			{
-				grades.add(0, gear); // лучший грейд — первым
+				grades.add(0, PhantomCardGear.gear(player, gear)); // лучший грейд — первым
 			}
 		}
 		final PhantomTemplate.Gear best = grades.isEmpty() ? null : grades.get(0);
@@ -1010,7 +1300,7 @@ final class PhantomHunterOutfit
 			worn.append(' ').append(SLOT_NAMES[i]).append(' ').append(currentGrade < 0 ? "—" : gradeName(currentGrade)).append(',');
 
 			final ItemTemplate wanted = best == null ? null : ItemData.getInstance().getTemplate(itemFor(best, slot));
-			if ((wanted != null) && (wanted.getCrystalType().getLevel() > currentGrade))
+			if ((wanted != null) && outranks(player, current, wanted))
 			{
 				missing.add(SLOT_NAMES[i] + " (~" + PhantomHunterManager.money(HunterShopPrices.buyPrice(wanted)) + ")");
 				missingPrice += HunterShopPrices.buyPrice(wanted);
@@ -1113,7 +1403,7 @@ final class PhantomHunterOutfit
 	 */
 	static long buyBudget(Player player)
 	{
-		return player.getAdena() - shotReserve(player) - travelReserve(player);
+		return PhantomGuests.purse(player) - shotReserve(player) - travelReserve(player);
 	}
 
 	/**
@@ -1178,7 +1468,7 @@ final class PhantomHunterOutfit
 					}
 					continue;
 				}
-				if ((wanted.getCrystalType().getLevel() <= currentGrade) || ((current != null) && (current.getId() == itemId)))
+				if (!outranks(player, current, wanted) || ((current != null) && (current.getId() == itemId)))
 				{
 					break; // надетое не хуже этого грейда, ниже искать нечего
 				}
@@ -1214,6 +1504,10 @@ final class PhantomHunterOutfit
 			seen.add(item.getId());
 			final long price = goods.get(item.getId());
 			offers.add(new Offer(item.getId(), item.getName(), price, 1, JEWEL_NAMES[i], gradeName(item), price <= budget));
+		}
+		if (PhantomGuests.is(player))
+		{
+			offers.removeIf(offer -> !PhantomGuests.mayBuy(player, ItemData.getInstance().getTemplate(offer.itemId())));
 		}
 		return offers;
 	}
@@ -1331,11 +1625,13 @@ final class PhantomHunterOutfit
 	private static Map<Integer, Long> _gmShop;
 
 	/**
-	 * @return что продают в городе, куда он пойдёт (ближайший, как со свитком возврата): торговцы NPC — по своим спискам с налогом, как в RequestBuyItem, GM-шоп — по своим ценам; одно и то же — дешевле
+	 * @return что продают в городе, куда он пойдёт (куда вернёт свиток, {@link PhantomReturnTown}): торговцы NPC — по своим спискам с налогом, как в RequestBuyItem, GM-шоп — по своим ценам; одно и то же — дешевле
 	 */
 	static Map<Integer, Long> townGoods(Player player)
 	{
-		return townGoods().getOrDefault(MapRegionData.getInstance().getClosestTownName(player), Map.of());
+		final Map<String, Map<Integer, Long>> towns = townGoods();
+		final Map<Integer, Long> goods = towns.get(PhantomReturnTown.name(player));
+		return goods != null ? goods : towns.getOrDefault(MapRegionData.getInstance().getClosestTownName(player), Map.of());
 	}
 
 	private static synchronized Map<String, Map<Integer, Long>> townGoods()
@@ -1597,7 +1893,7 @@ final class PhantomHunterOutfit
 
 		if (!PhantomCompat.reduceAdena(player, ItemProcessType.BUY, offer.price(), player, false))
 		{
-			return "не хватает адены: нужно " + PhantomHunterManager.money(offer.price()) + ", есть " + PhantomHunterManager.money(player.getAdena());
+			return "не хватает адены: нужно " + PhantomHunterManager.money(offer.price()) + ", есть " + PhantomHunterManager.money(PhantomGuests.purse(player));
 		}
 		final Item added = player.getInventory().addItem(ItemProcessType.BUY, offer.itemId(), 1, player, null);
 		if ((added == null) || !added.isEquipable())
@@ -1675,6 +1971,10 @@ final class PhantomHunterOutfit
 	 */
 	static Item wear(Player player, Item item)
 	{
+		if (!PhantomGuests.mayWear(player, item))
+		{
+			return null;
+		}
 		final BodyPart part = item.getTemplate().getBodyPart();
 		Item old = null;
 		if (JEWELS.contains(part))
@@ -1821,7 +2121,7 @@ final class PhantomHunterOutfit
 		{
 			if ((gear.minLevel <= player.getLevel()) && (grade(gear.rhand) <= expertise))
 			{
-				grades.add(0, gear);
+				grades.add(0, PhantomCardGear.gear(player, gear));
 			}
 		}
 		return grades;
@@ -1885,7 +2185,7 @@ final class PhantomHunterOutfit
 	}
 
 	/**
-	 * Авто-банка: своя хилка, а нет её — любая из оставшихся; пьёт на {@value #POTION_HP_PERCENT} % HP.
+	 * Авто-банка: своя хилка, а нет её — любая из оставшихся; пьёт на {@value #POTION_HP_PERCENT} % HP, если карточка класса не велит иначе.
 	 */
 	private static void syncPotion(Player player)
 	{
@@ -1902,7 +2202,7 @@ final class PhantomHunterOutfit
 			}
 		}
 		player.getAutoUseSettings().setAutoPotionItem(potion);
-		player.getAutoPlaySettings().setAutoPotionPercent(POTION_HP_PERCENT);
+		player.getAutoPlaySettings().setAutoPotionPercent(PhantomClassCards.potion(player, POTION_HP_PERCENT));
 	}
 
 	/**
@@ -1955,6 +2255,12 @@ final class PhantomHunterOutfit
 	{
 		PhantomCompat.setAutoMana(player, 0, POTION_MP_PERCENT);
 	}
+	/** Вернуть мана-банку, которую убирал отход под неуязвимостью ({@link PhantomClassCards#escapes}). */
+	static void mana(Player player, int itemId)
+	{
+		PhantomCompat.setAutoMana(player, itemId, POTION_MP_PERCENT);
+	}
+
 
 	/**
 	 * Бижутерия (шея, две серьги, два кольца) — после полного сета брони: самая дешёвая обычная своего грейда, по цене магазина. Не хватает — копит.
@@ -1968,6 +2274,10 @@ final class PhantomHunterOutfit
 		final List<String> bought = new ArrayList<>();
 		for (int slot : JEWEL_SLOTS)
 		{
+			if (!PhantomGuests.mayBuy(player, slot, jewel(grade, slot)))
+			{
+				continue;
+			}
 			final int itemId = jewel(grade, slot);
 			final ItemTemplate item = itemId > 0 ? ItemData.getInstance().getTemplate(itemId) : null;
 			final Item current = player.getInventory().getPaperdollItem(slot);
@@ -1976,7 +2286,7 @@ final class PhantomHunterOutfit
 				continue;
 			}
 
-			if (!gift && (((player.getAdena() - reserve) < HunterShopPrices.buyPrice(item)) || !PhantomCompat.reduceAdena(player, ItemProcessType.BUY, HunterShopPrices.buyPrice(item), player, false)))
+			if (!gift && (((PhantomGuests.purse(player) - reserve) < HunterShopPrices.buyPrice(item)) || !PhantomCompat.reduceAdena(player, ItemProcessType.BUY, HunterShopPrices.buyPrice(item), player, false)))
 			{
 				break;
 			}
@@ -2153,12 +2463,40 @@ final class PhantomHunterOutfit
 				{
 					continue;
 				}
-				if ((item.getCrystalType().getLevel() <= wornGrade(current)) || ((current != null) && (current.getId() == itemId)) || equipBought(player, itemId))
+				if (!outranks(player, current, item) || ((current != null) && (current.getId() == itemId)) || equipBought(player, itemId))
 				{
 					break;
 				}
 			}
 		}
+	}
+
+	/** Лучник с мечом: лук того же грейда ему нужнее, даже если новичком он получил меч. Герою хозяина оружие другого вида не навязываем. */
+	private static boolean needsBow(Player player, Item current, ItemTemplate wanted)
+	{
+		return PhantomClassCards.enabled() && !PhantomGuests.is(player) && (current != null) && current.isWeapon() && (wanted.getItemType() == WeaponType.BOW) && !isRanged(current.getId());
+	}
+
+	/** Warrior с дуалами: до второй профессии ударов под них нет, меч или дубина того же грейда ему нужнее. */
+	private static boolean needsSword(Player player, Item current, ItemTemplate wanted)
+	{
+		return PhantomClassCards.enabled() && !PhantomGuests.is(player) && (player.getPlayerClass().getId() == WARRIOR) && (player.getLevel() < 40) && (current != null) && (current.getTemplate().getItemType() == WeaponType.DUAL)
+			&& ((wanted.getItemType() == WeaponType.SWORD) || (wanted.getItemType() == WeaponType.BLUNT));
+	}
+
+	/** Орк-мистик живёт ударами: с них возвращается мана. Стартовый кастет к 15-му уже не пробивает, а до D-грейда ещё пять уровней. */
+	private static boolean needsClaws(Player player, Item current, ItemTemplate wanted)
+	{
+		return PhantomClassCards.enabled() && !PhantomGuests.is(player) && (player.getPlayerClass().getId() == ORC_MYSTIC) && (current != null) && (current.getTemplate().getItemType() == WeaponType.DUALFIST)
+			&& (wanted.getItemType() == WeaponType.DUALFIST) && (wanted.getReferencePrice() > (current.getTemplate().getReferencePrice() * 2L));
+	}
+
+	/** Вещь ему лучше надетой: грейдом старше, а лук лучнику с мечом, меч Warrior с дуалами и кастет получше орк-мистику — и того же грейда. */
+	static boolean outranks(Player player, Item current, ItemTemplate wanted)
+	{
+		final int level = wanted.getCrystalType().getLevel();
+		final int worn = wornGrade(current);
+		return (level > worn) || ((level == worn) && (needsBow(player, current, wanted) || needsSword(player, current, wanted) || needsClaws(player, current, wanted)));
 	}
 
 	static List<String> buyGear(Player player, PhantomTemplate template, long professionReserve, boolean behind, boolean kitOnly)
@@ -2200,9 +2538,14 @@ final class PhantomHunterOutfit
 				{
 					continue; // в шопе только за жетоны или обменом — посмотреть грейд ниже
 				}
-				if ((item == null) || (item.getCrystalType().getLevel() <= currentGrade) || ((current != null) && (current.getId() == itemId)))
+				if ((item == null) || !outranks(player, current, item) || ((current != null) && (current.getId() == itemId)))
 				{
 					break; // надетое не хуже этого грейда, ниже искать нечего
+				}
+				if (!PhantomGuests.mayBuy(player, item))
+				{
+					saving = false; // надетое хозяином не снимает, а его запасную надевает только он сам
+					break;
 				}
 				if (slot == promised)
 				{
@@ -2220,7 +2563,7 @@ final class PhantomHunterOutfit
 				final int g = Math.min(7, grade(gear.rhand));
 				final long ammoReserve = slot == Inventory.PAPERDOLL_RHAND ? ammoReserve(item, g) : ammoReserve(player);
 				final long reserve = (price(shotId(caster(player, gear), g)) * SHOT_RESERVE) + ammoReserve + travelReserve(player) + professionReserve;
-				if (!gift && ((player.getAdena() - reserve) < HunterShopPrices.buyPrice(item)))
+				if (!gift && ((PhantomGuests.purse(player) - reserve) < HunterShopPrices.buyPrice(item)))
 				{
 					continue; // не хватает — посмотреть грейд ниже
 				}
@@ -2255,7 +2598,7 @@ final class PhantomHunterOutfit
 				}
 
 				final ItemTemplate spare = !kitOnly && (slot == Inventory.PAPERDOLL_RHAND) ? spareWeapon(player, ItemData.getInstance().getTemplate(grades.get(0).rhand), currentGrade) : null;
-				if ((spare != null) && PhantomCompat.reduceAdena(player, ItemProcessType.BUY, townGoods(player).get(spare.getId()), player, false))
+				if ((spare != null) && PhantomGuests.mayBuy(player, spare) && PhantomCompat.reduceAdena(player, ItemProcessType.BUY, townGoods(player).get(spare.getId()), player, false))
 				{
 					final Item added = player.getInventory().addItem(ItemProcessType.BUY, spare.getId(), 1, player, null);
 					if ((added != null) && added.isEquipable())
@@ -2339,7 +2682,8 @@ final class PhantomHunterOutfit
 	 */
 	private static String kitFor(Player player, List<PhantomTemplate.Gear> grades)
 	{
-		if (grades.isEmpty())
+		// Набор даётся один раз, и берёт его хозяин.
+		if (grades.isEmpty() || PhantomGuests.is(player))
 		{
 			return null;
 		}
@@ -2405,7 +2749,7 @@ final class PhantomHunterOutfit
 			}
 
 			final long reserve = weaponSupplies(player, item) + teleport;
-			if ((player.getAdena() - reserve) < entry.getValue())
+			if ((PhantomGuests.purse(player) - reserve) < entry.getValue())
 			{
 				continue;
 			}
@@ -2448,7 +2792,7 @@ final class PhantomHunterOutfit
 		Item item = null;
 		for (Item candidate : player.getInventory().getAllItemsByItemId(itemId))
 		{
-			if (!candidate.isEquipped() && candidate.isEquipable())
+			if (!candidate.isEquipped() && candidate.isEquipable() && PhantomGuests.mayWear(player, candidate))
 			{
 				item = candidate;
 				break;
@@ -2510,7 +2854,7 @@ final class PhantomHunterOutfit
 		}
 		for (Item item : items)
 		{
-			if (item.isEquipped() || !item.isEquipable() || (!item.isWeapon() && !item.isArmor()) || npcOnly(item.getTemplate()) || (item.getTemplate().getCrystalType().getLevel() > expertise))
+			if (item.isEquipped() || !item.isEquipable() || (!item.isWeapon() && !item.isArmor()) || npcOnly(item.getTemplate()) || (item.getTemplate().getCrystalType().getLevel() > expertise) || !PhantomGuests.mayWear(player, item))
 			{
 				continue;
 			}
@@ -2558,7 +2902,7 @@ final class PhantomHunterOutfit
 	static double upgradeRank(Player player, Item item)
 	{
 		final ItemTemplate drop = item.getTemplate();
-		if (!item.isEquipable() || (!item.isWeapon() && !item.isArmor()) || npcOnly(drop) || (drop.getCrystalType().getLevel() > PhantomCompat.expertiseLevel(player)))
+		if (!item.isEquipable() || (!item.isWeapon() && !item.isArmor()) || npcOnly(drop) || (drop.getCrystalType().getLevel() > PhantomCompat.expertiseLevel(player)) || !PhantomGuests.mayWear(player, item))
 		{
 			return 0;
 		}
@@ -2605,7 +2949,15 @@ final class PhantomHunterOutfit
 
 	static long shotReserve(Player player)
 	{
-		return price(shotId(player)) * SHOT_RESERVE;
+		return price(ordinaryShot(player)) * SHOT_RESERVE;
+	}
+
+	/** Сколько адены можно отдать за кристаллы призыва: четверть свободной, а копит на профу или клан — десятая всей. По этим деньгам и решает идти за ними, и покупает. */
+	static long crystalBudget(Player player)
+	{
+		final long purse = PhantomGuests.purse(player);
+		final long free = purse - professionReserve(player) - travelReserve(player) - PhantomHunterClans.levelSaving(player);
+		return Math.max(free / 4, purse / 10);
 	}
 
 	static long travelReserve(Player player)
@@ -2657,9 +3009,9 @@ final class PhantomHunterOutfit
 	static long shortfall(Player player, PhantomTemplate template)
 	{
 		final long due = professionReserve(player);
-		if (due > player.getAdena())
+		if (due > PhantomGuests.purse(player))
 		{
-			return due - player.getAdena();
+			return due - PhantomGuests.purse(player);
 		}
 		final Want want = gearWant(player, template, due);
 		return want == null ? 0 : want.missing();
@@ -2683,7 +3035,7 @@ final class PhantomHunterOutfit
 	static Want want(Player player, PhantomTemplate template)
 	{
 		final long due = professionReserve(player);
-		return due > player.getAdena() ? null : gearWant(player, template, due);
+		return due > PhantomGuests.purse(player) ? null : gearWant(player, template, due);
 	}
 
 	/**
@@ -2699,7 +3051,7 @@ final class PhantomHunterOutfit
 	{
 		final List<PhantomTemplate.Gear> grades = allowedGrades(player, template);
 		final String kit = kitFor(player, grades); // вещи из стартового набора — даром, на них не копит
-		long adena = player.getAdena();
+		long adena = PhantomGuests.purse(player);
 		long wornAmmo = ammoReserve(player);
 		final int promised = PhantomCraftChain.promised(player);
 		for (int slot : SLOTS)
@@ -2726,7 +3078,11 @@ final class PhantomHunterOutfit
 				{
 					continue;
 				}
-				if ((item == null) || (item.getCrystalType().getLevel() <= currentGrade) || ((current != null) && (current.getId() == itemId)))
+				if ((item == null) || !outranks(player, current, item) || ((current != null) && (current.getId() == itemId)))
+				{
+					break;
+				}
+				if (!PhantomGuests.mayBuy(player, item))
 				{
 					break;
 				}
@@ -2833,6 +3189,10 @@ final class PhantomHunterOutfit
 				player.getInventory().equipItem(item);
 				return true;
 			}
+			if (!PhantomGuests.mayReplace(player, worn, item))
+			{
+				continue;
+			}
 			if ((cheapest == null) || (worn.getTemplate().getReferencePrice() < cheapest.getTemplate().getReferencePrice()))
 			{
 				cheapest = worn;
@@ -2912,14 +3272,14 @@ final class PhantomHunterOutfit
 	{
 		final List<Item> goods = new ArrayList<>(PhantomHunterLoot.saleOrder(player));
 		goods.removeIf(item -> !junk(player, item) || PhantomHunterLoot.keep(item) || isUpgrade(player, item));
-		if ((player.getAdena() + goods.stream().mapToLong(item -> (item.getTemplate().getReferencePrice() / 2) * item.getCount()).sum()) < need)
+		if ((PhantomGuests.purse(player) + goods.stream().mapToLong(item -> (item.getTemplate().getReferencePrice() / 2) * item.getCount()).sum()) < need)
 		{
 			return false;
 		}
 		goods.sort(Comparator.comparing(item -> isStoreGood(player, item)));
 		for (Item item : goods)
 		{
-			if (player.getAdena() >= need)
+			if (PhantomGuests.purse(player) >= need)
 			{
 				break;
 			}
@@ -2928,7 +3288,7 @@ final class PhantomHunterOutfit
 				unsold.remove(item.getObjectId());
 			}
 		}
-		return player.getAdena() >= need;
+		return PhantomGuests.purse(player) >= need;
 	}
 
 	/**
@@ -2937,11 +3297,17 @@ final class PhantomHunterOutfit
 	 */
 	static boolean sellOwn(Player player, long need)
 	{
+		// Со своего плеча герой хозяина не торгует: не хватает на дорогу — идёт пешком.
+		if (PhantomGuests.is(player))
+		{
+			return false;
+		}
+		
 		for (Item item : PhantomHunterLoot.saleOrder(player))
 		{
-			if ((!item.isEquipped() || item.getTemplate().isArmor()) && (item.getId() != 57) && item.isSellable() && !item.isQuestItem() && !PhantomHunterLoot.keep(item) && !bound(player, item) && ((player.getAdena() + ((item.getTemplate().getReferencePrice() / 2) * item.getCount())) >= need))
+			if ((!item.isEquipped() || item.getTemplate().isArmor()) && (item.getId() != 57) && item.isSellable() && !item.isQuestItem() && !PhantomHunterLoot.keep(item) && !bound(player, item) && ((PhantomGuests.purse(player) + ((item.getTemplate().getReferencePrice() / 2) * item.getCount())) >= need))
 			{
-				return (sell(player, item) > 0) && (player.getAdena() >= need);
+				return (sell(player, item) > 0) && (PhantomGuests.purse(player) >= need);
 			}
 		}
 		return false;
@@ -2964,7 +3330,7 @@ final class PhantomHunterOutfit
 		{
 			final long unit = item.getTemplate().getReferencePrice() / 2L;
 			final long count = item.getCount();
-			if ((unit > 0) && (count > 0) && (count <= ((Long.MAX_VALUE - total) / unit)) && !PhantomClanStock.isLoan(player, item) && (!PhantomHuntersConfig.HUNTER_AUGMENT || !item.isAugmented()))
+			if ((unit > 0) && (count > 0) && (count <= ((Long.MAX_VALUE - total) / unit)) && !PhantomGuests.keeps(player, item) && !PhantomClanStock.isLoan(player, item) && (!PhantomHuntersConfig.HUNTER_AUGMENT || !item.isAugmented()))
 			{
 				counts[items.size()] = count;
 				items.add(item);
@@ -3048,8 +3414,8 @@ final class PhantomHunterOutfit
 	/** Не отдаёт ни при какой нужде: с камнем, отложенное под заточку, рыбалку и заказ, чужое, вещи питомца. */
 	private static boolean bound(Player player, Item item)
 	{
-		return (PhantomHuntersConfig.HUNTER_AUGMENT && (item.isAugmented() || PhantomCompat.keepStone(item))) || PhantomScrollStock.keeps(player, item) || PhantomCompat.keepBook(player, item) || PhantomFishing.keeps(player, item) || PhantomCraftChain.keeps(player, item)
-			|| ((item.getId() == PhantomCraftOrders.SKIN) && PhantomCraftOrders.keepsSkins(player)) || PhantomClanStock.isLoan(player, item) || PhantomPets.isPetItem(item.getId());
+		return PhantomGuests.keeps(player, item) || (PhantomHuntersConfig.HUNTER_AUGMENT && (item.isAugmented() || PhantomCompat.keepStone(item))) || PhantomScrollStock.keeps(player, item) || PhantomCompat.keepBook(player, item) || PhantomFishing.keeps(player, item) || PhantomCraftChain.keeps(player, item)
+			|| ((item.getId() == PhantomCraftOrders.SKIN) && PhantomCraftOrders.keepsSkins(player)) || PhantomClanStock.isLoan(player, item) || PhantomPets.isPetItem(item.getId()) || PhantomRealQuests.keeps(player, item) || PhantomCardGear.keeps(player, item);
 	}
 
 	/**
@@ -3078,7 +3444,7 @@ final class PhantomHunterOutfit
 			}
 		}
 		// Печатные камни (6360–6362) — жрецу Семи печатей, а не в магазин (раздел 4.42). Кристаллы на свои призыв и кубики — тоже не хлам.
-		return (id != shotId(player)) && (id != ammoId(player)) && !PhantomSummoner.crystalNeeds(player).containsKey(id) && !PhantomSupport.supplyNeeds(player).containsKey(id) && ((id < 6360) || (id > 6362));
+		return !ownShot(player, id) && (id != ammoId(player)) && !PhantomSummoner.crystalNeeds(player).containsKey(id) && !PhantomSupport.supplyNeeds(player).containsKey(id) && !PhantomClassCards.stocks(player, id) && ((id < 6360) || (id > 6362));
 	}
 
 	/**
@@ -3136,7 +3502,7 @@ final class PhantomHunterOutfit
 	 */
 	private static long sell(Player player, Item item)
 	{
-		if (PhantomClanStock.isLoan(player, item) || (PhantomHuntersConfig.HUNTER_AUGMENT && item.isAugmented()))
+		if (PhantomGuests.keeps(player, item) || PhantomClanStock.isLoan(player, item) || (PhantomHuntersConfig.HUNTER_AUGMENT && item.isAugmented()))
 		{
 			return 0;
 		}
@@ -3226,13 +3592,13 @@ final class PhantomHunterOutfit
 		{
 			player.getVariables().set(kit, true);
 		}
-		if (player.getAdena() > adena)
+		if (PhantomGuests.purse(player) > adena)
 		{
-			PhantomCompat.reduceAdena(player, ItemProcessType.FEE, player.getAdena() - adena, player, false);
+			PhantomCompat.reduceAdena(player, ItemProcessType.FEE, PhantomGuests.purse(player) - adena, player, false);
 		}
-		else if (player.getAdena() < adena)
+		else if (PhantomGuests.purse(player) < adena)
 		{
-			PhantomCompat.addAdena(player, ItemProcessType.REWARD, adena - player.getAdena(), null, false);
+			PhantomCompat.addAdena(player, ItemProcessType.REWARD, adena - PhantomGuests.purse(player), null, false);
 		}
 	}
 
@@ -3281,6 +3647,50 @@ final class PhantomHunterOutfit
 	}
 
 	/** Кто бы ни пересобирал автобой, напарник по профессии получает свою очередь, а не два-три удара охотника. */
+	/** Настроить бой под автобой, ничего не меняя в самом герое ({@link PhantomGuests}): профессия и умения — выбор хозяина. */
+	static void tune(Player player)
+	{
+		// Добыча весит: с перегрузом он встанет столбом.
+		player.setDietMode(true);
+		if (PhantomClassCards.card(player) != null)
+		{
+			// Бафы ведёт карточка. То, что отметил хозяин, автобой жал бы и там, где она не велит: отменённый каст сбивает бег и снимает неуязвимость. Список вернётся вместе с героем.
+			player.getAutoUseSettings().getAutoBuffs().clear();
+		}
+		setupCombat(player);
+		syncShots(player);
+	}
+	
+	/**
+	 * Дела героя-гостя в городе: надеть добытое получше, сдать хлам, снять штраф смерти, купить шмот, стрелы, банки и соски. Вещи хозяина и нетронутую долю кошелька бережёт {@link PhantomGuests}.
+	 * Заточки, тату, склада клана, Семи печатей и смены профессии здесь нет: они необратимы.
+	 * @return что сделал — для лога
+	 */
+	static List<String> guestChores(Player player, PhantomTemplate template, Map<Integer, Integer> unsold)
+	{
+		final List<String> done = new ArrayList<>();
+		final int equipped = equipBetterDrops(player);
+		if (equipped > 0)
+		{
+			done.add("надел дроп: " + equipped);
+		}
+		unsold.keySet().removeIf(id -> player.getInventory().getItemByObjectId(id) == null);
+		final long sold = sellJunk(player, unsold) + sellCheapGoods(player, unsold);
+		if (sold > 0)
+		{
+			done.add("сдал хлам на " + sold);
+		}
+		final String penalty = PhantomDeathPenalty.lift(player);
+		if (penalty != null)
+		{
+			done.add(penalty);
+		}
+		done.addAll(buyGear(player, template, 0, gearBehind(player), false));
+		restockInTown(player, 0, done);
+		syncShots(player);
+		return done;
+	}
+	
 	private static void setupCombat(Player player)
 	{
 		setupCombat(player, profession(player));
@@ -3303,13 +3713,15 @@ final class PhantomHunterOutfit
 		{
 			use.getAutoActions().add(AUTO_ATTACK_ACTION);
 		}
-		for (Skill skill : profession ? attacks : autoAttacks(attacks, (caster || (focus != null)) ? 3 : 2))
-		{
-			use.getAutoSkills().add(skill.getId());
-		}
+		final List<Integer> slots = (profession ? attacks : autoAttacks(attacks, (caster || (focus != null)) ? 3 : 2)).stream().map(Skill::getId).toList();
+		use.getAutoSkills().addAll(slots);
 		if ((focus != null) && !use.getAutoBuffs().contains(focus.getId()))
 		{
 			use.getAutoBuffs().add(focus.getId());
+		}
+		if (!profession)
+		{
+			PhantomClassCards.setup(player, slots);
 		}
 
 		final AutoPlaySettingsHolder play = player.getAutoPlaySettings();
@@ -3356,7 +3768,7 @@ final class PhantomHunterOutfit
 				continue;
 			}
 
-			if (skill.hasEffectType(EffectType.PHYSICAL_ATTACK, EffectType.MAGICAL_ATTACK, EffectType.HP_DRAIN, EffectType.DEATH_LINK, EffectType.PHYSICAL_ATTACK_HP_LINK))
+			if (strikes(skill))
 			{
 				attacks.add(skill);
 			}
@@ -3567,7 +3979,7 @@ final class PhantomHunterOutfit
 	 */
 	static boolean isCaster(Player player)
 	{
-		return caster(player) && !player.getAutoUseSettings().getAutoSkills().isEmpty() && !player.isCursedWeaponEquipped();
+		return caster(player) && (!player.getAutoUseSettings().getAutoSkills().isEmpty() || PhantomClassCards.waits(player)) && !player.isCursedWeaponEquipped();
 	}
 
 	/**
@@ -3609,10 +4021,14 @@ final class PhantomHunterOutfit
 
 	/**
 	 * @param player охотник
-	 * @return маны не хватает ни на один атакующий скилл из AutoUse
+	 * @return маны не хватает ни на один атакующий скилл из AutoUse. Очередь, которую карточка опустошила намеренно, — не про ману ({@link PhantomClassCards#waits})
 	 */
 	static boolean outOfMana(Player player)
 	{
+		if (PhantomClassCards.waits(player))
+		{
+			return false;
+		}
 		for (Integer skillId : player.getAutoUseSettings().getAutoSkills())
 		{
 			final Skill skill = player.getKnownSkill(skillId);
@@ -3624,21 +4040,47 @@ final class PhantomHunterOutfit
 		return true;
 	}
 
+	/** Номер оружия, с которым он ходил до проклятого. */
+	static final String OWN_WEAPON = "L2HubOwnWeapon";
+
+	/** Проклятое уже в руках: запомнить, чем он дрался. Переживает перезапуск, оружие могло истечь и без него. */
+	static void keepOwn(Player player, Item own)
+	{
+		if ((own != null) && own.isWeapon() && !PhantomFishing.isRod(own))
+		{
+			player.getVariables().set(OWN_WEAPON, own.getObjectId());
+			ThreadPool.execute(() -> player.getVariables().storeMe());
+		}
+	}
+
 	/**
-	 * Руки пусты: проклятое оружие истекло или выпало, а своё лежит в сумке. Берёт самое сильное по грейду.
+	 * Руки пусты: проклятое оружие истекло или выпало, а своё лежит в сумке. Берёт то, с которым ходил ({@link #keepOwn}); неизвестно какое — вида из своего набора, из таких — старшее по грейду.
 	 * @param player охотник
 	 */
 	static void rearm(Player player)
 	{
-		if ((player.getActiveWeaponItem() != null) || player.isCursedWeaponEquipped())
+		if (player.isCursedWeaponEquipped())
+		{
+			return;
+		}
+		final int ownId = player.getVariables().getInt(OWN_WEAPON, 0);
+		if (ownId != 0)
+		{
+			player.getVariables().remove(OWN_WEAPON);
+		}
+		// getActiveWeaponItem() при пустой руке отдаёт кулаки: смотреть на саму вещь.
+		if (player.getInventory().getPaperdollItem(Inventory.PAPERDOLL_RHAND) != null)
 		{
 			return;
 		}
 
-		Item best = null;
-		for (Item item : player.getInventory().getItems())
+		// Взятое в клане он и носил: своё — и оно.
+		final Item own = ownId == 0 ? null : player.getInventory().getItemByObjectId(ownId);
+		final boolean fits = (own != null) && own.isEquipable() && (own.getTemplate().getCrystalType().getLevel() <= PhantomCompat.expertiseLevel(player)) && PhantomGuests.mayWear(player, own);
+		Item best = fits ? own : null;
+		for (Item item : fits ? List.<Item> of() : player.getInventory().getItems())
 		{
-			if (item.isWeapon() && !item.isEquipped() && !PhantomFishing.isRod(item) && ((best == null) || preferred(player, item, best)))
+			if (item.isWeapon() && !item.isEquipped() && !PhantomFishing.isRod(item) && item.isEquipable() && (item.getTemplate().getCrystalType().getLevel() <= PhantomCompat.expertiseLevel(player)) && !PhantomClanStock.isLoan(player, item) && ((best == null) || preferred(player, item, best)) && PhantomGuests.mayWear(player, item))
 			{
 				best = item;
 			}
@@ -3646,16 +4088,39 @@ final class PhantomHunterOutfit
 		if (best != null)
 		{
 			player.getInventory().equipItem(best);
+			PhantomCardGear.rearmShield(player, best);
 			syncShots(player);
 		}
 	}
 
-	/** Свой вид оружия важнее грейда: Soul Breaker с мечом старшего грейда бил бы без ударов. У остальных решает грейд. */
+	/** Такое оружие есть в его наборе: кинжальщику добытый меч или лук того же грейда не замена. */
+	private static boolean kit(Player player, ItemTemplate weapon)
+	{
+		final PhantomTemplate template = PhantomData.getInstance().getTemplate(player.getName());
+		return (template != null) && allowedGrades(player, template).stream().map(gear -> ItemData.getInstance().getTemplate(gear.rhand)).anyMatch(own -> (own != null) && (own.getItemType() == weapon.getItemType()) && (own.getBodyPart() == weapon.getBodyPart()) && (own.isMagicWeapon() == weapon.isMagicWeapon()));
+	}
+
+	/** Свой вид оружия важнее грейда: Soul Breaker с мечом старшего грейда бил бы без ударов, а кинжальщик — с любым мечом. Среди своих решает грейд. */
 	private static boolean preferred(Player player, Item item, Item best)
 	{
 		final int classId = player.getPlayerClass().getId();
 		final boolean own = ownKind(classId, item.getTemplate());
-		return own != ownKind(classId, best.getTemplate()) ? own : item.getTemplate().getCrystalType().getLevel() > best.getTemplate().getCrystalType().getLevel();
+		if (own != ownKind(classId, best.getTemplate()))
+		{
+			return own;
+		}
+		final boolean kit = kit(player, item.getTemplate());
+		if (kit != kit(player, best.getTemplate()))
+		{
+			return kit;
+		}
+		final int grade = item.getTemplate().getCrystalType().getLevel();
+		final int bestGrade = best.getTemplate().getCrystalType().getLevel();
+		if (grade != bestGrade)
+		{
+			return grade > bestGrade;
+		}
+		return (item.getTemplate().getBodyPart() == BodyPart.R_HAND) && (best.getTemplate().getBodyPart() == BodyPart.LR_HAND) && PhantomCardGear.knight(player);
 	}
 
 	/**

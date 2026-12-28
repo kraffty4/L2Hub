@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Ищет в multisell/custom хроники товары дешевле скупки: купил за адену, сдал NPC дороже — бесконечные деньги.
 
 Скупка NPC — цена предмета из stats/items, делённая пополам (RequestSellItem, SellList). Считается по дереву собранной хроники.

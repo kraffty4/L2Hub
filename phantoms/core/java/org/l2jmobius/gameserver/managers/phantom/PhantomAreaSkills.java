@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -174,13 +176,7 @@ final class PhantomAreaSkills
 		List<Monster> around = null;
 		for (Skill skill : known)
 		{
-			if (player.isSkillDisabled(skill) || !affordable(player.getCurrentMp(), player.getMaxMp(), player.getStat().getMpConsume(skill) + player.getStat().getMpInitialConsume(skill)))
-			{
-				continue;
-			}
-			final int shape = PhantomCompat.area(skill);
-			final Creature centre = (shape == 2) || ((shape == 3) && (skill.getCastRange() > 0)) ? target : player;
-			if ((centre == player) && !player.isInsideRadius2D(target, skill.getAffectRange()))
+			if (player.isSkillDisabled(skill) || PhantomClassCards.rules(player, skill.getId()) || !affordable(player.getCurrentMp(), player.getMaxMp(), player.getStat().getMpConsume(skill) + player.getStat().getMpInitialConsume(skill)))
 			{
 				continue;
 			}
@@ -193,15 +189,7 @@ final class PhantomAreaSkills
 					return null;
 				}
 			}
-			final List<Mob> hit = new ArrayList<>();
-			for (Monster mob : around)
-			{
-				if (!mob.isAlikeDead() && mob.isInsideRadius2D(centre, skill.getAffectRange()) && ((shape != 3) || ahead(player, target, mob)))
-				{
-					hit.add(kind(player, mob));
-				}
-			}
-			if (worth(hit, player.isInParty()) && !witness(player, centre, skill.getAffectRange()) && skill.checkCondition(player, target, false))
+			if ((reached(player, target, skill, around, 0) >= PACK) && skill.checkCondition(player, target, false))
 			{
 				return skill;
 			}
@@ -209,17 +197,76 @@ final class PhantomAreaSkills
 		return null;
 	}
 
+	/**
+	 * Массовый удар, который выбирает карточка класса ({@link PhantomClassCards}): порог у неё свой, а форма удара, посторонние, спящие и мирные — те же, что здесь.
+	 * @return скольких своих заденет; 0 — и до цели не достанет или заденет лишнего
+	 */
+	static int pack(Player player, Monster target, Skill skill)
+	{
+		return pack(player, target, skill, 0);
+	}
+
+	/** @param spare столько мирных рядом можно зацепить: пачку он набирает и сам, и лишними они не будут */
+	static int pack(Player player, Monster target, Skill skill, int spare)
+	{
+		if ((skill == null) || target.isAlikeDead() || player.isInsideZone(ZoneId.PEACE) || target.isInsideZone(ZoneId.PEACE))
+		{
+			return 0;
+		}
+		return reached(player, target, skill, World.getVisibleObjectsInRange(player, Monster.class, SIGHT), spare);
+	}
+
+
+	/** Удар с кругом по одному мобу: кроме него, никого чужого, спящего или мирного рядом нет. Сам он при этом может ещё и не драться. */
+	static boolean clean(Player player, Monster target, Skill skill)
+	{
+		return World.getVisibleObjectsInRange(target, Monster.class, skill.getAffectRange()).stream().allMatch(mob -> (mob == target) || mob.isAlikeDead() || (kind(player, mob) == Mob.OURS)) && !witness(player, target, skill.getAffectRange());
+	}
+
+	private static int reached(Player player, Monster target, Skill skill, List<Monster> around, int spare)
+	{
+		final int shape = PhantomCompat.area(skill);
+		final Creature centre = (shape == 2) || ((shape == 3) && (skill.getCastRange() > 0)) ? target : player;
+		if ((centre == player) && !player.isInsideRadius2D(target, skill.getAffectRange()))
+		{
+			return 0;
+		}
+		final List<Mob> hit = new ArrayList<>();
+		for (Monster mob : around)
+		{
+			if (!mob.isAlikeDead() && mob.isInsideRadius2D(centre, skill.getAffectRange()) && ((shape != 3) || ahead(player, target, mob)))
+			{
+				final Mob kind = kind(player, mob);
+				if ((kind == Mob.PASSIVE) && (spare > 0) && PhantomClassCards.light(player, mob))
+				{
+					spare--;
+					hit.add(Mob.OURS);
+					continue;
+				}
+				hit.add(kind);
+			}
+		}
+		final int ours = ours(hit, player.isInParty());
+		return (ours > 0) && witness(player, centre, skill.getAffectRange()) ? 0 : ours;
+	}
+
 	static boolean affordable(double mp, double maxMp, double cost)
 	{
 		return mp >= (cost + (maxMp * MP_LEFT));
 	}
 
+	/** Бить ли по площади. */
+	static boolean worth(List<Mob> hit, boolean party)
+	{
+		return ours(hit, party) >= PACK;
+	}
+
 	/**
-	 * Бить ли по площади.
 	 * @param hit кого заденет
 	 * @param party в пати мирные мобы в круге не страшны, одиночке это лишние враги
+	 * @return сколько среди них своих; 0 — есть и лишние
 	 */
-	static boolean worth(List<Mob> hit, boolean party)
+	private static int ours(List<Mob> hit, boolean party)
 	{
 		int ours = 0;
 		for (Mob mob : hit)
@@ -235,17 +282,17 @@ final class PhantomAreaSkills
 				{
 					if (!party)
 					{
-						return false;
+						return 0;
 					}
 					break;
 				}
 				default:
 				{
-					return false;
+					return 0;
 				}
 			}
 		}
-		return ours >= PACK;
+		return ours;
 	}
 
 	/** @return моб уже дерётся с этим игроком или с его пати и не спит */

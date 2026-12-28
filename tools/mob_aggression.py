@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Мобы, которые нападают первыми, на Essence 542: таблица соавтора apophuy → data/L2HubMobAggression.xml в патче 0432.
 
     python -X utf8 tools/mob_aggression.py ТАБЛИЦА.tsv            # записать список в патч

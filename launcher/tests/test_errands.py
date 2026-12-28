@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Поручения напарнику. Настоящие разбор фраз, исполнение, касса и кошелёк High Five; база — маленький SQL в памяти из test_escrow.
 
 Обрыв перед каждым обращением к базе и после него, всех видов: аден и товара у хозяина ровно столько, сколько потрачено и куплено.

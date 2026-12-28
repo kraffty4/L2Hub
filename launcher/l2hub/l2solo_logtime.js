@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 'use strict';
 // Время в начале строк лога L2Solo для L2Hub. Своего лога у L2Solo нет: лаунчер пишет вывод сервера в
 // tmp/logs/l2hub-<id>.log (l2hub/l2solo.py), а их строки — без времени. Прелоад (NODE_OPTIONS=--require) ставит

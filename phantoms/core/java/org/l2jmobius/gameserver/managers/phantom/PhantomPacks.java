@@ -1,10 +1,14 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Predicate;
 import java.util.logging.Logger;
@@ -41,6 +45,7 @@ final class PhantomPacks
 	}
 
 	private static volatile Map<HuntSpot, Double> _packs = Map.of();
+	private static volatile Set<HuntSpot> _raidRooms = Set.of();
 	private static volatile long _nextAt;
 	/** Самопроверка PACKHALF: правило действует на половину охотников, чтобы сравнить их в одном мире. */
 	private static volatile boolean _half;
@@ -60,7 +65,8 @@ final class PhantomPacks
 	{
 		// Строка самопроверки остаётся в настройках, поэтому половина переживает и перезапуск мира.
 		_half = "PACKHALF".equalsIgnoreCase(PhantomHuntersConfig.HUNTERS_SELF_TEST);
-		if (!(PhantomHuntersConfig.HUNTER_PACK_SPOTS || PhantomHuntersConfig.HUNTER_SPOT_LOAD) || (now < _nextAt))
+		// Доля нежити и толщина мобов нужны и карточкам классов.
+		if (!(PhantomHuntersConfig.HUNTER_PACK_SPOTS || PhantomHuntersConfig.HUNTER_SPOT_LOAD || PhantomClassCards.enabled()) || (now < _nextAt))
 		{
 			return;
 		}
@@ -81,7 +87,7 @@ final class PhantomPacks
 	/** То же без оглядки на ключ: раскладка по спотам (4.218) в стаю не ведёт никогда. Пачка идёт, если потянет: до 1.7.5 запрет снимала любая пати, и двое магов летели в Tower of Insolence. */
 	static boolean deadly(Player player, HuntSpot spot)
 	{
-		return beyond(player, spot) || (deadly(spot) && !(player.isInParty() && !PhantomLandings.deadly(spot, true, System.currentTimeMillis()) && judge(player, spot).fits()));
+		return _raidRooms.contains(spot) || beyond(player, spot) || (deadly(spot) && !(player.isInParty() && !PhantomLandings.deadly(spot, true, System.currentTimeMillis()) && judge(player, spot).fits()));
 	}
 
 	/** Мобы спокойные, у входа никого, но толстые: стаи нет, а пачке не по силам. Живьём 2026-12-24 пятеро с силой 5 шли на Divinity весом 79 и теряли ведущего в первую минуту. */
@@ -98,7 +104,7 @@ final class PhantomPacks
 			return spot -> false;
 		}
 		final List<Mate> mates = player.isInParty() ? List.copyOf(PhantomPartyRoster.near(player, System.currentTimeMillis())) : null;
-		return spot -> deadly(spot) && ((mates == null) || PhantomLandings.deadly(spot, true, System.currentTimeMillis()) || !judge(mates, spot).fits());
+		return spot -> _raidRooms.contains(spot) || (deadly(spot) && ((mates == null) || PhantomLandings.deadly(spot, true, System.currentTimeMillis()) || !judge(mates, spot).fits()));
 	}
 
 	private static PhantomPackPower.Verdict judge(Player player, HuntSpot spot)
@@ -120,10 +126,16 @@ final class PhantomPacks
 		return String.format(Locale.ROOT, "power %.1f for weight %.1f, hands %d for load %d", verdict.power(), PhantomSpotWeights.of(spot).total(), verdict.hands(), verdict.load());
 	}
 
-	/** Одиночке здесь делать нечего: стая у входа, или мобов мало, но прилетевшие гибнут ({@link PhantomLandings}). */
+	/** В тесном зале место высадки бывает пустым, а за первым мобом подтягиваются соседи. */
+	private static boolean heavyRoom(HuntSpot spot)
+	{
+		return spot.interior && (PhantomSpotWeights.of(spot).total() >= PhantomPackPower.HEAVY);
+	}
+
+	/** Одиночке здесь делать нечего: стая у входа, тяжёлый зал или частые смерти после прибытия. */
 	static boolean deadly(HuntSpot spot)
 	{
-		return (pack(spot) >= SOLO) || PhantomLandings.deadly(spot, false, System.currentTimeMillis());
+		return (pack(spot) >= SOLO) || _raidRooms.contains(spot) || heavyRoom(spot) || PhantomLandings.deadly(spot, false, System.currentTimeMillis());
 	}
 
 	/** Место для пачки: одиночке закрыто или мобы там вдвое тяжелее обычных. */
@@ -135,12 +147,17 @@ final class PhantomPacks
 	/** Для выбора из одних опасных: место по силам лучше любого другого, а место, где гибнут, хуже любой стаи. */
 	static double risk(Player player, HuntSpot spot)
 	{
-		return !deadly(player, spot) ? 0 : beyond(player, spot) ? Math.max(risk(spot), PhantomSpotWeights.of(spot).total()) : risk(spot);
+		if (!deadly(player, spot))
+		{
+			return 0;
+		}
+		final double risk = risk(spot);
+		return (heavyRoom(spot) || beyond(player, spot)) ? Math.max(risk, PhantomSpotWeights.of(spot).total()) : risk;
 	}
 
 	private static double risk(HuntSpot spot)
 	{
-		return pack(spot) + (PhantomLandings.deadly(spot, false, System.currentTimeMillis()) ? 100 : 0);
+		return _raidRooms.contains(spot) ? Double.POSITIVE_INFINITY : pack(spot) + (PhantomLandings.deadly(spot, false, System.currentTimeMillis()) ? 100 : 0);
 	}
 
 	/** Сколько агрессивных мобов достают до входа; пока не посчитано — 0. */
@@ -179,7 +196,7 @@ final class PhantomPacks
 			for (Map.Entry<String, List<Kind>> sample : new TreeMap<>(SAMPLES).entrySet())
 			{
 				final List<Mate> mates = sample.getValue().stream().map(kind -> new Mate(0, kind, Math.min(85, spot.level + 1), false, true, kind == Kind.TANK, false, false, false, false, false)).toList();
-				if (PhantomPackPower.judge(mates, place, false, PhantomPartyConfig.PHANTOM_PARTY_MIND).fits())
+				if (!_raidRooms.contains(spot) && PhantomPackPower.judge(mates, place, false, PhantomPartyConfig.PHANTOM_PARTY_MIND).fits())
 				{
 					open.add(sample.getKey());
 				}
@@ -188,16 +205,31 @@ final class PhantomPacks
 		}
 	}
 
+	/** Место обычной охоты не должно вести к боссу на том же ярусе. Рейд и его охрана считаются вместе. */
+	private static boolean raidRoom(HuntSpot spot, List<Monster> raids)
+	{
+		return spot.interior && raids.stream().anyMatch(raid -> (Math.abs(raid.getZ() - spot.entry.getZ()) < HEIGHT) && (raid.calculateDistance2D(spot.entry) <= spot.radius));
+	}
+
 	private static void refresh()
 	{
 		try
 		{
 			final List<Mob> mobs = new ArrayList<>();
 			final List<Monster> monsters = new ArrayList<>();
+			final List<Monster> raids = new ArrayList<>();
 			for (WorldObject object : World.getVisibleObjects())
 			{
-				if (!(object instanceof Monster monster) || monster.isRaid() || (monster.getInstanceId() != 0))
+				if (!(object instanceof Monster monster) || (monster.getInstanceId() != 0))
 				{
+					continue;
+				}
+				if (monster.isRaid())
+				{
+					if (!monster.isDead())
+					{
+						raids.add(monster);
+					}
 					continue;
 				}
 				monsters.add(monster);
@@ -211,13 +243,19 @@ final class PhantomPacks
 			final Map<Long, List<Mob>> grid = grid(mobs);
 			final Map<HuntSpot, Double> old = _packs;
 			final Map<HuntSpot, Double> packs = new HashMap<>();
+			final Set<HuntSpot> raidRooms = new HashSet<>();
 			for (HuntSpot spot : spots)
 			{
+				if (raidRoom(spot, raids))
+				{
+					raidRooms.add(spot);
+				}
 				final int count = count(grid, spot.entry.getX(), spot.entry.getY(), spot.entry.getZ());
 				// Убитые ждут респауна и в этот раз не посчитаны: число сглаживается с прошлым.
 				final Double before = old.get(spot);
 				packs.put(spot, before == null ? count : (before + count) / 2);
 			}
+			_raidRooms = Set.copyOf(raidRooms);
 			_packs = Map.copyOf(packs);
 			PhantomSpotWeights.refresh(monsters, spots);
 			if ("PACKALL".equalsIgnoreCase(PhantomHuntersConfig.HUNTERS_SELF_TEST) && !_listed)

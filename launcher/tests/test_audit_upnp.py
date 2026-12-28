@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """UPnP: находка аудита 2026-11-09 (servers.md 3) — свой проброс на прошлый адрес ПК нельзя было ни обновить, ни снять,
 а неудачу шага «Порты на роутере» запуск проглатывал. Только подставной роутер: soap подменён, в сеть ничего не уходит."""
 import threading

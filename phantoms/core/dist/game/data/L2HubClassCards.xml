@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- L2Hub: карточки классов (docs/CLASSES.md и docs/PHANTOMS.md, раздел 4.251): чем и при каком условии бьёт пешка, при каком HP и мане отдыхает. Новый класс — новые строки здесь, а не код.
+
+	heals ids — чем лечит себя перед отдыхом, лучшее первым. convert — переливает HP в ману, пока HP не ниже hp. corpse — лечится с трупа, пока HP ниже hp.
+
+	card: classes — классы через запятую; minLevel, maxLevel — если нужны. Остальное — проценты и расстояния, чего нет, то как у всех:
+		staff="1" — карточка мага: только тому, у кого в руках посох; restHp — после боя садится, когда HP ниже; restMp — когда маны меньше, и то лишь если её не хватит ещё на одного моба, а до уровня дальше двух мобов;
+		potion — зелье в бою, когда HP ниже; hits и potionHit — после стольких ударов подряд отходит и пьёт, когда HP ниже potionHit;
+		near — моб подошёл ближе, а ещё не бьёт: отойти заранее (магу и стрелку); edge — насколько быстрее моба надо бежать, чтобы это помогло; hitEdge — то же, когда пропустил hits ударов, по умолчанию 1 (от 25 — только от замедленного); sprint — умение, которым ускоряется, когда прижали;
+		hold — лишнего моба, который бежит к нему, связать или усыпить, пока он ближе этого; trap — ловушка под себя, когда моб бежит;
+		last и lastBelow — умение на крайний случай: бьют, а HP ниже lastBelow;
+		pull — с целой шкурой берёт столько мобов сразу; undead — один идёт туда, где нежити не меньше; saveServitor="1" — слугу с долгим откатом зовёт на толстого моба или в тяжёлое место;
+		spoilKeep, spoilSit, spoilFull, spoilWait — запас спойлера: удары оставляют ману на столько Spoil; осталось меньше чем на spoilSit — садится, пока не накопит на spoilFull (без него — вдвое больше spoilSit); с новым мобом бить начинает после Spoil, но ждёт его не дольше spoilWait секунд.
+			Без них спойлит, пока мана есть: мобов в минуту больше, собранных трупов меньше. Умение первого уровня у того, кто его перерос (мастер), не в счёт;
+		servitor — бой ведёт слуга, лечить его, когда HP ниже; pain — пока слуга здоров, держать это умение; ore — сколько кристаллов слуга ест в час.
+	attack: id — умение, "*" — любой удар из автобоя, не названный в карточке; порядок строк — важность.
+		selfBelow — пока своего HP меньше; manaAbove — пока своей маны больше; targetAbove — пока у цели HP больше; closer — моб не дальше; farther — второй раз по мобу, только если он дальше;
+		tries — раз на моба, не больше; pack — удар заденет столько своих мобов и ни одного лишнего; branch — только тому, кто растёт в этот класс; fresh — цели без этого эффекта; undead — нежити; engaged — моб уже дерётся;
+		pressed — бьют двое или HP меньше половины; otherwise — если ни одного названного в карточке не знает; saves — на какие умения оставить ману; mark — эффект на цели ставит другое умение, вот это;
+		alone — первым делом: пока готово, других не жмёт (автобой жмёт очередь по кругу, а не по важности); filler — пока главные удары на откате. Одно умение можно назвать дважды: и первым делом,
+		и в паузах.
+	Ману на голема и на обычные выстрелы из лука удары не тратят и без карточки.
+	buff: id — свой баф, держит сам между мобами; fight="true" — в бою; servitor="true" — пока жив слуга; unless — не нужен тому, кто знает другое. -->
+<list>
+	<heals ids="1217,1011,1015,1216,58,45" /> <!-- Greater Heal, Heal, Battle Heal, Self Heal, Elemental Heal, Divine Heal -->
+	<convert id="1157" hp="75" /> <!-- Body To Mind -->
+	<corpse id="1151" hp="80" /> <!-- Corpse Life Drain -->
+
+	<!-- До первой профессии -->
+	<card name="Маг" classes="10,25,38" staff="1" restMp="20" hits="2" potionHit="85" near="250" edge="10">
+		<attack id="1147" selfBelow="70" /> <!-- Vampiric Touch: только раненому -->
+		<attack id="1177" /> <!-- Wind Strike -->
+		<attack id="1184" filler="true" /> <!-- в паузах: на Interlude откат Wind Strike вдвое длиннее каста -->
+		<attack id="1147" filler="true" />
+	</card>
+	<card name="Воин" classes="0,18,31,44,53,123,124,192" restHp="60" potion="50" spoilKeep="5" spoilSit="2" spoilFull="8" spoilWait="6"> <!-- запас на Spoil — гному: остальные его не знают -->
+		<attack id="*" targetAbove="25" />
+		<buff id="77" /> <!-- Attack Aura -->
+		<buff id="91" /> <!-- Defense Aura -->
+		<buff id="1432" /> <!-- Increase Power -->
+		<buff id="469" /> <!-- Rapid Attack -->
+	</card>
+
+	<!-- 20–39: маги -->
+	<card name="Визард" classes="11,26,39" staff="1" restMp="20" hits="2" potionHit="85" near="250" edge="10" hold="700" saveServitor="1">
+		<attack id="1160" fresh="true" tries="1" closer="400" targetAbove="50" alone="true" /> <!-- Slow -->
+		<attack id="1172" closer="150" alone="true" /> <!-- Aura Burn: только вплотную -->
+		<attack id="1264" alone="true" /> <!-- Solar Spark, по откату -->
+		<attack id="1266" alone="true" /> <!-- Shadow Spark, по откату -->
+		<attack id="1220" /> <!-- Blaze -->
+		<attack id="1175" /> <!-- Aqua Swirl -->
+		<attack id="1178" /> <!-- Twister -->
+		<attack id="1147" selfBelow="70" /> <!-- Vampiric Touch -->
+		<attack id="1274" closer="400" filler="true" /> <!-- Energy Bolt: в паузах, если не надо подходить -->
+		<attack id="1147" filler="true" />
+		<attack id="1177" filler="true" /> <!-- Wind Strike -->
+	</card>
+	<card name="Лекарь и будущий профет" classes="15,29,42" staff="1" restMp="20" hits="2" potionHit="85" near="250" edge="10" hold="700" undead="50">
+		<attack id="1031" undead="true" alone="true" /> <!-- Disrupt Undead -->
+		<attack id="1147" selfBelow="70" /> <!-- Vampiric Touch -->
+		<attack id="1177" /> <!-- Wind Strike -->
+		<attack id="1184" filler="true" />
+		<attack id="1147" filler="true" />
+	</card>
+
+	<!-- 20–39: воины -->
+	<card name="Warrior" classes="1" restHp="60" potion="50" pull="2">
+		<attack id="245" pack="2" alone="true" /> <!-- Wild Sweep: с копьём, по двум и больше -->
+		<attack id="100" fresh="true" targetAbove="40" alone="true" /> <!-- Stun Attack: с дубиной -->
+		<attack id="*" targetAbove="25" /> <!-- Power Smash -->
+		<buff id="78" fight="true" /> <!-- War Cry -->
+	</card>
+	<card name="Orc Raider" classes="45" restHp="60" potion="50">
+		<attack id="245" pack="2" alone="true" />
+		<attack id="100" fresh="true" targetAbove="40" alone="true" />
+		<attack id="*" targetAbove="25" />
+		<buff id="94" fight="true" /> <!-- Rage -->
+	</card>
+	<card name="Orc Monk" classes="47" restHp="60" potion="50">
+		<attack id="120" fresh="true" pressed="true" alone="true" /> <!-- Stunning Fist: когда прижали -->
+		<attack id="*" targetAbove="25" />
+		<buff id="76" /> <!-- Bear Spirit Totem -->
+		<buff id="83" unless="76" /> <!-- Wolf Spirit Totem, пока нет медведя: тотем бывает один -->
+	</card>
+	<card name="Knight" classes="4" restHp="60" potion="50" last="110" lastBelow="30">
+		<attack id="92" fresh="true" targetAbove="40" manaAbove="40" alone="true" /> <!-- Shield Stun -->
+		<attack id="70" selfBelow="60" branch="6" alone="true" /> <!-- Drain Health: будущему Dark Avenger -->
+		<attack id="*" targetAbove="25" />
+	</card>
+	<card name="Elven Knight" classes="19" restHp="60" potion="50" last="110" lastBelow="30">
+		<attack id="*" targetAbove="25" />
+		<buff id="77" /> <!-- Attack Aura -->
+		<buff id="91" /> <!-- Defense Aura -->
+	</card>
+	<card name="Palus Knight" classes="32" restHp="60" potion="50" last="110" lastBelow="30">
+		<attack id="70" selfBelow="60" alone="true" /> <!-- Drain Health -->
+		<attack id="*" targetAbove="25" /> <!-- Power Strike, с 24-го Sting -->
+		<buff id="77" /> <!-- Attack Aura -->
+		<buff id="91" /> <!-- Defense Aura -->
+	</card>
+	<card name="Rogue" classes="7" restHp="60" potion="50" hits="2" near="150" edge="15" sprint="4">
+		<attack id="101" closer="200" fresh="true" alone="true" /> <!-- Stun Shot: когда моб дошёл; кинжалу не годится -->
+		<attack id="56" targetAbove="25" saves="101" /> <!-- Power Shot: ману на стан не сливать -->
+		<attack id="*" targetAbove="25" /> <!-- с кинжалом — Mortal Blow, Sting -->
+	</card>
+	<card name="Elven Scout, Assassin" classes="22,35" restHp="60" potion="50" hits="2" near="150" edge="15">
+		<attack id="101" closer="200" fresh="true" alone="true" /> <!-- Stun Shot: когда моб дошёл; кинжалу не годится -->
+		<attack id="56" targetAbove="25" saves="101" /> <!-- Power Shot: ману на стан не сливать -->
+		<attack id="*" targetAbove="25" /> <!-- с кинжалом — Mortal Blow, Sting -->
+		<buff id="77" /> <!-- Attack Aura -->
+		<buff id="91" /> <!-- Defense Aura -->
+	</card>
+	<card name="Scavenger" classes="54" restHp="60" potion="50" spoilKeep="5" spoilSit="2" spoilFull="8" spoilWait="6">
+		<attack id="100" fresh="true" targetAbove="40" alone="true" /> <!-- Stun Attack: по оглушённому не бьёт -->
+		<attack id="*" targetAbove="25" />
+	</card>
+	<card name="Artisan" classes="56" restHp="60" potion="50">
+		<attack id="100" fresh="true" targetAbove="40" alone="true" /> <!-- Stun Attack -->
+		<attack id="*" targetAbove="25" />
+	</card>
+	<card name="Trooper" classes="125" restHp="60" potion="50">
+		<attack id="*" targetAbove="25" /> <!-- Dark Strike -->
+		<buff id="1432" /> <!-- Increase Power -->
+		<buff id="482" fight="true" /> <!-- Furious Soul -->
+	</card>
+	<card name="Warder" classes="126" restHp="60" potion="50" hits="2" near="150" edge="15" trap="514">
+		<attack id="487" tries="1" targetAbove="80" /> <!-- Penetrating Shot: только первым выстрелом -->
+		<attack id="*" targetAbove="25" otherwise="true" />
+		<buff id="469" /> <!-- Rapid Attack -->
+	</card>
+
+	<!-- С 40-го: призыватели -->
+	<card name="Призыватель" classes="14,28,41,96,104,111" staff="1" restMp="35" hits="2" potionHit="85" near="250" edge="10" servitor="60" pain="1262" ore="90">
+		<attack id="1558" engaged="true" alone="true" /> <!-- Dimension Spiral -->
+		<attack id="1530" engaged="true" /> <!-- Death Spike -->
+		<attack id="*" engaged="true" otherwise="true" /> <!-- где своих ударов нет — прежние, пока не отстали от уровня -->
+		<attack id="*" engaged="true" filler="true" /> <!-- в пати и без слуги паузы заполняет прежними -->
+		<buff id="1547" servitor="true" /> <!-- Spirit Sharing -->
+	</card>
+</list>

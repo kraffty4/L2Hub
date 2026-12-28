@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Патч «Летопись мира» для хроники Mobius: patches/<id>/0023-l2hub-chronicle.patch.
 
 Скрипт data/scripts/custom/L2HubChronicle (эталон — tools/l2hub_chronicle/L2HubChronicle.java): лента заметных событий в

@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Ожидание дел в городе. Настоящий выбор места и фрагменты тика без запущенного сервера."""
 import os
 import re
@@ -8,6 +10,8 @@ import unittest
 from unittest.mock import patch
 
 from l2hub import modes
+
+from tests.guest_stub import with_guests
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -55,7 +59,7 @@ class TownStopsTest(unittest.TestCase):
                    + stops[stops.index("final class PhantomTownStop"):])
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "Check.java"
-            path.write_bytes(program.encode())
+            path.write_bytes(with_guests(program).encode())
             run = subprocess.run([java, "-ea", "-Dfile.encoding=UTF-8", path], capture_output=True, timeout=60)
         self.assertEqual(run.returncode, 0, (run.stdout + run.stderr).decode("utf8", "replace"))
 
@@ -68,7 +72,9 @@ import java.util.function.BooleanSupplier;
 
 class Check {
     static final long TOWN_TASK_TTL=60000;
-    static class PhantomPackTown {enum Stage {NONE, TOWN}}
+    static class PhantomPackTown {enum Stage {NONE, TOWN, BACK}}
+    static class PhantomPets {static boolean babies(){return false;}}
+    static class PhantomPetVisit {static boolean tick(Player p,long town,long now){throw new AssertionError("питомцы выключены");}}
     static PhantomPackTown.Stage pack = PhantomPackTown.Stage.NONE;
     static class Finish {boolean ready=true;boolean allow(int id){return ready;}}
     static final Finish TOWN_FINISH = new Finish();

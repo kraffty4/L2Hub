@@ -102,7 +102,7 @@
 	</phantom>
 	<!-- Bezumnyi: охотник, Human Fighter, Rogue, Hawkeye, Sagittarius -->
 	<phantom name="Bezumnyi" kind="hunter" role="DAMAGE" female="false" face="2" hairStyle="1" hairColor="1" classes="0,7,9,92" aliases="безумный;безум;безя" social="1.5" temper="1.2" risk="1" x="-84286" y="244791" z="-3728">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="394" legs="416" feet="2422" shots="1463" /> <!-- Reinforced Bow, Reinforced Leather Shirt, Reinforced Leather Gaiters, Reinforced Leather Boots -->
 		<gear grade="C" minLevel="40" rhand="285" chest="400" legs="420" feet="2436" shots="1464" /> <!-- Noble Elven Bow, Theca Leather Armor, Theca Leather Gaiters, Theca Leather Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="2416" chest="2391" gloves="5719" feet="5735" shots="1465" /> <!-- Dark Elven Long Bow, Blue Wolf Helmet, Blue Wolf Leather Armor, Blue Wolf Gloves - Light Armor, Blue Wolf Boots - Light Armor -->
@@ -112,7 +112,7 @@
 	<!-- Glad1ator: охотник, Human Fighter, Warrior, Gladiator, Duelist -->
 	<phantom name="Glad1ator" kind="hunter" role="DAMAGE" female="false" face="1" hairStyle="3" hairColor="3" classes="0,1,2,88" aliases="глад;гладиатор" social="1" temper="1.5" risk="1.5" x="-84527" y="244303" z="-3728">
 		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
-		<gear grade="D" minLevel="20" rhand="2518" head="2411" chest="352" legs="2378" shots="1463" /> <!-- Saber*Spinebone Sword, Brigandine Helmet, Brigandine Tunic, Brigandine Gaiters -->
+		<gear grade="D" minLevel="20" rhand="5285" head="2411" chest="352" legs="2378" shots="1463" /> <!-- Heavy Sword, Brigandine Helmet, Brigandine Tunic, Brigandine Gaiters -->
 		<gear grade="C" minLevel="40" rhand="2553" head="2414" chest="356" shots="1464" /> <!-- Crimson Sword*Sword of Revolution, Full Plate Helmet, Full Plate Armor -->
 		<gear grade="B" minLevel="52" rhand="2615" head="2415" chest="2376" legs="2379" gloves="5714" feet="5730" shots="1465" /> <!-- Sword of Limit*Tsurugi, Avadon Circlet, Avadon Breastplate, Avadon Gaiters, Avadon Gloves - Heavy Armor, Avadon Boots - Heavy Armor -->
 		<gear grade="A" minLevel="61" rhand="5233" head="547" chest="2382" gloves="5768" feet="5780" shots="1466" /> <!-- Keshanberk*Keshanberk, Tallum Helm, Tallum Plate Armor, Tallum Gloves - Heavy Armor, Tallum Boots - Heavy Armor -->
@@ -156,7 +156,7 @@
 	</phantom>
 	<!-- Ryzhaya: охотник, Elven Fighter, Elven Scout, Silver Ranger, Moonlight Sentinel -->
 	<phantom name="Ryzhaya" kind="hunter" role="DAMAGE" female="true" face="2" hairStyle="6" hairColor="2" classes="18,22,24,102" aliases="рыжая;рыжик" social="1" temper="1.5" risk="1" x="47130" y="51289" z="-2992">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="395" legs="417" feet="2424" shots="1463" /> <!-- Reinforced Bow, Manticore Skin Shirt, Manticore Skin Gaiters, Manticore Skin Boots -->
 		<gear grade="C" minLevel="40" rhand="285" chest="401" feet="2437" shots="1464" /> <!-- Noble Elven Bow, Drake Leather Armor, Drake Leather Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="2417" chest="2392" gloves="5723" feet="5739" shots="1465" /> <!-- Dark Elven Long Bow, Doom Helmet, Leather Armor of Doom, Doom Gloves - Light Armor, Doom Boots - Light Armor -->
@@ -201,7 +201,7 @@
 	</phantom>
 	<!-- Freya: охотник, Dark Fighter, Assassin, Phantom Ranger, Ghost Sentinel -->
 	<phantom name="Freya" kind="hunter" role="DAMAGE" female="true" face="1" hairStyle="5" hairColor="3" classes="31,35,37,109" aliases="фрея" social="0.5" temper="1" risk="0.5" x="10342" y="15475" z="-4568">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="395" legs="417" feet="2424" shots="1463" /> <!-- Reinforced Bow, Manticore Skin Shirt, Manticore Skin Gaiters, Manticore Skin Boots -->
 		<gear grade="C" minLevel="40" rhand="282" chest="398" legs="418" feet="2431" shots="1464" /> <!-- Elemental Bow, Plated Leather, Plated Leather Gaiters, Plated Leather Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="2415" chest="2390" gloves="5715" feet="5731" shots="1465" /> <!-- Dark Elven Long Bow, Avadon Circlet, Avadon Leather Armor, Avadon Gloves - Light Armor, Avadon Boots - Light Armor -->
@@ -282,7 +282,7 @@
 	</phantom>
 	<!-- Sova: охотник, Elven Fighter, Elven Scout, Silver Ranger, Moonlight Sentinel -->
 	<phantom name="Sova" kind="hunter" role="DAMAGE" female="false" face="2" hairStyle="4" hairColor="0" classes="18,22,24,102" aliases="сова;совушка" social="0.5" temper="0.5" risk="0.5" x="47296" y="50975" z="-2992">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="394" legs="416" feet="2422" shots="1463" /> <!-- Reinforced Bow, Reinforced Leather Shirt, Reinforced Leather Gaiters, Reinforced Leather Boots -->
 		<gear grade="C" minLevel="40" rhand="285" chest="397" legs="2387" feet="62" shots="1464" /> <!-- Noble Elven Bow, Mithril Shirt, Reinforced Mithril Gaiters, Reinforced Mithril Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="503" chest="2384" legs="2388" gloves="5711" feet="5727" shots="1465" /> <!-- Dark Elven Long Bow, Zubei's Helmet, Zubei's Leather Shirt, Zubei's Leather Gaiters, Zubei's Gauntlets - Light Armor, Zubei's Boots - Light Armor -->
@@ -310,7 +310,7 @@
 	<!-- Rubaka: охотник, Human Fighter, Warrior, Gladiator, Duelist -->
 	<phantom name="Rubaka" kind="hunter" role="DAMAGE" female="false" face="1" hairStyle="1" hairColor="3" classes="0,1,2,88" aliases="рубака" social="1" temper="1.5" risk="1.5" x="-84276" y="244942" z="-3728">
 		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
-		<gear grade="D" minLevel="20" rhand="2517" head="2411" chest="352" legs="2378" shots="1463" /> <!-- Saber*Bastard Sword, Brigandine Helmet, Brigandine Tunic, Brigandine Gaiters -->
+		<gear grade="D" minLevel="20" rhand="7880" head="2411" chest="352" legs="2378" shots="1463" /> <!-- Steel Sword, Brigandine Helmet, Brigandine Tunic, Brigandine Gaiters -->
 		<gear grade="C" minLevel="40" rhand="2532" head="2414" chest="356" shots="1464" /> <!-- Bastard Sword*Elven Long Sword, Full Plate Helmet, Full Plate Armor -->
 		<gear grade="B" minLevel="52" rhand="2588" head="2417" chest="2381" gloves="5722" feet="5738" shots="1465" /> <!-- Katana*Sword of Nightmare, Doom Helmet, Doom Plate Armor, Doom Gloves - Heavy Armor, Doom Boots - Heavy Armor -->
 		<gear grade="A" minLevel="61" rhand="5704" head="2419" chest="2383" gloves="5774" feet="5786" shots="1466" /> <!-- Keshanberk*Keshanberk, Majestic Circlet, Majestic Plate Armor, Majestic Gauntlets - Heavy Armor, Majestic Boots - Heavy Armor -->
@@ -319,7 +319,7 @@
 	<!-- Amazonka: охотник, Human Fighter, Warrior, Gladiator, Duelist -->
 	<phantom name="Amazonka" kind="hunter" role="DAMAGE" female="true" face="0" hairStyle="2" hairColor="0" classes="0,1,2,88" aliases="амазонка;амазя" social="1.5" temper="1" risk="1" x="-84124" y="245160" z="-3728">
 		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
-		<gear grade="D" minLevel="20" rhand="2518" head="2411" chest="352" legs="2378" shots="1463" /> <!-- Saber*Spinebone Sword, Brigandine Helmet, Brigandine Tunic, Brigandine Gaiters -->
+		<gear grade="D" minLevel="20" rhand="5285" head="2411" chest="352" legs="2378" shots="1463" /> <!-- Heavy Sword, Brigandine Helmet, Brigandine Tunic, Brigandine Gaiters -->
 		<gear grade="C" minLevel="40" rhand="2531" head="2413" chest="354" legs="381" shots="1464" /> <!-- Bastard Sword*Sword of Revolution, Chain Hood, Chain Mail Shirt, Chain Gaiters -->
 		<gear grade="B" minLevel="52" rhand="2571" head="2417" chest="2381" gloves="5722" feet="5738" shots="1465" /> <!-- Stormbringer*Samurai Long sword, Doom Helmet, Doom Plate Armor, Doom Gloves - Heavy Armor, Doom Boots - Heavy Armor -->
 		<gear grade="A" minLevel="61" rhand="5233" head="2419" chest="2383" gloves="5774" feet="5786" shots="1466" /> <!-- Keshanberk*Keshanberk, Majestic Circlet, Majestic Plate Armor, Majestic Gauntlets - Heavy Armor, Majestic Boots - Heavy Armor -->
@@ -328,7 +328,7 @@
 	<!-- Samurai: охотник, Human Fighter, Warrior, Gladiator, Duelist -->
 	<phantom name="Samurai" kind="hunter" role="DAMAGE" female="false" face="2" hairStyle="4" hairColor="2" classes="0,1,2,88" aliases="самурай;саму" social="1" temper="1" risk="1" x="-84225" y="244365" z="-3728">
 		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
-		<gear grade="D" minLevel="20" rhand="2516" head="47" chest="58" legs="59" shots="1463" /> <!-- Saber*Saber, Helmet, Mithril Breastplate, Mithril Gaiters -->
+		<gear grade="D" minLevel="20" rhand="5285" head="47" chest="58" legs="59" shots="1463" /> <!-- Heavy Sword, Helmet, Mithril Breastplate, Mithril Gaiters -->
 		<gear grade="C" minLevel="40" rhand="2553" head="2413" chest="354" legs="381" shots="1464" /> <!-- Crimson Sword*Sword of Revolution, Chain Hood, Chain Mail Shirt, Chain Gaiters -->
 		<gear grade="B" minLevel="52" rhand="2580" head="503" chest="357" legs="383" gloves="5710" feet="5726" shots="1465" /> <!-- Shamshir*Tsurugi, Zubei's Helmet, Zubei's Breastplate, Zubei's Gaiters, Zubei's Gauntlets - Heavy Armor, Zubei's Boots - Heavy Armor -->
 		<gear grade="A" minLevel="61" rhand="5233" head="512" chest="365" legs="388" gloves="5765" feet="5777" shots="1466" /> <!-- Keshanberk*Keshanberk, Dark Crystal Helmet, Dark Crystal Breastplate, Dark Crystal Gaiters, Dark Crystal Gloves - Heavy Armor, Dark Crystal Boots - Heavy Armor -->
@@ -426,7 +426,7 @@
 	</phantom>
 	<!-- Snaiper: охотник, Human Fighter, Rogue, Hawkeye, Sagittarius -->
 	<phantom name="Snaiper" kind="hunter" role="DAMAGE" female="false" face="2" hairStyle="1" hairColor="3" classes="0,7,9,92" aliases="снайпер;снайп" social="1" temper="1" risk="0.5" x="-84759" y="244387" z="-3728">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="394" legs="416" feet="2422" shots="1463" /> <!-- Reinforced Bow, Reinforced Leather Shirt, Reinforced Leather Gaiters, Reinforced Leather Boots -->
 		<gear grade="C" minLevel="40" rhand="281" chest="400" legs="420" feet="2436" shots="1464" /> <!-- Crystallized Ice Bow, Theca Leather Armor, Theca Leather Gaiters, Theca Leather Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="2416" chest="2391" gloves="5719" feet="5735" shots="1465" /> <!-- Dark Elven Long Bow, Blue Wolf Helmet, Blue Wolf Leather Armor, Blue Wolf Gloves - Light Armor, Blue Wolf Boots - Light Armor -->
@@ -435,7 +435,7 @@
 	</phantom>
 	<!-- Artemida: охотник, Human Fighter, Rogue, Hawkeye, Sagittarius -->
 	<phantom name="Artemida" kind="hunter" role="DAMAGE" female="true" face="0" hairStyle="5" hairColor="2" classes="0,7,9,92" aliases="артемида;арти" social="1" temper="1" risk="1" x="-84522" y="244588" z="-3728">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="394" legs="416" feet="2422" shots="1463" /> <!-- Reinforced Bow, Reinforced Leather Shirt, Reinforced Leather Gaiters, Reinforced Leather Boots -->
 		<gear grade="C" minLevel="40" rhand="282" chest="400" legs="420" feet="2436" shots="1464" /> <!-- Elemental Bow, Theca Leather Armor, Theca Leather Gaiters, Theca Leather Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="2416" chest="2391" gloves="5719" feet="5735" shots="1465" /> <!-- Dark Elven Long Bow, Blue Wolf Helmet, Blue Wolf Leather Armor, Blue Wolf Gloves - Light Armor, Blue Wolf Boots - Light Armor -->
@@ -444,7 +444,7 @@
 	</phantom>
 	<!-- Kiberkotleta: охотник, Human Fighter, Rogue, Hawkeye, Sagittarius -->
 	<phantom name="Kiberkotleta" kind="hunter" role="DAMAGE" female="false" face="1" hairStyle="0" hairColor="3" classes="0,7,9,92" aliases="котлета;кибер" social="1" temper="1.2" risk="1.5" x="-84235" y="245051" z="-3728">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="395" legs="417" feet="2424" shots="1463" /> <!-- Reinforced Bow, Manticore Skin Shirt, Manticore Skin Gaiters, Manticore Skin Boots -->
 		<gear grade="C" minLevel="40" rhand="285" chest="398" legs="418" feet="2431" shots="1464" /> <!-- Noble Elven Bow, Plated Leather, Plated Leather Gaiters, Plated Leather Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="2415" chest="2390" gloves="5715" feet="5731" shots="1465" /> <!-- Dark Elven Long Bow, Avadon Circlet, Avadon Leather Armor, Avadon Gloves - Light Armor, Avadon Boots - Light Armor -->
@@ -543,7 +543,7 @@
 	</phantom>
 	<!-- Ivushka: охотник, Elven Fighter, Elven Scout, Silver Ranger, Moonlight Sentinel -->
 	<phantom name="Ivushka" kind="hunter" role="DAMAGE" female="true" face="0" hairStyle="5" hairColor="2" classes="18,22,24,102" aliases="ивушка;ива" social="1" temper="0.5" risk="0.5" x="47614" y="51637" z="-2992">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="394" legs="416" feet="2422" shots="1463" /> <!-- Reinforced Bow, Reinforced Leather Shirt, Reinforced Leather Gaiters, Reinforced Leather Boots -->
 		<gear grade="C" minLevel="40" rhand="281" chest="400" legs="420" feet="2436" shots="1464" /> <!-- Crystallized Ice Bow, Theca Leather Armor, Theca Leather Gaiters, Theca Leather Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="2416" chest="2391" gloves="5719" feet="5735" shots="1465" /> <!-- Dark Elven Long Bow, Blue Wolf Helmet, Blue Wolf Leather Armor, Blue Wolf Gloves - Light Armor, Blue Wolf Boots - Light Armor -->
@@ -552,7 +552,7 @@
 	</phantom>
 	<!-- Leshiy: охотник, Elven Fighter, Elven Scout, Silver Ranger, Moonlight Sentinel -->
 	<phantom name="Leshiy" kind="hunter" role="DAMAGE" female="false" face="2" hairStyle="4" hairColor="2" classes="18,22,24,102" aliases="леший;лешик" social="0.5" temper="1" risk="1" x="47240" y="51069" z="-2992">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="394" legs="416" feet="2422" shots="1463" /> <!-- Reinforced Bow, Reinforced Leather Shirt, Reinforced Leather Gaiters, Reinforced Leather Boots -->
 		<gear grade="C" minLevel="40" rhand="285" chest="400" legs="420" feet="2436" shots="1464" /> <!-- Noble Elven Bow, Theca Leather Armor, Theca Leather Gaiters, Theca Leather Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="2416" chest="2391" gloves="5719" feet="5735" shots="1465" /> <!-- Dark Elven Long Bow, Blue Wolf Helmet, Blue Wolf Leather Armor, Blue Wolf Gloves - Light Armor, Blue Wolf Boots - Light Armor -->
@@ -678,7 +678,7 @@
 	</phantom>
 	<!-- Sokol: охотник, Dark Fighter, Assassin, Phantom Ranger, Ghost Sentinel -->
 	<phantom name="Sokol" kind="hunter" role="DAMAGE" female="false" face="2" hairStyle="0" hairColor="1" classes="31,35,37,109" aliases="сокол;соколик" social="1" temper="1" risk="1" x="10279" y="15642" z="-4568">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="395" legs="417" feet="2424" shots="1463" /> <!-- Reinforced Bow, Manticore Skin Shirt, Manticore Skin Gaiters, Manticore Skin Boots -->
 		<gear grade="C" minLevel="40" rhand="285" chest="401" feet="2437" shots="1464" /> <!-- Noble Elven Bow, Drake Leather Armor, Drake Leather Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="2417" chest="2392" gloves="5723" feet="5739" shots="1465" /> <!-- Dark Elven Long Bow, Doom Helmet, Leather Armor of Doom, Doom Gloves - Light Armor, Doom Boots - Light Armor -->
@@ -687,7 +687,7 @@
 	</phantom>
 	<!-- Pantera: охотник, Dark Fighter, Assassin, Phantom Ranger, Ghost Sentinel -->
 	<phantom name="Pantera" kind="hunter" role="DAMAGE" female="true" face="2" hairStyle="0" hairColor="1" classes="31,35,37,109" aliases="пантера;пантерка" social="0.5" temper="1" risk="1" x="10093" y="15881" z="-4568">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="395" legs="417" feet="2424" shots="1463" /> <!-- Reinforced Bow, Manticore Skin Shirt, Manticore Skin Gaiters, Manticore Skin Boots -->
 		<gear grade="C" minLevel="40" rhand="285" chest="398" legs="418" feet="2431" shots="1464" /> <!-- Noble Elven Bow, Plated Leather, Plated Leather Gaiters, Plated Leather Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="2415" chest="2390" gloves="5715" feet="5731" shots="1465" /> <!-- Dark Elven Long Bow, Avadon Circlet, Avadon Leather Armor, Avadon Gloves - Light Armor, Avadon Boots - Light Armor -->
@@ -939,7 +939,7 @@
 	</phantom>
 	<!-- Osa: охотник, Dark Fighter, Assassin, Phantom Ranger, Ghost Sentinel -->
 	<phantom name="Osa" kind="hunter" role="DAMAGE" female="true" face="0" hairStyle="1" hairColor="0" classes="31,35,37,109" aliases="оса;осинка" social="1" temper="1.2" risk="1" x="10101" y="15976" z="-4568">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="394" legs="416" feet="2422" shots="1463" /> <!-- Reinforced Bow, Reinforced Leather Shirt, Reinforced Leather Gaiters, Reinforced Leather Boots -->
 		<gear grade="C" minLevel="40" rhand="281" chest="397" legs="2387" feet="62" shots="1464" /> <!-- Crystallized Ice Bow, Mithril Shirt, Reinforced Mithril Gaiters, Reinforced Mithril Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="503" chest="2384" legs="2388" gloves="5711" feet="5727" shots="1465" /> <!-- Dark Elven Long Bow, Zubei's Helmet, Zubei's Leather Shirt, Zubei's Leather Gaiters, Zubei's Gauntlets - Light Armor, Zubei's Boots - Light Armor -->
@@ -948,7 +948,7 @@
 	</phantom>
 	<!-- Shpionka: охотник, Elven Fighter, Elven Scout, Silver Ranger, Moonlight Sentinel -->
 	<phantom name="Shpionka" kind="hunter" role="DAMAGE" female="true" face="1" hairStyle="0" hairColor="3" classes="18,22,24,102" aliases="шпионка" social="1.5" temper="1" risk="1" x="47394" y="51622" z="-2992">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="395" legs="417" feet="2424" shots="1463" /> <!-- Reinforced Bow, Manticore Skin Shirt, Manticore Skin Gaiters, Manticore Skin Boots -->
 		<gear grade="C" minLevel="40" rhand="281" chest="398" legs="418" feet="2431" shots="1464" /> <!-- Crystallized Ice Bow, Plated Leather, Plated Leather Gaiters, Plated Leather Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="2415" chest="2390" gloves="5715" feet="5731" shots="1465" /> <!-- Dark Elven Long Bow, Avadon Circlet, Avadon Leather Armor, Avadon Gloves - Light Armor, Avadon Boots - Light Armor -->
@@ -1002,7 +1002,7 @@
 	</phantom>
 	<!-- Berkut: охотник, Human Fighter, Rogue, Hawkeye, Sagittarius; ветеран, приходит 75-м -->
 	<phantom name="Berkut" kind="hunter" role="DAMAGE" female="false" face="0" hairStyle="4" hairColor="1" classes="0,7,9,92" aliases="беркут;беркутик" social="1" temper="1" risk="1" startLevel="75" x="-84048" y="245140" z="-3728">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="394" legs="416" feet="2422" shots="1463" /> <!-- Reinforced Bow, Reinforced Leather Shirt, Reinforced Leather Gaiters, Reinforced Leather Boots -->
 		<gear grade="C" minLevel="40" rhand="281" chest="400" legs="420" feet="2436" shots="1464" /> <!-- Crystallized Ice Bow, Theca Leather Armor, Theca Leather Gaiters, Theca Leather Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="2416" chest="2391" gloves="5719" feet="5735" shots="1465" /> <!-- Dark Elven Long Bow, Blue Wolf Helmet, Blue Wolf Leather Armor, Blue Wolf Gloves - Light Armor, Blue Wolf Boots - Light Armor -->
@@ -1039,7 +1039,7 @@
 	<!-- Dvoechnik: охотник, Human Fighter, Warrior, Gladiator, Duelist -->
 	<phantom name="Dvoechnik" kind="hunter" role="DAMAGE" female="false" face="1" hairStyle="3" hairColor="3" classes="0,1,2,88" aliases="двоечник;двоечка" social="1.5" temper="1" risk="1.5" x="-84645" y="244285" z="-3728">
 		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
-		<gear grade="D" minLevel="20" rhand="2516" head="47" chest="58" legs="59" shots="1463" /> <!-- Saber*Saber, Helmet, Mithril Breastplate, Mithril Gaiters -->
+		<gear grade="D" minLevel="20" rhand="5285" head="47" chest="58" legs="59" shots="1463" /> <!-- Heavy Sword, Helmet, Mithril Breastplate, Mithril Gaiters -->
 		<gear grade="C" minLevel="40" rhand="2539" head="2413" chest="354" legs="381" shots="1464" /> <!-- Spinebone Sword*Elven Long Sword, Chain Hood, Chain Mail Shirt, Chain Gaiters -->
 		<gear grade="B" minLevel="52" rhand="2617" head="503" chest="357" legs="383" gloves="5710" feet="5726" shots="1465" /> <!-- Sword of Delusion*Sword of Delusion, Zubei's Helmet, Zubei's Breastplate, Zubei's Gaiters, Zubei's Gauntlets - Heavy Armor, Zubei's Boots - Heavy Armor -->
 		<gear grade="A" minLevel="61" rhand="5233" head="512" chest="365" legs="388" gloves="5765" feet="5777" shots="1466" /> <!-- Keshanberk*Keshanberk, Dark Crystal Helmet, Dark Crystal Breastplate, Dark Crystal Gaiters, Dark Crystal Gloves - Heavy Armor, Dark Crystal Boots - Heavy Armor -->
@@ -1048,7 +1048,7 @@
 	<!-- Zadira: охотник, Human Fighter, Warrior, Gladiator, Duelist -->
 	<phantom name="Zadira" kind="hunter" role="DAMAGE" female="true" face="1" hairStyle="0" hairColor="0" classes="0,1,2,88" aliases="задира;задирка" social="1.5" temper="1.5" risk="1.5" x="-84502" y="244512" z="-3728">
 		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
-		<gear grade="D" minLevel="20" rhand="2519" head="2411" chest="352" legs="2378" shots="1463" /> <!-- Saber*Artisan's Sword, Brigandine Helmet, Brigandine Tunic, Brigandine Gaiters -->
+		<gear grade="D" minLevel="20" rhand="7880" head="2411" chest="352" legs="2378" shots="1463" /> <!-- Steel Sword, Brigandine Helmet, Brigandine Tunic, Brigandine Gaiters -->
 		<gear grade="C" minLevel="40" rhand="2523" head="517" chest="60" shots="1464" /> <!-- Saber*Sword of Revolution, Composite Helmet, Composite Armor -->
 		<gear grade="B" minLevel="52" rhand="2567" head="2415" chest="2376" legs="2379" gloves="5714" feet="5730" shots="1465" /> <!-- Stormbringer*Sword of Limit, Avadon Circlet, Avadon Breastplate, Avadon Gaiters, Avadon Gloves - Heavy Armor, Avadon Boots - Heavy Armor -->
 		<gear grade="A" minLevel="61" rhand="5704" head="547" chest="2382" gloves="5768" feet="5780" shots="1466" /> <!-- Keshanberk*Keshanberk, Tallum Helm, Tallum Plate Armor, Tallum Gloves - Heavy Armor, Tallum Boots - Heavy Armor -->
@@ -1057,7 +1057,7 @@
 	<!-- Klinok: охотник, Human Fighter, Warrior, Gladiator, Duelist -->
 	<phantom name="Klinok" kind="hunter" role="DAMAGE" female="false" face="0" hairStyle="1" hairColor="1" classes="0,1,2,88" aliases="клинок;клин" social="1" temper="1" risk="1" x="-84395" y="244441" z="-3728">
 		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
-		<gear grade="D" minLevel="20" rhand="2517" head="47" chest="58" legs="59" shots="1463" /> <!-- Saber*Bastard Sword, Helmet, Mithril Breastplate, Mithril Gaiters -->
+		<gear grade="D" minLevel="20" rhand="7880" head="47" chest="58" legs="59" shots="1463" /> <!-- Steel Sword, Helmet, Mithril Breastplate, Mithril Gaiters -->
 		<gear grade="C" minLevel="40" rhand="2538" head="517" chest="60" shots="1464" /> <!-- Spinebone Sword*Sword of Revolution, Composite Helmet, Composite Armor -->
 		<gear grade="B" minLevel="52" rhand="2610" head="503" chest="357" legs="383" gloves="5710" feet="5726" shots="1465" /> <!-- Caliburs*Tsurugi, Zubei's Helmet, Zubei's Breastplate, Zubei's Gaiters, Zubei's Gauntlets - Heavy Armor, Zubei's Boots - Heavy Armor -->
 		<gear grade="A" minLevel="61" rhand="5704" head="512" chest="365" legs="388" gloves="5765" feet="5777" shots="1466" /> <!-- Keshanberk*Keshanberk, Dark Crystal Helmet, Dark Crystal Breastplate, Dark Crystal Gaiters, Dark Crystal Gloves - Heavy Armor, Dark Crystal Boots - Heavy Armor -->
@@ -1066,7 +1066,7 @@
 	<!-- Mushketer: охотник, Human Fighter, Warrior, Gladiator, Duelist -->
 	<phantom name="Mushketer" kind="hunter" role="DAMAGE" female="false" face="0" hairStyle="1" hairColor="3" classes="0,1,2,88" aliases="мушкетёр;мушкетер;мушкет" social="1" temper="1" risk="1.5" x="-83543" y="244773" z="-3728">
 		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
-		<gear grade="D" minLevel="20" rhand="2516" head="47" chest="58" legs="59" shots="1463" /> <!-- Saber*Saber, Helmet, Mithril Breastplate, Mithril Gaiters -->
+		<gear grade="D" minLevel="20" rhand="5285" head="47" chest="58" legs="59" shots="1463" /> <!-- Heavy Sword, Helmet, Mithril Breastplate, Mithril Gaiters -->
 		<gear grade="C" minLevel="40" rhand="2524" head="2413" chest="354" legs="381" shots="1464" /> <!-- Saber*Elven Long Sword, Chain Hood, Chain Mail Shirt, Chain Gaiters -->
 		<gear grade="B" minLevel="52" rhand="2587" head="2416" chest="358" legs="2380" gloves="5718" feet="5734" shots="1465" /> <!-- Katana*Sword of Delusion, Blue Wolf Helmet, Blue Wolf Breastplate, Blue Wolf Gaiters, Blue Wolf Gloves - Heavy Armor, Blue Wolf Boots - Heavy Armor -->
 		<gear grade="A" minLevel="61" rhand="5233" head="2418" chest="374" gloves="5771" feet="5783" shots="1466" /> <!-- Keshanberk*Keshanberk, Helm of Nightmare, Armor of Nightmare, Gauntlets of Nightmare - Heavy Armor, Boots of Nightmare - Heavy Armor -->
@@ -1182,7 +1182,7 @@
 	</phantom>
 	<!-- Tetiva: охотник, Human Fighter, Rogue, Hawkeye, Sagittarius -->
 	<phantom name="Tetiva" kind="hunter" role="DAMAGE" female="true" face="2" hairStyle="2" hairColor="3" classes="0,7,9,92" aliases="тетива;тетивка" social="1" temper="1" risk="1" x="-84483" y="244702" z="-3728">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="395" legs="417" feet="2424" shots="1463" /> <!-- Reinforced Bow, Manticore Skin Shirt, Manticore Skin Gaiters, Manticore Skin Boots -->
 		<gear grade="C" minLevel="40" rhand="281" chest="401" feet="2437" shots="1464" /> <!-- Crystallized Ice Bow, Drake Leather Armor, Drake Leather Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="2417" chest="2392" gloves="5723" feet="5739" shots="1465" /> <!-- Dark Elven Long Bow, Doom Helmet, Leather Armor of Doom, Doom Gloves - Light Armor, Doom Boots - Light Armor -->
@@ -1191,7 +1191,7 @@
 	</phantom>
 	<!-- Ohotoved: охотник, Human Fighter, Rogue, Hawkeye, Sagittarius -->
 	<phantom name="Ohotoved" kind="hunter" role="DAMAGE" female="false" face="1" hairStyle="3" hairColor="0" classes="0,7,9,92" aliases="охотовед" social="1" temper="1" risk="0.5" x="-84570" y="244639" z="-3728">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="394" legs="416" feet="2422" shots="1463" /> <!-- Reinforced Bow, Reinforced Leather Shirt, Reinforced Leather Gaiters, Reinforced Leather Boots -->
 		<gear grade="C" minLevel="40" rhand="285" chest="400" legs="420" feet="2436" shots="1464" /> <!-- Noble Elven Bow, Theca Leather Armor, Theca Leather Gaiters, Theca Leather Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="2416" chest="2391" gloves="5719" feet="5735" shots="1465" /> <!-- Dark Elven Long Bow, Blue Wolf Helmet, Blue Wolf Leather Armor, Blue Wolf Gloves - Light Armor, Blue Wolf Boots - Light Armor -->
@@ -1200,7 +1200,7 @@
 	</phantom>
 	<!-- Eger: охотник, Human Fighter, Rogue, Hawkeye, Sagittarius; ветеран, приходит 75-м -->
 	<phantom name="Eger" kind="hunter" role="DAMAGE" female="false" face="2" hairStyle="3" hairColor="2" classes="0,7,9,92" aliases="егерь;егерёк" social="1" temper="1" risk="1" startLevel="75" x="-83815" y="244792" z="-3728">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="395" legs="417" feet="2424" shots="1463" /> <!-- Reinforced Bow, Manticore Skin Shirt, Manticore Skin Gaiters, Manticore Skin Boots -->
 		<gear grade="C" minLevel="40" rhand="285" chest="398" legs="418" feet="2431" shots="1464" /> <!-- Noble Elven Bow, Plated Leather, Plated Leather Gaiters, Plated Leather Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="2415" chest="2390" gloves="5715" feet="5731" shots="1465" /> <!-- Dark Elven Long Bow, Avadon Circlet, Avadon Leather Armor, Avadon Gloves - Light Armor, Avadon Boots - Light Armor -->
@@ -1209,7 +1209,7 @@
 	</phantom>
 	<!-- RobinGud: охотник, Human Fighter, Rogue, Hawkeye, Sagittarius -->
 	<phantom name="RobinGud" kind="hunter" role="DAMAGE" female="false" face="1" hairStyle="2" hairColor="2" classes="0,7,9,92" aliases="робин;робингуд;гуд" social="1" temper="1" risk="1" x="-84446" y="244295" z="-3728">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="394" legs="416" feet="2422" shots="1463" /> <!-- Reinforced Bow, Reinforced Leather Shirt, Reinforced Leather Gaiters, Reinforced Leather Boots -->
 		<gear grade="C" minLevel="40" rhand="285" chest="397" legs="2387" feet="62" shots="1464" /> <!-- Noble Elven Bow, Mithril Shirt, Reinforced Mithril Gaiters, Reinforced Mithril Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="503" chest="2384" legs="2388" gloves="5711" feet="5727" shots="1465" /> <!-- Dark Elven Long Bow, Zubei's Helmet, Zubei's Leather Shirt, Zubei's Leather Gaiters, Zubei's Gauntlets - Light Armor, Zubei's Boots - Light Armor -->
@@ -1488,7 +1488,7 @@
 	</phantom>
 	<!-- Zorkaya: охотник, Elven Fighter, Elven Scout, Silver Ranger, Moonlight Sentinel -->
 	<phantom name="Zorkaya" kind="hunter" role="DAMAGE" female="true" face="2" hairStyle="1" hairColor="2" classes="18,22,24,102" aliases="зоркая" social="1" temper="1" risk="1" x="46710" y="51671" z="-2992">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="395" legs="417" feet="2424" shots="1463" /> <!-- Reinforced Bow, Manticore Skin Shirt, Manticore Skin Gaiters, Manticore Skin Boots -->
 		<gear grade="C" minLevel="40" rhand="282" chest="398" legs="418" feet="2431" shots="1464" /> <!-- Elemental Bow, Plated Leather, Plated Leather Gaiters, Plated Leather Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="2415" chest="2390" gloves="5715" feet="5731" shots="1465" /> <!-- Dark Elven Long Bow, Avadon Circlet, Avadon Leather Armor, Avadon Gloves - Light Armor, Avadon Boots - Light Armor -->
@@ -1497,7 +1497,7 @@
 	</phantom>
 	<!-- Polumesyats: охотник, Elven Fighter, Elven Scout, Silver Ranger, Moonlight Sentinel -->
 	<phantom name="Polumesyats" kind="hunter" role="DAMAGE" female="false" face="1" hairStyle="2" hairColor="1" classes="18,22,24,102" aliases="полумесяц" social="1" temper="1" risk="1" x="46865" y="51209" z="-2992">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="395" legs="417" feet="2424" shots="1463" /> <!-- Reinforced Bow, Manticore Skin Shirt, Manticore Skin Gaiters, Manticore Skin Boots -->
 		<gear grade="C" minLevel="40" rhand="282" chest="401" feet="2437" shots="1464" /> <!-- Elemental Bow, Drake Leather Armor, Drake Leather Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="2417" chest="2392" gloves="5723" feet="5739" shots="1465" /> <!-- Dark Elven Long Bow, Doom Helmet, Leather Armor of Doom, Doom Gloves - Light Armor, Doom Boots - Light Armor -->
@@ -1506,7 +1506,7 @@
 	</phantom>
 	<!-- Oleandr: охотник, Elven Fighter, Elven Scout, Silver Ranger, Moonlight Sentinel -->
 	<phantom name="Oleandr" kind="hunter" role="DAMAGE" female="false" face="0" hairStyle="3" hairColor="1" classes="18,22,24,102" aliases="олеандр;олеша" social="1" temper="1" risk="1" x="47120" y="51710" z="-2992">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="394" legs="416" feet="2422" shots="1463" /> <!-- Reinforced Bow, Reinforced Leather Shirt, Reinforced Leather Gaiters, Reinforced Leather Boots -->
 		<gear grade="C" minLevel="40" rhand="285" chest="397" legs="2387" feet="62" shots="1464" /> <!-- Noble Elven Bow, Mithril Shirt, Reinforced Mithril Gaiters, Reinforced Mithril Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="503" chest="2384" legs="2388" gloves="5711" feet="5727" shots="1465" /> <!-- Dark Elven Long Bow, Zubei's Helmet, Zubei's Leather Shirt, Zubei's Leather Gaiters, Zubei's Gauntlets - Light Armor, Zubei's Boots - Light Armor -->
@@ -1515,7 +1515,7 @@
 	</phantom>
 	<!-- Zhuravl: охотник, Elven Fighter, Elven Scout, Silver Ranger, Moonlight Sentinel -->
 	<phantom name="Zhuravl" kind="hunter" role="DAMAGE" female="false" face="0" hairStyle="3" hairColor="3" classes="18,22,24,102" aliases="журавль;журавлик" social="1" temper="0.5" risk="0.5" x="47394" y="51472" z="-2992">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="394" legs="416" feet="2422" shots="1463" /> <!-- Reinforced Bow, Reinforced Leather Shirt, Reinforced Leather Gaiters, Reinforced Leather Boots -->
 		<gear grade="C" minLevel="40" rhand="281" chest="397" legs="2387" feet="62" shots="1464" /> <!-- Crystallized Ice Bow, Mithril Shirt, Reinforced Mithril Gaiters, Reinforced Mithril Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="503" chest="2384" legs="2388" gloves="5711" feet="5727" shots="1465" /> <!-- Dark Elven Long Bow, Zubei's Helmet, Zubei's Leather Shirt, Zubei's Leather Gaiters, Zubei's Gauntlets - Light Armor, Zubei's Boots - Light Armor -->
@@ -1713,7 +1713,7 @@
 	</phantom>
 	<!-- Mrak: охотник, Dark Fighter, Assassin, Phantom Ranger, Ghost Sentinel -->
 	<phantom name="Mrak" kind="hunter" role="DAMAGE" female="false" face="2" hairStyle="0" hairColor="0" classes="31,35,37,109" aliases="мрак;мрачок" social="0.5" temper="1" risk="1" x="10067" y="15646" z="-4568">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="395" legs="417" feet="2424" shots="1463" /> <!-- Reinforced Bow, Manticore Skin Shirt, Manticore Skin Gaiters, Manticore Skin Boots -->
 		<gear grade="C" minLevel="40" rhand="282" chest="401" feet="2437" shots="1464" /> <!-- Elemental Bow, Drake Leather Armor, Drake Leather Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="2417" chest="2392" gloves="5723" feet="5739" shots="1465" /> <!-- Dark Elven Long Bow, Doom Helmet, Leather Armor of Doom, Doom Gloves - Light Armor, Doom Boots - Light Armor -->
@@ -1722,7 +1722,7 @@
 	</phantom>
 	<!-- Polyn: охотник, Dark Fighter, Assassin, Phantom Ranger, Ghost Sentinel -->
 	<phantom name="Polyn" kind="hunter" role="DAMAGE" female="true" face="2" hairStyle="0" hairColor="1" classes="31,35,37,109" aliases="полынь;полынка" social="0.5" temper="1" risk="1" x="9865" y="16119" z="-4568">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="394" legs="416" feet="2422" shots="1463" /> <!-- Reinforced Bow, Reinforced Leather Shirt, Reinforced Leather Gaiters, Reinforced Leather Boots -->
 		<gear grade="C" minLevel="40" rhand="285" chest="397" legs="2387" feet="62" shots="1464" /> <!-- Noble Elven Bow, Mithril Shirt, Reinforced Mithril Gaiters, Reinforced Mithril Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="503" chest="2384" legs="2388" gloves="5711" feet="5727" shots="1465" /> <!-- Dark Elven Long Bow, Zubei's Helmet, Zubei's Leather Shirt, Zubei's Leather Gaiters, Zubei's Gauntlets - Light Armor, Zubei's Boots - Light Armor -->
@@ -1731,7 +1731,7 @@
 	</phantom>
 	<!-- Trevoga: охотник, Dark Fighter, Assassin, Phantom Ranger, Ghost Sentinel -->
 	<phantom name="Trevoga" kind="hunter" role="DAMAGE" female="true" face="1" hairStyle="3" hairColor="0" classes="31,35,37,109" aliases="тревога;тревожка" social="1" temper="1" risk="1" x="10019" y="16130" z="-4568">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="394" legs="416" feet="2422" shots="1463" /> <!-- Reinforced Bow, Reinforced Leather Shirt, Reinforced Leather Gaiters, Reinforced Leather Boots -->
 		<gear grade="C" minLevel="40" rhand="282" chest="400" legs="420" feet="2436" shots="1464" /> <!-- Elemental Bow, Theca Leather Armor, Theca Leather Gaiters, Theca Leather Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="2416" chest="2391" gloves="5719" feet="5735" shots="1465" /> <!-- Dark Elven Long Bow, Blue Wolf Helmet, Blue Wolf Leather Armor, Blue Wolf Gloves - Light Armor, Blue Wolf Boots - Light Armor -->
@@ -1740,7 +1740,7 @@
 	</phantom>
 	<!-- Bessonnica: охотник, Dark Fighter, Assassin, Phantom Ranger, Ghost Sentinel -->
 	<phantom name="Bessonnica" kind="hunter" role="DAMAGE" female="true" face="2" hairStyle="2" hairColor="0" classes="31,35,37,109" aliases="бессонница;бессоня" social="0.5" temper="1" risk="1" x="9828" y="15835" z="-4568">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="394" legs="416" feet="2422" shots="1463" /> <!-- Reinforced Bow, Reinforced Leather Shirt, Reinforced Leather Gaiters, Reinforced Leather Boots -->
 		<gear grade="C" minLevel="40" rhand="281" chest="397" legs="2387" feet="62" shots="1464" /> <!-- Crystallized Ice Bow, Mithril Shirt, Reinforced Mithril Gaiters, Reinforced Mithril Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="503" chest="2384" legs="2388" gloves="5711" feet="5727" shots="1465" /> <!-- Dark Elven Long Bow, Zubei's Helmet, Zubei's Leather Shirt, Zubei's Leather Gaiters, Zubei's Gauntlets - Light Armor, Zubei's Boots - Light Armor -->
@@ -1749,7 +1749,7 @@
 	</phantom>
 	<!-- Zhalo: охотник, Dark Fighter, Assassin, Phantom Ranger, Ghost Sentinel -->
 	<phantom name="Zhalo" kind="hunter" role="DAMAGE" female="false" face="2" hairStyle="3" hairColor="3" classes="31,35,37,109" aliases="жало;жальце" social="0.2" temper="1" risk="1" x="9808" y="16168" z="-4568">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="394" legs="416" feet="2422" shots="1463" /> <!-- Reinforced Bow, Reinforced Leather Shirt, Reinforced Leather Gaiters, Reinforced Leather Boots -->
 		<gear grade="C" minLevel="40" rhand="282" chest="397" legs="2387" feet="62" shots="1464" /> <!-- Elemental Bow, Mithril Shirt, Reinforced Mithril Gaiters, Reinforced Mithril Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="503" chest="2384" legs="2388" gloves="5711" feet="5727" shots="1465" /> <!-- Dark Elven Long Bow, Zubei's Helmet, Zubei's Leather Shirt, Zubei's Leather Gaiters, Zubei's Gauntlets - Light Armor, Zubei's Boots - Light Armor -->
@@ -1975,7 +1975,7 @@
 	<!-- Grifon: охотник, Human Fighter, Warrior, Gladiator, Duelist -->
 	<phantom name="Grifon" kind="hunter" role="DAMAGE" female="false" face="1" hairStyle="2" hairColor="3" classes="0,1,2,88" aliases="грифон;грифончик" social="1" temper="1" risk="1.5" x="-84269" y="244861" z="-3728">
 		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
-		<gear grade="D" minLevel="20" rhand="2518" head="47" chest="58" legs="59" shots="1463" /> <!-- Saber*Spinebone Sword, Helmet, Mithril Breastplate, Mithril Gaiters -->
+		<gear grade="D" minLevel="20" rhand="5285" head="47" chest="58" legs="59" shots="1463" /> <!-- Heavy Sword, Helmet, Mithril Breastplate, Mithril Gaiters -->
 		<gear grade="C" minLevel="40" rhand="2538" head="2414" chest="356" shots="1464" /> <!-- Spinebone Sword*Sword of Revolution, Full Plate Helmet, Full Plate Armor -->
 		<gear grade="B" minLevel="52" rhand="2608" head="503" chest="357" legs="383" gloves="5710" feet="5726" shots="1465" /> <!-- Caliburs*Sword of Delusion, Zubei's Helmet, Zubei's Breastplate, Zubei's Gaiters, Zubei's Gauntlets - Heavy Armor, Zubei's Boots - Heavy Armor -->
 		<gear grade="A" minLevel="61" rhand="5233" head="512" chest="365" legs="388" gloves="5765" feet="5777" shots="1466" /> <!-- Keshanberk*Keshanberk, Dark Crystal Helmet, Dark Crystal Breastplate, Dark Crystal Gaiters, Dark Crystal Gloves - Heavy Armor, Dark Crystal Boots - Heavy Armor -->
@@ -1983,7 +1983,7 @@
 	</phantom>
 	<!-- Pustelga: охотник, Elven Fighter, Elven Scout, Silver Ranger, Moonlight Sentinel -->
 	<phantom name="Pustelga" kind="hunter" role="DAMAGE" female="true" face="2" hairStyle="5" hairColor="1" classes="18,22,24,102" aliases="пустельга;пустеля" social="1" temper="1.2" risk="1" x="46537" y="51515" z="-2992">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="394" legs="416" feet="2422" shots="1463" /> <!-- Reinforced Bow, Reinforced Leather Shirt, Reinforced Leather Gaiters, Reinforced Leather Boots -->
 		<gear grade="C" minLevel="40" rhand="281" chest="400" legs="420" feet="2436" shots="1464" /> <!-- Crystallized Ice Bow, Theca Leather Armor, Theca Leather Gaiters, Theca Leather Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="2416" chest="2391" gloves="5719" feet="5735" shots="1465" /> <!-- Dark Elven Long Bow, Blue Wolf Helmet, Blue Wolf Leather Armor, Blue Wolf Gloves - Light Armor, Blue Wolf Boots - Light Armor -->
@@ -1992,7 +1992,7 @@
 	</phantom>
 	<!-- Sinitsa: охотник, Dark Fighter, Assassin, Phantom Ranger, Ghost Sentinel -->
 	<phantom name="Sinitsa" kind="hunter" role="DAMAGE" female="true" face="1" hairStyle="1" hairColor="3" classes="31,35,37,109" aliases="синица;синичка" social="1.5" temper="1" risk="1" x="10077" y="16516" z="-4568">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="395" legs="417" feet="2424" shots="1463" /> <!-- Reinforced Bow, Manticore Skin Shirt, Manticore Skin Gaiters, Manticore Skin Boots -->
 		<gear grade="C" minLevel="40" rhand="285" chest="401" feet="2437" shots="1464" /> <!-- Noble Elven Bow, Drake Leather Armor, Drake Leather Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="2417" chest="2392" gloves="5723" feet="5739" shots="1465" /> <!-- Dark Elven Long Bow, Doom Helmet, Leather Armor of Doom, Doom Gloves - Light Armor, Doom Boots - Light Armor -->
@@ -2001,7 +2001,7 @@
 	</phantom>
 	<!-- Zanoza: охотник, Human Fighter, Rogue, Hawkeye, Sagittarius -->
 	<phantom name="Zanoza" kind="hunter" role="DAMAGE" female="true" face="1" hairStyle="0" hairColor="0" classes="0,7,9,92" aliases="заноза;занозка" social="1" temper="1.5" risk="1" x="-84558" y="244018" z="-3728">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="394" legs="416" feet="2422" shots="1463" /> <!-- Reinforced Bow, Reinforced Leather Shirt, Reinforced Leather Gaiters, Reinforced Leather Boots -->
 		<gear grade="C" minLevel="40" rhand="282" chest="400" legs="420" feet="2436" shots="1464" /> <!-- Elemental Bow, Theca Leather Armor, Theca Leather Gaiters, Theca Leather Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="2416" chest="2391" gloves="5719" feet="5735" shots="1465" /> <!-- Dark Elven Long Bow, Blue Wolf Helmet, Blue Wolf Leather Armor, Blue Wolf Gloves - Light Armor, Blue Wolf Boots - Light Armor -->
@@ -2010,7 +2010,7 @@
 	</phantom>
 	<!-- Lastochka: охотник, Elven Fighter, Elven Scout, Silver Ranger, Moonlight Sentinel -->
 	<phantom name="Lastochka" kind="hunter" role="DAMAGE" female="true" face="2" hairStyle="1" hairColor="0" classes="18,22,24,102" aliases="ласточка;ласта" social="1.5" temper="1" risk="1" x="47516" y="51342" z="-2992">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="395" legs="417" feet="2424" shots="1463" /> <!-- Reinforced Bow, Manticore Skin Shirt, Manticore Skin Gaiters, Manticore Skin Boots -->
 		<gear grade="C" minLevel="40" rhand="281" chest="398" legs="418" feet="2431" shots="1464" /> <!-- Crystallized Ice Bow, Plated Leather, Plated Leather Gaiters, Plated Leather Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="2415" chest="2390" gloves="5715" feet="5731" shots="1465" /> <!-- Dark Elven Long Bow, Avadon Circlet, Avadon Leather Armor, Avadon Gloves - Light Armor, Avadon Boots - Light Armor -->
@@ -2019,7 +2019,7 @@
 	</phantom>
 	<!-- Yazva: охотник, Dark Fighter, Assassin, Phantom Ranger, Ghost Sentinel -->
 	<phantom name="Yazva" kind="hunter" role="DAMAGE" female="true" face="0" hairStyle="0" hairColor="1" classes="31,35,37,109" aliases="язва;язвочка" social="1" temper="1.5" risk="1.5" x="10381" y="15609" z="-4568">
-		<gear grade="NONE" minLevel="1" rhand="2369" chest="1146" legs="1147" shots="1835" /> <!-- Squire's Sword, Squire's Shirt, Squire's Pants -->
+		<gear grade="NONE" minLevel="1" rhand="13" chest="1146" legs="1147" shots="1835" /> <!-- Short Bow, Squire's Shirt, Squire's Pants -->
 		<gear grade="D" minLevel="20" rhand="274" chest="394" legs="416" feet="2422" shots="1463" /> <!-- Reinforced Bow, Reinforced Leather Shirt, Reinforced Leather Gaiters, Reinforced Leather Boots -->
 		<gear grade="C" minLevel="40" rhand="281" chest="397" legs="2387" feet="62" shots="1464" /> <!-- Crystallized Ice Bow, Mithril Shirt, Reinforced Mithril Gaiters, Reinforced Mithril Boots -->
 		<gear grade="B" minLevel="52" rhand="284" head="503" chest="2384" legs="2388" gloves="5711" feet="5727" shots="1465" /> <!-- Dark Elven Long Bow, Zubei's Helmet, Zubei's Leather Shirt, Zubei's Leather Gaiters, Zubei's Gauntlets - Light Armor, Zubei's Boots - Light Armor -->

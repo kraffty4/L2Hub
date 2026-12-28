@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Наборы населения: другие имена, прозвища и характеры пешек поверх таблицы модуля фантомов (docs/POPULATION.md).
 
 Таблица пешек — data/L2HubPhantoms.xml сервера (пишет tools/fake_players.py), имя в ней — постоянный ключ пешки. Набор — JSON
@@ -207,7 +209,8 @@ def roster(game: Path) -> list[dict]:
         return []
     return [{"name": el.get("name"), "kind": el.get("kind", "companion"), "aliases": el.get("aliases", ""), "profile": el.get("profile", ""),
              "classes": el.get("classes", ""), "role": el.get("role", ""),
-             "gear": {g.get("grade"): g.attrib for g in el.findall("gear")}}
+             # У орк-магов две строки без грейда, вторая — кастет с 15-го. Берём первую, как PhantomPopulation.java.
+             "gear": {g.get("grade"): g.attrib for g in reversed(el.findall("gear"))}}
             for el in ET.parse(data).getroot().iter("phantom")]
 
 

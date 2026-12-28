@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Выкладка конфигов сборки в развёрнутый сервер (builder.deploy_configs, configs.merge_ini): правка пользователя переживает
 пересборку, в том числе когда она вернула значение архива или раннего патча стопки (до 2026-12-22 «PvP-ивенты» после каждой
 пересборки включались обратно). Маленькие конфиги во временной папке, без Ant, базы и портов."""

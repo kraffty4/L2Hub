@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -219,15 +221,13 @@ final class PhantomNear
 	 */
 	boolean isLive(Player player)
 	{
-		if (player == null)
-		{
-			return false;
-		}
-		if (isTestPlayer(player))
-		{
-			return true;
-		}
-		return !PhantomManager.getInstance().isPhantom(player) && (player.getClient() != null) && !player.getClient().isDetached() && !player.isInvisible();
+		return isTestPlayer(player) || isVisibleHuman(player);
+	}
+
+	/** Для постоянного обучения нужен игрок с клиентом. Пешка из самопроверки только изображает его. */
+	static boolean isVisibleHuman(Player player)
+	{
+		return isHuman(player) && !player.isInvisible();
 	}
 
 	/**
@@ -883,7 +883,8 @@ final class PhantomNear
 	 */
 	String shareChoices(Player hunter, HuntSpot spot, List<Player> players, long now)
 	{
-		if (spot == null)
+		// Цель в дороге уже записана как свой спот, но звать «сюда» ещё рано.
+		if ((spot == null) || (spotOf(hunter, spot) != spot))
 		{
 			return null;
 		}
@@ -922,7 +923,8 @@ final class PhantomNear
 		{
 			return "он враг";
 		}
-		if (spot == null)
+		// За время ответа стратега охотник мог уйти.
+		if ((spot == null) || (spotOf(hunter, spot) != spot))
 		{
 			return "ты не на споте";
 		}

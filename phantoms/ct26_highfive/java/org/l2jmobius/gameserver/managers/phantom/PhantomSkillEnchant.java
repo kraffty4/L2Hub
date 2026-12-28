@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -84,7 +86,7 @@ final class PhantomSkillEnchant
 		{
 			return null;
 		}
-		final Set<Integer> used = Set.copyOf(player.getAutoUseSettings().getAutoSkills());
+		final Set<Integer> used = Set.copyOf(PhantomClassCards.full(player));
 		return player.getAllSkills().stream().filter(skill -> used.contains(skill.getId()))
 			.sorted(Comparator.comparing((Skill skill) -> player.getSkillLevel(skill.getId()) <= 100).thenComparing(skill -> !skill.isDamage()).thenComparing(skill -> -skill.getLevel()).thenComparing(Skill::getId))
 			.map(skill -> step(player, skill, temper)).filter(step -> step != null).findFirst().orElse(null);

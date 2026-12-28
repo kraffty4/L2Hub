@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Банк реплик фейков: собирает L2HubChatBank.xml и L2HubChatBankMat.xml из исходных таблиц вклада пользователя.
 
     python -X utf8 -I tools/chat_bank_build.py <папка с LocalReplyBank.xml и LocalCityDialogues.xml> [папка выхода]

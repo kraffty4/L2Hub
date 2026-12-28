@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import org.l2jmobius.gameserver.entity.actor.Player;
@@ -35,7 +37,8 @@ final class PhantomDeathPenalty
 	{
 		final int level = PhantomCompat.deathPenalty(player);
 		// Метка ставится в первый же заход, со штрафом или без: даром снимается только накопленное до этой версии.
-		final boolean forgiven = player.getVariables().getBoolean(FORGIVEN, false);
+		// Герой хозяина платит, как все: прощение было для старых пешек.
+		final boolean forgiven = PhantomGuests.is(player) || player.getVariables().getBoolean(FORGIVEN, false);
 		if (!forgiven)
 		{
 			player.getVariables().set(FORGIVEN, true);
@@ -50,7 +53,7 @@ final class PhantomDeathPenalty
 			return "снят старый штраф смерти: " + level;
 		}
 		final int price = price(PhantomCompat.expertiseLevel(player));
-		final int lifted = affordable(level, price, player.getAdena());
+		final int lifted = affordable(level, price, PhantomGuests.purse(player));
 		if ((lifted <= 0) || !PhantomCompat.reduceAdena(player, ItemProcessType.FEE, (long) price * lifted, player, false))
 		{
 			return null;

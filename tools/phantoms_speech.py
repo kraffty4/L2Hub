@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Что из готовой речи ботов осталось без английского.
 
 Заготовки, которые боты говорят, шепчут и кричат без мозгов, и строки летописи мира в коде модуля (phantoms/core) пишутся по-русски,
@@ -49,6 +51,7 @@ SINKS = (
     ("engage", 6, 4, True),  # PhantomHunterManager → hunterEvent
     ("say", 4, 3, True),  # PhantomClanWars → clanEvent
     ("say", 5, 4, True),  # PhantomSpotDispute → hunterEvent
+    ("aloud", None, 2, True),  # PhantomRealQuests → hunterSay
     ("Answer", 4, 3, True),  # ответ на приглашение и вызов: уходит заготовкой в hunterEvent, clanEvent, hunterSay
     ("hunterAlarm", 2, 1, False),
     ("PhantomNews.post", 4, 1, False),

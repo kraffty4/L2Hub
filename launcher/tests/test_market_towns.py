@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Рынок не только в Гиране (раздел 4.240): где открыть второй, сколько там лавок, куда идти покупать и продавать, что отвечают лавки."""
 import json
 import math

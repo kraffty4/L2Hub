@@ -1,0 +1,991 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- L2Hub: карточки классов только High Five — дополнение к общему L2HubClassCards.xml (docs/PHANTOMS.md, раздел 4.251). Класс, который есть и там и здесь, дерётся по здешней карточке.
+	Номера умений и пороги с 40-го сверены только с этой хроникой. Чего ещё нет в игре, того нет и здесь: каждое слово карточки код понимает, незнакомое снимает всю карточку с предупреждением в логе.
+
+	Сверх слов общего файла.
+	card: last — несколько спасений через запятую: первое на откате — следующее; escape — после этих восемь секунд только отходит: удар и зелье сняли бы неуязвимость;
+		charge — умение, которым заряжается: между мобами до полного, в бою — когда на удар не хватает, а моб ещё здоровый; sneak="1" — мирного моба обойти и открыть бой в спину;
+		fury и furyHp — пока висит этот баф, садится и пьёт только ниже furyHp; convert и convertHp — своё умение, которым меняет HP на ману, пока HP не ниже;
+		pull — до скольких мобов разом: начинает с двух, после двух лёгких пачек берёт больше, едва выжил — меньше; pullWeak — третьего и дальше берёт, только если у всех HP не больше стольких процентов от обычного;
+		stock — расходники «номер:сколько», которые докупает в городе; stockParty="1" — только если ходит в пати; spoil — чем спойлить, лучшее первым; massSpoil — «номер:от скольких незаспойленных»; sweep — «номер:от скольких трупов».
+	self: aimSelf — для направленного лечения взять себя в цель, затем вернуть моба. under — только под этим эффектом, missing — только без него.
+		physical — своя постоянная группа пешек, без игрока. fighters — сколько нужно бойцов с физическим уроном помимо танка, teamHp — минимум HP каждого, оба числа задаются в card.
+	card: songs — предел своих песен или танцев. На боссе или при раненом в бою может добавить ещё одну, если MP не меньше thirdMp. Просьбу лидера не ограничивает.
+	card: swap — замены в списке покупок («меч:дубина» одного грейда), уже купленное не меняется. Без двуручной дубины своего грейда остаётся меч.
+		second — запасное оружие для Vanguard. Для dual="1" нужны парные мечи, иначе двуручный меч или дубина. buySecond — доля свободных денег на покупку в процентах.
+		Даже при buySecond="0" можно взять второе оружие из сумки. Без основного оружия и щита в стойку не войдёт.
+	card: stance — умение входа, form — номер формы, cancel — умение выхода. Войти можно в одиночку, вне драки, при весе спота до formSpot (%).
+		formHp и formMp — ниже этого вернётся в обычный вид. Для входа нужен запас ещё по 15 пунктов. При stance="0" только выходит.
+	attack: form — умение из списка превращения. Жмёт сам такт охотника, автобой этих умений не знает.
+	card: summon — каких слуг призывает, «умение:с какого уровня», лучший первым. Пока не выучил ни одного из списка, обходится без слуги.
+		painHp — с какого здоровья слуги включать Transfer Pain, когда хозяин бьёт вместе с ним. У призывателя по умолчанию равно servitor.
+	attack: selfAbove — пока своего HP больше; tough — только толстому мобу или чемпиону; begun — моб уже дерётся с ним или его пати; calm — ещё не заметил; hitsMe — бьёт его самого; held — держит другой;
+		party, solo, healer — в пати, в одиночку, в пати с лекарем; beyond — моб не ближе; lone — ближе этого к цели никого; position — notFront или back: где стоит относительно моба;
+		charges и chargesBelow — зарядов не меньше или меньше: число, half или full; item — «номер:сколько» в сумке; marked — пока на цели висит это умение.
+	card: weapon — карточка только для этого оружия в руках: вид из датапака или STAFF, любое магическое; spiritshots="1" — к соулшотам держит и спиритшоты.
+	attack few — бьют меньше трёх. self — умение на себя посреди боя (рёв, лечение): жмёт такт, а не очередь ударов, одинаково в одиночку и в пати; условия те же, что у бафа, и заряды.
+	buff: те же пороги и условия. toggle — переключатель: on и off — мана, с которой включать и ниже которой гасить, selfOn и selfOff — то же для HP; fight — только в бою. -->
+<list>
+	<heals ids="262" /> <!-- Divine Blessing перед отдыхом; Elemental Heal (58) уже в общем списке. -->
+	<!-- ===== Destroyer, Titan: чем побитее, тем сильнее ===== -->
+	<card name="Destroyer 40-69" classes="46" minLevel="40" maxLevel="69" restHp="60" potion="50" last="121,139" lastBelow="30" fury="176" furyHp="30">
+		<attack id="260" fresh="true" tries="2" pressed="true" targetAbove="40" alone="true" saves="121,176" /> <!-- Hammer Crush: у кого двуручная дубина -->
+		<attack id="315" few="true" targetAbove="40" selfAbove="45" alone="true" /> <!-- Crush of Doom, с 60-го: маны не стоит, стоит HP -->
+		<attack id="190" targetAbove="30" saves="121,176" /> <!-- Fatal Strike -->
+		<buff id="121" /> <!-- Battle Roar: держать, он же спасает -->
+		<buff id="94" fight="true" /> <!-- Rage -->
+		<buff id="176" fight="true" selfBelow="60" selfAbove="30" targetAbove="40" /> <!-- Frenzy -->
+	</card>
+	<card name="Destroyer, Titan 70+" classes="46,113" minLevel="70" restHp="60" potion="50" last="121,139" lastBelow="25" fury="176" furyHp="25"> <!-- рёв лечит на треть: раньше 25 % он снял бы главную прибавку Frenzy -->
+		<attack id="777" pack="3" selfAbove="30" alone="true" saves="121,176" /> <!-- Demolition Impact, с 83-го -->
+		<attack id="362" fresh="true" tries="2" tough="true" selfAbove="50" targetAbove="60" alone="true" saves="121,176" /> <!-- Armor Crush, с 77-го: тоже за своё HP -->
+		<attack id="260" fresh="true" tries="2" pressed="true" targetAbove="40" alone="true" saves="121,176" />
+		<attack id="315" few="true" targetAbove="40" selfAbove="45" alone="true" />
+		<attack id="190" targetAbove="30" saves="121,176" />
+		<buff id="121" />
+		<buff id="94" fight="true" />
+		<buff id="176" fight="true" selfBelow="60" selfAbove="25" targetAbove="40" />
+		<buff id="536" fight="true" tough="true" /> <!-- Over the Body, с 79-го -->
+	</card>
+
+	<!-- ===== Tyrant, Grand Khavatari: живёт зарядами ===== -->
+	<card name="Tyrant" classes="48" minLevel="40" restHp="60" potion="50" charge="50" stock="5589:60" stockParty="1">
+		<attack id="281" fresh="true" tries="2" pressed="true" targetAbove="40" alone="true" /> <!-- Soul Breaker, стан: прижали -->
+		<attack id="35" pack="3" charges="2" item="5589:2" alone="true" /> <!-- Force Storm, с 49-го -->
+		<attack id="17" pack="3" closer="150" charges="2" item="5589:2" alone="true" /> <!-- Force Burst, с 43-го -->
+		<attack id="81" tough="true" tries="1" targetAbove="60" selfAbove="60" /> <!-- Punch of Doom, с 55-го: полтысячи своего HP, откат пять минут -->
+		<attack id="54" tries="1" beyond="250" targetAbove="80" charges="1" alone="true" /> <!-- Force Blaster на подходе -->
+		<attack id="284" targetAbove="30" charges="half" /> <!-- Hurricane Assault, пока запас большой -->
+		<attack id="54" targetAbove="30" charges="1" /> <!-- дальше запас добивает Force Blaster: на заряд и на ману он выгоднее -->
+		<attack id="280" targetAbove="50" manaAbove="50" chargesBelow="1" filler="true" /> <!-- Burning Fist -->
+		<buff id="109" /> <!-- Ogre Spirit Totem, с 46-го -->
+		<buff id="76" unless="109" /> <!-- Bear Spirit Totem -->
+		<toggle id="222" fight="true" selfOn="60" selfOff="40" /> <!-- Fury Fists, с 43-го: берёт HP каждую секунду -->
+	</card>
+	<card name="Grand Khavatari" classes="114" restHp="60" potion="50" charge="50" last="443" lastBelow="30" escape="443" stock="5589:60" stockParty="1">
+		<attack id="281" fresh="true" tries="2" pressed="true" targetAbove="40" alone="true" saves="443" />
+		<attack id="776" targetAbove="40" charges="2" alone="true" saves="443" /> <!-- Force of Destruction, с 83-го -->
+		<attack id="35" pack="3" charges="2" item="5589:2" alone="true" saves="443" />
+		<attack id="17" pack="3" closer="150" charges="2" item="5589:2" alone="true" saves="443" />
+		<attack id="346" tries="2" beyond="250" targetAbove="80" selfAbove="50" alone="true" /> <!-- Raging Force, с 78-го: удар издалека, который сам даёт заряд -->
+		<self id="918" tough="true" chargesBelow="2" targetAbove="60" /> <!-- Maximum Focus Force, с 83-го -->
+		<attack id="81" tough="true" tries="1" targetAbove="60" selfAbove="60" />
+		<attack id="284" targetAbove="30" charges="half" saves="443" />
+		<attack id="54" targetAbove="30" charges="1" saves="443" />
+		<buff id="109" />
+		<toggle id="222" fight="true" selfOn="60" selfOff="40" />
+	</card>
+
+	<!-- ===== Bounty Hunter, Fortune Seeker: спойлят, пока мана есть; запаса на Spoil (spoilKeep, spoilSit, spoilWait) у них нет: с ним мобов в минуту меньше ===== -->
+	<card name="Bounty Hunter" classes="55" minLevel="40" restHp="60" potion="50" spoil="254" massSpoil="302:3" sweep="444:2,42">
+		<attack id="260" fresh="true" tries="2" pressed="true" targetAbove="40" alone="true" /> <!-- Hammer Crush -->
+		<attack id="997" /> <!-- Crushing Strike -->
+		<attack id="190" /> <!-- Fatal Strike -->
+	</card>
+	<card name="Fortune Seeker" classes="117" restHp="60" potion="50" spoil="947,348,254" massSpoil="537:2,302:3" sweep="444:2,42"> <!-- Lucky Strike спойлит, когда вокруг нет посторонних, иначе Spoil Crush -->
+		<attack id="362" fresh="true" tries="2" tough="true" selfAbove="50" targetAbove="60" alone="true" /> <!-- Armor Crush -->
+		<attack id="260" fresh="true" tries="2" pressed="true" targetAbove="40" alone="true" />
+		<attack id="947" pack="1" targetAbove="25" /> <!-- Lucky Strike, с 83-го: дальше бьёт им же -->
+		<attack id="997" targetAbove="30" />
+		<attack id="190" targetAbove="30" />
+	</card>
+
+	<!-- ===== Warsmith, Maestro: servitor сюда не ставить, иначе хозяин ждал бы голема ===== -->
+	<card name="Warsmith, Maestro" classes="57,118" minLevel="40" restHp="60" potion="50" last="1561" lastBelow="35">
+		<attack id="362" fresh="true" tries="2" tough="true" selfAbove="50" targetAbove="60" alone="true" saves="1561" /> <!-- Armor Crush, с 77-го -->
+		<attack id="260" fresh="true" tries="2" pressed="true" targetAbove="40" alone="true" saves="1561" /> <!-- Hammer Crush -->
+		<attack id="190" targetAbove="40" saves="1561" /> <!-- Fatal Strike -->
+		<buff id="1561" /> <!-- Battle Cry: держать, он же спасает -->
+		<buff id="826" /> <!-- Spike, с 49-го: дубина у всех -->
+	</card>
+
+	<!-- ===== Кинжалы: Backstab в лицо не проходит никогда. Ослабления стоят ниже открывающего удара: они злят моба, и он оборачивается ===== -->
+	<card name="Treasure Hunter, Adventurer" classes="8,93" minLevel="40" restHp="60" potion="50" last="111,768,922" lastBelow="30" escape="922" sneak="1">
+		<attack id="928" position="notFront" targetAbove="25" saves="111,11" alone="true" /> <!-- Dual Blow, с 83-го: парные кинжалы -->
+		<attack id="30" position="notFront" targetAbove="25" saves="111,11" alone="true" /> <!-- Backstab -->
+		<attack id="358" fresh="true" tries="2" begun="true" tough="true" targetAbove="50" manaAbove="40" saves="30" alone="true" /> <!-- Bluff, с 77-го -->
+		<attack id="409" begun="true" tough="true" targetAbove="60" manaAbove="50" saves="30" alone="true" /> <!-- Critical Blow, с 55-го -->
+		<attack id="531" fresh="true" tries="2" begun="true" tough="true" targetAbove="60" manaAbove="50" saves="30" alone="true" /> <!-- Critical Wound, с 79-го -->
+		<attack id="412" fresh="true" tries="2" tough="true" hitsMe="true" closer="150" saves="30" /> <!-- Sand Bomb, с 55-го: моб мажет -->
+		<attack id="344" position="back" targetAbove="50" manaAbove="50" saves="30" /> <!-- Lethal Blow, с 76-го -->
+		<attack id="344" tough="true" targetAbove="50" manaAbove="70" saves="30" />
+		<attack id="263" position="back" targetAbove="25" manaAbove="30" /> <!-- Deadly Blow -->
+		<attack id="263" targetAbove="50" manaAbove="70" saves="30" /> <!-- в лоб — только из излишка маны -->
+		<buff id="357" fight="true" held="true" /> <!-- Focus Power, с 78-го: в лоб он режет обычные криты, поэтому один его не держит -->
+		<toggle id="312" position="back" tough="true" on="60" off="40" /> <!-- Vicious Stance -->
+	</card>
+	<card name="Plains Walker, Wind Rider" classes="23,101" minLevel="40" restHp="60" potion="50" last="111,769,922" lastBelow="30" escape="922" sneak="1"> <!-- ману держит ещё и на лечение себя (58) -->
+		<attack id="928" position="notFront" targetAbove="25" saves="111,58" alone="true" />
+		<attack id="30" position="notFront" targetAbove="25" saves="111,58" alone="true" />
+		<attack id="358" fresh="true" tries="2" begun="true" tough="true" targetAbove="50" manaAbove="40" saves="30,58" alone="true" />
+		<attack id="531" fresh="true" tries="2" begun="true" tough="true" targetAbove="60" manaAbove="50" saves="30,58" alone="true" />
+		<attack id="412" fresh="true" tries="2" tough="true" hitsMe="true" closer="150" saves="30,58" />
+		<attack id="344" position="back" targetAbove="50" manaAbove="60" saves="30,58" />
+		<attack id="263" position="back" targetAbove="25" saves="30,58" />
+		<attack id="263" targetAbove="50" manaAbove="80" saves="30,58" />
+		<buff id="230" /> <!-- Sprint -->
+		<buff id="77" /> <!-- Attack Aura -->
+		<buff id="91" /> <!-- Defense Aura -->
+		<buff id="123" /> <!-- Spirit Barrier -->
+		<buff id="410" manaAbove="50" /> <!-- Mortal Strike, с 58-го -->
+		<buff id="355" fight="true" held="true" /> <!-- Focus Death, с 78-го: только за спиной -->
+		<toggle id="312" position="back" tough="true" on="70" off="50" />
+	</card>
+	<card name="Abyss Walker, Ghost Hunter" classes="36,108" minLevel="40" restHp="60" potion="50" last="111,770,922" lastBelow="35" escape="922" sneak="1">
+		<attack id="928" position="notFront" targetAbove="25" saves="111,11" alone="true" />
+		<attack id="30" position="notFront" targetAbove="25" saves="111,11" alone="true" />
+		<attack id="122" fresh="true" tries="2" begun="true" tough="true" targetAbove="60" saves="30" alone="true" /> <!-- Hex -->
+		<attack id="358" fresh="true" tries="2" begun="true" tough="true" targetAbove="50" manaAbove="40" saves="30" alone="true" />
+		<attack id="531" fresh="true" tries="2" begun="true" tough="true" targetAbove="60" manaAbove="50" saves="30" alone="true" />
+		<attack id="412" fresh="true" tries="2" tough="true" hitsMe="true" closer="150" saves="30" />
+		<attack id="223" fresh="true" begun="true" targetAbove="50" manaAbove="30" saves="30" /> <!-- Sting в лоб, пока крови нет -->
+		<attack id="344" position="back" targetAbove="50" manaAbove="50" saves="30" />
+		<attack id="344" tough="true" targetAbove="50" manaAbove="70" saves="30" />
+		<attack id="263" position="back" targetAbove="25" manaAbove="30" />
+		<buff id="77" />
+		<buff id="91" />
+		<buff id="410" manaAbove="50" />
+		<buff id="355" fight="true" held="true" />
+		<toggle id="312" position="back" tough="true" on="60" off="40" />
+	</card>
+
+	<!-- ===== Gladiator, Duelist: копит заряды и бьёт с полного запаса ===== -->
+	<card name="Gladiator 40-42" classes="2" minLevel="40" maxLevel="42" restHp="60" potion="50">
+		<self id="121" selfBelow="60" /> <!-- Battle Roar лечит, даже когда баф ещё висит -->
+		<attack id="1" targetAbove="50" saves="78" /> <!-- Triple Slash: пока нет звуковых -->
+		<buff id="78" fight="true" /> <!-- War Cry -->
+		<buff id="121" />
+	</card>
+	<card name="Gladiator 43-54" classes="2" minLevel="43" maxLevel="54" restHp="60" potion="50" charge="8" stock="5589:90" stockParty="1">
+		<self id="121" selfBelow="60" />
+		<attack id="9" pack="3" charges="2" item="5589:3" manaAbove="25" saves="78" alone="true" /> <!-- Sonic Buster -->
+		<attack id="7" pack="3" charges="2" item="5589:3" manaAbove="25" saves="78" alone="true" /> <!-- Sonic Storm, с 49-го -->
+		<attack id="5" tough="true" tries="1" charges="3" targetAbove="50" manaAbove="60" saves="78" alone="true" /> <!-- Double Sonic Slash, с 49-го -->
+		<attack id="6" tries="1" charges="2" targetAbove="50" saves="78" alone="true" /> <!-- Sonic Blaster первым, издалека -->
+		<attack id="6" tries="2" charges="2" targetAbove="40" manaAbove="40" saves="78" />
+		<buff id="78" fight="true" />
+		<buff id="121" />
+	</card>
+	<card name="Gladiator, Duelist 55-77" classes="2,88" minLevel="55" maxLevel="77" restHp="60" potion="50" charge="8" stock="5589:90" stockParty="1">
+		<self id="121" selfBelow="60" />
+		<attack id="9" pack="3" charges="2" item="5589:3" manaAbove="25" saves="78" alone="true" />
+		<attack id="7" pack="3" charges="2" item="5589:3" manaAbove="25" saves="78" alone="true" />
+		<attack id="261" tough="true" tries="1" charges="4" targetAbove="50" manaAbove="60" saves="78,297" alone="true" /> <!-- Triple Sonic Slash -->
+		<attack id="5" tough="true" tries="1" charges="3" targetAbove="40" manaAbove="60" saves="78,297" />
+		<attack id="6" tries="1" charges="2" targetAbove="25" manaAbove="20" saves="78,297" alone="true" />
+		<attack id="6" tries="2" charges="2" targetAbove="40" manaAbove="40" saves="78,297" />
+		<buff id="78" fight="true" />
+		<buff id="297" fight="true" /> <!-- Duelist Spirit, с 64-го -->
+		<buff id="121" />
+	</card>
+	<card name="Gladiator, Duelist 78+" classes="2,88" minLevel="78" restHp="60" potion="50" charge="8" last="442" lastBelow="30" escape="442" stock="5589:90" stockParty="1">
+		<self id="121" selfBelow="60" />
+		<attack id="9" pack="3" charges="2" item="5589:3" manaAbove="25" saves="78" alone="true" />
+		<attack id="7" pack="3" charges="2" item="5589:3" manaAbove="25" saves="78" alone="true" />
+		<attack id="261" tough="true" charges="4" targetAbove="50" manaAbove="60" saves="78,297" />
+		<attack id="5" tough="true" charges="3" targetAbove="40" manaAbove="60" saves="78,297" />
+		<attack id="6" tries="1" charges="2" targetAbove="25" manaAbove="20" saves="78,297" />
+		<attack id="345" chargesBelow="full" selfAbove="50" targetAbove="25" /> <!-- Sonic Rage: удар с шестисот, который сам даёт заряд; отката нет -->
+		<buff id="78" fight="true" />
+		<buff id="297" fight="true" />
+		<buff id="121" />
+	</card>
+
+	<!-- ===== Warlord, Dreadnought: живёт кучкой ===== -->
+	<card name="Warlord 40-54" classes="3" minLevel="40" maxLevel="54" restHp="60" potion="50" pull="3" pullWeak="80">
+		<self id="121" selfBelow="60" /> <!-- Battle Roar -->
+		<attack id="116" pack="5" fresh="true" tries="1" manaAbove="50" alone="true" /> <!-- Howl, с 43-го -->
+		<attack id="48" pack="3" fresh="true" tries="2" manaAbove="40" saves="78" alone="true" /> <!-- Thunder Storm -->
+		<attack id="36" pack="2" manaAbove="20" saves="78" alone="true" /> <!-- Whirlwind -->
+		<attack id="920" targetAbove="20" manaAbove="30" saves="78" /> <!-- Power Crush: по одному больше бить нечем -->
+		<buff id="78" fight="true" /> <!-- War Cry -->
+		<buff id="121" />
+	</card>
+	<card name="Warlord, Dreadnought 55-76" classes="3,89" minLevel="55" maxLevel="76" restHp="60" potion="50" pull="3" pullWeak="100" last="181" lastBelow="10"> <!-- Revival: полное HP раз в четверть часа -->
+		<self id="121" selfBelow="60" />
+		<attack id="452" pack="2" fresh="true" tries="2" selfBelow="40" saves="181" alone="true" /> <!-- Shock Stomp: прижали -->
+		<attack id="116" pack="5" fresh="true" tries="1" manaAbove="50" alone="true" />
+		<attack id="286" pack="5" party="true" healer="true" tries="1" manaAbove="50" /> <!-- Provoke: копьё бьёт по собранным сильнее -->
+		<attack id="48" pack="3" fresh="true" tries="2" manaAbove="50" saves="78,452" alone="true" />
+		<attack id="452" pack="3" fresh="true" tries="2" manaAbove="20" saves="78" alone="true" />
+		<attack id="36" pack="2" manaAbove="20" saves="78,452" alone="true" />
+		<attack id="921" tough="true" targetAbove="60" manaAbove="60" saves="78,452" /> <!-- Cursed Pierce, с 76-го -->
+		<attack id="920" targetAbove="20" manaAbove="30" saves="78" />
+		<buff id="78" fight="true" />
+		<buff id="121" />
+	</card>
+	<card name="Warlord, Dreadnought 77+" classes="3,89" minLevel="77" restHp="60" potion="50" pull="3" pullWeak="100" last="181" lastBelow="10"> <!-- Revival: полное HP раз в четверть часа -->
+		<self id="121" selfBelow="60" />
+		<attack id="452" pack="2" fresh="true" tries="2" selfBelow="40" saves="181" alone="true" />
+		<attack id="361" pack="3" fresh="true" tries="1" selfAbove="60" manaAbove="40" saves="78" alone="true" /> <!-- Shock Blast: полтысячи своего HP, по уже собранной куче -->
+		<attack id="347" pack="2" selfAbove="50" manaAbove="40" saves="78,452" alone="true" /> <!-- Earthquake, с 78-го: тоже за своё HP -->
+		<attack id="286" pack="5" party="true" healer="true" tries="1" manaAbove="50" />
+		<attack id="452" pack="3" fresh="true" tries="2" manaAbove="20" saves="78" alone="true" />
+		<attack id="36" pack="2" manaAbove="20" saves="78,452" alone="true" />
+		<attack id="920" targetAbove="20" manaAbove="30" saves="78" /> <!-- Power Crush -->
+		<attack id="921" tough="true" targetAbove="60" manaAbove="60" saves="78,452" />
+		<buff id="78" fight="true" />
+		<buff id="121" />
+	</card>
+
+	<!-- ===== Berserker, Doombringer: влетел плечом, оглушил, добил ===== -->
+	<card name="Berserker, Doombringer" classes="127,131" minLevel="40" restHp="60" potion="50" last="833,483" lastBelow="35" pull="2">
+		<attack id="939" beyond="400" tries="2" targetAbove="90" alone="true" /> <!-- Soul Rage, с 78-го -->
+		<attack id="494" beyond="200" lone="300" fresh="true" tries="1" targetAbove="60" manaAbove="40" saves="833" alone="true" /> <!-- Shoulder Charge -->
+		<attack id="501" tough="true" fresh="true" tries="2" targetAbove="50" saves="833" alone="true" /> <!-- Violent Temper, с 49-го -->
+		<attack id="495" beyond="200" lone="300" tough="true" fresh="true" tries="1" saves="833" /> <!-- Blade Rush, с 55-го -->
+		<attack id="793" pack="3" beyond="200" party="true" fresh="true" tries="1" manaAbove="50" saves="833" alone="true" /> <!-- Rush Impact, с 78-го: отката нет -->
+		<attack id="493" pack="3" beyond="200" party="true" tries="1" manaAbove="50" saves="833" alone="true" /> <!-- Storm Assault: отката нет -->
+		<attack id="526" pack="2" saves="833" alone="true" /> <!-- Enuma Elish, с 78-го -->
+		<attack id="492" pack="3" saves="833" alone="true" /> <!-- Spread Wing, с 52-го -->
+		<attack id="496" pack="2" saves="833" alone="true" /> <!-- Slashing Blade, с 46-го -->
+		<attack id="497" targetAbove="35" saves="833" alone="true" /> <!-- Crush of Pain, с 60-го -->
+		<attack id="477" targetAbove="25" saves="833" /> <!-- Dark Smash -->
+		<buff id="1432" /> <!-- Increase Power -->
+		<buff id="20006" selfBelow="85" /> <!-- Soul Roar, с 62-го: ещё и лечит -->
+		<buff id="482" fight="true" /> <!-- Furious Soul -->
+		<toggle id="481" /> <!-- Dark Armor: маны не ест -->
+		<toggle id="480" /> <!-- Dark Blade -->
+		<toggle id="500" fight="true" tough="true" on="60" off="30" /> <!-- True Berserker -->
+	</card>
+
+	<!-- ===== Soul Breaker, Soulhound: две карточки, по оружию в руках. Shining Edge (505) не назван намеренно ===== -->
+	<card name="Soul Breaker, рапира" classes="128,129,132,133" minLevel="40" weapon="RAPIER" spiritshots="1" restHp="60" potion="50" last="622,837,483" lastBelow="35" escape="837"> <!-- Ultimate Escape, Sword Shield, с 58-го Painkiller -->
+		<attack id="1554" pack="2" manaAbove="30" alone="true" /> <!-- Aura Blast, с 81-го -->
+		<attack id="1438" pack="2" alone="true" saves="837,622" /> <!-- Annihilation Circle, с 58-го -->
+		<attack id="492" pack="3" manaAbove="40" alone="true" /> <!-- Spread Wing, с 52-го -->
+		<attack id="1435" tough="true" fresh="true" tries="2" targetAbove="40" alone="true" saves="837,622" /> <!-- Death Mark -->
+		<attack id="1512" tough="true" fresh="true" tries="1" targetAbove="50" alone="true" saves="837,622" /> <!-- Soul Vortex, с 77-го -->
+		<attack id="1513" marked="1512" saves="837,622" /> <!-- Soul Vortex Extinction, с 79-го -->
+		<attack id="506" marked="1435" targetAbove="20" alone="true" saves="837,622" /> <!-- Checkmate, с 52-го: только по метке -->
+		<attack id="1516" targetAbove="30" manaAbove="20" alone="true" /> <!-- Soul Strike, с 76-го -->
+		<attack id="1555" closer="150" targetAbove="40" manaAbove="30" /> <!-- Aura Cannon, с 82-го -->
+		<attack id="1436" targetAbove="20" manaAbove="20" /> <!-- Soul of Pain -->
+		<attack id="504" closer="150" targetAbove="25" saves="837,622" /> <!-- Triple Thrust: вплотную -->
+		<attack id="939" beyond="300" tries="2" filler="true" /> <!-- Soul Rage, с 78-го: когда маны мало -->
+		<buff id="1441" /> <!-- Soul to Empower, с 43-го -->
+		<buff id="1432" /> <!-- Increase Power: мужчина -->
+		<buff id="469" /> <!-- Rapid Attack: женщина -->
+		<buff id="1515" /> <!-- Lightning Barrier, с 80-го -->
+		<toggle id="481" /> <!-- Dark Armor -->
+		<toggle id="480" /> <!-- Dark Blade -->
+	</card>
+	<card name="Soul Breaker, маг" classes="128,129,132,133" minLevel="40" weapon="STAFF" staff="1" restMp="20" hits="2" potionHit="85" near="250" edge="10" hold="400" last="622,837,483" lastBelow="35" escape="837"> <!-- лишнего связывает Shadow Bind (1446), с 52-го -->
+		<attack id="1469" pack="3" beyond="300" alone="true" /> <!-- Leopold, с 78-го: каст четыре секунды, пока не бьют -->
+		<attack id="1554" pack="2" manaAbove="30" alone="true" />
+		<attack id="1438" pack="2" alone="true" />
+		<attack id="1435" tough="true" fresh="true" tries="2" targetAbove="40" alone="true" />
+		<attack id="1516" targetAbove="30" alone="true" />
+		<attack id="1555" closer="150" targetAbove="40" manaAbove="30" />
+		<attack id="1436" />
+		<attack id="1438" pack="1" manaAbove="50" targetAbove="40" filler="true" /> <!-- пока Soul of Pain на откате, а маны много -->
+		<buff id="1441" />
+		<buff id="1515" />
+	</card>
+
+	<!-- ===== Лучники: моб подошёл — стан, иначе ману на обычные выстрелы. Отходят от оглушённого или когда быстрее моба хотя бы на 25: при меньшей разнице отход стоит двух выстрелов, а выигрывает один шаг. Snipe, Rapid Fire и Sharpshooting не названы: они приковывают к месту, а снять их перед дорогой некому ===== -->
+	<card name="Hawkeye 40-75" classes="9,92" minLevel="40" maxLevel="75" restHp="60" potion="50" hits="4" near="150" edge="25" last="111" lastBelow="35" convert="417" convertHp="85"> <!-- Pain of Sagittarius, с 58-го: HP в ману -->
+		<attack id="24" pack="3" party="true" saves="101" alone="true" /> <!-- Burst Shot, с 46-го -->
+		<attack id="101" closer="200" hitsMe="true" fresh="true" tries="3" targetAbove="25" alone="true" /> <!-- Stun Shot: дошёл до него -->
+		<attack id="19" tries="1" targetAbove="50" manaAbove="50" saves="101" /> <!-- Double Shot: открыть бой -->
+		<attack id="19" targetAbove="25" manaAbove="25" saves="101" />
+		<buff id="99" /> <!-- Rapid Shot -->
+		<buff id="303" selfAbove="90" /> <!-- Soul of Sagittarius: стоит HP -->
+		<buff id="415" /> <!-- Spirit of Sagittarius, с 58-го -->
+		<buff id="416" /> <!-- Blessing of Sagittarius -->
+	</card>
+	<card name="Sagittarius 76+" classes="9,92" minLevel="76" restHp="60" potion="50" hits="4" near="200" edge="25" sprint="4" last="111" lastBelow="35" convert="417" convertHp="85">
+		<attack id="987" pack="3" party="true" saves="101" alone="true" /> <!-- Multiple Shot, с 82-го -->
+		<attack id="771" pack="3" party="true" saves="101" alone="true" /> <!-- Flame Hawk, с 83-го -->
+		<attack id="354" tough="true" solo="true" fresh="true" tries="2" farther="400" targetAbove="50" alone="true" /> <!-- Hamstring Shot, с 77-го -->
+		<attack id="101" closer="200" hitsMe="true" fresh="true" tries="3" targetAbove="25" alone="true" />
+		<attack id="990" targetAbove="20" saves="101,354" alone="true" /> <!-- Death Shot, с 83-го -->
+		<attack id="924" tough="true" targetAbove="50" saves="101,354" alone="true" /> <!-- Seven Arrow, с 81-го -->
+		<attack id="343" targetAbove="50" manaAbove="25" saves="101" /> <!-- Lethal Shot -->
+		<attack id="19" targetAbove="50" manaAbove="60" saves="101" />
+		<buff id="99" />
+		<buff id="303" selfAbove="90" />
+		<buff id="415" />
+		<buff id="416" />
+	</card>
+	<card name="Silver Ranger 40-75" classes="24,102" minLevel="40" maxLevel="75" restHp="60" potion="50" hits="4" near="250" edge="25" last="111" lastBelow="35">
+		<attack id="24" pack="3" party="true" saves="101" alone="true" />
+		<attack id="102" tough="true" calm="true" solo="true" fresh="true" tries="2" saves="101" alone="true" /> <!-- Entangle: пока не заметил -->
+		<attack id="101" closer="200" hitsMe="true" fresh="true" tries="3" targetAbove="25" alone="true" />
+		<attack id="19" tries="1" targetAbove="50" manaAbove="50" saves="101" />
+		<attack id="19" targetAbove="25" manaAbove="25" saves="101" />
+		<buff id="230" /> <!-- Sprint: первым -->
+		<buff id="99" />
+		<buff id="77" />
+		<buff id="91" />
+		<buff id="123" />
+		<buff id="303" selfAbove="90" />
+		<buff id="415" />
+		<buff id="416" />
+	</card>
+	<card name="Moonlight Sentinel 76+" classes="24,102" minLevel="76" restHp="60" potion="50" hits="4" near="300" edge="25" last="111" lastBelow="35">
+		<attack id="987" pack="3" party="true" saves="101" alone="true" />
+		<attack id="772" pack="3" party="true" saves="101" alone="true" /> <!-- Arrow Rain, с 83-го -->
+		<attack id="354" tough="true" solo="true" fresh="true" tries="2" farther="400" targetAbove="40" alone="true" />
+		<attack id="101" closer="200" hitsMe="true" fresh="true" tries="3" targetAbove="25" alone="true" />
+		<attack id="990" targetAbove="20" saves="101,354" alone="true" />
+		<attack id="924" tough="true" targetAbove="50" saves="101,354" alone="true" />
+		<attack id="343" targetAbove="50" manaAbove="25" saves="101" />
+		<attack id="19" targetAbove="50" manaAbove="60" saves="101" />
+		<buff id="230" />
+		<buff id="99" />
+		<buff id="77" />
+		<buff id="91" />
+		<buff id="123" />
+		<buff id="303" selfAbove="90" />
+		<buff id="415" />
+		<buff id="416" />
+	</card>
+	<card name="Phantom Ranger 40-75" classes="37,109" minLevel="40" maxLevel="75" restHp="60" potion="50" hits="4" near="150" edge="25" last="111" lastBelow="35" convert="417" convertHp="85">
+		<attack id="101" closer="200" hitsMe="true" fresh="true" tries="3" targetAbove="25" alone="true" />
+		<attack id="122" tough="true" fresh="true" tries="2" targetAbove="60" saves="101" alone="true" /> <!-- Hex -->
+		<attack id="19" tries="1" targetAbove="50" manaAbove="50" saves="101" />
+		<attack id="19" targetAbove="25" manaAbove="25" saves="101" />
+		<buff id="77" />
+		<buff id="91" />
+		<buff id="99" />
+		<buff id="303" selfAbove="90" />
+		<buff id="415" />
+		<buff id="414" fight="true" party="true" /> <!-- Dead Eye, с 60-го -->
+	</card>
+	<card name="Ghost Sentinel 76+" classes="37,109" minLevel="76" restHp="60" potion="50" hits="4" near="200" edge="25" last="111" lastBelow="35" convert="417" convertHp="85">
+		<attack id="987" pack="3" party="true" saves="101" alone="true" />
+		<attack id="773" pack="3" party="true" saves="101" alone="true" /> <!-- Ghost Piercing, с 83-го -->
+		<attack id="354" tough="true" solo="true" fresh="true" tries="2" farther="400" targetAbove="50" alone="true" />
+		<attack id="101" closer="200" hitsMe="true" fresh="true" tries="3" targetAbove="25" alone="true" />
+		<attack id="122" tough="true" fresh="true" tries="2" targetAbove="40" saves="101" alone="true" />
+		<attack id="990" targetAbove="20" saves="101,354" alone="true" />
+		<attack id="924" tough="true" targetAbove="50" saves="101,354" alone="true" />
+		<attack id="343" targetAbove="50" manaAbove="25" saves="101" />
+		<attack id="19" targetAbove="50" manaAbove="60" saves="101" />
+		<buff id="77" />
+		<buff id="91" />
+		<buff id="99" />
+		<buff id="303" selfAbove="90" />
+		<buff id="415" />
+		<buff id="414" fight="true" party="true" />
+	</card>
+
+	<!-- ===== Arbalester, Trickster: выстрел маны не тратит ===== -->
+	<card name="Arbalester 40-55" classes="130,134" minLevel="40" maxLevel="55" restHp="60" potion="50" near="150" edge="25" trap="518" last="622" lastBelow="35"> <!-- Binding Trap, Ultimate Escape -->
+		<attack id="508" pack="3" party="true" saves="518,627,622" alone="true" /> <!-- Rising Shot, с 46-го -->
+		<attack id="627" closer="200" hitsMe="true" fresh="true" mark="5271" targetAbove="25" saves="622" alone="true" /> <!-- Soul Shock: пойманного капканом не пугать -->
+		<attack id="522" tough="true" fresh="true" targetAbove="50" saves="518,627,622" alone="true" /> <!-- Real Target -->
+		<attack id="507" tries="1" targetAbove="50" manaAbove="50" saves="518,627,622" /> <!-- Twin Shot: открыть бой -->
+		<attack id="507" pressed="true" targetAbove="25" saves="518,622" />
+		<buff id="490" /> <!-- Fast Shot -->
+		<buff id="469" /> <!-- Rapid Attack -->
+		<buff id="482" fight="true" /> <!-- Furious Soul -->
+	</card>
+	<card name="Arbalester 56-75" classes="130,134" minLevel="56" maxLevel="75" restHp="60" potion="50" near="150" edge="25" trap="518" last="622" lastBelow="35">
+		<attack id="508" pack="3" party="true" saves="518,627,622" alone="true" />
+		<attack id="627" closer="200" hitsMe="true" fresh="true" mark="5271" targetAbove="25" saves="622" alone="true" />
+		<attack id="522" fresh="true" targetAbove="50" saves="518,627,622" alone="true" /> <!-- с 56-го окупается на каждом -->
+		<attack id="507" targetAbove="40" manaAbove="40" saves="518,627,622,522" />
+		<buff id="490" />
+		<buff id="469" />
+		<buff id="482" fight="true" />
+	</card>
+	<card name="Arbalester, Trickster 76+" classes="130,134" minLevel="76" restHp="60" potion="50" near="150" edge="25" trap="518" last="622" lastBelow="35">
+		<attack id="987" pack="3" party="true" saves="518,627,622" alone="true" /> <!-- Multiple Shot, с 82-го -->
+		<attack id="790" pack="3" party="true" saves="518,627,622" alone="true" /> <!-- Wild Shot, с 83-го -->
+		<attack id="627" closer="200" hitsMe="true" fresh="true" mark="5271" targetAbove="20" saves="622" alone="true" />
+		<attack id="522" fresh="true" targetAbove="15" saves="518,627,622" alone="true" />
+		<attack id="990" targetAbove="20" saves="518,627,622" alone="true" /> <!-- Death Shot, с 83-го -->
+		<attack id="507" targetAbove="30" manaAbove="40" saves="518,627,622,522" />
+		<buff id="490" />
+		<buff id="469" />
+		<buff id="482" fight="true" />
+	</card>
+
+	<!-- ===== Sorcerer / Archmage ===== -->
+	<card name="Сорцерер 40–55" classes="12" minLevel="40" maxLevel="55" staff="1" restMp="20" hits="2" potionHit="85" near="250" edge="10" hold="700">
+		<attack id="1171" pack="3" closer="200" manaAbove="40" saves="1230" alone="true" /> <!-- Blazing Circle -->
+		<attack id="1083" tough="true" fresh="true" tries="1" targetAbove="78" manaAbove="40" saves="1230" alone="true" /> <!-- Surrender To Fire -->
+		<attack id="1230" /> <!-- Prominence -->
+		<attack id="1231" closer="150" engaged="true" filler="true" /> <!-- Aura Flare -->
+		<buff id="1078" /> <!-- Concentration -->
+		<buff id="1232" /> <!-- Blazing Skin -->
+	</card>
+	<card name="Сорцерер 56–75" classes="12" minLevel="56" maxLevel="75" staff="1" restMp="20" hits="2" potionHit="85" near="250" edge="10" hold="700">
+		<attack id="1296" pack="3" closer="500" manaAbove="40" saves="1230" alone="true" /> <!-- Rain of Fire -->
+		<attack id="1171" pack="3" closer="200" manaAbove="40" saves="1230" alone="true" /> <!-- Blazing Circle -->
+		<attack id="1083" tough="true" fresh="true" tries="1" targetAbove="78" manaAbove="40" saves="1230" alone="true" /> <!-- Surrender To Fire -->
+		<attack id="1230" /> <!-- Prominence -->
+		<attack id="1231" closer="150" engaged="true" filler="true" /> <!-- Aura Flare -->
+		<buff id="1078" /> <!-- Concentration -->
+		<buff id="1232" /> <!-- Blazing Skin -->
+	</card>
+	<card name="Сорцерер 76–85" classes="12,94" minLevel="76" maxLevel="85" staff="1" restMp="20" hits="2" potionHit="85" near="250" edge="10" hold="700">
+		<attack id="1296" pack="3" closer="500" manaAbove="40" saves="1230" alone="true" /> <!-- Rain of Fire -->
+		<attack id="1171" pack="3" closer="200" manaAbove="40" saves="1230" alone="true" /> <!-- Blazing Circle -->
+		<attack id="1451" marked="1339" targetAbove="20" manaAbove="30" saves="1230" alone="true" /> <!-- Fire Vortex Buster -->
+		<attack id="1339" tough="true" fresh="true" tries="1" targetAbove="55" manaAbove="40" saves="1230" alone="true" /> <!-- Fire Vortex -->
+		<attack id="1083" tough="true" fresh="true" tries="1" targetAbove="78" manaAbove="40" saves="1230" alone="true" /> <!-- Surrender To Fire -->
+		<attack id="1230" /> <!-- Prominence -->
+		<attack id="1231" closer="150" engaged="true" filler="true" /> <!-- Aura Flare -->
+		<buff id="1078" /> <!-- Concentration -->
+		<buff id="1232" /> <!-- Blazing Skin -->
+		<buff id="1492" /> <!-- Flame Armor -->
+	</card>
+
+	<!-- ===== Necromancer / Soultaker ===== -->
+	<card name="Некромант 40–55" classes="13" minLevel="40" maxLevel="55" staff="1" restMp="20" hits="2" potionHit="85" near="250" edge="10" hold="700" pain="1262" painHp="60" summon="1129:44">
+		<attack id="1234" selfBelow="65" alone="true" /> <!-- Vampiric Claw -->
+		<attack id="1263" tough="true" party="true" fresh="true" tries="1" targetAbove="60" manaAbove="35" saves="1148" alone="true" /> <!-- Curse Gloom -->
+		<attack id="1148" alone="true" /> <!-- Death Spike -->
+		<attack id="1234" /> <!-- Vampiric Claw -->
+	</card>
+	<card name="Некромант 56–75" classes="13" minLevel="56" maxLevel="75" staff="1" restMp="20" hits="2" potionHit="85" near="250" edge="10" hold="700" pain="1262" painHp="60" summon="1334:56,1129:44">
+		<attack id="1382" pack="3" closer="900" manaAbove="55" fresh="true" tries="1" saves="1148" alone="true" /> <!-- Mass Gloom -->
+		<attack id="1234" selfBelow="65" alone="true" /> <!-- Vampiric Claw -->
+		<attack id="1263" tough="true" party="true" fresh="true" tries="1" targetAbove="60" manaAbove="35" saves="1148" alone="true" /> <!-- Curse Gloom -->
+		<attack id="1148" /> <!-- Death Spike -->
+	</card>
+	<card name="Некромант 76–85" classes="13,95" minLevel="76" maxLevel="85" staff="1" restMp="20" hits="2" potionHit="85" near="250" edge="10" hold="700" pain="1262" painHp="60" summon="1334:56,1129:44">
+		<attack id="1382" pack="3" closer="900" manaAbove="55" fresh="true" tries="1" saves="1148" alone="true" /> <!-- Mass Gloom -->
+		<attack id="1234" selfBelow="65" alone="true" /> <!-- Vampiric Claw -->
+		<attack id="1263" tough="true" party="true" fresh="true" tries="1" targetAbove="60" manaAbove="35" saves="1148" alone="true" /> <!-- Curse Gloom -->
+		<attack id="1343" tough="true" fresh="true" tries="1" targetAbove="40" manaAbove="40" saves="1148" alone="true" /> <!-- Dark Vortex -->
+		<attack id="1148" /> <!-- Death Spike -->
+		<buff id="1557" servitor="true" /> <!-- Servitor Share -->
+	</card>
+
+	<!-- ===== Spellsinger / Mystic Muse ===== -->
+	<card name="Певец заклинаний 40–55" classes="27" minLevel="40" maxLevel="55" stock="3031:60" staff="1" restMp="20" hits="2" potionHit="85" near="250" edge="10" hold="700">
+		<attack id="1071" tough="true" fresh="true" tries="1" targetAbove="78" manaAbove="40" saves="1235" alone="true" /> <!-- Surrender To Water -->
+		<attack id="1265" undead="true" alone="true" /> <!-- Solar Flare -->
+		<attack id="1265" targetAbove="35" alone="true" /> <!-- Solar Flare -->
+		<attack id="1235" /> <!-- Hydro Blast -->
+		<attack id="1231" engaged="true" closer="150" filler="true" /> <!-- Aura Flare -->
+		<buff id="1047" /> <!-- Mana Regeneration -->
+		<buff id="1238" /> <!-- Freezing Skin -->
+	</card>
+	<card name="Певец заклинаний 56–75" classes="27" minLevel="56" maxLevel="75" stock="3031:60" staff="1" restMp="20" hits="2" potionHit="85" near="250" edge="10" hold="700">
+		<attack id="1295" closer="500" pack="3" manaAbove="40" saves="1235" alone="true" /> <!-- Aqua Splash -->
+		<attack id="1071" tough="true" fresh="true" tries="1" targetAbove="78" manaAbove="40" saves="1235" alone="true" /> <!-- Surrender To Water -->
+		<attack id="1231" engaged="true" closer="150" solo="true" alone="true" /> <!-- Aura Flare -->
+		<attack id="1265" undead="true" alone="true" /> <!-- Solar Flare -->
+		<attack id="1265" targetAbove="35" alone="true" /> <!-- Solar Flare -->
+		<attack id="1235" /> <!-- Hydro Blast -->
+		<attack id="1231" engaged="true" closer="150" filler="true" /> <!-- Aura Flare -->
+		<buff id="1047" /> <!-- Mana Regeneration -->
+		<buff id="1238" /> <!-- Freezing Skin -->
+	</card>
+	<card name="Певец заклинаний 76–85" classes="27,103" minLevel="76" maxLevel="85" stock="3031:60" staff="1" restMp="20" hits="2" potionHit="85" near="250" edge="10" hold="700">
+		<attack id="1295" closer="500" pack="3" manaAbove="40" saves="1235" alone="true" /> <!-- Aqua Splash -->
+		<attack id="1453" marked="1340" targetAbove="20" manaAbove="30" saves="1235" alone="true" /> <!-- Ice Vortex Crusher -->
+		<attack id="1340" tough="true" fresh="true" tries="1" targetAbove="55" manaAbove="40" saves="1235" alone="true" /> <!-- Ice Vortex -->
+		<attack id="1071" tough="true" fresh="true" tries="1" targetAbove="78" manaAbove="40" saves="1235" alone="true" /> <!-- Surrender To Water -->
+		<attack id="1265" undead="true" alone="true" /> <!-- Solar Flare -->
+		<attack id="1265" targetAbove="35" alone="true" /> <!-- Solar Flare -->
+		<attack id="1235" /> <!-- Hydro Blast -->
+		<attack id="1231" engaged="true" closer="150" filler="true" /> <!-- Aura Flare -->
+		<buff id="1047" /> <!-- Mana Regeneration -->
+		<buff id="1238" /> <!-- Freezing Skin -->
+		<buff id="1493" /> <!-- Frost Armor -->
+	</card>
+
+	<!-- ===== Spellhowler / Storm Screamer ===== -->
+	<card name="Заклинатель ветра 40–43" classes="40" minLevel="40" maxLevel="43" staff="1" restMp="20" hits="2" potionHit="85" near="250" edge="10" hold="700">
+		<attack id="1234" selfBelow="65" alone="true" /> <!-- Vampiric Claw -->
+		<attack id="1074" tough="true" fresh="true" tries="1" targetAbove="78" manaAbove="40" saves="1239" alone="true" /> <!-- Surrender To Wind -->
+		<attack id="1239" undead="true" alone="true" /> <!-- Hurricane -->
+		<attack id="1267" targetAbove="45" alone="true" /> <!-- Shadow Flare -->
+		<attack id="1239" /> <!-- Hurricane -->
+	</card>
+	<card name="Заклинатель ветра 44–55" classes="40" minLevel="44" maxLevel="55" staff="1" restMp="20" hits="2" potionHit="85" near="250" edge="10" hold="700">
+		<attack id="1176" pack="3" closer="500" manaAbove="40" saves="1239" alone="true" /> <!-- Tempest -->
+		<attack id="1234" selfBelow="65" alone="true" /> <!-- Vampiric Claw -->
+		<attack id="1074" undead="true" tough="true" fresh="true" tries="1" targetAbove="78" manaAbove="40" saves="1239" alone="true" /> <!-- Surrender To Wind -->
+		<attack id="1239" undead="true" alone="true" /> <!-- Hurricane -->
+		<attack id="1267" targetAbove="45" alone="true" /> <!-- Shadow Flare -->
+		<attack id="1148" alone="true" /> <!-- Death Spike -->
+		<attack id="1239" /> <!-- Hurricane -->
+	</card>
+	<card name="Заклинатель ветра 56–75" classes="40" minLevel="56" maxLevel="75" staff="1" restMp="20" hits="2" potionHit="85" near="250" edge="10" hold="700">
+		<attack id="1176" pack="3" closer="500" manaAbove="40" saves="1239" alone="true" /> <!-- Tempest -->
+		<attack id="1234" selfBelow="65" alone="true" /> <!-- Vampiric Claw -->
+		<attack id="1074" undead="true" tough="true" fresh="true" tries="1" targetAbove="78" manaAbove="40" saves="1239" alone="true" /> <!-- Surrender To Wind -->
+		<attack id="1239" undead="true" alone="true" /> <!-- Hurricane -->
+		<attack id="1267" targetAbove="45" alone="true" /> <!-- Shadow Flare -->
+		<attack id="1148" alone="true" /> <!-- Death Spike -->
+		<attack id="1239" /> <!-- Hurricane -->
+	</card>
+	<card name="Заклинатель ветра 76–85" classes="40,110" minLevel="76" maxLevel="85" staff="1" restMp="20" hits="2" potionHit="85" near="250" edge="10" hold="700">
+		<attack id="1176" pack="3" closer="500" manaAbove="40" saves="1239" alone="true" /> <!-- Tempest -->
+		<attack id="1234" selfBelow="65" alone="true" /> <!-- Vampiric Claw -->
+		<attack id="1456" marked="1341" targetAbove="20" manaAbove="30" saves="1239" alone="true" /> <!-- Wind Vortex Slug -->
+		<attack id="1341" tough="true" fresh="true" tries="1" targetAbove="55" manaAbove="40" saves="1239" alone="true" /> <!-- Wind Vortex -->
+		<attack id="1074" undead="true" tough="true" fresh="true" tries="1" targetAbove="78" manaAbove="40" saves="1239" alone="true" /> <!-- Surrender To Wind -->
+		<attack id="1239" undead="true" alone="true" /> <!-- Hurricane -->
+		<attack id="1267" targetAbove="45" alone="true" /> <!-- Shadow Flare -->
+		<attack id="1148" alone="true" /> <!-- Death Spike -->
+		<attack id="1239" /> <!-- Hurricane -->
+		<buff id="1494" /> <!-- Hurricane Armor -->
+	</card>
+
+	<!-- ===== Bishop / Cardinal ===== -->
+	<card name="Бишоп 40–55" classes="16" minLevel="40" maxLevel="55" staff="1" restHp="80" restMp="30" hits="2" potionHit="85" near="250" edge="10" hold="700" undead="50" stance="1520" form="316" cancel="838" formHp="65" formMp="24" formSpot="125">
+		<attack id="1528" form="true" pack="3" closer="500" manaAbove="45" saves="1523" alone="true" /> <!-- Divine Flash -->
+		<attack id="1524" form="true" tough="true" targetAbove="70" manaAbove="40" fresh="true" tries="1" saves="1523" alone="true" /> <!-- Surrender to the Divine -->
+		<attack id="1523" form="true" /> <!-- Divine Punishment -->
+		<attack id="1028" undead="true" alone="true" /> <!-- Might of Heaven -->
+		<attack id="1031" undead="true" alone="true" /> <!-- Disrupt Undead -->
+		<attack id="1147" selfBelow="70" alone="true" /> <!-- Vampiric Touch -->
+		<attack id="1177" /> <!-- Wind Strike -->
+		<buff id="1085" /> <!-- Acumen -->
+		<buff id="1078" /> <!-- Concentration -->
+		<buff id="1040" /> <!-- Shield -->
+	</card>
+	<card name="Бишоп 56–75" classes="16" minLevel="56" maxLevel="75" staff="1" restHp="80" restMp="30" hits="2" potionHit="85" near="250" edge="10" hold="700" undead="50" stance="1520" form="316" cancel="838" formHp="65" formMp="24" formSpot="125">
+		<attack id="1528" form="true" pack="3" closer="500" manaAbove="45" saves="1523" alone="true" /> <!-- Divine Flash -->
+		<attack id="1524" form="true" tough="true" targetAbove="70" manaAbove="40" fresh="true" tries="1" saves="1523" alone="true" /> <!-- Surrender to the Divine -->
+		<attack id="1523" form="true" /> <!-- Divine Punishment -->
+		<attack id="1028" undead="true" alone="true" /> <!-- Might of Heaven -->
+		<attack id="1031" undead="true" alone="true" /> <!-- Disrupt Undead -->
+		<attack id="1147" selfBelow="70" alone="true" /> <!-- Vampiric Touch -->
+		<attack id="1177" /> <!-- Wind Strike -->
+		<buff id="1085" /> <!-- Acumen -->
+		<buff id="1078" /> <!-- Concentration -->
+		<buff id="1040" /> <!-- Shield -->
+	</card>
+	<card name="Бишоп 76–85" classes="16,97" minLevel="76" maxLevel="85" staff="1" restHp="80" restMp="30" hits="2" potionHit="85" near="250" edge="10" hold="700" undead="50" stance="1520" form="316" cancel="838" formHp="65" formMp="24" formSpot="125">
+		<attack id="1528" form="true" pack="3" closer="500" manaAbove="45" saves="1523" alone="true" /> <!-- Divine Flash -->
+		<attack id="1524" form="true" tough="true" targetAbove="70" manaAbove="40" fresh="true" tries="1" saves="1523" alone="true" /> <!-- Surrender to the Divine -->
+		<attack id="1523" form="true" /> <!-- Divine Punishment -->
+		<attack id="1028" undead="true" alone="true" /> <!-- Might of Heaven -->
+		<attack id="1031" undead="true" alone="true" /> <!-- Disrupt Undead -->
+		<attack id="1147" selfBelow="70" alone="true" /> <!-- Vampiric Touch -->
+		<attack id="1177" /> <!-- Wind Strike -->
+		<buff id="1085" /> <!-- Acumen -->
+		<buff id="1078" /> <!-- Concentration -->
+		<buff id="1040" /> <!-- Shield -->
+	</card>
+
+	<!-- ===== Elven Elder / Eva’s Saint ===== -->
+	<card name="Светлый старейшина 40–55" classes="30" minLevel="40" maxLevel="55" staff="1" restHp="80" restMp="30" hits="2" potionHit="85" near="250" edge="10" hold="700" undead="50" stance="1521" form="317" cancel="838" formHp="65" formMp="24" formSpot="125">
+		<attack id="1528" form="true" pack="3" closer="500" manaAbove="45" saves="1523" alone="true" /> <!-- Divine Flash -->
+		<attack id="1524" form="true" tough="true" targetAbove="70" manaAbove="40" fresh="true" tries="1" saves="1523" alone="true" /> <!-- Surrender to the Divine -->
+		<attack id="1523" form="true" /> <!-- Divine Punishment -->
+		<attack id="1028" undead="true" alone="true" /> <!-- Might of Heaven -->
+		<attack id="1031" undead="true" alone="true" /> <!-- Disrupt Undead -->
+		<attack id="1177" /> <!-- Wind Strike -->
+		<buff id="1078" /> <!-- Concentration -->
+		<buff id="1040" /> <!-- Shield -->
+		<buff id="1035" /> <!-- Mental Shield -->
+		<buff id="1259" /> <!-- Resist Shock -->
+	</card>
+	<card name="Светлый старейшина 56–75" classes="30" minLevel="56" maxLevel="75" staff="1" restHp="80" restMp="30" hits="2" potionHit="85" near="250" edge="10" hold="700" undead="50" stance="1521" form="317" cancel="838" formHp="65" formMp="24" formSpot="125">
+		<attack id="1528" form="true" pack="3" closer="500" manaAbove="45" saves="1523" alone="true" /> <!-- Divine Flash -->
+		<attack id="1524" form="true" tough="true" targetAbove="70" manaAbove="40" fresh="true" tries="1" saves="1523" alone="true" /> <!-- Surrender to the Divine -->
+		<attack id="1523" form="true" /> <!-- Divine Punishment -->
+		<attack id="1028" undead="true" alone="true" /> <!-- Might of Heaven -->
+		<attack id="1031" undead="true" alone="true" /> <!-- Disrupt Undead -->
+		<attack id="1177" /> <!-- Wind Strike -->
+		<buff id="1078" /> <!-- Concentration -->
+		<buff id="1040" /> <!-- Shield -->
+		<buff id="1035" /> <!-- Mental Shield -->
+		<buff id="1259" /> <!-- Resist Shock -->
+	</card>
+	<card name="Светлый старейшина 76–85" classes="30,105" minLevel="76" maxLevel="85" staff="1" restHp="80" restMp="30" hits="2" potionHit="85" near="250" edge="10" hold="700" undead="50" stance="1521" form="317" cancel="838" formHp="65" formMp="24" formSpot="125">
+		<attack id="1528" form="true" pack="3" closer="500" manaAbove="45" saves="1523" alone="true" /> <!-- Divine Flash -->
+		<attack id="1524" form="true" tough="true" targetAbove="70" manaAbove="40" fresh="true" tries="1" saves="1523" alone="true" /> <!-- Surrender to the Divine -->
+		<attack id="1523" form="true" /> <!-- Divine Punishment -->
+		<attack id="1028" undead="true" alone="true" /> <!-- Might of Heaven -->
+		<attack id="1031" undead="true" alone="true" /> <!-- Disrupt Undead -->
+		<attack id="1177" /> <!-- Wind Strike -->
+		<buff id="1078" /> <!-- Concentration -->
+		<buff id="1040" /> <!-- Shield -->
+		<buff id="1035" /> <!-- Mental Shield -->
+		<buff id="1259" /> <!-- Resist Shock -->
+	</card>
+
+	<!-- ===== Shillien Elder / Shillien Saint ===== -->
+	<card name="Тёмный старейшина 40–55" classes="43" minLevel="40" maxLevel="55" staff="1" restHp="80" restMp="30" hits="2" potionHit="85" near="250" edge="10" hold="700" stance="1522" form="318" cancel="838" formHp="65" formMp="24" formSpot="125">
+		<attack id="1528" form="true" pack="3" closer="500" manaAbove="45" saves="1523" alone="true" /> <!-- Divine Flash -->
+		<attack id="1524" form="true" tough="true" targetAbove="70" manaAbove="40" fresh="true" tries="1" saves="1523" alone="true" /> <!-- Surrender to the Divine -->
+		<attack id="1523" form="true" /> <!-- Divine Punishment -->
+		<attack id="1031" undead="true" alone="true" /> <!-- Disrupt Undead -->
+		<attack id="1147" selfBelow="70" alone="true" /> <!-- Vampiric Touch -->
+		<attack id="1177" /> <!-- Wind Strike -->
+		<buff id="1078" /> <!-- Concentration -->
+		<buff id="1059" /> <!-- Empower -->
+		<buff id="1040" /> <!-- Shield -->
+		<buff id="1035" /> <!-- Mental Shield -->
+	</card>
+	<card name="Тёмный старейшина 56–75" classes="43" minLevel="56" maxLevel="75" staff="1" restHp="80" restMp="30" hits="2" potionHit="85" near="250" edge="10" hold="700" stance="1522" form="318" cancel="838" formHp="65" formMp="24" formSpot="125">
+		<attack id="1528" form="true" pack="3" closer="500" manaAbove="45" saves="1523" alone="true" /> <!-- Divine Flash -->
+		<attack id="1524" form="true" tough="true" targetAbove="70" manaAbove="40" fresh="true" tries="1" saves="1523" alone="true" /> <!-- Surrender to the Divine -->
+		<attack id="1523" form="true" /> <!-- Divine Punishment -->
+		<attack id="1031" undead="true" alone="true" /> <!-- Disrupt Undead -->
+		<attack id="1147" selfBelow="70" alone="true" /> <!-- Vampiric Touch -->
+		<attack id="1177" /> <!-- Wind Strike -->
+		<buff id="1078" /> <!-- Concentration -->
+		<buff id="1500" /> <!-- Improved Magic -->
+		<buff id="1059" unless="1500" /> <!-- Empower -->
+		<buff id="1040" /> <!-- Shield -->
+		<buff id="1035" /> <!-- Mental Shield -->
+	</card>
+	<card name="Тёмный старейшина 76–85" classes="43,112" minLevel="76" maxLevel="85" staff="1" restHp="80" restMp="30" hits="2" potionHit="85" near="250" edge="10" hold="700" stance="1522" form="318" cancel="838" formHp="65" formMp="24" formSpot="125">
+		<attack id="1528" form="true" pack="3" closer="500" manaAbove="45" saves="1523" alone="true" /> <!-- Divine Flash -->
+		<attack id="1524" form="true" tough="true" targetAbove="70" manaAbove="40" fresh="true" tries="1" saves="1523" alone="true" /> <!-- Surrender to the Divine -->
+		<attack id="1523" form="true" /> <!-- Divine Punishment -->
+		<attack id="1031" undead="true" alone="true" /> <!-- Disrupt Undead -->
+		<attack id="1147" selfBelow="70" alone="true" /> <!-- Vampiric Touch -->
+		<attack id="1177" /> <!-- Wind Strike -->
+		<buff id="1078" /> <!-- Concentration -->
+		<buff id="1500" /> <!-- Improved Magic -->
+		<buff id="1059" unless="1500" /> <!-- Empower -->
+		<buff id="1040" /> <!-- Shield -->
+		<buff id="1035" /> <!-- Mental Shield -->
+	</card>
+
+	<!-- ===== Prophet / Hierophant ===== -->
+	<card name="Проповедник 40–55" classes="17" minLevel="40" maxLevel="55" restHp="60" potion="48">
+		<buff id="1086" /> <!-- Haste -->
+		<buff id="1068" /> <!-- Might -->
+		<buff id="1040" /> <!-- Shield -->
+		<buff id="1077" /> <!-- Focus -->
+		<buff id="1242" /> <!-- Death Whisper -->
+		<buff id="1045" /> <!-- Bless the Body -->
+		<buff id="1048" /> <!-- Bless the Soul -->
+	</card>
+	<card name="Проповедник 56–75" classes="17" minLevel="56" maxLevel="75" restHp="60" potion="48">
+		<buff id="1086" /> <!-- Haste -->
+		<buff id="1499" /> <!-- Improved Combat -->
+		<buff id="1068" unless="1499" /> <!-- Might -->
+		<buff id="1040" unless="1499" /> <!-- Shield -->
+		<buff id="1077" /> <!-- Focus -->
+		<buff id="1242" /> <!-- Death Whisper -->
+		<buff id="1501" /> <!-- Improved Condition -->
+		<buff id="1045" unless="1501" /> <!-- Bless the Body -->
+		<buff id="1048" unless="1501" /> <!-- Bless the Soul -->
+	</card>
+	<card name="Проповедник 76–85" classes="17,98" minLevel="76" maxLevel="85" restHp="60" potion="48">
+		<buff id="1086" /> <!-- Haste -->
+		<buff id="1499" /> <!-- Improved Combat -->
+		<buff id="1068" unless="1499" /> <!-- Might -->
+		<buff id="1040" unless="1499" /> <!-- Shield -->
+		<buff id="1077" /> <!-- Focus -->
+		<buff id="1242" /> <!-- Death Whisper -->
+		<buff id="1501" /> <!-- Improved Condition -->
+		<buff id="1045" unless="1501" /> <!-- Bless the Body -->
+		<buff id="1048" unless="1501" /> <!-- Bless the Soul -->
+		<buff id="1542" /> <!-- Counter Critical -->
+	</card>
+
+	<!-- ===== Orc Mystic, Orc Shaman: дерутся оружием, заклинания в помощь. 10 % урона с руки возвращается в ману (Weapon Mastery), и она уходит на Life Drain ===== -->
+	<!-- Герой с магическим оружием продолжает бой заклинанием даже с полным здоровьем. Специальные карточки стоят перед общими. -->
+	<card name="Орк-мистик с посохом" classes="49" weapon="STAFF" staff="1" restHp="70" potion="50">
+		<attack id="1100" fresh="true" tries="1" targetAbove="60" manaAbove="70" alone="true" /> <!-- Chill Flame -->
+		<attack id="1090" manaAbove="15" /> <!-- Life Drain -->
+		<buff id="1010" /> <!-- Soul Shield -->
+	</card>
+	<card name="Орк-шаман с посохом" classes="50" weapon="STAFF" staff="1" restHp="60" potion="50">
+		<attack id="1107" fresh="true" tries="1" targetAbove="60" manaAbove="70" alone="true" /> <!-- Frost Flame -->
+		<attack id="1090" manaAbove="15" /> <!-- Life Drain -->
+		<buff id="1010" /> <!-- Soul Shield -->
+		<buff id="1002" manaAbove="50" /> <!-- Flame Chant -->
+	</card>
+	<card name="Орк-мистик" classes="49" spiritshots="1" restHp="70" potion="50">
+		<attack id="1090" selfBelow="75" targetAbove="30" manaAbove="15" alone="true" /> <!-- Life Drain, с 7-го: порог выше restHp, иначе раненый садился бы, а не пил со следующего моба -->
+		<attack id="1100" fresh="true" tries="1" targetAbove="60" manaAbove="70" alone="true" /> <!-- Chill Flame, с 7-го: только на лишнюю ману; tries=1 — воин не ждёт, повис ли огонь, и вторую попытку жал бы по горящему -->
+		<buff id="1010" /> <!-- Soul Shield, с 7-го -->
+		<buff id="1007" manaAbove="50" /> <!-- Chant of Battle, с 14-го -->
+		<toggle id="1001" fight="true" /> <!-- Soul Cry: до третьего уровня ману не ест -->
+	</card>
+	<card name="Орк-шаман" classes="50" spiritshots="1" restHp="60" potion="50">
+		<attack id="100" closer="40" pressed="true" fresh="true" tries="1" targetAbove="40" saves="1090" alone="true" /> <!-- Stun Attack: с дубиной и только когда прижали -->
+		<attack id="1090" selfBelow="70" targetAbove="30" manaAbove="15" alone="true" /> <!-- Life Drain -->
+		<attack id="1107" fresh="true" tries="1" targetAbove="60" manaAbove="70" alone="true" /> <!-- Frost Flame: только на лишнюю ману -->
+		<buff id="1010" /> <!-- Soul Shield -->
+		<buff id="1007" manaAbove="50" /> <!-- Chant of Battle -->
+		<buff id="1002" manaAbove="50" /> <!-- Flame Chant, с 30-го: быстрее кастует -->
+		<toggle id="1001" fight="true" on="15" off="5" /> <!-- Soul Cry: с 25-го ест 1–2 MP в секунду, удары возвращают больше -->
+	</card>
+
+	<!-- ===== Overlord / Dominator. Спиритшоты — ради Steal Essence: по замеру с ними на 44-м мобов больше на десятую, на 60-м — в полтора раза. Порог лечения выше порога отдыха пробовали: медленнее ===== -->
+	<card name="Верховный шаман 40–55" classes="51" minLevel="40" maxLevel="55" spiritshots="1" restHp="65" potion="50">
+		<attack id="1245" selfBelow="60" manaAbove="30" saves="1229" alone="true" /> <!-- Steal Essence -->
+		<attack id="927" closer="40" fresh="true" tries="1" manaAbove="28" targetAbove="35" saves="1229" alone="true" /> <!-- Burning Chop -->
+		<attack id="260" closer="40" fresh="true" tries="1" manaAbove="30" targetAbove="35" saves="1229" alone="true" /> <!-- Hammer Crush -->
+		<toggle id="1001" fight="true" on="55" off="38" /> <!-- Soul Cry -->
+		<toggle id="1283" fight="true" tough="true" on="70" off="50" /> <!-- Soul Guard -->
+	</card>
+	<card name="Верховный шаман 56–75" classes="51" minLevel="56" maxLevel="75" spiritshots="1" restHp="65" potion="50">
+		<attack id="1245" selfBelow="60" manaAbove="30" saves="1229" alone="true" /> <!-- Steal Essence -->
+		<attack id="927" closer="40" fresh="true" tries="1" manaAbove="28" targetAbove="35" saves="1229" alone="true" /> <!-- Burning Chop -->
+		<attack id="260" closer="40" fresh="true" tries="1" manaAbove="30" targetAbove="35" saves="1229" alone="true" /> <!-- Hammer Crush -->
+		<toggle id="1001" fight="true" on="55" off="38" /> <!-- Soul Cry -->
+		<toggle id="1283" fight="true" tough="true" on="70" off="50" /> <!-- Soul Guard -->
+	</card>
+	<card name="Верховный шаман 76–85" classes="51,115" minLevel="76" maxLevel="85" spiritshots="1" restHp="65" potion="50">
+		<attack id="1245" selfBelow="60" manaAbove="30" saves="1229" alone="true" /> <!-- Steal Essence -->
+		<attack id="949" closer="40" pack="3" manaAbove="50" fresh="true" saves="1256" alone="true" /> <!-- Onslaught of Pa'agrio -->
+		<attack id="927" closer="40" fresh="true" tries="1" manaAbove="28" targetAbove="35" saves="1229" alone="true" /> <!-- Burning Chop -->
+		<attack id="260" closer="40" fresh="true" tries="1" manaAbove="30" targetAbove="35" saves="1229" alone="true" /> <!-- Hammer Crush -->
+		<toggle id="1001" fight="true" on="55" off="38" /> <!-- Soul Cry -->
+		<toggle id="1283" fight="true" tough="true" on="70" off="50" /> <!-- Soul Guard -->
+	</card>
+
+	<!-- ===== Warcryer / Doomcryer ===== -->
+	<card name="Вестник войны 40–55" classes="52" minLevel="40" maxLevel="55" spiritshots="1" restHp="62" potion="48" swap="71:7898,78:7900,7884:7899,6372:6369,13458:13464,15562:15561">
+		<attack id="1245" selfBelow="60" manaAbove="30" saves="1229" alone="true" /> <!-- Steal Essence -->
+		<attack id="927" closer="40" fresh="true" tries="1" targetAbove="35" manaAbove="30" saves="1229" alone="true" /> <!-- Burning Chop -->
+		<attack id="1244" fresh="true" tries="1" targetAbove="85" manaAbove="50" saves="1229" alone="true" tough="true" beyond="200" /> <!-- Freezing Flame -->
+		<attack id="260" closer="40" fresh="true" tries="1" targetAbove="35" manaAbove="30" saves="1229" alone="true" /> <!-- Hammer Crush -->
+		<toggle id="1001" fight="true" on="55" off="38" /> <!-- Soul Cry -->
+	</card>
+	<card name="Вестник войны 56–75" classes="52" minLevel="56" maxLevel="75" spiritshots="1" restHp="62" potion="48" swap="71:7898,78:7900,7884:7899,6372:6369,13458:13464,15562:15561">
+		<attack id="1245" selfBelow="60" manaAbove="30" saves="1229" alone="true" /> <!-- Steal Essence -->
+		<attack id="927" closer="40" fresh="true" tries="1" targetAbove="35" manaAbove="30" saves="1229" alone="true" /> <!-- Burning Chop -->
+		<attack id="1244" fresh="true" tries="1" targetAbove="85" manaAbove="50" saves="1229" alone="true" tough="true" beyond="200" /> <!-- Freezing Flame -->
+		<attack id="260" closer="40" fresh="true" tries="1" targetAbove="35" manaAbove="30" saves="1229" alone="true" /> <!-- Hammer Crush -->
+		<toggle id="1001" fight="true" on="55" off="38" /> <!-- Soul Cry -->
+	</card>
+	<card name="Вестник войны 76–85" classes="52,116" minLevel="76" maxLevel="85" spiritshots="1" restHp="62" potion="48" swap="71:7898,78:7900,7884:7899,6372:6369,13458:13464,15562:15561">
+		<attack id="1245" selfBelow="60" manaAbove="30" saves="1229" alone="true" /> <!-- Steal Essence -->
+		<attack id="927" closer="40" fresh="true" tries="1" targetAbove="35" manaAbove="30" saves="1229" alone="true" /> <!-- Burning Chop -->
+		<attack id="1244" fresh="true" tries="1" targetAbove="85" manaAbove="50" saves="1229" alone="true" tough="true" beyond="200" /> <!-- Freezing Flame -->
+		<attack id="260" closer="40" fresh="true" tries="1" targetAbove="35" manaAbove="30" saves="1229" alone="true" /> <!-- Hammer Crush -->
+		<toggle id="1001" fight="true" on="55" off="38" /> <!-- Soul Cry -->
+	</card>
+
+	<!-- ===== Paladin / Phoenix Knight ===== -->
+	<card name="Паладин 40–55" classes="5" minLevel="40" maxLevel="55" restHp="60" potion="50" last="110" lastBelow="40" stance="810" form="312" cancel="838" formHp="65" formMp="28" formSpot="110" second="71,78,7884,6372,10218,13458" buySecond="25">
+		<attack id="814" form="true" pack="3" closer="200" manaAbove="55" alone="true" /> <!-- Full Swing -->
+		<attack id="816" form="true" closer="40" manaAbove="42" alone="true" /> <!-- Cleave -->
+		<attack id="92" closer="40" pressed="true" fresh="true" tries="2" targetAbove="25" manaAbove="25" saves="28,262,110" alone="true" /> <!-- Shield Stun -->
+		<attack id="984" closer="40" targetAbove="20" manaAbove="15" saves="110" alone="true" /> <!-- Shield Strike -->
+		<attack id="400" closer="40" targetAbove="20" manaAbove="15" saves="110" /> <!-- Tribunal -->
+		<attack id="49" undead="true" closer="400" fresh="true" tries="1" targetAbove="65" manaAbove="60" saves="28,262,110" alone="true" /> <!-- Divine Strike -->
+		<buff id="82" /> <!-- Majesty -->
+		<buff id="112" /> <!-- Deflect Arrow -->
+		<buff id="72" /> <!-- Iron Will -->
+	</card>
+	<card name="Паладин 56–75" classes="5" minLevel="56" maxLevel="75" restHp="60" potion="50" last="110" lastBelow="40" stance="810" form="312" cancel="838" formHp="65" formMp="28" formSpot="110" second="71,78,7884,6372,10218,13458" buySecond="25">
+		<attack id="814" form="true" pack="3" closer="200" manaAbove="55" alone="true" /> <!-- Full Swing -->
+		<attack id="816" form="true" closer="40" manaAbove="42" alone="true" /> <!-- Cleave -->
+		<attack id="92" closer="40" pressed="true" fresh="true" tries="2" targetAbove="25" manaAbove="25" saves="28,262,110" alone="true" /> <!-- Shield Stun -->
+		<attack id="984" closer="40" targetAbove="20" manaAbove="15" saves="110" alone="true" /> <!-- Shield Strike -->
+		<attack id="400" closer="40" targetAbove="20" manaAbove="15" saves="110" /> <!-- Tribunal -->
+		<attack id="49" undead="true" closer="400" fresh="true" tries="1" targetAbove="65" manaAbove="60" saves="28,262,110" alone="true" /> <!-- Divine Strike -->
+		<buff id="82" /> <!-- Majesty -->
+		<buff id="112" /> <!-- Deflect Arrow -->
+		<buff id="72" /> <!-- Iron Will -->
+		<toggle id="322" fight="true" tough="true" on="55" off="35" /> <!-- Shield Fortress -->
+	</card>
+	<card name="Паладин 76–85" classes="5,90" minLevel="76" maxLevel="85" restHp="60" potion="50" last="110" lastBelow="40" summon="912:83" stance="810" form="312" cancel="838" formHp="65" formMp="28" formSpot="110" second="71,78,7884,6372,10218,13458" buySecond="25" fighters="2" teamHp="85">
+		<attack id="814" form="true" pack="3" closer="200" manaAbove="55" alone="true" /> <!-- Full Swing -->
+		<attack id="816" form="true" closer="40" manaAbove="42" alone="true" /> <!-- Cleave -->
+		<attack id="92" closer="40" pressed="true" fresh="true" tries="2" targetAbove="25" manaAbove="25" saves="28,262,110" alone="true" /> <!-- Shield Stun -->
+		<attack id="984" closer="40" targetAbove="20" manaAbove="15" saves="110" alone="true" /> <!-- Shield Strike -->
+		<attack id="400" closer="40" targetAbove="20" manaAbove="15" saves="110" /> <!-- Tribunal -->
+		<attack id="49" undead="true" closer="400" fresh="true" tries="1" targetAbove="65" manaAbove="60" saves="28,262,110" alone="true" /> <!-- Divine Strike -->
+		<buff id="82" /> <!-- Majesty -->
+		<buff id="112" /> <!-- Deflect Arrow -->
+		<buff id="72" /> <!-- Iron Will -->
+		<toggle id="322" fight="true" tough="true" on="55" off="35" /> <!-- Shield Fortress -->
+		<self id="785" physical="true" party="true" begun="true" tough="true" manaAbove="38" targetAbove="40" missing="785" /> <!-- Flame Icon -->
+		<self id="784" physical="true" party="true" begun="true" tough="true" manaAbove="50" targetAbove="65" missing="784" /> <!-- Spirit of Phoenix -->
+	</card>
+
+	<!-- ===== Dark Avenger / Hell Knight ===== -->
+	<card name="Мститель 40–55" classes="6" minLevel="40" maxLevel="55" restHp="60" potion="50" last="110" lastBelow="40" stance="811" form="313" cancel="838" formHp="65" formMp="28" formSpot="110" second="2524,2566,5233,6580,10415,52" buySecond="25" dual="1" summon="283:40">
+		<attack id="815" form="true" pack="3" closer="200" manaAbove="55" alone="true" /> <!-- Blade Hurricane -->
+		<attack id="817" form="true" closer="40" manaAbove="42" alone="true" /> <!-- Double Strike -->
+		<attack id="92" closer="40" pressed="true" fresh="true" tries="2" targetAbove="25" manaAbove="25" saves="28,110" alone="true" /> <!-- Shield Stun -->
+		<attack id="984" closer="40" targetAbove="20" manaAbove="25" saves="28,110" alone="true" /> <!-- Shield Strike -->
+		<attack id="401" closer="40" targetAbove="25" manaAbove="30" saves="28,110" /> <!-- Judgment -->
+		<buff id="82" /> <!-- Majesty -->
+		<buff id="86" /> <!-- Reflect Damage -->
+		<buff id="112" /> <!-- Deflect Arrow -->
+		<buff id="72" /> <!-- Iron Will -->
+	</card>
+	<card name="Мститель 56–75" classes="6" minLevel="56" maxLevel="75" restHp="60" potion="50" last="110" lastBelow="40" stance="811" form="313" cancel="838" formHp="65" formMp="28" formSpot="110" second="2524,2566,5233,6580,10415,52" buySecond="25" dual="1" summon="283:40">
+		<attack id="815" form="true" pack="3" closer="200" manaAbove="55" alone="true" /> <!-- Blade Hurricane -->
+		<attack id="817" form="true" closer="40" manaAbove="42" alone="true" /> <!-- Double Strike -->
+		<attack id="92" closer="40" pressed="true" fresh="true" tries="2" targetAbove="25" manaAbove="25" saves="28,110" alone="true" /> <!-- Shield Stun -->
+		<attack id="984" closer="40" targetAbove="20" manaAbove="25" saves="28,110" alone="true" /> <!-- Shield Strike -->
+		<attack id="401" closer="40" targetAbove="25" manaAbove="30" saves="28,110" /> <!-- Judgment -->
+		<buff id="82" /> <!-- Majesty -->
+		<buff id="86" /> <!-- Reflect Damage -->
+		<buff id="112" /> <!-- Deflect Arrow -->
+		<buff id="72" /> <!-- Iron Will -->
+		<toggle id="322" fight="true" tough="true" on="55" off="35" /> <!-- Shield Fortress -->
+	</card>
+	<card name="Мститель 76–85" classes="6,91" minLevel="76" maxLevel="85" restHp="60" potion="50" last="110" lastBelow="40" stance="811" form="313" cancel="838" formHp="65" formMp="28" formSpot="110" second="2524,2566,5233,6580,10415,52" buySecond="25" dual="1" summon="283:40">
+		<attack id="815" form="true" pack="3" closer="200" manaAbove="55" alone="true" /> <!-- Blade Hurricane -->
+		<attack id="817" form="true" closer="40" manaAbove="42" alone="true" /> <!-- Double Strike -->
+		<attack id="92" closer="40" pressed="true" fresh="true" tries="2" targetAbove="25" manaAbove="25" saves="28,110" alone="true" /> <!-- Shield Stun -->
+		<attack id="984" closer="40" targetAbove="20" manaAbove="25" saves="28,110" alone="true" /> <!-- Shield Strike -->
+		<attack id="401" closer="40" targetAbove="25" manaAbove="30" saves="28,110" /> <!-- Judgment -->
+		<buff id="82" /> <!-- Majesty -->
+		<buff id="86" /> <!-- Reflect Damage -->
+		<buff id="112" /> <!-- Deflect Arrow -->
+		<buff id="72" /> <!-- Iron Will -->
+		<toggle id="322" fight="true" tough="true" on="55" off="35" /> <!-- Shield Fortress -->
+	</card>
+
+	<!-- ===== Temple Knight / Eva’s Templar ===== -->
+	<card name="Рыцарь Евы 40–55" classes="20" minLevel="40" maxLevel="55" restHp="60" potion="50" last="110" lastBelow="40" stance="812" form="314" cancel="838" formHp="65" formMp="28" formSpot="110" second="71,78,7884,6372,10218,13458" buySecond="25">
+		<attack id="814" form="true" pack="3" closer="200" manaAbove="55" alone="true" /> <!-- Full Swing -->
+		<attack id="816" form="true" closer="40" manaAbove="42" alone="true" /> <!-- Cleave -->
+		<attack id="984" closer="40" targetAbove="20" manaAbove="25" saves="28,58,110" alone="true" /> <!-- Shield Strike -->
+		<attack id="400" closer="40" targetAbove="25" manaAbove="30" saves="28,58,110" /> <!-- Tribunal -->
+		<buff id="123" /> <!-- Spirit Barrier -->
+		<buff id="91" /> <!-- Defense Aura -->
+		<buff id="77" /> <!-- Attack Aura -->
+		<buff id="112" /> <!-- Deflect Arrow -->
+		<buff id="230" /> <!-- Sprint -->
+	</card>
+	<card name="Рыцарь Евы 56–75" classes="20" minLevel="56" maxLevel="75" restHp="60" potion="50" last="110" lastBelow="40" stance="812" form="314" cancel="838" formHp="65" formMp="28" formSpot="110" second="71,78,7884,6372,10218,13458" buySecond="25">
+		<attack id="814" form="true" pack="3" closer="200" manaAbove="55" alone="true" /> <!-- Full Swing -->
+		<attack id="816" form="true" closer="40" manaAbove="42" alone="true" /> <!-- Cleave -->
+		<attack id="984" closer="40" targetAbove="20" manaAbove="25" saves="28,58,110" alone="true" /> <!-- Shield Strike -->
+		<attack id="400" closer="40" targetAbove="25" manaAbove="30" saves="28,58,110" /> <!-- Tribunal -->
+		<buff id="123" /> <!-- Spirit Barrier -->
+		<buff id="91" /> <!-- Defense Aura -->
+		<buff id="77" /> <!-- Attack Aura -->
+		<buff id="112" /> <!-- Deflect Arrow -->
+		<buff id="230" /> <!-- Sprint -->
+		<toggle id="322" fight="true" tough="true" on="55" off="35" /> <!-- Shield Fortress -->
+	</card>
+	<card name="Рыцарь Евы 76–85" classes="20,99" minLevel="76" maxLevel="85" restHp="60" potion="50" last="110" lastBelow="40" stance="812" form="314" cancel="838" formHp="65" formMp="28" formSpot="110" second="71,78,7884,6372,10218,13458" buySecond="25">
+		<attack id="814" form="true" pack="3" closer="200" manaAbove="55" alone="true" /> <!-- Full Swing -->
+		<attack id="816" form="true" closer="40" manaAbove="42" alone="true" /> <!-- Cleave -->
+		<attack id="352" closer="40" pressed="true" fresh="true" tries="2" targetAbove="25" manaAbove="25" saves="28,58,110" alone="true" /> <!-- Shield Bash -->
+		<attack id="984" closer="40" targetAbove="20" manaAbove="15" saves="110" alone="true" /> <!-- Shield Strike -->
+		<attack id="400" closer="40" targetAbove="20" manaAbove="15" saves="110" /> <!-- Tribunal -->
+		<buff id="123" /> <!-- Spirit Barrier -->
+		<buff id="91" /> <!-- Defense Aura -->
+		<buff id="77" /> <!-- Attack Aura -->
+		<buff id="112" /> <!-- Deflect Arrow -->
+		<buff id="230" /> <!-- Sprint -->
+		<toggle id="322" fight="true" tough="true" on="55" off="35" /> <!-- Shield Fortress -->
+	</card>
+
+	<!-- ===== Shillien Knight / Shillien Templar ===== -->
+	<card name="Рыцарь Шилен 40–55" classes="33" minLevel="40" maxLevel="55" restHp="60" potion="50" last="110" lastBelow="40" stance="813" form="315" cancel="838" formHp="65" formMp="28" formSpot="110" second="2524,2566,5233,6580,10415,52" buySecond="25" dual="1">
+		<attack id="815" form="true" pack="3" closer="200" manaAbove="55" alone="true" /> <!-- Blade Hurricane -->
+		<attack id="817" form="true" closer="40" manaAbove="42" alone="true" /> <!-- Double Strike -->
+		<attack id="289" selfBelow="62" closer="600" targetAbove="25" manaAbove="40" saves="28,110" alone="true" /> <!-- Life Leech -->
+		<attack id="984" closer="40" targetAbove="20" manaAbove="25" saves="28,110" alone="true" /> <!-- Shield Strike -->
+		<attack id="401" closer="40" targetAbove="25" manaAbove="30" saves="28,110" /> <!-- Judgment -->
+		<attack id="223" closer="40" fresh="true" tries="1" targetAbove="55" manaAbove="45" saves="28,110" alone="true" /> <!-- Sting -->
+		<buff id="91" /> <!-- Defense Aura -->
+		<buff id="77" /> <!-- Attack Aura -->
+		<buff id="112" /> <!-- Deflect Arrow -->
+	</card>
+	<card name="Рыцарь Шилен 56–75" classes="33" minLevel="56" maxLevel="75" restHp="60" potion="50" last="110" lastBelow="40" stance="813" form="315" cancel="838" formHp="65" formMp="28" formSpot="110" second="2524,2566,5233,6580,10415,52" buySecond="25" dual="1">
+		<attack id="815" form="true" pack="3" closer="200" manaAbove="55" alone="true" /> <!-- Blade Hurricane -->
+		<attack id="817" form="true" closer="40" manaAbove="42" alone="true" /> <!-- Double Strike -->
+		<attack id="289" selfBelow="62" closer="600" targetAbove="25" manaAbove="40" saves="28,110" alone="true" /> <!-- Life Leech -->
+		<attack id="984" closer="40" targetAbove="20" manaAbove="25" saves="28,110" alone="true" /> <!-- Shield Strike -->
+		<attack id="401" closer="40" targetAbove="25" manaAbove="30" saves="28,110" /> <!-- Judgment -->
+		<attack id="223" closer="40" fresh="true" tries="1" targetAbove="55" manaAbove="45" saves="28,110" alone="true" /> <!-- Sting -->
+		<buff id="91" /> <!-- Defense Aura -->
+		<buff id="77" /> <!-- Attack Aura -->
+		<buff id="112" /> <!-- Deflect Arrow -->
+		<toggle id="322" fight="true" tough="true" on="55" off="35" /> <!-- Shield Fortress -->
+	</card>
+	<card name="Рыцарь Шилен 76–85" classes="33,106" minLevel="76" maxLevel="85" restHp="60" potion="50" last="110" lastBelow="40" stance="813" form="315" cancel="838" formHp="65" formMp="28" formSpot="110" second="2524,2566,5233,6580,10415,52" buySecond="25" dual="1" fighters="2" teamHp="85">
+		<attack id="815" form="true" pack="3" closer="200" manaAbove="55" alone="true" /> <!-- Blade Hurricane -->
+		<attack id="817" form="true" closer="40" manaAbove="42" alone="true" /> <!-- Double Strike -->
+		<attack id="352" closer="40" pressed="true" fresh="true" tries="2" targetAbove="25" manaAbove="25" saves="28,110" alone="true" /> <!-- Shield Bash -->
+		<attack id="289" selfBelow="62" closer="600" targetAbove="25" manaAbove="40" saves="28,110" alone="true" /> <!-- Life Leech -->
+		<attack id="984" closer="40" targetAbove="20" manaAbove="25" saves="28,110" alone="true" /> <!-- Shield Strike -->
+		<attack id="401" closer="40" targetAbove="25" manaAbove="30" saves="28,110" /> <!-- Judgment -->
+		<attack id="223" closer="40" fresh="true" tries="1" targetAbove="55" manaAbove="45" saves="28,110" alone="true" /> <!-- Sting -->
+		<buff id="91" /> <!-- Defense Aura -->
+		<buff id="77" /> <!-- Attack Aura -->
+		<buff id="112" /> <!-- Deflect Arrow -->
+		<toggle id="322" fight="true" tough="true" on="55" off="35" /> <!-- Shield Fortress -->
+		<self id="789" physical="true" party="true" begun="true" tough="true" manaAbove="38" targetAbove="40" missing="789" /> <!-- Spirit of Shilen -->
+		<self id="788" physical="true" party="true" begun="true" tough="true" manaAbove="50" targetAbove="65" missing="788" /> <!-- Pain of Shilen -->
+	</card>
+
+	<!-- ===== Swordsinger / Sword Muse ===== -->
+	<card name="Менестрель 40–55" classes="21" minLevel="40" maxLevel="55" restHp="60" potion="50" last="110" lastBelow="30" songs="2" thirdMp="60">
+		<attack id="407" closer="150" pack="3" fresh="true" tries="1" targetAbove="45" manaAbove="65" saves="269,264,110" alone="true" /> <!-- Psycho Symphony -->
+		<attack id="986" closer="40" targetAbove="35" manaAbove="60" saves="269,264,110" alone="true" /> <!-- Deadly Strike -->
+		<buff id="77" /> <!-- Attack Aura -->
+		<buff id="91" /> <!-- Defense Aura -->
+		<buff id="230" /> <!-- Sprint -->
+		<buff id="123" /> <!-- Spirit Barrier -->
+		<buff id="988" solo="true" manaAbove="48" /> <!-- Battle Whisper -->
+	</card>
+	<card name="Менестрель 56–75" classes="21" minLevel="56" maxLevel="75" restHp="60" potion="50" last="110" lastBelow="30" songs="2" thirdMp="60">
+		<attack id="407" closer="150" pack="3" fresh="true" tries="1" targetAbove="45" manaAbove="65" saves="269,264,110" alone="true" /> <!-- Psycho Symphony -->
+		<attack id="986" closer="40" targetAbove="35" manaAbove="60" saves="269,264,110" alone="true" /> <!-- Deadly Strike -->
+		<buff id="77" /> <!-- Attack Aura -->
+		<buff id="91" /> <!-- Defense Aura -->
+		<buff id="230" /> <!-- Sprint -->
+		<buff id="123" /> <!-- Spirit Barrier -->
+		<buff id="988" solo="true" manaAbove="48" /> <!-- Battle Whisper -->
+	</card>
+	<card name="Менестрель 76–85" classes="21,100" minLevel="76" maxLevel="85" restHp="60" potion="50" last="110" lastBelow="30" songs="2" thirdMp="60">
+		<attack id="407" closer="150" pack="3" fresh="true" tries="1" targetAbove="45" manaAbove="65" saves="269,264,110" alone="true" /> <!-- Psycho Symphony -->
+		<attack id="986" closer="40" targetAbove="35" manaAbove="60" saves="269,264,110" alone="true" /> <!-- Deadly Strike -->
+		<buff id="77" /> <!-- Attack Aura -->
+		<buff id="91" /> <!-- Defense Aura -->
+		<buff id="230" /> <!-- Sprint -->
+		<buff id="123" /> <!-- Spirit Barrier -->
+		<buff id="988" solo="true" manaAbove="48" /> <!-- Battle Whisper -->
+	</card>
+
+	<!-- ===== Bladedancer / Spectral Dancer ===== -->
+	<card name="Танцор смерти 40–55" classes="34" minLevel="40" maxLevel="55" restHp="60" potion="50" last="110" lastBelow="30" songs="2" thirdMp="60">
+		<attack id="408" closer="150" pack="3" manaAbove="65" fresh="true" tries="1" targetAbove="50" saves="274,271,110" alone="true" /> <!-- Demonic Blade Dance -->
+		<attack id="986" closer="40" targetAbove="35" manaAbove="55" saves="274,271,110" alone="true" /> <!-- Deadly Strike -->
+		<attack id="223" closer="40" fresh="true" tries="1" manaAbove="50" targetAbove="55" saves="274,271,110" alone="true" /> <!-- Sting -->
+		<buff id="77" /> <!-- Attack Aura -->
+		<buff id="91" /> <!-- Defense Aura -->
+	</card>
+	<card name="Танцор смерти 56–75" classes="34" minLevel="56" maxLevel="75" restHp="60" potion="50" last="110" lastBelow="30" songs="2" thirdMp="60">
+		<attack id="408" closer="150" pack="3" manaAbove="65" fresh="true" tries="1" targetAbove="50" saves="275,274,110" alone="true" /> <!-- Demonic Blade Dance -->
+		<attack id="986" closer="40" targetAbove="35" manaAbove="55" saves="275,274,110" alone="true" /> <!-- Deadly Strike -->
+		<attack id="223" closer="40" fresh="true" tries="1" manaAbove="50" targetAbove="55" saves="275,274,110" alone="true" /> <!-- Sting -->
+		<buff id="77" /> <!-- Attack Aura -->
+		<buff id="91" /> <!-- Defense Aura -->
+		<buff id="989" solo="true" manaAbove="48" /> <!-- Defense Motion -->
+	</card>
+	<card name="Танцор смерти 76–85" classes="34,107" minLevel="76" maxLevel="85" restHp="60" potion="50" last="110" lastBelow="30" songs="2" thirdMp="60">
+		<attack id="408" closer="150" pack="3" manaAbove="65" fresh="true" tries="1" targetAbove="50" saves="275,274,110" alone="true" /> <!-- Demonic Blade Dance -->
+		<attack id="986" closer="40" targetAbove="35" manaAbove="55" saves="275,274,110" alone="true" /> <!-- Deadly Strike -->
+		<attack id="223" closer="40" fresh="true" tries="1" manaAbove="50" targetAbove="55" saves="275,274,110" alone="true" /> <!-- Sting -->
+		<buff id="77" /> <!-- Attack Aura -->
+		<buff id="91" /> <!-- Defense Aura -->
+		<buff id="989" solo="true" manaAbove="48" /> <!-- Defense Motion -->
+	</card>
+
+	<!-- ===== Inspector / Judicator ===== -->
+	<card name="Инспектор 40–55" classes="135" minLevel="40" maxLevel="55" restHp="63" potion="50">
+		<attack id="492" pack="3" closer="150" manaAbove="55" targetAbove="50" saves="1487,1488" alone="true" /> <!-- Spread Wing -->
+		<attack id="505" closer="40" position="notFront" manaAbove="40" saves="1487,1488" alone="true" /> <!-- Shining Edge -->
+		<attack id="504" closer="40" targetAbove="25" manaAbove="35" saves="1487,1488" alone="true" /> <!-- Triple Thrust -->
+		<self id="1488" aimSelf="true" under="1487" selfBelow="54" manaAbove="24" /> <!-- Restoration Impact -->
+		<self id="1487" aimSelf="true" missing="1487" selfBelow="72" manaAbove="40" /> <!-- Restoration -->
+	</card>
+	<card name="Инспектор 56–75" classes="135" minLevel="56" maxLevel="75" restHp="63" potion="50" last="837" lastBelow="32" escape="837">
+		<attack id="492" pack="3" closer="150" manaAbove="55" targetAbove="50" saves="1487,1488,837" alone="true" /> <!-- Spread Wing -->
+		<attack id="505" closer="40" position="notFront" manaAbove="40" saves="1487,1488,837" alone="true" /> <!-- Shining Edge -->
+		<attack id="504" closer="40" targetAbove="25" manaAbove="35" saves="1487,1488,837" alone="true" /> <!-- Triple Thrust -->
+		<self id="1488" aimSelf="true" under="1487" selfBelow="54" manaAbove="24" /> <!-- Restoration Impact -->
+		<self id="1487" aimSelf="true" missing="1487" selfBelow="72" manaAbove="40" /> <!-- Restoration -->
+	</card>
+	<card name="Инспектор 76–85" classes="135,136" minLevel="76" maxLevel="85" restHp="63" potion="50" last="837" lastBelow="32" escape="837">
+		<attack id="492" pack="3" closer="150" manaAbove="55" targetAbove="50" saves="1487,1488,837" alone="true" /> <!-- Spread Wing -->
+		<attack id="505" closer="40" position="notFront" manaAbove="40" saves="1487,1488,837" alone="true" /> <!-- Shining Edge -->
+		<attack id="504" closer="40" targetAbove="25" manaAbove="35" saves="1487,1488,837" alone="true" /> <!-- Triple Thrust -->
+		<buff id="1515" /> <!-- Lightning Barrier -->
+		<self id="1488" aimSelf="true" under="1487" selfBelow="54" manaAbove="24" /> <!-- Restoration Impact -->
+		<self id="1487" aimSelf="true" missing="1487" selfBelow="72" manaAbove="40" /> <!-- Restoration -->
+	</card>
+</list>

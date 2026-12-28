@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Движок патчей сборщика: unified diff накладывается байт в байт, без преобразования переводов строк (как git apply
 с core.autocrlf=false вне репозитория). Без зависимостей — его берут и сборщик (builder.py), и инструменты в tools/
 (phantoms_glue.py, ru_pages.py), которым не нужен весь лаунчер."""

@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Подложка карты «Мой мир»: тайлы npetrovski/l2-world-map (те же, что у карты L2Solo) → webp и обзорная картинка.
 
 Источник — карта мира из клиента Lineage II, собранная сообществом; лицензии у репозитория нет, поэтому в программу

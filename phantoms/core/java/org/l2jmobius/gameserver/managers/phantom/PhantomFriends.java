@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.sql.Connection;
@@ -75,7 +77,7 @@ public final class PhantomFriends
 		}
 
 		final PhantomTemplate template = PhantomData.getInstance().getTemplate(phantom.getName());
-		if (!PhantomHuntersConfig.HUNTER_FRIENDS || (template == null) || !template.isHunter())
+		if (!PhantomHuntersConfig.HUNTER_FRIENDS || (template == null) || !template.isHunter() || PhantomGuests.is(phantom))
 		{
 			player.sendPacket(new SystemMessage(SystemMessageId.YOU_HAVE_FAILED_TO_ADD_A_FRIEND_TO_YOUR_FRIENDS_LIST));
 			return;

@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Отчёт пользователя на 1.0.15 (2026-12-09): Windows с CP1252, установка Interlude из окна падала на «Скачиваю Java…» с
 UnicodeEncodeError — то же, что чинили в 1.0.13, но в оконном exe. Там sys.stdout и sys.stderr — None, и pywebview при
 импорте (webview/http.py) ставит на их место open(os.devnull, "w") в кодировке системы со строгими ошибками.

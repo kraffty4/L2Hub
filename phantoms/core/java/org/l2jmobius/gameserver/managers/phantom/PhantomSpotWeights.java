@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -8,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.logging.Logger;
 
+import org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig;
 import org.l2jmobius.gameserver.data.xml.NpcData;
 import org.l2jmobius.gameserver.entity.actor.instance.Monster;
 import org.l2jmobius.gameserver.managers.phantom.HuntSpotData.HuntSpot;
@@ -30,8 +33,9 @@ final class PhantomSpotWeights
 	 * @param health во сколько раз здоровья больше обычного для уровня
 	 * @param range докуда слышен зов о помощи
 	 * @param callsAll клан ALL: на зов бегут все, у кого есть хоть какой-то клан
+	 * @param exp опыт за столько его здоровья, сколько у обычного моба уровня: за толстого и дают больше, и бить его дольше
 	 */
-	record Mob(int x, int y, int z, int level, double health, int range, Set<Integer> clans, boolean callsAll, boolean undead)
+	record Mob(int x, int y, int z, int level, double health, int range, Set<Integer> clans, boolean callsAll, boolean undead, double exp)
 	{
 	}
 
@@ -48,6 +52,36 @@ final class PhantomSpotWeights
 	private static volatile Map<HuntSpot, Weight> _weights = Map.of();
 	/** Множитель здоровья по виду моба (npcId): во сколько раз больше обычного для уровня. */
 	private static volatile Map<Integer, Double> _health = Map.of();
+	/**
+	 * Что дают мобы места, с рейтами мира, до прибавок и темпа пешек.
+	 * @param exp уровень моба → сумма {@link Mob#exp}
+	 * @param mobs сколько их, у кого опыт есть
+	 */
+	record Pay(Map<Integer, Double> exp, int mobs)
+	{
+	}
+
+	private static volatile Map<HuntSpot, Pay> _pays = Map.of();
+	/** Доля опыта за моба ниже пешки на столько уровней. Classic режет с третьего, High Five — разом на одиннадцатом; здесь строже из двух: порог ниже, и зря никто не уйдёт. Дальше — ничего. */
+	private static final double[] SHARES =
+	{
+		1,
+		1,
+		1,
+		0.97,
+		0.8,
+		0.61,
+		0.37,
+		0.22,
+		0.13
+	};
+
+	/** @return опыт за одного обычного моба этого места для пешки такого уровня; 0 — неизвестно или мобы так слабы, что опыта за них и не положено */
+	static double usual(HuntSpot spot, int level)
+	{
+		final Pay pay = _pays.get(spot);
+		return pay == null ? 0 : pay.exp().entrySet().stream().filter(entry -> (level - entry.getKey()) < SHARES.length).mapToDouble(entry -> entry.getValue() * SHARES[Math.max(0, level - entry.getKey())]).sum() / pay.mobs();
+	}
 
 	private PhantomSpotWeights()
 	{
@@ -92,11 +126,12 @@ final class PhantomSpotWeights
 			final Set<Integer> clans = monster.getTemplate().getClans();
 			final double health = monster.getMaxHp() / (usual * norms.computeIfAbsent(monster.getLevel(), level -> norm(bases, level)));
 			healths.putIfAbsent(monster.getId(), health);
-			mobs.add(new Mob(monster.getX(), monster.getY(), monster.getZ(), monster.getLevel(), health, monster.getTemplate().getClanHelpRange(), clans == null ? Set.of() : clans, (clans != null) && clans.contains(everybody), monster.isUndead()));
+			mobs.add(new Mob(monster.getX(), monster.getY(), monster.getZ(), monster.getLevel(), health, monster.getTemplate().getClanHelpRange(), clans == null ? Set.of() : clans, (clans != null) && clans.contains(everybody), monster.isUndead(), PhantomHuntersConfig.HUNTER_SPOT_LOAD ? monster.getExpReward(monster.getLevel()) / Math.max(1, health) : 0));
 		}
 		final Map<Long, List<Mob>> grid = grid(mobs);
 		final Map<Mob, Integer> kin = new HashMap<>();
 		final Map<HuntSpot, Weight> weights = new HashMap<>();
+		final Map<HuntSpot, Pay> pays = new HashMap<>();
 		for (HuntSpot spot : spots)
 		{
 			final Weight weight = weigh(grid, kin, spot.entry.getX(), spot.entry.getY(), spot.entry.getZ(), spot.radius, spot.min, spot.max);
@@ -107,7 +142,14 @@ final class PhantomSpotWeights
 			{
 				weights.put(spot, known);
 			}
+			final Pay found = pays(grid, spot.entry.getX(), spot.entry.getY(), spot.entry.getZ(), spot.radius, spot.min, spot.max);
+			final Pay pay = found != null ? found : _pays.get(spot);
+			if (pay != null)
+			{
+				pays.put(spot, pay);
+			}
 		}
+		_pays = Map.copyOf(pays);
 		_weights = Map.copyOf(weights);
 		_health = Map.copyOf(healths);
 		LOGGER.info(PhantomSpotWeights.class.getSimpleName() + ": " + weights.size() + " of " + spots.size() + " spots weighed, up to 1.5: " + count(weights, 0, 1.5) + ", up to 3: " + count(weights, 1.5, 3) + ", up to 8: " + count(weights, 3, 8) + ", heavier: " + count(weights, 8, 1000) + ".");
@@ -145,6 +187,30 @@ final class PhantomSpotWeights
 		return near.isEmpty() ? 1 : near.get((near.size() - 1) / 2);
 	}
 
+	/** @return что дают живые мобы места или {@code null}: никого, за кого дают опыт */
+	static Pay pays(Map<Long, List<Mob>> grid, int x, int y, int z, int radius, int min, int max)
+	{
+		final Map<Integer, Double> exp = new HashMap<>();
+		int mobs = 0;
+		for (List<Mob> cell : around(grid, x, y))
+		{
+			for (Mob mob : cell)
+			{
+				if ((mob.exp() > 0) && here(mob, x, y, z, radius, min, max))
+				{
+					mobs++;
+					exp.merge(mob.level(), mob.exp(), Double::sum);
+				}
+			}
+		}
+		return mobs == 0 ? null : new Pay(exp, mobs);
+	}
+
+	private static boolean here(Mob mob, int x, int y, int z, int radius, int min, int max)
+	{
+		return (mob.level() >= min) && (mob.level() <= max) && (Math.abs(mob.z() - z) <= HEIGHT) && (Math.hypot(mob.x() - x, mob.y() - y) <= radius);
+	}
+
 	/** @return средний моб спота или {@code null}: никого нет */
 	static Weight weigh(Map<Long, List<Mob>> grid, Map<Mob, Integer> kin, int x, int y, int z, int radius, int min, int max)
 	{
@@ -156,7 +222,7 @@ final class PhantomSpotWeights
 		{
 			for (Mob mob : cell)
 			{
-				if ((mob.level() >= min) && (mob.level() <= max) && (Math.abs(mob.z() - z) <= HEIGHT) && (Math.hypot(mob.x() - x, mob.y() - y) <= radius))
+				if (here(mob, x, y, z, radius, min, max))
 				{
 					count++;
 					health += mob.health();

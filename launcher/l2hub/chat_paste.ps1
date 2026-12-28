@@ -1,4 +1,6 @@
-﻿# Ctrl+V в чате клиента Lineage II (docs/RU_CHAT.md, «Вставка в чат»): клиент вставку не принимает, скрипт впечатывает
+﻿# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Ctrl+V в чате клиента Lineage II (docs/RU_CHAT.md, «Вставка в чат»): клиент вставку не принимает, скрипт впечатывает
 # текст из буфера обмена символами. Файлы клиента не меняются, Python не нужен: скрипт один и для лаунчера, и для пакета друзей.
 #
 # Ctrl+V занят, только пока на переднем плане окно L2.exe из папки ClientDir: в других программах и у чужих клиентов вставка

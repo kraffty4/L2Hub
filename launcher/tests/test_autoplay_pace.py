@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Патч 0754: автобой живого игрока выбирает следующего моба каждые 350 мс, пешки — прежние 700 (docs/PHANTOMS.md, 4.249).
 Патч 0794: обе паузы — настройки, границы и умолчания в сервере, в ini и в окне одни.
 

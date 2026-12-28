@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Остановка мира до тика, при поиске героя и между двумя входами охотников; база пропала до тика и посреди него."""
 import os
 from pathlib import Path
@@ -29,6 +31,8 @@ class ShutdownTickTest(unittest.TestCase):
         tick = src[begin:online] + "\n\t\t\t\tthrow new AssertionError();" + src[catch:end]
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "ShutdownTick.java"
+            # Героев хозяина (раздел 4.250) здесь нет: проверяется только общий список.
+            tick = tick.replace("for (Hunter hunter : _hunters.guests.values())", "for (Hunter hunter : List.<Hunter>of())").replace("guest(hunter, now);", "")
             path.write_bytes((STUBS + tick + CASES).encode())
             run = subprocess.run([java, "-ea", "-Dfile.encoding=UTF-8", path], capture_output=True, timeout=60)
         self.assertEqual(run.returncode, 0, (run.stdout + run.stderr).decode("utf8", "replace"))

@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -507,6 +509,13 @@ public class PhantomCompanionManager
 	 * @param template охотник
 	 * @param quiet без «ушёл» в чат пати
 	 */
+	/** Героя забрал хозяин (раздел 4.250): напарником он больше не числится, а из пати не выходит. */
+	synchronized void forget(PhantomTemplate template, Player hero)
+	{
+		_companions.remove(key(template.getName()));
+		PACES.remove(hero.getObjectId());
+	}
+	
 	public synchronized void release(PhantomTemplate template, boolean quiet)
 	{
 		_companions.remove(key(template.getName()));
@@ -1277,6 +1286,12 @@ public class PhantomCompanionManager
 
 		for (Companion companion : _companions.values())
 		{
+			// Героя хозяина (раздел 4.250) ведут под его замком: забирает хозяин — начатое уже закончено, новое не начнётся.
+			final java.util.concurrent.locks.ReentrantLock guest = PhantomGuests.lock(companion.name);
+			if ((guest != null) && !guest.tryLock())
+			{
+				continue;
+			}
 			try
 			{
 				think(companion, now);
@@ -1284,6 +1299,13 @@ public class PhantomCompanionManager
 			catch (Exception e)
 			{
 				LOGGER.log(Level.WARNING, getClass().getSimpleName() + ": " + companion.name + " tick failed.", e);
+			}
+			finally
+			{
+				if (guest != null)
+				{
+					guest.unlock();
+				}
 			}
 		}
 		PhantomSecondWindow.control(now);
@@ -1366,7 +1388,12 @@ public class PhantomCompanionManager
 				}
 
 				// Моб бьёт вплотную — сперва отойти, а не следующий каст под ударами.
-				if (PhantomTactics.peel(phantom, now))
+				if (PACES.get(phantom.getObjectId()) != pace)
+				{
+					// Героя за это время забрал хозяин ({@link #forgetPace}).
+					continue;
+				}
+				if (PhantomClassCards.busy(phantom, now) || PhantomTactics.peel(phantom, now))
 				{
 					continue;
 				}
@@ -1378,7 +1405,10 @@ public class PhantomCompanionManager
 
 				if (target == null)
 				{
-					PhantomSupport.paceHeal(phantom, now);
+					if (PACES.get(phantom.getObjectId()) == pace)
+					{
+						PhantomSupport.paceHeal(phantom, now);
+					}
 				}
 				else if ((PACES.get(phantom.getObjectId()) == pace) && target.isAutoAttackable(phantom) && (!org.l2jmobius.gameserver.managers.world.X10World.inPveEvent(phantom)
 					|| org.l2jmobius.gameserver.managers.world.X10World.pveEnemy(phantom, target)))
@@ -1433,6 +1463,12 @@ public class PhantomCompanionManager
 	{
 		keepPace(phantom, null);
 	}
+	/** Героя забрал хозяин: темп кастов снимается сразу. У лекаря он без цели и сам не снялся бы, пока хозяин кастует. */
+	static void forgetPace(Player hero)
+	{
+		PACES.remove(hero.getObjectId());
+	}
+
 
 	/**
 	 * Автобафф (docs/PHANTOMS.md, раздел 4.94): напарник, особенно хилер без баффера рядом, сам держит на себе набор городского баффера. Охотник в пати по крику бафается по-своему, а нет баффера в мире — нет и бесплатных бафов.
@@ -1572,7 +1608,7 @@ public class PhantomCompanionManager
 		}
 
 		// В пати садиться некогда: банки, как у живого, и AutoUse, который их пьёт (напарнику по призыву его больше никто не включает). Только там, где есть слот маны.
-		if (PhantomCompat.hasAutoMana() && (now >= companion.nextSupply))
+		if (PhantomCompat.hasAutoMana() && (now >= companion.nextSupply) && !PhantomClassCards.escaping(phantom))
 		{
 			companion.nextSupply = now + SUPPLY_INTERVAL;
 			// Красному торговцы не продают и издалека: пьёт, что осталось (раздел 4.246).
@@ -1752,7 +1788,8 @@ public class PhantomCompanionManager
 			}
 
 			// Маг или лучник отбегает от моба: каст по цели сбил бы отход. Моб бьёт вплотную — отойти сейчас, а не ждать тика охотника.
-			if (PhantomTactics.kiting(phantom, now) || PhantomTactics.peel(phantom, now))
+			// Под неуязвимостью — только отход, сразу, а не с тика охотника: первый же удар её снял бы.
+			if (PhantomClassCards.busy(phantom, now) || PhantomTactics.kiting(phantom, now) || PhantomTactics.peel(phantom, now))
 			{
 				return;
 			}
@@ -2782,6 +2819,10 @@ public class PhantomCompanionManager
 			phantom.standUp();
 			return;
 		}
+		if (PhantomClassCards.busy(phantom, System.currentTimeMillis()))
+		{
+			return;
+		}
 		PhantomAreaSkills.against(phantom, enemy);
 
 		// Маг и вплотную кастует, цель — тот, кто его бьёт. Оружием отмахивается только без маны (до 2026-11-01, патч 0028, — и под ударами: в пати это выглядело как «бьёт рукой вместо скиллов»).
@@ -2814,6 +2855,12 @@ public class PhantomCompanionManager
 		if (caster && !melee)
 		{
 			keepPace(phantom, target);
+		}
+
+		// Кинжал заходит за спину: раньше ударов, иначе готовый Mortal Blow остановил бы его на полпути, спереди.
+		if (!caster && PhantomFlank.goes(phantom, target, System.currentTimeMillis()))
+		{
+			return;
 		}
 
 		// Охотник бьёт своими скиллами, как на споте: AutoUse без AutoPlay атакующие скиллы не кастует, поэтому — отсюда.
@@ -3139,11 +3186,12 @@ public class PhantomCompanionManager
 		{
 			return false;
 		}
-		for (Integer skillId : PhantomStyle.attacks(phantom, phantom.getAutoUseSettings().getAutoSkills()))
+		// Карточка класса — про мобов: против игрока выбирает из всей очереди.
+		for (Integer skillId : PhantomStyle.attacks(phantom, enemy.isPlayable() ? PhantomClassCards.full(phantom) : phantom.getAutoUseSettings().getAutoSkills()))
 		{
 			final Skill skill = phantom.getKnownSkill(PhantomCompat.professionSkillId(phantom, skillId));
 			if ((skill == null) || (profession ? !PhantomCompat.professionAttackReady(phantom, skill, enemy) :
-				(phantom.isSkillDisabled(skill) || (phantom.getCurrentMp() < (skill.getMpInitialConsume() + skill.getMpConsume())) || !inCastRange(phantom, skill, enemy) || !skill.checkCondition(phantom, enemy, false))))
+				(phantom.isSkillDisabled(skill) || (phantom.getCurrentMp() < (skill.getMpInitialConsume() + skill.getMpConsume())) || !inCastRange(phantom, skill, enemy) || !PhantomClassCards.may(phantom, skill, enemy) || !skill.checkCondition(phantom, enemy, false))))
 			{
 				continue;
 			}
@@ -3155,6 +3203,12 @@ public class PhantomCompanionManager
 			}
 			if (PhantomCompat.useMagic(phantom, skill, !profession, profession))
 			{
+				// Удар вокруг себя идёт с места: каст либо уже начался, либо его отменил слушатель. Сервер тогда ставит намерение IDLE (у игрока setIntentionActive ставит его) без отката, а useMagic всё равно отвечает «да».
+				// Сверяют такой удар по первому мобу круга, а не по выбранной цели, и напарник жал его впустую каждый такт (раздел 4.98). Теперь — следующий удар или оружие.
+				if ((skill.getCastRange() <= 0) && !phantom.isCastingNow() && !phantom.isSkillDisabled(skill) && (phantom.getAI().getIntention() == Intention.IDLE))
+				{
+					continue;
+				}
 				if (profession)
 				{
 					ProfessionDebuffs.started(phantom, skill, enemy, System.currentTimeMillis());

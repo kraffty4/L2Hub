@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Отчёты пользователя на 1.0.0 (2026-11-16, 2026-11-17).
 
 1. Программа и данные в одной папке: шаблоны профилей из папки программы лаунчер принимал за установленные хроники.

@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Код сделок High Five для проверок гонок: куски Mobius как есть, поверх них — врезки из glue.patch, вокруг — заглушки.
 
 Сами проверки — test_sell_race.py и test_deal_race.py. Тексты взяты из базы врезок (архив Mobius и моды хроники). Описания

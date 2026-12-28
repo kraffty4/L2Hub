@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Проблемы пешек по местам (docs/PHANTOMS.md, «Проблемы пешек»): сервер копит их в game/log/L2HubPawnTrouble.json (PhantomTrouble),
 здесь — сводка для вопроса в окне и копия для отзыва. Без согласия в окне файл с компьютера не уходит. В копию берутся только поля
 из белого списка: что бы ни оказалось в файле, имён, разговоров и живых игроков в отзыве не будет."""

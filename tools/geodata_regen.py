@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Данные модуля, посчитанные по геодате, — заново по другому набору геодаты, со сравнением (docs/RELEASE.md, «Наборы геодаты»).
 
 После смены набора геодаты (python -m l2hub.cli geodata <id> use …) устаревают файлы, которые генераторы считали по

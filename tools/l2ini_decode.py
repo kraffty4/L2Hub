@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Расшифровка файлов клиента Lineage2Ver413 (l2.ini, .dat). Логика — launcher/l2hub/l2ini.py.
 
 Использование: python -X utf8 -I tools/l2ini_decode.py <зашифрованный файл> <выход>

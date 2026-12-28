@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -426,6 +428,24 @@ public final class PhantomGestures
 			_holdUntil.remove(hunter.getObjectId());
 			return false;
 		}
+		return true;
+	}
+
+	/** Машет на прощание перед возвращением в город. Следующий такт охоты дождётся конца жеста. */
+	boolean farewell(Player hunter, long now)
+	{
+		if (!PhantomHuntersConfig.HUNTER_GESTURES || !counts(hunter) || busy(hunter))
+		{
+			return false;
+		}
+		final Player live = nearestLive(hunter);
+		if (live == null)
+		{
+			return false;
+		}
+		face(hunter, live);
+		_holdUntil.put(hunter.getObjectId(), now + HOLD);
+		send(hunter, GREETING, "farewell", live);
 		return true;
 	}
 

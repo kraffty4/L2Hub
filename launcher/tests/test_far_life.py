@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Охота без боя вдали от игроков (docs/PHANTOMS.md, раздел 4.202). Настоящий код модуля, мир и бой — заглушки."""
 import json
 import re
@@ -16,6 +18,12 @@ MODS = ("ct26_highfive", "interlude", "epilogue", "classic_tales", "ess_crow")
 
 def body(src):
     return "\n".join(line for line in src.splitlines() if not line.startswith(("package ", "import ")))
+
+
+def pet_methods():
+    text = source("Pets")
+    start = text.index("static boolean canRecall(Player player)")
+    return text[start:text.index("\n\t}", text.index("static boolean recallForFar(", start)) + 3]
 
 
 def bridge():
@@ -77,9 +85,9 @@ class FarLifeTest(unittest.TestCase):
         run_java(self, MODEL_CHECK + body(source("FarLifeModel")))
 
     def test_hunt(self):
-        for scenario in ("off", "enter", "limitTown", "limitDeath", "live", "neighbour", "event", "empty", "supplies", "death", "party", "race", "relog", "selftest", "wrong"):
+        for scenario in ("off", "enter", "limitTown", "limitDeath", "live", "neighbour", "event", "empty", "supplies", "death", "party", "pets", "race", "relog", "selftest", "wrong"):
             with self.subTest(scenario=scenario):
-                run_java(self, WORLD.replace("SCENARIO", scenario) + bridge() + body(source("FarLifeModel")))
+                run_java(self, WORLD.replace("SCENARIO", scenario).replace("PET_METHODS", pet_methods()) + bridge() + body(source("FarLifeModel")))
 
 
 MODEL_CHECK = r"""
@@ -170,7 +178,7 @@ class Party {
     List<Player> members=new ArrayList<>();Party(Player... p){for(Player x:p){members.add(x);x.party=this;}}
     List<Player> getMembers(){return members;} Player getLeader(){return members.get(0);} int getMemberCount(){return members.size();}
 }
-class Player extends Creature {int karma;
+class Player extends Creature {int karma,collar;boolean blocked;
     String name;Party party;Inventory inventory=new Inventory();long exp,sp;boolean auto,use,plain=true,sitting,attacking,engaged,danger,casting,spoiler;Client client;Creature target;double rate,risk;int deaths;
     Player(String n,int id,int x){name=n;this.id=id;this.x=x;inventory.add(1,1);inventory.add(1463,100000);}
     String getName(){return name;} Party getParty(){return party;} boolean isInParty(){return party!=null;} Inventory getInventory(){return inventory;} long getExp(){return exp;} long getSp(){return sp;}
@@ -200,11 +208,20 @@ class PhantomHunterOutfit {
     static long count(Player p,int id){Item i=id>0?p.inventory.getItemByItemId(id):null;return i==null?0:i.count;} static int shotId(Player p){return 1463;} static int ammoId(Player p){return 0;} static void partySupplies(Player p,boolean free){}
 }
 class PhantomHunterLoot {static long value(Item i){return i.count*10;}}
+record Summon(int collar) {boolean isDead(){return false;}}
+class PhantomPets {
+    static final int BIRD=6650,BUFFALO=6648;
+    static boolean babies(){return true;}
+    static Summon pet(Player p){return p.collar==0?null:new Summon(p.collar);}
+    static int control(Summon s){return s==null?0:s.collar();}
+    static void unsummon(Player p,Summon s){if(!p.blocked)p.collar=0;}
+    PET_METHODS
+}
 class PhantomCompat {
     static final boolean FAR_LIFE=true;static BiConsumer<Player,Attackable> listener;static double bonus=1;
     static void addAttackableKillListener(Object owner,BiConsumer<Player,Attackable> l){assert listener==null;listener=l;}
     static int karma(Player p){return p.karma;}
-    static boolean farPlain(Player p){return p.plain;} static boolean hasAutoMana(){return true;} static int autoManaItem(Player p){return 0;} static Creature attackTarget(Creature c){return c.victim;}
+    static boolean farPlain(Player p,boolean entering){return p.plain && (p.collar==0 || (entering && PhantomPets.canRecall(p)));} static boolean hasAutoMana(){return true;} static int autoManaItem(Player p){return 0;} static Creature attackTarget(Creature c){return c.victim;}
     static boolean canMoveToTarget(GeoEngine g,int a,int b,int c,int d,int e,int f,int i){return GeoEngine.open;}
     static void farMove(Player p,WorldObject to){p.x=to.x;p.y=to.y;}
     static void farSpend(Player p,int id,long n){p.inventory.add(id,-n);}
@@ -304,7 +321,18 @@ class Check {
                 b.party.members.remove(c);c.party=null;h.remove(c);tick(h);assert !far.isFar(a)&&!far.isFar(b)&&!far.isFar(c)&&!c.invul&&b.use&&wakes("party")==1:"состав другой "+far._wakes+far.isFar(a)+far.isFar(b)+far.isFar(c)+c.invul+b.use;
                 minutes(30,h);assert !far.isFar(a):"бывший товарищ стоит рядом";c.x=90000;assert until(a,h,60);Player live=new Player("Live",500,0);live.client=new Client();b.party.members.add(live);live.party=b.party;tick(h);assert !far.isFar(a);
                 live.x=90000;minutes(40,h);assert !far.isFar(a):"с живым в пати — только полный режим";}
-            case "race"->{
+            case "pets"->{
+            mobs(0,60);Player a=hunter(1,0),b=hunter(2,50);new Party(a,b);h.put(a,spot);h.put(b,null);
+            a.collar=6650;b.plain=false;minutes(30,h);assert !far.isFar(a)&&a.collar==6650:"запрет у второго не отзывает у первого";
+            b.plain=true;
+            for(int id:new int[]{10311,10313}){
+                b.collar=id;minutes(2,h);
+                assert !far.isFar(a)&&!far.isFar(b)&&a.collar==6650&&b.collar==id:"взрослый у второго — оба остались с питомцами";
+            }
+            b.collar=0;a.blocked=true;minutes(2,h);assert !far.isFar(a)&&a.collar==6650&&a.auto&&!a.invul:"не удалось отозвать";
+            a.blocked=false;b.collar=6648;assert until(a,h,30)&&far.isFar(b)&&a.collar==0&&b.collar==0:"оба отозвали";
+            a.collar=6650;tick(h);assert !far.isFar(a)&&!a.invul&&!far.isFar(b):"подошёл ещё один питомец — выход";}
+        case "race"->{
                 // Группу будят посреди входа: первый уже записан, остальные ещё нет. Никто не должен остаться неуязвимым.
                 mobs(0,60);Player a=hunter(1,0),b=hunter(2,50),c=hunter(3,90);new Party(a,b,c);h.put(a,spot);h.put(b,null);h.put(c,null);
                 b.onCast=()->{assert far.isFar(a)&&!far.isFar(b)&&!far.isFar(c);far.wake(a,"whisper");};

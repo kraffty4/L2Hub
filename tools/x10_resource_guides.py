@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Подсказки сборщика: реальные дроп/спойл, спавны и проверенные точки охоты H5."""
 import argparse
 import math

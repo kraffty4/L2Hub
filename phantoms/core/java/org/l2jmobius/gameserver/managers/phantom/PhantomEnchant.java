@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.ArrayList;
@@ -256,6 +258,11 @@ final class PhantomEnchant
 	 */
 	static Item next(Player player, int temper)
 	{
+		// Вещи героя хозяина (раздел 4.250) ИИ не точит никогда.
+		if (PhantomGuests.is(player))
+		{
+			return null;
+		}
 		final Item weapon = player.getInventory().getPaperdollItem(Inventory.PAPERDOLL_RHAND);
 		if ((weapon != null) && (!PhantomHuntersConfig.HUNTER_AUGMENT || !weapon.isAugmented()) && (scrollId(weapon) != 0) && (weapon.getEnchantLevel() < weaponGoal(player, temper)) && !PhantomClanStock.isLoan(player, weapon))
 		{

@@ -1,9 +1,13 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Возврат в город по дороге к гейткиперу. Один охотник, один платный перелёт, без сервера."""
 import os
 from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+
+from tests.guest_stub import with_guests
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -47,7 +51,7 @@ class GatekeeperTripTest(unittest.TestCase):
                        (JAVA / "PhantomHunterLoot.java").read_text(encoding="utf-8"))
         with tempfile.TemporaryDirectory() as folder:
             test = Path(folder) / "PhantomHunterManager.java"
-            test.write_bytes(source.encode())
+            test.write_bytes(with_guests(source).encode())
             run = subprocess.run([str(java), "-ea", "-Dfile.encoding=UTF-8", str(test)],
                                  timeout=60, capture_output=True, encoding="utf-8", errors="replace")
             self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
@@ -340,6 +344,7 @@ class PhantomHunterManager {
     static boolean sellTrip(Hunter h,Player p,Location to){return false;}
     static void broke(Hunter h,Player p,HuntSpot s,long now){throw new AssertionError();}
     static boolean returns(Hunter h,Player p,HuntSpot s,long now){return true;}
+    static HuntSpot questSpot(Hunter h,Player p,HuntSpot s){return null;}
     static class PhantomScarcity {static boolean leaves(Player p,HuntSpot s){return false;}}
     static void closeStore(Hunter h,Player p){}
     static boolean path;
@@ -365,6 +370,7 @@ class PhantomHunterManager {
     static class PhantomTrouble {static void noWay(Player p,Location to,String spot){}}
     // Рядом с перелётом стоит игрок.
     static boolean watcher;
+    static class PhantomDetour {static void haltWalk(Player p){}}
     static class PhantomNear {static boolean watched(Location at,int range){return watcher;}}
     record Route(List<Location> points, int replans) {}
     static final Map<Integer, Route> ROUTES = new HashMap<>();
@@ -383,6 +389,7 @@ class PhantomHunterManager {
         static boolean sameFloor(Player p,Location at){return Math.abs(p.at.z-at.z)<=200;}
     }
     enum ItemProcessType {FEE}
+    static final int ESCAPE_SCROLL=736;
     enum TeleportWhereType {TOWN}
     enum Phase {TOWN,HUNT}
     static class PlayerConfig {static int MAX_FREE_TELEPORT_LEVEL=40;}
@@ -394,6 +401,8 @@ class PhantomHunterManager {
     static void redBroken(Hunter h, Player p, HuntSpot s, long now) { }
     static void finishDetour(Hunter h,Player p,long now){throw new AssertionError();}
     static class Hunter {
+        boolean questWalk;
+        long lastAdena;
         Object detour;
         long red; final Map<HuntSpot,Long> noWay=new HashMap<>(); long haul=-1, earned, earnedInTown; final Map<Integer,Integer> unsold=new HashMap<>();
         Object shopping;
@@ -476,7 +485,7 @@ class PhantomHunterManager {
     }
     static class PhantomWorldTime {static long natural(Player p){return p.getExp();}}
     static class PhantomEnchantMarket {static void leftTown(Player p){}}
-    static class PhantomHunterOutfit {static boolean sellForTrip(Player p,Map<Integer,Integer> unsold,long need){return false;} static void clearMana(Player p){}}
+    static class PhantomHunterOutfit {static long price(int item){return 400;}static boolean sellForTrip(Player p,Map<Integer,Integer> unsold,long need){return false;} static void clearMana(Player p){}}
     static class Rnd {static int get(int a,int b){return a;}}
     static class MapRegionData {
         static MapRegionData getInstance(){return new MapRegionData();}

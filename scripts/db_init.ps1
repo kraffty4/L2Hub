@@ -1,4 +1,6 @@
-﻿# Однократно: создаёт данные MariaDB в data\mariadb. Пароль root генерируется и пишется в data\client.cnf.
+﻿# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Однократно: создаёт данные MariaDB в data\mariadb. Пароль root генерируется и пишется в data\client.cnf.
 # MariaDB слушает только 127.0.0.1.
 
 . "$PSScriptRoot\_common.ps1"

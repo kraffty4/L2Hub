@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """UPnP роутера для способа «Интернет» (docs/FRIENDS.md, «Способ „Интернет“»): внешний адрес и проброс портов.
 
 Только стандартная библиотека и только локальная сеть: роутер ищется по SSDP (239.255.255.250:1900) с адресов

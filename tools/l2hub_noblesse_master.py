@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Патч «Мастер дворянства у гейткиперов» для хроники Mobius: patches/<id>/0034-noblesse-master.patch.
 
 Дворянство у Mobius — цепочка квестов Possessor of a Precious Soul: саб-класс (Fate's Whisper и Mimir's Elixir: четыре РБ и

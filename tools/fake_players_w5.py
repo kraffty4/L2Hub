@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Пятая волна High Five — запас «следующего поколения» на 100 (docs/PHANTOMS.md, раздел 4.155; решение автора 2026-11-07 «Запас из 100»).
 
 Только данные: tools/fake_players.py дописывает их в конец таблицы High Five после четвёртой волны (HUNTERS_H5_W4)

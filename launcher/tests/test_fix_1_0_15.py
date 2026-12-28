@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Отчёт пользователя на 1.0.14 (2026-12-07): установка C4 упала на шаге «Скачиваю геодату C4…» — Node в
 scripts/ensure-geodata.js L2Solo не дождался соединения с l2solo.com за 30 с, повтора у них нет. Теперь архив качает
 лаунчер (l2solo.ensure_geodata: попытки, докачка, архив из downloads/), а их скрипту отдаёт его с 127.0.0.1 через

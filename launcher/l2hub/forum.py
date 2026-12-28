@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Форум сервера в «Обществе» (docs/WORLD_CONTROL.md, 6б): как форум старого сервера.
 
 Темы растут из настоящей летописи (кто взял замок, кто что сломал, кто с кем воюет) или из вечных тем игроков. Пишут охотники

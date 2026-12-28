@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: GPL-3.0-or-later
 package org.l2jmobius.gameserver.managers.phantom;
 
 import java.util.Locale;
@@ -196,7 +198,7 @@ public class PhantomNeighbors
 	private static Skill usable(Player player, int skillId)
 	{
 		final Skill skill = player.getKnownSkill(skillId);
-		if ((skill == null) || player.isSkillDisabled(skill) || (player.getCurrentMp() < (player.getStat().getMpConsume(skill) + player.getStat().getMpInitialConsume(skill))))
+		if ((skill == null) || PhantomClassCards.formBlocks(player, skill) || player.isSkillDisabled(skill) || (player.getCurrentMp() < (player.getStat().getMpConsume(skill) + player.getStat().getMpInitialConsume(skill))))
 		{
 			return null;
 		}

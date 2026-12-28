@@ -1,3 +1,5 @@
+// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 'use strict';
 // Расход LLM ботов L2Solo для L2Hub. Их шлюз (OpenRouterGateway) берёт global.fetch при каждом запросе к модели:
 // прелоад (NODE_OPTIONS=--require, l2hub/l2solo.py) читает usage из ответа и раз в 30 с и при выходе дописывает его в

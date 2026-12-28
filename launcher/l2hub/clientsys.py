@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Система клиентов 4game (Classic, Essence) без чужих бинарников: открытый L2Hub.ini и копия system_ru с языком Russia.
 
 Открытый ini. У клиентов 4game L2.ini зашифрован ключом NCSoft: прочитать его можно, а перешифровать со своим

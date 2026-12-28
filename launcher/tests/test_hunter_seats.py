@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Места пешек при пределе HuntersMax: новые ветки классов видны в новом мире, а живущих в начатом мире никто не вытесняет (docs/PHANTOMS.md, 4.120)."""
 import unittest
 import xml.etree.ElementTree as ET

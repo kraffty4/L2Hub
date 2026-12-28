@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Пачка ходит в город вся и вместе возвращается (docs/PHANTOMS.md, 4.242)."""
 import json
 import re
@@ -151,6 +153,7 @@ static HuntSpot other=new HuntSpot("другое");HuntSpot packSpot(Hunter h,Pl
 static boolean payTrip(Player p,Location to){if(p.poor)return false;p.fees++;return true;}static boolean sellTrip(Hunter h,Player p,Location to){if(p.goods)p.poor=p.goods=false;return !p.poor;}static long roadCost(Hunter h,Player p,HuntSpot s,long now){return p.poor?-1:0;}static boolean returns(Hunter h,Player p,HuntSpot s,long now){return !p.poor;}static final String NO_FARE="нет денег";static void clearGatekeeper(Hunter h){h.gatekeeperSpot=null;}static boolean atPackGate(Hunter h,Player p,long now){return gate;}
 static final int WALK_TRAVEL=12000,WALK_RANGE=6000;static final long WALK_BACK_TIMEOUT=1,STRANDED=45000;static int shy(Hunter h,long now){return 0;}static boolean outgrown(HuntSpot s,int level,int shy,Object t){return s.bad;}static void closeStore(Hunter h,Player p){}static void stop(Player p){}static boolean startWalk(Hunter h,Player p,HuntSpot s,boolean nearby){return false;}static boolean partyAttacked(Player p){return false;}
 static void travel(Hunter h,Player p,HuntSpot s){h.gatekeeperSpot=s;}
+static HuntSpot questSpot(Hunter h,Player p,HuntSpot s){return null;}
 """ + "".join(method("HunterManager", head) for head in ("private boolean townWithPack(", "private boolean departs(", "private static void rejoin(", "private void leadBack(", "private boolean taken(", "private void backToHunt(", "private static boolean toGuest(", "private static void forsake(", "private static boolean closedMeanwhile(", "private static boolean stranded(")) + IS + """
 Hunter h,m;Player l,b;HuntSpot spot;
 Hunter add(Player p,HuntSpot s){Hunter x=new Hunter();x.template=p;x.spot=s;x.player=p;_hunters.put(p.name,x);players.put(p,p);return x;}
@@ -184,16 +187,22 @@ c.fresh();c.spot.pack=true;c.spot.bad=true;c.townWithPack(c.h,c.l,BACK,5);is(oth
 
     def test_what_is_worth_a_trip(self):
         """Запас и перегруз — да; тот, кому закупка не поможет, пачку за собой не водит."""
-        run_java(self, """class Hunter{long lastTown;Object template;}class Player{long adena;int arrows,shots;long getAdena(){return adena;}}class PhantomHuntersConfig{static int HUNTER_AMMO_COUNT=3000,HUNTER_SHOT_COUNT=2000;}
-class PhantomHunterOutfit{static boolean bow=true;static int ammoId(Player p){return bow?1:0;}static int shotId(Player p){return 2;}static long count(Player p,int id){return id==1?p.arrows:id==2?p.shots:0;}static boolean sold=true;static long price(int id){return !sold?0:id==1?1:50;}static long shotBudget(Player p){return p.adena*30/100;}
-""" + method("HunterOutfit", "static boolean restockHelps(") + method("HunterOutfit", "private static boolean affords(") + """}
+        run_java(self, """class Hunter{long lastTown;Object template;}class Player{long adena;int arrows,shots,spirits;long getAdena(){return adena;}}class PhantomHuntersConfig{static int HUNTER_AMMO_COUNT=3000,HUNTER_SHOT_COUNT=2000;}
+class PhantomHunterOutfit{static boolean bow=true;static int RESTOCK_MIN=100;static int secondShot(Player p){return bow?0:3;}static int spiritToo(Player p,boolean b){return 3;}static boolean spiritToo(Player p){return !bow;}static int ammoId(Player p){return bow?1:0;}static int shotId(Player p){return 2;}static int shotToBuy(Player p){return shotId(p);}static long shotsHeld(Player p){return p.shots;}static long count(Player p,int id){return id==1?p.arrows:id==2?p.shots:id==3?p.spirits:0;}static boolean sold=true;static long price(int id){return !sold?0:id==1?1:50;}static long shotBudget(Player p){return p.adena*30/100;}
+""" + method("HunterOutfit", "static double suppliesLeft(") + method("HunterOutfit", "static boolean canRestock(") + method("HunterOutfit", "static long shotShare(") + method("HunterOutfit", "static boolean restockHelps(") + method("HunterOutfit", "private static boolean affords(") + """}
 public class Check{static final long TOWN_COOLDOWN=60000,PACK_LOAN=1800000;static String town;static boolean heavy;static double lowSupplies(Object t){return 0.2;}String townReason(Hunter h,Player p,long now){return town;}static boolean newPressure(Hunter h,Player p){return heavy;}
 """ + method("HunterManager", "private String packReason(") + IS + """
 public static void main(String[] a){Check c=new Check();Hunter h=new Hunter();Player p=new Player();is(null,c.packReason(h,p,700000),"незачем");heavy=true;is("inventory pressure",c.packReason(h,p,700000),"перегруз");is(null,c.packReason(h,p,50000),"только что из города");heavy=false;
 town="summon crystals";is(town,c.packReason(h,p,700000),"кристаллы");
 town="low supplies";p.arrows=3000;p.adena=10000;is(null,c.packReason(h,p,700000),"стрелы полны, а на сосы не хватит");heavy=true;is("inventory pressure",c.packReason(h,p,700000),"но от перегруза пойдёт");heavy=false;p.shots=250;p.adena=100000;is(null,c.packReason(h,p,700000),"на половину запаса не хватит — через десять минут снова");
 p.adena=200000;is(town,c.packReason(h,p,700000),"хватит");PhantomHunterOutfit.sold=false;is(null,c.packReason(h,p,700000),"в магазине их нет");PhantomHunterOutfit.sold=true;p.adena=2000;p.arrows=200;is(town,c.packReason(h,p,700000),"сосы не по карману, а стрелы — да");
-town="out of ammo";p.arrows=0;is(town,c.packReason(h,p,70000),"стрелы");p.adena=0;is(null,c.packReason(h,p,700000),"не на что");is(town,c.packReason(h,p,1800000),"изредка — в долг");}}""")
+town="out of ammo";p.arrows=0;is(town,c.packReason(h,p,70000),"стрелы");p.adena=0;is(null,c.packReason(h,p,700000),"не на что");is(town,c.packReason(h,p,1800000),"изредка — в долг");
+PhantomHunterOutfit.bow=false;p.shots=2000;p.adena=1000000;town="low supplies";
+is(town,c.packReason(h,p,700000),"полно соулшотов, нет спиритшотов");
+assert PhantomHunterOutfit.suppliesLeft(p)==0 && PhantomHunterOutfit.canRestock(p);
+p.adena=20000;is(null,c.packReason(h,p,700000),"на вторую половину бюджета мало");
+assert PhantomHunterOutfit.suppliesLeft(p)==1 && PhantomHunterOutfit.canRestock(p) : "а на соулшоты — весь";p.shots=0;p.adena=15000;assert !PhantomHunterOutfit.canRestock(p);p.shots=2000;
+p.adena=1000000;p.spirits=1800;is(null,c.packReason(h,p,700000),"есть оба вида");}}""")
 
     def test_chores_once(self):
         """Ушли из города ногами: напарник ещё в мирной зоне, а дела уже сделал."""
@@ -218,7 +227,8 @@ public static void main(String[] a){Services s=new Services(){public boolean ena
 is(true,wantsTown(p,t,5,s),"один — идёт");p.party=true;is(false,wantsTown(p,t,5,s),"пачку ради этого не ведёт");PhantomPackTown.trip=true;is(true,wantsTown(p,t,5,s),"пришли вместе — заберёт");}}""")
         town = method("HunterManager", "private void town(")
         self.assertLess(town.index("townWithPack("), town.index("PhantomHeroClaim.tick("))
-        self.assertNotIn("геройство. Хлам", (ROOT / "docs/PHANTOMS.md").read_text(encoding="utf-8"))
+        doc = ROOT / "docs/PHANTOMS.md"  # внутренний: в публичной копии его нет
+        self.assertNotIn("геройство. Хлам", doc.read_text(encoding="utf-8") if doc.is_file() else "")
 
     def test_clock(self):
         """Срок пати и место патилидера в городе стоят; вечер консты — по часам."""

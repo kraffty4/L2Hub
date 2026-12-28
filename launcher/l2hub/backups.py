@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Бэкапы базы хроники в data/backups/db/<id>/.
 
 Mobius (MariaDB) — дамп mariadb-dump: <база>_<время>_<метка>.sql. Снимается и на работающей базе

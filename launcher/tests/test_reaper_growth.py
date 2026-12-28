@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Танатос растёт вместе с миром, но не выше потолка своей хроники (docs/PHANTOMS.md, 4.45)."""
 import re
 import unittest

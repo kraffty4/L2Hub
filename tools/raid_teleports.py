@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """raid_teleports.py — телепорты к рейд-боссам в админке (//admin → Teleports → Raid Spawn Locations) по данным самого сервера.
 
     python -X utf8 tools/raid_teleports.py <исходники хроники> [патч]

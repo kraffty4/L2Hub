@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Настройки самого L2Hub, а не хроник: крестик и трей, список хроник, окно. Файл — data/launcher.json (не в git).
 
 Не зависит от окна: окно, трей и интерфейс только читают и пишут эти значения.

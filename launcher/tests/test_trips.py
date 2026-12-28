@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Походы пешек в Камалоку, Rift и на эпика (docs/PHANTOMS.md, 4.226): кто ведёт, сколько мест живым, кого не пустят. Настоящий код, мир — заглушки."""
 import re
 from pathlib import Path

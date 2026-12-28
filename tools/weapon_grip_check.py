@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Оружие, на котором у клиента нет анимаций игрока (Т-поза): сверка хватки из weapongrp.dat клиента с типом оружия на сервере.
 
 Клиент выбирает анимацию по хватке (handness) из своей таблицы оружия, а не по типу на сервере. У оружия NPC хватка своя:

@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Сборка и настройка серверов Mobius на Python (шаг 2 релиза, docs/RELEASE.md) — то же, что scripts/db_init.ps1,
 server_setup.ps1 и server_build.ps1, но без PowerShell, 7-Zip и git. Пишет в paths.HOME, патчи и модуль фантомов
 берёт из paths.APP.

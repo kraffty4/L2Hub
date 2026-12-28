@@ -1,3 +1,5 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Отчёт пользователя на 1.0.13 (2026-12-05): C4 (L2Solo) не ставился — npm install падал с ERESOLVE. package-lock.json
 у L2Solo в .gitignore, а зависимости в package.json — диапазонами «^»: вышедший позже коммита
 @opentelemetry/exporter-trace-otlp-http 0.302.0 ломал дерево. npm install теперь идёт с --before на дату коммита
