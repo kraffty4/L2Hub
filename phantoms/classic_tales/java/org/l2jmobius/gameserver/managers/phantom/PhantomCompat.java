@@ -120,6 +120,9 @@ public final class PhantomCompat
 	/** Ширина таблиц окна охотников на доске Alt+B (поле справа от меню). */
 	public static final int BOARD_WIDTH = 520;
 
+	/** Имена профессий в окнах модуля сверены с русским клиентом High Five. */
+	static final boolean HIGH_FIVE_CLASS_NAMES = false;
+
 	/**
 	 * @param castle замок на идущей осаде
 	 * @return спавны его стражи (раздел 4.74)

@@ -25,7 +25,7 @@ from pathlib import Path
 
 import psutil
 
-from . import __version__, alts, appsettings, backups, brain, builder, catalog, clients, clientsys, configs, feedback, forum, friendpack, geodata, geosets, gmshop, health, i18n, l2ini, l2solo, live_presets, machine, modes, monitor, network, paths, pawntrouble, report, runtimes, servers, society, space, updates, wipe, worldtiles
+from . import __version__, alts, appsettings, backups, brain, builder, catalog, clients, clientsys, configs, feedback, forum, friendpack, geodata, geosets, gmshop, health, i18n, l2ini, l2solo, live_presets, machine, modes, monitor, msxml, network, paths, pawntrouble, report, runtimes, servers, society, space, updates, wipe, worldtiles
 from . import event_schedule, my_changes, population, world_changes, world_recipes, world_temper
 
 CHAR_NAME_RE = re.compile(r"^[A-Za-z0-9_\-А-Яа-яЁё]{1,35}$")  # кириллица — для имён на La2offline
@@ -112,9 +112,17 @@ def _strategy_info(p: dict, game, hunters: int) -> dict | None:
     return out
 
 
-def _class_names(game) -> dict[int, str]:
-    """classId → имя класса из данных сервера (stats/players/classList.xml)."""
-    return {int(c.get("classId")): c.get("name") for c in ET.parse(game / "data" / "stats" / "players" / "classList.xml").getroot().iter("class")}
+def _class_names(p: dict) -> dict[int, str]:
+    """В русских окнах старых хроник показываем те же имена, что в модуле фантомов."""
+    game = catalog.server_dir(p) / "game"
+    classes = ET.parse(game / "data/stats/players/classList.xml").getroot()
+    labels = {}
+    if i18n.lang() == "ru" and catalog.base_id(p) in ("ct26_highfive", "interlude", "epilogue"):
+        try:
+            labels = _ini_values(paths.PHANTOMS / "core/dist/game/data/L2HubClassNames.properties")
+        except UnicodeError:
+            pass  # С повреждённым справочником остаются названия сборки.
+    return {int(c.get("classId")): labels.get(c.get("classId")) or c.get("name") for c in classes.iter("class")}
 
 
 def _prepare_world(p: dict) -> None:
@@ -476,6 +484,24 @@ class Api:
             return self._install_checks(chronicle_id)
         return health.diagnostics(catalog.profile(chronicle_id))
 
+    def client_xml(self, chronicle_id: str, before_launch: bool = False) -> dict | None:
+        p = catalog.profile(chronicle_id)
+        if before_launch and p.get("chronicle", p["id"]) != "ct26_highfive":
+            return None
+        row = msxml.check(p)
+        if not before_launch or not row or row["status"] == "ok":
+            return row
+        if row["unknown"]:
+            return None
+        notice = msxml.reminder(p, row["reason"])
+        dismissed = appsettings.load().get("xmlDismissed")
+        if isinstance(dismissed, dict) and dismissed.get(chronicle_id) == notice:
+            return None
+        return dict(row, notice=notice)
+
+    def change_client_xml(self, chronicle_id: str, action: str) -> dict:
+        return msxml.change(catalog.profile(chronicle_id), action)
+
     def selftest(self, chronicle_id: str) -> dict | None:
         """Самопроверка модов L2Hub для карточки «Обзора» (health.selftest); None — у сборки её нет."""
         return health.selftest(catalog.profile(chronicle_id))
@@ -694,7 +720,7 @@ class Api:
         """«Общество» (society.py): топы, кланы, войны, замки, герои, вражда и дружба. Только чтение."""
         p = catalog.profile(chronicle_id)
         try:
-            classes = _class_names(catalog.server_dir(p) / "game")
+            classes = _class_names(p)
         except (OSError, ET.ParseError):
             classes = {}
         return society.snapshot(p, classes)
@@ -1257,7 +1283,7 @@ class Api:
         if reason := _db_refusal(p):
             return {"ok": False, "error": reason}
         data = alts.read(p)
-        classes = _class_names(catalog.server_dir(p) / "game")
+        classes = _class_names(p)
         for account in data["accounts"]:
             for ch in account["chars"]:
                 ch["class"] = classes.get(ch["class"], "")
@@ -1290,7 +1316,7 @@ class Api:
         # Секретные (kind="reaper" — Танатос, решение автора 2026-10-23): в окне только строка-глюк последней в «Населении» (world.js,
         # secretRows) — без имени и данных, с еле видным уровнем. Есть, пока охотники не выключены: без них его нет и в мире.
         secret = [el for el in phantoms if el.get("kind") not in (None, "hunter", "companion")]
-        classes = _class_names(game)
+        classes = _class_names(p)
         items = {n: {"name": n, "level": None, "cls": ""} for n in names}
         db = servers.db_ready(p)
         running = self.running() == chronicle_id
@@ -1351,7 +1377,7 @@ class Api:
         data = game / "data" / "L2HubPhantoms.xml"
         if not data.is_file():
             return {"ok": False, "error": "В этой сборке нет напарников-фантомов."}
-        classes = _class_names(game)
+        classes = _class_names(p)
         try:
             personas = json.loads((game / "data" / "L2HubPhantomPersonas.json").read_text(encoding="utf-8")).get("personas", {})
         except (OSError, ValueError):

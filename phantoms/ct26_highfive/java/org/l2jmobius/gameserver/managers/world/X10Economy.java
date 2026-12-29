@@ -369,7 +369,7 @@ final class X10Economy
 		final StringBuilder out = new StringBuilder(balances(player)).append("<br>");
 		out.append("<table width=520 cellpadding=0 cellspacing=4>");
 		shelves(out, prefix);
-		out.append("</table><font color=\"AFAFAF\">").append(text("«Открыть» — обычное окно обмена, как в GM-шопе: выбери товар и нажми «Обменять».", "Open shows the regular exchange window, like the GM shop: pick an item and press Exchange.")).append("</font><br><br>");
+		out.append("</table><font color=\"AFAFAF\">").append(text("Нажми «Открыть», выбери товар и нажми «Обмен», как в GM-шопе.", "Open shows the regular exchange window, like the GM shop: pick an item and press Exchange.")).append("</font><br><br>");
 		out.append(X10Style.services(player, prefix));
 		return out.toString();
 	}

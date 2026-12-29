@@ -417,7 +417,7 @@ def hints(files, paths, tm):
 
 
 def profession(name, tm, russian):
-    # Названия как на кнопках Q60. Крушители Душ различаются полом и мастером.
+    # Названия как на кнопках Q60. Палачи различаются полом и мастером.
     if name.endswith("_SOULBREAKER"):
         male = name.startswith("MALE_")
         if russian:

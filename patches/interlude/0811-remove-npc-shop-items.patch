@@ -1,0 +1,445 @@
+Убрать из продажи служебное оружие. Шаблоны, инвентари и цены остальных строк остаются.
+Убрать также материалы с пометкой (Not used) из обоих списков.
+
+diff --git a/dist/game/data/buylists/0009001.xml b/dist/game/data/buylists/0009001.xml
+--- a/dist/game/data/buylists/0009001.xml
++++ b/dist/game/data/buylists/0009001.xml
+@@ -27,3 +27,2 @@
+ 	<item id="6354" price="0" /> <!-- Falchion - for Beginners -->
+-	<item id="6717" price="0" /> <!-- Monster Only(Einhasad Warrior) -->
+ 	<item id="7821" price="0" /> <!-- Apprentice Adventurer's Long Sword -->
+diff --git a/dist/game/data/buylists/0009003.xml b/dist/game/data/buylists/0009003.xml
+--- a/dist/game/data/buylists/0009003.xml
++++ b/dist/game/data/buylists/0009003.xml
+@@ -13,3 +13,2 @@
+ 	<item id="1182" price="0" /> <!-- Neti's Dagger -->
+-	<item id="1305" price="0" /> <!-- Knife -->
+ 	<item id="1306" price="0" /> <!-- Crafted Dagger -->
+diff --git a/dist/game/data/buylists/0009004.xml b/dist/game/data/buylists/0009004.xml
+--- a/dist/game/data/buylists/0009004.xml
++++ b/dist/game/data/buylists/0009004.xml
+@@ -11,4 +11,2 @@
+ 	<item id="3028" price="0" /> <!-- Crescent Moon Bow -->
+-	<item id="6715" price="0" /> <!-- Monster Only(Silenos Archer) -->
+-	<item id="6720" price="0" /> <!-- Monster Only(Shadow of Halisha) -->
+ 	<item id="7820" price="0" /> <!-- Apprentice Adventurer's Bow -->
+diff --git a/dist/game/data/buylists/0009006.xml b/dist/game/data/buylists/0009006.xml
+--- a/dist/game/data/buylists/0009006.xml
++++ b/dist/game/data/buylists/0009006.xml
+@@ -5,3 +5,2 @@
+ 	<item id="1302" price="0" /> <!-- Bec de Corbin -->
+-	<item id="1303" price="0" /> <!-- Lance -->
+ 	<item id="3026" price="0" /> <!-- Talins Spear -->
+diff --git a/dist/game/data/buylists/0009008.xml b/dist/game/data/buylists/0009008.xml
+--- a/dist/game/data/buylists/0009008.xml
++++ b/dist/game/data/buylists/0009008.xml
+@@ -11,4 +11,2 @@
+ 	<item id="6355" price="0" /> <!-- Mage Staff - for Beginners -->
+-	<item id="6716" price="0" /> <!-- Monster Only(Silenos Shaman) -->
+-	<item id="6718" price="0" /> <!-- Monster Only(Einhasad Shaman) -->
+ 	<item id="7058" price="0" /> <!-- Chrono Darbuka -->
+diff --git a/dist/game/data/buylists/0009010.xml b/dist/game/data/buylists/0009010.xml
+--- a/dist/game/data/buylists/0009010.xml
++++ b/dist/game/data/buylists/0009010.xml
+@@ -5,7 +5,2 @@
+ 	<item id="5285" price="0" /> <!-- Heavy Sword -->
+-	<item id="5791" price="0" /> <!-- Tomb Guard A -->
+-	<item id="5792" price="0" /> <!-- Tomb Guard B -->
+-	<item id="5795" price="0" /> <!-- Tomb Guard A -->
+-	<item id="5796" price="0" /> <!-- Tomb Guard B -->
+-	<item id="6723" price="0" /> <!-- Monster Only(Vampire Warrior) -->
+ </list>
+\ No newline at end of file
+diff --git a/dist/game/data/buylists/0009011.xml b/dist/game/data/buylists/0009011.xml
+--- a/dist/game/data/buylists/0009011.xml
++++ b/dist/game/data/buylists/0009011.xml
+@@ -27,3 +27,2 @@
+ 	<item id="2548" price="0" /> <!-- Knight's Sword*Elven Sword -->
+-	<item id="5129" price="0" /> <!-- Doll Knife -->
+ </list>
+\ No newline at end of file
+diff --git a/dist/game/data/buylists/0009012.xml b/dist/game/data/buylists/0009012.xml
+--- a/dist/game/data/buylists/0009012.xml
++++ b/dist/game/data/buylists/0009012.xml
+@@ -12,11 +12,3 @@
+ 	<item id="241" price="0" /> <!-- Shilen Knife -->
+-	<item id="1471" price="0" /> <!-- Silenos Blowgun -->
+ 	<item id="1660" price="0" /> <!-- Cursed Maingauche -->
+-	<item id="2507" price="0" /> <!-- Lizardspear -->
+-	<item id="4028" price="0" /> <!-- Giant Cannon -->
+-	<item id="5127" price="0" /> <!-- Dailaon Knife -->
+-	<item id="5128" price="0" /> <!-- Crokian Blade -->
+-	<item id="5130" price="0" /> <!-- Nos Sword -->
+-	<item id="5131" price="0" /> <!-- Parhit Staff -->
+-	<item id="5132" price="0" /> <!-- Giant Trident -->
+ 	<item id="7830" price="0" /> <!-- Traveler's Poniard Dagger -->
+diff --git a/dist/game/data/buylists/0009015.xml b/dist/game/data/buylists/0009015.xml
+--- a/dist/game/data/buylists/0009015.xml
++++ b/dist/game/data/buylists/0009015.xml
+@@ -11,6 +11,2 @@
+ 	<item id="1376" price="0" /> <!-- Guard Spear -->
+-	<item id="1472" price="0" /> <!-- Dreadbane -->
+-	<item id="3937" price="0" /> <!-- Giant Bar -->
+-	<item id="3938" price="0" /> <!-- Giant Rod -->
+-	<item id="3939" price="0" /> <!-- Lady's Fan -->
+ 	<item id="7831" price="0" /> <!-- Traveler's Pike -->
+diff --git a/dist/game/data/buylists/0009018.xml b/dist/game/data/buylists/0009018.xml
+--- a/dist/game/data/buylists/0009018.xml
++++ b/dist/game/data/buylists/0009018.xml
+@@ -45,8 +45,2 @@
+ 	<item id="4710" price="0" /> <!-- Samurai Longsword - Haste -->
+-	<item id="5793" price="0" /> <!-- Tomb Savant A -->
+-	<item id="5794" price="0" /> <!-- Tomb Savant B -->
+-	<item id="5797" price="0" /> <!-- Tomb Savant A -->
+-	<item id="5798" price="0" /> <!-- Tomb Savant B -->
+-	<item id="5800" price="0" /> <!-- Nephilim Lord -->
+-	<item id="5801" price="0" /> <!-- Dusk -->
+ 	<item id="6307" price="0" /> <!-- Sword of Limit - Guidance -->
+diff --git a/dist/game/data/buylists/0009026.xml b/dist/game/data/buylists/0009026.xml
+--- a/dist/game/data/buylists/0009026.xml
++++ b/dist/game/data/buylists/0009026.xml
+@@ -11,3 +11,2 @@
+ 	<item id="4896" price="0" /> <!-- Demon's Staff - Magic Chaos -->
+-	<item id="6719" price="0" /> <!-- Monster Only(Ketra Orc Chieftain) -->
+ 	<item id="7716" price="0" /> <!-- Inferno Staff - Acumen -->
+diff --git a/dist/game/data/buylists/0009029.xml b/dist/game/data/buylists/0009029.xml
+--- a/dist/game/data/buylists/0009029.xml
++++ b/dist/game/data/buylists/0009029.xml
+@@ -53,3 +53,2 @@
+ 	<item id="2626" price="0" /> <!-- Samurai Long Sword*Samurai Long Sword -->
+-	<item id="6722" price="0" /> <!-- Monster Only(Ahrimanes) -->
+ </list>
+\ No newline at end of file
+diff --git a/dist/game/data/buylists/0009034.xml b/dist/game/data/buylists/0009034.xml
+--- a/dist/game/data/buylists/0009034.xml
++++ b/dist/game/data/buylists/0009034.xml
+@@ -15,3 +15,2 @@
+ 	<item id="4755" price="0" /> <!-- Art of Battle Axe - Haste -->
+-	<item id="7834" price="0" /> <!-- Art of Battle Axe -->
+ </list>
+\ No newline at end of file
+diff --git a/dist/game/data/buylists/0009925.xml b/dist/game/data/buylists/0009925.xml
+--- a/dist/game/data/buylists/0009925.xml
++++ b/dist/game/data/buylists/0009925.xml
+@@ -2,49 +2,2 @@
+ <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../xsd/buylist.xsd">
+-	<item id="8531" price="0" /> <!-- For Monsters Only (Bone Staff) -->
+-	<item id="8533" price="0" /> <!-- For Monsters Only (Crimson Sword) -->
+-	<item id="8528" price="0" /> <!-- For Monsters Only (Doom Hammer) -->
+-	<item id="8529" price="0" /> <!-- For Monsters Only (Knife) -->
+-	<item id="8532" price="0" /> <!-- For Monsters Only (Spinebone Sword) -->
+-	<item id="8530" price="0" /> <!-- For Monsters Only (Squire's Sword) -->
+-	<item id="8527" price="0" /> <!-- For Monsters Only (Strengthened Bow) -->
+-	<item id="8204" price="0" /> <!-- Monster Only (Follower of Frintezza Calibur) -->
+-	<item id="8222" price="0" /> <!-- Monster Only (Follower of Frintezza Tran Calibur) -->
+-	<item id="8220" price="0" /> <!-- Monster Only (Apostle Grail Bow) -->
+-	<item id="8221" price="0" /> <!-- Monster Only (Apostle Grail Spear) -->
+-	<item id="8205" price="0" /> <!-- Monster Only (Heretic Priest Sickle) -->
+-	<item id="8206" price="0" /> <!-- Monster Only (Heretic Priest Sword) -->
+-	<item id="8207" price="0" /> <!-- Monster Only (Heretic Private Axe) -->
+-	<item id="8208" price="0" /> <!-- Monster Only (Heretic Private Staff) -->
+-	<item id="8209" price="0" /> <!-- Monster Only (Lidia Von Helmann Sword) -->
+-	<item id="8211" price="0" /> <!-- Monster Only (Monk Warrior Sword) -->
+-	<item id="6917" price="0" /> <!-- Monster Only (Poison Sting) -->
+-	<item id="8212" price="0" /> <!-- Monster Only (Solina Brother Mace) -->
+-	<item id="8213" price="0" /> <!-- Monster Only (Solina Father Mace) -->
+-	<item id="8214" price="0" /> <!-- Monster Only (Solina Priest Pole) -->
+-	<item id="8203" price="0" /> <!-- Monster Only (Venom Sword) -->
+-	<item id="8216" price="0" /> <!-- Monster Only (Zombie Enlisted Man Claw) -->
+-	<item id="8215" price="0" /> <!-- Monster Only (Zombie Enlisted Man Sword) -->
+-	<item id="8217" price="0" /> <!-- Monster Only (Zombie Gateguard Spear) -->
+-	<item id="8218" price="0" /> <!-- Monster Only (Zombie Laborer Axe) -->
+-	<item id="8219" price="0" /> <!-- Monster Only (Zombie Laborer Sword) -->
+-	<item id="6722" price="0" /> <!-- Monster Only(Ahrimanes) -->
+-	<item id="6718" price="0" /> <!-- Monster Only(Einhasad Shaman) -->
+-	<item id="6717" price="0" /> <!-- Monster Only(Einhasad Warrior) -->
+-	<item id="6719" price="0" /> <!-- Monster Only(Ketra Orc Chieftain) -->
+-	<item id="6720" price="0" /> <!-- Monster Only(Shadow of Halisha) -->
+-	<item id="6715" price="0" /> <!-- Monster Only(Silenos Archer) -->
+-	<item id="6716" price="0" /> <!-- Monster Only(Silenos Shaman) -->
+-	<item id="6723" price="0" /> <!-- Monster Only(Vampire Warrior) -->
+-	<item id="5791" price="0" /> <!-- Tomb Guard A -->
+-	<item id="5792" price="0" /> <!-- Tomb Guard B -->
+-	<item id="5793" price="0" /> <!-- Tomb Savant A -->
+-	<item id="5794" price="0" /> <!-- Tomb Savant B -->
+-	<item id="5795" price="0" /> <!-- Tomb Guard A -->
+-	<item id="5796" price="0" /> <!-- Tomb Guard B -->
+-	<item id="5797" price="0" /> <!-- Tomb Savant A -->
+-	<item id="5798" price="0" /> <!-- Tomb Savant B -->
+-	<item id="5799" price="0" /> <!-- Nephilim Lord -->
+-	<item id="5800" price="0" /> <!-- Nephilim Lord -->
+-	<item id="5801" price="0" /> <!-- Dusk -->
+-	<item id="5802" price="0" /> <!-- Dawn -->
+ 	<item id="5817" price="0" /> <!-- Chrono Campana -->
+diff --git a/dist/game/data/buylists/0030050.xml b/dist/game/data/buylists/0030050.xml
+--- a/dist/game/data/buylists/0030050.xml
++++ b/dist/game/data/buylists/0030050.xml
+@@ -6,3 +6,2 @@
+ 	<item id="1677" price="0" /> <!-- Hot Oil -->
+-	<item id="1678" price="0" /> <!-- (Not used) Thread -->
+ 	<item id="1679" price="0" /> <!-- Bronze -->
+@@ -15,8 +14,5 @@
+ 	<item id="1686" price="0" /> <!-- Bark of Treant -->
+-	<item id="1687" price="0" /> <!-- (Not used) Coarse Bone Powder -->
+ 	<item id="1688" price="0" /> <!-- Refined Steel -->
+-	<item id="1689" price="0" /> <!-- (Not used) Leather -->
+ 	<item id="1690" price="0" /> <!-- Bowstring -->
+ 	<item id="1691" price="0" /> <!-- Steel Frame -->
+-	<item id="1692" price="0" /> <!-- (Not used) Cord -->
+ 	<item id="1693" price="0" /> <!-- Refined Bronze -->
+@@ -28,3 +24,2 @@
+ 	<item id="1699" price="0" /> <!-- Fortified Steel -->
+-	<item id="1700" price="0" /> <!-- (Not used) Oriharukon -->
+ 	<item id="1701" price="0" /> <!-- Spell Solution -->
+diff --git a/dist/game/data/multisell/custom/50039003.xml b/dist/game/data/multisell/custom/50039003.xml
+--- a/dist/game/data/multisell/custom/50039003.xml
++++ b/dist/game/data/multisell/custom/50039003.xml
+@@ -49,6 +49,2 @@
+ 	</item>
+-	<item>
+-		<ingredient id="57" count="66600" />
+-		<production id="1305" count="1" />
+-	</item>
+ 	<item>
+diff --git a/dist/game/data/multisell/custom/50039006.xml b/dist/game/data/multisell/custom/50039006.xml
+--- a/dist/game/data/multisell/custom/50039006.xml
++++ b/dist/game/data/multisell/custom/50039006.xml
+@@ -17,6 +17,2 @@
+ 	</item>
+-	<item>
+-		<ingredient id="57" count="66600" />
+-		<production id="1303" count="1" />
+-	</item>
+ 	<item>
+diff --git a/dist/game/data/multisell/custom/50039925.xml b/dist/game/data/multisell/custom/50039925.xml
+--- a/dist/game/data/multisell/custom/50039925.xml
++++ b/dist/game/data/multisell/custom/50039925.xml
+@@ -5,190 +5,2 @@
+ 	</npcs>
+-	<item>
+-		<ingredient id="57" count="56000000" />
+-		<production id="8531" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="56000000" />
+-		<production id="8533" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="56000000" />
+-		<production id="8528" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="56000000" />
+-		<production id="8529" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="56000000" />
+-		<production id="8532" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="56000000" />
+-		<production id="8530" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="56000000" />
+-		<production id="8527" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="56000000" />
+-		<production id="8204" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="56000000" />
+-		<production id="8222" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="56000000" />
+-		<production id="8220" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="56000000" />
+-		<production id="8221" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="56000000" />
+-		<production id="8205" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="56000000" />
+-		<production id="8206" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="56000000" />
+-		<production id="8207" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="56000000" />
+-		<production id="8208" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="56000000" />
+-		<production id="8209" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="56000000" />
+-		<production id="8211" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="2" />
+-		<production id="6917" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="56000000" />
+-		<production id="8212" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="56000000" />
+-		<production id="8213" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="56000000" />
+-		<production id="8214" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="56000000" />
+-		<production id="8203" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="56000000" />
+-		<production id="8216" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="56000000" />
+-		<production id="8215" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="56000000" />
+-		<production id="8217" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="56000000" />
+-		<production id="8218" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="56000000" />
+-		<production id="8219" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="13100000" />
+-		<production id="6722" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="136000" />
+-		<production id="6718" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="136000" />
+-		<production id="6717" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="4780000" />
+-		<production id="6719" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="768" />
+-		<production id="6720" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="768" />
+-		<production id="6715" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="12500" />
+-		<production id="6716" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="1800000" />
+-		<production id="6723" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="967000" />
+-		<production id="5791" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="967000" />
+-		<production id="5792" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="6130000" />
+-		<production id="5793" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="6130000" />
+-		<production id="5794" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="967000" />
+-		<production id="5795" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="967000" />
+-		<production id="5796" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="6130000" />
+-		<production id="5797" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="6130000" />
+-		<production id="5798" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="78400" />
+-		<production id="5799" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="6130000" />
+-		<production id="5800" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="6130000" />
+-		<production id="5801" count="1" />
+-	</item>
+-	<item>
+-		<ingredient id="57" count="6130000" />
+-		<production id="5802" count="1" />
+-	</item>
+ 	<item>
+diff --git a/dist/game/data/multisell/custom/50060050.xml b/dist/game/data/multisell/custom/50060050.xml
+--- a/dist/game/data/multisell/custom/50060050.xml
++++ b/dist/game/data/multisell/custom/50060050.xml
+@@ -21,6 +21,2 @@
+ 	</item>
+-	<item>
+-		<ingredient id="57" count="10" />
+-		<production id="1678" count="1" />
+-	</item>
+ 	<item>
+@@ -57,6 +53,2 @@
+ 	</item>
+-	<item>
+-		<ingredient id="57" count="80" />
+-		<production id="1687" count="1" />
+-	</item>
+ 	<item>
+@@ -65,6 +57,2 @@
+ 	</item>
+-	<item>
+-		<ingredient id="57" count="300" />
+-		<production id="1689" count="1" />
+-	</item>
+ 	<item>
+@@ -77,6 +65,2 @@
+ 	</item>
+-	<item>
+-		<ingredient id="57" count="45" />
+-		<production id="1692" count="1" />
+-	</item>
+ 	<item>
+@@ -109,6 +93,2 @@
+ 	</item>
+-	<item>
+-		<ingredient id="57" count="6300" />
+-		<production id="1700" count="1" />
+-	</item>
+ 	<item>

@@ -272,7 +272,7 @@ class LifeTest(unittest.TestCase):
         self.run_life("""
             PhantomHuntersConfig.HUNTER_ALTS_HANDOVER=false; assert !PhantomAlts.asks(me,false) && !PhantomAlts.stays(host,me); PhantomHuntersConfig.HUNTER_ALTS_HANDOVER=true;
             assert !PhantomAlts.stays(host,me) : "без вопроса"; assert PhantomAlts.asks(me,true); assert !PhantomAlts.asks(me,true) : "второе нажатие проходит всегда"; assert !PhantomAlts.stays(host,me) : "не выбрал — обычный выход";
-            assert PhantomAlts.asks(me,true); assert PhantomAlts.choose(me,PhantomAlts.Leave.TOWN).contains("Рестарт"); assert !PhantomAlts.stays(host,me) && me.vars.get("RESTORE").equals("7;8;9") && me.client==host;
+            assert PhantomAlts.asks(me,true); assert PhantomAlts.choose(me,PhantomAlts.Leave.TOWN).contains("«Перезапуск»"); assert !PhantomAlts.stays(host,me) && me.vars.get("RESTORE").equals("7;8;9") && me.client==host;
             assert PhantomAlts.asks(me,true); PhantomAlts.choose(me,PhantomAlts.Leave.STAY); Clock.now+=61000; assert !PhantomAlts.stays(host,me) : "выбор протух";
             me.pet=true; assert PhantomAlts.asks(me,true); assert PhantomAlts.choose(me,PhantomAlts.Leave.STAY).contains("питомца"); assert !PhantomAlts.stays(host,me); me.pet=false;
             for(int late=0;late<2;late++){ Clock.now+=61000; assert PhantomAlts.asks(me,false); PhantomAlts.choose(me,PhantomAlts.Leave.STAY); if(late==0)me.pet=true; else me.pvp=1; assert !PhantomAlts.stays(host,me) && me.client==host : "передумал мир, а не хозяин"; me.pet=false; me.pvp=0; }

@@ -262,7 +262,7 @@ index 0000000000000000000000000000000000000000..b048943bd16b9c06f6b76e1318b4664d
 +	<item id="57" name="аден" />
 +</list>
 diff --git a/dist/game/data/scripts/custom/L2HubRuPagesTest/L2HubRuPagesTest.java b/dist/game/data/scripts/custom/L2HubRuPagesTest/L2HubRuPagesTest.java
-index 831a985a1c64a35a111d18a7c4db24079848afb1..ea1895ccd8da2e305f0ae1554845571111174ca3 100644
+index 831a985a1c64a35a111d18a7c4db24079848afb1..c2f0592fdd43876ec592338e724e33b151d41c1e 100644
 --- a/dist/game/data/scripts/custom/L2HubRuPagesTest/L2HubRuPagesTest.java
 +++ b/dist/game/data/scripts/custom/L2HubRuPagesTest/L2HubRuPagesTest.java
 @@ -6,9 +6,11 @@ import java.nio.file.Path;
@@ -337,11 +337,11 @@ index 831a985a1c64a35a111d18a7c4db24079848afb1..ea1895ccd8da2e305f0ae15548455711
 +	private static final Set<String> ROMAN = Set.of("I", "II", "III", "IV", "V");
 +
 +	/**
-+	 * Есть ли в названии английское слово (не в счёт римские цифры «Оплот II» и то, что глоссарий оставляет латиницей: предмет платы Olympiad Token, Heart of Warding).
++	 * Есть ли в названии английское слово (не в счёт римские цифры «Оплот II» и то, что глоссарий оставляет латиницей: предмет платы Olympiad Token).
 +	 */
 +	private static boolean english(String text)
 +	{
-+		final Matcher m = LATIN_WORD.matcher(text.replace("Olympiad Token", "").replace("Heart of Warding", ""));
++		final Matcher m = LATIN_WORD.matcher(text.replace("Olympiad Token", ""));
 +		while (m.find())
 +		{
 +			if (!ROMAN.contains(m.group()))

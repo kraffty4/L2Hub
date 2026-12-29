@@ -11,7 +11,7 @@ tools/teleport_names.py из tools/ru_pages/teleport_names.tsv (docs/RU_PAGES.md
 
 diff --git a/dist/game/data/lang/ru/TeleportNameLocalisation.xml b/dist/game/data/lang/ru/TeleportNameLocalisation.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..c215e39129d0c61ae0edae96f11355c6ea8b6038
+index 0000000000000000000000000000000000000000..fb21210a70fdcba82feccb8114b50fc52d3f4dbe
 --- /dev/null
 +++ b/dist/game/data/lang/ru/TeleportNameLocalisation.xml
 @@ -0,0 +1,242 @@
@@ -31,7 +31,7 @@ index 0000000000000000000000000000000000000000..c215e39129d0c61ae0edae96f11355c6
 +	<location name="Anghel Waterfall" translation="Водопад Ангхел" />
 +	<location name="Ant Nest" translation="Муравейник" />
 +	<location name="Antharas Lair" translation="Логово Антараса" />
-+	<location name="Antharas Lair, Heart of Warding" translation="Логово Антараса, Heart of Warding" />
++	<location name="Antharas Lair, Heart of Warding" translation="Логово Антараса, Сердце Заключенного" />
 +	<location name="Bee Hive" translation="Улей" />
 +	<location name="Blazing Swamp" translation="Пылающее Болото" />
 +	<location name="Breka's Stronghold" translation="Крепость Брека" />
@@ -258,7 +258,7 @@ index 0000000000000000000000000000000000000000..c215e39129d0c61ae0edae96f11355c6
 +	<item id="57" name="аден" />
 +</list>
 diff --git a/dist/game/data/scripts/custom/L2HubRuPagesTest/L2HubRuPagesTest.java b/dist/game/data/scripts/custom/L2HubRuPagesTest/L2HubRuPagesTest.java
-index 3cb9fba3660bf91ee3b1bc0c5380dbfee8219760..8044d8411c44fe2fedb4eebd8b73758d2a83195e 100644
+index 3cb9fba3660bf91ee3b1bc0c5380dbfee8219760..2ced3395f195f537734756f500bd0db3ca59ef60 100644
 --- a/dist/game/data/scripts/custom/L2HubRuPagesTest/L2HubRuPagesTest.java
 +++ b/dist/game/data/scripts/custom/L2HubRuPagesTest/L2HubRuPagesTest.java
 @@ -6,9 +6,11 @@ import java.nio.file.Path;
@@ -308,11 +308,11 @@ index 3cb9fba3660bf91ee3b1bc0c5380dbfee8219760..8044d8411c44fe2fedb4eebd8b73758d
 +	private static final Set<String> ROMAN = Set.of("I", "II", "III", "IV", "V");
 +
 +	/**
-+	 * Есть ли в названии английское слово (не в счёт римские цифры «Оплот II» и то, что глоссарий оставляет латиницей: предмет платы Olympiad Token, Heart of Warding).
++	 * Есть ли в названии английское слово (не в счёт римские цифры «Оплот II» и то, что глоссарий оставляет латиницей: предмет платы Olympiad Token).
 +	 */
 +	private static boolean english(String text)
 +	{
-+		final Matcher m = LATIN_WORD.matcher(text.replace("Olympiad Token", "").replace("Heart of Warding", ""));
++		final Matcher m = LATIN_WORD.matcher(text.replace("Olympiad Token", ""));
 +		while (m.find())
 +		{
 +			if (!ROMAN.contains(m.group()))

@@ -1,0 +1,254 @@
+diff --git a/java/org/l2jmobius/gameserver/ai/AttackableAI.java b/java/org/l2jmobius/gameserver/ai/AttackableAI.java
+--- a/java/org/l2jmobius/gameserver/ai/AttackableAI.java
++++ b/java/org/l2jmobius/gameserver/ai/AttackableAI.java
+@@ -32,6 +32,7 @@
+ import org.l2jmobius.gameserver.config.custom.ChampionMonstersConfig;
+ import org.l2jmobius.gameserver.config.custom.FactionSystemConfig;
+ import org.l2jmobius.gameserver.config.custom.FakePlayersConfig;
++import org.l2jmobius.gameserver.data.xml.SpawnData;
+ import org.l2jmobius.gameserver.entity.Location;
+ import org.l2jmobius.gameserver.entity.World;
+ import org.l2jmobius.gameserver.entity.WorldObject;
+@@ -63,6 +64,10 @@
+ import org.l2jmobius.gameserver.managers.DimensionalRiftManager;
+ import org.l2jmobius.gameserver.managers.ItemsOnGroundManager;
+ import org.l2jmobius.gameserver.managers.ZoneManager;
++import org.l2jmobius.gameserver.managers.phantom.PhantomAlts;
++import org.l2jmobius.gameserver.managers.phantom.PhantomManager;
++import org.l2jmobius.gameserver.managers.phantom.PhantomPilot;
++import org.l2jmobius.gameserver.managers.world.MobChase;
+ import org.l2jmobius.gameserver.mechanics.effects.EffectType;
+ import org.l2jmobius.gameserver.mechanics.events.EventDispatcher;
+ import org.l2jmobius.gameserver.mechanics.events.EventType;
+@@ -297,7 +302,7 @@
+ 			return false;
+ 		}
+ 		
+-		if ((World.getFirstVisibleObject(npc, Player.class) != null))
++		if (npc.getMobChase().returning() || (World.getFirstVisibleObject(npc, Player.class) != null))
+ 		{
+ 			return true;
+ 		}
+@@ -351,6 +356,11 @@
+ 	@Override
+ 	public synchronized void setIntentionAttack(WorldObject target)
+ 	{
++		if (getActiveChar().getMobChase().returning())
++		{
++			return;
++		}
++
+ 		// Calculate the attack timeout.
+ 		_attackTimeout = MAX_ATTACK_TIMEOUT + GameTimeTaskManager.getInstance().getGameTicks();
+ 		
+@@ -397,6 +407,11 @@
+ 	@Override
+ 	public synchronized void setIntentionMoveTo(ILocational destination)
+ 	{
++		if (getActiveChar().getMobChase().returning())
++		{
++			setAttackTarget(null);
++			setCastTarget(null);
++		}
+ 		super.setIntentionMoveTo(destination);
+ 		startAITask();
+ 	}
+@@ -827,6 +842,11 @@
+ 		}
+ 	}
+ 	
++	private static boolean isAutomated(Player player)
++	{
++		return player.isAutoPlaying() || PhantomManager.getInstance().isPhantom(player) || PhantomAlts.isDriven(player) || PhantomPilot.active(player);
++	}
++
+ 	/**
+ 	 * A territory spawn keeps a single location that every npc of the group shares, and Spawn.initializeNpc re-rolls
+ 	 * it on each respawn, so it names the sibling that spawned last rather than this npc and cannot anchor a distance check.<br>
+@@ -871,7 +891,27 @@
+ 		if ((npc.isMonster() && !npc.isWalker() && !(npc instanceof GrandBoss)) && (npc.isRaid() ? NpcConfig.AGGRO_DISTANCE_CHECK_RAIDS : NpcConfig.AGGRO_DISTANCE_CHECK_ENABLED))
+ 		{
+ 			final Spawn spawn = npc.getSpawn();
+-			if ((spawn != null) && hasStrayedFromSpawn(npc, spawn))
++			if ((spawn != null) && !npc.isRaid() && !npc.isInInstance())
++			{
++				final MobChase chase = npc.getMobChase();
++				if (chase.outside(npc, spawn.getChaseRange()) && (spawn.getNpcSpawnTemplateId() > 0) && MobChase.field(SpawnData.getInstance().getSpawnFile(spawn.getNpcSpawnTemplateId())))
++				{
++					final Location home = chase.home();
++					chase.leave(npc, home, AttackableAI::isAutomated);
++					if (npc.asMonster().hasMinions())
++					{
++						for (Monster minion : npc.asMonster().getMinionList().getSpawnedMinions())
++						{
++							if (!minion.isRaid() && !minion.isInInstance() && !minion.isWalker() && minion.canReturnToSpawnPoint())
++							{
++								minion.getMobChase().leave(minion, home, AttackableAI::isAutomated);
++							}
++						}
++					}
++					return;
++				}
++			}
++			else if ((spawn != null) && hasStrayedFromSpawn(npc, spawn))
+ 			{
+ 				if (NpcConfig.AGGRO_DISTANCE_CHECK_INSTANCES || !npc.isInInstance())
+ 				{
+@@ -2330,7 +2370,7 @@
+ 		
+ 		// Check if region and its neighbors are active.
+ 		final WorldRegion region = _actor.getWorldRegion();
+-		if ((region == null) || !region.areNeighborsActive())
++		if ((region == null) || (!region.areNeighborsActive() && !getActiveChar().getMobChase().returning()))
+ 		{
+ 			return;
+ 		}
+@@ -2346,6 +2386,11 @@
+ 		
+ 		try
+ 		{
++			if (getActiveChar().getMobChase().tick(getActiveChar()))
++			{
++				return;
++			}
++
+ 			// Send raid minions back to their master when they were dragged out of the master territory.
+ 			checkMinionLeash();
+ 			
+@@ -2458,6 +2503,11 @@
+ 	@Override
+ 	public void notifyActionAttacked(WorldObject attackerObj)
+ 	{
++		if (getActiveChar().getMobChase().returning())
++		{
++			return;
++		}
++
+ 		if (attackerObj == null)
+ 		{
+ 			return;
+@@ -2634,6 +2684,11 @@
+ 	@Override
+ 	public void notifyActionAggression(WorldObject targetObj, int aggro)
+ 	{
++		if (getActiveChar().getMobChase().returning())
++		{
++			return;
++		}
++
+ 		final Attackable me = getActiveChar();
+ 		if ((targetObj == null) || me.isDead())
+ 		{
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Attackable.java b/java/org/l2jmobius/gameserver/entity/actor/Attackable.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Attackable.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Attackable.java
+@@ -63,6 +63,7 @@
+ import org.l2jmobius.gameserver.entity.item.ItemTemplate;
+ import org.l2jmobius.gameserver.entity.item.holders.ItemHolder;
+ import org.l2jmobius.gameserver.entity.item.instance.Item;
++import org.l2jmobius.gameserver.managers.world.MobChase;
+ import org.l2jmobius.gameserver.managers.CursedWeaponsManager;
+ import org.l2jmobius.gameserver.managers.EventDropManager;
+ import org.l2jmobius.gameserver.managers.PcCafePointsManager;
+@@ -95,6 +96,7 @@
+ 	private ChampionMonstersConfig.Tier _champion = null;
+ 	private final Map<Creature, AggroInfo> _aggroList = new ConcurrentHashMap<>();
+ 	private boolean _canReturnToSpawnPoint = true;
++	private final MobChase _mobChase = new MobChase();
+ 	private boolean _seeThroughSilentMove = false;
+ 	
+ 	// Manor
+@@ -161,6 +163,11 @@
+ 		return _aggroList;
+ 	}
+ 	
++	public MobChase getMobChase()
++	{
++		return _mobChase;
++	}
++
+ 	public boolean canReturnToSpawnPoint()
+ 	{
+ 		return _canReturnToSpawnPoint;
+@@ -241,6 +248,11 @@
+ 	@Override
+ 	public void reduceCurrentHp(double damage, Creature attacker, boolean awake, boolean isDOT, Skill skill)
+ 	{
++		if (_mobChase.returning())
++		{
++			return;
++		}
++
+ 		if (_isRaid && !isMinion() && (attacker != null) && (attacker.getParty() != null) && attacker.getParty().isInCommandChannel() && attacker.getParty().getCommandChannel().meetRaidWarCondition(this))
+ 		{
+ 			if (_firstCommandChannelAttacked == null) // looting right isn't set
+@@ -832,6 +844,11 @@
+ 	 */
+ 	public void addDamageHate(Creature attacker, long damage, long aggroValue)
+ 	{
++		if (_mobChase.returning())
++		{
++			return;
++		}
++
+ 		if ((attacker == null) || (attacker == this))
+ 		{
+ 			return;
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/instance/Monster.java b/java/org/l2jmobius/gameserver/entity/actor/instance/Monster.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/instance/Monster.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/instance/Monster.java
+@@ -65,6 +65,11 @@
+ 	@Override
+ 	public boolean isAutoAttackable(Creature attacker)
+ 	{
++		if (getMobChase().returning())
++		{
++			return false;
++		}
++
+ 		if (isFakePlayer())
+ 		{
+ 			return FakePlayersConfig.FAKE_PLAYER_AUTO_ATTACKABLE || isInCombat() || attacker.isMonster() || (getScriptValue() > 0);
+diff --git a/java/org/l2jmobius/gameserver/entity/spawns/Spawn.java b/java/org/l2jmobius/gameserver/entity/spawns/Spawn.java
+--- a/java/org/l2jmobius/gameserver/entity/spawns/Spawn.java
++++ b/java/org/l2jmobius/gameserver/entity/spawns/Spawn.java
+@@ -506,6 +506,10 @@
+ 		
+ 		// Link the Npc to this Spawn.
+ 		npc.setSpawn(this);
++		if (npc.isAttackable())
++		{
++			npc.asAttackable().getMobChase().born(newlocx, newlocy, newlocz);
++		}
+ 		
+ 		// Spawn NPC
+ 		npc.spawnMe(newlocx, newlocy, newlocz);
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java
+@@ -309,7 +309,7 @@
+ 					if (leader.calculateDistance3D(player) < (PlayerConfig.ALT_PARTY_RANGE * 2 /* 2? */))
+ 					{
+ 						final WorldObject leaderTarget = leader.getTarget();
+-						if ((leaderTarget != null) && (leaderTarget.isAttackable() || (leaderTarget.isPlayable() && !party.containsPlayer(leaderTarget.asPlayer()))) && !isUnreachable(player, leaderTarget, now))
++						if ((leaderTarget != null) && !returning(leaderTarget) && (leaderTarget.isAttackable() || (leaderTarget.isPlayable() && !party.containsPlayer(leaderTarget.asPlayer()))) && !isUnreachable(player, leaderTarget, now))
+ 						{
+ 							creature = leaderTarget.asCreature();
+ 						}
+@@ -501,9 +501,15 @@
+ 			return World.getFirstVisibleObjectInRange(player, Monster.class, AutoPlayConfig.AUTO_PLAY_SHORT_RANGE, mob -> !mob.isAlikeDead() && mob.hasAI() && (mob.getAI().getIntention() == Intention.ATTACK) && (mob.getAI().getAttackTarget() == player)) != null;
+ 		}
+ 
++		/** В режиме «Любая цель» и при помощи лидеру нельзя снова подхватить уходящего моба. */
++		private static boolean returning(WorldObject target)
++		{
++			return (target instanceof Monster monster) && monster.getMobChase().returning();
++		}
++
+ 		private boolean isTargetModeValid(int mode, Player player, Creature creature)
+ 		{
+-			if (!creature.isTargetable() || (creature.isNpc() && (creature.isInvul() || !creature.asNpc().isShowName())))
++			if (returning(creature) || !creature.isTargetable() || (creature.isNpc() && (creature.isInvul() || !creature.asNpc().isShowName())))
+ 			{
+ 				return false;
+ 			}

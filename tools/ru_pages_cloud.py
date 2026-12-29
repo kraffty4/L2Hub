@@ -22,7 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ru_pages import SPEAKER, parts_of
-from ru_pages_check import load_tm, norm, strip_markup
+from ru_pages_check import GLOSSARY, TERMS, load_tm, norm, strip_markup
 
 HERE = Path(__file__).resolve().parent
 TEMPLATES = HERE / "ru_pages" / "cloud"
@@ -316,6 +316,10 @@ def cmd_collect(args) -> int:
     tool = args.pkg / "tools" / "part.py"
     tm = load_tm(args.tm) if args.tm.is_file() else {}
     before = len(tm)
+    # Ответы старых частей не знают о сверке по клиенту. Рабочие файлы только дополняем.
+    add_only = (args.add_only or args.tm.resolve() == TERMS / "tm_ct26_highfive.tsv"
+                or args.glossary_out.resolve() == GLOSSARY)
+    reviewed = set(tm) if add_only else set()
     terms: dict[str, Counter] = defaultdict(Counter)
     rejected = 0
     for d in sorted((args.pkg / "parts").iterdir()):
@@ -340,7 +344,7 @@ def cmd_collect(args) -> int:
                     continue
                 if index["kind"] == "names":
                     terms[ids[m[1]]][m[2].strip()] += 1
-                else:
+                elif ids[m[1]] not in reviewed:
                     tm[ids[m[1]]] = norm(m[2])
         print(f"{d.name}: принято файлов {accepted} из {len(index['chunks'])}")
         extra = d / "terms.tsv"
@@ -352,6 +356,29 @@ def cmd_collect(args) -> int:
     args.tm.write_text("".join(f"{en}\t{tm[en]}\n" for en in sorted(tm)), encoding="utf-8", newline="\n")
     conflicts = {en: c for en, c in terms.items() if len(c) > 1}
     from ru_pages_terms import MARK, fix, stem_of
+    if add_only:
+        # Сохраняем и ручные уточнения внутри таблицы облака, и следующие за ней разделы.
+        glossary = args.glossary_in.read_text(encoding="utf-8")
+        known = {s.split("|", 2)[1].strip().strip("`") for s in glossary.splitlines() if s.startswith("|")}
+        new = sorted(set(terms) - known)
+        disputed = [en for en in new if en in conflicts]
+        rows = []
+        for en in new:
+            if en not in conflicts:
+                ru = next(iter(terms[en]))
+                rows.append(f"| {en} | {ru} | {'' if ru == '=' else stem_of(ru)} | |")
+        if rows:
+            head, mark, tail = glossary.partition(MARK)
+            if not mark:
+                head, mark = head.rstrip() + "\n\n", MARK
+                tail = "\n\n| English | Русский | Основа | Замечание |\n|---|---|---|---|\n"
+            cloud, sep, other = tail.partition("\n## ")
+            glossary = head + mark + cloud.rstrip() + "\n" + "\n".join(rows) + "\n" + sep + other
+        args.glossary_out.write_text(glossary, encoding="utf-8", newline="\n")
+        print(f"Добавлено переводов {len(tm) - before}, терминов {len(rows)}, файлов не принято {rejected}")
+        for en in disputed:
+            print(f"  {en}: {dict(terms[en])}")
+        return 1 if rejected or disputed else 0
     head = args.glossary_in.read_text(encoding="utf-8").partition("\n" + MARK)[0]  # прежняя таблица облака собирается заново
     table = head.rstrip("\n") + f"\n\n{MARK}\n\n| English | Русский | Основа | Замечание |\n|---|---|---|---|\n"
     for en in sorted(terms):
@@ -381,6 +408,7 @@ def main() -> int:
     p.add_argument("--tm", type=Path, required=True)
     p.add_argument("--glossary-in", type=Path, required=True)
     p.add_argument("--glossary-out", type=Path, required=True)
+    p.add_argument("--add-only", action="store_true", help="добавить новые переводы и термины, сохранив ручные правки (включено для файлов проекта)")
     p.set_defaults(fn=cmd_collect)
     args = ap.parse_args()
     return args.fn(args)

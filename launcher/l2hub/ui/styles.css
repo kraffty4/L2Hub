@@ -315,6 +315,10 @@ select { height: 30px; border-radius: 6px; border: 1px solid var(--line); backgr
 .modal .plan-steps { margin: -6px 0 14px; padding-left: 20px; color: var(--text-2); font-size: 13.5px; line-height: 1.65; }
 #subline .linkbtn { margin-left: 4px; padding: 1px 8px; font-size: 12px; vertical-align: 1px; }
 .modal .row2 { justify-content: flex-end; }
+.modal.xml-check { width: min(530px, calc(100% - 32px)); }
+.modal.xml-check p { margin-bottom: 10px; }
+.xml-path { display: block; user-select: text; overflow-wrap: anywhere; font: 12px/1.5 var(--mono);
+  background: var(--panel-2); color: var(--text); padding: 7px 10px; border-radius: 5px; margin: -4px 0 12px; }
 
 .toast { position: absolute; left: 50%; bottom: 44px; transform: translate(-50%, 20px); background: var(--panel-2); border: 1px solid var(--gold); padding: 10px 16px; border-radius: 8px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; max-width: 680px; text-align: center; z-index: 9; }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }

@@ -19,7 +19,6 @@ public final class PhantomText
 	static
 	{
 		// Испытания кланов, .clans trial.
-		EN.put(" ч", " h");
 		EN.put("Испытания кланов выключены в настройках сервера.", "Clan trials are off in the server settings.");
 		EN.put("Отменять нечего: испытания у тебя сейчас нет.", "Nothing to cancel: you have no trial now.");
 		EN.put("Испытания у тебя нет. Попросись в клан пешек: шепни его главе.", "You have no trial. Ask to join a phantom clan: whisper to its leader.");
@@ -247,9 +246,9 @@ public final class PhantomText
 		EN.put("Адена: ", "Adena: ");
 		EN.put("и ещё видов вещей: ", "and more kinds of items: ");
 		EN.put("Свои герои под ИИ", "Your characters under AI");
-		EN.put("Сначала нажми «Выход» или «Рестарт».", "Press Exit or Restart first.");
+		EN.put("Сначала нажми «Выход» или «Перезапуск».", "Press Exit or Restart first.");
 		EN.put("Сначала отзови питомца: без тебя он убежит.", "Unsummon your pet first: it will run away without you.");
-		EN.put("Принято. Нажми «Рестарт» ещё раз.", "Done. Press Restart once more.");
+		EN.put("Принято. Нажми «Перезапуск» ещё раз.", "Done. Press Restart once more.");
 		EN.put("Принято. Нажми «Выход» ещё раз.", "Done. Press Exit once more.");
 		EN.put("Что делать с героем, пока тебя нет?", "What should your character do while you are away?");
 		EN.put("Продолжить с ИИ", "Go on with the AI");

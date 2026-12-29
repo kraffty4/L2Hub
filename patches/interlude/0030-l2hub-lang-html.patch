@@ -293,11 +293,11 @@ index 0000000000000000000000000000000000000000..15d5cf63fbb16beec8cd0c71c66bd465
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/Christmas/31863.htm b/dist/game/data/lang/ru/data/scripts/events/Christmas/31863.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..be691390d3af0367b4f56664e7b024b41417353d
+index 0000000000000000000000000000000000000000..235590212395a95474500224cada2866429f5e22
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/Christmas/31863.htm
 @@ -0,0 +1,7 @@
-+<html><body>Ученик Санты:<br>
++<html><body>Ученик Деда Мороза:<br>
 +Хо-хо-хо!<br>
 +С праздником, друг!<br>
 +Как прошёл твой год — без проказ?<br1>
@@ -307,37 +307,37 @@ index 0000000000000000000000000000000000000000..be691390d3af0367b4f56664e7b024b4
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31228-1.htm b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31228-1.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..8abe465057da540820dd5121b04051a51cbe5d9e
+index 0000000000000000000000000000000000000000..a2f4f0be0a1a6c076fda6f6b2b65ff6b9f71d792
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31228-1.htm
 @@ -0,0 +1,7 @@
-+<html><body>Кот Рой, менеджер события:<br>
++<html><body>Управляющий Ивентами Кот Рой:<br>
 +<font color="LEVEL">1 — Медали и призы</font><br>
 +Монстры за пределами городов роняют медали. Принеси их мне — получишь приз, который лично отобрал коллекционер Баштал! Медали бывают двух видов: обычные и блестящие. Блестящие редкие, а потому самые ценные — особенно на будущее.<br><br>
 +<font color="LEVEL">2 — Уровень коллекционера</font><br>
-+Уровень коллекционера показывает вклад в коллекцию и умение собирать. Мяу! Чем выше уровень, тем больше выбор призов. Как его поднять, расскажет кошка Винни — вон она.<br>
++Уровень коллекционера показывает вклад в коллекцию и умение собирать. Мяу! Чем выше уровень, тем больше выбор призов. Как его поднять, расскажет Кот Винни — вон он.<br>
 +<a action="bypass Script HeavyMedal 31228.htm">Назад</a>
 +</body></html>
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31228-2.htm b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31228-2.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..2ce8b2c3da604b6910c82c373e900a94cf4370b7
+index 0000000000000000000000000000000000000000..4e97d6689c24479559d2e4119fa8e7e172f6d547
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31228-2.htm
 @@ -0,0 +1,5 @@
-+<html><body>Кот Рой, менеджер события:<br>
++<html><body>Управляющий Ивентами Кот Рой:<br>
 +Вот <font color="LEVEL">призы</font>, которые выбрал мой господин Баштал: <font color="LEVEL">Greater Haste Potion, Greater Swift Attack Potion, Greater Magic Haste Potion, Quick Healing Potion, Blessed Scroll of Escape, Blessed Scroll of Resurrection, Scroll: Enchant Armor (все грейды), Scroll: Enchant Weapon (все грейды), Red Party Mask, Soul Crystal (все цвета) — Stage 11, Soul Crystal (все цвета) — Stage 12, Sealed Majestic Necklace, Sealed Majestic Earring и Sealed Majestic Ring</font>.<br>
-+Часть призов — только с определённого уровня коллекционера. Поднять уровень поможет кошка Винни!<br>
++Часть призов — только с определённого уровня коллекционера. Поднять уровень поможет Кот Винни!<br>
 +<a action="bypass Script HeavyMedal 31228.htm">Назад</a>
 +</body></html>
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31228-lvl-0.htm b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31228-lvl-0.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..9d6b399b5be990929fea95299a59af0f53abe748
+index 0000000000000000000000000000000000000000..8b60e7a1f4d9214b7942987637dc74d617e3b70e
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31228-lvl-0.htm
 @@ -0,0 +1,5 @@
-+<html><body>Менеджер события:<br>
++<html><body>Управляющий Ивентами Кот Рой:<br>
 +Подними уровень коллекционера, новичок! Тогда медали можно менять на призы ценнее! Мяу-у!<br>
 +Вот что можно выбрать!<br>
 +<a action="bypass -h npc_%objectId%_multisell 3122800">«Хочу обменять медали на приз.»</a>
@@ -345,11 +345,11 @@ index 0000000000000000000000000000000000000000..9d6b399b5be990929fea95299a59af0f
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31228-lvl-1.htm b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31228-lvl-1.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..c34188d3d8fbeee2d48381ee50a5894393b1390e
+index 0000000000000000000000000000000000000000..bdcaf15159f7663481df866b8a1ea4a6332e2e60
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31228-lvl-1.htm
 @@ -0,0 +1,5 @@
-+<html><body>Кот Рой, менеджер события:<br>
++<html><body>Управляющий Ивентами Кот Рой:<br>
 +Кролик, значит? Тебе ещё расти и расти! Не унывай, поднимай уровень!<br>
 +Вот что можно выбрать! Мяу!<br>
 +<a action="bypass -h npc_%objectId%_multisell 3122801">«Хочу обменять медали на приз.»</a>
@@ -357,22 +357,22 @@ index 0000000000000000000000000000000000000000..c34188d3d8fbeee2d48381ee50a58943
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31228-lvl-2.htm b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31228-lvl-2.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..0fbf81707d57ae2d840ae87cf00124809647bd32
+index 0000000000000000000000000000000000000000..1d95f891013e743c9024f3175f76f96bd43f91b0
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31228-lvl-2.htm
 @@ -0,0 +1,4 @@
-+<html><body>Кот Рой, менеджер события:<br>
++<html><body>Управляющий Ивентами Кот Рой:<br>
 +О, гиена! Мяу! Впечатляет! Спасибо за все медали! Мяу!<br>
 +<a action="bypass -h npc_%objectId%_multisell 3122802">«Хочу обменять медали на приз.»</a>
 +</body></html>
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31228-lvl-3.htm b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31228-lvl-3.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..c4fe35b304beee332c63f70effe1953517a03dee
+index 0000000000000000000000000000000000000000..75465caf86ca397828dd78f26c701c00ba73cca9
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31228-lvl-3.htm
 @@ -0,0 +1,5 @@
-+<html><body>Кот Рой, менеджер события:<br>
++<html><body>Управляющий Ивентами Кот Рой:<br>
 +О, лиса? Мяу! Спасибо за все медали! Спасибо!<br>
 +Вот что можно выбрать! Мяу!<br>
 +<a action="bypass -h npc_%objectId%_multisell 3122803">«Хочу обменять медали на приз.»</a>
@@ -380,11 +380,11 @@ index 0000000000000000000000000000000000000000..c4fe35b304beee332c63f70effe19535
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31228-lvl-4.htm b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31228-lvl-4.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..75cd9821be557cee6950a65c9c7d94cb5a4c7e70
+index 0000000000000000000000000000000000000000..5acc251d11a0d636441f3e2a67fdab2fc0cb9274
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31228-lvl-4.htm
 @@ -0,0 +1,5 @@
-+<html><body>Кот Рой, менеджер события:<br>
++<html><body>Управляющий Ивентами Кот Рой:<br>
 +О, волк? Давно мне не встречался коллекционер такого уровня!<br>
 +Вот что можно выбрать!<br>
 +<a action="bypass -h npc_%objectId%_multisell 3122804">«Хочу обменять медали на приз.»</a>
@@ -392,11 +392,11 @@ index 0000000000000000000000000000000000000000..75cd9821be557cee6950a65c9c7d94cb
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31228.htm b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31228.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..288bd9bd8b181f31159019a1cff3e4606b959897
+index 0000000000000000000000000000000000000000..65973e249522d1ae7a90010cf29994ac32208623
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31228.htm
 @@ -0,0 +1,8 @@
-+<html><body>Кот Рой, менеджер события:<br>
++<html><body>Управляющий Ивентами Кот Рой:<br>
 +Мяу! Привет! Я кот Рой!<br>
 +Мой хозяин, великий коллекционер Баштал из гильдии Бронзового Ключа, попросил меня и моих друзей собрать медали, рассыпанные по всему миру. Поиски привели меня в этот город!<br>
 +Я провожу <font color="LEVEL">сбор медалей</font>! Кто принесёт медали, получит отличные призы! Мяу!<br>
@@ -407,11 +407,11 @@ index 0000000000000000000000000000000000000000..288bd9bd8b181f31159019a1cff3e460
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-1.htm b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-1.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..178b1d0ae17727067ad28f0b16c490f4c735738c
+index 0000000000000000000000000000000000000000..74b510885f8919d0384291b18caa58bdc00b3eb0
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-1.htm
 @@ -0,0 +1,7 @@
-+<html><body>Кошка Винни, менеджер события:<br>
++<html><body>Управляющий Ивентами Кот Винни:<br>
 +<font color="LEVEL">1 — Медали и призы</font><br>
 +Монстры за пределами городов роняют медали. Неси их коту Рою — получишь приз, который лично отобрал коллекционер Баштал!<br><br>
 +<font color="LEVEL">2 — Уровень коллекционера</font><br>
@@ -421,11 +421,11 @@ index 0000000000000000000000000000000000000000..178b1d0ae17727067ad28f0b16c490f4
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-2.htm b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-2.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..a4f3dd09dccbf5f922e61d56e70141ab5dd4d437
+index 0000000000000000000000000000000000000000..901fb0bdf31f5ea56ba3baa6a95dcc7a68fc42a1
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-2.htm
 @@ -0,0 +1,5 @@
-+<html><body>Кошка Винни, менеджер события:<br>
++<html><body>Управляющий Ивентами Кот Винни:<br>
 +Вот <font color="LEVEL">призы события</font>, которые приготовил мой господин Баштал: <font color="LEVEL">Greater Haste Potion, Greater Swift Attack Potion, Greater Magic Haste Potion, Quick Healing Potion, Blessed Scroll of Escape, Blessed Scroll of Resurrection, Scroll: Enchant Armor (все грейды), Scroll: Enchant Weapon (все грейды), Red Party Mask, Soul Crystal (все цвета) — Stage 11, Soul Crystal (все цвета) — Stage 12, Sealed Majestic Necklace, Sealed Majestic Earring и Sealed Majestic Ring</font>. Ух! Внушительный список, а? Мяу!<br>
 +Вроде ничего не забыла. Медали на призы меняет кот Рой — вон он. Мяу~!<br>
 +<a action="bypass Script HeavyMedal 31229.htm">Назад</a>
@@ -433,11 +433,11 @@ index 0000000000000000000000000000000000000000..a4f3dd09dccbf5f922e61d56e70141ab
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-game.htm b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-game.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..7e13df3687262a47fc9dfc84cfe70256e84aef3c
+index 0000000000000000000000000000000000000000..c2bdb76ceeae8e6110e74daf4f0101b52f26a97c
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-game.htm
 @@ -0,0 +1,7 @@
-+<html><body>Кошка Винни, менеджер события:<br>
++<html><body>Управляющий Ивентами Кот Винни:<br>
 +Я подброшу монетку, а ты угадай: орёл или решка. Мяу! <font color="LEVEL">Угадаешь — подниму тебе уровень!!</font><br>
 +Ну! Раз... Вжух! Кручу... кручу... кручу... шлёп!<br>
 +Мяу~ Что выбираешь? Орёл или решка?<br>
@@ -447,22 +447,22 @@ index 0000000000000000000000000000000000000000..7e13df3687262a47fc9dfc84cfe70256
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-heads-0.htm b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-heads-0.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..a14444c9ed9fe87f120ef35f954db7d9dd04e4fc
+index 0000000000000000000000000000000000000000..d227b552a70635744f4a41e2c990d2b4767d5027
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-heads-0.htm
 @@ -0,0 +1,4 @@
-+<html><body>Кошка Винни, менеджер события:<br>
++<html><body>Управляющий Ивентами Кот Винни:<br>
 +Орёл, говоришь? Посмотрим...<br>
 +Увы, мимо! Выпала решка! Принеси ещё блестящих медалей — сыграем снова!
 +</body></html>
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-heads-1.htm b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-heads-1.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..31caaedea0c49a41f49ad064e9cc2cdcc574985f
+index 0000000000000000000000000000000000000000..0aba9d3be633e726cfbf6f22fbe188c1404b2eb0
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-heads-1.htm
 @@ -0,0 +1,5 @@
-+<html><body>Кошка Винни, менеджер события:<br>
++<html><body>Управляющий Ивентами Кот Винни:<br>
 +Орёл? Посмотрим...<br>
 +Орёл!!! Поздравляю!<br>
 +<font color="LEVEL">Вот знак уровня «Кролик»!</font> Носи его с собой — он доказывает твой уровень. Потеряешь — доказать уровень будет нечем. Береги его!
@@ -470,21 +470,21 @@ index 0000000000000000000000000000000000000000..31caaedea0c49a41f49ad064e9cc2cdc
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-heads-10.htm b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-heads-10.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..b1fadd71f52374479f15a77fbe7e12cc8fd11e6a
+index 0000000000000000000000000000000000000000..cd52ba9389b8ffcbd336fb3947b37c8157c149b5
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-heads-10.htm
 @@ -0,0 +1,3 @@
-+<html><body>Кошка Винни, менеджер события:<br>
++<html><body>Управляющий Ивентами Кот Винни:<br>
 +Блестящих медалей не хватает. Хм, мне казалось, что хватает... Видимо, ошиблась. Собери ещё блестящих медалей и приходи! Мяу!!
 +</body></html>
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-heads-2.htm b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-heads-2.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..a891d472c57b027633ae31134ae8ee254abe5c69
+index 0000000000000000000000000000000000000000..5a96180517150db29bb8a8234e90001b4c32e445
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-heads-2.htm
 @@ -0,0 +1,5 @@
-+<html><body>Кошка Винни, менеджер события:<br>
++<html><body>Управляющий Ивентами Кот Винни:<br>
 +Орёл? Посмотрим...<br>
 +Орёл!!! Поздравляю!<br>
 +<font color="LEVEL">Вот знак уровня «Гиена»!</font> Носи его с собой — он доказывает твой уровень. Потеряешь — доказать уровень будет нечем. Береги его!
@@ -492,11 +492,11 @@ index 0000000000000000000000000000000000000000..a891d472c57b027633ae31134ae8ee25
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-heads-3.htm b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-heads-3.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..b1c04844ab74f216cddf8d508d3e16fd262071d0
+index 0000000000000000000000000000000000000000..4bd79b47010ae7bcfaaca0e8f810133035707774
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-heads-3.htm
 @@ -0,0 +1,5 @@
-+<html><body>Кошка Винни, менеджер события:<br>
++<html><body>Управляющий Ивентами Кот Винни:<br>
 +Орёл? Посмотрим...<br>
 +Орёл!!! Поздравляю!<br>
 +<font color="LEVEL">Вот знак уровня «Лиса»!</font> Носи его с собой — он доказывает твой уровень. Потеряешь — доказать уровень будет нечем. Береги его!
@@ -504,11 +504,11 @@ index 0000000000000000000000000000000000000000..b1c04844ab74f216cddf8d508d3e16fd
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-heads-4.htm b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-heads-4.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..988e63287d99f0098259a0792fca9f3e65c4aadf
+index 0000000000000000000000000000000000000000..f3f3f903a89e381bdcf1d95833ecea4be7a6edb6
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-heads-4.htm
 @@ -0,0 +1,5 @@
-+<html><body>Кошка Винни, менеджер события:<br>
++<html><body>Управляющий Ивентами Кот Винни:<br>
 +Орёл? Посмотрим...<br>
 +Орёл!!! Поздравляю!<br>
 +<font color="LEVEL">Вот знак уровня «Волк»!</font> Носи его с собой — он доказывает твой уровень. Потеряешь — доказать уровень будет нечем. Береги его!
@@ -516,11 +516,11 @@ index 0000000000000000000000000000000000000000..988e63287d99f0098259a0792fca9f3e
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-lvl-0.htm b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-lvl-0.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..abeac09708683a403d9b2edd0c9fc25e64cbff4a
+index 0000000000000000000000000000000000000000..af9315f7bf833ac2deea7a8730af4c09989d6d50
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-lvl-0.htm
 @@ -0,0 +1,7 @@
-+<html><body>Кошка Винни, менеджер события:<br>
++<html><body>Управляющий Ивентами Кот Винни:<br>
 +<font color="LEVEL">Коллекционер без уровня</font>, значит?<br>
 +<font color="LEVEL">Хочешь поднять уровень — отдай мне 5 блестящих медалей, и сыграем! Мяу!</font> Проиграешь — всегда можно попробовать снова!<br>
 +Игра развивает качества настоящего коллекционера. Мяу! Умение оценивается по числу собранных блестящих медалей, а удача — по числу побед в игре.<br>
@@ -530,11 +530,11 @@ index 0000000000000000000000000000000000000000..abeac09708683a403d9b2edd0c9fc25e
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-lvl-1.htm b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-lvl-1.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..588222c7a31a308b92d7eb59dacce6f0a0d6fa01
+index 0000000000000000000000000000000000000000..57639d5309f3e4830a34950dd8b56788ae833619
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-lvl-1.htm
 @@ -0,0 +1,7 @@
-+<html><body>Кошка Винни, менеджер события:<br>
++<html><body>Управляющий Ивентами Кот Винни:<br>
 +А, <font color="LEVEL">кролик</font>, значит?<br>
 +<font color="LEVEL">Чтобы дорасти до гиены, отдай мне 10 блестящих медалей — и сыграем! </font>Мяу!<br>
 +Игра проверяет и удачу, и умение — два главных качества коллекционера. Мяу! Умение оценивается по числу собранных блестящих медалей, удача — по тому, как часто ты выигрываешь.<br>
@@ -544,11 +544,11 @@ index 0000000000000000000000000000000000000000..588222c7a31a308b92d7eb59dacce6f0
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-lvl-2.htm b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-lvl-2.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..7ba94d2b1f7056abf3e2133678852150feda61d5
+index 0000000000000000000000000000000000000000..9a33db890f5128937f39e6438bfbcffd76caf682
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-lvl-2.htm
 @@ -0,0 +1,6 @@
-+<html><body>Кошка Винни, менеджер события:<br>
++<html><body>Управляющий Ивентами Кот Винни:<br>
 +А, <font color="LEVEL">гиена</font>, значит? Знаю, как ты стараешься, так что коротко.<br>
 +<font color="LEVEL">Хочешь стать лисой — отдай мне 20 блестящих медалей, и сыграем! Мяу!</font> Играть можно сколько угодно, пока хватает блестящих медалей.<br>
 +Игра проверяет и умение, и удачу. Мяу! Умение — по числу собранных блестящих медалей, удача — по числу побед!<br>
@@ -557,11 +557,11 @@ index 0000000000000000000000000000000000000000..7ba94d2b1f7056abf3e2133678852150
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-lvl-3.htm b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-lvl-3.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..a8a99b6948de822764a853618f73c61d8fd6aa2a
+index 0000000000000000000000000000000000000000..004defd84e29e0a7eb663ca5d8372204556b2016
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-lvl-3.htm
 @@ -0,0 +1,6 @@
-+<html><body>Кошка Винни, менеджер события:<br>
++<html><body>Управляющий Ивентами Кот Винни:<br>
 +Ого! <font color="LEVEL">Неужели лиса?</font> Мяу! С первого взгляда и не скажешь, но присмотрелась — по глазам видно! Правила ты наверняка знаешь, так что коротко...<br>
 +<font color="LEVEL">Хочешь стать волком — отдай мне 40 блестящих медалей, и сыграем! Мяу!</font> Играть можно сколько угодно, пока хватает блестящих медалей.<br>
 +Игра проверяет и умение, и удачу — два главных качества коллекционера! Мяу!<br>
@@ -570,97 +570,97 @@ index 0000000000000000000000000000000000000000..a8a99b6948de822764a853618f73c61d
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-lvl-4.htm b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-lvl-4.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..6e9959fa1d0af6617c5bce5a33c3f9634b6f7607
+index 0000000000000000000000000000000000000000..576f6f64bb37208f084174714faf966687783aa2
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-lvl-4.htm
 @@ -0,0 +1,3 @@
-+<html><body>Кошка Винни, менеджер события:<br>
++<html><body>Управляющий Ивентами Кот Винни:<br>
 +<font color="LEVEL">Ого, волк?!</font> Не помню, когда последний раз видела коллекционера-волка! Это высший уровень! Молодчина! Мяу!!!
 +</body></html>
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-no.htm b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-no.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..06407f4315a72ec154016923fc09c86890927d8a
+index 0000000000000000000000000000000000000000..ab82fb5c23ce3f2273332f641aa7a48a0cec6c32
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-no.htm
 @@ -0,0 +1,3 @@
-+<html><body>Кошка Винни, менеджер события:<br>
++<html><body>Управляющий Ивентами Кот Винни:<br>
 +Блестящих медалей на игру в монетку не хватает. Собери ещё и приходи. Мяу!!
 +</body></html>
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-tails-0.htm b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-tails-0.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..fd5b1b0eae2fc3803a6e96ea159a8c8e66cf202d
+index 0000000000000000000000000000000000000000..68cfa963e6357ac1443412e5f37c8594f900e1d1
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-tails-0.htm
 @@ -0,0 +1,4 @@
-+<html><body>Кошка Винни, менеджер события:<br>
++<html><body>Управляющий Ивентами Кот Винни:<br>
 +Решка? Посмотрим...<br>
 +Увы, мимо! Собери ещё блестящих медалей и попробуй снова. Мяу!
 +</body></html>
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-tails-1.htm b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-tails-1.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..19b98bd2392635584fa5970f5086f615246c1c86
+index 0000000000000000000000000000000000000000..a7eafcc94c34455bb4439096e55f57aa2045d518
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-tails-1.htm
 @@ -0,0 +1,4 @@
-+<html><body>Кошка Винни, менеджер события:<br>
++<html><body>Управляющий Ивентами Кот Винни:<br>
 +Решка? Посмотрим...<br>
 +Решка! Поздравляю, теперь у тебя уровень <font color="LEVEL">«Кролик»</font>! Носи этот знак с собой — он это доказывает.
 +</body></html>
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-tails-10.htm b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-tails-10.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..b1fadd71f52374479f15a77fbe7e12cc8fd11e6a
+index 0000000000000000000000000000000000000000..cd52ba9389b8ffcbd336fb3947b37c8157c149b5
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-tails-10.htm
 @@ -0,0 +1,3 @@
-+<html><body>Кошка Винни, менеджер события:<br>
++<html><body>Управляющий Ивентами Кот Винни:<br>
 +Блестящих медалей не хватает. Хм, мне казалось, что хватает... Видимо, ошиблась. Собери ещё блестящих медалей и приходи! Мяу!!
 +</body></html>
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-tails-2.htm b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-tails-2.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..dd41a2384e253ebcc721b37c4429c056ca10cf6c
+index 0000000000000000000000000000000000000000..c19926d3b851730e4379a9b7f52de807401ce9d1
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-tails-2.htm
 @@ -0,0 +1,4 @@
-+<html><body>Кошка Винни, менеджер события:<br>
++<html><body>Управляющий Ивентами Кот Винни:<br>
 +Решка? Посмотрим...<br>
 +Решка! Поздравляю, теперь у тебя уровень <font color="LEVEL">«Гиена»</font>! Носи этот знак с собой — он это доказывает.
 +</body></html>
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-tails-3.htm b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-tails-3.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..c2a34c7bf38969c0efdf7e848c0bc7acac70dcd1
+index 0000000000000000000000000000000000000000..4a25a6c5c98ee912511d41d46efd6ab6e24f56bf
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-tails-3.htm
 @@ -0,0 +1,4 @@
-+<html><body>Кошка Винни, менеджер события:<br>
++<html><body>Управляющий Ивентами Кот Винни:<br>
 +Решка? Посмотрим...<br>
 +Решка! Поздравляю, теперь у тебя уровень <font color="LEVEL">«Лиса»</font>! Носи этот знак с собой — он это доказывает.
 +</body></html>
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-tails-4.htm b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-tails-4.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..0a280498b790da199f7981e1b0ca0b35389e092e
+index 0000000000000000000000000000000000000000..d4cd6abdb2f52afeacca9c9657231ce93eed174e
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229-tails-4.htm
 @@ -0,0 +1,4 @@
-+<html><body>Кошка Винни, менеджер события:<br>
++<html><body>Управляющий Ивентами Кот Винни:<br>
 +Решка? Посмотрим...<br>
 +Решка! Поздравляю, теперь у тебя уровень <font color="LEVEL">«Волк»</font>! Носи этот знак с собой — он это доказывает.
 +</body></html>
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229.htm b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..182278f413ffd8b5be6407713a7083c3bdd6db2f
+index 0000000000000000000000000000000000000000..c2dbe39f648bc8271b702389b7ee6f930154fad2
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/HeavyMedal/31229.htm
 @@ -0,0 +1,9 @@
-+<html><body>Кошка Винни, менеджер события:<br>
-+Мяу! Привет! Я кошка Винни!<br>
++<html><body>Управляющий Ивентами Кот Винни:<br>
++Мяу! Привет! Я Кот Винни!<br>
 +Наш хозяин, коллекционер Баштал, когда-то из гильдии Бронзового Ключа, попросил нас собрать медали, рассыпанные по всему миру. Мы пришли в этот город как его личные посланники!<br>
 +Мы проводим <font color="LEVEL">сбор медалей</font>! Хочешь поучаствовать? Собирай медали и неси их коту Рою — вон он!<br>
 +Дел столько, а мне бы вздремнуть!! Мяу!!<br>
@@ -671,11 +671,11 @@ index 0000000000000000000000000000000000000000..182278f413ffd8b5be6407713a7083c3
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/L2Day/manager-1.htm b/dist/game/data/lang/ru/data/scripts/events/L2Day/manager-1.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..2845b28b95fbdb6c2c78632ed39e4db57b2c88e6
+index 0000000000000000000000000000000000000000..d1637881626347d97490f5ba7bca65f86da912ae
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/L2Day/manager-1.htm
 @@ -0,0 +1,9 @@
-+<html><body>Менеджер события:<br>
++<html><body>Распорядитель События:<br>
 +Привет!<br>
 +Сейчас идёт <font color="LEVEL">L2 Day</font>!<br>
 +Чем помочь?<br>
@@ -724,11 +724,11 @@ index 0000000000000000000000000000000000000000..f9c159c4f7edf5d757838490cba1be09
 \ No newline at end of file
 diff --git a/dist/game/data/lang/ru/data/scripts/events/L2Day/manager-no.htm b/dist/game/data/lang/ru/data/scripts/events/L2Day/manager-no.htm
 new file mode 100644
-index 0000000000000000000000000000000000000000..0405a08943df285ab35495bc05bcb3e9fcbabcb4
+index 0000000000000000000000000000000000000000..d50b18e34c15e6b1c51fa3caa5a34067564fc24a
 --- /dev/null
 +++ b/dist/game/data/lang/ru/data/scripts/events/L2Day/manager-no.htm
 @@ -0,0 +1,6 @@
-+<html><body>Менеджер события:<br>
++<html><body>Распорядитель События:<br>
 +Ой!<br>
 +Букв не хватает, чтобы сложить слово.<br>
 +Собери ещё и приходи.<br>

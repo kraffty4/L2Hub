@@ -3,7 +3,7 @@
 """Сверка русских страниц диалогов с английскими: падает при любом расхождении. Без сервера, дерево только читает.
 
   python -X utf8 tools/ru_pages_check.py --tree <дерево> [--chronicle <id>] [--lang ru] [--list <файл партии>] [--tm <файл>]
-                                         [--glossary <файл>] [--known <файл>] [--names <файл>] [--shared] [-v]
+                                         [--glossary <файл>] [--known <файл>] [--names [<файл>]] [--shared] [-v]
   python -X utf8 tools/ru_pages_check.py --selftest
 
 Дерево — папка, в которой лежит dist/game/data или game/data (servers/<id>/<сборка>, servers/<id>/server), либо сама data.
@@ -27,6 +27,7 @@
   docs/RU_GLOSSARY_ESSENCE.md — поверх общего глоссария: строка с тем же английским термином заменяет общую;
   tools/ru_pages/known_ess_crow.txt — страницы и куски, где расхождение намеренное (строка: страница | вид | причина). Вид «свой текст» —
   страница пересказана: с английской сверяются только кнопки, подстановки, кодировка и длина. Строка, которой ничего не соответствует, — ошибка.
+--names с --chronicle ct26_highfive, interlude или epilogue отдельно сверяет заголовки NPC. С --tm включает и обычные проверки.
 --names <ClientNpcNames.properties> — имя NPC на странице <id>.htm то же, что в клиенте (файл пишет лаунчер при запуске гейм-сервера Essence).
 
 --shared печатает, что общего у переведённых страниц с остальными, куда кнопки ведут на английские страницы и фразы, разрезанные между страницами.
@@ -151,6 +152,58 @@ def term_pattern(term: str) -> re.Pattern:
     return re.compile(rf"(?<![A-Za-z]){re.escape(term)}(?:s|es)?(?![A-Za-z])(?!['’](?:t|ll|re|ve|d|m)\b)", re.I if term.islower() else 0)
 
 
+# Общая память High Five, Interlude и Epilogue. Название по номеру относится только к первой реплике.
+DIALOGUES = ("ct26_highfive", "interlude", "epilogue")
+TERMS = REPO / "tools" / "ru_pages"
+
+
+class PageTerms:
+    """Только известные сочетания номера и заголовка или страницы и английского текста."""
+
+    def __init__(self, chronicle: str, directory: Path = TERMS):
+        self.speakers: dict[tuple[str, str], str] = {}
+        self.pages: dict[tuple[str, str], str] = {}
+        for line in read(directory / "speakers.tsv").splitlines():
+            if not line or line.startswith("#"):
+                continue
+            numbers, en, ru = line.split("\t")
+            for number in numbers.split(","):
+                key = (number, en)
+                if not number.isdecimal() or key in self.speakers:
+                    raise ValueError(f"Неверный или повторный заголовок NPC {key}")
+                self.speakers[key] = ru
+        for line in read(directory / "page_terms.tsv").splitlines():
+            if not line or line.startswith("#"):
+                continue
+            cid, rel, en, ru = line.split("\t")
+            if cid not in DIALOGUES:
+                raise ValueError(f"Неизвестная хроника {cid}")
+            if cid == chronicle:
+                if (rel, en) in self.pages:
+                    raise ValueError(f"Повторный перевод для {rel} и {en!r}")
+                self.pages[rel, en] = ru
+
+    def speaker(self, rel: str, key: str) -> str | None:
+        npc = re.match(r"(\d{4,7})(?=\b|_)", rel.rsplit("/", 1)[-1])
+        if npc:
+            return self.speakers.get((npc[1], key))
+        # У части квестовых страниц вместо номера имя сценария, например FortressWarden.
+        return self.pages.get((rel, key)) if key.endswith(":") else None
+
+    def lookup(self, rel: str, key: str, first: bool) -> str | None:
+        if first:
+            header = self.speaker(rel, key)
+            if header is not None:
+                return header
+        return self.pages.get((rel, key))
+
+
+def page_terms(chronicle: str | None, tm: Path | None) -> PageTerms | None:
+    if chronicle is None and tm and tm.name == "tm_ct26_highfive.tsv":
+        chronicle = "ct26_highfive"
+    return PageTerms(chronicle) if chronicle in DIALOGUES else None
+
+
 class Glossary:
     """Таблицы docs/RU_GLOSSARY.md: | English | Русский | Основа | ... |. Русский «=» — термин остаётся латиницей, с основой «-» — латиница только разрешена. Основа — через запятую, без неё термин не проверяется."""
 
@@ -264,7 +317,9 @@ def multiset_diff(a: list[str], b: list[str]) -> str:
     return f"нет {sorted((x - y).elements())}, лишнее {sorted((y - x).elements())}"
 
 
-def check_page(rel: str, en_raw: bytes, ru_raw: bytes, glossary: Glossary, rep: Report, pairs: dict, own_text: bool = False) -> None:
+def check_page(rel: str, en_raw: bytes, ru_raw: bytes, glossary: Glossary, rep: Report, pairs: dict,
+               own_text: bool = False, terms: PageTerms | None = None,
+               tm: dict[str, str] | None = None) -> None:
     if ru_raw.startswith(b"\xef\xbb\xbf"):
         rep.add(rel, "кодировка", "BOM в начале файла: HtmCache отдаст его клиенту")
     try:
@@ -296,8 +351,11 @@ def check_page(rel: str, en_raw: bytes, ru_raw: bytes, glossary: Glossary, rep: 
     if len(b_en) != len(b_ru):
         rep.add(rel, "куски", f"{len(b_en)} и {len(b_ru)}: не совпала разбивка переводами строк")
         return
+    first = True
     for a, b in zip(b_en, b_ru):
         na, nb = norm(a), norm(b)
+        expected = terms.lookup(rel, na, first) if terms else None
+        first = first and not has_words(a)
         if not na and not nb:
             continue
         if bool(na) != bool(nb):
@@ -318,6 +376,11 @@ def check_page(rel: str, en_raw: bytes, ru_raw: bytes, glossary: Glossary, rep: 
             alien = [w for w in words_ru if w not in glossary.latin]
             if alien:
                 rep.add(rel, "латиница", f"{sorted(set(alien))[:6]} в {nb[:60]!r}")
+        # Другой Феликс или одноимённый предмет в другой хронике. Разрешён ровно записанный текст.
+        if expected is not None and (tm is None or expected != tm.get(na)):
+            if expected == nb:
+                continue
+            rep.add(rel, "перевод по контексту", f"{nb[:70]!r}, ожидается {expected[:70]!r}")
         for miss in glossary.missing(a, b):
             rep.add(rel, "глоссарий", f"{miss} в {nb[:70]!r}")
         if has_words(a):
@@ -338,9 +401,7 @@ def page_key(page: str) -> str:
     return norm(cleaned(page).replace("\r", " "))
 
 
-def check_tree(data: Path, lang: str, listed: list[str] | None, glossary: Glossary, tm: dict[str, str] | None, rep: Report,
-               known: Known | None = None) -> tuple[dict, dict, dict]:
-    """Вернёт (английские страницы, русские страницы, куски): для отчёта о швах."""
+def russian_pages(data: Path, lang: str, listed: list[str] | None, rep: Report) -> dict[str, Path]:
     ru_root = data / "lang" / lang / "data"
     russian = {}
     if ru_root.is_dir():
@@ -351,7 +412,14 @@ def check_tree(data: Path, lang: str, listed: list[str] | None, glossary: Glossa
         for rel in listed:
             if rel not in russian:
                 rep.add(rel, "нет страницы", "в партии есть, в lang нет")
-        russian = {r: f for r, f in russian.items() if r in set(listed)}
+        russian = {r: russian[r] for r in listed if r in russian}
+    return russian
+
+
+def check_tree(data: Path, lang: str, listed: list[str] | None, glossary: Glossary, tm: dict[str, str] | None, rep: Report,
+               known: Known | None = None, terms: PageTerms | None = None) -> tuple[dict, dict, dict]:
+    """Вернёт (английские страницы, русские страницы, куски): для отчёта о швах."""
+    russian = russian_pages(data, lang, listed, rep)
     english = scan_english(data)
     pairs: dict[str, set[str]] = defaultdict(set)
     for rel, f in sorted(russian.items()):
@@ -359,7 +427,7 @@ def check_tree(data: Path, lang: str, listed: list[str] | None, glossary: Glossa
         if not en.is_file():
             rep.add(rel, "нет пары", "английской страницы нет: сервер такую страницу не покажет")
             continue
-        check_page(rel, en.read_bytes(), f.read_bytes(), glossary, rep, pairs, known is not None and known.has(rel, OWN_TEXT))
+        check_page(rel, en.read_bytes(), f.read_bytes(), glossary, rep, pairs, known is not None and known.has(rel, OWN_TEXT), terms, tm)
     # Разделённые тексты: один английский кусок переведён по-разному
     for en_text, ru_set in sorted(pairs.items()):
         if len(ru_set) > 1:
@@ -379,9 +447,14 @@ def check_tree(data: Path, lang: str, listed: list[str] | None, glossary: Glossa
             en = data / rel
             if not en.is_file():
                 continue
+            first = True
             for a, b in zip(blocks_of(read(en)), blocks_of(read(f))):
                 na, nb = norm(a), norm(b)
+                local = terms.lookup(rel, na, first) if terms else None
+                first = first and not has_words(a)
                 if has_words(a) and strip_markup(a).strip() and re.search(r"[A-Za-z]", strip_markup(a)):
+                    if local == nb:
+                        continue
                     if na not in tm:
                         rep.add(rel, "нет в памяти", f"{na[:70]!r}: английская страница изменилась после перевода?")
                     elif tm[na] != nb:
@@ -390,6 +463,25 @@ def check_tree(data: Path, lang: str, listed: list[str] | None, glossary: Glossa
 
 
 # ---------- Имена NPC: как над головой в клиенте ----------
+
+def check_speakers(english: dict[str, Path], russian: dict[str, Path], terms: PageTerms, rep: Report) -> int:
+    """Номер страницы сам по себе не гарантирует, что говорит этот NPC. Сверяем и оригинал."""
+    def opening(path: Path) -> str:
+        return next((norm(s) for s in blocks_of(read(path)) if has_words(s)), "")
+
+    checked = 0
+    for rel, path in sorted(russian.items()):
+        if rel not in english:
+            continue
+        expected = terms.speaker(rel, opening(english[rel]))
+        if expected is None:
+            continue
+        checked += 1
+        actual = opening(path)
+        if actual != expected:
+            rep.add(rel, "имя NPC", f"заголовок {actual[:80]!r}, нужен {expected!r}")
+    return checked
+
 
 def load_names(path: Path) -> dict[str, str]:
     """ClientNpcNames.properties: npc.<id>=<имя>."""
@@ -645,10 +737,10 @@ def main() -> int:
     ap.add_argument("--lang", default="ru")
     ap.add_argument("--list", type=Path, help="файл партии: страницы относительно data/")
     ap.add_argument("--tm", type=Path, help="память переводов: сверить, что страницы совпадают с ней")
-    ap.add_argument("--chronicle", choices=sorted(CHRONICLES), help="свои имена и намеренные отступления хроники")
-    ap.add_argument("--glossary", type=Path, default=GLOSSARY)
+    ap.add_argument("--chronicle", choices=sorted((*CHRONICLES, *DIALOGUES)), help="свои имена и намеренные отступления хроники")
+    ap.add_argument("--glossary", type=Path)
     ap.add_argument("--known", type=Path, help="список намеренных отступлений (по умолчанию — от --chronicle)")
-    ap.add_argument("--names", type=Path, help="ClientNpcNames.properties: сверить имена NPC с клиентом")
+    ap.add_argument("--names", type=Path, nargs="?", const=True, help="отдельно сверить заголовки NPC (с --tm также все проверки), для Essence указать ClientNpcNames.properties")
     ap.add_argument("--shared", action="store_true", help="показать швы с непереведённым")
     ap.add_argument("-v", action="store_true", help="все ошибки, а не первые 60")
     ap.add_argument("--selftest", action="store_true")
@@ -660,11 +752,27 @@ def main() -> int:
     data = data_root(args.tree)
     rep = Report()
     own_glossary, own_known = CHRONICLES.get(args.chronicle, (None, None))
-    glossary = Glossary(args.glossary, own_glossary)
     known = Known(args.known or own_known)
     listed = load_list(args.list) if args.list else None
-    english, russian, pairs = check_tree(data, args.lang, listed, glossary, load_tm(args.tm) if args.tm else None, rep, known)
-    named = check_names(data, english, russian, load_names(args.names), rep) if args.names else None
+    terms = page_terms(args.chronicle, args.tm)
+    if args.names is True and terms is None:
+        ap.error("для --names укажите --chronicle или файл ClientNpcNames.properties")
+    if args.names is True and not (args.tm or args.glossary or args.known or args.shared):
+        russian = russian_pages(data, args.lang, listed, rep)
+        named = check_speakers(scan_english(data), russian, terms, rep)
+        if not russian and not rep.errors:
+            rep.add("-", "нет страниц", "не найдены страницы для проверки")
+        print(f"Имён NPC сверено с клиентом: {named}, ошибок: {len(rep.errors)}")
+        for page, what in rep.errors if args.v else rep.errors[:60]:
+            print(f"{page}: {what}")
+        return 1 if rep.errors else 0
+    glossary = Glossary(args.glossary or GLOSSARY, own_glossary)
+    english, russian, pairs = check_tree(data, args.lang, listed, glossary, load_tm(args.tm) if args.tm else None, rep, known, terms)
+    named = None
+    if args.names is True:
+        named = check_speakers(english, russian, terms, rep)
+    elif args.names:
+        named = check_names(data, english, russian, load_names(args.names), rep)
     dropped = known.filter(rep, set(listed) if listed is not None else None)
     print(f"Страниц сверено: {len(russian)}, кусков текста: {len(pairs)}, терминов глоссария: {len(glossary.terms)}, ошибок: {len(rep.errors)}")
     if known.lines:

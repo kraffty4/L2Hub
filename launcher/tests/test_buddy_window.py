@@ -10,11 +10,11 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from tests.test_new_companions import CORE, DATA, jdk
+from tests.test_new_companions import CORE, DATA, ROOT, jdk
 
 LIMIT = 17200
 IMPORTS = ("package p;import java.util.*;import java.util.concurrent.*;import java.util.function.*;import java.util.stream.*;"
-           "import p.PhantomCompanionManager.Mode;import static p.PhantomText.tr;\n")
+           "import p.PhantomCompanionManager.Mode;import java.nio.file.*;import java.io.IOException;import java.util.logging.Logger;import static p.PhantomText.tr;\n")
 
 
 def source(name):
@@ -45,8 +45,11 @@ class BuddyWindowTest(unittest.TestCase):
         saved = (CORE / "PersonalSavedParty.java").read_text(encoding="utf-8")
         stub = STUB.replace("/*SUMMARY*/", next(line for line in saved.splitlines() if line.startswith(" static String summary")))
         root = Path(cls.tmp.name)
+        labels = ROOT / "phantoms/core/dist/game/data/L2HubClassNames.properties"
+        (root / "data").mkdir()
+        (root / "data" / labels.name).write_bytes(labels.read_bytes())
         for name, code in (("PhantomUi", ui), ("PersonalRoles", source("PersonalRoles")), ("PhantomText", source("PhantomText")), ("PersonalBattleCatalog", catalog),
-                           ("Stub", stub)):
+                           ("PhantomClassNames", source("PhantomClassNames")), ("Stub", stub)):
             (root / f"{name}.java").write_text(IMPORTS + code, encoding="utf-8")
         r = subprocess.run([str(javac), "-encoding", "UTF-8", "-nowarn", "-d", cls.tmp.name, *map(str, root.glob("*.java"))], capture_output=True, timeout=120,
                            encoding="utf-8", errors="replace")
@@ -57,7 +60,7 @@ class BuddyWindowTest(unittest.TestCase):
     def window(self, copies, lang="ru", clicks=()):
         """Все 23 напарника и copies копий в клане игрока, восемь — с ним в пати. Возвращает страницу с обвязкой окна."""
         r = subprocess.run([str(self.java), "-Dstdout.encoding=UTF-8", "-cp", self.tmp.name, "p.Stub", str(Path(self.tmp.name) / "mates.txt"), str(copies), lang, *clicks],
-                           capture_output=True, timeout=60, encoding="utf-8", errors="replace")
+                           cwd=self.tmp.name, capture_output=True, timeout=60, encoding="utf-8", errors="replace")
         self.assertEqual(r.returncode, 0, r.stderr)
         return r.stdout
 
@@ -89,7 +92,7 @@ STUB = r"""
 class L2HubWorldConfig { static String LANGUAGE; }
 class ItemTemplate { boolean isWeapon() { return true; } boolean isMagicWeapon() { return false; } }
 class ItemData { static ItemData getInstance() { return new ItemData(); } ItemTemplate getTemplate(int id) { return new ItemTemplate(); } }
-record PlayerClass(String name) { static PlayerClass getPlayerClass(int id) { return new PlayerClass("PHANTOM_SUMMONER_" + id); } }
+record PlayerClass(int getId, String name) { static PlayerClass getPlayerClass(int id) { return new PlayerClass(id, "PHANTOM_SUMMONER_" + id); } }
 class Player { String name; int level; PhantomTemplate t;
     int getObjectId() { return 1; } String getName() { return name; } int getLevel() { return level; } Object getClan() { return this; } int getClanId() { return 1; }
     double getCurrentMp() { return 1; } double getMaxMp() { return 1; } PlayerClass getPlayerClass() { return PlayerClass.getPlayerClass(t.getClassId(level)); } }
@@ -114,9 +117,21 @@ class PersonalSavedParty { static class Store { List<String> get(int id) { retur
     static String button(String label, String bypass, String action, int width) { return PersonalBattleCatalog.button(label, bypass, "squad", action, width); }
 /*SUMMARY*/
 }
-class PhantomCompat { static final String BUTTON_BACK = "L2UI_CT1.Button_DF_Down", BUTTON_FORE = "L2UI_CT1.Button_DF"; static int partyMax() { return 9; } static int availablePartySlots(Player p) { return 0; } static boolean personalPrepareSupported() { return false; } static boolean usesManualCompanionBuffsInPeace() { return false; } static boolean accountCompanionPilotEnabled() { return false; } static String accountCompanionMenu(Player p, String bypass) { throw new AssertionError("пилот выключен"); } }
+class PhantomCompat { static boolean HIGH_FIVE_CLASS_NAMES = true; static final String BUTTON_BACK = "L2UI_CT1.Button_DF_Down", BUTTON_FORE = "L2UI_CT1.Button_DF"; static int partyMax() { return 9; } static int availablePartySlots(Player p) { return 0; } static boolean personalPrepareSupported() { return false; } static boolean usesManualCompanionBuffsInPeace() { return false; } static boolean accountCompanionPilotEnabled() { return false; } static String accountCompanionMenu(Player p, String bypass) { throw new AssertionError("пилот выключен"); } }
 public class Stub { public static void main(String[] a) throws Exception {
     L2HubWorldConfig.LANGUAGE = a[2];
+    for (var entry : Map.of(0,"Воин", 1,"Воитель", 10,"Мистик", 11,"Маг", 123,"Грешник", 124,"Грешница", 125,"Солдат", 126,"Надзиратель", 135,"Инспектор", 136,"Арбитр").entrySet()) {
+        var job = new PlayerClass(entry.getKey(), "OLD_NAME");
+        String expected = "en".equals(a[2]) ? "Old Name" : entry.getValue();
+        if (!expected.equals(PhantomUi.className(job))) throw new AssertionError(entry);
+    }
+    if (!"?".equals(PhantomUi.className((PlayerClass) null))) throw new AssertionError("нет класса");
+    for (long id : new long[] {-1, 58, 87, 119, 122, 137, 4294967297L}) {
+        if (!"Unknown".equals(PhantomClassNames.display(id, "Unknown"))) throw new AssertionError(id);
+    }
+    PhantomCompat.HIGH_FIVE_CLASS_NAMES = false;
+    if (!"Old Name".equals(PhantomUi.className(new PlayerClass(1, "OLD_NAME")))) throw new AssertionError("другая хроника");
+    PhantomCompat.HIGH_FIVE_CLASS_NAMES = true;
     for (String line : java.nio.file.Files.readAllLines(java.nio.file.Path.of(a[0]))) { String[] v = line.split("\t", -1); PhantomTemplate t = new PhantomTemplate(); t.name = v[0]; t.role = PhantomTemplate.Role.valueOf(v[1]); t.classes = Arrays.stream(v[2].split(",")).mapToInt(Integer::parseInt).toArray(); t.profile = v[3]; PhantomData.ALL.add(t); }
     List<PhantomTemplate> base = List.copyOf(PhantomData.ALL);
     for (int i = 0; i < Integer.parseInt(a[1]); i++) { PhantomTemplate b = base.get(i % base.size()), t = new PhantomTemplate(); t.name = "SapphirePounce" + i; t.role = b.role; t.classes = b.classes; t.profile = b.profile; PhantomData.ALL.add(t); }

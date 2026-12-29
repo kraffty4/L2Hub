@@ -43,9 +43,12 @@ UI = PKG / "ui"
 DICT = UI / "i18n" / "en.js"
 SEEN = UI / "i18n" / "seen.json"
 KEYS = UI / "i18n" / "keys_en.js"
-KEYS_HEAD = "// Английские подсказки страницы «Все ключи»: адрес ключа → [хеш русского комментария, перевод]. Ведёт tools/i18n_extract.py --keys.\nwindow.L2_KEYS_EN = "
+# Словари переписываются целиком, поэтому шапка с лицензией (tools/license_headers.py) — часть их начала.
+SIGN = ("// L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub\n"
+        "// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0\n")
+KEYS_HEAD = SIGN + "// Английские подсказки страницы «Все ключи»: адрес ключа → [хеш русского комментария, перевод]. Ведёт tools/i18n_extract.py --keys.\nwindow.L2_KEYS_EN = "
 PROFILES = ROOT / "profiles"
-HEAD = "// Английский словарь окна L2Hub: ключ — русская строка, {0}, {1} — подстановки. Ключи — tools/i18n_extract.py.\nwindow.L2_EN = "
+HEAD = SIGN + "// Английский словарь окна L2Hub: ключ — русская строка, {0}, {1} — подстановки. Ключи — tools/i18n_extract.py.\nwindow.L2_EN = "
 JS = ["app.js", "tvt.js", "settings.js", "world_builder.js", "monitor.js", "world.js", "worldmap.js", "l2solo.js", "gmshop.js", "geodata.js"]
 # Ядро, чьи сообщения видны в окне. cli.py и пока wipe.py — консоль агентов, brain.py, worldtalk.py и knowledge.py — промпты моделей: не интерфейс.
 # geosets.py — в карточке геодаты видны ошибки проверки папок и меток при восстановлении.

@@ -120,7 +120,7 @@ public final class PhantomAlts
 	}
 
 	/**
-	 * @param restart вопрос задан на «Рестарт», иначе на «Выход»
+	 * @param restart вопрос задан на «Перезапуск», иначе на «Выход»
 	 */
 	private record Choice(Leave leave, long at, boolean restart)
 	{
@@ -296,7 +296,7 @@ public final class PhantomAlts
 	}
 
 	/**
-	 * Хозяин нажал «Выход» или «Рестарт» и по правилам игры может выйти ({@code Logout}, {@code RequestRestart}): спросить, что делать с героем.
+	 * Хозяин нажал «Выход» или «Перезапуск» и по правилам игры может выйти ({@code Logout}, {@code RequestRestart}): спросить, что делать с героем.
 	 * @return вопрос на экране, выход пока отклонить; повторное нажатие проходит всегда
 	 */
 	public static boolean asks(Player player, boolean restart)
@@ -348,7 +348,7 @@ public final class PhantomAlts
 		final Choice asked = CHOICES.get(player.getObjectId());
 		if (!handover() || (asked == null) || ((System.currentTimeMillis() - asked.at()) > CHOICE_LIFE))
 		{
-			return tr("Сначала нажми «Выход» или «Рестарт».");
+			return tr("Сначала нажми «Выход» или «Перезапуск».");
 		}
 		if ((leave != Leave.QUIT) && !fits(player))
 		{
@@ -359,7 +359,7 @@ public final class PhantomAlts
 			return tr("Сначала отзови питомца: без тебя он убежит.");
 		}
 		CHOICES.put(player.getObjectId(), new Choice(leave, System.currentTimeMillis(), asked.restart()));
-		return asked.restart() ? tr("Принято. Нажми «Рестарт» ещё раз.") : tr("Принято. Нажми «Выход» ещё раз.");
+		return asked.restart() ? tr("Принято. Нажми «Перезапуск» ещё раз.") : tr("Принято. Нажми «Выход» ещё раз.");
 	}
 
 	/**

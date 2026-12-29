@@ -1,0 +1,26 @@
+diff --git a/dist/game/data/scripts/custom/L2HubWorldInfo/L2HubWorldInfo.java b/dist/game/data/scripts/custom/L2HubWorldInfo/L2HubWorldInfo.java
+index 40bbca7..7e1051b 100644
+--- a/dist/game/data/scripts/custom/L2HubWorldInfo/L2HubWorldInfo.java
++++ b/dist/game/data/scripts/custom/L2HubWorldInfo/L2HubWorldInfo.java
+@@ -73,8 +73,8 @@
+ 	private static final boolean L2HUB_ENGLISH = l2hubEnglish();
+ 	private static final java.util.Map<String, String> L2HUB_EN = java.util.Map.ofEntries(
+ 		java.util.Map.entry("L2 Day: буквы с монстров, призы у менеджеров события", "L2 Day: letters from monsters, prizes at the event managers"),
+-		java.util.Map.entry("Медали: кот Рой и кошка Винни в городах", "Medals: Roy the Cat and Winnie the Cat in towns"),
+-		java.util.Map.entry("Рождество: ученик Санты в городах", "Christmas: Santa's apprentice in towns"),
++		java.util.Map.entry("Медали: Кот Рой и Кот Винни в городах", "Medals: Roy the Cat and Winnie the Cat in towns"),
++		java.util.Map.entry("Рождество: Ученик Деда Мороза в городах", "Christmas: Santa's apprentice in towns"),
+ 		java.util.Map.entry("TvT, команда на команду", "TvT, team vs team"),
+ 		java.util.Map.entry("Deathmatch, каждый за себя", "Deathmatch, every man for himself"),
+ 		java.util.Map.entry("CtF, захват флага", "CtF, capture the flag"),
+@@ -133,8 +133,8 @@
+ 	private static final int SHOWN = 8;
+ 	private static final Map<String, String> SEASONAL = Map.of(
+ 		"L2Day", tr("L2 Day: буквы с монстров, призы у менеджеров события"),
+-		"HeavyMedal", tr("Медали: кот Рой и кошка Винни в городах"),
+-		"Christmas", tr("Рождество: ученик Санты в городах"));
++		"HeavyMedal", tr("Медали: Кот Рой и Кот Винни в городах"),
++		"Christmas", tr("Рождество: Ученик Деда Мороза в городах"));
+ 	private static final String[][] PVP =
+ 	{
+ 		{

@@ -1,0 +1,29 @@
+diff --git a/java/org/l2jmobius/gameserver/entity/item/enchant/EnchantSupportItem.java b/java/org/l2jmobius/gameserver/entity/item/enchant/EnchantSupportItem.java
+--- a/java/org/l2jmobius/gameserver/entity/item/enchant/EnchantSupportItem.java
++++ b/java/org/l2jmobius/gameserver/entity/item/enchant/EnchantSupportItem.java
+@@ -16,6 +16,8 @@
+  */
+ package org.l2jmobius.gameserver.entity.item.enchant;
+ 
++import org.l2jmobius.gameserver.entity.item.enums.BodyPart;
++import org.l2jmobius.gameserver.entity.item.instance.Item;
+ import org.l2jmobius.gameserver.entity.item.type.EtcItemType;
+ import org.l2jmobius.gameserver.util.StatSet;
+ 
+@@ -37,4 +39,16 @@
+ 	{
+ 		return _isWeapon;
+ 	}
++
++	@Override
++	public boolean isValid(Item itemToEnchant, EnchantSupportItem supportItem)
++	{
++		if (!super.isValid(itemToEnchant, supportItem))
++		{
++			return false;
++		}
++		// Камень помогает заточить на +4…+9, цельный доспех — на +5…+9. Здесь проверяем уровень до заточки.
++		final int minimum = itemToEnchant.getTemplate().getBodyPart() == BodyPart.FULL_ARMOR ? 4 : 3;
++		return itemToEnchant.getEnchantLevel() >= minimum;
++	}
+ }

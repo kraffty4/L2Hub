@@ -12,7 +12,7 @@ from pathlib import Path
 
 import psutil
 
-from . import backups, catalog, clientsys, l2ini, l2solo, machine, modes, network, paths, servers
+from . import backups, catalog, clientsys, l2ini, l2solo, machine, modes, msxml, network, paths, servers
 
 _online_cache: dict[str, tuple[float, int | None]] = {}
 
@@ -471,6 +471,9 @@ def diagnostics(p: dict) -> list[dict]:
         ok = accepted[1](proto)
         add("ok" if ok else "bad", "Протокол клиента", f"{p['client'].get('system', '')} · протокол {proto}; сервер принимает {accepted[0]}",
             "" if ok else "Нужна система клиента с протоколом из списка сервера")
+
+    if xml := msxml.diagnostic(p):
+        checks.append(xml)
 
     l2ini_path = catalog.client_ini(p)
     title = f"Адрес сервера в {l2ini_path.name} клиента"  # у клиентов 4game — открытый L2Hub.ini (clientsys)

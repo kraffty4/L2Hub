@@ -338,7 +338,7 @@ function renderDock() {
   $('dockLog').hidden = !run;
   $('dockStop').hidden = !(run || dbOnly) || !!job;
 }
-$('dockClient').onclick = () => last.running && call(api.launch_client(last.running));
+$('dockClient').onclick = () => last.running && launchClient(last.running);
 $('dockLog').onclick = async () => {
   showSection('chron');
   if (last.running && last.running !== selected) await select(last.running);
@@ -422,14 +422,16 @@ $('play').onclick = () => {
   if (last.running === c.id) {
     if (!profiles[c.id]?.client?.path) return pickClient(c.id);
     if (last.components?.client?.state === 'on') return toast('Клиент уже запущен.');
-    return call(api.launch_client(c.id));
+    return launchClient(c.id);
   }
   return playMode === 'server' ? startServer(c) : startPlay(c);
 };
 function startPlay(c) {
   if (!profiles[c.id]?.client?.path) return pickClient(c.id);
-  warnMachine(c.id);
-  return call(api.play(c.id, true));
+  return withClientCheck(c.id, () => {
+    warnMachine(c.id);
+    return call(api.play(c.id, true));
+  });
 }
 function startServer(c) {
   warnMachine(c.id);
@@ -559,7 +561,7 @@ $('menu').querySelectorAll('button').forEach((b) => (b.onclick = async (e) => {
     return a === 'server' ? startServer(c) : startPlay(c);
   }
   if (a === 'db') return call(api.play(c.id, false, true));
-  if (a === 'client') return call(api.launch_client(c.id));
+  if (a === 'client') return launchClient(c.id);
   if (a === 'restart') return call(api.restart_game(c.id));
   if (a === 'logs') return showCtab('log');
   if (a === 'kill') {
@@ -1128,14 +1130,118 @@ $('listOpts').onclick = (e) => { e.stopPropagation(); $('listPop').classList.con
 $('listPop').onclick = (e) => e.stopPropagation();
 document.addEventListener('click', closeListPop);
 
+// Клиент использует 32-разрядный XML. Перед игрой проверяем заново, даже если вчера всё работало.
+let xmlBusy = false;
+function launchClient(id) {
+  return withClientCheck(id, () => call(api.launch_client(id)));
+}
+async function withClientCheck(id, start) {
+  if (xmlBusy) return;
+  xmlBusy = true;
+  const current = selected;
+  try {
+    const r = await api.client_xml(id, true);
+    if (current !== selected || busy() || $('uiModal').classList.contains('on')) return;
+    if (r && r.status !== 'ok' && !(await xmlDialog(id, r, true))) return;
+    if (current === selected && !busy()) return await start();
+  } catch (e) {
+    toast(String(e), true);
+  } finally {
+    xmlBusy = false;
+  }
+}
+function xmlActions(r) {
+  if (!r.xml || (r.status === 'ok' && !r.undo)) return '';
+  return `<div class="row2"><button class="sbtn" data-xml>${r.undo ? 'Вернуть как было' : r.repair ? 'Починить' : 'Что делать?'}</button></div>`;
+}
+
+async function xmlDialog(id, r, play) {
+  const current = selected;
+  const action = r.undo ? 'undo' : r.repair ? 'repair' : '';
+  const label = r.undo ? 'Вернуть как было' : 'Починить';
+  const box = $('uiModalBox');
+  const path = (s) => `<code class="xml-path" translate="no">${esc(s)}</code>`;
+  const warning = !r.unknown && r.status !== 'ok' ? '<p>Клиент может закрыться при нажатии «ОК», например при удалении вещи или выходе из игры.</p>' : '';
+  let body = `${warning}<p>${esc(r.detail)}</p>${r.hint ? `<p>${esc(r.hint)}</p>` : ''}`;
+  if (r.repair) {
+    body += `<p>Скопирую msxml4.dll и msxml4r.dll из этой папки</p>${path(r.source)}
+      <p>Сохраню копию и прежние настройки здесь</p>${path(r.target)}
+      <p>В реестре Windows изменятся записи трёх классов MSXML 4.0 в HKCU\\Software\\Classes. Это затрагивает и другие программы твоей учётной записи.</p>
+      <p>Отменить можно в «Проверить всё» кнопкой «Вернуть как было».</p>`;
+  } else if (r.undo) {
+    body += '<p>Верну прежние настройки MSXML 4.0 для твоей учётной записи. Если раньше компонент не работал, проблема может повториться.</p>';
+  }
+  if (r.file) {
+    body += path(r.file) + '<p>Бери файлы из исходного дистрибутива игры. В Центре загрузки Microsoft есть обновление KB2758694 для установленного MSXML 4.0 SP3. Поддержка этой версии завершена.</p>';
+  }
+  if (r.command) {
+    body += '<p>Если игра должна работать от администратора, команду для всех пользователей можно выполнить вручную в PowerShell с правами администратора. Используй только доверенный комплект.</p>' + path(r.command);
+  }
+  box.className = 'modal xml-check';
+  box.innerHTML = `<h2>${esc(r.title)}</h2>${body}
+    ${play && r.notice ? '<div class="mfoot"><label><input type="checkbox" data-xml-skip> Больше не напоминать</label></div>' : ''}
+    <div class="row2">
+      <button class="sbtn" data-xml-choice="cancel">${play || action ? 'Отмена' : 'Закрыть'}</button>
+      ${play ? '<button class="sbtn" data-xml-choice="play">Всё равно запустить</button>' : ''}
+      ${action ? `<button class="sbtn primary" data-xml-choice="apply">${label}</button>` : ''}
+    </div>`;
+  $('uiModal').classList.add('on');
+  const choice = await new Promise((resolve) => {
+    box.querySelectorAll('[data-xml-choice]').forEach((b) => (b.onclick = () => resolve(b.dataset.xmlChoice)));
+    box.querySelector('[data-xml-choice="cancel"]').focus();
+  });
+  if (choice !== 'apply') {
+    $('uiModal').classList.remove('on');
+    if (choice === 'play' && current === selected && r.notice && box.querySelector('[data-xml-skip]')?.checked) {
+      try {
+        await saveApp({ xmlDismissed: { ...appSet.xmlDismissed, [id]: r.notice } });
+      } catch (e) {
+        toast(String(e), true);
+      }
+    }
+    return choice === 'play';
+  }
+  box.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+  box.querySelector('[data-xml-choice="apply"]').textContent = 'Проверяю…';
+  let result;
+  try {
+    result = await api.change_client_xml(id, action);
+  } finally {
+    $('uiModal').classList.remove('on');
+  }
+  const launch = play && result.ok && action === 'repair';
+  const after = result.check ? `<p>${esc(result.check.detail)}</p>` : '';
+  const approved = await askModal({ title: esc(r.title), body: `<p>${esc(result.message || result.error)}</p>${after}`,
+    ok: launch ? 'Играть' : 'Закрыть', cancel: launch });
+  return launch && approved;
+}
+
 async function renderDiag() {
   $('diagList').innerHTML = '<h3>Проверяю…</h3>';
-  const rows = await api.diagnostics(selected);
+  const id = selected;
+  const rows = await api.diagnostics(id);
+  if (selected !== id) return;
   const mark = { ok: '✓', warn: '!', bad: '✕', na: '–' };
   // parts (health.py, «Моды L2Hub») — тот же detail кусками, каждый своим узлом для переводчика окна.
   const detail = (r) => (r.parts ? r.parts.map((x) => `<span>${esc(x)}</span>`).join('') : esc(r.detail));
   $('diagList').innerHTML = '<h3>Результат</h3>' + rows.map((r) =>
-    `<div class="check"><span class="ic ${r.status}">${mark[r.status]}</span><div>${esc(r.title)}${r.detail ? `<small>${detail(r)}</small>` : ''}${r.hint ? `<em>${esc(r.hint)}</em>` : ''}</div></div>`).join('');
+    `<div class="check"><span class="ic ${r.status}">${mark[r.status]}</span><div>${esc(r.title)}${r.detail ? `<small>${detail(r)}</small>` : ''}${r.hint ? `<em>${esc(r.hint)}</em>` : ''}${xmlActions(r)}</div></div>`).join('');
+  const xml = $('diagList').querySelector('[data-xml]');
+  if (xml) xml.onclick = async () => {
+    if (xmlBusy || selected !== id) return;
+    xmlBusy = true;
+    xml.disabled = true;
+    try {
+      const r = await api.client_xml(id);
+      if (r && selected === id && !$('uiModal').classList.contains('on')) await xmlDialog(id, r, false);
+      if (selected === id) await renderDiag();
+    } catch (e) {
+      toast(String(e), true);
+    } finally {
+      xmlBusy = false;
+      xml.disabled = false;
+    }
+  };
 }
 $('diagRefresh').onclick = renderDiag;
 

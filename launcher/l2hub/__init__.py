@@ -1,10 +1,12 @@
+# L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """L2Hub — личный лаунчер локальных серверов Lineage II.
 
-Версия: 0.<готовых хроник из списка 1.0>.<порядковый номер коммита внутри этой цифры>. Схема и список — docs/PLAN.md
-(«Решения», 2026-10-18), история — CHANGELOG.md. Это единственное место версии: окно берёт её через Api.version().
+Версия: 1.<растёт с новой возможностью>.<номер коммита внутри этой цифры>. История — CHANGELOG.md.
+Это единственное место версии: окно берёт её через Api.version().
 """
 
-__version__ = "1.9.4"
+__version__ = "1.9.5"
 
 
 def _system_certs() -> None:

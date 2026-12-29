@@ -617,18 +617,24 @@ public final class PhantomUi
 		}
 	}
 
-	/**
-	 * BISHOP → Bishop, ELVEN_ELDER → Elven Elder.
-	 */
+	/** Текущий класс на языке окна. */
 	static String className(Player phantom)
 	{
 		return className(phantom.getPlayerClass());
 	}
 
-	/**
-	 * BISHOP → Bishop, ELVEN_ELDER → Elven Elder.
-	 */
 	static String className(PlayerClass playerClass)
+	{
+		return playerClass == null ? "?" : PhantomClassNames.display(playerClass.getId(), storedClassName(playerClass));
+	}
+
+	/** Для записи биографии оставляем прежний формат при любом языке сервера. */
+	static String storedClassName(Player phantom)
+	{
+		return storedClassName(phantom.getPlayerClass());
+	}
+
+	private static String storedClassName(PlayerClass playerClass)
 	{
 		if (playerClass == null)
 		{

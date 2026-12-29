@@ -176,7 +176,7 @@ public final class PhantomBiography implements IVoicedCommandHandler
 	/** На сабклассе профессия основного класса не меняется, и названия для неё не нужно. */
 	private static String className(Player hunter)
 	{
-		return hunter.isSubClassActive() ? "" : PhantomUi.className(hunter);
+		return hunter.isSubClassActive() ? "" : PhantomUi.storedClassName(hunter);
 	}
 
 	private static Life life(Player hunter)
@@ -509,6 +509,16 @@ public final class PhantomBiography implements IVoicedCommandHandler
 		return PhantomSpeech.format(line.text(), line.args());
 	}
 
+	private static String describe(Row row, boolean first, int listener)
+	{
+		final Line line = PhantomBiographyModel.line(row, first, listener);
+		if (row.kind() == Kind.PROFESSION)
+		{
+			return PhantomSpeech.format(line.text(), PhantomClassNames.display(row.arg(), row.text()));
+		}
+		return say(line);
+	}
+
 	private static String dated(long at)
 	{
 		return at == 0 ? PhantomSpeech.line("когда-то") : PhantomHeraldModel.dated(at, java.time.ZoneId.systemDefault());
@@ -520,7 +530,7 @@ public final class PhantomBiography implements IVoicedCommandHandler
 		final StringBuilder sb = new StringBuilder();
 		for (Row row : rows)
 		{
-			sb.append(sb.length() > 0 ? "; " : "").append(dated(row.at())).append(" — ").append(say(PhantomBiographyModel.line(row, first(life, row.kind()), listener)));
+			sb.append(sb.length() > 0 ? "; " : "").append(dated(row.at())).append(" — ").append(describe(row, first(life, row.kind()), listener));
 		}
 		return sb.toString();
 	}
@@ -650,7 +660,7 @@ public final class PhantomBiography implements IVoicedCommandHandler
 			{
 				html.append("<br1>").append(tr("день ")).append(row.day());
 			}
-			html.append("</font></td><td width=190>").append(PhantomHeraldModel.clean(say(PhantomBiographyModel.line(row, first(life, row.kind()), me)))).append("</td></tr>");
+			html.append("</font></td><td width=190>").append(PhantomHeraldModel.clean(describe(row, first(life, row.kind()), me))).append("</td></tr>");
 		}
 		html.append("</table><br>");
 		if (!full(life))

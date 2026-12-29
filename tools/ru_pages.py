@@ -4,7 +4,7 @@
 
   python -X utf8 tools/ru_pages.py dump  --tree <дерево> --list <партия> [--tm <память>] --out <файл>   куски без перевода, с контекстом и номерами
   python -X utf8 tools/ru_pages.py merge --dump <файл>.json --ids <файл> [--ids ...] --tm <память>      строки «номер перевод» — в память
-  python -X utf8 tools/ru_pages.py build --tree <дерево> --list <партия> --tm <память> --out <папка>    страницы в <папка>/dist/game/data/lang/ru/data/...
+  python -X utf8 tools/ru_pages.py build --tree <дерево> --list <партия> --tm <память> [--chronicle <id>] --out <папка>    страницы в <папка>/dist/game/data/lang/ru/data/...
   python -X utf8 tools/ru_pages.py stats --tree <дерево> --list <партия> --tm <память>                  знаки, куски, повторы
   python -X utf8 tools/ru_pages.py base  --archive <архив Mobius> --patches <папка> --before 0220 --out <папка>   база с модами: только dist/game/data
   python -X utf8 tools/ru_pages.py patch --base <база> --tree <папка с dist> --header <файл> --out <патч>          патч из новых файлов с проверкой наложения
@@ -26,7 +26,7 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from ru_pages_check import BUTTON_VALUE, INLINE, PLACEHOLDER, TAG_NAME, TOKEN, data_root, load_list, load_tm, norm, read, strip_markup
+from ru_pages_check import BUTTON_VALUE, DIALOGUES, INLINE, PLACEHOLDER, TAG_NAME, TOKEN, data_root, load_list, load_tm, norm, page_terms, read, strip_markup
 
 SPEAKER = re.compile(r"(\d{5,7})")
 
@@ -144,6 +144,7 @@ def cmd_merge(args) -> int:
 def cmd_build(args) -> int:
     data = data_root(args.tree)
     tm = load_tm(args.tm)
+    terms = page_terms(args.chronicle, args.tm)
     root = args.out / "dist" / "game" / "data" / "lang" / "ru" / "data"
     missing: list[str] = []
     written = skipped = ours = same = 0
@@ -155,11 +156,15 @@ def cmd_build(args) -> int:
         page = raw.decode("utf-8", "surrogateescape")
         out = []
         holes = []
+        first = True
         for is_text, chunk in parts_of(page):
             if not is_text:
                 out.append(chunk)
                 continue
-            ru = tm.get(norm(chunk))
+            key = norm(chunk)
+            local = terms.lookup(rel, key, first) if terms else None
+            first = False
+            ru = local if local is not None else tm.get(key)
             if ru is None:
                 holes.append(f"{rel}: {norm(chunk)[:80]}")
                 out.append(chunk)
@@ -292,6 +297,7 @@ def main() -> int:
     p.add_argument("--tm", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--partial", action="store_true", help="страницы с непереведёнными кусками не писать, а не падать: перевод идёт частями")
+    p.add_argument("--chronicle", choices=DIALOGUES, help="учесть имена и значения именно этой хроники")
     p.set_defaults(fn=cmd_build)
     p = sub.add_parser("stats")
     p.add_argument("--tree", type=Path, required=True)

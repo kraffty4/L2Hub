@@ -55,7 +55,7 @@ public final class PhantomPilot
 		_session.before = PhantomAlts.totals(p);
 	}
 
-	static boolean active(Player p)
+	public static boolean active(Player p)
 	{
 		return ACTIVE.containsKey(p);
 	}

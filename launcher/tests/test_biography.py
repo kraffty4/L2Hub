@@ -25,7 +25,9 @@ def engine():
     src = body(source("Biography")).replace(" tr(", " Check.tr(").replace("(tr(", "(Check.tr(")
     for name in ("Ask", "Kind", "Life", "Line", "Row"):
         src = re.sub(rf"(?<![\w.\"]){name}(?=[ .>;(),:])", f"PhantomBiographyModel.{name}", src)
-    return src
+    labels = ROOT / "phantoms/core/dist/game/data/L2HubClassNames.properties"
+    names = body(source("ClassNames")).replace('"data/L2HubClassNames.properties"', f'"{labels.as_posix()}"')
+    return src + "\n" + names
 
 
 class BiographyTest(unittest.TestCase):
@@ -182,6 +184,9 @@ class Check {
 """
 
 ENGINE = """
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.function.*;
 import java.time.LocalDate;
 class Clan{int id;String name;Clan(int i,String n){id=i;name=n;}int getId(){return id;}String getName(){return name;}}
@@ -220,8 +225,12 @@ class PhantomDreams{static List<PhantomBiographyModel.Row> past=new ArrayList<>(
 class PhantomPersons{static Set<String> pairs=new HashSet<>();static boolean paired(String n){return pairs.contains(n);}}
 class PhantomLegends{static final int LEGENDS_MAX=1000;static boolean on;static List<PhantomLegendModel.Legend> all=new ArrayList<>();static boolean enabled(){return on;}static PhantomLegends getInstance(){return new PhantomLegends();}List<PhantomLegendModel.Legend> of(int id,int max){return all;}}
 class PhantomWorldTime{static int today(){return 43;}}
-class PhantomUi{static String className(Player p){return "C"+p.cls;}}
-class PhantomCompat{static boolean paper;static boolean heraldPage(){return paper;}static void addItemAddListener(Object o,BiConsumer<Player,Item> h){}static void addAttackableKillListener(Object o,BiConsumer<Player,Attackable> h){}}
+class L2HubWorldConfig{static String LANGUAGE="ru";}
+class PhantomUi{
+    static String storedClassName(Player p){return "C"+p.cls;}
+    static String className(Player p){return PhantomClassNames.display(p.cls,storedClassName(p));}
+}
+class PhantomCompat{static final boolean HIGH_FIVE_CLASS_NAMES=true;static boolean paper;static boolean heraldPage(){return paper;}static void addItemAddListener(Object o,BiConsumer<Player,Item> h){}static void addAttackableKillListener(Object o,BiConsumer<Player,Attackable> h){}}
 class PhantomMoments{static long valuable(int level){return 100;}}
 class PhantomOrders{static String normalize(String s){return s.toLowerCase();}static String withoutNames(String s){return s;}}
 class PhantomHeraldModel{static final String COMMAND="_paper";static String clean(String s){return s;}static String dated(long at,java.time.ZoneId z){return java.time.Instant.ofEpochMilli(at).atZone(z).toLocalDate().toString();}}
@@ -243,7 +252,13 @@ class Check {
         // Новорождённая: ведём с рождения. Раз записано — проход без перемен переменную не трогает.
         pass(b,h); is(1,h.v.sets,"начало истории"); pass(b,h); is(1,h.v.sets,"перемен нет — не пишет"); is(List.of(B),kinds(h),"пока только рождение");
         h.cls=20; h.clan=new Clan(3,"Red"); pass(b,h); is(List.of(B,PhantomBiographyModel.Kind.PROFESSION,PhantomBiographyModel.Kind.CLAN_JOIN),kinds(h),"профессия и клан"); is(43,PhantomBiography.story(h).get(1).day(),"день мира");
-        h.sub=true; pass(b,h); is(3,kinds(h).size(),"сабкласс — не новая профессия"); h.sub=false;
+        is("C20",PhantomBiography.story(h).get(1).text(),"язык окна не меняет запись");
+    is(true,PhantomBiography.page(live,h).contains("новая профессия — Рыцарь Евы"),"название при показе");
+    L2HubWorldConfig.LANGUAGE="en";
+    is(true,PhantomBiography.page(live,h).contains("новая профессия — C20"),"старое имя на английском");
+    L2HubWorldConfig.LANGUAGE="ru";
+    is("",PhantomClassNames.display(20,""),"пустое имя не раскрывать");
+    h.sub=true; pass(b,h); is(3,kinds(h).size(),"сабкласс — не новая профессия"); h.sub=false;
         // Живой вытащил: знакомство, помощь, дружба — по одному разу.
         PhantomRelations.friends.add("HeraLive"); b.deed(h,live,PhantomRelations.Kind.REVIVED,0,false,false); b.deed(h,live,PhantomRelations.Kind.SAVED,5,true,false); b.deed(h,live,PhantomRelations.Kind.MEETING_KEPT,5,true,false);
         is(List.of(PhantomBiographyModel.Kind.MET,PhantomBiographyModel.Kind.HELP,PhantomBiographyModel.Kind.FRIEND,PhantomBiographyModel.Kind.MEETING),PhantomBiography.kinds(h,live),"общее с живым");
@@ -257,7 +272,7 @@ class Check {
         live.sent.clear(); b.onCommand("bio",live,"Thanatos"); b.onCommand("bio",live,"Nobody"); is(live.sent.get(1),live.sent.get(0),"о секретном — как о несуществующем");
         final String kept=h.v.m.get(PhantomBiography.VARIABLE); h.v.m.put(PhantomBiography.VARIABLE,kept+";QUARREL|9999999999999|1|"+kid.id+"|Kid|0|0|;DREAM|9999999999999|1|0||0|0|обойти Kid"); is(false,PhantomBiography.page(live,h).contains("Kid"),"старая запись о секретном не видна"); PhantomOutcast.child=null; PhantomData.reaper=new PhantomTemplate("Kid"); is(true,PhantomBiography.page(live,h).contains("Kid")==false,"и когда вырос"); PhantomData.reaper=new PhantomTemplate("Thanatos"); PhantomOutcast.child="Kid"; h.v.m.put(PhantomBiography.VARIABLE,kept);
         // Рассказ: другу — своё и личное, вслух и чужому — общее, врагу — ничего.
-        final PhantomTemplate t=new PhantomTemplate("Hera"); final String mine=b.answer(live,h,t,"расскажи о себе",false),strange=b.answer(other,h,t,"расскажи о себе",false); is(true,mine.contains("тобой"),mine); is(false,strange.contains("Foe")||strange.contains("Live"),strange); is(true,strange.contains("C20")||strange.contains("Red"),strange); is(true,strange.split(";").length<=3,"не длиннее трёх вех");
+        final PhantomTemplate t=new PhantomTemplate("Hera"); final String mine=b.answer(live,h,t,"расскажи о себе",false),strange=b.answer(other,h,t,"расскажи о себе",false); is(true,mine.contains("тобой"),mine); is(false,strange.contains("Foe")||strange.contains("Live"),strange); is(true,strange.contains("Рыцарь Евы")||strange.contains("Red"),strange); is(true,strange.split(";").length<=3,"не длиннее трёх вех");
         PhantomRelations.friends.add("HeraOther"); is(true,b.answer(other,h,t,"расскажи о себе",false).contains("Live"),"другу на ухо — личное"); is(false,b.answer(other,h,t,"расскажи о себе",true).contains("Live"),"при посторонних — нет"); is(true,PhantomBiography.page(other,h).contains("Foe"),"другу страница с личным"); 
         // Личное — только там, где слышит один собеседник: и готовой репликой, и мозгам.
         h.party=new Party(); h.party.members.addAll(List.of(h,other,foe)); is(true,PhantomBiography.quiet(h,other,"whisper")&&PhantomBiography.quiet(h,other,"party"),"шёпот и пати без посторонних"); for(String c:List.of("say","clan","event","initiative","overheard","banter")) is(false,PhantomBiography.quiet(h,other,c),c);
@@ -265,7 +280,7 @@ class Check {
         h.party.members.add(live); is(false,PhantomBiography.quiet(h,other,"party"),"в пати другой живой"); final StringBuilder heard=new StringBuilder(); b.json(heard,h,other,"party"); is(false,heard.toString().contains("Live"),"и мозгам не даёт"); h.party=null; is(false,PhantomBiography.quiet(h,other,"party"),"пати нет — вслух");
         PhantomRelations.friends.remove("HeraOther"); is(false,PhantomBiography.page(other,h).contains("Foe"),"чужому — без личного"); is(true,PhantomBiography.page(other,h).contains("Личное"),"и сказано, что есть ещё");
         PhantomRelations.enemies.add("HeraOther"); is("тебе-то что? не твоё дело",b.answer(other,h,t,"кто ты?",false),"врагу"); final StringBuilder no=new StringBuilder(); b.json(no,h,other,"whisper"); is("",no.toString(),"и мозгам о враге"); PhantomRelations.enemies.remove("HeraOther");
-        is("да мы вроде только познакомились)",b.answer(other,h,t,"как мы познакомились?",false),"впервые видит"); b.talked(h,other); is(List.of(PhantomBiographyModel.Kind.MET),PhantomBiography.kinds(h,other),"разговорились"); is(null,b.answer(live,h,t,"привет",false),"не о том"); is(true,b.answer(live,h,t,"кто ты?",false).startsWith("я Hera, C20, 1 ур."),"кто ты");
+        is("да мы вроде только познакомились)",b.answer(other,h,t,"как мы познакомились?",false),"впервые видит"); b.talked(h,other); is(List.of(PhantomBiographyModel.Kind.MET),PhantomBiography.kinds(h,other),"разговорились"); is(null,b.answer(live,h,t,"привет",false),"не о том"); is(true,b.answer(live,h,t,"кто ты?",false).startsWith("я Hera, Рыцарь Евы, 1 ур."),"кто ты");
         // Мозгам — не длиннее предела.
         for(int i=0;i<3;i++) b.dream(h,PhantomBiographyModel.Kind.DREAM,"очень длинная мечта ".repeat(12),false); final StringBuilder sb=new StringBuilder(); b.json(sb,h,live,"whisper"); is(true,sb.length()>10&&sb.length()<=PhantomBiography.DIGEST+12,"выжимка "+sb.length());
         // Старая пешка: прошлое — только из записей, «первый» не говорит; неизвестных и секретных в нём нет; начало — вне тика.

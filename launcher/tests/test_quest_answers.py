@@ -165,7 +165,7 @@ class QuestAnswersTest(unittest.TestCase):
                 self.assertEqual(re.findall(choice, page(menu)), [item], row)
                 reply = page(answer)
                 self.assertEqual(re.search(r"(?i)<font[^>]*>([^<]+)</font>", reply)[1], item, row)
-                self.assertEqual(reply.count("Маэстро Реорин:" if prefix == RU else "Maestro Reorin:"), 1)
+                self.assertEqual(reply.count("Мастер Реорин:" if prefix == RU else "Maestro Reorin:"), 1)
                 menus.add(menu)
                 answers.add((button, answer, got))
             self.assertEqual(len(menus), 13)
