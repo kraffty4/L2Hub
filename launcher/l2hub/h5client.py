@@ -16,6 +16,21 @@ def is_h5(p: dict) -> bool:
     return p.get("chronicle", p["id"]) == "ct26_highfive"
 
 
+def other_system(p: dict, root: Path) -> Path | None:
+    """Готовая соседняя система High Five. Выбранную вручную нестандартную систему не подменяем."""
+    if not is_h5(p) or clientsys.is_4game(p):
+        return None
+    exe = Path(p["client"]["exe"])
+    other = {"system": "system_ru", "system_ru": "system"}.get(str(exe.parent).lower())
+    if not other or exe.name.lower() not in ("l2.exe", "l2.bin"):
+        return None
+    for name in dict.fromkeys((exe.name, "L2.exe", "L2.bin")):
+        candidate = Path(other) / name
+        if (root / candidate).is_file():
+            return candidate
+    return None
+
+
 def copy_exe(exe: Path) -> Path:
     return exe.parent.with_name(exe.parent.name + "_l2hub") / exe.name
 

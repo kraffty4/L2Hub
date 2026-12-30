@@ -342,8 +342,8 @@ final class PhantomHeraldStory
 			lines("{2} победил", "Цикл {1} окончен. {3}."), //
 			lines("{2} wins", "Cycle {1} is over. {3}."));
 		rule("sevensigns", "seven", 41, "Семь печатей, цикл (\\d+): ничья.*", "Seven Signs, cycle (\\d+): a draw.*", //
-			lines("Печати остались ничьи", "Цикл {1} кончился ничьей: печатных камней никто не сдал. Маммон не придёт."), //
-			lines("Nobody owns the seals", "Cycle {1} ended in a draw: nobody turned in any seal stones. Mammon will not come."));
+			lines("Стороны набрали поровну", "В цикле {1} Рассвет и Закат сравнялись по очкам. Маммон не придёт."), //
+			lines("The sides are tied", "Dawn and Dusk finished cycle {1} with equal scores. Mammon will not come."));
 
 		// ---------- События ----------
 		rule("pvp_result", "duel", 42, "Дуэль: (?:игрок )?{N} \\((?:пешка, )?(\\d+)\\) победила? (?:игрока )?{N} \\((?:пешка, )?(\\d+)\\)", "Duel: (?:player )?{N} \\((?:pawn, )?(\\d+)\\) beat (?:player )?{N} \\((?:pawn, )?(\\d+)\\)", //

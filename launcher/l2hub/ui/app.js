@@ -386,8 +386,9 @@ async function poll() {
       else if (job.action === 'update') { toast('Установщик запущен — L2Hub закрывается, откроется уже новым.'); if (!DEV) setTimeout(() => api.close(), 1500); }
       else if (job.action === 'maps') { toast('Подложка карты готова.'); window.worldMapReload?.(); }
       else if (job.action === 'client' && !job.clientImport) toast(`${byId(job.chronicle)?.name}: язык клиента переключён — со следующего запуска клиента.`);
-      if (job.clientImport) showClientImport(job.clientImport);
-      if (job.action === 'client' && !job.error) api.profile(job.chronicle).then((pr) => { profiles[job.chronicle] = pr; if (job.chronicle === selected) { renderMain(); renderNet(); } });
+      if (job.clientImport) showClientImport(job.clientImport, job.error);
+      // После ошибки подготовки ini русская папка уже может быть на месте, а профиль ещё прежний.
+      if (job.action === 'client') refreshClient(job.chronicle);
       if (job.action === 'install' && !job.error) afterInstall(job.chronicle);
       if (job.action === 'install' && job.error && job.chronicle === selected && ctab === 'over') renderOverviewCards(); // ошибка — карточкой с логом
       if (['backup', 'restore', 'start', 'wipeworld', 'wipeundo', 'trash', 'reinstalldb'].includes(job.action) && ctab === 'backups') renderBackups();
@@ -485,6 +486,19 @@ async function afterInstall(id) {
 const L2SOLO_CLIENT_BTNS = '<div class="row2"><button class="sbtn" data-l2s="client">Клиент C4 от L2Solo</button><button class="sbtn" data-l2s="mod">Client mod</button></div>';
 const L2SOLO_MOD_HOWTO = 'Клиент распакуй куда удобно, архив мода — в корень клиента с заменой файлов (в нём папки system и systextures).';
 const l2soloClientButtons = (box) => box.querySelectorAll('[data-l2s]').forEach((b) => (b.onclick = () => call(api.l2solo_client_open(b.dataset.l2s))));
+async function refreshClient(id) {
+  profiles[id] = await api.profile(id);
+  if (selected !== id) return;
+  renderMain();
+  if (schemaFor === id) renderNet();
+}
+
+async function switchClientSystem(id, lang) {
+  const r = await api.set_client_language(id, lang);
+  if (!r.ok) return toast(r.error, true);
+  await poll();
+}
+
 // Папка клиента: сначала — клиенты, найденные на дисках (Api.find_clients, clients.py), выбор системы щелчком;
 // «Другая папка…» — окно выбора папки Windows. В профиль пишется папка клиента и exe выбранной системы.
 async function pickClient(id) {
@@ -495,12 +509,15 @@ async function pickClient(id) {
     if (r.cancelled) return;
     if (!r.ok) return toast(r.error, true);
     close();
-    profiles[id] = await api.profile(id);
+    await refreshClient(id);
     toast(r.warn ? `Клиент: ${r.path} — ${r.warn}` : `Клиент: ${r.path}`, Boolean(r.warn));  // warn — у C4: не их клиент или нет client mod
-    renderMain();
-    // Клиент 4game на штатной system — сразу предложить русский (решение автора 2026-10-21: язык выбирает пользователь).
     const lang = await api.client_language(id).catch(() => null);
-    if (lang?.supported && lang.current === 'en' && !lang.ruReady) await chooseRussianClient(id, lang.ruTextsSupported);
+    if (id !== selected || !lang?.supported || lang.current !== 'en') return;
+    if (!lang.ruReady) return chooseRussianClient(id, lang.ruTextsSupported);
+    // Готовая папка не отменяет явный выбор пользователя.
+    const use = await askModal({ title: 'Найдена system_ru', ok: 'Использовать system_ru', no: 'Оставить как есть',
+      body: '<p>Рядом есть готовая папка system_ru. Запускать клиент из неё?</p>' });
+    if (use && id === selected) await switchClientSystem(id, 'ru');
   };
   const draw = async (refresh) => {
     box.innerHTML = `<h2>Клиент ${esc(nameOf(id))}</h2><p class="note">Ищу клиенты на дисках — до 25 секунд…</p>`;
@@ -1989,21 +2006,29 @@ async function chooseRussianClient(id, canImport, importOnly = false) {
   await poll();
 }
 
-function showClientImport(result) {
+function showClientImport(result, error) {
+  const notice = error ? `<p>${esc(error)}</p>` : '';
   const skipped = result.skipped.map(([name, reason]) => `<li><b>${esc(name)}</b> · <span>${esc(reason)}</span></li>`).join('');
   const details = skipped ? `<details class="dat-import-details"><summary>Пропущенные таблицы</summary><ul>${skipped}</ul></details>` : '';
   askModal({ title: 'Импорт русских DAT', ok: 'Закрыть', cancel: false,
-    body: `<p>Подключено таблиц: ${result.imported}</p>${details}` });
+    body: `<p>Подключено таблиц: ${result.imported}</p>${notice}${details}` });
 }
 
 // Язык клиента 4game (Classic, Essence; Api.client_language, l2hub/clientsys.py): штатная system — английский (EU),
 // system_ru — копия с языком Russia: ввод кириллицей; тексты русские, только если в неё положены тексты той же сборки.
 async function renderLang(id) {
-  const r = await api.client_language(id).catch(() => null);
   const box = $('langCard');
-  if (id !== selected || !box || !r?.supported) return;
+  const r = await api.client_language(id).catch(() => null);
+  if (id !== selected || !box || box !== $('langCard') || !r?.supported) return;
   box.hidden = false;
   const lang = r.current;
+  if (r.h5) {
+    // У High Five выбираем папку. Реальный язык меню зависит от установленного клиента.
+    box.innerHTML = `<h3>Система клиента High Five</h3>
+      <div class="row2"><button class="sbtn" id="h5Switch">${lang === 'en' ? 'Использовать system_ru' : 'Использовать system'}</button></div>`;
+    $('h5Switch').onclick = () => switchClientSystem(id, lang === 'en' ? 'ru' : 'en');
+    return;
+  }
   box.innerHTML = `<h3>Язык клиента<span class="src">${lang === 'ru' ? 'system_ru' : 'system'}</span></h3>
     <div class="seg modes" id="langSeg"><button data-lang="ru" class="${lang === 'ru' ? 'on' : ''}">Русский</button><button data-lang="en" class="${lang === 'en' ? 'on' : ''}">English</button></div>
     <div class="note">${!r.client ? 'Сначала укажи папку клиента.' : lang === 'ru'
@@ -2014,10 +2039,7 @@ async function renderLang(id) {
   box.querySelectorAll('[data-lang]').forEach((b) => (b.onclick = async () => {
     if (b.dataset.lang === lang) return;
     if (b.dataset.lang === 'ru' && !r.ruReady) return chooseRussianClient(id, r.ruTextsSupported);
-    const res = await api.set_client_language(id, b.dataset.lang);
-    if (!res.ok) return toast(res.error, true);
-    toast(b.dataset.lang === 'ru' && !r.ruReady ? 'Делаю system_ru — прогресс в строке состояния.' : 'Переключаю язык клиента…');
-    await poll();
+    await switchClientSystem(id, b.dataset.lang);
   }));
 }
 

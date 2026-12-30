@@ -15,20 +15,23 @@ final class PhantomTeleportLands
 		}
 	}
 
-	// Ключи из L2HubHuntSpots и CommunityTeleportList. У Хейна, например, земля называется Иннадрил.
+	// Земли из HuntingZone, в которых есть направления городских хранителей врат.
 	static final List<Land> LANDS = List.of(
 		new Land("Gludio", "Gludio", "Земли Глудио", "Gludio Territory"),
-		new Land("Gludin", "Gludin", "Деревня Глудин", "Gludin Village"),
-		new Land("NeutralZone", "", "Нейтральная Зона", "Neutral Zone"),
 		new Land("Dion", "Dion", "Земли Диона", "Dion Territory"),
 		new Land("Giran", "Giran", "Земли Гирана", "Giran Territory"),
 		new Land("Innadril", "Heine", "Земли Иннадрила", "Innadril Territory"),
 		new Land("Oren", "Oren", "Земли Орена", "Oren Territory"),
-		new Land("Hunters", "Hunters", "Деревня Охотников", "Hunters Village"),
-		new Land("Aden", "Aden", "Аден", "Aden"),
+		new Land("Aden", "Aden", "Аден", "Aden Territory"),
 		new Land("Goddard", "Goddard", "Земли Годдарда", "Goddard Territory"),
 		new Land("Rune", "Rune", "Земли Руны", "Rune Territory"),
-		new Land("Schuttgart", "Schuttgart", "Земли Шутгарта", "Schuttgart Territory"),
+		new Land("Schuttgart", "Schuttgart", "Земли Шутгарта", "Schuttgart Territory"));
+
+	// Узнаём прежние страницы и подписи спотов, в меню эти названия больше не выводим.
+	private static final List<Land> OLD = List.of(
+		new Land("Gludin", "Gludin", "Деревня Глудин", "Gludin Village"),
+		new Land("NeutralZone", "", "Нейтральная Зона", "Neutral Zone"),
+		new Land("Hunters", "Hunters", "Деревня Охотников", "Hunters Village"),
 		new Land("TalkingIsland", "TalkingIsland", "Говорящий Остров", "Talking Island"),
 		new Land("ElvenTerritory", "Elven", "Эльфийская Деревня", "Elven Village"),
 		new Land("DarkElfTerritory", "DarkElven", "Деревня Темных Эльфов", "Dark Elf Village"),
@@ -46,7 +49,14 @@ final class PhantomTeleportLands
 				return land;
 			}
 		}
-		return LANDS.getLast();
+		for (Land land : OLD)
+		{
+			if (land.key().equals(key))
+			{
+				return land;
+			}
+		}
+		return OLD.getLast();
 	}
 
 	// Для короткой кнопки оставляем название острова. У новых городов из своих сборок — их подпись.
@@ -70,7 +80,7 @@ final class PhantomTeleportLands
 	{
 	}
 
-	/** Название страницы. Только три формы перехода, ни одного действия с персонажем. */
+	/** Название страницы. Сохраняем только страницы, без действий с персонажем. */
 	static String bookmark(String page, boolean en)
 	{
 		if (!page.startsWith("_bbshubspots "))
@@ -80,6 +90,10 @@ final class PhantomTeleportLands
 		if (page.equals("_bbshubspots towns"))
 		{
 			return en ? "All towns" : "Все города";
+		}
+		if (page.equals("_bbshubspots farm"))
+		{
+			return en ? "Farming areas" : "Фарм-споты";
 		}
 		if (page.equals("_bbshubspots levels"))
 		{

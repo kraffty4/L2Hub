@@ -271,6 +271,7 @@ public class PhantomHuntersConfig
 	public static volatile boolean HUNTER_FORTS;
 	public static volatile boolean HUNTER_FORTS_PLAYER_OWNED;
 	public static boolean HUNTER_SEVEN_SIGNS;
+	public static boolean HUNTER_SEVEN_SIGNS_REPORT;
 	public static int HUNTER_SEVEN_SIGNS_LEVEL;
 	public static int HUNTER_SEVEN_SIGNS_STONE_CHANCE;
 	public static boolean HUNTER_CLAN_JOIN;
@@ -802,6 +803,7 @@ public class PhantomHuntersConfig
 		HUNTER_FORTS = config.getBoolean("HunterForts", false);
 		HUNTER_FORTS_PLAYER_OWNED = config.getBoolean("HunterFortsPlayerOwned", false);
 		HUNTER_SEVEN_SIGNS = config.getBoolean("HunterSevenSigns", true);
+		HUNTER_SEVEN_SIGNS_REPORT = config.getBoolean("HunterSevenSignsReport", false);
 		HUNTER_SEVEN_SIGNS_LEVEL = Math.max(1, config.getInt("HunterSevenSignsLevel", 20));
 		HUNTER_SEVEN_SIGNS_STONE_CHANCE = Math.max(0, Math.min(100, config.getInt("HunterSevenSignsStoneChance", 5)));
 		HUNTER_CLAN_JOIN = config.getBoolean("HunterClanJoin", true);

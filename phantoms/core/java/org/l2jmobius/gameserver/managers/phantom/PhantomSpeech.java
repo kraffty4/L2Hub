@@ -913,7 +913,7 @@ public final class PhantomSpeech
 		// Летопись мира: Семь печатей
 		EN.put("Семь печатей, цикл %s: неделя соревнования — жрецы Рассвета и Заката набирают сторонников, в городах сдают печатные камни", "Seven Signs, cycle %s: competition week. The Priests of Dawn and Dusk are gathering supporters, seal stones are being turned in at the towns");
 		EN.put("Семь печатей, цикл ", "Seven Signs, cycle ");
-		EN.put("ничья — печатей никто не сдал, Маммон не придёт", "a draw: nobody turned in any seal stones, Mammon will not come");
+		EN.put("ничья, Маммон не придёт", "a draw, Mammon will not come");
 		EN.put("победил ", "winner: ");
 		EN.put("; Печать Алчности — ", "; Seal of Avarice: ");
 		EN.put(", Гнозиса — ", ", Gnosis: ");

@@ -7,6 +7,7 @@ public final class PhantomResurrection {
  private PhantomResurrection(){}
  public static void accept(Player player){
   if(player==null||!player.isDead()||player.isRevivingPet()||!player.isReviveRequested()||player.isResurrectionBlocked())return;
+  if(PhantomInstanceDeath.handles(player))return;
   if(PhantomManager.getInstance().isPhantom(player)){player.reviveAnswer(1);PersonalCompanions.afterRevive(player);}
  }
 }

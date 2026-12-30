@@ -1,0 +1,2634 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<catacombs>
+	<!-- L2Hub. Входы, выходы и зоны появления. Генерирует tools/fake_players.py. -->
+	<dungeon id="CatacombOfDarkOmens" region="DarkElfTerritory" action="cata">
+		<entrance id="31118" at="-19888,13504,-4899" to="-19500,13508,-4905" />
+		<exit id="31124" at="-19072,13504,-4897" to="-19931,13502,-4905" />
+		<area id="ssq03_1918_ssq01" minZ="-4940" maxZ="-4740" points="-17420,13468 -16052,13500 -16068,14164 -17392,14156">
+			<npc id="21253" level="72" count="2" aggro="1000" chase="2500" />
+			<npc id="21162" level="74" count="2" aggro="1000" chase="2500" />
+			<npc id="21184" level="75" count="2" aggro="0" chase="2500" />
+			<npc id="21205" level="75" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1918_ssq02" minZ="-4936" maxZ="-4736" points="-14768,13216 -14184,13216 -14188,13788 -14780,13780">
+			<npc id="21253" level="72" count="1" aggro="1000" chase="2500" />
+			<npc id="21162" level="74" count="1" aggro="1000" chase="2500" />
+			<npc id="21184" level="75" count="1" aggro="0" chase="2500" />
+			<npc id="21205" level="75" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1918_ssq03" minZ="-4932" maxZ="-4732" points="-16104,14604 -14184,14600 -14196,15283 -16108,15288">
+			<npc id="21253" level="72" count="2" aggro="1000" chase="2500" />
+			<npc id="21162" level="74" count="2" aggro="1000" chase="2500" />
+			<npc id="21184" level="75" count="2" aggro="0" chase="2500" />
+			<npc id="21205" level="75" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1918_ssq04" minZ="-4936" maxZ="-4736" points="-18248,14324 -17624,14352 -17632,14932 -18244,14924">
+			<npc id="21253" level="72" count="1" aggro="1000" chase="2500" />
+			<npc id="21162" level="74" count="1" aggro="1000" chase="2500" />
+			<npc id="21184" level="75" count="1" aggro="0" chase="2500" />
+			<npc id="21205" level="75" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1918_ssq05" minZ="-4928" maxZ="-4728" points="-19420,14552 -18752,14568 -18784,15884 -19408,15924">
+			<npc id="21253" level="72" count="2" aggro="1000" chase="2500" />
+			<npc id="21162" level="74" count="2" aggro="1000" chase="2500" />
+			<npc id="21184" level="75" count="2" aggro="0" chase="2500" />
+			<npc id="21205" level="75" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1918_ssq06" minZ="-4940" maxZ="-4740" points="-19400,17820 -18768,17816 -18784,18408 -19388,18420">
+			<npc id="21253" level="72" count="1" aggro="1000" chase="2500" />
+			<npc id="21162" level="74" count="1" aggro="1000" chase="2500" />
+			<npc id="21184" level="75" count="1" aggro="0" chase="2500" />
+			<npc id="21205" level="75" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1918_ssq07" minZ="-4936" maxZ="-4736" points="-18152,16544 -17480,16560 -17488,18440 -18128,18424">
+			<npc id="21253" level="72" count="2" aggro="1000" chase="2500" />
+			<npc id="21162" level="74" count="2" aggro="1000" chase="2500" />
+			<npc id="21184" level="75" count="2" aggro="0" chase="2500" />
+			<npc id="21205" level="75" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1918_ssq08" minZ="-4940" maxZ="-4740" points="-18124,15412 -17484,15416 -17492,16016 -18104,16004">
+			<npc id="21253" level="72" count="1" aggro="1000" chase="2500" />
+			<npc id="21162" level="74" count="1" aggro="1000" chase="2500" />
+			<npc id="21184" level="75" count="1" aggro="0" chase="2500" />
+			<npc id="21205" level="75" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1918_ssq09" minZ="-4940" maxZ="-4740" points="-16676,15892 -15304,15900 -15352,16528 -16664,16544">
+			<npc id="21253" level="72" count="2" aggro="1000" chase="2500" />
+			<npc id="21162" level="74" count="2" aggro="1000" chase="2500" />
+			<npc id="21184" level="75" count="2" aggro="0" chase="2500" />
+			<npc id="21205" level="75" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1918_ssq10" minZ="-4936" maxZ="-4736" points="-14824,17820 -14148,17808 -14152,18420 -14812,18424">
+			<npc id="21253" level="72" count="1" aggro="1000" chase="2500" />
+			<npc id="21162" level="74" count="1" aggro="1000" chase="2500" />
+			<npc id="21184" level="75" count="1" aggro="0" chase="2500" />
+			<npc id="21205" level="75" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1918_ssq11" minZ="-4932" maxZ="-4732" points="-13716,17840 -13080,17836 -13088,18412 -13676,18408">
+			<npc id="21254" level="75" count="1" aggro="1000" chase="2500" />
+			<npc id="21163" level="76" count="1" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="1" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1918_ssq12" minZ="-4932" maxZ="-4732" points="-11708,17772 -10352,17796 -10348,18456 -11720,18412">
+			<npc id="21254" level="75" count="2" aggro="1000" chase="2500" />
+			<npc id="21163" level="76" count="2" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1918_ssq13" minZ="-4940" maxZ="-4740" points="-12448,15256 -10548,15252 -10556,15932 -12428,15904">
+			<npc id="21254" level="75" count="2" aggro="1000" chase="2500" />
+			<npc id="21163" level="76" count="2" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1918_ssq14" minZ="-4932" maxZ="-4732" points="-13720,15280 -13060,15288 -13052,16628 -13728,16632">
+			<npc id="21254" level="75" count="2" aggro="1000" chase="2500" />
+			<npc id="21163" level="76" count="2" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1918_ssq15" minZ="-4936" maxZ="-4736" points="-13728,13200 -13064,13200 -13072,13800 -13720,13808">
+			<npc id="21254" level="75" count="1" aggro="1000" chase="2500" />
+			<npc id="21163" level="76" count="1" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="1" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1918_ssq16" minZ="-4944" maxZ="-4744" points="-11504,13160 -10144,13192 -10144,13856 -11484,13844">
+			<npc id="21254" level="75" count="2" aggro="1000" chase="2500" />
+			<npc id="21163" level="76" count="2" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1918_ssq17" minZ="-4932" maxZ="-4732" points="-9112,14320 -8464,14292 -8464,14864 -9108,14888">
+			<npc id="21254" level="75" count="1" aggro="1000" chase="2500" />
+			<npc id="21163" level="76" count="1" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="1" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1918_ssq18" minZ="-4940" maxZ="-4740" points="-9116,13220 -8440,13204 -8488,13788 -9100,13808">
+			<npc id="21254" level="75" count="1" aggro="1000" chase="2500" />
+			<npc id="21163" level="76" count="1" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="1" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1918_ssq19" minZ="-4932" maxZ="-4732" points="-9100,15620 -8404,15632 -8429,17005 -9069,17019">
+			<npc id="21254" level="75" count="2" aggro="1000" chase="2500" />
+			<npc id="21163" level="76" count="2" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1918_ssq20" minZ="-4932" maxZ="-4732" points="-9112,17828 -8452,17816 -8472,18416 -9108,18420">
+			<npc id="21254" level="75" count="1" aggro="1000" chase="2500" />
+			<npc id="21163" level="76" count="1" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="1" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1918_ssq21" minZ="-4932" maxZ="-4732" points="-9084,18868 -8484,18892 -8488,19528 -9084,19548">
+			<npc id="21255" level="77" count="1" aggro="1000" chase="2500" />
+			<npc id="21165" level="78" count="1" aggro="1000" chase="2500" />
+			<npc id="21186" level="78" count="1" aggro="0" chase="2500" />
+			<npc id="21207" level="78" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1918_ssq22" minZ="-4936" maxZ="-4736" points="-10364,18796 -9684,18788 -9704,20164 -10360,20196">
+			<npc id="21255" level="77" count="2" aggro="1000" chase="2500" />
+			<npc id="21165" level="78" count="2" aggro="1000" chase="2500" />
+			<npc id="21186" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21207" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1918_ssq23" minZ="-4932" maxZ="-4732" points="-10072,21344 -8724,21324 -8716,22000 -10064,21992">
+			<npc id="21255" level="77" count="2" aggro="1000" chase="2500" />
+			<npc id="21165" level="78" count="2" aggro="1000" chase="2500" />
+			<npc id="21186" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21207" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1918_ssq24" minZ="-4944" maxZ="-4744" points="-13604,21640 -11740,21652 -11740,22316 -13588,22328">
+			<npc id="21255" level="77" count="2" aggro="1000" chase="2500" />
+			<npc id="21165" level="78" count="2" aggro="1000" chase="2500" />
+			<npc id="21186" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21207" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1918_ssq25" minZ="-4936" maxZ="-4736" points="-13608,20296 -11712,20324 -11728,20984 -13592,20964">
+			<npc id="21255" level="77" count="2" aggro="1000" chase="2500" />
+			<npc id="21165" level="78" count="2" aggro="1000" chase="2500" />
+			<npc id="21186" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21207" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1918_ssq26" minZ="-4936" maxZ="-4736" points="-13696,18872 -13108,18876 -13100,19520 -13692,19528">
+			<npc id="21255" level="77" count="1" aggro="1000" chase="2500" />
+			<npc id="21165" level="78" count="1" aggro="1000" chase="2500" />
+			<npc id="21186" level="78" count="1" aggro="0" chase="2500" />
+			<npc id="21207" level="78" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1918_ssq27" minZ="-4944" maxZ="-4744" points="-13692,23488 -13092,23488 -13080,24132 -13684,24136">
+			<npc id="21255" level="77" count="1" aggro="1000" chase="2500" />
+			<npc id="21165" level="78" count="1" aggro="1000" chase="2500" />
+			<npc id="21186" level="78" count="1" aggro="0" chase="2500" />
+			<npc id="21207" level="78" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1918_ssq28" minZ="-4932" maxZ="-4732" points="-10716,22476 -10044,22480 -10064,23832 -10716,23852">
+			<npc id="21255" level="77" count="2" aggro="1000" chase="2500" />
+			<npc id="21165" level="78" count="2" aggro="1000" chase="2500" />
+			<npc id="21186" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21207" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1918_ssq29" minZ="-4936" maxZ="-4736" points="-9088,23488 -8492,23496 -8480,24136 -9092,24136">
+			<npc id="21255" level="77" count="1" aggro="1000" chase="2500" />
+			<npc id="21165" level="78" count="1" aggro="1000" chase="2500" />
+			<npc id="21186" level="78" count="1" aggro="0" chase="2500" />
+			<npc id="21207" level="78" count="1" aggro="0" chase="2500" />
+		</area>
+	</dungeon>
+	<dungeon id="CatacombOfTheApostate" region="Oren" action="cata">
+		<entrance id="31116" at="77312,78400,-5123" to="-20230,-250780,-8168" />
+		<exit id="31122" at="-20208,-250784,-8161" to="77225,78362,-5119" />
+		<area id="ssq11_2220_ssq02" minZ="-8198" maxZ="-8048" points="-20521,-249727 -19891,-249726 -19894,-248378 -20521,-248376">
+			<npc id="21244" level="50" count="2" aggro="0" chase="2500" />
+			<npc id="21245" level="52" count="2" aggro="1000" chase="2500" />
+			<npc id="21176" level="51" count="2" aggro="0" chase="2500" />
+			<npc id="21197" level="51" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq03" minZ="-8199" maxZ="-8049" points="-20536,-246475 -19904,-246474 -19895,-245871 -20536,-245874">
+			<npc id="21244" level="50" count="1" aggro="0" chase="2500" />
+			<npc id="21245" level="52" count="1" aggro="1000" chase="2500" />
+			<npc id="21176" level="51" count="1" aggro="0" chase="2500" />
+			<npc id="21197" level="51" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq04" minZ="-8205" maxZ="-8055" points="-19259,-247741 -18590,-247746 -18590,-245916 -19256,-245921">
+			<npc id="21244" level="50" count="2" aggro="0" chase="2500" />
+			<npc id="21245" level="52" count="2" aggro="1000" chase="2500" />
+			<npc id="21176" level="51" count="2" aggro="0" chase="2500" />
+			<npc id="21197" level="51" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq05" minZ="-8198" maxZ="-8048" points="-19256,-248881 -18596,-248883 -18597,-248273 -19252,-248276">
+			<npc id="21244" level="50" count="1" aggro="0" chase="2500" />
+			<npc id="21245" level="52" count="1" aggro="1000" chase="2500" />
+			<npc id="21176" level="51" count="1" aggro="0" chase="2500" />
+			<npc id="21197" level="51" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq06" minZ="-8176" maxZ="-8026" points="-19387,-249962 -18729,-249958 -18735,-249368 -19383,-249370">
+			<npc id="21244" level="50" count="1" aggro="0" chase="2500" />
+			<npc id="21245" level="52" count="1" aggro="1000" chase="2500" />
+			<npc id="21176" level="51" count="1" aggro="0" chase="2500" />
+			<npc id="21197" level="51" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq07" minZ="-8198" maxZ="-8048" points="-18519,-250782 -17166,-250777 -17162,-250155 -18516,-250154">
+			<npc id="21244" level="50" count="2" aggro="0" chase="2500" />
+			<npc id="21245" level="52" count="2" aggro="1000" chase="2500" />
+			<npc id="21176" level="51" count="2" aggro="0" chase="2500" />
+			<npc id="21197" level="51" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq08" minZ="-8194" maxZ="-8044" points="-15918,-251083 -15280,-251087 -15279,-250483 -15919,-250491">
+			<npc id="21244" level="50" count="1" aggro="0" chase="2500" />
+			<npc id="21245" level="52" count="1" aggro="1000" chase="2500" />
+			<npc id="21176" level="51" count="1" aggro="0" chase="2500" />
+			<npc id="21197" level="51" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq09" minZ="-8199" maxZ="-8049" points="-17187,-249684 -15351,-249679 -15346,-249001 -17199,-249019">
+			<npc id="21244" level="50" count="2" aggro="0" chase="2500" />
+			<npc id="21245" level="52" count="2" aggro="1000" chase="2500" />
+			<npc id="21176" level="51" count="2" aggro="0" chase="2500" />
+			<npc id="21197" level="51" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq10" minZ="-8200" maxZ="-8050" points="-17773,-248379 -16424,-248379 -16435,-247748 -17777,-247752">
+			<npc id="21244" level="50" count="2" aggro="0" chase="2500" />
+			<npc id="21245" level="52" count="2" aggro="1000" chase="2500" />
+			<npc id="21176" level="51" count="2" aggro="0" chase="2500" />
+			<npc id="21197" level="51" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq11" minZ="-8197" maxZ="-8047" points="-15918,-246482 -15271,-246479 -15272,-245876 -15919,-245876">
+			<npc id="21244" level="50" count="1" aggro="0" chase="2500" />
+			<npc id="21245" level="52" count="1" aggro="1000" chase="2500" />
+			<npc id="21176" level="51" count="1" aggro="0" chase="2500" />
+			<npc id="21197" level="51" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq12" minZ="-8202" maxZ="-8052" points="-15928,-245394 -15279,-245396 -15271,-244788 -15927,-244791">
+			<npc id="21246" level="55" count="1" aggro="1000" chase="2500" />
+			<npc id="21247" level="57" count="1" aggro="1000" chase="2500" />
+			<npc id="21177" level="54" count="1" aggro="0" chase="2500" />
+			<npc id="21198" level="54" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq13" minZ="-8200" maxZ="-8050" points="-17370,-245266 -16703,-245256 -16703,-243426 -17379,-243437">
+			<npc id="21246" level="55" count="2" aggro="1000" chase="2500" />
+			<npc id="21247" level="57" count="2" aggro="1000" chase="2500" />
+			<npc id="21177" level="54" count="2" aggro="0" chase="2500" />
+			<npc id="21198" level="54" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq14" minZ="-8199" maxZ="-8049" points="-18727,-245279 -18045,-245275 -18048,-243428 -18722,-243430">
+			<npc id="21246" level="55" count="2" aggro="1000" chase="2500" />
+			<npc id="21247" level="57" count="2" aggro="1000" chase="2500" />
+			<npc id="21177" level="54" count="2" aggro="0" chase="2500" />
+			<npc id="21198" level="54" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq15" minZ="-8201" maxZ="-8051" points="-20528,-245385 -19876,-245386 -19878,-244782 -20525,-244783">
+			<npc id="21246" level="55" count="1" aggro="1000" chase="2500" />
+			<npc id="21247" level="57" count="1" aggro="1000" chase="2500" />
+			<npc id="21177" level="54" count="1" aggro="0" chase="2500" />
+			<npc id="21198" level="54" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq16" minZ="-8199" maxZ="-8049" points="-20251,-242391 -18889,-242388 -18894,-241773 -20252,-241771">
+			<npc id="21246" level="55" count="2" aggro="1000" chase="2500" />
+			<npc id="21247" level="57" count="2" aggro="1000" chase="2500" />
+			<npc id="21177" level="54" count="2" aggro="0" chase="2500" />
+			<npc id="21198" level="54" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq17" minZ="-8196" maxZ="-8046" points="-20529,-240788 -19885,-240790 -19879,-240182 -20529,-240183">
+			<npc id="21246" level="55" count="1" aggro="1000" chase="2500" />
+			<npc id="21247" level="57" count="1" aggro="1000" chase="2500" />
+			<npc id="21177" level="54" count="1" aggro="0" chase="2500" />
+			<npc id="21198" level="54" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq18" minZ="-8200" maxZ="-8050" points="-18376,-241770 -17755,-241773 -17752,-240414 -18382,-240415">
+			<npc id="21246" level="55" count="2" aggro="1000" chase="2500" />
+			<npc id="21247" level="57" count="2" aggro="1000" chase="2500" />
+			<npc id="21177" level="54" count="2" aggro="0" chase="2500" />
+			<npc id="21198" level="54" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq19" minZ="-8197" maxZ="-8047" points="-16568,-242040 -15217,-242039 -15211,-241418 -16577,-241421">
+			<npc id="21246" level="55" count="2" aggro="1000" chase="2500" />
+			<npc id="21247" level="57" count="2" aggro="1000" chase="2500" />
+			<npc id="21177" level="54" count="2" aggro="0" chase="2500" />
+			<npc id="21198" level="54" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq20" minZ="-8199" maxZ="-8049" points="-15920,-240777 -15283,-240773 -15273,-240185 -15916,-240185">
+			<npc id="21246" level="55" count="1" aggro="1000" chase="2500" />
+			<npc id="21247" level="57" count="1" aggro="1000" chase="2500" />
+			<npc id="21177" level="54" count="1" aggro="0" chase="2500" />
+			<npc id="21198" level="54" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq21" minZ="-8199" maxZ="-8049" points="-14817,-240794 -14217,-240799 -14210,-240164 -14818,-240165">
+			<npc id="21154" level="58" count="1" aggro="1000" chase="2500" />
+			<npc id="21155" level="59" count="1" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="1" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq23" minZ="-8196" maxZ="-8046" points="-11300,-240803 -10694,-240799 -10695,-240161 -11294,-240161">
+			<npc id="21154" level="58" count="1" aggro="1000" chase="2500" />
+			<npc id="21155" level="59" count="1" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="1" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq24" minZ="-8200" maxZ="-8050" points="-10202,-240798 -9607,-240808 -9607,-240163 -10204,-240160">
+			<npc id="21154" level="58" count="1" aggro="1000" chase="2500" />
+			<npc id="21155" level="59" count="1" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="1" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq25" minZ="-8199" maxZ="-8049" points="-10212,-243181 -9596,-243180 -9598,-241809 -10217,-241807">
+			<npc id="21154" level="58" count="2" aggro="1000" chase="2500" />
+			<npc id="21155" level="59" count="2" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="2" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq26" minZ="-8201" maxZ="-8051" points="-12316,-244126 -11648,-244123 -11651,-242297 -12314,-242293">
+			<npc id="21154" level="58" count="2" aggro="1000" chase="2500" />
+			<npc id="21155" level="59" count="2" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="2" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq27" minZ="-8200" maxZ="-8050" points="-14825,-243409 -14197,-243401 -14199,-242039 -14821,-242031">
+			<npc id="21154" level="58" count="2" aggro="1000" chase="2500" />
+			<npc id="21155" level="59" count="2" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="2" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq28" minZ="-8201" maxZ="-8051" points="-14811,-245410 -14210,-245407 -14208,-244774 -14807,-244774">
+			<npc id="21154" level="58" count="1" aggro="1000" chase="2500" />
+			<npc id="21155" level="59" count="1" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="1" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq29" minZ="-8200" maxZ="-8050" points="-13051,-245405 -11686,-245397 -11685,-244778 -13047,-244785">
+			<npc id="21154" level="58" count="2" aggro="1000" chase="2500" />
+			<npc id="21155" level="59" count="2" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="2" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq30" minZ="-8200" maxZ="-8050" points="-10193,-245414 -9600,-245413 -9601,-244760 -10191,-244631">
+			<npc id="21154" level="58" count="1" aggro="1000" chase="2500" />
+			<npc id="21155" level="59" count="1" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="1" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq31" minZ="-8198" maxZ="-8048" points="-10230,-246484 -9587,-246475 -9584,-245875 -10230,-245869">
+			<npc id="21152" level="53" count="1" aggro="1000" chase="2500" />
+			<npc id="21153" level="56" count="1" aggro="1000" chase="2500" />
+			<npc id="21178" level="57" count="1" aggro="0" chase="2500" />
+			<npc id="21199" level="57" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq32" minZ="-8196" maxZ="-8046" points="-10874,-247737 -9514,-247735 -9512,-247117 -10867,-247117">
+			<npc id="21152" level="53" count="2" aggro="1000" chase="2500" />
+			<npc id="21153" level="56" count="2" aggro="1000" chase="2500" />
+			<npc id="21178" level="57" count="2" aggro="0" chase="2500" />
+			<npc id="21199" level="57" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq33" minZ="-8198" maxZ="-8048" points="-10235,-251089 -9581,-251083 -9580,-250487 -10227,-250490">
+			<npc id="21152" level="53" count="1" aggro="1000" chase="2500" />
+			<npc id="21153" level="56" count="1" aggro="1000" chase="2500" />
+			<npc id="21178" level="57" count="1" aggro="0" chase="2500" />
+			<npc id="21199" level="57" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq34" minZ="-8201" maxZ="-8051" points="-11681,-250964 -11010,-250967 -11000,-249104 -11681,-249110">
+			<npc id="21152" level="53" count="2" aggro="1000" chase="2500" />
+			<npc id="21153" level="56" count="2" aggro="1000" chase="2500" />
+			<npc id="21178" level="57" count="2" aggro="0" chase="2500" />
+			<npc id="21199" level="57" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq35" minZ="-8201" maxZ="-8051" points="-13024,-250960 -12350,-250960 -12350,-249117 -13025,-249115">
+			<npc id="21152" level="53" count="2" aggro="1000" chase="2500" />
+			<npc id="21153" level="56" count="2" aggro="1000" chase="2500" />
+			<npc id="21178" level="57" count="2" aggro="0" chase="2500" />
+			<npc id="21199" level="57" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq36" minZ="-8196" maxZ="-8046" points="-14830,-251081 -14205,-251080 -14203,-250492 -14829,-250481">
+			<npc id="21152" level="53" count="1" aggro="1000" chase="2500" />
+			<npc id="21153" level="56" count="1" aggro="1000" chase="2500" />
+			<npc id="21178" level="57" count="1" aggro="0" chase="2500" />
+			<npc id="21199" level="57" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq37" minZ="-8197" maxZ="-8047" points="-14561,-248089 -13183,-248084 -13183,-247466 -14565,-247469">
+			<npc id="21152" level="53" count="2" aggro="1000" chase="2500" />
+			<npc id="21153" level="56" count="2" aggro="1000" chase="2500" />
+			<npc id="21178" level="57" count="2" aggro="0" chase="2500" />
+			<npc id="21199" level="57" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq38" minZ="-8203" maxZ="-8053" points="-12675,-247469 -12054,-247468 -12061,-246104 -12678,-246105">
+			<npc id="21152" level="53" count="2" aggro="1000" chase="2500" />
+			<npc id="21153" level="56" count="2" aggro="1000" chase="2500" />
+			<npc id="21178" level="57" count="2" aggro="0" chase="2500" />
+			<npc id="21199" level="57" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq11_2220_ssq39" minZ="-8200" maxZ="-8050" points="-14833,-246473 -14189,-246470 -14194,-245879 -14835,-245877">
+			<npc id="21152" level="53" count="1" aggro="1000" chase="2500" />
+			<npc id="21153" level="56" count="1" aggro="1000" chase="2500" />
+			<npc id="21178" level="57" count="1" aggro="0" chase="2500" />
+			<npc id="21199" level="57" count="1" aggro="0" chase="2500" />
+		</area>
+	</dungeon>
+	<dungeon id="CatacombOfTheBranded" region="Giran" action="cata">
+		<entrance id="31115" at="45808,170304,-4979" to="46217,170290,-4983" />
+		<exit id="31121" at="46576,170304,-4977" to="45770,170299,-4985" />
+		<area id="ssq05_2123_ssq02" minZ="-5013" maxZ="-4863" points="48787,169989 50129,169992 50129,170612 48790,170616">
+			<npc id="21240" level="40" count="2" aggro="0" chase="2500" />
+			<npc id="21241" level="42" count="2" aggro="1000" chase="2500" />
+			<npc id="21173" level="42" count="2" aggro="0" chase="2500" />
+			<npc id="21194" level="42" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq03" minZ="-4992" maxZ="-4842" points="50888,169989 51476,169981 51474,170622 50884,170617">
+			<npc id="21240" level="40" count="1" aggro="0" chase="2500" />
+			<npc id="21241" level="42" count="1" aggro="1000" chase="2500" />
+			<npc id="21173" level="42" count="1" aggro="0" chase="2500" />
+			<npc id="21194" level="42" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq04" minZ="-5012" maxZ="-4862" points="50554,172009 51176,171998 51177,173345 50553,173340">
+			<npc id="21240" level="40" count="2" aggro="0" chase="2500" />
+			<npc id="21241" level="42" count="2" aggro="1000" chase="2500" />
+			<npc id="21173" level="42" count="2" aggro="0" chase="2500" />
+			<npc id="21194" level="42" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq05" minZ="-5014" maxZ="-4864" points="49764,171144 50366,171143 50367,171767 49762,171769">
+			<npc id="21240" level="40" count="1" aggro="0" chase="2500" />
+			<npc id="21241" level="42" count="1" aggro="1000" chase="2500" />
+			<npc id="21173" level="42" count="1" aggro="0" chase="2500" />
+			<npc id="21194" level="42" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq06" minZ="-5014" maxZ="-4864" points="48674,171271 49265,171277 49264,171897 48675,171906">
+			<npc id="21240" level="40" count="1" aggro="0" chase="2500" />
+			<npc id="21241" level="42" count="1" aggro="1000" chase="2500" />
+			<npc id="21173" level="42" count="1" aggro="0" chase="2500" />
+			<npc id="21194" level="42" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq07" minZ="-5014" maxZ="-4864" points="46302,171254 48142,171258 48140,171913 46300,171917">
+			<npc id="21240" level="40" count="2" aggro="0" chase="2500" />
+			<npc id="21241" level="42" count="2" aggro="1000" chase="2500" />
+			<npc id="21173" level="42" count="2" aggro="0" chase="2500" />
+			<npc id="21194" level="42" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq08" minZ="-5013" maxZ="-4863" points="46284,174601 46878,174603 46887,175227 46280,175232">
+			<npc id="21240" level="40" count="1" aggro="0" chase="2500" />
+			<npc id="21241" level="42" count="1" aggro="1000" chase="2500" />
+			<npc id="21173" level="42" count="1" aggro="0" chase="2500" />
+			<npc id="21194" level="42" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq09" minZ="-5014" maxZ="-4864" points="48148,172723 48782,172734 48784,174073 48150,174068">
+			<npc id="21240" level="40" count="2" aggro="0" chase="2500" />
+			<npc id="21241" level="42" count="2" aggro="1000" chase="2500" />
+			<npc id="21173" level="42" count="2" aggro="0" chase="2500" />
+			<npc id="21194" level="42" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq10" minZ="-5013" maxZ="-4863" points="49406,173314 50077,173309 50075,175152 49414,175146">
+			<npc id="21240" level="40" count="2" aggro="0" chase="2500" />
+			<npc id="21241" level="42" count="2" aggro="1000" chase="2500" />
+			<npc id="21173" level="42" count="2" aggro="0" chase="2500" />
+			<npc id="21194" level="42" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq11" minZ="-5013" maxZ="-4863" points="50888,174598 51491,174598 51486,175236 50885,175235">
+			<npc id="21240" level="40" count="1" aggro="0" chase="2500" />
+			<npc id="21241" level="42" count="1" aggro="1000" chase="2500" />
+			<npc id="21173" level="42" count="1" aggro="0" chase="2500" />
+			<npc id="21194" level="42" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq12" minZ="-5016" maxZ="-4866" points="50891,175684 51483,175683 51484,176316 50888,176311">
+			<npc id="21242" level="45" count="1" aggro="1000" chase="2500" />
+			<npc id="21243" level="47" count="1" aggro="1000" chase="2500" />
+			<npc id="21174" level="45" count="1" aggro="0" chase="2500" />
+			<npc id="21195" level="45" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq13" minZ="-5014" maxZ="-4864" points="48983,175721 49606,175711 49605,177056 48986,177055">
+			<npc id="21242" level="45" count="2" aggro="1000" chase="2500" />
+			<npc id="21243" level="47" count="2" aggro="1000" chase="2500" />
+			<npc id="21174" level="45" count="2" aggro="0" chase="2500" />
+			<npc id="21195" level="45" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq14" minZ="-5020" maxZ="-4870" points="46279,175670 46876,175669 46878,176331 46277,176331">
+			<npc id="21242" level="45" count="1" aggro="1000" chase="2500" />
+			<npc id="21243" level="47" count="1" aggro="1000" chase="2500" />
+			<npc id="21174" level="45" count="1" aggro="0" chase="2500" />
+			<npc id="21195" level="45" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq15" minZ="-5012" maxZ="-4862" points="46288,176652 47630,176651 47634,177276 46296,177275">
+			<npc id="21242" level="45" count="2" aggro="1000" chase="2500" />
+			<npc id="21243" level="47" count="2" aggro="1000" chase="2500" />
+			<npc id="21174" level="45" count="2" aggro="0" chase="2500" />
+			<npc id="21195" level="45" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq16" minZ="-5011" maxZ="-4861" points="46264,177731 46891,177730 46890,179080 46264,179074">
+			<npc id="21242" level="45" count="2" aggro="1000" chase="2500" />
+			<npc id="21243" level="47" count="2" aggro="1000" chase="2500" />
+			<npc id="21174" level="45" count="2" aggro="0" chase="2500" />
+			<npc id="21195" level="45" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq17" minZ="-5010" maxZ="-4860" points="46275,180286 46879,180289 46881,180934 46275,180933">
+			<npc id="21242" level="45" count="1" aggro="1000" chase="2500" />
+			<npc id="21243" level="47" count="1" aggro="1000" chase="2500" />
+			<npc id="21174" level="45" count="1" aggro="0" chase="2500" />
+			<npc id="21195" level="45" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq18" minZ="-4992" maxZ="-4842" points="47672,179552 48295,179548 48297,180890 47668,180892">
+			<npc id="21242" level="45" count="2" aggro="1000" chase="2500" />
+			<npc id="21243" level="47" count="2" aggro="1000" chase="2500" />
+			<npc id="21174" level="45" count="2" aggro="0" chase="2500" />
+			<npc id="21195" level="45" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq19" minZ="-5018" maxZ="-4868" points="48772,177778 50603,177778 50600,178437 48761,178448">
+			<npc id="21242" level="45" count="2" aggro="1000" chase="2500" />
+			<npc id="21243" level="47" count="2" aggro="1000" chase="2500" />
+			<npc id="21174" level="45" count="2" aggro="0" chase="2500" />
+			<npc id="21195" level="45" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq20" minZ="-4992" maxZ="-4842" points="50891,180292 51490,180292 51483,180923 50888,180921">
+			<npc id="21242" level="45" count="1" aggro="1000" chase="2500" />
+			<npc id="21243" level="47" count="1" aggro="1000" chase="2500" />
+			<npc id="21174" level="45" count="1" aggro="0" chase="2500" />
+			<npc id="21195" level="45" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq21" minZ="-5012" maxZ="-4862" points="51944,180310 52602,180305 52597,180900 51942,180903">
+			<npc id="21150" level="49" count="1" aggro="1000" chase="2500" />
+			<npc id="21151" level="50" count="1" aggro="1000" chase="2500" />
+			<npc id="21176" level="51" count="1" aggro="0" chase="2500" />
+			<npc id="21197" level="51" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq23" minZ="-5011" maxZ="-4861" points="56566,180307 57198,180304 57202,180912 56568,180902">
+			<npc id="21150" level="49" count="1" aggro="1000" chase="2500" />
+			<npc id="21151" level="50" count="1" aggro="1000" chase="2500" />
+			<npc id="21176" level="51" count="1" aggro="0" chase="2500" />
+			<npc id="21197" level="51" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq24" minZ="-5017" maxZ="-4867" points="56570,178210 57190,178209 57191,179551 56568,179557">
+			<npc id="21150" level="49" count="2" aggro="1000" chase="2500" />
+			<npc id="21151" level="50" count="2" aggro="1000" chase="2500" />
+			<npc id="21176" level="51" count="2" aggro="0" chase="2500" />
+			<npc id="21197" level="51" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq25" minZ="-5022" maxZ="-4872" points="55408,179181 56044,179181 56045,179786 55410,179788">
+			<npc id="21150" level="49" count="1" aggro="1000" chase="2500" />
+			<npc id="21151" level="50" count="1" aggro="1000" chase="2500" />
+			<npc id="21176" level="51" count="1" aggro="0" chase="2500" />
+			<npc id="21197" level="51" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq26" minZ="-5015" maxZ="-4865" points="55276,178105 55919,178106 55916,178700 55284,178697">
+			<npc id="21150" level="49" count="1" aggro="1000" chase="2500" />
+			<npc id="21151" level="50" count="1" aggro="1000" chase="2500" />
+			<npc id="21176" level="51" count="1" aggro="0" chase="2500" />
+			<npc id="21197" level="51" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq27" minZ="-5014" maxZ="-4864" points="52018,178835 53855,178838 53854,179502 52015,179499">
+			<npc id="21150" level="49" count="2" aggro="1000" chase="2500" />
+			<npc id="21151" level="50" count="2" aggro="1000" chase="2500" />
+			<npc id="21176" level="51" count="2" aggro="0" chase="2500" />
+			<npc id="21197" level="51" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq28" minZ="-5013" maxZ="-4863" points="53114,177575 54452,177574 54458,178206 53110,178204">
+			<npc id="21150" level="49" count="2" aggro="1000" chase="2500" />
+			<npc id="21151" level="50" count="2" aggro="1000" chase="2500" />
+			<npc id="21176" level="51" count="2" aggro="0" chase="2500" />
+			<npc id="21197" level="51" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq29" minZ="-5016" maxZ="-4866" points="51940,175694 52611,175691 52607,176307 51943,176300">
+			<npc id="21150" level="49" count="1" aggro="1000" chase="2500" />
+			<npc id="21151" level="50" count="1" aggro="1000" chase="2500" />
+			<npc id="21176" level="51" count="1" aggro="0" chase="2500" />
+			<npc id="21197" level="51" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq30" minZ="-5015" maxZ="-4865" points="55270,175741 55934,175738 55938,177569 55271,177574">
+			<npc id="21150" level="49" count="2" aggro="1000" chase="2500" />
+			<npc id="21151" level="50" count="2" aggro="1000" chase="2500" />
+			<npc id="21176" level="51" count="2" aggro="0" chase="2500" />
+			<npc id="21197" level="51" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq31" minZ="-5001" maxZ="-4851" points="56558,175707 57195,175701 57196,176289 56564,176292">
+			<npc id="21150" level="49" count="1" aggro="1000" chase="2500" />
+			<npc id="21151" level="50" count="1" aggro="1000" chase="2500" />
+			<npc id="21176" level="51" count="1" aggro="0" chase="2500" />
+			<npc id="21197" level="51" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq32" minZ="-5015" maxZ="-4865" points="56579,174584 57180,174586 57179,175232 56577,175228">
+			<npc id="21147" level="43" count="1" aggro="1000" chase="2500" />
+			<npc id="21149" level="46" count="1" aggro="1000" chase="2500" />
+			<npc id="21175" level="48" count="1" aggro="0" chase="2500" />
+			<npc id="21196" level="48" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq33" minZ="-5018" maxZ="-4868" points="53360,173864 53977,173866 53986,175199 53366,175202">
+			<npc id="21147" level="43" count="2" aggro="1000" chase="2500" />
+			<npc id="21149" level="46" count="2" aggro="1000" chase="2500" />
+			<npc id="21175" level="48" count="2" aggro="0" chase="2500" />
+			<npc id="21196" level="48" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq34" minZ="-5016" maxZ="-4866" points="51972,174586 52562,174584 52569,175227 51973,175234">
+			<npc id="21147" level="43" count="1" aggro="1000" chase="2500" />
+			<npc id="21149" level="46" count="1" aggro="1000" chase="2500" />
+			<npc id="21175" level="48" count="1" aggro="0" chase="2500" />
+			<npc id="21196" level="48" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq35" minZ="-5013" maxZ="-4863" points="51959,172036 52570,172033 52575,173382 51944,173394">
+			<npc id="21147" level="43" count="2" aggro="1000" chase="2500" />
+			<npc id="21149" level="46" count="2" aggro="1000" chase="2500" />
+			<npc id="21175" level="48" count="2" aggro="0" chase="2500" />
+			<npc id="21196" level="48" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq36" minZ="-5014" maxZ="-4864" points="51975,170953 53322,170952 53324,171573 51980,171574">
+			<npc id="21147" level="43" count="2" aggro="1000" chase="2500" />
+			<npc id="21149" level="46" count="2" aggro="1000" chase="2500" />
+			<npc id="21175" level="48" count="2" aggro="0" chase="2500" />
+			<npc id="21196" level="48" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq37" minZ="-5011" maxZ="-4861" points="51969,169983 52574,169980 52571,170622 51965,170622">
+			<npc id="21147" level="43" count="1" aggro="1000" chase="2500" />
+			<npc id="21149" level="46" count="1" aggro="1000" chase="2500" />
+			<npc id="21175" level="48" count="1" aggro="0" chase="2500" />
+			<npc id="21196" level="48" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq38" minZ="-5014" maxZ="-4864" points="54677,170020 55307,170018 55301,171367 54680,171368">
+			<npc id="21147" level="43" count="2" aggro="1000" chase="2500" />
+			<npc id="21149" level="46" count="2" aggro="1000" chase="2500" />
+			<npc id="21175" level="48" count="2" aggro="0" chase="2500" />
+			<npc id="21196" level="48" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq39" minZ="-5015" maxZ="-4865" points="56582,169989 57176,169978 57174,170620 56577,170613">
+			<npc id="21147" level="43" count="1" aggro="1000" chase="2500" />
+			<npc id="21149" level="46" count="1" aggro="1000" chase="2500" />
+			<npc id="21175" level="48" count="1" aggro="0" chase="2500" />
+			<npc id="21196" level="48" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq05_2123_ssq40" minZ="-5014" maxZ="-4864" points="54448,172083 56298,172079 56293,172756 54449,172753">
+			<npc id="21147" level="43" count="2" aggro="1000" chase="2500" />
+			<npc id="21149" level="46" count="2" aggro="1000" chase="2500" />
+			<npc id="21175" level="48" count="2" aggro="0" chase="2500" />
+			<npc id="21196" level="48" count="2" aggro="0" chase="2500" />
+		</area>
+	</dungeon>
+	<dungeon id="CatacombOfTheForbiddenPath" region="Hunters" action="cata">
+		<entrance id="31119" at="113552,84544,-6544" to="12521,-248481,-9585" />
+		<exit id="31125" at="12944,-248480,-9577" to="113429,84540,-6545" />
+		<area id="ssq12_2320_ssq01" minZ="-9612" maxZ="-9412" points="12721,-247378 14645,-247366 14637,-246714 12717,-246698">
+			<npc id="21254" level="75" count="2" aggro="1000" chase="2500" />
+			<npc id="21163" level="76" count="2" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq12_2320_ssq02" minZ="-9612" maxZ="-9412" points="12713,-246026 14637,-246014 14629,-245362 12710,-245346">
+			<npc id="21254" level="75" count="2" aggro="1000" chase="2500" />
+			<npc id="21163" level="76" count="2" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq12_2320_ssq03" minZ="-9612" maxZ="-9412" points="12645,-244198 13241,-244182 13241,-243550 12649,-243538">
+			<npc id="21254" level="75" count="1" aggro="1000" chase="2500" />
+			<npc id="21163" level="76" count="1" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="1" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq12_2320_ssq04" minZ="-9616" maxZ="-9416" points="15601,-245206 16301,-245206 16319,-243811 15601,-243814">
+			<npc id="21254" level="75" count="2" aggro="1000" chase="2500" />
+			<npc id="21164" level="78" count="2" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq12_2320_ssq05" minZ="-9616" maxZ="-9416" points="15968,-248894 16668,-248894 16687,-247499 15968,-247502">
+			<npc id="21254" level="75" count="2" aggro="1000" chase="2500" />
+			<npc id="21163" level="76" count="2" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq12_2320_ssq06" minZ="-9612" maxZ="-9412" points="16253,-246366 17633,-246350 17621,-245658 16249,-245670">
+			<npc id="21254" level="75" count="2" aggro="1000" chase="2500" />
+			<npc id="21163" level="76" count="2" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq12_2320_ssq07" minZ="-9612" maxZ="-9412" points="17269,-244182 17865,-244166 17865,-243534 17273,-243522">
+			<npc id="21254" level="75" count="1" aggro="1000" chase="2500" />
+			<npc id="21164" level="78" count="1" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="1" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq12_2320_ssq08" minZ="-9612" maxZ="-9412" points="17285,-248804 17881,-248788 17881,-248156 17289,-248144">
+			<npc id="21254" level="75" count="1" aggro="1000" chase="2500" />
+			<npc id="21164" level="78" count="1" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="1" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq12_2320_ssq09" minZ="-9612" maxZ="-9412" points="18338,-248817 18934,-248801 18934,-248169 18342,-248157">
+			<npc id="21255" level="77" count="1" aggro="1000" chase="2500" />
+			<npc id="21164" level="78" count="1" aggro="1000" chase="2500" />
+			<npc id="21186" level="78" count="1" aggro="0" chase="2500" />
+			<npc id="21207" level="78" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq12_2320_ssq10" minZ="-9612" maxZ="-9412" points="19420,-248830 20016,-248814 20016,-248182 19424,-248170">
+			<npc id="21255" level="77" count="1" aggro="1000" chase="2500" />
+			<npc id="21164" level="78" count="1" aggro="1000" chase="2500" />
+			<npc id="21186" level="78" count="1" aggro="0" chase="2500" />
+			<npc id="21207" level="78" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq12_2320_ssq11" minZ="-9616" maxZ="-9416" points="18289,-247179 18989,-247178 19007,-245784 18289,-245787">
+			<npc id="21255" level="77" count="2" aggro="1000" chase="2500" />
+			<npc id="21164" level="78" count="2" aggro="1000" chase="2500" />
+			<npc id="21186" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21207" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq12_2320_ssq12" minZ="-9612" maxZ="-9412" points="18341,-244205 18937,-244189 18937,-243557 18345,-243545">
+			<npc id="21255" level="77" count="1" aggro="1000" chase="2500" />
+			<npc id="21164" level="78" count="1" aggro="1000" chase="2500" />
+			<npc id="21186" level="78" count="1" aggro="0" chase="2500" />
+			<npc id="21207" level="78" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq12_2320_ssq13" minZ="-9612" maxZ="-9412" points="20385,-246710 21053,-246686 21057,-244814 20393,-244806">
+			<npc id="21255" level="77" count="2" aggro="1000" chase="2500" />
+			<npc id="21165" level="78" count="2" aggro="1000" chase="2500" />
+			<npc id="21186" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21207" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq12_2320_ssq14" minZ="-9612" maxZ="-9412" points="20791,-248885 22171,-248869 22159,-248177 20787,-248189">
+			<npc id="21255" level="77" count="2" aggro="1000" chase="2500" />
+			<npc id="21165" level="78" count="2" aggro="1000" chase="2500" />
+			<npc id="21186" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21207" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq12_2320_ssq15" minZ="-9612" maxZ="-9412" points="20461,-244289 21841,-244273 21829,-243581 20457,-243593">
+			<npc id="21255" level="77" count="2" aggro="1000" chase="2500" />
+			<npc id="21165" level="78" count="2" aggro="1000" chase="2500" />
+			<npc id="21186" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21207" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq12_2320_ssq16" minZ="-9616" maxZ="-9416" points="22942,-246961 23642,-246961 23661,-245566 22942,-245569">
+			<npc id="21255" level="77" count="2" aggro="1000" chase="2500" />
+			<npc id="21165" level="78" count="2" aggro="1000" chase="2500" />
+			<npc id="21186" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21207" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq12_2320_ssq17" minZ="-9612" maxZ="-9412" points="22937,-244218 23533,-244202 23533,-243570 22941,-243558">
+			<npc id="21255" level="77" count="1" aggro="1000" chase="2500" />
+			<npc id="21165" level="78" count="1" aggro="1000" chase="2500" />
+			<npc id="21186" level="78" count="1" aggro="0" chase="2500" />
+			<npc id="21207" level="78" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq12_2320_ssq18" minZ="-9612" maxZ="-9412" points="22982,-248839 23578,-248823 23578,-248191 22986,-248179">
+			<npc id="21255" level="77" count="1" aggro="1000" chase="2500" />
+			<npc id="21165" level="78" count="1" aggro="1000" chase="2500" />
+			<npc id="21186" level="78" count="1" aggro="0" chase="2500" />
+			<npc id="21207" level="78" count="1" aggro="0" chase="2500" />
+		</area>
+	</dungeon>
+	<dungeon id="CatacombOfTheHeretic" region="Dion" action="cata">
+		<entrance id="31114" at="42608,143952,-5379" to="-53174,-250275,-7911" />
+		<exit id="31120" at="-52832,-250272,-7905" to="42514,143917,-5385" />
+		<area id="ssq06_2122_ssq02" minZ="-7942" maxZ="-7792" points="-51341,-250441 -50707,-250441 -50704,-248628 -51358,-248623">
+			<npc id="21236" level="30" count="2" aggro="0" chase="2500" />
+			<npc id="21237" level="32" count="2" aggro="1000" chase="2500" />
+			<npc id="21169" level="30" count="2" aggro="0" chase="2500" />
+			<npc id="21190" level="30" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq03" minZ="-7943" maxZ="-7793" points="-49996,-250421 -49357,-250435 -49353,-248609 -49997,-248607">
+			<npc id="21236" level="30" count="2" aggro="0" chase="2500" />
+			<npc id="21237" level="32" count="2" aggro="1000" chase="2500" />
+			<npc id="21169" level="30" count="2" aggro="0" chase="2500" />
+			<npc id="21190" level="30" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq04" minZ="-7943" maxZ="-7793" points="-48550,-250571 -47916,-250566 -47919,-249976 -48547,-249979">
+			<npc id="21236" level="30" count="1" aggro="0" chase="2500" />
+			<npc id="21237" level="32" count="1" aggro="1000" chase="2500" />
+			<npc id="21169" level="30" count="1" aggro="0" chase="2500" />
+			<npc id="21190" level="30" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq05" minZ="-7944" maxZ="-7794" points="-49201,-247221 -47871,-247227 -47877,-246588 -49196,-246601">
+			<npc id="21236" level="30" count="2" aggro="0" chase="2500" />
+			<npc id="21237" level="32" count="2" aggro="1000" chase="2500" />
+			<npc id="21169" level="30" count="2" aggro="0" chase="2500" />
+			<npc id="21190" level="30" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq06" minZ="-7941" maxZ="-7791" points="-48555,-245965 -47932,-245967 -47918,-245368 -48550,-245372">
+			<npc id="21236" level="30" count="1" aggro="0" chase="2500" />
+			<npc id="21237" level="32" count="1" aggro="1000" chase="2500" />
+			<npc id="21169" level="30" count="1" aggro="0" chase="2500" />
+			<npc id="21190" level="30" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq07" minZ="-7943" maxZ="-7793" points="-51024,-246956 -50393,-246958 -50389,-245628 -51031,-245623">
+			<npc id="21236" level="30" count="2" aggro="0" chase="2500" />
+			<npc id="21237" level="32" count="2" aggro="1000" chase="2500" />
+			<npc id="21169" level="30" count="2" aggro="0" chase="2500" />
+			<npc id="21190" level="30" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq08" minZ="-7943" maxZ="-7793" points="-52883,-247575 -51561,-247575 -51557,-246946 -52882,-246928">
+			<npc id="21236" level="30" count="2" aggro="0" chase="2500" />
+			<npc id="21237" level="32" count="2" aggro="1000" chase="2500" />
+			<npc id="21169" level="30" count="2" aggro="0" chase="2500" />
+			<npc id="21190" level="30" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq09" minZ="-7942" maxZ="-7792" points="-53154,-245965 -52531,-245966 -52528,-245364 -53159,-245367">
+			<npc id="21236" level="30" count="1" aggro="0" chase="2500" />
+			<npc id="21237" level="32" count="1" aggro="1000" chase="2500" />
+			<npc id="21169" level="30" count="1" aggro="0" chase="2500" />
+			<npc id="21190" level="30" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq10" minZ="-7943" maxZ="-7793" points="-53166,-244874 -52539,-244878 -52539,-244273 -53176,-244274">
+			<npc id="21238" level="35" count="1" aggro="1000" chase="2500" />
+			<npc id="21239" level="37" count="1" aggro="1000" chase="2500" />
+			<npc id="21170" level="33" count="1" aggro="0" chase="2500" />
+			<npc id="21191" level="33" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq11" minZ="-7946" maxZ="-7796" points="-53127,-243006 -51795,-243023 -51783,-242381 -53123,-242374">
+			<npc id="21238" level="35" count="2" aggro="1000" chase="2500" />
+			<npc id="21239" level="37" count="2" aggro="1000" chase="2500" />
+			<npc id="21170" level="33" count="2" aggro="0" chase="2500" />
+			<npc id="21191" level="33" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq12" minZ="-7946" maxZ="-7796" points="-53165,-240271 -52537,-240269 -52543,-239667 -53159,-239672">
+			<npc id="21238" level="35" count="1" aggro="1000" chase="2500" />
+			<npc id="21239" level="37" count="1" aggro="1000" chase="2500" />
+			<npc id="21170" level="33" count="1" aggro="0" chase="2500" />
+			<npc id="21191" level="33" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq13" minZ="-7943" maxZ="-7793" points="-52202,-241007 -51557,-241003 -51564,-239725 -52198,-239720">
+			<npc id="21238" level="35" count="2" aggro="1000" chase="2500" />
+			<npc id="21239" level="37" count="2" aggro="1000" chase="2500" />
+			<npc id="21170" level="33" count="2" aggro="0" chase="2500" />
+			<npc id="21191" level="33" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq14" minZ="-7946" maxZ="-7796" points="-51092,-240280 -49780,-240283 -49774,-239646 -51089,-239644">
+			<npc id="21238" level="35" count="2" aggro="1000" chase="2500" />
+			<npc id="21239" level="37" count="2" aggro="1000" chase="2500" />
+			<npc id="21170" level="33" count="2" aggro="0" chase="2500" />
+			<npc id="21191" level="33" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq15" minZ="-7945" maxZ="-7795" points="-51059,-243981 -50417,-243974 -50409,-242185 -51068,-242181">
+			<npc id="21238" level="35" count="2" aggro="1000" chase="2500" />
+			<npc id="21239" level="37" count="2" aggro="1000" chase="2500" />
+			<npc id="21170" level="33" count="2" aggro="0" chase="2500" />
+			<npc id="21191" level="33" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq16" minZ="-7943" maxZ="-7793" points="-48557,-244873 -47925,-244876 -47927,-244280 -48557,-244273">
+			<npc id="21238" level="35" count="1" aggro="1000" chase="2500" />
+			<npc id="21239" level="37" count="1" aggro="1000" chase="2500" />
+			<npc id="21170" level="33" count="1" aggro="0" chase="2500" />
+			<npc id="21191" level="33" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq17" minZ="-7939" maxZ="-7789" points="-49285,-241676 -47980,-241686 -47980,-241055 -49293,-241049">
+			<npc id="21238" level="35" count="2" aggro="1000" chase="2500" />
+			<npc id="21239" level="37" count="2" aggro="1000" chase="2500" />
+			<npc id="21170" level="33" count="2" aggro="0" chase="2500" />
+			<npc id="21191" level="33" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq18" minZ="-7942" maxZ="-7792" points="-48565,-240267 -47933,-240265 -47918,-239676 -48563,-239674">
+			<npc id="21238" level="35" count="1" aggro="1000" chase="2500" />
+			<npc id="21239" level="37" count="1" aggro="1000" chase="2500" />
+			<npc id="21170" level="33" count="1" aggro="0" chase="2500" />
+			<npc id="21191" level="33" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq19" minZ="-7941" maxZ="-7791" points="-47451,-240285 -46858,-240291 -46861,-239653 -47452,-239654">
+			<npc id="21145" level="38" count="1" aggro="1000" chase="2500" />
+			<npc id="21146" level="40" count="1" aggro="1000" chase="2500" />
+			<npc id="21172" level="39" count="1" aggro="0" chase="2500" />
+			<npc id="21193" level="39" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq20" minZ="-7949" maxZ="-7799" points="-46021,-240251 -44694,-240246 -44696,-239624 -46026,-239619">
+			<npc id="21145" level="38" count="2" aggro="1000" chase="2500" />
+			<npc id="21146" level="40" count="2" aggro="1000" chase="2500" />
+			<npc id="21172" level="39" count="2" aggro="0" chase="2500" />
+			<npc id="21193" level="39" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq21" minZ="-7938" maxZ="-7788" points="-43922,-240286 -43338,-240289 -43340,-239657 -43929,-239659">
+			<npc id="21145" level="38" count="1" aggro="1000" chase="2500" />
+			<npc id="21146" level="40" count="1" aggro="1000" chase="2500" />
+			<npc id="21172" level="39" count="1" aggro="0" chase="2500" />
+			<npc id="21193" level="39" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq22" minZ="-7943" maxZ="-7793" points="-42836,-240296 -42251,-240298 -42253,-239648 -42835,-239664">
+			<npc id="21145" level="38" count="1" aggro="1000" chase="2500" />
+			<npc id="21146" level="40" count="1" aggro="1000" chase="2500" />
+			<npc id="21172" level="39" count="1" aggro="0" chase="2500" />
+			<npc id="21193" level="39" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq23" minZ="-7945" maxZ="-7795" points="-42866,-242657 -42216,-242655 -42225,-241315 -42870,-241320">
+			<npc id="21145" level="38" count="2" aggro="1000" chase="2500" />
+			<npc id="21146" level="40" count="2" aggro="1000" chase="2500" />
+			<npc id="21172" level="39" count="2" aggro="0" chase="2500" />
+			<npc id="21193" level="39" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq24" minZ="-7953" maxZ="-7803" points="-44952,-243609 -44299,-243613 -44291,-241782 -44950,-241786">
+			<npc id="21145" level="38" count="2" aggro="1000" chase="2500" />
+			<npc id="21146" level="40" count="2" aggro="1000" chase="2500" />
+			<npc id="21172" level="39" count="2" aggro="0" chase="2500" />
+			<npc id="21193" level="39" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq25" minZ="-7947" maxZ="-7797" points="-47468,-242874 -46840,-242878 -46840,-241549 -47465,-241553">
+			<npc id="21145" level="38" count="2" aggro="1000" chase="2500" />
+			<npc id="21146" level="40" count="2" aggro="1000" chase="2500" />
+			<npc id="21172" level="39" count="2" aggro="0" chase="2500" />
+			<npc id="21193" level="39" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq26" minZ="-7938" maxZ="-7788" points="-47452,-244894 -46855,-244893 -46860,-244259 -47451,-244259">
+			<npc id="21145" level="38" count="1" aggro="1000" chase="2500" />
+			<npc id="21146" level="40" count="1" aggro="1000" chase="2500" />
+			<npc id="21172" level="39" count="1" aggro="0" chase="2500" />
+			<npc id="21193" level="39" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq27" minZ="-7920" maxZ="-7770" points="-45669,-244911 -44345,-244888 -44343,-244265 -45663,-244252">
+			<npc id="21145" level="38" count="2" aggro="1000" chase="2500" />
+			<npc id="21146" level="40" count="2" aggro="1000" chase="2500" />
+			<npc id="21172" level="39" count="2" aggro="0" chase="2500" />
+			<npc id="21193" level="39" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq28" minZ="-7942" maxZ="-7792" points="-42837,-244899 -42253,-244899 -42248,-244253 -42836,-244259">
+			<npc id="21145" level="38" count="1" aggro="1000" chase="2500" />
+			<npc id="21146" level="40" count="1" aggro="1000" chase="2500" />
+			<npc id="21172" level="39" count="1" aggro="0" chase="2500" />
+			<npc id="21193" level="39" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq29" minZ="-7942" maxZ="-7792" points="-42868,-245964 -42224,-245964 -42223,-245357 -42859,-245358">
+			<npc id="21143" level="31" count="1" aggro="1000" chase="2500" />
+			<npc id="21144" level="34" count="1" aggro="1000" chase="2500" />
+			<npc id="21171" level="36" count="1" aggro="0" chase="2500" />
+			<npc id="21192" level="36" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq30" minZ="-7948" maxZ="-7798" points="-43595,-247862 -42266,-247868 -42263,-247240 -43593,-247237">
+			<npc id="21143" level="31" count="2" aggro="1000" chase="2500" />
+			<npc id="21144" level="34" count="2" aggro="1000" chase="2500" />
+			<npc id="21171" level="36" count="2" aggro="0" chase="2500" />
+			<npc id="21192" level="36" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq31" minZ="-7945" maxZ="-7795" points="-42866,-250576 -42225,-250568 -42225,-249971 -42863,-249969">
+			<npc id="21143" level="31" count="1" aggro="1000" chase="2500" />
+			<npc id="21144" level="34" count="1" aggro="1000" chase="2500" />
+			<npc id="21171" level="36" count="1" aggro="0" chase="2500" />
+			<npc id="21192" level="36" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq32" minZ="-7940" maxZ="-7790" points="-43819,-250558 -43197,-250559 -43188,-249233 -43823,-249232">
+			<npc id="21143" level="31" count="2" aggro="1000" chase="2500" />
+			<npc id="21144" level="34" count="2" aggro="1000" chase="2500" />
+			<npc id="21171" level="36" count="2" aggro="0" chase="2500" />
+			<npc id="21192" level="36" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq33" minZ="-7942" maxZ="-7792" points="-45622,-250581 -44269,-250586 -44270,-249957 -45618,-249962">
+			<npc id="21143" level="31" count="2" aggro="1000" chase="2500" />
+			<npc id="21144" level="34" count="2" aggro="1000" chase="2500" />
+			<npc id="21171" level="36" count="2" aggro="0" chase="2500" />
+			<npc id="21192" level="36" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq34" minZ="-7945" maxZ="-7795" points="-47473,-250571 -46840,-250563 -46837,-249971 -47474,-249963">
+			<npc id="21143" level="31" count="1" aggro="1000" chase="2500" />
+			<npc id="21144" level="34" count="1" aggro="1000" chase="2500" />
+			<npc id="21171" level="36" count="1" aggro="0" chase="2500" />
+			<npc id="21192" level="36" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq35" minZ="-7941" maxZ="-7791" points="-47417,-249176 -46103,-249176 -46102,-248549 -47418,-248559">
+			<npc id="21143" level="31" count="2" aggro="1000" chase="2500" />
+			<npc id="21144" level="34" count="2" aggro="1000" chase="2500" />
+			<npc id="21171" level="36" count="2" aggro="0" chase="2500" />
+			<npc id="21192" level="36" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq36" minZ="-7945" maxZ="-7795" points="-44993,-248091 -44330,-248093 -44325,-246247 -44988,-246249">
+			<npc id="21143" level="31" count="2" aggro="1000" chase="2500" />
+			<npc id="21144" level="34" count="2" aggro="1000" chase="2500" />
+			<npc id="21171" level="36" count="2" aggro="0" chase="2500" />
+			<npc id="21192" level="36" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq06_2122_ssq37" minZ="-7943" maxZ="-7793" points="-47470,-245961 -46828,-245959 -46832,-245364 -47471,-245356">
+			<npc id="21143" level="31" count="1" aggro="1000" chase="2500" />
+			<npc id="21144" level="34" count="1" aggro="1000" chase="2500" />
+			<npc id="21171" level="36" count="1" aggro="0" chase="2500" />
+			<npc id="21192" level="36" count="1" aggro="0" chase="2500" />
+		</area>
+	</dungeon>
+	<dungeon id="CatacombOfTheWitch" region="Hunters" action="cata">
+		<entrance id="31117" at="140032,79680,-5427" to="140404,79678,-5431" />
+		<exit id="31123" at="140784,79680,-5425" to="139965,79678,-5433" />
+		<area id="ssq13_2420_ssq01" minZ="-5464" maxZ="-5264" points="141569,79370 142182,79370 142182,80007 141569,80007">
+			<npc id="21248" level="60" count="1" aggro="0" chase="2500" />
+			<npc id="21156" level="61" count="1" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="1" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq02" minZ="-5464" maxZ="-5264" points="142874,79313 144345,79313 144345,79950 142874,79950">
+			<npc id="21248" level="60" count="2" aggro="0" chase="2500" />
+			<npc id="21156" level="61" count="2" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="2" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq03" minZ="-5464" maxZ="-5264" points="145102,79366 145715,79366 145715,80003 145102,80003">
+			<npc id="21249" level="62" count="1" aggro="1000" chase="2500" />
+			<npc id="21157" level="64" count="1" aggro="1000" chase="2500" />
+			<npc id="21180" level="63" count="1" aggro="0" chase="2500" />
+			<npc id="21201" level="63" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq04" minZ="-5476" maxZ="-5276" points="140464,80964 141103,80964 141103,82423 140464,82423">
+			<npc id="21248" level="60" count="2" aggro="0" chase="2500" />
+			<npc id="21156" level="61" count="2" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="2" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq05" minZ="-5464" maxZ="-5264" points="142524,81448 143203,81448 143203,83327 142524,83347">
+			<npc id="21248" level="60" count="2" aggro="0" chase="2500" />
+			<npc id="21156" level="61" count="2" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="2" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq06" minZ="-5476" maxZ="-5276" points="145076,81200 145716,81200 145716,82659 145076,82659">
+			<npc id="21249" level="62" count="2" aggro="1000" chase="2500" />
+			<npc id="21157" level="64" count="2" aggro="1000" chase="2500" />
+			<npc id="21180" level="63" count="2" aggro="0" chase="2500" />
+			<npc id="21201" level="63" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq07" minZ="-5464" maxZ="-5264" points="140482,83959 141095,83959 141095,84596 140482,84596">
+			<npc id="21248" level="60" count="1" aggro="0" chase="2500" />
+			<npc id="21156" level="61" count="1" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="1" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq08" minZ="-5464" maxZ="-5264" points="142515,83977 143986,83977 143986,84614 142515,84614">
+			<npc id="21248" level="60" count="2" aggro="0" chase="2500" />
+			<npc id="21156" level="61" count="2" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="2" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq09" minZ="-5464" maxZ="-5264" points="145094,83939 145707,83939 145707,84576 145094,84576">
+			<npc id="21249" level="62" count="1" aggro="1000" chase="2500" />
+			<npc id="21157" level="64" count="1" aggro="1000" chase="2500" />
+			<npc id="21180" level="63" count="1" aggro="0" chase="2500" />
+			<npc id="21201" level="63" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq10" minZ="-5464" maxZ="-5264" points="146171,79359 146784,79359 146784,79996 146171,79996">
+			<npc id="21249" level="62" count="1" aggro="1000" chase="2500" />
+			<npc id="21157" level="64" count="1" aggro="1000" chase="2500" />
+			<npc id="21180" level="63" count="1" aggro="0" chase="2500" />
+			<npc id="21201" level="63" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq11" minZ="-5476" maxZ="-5276" points="148876,79360 149515,79360 149515,80819 148876,80819">
+			<npc id="21250" level="65" count="2" aggro="1000" chase="2500" />
+			<npc id="21157" level="64" count="2" aggro="1000" chase="2500" />
+			<npc id="21181" level="66" count="2" aggro="0" chase="2500" />
+			<npc id="21202" level="66" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq12" minZ="-5464" maxZ="-5264" points="150748,79393 151360,79393 151360,80030 150748,80030">
+			<npc id="21251" level="67" count="1" aggro="1000" chase="2500" />
+			<npc id="21159" level="68" count="1" aggro="1000" chase="2500" />
+			<npc id="21182" level="69" count="1" aggro="0" chase="2500" />
+			<npc id="21203" level="69" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq13" minZ="-5464" maxZ="-5264" points="146125,80319 147596,80319 147596,80956 146125,80956">
+			<npc id="21249" level="62" count="2" aggro="1000" chase="2500" />
+			<npc id="21157" level="64" count="2" aggro="1000" chase="2500" />
+			<npc id="21180" level="63" count="2" aggro="0" chase="2500" />
+			<npc id="21201" level="63" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq14" minZ="-5476" maxZ="-5276" points="146151,81356 146791,81356 146791,82815 146151,82815">
+			<npc id="21250" level="65" count="2" aggro="1000" chase="2500" />
+			<npc id="21157" level="64" count="2" aggro="1000" chase="2500" />
+			<npc id="21181" level="66" count="2" aggro="0" chase="2500" />
+			<npc id="21202" level="66" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq15" minZ="-5468" maxZ="-5268" points="148645,81447 150525,81447 150525,82142 148645,82142">
+			<npc id="21251" level="67" count="2" aggro="1000" chase="2500" />
+			<npc id="21159" level="68" count="2" aggro="1000" chase="2500" />
+			<npc id="21182" level="69" count="2" aggro="0" chase="2500" />
+			<npc id="21203" level="69" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq16" minZ="-5464" maxZ="-5264" points="146177,83964 146789,83964 146789,84601 146177,84601">
+			<npc id="21250" level="65" count="1" aggro="1000" chase="2500" />
+			<npc id="21157" level="64" count="1" aggro="1000" chase="2500" />
+			<npc id="21181" level="66" count="1" aggro="0" chase="2500" />
+			<npc id="21202" level="66" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq17" minZ="-5476" maxZ="-5276" points="147569,83155 148209,83155 148209,84615 147569,84615">
+			<npc id="21250" level="65" count="2" aggro="1000" chase="2500" />
+			<npc id="21157" level="64" count="2" aggro="1000" chase="2500" />
+			<npc id="21181" level="66" count="2" aggro="0" chase="2500" />
+			<npc id="21202" level="66" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq18" minZ="-5464" maxZ="-5264" points="150780,83948 151392,83948 151392,84585 150780,84585">
+			<npc id="21251" level="67" count="1" aggro="1000" chase="2500" />
+			<npc id="21159" level="68" count="1" aggro="1000" chase="2500" />
+			<npc id="21182" level="69" count="1" aggro="0" chase="2500" />
+			<npc id="21203" level="69" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq19" minZ="-5464" maxZ="-5264" points="140443,85047 141056,85047 141056,85684 140443,85684">
+			<npc id="21249" level="62" count="1" aggro="1000" chase="2500" />
+			<npc id="21157" level="64" count="1" aggro="1000" chase="2500" />
+			<npc id="21180" level="63" count="1" aggro="0" chase="2500" />
+			<npc id="21201" level="63" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq20" minZ="-5464" maxZ="-5264" points="142248,85056 143719,85056 143719,85693 142248,85693">
+			<npc id="21249" level="62" count="2" aggro="1000" chase="2500" />
+			<npc id="21157" level="64" count="2" aggro="1000" chase="2500" />
+			<npc id="21180" level="63" count="2" aggro="0" chase="2500" />
+			<npc id="21201" level="63" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq21" minZ="-5476" maxZ="-5276" points="144097,85003 144736,85003 144736,86463 144097,86463">
+			<npc id="21250" level="65" count="2" aggro="1000" chase="2500" />
+			<npc id="21157" level="64" count="2" aggro="1000" chase="2500" />
+			<npc id="21181" level="66" count="2" aggro="0" chase="2500" />
+			<npc id="21202" level="66" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq22" minZ="-5464" maxZ="-5264" points="145102,85063 145714,85063 145714,85700 145102,85700">
+			<npc id="21250" level="65" count="1" aggro="1000" chase="2500" />
+			<npc id="21157" level="64" count="1" aggro="1000" chase="2500" />
+			<npc id="21181" level="66" count="1" aggro="0" chase="2500" />
+			<npc id="21202" level="66" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq23" minZ="-5464" maxZ="-5264" points="140432,86478 141903,86478 141903,87115 140432,87115">
+			<npc id="21250" level="65" count="2" aggro="1000" chase="2500" />
+			<npc id="21157" level="64" count="2" aggro="1000" chase="2500" />
+			<npc id="21181" level="66" count="2" aggro="0" chase="2500" />
+			<npc id="21202" level="66" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq24" minZ="-5464" maxZ="-5264" points="142916,87537 143596,87537 143596,89416 142916,89436">
+			<npc id="21251" level="67" count="2" aggro="1000" chase="2500" />
+			<npc id="21159" level="68" count="2" aggro="1000" chase="2500" />
+			<npc id="21182" level="69" count="2" aggro="0" chase="2500" />
+			<npc id="21203" level="69" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq25" minZ="-5464" maxZ="-5264" points="144338,87774 145809,87774 145809,88411 144338,88411">
+			<npc id="21251" level="67" count="2" aggro="1000" chase="2500" />
+			<npc id="21159" level="68" count="2" aggro="1000" chase="2500" />
+			<npc id="21182" level="69" count="2" aggro="0" chase="2500" />
+			<npc id="21203" level="69" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq26" minZ="-5464" maxZ="-5264" points="140475,89672 141088,89672 141088,90309 140475,90309">
+			<npc id="21251" level="67" count="1" aggro="1000" chase="2500" />
+			<npc id="21159" level="68" count="1" aggro="1000" chase="2500" />
+			<npc id="21182" level="69" count="1" aggro="0" chase="2500" />
+			<npc id="21203" level="69" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq27" minZ="-5464" maxZ="-5264" points="145109,89637 145721,89637 145721,90275 145108,90275">
+			<npc id="21251" level="67" count="1" aggro="1000" chase="2500" />
+			<npc id="21159" level="68" count="1" aggro="1000" chase="2500" />
+			<npc id="21182" level="69" count="1" aggro="0" chase="2500" />
+			<npc id="21203" level="69" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq28" minZ="-5464" maxZ="-5264" points="146179,85061 146791,85061 146791,85698 146178,85698">
+			<npc id="21251" level="67" count="1" aggro="1000" chase="2500" />
+			<npc id="21159" level="68" count="1" aggro="1000" chase="2500" />
+			<npc id="21182" level="69" count="1" aggro="0" chase="2500" />
+			<npc id="21203" level="69" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq29" minZ="-5464" maxZ="-5264" points="149482,85069 150162,85069 150162,86948 149482,86968">
+			<npc id="21252" level="70" count="2" aggro="0" chase="2500" />
+			<npc id="21160" level="71" count="2" aggro="1000" chase="2500" />
+			<npc id="21183" level="72" count="2" aggro="0" chase="2500" />
+			<npc id="21204" level="72" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq30" minZ="-5464" maxZ="-5264" points="150787,85027 151400,85027 151400,85664 150787,85664">
+			<npc id="21251" level="67" count="1" aggro="1000" chase="2500" />
+			<npc id="21159" level="68" count="1" aggro="1000" chase="2500" />
+			<npc id="21182" level="69" count="1" aggro="0" chase="2500" />
+			<npc id="21203" level="69" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq31" minZ="-5464" maxZ="-5264" points="147265,86936 148736,86936 148736,87573 147265,87573">
+			<npc id="21252" level="70" count="2" aggro="0" chase="2500" />
+			<npc id="21160" level="71" count="2" aggro="1000" chase="2500" />
+			<npc id="21183" level="72" count="2" aggro="0" chase="2500" />
+			<npc id="21204" level="72" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq32" minZ="-5464" maxZ="-5264" points="149498,87452 150111,87452 150111,88089 149498,88089">
+			<npc id="21252" level="70" count="1" aggro="0" chase="2500" />
+			<npc id="21160" level="71" count="1" aggro="1000" chase="2500" />
+			<npc id="21183" level="72" count="1" aggro="0" chase="2500" />
+			<npc id="21204" level="72" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq34" minZ="-5468" maxZ="-5268" points="146202,88214 148081,88214 148081,88909 146202,88909">
+			<npc id="21252" level="70" count="2" aggro="0" chase="2500" />
+			<npc id="21160" level="71" count="2" aggro="1000" chase="2500" />
+			<npc id="21183" level="72" count="2" aggro="0" chase="2500" />
+			<npc id="21204" level="72" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq35" minZ="-5464" maxZ="-5264" points="149640,88547 150252,88547 150252,89184 149640,89184">
+			<npc id="21252" level="70" count="1" aggro="0" chase="2500" />
+			<npc id="21160" level="71" count="1" aggro="1000" chase="2500" />
+			<npc id="21183" level="72" count="1" aggro="0" chase="2500" />
+			<npc id="21204" level="72" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq36" minZ="-5464" maxZ="-5264" points="146167,89642 146780,89642 146780,90279 146167,90279">
+			<npc id="21251" level="67" count="1" aggro="1000" chase="2500" />
+			<npc id="21159" level="68" count="1" aggro="1000" chase="2500" />
+			<npc id="21182" level="69" count="1" aggro="0" chase="2500" />
+			<npc id="21203" level="69" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq37" minZ="-5464" maxZ="-5264" points="148009,89336 149480,89336 149480,89974 148009,89974">
+			<npc id="21252" level="70" count="2" aggro="0" chase="2500" />
+			<npc id="21160" level="71" count="2" aggro="1000" chase="2500" />
+			<npc id="21183" level="72" count="2" aggro="0" chase="2500" />
+			<npc id="21204" level="72" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq13_2420_ssq38" minZ="-5464" maxZ="-5264" points="150776,89633 151389,89633 151389,90270 150776,90270">
+			<npc id="21252" level="70" count="1" aggro="0" chase="2500" />
+			<npc id="21160" level="71" count="1" aggro="1000" chase="2500" />
+			<npc id="21183" level="72" count="1" aggro="0" chase="2500" />
+			<npc id="21204" level="72" count="1" aggro="0" chase="2500" />
+		</area>
+	</dungeon>
+	<dungeon id="NecropolisOfDevotion" region="DarkElfTerritory" action="necro">
+		<entrance id="31099" at="-52784,79104,-4739" to="-52254,79103,-4743" />
+		<exit id="31107" at="-51920,79104,-4737" to="-52716,79106,-4745" />
+		<area id="ssq02_1820_ssq02" minZ="-4772" maxZ="-4622" points="-52247,80884 -51592,80879 -51577,82248 -52257,82243">
+			<npc id="21224" level="60" count="2" aggro="0" chase="2500" />
+			<npc id="21225" level="62" count="2" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="2" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq02_1820_ssq03" minZ="-4774" maxZ="-4624" points="-52241,83405 -51603,83405 -51593,84004 -52235,84020">
+			<npc id="21224" level="60" count="1" aggro="0" chase="2500" />
+			<npc id="21225" level="62" count="1" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="1" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq02_1820_ssq04" minZ="-4783" maxZ="-4633" points="-50203,83372 -48882,83395 -48887,84048 -50214,84030">
+			<npc id="21224" level="60" count="2" aggro="0" chase="2500" />
+			<npc id="21225" level="62" count="2" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="2" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq02_1820_ssq05" minZ="-4777" maxZ="-4627" points="-50977,80854 -49097,80853 -49096,81519 -50985,81507">
+			<npc id="21224" level="60" count="2" aggro="0" chase="2500" />
+			<npc id="21225" level="62" count="2" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="2" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq02_1820_ssq06" minZ="-4778" maxZ="-4628" points="-49989,78774 -48655,78780 -48659,79435 -49992,79418">
+			<npc id="21224" level="60" count="2" aggro="0" chase="2500" />
+			<npc id="21225" level="62" count="2" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="2" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq02_1820_ssq07" minZ="-4775" maxZ="-4625" points="-47635,78803 -46991,78804 -46993,79402 -47633,79404">
+			<npc id="21224" level="60" count="1" aggro="0" chase="2500" />
+			<npc id="21225" level="62" count="1" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="1" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq02_1820_ssq08" minZ="-4774" maxZ="-4624" points="-47612,79887 -46978,79897 -46977,80481 -47619,80482">
+			<npc id="21224" level="60" count="1" aggro="0" chase="2500" />
+			<npc id="21225" level="62" count="1" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="1" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq02_1820_ssq09" minZ="-4775" maxZ="-4625" points="-47607,81253 -46949,81250 -46954,82593 -47608,82590">
+			<npc id="21224" level="60" count="2" aggro="0" chase="2500" />
+			<npc id="21225" level="62" count="2" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="2" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq02_1820_ssq10" minZ="-4771" maxZ="-4621" points="-47622,83409 -46998,83409 -46996,84008 -47622,84007">
+			<npc id="21224" level="60" count="1" aggro="0" chase="2500" />
+			<npc id="21225" level="62" count="1" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="1" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq02_1820_ssq11" minZ="-4777" maxZ="-4627" points="-46529,83385 -45926,83383 -45933,84029 -46529,84028">
+			<npc id="21226" level="65" count="1" aggro="1000" chase="2500" />
+			<npc id="21156" level="61" count="1" aggro="1000" chase="2500" />
+			<npc id="21180" level="63" count="1" aggro="0" chase="2500" />
+			<npc id="21201" level="63" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq02_1820_ssq12" minZ="-4778" maxZ="-4628" points="-46551,80831 -45880,80831 -45878,82156 -46564,82157">
+			<npc id="21226" level="65" count="2" aggro="1000" chase="2500" />
+			<npc id="21156" level="61" count="2" aggro="1000" chase="2500" />
+			<npc id="21180" level="63" count="2" aggro="0" chase="2500" />
+			<npc id="21201" level="63" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq02_1820_ssq13" minZ="-4776" maxZ="-4626" points="-46503,79746 -45161,79718 -45173,80416 -46511,80388">
+			<npc id="21226" level="65" count="2" aggro="1000" chase="2500" />
+			<npc id="21156" level="61" count="2" aggro="1000" chase="2500" />
+			<npc id="21180" level="63" count="2" aggro="0" chase="2500" />
+			<npc id="21201" level="63" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq02_1820_ssq14" minZ="-4776" maxZ="-4626" points="-46517,78792 -45920,78795 -45929,79416 -46523,79409">
+			<npc id="21226" level="65" count="1" aggro="1000" chase="2500" />
+			<npc id="21156" level="61" count="1" aggro="1000" chase="2500" />
+			<npc id="21180" level="63" count="1" aggro="0" chase="2500" />
+			<npc id="21201" level="63" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq02_1820_ssq15" minZ="-4775" maxZ="-4625" points="-43827,78815 -43178,78819 -43174,80155 -43838,80155">
+			<npc id="21226" level="65" count="2" aggro="1000" chase="2500" />
+			<npc id="21156" level="61" count="2" aggro="1000" chase="2500" />
+			<npc id="21180" level="63" count="2" aggro="0" chase="2500" />
+			<npc id="21201" level="63" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq02_1820_ssq16" minZ="-4776" maxZ="-4626" points="-44038,80890 -42201,80901 -42186,81551 -44037,81532">
+			<npc id="21226" level="65" count="2" aggro="1000" chase="2500" />
+			<npc id="21156" level="61" count="2" aggro="1000" chase="2500" />
+			<npc id="21180" level="63" count="2" aggro="0" chase="2500" />
+			<npc id="21201" level="63" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq02_1820_ssq17" minZ="-4782" maxZ="-4632" points="-45154,82652 -44501,82666 -44491,84005 -45146,84003">
+			<npc id="21226" level="65" count="2" aggro="1000" chase="2500" />
+			<npc id="21156" level="61" count="2" aggro="1000" chase="2500" />
+			<npc id="21180" level="63" count="2" aggro="0" chase="2500" />
+			<npc id="21201" level="63" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq02_1820_ssq18" minZ="-4775" maxZ="-4625" points="-41924,78784 -41307,78782 -41312,79432 -41922,79431">
+			<npc id="21226" level="65" count="1" aggro="1000" chase="2500" />
+			<npc id="21156" level="61" count="1" aggro="1000" chase="2500" />
+			<npc id="21180" level="63" count="1" aggro="0" chase="2500" />
+			<npc id="21201" level="63" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq02_1820_ssq19" minZ="-4777" maxZ="-4627" points="-41915,83403 -41322,83401 -41312,84034 -41917,84031">
+			<npc id="21226" level="65" count="1" aggro="1000" chase="2500" />
+			<npc id="21156" level="61" count="1" aggro="1000" chase="2500" />
+			<npc id="21180" level="63" count="1" aggro="0" chase="2500" />
+			<npc id="21201" level="63" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq02_1820_ssq20" minZ="-4779" maxZ="-4629" points="-41916,84486 -41313,84482 -41309,85132 -41918,85123">
+			<npc id="21157" level="64" count="1" aggro="1000" chase="2500" />
+			<npc id="21158" level="67" count="1" aggro="1000" chase="2500" />
+			<npc id="21181" level="66" count="1" aggro="0" chase="2500" />
+			<npc id="21202" level="66" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq02_1820_ssq21" minZ="-4777" maxZ="-4627" points="-42879,86939 -41569,86947 -41573,87591 -42873,87590">
+			<npc id="21157" level="64" count="2" aggro="1000" chase="2500" />
+			<npc id="21158" level="67" count="2" aggro="1000" chase="2500" />
+			<npc id="21181" level="66" count="2" aggro="0" chase="2500" />
+			<npc id="21202" level="66" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq02_1820_ssq22" minZ="-4773" maxZ="-4623" points="-41910,89080 -41309,89082 -41310,89721 -41913,89717">
+			<npc id="21157" level="64" count="1" aggro="1000" chase="2500" />
+			<npc id="21158" level="67" count="1" aggro="1000" chase="2500" />
+			<npc id="21181" level="66" count="1" aggro="0" chase="2500" />
+			<npc id="21202" level="66" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq02_1820_ssq23" minZ="-4776" maxZ="-4626" points="-43551,88099 -42868,88095 -42882,89427 -43535,89427">
+			<npc id="21157" level="64" count="2" aggro="1000" chase="2500" />
+			<npc id="21158" level="67" count="2" aggro="1000" chase="2500" />
+			<npc id="21181" level="66" count="2" aggro="0" chase="2500" />
+			<npc id="21202" level="66" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq02_1820_ssq24" minZ="-4771" maxZ="-4621" points="-46522,89076 -45912,89075 -45915,89712 -46525,89722">
+			<npc id="21157" level="64" count="1" aggro="1000" chase="2500" />
+			<npc id="21158" level="67" count="1" aggro="1000" chase="2500" />
+			<npc id="21181" level="66" count="1" aggro="0" chase="2500" />
+			<npc id="21202" level="66" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq02_1820_ssq25" minZ="-4775" maxZ="-4625" points="-46404,87252 -44619,87290 -44618,87874 -46409,87915">
+			<npc id="21157" level="64" count="2" aggro="1000" chase="2500" />
+			<npc id="21158" level="67" count="2" aggro="1000" chase="2500" />
+			<npc id="21181" level="66" count="2" aggro="0" chase="2500" />
+			<npc id="21202" level="66" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq02_1820_ssq26" minZ="-4777" maxZ="-4627" points="-46381,85923 -44591,85934 -44598,86572 -46376,86566">
+			<npc id="21157" level="64" count="2" aggro="1000" chase="2500" />
+			<npc id="21158" level="67" count="2" aggro="1000" chase="2500" />
+			<npc id="21181" level="66" count="2" aggro="0" chase="2500" />
+			<npc id="21202" level="66" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq02_1820_ssq27" minZ="-4776" maxZ="-4626" points="-46516,84475 -45928,84477 -45928,85124 -46523,85124">
+			<npc id="21157" level="64" count="1" aggro="1000" chase="2500" />
+			<npc id="21158" level="67" count="1" aggro="1000" chase="2500" />
+			<npc id="21181" level="66" count="1" aggro="0" chase="2500" />
+			<npc id="21202" level="66" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq02_1820_ssq28" minZ="-4789" maxZ="-4639" points="-43187,84427 -42526,84439 -42536,85753 -43190,85752">
+			<npc id="21157" level="64" count="2" aggro="1000" chase="2500" />
+			<npc id="21158" level="67" count="2" aggro="1000" chase="2500" />
+			<npc id="21181" level="66" count="2" aggro="0" chase="2500" />
+			<npc id="21202" level="66" count="2" aggro="0" chase="2500" />
+		</area>
+	</dungeon>
+	<dungeon id="NecropolisOfMartyrdom" region="Giran" action="necro">
+		<entrance id="31100" at="117872,132800,-4829" to="118308,132800,-4833" />
+		<exit id="31108" at="118640,132800,-4832" to="117793,132810,-4835" />
+		<area id="ssq10_2322_ssq01" minZ="-4864" maxZ="-4664" points="119732,132514 120458,132508 120437,134430 119729,134425">
+			<npc id="21226" level="65" count="2" aggro="1000" chase="2500" />
+			<npc id="21158" level="67" count="2" aggro="1000" chase="2500" />
+			<npc id="21181" level="66" count="2" aggro="0" chase="2500" />
+			<npc id="21202" level="66" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq10_2322_ssq02" minZ="-4872" maxZ="-4672" points="118608,134356 119320,134348 119280,135712 118620,135704">
+			<npc id="21226" level="65" count="2" aggro="1000" chase="2500" />
+			<npc id="21158" level="67" count="2" aggro="1000" chase="2500" />
+			<npc id="21181" level="66" count="2" aggro="0" chase="2500" />
+			<npc id="21202" level="66" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq10_2322_ssq03" minZ="-4864" maxZ="-4664" points="118332,137084 118936,137076 118924,137728 118333,137724">
+			<npc id="21226" level="65" count="1" aggro="1000" chase="2500" />
+			<npc id="21158" level="67" count="1" aggro="1000" chase="2500" />
+			<npc id="21181" level="66" count="1" aggro="0" chase="2500" />
+			<npc id="21202" level="66" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq10_2322_ssq04" minZ="-4860" maxZ="-4660" points="119676,137048 121036,137080 121052,137752 119688,137720">
+			<npc id="21226" level="65" count="2" aggro="1000" chase="2500" />
+			<npc id="21158" level="67" count="2" aggro="1000" chase="2500" />
+			<npc id="21181" level="66" count="2" aggro="0" chase="2500" />
+			<npc id="21202" level="66" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq10_2322_ssq05" minZ="-4864" maxZ="-4664" points="119475,135947 120079,135939 120067,136591 119476,136587">
+			<npc id="21226" level="65" count="1" aggro="1000" chase="2500" />
+			<npc id="21158" level="67" count="1" aggro="1000" chase="2500" />
+			<npc id="21181" level="66" count="1" aggro="0" chase="2500" />
+			<npc id="21202" level="66" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq10_2322_ssq06" minZ="-4864" maxZ="-4664" points="120566,135809 121170,135801 121158,136453 120568,136449">
+			<npc id="21227" level="67" count="1" aggro="1000" chase="2500" />
+			<npc id="21159" level="68" count="1" aggro="1000" chase="2500" />
+			<npc id="21182" level="69" count="1" aggro="0" chase="2500" />
+			<npc id="21203" level="69" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq10_2322_ssq07" minZ="-4864" maxZ="-4664" points="121680,135797 123554,135808 123546,136451 121665,136440">
+			<npc id="21227" level="67" count="2" aggro="1000" chase="2500" />
+			<npc id="21159" level="68" count="2" aggro="1000" chase="2500" />
+			<npc id="21182" level="69" count="2" aggro="0" chase="2500" />
+			<npc id="21203" level="69" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq10_2322_ssq08" minZ="-4872" maxZ="-4672" points="121006,133629 121718,133621 121678,134985 121018,134977">
+			<npc id="21226" level="65" count="2" aggro="1000" chase="2500" />
+			<npc id="21158" level="67" count="2" aggro="1000" chase="2500" />
+			<npc id="21181" level="66" count="2" aggro="0" chase="2500" />
+			<npc id="21202" level="66" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq10_2322_ssq09" minZ="-4864" maxZ="-4664" points="122964,132470 123568,132462 123556,133114 122966,133110">
+			<npc id="21227" level="67" count="1" aggro="1000" chase="2500" />
+			<npc id="21159" level="68" count="1" aggro="1000" chase="2500" />
+			<npc id="21182" level="69" count="1" aggro="0" chase="2500" />
+			<npc id="21203" level="69" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq10_2322_ssq10" minZ="-4864" maxZ="-4664" points="122955,137122 123559,137114 123547,137766 122956,137762">
+			<npc id="21227" level="67" count="1" aggro="1000" chase="2500" />
+			<npc id="21159" level="68" count="1" aggro="1000" chase="2500" />
+			<npc id="21182" level="69" count="1" aggro="0" chase="2500" />
+			<npc id="21203" level="69" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq10_2322_ssq11" minZ="-4864" maxZ="-4664" points="124021,137112 124625,137104 124613,137756 124022,137752">
+			<npc id="21227" level="67" count="1" aggro="1000" chase="2500" />
+			<npc id="21159" level="68" count="1" aggro="1000" chase="2500" />
+			<npc id="21182" level="69" count="1" aggro="0" chase="2500" />
+			<npc id="21203" level="69" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq10_2322_ssq12" minZ="-4872" maxZ="-4672" points="123993,134516 124705,134508 124665,135872 124005,135864">
+			<npc id="21228" level="70" count="2" aggro="0" chase="2500" />
+			<npc id="21160" level="71" count="2" aggro="1000" chase="2500" />
+			<npc id="21183" level="72" count="2" aggro="0" chase="2500" />
+			<npc id="21204" level="72" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq10_2322_ssq13" minZ="-4860" maxZ="-4660" points="124046,133401 125406,133433 125422,134105 124058,134073">
+			<npc id="21227" level="67" count="2" aggro="1000" chase="2500" />
+			<npc id="21159" level="68" count="2" aggro="1000" chase="2500" />
+			<npc id="21182" level="69" count="2" aggro="0" chase="2500" />
+			<npc id="21203" level="69" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq10_2322_ssq14" minZ="-4864" maxZ="-4664" points="124063,132467 124667,132459 124655,133111 124064,133107">
+			<npc id="21227" level="67" count="1" aggro="1000" chase="2500" />
+			<npc id="21159" level="68" count="1" aggro="1000" chase="2500" />
+			<npc id="21182" level="69" count="1" aggro="0" chase="2500" />
+			<npc id="21203" level="69" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq10_2322_ssq15" minZ="-4872" maxZ="-4672" points="126724,132508 127436,132500 127396,133864 126736,133856">
+			<npc id="21228" level="70" count="2" aggro="0" chase="2500" />
+			<npc id="21160" level="71" count="2" aggro="1000" chase="2500" />
+			<npc id="21183" level="72" count="2" aggro="0" chase="2500" />
+			<npc id="21204" level="72" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq10_2322_ssq16" minZ="-4872" maxZ="-4672" points="125382,136341 126094,136333 126054,137697 125394,137689">
+			<npc id="21228" level="70" count="2" aggro="0" chase="2500" />
+			<npc id="21160" level="71" count="2" aggro="1000" chase="2500" />
+			<npc id="21183" level="72" count="2" aggro="0" chase="2500" />
+			<npc id="21204" level="72" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq10_2322_ssq17" minZ="-4876" maxZ="-4676" points="126511,134584 128385,134594 128377,135238 126497,135226">
+			<npc id="21228" level="70" count="2" aggro="0" chase="2500" />
+			<npc id="21160" level="71" count="2" aggro="1000" chase="2500" />
+			<npc id="21183" level="72" count="2" aggro="0" chase="2500" />
+			<npc id="21204" level="72" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq10_2322_ssq18" minZ="-4864" maxZ="-4664" points="128647,137077 129251,137069 129239,137721 128649,137717">
+			<npc id="21228" level="70" count="1" aggro="0" chase="2500" />
+			<npc id="21160" level="71" count="1" aggro="1000" chase="2500" />
+			<npc id="21183" level="72" count="1" aggro="0" chase="2500" />
+			<npc id="21204" level="72" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq10_2322_ssq19" minZ="-4864" maxZ="-4664" points="128638,132457 129242,132449 129230,133101 128639,133097">
+			<npc id="21228" level="70" count="1" aggro="0" chase="2500" />
+			<npc id="21160" level="71" count="1" aggro="1000" chase="2500" />
+			<npc id="21183" level="72" count="1" aggro="0" chase="2500" />
+			<npc id="21204" level="72" count="1" aggro="0" chase="2500" />
+		</area>
+	</dungeon>
+	<dungeon id="NecropolisOfSacrifice" region="Gludin" action="necro">
+		<entrance id="31095" at="-41568,209344,-5085" to="-41570,209785,-5089" />
+		<exit id="31103" at="-41568,210128,-5088" to="-41567,209292,-5091" />
+		<area id="ssq01_1824_ssq02" minZ="-5121" maxZ="-4971" points="-43330,209922 -42679,209921 -42678,211805 -43330,211802">
+			<npc id="21208" level="20" count="2" aggro="0" chase="2500" />
+			<npc id="21209" level="22" count="2" aggro="1000" chase="2500" />
+			<npc id="21166" level="21" count="2" aggro="0" chase="2500" />
+			<npc id="21187" level="21" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq03" minZ="-5123" maxZ="-4973" points="-42551,213167 -41176,213162 -41175,213832 -42546,213815">
+			<npc id="21208" level="20" count="2" aggro="0" chase="2500" />
+			<npc id="21209" level="22" count="2" aggro="1000" chase="2500" />
+			<npc id="21166" level="21" count="2" aggro="0" chase="2500" />
+			<npc id="21187" level="21" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq04" minZ="-5122" maxZ="-4922" points="-41900,214432 -41245,214436 -41248,215036 -41902,215039">
+			<npc id="21208" level="20" count="1" aggro="0" chase="2500" />
+			<npc id="21209" level="22" count="1" aggro="1000" chase="2500" />
+			<npc id="21166" level="21" count="1" aggro="0" chase="2500" />
+			<npc id="21187" level="21" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq05" minZ="-5130" maxZ="-4980" points="-44341,213439 -43722,213439 -43719,214816 -44347,214805">
+			<npc id="21208" level="20" count="2" aggro="0" chase="2500" />
+			<npc id="21209" level="22" count="2" aggro="1000" chase="2500" />
+			<npc id="21166" level="21" count="2" aggro="0" chase="2500" />
+			<npc id="21187" level="21" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq06" minZ="-5115" maxZ="-4965" points="-44683,209918 -44020,209918 -44030,211793 -44683,211795">
+			<npc id="21208" level="20" count="2" aggro="0" chase="2500" />
+			<npc id="21209" level="22" count="2" aggro="1000" chase="2500" />
+			<npc id="21166" level="21" count="2" aggro="0" chase="2500" />
+			<npc id="21187" level="21" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq07" minZ="-5120" maxZ="-4970" points="-46504,209828 -45850,209831 -45848,210435 -46506,210436">
+			<npc id="21208" level="20" count="1" aggro="0" chase="2500" />
+			<npc id="21209" level="22" count="1" aggro="1000" chase="2500" />
+			<npc id="21166" level="21" count="1" aggro="0" chase="2500" />
+			<npc id="21187" level="21" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq08" minZ="-5120" maxZ="-4970" points="-46234,212833 -44847,212827 -44851,213440 -46230,213458">
+			<npc id="21208" level="20" count="2" aggro="0" chase="2500" />
+			<npc id="21209" level="22" count="2" aggro="1000" chase="2500" />
+			<npc id="21166" level="21" count="2" aggro="0" chase="2500" />
+			<npc id="21187" level="21" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq09" minZ="-5118" maxZ="-4968" points="-46494,214431 -45856,214431 -45849,215037 -46494,215031">
+			<npc id="21208" level="20" count="1" aggro="0" chase="2500" />
+			<npc id="21209" level="22" count="1" aggro="1000" chase="2500" />
+			<npc id="21166" level="21" count="1" aggro="0" chase="2500" />
+			<npc id="21187" level="21" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq10" minZ="-5122" maxZ="-4972" points="-46486,215524 -45854,215517 -45858,216128 -46488,216126">
+			<npc id="21210" level="25" count="1" aggro="1000" chase="2500" />
+			<npc id="21211" level="27" count="1" aggro="1000" chase="2500" />
+			<npc id="21167" level="24" count="1" aggro="0" chase="2500" />
+			<npc id="21188" level="24" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq11" minZ="-5119" maxZ="-4969" points="-46487,216906 -45115,216892 -45109,217549 -46483,217578">
+			<npc id="21210" level="25" count="2" aggro="1000" chase="2500" />
+			<npc id="21211" level="27" count="2" aggro="1000" chase="2500" />
+			<npc id="21167" level="24" count="2" aggro="0" chase="2500" />
+			<npc id="21188" level="24" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq12" minZ="-5120" maxZ="-4970" points="-44658,215480 -43282,215499 -43282,216153 -44645,216148">
+			<npc id="21210" level="25" count="2" aggro="1000" chase="2500" />
+			<npc id="21211" level="27" count="2" aggro="1000" chase="2500" />
+			<npc id="21167" level="24" count="2" aggro="0" chase="2500" />
+			<npc id="21188" level="24" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq13" minZ="-5119" maxZ="-4969" points="-42844,215541 -42225,215543 -42199,216889 -42850,216889">
+			<npc id="21210" level="25" count="2" aggro="1000" chase="2500" />
+			<npc id="21211" level="27" count="2" aggro="1000" chase="2500" />
+			<npc id="21167" level="24" count="2" aggro="0" chase="2500" />
+			<npc id="21188" level="24" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq14" minZ="-5123" maxZ="-4973" points="-41895,215524 -41251,215529 -41248,216125 -41897,216128">
+			<npc id="21210" level="25" count="1" aggro="1000" chase="2500" />
+			<npc id="21211" level="27" count="1" aggro="1000" chase="2500" />
+			<npc id="21167" level="24" count="1" aggro="0" chase="2500" />
+			<npc id="21188" level="24" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq15" minZ="-5121" maxZ="-4971" points="-42645,218212 -41261,218207 -41257,218868 -42640,218880">
+			<npc id="21210" level="25" count="2" aggro="1000" chase="2500" />
+			<npc id="21211" level="27" count="2" aggro="1000" chase="2500" />
+			<npc id="21167" level="24" count="2" aggro="0" chase="2500" />
+			<npc id="21188" level="24" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq16" minZ="-5122" maxZ="-4972" points="-41880,220131 -41250,220127 -41252,220717 -41878,220719">
+			<npc id="21210" level="25" count="1" aggro="1000" chase="2500" />
+			<npc id="21211" level="27" count="1" aggro="1000" chase="2500" />
+			<npc id="21167" level="24" count="1" aggro="0" chase="2500" />
+			<npc id="21188" level="24" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq17" minZ="-5122" maxZ="-4972" points="-44012,218008 -43345,218011 -43356,219814 -44013,219791">
+			<npc id="21210" level="25" count="2" aggro="1000" chase="2500" />
+			<npc id="21211" level="27" count="2" aggro="1000" chase="2500" />
+			<npc id="21167" level="24" count="2" aggro="0" chase="2500" />
+			<npc id="21188" level="24" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq18" minZ="-5120" maxZ="-4970" points="-46487,220127 -45855,220133 -45849,220736 -46496,220732">
+			<npc id="21210" level="25" count="1" aggro="1000" chase="2500" />
+			<npc id="21211" level="27" count="1" aggro="1000" chase="2500" />
+			<npc id="21167" level="24" count="1" aggro="0" chase="2500" />
+			<npc id="21188" level="24" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq19" minZ="-5115" maxZ="-4965" points="-47589,220129 -46950,220133 -46952,220727 -47587,220732">
+			<npc id="21141" level="28" count="1" aggro="1000" chase="2500" />
+			<npc id="21142" level="29" count="1" aggro="1000" chase="2500" />
+			<npc id="21169" level="30" count="1" aggro="0" chase="2500" />
+			<npc id="21190" level="30" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq20" minZ="-5121" maxZ="-4971" points="-50904,218854 -50256,218854 -50265,220703 -50910,220709">
+			<npc id="21141" level="28" count="2" aggro="1000" chase="2500" />
+			<npc id="21142" level="29" count="2" aggro="1000" chase="2500" />
+			<npc id="21169" level="30" count="2" aggro="0" chase="2500" />
+			<npc id="21190" level="30" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq21" minZ="-5120" maxZ="-4970" points="-52189,220137 -51553,220135 -51546,220724 -52192,220725">
+			<npc id="21141" level="28" count="1" aggro="1000" chase="2500" />
+			<npc id="21142" level="29" count="1" aggro="1000" chase="2500" />
+			<npc id="21169" level="30" count="1" aggro="0" chase="2500" />
+			<npc id="21190" level="30" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq22" minZ="-5116" maxZ="-4966" points="-52200,216878 -51528,216882 -51541,218202 -52219,218203">
+			<npc id="21141" level="28" count="2" aggro="1000" chase="2500" />
+			<npc id="21142" level="29" count="2" aggro="1000" chase="2500" />
+			<npc id="21169" level="30" count="2" aggro="0" chase="2500" />
+			<npc id="21190" level="30" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq23" minZ="-5118" maxZ="-4968" points="-50929,217734 -50283,217737 -50280,218333 -50923,218334">
+			<npc id="21141" level="28" count="1" aggro="1000" chase="2500" />
+			<npc id="21142" level="29" count="1" aggro="1000" chase="2500" />
+			<npc id="21169" level="30" count="1" aggro="0" chase="2500" />
+			<npc id="21190" level="30" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq24" minZ="-5122" maxZ="-4972" points="-49430,218216 -48109,218222 -48116,218884 -49433,218892">
+			<npc id="21141" level="28" count="2" aggro="1000" chase="2500" />
+			<npc id="21142" level="29" count="2" aggro="1000" chase="2500" />
+			<npc id="21169" level="30" count="2" aggro="0" chase="2500" />
+			<npc id="21190" level="30" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq25" minZ="-5120" maxZ="-4970" points="-48883,216939 -47023,216942 -47028,217590 -48864,217596">
+			<npc id="21141" level="28" count="2" aggro="1000" chase="2500" />
+			<npc id="21142" level="29" count="2" aggro="1000" chase="2500" />
+			<npc id="21169" level="30" count="2" aggro="0" chase="2500" />
+			<npc id="21190" level="30" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq26" minZ="-5127" maxZ="-4977" points="-50194,215802 -48820,215835 -48822,216474 -50194,216467">
+			<npc id="21141" level="28" count="2" aggro="1000" chase="2500" />
+			<npc id="21142" level="29" count="2" aggro="1000" chase="2500" />
+			<npc id="21169" level="30" count="2" aggro="0" chase="2500" />
+			<npc id="21190" level="30" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq27" minZ="-5128" maxZ="-4978" points="-51029,216645 -50387,216637 -50395,217240 -51029,217233">
+			<npc id="21141" level="28" count="1" aggro="1000" chase="2500" />
+			<npc id="21142" level="29" count="1" aggro="1000" chase="2500" />
+			<npc id="21169" level="30" count="1" aggro="0" chase="2500" />
+			<npc id="21190" level="30" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq28" minZ="-5120" maxZ="-4970" points="-52179,215532 -51556,215532 -51560,216123 -52179,216123">
+			<npc id="21141" level="28" count="1" aggro="1000" chase="2500" />
+			<npc id="21142" level="29" count="1" aggro="1000" chase="2500" />
+			<npc id="21169" level="30" count="1" aggro="0" chase="2500" />
+			<npc id="21190" level="30" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq29" minZ="-5115" maxZ="-4965" points="-47580,215523 -46946,215521 -46950,216119 -47577,216123">
+			<npc id="21141" level="28" count="1" aggro="1000" chase="2500" />
+			<npc id="21142" level="29" count="1" aggro="1000" chase="2500" />
+			<npc id="21169" level="30" count="1" aggro="0" chase="2500" />
+			<npc id="21190" level="30" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq30" minZ="-5119" maxZ="-4969" points="-47577,214434 -46950,214432 -46955,215033 -47576,215038">
+			<npc id="21139" level="23" count="1" aggro="1000" chase="2500" />
+			<npc id="21140" level="26" count="1" aggro="1000" chase="2500" />
+			<npc id="21168" level="27" count="1" aggro="0" chase="2500" />
+			<npc id="21189" level="27" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq31" minZ="-5132" maxZ="-4982" points="-50187,214392 -48832,214403 -48832,215072 -50181,215051">
+			<npc id="21139" level="23" count="2" aggro="1000" chase="2500" />
+			<npc id="21140" level="26" count="2" aggro="1000" chase="2500" />
+			<npc id="21168" level="27" count="2" aggro="0" chase="2500" />
+			<npc id="21189" level="27" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq32" minZ="-5120" maxZ="-4970" points="-52187,214440 -51556,214442 -51555,215047 -52188,215043">
+			<npc id="21139" level="23" count="1" aggro="1000" chase="2500" />
+			<npc id="21140" level="26" count="1" aggro="1000" chase="2500" />
+			<npc id="21168" level="27" count="1" aggro="0" chase="2500" />
+			<npc id="21189" level="27" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq33" minZ="-5123" maxZ="-4973" points="-52190,211900 -51556,211910 -51525,213282 -52220,213285">
+			<npc id="21139" level="23" count="2" aggro="1000" chase="2500" />
+			<npc id="21140" level="26" count="2" aggro="1000" chase="2500" />
+			<npc id="21168" level="27" count="2" aggro="0" chase="2500" />
+			<npc id="21189" level="27" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq34" minZ="-5123" maxZ="-4973" points="-52197,209822 -51554,209826 -51554,210435 -52210,210440">
+			<npc id="21139" level="23" count="1" aggro="1000" chase="2500" />
+			<npc id="21140" level="26" count="1" aggro="1000" chase="2500" />
+			<npc id="21168" level="27" count="1" aggro="0" chase="2500" />
+			<npc id="21189" level="27" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq35" minZ="-5119" maxZ="-4969" points="-49970,209793 -48619,209811 -48623,210453 -49974,210453">
+			<npc id="21139" level="23" count="2" aggro="1000" chase="2500" />
+			<npc id="21140" level="26" count="2" aggro="1000" chase="2500" />
+			<npc id="21168" level="27" count="2" aggro="0" chase="2500" />
+			<npc id="21189" level="27" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq36" minZ="-5121" maxZ="-4971" points="-47595,209823 -46951,209825 -46955,210420 -47597,210429">
+			<npc id="21139" level="23" count="1" aggro="1000" chase="2500" />
+			<npc id="21140" level="26" count="1" aggro="1000" chase="2500" />
+			<npc id="21168" level="27" count="1" aggro="0" chase="2500" />
+			<npc id="21189" level="27" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq37" minZ="-5125" maxZ="-4975" points="-47588,210923 -46949,210923 -46947,211508 -47574,211509">
+			<npc id="21139" level="23" count="1" aggro="1000" chase="2500" />
+			<npc id="21140" level="26" count="1" aggro="1000" chase="2500" />
+			<npc id="21168" level="27" count="1" aggro="0" chase="2500" />
+			<npc id="21189" level="27" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq38" minZ="-5118" maxZ="-4968" points="-50907,211899 -49050,211884 -49060,212536 -50908,212530">
+			<npc id="21139" level="23" count="2" aggro="1000" chase="2500" />
+			<npc id="21140" level="26" count="2" aggro="1000" chase="2500" />
+			<npc id="21168" level="27" count="2" aggro="0" chase="2500" />
+			<npc id="21189" level="27" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq01_1824_ssq39" minZ="-5126" maxZ="-4976" points="-47556,212263 -46894,212262 -46906,213615 -47565,213619">
+			<npc id="21139" level="23" count="2" aggro="1000" chase="2500" />
+			<npc id="21140" level="26" count="2" aggro="1000" chase="2500" />
+			<npc id="21168" level="27" count="2" aggro="0" chase="2500" />
+			<npc id="21189" level="27" count="2" aggro="0" chase="2500" />
+		</area>
+	</dungeon>
+	<dungeon id="NecropolisOfTheDisciples" region="Aden" action="necro">
+		<entrance id="31101" at="171936,-17600,-4899" to="172251,-17605,-4903" />
+		<exit id="31109" at="172672,-17600,-4897" to="171902,-17595,-4905" />
+		<area id="ssq14_2517_ssq01" minZ="-4936" maxZ="-4736" points="174135,-17960 175597,-17960 175597,-17263 174135,-17263">
+			<npc id="21228" level="70" count="2" aggro="0" chase="2500" />
+			<npc id="21161" level="73" count="2" aggro="1000" chase="2500" />
+			<npc id="21183" level="72" count="2" aggro="0" chase="2500" />
+			<npc id="21204" level="72" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq02" minZ="-4936" maxZ="-4736" points="172299,-16533 173762,-16533 173762,-15836 172299,-15836">
+			<npc id="21228" level="70" count="2" aggro="0" chase="2500" />
+			<npc id="21161" level="73" count="2" aggro="1000" chase="2500" />
+			<npc id="21183" level="72" count="2" aggro="0" chase="2500" />
+			<npc id="21204" level="72" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq03" minZ="-4936" maxZ="-4736" points="172324,-13299 172986,-13293 172986,-12677 172324,-12683">
+			<npc id="21228" level="70" count="1" aggro="0" chase="2500" />
+			<npc id="21161" level="73" count="1" aggro="1000" chase="2500" />
+			<npc id="21183" level="72" count="1" aggro="0" chase="2500" />
+			<npc id="21204" level="72" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq04" minZ="-4940" maxZ="-4740" points="174808,-15417 175495,-15417 175495,-13583 174808,-13583">
+			<npc id="21228" level="70" count="2" aggro="0" chase="2500" />
+			<npc id="21161" level="73" count="2" aggro="1000" chase="2500" />
+			<npc id="21183" level="72" count="2" aggro="0" chase="2500" />
+			<npc id="21204" level="72" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq05" minZ="-4932" maxZ="-4732" points="175984,-17952 176636,-17952 176636,-16486 175984,-16486">
+			<npc id="21228" level="70" count="2" aggro="0" chase="2500" />
+			<npc id="21161" level="73" count="2" aggro="1000" chase="2500" />
+			<npc id="21183" level="72" count="2" aggro="0" chase="2500" />
+			<npc id="21204" level="72" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq06" minZ="-4936" maxZ="-4736" points="176192,-15248 177655,-15248 177655,-14551 176192,-14551">
+			<npc id="21228" level="70" count="2" aggro="0" chase="2500" />
+			<npc id="21161" level="73" count="2" aggro="1000" chase="2500" />
+			<npc id="21183" level="72" count="2" aggro="0" chase="2500" />
+			<npc id="21204" level="72" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq07" minZ="-4936" maxZ="-4736" points="176932,-13301 177594,-13295 177594,-12679 176932,-12685">
+			<npc id="21228" level="70" count="1" aggro="0" chase="2500" />
+			<npc id="21161" level="73" count="1" aggro="1000" chase="2500" />
+			<npc id="21183" level="72" count="1" aggro="0" chase="2500" />
+			<npc id="21204" level="72" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq08" minZ="-4936" maxZ="-4736" points="176947,-17912 177610,-17907 177610,-17290 176947,-17296">
+			<npc id="21228" level="70" count="1" aggro="0" chase="2500" />
+			<npc id="21161" level="73" count="1" aggro="1000" chase="2500" />
+			<npc id="21183" level="72" count="1" aggro="0" chase="2500" />
+			<npc id="21204" level="72" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq09" minZ="-4936" maxZ="-4736" points="178018,-17932 178680,-17926 178680,-17310 178018,-17316">
+			<npc id="21229" level="72" count="1" aggro="1000" chase="2500" />
+			<npc id="21162" level="74" count="1" aggro="1000" chase="2500" />
+			<npc id="21184" level="75" count="1" aggro="0" chase="2500" />
+			<npc id="21205" level="75" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq10" minZ="-4936" maxZ="-4736" points="177994,-16054 179457,-16054 179457,-15357 177994,-15357">
+			<npc id="21229" level="72" count="2" aggro="1000" chase="2500" />
+			<npc id="21162" level="74" count="2" aggro="1000" chase="2500" />
+			<npc id="21184" level="75" count="2" aggro="0" chase="2500" />
+			<npc id="21205" level="75" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq11" minZ="-4932" maxZ="-4732" points="178983,-14113 179636,-14113 179636,-12647 178983,-12647">
+			<npc id="21229" level="72" count="2" aggro="1000" chase="2500" />
+			<npc id="21162" level="74" count="2" aggro="1000" chase="2500" />
+			<npc id="21184" level="75" count="2" aggro="0" chase="2500" />
+			<npc id="21205" level="75" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq12" minZ="-4936" maxZ="-4736" points="178019,-13303 178682,-13297 178682,-12681 178019,-12686">
+			<npc id="21229" level="72" count="1" aggro="1000" chase="2500" />
+			<npc id="21162" level="74" count="1" aggro="1000" chase="2500" />
+			<npc id="21184" level="75" count="1" aggro="0" chase="2500" />
+			<npc id="21205" level="75" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq13" minZ="-4940" maxZ="-4740" points="180118,-16999 180805,-16999 180805,-15166 180118,-15166">
+			<npc id="21229" level="72" count="2" aggro="1000" chase="2500" />
+			<npc id="21162" level="74" count="2" aggro="1000" chase="2500" />
+			<npc id="21184" level="75" count="2" aggro="0" chase="2500" />
+			<npc id="21205" level="75" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq14" minZ="-4936" maxZ="-4736" points="182628,-17916 183290,-17910 183290,-17294 182628,-17300">
+			<npc id="21229" level="72" count="1" aggro="1000" chase="2500" />
+			<npc id="21162" level="74" count="1" aggro="1000" chase="2500" />
+			<npc id="21184" level="75" count="1" aggro="0" chase="2500" />
+			<npc id="21205" level="75" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq15" minZ="-4936" maxZ="-4736" points="181839,-14740 183302,-14740 183302,-14043 181839,-14043">
+			<npc id="21229" level="72" count="2" aggro="1000" chase="2500" />
+			<npc id="21162" level="74" count="2" aggro="1000" chase="2500" />
+			<npc id="21184" level="75" count="2" aggro="0" chase="2500" />
+			<npc id="21205" level="75" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq16" minZ="-4936" maxZ="-4736" points="180024,-13358 181487,-13358 181487,-12661 180024,-12661">
+			<npc id="21229" level="72" count="2" aggro="1000" chase="2500" />
+			<npc id="21162" level="74" count="2" aggro="1000" chase="2500" />
+			<npc id="21184" level="75" count="2" aggro="0" chase="2500" />
+			<npc id="21205" level="75" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq17" minZ="-4936" maxZ="-4736" points="182644,-13338 183306,-13333 183306,-12717 182644,-12722">
+			<npc id="21229" level="72" count="1" aggro="1000" chase="2500" />
+			<npc id="21162" level="74" count="1" aggro="1000" chase="2500" />
+			<npc id="21184" level="75" count="1" aggro="0" chase="2500" />
+			<npc id="21205" level="75" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq18" minZ="-4936" maxZ="-4736" points="172340,-12217 173002,-12212 173002,-11596 172340,-11601">
+			<npc id="21230" level="75" count="1" aggro="1000" chase="2500" />
+			<npc id="21164" level="78" count="1" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="1" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq19" minZ="-4936" maxZ="-4736" points="172315,-11289 173778,-11289 173778,-10592 172315,-10592">
+			<npc id="21230" level="75" count="2" aggro="1000" chase="2500" />
+			<npc id="21164" level="78" count="2" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq20" minZ="-4932" maxZ="-4732" points="175034,-12276 175687,-12276 175687,-10810 175034,-10810">
+			<npc id="21230" level="75" count="2" aggro="1000" chase="2500" />
+			<npc id="21164" level="78" count="2" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq21" minZ="-4936" maxZ="-4736" points="176917,-12235 177580,-12229 177580,-11613 176917,-11619">
+			<npc id="21230" level="75" count="1" aggro="1000" chase="2500" />
+			<npc id="21164" level="78" count="1" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="1" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq22" minZ="-4932" maxZ="-4732" points="172320,-10196 172972,-10196 172972,-8730 172320,-8730">
+			<npc id="21230" level="75" count="2" aggro="1000" chase="2500" />
+			<npc id="21164" level="78" count="2" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq23" minZ="-4936" maxZ="-4736" points="172323,-7640 172985,-7635 172985,-7018 172323,-7024">
+			<npc id="21230" level="75" count="1" aggro="1000" chase="2500" />
+			<npc id="21164" level="78" count="1" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="1" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq24" minZ="-4932" maxZ="-4732" points="173752,-8398 174404,-8398 174404,-6932 173752,-6932">
+			<npc id="21230" level="75" count="2" aggro="1000" chase="2500" />
+			<npc id="21164" level="78" count="2" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq25" minZ="-4912" maxZ="-4712" points="174819,-10128 176718,-10128 176710,-9466 174811,-9466">
+			<npc id="21230" level="75" count="2" aggro="1000" chase="2500" />
+			<npc id="21164" level="78" count="2" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq26" minZ="-4936" maxZ="-4736" points="176933,-7645 177596,-7640 177596,-7024 176933,-7029">
+			<npc id="21230" level="75" count="1" aggro="1000" chase="2500" />
+			<npc id="21164" level="78" count="1" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="1" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq27" minZ="-4936" maxZ="-4736" points="178007,-7629 178669,-7624 178669,-7008 178007,-7013">
+			<npc id="21231" level="77" count="1" aggro="1000" chase="2500" />
+			<npc id="21165" level="78" count="1" aggro="1000" chase="2500" />
+			<npc id="21186" level="78" count="1" aggro="0" chase="2500" />
+			<npc id="21207" level="78" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq28" minZ="-4936" maxZ="-4736" points="178023,-12249 178685,-12244 178685,-11627 178023,-11633">
+			<npc id="21231" level="77" count="1" aggro="1000" chase="2500" />
+			<npc id="21165" level="78" count="1" aggro="1000" chase="2500" />
+			<npc id="21186" level="78" count="1" aggro="0" chase="2500" />
+			<npc id="21207" level="78" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq30" minZ="-4936" maxZ="-4736" points="178029,-10358 179492,-10358 179492,-9661 178029,-9661">
+			<npc id="21231" level="77" count="2" aggro="1000" chase="2500" />
+			<npc id="21165" level="78" count="2" aggro="1000" chase="2500" />
+			<npc id="21186" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21207" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq31" minZ="-4940" maxZ="-4740" points="180134,-11345 180821,-11345 180821,-9511 180134,-9511">
+			<npc id="21231" level="77" count="2" aggro="1000" chase="2500" />
+			<npc id="21165" level="78" count="2" aggro="1000" chase="2500" />
+			<npc id="21186" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21207" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq33" minZ="-4936" maxZ="-4736" points="180016,-7630 181479,-7630 181479,-6933 180016,-6933">
+			<npc id="21231" level="77" count="2" aggro="1000" chase="2500" />
+			<npc id="21165" level="78" count="2" aggro="1000" chase="2500" />
+			<npc id="21186" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21207" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq34" minZ="-4936" maxZ="-4736" points="181878,-9062 183340,-9062 183340,-8365 181878,-8365">
+			<npc id="21231" level="77" count="2" aggro="1000" chase="2500" />
+			<npc id="21165" level="78" count="2" aggro="1000" chase="2500" />
+			<npc id="21186" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21207" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq14_2517_ssq35" minZ="-4936" maxZ="-4736" points="182616,-7617 183279,-7611 183279,-6995 182616,-7000">
+			<npc id="21231" level="77" count="1" aggro="1000" chase="2500" />
+			<npc id="21165" level="78" count="1" aggro="1000" chase="2500" />
+			<npc id="21186" level="78" count="1" aggro="0" chase="2500" />
+			<npc id="21207" level="78" count="1" aggro="0" chase="2500" />
+		</area>
+	</dungeon>
+	<dungeon id="NecropolisOfThePatriots" region="NeutralZone" action="necro">
+		<entrance id="31098" at="-22224,77376,-5171" to="-21726,77385,-5177" />
+		<exit id="31106" at="-21392,77376,-5169" to="-22197,77369,-5177" />
+		<area id="ssq03_1920_ssq02" minZ="-5211" maxZ="-5061" points="-21394,78949 -20744,78947 -20746,80286 -21396,80291">
+			<npc id="21221" level="52" count="2" aggro="1000" chase="2500" />
+			<npc id="21222" level="55" count="2" aggro="1000" chase="2500" />
+			<npc id="21177" level="54" count="2" aggro="0" chase="2500" />
+			<npc id="21198" level="54" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1920_ssq03" minZ="-5205" maxZ="-5055" points="-21684,81663 -21088,81659 -21094,82286 -21682,82282">
+			<npc id="21221" level="52" count="1" aggro="1000" chase="2500" />
+			<npc id="21222" level="55" count="1" aggro="1000" chase="2500" />
+			<npc id="21177" level="54" count="1" aggro="0" chase="2500" />
+			<npc id="21198" level="54" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1920_ssq04" minZ="-5209" maxZ="-5059" points="-20335,81661 -19005,81656 -19006,82324 -20325,82308">
+			<npc id="21221" level="52" count="2" aggro="1000" chase="2500" />
+			<npc id="21222" level="55" count="2" aggro="1000" chase="2500" />
+			<npc id="21177" level="54" count="2" aggro="0" chase="2500" />
+			<npc id="21198" level="54" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1920_ssq05" minZ="-5208" maxZ="-5058" points="-20569,80509 -19968,80514 -19968,81150 -20567,81149">
+			<npc id="21221" level="52" count="1" aggro="1000" chase="2500" />
+			<npc id="21222" level="55" count="1" aggro="1000" chase="2500" />
+			<npc id="21177" level="54" count="1" aggro="0" chase="2500" />
+			<npc id="21198" level="54" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1920_ssq06" minZ="-5205" maxZ="-5055" points="-19485,80383 -18884,80381 -18883,81024 -19486,81025">
+			<npc id="21221" level="52" count="1" aggro="1000" chase="2500" />
+			<npc id="21222" level="55" count="1" aggro="1000" chase="2500" />
+			<npc id="21177" level="54" count="1" aggro="0" chase="2500" />
+			<npc id="21198" level="54" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1920_ssq07" minZ="-5210" maxZ="-5060" points="-20285,77154 -19619,77151 -19619,78964 -20282,78963">
+			<npc id="21221" level="52" count="2" aggro="1000" chase="2500" />
+			<npc id="21222" level="55" count="2" aggro="1000" chase="2500" />
+			<npc id="21177" level="54" count="2" aggro="0" chase="2500" />
+			<npc id="21198" level="54" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1920_ssq08" minZ="-5184" maxZ="-5034" points="-18994,78247 -18345,78250 -18352,79525 -18994,79523">
+			<npc id="21221" level="52" count="2" aggro="1000" chase="2500" />
+			<npc id="21222" level="55" count="2" aggro="1000" chase="2500" />
+			<npc id="21177" level="54" count="2" aggro="0" chase="2500" />
+			<npc id="21198" level="54" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1920_ssq09" minZ="-5210" maxZ="-5060" points="-17079,77061 -16501,77059 -16499,77702 -17076,77697">
+			<npc id="21221" level="52" count="1" aggro="1000" chase="2500" />
+			<npc id="21222" level="55" count="1" aggro="1000" chase="2500" />
+			<npc id="21177" level="54" count="1" aggro="0" chase="2500" />
+			<npc id="21198" level="54" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1920_ssq10" minZ="-5212" maxZ="-5062" points="-18345,80379 -16535,80380 -16544,81027 -18334,81015">
+			<npc id="21221" level="52" count="2" aggro="1000" chase="2500" />
+			<npc id="21222" level="55" count="2" aggro="1000" chase="2500" />
+			<npc id="21177" level="54" count="2" aggro="0" chase="2500" />
+			<npc id="21198" level="54" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1920_ssq11" minZ="-5207" maxZ="-5057" points="-17090,81663 -16482,81658 -16487,82313 -17088,82306">
+			<npc id="21221" level="52" count="1" aggro="1000" chase="2500" />
+			<npc id="21222" level="55" count="1" aggro="1000" chase="2500" />
+			<npc id="21177" level="54" count="1" aggro="0" chase="2500" />
+			<npc id="21198" level="54" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1920_ssq12" minZ="-5207" maxZ="-5057" points="-16007,81688 -15386,81691 -15387,82284 -16008,82285">
+			<npc id="21223" level="57" count="1" aggro="1000" chase="2500" />
+			<npc id="21153" level="56" count="1" aggro="1000" chase="2500" />
+			<npc id="21178" level="57" count="1" aggro="0" chase="2500" />
+			<npc id="21199" level="57" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1920_ssq13" minZ="-5207" maxZ="-5057" points="-16019,78438 -15363,78436 -15369,79741 -16044,79747">
+			<npc id="21223" level="57" count="2" aggro="1000" chase="2500" />
+			<npc id="21153" level="56" count="2" aggro="1000" chase="2500" />
+			<npc id="21178" level="57" count="2" aggro="0" chase="2500" />
+			<npc id="21199" level="57" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1920_ssq14" minZ="-5207" maxZ="-5057" points="-16013,77079 -15367,77080 -15366,77676 -16004,77672">
+			<npc id="21223" level="57" count="1" aggro="1000" chase="2500" />
+			<npc id="21153" level="56" count="1" aggro="1000" chase="2500" />
+			<npc id="21178" level="57" count="1" aggro="0" chase="2500" />
+			<npc id="21199" level="57" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1920_ssq15" minZ="-5212" maxZ="-5062" points="-13996,77358 -12640,77365 -12638,78024 -13995,78025">
+			<npc id="21223" level="57" count="2" aggro="1000" chase="2500" />
+			<npc id="21153" level="56" count="2" aggro="1000" chase="2500" />
+			<npc id="21178" level="57" count="2" aggro="0" chase="2500" />
+			<npc id="21199" level="57" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1920_ssq16" minZ="-5214" maxZ="-5064" points="-14855,78190 -14222,78193 -14225,78799 -14859,78796">
+			<npc id="21223" level="57" count="1" aggro="1000" chase="2500" />
+			<npc id="21153" level="56" count="1" aggro="1000" chase="2500" />
+			<npc id="21178" level="57" count="1" aggro="0" chase="2500" />
+			<npc id="21199" level="57" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1920_ssq17" minZ="-5206" maxZ="-5056" points="-14733,79290 -14095,79288 -14092,79884 -14742,79877">
+			<npc id="21223" level="57" count="1" aggro="1000" chase="2500" />
+			<npc id="21153" level="56" count="1" aggro="1000" chase="2500" />
+			<npc id="21178" level="57" count="1" aggro="0" chase="2500" />
+			<npc id="21199" level="57" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1920_ssq18" minZ="-5207" maxZ="-5057" points="-14729,80393 -14076,80409 -14090,82254 -14747,82261">
+			<npc id="21223" level="57" count="2" aggro="1000" chase="2500" />
+			<npc id="21153" level="56" count="2" aggro="1000" chase="2500" />
+			<npc id="21178" level="57" count="2" aggro="0" chase="2500" />
+			<npc id="21199" level="57" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1920_ssq19" minZ="-5209" maxZ="-5059" points="-11417,81680 -10771,81676 -10774,82277 -11416,82274">
+			<npc id="21223" level="57" count="1" aggro="1000" chase="2500" />
+			<npc id="21153" level="56" count="1" aggro="1000" chase="2500" />
+			<npc id="21178" level="57" count="1" aggro="0" chase="2500" />
+			<npc id="21199" level="57" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1920_ssq20" minZ="-5206" maxZ="-5056" points="-13259,79747 -11909,79781 -11926,80415 -13257,80425">
+			<npc id="21223" level="57" count="2" aggro="1000" chase="2500" />
+			<npc id="21153" level="56" count="2" aggro="1000" chase="2500" />
+			<npc id="21178" level="57" count="2" aggro="0" chase="2500" />
+			<npc id="21199" level="57" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1920_ssq21" minZ="-5210" maxZ="-5060" points="-12680,78495 -10834,78504 -10834,79145 -12685,79134">
+			<npc id="21223" level="57" count="2" aggro="1000" chase="2500" />
+			<npc id="21153" level="56" count="2" aggro="1000" chase="2500" />
+			<npc id="21178" level="57" count="2" aggro="0" chase="2500" />
+			<npc id="21199" level="57" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1920_ssq22" minZ="-5202" maxZ="-5052" points="-11385,77069 -10770,77074 -10770,77672 -11386,77675">
+			<npc id="21223" level="57" count="1" aggro="1000" chase="2500" />
+			<npc id="21153" level="56" count="1" aggro="1000" chase="2500" />
+			<npc id="21178" level="57" count="1" aggro="0" chase="2500" />
+			<npc id="21199" level="57" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1920_ssq23" minZ="-5203" maxZ="-5053" points="-21693,82764 -21093,82763 -21089,83387 -21688,83387">
+			<npc id="21154" level="58" count="1" aggro="1000" chase="2500" />
+			<npc id="21155" level="59" count="1" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="1" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1920_ssq24" minZ="-5203" maxZ="-5053" points="-19149,82738 -17845,82751 -17832,83393 -19148,83393">
+			<npc id="21154" level="58" count="2" aggro="1000" chase="2500" />
+			<npc id="21155" level="59" count="2" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="2" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1920_ssq25" minZ="-5208" maxZ="-5058" points="-17085,82758 -16491,82753 -16492,83397 -17086,83399">
+			<npc id="21154" level="58" count="1" aggro="1000" chase="2500" />
+			<npc id="21155" level="59" count="1" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="1" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1920_ssq26" minZ="-5212" maxZ="-5062" points="-17427,84778 -16766,84774 -16775,86105 -17438,86102">
+			<npc id="21154" level="58" count="2" aggro="1000" chase="2500" />
+			<npc id="21155" level="59" count="2" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="2" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1920_ssq27" minZ="-5207" maxZ="-5057" points="-17084,87357 -16484,87357 -16486,87997 -17089,87997">
+			<npc id="21154" level="58" count="1" aggro="1000" chase="2500" />
+			<npc id="21155" level="59" count="1" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="1" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1920_ssq28" minZ="-5213" maxZ="-5063" points="-18561,86078 -17883,86079 -17896,87874 -18550,87876">
+			<npc id="21154" level="58" count="2" aggro="1000" chase="2500" />
+			<npc id="21155" level="59" count="2" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="2" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1920_ssq29" minZ="-5214" maxZ="-5064" points="-19828,85511 -19165,85511 -19182,86832 -19846,86836">
+			<npc id="21154" level="58" count="2" aggro="1000" chase="2500" />
+			<npc id="21155" level="59" count="2" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="2" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1920_ssq30" minZ="-5209" maxZ="-5009" points="-21691,87349 -21090,87349 -21091,87996 -21689,88001">
+			<npc id="21154" level="58" count="1" aggro="1000" chase="2500" />
+			<npc id="21155" level="59" count="1" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="1" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1920_ssq31" minZ="-5207" maxZ="-5057" points="-21627,84032 -19836,84025 -19834,84678 -21631,84670">
+			<npc id="21154" level="58" count="2" aggro="1000" chase="2500" />
+			<npc id="21155" level="59" count="2" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="2" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1920_ssq32" minZ="-5204" maxZ="-5054" points="-19287,84039 -18695,84036 -18695,84667 -19289,84665">
+			<npc id="21154" level="58" count="1" aggro="1000" chase="2500" />
+			<npc id="21155" level="59" count="1" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="1" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq03_1920_ssq33" minZ="-5209" maxZ="-5059" points="-18194,83901 -17602,83894 -17601,84548 -18197,84546">
+			<npc id="21154" level="58" count="1" aggro="1000" chase="2500" />
+			<npc id="21155" level="59" count="1" aggro="1000" chase="2500" />
+			<npc id="21179" level="60" count="1" aggro="0" chase="2500" />
+			<npc id="21200" level="60" count="1" aggro="0" chase="2500" />
+		</area>
+	</dungeon>
+	<dungeon id="NecropolisOfThePilgrims" region="Dion" action="necro">
+		<entrance id="31096" at="45248,124352,-5411" to="45251,123890,-5415" />
+		<exit id="31104" at="45280,123504,-5409" to="45250,124366,-5417" />
+		<area id="ssq07_2121_ssq02" minZ="-5446" maxZ="-5296" points="44919,119975 45569,119976 45566,121316 44927,121315">
+			<npc id="21213" level="32" count="2" aggro="1000" chase="2500" />
+			<npc id="21214" level="35" count="2" aggro="1000" chase="2500" />
+			<npc id="21170" level="33" count="2" aggro="0" chase="2500" />
+			<npc id="21191" level="33" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq07_2121_ssq03" minZ="-5444" maxZ="-5294" points="44931,118632 45573,118629 45573,119228 44933,119224">
+			<npc id="21213" level="32" count="1" aggro="1000" chase="2500" />
+			<npc id="21214" level="35" count="1" aggro="1000" chase="2500" />
+			<npc id="21170" level="33" count="1" aggro="0" chase="2500" />
+			<npc id="21191" level="33" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq07_2121_ssq04" minZ="-5447" maxZ="-5297" points="46929,118916 48298,118922 48290,119576 46926,119575">
+			<npc id="21213" level="32" count="2" aggro="1000" chase="2500" />
+			<npc id="21214" level="35" count="2" aggro="1000" chase="2500" />
+			<npc id="21170" level="33" count="2" aggro="0" chase="2500" />
+			<npc id="21191" level="33" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq07_2121_ssq05" minZ="-5441" maxZ="-5291" points="46087,119750 46725,119743 46725,120349 46088,120346">
+			<npc id="21213" level="32" count="1" aggro="1000" chase="2500" />
+			<npc id="21214" level="35" count="1" aggro="1000" chase="2500" />
+			<npc id="21170" level="33" count="1" aggro="0" chase="2500" />
+			<npc id="21191" level="33" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq07_2121_ssq06" minZ="-5448" maxZ="-5298" points="46202,120836 46841,120836 46842,121436 46197,121437">
+			<npc id="21213" level="32" count="1" aggro="1000" chase="2500" />
+			<npc id="21214" level="35" count="1" aggro="1000" chase="2500" />
+			<npc id="21170" level="33" count="1" aggro="0" chase="2500" />
+			<npc id="21191" level="33" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq07_2121_ssq07" minZ="-5452" maxZ="-5302" points="46207,121977 46858,121973 46860,123794 46202,123799">
+			<npc id="21213" level="32" count="2" aggro="1000" chase="2500" />
+			<npc id="21214" level="35" count="2" aggro="1000" chase="2500" />
+			<npc id="21170" level="33" count="2" aggro="0" chase="2500" />
+			<npc id="21191" level="33" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq07_2121_ssq08" minZ="-5424" maxZ="-5274" points="49543,123242 50173,123240 50172,123837 49534,123835">
+			<npc id="21213" level="32" count="1" aggro="1000" chase="2500" />
+			<npc id="21214" level="35" count="1" aggro="1000" chase="2500" />
+			<npc id="21170" level="33" count="1" aggro="0" chase="2500" />
+			<npc id="21191" level="33" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq07_2121_ssq09" minZ="-5455" maxZ="-5305" points="47660,121325 49020,121314 49008,121978 47659,121974">
+			<npc id="21213" level="32" count="2" aggro="1000" chase="2500" />
+			<npc id="21214" level="35" count="2" aggro="1000" chase="2500" />
+			<npc id="21170" level="33" count="2" aggro="0" chase="2500" />
+			<npc id="21191" level="33" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq07_2121_ssq10" minZ="-5449" maxZ="-5299" points="48285,120029 50093,120046 50092,120694 48284,120697">
+			<npc id="21213" level="32" count="2" aggro="1000" chase="2500" />
+			<npc id="21214" level="35" count="2" aggro="1000" chase="2500" />
+			<npc id="21170" level="33" count="2" aggro="0" chase="2500" />
+			<npc id="21191" level="33" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq07_2121_ssq11" minZ="-5446" maxZ="-5296" points="49540,118633 50167,118633 50172,119228 49539,119225">
+			<npc id="21213" level="32" count="1" aggro="1000" chase="2500" />
+			<npc id="21214" level="35" count="1" aggro="1000" chase="2500" />
+			<npc id="21170" level="33" count="1" aggro="0" chase="2500" />
+			<npc id="21191" level="33" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq07_2121_ssq12" minZ="-5448" maxZ="-5298" points="50632,118630 51269,118626 51268,119224 50629,119228">
+			<npc id="21215" level="37" count="1" aggro="1000" chase="2500" />
+			<npc id="21144" level="34" count="1" aggro="1000" chase="2500" />
+			<npc id="21171" level="36" count="1" aggro="0" chase="2500" />
+			<npc id="21192" level="36" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq07_2121_ssq13" minZ="-5450" maxZ="-5300" points="50656,120516 51988,120491 51978,121147 50646,121154">
+			<npc id="21215" level="37" count="2" aggro="1000" chase="2500" />
+			<npc id="21144" level="34" count="2" aggro="1000" chase="2500" />
+			<npc id="21171" level="36" count="2" aggro="0" chase="2500" />
+			<npc id="21192" level="36" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq07_2121_ssq14" minZ="-5446" maxZ="-5296" points="50615,123229 51256,123227 51251,123840 50615,123839">
+			<npc id="21215" level="37" count="1" aggro="1000" chase="2500" />
+			<npc id="21144" level="34" count="1" aggro="1000" chase="2500" />
+			<npc id="21171" level="36" count="1" aggro="0" chase="2500" />
+			<npc id="21192" level="36" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq07_2121_ssq15" minZ="-5446" maxZ="-5296" points="51584,122480 52229,122484 52213,123827 51594,123820">
+			<npc id="21215" level="37" count="2" aggro="1000" chase="2500" />
+			<npc id="21144" level="34" count="2" aggro="1000" chase="2500" />
+			<npc id="21171" level="36" count="2" aggro="0" chase="2500" />
+			<npc id="21192" level="36" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq07_2121_ssq16" minZ="-5449" maxZ="-5299" points="52667,123210 54012,123195 54010,123862 52673,123864">
+			<npc id="21215" level="37" count="2" aggro="1000" chase="2500" />
+			<npc id="21144" level="34" count="2" aggro="1000" chase="2500" />
+			<npc id="21171" level="36" count="2" aggro="0" chase="2500" />
+			<npc id="21192" level="36" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq07_2121_ssq17" minZ="-5445" maxZ="-5295" points="55240,123240 55867,123235 55866,123837 55242,123826">
+			<npc id="21215" level="37" count="1" aggro="1000" chase="2500" />
+			<npc id="21144" level="34" count="1" aggro="1000" chase="2500" />
+			<npc id="21171" level="36" count="1" aggro="0" chase="2500" />
+			<npc id="21192" level="36" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq07_2121_ssq18" minZ="-5448" maxZ="-5298" points="54507,121813 55841,121807 55840,122455 54509,122462">
+			<npc id="21215" level="37" count="2" aggro="1000" chase="2500" />
+			<npc id="21144" level="34" count="2" aggro="1000" chase="2500" />
+			<npc id="21171" level="36" count="2" aggro="0" chase="2500" />
+			<npc id="21192" level="36" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq07_2121_ssq19" minZ="-5455" maxZ="-5305" points="52739,119531 53388,119534 53370,121317 52731,121315">
+			<npc id="21215" level="37" count="2" aggro="1000" chase="2500" />
+			<npc id="21144" level="34" count="2" aggro="1000" chase="2500" />
+			<npc id="21171" level="36" count="2" aggro="0" chase="2500" />
+			<npc id="21192" level="36" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq07_2121_ssq20" minZ="-5446" maxZ="-5296" points="55233,118638 55862,118635 55863,119233 55236,119234">
+			<npc id="21215" level="37" count="1" aggro="1000" chase="2500" />
+			<npc id="21144" level="34" count="1" aggro="1000" chase="2500" />
+			<npc id="21171" level="36" count="1" aggro="0" chase="2500" />
+			<npc id="21192" level="36" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq07_2121_ssq21" minZ="-5442" maxZ="-5292" points="55226,117544 55860,117538 55862,118132 55233,118133">
+			<npc id="21145" level="38" count="1" aggro="1000" chase="2500" />
+			<npc id="21146" level="40" count="1" aggro="1000" chase="2500" />
+			<npc id="21172" level="39" count="1" aggro="0" chase="2500" />
+			<npc id="21193" level="39" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq07_2121_ssq22" minZ="-5453" maxZ="-5303" points="55223,114711 55887,114712 55873,116046 55232,116049">
+			<npc id="21145" level="38" count="2" aggro="1000" chase="2500" />
+			<npc id="21146" level="40" count="2" aggro="1000" chase="2500" />
+			<npc id="21172" level="39" count="2" aggro="0" chase="2500" />
+			<npc id="21193" level="39" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq07_2121_ssq23" minZ="-5447" maxZ="-5297" points="55248,112934 55869,112927 55868,113531 55246,113532">
+			<npc id="21145" level="38" count="1" aggro="1000" chase="2500" />
+			<npc id="21146" level="40" count="1" aggro="1000" chase="2500" />
+			<npc id="21172" level="39" count="1" aggro="0" chase="2500" />
+			<npc id="21193" level="39" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq07_2121_ssq24" minZ="-5449" maxZ="-5299" points="52527,112901 53856,112912 53852,113581 52518,113563">
+			<npc id="21145" level="38" count="2" aggro="1000" chase="2500" />
+			<npc id="21146" level="40" count="2" aggro="1000" chase="2500" />
+			<npc id="21172" level="39" count="2" aggro="0" chase="2500" />
+			<npc id="21193" level="39" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq07_2121_ssq25" minZ="-5454" maxZ="-5304" points="52755,115453 54557,115438 54546,116087 52759,116088">
+			<npc id="21145" level="38" count="2" aggro="1000" chase="2500" />
+			<npc id="21146" level="40" count="2" aggro="1000" chase="2500" />
+			<npc id="21172" level="39" count="2" aggro="0" chase="2500" />
+			<npc id="21193" level="39" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq07_2121_ssq26" minZ="-5444" maxZ="-5294" points="52289,117521 53640,117520 53639,118161 52289,118156">
+			<npc id="21145" level="38" count="2" aggro="1000" chase="2500" />
+			<npc id="21146" level="40" count="2" aggro="1000" chase="2500" />
+			<npc id="21172" level="39" count="2" aggro="0" chase="2500" />
+			<npc id="21193" level="39" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq07_2121_ssq27" minZ="-5452" maxZ="-5302" points="50628,117546 51256,117549 51271,118139 50630,118140">
+			<npc id="21145" level="38" count="1" aggro="1000" chase="2500" />
+			<npc id="21146" level="40" count="1" aggro="1000" chase="2500" />
+			<npc id="21172" level="39" count="1" aggro="0" chase="2500" />
+			<npc id="21193" level="39" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq07_2121_ssq28" minZ="-5449" maxZ="-5299" points="50625,116455 51260,116454 51259,117050 50631,117048">
+			<npc id="21145" level="38" count="1" aggro="1000" chase="2500" />
+			<npc id="21146" level="40" count="1" aggro="1000" chase="2500" />
+			<npc id="21172" level="39" count="1" aggro="0" chase="2500" />
+			<npc id="21193" level="39" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq07_2121_ssq29" minZ="-5448" maxZ="-5298" points="50599,114371 51232,114374 51236,115688 50588,115688">
+			<npc id="21145" level="38" count="2" aggro="1000" chase="2500" />
+			<npc id="21146" level="40" count="2" aggro="1000" chase="2500" />
+			<npc id="21172" level="39" count="2" aggro="0" chase="2500" />
+			<npc id="21193" level="39" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq07_2121_ssq30" minZ="-5444" maxZ="-5294" points="50615,112937 51268,112927 51269,113541 50621,113540">
+			<npc id="21145" level="38" count="1" aggro="1000" chase="2500" />
+			<npc id="21146" level="40" count="1" aggro="1000" chase="2500" />
+			<npc id="21172" level="39" count="1" aggro="0" chase="2500" />
+			<npc id="21193" level="39" count="1" aggro="0" chase="2500" />
+		</area>
+	</dungeon>
+	<dungeon id="NecropolisOfTheSaints" region="Innadril" action="necro">
+		<entrance id="31102" at="82688,209216,-5437" to="83000,209213,-5443" />
+		<exit id="31110" at="83440,209216,-5440" to="82608,209225,-5443" />
+		<area id="ssq08_2224_ssq01" minZ="-5468" maxZ="-5268" points="84236,208892 84820,208896 84820,209532 84236,209540">
+			<npc id="21228" level="70" count="1" aggro="0" chase="2500" />
+			<npc id="21161" level="73" count="1" aggro="1000" chase="2500" />
+			<npc id="21183" level="72" count="1" aggro="0" chase="2500" />
+			<npc id="21204" level="72" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq08_2224_ssq02" minZ="-5472" maxZ="-5272" points="83104,210548 83776,210552 83788,211920 83116,211924">
+			<npc id="21228" level="70" count="2" aggro="0" chase="2500" />
+			<npc id="21161" level="73" count="2" aggro="1000" chase="2500" />
+			<npc id="21183" level="72" count="2" aggro="0" chase="2500" />
+			<npc id="21204" level="72" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq08_2224_ssq03" minZ="-5472" maxZ="-5272" points="85176,211004 85860,211008 85848,212932 85160,212917">
+			<npc id="21228" level="70" count="2" aggro="0" chase="2500" />
+			<npc id="21161" level="73" count="2" aggro="1000" chase="2500" />
+			<npc id="21183" level="72" count="2" aggro="0" chase="2500" />
+			<npc id="21204" level="72" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq08_2224_ssq04" minZ="-5468" maxZ="-5268" points="85220,213467 86568,213444 86576,214164 85220,214156">
+			<npc id="21228" level="70" count="2" aggro="0" chase="2500" />
+			<npc id="21161" level="73" count="2" aggro="1000" chase="2500" />
+			<npc id="21183" level="72" count="2" aggro="0" chase="2500" />
+			<npc id="21204" level="72" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq08_2224_ssq05" minZ="-5472" maxZ="-5272" points="83148,213516 83740,213520 83744,214148 83152,214152">
+			<npc id="21228" level="70" count="1" aggro="0" chase="2500" />
+			<npc id="21161" level="73" count="1" aggro="1000" chase="2500" />
+			<npc id="21183" level="72" count="1" aggro="0" chase="2500" />
+			<npc id="21204" level="72" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq08_2224_ssq06" minZ="-5484" maxZ="-5284" points="85572,208848 86940,208856 86944,209528 85584,209516">
+			<npc id="21228" level="70" count="2" aggro="0" chase="2500" />
+			<npc id="21161" level="73" count="2" aggro="1000" chase="2500" />
+			<npc id="21183" level="72" count="2" aggro="0" chase="2500" />
+			<npc id="21204" level="72" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq08_2224_ssq07" minZ="-5472" maxZ="-5272" points="87708,210780 88392,210776 88376,212140 87728,212112">
+			<npc id="21228" level="70" count="2" aggro="0" chase="2500" />
+			<npc id="21161" level="73" count="2" aggro="1000" chase="2500" />
+			<npc id="21183" level="72" count="2" aggro="0" chase="2500" />
+			<npc id="21204" level="72" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq08_2224_ssq08" minZ="-5472" maxZ="-5272" points="87748,208892 88348,208908 88344,209560 87756,209552">
+			<npc id="21228" level="70" count="1" aggro="0" chase="2500" />
+			<npc id="21161" level="73" count="1" aggro="1000" chase="2500" />
+			<npc id="21183" level="72" count="1" aggro="0" chase="2500" />
+			<npc id="21204" level="72" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq08_2224_ssq09" minZ="-5468" maxZ="-5268" points="87748,213520 88348,213516 88352,214148 87744,214156">
+			<npc id="21229" level="72" count="1" aggro="1000" chase="2500" />
+			<npc id="21162" level="74" count="1" aggro="1000" chase="2500" />
+			<npc id="21184" level="75" count="1" aggro="0" chase="2500" />
+			<npc id="21205" level="75" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq08_2224_ssq10" minZ="-5484" maxZ="-5284" points="88836,208888 89428,208896 89432,209548 88840,209540">
+			<npc id="21229" level="72" count="1" aggro="1000" chase="2500" />
+			<npc id="21162" level="74" count="1" aggro="1000" chase="2500" />
+			<npc id="21184" level="75" count="1" aggro="0" chase="2500" />
+			<npc id="21205" level="75" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq08_2224_ssq11" minZ="-5468" maxZ="-5268" points="88928,210340 90802,210342 90811,210998 88924,211000">
+			<npc id="21229" level="72" count="2" aggro="1000" chase="2500" />
+			<npc id="21162" level="74" count="2" aggro="1000" chase="2500" />
+			<npc id="21184" level="75" count="2" aggro="0" chase="2500" />
+			<npc id="21205" level="75" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq08_2224_ssq12" minZ="-5472" maxZ="-5272" points="92156,208836 92840,208840 92812,210196 92164,210200">
+			<npc id="21229" level="72" count="2" aggro="1000" chase="2500" />
+			<npc id="21162" level="74" count="2" aggro="1000" chase="2500" />
+			<npc id="21184" level="75" count="2" aggro="0" chase="2500" />
+			<npc id="21205" level="75" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq08_2224_ssq13" minZ="-5468" maxZ="-5268" points="93440,208896 94040,208904 94032,209544 93448,209540">
+			<npc id="21229" level="72" count="1" aggro="1000" chase="2500" />
+			<npc id="21162" level="74" count="1" aggro="1000" chase="2500" />
+			<npc id="21184" level="75" count="1" aggro="0" chase="2500" />
+			<npc id="21205" level="75" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq08_2224_ssq14" minZ="-5472" maxZ="-5272" points="92440,211332 93820,211336 93816,212016 92444,212012">
+			<npc id="21229" level="72" count="2" aggro="1000" chase="2500" />
+			<npc id="21162" level="74" count="2" aggro="1000" chase="2500" />
+			<npc id="21184" level="75" count="2" aggro="0" chase="2500" />
+			<npc id="21205" level="75" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq08_2224_ssq15" minZ="-5476" maxZ="-5276" points="88920,211676 90832,211672 90832,212356 88936,212328">
+			<npc id="21229" level="72" count="2" aggro="1000" chase="2500" />
+			<npc id="21162" level="74" count="2" aggro="1000" chase="2500" />
+			<npc id="21184" level="75" count="2" aggro="0" chase="2500" />
+			<npc id="21205" level="75" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq08_2224_ssq16" minZ="-5472" maxZ="-5272" points="88836,213488 89436,213508 89436,214168 88836,214144">
+			<npc id="21229" level="72" count="1" aggro="1000" chase="2500" />
+			<npc id="21162" level="74" count="1" aggro="1000" chase="2500" />
+			<npc id="21184" level="75" count="1" aggro="0" chase="2500" />
+			<npc id="21205" level="75" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq08_2224_ssq17" minZ="-5480" maxZ="-5280" points="91800,212508 92484,212504 92472,213856 91804,213872">
+			<npc id="21229" level="72" count="2" aggro="1000" chase="2500" />
+			<npc id="21162" level="74" count="2" aggro="1000" chase="2500" />
+			<npc id="21184" level="75" count="2" aggro="0" chase="2500" />
+			<npc id="21205" level="75" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq08_2224_ssq18" minZ="-5472" maxZ="-5272" points="93444,213488 94048,213492 94040,214144 93440,214156">
+			<npc id="21229" level="72" count="1" aggro="1000" chase="2500" />
+			<npc id="21162" level="74" count="1" aggro="1000" chase="2500" />
+			<npc id="21184" level="75" count="1" aggro="0" chase="2500" />
+			<npc id="21205" level="75" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq08_2224_ssq19" minZ="-5472" maxZ="-5272" points="93447,214574 94051,214578 94043,215230 93443,215242">
+			<npc id="21230" level="75" count="1" aggro="1000" chase="2500" />
+			<npc id="21163" level="76" count="1" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="1" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq08_2224_ssq20" minZ="-5472" maxZ="-5272" points="92152,217908 94032,217936 94028,218560 92140,218560">
+			<npc id="21230" level="75" count="2" aggro="1000" chase="2500" />
+			<npc id="21163" level="76" count="2" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq08_2224_ssq21" minZ="-5468" maxZ="-5268" points="93448,219212 94044,219220 94048,219844 93452,219860">
+			<npc id="21230" level="75" count="1" aggro="1000" chase="2500" />
+			<npc id="21163" level="76" count="1" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="1" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq08_2224_ssq22" minZ="-5476" maxZ="-5276" points="90184,219180 91528,219200 91524,219860 90172,219844">
+			<npc id="21230" level="75" count="2" aggro="1000" chase="2500" />
+			<npc id="21163" level="76" count="2" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq08_2224_ssq23" minZ="-5476" maxZ="-5276" points="91048,217928 91648,217928 91644,218572 91056,218568">
+			<npc id="21230" level="75" count="1" aggro="1000" chase="2500" />
+			<npc id="21163" level="76" count="1" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="1" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq08_2224_ssq24" minZ="-5476" maxZ="-5276" points="89979,218036 90579,218036 90575,218680 89987,218676">
+			<npc id="21230" level="75" count="1" aggro="1000" chase="2500" />
+			<npc id="21163" level="76" count="1" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="1" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq08_2224_ssq25" minZ="-5476" maxZ="-5276" points="88848,219199 89448,219199 89444,219843 88856,219839">
+			<npc id="21230" level="75" count="1" aggro="1000" chase="2500" />
+			<npc id="21163" level="76" count="1" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="1" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq08_2224_ssq26" minZ="-5480" maxZ="-5280" points="91506,215777 92190,215773 92178,217125 91510,217141">
+			<npc id="21230" level="75" count="2" aggro="1000" chase="2500" />
+			<npc id="21163" level="76" count="2" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq08_2224_ssq27" minZ="-5480" maxZ="-5280" points="89136,216475 89820,216471 89808,217823 89140,217839">
+			<npc id="21230" level="75" count="2" aggro="1000" chase="2500" />
+			<npc id="21163" level="76" count="2" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq08_2224_ssq28" minZ="-5472" maxZ="-5272" points="90214,214630 90898,214634 90886,216558 90198,216543">
+			<npc id="21230" level="75" count="2" aggro="1000" chase="2500" />
+			<npc id="21163" level="76" count="2" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="2" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq08_2224_ssq29" minZ="-5476" maxZ="-5276" points="88837,214578 89437,214578 89433,215222 88845,215218">
+			<npc id="21230" level="75" count="1" aggro="1000" chase="2500" />
+			<npc id="21163" level="76" count="1" aggro="1000" chase="2500" />
+			<npc id="21185" level="78" count="1" aggro="0" chase="2500" />
+			<npc id="21206" level="78" count="1" aggro="0" chase="2500" />
+		</area>
+	</dungeon>
+	<dungeon id="NecropolisOfWorship" region="Innadril" action="necro">
+		<entrance id="31097" at="110848,174016,-5437" to="111273,174015,-5417" />
+		<exit id="31105" at="111600,174016,-5440" to="110818,174010,-5443" />
+		<area id="ssq09_2323_ssq01" minZ="-5480" maxZ="-5280" points="113096,173751 113732,173751 113732,175733 113096,175733">
+			<npc id="21217" level="42" count="2" aggro="1000" chase="2500" />
+			<npc id="21148" level="44" count="2" aggro="1000" chase="2500" />
+			<npc id="21174" level="45" count="2" aggro="0" chase="2500" />
+			<npc id="21195" level="45" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq09_2323_ssq02" minZ="-5472" maxZ="-5272" points="111512,176699 112963,176699 112963,177354 111512,177354">
+			<npc id="21217" level="42" count="2" aggro="1000" chase="2500" />
+			<npc id="21148" level="44" count="2" aggro="1000" chase="2500" />
+			<npc id="21174" level="45" count="2" aggro="0" chase="2500" />
+			<npc id="21195" level="45" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq09_2323_ssq03" minZ="-5472" maxZ="-5272" points="111283,178288 111936,178288 111936,178940 111283,178940">
+			<npc id="21217" level="42" count="1" aggro="1000" chase="2500" />
+			<npc id="21148" level="44" count="1" aggro="1000" chase="2500" />
+			<npc id="21174" level="45" count="1" aggro="0" chase="2500" />
+			<npc id="21195" level="45" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq09_2323_ssq04" minZ="-5480" maxZ="-5280" points="114443,173767 115079,173767 115079,175749 114443,175749">
+			<npc id="21217" level="42" count="2" aggro="1000" chase="2500" />
+			<npc id="21148" level="44" count="2" aggro="1000" chase="2500" />
+			<npc id="21174" level="45" count="2" aggro="0" chase="2500" />
+			<npc id="21195" level="45" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq09_2323_ssq05" minZ="-5472" maxZ="-5272" points="113435,177267 114063,177267 114063,178762 113435,178762">
+			<npc id="21217" level="42" count="2" aggro="1000" chase="2500" />
+			<npc id="21148" level="44" count="2" aggro="1000" chase="2500" />
+			<npc id="21174" level="45" count="2" aggro="0" chase="2500" />
+			<npc id="21195" level="45" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq09_2323_ssq06" minZ="-5472" maxZ="-5272" points="115195,177054 116646,177054 116646,177709 115195,177709">
+			<npc id="21217" level="42" count="2" aggro="1000" chase="2500" />
+			<npc id="21148" level="44" count="2" aggro="1000" chase="2500" />
+			<npc id="21174" level="45" count="2" aggro="0" chase="2500" />
+			<npc id="21195" level="45" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq09_2323_ssq07" minZ="-5472" maxZ="-5272" points="115898,173683 116551,173683 116551,174336 115898,174336">
+			<npc id="21217" level="42" count="1" aggro="1000" chase="2500" />
+			<npc id="21148" level="44" count="1" aggro="1000" chase="2500" />
+			<npc id="21174" level="45" count="1" aggro="0" chase="2500" />
+			<npc id="21195" level="45" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq09_2323_ssq08" minZ="-5472" maxZ="-5272" points="115893,178277 116545,178277 116545,178929 115893,178929">
+			<npc id="21217" level="42" count="1" aggro="1000" chase="2500" />
+			<npc id="21148" level="44" count="1" aggro="1000" chase="2500" />
+			<npc id="21174" level="45" count="1" aggro="0" chase="2500" />
+			<npc id="21195" level="45" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq09_2323_ssq09" minZ="-5472" maxZ="-5272" points="116974,173678 117626,173678 117626,174330 116974,174330">
+			<npc id="21218" level="45" count="1" aggro="1000" chase="2500" />
+			<npc id="21147" level="43" count="1" aggro="1000" chase="2500" />
+			<npc id="21175" level="48" count="1" aggro="0" chase="2500" />
+			<npc id="21196" level="48" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq09_2323_ssq10" minZ="-5472" maxZ="-5272" points="116991,175291 117618,175291 117618,176786 116991,176786">
+			<npc id="21218" level="45" count="2" aggro="1000" chase="2500" />
+			<npc id="21147" level="43" count="2" aggro="1000" chase="2500" />
+			<npc id="21175" level="48" count="2" aggro="0" chase="2500" />
+			<npc id="21196" level="48" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq09_2323_ssq11" minZ="-5472" maxZ="-5272" points="116969,178293 117621,178293 117621,178945 116969,178945">
+			<npc id="21218" level="45" count="1" aggro="1000" chase="2500" />
+			<npc id="21147" level="43" count="1" aggro="1000" chase="2500" />
+			<npc id="21175" level="48" count="1" aggro="0" chase="2500" />
+			<npc id="21196" level="48" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq09_2323_ssq12" minZ="-5472" maxZ="-5272" points="118071,173673 118723,173673 118723,174325 118071,174325">
+			<npc id="21218" level="45" count="1" aggro="1000" chase="2500" />
+			<npc id="21147" level="43" count="1" aggro="1000" chase="2500" />
+			<npc id="21175" level="48" count="1" aggro="0" chase="2500" />
+			<npc id="21196" level="48" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq09_2323_ssq13" minZ="-5480" maxZ="-5280" points="119065,175764 119701,175764 119701,177746 119065,177746">
+			<npc id="21218" level="45" count="2" aggro="1000" chase="2500" />
+			<npc id="21147" level="43" count="2" aggro="1000" chase="2500" />
+			<npc id="21175" level="48" count="2" aggro="0" chase="2500" />
+			<npc id="21196" level="48" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq09_2323_ssq14" minZ="-5472" maxZ="-5272" points="119410,173648 120862,173648 120862,174303 119410,174303">
+			<npc id="21218" level="45" count="2" aggro="1000" chase="2500" />
+			<npc id="21147" level="43" count="2" aggro="1000" chase="2500" />
+			<npc id="21175" level="48" count="2" aggro="0" chase="2500" />
+			<npc id="21196" level="48" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq09_2323_ssq15" minZ="-5472" maxZ="-5272" points="119055,178315 120506,178315 120506,178970 119055,178970">
+			<npc id="21218" level="45" count="2" aggro="1000" chase="2500" />
+			<npc id="21147" level="43" count="2" aggro="1000" chase="2500" />
+			<npc id="21175" level="48" count="2" aggro="0" chase="2500" />
+			<npc id="21196" level="48" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq09_2323_ssq16" minZ="-5472" maxZ="-5272" points="121561,173689 122214,173689 122214,174341 121561,174341">
+			<npc id="21218" level="45" count="1" aggro="1000" chase="2500" />
+			<npc id="21147" level="43" count="1" aggro="1000" chase="2500" />
+			<npc id="21175" level="48" count="1" aggro="0" chase="2500" />
+			<npc id="21196" level="48" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq09_2323_ssq17" minZ="-5472" maxZ="-5272" points="121596,175493 122223,175493 122223,176987 121596,176987">
+			<npc id="21218" level="45" count="2" aggro="1000" chase="2500" />
+			<npc id="21147" level="43" count="2" aggro="1000" chase="2500" />
+			<npc id="21175" level="48" count="2" aggro="0" chase="2500" />
+			<npc id="21196" level="48" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq09_2323_ssq18" minZ="-5472" maxZ="-5272" points="121569,178303 122221,178303 122221,178955 121569,178955">
+			<npc id="21218" level="45" count="1" aggro="1000" chase="2500" />
+			<npc id="21147" level="43" count="1" aggro="1000" chase="2500" />
+			<npc id="21175" level="48" count="1" aggro="0" chase="2500" />
+			<npc id="21196" level="48" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq09_2323_ssq19" minZ="-5472" maxZ="-5272" points="116952,179371 117604,179371 117604,180023 116952,180023">
+			<npc id="21219" level="47" count="1" aggro="1000" chase="2500" />
+			<npc id="21149" level="46" count="1" aggro="1000" chase="2500" />
+			<npc id="21176" level="51" count="1" aggro="0" chase="2500" />
+			<npc id="21197" level="51" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq09_2323_ssq20" minZ="-5472" maxZ="-5272" points="116931,180365 118383,180365 118383,181020 116931,181020">
+			<npc id="21219" level="47" count="2" aggro="1000" chase="2500" />
+			<npc id="21149" level="46" count="2" aggro="1000" chase="2500" />
+			<npc id="21176" level="51" count="2" aggro="0" chase="2500" />
+			<npc id="21197" level="51" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq09_2323_ssq21" minZ="-5472" maxZ="-5272" points="119693,179337 120321,179337 120321,180832 119693,180832">
+			<npc id="21219" level="47" count="2" aggro="1000" chase="2500" />
+			<npc id="21149" level="46" count="2" aggro="1000" chase="2500" />
+			<npc id="21176" level="51" count="2" aggro="0" chase="2500" />
+			<npc id="21197" level="51" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq09_2323_ssq22" minZ="-5472" maxZ="-5272" points="121574,179378 122227,179378 122227,180030 121574,180030">
+			<npc id="21219" level="47" count="1" aggro="1000" chase="2500" />
+			<npc id="21149" level="46" count="1" aggro="1000" chase="2500" />
+			<npc id="21176" level="51" count="1" aggro="0" chase="2500" />
+			<npc id="21197" level="51" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq09_2323_ssq23" minZ="-5469" maxZ="-5269" points="119409,181499 121387,181499 121387,182143 119409,182143">
+			<npc id="21219" level="47" count="2" aggro="1000" chase="2500" />
+			<npc id="21149" level="46" count="2" aggro="1000" chase="2500" />
+			<npc id="21176" level="51" count="2" aggro="0" chase="2500" />
+			<npc id="21197" level="51" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq09_2323_ssq24" minZ="-5472" maxZ="-5272" points="116991,181365 117618,181365 117618,182860 116991,182860">
+			<npc id="21219" level="47" count="2" aggro="1000" chase="2500" />
+			<npc id="21149" level="46" count="2" aggro="1000" chase="2500" />
+			<npc id="21176" level="51" count="2" aggro="0" chase="2500" />
+			<npc id="21197" level="51" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq09_2323_ssq25" minZ="-5472" maxZ="-5272" points="116960,183996 117612,183996 117612,184648 116960,184648">
+			<npc id="21219" level="47" count="1" aggro="1000" chase="2500" />
+			<npc id="21149" level="46" count="1" aggro="1000" chase="2500" />
+			<npc id="21176" level="51" count="1" aggro="0" chase="2500" />
+			<npc id="21197" level="51" count="1" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq09_2323_ssq26" minZ="-5472" maxZ="-5272" points="118396,183204 119024,183204 119024,184698 118396,184698">
+			<npc id="21219" level="47" count="2" aggro="1000" chase="2500" />
+			<npc id="21149" level="46" count="2" aggro="1000" chase="2500" />
+			<npc id="21176" level="51" count="2" aggro="0" chase="2500" />
+			<npc id="21197" level="51" count="2" aggro="0" chase="2500" />
+		</area>
+		<area id="ssq09_2323_ssq27" minZ="-5472" maxZ="-5272" points="121570,183989 122222,183989 122222,184641 121570,184641">
+			<npc id="21219" level="47" count="1" aggro="1000" chase="2500" />
+			<npc id="21149" level="46" count="1" aggro="1000" chase="2500" />
+			<npc id="21176" level="51" count="1" aggro="0" chase="2500" />
+			<npc id="21197" level="51" count="1" aggro="0" chase="2500" />
+		</area>
+	</dungeon>
+</catacombs>

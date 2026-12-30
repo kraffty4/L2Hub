@@ -20,6 +20,10 @@ public final class PhantomTeleportPage
 
 	private static String button(Link link, int width)
 	{
+		if (link.command().isEmpty())
+		{
+			return PhantomBoardSheet.gray(PhantomBoardSheet.clean(link.name()).replace(" ", "&nbsp;"));
+		}
 		return PhantomBoardSheet.small(PhantomBoardSheet.clean(link.name()), link.command(), width);
 	}
 
@@ -61,11 +65,11 @@ public final class PhantomTeleportPage
 					rows.add(row(stop));
 				}
 				content.append(PhantomBoardSheet.list(rows));
-				final Turn turn = page.turn();
-				if (turn != null)
-				{
-					content.append(PhantomBoardSheet.pager(turn.page(), turn.pages(), turn.prefix() + " " + (turn.page() - 1), turn.prefix() + " " + (turn.page() + 1)));
-				}
+			}
+			final Turn turn = page.turn();
+			if (turn != null)
+			{
+				content.append(PhantomBoardSheet.pager(turn.page(), turn.pages(), turn.prefix() + " " + (turn.page() - 1), turn.prefix() + " " + (turn.page() + 1)));
 			}
 			html.append(PhantomBoardSheet.card(group.heading().replace(" ", "&nbsp;"), content.toString()));
 		}

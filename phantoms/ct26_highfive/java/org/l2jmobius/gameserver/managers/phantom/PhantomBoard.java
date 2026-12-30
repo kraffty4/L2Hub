@@ -132,6 +132,7 @@ public final class PhantomBoard
 		item(Tab.HOME, "Стартовый набор", "Starter kit", "_bbshubkits", () -> PhantomBoardTown.on("TownStarterKits")),
 		item(Tab.HOME, "Ивенты", "Events", "_bbshubevents"),
 		item(Tab.HOME, "Мир сейчас", "World now", "_bbshubworld"),
+		item(Tab.HOME, "О сервере", "About the server", "_bbshubserver"),
 		item(Tab.HOME, "Автобой", "Auto-play", "_bbshubplay", PhantomBoardTown::autoPlay),
 		item(Tab.HOME, "Команды", "Commands", "_bbshubhelp"),
 		// Только при HuntersSelfTest = BOARDPROBE: что умеет окно настоящего клиента.

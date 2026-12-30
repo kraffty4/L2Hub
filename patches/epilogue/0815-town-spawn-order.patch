@@ -1,0 +1,33 @@
+diff --git a/dist/game/data/scripts/custom/L2HubTown/L2HubTown.java b/dist/game/data/scripts/custom/L2HubTown/L2HubTown.java
+--- a/dist/game/data/scripts/custom/L2HubTown/L2HubTown.java
++++ b/dist/game/data/scripts/custom/L2HubTown/L2HubTown.java
+@@ -27,6 +27,7 @@
+ 
+ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.gameserver.data.SpawnTable;
++import org.l2jmobius.gameserver.data.xml.SpawnData;
+ import org.l2jmobius.gameserver.entity.World;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+ import org.l2jmobius.gameserver.entity.spawns.Spawn;
+@@ -66,11 +67,18 @@
+ 	private void run(int attempt)
+ 	{
+ 		final SpawnTable table = SpawnTable.getInstance();
+-		if ((table.getSpawnCount(TOWN_BUFFER) == 0) && (table.getSpawnCount(TOWN_SHOP) == 0) && (attempt < ATTEMPTS))
+-		{
+-			ThreadPool.schedule(() -> run(attempt + 1), RETRY_DELAY);
++		if ((table.getSpawnCount(TOWN_BUFFER) == 0) && (table.getSpawnCount(TOWN_SHOP) == 0))
++		{
++			if (attempt < ATTEMPTS)
++			{
++				ThreadPool.schedule(() -> run(attempt + 1), RETRY_DELAY);
++			}
+ 			return;
+ 		}
++
++		// SpawnData заполняет таблицу по одному NPC в конструкторе. Баффер уже может быть на месте, а его магазин ещё нет.
++		// Дожидаемся конца инициализации только после первой записи, чтобы не начать загрузку раньше GameServer.
++		SpawnData.getInstance();
+ 		if (_noblesse)
+ 		{
+ 			LOGGER.info("L2HubTown: TownNoblesse = True — мастер дворянства у гейткиперов: " + spawnNoblesse() + " NPC.");

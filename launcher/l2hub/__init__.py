@@ -6,7 +6,7 @@
 Это единственное место версии: окно берёт её через Api.version().
 """
 
-__version__ = "1.9.5"
+__version__ = "1.10.1"
 
 
 def _system_certs() -> None:

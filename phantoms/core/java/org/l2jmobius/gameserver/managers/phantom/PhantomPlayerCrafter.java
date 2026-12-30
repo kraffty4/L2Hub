@@ -549,7 +549,7 @@ final class PhantomPlayerCrafter
 		final int mp = recipe == null ? -1 : PhantomCraftChain.mp(recipe);
 		if ((mp < 0) || !crafter(maker) || (PhantomCraft.createItemLevel(maker) < recipe.getLevel()) || !maker.hasRecipeList(recipe.getId()))
 		{
-			maker.sendMessage(tr("Нужны этот рецепт в книге и Create Item его уровня."));
+			maker.sendMessage(tr("Запиши этот рецепт в книгу и изучи умение «Создать Вещь» до уровня рецепта."));
 			return;
 		}
 		if (maker.isDead() || maker.isInCombat() || !maker.isInsideZone(ZoneId.PEACE) || (maker.getCurrentMp() < mp))

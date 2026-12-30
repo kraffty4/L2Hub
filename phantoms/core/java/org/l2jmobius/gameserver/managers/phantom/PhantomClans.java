@@ -103,7 +103,7 @@ public final class PhantomClans
 		if (!answer.accept)
 		{
 			PhantomChat.getInstance().hunterEvent(phantom, requestor, "CLAN", answer.what, answer.fallback, SAY_GAP, phantom.calculateDistance2D(requestor) > SAY_RANGE);
-			requestor.sendMessage(String.format(template.isFemale() ? PhantomText.tr("%s отказала вступить в клан.") : PhantomText.tr("%s отказал вступить в клан."), phantom.getName()));
+			requestor.sendMessage(String.format(declined(template), phantom.getName()));
 			return;
 		}
 
@@ -498,6 +498,15 @@ public final class PhantomClans
 		ClanTable.getInstance().destroyClan(clan.getId());
 		_testPlayerId = 0;
 		LOGGER.info(getClass().getSimpleName() + ": SelfTest CLAN: clan " + clan.getName() + " dismissed.");
+	}
+
+	private static String declined(PhantomTemplate template)
+	{
+		if (PhantomCompat.HIGH_FIVE_CLASS_NAMES)
+		{
+			return PhantomText.tr("%s отказывается вступить в клан.");
+		}
+		return template.isFemale() ? PhantomText.tr("%s отказала вступить в клан.") : PhantomText.tr("%s отказал вступить в клан.");
 	}
 
 	public static PhantomClans getInstance()

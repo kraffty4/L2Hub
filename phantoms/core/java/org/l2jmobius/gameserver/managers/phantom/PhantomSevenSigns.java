@@ -61,6 +61,7 @@ public final class PhantomSevenSigns
 	private static final String REPORTED_VARIABLE = "L2HubSevenSignsReported";
 	private static final long CONTROL_GAP = 60000;
 
+	private final PhantomSignsBoard.Ledger _ledger = new PhantomSignsBoard.Ledger();
 	private boolean _started;
 	private long _lastControl;
 
@@ -71,6 +72,20 @@ public final class PhantomSevenSigns
 	private static boolean enabled()
 	{
 		return PhantomHuntersConfig.HUNTER_SEVEN_SIGNS && PhantomCompat.sevenSigns();
+	}
+
+	PhantomSignsBoard.Actions actions(int cycle)
+	{
+		return _ledger.read(cycle);
+	}
+
+	/** Нуль — успешная запись, положительное число — принятый вклад в очках. */
+	private void note(int cycle, Player player, long points)
+	{
+		if (PhantomHuntersConfig.HUNTER_SEVEN_SIGNS_REPORT && (cycle == PhantomCompat.sevenSignsCycle()) && (PhantomCompat.sevenSignsPeriod() == PERIOD_COMPETITION))
+		{
+			_ledger.note(cycle, PhantomCompat.sevenSignsCabal(player), points);
+		}
 	}
 
 	/**
@@ -120,7 +135,7 @@ public final class PhantomSevenSigns
 		final StringBuilder sb = new StringBuilder(PhantomSpeech.line("Семь печатей, цикл ")).append(cycle).append(": ");
 		if (winner == 0)
 		{
-			return sb.append(PhantomSpeech.line("ничья — печатей никто не сдал, Маммон не придёт")).toString();
+			return sb.append(PhantomSpeech.line("ничья, Маммон не придёт")).toString();
 		}
 		sb.append(PhantomSpeech.line("победил ")).append(cabalName(winner)).append(PhantomSpeech.line("; Печать Алчности — ")).append(owner(SEAL_AVARICE)).append(PhantomSpeech.line(", Гнозиса — ")).append(owner(SEAL_GNOSIS)).append(PhantomSpeech.line(", Раздора — ")).append(owner(SEAL_STRIFE));
 		final boolean merchant = PhantomCompat.sevenSignsSealOwner(SEAL_AVARICE) == winner;
@@ -154,14 +169,16 @@ public final class PhantomSevenSigns
 		{
 			return;
 		}
+		final int cycle = PhantomHuntersConfig.HUNTER_SEVEN_SIGNS_REPORT ? PhantomCompat.sevenSignsCycle() : -1;
 		if (PhantomCompat.sevenSignsCabal(player) == 0)
 		{
-			join(player, template, done);
+			join(player, template, done, cycle);
 			return;
 		}
 		final long score = PhantomCompat.sevenSignsContribute(player);
 		if (score > 0)
 		{
+			note(cycle, player, score);
 			done.add("сдал печати жрецу " + (PhantomCompat.sevenSignsCabal(player) == CABAL_DAWN ? "Рассвета" : "Заката") + " (вклад " + score + ")");
 		}
 		else if (score < 0)
@@ -170,7 +187,7 @@ public final class PhantomSevenSigns
 		}
 	}
 
-	private synchronized void join(Player player, PhantomTemplate template, List<String> done)
+	private synchronized void join(Player player, PhantomTemplate template, List<String> done, int cycle)
 	{
 		final StringBuilder why = new StringBuilder();
 		int cabal = chooseCabal(player, template, why);
@@ -186,6 +203,7 @@ public final class PhantomSevenSigns
 				return;
 			}
 		}
+		note(cycle, player, 0);
 		done.add("вступил в " + cabalName(cabal) + " (" + sealName(seal) + ", " + why + ")");
 	}
 

@@ -8,6 +8,7 @@
 patches/ и phantoms/ — GPL-3.0, остальное — PolyForm Noncommercial. Файлы, где уже есть copyright или SPDX, и копии классов
 Mobius (THEIRS) не трогает. Перевод строк, BOM и строка кодировки у файла остаются прежними. Сторож — test_license_headers.py.
 """
+import os
 import re
 import subprocess
 import sys
@@ -22,7 +23,9 @@ SIGNED = re.compile(rb"(?i)copyright|SPDX-License-Identifier")
 
 
 def ours() -> list[str]:
-    names = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True).stdout.decode("utf-8").split("\0")
+    # В Windows после patch.dict(os.environ) пустые значения Git остаются в Python, но исчезают у дочернего процесса.
+    files = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, env=os.environ.copy(), capture_output=True, check=True)
+    names = files.stdout.decode("utf-8").split("\0")
     return [n for n in names if Path(n).suffix in MARK and not n.startswith("docs/") and not n.endswith(THEIRS)]
 
 

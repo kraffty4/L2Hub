@@ -673,6 +673,7 @@ public class PhantomHunterManager
 		final Deque<Long> deaths = new ArrayDeque<>();
 		/** Последняя смерть — для настроения: его читают и потоки чата, а {@link #deaths} — только тик. */
 		volatile long lastDeath;
+		PhantomInstanceDeath lastFall;
 		/** Когда его убил игрок или другая пешка: это не вина спота. */
 		volatile long slainAt;
 		/** Когда лёг на чужом деле: в караване, на сцене, по дороге к дуэли. Свой спот тут ни при чём. */
@@ -1798,7 +1799,7 @@ public class PhantomHunterManager
 				// Координаты для карты мира в лаунчере.
 				sb.append(",\"x\":").append(player.getX()).append(",\"y\":").append(player.getY()).append(",\"z\":").append(player.getZ()).append(",\"heading\":").append(player.getHeading()).append(',');
 				FakePlayerBrain.field(sb, "phase", phase).append(',');
-				FakePlayerBrain.field(sb, "spot", hunter.spot != null ? PhantomText.spotName(hunter.spot.name) : "").append(',');
+				FakePlayerBrain.field(sb, "spot", statusSpot(hunter, player)).append(',');
 				FakePlayerBrain.field(sb, "town", MapRegionData.getInstance().getClosestTownName(player)).append(',');
 				partyStatus(sb, player);
 				final PhantomMood mood = mood(hunter, player, now);
@@ -2037,6 +2038,7 @@ public class PhantomHunterManager
 				hunter.choice = null;
 				hunter.lastChoice = null;
 				hunter.deaths.clear();
+		hunter.lastFall = null;
 				hunter.shy = 0;
 				count++;
 			}
@@ -2312,6 +2314,7 @@ public class PhantomHunterManager
 			return;
 		}
 
+		hunter.lastFall = null;
 		PhantomRealQuests.entered(player);
 		hunter.level = player.getLevel();
 		hunter.spot = null;
@@ -2365,6 +2368,10 @@ public class PhantomHunterManager
 	private void think(Hunter hunter, Player player, long now)
 	{
 		played(hunter, player, now);
+		if ((hunter.lastFall != null) && (hunter.lastFall.room() != PhantomInstanceDeath.roomOf(player)))
+		{
+			hunter.lastFall = null;
+		}
 		track(hunter, player, now);
 		// Зовёт живой соклан (раздел 4.123): ответ только здесь, чтобы старое дело в городе не доехало уже в пати.
 		if (!hunter.guest && PhantomClanInvite.getInstance().process(hunter.template, player, now))
@@ -3247,6 +3254,56 @@ public class PhantomHunterManager
 
 	// ---------- Смерть ----------
 
+	/** Назначение на охоту сохраняется в походе и в пати. В журнале нужно место, где лежит тело. */
+	private static HuntSpot deathSpot(Player player, HuntSpot assigned)
+	{
+		final HuntSpot spot = PhantomNear.spotOf(player, assigned);
+		return (spot != null) && (Math.abs((long) player.getZ() - spot.entry.getZ()) <= 400) ? spot : null;
+	}
+
+	/** Для окна мира без служебных номеров из журнала. */
+	private static String statusSpot(Hunter hunter, Player player)
+	{
+		final PhantomInstanceDeath room = PhantomInstanceDeath.at(player);
+		if (room != null)
+		{
+			return room.location(false);
+		}
+		final HuntSpot spot = player.isDead() ? deathSpot(player, hunter.spot) : hunter.spot;
+		return spot == null ? "" : PhantomText.spotName(spot.name);
+	}
+
+	private static String deathPlace(Player player, HuntSpot spot, PhantomInstanceDeath fall)
+	{
+		if (fall != null)
+		{
+			return fall.location(true);
+		}
+		if (spot != null)
+		{
+			return spot.name + " (mobs " + spot.min + "-" + spot.max + ")";
+		}
+		return "(" + player.getX() + ", " + player.getY() + ", " + player.getZ() + ")";
+	}
+
+	/** Сначала отдать лидерство живому или другой пешке. Иначе уход ведущего может распустить всю пати. */
+	private static void leaveRoom(Player player)
+	{
+		if (player.isReviveRequested())
+		{
+			player.reviveAnswer(player.isRevivingPet() ? 1 : 0);
+		}
+		final Party party = player.getParty();
+		if ((party != null) && party.isLeader(player) && (party.getMemberCount() > 2))
+		{
+			PhantomPartyLead.leaveTo(player);
+			if (party.isLeader(player))
+			{
+				party.getMembers().stream().filter(member -> member != player).findFirst().ifPresent(member -> party.changePartyLeader(member.getName()));
+			}
+		}
+	}
+
 	private void died(Hunter hunter, Player player, long now)
 	{
 		if (hunter.deadSince == 0)
@@ -3258,6 +3315,14 @@ public class PhantomHunterManager
 			hunter.deaths.addLast(now);
 			deathsHour(hunter, now);
 			hunter.lastDeath = now;
+			final PhantomInstanceDeath fall = PhantomInstanceDeath.at(player);
+			final boolean repeated = !hunter.guest && (fall != null) && fall.repeats(hunter.lastFall);
+			hunter.lastFall = fall;
+			if (fall != null)
+			{
+				hunter.awayAt = now; // Ни маршрут, ни сила мобов на полевом споте здесь не проверялись.
+			}
+			final HuntSpot spot = fall == null ? deathSpot(player, hunter.spot) : null;
 			// Погиб на споте от мобов, а не в рейде, на ивенте или в драке с обидчиком: дальше мобы послабее, иначе круг «спот, смерть, город, телепорт за плату» (раздел 4.56).
 			final boolean slain = (now - hunter.slainAt) < SLAIN_TIME;
 			if (!slain && (hunter.spot != null) && ((now - hunter.awayAt) >= SLAIN_TIME) && (hunter.phase == Phase.HUNT) && (hunter.enemyId == 0) && (PhantomRaid.getInstance().raidOf(player) == null) && !PhantomRaid.getInstance().justLeft(player, now) && !PhantomEvents.getInstance().isBusy(player) && !PhantomNewYear.getInstance().isGuest(player))
@@ -3280,12 +3345,24 @@ public class PhantomHunterManager
 				}
 			}
 			// После смерти охотник просто оказывается в городе: без этой строки её не отличить от похода по делу (PHANTOMS 4.56).
-			LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " (" + player.getLevel() + ") dies" + (hunter.spot != null ? " at " + hunter.spot.name + " (mobs " + hunter.spot.min + "-" + hunter.spot.max + ")" : "") + ", attacked by " + attackersText(player) + (slain ? ", killed by a player" : "") + "; " + hunter.deaths.size() + " deaths on record, next mobs " + hunter.shy + " levels lower"
-				+ (hunter.landedAt == 0 ? "" : ", landed " + ((now - hunter.landedAt) / 1000) + " s ago") + (hunter.spot == null ? "" : ", pack " + Math.round(PhantomPacks.pack(hunter.spot))) + ", penalty " + PhantomCompat.deathPenalty(player) + ".");
+			LOGGER.info(getClass().getSimpleName() + ": " + player.getName() + " (" + player.getLevel() + ") dies at " + deathPlace(player, spot, fall)
+				+ ", attacked by " + attackersText(player) + (slain ? ", killed by a player" : "") + "; " + hunter.deaths.size() + " deaths on record"
+				+ (fall == null ? ", next mobs " + hunter.shy + " levels lower" : "")
+				+ ((spot == null) || (spot != hunter.spot) || (hunter.landedAt == 0) ? "" : ", landed " + ((now - hunter.landedAt) / 1000) + " s ago")
+				+ (spot == null ? "" : ", pack " + Math.round(PhantomPacks.pack(spot))) + ", penalty " + PhantomCompat.deathPenalty(player)
+				+ (repeated ? ", second death here, back to town." : "."));
 			final Choice last = hunter.lastChoice;
-			if (last != null)
+			if ((last != null) && !last.away)
 			{
-				last.deaths++;
+				if ((fall != null) || ((hunter.phase == Phase.PARTY) && (hunter.spot != null) && (spot != hunter.spot)))
+				{
+					// Поход или пати увели с места, которое оценивал стратег.
+					last.away = true;
+				}
+				else
+				{
+					last.deaths++;
+				}
 			}
 			final Choice pending = hunter.choice;
 			if (pending != null)
@@ -3300,43 +3377,26 @@ public class PhantomHunterManager
 			{
 				stop(player);
 			}
-			return;
+			if (!repeated)
+			{
+				return;
+			}
+			// Вторая смерть на месте. Не ждём каста и не зовём на помощь.
 		}
-
-		// Рядом живой с ресом — попросить (раздел 4.78, HunterFavors).
-		PhantomFavors.getInstance().onDead(player, hunter.template, now);
-
-		// Кто-то предложил рес — соглашаемся; «реснул» засчитывается тому, кто кастовал (патч 0032).
-		if (player.isReviveRequested())
-		{
-			player.reviveAnswer(1);
-			hunter.deadSince = 0;
-			// Реснули на месте: бафы слетели со смертью, перебафаться сразу, как игрок с доски (раздел 4.139).
-			hunter.needBuff = true;
-			PhantomRelations.getInstance().revived(player);
-			return;
-		}
-
-		// На него кастуют рес — ждать конца каста, а не улетать в город посреди него (патч 0032).
-		if (now < PhantomRelations.getInstance().reviveCastUntil(player))
+		else if (waitForRevive(hunter, player, now))
 		{
 			return;
 		}
 
-		// В пати ждёт реса дольше; рядом живой игрок, не враг, — тоже: вдруг реснёт (патч 0032). Не дождался — в город.
-		// Лидер рейда (раздел 4.32) ждёт реса, как в пати: в рейде есть хилер, улетит в город — рейд провален.
-		long wait = (hunter.phase == Phase.PARTY) || (PhantomRaid.getInstance().raidOf(player) != null) || PhantomPartyLead.leads(player) ? PARTY_DEATH_WAIT : (PhantomHuntersConfig.HUNTER_RESPAWN_DELAY * 1000L);
-		if ((hunter.phase != Phase.PARTY) && (PhantomHuntersConfig.HUNTER_REVIVE_WAIT > 0) && reviverNear(player))
+		final boolean leaving = hunter.lastFall != null;
+		if (leaving)
 		{
-			wait = Math.max(wait, PhantomHuntersConfig.HUNTER_REVIVE_WAIT * 1000L);
-		}
-		if (((now - hunter.deadSince) < wait) || PhantomFavors.getInstance().holds(player, PhantomFavors.Favor.REVIVE, now))
-		{
-			return;
+			leaveRoom(player);
 		}
 		PhantomRelations.getInstance().clearRevive(player);
+		hunter.lastFall = null;
 
-		if (hunter.phase == Phase.PARTY)
+		if ((hunter.phase == Phase.PARTY) || (leaving && player.isInParty()))
 		{
 			PhantomCompanionManager.getInstance().release(hunter.template, true);
 		}
@@ -3364,6 +3424,48 @@ public class PhantomHunterManager
 			return;
 		}
 		enterTown(hunter, player, now, "revive");
+	}
+
+	/** Успел принять предложение, ждёт реса или пора уходить в город. */
+	private static boolean waitForRevive(Hunter hunter, Player player, long now)
+	{
+		// Рядом живой с ресом — попросить (раздел 4.78, HunterFavors).
+		PhantomFavors.getInstance().onDead(player, hunter.template, now);
+
+		// Кто-то предложил рес — соглашаемся; «реснул» засчитывается тому, кто кастовал (патч 0032).
+		if (player.isReviveRequested())
+		{
+			final boolean pet = player.isRevivingPet();
+			player.reviveAnswer(1);
+			if (pet)
+			{
+				return true; // Ответ касался питомца. Это всё та же смерть охотника.
+			}
+			hunter.deadSince = 0;
+			// Реснули на месте: бафы слетели со смертью, перебафаться сразу, как игрок с доски (раздел 4.139).
+			hunter.needBuff = true;
+			PhantomRelations.getInstance().revived(player);
+			return true;
+		}
+
+		// На него кастуют рес — ждать конца каста, а не улетать в город посреди него (патч 0032).
+		if (now < PhantomRelations.getInstance().reviveCastUntil(player))
+		{
+			return true;
+		}
+
+		// В пати ждёт реса дольше; рядом живой игрок, не враг, — тоже: вдруг реснёт (патч 0032). Не дождался — в город.
+		// Лидер рейда (раздел 4.32) ждёт реса, как в пати: в рейде есть хилер, улетит в город — рейд провален.
+		long wait = (hunter.phase == Phase.PARTY) || (PhantomRaid.getInstance().raidOf(player) != null) || PhantomPartyLead.leads(player) ? PARTY_DEATH_WAIT : (PhantomHuntersConfig.HUNTER_RESPAWN_DELAY * 1000L);
+		if ((hunter.phase != Phase.PARTY) && (PhantomHuntersConfig.HUNTER_REVIVE_WAIT > 0) && reviverNear(player))
+		{
+			wait = Math.max(wait, PhantomHuntersConfig.HUNTER_REVIVE_WAIT * 1000L);
+		}
+		if (((now - hunter.deadSince) < wait) || PhantomFavors.getInstance().holds(player, PhantomFavors.Favor.REVIVE, now))
+		{
+			return true;
+		}
+		return false;
 	}
 
 	// ---------- Красный (раздел 4.246) ----------
@@ -9547,6 +9649,12 @@ public class PhantomHunterManager
 			return;
 		}
 
+		// Начался отдельный поход. Доход, опыт и смерти из него не оценивают решение о полевой охоте.
+		if (PhantomInstanceDeath.roomOf(player) != 0)
+		{
+			last.away = true;
+			return;
+		}
 		final HuntSpot spot = hunter.spot;
 		final boolean onSpot = (spot != null) && ((hunter.phase == Phase.HUNT) || (hunter.phase == Phase.PARTY)) && (player.calculateDistance2D(spot.entry) <= (spot.radius * 1.3));
 		last.track(now, onSpot ? spot.name : "", player.isInParty());

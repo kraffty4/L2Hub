@@ -756,12 +756,15 @@ def _start_part(p: dict, part: str, note=None, cancelled=None) -> int:
             gmshop.apply(p)  # правки цен GM-шопа поверх сборки: мультиселлы читаются при старте гейма
         except (OSError, ValueError, RuntimeError) as e:
             print(f"GM-шоп: правки цен не применились: {e}")
-        if p.get("chronicle", p["id"]) == "ess_crow":
+        # В HTML имя NPC подставит сам клиент. Для обычного текста летописи High Five берём ту же местную выписку, что для объявлений Essence.
+        chronicle = p.get("chronicle", p["id"])
+        if chronicle == "ess_crow" or (chronicle == "ct26_highfive" and p.get("type") == "mobius"
+                                       and (d / "data/scripts/custom/L2HubWorldInfo").is_dir()):
             client = p.get("client", {}).get("path")
             try:
                 clientsys.sync_essence_npc_names(Path(client) if client else None, d)
-            except OSError as e:
-                print(f"Не получилось обновить имена NPC для объявлений: {e}")
+            except (OSError, ValueError) as e:
+                print(f"Не получилось обновить имена NPC: {e}")
     _wait_port_free(port, note, cancelled)
     _stop_if_cancelled(cancelled)
     try:
@@ -785,9 +788,27 @@ def _stop_portless(p: dict, port: int, note=None) -> None:
     stop_part(p, "game")
 
 
+def _board_environment(p: dict, env: dict[str, str]) -> None:
+    """«О сервере» High Five. В окружении дочернего процесса только версия и коды режимов, без имени мира и профиля."""
+    env.pop("L2HUB_VERSION", None)
+    env.pop("L2HUB_MODES", None)
+    if p.get("chronicle", p["id"]) != "ct26_highfive" or bundle(p):
+        return
+    from . import __version__, modes
+
+    env["L2HUB_VERSION"] = __version__
+    try:
+        # Та же отметка, что в настройках лаунчера. Несколько режимов могут совпасть одновременно.
+        active, _ = modes.mode_list(p, {s["id"]: s for s in modes.switches(p)})
+        env["L2HUB_MODES"] = ",".join(m["id"] for m in active if m["active"]) or "custom"
+    except (OSError, ValueError, KeyError, RuntimeError) as exc:
+        logging.getLogger(__name__).warning("Не определился режим для доски High Five (%s)", type(exc).__name__)
+
+
 def _spawn_part(p: dict, part: str, d: Path, note=None) -> int:
     if part == "game":
         env = dict(os.environ)
+        _board_environment(p, env)
         env.pop(ACCOUNT_COMPANION_PILOT, None)
         if account_companion_pilot(p):
             env[ACCOUNT_COMPANION_PILOT] = "true"

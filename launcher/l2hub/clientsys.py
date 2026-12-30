@@ -97,6 +97,11 @@ def start_chat_paste(client: Path) -> None:
         pass
 
 
+def ready_4game(system: Path) -> bool:
+    """Для запуска нужны сам клиент и готовый L2Hub.ini либо исходный L2.ini для его создания."""
+    return (system / "L2.exe").is_file() and ((system / INI).is_file() or (system / "L2.ini").is_file())
+
+
 def ensure_ini(system: Path, addr: str = "127.0.0.1", force: bool = False) -> Path:
     """L2Hub.ini в папке системы из её L2.ini. Уже есть — не трогаем (клиент дописывает в него свои настройки),
     force — пересобрать (другой адрес сервера)."""
@@ -523,6 +528,8 @@ def make_system_ru(client: Path, src: str = "system", dst: str = "system_ru", ru
         if backup is not None and not summary["imported"]:
             if report:
                 report(summary)
+            if any("ни один известный ключ не подошёл" in reason.lower() for _, reason in summary["skipped"]):
+                raise ValueError("Русские тексты зашифрованы другим ключом. Этот комплект не подходит. Выбери другие DAT для Essence 542.")
             raise ValueError("В папке нет читаемых русских DAT, подходящих установленному клиенту Essence 542.")
         item_names.stage(files)
         if preserved:
@@ -532,7 +539,9 @@ def make_system_ru(client: Path, src: str = "system", dst: str = "system_ru", ru
     patched = russian_localization(text, bool(real), base).encode("latin-1")
     localized = dst_dir / loc_src.name
     data = ver111_encode(patched, footer)
-    if not dst_dir.exists() and backup is not None:
+    if not dst_dir.exists():
+        # При обычном выборе языка тоже публикуем копию целиком. Иначе после сбоя копирования
+        # следующий запуск может принять уже скопированный L2.exe за готовую русскую систему.
         with _localization_stage(client) as temp:
             stage = temp / "system"
             shutil.copytree(src_dir, stage)
@@ -546,9 +555,6 @@ def make_system_ru(client: Path, src: str = "system", dst: str = "system_ru", ru
     elif backup is not None:
         _update_localization(dst_dir, files, localized, data, backup)
     else:
-        if not dst_dir.exists():
-            shutil.copytree(src_dir, dst_dir)
-            out(f"скопировано: {src_dir} -> {dst_dir}")
         for to, source in files.items():
             to.parent.mkdir(exist_ok=True)
             shutil.copy2(source, to)

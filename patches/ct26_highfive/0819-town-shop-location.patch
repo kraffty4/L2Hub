@@ -1,0 +1,50 @@
+diff --git a/dist/game/data/scripts/custom/L2HubTown/L2HubTown.java b/dist/game/data/scripts/custom/L2HubTown/L2HubTown.java
+--- a/dist/game/data/scripts/custom/L2HubTown/L2HubTown.java
++++ b/dist/game/data/scripts/custom/L2HubTown/L2HubTown.java
+@@ -110,18 +110,10 @@
+ 			{
+ 				continue;
+ 			}
+-			Npc shop = null;
+-			for (Spawn shopSpawn : SpawnTable.getInstance().getSpawns(TOWN_SHOP))
+-			{
+-				final Npc candidate = shopSpawn.getLastSpawn();
+-				if ((candidate != null) && (buffer.calculateDistance2D(candidate) < 400) && ((shop == null) || (buffer.calculateDistance2D(candidate) < buffer.calculateDistance2D(shop))))
+-				{
+-					shop = candidate;
+-				}
+-			}
+-			if ((shop == null) || (buffer.calculateDistance2D(shop) < 1))
+-			{
+-				LOGGER.warning("L2HubTown: у баффера " + buffer.getX() + ", " + buffer.getY() + " нет GM-шопа рядом — мастер дворянства не поставлен.");
++			final Spawn shop = nearestShopSpawn(buffer);
++			if (shop == null)
++			{
++				LOGGER.warning("L2HubTown: у баффера " + buffer.getX() + ", " + buffer.getY() + " нет точки GM-шопа рядом — мастер дворянства не поставлен.");
+ 				continue;
+ 			}
+ 			final double gap = buffer.calculateDistance2D(shop);
+@@ -179,6 +171,23 @@
+ 		return placed;
+ 	}
+ 	
++	// Орда увозит торговца в убежище, а баффер остаётся в городе. Мастеру нужна исходная точка магазина.
++	private static Spawn nearestShopSpawn(Npc buffer)
++	{
++		Spawn shop = null;
++		double nearest = 400;
++		for (Spawn candidate : SpawnTable.getInstance().getSpawns(TOWN_SHOP))
++		{
++			final double distance = buffer.calculateDistance2D(candidate);
++			if ((distance >= 1) && (distance < nearest))
++			{
++				shop = candidate;
++				nearest = distance;
++			}
++		}
++		return shop;
++	}
++
+ 	private static int remove(int npcId)
+ 	{
+ 		int removed = 0;

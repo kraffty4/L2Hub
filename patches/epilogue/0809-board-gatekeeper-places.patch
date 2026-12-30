@@ -1,0 +1,85 @@
+diff --git a/dist/game/data/scripts/custom/L2HubBoardTest/L2HubBoardTest.java b/dist/game/data/scripts/custom/L2HubBoardTest/L2HubBoardTest.java
+--- a/dist/game/data/scripts/custom/L2HubBoardTest/L2HubBoardTest.java
++++ b/dist/game/data/scripts/custom/L2HubBoardTest/L2HubBoardTest.java
+@@ -427,15 +427,17 @@
+ 		final String root = L2HubBoard.spots(player, new String[] { "_bbshubspots" });
+ 		Files.writeString(Path.of("./log/L2HubBoardSpots.html"), root);
+ 		check("teleport: lands, towns and levels", (root.length() < PAGE_LIMIT) && root.contains("_bbshubspots towns") && root.contains("_bbshubspots levels")
+-			&& root.contains("_bbshubspots land NeutralZone 0") && !root.contains("%spot_bands%") && !root.contains("%navigation%"));
++			&& root.contains("_bbshubspots land Gludio 0") && !root.contains("_bbshubspots land NeutralZone ") && !root.contains("%spot_bands%") && !root.contains("%navigation%"));
+ 		final String towns = L2HubBoard.spots(player, "_bbshubspots towns".split(" "));
+ 		final String giran = L2HubBoard.spots(player, "_bbshubspots land Giran 0".split(" "));
+-		check("teleport: same Giran in both lists", towns.contains("_bbsteleport;Giran") && giran.contains("_bbsteleport;Giran"));
++		check("teleport: old city shortcut and new destinations", towns.contains("_bbsteleport;Giran") && giran.contains("_bbshubspots gate Giran 0 "));
+ 		final String neutral = L2HubBoard.spots(player, "_bbshubspots land NeutralZone 0".split(" "));
+ 		Files.writeString(Path.of("./log/L2HubBoardNeutral.html"), neutral);
+-		final Matcher route = Pattern.compile("_bbshubspots go ([0-9]+) [0-9]+ 0 NeutralZone").matcher(neutral);
++		final String gludio = L2HubBoard.spots(player, "_bbshubspots land Gludio 0".split(" "));
++		final Matcher route = Pattern.compile("_bbshubspots gate Gludio 0 [0-9]+_NORMAL_[0-9]+").matcher(neutral);
+ 		final String landTrip = route.find() ? route.group() : "";
+-		check("teleport: Neutral Zone and monster levels", !landTrip.isEmpty() && neutral.contains("17-20") && neutral.contains("15-19"));
++		check("teleport: old bookmark opens Gludio, no monster rows", !landTrip.isEmpty() && gludio.contains(landTrip) && !neutral.contains("_bbshubspots go ")
++			&& (neutral.contains("Нейтральная Зона") || neutral.contains("Neutral Zone")));
+ 		final String bands = L2HubBoard.spots(player, "_bbshubspots levels".split(" "));
+ 		check("spots: bands page " + bands.length() + " chars", (bands.length() < PAGE_LIMIT) && bands.contains("_bbshubspots 20") && bands.contains("80+"));
+ 		sections(player);
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
+@@ -15,6 +15,7 @@
+ import org.l2jmobius.gameserver.data.sql.ClanTable;
+ import org.l2jmobius.gameserver.data.xml.MultisellData;
+ import org.l2jmobius.gameserver.data.xml.SkillData;
++import org.l2jmobius.gameserver.entity.Location;
+ import org.l2jmobius.gameserver.entity.actor.Creature;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.actor.holders.npc.BuffSkillHolder;
+@@ -1206,9 +1207,13 @@
+ 		{
+ 			return null;
+ 		}
++		if ((args.length == 5) && args[1].equals("gate") && spotTeleport(player, PhantomTeleportBook.gate(args, L2HUB_ENGLISH, player.isNoble())))
++		{
++			return null;
++		}
+ 		final String html = HtmCache.getInstance().getHtm(player, TELEPORT_PATH);
+ 		final var catalog = PhantomTeleportBook.open(HuntSpotData.getInstance().getSpots(), html, L2HUB_ENGLISH, CommunityBoardConfig.COMMUNITYBOARD_TELEPORT_PRICE,
+-			PhantomTeleportBook.Farm.NONE, args);
++			PhantomTeleportBook.Farm.NONE, args, player.isNoble());
+ 		return PhantomTeleportFrame.render(HtmCache.getInstance().getHtm(player, NAVIGATION_PATH), catalog.title(), PhantomTeleportPage.render(catalog, L2HubBoard::button, L2HUB_ENGLISH), false);
+ 	}
+ 
+@@ -1218,7 +1223,12 @@
+ 	private static boolean spotTeleport(Player player, int index)
+ 	{
+ 		final List<HuntSpotData.HuntSpot> all = HuntSpotData.getInstance().getSpots();
+-		if ((index < 0) || (index >= all.size()) || !canUse(player))
++		return (index >= 0) && (index < all.size()) && spotTeleport(player, all.get(index).entry);
++	}
++
++	private static boolean spotTeleport(Player player, Location destination)
++	{
++		if ((destination == null) || !canUse(player))
+ 		{
+ 			return false;
+ 		}
+@@ -1239,14 +1249,14 @@
+ 			return false;
+ 		}
+ 
++		if ((price > 0) && !player.destroyItemByItemId(ItemProcessType.FEE, CommunityBoardConfig.COMMUNITYBOARD_CURRENCY, price, player, true))
++		{
++			return false;
++		}
+ 		player.disableAllSkills();
+ 		player.sendPacket(new ShowBoard());
+-		if (price > 0)
+-		{
+-			player.destroyItemByItemId(ItemProcessType.FEE, CommunityBoardConfig.COMMUNITYBOARD_CURRENCY, price, player, true);
+-		}
+ 		player.setIn7sDungeon(false);
+-		player.teleToLocation(all.get(index).entry, 0);
++		player.teleToLocation(destination, 0);
+ 		ThreadPool.schedule(player::enableAllSkills, 3000);
+ 		return true;
+ 	}

@@ -68,7 +68,7 @@ final class PhantomBoardHome implements PhantomBoard.Page
 		final String what = args.length > 0 ? args[0] : "";
 		if (what.equals("probe") && (player.isGM() || probing()))
 		{
-			return probe(player);
+			return (args.length > 1) && args[1].equals("art") ? probeArt(player) : probe(en);
 		}
 		if (what.equals("buffers"))
 		{
@@ -391,7 +391,7 @@ final class PhantomBoardHome implements PhantomBoard.Page
 	 * Вопросы к клиенту по номерам: на что смотреть, написано в карточке (docs/BOARD.md, «Что проверить в клиенте»). Видят GM и, пока стоит {@code HuntersSelfTest = BOARDPROBE}, все.
 	 * Разметка идёт через {@link PhantomBoardClient#fit}, поэтому «как было» собрано так, чтобы он его не узнал.
 	 */
-	private static String probe(Player player)
+	private static String probe(boolean en)
 	{
 		final String link = PhantomBoard.link("ссылка", "_bbspage home probe");
 		final String gold = PhantomBoard.color(PhantomBoard.HOT, link);
@@ -407,6 +407,15 @@ final class PhantomBoardHome implements PhantomBoard.Page
 		sb.append(PhantomBoard.box("6. Карточка с полями: слева и сверху ровно по столько же, сколько у этой", "<table width=300 bgcolor=2A261E cellpadding=0 cellspacing=0><tr><td height=8></td></tr><tr><td width=10>" + PhantomBoardClient.blank(10, 1) + "</td><td fixwidth=280>" + PhantomBoard.color(PhantomBoard.TEXT, "Текст отступает от края на десять точек и не прилипает ни к одной стороне") + "</td><td width=10>" + PhantomBoardClient.blank(10, 1) + "</td></tr><tr><td height=9></td></tr></table>"));
 		sb.append(PhantomBoard.box("7. Строка с кнопкой: текст по середине кнопки, поле ввода не выше её", PhantomBoardRows.row(PhantomBoard.color(PhantomBoard.TEXT, "Текст слева"), PhantomBoardRows.small("Кнопка", "_bbspage home probe", 90), 100) + "<table width=505 cellpadding=0 cellspacing=0><tr><td width=405><edit var=\"probe\" width=390 height=15></td><td width=100 align=right>" + PhantomBoardRows.small("Кнопка", "_bbspage home probe", 90) + "</td></tr></table>"));
 		sb.append(PhantomBoard.box("8. Шрифты: hs12 и hs15 кириллицей", "<font name=\"hs12\" color=\"" + PhantomBoard.GOLD + "\">Гиран сменил хозяина</font><br1><font name=\"hs15\" color=\"" + PhantomBoard.GOLD + "\">Вестник Адена</font>"));
+		return sb.append(PhantomBoard.button(en ? "9–10. Images and crest" : "9–10. Рисунки и герб", "_bbspage home probe art", 220)).toString();
+	}
+
+	/** Гравюры и герб вместе с меню и первыми восемью карточками выходят за 16 250 знаков. */
+	private static String probeArt(Player player)
+	{
+		final boolean en = PhantomSpeech.en();
+		final StringBuilder sb = new StringBuilder(PhantomBoard.title(en ? "Client test" : "Проба клиента", en ? "Images and clan crest" : "Рисунки и герб клана"));
+		sb.append(PhantomBoard.button(en ? "Back to 1–8" : "К карточкам 1–8", "_bbspage home probe", 180)).append(PhantomBoard.gap(8));
 		final StringBuilder art = new StringBuilder();
 		for (String name : new String[] { "quarrel", "siege" })
 		{

@@ -1,0 +1,220 @@
+diff --git a/dist/game/data/scripts/custom/L2HubWorldInfo/L2HubWorldInfo.java b/dist/game/data/scripts/custom/L2HubWorldInfo/L2HubWorldInfo.java
+--- a/dist/game/data/scripts/custom/L2HubWorldInfo/L2HubWorldInfo.java
++++ b/dist/game/data/scripts/custom/L2HubWorldInfo/L2HubWorldInfo.java
+@@ -54,6 +54,7 @@
+ import org.l2jmobius.gameserver.managers.RaidBossSpawnManager;
+ import org.l2jmobius.gameserver.managers.ScriptManager;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomSignsPage;
++import org.l2jmobius.gameserver.managers.phantom.PhantomWorldNames;
+ import org.l2jmobius.gameserver.mechanics.script.LongTimeEvent;
+ import org.l2jmobius.gameserver.mechanics.script.Quest;
+ import org.l2jmobius.gameserver.network.serverpackets.NpcHtmlMessage;
+@@ -176,7 +177,7 @@
+ 	/**
+ 	 * Рейд-босс или эпик: жив ли, когда встанет (0 — неизвестно или жив), где (живой — где стоит, иначе точка спавна).
+ 	 */
+-	private record Raid(int npcId, String name, int level, boolean alive, long respawnAt, int x, int y, int z, String town, boolean grand)
++	private record Raid(int npcId, NpcTemplate template, int level, boolean alive, long respawnAt, int x, int y, int z, String town, boolean grand)
+ 	{
+ 	}
+ 
+@@ -230,7 +231,7 @@
+ 			final Spawn spawn = entry.getValue();
+ 			final int x = alive ? boss.getX() : spawn.getX();
+ 			final int y = alive ? boss.getY() : spawn.getY();
+-			out.add(new Raid(template.getId(), template.getName(), template.getLevel(), alive, !alive && (respawn > now) ? respawn : 0, x, y, alive ? boss.getZ() : spawn.getZ(), town(x, y), false));
++			out.add(new Raid(template.getId(), template, template.getLevel(), alive, !alive && (respawn > now) ? respawn : 0, x, y, alive ? boss.getZ() : spawn.getZ(), town(x, y), false));
+ 		}
+ 		for (int id : grandIds())
+ 		{
+@@ -245,7 +246,7 @@
+ 			final long respawn = info.getLong("respawn_time", 0);
+ 			final int x = alive ? boss.getX() : info.getInt("loc_x", 0);
+ 			final int y = alive ? boss.getY() : info.getInt("loc_y", 0);
+-			out.add(new Raid(id, template.getName(), template.getLevel(), alive, !alive && (respawn > now) ? respawn : 0, x, y, alive ? boss.getZ() : info.getInt("loc_z", 0), town(x, y), true));
++			out.add(new Raid(id, template, template.getLevel(), alive, !alive && (respawn > now) ? respawn : 0, x, y, alive ? boss.getZ() : info.getInt("loc_z", 0), town(x, y), true));
+ 		}
+ 		return out;
+ 	}
+@@ -286,7 +287,7 @@
+ 			}
+ 			final Field field = region.getClass().getDeclaredField("town");
+ 			field.setAccessible(true);
+-			return (String) field.get(region);
++			return PhantomWorldNames.region((String) field.get(region), L2HUB_ENGLISH);
+ 		}
+ 		catch (Exception e)
+ 		{
+@@ -326,12 +327,12 @@
+ 		sb.append(tr("<font color=\"B09878\">Живы: ")).append(near.size()).append(soon.isEmpty() ? "" : tr(", скоро встанут: ") + soon.size()).append(".</font><br1><table width=280>");
+ 		for (Raid raid : near.subList(0, Math.min(SHOWN, near.size())))
+ 		{
+-			sb.append("<tr><td fixwidth=170>").append(raid.name()).append(" (").append(raid.level()).append(")</td>");
++			sb.append("<tr><td fixwidth=170>").append(PhantomWorldNames.html(raid.template(), L2HUB_ENGLISH)).append(" (").append(raid.level()).append(")</td>");
+ 			sb.append("<td fixwidth=110 align=right><font color=\"A0A0A0\">").append(raid.town() == null ? "" : raid.town()).append("</font></td></tr>");
+ 		}
+ 		for (Raid raid : soon.subList(0, Math.min(3, soon.size())))
+ 		{
+-			sb.append("<tr><td fixwidth=170><font color=\"808080\">").append(raid.name()).append(" (").append(raid.level()).append(")</font></td>");
++			sb.append("<tr><td fixwidth=170><font color=\"808080\">").append(PhantomWorldNames.html(raid.template(), L2HUB_ENGLISH)).append(" (").append(raid.level()).append(")</font></td>");
+ 			sb.append(tr("<td fixwidth=110 align=right><font color=\"808080\">встанет ")).append(when(raid.respawnAt())).append("</font></td></tr>");
+ 		}
+ 		sb.append("</table><br>");
+@@ -363,8 +364,8 @@
+ 		sb.append(tr("<font color=\"B09878\">В мире: ")).append(alive.size()).append(tr(". Ближе всего к твоему уровню:</font><br1><table width=280>"));
+ 		for (Attackable npc : alive.subList(0, Math.min(SHOWN, alive.size())))
+ 		{
+-			sb.append("<tr><td fixwidth=170>").append(npc.getName()).append(" (").append(npc.getLevel()).append(")</td>");
+-			sb.append("<td fixwidth=110 align=right><font color=\"A0A0A0\">").append(MapRegionData.getInstance().getClosestTownName(npc)).append("</font></td></tr>");
++			sb.append("<tr><td fixwidth=170>").append(PhantomWorldNames.html(npc.getTemplate(), L2HUB_ENGLISH)).append(" (").append(npc.getLevel()).append(")</td>");
++			sb.append("<td fixwidth=110 align=right><font color=\"A0A0A0\">").append(PhantomWorldNames.region(MapRegionData.getInstance().getClosestTownName(npc), L2HUB_ENGLISH)).append("</font></td></tr>");
+ 		}
+ 		sb.append("</table><br>");
+ 	}
+@@ -412,7 +413,7 @@
+ 
+ 		for (LongTimeEvent event : events)
+ 		{
+-			final String title = SEASONAL.getOrDefault(event.getName(), event.getName());
++			final String title = SEASONAL.getOrDefault(event.getName(), PhantomWorldNames.event(event.getName(), L2HUB_ENGLISH));
+ 			// Конец окна у Mobius — начало дня после последнего (01.12 — значит, по 30.11 включительно), как пишет и лаунчер.
+ 			sb.append(event.isEventPeriod() ? tr("<font color=\"6E8B3D\">Идёт</font> по ") + day.format(new Date(event.getEndDate().getTime() - 1)) : tr("С ") + day.format(event.getStartDate())).append(": ").append(title).append("<br1>");
+ 		}
+@@ -551,8 +552,8 @@
+ 				final long since = SINCE.computeIfAbsent(npc.getObjectId(), id -> now);
+ 				sb.append(first ? "" : ",").append("{\"objectId\":").append(npc.getObjectId()).append(",\"npcId\":").append(npc.getId());
+ 				first = false;
+-				field(sb.append(','), "name", npc.getName()).append(",\"level\":").append(npc.getLevel());
+-				field(sb.append(','), "town", MapRegionData.getInstance().getClosestTownName(npc));
++				field(sb.append(','), "name", PhantomWorldNames.text(npc.getTemplate(), L2HUB_ENGLISH)).append(",\"level\":").append(npc.getLevel());
++				field(sb.append(','), "town", PhantomWorldNames.region(MapRegionData.getInstance().getClosestTownName(npc), L2HUB_ENGLISH));
+ 				sb.append(",\"x\":").append(npc.getX()).append(",\"y\":").append(npc.getY()).append(",\"z\":").append(npc.getZ()).append(",\"since\":").append(since).append('}');
+ 			}
+ 			SINCE.keySet().retainAll(seen);
+@@ -563,7 +564,7 @@
+ 			{
+ 				sb.append(first ? "{" : ",{").append("\"npcId\":").append(raid.npcId());
+ 				first = false;
+-				field(sb.append(','), "name", raid.name()).append(",\"level\":").append(raid.level()).append(",\"alive\":").append(raid.alive());
++				field(sb.append(','), "name", PhantomWorldNames.text(raid.template(), L2HUB_ENGLISH)).append(",\"level\":").append(raid.level()).append(",\"alive\":").append(raid.alive());
+ 				sb.append(",\"respawnAt\":").append(raid.respawnAt() > 0 ? String.valueOf(raid.respawnAt()) : "null");
+ 				if (raid.town() == null)
+ 				{
+@@ -582,7 +583,7 @@
+ 			{
+ 				field(sb.append(first ? "{" : ",{"), "id", event.getName());
+ 				first = false;
+-				field(sb.append(','), "title", SEASONAL.getOrDefault(event.getName(), event.getName()));
++				field(sb.append(','), "title", SEASONAL.getOrDefault(event.getName(), PhantomWorldNames.event(event.getName(), L2HUB_ENGLISH)));
+ 				sb.append(",\"start\":").append(event.getStartDate().getTime()).append(",\"end\":").append(event.getEndDate().getTime()).append(",\"active\":").append(event.isEventPeriod()).append('}');
+ 			}
+ 
+diff --git a/dist/game/data/scripts/custom/L2HubChronicle/L2HubChronicle.java b/dist/game/data/scripts/custom/L2HubChronicle/L2HubChronicle.java
+--- a/dist/game/data/scripts/custom/L2HubChronicle/L2HubChronicle.java
++++ b/dist/game/data/scripts/custom/L2HubChronicle/L2HubChronicle.java
+@@ -47,6 +47,7 @@
+ import org.l2jmobius.gameserver.managers.phantom.PhantomLegends;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomManager;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomNews;
++import org.l2jmobius.gameserver.managers.phantom.PhantomWorldNames;
+ import org.l2jmobius.gameserver.mechanics.events.Containers;
+ import org.l2jmobius.gameserver.mechanics.events.EventType;
+ import org.l2jmobius.gameserver.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
+@@ -310,7 +311,7 @@
+ 	{
+ 		try
+ 		{
+-			return MapRegionData.getInstance().getClosestTownName(npc);
++			return PhantomWorldNames.region(MapRegionData.getInstance().getClosestTownName(npc), L2HUB_ENGLISH);
+ 		}
+ 		catch (Exception e)
+ 		{
+@@ -340,7 +341,7 @@
+ 			_nextSuper = now + SUPER_GAP;
+ 			if (_skippedSupers > 0)
+ 			{
+-				final String name = target.getName() + " (" + target.getLevel() + ")";
++				final String name = PhantomWorldNames.text(target.getTemplate(), L2HUB_ENGLISH) + " (" + target.getLevel() + ")";
+ 				final int count = _skippedSupers + 1;
+ 				_skippedSupers = 0;
+ 				add("super_killed", "en".equals(org.l2jmobius.gameserver.config.custom.L2HubWorldConfig.LANGUAGE) ? "Pawns killed " + count + " super champions, the last one " + name : "Пешки убили суперчемпионов: " + count + ", последний — " + name, who(killer), town(target), target.getX(), target.getY());
+@@ -354,18 +355,18 @@
+ 		if (target instanceof GrandBoss)
+ 		{
+ 			kind = "epic_killed";
+-			text = tr("Эпик ") + target.getName() + " (" + target.getLevel() + tr(") повержен: ") + by;
++			text = tr("Эпик ") + PhantomWorldNames.text(target.getTemplate(), L2HUB_ENGLISH) + " (" + target.getLevel() + tr(") повержен: ") + by;
+ 			PhantomLegends.epicKilled(target, killer, text);
+ 		}
+ 		else if (target.isRaid() && !target.isRaidMinion() && !target.isMinion())
+ 		{
+ 			kind = "raid_killed";
+-			text = tr("Рейд-босс ") + target.getName() + " (" + target.getLevel() + tr(") убит: ") + by;
++			text = tr("Рейд-босс ") + PhantomWorldNames.text(target.getTemplate(), L2HUB_ENGLISH) + " (" + target.getLevel() + tr(") убит: ") + by;
+ 		}
+ 		else if (SuperChampion.isSuper(target))
+ 		{
+ 			kind = "super_killed";
+-			text = tr("Суперчемпион ") + target.getName() + " (" + target.getLevel() + tr(") убит: ") + by;
++			text = tr("Суперчемпион ") + PhantomWorldNames.text(target.getTemplate(), L2HUB_ENGLISH) + " (" + target.getLevel() + tr(") убит: ") + by;
+ 		}
+ 		else
+ 		{
+@@ -466,7 +467,7 @@
+ 				alive.add(id);
+ 				if ((_epicsAlive != null) && !_epicsAlive.contains(id))
+ 				{
+-					add("epic_spawned", tr("Эпик ") + boss.getName() + " (" + boss.getLevel() + tr(") появился"), null, town(boss), boss.getX(), boss.getY());
++					add("epic_spawned", tr("Эпик ") + PhantomWorldNames.text(boss.getTemplate(), L2HUB_ENGLISH) + " (" + boss.getLevel() + tr(") появился"), null, town(boss), boss.getX(), boss.getY());
+ 				}
+ 			}
+ 		}
+@@ -500,7 +501,7 @@
+ 				final Boolean before = _seasonal == null ? null : _seasonal.get(quest.getName());
+ 				if ((before != null) && (before != active))
+ 				{
+-					add(active ? "seasonal_start" : "seasonal_end", (active ? tr("Началось событие ") : tr("Кончилось событие ")) + quest.getName(), null, null, null, null);
++					add(active ? "seasonal_start" : "seasonal_end", (active ? tr("Началось событие ") : tr("Кончилось событие ")) + PhantomWorldNames.event(quest.getName(), L2HUB_ENGLISH), null, null, null, null);
+ 				}
+ 			}
+ 		}
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubRaids.java b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubRaids.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubRaids.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubRaids.java
+@@ -12,6 +12,7 @@
+ import org.l2jmobius.gameserver.managers.GrandBossManager;
+ import org.l2jmobius.gameserver.managers.RaidBossSpawnManager;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomBoardSheet;
++import org.l2jmobius.gameserver.managers.phantom.PhantomWorldNames;
+ import org.l2jmobius.gameserver.util.StatSet;
+ 
+ /**
+@@ -87,7 +88,7 @@
+ 		final List<String> rows = new ArrayList<>();
+ 		for (Boss boss : shown.subList((page - 1) * PER_PAGE, Math.min(shown.size(), page * PER_PAGE)))
+ 		{
+-			rows.add(PhantomBoardSheet.row(PhantomBoardSheet.text(40, String.valueOf(boss.level)), PhantomBoardSheet.text(200, "&@" + boss.npcId + ";"), PhantomBoardSheet.text(55, boss.epic ? PhantomBoardSheet.gold(L2HubBoard.tr("эпик")) : ""), PhantomBoardSheet.text(100, state(boss.state)), PhantomBoardSheet.act(110, PhantomBoardSheet.small(L2HubBoard.tr("На карте"), COMMAND + " map " + boss.npcId + " " + from + " " + page, 100))));
++			rows.add(PhantomBoardSheet.row(PhantomBoardSheet.text(40, String.valueOf(boss.level)), PhantomBoardSheet.text(200, PhantomWorldNames.board(boss.npcId)), PhantomBoardSheet.text(55, boss.epic ? PhantomBoardSheet.gold(L2HubBoard.tr("эпик")) : ""), PhantomBoardSheet.text(100, state(boss.state)), PhantomBoardSheet.act(110, PhantomBoardSheet.small(L2HubBoard.tr("На карте"), COMMAND + " map " + boss.npcId + " " + from + " " + page, 100))));
+ 		}
+ 		// Подписи кнопок — словами: сущности вроде &lt;&lt; клиент в value кнопки не расшифровывает и пишет как есть.
+ 		return PhantomBoardSheet.tabs(labels, links, current) + PhantomBoardSheet.card(L2HubBoard.tr("Живых: ") + alive + L2HubBoard.tr(", мёртвых: ") + dead, rows.isEmpty() ? PhantomBoardSheet.gray(L2HubBoard.tr("Таких здесь нет.")) : PhantomBoardSheet.list(rows) + PhantomBoardSheet.pager(page - 1, pages, COMMAND + " " + from + " " + (page - 1), COMMAND + " " + from + " " + (page + 1)));
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/DropSearchBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/DropSearchBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/DropSearchBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/DropSearchBoard.java
+@@ -47,6 +47,7 @@
+ import org.l2jmobius.gameserver.handler.CommunityBoardHandler;
+ import org.l2jmobius.gameserver.handler.IParseBoardHandler;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomBoardSheet;
++import org.l2jmobius.gameserver.managers.phantom.PhantomWorldNames;
+ import org.l2jmobius.gameserver.network.serverpackets.RadarControl;
+ import org.l2jmobius.gameserver.network.serverpackets.ShowMiniMap;
+ 
+@@ -302,7 +303,7 @@
+ 					
+ 					final long min = Math.max(1, Math.round(cbDropHolder.min * rateAmount));
+ 					final long max = Math.max(min, Math.round(cbDropHolder.max * rateAmount));
+-					rows.add(PhantomBoardSheet.row(PhantomBoardSheet.text(35, String.valueOf(cbDropHolder.npcLevel)), PhantomBoardSheet.text(160, "&@" + cbDropHolder.npcId + ";"), PhantomBoardSheet.text(95, "x" + (min == max ? String.valueOf(min) : min + "-" + max)), PhantomBoardSheet.text(65, chanceFormat.format(Math.min(100, cbDropHolder.chance * rateChance)) + "%"), PhantomBoardSheet.text(45, cbDropHolder.isSpoil ? PhantomBoardSheet.gold(PhantomBoardSheet.t("спойл", "spoil")) : PhantomBoardSheet.gray(PhantomBoardSheet.t("дроп", "drop"))), PhantomBoardSheet.act(105, PhantomBoardSheet.small(PhantomBoardSheet.t("На карте", "On map"), "_bbs_npc_trace " + cbDropHolder.npcId + " " + itemId + " " + page, 95))));
++					rows.add(PhantomBoardSheet.row(PhantomBoardSheet.text(35, String.valueOf(cbDropHolder.npcLevel)), PhantomBoardSheet.text(160, PhantomWorldNames.board(cbDropHolder.npcId)), PhantomBoardSheet.text(95, "x" + (min == max ? String.valueOf(min) : min + "-" + max)), PhantomBoardSheet.text(65, chanceFormat.format(Math.min(100, cbDropHolder.chance * rateChance)) + "%"), PhantomBoardSheet.text(45, cbDropHolder.isSpoil ? PhantomBoardSheet.gold(PhantomBoardSheet.t("спойл", "spoil")) : PhantomBoardSheet.gray(PhantomBoardSheet.t("дроп", "drop"))), PhantomBoardSheet.act(105, PhantomBoardSheet.small(PhantomBoardSheet.t("На карте", "On map"), "_bbs_npc_trace " + cbDropHolder.npcId + " " + itemId + " " + page, 95))));
+ 				}
+ 				found = (page == 1 ? L2HubFind.whereToBuy(player, itemId) : "") + PhantomBoardSheet.card("&#" + itemId + ";" + PhantomBoardSheet.t(": с кого падает", ": who drops it"), rows.isEmpty() ? PhantomBoardSheet.gray(PhantomBoardSheet.t("Ни с кого не падает.", "Nobody drops it.")) : PhantomBoardSheet.list(rows) + PhantomBoardSheet.pager(page - 1, pages, "_bbs_search_drop " + itemId + " " + (page - 1), "_bbs_search_drop " + itemId + " " + (page + 1)));
+ 				break;

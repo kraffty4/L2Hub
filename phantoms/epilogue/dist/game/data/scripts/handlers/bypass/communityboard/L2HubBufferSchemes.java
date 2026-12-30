@@ -23,6 +23,7 @@ import org.l2jmobius.gameserver.entity.actor.Player;
 import org.l2jmobius.gameserver.entity.actor.holders.npc.BuffSkillHolder;
 import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
 import org.l2jmobius.gameserver.mechanics.skill.BuffInfo;
+import org.l2jmobius.gameserver.managers.phantom.PhantomBuffNames;
 import org.l2jmobius.gameserver.mechanics.skill.Skill;
 
 /** Personal buff schemes shared by the town NPC and the L2Hub community board. */
@@ -314,7 +315,7 @@ public final class L2HubBufferSchemes
 		html.append("<table width=300><tr><td>").append(button(tr("Мои наборы"), "schemes", 130)).append("</td><td>").append(button(tr("Наложить"), "scheme_cast " + token, 110)).append("</td></tr></table><br>");
 		html.append("<font color=LEVEL>").append(escape(name)).append("</font> — ").append(String.format(tr("выбрано %d баффов."), selected.size())).append("<br1>");
 		html.append(tr("Лимит: ")).append(player.getStat().getMaxBuffCount()).append(tr(" обычных баффов и ")).append(PlayerConfig.DANCES_MAX_AMOUNT).append(tr(" песен/танцев.")).append("<br1>");
-		html.append(tr("Нажми на бафф, чтобы добавить или убрать его. Изменения сохраняются сразу.<br1>CoV и пророчества заменяют друг друга; Greater Might и Greater Shield — тоже. Комбо заменяют свои отдельные баффы.")).append("<br><table width=510><tr>");
+		html.append(tr("Нажми на бафф, чтобы добавить или убрать его. Изменения сохраняются сразу.<br1>«Напев Победы» и пророчества заменяют друг друга. То же относится к умениям «Великое Могущество» и «Великий Щит». Комбо заменяют свои отдельные баффы.")).append("<br><table width=510><tr>");
 		int categoryIndex = 0; for (String type : table.getSkillTypes()) { if (categoryIndex > 0 && categoryIndex % 6 == 0) { html.append("</tr><tr>"); } html.append("<td>").append(button(type.equalsIgnoreCase(category) ? "[" + categoryName(type) + "]" : categoryName(type), "scheme_edit " + token + " " + type + " 0", 82)).append("</td>"); categoryIndex++; }
 		html.append("</tr></table><br><table width=510>");
 		for (int index = page * PAGE_SIZE; index < Math.min(available.size(), (page + 1) * PAGE_SIZE); index++)
@@ -326,7 +327,7 @@ public final class L2HubBufferSchemes
 			final String action = "scheme_toggle " + token + " " + id + " " + category + " " + page;
 			final String icon = "icon.skill" + String.format("%04d", id);
 			html.append("<td width=36><button value=\" \" action=\"bypass ").append(PREFIX).append(action).append("\" width=32 height=32 back=\"").append(icon).append("\" fore=\"").append(icon).append("\"></td><td width=215>");
-			html.append("<a action=\"bypass ").append(PREFIX).append(action).append("\"><font color=\"").append(active ? "88DD88" : "FFFFFF").append("\">").append(active ? "[-] " : "[+] ").append(escape(skill.getName())).append("</font></a><br1>").append(tr("Ур.")).append(" ").append(table.getAvailableBuff(id).getLevel()).append("</td>");
+			html.append("<a action=\"bypass ").append(PREFIX).append(action).append("\"><font color=\"").append(active ? "88DD88" : "FFFFFF").append("\">").append(active ? "[-] " : "[+] ").append(escape(PhantomBuffNames.display(skill))).append("</font></a><br1>").append(tr("Ур.")).append(" ").append(table.getAvailableBuff(id).getLevel()).append("</td>");
 			if ((index % 2) == 1) { html.append("</tr>"); }
 		}
 		if ((Math.min(available.size(), (page + 1) * PAGE_SIZE) % 2) == 1) { html.append("<td></td><td></td></tr>"); }
@@ -336,7 +337,7 @@ public final class L2HubBufferSchemes
 		if (page + 1 < pages) { html.append(button(tr("Далее"), "scheme_edit " + token + " " + category + " " + (page + 1), 90)); }
 		html.append("</td></tr></table><br>").append(button(tr("Заменить моими баффами"), "scheme_capture_existing " + token, 230));
 		html.append("<br><font color=LEVEL>").append(tr("Состав:")).append("</font> ");
-		for (int id : selected) { final Skill skill = skill(id); if (skill != null) { html.append(escape(skill.getName())).append("; "); } else { html.append("<a action=\"bypass ").append(PREFIX).append("scheme_toggle ").append(token).append(" ").append(id).append(" ").append(category).append(" ").append(page).append("\">").append(tr("Убрать недоступный #")).append(id).append("</a>; "); } }
+		for (int id : selected) { final Skill skill = skill(id); if (skill != null) { html.append(escape(PhantomBuffNames.display(skill))).append("; "); } else { html.append("<a action=\"bypass ").append(PREFIX).append("scheme_toggle ").append(token).append(" ").append(id).append(" ").append(category).append(" ").append(page).append("\">").append(tr("Убрать недоступный #")).append(id).append("</a>; "); } }
 		return html.toString();
 	}
 

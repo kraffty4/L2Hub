@@ -1,0 +1,40 @@
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/instance/SchemeBuffer.java b/java/org/l2jmobius/gameserver/entity/actor/instance/SchemeBuffer.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/instance/SchemeBuffer.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/instance/SchemeBuffer.java
+@@ -40,6 +40,7 @@
+ import org.l2jmobius.gameserver.entity.actor.holders.npc.BuffSkillHolder;
+ import org.l2jmobius.gameserver.entity.actor.templates.NpcTemplate;
+ import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
++import org.l2jmobius.gameserver.managers.phantom.PhantomBuffNames;
+ import org.l2jmobius.gameserver.mechanics.skill.Skill;
+ import org.l2jmobius.gameserver.network.serverpackets.NpcHtmlMessage;
+ import org.l2jmobius.gameserver.util.HtmlUtil;
+@@ -567,7 +568,7 @@
+ 			
+ 			htmlBuilder.append(((row % 2) == 0) ? "<table width=\"" + HTML_WIDTH + "\" bgcolor=\"000000\"><tr>" : "<table width=\"" + HTML_WIDTH + "\"><tr>");
+ 			htmlBuilder.append("<td height=").append(HTML_ICON_CELL_SIZE).append(" width=").append(HTML_ICON_CELL_SIZE).append("><img src=\"").append(skill.getIcon()).append("\" width=").append(HTML_ICON_SIZE).append(" height=").append(HTML_ICON_SIZE).append("></td>");
+-			htmlBuilder.append("<td width=").append(HTML_NAME_CELL_WIDTH).append('>').append(skill.getName()).append("<br1>");
++			htmlBuilder.append("<td width=").append(HTML_NAME_CELL_WIDTH).append('>').append(PhantomBuffNames.display(skill)).append("<br1>");
+ 			htmlBuilder.append("<font color=\"B09878\">").append(holder.getDescription()).append("</font></td>");
+ 			htmlBuilder.append("<td><button action=\"bypass -h npc_").append(getObjectId()).append("_castbuff;").append(skillId).append(';').append(category).append(';').append(page).append(';').append(targetType).append("\" ").append("width=").append(HTML_ICON_SIZE).append(" height=").append(HTML_ICON_SIZE).append(" back=\"L2UI_CH3.mapbutton_zoomin2\" fore=\"L2UI_CH3.mapbutton_zoomin1\"></td>");
+ 			htmlBuilder.append("</tr></table>");
+@@ -707,7 +708,7 @@
+ 			
+ 			htmlBuilder.append(((row % 2) == 0) ? "<table width=\"" + HTML_WIDTH + "\" bgcolor=\"000000\"><tr>" : "<table width=\"" + HTML_WIDTH + "\"><tr>");
+ 			htmlBuilder.append("<td height=").append(HTML_ICON_CELL_SIZE).append(" width=").append(HTML_ICON_CELL_SIZE).append("><img src=\"").append(skill.getIcon()).append("\" width=").append(HTML_ICON_SIZE).append(" height=").append(HTML_ICON_SIZE).append("></td>");
+-			htmlBuilder.append("<td width=").append(HTML_NAME_CELL_WIDTH).append('>').append(skill.getName()).append("<br1><font color=\"B09878\">").append(holder.getDescription()).append("</font></td>");
++			htmlBuilder.append("<td width=").append(HTML_NAME_CELL_WIDTH).append('>').append(PhantomBuffNames.display(skill)).append("<br1><font color=\"B09878\">").append(holder.getDescription()).append("</font></td>");
+ 			
+ 			if (schemeSkills.contains(skillId))
+ 			{
+diff --git a/dist/game/data/lang/ru/data/html/merchant/50010-13.htm b/dist/game/data/lang/ru/data/html/merchant/50010-13.htm
+--- a/dist/game/data/lang/ru/data/html/merchant/50010-13.htm
++++ b/dist/game/data/lang/ru/data/html/merchant/50010-13.htm
+@@ -9,6 +9,6 @@
+ <br><br>
+ <center>
+ <button action="bypass -h npc_%objectId%_multisell 50039904" value="Кодексы" width="95" height="21" back="bigbutton_over" fore="bigbutton"<br1>
+-<button action="bypass -h npc_%objectId%_multisell 50039905" value="Divine Inspiration" width="95" height="21" back="bigbutton_over" fore="bigbutton"<br1>
++<button action="bypass -h npc_%objectId%_multisell 50039905" value="Божественное Вдохновение" width="190" height="21" back="bigbutton_over" fore="bigbutton"><br1>
+ </center>
+ </body></html>

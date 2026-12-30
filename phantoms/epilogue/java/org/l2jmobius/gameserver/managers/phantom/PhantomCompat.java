@@ -61,6 +61,7 @@ import org.l2jmobius.gameserver.managers.CastleManager;
 import org.l2jmobius.gameserver.managers.CursedWeaponsManager;
 import org.l2jmobius.gameserver.managers.DimensionalRiftManager;
 import org.l2jmobius.gameserver.managers.FortManager;
+import org.l2jmobius.gameserver.managers.InstanceManager;
 import org.l2jmobius.gameserver.managers.RaidBossSpawnManager;
 import org.l2jmobius.gameserver.mechanics.buylist.BuyListHolder;
 import org.l2jmobius.gameserver.mechanics.buylist.Product;
@@ -396,6 +397,12 @@ public final class PhantomCompat
 	public static boolean canMoveToTarget(GeoEngine geo, int x, int y, int z, int tx, int ty, int tz, int instanceId)
 	{
 		return geo.canMoveToTarget(x, y, z, tx, ty, tz, instanceId);
+	}
+
+	/** Имя шаблона, а не номер работающего экземпляра. */
+	static String instanceName(int templateId)
+	{
+		return InstanceManager.getInstance().getInstanceIdName(templateId);
 	}
 
 	public static void setInstanceId(Player player, int instanceId)

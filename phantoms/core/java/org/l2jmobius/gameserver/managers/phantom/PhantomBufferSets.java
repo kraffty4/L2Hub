@@ -466,7 +466,7 @@ public final class PhantomBufferSets
 			{
 				html.append("<td width=36><table width=32 cellpadding=0 cellspacing=0><tr><td width=32 height=32 background=\"").append(icon).append("\"><button value=\" \" action=\"").append(action).append("\" width=32 height=32 back=\"").append(frame).append("_Down\" fore=\"").append(frame).append("\"></td></tr></table></td><td width=215>");
 			}
-			html.append("<a action=\"").append(action).append("\"><font color=\"").append(active ? "88DD88" : "FFFFFF").append("\">").append(active ? "[-] " : "[+] ").append(escape(skill(id).getName())).append("</font></a><br1>").append(tr("Ур. ")).append(table.getAvailableBuff(id).getLevel()).append("</td>");
+			html.append("<a action=\"").append(action).append("\"><font color=\"").append(active ? "88DD88" : "FFFFFF").append("\">").append(active ? "[-] " : "[+] ").append(escape(PhantomBuffNames.display(skill(id)))).append("</font></a><br1>").append(tr("Ур. ")).append(table.getAvailableBuff(id).getLevel()).append("</td>");
 			if ((index % 2) == 1)
 			{
 				html.append("</tr>");
@@ -493,7 +493,7 @@ public final class PhantomBufferSets
 			final Skill skill = skill(id);
 			if (skill != null)
 			{
-				html.append(escape(skill.getName())).append("; ");
+				html.append(escape(PhantomBuffNames.display(skill))).append("; ");
 			}
 			else
 			{

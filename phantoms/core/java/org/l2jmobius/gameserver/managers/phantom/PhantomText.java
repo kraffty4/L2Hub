@@ -128,7 +128,7 @@ public final class PhantomText
 		EN.put("Не знаю такой вещи. Напиши имя, как в игре.", "No such item. Type its name as in the game.");
 		EN.put("Не принимать заказы", "Stop taking orders");
 		EN.put("Новая заявка: вещь, сколько, почём за штуку", "New request: item, how many, price each");
-		EN.put("Нужны этот рецепт в книге и Create Item его уровня.", "You need this recipe in your book and Create Item of its level.");
+		EN.put("Запиши этот рецепт в книгу и изучи умение «Создать Вещь» до уровня рецепта.", "You need this recipe in your book and Create Item of its level.");
 		EN.put("Оставить заявку", "Place the request");
 		EN.put("Остальное не влезло: освободи место и вес в сумке и забери позже.", "The rest did not fit: free up slots and weight and pick it up later.");
 		EN.put("Отказаться", "Give up");
@@ -1251,6 +1251,7 @@ public final class PhantomText
 		EN.put("В клане уже пешек: %s — больше не берут (HunterClanJoinMax в PhantomHunters.ini).", "Your clan already has %s pawns and cannot take more (HunterClanJoinMax in PhantomHunters.ini).");
 		EN.put("%s отказал вступить в клан.", "%s declined to join the clan.");
 		EN.put("%s отказала вступить в клан.", "%s declined to join the clan.");
+		EN.put("%s отказывается вступить в клан.", "%s declined to join the clan.");
 		EN.put("%s отказал уйти из своего клана «%s».", "%s refused to leave clan %s.");
 		EN.put("%s отказала уйти из своего клана «%s».", "%s refused to leave clan %s.");
 		EN.put("эпик %s (%s ур.)", "epic boss %s (Lv. %s)");

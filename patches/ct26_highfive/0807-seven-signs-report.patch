@@ -1,0 +1,69 @@
+diff --git a/dist/game/data/scripts/custom/L2HubWorldInfo/L2HubWorldInfo.java b/dist/game/data/scripts/custom/L2HubWorldInfo/L2HubWorldInfo.java
+--- a/dist/game/data/scripts/custom/L2HubWorldInfo/L2HubWorldInfo.java
++++ b/dist/game/data/scripts/custom/L2HubWorldInfo/L2HubWorldInfo.java
+@@ -53,6 +53,7 @@
+ import org.l2jmobius.gameserver.managers.GrandBossManager;
+ import org.l2jmobius.gameserver.managers.RaidBossSpawnManager;
+ import org.l2jmobius.gameserver.managers.ScriptManager;
++import org.l2jmobius.gameserver.managers.phantom.PhantomSignsPage;
+ import org.l2jmobius.gameserver.mechanics.script.LongTimeEvent;
+ import org.l2jmobius.gameserver.mechanics.script.Quest;
+ import org.l2jmobius.gameserver.network.serverpackets.NpcHtmlMessage;
+@@ -84,7 +85,7 @@
+ 		java.util.Map.entry("<font color=\"808080\">Рядом с твоим уровнем — ни одного.</font><br><br>", "<font color=\"808080\">None near your level.</font><br><br>"),
+ 		java.util.Map.entry("<font color=\"B09878\">Живы: ", "<font color=\"B09878\">Alive: "),
+ 		java.util.Map.entry(", скоро встанут: ", ", respawning soon: "),
+-		java.util.Map.entry("<td width=110 align=right><font color=\"808080\">встанет ", "<td width=110 align=right><font color=\"808080\">respawns "),
++		java.util.Map.entry("<td fixwidth=110 align=right><font color=\"808080\">встанет ", "<td fixwidth=110 align=right><font color=\"808080\">respawns "),
+ 		java.util.Map.entry("<font color=\"LEVEL\">Суперчемпионы</font><br1>", "<font color=\"LEVEL\">Super champions</font><br1>"),
+ 		java.util.Map.entry("<font color=\"808080\">Выключены (ChampionMonsters.ini).</font><br><br>", "<font color=\"808080\">Disabled (ChampionMonsters.ini).</font><br><br>"),
+ 		java.util.Map.entry("<font color=\"808080\">Сейчас ни одного. Появляются у мобов ", "<font color=\"808080\">None right now. They appear among monsters of level "),
+@@ -182,6 +183,11 @@
+ 	@Override
+ 	public boolean onCommand(String command, Player player, String params)
+ 	{
++		if (PhantomSignsPage.enabled() && (params != null) && "signs".equalsIgnoreCase(params.strip()))
++		{
++			player.sendPacket(new NpcHtmlMessage(PhantomSignsPage.html(player, L2HUB_ENGLISH)));
++			return true;
++		}
+ 		player.sendPacket(new NpcHtmlMessage(html(player)));
+ 		return true;
+ 	}
+@@ -191,6 +197,7 @@
+ 	private static String html(Player player)
+ 	{
+ 		final StringBuilder sb = new StringBuilder(tr("<html><title>Мир сейчас</title><body><center><font color=\"LEVEL\">Мир сейчас</font></center><br>"));
++		sb.append(PhantomSignsPage.link(L2HUB_ENGLISH));
+ 		superChampions(sb, player);
+ 		raidBosses(sb, player);
+ 		seasonal(sb);
+@@ -319,13 +326,13 @@
+ 		sb.append(tr("<font color=\"B09878\">Живы: ")).append(near.size()).append(soon.isEmpty() ? "" : tr(", скоро встанут: ") + soon.size()).append(".</font><br1><table width=280>");
+ 		for (Raid raid : near.subList(0, Math.min(SHOWN, near.size())))
+ 		{
+-			sb.append("<tr><td width=170>").append(raid.name()).append(" (").append(raid.level()).append(")</td>");
+-			sb.append("<td width=110 align=right><font color=\"A0A0A0\">").append(raid.town() == null ? "" : raid.town()).append("</font></td></tr>");
++			sb.append("<tr><td fixwidth=170>").append(raid.name()).append(" (").append(raid.level()).append(")</td>");
++			sb.append("<td fixwidth=110 align=right><font color=\"A0A0A0\">").append(raid.town() == null ? "" : raid.town()).append("</font></td></tr>");
+ 		}
+ 		for (Raid raid : soon.subList(0, Math.min(3, soon.size())))
+ 		{
+-			sb.append("<tr><td width=170><font color=\"808080\">").append(raid.name()).append(" (").append(raid.level()).append(")</font></td>");
+-			sb.append(tr("<td width=110 align=right><font color=\"808080\">встанет ")).append(when(raid.respawnAt())).append("</font></td></tr>");
++			sb.append("<tr><td fixwidth=170><font color=\"808080\">").append(raid.name()).append(" (").append(raid.level()).append(")</font></td>");
++			sb.append(tr("<td fixwidth=110 align=right><font color=\"808080\">встанет ")).append(when(raid.respawnAt())).append("</font></td></tr>");
+ 		}
+ 		sb.append("</table><br>");
+ 	}
+@@ -356,8 +363,8 @@
+ 		sb.append(tr("<font color=\"B09878\">В мире: ")).append(alive.size()).append(tr(". Ближе всего к твоему уровню:</font><br1><table width=280>"));
+ 		for (Attackable npc : alive.subList(0, Math.min(SHOWN, alive.size())))
+ 		{
+-			sb.append("<tr><td width=170>").append(npc.getName()).append(" (").append(npc.getLevel()).append(")</td>");
+-			sb.append("<td width=110 align=right><font color=\"A0A0A0\">").append(MapRegionData.getInstance().getClosestTownName(npc)).append("</font></td></tr>");
++			sb.append("<tr><td fixwidth=170>").append(npc.getName()).append(" (").append(npc.getLevel()).append(")</td>");
++			sb.append("<td fixwidth=110 align=right><font color=\"A0A0A0\">").append(MapRegionData.getInstance().getClosestTownName(npc)).append("</font></td></tr>");
+ 		}
+ 		sb.append("</table><br>");
+ 	}

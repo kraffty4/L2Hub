@@ -46,7 +46,9 @@ public final class PhantomTeleportPage
 				html.append(gap(8)).append("<tr><td>").append(TABLE).append("<tr>");
 			}
 			final Link link = links.get(i);
-			html.append("<td width=").append(width).append(" align=center>").append(button.draw(clean(link.name()), link.command(), width - 8)).append("</td>");
+			final String label = clean(link.name());
+			final String cell = link.command().isEmpty() ? "<font color=AAAAAA>" + label.replace(" ", "&nbsp;") + "</font>" : button.draw(label, link.command(), width - 8);
+			html.append("<td width=").append(width).append(" align=center>").append(cell).append("</td>");
 			if (((i % columns) == (columns - 1)) || (i == (links.size() - 1)))
 			{
 				html.append("</tr></table></td></tr>");
@@ -72,7 +74,7 @@ public final class PhantomTeleportPage
 		final StringBuilder html = new StringBuilder(TABLE);
 		for (Section group : page.sections())
 		{
-			html.append(gap(8)).append("<tr><td align=center><font color=CDB67F>").append(group.heading()).append("</font></td></tr>");
+			html.append(gap(8)).append("<tr><td align=center><font color=CDB67F>").append(group.heading().replace(" ", "&nbsp;")).append("</font></td></tr>");
 			if (!group.note().isEmpty())
 			{
 				html.append(gap(8)).append("<tr><td align=center>").append(group.note()).append("</td></tr>");

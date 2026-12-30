@@ -1536,7 +1536,7 @@ public class PhantomCompanionManager
 		if (phantom.isDead())
 		{
 			companion.nextAutoBuff = 0;
-			if (phantom.isReviveRequested())
+			if (phantom.isReviveRequested() && !PhantomInstanceDeath.handles(phantom))
 			{
 				phantom.reviveAnswer(1);
 				companion.deadSince = 0;
@@ -2128,7 +2128,7 @@ public class PhantomCompanionManager
 		}
 		if (phantom.isDead())
 		{
-			if (phantom.isReviveRequested())
+			if (phantom.isReviveRequested() && !PhantomInstanceDeath.handles(phantom))
 			{
 				phantom.reviveAnswer(1);
 			}

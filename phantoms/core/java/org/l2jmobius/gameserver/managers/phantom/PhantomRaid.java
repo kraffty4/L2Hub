@@ -2329,7 +2329,7 @@ public final class PhantomRaid
 		}
 
 		final long left = Math.max(0, (raid.stageUntil - System.currentTimeMillis()) / 1000);
-		sb.append("<font color=\"LEVEL\">").append(raid.thanatos ? tr("Охота на Танатоса") : raid.bossName).append("</font> (").append(raid.bossLevel).append(tr(" ур.)<br1>"));
+		sb.append("<font color=\"LEVEL\">").append(raid.thanatos ? tr("Охота на Танатоса") : PhantomWorldNames.raid(raid.boss, raid.bossName)).append("</font> (").append(raid.bossLevel).append(tr(" ур.)<br1>"));
 		sb.append(tr("Сбор: ")).append(PhantomText.spotName(raid.place)).append("<br1>");
 		sb.append(raid.stage == Stage.GATHER ? tr("Бой — через ") + (left / 60) + tr(" мин ") + (left % 60) + tr(" с.") + (raid.epic && !raid.playersArrived ? tr(" Без живого игрока у сбора эпика не бьют.") : "") : raid.stage == Stage.FIGHT ? tr("Идёт бой.") : tr("Босс убит, собирают лут.")).append("<br><br>");
 		final boolean full = Admission.fullForVisitor(player, leader);

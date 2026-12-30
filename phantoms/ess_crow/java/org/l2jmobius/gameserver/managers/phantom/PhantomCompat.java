@@ -420,6 +420,12 @@ public final class PhantomCompat
 		return geo.canMoveToTarget(x, y, z, tx, ty, tz, instanceId == 0 ? null : InstanceManager.getInstance().getInstance(instanceId));
 	}
 
+	/** Имя шаблона, а не номер работающего экземпляра. */
+	static String instanceName(int templateId)
+	{
+		return InstanceManager.getInstance().getInstanceName(templateId);
+	}
+
 	public static void setInstanceId(Player player, int instanceId)
 	{
 		player.setInstanceById(instanceId);

@@ -15,6 +15,33 @@ public final class L2HubOlympiadForecast
 	{
 	}
 
+	/** Ближайшие бои для Alt+B. Ноль до объявления следующего окна, отрицательное значение во время боёв. */
+	public static long competitionStart()
+	{
+		if (!OlympiadConfig.OLYMPIAD_ENABLED)
+		{
+			return 0;
+		}
+		final Olympiad olympiad = Olympiad.getInstance();
+		final long now = System.currentTimeMillis();
+		final long until = olympiad.getMillisToCompEnd();
+		final long duration = OlympiadConfig.OLYMPIAD_CPERIOD;
+		if (olympiad.isOlympiadEnd() || !scheduled(until, duration, olympiad.getMillisToOlympiadEnd()))
+		{
+			return 0;
+		}
+		if (olympiad.inCompPeriod())
+		{
+			return -1;
+		}
+		return until > duration ? now + until - duration : 0;
+	}
+
+	private static boolean scheduled(long until, long duration, long cycle)
+	{
+		return (until > 0) && (duration > 600000) && ((until - duration) < cycle) && (cycle > 0);
+	}
+
 	public static String snapshot()
 	{
 		if (!OlympiadConfig.OLYMPIAD_ENABLED)
@@ -36,7 +63,7 @@ public final class L2HubOlympiadForecast
 			}
 			// getMillisToOlympiadEnd у прошедшего срока отрицательный: сервер был выключен, итог — через минуту после старта (L2HubOlympiadSeason).
 			final String ending = season + ",\"seasonEnd\":" + (now + cycle);
-			if ((until <= 0) || (duration <= 600000) || (until - duration >= cycle) || (cycle <= 0))
+			if (!scheduled(until, duration, cycle))
 			{
 				return ending + "}";
 			}

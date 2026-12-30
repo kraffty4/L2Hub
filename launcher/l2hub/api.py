@@ -25,7 +25,7 @@ from pathlib import Path
 
 import psutil
 
-from . import __version__, alts, appsettings, backups, brain, builder, catalog, clients, clientsys, configs, feedback, forum, friendpack, geodata, geosets, gmshop, health, i18n, l2ini, l2solo, live_presets, machine, modes, monitor, msxml, network, paths, pawntrouble, report, runtimes, servers, society, space, updates, wipe, worldtiles
+from . import __version__, alts, appsettings, backups, brain, builder, catalog, clients, clientsys, configs, feedback, forum, friendpack, geodata, geosets, gmshop, h5client, health, i18n, l2ini, l2solo, live_presets, machine, modes, monitor, msxml, network, paths, pawntrouble, report, runtimes, servers, society, space, updates, wipe, worldtiles
 from . import event_schedule, my_changes, population, world_changes, world_recipes, world_temper
 
 CHAR_NAME_RE = re.compile(r"^[A-Za-z0-9_\-А-Яа-яЁё]{1,35}$")  # кириллица — для имён на La2offline
@@ -1164,14 +1164,22 @@ class Api:
         # Указали саму папку системы с L2.exe (system, La2system, system_ru…) — она и есть система клиента, и она
         # главнее exe из профиля: рядом в клиенте может лежать другая система (у La2offline — штатная system NCSoft).
         own_system = [(here.parent, f"{here.name}\\{name}") for name in ("L2.exe", "L2.bin") if (here / name).is_file()]
-        tries = own_system + [(root, cand) for root in (here, here.parent) for cand in (exe, str(Path(exe).with_name("L2.bin")))]
+        tries = list(own_system)
+        for root in (here, here.parent):
+            candidates = [exe, str(Path(exe).with_name("L2.bin"))]
+            if h5client.is_h5(p) and Path(exe).name.lower() == "l2.bin":
+                candidates.append(str(Path(exe).with_name("L2.exe")))
+            tries.extend((root, cand) for cand in dict.fromkeys(candidates))
+            # В шаблоне High Five указана system_ru, у нового клиента часто есть только system.
+            if other := h5client.other_system(p, root):
+                tries.append((root, str(other)))
         for root, candidate in tries:
             if (root / candidate).is_file():
-                data = json.loads((paths.PROFILES / f"{chronicle_id}.json").read_text(encoding="utf-8"))
-                data["client"].update(path=str(root), exe=candidate)
-                # LF, как в репозитории: у автора профили — в git.
-                (paths.PROFILES / f"{chronicle_id}.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
-                return {"ok": True, "path": str(root), "exe": candidate}
+                fields = {"path": str(root), "exe": candidate}
+                if h5client.is_h5(p) and Path(candidate).parent != Path(exe).parent:
+                    fields["system"] = Path(candidate).parent.name
+                self._write_client(chronicle_id, **fields)
+                return {"ok": True, **fields}
         return {"ok": False, "error": f"В {folder} нет {exe}: укажи папку клиента, где лежит system."}
 
     def _write_client(self, chronicle_id: str, **fields) -> None:
@@ -1184,12 +1192,12 @@ class Api:
     def _set_4game_client(self, chronicle_id: str, p: dict, here: Path) -> dict:
         """Клиент 4game (Classic, Essence): папка клиента или его системы. Система — та, что в профиле (system_ru
         у русского), если она есть в этом клиенте, иначе штатная system; L2Hub.ini лаунчер делает сам из её L2.ini."""
-        if (here / "L2.exe").is_file() and (here / "L2.ini").is_file():
+        if clientsys.ready_4game(here):
             root, system = here.parent, here.name
         else:
             root = here
             want = Path(p["client"].get("exe") or "system\\L2.exe").parent.name or "system"
-            system = want if (here / want / "L2.exe").is_file() else "system"
+            system = next((name for name in (want, "system", "system_ru") if clientsys.ready_4game(root / name)), "system")
         if not (root / system / "L2.exe").is_file():
             return {"ok": False, "error": f"В {here} нет system\\L2.exe — укажи папку клиента 4game, где лежит system."}
         try:
@@ -1203,18 +1211,27 @@ class Api:
         return {"ok": True, "path": str(root), "exe": f"{system}\\L2.exe"}
 
     def client_language(self, chronicle_id: str) -> dict:
-        """Язык клиента 4game: system (EU, английский) или system_ru (русский; clientsys.make_system_ru)."""
+        """Язык 4game. У High Five можно выбрать уже установленную вторую систему без переделки клиента."""
         p = catalog.profile(chronicle_id)
-        if not clientsys.is_4game(p):
-            return {"ok": True, "supported": False}
-        c = p["client"]
+        c = p.get("client") or {}
         root = Path(c.get("path") or "")
+        if not clientsys.is_4game(p):
+            if c.get("path") and h5client.other_system(p, root):
+                return {"ok": True, "supported": True, "h5": True, "client": True,
+                        "current": clientsys.language(Path(c["exe"]).parent.name), "ruReady": True}
+            return {"ok": True, "supported": False}
         return {"ok": True, "supported": True, "ruTextsSupported": p.get("chronicle", chronicle_id) == "ess_crow",
                 "client": bool(c.get("path")), "current": clientsys.language(Path(c["exe"]).parent.name),
-                "ruReady": bool(c.get("path")) and (root / "system_ru" / "L2.exe").is_file()}
+                "ruReady": bool(c.get("path")) and clientsys.ready_4game(root / "system_ru")}
 
     def set_client_language(self, chronicle_id: str, lang: str, ru_folder: str | None = None) -> dict:
         p = catalog.profile(chronicle_id)
+        if h5client.is_h5(p) and not clientsys.is_4game(p) and not ru_folder and p["client"].get("path"):
+            other = h5client.other_system(p, Path(p["client"]["path"]))
+            if not other or clientsys.language(other.parent.name) != lang:
+                return {"ok": False, "error": "Вторая система High Five недоступна. Проверь папку клиента."}
+            steps = [("Записываю профиль…", lambda: self._write_client(chronicle_id, exe=str(other), system=other.parent.name))]
+            return self._start_job(chronicle_id, "client", steps)
         if lang not in ("ru", "en") or not clientsys.is_4game(p):
             return {"ok": False, "error": "Язык выбирается только у клиентов 4game (Classic, Essence): ru или en"}
         if not p["client"].get("path"):
@@ -1225,6 +1242,10 @@ class Api:
             return {"ok": False, "error": "Закрой клиент перед подключением русских текстов."}
         root = Path(p["client"]["path"])
         system = "system_ru" if lang == "ru" else "system"
+        target = root / system
+        new_copy = lang == "ru" and not target.exists()
+        if not new_copy and not clientsys.ready_4game(target):
+            return {"ok": False, "error": f"Папка {system} неполная. Проверь, что в ней есть L2.exe и L2.ini или L2Hub.ini."}
         steps = []
         if ru_folder:
             backup = servers.CLIENT_BACKUPS / chronicle_id / datetime.now().strftime("ru-%Y-%m-%d_%H-%M-%S-%f") / system
@@ -1239,7 +1260,19 @@ class Api:
         elif lang == "ru" and not (root / system / "L2.exe").is_file():
             # Копия штатной system с языком Russia: ввод кириллицей, тексты — Europe (своих русских у EU-клиента нет).
             steps.append(("Делаю system_ru — копию системы с русским языком…", lambda: clientsys.make_system_ru(root, base="Europe", out=job_note)))
-        steps += [(f"Готовлю {clientsys.INI}…", lambda: clientsys.ensure_ini(root / system)),
+
+        def prepare_ini():
+            if new_copy:
+                self._clients = None  # При следующем поиске показать и новую папку.
+            if not (target / "L2.exe").is_file():
+                raise ValueError(f"В папке {system} нет L2.exe. Профиль не изменён.")
+            try:
+                clientsys.ensure_ini(target)
+            except (OSError, ValueError) as e:
+                raise ValueError(f"Не удалось подготовить L2Hub.ini в {system}. Профиль не изменён. "
+                                 f"Повтори выбор языка в разделе «Клиент и сеть». {e}") from e
+
+        steps += [(f"Готовлю {clientsys.INI}…", prepare_ini),
                   ("Записываю профиль…", lambda: self._write_client(chronicle_id, exe=f"{system}\\L2.exe", ini=f"{system}\\{clientsys.INI}",
                                                                     system=clientsys.describe(system)))]
         return self._start_job(chronicle_id, "client", steps)

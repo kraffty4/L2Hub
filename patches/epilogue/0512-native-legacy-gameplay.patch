@@ -1320,7 +1320,7 @@
 -		if (!answer.accept)
 -		{
 -			PhantomChat.getInstance().hunterEvent(phantom, requestor, "CLAN", answer.what, answer.fallback, SAY_GAP, phantom.calculateDistance2D(requestor) > SAY_RANGE);
--			requestor.sendMessage(String.format(template.isFemale() ? PhantomText.tr("%s отказала вступить в клан.") : PhantomText.tr("%s отказал вступить в клан."), phantom.getName()));
+-			requestor.sendMessage(String.format(declined(template), phantom.getName()));
 -			return;
 -		}
 +			final Answer answer = decide(phantom, requestor, clan);
@@ -1328,7 +1328,7 @@
 +			if (!answer.accept)
 +			{
 +				PhantomChat.getInstance().hunterEvent(phantom, requestor, "CLAN", answer.what, answer.fallback, SAY_GAP, phantom.calculateDistance2D(requestor) > SAY_RANGE);
-+				requestor.sendMessage(String.format(template.isFemale() ? PhantomText.tr("%s отказала вступить в клан.") : PhantomText.tr("%s отказал вступить в клан."), phantom.getName()));
++				requestor.sendMessage(String.format(declined(template), phantom.getName()));
 +				return;
 +			}
  
@@ -2150,14 +2150,12 @@ diff --git a/java/org/l2jmobius/gameserver/managers/phantom/PhantomCompanionMana
  	}
  
  	/**
-@@ -2048,6 +2052,7 @@
+@@ -2048,4 +2052,5 @@
  
  	private void think(Hunter hunter, Player player, long now)
  	{
 +        if (ClanPartyPriority.process(hunter.template, player, now)) return;
  		played(hunter, player, now);
- 		track(hunter, player, now);
- 		// Зовёт живой соклан (раздел 4.123): ответ только здесь, чтобы старое дело в городе не доехало уже в пати.
 @@ -6761,7 +6766,7 @@
  	 */
  	static boolean isLfm(String text)

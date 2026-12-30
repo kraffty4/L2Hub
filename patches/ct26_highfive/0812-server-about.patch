@@ -1,0 +1,167 @@
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubBoard.java
+@@ -25,6 +25,7 @@
+ import org.l2jmobius.gameserver.handler.VoicedCommandHandler;
+ import org.l2jmobius.gameserver.managers.phantom.HuntSpotData;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomBoard;
++import org.l2jmobius.gameserver.managers.phantom.PhantomBoardAbout;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomBoardPawns;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomBoardRows;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomBoardSheet;
+@@ -150,6 +151,8 @@
+ 		java.util.Map.entry("Рейд пешек", "Pawns' raid"),
+ 		java.util.Map.entry("Кто кого собирается бить, где сбор, сколько до боя.", "Who is going to fight whom, where they gather, how long until the fight."),
+ 		java.util.Map.entry("Мир сейчас", "The world now"),
++		java.util.Map.entry("О сервере", "About the server"),
++		java.util.Map.entry("Рейты, удобства и правила мира.", "Rates, services and world rules."),
+ 		java.util.Map.entry("Суперчемпионы, сезонные события и расписание ивентов.", "Super champions, seasonal events and the event schedule."),
+ 		java.util.Map.entry("Пока ты записан на ивент или стоишь на арене, из игры не выйти.", "While you are signed up for an event or on its arena, you cannot leave the game."),
+ 		java.util.Map.entry("Ты записан на ивент: из игры не выйти, пока не отменишь запись.", "You are signed up for an event: you cannot leave the game until you cancel the sign-up."),
+@@ -411,6 +414,7 @@
+ 		SPOTS,
+ 		"_bbshubfarm",
+ 		WORLD,
++		L2HubHelp.ABOUT,
+ 		PLAY,
+ 		L2HubKits.COMMAND,
+ 		L2HubFind.COMMAND,
+@@ -487,6 +491,10 @@
+ 		else if (args[0].equalsIgnoreCase(WORLD))
+ 		{
+ 			html = world(player);
++		}
++		else if (args[0].equalsIgnoreCase(L2HubHelp.ABOUT))
++		{
++			html = about(player);
+ 		}
+ 		else if (args[0].equalsIgnoreCase(PLAY))
+ 		{
+@@ -1121,6 +1129,10 @@
+ 		worldRow(sb, tr("Поручения дня"), L2HubHelp.COMMAND + " run daily", tr("Задания на сегодня, прогресс, награды и место дня."));
+ 		worldRow(sb, tr("Рейд пешек"), L2HubHelp.COMMAND + " run raid", tr("Кто кого собирается бить, где сбор, сколько до боя."));
+ 		worldRow(sb, tr("Мир сейчас"), L2HubHelp.COMMAND + " run world", tr("Суперчемпионы, сезонные события и расписание ивентов."));
++		if (!PhantomBoardRows.on())
++		{
++			worldRow(sb, tr("О сервере"), L2HubHelp.ABOUT, tr("Рейты, удобства и правила мира."));
++		}
+ 		worldRow(sb, tr("Рейд-боссы"), L2HubRaids.COMMAND, tr("Кто жив, кто мёртв, метка на карте."));
+ 		worldRow(sb, tr("Поиск вещи"), L2HubFind.COMMAND, tr("Что почём в GM-шопе и кто продаёт в лавках."));
+ 		if (player.getKarma() > 0)
+@@ -1132,6 +1144,12 @@
+ 			worldRow(sb, tr("Уровни навыков"), L2HubSkillLevels.COMMAND, tr("Вернуть ранее изученный уровень навыка."));
+ 		}
+ 		return page(player, tr("Мир"), PhantomBoardRows.on() ? PhantomBoardRows.card("", sb.toString()) : sb.append("</table>").toString());
++	}
++
++	/** Те же данные и переход к командам в обеих рамках, в том числе по .server. */
++	public static String about(Player player)
++	{
++		return page(player, L2HubHelp.ABOUT, tr("О сервере"), PhantomBoardAbout.content(player));
+ 	}
+ 
+ 	private static void worldRow(StringBuilder sb, String label, String action, String note)
+@@ -1317,7 +1335,7 @@
+ 			return tabs;
+ 		}
+ 		final String navigation = HtmCache.getInstance().getHtm(player, NAVIGATION_PATH);
+-		if (ASKED.get().startsWith(SPOTS) || ASKED.get().startsWith("_bbshubfarm"))
++		if (ASKED.get().startsWith(SPOTS) || ASKED.get().startsWith("_bbshubfarm") || ASKED.get().equals(L2HubHelp.ABOUT))
+ 		{
+ 			return PhantomBoard.fit(PhantomTeleportFrame.render(navigation, title, content, false));
+ 		}
+diff --git a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubHelp.java b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubHelp.java
+--- a/dist/game/data/scripts/handlers/bypass/communityboard/L2HubHelp.java
++++ b/dist/game/data/scripts/handlers/bypass/communityboard/L2HubHelp.java
+@@ -17,6 +17,7 @@
+ public final class L2HubHelp
+ {
+ 	public static final String COMMAND = "_bbshubhelp";
++	public static final String ABOUT = "_bbshubserver";
+ 
+ 	/** Раздел, команда (без точки), что делает, можно ли выполнить кнопкой без аргументов. Пустая команда — заголовок раздела. */
+ 	private static final String[][] COMMANDS =
+@@ -30,6 +31,7 @@
+ 		{ "", "events", "ивенты, поручения, кошелёк и магазин коинов", "run" },
+ 		{ "", "daily", "поручения дня (.weekly — недели)", "run" },
+ 		{ "", "world", "мир сейчас: суперчемпионы, рейд-боссы, расписание ивентов", "run" },
++		{ "", "server", "Рейты, удобства и правила мира.", "run" },
+ 		{ "", "raid", "рейд охотников: кого бьют, где сбор (.raid join — в пати)", "run" },
+ 		{ "", "kama", "охотники идут в Камалоку (.kama join — в пати)", "run" },
+ 		{ "", "rift", "охотники идут в Rift (.rift join — в пати)", "run" },
+diff --git a/dist/game/data/scripts/handlers/chat/commands/voiced/Help.java b/dist/game/data/scripts/handlers/chat/commands/voiced/Help.java
+--- a/dist/game/data/scripts/handlers/chat/commands/voiced/Help.java
++++ b/dist/game/data/scripts/handlers/chat/commands/voiced/Help.java
+@@ -15,13 +15,15 @@
+ /**
+  * L2Hub: {@code .help} (и {@code .commands}) — окно со всеми командами сервера, то же, что кнопка «Команды» на доске Alt+B ({@link L2HubHelp}).
+  * При входе в игру — одна строка в системный чат, где искать команды.
++ * Команда {@code .server} открывает правила и рейты того же мира.
+  */
+ public class Help implements IVoicedCommandHandler
+ {
+ 	private static final String[] VOICED_COMMANDS =
+ 	{
+ 		"help",
+-		"commands"
++		"commands",
++		"server"
+ 	};
+ 	/** Клиент ещё грузит мир: раньше строка потеряется среди приветствий сервера. */
+ 	private static final long HINT_DELAY = 6000;
+@@ -49,7 +51,7 @@
+ 	@Override
+ 	public boolean onCommand(String command, Player player, String params)
+ 	{
+-		CommunityBoardHandler.getInstance().handleParseCommand(L2HubHelp.COMMAND, player);
++		CommunityBoardHandler.getInstance().handleParseCommand("server".equalsIgnoreCase(command) ? L2HubHelp.ABOUT : L2HubHelp.COMMAND, player);
+ 		return true;
+ 	}
+ 
+diff --git a/dist/game/data/scripts/custom/L2HubBoardTest/L2HubBoardTest.java b/dist/game/data/scripts/custom/L2HubBoardTest/L2HubBoardTest.java
+--- a/dist/game/data/scripts/custom/L2HubBoardTest/L2HubBoardTest.java
++++ b/dist/game/data/scripts/custom/L2HubBoardTest/L2HubBoardTest.java
+@@ -534,6 +534,10 @@
+ 		check("navigation: " + (navigation.split("<button").length - 1) + " buttons", ((navigation.split("<button").length - 1) == 11) && navigation.contains("bypass _bbshubhelp\"") && navigation.contains("bypass _bbshubplay\"") && navigation.contains("bypass _bbshubspots\"") && navigation.contains("bypass _bbshubworld\"") && navigation.contains("bypass _bbshubclan\"") && !navigation.contains("_bbshubwars") && !navigation.contains("gatekeeper/main.html") && !navigation.contains("voice ."));
+ 		final String world = L2HubBoard.world(player);
+ 		check("world: hunters, daily, raid, world now", world.contains("bypass _bbshubhunters\"") && world.contains("bypass _bbshubhelp run daily\"") && world.contains("bypass _bbshubhelp run raid\"") && world.contains("bypass _bbshubhelp run world\"") && !world.contains("bypass voice ") && (world.length() < PAGE_LIMIT));
++		final String about = L2HubBoard.about(player);
++		check("about: rates and commands", about.replace("&nbsp;", " ").contains("High Five") && about.contains("SP") && about.contains("bypass _bbshubhelp\"") && (about.length() < PAGE_LIMIT));
++		check("about: link from world", world.contains("bypass _bbshubserver\""));
++		check("about: both handlers", (CommunityBoardHandler.getInstance().getHandler("_bbshubserver") != null) && (org.l2jmobius.gameserver.handler.VoicedCommandHandler.getInstance().getHandler("server") != null));
+ 		final String recruit = L2HubBoard.clanTabs("_bbshubclan");
+ 		final String wars = L2HubBoard.clanTabs("_bbshubwars");
+ 		check("clan tabs: the other tab is a button", recruit.contains("bypass _bbshubwars\"") && !recruit.contains("bypass _bbshubclan\"") && wars.contains("bypass _bbshubclan\"") && !wars.contains("bypass _bbshubwars\""));
+diff --git a/dist/game/data/scripts/ai/others/ClassMaster/ClassMaster.java b/dist/game/data/scripts/ai/others/ClassMaster/ClassMaster.java
+--- a/dist/game/data/scripts/ai/others/ClassMaster/ClassMaster.java
++++ b/dist/game/data/scripts/ai/others/ClassMaster/ClassMaster.java
+@@ -40,6 +40,7 @@
+ import org.l2jmobius.gameserver.data.xml.ItemData;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+ import org.l2jmobius.gameserver.entity.actor.Player;
++import org.l2jmobius.gameserver.managers.phantom.PhantomServerFacts;
+ import org.l2jmobius.gameserver.entity.actor.enums.player.PlayerClass;
+ import org.l2jmobius.gameserver.entity.clan.Clan;
+ import org.l2jmobius.gameserver.entity.item.enums.ItemProcessType;
+@@ -88,11 +89,21 @@
+ 		addFirstTalkId(CLASS_MASTERS);
+ 	}
+ 	
++	private boolean offers(CategoryType category)
++	{
++		return _classChangeData.stream().anyMatch(option -> option.getCategories().contains(category));
++	}
++
+ 	@Override
+ 	public void load()
+ 	{
+ 		_classChangeData.clear();
+ 		parseDatapackFile("config/ClassMaster.xml");
++
++		// На доске видны только ступени, для которых у мастера есть действительные варианты.
++		final boolean offered = _isEnabled && (_spawnClassMasters || _showPopupWindow);
++		PhantomServerFacts.professions(offered && offers(CategoryType.FIRST_CLASS_GROUP),
++			offered && offers(CategoryType.SECOND_CLASS_GROUP), offered && offers(CategoryType.THIRD_CLASS_GROUP));
+ 		
+ 		if (!_isEnabled)
+ 		{

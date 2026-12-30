@@ -204,7 +204,12 @@ GALLERY = r"""
             for (int i = 0; i < 12; i++) { PhantomArchive.table.add(new Object[] { i, i % 2 == 0 ? (en ? "Raid bosses: from level 40, p. 2" : "Рейд-боссы: с 40 уровня, стр. 2") : (en ? "Hunters: my level" : "Пешки: мой уровень"), "_bbshubraids 40 " + i }); }
             for (String page : List.of("home", "home buffers", "home buffers call Zelenka1", "favorite", "favorite ready", "day", "day tasks", "day meetings", "day meetings go 1", "day save x")) { put("old_" + page.replace(' ', '_') + t, old, page); }
             old.vars.set("L2HubBoardNote", ""); BoardTasks.contracts = false; BoardTasks.travels = true; BoardTasks.fee = 12000; put("old_day_simple" + t, old, "day"); BoardTasks.contracts = true; BoardTasks.travels = false; BoardTasks.fee = 0;
-            PhantomHuntersConfig.HUNTERS_SELF_TEST = "BOARDPROBE"; put("home_probe".replace("home", "home" + t), old, "home probe"); PhantomHuntersConfig.HUNTERS_SELF_TEST = "";
+            PhantomHuntersConfig.HUNTERS_SELF_TEST = "BOARDPROBE";
+            put("home" + t + "_probe", old, "home probe");
+            ClanTable.clans.put(1, old.clan);
+            put("home" + t + "_probe_art", old, "home probe art");
+            ClanTable.clans.clear();
+            PhantomHuntersConfig.HUNTERS_SELF_TEST = "";
             legacy(t, old, en);
         }
 """
@@ -218,7 +223,13 @@ FRAME = r"""
         whole("wrap", old);
         Player.me.gm = true;
         yes(shown("_bbspage home probe").startsWith("<html>") && CommunityBoardHandler.sent.contains("hs15"), "проба с прокруткой");
+        yes(CommunityBoardHandler.sent.contains("_bbspage home probe art"), "переход к рисункам");
+        ClanTable.clans.put(1, new Clan());
+        final String art = shown("_bbspage home probe art");
+        yes(art.startsWith("<html>") && art.contains("_bbspage home probe") && art.contains("Crest.crest_") && !art.contains("hs15"), "герб и возврат");
+        ClanTable.clans.clear();
         Player.me.gm = false;
+        yes(!shown("_bbspage home probe art").contains("9. Рисунки"), "проба картинок не для игрока");
         yes(!shown("_bbspage home probe").contains("hs15"), "проба не для игрока");
         // Пункт меню: самое длинное начало; прежние страницы без своего пункта лежат под соседним.
         is("_bbspage herald archive", PhantomBoard.active("_bbspage herald archive 2").bypass(), "архив");
@@ -255,6 +266,9 @@ BOOKMARKS = r"""
             { "_bbshubspots levels", "_bbshubspots levels" }, { "_bbshubspots towns", "_bbshubspots towns" },
             { "_bbshubspots land ghost 2", "_bbshubspots" }, { "_bbshubspots land Giran go", "_bbshubspots" },
             { "_bbshubspots go 10 20 2 Giran", "_bbshubspots" },
+            { "_bbshubspots gate Gludio 0 30134_NORMAL_8", "_bbshubspots" },
+            { "_bbshubspots land Gludin 0", "_bbshubspots land Gludin 0" },
+            { "_bbshubspots farm", "_bbshubspots farm" },
             // Действия: закладка ведёт на страницу, а не летит и не покупает.
             { "_bbshubspots go 5 20 1", "_bbshubspots" }, { "_bbshubshop ms 5 3", "_bbshubshop" }, { "_bbshubshop sell", "_bbshubshop" }, { "_bbshubevents join TvT", "_bbshubevents" }, { "_bbshubevents hunt join", "_bbshubevents" },
             { "_bbshubbuff set auto", "_bbshubbuff" }, { "_bbshubbounty add 5 1000", "_bbshubbounty" }, { "_bbshubkits take ng heavy", "_bbshubkits" }, { "_bbspage day save докупить соски", "_bbspage day" }, { "_bbspage day meetings cancel Kozodoy", "_bbspage day meetings" },

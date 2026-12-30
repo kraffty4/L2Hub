@@ -1,0 +1,10 @@
+diff --git a/dist/game/data/lang/ru/NpcStringLocalisation.xml b/dist/game/data/lang/ru/NpcStringLocalisation.xml
+new file mode 100644
+--- /dev/null
++++ b/dist/game/data/lang/ru/NpcStringLocalisation.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/localisations.xsd">
++	<!-- В русском клиенте High Five у начального названия Q00313 лишняя пометка о завершении. -->
++	<localisation id="31301" translation="Собирание спор" />
++</list>

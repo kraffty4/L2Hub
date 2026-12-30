@@ -62,6 +62,19 @@ public final class PhantomOnline
 		ThreadPool.scheduleAtFixedRate(PhantomOnline::write, PERIOD, PERIOD);
 	}
 
+	private record Sample(Counts counts, long at)
+	{
+	}
+
+	private static volatile Sample _latest;
+
+	/** Снимок для доски. Щелчок не обходит все объекты мира. До первого подсчёта и при задержке цифры пропускаем. */
+	static Counts latest()
+	{
+		final Sample sample = _latest;
+		return ((sample == null) || ((System.currentTimeMillis() - sample.at()) >= (2 * PERIOD))) ? null : sample.counts();
+	}
+
 	public static Counts count()
 	{
 		int live = 0;
@@ -163,6 +176,7 @@ public final class PhantomOnline
 		try
 		{
 			final Counts counts = count();
+			_latest = new Sample(counts, System.currentTimeMillis());
 			final String json = "{\"version\":1,\"time\":" + System.currentTimeMillis() + ",\"total\":" + counts.total() + ",\"live\":" + counts.live() + ",\"hunters\":" + counts.hunters() + ",\"phantoms\":" + counts.phantoms() + "}";
 			final Path file = Path.of(STATUS_FILE);
 			final Path tmp = file.resolveSibling(file.getFileName() + ".tmp");

@@ -3246,6 +3246,11 @@ def main(data: Path, geodata: Path, out: Path | None = None) -> int:
     spots = hunt_spots(d, geo, guides=not new_format) if HUNTERS else []  # гайды — High Five: у Classic и Essence другие уровни зон
     (out / "stats/npcs/custom").mkdir(parents=True, exist_ok=True)
     (out / "L2HubHuntSpots.xml").write_bytes(hunt_spots_xml(spots))
+    if "ct26_highfive" in data.resolve().parts:
+        # Зоны Семи Печатей не попадают в круговые споты. Дороги зависят от текущей геодаты.
+        from catacomb_places import catalog
+        tiles = map_regions(data)
+        (out / "L2HubCatacombs.xml").write_bytes(catalog(data, d.npcs, lambda x, y: tile_region(tiles, x, y)))
     if spots:
         import hunter_knowledge  # здесь, а не наверху: он сам импортирует этот модуль
         hunter_knowledge.write(d, spots, out)

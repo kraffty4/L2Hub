@@ -134,6 +134,7 @@ class RaidTest {
     static class PlayerConfig { static int MAX_FREE_TELEPORT_LEVEL=30; }
     static class GeoEngine { static GeoEngine getInstance(){return new GeoEngine();} }
     static class PhantomPath { static boolean hasFloor(GeoEngine g,int... xy){return true;} }
+    static class PhantomWorldNames { static String raid(Creature boss, String fallback) { return "&@27;"; } }
     static class PhantomCompat {
         static boolean open=true;
         static int karma(Player p){return p.karma?1:0;}
@@ -188,6 +189,7 @@ SCENARIOS = """
         assert join(p).contains("40–58");
         p.level=40;
         assert html(p).contains("bypass voice .raid join");
+        assert html(p).contains("&@27;");
         denied(p,".raid join");
         p.level=58;
         leader.party.size=9;

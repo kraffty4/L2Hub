@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CLASSES = ROOT / "phantoms/ct26_highfive/java/org/l2jmobius/gameserver/managers/phantom"
-CALL = re.compile(r"\b(PhantomBoard\w*)\.(\w+)\(")
+CALL = re.compile(r"\b(PhantomBoard\w*|PhantomSignsPage)\.(\w+)\(")
 
 
 class BoardScriptApi(unittest.TestCase):

@@ -33,8 +33,10 @@ import java.util.logging.Logger;
 class Check {
  public static void main(String[] args) {
     assert L2HubOlympiadForecast.snapshot().equals("null");
+    assert L2HubOlympiadForecast.competitionStart()==0;
     OlympiadConfig.OLYMPIAD_ENABLED=true;
     String json=L2HubOlympiadForecast.snapshot();
+    assert L2HubOlympiadForecast.competitionStart()==-1;
     assert json.contains("\"open\":[3,5]") && json.contains("\"classed\":[4,6]") && json.contains("\"teams\":[2,2]");
     assert json.contains("\"active\":true");
     long observed=value(json,"observed");
@@ -42,14 +44,19 @@ class Check {
     assert value(json,"close")==observed+3000000;
     assert value(json,"end")==observed+3600000;
     Olympiad.remain=9000000; Olympiad.active=false;
+    long earliest=System.currentTimeMillis()+1800000;
+    long announced=L2HubOlympiadForecast.competitionStart();
+    assert announced>=earliest && announced<=System.currentTimeMillis()+1800000;
     json=L2HubOlympiadForecast.snapshot();
     assert json.contains("\"active\":false") && value(json,"start")==value(json,"observed")+1800000;
     assert value(json,"seasonEnd")==value(json,"observed")+36000000 && value(json,"minMatches")==15;
     // Сезон кончится раньше следующих соревнований: времени записи нет, конец сезона есть.
     Olympiad.cycle=1500000;
+    assert L2HubOlympiadForecast.competitionStart()==0;
     json=L2HubOlympiadForecast.snapshot();
     assert !json.contains("start") && value(json,"seasonEnd")==value(json,"observed")+1500000 && json.endsWith("}");
     Olympiad.cycle=36000000; Olympiad.validation=true;
+    assert L2HubOlympiadForecast.competitionStart()==0;
     json=L2HubOlympiadForecast.snapshot();
     assert !json.contains("start") && !json.contains("seasonEnd") && value(json,"validationEnd")==value(json,"observed")+500000 && json.endsWith("}");
     Olympiad.validation=false; Olympiad.remain=-1;

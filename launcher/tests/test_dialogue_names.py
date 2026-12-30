@@ -14,7 +14,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from l2hub.patching import parse_patch  # noqa: E402
+from l2hub.patching import apply_file, parse_patch  # noqa: E402
 import ru_pages  # noqa: E402
 import ru_pages_check as check  # noqa: E402
 import ru_pages_cloud as cloud  # noqa: E402
@@ -143,10 +143,10 @@ class DialogueNames(unittest.TestCase):
         self.assertTrue(teachers)
         self.assertTrue(all("Грешников и Солдат" in ru for ru in teachers))
         self.assertIn("Грешницам", self.tm["(Only female Kamael Soldiers may embark on this quest.)"])
-        self.assertEqual(self.tm["Private Store Action Icon"], "Значок «Личная торговая лавка» на вкладке «Действия»")
+        self.assertEqual(self.tm["Private Store Action Icon"], "Значок «Личный Магазин – Продать» на вкладке «Действия»")
         for term, expected in (
             ("Trade</font>", ("«Торговля»", "«Чат»")),
-            ("Party Matching</font>", ("«Поиск»", "«Пригласить»", "«Сообщение»")),
+            ("Party Matching</font>", ("«Подбор Группы»", "«Пригласить»", "«Сообщение»")),
             ("Target Loc.", ("«Цель»", "«Игрок»")),
             ("Misc. Settings", ("«Скриншоты»", "«Звук/Система»")),
             ("ALT+&", ("ALT+T", "«Статус персонажа»")),
@@ -156,6 +156,30 @@ class DialogueNames(unittest.TestCase):
             for ru in examples:
                 for value in expected:
                     self.assertIn(value, ru, term)
+
+    def test_epilogue_clan_refusal(self):
+        # Эпилог переносит ответ под блокировку. Старую формулировку нельзя оставить ни на одной стороне патча.
+        filename = ROOT / "patches/epilogue/0512-native-legacy-gameplay.patch"
+        part, = (p for p in parse_patch(filename.read_bytes()) if p.path.endswith("/PhantomClans.java"))
+        original = (ROOT / "phantoms/core" / part.path).read_bytes()
+        patched = apply_file(original, part)
+        self.assertEqual(apply_file(patched, part, reverse=True), original)
+        for src in (original, patched):
+            self.assertIn("%s отказывается вступить в клан.", src.decode("utf-8"))
+            self.assertEqual(src.count(b"String.format(declined(template), phantom.getName())"), 1)
+
+    def test_skill_action_and_system_labels(self):
+        self.assertEqual(self.tm["4. Reeling and Pumping"], "4. Подсечь и Тянуть")
+        for term, labels in (
+            ("convenient way of selling goods", ("«Личный Магазин – Продать»", "«Личный Магазин – Купить»")),
+            ("chance for Power Strike or Power Shot", ("«Мощный Удар»", "«Мощный Выстрел»", "«Сверхудар!»")),
+            ("A Mystic must pay close attention to both", ("«Сесть/Встать»",)),
+        ):
+            examples = [ru for en, ru in self.tm.items() if term in en]
+            self.assertTrue(examples, term)
+            for ru in examples:
+                for label in labels:
+                    self.assertIn(label, ru)
 
     def test_arcana_lord_and_elemental_master(self):
         for cid in check.DIALOGUES:
