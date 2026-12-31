@@ -32,7 +32,7 @@ import org.l2jmobius.gameserver.mechanics.events.listeners.ConsumerEventListener
 import org.l2jmobius.gameserver.network.serverpackets.NpcHtmlMessage;
 
 /**
- * L2Hub: {@code .alts} — кого из настоящих героев можно позвать, {@code .alt имя} — позвать, {@code .alt} — отпустить; отчёт хозяину при входе (docs/PHANTOMS.md, раздел 4.198).
+ * L2Hub: {@code .alts} — кого из настоящих героев можно позвать, {@code .alt имя} — позвать или отпустить одного, {@code .alt} — отпустить всех; отчёт хозяину при входе (docs/PHANTOMS.md, раздел 4.198).
  */
 final class PhantomAltsCommand implements IVoicedCommandHandler
 {
@@ -88,23 +88,81 @@ final class PhantomAltsCommand implements IVoicedCommandHandler
 		}
 		if (LIST.equals(command))
 		{
+			String result = null;
+			if (name.equals("save"))
+			{
+				result = PhantomAltsTeam.remember(player);
+			}
+			else if (name.equals("recall"))
+			{
+				PhantomAltsTeam.recall(player);
+			}
+			else if (name.equals("release"))
+			{
+				result = PhantomAlts.dismiss(player);
+			}
+			else if (name.startsWith("call "))
+			{
+				result = PhantomAltsTeam.call(player, name.substring(5));
+			}
+			else if (name.startsWith("dismiss "))
+			{
+				result = PhantomAltsTeam.dismiss(player, name.substring(8));
+			}
+			if (result != null)
+			{
+				player.sendMessage(result);
+			}
 			send(player, list(player));
 			return true;
 		}
-		final String refusal = name.isEmpty() ? PhantomAlts.dismiss(player) : PhantomAlts.summon(player, name);
-		if (refusal != null)
+		final Session current = name.isEmpty() ? null : PhantomAlts.called(player, name);
+		final String result = name.isEmpty() ? PhantomAlts.dismiss(player)
+			: current != null ? PhantomAlts.dismiss(player, current) : PhantomAlts.summon(player, name);
+		if (result != null)
 		{
-			player.sendMessage(refusal);
+			player.sendMessage(result);
 		}
-		else if (!name.isEmpty())
+		else if (!name.isEmpty() && (current == null))
 		{
-			player.sendMessage(name + tr(" с тобой. Отпустить: .alt"));
+			player.sendMessage(name + tr(" с тобой. Отпустить: .alt ") + name);
 		}
 		return true;
 	}
 
+	private static String link(String command, String caption)
+	{
+		return "<a action=\"bypass voice .alts " + command + "\">" + caption + "</a>";
+	}
+
+	private static String caption(String name)
+	{
+		return name.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+	}
+
 	private static String list(Player player)
 	{
+		final List<Session> mine = PhantomAlts.of(player);
+		final StringBuilder html = new StringBuilder(link("recall", tr("Позвать состав"))).append(" (").append(PhantomAltsTeam.saved(player).size()).append(")");
+		if (!mine.isEmpty())
+		{
+			html.append(" &nbsp; ").append(link("save", tr("Запомнить"))).append("<br>");
+			html.append(tr("С тобой: ")).append(mine.size()).append(" &nbsp; ").append(link("release", tr("Отпустить всех"))).append("<br1>");
+			for (Session session : mine)
+			{
+				html.append(caption(session.row.name())).append(" &nbsp; ");
+				if ((session.ending == null) && (session.failSince == 0))
+				{
+					html.append(link("dismiss " + session.id + "@" + session.order, tr("Отпустить")));
+				}
+				else
+				{
+					html.append(tr("уходит"));
+				}
+				html.append("<br1>");
+			}
+		}
+		html.append("<br>").append(tr("Героя ведёт ИИ, опыт и добыча остаются ему. В игру он вернётся там, где его оставили.")).append("<br>");
 		final List<Hero> own = new ArrayList<>();
 		final List<Hero> other = new ArrayList<>();
 		final List<Row> rows;
@@ -113,7 +171,7 @@ final class PhantomAltsCommand implements IVoicedCommandHandler
 			rows = PhantomAlts.settings();
 			for (Hero hero : PhantomAlts.heroes(null))
 			{
-				if (hero.id() != player.getObjectId())
+				if ((hero.id() != player.getObjectId()) && mine.stream().noneMatch(s -> s.id == hero.id()))
 				{
 					(hero.account().equalsIgnoreCase(player.getAccountName()) ? own : other).add(hero);
 				}
@@ -122,21 +180,13 @@ final class PhantomAltsCommand implements IVoicedCommandHandler
 		catch (SQLException e)
 		{
 			LOGGER.log(Level.WARNING, "Alts: could not read the list.", e);
-			return tr("База не ответила, повтори позже.");
+			return html.append(tr("База не ответила, повтори позже.")).toString();
 		}
-		// Чужих запрещённых не показываем: они не зовутся, а чужой список персонажей — не наше дело.
+		// Чужие закрытые персонажи не видны даже при обновлении ранее открытого окна.
 		other.removeIf(hero -> !PhantomAlts.rights(rows, hero).contains(Right.SUMMON));
-
-		final StringBuilder html = new StringBuilder(tr("Героя ведёт ИИ, опыт и добыча остаются ему. В игру он вернётся там, где его оставили.")).append("<br>");
-		final Session mine = PhantomAlts.of(player);
-		if (mine != null)
-		{
-			html.append(tr("С тобой: ")).append("<font color=\"LEVEL\">").append(mine.row.name()).append("</font> <a action=\"bypass voice .alt\">").append(tr("Отпустить")).append("</a><br>");
-		}
-		int shown = 0;
-		shown += section(html, tr("Твой аккаунт"), own, rows, SHOWN);
+		final int shown = section(html, tr("Твой аккаунт"), own, rows, SHOWN);
 		section(html, tr("Другие аккаунты"), other, rows, SHOWN - shown);
-		if (own.isEmpty() && other.isEmpty())
+		if (own.isEmpty() && other.isEmpty() && mine.isEmpty())
 		{
 			html.append(tr("Звать пока некого."));
 		}
@@ -149,7 +199,7 @@ final class PhantomAltsCommand implements IVoicedCommandHandler
 		{
 			return 0;
 		}
-		html.append("<font color=\"LEVEL\">").append(title).append("</font><br1><table width=270>");
+		html.append("<font color=\"LEVEL\">").append(title).append("</font><br1><table width=270 cellpadding=2>");
 		int shown = 0;
 		for (Hero hero : heroes)
 		{
@@ -158,8 +208,9 @@ final class PhantomAltsCommand implements IVoicedCommandHandler
 				break;
 			}
 			final String state = !PhantomAlts.rights(rows, hero).contains(Right.SUMMON) ? tr("запрещён") : hero.refusal() != null ? tr("занят") : null;
-			html.append("<tr><td width=100>").append(hero.name()).append("</td><td width=30>").append(hero.level()).append("</td><td width=80>").append(className(hero.classId())).append("</td><td width=60>");
-			html.append(state != null ? state : "<a action=\"bypass voice .alt " + hero.name() + "\">" + tr("Позвать") + "</a>").append("</td></tr>");
+			html.append("<tr><td fixwidth=184>").append(caption(hero.name())).append("<br1><font color=\"B7B3AB\">")
+				.append(hero.level()).append(" · ").append(caption(className(hero.classId()))).append("</font></td><td fixwidth=80 align=right>");
+			html.append(state != null ? state : link("call " + PhantomAltsTeam.key(hero), tr("Позвать"))).append("</td></tr>");
 		}
 		html.append("</table><br>");
 		return shown;
@@ -168,7 +219,7 @@ final class PhantomAltsCommand implements IVoicedCommandHandler
 	private static String className(int id)
 	{
 		final PlayerClass playerClass = PlayerClass.getPlayerClass(id);
-		return playerClass == null ? "" : ClassListData.getInstance().getClass(playerClass).getClassName();
+		return playerClass == null ? "" : PhantomClassNames.display(id, ClassListData.getInstance().getClass(playerClass).getClassName());
 	}
 
 	/** Что было без хозяина. */

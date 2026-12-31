@@ -1,0 +1,100 @@
+<?xml version='1.0' encoding='utf-8'?>
+<travel>
+	<!-- L2Hub. Вычислено по данным High Five в tools/catacomb_journeys.py. -->
+	<route gate="31099" shore="-56064,78720,-3008">
+		<shaft min="-56055,78728,-5408" max="-55303,79480,-3048" />
+		<tunnel min="-55303,78784,-5408" max="-53887,79424,-4831" />
+		<priest dawn="31079" dusk="31086" price="14000" gnosis="8700" />
+		<priest dawn="31694" dusk="31695" price="39000" gnosis="23000" />
+	</route>
+	<route gate="31095" shore="-41184,206752,-3352">
+		<shaft min="-41888,206048,-5754" max="-41248,206688,-3434" />
+		<tunnel min="-41888,206688,-5754" max="-41248,208160,-5177" />
+		<priest dawn="31078" dusk="31085" price="5500" gnosis="3300" />
+		<priest dawn="31079" dusk="31086" price="7000" gnosis="4200" />
+		<priest dawn="31997" dusk="31998" price="29000" gnosis="17000" />
+	</route>
+	<route gate="31098" shore="-25472,77728,-3440">
+		<shaft min="-25472,77056,-5840" max="-24832,77696,-3520" />
+		<tunnel min="-24832,77056,-5840" max="-23360,77696,-5263" />
+		<priest dawn="31079" dusk="31086" price="9200" gnosis="5500" />
+		<priest dawn="31694" dusk="31695" price="29000" gnosis="17000" />
+		<priest dawn="31997" dusk="31998" price="49000" gnosis="29000" />
+	</route>
+	<route gate="31118" shore="-22480,13872,-3168">
+		<shaft min="-23168,13184,-5568" max="-22528,13824,-3248" />
+		<tunnel min="-22528,13184,-5568" max="-21056,13824,-4991" />
+		<priest dawn="31079" dusk="31086" price="30000" gnosis="18000" />
+		<priest dawn="31692" dusk="31693" price="51000" gnosis="31000" />
+		<priest dawn="31694" dusk="31695" price="25000" gnosis="15000" />
+	</route>
+	<route gate="31114" shore="39232,143568,-3648">
+		<shaft min="39240,143560,-6048" max="39992,144312,-3688" />
+		<tunnel min="39992,143616,-6048" max="41408,144256,-5471" />
+		<priest dawn="31080" dusk="31087" price="2600" gnosis="1500" />
+		<priest dawn="31082" dusk="31089" price="12000" gnosis="7600" />
+		<priest dawn="31997" dusk="31998" price="34000" gnosis="20000" />
+	</route>
+	<route gate="31115" shore="43200,170688,-3248">
+		<shaft min="42496,169984,-5648" max="43136,170624,-3328" />
+		<tunnel min="43136,169984,-5648" max="44608,170624,-5071" />
+		<priest dawn="31080" dusk="31087" price="5900" gnosis="3500" />
+		<priest dawn="31082" dusk="31089" price="13000" gnosis="8100" />
+		<priest dawn="31997" dusk="31998" price="50000" gnosis="30000" />
+	</route>
+	<route gate="31096" shore="45600,126944,-3680">
+		<shaft min="44928,126976,-6080" max="45568,127616,-3776" />
+		<tunnel min="44928,125504,-6080" max="45568,126976,-5504" />
+		<priest dawn="31080" dusk="31087" price="3900" gnosis="2300" />
+		<priest dawn="31082" dusk="31089" price="13000" gnosis="8200" />
+		<priest dawn="31997" dusk="31998" price="32000" gnosis="19000" />
+	</route>
+	<route gate="31116" shore="74672,78032,-3392">
+		<shaft min="73984,78080,-5792" max="74624,78720,-3472" />
+		<tunnel min="74624,78080,-5792" max="76096,78720,-5215" />
+		<priest dawn="31083" dusk="31090" price="5000" gnosis="3000" />
+		<priest dawn="31997" dusk="31998" price="44000" gnosis="26000" />
+	</route>
+	<route gate="31102" shore="79296,209584,-3704">
+		<shaft min="79360,208897,-6106" max="80000,209537,-3786" />
+		<tunnel min="80000,208897,-6106" max="81472,209537,-5529" />
+		<priest dawn="31082" dusk="31089" price="9600" gnosis="5700" />
+		<priest dawn="31692" dusk="31693" price="76000" gnosis="46000" />
+		<priest dawn="31694" dusk="31695" price="73000" gnosis="43000" />
+	</route>
+	<route gate="31097" shore="107514,174329,-3704">
+		<shaft min="107520,173696,-6096" max="108160,174336,-3764" />
+		<tunnel min="108160,173696,-6106" max="109632,174336,-3764" />
+		<priest dawn="31080" dusk="31087" price="11000" gnosis="6800" />
+		<priest dawn="31082" dusk="31089" price="5500" gnosis="3300" />
+		<priest dawn="31997" dusk="31998" price="38000" gnosis="22000" />
+	</route>
+	<route gate="31119" shore="110912,84912,-4808">
+		<shaft min="110208,84224,-7184" max="110848,84864,-4864" />
+		<tunnel min="110848,84224,-7208" max="112320,84864,-6631" />
+		<priest dawn="31084" dusk="31091" price="18000" gnosis="11000" />
+		<priest dawn="31168" dusk="31169" price="2800" gnosis="1700" />
+		<priest dawn="31692" dusk="31693" price="40000" gnosis="24000" />
+		<priest dawn="31694" dusk="31695" price="41000" gnosis="25000" />
+	</route>
+	<route gate="31100" shore="114496,132416,-3096">
+		<shaft min="114504,132424,-5498" max="115256,133176,-3138" />
+		<tunnel min="115256,132480,-5498" max="116672,133120,-4921" />
+		<priest dawn="31081" dusk="31088" price="8600" gnosis="5100" />
+		<priest dawn="31694" dusk="31695" price="46000" gnosis="28000" />
+	</route>
+	<route gate="31117" shore="136672,79328,-3696">
+		<shaft min="136648,79304,-6096" max="137400,80056,-3736" />
+		<tunnel min="137400,79360,-6096" max="138816,80000,-5519" />
+		<priest dawn="31084" dusk="31091" price="12000" gnosis="7500" />
+		<priest dawn="31168" dusk="31169" price="5000" gnosis="3000" />
+		<priest dawn="31694" dusk="31695" price="37000" gnosis="22000" />
+	</route>
+	<route gate="31101" shore="168560,-17968,-3168">
+		<shaft min="168576,-17920,-5568" max="169216,-17280,-3248" />
+		<tunnel min="169216,-17920,-5568" max="170688,-17280,-4991" />
+		<priest dawn="31084" dusk="31091" price="14000" gnosis="8400" />
+		<priest dawn="31692" dusk="31693" price="11000" gnosis="7100" />
+		<priest dawn="31694" dusk="31695" price="35000" gnosis="21000" />
+	</route>
+</travel>

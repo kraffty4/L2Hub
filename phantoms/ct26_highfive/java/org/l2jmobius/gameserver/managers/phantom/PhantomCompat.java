@@ -424,28 +424,31 @@ public final class PhantomCompat
 	/** Приглашающий принят в пати напарника: ответ клиенту и пати, если её ещё нет. */
 	public static boolean acceptPartyJoin(Player requestor, Player member, PartyDistributionType distribution)
 	{
-		final Party existing = requestor.getParty();
-		if ((existing != null) && (!existing.isLeader(requestor) || (existing.getMemberCount() >= partyMax())))
+		synchronized (requestor)
 		{
-			return false;
+			final Party existing = requestor.getParty();
+			if ((existing != null) && (!existing.isLeader(requestor) || (existing.getMemberCount() >= partyMax())))
+			{
+				return false;
+			}
+			if (member.isInParty() || !PhantomAlts.canInvite(requestor))
+			{
+				return false;
+			}
+			final Party party = existing == null ? new Party(requestor, distribution) : existing;
+			if (existing == null)
+			{
+				requestor.setPartyDistributionType(distribution);
+				requestor.setParty(party);
+			}
+			requestor.sendPacket(new JoinParty(1));
+			member.joinParty(party);
+			if ((requestor.getParty() != party) || (member.getParty() != party) || !party.containsPlayer(member))
+			{
+				return false;
+			}
+			return true;
 		}
-		if (member.isInParty())
-		{
-			return false;
-		}
-		final Party party = existing == null ? new Party(requestor, distribution) : existing;
-		if (existing == null)
-		{
-			requestor.setPartyDistributionType(distribution);
-			requestor.setParty(party);
-		}
-		requestor.sendPacket(new JoinParty(1));
-		member.joinParty(party);
-		if ((requestor.getParty() != party) || (member.getParty() != party) || !party.containsPlayer(member))
-		{
-			return false;
-		}
-		return true;
 	}
 
 	/** Новая пати с распределением лута. */
@@ -1099,6 +1102,12 @@ public final class PhantomCompat
 	}
 
 	// ---------- Семь печатей (docs/PHANTOMS.md, раздел 4.42) ----------
+
+	/** Сохраняем припасы при сворачивании походов и после смены недели. */
+	static boolean catacombStock(int itemId)
+	{
+		return (itemId == 4679) || (itemId == 5575) || ((itemId >= 6360) && (itemId <= 6362));
+	}
 
 	/** @return у хроники есть Семь печатей */
 	public static boolean sevenSigns()

@@ -1,0 +1,246 @@
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -7786,7 +7786,8 @@
+ 			ps.setInt(29, getAccessLevel().getLevel());
+ 			// L2Hub: 2 — в мире без клиента, как автономная лавка.
+ 			ps.setInt(30, org.l2jmobius.gameserver.managers.phantom.PhantomAlts.isDriven(this) ? 2 : isOnlineInt());
+-			ps.setInt(31, _isIn7sDungeon ? 1 : 0);
++			// L2Hub: у вызванного героя сохраняется наружная точка, в подземелье он только на время похода.
++			ps.setInt(31, _isIn7sDungeon && !org.l2jmobius.gameserver.managers.phantom.PhantomAlts.isCalled(this) ? 1 : 0);
+ 			ps.setInt(32, _clanPrivileges.getMask());
+ 			ps.setInt(33, _wantsPeace);
+ 			ps.setInt(34, _baseClass);
+@@ -12206,7 +12207,8 @@
+ 		try
+ 		{
+ 			final int instanceId = getInstanceId();
+-			if ((instanceId != 0) && !GeneralConfig.RESTORE_PLAYER_INSTANCE)
++			// L2Hub: повторный вход в игру идёт из дома, даже если для обычного выхода запоминается инстанс.
++			if ((instanceId != 0) && (!GeneralConfig.RESTORE_PLAYER_INSTANCE || org.l2jmobius.gameserver.managers.phantom.PhantomAlts.isCalled(this)))
+ 			{
+ 				final Instance inst = InstanceManager.getInstance().getInstance(instanceId);
+ 				if (inst != null)
+diff --git a/java/org/l2jmobius/gameserver/entity/teleporter/TeleportHolder.java b/java/org/l2jmobius/gameserver/entity/teleporter/TeleportHolder.java
+--- a/java/org/l2jmobius/gameserver/entity/teleporter/TeleportHolder.java
++++ b/java/org/l2jmobius/gameserver/entity/teleporter/TeleportHolder.java
+@@ -193,23 +193,29 @@
+ 	 */
+ 	public void doTeleport(Player player, Npc npc, int locId)
+ 	{
++		tryTeleport(player, npc, locId);
++	}
++
++	/** Привратнику подземелья нужен результат всех проверок, включая цену и запрет зоны. */
++	public boolean tryTeleport(Player player, Npc npc, int locId)
++	{
+ 		// Check if player is dead before other checks.
+ 		if (player.isAlikeDead())
+ 		{
+-			return;
++			return false;
+ 		}
+ 		
+ 		if (isNoblesse() && !player.isNoble())
+ 		{
+ 			LOGGER.warning(player + " requested noblesse teleport without being noble!");
+-			return;
++			return false;
+ 		}
+ 		
+ 		final TeleportLocation loc = getLocation(locId);
+ 		if (loc == null)
+ 		{
+ 			LOGGER.warning(player + " requested unknown teleport location " + locId + " within list " + _name + "!");
+-			return;
++			return false;
+ 		}
+ 		
+ 		// Check if castle is in siege.
+@@ -220,7 +226,7 @@
+ 				if (CastleManager.getInstance().getCastleById(castleId).getSiege().isInProgress())
+ 				{
+ 					player.sendPacket(SystemMessageId.YOU_CANNOT_TELEPORT_TO_A_VILLAGE_THAT_IS_IN_A_SIEGE);
+-					return;
++					return false;
+ 				}
+ 			}
+ 		}
+@@ -234,23 +240,23 @@
+ 				msg.setFile(player, "data/html/teleporter/castleteleporter-busy.htm");
+ 				msg.replace("%npcname%", npc.getName());
+ 				player.sendPacket(msg);
+-				return;
++				return false;
+ 			}
+ 			else if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_GK && (player.getKarma() > 0))
+ 			{
+ 				player.sendMessage("Go away, you're not welcome here.");
+-				return;
++				return false;
+ 			}
+ 			else if (player.isCombatFlagEquipped())
+ 			{
+ 				player.sendPacket(SystemMessageId.YOU_CANNOT_TELEPORT_WHILE_IN_POSSESSION_OF_A_WARD);
+-				return;
++				return false;
+ 			}
+ 		}
+ 		
+ 		if (org.l2jmobius.gameserver.managers.phantom.PhantomHorde.closed(player, loc.getX(), loc.getY(), loc.getZ()))
+ 		{
+-			return;
++			return false;
+ 		}
+ 		// Check if player should pay fee.
+ 		if (shouldPayFee(player, loc) && !player.destroyItemByItemId(ItemProcessType.FEE, loc.getFeeId(), calculateFee(player, loc), npc, true))
+@@ -263,10 +269,11 @@
+ 			{
+ 				player.sendMessage("You do not have enough " + getItemName(loc.getFeeId()) + ".");
+ 			}
+-			return;
++			return false;
+ 		}
+ 		
+ 		player.teleToLocation(loc);
++		return true;
+ 	}
+ 	
+ 	/**
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/instance/DungeonGatekeeper.java b/java/org/l2jmobius/gameserver/entity/actor/instance/DungeonGatekeeper.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/instance/DungeonGatekeeper.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/instance/DungeonGatekeeper.java
+@@ -104,8 +104,7 @@
+ 			}
+ 			else
+ 			{
+-				doTeleport(player, Integer.parseInt(st.nextToken()));
+-				player.setIn7sDungeon(true);
++				passGate(player, command, Integer.parseInt(st.nextToken()), true);
+ 			}
+ 		}
+ 		else if (actualCommand.startsWith("cata"))
+@@ -152,18 +151,16 @@
+ 			}
+ 			else
+ 			{
+-				doTeleport(player, Integer.parseInt(st.nextToken()));
+-				player.setIn7sDungeon(true);
++				passGate(player, command, Integer.parseInt(st.nextToken()), true);
+ 			}
+ 		}
+ 		else if (actualCommand.startsWith("exit"))
+ 		{
++			passGate(player, command, Integer.parseInt(st.nextToken()), false);
++		}
++		else if (actualCommand.startsWith("goto"))
++		{
+ 			doTeleport(player, Integer.parseInt(st.nextToken()));
+-			player.setIn7sDungeon(false);
+-		}
+-		else if (actualCommand.startsWith("goto"))
+-		{
+-			doTeleport(player, Integer.parseInt(st.nextToken()));
+ 		}
+ 		else
+ 		{
+@@ -171,6 +168,26 @@
+ 		}
+ 	}
+ 	
++	// L2Hub: при отказе привратника не менять признак подземелья и не отправлять туда группу.
++	private void passGate(Player player, String command, int value, boolean entering)
++	{
++		final TeleportHolder holder = TeleporterData.getInstance().getHolder(getId(), TeleportType.OTHER.name());
++		final var destination = ((holder != null) && (value >= 0) && (value < holder.getLocations().size())) ? holder.getLocation(value) : null;
++		if (destination == null)
++		{
++			player.sendPacket(ActionFailed.STATIC_PACKET);
++			return;
++		}
++
++		final boolean moved = player.isOnline() && holder.tryTeleport(player, this, value);
++		player.sendPacket(ActionFailed.STATIC_PACKET);
++		if (moved)
++		{
++			player.setIn7sDungeon(entering);
++			org.l2jmobius.gameserver.managers.phantom.PhantomAltsTravel.through(this, player, command, destination);
++		}
++	}
++
+ 	private void doTeleport(Player player, int value)
+ 	{
+ 		final TeleportHolder holder = TeleporterData.getInstance().getHolder(getId(), TeleportType.OTHER.name());
+diff --git a/dist/game/data/scripts/instances/Kamaloka/Kamaloka.java b/dist/game/data/scripts/instances/Kamaloka/Kamaloka.java
+--- a/dist/game/data/scripts/instances/Kamaloka/Kamaloka.java
++++ b/dist/game/data/scripts/instances/Kamaloka/Kamaloka.java
+@@ -442,10 +442,8 @@
+ 	 * @param index (0-18) index of the kamaloka in arrays
+ 	 * @return true if party allowed to enter
+ 	 */
+-	private static boolean checkPartyConditions(Player player, int index)
+-	{
+-		final Party party = player.getParty();
+-		
++	private static boolean checkPartyConditions(Player player, int index, Party party, List<Player> admitted)
++	{
+ 		// player must be in party
+ 		if (party == null)
+ 		{
+@@ -461,7 +459,9 @@
+ 		}
+ 		
+ 		// party must not exceed max size for selected instance
+-		if (party.getMemberCount() > MAX_PARTY_SIZE[index])
++		// L2Hub: одна и та же группа для проверки размера, уровня, допуска, отката и самого перехода.
++		admitted.addAll(party.getMembers());
++		if (admitted.size() > MAX_PARTY_SIZE[index])
+ 		{
+ 			player.sendPacket(SystemMessageId.YOU_CANNOT_ENTER_DUE_TO_THE_PARTY_HAVING_EXCEEDED_THE_LIMIT);
+ 			return false;
+@@ -475,7 +475,7 @@
+ 		Map<Integer, Long> instanceTimes;
+ 		
+ 		// for each party member
+-		for (Player partyMember : party.getMembers())
++		for (Player partyMember : admitted)
+ 		{
+ 			// player level must be in range
+ 			if (Math.abs(partyMember.getLevel() - level) > MAX_LEVEL_DIFFERENCE)
+@@ -487,7 +487,8 @@
+ 			}
+ 			
+ 			// player must be near party leader
+-			if (!partyMember.isInsideRadius3D(player, 1000))
++			// L2Hub: ещё до создания мира проверяем вызванных героев, включая допуск в другой экземпляр.
++			if (!partyMember.isInsideRadius3D(player, 1000) || !org.l2jmobius.gameserver.managers.phantom.PhantomAltsTravel.mayEnter(player, partyMember))
+ 			{
+ 				final SystemMessage sm = new SystemMessage(SystemMessageId.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
+ 				sm.addPcName(partyMember);
+@@ -602,7 +603,9 @@
+ 		}
+ 		
+ 		// Creating new kamaloka instance
+-		if (!checkPartyConditions(player, index))
++		final Party party = player.getParty();
++		final List<Player> admitted = new ArrayList<>();
++		if (!checkPartyConditions(player, index, party, admitted) || (party != player.getParty()) || !party.isLeader(player))
+ 		{
+ 			return;
+ 		}
+@@ -630,9 +633,12 @@
+ 		spawnKama((KamaWorld) world);
+ 		
+ 		// and finally teleport party into instance
+-		final Party party = player.getParty();
+-		for (Player partyMember : party.getMembers())
+-		{
++		for (Player partyMember : admitted)
++		{
++			if ((partyMember.getParty() != party) || (player.getParty() != party) || !party.isLeader(player))
++			{
++				continue;
++			}
+ 			world.addAllowed(partyMember);
+ 			removeBuffs(partyMember);
+ 			teleportPlayer(partyMember, TELEPORTS[index], world.getInstanceId());

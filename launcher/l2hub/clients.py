@@ -12,8 +12,8 @@ import time
 from pathlib import Path
 
 from . import catalog
+from .clientsys import EXES
 
-EXES = ("L2.exe", "L2.bin")
 MAX_DEPTH = 5           # D:\Games\LA2\Server\<сборка>\La2system — пятый уровень
 TIME_LIMIT = 25.0       # секунд на все диски
 SKIP = {"windows", "program files", "program files (x86)", "programdata", "$recycle.bin", "system volume information",

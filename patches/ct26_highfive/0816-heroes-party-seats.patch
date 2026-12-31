@@ -1,0 +1,64 @@
+diff --git a/java/org/l2jmobius/gameserver/network/clientpackets/RequestAnswerJoinParty.java b/java/org/l2jmobius/gameserver/network/clientpackets/RequestAnswerJoinParty.java
+--- a/java/org/l2jmobius/gameserver/network/clientpackets/RequestAnswerJoinParty.java
++++ b/java/org/l2jmobius/gameserver/network/clientpackets/RequestAnswerJoinParty.java
+@@ -72,24 +72,25 @@
+ 			}
+ 			case 1: // Party accept by player
+ 			{
+-				if (requestor.isInParty())
++				// L2Hub: параллельно могут принять приглашение пешка и вызванный герой.
++				// Под одним замком решаем, кто занял последнее место и кто создаёт группу.
++				synchronized (requestor)
+ 				{
+-					if (requestor.getParty().getMemberCount() >= 9)
++					if ((requestor.isInParty() && (requestor.getParty().getMemberCount() >= 9)) || !org.l2jmobius.gameserver.managers.phantom.PhantomAlts.canInvite(requestor))
+ 					{
+ 						final SystemMessage sm = new SystemMessage(SystemMessageId.THE_PARTY_IS_FULL);
+ 						player.sendPacket(sm);
+ 						requestor.sendPacket(sm);
+-						return;
++						break;
+ 					}
+-					
++
++					if (!requestor.isInParty())
++					{
++						requestor.setParty(new Party(requestor, requestor.getPartyDistributionType()));
++					}
+ 					player.joinParty(requestor.getParty());
+ 				}
+-				else
+-				{
+-					requestor.setParty(new Party(requestor, requestor.getPartyDistributionType()));
+-					player.joinParty(requestor.getParty());
+-				}
+-				
++
+ 				if (requestor.isInPartyMatchRoom() && player.isInPartyMatchRoom())
+ 				{
+ 					final PartyMatchRoomList list = PartyMatchRoomList.getInstance();
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -7716,7 +7716,7 @@
+ 		}
+ 		
+ 		final AccountVariables aVars = getScript(AccountVariables.class);
+-		if (aVars != null)
++		if ((aVars != null) && !org.l2jmobius.gameserver.managers.phantom.PhantomAlts.isCalled(this))
+ 		{
+ 			aVars.storeMe();
+ 		}
+@@ -12025,7 +12025,11 @@
+ 		getVariables().saveNow();
+ 		
+ 		// Make sure account variables are stored.
+-		getAccountVariables().saveNow();
++		// L2Hub: вызванный герой хранит только свои переменные. Общие могут меняться в окне хозяина.
++		if (!org.l2jmobius.gameserver.managers.phantom.PhantomAlts.isCalled(this))
++		{
++			getAccountVariables().saveNow();
++		}
+ 		
+ 		// Recommendations must be saved before task (timer) is canceled.
+ 		try

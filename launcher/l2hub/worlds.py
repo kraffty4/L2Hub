@@ -70,12 +70,12 @@ OUR_TABLES = frozenset("""l2hub_population l2hub_population_body l2hub_x10_walle
     l2hub_herald_trade l2hub_traditions l2hub_tradition_folk l2hub_pot l2hub_escrow l2hub_escrow_part l2hub_escrow_due l2hub_errand
     l2hub_routes l2hub_route_maps l2hub_craft_order l2hub_craft_part l2hub_craft_due l2hub_caravan l2hub_caravan_lot l2hub_caravan_man l2hub_request l2hub_request_part l2hub_profession_relic_progress""".split())
 ACCOUNT_COLUMN = re.compile(r"account_?name", re.I)
-# Переменные охотников о живых людях: отношения, обещания, уговоры, ссоры, их советы и просьбы. Новая L2Hub* — в этот
-# список или в список общих в test_worlds.py.
+# Личные данные игроков и связи охотников с ними. Состав группы своих героев и метки
+# персонажей тоже остаются у владельца. Новая L2Hub* идёт сюда или в общий список test_worlds.py.
 PRIVATE_VARIABLES = ("L2HubRelations", "L2HubGrudges", "L2HubSocial", "L2HubPromise%", "L2HubPact_%", "L2HubMeet_%", "L2HubLearnAdvice%", "L2HubLearnVotes%",
                      "L2HubRecsGiven", "L2HubStoryQuarrels", "L2HubStoryBreaks", "L2HubMentorNo", "L2HubQuarrels", "L2HubRival%", "L2HubPersonHi%",
                      "L2HubClanPlayerTruce%", "L2HubQuestTogether", "L2HubConstaBonds", "L2HubConstaNote%", "L2HubClanTrial%",
-                     "L2HubOutcastBond", "L2HubBiography", "L2HubPk%", "L2HubBoardNote")
+                     "L2HubOutcastBond", "L2HubBiography", "L2HubPk%", "L2HubBoardNote", "L2HubAltTeam", "L2HubAltId")
 SAFETY_TITLE = "перед восстановлением"
 
 

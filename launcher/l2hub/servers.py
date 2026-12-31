@@ -17,12 +17,13 @@ import socket
 import subprocess
 import sys
 import time
+from contextlib import nullcontext
 from datetime import datetime
 from pathlib import Path
 
 import psutil
 
-from . import catalog, clientsys, gmshop, h5client, l2ini, l2solo, paths
+from . import catalog, clientsys, gameexit, gmshop, h5client, l2ini, l2solo, paths
 
 JARS = {"login": "LoginServer.jar", "game": "GameServer.jar"}
 STOP_TIMEOUT = {"game": 120, "login": 30}
@@ -812,7 +813,10 @@ def _spawn_part(p: dict, part: str, d: Path, note=None) -> int:
         env.pop(ACCOUNT_COMPANION_PILOT, None)
         if account_companion_pilot(p):
             env[ACCOUNT_COMPANION_PILOT] = "true"
+        log = log_file(p, part)
+        before = gameexit.before_launch(log)
         proc = _hidden_console(_part_command(p, part, d), d, env=env)
+        gameexit.started(p["id"], proc.pid, log, before=before)
     else:
         proc = _hidden_console(_part_command(p, part, d), d)
     pids = read_pids(p["id"])
@@ -841,7 +845,9 @@ def graceful_stop(proc: psutil.Process, timeout: float) -> str:
 
 def stop_part(p: dict, part: str) -> str:
     proc = part_process(p, part)
-    result = graceful_stop(proc, STOP_TIMEOUT[part]) if proc else "gone"
+    mark = gameexit.stopping(p["id"], proc, log_file(p, part), wait=True) if proc and part == "game" else nullcontext()
+    with mark:
+        result = graceful_stop(proc, STOP_TIMEOUT[part]) if proc else "gone"
     pids = read_pids(p["id"])
     pids.pop(part, None)
     _write_pids(p["id"], pids)
@@ -856,7 +862,8 @@ def kill_all(p: dict) -> list[str]:
     for part in ("client", "game", "login", "brain"):
         proc = part_process(p, part)
         if proc:
-            proc.kill()
+            with gameexit.stopping(p["id"], proc, log_file(p, part)) if part == "game" else nullcontext():
+                proc.kill()
             done.append(part)
     _write_pids(p["id"], {})
     return done

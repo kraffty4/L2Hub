@@ -95,7 +95,7 @@ class AltsTest(unittest.TestCase):
         """Лаунчер показывает «как выше», сервер решает: ответ обязан быть один."""
         cases = []
         for scope, target, field, value in (("server", "", "hunt", False), ("account", "Host", "hunt", True), ("char", "1", "hunt", False), ("char", "2", "trade", True),
-                                            ("account", "o'neil", "summon", False), ("char", "3", "live", False)):
+                                            ("account", "o'neil", "summon", False), ("char", "3", "summon", True), ("char", "3", "live", False)):
             self.assertIsNone(alts.save(P, scope, target, field, value))
             data = alts.read(P)
             rows = self.db.query(P, f"SELECT scope, target, born, {alts.COLUMNS} FROM l2hub_alts")
@@ -103,6 +103,8 @@ class AltsTest(unittest.TestCase):
             for account in data["accounts"]:
                 for c in account["chars"]:
                     want = {**data["server"], **account["set"], **c["set"]}
+                if account["set"].get("summon") is False:
+                    want["summon"] = False
                     born = self.db.query(P, f"SELECT createDate FROM characters WHERE charId={c['id']}")[0][0]
                     cases.append('check(List.of(%s), "%s", %d, "%s", "%s");' % (java, account["name"], c["id"], born, " ".join(f for f in alts.FIELDS if want[f])))
         run_java(self, "public class Check { static void check(List<PhantomAltsModel.Row> rows, String account, int id, String born, String want) {"
@@ -154,6 +156,8 @@ def bridge(name):
         code = re.sub(rf"(?<![\w.]){nested}(?=[\s>.\[(,]|::)(?!\s*=)", f"PhantomAltsModel.{nested}", code)
     for nested in ("Session",) if name != "Alts" else ():
         code = re.sub(rf"(?<![\w.]){nested}(?=[\s>.\[(,])", f"PhantomAlts.{nested}", code)
+    if name == "Alts":
+        code += "\n" + bridge("AltsTravel")
     return code.replace("org.l2jmobius.gameserver.managers.world.X10World", "X10World").replace("public final class", "final class")
 
 
@@ -162,6 +166,62 @@ class LifeTest(unittest.TestCase):
 
     def run_life(self, scenario):
         run_java(self, IMPORTS + LIFE.replace("// SCENARIO", scenario) + body("AltsModel") + "\n" + bridge("Alts"))
+
+    def test_party_instance(self):
+        self.run_life("""
+            ok(PhantomAlts.summon(me,"Heal")); Player heal=World.getPlayer(2);
+            assert PhantomAltsTravel.mayEnter(me,heal);
+            assert !PhantomAltsTravel.mayEnter(friend,heal);
+            InstanceManager.allowed.add(heal);
+            assert !PhantomAltsTravel.mayEnter(me,heal) : "сохранён допуск в другой мир";
+            InstanceManager.allowed.add(me); me.instance=heal.instance=17; ThreadPool.tick();
+            assert PhantomAlts.isDriven(heal) && heal.party==me.party;
+            assert !PhantomAltsTravel.canCatchUp(PhantomAlts.session(heal),heal,me);
+            ThreadPool.tick(); assert World.getPlayer(2)==null;
+        """)
+
+    def test_both_permissions_required(self):
+        self.run_life("""
+            for(int miss=0; miss<5; miss++){
+                me.instance=0; InstanceManager.allowed.clear(); InstanceManager.exists=true;
+                ok(PhantomAlts.summon(me,"Heal")); Player heal=World.getPlayer(2);
+                if(miss!=0)InstanceManager.allowed.add(me);
+                if(miss!=1)InstanceManager.allowed.add(heal);
+                if(miss==2)InstanceManager.exists=false;
+                me.instance=17; heal.instance=miss==3?0:miss==4?18:17;
+                ThreadPool.tick(); assert World.getPlayer(2)==null : miss;
+            }
+        """)
+
+    def test_gatekeeper(self):
+        self.run_life("""
+            ok(PhantomAlts.summon(me,"Heal")); Player heal=World.getPlayer(2);
+            DungeonGatekeeper gate=new DungeonGatekeeper(); me.inside=true;
+            assert PhantomAlts.summon(me,"Heal")!=null;
+            PhantomAltsTravel.through(gate,me,"cata 0",new TeleportLocation(0));
+            ThreadPool.tick(); assert gate.attempts==1 && heal.inside && PhantomAlts.isCalled(heal);
+            me.inside=false; PhantomAltsTravel.through(gate,me,"exit 0",new TeleportLocation(0));
+            ThreadPool.tick(); assert gate.attempts==2 && !heal.inside && PhantomAlts.isCalled(heal);
+            me.inside=true; gate.pass=false; PhantomAltsTravel.through(gate,me,"necro 0",new TeleportLocation(0));
+            assert !heal.inside && gate.attempts==3;
+            ThreadPool.tick(); assert World.getPlayer(2)==null : "не догонять после отказа";
+        """)
+
+    def test_gatekeeper_guards(self):
+        self.run_life("""
+            for(int miss=0; miss<6; miss++){
+                me.inside=false; Db.down=false; Db.settings.clear();
+                ok(PhantomAlts.summon(me,"Heal")); Player heal=World.getPlayer(2);
+                DungeonGatekeeper gate=new DungeonGatekeeper(); me.inside=true;
+                if(miss==0)gate.near=false;
+                if(miss==1)Db.down=true;
+                if(miss==2)Db.settings.add(new Object[]{"a","host","",null,0});
+                if(miss==3)heal.pvp=1;
+                PhantomAltsTravel.through(gate,me,miss==4?"cata 1":"cata 0",new TeleportLocation(miss==5?1:0));
+                Db.down=false; ThreadPool.tick();
+                assert gate.attempts==0 && !heal.inside && World.getPlayer(2)==null : miss;
+            }
+        """)
 
     def test_off_means_untouched(self):
         self.run_life("""
@@ -175,7 +235,8 @@ class LifeTest(unittest.TestCase):
             assert heal!=null && heal.party==me.party && PhantomAlts.isDriven(heal) && !PhantomAlts.isDriven(me);
             assert heal.x==me.x && Db.i("x")==100 : "в базе — где оставил хозяин";
             assert heal.hp==55 && heal.effects && PhantomAltsDriver.auto(heal).equals("[ai]");
-            assert PhantomAlts.summon(me,"Friend").contains("отпусти");
+            PhantomHuntersConfig.HUNTER_ALTS_MAX=1;
+            assert PhantomAlts.summon(me,"Friend").contains("предел"); PhantomHuntersConfig.HUNTER_ALTS_MAX=8;
             assert PhantomAlts.summon(friend,"Heal").contains("уже в мире");
             heal.exp=2000; heal.level=61; heal.adena(500); heal.autoSave(); assert Db.i("x")==100 && Db.i("exp")==2000;
             heal.exp=3000; heal.adena(700);
@@ -183,6 +244,90 @@ class LifeTest(unittest.TestCase):
             assert World.getPlayer(2)==null && heal.party==null && PhantomAltsDriver.auto(heal).equals("[owner]");
             Player back=Player.load(2); assert back.exp==3000 && back.level==61 && back.items.get(9).count==700 && back.x==100 && Player.live(2)==1;
             String report=PhantomAlts.takeReport(2); assert report.equals("report +2000"):report; assert PhantomAlts.takeReport(2)==null;""")
+
+    TEAM = """
+        Db.team(); PhantomCompat.slots=8;
+        ok(PhantomAlts.summon(me,"Heal")); ok(PhantomAlts.summon(me,"Alt4"));
+        Player heal=World.getPlayer(2), second=World.getPlayer(4);
+        assert heal!=second && heal.party==me.party && second.party==me.party;
+        assert PhantomAlts.of(me).size()==2 && PhantomAlts.of(friend).isEmpty();
+    """
+
+    def test_full_party_and_individual_release(self):
+        self.run_life(self.TEAM + """
+            for(int id=5;id<=10;id++) ok(PhantomAlts.summon(me,"Alt"+id));
+            assert me.party.getMembers().size()==9 && PhantomAlts.of(me).size()==8;
+            assert PhantomAlts.summon(me,"Alt11")!=null && World.getPlayer(11)==null;
+            var one=PhantomAlts.called(me,"aLt4"); assert one.hero==second;
+            assert PhantomAlts.dismiss(friend,one)!=null && World.getPlayer(4)==second;
+            ok(PhantomAlts.dismiss(me,one)); assert World.getPlayer(4)==null && PhantomAlts.of(me).size()==7;
+            ok(PhantomAlts.summon(me,"Alt4"));
+            assert PhantomAlts.dismiss(me,one)!=null && World.getPlayer(4)!=null : "старая кнопка";
+            ok(PhantomAlts.dismiss(me)); assert PhantomAlts.of(me).isEmpty() && me.party.getMembers().size()==1;""")
+
+    def test_separate_saves_and_one_late_inventory(self):
+        self.run_life(self.TEAM + """
+for(int id=5;id<=10;id++) ok(PhantomAlts.summon(me,"Alt"+id));
+var members=List.of(2,4,5,6,7,8,9,10);
+for(int id:members){
+    Player p=World.getPlayer(id); p.exp=9000+id; p.sp=600+id; p.adena(500+id);
+    p.items.put(200+id,new Item(p,200+id,10+id)); p.x=me.x+id;
+}
+Db.missed=6; assert PhantomAlts.dismiss(me)!=null;
+assert PhantomAlts.of(me).size()==1 && PhantomAlts.of(me).getFirst().id==6;
+assert Db.bag(6).size()==1 && Db.bag(6).get(Db.coin(6))[1]==106;
+Clock.now+=80000; ThreadPool.tick(); assert World.getPlayer(6)!=null;
+Db.missed=0; Clock.now+=5100; ThreadPool.tick(); assert PhantomAlts.of(me).isEmpty();
+for(int id:members){
+    assert World.getPlayer(id)==null;
+    Player p=Player.load(id);
+    assert p.exp==9000+id && p.sp==600+id && p.x==(id==2?100:100+id);
+    assert p.items.size()==2 && p.items.get(Db.coin(id)).count==500+id && p.items.get(200+id).count==10+id;
+    assert PhantomAlts.takeReport(id)!=null && PhantomAlts.takeReport(id)==null;
+}""")
+
+    def test_slots_and_companion_without_share(self):
+        self.run_life(self.TEAM + """
+            friend.joinParty(me.party);
+            Db.settings.add(new Object[]{"c","5","2026-01-01",null,null,0});
+            ok(PhantomAlts.summon(me,"Alt5")); assert World.getPlayer(5).party==null;
+            for(int id=6;id<=9;id++)ok(PhantomAlts.summon(me,"Alt"+id));
+            assert PhantomAlts.summon(me,"Alt10").contains("места") && World.getPlayer(10)==null;
+            assert me.party.getMembers().size()==8;
+            ok(PhantomAlts.dismiss(me)); assert friend.party==me.party && me.party.getMembers().size()==2;""")
+
+    def test_group_stops(self):
+        for why, change in (
+                ("leave", "PhantomAlts.leaving(me);"), ("real-login", "assert PhantomAlts.beginLogin(friend.client,2);"),
+                ("leader", "friend.joinParty(me.party);me.party.leader=friend;"),
+                ("disband", "me.party=null; heal.party=null; second.party=null;")):
+            with self.subTest(why=why):
+                self.run_life(self.TEAM + change + """
+                    ThreadPool.tick(); assert World.getPlayer(2)==null && World.getPlayer(4)==null;
+                    assert World.getPlayer(1)==me && World.getPlayer(3)==friend && PhantomAlts.of(me).isEmpty();""")
+
+    def test_kick_and_permission_loss_are_local(self):
+        self.run_life(self.TEAM + """
+            second.leaveParty(); ThreadPool.tick(); assert World.getPlayer(4)==null && World.getPlayer(2)==heal;
+            ok(PhantomAlts.summon(me,"Alt4"));
+            Db.settings.add(new Object[]{"c","2","2026-01-01",null,0}); Clock.now+=30000;
+            ThreadPool.tick(); assert World.getPlayer(2)==null && PhantomAlts.isDriven(World.getPlayer(4));""")
+
+    def test_one_seat_two_calls(self):
+        self.run_life(self.TEAM + """
+            PhantomHuntersConfig.HUNTER_ALTS_MAX=3;
+            for(int i=0;i<24;i++) {
+                var gate=new java.util.concurrent.CyclicBarrier(2); var count=new AtomicInteger();
+                var bad=new AtomicReference<Throwable>();
+                class Call extends Thread {
+                    final String name; Call(String s){name=s;}
+                    public void run(){try {gate.await(); if(PhantomAlts.summon(me,name)==null)count.incrementAndGet();}catch(Throwable e){bad.set(e);}}
+                }
+                Thread a=new Call("Alt5"), b=new Call("Alt6"); a.start(); b.start(); a.join(); b.join();
+                assert bad.get()==null : bad.get();
+                assert count.get()==1 && PhantomAlts.of(me).size()==3;
+                ok(PhantomAlts.dismiss(me,PhantomAlts.of(me).get(2)));
+            }""")
 
     def test_company_keeps_the_secret(self):
         """Скрытый персонаж в пати героя: ни в отчёте при входе, ни на доске его имени нет."""
@@ -211,7 +356,30 @@ class LifeTest(unittest.TestCase):
             ok(PhantomAlts.summon(me,"Heal")); Player heal=World.getPlayer(2); heal.exp=2000; Db.deaf=true;
             assert !PhantomAlts.beginLogin(friend.client,2) && World.getPlayer(2)==heal; PhantomAlts.endLogin(friend.client,2);
             Clock.now+=30000; ThreadPool.tick(); assert World.getPlayer(2)==heal;
-            Clock.now+=40000; ThreadPool.tick(); assert World.getPlayer(2)==null : "база отвечает, а герой заперт навсегда";""")
+            Clock.now+=40000; ThreadPool.tick(); assert World.getPlayer(2)==heal && PhantomAlts.isDriven(heal);
+            assert !PhantomAlts.beginLogin(friend.client,2) && !PhantomAlts.release(2) : "несовпадение не снимает бронь";
+            Clock.now+=180000; ThreadPool.tick(); assert World.getPlayer(2)==heal && Db.i("exp")==1000;
+            Db.deaf=false; Clock.now+=5001; ThreadPool.tick();
+            assert World.getPlayer(2)==null && Db.i("exp")==2000;
+            assert PhantomAlts.beginLogin(friend.client,2);""")
+
+    def test_unconfirmed_save_after_external_logout(self):
+        self.run_life("""
+ok(PhantomAlts.summon(me,"Heal")); Player h=World.getPlayer(2); h.exp=2345; h.adena(548); Db.deaf=true;
+assert PhantomAlts.dismiss(me)!=null; h.deleteMe(); h.items.clear();
+Db.deaf=false; Clock.now+=72000; ThreadPool.tick();
+assert !PhantomAlts.release(2) && Db.i("exp")==1000 && Db.items.get(9)[1]==100 : "снятый объект нельзя записывать";
+Db.hero.put("exp",2345); Clock.now+=5100; ThreadPool.tick();
+assert !PhantomAlts.release(2) : "ещё не записаны вещи";
+Db.items.get(9)[1]=548; Clock.now+=5100; ThreadPool.tick();
+assert PhantomAlts.of(me).isEmpty() && PhantomAlts.beginLogin(friend.client,2);""")
+
+    def test_shutdown_never_confirms_a_mismatch(self):
+        self.run_life("""
+            ok(PhantomAlts.summon(me,"Heal")); Player h=World.getPlayer(2); h.exp=3456; Db.deaf=true;
+            PhantomAlts.shutdown(); assert World.getPlayer(2)==h && PhantomAlts.isDriven(h);
+            assert Db.i("exp")==1000; Db.deaf=false;
+            PhantomAlts.shutdown(); assert World.getPlayer(2)==null && Db.i("exp")==3456;""")
 
     def test_owner_comes_first(self):
         self.run_life("""
@@ -236,9 +404,20 @@ class LifeTest(unittest.TestCase):
             Db.hero.put("curHp",0); assert PhantomAlts.summon(me,"Heal").contains("мёртв"); Db.hero.put("curHp",55);
             PunishmentManager.bad=true; assert PhantomAlts.summon(me,"Heal")!=null; PunishmentManager.bad=false;
             Db.settings.add(new Object[]{"a","host","",null,0}); assert PhantomAlts.summon(me,"Heal").contains("запрещено"); Db.settings.add(new Object[]{"c","2","2026-01-01",null,1});
+            assert PhantomAlts.summon(me,"Heal").contains("запрещено") : "разрешение героя не сильнее запрета аккаунта";
+            Db.settings.remove(0);
             me.pvp=1; assert PhantomAlts.summon(me,"Heal")!=null; me.pvp=0; me.instance=5; assert PhantomAlts.summon(me,"Heal")!=null; me.instance=0;
             assert PhantomAlts.summon(me,"Nobody").contains("нет"); PhantomCompat.slots=0; assert PhantomAlts.summon(me,"Heal")!=null; PhantomCompat.slots=5;
             assert Player.loads==0; ok(PhantomAlts.summon(me,"Heal"));""")
+
+    def test_personal_refusal_and_lost_database(self):
+        self.run_life("""
+            Db.settings.add(new Object[]{"a","host","",null,1}); Db.settings.add(new Object[]{"c","2","2026-01-01",null,0});
+            assert PhantomAlts.summon(me,"Heal").contains("запрещено");
+            Db.settings.clear(); ok(PhantomAlts.summon(me,"Heal")); Player h=World.getPlayer(2);
+            Db.down=true; Clock.now+=30000; ThreadPool.tick();
+            assert World.getPlayer(2)==h && PhantomAlts.session(h).failSince!=0;
+            Db.down=false; Clock.now+=5001; ThreadPool.tick(); assert World.getPlayer(2)==null;""")
 
     def test_everything_ends(self):
         """Любой конец — одинаково чистый: хозяин ушёл, выгнал из пати, ключ и разрешение сняли, герой погиб, сервер гаснет."""
@@ -345,12 +524,12 @@ public class Check {
     }
 }
 class Clock { static volatile long now=1000000; }
-class PhantomHuntersConfig { static volatile boolean HUNTER_ALTS=true, HUNTER_ALTS_HANDOVER; }
+class PhantomHuntersConfig { static volatile boolean HUNTER_ALTS=true, HUNTER_ALTS_HANDOVER, HUNTER_ALTS_SHOTS; static volatile int HUNTER_ALTS_MAX=8; }
 class PhantomsConfig { static String PHANTOM_ACCOUNT="bots"; }
 class PlayerConfig { static boolean STORE_SKILL_COOLTIME=true, NEVIT_ENABLED=true; }
 class PhantomText { static String tr(String s){return s;} }
 class PhantomBiography { static final Set<String> HIDDEN=new HashSet<>(); static boolean hidden(String name){return HIDDEN.contains(name);} }
-class PhantomCompat { static int slots=5; static Runnable asked=()->{}; static int availablePartySlots(Player p){asked.run();return slots;} }
+class PhantomCompat { static int slots=5; static Runnable asked=()->{}; static int availablePartySlots(Player p){asked.run();return Math.min(slots,p.party==null?8:9-p.party.getMembers().size());} }
 class X10World { static boolean inPveEvent(Player p){return false;} }
 class PhantomAltsCommand { static void register(){} static String last; static void ask(Player p,boolean pet){} static void send(Player p,String s){last=s;} static String report(PhantomAlts.Session s, PhantomAltsModel.Totals after){ return "report +"+(after.exp()-s.before.exp()); } }
 class PhantomPilot { static void leaving(Player p){} }
@@ -370,37 +549,69 @@ class GameClient { volatile Player player; int told; volatile boolean connected=
 enum ZoneId {SIEGE,JAIL,NO_SUMMON_FRIEND} enum PartyDistributionType {FINDERS_KEEPERS} enum ItemLocation {INVENTORY,PAPERDOLL,WAREHOUSE}
 enum PunishmentType {BAN,JAIL,PARTY_BAN} enum PunishmentAffect {CHARACTER,ACCOUNT,IP}
 class PunishmentManager { static boolean bad; static PunishmentManager getInstance(){return new PunishmentManager();} boolean hasPunishment(Object k,PunishmentAffect a,PunishmentType t){return bad;} }
-class InstanceManager { static InstanceManager getInstance(){return new InstanceManager();} int getPlayer(int id){return 0;} }
+class InstanceManager {
+    static InstanceManager getInstance(){return new InstanceManager();} int getPlayer(int id){return 0;}
+    static Set<Player> allowed=new HashSet<>();
+    static boolean exists=true;
+    InstanceManager getPlayerWorld(Player p){return allowed.contains(p)?this:null;}
+    InstanceManager getWorld(int id){return exists && id==17?this:null;}
+    boolean isAllowed(Player p){return allowed.contains(p);}
+}
+record TeleportLocation(long cost) {long getFeeCount(){return cost;}}
+class DungeonGatekeeper {
+    boolean near=true, pass=true; int attempts;
+    boolean canInteract(Player p){return near;}
+    void onBypassFeedback(Player p,String cmd){attempts++; if(pass)p.inside=!cmd.equals("exit 0");}
+}
 class Clan { ClanMember getClanMember(int id){return null;} void broadcastToOtherOnlineMembers(Object o,Player p){} } class ClanMember { void setPlayer(Player p){} }
 record Location(int x,int y,int z,int h){ int getX(){return x;} int getY(){return y;} int getZ(){return z;} int getHeading(){return h;} }
 class Party { Player leader; Party(Player l,PartyDistributionType t){leader=l;} List<Player> getMembers(){return World.P.values().stream().filter(p->p.party==this).toList();} boolean isLeader(Player p){return p==leader;} }
 class World { static final Map<Integer,Player> P=new ConcurrentHashMap<>(); static Player getPlayer(int id){return P.get(id);} static Object findObject(int id){return P.get(id);} static Object getPet(int id){return null;}
     static void add(Player p){ assert P.putIfAbsent(p.id,p)==null : "дубль в мире"; } static void drop(Player p){P.remove(p.id,p);} }
 class Item { int id=57,obj; long count; Player owner; Item(Player p,int o,long c){owner=p;obj=o;count=c;} int getObjectId(){return obj;} int getId(){return id;} long getCount(){return count;} int getEnchantLevel(){return 0;} int getLocationSlot(){return 0;}
-    ItemLocation getItemLocation(){return ItemLocation.INVENTORY;} void updateDatabase(boolean force){ if(!Db.down&&!Db.deaf&&force) Db.items.put(obj,new long[]{id,count}); } }
+    ItemLocation getItemLocation(){return ItemLocation.INVENTORY;} void updateDatabase(boolean force){ if(!Db.down&&!Db.deaf&&force&&Db.missed!=owner.id) Db.bag(owner.id).put(obj,new long[]{id,count}); } }
 class Player {
     static volatile int loads; static final List<Player> ALL=new CopyOnWriteArrayList<>(); static int live(int id){int n=0;for(Player p:ALL)if(p.id==id&&!p.gone)n++;return n;}
-    final int id; String name; volatile int x,y=1,z=2,h=3,level,pvp,karma,instance; volatile long exp; double hp; volatile boolean online,dead,effects,gone; volatile Party party; volatile GameClient client; List<String> auto=new ArrayList<>(List.of("owner"));
+    final int id; String name; volatile int x,y=1,z=2,h=3,level,pvp,karma,instance; volatile long exp; int sp; double hp; volatile boolean online,dead,effects,gone; volatile Party party; volatile GameClient client; List<String> auto=new ArrayList<>(List.of("owner"));
     final Map<Integer,Item> items=new ConcurrentHashMap<>(); Player(int i){id=i;}
-    static Player load(int id){ loads++; Player p=new Player(id); p.name="Heal"; synchronized(Db.class){ p.x=Db.i("x"); p.exp=Db.i("exp"); p.level=Db.i("level"); p.online=true; Db.items.forEach((o,v)->p.items.put(o,new Item(p,o,v[1]))); } ALL.add(p); return p; }
-    void adena(long c){items.get(9).count=c;}
-    void storeMe(){ if(Db.down||Db.deaf)return; synchronized(Db.class){ Location o=PhantomAlts.origin(this); Db.hero.put("x",o!=null?o.x():x); Db.hero.put("exp",(int)exp); Db.hero.put("level",level); Db.hero.put("curHp",(int)hp); if(effects)Db.effects=true; } }
+    static Player load(int id){ loads++; Player p=new Player(id); p.name=Db.name(id); p.vars.put("L2HubAltId",Db.stamps.getOrDefault(id,"")); synchronized(Db.class){ var row=Db.row(id);
+        p.x=row.get("x"); p.exp=row.get("exp"); p.level=row.get("level"); p.sp=row.get("sp"); p.online=true; Db.bag(id).forEach((o,v)->p.items.put(o,new Item(p,o,v[1]))); } ALL.add(p); return p; }
+    void adena(long c){items.get(Db.coin(id)).count=c;}
+    void storeMe(){ if(Db.down||Db.deaf)return; synchronized(Db.class){ Location o=PhantomAlts.origin(this); var row=Db.row(id);
+        row.put("x",o!=null?o.x():x); row.put("exp",(int)exp); row.put("sp",sp); row.put("level",level); row.put("curHp",(int)hp); if(effects)Db.effects=true; } }
     void autoSave(){storeMe();} boolean bonus; void startNevitHourglassTask(){bonus=true;}
     boolean deleteMe(){ online=false; gone=true; World.drop(this); return true; }
     void restoreEffects(){effects=true;Db.effects=false;}
     void spawnMe(int a,int b,int c){x=a;World.add(this);} void joinParty(Party p){party=p;} void leaveParty(){party=null;} Party getParty(){return party;} void setParty(Party p){party=p;} boolean isInParty(){return party!=null;}
     int getObjectId(){return id;} String getName(){return name;} String getAccountName(){return "host";} GameClient getClient(){return client;} boolean isOnline(){return online;} boolean isInOfflineMode(){return client==null;} void setOnlineStatus(boolean a,boolean b){online=a;}
-    int getX(){return x;} int getY(){return y;} int getZ(){return z;} int getHeading(){return h;} void setHeading(int v){h=v;} Clan getClan(){return null;} int getInstanceId(){return instance;}
+    int getX(){return x;} int getY(){return y;} int getZ(){return z;} int getHeading(){return h;} void setHeading(int v){h=v;} Clan getClan(){return null;} int getInstanceId(){return instance;} boolean inside; boolean isIn7sDungeon(){return inside;}
     boolean isDead(){return dead;} void doRevive(){dead=false;} double getMaxHp(){return 100;} void setCurrentHp(double v){hp=v;} void setCurrentMp(double v){} void setCurrentCp(double v){}
     boolean isAlikeDead(){return dead;} boolean isInCombat(){return false;} boolean isTeleporting(){return false;} boolean isInStoreMode(){return false;} boolean isInDuel(){return false;} int getPvpFlag(){return pvp;} int getKarma(){return karma;} boolean isCursedWeaponEquipped(){return false;}
     boolean isInOlympiadMode(){return false;} boolean inObserverMode(){return false;} boolean isOnEvent(){return false;} boolean isFestivalParticipant(){return false;} boolean isJailed(){return false;} boolean isFlying(){return false;} boolean isInBoat(){return false;} boolean isInVehicle(){return false;} boolean isInsideZone(ZoneId z){return false;}
     void setRunning(){} void setEnteredWorld(){} void broadcastUserInfo(){} void sendMessage(String s){} int getClassIndex(){return 0;} int getLevel(){return level;}
     boolean gm,mounted,pet,shots=true; void disableAutoShotsAll(){shots=false;} final Map<String,String> vars=new ConcurrentHashMap<>(); boolean isGM(){return gm;} boolean isMounted(){return mounted;} boolean hasSummon(){return pet;} boolean isTransformed(){return false;} boolean isFishing(){return false;} boolean isProcessingRequest(){return false;} boolean isProcessingTransaction(){return false;} Object getActiveTradeList(){return null;} void setClient(GameClient c){client=c;}
     PlayerClassId getPlayerClass(){return new PlayerClassId();} Stat getStat(){return new Stat();} Inv getInventory(){return new Inv();} Vars getVariables(){return new Vars();}
-    class PlayerClassId{int getId(){return 97;}} class Vars{void saveNow(){} void set(String k,String v){vars.put(k,v);}} class Inv{Collection<Item> getItems(){return items.values();} void applyItemSkills(){}}
-    class Stat{long getExp(){return exp;}long getSp(){return 0;}int getLevel(){return level;}long getBaseExp(){return exp;}long getBaseSp(){return 0;}int getBaseLevel(){return level;}}
+    class PlayerClassId{int getId(){return 97;}} class Vars{boolean saveNow(){if(Db.down)return false; Db.stamps.put(id,vars.getOrDefault("L2HubAltId",""));return true;} void set(String k,String v){vars.put(k,v);} String getString(String k,String def){return vars.getOrDefault(k,def);}} class Inv{Collection<Item> getItems(){return items.values();} void applyItemSkills(){}}
+    class Stat{long getExp(){return exp;}long getSp(){return sp;}int getLevel(){return level;}long getBaseExp(){return exp;}long getBaseSp(){return sp;}int getBaseLevel(){return level;}}
 }
 class Db {
+    static final Map<Integer,String> stamps=new ConcurrentHashMap<>();
+    static final Map<Integer,String> born=new ConcurrentHashMap<>();
+    static final Map<Integer,String> extra=new ConcurrentHashMap<>();
+    static String name(int id){return extra.getOrDefault(id,"Heal");}
+    static volatile int missed;
+    static final Map<Integer,Map<String,Integer>> cards=new ConcurrentHashMap<>();
+    static final Map<Integer,Map<Integer,long[]>> bags=new ConcurrentHashMap<>();
+    static Map<String,Integer> row(int id){return cards.getOrDefault(id,hero);}
+    static Map<Integer,long[]> bag(int id){return bags.getOrDefault(id,items);}
+    static int coin(int id){return extra.containsKey(id)?100+id:9;}
+    static void team(){
+        for(int id=4;id<=12;id++){
+            extra.put(id,"Alt"+id);
+            var ch=new ConcurrentHashMap<>(hero); ch.put("charId",id); ch.put("x",100+id); ch.put("exp",1000+id);
+            cards.put(id,ch); bags.put(id,new ConcurrentHashMap<>(Map.of(coin(id),new long[]{57,100+id})));
+        }
+    }
     static volatile boolean down,deaf,created,effects=true; static final Map<String,Integer> hero=new ConcurrentHashMap<>(); static final Map<Integer,long[]> items=new ConcurrentHashMap<>(); static final List<Object[]> settings=new CopyOnWriteArrayList<>();
     static { hero.putAll(Map.of("x",100,"y",1,"z",2,"heading",3,"exp",1000,"level",60,"curHp",55,"karma",0,"deletetime",0)); hero.putAll(Map.of("accesslevel",0,"isin7sdungeon",0,"cursed",0,"curMp",10,"curCp",5,"classid",97,"sp",0,"charId",2)); items.put(9,new long[]{57,100}); }
     static int i(String k){return hero.get(k);} static String snapshot(){return new TreeMap<>(hero)+" "+items.get(9)[1];}
@@ -414,10 +625,16 @@ class DatabaseFactory {
             case "executeQuery"->{return rows(sql,args);} default->{return null;} } }); }
     static ResultSet rows(String sql, Map<Integer,Object> args){ List<Map<String,Object>> rows=new ArrayList<>();
         synchronized(Db.class){
-        if(sql.contains("FROM l2hub_alts")) for(Object[] s:Db.settings){ Map<String,Object> r=new HashMap<>(); r.put("scope",s[0]);r.put("target",s[1]);r.put("born",s[2]);r.put("live",s[3]);r.put("summon",s[4]); rows.add(r); }
-        else if(sql.contains("FROM items")) Db.items.forEach((k,v)->rows.add(Map.of("object_id",k,"item_id",(int)v[0],"count",v[1],"enchant_level",0,"loc","INVENTORY","loc_data",0)));
-        else if(sql.contains("char_name=?")&&"Hero".equals(args.get(2))){ Map<String,Object> r=new HashMap<>(Db.hero); r.put("charId",1); r.put("char_name","Hero");r.put("account_name","host");r.put("born","2026-01-01"); rows.add(r); }
-        else if(!sql.contains("char_name=?")||"Heal".equals(args.get(2))){ Map<String,Object> r=new HashMap<>(Db.hero); r.put("char_name","Heal");r.put("account_name","host");r.put("born","2026-01-01"); rows.add(r); } }
+        if(sql.contains("FROM l2hub_alts")) for(Object[] s:Db.settings){ Map<String,Object> r=new HashMap<>(); r.put("scope",s[0]);r.put("target",s[1]);r.put("born",s[2]);r.put("live",s[3]);r.put("summon",s[4]); if(s.length>5)r.put("party",s[5]); rows.add(r); }
+        else if(sql.contains("FROM items")) Db.bag((Integer)args.get(1)).forEach((k,v)->rows.add(Map.of("object_id",k,"item_id",(int)v[0],"count",v[1],"enchant_level",0,"loc","INVENTORY","loc_data",0)));
+        else if(sql.contains("char_name=?")&&"Hero".equals(args.get(2))){ Map<String,Object> r=new HashMap<>(Db.hero); r.put("charId",1); r.put("char_name","Hero");r.put("account_name","host");r.put("born","2026-01-01"); r.put("alt_id",""); rows.add(r); }
+        else if(sql.contains("char_name=?")||sql.contains("AND charId=?")){
+            for(int id=2;id<=12;id++)if((id==2||Db.extra.containsKey(id))&&(Db.name(id).equals(args.get(2))||Integer.valueOf(id).equals(args.get(2)))){
+                Map<String,Object> row=new HashMap<>(Db.row(id)); row.put("charId",id); row.put("char_name",Db.name(id));
+                row.put("alt_id",Db.stamps.getOrDefault(id,"")); row.put("account_name",id>8?"second":"host"); row.put("born",Db.born.getOrDefault(id,"2026-01-01")); rows.add(row);
+            }
+        }
+        else { Map<String,Object> r=new HashMap<>(Db.row((Integer)args.get(1))); r.put("char_name","Heal");r.put("account_name","host");r.put("born","2026-01-01"); r.put("alt_id",""); rows.add(r); } }
         int[] at={-1}; Object[] last={null};
         return (ResultSet)Proxy.newProxyInstance(Check.class.getClassLoader(),new Class<?>[]{ResultSet.class},(o,m,a)->{ if(m.getName().equals("next"))return ++at[0]<rows.size(); if(m.getName().equals("wasNull"))return last[0]==null; if(m.getName().equals("close"))return null;
             Object v=rows.get(at[0]).get(a[0]); last[0]=v; return switch(m.getName()){case "getInt"->v==null?0:((Number)v).intValue();case "getLong"->v==null?0L:((Number)v).longValue();case "getDouble"->v==null?0d:((Number)v).doubleValue();default->v;}; }); }
@@ -429,7 +646,11 @@ class DriverTest(unittest.TestCase):
     """Кого бить, когда не лезть и как держаться рядом: настоящий PhantomAltsDriver, бой и мир — заглушки."""
 
     def run_driver(self, scenario):
-        run_java(self, DRIVER.replace("// SCENARIO", scenario) + body("AltsModel") + "\n" + bridge("AltsDriver"))
+        travel = bridge("AltsTravel")
+        start = travel.index("\tstatic boolean canCatchUp(")
+        check = travel[start:travel.index("\n\t}", start) + 3]
+        support = "class PhantomAltsTravel {\n" + check + "\n} class PhantomText { static String tr(String s){return s;} }"
+        run_java(self, DRIVER.replace("// SCENARIO", scenario) + body("AltsModel") + "\n" + bridge("AltsDriver") + "\n" + support)
 
     def test_helps_the_owner(self):
         self.run_driver("""
@@ -437,6 +658,19 @@ class DriverTest(unittest.TestCase):
             owner.ai.intention=Intention.ATTACK; think(); assert log().equals("fight 300"); s.rights.remove(PhantomAltsModel.Right.HUNT); think(); assert !log().contains("fight"); s.rights.add(PhantomAltsModel.Right.HUNT);
             owner.ai.intention=Intention.IDLE; mob.combat=true; mob.victim=owner; think(); assert log().equals("fight 300") : "бьют хозяина"; mob.victim=new Player("stranger"); think(); assert !log().contains("fight") : "чужой моб";
             owner.ai.intention=Intention.ATTACK; think(); assert !log().contains("fight"); mob.victim=null; mob.dead=true; think(); assert !log().contains("fight");""")
+
+    def test_tank_and_private_shots(self):
+        self.run_driver("""
+            Monster mob=World.mob(300,60); owner.target=mob; owner.ai.intention=Intention.ATTACK;
+            hero.party=owner.party=new Party(owner,hero,owner); PhantomConsta.role=PhantomConstaModel.Role.TANK;
+            think(); assert log().equals("guard"); owner.pvp=1; think(); assert !log().contains("guard"); owner.pvp=0;
+            s.rights.remove(PhantomAltsModel.Right.HUNT); think(); assert !log().contains("guard");
+            s.rights.add(PhantomAltsModel.Right.HUNT); PhantomConsta.role=PhantomConstaModel.Role.DAMAGE;
+            hero.stock=30; hero.shots.add(11); think(); assert log().equals("fight 300") && hero.shots.isEmpty();
+            PhantomHuntersConfig.HUNTER_ALTS_SHOTS=true; hero.stock=1; think(); assert log().equals("fight 300") && hero.shots.isEmpty();
+            hero.stock=2; think(); String both=log(); assert both.startsWith("charge") && both.endsWith("fight 300") && hero.shots.equals(Set.of(11));
+            think(); assert log().equals("fight 300") && owner.shots.isEmpty();
+            PhantomHuntersConfig.HUNTER_ALTS_SHOTS=false; think(); assert hero.shots.isEmpty();""")
 
     def test_never_flags(self):
         self.run_driver("""
@@ -452,6 +686,24 @@ class DriverTest(unittest.TestCase):
             for(int i=0;i<6 && !s.drive.giveBack;i++){think(); assert !log().contains("tele");}
             assert s.drive.giveBack;""")
 
+    def test_wait_for_raid(self):
+        self.run_driver("""
+            Monster boss=World.mob(300,60); boss.raid=true; owner.target=boss; owner.ai.intention=Intention.ATTACK;
+            hero.party=owner.party=new Party(owner,hero,owner); PhantomConsta.role=PhantomConstaModel.Role.TANK;
+            think(); assert log().isEmpty() : "танк не начинает бой";
+            PhantomConsta.role=PhantomConstaModel.Role.DAMAGE;
+            think(); assert log().isEmpty() : "ждём начала боя";
+            boss.combat=true; boss.victim=owner; think(); assert log().equals("fight 300");
+        """)
+
+    def test_no_jump_in_dungeon(self):
+        self.run_driver("""
+            owner.x=9000; owner.unfit=true; think(); assert !log().contains("tele") && s.ending!=null;
+            s.ending=null; owner.x=700; hero.unfit=true;
+            for(int i=0;i<8;i++){think(); assert !log().contains("tele");}
+            assert s.ending!=null;
+        """)
+
     def test_keeps_up(self):
         self.run_driver("""
             owner.x=600; think(); assert log().equals("move 520"); owner.x=9000; think(); assert log().equals("halt tele 8920");
@@ -462,6 +714,23 @@ class DriverTest(unittest.TestCase):
         self.run_driver("""
             hero.dead=true; think(); assert log().equals("") && s.deaths==1; Clock.now+=119000; think(); assert !s.dying && s.deaths==1; hero.offered=true; think(); assert log().equals("revive"); hero.offered=false; Clock.now+=2000; think(); assert s.dying;
             s.dying=false; for(int i=0;i<2;i++){ hero.dead=false; think(); hero.dead=true; think(); } assert s.deaths==3 && s.dying : "место не по силам";""")
+
+    def test_third_death_with_revive_offer(self):
+        self.run_driver("""
+            hero.stand=true;
+            for (int i=1; i<=3; i++) {
+                // Между подъёмом и следующей смертью тика ИИ нет.
+                hero.dead=true; hero.offered=true; think();
+                assert s.deaths==i;
+                if (i<3) { assert !hero.dead && !s.dying && log().equals("revive"); }
+                else { assert hero.dead && s.dying && log().isEmpty(); }
+            }""")
+
+    def test_revive_too_late(self):
+        self.run_driver("""
+            hero.dead=true; think(); Clock.now+=120001;
+            hero.offered=true; think();
+            assert s.deaths==1 && s.dying && log().isEmpty();""")
 
     def test_skills_come_back(self):
         self.run_driver("""assert hero.skills.equals(List.of(7,8)); PhantomAltsDriver.prepare(s); PhantomAltsDriver.restore(s); assert hero.skills.equals(List.of(1,2)); hero.skills.add(3); PhantomAltsDriver.restore(s); assert hero.skills.size()==3;""")
@@ -490,21 +759,29 @@ public class Check { static final StringBuilder LOG=new StringBuilder(); static 
     } }
 class Clock{static long now=1000000;} enum Intention{IDLE,ATTACK,CAST,MOVE} enum ZoneId{PEACE}
 class Location{int x,y,z;Location(int a,int b,int c){x=a;y=b;z=c;}}
-class PhantomAlts{ static boolean unfit(Player p){return p.unfit;} static class Session{Player hero,owner;Location anchor;int deaths;boolean dying;List<Integer> skills;Set<PhantomAltsModel.Right> rights=EnumSet.allOf(PhantomAltsModel.Right.class);PhantomAltsDriver.State drive=new PhantomAltsDriver.State();boolean may(PhantomAltsModel.Right r){return rights.contains(r);}} }
+class PhantomAlts{ static boolean unfit(Player p){return p.unfit;} static class Session{Player hero,owner;String ending;Location anchor;int deaths;boolean dying;List<Integer> skills;Set<PhantomAltsModel.Right> rights=EnumSet.allOf(PhantomAltsModel.Right.class);PhantomAltsDriver.State drive=new PhantomAltsDriver.State();boolean may(PhantomAltsModel.Right r){return rights.contains(r);}} }
 class Ai{Intention intention=Intention.IDLE;Intention getIntention(){return intention;} void setIntentionIdle(){intention=Intention.IDLE;Check.log("halt");} void setIntentionMoveTo(Location l){Check.log("move "+l.x);}}
 class WorldObject{int x,y,z;int getX(){return x;}int getY(){return y;}int getZ(){return z;} double calculateDistance2D(WorldObject o){return Math.abs(o.x-x);} double calculateDistance2D(Location o){return Math.abs(o.x-x);} double calculateDistance3D(WorldObject o){return Math.abs(o.x-x);}}
 class Creature extends WorldObject{Ai ai=new Ai();boolean dead,combat;double hp=100;Ai getAI(){return ai;}boolean isDead(){return dead;}boolean isAlikeDead(){return dead;}boolean isInCombat(){return combat;}double getCurrentHp(){return hp;}double getMaxHp(){return 100;}int getCurrentHpPercent(){return (int)hp;}int getCurrentMpPercent(){return 100;}}
 class Monster extends Creature{int level;boolean raid,champion;WorldObject victim;int getLevel(){return level;}boolean isRaid(){return raid;}boolean isRaidMinion(){return false;}boolean isChampion(){return champion;}boolean isFakePlayer(){return false;}boolean isAutoAttackable(Player p){return true;}boolean isInsideZone(ZoneId z){return false;}}
 class Auto{List<Integer> l;Auto(List<Integer> a){l=a;}List<Integer> getAutoSkills(){return l;}}
-class Player extends Creature{String name;int pvp,karma;boolean live=true,unfit,teleporting,offered,peace,sitting;WorldObject target;Party party;List<Integer> skills=new ArrayList<>(List.of(1,2));Player(String n){name=n;}
-    Auto getAutoUseSettings(){return new Auto(skills);}int getPvpFlag(){return pvp;}int getKarma(){return karma;}boolean isTeleporting(){return teleporting;}boolean isReviveRequested(){return offered;}boolean isRevivingPet(){return false;}void reviveAnswer(int a){Check.log("revive");}
+class Player extends Creature{String name;int pvp,karma;boolean live=true,unfit,teleporting,offered,peace,sitting,stand;WorldObject target;Party party;List<Integer> skills=new ArrayList<>(List.of(1,2));Player(String n){name=n;}
+    int stock; Set<Integer> shots=new HashSet<>(); Set<Integer> getAutoSoulShot(){return shots;}
+    void disableAutoShotsAll(){shots.clear();} void addAutoSoulShot(int id){shots.add(id);} Weapon getActiveWeaponItem(){return new Weapon();}
+    Auto getAutoUseSettings(){return new Auto(skills);}int getPvpFlag(){return pvp;}int getKarma(){return karma;}boolean isTeleporting(){return teleporting;}boolean isReviveRequested(){return offered;}boolean isRevivingPet(){return false;}void reviveAnswer(int a){Check.log("revive"); if(stand){dead=false;offered=false;}}
     WorldObject getTarget(){return target;}void setTarget(WorldObject t){target=t;}boolean isCastingNow(){return false;}void abortAttack(){}void abortCast(){}void stopMove(Object o){}boolean isInParty(){return party!=null;}Party getParty(){return party;}boolean isInsideZone(ZoneId z){return peace;}int getLevel(){return 60;}
     void teleToLocation(Location l,boolean r){x=l.x;Check.log("tele "+l.x);}boolean isSitting(){return sitting;}void sitDown(){sitting=true;Check.log("sit");}void standUp(){sitting=false;Check.log("stand");}boolean isMoving(){return false;}void setRunning(){}}
 class Party{Player leader;List<Player> all;Party(Player l,Player... p){leader=l;all=List.of(p);}List<Player> getMembers(){return all;}Player getLeader(){return leader;}boolean containsPlayer(Player p){return all.contains(p);}}
 class World{static List<Monster> ALL=new ArrayList<>();static Monster mob(int x,int level){Monster m=new Monster();m.x=x;m.level=level;ALL.add(m);return m;}static List<Monster> getVisibleObjectsInRange(Player p,Class<Monster> c,int r){return ALL.stream().filter(m->p.calculateDistance2D(m)<=r).toList();}}
 class GeoEngine{static GeoEngine getInstance(){return new GeoEngine();}boolean canSeeTarget(WorldObject a,WorldObject b){return true;}boolean canMoveToTarget(WorldObject a,WorldObject b){return true;}Location getValidLocation(WorldObject a,Location b){return b;}}
 class PhantomNear{static PhantomNear getInstance(){return new PhantomNear();}boolean isLive(Player p){return p.live;}}
-class PhantomClassCombos{enum Mastery{VETERAN}} class PhantomHunterOutfit{static List<Integer> testQueue(Player p,PhantomClassCombos.Mastery m){return List.of(7,8);}static WorldObject victimOf(Monster m){return m.victim;}static boolean isCaster(Player p){return false;}}
+class PhantomHuntersConfig { static boolean HUNTER_ALTS_SHOTS; }
+class PhantomTactics { static boolean professionTaunt(Player p,long now){Check.log("guard");return true;} }
+class PhantomCompat { static void rechargeShots(Player p){Check.log("charge");} }
+class Weapon { int getSpiritShotCount(){return 2;} int getSoulShotCount(){return 1;} }
+class PhantomClassCombos{enum Mastery{VETERAN}} class PhantomHunterOutfit{
+    static int shotId(Player p){return 11;} static long count(Player p,int id){return p.stock;}
+    static List<Integer> testQueue(Player p,PhantomClassCombos.Mastery m){return List.of(7,8);}static WorldObject victimOf(Monster m){return m.victim;}static boolean isCaster(Player p){return p.stock>0;}}
 class PhantomTemplate{enum Role{HEALER,BUFFER}} class PhantomConstaModel{enum Role{TANK,HEALER,BUFFER,DAMAGE}} class PhantomConsta{static PhantomConstaModel.Role role=PhantomConstaModel.Role.DAMAGE;static PhantomConstaModel.Role role(Player p){return role;}}
 class PhantomSupport{static boolean act(Player p,Player o,PhantomTemplate.Role r,long now){Check.log("support");return true;}}
 class PhantomCompanionManager{static void fight(Player p,Monster m){Check.log("fight "+m.x);}static void calmDown(Player p){}static boolean pickUpNear(Player p){return false;}}

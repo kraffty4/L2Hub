@@ -12,7 +12,8 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * L2Hub: что можно настоящему герою под ИИ (docs/PHANTOMS.md, раздел 4.198). Три уровня — сервер, аккаунт, персонаж; действует ближайший, где ответ задан.<br>
+ * L2Hub: что можно настоящему герою под ИИ (docs/PHANTOMS.md, раздел 4.198). Три уровня — сервер, аккаунт, персонаж; действует ближайший заданный ответ.<br>
+ * Для вызова явный запрет аккаунта или героя окончательный.
  * Правила те же, что в лаунчере ({@code l2hub/alts.py}); одинаковость держит {@code tests/test_alts.py}. Без сервера и базы.
  */
 final class PhantomAltsModel
@@ -88,6 +89,11 @@ final class PhantomAltsModel
 				{
 					yes = row.answers()[right.ordinal()];
 				}
+			}
+			if ((right == Right.SUMMON) && (owner != null) && Boolean.FALSE.equals(owner.answers()[right.ordinal()]))
+			{
+				// Даже если герой разрешал вызов раньше, запрет на весь аккаунт действует сразу для всех.
+				continue;
 			}
 			if (yes)
 			{

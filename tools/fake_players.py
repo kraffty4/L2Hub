@@ -3249,8 +3249,12 @@ def main(data: Path, geodata: Path, out: Path | None = None) -> int:
     if "ct26_highfive" in data.resolve().parts:
         # Зоны Семи Печатей не попадают в круговые споты. Дороги зависят от текущей геодаты.
         from catacomb_places import catalog
+        from catacomb_journeys import journeys
         tiles = map_regions(data)
-        (out / "L2HubCatacombs.xml").write_bytes(catalog(data, d.npcs, lambda x, y: tile_region(tiles, x, y)))
+        sites = catalog(data, d.npcs, lambda x, y: tile_region(tiles, x, y))
+        travel = journeys(data, d.npcs, sites)
+        (out / "L2HubCatacombs.xml").write_bytes(sites)
+        (out / "L2HubCatacombTravel.xml").write_bytes(travel)
     if spots:
         import hunter_knowledge  # здесь, а не наверху: он сам импортирует этот модуль
         hunter_knowledge.write(d, spots, out)

@@ -79,6 +79,15 @@ public final class PhantomSevenSigns
 		return _ledger.read(cycle);
 	}
 
+	/** Вклад после подтверждения у жреца. Обмен и получение древней адены сюда не входят. */
+	void deposited(int cycle, Player player, long points)
+	{
+		if (points > 0)
+		{
+			note(cycle, player, points);
+		}
+	}
+
 	/** Нуль — успешная запись, положительное число — принятый вклад в очках. */
 	private void note(int cycle, Player player, long points)
 	{
@@ -173,6 +182,11 @@ public final class PhantomSevenSigns
 		if (PhantomCompat.sevenSignsCabal(player) == 0)
 		{
 			join(player, template, done, cycle);
+			return;
+		}
+		if (PhantomCatacombHunt.actual())
+		{
+			// При настоящем походе расчёт у жреца ведём по каждой монете и цвету отдельно.
 			return;
 		}
 		final long score = PhantomCompat.sevenSignsContribute(player);
@@ -273,7 +287,7 @@ public final class PhantomSevenSigns
 	 */
 	private void onKill(Player killer, Attackable target)
 	{
-		if ((killer == null) || (target == null) || !PhantomHuntersConfig.HUNTER_SEVEN_SIGNS || (PhantomHuntersConfig.HUNTER_SEVEN_SIGNS_STONE_CHANCE <= 0) || !PhantomRelations.isHunter(killer))
+		if ((killer == null) || (target == null) || PhantomCatacombHunt.actual() || !PhantomHuntersConfig.HUNTER_SEVEN_SIGNS || (PhantomHuntersConfig.HUNTER_SEVEN_SIGNS_STONE_CHANCE <= 0) || !PhantomRelations.isHunter(killer))
 		{
 			return;
 		}

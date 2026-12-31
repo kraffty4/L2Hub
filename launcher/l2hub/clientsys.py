@@ -42,6 +42,7 @@ from .essence_names import (encode_name_pool, equivalent_zone_rules, npc_names, 
 from .essence_skill_names import SKILL_NAME_FILES, equivalent_skill_names, translate_skill_names
 from .l2ini import dat_key, decode, encode
 
+EXES = ("L2.exe", "L2.bin")
 INI = "L2Hub.ini"
 CHAT_PASTE = "ChatPaste.ps1"  # имя скрипта вставки в пакете друзей, в корне клиента рядом с Play.bat
 EDITS = {
@@ -97,9 +98,14 @@ def start_chat_paste(client: Path) -> None:
         pass
 
 
+def executable_name(system: Path) -> str | None:
+    """Имя файла в выбранной системе. У некоторых раздач 4game есть только L2.bin."""
+    return next((name for name in EXES if (system / name).is_file()), None)
+
+
 def ready_4game(system: Path) -> bool:
     """Для запуска нужны сам клиент и готовый L2Hub.ini либо исходный L2.ini для его создания."""
-    return (system / "L2.exe").is_file() and ((system / INI).is_file() or (system / "L2.ini").is_file())
+    return executable_name(system) is not None and ((system / INI).is_file() or (system / "L2.ini").is_file())
 
 
 def ensure_ini(system: Path, addr: str = "127.0.0.1", force: bool = False) -> Path:
@@ -159,10 +165,11 @@ def set_language(text: str, number: int) -> str:
 
 
 def needs_ru_locale(system: Path) -> bool:
-    """L2.exe этой системы работает только на локалях RU_LOCALES: в её localization.ini Language=8, а в exe есть проверка."""
-    loc, exe = system / "localization.ini", system / "L2.exe"
-    if not (loc.is_file() and exe.is_file()):
+    """Клиент этой системы работает только на локалях RU_LOCALES: в её localization.ini Language=8, а в exe есть проверка."""
+    loc = system / "localization.ini"
+    if not loc.is_file() or not (name := executable_name(system)):
         return False
+    exe = system / name
     try:
         text = ver111_decode(loc.read_bytes())[0].decode("latin-1")
         s, e = section(text, "LanguageSet")
@@ -541,7 +548,7 @@ def make_system_ru(client: Path, src: str = "system", dst: str = "system_ru", ru
     data = ver111_encode(patched, footer)
     if not dst_dir.exists():
         # При обычном выборе языка тоже публикуем копию целиком. Иначе после сбоя копирования
-        # следующий запуск может принять уже скопированный L2.exe за готовую русскую систему.
+        # следующий запуск может принять уже скопированный L2.exe или L2.bin за готовую русскую систему.
         with _localization_stage(client) as temp:
             stage = temp / "system"
             shutil.copytree(src_dir, stage)

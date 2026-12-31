@@ -91,6 +91,7 @@ class Player {
     boolean destroyItem(ItemProcessType type,Item i,Player p,boolean send){return items.remove(i);}
 }
 class PhantomCompat {
+    static boolean catacombStock(int id){return false;}
     static void addAdena(Player p,ItemProcessType type,long n,Player who,boolean send){p.adena+=n;}
 }
 class PhantomHuntersConfig {

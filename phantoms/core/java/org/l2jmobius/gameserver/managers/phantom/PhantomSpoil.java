@@ -220,7 +220,8 @@ final class PhantomSpoil
 
 	private static boolean canSweep(Monster monster, Player player)
 	{
-		return monster.isSpoiled() && (monster.getSpoilerObjectId() == player.getObjectId()) && monster.isSweepActive();
+		return monster.isSpoiled() && (monster.getSpoilerObjectId() == player.getObjectId()) && monster.isSweepActive() &&
+			PhantomCatacombHunt.sweepable(player, monster);
 	}
 
 	/**

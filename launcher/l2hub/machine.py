@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import ctypes
 import json
 import shutil
 import time
@@ -13,6 +14,43 @@ from pathlib import Path
 import psutil
 
 from . import catalog, paths, servers
+
+
+class _PerformanceInfo(ctypes.Structure):
+    """PERFORMANCE_INFORMATION из Psapi.h. SIZE_T меняет размер вместе с указателем."""
+    _fields_ = [("cb", ctypes.c_uint32)] + [
+        (name, ctypes.c_size_t) for name in (
+            "CommitTotal", "CommitLimit", "CommitPeak", "PhysicalTotal", "PhysicalAvailable", "SystemCache",
+            "KernelTotal", "KernelPaged", "KernelNonpaged", "PageSize",
+        )
+    ] + [(name, ctypes.c_uint32) for name in ("HandleCount", "ProcessCount", "ThreadCount")]
+
+
+def _performance_info() -> _PerformanceInfo | None:
+    info = _PerformanceInfo()
+    info.cb = ctypes.sizeof(info)
+    try:
+        get = ctypes.WinDLL("psapi").GetPerformanceInfo
+        get.argtypes = [ctypes.POINTER(_PerformanceInfo), ctypes.c_uint32]
+        get.restype = ctypes.c_int
+        if get(ctypes.byref(info), info.cb) and info.PageSize and info.CommitLimit:
+            return info
+    except (AttributeError, OSError):
+        pass
+    return None
+
+
+def memory_status() -> dict:
+    """Свободно сейчас. Запас по лимиту выделения Windows учитывает и ОЗУ, и файл подкачки."""
+    ram = psutil.virtual_memory()
+    info = _performance_info()
+    return {
+        "ramGB": round(ram.total / 2**30, 1),
+        "ramAvailableGB": round(ram.available / 2**30, 1),
+        "commitLimitGB": round(info.CommitLimit * info.PageSize / 2**30, 1) if info else None,
+        "commitAvailableGB": round(max(0, info.CommitLimit - info.CommitTotal) * info.PageSize / 2**30, 1) if info else None,
+    }
+
 
 LOOP = 200_000
 HEAP_STATUS = "L2HubHeap.json"
@@ -122,7 +160,7 @@ def assess(p: dict, count: int, top: int) -> dict:
     rec = min(limit, top)
     warnings = []
     if count > rec:
-        warnings.append(_too_many(count, rec, why, f))
+        warnings.append(_too_many(count, rec, why, f, t))
     if f["freeGb"] < t["limits"]["lowDiskGb"]:
         per_day = count * t["hunter"]["logMbPerHour"] * 24 + t["hunter"]["dbMbPerHour"] * count * 24
         warnings.append(f"На диске с сервером свободно {_num(f['freeGb'])} ГБ. При {count} пешках логи и база прибавляют около {round(per_day)} МБ в сутки, "
@@ -232,11 +270,14 @@ def fresh_default(p: dict, out=print) -> None:
         out(f"Пешек в мире: {hm['machine']['recommended']} из {hm['top']}, по возможностям этой машины. Поменять — «Настройки сервера».")
 
 
-def _too_many(count: int, rec: int, why: str, f: dict) -> str:
+def _too_many(count: int, rec: int, why: str, f: dict, t: dict) -> str:
     if why == "heap":
-        return (f"Сейчас {count} пешек, а этой машине рекомендуем до {rec}: куча гейма {f['heapGb']} ГБ, мир с геодатой занимает в ней около 3 ГБ, "
-                "каждая сотня пешек — ещё около 0,25 ГБ. Дальше сервер встаёт на сборку мусора, тик тянется секундами, а запись в базу "
-                "начинает падать от нехватки памяти. Больше памяти даёт только больше ОЗУ.")
+        # Разделитель остаётся в словаре окна. В русском это запятая, в английском точка.
+        base, base_frac = f"{live_gb(0, t):.2f}".split(".")
+        total, total_frac = f"{live_gb(count, t):.2f}".split(".")
+        return (f"Число пешек в мире — {count}. Для этой машины рекомендуем до {rec}. Гейм-серверу выделено {f['heapGb']} ГБ кучи. "
+                f"Миру с геодатой без пешек нужно около {base},{base_frac} ГБ, а с выбранным числом пешек — около {total},{total_frac} ГБ. "
+                "При нехватке памяти игра может тормозить. Число пешек можно уменьшить в настройках сервера.")
     return (f"Сейчас {count} пешек, а этой машине рекомендуем до {rec}: процессор не успевает обдумать всех за тик, мир будет запаздывать. "
             "Запустить можно, просто будет тормозить.")
 

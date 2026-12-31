@@ -1,0 +1,1000 @@
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/AttackStanceTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/AttackStanceTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/AttackStanceTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/AttackStanceTaskManager.java
+@@ -45,65 +45,65 @@
+ 	{
+ 		ThreadPool.schedulePriorityTaskAtFixedRate(this, 0, 1000);
+ 	}
+ 	
+ 	@Override
+ 	public void run()
+ 	{
+-		if (_working)
++		if (_working || CREATURE_ATTACK_STANCES.isEmpty())
+ 		{
+ 			return;
+ 		}
+-		
++
+ 		_working = true;
+-		
+-		if (!CREATURE_ATTACK_STANCES.isEmpty())
++		try
+ 		{
+-			try
++			final long currentTime = System.currentTimeMillis();
++			final Iterator<Entry<Creature, Long>> iterator = CREATURE_ATTACK_STANCES.entrySet().iterator();
++			Entry<Creature, Long> entry;
++			Creature creature;
++
++			while (iterator.hasNext())
+ 			{
+-				final long currentTime = System.currentTimeMillis();
+-				final Iterator<Entry<Creature, Long>> iterator = CREATURE_ATTACK_STANCES.entrySet().iterator();
+-				Entry<Creature, Long> entry;
+-				Creature creature;
+-				
+-				while (iterator.hasNext())
++				entry = iterator.next();
++				if ((currentTime - entry.getValue()) > COMBAT_TIME)
+ 				{
+-					entry = iterator.next();
+-					if ((currentTime - entry.getValue()) > COMBAT_TIME)
++					try
+ 					{
+ 						creature = entry.getKey();
+ 						if (creature != null)
+ 						{
+ 							creature.broadcastPacket(new AutoAttackStop(creature.getObjectId()));
+ 							creature.getAI().setAutoAttacking(false);
+ 							if (creature.isPlayer() && creature.hasSummon())
+ 							{
+ 								creature.asPlayer().clearDamageTaken();
+ 								final Summon pet = creature.getPet();
+ 								if (pet != null)
+ 								{
+ 									pet.broadcastPacket(new AutoAttackStop(pet.getObjectId()));
+ 								}
+-								
++
+ 								creature.getServitors().values().forEach(s -> s.broadcastPacket(new AutoAttackStop(s.getObjectId())));
+ 							}
+ 						}
+-						
++
+ 						iterator.remove();
++					}
++					catch (Exception e)
++					{
++						LOGGER.log(Level.WARNING, "Error in AttackStanceTaskManager for " + entry.getKey().getObjectId(), e);
+ 					}
+ 				}
+ 			}
+-			catch (Exception e)
+-			{
+-				// Unless caught here, players remain in attack positions.
+-				LOGGER.log(Level.WARNING, "Error in AttackStanceTaskManager: " + e.getMessage(), e);
+-			}
+ 		}
+-		
+-		_working = false;
++		finally
++		{
++			_working = false;
++		}
+ 	}
+ 	
+ 	/**
+ 	 * Adds the attack stance task.
+ 	 * @param creature the actor
+ 	 */
+ 	public void addAttackStanceTask(Creature creature)
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/AutoPotionTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/AutoPotionTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/AutoPotionTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/AutoPotionTaskManager.java
+@@ -21,8 +21,10 @@
+ package org.l2jmobius.gameserver.taskmanagers;
+ 
+ import java.util.Set;
+ import java.util.concurrent.ConcurrentHashMap;
++import java.util.logging.Level;
++import java.util.logging.Logger;
+ 
+ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.gameserver.config.custom.AutoPotionsConfig;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+@@ -33,8 +35,9 @@
+  * @author Mobius, Gigi
+  */
+ public class AutoPotionTaskManager implements Runnable
+ {
++	private static final Logger LOGGER = Logger.getLogger(AutoPotionTaskManager.class.getName());
+ 	private static final Set<Player> PLAYERS = ConcurrentHashMap.newKeySet();
+ 	private static boolean _working = false;
+ 	
+ 	protected AutoPotionTaskManager()
+@@ -44,91 +47,99 @@
+ 	
+ 	@Override
+ 	public void run()
+ 	{
+-		if (_working)
++		if (_working || PLAYERS.isEmpty())
+ 		{
+ 			return;
+ 		}
+-		
++
+ 		_working = true;
+-		
+-		if (!PLAYERS.isEmpty())
++		try
+ 		{
+ 			PLAYER: for (Player player : PLAYERS)
+ 			{
+-				if ((player == null) || player.isAlikeDead() || (player.isOnlineInt() == 0) || (!AutoPotionsConfig.AUTO_POTIONS_IN_OLYMPIAD && player.isInOlympiadMode()))
++				try
+ 				{
+-					remove(player);
+-					continue PLAYER;
+-				}
+-				
+-				boolean success = false;
+-				if (AutoPotionsConfig.AUTO_HP_ENABLED)
+-				{
+-					final boolean restoreHP = ((player.getStatus().getCurrentHp() / player.getMaxHp()) * 100) < AutoPotionsConfig.AUTO_HP_PERCENTAGE;
+-					HP: for (int itemId : AutoPotionsConfig.AUTO_HP_ITEM_IDS)
++					if ((player == null) || player.isAlikeDead() || (player.isOnlineInt() == 0) || (!AutoPotionsConfig.AUTO_POTIONS_IN_OLYMPIAD && player.isInOlympiadMode()))
+ 					{
+-						final Item hpPotion = player.getInventory().getItemByItemId(itemId);
+-						if ((hpPotion != null) && (hpPotion.getCount() > 0))
++						remove(player);
++						continue PLAYER;
++					}
++
++					boolean success = false;
++					if (AutoPotionsConfig.AUTO_HP_ENABLED)
++					{
++						final boolean restoreHP = ((player.getStatus().getCurrentHp() / player.getMaxHp()) * 100) < AutoPotionsConfig.AUTO_HP_PERCENTAGE;
++						HP: for (int itemId : AutoPotionsConfig.AUTO_HP_ITEM_IDS)
+ 						{
+-							success = true;
+-							if (restoreHP)
++							final Item hpPotion = player.getInventory().getItemByItemId(itemId);
++							if ((hpPotion != null) && (hpPotion.getCount() > 0))
+ 							{
+-								ItemHandler.getInstance().getHandler(hpPotion.getEtcItem()).onItemUse(player, hpPotion, false);
+-								player.sendMessage("Auto potion: Restored HP.");
+-								break HP;
++								success = true;
++								if (restoreHP)
++								{
++									ItemHandler.getInstance().getHandler(hpPotion.getEtcItem()).onItemUse(player, hpPotion, false);
++									player.sendMessage("Auto potion: Restored HP.");
++									break HP;
++								}
+ 							}
+ 						}
+ 					}
+-				}
+-				
+-				if (AutoPotionsConfig.AUTO_CP_ENABLED)
+-				{
+-					final boolean restoreCP = ((player.getStatus().getCurrentCp() / player.getMaxCp()) * 100) < AutoPotionsConfig.AUTO_CP_PERCENTAGE;
+-					CP: for (int itemId : AutoPotionsConfig.AUTO_CP_ITEM_IDS)
++
++					if (AutoPotionsConfig.AUTO_CP_ENABLED)
+ 					{
+-						final Item cpPotion = player.getInventory().getItemByItemId(itemId);
+-						if ((cpPotion != null) && (cpPotion.getCount() > 0))
++						final boolean restoreCP = ((player.getStatus().getCurrentCp() / player.getMaxCp()) * 100) < AutoPotionsConfig.AUTO_CP_PERCENTAGE;
++						CP: for (int itemId : AutoPotionsConfig.AUTO_CP_ITEM_IDS)
+ 						{
+-							success = true;
+-							if (restoreCP)
++							final Item cpPotion = player.getInventory().getItemByItemId(itemId);
++							if ((cpPotion != null) && (cpPotion.getCount() > 0))
+ 							{
+-								ItemHandler.getInstance().getHandler(cpPotion.getEtcItem()).onItemUse(player, cpPotion, false);
+-								player.sendMessage("Auto potion: Restored CP.");
+-								break CP;
++								success = true;
++								if (restoreCP)
++								{
++									ItemHandler.getInstance().getHandler(cpPotion.getEtcItem()).onItemUse(player, cpPotion, false);
++									player.sendMessage("Auto potion: Restored CP.");
++									break CP;
++								}
+ 							}
+ 						}
+ 					}
+-				}
+-				
+-				if (AutoPotionsConfig.AUTO_MP_ENABLED)
+-				{
+-					final boolean restoreMP = ((player.getStatus().getCurrentMp() / player.getMaxMp()) * 100) < AutoPotionsConfig.AUTO_MP_PERCENTAGE;
+-					MP: for (int itemId : AutoPotionsConfig.AUTO_MP_ITEM_IDS)
++
++					if (AutoPotionsConfig.AUTO_MP_ENABLED)
+ 					{
+-						final Item mpPotion = player.getInventory().getItemByItemId(itemId);
+-						if ((mpPotion != null) && (mpPotion.getCount() > 0))
++						final boolean restoreMP = ((player.getStatus().getCurrentMp() / player.getMaxMp()) * 100) < AutoPotionsConfig.AUTO_MP_PERCENTAGE;
++						MP: for (int itemId : AutoPotionsConfig.AUTO_MP_ITEM_IDS)
+ 						{
+-							success = true;
+-							if (restoreMP)
++							final Item mpPotion = player.getInventory().getItemByItemId(itemId);
++							if ((mpPotion != null) && (mpPotion.getCount() > 0))
+ 							{
+-								ItemHandler.getInstance().getHandler(mpPotion.getEtcItem()).onItemUse(player, mpPotion, false);
+-								player.sendMessage("Auto potion: Restored MP.");
+-								break MP;
++								success = true;
++								if (restoreMP)
++								{
++									ItemHandler.getInstance().getHandler(mpPotion.getEtcItem()).onItemUse(player, mpPotion, false);
++									player.sendMessage("Auto potion: Restored MP.");
++									break MP;
++								}
+ 							}
+ 						}
+ 					}
++
++					if (!success)
++					{
++						player.sendMessage("Auto potion: You are out of potions!");
++					}
+ 				}
+-				
+-				if (!success)
++				catch (Exception e)
+ 				{
+-					player.sendMessage("Auto potion: You are out of potions!");
++					LOGGER.log(Level.WARNING, "Error in AutoPotionTaskManager for " + player.getObjectId(), e);
+ 				}
+ 			}
+ 		}
+-		
+-		_working = false;
++		finally
++		{
++			_working = false;
++		}
+ 	}
+ 	
+ 	public void add(Player player)
+ 	{
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/CreatureSeeTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/CreatureSeeTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/CreatureSeeTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/CreatureSeeTaskManager.java
+@@ -18,23 +18,26 @@
+  * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+  */
+ package org.l2jmobius.gameserver.taskmanagers;
+ 
+ import java.util.Set;
+ import java.util.concurrent.ConcurrentHashMap;
++import java.util.logging.Level;
++import java.util.logging.Logger;
+ 
+ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.gameserver.entity.actor.Creature;
+ 
+ /**
+  * @author Mobius
+  */
+ public class CreatureSeeTaskManager implements Runnable
+ {
++	private static final Logger LOGGER = Logger.getLogger(CreatureSeeTaskManager.class.getName());
+ 	private static final Set<Creature> CREATURES = ConcurrentHashMap.newKeySet();
+ 	private static boolean _working = false;
+ 	
+ 	protected CreatureSeeTaskManager()
+ 	{
+ 		ThreadPool.scheduleAtFixedRate(this, 1000, 1000);
+ 	}
+@@ -42,23 +45,34 @@
+ 	@Override
+ 	public void run()
+ 	{
+ 		if (_working)
+ 		{
+ 			return;
+ 		}
+-		
++
+ 		_working = true;
+-		
+-		for (Creature creature : CREATURES)
++		try
+ 		{
+-			creature.updateSeenCreatures();
++			for (Creature creature : CREATURES)
++			{
++				try
++				{
++					creature.updateSeenCreatures();
++				}
++				catch (Exception e)
++				{
++					LOGGER.log(Level.WARNING, "Error in CreatureSeeTaskManager for " + creature.getObjectId(), e);
++				}
++			}
+ 		}
+-		
+-		_working = false;
++		finally
++		{
++			_working = false;
++		}
+ 	}
+ 	
+ 	public void add(Creature creature)
+ 	{
+ 		CREATURES.add(creature);
+ 	}
+ 	
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/DecayTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/DecayTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/DecayTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/DecayTaskManager.java
+@@ -23,8 +23,10 @@
+ import java.util.Iterator;
+ import java.util.Map;
+ import java.util.Map.Entry;
+ import java.util.concurrent.ConcurrentHashMap;
++import java.util.logging.Level;
++import java.util.logging.Logger;
+ 
+ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.gameserver.config.NpcConfig;
+ import org.l2jmobius.gameserver.config.PlayerConfig;
+@@ -37,8 +39,9 @@
+  * @author Mobius
+  */
+ public class DecayTaskManager implements Runnable
+ {
++	private static final Logger LOGGER = Logger.getLogger(DecayTaskManager.class.getName());
+ 	public static final int PLAYER_DEATH_DISCONNECT_TIME = 3600; // 1 hour
+ 	
+ 	private static final Map<Creature, Long> DECAY_SCHEDULES = new ConcurrentHashMap<>();
+ 	private static boolean _working = false;
+@@ -50,33 +53,43 @@
+ 	
+ 	@Override
+ 	public void run()
+ 	{
+-		if (_working)
++		if (_working || DECAY_SCHEDULES.isEmpty())
+ 		{
+ 			return;
+ 		}
+-		
++
+ 		_working = true;
+-		
+-		if (!DECAY_SCHEDULES.isEmpty())
++		try
+ 		{
+ 			final long currentTime = System.currentTimeMillis();
+ 			final Iterator<Entry<Creature, Long>> iterator = DECAY_SCHEDULES.entrySet().iterator();
+ 			Entry<Creature, Long> entry;
+-			
++
+ 			while (iterator.hasNext())
+ 			{
+ 				entry = iterator.next();
+-				if (currentTime > entry.getValue())
++				if (currentTime <= entry.getValue())
++				{
++					continue;
++				}
++
++				try
+ 				{
+ 					entry.getKey().onDecay();
+ 					iterator.remove();
+ 				}
+-			}
+-		}
+-		
+-		_working = false;
++				catch (Exception e)
++				{
++					LOGGER.log(Level.WARNING, "Error in DecayTaskManager for " + entry.getKey().getObjectId(), e);
++				}
++			}
++		}
++		finally
++		{
++			_working = false;
++		}
+ 	}
+ 	
+ 	/**
+ 	 * Adds a decay task for the specified character.<br>
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/ItemLifeTimeTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/ItemLifeTimeTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/ItemLifeTimeTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/ItemLifeTimeTaskManager.java
+@@ -23,8 +23,10 @@
+ import java.util.Iterator;
+ import java.util.Map;
+ import java.util.Map.Entry;
+ import java.util.concurrent.ConcurrentHashMap;
++import java.util.logging.Level;
++import java.util.logging.Logger;
+ 
+ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.gameserver.entity.item.instance.Item;
+ 
+@@ -32,8 +34,9 @@
+  * @author Mobius
+  */
+ public class ItemLifeTimeTaskManager implements Runnable
+ {
++	private static final Logger LOGGER = Logger.getLogger(ItemLifeTimeTaskManager.class.getName());
+ 	private static final Map<Item, Long> ITEMS = new ConcurrentHashMap<>();
+ 	private static boolean _working = false;
+ 	
+ 	protected ItemLifeTimeTaskManager()
+@@ -43,33 +46,43 @@
+ 	
+ 	@Override
+ 	public void run()
+ 	{
+-		if (_working)
++		if (_working || ITEMS.isEmpty())
+ 		{
+ 			return;
+ 		}
+-		
++
+ 		_working = true;
+-		
+-		if (!ITEMS.isEmpty())
++		try
+ 		{
+ 			final long currentTime = System.currentTimeMillis();
+ 			final Iterator<Entry<Item, Long>> iterator = ITEMS.entrySet().iterator();
+ 			Entry<Item, Long> entry;
+-			
++
+ 			while (iterator.hasNext())
+ 			{
+ 				entry = iterator.next();
+-				if (currentTime > entry.getValue())
++				if (currentTime <= entry.getValue())
++				{
++					continue;
++				}
++
++				try
+ 				{
+ 					entry.getKey().endOfLife();
+ 					iterator.remove();
+ 				}
++				catch (Exception e)
++				{
++					LOGGER.log(Level.WARNING, "Error in ItemLifeTimeTaskManager for " + entry.getKey().getObjectId(), e);
++				}
+ 			}
+ 		}
+-		
+-		_working = false;
++		finally
++		{
++			_working = false;
++		}
+ 	}
+ 	
+ 	public void add(Item item, long endTime)
+ 	{
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/ItemManaTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/ItemManaTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/ItemManaTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/ItemManaTaskManager.java
+@@ -23,8 +23,10 @@
+ import java.util.Iterator;
+ import java.util.Map;
+ import java.util.Map.Entry;
+ import java.util.concurrent.ConcurrentHashMap;
++import java.util.logging.Level;
++import java.util.logging.Logger;
+ 
+ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ import org.l2jmobius.gameserver.entity.item.instance.Item;
+@@ -33,8 +35,9 @@
+  * @author Mobius
+  */
+ public class ItemManaTaskManager implements Runnable
+ {
++	private static final Logger LOGGER = Logger.getLogger(ItemManaTaskManager.class.getName());
+ 	private static final Map<Item, Long> ITEMS = new ConcurrentHashMap<>();
+ 	private static final int MANA_CONSUMPTION_RATE = 60000;
+ 	private static boolean _working = false;
+ 	
+@@ -45,41 +48,49 @@
+ 	
+ 	@Override
+ 	public void run()
+ 	{
+-		if (_working)
++		if (_working || ITEMS.isEmpty())
+ 		{
+ 			return;
+ 		}
+-		
++
+ 		_working = true;
+-		
+-		if (!ITEMS.isEmpty())
++		try
+ 		{
+ 			final long currentTime = System.currentTimeMillis();
+ 			final Iterator<Entry<Item, Long>> iterator = ITEMS.entrySet().iterator();
+ 			Entry<Item, Long> entry;
+-			
++
+ 			while (iterator.hasNext())
+ 			{
+ 				entry = iterator.next();
+ 				if (currentTime > entry.getValue())
+ 				{
+-					iterator.remove();
+-					
+-					final Item item = entry.getKey();
+-					final Player player = item.asPlayer();
+-					if ((player == null) || player.isInOfflineMode())
++					try
+ 					{
+-						continue;
++						iterator.remove();
++
++						final Item item = entry.getKey();
++						final Player player = item.asPlayer();
++						if ((player == null) || player.isInOfflineMode())
++						{
++							continue;
++						}
++
++						item.decreaseMana(item.isEquipped());
+ 					}
+-					
+-					item.decreaseMana(item.isEquipped());
++					catch (Exception e)
++					{
++						LOGGER.log(Level.WARNING, "Error in ItemManaTaskManager for " + entry.getKey().getObjectId(), e);
++					}
+ 				}
+ 			}
+ 		}
+-		
+-		_working = false;
++		finally
++		{
++			_working = false;
++		}
+ 	}
+ 	
+ 	public void add(Item item)
+ 	{
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/PvpFlagTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/PvpFlagTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/PvpFlagTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/PvpFlagTaskManager.java
+@@ -21,8 +21,10 @@
+ package org.l2jmobius.gameserver.taskmanagers;
+ 
+ import java.util.Set;
+ import java.util.concurrent.ConcurrentHashMap;
++import java.util.logging.Level;
++import java.util.logging.Logger;
+ 
+ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.gameserver.entity.actor.Player;
+ 
+@@ -30,8 +32,9 @@
+  * @author Mobius
+  */
+ public class PvpFlagTaskManager implements Runnable
+ {
++	private static final Logger LOGGER = Logger.getLogger(PvpFlagTaskManager.class.getName());
+ 	private static final Set<Player> PLAYERS = ConcurrentHashMap.newKeySet();
+ 	private static boolean _working = false;
+ 	
+ 	protected PvpFlagTaskManager()
+@@ -41,36 +44,44 @@
+ 	
+ 	@Override
+ 	public void run()
+ 	{
+-		if (_working)
++		if (_working || PLAYERS.isEmpty())
+ 		{
+ 			return;
+ 		}
+-		
++
+ 		_working = true;
+-		
+-		if (!PLAYERS.isEmpty())
++		try
+ 		{
+ 			final long currentTime = System.currentTimeMillis();
+ 			for (Player player : PLAYERS)
+ 			{
+-				if (currentTime > player.getPvpFlagLasts())
++				try
+ 				{
+-					player.stopPvPFlag();
++					if (currentTime > player.getPvpFlagLasts())
++					{
++						player.stopPvPFlag();
++					}
++					else if (currentTime > (player.getPvpFlagLasts() - 20000))
++					{
++						player.updatePvPFlag(2);
++					}
++					else
++					{
++						player.updatePvPFlag(1);
++					}
+ 				}
+-				else if (currentTime > (player.getPvpFlagLasts() - 20000))
++				catch (Exception e)
+ 				{
+-					player.updatePvPFlag(2);
+-				}
+-				else
+-				{
+-					player.updatePvPFlag(1);
++					LOGGER.log(Level.WARNING, "Error in PvpFlagTaskManager for " + player.getObjectId(), e);
+ 				}
+ 			}
+ 		}
+-		
+-		_working = false;
++		finally
++		{
++			_working = false;
++		}
+ 	}
+ 	
+ 	public void add(Player player)
+ 	{
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/RandomAnimationTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/RandomAnimationTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/RandomAnimationTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/RandomAnimationTaskManager.java
+@@ -19,25 +19,28 @@
+  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+  */
+ package org.l2jmobius.gameserver.taskmanagers;
+ 
+ import java.util.Map;
+ import java.util.Map.Entry;
+ import java.util.concurrent.ConcurrentHashMap;
++import java.util.logging.Level;
++import java.util.logging.Logger;
+ 
+ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.commons.util.Rnd;
+ import org.l2jmobius.gameserver.config.GeneralConfig;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+ 
+ /**
+  * @author Mobius
+  */
+ public class RandomAnimationTaskManager implements Runnable
+ {
++	private static final Logger LOGGER = Logger.getLogger(RandomAnimationTaskManager.class.getName());
+ 	private static final Map<Npc, Long> PENDING_ANIMATIONS = new ConcurrentHashMap<>();
+ 	private static boolean _working = false;
+ 	
+ 	protected RandomAnimationTaskManager()
+ 	{
+ 		ThreadPool.scheduleAtFixedRate(this, 0, 1000);
+ 	}
+@@ -45,33 +48,44 @@
+ 	@Override
+ 	public void run()
+ 	{
+ 		if (_working)
+ 		{
+ 			return;
+ 		}
+-		
++
+ 		_working = true;
+-		
+-		final long currentTime = System.currentTimeMillis();
+-		for (Entry<Npc, Long> entry : PENDING_ANIMATIONS.entrySet())
++		try
+ 		{
+-			if (currentTime > entry.getValue().longValue())
++			final long currentTime = System.currentTimeMillis();
++			for (Entry<Npc, Long> entry : PENDING_ANIMATIONS.entrySet())
+ 			{
+-				final Npc npc = entry.getKey();
+-				if (npc.isInActiveRegion() && !npc.isDead() && !npc.isInCombat() && !npc.isMoving() && !npc.hasBlockActions())
++				if (currentTime > entry.getValue().longValue())
+ 				{
+-					npc.onRandomAnimation(Rnd.get(2, 3));
++					try
++					{
++						final Npc npc = entry.getKey();
++						if (npc.isInActiveRegion() && !npc.isDead() && !npc.isInCombat() && !npc.isMoving() && !npc.hasBlockActions())
++						{
++							npc.onRandomAnimation(Rnd.get(2, 3));
++						}
++
++						PENDING_ANIMATIONS.put(npc, currentTime + (Rnd.get((npc.isAttackable() ? GeneralConfig.MIN_MONSTER_ANIMATION : GeneralConfig.MIN_NPC_ANIMATION), (npc.isAttackable() ? GeneralConfig.MAX_MONSTER_ANIMATION : GeneralConfig.MAX_NPC_ANIMATION)) * 1000));
++					}
++					catch (Exception e)
++					{
++						LOGGER.log(Level.WARNING, "Error in RandomAnimationTaskManager for " + entry.getKey().getObjectId(), e);
++					}
+ 				}
+-				
+-				PENDING_ANIMATIONS.put(npc, currentTime + (Rnd.get((npc.isAttackable() ? GeneralConfig.MIN_MONSTER_ANIMATION : GeneralConfig.MIN_NPC_ANIMATION), (npc.isAttackable() ? GeneralConfig.MAX_MONSTER_ANIMATION : GeneralConfig.MAX_NPC_ANIMATION)) * 1000));
+ 			}
+ 		}
+-		
+-		_working = false;
++		finally
++		{
++			_working = false;
++		}
+ 	}
+ 	
+ 	public void add(Npc npc)
+ 	{
+ 		if (npc.hasRandomAnimation())
+ 		{
+ 			PENDING_ANIMATIONS.putIfAbsent(npc, System.currentTimeMillis() + (Rnd.get((npc.isAttackable() ? GeneralConfig.MIN_MONSTER_ANIMATION : GeneralConfig.MIN_NPC_ANIMATION), (npc.isAttackable() ? GeneralConfig.MAX_MONSTER_ANIMATION : GeneralConfig.MAX_NPC_ANIMATION)) * 1000));
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/RespawnTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/RespawnTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/RespawnTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/RespawnTaskManager.java
+@@ -23,8 +23,10 @@
+ import java.util.Iterator;
+ import java.util.Map;
+ import java.util.Map.Entry;
+ import java.util.concurrent.ConcurrentHashMap;
++import java.util.logging.Level;
++import java.util.logging.Logger;
+ 
+ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.gameserver.entity.actor.Npc;
+ import org.l2jmobius.gameserver.entity.spawns.Spawn;
+@@ -33,8 +35,9 @@
+  * @author Mobius
+  */
+ public class RespawnTaskManager implements Runnable
+ {
++	private static final Logger LOGGER = Logger.getLogger(RespawnTaskManager.class.getName());
+ 	private static final Map<Npc, Long> PENDING_RESPAWNS = new ConcurrentHashMap<>();
+ 	private static boolean _working = false;
+ 	
+ 	protected RespawnTaskManager()
+@@ -44,40 +47,55 @@
+ 	
+ 	@Override
+ 	public void run()
+ 	{
+-		if (_working)
++		if (_working || PENDING_RESPAWNS.isEmpty())
+ 		{
+ 			return;
+ 		}
+-		
++
+ 		_working = true;
+-		
+-		if (!PENDING_RESPAWNS.isEmpty())
++		try
+ 		{
+ 			final long currentTime = System.currentTimeMillis();
+ 			final Iterator<Entry<Npc, Long>> iterator = PENDING_RESPAWNS.entrySet().iterator();
+ 			Entry<Npc, Long> entry;
+-			
++
+ 			while (iterator.hasNext())
+ 			{
+ 				entry = iterator.next();
+ 				if (currentTime > entry.getValue())
+ 				{
+-					iterator.remove();
+-					
+-					final Npc npc = entry.getKey();
+-					final Spawn spawn = npc.getSpawn();
+-					if (spawn != null)
++					try
+ 					{
+-						spawn.respawnNpc(npc);
+-						spawn._scheduledCount--;
++						iterator.remove();
++
++						final Npc npc = entry.getKey();
++						final Spawn spawn = npc.getSpawn();
++						if (spawn != null)
++						{
++							try
++							{
++								spawn.respawnNpc(npc);
++							}
++							finally
++							{
++								// Заявка уже снята с очереди, даже если появление сорвалось.
++								spawn._scheduledCount--;
++							}
++						}
++					}
++					catch (Exception e)
++					{
++						LOGGER.log(Level.WARNING, "Error in RespawnTaskManager for " + entry.getKey().getObjectId(), e);
+ 					}
+ 				}
+ 			}
+ 		}
+-		
+-		_working = false;
++		finally
++		{
++			_working = false;
++		}
+ 	}
+ 	
+ 	public void add(Npc npc, long time)
+ 	{
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/SpawnGroupTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/SpawnGroupTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/SpawnGroupTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/SpawnGroupTaskManager.java
+@@ -22,8 +22,10 @@
+ 
+ import java.util.Iterator;
+ import java.util.Queue;
+ import java.util.concurrent.ConcurrentLinkedQueue;
++import java.util.logging.Level;
++import java.util.logging.Logger;
+ 
+ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.gameserver.entity.instancezone.Instance;
+ import org.l2jmobius.gameserver.entity.spawns.NpcSpawnTemplate;
+@@ -35,8 +37,9 @@
+  * @author Altur
+  */
+ public class SpawnGroupTaskManager implements Runnable
+ {
++	private static final Logger LOGGER = Logger.getLogger(SpawnGroupTaskManager.class.getName());
+ 	private static final Queue<PendingGroupSpawn> PENDING_SPAWNS = new ConcurrentLinkedQueue<>();
+ 	private static boolean _working = false;
+ 	
+ 	protected SpawnGroupTaskManager()
+@@ -46,31 +49,39 @@
+ 	
+ 	@Override
+ 	public void run()
+ 	{
+-		if (_working)
++		if (_working || PENDING_SPAWNS.isEmpty())
+ 		{
+ 			return;
+ 		}
+-		
++
+ 		_working = true;
+-		
+-		if (!PENDING_SPAWNS.isEmpty())
++		try
+ 		{
+ 			final long currentTime = System.currentTimeMillis();
+ 			final Iterator<PendingGroupSpawn> iterator = PENDING_SPAWNS.iterator();
+ 			while (iterator.hasNext())
+ 			{
+ 				final PendingGroupSpawn pending = iterator.next();
+ 				if (currentTime > pending._time)
+ 				{
+-					iterator.remove();
+-					pending._group.spawnUnits(pending._entry, 1, pending._instance);
++					try
++					{
++						iterator.remove();
++						pending._group.spawnUnits(pending._entry, 1, pending._instance);
++					}
++					catch (Exception e)
++					{
++						LOGGER.log(Level.WARNING, "Error in SpawnGroupTaskManager for " + ((pending._group != null) ? pending._group.getName() : "null"), e);
++					}
+ 				}
+ 			}
+ 		}
+-		
+-		_working = false;
++		finally
++		{
++			_working = false;
++		}
+ 	}
+ 	
+ 	public void add(SpawnGroup group, NpcSpawnTemplate entry, Instance instance, long time)
+ 	{
+diff --git a/java/org/l2jmobius/gameserver/entity/actor/Player.java b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+--- a/java/org/l2jmobius/gameserver/entity/actor/Player.java
++++ b/java/org/l2jmobius/gameserver/entity/actor/Player.java
+@@ -2158,12 +2158,12 @@
+ 			sendPacket(su);
+ 		}
+ 		
+ 		// If this player has a pet update the pets pvp flag as well.
+-		if (hasSummon())
++		final Summon pet = _pet;
++		if ((pet != null) || hasServitors())
+ 		{
+ 			final RelationChanged rc = new RelationChanged();
+-			final Summon pet = _pet;
+ 			if (pet != null)
+ 			{
+ 				rc.addRelation(pet, getRelation(this), false);
+ 			}
+@@ -2195,11 +2195,10 @@
+ 			if ((oldrelation == null) || (oldrelation.getRelation() != relation) || (oldrelation.isAutoAttackable() != isAutoAttackable))
+ 			{
+ 				final RelationChanged rc = new RelationChanged();
+ 				rc.addRelation(this, relation, isAutoAttackable);
+-				if (hasSummon())
+-				{
+-					final Summon pet = _pet;
++				if ((pet != null) || hasServitors())
++				{
+ 					if (pet != null)
+ 					{
+ 						rc.addRelation(pet, relation, isAutoAttackable);
+ 					}
+@@ -5112,11 +5111,12 @@
+ 	
+ 	@Override
+ 	public void sendPacket(ServerPacket packet)
+ 	{
+-		if (_client != null)
+-		{
+-			_client.sendPacket(packet);
++		final GameClient client = _client;
++		if (client != null)
++		{
++			client.sendPacket(packet);
+ 		}
+ 	}
+ 	
+ 	/**
+@@ -9096,11 +9096,17 @@
+ 	}
+ 	
+ 	public int isOnlineInt()
+ 	{
+-		if (_isOnline && (_client != null))
+-		{
+-			return _client.isDetached() ? 2 : 1;
++		if (!_isOnline)
++		{
++			return 0;
++		}
++
++		final GameClient client = _client;
++		if (client != null)
++		{
++			return client.isDetached() ? 2 : 1;
+ 		}
+ 		
+ 		return 0;
+ 	}
+@@ -9173,9 +9179,10 @@
+ 	 * @return {@code true} if the player is in offline mode, {@code false} otherwise
+ 	 */
+ 	public boolean isInOfflineMode()
+ 	{
+-		return (_client == null) || _client.isDetached();
++		final GameClient client = _client;
++		return (client == null) || client.isDetached();
+ 	}
+ 	
+ 	@Override
+ 	public Skill addSkill(Skill newSkill)

@@ -19,7 +19,7 @@ from System.Windows.Forms import (  # noqa: E402
     ContextMenuStrip, FormWindowState, MouseButtons, NotifyIcon, SystemInformation, ToolStripMenuItem, ToolStripSeparator, ToolTipIcon,
 )
 
-from . import appsettings, catalog, health, paths, servers  # noqa: E402
+from . import appsettings, catalog, gameexit, health, l2solo, paths, servers  # noqa: E402
 from .i18n import t  # noqa: E402
 
 POLL = 3  # с, как часто обновлять подпись и смотреть, не упал ли гейм
@@ -32,7 +32,7 @@ class Tray:
         self._api = api
         self._icon = None
         self._items = {}
-        self._watch = {}  # что было в прошлый опрос: {"id": хроника, "game": "on"/…}
+        self._watch = {}  # game — хроника, состояние и PID предыдущего гейма
         self.hidden = False
 
     # ---------- Поток окна ----------
@@ -191,17 +191,28 @@ class Tray:
         self._check_crash(running, game, p)
 
     def _check_crash(self, running, game, p) -> None:
-        """Гейм был «on», а теперь нет, и остановку не просили из L2Hub (кнопки, трей, аварийная) — сказать всплывашкой.
-        Штатную остановку из консоли отличаем по логу гейма: Mobius пишет «successfully shut down»."""
-        prev = self._watch.get("game")  # (хроника, состояние гейма) прошлого опроса
-        self._watch["game"] = (running, game["state"]) if running else None
-        if not prev or prev[1] != "on" or (running == prev[0] and game["state"] == "on"):
-            return
-        if time.monotonic() - self._api._stop_requested_at < 180 or not appsettings.load()["notifyCrash"]:
+        """Смотрим, закончился ли именно этот процесс. У L2Solo остался собственный запуск на Node.js."""
+        prev = self._watch.get("game")
+        pid = game.get("pid")
+        if prev and running == prev[0] and pid and pid == prev[2] and prev[1] == "on":
+            return  # Временная потеря порта не означает завершения процесса.
+        self._watch["game"] = (running, game["state"], pid) if running else None
+        if not prev or prev[1] != "on" or not appsettings.load()["notifyCrash"]:
             return
         prof = p if running == prev[0] else catalog.profile(prev[0])
-        graceful = "shut down" in " ".join(health.log_tail(prof, "game", 15))
         chron = next((c["name"] for c in catalog.load_catalog() if c["id"] == prev[0]), prev[0])
+        if not l2solo.is_l2solo(prof):
+            event = gameexit.check(prev[0], health.log_path(prof, "game"), notify=True)
+            if not event or event["pid"] != prev[2]:
+                return
+            if event.get("normal"):
+                self.notify(f"{chron}: гейм-сервер остановлен", "Сервер завершил работу по команде вне L2Hub.")
+            else:
+                self.notify(f"{chron}: гейм-сервер упал", event["reason"] or "Причина сбоя неизвестна", warn=True)
+            return
+        if (running == prev[0] and game["state"] == "on") or time.monotonic() - self._api._stop_requested_at < 180:
+            return
+        graceful = "shut down" in " ".join(health.log_tail(prof, "game", 15))
         if graceful:
             self.notify(f"{chron}: гейм-сервер остановлен", "Остановили не из L2Hub — сохранение прошло штатно.")
         else:

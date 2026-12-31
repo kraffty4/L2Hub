@@ -12,7 +12,7 @@ from pathlib import Path
 
 import psutil
 
-from . import backups, catalog, clientsys, l2ini, l2solo, machine, modes, msxml, network, paths, servers
+from . import backups, catalog, clientsys, gameexit, l2ini, l2solo, machine, modes, msxml, network, paths, servers
 
 _online_cache: dict[str, tuple[float, int | None]] = {}
 
@@ -223,6 +223,11 @@ def state(p: dict) -> dict:
             comps[part]["listen"] = _own_addrs(heard, proc)
         elif st == "bad":
             comps[part]["holder"] = _holder(heard)
+        if part == "game":
+            if st == "on":  # В том числе когда окно запустили уже после старта гейма.
+                gameexit.started(p["id"], proc.pid, log_path(p, part), proc=proc)
+            elif not proc and (alarm := gameexit.check(p["id"], log_path(p, part))):
+                comps[part]["crash"] = alarm
     client = servers.part_process(p, "client")
     comps["client"] = {"state": "on" if client else "off", "protocol": p["client"].get("protocol"), **_proc_info(client)}
     if comps["game"]["state"] == "on":
@@ -428,6 +433,18 @@ def diagnostics(p: dict) -> list[dict]:
     def add(status, title, detail="", hint="", parts=None, report=None):  # report — что писать вместо detail в отчёт (report.py): без ников
         checks.append({"status": status, "title": title, "detail": detail, "hint": hint, **({"parts": parts} if parts else {}),
                        **({"report": report} if report else {})})
+
+    memory = machine.memory_status()
+    add("ok", "Доступная оперативная память", f"{memory['ramAvailableGB']} ГБ из {memory['ramGB']} ГБ")
+    if memory["commitAvailableGB"] is not None:
+        add("ok", "Запас памяти Windows с учётом файла подкачки",
+            f"{memory['commitAvailableGB']} ГБ из {memory['commitLimitGB']} ГБ")
+    else:
+        add("na", "Запас памяти Windows с учётом файла подкачки", "Windows не сообщила лимит выделения памяти")
+    if crash := gameexit.check(p["id"], log_path(p, "game"), history=True):
+        reason = crash["reason"] or "Причина сбоя неизвестна"
+        add("warn" if st["game"].get("crash") else "na", "Последняя неожиданная остановка гейм-сервера",
+            f"Обнаружено {crash['at']} · PID {crash['pid']} · {reason}")
 
     names = {"db": "базы", "login": "логина", "game": "гейма"}
     net = network.state(p)

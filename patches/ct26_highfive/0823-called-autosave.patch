@@ -1,0 +1,58 @@
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/PlayerAutoSaveTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/PlayerAutoSaveTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/PlayerAutoSaveTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/PlayerAutoSaveTaskManager.java
+@@ -19,9 +19,11 @@
+  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+  */
+ package org.l2jmobius.gameserver.taskmanagers;
+ 
++import java.util.ArrayList;
+ import java.util.Comparator;
++import java.util.List;
+ import java.util.Map;
+ import java.util.Map.Entry;
+ import java.util.PriorityQueue;
+ import java.util.concurrent.ConcurrentHashMap;
+@@ -31,8 +33,9 @@
+ 
+ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.gameserver.config.GeneralConfig;
+ import org.l2jmobius.gameserver.entity.actor.Player;
++import org.l2jmobius.gameserver.managers.phantom.PhantomAlts;
+ import org.l2jmobius.gameserver.managers.phantom.PhantomManager;
+ 
+ /**
+  * @author Mobius
+@@ -62,8 +65,9 @@
+ 		{
+ 			final long now = System.currentTimeMillis();
+ 			// L2Hub: за один интервал обходим всю очередь. Ограничиваем только фоновую запись.
+ 			final long limit = Math.min(MAX_BACKGROUND, Math.ceilDiv(1000L * PLAYER_TIMES.size(), interval));
++			final List<Entry<Player, Long>> called = new ArrayList<>();
+ 			final PriorityQueue<Entry<Player, Long>> pending = new PriorityQueue<>(Comparator.comparingLong(Entry::getValue));
+ 			for (Entry<Player, Long> entry : PLAYER_TIMES.entrySet())
+ 			{
+ 				if (entry.getValue() > now)
+@@ -82,12 +86,22 @@
+ 				if ((client != null) && !client.isDetached() && !PhantomManager.getInstance().isPhantom(player))
+ 				{
+ 					save(entry, now, interval);
+ 				}
++				else if (PhantomAlts.isCalled(player))
++				{
++					called.add(entry);
++				}
+ 				else
+ 				{
+ 					pending.offer(entry);
+ 				}
++			}
++
++			// Персонажи с клиентом уже записаны. Вызванным героям тоже нельзя ждать очереди пешек.
++			for (Entry<Player, Long> entry : called)
++			{
++				PhantomAlts.saveCalled(entry.getKey(), () -> save(entry, now, interval));
+ 			}
+ 
+ 			// Повторный обход с начала таблицы оставлял хвост без сохранения при большом онлайне.
+ 			for (int i = 0; (i < limit) && !pending.isEmpty(); i++)

@@ -46,7 +46,7 @@ SHARED_NAMES = frozenset("""L2HubManorPaid L2HubBiographyGap L2HubHobbyLast L2Hu
     L2HubSevenSignsReported L2HubSiegeTest L2HubStatus L2HubStyleGlowLevel L2HubStyleNameColor L2HubStyleNameOrig L2HubStyleTitleColor L2HubStyleTitleOrig
     L2HubStyle_ L2HubTeleportNamesEn L2HubTest L2HubThanatosBack L2HubThanatosBody L2HubThanatosNext L2HubTown L2HubTownFakes L2HubTownNpcs L2HubTownPlan L2HubTownStage
     L2HubTrackedContract L2HubMarketTown L2HubTwinks L2HubVanguardHand L2HubVanguardSecond L2HubVanguardShield L2HubWeeklyUnlocked L2HubWorldAgeDays L2HubWorldAged L2HubWorldAlive L2HubWorldClock L2HubWorldDownMinutes
-    L2HubWorldDownPaid L2HubYogiTarget""".split())
+    L2HubWorldDownPaid L2HubYogiTarget L2HubCatacombReturn""".split())
 DB_INI = "URL = jdbc:mysql://localhost/{db}?useUnicode=true\r\nLogin = root\r\nPassword =\r\n"
 
 
@@ -555,11 +555,21 @@ class ExchangeTest(WorldsCase):
         self.install()
         self.fill = fill
 
+    def add_alt_team(self):
+        stamp = "1234abcd" * 4
+        team = f"2@2026-01-01 12:00:00@{stamp}"
+        self.db.dbs["l2jmobiush5"].executemany("INSERT INTO character_variables VALUES (?, ?, ?)",
+                                               [(1, "L2HubAltTeam", team), (2, "L2HubAltId", stamp)])
+        return team, stamp
+
     def test_move_to_another_pc(self):
+        team, stamp = self.add_alt_team()
         file = worlds.export(self.base, worlds.MOVE, self.root / "move", out=quiet)["file"]
         self.other_pc()
         p = self.world(worlds.import_file(file, "Переехал", out=quiet))
         self.assertEqual((self.level(p), self.memory(p)), (85, ["секрет от Hero"]))
+        self.assertEqual(self.db.sql("SELECT charId, val FROM character_variables WHERE var IN ('L2HubAltTeam', 'L2HubAltId') ORDER BY charId", p["database"]),
+                         [["1", team], ["2", stamp]])
         self.assertEqual(self.db.sql("SELECT password FROM accounts WHERE login = 'hostacc'", p["database"]), [["hash1"]])
         ini = self.read(p, "game/config/Server.ini")
         self.assertIn("Users = 300", ini)
@@ -571,6 +581,7 @@ class ExchangeTest(WorldsCase):
         self.assertFalse((catalog.server_dir(p) / "game/config/Server.ini.bak.txt").exists())
 
     def test_friend_file_has_nothing_personal(self):
+        team, stamp = self.add_alt_team()
         self.db.dbs["l2jmobiush5"].executescript("CREATE TABLE someone_mod (note TEXT); INSERT INTO someone_mod VALUES ('чужой мод: пароль');")
         before = self.db.text("l2jmobiush5")
         r = worlds.export(self.base, worlds.FRIEND, self.root / "friend", out=quiet)
@@ -578,7 +589,8 @@ class ExchangeTest(WorldsCase):
             everything = b"\n".join(z.read(n) for n in z.namelist()).decode("utf-8", "replace")
             names = z.namelist()
         for personal in ("hostacc", "hash1", "hash2", "me@mail", "26.1.2", "hexsecret", "тайная переписка", "секрет от Hero", "Hero: привет", "threads", "жалоба",
-                         "tok-secret", "Вася", "Пете", "сейчас в игре", "qwerty", "L2HubRelations", "L2HubPromises", "L2HubPact_", "чужой мод"):
+                         "tok-secret", "Вася", "Пете", "сейчас в игре", "qwerty", "L2HubRelations", "L2HubPromises", "L2HubPact_", "чужой мод",
+                         "L2HubAltTeam", "L2HubAltId", team, stamp):
             self.assertNotIn(personal, everything)
         self.assertFalse([n for n in names if n.startswith(("brain/", "society/")) or n.endswith(("hexid.txt", "ipconfig.xml"))])
         for kept in ("Oblachko", "L2HubPlayed", "L2HubWorldClock", "осада", "Users = 300", "gm='moved'"):
@@ -689,6 +701,18 @@ SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
         private = re.compile("|".join(v.replace("%", ".*") for v in worlds.PRIVATE_VARIABLES))
         self.assertEqual({n for n in names if not private.fullmatch(n)} - SHARED_NAMES, set(), "новая L2Hub*: о живых людях — в worlds.PRIVATE_VARIABLES, прочее — в SHARED_NAMES")
         self.assertFalse({n for n in SHARED_NAMES if private.fullmatch(n)})
+
+    def test_catacomb_return_goes_with_the_hunter(self):
+        """Номер привратника и направление нужны пешке, чтобы выйти после переноса мира."""
+        self.db.dbs["l2jmobiush5"].executescript("""
+            INSERT INTO characters VALUES (4, 'l2hub_phantom', 'Veter', 55);
+            INSERT INTO character_variables VALUES (3, 'L2HubCatacombReturn', '31114'), (4, 'L2HubCatacombReturn', '-31115');
+        """)
+        r = worlds.export(self.base, worlds.FRIEND, self.root / "trip", out=quiet)
+        self.other_pc()
+        p = self.world(worlds.import_file(r["file"], out=quiet))
+        self.assertEqual(self.db.sql("SELECT charId, val FROM character_variables WHERE var='L2HubCatacombReturn' ORDER BY charId", p["database"]),
+                         [["3", "31114"], ["4", "-31115"]])
 
     def test_marks_travel_with_what_they_point_to(self):
         """Метка-ссылка уходит другу вместе с тем, на что указывает. Без неё начатый квест висел бы в журнале пешки навсегда, а своё оружие ушло бы в продажу; без квеста или вещи пуста и сама метка."""

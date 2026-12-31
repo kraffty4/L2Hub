@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Set;
 
 import org.l2jmobius.gameserver.ai.Intention;
+import org.l2jmobius.gameserver.config.custom.PhantomHuntersConfig;
 import org.l2jmobius.gameserver.entity.Location;
 import org.l2jmobius.gameserver.entity.World;
 import org.l2jmobius.gameserver.entity.WorldObject;
@@ -297,6 +298,10 @@ final class PhantomAltsDriver
 			return;
 		}
 		remember(session.drive, hero);
+		if ((session.owner != null) && !PhantomHuntersConfig.HUNTER_ALTS_SHOTS && !hero.getAutoSoulShot().isEmpty())
+		{
+			hero.disableAutoShotsAll();
+		}
 		final Player owner = session.owner != null ? session.owner : guide(hero);
 		if (owner == null)
 		{
@@ -326,7 +331,10 @@ final class PhantomAltsDriver
 				return;
 			}
 			halt(hero);
-			hero.teleToLocation(beside(hero, owner), false);
+			if ((session.owner == null) || PhantomAltsTravel.canCatchUp(session, hero, owner))
+			{
+				hero.teleToLocation(beside(hero, owner), false);
+			}
 			return;
 		}
 		if (risky(session, owner))
@@ -340,7 +348,13 @@ final class PhantomAltsDriver
 			return;
 		}
 
-		final PhantomTemplate.Role role = switch (PhantomConsta.role(hero))
+		final PhantomConstaModel.Role assigned = PhantomConsta.role(hero);
+		if ((session.owner != null) && (assigned == PhantomConstaModel.Role.TANK) && session.may(Right.HUNT) && hero.isInParty() &&
+			!((owner.getTarget() instanceof Monster boss) && boss.isRaid() && !boss.isInCombat()) && PhantomTactics.professionTaunt(hero, now))
+		{
+			return;
+		}
+		final PhantomTemplate.Role role = switch (assigned)
 		{
 			case HEALER -> PhantomTemplate.Role.HEALER;
 			case BUFFER -> PhantomTemplate.Role.BUFFER;
@@ -359,6 +373,10 @@ final class PhantomAltsDriver
 			final Monster enemy = enemy(session, hero, owner);
 			if ((enemy != null) && ((role == null) || (hero.getCurrentMpPercent() > 60)))
 			{
+				if ((session.owner != null) && PhantomHuntersConfig.HUNTER_ALTS_SHOTS)
+				{
+					ownShots(hero);
+				}
 				PhantomCompanionManager.fight(hero, enemy);
 				return;
 			}
@@ -372,6 +390,23 @@ final class PhantomAltsDriver
 			return;
 		}
 		follow(session, hero, owner);
+	}
+
+	/** Только в помощь хозяину. Общее снабжение пешек меняет также очередь автоумений и банки, сюда оно не подходит. */
+	private static void ownShots(Player hero)
+	{
+		final var weapon = hero.getActiveWeaponItem();
+		if (weapon == null)
+		{
+			return;
+		}
+		final int shot = PhantomHunterOutfit.shotId(hero);
+		final int need = PhantomHunterOutfit.isCaster(hero) ? weapon.getSpiritShotCount() : weapon.getSoulShotCount();
+		if ((shot > 0) && (need > 0) && !hero.getAutoSoulShot().contains(shot) && (PhantomHunterOutfit.count(hero, shot) >= need))
+		{
+			hero.addAutoSoulShot(shot);
+			PhantomCompat.rechargeShots(hero);
+		}
 	}
 
 	/**
@@ -500,13 +535,19 @@ final class PhantomAltsDriver
 			session.deaths++;
 			state.died = true;
 		}
-		if (hero.isReviveRequested() && !hero.isRevivingPet())
-		{
-			hero.reviveAnswer(1);
-		}
-		else if (((now - state.deadSince) > DEATH_WAIT) || (session.deaths >= DEATHS_MAX))
+		// На третьей смерти и после двух минут завершаем вызов, даже если уже предложили подъём.
+		if ((session.deaths >= DEATHS_MAX) || ((now - state.deadSince) > DEATH_WAIT))
 		{
 			session.dying = true;
+		}
+		else if (hero.isReviveRequested() && !hero.isRevivingPet())
+		{
+			hero.reviveAnswer(1);
+			if (!hero.isDead())
+			{
+				// Герой может погибнуть повторно до следующего шага ИИ.
+				state.deadSince = 0;
+			}
 		}
 		return true;
 	}
@@ -573,7 +614,7 @@ final class PhantomAltsDriver
 
 	private static boolean attackable(Player hero, Monster monster)
 	{
-		return !monster.isAlikeDead() && !monster.isFakePlayer() && monster.isAutoAttackable(hero) && !monster.isInsideZone(ZoneId.PEACE) && GeoEngine.getInstance().canSeeTarget(hero, monster);
+		return (!monster.isRaid() || monster.isInCombat()) && !monster.isAlikeDead() && !monster.isFakePlayer() && monster.isAutoAttackable(hero) && !monster.isInsideZone(ZoneId.PEACE) && GeoEngine.getInstance().canSeeTarget(hero, monster);
 	}
 
 	private static boolean ours(WorldObject victim, Player hero, Player owner)
@@ -611,7 +652,10 @@ final class PhantomAltsDriver
 				state.giveBack = true;
 				return;
 			}
-			hero.teleToLocation(beside(hero, owner), false);
+			if ((session.owner == null) || PhantomAltsTravel.canCatchUp(session, hero, owner))
+			{
+				hero.teleToLocation(beside(hero, owner), false);
+			}
 			return;
 		}
 		hero.setRunning();

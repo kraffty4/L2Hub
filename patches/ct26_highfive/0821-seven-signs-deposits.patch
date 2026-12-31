@@ -1,0 +1,167 @@
+diff --git a/java/org/l2jmobius/gameserver/mechanics/sevensigns/SevenSigns.java b/java/org/l2jmobius/gameserver/mechanics/sevensigns/SevenSigns.java
+--- a/java/org/l2jmobius/gameserver/mechanics/sevensigns/SevenSigns.java
++++ b/java/org/l2jmobius/gameserver/mechanics/sevensigns/SevenSigns.java
+@@ -40,6 +40,7 @@
+ import org.l2jmobius.gameserver.entity.spawns.AutoSpawnHandler;
+ import org.l2jmobius.gameserver.entity.spawns.AutoSpawnHandler.AutoSpawnInstance;
+ import org.l2jmobius.gameserver.managers.CastleManager;
++import org.l2jmobius.gameserver.managers.phantom.PhantomSealBook;
+ import org.l2jmobius.gameserver.mechanics.siege.Castle;
+ import org.l2jmobius.gameserver.mechanics.skill.CommonSkill;
+ import org.l2jmobius.gameserver.network.SystemMessageId;
+@@ -128,6 +129,7 @@
+ 	protected Calendar _lastSave = Calendar.getInstance();
+ 	
+ 	protected Map<Integer, StatSet> _signsPlayerData = new LinkedHashMap<>();
++	private boolean _periodChanging;
+ 	private final Map<Integer, Integer> _signsSealOwners = new LinkedHashMap<>();
+ 	private final Map<Integer, Integer> _signsDuskSealTotals = new LinkedHashMap<>();
+ 	private final Map<Integer, Integer> _signsDawnSealTotals = new LinkedHashMap<>();
+@@ -769,6 +771,16 @@
+ 		return cabalMembers;
+ 	}
+ 	
++	/** Остатки камней по цветам без сброса счёта. Форму вклада не открываем при смене периода. */
++	public record StoneDeposit(int blue, int green, int red) {}
++
++	public synchronized StoneDeposit getStoneDeposit(int objectId)
++	{
++		final StatSet row = _signsPlayerData.get(objectId);
++		return _periodChanging || (row == null) ? null :
++			new StoneDeposit(row.getInt("blue_stones"), row.getInt("green_stones"), row.getInt("red_stones"));
++	}
++
+ 	public int getPlayerStoneContrib(int objectId)
+ 	{
+ 		final StatSet currPlayer = _signsPlayerData.get(objectId);
+@@ -907,8 +919,12 @@
+ 	 * Saves all Seven Signs player data.<br>
+ 	 * Should be called on period change and shutdown only.
+ 	 */
+-	public void saveSevenSignsData()
+-	{
++	public synchronized void saveSevenSignsData()
++	{
++		if (!PhantomSealBook.ready(this, 0))
++		{
++			return;
++		}
+ 		try (Connection con = DatabaseFactory.getConnection();
+ 			PreparedStatement ps = con.prepareStatement(UPDATE_PLAYER))
+ 		{
+@@ -933,8 +949,12 @@
+ 		}
+ 	}
+ 	
+-	public void saveSevenSignsData(int objectId)
+-	{
++	public synchronized void saveSevenSignsData(int objectId)
++	{
++		if (!PhantomSealBook.ready(this, objectId))
++		{
++			return;
++		}
+ 		final StatSet sevenDat = _signsPlayerData.get(objectId);
+ 		if (sevenDat == null)
+ 		{
+@@ -960,8 +980,12 @@
+ 		}
+ 	}
+ 	
+-	public void saveSevenSignsStatus()
+-	{
++	public synchronized void saveSevenSignsStatus()
++	{
++		if (!PhantomSealBook.ready(this, 0))
++		{
++			return;
++		}
+ 		try (Connection con = DatabaseFactory.getConnection();
+ 			PreparedStatement ps = con.prepareStatement(UPDATE_STATUS))
+ 		{
+@@ -1021,8 +1045,12 @@
+ 	 * @param chosenSeal
+ 	 * @return the cabal ID the player has joined.
+ 	 */
+-	public int setPlayerInfo(int objectId, int chosenCabal, int chosenSeal)
+-	{
++	public synchronized int setPlayerInfo(int objectId, int chosenCabal, int chosenSeal)
++	{
++		if (!PhantomSealBook.ready(this, objectId))
++		{
++			return getPlayerCabal(objectId);
++		}
+ 		StatSet currPlayerData = _signsPlayerData.get(objectId);
+ 		if (currPlayerData != null)
+ 		{
+@@ -1085,8 +1113,12 @@
+ 	 * @param removeReward
+ 	 * @return
+ 	 */
+-	public int getAncientAdenaReward(int objectId, boolean removeReward)
+-	{
++	public synchronized int getAncientAdenaReward(int objectId, boolean removeReward)
++	{
++		if (!PhantomSealBook.ready(this, objectId))
++		{
++			return 0;
++		}
+ 		final StatSet currPlayer = _signsPlayerData.get(objectId);
+ 		final int rewardAmount = currPlayer.getInt("ancient_adena_amount");
+ 		currPlayer.set("red_stones", 0);
+@@ -1116,8 +1148,12 @@
+ 	 * @param redCount
+ 	 * @return
+ 	 */
+-	public long addPlayerStoneContrib(int objectId, long blueCount, long greenCount, long redCount)
+-	{
++	public synchronized long addPlayerStoneContrib(int objectId, long blueCount, long greenCount, long redCount)
++	{
++		if (!PhantomSealBook.ready(this, objectId))
++		{
++			return -1;
++		}
+ 		final StatSet currPlayer = _signsPlayerData.get(objectId);
+ 		final long contribScore = calcContributionScore(blueCount, greenCount, redCount);
+ 		final long totalContribScore = currPlayer.getLong("contribution_score") + contribScore;
+@@ -1164,7 +1200,7 @@
+ 	 * @param cabal
+ 	 * @param amount
+ 	 */
+-	public void addFestivalScore(int cabal, int amount)
++	public synchronized void addFestivalScore(int cabal, int amount)
+ 	{
+ 		if (cabal == CABAL_DUSK)
+ 		{
+@@ -1509,6 +1545,31 @@
+ 	{
+ 		@Override
+ 		public void run()
++		{
++			synchronized (SevenSigns.this)
++			{
++				// Потеряли ответ на COMMIT. Уточнить счёт надо до обнуления новой недели.
++				if (!PhantomSealBook.ready(SevenSigns.this, 0))
++				{
++					ThreadPool.schedule(this, 5000);
++					return;
++				}
++				_periodChanging = true;
++			}
++			try
++			{
++				advance();
++			}
++			finally
++			{
++				synchronized (SevenSigns.this)
++				{
++					_periodChanging = false;
++				}
++			}
++		}
++
++		private void advance()
+ 		{
+ 			// Remember the period check here refers to the period just ENDED!
+ 			final int periodEnded = _activePeriod;

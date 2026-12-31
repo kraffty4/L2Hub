@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from l2hub import api, clientsys, h5client, paths, servers
+from l2hub import api, clients, clientsys, h5client, paths, servers
 
 ROOT = Path(__file__).resolve().parents[2]
 H5 = "ct26_highfive"
@@ -96,6 +96,104 @@ class ClientSelection(unittest.TestCase):
                 self.assertEqual(self.pick(cid, self.system), "system/L2.exe")
         self.assertEqual((self.ru / clientsys.INI).read_bytes(), b"saved")
         self.assertEqual((self.system / "L2.ini").read_bytes(), b"original")
+
+    def test_4game_bin_only_and_launch_arguments(self):
+        self.profile("classic_tales")
+        self.profile(ESS, "my_essence")
+        root = self.root / "only_bin"
+        target = root / "system"
+        target.mkdir(parents=True)
+        (target / "L2.bin").write_bytes(b"fixture")
+        (target / "L2.ini").write_bytes(b"source")
+        self.assertTrue(clientsys.ready_4game(target))
+        with (patch.object(clientsys, "plain_ini", return_value=b"generated") as convert,
+              patch.object(servers, "read_pids", return_value={}),
+              patch.object(servers, "_write_pids"),
+              patch.object(servers, "ensure_local_addr"),
+              patch.object(servers.subprocess, "Popen") as spawn):
+            spawn.return_value.pid = 42
+            for cid in ("classic_tales", ESS, "my_essence"):
+                with self.subTest(cid=cid):
+                    for folder in (root, target):
+                        result = self.launcher.set_client_path(cid, str(folder))
+                        self.assertTrue(result["ok"], result)
+                        self.assertEqual(result["path"], str(root))
+                        self.assertEqual(result["exe"], r"system\L2.bin")
+                        self.assertEqual(self.saved(cid)["exe"], result["exe"])
+                        self.assertEqual(self.saved(cid)["ini"], r"system\L2Hub.ini")
+                    self.assertEqual(servers.start_client(self.launcher.profile(cid)), 42)
+                    self.assertEqual(spawn.call_args.args[0], [str(target / "L2.bin"), r"-INI=.\L2Hub.ini"])
+                    self.assertEqual(spawn.call_args.kwargs["cwd"], str(target))
+            convert.assert_called_once_with(b"source", "127.0.0.1")
+        self.assertEqual((target / "L2.bin").read_bytes(), b"fixture")
+        self.assertEqual((target / "L2.ini").read_bytes(), b"source")
+        self.assertEqual((target / clientsys.INI).read_bytes(), b"generated")
+        self.assertFalse((target / "L2.exe").exists())
+
+    def test_4game_existing_bin_system_and_language(self):
+        self.folder("system_ru", "L2.bin")
+        # В шаблоне Essence выбран system_ru, в system по-прежнему только L2.exe.
+        self.assertEqual(self.pick(ESS, self.root), "system_ru/L2.bin")
+        self.assertTrue(self.launcher.client_language(ESS)["ruReady"])
+        with patch.object(clientsys, "make_system_ru", side_effect=AssertionError):
+            self.switch(ESS, "en")
+            self.assertEqual(self.saved(ESS)["exe"], r"system\L2.exe")
+            self.switch(ESS, "ru")
+            self.assertEqual(self.saved(ESS)["exe"], r"system_ru\L2.bin")
+            self.assertEqual(self.saved(ESS)["ini"], r"system_ru\L2Hub.ini")
+            self.assertEqual(self.pick(ESS, self.system), "system/L2.exe")
+        self.assertFalse((self.ru / "L2.exe").exists())
+        (self.ru / "L2.exe").touch()
+        self.assertEqual(self.pick(ESS, self.ru), "system_ru/L2.exe")
+
+    def test_4game_language_copy_preserves_binary_name(self):
+        self.profile("classic_tales")
+        root = self.root / "copy"
+        system = root / "system"
+        system.mkdir(parents=True)
+        (system / "L2.bin").write_bytes(b"sample")
+        (system / clientsys.INI).write_bytes(b"saved")
+        (system / "localization.ini").write_bytes(b"sample")
+        self.mock_localization()
+        cid = "classic_tales"
+        self.assertTrue(self.launcher.set_client_path(cid, str(root))["ok"])
+
+        with patch.object(clientsys, "make_system_ru", wraps=clientsys.make_system_ru) as make:
+            self.switch(cid, "ru")
+            self.assertEqual(self.saved(cid)["exe"], r"system_ru\L2.bin")
+            self.switch(cid, "en")
+            self.assertEqual(self.saved(cid)["exe"], r"system\L2.bin")
+            self.switch(cid, "ru")
+            make.assert_called_once()
+        self.assertEqual((root / "system_ru" / clientsys.INI).read_bytes(), b"saved")
+        self.assertFalse((root / "system_ru" / "L2.exe").exists())
+        for folder in ("system", "system_ru"):
+            self.assertEqual((root / folder / "L2.bin").read_bytes(), b"sample")
+        self.assertEqual(clients._systems(root), ["system", "system_ru"])
+
+    def test_bin_locale_check_reads_the_selected_file(self):
+        folder = self.folder("custom_ru", "L2.bin")
+        (folder / "L2.bin").write_bytes(clientsys.REFUSAL)
+        self.assertEqual(self.pick(ESS, folder), "custom_ru/L2.bin")
+        with patch.object(clientsys, "ver111_decode", return_value=(b"[LanguageSet]\r\nLanguage=8\r\n", b"")):
+            self.assertTrue(clientsys.needs_ru_locale(folder))
+            (folder / "L2.exe").touch()
+            self.assertFalse(clientsys.needs_ru_locale(folder))
+
+    def test_4game_binary_without_ini_does_not_change_profile(self):
+        self.pick(ESS, self.root)
+        before = self.saved(ESS)
+        root = self.root / "incomplete"
+        target = root / "system"
+        target.mkdir(parents=True)
+        (target / "L2.bin").write_bytes(b"sample")
+        self.assertFalse(clientsys.ready_4game(target))
+        result = self.launcher.set_client_path(ESS, str(root))
+        self.assertFalse(result["ok"])
+        self.assertIn("L2.ini", result["error"])
+        self.assertEqual(self.saved(ESS), before)
+        self.assertFalse((target / clientsys.INI).exists())
+        self.assertFalse((target / "L2.exe").exists())
 
     def test_explicit_system_takes_priority_over_template(self):
         self.folder("system_ru")

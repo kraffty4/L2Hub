@@ -759,6 +759,9 @@ class Check {
         m._hunters.get("ann").phase=PhantomHunterManager.Phase.RECRUIT;m._hunters.get("ann").phaseUntil=Long.MAX_VALUE;assert m.inviteRefusal(a,live).contains("караван");
         // Одно дело за раз: пока Ann на сцене, гость праздника или на традиции, её не берут ни рейд, ни пачка, ни дуэль, ни караван, ни вылазка, ни соседи.
         PhantomCaravan.on=null;m._hunters.get("ann").phase=PhantomHunterManager.Phase.HUNT;assert open(m)==7&&m.canAnswer(ann,live)&&!PhantomHunterManager.engaged(ann):open(m);
+        // Вызов в другую группу не перехватывает участника похода в катакомбы.
+        PhantomCatacombHunt.on=ann;assert open(m)==0&&PhantomHunterManager.engaged(ann):"катакомбы "+open(m);
+        PhantomCatacombHunt.on=null;assert open(m)==7&&!PhantomHunterManager.engaged(ann);
         PhantomNewYear.guest=ann;assert open(m)==0&&PhantomHunterManager.engaged(ann):"праздник "+open(m);
         // Живой зовёт сам — с праздника отпускают.
         assert m.canAnswer(ann,live)&&m.inviteRefusal(a,live)==null;PhantomNewYear.guest=null;
@@ -793,6 +796,7 @@ class PhantomFocus{static PhantomFocus getInstance(){return new PhantomFocus();}
 class PhantomTrade{static PhantomTrade getInstance(){return new PhantomTrade();}boolean holds(Player p){return false;}}class PhantomConsta{static boolean due(String n,long t){return false;}}class PhantomFavors{static PhantomFavors getInstance(){return new PhantomFavors();}boolean frozen(Player p){return false;}}
 class PhantomOlympiad{static PhantomOlympiad getInstance(){return new PhantomOlympiad();}boolean isBusy(Player p){return false;}}enum PhantomMood{TIRED,CALM}
 class PhantomNewYear{static Player guest;static PhantomNewYear getInstance(){return new PhantomNewYear();}boolean isGuest(Player p){return p==guest;}}class PhantomTraditions{static Player on;static PhantomTraditions getInstance(){return new PhantomTraditions();}boolean awaits(Player p){return p==on;}}
+class PhantomCatacombHunt{static Player on;static boolean busy(Player p){return p==on;}}
 class PhantomCaravan{static Player on;static boolean busy(Player p){return p==on;}static boolean opposed(Player a,Player b){return false;}static void fell(Player p,Player by){if(p==on)on=null;}}
 class PhantomManager{static Player secret;static final Map<String,Player> all=new HashMap<>();static PhantomManager getInstance(){return new PhantomManager();}Player getPhantom(PhantomTemplate t){return all.get(t.name);}boolean isPhantom(Player p){return all.containsValue(p);}boolean isSecret(Player p){return p==secret;}}
 class PhantomSpeech{static String line(String s){return s;}static String format(String s,Object... a){return s;}}class PhantomText{static String tr(String s){return s;}}

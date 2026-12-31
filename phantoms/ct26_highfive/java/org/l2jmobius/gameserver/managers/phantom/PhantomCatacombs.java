@@ -167,9 +167,7 @@ final class PhantomCatacombs
 	{
 		try
 		{
-			final DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-			factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-			final Element root = factory.newDocumentBuilder().parse(file.toFile()).getDocumentElement();
+			final Element root = document(file);
 			final List<Site> sites = new ArrayList<>();
 			final Set<Integer> gates = new HashSet<>();
 			final Set<String> zones = new HashSet<>();
@@ -209,13 +207,27 @@ final class PhantomCatacombs
 			}
 			return List.copyOf(sites);
 		}
-		catch (ParserConfigurationException | SAXException | IllegalArgumentException e)
+		catch (IllegalArgumentException e)
 		{
 			throw new IOException(file + ": " + e.getMessage(), e);
 		}
 	}
 
-	private static List<Element> children(Element parent, String name)
+	static Element document(Path file) throws IOException
+	{
+		try
+		{
+			final DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+			factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+			return factory.newDocumentBuilder().parse(file.toFile()).getDocumentElement();
+		}
+		catch (ParserConfigurationException | SAXException e)
+		{
+			throw new IOException(file + ": " + e.getMessage(), e);
+		}
+	}
+
+	static List<Element> children(Element parent, String name)
 	{
 		final List<Element> list = new ArrayList<>();
 		for (var child = parent.getFirstChild(); child != null; child = child.getNextSibling())
@@ -228,12 +240,12 @@ final class PhantomCatacombs
 		return list;
 	}
 
-	private static int number(Element n, String name)
+	static int number(Element n, String name)
 	{
 		return Integer.parseInt(n.getAttribute(name));
 	}
 
-	private static Point point(String text)
+	static Point point(String text)
 	{
 		final String[] xyz = text.split(",", -1);
 		if (xyz.length != 3)

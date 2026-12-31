@@ -301,7 +301,7 @@ class Player extends Location{void sendMessage(String text){}
     double calculateDistance2D(Location l){return Math.abs(l.x-x);}Player getInventory(){return this;}Item getAdenaInstance(){final Item i=new Item(57,1,false);i.count=adena;return i;}boolean isProcessingTransaction(){return false;}
 }
 enum ItemProcessType{FEE}
-class PhantomCompat{static Player denied;static boolean isInTown(Player p){return Math.abs(p.x)<2000;}static boolean reduceAdena(Player p,ItemProcessType t,long n,Player by,boolean m){if(p==denied)return false;assert n<=p.adena;p.adena-=n;return true;}static boolean keepStone(Item i){return false;}static boolean keepBook(Player p,Item i){return i.id==95;}static Object transferItem(Player a,int id,long n,Player b){assert n<=a.adena;a.adena-=n;b.adena+=n;return b;}}
+class PhantomCompat{static boolean catacombStock(int id){return false;}static Player denied;static boolean isInTown(Player p){return Math.abs(p.x)<2000;}static boolean reduceAdena(Player p,ItemProcessType t,long n,Player by,boolean m){if(p==denied)return false;assert n<=p.adena;p.adena-=n;return true;}static boolean keepStone(Item i){return false;}static boolean keepBook(Player p,Item i){return i.id==95;}static Object transferItem(Player a,int id,long n,Player b){assert n<=a.adena;a.adena-=n;b.adena+=n;return b;}}
 class PhantomRelations{static final Set<Player> friends=new HashSet<>();static PhantomRelations getInstance(){return new PhantomRelations();}boolean isFriend(Player a,Player b){return friends.contains(b);}}
 class PhantomHardSpots{static boolean avoid(Player p,HuntSpot s,long now){return false;}}
 class PhantomRealQuests{static boolean keeps(Player p,Item item){return false;}static List<HuntSpot> places(Player p,long now){return List.of();}}

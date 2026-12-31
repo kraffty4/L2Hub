@@ -46,7 +46,7 @@ public final class PhantomPilot
 	{
 		_client = p.getClient();
 		final Location anchor = new Location(p.getX(), p.getY(), p.getZ(), p.getHeading());
-		final Hero row = new Hero(p.getObjectId(), p.getName(), p.getAccountName(), "", p.getLevel(), p.getPlayerClass().getId(), anchor, p.getCurrentHp(), p.getCurrentMp(), p.getCurrentCp(), "");
+		final Hero row = new Hero(p.getObjectId(), p.getName(), p.getAccountName(), "", "", p.getLevel(), p.getPlayerClass().getId(), anchor, p.getCurrentHp(), p.getCurrentMp(), p.getCurrentCp(), "");
 		_session = new Session(row, null, Set.of(Right.HUNT));
 		_session.hero = p;
 		_session.drive.pilot = true;

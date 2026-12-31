@@ -10,6 +10,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -18,6 +19,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -73,7 +75,7 @@ public final class PhantomAlts
 	/** То же, слово в слово, создаёт лаунчер ({@code l2hub/alts.py}). */
 	private static final String TABLE = "CREATE TABLE IF NOT EXISTS l2hub_alts (scope CHAR(1) NOT NULL, target VARCHAR(45) NOT NULL, born VARCHAR(10) NOT NULL, live TINYINT NULL, summon TINYINT NULL, hunt TINYINT NULL, party TINYINT NULL, trade TINYINT NULL, craft TINYINT NULL, upgrade TINYINT NULL, events TINYINT NULL, PRIMARY KEY (scope, target)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
 	private static final String SETTINGS = "SELECT * FROM l2hub_alts";
-	private static final String HERO = "SELECT charId, char_name, account_name, CAST(createDate AS CHAR) AS born, level, classid, x, y, z, heading, curHp, curMp, curCp, online, karma, deletetime, accesslevel, isin7sdungeon, (SELECT COUNT(*) FROM cursed_weapons WHERE cursed_weapons.charId = characters.charId) AS cursed FROM characters WHERE account_name <> ?";
+	private static final String HERO = "SELECT charId, char_name, account_name, CAST(createDate AS CHAR) AS born, COALESCE((SELECT val FROM character_variables WHERE charId = characters.charId AND var = 'L2HubAltId'), '') AS alt_id, level, classid, x, y, z, heading, curHp, curMp, curCp, online, karma, deletetime, accesslevel, isin7sdungeon, (SELECT COUNT(*) FROM cursed_weapons WHERE cursed_weapons.charId = characters.charId) AS cursed FROM characters WHERE account_name <> ?";
 	private static final String STORED = "SELECT x, y, z, classid, exp, sp, level, karma FROM characters WHERE charId=?";
 	private static final String STORED_SUBCLASS = "SELECT exp, sp, level FROM character_subclasses WHERE charId=? AND class_index=?";
 	private static final String STORED_ITEMS = "SELECT object_id, item_id, count, enchant_level, loc, loc_data FROM items WHERE owner_id=? AND loc IN ('INVENTORY','PAPERDOLL')";
@@ -82,8 +84,8 @@ public final class PhantomAlts
 	private static final long LOCK_WAIT = 8000;
 	/** Отметка «сохраняется после выхода» старше этого — забыта. */
 	private static final long LEAVING_LIFE = 60000;
-	/** База отвечает, но запись не сходится дольше этого — снимаем обычным выходом, с записью в лог. */
-	private static final long SAVE_PATIENCE = 60000;
+	/** Как часто напоминать в журнале о незаписанном герое. Срока давности у брони нет. */
+	private static final long SAVE_WARNING = 60000;
 	private static final long SAVE_RETRY = 5000;
 	private static final long RIGHTS_PERIOD = 30000;
 	private static final int REPORTS_MAX = 200;
@@ -99,11 +101,12 @@ public final class PhantomAlts
 	private static final Map<Integer, String> REPORTS = new ConcurrentHashMap<>();
 	private static final Map<Integer, Away> AWAY = new ConcurrentHashMap<>();
 	private static final Map<Integer, Choice> CHOICES = new ConcurrentHashMap<>();
+	private static final AtomicLong ORDER = new AtomicLong();
 	private static final AtomicBoolean TICKING = new AtomicBoolean();
 	private static volatile boolean _stopping;
 
 	/** Герой из базы. */
-	record Hero(int id, String name, String account, String born, int level, int classId, Location place, double hp, double mp, double cp, String refusal)
+	record Hero(int id, String name, String account, String born, String stamp, int level, int classId, Location place, double hp, double mp, double cp, String refusal)
 	{
 	}
 
@@ -130,7 +133,7 @@ public final class PhantomAlts
 	{
 	}
 
-	private record Progress(int classId, long exp, long sp, int level, int karma, long subExp, long subSp, int subLevel, Map<Integer, ItemState> items)
+	private record Progress(int classId, long exp, long sp, int level, int karma, int subClass, long subExp, long subSp, int subLevel, Map<Integer, ItemState> items)
 	{
 	}
 
@@ -138,6 +141,9 @@ public final class PhantomAlts
 	static final class Session
 	{
 		final int id;
+		final long order = ORDER.incrementAndGet();
+		/** Причину видят и ещё загружающиеся герои. Под замком другого героя никого не сохраняем. */
+		volatile String ending;
 		final Hero row;
 		final ReentrantLock lock = new ReentrantLock();
 		volatile Player hero;
@@ -156,11 +162,17 @@ public final class PhantomAlts
 		Location anchor;
 		final Set<String> company = new LinkedHashSet<>();
 		Party party;
+		/** Группа хозяина есть и у идущего рядом без права на долю. */
+		Party ownerParty;
+		boolean passedGate;
 		List<Integer> skills;
 		long since;
 		long rightsAt;
-		long failSince;
+		volatile long failSince;
+		/** Снимок до удаления. При штатном выходе Mobius очищает сумку в памяти. */
+		Progress pending;
 		long retryAt;
+		long warnAt;
 		Totals before;
 		int deaths;
 		final PhantomAltsDriver.State drive = new PhantomAltsDriver.State();
@@ -213,6 +225,49 @@ public final class PhantomAlts
 		return session == null ? null : session.origin;
 	}
 
+	/** Только позванные с другого персонажа. Самостоятельная игра хранит настройки хозяина по-прежнему. */
+	public static boolean isCalled(Player player)
+	{
+		final Session session = session(player);
+		return (session != null) && (session.owner != null);
+	}
+
+	/** Не даём отзыву снять исходную точку между выбором героя и его записью. */
+	public static void saveCalled(Player player, Runnable save)
+	{
+		final Session current = session(player);
+		if ((current == null) || (current.owner == null) || (current.ending != null))
+		{
+			return;
+		}
+
+		// Тик ИИ тоже идёт раз в секунду. Дадим ему закончить короткую операцию, даже если фаза совпала.
+		try
+		{
+			if (!current.lock.tryLock(5, java.util.concurrent.TimeUnit.MILLISECONDS))
+			{
+				return;
+			}
+		}
+		catch (InterruptedException e)
+		{
+			Thread.currentThread().interrupt();
+			return;
+		}
+
+		try
+		{
+			if ((current.ending == null) && (SESSIONS.get(current.id) == current) && (current.hero == player))
+			{
+				save.run();
+			}
+		}
+		finally
+		{
+			current.lock.unlock();
+		}
+	}
+
 	static Session session(Player player)
 	{
 		if (SESSIONS.isEmpty() || (player == null))
@@ -229,6 +284,7 @@ public final class PhantomAlts
 		if (player != null)
 		{
 			// Выключение сервера, кик, второе окно: настройки хозяина вернуть до записи.
+			stopCompany(player, tr("ты вышел"));
 			PhantomPilot.leaving(player);
 			LEAVING.put(player.getObjectId(), System.currentTimeMillis());
 		}
@@ -253,6 +309,10 @@ public final class PhantomAlts
 		final Login login = new Login(client, new AtomicBoolean(true));
 		LOGINS.put(id, login);
 		final Session session = SESSIONS.get(id);
+		if ((session != null) && (session.owner != null))
+		{
+			stopCompany(session.owner, tr("хозяин вернулся"));
+		}
 		if ((session == null) || close(session, tr("хозяин вернулся")))
 		{
 			return true;
@@ -471,6 +531,7 @@ public final class PhantomAlts
 			PhantomAltsDriver.prepare(session);
 			// Обрыв связи в эту же секунду увидит либо героя (и уйдёт штатно), либо пустой клиент (и героя не тронет).
 			client.setPlayer(null);
+			stopCompany(hero, tr("ты вышел"));
 			hero.setClient(null);
 			if (DualboxCheckConfig.DUALBOX_CHECK_MAX_PLAYERS_PER_IP > 0)
 			{
@@ -701,6 +762,11 @@ public final class PhantomAlts
 	 */
 	static String summon(Player owner, String name)
 	{
+		return summon(owner, name, null);
+	}
+
+	static String summon(Player owner, String name, Hero expected)
+	{
 		if (!enabled())
 		{
 			return tr("Свои герои под ИИ выключены в настройках сервера.");
@@ -710,19 +776,10 @@ public final class PhantomAlts
 		{
 			return place;
 		}
-		final Session mine = of(owner);
-		if (mine != null)
+		final String limit = room(owner, null);
+		if (limit != null)
 		{
-			return tr("Сначала отпусти того, кто уже с тобой: ") + mine.row.name() + ".";
-		}
-		final Party party = owner.getParty();
-		if ((party != null) && !party.isLeader(owner))
-		{
-			return tr("Звать может лидер пати.");
-		}
-		if (PhantomCompat.availablePartySlots(owner) == 0)
-		{
-			return tr("В пати нет места.");
+			return limit;
 		}
 
 		final Hero row;
@@ -730,7 +787,7 @@ public final class PhantomAlts
 		try
 		{
 			row = heroes(name).stream().findFirst().orElse(null);
-			if (row == null)
+			if ((row == null) || ((expected != null) && ((expected.id() != row.id()) || !expected.born().equals(row.born()) || !expected.stamp().equals(row.stamp()) || !expected.account().equalsIgnoreCase(row.account()))))
 			{
 				return tr("Такого персонажа нет: ") + name;
 			}
@@ -754,9 +811,18 @@ public final class PhantomAlts
 		session.lock.lock();
 		try
 		{
-			if (SESSIONS.putIfAbsent(session.id, session) != null)
+			// Только проверка и бронь места. SQL и загрузка героя идут уже без замка хозяина.
+			synchronized (owner)
 			{
-				return tr("Этот герой уже в мире.");
+				final String reason = room(owner, null);
+				if (reason != null)
+				{
+					return reason;
+				}
+				if (SESSIONS.putIfAbsent(session.id, session) != null)
+				{
+					return tr("Этот герой уже в мире.");
+				}
 			}
 			return enter(session);
 		}
@@ -785,6 +851,17 @@ public final class PhantomAlts
 			{
 				SESSIONS.remove(session.id, session);
 				return row == null ? tr("Такого персонажа нет: ") + session.row.name() : row.refusal();
+			}
+			if (!row.born().equals(session.row.born()) || !row.stamp().equals(session.row.stamp()) || !row.account().equalsIgnoreCase(session.row.account()) || (session.ending != null))
+			{
+				SESSIONS.remove(session.id, session);
+				return tr("Не вышло: ты или герой уже заняты другим.");
+			}
+			session.rights = rights(settings(), row);
+			if (!session.may(Right.SUMMON))
+			{
+				SESSIONS.remove(session.id, session);
+				return tr("Этого героя звать запрещено в настройках мира.");
 			}
 			hero = Player.load(session.id);
 			if (hero == null)
@@ -829,17 +906,16 @@ public final class PhantomAlts
 			hero.storeMe();
 			// Уже сейчас: не выйдет записать уход — повторит тик.
 			startTicking();
-			if ((World.getPlayer(session.id) != hero) || (LOGINS.get(session.id) != null) || (place(owner) != null))
+			if ((World.getPlayer(session.id) != hero) || (LOGINS.get(session.id) != null) || (session.ending != null) || !enabled() || (place(owner) != null))
 			{
 				close(session, null);
 				return tr("Не вышло: ты или герой уже заняты другим.");
 			}
-			if (session.may(Right.PARTY) && !join(owner, hero))
+			if (!join(session))
 			{
 				close(session, null);
 				return tr("В пати нет места.");
 			}
-			session.party = hero.getParty();
 			LOGGER.info("Alts: " + hero.getName() + " (" + session.id + ") joined " + owner.getName() + ".");
 			return null;
 		}
@@ -859,43 +935,168 @@ public final class PhantomAlts
 		}
 	}
 
-	private static boolean join(Player owner, Player hero)
+	/** Приглашённый игрок и пешка тоже видят бронь званых. Вызывать под тем же замком, что и join. */
+	public static boolean canInvite(Player owner)
 	{
-		Party party = owner.getParty();
-		if (party == null)
+		if (SESSIONS.isEmpty())
 		{
-			party = new Party(owner, PartyDistributionType.FINDERS_KEEPERS);
-			owner.setParty(party);
+			return true;
 		}
-		else if (!party.isLeader(owner) || (PhantomCompat.availablePartySlots(owner) == 0))
+		final Party party = owner.getParty();
+		int free = PhantomCompat.availablePartySlots(owner);
+		for (Session other : of(owner))
 		{
-			return false;
+			if ((party == null) || (other.hero == null) || (other.hero.getParty() != party))
+			{
+				free--;
+			}
 		}
-		hero.joinParty(party);
-		return hero.getParty() == party;
+		return free > 0;
 	}
 
-	/** {@code .alt} без имени: отпустить своего. */
-	static String dismiss(Player owner)
+	/** Считаем занятые места один раз. Участники уже учтены в availablePartySlots. */
+	private static String room(Player owner, Session current)
 	{
-		final Session session = of(owner);
-		if (session == null)
+		final Party party = owner.getParty();
+		if ((party != null) && !party.isLeader(owner))
 		{
-			return tr("С тобой никого нет.");
+			return tr("Звать может лидер пати.");
 		}
-		return close(session, tr("ты его отпустил")) ? null : tr("Записать героя в базу пока не вышло. Он ждёт в мире, сервер повторит сам.");
+		final List<Session> mine = of(owner);
+		int free = PhantomCompat.availablePartySlots(owner);
+		int called = 0;
+		for (Session other : mine)
+		{
+			if (other == current)
+			{
+				continue;
+			}
+			called++;
+			if (other.ending != null)
+			{
+				return tr("Сначала дождись, пока герои уйдут.");
+			}
+			// Ещё загружается, идёт рядом без доли или сохраняется после выхода из группы.
+			if ((party == null) || (other.hero == null) || (other.hero.getParty() != party))
+			{
+				free--;
+			}
+		}
+		if (called >= PhantomHuntersConfig.HUNTER_ALTS_MAX)
+		{
+			return tr("Достигнут предел вызова героев") + " (" + PhantomHuntersConfig.HUNTER_ALTS_MAX + ").";
+		}
+		return free > 0 ? null : tr("В пати нет места.");
 	}
 
-	static Session of(Player owner)
+	private static boolean join(Session session)
 	{
+		final Player owner = session.owner;
+		final Player hero = session.hero;
+		// С тем же замком принимают обычное приглашение в RequestAnswerJoinParty.
+		synchronized (owner)
+		{
+			if ((session.ending != null) || (room(owner, session) != null) || hero.isInParty() || (place(owner) != null))
+			{
+				return false;
+			}
+			Party party = owner.getParty();
+			if (session.may(Right.PARTY))
+			{
+				if (party == null)
+				{
+					party = new Party(owner, PartyDistributionType.FINDERS_KEEPERS);
+					owner.setParty(party);
+				}
+				hero.joinParty(party);
+				if ((hero.getParty() != party) || (owner.getParty() != party) || !party.isLeader(owner))
+				{
+					return false;
+				}
+				session.party = party;
+			}
+			session.ownerParty = party;
+			return session.ending == null;
+		}
+	}
+
+	/** Только герои этого живого окна, в порядке вызова. Самостоятельные герои сюда не попадают. */
+	static List<Session> of(Player owner)
+	{
+		if ((owner == null) || SESSIONS.isEmpty())
+		{
+			return List.of();
+		}
+		final List<Session> result = new ArrayList<>();
 		for (Session session : SESSIONS.values())
 		{
 			if (session.owner == owner)
+			{
+				result.add(session);
+			}
+		}
+		result.sort(Comparator.comparingLong(s -> s.order));
+		return result;
+	}
+
+	static Session called(Player owner, String name)
+	{
+		for (Session session : of(owner))
+		{
+			if (session.row.name().equalsIgnoreCase(name))
 			{
 				return session;
 			}
 		}
 		return null;
+	}
+
+	/** Сначала запретить ИИ всей группы продолжать поход. Потом каждый герой сохраняется под своим замком. */
+	private static List<Session> stopCompany(Player owner, String reason)
+	{
+		if ((owner == null) || SESSIONS.isEmpty())
+		{
+			return List.of();
+		}
+		synchronized (owner)
+		{
+			final List<Session> mine = of(owner);
+			for (Session session : mine)
+			{
+				session.ending = reason;
+			}
+			return mine;
+		}
+	}
+
+	/** .alt без имени отпускает всех, даже если одного из них придётся сохранить повторно. */
+	static String dismiss(Player owner)
+	{
+		final List<Session> mine = stopCompany(owner, tr("ты его отпустил"));
+		if (mine.isEmpty())
+		{
+			return tr("С тобой никого нет.");
+		}
+		String pending = null;
+		for (Session session : mine)
+		{
+			final String result = dismiss(owner, session);
+			if (result != null)
+			{
+				pending = result;
+			}
+		}
+		return pending;
+	}
+
+	static String dismiss(Player owner, Session session)
+	{
+		if ((session == null) || (session.owner != owner) || (SESSIONS.get(session.id) != session))
+		{
+			return tr("С тобой никого нет.");
+		}
+		session.ending = tr("ты его отпустил");
+		return close(session, session.ending) ? null : tr("Записать героя в базу пока не вышло. Он ждёт в мире, сервер повторит сам.");
 	}
 
 	/**
@@ -922,7 +1123,12 @@ public final class PhantomAlts
 	/** Инстанс, осада, олимпиада, ивент, полёт — место, куда героя водить нельзя. */
 	static boolean unfit(Player owner)
 	{
-		return (owner.getInstanceId() != 0) || owner.isInOlympiadMode() || owner.inObserverMode() || owner.isOnEvent() || owner.isFestivalParticipant() || owner.isJailed() || owner.isFlying() || owner.isInBoat() || owner.isInVehicle() || owner.isInsideZone(ZoneId.SIEGE) || owner.isInsideZone(ZoneId.JAIL) || owner.isInsideZone(ZoneId.NO_SUMMON_FRIEND) || org.l2jmobius.gameserver.managers.world.X10World.inPveEvent(owner);
+		return (owner.getInstanceId() != 0) || owner.isIn7sDungeon() || owner.isInsideZone(ZoneId.NO_SUMMON_FRIEND) || forbidden(owner);
+	}
+
+	static boolean forbidden(Player owner)
+	{
+		return owner.isInOlympiadMode() || owner.inObserverMode() || owner.isOnEvent() || owner.isFestivalParticipant() || owner.isJailed() || owner.isFlying() || owner.isInBoat() || owner.isInVehicle() || owner.isInsideZone(ZoneId.SIEGE) || owner.isInsideZone(ZoneId.JAIL) || org.l2jmobius.gameserver.managers.world.X10World.inPveEvent(owner);
 	}
 
 	// ---------- Конец ----------
@@ -947,7 +1153,11 @@ public final class PhantomAlts
 			final Player hero = session.hero;
 			if ((hero == null) || (World.getPlayer(session.id) != hero) || !hero.isOnline())
 			{
-				// Сняли без нас (кик, штатный выход) — тем же сохранением, с той же точкой.
+				// При внешнем выходе после сбоя сверяем последний снимок. Удалённым объектом ничего не записываем.
+				if ((session.failSince != 0) && !confirmDetached(session))
+				{
+					return false;
+				}
 				finish(session, reason);
 				return true;
 			}
@@ -1013,10 +1223,11 @@ public final class PhantomAlts
 	private static boolean saved(Session session)
 	{
 		final Player hero = session.hero;
-		boolean answers = false;
+		SQLException error = null;
 		for (int attempt = 0; attempt < 2; attempt++)
 		{
 			final Progress wanted = progress(hero);
+			session.pending = wanted;
 			hero.storeMe();
 			hero.getVariables().saveNow();
 			// При LazyItemsUpdate обычное сохранение вещи пропускает, их пишет только выход.
@@ -1026,25 +1237,47 @@ public final class PhantomAlts
 				if (matches(session, wanted))
 				{
 					session.failSince = 0;
+					session.warnAt = 0;
 					return true;
 				}
-				answers = true;
 			}
 			catch (SQLException e)
 			{
-				LOGGER.log(Level.WARNING, "Alts: the database did not confirm " + hero.getName() + ".", e);
+				error = e;
 			}
 		}
+		return unconfirmed(session, error);
+	}
+
+	private static boolean confirmDetached(Session session)
+	{
+		try
+		{
+			if ((session.pending != null) && matches(session, session.pending))
+			{
+				return true;
+			}
+		}
+		catch (SQLException e)
+		{
+			return unconfirmed(session, e);
+		}
+		return unconfirmed(session, null);
+	}
+
+	private static boolean unconfirmed(Session session, SQLException error)
+	{
+		final Player hero = session.hero;
 		final long now = System.currentTimeMillis();
 		if (session.failSince == 0)
 		{
 			session.failSince = now;
 		}
 		session.retryAt = now + SAVE_RETRY;
-		if (_stopping || (answers && ((now - session.failSince) > SAVE_PATIENCE)))
+		if (_stopping || (now >= session.warnAt))
 		{
-			LOGGER.severe("Alts: " + hero.getName() + " (" + session.id + ") was saved, but the database row does not match the game. Leaving as an ordinary logout.");
-			return true;
+			session.warnAt = now + SAVE_WARNING;
+			LOGGER.log(Level.SEVERE, "Alts: could not confirm the save for " + hero.getName() + " (" + session.id + "). Keeping the reservation.", error);
 		}
 		return false;
 	}
@@ -1060,7 +1293,7 @@ public final class PhantomAlts
 				items.put(item.getObjectId(), new ItemState(item.getId(), item.getCount(), item.getEnchantLevel(), location.name(), item.getLocationSlot()));
 			}
 		}
-		return new Progress(hero.getPlayerClass().getId(), hero.getStat().getBaseExp(), hero.getStat().getBaseSp(), hero.getStat().getBaseLevel(), hero.getKarma(), hero.getStat().getExp(), hero.getStat().getSp(), hero.getStat().getLevel(), items);
+		return new Progress(hero.getPlayerClass().getId(), hero.getStat().getBaseExp(), hero.getStat().getBaseSp(), hero.getStat().getBaseLevel(), hero.getKarma(), hero.getClassIndex(), hero.getStat().getExp(), hero.getStat().getSp(), hero.getStat().getLevel(), items);
 	}
 
 	private static boolean matches(Session session, Progress wanted) throws SQLException
@@ -1083,12 +1316,12 @@ public final class PhantomAlts
 					}
 				}
 			}
-			if (session.hero.getClassIndex() > 0)
+			if (wanted.subClass() > 0)
 			{
 				try (PreparedStatement ps = con.prepareStatement(STORED_SUBCLASS))
 				{
 					ps.setInt(1, session.id);
-					ps.setInt(2, session.hero.getClassIndex());
+					ps.setInt(2, wanted.subClass());
 					try (ResultSet rs = ps.executeQuery())
 					{
 						if (!rs.next() || (rs.getLong("exp") != wanted.subExp()) || (rs.getLong("sp") != wanted.subSp()) || (rs.getInt("level") != wanted.subLevel()))
@@ -1163,7 +1396,7 @@ public final class PhantomAlts
 				}
 				return;
 			}
-			final String end = end(session, now);
+			final String end = session.ending != null ? session.ending : end(session, now);
 			if (end != null)
 			{
 				close(session, end);
@@ -1233,32 +1466,45 @@ public final class PhantomAlts
 		}
 		if ((World.getPlayer(owner.getObjectId()) != owner) || owner.isInOfflineMode())
 		{
+			stopCompany(owner, tr("ты вышел"));
 			return tr("ты вышел");
 		}
-		if (!owner.isTeleporting() && unfit(owner))
+		if (!owner.isTeleporting() && !hero.isTeleporting() && !PhantomAltsTravel.admitted(session, owner, hero))
 		{
 			return tr("сюда ему нельзя");
 		}
+		final Party party = owner.getParty();
+		if (((party != null) && !party.isLeader(owner)) || ((session.ownerParty != null) && (session.ownerParty != party)))
+		{
+			stopCompany(owner, tr("пати закончилась"));
+			return tr("пати закончилась");
+		}
+		session.ownerParty = party;
 		if ((session.party != null) && (hero.getParty() != session.party))
 		{
 			return tr("пати закончилась");
 		}
-		return allowed(session, Right.SUMMON, now) ? null : tr("звать его запретили в настройках мира");
+		if (!allowed(session, Right.SUMMON, now))
+		{
+			return tr("звать его запретили в настройках мира");
+		}
+		return ((session.party != null) && !session.may(Right.PARTY)) || ((session.party == null) && hero.isInParty()) ? tr("пати закончилась") : null;
 	}
 
 	/** Перечитать разрешения, если пора: хозяин мог поменять их в лаунчере. */
 	private static boolean allowed(Session session, Right right, long now)
 	{
-		if ((now - session.rightsAt) > RIGHTS_PERIOD)
+		if ((now - session.rightsAt) >= RIGHTS_PERIOD)
 		{
-			session.rightsAt = now;
 			try
 			{
 				session.rights = rights(settings(), session.row);
+				session.rightsAt = now;
 			}
 			catch (SQLException e)
 			{
 				LOGGER.log(Level.WARNING, "Alts: could not read the settings.", e);
+				return false;
 			}
 		}
 		return session.may(right);
@@ -1303,12 +1549,27 @@ public final class PhantomAlts
 	 */
 	static List<Hero> heroes(String name) throws SQLException
 	{
+		return heroes(name, 0);
+	}
+
+	/** По номеру, в том числе если персонаж уже не входит в последние 300 входивших. */
+	static Hero byId(int id) throws SQLException
+	{
+		return heroes(null, id).stream().findFirst().orElse(null);
+	}
+
+	private static List<Hero> heroes(String name, int id) throws SQLException
+	{
 		final List<Hero> result = new ArrayList<>();
 		try (Connection con = DatabaseFactory.getConnection();
-			PreparedStatement ps = con.prepareStatement(HERO + (name == null ? " ORDER BY lastAccess DESC LIMIT 300" : " AND char_name=?")))
+			PreparedStatement ps = con.prepareStatement(HERO + (id > 0 ? " AND charId=?" : name == null ? " ORDER BY lastAccess DESC LIMIT 300" : " AND char_name=?")))
 		{
 			ps.setString(1, PhantomsConfig.PHANTOM_ACCOUNT);
-			if (name != null)
+			if (id > 0)
+			{
+				ps.setInt(2, id);
+			}
+			else if (name != null)
 			{
 				ps.setString(2, name);
 			}
@@ -1317,7 +1578,7 @@ public final class PhantomAlts
 				while (rs.next())
 				{
 					final Location place = new Location(rs.getInt("x"), rs.getInt("y"), rs.getInt("z"), rs.getInt("heading"));
-					result.add(new Hero(rs.getInt("charId"), rs.getString("char_name"), rs.getString("account_name"), rs.getString("born"), rs.getInt("level"), rs.getInt("classid"), place, rs.getDouble("curHp"), rs.getDouble("curMp"), rs.getDouble("curCp"), refusal(rs)));
+					result.add(new Hero(rs.getInt("charId"), rs.getString("char_name"), rs.getString("account_name"), rs.getString("born"), rs.getString("alt_id"), rs.getInt("level"), rs.getInt("classid"), place, rs.getDouble("curHp"), rs.getDouble("curMp"), rs.getDouble("curCp"), refusal(rs)));
 				}
 			}
 		}

@@ -448,6 +448,7 @@ class Item {
     Item getTemplate() {return this;} long getReferencePrice() {return price;}
 }
 class Player {List<Item> items = new ArrayList<>(); Set<Integer> stuck = new HashSet<>(); Map<Integer, Integer> unsold = new HashMap<>(); int deals, limit; long cash;}
+class PhantomCompat {static boolean catacombStock(int id){return false;}}
 class PhantomHuntersConfig {static boolean HUNTER_SELL_TOGETHER, HUNTER_AUGMENT = true;}
 class PhantomClanStock {static boolean isLoan(Player p, Item i) {return false;}}
 class PhantomHunterLoot {

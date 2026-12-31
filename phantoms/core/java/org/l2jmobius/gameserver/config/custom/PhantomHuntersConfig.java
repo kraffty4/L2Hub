@@ -272,6 +272,7 @@ public class PhantomHuntersConfig
 	public static volatile boolean HUNTER_FORTS_PLAYER_OWNED;
 	public static boolean HUNTER_SEVEN_SIGNS;
 	public static boolean HUNTER_SEVEN_SIGNS_REPORT;
+	public static boolean HUNTER_CATACOMBS;
 	public static int HUNTER_SEVEN_SIGNS_LEVEL;
 	public static int HUNTER_SEVEN_SIGNS_STONE_CHANCE;
 	public static boolean HUNTER_CLAN_JOIN;
@@ -412,6 +413,10 @@ public class PhantomHuntersConfig
 	public static int HUNTER_PERSON_COUNT;
 	/** Настоящие герои под ИИ, .alt (раздел 4.198). */
 	public static volatile boolean HUNTER_ALTS;
+	/** Максимум званых героев одного хозяина. Меньший остаток в группе важнее. */
+	public static volatile int HUNTER_ALTS_MAX = 8;
+	/** Разрешено ли расходовать собственные заряды. */
+	public static volatile boolean HUNTER_ALTS_SHOTS;
 	/** Передача героя ИИ и обратно на месте. */
 	public static volatile boolean HUNTER_ALTS_HANDOVER;
 	/** Ссоры с поводом и примирение (PhantomQuarrels). */
@@ -804,6 +809,7 @@ public class PhantomHuntersConfig
 		HUNTER_FORTS_PLAYER_OWNED = config.getBoolean("HunterFortsPlayerOwned", false);
 		HUNTER_SEVEN_SIGNS = config.getBoolean("HunterSevenSigns", true);
 		HUNTER_SEVEN_SIGNS_REPORT = config.getBoolean("HunterSevenSignsReport", false);
+		HUNTER_CATACOMBS = config.getBoolean("HunterCatacombs", false);
 		HUNTER_SEVEN_SIGNS_LEVEL = Math.max(1, config.getInt("HunterSevenSignsLevel", 20));
 		HUNTER_SEVEN_SIGNS_STONE_CHANCE = Math.max(0, Math.min(100, config.getInt("HunterSevenSignsStoneChance", 5)));
 		HUNTER_CLAN_JOIN = config.getBoolean("HunterClanJoin", true);
@@ -942,6 +948,8 @@ public class PhantomHuntersConfig
 		HUNTER_PERSON_COUNT = Math.max(0, Math.min(200, config.getInt("HunterPersonCount", 10)));
 		HUNTER_PERSONS = config.getBoolean("HunterPersons", false);
 		HUNTER_ALTS = config.getBoolean("HunterAlts", false);
+		HUNTER_ALTS_MAX = Math.clamp(config.getInt("HunterAltsMax", 8), 1, 8);
+		HUNTER_ALTS_SHOTS = config.getBoolean("HunterAltsShots", false);
 		HUNTER_ALTS_HANDOVER = config.getBoolean("HunterAltsHandover", false);
 		HUNTER_QUARREL_HOURS = Math.max(1, Math.min(168, config.getInt("HunterQuarrelHours", 24)));
 		HUNTER_QUARRELS = config.getBoolean("HunterQuarrels", false);

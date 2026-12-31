@@ -315,6 +315,12 @@ def _write_ipconfig(p: dict, address: str | None, net: str | None, kind: str | N
     f.write_bytes(("\r\n".join(lines) + "\r\n").encode("utf-8"))
 
 
+def client_program(p: dict) -> str:
+    """Программа друга берётся из профиля, даже если в системе два файла. В Play.bat идут только известные имена."""
+    selected = catalog.client_exe(p).name.lower()
+    return next((name for name in clientsys.EXES if name.lower() == selected), "L2.exe")
+
+
 def client_system_name(p: dict) -> str:
     """Как называется папка системы у друга: та, где L2.ini клиента ищет классы (Paths=../<папка>/*.u).
     У H5 автора клиент запускается из копии system_ru, а классы берёт из ../System — у друга это одна папка system."""
@@ -341,12 +347,13 @@ def friend_l2ini(p: dict, address: str | None = None) -> Path:
     out.mkdir(parents=True, exist_ok=True)
     if clientsys.is_4game(p):
         # Клиент 4game: L2.ini на ключе NCSoft не перешифровать — другу открытый L2Hub.ini с адресом хоста.
+        folder = client_system_name(p)
         target = out / clientsys.INI
         target.write_bytes(clientsys.plain_ini(src.read_bytes(), address))
         _friend_readme(out, [
             f"{clientsys.INI} для друзей — {p['id']}, адрес сервера {address} ({label(_range_kind(address) if st['address'] != address else st['kind'])}).",
-            f"Положить в папку системы клиента: {client_system_name(p)}\\{clientsys.INI} (штатный L2.ini не трогать).",
-            f"Запуск — {client_system_name(p)}\\L2.exe -INI=.\\{clientsys.INI} (Play.bat из пакета L2Hub делает так же)."])
+            f"Положить в папку системы клиента: {folder}\\{clientsys.INI} (штатный L2.ini не трогать).",
+            f"Запуск — {folder}\\{client_program(p)} -INI=.\\{clientsys.INI} (Play.bat из пакета L2Hub делает так же)."])
         return target
     target = out / "L2.ini"
     target.write_bytes(l2ini.with_server_addr(src.read_bytes(), address))

@@ -88,7 +88,7 @@ def signs_source():
     page = re.sub(r"(?<![\w.])(Actions|Side|Cycle|Visitor)\b", r"PhantomSignsBoard.\1", page)
     hunters = body("PhantomSevenSigns")
     visits = "".join(method(hunters, s) for s in (
-        "private static boolean enabled(", "PhantomSignsBoard.Actions actions(", "private void note(",
+        "private static boolean enabled(", "PhantomSignsBoard.Actions actions(", "private void note(", "void deposited(",
         "void townVisit(", "private synchronized void join(", "private static String cabalName(", "private static String sealName(",
     ))
     constants = re.findall(r"(?m)^\tprivate static final int (?:CABAL_|SEAL_|PERIOD_)\w+ = \d+;", hunters)
@@ -216,7 +216,16 @@ public class SignsCheck {
         PhantomCompat.blocked = 1;
         hunters.townVisit(me, null, log);
         assert hunters.actions(cycle).equals(new PhantomSignsBoard.Actions(0,1,0,0));
-        for (long score : new long[]{0,-1,134}) {
+        PhantomCatacombHunt.on = true;
+        PhantomCompat.score = 131;
+        hunters.townVisit(me, null, log);
+        hunters.deposited(cycle - 1, me, 131);
+        hunters.deposited(cycle, me, 0);
+        assert hunters.actions(cycle).equals(new PhantomSignsBoard.Actions(0,1,0,0));
+        hunters.deposited(cycle, me, 3);
+        assert hunters.actions(cycle).equals(new PhantomSignsBoard.Actions(0,1,0,3));
+        PhantomCatacombHunt.on = false;
+        for (long score : new long[]{0,-1,131}) {
             PhantomCompat.score = score;
             hunters.townVisit(me, null, log);
         }
@@ -296,6 +305,10 @@ class SevenSigns {
         change = 0;
         return reward;
     }
+}
+class PhantomCatacombHunt {
+    static boolean on;
+    static boolean actual(){return on;}
 }
 class PhantomTemplate {}
 class PhantomSpeech { static String line(String s){return s;} }

@@ -1163,7 +1163,7 @@ class Api:
         here = Path(folder)
         # Указали саму папку системы с L2.exe (system, La2system, system_ru…) — она и есть система клиента, и она
         # главнее exe из профиля: рядом в клиенте может лежать другая система (у La2offline — штатная system NCSoft).
-        own_system = [(here.parent, f"{here.name}\\{name}") for name in ("L2.exe", "L2.bin") if (here / name).is_file()]
+        own_system = [(here.parent, f"{here.name}\\{name}") for name in clientsys.EXES if (here / name).is_file()]
         tries = list(own_system)
         for root in (here, here.parent):
             candidates = [exe, str(Path(exe).with_name("L2.bin"))]
@@ -1198,17 +1198,18 @@ class Api:
             root = here
             want = Path(p["client"].get("exe") or "system\\L2.exe").parent.name or "system"
             system = next((name for name in (want, "system", "system_ru") if clientsys.ready_4game(root / name)), "system")
-        if not (root / system / "L2.exe").is_file():
-            return {"ok": False, "error": f"В {here} нет system\\L2.exe — укажи папку клиента 4game, где лежит system."}
+        exe = clientsys.executable_name(root / system)
+        if not exe:
+            return {"ok": False, "error": f"В {here} не нашлась система 4game. Выбери папку с L2.exe или L2.bin и файлом L2.ini либо L2Hub.ini."}
         try:
             clientsys.ensure_ini(root / system)
         except (OSError, ValueError) as e:
             return {"ok": False, "error": f"Не получилось сделать {clientsys.INI}: {e}"}
-        fields = {"path": str(root), "exe": f"{system}\\L2.exe", "ini": f"{system}\\{clientsys.INI}"}
+        fields = {"path": str(root), "exe": f"{system}\\{exe}", "ini": f"{system}\\{clientsys.INI}"}
         if fields["exe"] != p["client"].get("exe"):
             fields["system"] = clientsys.describe(system)
         self._write_client(chronicle_id, **fields)
-        return {"ok": True, "path": str(root), "exe": f"{system}\\L2.exe"}
+        return {"ok": True, "path": str(root), "exe": fields["exe"]}
 
     def client_language(self, chronicle_id: str) -> dict:
         """Язык 4game. У High Five можно выбрать уже установленную вторую систему без переделки клиента."""
@@ -1245,7 +1246,7 @@ class Api:
         target = root / system
         new_copy = lang == "ru" and not target.exists()
         if not new_copy and not clientsys.ready_4game(target):
-            return {"ok": False, "error": f"Папка {system} неполная. Проверь, что в ней есть L2.exe и L2.ini или L2Hub.ini."}
+            return {"ok": False, "error": f"Папка {system} неполная. Нужны L2.exe или L2.bin и один из файлов L2.ini или L2Hub.ini."}
         steps = []
         if ru_folder:
             backup = servers.CLIENT_BACKUPS / chronicle_id / datetime.now().strftime("ru-%Y-%m-%d_%H-%M-%S-%f") / system
@@ -1257,15 +1258,19 @@ class Api:
             steps.append(("Подключаю русские тексты клиента…",
                           lambda: clientsys.make_system_ru(root, ru_files=Path(ru_folder), base="Europe", out=job_note,
                                                            backup=backup, report=report)))
-        elif lang == "ru" and not (root / system / "L2.exe").is_file():
+        elif new_copy:
             # Копия штатной system с языком Russia: ввод кириллицей, тексты — Europe (своих русских у EU-клиента нет).
             steps.append(("Делаю system_ru — копию системы с русским языком…", lambda: clientsys.make_system_ru(root, base="Europe", out=job_note)))
+
+        def selected_exe():
+            if exe := clientsys.executable_name(target):
+                return exe
+            raise ValueError(f"В папке {system} нет L2.exe или L2.bin. Профиль не изменён.")
 
         def prepare_ini():
             if new_copy:
                 self._clients = None  # При следующем поиске показать и новую папку.
-            if not (target / "L2.exe").is_file():
-                raise ValueError(f"В папке {system} нет L2.exe. Профиль не изменён.")
+            selected_exe()
             try:
                 clientsys.ensure_ini(target)
             except (OSError, ValueError) as e:
@@ -1273,7 +1278,7 @@ class Api:
                                  f"Повтори выбор языка в разделе «Клиент и сеть». {e}") from e
 
         steps += [(f"Готовлю {clientsys.INI}…", prepare_ini),
-                  ("Записываю профиль…", lambda: self._write_client(chronicle_id, exe=f"{system}\\L2.exe", ini=f"{system}\\{clientsys.INI}",
+                  ("Записываю профиль…", lambda: self._write_client(chronicle_id, exe=f"{system}\\{selected_exe()}", ini=f"{system}\\{clientsys.INI}",
                                                                     system=clientsys.describe(system)))]
         return self._start_job(chronicle_id, "client", steps)
 
@@ -1912,7 +1917,8 @@ class Api:
         except Exception:  # noqa: BLE001 — процесс успел завершиться
             restart = False
         return {"ok": True, **network.state(p), "running": self.running() == chronicle_id, "restartNeeded": restart,
-                "friendIni": str(ini) if ini.is_file() else None, "friendIniAddress": ini_address, "clientDir": network.client_system_name(p), "pack": pack_info}
+                "friendIni": str(ini) if ini.is_file() else None, "friendIniAddress": ini_address,
+                "clientDir": network.client_system_name(p), "clientExe": network.client_program(p), "pack": pack_info}
 
     def set_network(self, chronicle_id: str, mode: str, address: str | None = None, kind: str | None = None) -> dict:
         p = catalog.profile(chronicle_id)
@@ -1935,7 +1941,8 @@ class Api:
             items.append({"id": c["id"], "name": c["name"], "supported": not r.get("unsupported"), "why": r.get("unsupported"),
                           "mode": r["mode"], "kind": r.get("kind"), "label": r.get("label"), "address": r.get("address"),
                           "addressOk": r.get("addressOk"), "running": r["running"], "restartNeeded": r["restartNeeded"],
-                          "friendIni": r.get("friendIni"), "friendIniAddress": r.get("friendIniAddress"), "pack": r.get("pack"), "clientDir": r.get("clientDir")})
+                          "friendIni": r.get("friendIni"), "friendIniAddress": r.get("friendIniAddress"), "pack": r.get("pack"),
+                          "clientDir": r.get("clientDir"), "clientExe": r.get("clientExe")})
         mine = [x for x in items if x["supported"]]
         same = {(x["mode"], x["kind"], x["address"]) for x in mine}
         common = dict(zip(("mode", "kind", "address"), next(iter(same)))) if len(same) == 1 else None

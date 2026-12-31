@@ -1081,6 +1081,12 @@ public final class PhantomCompat
 
 	// ---------- Семь печатей (docs/PHANTOMS.md, раздел 4.42) ----------
 
+	/** Сохраняем припасы при сворачивании походов и после смены недели. */
+	static boolean catacombStock(int itemId)
+	{
+		return false;
+	}
+
 	/** @return у хроники есть Семь печатей */
 	public static boolean sevenSigns()
 	{

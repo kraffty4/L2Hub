@@ -246,6 +246,7 @@ function renderHealth() {
   const job = last.job && last.job.chronicle === selected ? last.job : null;
   $('bar').style.width = job && !job.done ? Math.round(job.progress * 100) + '%' : '0';
   $('dbNote').hidden = true;
+  $('gameNote').hidden = true;
   if (!c.installed || !last.components) {
     // Идёт установка (мастер) — шаг задачи вместо «не установлена»; упала — её ошибка до следующей попытки (Api.install_failure).
     const going = job && !job.done;
@@ -264,6 +265,7 @@ function renderHealth() {
   let sum, dot;
   const other = last.running && last.running !== selected; // база общая, порты логина и гейма держит другая хроника
   if (job && !job.done) { sum = job.step; dot = 'starting'; }
+  else if (gm.crash) { sum = 'Гейм-сервер неожиданно остановился'; dot = 'bad'; }
   else if (other && [lg.state, gm.state].every((s) => s === 'other' || s === 'off')) { sum = 'Сервер выключен'; dot = ''; }
   else if (core.every((s) => s === 'on')) { sum = 'Всё работает'; dot = 'on'; }
   else if (db.foreign) { sum = 'Порт базы занят чужой базой'; dot = 'bad'; } // health.state: чья — под плитками
@@ -292,6 +294,10 @@ function renderHealth() {
       k.brain.state !== 'on' ? '' : !k.brain.key ? 'фейки отвечают заготовками' : `ответов ${k.brain.replies ?? 0}` + (k.brain.lastError ? ' · была ошибка' : ''),
     ]) : '',
   ].join('');
+  if (gm.crash) {
+    $('gameNote').hidden = false;
+    $('gameNote').textContent = [`Обнаружено ${gm.crash.at}`, gm.crash.reason || 'Причина сбоя неизвестна', 'Подробнее в «Проверить всё»'].join(' · ');
+  }
   $('dbNote').hidden = !db.foreign;
   $('dbNote').innerHTML = db.foreign ? `<b>Порт базы ${db.port}</b> · <span>${esc(db.foreign)}</span>` : '';
   renderDock();
@@ -529,7 +535,7 @@ async function pickClient(id) {
     box.innerHTML = `<h2>Клиент ${esc(nameOf(id))}</h2>
       ${l2s ? `<p class="note">L2Solo пускает только свой клиент C4 (протокол 656) — с их client mod. Другой клиент C4 или Interlude не войдёт. Нет его — скачай с их Google Drive:</p>${L2SOLO_CLIENT_BTNS}<p class="note">${L2SOLO_MOD_HOWTO}</p>` : ''}
       <p class="note">${r.timeout ? `Найдено на дисках за ${String(r.seconds).replace('.', ',')} с (не всё — вышло время).` : `Найдено на дисках за ${String(r.seconds).replace('.', ',')} с.`}
-        ${l2s ? '<span>Выбери систему клиента — папку с L2.exe, у клиента L2Solo это <b>system</b>.</span>' : '<span>Выбери систему клиента — папку с L2.exe: обычно <b>system</b>, для русского ввода — <b>system_ru</b>.</span>'}</p>
+        ${l2s ? '<span>Выбери систему клиента — папку с L2.exe, у клиента L2Solo это <b>system</b>.</span>' : '<span>Выбери папку с L2.exe или L2.bin. Обычно это <b>system</b>, для русского ввода — <b>system_ru</b>.</span>'}</p>
       ${rows ? `<div class="client-list">${rows}</div>` : '<p class="note">Клиентов не нашлось — укажи папку сам.</p>'}
       <div class="row2" style="margin-top:12px"><button class="sbtn" data-a="other">Другая папка…</button><button class="sbtn" data-a="again">Искать заново</button><span class="spacer" style="flex:1"></span><button class="sbtn" data-a="no">Отмена</button></div>`;
     l2soloClientButtons(box);
@@ -924,7 +930,7 @@ async function feedbackFlow() {
     <div class="seg fb-kind" id="fbKind"><button data-v="bug">Баг</button><button data-v="idea">Идея</button></div>
     <textarea class="field fb-text" id="fbText" maxlength="4000"></textarea>
     <input class="field fb-contact" id="fbContact" maxlength="200" placeholder="Как ответить: Telegram, Discord, почта — не обязательно">
-    <label class="fb-check"><input type="checkbox" id="fbReport"><span>Приложить отчёт: версия, «Проверить всё», хвосты логов — без паролей и ключей</span></label>
+    <label class="fb-check"><input type="checkbox" id="fbReport"><span>Приложить отчёт с версией, результатами проверок, записями журналов и сведениями о сбоях Java. Без паролей и ключей.</span></label>
     <div class="fb-shot"><button class="sbtn" id="fbShotPick" type="button">Прикрепить скриншот</button><button class="sbtn" id="fbShotDel" type="button" hidden>Убрать</button>
       <input type="file" id="fbShotFile" accept="image/png,image/jpeg" hidden><span class="m" id="fbShotInfo"></span></div>
     <img class="fb-shot-img" id="fbShotImg" alt="" hidden>
@@ -1286,28 +1292,29 @@ async function renderAlts() {
   const r = await api.alts(id);
   if (id !== selected) return;
   if (!r.ok || !r.supported) { box.innerHTML = ''; return; } // база выключена — об этом уже сказал список персонажей
-  const pick = (scope, target, own, up) => '<div class="alt-fields">' + ALT_FIELDS.map(([f, title]) => {
-    const yes = (v) => (v ? 'да' : 'нет');
+  const pick = (scope, target, own, up, noSummon = false) => '<div class="alt-fields">' + ALT_FIELDS.map(([f, title]) => {
+    const blocked = noSummon && f === 'summon';
+    const yes = (v) => (v ? (blocked ? 'Да (не действует)' : 'Да') : 'Нет');
     const opts = scope === 'server' ? '' : `<option value="">${up[f] ? 'как выше: да' : 'как выше: нет'}</option>`;
     const v = scope === 'server' ? own[f] : own[f] ?? null;
-    return `<label><span>${title}</span><select data-scope="${scope}" data-target="${esc(target)}" data-field="${f}">${opts}`
-      + [true, false].map((x) => `<option value="${+x}"${v === x ? ' selected' : ''}>${yes(x)}</option>`).join('') + '</select></label>';
+    return `<label><span>${blocked ? 'Аккаунт запрещает призыв' : title}</span><select data-scope="${scope}" data-target="${esc(target)}" data-field="${f}">${opts}`
+      + [true, false].map((x) => `<option value="${+x}"${blocked && x ? ' disabled' : ''}${v === x ? ' selected' : ''}>${yes(x)}</option>`).join('') + '</select></label>';
   }).join('') + '</div>';
   const own = (set) => (Object.keys(set).length ? '<small>свои настройки</small>' : '');
-  const row = (key, name, about, set, cls = '') => `<div class="list-row${cls}"><span><span translate="no">${esc(name)}</span> ${about}</span>${own(set)}<button class="sbtn" data-alt="${esc(key)}">${altOpen === key ? 'Свернуть' : 'Настроить'}</button></div>`;
+  const row = (key, name, about, set, cls = '') => `<div class="list-row${cls}"><span><span translate="no">${esc(name)}</span> ${about}</span>${own(set)}<button class="sbtn" data-alt="${esc(key)}">${altOpen === key ? 'Скрыть настройки' : 'Настроить'}</button></div>`;
   let html = '<h3>Герои под ИИ</h3>';
   if (!r.enabled) html += '<div class="note">Сейчас выключено: «Настройки сервера» → «Поведение пешек» → «Свои герои под ИИ». Настройки ниже можно задать заранее.</div>';
-  html += '<div class="note">Кого из персонажей можно позвать в игре командой .alt и что ему можно. Точная настройка сильнее общей. Торговлю, крафт, улучшения и события ИИ пока не умеет: ответ сохранится на будущее.</div>'
+  html += '<div class="note">В игре открой .alts, чтобы позвать героев и запомнить состав. Запрет призыва для аккаунта действует на всех его персонажей. В остальных случаях важнее настройка самого героя. Торговлю, крафт, улучшения и события ИИ пока не умеет, выбор сохранится на будущее.</div>'
     + '<div class="list-row"><span>Все персонажи всех аккаунтов</span></div>' + pick('server', '', r.server);
   for (const a of r.accounts) {
     const key = `a:${a.name}`;
     const all = { ...r.server, ...a.set };
-    html += row(key, a.name, `<small>${a.chars.length} перс.</small>`, a.set);
+    html += row(key, a.name, `<small>(${a.chars.length})</small>`, a.set);
     if (altOpen === key) html += pick('account', a.name, a.set, r.server);
     for (const c of a.chars) {
       const ck = `c:${c.id}`;
       html += row(ck, c.name, `<small>${c.level} ур. · <span>${esc(c.class)}</span></small>`, c.set, ' alt-char');
-      if (altOpen === ck) html += pick('char', String(c.id), c.set, all);
+      if (altOpen === ck) html += pick('char', String(c.id), c.set, all, a.set.summon === false);
     }
   }
   box.innerHTML = html;
@@ -1480,7 +1487,7 @@ async function renderFriends() {
   $('friendIni').innerHTML = !pc ? '' : (pc.pack ? `<div class="note">Клиент целиком: ${esc(pc.pack.path)} · ${mb(pc.pack.size)} · ${esc(pc.pack.time)}.</div>` : '<div class="note">Клиент целиком ещё не собран.</div>')
     + (pc.pack && stale(pc.pack.address) ? `<div class="note bad-text">В этом архиве адрес ${esc(pc.pack.address)}, а друзья сейчас подключаются на ${esc(pc.address)}: другу он не подойдёт, собери заново.</div>` : '')
     + (pc.friendIni ? `<div class="note">${pc.friendIni.endsWith('L2Hub.ini')
-      ? `${esc(pc.friendIni.split('\\').pop())}: ${esc(pc.friendIni)} — друзьям в ${esc(pc.clientDir)}\\${esc(pc.friendIni.split('\\').pop())} их клиента (клиент 4game: запуск — L2.exe -INI=.\\L2Hub.ini).`
+      ? `${esc(pc.friendIni.split('\\').pop())}: ${esc(pc.friendIni)} — друзьям в ${esc(pc.clientDir)}\\${esc(pc.friendIni.split('\\').pop())} их клиента (клиент 4game: запуск — ${esc(pc.clientExe)} -INI=.\\L2Hub.ini).`
       : `${esc(pc.friendIni.split('\\').pop())}: ${esc(pc.friendIni)} — друзьям в ${esc(pc.clientDir)}\\${esc(pc.friendIni.split('\\').pop())} их клиента, с заменой.`}</div>` : '')
     + (pc.friendIni && stale(pc.friendIniAddress) ? `<div class="note bad-text">В этом файле адрес ${esc(pc.friendIniAddress)}, а друзья сейчас подключаются на ${esc(pc.address)}: другу он не подойдёт, собери заново.</div>` : '');
   // Как подключить — под выбранный способ.

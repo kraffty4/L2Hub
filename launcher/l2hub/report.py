@@ -1,7 +1,8 @@
 # L2Hub · Copyright (c) 2026 Kraffty and the L2Hub contributors · https://github.com/kraffty4/L2Hub
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """«Собрать отчёт» (docs/RELEASE.md): zip для разбора проблемы — версия, система, рантаймы, «Проверить всё» и хвосты
-логов каждой установленной хроники и упавших установок. Без секретов: файлы с ними не берём (data/client.cnf, data/brain/*.key, конфиги
+логов каждой установленной хроники и упавших установок, технические выписки из журналов аварий HotSpot.
+Без секретов: файлы с ними не берём (data/client.cnf, data/brain/*.key, конфиги
 Database.ini), журналы разговоров ботов — тоже (это переписка игрока), а в собранном вычищаем строки с паролями,
 ключи вида sk-…, адреса IPv4, реплики пешек и имя пользователя Windows в путях. Кладётся в data/reports, никуда не отправляется."""
 
@@ -14,9 +15,7 @@ import time
 import zipfile
 from pathlib import Path
 
-import psutil
-
-from . import __version__, catalog, health, l2solo, paths, pawntrouble, runtimes, servers
+from . import __version__, catalog, health, jvmerror, l2solo, machine, paths, pawntrouble, runtimes, servers
 
 TAIL = 256 * 1024  # с конца каждого лога: свежее — самое нужное, а отчёт должен влезать в issue
 SCRUB = [
@@ -67,7 +66,10 @@ def _logs(p: dict) -> dict[str, Path]:
         out = {"server.log": l2solo.log_path(p), "server.previous.log": l2solo.log_path(p, previous=True)}
     else:
         out = {f"{part}/{kind}.log": servers.log_file(p, part, kind) for part in ("game", "login") for kind in ("java", "error")}
-        out["game/L2HubSelfTest.json"] = catalog.server_dir(p) / "game" / "log" / "L2HubSelfTest.json"
+        server = catalog.server_dir(p)
+        out["game/L2HubSelfTest.json"] = server / "game" / "log" / "L2HubSelfTest.json"
+        for path in jvmerror.recent(server):
+            out[f"{path.parent.name}/{path.name}"] = path
     out["brain.stderr.log"] = paths.DATA / "brain" / f"{cid}.stderr.log"
     out["server_build.log"] = paths.DATA / "logs" / f"server_build_{cid}.log"
     out["l2solo.update.log"] = paths.DATA / "l2solo" / f"{cid}.update.log"
@@ -91,7 +93,7 @@ def build(running: str | None = None, pawns: bool = False, logs: bool = True) ->
     profiles = catalog.load_profiles()
     summary = {"l2hub": __version__, "time": stamp, "pawnsOnly": True} if not logs else {
         "l2hub": __version__, "frozen": paths.FROZEN, "time": stamp, "windows": platform.platform(),
-        "ramGB": round(psutil.virtual_memory().total / 2**30, 1),
+        **machine.memory_status(),
         "home": str(paths.HOME), "app": str(paths.APP), "freeGB": round(shutil.disk_usage(paths.HOME.anchor).free / 2**30, 1),
         "runtimes": runtimes.status() + runtimes.status("l2solo"), "running": running, "installed": sorted(profiles),
         "dbPort": _db_port(),
@@ -113,7 +115,12 @@ def build(running: str | None = None, pawns: bool = False, logs: bool = True) ->
                 lines = [f"диагностика упала: {type(e).__name__}: {e}"]
             z.writestr(f"{cid}/check.txt", scrub("\n".join(lines) + "\n"))
             for name, path in _logs(p).items():
-                if (text := _tail(path)) is not None:
+                if path.name.lower().startswith("hs_err_pid"):
+                    # У HotSpot причина в начале. Сырой хвост с окружением в архив не должен попасть.
+                    text = jvmerror.header(path)[0] or None
+                else:
+                    text = _tail(path)
+                if text is not None:
                     z.writestr(f"{cid}/{name}", scrub(text))
         # Упавшие установки (Api._install_cleanup): у неустановленной хроники профиля нет, и без этого в отчёте пусто
         # (отчёт пользователя на 1.0.8: «не устанавливается C4» — а в zip ни строчки о причине).

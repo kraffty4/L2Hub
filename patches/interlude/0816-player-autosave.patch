@@ -1,0 +1,160 @@
+diff --git a/java/org/l2jmobius/gameserver/taskmanagers/PlayerAutoSaveTaskManager.java b/java/org/l2jmobius/gameserver/taskmanagers/PlayerAutoSaveTaskManager.java
+--- a/java/org/l2jmobius/gameserver/taskmanagers/PlayerAutoSaveTaskManager.java
++++ b/java/org/l2jmobius/gameserver/taskmanagers/PlayerAutoSaveTaskManager.java
+@@ -18,78 +18,122 @@
+  * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+  */
+ package org.l2jmobius.gameserver.taskmanagers;
+ 
+-import java.util.Iterator;
++import java.util.Comparator;
+ import java.util.Map;
+ import java.util.Map.Entry;
++import java.util.PriorityQueue;
+ import java.util.concurrent.ConcurrentHashMap;
++import java.util.concurrent.atomic.AtomicBoolean;
++import java.util.logging.Level;
++import java.util.logging.Logger;
+ 
+ import org.l2jmobius.commons.threads.ThreadPool;
+ import org.l2jmobius.gameserver.config.GeneralConfig;
+ import org.l2jmobius.gameserver.entity.actor.Player;
++import org.l2jmobius.gameserver.managers.phantom.PhantomManager;
+ 
+ /**
+  * @author Mobius
+  */
+ public class PlayerAutoSaveTaskManager implements Runnable
+ {
++	private static final Logger LOGGER = Logger.getLogger(PlayerAutoSaveTaskManager.class.getName());
+ 	private static final Map<Player, Long> PLAYER_TIMES = new ConcurrentHashMap<>();
+-	private static boolean _working = false;
+-	
++	private static final AtomicBoolean WORKING = new AtomicBoolean();
++	private static final int MAX_BACKGROUND = 8;
++
+ 	protected PlayerAutoSaveTaskManager()
+ 	{
+ 		ThreadPool.scheduleAtFixedRate(this, 1000, 1000);
+ 	}
+-	
++
+ 	@Override
+ 	public void run()
+ 	{
+-		if (_working)
++		final int interval = GeneralConfig.CHAR_DATA_STORE_INTERVAL;
++		if ((interval <= 0) || PLAYER_TIMES.isEmpty() || !WORKING.compareAndSet(false, true))
+ 		{
+ 			return;
+ 		}
+-		
+-		_working = true;
+-		
+-		if (!PLAYER_TIMES.isEmpty())
++
++		try
+ 		{
+-			final long currentTime = System.currentTimeMillis();
+-			final Iterator<Entry<Player, Long>> iterator = PLAYER_TIMES.entrySet().iterator();
+-			Entry<Player, Long> entry;
+-			Player player;
+-			Long time;
+-			
+-			while (iterator.hasNext())
++			final long now = System.currentTimeMillis();
++			// L2Hub: за один интервал обходим всю очередь. Ограничиваем только фоновую запись.
++			final long limit = Math.min(MAX_BACKGROUND, Math.ceilDiv(1000L * PLAYER_TIMES.size(), interval));
++			final PriorityQueue<Entry<Player, Long>> pending = new PriorityQueue<>(Comparator.comparingLong(Entry::getValue));
++			for (Entry<Player, Long> entry : PLAYER_TIMES.entrySet())
+ 			{
+-				entry = iterator.next();
+-				player = entry.getKey();
+-				time = entry.getValue();
+-				
+-				if (currentTime > time)
++				if (entry.getValue() > now)
+ 				{
+-					if ((player != null) && player.isOnline())
+-					{
+-						player.autoSave();
+-						PLAYER_TIMES.put(player, currentTime + GeneralConfig.CHAR_DATA_STORE_INTERVAL);
+-						break; // Prevent SQL flood.
+-					}
+-					
+-					iterator.remove();
++					continue;
++				}
++
++				final Player player = entry.getKey();
++				if (!player.isOnline())
++				{
++					PLAYER_TIMES.remove(player, entry.getValue());
++					continue;
++				}
++
++				final var client = player.getClient();
++				if ((client != null) && !client.isDetached() && !PhantomManager.getInstance().isPhantom(player))
++				{
++					save(entry, now, interval);
++				}
++				else
++				{
++					pending.offer(entry);
+ 				}
+ 			}
++
++			// Повторный обход с начала таблицы оставлял хвост без сохранения при большом онлайне.
++			for (int i = 0; (i < limit) && !pending.isEmpty(); i++)
++			{
++				save(pending.remove(), now, interval);
++			}
+ 		}
+-		
+-		_working = false;
++		finally
++		{
++			WORKING.set(false);
++		}
+ 	}
+-	
++
++	private static void save(Entry<Player, Long> entry, long now, int interval)
++	{
++		final Player player = entry.getKey();
++		final Long due = entry.getValue();
++		if (!due.equals(PLAYER_TIMES.get(player)) || !player.isOnline())
++		{
++			return;
++		}
++
++		try
++		{
++			player.autoSave();
++			// Во время записи игрок мог выйти. Не возвращаем его в очередь и не сдвигаем срок нового входа.
++			PLAYER_TIMES.replace(player, due, now + interval);
++		}
++		catch (RuntimeException e)
++		{
++			PLAYER_TIMES.replace(player, due, now + Math.min(5000, interval));
++			LOGGER.log(Level.WARNING, "Could not auto-save player " + player.getObjectId() + ".", e);
++		}
++	}
++
+ 	public void add(Player player)
+ 	{
+-		PLAYER_TIMES.put(player, System.currentTimeMillis() + GeneralConfig.CHAR_DATA_STORE_INTERVAL);
++		final int interval = GeneralConfig.CHAR_DATA_STORE_INTERVAL;
++		if (interval > 0)
++		{
++			PLAYER_TIMES.put(player, System.currentTimeMillis() + interval);
++		}
+ 	}
+-	
++
+ 	public void remove(Player player)
+ 	{
+ 		PLAYER_TIMES.remove(player);
+ 	}
+ 	

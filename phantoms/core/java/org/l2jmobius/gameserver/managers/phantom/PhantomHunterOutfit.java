@@ -3330,7 +3330,7 @@ final class PhantomHunterOutfit
 		{
 			final long unit = item.getTemplate().getReferencePrice() / 2L;
 			final long count = item.getCount();
-			if ((unit > 0) && (count > 0) && (count <= ((Long.MAX_VALUE - total) / unit)) && !PhantomGuests.keeps(player, item) && !PhantomClanStock.isLoan(player, item) && (!PhantomHuntersConfig.HUNTER_AUGMENT || !item.isAugmented()))
+			if ((unit > 0) && (count > 0) && (count <= ((Long.MAX_VALUE - total) / unit)) && !PhantomCompat.catacombStock(item.getId()) && !PhantomGuests.keeps(player, item) && !PhantomClanStock.isLoan(player, item) && (!PhantomHuntersConfig.HUNTER_AUGMENT || !item.isAugmented()))
 			{
 				counts[items.size()] = count;
 				items.add(item);
@@ -3414,7 +3414,7 @@ final class PhantomHunterOutfit
 	/** Не отдаёт ни при какой нужде: с камнем, отложенное под заточку, рыбалку и заказ, чужое, вещи питомца. */
 	private static boolean bound(Player player, Item item)
 	{
-		return PhantomGuests.keeps(player, item) || (PhantomHuntersConfig.HUNTER_AUGMENT && (item.isAugmented() || PhantomCompat.keepStone(item))) || PhantomScrollStock.keeps(player, item) || PhantomCompat.keepBook(player, item) || PhantomFishing.keeps(player, item) || PhantomCraftChain.keeps(player, item)
+		return PhantomCompat.catacombStock(item.getId()) || PhantomGuests.keeps(player, item) || (PhantomHuntersConfig.HUNTER_AUGMENT && (item.isAugmented() || PhantomCompat.keepStone(item))) || PhantomScrollStock.keeps(player, item) || PhantomCompat.keepBook(player, item) || PhantomFishing.keeps(player, item) || PhantomCraftChain.keeps(player, item)
 			|| ((item.getId() == PhantomCraftOrders.SKIN) && PhantomCraftOrders.keepsSkins(player)) || PhantomClanStock.isLoan(player, item) || PhantomPets.isPetItem(item.getId()) || PhantomRealQuests.keeps(player, item) || PhantomCardGear.keeps(player, item);
 	}
 
@@ -3502,7 +3502,7 @@ final class PhantomHunterOutfit
 	 */
 	private static long sell(Player player, Item item)
 	{
-		if (PhantomGuests.keeps(player, item) || PhantomClanStock.isLoan(player, item) || (PhantomHuntersConfig.HUNTER_AUGMENT && item.isAugmented()))
+		if (PhantomCompat.catacombStock(item.getId()) || PhantomGuests.keeps(player, item) || PhantomClanStock.isLoan(player, item) || (PhantomHuntersConfig.HUNTER_AUGMENT && item.isAugmented()))
 		{
 			return 0;
 		}

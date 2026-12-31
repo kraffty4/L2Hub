@@ -851,6 +851,7 @@ public class PhantomHunterManager
 			PhantomCompanionManager.getInstance().release(template, false);
 		}
 		closeStore(hunter, player);
+		PhantomCatacombHunt.leaving(player);
 		PhantomManager.getInstance().despawnHunter(template);
 	}
 
@@ -1090,6 +1091,7 @@ public class PhantomHunterManager
 						saveQuest(hunter, player, now);
 					}
 					hunter.question = null;
+					PhantomCatacombHunt.leaving(player);
 					PhantomManager.getInstance().despawnHunter(hunter.template);
 					continue;
 				}
@@ -1209,7 +1211,7 @@ public class PhantomHunterManager
 	/** Уже занят, хотя фаза у него прежняя: сцена, праздник, традиция. Другое дело пешек его оттуда не забирает. */
 	static boolean booked(Player player)
 	{
-		return PhantomOutcast.getInstance().plays(player) || PhantomTrial.getInstance().standIn(player) || PhantomNewYear.getInstance().isGuest(player) || PhantomTraditions.getInstance().awaits(player);
+		return PhantomCatacombHunt.busy(player) || PhantomOutcast.getInstance().plays(player) || PhantomTrial.getInstance().standIn(player) || PhantomNewYear.getInstance().isGuest(player) || PhantomTraditions.getInstance().awaits(player);
 	}
 
 	/**
@@ -1509,6 +1511,8 @@ public class PhantomHunterManager
 			PhantomRift.getInstance().control(hunting, now);
 			// Камалока (HunterKamaloka): раз в сутки на охотника — пати под один зал.
 			PhantomKamaloka.getInstance().control(hunting, now);
+			// К привратнику собираются свободные охотники в городе. Список нужен дальше ивентам.
+			PhantomCatacombHunt.control(hunting, now);
 			// PvP-ивенты (раздел 4.33): открыта регистрация — записываются охотники с кача.
 			final List<Player> onSpots = new ArrayList<>();
 			for (Player player : hunting)
@@ -2359,15 +2363,101 @@ public class PhantomHunterManager
 		PhantomQuestTogether.restored(player, now);
 		// Отмылся, а оружие так и осталось чужое: сервер перезапускали.
 		PhantomRed.getInstance().restored(player);
+		PhantomCatacombHunt.restored(player);
 		hunter.earned = 0;
 		hunter.earnedInTown = 0;
 		hunter.lastAdena = player.getAdena();
 		hunter.earnedSince = now;
 	}
 
+	/** Снять автобой до дороги. Рейдовых даров в обычном зале нет. */
+	void catacombStarts(Player player)
+	{
+		prepareForRaid(player);
+		stop(player);
+		if (player.isSitting())
+		{
+			player.standUp();
+		}
+		final Hunter hunter = _hunters.get(player.getName().toLowerCase());
+		if ((hunter != null) && !hunter.guest)
+		{
+			// В подземелье личный такт не попадает в обычную ветку HUNT. При выходе
+			// из города проверяем тот же набор, что и у уходящего на поверхность.
+			hunter.needBuff = true;
+			keepBuffs(hunter, player, System.currentTimeMillis());
+		}
+		AutoUseTaskManager.getInstance().startAutoUseTask(player);
+	}
+
+	boolean townForCatacombs(Player player)
+	{
+		final Hunter hunter = _hunters.get(player.getName().toLowerCase());
+		return (hunter != null) && !hunter.guest && (hunter.phase == Phase.TOWN) && (hunter.shop == null) &&
+			(hunter.townStop == null) && hunter.choresDone && (hunter.eventNpcId == 0) && !engaged(player);
+	}
+
+	private static void saveIfDue(Hunter hunter, Player player, long now)
+	{
+		if ((now - hunter.lastStore) > STORE_INTERVAL)
+		{
+			hunter.lastStore = now;
+			player.getVariables().set(PLAYED_VARIABLE, hunter.played / 1000);
+			if (!hunter.guest)
+			{
+				SAVES.request(player);
+			}
+		}
+	}
+
+	/** Свободная пешка продолжит обычный такт. В том числе если её надо воскресить. */
+	private static boolean catacombTick(Hunter hunter, Player player, long now)
+	{
+		if (!hunter.guest && PhantomCatacombHunt.busy(player))
+		{
+			switch (PhantomCatacombHunt.drive(player, now))
+			{
+				case LEADS ->
+				{
+					hunter.lastActive = now;
+					// Долгая охота не прерывает обычную пятиминутную запись. В кассе у жреца
+					// запись идёт отдельно, после подтверждения расчёта.
+					if (PhantomCatacombHunt.travelling(player) && !player.isTeleporting())
+					{
+						saveIfDue(hunter, player, now);
+					}
+					return true;
+				}
+				case TOWN ->
+				{
+					enterTown(hunter, player, now, "catacombs");
+					return true;
+				}
+				case RETURN ->
+				{
+					goToTown(hunter, player, now, "catacombs");
+					return true;
+				}
+				case FREE ->
+				{
+					// Смерть обрабатывается обычным путём ниже. Игроку не навязываем ход пешки.
+					if (PhantomCompanionManager.living(player))
+					{
+						return true;
+					}
+				}
+			}
+		}
+		return false;
+	}
+
 	private void think(Hunter hunter, Player player, long now)
 	{
 		played(hunter, player, now);
+		if (catacombTick(hunter, player, now))
+		{
+			return;
+		}
 		if ((hunter.lastFall != null) && (hunter.lastFall.room() != PhantomInstanceDeath.roomOf(player)))
 		{
 			hunter.lastFall = null;
@@ -2572,15 +2662,7 @@ public class PhantomHunterManager
 			leveled(hunter, player);
 		}
 
-		if ((now - hunter.lastStore) > STORE_INTERVAL)
-		{
-			hunter.lastStore = now;
-			player.getVariables().set(PLAYED_VARIABLE, hunter.played / 1000);
-			if (!hunter.guest)
-			{
-				SAVES.request(player);
-			}
-		}
+		saveIfDue(hunter, player, now);
 
 		// Красный (раздел 4.246): из города и чужой пати уходит, место ищет сам и ногами.
 		if (red(hunter, player, now))
@@ -9665,6 +9747,10 @@ public class PhantomHunterManager
 	 */
 	private void onMobKilled(Player killer, Attackable mob)
 	{
+		if (mob instanceof Monster monster)
+		{
+			PhantomCatacombHunt.killed(killer, monster);
+		}
 		if (killer.isInParty())
 		{
 			for (Player member : killer.getParty().getMembers())

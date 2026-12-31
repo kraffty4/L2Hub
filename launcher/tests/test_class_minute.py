@@ -1584,6 +1584,8 @@ class Player extends Playable
 	Player getInventory() { return this; } long getInventoryItemCount(int id, int e) { return bag.getOrDefault(id, 0); }
 }
 record Party(List<Player> getMembers) {}
+// В этом стенде бои идут на поверхности. Запрет спойла вне своего зала проверяет test_class_cards.
+class PhantomCatacombHunt { static boolean sweepable(Player p, Monster m) { return true; } }
 class PhantomHunterLoot { static boolean hasHumanParty(Player p) { return p.human; } }
 /** Как на сервере: смена оружия пересобирает автобой (changed → syncShots → setupCombat), у героя хозяина оружие не трогают. */
 class PhantomCardGear

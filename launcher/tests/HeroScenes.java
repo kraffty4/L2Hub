@@ -80,7 +80,7 @@ public class HeroScenes
 
 	private static PhantomAlts.Session session(Player hero) throws Exception
 	{
-		final PhantomAlts.Session session = new PhantomAlts.Session(new PhantomAlts.Hero(hero.getObjectId(), hero.getName(), "stand", "", 76, hero.getPlayerClass().getId(), FIELD, 1, 1, 1, null), null, Set.of());
+		final PhantomAlts.Session session = new PhantomAlts.Session(new PhantomAlts.Hero(hero.getObjectId(), hero.getName(), "stand", "", "", 76, hero.getPlayerClass().getId(), FIELD, 1, 1, 1, null), null, Set.of());
 		session.hero = hero;
 		final Method remember = PhantomAltsDriver.class.getDeclaredMethod("remember", PhantomAltsDriver.State.class, Player.class);
 		remember.setAccessible(true);
